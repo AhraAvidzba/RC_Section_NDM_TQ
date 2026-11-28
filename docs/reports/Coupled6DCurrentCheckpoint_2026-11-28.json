@@ -4036,7 +4036,7 @@
     },
     "whole_goal_completed": false
   },
-  "current_goal_turn_evidence": "progress: immutable Gaussian rules and mixed axis orders compiled;910 checks;Mx208 speed improves30percent at0.0103percent capacity change;NMT25 bitwise preserved;91 native states and new-history integration checks;My456 early timeout is not physical failure;runtime selection and full original scope remain",
+  "current_goal_turn_evidence": "progress: one continuation change passes unresolved local decline without declaring it physical failure;My456 cold limit69.070kNm now completes158.7s;Mx208119.490kNm42.6s;NMT25 bitwise preserved;87 native cold states;25-point-history local decline and independent My upper physical failure verified;fresh13/15 integration checks;full original scope remains",
   "current_reduced_integration": {
     "no_live_workers": true,
     "roots": [
@@ -4045,6 +4045,366 @@
       "Resolution1322ASDNMTBoundaryCost_20261128"
     ],
     "state": "Terminal"
+  },
+  "deferred_local_peak": {
+    "Mx_capacity_change_percent": 0.026043497205363586,
+    "Mx_diagnostic_time_reduction_percent": 40.0066035659256,
+    "Mx_reference15": {
+      "actual_to15_difference_to_budget": 0.9434292655753902,
+      "adapter_verification": {
+        "all_force_points_all3_stations_all_states_and6_stresses_compared": true,
+        "maximum_residual_to_original_gate": 0.8709791379661738,
+        "maximum_stress_difference_MPa": 1.6198153929281034e-12
+      },
+      "all66_components_all_states_compared": true,
+      "cells": 13,
+      "distinct_new_points": 2925,
+      "force_points": 208,
+      "measured_15_13_indicator_to_unchanged_budget": 0.9658940846245682,
+      "measured_indicator_within_unchanged_budget": true,
+      "no_new_equilibrium_or_capacity": true,
+      "previous_13_11_indicator_to_unchanged_budget": 1.010239421019246,
+      "prior_failed_check_preserved": true,
+      "quadrature_absolute_tolerance_MPa": 0.0001,
+      "quadrature_relative_tolerance": 0.005,
+      "reference15_to13_difference_to_budget": 0.05709779893253173,
+      "reference_comparison_not_rigorous_continuum_bound": true,
+      "seconds": 4.758680300030392,
+      "states": 31,
+      "whole_goal_completed": false
+    },
+    "My_independent_upper": {
+      "active_compression_utilization": 1.0044761354178906,
+      "active_concrete_limit_exceeded": true,
+      "active_concrete_point": 728,
+      "all60_equations_and6_resultants_in_original_gate": true,
+      "baseline_bound_MPa": 0.001854879166675551,
+      "baseline_errors_MPa": [
+        0.0018352092921545549,
+        5.692061405548898e-15,
+        0.0001920417466120305,
+        0.0
+      ],
+      "calls": 64,
+      "final_errors_MPa": [
+        6.161555911989471e-05,
+        3.2089235783774934e-06,
+        1.0305762790712954e-05,
+        0.0
+      ],
+      "force_points": 457,
+      "independent_equilibrium_above_material_limit": true,
+      "initial_seed_error_MPa": 0.0010006133195119738,
+      "jacobians": 6,
+      "lambda_value": 0.690775830913358,
+      "lower_lambda": 0.6907015801452159,
+      "no_capacity_claim": true,
+      "no_external_structural_element_or_solid_used": true,
+      "no_trials_committed": true,
+      "original_bound_MPa": 0.001855067817070842,
+      "original_prefix_states": 35,
+      "other_concrete_boundary_limits_not_verified": true,
+      "same_original_force_gates": true,
+      "seconds": 2.1640751999802887,
+      "solver": "scipy.optimize.root(method=hybr,jac=native_material)",
+      "solver_message": "The number of calls to function has reached maxfev = 60.",
+      "solver_success": false,
+      "whole_goal_completed": false,
+      "zero_weight_boundary_points_omitted_only_from_equilibrium": 341
+    },
+    "My_new_search_completed": true,
+    "My_previous_same456_points_timeout_seconds": 210,
+    "NMT25_bitwise_preserved_except_elapsed": true,
+    "NMT25_exact_payloads": {
+      "MainCapacity.Operators.csv": "3A4FAB034A2A3EE4FD579D5AD9212C39B0070B079E9B6B22BC2DE3DD243452E3",
+      "MainCapacity.txt": "972888A3DD167C39FC7C1F455043CB5090CF351401192E5A601D38A870F802D1",
+      "MainCapacityHistory.bin": "A37F762B983E4B1343FB74B26722F2F33B651D7467DEE000B35F4BF79D8A4316",
+      "MaterialLimit.bin": "CB77F77391D586A6FDAB9E447993C9D4803041EB637ABDA8C28103F16A6FB825"
+    },
+    "absolute_policy_condition_unchanged_but_no_new_absolute_policy_suite": true,
+    "actual_book_SHA256": "2CFB675938F26DCD6109D74467A640266B2027C0DAA266D6A4C389510AA53D98",
+    "all_original_force_material_and_peak_acceptance_gates_preserved": true,
+    "all_started_processes_terminal": true,
+    "all_timeouts_and_failed_checks_preserved": true,
+    "benchmark_steel_slope1500_not_production_default": true,
+    "cases": [
+      {
+        "baseline": {
+          "parent_automatic_partition": true
+        },
+        "capacity_vector_N_Nmm": [
+          -2601694.388547231,
+          -260169438.8547231,
+          78050831.65641692,
+          26016943.88547231,
+          0.0,
+          0.0
+        ],
+        "case": "Case01",
+        "confirmed_lower_lambda": 0.0,
+        "exception_reason": "",
+        "has_material_limit": true,
+        "has_ultimate": true,
+        "independent_native_checks_not_implied": true,
+        "label": "NMT25_default_rule_regression",
+        "lambda_capacity": 5.203388777094462,
+        "limit_kind": 2,
+        "maximum_seconds": 180,
+        "native_check": {
+          "accepted_states": 21,
+          "all367_concrete_points_all3_stations_whole_history_limits_checked_by_native_maximum": true,
+          "all60_equations_and_six_forces_native_verified": true,
+          "last_lambda": 5.203388777094462,
+          "maximum_compression_history_utilization": 0.9992887891809412,
+          "maximum_lambda": 5.203388777094462,
+          "maximum_residual_MPa": 0.002881349312770182,
+          "maximum_steel_utilization": 0.16083146988672245,
+          "native_single_update_not_closed": true,
+          "physical_upper_or_peak_verification_still_required": true,
+          "whole_goal_completed": false
+        },
+        "own_excel_absent": true,
+        "peak_accuracy": 0.0,
+        "peak_lambda": 0.0,
+        "physical_result_is_model_branch_only": true,
+        "returned_trace_states": 21,
+        "solver_seconds": 6.203125,
+        "solver_status": "OK",
+        "workflow": "TERMINAL"
+      },
+      {
+        "baseline": {
+          "parent_automatic_partition": true
+        },
+        "capacity_vector_N_Nmm": [
+          0.0,
+          0.0,
+          69070158.01452158,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "case": "Case02",
+        "confirmed_lower_lambda": 0.0,
+        "exception_reason": "",
+        "has_material_limit": true,
+        "has_ultimate": true,
+        "independent_native_checks_not_implied": true,
+        "label": "My_mixed_orders",
+        "lambda_capacity": 0.6907015801452159,
+        "limit_kind": 2,
+        "maximum_seconds": 180,
+        "native_check": {
+          "accepted_states": 35,
+          "all60_equations_and_six_forces_native_verified": true,
+          "all798_concrete_points_all3_stations_whole_history_limits_checked_by_native_maximum": true,
+          "last_lambda": 0.6907015801452159,
+          "maximum_compression_history_utilization": 0.9999515040700035,
+          "maximum_lambda": 0.6907015801452159,
+          "maximum_residual_MPa": 0.0014695240354919775,
+          "maximum_steel_utilization": 0.8499302685294053,
+          "native_single_update_not_closed": true,
+          "physical_upper_or_peak_verification_still_required": true,
+          "whole_goal_completed": false
+        },
+        "own_excel_absent": true,
+        "peak_accuracy": 0.0,
+        "peak_lambda": 0.0,
+        "physical_result_is_model_branch_only": true,
+        "quadrature_13_11": {
+          "adapter_verification": {
+            "all_force_points_all3_stations_all_states_and6_stresses_compared": true,
+            "force_points_compared": 456,
+            "maximum_residual_to_original_gate": 0.8914631458019358,
+            "maximum_stress_difference_MPa": 1.715960706860642e-12
+          },
+          "cells": 22,
+          "distinct_new_points": 6814,
+          "force_points": 456,
+          "history": "My",
+          "last_lambda": 0.6907015801452159,
+          "maximum_actual_residual_to_original_gate": 0.8914631458012536,
+          "maximum_error_indicator_to_quadrature_budget": 0.8839151259815583,
+          "maximum_lambda": 0.6907015801452159,
+          "measured_indicator_within_unchanged_budget": true,
+          "no_new_equilibrium_or_capacity": true,
+          "quadrature_absolute_tolerance_MPa": 0.0001,
+          "quadrature_relative_tolerance": 0.005,
+          "reference_comparison_is_not_rigorous_continuum_bound": true,
+          "seconds": 10.532870399998501,
+          "source_selection": {
+            "complete_returned_trace_validated": true,
+            "full_branch_with_exact_returned_peak_prefix": true,
+            "normal_completion": true,
+            "returned": {
+              "confirmed_lower_lambda": 0.0,
+              "has_ultimate": true,
+              "lambda_capacity": 0.6907015801452159,
+              "peak_accuracy": 0.0,
+              "peak_lambda": 0.0,
+              "seconds": 158.7421875
+            },
+            "selected": "MainCapacityHistory.bin.Accepted.000053.bin",
+            "sha256": "C2F99FA3F2D4618ACF227D5038916E005CCF78BEFAA24B0F74CAEAACDA09B43E",
+            "states": 35,
+            "workflow_timeout": false
+          },
+          "source_timeout_is_not_confirmed_physical_capacity": false,
+          "states": 35,
+          "whole_goal_completed": false,
+          "worst_equation": 29,
+          "worst_state": 35
+        },
+        "returned_trace_states": 35,
+        "solver_seconds": 158.7421875,
+        "solver_status": "FAIL",
+        "workflow": "TERMINAL"
+      },
+      {
+        "baseline": {
+          "parent_automatic_partition": true
+        },
+        "capacity_vector_N_Nmm": [
+          0.0,
+          119489850.21477765,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "case": "Case03",
+        "confirmed_lower_lambda": 0.0,
+        "exception_reason": "",
+        "has_material_limit": true,
+        "has_ultimate": true,
+        "independent_native_checks_not_implied": true,
+        "label": "Mx_order4",
+        "lambda_capacity": 1.1948985021477765,
+        "limit_kind": 1,
+        "maximum_seconds": 180,
+        "native_check": {
+          "accepted_states": 31,
+          "all550_concrete_points_all3_stations_whole_history_limits_checked_by_native_maximum": true,
+          "all60_equations_and_six_forces_native_verified": true,
+          "last_lambda": 1.1948985021477765,
+          "maximum_compression_history_utilization": 0.7849587229400811,
+          "maximum_lambda": 1.1948985021477765,
+          "maximum_residual_MPa": 0.002730446028068419,
+          "maximum_steel_utilization": 0.9998173007803287,
+          "native_single_update_not_closed": true,
+          "physical_upper_or_peak_verification_still_required": true,
+          "whole_goal_completed": false
+        },
+        "own_excel_absent": true,
+        "peak_accuracy": 0.0,
+        "peak_lambda": 0.0,
+        "physical_result_is_model_branch_only": true,
+        "quadrature_13_11": {
+          "adapter_verification": {
+            "all_force_points_all3_stations_all_states_and6_stresses_compared": true,
+            "force_points_compared": 208,
+            "maximum_residual_to_original_gate": 0.8709791379661738,
+            "maximum_stress_difference_MPa": 1.6198153929281034e-12
+          },
+          "cells": 13,
+          "distinct_new_points": 3965,
+          "force_points": 208,
+          "history": "Mx",
+          "last_lambda": 1.1948985021477765,
+          "maximum_actual_residual_to_original_gate": 0.870979137967197,
+          "maximum_error_indicator_to_quadrature_budget": 1.010239421019246,
+          "maximum_lambda": 1.1948985021477765,
+          "measured_indicator_within_unchanged_budget": false,
+          "no_new_equilibrium_or_capacity": true,
+          "quadrature_absolute_tolerance_MPa": 0.0001,
+          "quadrature_relative_tolerance": 0.005,
+          "reference_comparison_is_not_rigorous_continuum_bound": true,
+          "seconds": 5.813049799995497,
+          "source_selection": {
+            "complete_returned_trace_validated": true,
+            "full_branch_with_exact_returned_peak_prefix": true,
+            "normal_completion": true,
+            "returned": {
+              "confirmed_lower_lambda": 0.0,
+              "has_ultimate": true,
+              "lambda_capacity": 1.1948985021477765,
+              "peak_accuracy": 0.0,
+              "peak_lambda": 0.0,
+              "seconds": 42.5859375
+            },
+            "selected": "MainCapacityHistory.bin.Accepted.000049.bin",
+            "sha256": "A0400CD81EF7C234E72B9DBA365F77EE48033811864726B8A20D4B260DE0CCD9",
+            "states": 31,
+            "workflow_timeout": false
+          },
+          "source_timeout_is_not_confirmed_physical_capacity": false,
+          "states": 31,
+          "whole_goal_completed": false,
+          "worst_equation": 61,
+          "worst_state": 11
+        },
+        "returned_trace_states": 31,
+        "solver_seconds": 42.5859375,
+        "solver_status": "OK",
+        "workflow": "TERMINAL"
+      }
+    ],
+    "cold_native_verified_states": 87,
+    "exact_working_imports": 1,
+    "initial_Mx_reference13_11_budget_failure_preserved": true,
+    "next_actions": [
+      "Repeat remaining previously confirmed N, T, opposite bending signs, NM and NMT load cases on the new continuation policy with declared180s budgets; verify complete histories and time, using explicit quadrature definitions rather than assuming one directional guide is universal.",
+      "Move bounded automatic integration selection into the VBA kernel from user inputs, retaining exact material histories, independent error checks and arbitrary contours. Fixed-history plans and 13/15-order comparisons do not prove continuum convergence or finish this feature.",
+      "Resolve remaining explicit NMT load paths, then Q and NMTQ; ASD first, CDP comparison later; preserve all six-component Auto/explicit load paths and physical/status contracts.",
+      "Finish production steel diagrams with the user-accepted small slope, universal transverse reinforcement, Config controls, experiments and solid comparisons, public source/build/book/dump integration, separately authorized full acceptance and10s workflow target."
+    ],
+    "no_external_new_structural_element_or_solid_capacity": true,
+    "no_full_product_or_normative_acceptance": true,
+    "previous_My_local_decline_verified_all_points": {
+      "all60_equations_and6_resultants_with_original_force_gates": true,
+      "all798_concrete_points_all3_stations_checked": true,
+      "external_candidate_not_a_VBA_cold_search": true,
+      "final_lambda": 0.611730853221838,
+      "maximum_compression_history_utilization": 0.19881268066134652,
+      "maximum_steel_utilization": 0.09827873899369076,
+      "no_capacity_claim": true,
+      "no_new_equilibrium_solved": true,
+      "previous_lambda": 0.6134375040219671,
+      "seconds": 25.06361219997052,
+      "states": 25,
+      "whole_goal_completed": false
+    },
+    "public_book_and_dump_unchanged": true,
+    "relative_policy_defers_only_unresolved_local_peak_precision": true,
+    "runtime_VBA_adaptive_selection_not_implemented": true,
+    "unchanged_components": 276,
+    "whole_goal_completed": false
+  },
+  "deferred_local_peak_archive": {
+    "archive_parts": [
+      {
+        "bytes": 31621279,
+        "file": "RawArchive.zip",
+        "sha256": "865954C6831430ECF8CFE0A288AE7E102E053C89C68BD86F288EDD7C6A951429"
+      },
+      {
+        "bytes": 545,
+        "file": "RawArchive002.zip",
+        "sha256": "5589227A770EED7DC2D8983FCDB116FC2BF54AC9D6F2DCDCB92B93E4AD5FBDA4"
+      }
+    ],
+    "files": 1282,
+    "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/DeferredLocalPeak/Files.json",
+    "manifest_sha256": "560C29A9DE7F6A0C42424E25DA34867FAC494F6409BEF1CA205FFF30136C643D",
+    "new_payloads": 244,
+    "verification": {
+      "all_direct_and_inherited_payloads_SHA256_verified": true,
+      "candidate_patch_SHA256_verified": true,
+      "distinct_books_CRC_verified": 3,
+      "no_files_modified": true,
+      "parent_manifests_verified": 1,
+      "unique_payloads": 707
+    }
   },
   "directed_regressions_historical_running_snapshot": {
     "all_final_native_verification_pending": true,
@@ -4972,7 +5332,7 @@
     "whole_goal_completed": false,
     "working_public_book_not_changed": true
   },
-  "evidence": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/VariableOrder",
+  "evidence": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/DeferredLocalPeak",
   "evidence_verification": {
     "all_direct_and_inherited_payloads_SHA256_verified": true,
     "archive_parts": [
@@ -6176,21 +6536,27 @@
   "latest_archive": {
     "archive_parts": [
       {
-        "bytes": 25037792,
+        "bytes": 31621279,
         "file": "RawArchive.zip",
-        "sha256": "35230BF8773AA318083FFBC1FE11C027A06D7ED2541FDAD7B0ED062B724A2DCE"
+        "sha256": "865954C6831430ECF8CFE0A288AE7E102E053C89C68BD86F288EDD7C6A951429"
+      },
+      {
+        "bytes": 545,
+        "file": "RawArchive002.zip",
+        "sha256": "5589227A770EED7DC2D8983FCDB116FC2BF54AC9D6F2DCDCB92B93E4AD5FBDA4"
       }
     ],
-    "files": 838,
-    "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/VariableOrder/Files.json",
-    "manifest_sha256": "9F2792C704C91CB80EAB7277F81D00FDD808B8DD40DAA2ED9272291B6F7E37C5",
-    "new_payloads": 250,
+    "files": 1282,
+    "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/DeferredLocalPeak/Files.json",
+    "manifest_sha256": "560C29A9DE7F6A0C42424E25DA34867FAC494F6409BEF1CA205FFF30136C643D",
+    "new_payloads": 244,
     "verification": {
       "all_direct_and_inherited_payloads_SHA256_verified": true,
-      "distinct_books_CRC_verified": 2,
+      "candidate_patch_SHA256_verified": true,
+      "distinct_books_CRC_verified": 3,
       "no_files_modified": true,
       "parent_manifests_verified": 1,
-      "unique_payloads": 692
+      "unique_payloads": 707
     }
   },
   "main_stagnation_audit": {
@@ -6971,10 +7337,10 @@
     }
   ],
   "next_actions": [
-    "Diagnose the My mixed-order early cold stall at lambda0.61344 using accepted history and bounded local probes; it is well below the known parent discrete limit0.69019 and below material limits. Do not extend the210s budget or treat timeout as failure capacity.",
-    "Preserve the Mx208-point speed gain and unchanged NMT25 regression while validating quadrature against freshly found histories; order or point-count increases alone do not prove accuracy or stability.",
-    "Implement bounded automatic integration error control and point selection in the VBA kernel from user inputs, with full material histories and arbitrary contour checks; the present plans still use previously solved histories.",
-    "Then close remaining explicit NMT paths, Q/NMTQ, ASD/CDP comparisons, production steel slope, universal reinforcement, Config, experimental/solid checks, public source/build/book/dump integration and separately authorized complete acceptance;10s target remains."
+    "Repeat remaining previously confirmed N, T, opposite bending signs, NM and NMT load cases on the new continuation policy with declared180s budgets; verify complete histories and time, using explicit quadrature definitions rather than assuming one directional guide is universal.",
+    "Move bounded automatic integration selection into the VBA kernel from user inputs, retaining exact material histories, independent error checks and arbitrary contours. Fixed-history plans and 13/15-order comparisons do not prove continuum convergence or finish this feature.",
+    "Resolve remaining explicit NMT load paths, then Q and NMTQ; ASD first, CDP comparison later; preserve all six-component Auto/explicit load paths and physical/status contracts.",
+    "Finish production steel diagrams with the user-accepted small slope, universal transverse reinforcement, Config controls, experiments and solid comparisons, public source/build/book/dump integration, separately authorized full acceptance and10s workflow target."
   ],
   "old_torsion_dense_boundary_audit": {
     "Hpost1500_test_benchmark_only": true,

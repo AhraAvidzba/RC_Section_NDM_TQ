@@ -1,0 +1,10 @@
+--- a/CCoupledDeformationContinuation.cls
++++ b/CCoupledDeformationContinuation.cls
+@@ -1464 +1464,6 @@
+-                If mPeakShouldersUnresolved And mayTighten And precisionRetries < PEAK_PRECISION_RETRY_LIMIT And mProbeCount + 4 <= mProbeBudget Then
++                ' При относительной политике неразличимый локальный пик железобетона не требует ужесточения силового допуска: существующий резерв продолжает проверенную нисходящую ветвь.
++                ' Максимум остаётся неподтверждённым; CompleteVerifiedPeak запрещает выдачу такого спада как физического предела.
++                If mPeakShouldersUnresolved And keepRight And mSearchAccuracy.IsRelative Then _
++                    mPeakVerificationDetails = mPeakVerificationDetails & " | Уточнение неразличимого локального пика отложено; продолжается допустимая ветвь без подтверждения максимума."
++                If mPeakShouldersUnresolved And mayTighten And Not (keepRight And mSearchAccuracy.IsRelative) And _
++                        precisionRetries < PEAK_PRECISION_RETRY_LIMIT And mProbeCount + 4 <= mProbeBudget Then

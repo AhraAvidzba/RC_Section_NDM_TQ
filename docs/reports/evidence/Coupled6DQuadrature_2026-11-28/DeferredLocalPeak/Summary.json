@@ -1,0 +1,13 @@
+{
+  "Mx_and_NMT_regressions_passed": true,
+  "My_limit_and_independent_upper_found": true,
+  "all_started_processes_terminal": true,
+  "all_timeouts_and_failures_preserved": true,
+  "archive_integrity_not_product_acceptance": true,
+  "cold_cases": 3,
+  "cold_native_verified_states": 87,
+  "prior_local_decline_states_verified": 25,
+  "public_book_unchanged": true,
+  "runtime_adaptive_selection_not_implemented": true,
+  "whole_goal_completed": false
+}
