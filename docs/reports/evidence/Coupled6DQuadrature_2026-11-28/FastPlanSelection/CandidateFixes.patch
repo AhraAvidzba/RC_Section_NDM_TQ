@@ -1,0 +1,25 @@
+--- a/CCoupledAdaptiveQuadrature
++++ b/CCoupledAdaptiveQuadrature
+@@ -76 +76 @@
+-' выбирает повышение порядка либо деление участка по фактическому снижению глобальной ошибки на дополнительную силовую точку.
++' принимает достаточное повышение порядка без перебора дроблений; иначе выбирает уточнение по снижению глобальной ошибки на точку.
+@@ -119 +119 @@
+-        for optionindex = 1 to 4
++        for optionindex = 1 to 6
+@@ -131 +131,7 @@
+-                case 3, 4
++                case 3
++                    if nx >= 10 and ny >= 10 then goto nextoption
++                    nx = clng(geommax(nx, 10#)): ny = clng(geommax(ny, 10#)) ' проверка более плотного правила сохраняет границы и использует уже вычисленные опорные интегралы.
++                case 4
++                    if nx >= 13 and ny >= 13 then goto nextoption
++                    nx = 13: ny = 13
++                case 5, 6
+@@ -134 +140 @@
+-                    if optionindex = 3 then
++                    if optionindex = 5 then
+@@ -148 +154 @@
+-            if bestcount = 0 or score > bestscore then
++            if bestcount = 0 or score > bestscore or candidateratio <= mtarget then
+@@ -152,0 +159 @@
++            if candidateratio <= mtarget then exit for ' достаточный план уже проверен по всей истории; дополнительные варианты не нужны для подтверждения его точности.
