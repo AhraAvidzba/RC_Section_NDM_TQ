@@ -10706,6 +10706,441 @@
     "whole_goal_completed": false
   },
   "active_jobs": [],
+  "adaptive_partition": {
+    "My_corrected_refiner32_cells": {
+      "cells": 32,
+      "error_to_budget": 1.073458055256795,
+      "force_points": 800,
+      "no_new_cold_equilibrium": true,
+      "status": "maximum_cells",
+      "strict_half_percent_budget_not_passed": true
+    },
+    "NMT25_bitwise_preserved": {
+      "MainCapacity.Operators.csv": "3A4FAB034A2A3EE4FD579D5AD9212C39B0070B079E9B6B22BC2DE3DD243452E3",
+      "MainCapacity.txt": "972888A3DD167C39FC7C1F455043CB5090CF351401192E5A601D38A870F802D1",
+      "MainCapacityHistory.bin": "A37F762B983E4B1343FB74B26722F2F33B651D7467DEE000B35F4BF79D8A4316",
+      "MaterialLimit.bin": "CB77F77391D586A6FDAB9E447993C9D4803041EB637ABDA8C28103F16A6FB825"
+    },
+    "all_started_processes_terminal": true,
+    "cases": [
+      {
+        "baseline": {
+          "previous_guided200_reference": true
+        },
+        "capacity_vector_N_Nmm": [
+          -2601694.388547231,
+          -260169438.8547231,
+          78050831.65641692,
+          26016943.88547231,
+          0.0,
+          0.0
+        ],
+        "case": "Case01",
+        "confirmed_lower_lambda": 0.0,
+        "exception_reason": "",
+        "harness_seconds": 17.7227326,
+        "has_material_limit": true,
+        "has_ultimate": true,
+        "independent_native_checks_not_implied": true,
+        "label": "NMT25_no_partition_regression",
+        "lambda_capacity": 5.203388777094462,
+        "limit_kind": 2,
+        "maximum_seconds": 180,
+        "native": {
+          "accepted_states": 21,
+          "all367_concrete_points_all3_stations_whole_history_limits_checked_by_native_maximum": true,
+          "all60_equations_and_six_forces_native_verified": true,
+          "last_lambda": 5.203388777094462,
+          "maximum_compression_history_utilization": 0.9992887891809412,
+          "maximum_lambda": 5.203388777094462,
+          "maximum_residual_MPa": 0.002881349312770182,
+          "maximum_steel_utilization": 0.16083146988672245,
+          "native_single_update_not_closed": true,
+          "physical_upper_or_peak_verification_still_required": true,
+          "whole_goal_completed": false
+        },
+        "own_excel_absent": true,
+        "peak_accuracy": 0.0,
+        "peak_lambda": 0.0,
+        "physical_result_is_model_branch_only": true,
+        "returned_trace_states": 21,
+        "solver_seconds": 6.44921875,
+        "solver_status": "OK",
+        "timing_phases_seconds": {
+          "analysis_initialization": 0.0078125,
+          "capacity_solve": 5.51171875,
+          "macro_total": 6.5,
+          "operator_export": 0.9375,
+          "output": 0.00390625
+        },
+        "workflow": "TERMINAL"
+      },
+      {
+        "baseline": {
+          "previous_guided200_reference": true
+        },
+        "capacity_vector_N_Nmm": [
+          0.0,
+          0.0,
+          69018974.12819414,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "case": "Case02",
+        "confirmed_lower_lambda": 0.0,
+        "difference_to_guided200_percent": 0.025361910352561523,
+        "exception_reason": "Predeclared experimental full cold capacity with automatic325or550-point partition and independent discretization assessment",
+        "harness_seconds": 187.7768955,
+        "has_material_limit": true,
+        "has_ultimate": true,
+        "independent_native_checks_not_implied": true,
+        "label": "My_automatic_partition",
+        "lambda_capacity": 0.6901897412819414,
+        "limit_kind": 2,
+        "maximum_seconds": 210,
+        "native": {
+          "accepted_states": 48,
+          "all60_equations_and_six_forces_native_verified": true,
+          "all892_concrete_points_all3_stations_whole_history_limits_checked_by_native_maximum": true,
+          "independent_check_split_only_by_material_points": true,
+          "last_lambda": 0.6901897412819414,
+          "maximum_compression_history_utilization": 0.9994309905494837,
+          "maximum_lambda": 0.6901897412819414,
+          "maximum_residual_MPa": 0.001602009642146518,
+          "maximum_steel_utilization": 0.8485766734321277,
+          "native_single_update_not_closed": true,
+          "no_algebraic_or_physical_gate_change": true,
+          "original_30second_timeout_preserved": true,
+          "physical_upper_or_peak_verification_still_required": true,
+          "two_disjoint_groups_cover_all892_points": true,
+          "whole_goal_completed": false
+        },
+        "new_history_quadrature_check": {
+          "actual_NDS_in_original_algebraic_force_gate": true,
+          "adapter_verification": {
+            "all200_points_all3_stations_all_states_and6_stresses_compared": true,
+            "maximum_residual_to_original_gate": 0.9701828908822563,
+            "maximum_stress_difference_MPa": 2.7213786779611837e-12
+          },
+          "all_states_within_discretization_budget": false,
+          "cells": 22,
+          "force_points": 550,
+          "history": "My",
+          "maximum_estimated_error_to_discretization_budget": 2.434190207880943,
+          "maximum_residual_to_original_gate": 0.9701828908821426,
+          "no_external_capacity_or_solid_check": true,
+          "no_new_NDS_solved": true,
+          "point_queries": 2486,
+          "quadrature_absolute_tolerance_MPa": 0.0001,
+          "quadrature_relative_tolerance": 0.005,
+          "seconds": 6.753679999965243,
+          "states": 48,
+          "whole_goal_completed": false
+        },
+        "own_excel_absent": true,
+        "peak_accuracy": 0.0,
+        "peak_lambda": 0.0,
+        "physical_result_is_model_branch_only": true,
+        "returned_trace_states": 48,
+        "selected_moment_kNm": 69.01897412819415,
+        "solver_seconds": 176.19140625,
+        "solver_status": "FAIL",
+        "timing_phases_seconds": {
+          "analysis_initialization": 0.0078125,
+          "capacity_solve": 174.078125,
+          "macro_total": 176.234375,
+          "operator_export": 2.11328125,
+          "output": 0.0078125
+        },
+        "workflow": "TERMINAL"
+      },
+      {
+        "baseline": {
+          "previous_guided200_reference": true
+        },
+        "capacity_vector_N_Nmm": [
+          0.0,
+          119446413.69102076,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "case": "Case03",
+        "confirmed_lower_lambda": 0.0,
+        "difference_to_guided200_percent": 0.005624402836290621,
+        "exception_reason": "Predeclared experimental full cold capacity with automatic325or550-point partition and independent discretization assessment",
+        "harness_seconds": 113.46453059999999,
+        "has_material_limit": true,
+        "has_ultimate": true,
+        "independent_native_checks_not_implied": true,
+        "label": "Mx_automatic_partition",
+        "lambda_capacity": 1.1944641369102076,
+        "limit_kind": 1,
+        "maximum_seconds": 210,
+        "native": {
+          "accepted_states": 47,
+          "all60_equations_and_six_forces_native_verified": true,
+          "all667_concrete_points_all3_stations_whole_history_limits_checked_by_native_maximum": true,
+          "last_lambda": 1.1944641369102076,
+          "maximum_compression_history_utilization": 0.7854106963054699,
+          "maximum_lambda": 1.1944641369102076,
+          "maximum_residual_MPa": 0.0022084500603073796,
+          "maximum_steel_utilization": 0.9982134076843896,
+          "native_single_update_not_closed": true,
+          "physical_upper_or_peak_verification_still_required": true,
+          "whole_goal_completed": false
+        },
+        "new_history_quadrature_check": {
+          "actual_NDS_in_original_algebraic_force_gate": true,
+          "adapter_verification": {
+            "all200_points_all3_stations_all_states_and6_stresses_compared": true,
+            "maximum_residual_to_original_gate": 0.722850082597418,
+            "maximum_stress_difference_MPa": 1.3229417561433365e-12
+          },
+          "all_states_within_discretization_budget": true,
+          "cells": 13,
+          "force_points": 325,
+          "history": "Mx",
+          "maximum_estimated_error_to_discretization_budget": 0.8104918321327643,
+          "maximum_residual_to_original_gate": 0.7228500825974651,
+          "no_external_capacity_or_solid_check": true,
+          "no_new_NDS_solved": true,
+          "point_queries": 1469,
+          "quadrature_absolute_tolerance_MPa": 0.0001,
+          "quadrature_relative_tolerance": 0.005,
+          "seconds": 4.24589180003386,
+          "states": 47,
+          "whole_goal_completed": false
+        },
+        "own_excel_absent": true,
+        "peak_accuracy": 0.0,
+        "peak_lambda": 0.0,
+        "physical_result_is_model_branch_only": true,
+        "returned_trace_states": 47,
+        "selected_moment_kNm": 119.44641369102075,
+        "solver_seconds": 101.22265625,
+        "solver_status": "OK",
+        "timing_phases_seconds": {
+          "analysis_initialization": 0.0078125,
+          "capacity_solve": 99.67578125,
+          "macro_total": 101.26953125,
+          "operator_export": 1.54296875,
+          "output": 0.0078125
+        },
+        "workflow": "TERMINAL"
+      }
+    ],
+    "current_automatic_partition_derived_from_previously_solved_history": true,
+    "current_benchmark_steel_slope1500_MPa_not_production_default": true,
+    "discretization_absolute_budget_MPa": 0.0001,
+    "error_estimate_not_a_rigorous_continuum_bound": true,
+    "existing_geometry_assertions": 322,
+    "four_imported_components_exact": true,
+    "full_product_or_normative_acceptance": false,
+    "independent_new_section_equilibrium_or_solid_capacity_not_solved": true,
+    "new_book_SHA256": "50963276874DDEA81534061CBC408CC90CF1CE8C87B524B24568E902FE0CC047",
+    "new_partition_geometry_assertions": 213,
+    "newton_and_physical_limits_unchanged": true,
+    "next": [
+      "Fix and validate bounded cell/axis selection using measured reduction of global error. Close the My loop with a new cold equilibrium/error recheck; prior-history acceptance alone is insufficient.",
+      "Use a declared accuracy/cost study against the user-accepted1to2percent capacity differences; distinguish unchanged algebraic gates from discretization accuracy and preserve failed0.5percent checks rather than retroactively relabel them.",
+      "Then move bounded automatic error estimation into the VBA kernel and verify it on arbitrary contours without any external runtime dependency.",
+      "Reduce repeated material work after preserving the verified physics; then explicit NMT paths and Q/NMTQ.",
+      "Keep ASD first, CDP comparison, production steel slope, universal reinforcement, Config, experiments, actual public source/build/book/dump and authorized final acceptance in the original scope."
+    ],
+    "numerical_control_stages": {
+      "Audit1337ASDAdaptiveCubature_20261128": {
+        "Stage": "TERMINAL",
+        "all_workers_completed": false,
+        "no_new_NDS_solved": true,
+        "process_exit_is_not_integration_accuracy_PASS": true,
+        "results": [
+          {
+            "exit_code": 1,
+            "has_exited": true,
+            "history": "My",
+            "maximum_seconds": 30,
+            "pid": 47108,
+            "seconds": 30.017571300035343,
+            "timed_out": true
+          },
+          {
+            "exit_code": 1,
+            "has_exited": true,
+            "history": "Mx",
+            "maximum_seconds": 30,
+            "pid": 29904,
+            "seconds": 30.015079600038007,
+            "timed_out": true
+          }
+        ],
+        "whole_goal_completed": false
+      },
+      "Audit1338ASDFastAdaptive_20261128": {
+        "Stage": "TERMINAL",
+        "all_workers_completed": true,
+        "no_new_NDS_solved": true,
+        "process_exit_is_not_accuracy_PASS": true,
+        "results": [
+          {
+            "exit_code": 0,
+            "has_exited": true,
+            "history": "My",
+            "maximum_seconds": 30,
+            "pid": 47960,
+            "seconds": 5.235458400042262,
+            "timed_out": false
+          },
+          {
+            "exit_code": 0,
+            "has_exited": true,
+            "history": "Mx",
+            "maximum_seconds": 30,
+            "pid": 32528,
+            "seconds": 5.105807100015227,
+            "timed_out": false
+          }
+        ],
+        "whole_goal_completed": false
+      },
+      "Audit1339ASDAnisotropicQuadrature_20261128": {
+        "Stage": "TERMINAL",
+        "all_workers_completed": true,
+        "no_new_NDS_solved": true,
+        "process_exit_is_not_accuracy_PASS": true,
+        "results": [
+          {
+            "exit_code": 0,
+            "has_exited": true,
+            "history": "My",
+            "maximum_seconds": 30,
+            "pid": 34144,
+            "seconds": 10.104286900022998,
+            "timed_out": false
+          },
+          {
+            "exit_code": 0,
+            "has_exited": true,
+            "history": "Mx",
+            "maximum_seconds": 30,
+            "pid": 41968,
+            "seconds": 9.695078099961393,
+            "timed_out": false
+          }
+        ],
+        "whole_goal_completed": false
+      },
+      "Plan1340ASDAdaptivePartition_20261128": {
+        "Stage": "TERMINAL",
+        "all_plans_prepared": true,
+        "no_new_equilibrium_or_capacity": true,
+        "results": [
+          {
+            "exit_code": 0,
+            "has_exited": true,
+            "history": "My",
+            "maximum_seconds": 30,
+            "pid": 30772,
+            "seconds": 9.323388799966779,
+            "timed_out": false
+          },
+          {
+            "exit_code": 0,
+            "has_exited": true,
+            "history": "Mx",
+            "maximum_seconds": 30,
+            "pid": 34444,
+            "seconds": 6.12387889996171,
+            "timed_out": false
+          }
+        ],
+        "whole_goal_completed": false
+      },
+      "Plan1345ASDMyRefinement_20261128": {
+        "Stage": "TERMINAL",
+        "completed": true,
+        "no_new_NDS_solved": true,
+        "result_status": "maximum_cells",
+        "whole_goal_completed": false
+      },
+      "Plan1346ASDMyAxisLookahead_20261128": {
+        "Stage": "TERMINAL",
+        "completed": true,
+        "no_new_NDS_solved": true,
+        "result_status": "maximum_cells",
+        "whole_goal_completed": false
+      },
+      "Plan1347ASDMyGlobalError_20261128": {
+        "Stage": "TERMINAL",
+        "completed": true,
+        "no_new_NDS_solved": true,
+        "result_status": "maximum_cells",
+        "whole_goal_completed": false
+      },
+      "Plan1348ASDMyGlobalBudget_20261128": {
+        "Stage": "TERMINAL",
+        "completed": true,
+        "no_new_NDS_solved": true,
+        "result_status": "maximum_cells",
+        "whole_goal_completed": false
+      },
+      "Verify1344ASDNativePointChunks_20261128": {
+        "AllPassed": true,
+        "Stage": "TERMINAL",
+        "no_new_NDS_solved": true,
+        "original_force_and_physical_gates_preserved": true,
+        "parts": [
+          {
+            "exit_code": 0,
+            "has_exited": true,
+            "maximum_seconds": 30,
+            "part": 0,
+            "pid": 36996,
+            "seconds": 8.640725400007796,
+            "timed_out": false
+          },
+          {
+            "exit_code": 0,
+            "has_exited": true,
+            "maximum_seconds": 30,
+            "part": 1,
+            "pid": 40688,
+            "seconds": 8.709183899976779,
+            "timed_out": false
+          }
+        ],
+        "whole_goal_completed": false,
+        "whole_history_and_all_points_preserved": true
+      }
+    },
+    "other272_components_exact": true,
+    "public_workbook_and_flat_NDM_unchanged": true,
+    "runtime_VBA_adaptive_estimator_not_yet_implemented": true,
+    "separate_discretization_relative_budget": 0.005,
+    "whole_goal_completed": false
+  },
+  "adaptive_partition_archive": {
+    "archive_parts": [
+      {
+        "bytes": 17805571,
+        "file": "RawArchive.zip",
+        "sha256": "5FCACDF54178141F6FBDED22FBF77702690AF778C43E1D0FB6DEBA1124577CD9"
+      }
+    ],
+    "files": 856,
+    "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/AdaptivePartition/Files.json",
+    "manifest_sha256": "32E50D196DA510E9F9CC8E4DEA72DE24E7F7AC4D548E6EA3FE0482D6F1E51B76",
+    "new_payloads": 275,
+    "verification": {
+      "all_direct_and_inherited_payloads_SHA256_verified": true,
+      "distinct_books_CRC_verified": 2,
+      "no_files_modified": true,
+      "parent_manifests_verified": 1,
+      "unique_payloads": 713
+    }
+  },
   "boundary_Mx_archive_verified": {
     "books_CRC": 2,
     "parent_manifests": 17,
@@ -11168,9 +11603,11 @@
     "unique_payloads": 963
   },
   "next_actions": [
-    "Use cross-integration residuals to select a reproducible automatic placement and bounded integration-error check, preserving the full constitutive history.",
-    "Resolve and refine again before accepting M continuum accuracy; retain all failures and timeouts.",
-    "Then explicit NMT paths and Q/NMTQ; ASD first, CDP later, production steel slopes, universal reinforcement, Config, experiments, public source/build/book/dump and authorized final acceptance remain."
+    "Fix and validate bounded cell/axis selection using measured reduction of global error. Close the My loop with a new cold equilibrium/error recheck; prior-history acceptance alone is insufficient.",
+    "Use a declared accuracy/cost study against the user-accepted1to2percent capacity differences; distinguish unchanged algebraic gates from discretization accuracy and preserve failed0.5percent checks rather than retroactively relabel them.",
+    "Then move bounded automatic error estimation into the VBA kernel and verify it on arbitrary contours without any external runtime dependency.",
+    "Reduce repeated material work after preserving the verified physics; then explicit NMT paths and Q/NMTQ.",
+    "Keep ASD first, CDP comparison, production steel slope, universal reinforcement, Config, experiments, actual public source/build/book/dump and authorized final acceptance in the original scope."
   ],
   "next_checks": [
     "Control material-history step accuracy before the torsion peak; strict lambda tolerance retained",

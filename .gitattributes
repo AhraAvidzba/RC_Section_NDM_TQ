@@ -58,3 +58,5 @@ docs/reports/evidence/Coupled6DASDPhysicalDirections_2026-11-27/** -text whitesp
 /literature/Coupled6D/NumericalControl/InitialStep20261127/** -text whitespace=cr-at-eol
 /docs/reports/evidence/Coupled6DQuadrature_2026-11-28/** -text whitespace=cr-at-eol
 /literature/Coupled6D/NumericalControl/OpenSeesQueryOutput20261128/** -text whitespace=cr-at-eol
+# Первичные исходники, документация и лицензия контрольного интегратора сохраняются побайтно.
+/literature/Coupled6D/IntegrationQuadrature/SciPy/** -text -diff

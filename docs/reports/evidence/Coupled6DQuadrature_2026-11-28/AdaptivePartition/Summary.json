@@ -1,0 +1,14 @@
+{
+  "Mx_new_history_discretization_budget_passed": true,
+  "My_further32_cell_fixed_history_estimate_still_above_budget": true,
+  "My_new_history_discretization_budget_failed": true,
+  "all_failures_and_timeouts_preserved": true,
+  "all_started_processes_terminal": true,
+  "archive_integrity_not_product_acceptance": true,
+  "cold_cases": 3,
+  "geometry_assertions": 535,
+  "independent_native_states": 116,
+  "public_book_unchanged": true,
+  "runtime_VBA_adaptive_estimator_not_implemented": true,
+  "whole_goal_completed": false
+}

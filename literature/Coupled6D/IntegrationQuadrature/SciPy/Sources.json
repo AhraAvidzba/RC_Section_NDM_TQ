@@ -1,0 +1,75 @@
+{
+  "Russian_primary_version_not_found": true,
+  "official_repository": "https://github.com/scipy/scipy",
+  "primary_article": {
+    "DOI": "10.1016/0771-050X(80)90039-X",
+    "authors": "A. C. Genz, A. A. Malik",
+    "full_article_not_downloaded": true,
+    "title": "Remarks on algorithm006: An adaptive algorithm for numerical integration over anN-dimensional rectangular region",
+    "year": 1980
+  },
+  "records": [
+    {
+      "bytes": 57887,
+      "file": "cubature.html",
+      "sha256": "EA7AE72F0B010F406A5E35DCC727763C031F705FD6A6DFFBD3B34DC150974EA0",
+      "url": "https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.cubature.html"
+    },
+    {
+      "bytes": 37926,
+      "file": "quad_vec.html",
+      "sha256": "F34572A8FF02F6F5FEEE4CF4707E98054B3919F5C72D971AF7DA067CB804E14D",
+      "url": "https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.quad_vec.html"
+    },
+    {
+      "bytes": 1531,
+      "file": "LICENSE.txt",
+      "sha256": "221E59F5E910FD7F94E44F0DAC77436A11338C285C6346232E4A850A50DA0E94",
+      "url": "https://raw.githubusercontent.com/scipy/scipy/v1.18.0/LICENSE.txt"
+    },
+    {
+      "bytes": 26497,
+      "file": "_cubature.py",
+      "installed_scipy": "1.18.1",
+      "installed_source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\CoupledEvidencePython\\scipy\\integrate\\_cubature.py",
+      "sha256": "21A761023A251FA6575C63D064C658E3082CC3F9A4ECCBD4F0F2A899EC9D30A0"
+    },
+    {
+      "bytes": 340,
+      "file": "rules___init__.py",
+      "installed_scipy": "1.18.1",
+      "installed_source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\CoupledEvidencePython\\scipy\\integrate\\_rules\\__init__.py",
+      "sha256": "1C51D80D8B3950E4258ED78A7835C691215BF93F5E848DCDDE015613C40AEAF4"
+    },
+    {
+      "bytes": 18445,
+      "file": "rules__base.py",
+      "installed_scipy": "1.18.1",
+      "installed_source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\CoupledEvidencePython\\scipy\\integrate\\_rules\\_base.py",
+      "sha256": "080007C95211701C82B1BE4FF8B92F382BAB1EAECC7279B0BA72E2AB2DE64589"
+    },
+    {
+      "bytes": 8675,
+      "file": "rules__gauss_kronrod.py",
+      "installed_scipy": "1.18.1",
+      "installed_source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\CoupledEvidencePython\\scipy\\integrate\\_rules\\_gauss_kronrod.py",
+      "sha256": "B49E61D7169811D889FF9C0242C282BC4697074CA3025F65B88EFCAE0F6F5F13"
+    },
+    {
+      "bytes": 1795,
+      "file": "rules__gauss_legendre.py",
+      "installed_scipy": "1.18.1",
+      "installed_source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\CoupledEvidencePython\\scipy\\integrate\\_rules\\_gauss_legendre.py",
+      "sha256": "27798AA13B5996FC547479C5630D9D3D2B160337555E8BD5DDFED44274F9053D"
+    },
+    {
+      "bytes": 7509,
+      "file": "rules__genz_malik.py",
+      "installed_scipy": "1.18.1",
+      "installed_source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\CoupledEvidencePython\\scipy\\integrate\\_rules\\_genz_malik.py",
+      "sha256": "CA59787E5219D17197A77588B6A8542344DE97528C0DA0FCB1AF0A8054A0483C"
+    }
+  ],
+  "saved_UTC": "2026-11-28T15:01:01.107121+00:00",
+  "use": "Independent adaptive integration control only; no SciPy dependency added to the workbook"
+}
