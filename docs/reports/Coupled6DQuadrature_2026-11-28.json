@@ -9987,6 +9987,26 @@
     "step_mm": 2,
     "whole_goal_completed": false
   },
+  "PathsAndTimingArchive": {
+    "archive_parts": [
+      {
+        "bytes": 27302552,
+        "file": "RawArchive.zip",
+        "sha256": "CF743346565958057A9BBB568AC79C05C2EC9FE43DCA07DBB9FBD43D18E274D8"
+      }
+    ],
+    "files": 5486,
+    "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/PathsAndTiming/Files.json",
+    "manifest_sha256": "7BF0EB74A04EA018D1D49488C78E67D3085E35BD21DE43CF0018F91DBA7B2F35",
+    "new_payloads": 1676,
+    "verification": {
+      "all_direct_and_inherited_payloads_SHA256_verified": true,
+      "distinct_books_CRC_verified": 2,
+      "no_files_modified": true,
+      "parent_manifests_verified": 1,
+      "unique_payloads": 2144
+    }
+  },
   "ProgressGuardArchive": {
     "archive_parts": [
       {

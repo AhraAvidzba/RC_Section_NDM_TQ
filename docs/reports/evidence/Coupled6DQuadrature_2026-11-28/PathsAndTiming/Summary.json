@@ -1,0 +1,9 @@
+{
+  "all_attempts_including_failures_preserved": true,
+  "all_started_workers_terminal": true,
+  "archive_integrity_not_numerical_acceptance": true,
+  "no_new_focused_equilibrium_or_capacity_claimed": true,
+  "public_workbook_unchanged": true,
+  "uniform225_continuum_convergence_not_claimed": true,
+  "whole_goal_completed": false
+}

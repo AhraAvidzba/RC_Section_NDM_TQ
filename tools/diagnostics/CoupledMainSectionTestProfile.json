@@ -1,0 +1,335 @@
+{
+  "B_spline_spans": [
+    1,
+    1
+  ],
+  "DOF": 60,
+  "Hpost1500_benchmark_not_production_material": true,
+  "allowed_nominal_capacity_difference_relative": 0.02,
+  "audit": "docs/reports/Coupled6DQuadratureCause_2026-11-28.md",
+  "boundary_points": 342,
+  "cases": {
+    "Mx_negative": {
+      "actual_load_N_Nmm": [
+        0,
+        -100000000.0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "actual_path": 2,
+      "boundary_points": 342,
+      "case_folder": "Case02",
+      "evidence": "FinalASDRegressionsSummary_20261128; independent Verify1316",
+      "force_points": 225,
+      "input_sha256": {
+        "CapacityLoad.bin": "7C84819CD001C0AD59C235BD9C7DEB2C607A57A946E938DE21D3B4277136AA11",
+        "CapacityRelativeTolerance.bin": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+        "CapacitySettings.bin": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+        "CaptureProgress.flag": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+        "MaterialContract.json": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+        "PhysicalLimits.bin": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA"
+      },
+      "input_source_directory": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Regression1315ASDPostPeakComplete_20261128\\Case02",
+      "lambda_capacity": 1.1884898140338662,
+      "mixed_elapsed_seconds": 64.87890625,
+      "nominal_capacity_difference_percent": 0.0,
+      "points_per_span": 15,
+      "reference225_lambda": 1.1884898140338662,
+      "reference225_mixed_seconds": 64.87890625
+    },
+    "Mx_positive": {
+      "actual_load_N_Nmm": [
+        0,
+        100000000.0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "actual_path": 2,
+      "boundary_points": 342,
+      "case_folder": "Case07",
+      "evidence": "FinalASDRegressionsSummary_20261128; independent Verify1316",
+      "force_points": 225,
+      "input_sha256": {
+        "CapacityLoad.bin": "63226F3D3A9FD5BB6AA196F93541DED5FA91CFA4F6E7BC93DE3DA3D1154BACAA",
+        "CapacityRelativeTolerance.bin": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+        "CapacitySettings.bin": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+        "CaptureProgress.flag": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+        "MaterialContract.json": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+        "PhysicalLimits.bin": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA"
+      },
+      "input_source_directory": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Regression1315ASDPostPeakComplete_20261128\\Case07",
+      "lambda_capacity": 1.1884898141785982,
+      "mixed_elapsed_seconds": 69.53125,
+      "nominal_capacity_difference_percent": 0.0,
+      "points_per_span": 15,
+      "reference225_lambda": 1.1884898141785982,
+      "reference225_mixed_seconds": 69.53125
+    },
+    "My_negative": {
+      "actual_load_N_Nmm": [
+        0,
+        0,
+        -100000000.0,
+        0,
+        0,
+        0
+      ],
+      "actual_path": 3,
+      "boundary_points": 342,
+      "case_folder": "Case08",
+      "evidence": "FinalASDRegressionsSummary_20261128; independent Verify1316",
+      "force_points": 225,
+      "input_sha256": {
+        "CapacityLoad.bin": "CCD3CBF01C68306724E35580D8040CC7264CE4FE584F405C01381AE999ED64B2",
+        "CapacityRelativeTolerance.bin": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+        "CapacitySettings.bin": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+        "CaptureProgress.flag": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+        "MaterialContract.json": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+        "PhysicalLimits.bin": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA"
+      },
+      "input_source_directory": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Regression1315ASDPostPeakComplete_20261128\\Case08",
+      "lambda_capacity": 0.6939137232851602,
+      "mixed_elapsed_seconds": 94.51171875,
+      "nominal_capacity_difference_percent": 0.0,
+      "points_per_span": 15,
+      "reference225_lambda": 0.6939137232851602,
+      "reference225_mixed_seconds": 94.51171875
+    },
+    "My_positive": {
+      "actual_load_N_Nmm": [
+        0,
+        0,
+        100000000.0,
+        0,
+        0,
+        0
+      ],
+      "actual_path": 3,
+      "boundary_points": 342,
+      "case_folder": "Case03",
+      "evidence": "FinalASDRegressionsSummary_20261128; independent Verify1316",
+      "force_points": 225,
+      "input_sha256": {
+        "CapacityLoad.bin": "2B588F21A74BEAEA71CD2C573A680F3C30B0EBB813BB34A59C78152219628A9B",
+        "CapacityRelativeTolerance.bin": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+        "CapacitySettings.bin": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+        "CaptureProgress.flag": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+        "MaterialContract.json": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+        "PhysicalLimits.bin": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA"
+      },
+      "input_source_directory": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Regression1315ASDPostPeakComplete_20261128\\Case03",
+      "lambda_capacity": 0.6939137202113462,
+      "mixed_elapsed_seconds": 84.046875,
+      "nominal_capacity_difference_percent": 0.0,
+      "points_per_span": 15,
+      "reference225_lambda": 0.6939137202113462,
+      "reference225_mixed_seconds": 84.046875
+    },
+    "NM": {
+      "actual_load_N_Nmm": [
+        -500000.0,
+        -50000000.0,
+        15000000.0,
+        0,
+        0,
+        0
+      ],
+      "actual_path": 7,
+      "boundary_points": 342,
+      "case_folder": "Case05",
+      "evidence": "Resolution1322ASDNMTBoundaryCost_20261128",
+      "force_points": 25,
+      "input_sha256": {
+        "CapacityLoad.bin": "6E807D1AEC5CB1C03AAC174E318D92705E9C64585261D6A99EDA8B761096720B",
+        "CapacityRelativeTolerance.bin": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+        "CapacitySettings.bin": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+        "CaptureProgress.flag": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+        "DiagnosticQuadrature.bin": "68D6862E1D350C0648C86FB9CC6498729E4EA4652DEB0DC7BABC2A4FC54EF249",
+        "MaterialContract.json": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+        "PhysicalLimits.bin": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA"
+      },
+      "input_source_directory": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Resolution1322ASDNMTBoundaryCost_20261128\\Case01",
+      "lambda_capacity": 5.236818924709049,
+      "mixed_elapsed_seconds": 6.0859375,
+      "nominal_capacity_difference_percent": -0.27924553205237457,
+      "points_per_span": 5,
+      "reference225_lambda": 5.251483457630953,
+      "reference225_mixed_seconds": 18.05078125
+    },
+    "NMT": {
+      "actual_load_N_Nmm": [
+        -500000.0,
+        -50000000.0,
+        15000000.0,
+        5000000.0,
+        0,
+        0
+      ],
+      "actual_path": 7,
+      "boundary_points": 342,
+      "case_folder": "Case10",
+      "evidence": "Resolution1322ASDNMTBoundaryCost_20261128",
+      "force_points": 25,
+      "input_sha256": {
+        "CapacityLoad.bin": "F531FC116C7125BFFD7D2E51B575348CD7BDF4E9D0A25EC4E0EB9BC6860F1A44",
+        "CapacityRelativeTolerance.bin": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+        "CapacitySettings.bin": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+        "CaptureProgress.flag": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+        "DiagnosticQuadrature.bin": "68D6862E1D350C0648C86FB9CC6498729E4EA4652DEB0DC7BABC2A4FC54EF249",
+        "MaterialContract.json": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+        "PhysicalLimits.bin": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA"
+      },
+      "input_source_directory": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Resolution1322ASDNMTBoundaryCost_20261128\\Case02",
+      "lambda_capacity": 5.203388777094462,
+      "mixed_elapsed_seconds": 6.140625,
+      "nominal_capacity_difference_percent": 0.009272415952388258,
+      "points_per_span": 5,
+      "reference225_lambda": 5.202906341976821,
+      "reference225_mixed_seconds": 17.8125
+    },
+    "N_compression": {
+      "actual_load_N_Nmm": [
+        -1000000.0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "actual_path": 1,
+      "boundary_points": 342,
+      "case_folder": "Case01",
+      "evidence": "Reduced1324ASDMainSection_20261128",
+      "force_points": 25,
+      "input_sha256": {
+        "CapacityLoad.bin": "276F444AD712C846379D57E5C5780BFCBB5F360D237E757FF3BBE87A1520E035",
+        "CapacityRelativeTolerance.bin": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+        "CapacitySettings.bin": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+        "CaptureProgress.flag": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+        "DiagnosticQuadrature.bin": "68D6862E1D350C0648C86FB9CC6498729E4EA4652DEB0DC7BABC2A4FC54EF249",
+        "MaterialContract.json": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+        "PhysicalLimits.bin": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA"
+      },
+      "input_source_directory": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Reduced1324ASDMainSection_20261128\\Case01",
+      "lambda_capacity": 4.934344442705094,
+      "mixed_elapsed_seconds": 12.6171875,
+      "nominal_capacity_difference_percent": 0.009170339631969782,
+      "points_per_span": 5,
+      "reference225_lambda": 4.933891988052715,
+      "reference225_mixed_seconds": 85.94140625
+    },
+    "N_tension": {
+      "actual_load_N_Nmm": [
+        500000.0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "actual_path": 1,
+      "boundary_points": 342,
+      "case_folder": "Case06",
+      "evidence": "Reduced1324ASDMainSection_20261128",
+      "force_points": 25,
+      "input_sha256": {
+        "CapacityLoad.bin": "9FBAE24230E2CD8697DE47D260A67C2E155E16D3B443CC46E1828B3AD1134206",
+        "CapacityRelativeTolerance.bin": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+        "CapacitySettings.bin": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+        "CaptureProgress.flag": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+        "DiagnosticQuadrature.bin": "68D6862E1D350C0648C86FB9CC6498729E4EA4652DEB0DC7BABC2A4FC54EF249",
+        "MaterialContract.json": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+        "PhysicalLimits.bin": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA"
+      },
+      "input_source_directory": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Reduced1324ASDMainSection_20261128\\Case06",
+      "lambda_capacity": 1.0919210510077104,
+      "mixed_elapsed_seconds": 11.796875,
+      "nominal_capacity_difference_percent": -0.0003059903803337427,
+      "points_per_span": 5,
+      "reference225_lambda": 1.091924392191311,
+      "reference225_mixed_seconds": 34.33984375
+    },
+    "T_negative": {
+      "actual_load_N_Nmm": [
+        0,
+        0,
+        0,
+        -10000000.0,
+        0,
+        0
+      ],
+      "actual_path": 4,
+      "boundary_points": 342,
+      "case_folder": "Case09",
+      "evidence": "Torque1326ASD100Boundary_20261128",
+      "force_points": 100,
+      "input_sha256": {
+        "CapacityLoad.bin": "9758689A51084705D8DD23BF6F01451365FBADF35E162A0EC6C9466DF031D601",
+        "CapacityRelativeTolerance.bin": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+        "CapacitySettings.bin": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+        "CaptureProgress.flag": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+        "DiagnosticQuadrature.bin": "777A5D7F898DE9D1FC3DD5BA8F5137BE7B15BC0A06A84548B5396D41236343C6",
+        "MaterialContract.json": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+        "PhysicalLimits.bin": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA"
+      },
+      "input_source_directory": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Torque1326ASD100Boundary_20261128\\Case09",
+      "lambda_capacity": 4.95857626259788,
+      "mixed_elapsed_seconds": 34.02734375,
+      "nominal_capacity_difference_percent": -0.13383630122093537,
+      "points_per_span": 10,
+      "reference225_lambda": 4.965221531442989,
+      "reference225_mixed_seconds": 64.8984375
+    },
+    "T_positive": {
+      "actual_load_N_Nmm": [
+        0,
+        0,
+        0,
+        10000000.0,
+        0,
+        0
+      ],
+      "actual_path": 4,
+      "boundary_points": 342,
+      "case_folder": "Case04",
+      "evidence": "Torque1326ASD100Boundary_20261128",
+      "force_points": 100,
+      "input_sha256": {
+        "CapacityLoad.bin": "EB354C21362C5F1D18CD1E5417A3ADA1DFFCF643530A68D657878A7B6432D40E",
+        "CapacityRelativeTolerance.bin": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+        "CapacitySettings.bin": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+        "CaptureProgress.flag": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+        "DiagnosticQuadrature.bin": "777A5D7F898DE9D1FC3DD5BA8F5137BE7B15BC0A06A84548B5396D41236343C6",
+        "MaterialContract.json": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+        "PhysicalLimits.bin": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA"
+      },
+      "input_source_directory": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Torque1326ASD100Boundary_20261128\\Case04",
+      "lambda_capacity": 4.95857626259788,
+      "mixed_elapsed_seconds": 36.02734375,
+      "nominal_capacity_difference_percent": -0.13383630122093537,
+      "points_per_span": 10,
+      "reference225_lambda": 4.965221531442989,
+      "reference225_mixed_seconds": 65.03515625
+    }
+  },
+  "changed_load_or_path_requires_new_evidence": true,
+  "geometry_mm": [
+    300,
+    500
+  ],
+  "longitudinal": "4diam20A400",
+  "not_production_default": true,
+  "only_known_cases_validated": true,
+  "performance_selection_uses_single_cold_runs_not_statistical_guarantee": true,
+  "schema": "NDM.TestMainSectionResolution.1",
+  "template_book_sha256": "69F4DE97AA9C1A032C4214604D7C6415350DEB53EF4D9B648226EA24DE210AB7",
+  "template_root": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Timing1318ASDNMTDiscretization_20261128",
+  "transverse": "diam8A240/150mm",
+  "uniform225_continuum_accuracy_not_proven_for_M": true,
+  "validation_is_equilibrium_in_own_quadrature_not_continuum_error": true,
+  "whole_goal_completed": false
+}
