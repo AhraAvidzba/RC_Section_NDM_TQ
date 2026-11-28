@@ -1,0 +1,248 @@
+--- a/CCoupledNewtonSolver
++++ b/CCoupledNewtonSolver
+@@ -1369,2 +1369,12 @@
+-    for i = 1 to mdegreecount: mhybridseed(i) = current(i): next i
+-    mhybridseed(size) = initiallambda: mhybridoriginrevision = macceptedrevision
++    dim startfield() as double, startlambda as double, trustorigin as string
++    startfield = current: startlambda = initiallambda: trustorigin = "последняя проба Ньютона"
++    if hasasdgradientcontrol() and not menvelopecontrol and not ismissing(prediction) then
++        if isarray(prediction) and predictionlambda > 0# then
++            if lbound(prediction) = 1 and ubound(prediction) = mdegreecount then
++                startfield = prediction: startlambda = predictionlambda: trustorigin = "исходный прогноз поля"
++            end if
++        end if
++    end if
++    for i = 1 to mdegreecount: mhybridseed(i) = startfield(i): next i
++    mhybridseed(size) = startlambda: mhybridoriginrevision = macceptedrevision
++    original.diagnosticdetails = original.diagnosticdetails & " | Начальное поле доверительного резерва: " & trustorigin
+@@ -1387 +1396,0 @@
+-    dim mappedcontrol as ccoupledconstraintequations
+@@ -1389,7 +1397,0 @@
+-        dim linearcontrol as new ccoupledlinearconstraint, lineargradient() as double
+-        redim lineargradient(1 to size)
+-        for i = 1 to mgaugestart - 1: lineargradient(i) = mcontrolprojection(i) * mhybridscales(i) * mreferencemodulus: next i
+-        linearcontrol.initialize lineargradient, controlresidual(current)
+-        set mappedcontrol = new ccoupledconstraintequations
+-        mappedcontrol.initialize me, linearcontrol, coordinates, 0.000000000001, 2
+-        set equations = mappedcontrol
+@@ -1397 +1399 @@
+-            hybridtolerance, solution, relativedifferencestep:=hybrid_difference_step, initialradius:=0.2)
++            hybridtolerance, solution, relativedifferencestep:=0#, initialradius:=0.2) ' управляющее уравнение сохраняется в полной системе; его фактическая невязка проверяется при публикации поля.
+@@ -1416,5 +1417,0 @@
+-    if not mappedcontrol is nothing then
+-        dim mappedcoordinates() as double
+-        if not mappedcontrol.trymap(solution, mappedcoordinates) then goto restorefailure
+-        solution = mappedcoordinates
+-    end if
+--- a/CCoupledSectionAnalysis
++++ b/CCoupledSectionAnalysis
+@@ -1106 +1106,21 @@
+-end property+end property
++
++
++
++
++
++
++
++
++
++
++' -------------------- для тестов --------------------
++' возвращает тот же подготовленный отклик и решатель для отдельной замороженной цели без поиска траектории.
++friend sub testpreparedfrozensolver(byval spec as cmaterialmodelspec, byref solver as ccouplednewtonsolver, _
++        byref response as ccoupledreinforcedresponse, byref operators as ccoupledelasticstate)
++    dim concrete as new ccoupledconcreteresponse, models as object, fc as double, ft as double, meta as cresultmeta
++    set response = new ccoupledreinforcedresponse
++    set meta = prepareresponse(spec, concrete, response, fc, ft, models)
++    if meta.internalstatus <> rsunset then err.raise 5, "TestPreparedFrozenSolver", meta.resultcomment
++    set operators = moperators: set solver = createnewtonsolver(response, fc, ft, models)
++end sub--- a/modTestSelectableMaterialCore
++++ b/modTestSelectableMaterialCore
+@@ -148,32 +148,3 @@
+-    dim geometry as cgeometryregion, mesh as new cfibermeshbuilder, builder as new csectionmodelbuilder, section as csectionmodel
+-    set geometry = testfixturebox(300#, 500#): mesh.buildmesh geometry, 30#, 50#, cellgeometry:="Contour"
+-    set section = builder.buildfromgenerated(mesh, nothing): geometry.buildcontours section.contours
+-    section.addrebarelement -102#, 202#, 20#, geom_pi * 100#, "A400"
+-    section.addrebarelement 102#, 202#, 20#, geom_pi * 100#, "A400"
+-    section.addrebarelement 102#, -202#, 20#, geom_pi * 100#, "A400"
+-    section.addrebarelement -102#, -202#, 20#, geom_pi * 100#, "A400"
+-    dim layout as new ctransverserebarlayout: layout.addcontourgroup section, "TestASDCapacityHoop", "", 8#, 150#, 30#, "A240"
+-    dim c as new cconcretematerialparameters, s as new csteelmaterialparameters, provider as new cmaterialmodelprovider
+-    c.initialize 30#, 3#, 30#, 3#, 30000#, 30000#, rbmc2:=15#
+-    s.initialize 350#, 400#, 350#, 400#, 200000#, 200000#, 0.018, 0.025
+-    provider.testinitializefromparameters c, s, "ThreeLine", "UseDiagram", "TwoLine", diagramextensionenabled:=false, plateauslopefactor:=0.0075
+-    dim hoop as new ccoupledsteelmodel, grades as object, supplementary as object
+-    hoop.initialize 200000#, 240#, 240#, 1500#, 1500#, 0.02, 0.02
+-    set grades = createobject("Scripting.Dictionary"): grades.add "A240", hoop
+-    set supplementary = createobject("Scripting.Dictionary"): supplementary.add "ULS(I)", grades
+-    dim analysis as new ccoupledsectionanalysis, spec as new cmaterialmodelspec, loads as new csectionloadstate
+-    dim testpoints as long, testboundary as boolean
+-    modtestasdfixtureoperators.testreaddiscretization folder, testpoints, testboundary
+-    dim testguide as ccoupledintegrationguide: set testguide = modtestasdfixtureoperators.testreadintegrationguide(folder)
+-    dim quadrature as new ccoupleddiscretization: quadrature.initialize 1, 1, testpoints, true, testboundary, testguide
+-    dim automatic as boolean: automatic = (len(dir$(folder & "\Input\AutomaticIntegration.flag")) > 0)
+-    dim automaticseconds as double: automaticseconds = 155#
+-    if len(dir$(folder & "\Input\AutomaticBudget.bin")) > 0 then
+-        testinput = freefile: open folder & "\Input\AutomaticBudget.bin" for binary access read as #testinput
+-        if lof(testinput) <> 8 then close #testinput: err.raise 5, , "Неверный размер AutomaticBudget.bin."
+-        get #testinput, , automaticseconds: close #testinput
+-    end if
+-    testanalysisstart = timer
+-    analysis.initialize section, layout, provider, 0.2, 0.12, 80#, 125#, 16# / 30#, 0.002, "A400", 30, supplementary, discretization:=quadrature, concretelaw:="ASD", concretelimits:=testreadphysicallimits(folder), automaticintegration:=automatic, automaticmaximumseconds:=automaticseconds, automaticfieldprediction:=(len(dir$(folder & "\Input\AutomaticFieldPrediction.flag")) > 0)
+-    testanalysisseconds = testelapsedseconds(testanalysisstart)
+-    spec.initialize "ULS(I)", "ThreeLine", "UseDiagram", "TwoLine"
++    dim section as csectionmodel, layout as ctransverserebarlayout, analysis as ccoupledsectionanalysis, spec as cmaterialmodelspec, loads as new csectionloadstate
++    dim automatic as boolean
++    testcreatemainfixture folder, section, layout, analysis, spec, testanalysisseconds, automatic
+@@ -644 +615,150 @@
+-end function+end function
++
++
++
++
++
++
++
++
++
++
++
++
++' -------------------- для тестов --------------------
++' единая фабрика геометрии, материалов и операторов основного контрольного сечения для полной ветви и одной замороженной цели.
++private sub testcreatemainfixture(byval folder as string, byref section as csectionmodel, byref layout as ctransverserebarlayout, _
++        byref analysis as ccoupledsectionanalysis, byref spec as cmaterialmodelspec, byref preparationseconds as double, byref automatic as boolean)
++    dim testinput as integer, testanalysisstart as double
++    dim geometry as cgeometryregion, mesh as new cfibermeshbuilder, builder as new csectionmodelbuilder
++    set geometry = testfixturebox(300#, 500#): mesh.buildmesh geometry, 30#, 50#, cellgeometry:="Contour"
++    set section = builder.buildfromgenerated(mesh, nothing): geometry.buildcontours section.contours
++    section.addrebarelement -102#, 202#, 20#, geom_pi * 100#, "A400"
++    section.addrebarelement 102#, 202#, 20#, geom_pi * 100#, "A400"
++    section.addrebarelement 102#, -202#, 20#, geom_pi * 100#, "A400"
++    section.addrebarelement -102#, -202#, 20#, geom_pi * 100#, "A400"
++    set layout = new ctransverserebarlayout: layout.addcontourgroup section, "TestASDCapacityHoop", "", 8#, 150#, 30#, "A240"
++    dim c as new cconcretematerialparameters, s as new csteelmaterialparameters, provider as new cmaterialmodelprovider
++    c.initialize 30#, 3#, 30#, 3#, 30000#, 30000#, rbmc2:=15#
++    s.initialize 350#, 400#, 350#, 400#, 200000#, 200000#, 0.018, 0.025
++    provider.testinitializefromparameters c, s, "ThreeLine", "UseDiagram", "TwoLine", diagramextensionenabled:=false, plateauslopefactor:=0.0075
++    dim hoop as new ccoupledsteelmodel, grades as object, supplementary as object
++    hoop.initialize 200000#, 240#, 240#, 1500#, 1500#, 0.02, 0.02
++    set grades = createobject("Scripting.Dictionary"): grades.add "A240", hoop
++    set supplementary = createobject("Scripting.Dictionary"): supplementary.add "ULS(I)", grades
++    set analysis = new ccoupledsectionanalysis: set spec = new cmaterialmodelspec
++    dim testpoints as long, testboundary as boolean
++    modtestasdfixtureoperators.testreaddiscretization folder, testpoints, testboundary
++    dim testguide as ccoupledintegrationguide: set testguide = modtestasdfixtureoperators.testreadintegrationguide(folder)
++    dim quadrature as new ccoupleddiscretization: quadrature.initialize 1, 1, testpoints, true, testboundary, testguide
++    automatic = (len(dir$(folder & "\Input\AutomaticIntegration.flag")) > 0)
++    dim automaticseconds as double: automaticseconds = 155#
++    if len(dir$(folder & "\Input\AutomaticBudget.bin")) > 0 then
++        testinput = freefile: open folder & "\Input\AutomaticBudget.bin" for binary access read as #testinput
++        if lof(testinput) <> 8 then close #testinput: err.raise 5, , "Неверный размер AutomaticBudget.bin."
++        get #testinput, , automaticseconds: close #testinput
++    end if
++    testanalysisstart = timer
++    analysis.initialize section, layout, provider, 0.2, 0.12, 80#, 125#, 16# / 30#, 0.002, "A400", 30, supplementary, discretization:=quadrature, concretelaw:="ASD", concretelimits:=testreadphysicallimits(folder), automaticintegration:=automatic, automaticmaximumseconds:=automaticseconds, automaticfieldprediction:=(len(dir$(folder & "\Input\AutomaticFieldPrediction.flag")) > 0)
++    preparationseconds = testelapsedseconds(testanalysisstart)
++    spec.initialize "ULS(I)", "ThreeLine", "UseDiagram", "TwoLine"
++end sub
++
++' -------------------- для тестов --------------------
++' решает одну замороженную цель qx; обычная проба меняет только старт строгой, без принятия материала.
++public function testrunfrozenqxshoulder(byval folder as string) as string
++    on error goto failed
++    dim section as csectionmodel, layout as ctransverserebarlayout, analysis as ccoupledsectionanalysis, spec as cmaterialmodelspec
++    dim automatic as boolean, preparationseconds as double: testcreatemainfixture folder, section, layout, analysis, spec, preparationseconds, automatic
++    dim solver as ccouplednewtonsolver, response as ccoupledreinforcedresponse, operators as ccoupledelasticstate
++    analysis.testpreparedfrozensolver spec, solver, response, operators
++    if operators.degreecount <> 60 or operators.concretepointcount <> 442 then err.raise 5, , "Не совпали операторы замороженной цели Qx."
++    testwritehardpreparedoperators operators, folder & "\Native\FrozenOperators.csv"
++    dim handle as integer, mode as long, magic as string * 16, header() as double, offset() as double, direction() as double
++    dim size() as double, info() as double, field() as double, history as new collection, factors() as double, index as long
++    handle = freefile: open folder & "\Input\FrozenMode.bin" for binary access read as #handle: get #handle, , mode: close #handle
++    if mode < 0 or mode > 2 then err.raise 5, , "Неизвестный режим замороженной проверки."
++    handle = freefile: open folder & "\Input\SelectedHistory.bin" for binary access read as #handle
++    get #handle, , magic
++    if magic <> "NDMMAINHIST00003" then err.raise 5, , "Неверный формат принятой истории Qx."
++    testreadfrozenvector handle, header: testreadfrozenvector handle, offset: testreadfrozenvector handle, direction: testreadfrozenvector handle, size
++    if header(1) <> 60# or header(2) <> 462# or header(3) <> 442# or size(1) < 12# or size(1) > 1000# then err.raise 5, , "Непригодная размерность замороженной истории."
++    redim factors(1 to clng(size(1)))
++    for index = 1 to clng(size(1))
++        testreadfrozenvector handle, info: testreadfrozenvector handle, field
++        if ubound(info) <> 2 or info(1) <> 1# or ubound(field) <> 60 then err.raise 5, , "Повреждена принятая запись Qx."
++        history.add field: factors(index) = info(2)
++    next index
++    close #handle: handle = 0
++    dim prefix as long: prefix = 11
++    if not solver.replayacceptedfields(history, prefix) then err.raise 5, , "Не удалось восстановить принятую историю Qx."
++    dim projection() as double, otherprojection() as double: operators.meanshearprojections projection, otherprojection
++    dim lowfield() as double, highfield() as double, low as double, high as double, target as double, seed as variant, seedlambda as double
++    lowfield = history(prefix): highfield = history(prefix + 1): redim field(1 to 60)
++    for index = 1 to 60
++        low = low + projection(index) * lowfield(index): high = high + projection(index) * highfield(index)
++        field(index) = lowfield(index) + 0.5 * (highfield(index) - lowfield(index))
++    next index
++    if abs(low - 1.80500096513651e-04) > 0.000000000000001 or abs(high - 2.00555661250528e-04) > 0.000000000000001 then err.raise 5, , "Замороженный префикс не совпал с проверочной целью."
++    target = low + 0.5 * (high - low): seed = field: seedlambda = factors(prefix) + 0.5 * (factors(prefix + 1) - factors(prefix))
++    if mode = 2 then
++        handle = freefile: open folder & "\Input\NativeCoarseSeed.bin" for binary access read as #handle
++        testreadfrozenvector handle, field: get #handle, , seedlambda: close #handle: handle = 0
++        if ubound(field) <> 60 then err.raise 5, , "Не совпала размерность независимого начального поля."
++        seed = field
++    end if
++    dim revision as long: revision = solver.acceptedrevision
++    dim settings() as double: settings = testreadphysicalsettings(folder)
++    dim coarsesolved as boolean, solved as boolean, lambda as double, actual() as double, started as double, coarseseconds as double, strictseconds as double
++    dim coarsediagnostic as string, meta as cresultmeta
++    if mode = 1 then
++        testsavefrozentext folder & "\Native\FrozenProgress.txt", "BEGIN_COARSE"
++        started = timer
++        coarsesolved = solver.trydeformationstep(offset, direction, projection, target, seedlambda, lambda, header(7), header(8), clng(settings(4)), _
++            initialfield:=seed, allowhybridrecovery:=true, conditionhybridrecovery:=true)
++        coarseseconds = testelapsedseconds(started): set meta = solver.resultmeta: coarsediagnostic = meta.resultcomment & " | " & meta.diagnosticdetails
++        if coarsesolved then solver.copytrial field, actual: seed = field: seedlambda = lambda
++        solver.discardstep
++        if solver.acceptedrevision <> revision then err.raise 5, , "Обычная проба изменила принятую историю."
++    end if
++    testsavefrozentext folder & "\Native\FrozenProgress.txt", "BEGIN_STRICT" & vbcrlf & coarsediagnostic
++    started = timer
++    solved = solver.trydeformationstep(offset, direction, projection, target, seedlambda, lambda, 0.1 * header(7), 0.1 * header(8), clng(settings(4)), _
++        initialfield:=seed, allowhybridrecovery:=true, conditionhybridrecovery:=true)
++    strictseconds = testelapsedseconds(started): set meta = solver.resultmeta
++    if solver.acceptedrevision <> revision then err.raise 5, , "Строгая проба изменила принятую историю."
++    field = seed: redim actual(1 to 6)
++    if solved then solver.copytrial field, actual
++    handle = freefile: open folder & "\Native\FrozenShoulder.bin" for binary access write as #handle
++    magic = "NDMFRZQX00000001": put #handle, , magic
++    testwritevector handle, array(mode, abs(clng(solved)), abs(clng(coarsesolved)), preparationseconds, coarseseconds, strictseconds, target, prefix, lambda, revision, solver.acceptedrevision)
++    testwritevector handle, field: testwritevector handle, actual: testwritevector handle, projection: testwritevector handle, offset: testwritevector handle, direction
++    close #handle: handle = 0
++    testrunfrozenqxshoulder = "FrozenShoulder: solved=" & cstr(solved) & "; coarse=" & cstr(coarsesolved) & "; lambda=" & cstr(lambda) & _
++        "; coarseSeconds=" & cstr(coarseseconds) & "; strictSeconds=" & cstr(strictseconds) & vbcrlf & coarsediagnostic & vbcrlf & meta.resultcomment & " | " & meta.diagnosticdetails
++    testsavefrozentext folder & "\Native\FrozenShoulder.txt", testrunfrozenqxshoulder
++    exit function
++failed:
++    dim reason as string: reason = err.source & " " & err.description
++    on error resume next
++    if handle <> 0 then close #handle
++    testsavefrozentext folder & "\Native\FrozenFailure.txt", reason
++    on error goto 0
++    err.raise 5, "TestRunFrozenQxShoulder", reason
++end function
++
++' -------------------- для тестов --------------------
++' читает явный little-endian вектор double без восстановления из округлённого текста.
++private sub testreadfrozenvector(byval handle as integer, byref values() as double)
++    dim count as long, index as long: get #handle, , count
++    if count < 1 or count > 10000 then err.raise 5, , "Повреждена длина замороженного численного вектора."
++    redim values(1 to count)
++    for index = 1 to count: get #handle, , values(index): next index
++end sub
++
++' -------------------- для тестов --------------------
++' сохраняет фазы и фактическую диагностику собственной проверки с корректным unicode.
++private sub testsavefrozentext(byval path as string, byval value as string)
++    dim stream as object: set stream = createobject("ADODB.Stream")
++    stream.type = 2: stream.charset = "utf-8": stream.open: stream.writetext value: stream.savetofile path, 2: stream.close
++end sub
