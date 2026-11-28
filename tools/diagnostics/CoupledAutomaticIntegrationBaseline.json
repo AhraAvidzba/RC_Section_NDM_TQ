@@ -1,0 +1,217 @@
+{
+  "automatic_run_includes_selection_material_history_refinement_repeated_equilibrium_and_capture": true,
+  "cases": [
+    {
+      "archived_source": "Qualified1374ASDLocalPeakRecovery_20261128/Case01",
+      "boundary_points": 342,
+      "diagnostic_metric_includes_operator_export": true,
+      "diagnostic_seconds": 12.671875,
+      "force_points": 25,
+      "input_sha256": {
+        "CapacityLoad.bin": "276F444AD712C846379D57E5C5780BFCBB5F360D237E757FF3BBE87A1520E035",
+        "CapacityRelativeTolerance.bin": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+        "CapacitySettings.bin": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+        "CaptureProgress.flag": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+        "DiagnosticQuadrature.bin": "68D6862E1D350C0648C86FB9CC6498729E4EA4652DEB0DC7BABC2A4FC54EF249",
+        "MaterialContract.json": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+        "PhysicalLimits.bin": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA"
+      },
+      "label": "N_compression",
+      "lambda_capacity": 4.934344442705094,
+      "physical_result_code": "OK",
+      "source_book_sha256": "59ED460EE039020C58BFEAFA76AEF0CFBF00581FAA226FBF75CA9E1EB40C87AC"
+    },
+    {
+      "archived_source": "Qualified1374ASDLocalPeakRecovery_20261128/Case06",
+      "boundary_points": 342,
+      "diagnostic_metric_includes_operator_export": true,
+      "diagnostic_seconds": 11.5234375,
+      "force_points": 25,
+      "input_sha256": {
+        "CapacityLoad.bin": "9FBAE24230E2CD8697DE47D260A67C2E155E16D3B443CC46E1828B3AD1134206",
+        "CapacityRelativeTolerance.bin": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+        "CapacitySettings.bin": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+        "CaptureProgress.flag": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+        "DiagnosticQuadrature.bin": "68D6862E1D350C0648C86FB9CC6498729E4EA4652DEB0DC7BABC2A4FC54EF249",
+        "MaterialContract.json": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+        "PhysicalLimits.bin": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA"
+      },
+      "label": "N_tension",
+      "lambda_capacity": 1.0919210510077104,
+      "physical_result_code": "OK",
+      "source_book_sha256": "59ED460EE039020C58BFEAFA76AEF0CFBF00581FAA226FBF75CA9E1EB40C87AC"
+    },
+    {
+      "archived_source": "Qualified1374ASDLocalPeakRecovery_20261128/Case07",
+      "boundary_points": 342,
+      "diagnostic_metric_includes_operator_export": true,
+      "diagnostic_seconds": 63.8828125,
+      "force_points": 225,
+      "input_sha256": {
+        "CapacityLoad.bin": "63226F3D3A9FD5BB6AA196F93541DED5FA91CFA4F6E7BC93DE3DA3D1154BACAA",
+        "CapacityRelativeTolerance.bin": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+        "CapacitySettings.bin": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+        "CaptureProgress.flag": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+        "DiagnosticQuadrature.bin": "62DB235A66EE4B7E539A316DC49E1F7D668FF00400DCFD3D91631DE482C38AC1",
+        "MaterialContract.json": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+        "PhysicalLimits.bin": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA"
+      },
+      "label": "Mx_positive",
+      "lambda_capacity": 1.1884898141785982,
+      "physical_result_code": "OK",
+      "source_book_sha256": "59ED460EE039020C58BFEAFA76AEF0CFBF00581FAA226FBF75CA9E1EB40C87AC"
+    },
+    {
+      "archived_source": "Qualified1374ASDLocalPeakRecovery_20261128/Case02",
+      "boundary_points": 342,
+      "diagnostic_metric_includes_operator_export": true,
+      "diagnostic_seconds": 69.25,
+      "force_points": 225,
+      "input_sha256": {
+        "CapacityLoad.bin": "7C84819CD001C0AD59C235BD9C7DEB2C607A57A946E938DE21D3B4277136AA11",
+        "CapacityRelativeTolerance.bin": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+        "CapacitySettings.bin": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+        "CaptureProgress.flag": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+        "DiagnosticQuadrature.bin": "62DB235A66EE4B7E539A316DC49E1F7D668FF00400DCFD3D91631DE482C38AC1",
+        "MaterialContract.json": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+        "PhysicalLimits.bin": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA"
+      },
+      "label": "Mx_negative",
+      "lambda_capacity": 1.1884898140338662,
+      "physical_result_code": "OK",
+      "source_book_sha256": "59ED460EE039020C58BFEAFA76AEF0CFBF00581FAA226FBF75CA9E1EB40C87AC"
+    },
+    {
+      "archived_source": "Save1375ASDExactAcceptedHistory_20261128/Case03",
+      "boundary_points": 342,
+      "diagnostic_metric_includes_operator_export": true,
+      "diagnostic_seconds": 90.671875,
+      "force_points": 225,
+      "input_sha256": {
+        "CapacityLoad.bin": "2B588F21A74BEAEA71CD2C573A680F3C30B0EBB813BB34A59C78152219628A9B",
+        "CapacityRelativeTolerance.bin": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+        "CapacitySettings.bin": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+        "CaptureProgress.flag": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+        "DiagnosticQuadrature.bin": "62DB235A66EE4B7E539A316DC49E1F7D668FF00400DCFD3D91631DE482C38AC1",
+        "MaterialContract.json": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+        "PhysicalLimits.bin": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA"
+      },
+      "label": "My_positive",
+      "lambda_capacity": 0.6941799717118411,
+      "physical_result_code": "FAIL",
+      "source_book_sha256": "6B046A49F5FE061781569A61B37DBF66B41667B824B895CA74105000DE8DFE47"
+    },
+    {
+      "archived_source": "Qualified1374ASDLocalPeakRecovery_20261128/Case08",
+      "boundary_points": 342,
+      "diagnostic_metric_includes_operator_export": true,
+      "diagnostic_seconds": 78.15625,
+      "force_points": 225,
+      "input_sha256": {
+        "CapacityLoad.bin": "CCD3CBF01C68306724E35580D8040CC7264CE4FE584F405C01381AE999ED64B2",
+        "CapacityRelativeTolerance.bin": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+        "CapacitySettings.bin": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+        "CaptureProgress.flag": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+        "DiagnosticQuadrature.bin": "62DB235A66EE4B7E539A316DC49E1F7D668FF00400DCFD3D91631DE482C38AC1",
+        "MaterialContract.json": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+        "PhysicalLimits.bin": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA"
+      },
+      "label": "My_negative",
+      "lambda_capacity": 0.6941947561571741,
+      "physical_result_code": "FAIL",
+      "source_book_sha256": "59ED460EE039020C58BFEAFA76AEF0CFBF00581FAA226FBF75CA9E1EB40C87AC"
+    },
+    {
+      "archived_source": "Save1375ASDExactAcceptedHistory_20261128/Case04",
+      "boundary_points": 342,
+      "diagnostic_metric_includes_operator_export": true,
+      "diagnostic_seconds": 33.7734375,
+      "force_points": 100,
+      "input_sha256": {
+        "CapacityLoad.bin": "EB354C21362C5F1D18CD1E5417A3ADA1DFFCF643530A68D657878A7B6432D40E",
+        "CapacityRelativeTolerance.bin": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+        "CapacitySettings.bin": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+        "CaptureProgress.flag": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+        "DiagnosticQuadrature.bin": "777A5D7F898DE9D1FC3DD5BA8F5137BE7B15BC0A06A84548B5396D41236343C6",
+        "MaterialContract.json": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+        "PhysicalLimits.bin": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA"
+      },
+      "label": "T_positive",
+      "lambda_capacity": 4.95857626259788,
+      "physical_result_code": "OK",
+      "source_book_sha256": "6B046A49F5FE061781569A61B37DBF66B41667B824B895CA74105000DE8DFE47"
+    },
+    {
+      "archived_source": "Save1375ASDExactAcceptedHistory_20261128/Case09",
+      "boundary_points": 342,
+      "diagnostic_metric_includes_operator_export": true,
+      "diagnostic_seconds": 36.609375,
+      "force_points": 100,
+      "input_sha256": {
+        "CapacityLoad.bin": "9758689A51084705D8DD23BF6F01451365FBADF35E162A0EC6C9466DF031D601",
+        "CapacityRelativeTolerance.bin": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+        "CapacitySettings.bin": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+        "CaptureProgress.flag": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+        "DiagnosticQuadrature.bin": "777A5D7F898DE9D1FC3DD5BA8F5137BE7B15BC0A06A84548B5396D41236343C6",
+        "MaterialContract.json": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+        "PhysicalLimits.bin": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA"
+      },
+      "label": "T_negative",
+      "lambda_capacity": 4.95857626259788,
+      "physical_result_code": "OK",
+      "source_book_sha256": "6B046A49F5FE061781569A61B37DBF66B41667B824B895CA74105000DE8DFE47"
+    },
+    {
+      "archived_source": "Qualified1374ASDLocalPeakRecovery_20261128/Case05",
+      "boundary_points": 342,
+      "diagnostic_metric_includes_operator_export": true,
+      "diagnostic_seconds": 6.296875,
+      "force_points": 25,
+      "input_sha256": {
+        "CapacityLoad.bin": "6E807D1AEC5CB1C03AAC174E318D92705E9C64585261D6A99EDA8B761096720B",
+        "CapacityRelativeTolerance.bin": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+        "CapacitySettings.bin": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+        "CaptureProgress.flag": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+        "DiagnosticQuadrature.bin": "68D6862E1D350C0648C86FB9CC6498729E4EA4652DEB0DC7BABC2A4FC54EF249",
+        "MaterialContract.json": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+        "PhysicalLimits.bin": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA"
+      },
+      "label": "NM",
+      "lambda_capacity": 5.236818924709049,
+      "physical_result_code": "OK",
+      "source_book_sha256": "59ED460EE039020C58BFEAFA76AEF0CFBF00581FAA226FBF75CA9E1EB40C87AC"
+    },
+    {
+      "archived_source": "Save1375ASDExactAcceptedHistory_20261128/Case10",
+      "boundary_points": 342,
+      "diagnostic_metric_includes_operator_export": true,
+      "diagnostic_seconds": 5.5234375,
+      "force_points": 25,
+      "input_sha256": {
+        "CapacityLoad.bin": "F531FC116C7125BFFD7D2E51B575348CD7BDF4E9D0A25EC4E0EB9BC6860F1A44",
+        "CapacityRelativeTolerance.bin": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+        "CapacitySettings.bin": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+        "CaptureProgress.flag": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+        "DiagnosticQuadrature.bin": "68D6862E1D350C0648C86FB9CC6498729E4EA4652DEB0DC7BABC2A4FC54EF249",
+        "MaterialContract.json": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+        "PhysicalLimits.bin": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA"
+      },
+      "label": "NMT",
+      "lambda_capacity": 5.203388777094462,
+      "physical_result_code": "OK",
+      "source_book_sha256": "6B046A49F5FE061781569A61B37DBF66B41667B824B895CA74105000DE8DFE47"
+    }
+  ],
+  "comparison_requires_all10_directions": true,
+  "evidence_manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/QualifiedHistory/Files.json",
+  "evidence_manifest_sha256": "86C01C7AF1277185783E64D17A17E2CCF9736311EFD231C392E37758F3D85FD6",
+  "force_material_peak_acceptance_gates_must_remain_unchanged": true,
+  "full_Excel_Results_runtime_requires_separate_controlled_before_and_after_measurement": true,
+  "full_product_acceptance": false,
+  "historical_diagnostic_seconds_are_not_full_Excel_Results_runtime": true,
+  "permitted_capacity_difference_review_relative": 0.02,
+  "pilot1380_not_a_postintegration_timing_comparison": true,
+  "schema": "NDM.TestAutomaticIntegrationBaseline.1",
+  "user_comparison_requested_after_runtime_automatic_selection_connected": true,
+  "whole_goal_completed": false
+}

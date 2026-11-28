@@ -1,0 +1,11 @@
+{
+  "NMT_exact_except_elapsed": true,
+  "all_started_processes_terminal": true,
+  "assertions": 17017,
+  "failures_preserved": true,
+  "native_components": 66,
+  "native_states": 3,
+  "pilot_not_postintegration_comparison": true,
+  "runtime_automatic_selection_not_connected": true,
+  "whole_goal_completed": false
+}

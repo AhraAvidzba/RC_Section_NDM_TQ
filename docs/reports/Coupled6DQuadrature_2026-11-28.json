@@ -11952,6 +11952,98 @@
       "unique_payloads": 776
     }
   },
+  "history_integrand": {
+    "NMT25_exact_except_elapsed": true,
+    "NMT25_exact_payloads": {
+      "MainCapacity.Operators.csv": "3A4FAB034A2A3EE4FD579D5AD9212C39B0070B079E9B6B22BC2DE3DD243452E3",
+      "MainCapacity.txt": "972888A3DD167C39FC7C1F455043CB5090CF351401192E5A601D38A870F802D1",
+      "MainCapacityHistory.bin": "A37F762B983E4B1343FB74B26722F2F33B651D7467DEE000B35F4BF79D8A4316",
+      "MaterialLimit.bin": "CB77F77391D586A6FDAB9E447993C9D4803041EB637ABDA8C28103F16A6FB825"
+    },
+    "NMT_native_proof": "Verify1376ASDQualifiedHistory_20261128/Case10",
+    "NMT_native_proof_inherited_only_from_exact_fields_operators_inputs_and_unchanged_material_components": true,
+    "actual_book_SHA256": "EC86E81066F02445FDA39DA858792EB35490334477136970B4474EAB185C5EAF",
+    "actual_components": 282,
+    "added_components": 2,
+    "all_started_processes_terminal": true,
+    "assertions": 17017,
+    "comparison_deferred_until_automatic_VBA_loop_connected": true,
+    "complete_history_required_for_every_new_point": true,
+    "copied_active_support_not_redetected_from_sample": true,
+    "existing_working_components_changed": 1,
+    "generic_runtime_automatic_controller_not_connected": true,
+    "geometry_queries_keep_actual_contours_and_openings": true,
+    "native_integrand_check": {
+      "all_components_all_states_verified_by_primary_ASD": true,
+      "components": 66,
+      "concrete_points": 367,
+      "generic_automatic_loop_not_yet_connected": true,
+      "kinematic_operators_read_from_VBA": true,
+      "material_and_weak_sums_independently_evaluated": true,
+      "maximum_absolute_difference_MPa": 3.2295255358860686e-10,
+      "no_new_equilibrium_or_capacity": true,
+      "projection_preservation_checked_separately_in_VBA": true,
+      "records": [
+        {
+          "all60_equations_and6_resultants_within_verification_tolerance": true,
+          "maximum_absolute_difference_MPa": 4.559658206559902e-11,
+          "state": 1
+        },
+        {
+          "all60_equations_and6_resultants_within_verification_tolerance": true,
+          "maximum_absolute_difference_MPa": 2.416750636419218e-10,
+          "state": 2
+        },
+        {
+          "all60_equations_and6_resultants_within_verification_tolerance": true,
+          "maximum_absolute_difference_MPa": 3.2295255358860686e-10,
+          "state": 3
+        }
+      ],
+      "seconds": 0.43439810001291335,
+      "solver_force_gates_not_changed": true,
+      "states": 3,
+      "stations": 3,
+      "verification_absolute_tolerance_MPa": 1e-07,
+      "verification_relative_tolerance": 1e-08,
+      "whole_goal_completed": false
+    },
+    "native_material_scope_review_only_no_number_changes": true,
+    "next_actions": [
+      "Expose cell quadrature through existing contour clipping and spline-knot cuts; create fresh ASD/CDP observation laws with identical immutable material parameters.",
+      "Connect bounded error-driven point selection and cold restart/re-equilibrium into ordinary VBA section analysis; preserve full point histories, exact cache invariants, material and force gates.",
+      "Only after runtime connection, repeat all10 rows pinned in CoupledAutomaticIntegrationBaseline.json; compare point counts, capacity, statuses and time including selection/replays/repeated equilibrium, with separate full Results timings.",
+      "Keep complete original scope: explicit NMT paths, Q/NMTQ, ASD then CDP, production steel slope, arbitrary contours/universal reinforcement, Config/Bsplines, experiments/solids, source/build/book/dump integration, separately authorized full acceptance and10s target."
+    ],
+    "no_full_product_or_normative_acceptance": true,
+    "pilot25_stage_not_postintegration_comparison": true,
+    "pilot_phase_timeouts_not_physical_failures": true,
+    "public_book_and_dump_unchanged": true,
+    "unchanged_components": 279,
+    "user10_case_baseline_pinned": true,
+    "whole_goal_completed": false
+  },
+  "history_integrand_archive": {
+    "archive_parts": [
+      {
+        "bytes": 15754161,
+        "file": "RawArchive.zip",
+        "sha256": "B952FD5F28ABB373F619DCA06A208E205F6A051FD251D03324AFA51140680A4E"
+      }
+    ],
+    "files": 2341,
+    "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/HistoryIntegrand/Files.json",
+    "manifest_sha256": "B622A0D037E8DD111D06EC343E5FA45CF258F9509F4620896FECBA72863C5981",
+    "new_payloads": 178,
+    "verification": {
+      "all_direct_and_inherited_payloads_SHA256_verified": true,
+      "candidate_patch_SHA256_verified": true,
+      "distinct_books_CRC_verified": 2,
+      "no_files_modified": true,
+      "parent_manifests_verified": 1,
+      "unique_payloads": 613
+    }
+  },
   "latest_archives_verified": {
     "books_CRC": 2,
     "parent_manifests": 15,
@@ -11963,9 +12055,10 @@
     "unique_payloads": 963
   },
   "next_actions": [
-    "Complete bounded automatic quadrature selection in the VBA kernel from current inputs, with full new-point histories and all-equation error controls; current optimal test profile is not runtime adaptation.",
-    "Finish explicit NMT paths N/Mx/My/T with physical upper evidence; then Q/NMTQ in ASD. Keep CDP, arbitrary geometry, universal reinforcement, production steel slope, Config/Bsplines, experiments and solid controls in original scope.",
-    "Integrate the accepted source/build/book/dump; run separately authorized full product acceptance and pursue10s full user runtime without weakening gates."
+    "Expose cell quadrature through existing contour clipping and spline-knot cuts; create fresh ASD/CDP observation laws with identical immutable material parameters.",
+    "Connect bounded error-driven point selection and cold restart/re-equilibrium into ordinary VBA section analysis; preserve full point histories, exact cache invariants, material and force gates.",
+    "Only after runtime connection, repeat all10 rows pinned in CoupledAutomaticIntegrationBaseline.json; compare point counts, capacity, statuses and time including selection/replays/repeated equilibrium, with separate full Results timings.",
+    "Keep complete original scope: explicit NMT paths, Q/NMTQ, ASD then CDP, production steel slope, arbitrary contours/universal reinforcement, Config/Bsplines, experiments/solids, source/build/book/dump integration, separately authorized full acceptance and10s target."
   ],
   "next_checks": [
     "Control material-history step accuracy before the torsion peak; strict lambda tolerance retained",

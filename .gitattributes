@@ -61,3 +61,5 @@ docs/reports/evidence/Coupled6DASDPhysicalDirections_2026-11-27/** -text whitesp
 # Первичные исходники, документация и лицензия контрольного интегратора сохраняются побайтно.
 /literature/Coupled6D/IntegrationQuadrature/SciPy/** -text -diff
 /literature/Coupled6D/IntegrationQuadrature/RuleReliability/** -text -diff
+# Пустая контекстная строка unified diff содержит обязательный префикс-пробел.
+/docs/reports/evidence/Coupled6DQuadrature_2026-11-28/HistoryIntegrand/CandidateFixes.patch -text whitespace=-blank-at-eol,cr-at-eol

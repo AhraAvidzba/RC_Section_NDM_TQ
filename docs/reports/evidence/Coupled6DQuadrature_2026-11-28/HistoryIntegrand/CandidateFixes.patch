@@ -1,0 +1,403 @@
+--- a/CCoupledElasticState.cls
++++ b/CCoupledElasticState.cls
+@@ -44,4 +44,5 @@
+ Private mLength As Double, mArea As Double
+ Private mMeta As CResultMeta
++Private mIntegrationProbe As Boolean, mReferenceModulus As Double
+ 
+ ' Подготавливает упругую систему и её геометрические операторы один раз.
+@@ -55,4 +56,5 @@
+         Optional ByVal integrationGuide As CCoupledIntegrationGuide = Nothing)
+     Set mMeta = New CResultMeta
++    mIntegrationProbe = False: mReferenceModulus = modulus
+     mArea = 0#
+     If modulus <= 0# Or poisson <= -1# Or poisson >= 0.5 Then
+@@ -84,4 +86,5 @@
+         ByRef deformation() As Double, ByRef recovered() As Double, _
+         ByRef pointStress() As Double, Optional ByRef solvedField As Variant) As Boolean
++    If mIntegrationProbe Then Err.Raise 5, "CCoupledElasticState", "Контрольная проекция интегрирования не решает НДС."
+     mMeta.Clear
+     Erase deformation: Erase recovered: Erase pointStress
+@@ -251,4 +254,10 @@
+     mDof = mGaugeBase + GAUGES
+ 
++    BuildPointOperators indices, dx, dy
++End Sub
++
++' Раскрывает подготовленное отображение опор в локальные операторы без изменения базиса и площади нормирования.
++Private Sub BuildPointOperators(ByRef indices() As Long, ByRef dx() As Double, ByRef dy() As Double)
++    Dim i As Long, k As Long, globalIndex As Long
+     ReDim mSectionDof(1 To LOCAL_DOF, 1 To mPointCount)
+     ReDim mOperators(1 To 2, 1 To LOCAL_DOF, 1 To mPointCount)
+@@ -297,21 +306,10 @@
+ Private Sub Assemble()
+     ReDim mMatrix(1 To mDof, 1 To mDof)
+-    Dim point As Long, a As Long, degree As Long, axis As Long, shapeValue As Double
++    Dim point As Long
+     Dim tangent(1 To STRESS_COMPONENTS, 1 To STRESS_COMPONENTS) As Double
+     For point = 1 To mPointCount
+         PointTangent point, tangent
+         AddPointTangent point, tangent, mMatrix
+-        If point <= mConcreteCount Then
+-            For a = PLANE_DOF + 1 To UBound(mSectionDof, 1)
+-                degree = mSectionDof(a, point)
+-                If degree > 0 Then
+-                    axis = (a - PLANE_DOF - 1) Mod 3 + 1
+-                    shapeValue = mShape((a - PLANE_DOF - 1) \ 3 + 1, point) * mWeight(point)
+-                    AddGauge degree, mGaugeBase + axis, shapeValue
+-                    If axis = 1 Then AddGauge degree, mGaugeBase + 4, -my(point) * shapeValue
+-                    If axis = 2 Then AddGauge degree, mGaugeBase + 4, mx(point) * shapeValue
+-                End If
+-            Next a
+-        End If
++        If point <= mConcreteCount Then AddPointGauges point
+     Next point
+ End Sub
+@@ -939,2 +937,104 @@
+ 
+ 
++
++
++' Добавляет только геометрические связи одной бетонной точки; используется основной и контрольной квадратурой.
++Private Sub AddPointGauges(ByVal point As Long)
++    Dim a As Long, degree As Long, axis As Long, shapeValue As Double
++    For a = PLANE_DOF + 1 To UBound(mSectionDof, 1)
++        degree = mSectionDof(a, point)
++        If degree > 0 Then
++            axis = (a - PLANE_DOF - 1) Mod 3 + 1
++            shapeValue = mShape((a - PLANE_DOF - 1) \ 3 + 1, point) * mWeight(point)
++            AddGauge degree, mGaugeBase + axis, shapeValue
++            If axis = 1 Then AddGauge degree, mGaugeBase + 4, -my(point) * shapeValue
++            If axis = 2 Then AddGauge degree, mGaugeBase + 4, mx(point) * shapeValue
++        End If
++    Next a
++End Sub
++
++' Создаёт численную проекцию заданных бетонных точек для контроля интегрирования.
++' Сохраняет начало, площадь нормирования и все активные функции исходного базиса; не решает новое НДС.
++Friend Function CreateIntegrationProbe(ByRef coordinates() As Double) As CCoupledElasticState
++    Dim prepared As New CCoupledElasticState
++    prepared.InitializeIntegrationProbe mQuadrature, mArea, mLength, mSupport, mDof, mGradientBase, mGaugeBase, mReferenceModulus, coordinates
++    Set CreateIntegrationProbe = prepared
++End Function
++
++' Отличает контрольную проекцию с выделенными материальными историями от подготовленного решателя.
++Friend Property Get IsIntegrationProbe() As Boolean
++    IsIntegrationProbe = mIntegrationProbe
++End Property
++
++' Готовит локальные операторы без поиска опор, изменения базиса и факторизации матрицы.
++' Координаты заданы в мм WCS, веса в мм2; непригодная точка требует исправления плана квадратуры.
++Friend Sub InitializeIntegrationProbe(ByVal sourceQuadrature As CCoupledSectionQuadrature, ByVal sourceArea As Double, _
++        ByVal sourceLength As Double, ByRef sourceSupport() As Long, ByVal sourceDof As Long, _
++        ByVal sourceGradientBase As Long, ByVal sourceGaugeBase As Long, ByVal sourceModulus As Double, ByRef coordinates() As Double)
++    If Not mQuadrature Is Nothing Then Err.Raise 5, "CCoupledElasticState", "Контрольная проекция подготавливается в новом экземпляре операторов."
++    If LBound(coordinates, 1) <> 1 Or LBound(coordinates, 2) <> 1 Or UBound(coordinates, 2) <> 3 Then _
++        Err.Raise 5, "CCoupledElasticState", "Передайте координаты X/Y и площадь каждой точки интегрирования."
++    Dim count As Long: count = UBound(coordinates, 1)
++    If count < 1 Or sourceArea <= 0# Then Err.Raise 5, "CCoupledElasticState", "Для контрольных точек подготовьте исходный базис сечения."
++    Set mMeta = New CResultMeta: Set mQuadrature = sourceQuadrature
++    mIntegrationProbe = True: mReferenceModulus = sourceModulus
++    mArea = sourceArea: mLength = sourceLength: mSupport = sourceSupport
++    mDof = sourceDof: mGradientBase = sourceGradientBase: mGaugeBase = sourceGaugeBase
++    mPointCount = count: mConcreteCount = count
++    ReDim mx(1 To count): ReDim my(1 To count): ReDim mWeight(1 To count)
++    ReDim mShape(1 To SHAPE_COUNT, 1 To count)
++    Dim indices() As Long, dx() As Double, dy() As Double
++    ReDim indices(1 To SHAPE_COUNT, 1 To count): ReDim dx(1 To SHAPE_COUNT, 1 To count): ReDim dy(1 To SHAPE_COUNT, 1 To count)
++    Dim point As Long, k As Long, component As Long, x As Double, y As Double
++    Dim localIndex(1 To SHAPE_COUNT) As Long, shape(1 To SHAPE_COUNT) As Double
++    Dim localX(1 To SHAPE_COUNT) As Double, localY(1 To SHAPE_COUNT) As Double
++    Dim query As New CSectionGeometryQuery
++    For point = 1 To count
++        For component = 1 To 3: RequireFiniteProbeValue coordinates(point, component): Next component
++        x = coordinates(point, 1): y = coordinates(point, 2)
++        If coordinates(point, 3) < 0# Then Err.Raise 5, "CCoupledElasticState", "Площадь контрольной точки не может быть отрицательной."
++        If Not query.ContainsPoint(mQuadrature.region, x, y) Then _
++            Err.Raise 5, "CCoupledElasticState", "Контрольная точка " & CStr(point) & " находится вне бетонной области. Проверьте контуры и отверстия."
++        mx(point) = x - mQuadrature.frame.originX: my(point) = y - mQuadrature.frame.originY
++        mWeight(point) = coordinates(point, 3)
++        mQuadrature.EvaluateShape mx(point), my(point), localIndex, shape, localX, localY
++        For k = 1 To SHAPE_COUNT
++            If mSupport(localIndex(k)) = 0 Then
++                If shape(k) <> 0# Or localX(k) <> 0# Or localY(k) <> 0# Then _
++                    Err.Raise 5, "CCoupledElasticState", "Уточнение требует новых функций базиса. Повторите подготовку сечения и расчёт из ненагруженного состояния."
++            End If
++            indices(k, point) = localIndex(k): mShape(k, point) = shape(k)
++            dx(k, point) = localX(k): dy(k, point) = localY(k)
++        Next k
++    Next point
++    BuildPointOperators indices, dx, dy
++    ReDim mMatrix(1 To mDof, 1 To mDof)
++    For point = 1 To count: AddPointGauges point: Next point
++End Sub
++
++' Приводит интегралы уравнений и шесть усилий к МПа с исходными площадью, плечом и модулем.
++' Множители четырёх геометрических связей используют тот же масштаб E, что контроль основного решателя.
++Friend Sub CopyNormalizedIntegrationValues(ByRef equations() As Double, ByRef resultants() As Double, ByRef values() As Double)
++    If Not mIntegrationProbe Then Err.Raise 5, "CCoupledElasticState", "Нормирование интегранта требует подготовленной контрольной проекции."
++    If LBound(equations) <> 1 Or UBound(equations) <> mDof Or LBound(resultants) <> 1 Or UBound(resultants) <> 6 Then _
++        Err.Raise 5, "CCoupledElasticState", "Размер интегралов не совпадает с подготовленным базисом."
++    ReDim values(1 To mDof + 6)
++    Dim row As Long, normalizingScale As Double
++    For row = 1 To mDof
++        values(row) = equations(row)
++        If row > mGaugeBase Then values(row) = values(row) * mReferenceModulus
++    Next row
++    For row = 1 To 6
++        normalizingScale = mArea
++        If row >= 2 And row <= 4 Then normalizingScale = normalizingScale * mLength
++        values(mDof + row) = resultants(row) / normalizingScale
++    Next row
++End Sub
++
++' Отсекает неконечные значения до подготовки геометрических операторов.
++Private Sub RequireFiniteProbeValue(ByVal value As Double)
++    Dim zero As Double
++    If value <> value Then Err.Raise 5, "CCoupledElasticState", "Контрольная квадратура содержит неопределённое значение."
++    zero = value - value
++    If zero <> 0# Then Err.Raise 5, "CCoupledElasticState", "Контрольная квадратура содержит неконечное значение."
++End Sub
+--- /dev/null
++++ b/CCoupledHistoryIntegrand.cls
+@@ -0,0 +1,93 @@
++VERSION 1.0 CLASS
++BEGIN
++  MultiUse = -1  'True
++END
++Attribute VB_Name = "CCoupledHistoryIntegrand"
++Attribute VB_GlobalNameSpace = False
++Attribute VB_Creatable = False
++Attribute VB_PredeclaredId = False
++Attribute VB_Exposed = False
++Option Explicit
++
++' ==========================================================================
++' Полная история бетонного интегранта для контроля квадратуры
++' ==========================================================================
++' Новые точки получают собственные три материальные станции и весь заданный путь.
++' Закон материала предоставляется через общий интерфейс ASD/CDP. Стальные точки
++' остаются в исходном сечении и не входят в разность бетонных квадратур.
++' Не ищет равновесие, не подтверждает прочность и не заменяет повторное решение после уточнения.
++
++Private Const HALF_STEP As Double = 0.001
++Private mSample As CCoupledElasticState
++Private mCenter As ICoupledPointResponse, mPlus As ICoupledPointResponse, mMinus As ICoupledPointResponse
++Private mReady As Boolean
++
++' Закрепляет контрольную проекцию и выделенные ей материальные станции; совместное использование с решателем запрещено.
++Friend Sub Initialize(ByVal sample As CCoupledElasticState, ByVal center As ICoupledPointResponse, _
++        ByVal plus As ICoupledPointResponse, ByVal minus As ICoupledPointResponse)
++    If mReady Then Err.Raise 5, "CCoupledHistoryIntegrand", "Для другой контрольной проекции создайте новый интегрант."
++    If sample Is Nothing Then Err.Raise 5, "CCoupledHistoryIntegrand", "Подготовьте контрольные точки интегрирования."
++    If Not sample.IsIntegrationProbe Then Err.Raise 5, "CCoupledHistoryIntegrand", "Передайте выделенную контрольную проекцию интегрирования."
++    If center Is Nothing Then Err.Raise 5, "CCoupledHistoryIntegrand", "Не задан центральный закон контрольных точек."
++    If plus Is Nothing Then Err.Raise 5, "CCoupledHistoryIntegrand", "Не задан закон положительной материальной станции."
++    If minus Is Nothing Then Err.Raise 5, "CCoupledHistoryIntegrand", "Не задан закон отрицательной материальной станции."
++    If center Is plus Or center Is minus Or plus Is minus Then _
++        Err.Raise 5, "CCoupledHistoryIntegrand", "Материальные станции должны иметь независимые истории."
++    Set mSample = sample: Set mCenter = center: Set mPlus = plus: Set mMinus = minus
++    mReady = True
++End Sub
++
++' Возвращает матрицу «состояние × уравнения и шесть усилий» в МПа для всей ненагруженной предыстории.
++' При отказе точки результат не выдаётся; повторный вызов начинает все три материальные истории с нуля.
++Friend Function EvaluateHistory(ByVal history As Collection) As Double()
++    If Not mReady Then Err.Raise 5, "CCoupledHistoryIntegrand", "Подготовьте интегрант контрольных точек."
++    If history Is Nothing Then Err.Raise 5, "CCoupledHistoryIntegrand", "Передайте полную историю полей."
++    If history.count = 0 Then Err.Raise 5, "CCoupledHistoryIntegrand", "История полей не может быть пустой."
++    mCenter.ClearHistory: mPlus.ClearHistory: mMinus.ClearHistory
++    Dim state As Long, point As Long, component As Long, field() As Double
++    Dim output() As Double, residual() As Double, values() As Double
++    Dim external() As Double, unusedMatrix() As Double, resultants(1 To 6) As Double
++    Dim strain(1 To 6) As Double, slope(1 To 6) As Double
++    Dim positive(1 To 6) As Double, negative(1 To 6) As Double
++    Dim stress(1 To 6) As Double, plusStress(1 To 6) As Double, minusStress(1 To 6) As Double, gradient(1 To 6) As Double
++    Dim unusedTangent(1 To 6, 1 To 6) As Double
++    ReDim external(1 To mSample.DegreeCount)
++    ReDim output(1 To history.count, 1 To mSample.DegreeCount + 6)
++    For state = 1 To history.count
++        field = history(state)
++        If LBound(field) <> 1 Or UBound(field) <> mSample.DegreeCount Then _
++            Err.Raise 5, "CCoupledHistoryIntegrand", "Число компонент поля не совпадает с исходным базисом. Состояние: " & CStr(state) & "."
++        mSample.StartEquations field, external, residual, unusedMatrix, False
++        For component = 1 To 6: resultants(component) = 0#: Next component
++        For point = 1 To mSample.PointCount
++            mSample.PointStrain point, field, strain
++            mSample.AxialGradientAtPoint point, field, slope
++            For component = 1 To 6
++                positive(component) = strain(component) + HALF_STEP * slope(component)
++                negative(component) = strain(component) - HALF_STEP * slope(component)
++            Next component
++            EvaluateStation mCenter, point, strain, stress, unusedTangent, state
++            EvaluateStation mPlus, point, positive, plusStress, unusedTangent, state
++            EvaluateStation mMinus, point, negative, minusStress, unusedTangent, state
++            For component = 1 To 6
++                gradient(component) = (plusStress(component) - minusStress(component)) / (2# * HALF_STEP)
++            Next component
++            mSample.AddSpatialPointEquilibrium point, stress, unusedTangent, gradient, unusedTangent, unusedTangent, _
++                residual, unusedMatrix, False, resultants
++        Next point
++        mCenter.AcceptTrial: mPlus.AcceptTrial: mMinus.AcceptTrial
++        mSample.CopyNormalizedIntegrationValues residual, resultants, values
++        For component = 1 To UBound(values): output(state, component) = values(component): Next component
++    Next state
++    EvaluateHistory = output
++End Function
++
++' Проверяет материальную пробу до общего принятия всех точек и сохраняет конкретную причину отказа.
++Private Sub EvaluateStation(ByVal response As ICoupledPointResponse, ByVal point As Long, ByRef strain() As Double, _
++        ByRef stress() As Double, ByRef tangent() As Double, ByVal state As Long)
++    Dim failure As ESolverFailureCode
++    failure = response.EvaluatePoint(point, strain, stress, tangent, ctmStressOnly, True)
++    If failure <> sfcNone Then Err.Raise vbObjectError + 1871, "CCoupledHistoryIntegrand", _
++        "Не удалось воспроизвести материал контрольной точки. Состояние: " & CStr(state) & _
++        "; точка: " & CStr(point) & "; код: " & CStr(failure) & "."
++End Sub
+--- /dev/null
++++ b/modTestCoupledHistoryIntegrand.bas
+@@ -0,0 +1,144 @@
++Attribute VB_Name = "modTestCoupledHistoryIntegrand"
++Option Explicit
++
++' ==========================================================================
++' ДЛЯ ТЕСТОВ: контроль истории новых точек интегрирования
++' ==========================================================================
++' Проверяет общий базис, аналитический упругий интеграл и различие предысторий.
++' Экспортирует три заданных поля и все уравнения для независимого ASD; новое НДС не решает.
++
++' -------------------- ДЛЯ ТЕСТОВ --------------------
++' Проверяет контрольные проекции, не изменяя расчётный алгоритм и пользовательскую книгу.
++Public Function RunTestCoupledHistoryIntegrand(ByVal folder As String) As String
++    On Error GoTo Failed
++    Dim geometry As CGeometryRegion, mesh As New CFiberMeshBuilder, builder As New CSectionModelBuilder, section As CSectionModel
++    Set geometry = TestFixtureBox(300#, 500#): mesh.BuildMesh geometry, 30#, 50#, cellGeometry:="Contour"
++    Set section = builder.BuildFromGenerated(mesh, Nothing): geometry.BuildContours section.contours
++    section.AddRebarElement -102#, 202#, 20#, GEOM_PI * 100#, "A400"
++    section.AddRebarElement 102#, 202#, 20#, GEOM_PI * 100#, "A400"
++    section.AddRebarElement 102#, -202#, 20#, GEOM_PI * 100#, "A400"
++    section.AddRebarElement -102#, -202#, 20#, GEOM_PI * 100#, "A400"
++    Dim layout As New CTransverseRebarLayout: layout.AddContourGroup section, "TestHistoryIntegrandHoop", "", 8#, 150#, 30#, "A240"
++    Dim operators As New CCoupledElasticState
++    operators.PrepareModel section, 30000#, 0.2, 1, 1, 5, layout, 200000#, useFullSpanGauss5:=True, includeBoundaryPoints:=True
++    Dim coordinates() As Double, point As Long, sample As CCoupledElasticState
++    ReDim coordinates(1 To operators.ConcretePointCount, 1 To 3)
++    For point = 1 To operators.ConcretePointCount
++        operators.point point, coordinates(point, 1), coordinates(point, 2), coordinates(point, 3)
++    Next point
++    Set sample = operators.CreateIntegrationProbe(coordinates)
++    Dim passed As Long: TestProbeKinematics operators, sample, passed
++    Dim second As New CCoupledElasticState, secondSample As CCoupledElasticState
++    second.PrepareModel section, 30000#, 0.2, 2, 2, 5, layout, 200000#, useFullSpanGauss5:=True
++    ReDim coordinates(1 To second.ConcretePointCount, 1 To 3)
++    For point = 1 To second.ConcretePointCount
++        second.point point, coordinates(point, 1), coordinates(point, 2), coordinates(point, 3)
++    Next point
++    Set secondSample = second.CreateIntegrationProbe(coordinates)
++    TestProbeKinematics second, secondSample, passed
++    Dim calibration As New CCoupledConcreteCalibration, flow As CCoupledASDFlow
++    calibration.Initialize 30000#, 16#, 30#, 3#, 0.002, 0.12, 80#, 125#
++    Set flow = calibration.CreateASDFlow(0.2, True)
++    Dim observer As CCoupledHistoryIntegrand: Set observer = TestCreateIntegrand(sample, flow)
++    Dim history As Collection, alternative As Collection
++    Set history = TestIntegrandFields(operators.DegreeCount, 0.001)
++    Set alternative = TestIntegrandFields(operators.DegreeCount, 0.002)
++    Dim a() As Double, b() As Double, repeated() As Double, state As Long, component As Long, difference As Double
++    a = observer.EvaluateHistory(history): b = observer.EvaluateHistory(alternative): repeated = observer.EvaluateHistory(history)
++    For state = 1 To history.count
++        For component = 1 To operators.DegreeCount + 6
++            TestRequireIntegrand a(state, component) = repeated(state, component), "Повтор полной истории изменил интеграл.", passed
++            If state = history.count Then difference = GeomMax(difference, Abs(a(state, component) - b(state, component)))
++        Next component
++    Next state
++    TestRequireIntegrand difference > 0.0000001, "Одинаковое конечное поле скрыло различие повреждения.", passed
++    Dim samplePoint(1 To 1, 1 To 3) As Double: samplePoint(1, 1) = 23#: samplePoint(1, 2) = -87#: samplePoint(1, 3) = 125#
++    Dim pointSample As CCoupledElasticState, elastic As CCoupledHistoryIntegrand, elasticHistory As New Collection, field() As Double
++    Set pointSample = operators.CreateIntegrationProbe(samplePoint): Set elastic = TestCreateIntegrand(pointSample, flow)
++    ReDim field(1 To operators.DegreeCount): field(1) = 0.0000001: elasticHistory.Add field
++    Dim values() As Double, area As Double, length As Double, expected As Double
++    values = elastic.EvaluateHistory(elasticHistory): operators.CopyResultantResidualScales area, length
++    expected = 30000# * (1# - 0.2) / ((1# + 0.2) * (1# - 2# * 0.2)) * field(1) * 125# / area
++    TestRequireIntegrand Abs(values(1, operators.DegreeCount + 1) - expected) < 0.000000000001, "Не совпал аналитический осевой интеграл.", passed
++    TestRequireIntegrand Abs(values(1, operators.DegreeCount + 2) + 87# * expected / length) < 0.000000000001, "Не совпал аналитический момент Mx.", passed
++    TestRequireIntegrand Abs(values(1, operators.DegreeCount + 3) - 23# * expected / length) < 0.000000000001, "Не совпал аналитический момент My.", passed
++    Dim header() As Double: header = TestPrepareFixtureOperators(section, layout, folder)
++    TestRequireIntegrand header(1) = operators.DegreeCount And header(3) = operators.ConcretePointCount, "Не совпала независимая геометрия операторов.", passed
++    TestWriteIntegrandHistory folder, operators, history, a
++    RunTestCoupledHistoryIntegrand = "TOTAL_COUPLED_HISTORY_INTEGRAND: passed=" & CStr(passed) & "; failed=0; no_new_equilibrium=True"
++    Exit Function
++Failed:
++    RunTestCoupledHistoryIntegrand = "RUNTIME ERROR: " & Err.source & " " & Err.description
++End Function
++
++' -------------------- ДЛЯ ТЕСТОВ --------------------
++' Сверяет деформации и уклоны в неизменном базисе, включая многопролётное пространство сплайнов.
++Private Sub TestProbeKinematics(ByVal original As CCoupledElasticState, ByVal sample As CCoupledElasticState, ByRef passed As Long)
++    TestRequireIntegrand original.DegreeCount = sample.DegreeCount, "Изменилось число активных функций.", passed
++    Dim field() As Double, mode As Long, degree As Long, point As Long, component As Long
++    ReDim field(1 To original.DegreeCount)
++    Dim a(1 To 6) As Double, b(1 To 6) As Double
++    For mode = 1 To 3
++        For degree = 1 To original.DegreeCount: field(degree) = 0.0001 * Sin(degree * 0.73 + mode * 0.37): Next degree
++        For point = 1 To sample.PointCount
++            original.PointStrain point, field, a: sample.PointStrain point, field, b
++            For component = 1 To 6: TestRequireIntegrand Abs(a(component) - b(component)) < 0.000000000001, "Изменена проекция деформаций.", passed: Next component
++            original.AxialGradientAtPoint point, field, a: sample.AxialGradientAtPoint point, field, b
++            For component = 1 To 6: TestRequireIntegrand Abs(a(component) - b(component)) < 0.000000000001, "Изменён продольный уклон деформаций.", passed: Next component
++        Next point
++    Next mode
++End Sub
++
++' -------------------- ДЛЯ ТЕСТОВ --------------------
++' Выделяет три независимых закона одного и того же материала только контрольным точкам.
++Private Function TestCreateIntegrand(ByVal sample As CCoupledElasticState, ByVal flow As CCoupledASDFlow) As CCoupledHistoryIntegrand
++    Dim center As New CCoupledConcreteResponse, plus As New CCoupledConcreteResponse, minus As New CCoupledConcreteResponse
++    center.InitializeASD sample.PointCount, flow: plus.InitializeASD sample.PointCount, flow: minus.InitializeASD sample.PointCount, flow
++    Dim result As New CCoupledHistoryIntegrand: result.Initialize sample, center, plus, minus
++    Set TestCreateIntegrand = result
++End Function
++
++' -------------------- ДЛЯ ТЕСТОВ --------------------
++' Задаёт растяжение, повреждение и разгрузку с пространственными уклонами и одинаковым конечным полем.
++Private Function TestIntegrandFields(ByVal size As Long, ByVal maximum As Double) As Collection
++    Dim result As New Collection, amplitudes As Variant, state As Long, degree As Long, field() As Double, amplitude As Double
++    amplitudes = Array(0.0001, maximum, 0.0004)
++    For state = 0 To 2
++        ReDim field(1 To size): amplitude = amplitudes(state): field(1) = amplitude
++        field(2) = 0.3 * amplitude: field(3) = -0.15 * amplitude: field(4) = 0.2 * amplitude
++        For degree = 5 To size: field(degree) = 0.05 * amplitude * Sin(degree * 0.71): Next degree
++        result.Add field
++    Next state
++    Set TestIntegrandFields = result
++End Function
++
++' -------------------- ДЛЯ ТЕСТОВ --------------------
++' Сохраняет точные Double истории и66 интегралов без округления для независимой первичной библиотеки.
++Private Sub TestWriteIntegrandHistory(ByVal folder As String, ByVal operators As CCoupledElasticState, ByVal history As Collection, ByRef values() As Double)
++    Dim handle As Integer, header(1 To 8) As Double, state As Long, component As Long, field() As Double, vector() As Double
++    header(1) = operators.DegreeCount: header(2) = operators.ConcretePointCount: header(3) = operators.PointCount: header(4) = history.count
++    operators.CopyResultantResidualScales header(5), header(6): header(7) = 30000#: header(8) = 0.001
++    handle = FreeFile: Open folder & "\Native\HistoryIntegrand.bin" For Binary Access Write As #handle
++    Put #handle, , "NDMINTGRAW000001": TestPutIntegrandVector handle, header
++    For state = 1 To history.count
++        field = history(state): TestPutIntegrandVector handle, field
++        ReDim vector(1 To operators.DegreeCount + 6)
++        For component = 1 To UBound(vector): vector(component) = values(state, component): Next component
++        TestPutIntegrandVector handle, vector
++    Next state
++    Close #handle
++End Sub
++
++' -------------------- ДЛЯ ТЕСТОВ --------------------
++' Записывает один ограниченный вектор little-endian Double в тестовый снимок.
++Private Sub TestPutIntegrandVector(ByVal handle As Integer, ByRef values() As Double)
++    Dim count As Long, index As Long, value As Double: count = UBound(values): Put #handle, , count
++    For index = 1 To count: value = values(index): Put #handle, , value: Next index
++End Sub
++
++' -------------------- ДЛЯ ТЕСТОВ --------------------
++' Завершает проверку при несоответствии кинематики, истории или аналитического интеграла.
++Private Sub TestRequireIntegrand(ByVal condition As Boolean, ByVal reason As String, ByRef passed As Long)
++    If Not condition Then Err.Raise 5, "modTestCoupledHistoryIntegrand", reason
++    passed = passed + 1
++End Sub
