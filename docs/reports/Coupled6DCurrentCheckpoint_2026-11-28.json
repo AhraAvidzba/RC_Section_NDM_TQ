@@ -782,6 +782,95 @@
     "timing_separates_diagnostic_export_from_solver": true,
     "whole_goal_completed": false
   },
+  "VBA_controller_archive": {
+    "archive_parts": [
+      {
+        "bytes": 45568804,
+        "file": "RawArchive.zip",
+        "sha256": "B649CA5CB64E7FA4CCD8D264B6D6E471FE65E4A3CBE7885EFC6D9592F0667BBF"
+      },
+      {
+        "bytes": 964,
+        "file": "RawArchive002.zip",
+        "sha256": "5D4F9214A819E0E18B01990717FBF42D525EBD2BD8361094D211F48F6833B9DB"
+      }
+    ],
+    "files": 1729,
+    "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/VBAController/Files.json",
+    "manifest_sha256": "0540190FE5067538EB7F0F8C473D1FD322B52929B226E863C7A5067C81F5BBB0",
+    "new_payloads": 99,
+    "verification": {
+      "all_direct_and_inherited_payloads_SHA256_verified": true,
+      "candidate_patch_SHA256_verified": true,
+      "distinct_books_CRC_verified": 4,
+      "no_files_modified": true,
+      "parent_manifests_verified": 1,
+      "unique_payloads": 531
+    }
+  },
+  "VBA_quadrature_controller": {
+    "NMT25_exact_except_elapsed": true,
+    "NMT25_exact_payloads": {
+      "MainCapacity.Operators.csv": "3A4FAB034A2A3EE4FD579D5AD9212C39B0070B079E9B6B22BC2DE3DD243452E3",
+      "MainCapacity.txt": "972888A3DD167C39FC7C1F455043CB5090CF351401192E5A601D38A870F802D1",
+      "MainCapacityHistory.bin": "A37F762B983E4B1343FB74B26722F2F33B651D7467DEE000B35F4BF79D8A4316",
+      "MaterialLimit.bin": "CB77F77391D586A6FDAB9E447993C9D4803041EB637ABDA8C28103F16A6FB825"
+    },
+    "actual_components": 286,
+    "all_started_processes_terminal": true,
+    "bending_history_force_points": 64,
+    "code_import_failure_from32_character_module_name_preserved_and_fixed": true,
+    "controller_assertions": 12,
+    "even_order12_to14_limit_issue_fixed_before_execution": true,
+    "geometry_and_fresh_ASD_CDP_assertions": 2437,
+    "guard_revision_plan_bitwise_same_as_native_verified_plan": true,
+    "next_actions": [
+      "Connect the tested controller to ordinary SolveTarget/SolveCapacity with accepted-state observation, exact plans, scoped caches, cold re-equilibrium and a common unextended time budget.",
+      "Preserve complete current histories and matching actual operators for every returned or stopped attempt; do not reuse fixed diagnostic headers after point counts change.",
+      "Only then repeat all10 pinned rows and report point counts, force limits, statuses and comparable timings including selection and repeated solves.",
+      "Explicit NMT paths;Q/NMTQ;ASD then CDP;production steel slope;arbitrary contours/universal reinforcement;Config/Bsplines;experiments/solids;source/build/book/dump;authorized full acceptance;10s target."
+    ],
+    "no_full_product_or_normative_acceptance": true,
+    "ordinary_analysis_loop_not_yet_connected": true,
+    "postconnection10_case_comparison_not_run": true,
+    "prescribed_history_not_capacity_timing_comparison": true,
+    "public_book_and_dump_unchanged": true,
+    "runtime_connection_contract": {
+      "accepted_progress": "Add a scoped observer to accepted load steps and deformation-continuation snapshots; never change quadrature inside a Newton iteration.",
+      "budget": "Pass the same CCoupledWallBudget through material queries and equilibrium trials; do not extend it on restart; retain diagnostics on expiry.",
+      "cache": "PrepareOperators currently caches by valueSetText only. Each changed discretization needs a separate scoped operator cache; restore original cache/discretization at case end. Material/steel caches remain only for exact unchanged inputs.",
+      "captured_history": "Capture the chosen attempt fields whenever automatic control is active, even without an external progress observer. Currently some capacity paths save them only when progress is supplied.",
+      "comparison": "After ordinary-loop connection repeat all10 pinned baseline rows with selection, history replay and repeated equilibrium included. Full Results runtime requires separate controlled before/after measurements.",
+      "completion": "Accept only when the actual solved plan and the verified plan match exactly and the full freshly solved history passes; a different newly proposed plan alone is not enough.",
+      "diagnostics": "Existing diagnostic header/operators are exported before solving and are fixed-resolution. For auto runs export actual final operators/point counts and matching history; record intermediate attempts separately to avoid stale headers.",
+      "early_check": "Run selective checks after accepted nonlinear field growth and always on the complete final history; early checks prevent coarse25-point searches stalling before refinement.",
+      "entry_points": "CCoupledSectionAnalysis.SolveTarget and SolveCapacity",
+      "error_scale": "For each CCoupledLoadTrace.ReadPoint fraction/lambda use CLoadPathVector.Components, form fraction*offset+lambda*direction, LoadEquations and budget1e-4+.005*maxabs(non-gauge RHS).",
+      "fixed_solver": "Preserve complete fixed solver including the existing cold retry; wrap rather than replace its force/material/peak gates.",
+      "initial_rule": "Prepare an explicit Gauss5 partition per spline span, preserving geometry, reinforcement and boundary material controls.",
+      "remaining_original_scope": "Explicit NMT paths;Q/NMTQ;ASD then CDP;production steel slope;arbitrary contours/universal reinforcement;Config/Bsplines;experiments/solids;source/build/book/dump;authorized full acceptance;10s target.",
+      "restart": "On changed plan, unwind the accepted-step callback with an explicit integration-restart signal and repeat equilibrium from zero history on the new immutable plan."
+    },
+    "saved_book_sha256": "F6ED1F95A3BE4E82786811FB377F443EAF4FB9AD36C68880D1BB858356C9DBA7",
+    "selected_plan_and_indicator_independently_verified": {
+      "VBA_ratio": 0.4733311081021133,
+      "all_states_all_components_indicator_within_unchanged_budget": true,
+      "cells": 4,
+      "components": 66,
+      "error_budget_MPa": 0.003,
+      "force_points": 64,
+      "geometry_operators_read_from_VBA_and_polynomially_reconstructed": true,
+      "independent_primary_ASD_ratio": 0.47333110810063767,
+      "material_histories_and_integrals_independently_computed": true,
+      "no_new_equilibrium_or_capacity": true,
+      "ordinary_analysis_loop_not_yet_connected": true,
+      "seconds": 0.6147032000008039,
+      "states": 3,
+      "whole_goal_completed": false
+    },
+    "uniform_history_force_points": 25,
+    "whole_goal_completed": false
+  },
   "active_jobs": [],
   "adaptive_partition": {
     "My_corrected_refiner32_cells": {
@@ -4036,7 +4125,7 @@
     },
     "whole_goal_completed": false
   },
-  "current_goal_turn_evidence": "progress: compiled VBA material-history integrand and point projections preserve active spline support and normalization;17017 assertions and all66 integrals of3 states independently verified by primary ASD;NMT25 bitwise unchanged except elapsed;user10-row baseline pinned;runtime automatic controller remains unconnected and full original scope remains",
+  "current_goal_turn_evidence": "progress: common contour/spline-cell builder and independent fresh ASD/CDP laws pass2437 checks;VBA adaptive controller compiles, retains25 points on uniform history and selects64 on cracked bending history;primary ASD independently reproduces all66-component indicator;12 guard checks and exact NMT25 regression pass;ordinary-loop connection and user10-case comparison remain next;full original scope active",
   "current_reduced_integration": {
     "no_live_workers": true,
     "roots": [
@@ -5332,7 +5421,7 @@
     "whole_goal_completed": false,
     "working_public_book_not_changed": true
   },
-  "evidence": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/HistoryIntegrand",
+  "evidence": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/VBAController",
   "evidence_verification": {
     "all_direct_and_inherited_payloads_SHA256_verified": true,
     "archive_parts": [
@@ -6628,22 +6717,27 @@
   "latest_archive": {
     "archive_parts": [
       {
-        "bytes": 15754161,
+        "bytes": 45568804,
         "file": "RawArchive.zip",
-        "sha256": "B952FD5F28ABB373F619DCA06A208E205F6A051FD251D03324AFA51140680A4E"
+        "sha256": "B649CA5CB64E7FA4CCD8D264B6D6E471FE65E4A3CBE7885EFC6D9592F0667BBF"
+      },
+      {
+        "bytes": 964,
+        "file": "RawArchive002.zip",
+        "sha256": "5D4F9214A819E0E18B01990717FBF42D525EBD2BD8361094D211F48F6833B9DB"
       }
     ],
-    "files": 2341,
-    "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/HistoryIntegrand/Files.json",
-    "manifest_sha256": "B622A0D037E8DD111D06EC343E5FA45CF258F9509F4620896FECBA72863C5981",
-    "new_payloads": 178,
+    "files": 1729,
+    "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/VBAController/Files.json",
+    "manifest_sha256": "0540190FE5067538EB7F0F8C473D1FD322B52929B226E863C7A5067C81F5BBB0",
+    "new_payloads": 99,
     "verification": {
       "all_direct_and_inherited_payloads_SHA256_verified": true,
       "candidate_patch_SHA256_verified": true,
-      "distinct_books_CRC_verified": 2,
+      "distinct_books_CRC_verified": 4,
       "no_files_modified": true,
       "parent_manifests_verified": 1,
-      "unique_payloads": 613
+      "unique_payloads": 531
     }
   },
   "main_stagnation_audit": {
@@ -7424,10 +7518,10 @@
     }
   ],
   "next_actions": [
-    "Expose cell quadrature through existing contour clipping and spline-knot cuts; create fresh ASD/CDP observation laws with identical immutable material parameters.",
-    "Connect bounded error-driven point selection and cold restart/re-equilibrium into ordinary VBA section analysis; preserve full point histories, exact cache invariants, material and force gates.",
-    "Only after runtime connection, repeat all10 rows pinned in CoupledAutomaticIntegrationBaseline.json; compare point counts, capacity, statuses and time including selection/replays/repeated equilibrium, with separate full Results timings.",
-    "Keep complete original scope: explicit NMT paths, Q/NMTQ, ASD then CDP, production steel slope, arbitrary contours/universal reinforcement, Config/Bsplines, experiments/solids, source/build/book/dump integration, separately authorized full acceptance and10s target."
+    "Connect the tested controller to ordinary SolveTarget/SolveCapacity with accepted-state observation, exact plans, scoped caches, cold re-equilibrium and a common unextended time budget.",
+    "Preserve complete current histories and matching actual operators for every returned or stopped attempt; do not reuse fixed diagnostic headers after point counts change.",
+    "Only then repeat all10 pinned rows and report point counts, force limits, statuses and comparable timings including selection and repeated solves.",
+    "Explicit NMT paths;Q/NMTQ;ASD then CDP;production steel slope;arbitrary contours/universal reinforcement;Config/Bsplines;experiments/solids;source/build/book/dump;authorized full acceptance;10s target."
   ],
   "old_torsion_dense_boundary_audit": {
     "Hpost1500_test_benchmark_only": true,

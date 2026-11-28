@@ -1,0 +1,764 @@
+--- a/CCoupledSectionQuadrature
++++ b/CCoupledSectionQuadrature
+@@ -488 +488,67 @@
+-end function+end function
++
++
++
++' возвращает исходные прямоугольники интервалов сплайнов в wcs; их объединение покрывает габарит фактического бетона.
++' полностью пустые прямоугольники допустимы: геометрия исключается при подготовке контрольных точек.
++friend sub copyintegrationcells(byref bounds() as double)
++    if mgeometry is nothing then geometryerror "Подготовьте геометрию контрольной квадратуры."
++    dim spansx as long, spansy as long, ix as long, iy as long, index as long
++    dim width as double, height as double
++    spansx = msplinex.count - 3: spansy = mspliney.count - 3
++    width = mgeometry.width / spansx: height = mgeometry.height / spansy
++    redim bounds(1 to spansx * spansy, 1 to 4)
++    for iy = 1 to spansy
++        for ix = 1 to spansx
++            index = index + 1
++            bounds(index, 1) = mgeometry.minx + (ix - 1) * width
++            bounds(index, 2) = mgeometry.miny + (iy - 1) * height
++            bounds(index, 3) = mgeometry.minx + ix * width
++            bounds(index, 4) = mgeometry.miny + iy * height
++        next ix
++    next iy
++end sub
++
++' готовит точки одного участка тем же контурным построителем и правилом, что используется при окончательной сборке.
++' разделение по интервалам базиса обязательно; полностью пустая область возвращает ноль точек без вымышленного бетона.
++friend sub prepareintegrationcell(byval minx as double, byval miny as double, byval maxx as double, byval maxy as double, _
++        byval orderx as long, byval ordery as long, byref coordinates() as double, byref pointcount as long)
++    if mgeometry is nothing then geometryerror "Подготовьте геометрию контрольной квадратуры."
++    erase coordinates: pointcount = 0
++    requirefinitecellbound minx: requirefinitecellbound miny: requirefinitecellbound maxx: requirefinitecellbound maxy
++    if maxx - minx <= geom_tolerance or maxy - miny <= geom_tolerance then geometryerror "Контрольный участок имеет неположительный размер."
++    if minx < mgeometry.minx - geom_tolerance or miny < mgeometry.miny - geom_tolerance or _
++            maxx > mgeometry.minx + mgeometry.width + geom_tolerance or maxy > mgeometry.miny + mgeometry.height + geom_tolerance then _
++        geometryerror "Контрольный участок выходит за габарит бетонной области."
++    if orderx < 1 or orderx > 15 or ordery < 1 or ordery > 15 then geometryerror "Контрольный порядок Гаусса должен находиться от 1 до 15."
++    dim spansx as long, spansy as long, ix as long, iy as long, width as double, height as double
++    spansx = msplinex.count - 3: spansy = mspliney.count - 3
++    width = mgeometry.width / spansx: height = mgeometry.height / spansy
++    dim prepared as new collection, startx as double, starty as double, ax as double, ay as double, bx as double, by as double
++    for iy = 1 to spansy
++        starty = mgeometry.miny + (iy - 1) * height
++        for ix = 1 to spansx
++            startx = mgeometry.minx + (ix - 1) * width
++            ax = geommax(startx, minx): ay = geommax(starty, miny)
++            bx = geommin(startx + width, maxx): by = geommin(starty + height, maxy)
++            if bx - ax > geom_tolerance and by - ay > geom_tolerance then _
++                appendintegrationcell ax, ay, bx, by, prepared, orderx, ordery
++        next ix
++    next iy
++    pointcount = prepared.count
++    if pointcount = 0 then exit sub
++    redim coordinates(1 to pointcount, 1 to 3)
++    dim index as long, item as variant
++    for index = 1 to pointcount
++        item = prepared(index)
++        coordinates(index, 1) = cdbl(item(0)): coordinates(index, 2) = cdbl(item(1)): coordinates(index, 3) = cdbl(item(2))
++    next index
++end sub
++
++' отсекает неопределённые границы до пересечения с геометрией и вычисления базиса.
++private sub requirefinitecellbound(byval value as double)
++    dim zero as double
++    if value <> value then geometryerror "Граница контрольной квадратуры содержит неопределённое число."
++    zero = value - value
++    if zero <> 0# then geometryerror "Граница контрольной квадратуры содержит неконечное число."
++end sub--- a/CCoupledElasticState
++++ b/CCoupledElasticState
+@@ -1030 +1030,20 @@
+-end sub+end sub
++
++
++
++' возвращает исходное разбиение габарита по узлам сплайнов для автоматического контроля квадратуры.
++friend sub copyintegrationcells(byref bounds() as double)
++    if mquadrature is nothing then err.raise 5, "CCoupledElasticState", "Подготовьте базис связанного расчёта."
++    mquadrature.copyintegrationcells bounds
++end sub
++
++' создаёт отдельные точки материала на части сечения без изменения исходной сетки и активных неизвестных.
++' пустое пересечение с бетоном возвращает nothing; веса и контуры готовит общий построитель конечной квадратуры.
++friend function createcellintegrationprobe(byval minx as double, byval miny as double, byval maxx as double, byval maxy as double, _
++        byval orderx as long, byval ordery as long) as ccoupledelasticstate
++    if mquadrature is nothing then err.raise 5, "CCoupledElasticState", "Подготовьте базис связанного расчёта."
++    dim coordinates() as double, count as long
++    mquadrature.prepareintegrationcell minx, miny, maxx, maxy, orderx, ordery, coordinates, count
++    if count = 0 then exit function
++    set createcellintegrationprobe = createintegrationprobe(coordinates)
++end function--- a/CCoupledConcreteResponse
++++ b/CCoupledConcreteResponse
+@@ -36,0 +37,19 @@
++
++' точные исходные параметры cdp для независимых ненагруженных контрольных массивов.
++private type tconcreteconfiguration
++    modulus as double
++    poisson as double
++    fc0 as double
++    fc as double
++    ft as double
++    peakcompression as double
++    gt as double
++    gc as double
++    localizationlength as double
++    alpha as double
++    gamma as double
++    frictionangle as double
++    dilationangle as double
++    eccentricity as double
++end type
++private mconfiguration as tconcreteconfiguration
+@@ -87,0 +107,16 @@
++    with mconfiguration
++        .modulus = modulus
++        .poisson = poisson
++        .fc0 = fc0
++        .fc = fc
++        .ft = ft
++        .peakcompression = peakcompression
++        .gt = gt
++        .gc = gc
++        .localizationlength = localizationlength
++        .alpha = alpha
++        .gamma = gamma
++        .frictionangle = friction
++        .dilationangle = dilation
++        .eccentricity = eccentricity
++    end with
+@@ -934 +969,19 @@
+-end sub+end sub
++
++
++
++' создаёт независимый ненагруженный массив точек с тем же законом и точными исходными параметрами.
++' материальная история, пробные касательные и диагностические буферы не копируются.
++friend function createfreshresponse(byval pointcount as long) as ccoupledconcreteresponse
++    if mpointcount < 1 then invalidinput "Подготовьте исходный закон бетона перед созданием контрольных точек."
++    dim prepared as new ccoupledconcreteresponse
++    if masdflow is nothing then
++        with mconfiguration
++            prepared.initialize pointcount, .modulus, .poisson, .fc0, .fc, .ft, .peakcompression, _
++                .gt, .gc, .localizationlength, .alpha, .gamma, .frictionangle, .dilationangle, .eccentricity
++        end with
++    else
++        prepared.initializeasd pointcount, masdflow
++    end if
++    set createfreshresponse = prepared
++end function--- a/CCoupledHistoryIntegrand
++++ b/CCoupledHistoryIntegrand
+@@ -31 +31 @@
+-friend function evaluatehistory(byval history as collection) as double()
++friend function evaluatehistory(byval history as collection, optional byval budget as ccoupledwallbudget = nothing) as double()
+@@ -45,0 +46 @@
++        if not budget is nothing then budget.requireavailable
+@@ -51,0 +53,3 @@
++            if point mod 32 = 1 then
++                if not budget is nothing then budget.requireavailable
++            end if
+--- a/CCoupledAdaptiveQuadrature
++++ b/CCoupledAdaptiveQuadrature
+@@ -0,0 +1,339 @@
++' ==========================================================================
++' автоматический выбор локальной квадратуры по полной истории
++' ==========================================================================
++' оценивает все уравнения и шесть усилий в фиксированном базисе и материале.
++' новые точки получают независимые три станции и всю историю. после выбора
++' плана вызывающий заново решает равновесие и проверяет новую историю.
++' индикатор порядков не является строгой границей непрерывного решения.
++
++private type tcell
++    bounds(1 to 4) as double
++    orderx as long
++    ordery as long
++    depth as long
++    points as long
++    coarse() as double
++    reference() as double
++    check() as double
++    estimatederror() as double
++end type
++
++private type tdoublestorage
++    value as double
++end type
++
++private type tdoubleparts
++    low as long
++    high as long
++end type
++
++private const query_limit_error as long = vbobjecterror + 1873
++private msource as ccoupledelasticstate, mmaterial as ccoupledconcreteresponse
++private mwallbudget as ccoupledwallbudget, mvalidresult as boolean
++private mhistory as collection, mbudget() as double, mcache as object
++private mcells() as tcell, mcellcount as long, mstates as long, mcomponents as long
++private mmaximumcells as long, mmaximumpoints as long, mmaximumqueries as long
++private mqueries as long, mmaterialpoints as long, mready as boolean, mexecuted as boolean
++private mbestguide as ccoupledintegrationguide, mbestratio as double, mbestpoints as long
++private mreason as string, mtarget as double, mworststate as long, mworstcomponent as long
++
++' закрепляет копию истории и отдельные бюджеты состояний в пределах неизменного исходного базиса и материала.
++' пределы числа ячеек, силовых точек и обращений ограничивают работу; их достижение не означает разрушение.
++friend sub initialize(byval source as ccoupledelasticstate, byval material as ccoupledconcreteresponse, _
++        byval history as collection, byref normalizedbudgets() as double, _
++        optional byval maximumpoints as long = 600, optional byval maximumcells as long = 64, _
++        optional byval maximumqueries as long = 512, optional byval planningtarget as double = 0.75, _
++        optional byval wallbudget as ccoupledwallbudget = nothing)
++    if mready then err.raise 5, "CCoupledAdaptiveQuadrature", "Для другой истории создайте новый контроллер квадратуры."
++    requirefinite planningtarget
++    if source is nothing then err.raise 5, "CCoupledAdaptiveQuadrature", "Подготовьте базис сечения."
++    if material is nothing then err.raise 5, "CCoupledAdaptiveQuadrature", "Подготовьте исходный закон бетона."
++    if history is nothing then err.raise 5, "CCoupledAdaptiveQuadrature", "Передайте полную историю полей."
++    if history.count < 1 then err.raise 5, "CCoupledAdaptiveQuadrature", "История полей не может быть пустой."
++    if lbound(normalizedbudgets) <> 1 or ubound(normalizedbudgets) <> history.count then _
++        err.raise 5, "CCoupledAdaptiveQuadrature", "Задайте отдельный бюджет интегрирования каждого состояния."
++    if maximumpoints < 25 or maximumcells < 1 or maximumqueries < 3 or planningtarget <= 0# or planningtarget > 1# then _
++        err.raise 5, "CCoupledAdaptiveQuadrature", "Проверьте пределы работы и целевую долю бюджета квадратуры."
++    set msource = source: set mmaterial = material: set mhistory = new collection
++    set mwallbudget = wallbudget
++    mstates = history.count: mcomponents = source.degreecount + 6
++    dim state as long, degree as long, field() as double
++    for state = 1 to mstates
++        requirefinite normalizedbudgets(state)
++        if normalizedbudgets(state) <= 0# then err.raise 5, "CCoupledAdaptiveQuadrature", "Бюджет интегрирования должен быть положительным."
++        field = history(state)
++        if lbound(field) <> 1 or ubound(field) <> source.degreecount then err.raise 5, "CCoupledAdaptiveQuadrature", "История не соответствует исходному базису."
++        for degree = 1 to ubound(field): requirefinite field(degree): next degree
++        mhistory.add field
++    next state
++    mbudget = normalizedbudgets: mmaximumpoints = maximumpoints: mmaximumcells = maximumcells
++    mmaximumqueries = maximumqueries: mtarget = planningtarget
++    set mcache = createobject("Scripting.Dictionary")
++    redim mcells(1 to maximumcells)
++    mbestratio = 1e+300: mready = true
++end sub
++
++' выбирает повышение порядка либо деление участка по фактическому снижению глобальной ошибки на дополнительную силовую точку.
++' ограниченный лучший план пригоден только при iswithinbudget; неудача контроля не является разрушением сечения.
++friend function selectplan() as boolean
++    if not mready or mexecuted then err.raise 5, "CCoupledAdaptiveQuadrature", "Подготовьте новый контроллер для однократного выбора плана."
++    mexecuted = true
++    on error goto failed
++    dim bounds() as double, localbounds(1 to 4) as double, cell as long, component as long
++    msource.copyintegrationcells bounds
++    if ubound(bounds, 1) > mmaximumcells then
++        mreason = "Число исходных интервалов сплайнов превышает предел ячеек контроля."
++        exit function
++    end if
++    for cell = 1 to ubound(bounds, 1)
++        for component = 1 to 4: localbounds(component) = bounds(cell, component): next component
++        mcellcount = mcellcount + 1
++        buildcell localbounds, 5, 5, 0, mcells(mcellcount)
++    next cell
++    dim totalerror() as double, points as long, ratio as double
++    ratio = currenterror(totalerror, points)
++    if points > mmaximumpoints then
++        mreason = "Исходная квадратура превышает предел силовых точек контроля."
++        exit function
++    end if
++    rememberbest ratio, points
++    dim attempt as long, selected as long, optionindex as long, candidatecount as long
++    dim candidate(1 to 2) as tcell, bestcandidate(1 to 2) as tcell, bestcount as long
++    dim candidatepoints as long, candidateratio as double, score as double, bestscore as double
++    dim left(1 to 4) as double, right(1 to 4) as double, nx as long, ny as long, cut as double
++    for attempt = 1 to mmaximumqueries
++        if ratio <= mtarget then exit for
++        selected = largestcontribution(mworststate, mworstcomponent)
++        if selected = 0 then exit for
++        bestcount = 0: bestscore = -1e+300
++        for optionindex = 1 to 4
++            for component = 1 to 4
++                left(component) = mcells(selected).bounds(component): right(component) = left(component)
++            next component
++            nx = mcells(selected).orderx: ny = mcells(selected).ordery: candidatecount = 1
++            select case optionindex
++                case 1
++                    if nx >= 13 then goto nextoption
++                    nx = clng(geommin(13#, nx + 2#))
++                case 2
++                    if ny >= 13 then goto nextoption
++                    ny = clng(geommin(13#, ny + 2#))
++                case 3, 4
++                    if mcellcount >= mmaximumcells or mcells(selected).depth >= 16 then goto nextoption
++                    candidatecount = 2: nx = 4: ny = 4
++                    if optionindex = 3 then
++                        cut = left(1) + 0.5 * (left(3) - left(1)): left(3) = cut: right(1) = cut
++                    else
++                        cut = left(2) + 0.5 * (left(4) - left(2)): left(4) = cut: right(2) = cut
++                    end if
++                    if left(3) - left(1) <= 4# * geom_tolerance or left(4) - left(2) <= 4# * geom_tolerance then goto nextoption
++            end select
++            buildcell left, nx, ny, mcells(selected).depth + 1, candidate(1)
++            if candidatecount = 2 then buildcell right, nx, ny, mcells(selected).depth + 1, candidate(2)
++            candidatepoints = points - mcells(selected).points + candidate(1).points
++            if candidatecount = 2 then candidatepoints = candidatepoints + candidate(2).points
++            if candidatepoints > mmaximumpoints then goto nextoption
++            candidateratio = replacementerror(totalerror, selected, candidate, candidatecount)
++            score = (ratio - candidateratio) / geommax(1#, candidatepoints - points)
++            if bestcount = 0 or score > bestscore then
++                bestscore = score: bestcount = candidatecount
++                copycell candidate(1), bestcandidate(1)
++                if candidatecount = 2 then copycell candidate(2), bestcandidate(2)
++            end if
++nextoption:
++        next optionindex
++        if bestcount = 0 then
++            mreason = "Дальнейшее уточнение ограничено числом точек, ячеек или глубиной разбиения."
++            exit for
++        end if
++        copycell bestcandidate(1), mcells(selected)
++        if bestcount = 2 then
++            mcellcount = mcellcount + 1: copycell bestcandidate(2), mcells(mcellcount)
++        end if
++        ratio = currenterror(totalerror, points)
++        rememberbest ratio, points
++    next attempt
++    completeresult
++    selectplan = mvalidresult
++    exit function
++failed:
++    dim number as long, reason as string
++    number = err.number: reason = err.description: err.clear
++    mreason = reason
++    if number = query_limit_error or number = vbobjecterror + 1874 then
++        completeresult
++        selectplan = mvalidresult
++    else
++        mvalidresult = false
++        mreason = "Не удалось проверить квадратуру: " & reason
++    end if
++end function
++
++' суммирует индикаторы без компенсации соседних ошибок по всей истории и всем уравнениям.
++private function currenterror(byref totalerror() as double, byref points as long) as double
++    dim estimate as new ccoupledintegrationerror: estimate.initialize msource.degreecount, mbudget
++    dim cell as long, coarse() as double, reference() as double
++    points = 0
++    for cell = 1 to mcellcount
++        estimate.addnormalizedcell mcells(cell).coarse, mcells(cell).reference, mcells(cell).check
++        points = points + mcells(cell).points
++    next cell
++    estimate.copytotals coarse, reference, totalerror
++    currenterror = estimate.maximumratio(mworststate, mworstcomponent)
++end function
++
++' выбирает участок, дающий наибольший вклад в фактически определяющее глобальное уравнение.
++private function largestcontribution(byval state as long, byval component as long) as long
++    dim cell as long, maximum as double
++    for cell = 1 to mcellcount
++        if mcells(cell).estimatederror(state, component) > maximum then
++            maximum = mcells(cell).estimatederror(state, component): largestcontribution = cell
++        end if
++    next cell
++end function
++
++' сравнивает кандидат по всем компонентам, чтобы исправление одного уравнения не скрывало ухудшение другого.
++private function replacementerror(byref totalerror() as double, byval replaced as long, byref candidate() as tcell, byval count as long) as double
++    dim state as long, component as long, value as double
++    for component = 1 to mcomponents
++        for state = 1 to mstates
++            value = geommax(0#, totalerror(state, component) - mcells(replaced).estimatederror(state, component)) + candidate(1).estimatederror(state, component)
++            if count = 2 then value = value + candidate(2).estimatederror(state, component)
++            replacementerror = geommax(replacementerror, value / mbudget(state))
++        next state
++    next component
++end function
++
++' сохраняет неизменяемый лучший план только целиком, включая пустые части габарита с отверстиями.
++private sub rememberbest(byval ratio as double, byval points as long)
++    if ratio > mbestratio then exit sub
++    if ratio = mbestratio and not mbestguide is nothing then
++        if points >= mbestpoints then exit sub
++    end if
++    dim bounds() as double, cell as long, component as long
++    redim bounds(1 to mcellcount, 1 to 6)
++    for cell = 1 to mcellcount
++        for component = 1 to 4: bounds(cell, component) = mcells(cell).bounds(component): next component
++        bounds(cell, 5) = mcells(cell).orderx: bounds(cell, 6) = mcells(cell).ordery
++    next cell
++    dim guide as new ccoupledintegrationguide: guide.initializepartition bounds
++    set mbestguide = guide: mbestratio = ratio: mbestpoints = points
++end sub
++
++' разделяет подтверждённый бюджет истории и прекращение уточнения по вычислительному ограничению.
++private sub completeresult()
++    mvalidresult = false
++    if not mbestguide is nothing then mvalidresult = (mbestratio <= 1#)
++    if mvalidresult then
++        if len(mreason) > 0 then mreason = mreason & " "
++        mreason = mreason & "Индикатор выбранного плана укладывается в бюджет заданной истории. После повторного решения нужна новая проверка."
++    else
++        if len(mreason) > 0 then mreason = mreason & " "
++        mreason = mreason & "Точность интегрирования не подтверждена; физический предел сечения этим не определяется."
++    end if
++end sub
++
++' возвращает неизменяемый лучший план; наличие плана само по себе не подтверждает точность.
++friend property get resultguide() as ccoupledintegrationguide
++    set resultguide = mbestguide
++end property
++
++' подтверждает только индикатор текущей заданной истории, а не будущего повторного решения.
++friend property get iswithinbudget() as boolean
++    iswithinbudget = mvalidresult
++end property
++
++' возвращает худшее отношение индикатора к заданному бюджету по всей истории.
++friend property get maximumerrorratio() as double
++    maximumerrorratio = mbestratio
++end property
++
++' возвращает фактическое число силовых точек лучшего плана без граничных точек материала.
++friend property get forcepointcount() as long
++    forcepointcount = mbestpoints
++end property
++
++' возвращает число уникальных расчётов правила на неизменной полной истории.
++friend property get querycount() as long
++    querycount = mqueries
++end property
++
++' возвращает число материальных координат, просмотренных при построении плана; каждая имеет три станции.
++friend property get materialquerypointcount() as long
++    materialquerypointcount = mmaterialpoints
++end property
++
++' объясняет достижение точности либо конкретное ограничение контроллера без вывода о прочности.
++friend property get resultcomment() as string
++    resultcomment = mreason
++end property
++
++' получает интеграл одного правила, повторно используя только точные границы и порядки в собственной фиксированной истории.
++private function ruleintegral(byref bounds() as double, byval orderx as long, byval ordery as long, byref points as long) as double()
++    if not mwallbudget is nothing then mwallbudget.requireavailable
++    dim key as string, index as long
++    for index = 1 to 4: key = key & doublekey(bounds(index)): next index
++    key = key & ":" & cstr(orderx) & ":" & cstr(ordery)
++    dim saved as variant, values() as double
++    if mcache.exists(key) then
++        saved = mcache(key): values = saved(0): points = clng(saved(1))
++        ruleintegral = values
++        exit function
++    end if
++    if mqueries >= mmaximumqueries then err.raise query_limit_error, "CCoupledAdaptiveQuadrature", "Достигнут предел обращений контроля квадратуры."
++    dim sample as ccoupledelasticstate
++    set sample = msource.createcellintegrationprobe(bounds(1), bounds(2), bounds(3), bounds(4), orderx, ordery)
++    if sample is nothing then
++        redim values(1 to mstates, 1 to mcomponents): points = 0
++    else
++        dim center as ccoupledconcreteresponse, plus as ccoupledconcreteresponse, minus as ccoupledconcreteresponse
++        set center = mmaterial.createfreshresponse(sample.pointcount)
++        set plus = mmaterial.createfreshresponse(sample.pointcount): set minus = mmaterial.createfreshresponse(sample.pointcount)
++        dim integrand as new ccoupledhistoryintegrand: integrand.initialize sample, center, plus, minus
++        values = integrand.evaluatehistory(mhistory, mwallbudget): points = sample.pointcount
++    end if
++    mqueries = mqueries + 1: mmaterialpoints = mmaterialpoints + points
++    mcache.add key, array(values, points)
++    ruleintegral = values
++end function
++
++' строит один лист плана с отдельной старшей проверкой13/11 без погашения ошибок соседних участков.
++private sub buildcell(byref bounds() as double, byval orderx as long, byval ordery as long, byval depth as long, byref cell as tcell)
++    dim index as long, unusedpoints as long
++    for index = 1 to 4: cell.bounds(index) = bounds(index): next index
++    cell.orderx = orderx: cell.ordery = ordery: cell.depth = depth
++    cell.coarse = ruleintegral(bounds, orderx, ordery, cell.points)
++    cell.reference = ruleintegral(bounds, 13, 13, unusedpoints)
++    cell.check = ruleintegral(bounds, 11, 11, unusedpoints)
++    redim cell.estimatederror(1 to mstates, 1 to mcomponents)
++    dim state as long, component as long
++    for component = 1 to mcomponents
++        for state = 1 to mstates
++            cell.estimatederror(state, component) = abs(cell.coarse(state, component) - cell.reference(state, component)) + _
++                abs(cell.reference(state, component) - cell.check(state, component))
++        next state
++    next component
++end sub
++
++' копирует данные листа, не передавая изменяемые массивы через variant внешнему вызывающему.
++private sub copycell(byref source as tcell, byref target as tcell)
++    dim index as long
++    for index = 1 to 4: target.bounds(index) = source.bounds(index): next index
++    target.orderx = source.orderx: target.ordery = source.ordery: target.depth = source.depth: target.points = source.points
++    target.coarse = source.coarse: target.reference = source.reference: target.check = source.check: target.estimatederror = source.estimatederror
++end sub
++
++' сохраняет все биты double, включая знак нуля; десятичное округление ключей запрещено.
++private function doublekey(byval value as double) as string
++    dim number as tdoublestorage, parts as tdoubleparts
++    number.value = value: lset parts = number
++    doublekey = right$("00000000" & hex$(parts.low), 8) & right$("00000000" & hex$(parts.high), 8)
++end function
++
++' исключает неопределённые численные входы до сравнения с бюджетом.
++private sub requirefinite(byval value as double)
++    dim zero as double
++    if value <> value then err.raise 5, "CCoupledAdaptiveQuadrature", "В контроле квадратуры получено неопределённое число."
++    zero = value - value
++    if zero <> 0# then err.raise 5, "CCoupledAdaptiveQuadrature", "В контроле квадратуры получено неконечное число."
++end sub--- a/CCoupledWallBudget
++++ b/CCoupledWallBudget
+@@ -0,0 +1,28 @@
++' ==========================================================================
++' общий бюджет длительности расчётной операции
++' ==========================================================================
++' использует системный timer без обращений к excel. пересечение полуночи
++' учитывается для операций короче суток. истечение не означает разрушение.
++
++private mready as boolean, mstart as double, mseconds as double
++
++' фиксирует общий предел один раз; уже начатая операция не продлевается.
++friend sub initialize(byval maximumseconds as double)
++    if mready then err.raise 5, "CCoupledWallBudget", "Начатый бюджет времени не изменяется."
++    if maximumseconds <> maximumseconds then err.raise 5, "CCoupledWallBudget", "Предел времени содержит неопределённое число."
++    if maximumseconds <= 0# or maximumseconds >= 86400# then err.raise 5, "CCoupledWallBudget", "Предел времени должен быть положительным и меньше суток."
++    mstart = timer: mseconds = maximumseconds: mready = true
++end sub
++
++' возвращает фактическую длительность без округления и переустановки начала.
++friend property get elapsedseconds() as double
++    if not mready then err.raise 5, "CCoupledWallBudget", "Подготовьте бюджет времени."
++    elapsedseconds = cdbl(timer) - mstart
++    if elapsedseconds < 0# then elapsedseconds = elapsedseconds + 86400#
++end property
++
++' проверяет общий срок до продолжения материальных обновлений или новой пробы.
++friend sub requireavailable()
++    if elapsedseconds >= mseconds then err.raise vbobjecterror + 1874, "CCoupledWallBudget", _
++        "Достигнут предел времени операции. Физический предел сечения этим не подтверждается."
++end sub--- a/modTestCoupledIntegrationCells
++++ b/modTestCoupledIntegrationCells
+@@ -0,0 +1,135 @@
++' ==========================================================================
++' для тестов: контурные ячейки и независимые копии закона материала
++' ==========================================================================
++' сравнивает точки контроля с окончательной квадратурой на прямых и дуговых
++' границах, нескольких отверстиях, невыпуклой области и узлах сплайнов.
++
++' -------------------- для тестов --------------------
++' проверяет общую геометрию новых точек и ненагруженное создание asd/cdp без нового поиска ндс.
++public function runtestcoupledintegrationcells(byval folder as string) as string
++    on error goto failed
++    dim passed as long, query as new csectiongeometryquery, region as cconcreteregion, geometry as cgeometryregion
++    testcomparecellpoints testfixturebox(180#, 120#, 37#, -19#), 2, 3, 5, 7, passed
++    set region = query.subtractcontainedregion(query.rectangleregion(37#, -19#, 180#, 120#), query.rectangleregion(20#, -20#, 40#, 30#))
++    set region = query.subtractcontainedregion(region, query.circleregion(76#, 0#, 8#))
++    set geometry = testfixturegeometry(region)
++    testcomparecellpoints geometry, 2, 2, 5, 5, passed
++    testcomparecellpoints testfixturedisk(180#, 37#, -19#), 2, 2, 5, 5, passed
++    testcomparecellpoints testfixtureboxes(array(array(-53#, -79#, 180#, 60#), array(-53#, -19#, 60#, 60#))), 2, 2, 4, 5, passed
++    dim section as csectionmodel: set section = testcellsection(geometry)
++    dim operators as new ccoupledelasticstate: operators.preparemodel section, 30000#, 0.2, 2, 2, 5, usefullspangauss5:=true
++    dim emptyprobe as ccoupledelasticstate: set emptyprobe = operators.createcellintegrationprobe(10#, -30#, 30#, -10#, 5, 5)
++    testrequirecell emptyprobe is nothing, "Внутри отверстия появился бетон.", passed
++    dim bounds() as double: operators.copyintegrationcells bounds
++    testrequirecell ubound(bounds, 1) = 4, "Не переданы исходные интервалы базиса.", passed
++    dim prepared as ccoupledelasticstate: set prepared = operators.createcellintegrationprobe(bounds(1, 1), bounds(1, 2), bounds(1, 3), bounds(1, 4), 5, 5)
++    testrequirecell not prepared is nothing, "Потерян непустой бетонный участок.", passed
++    testrequirecell prepared.degreecount = operators.degreecount and prepared.isintegrationprobe, "Изменено отображение исходного базиса.", passed
++    testfreshconcrete false, passed
++    testfreshconcrete true, passed
++    runtestcoupledintegrationcells = "TOTAL_COUPLED_INTEGRATION_CELLS: passed=" & cstr(passed) & "; failed=0; no_new_equilibrium=True"
++    exit function
++failed:
++    runtestcoupledintegrationcells = "RUNTIME ERROR: " & err.source & " " & err.description
++end function
++
++' -------------------- для тестов --------------------
++' сверяет каждую контрольную точку и её площадь с фактически собираемым планом, сохраняя порядок обхода.
++private sub testcomparecellpoints(byval geometry as cgeometryregion, byval spansx as long, byval spansy as long, _
++        byval orderx as long, byval ordery as long, byref passed as long)
++    dim section as csectionmodel: set section = testcellsection(geometry)
++    dim quadrature as new ccoupledsectionquadrature: quadrature.initialize section, spansx, spansy
++    dim bounds() as double, plan() as double, cell as long, component as long
++    quadrature.copyintegrationcells bounds
++    redim plan(1 to ubound(bounds, 1), 1 to 6)
++    for cell = 1 to ubound(bounds, 1)
++        for component = 1 to 4: plan(cell, component) = bounds(cell, component): next component
++        plan(cell, 5) = orderx: plan(cell, 6) = ordery
++    next cell
++    dim guide as new ccoupledintegrationguide: guide.initializepartition plan
++    dim x() as double, y() as double, area() as double, indices() as long, shape() as double, dx() as double, dy() as double
++    quadrature.prepare 5, x, y, area, indices, shape, dx, dy, true, false, guide
++    dim coordinates() as double, count as long, point as long, cursor as long
++    dim total as double, firstx as double, firsty as double, expectedarea as double, centerx as double, centery as double, available as boolean
++    expectedarea = geometry.analyticalarea(available): testrequirecell available, "Нет точной площади контрольной геометрии.", passed
++    geometry.analyticalcentroid available, centerx, centery: testrequirecell available, "Нет точного центра контрольной геометрии.", passed
++    for cell = 1 to ubound(bounds, 1)
++        quadrature.prepareintegrationcell bounds(cell, 1), bounds(cell, 2), bounds(cell, 3), bounds(cell, 4), orderx, ordery, coordinates, count
++        for point = 1 to count
++            cursor = cursor + 1
++            testrequirecell cursor <= ubound(area), "Контрольный построитель добавил лишнюю точку.", passed
++            testrequirecell abs(coordinates(point, 1) - (x(cursor) + quadrature.frame.originx)) < 0.0000000001, "Отличается координата X окончательного плана.", passed
++            testrequirecell abs(coordinates(point, 2) - (y(cursor) + quadrature.frame.originy)) < 0.0000000001, "Отличается координата Y окончательного плана.", passed
++            testrequirecell abs(coordinates(point, 3) - area(cursor)) < 0.000000001 * geommax(1#, area(cursor)), "Отличается площадь окончательного плана.", passed
++            testrequirecell coordinates(point, 3) > 0# and geometry.containspoint(coordinates(point, 1), coordinates(point, 2)), "Контрольная точка вне фактического бетона.", passed
++            total = total + coordinates(point, 3)
++            firstx = firstx + coordinates(point, 3) * coordinates(point, 1): firsty = firsty + coordinates(point, 3) * coordinates(point, 2)
++        next point
++    next cell
++    testrequirecell cursor = ubound(area), "Потеряна часть окончательной квадратуры.", passed
++    testrequirecell abs(total - expectedarea) < 0.00000001 * expectedarea, "Изменена точная площадь области с отверстиями.", passed
++    testrequirecell abs(firstx / total - centerx) < 0.000001 and abs(firsty / total - centery) < 0.000001, "Изменён точный центр бетонной области.", passed
++end sub
++
++' -------------------- для тестов --------------------
++' формирует бетон и достоверные контуры общим построителем без самостоятельной аппроксимации отверстий.
++private function testcellsection(byval geometry as cgeometryregion) as csectionmodel
++    dim mesh as new cfibermeshbuilder, builder as new csectionmodelbuilder
++    mesh.buildmesh geometry, geometry.width / 12#, geometry.height / 12#, cellgeometry:="Contour"
++    set testcellsection = builder.buildfromgenerated(mesh, nothing)
++    geometry.buildcontours testcellsection.contours
++end function
++
++' -------------------- для тестов --------------------
++' проверяет чистую историю новых точек, независимость источника и полное совпадение с явной инициализацией asd/cdp.
++private sub testfreshconcrete(byval spectral as boolean, byref passed as long)
++    dim source as new ccoupledconcreteresponse, reference as new ccoupledconcreteresponse
++    if spectral then
++        dim calibration as new ccoupledconcretecalibration, flow as ccoupledasdflow
++        calibration.initialize 30000#, 16#, 30#, 3#, 0.002, 0.12, 80#, 125#
++        set flow = calibration.createasdflow(0.2, true)
++        source.initializeasd 1, flow: reference.initializeasd 2, flow
++    else
++        source.initialize 1, 30000#, 0.2, 16#, 30#, 3#, 0.002, 0.12, 80#, 125#
++        reference.initialize 2, 30000#, 0.2, 16#, 30#, 3#, 0.002, 0.12, 80#, 125#
++    end if
++    dim sourcelaw as icoupledpointresponse: set sourcelaw = source
++    dim strain(1 to 6) as double, stress(1 to 6) as double, tangent(1 to 6, 1 to 6) as double
++    strain(3) = 0.00001
++    testrequirecell sourcelaw.evaluatepoint(1, strain, stress, tangent, ctmstressonly, true) = sfcnone, "Не получено исходное материальное состояние.", passed
++    sourcelaw.accepttrial
++    dim before(1 to 6) as double, after(1 to 6) as double: source.copyacceptedstress 1, before
++    dim fresh as ccoupledconcreteresponse: set fresh = source.createfreshresponse(2)
++    dim freshlaw as icoupledpointresponse, referencelaw as icoupledpointresponse
++    set freshlaw = fresh: set referencelaw = reference
++    dim point as long, component as long
++    for point = 1 to 2
++        fresh.copyacceptedstress point, stress
++        for component = 1 to 6: testrequirecell stress(component) = 0#, "В новые точки перенесена история исходного материала.", passed: next component
++    next point
++    dim amplitudes as variant, state as long, expected(1 to 6) as double
++    amplitudes = array(0.00001, 0.0002, 0.0006, 0.0008)
++    for state = 0 to 3
++        for point = 1 to 2
++            strain(3) = -cdbl(amplitudes(state)) / point: strain(1) = -0.2 * strain(3): strain(2) = strain(1)
++            testrequirecell freshlaw.evaluatepoint(point, strain, stress, tangent, ctmstressonly, true) = sfcnone, "Не воспроизведена история копии закона.", passed
++            testrequirecell referencelaw.evaluatepoint(point, strain, expected, tangent, ctmstressonly, true) = sfcnone, "Не воспроизведена явно заданная история материала.", passed
++            for component = 1 to 6: testrequirecell abs(stress(component) - expected(component)) < 0.00000000001, "Изменены параметры копии материала.", passed: next component
++        next point
++        freshlaw.accepttrial: referencelaw.accepttrial
++    next state
++    source.copyacceptedstress 1, after
++    for component = 1 to 6: testrequirecell before(component) = after(component), "Контрольный материал изменил исходную историю.", passed: next component
++    dim invalid as ccoupledconcreteresponse, number as long
++    on error resume next
++    set invalid = source.createfreshresponse(0): number = err.number: err.clear
++    on error goto 0
++    testrequirecell number <> 0, "Принят ненагруженный материал без точек.", passed
++end sub
++
++' -------------------- для тестов --------------------
++' останавливает проверку при несовпадении геометрии, истории либо параметров материала.
++private sub testrequirecell(byval condition as boolean, byval reason as string, byref passed as long)
++    if not condition then err.raise 5, "modTestCoupledIntegrationCells", reason
++    passed = passed + 1
++end sub--- a/modTestCoupledAdaptiveQuad
++++ b/modTestCoupledAdaptiveQuad
+@@ -0,0 +1,93 @@
++' ==========================================================================
++' для тестов: автоматический выбор квадратуры на заданной истории
++' ==========================================================================
++' проверяет неизменное однородное поле, локальное уточнение изгибного поля
++' и явную остановку при недостаточном бюджете. новое ндс не ищет.
++
++' -------------------- для тестов --------------------
++' запускает контроллер из исходного базиса, без заранее выбранного разбиения или подсказки по нейтральной линии.
++public function runtestcoupledadaptivequadrature(byval folder as string) as string
++    on error goto failed
++    dim geometry as cgeometryregion, mesh as new cfibermeshbuilder, builder as new csectionmodelbuilder, section as csectionmodel
++    set geometry = testfixturebox(300#, 500#): mesh.buildmesh geometry, 30#, 50#, cellgeometry:="Contour"
++    set section = builder.buildfromgenerated(mesh, nothing): geometry.buildcontours section.contours
++    dim source as new ccoupledelasticstate: source.preparemodel section, 30000#, 0.2, 1, 1, 5, usefullspangauss5:=true
++    dim calibration as new ccoupledconcretecalibration, flow as ccoupledasdflow, material as new ccoupledconcreteresponse
++    calibration.initialize 30000#, 16#, 30#, 3#, 0.002, 0.12, 80#, 125#: set flow = calibration.createasdflow(0.2, true)
++    material.initializeasd 1, flow
++    dim history as collection, budgets(1 to 3) as double, passed as long, state as long
++    set history = testadaptivefields(source.degreecount, false)
++    for state = 1 to 3: budgets(state) = 0.0000001: next state
++    dim constantfield as new ccoupledadaptivequadrature, clock as new ccoupledwallbudget
++    clock.initialize 10#
++    constantfield.initialize source, material, history, budgets, 600, 32, 256, 0.75, clock
++    ' подготовленный контроллер должен владеть копиями данных, а не изменяемыми массивами вызывающего.
++    do while history.count > 0: history.remove history.count: loop
++    dim invalidfield(1 to 1) as double: history.add invalidfield
++    budgets(1) = -1#: budgets(2) = -1#: budgets(3) = -1#
++    testrequireadaptive constantfield.selectplan, "Не подтверждена квадратура однородного упругого поля. " & constantfield.resultcomment, passed
++    testrequireadaptive constantfield.iswithinbudget and constantfield.forcepointcount = 25, "Однородное поле необоснованно уточнено.", passed
++    testrequireadaptive constantfield.querycount = 3 and constantfield.materialquerypointcount = 315, "Повторно рассчитано неизменное контрольное правило.", passed
++    dim plan() as double: constantfield.resultguide.copypartition plan
++    testrequireadaptive ubound(plan, 1) = 1 and plan(1, 5) = 5# and plan(1, 6) = 5#, "Изменён исходный план однородного поля.", passed
++    dim number as long
++    on error resume next
++    clock.initialize 1000#: number = err.number: err.clear
++    on error goto failed
++    testrequireadaptive number <> 0, "Начатый бюджет времени удалось продлить.", passed
++    set history = testadaptivefields(source.degreecount, true)
++    for state = 1 to 3: budgets(state) = 0.003: next state
++    dim bending as new ccoupledadaptivequadrature, bendingclock as new ccoupledwallbudget
++    bendingclock.initialize 15#
++    bending.initialize source, material, history, budgets, 600, 32, 256, 0.75, bendingclock
++    testrequireadaptive bending.selectplan, "Не подобран план изгибной истории. " & bending.resultcomment, passed
++    testrequireadaptive bending.iswithinbudget and bending.maximumerrorratio <= 1#, "План принят без контроля всех уравнений.", passed
++    testrequireadaptive bending.forcepointcount > 25 and bending.forcepointcount <= 600, "Не выполнено ограниченное локальное уточнение.", passed
++    testrequireadaptive bending.querycount > 3 and bending.querycount <= 256, "Не соблюдено ограничение обращений контроллера.", passed
++    bending.resultguide.copypartition plan
++    testsaveadaptiveplan folder & "\BendingPlan.bin", plan, bending.maximumerrorratio, bending.forcepointcount
++    dim blocked as new ccoupledadaptivequadrature, blockedclock as new ccoupledwallbudget
++    blockedclock.initialize 5#
++    for state = 1 to 3: budgets(state) = 0.0000000001: next state
++    blocked.initialize source, material, history, budgets, 25, 1, 6, 0.75, blockedclock
++    testrequireadaptive not blocked.selectplan, "Предел вычислительных ресурсов подменил проверку точности.", passed
++    testrequireadaptive not blocked.iswithinbudget and blocked.maximumerrorratio > 1#, "Непроверенный план получил положительный статус.", passed
++    testrequireadaptive blocked.forcepointcount <= 25 and blocked.querycount <= 6 and len(blocked.resultcomment) > 0, "Не сохранена причина остановки контроля.", passed
++    runtestcoupledadaptivequadrature = "TOTAL_COUPLED_ADAPTIVE_QUADRATURE: passed=" & cstr(passed) & "; failed=0; no_new_equilibrium=True; bending_points=" & cstr(bending.forcepointcount)
++    exit function
++failed:
++    runtestcoupledadaptivequadrature = "RUNTIME ERROR: " & err.source & " " & err.description
++end function
++
++' -------------------- для тестов --------------------
++' задаёт упругую историю либо изгиб с трещинами и разгрузкой; разбиение контроллеру не передаётся.
++private function testadaptivefields(byval size as long, byval bending as boolean) as collection
++    dim history as new collection, field() as double, state as long, amplitudes as variant
++    if bending then amplitudes = array(0.0002, 0.001, 0.0006) else amplitudes = array(0.00001, -0.00001, 0#)
++    for state = 0 to 2
++        redim field(1 to size)
++        if bending then field(2) = amplitudes(state) else field(1) = amplitudes(state)
++        history.add field
++    next state
++    set testadaptivefields = history
++end function
++
++' -------------------- для тестов --------------------
++' сохраняет точные границы, порядки и индикатор для независимой проверки выбранного плана.
++private sub testsaveadaptiveplan(byval path as string, byref plan() as double, byval ratio as double, byval points as long)
++    dim handle as integer, rows as long, columns as long, row as long, column as long, value as double
++    handle = freefile: open path for binary access write as #handle
++    rows = ubound(plan, 1): columns = ubound(plan, 2)
++    put #handle, , rows: put #handle, , columns: put #handle, , ratio: put #handle, , points
++    for row = 1 to rows
++        for column = 1 to columns: value = plan(row, column): put #handle, , value: next column
++    next row
++    close #handle
++end sub
++
++' -------------------- для тестов --------------------
++' исключает положительный итог при несоответствии плана, точности или ограничений контроллера.
++private sub testrequireadaptive(byval condition as boolean, byval reason as string, byref passed as long)
++    if not condition then err.raise 5, "modTestCoupledAdaptiveQuad", reason
++    passed = passed + 1
++end sub

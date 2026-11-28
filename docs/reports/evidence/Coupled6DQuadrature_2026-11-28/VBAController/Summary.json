@@ -1,0 +1,12 @@
+{
+  "NMT_exact_except_elapsed": true,
+  "all_initial_failures_preserved": true,
+  "all_started_processes_terminal": true,
+  "controller_assertions": 12,
+  "geometry_and_factory_assertions": 2437,
+  "ordinary_loop_not_connected": true,
+  "postconnection10_case_comparison_not_run": true,
+  "prescribed_bending_points": 64,
+  "primary_ASD_indicator_verified": true,
+  "whole_goal_completed": false
+}
