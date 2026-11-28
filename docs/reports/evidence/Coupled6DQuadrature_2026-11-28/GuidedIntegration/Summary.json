@@ -1,0 +1,11 @@
+{
+  "all_started_processes_terminal": true,
+  "archive_integrity_not_numerical_acceptance": true,
+  "automatic_guide_selection_not_implemented": true,
+  "cases": 5,
+  "cross_integration_checks": 12,
+  "guided50_and200_strict_cross450_control_not_passed": true,
+  "native_states": 198,
+  "public_workbook_unchanged": true,
+  "whole_goal_completed": false
+}
