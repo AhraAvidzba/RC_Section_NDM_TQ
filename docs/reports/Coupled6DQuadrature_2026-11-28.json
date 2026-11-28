@@ -11603,11 +11603,10 @@
     "unique_payloads": 963
   },
   "next_actions": [
-    "Fix and validate bounded cell/axis selection using measured reduction of global error. Close the My loop with a new cold equilibrium/error recheck; prior-history acceptance alone is insufficient.",
-    "Use a declared accuracy/cost study against the user-accepted1to2percent capacity differences; distinguish unchanged algebraic gates from discretization accuracy and preserve failed0.5percent checks rather than retroactively relabel them.",
-    "Then move bounded automatic error estimation into the VBA kernel and verify it on arbitrary contours without any external runtime dependency.",
-    "Reduce repeated material work after preserving the verified physics; then explicit NMT paths and Q/NMTQ.",
-    "Keep ASD first, CDP comparison, production steel slope, universal reinforcement, Config, experiments, actual public source/build/book/dump and authorized final acceptance in the original scope."
+    "Diagnose the My mixed-order early cold stall at lambda0.61344 using accepted history and bounded local probes; it is well below the known parent discrete limit0.69019 and below material limits. Do not extend the210s budget or treat timeout as failure capacity.",
+    "Preserve the Mx208-point speed gain and unchanged NMT25 regression while validating quadrature against freshly found histories; order or point-count increases alone do not prove accuracy or stability.",
+    "Implement bounded automatic integration error control and point selection in the VBA kernel from user inputs, with full material histories and arbitrary contour checks; the present plans still use previously solved histories.",
+    "Then close remaining explicit NMT paths, Q/NMTQ, ASD/CDP comparisons, production steel slope, universal reinforcement, Config, experimental/solid checks, public source/build/book/dump integration and separately authorized complete acceptance;10s target remains."
   ],
   "next_checks": [
     "Control material-history step accuracy before the torsion peak; strict lambda tolerance retained",
@@ -12656,6 +12655,273 @@
       }
     ],
     "whole_goal_completed": false
+  },
+  "variable_order": {
+    "Mx_capacity_change_percent": 0.010318677662923825,
+    "Mx_diagnostic_time_reduction_percent": 29.873036699726008,
+    "My_compression_utilization": 0.19066900954003957,
+    "My_native_verified_prefix_states": 24,
+    "My_new_cold_limit_not_found": true,
+    "My_steel_utilization": 0.08992797874864511,
+    "My_timeout210_not_a_physical_limit": true,
+    "My_verified_maximum_lambda": 0.6134375040219671,
+    "NMT25_bitwise_preserved_except_elapsed": true,
+    "NMT25_exact_payloads": {
+      "MainCapacity.Operators.csv": "3A4FAB034A2A3EE4FD579D5AD9212C39B0070B079E9B6B22BC2DE3DD243452E3",
+      "MainCapacity.txt": "972888A3DD167C39FC7C1F455043CB5090CF351401192E5A601D38A870F802D1",
+      "MainCapacityHistory.bin": "A37F762B983E4B1343FB74B26722F2F33B651D7467DEE000B35F4BF79D8A4316",
+      "MaterialLimit.bin": "CB77F77391D586A6FDAB9E447993C9D4803041EB637ABDA8C28103F16A6FB825"
+    },
+    "actual_compiled_components": 277,
+    "adaptive_runtime_selection_not_implemented": true,
+    "all_started_processes_terminal": true,
+    "benchmark_steel_slope1500_not_production_default": true,
+    "cases": [
+      {
+        "baseline": {
+          "parent_automatic_partition": true
+        },
+        "capacity_vector_N_Nmm": [
+          -2601694.388547231,
+          -260169438.8547231,
+          78050831.65641692,
+          26016943.88547231,
+          0.0,
+          0.0
+        ],
+        "case": "Case01",
+        "confirmed_lower_lambda": 0.0,
+        "exception_reason": "",
+        "has_material_limit": true,
+        "has_ultimate": true,
+        "independent_native_checks_not_implied": true,
+        "label": "NMT25_default_rule_regression",
+        "lambda_capacity": 5.203388777094462,
+        "limit_kind": 2,
+        "maximum_seconds": 180,
+        "native_check": {
+          "accepted_states": 21,
+          "all367_concrete_points_all3_stations_whole_history_limits_checked_by_native_maximum": true,
+          "all60_equations_and_six_forces_native_verified": true,
+          "last_lambda": 5.203388777094462,
+          "maximum_compression_history_utilization": 0.9992887891809412,
+          "maximum_lambda": 5.203388777094462,
+          "maximum_residual_MPa": 0.002881349312770182,
+          "maximum_steel_utilization": 0.16083146988672245,
+          "native_single_update_not_closed": true,
+          "physical_upper_or_peak_verification_still_required": true,
+          "whole_goal_completed": false
+        },
+        "own_excel_absent": true,
+        "peak_accuracy": 0.0,
+        "peak_lambda": 0.0,
+        "physical_result_is_model_branch_only": true,
+        "returned_trace_states": 21,
+        "solver_seconds": 6.5703125,
+        "solver_status": "OK",
+        "workflow": "TERMINAL"
+      },
+      {
+        "baseline": {
+          "parent_automatic_partition": true
+        },
+        "case": "Case02",
+        "cold_history_quadrature_check": {
+          "adapter_verification": {
+            "all_force_points_all3_stations_all_states_and6_stresses_compared": true,
+            "force_points_compared": 456,
+            "maximum_residual_to_original_gate": 0.4902543398841317,
+            "maximum_stress_difference_MPa": 4.3165471197426086e-13
+          },
+          "cells": 22,
+          "distinct_new_points": 6814,
+          "force_points": 456,
+          "history": "My",
+          "last_lambda": 0.6134375040219671,
+          "maximum_actual_residual_to_original_gate": 0.4902543398851549,
+          "maximum_error_indicator_to_quadrature_budget": 0.4915887482382294,
+          "maximum_lambda": 0.6134375040219671,
+          "measured_indicator_within_unchanged_budget": true,
+          "no_new_equilibrium_or_capacity": true,
+          "quadrature_absolute_tolerance_MPa": 0.0001,
+          "quadrature_relative_tolerance": 0.005,
+          "reference_comparison_is_not_rigorous_continuum_bound": true,
+          "seconds": 7.75765909999609,
+          "source_selection": {
+            "complete_returned_trace_validated": false,
+            "full_branch_with_exact_returned_peak_prefix": false,
+            "normal_completion": false,
+            "returned": null,
+            "selected": "MainCapacityHistory.bin.Accepted.000051.bin",
+            "sha256": "9F05940886E4F4B2141015D294CF9B135CBE872BF5BA06A0C8BA966CCF1653C1",
+            "states": 24,
+            "workflow_timeout": true
+          },
+          "source_timeout_is_not_confirmed_physical_capacity": true,
+          "states": 24,
+          "whole_goal_completed": false,
+          "worst_equation": 1,
+          "worst_state": 6
+        },
+        "exception_reason": "Predeclared experiment: cold My with measured mixed quadrature orders;210s maximum unchanged",
+        "has_ultimate": false,
+        "independent_native_checks_not_implied": true,
+        "label": "My_mixed_orders",
+        "maximum_seconds": 210,
+        "native_check": {
+          "accepted_states": 24,
+          "all60_equations_and_six_forces_native_verified": true,
+          "all798_concrete_points_all3_stations_whole_history_limits_checked_by_native_maximum": true,
+          "last_lambda": 0.6134375040219671,
+          "maximum_compression_history_utilization": 0.19066900954003957,
+          "maximum_lambda": 0.6134375040219671,
+          "maximum_residual_MPa": 0.0007689138214913442,
+          "maximum_steel_utilization": 0.08992797874864511,
+          "native_single_update_not_closed": true,
+          "physical_upper_or_peak_verification_still_required": true,
+          "whole_goal_completed": false
+        },
+        "own_excel_absent": true,
+        "solver_status": "NO_FINAL_PACKET",
+        "workflow": "TIMEOUT"
+      },
+      {
+        "baseline": {
+          "parent_automatic_partition": true
+        },
+        "capacity_vector_N_Nmm": [
+          0.0,
+          119458738.98142944,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "case": "Case03",
+        "cold_history_quadrature_check": {
+          "adapter_verification": {
+            "all_force_points_all3_stations_all_states_and6_stresses_compared": true,
+            "force_points_compared": 208,
+            "maximum_residual_to_original_gate": 0.9868670366120114,
+            "maximum_stress_difference_MPa": 1.6360246490876307e-12
+          },
+          "cells": 13,
+          "distinct_new_points": 3965,
+          "force_points": 208,
+          "history": "Mx",
+          "last_lambda": 1.1945873898142945,
+          "maximum_actual_residual_to_original_gate": 0.9868670366125798,
+          "maximum_error_indicator_to_quadrature_budget": 0.8148771323779606,
+          "maximum_lambda": 1.1945873898142945,
+          "measured_indicator_within_unchanged_budget": true,
+          "no_new_equilibrium_or_capacity": true,
+          "quadrature_absolute_tolerance_MPa": 0.0001,
+          "quadrature_relative_tolerance": 0.005,
+          "reference_comparison_is_not_rigorous_continuum_bound": true,
+          "seconds": 7.82948709995253,
+          "source_selection": {
+            "complete_returned_trace_validated": true,
+            "full_branch_with_exact_returned_peak_prefix": true,
+            "normal_completion": true,
+            "returned": {
+              "confirmed_lower_lambda": 0.0,
+              "has_ultimate": true,
+              "lambda_capacity": 1.1945873898142945,
+              "peak_accuracy": 0.0,
+              "peak_lambda": 0.0,
+              "seconds": 70.984375
+            },
+            "selected": "MainCapacityHistory.bin.Accepted.000078.bin",
+            "sha256": "AC21EC509D2D755618D7849F0BA87073E7B11115EC05C50F78D60C320C7F5278",
+            "states": 46,
+            "workflow_timeout": false
+          },
+          "source_timeout_is_not_confirmed_physical_capacity": false,
+          "states": 46,
+          "whole_goal_completed": false,
+          "worst_equation": 29,
+          "worst_state": 42
+        },
+        "confirmed_lower_lambda": 0.0,
+        "exception_reason": "",
+        "has_material_limit": true,
+        "has_ultimate": true,
+        "independent_native_checks_not_implied": true,
+        "label": "Mx_order4",
+        "lambda_capacity": 1.1945873898142945,
+        "limit_kind": 1,
+        "maximum_seconds": 180,
+        "native_check": {
+          "accepted_states": 46,
+          "all550_concrete_points_all3_stations_whole_history_limits_checked_by_native_maximum": true,
+          "all60_equations_and_six_forces_native_verified": true,
+          "last_lambda": 1.1945873898142945,
+          "maximum_compression_history_utilization": 0.785126289160894,
+          "maximum_lambda": 1.1945873898142945,
+          "maximum_residual_MPa": 0.003084602269445588,
+          "maximum_steel_utilization": 0.9993566612659962,
+          "native_single_update_not_closed": true,
+          "physical_upper_or_peak_verification_still_required": true,
+          "whole_goal_completed": false
+        },
+        "own_excel_absent": true,
+        "peak_accuracy": 0.0,
+        "peak_lambda": 0.0,
+        "physical_result_is_model_branch_only": true,
+        "returned_trace_states": 46,
+        "solver_seconds": 70.984375,
+        "solver_status": "OK",
+        "workflow": "TERMINAL"
+      }
+    ],
+    "changed_components": 6,
+    "cold_histories_Mx_and_My_prefix_measured_quadrature_budget_passed": true,
+    "full_product_or_normative_acceptance": false,
+    "geometry_assertions": {
+      "DefaultGeometry.txt": 107,
+      "GaussianRules.txt": 259,
+      "GuideGeometry.txt": 215,
+      "PartitionGeometry.txt": 213,
+      "VariableOrder.txt": 116
+    },
+    "geometry_assertions_total": 910,
+    "native_verified_states": 91,
+    "new_book_SHA256": "4D63319C20736AF06837FD16441DCB826472A63770482DCF7FB548CCDAC22A3E",
+    "newton_and_physical_limits_unchanged": true,
+    "next_actions": [
+      "Diagnose the My mixed-order early cold stall at lambda0.61344 using accepted history and bounded local probes; it is well below the known parent discrete limit0.69019 and below material limits. Do not extend the210s budget or treat timeout as failure capacity.",
+      "Preserve the Mx208-point speed gain and unchanged NMT25 regression while validating quadrature against freshly found histories; order or point-count increases alone do not prove accuracy or stability.",
+      "Implement bounded automatic integration error control and point selection in the VBA kernel from user inputs, with full material histories and arbitrary contour checks; the present plans still use previously solved histories.",
+      "Then close remaining explicit NMT paths, Q/NMTQ, ASD/CDP comparisons, production steel slope, universal reinforcement, Config, experimental/solid checks, public source/build/book/dump integration and separately authorized complete acceptance;10s target remains."
+    ],
+    "no_external_new_global_section_or_solid_capacity": true,
+    "other271_components_exact": true,
+    "public_book_and_dump_unchanged": true,
+    "quadrature_absolute_budget_MPa": 0.0001,
+    "quadrature_relative_budget": 0.005,
+    "reference_comparison_not_rigorous_continuum_bound": true,
+    "rule_is_selected_from_previously_solved_histories": true,
+    "whole_goal_completed": false
+  },
+  "variable_order_archive": {
+    "archive_parts": [
+      {
+        "bytes": 25037792,
+        "file": "RawArchive.zip",
+        "sha256": "35230BF8773AA318083FFBC1FE11C027A06D7ED2541FDAD7B0ED062B724A2DCE"
+      }
+    ],
+    "files": 838,
+    "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/VariableOrder/Files.json",
+    "manifest_sha256": "9F2792C704C91CB80EAB7277F81D00FDD808B8DD40DAA2ED9272291B6F7E37C5",
+    "new_payloads": 250,
+    "verification": {
+      "all_direct_and_inherited_payloads_SHA256_verified": true,
+      "distinct_books_CRC_verified": 2,
+      "no_files_modified": true,
+      "parent_manifests_verified": 1,
+      "unique_payloads": 692
+    }
   },
   "verified_archives": {
     "ColdN": {

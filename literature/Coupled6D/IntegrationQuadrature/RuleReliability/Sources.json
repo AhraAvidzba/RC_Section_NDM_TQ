@@ -1,0 +1,30 @@
+{
+  "Russian_primary_version_not_found": true,
+  "original_netlib_URL": "https://netlib.org/quadpack/dqk21.f",
+  "original_netlib_direct_download_timed_out": true,
+  "records": [
+    {
+      "attempts": [],
+      "bytes": 751815,
+      "file": "NIST_DLMF_3_5.html",
+      "sha256": "2E831FEA2FED5F5FD57FB16E4EC07D7C73F1D5DE275D843CE332028F8A1DDB47",
+      "url": "https://dlmf.nist.gov/3.5"
+    },
+    {
+      "attempts": [],
+      "bytes": 7101,
+      "file": "dqk21.f",
+      "sha256": "7FFCCAB6A409C1C01C2AD651279E46097242A4BA8EF0F1D6C77A06A597E292FD",
+      "url": "https://raw.githubusercontent.com/scipy/scipy/v1.11.4/scipy/integrate/quadpack/dqk21.f"
+    },
+    {
+      "attempts": [],
+      "bytes": 33702,
+      "file": "fixed_quad.html",
+      "sha256": "70F9D71389B4D0BD89D941BA7FAFEDB25DD7DCB53A9D364CBB474A33D09D1E96",
+      "url": "https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.fixed_quad.html"
+    }
+  ],
+  "saved_UTC": "2026-11-28T15:50:14.664236+00:00",
+  "use": "Primary mathematical formulas and error-estimation review. No QUADPACK or SciPy code ported into VBA."
+}

@@ -1,0 +1,12 @@
+{
+  "My_limit_not_found": true,
+  "all_failures_and_timeouts_preserved": true,
+  "all_started_processes_terminal": true,
+  "archive_integrity_not_product_acceptance": true,
+  "cold_cases": 3,
+  "geometry_assertions": 910,
+  "native_verified_states": 91,
+  "public_book_unchanged": true,
+  "runtime_adaptive_selection_not_implemented": true,
+  "whole_goal_completed": false
+}
