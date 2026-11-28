@@ -1,0 +1,112 @@
+--- a/CCoupledDeformationContinuation
++++ b/CCoupledDeformationContinuation
+@@ -62,0 +63 @@
++private mshoulderfieldpredictions as long, mshoulderpredictionfallbacks as long
+@@ -173,0 +175 @@
++    mshoulderfieldpredictions = 0: mshoulderpredictionfallbacks = 0
+@@ -713,0 +716,49 @@
++
++' повторно решает заданную цель плеча с прогнозом из допустимых полей того же оператора.
++' если прогноз не сошёлся, исходное начальное приближение проверяется от неизменной принятой истории.
++private function probeshoulderwithprediction(byval history as collection, byref left as tbranchpoint, _
++        byref middle as tbranchpoint, byref right as tbranchpoint, byref point as tbranchpoint, _
++        byval previouslambda as double, byval keepright as boolean, byval tolerancescale as double) as boolean
++    dim seed as variant, predictedlambda as double, target as double: target = point.coordinate
++    if prepareshoulderfieldprediction(history, left, middle, right, target, seed, predictedlambda) then
++        mshoulderfieldpredictions = mshoulderfieldpredictions + 1
++        if probe(point, predictedlambda, keepyieldcontrol:=keepright, initialfield:=seed, _
++                allowhybridrecovery:=(tolerancescale < 1# and msolver.supportshybridrecovery), _
++                acceptedlambda:=previouslambda, equilibriumscale:=tolerancescale) then
++            probeshoulderwithprediction = true: exit function
++        end if
++        msolver.discardstep: point.coordinate = target
++        mshoulderpredictionfallbacks = mshoulderpredictionfallbacks + 1
++        if mprobecount < mprobebudget then mshoulderprobes = mshoulderprobes + 1
++    end if
++    probeshoulderwithprediction = probe(point, previouslambda, keepyieldcontrol:=keepright, _
++        allowhybridrecovery:=(tolerancescale < 1# and msolver.supportshybridrecovery), _
++        acceptedlambda:=previouslambda, equilibriumscale:=tolerancescale)
++end function
++
++' интерполирует только собственные принятые поля в пределах известного линейного деформационного интервала asd.
++' материальные состояния не копируются; нелинейная мера h и неизвестное правое поле сохраняют штатный старт.
++private function prepareshoulderfieldprediction(byval history as collection, byref left as tbranchpoint, _
++        byref middle as tbranchpoint, byref right as tbranchpoint, byval target as double, _
++        byref seed as variant, byref factor as double) as boolean
++    if musesenvelopecontrol or not msolver.hasprincipalboundaries then exit function
++    dim first as tbranchpoint, last as tbranchpoint
++    if target <= middle.coordinate then
++        first = left: last = middle
++    else
++        first = middle: last = right
++    end if
++    if first.historyindex < 1 or last.historyindex > history.count or last.historyindex <= first.historyindex then exit function
++    dim before() as double, after() as double, field() as double, low as double, high as double, ratio as double
++    before = history(first.historyindex): after = history(last.historyindex)
++    if ubound(before) <> ubound(after) then exit function
++    low = coordinateof(before): high = coordinateof(after)
++    if high <= low or target < low or target > high then exit function
++    ratio = (target - low) / (high - low) ' только интерполяция: прогноз не выходит за два известных допустимых поля.
++    factor = first.lambda + ratio * (last.lambda - first.lambda)
++    if factor <= 0# then exit function
++    dim degree as long: field = before
++    for degree = 1 to ubound(field): field(degree) = before(degree) + ratio * (after(degree) - before(degree)): next degree
++    seed = field: prepareshoulderfieldprediction = true
++end function
++
+@@ -1479,2 +1530,3 @@
+-            if maytighten and second.uncertainty > 0.01 * tolerance then
+-                probetolerancescale = probetolerancescale * (0.01 * tolerance / second.uncertainty)
++            dim uncertaintybudget as double: uncertaintybudget = 0.2 * tolerance ' численная чувствительность получает часть заданного допуска пика; сумма дискретизации и обеих неопределённостей по-прежнему обязана укладываться в полный допуск.
++            if maytighten and second.uncertainty > uncertaintybudget then
++                probetolerancescale = probetolerancescale * (uncertaintybudget / second.uncertainty)
+@@ -1591,3 +1643 @@
+-            if not probe(point, previouslambda, keepyieldcontrol:=keepright, _
+-                    allowhybridrecovery:=(probetolerancescale < 1# and msolver.supportshybridrecovery), _
+-                    acceptedlambda:=previouslambda, equilibriumscale:=probetolerancescale) then exit function
++            if not probeshoulderwithprediction(history, left, middle, right, point, previouslambda, keepright, probetolerancescale) then exit function
+@@ -2007,0 +2058,2 @@
++    if mshoulderfieldpredictions > 0 then details = details & "; прогнозов полей плеч: " & cstr(mshoulderfieldpredictions) & _
++        "; возвратов к исходному приближению: " & cstr(mshoulderpredictionfallbacks)
+--- a/CCoupledNewtonSolver
++++ b/CCoupledNewtonSolver
+@@ -252 +252 @@
+-' conditionhybridrecovery включает норму столбцов и свежую полную касательную только явно выбранного резерва.
++' conditionhybridrecovery включает нормирование столбцов явно выбранного резерва; касательная обновляется штатной гибридной схемой.
+@@ -1346,2 +1346,2 @@
+-' при conditionrecovery используется диагональная метрика полной матрицы и её обновление после принятой поправки.
+-' гибридная норма проверяется на заданном абсолютном допуске; публикация поля отдельно проверяет полное равновесие и однозначность.
++' при conditionrecovery численные координаты нормируются по столбцам полной матрицы; её обновления выполняет общая гибридная схема.
++' гибридная норма проверяется на полном силовом допуске; публикация поля отдельно проверяет все усилия, связи и однозначность при фактически найденном lambda.
+@@ -1382,0 +1383 @@
++    dim hybridtolerance as double: hybridtolerance = equilibriumtolerance(absolutetolerance, relativetolerance)
+@@ -1396 +1397 @@
+-            absolutetolerance, solution, relativedifferencestep:=hybrid_difference_step, initialradius:=0.2)
++            hybridtolerance, solution, relativedifferencestep:=hybrid_difference_step, initialradius:=0.2)
+@@ -1398 +1399 @@
+-    converged = hybrid.trysolve(equations, coordinates, ordinarycalls, ordinarysteps, absolutetolerance, _
++    converged = hybrid.trysolve(equations, coordinates, ordinarycalls, ordinarysteps, hybridtolerance, _
+@@ -1400 +1401 @@
+-        automaticscaling:=conditionrecovery, freshjacobian:=conditionrecovery, capturedifferencebracket:=(reserved > 0), _
++        automaticscaling:=conditionrecovery, freshjacobian:=false, capturedifferencebracket:=(reserved > 0), _
+--- a/CCoupledQuadratureProgress
++++ b/CCoupledQuadratureProgress
+@@ -17,0 +18 @@
++private mplanningtarget as double
+@@ -22 +23,2 @@
+-        optional byval external as icoupledcontinuationprogress = nothing, optional byval minimumcheckamplitude as double = 0#)
++        optional byval external as icoupledcontinuationprogress = nothing, optional byval minimumcheckamplitude as double = 0#, _
++        optional byval planningtarget as double = 0.75)
+@@ -30,0 +33,2 @@
++    if planningtarget <= 0# or planningtarget > 1# then err.raise 5, "CCoupledQuadratureProgress", "Внутренняя цель уточнения должна быть больше нуля и не больше единицы."
++    mplanningtarget = planningtarget
+@@ -148 +152 @@
+-    controller.initialize msource, mmaterial, mfields, budgets, 600, 64, 512, 0.75, mbudget
++    controller.initialize msource, mmaterial, mfields, budgets, 600, 64, 512, mplanningtarget, mbudget
+--- a/CCoupledSectionAnalysis
++++ b/CCoupledSectionAnalysis
+@@ -437 +437,3 @@
+-        mautomaticobserver.initialize moperators, concrete, mautomaticpath, mautomaticguide, mautomaticbudget, mautomaticexternal, previousamplitude
++        dim planningtarget as double: planningtarget = 0.75
++        if mautomaticrebuilds > 0 then planningtarget = 0.2 ' при повторной нехватке точности новый план получает больший запас, чтобы реже повторять путь; допуск окончательного контроля остаётся единичным.
++        mautomaticobserver.initialize moperators, concrete, mautomaticpath, mautomaticguide, mautomaticbudget, mautomaticexternal, previousamplitude, planningtarget
