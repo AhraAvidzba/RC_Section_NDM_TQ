@@ -1,0 +1,483 @@
+--- a/CCoupledDeformationContinuation
++++ b/CCoupledDeformationContinuation
+@@ -1452,9 +1452,9 @@
+             if not replayshoulders(sourcefields, checkedleft, checkedmiddle, checkedright, 2, second, sampling, peakleft, peakright, _
+                     refinedfields, actual, true, retainedmaximum, refineddesignleft, retainedpreviousmaximum, sourcetrace, probetolerancescale) then
+-                ' при относительной политике неразличимый локальный пик железобетона не требует ужесточения силового допуска: существующий резерв продолжает проверенную нисходящую ветвь.
++                ' после уже подтверждённого восстановления нагрузки неразличимый промежуточный пик допускает продолжение с исходным силовым допуском.
+                 ' максимум остаётся неподтверждённым; completeverifiedpeak запрещает выдачу такого спада как физического предела.
+-                if mpeakshouldersunresolved and keepright and msearchaccuracy.isrelative then _
++                if mpeakshouldersunresolved and maydeferlocalpeakprecision(keepright) then _
+                     mpeakverificationdetails = mpeakverificationdetails & " | Уточнение неразличимого локального пика отложено; продолжается допустимая ветвь без подтверждения максимума."
+-                if mpeakshouldersunresolved and maytighten and not (keepright and msearchaccuracy.isrelative) and _
++                if mpeakshouldersunresolved and maytighten and not (maydeferlocalpeakprecision(keepright)) and _
+                         precisionretries < peak_precision_retry_limit and mprobecount + 4 <= mprobebudget then
+                     precisionretries = precisionretries + 1: probetolerancescale = 0.1 * probetolerancescale
+@@ -2199,3 +2199,26 @@
+     explorationstagnates = mprogressguard.observe(current.lambda, materialuse, field, current.historyindex, mfieldcontrolchanges)
+     if explorationstagnates then mprobedetails = mprogressguard.details
++end function
++
++
++
++
++
++
++
++
++
++
++
++
++
++
++
++
++' откладывает численное уточнение только после фактического восстановления нагрузки за предыдущим спадом.
++' первый максимум сохраняет полный контроль; неподтверждённый текущий спад не становится физическим пределом.
++private function maydeferlocalpeakprecision(byval keepright as boolean) as boolean
++    if not keepright then exit function
++    if not msearchaccuracy.isrelative then exit function
++    maydeferlocalpeakprecision = (mrecoveredpeaks > 0 or mrecovereddips > 0)
+ end function--- a/CCoupledNewtonSolver
++++ b/CCoupledNewtonSolver
+@@ -95,4 +95,5 @@
+ private mhasrejecteddirection as boolean, mrejecteddirection() as double
+ private macceptedrevision as long ' ревизия всей принятой истории, включая восстановление и сброс.
++private mcommittedfields as collection, mreplayreusecount as long
+ private mtransitionfrom() as double, mtransitionto() as double, mtransitionrevision as long
+ private mhastransitionsegment as boolean, mprincipalincomingcandidate as boolean
+@@ -162,4 +163,5 @@
+     mreferencemodulus = referencemodulus
+     mhybridscalesready = false: erase mhybridscales
++    mreplayreusecount = 0
+     resethistory
+ end sub
+@@ -168,4 +170,5 @@
+ friend sub resethistory()
+     mresponse.clearhistory
++    set mcommittedfields = new collection
+     if musespatialhistory then
+         mplusresponse.clearhistory
+@@ -2881,4 +2884,5 @@
+     acceptmaterialtrials
+     maccepted = acceptedfield
++    rememberacceptedhistory acceptedfield
+     macceptedrevision = macceptedrevision + 1
+     mcandidateready = false
+@@ -2947,4 +2951,5 @@
+         acceptmaterialtrials
+         maccepted = field
++        rememberacceptedhistory field
+         macceptedrevision = macceptedrevision + 1
+     next index
+@@ -4190,3 +4195,56 @@
+     next position
+     testreadprincipalprobe = true
+-end function+end function
++
++
++
++
++
++
++
++
++' сохраняет независимую копию поля только после принятия всех материальных станций.
++private sub rememberacceptedhistory(byref field() as double)
++    dim saved() as double: saved = field
++    mcommittedfields.add saved
++end sub
++
++' проверяет все поля и длину текущего принятого пути в пределах одной подготовки решателя.
++' initialize и resethistory очищают разрешение; совпадения только конечного поля недостаточно.
++friend function matchesacceptedhistory(byval history as collection, byval lastfield as long) as boolean
++    on error goto mismatch
++    if history is nothing then exit function
++    if mcommittedfields is nothing then exit function
++    if lastfield < 0 or lastfield > history.count then exit function
++    if lastfield <> mcommittedfields.count then exit function
++    dim index as long, degree as long, expected() as double, saved() as double
++    for index = 1 to lastfield
++        expected = history(index): saved = mcommittedfields(index)
++        if lbound(expected) <> 1 or ubound(expected) <> mdegreecount then exit function
++        for degree = 1 to mdegreecount
++            if expected(degree) <> saved(degree) then exit function
++        next degree
++    next index
++    matchesacceptedhistory = true
++    exit function
++mismatch:
++    err.clear ' непригодный путь проверяется штатным полным восстановлением с его исходной диагностикой.
++end function
++
++' готовит материал для вывода: уже принятый точный путь не обновляется повторно.
++' метод не заменяет replayacceptedfields при продолжении ветви; подготовленные операторы и модели неизменны в пределах вызова расчёта.
++friend function ensureacceptedfields(byval history as collection, byval lastfield as long) as boolean
++    if matchesacceptedhistory(history, lastfield) then
++        discardstep
++        mreplayreusecount = mreplayreusecount + 1
++        ensureacceptedfields = true
++    else
++        ensureacceptedfields = replayacceptedfields(history, lastfield)
++    end if
++end function
++
++' -------------------- для тестов --------------------
++' возвращает число исключённых повторов пути без изменения рабочей диагностики.
++friend property get testacceptedreplayreusecount() as long
++    testacceptedreplayreusecount = mreplayreusecount
++end property--- a/CCoupledSectionAnalysis
++++ b/CCoupledSectionAnalysis
+@@ -328,5 +328,5 @@
+     if history is nothing then
+         warning = "История проверенной точки недоступна для вывода полей."
+-    elseif not solver.replayacceptedfields(history, history.count) then
++    elseif not solver.ensureacceptedfields(history, history.count) then
+         warning = "Не удалось восстановить историю материалов в проверенной точке."
+     else
+--- a/CCoupledIntegrationError
++++ b/CCoupledIntegrationError
+@@ -0,0 +1,127 @@
++' ==========================================================================
++' накопление погрешности интегрирования всех уравнений и шести усилий
++' ==========================================================================
++' получает интегралы участков, заранее приведённые к мпа: силовые уравнения,
++' уравнения связей с их масштабом и шесть результирующих после деления на a/al.
++' для каждой новой точки производитель интегралов воспроизводит полную историю.
++' класс не решает ндс, не располагает точки и не определяет физический отказ.
++
++private mready as boolean, mfaulted as boolean
++private mstates as long, mcomponents as long, mcells as long
++private mbudget() as double
++private mlow() as double, mhigh() as double, merror() as double
++private mlowcorrection() as double, mhighcorrection() as double, merrorcorrection() as double
++private mcellerror() as double
++
++' копирует отдельный бюджет дискретизации каждого состояния; число компонент равно числу уравнений плюс шесть усилий.
++friend sub initialize(byval equationcount as long, byref normalizedbudgets() as double)
++    if mready then err.raise 5, "CCoupledIntegrationError", "Для другой истории создайте новый оценщик интегрирования."
++    on error goto failed
++    if equationcount < 1 then err.raise 5, , "Для оценки интегрирования нужны силовые уравнения."
++    if lbound(normalizedbudgets) <> 1 or ubound(normalizedbudgets) < 1 then err.raise 5, , "Передайте бюджеты всех состояний с индексами от одного."
++    dim state as long
++    for state = 1 to ubound(normalizedbudgets)
++        requirefinite normalizedbudgets(state)
++        if normalizedbudgets(state) <= 0# then err.raise 5, , "Бюджет погрешности интегрирования должен быть положительным."
++    next state
++    mstates = ubound(normalizedbudgets): mcomponents = equationcount + 6
++    mbudget = normalizedbudgets
++    redim mlow(1 to mstates, 1 to mcomponents): redim mhigh(1 to mstates, 1 to mcomponents)
++    redim merror(1 to mstates, 1 to mcomponents): redim mcellerror(1 to mstates, 1 to mcomponents)
++    redim mlowcorrection(1 to mstates, 1 to mcomponents): redim mhighcorrection(1 to mstates, 1 to mcomponents)
++    redim merrorcorrection(1 to mstates, 1 to mcomponents)
++    mcells = 0: mfaulted = false: mready = true
++    exit sub
++failed:
++    dim reason as string: reason = err.description
++    mready = false
++    err.raise 5, "CCoupledIntegrationError", "Не удалось подготовить оценку интегрирования: " & reason
++end sub
++
++' добавляет один участок без взаимного погашения ошибок соседних участков; старший контроль оценивает чувствительность опорного интеграла.
++friend sub addnormalizedcell(byref coarse() as double, byref reference() as double, byref check() as double)
++    requireready
++    on error goto failed
++    requireshape coarse: requireshape reference: requireshape check
++    dim state as long, component as long
++    for component = 1 to mcomponents
++        for state = 1 to mstates
++            requirefinite coarse(state, component): requirefinite reference(state, component): requirefinite check(state, component)
++            mcellerror(state, component) = abs(coarse(state, component) - reference(state, component)) + _
++                abs(reference(state, component) - check(state, component)) ' сумма по участкам не допускает скрытой компенсации ошибок.
++        next state
++    next component
++    for component = 1 to mcomponents
++        for state = 1 to mstates
++            accumulate coarse(state, component), mlow(state, component), mlowcorrection(state, component)
++            accumulate reference(state, component), mhigh(state, component), mhighcorrection(state, component)
++            accumulate mcellerror(state, component), merror(state, component), merrorcorrection(state, component)
++        next state
++    next component
++    mcells = mcells + 1
++    exit sub
++failed:
++    dim reason as string: reason = err.description
++    mfaulted = true ' частично обработанный либо непригодный участок исключает выдачу положительного результата.
++    err.raise 5, "CCoupledIntegrationError", "Не удалось оценить участок интегрирования: " & reason
++end sub
++
++' возвращает наибольшее отношение индикатора к бюджету по всей истории и всем компонентам.
++' это индикатор дискретизации, не коэффициент запаса и не строгая граница ошибки непрерывного решения.
++friend function maximumratio(byref worststate as long, byref worstcomponent as long) as double
++    requiredata
++    worststate = 1: worstcomponent = 1
++    dim state as long, component as long, ratio as double
++    for component = 1 to mcomponents
++        for state = 1 to mstates
++            ratio = merror(state, component) / mbudget(state)
++            if ratio > maximumratio then
++                maximumratio = ratio: worststate = state: worstcomponent = component
++            end if
++        next state
++    next component
++end function
++
++' копирует суммы интегралов и индикаторы; изменение выданных массивов не меняет накопленный результат.
++friend sub copytotals(byref coarse() as double, byref reference() as double, byref estimatederror() as double)
++    requiredata
++    coarse = mlow: reference = mhigh: estimatederror = merror
++end sub
++
++' возвращает число полностью обработанных участков без обращения к excel.
++friend property get cellcount() as long
++    requireready
++    cellcount = mcells
++end property
++
++' суммирует с компенсацией округления; знакопеременные интегралы не теряют малые остатки при накоплении участков.
++private sub accumulate(byval value as double, byref total as double, byref correction as double)
++    dim adjusted as double, updated as double
++    adjusted = value - correction: updated = total + adjusted
++    correction = (updated - total) - adjusted: total = updated
++end sub
++
++' проверяет согласованную матрицу «состояние ? компонента» до изменения сумм.
++private sub requireshape(byref values() as double)
++    if lbound(values, 1) <> 1 or ubound(values, 1) <> mstates or lbound(values, 2) <> 1 or ubound(values, 2) <> mcomponents then _
++        err.raise 5, "CCoupledIntegrationError", "Число состояний или компонент участка не совпадает с подготовленным оценщиком."
++end sub
++
++' отсекает nan и бесконечности; арифметическое переполнение передаётся общему обработчику оценки.
++private sub requirefinite(byval value as double)
++    dim zero as double
++    if value <> value then err.raise 5, "CCoupledIntegrationError", "В интеграле или бюджете получено неопределённое число."
++    zero = value - value
++    if zero <> 0# then err.raise 5, "CCoupledIntegrationError", "В интеграле или бюджете получено неконечное число."
++end sub
++
++' исключает чтение неполной либо повреждённой оценки.
++private sub requireready()
++    if not mready or mfaulted then err.raise 5, "CCoupledIntegrationError", "Подготовьте пригодный оценщик интегрирования."
++end sub
++
++' пустая оценка не означает выполненного контроля точности.
++private sub requiredata()
++    requireready
++    if mcells = 0 then err.raise 5, "CCoupledIntegrationError", "Для контроля точности не обработан ни один участок."
++end sub--- a/modTestCoupledIntegrationError
++++ b/modTestCoupledIntegrationError
+@@ -0,0 +1,86 @@
++' ==========================================================================
++' для тестов: аналитический контроль индикатора интегрирования
++' ==========================================================================
++' проверяет все60 уравнений и6 усилий на полиноме с известной ошибкой gauss4,
++' отсутствие компенсации соседних ошибок и защиту внутренних массивов.
++
++' -------------------- для тестов --------------------
++' сопоставляет индикатор с аналитическим интегралом x^8*y^2, не решая нового ндс.
++public function runtestcoupledintegrationerror(byval folder as string) as string
++    on error goto failed
++    dim passed as long, fourth as double, fifth as double, seventh as double, exacterror as double
++    fourth = testpolynomialintegral(4): fifth = testpolynomialintegral(5): seventh = testpolynomialintegral(7)
++    exacterror = 256# / 33075# ' из ортогональности p4: интеграл квадрата монического p4 умножен на интеграл y^2.
++    testrequire abs(fifth - 4# / 27#) < 0.0000000000001, "Gauss5 не воспроизвёл аналитический интеграл.", passed
++    testrequire abs((fifth - fourth) - exacterror) < 0.0000000000001, "Не совпала аналитическая ошибка Gauss4.", passed
++    dim budget(1 to 2) as double: budget(1) = 0.002: budget(2) = 0.001
++    dim estimate as new ccoupledintegrationerror: estimate.initialize 60, budget
++    dim a() as double, b() as double, c() as double, state as long, component as long
++    redim a(1 to 2, 1 to 66): redim b(1 to 2, 1 to 66): redim c(1 to 2, 1 to 66)
++    for component = 1 to 66
++        for state = 1 to 2
++            a(state, component) = state * component * fourth
++            b(state, component) = state * component * fifth
++            c(state, component) = state * component * seventh
++        next state
++    next component
++    estimate.addnormalizedcell a, b, c
++    dim low() as double, high() as double, errors() as double
++    estimate.copytotals low, high, errors
++    for component = 1 to 66
++        for state = 1 to 2
++            testrequire abs(errors(state, component) - state * component * exacterror) < 0.00000000001, _
++                "Не проверена компонента аналитического интеграла.", passed
++        next state
++    next component
++    dim worststate as long, worstcomponent as long, ratio as double
++    ratio = estimate.maximumratio(worststate, worstcomponent)
++    testrequire worststate = 2 and worstcomponent = 66, "Не найдено определяющее состояние или усилие.", passed
++    testrequire abs(ratio - 132# * exacterror / 0.001) < 0.0000001, "Неверно применён отдельный бюджет состояния.", passed
++    for component = 1 to 66
++        for state = 1 to 2
++            a(state, component) = -a(state, component): b(state, component) = -b(state, component): c(state, component) = -c(state, component)
++        next state
++    next component
++    estimate.addnormalizedcell a, b, c
++    estimate.copytotals low, high, errors
++    for component = 1 to 66
++        for state = 1 to 2
++            testrequire abs(low(state, component)) < 0.00000000001 and abs(high(state, component)) < 0.00000000001, _
++                "Знакопеременные интегралы не сократились.", passed
++            testrequire abs(errors(state, component) - 2# * state * component * exacterror) < 0.00000000001, _
++                "Компенсация ошибок участков скрыла погрешность.", passed
++        next state
++    next component
++    budget(2) = 100#: errors(2, 66) = 0#: low(2, 66) = 999#
++    dim repeated as double: repeated = estimate.maximumratio(worststate, worstcomponent)
++    testrequire abs(repeated - 2# * ratio) < 0.0000001, "Внешнее изменение массива изменило оценку.", passed
++    estimate.copytotals low, high, errors
++    testrequire low(2, 66) = 0# and errors(2, 66) > 0#, "Выдан изменяемый внутренний массив.", passed
++    testrequire estimate.cellcount = 2, "Не учтено число обработанных участков.", passed
++    runtestcoupledintegrationerror = "TOTAL_COUPLED_INTEGRATION_ERROR: passed=" & cstr(passed) & "; failed=0"
++    exit function
++failed:
++    runtestcoupledintegrationerror = "RUNTIME ERROR: " & err.source & " " & err.description
++end function
++
++' -------------------- для тестов --------------------
++' интегрирует заданный полином на квадрате[-1;1]^2 положительным тензорным правилом.
++private function testpolynomialintegral(byval order as long) as double
++    dim rule as new ccoupledgaussianrule: rule.initialize order
++    dim i as long, j as long, x as double, y as double
++    for j = 1 to order
++        y = 2# * rule.unitnode(j) - 1#
++        for i = 1 to order
++            x = 2# * rule.unitnode(i) - 1#
++            testpolynomialintegral = testpolynomialintegral + 4# * rule.unitweight(i) * rule.unitweight(j) * x ^ 8 * y ^ 2
++        next i
++    next j
++end function
++
++' -------------------- для тестов --------------------
++' останавливает проверку при несовпадении с аналитическим условием.
++private sub testrequire(byval condition as boolean, byval reason as string, byref passed as long)
++    if not condition then err.raise 5, "modTestCoupledIntegrationError", reason
++    passed = passed + 1
++end sub--- a/modTestCoupledAcceptedHistory
++++ b/modTestCoupledAcceptedHistory
+@@ -0,0 +1,125 @@
++' ==========================================================================
++' для тестов: точное использование уже принятой материальной истории
++' ==========================================================================
++' заданные поля не являются новым решением ндс. проверяется равенство всех
++' принятых напряжений, координат asd и стальных данных при восстановлении.
++
++' -------------------- для тестов --------------------
++' сравнивает готовую историю с её полным повтором, включая одинаковый конец при разных предшествующих полях.
++public function runtestcoupledacceptedhistory(byval folder as string) as string
++    on error goto failed
++    dim geometry as cgeometryregion, mesh as new cfibermeshbuilder, builder as new csectionmodelbuilder, section as csectionmodel
++    set geometry = testfixturebox(300#, 500#): mesh.buildmesh geometry, 30#, 50#, cellgeometry:="Contour"
++    set section = builder.buildfromgenerated(mesh, nothing): geometry.buildcontours section.contours
++    section.addrebarelement -102#, 202#, 20#, geom_pi * 100#, "A400"
++    section.addrebarelement 102#, 202#, 20#, geom_pi * 100#, "A400"
++    section.addrebarelement 102#, -202#, 20#, geom_pi * 100#, "A400"
++    section.addrebarelement -102#, -202#, 20#, geom_pi * 100#, "A400"
++    dim layout as new ctransverserebarlayout: layout.addcontourgroup section, "TestAcceptedHistoryHoop", "", 8#, 150#, 30#, "A240"
++    dim longitudinal as new ccoupledsteelmodel, hoop as new ccoupledsteelmodel, models as object
++    longitudinal.initialize 200000#, 400#, 350#, 1500#, 1500#, 0.025, 0.018
++    hoop.initialize 200000#, 240#, 240#, 1500#, 1500#, 0.02, 0.02
++    set models = createobject("Scripting.Dictionary"): models.add "A400", longitudinal: models.add "A240", hoop
++    dim operators as new ccoupledelasticstate
++    operators.preparemodel section, 30000#, 0.2, 1, 1, 5, layout, steelmodels:=models, importedgrade:="A400", usefullspangauss5:=true
++    dim calibration as new ccoupledconcretecalibration, flow as ccoupledasdflow
++    calibration.initialize 30000#, 16#, 30#, 3#, 0.002, 0.12, 80#, 125#
++    set flow = calibration.createasdflow(0.2, true)
++    dim c0 as new ccoupledconcreteresponse, cp as new ccoupledconcreteresponse, cm as new ccoupledconcreteresponse
++    c0.initializeasd operators.pointcount, flow: cp.initializeasd operators.pointcount, flow: cm.initializeasd operators.pointcount, flow
++    dim center as new ccoupledreinforcedresponse, plus as new ccoupledreinforcedresponse, minus as new ccoupledreinforcedresponse
++    center.initialize operators, c0, models: plus.initialize operators, cp, models: minus.initialize operators, cm, models
++    dim solver as new ccouplednewtonsolver: solver.initialize operators, center, 30000#, plus, minus
++    dim concrete as new collection, reinforced as new collection
++    concrete.add cm: concrete.add c0: concrete.add cp
++    reinforced.add minus: reinforced.add center: reinforced.add plus
++    dim a as collection, b as collection
++    set a = testhistoryfields(0.001): set b = testhistoryfields(0.002)
++    dim passed as long, expected() as double, actual() as double, other() as double
++    testrequirehistory solver.replayacceptedfields(a, 3), "Не восстановлена исходная история.", passed
++    expected = testcommitteddata(operators, concrete, reinforced)
++    testrequirehistory solver.matchesacceptedhistory(a, 3), "Не распознана собственная полная история.", passed
++    testrequirehistory solver.ensureacceptedfields(a, 3), "Не использовано готовое принятое состояние.", passed
++    testrequirehistory solver.testacceptedreplayreusecount = 1, "Повтор готовой истории не исключён.", passed
++    actual = testcommitteddata(operators, concrete, reinforced)
++    testexacthistorydata expected, actual, passed
++    testrequirehistory solver.replayacceptedfields(b, 3), "Не восстановлена другая предыстория.", passed
++    other = testcommitteddata(operators, concrete, reinforced)
++    dim i as long, difference as double
++    for i = 1 to ubound(expected): difference = geommax(difference, abs(expected(i) - other(i))): next i
++    testrequirehistory difference > 0.00000001, "Контрольные предыстории не различают материальное повреждение.", passed
++    testrequirehistory not solver.matchesacceptedhistory(a, 3), "Совпадение конечного поля подменило полную предысторию.", passed
++    testrequirehistory solver.ensureacceptedfields(a, 3), "Не восстановлена требуемая другая предыстория.", passed
++    actual = testcommitteddata(operators, concrete, reinforced)
++    testexacthistorydata expected, actual, passed
++    testrequirehistory not solver.matchesacceptedhistory(a, 2), "Более поздняя история принята вместо короткого префикса.", passed
++    testrequirehistory solver.ensureacceptedfields(a, 2), "Не восстановлен короткий префикс.", passed
++    testrequirehistory not solver.matchesacceptedhistory(a, 3), "Короткий префикс принят за полный путь.", passed
++    testrequirehistory solver.ensureacceptedfields(a, 3), "Не восстановлен полный путь после короткого префикса.", passed
++    actual = testcommitteddata(operators, concrete, reinforced)
++    testexacthistorydata expected, actual, passed
++    solver.resethistory
++    testrequirehistory not solver.matchesacceptedhistory(a, 3), "Обнуление материала сохранило прежнее разрешение повторного использования.", passed
++    testrequirehistory solver.ensureacceptedfields(a, 3), "Не восстановлена история после обнуления.", passed
++    actual = testcommitteddata(operators, concrete, reinforced)
++    testexacthistorydata expected, actual, passed
++    runtestcoupledacceptedhistory = "TOTAL_COUPLED_ACCEPTED_HISTORY: passed=" & cstr(passed) & "; failed=0; no_new_equilibrium=True"
++    exit function
++failed:
++    runtestcoupledacceptedhistory = "RUNTIME ERROR: " & err.source & " " & err.description
++end function
++
++' -------------------- для тестов --------------------
++' создаёт растяжение и разгрузку с одинаковым конечным полем, сохраняя разные максимальные деформации.
++private function testhistoryfields(byval maximum as double) as collection
++    dim result as new collection, field() as double, values as variant, i as long
++    values = array(0.0001, maximum, 0.0004)
++    for i = 0 to 2
++        redim field(1 to 60): field(1) = values(i)
++        result.add field
++    next i
++    set testhistoryfields = result
++end function
++
++' -------------------- для тестов --------------------
++' читает только принятые данные трёх станций без дополнительного обновления при нулевом приращении.
++private function testcommitteddata(byval operators as ccoupledelasticstate, byval concrete as collection, _
++        byval reinforced as collection) as double()
++    dim result() as double, side as long, point as long, component as long, cursor as long
++    redim result(1 to 3 * (8 * operators.pointcount + operators.pointcount - operators.concretepointcount + 4))
++    dim stress(1 to 6) as double, tension as double, compression as double
++    dim c as ccoupledconcreteresponse, r as ccoupledreinforcedresponse
++    for side = 1 to 3
++        set c = concrete(side): set r = reinforced(side)
++        for point = 1 to operators.pointcount
++            c.copyacceptedstress point, stress
++            for component = 1 to 6: cursor = cursor + 1: result(cursor) = stress(component): next component
++            if not c.tryreadacceptedasdstrains(point, tension, compression) then err.raise 5, , "Недоступны принятые координаты ASD."
++            cursor = cursor + 1: result(cursor) = tension
++            cursor = cursor + 1: result(cursor) = compression
++        next point
++        for point = operators.concretepointcount + 1 to operators.pointcount
++            cursor = cursor + 1: result(cursor) = r.acceptedsteelstress(point)
++        next point
++        cursor = cursor + 1: result(cursor) = r.acceptedmaterialutilization
++        cursor = cursor + 1: result(cursor) = r.acceptedmaterialpoint
++        cursor = cursor + 1: result(cursor) = r.acceptedlongitudinalutilization
++        cursor = cursor + 1: result(cursor) = r.acceptedtransversesteelutilization
++    next side
++    testcommitteddata = result
++end function
++
++' -------------------- для тестов --------------------
++' требует точного совпадения каждого принятого численного значения, без допуска и округления.
++private sub testexacthistorydata(byref expected() as double, byref actual() as double, byref passed as long)
++    testrequirehistory ubound(expected) = ubound(actual), "Изменился размер принятого материального состояния.", passed
++    dim i as long
++    for i = 1 to ubound(expected): testrequirehistory expected(i) = actual(i), "Изменено принятое материальное состояние.", passed: next i
++end sub
++
++' -------------------- для тестов --------------------
++' останавливает проверку при нарушении сохранности состояния или полного пути.
++private sub testrequirehistory(byval condition as boolean, byval reason as string, byref passed as long)
++    if not condition then err.raise 5, "modTestCoupledAcceptedHistory", reason
++    passed = passed + 1
++end sub

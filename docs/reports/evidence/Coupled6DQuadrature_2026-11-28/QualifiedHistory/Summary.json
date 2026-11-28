@@ -1,0 +1,13 @@
+{
+  "Mx208_quadrature_failure_preserved_and_not_accepted": true,
+  "all_output_comparisons_exact": true,
+  "all_started_processes_terminal": true,
+  "archive_integrity_not_product_acceptance": true,
+  "broad_defer_regressions_and_parent_My_timeout_preserved": true,
+  "first_peak_precision_preserved": true,
+  "native_accepted_states": 537,
+  "native_directed_cases": 13,
+  "public_book_unchanged": true,
+  "runtime_adaptive_selection_not_implemented": true,
+  "whole_goal_completed": false
+}

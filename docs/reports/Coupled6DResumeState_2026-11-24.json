@@ -58836,10 +58836,9 @@
   "ndm_unchanged": true,
   "next_action": "Mx/My initial comparison15e4059 followed by exact frozen/cold budget study:1194 direct61 trust with FD strain1e-8 and local60 budget finds admissible forward root from raw captured field, no externalsolutionseed,24.289s; all nativegates+advance+steel/C limits verified. BUT cold1195 Case02(capacitybudget30)82states286.961s NumFail, correctedCase12(capacityinput60)80states378.414s NumFail; same maxlambda1.0862371835083255, last epsilon0.00632626 for60 vs.00650011 for30. First test had raised analysis.Initialize NDS limit only; separate CapacitySettings.bin fourth entry audited30->60 forCase12. N/My cold controls nativeverified; Myhistorybyteexact1186, Nphysicalbracketsoverlap. No new numerical variant promoted; acceptedprivate1186, publicbook/source/dump unchanged. Original mappedtrust60stillstalls and analyticbranch1196didnotimprove, donotrepeatblindly. Next inspect numerical precision of the true tangent at spectraltransition and first Newton corrections. Native centralJ atstrain1e-9 differs scaledFrobenius2.77e-5 and up6.12%inacolumn; with condition1.58e10 recordedNewtondirection has nativeJlinear defect8.29e-6 vsown7.4e-11. Need localize strain/stress tensor reconstruction and branch selection, not further increasebudgets. Existing modCoupledConcreteTensor has trig roots plusStablePrincipal Jacobi fallback nearrepeatedroots; inspect actual private component before new precisionexperiment; do not assume missingJacobi or derivative uniqueness on nonsmoothpoint. Native13state committed-vs-newzero changes occurbefore/afteryield inbothaxes, no evidence ofVBA-onlytransferbug; do notsubstitutecommittedstress orrestorezero-stepconstitutivebypass. Preservematerialsforcause; workingsteelcontractConfig/oraux<=1% byeachgrade/sign stillpending; horizontalplateaustudydeferred. Full pureVBA sixforce originalscope,reverseMx/T,Q/NMTQ/CDP,source-build-book-dump sync,physical/normative/experimental/mesh/performance/nativeExcelacceptance remains active.",
   "next_actions": [
-    "Repeat remaining previously confirmed N, T, opposite bending signs, NM and NMT load cases on the new continuation policy with declared180s budgets; verify complete histories and time, using explicit quadrature definitions rather than assuming one directional guide is universal.",
-    "Move bounded automatic integration selection into the VBA kernel from user inputs, retaining exact material histories, independent error checks and arbitrary contours. Fixed-history plans and 13/15-order comparisons do not prove continuum convergence or finish this feature.",
-    "Resolve remaining explicit NMT load paths, then Q and NMTQ; ASD first, CDP comparison later; preserve all six-component Auto/explicit load paths and physical/status contracts.",
-    "Finish production steel diagrams with the user-accepted small slope, universal transverse reinforcement, Config controls, experiments and solid comparisons, public source/build/book/dump integration, separately authorized full acceptance and10s workflow target."
+    "Complete bounded automatic quadrature selection in the VBA kernel from current inputs, with full new-point histories and all-equation error controls; current optimal test profile is not runtime adaptation.",
+    "Finish explicit NMT paths N/Mx/My/T with physical upper evidence; then Q/NMTQ in ASD. Keep CDP, arbitrary geometry, universal reinforcement, production steel slope, Config/Bsplines, experiments and solid controls in original scope.",
+    "Integrate the accepted source/build/book/dump; run separately authorized full product acceptance and pursue10s full user runtime without weakening gates."
   ],
   "next_solver_integration": {
     "action": "Try original saved projection/target from auxiliary root only as initialField, on unchanged accepted history; keep same material and final physical/force/gauge checks.",
@@ -61013,6 +61012,1715 @@
     "path": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/Investigation/Files.json",
     "sha256": "0B247A704029BD5AF0124684FFAFE6611BC61AE762D41F3B89012747383CB2AD",
     "unique_payloads": 1020
+  },
+  "qualified_history": {
+    "Mx208_not_accepted_for_discretization_accuracy": true,
+    "Mx_reference15": {
+      "actual_to15_difference_to_budget": 1.0514390043557311,
+      "adapter_verification": {
+        "all_force_points_all3_stations_all_states_and6_stresses_compared": true,
+        "maximum_residual_to_original_gate": 0.9958162096037313,
+        "maximum_stress_difference_MPa": 1.5805134978563729e-12
+      },
+      "all66_components_all_states_compared": true,
+      "cells": 13,
+      "distinct_new_points": 2925,
+      "force_points": 208,
+      "measured_15_13_indicator_to_unchanged_budget": 1.0781022059935284,
+      "measured_indicator_within_unchanged_budget": false,
+      "no_new_equilibrium_or_capacity": true,
+      "previous_13_11_indicator_to_unchanged_budget": 1.1017442520995555,
+      "prior_failed_check_preserved": true,
+      "quadrature_absolute_tolerance_MPa": 0.0001,
+      "quadrature_relative_tolerance": 0.005,
+      "reference15_to13_difference_to_budget": 0.07930137740021562,
+      "reference_comparison_not_rigorous_continuum_bound": true,
+      "seconds": 5.852488700009417,
+      "states": 39,
+      "whole_goal_completed": false
+    },
+    "all_started_processes_terminal": true,
+    "analytic_integration_assertions": 403,
+    "benchmark_steel_slope1500_not_production_default": true,
+    "broad_defer_rejected_for_Ncompression_and_torsion": true,
+    "defer_only_after_actual_load_recovery": true,
+    "exact_history_assertions": 4626,
+    "exact_output_comparison": {
+      "MainCapacity_packet_excludes_only_elapsed_bytes20to27": true,
+      "all_compared_numerical_payloads_exact": true,
+      "cases": [
+        {
+          "case": "Case11",
+          "completed_parent_and_new": false,
+          "parent_timeout_without_packet": true,
+          "shared_exact_accepted_captures": 60,
+          "shared_exact_files": [
+            {
+              "file": "MainCapacityHistory.bin",
+              "sha256": "C1BF60B9158757C228E11F054320BAD17849B16EA86DD3B1592985D564B352CB"
+            },
+            {
+              "file": "MainCapacity.Operators.csv",
+              "sha256": "BEB094A4F7B5E256175C20EB22A2CA6B0AA6564ADA292C7C845067542143F7AE"
+            }
+          ]
+        },
+        {
+          "case": "Case03",
+          "completed_parent_and_new": true,
+          "parent_timeout_without_packet": false,
+          "shared_exact_accepted_captures": 62,
+          "shared_exact_files": [
+            {
+              "file": "MainCapacityHistory.bin",
+              "sha256": "F3C8C835724FBE5FF401766BEC01F448739ED23F771EFE27BDD7DACE006FC678"
+            },
+            {
+              "file": "MainCapacity.Operators.csv",
+              "sha256": "8BBA45BF1ECDDEB078186C07E018AC5308868C468E333592DB7117157977E3FA"
+            },
+            {
+              "file": "MaterialLimit.bin",
+              "sha256": "41DB4C51FE4571137A96F1C2479821F17E2795BF2D8BD7EE70C8C0635D27A07B"
+            },
+            {
+              "file": "MainCapacity.txt",
+              "sha256": "F8DFD87B53E174565120BC5C5D41B4B2B0A6442B9A8654BCD2EED2EF19F2330C"
+            }
+          ]
+        },
+        {
+          "case": "Case12",
+          "completed_parent_and_new": true,
+          "parent_timeout_without_packet": false,
+          "shared_exact_accepted_captures": 63,
+          "shared_exact_files": [
+            {
+              "file": "MainCapacityHistory.bin",
+              "sha256": "F4D53384597CF7A9E3823320966C95A473AEA22AA18B16CACC1C89F041C900B2"
+            },
+            {
+              "file": "MainCapacity.Operators.csv",
+              "sha256": "AB822B2F80C32871212C8483F5CB591A78084B1B9E071FB08B07877B57ABD0C6"
+            },
+            {
+              "file": "MaterialLimit.bin",
+              "sha256": "8426389011056C26FD198C51FAC1FFD4CE3664864B3F65C4327DFF4881E20F56"
+            },
+            {
+              "file": "MainCapacity.txt",
+              "sha256": "E0E8D2C040B5B4A76CA9FA491D533E7F36ECE0FE1130C4240F179B0618C0A56E"
+            }
+          ]
+        },
+        {
+          "case": "Case10",
+          "completed_parent_and_new": true,
+          "parent_timeout_without_packet": false,
+          "shared_exact_accepted_captures": 30,
+          "shared_exact_files": [
+            {
+              "file": "MainCapacityHistory.bin",
+              "sha256": "A37F762B983E4B1343FB74B26722F2F33B651D7467DEE000B35F4BF79D8A4316"
+            },
+            {
+              "file": "MainCapacity.Operators.csv",
+              "sha256": "3A4FAB034A2A3EE4FD579D5AD9212C39B0070B079E9B6B22BC2DE3DD243452E3"
+            },
+            {
+              "file": "MaterialLimit.bin",
+              "sha256": "CB77F77391D586A6FDAB9E447993C9D4803041EB637ABDA8C28103F16A6FB825"
+            },
+            {
+              "file": "MainCapacity.txt",
+              "sha256": "972888A3DD167C39FC7C1F455043CB5090CF351401192E5A601D38A870F802D1"
+            }
+          ]
+        },
+        {
+          "case": "Case13",
+          "completed_parent_and_new": true,
+          "parent_timeout_without_packet": false,
+          "shared_exact_accepted_captures": 115,
+          "shared_exact_files": [
+            {
+              "file": "MainCapacityHistory.bin",
+              "sha256": "C11CE0DC089BA31C79B86626FDD26CFE9B109D3D8F887193F002ABA6BEA1EDCD"
+            },
+            {
+              "file": "MainCapacity.Operators.csv",
+              "sha256": "8BBA45BF1ECDDEB078186C07E018AC5308868C468E333592DB7117157977E3FA"
+            },
+            {
+              "file": "MaterialLimit.bin",
+              "sha256": "76D899C5D73D57E9C24E888E259BE3C3C84B2191FEBD0718D43BDEE3F6F5BBB2"
+            },
+            {
+              "file": "MainCapacity.txt",
+              "sha256": "390748A77B173A7F2C324AD83EBB3CC81ACBF005EA08DF324FFB0671BADDE1FA"
+            }
+          ]
+        },
+        {
+          "case": "Case04",
+          "completed_parent_and_new": true,
+          "parent_timeout_without_packet": false,
+          "shared_exact_accepted_captures": 73,
+          "shared_exact_files": [
+            {
+              "file": "MainCapacityHistory.bin",
+              "sha256": "A5D69FC68DB262F39EDFB3FB7D33AF84806762A6296AAF7A4D577385A91BB6E5"
+            },
+            {
+              "file": "MainCapacity.Operators.csv",
+              "sha256": "BC011CDADEF14E742F428C6A7983E5F7312BF94CA301D7EAC3AA30A49A277227"
+            },
+            {
+              "file": "MaterialLimit.bin",
+              "sha256": "8967E3FB346FE1A3826F782D82A42697C7A48BCE7AFE623B7A3B4910A3373EFB"
+            },
+            {
+              "file": "MainCapacity.txt",
+              "sha256": "190F51E1D950021021605A9DE97594FD72F4BEC0CF9A45DC2C8EE31F228B6B9E"
+            }
+          ]
+        },
+        {
+          "case": "Case09",
+          "completed_parent_and_new": true,
+          "parent_timeout_without_packet": false,
+          "shared_exact_accepted_captures": 73,
+          "shared_exact_files": [
+            {
+              "file": "MainCapacityHistory.bin",
+              "sha256": "14B5011CF9991AAD37DC1C5E76E4B3A2DAA1B01DF1699216CA48B311258F1B8B"
+            },
+            {
+              "file": "MainCapacity.Operators.csv",
+              "sha256": "BC011CDADEF14E742F428C6A7983E5F7312BF94CA301D7EAC3AA30A49A277227"
+            },
+            {
+              "file": "MaterialLimit.bin",
+              "sha256": "DDB7FF208337A1EDD9DFF2C17A24057741A9D81EA3A92146E84BB23D3A840A81"
+            },
+            {
+              "file": "MainCapacity.txt",
+              "sha256": "190F51E1D950021021605A9DE97594FD72F4BEC0CF9A45DC2C8EE31F228B6B9E"
+            }
+          ]
+        }
+      ],
+      "numerical_gate_change": false,
+      "parent_timeout_not_accepted_as_completed": true
+    },
+    "first_peak_force_precision_preserved": true,
+    "independent_My_upper": {
+      "active_compression_utilization": 1.0016403983051754,
+      "active_concrete_limit_exceeded": true,
+      "active_concrete_point": 727,
+      "all60_equations_and6_resultants_in_original_gate": true,
+      "baseline_bound_MPa": 0.0018532875798791234,
+      "baseline_errors_MPa": [
+        0.001468371051273985,
+        7.724940478959219e-15,
+        8.756457224103989e-05,
+        0.0
+      ],
+      "calls": 27,
+      "final_errors_MPa": [
+        9.140904345923452e-12,
+        2.1595900978423532e-12,
+        1.772218181319548e-11,
+        0.0
+      ],
+      "force_points": 457,
+      "independent_equilibrium_above_material_limit": true,
+      "initial_seed_error_MPa": 0.0009551992523409933,
+      "jacobians": 3,
+      "lambda_value": 0.690278837705298,
+      "lower_lambda": 0.690075148687081,
+      "no_capacity_claim": true,
+      "no_external_structural_element_or_solid_used": true,
+      "no_trials_committed": true,
+      "original_bound_MPa": 0.001853805096596653,
+      "original_prefix_states": 41,
+      "other_concrete_boundary_limits_not_verified": true,
+      "same_original_force_gates": true,
+      "seconds": 1.6639931999961846,
+      "solver": "scipy.optimize.root(method=hybr,jac=native_material)",
+      "solver_message": "The solution converged.",
+      "solver_success": true,
+      "whole_goal_completed": false,
+      "zero_weight_boundary_points_omitted_only_from_equilibrium": 341
+    },
+    "independent_native_cases": {
+      "Case01": {
+        "accepted_states": 30,
+        "all367_concrete_points_all3_stations_whole_history_limits_checked_by_native_maximum": true,
+        "all60_equations_and_six_forces_native_verified": true,
+        "last_lambda": 4.756396485400099,
+        "maximum_compression_history_utilization": 0.9995922545320705,
+        "maximum_lambda": 4.934344442705094,
+        "maximum_residual_MPa": 0.02232636132330157,
+        "maximum_steel_utilization": 0.19511749152329308,
+        "native_single_update_not_closed": true,
+        "physical_upper_or_peak_verification_still_required": true,
+        "whole_goal_completed": false
+      },
+      "Case02": {
+        "accepted_states": 46,
+        "all567_concrete_points_all3_stations_whole_history_limits_checked_by_native_maximum": true,
+        "all60_equations_and_six_forces_native_verified": true,
+        "last_lambda": 1.1884898140338662,
+        "maximum_compression_history_utilization": 0.7689019730729136,
+        "maximum_lambda": 1.1884898140338662,
+        "maximum_residual_MPa": 0.003020012044532417,
+        "maximum_steel_utilization": 0.999623459391142,
+        "native_single_update_not_closed": true,
+        "physical_upper_or_peak_verification_still_required": true,
+        "whole_goal_completed": false
+      },
+      "Case03": {
+        "accepted_states": 43,
+        "all567_concrete_points_all3_stations_whole_history_limits_checked_by_native_maximum": true,
+        "all60_equations_and_six_forces_native_verified": true,
+        "last_lambda": 0.6941799717118411,
+        "maximum_compression_history_utilization": 0.9971084273336912,
+        "maximum_lambda": 0.6941799717118411,
+        "maximum_residual_MPa": 0.0017334254252594932,
+        "maximum_steel_utilization": 0.8835862104976457,
+        "native_single_update_not_closed": true,
+        "physical_upper_or_peak_verification_still_required": true,
+        "whole_goal_completed": false
+      },
+      "Case04": {
+        "accepted_states": 57,
+        "all442_concrete_points_all3_stations_whole_history_limits_checked_by_native_maximum": true,
+        "all60_equations_and_six_forces_native_verified": true,
+        "last_lambda": 2.676335494985855,
+        "maximum_compression_history_utilization": 0.9995309344007968,
+        "maximum_lambda": 4.95857626259788,
+        "maximum_residual_MPa": 0.00087185792080329,
+        "maximum_steel_utilization": 0.39131553040054073,
+        "native_single_update_not_closed": true,
+        "physical_upper_or_peak_verification_still_required": true,
+        "whole_goal_completed": false
+      },
+      "Case05": {
+        "accepted_states": 22,
+        "all367_concrete_points_all3_stations_whole_history_limits_checked_by_native_maximum": true,
+        "all60_equations_and_six_forces_native_verified": true,
+        "last_lambda": 5.236818924709049,
+        "maximum_compression_history_utilization": 0.9998354663811293,
+        "maximum_lambda": 5.236818924709049,
+        "maximum_residual_MPa": 0.0038214211462934836,
+        "maximum_steel_utilization": 0.16169110146470705,
+        "native_single_update_not_closed": true,
+        "physical_upper_or_peak_verification_still_required": true,
+        "whole_goal_completed": false
+      },
+      "Case06": {
+        "accepted_states": 48,
+        "all367_concrete_points_all3_stations_whole_history_limits_checked_by_native_maximum": true,
+        "all60_equations_and_six_forces_native_verified": true,
+        "last_lambda": 1.0919210510077104,
+        "maximum_compression_history_utilization": 0.045231973913312774,
+        "maximum_lambda": 1.0919210510077104,
+        "maximum_residual_MPa": 0.0031824718451622935,
+        "maximum_steel_utilization": 0.9989831904424706,
+        "native_single_update_not_closed": true,
+        "physical_upper_or_peak_verification_still_required": true,
+        "whole_goal_completed": false
+      },
+      "Case07": {
+        "accepted_states": 46,
+        "all567_concrete_points_all3_stations_whole_history_limits_checked_by_native_maximum": true,
+        "all60_equations_and_six_forces_native_verified": true,
+        "last_lambda": 1.1884898141785982,
+        "maximum_compression_history_utilization": 0.7689019781092128,
+        "maximum_lambda": 1.1884898141785982,
+        "maximum_residual_MPa": 0.003020017308711544,
+        "maximum_steel_utilization": 0.9996234593911619,
+        "native_single_update_not_closed": true,
+        "physical_upper_or_peak_verification_still_required": true,
+        "whole_goal_completed": false
+      },
+      "Case08": {
+        "accepted_states": 44,
+        "all567_concrete_points_all3_stations_whole_history_limits_checked_by_native_maximum": true,
+        "all60_equations_and_six_forces_native_verified": true,
+        "last_lambda": 0.6941947561571741,
+        "maximum_compression_history_utilization": 0.9992186535029371,
+        "maximum_lambda": 0.6941947561571741,
+        "maximum_residual_MPa": 0.001733425425246976,
+        "maximum_steel_utilization": 0.8849130401846672,
+        "native_single_update_not_closed": true,
+        "physical_upper_or_peak_verification_still_required": true,
+        "whole_goal_completed": false
+      },
+      "Case09": {
+        "accepted_states": 57,
+        "all442_concrete_points_all3_stations_whole_history_limits_checked_by_native_maximum": true,
+        "all60_equations_and_six_forces_native_verified": true,
+        "last_lambda": 2.676335494985855,
+        "maximum_compression_history_utilization": 0.9995309344007968,
+        "maximum_lambda": 4.95857626259788,
+        "maximum_residual_MPa": 0.00087185792080329,
+        "maximum_steel_utilization": 0.39131553040054073,
+        "native_single_update_not_closed": true,
+        "physical_upper_or_peak_verification_still_required": true,
+        "whole_goal_completed": false
+      },
+      "Case10": {
+        "accepted_states": 21,
+        "all367_concrete_points_all3_stations_whole_history_limits_checked_by_native_maximum": true,
+        "all60_equations_and_six_forces_native_verified": true,
+        "last_lambda": 5.203388777094462,
+        "maximum_compression_history_utilization": 0.9992887891809412,
+        "maximum_lambda": 5.203388777094462,
+        "maximum_residual_MPa": 0.002881349312770182,
+        "maximum_steel_utilization": 0.16083146988672245,
+        "native_single_update_not_closed": true,
+        "physical_upper_or_peak_verification_still_required": true,
+        "whole_goal_completed": false
+      },
+      "Case11": {
+        "accepted_states": 41,
+        "all60_equations_and_six_forces_native_verified": true,
+        "all798_concrete_points_all3_stations_whole_history_limits_checked_by_native_maximum": true,
+        "last_lambda": 0.690075148687081,
+        "maximum_compression_history_utilization": 0.9969964305551324,
+        "maximum_lambda": 0.690075148687081,
+        "maximum_residual_MPa": 0.00131074415941528,
+        "maximum_steel_utilization": 0.8467739111058482,
+        "native_single_update_not_closed": true,
+        "physical_upper_or_peak_verification_still_required": true,
+        "whole_goal_completed": false
+      },
+      "Case12": {
+        "accepted_states": 39,
+        "all550_concrete_points_all3_stations_whole_history_limits_checked_by_native_maximum": true,
+        "all60_equations_and_six_forces_native_verified": true,
+        "last_lambda": 1.1947485431526426,
+        "maximum_compression_history_utilization": 0.7824704256054218,
+        "maximum_lambda": 1.1947485431526426,
+        "maximum_residual_MPa": 0.0031184933220811087,
+        "maximum_steel_utilization": 0.9976128111312904,
+        "native_single_update_not_closed": true,
+        "physical_upper_or_peak_verification_still_required": true,
+        "whole_goal_completed": false
+      },
+      "Case13": {
+        "accepted_states": 43,
+        "all567_concrete_points_all3_stations_whole_history_limits_checked_by_native_maximum": true,
+        "all60_equations_and_six_forces_native_verified": true,
+        "last_lambda": 4.755048960234447,
+        "maximum_compression_history_utilization": 0.9993135128346313,
+        "maximum_lambda": 4.933891988052715,
+        "maximum_residual_MPa": 0.023380316373283676,
+        "maximum_steel_utilization": 0.1950634258322009,
+        "native_single_update_not_closed": true,
+        "physical_upper_or_peak_verification_still_required": true,
+        "whole_goal_completed": false
+      }
+    },
+    "native_accepted_states": 537,
+    "new_estimator_not_yet_connected_to_NDS": true,
+    "next_actions": [
+      "Complete bounded automatic quadrature selection in the VBA kernel from current inputs, with full new-point histories and all-equation error controls; current optimal test profile is not runtime adaptation.",
+      "Finish explicit NMT paths N/Mx/My/T with physical upper evidence; then Q/NMTQ in ASD. Keep CDP, arbitrary geometry, universal reinforcement, production steel slope, Config/Bsplines, experiments and solid controls in original scope.",
+      "Integrate the accepted source/build/book/dump; run separately authorized full product acceptance and pursue10s full user runtime without weakening gates."
+    ],
+    "no_full_product_or_normative_acceptance": true,
+    "output_reuse_requires_exact_all_fields_same_prepared_solver": true,
+    "public_book_SHA256": "1E6443C2CFDD0058FE5EA559D1D45A8E94CC5199A3ADE69149A06CD4265D8559",
+    "public_dump_SHA256": "00A1EA20420C1D01CFADB2CB9C090C1D5FC2F00239109987C0DCD5FBF63827A2",
+    "quadrature": {
+      "Mx": {
+        "adapter_verification": {
+          "all_force_points_all3_stations_all_states_and6_stresses_compared": true,
+          "force_points_compared": 208,
+          "maximum_residual_to_original_gate": 0.9958162096037313,
+          "maximum_stress_difference_MPa": 1.5805134978563729e-12
+        },
+        "cells": 13,
+        "distinct_new_points": 3965,
+        "force_points": 208,
+        "history": "Mx",
+        "last_lambda": 1.1947485431526426,
+        "maximum_actual_residual_to_original_gate": 0.9958162096055503,
+        "maximum_error_indicator_to_quadrature_budget": 1.1017442520995555,
+        "maximum_lambda": 1.1947485431526426,
+        "measured_indicator_within_unchanged_budget": false,
+        "no_new_equilibrium_or_capacity": true,
+        "quadrature_absolute_tolerance_MPa": 0.0001,
+        "quadrature_relative_tolerance": 0.005,
+        "reference_comparison_is_not_rigorous_continuum_bound": true,
+        "seconds": 7.1369308999856,
+        "source_selection": {
+          "complete_returned_trace_validated": true,
+          "full_branch_with_exact_returned_peak_prefix": true,
+          "normal_completion": true,
+          "returned": {
+            "confirmed_lower_lambda": 0.0,
+            "has_ultimate": true,
+            "lambda_capacity": 1.1947485431526426,
+            "peak_accuracy": 0.0,
+            "peak_lambda": 0.0,
+            "seconds": 59.2109375
+          },
+          "selected": "MainCapacityHistory.bin.Accepted.000063.bin",
+          "sha256": "F4D53384597CF7A9E3823320966C95A473AEA22AA18B16CACC1C89F041C900B2",
+          "states": 39,
+          "workflow_timeout": false
+        },
+        "source_timeout_is_not_confirmed_physical_capacity": false,
+        "states": 39,
+        "whole_goal_completed": false,
+        "worst_equation": 29,
+        "worst_state": 36
+      },
+      "My": {
+        "adapter_verification": {
+          "all_force_points_all3_stations_all_states_and6_stresses_compared": true,
+          "force_points_compared": 456,
+          "maximum_residual_to_original_gate": 0.7747333767305236,
+          "maximum_stress_difference_MPa": 1.715960706860642e-12
+        },
+        "cells": 22,
+        "distinct_new_points": 6814,
+        "force_points": 456,
+        "history": "My",
+        "last_lambda": 0.690075148687081,
+        "maximum_actual_residual_to_original_gate": 0.7747333767305236,
+        "maximum_error_indicator_to_quadrature_budget": 0.6706329024717448,
+        "maximum_lambda": 0.690075148687081,
+        "measured_indicator_within_unchanged_budget": true,
+        "no_new_equilibrium_or_capacity": true,
+        "quadrature_absolute_tolerance_MPa": 0.0001,
+        "quadrature_relative_tolerance": 0.005,
+        "reference_comparison_is_not_rigorous_continuum_bound": true,
+        "seconds": 12.262773800001014,
+        "source_selection": {
+          "complete_returned_trace_validated": true,
+          "full_branch_with_exact_returned_peak_prefix": true,
+          "normal_completion": true,
+          "returned": {
+            "confirmed_lower_lambda": 0.0,
+            "has_ultimate": true,
+            "lambda_capacity": 0.690075148687081,
+            "peak_accuracy": 0.0,
+            "peak_lambda": 0.0,
+            "seconds": 167.8828125
+          },
+          "selected": "MainCapacityHistory.bin.Accepted.000061.bin",
+          "sha256": "C1BF60B9158757C228E11F054320BAD17849B16EA86DD3B1592985D564B352CB",
+          "states": 41,
+          "workflow_timeout": false
+        },
+        "source_timeout_is_not_confirmed_physical_capacity": false,
+        "states": 41,
+        "whole_goal_completed": false,
+        "worst_equation": 29,
+        "worst_state": 41
+      }
+    },
+    "recommended_test_profile_Mx_remains225": true,
+    "results": {
+      "Qualified1374ASDLocalPeakRecovery_20261128": [
+        {
+          "baseline": {
+            "current_broad_defer_lost_physical_peak": true,
+            "force_points": 225,
+            "lambda_capacity": 4.933891988052716,
+            "seconds": 85.9375,
+            "source": "Regression1315ASDPostPeakComplete_20261128/Case01"
+          },
+          "capacity_difference_percent": -2.220446049250313e-14,
+          "capacity_vector_N_Nmm": [
+            -4933891.988052716,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "case": "Case13",
+          "confirmed_lower_lambda": 0.0,
+          "exception_reason": "",
+          "has_material_limit": false,
+          "has_ultimate": true,
+          "historical_comparison_not_controlled_AB": true,
+          "independent_native_checks_not_implied": true,
+          "label": "N_compression225_regression",
+          "lambda_capacity": 4.933891988052715,
+          "limit_kind": 0,
+          "maximum_seconds": 180,
+          "own_excel_absent": true,
+          "peak_accuracy": 0.08082612891571567,
+          "peak_lambda": 4.933891988052715,
+          "physical_result_is_model_branch_only": true,
+          "returned_trace_states": 31,
+          "solver_seconds": 84.6953125,
+          "solver_status": "OK",
+          "solver_time_difference_percent": -1.4454545454545498,
+          "workflow": "TERMINAL"
+        },
+        {
+          "baseline": {
+            "baseline_is_explicit_test_profile": true,
+            "force_points": 225,
+            "lambda_capacity": 0.6939137202113462,
+            "seconds": 84.046875,
+            "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Regression1315ASDPostPeakComplete_20261128\\Case03"
+          },
+          "capacity_difference_percent": 0.038369539719407264,
+          "capacity_vector_N_Nmm": [
+            0.0,
+            0.0,
+            69417997.17118411,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "case": "Case03",
+          "confirmed_lower_lambda": 0.0,
+          "exception_reason": "",
+          "has_material_limit": true,
+          "has_ultimate": true,
+          "historical_comparison_not_controlled_AB": true,
+          "independent_native_checks_not_implied": true,
+          "label": "My_positive",
+          "lambda_capacity": 0.6941799717118411,
+          "limit_kind": 2,
+          "maximum_seconds": 180,
+          "own_excel_absent": true,
+          "peak_accuracy": 0.0,
+          "peak_lambda": 0.0,
+          "physical_result_is_model_branch_only": true,
+          "returned_trace_states": 43,
+          "solver_seconds": 84.546875,
+          "solver_status": "FAIL",
+          "solver_time_difference_percent": 0.594906116378513,
+          "workflow": "TERMINAL"
+        },
+        {
+          "baseline": {
+            "force_points": 456,
+            "lambda_capacity": 0.6907015801452159,
+            "seconds": 158.7421875,
+            "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Cold1366ASDDeferredLocalPeak_20261128\\Case02"
+          },
+          "case": "Case11",
+          "exception_reason": "",
+          "has_ultimate": false,
+          "independent_native_checks_not_implied": true,
+          "label": "My_positive_mixed456",
+          "maximum_seconds": 180,
+          "own_excel_absent": true,
+          "solver_status": "NO_FINAL_PACKET",
+          "workflow": "TIMEOUT"
+        },
+        {
+          "baseline": {
+            "baseline_is_explicit_test_profile": true,
+            "force_points": 25,
+            "lambda_capacity": 5.203388777094462,
+            "seconds": 6.140625,
+            "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Resolution1322ASDNMTBoundaryCost_20261128\\Case02"
+          },
+          "capacity_difference_percent": 0.0,
+          "capacity_vector_N_Nmm": [
+            -2601694.388547231,
+            -260169438.8547231,
+            78050831.65641692,
+            26016943.88547231,
+            0.0,
+            0.0
+          ],
+          "case": "Case10",
+          "confirmed_lower_lambda": 0.0,
+          "exception_reason": "",
+          "has_material_limit": true,
+          "has_ultimate": true,
+          "historical_comparison_not_controlled_AB": true,
+          "independent_native_checks_not_implied": true,
+          "label": "NMT",
+          "lambda_capacity": 5.203388777094462,
+          "limit_kind": 2,
+          "maximum_seconds": 180,
+          "own_excel_absent": true,
+          "peak_accuracy": 0.0,
+          "peak_lambda": 0.0,
+          "physical_result_is_model_branch_only": true,
+          "returned_trace_states": 21,
+          "solver_seconds": 6.296875,
+          "solver_status": "OK",
+          "solver_time_difference_percent": 2.5445292620865034,
+          "workflow": "TERMINAL"
+        },
+        {
+          "baseline": {
+            "baseline_is_explicit_test_profile": true,
+            "force_points": 25,
+            "lambda_capacity": 5.236818924709049,
+            "seconds": 6.0859375,
+            "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Resolution1322ASDNMTBoundaryCost_20261128\\Case01"
+          },
+          "capacity_difference_percent": 0.0,
+          "capacity_vector_N_Nmm": [
+            -2618409.4623545245,
+            -261840946.23545247,
+            78552283.87063573,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "case": "Case05",
+          "confirmed_lower_lambda": 0.0,
+          "exception_reason": "",
+          "has_material_limit": true,
+          "has_ultimate": true,
+          "historical_comparison_not_controlled_AB": true,
+          "independent_native_checks_not_implied": true,
+          "label": "NM",
+          "lambda_capacity": 5.236818924709049,
+          "limit_kind": 2,
+          "maximum_seconds": 180,
+          "own_excel_absent": true,
+          "peak_accuracy": 0.0,
+          "peak_lambda": 0.0,
+          "physical_result_is_model_branch_only": true,
+          "returned_trace_states": 22,
+          "solver_seconds": 6.296875,
+          "solver_status": "OK",
+          "solver_time_difference_percent": 3.4659820282413323,
+          "workflow": "TERMINAL"
+        },
+        {
+          "baseline": {
+            "force_points": 208,
+            "lambda_capacity": 1.1948985021477765,
+            "seconds": 42.5859375,
+            "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Cold1366ASDDeferredLocalPeak_20261128\\Case03"
+          },
+          "capacity_difference_percent": -0.012549935820016511,
+          "capacity_vector_N_Nmm": [
+            0.0,
+            119474854.31526425,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "case": "Case12",
+          "confirmed_lower_lambda": 0.0,
+          "exception_reason": "",
+          "has_material_limit": true,
+          "has_ultimate": true,
+          "historical_comparison_not_controlled_AB": true,
+          "independent_native_checks_not_implied": true,
+          "label": "Mx_positive_order4_208",
+          "lambda_capacity": 1.1947485431526426,
+          "limit_kind": 1,
+          "maximum_seconds": 180,
+          "own_excel_absent": true,
+          "peak_accuracy": 0.0,
+          "peak_lambda": 0.0,
+          "physical_result_is_model_branch_only": true,
+          "returned_trace_states": 39,
+          "solver_seconds": 60.640625,
+          "solver_status": "OK",
+          "solver_time_difference_percent": 42.39589066226381,
+          "workflow": "TERMINAL"
+        },
+        {
+          "baseline": {
+            "baseline_is_explicit_test_profile": true,
+            "force_points": 25,
+            "lambda_capacity": 4.934344442705094,
+            "seconds": 12.6171875,
+            "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Reduced1324ASDMainSection_20261128\\Case01"
+          },
+          "capacity_difference_percent": 0.0,
+          "capacity_vector_N_Nmm": [
+            -4934344.442705094,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "case": "Case01",
+          "confirmed_lower_lambda": 0.0,
+          "exception_reason": "",
+          "has_material_limit": false,
+          "has_ultimate": true,
+          "historical_comparison_not_controlled_AB": true,
+          "independent_native_checks_not_implied": true,
+          "label": "N_compression",
+          "lambda_capacity": 4.934344442705094,
+          "limit_kind": 0,
+          "maximum_seconds": 180,
+          "own_excel_absent": true,
+          "peak_accuracy": 0.048351443252072024,
+          "peak_lambda": 4.934344442705094,
+          "physical_result_is_model_branch_only": true,
+          "returned_trace_states": 17,
+          "solver_seconds": 12.671875,
+          "solver_status": "OK",
+          "solver_time_difference_percent": 0.43343653250773606,
+          "workflow": "TERMINAL"
+        },
+        {
+          "baseline": {
+            "baseline_is_explicit_test_profile": true,
+            "force_points": 225,
+            "lambda_capacity": 1.1884898140338662,
+            "seconds": 64.87890625,
+            "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Regression1315ASDPostPeakComplete_20261128\\Case02"
+          },
+          "capacity_difference_percent": 0.0,
+          "capacity_vector_N_Nmm": [
+            0.0,
+            -118848981.40338662,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "case": "Case02",
+          "confirmed_lower_lambda": 0.0,
+          "exception_reason": "",
+          "has_material_limit": true,
+          "has_ultimate": true,
+          "historical_comparison_not_controlled_AB": true,
+          "independent_native_checks_not_implied": true,
+          "label": "Mx_negative",
+          "lambda_capacity": 1.1884898140338662,
+          "limit_kind": 1,
+          "maximum_seconds": 180,
+          "own_excel_absent": true,
+          "peak_accuracy": 0.0,
+          "peak_lambda": 0.0,
+          "physical_result_is_model_branch_only": true,
+          "returned_trace_states": 46,
+          "solver_seconds": 69.25,
+          "solver_status": "OK",
+          "solver_time_difference_percent": 6.737311096393528,
+          "workflow": "TERMINAL"
+        },
+        {
+          "baseline": {
+            "baseline_is_explicit_test_profile": true,
+            "force_points": 225,
+            "lambda_capacity": 1.1884898141785982,
+            "seconds": 69.53125,
+            "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Regression1315ASDPostPeakComplete_20261128\\Case07"
+          },
+          "capacity_difference_percent": 0.0,
+          "capacity_vector_N_Nmm": [
+            0.0,
+            118848981.41785982,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "case": "Case07",
+          "confirmed_lower_lambda": 0.0,
+          "exception_reason": "",
+          "has_material_limit": true,
+          "has_ultimate": true,
+          "historical_comparison_not_controlled_AB": true,
+          "independent_native_checks_not_implied": true,
+          "label": "Mx_positive",
+          "lambda_capacity": 1.1884898141785982,
+          "limit_kind": 1,
+          "maximum_seconds": 180,
+          "own_excel_absent": true,
+          "peak_accuracy": 0.0,
+          "peak_lambda": 0.0,
+          "physical_result_is_model_branch_only": true,
+          "returned_trace_states": 46,
+          "solver_seconds": 63.8828125,
+          "solver_status": "OK",
+          "solver_time_difference_percent": -8.123595505617976,
+          "workflow": "TERMINAL"
+        },
+        {
+          "baseline": {
+            "baseline_is_explicit_test_profile": true,
+            "force_points": 225,
+            "lambda_capacity": 0.6939137232851602,
+            "seconds": 94.51171875,
+            "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Regression1315ASDPostPeakComplete_20261128\\Case08"
+          },
+          "capacity_difference_percent": 0.040499684987271856,
+          "capacity_vector_N_Nmm": [
+            0.0,
+            0.0,
+            -69419475.61571741,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "case": "Case08",
+          "confirmed_lower_lambda": 0.0,
+          "exception_reason": "",
+          "has_material_limit": true,
+          "has_ultimate": true,
+          "historical_comparison_not_controlled_AB": true,
+          "independent_native_checks_not_implied": true,
+          "label": "My_negative",
+          "lambda_capacity": 0.6941947561571741,
+          "limit_kind": 2,
+          "maximum_seconds": 180,
+          "own_excel_absent": true,
+          "peak_accuracy": 0.0,
+          "peak_lambda": 0.0,
+          "physical_result_is_model_branch_only": true,
+          "returned_trace_states": 44,
+          "solver_seconds": 78.15625,
+          "solver_status": "FAIL",
+          "solver_time_difference_percent": -17.305228352965486,
+          "workflow": "TERMINAL"
+        },
+        {
+          "baseline": {
+            "baseline_is_explicit_test_profile": true,
+            "force_points": 25,
+            "lambda_capacity": 1.0919210510077104,
+            "seconds": 11.796875,
+            "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Reduced1324ASDMainSection_20261128\\Case06"
+          },
+          "capacity_difference_percent": 0.0,
+          "capacity_vector_N_Nmm": [
+            545960.5255038552,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "case": "Case06",
+          "confirmed_lower_lambda": 0.0,
+          "exception_reason": "",
+          "has_material_limit": true,
+          "has_ultimate": true,
+          "historical_comparison_not_controlled_AB": true,
+          "independent_native_checks_not_implied": true,
+          "label": "N_tension",
+          "lambda_capacity": 1.0919210510077104,
+          "limit_kind": 1,
+          "maximum_seconds": 180,
+          "own_excel_absent": true,
+          "peak_accuracy": 0.0,
+          "peak_lambda": 0.0,
+          "physical_result_is_model_branch_only": true,
+          "returned_trace_states": 48,
+          "solver_seconds": 11.5234375,
+          "solver_status": "OK",
+          "solver_time_difference_percent": -2.3178807947019875,
+          "workflow": "TERMINAL"
+        },
+        {
+          "baseline": {
+            "baseline_is_explicit_test_profile": true,
+            "force_points": 100,
+            "lambda_capacity": 4.95857626259788,
+            "seconds": 36.02734375,
+            "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Torque1326ASD100Boundary_20261128\\Case04"
+          },
+          "capacity_difference_percent": 0.0,
+          "capacity_vector_N_Nmm": [
+            0.0,
+            0.0,
+            0.0,
+            49585762.625978805,
+            0.0,
+            0.0
+          ],
+          "case": "Case04",
+          "confirmed_lower_lambda": 0.0,
+          "exception_reason": "",
+          "has_material_limit": false,
+          "has_ultimate": true,
+          "historical_comparison_not_controlled_AB": true,
+          "independent_native_checks_not_implied": true,
+          "label": "T_positive",
+          "lambda_capacity": 4.95857626259788,
+          "limit_kind": 0,
+          "maximum_seconds": 180,
+          "own_excel_absent": true,
+          "peak_accuracy": 0.0959068690262028,
+          "peak_lambda": 4.95857626259788,
+          "physical_result_is_model_branch_only": true,
+          "returned_trace_states": 16,
+          "solver_seconds": 32.796875,
+          "solver_status": "OK",
+          "solver_time_difference_percent": -8.966713650655967,
+          "workflow": "TERMINAL"
+        },
+        {
+          "baseline": {
+            "baseline_is_explicit_test_profile": true,
+            "force_points": 100,
+            "lambda_capacity": 4.95857626259788,
+            "seconds": 34.02734375,
+            "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Torque1326ASD100Boundary_20261128\\Case09"
+          },
+          "capacity_difference_percent": 0.0,
+          "capacity_vector_N_Nmm": [
+            0.0,
+            0.0,
+            0.0,
+            -49585762.625978805,
+            0.0,
+            0.0
+          ],
+          "case": "Case09",
+          "confirmed_lower_lambda": 0.0,
+          "exception_reason": "",
+          "has_material_limit": false,
+          "has_ultimate": true,
+          "historical_comparison_not_controlled_AB": true,
+          "independent_native_checks_not_implied": true,
+          "label": "T_negative",
+          "lambda_capacity": 4.95857626259788,
+          "limit_kind": 0,
+          "maximum_seconds": 180,
+          "own_excel_absent": true,
+          "peak_accuracy": 0.0959068690262028,
+          "peak_lambda": 4.95857626259788,
+          "physical_result_is_model_branch_only": true,
+          "returned_trace_states": 16,
+          "solver_seconds": 37.7734375,
+          "solver_status": "OK",
+          "solver_time_difference_percent": 11.009068993226956,
+          "workflow": "TERMINAL"
+        }
+      ],
+      "Regression1372ASDDeferredPeakDirections_20261128": [
+        {
+          "baseline": {
+            "boundary_points": 342,
+            "case": "Case05",
+            "force_abs_MPa": 0.0001,
+            "force_quadrature": 225,
+            "force_relative": 0.001,
+            "lambda_capacity": 5.251483457630953,
+            "relative_capacity_accuracy": 0.02,
+            "same_geometry_materials_loads_and_declared_discretization": true,
+            "seconds": 18.05078125,
+            "source": "Regression1315ASDPostPeakComplete_20261128"
+          },
+          "capacity_difference_percent": 0.0,
+          "capacity_vector_N_Nmm": [
+            -2625741.7288154764,
+            -262574172.88154766,
+            78772251.8644643,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "case": "Case05",
+          "confirmed_lower_lambda": 0.0,
+          "exception_reason": "",
+          "has_material_limit": true,
+          "has_ultimate": true,
+          "historical_comparison_not_controlled_AB": true,
+          "independent_native_checks_not_implied": true,
+          "label": "NM",
+          "lambda_capacity": 5.251483457630953,
+          "limit_kind": 2,
+          "maximum_seconds": 180,
+          "own_excel_absent": true,
+          "peak_accuracy": 0.0,
+          "peak_lambda": 0.0,
+          "physical_result_is_model_branch_only": true,
+          "returned_trace_states": 20,
+          "solver_seconds": 16.5234375,
+          "solver_status": "OK",
+          "solver_time_difference_percent": -8.461371997403155,
+          "workflow": "TERMINAL"
+        },
+        {
+          "baseline": {
+            "boundary_points": 342,
+            "case": "Case10",
+            "force_abs_MPa": 0.0001,
+            "force_quadrature": 225,
+            "force_relative": 0.001,
+            "lambda_capacity": 5.202906341976821,
+            "relative_capacity_accuracy": 0.02,
+            "same_geometry_materials_loads_and_declared_discretization": true,
+            "seconds": 17.8125,
+            "source": "Regression1315ASDPostPeakComplete_20261128"
+          },
+          "capacity_difference_percent": 0.0,
+          "capacity_vector_N_Nmm": [
+            -2601453.1709884102,
+            -260145317.09884104,
+            78043595.1296523,
+            26014531.709884103,
+            0.0,
+            0.0
+          ],
+          "case": "Case10",
+          "confirmed_lower_lambda": 0.0,
+          "exception_reason": "",
+          "has_material_limit": true,
+          "has_ultimate": true,
+          "historical_comparison_not_controlled_AB": true,
+          "independent_native_checks_not_implied": true,
+          "label": "NMT",
+          "lambda_capacity": 5.202906341976821,
+          "limit_kind": 2,
+          "maximum_seconds": 180,
+          "own_excel_absent": true,
+          "peak_accuracy": 0.0,
+          "peak_lambda": 0.0,
+          "physical_result_is_model_branch_only": true,
+          "returned_trace_states": 22,
+          "solver_seconds": 17.59375,
+          "solver_status": "OK",
+          "solver_time_difference_percent": -1.2280701754386003,
+          "workflow": "TERMINAL"
+        },
+        {
+          "baseline": {
+            "boundary_points": 342,
+            "case": "Case03",
+            "force_abs_MPa": 0.0001,
+            "force_quadrature": 225,
+            "force_relative": 0.001,
+            "lambda_capacity": 0.6939137202113462,
+            "relative_capacity_accuracy": 0.02,
+            "same_geometry_materials_loads_and_declared_discretization": true,
+            "seconds": 84.046875,
+            "source": "Regression1315ASDPostPeakComplete_20261128"
+          },
+          "capacity_difference_percent": 0.08005012832543734,
+          "capacity_vector_N_Nmm": [
+            0.0,
+            0.0,
+            69446919.90348433,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "case": "Case03",
+          "confirmed_lower_lambda": 0.0,
+          "exception_reason": "",
+          "has_material_limit": true,
+          "has_ultimate": true,
+          "historical_comparison_not_controlled_AB": true,
+          "independent_native_checks_not_implied": true,
+          "label": "My_positive",
+          "lambda_capacity": 0.6944691990348433,
+          "limit_kind": 2,
+          "maximum_seconds": 180,
+          "own_excel_absent": true,
+          "peak_accuracy": 0.0,
+          "peak_lambda": 0.0,
+          "physical_result_is_model_branch_only": true,
+          "returned_trace_states": 46,
+          "solver_seconds": 146.0703125,
+          "solver_status": "FAIL",
+          "solver_time_difference_percent": 73.79624465514037,
+          "workflow": "TERMINAL"
+        },
+        {
+          "baseline": {
+            "boundary_points": 342,
+            "case": "Case01",
+            "force_abs_MPa": 0.0001,
+            "force_quadrature": 225,
+            "force_relative": 0.001,
+            "lambda_capacity": 4.933891988052715,
+            "relative_capacity_accuracy": 0.02,
+            "same_geometry_materials_loads_and_declared_discretization": true,
+            "seconds": 85.94140625,
+            "source": "Regression1315ASDPostPeakComplete_20261128"
+          },
+          "capacity_vector_N_Nmm": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "case": "Case01",
+          "confirmed_lower_lambda": 4.922839764509253,
+          "exception_reason": "",
+          "has_material_limit": false,
+          "has_ultimate": false,
+          "independent_native_checks_not_implied": true,
+          "label": "N_compression",
+          "lambda_capacity": 0.0,
+          "limit_kind": 0,
+          "maximum_seconds": 180,
+          "own_excel_absent": true,
+          "peak_accuracy": 0.0,
+          "peak_lambda": 0.0,
+          "physical_result_is_model_branch_only": true,
+          "returned_trace_states": 24,
+          "solver_seconds": 45.921875,
+          "solver_status": "NumFail",
+          "workflow": "TERMINAL"
+        },
+        {
+          "baseline": {
+            "boundary_points": 342,
+            "case": "Case06",
+            "force_abs_MPa": 0.0001,
+            "force_quadrature": 225,
+            "force_relative": 0.001,
+            "lambda_capacity": 1.091924392191311,
+            "relative_capacity_accuracy": 0.02,
+            "same_geometry_materials_loads_and_declared_discretization": true,
+            "seconds": 34.33984375,
+            "source": "Regression1315ASDPostPeakComplete_20261128"
+          },
+          "capacity_difference_percent": 0.0,
+          "capacity_vector_N_Nmm": [
+            545962.1960956556,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "case": "Case06",
+          "confirmed_lower_lambda": 0.0,
+          "exception_reason": "",
+          "has_material_limit": true,
+          "has_ultimate": true,
+          "historical_comparison_not_controlled_AB": true,
+          "independent_native_checks_not_implied": true,
+          "label": "N_tension",
+          "lambda_capacity": 1.091924392191311,
+          "limit_kind": 1,
+          "maximum_seconds": 180,
+          "own_excel_absent": true,
+          "peak_accuracy": 0.0,
+          "peak_lambda": 0.0,
+          "physical_result_is_model_branch_only": true,
+          "returned_trace_states": 48,
+          "solver_seconds": 34.9609375,
+          "solver_status": "OK",
+          "solver_time_difference_percent": 1.8086679558639407,
+          "workflow": "TERMINAL"
+        },
+        {
+          "baseline": {
+            "boundary_points": 342,
+            "case": "Case02",
+            "force_abs_MPa": 0.0001,
+            "force_quadrature": 225,
+            "force_relative": 0.001,
+            "lambda_capacity": 1.1884898140338662,
+            "relative_capacity_accuracy": 0.02,
+            "same_geometry_materials_loads_and_declared_discretization": true,
+            "seconds": 64.87890625,
+            "source": "Regression1315ASDPostPeakComplete_20261128"
+          },
+          "capacity_difference_percent": -0.0010566252292898426,
+          "capacity_vector_N_Nmm": [
+            0.0,
+            -118847725.61506435,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "case": "Case02",
+          "confirmed_lower_lambda": 0.0,
+          "exception_reason": "",
+          "has_material_limit": true,
+          "has_ultimate": true,
+          "historical_comparison_not_controlled_AB": true,
+          "independent_native_checks_not_implied": true,
+          "label": "Mx_negative",
+          "lambda_capacity": 1.1884772561506436,
+          "limit_kind": 1,
+          "maximum_seconds": 180,
+          "own_excel_absent": true,
+          "peak_accuracy": 0.0,
+          "peak_lambda": 0.0,
+          "physical_result_is_model_branch_only": true,
+          "returned_trace_states": 37,
+          "solver_seconds": 64.546875,
+          "solver_status": "OK",
+          "solver_time_difference_percent": -0.5117707267144334,
+          "workflow": "TERMINAL"
+        },
+        {
+          "baseline": {
+            "boundary_points": 342,
+            "case": "Case07",
+            "force_abs_MPa": 0.0001,
+            "force_quadrature": 225,
+            "force_relative": 0.001,
+            "lambda_capacity": 1.1884898141785982,
+            "relative_capacity_accuracy": 0.02,
+            "same_geometry_materials_loads_and_declared_discretization": true,
+            "seconds": 69.53125,
+            "source": "Regression1315ASDPostPeakComplete_20261128"
+          },
+          "capacity_difference_percent": -0.0010566386680510576,
+          "capacity_vector_N_Nmm": [
+            0.0,
+            118847725.61356558,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "case": "Case07",
+          "confirmed_lower_lambda": 0.0,
+          "exception_reason": "",
+          "has_material_limit": true,
+          "has_ultimate": true,
+          "historical_comparison_not_controlled_AB": true,
+          "independent_native_checks_not_implied": true,
+          "label": "Mx_positive",
+          "lambda_capacity": 1.1884772561356558,
+          "limit_kind": 1,
+          "maximum_seconds": 180,
+          "own_excel_absent": true,
+          "peak_accuracy": 0.0,
+          "peak_lambda": 0.0,
+          "physical_result_is_model_branch_only": true,
+          "returned_trace_states": 37,
+          "solver_seconds": 62.265625,
+          "solver_status": "OK",
+          "solver_time_difference_percent": -10.449438202247197,
+          "workflow": "TERMINAL"
+        },
+        {
+          "baseline": {
+            "boundary_points": 342,
+            "case": "Case08",
+            "force_abs_MPa": 0.0001,
+            "force_quadrature": 225,
+            "force_relative": 0.001,
+            "lambda_capacity": 0.6939137232851602,
+            "relative_capacity_accuracy": 0.02,
+            "same_geometry_materials_loads_and_declared_discretization": true,
+            "seconds": 94.51171875,
+            "source": "Regression1315ASDPostPeakComplete_20261128"
+          },
+          "capacity_difference_percent": 0.05217145643727772,
+          "capacity_vector_N_Nmm": [
+            0.0,
+            0.0,
+            -69427574.81810163,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "case": "Case08",
+          "confirmed_lower_lambda": 0.0,
+          "exception_reason": "",
+          "has_material_limit": true,
+          "has_ultimate": true,
+          "historical_comparison_not_controlled_AB": true,
+          "independent_native_checks_not_implied": true,
+          "label": "My_negative",
+          "lambda_capacity": 0.6942757481810162,
+          "limit_kind": 2,
+          "maximum_seconds": 180,
+          "own_excel_absent": true,
+          "peak_accuracy": 0.0,
+          "peak_lambda": 0.0,
+          "physical_result_is_model_branch_only": true,
+          "returned_trace_states": 34,
+          "solver_seconds": 70.9921875,
+          "solver_status": "FAIL",
+          "solver_time_difference_percent": -24.8853068815871,
+          "workflow": "TERMINAL"
+        },
+        {
+          "baseline": {
+            "boundary_points": 342,
+            "case": "Case04",
+            "force_abs_MPa": 0.0001,
+            "force_quadrature": 225,
+            "force_relative": 0.001,
+            "lambda_capacity": 4.965221531442989,
+            "relative_capacity_accuracy": 0.02,
+            "same_geometry_materials_loads_and_declared_discretization": true,
+            "seconds": 65.03515625,
+            "source": "Recovery1314ASDPostPeakSteelControl_20261128"
+          },
+          "capacity_vector_N_Nmm": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "case": "Case04",
+          "confirmed_lower_lambda": 5.014084031005055,
+          "exception_reason": "",
+          "has_material_limit": false,
+          "has_ultimate": false,
+          "independent_native_checks_not_implied": true,
+          "label": "T_positive",
+          "lambda_capacity": 0.0,
+          "limit_kind": 0,
+          "maximum_seconds": 180,
+          "own_excel_absent": true,
+          "peak_accuracy": 0.0,
+          "peak_lambda": 0.0,
+          "physical_result_is_model_branch_only": true,
+          "returned_trace_states": 55,
+          "solver_seconds": 95.6328125,
+          "solver_status": "NumFail",
+          "workflow": "TERMINAL"
+        },
+        {
+          "baseline": {
+            "boundary_points": 342,
+            "case": "Case09",
+            "force_abs_MPa": 0.0001,
+            "force_quadrature": 225,
+            "force_relative": 0.001,
+            "lambda_capacity": 4.965221531442989,
+            "relative_capacity_accuracy": 0.02,
+            "same_geometry_materials_loads_and_declared_discretization": true,
+            "seconds": 64.8984375,
+            "source": "Regression1315ASDPostPeakComplete_20261128"
+          },
+          "capacity_vector_N_Nmm": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "case": "Case09",
+          "confirmed_lower_lambda": 5.014084031005055,
+          "exception_reason": "",
+          "has_material_limit": false,
+          "has_ultimate": false,
+          "independent_native_checks_not_implied": true,
+          "label": "T_negative",
+          "lambda_capacity": 0.0,
+          "limit_kind": 0,
+          "maximum_seconds": 180,
+          "own_excel_absent": true,
+          "peak_accuracy": 0.0,
+          "peak_lambda": 0.0,
+          "physical_result_is_model_branch_only": true,
+          "returned_trace_states": 55,
+          "solver_seconds": 96.984375,
+          "solver_status": "NumFail",
+          "workflow": "TERMINAL"
+        }
+      ],
+      "Save1375ASDExactAcceptedHistory_20261128": [
+        {
+          "baseline": {
+            "force_points": 456,
+            "immediate_parent_timeout180_before_final_packet": true,
+            "lambda_capacity": 0.6907015801452159,
+            "seconds": 158.7421875,
+            "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Cold1366ASDDeferredLocalPeak_20261128\\Case02"
+          },
+          "capacity_difference_percent": -0.09069495077790313,
+          "capacity_vector_N_Nmm": [
+            0.0,
+            0.0,
+            69007514.8687081,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "case": "Case11",
+          "confirmed_lower_lambda": 0.0,
+          "exception_reason": "",
+          "has_material_limit": true,
+          "has_ultimate": true,
+          "historical_comparison_not_controlled_AB": true,
+          "independent_native_checks_not_implied": true,
+          "label": "My_positive_mixed456",
+          "lambda_capacity": 0.690075148687081,
+          "limit_kind": 2,
+          "maximum_seconds": 180,
+          "own_excel_absent": true,
+          "peak_accuracy": 0.0,
+          "peak_lambda": 0.0,
+          "physical_result_is_model_branch_only": true,
+          "returned_trace_states": 41,
+          "solver_seconds": 167.8828125,
+          "solver_status": "FAIL",
+          "solver_time_difference_percent": 5.758157389635321,
+          "workflow": "TERMINAL"
+        },
+        {
+          "baseline": {
+            "force_points": 225,
+            "lambda_capacity": 0.6941799717118411,
+            "same_numerical_path_expected": true,
+            "seconds": 84.546875,
+            "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Qualified1374ASDLocalPeakRecovery_20261128\\Case03"
+          },
+          "capacity_difference_percent": 0.0,
+          "capacity_vector_N_Nmm": [
+            0.0,
+            0.0,
+            69417997.17118411,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "case": "Case03",
+          "confirmed_lower_lambda": 0.0,
+          "exception_reason": "",
+          "has_material_limit": true,
+          "has_ultimate": true,
+          "historical_comparison_not_controlled_AB": true,
+          "independent_native_checks_not_implied": true,
+          "label": "My_positive",
+          "lambda_capacity": 0.6941799717118411,
+          "limit_kind": 2,
+          "maximum_seconds": 180,
+          "own_excel_absent": true,
+          "peak_accuracy": 0.0,
+          "peak_lambda": 0.0,
+          "physical_result_is_model_branch_only": true,
+          "returned_trace_states": 43,
+          "solver_seconds": 90.671875,
+          "solver_status": "FAIL",
+          "solver_time_difference_percent": 7.244501940491599,
+          "workflow": "TERMINAL"
+        },
+        {
+          "baseline": {
+            "force_points": 208,
+            "lambda_capacity": 1.1947485431526426,
+            "same_numerical_path_expected": true,
+            "seconds": 60.640625,
+            "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Qualified1374ASDLocalPeakRecovery_20261128\\Case12"
+          },
+          "capacity_difference_percent": 0.0,
+          "capacity_vector_N_Nmm": [
+            0.0,
+            119474854.31526425,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "case": "Case12",
+          "confirmed_lower_lambda": 0.0,
+          "exception_reason": "",
+          "has_material_limit": true,
+          "has_ultimate": true,
+          "historical_comparison_not_controlled_AB": true,
+          "independent_native_checks_not_implied": true,
+          "label": "Mx_positive_order4_208",
+          "lambda_capacity": 1.1947485431526426,
+          "limit_kind": 1,
+          "maximum_seconds": 180,
+          "own_excel_absent": true,
+          "peak_accuracy": 0.0,
+          "peak_lambda": 0.0,
+          "physical_result_is_model_branch_only": true,
+          "returned_trace_states": 39,
+          "solver_seconds": 59.2109375,
+          "solver_status": "OK",
+          "solver_time_difference_percent": -2.3576397835609386,
+          "workflow": "TERMINAL"
+        },
+        {
+          "baseline": {
+            "force_points": 25,
+            "lambda_capacity": 5.203388777094462,
+            "same_numerical_path_expected": true,
+            "seconds": 6.296875,
+            "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Qualified1374ASDLocalPeakRecovery_20261128\\Case10"
+          },
+          "capacity_difference_percent": 0.0,
+          "capacity_vector_N_Nmm": [
+            -2601694.388547231,
+            -260169438.8547231,
+            78050831.65641692,
+            26016943.88547231,
+            0.0,
+            0.0
+          ],
+          "case": "Case10",
+          "confirmed_lower_lambda": 0.0,
+          "exception_reason": "",
+          "has_material_limit": true,
+          "has_ultimate": true,
+          "historical_comparison_not_controlled_AB": true,
+          "independent_native_checks_not_implied": true,
+          "label": "NMT",
+          "lambda_capacity": 5.203388777094462,
+          "limit_kind": 2,
+          "maximum_seconds": 180,
+          "own_excel_absent": true,
+          "peak_accuracy": 0.0,
+          "peak_lambda": 0.0,
+          "physical_result_is_model_branch_only": true,
+          "returned_trace_states": 21,
+          "solver_seconds": 5.5234375,
+          "solver_status": "OK",
+          "solver_time_difference_percent": -12.28287841191067,
+          "workflow": "TERMINAL"
+        },
+        {
+          "baseline": {
+            "force_points": 225,
+            "lambda_capacity": 4.933891988052715,
+            "same_numerical_path_expected": true,
+            "seconds": 84.6953125,
+            "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Qualified1374ASDLocalPeakRecovery_20261128\\Case13"
+          },
+          "capacity_difference_percent": 0.0,
+          "capacity_vector_N_Nmm": [
+            -4933891.988052716,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "case": "Case13",
+          "confirmed_lower_lambda": 0.0,
+          "exception_reason": "",
+          "has_material_limit": false,
+          "has_ultimate": true,
+          "historical_comparison_not_controlled_AB": true,
+          "independent_native_checks_not_implied": true,
+          "label": "N_compression225_regression",
+          "lambda_capacity": 4.933891988052715,
+          "limit_kind": 0,
+          "maximum_seconds": 180,
+          "own_excel_absent": true,
+          "peak_accuracy": 0.08082612891571567,
+          "peak_lambda": 4.933891988052715,
+          "physical_result_is_model_branch_only": true,
+          "returned_trace_states": 31,
+          "solver_seconds": 92.0703125,
+          "solver_status": "OK",
+          "solver_time_difference_percent": 8.707683793008014,
+          "workflow": "TERMINAL"
+        },
+        {
+          "baseline": {
+            "force_points": 100,
+            "lambda_capacity": 4.95857626259788,
+            "same_numerical_path_expected": true,
+            "seconds": 32.796875,
+            "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Qualified1374ASDLocalPeakRecovery_20261128\\Case04"
+          },
+          "capacity_difference_percent": 0.0,
+          "capacity_vector_N_Nmm": [
+            0.0,
+            0.0,
+            0.0,
+            49585762.625978805,
+            0.0,
+            0.0
+          ],
+          "case": "Case04",
+          "confirmed_lower_lambda": 0.0,
+          "exception_reason": "",
+          "has_material_limit": false,
+          "has_ultimate": true,
+          "historical_comparison_not_controlled_AB": true,
+          "independent_native_checks_not_implied": true,
+          "label": "T_positive",
+          "lambda_capacity": 4.95857626259788,
+          "limit_kind": 0,
+          "maximum_seconds": 180,
+          "own_excel_absent": true,
+          "peak_accuracy": 0.0959068690262028,
+          "peak_lambda": 4.95857626259788,
+          "physical_result_is_model_branch_only": true,
+          "returned_trace_states": 16,
+          "solver_seconds": 33.7734375,
+          "solver_status": "OK",
+          "solver_time_difference_percent": 2.9776083849452073,
+          "workflow": "TERMINAL"
+        },
+        {
+          "baseline": {
+            "force_points": 100,
+            "lambda_capacity": 4.95857626259788,
+            "same_numerical_path_expected": true,
+            "seconds": 37.7734375,
+            "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Qualified1374ASDLocalPeakRecovery_20261128\\Case09"
+          },
+          "capacity_difference_percent": 0.0,
+          "capacity_vector_N_Nmm": [
+            0.0,
+            0.0,
+            0.0,
+            -49585762.625978805,
+            0.0,
+            0.0
+          ],
+          "case": "Case09",
+          "confirmed_lower_lambda": 0.0,
+          "exception_reason": "",
+          "has_material_limit": false,
+          "has_ultimate": true,
+          "historical_comparison_not_controlled_AB": true,
+          "independent_native_checks_not_implied": true,
+          "label": "T_negative",
+          "lambda_capacity": 4.95857626259788,
+          "limit_kind": 0,
+          "maximum_seconds": 180,
+          "own_excel_absent": true,
+          "peak_accuracy": 0.0959068690262028,
+          "peak_lambda": 4.95857626259788,
+          "physical_result_is_model_branch_only": true,
+          "returned_trace_states": 16,
+          "solver_seconds": 36.609375,
+          "solver_status": "OK",
+          "solver_time_difference_percent": -3.08169596690796,
+          "workflow": "TERMINAL"
+        }
+      ]
+    },
+    "source_book_SHA256": "6B046A49F5FE061781569A61B37DBF66B41667B824B895CA74105000DE8DFE47",
+    "whole_goal_completed": false
+  },
+  "qualified_history_archive": {
+    "archive_parts": [
+      {
+        "bytes": 33902413,
+        "file": "RawArchive.zip",
+        "sha256": "CDF8B4F21E08E94FFA582ED989A8E79FB53255140979294621680ADB05F7D218"
+      },
+      {
+        "bytes": 4831254,
+        "file": "RawArchive002.zip",
+        "sha256": "20777995DC7DD76EFCBB2DA44BFEAADD1D4E09A2BA9B23F806B7614644B697F9"
+      }
+    ],
+    "files": 4237,
+    "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/QualifiedHistory/Files.json",
+    "manifest_sha256": "86C01C7AF1277185783E64D17A17E2CCF9736311EFD231C392E37758F3D85FD6",
+    "new_payloads": 1349,
+    "verification": {
+      "all_direct_and_inherited_payloads_SHA256_verified": true,
+      "candidate_patch_SHA256_verified": true,
+      "distinct_books_CRC_verified": 3,
+      "no_files_modified": true,
+      "parent_manifests_verified": 1,
+      "unique_payloads": 1816
+    }
   },
   "realistic_flat_comparison_1181": {
     "all7_native_public_flat_capacities_independently_verified": true,
