@@ -1,0 +1,442 @@
+--- a/CCoupledAdaptiveQuadrature
++++ b/CCoupledAdaptiveQuadrature
+@@ -76 +76 @@
+-' выбирает повышение порядка либо деление участка по фактическому снижению глобальной ошибки на дополнительную силовую точку.
++' принимает достаточное повышение порядка без перебора дроблений; иначе выбирает уточнение по снижению глобальной ошибки на точку.
+@@ -148 +148 @@
+-            if bestcount = 0 or score > bestscore then
++            if bestcount = 0 or score > bestscore or candidateratio <= mtarget then
+@@ -152,0 +153 @@
++            if candidateratio <= mtarget then exit for ' достаточный план уже проверен по всей истории; дополнительные варианты не нужны для подтверждения его точности.
+--- a/CCoupledElasticState
++++ b/CCoupledElasticState
+@@ -1049 +1049,24 @@
+-end function+end function
++
++
++
++' возвращает точные координаты поля: численный масштаб, узловые интервалы и отображение всех опор.
++' число и веса точек, включая их суммарную площадь нормирования уравнений, в сигнатуру координат не входят.
++friend sub copyfieldcoordinatesignature(byref signature() as double)
++    dim bounds() as double, cell as long, component as long, node as long, index as long
++    mquadrature.copyintegrationcells bounds
++    redim signature(1 to 10 + 4 * ubound(bounds, 1) + ubound(msupport))
++    signature(1) = mdof: signature(2) = mgradientbase: signature(3) = mgaugebase
++    signature(4) = plane_dof: signature(5) = mlength
++    signature(6) = mquadrature.frame.originx: signature(7) = mquadrature.frame.originy
++    signature(8) = mreferencemodulus: signature(9) = ubound(msupport): signature(10) = ubound(bounds, 1)
++    index = 10
++    for cell = 1 to ubound(bounds, 1)
++        for component = 1 to 4
++            index = index + 1: signature(index) = bounds(cell, component)
++        next component
++    next cell
++    for node = 1 to ubound(msupport)
++        index = index + 1: signature(index) = msupport(node)
++    next node
++end sub--- a/CCoupledFieldPredictor
++++ b/CCoupledFieldPredictor
+@@ -0,0 +1,157 @@
++' ==========================================================================
++' неизменяемый прогноз поля при повторном равновесии на другой квадратуре
++' ==========================================================================
++' хранит только копии кинематических полей, параметров нагрузки и точной
++' сигнатуры координат. материальные состояния не копирует и не принимает.
++' интерполяция ограничена сохранёнными отрезками; равновесие проверяет вызывающий решатель.
++private type tdoublevalue
++    value as double
++end type
++private type tdoubleparts
++    low as long
++    high as long
++end type
++private mfields as collection, mfractions() as double, mfactors() as double
++private moffset() as double, mdirection() as double, msignature() as double
++private msize as long, mcount as long, marea as double, mlength as double
++private muses as long, mcompatibilityreason as string
++private mmaximumamplitude as double
++
++' копирует все данные одной принятой ветви; изменяемые объекты материала не получает.
++friend sub initialize(byval source as ccoupledelasticstate, byval fields as collection, byval trace as ccoupledloadtrace, byval path as cloadpathvector)
++    if not mfields is nothing then err.raise 5, "CCoupledFieldPredictor", "Прогноз относится к одной неизменяемой ветви."
++    if source is nothing or fields is nothing or trace is nothing or path is nothing then err.raise 5, "CCoupledFieldPredictor", "Передайте координаты, поля и параметры принятой ветви."
++    if fields.count < 2 or fields.count <> trace.count then err.raise 5, "CCoupledFieldPredictor", "Для прогноза нужны согласованные принятые состояния."
++    msize = source.degreecount: mcount = fields.count
++    source.copyfieldcoordinatesignature msignature
++    source.copyresultantresidualscales marea, mlength
++    path.components moffset, mdirection
++    set mfields = new collection
++    redim mfractions(1 to mcount): redim mfactors(1 to mcount)
++    dim index as long, field() as double, degree as long
++    for index = 1 to mcount
++        field = fields(index)
++        if lbound(field) <> 1 or ubound(field) <> msize then err.raise 5, "CCoupledFieldPredictor", "Размер принятого поля не совпадает с координатами."
++        for degree = 1 to msize
++            if not isfinite(field(degree)) then err.raise 5, "CCoupledFieldPredictor", "Принятое поле содержит неконечное значение."
++            if degree <= msize - 4 then mmaximumamplitude = geommax(mmaximumamplitude, abs(field(degree)))
++        next degree
++        mfields.add field
++        trace.readpoint index, mfractions(index), mfactors(index)
++    next index
++end sub
++
++' разрешает прогноз только при побитовом совпадении базиса, опор, численного начала и масштабов.
++friend function iscompatible(byval source as ccoupledelasticstate) as boolean
++    mcompatibilityreason = vbnullstring
++    if mfields is nothing or source is nothing then exit function
++    dim actual() as double, index as long: source.copyfieldcoordinatesignature actual
++    if ubound(actual) <> ubound(msignature) then
++        mcompatibilityreason = "Другая размерность сигнатуры координат.": exit function
++    end if
++    for index = 1 to ubound(actual)
++        if doublekey(actual(index)) <> doublekey(msignature(index)) then
++            mcompatibilityreason = "Различается координатный параметр " & cstr(index) & ": " & doublekey(msignature(index)) & "/" & doublekey(actual(index))
++            exit function
++        end if
++    next index
++    iscompatible = true
++end function
++
++' возвращает конкретное различие координат, не округляя проверяемые значения.
++friend property get compatibilityreason() as string
++    compatibilityreason = mcompatibilityreason
++end property
++
++' ищет ближайший к штатному прогнозу отрезок с теми же шестью заданными усилиями; экстраполяция запрещена.
++friend function tryforce(byref load() as double, byref referencefield() as double, byref prediction() as double) as boolean
++    dim index as long, component as long, first(1 to 6) as double, delta(1 to 6) as double
++    dim numerator as double, denominator as double, fraction as double, difference as double, forcescale as double, maximum as double, magnitude as double
++    dim found as boolean, bestdistance as double, ignored as double
++    for index = 1 to mcount - 1
++        numerator = 0#: denominator = 0#: magnitude = 0#
++        for component = 1 to 6
++            forcescale = marea: if component >= 2 and component <= 4 then forcescale = forcescale * mlength
++            first(component) = (mfractions(index) * moffset(component) + mfactors(index) * mdirection(component)) / forcescale
++            delta(component) = ((mfractions(index + 1) - mfractions(index)) * moffset(component) + (mfactors(index + 1) - mfactors(index)) * mdirection(component)) / forcescale
++            difference = load(component) / forcescale - first(component)
++            numerator = numerator + difference * delta(component): denominator = denominator + delta(component) * delta(component)
++            magnitude = geommax(magnitude, abs(load(component) / forcescale))
++        next component
++        if denominator > 0# then
++            fraction = numerator / denominator
++            if fraction >= 0# and fraction <= 1# then
++                maximum = 0#
++                for component = 1 to 6
++                    forcescale = marea: if component >= 2 and component <= 4 then forcescale = forcescale * mlength
++                    maximum = geommax(maximum, abs(first(component) + fraction * delta(component) - load(component) / forcescale))
++                next component
++                if maximum <= 0.000000000001 * geommax(1#, magnitude) then consider index, fraction, referencefield, found, bestdistance, prediction, ignored
++            end if
++        end if
++    next index
++    tryforce = found
++    if found then muses = muses + 1
++end function
++
++' интерполирует по текущей линейной мере и множителю псевдодуги только при полностью приложенной постоянной части.
++friend function trycontrol(byref projection() as double, byval target as double, byval loadprojection as double, byref referencefield() as double, _
++        byref prediction() as double, byref factor as double) as boolean
++    dim index as long, degree as long, first as double, last as double, fraction as double
++    dim left() as double, right() as double, found as boolean, bestdistance as double
++    for index = 1 to mcount - 1
++        if mfractions(index) = 1# and mfractions(index + 1) = 1# then
++            left = mfields(index): right = mfields(index + 1)
++            first = loadprojection * mfactors(index): last = loadprojection * mfactors(index + 1)
++            for degree = 1 to msize - 4
++                first = first + projection(degree) * left(degree): last = last + projection(degree) * right(degree)
++            next degree
++            if last <> first then
++                fraction = (target - first) / (last - first)
++                if fraction >= 0# and fraction <= 1# then consider index, fraction, referencefield, found, bestdistance, prediction, factor
++            end if
++        end if
++    next index
++    trycontrol = found
++    if found then muses = muses + 1
++end function
++
++' возвращает число выданных начальных приближений, не называя их подтверждёнными решениями.
++friend property get usecount() as long
++    usecount = muses
++end property
++
++' возвращает достигнутую физическую амплитуду только для расписания промежуточных проверок; окончательный контроль обязателен.
++friend property get maximumphysicalamplitude() as double
++    maximumphysicalamplitude = mmaximumamplitude
++end property
++
++' выбирает ближайшее физическое поле среди допустимых отрезков, сохраняя раздельно служебные множители связей.
++private sub consider(byval index as long, byval fraction as double, byref referencefield() as double, byref found as boolean, byref bestdistance as double, _
++        byref prediction() as double, byref factor as double)
++    dim left() as double, right() as double, candidate() as double, degree as long, distance as double, difference as double
++    left = mfields(index): right = mfields(index + 1): candidate = left
++    for degree = 1 to msize
++        candidate(degree) = left(degree) + fraction * (right(degree) - left(degree))
++        if degree <= msize - 4 then
++            difference = candidate(degree) - referencefield(degree): distance = distance + difference * difference
++        end if
++    next degree
++    if not found or distance < bestdistance then
++        prediction = candidate: factor = mfactors(index) + fraction * (mfactors(index + 1) - mfactors(index))
++        bestdistance = distance: found = true
++    end if
++end sub
++
++' исключает значения, непригодные для конечной интерполяции; физические пределы здесь не задаются.
++private function isfinite(byval value as double) as boolean
++    isfinite = (value = value)
++    if isfinite then isfinite = (abs(value) <= 1e+100)
++end function
++
++' возвращает все биты координаты без округления, включая знак нуля.
++private function doublekey(byval value as double) as string
++    dim original as tdoublevalue, parts as tdoubleparts
++    original.value = value: lset parts = original
++    doublekey = right$("00000000" & hex$(parts.high), 8) & right$("00000000" & hex$(parts.low), 8)
++end function--- a/CCoupledNewtonSolver
++++ b/CCoupledNewtonSolver
+@@ -115,0 +116 @@
++private mfieldpredictor as ccoupledfieldpredictor
+@@ -165 +166 @@
+-    set mwallbudget = nothing
++    set mwallbudget = nothing: set mfieldpredictor = nothing
+@@ -1073,0 +1075,14 @@
++    end if
++    if ismissing(initialfield) and not mfieldpredictor is nothing then
++        dim warmfield() as double, warmlambda as double, haswarm as boolean
++        if mcontrolactive then
++            haswarm = mfieldpredictor.trycontrol(mcontrolprojection, mtargetcontrol, marcloadprojection, current, warmfield, warmlambda)
++            if haswarm then
++                currentlambda = warmlambda: candidatelambda = warmlambda
++                setcontrolledload currentlambda, load
++                tolerance = equilibriumtolerance(absolutetolerance, relativetolerance)
++            end if
++        else
++            haswarm = mfieldpredictor.tryforce(load, current, warmfield)
++        end if
++        if haswarm then current = warmfield ' меняется только штатное начальное приближение; явные прогнозы переходов и материальные состояния сохраняются.
+@@ -4262,0 +4278,12 @@
++end sub
++
++
++
++
++
++
++' подключает подсказки только при точном совпадении координат поля; принятые материалы не меняет.
++friend sub setfieldpredictor(byval predictor as ccoupledfieldpredictor)
++    set mfieldpredictor = nothing
++    if predictor is nothing then exit sub
++    if predictor.iscompatible(msection) then set mfieldpredictor = predictor
+--- a/CCoupledQuadratureProgress
++++ b/CCoupledQuadratureProgress
+@@ -16,0 +17 @@
++private mminimumamplitude as double, msuggestedverified as boolean
+@@ -21 +22 @@
+-        optional byval external as icoupledcontinuationprogress = nothing)
++        optional byval external as icoupledcontinuationprogress = nothing, optional byval minimumcheckamplitude as double = 0#)
+@@ -26,0 +28,3 @@
++    if minimumcheckamplitude <> minimumcheckamplitude or minimumcheckamplitude < 0# or minimumcheckamplitude > 1e+100 then _
++        err.raise 5, "CCoupledQuadratureProgress", "Порог промежуточного контроля поля должен быть конечным неотрицательным числом."
++    mminimumamplitude = minimumcheckamplitude
+@@ -37,0 +42 @@
++    if amplitude < mminimumamplitude then exit sub ' до прежней амплитуды новый план уже проверен на прежнем пути; весь фактический путь проверяется окончательно.
+@@ -54,0 +60,5 @@
++end property
++
++' подтверждает пригодность предложенного плана для всей прежней истории, но не для нового равновесия.
++friend property get suggestedhistoryverified() as boolean
++    suggestedhistoryverified = msuggestedverified
+@@ -125 +135 @@
+-    mbudget.requireavailable: mwithin = false
++    mbudget.requireavailable: mwithin = false: msuggestedverified = false
+@@ -140,0 +151 @@
++    msuggestedverified = verified
+--- a/CCoupledSectionAnalysis
++++ b/CCoupledSectionAnalysis
+@@ -30,0 +31,3 @@
++private mautomaticdeferredamplitude as double
++private mautomaticfieldprediction as boolean, mautomaticwarmuses as long
++private mautomaticfieldpredictor as ccoupledfieldpredictor
+@@ -42 +45,2 @@
+-        optional byval automaticintegration as boolean = false, optional byval automaticmaximumseconds as double = 170#)
++        optional byval automaticintegration as boolean = false, optional byval automaticmaximumseconds as double = 170#, optional byval automaticfieldprediction as boolean = false)
++    mautomaticfieldprediction = automaticfieldprediction
+@@ -429 +433,5 @@
+-        mautomaticobserver.initialize moperators, concrete, mautomaticpath, mautomaticguide, mautomaticbudget, mautomaticexternal
++        dim previousamplitude as double
++        if not mautomaticfieldpredictor is nothing then
++            if mautomaticfieldpredictor.iscompatible(moperators) then previousamplitude = mautomaticdeferredamplitude
++        end if
++        mautomaticobserver.initialize moperators, concrete, mautomaticpath, mautomaticguide, mautomaticbudget, mautomaticexternal, previousamplitude
+@@ -486 +494,4 @@
+-    if mautomaticactive then solver.setwallbudget mautomaticbudget
++    if mautomaticactive then
++        solver.setwallbudget mautomaticbudget
++        if not mautomaticfieldpredictor is nothing then solver.setfieldpredictor mautomaticfieldpredictor
++    end if
+@@ -916,0 +928 @@
++    set mautomaticfieldpredictor = nothing: mautomaticwarmuses = 0
+@@ -934,0 +947,14 @@
++    mautomaticdeferredamplitude = 0#
++    if mautomaticfieldprediction then
++        if not mautomaticfieldpredictor is nothing then mautomaticwarmuses = mautomaticwarmuses + mautomaticfieldpredictor.usecount
++        set mautomaticfieldpredictor = nothing
++        if not mautomaticlastfields is nothing then
++            if mautomaticlastfields.count >= 2 then
++                set mautomaticfieldpredictor = new ccoupledfieldpredictor
++                mautomaticfieldpredictor.initialize moperators, mautomaticlastfields, mautomaticlasttrace, mautomaticpath
++                if not mautomaticobserver is nothing then
++                    if mautomaticobserver.suggestedhistoryverified then mautomaticdeferredamplitude = mautomaticfieldpredictor.maximumphysicalamplitude
++                end if
++            end if
++        end if
++    end if
+@@ -1037,0 +1064,5 @@
++    if mautomaticfieldprediction then
++        dim used as long: used = mautomaticwarmuses
++        if not mautomaticfieldpredictor is nothing then used = used + mautomaticfieldpredictor.usecount
++        automaticintegrationdetails = automaticintegrationdetails & " Прогнозов поля для новых итераций: " & cstr(used) & "."
++    end if
+--- a/modTestCoupledDeferredQuad
++++ b/modTestCoupledDeferredQuad
+@@ -0,0 +1,64 @@
++' ==========================================================================
++' для тестов: отложенный промежуточный и обязательный окончательный контроль
++' ==========================================================================
++' поля заданы явно; ндс не ищется. высокий порог промежуточной проверки
++' не должен разрешать публикацию неподтверждённого фактического плана.
++
++' -------------------- для тестов --------------------
++' проверяет окончательный отказ старого плана и подтверждение нового, несмотря на отложенные промежуточные проверки.
++public function runtestcoupleddeferredquad(byval folder as string) as string
++    on error goto failed
++    dim geometry as cgeometryregion, mesh as new cfibermeshbuilder, builder as new csectionmodelbuilder, section as csectionmodel
++    set geometry = testfixturebox(300#, 500#): mesh.buildmesh geometry, 30#, 50#, cellgeometry:="Contour"
++    set section = builder.buildfromgenerated(mesh, nothing): geometry.buildcontours section.contours
++    dim source as new ccoupledelasticstate
++    source.preparemodel section, 30000#, 0.2, 1, 1, 5, usefullspangauss5:=true
++    dim calibration as new ccoupledconcretecalibration, material as new ccoupledconcreteresponse
++    calibration.initialize 30000#, 16#, 30#, 3#, 0.002, 0.12, 80#, 125#
++    material.initializeasd 1, calibration.createasdflow(0.2, true)
++    dim planner as new ccoupledadaptivequadrature, guide as ccoupledintegrationguide
++    set guide = planner.createinitialguide(source)
++    dim area as double, length as double, path as new cloadpathvector
++    source.copyresultantresidualscales area, length
++    path.initialize 0#, 0#, 0#, 0.58 * area * length, 0#, 0#
++    dim history as new collection, trace as new ccoupledloadtrace, field() as double, amplitudes as variant, index as long
++    amplitudes = array(0.0002, 0.001, 0.0006)
++    for index = 0 to 2
++        redim field(1 to source.degreecount): field(2) = amplitudes(index)
++        history.add field: trace.add 1#, 1#
++    next index
++    dim clock as new ccoupledwallbudget, observer as new ccoupledquadratureprogress, channel as icoupledcontinuationprogress, meta as new cresultmeta
++    clock.initialize 20#
++    observer.initialize source, material, path, guide, clock, minimumcheckamplitude:=1#
++    set channel = observer: channel.report history, trace, meta
++    dim passed as long
++    testrequiredeferred observer.checkcount = 0 and not observer.iswithinbudget, "Отложенный промежуточный контроль ошибочно подтвердил план.", passed
++    dim number as long
++    on error resume next
++    observer.verifyfinal history, trace: number = err.number: err.clear
++    on error goto failed
++    testrequiredeferred number = vbobjecterror + 1875, "Окончательный контроль не потребовал уточнения фактического плана.", passed
++    testrequiredeferred observer.checkcount = 1 and observer.suggestedhistoryverified, "Новая квадратура не проверена на всей истории.", passed
++    testrequiredeferred not observer.iswithinbudget, "Предложенный план подменил повторное равновесие.", passed
++    set guide = observer.suggestedguide
++    dim refined as new ccoupledelasticstate
++    refined.preparemodel section, 30000#, 0.2, 1, 1, 5, usefullspangauss5:=true, integrationguide:=guide
++    dim finalclock as new ccoupledwallbudget, finalobserver as new ccoupledquadratureprogress
++    finalclock.initialize 20#
++    finalobserver.initialize refined, material, path, guide, finalclock, minimumcheckamplitude:=1#
++    set channel = finalobserver: channel.report history, trace, meta
++    testrequiredeferred finalobserver.checkcount = 0, "Порог промежуточного контроля не применён.", passed
++    finalobserver.verifyfinal history, trace
++    testrequiredeferred finalobserver.checkcount = 1 and finalobserver.iswithinbudget and finalobserver.maximumerrorratio <= 1#, "Фактический уточнённый план не прошёл обязательную проверку.", passed
++    runtestcoupleddeferredquad = "TOTAL_COUPLED_DEFERRED_QUAD: passed=" & cstr(passed) & "; failed=0; final_check_mandatory=True; no_new_equilibrium=True"
++    exit function
++failed:
++    runtestcoupleddeferredquad = "RUNTIME ERROR: " & err.source & " " & err.description
++end function
++
++' -------------------- для тестов --------------------
++' исключает положительный статус без полного окончательного контроля и правильного различения фактического/предложенного плана.
++private sub testrequiredeferred(byval condition as boolean, byval reason as string, byref passed as long)
++    if not condition then err.raise 5, "modTestCoupledDeferredQuad", reason
++    passed = passed + 1
++end sub--- a/modTestCoupledFieldPredictor
++++ b/modTestCoupledFieldPredictor
+@@ -0,0 +1,69 @@
++' ==========================================================================
++' для тестов: совместимость и границы неизменяемого прогноза поля
++' ==========================================================================
++' проверяет собственные копии входов, одинаковые координаты при разной
++' квадратуре и отказ от другого базиса/начала. материалы и ндс не вычисляет.
++
++' -------------------- для тестов --------------------
++' проверяет переносимость только кинематического прогноза и запрет экстраполяции/другой траектории.
++public function runtestcoupledfieldpredictor(byval folder as string) as string
++    on error goto failed
++    dim geometry as cgeometryregion, mesh as new cfibermeshbuilder, builder as new csectionmodelbuilder, section as csectionmodel
++    set geometry = testfixturebox(300#, 500#): mesh.buildmesh geometry, 30#, 50#, cellgeometry:="Contour"
++    set section = builder.buildfromgenerated(mesh, nothing): geometry.buildcontours section.contours
++    dim source as new ccoupledelasticstate, dense as new ccoupledelasticstate, other as new ccoupledelasticstate
++    source.preparemodel section, 30000#, 0.2, 1, 1, 5, usefullspangauss5:=true
++    dense.preparemodel section, 30000#, 0.2, 1, 1, 10, usefullspangauss5:=true
++    other.preparemodel section, 30000#, 0.2, 2, 1, 5, usefullspangauss5:=true
++    dim history as new collection, trace as new ccoupledloadtrace, path as new cloadpathvector
++    path.initialize 100#, -200#, 300#, 500#, -400#, 600#, 700#, -900#, 1000#, 2000#, -3000#, 400#
++    dim field() as double, referencefield() as double, expected() as double, projection() as double
++    dim state as long, degree as long, factor as double, size as long
++    size = source.degreecount
++    for state = 1 to 3
++        redim field(1 to size): factor = 0.5 * state
++        for degree = 1 to size: field(degree) = factor * 0.000001 * sin(degree * 0.3): next degree
++        history.add field: trace.add 1#, factor
++    next state
++    dim predictor as new ccoupledfieldpredictor: predictor.initialize source, history, trace, path
++    history.remove 1: trace.add 0.25, 0# ' исходные коллекции после подготовки не должны менять прогноз.
++    dim passed as long
++    dim compatible as boolean: compatible = predictor.iscompatible(dense)
++    testrequirefieldpredictor compatible, "Другая квадратура изменила совместимые координаты поля. " & predictor.compatibilityreason, passed
++    testrequirefieldpredictor not predictor.iscompatible(other), "Принят другой базис поля.", passed
++    dim translated as new ccoupledelasticstate, shifted as cgeometryregion, shiftedmesh as new cfibermeshbuilder, shiftedsection as csectionmodel
++    dim query as new csectiongeometryquery
++    set shifted = testfixturegeometry(query.rectangleregion(37#, -19#, 300#, 500#))
++    shiftedmesh.buildmesh shifted, 30#, 50#, cellgeometry:="Contour"
++    set shiftedsection = builder.buildfromgenerated(shiftedmesh, nothing): shifted.buildcontours shiftedsection.contours
++    translated.preparemodel shiftedsection, 30000#, 0.2, 1, 1, 5, usefullspangauss5:=true
++    testrequirefieldpredictor not predictor.iscompatible(translated), "Принято другое численное начало при том же числе координат.", passed
++    dim offset() as double, direction() as double, load(1 to 6) as double, component as long, prediction() as double
++    path.components offset, direction
++    for component = 1 to 6: load(component) = offset(component) + 1.25 * direction(component): next component
++    redim referencefield(1 to size): redim expected(1 to size)
++    for degree = 1 to size: expected(degree) = 1.25 * 0.000001 * sin(degree * 0.3): next degree
++    testrequirefieldpredictor predictor.tryforce(load, referencefield, prediction), "Не получен прогноз внутри той же шестикомпонентной траектории.", passed
++    for degree = 1 to size: testrequirefieldpredictor abs(prediction(degree) - expected(degree)) < 0.000000000000001, "Изменена собственная копия принятой ветви.", passed: next degree
++    load(6) = load(6) + 1000#
++    testrequirefieldpredictor not predictor.tryforce(load, referencefield, prediction), "Принята другая траектория усилий.", passed
++    for component = 1 to 6: load(component) = offset(component) + 2# * direction(component): next component
++    testrequirefieldpredictor not predictor.tryforce(load, referencefield, prediction), "Допущена экстраполяция за сохранённую ветвь.", passed
++    redim projection(1 to size): projection(2) = 1#
++    factor = 0#
++    testrequirefieldpredictor predictor.trycontrol(projection, expected(2) + 0.005 * 1.25, 0.005, referencefield, prediction, factor), "Не получен прогноз управляемого состояния.", passed
++    testrequirefieldpredictor abs(factor - 1.25) < 0.000000000001, "Множитель не согласован с мерой деформации.", passed
++    for degree = 1 to size: testrequirefieldpredictor abs(prediction(degree) - expected(degree)) < 0.000000000000001, "Управляемый прогноз изменил поле.", passed: next degree
++    testrequirefieldpredictor predictor.usecount = 2, "Неверно учтены действительно выданные прогнозы.", passed
++    runtestcoupledfieldpredictor = "TOTAL_COUPLED_FIELD_PREDICTOR: passed=" & cstr(passed) & "; failed=0; no_material_states_or_equilibrium=True"
++    exit function
++failed:
++    runtestcoupledfieldpredictor = "RUNTIME ERROR: " & err.source & " " & err.description
++end function
++
++' -------------------- для тестов --------------------
++' требует совместимость, собственность данных и ограниченность прогноза без проверки физической несущей способности.
++private sub testrequirefieldpredictor(byval condition as boolean, byval reason as string, byref passed as long)
++    if not condition then err.raise 5, "modTestCoupledFieldPredictor", reason
++    passed = passed + 1
++end sub--- a/modTestSelectableMaterialCore
++++ b/modTestSelectableMaterialCore
+@@ -177 +177 @@
+-    analysis.initialize section, layout, provider, 0.2, 0.12, 80#, 125#, 16# / 30#, 0.002, "A400", 30, supplementary, discretization:=quadrature, concretelaw:="ASD", concretelimits:=testreadphysicallimits(folder), automaticintegration:=automatic, automaticmaximumseconds:=automaticseconds
++    analysis.initialize section, layout, provider, 0.2, 0.12, 80#, 125#, 16# / 30#, 0.002, "A400", 30, supplementary, discretization:=quadrature, concretelaw:="ASD", concretelimits:=testreadphysicallimits(folder), automaticintegration:=automatic, automaticmaximumseconds:=automaticseconds, automaticfieldprediction:=(len(dir$(folder & "\Input\AutomaticFieldPrediction.flag")) > 0)
