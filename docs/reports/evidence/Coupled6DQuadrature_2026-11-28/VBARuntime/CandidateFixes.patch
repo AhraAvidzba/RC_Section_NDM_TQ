@@ -1,0 +1,814 @@
+--- a/CCoupledAdaptiveQuadrature
++++ b/CCoupledAdaptiveQuadrature
+@@ -78 +78 @@
+-friend function selectplan() as boolean
++friend function selectplan(optional byval initialguide as ccoupledintegrationguide = nothing) as boolean
+@@ -83 +83 @@
+-    msource.copyintegrationcells bounds
++    if initialguide is nothing then msource.copyintegrationcells bounds else initialguide.copypartition bounds
+@@ -87,0 +88 @@
++    dim initialx as long, initialy as long
+@@ -91 +92,3 @@
+-        buildcell localbounds, 5, 5, 0, mcells(mcellcount)
++        initialx = 5: initialy = 5
++        if not initialguide is nothing then initialguide.partitionorders cell, initialx, initialy
++        buildcell localbounds, initialx, initialy, 0, mcells(mcellcount)
+@@ -99,0 +103,7 @@
++    if not initialguide is nothing then
++        if ratio <= 1# then
++            completeresult
++            selectplan = mvalidresult
++            exit function
++        end if
++    end if
+@@ -218,0 +229 @@
++    sortplanrows bounds
+@@ -338,0 +350,67 @@
++end sub
++
++' готовит исходное правило gauss5 на каждом интервале базиса без использования рассчитанного поля.
++friend function createinitialguide(byval source as ccoupledelasticstate) as ccoupledintegrationguide
++    if source is nothing then err.raise 5, "CCoupledAdaptiveQuadrature", "Подготовьте геометрический базис исходной квадратуры."
++    dim cells() as double, bounds() as double, cell as long, component as long
++    source.copyintegrationcells cells
++    redim bounds(1 to ubound(cells, 1), 1 to 6)
++    for cell = 1 to ubound(cells, 1)
++        for component = 1 to 4: bounds(cell, component) = cells(cell, component): next component
++        bounds(cell, 5) = 5#: bounds(cell, 6) = 5#
++    next cell
++    sortplanrows bounds
++    dim guide as new ccoupledintegrationguide: guide.initializepartition bounds
++    set createinitialguide = guide
++end function
++
++' сопоставляет полные планы без округления; порядок записи прямоугольников не влияет на их тождественность.
++friend function plansequal(byval first as ccoupledintegrationguide, byval second as ccoupledintegrationguide) as boolean
++    if first is nothing then
++        plansequal = (second is nothing)
++        exit function
++    end if
++    if second is nothing then exit function
++    dim a() as double, b() as double, cell as long, component as long
++    copycanonicalplan first, a: copycanonicalplan second, b
++    if ubound(a, 1) <> ubound(b, 1) then exit function
++    for cell = 1 to ubound(a, 1)
++        for component = 1 to 6
++            if doublekey(a(cell, component)) <> doublekey(b(cell, component)) then exit function
++        next component
++    next cell
++    plansequal = true
++end function
++
++' раскрывает короткий формат четырёх границ в точный шестиколоночный план с явными порядками.
++private sub copycanonicalplan(byval guide as ccoupledintegrationguide, byref bounds() as double)
++    dim original() as double, cell as long, component as long, nx as long, ny as long
++    guide.copypartition original
++    redim bounds(1 to ubound(original, 1), 1 to 6)
++    for cell = 1 to ubound(original, 1)
++        for component = 1 to 4: bounds(cell, component) = original(cell, component): next component
++        guide.partitionorders cell, nx, ny: bounds(cell, 5) = nx: bounds(cell, 6) = ny
++    next cell
++    sortplanrows bounds
++end sub
++
++' устанавливает единый обход ячеек wcs, чтобы повторный выбор не вызывал перестановку точек при том же разбиении.
++private sub sortplanrows(byref bounds() as double)
++    dim i as long, j as long, component as long, comparison as long, value as double
++    for i = 2 to ubound(bounds, 1)
++        j = i
++        do while j > 1
++            comparison = 0
++            for component = 1 to 6
++                if bounds(j - 1, component) < bounds(j, component) then comparison = -1: exit for
++                if bounds(j - 1, component) > bounds(j, component) then comparison = 1: exit for
++                comparison = strcomp(doublekey(bounds(j - 1, component)), doublekey(bounds(j, component)), vbbinarycompare)
++                if comparison <> 0 then exit for
++            next component
++            if comparison <= 0 then exit do
++            for component = 1 to 6
++                value = bounds(j - 1, component): bounds(j - 1, component) = bounds(j, component): bounds(j, component) = value
++            next component
++            j = j - 1
++        loop
++    next i
+--- a/CCoupledAutoProgressTest
++++ b/CCoupledAutoProgressTest
+@@ -0,0 +1,51 @@
++' ==========================================================================
++' для тестов: сохранение принятого префикса каждого автоматического плана
++' ==========================================================================
++' компактный план и его история записываются до контроля квадратуры.
++' полный csv операторов внутри горячего цикла не формируется.
++implements icoupledcontinuationprogress
++private manalysis as ccoupledsectionanalysis, mguide as ccoupledintegrationguide
++private mwriter as ccoupledmaterialprogresstest, mfolder as string, mattempt as long
++private moffset() as double, mdirection() as double
++
++' -------------------- для тестов --------------------
++' закрепляет источник фактических операторов и шесть усилий одной независимой проверки.
++friend sub testinitialize(byval analysis as ccoupledsectionanalysis, byval folder as string, byref offset() as double, byref direction() as double)
++    set manalysis = analysis: mfolder = folder: moffset = offset: mdirection = direction
++end sub
++
++' -------------------- для тестов --------------------
++' записывает полный принятый префикс с соответствующим ему неизменным планом, включая случай последующей остановки контроля.
++private sub icoupledcontinuationprogress_report(byval fields as collection, byval trace as ccoupledloadtrace, byval meta as cresultmeta)
++    dim guide as ccoupledintegrationguide: set guide = manalysis.testactualintegrationguide
++    if guide is nothing then err.raise 5, "CCoupledAutoProgressTest", "Не сохранён фактический план принятой истории."
++    if not guide is mguide then
++        set mguide = guide: mattempt = mattempt + 1
++        dim target as string: target = mfolder & "\Native\AutomaticAttempt" & format$(mattempt, "000")
++        mkdir target
++        testwriteplan target & "\IntegrationPartition.bin", guide
++        dim operators as ccoupledelasticstate: set operators = manalysis.testactualoperators
++        dim header(1 to 8) as double, area as double, length as double
++        operators.copyresultantresidualscales area, length
++        header(1) = operators.degreecount: header(2) = operators.pointcount: header(3) = operators.concretepointcount
++        header(4) = area: header(5) = length: header(6) = 0.001: header(7) = 0.0001: header(8) = 0.001
++        set mwriter = new ccoupledmaterialprogresstest
++        mwriter.testinitialize target & "\MainCapacityHistory.bin", header, moffset, mdirection
++    end if
++    dim channel as icoupledcontinuationprogress: set channel = mwriter
++    channel.report fields, trace, meta
++end sub
++
++' -------------------- для тестов --------------------
++' сохраняет точные границы и порядки в формате штатного контрольного чтения без восстановления по числу точек.
++private sub testwriteplan(byval path as string, byval guide as ccoupledintegrationguide)
++    dim bounds() as double: guide.copypartition bounds
++    dim handle as integer, count as long, columns as long, cell as long, component as long
++    count = ubound(bounds, 1): columns = ubound(bounds, 2)
++    handle = freefile: open path for binary access write as #handle
++    put #handle, , count: put #handle, , columns
++    for cell = 1 to count
++        for component = 1 to columns: put #handle, , bounds(cell, component): next component
++    next cell
++    close #handle
++end sub--- a/CCoupledLoadContinuation
++++ b/CCoupledLoadContinuation
+@@ -12,0 +13 @@
++private mstepobserver as icoupledcontinuationprogress
+@@ -54,0 +56 @@
++    set mstepobserver = nothing
+@@ -520,0 +523 @@
++    notifyacceptedstep
+@@ -732 +735,22 @@
+-end function+end function
++
++
++
++
++
++
++' подключает наблюдение принятых шагов, не меняя историю и правила поиска равновесия.
++friend sub setprogressobserver(byval observer as icoupledcontinuationprogress)
++    set mstepobserver = observer
++end sub
++
++' передаёт только независимые снимки после полного принятия материалов и параметров нагрузки.
++private sub notifyacceptedstep()
++    if mstepobserver is nothing then exit sub
++    if macceptedfields is nothing then exit sub
++    if macceptedfields.count = 0 then exit sub
++    dim fields as new collection, field() as double, index as long, trace as ccoupledloadtrace, meta as cresultmeta
++    for index = 1 to macceptedfields.count: field = macceptedfields(index): fields.add field: next index
++    set trace = macceptedtrace.copyprefix(macceptedtrace.count): set meta = mmeta.clone
++    mstepobserver.report fields, trace, meta
++end sub--- a/CCoupledNewtonSolver
++++ b/CCoupledNewtonSolver
+@@ -115,0 +116 @@
++private mwallbudget as ccoupledwallbudget
+@@ -163,0 +165 @@
++    set mwallbudget = nothing
+@@ -1306 +1308 @@
+-    if number = 18 then err.raise number, source, description ' стандартная отмена excel передаётся внешнему владельцу.
++    if number = 18 or number = vbobjecterror + 1874 then err.raise number, source, description ' стандартная отмена excel передаётся внешнему владельцу.
+@@ -3039,0 +3042,3 @@
++    if point mod 32 = 1 then
++        if not mwallbudget is nothing then mwallbudget.requireavailable
++    end if
+@@ -4250 +4255,9 @@
+-end property+end property
++
++
++
++
++' подключает общий срок всей операции без изменения ньютоновских допусков или состояния материалов.
++friend sub setwallbudget(byval budget as ccoupledwallbudget)
++    set mwallbudget = budget
++end sub--- a/CCoupledQuadratureProgress
++++ b/CCoupledQuadratureProgress
+@@ -0,0 +1,149 @@
++' ==========================================================================
++' контроль квадратуры на принятых шагах нагружения
++' ==========================================================================
++' не меняет операторы внутри итерации ньютона. новый план требует выхода
++' в оркестратор и новой независимой ветви с нулевой историей материала.
++' промежуточный индикатор не является проверкой прочности.
++
++implements icoupledcontinuationprogress
++private msource as ccoupledelasticstate, mmaterial as ccoupledconcreteresponse
++private mguide as ccoupledintegrationguide, msuggested as ccoupledintegrationguide
++private mbudget as ccoupledwallbudget, mexternal as icoupledcontinuationprogress
++private moffset() as double, mdirection() as double
++private mfields as collection, mtrace as ccoupledloadtrace
++private mlastamplitude as double, mchecks as long, mratio as double, mreason as string
++private mready as boolean, mwithin as boolean, mpoints as long
++private mcontrolseconds as double
++
++' принимает неизменный контекст одной попытки и общий непродлеваемый бюджет всей операции.
++friend sub initialize(byval source as ccoupledelasticstate, byval material as ccoupledconcreteresponse, _
++        byval path as cloadpathvector, byval guide as ccoupledintegrationguide, byval budget as ccoupledwallbudget, _
++        optional byval external as icoupledcontinuationprogress = nothing)
++    if mready then err.raise 5, "CCoupledQuadratureProgress", "Наблюдатель квадратуры относится к одной попытке решения."
++    if source is nothing or material is nothing or path is nothing or guide is nothing or budget is nothing then _
++        err.raise 5, "CCoupledQuadratureProgress", "Передайте базис, материал, траекторию, план и общий бюджет операции."
++    set msource = source: set mmaterial = material: set mguide = guide: set mbudget = budget: set mexternal = external
++    path.components moffset, mdirection
++    mready = true
++end sub
++
++' сохраняет независимый снимок принятых полей и проверяет существенный рост поля, а не каждую ньютоновскую пробу.
++private sub icoupledcontinuationprogress_report(byval fields as collection, byval trace as ccoupledloadtrace, byval meta as cresultmeta)
++    savehistory fields, trace
++    if not mexternal is nothing then mexternal.report mfields, mtrace, meta
++    mbudget.requireavailable
++    dim field() as double, degree as long, amplitude as double
++    field = mfields(mfields.count)
++    for degree = 1 to msource.degreecount - 4: amplitude = geommax(amplitude, abs(field(degree))): next degree
++    if mfields.count < 2 or amplitude < 0.00005 then exit sub
++    if mchecks > 0 then
++        if amplitude < 2# * mlastamplitude then exit sub
++    end if
++    checkhistory
++    mlastamplitude = amplitude
++end sub
++
++' повторяет обязательную проверку всей окончательной истории, включая заменённый при поиске максимума хвост.
++friend sub verifyfinal(byval fields as collection, byval trace as ccoupledloadtrace)
++    savehistory fields, trace
++    checkhistory
++end sub
++
++' возвращает новый неизменяемый план только для отдельного повторного решения.
++friend property get suggestedguide() as ccoupledintegrationguide
++    set suggestedguide = msuggested
++end property
++
++' подтверждает полную проверенную историю при неизменном фактически использованном плане.
++friend property get iswithinbudget() as boolean
++    iswithinbudget = mwithin
++end property
++
++' возвращает фактическое число силовых точек проверенного плана без нулевых граничных весов.
++friend property get forcepointcount() as long
++    forcepointcount = mpoints
++end property
++
++' возвращает худший индикатор полной проверенной истории.
++friend property get maximumerrorratio() as double
++    maximumerrorratio = mratio
++end property
++
++' возвращает число выполненных контролей, включая окончательный.
++friend property get checkcount() as long
++    checkcount = mchecks
++end property
++
++' возвращает время контроля истории и выбора плана, включая прерванный общий сроком контроль.
++friend property get controlseconds() as double
++    controlseconds = mcontrolseconds
++end property
++
++' возвращает объяснение необходимости уточнения либо неподтверждённой точности.
++friend property get resultcomment() as string
++    resultcomment = mreason
++end property
++
++' возвращает последнюю независимую копию истории для сохранения частичного результата при остановке.
++friend property get acceptedfields() as collection
++    set acceptedfields = mfields
++end property
++
++' возвращает параметры той же истории, не заменяя дробную постоянную часть полным загружением.
++friend property get acceptedtrace() as ccoupledloadtrace
++    set acceptedtrace = mtrace
++end property
++
++' копирует принятые поля до контроля; пробные поля и материальные буферы не передаются.
++private sub savehistory(byval fields as collection, byval trace as ccoupledloadtrace)
++    if not mready then err.raise 5, "CCoupledQuadratureProgress", "Подготовьте наблюдатель квадратуры."
++    if fields is nothing then err.raise 5, "CCoupledQuadratureProgress", "Не передана принятая история для контроля квадратуры."
++    if trace is nothing then err.raise 5, "CCoupledQuadratureProgress", "Не переданы параметры принятой истории."
++    if fields.count = 0 or fields.count <> trace.count then err.raise 5, "CCoupledQuadratureProgress", "Не согласованы поля и параметры принятой истории."
++    set mfields = new collection
++    dim index as long, field() as double
++    for index = 1 to fields.count: field = fields(index): mfields.add field: next index
++    set mtrace = trace.copyprefix(trace.count)
++end sub
++
++' формирует отдельный силовой бюджет каждого принятого состояния и при необходимости просит оркестратор повторить ветвь.
++private sub checkhistory()
++    dim started as double: started = mbudget.elapsedseconds
++    on error goto interrupted
++    checkhistorycore
++    mcontrolseconds = mcontrolseconds + mbudget.elapsedseconds - started
++    exit sub
++interrupted:
++    dim number as long, source as string, description as string
++    number = err.number: source = err.source: description = err.description
++    mcontrolseconds = mcontrolseconds + mbudget.elapsedseconds - started
++    err.raise number, source, description
++end sub
++
++' сравнивает полный интеграл без изменения материала основного решателя; новый план требует отдельного решения.
++private sub checkhistorycore()
++    mbudget.requireavailable: mwithin = false
++    dim budgets() as double, state as long, fraction as double, factor as double, load(1 to 6) as double, rhs() as double
++    dim component as long, row as long, magnitude as double
++    redim budgets(1 to mfields.count)
++    for state = 1 to mfields.count
++        mtrace.readpoint state, fraction, factor
++        for component = 1 to 6: load(component) = fraction * moffset(component) + factor * mdirection(component): next component
++        msource.loadequations load(1), load(2), load(3), load(4), load(5), load(6), rhs
++        magnitude = 0#
++        for row = 1 to msource.degreecount - 4: magnitude = geommax(magnitude, abs(rhs(row))): next row
++        budgets(state) = 0.0001 + 0.005 * magnitude
++    next state
++    dim controller as new ccoupledadaptivequadrature
++    controller.initialize msource, mmaterial, mfields, budgets, 600, 64, 512, 0.75, mbudget
++    dim verified as boolean: verified = controller.selectplan(mguide)
++    mbudget.requireavailable
++    mchecks = mchecks + 1: mratio = controller.maximumerrorratio: mpoints = controller.forcepointcount
++    mreason = controller.resultcomment
++    set msuggested = controller.resultguide
++    if msuggested is nothing then err.raise vbobjecterror + 1876, "CCoupledQuadratureProgress", mreason
++    if not controller.plansequal(mguide, msuggested) then _
++        err.raise vbobjecterror + 1875, "CCoupledQuadratureProgress", "Требуется новая квадратура и повтор равновесия из ненагруженного состояния."
++    if not verified then err.raise vbobjecterror + 1876, "CCoupledQuadratureProgress", mreason
++    mwithin = true
++end sub--- a/CCoupledSectionAnalysis
++++ b/CCoupledSectionAnalysis
+@@ -24,0 +25,7 @@
++private mautomaticintegration as boolean, mautomaticactive as boolean, mautomaticmaximumseconds as double
++private mautomaticbudget as ccoupledwallbudget, mautomaticobserver as ccoupledquadratureprogress
++private mautomaticguide as ccoupledintegrationguide, mautomaticpath as cloadpathvector
++private mautomaticlastfields as collection, mautomaticlasttrace as ccoupledloadtrace
++private mautomaticrebuilds as long, mautomaticchecks as long, mautomaticratio as double, mautomaticverified as boolean
++private mautomaticcontrolseconds as double, mautomaticrecordedseconds as double, mautomaticrecordedchecks as long
++private mautomaticexternal as icoupledcontinuationprogress
+@@ -34 +41,4 @@
+-        optional byval concretelaw as string = "CDP", optional byval concretelimits as ccoupledasdstrainlimits = nothing)
++        optional byval concretelaw as string = "CDP", optional byval concretelimits as ccoupledasdstrainlimits = nothing, _
++        optional byval automaticintegration as boolean = false, optional byval automaticmaximumseconds as double = 170#)
++    mautomaticintegration = automaticintegration: mautomaticmaximumseconds = automaticmaximumseconds
++    if automaticmaximumseconds <= 0# or automaticmaximumseconds >= 86400# then err.raise 5, "CCoupledSectionAnalysis", "Предел времени автоматического расчёта должен быть положительным и меньше суток."
+@@ -93 +103 @@
+-friend function solvetarget(byval loads as csectionloadstate, byval loadpath as string, _
++private function solvetargetfixed(byval loads as csectionloadstate, byval loadpath as string, _
+@@ -104,2 +114,3 @@
+-    if meta.internalstatus <> rsunset then set solvetarget = meta: exit function
+-
++    if meta.internalstatus <> rsunset then set solvetargetfixed = meta: exit function
++
++    dim activeprogress as icoupledcontinuationprogress: set activeprogress = automaticprogress(progress)
+@@ -110 +121,2 @@
+-        stress_tolerance, relative_tolerance, (capturefields or mcalibratedasd or not progress is nothing)
++        stress_tolerance, relative_tolerance, (capturefields or mcalibratedasd or not activeprogress is nothing)
++    if mautomaticactive then continuation.setprogressobserver activeprogress
+@@ -112 +124 @@
+-    if not reached and mcalibratedasd then reached = continuation.tryrecoverdirectbydeformation(progress)
++    if not reached and mcalibratedasd then reached = continuation.tryrecoverdirectbydeformation(activeprogress)
+@@ -144,2 +156,3 @@
+-    reportacceptedprogress progress, continuation.acceptedfields, acceptedtrace, meta
+-    set solvetarget = meta
++    keepautomatichistory continuation.acceptedfields, acceptedtrace
++    reportacceptedprogress activeprogress, continuation.acceptedfields, acceptedtrace, meta
++    set solvetargetfixed = meta
+@@ -150 +163 @@
+-friend function solvecapacity(byval loads as csectionloadstate, byval loadpath as string, _
++private function solvecapacityfixed(byval loads as csectionloadstate, byval loadpath as string, _
+@@ -158 +171,2 @@
+-    set solvecapacity = result
++    set solvecapacityfixed = result
++    keepautomatichistory originalfields, acceptedtrace
+@@ -185 +199 @@
+-        set result = repeated: set acceptedtrace = repeatedtrace
++        set result = repeated: set acceptedtrace = repeatedtrace: set originalfields = repeatedfields
+@@ -188 +202,2 @@
+-    set solvecapacity = result
++    set solvecapacityfixed = result
++    keepautomatichistory originalfields, acceptedtrace
+@@ -247,0 +263 @@
++    dim activeprogress as icoupledcontinuationprogress: set activeprogress = automaticprogress(progress)
+@@ -250,0 +267 @@
++    if mautomaticactive then branch.setprogressobserver activeprogress
+@@ -253 +270 @@
+-    if not progress is nothing then set acceptedfields = branch.acceptedfields
++    if not activeprogress is nothing then set acceptedfields = branch.acceptedfields
+@@ -266 +283 @@
+-        set controlled = branch.continuebydeformation(maximumlambda, progress)
++        set controlled = branch.continuebydeformation(maximumlambda, activeprogress)
+@@ -269 +286 @@
+-            if not progress is nothing then set acceptedfields = controlled.acceptedfields
++            if not activeprogress is nothing then set acceptedfields = controlled.acceptedfields
+@@ -282 +299 @@
+-                reportacceptedprogress progress, limithistory, acceptedtrace, capacity.resultmeta
++                reportacceptedprogress activeprogress, limithistory, acceptedtrace, capacity.resultmeta
+@@ -307 +324 @@
+-            reportacceptedprogress progress, limithistory, acceptedtrace, capacity.resultmeta
++            reportacceptedprogress activeprogress, limithistory, acceptedtrace, capacity.resultmeta
+@@ -407,0 +425,6 @@
++    if mautomaticactive then
++        accountautomaticobserver
++        mautomaticrecordedchecks = 0: mautomaticrecordedseconds = 0#
++        set mautomaticobserver = new ccoupledquadratureprogress
++        mautomaticobserver.initialize moperators, concrete, mautomaticpath, mautomaticguide, mautomaticbudget, mautomaticexternal
++    end if
+@@ -462,0 +486 @@
++    if mautomaticactive then solver.setwallbudget mautomaticbudget
+@@ -774 +798,276 @@
+-end function+end function
++
++
++
++
++
++
++
++
++
++
++
++
++
++
++
++
++
++
++
++
++
++
++
++
++
++' выполняет обычный поиск предела с отдельными повторными ветвями при уточнении квадратуры.
++' границы материала, критерии пика и выбранная траектория сохраняются в общем фиксированном решателе.
++friend function solvecapacity(byval loads as csectionloadstate, byval loadpath as string, _
++        byval spec as cmaterialmodelspec, byval initiallambda as double, byval maximumlambda as double, _
++        byval lambdatolerance as double, byval maxiterations as long, _
++        optional byref acceptedtrace as ccoupledloadtrace = nothing, _
++        optional byval progress as icoupledcontinuationprogress = nothing, _
++        optional byval relativelambdatolerance as double = 0#) as ccapacityresult
++    if not mautomaticintegration then
++        set solvecapacity = solvecapacityfixed(loads, loadpath, spec, initiallambda, maximumlambda, lambdatolerance, maxiterations, acceptedtrace, progress, relativelambdatolerance)
++        exit function
++    end if
++    dim originaldiscretization as ccoupleddiscretization, originalcache as object
++    set originaldiscretization = mdiscretization: set originalcache = moperatorcache
++    on error goto failed
++    set mautomaticexternal = progress
++    if not beginautomaticintegration(loads, loadpath, spec) then
++        set solvecapacity = solvecapacityfixed(loads, loadpath, spec, initiallambda, maximumlambda, lambdatolerance, maxiterations, acceptedtrace, progress, relativelambdatolerance)
++        goto finished
++    end if
++    dim attempt as long, restart as boolean, result as ccapacityresult, reason as string
++    for attempt = 1 to 8
++        mautomaticbudget.requireavailable
++        restart = false
++        if tryautomaticcapacityattempt(loads, loadpath, spec, initiallambda, maximumlambda, lambdatolerance, maxiterations, _
++                acceptedtrace, progress, relativelambdatolerance, result, restart, reason) then
++            set solvecapacity = result
++            goto finished
++        end if
++        if not restart then exit for
++        applyautomaticguide mautomaticobserver.suggestedguide
++        mautomaticrebuilds = mautomaticrebuilds + 1
++    next attempt
++    if len(reason) = 0 then reason = "Достигнут предел повторов уточнения квадратуры."
++    set solvecapacity = unresolvedautomaticcapacity(loadpath, reason)
++    set acceptedtrace = mautomaticlasttrace
++    goto finished
++failed:
++    reason = err.description: err.clear
++    set solvecapacity = unresolvedautomaticcapacity(loadpath, reason)
++    set acceptedtrace = mautomaticlasttrace
++finished:
++    restoreautomaticintegration originaldiscretization, originalcache
++end function
++
++' выполняет расчёт заданного сочетания с тем же контролем интегрирования и независимыми повторными историями.
++friend function solvetarget(byval loads as csectionloadstate, byval loadpath as string, _
++        byval spec as cmaterialmodelspec, byref field() as double, byref resultants() as double, _
++        optional byval capturefields as boolean = false, optional byref acceptedstate as csectionstateresult = nothing, _
++        optional byref acceptedtrace as ccoupledloadtrace = nothing, _
++        optional byval progress as icoupledcontinuationprogress = nothing) as cresultmeta
++    if not mautomaticintegration then
++        set solvetarget = solvetargetfixed(loads, loadpath, spec, field, resultants, capturefields, acceptedstate, acceptedtrace, progress)
++        exit function
++    end if
++    dim originaldiscretization as ccoupleddiscretization, originalcache as object
++    set originaldiscretization = mdiscretization: set originalcache = moperatorcache
++    on error goto failed
++    set mautomaticexternal = progress
++    if not beginautomaticintegration(loads, loadpath, spec) then
++        set solvetarget = solvetargetfixed(loads, loadpath, spec, field, resultants, capturefields, acceptedstate, acceptedtrace, progress)
++        goto finished
++    end if
++    dim attempt as long, restart as boolean, result as cresultmeta, reason as string
++    for attempt = 1 to 8
++        mautomaticbudget.requireavailable
++        restart = false
++        if tryautomatictargetattempt(loads, loadpath, spec, field, resultants, capturefields, acceptedstate, acceptedtrace, progress, result, restart, reason) then
++            set solvetarget = result
++            goto finished
++        end if
++        if not restart then exit for
++        applyautomaticguide mautomaticobserver.suggestedguide
++        mautomaticrebuilds = mautomaticrebuilds + 1
++    next attempt
++    if len(reason) = 0 then reason = "Достигнут предел повторов уточнения квадратуры."
++    goto unresolved
++failed:
++    reason = err.description: err.clear
++unresolved:
++    erase field: erase resultants: set acceptedstate = nothing
++    dim meta as new cresultmeta
++    meta.setsolverfailure sfcnumericalfailure, rkdirectstate, "Точность автоматического интегрирования не подтверждена. " & reason, true
++    meta.diagnosticdetails = automaticintegrationdetails
++    set solvetarget = meta
++finished:
++    restoreautomaticintegration originaldiscretization, originalcache
++end function
++
++' готовит исходный план без рассчитанного поля и один общий бюджет всей операции.
++private function beginautomaticintegration(byval loads as csectionloadstate, byval loadpath as string, byval spec as cmaterialmodelspec) as boolean
++    if mautomaticactive then err.raise 5, "CCoupledSectionAnalysis", "Автоматический расчёт не допускает вложенного запуска."
++    set mautomaticbudget = new ccoupledwallbudget: mautomaticbudget.initialize mautomaticmaximumseconds
++    set mautomaticobserver = nothing: set mautomaticlastfields = nothing: set mautomaticlasttrace = nothing
++    mautomaticcontrolseconds = 0#: mautomaticrebuilds = 0: mautomaticchecks = 0: mautomaticverified = false: mautomaticratio = 0#
++    dim reason as string: set mautomaticpath = buildpath(loads, loadpath, reason)
++    if len(reason) > 0 then exit function
++    dim concrete as new ccoupledconcreteresponse, response as new ccoupledreinforcedresponse, models as object
++    dim fc as double, ft as double, meta as cresultmeta
++    set meta = prepareresponse(spec, concrete, response, fc, ft, models)
++    if meta.internalstatus <> rsunset then exit function
++    dim planner as new ccoupledadaptivequadrature
++    set mautomaticguide = planner.createinitialguide(moperators)
++    mautomaticactive = true
++    applyautomaticguide mautomaticguide
++    beginautomaticintegration = true
++end function
++
++' меняет только неизменяемую квадратуру; кэш другого плана исключается целиком, модели стали и материала не меняются.
++private sub applyautomaticguide(byval guide as ccoupledintegrationguide)
++    if guide is nothing then err.raise 5, "CCoupledSectionAnalysis", "Для повторного решения не получен план квадратуры."
++    dim prepared as new ccoupleddiscretization
++    prepared.initialize mdiscretization.spansx, mdiscretization.spansy, 5, true, mdiscretization.includeboundarypoints, guide
++    set mdiscretization = prepared: set mautomaticguide = guide
++    set moperatorcache = createobject("Scripting.Dictionary")
++end sub
++
++' возвращает исходную подготовку для следующего сочетания; последний фактический оператор остаётся доступен для вывода.
++private sub restoreautomaticintegration(byval original as ccoupleddiscretization, byval originalcache as object)
++    mautomaticactive = false
++    set mdiscretization = original: set moperatorcache = originalcache
++end sub
++
++' подключает наблюдение только после подготовки реального материала и текущего плана.
++private function automaticprogress(byval external as icoupledcontinuationprogress) as icoupledcontinuationprogress
++    if mautomaticactive then set automaticprogress = mautomaticobserver else set automaticprogress = external
++end function
++
++' сохраняет соответствующие друг другу поля и параметры выбранной попытки поиска.
++private sub keepautomatichistory(byval fields as collection, byval trace as ccoupledloadtrace)
++    if not mautomaticactive then exit sub
++    set mautomaticlastfields = fields: set mautomaticlasttrace = trace
++end sub
++
++' проверяет результат обычного поиска; сигнал уточнения не превращается в материальный отказ.
++private function tryautomaticcapacityattempt(byval loads as csectionloadstate, byval loadpath as string, byval spec as cmaterialmodelspec, _
++        byval initiallambda as double, byval maximumlambda as double, byval lambdatolerance as double, byval maxiterations as long, _
++        byref trace as ccoupledloadtrace, byval progress as icoupledcontinuationprogress, byval relativelambdatolerance as double, _
++        byref result as ccapacityresult, byref restart as boolean, byref reason as string) as boolean
++    on error goto stopped
++    set result = solvecapacityfixed(loads, loadpath, spec, initiallambda, maximumlambda, lambdatolerance, maxiterations, trace, progress, relativelambdatolerance)
++    if mautomaticobserver is nothing then
++        tryautomaticcapacityattempt = true
++        exit function
++    end if
++    if mautomaticlastfields is nothing then set mautomaticlastfields = mautomaticobserver.acceptedfields
++    if mautomaticlasttrace is nothing then set mautomaticlasttrace = mautomaticobserver.acceptedtrace
++    mautomaticobserver.verifyfinal mautomaticlastfields, mautomaticlasttrace
++    mautomaticverified = true: mautomaticratio = mautomaticobserver.maximumerrorratio
++    accountautomaticobserver
++    result.appendcoupledsearchdiagnostic automaticintegrationdetails
++    tryautomaticcapacityattempt = true
++    exit function
++stopped:
++    dim number as long: number = err.number: reason = err.description: err.clear
++    if not mautomaticobserver is nothing then
++        set mautomaticlastfields = mautomaticobserver.acceptedfields: set mautomaticlasttrace = mautomaticobserver.acceptedtrace
++        accountautomaticobserver
++        mautomaticratio = mautomaticobserver.maximumerrorratio
++    end if
++    restart = (number = vbobjecterror + 1875)
++end function
++
++' проверяет весь фактически принятый путь заданного сочетания, включая постоянную часть нагрузки.
++private function tryautomatictargetattempt(byval loads as csectionloadstate, byval loadpath as string, byval spec as cmaterialmodelspec, _
++        byref field() as double, byref resultants() as double, byval capturefields as boolean, _
++        byref state as csectionstateresult, byref trace as ccoupledloadtrace, byval progress as icoupledcontinuationprogress, _
++        byref result as cresultmeta, byref restart as boolean, byref reason as string) as boolean
++    on error goto stopped
++    set result = solvetargetfixed(loads, loadpath, spec, field, resultants, capturefields, state, trace, progress)
++    if mautomaticobserver is nothing then
++        tryautomatictargetattempt = true
++        exit function
++    end if
++    if mautomaticlastfields is nothing then set mautomaticlastfields = mautomaticobserver.acceptedfields
++    if mautomaticlasttrace is nothing then set mautomaticlasttrace = mautomaticobserver.acceptedtrace
++    mautomaticobserver.verifyfinal mautomaticlastfields, mautomaticlasttrace
++    mautomaticverified = true: mautomaticratio = mautomaticobserver.maximumerrorratio
++    accountautomaticobserver
++    result.diagnosticdetails = result.diagnosticdetails & " | " & automaticintegrationdetails
++    tryautomatictargetattempt = true
++    exit function
++stopped:
++    dim number as long: number = err.number: reason = err.description: err.clear
++    if not mautomaticobserver is nothing then
++        set mautomaticlastfields = mautomaticobserver.acceptedfields: set mautomaticlasttrace = mautomaticobserver.acceptedtrace
++        accountautomaticobserver
++        mautomaticratio = mautomaticobserver.maximumerrorratio
++    end if
++    restart = (number = vbobjecterror + 1875)
++end function
++
++' возвращает неподтверждённую точность как вычислительный результат, не выдавая дискретный предел за проверенную несущую способность.
++private function unresolvedautomaticcapacity(byval loadpath as string, byval reason as string) as ccapacityresult
++    dim meta as new cresultmeta, result as new ccapacityresult
++    meta.setsolverfailure sfcnumericalfailure, rkcapacity, "Точность автоматического интегрирования не подтверждена. " & reason, true
++    meta.diagnosticdetails = automaticintegrationdetails
++    result.initializecoupledunresolved meta, loadpath
++    set unresolvedautomaticcapacity = result
++end function
++
++' описывает фактические проверки и повторы текущего расчёта без подмены ими физического критерия предела.
++private function automaticintegrationdetails() as string
++    dim points as long
++    if not moperators is nothing then
++        dim point as long, x as double, y as double, weight as double
++        for point = 1 to moperators.concretepointcount
++            moperators.point point, x, y, weight
++            if weight > 0# then points = points + 1
++        next point
++    end if
++    automaticintegrationdetails = "Автоматическая квадратура: силовых точек " & cstr(points) & _
++        "; проверок " & cstr(mautomaticchecks) & "; повторов из нулевой истории " & cstr(mautomaticrebuilds) & _
++        "; индикатор/бюджет " & cstr(mautomaticratio) & "; окончательный контроль " & cstr(mautomaticverified) & "; контроль и подбор, с " & cstr(mautomaticcontrolseconds) & "."
++end function
++
++' -------------------- для тестов --------------------
++' передаёт фактически использованный оператор для согласованного экспорта численных доказательств.
++friend property get testactualoperators() as ccoupledelasticstate
++    set testactualoperators = moperators
++end property
++
++' -------------------- для тестов --------------------
++' передаёт последнюю выбранную или остановленную принятую историю без повторного решения.
++friend property get testautomaticfields() as collection
++    set testautomaticfields = mautomaticlastfields
++end property
++
++' -------------------- для тестов --------------------
++' передаёт параметры той же принятой истории для точной записи исходных шести усилий.
++friend property get testautomatictrace() as ccoupledloadtrace
++    set testautomatictrace = mautomaticlasttrace
++end property
++
++
++
++
++' добавляет только ещё не учтённые проверки каждой попытки, включая внутренний холодный повтор фиксированного решателя.
++private sub accountautomaticobserver()
++    if mautomaticobserver is nothing then exit sub
++    mautomaticchecks = mautomaticchecks + mautomaticobserver.checkcount - mautomaticrecordedchecks
++    mautomaticcontrolseconds = mautomaticcontrolseconds + mautomaticobserver.controlseconds - mautomaticrecordedseconds
++    mautomaticrecordedchecks = mautomaticobserver.checkcount: mautomaticrecordedseconds = mautomaticobserver.controlseconds
++end sub
++
++' -------------------- для тестов --------------------
++' передаёт именно использованный неизменяемый план для сохранения принятого префикса до возможной остановки.
++friend property get testactualintegrationguide() as ccoupledintegrationguide
++    set testactualintegrationguide = mautomaticguide
++end property--- a/modTestCoupledAutoRuntime
++++ b/modTestCoupledAutoRuntime
+@@ -0,0 +1,61 @@
++' ==========================================================================
++' для тестов: автоматическая квадратура в обычном секционном api
++' ==========================================================================
++' проверяет расчёт заданного сочетания через solvetarget с теми же материалами,
++' сравнивая фиксированное правило и автоматический цикл. книгу пользователя не меняет.
++
++' -------------------- для тестов --------------------
++' решает осевое сочетание штатными методами и проверяет отсутствие ненужных изменений упругого поля.
++public function runtestcoupledautoruntime(byval folder as string) as string
++    on error goto failed
++    dim geometry as cgeometryregion, mesh as new cfibermeshbuilder, builder as new csectionmodelbuilder, section as csectionmodel
++    set geometry = testfixturebox(300#, 500#): mesh.buildmesh geometry, 30#, 50#, cellgeometry:="Contour"
++    set section = builder.buildfromgenerated(mesh, nothing): geometry.buildcontours section.contours
++    section.addrebarelement -102#, 202#, 20#, geom_pi * 100#, "A400"
++    section.addrebarelement 102#, 202#, 20#, geom_pi * 100#, "A400"
++    section.addrebarelement 102#, -202#, 20#, geom_pi * 100#, "A400"
++    section.addrebarelement -102#, -202#, 20#, geom_pi * 100#, "A400"
++    dim layout as new ctransverserebarlayout: layout.addcontourgroup section, "TestAutoRuntimeHoop", "", 8#, 150#, 30#, "A240"
++    dim concrete as new cconcretematerialparameters, steel as new csteelmaterialparameters, provider as new cmaterialmodelprovider
++    concrete.initialize 30#, 3#, 30#, 3#, 30000#, 30000#, rbmc2:=15#
++    steel.initialize 350#, 400#, 350#, 400#, 200000#, 200000#, 0.018, 0.025
++    provider.testinitializefromparameters concrete, steel, "ThreeLine", "UseDiagram", "TwoLine", diagramextensionenabled:=false, plateauslopefactor:=0.0075
++    dim hoop as new ccoupledsteelmodel, grades as object, supplementary as object
++    hoop.initialize 200000#, 240#, 240#, 1500#, 1500#, 0.02, 0.02
++    set grades = createobject("Scripting.Dictionary"): grades.add "A240", hoop
++    set supplementary = createobject("Scripting.Dictionary"): supplementary.add "ULS(I)", grades
++    dim fixed as new ccoupledsectionanalysis, automatic as new ccoupledsectionanalysis, discretization as new ccoupleddiscretization
++    discretization.initialize 1, 1, 5, true, true
++    fixed.initialize section, layout, provider, 0.2, 0.12, 80#, 125#, 16# / 30#, 0.002, "A400", 30, supplementary, discretization:=discretization, concretelaw:="ASD"
++    automatic.initialize section, layout, provider, 0.2, 0.12, 80#, 125#, 16# / 30#, 0.002, "A400", 30, supplementary, discretization:=discretization, concretelaw:="ASD", automaticintegration:=true, automaticmaximumseconds:=20#
++    dim loads as new csectionloadstate, spec as new cmaterialmodelspec
++    loads.initialize -100000#, 0#, 0#, 0#, 0#: loads.setspatialcomponents 0#, 0#, 0#
++    spec.initialize "ULS(I)", "ThreeLine", "UseDiagram", "TwoLine"
++    dim fixedfield() as double, autofield() as double, fixedforces() as double, autoforces() as double
++    dim fixedmeta as cresultmeta, autometa as cresultmeta, trace as ccoupledloadtrace
++    set fixedmeta = fixed.solvetarget(loads, chrw$(&h3bb) & "*N", spec, fixedfield, fixedforces, acceptedtrace:=trace)
++    set autometa = automatic.solvetarget(loads, chrw$(&h3bb) & "*N", spec, autofield, autoforces, acceptedtrace:=trace)
++    dim passed as long
++    testrequireruntime ubound(fixedfield) = 60 and ubound(autofield) = 60, "Не найдено НДС заданного сочетания. " & autometa.resultcomment, passed
++    testrequireruntime fixedmeta.internalstatus = autometa.internalstatus and fixedmeta.resultcode = autometa.resultcode, "Изменён статус упругого сочетания.", passed
++    dim index as long
++    for index = 1 to 60: testrequireruntime abs(fixedfield(index) - autofield(index)) < 0.000000001, "Изменено упругое поле без необходимости уточнения.", passed: next index
++    for index = 1 to 6: testrequireruntime abs(fixedforces(index) - autoforces(index)) < 0.01, "Изменено подтверждённое усилие.", passed: next index
++    testrequireruntime abs(autoforces(1) + 100000#) < 200#, "Не подтверждена заданная осевая нагрузка.", passed
++    testrequireruntime instr(1, autometa.diagnosticdetails, "окончательный контроль True", vbtextcompare) > 0, "Не выполнен окончательный контроль истории.", passed
++    testrequireruntime not automatic.testautomaticfields is nothing, "Не сохранена фактическая история автоматического расчёта.", passed
++    dim operators as ccoupledelasticstate: set operators = automatic.testactualoperators
++    testrequireruntime operators.concretepointcount = 367 and operators.degreecount = 60, "Изменена достаточная исходная квадратура.", passed
++    testrequireruntime trace.count = automatic.testautomaticfields.count, "Не согласованы параметры фактически принятой истории.", passed
++    runtestcoupledautoruntime = "TOTAL_COUPLED_AUTO_RUNTIME: passed=" & cstr(passed) & "; failed=0; ordinary_SolveTarget=True"
++    exit function
++failed:
++    runtestcoupledautoruntime = "RUNTIME ERROR: " & err.source & " " & err.description
++end function
++
++' -------------------- для тестов --------------------
++' требует подтверждённое поле, нагрузку и окончательный контроль штатного api.
++private sub testrequireruntime(byval condition as boolean, byval reason as string, byref passed as long)
++    if not condition then err.raise 5, "modTestCoupledAutoRuntime", reason
++    passed = passed + 1
++end sub--- a/modTestSelectableMaterialCore
++++ b/modTestSelectableMaterialCore
+@@ -168,0 +169,7 @@
++    dim automatic as boolean: automatic = (len(dir$(folder & "\Input\AutomaticIntegration.flag")) > 0)
++    dim automaticseconds as double: automaticseconds = 155#
++    if len(dir$(folder & "\Input\AutomaticBudget.bin")) > 0 then
++        testinput = freefile: open folder & "\Input\AutomaticBudget.bin" for binary access read as #testinput
++        if lof(testinput) <> 8 then close #testinput: err.raise 5, , "Неверный размер AutomaticBudget.bin."
++        get #testinput, , automaticseconds: close #testinput
++    end if
+@@ -170 +177 @@
+-    analysis.initialize section, layout, provider, 0.2, 0.12, 80#, 125#, 16# / 30#, 0.002, "A400", 30, supplementary, discretization:=quadrature, concretelaw:="ASD", concretelimits:=testreadphysicallimits(folder)
++    analysis.initialize section, layout, provider, 0.2, 0.12, 80#, 125#, 16# / 30#, 0.002, "A400", 30, supplementary, discretization:=quadrature, concretelaw:="ASD", concretelimits:=testreadphysicallimits(folder), automaticintegration:=automatic, automaticmaximumseconds:=automaticseconds
+@@ -183 +190,2 @@
+-    physicalsettings = testreadphysicalsettings(folder): header = modtestasdfixtureoperators.testpreparefixtureoperators(section, layout, folder, 0.0001, 0.001)
++    physicalsettings = testreadphysicalsettings(folder)
++    if not automatic then header = modtestasdfixtureoperators.testpreparefixtureoperators(section, layout, folder, 0.0001, 0.001)
+@@ -198,2 +206,8 @@
+-        physicalobserver.testinitialize folder & "\Native\MainCapacityHistory.bin", header, pathoffset, direction
+-        set channel = physicalobserver
++        if not automatic then
++            physicalobserver.testinitialize folder & "\Native\MainCapacityHistory.bin", header, pathoffset, direction
++            set channel = physicalobserver
++        else
++            dim automaticobserver as new ccoupledautoprogresstest
++            automaticobserver.testinitialize analysis, folder, pathoffset, direction
++            set channel = automaticobserver
++        end if
+@@ -203,0 +218,17 @@
++    if automatic then
++        dim actualoperators as ccoupledelasticstate: set actualoperators = analysis.testactualoperators
++        dim actualarea as double, actuallength as double
++        actualoperators.copyresultantresidualscales actualarea, actuallength
++        redim header(1 to 8)
++        header(1) = actualoperators.degreecount: header(2) = actualoperators.pointcount: header(3) = actualoperators.concretepointcount
++        header(4) = actualarea: header(5) = actuallength: header(6) = 0.001: header(7) = 0.0001: header(8) = 0.001
++        testwritehardpreparedoperators actualoperators, folder & "\Native\MainCapacity.Operators.csv"
++        if not analysis.testautomaticfields is nothing then
++            if analysis.testautomaticfields.count > 0 then
++                set physicalobserver = new ccoupledmaterialprogresstest
++                physicalobserver.testinitialize folder & "\Native\MainCapacityHistory.bin", header, pathoffset, direction
++                set channel = physicalobserver
++                channel.report analysis.testautomaticfields, analysis.testautomatictrace, capacity.resultmeta
++            end if
++        end if
++    end if

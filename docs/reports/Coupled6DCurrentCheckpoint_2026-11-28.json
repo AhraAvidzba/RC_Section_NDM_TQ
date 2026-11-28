@@ -782,6 +782,1351 @@
     "timing_separates_diagnostic_export_from_solver": true,
     "whole_goal_completed": false
   },
+  "VBA_automatic_runtime": {
+    "all10_automatic_workflows_terminal": true,
+    "all_started_processes_terminal": true,
+    "cases": [
+      {
+        "actual_concrete_points": 367,
+        "actual_force_points": 25,
+        "actual_total_points": 387,
+        "actual_zero_weight_boundary_points": 342,
+        "analysis_prepare_seconds": 0.0078125,
+        "automatic_search_and_checks_seconds": 14.5234375,
+        "baseline": {
+          "force_points": 25,
+          "lambda_capacity": 4.934344442705094,
+          "seconds": 12.671875,
+          "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Qualified1374ASDLocalPeakRecovery_20261128\\Case01"
+        },
+        "capacity_difference_percent": 0.0,
+        "capacity_vector_N_Nmm": [
+          -4934344.442705094,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "case": "Auto_N_compression",
+        "cold_restarts": 0,
+        "confirmed_lower_lambda": 0.0,
+        "controller_reported_force_points": 25,
+        "diagnostic_operators_prepare_seconds": 0.0,
+        "diagnostic_output_seconds": 0.8359375,
+        "exception_reason": "",
+        "final_quadrature_verified": true,
+        "harness_seconds": 27.3718914,
+        "has_material_limit": false,
+        "has_ultimate": true,
+        "historical_comparison_not_controlled_AB": true,
+        "independent_native_checks_not_implied": true,
+        "indicator_to_budget": 0.0204149470469475,
+        "label": "N_compression",
+        "lambda_capacity": 4.934344442705094,
+        "limit_kind": 0,
+        "macro_seconds": 15.40625,
+        "maximum_seconds": 180,
+        "operator_export_complete": true,
+        "own_excel_absent": true,
+        "peak_accuracy": 0.048351443252072024,
+        "peak_lambda": 4.934344442705094,
+        "physical_result_is_model_branch_only": true,
+        "quadrature_checks": 6,
+        "returned_trace_states": 17,
+        "solver_seconds": 15.3515625,
+        "solver_status": "OK",
+        "solver_time_difference_percent": 21.146732429099877,
+        "source": "Runtime1396ASDAutomaticTable_20261128",
+        "workflow": "TERMINAL"
+      },
+      {
+        "actual_concrete_points": 367,
+        "actual_force_points": 25,
+        "actual_total_points": 387,
+        "actual_zero_weight_boundary_points": 342,
+        "analysis_prepare_seconds": 0.0078125,
+        "automatic_search_and_checks_seconds": 17.8359375,
+        "baseline": {
+          "force_points": 25,
+          "lambda_capacity": 1.0919210510077104,
+          "seconds": 11.5234375,
+          "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Qualified1374ASDLocalPeakRecovery_20261128\\Case06"
+        },
+        "capacity_difference_percent": 0.0,
+        "capacity_vector_N_Nmm": [
+          545960.5255038552,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "case": "Auto_N_tension",
+        "cold_restarts": 0,
+        "confirmed_lower_lambda": 0.0,
+        "controller_reported_force_points": 25,
+        "diagnostic_operators_prepare_seconds": 0.0,
+        "diagnostic_output_seconds": 0.90625,
+        "exception_reason": "",
+        "final_quadrature_verified": true,
+        "harness_seconds": 29.845747399999997,
+        "has_material_limit": true,
+        "has_ultimate": true,
+        "historical_comparison_not_controlled_AB": true,
+        "independent_native_checks_not_implied": true,
+        "indicator_to_budget": 0.724685259436409,
+        "label": "N_tension",
+        "lambda_capacity": 1.0919210510077104,
+        "limit_kind": 1,
+        "macro_seconds": 18.7890625,
+        "maximum_seconds": 180,
+        "operator_export_complete": true,
+        "own_excel_absent": true,
+        "peak_accuracy": 0.0,
+        "peak_lambda": 0.0,
+        "physical_result_is_model_branch_only": true,
+        "quadrature_checks": 10,
+        "returned_trace_states": 48,
+        "solver_seconds": 18.7421875,
+        "solver_status": "OK",
+        "solver_time_difference_percent": 62.64406779661016,
+        "source": "Runtime1396ASDAutomaticTable_20261128",
+        "workflow": "TERMINAL"
+      },
+      {
+        "actual_concrete_points": 494,
+        "actual_force_points": 152,
+        "actual_total_points": 514,
+        "actual_zero_weight_boundary_points": 342,
+        "analysis_prepare_seconds": 0.0078125,
+        "automatic_search_and_checks_seconds": 170.015625,
+        "baseline": {
+          "force_points": 225,
+          "lambda_capacity": 1.1884898141785982,
+          "seconds": 63.8828125,
+          "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Qualified1374ASDLocalPeakRecovery_20261128\\Case07"
+        },
+        "capacity_vector_N_Nmm": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "case": "Auto_Mx_positive",
+        "cold_restarts": 6,
+        "confirmed_lower_lambda": 0.0,
+        "controller_reported_force_points": 152,
+        "diagnostic_operators_prepare_seconds": 0.0,
+        "diagnostic_output_seconds": 1.015625,
+        "exception_reason": "",
+        "final_quadrature_verified": false,
+        "harness_seconds": 180.6385995,
+        "has_material_limit": false,
+        "has_ultimate": false,
+        "independent_native_checks_not_implied": true,
+        "indicator_to_budget": 0.581412137169206,
+        "label": "Mx_positive",
+        "lambda_capacity": 0.0,
+        "limit_kind": 0,
+        "macro_seconds": 171.0625,
+        "maximum_seconds": 180,
+        "operator_export_complete": true,
+        "own_excel_absent": true,
+        "peak_accuracy": 0.0,
+        "peak_lambda": 0.0,
+        "physical_result_is_model_branch_only": true,
+        "quadrature_checks": 23,
+        "returned_trace_states": 2,
+        "solver_seconds": 171.03125,
+        "solver_status": "NumFail",
+        "source": "Runtime1396ASDAutomaticTable_20261128",
+        "workflow": "TIMEOUT"
+      },
+      {
+        "baseline": {
+          "force_points": 225,
+          "lambda_capacity": 1.1884898140338662,
+          "seconds": 69.25,
+          "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Qualified1374ASDLocalPeakRecovery_20261128\\Case02"
+        },
+        "case": "Auto_Mx_negative",
+        "exception_reason": "",
+        "harness_seconds": 181.0842896,
+        "has_ultimate": false,
+        "independent_native_checks_not_implied": true,
+        "label": "Mx_negative",
+        "maximum_seconds": 180,
+        "operator_export_complete": false,
+        "own_excel_absent": true,
+        "solver_status": "NO_FINAL_PACKET",
+        "source": "Runtime1396ASDAutomaticTable_20261128",
+        "workflow": "TIMEOUT"
+      },
+      {
+        "baseline": {
+          "force_points": 225,
+          "lambda_capacity": 0.6941799717118411,
+          "seconds": 90.671875,
+          "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Save1375ASDExactAcceptedHistory_20261128\\Case03"
+        },
+        "case": "Auto_My_positive",
+        "exception_reason": "",
+        "harness_seconds": 181.2420665,
+        "has_ultimate": false,
+        "independent_native_checks_not_implied": true,
+        "label": "My_positive",
+        "maximum_seconds": 180,
+        "own_excel_absent": true,
+        "solver_status": "NO_FINAL_PACKET",
+        "source": "Runtime1396ASDAutomaticTable_20261128",
+        "workflow": "TIMEOUT"
+      },
+      {
+        "baseline": {
+          "force_points": 225,
+          "lambda_capacity": 0.6941947561571741,
+          "seconds": 78.15625,
+          "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Qualified1374ASDLocalPeakRecovery_20261128\\Case08"
+        },
+        "case": "Auto_My_negative",
+        "exception_reason": "",
+        "harness_seconds": 181.1184735,
+        "has_ultimate": false,
+        "independent_native_checks_not_implied": true,
+        "label": "My_negative",
+        "maximum_seconds": 180,
+        "own_excel_absent": true,
+        "solver_status": "NO_FINAL_PACKET",
+        "source": "Runtime1396ASDAutomaticTable_20261128",
+        "workflow": "TIMEOUT"
+      },
+      {
+        "baseline": {
+          "force_points": 100,
+          "lambda_capacity": 4.95857626259788,
+          "seconds": 33.7734375,
+          "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Save1375ASDExactAcceptedHistory_20261128\\Case04"
+        },
+        "case": "Auto_T_positive",
+        "exception_reason": "",
+        "harness_seconds": 181.0002867,
+        "has_ultimate": false,
+        "independent_native_checks_not_implied": true,
+        "label": "T_positive",
+        "maximum_seconds": 180,
+        "own_excel_absent": true,
+        "solver_status": "NO_FINAL_PACKET",
+        "source": "Runtime1396ASDAutomaticTable_20261128",
+        "workflow": "TIMEOUT"
+      },
+      {
+        "baseline": {
+          "force_points": 100,
+          "lambda_capacity": 4.95857626259788,
+          "seconds": 36.609375,
+          "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Save1375ASDExactAcceptedHistory_20261128\\Case09"
+        },
+        "case": "Auto_T_negative",
+        "exception_reason": "",
+        "harness_seconds": 181.074798,
+        "has_ultimate": false,
+        "independent_native_checks_not_implied": true,
+        "label": "T_negative",
+        "maximum_seconds": 180,
+        "own_excel_absent": true,
+        "solver_status": "NO_FINAL_PACKET",
+        "source": "Runtime1396ASDAutomaticTable_20261128",
+        "workflow": "TIMEOUT"
+      },
+      {
+        "actual_concrete_points": 367,
+        "actual_force_points": 25,
+        "actual_total_points": 387,
+        "actual_zero_weight_boundary_points": 342,
+        "analysis_prepare_seconds": 0.0,
+        "automatic_search_and_checks_seconds": 7.0859375,
+        "baseline": {
+          "force_points": 25,
+          "lambda_capacity": 5.236818924709049,
+          "seconds": 6.296875,
+          "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Qualified1374ASDLocalPeakRecovery_20261128\\Case05"
+        },
+        "capacity_difference_percent": 0.0,
+        "capacity_vector_N_Nmm": [
+          -2618409.4623545245,
+          -261840946.23545247,
+          78552283.87063573,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "case": "Auto_NM",
+        "cold_restarts": 0,
+        "confirmed_lower_lambda": 0.0,
+        "controller_reported_force_points": 25,
+        "diagnostic_operators_prepare_seconds": 0.0,
+        "diagnostic_output_seconds": 0.84375,
+        "exception_reason": "",
+        "final_quadrature_verified": true,
+        "harness_seconds": 21.7164877,
+        "has_material_limit": true,
+        "has_ultimate": true,
+        "historical_comparison_not_controlled_AB": true,
+        "independent_native_checks_not_implied": true,
+        "indicator_to_budget": 0.902777282576107,
+        "label": "NM",
+        "lambda_capacity": 5.236818924709049,
+        "limit_kind": 2,
+        "macro_seconds": 7.96875,
+        "maximum_seconds": 180,
+        "operator_export_complete": true,
+        "own_excel_absent": true,
+        "peak_accuracy": 0.0,
+        "peak_lambda": 0.0,
+        "physical_result_is_model_branch_only": true,
+        "quadrature_checks": 5,
+        "returned_trace_states": 22,
+        "solver_seconds": 7.9296875,
+        "solver_status": "OK",
+        "solver_time_difference_percent": 25.93052109181142,
+        "source": "Runtime1396ASDAutomaticTable_20261128",
+        "workflow": "TERMINAL"
+      },
+      {
+        "actual_concrete_points": 377,
+        "actual_force_points": 35,
+        "actual_total_points": 397,
+        "actual_zero_weight_boundary_points": 342,
+        "analysis_prepare_seconds": 0.0,
+        "automatic_search_and_checks_seconds": 17.5078125,
+        "baseline": {
+          "force_points": 25,
+          "lambda_capacity": 5.203388777094462,
+          "seconds": 5.5234375,
+          "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Save1375ASDExactAcceptedHistory_20261128\\Case10"
+        },
+        "capacity_difference_percent": -0.10871314795890541,
+        "capacity_vector_N_Nmm": [
+          -2598866.0046771714,
+          -259886600.4677171,
+          77965980.14031513,
+          25988660.046771713,
+          0.0,
+          0.0
+        ],
+        "case": "Auto_NMT",
+        "cold_restarts": 1,
+        "confirmed_lower_lambda": 0.0,
+        "controller_reported_force_points": 35,
+        "diagnostic_operators_prepare_seconds": 0.0,
+        "diagnostic_output_seconds": 0.7890625,
+        "exception_reason": "",
+        "final_quadrature_verified": true,
+        "harness_seconds": 31.0987078,
+        "has_material_limit": true,
+        "has_ultimate": true,
+        "historical_comparison_not_controlled_AB": true,
+        "independent_native_checks_not_implied": true,
+        "indicator_to_budget": 0.490483389869572,
+        "label": "NMT",
+        "lambda_capacity": 5.197732009354342,
+        "limit_kind": 2,
+        "macro_seconds": 18.3203125,
+        "maximum_seconds": 180,
+        "operator_export_complete": true,
+        "own_excel_absent": true,
+        "peak_accuracy": 0.0,
+        "peak_lambda": 0.0,
+        "physical_result_is_model_branch_only": true,
+        "quadrature_checks": 10,
+        "returned_trace_states": 22,
+        "solver_seconds": 18.2890625,
+        "solver_status": "OK",
+        "solver_time_difference_percent": 231.11739745403113,
+        "source": "Runtime1394ASDAutoCapacityCapture_20261128",
+        "workflow": "TERMINAL"
+      }
+    ],
+    "diagnostic_followup": {
+      "all_own_Excel_closed": true,
+      "cases": {
+        "AutoExpiry": {
+          "accepted_attempts": [],
+          "actual_force_points": 25,
+          "cold_restarts": 0,
+          "diagnostic_seconds": 0.9921875,
+          "final_quadrature_verified": false,
+          "has_ultimate": false,
+          "quadrature_checks": 0,
+          "quadrature_control_seconds": 0.0,
+          "returned_states": 0,
+          "status": "NumFail",
+          "time_expiry_not_physical_failure": true
+        },
+        "Auto_Mx_profile": {
+          "accepted_attempts": [
+            {
+              "accepted_states": 2,
+              "concrete_points": 367,
+              "exact_plan_sha256": "4AD1101E2DCDF51A3E3F0035D38C634D8FB408419AF0B7C60A483CF5B3FA3962",
+              "folder": "AutomaticAttempt001",
+              "total_points": 387
+            },
+            {
+              "accepted_states": 5,
+              "concrete_points": 374,
+              "exact_plan_sha256": "C01CF7929E2561DDC3681F2AF2B07BA8BB5CDDC5ABCEB3EA577FCD3FD97CFBB5",
+              "folder": "AutomaticAttempt002",
+              "total_points": 394
+            },
+            {
+              "accepted_states": 9,
+              "concrete_points": 390,
+              "exact_plan_sha256": "96D75982EC5FD28E1068B11D0952BF04635A9B59F1A44AE9418E1FAF736C05C6",
+              "folder": "AutomaticAttempt003",
+              "total_points": 410
+            },
+            {
+              "accepted_states": 13,
+              "concrete_points": 414,
+              "exact_plan_sha256": "D3C040CDC32D39DC317B72FB0343459DE36E8CB32C98C98BC5CE692B244157EC",
+              "folder": "AutomaticAttempt004",
+              "total_points": 434
+            },
+            {
+              "accepted_states": 26,
+              "concrete_points": 430,
+              "exact_plan_sha256": "B881C9C98C9C67FE640FA33066E087B5692770960CB6B844157109229D6490B2",
+              "folder": "AutomaticAttempt005",
+              "total_points": 450
+            },
+            {
+              "accepted_states": 36,
+              "concrete_points": 470,
+              "exact_plan_sha256": "E7C1A3B94ED82A5098AF1A2F29D6BA5E75E4A61F0FDE72E2F84A95B6BA079D53",
+              "folder": "AutomaticAttempt006",
+              "total_points": 490
+            }
+          ],
+          "actual_force_points": 128,
+          "cold_restarts": 5,
+          "diagnostic_seconds": 156.2421875,
+          "final_quadrature_verified": false,
+          "has_ultimate": false,
+          "quadrature_checks": 20,
+          "quadrature_control_seconds": 63.484375,
+          "returned_states": 36,
+          "status": "NumFail"
+        }
+      },
+      "fixed_NMT25_all_payloads_exact_except_elapsed": true,
+      "fixed_payload_sha256": {
+        "MainCapacity.Operators.csv": "3A4FAB034A2A3EE4FD579D5AD9212C39B0070B079E9B6B22BC2DE3DD243452E3",
+        "MainCapacity.txt": "972888A3DD167C39FC7C1F455043CB5090CF351401192E5A601D38A870F802D1",
+        "MainCapacityHistory.bin": "A37F762B983E4B1343FB74B26722F2F33B651D7467DEE000B35F4BF79D8A4316",
+        "MaterialLimit.bin": "CB77F77391D586A6FDAB9E447993C9D4803041EB637ABDA8C28103F16A6FB825"
+      },
+      "no_full_product_acceptance": true,
+      "whole_goal_completed": false
+    },
+    "historical_not_controlled_AB": true,
+    "independent_upper_or_peak_verification_not_implied": true,
+    "latest_compiled_private_book": {
+      "actual_components": 289,
+      "added_components": [
+        "CCoupledAutoProgressTest"
+      ],
+      "changed_components": [
+        "CCoupledAutoProgressTest",
+        "CCoupledNewtonSolver",
+        "CCoupledQuadratureProgress",
+        "CCoupledSectionAnalysis",
+        "modTestSelectableMaterialCore"
+      ],
+      "changed_components_exact": true,
+      "connected_backend_still_requires_numerical_acceptance": true,
+      "public_book_unchanged": true,
+      "runtime_automatic_selection_not_yet_connected": false,
+      "saved_book_sha256": "EB7FC1F6A35FD183FEF32AAE0A34BEEDD12BFD9EC246699EF30DDCC6EFE81122",
+      "source_match_does_not_prove_numerical_or_normative_acceptance": true,
+      "unchanged_components_exact": 284,
+      "whole_goal_completed": false
+    },
+    "native_verification_must_be_read_separately": true,
+    "no_full_product_or_normative_acceptance": true,
+    "ordinary_private_SolveTarget_assertions": 73,
+    "other_saved_history_checks_including_explicit_skips": {
+      "AllPassed": false,
+      "Cases": [
+        {
+          "Case": "Auto_N_compression",
+          "ExitCode": 0,
+          "Label": "N_compression",
+          "NoNewEquilibriumSolve": true,
+          "Passed": true,
+          "ProofRoot": "Verify1399ASDAutomaticHistories_20261128/Auto_N_compression",
+          "Skipped": false,
+          "Source": "Runtime1396ASDAutomaticTable_20261128"
+        },
+        {
+          "Case": "Auto_N_tension",
+          "ExitCode": 0,
+          "Label": "N_tension",
+          "NoNewEquilibriumSolve": true,
+          "Passed": true,
+          "ProofRoot": "Verify1399ASDAutomaticHistories_20261128/Auto_N_tension",
+          "Skipped": false,
+          "Source": "Runtime1396ASDAutomaticTable_20261128"
+        },
+        {
+          "Case": "Auto_Mx_positive",
+          "ExitCode": 0,
+          "Label": "Mx_positive",
+          "NoNewEquilibriumSolve": true,
+          "Passed": true,
+          "ProofRoot": "Verify1399ASDAutomaticHistories_20261128/Auto_Mx_positive",
+          "Skipped": false,
+          "Source": "Runtime1396ASDAutomaticTable_20261128"
+        },
+        {
+          "Case": "Auto_Mx_negative",
+          "Label": "Mx_negative",
+          "Passed": false,
+          "Reason": "Не сохранены согласованные история и операторы.",
+          "Skipped": true,
+          "Source": "Runtime1396ASDAutomaticTable_20261128"
+        },
+        {
+          "Case": "Auto_My_positive",
+          "Label": "My_positive",
+          "Passed": false,
+          "Reason": "Не сохранены согласованные история и операторы.",
+          "Skipped": true,
+          "Source": "Runtime1396ASDAutomaticTable_20261128"
+        },
+        {
+          "Case": "Auto_My_negative",
+          "Label": "My_negative",
+          "Passed": false,
+          "Reason": "Не сохранены согласованные история и операторы.",
+          "Skipped": true,
+          "Source": "Runtime1396ASDAutomaticTable_20261128"
+        },
+        {
+          "Case": "Auto_T_positive",
+          "Label": "T_positive",
+          "Passed": false,
+          "Reason": "Не сохранены согласованные история и операторы.",
+          "Skipped": true,
+          "Source": "Runtime1396ASDAutomaticTable_20261128"
+        },
+        {
+          "Case": "Auto_T_negative",
+          "Label": "T_negative",
+          "Passed": false,
+          "Reason": "Не сохранены согласованные история и операторы.",
+          "Skipped": true,
+          "Source": "Runtime1396ASDAutomaticTable_20261128"
+        },
+        {
+          "Case": "Auto_NM",
+          "ExitCode": 0,
+          "Label": "NM",
+          "NoNewEquilibriumSolve": true,
+          "Passed": true,
+          "ProofRoot": "Verify1399ASDAutomaticHistories_20261128/Auto_NM",
+          "Skipped": false,
+          "Source": "Runtime1396ASDAutomaticTable_20261128"
+        }
+      ],
+      "MaximumWorkerSeconds": 30,
+      "NoFullProductAcceptance": true,
+      "NoNewEquilibriumSolve": true,
+      "Stage": "TERMINAL"
+    },
+    "performance_is_diagnostic_not_full_Results_runtime": true,
+    "private_SolveTarget_and_SolveCapacity_connected": true,
+    "profile_saved_states_native_verified": {
+      "accepted_states": 36,
+      "all470_concrete_points_all3_stations_whole_history_limits_checked_by_native_maximum": true,
+      "all60_equations_and_six_forces_native_verified": true,
+      "last_lambda": 1.1655735152012807,
+      "maximum_compression_history_utilization": 0.619479020857062,
+      "maximum_lambda": 1.1655735152012807,
+      "maximum_residual_MPa": 0.0024177952430552143,
+      "maximum_steel_utilization": 0.7593177577970786,
+      "native_single_update_not_closed": true,
+      "physical_upper_or_peak_verification_still_required": true,
+      "records": [
+        {
+          "actual_resultants_N_Nmm": [
+            0.026152625341865132,
+            24999996.776596475,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "errors_MPa": [
+            4.99814058171099e-07,
+            2.2234614865425384e-17,
+            1.7435083561243405e-07,
+            0.0
+          ],
+          "lambda_value": 0.25,
+          "offset_fraction": 1.0,
+          "original_bound_MPa": 0.000735179944972255,
+          "state": 1,
+          "steel_utilization": 0.002744975193026534
+        },
+        {
+          "actual_resultants_N_Nmm": [
+            162.45949399418777,
+            50032812.869990185,
+            -2.3283064365386963e-09,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "errors_MPa": [
+            0.0010830632932943307,
+            3.8116482626443515e-17,
+            0.0010830632932945841,
+            0.0
+          ],
+          "lambda_value": 0.5,
+          "offset_fraction": 1.0,
+          "original_bound_MPa": 0.00137035988994451,
+          "state": 2,
+          "steel_utilization": 0.005643432204881664
+        },
+        {
+          "actual_resultants_N_Nmm": [
+            17.676702884124353,
+            56738516.67749794,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "errors_MPa": [
+            0.00011784468589539694,
+            2.8587361969832636e-17,
+            0.00011784468589416223,
+            0.0
+          ],
+          "lambda_value": 0.5673504651753274,
+          "offset_fraction": 1.0,
+          "original_bound_MPa": 0.0015414785490001908,
+          "state": 3,
+          "steel_utilization": 0.00675826013379318
+        },
+        {
+          "actual_resultants_N_Nmm": [
+            15.38006692447749,
+            61157150.33671597,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "errors_MPa": [
+            0.00010253377949610474,
+            3.176373552203626e-17,
+            0.00010253377949651649,
+            0.0
+          ],
+          "lambda_value": 0.6115530340024992,
+          "offset_fraction": 1.0,
+          "original_bound_MPa": 0.0016537848899412918,
+          "state": 4,
+          "steel_utilization": 0.007838351027838484
+        },
+        {
+          "actual_resultants_N_Nmm": [
+            0.3448202163278751,
+            63802803.67739011,
+            -4.656612873077393e-10,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "errors_MPa": [
+            2.2988014422492325e-06,
+            1.9058241313221758e-17,
+            2.2988014421858317e-06,
+            0.0
+          ],
+          "lambda_value": 0.638027320683734,
+          "offset_fraction": 1.0,
+          "original_bound_MPa": 0.001721048633770758,
+          "state": 5,
+          "steel_utilization": 0.01062133923510144
+        },
+        {
+          "actual_resultants_N_Nmm": [
+            1.002350152130731,
+            64196662.91552956,
+            4.656612873077393e-10,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "errors_MPa": [
+            6.6823343490662705e-06,
+            1.0799670077492329e-16,
+            6.6823343475382e-06,
+            0.0
+          ],
+          "lambda_value": 0.6419644221129497,
+          "offset_fraction": 1.0,
+          "original_bound_MPa": 0.0017310517052473956,
+          "state": 6,
+          "steel_utilization": 0.013901368879966026
+        },
+        {
+          "actual_resultants_N_Nmm": [
+            -0.012811775105504353,
+            64162928.51760335,
+            -4.656612873077393e-10,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "errors_MPa": [
+            4.980560887448009e-07,
+            1.1434944787933055e-16,
+            8.54118340366956e-08,
+            0.0
+          ],
+          "lambda_value": 0.641629304584566,
+          "offset_fraction": 1.0,
+          "original_bound_MPa": 0.0017302002655144434,
+          "state": 7,
+          "steel_utilization": 0.01621531285680384
+        },
+        {
+          "actual_resultants_N_Nmm": [
+            0.14081090679832187,
+            64136427.817813754,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "errors_MPa": [
+            9.38739377668381e-07,
+            1.3976043629695956e-16,
+            9.387393786554782e-07,
+            0.0
+          ],
+          "lambda_value": 0.641363914075071,
+          "offset_fraction": 1.0,
+          "original_bound_MPa": 0.0017295259825975747,
+          "state": 8,
+          "steel_utilization": 0.01857327069869495
+        },
+        {
+          "actual_resultants_N_Nmm": [
+            41.4445915043228,
+            64034836.32760396,
+            -9.313225746154785e-10,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "errors_MPa": [
+            0.00027629727669449316,
+            1.0164395367051604e-16,
+            0.00027629727669548505,
+            0.0
+          ],
+          "lambda_value": 0.6403126758066664,
+          "offset_fraction": 1.0,
+          "original_bound_MPa": 0.0017268550807356627,
+          "state": 9,
+          "steel_utilization": 0.019586924688861564
+        },
+        {
+          "actual_resultants_N_Nmm": [
+            30.200468652446872,
+            64080574.84700258,
+            -1.3969838619232178e-09,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "errors_MPa": [
+            0.00020133645768264318,
+            7.623296525288703e-17,
+            0.00020133645768297896,
+            0.0
+          ],
+          "lambda_value": 0.6407832858527921,
+          "offset_fraction": 1.0,
+          "original_bound_MPa": 0.001728050768988469,
+          "state": 10,
+          "steel_utilization": 0.020840093260871228
+        },
+        {
+          "actual_resultants_N_Nmm": [
+            -0.0221096519170203,
+            64287292.09730074,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "errors_MPa": [
+            3.8403286986811487e-07,
+            1.5246593050577406e-16,
+            1.4739767944680187e-07,
+            0.0
+          ],
+          "lambda_value": 0.6428729582912093,
+          "offset_fraction": 1.0,
+          "original_bound_MPa": 0.0017333600410862444,
+          "state": 11,
+          "steel_utilization": 0.02240241282884333
+        },
+        {
+          "actual_resultants_N_Nmm": [
+            64.61790111042771,
+            64423730.18710532,
+            4.6566128730773926e-09,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "errors_MPa": [
+            0.0004307860074031158,
+            2.541098841762901e-16,
+            0.00043078600740285096,
+            0.0
+          ],
+          "lambda_value": 0.6442008373806506,
+          "offset_fraction": 1.0,
+          "original_bound_MPa": 0.001736733809754089,
+          "state": 12,
+          "steel_utilization": 0.02440988241747997
+        },
+        {
+          "actual_resultants_N_Nmm": [
+            -0.016600647382688294,
+            64995135.86417946,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "errors_MPa": [
+            1.1898880237205037e-06,
+            1.3976043629695956e-16,
+            1.1067098255125518e-07,
+            0.0
+          ],
+          "lambda_value": 0.6499513904271021,
+          "offset_fraction": 1.0,
+          "original_bound_MPa": 0.0017513443536245094,
+          "state": 13,
+          "steel_utilization": 0.026895792025342306
+        },
+        {
+          "actual_resultants_N_Nmm": [
+            0.3035045767749125,
+            65957116.602486506,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "errors_MPa": [
+            2.5892725008959734e-06,
+            5.082197683525802e-17,
+            2.023363845166081e-06,
+            0.0
+          ],
+          "lambda_value": 0.659571285900053,
+          "offset_fraction": 1.0,
+          "original_bound_MPa": 0.0017757858123331005,
+          "state": 14,
+          "steel_utilization": 0.03003225639608505
+        },
+        {
+          "actual_resultants_N_Nmm": [
+            97.188679955031,
+            67787869.18603674,
+            -2.1420419216156006e-08,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "errors_MPa": [
+            0.0006479245330333022,
+            1.2705494208814505e-16,
+            0.0006479245330335394,
+            0.0
+          ],
+          "lambda_value": 0.6778623907703878,
+          "offset_fraction": 1.0,
+          "original_bound_MPa": 0.0018222583842731844,
+          "state": 15,
+          "steel_utilization": 0.033920726073769204
+        },
+        {
+          "actual_resultants_N_Nmm": [
+            158.31495408655917,
+            70553640.9705616,
+            4.6566128730773926e-09,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "errors_MPa": [
+            0.001055433027242045,
+            1.7787691892340307e-16,
+            0.0010554330272437267,
+            0.0
+          ],
+          "lambda_value": 0.7055157511716917,
+          "offset_fraction": 1.0,
+          "original_bound_MPa": 0.0018925178240251771,
+          "state": 16,
+          "steel_utilization": 0.03884273740199751
+        },
+        {
+          "actual_resultants_N_Nmm": [
+            97.982508861426,
+            75150355.22959092,
+            -1.6763806343078613e-08,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "errors_MPa": [
+            0.0006532167257442635,
+            4.0657581468206416e-16,
+            0.0006532167257428394,
+            0.0
+          ],
+          "lambda_value": 0.7515233490544528,
+          "offset_fraction": 1.0,
+          "original_bound_MPa": 0.0020094102379910883,
+          "state": 17,
+          "steel_utilization": 0.04488311517988779
+        },
+        {
+          "actual_resultants_N_Nmm": [
+            152.9376913529428,
+            81777876.04941493,
+            5.029141902923584e-08,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "errors_MPa": [
+            0.0010195846090187404,
+            7.623296525288703e-17,
+            0.0010195846090196178,
+            0.0
+          ],
+          "lambda_value": 0.8178302954889783,
+          "offset_fraction": 1.0,
+          "original_bound_MPa": 0.002177877608341329,
+          "state": 18,
+          "steel_utilization": 0.05245588123834259
+        },
+        {
+          "actual_resultants_N_Nmm": [
+            62.8940117460742,
+            91284174.1651037,
+            -2.2351741790771484e-08,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "errors_MPa": [
+            0.00041929341163998084,
+            5.082197683525802e-17,
+            0.00041929341164049426,
+            0.0
+          ],
+          "lambda_value": 0.912852570150333,
+          "offset_fraction": 1.0,
+          "original_bound_MPa": 0.0024193025811034803,
+          "state": 19,
+          "steel_utilization": 0.061798698279871944
+        },
+        {
+          "actual_resultants_N_Nmm": [
+            65.76477940118849,
+            104202343.32907233,
+            -9.313225746154785e-09,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "errors_MPa": [
+            0.00043843186267355453,
+            1.5246593050577406e-16,
+            0.0004384318626745895,
+            0.0
+          ],
+          "lambda_value": 1.0420555466237897,
+          "offset_fraction": 1.0,
+          "original_bound_MPa": 0.002747571139050127,
+          "state": 20,
+          "steel_utilization": 0.07339508947036238
+        },
+        {
+          "actual_resultants_N_Nmm": [
+            -0.3028597637649,
+            111230063.34760508,
+            3.725290298461914e-09,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "errors_MPa": [
+            2.487043379610348e-05,
+            2.0328790734103208e-16,
+            2.019065091765998e-06,
+            0.0
+          ],
+          "lambda_value": 1.1123002345200033,
+          "offset_fraction": 1.0,
+          "original_bound_MPa": 0.0029260432070201676,
+          "state": 21,
+          "steel_utilization": 0.08864637815443675
+        },
+        {
+          "actual_resultants_N_Nmm": [
+            -362.66928645816193,
+            110919320.96301058,
+            3.725290298461914e-09,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "errors_MPa": [
+            0.0024177952430552143,
+            1.5246593050577406e-16,
+            0.0024177952430544107,
+            0.0
+          ],
+          "lambda_value": 1.1086809156711799,
+          "offset_fraction": 1.0,
+          "original_bound_MPa": 0.0029168475320312374,
+          "state": 22,
+          "steel_utilization": 0.09627202249647394
+        },
+        {
+          "actual_resultants_N_Nmm": [
+            1.0977891414514716,
+            110466026.08239666,
+            3.725290298461914e-09,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "errors_MPa": [
+            7.3185942764820554e-06,
+            1.0164395367051604e-16,
+            7.318594276343137e-06,
+            0.0
+          ],
+          "lambda_value": 1.1046616627503396,
+          "offset_fraction": 1.0,
+          "original_bound_MPa": 0.0029066357366348814,
+          "state": 23,
+          "steel_utilization": 0.10389766683851112
+        },
+        {
+          "actual_resultants_N_Nmm": [
+            0.6373216267897703,
+            110219607.37860696,
+            1.862645149230957e-09,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "errors_MPa": [
+            4.248810844870404e-06,
+            2.0328790734103208e-16,
+            4.248810845265132e-06,
+            0.0
+          ],
+          "lambda_value": 1.1021968474579313,
+          "offset_fraction": 1.0,
+          "original_bound_MPa": 0.002900373331667687,
+          "state": 24,
+          "steel_utilization": 0.11342972226605762
+        },
+        {
+          "actual_resultants_N_Nmm": [
+            2.810419790680541,
+            109930240.92437497,
+            -5.587935447692871e-09,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "errors_MPa": [
+            1.8736131937736552e-05,
+            1.5246593050577406e-16,
+            1.8736131937870255e-05,
+            0.0
+          ],
+          "lambda_value": 1.0993061470243044,
+          "offset_fraction": 1.0,
+          "original_bound_MPa": 0.002893028871898237,
+          "state": 25,
+          "steel_utilization": 0.12534479155049072
+        },
+        {
+          "actual_resultants_N_Nmm": [
+            0.11318326467561235,
+            109781315.70313759,
+            1.862645149230957e-09,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "errors_MPa": [
+            4.294251259044903e-06,
+            2.0328790734103208e-16,
+            7.545550978374149e-07,
+            0.0
+          ],
+          "lambda_value": 1.0978133459842567,
+          "offset_fraction": 1.0,
+          "original_bound_MPa": 0.0028892360827683494,
+          "state": 26,
+          "steel_utilization": 0.14023862815603214
+        },
+        {
+          "actual_resultants_N_Nmm": [
+            1.0797349136082914,
+            109697412.54532622,
+            1.862645149230957e-08,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "errors_MPa": [
+            0.0007908617907261392,
+            2.0328790734103208e-16,
+            7.198232757388603e-06,
+            0.0
+          ],
+          "lambda_value": 1.0969758480939804,
+          "offset_fraction": 1.0,
+          "original_bound_MPa": 0.0028871082353129087,
+          "state": 27,
+          "steel_utilization": 0.15885592391295889
+        },
+        {
+          "actual_resultants_N_Nmm": [
+            -1.3090316808856102,
+            109712634.12979063,
+            2.7939677238464355e-08,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "errors_MPa": [
+            0.0005717951927418215,
+            1.0164395367051604e-16,
+            9.667389832633765e-06,
+            0.0
+          ],
+          "lambda_value": 1.0971225363171646,
+          "offset_fraction": 1.0,
+          "original_bound_MPa": 0.0028874809289830294,
+          "state": 28,
+          "steel_utilization": 0.1821275436091173
+        },
+        {
+          "actual_resultants_N_Nmm": [
+            -26.15891295175256,
+            109867924.6167084,
+            -9.313225746154785e-09,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "errors_MPa": [
+            0.00044683933517192205,
+            2.0328790734103208e-16,
+            0.00017439275301168355,
+            0.0
+          ],
+          "lambda_value": 1.098613863702733,
+          "offset_fraction": 1.0,
+          "original_bound_MPa": 0.0028912699739698333,
+          "state": 29,
+          "steel_utilization": 0.21121706822931532
+        },
+        {
+          "actual_resultants_N_Nmm": [
+            -9.568561756594947,
+            110176360.97905137,
+            1.4901161193847656e-08,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "errors_MPa": [
+            6.379041171063051e-05,
+            8.131516293641283e-16,
+            6.379041171063292e-05,
+            0.0
+          ],
+          "lambda_value": 1.101739086845568,
+          "offset_fraction": 1.0,
+          "original_bound_MPa": 0.002899210290225401,
+          "state": 30,
+          "steel_utilization": 0.24757897400456286
+        },
+        {
+          "actual_resultants_N_Nmm": [
+            7.954078561792457,
+            110627939.37780787,
+            7.450580596923828e-09,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "errors_MPa": [
+            0.0007958128080192381,
+            4.0657581468206416e-16,
+            5.302719041194966e-05,
+            0.0
+          ],
+          "lambda_value": 1.106296726923982,
+          "offset_fraction": 1.0,
+          "original_bound_MPa": 0.002910789976522243,
+          "state": 31,
+          "steel_utilization": 0.29303135622362225
+        },
+        {
+          "actual_resultants_N_Nmm": [
+            108.49328767579723,
+            111281417.9621011,
+            -5.587935447692871e-09,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "errors_MPa": [
+            0.002084413110778005,
+            4.0657581468206416e-16,
+            0.0020844131107805265,
+            0.0
+          ],
+          "lambda_value": 1.1119937770219996,
+          "offset_fraction": 1.0,
+          "original_bound_MPa": 0.002925264584393295,
+          "state": 32,
+          "steel_utilization": 0.34984683399744654
+        },
+        {
+          "actual_resultants_N_Nmm": [
+            9.859375247544072,
+            112163816.52117217,
+            3.725290298461914e-09,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "errors_MPa": [
+            0.0012433047029813918,
+            8.131516293641283e-16,
+            6.572916831696042e-05,
+            0.0
+          ],
+          "lambda_value": 1.1216587990782831,
+          "offset_fraction": 1.0,
+          "original_bound_MPa": 0.002949820697104758,
+          "state": 33,
+          "steel_utilization": 0.42086618121472685
+        },
+        {
+          "actual_resultants_N_Nmm": [
+            0.9256920155587238,
+            113340160.20710379,
+            -1.862645149230957e-09,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "errors_MPa": [
+            0.0008631777584202914,
+            4.0657581468206416e-16,
+            6.17128010372482e-06,
+            0.0
+          ],
+          "lambda_value": 1.1334033695360501,
+          "offset_fraction": 1.0,
+          "original_bound_MPa": 0.002979660359573107,
+          "state": 34,
+          "steel_utilization": 0.5096403652363274
+        },
+        {
+          "actual_resultants_N_Nmm": [
+            -64.88372675482938,
+            114834283.16495922,
+            -1.1362135410308838e-07,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "errors_MPa": [
+            0.00048686980678194406,
+            2.439454888092385e-15,
+            0.00043255817836552877,
+            0.0
+          ],
+          "lambda_value": 1.1481931927528606,
+          "offset_fraction": 1.0,
+          "original_bound_MPa": 0.003017237155961119,
+          "state": 35,
+          "steel_utilization": 0.6206080952633283
+        },
+        {
+          "actual_resultants_N_Nmm": [
+            38.474273339785285,
+            116549153.70970203,
+            5.587935447692871e-09,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "errors_MPa": [
+            0.0002564951555975048,
+            1.6263032587282567e-15,
+            0.0002564951555985683,
+            0.0
+          ],
+          "lambda_value": 1.1655735152012807,
+          "offset_fraction": 1.0,
+          "original_bound_MPa": 0.003061395684986669,
+          "state": 36,
+          "steel_utilization": 0.7593177577970786
+        }
+      ],
+      "whole_goal_completed": false
+    },
+    "public_SHA256": {
+      "workbook/output/RC_Section_NDM.xlsm": "1E6443C2CFDD0058FE5EA559D1D45A8E94CC5199A3ADE69149A06CD4265D8559",
+      "workbook/output/VBA_All_Code.txt": "00A1EA20420C1D01CFADB2CB9C090C1D5FC2F00239109987C0DCD5FBF63827A2"
+    },
+    "public_book_and_dump_unchanged": true,
+    "whole_goal_completed": false
+  },
   "VBA_controller_archive": {
     "archive_parts": [
       {
@@ -870,6 +2215,32 @@
     },
     "uniform_history_force_points": 25,
     "whole_goal_completed": false
+  },
+  "VBA_runtime_archive": {
+    "archive_parts": [
+      {
+        "bytes": 31563333,
+        "file": "RawArchive.zip",
+        "sha256": "95DA38EDC9D0C61799856B91E5E8420BDC232A8FC6297A0D738CD12951820DDA"
+      },
+      {
+        "bytes": 31251593,
+        "file": "RawArchive002.zip",
+        "sha256": "CCFDD9E3D100BE950295F3DD19FCA0FA9FDB864944070B979D87C279C1FB8D47"
+      }
+    ],
+    "files": 3035,
+    "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/VBARuntime/Files.json",
+    "manifest_sha256": "54E037945F8AD6C5332B4607AAB48B803BB02D5D73479B89A646D9A9E86E1212",
+    "new_payloads": 367,
+    "verification": {
+      "all_direct_and_inherited_payloads_SHA256_verified": true,
+      "candidate_patch_SHA256_verified": true,
+      "distinct_books_CRC_verified": 5,
+      "no_files_modified": true,
+      "parent_manifests_verified": 1,
+      "unique_payloads": 797
+    }
   },
   "active_jobs": [],
   "adaptive_partition": {
@@ -4125,7 +5496,7 @@
     },
     "whole_goal_completed": false
   },
-  "current_goal_turn_evidence": "progress: common contour/spline-cell builder and independent fresh ASD/CDP laws pass2437 checks;VBA adaptive controller compiles, retains25 points on uniform history and selects64 on cracked bending history;primary ASD independently reproduces all66-component indicator;12 guard checks and exact NMT25 regression pass;ordinary-loop connection and user10-case comparison remain next;full original scope active",
+  "current_goal_turn_evidence": "progress: ordinary private automatic API connected;73 direct assertions;all10 baseline rows attempted with4 limits and6 timeouts;fixed NMT25 exact, expiry classified correctly, profile Mx156.2s with63.5s control and5 cold replays;36 profile states independently verified;new p-first selector staged;full original scope active",
   "current_reduced_integration": {
     "no_live_workers": true,
     "roots": [
@@ -5421,7 +6792,7 @@
     "whole_goal_completed": false,
     "working_public_book_not_changed": true
   },
-  "evidence": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/VBAController",
+  "evidence": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/VBARuntime",
   "evidence_verification": {
     "all_direct_and_inherited_payloads_SHA256_verified": true,
     "archive_parts": [
@@ -6717,27 +8088,27 @@
   "latest_archive": {
     "archive_parts": [
       {
-        "bytes": 45568804,
+        "bytes": 31563333,
         "file": "RawArchive.zip",
-        "sha256": "B649CA5CB64E7FA4CCD8D264B6D6E471FE65E4A3CBE7885EFC6D9592F0667BBF"
+        "sha256": "95DA38EDC9D0C61799856B91E5E8420BDC232A8FC6297A0D738CD12951820DDA"
       },
       {
-        "bytes": 964,
+        "bytes": 31251593,
         "file": "RawArchive002.zip",
-        "sha256": "5D4F9214A819E0E18B01990717FBF42D525EBD2BD8361094D211F48F6833B9DB"
+        "sha256": "CCFDD9E3D100BE950295F3DD19FCA0FA9FDB864944070B979D87C279C1FB8D47"
       }
     ],
-    "files": 1729,
-    "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/VBAController/Files.json",
-    "manifest_sha256": "0540190FE5067538EB7F0F8C473D1FD322B52929B226E863C7A5067C81F5BBB0",
-    "new_payloads": 99,
+    "files": 3035,
+    "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/VBARuntime/Files.json",
+    "manifest_sha256": "54E037945F8AD6C5332B4607AAB48B803BB02D5D73479B89A646D9A9E86E1212",
+    "new_payloads": 367,
     "verification": {
       "all_direct_and_inherited_payloads_SHA256_verified": true,
       "candidate_patch_SHA256_verified": true,
-      "distinct_books_CRC_verified": 4,
+      "distinct_books_CRC_verified": 5,
       "no_files_modified": true,
       "parent_manifests_verified": 1,
-      "unique_payloads": 531
+      "unique_payloads": 797
     }
   },
   "main_stagnation_audit": {
@@ -7518,10 +8889,10 @@
     }
   ],
   "next_actions": [
-    "Connect the tested controller to ordinary SolveTarget/SolveCapacity with accepted-state observation, exact plans, scoped caches, cold re-equilibrium and a common unextended time budget.",
-    "Preserve complete current histories and matching actual operators for every returned or stopped attempt; do not reuse fixed diagnostic headers after point counts change.",
-    "Only then repeat all10 pinned rows and report point counts, force limits, statuses and comparable timings including selection and repeated solves.",
-    "Explicit NMT paths;Q/NMTQ;ASD then CDP;production steel slope;arbitrary contours/universal reinforcement;Config/Bsplines;experiments/solids;source/build/book/dump;authorized full acceptance;10s target."
+    "Compile and test the already staged Runtime1400ASDFastPlanChoice build; only the quadrature-plan selector changes; do not repeat completed Runtime1398 checks.",
+    "Check the unchanged prescribed-history indicator, then directed automatic NMT/Mx/T/My with180s limits; only then repeat affected signs and all10 if justified.",
+    "Resolve automatic-control failures without weakening force, material or peak criteria; independently replay matching histories and test affected cases.",
+    "Continue full original Coupled6D scope: explicit NMT paths, Q/NMTQ, ASD then CDP, production steel slope, arbitrary contours/universal reinforcement, Config/Bsplines, experiments, source/build/book/dump, separately authorized full acceptance,10s target."
   ],
   "old_torsion_dense_boundary_audit": {
     "Hpost1500_test_benchmark_only": true,
@@ -7656,7 +9027,8 @@
     "step_mm": 2,
     "whole_goal_completed": false
   },
-  "previous_goal_turn_classification": "progress:two bounded long experiments classified honestly,125path equality refuted passive-event cause;125independent force/material checks and stricter native-coordinate failure preserved;SciPy found admissible frozen equilibrium above stalled point;user-requested long-run stop completed and10s diagnostic policy enforced.",
+  "previous_goal_turn_classification": "progress",
+  "previous_goal_turn_evidence": "Ordinary private API connected;73 direct assertions and22 native NMT states pass;auto NMT35 points andone replay18.289s versus5.523s;four pure bends time out180s;diagnostic/expiry fixes staged and exact sequential followup live.",
   "progress_guard_phase": {
     "bounded_cold_main_T": {
       "capacity_result_file_exists": false,
