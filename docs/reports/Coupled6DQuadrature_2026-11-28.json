@@ -37745,7 +37745,7 @@
     "no_production_adoption": true,
     "phase": "KERNEL_VERIFIED_CONFIG_PENDING"
   },
-  "checkpoint_utc": "2026-11-29T16:45:16.986583+00:00",
+  "checkpoint_utc": "2026-11-29T18:01:19.056415+00:00",
   "clean_kernel_parity_archive": {
     "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/CleanParity/Files.json",
     "manifest_SHA256": "12972EBFAA4315486585D92950F3D160FAD9432AC5E60A18E75B77E744A87D6B",
@@ -49395,6 +49395,684 @@
       "unique_payloads": 613
     }
   },
+  "history_prefix_profile_archive": {
+    "SHA256": "0C676DB330349B872AE0DD77010C7CA32C9DACF2A532732E3B8640080E7FF3F2",
+    "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/HistoryPrefixProfile/Files.json"
+  },
+  "history_prefix_profile_checkpoint": {
+    "actual344_baseline_selection": {
+      "all_attempts": [
+        {
+          "first_lambda": 0.25,
+          "last_lambda": 3.4278211020952023,
+          "maximum_lambda": 3.4278211020952023,
+          "path": "MainCapacityHistory.bin.Accepted.000017.bin",
+          "prefix_key": "E856F55E5D57AF1791CA9232B0A5B94C4732EECDEADE9DA11F0F6E0B8A2B2A66",
+          "sha256": "EAE6F8B712D4FE509F1006D59CE92166A8449D69EC6BDB9AC6082D3492CDF31B",
+          "states": 14
+        }
+      ],
+      "incomplete_snapshots_not_used": [],
+      "returned_peak_prefix_not_substituted_for_material_tail": true,
+      "selected": {
+        "first_lambda": 0.25,
+        "last_lambda": 3.4278211020952023,
+        "maximum_lambda": 3.4278211020952023,
+        "path": "MainCapacityHistory.bin.Accepted.000017.bin",
+        "prefix_key": "E856F55E5D57AF1791CA9232B0A5B94C4732EECDEADE9DA11F0F6E0B8A2B2A66",
+        "sha256": "EAE6F8B712D4FE509F1006D59CE92166A8449D69EC6BDB9AC6082D3492CDF31B",
+        "states": 14
+      },
+      "selected_attempt": 1
+    },
+    "actual344_pair_operators_byte_exact": true,
+    "actual344_returned_results": {
+      "Gate1717ASDPeakAnchor_20261129": null,
+      "Probe1715ASDActualFrozen344_20261129": null,
+      "Probe1716ASDLimitedFrozen344_20261129": null
+    },
+    "actual_point_counts": {
+      "Gate1714ASDLimitedTangentFixture_20261129": {
+        "boundary": 64,
+        "concrete": 1440,
+        "force": 1376,
+        "total": 1460
+      },
+      "Probe1707ASDFrozenQ344_20261129": {
+        "boundary": 64,
+        "concrete": 1440,
+        "force": 1376,
+        "total": 1460
+      },
+      "Probe1715ASDActualFrozen344_20261129": {
+        "boundary": 64,
+        "concrete": 408,
+        "force": 344,
+        "total": 428
+      },
+      "Probe1716ASDLimitedFrozen344_20261129": {
+        "boundary": 64,
+        "concrete": 408,
+        "force": 344,
+        "total": 428
+      }
+    },
+    "all_started_workers_terminal": true,
+    "archive_roots": [
+      "Gate1705ASDHistoryPrefix_20261129",
+      "Gate1706ASDHistoryPrefixBits_20261129",
+      "Probe1707ASDFrozenQ344_20261129",
+      "Probe1708ASDFrozenQ344R10_20261129",
+      "Gate1710ASDSolverProfile_20261129",
+      "Gate1711ASDLimitedTangent_20261129",
+      "Gate1714ASDLimitedTangentFixture_20261129",
+      "Probe1715ASDActualFrozen344_20261129",
+      "Probe1716ASDLimitedFrozen344_20261129",
+      "Gate1717ASDPeakAnchor_20261129",
+      "Gate1718ASDPeakAccuracy_20261129",
+      "Gate1709ASDSolverProfile_20261129",
+      "Verify1712ASDLimitedNMT_20261129",
+      "Verify1713ASDFrozen344Dense_20261129",
+      "Verify1719ASDReturnedPeakTail_20261129"
+    ],
+    "automatic_profile_at_344": {
+      "correction_s": 0.171875,
+      "matrix_calls": 65.0,
+      "matrix_s": 33.5625,
+      "replay_calls": 2.0,
+      "replay_s": 0.640625,
+      "residual_calls": 134.0,
+      "residual_s": 5.4921875,
+      "uncertainty_s": 0.0
+    },
+    "current_goal_turn_classification": "progress",
+    "engineering_drop_percent": 14.567960612953234,
+    "engineering_first_peak_10percent_result": {
+      "has_ultimate": true,
+      "lambda_capacity": 3.340211655782866,
+      "macro_seconds": 71.3046875,
+      "peak_accuracy": 0.20802746916638948,
+      "peak_lambda": 3.340211655782866,
+      "solver_seconds": 70.2890625,
+      "values_except_elapsed": [
+        1.0,
+        3.340211655782866,
+        0.0,
+        0.0,
+        3.340211655782866,
+        0.20802746916638948,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "engineering_first_peak_10percent_verified": true,
+    "engineering_peak_relative_error_percent": 6.227972673714679,
+    "engineering_tail_matches_full_returned_prefix": true,
+    "engineering_tail_selection": {
+      "cancelled_other_histories_excluded": true,
+      "post_peak_tail_required": true,
+      "returned_peak": {
+        "first_lambda": 0.25,
+        "last_lambda": 3.340211655782866,
+        "maximum_lambda": 3.340211655782866,
+        "path": "MainCapacityHistory.bin",
+        "prefix_key": "E856F55E5D57AF1791CA9232B0A5B94C4732EECDEADE9DA11F0F6E0B8A2B2A66",
+        "sha256": "AA0299AD76F5BCA0E39A4D40DA5486D3A9913702BC39EC28343DCB77CE777E85",
+        "states": 12
+      },
+      "selected": {
+        "first_lambda": 0.25,
+        "last_lambda": 2.8536109373791447,
+        "maximum_lambda": 3.340211655782866,
+        "path": "MainCapacityHistory.bin.Accepted.000030.bin",
+        "prefix_key": "E856F55E5D57AF1791CA9232B0A5B94C4732EECDEADE9DA11F0F6E0B8A2B2A66",
+        "sha256": "1B2384D6CA8BAE02DC26A54461B08C8D8196446D0FE8683DA1894D39C61570C4",
+        "states": 15
+      },
+      "whole_returned_prefix_byte_exact": true
+    },
+    "frozen1376_miscount_from_2by2_subdivision_explicitly_corrected": true,
+    "full_Q225_material_completion_pending": true,
+    "historical1376_peak_accuracy_2_and10": {
+      "Probe1707ASDFrozenQ344_20261129": {
+        "all_attempts": [
+          {
+            "first_lambda": 0.25,
+            "last_lambda": 3.249615470954771,
+            "maximum_lambda": 3.249615470954771,
+            "path": "MainCapacityHistory.bin.Accepted.000012.bin",
+            "prefix_key": "94EBF07E179B71757BB604B686A4470D72ED5D427A153A4ED4A00A83FEF4F3A4",
+            "sha256": "58824962A82EEBD9D9982BF6472AAB6675681416AD6BA539C738A196B9F04AAF",
+            "states": 12
+          }
+        ],
+        "incomplete_snapshots_not_used": [],
+        "returned_peak_prefix_not_substituted_for_material_tail": true,
+        "selected": {
+          "first_lambda": 0.25,
+          "last_lambda": 3.249615470954771,
+          "maximum_lambda": 3.249615470954771,
+          "path": "MainCapacityHistory.bin.Accepted.000012.bin",
+          "prefix_key": "94EBF07E179B71757BB604B686A4470D72ED5D427A153A4ED4A00A83FEF4F3A4",
+          "sha256": "58824962A82EEBD9D9982BF6472AAB6675681416AD6BA539C738A196B9F04AAF",
+          "states": 12
+        },
+        "selected_attempt": 1
+      },
+      "Probe1708ASDFrozenQ344R10_20261129": {
+        "all_attempts": [
+          {
+            "first_lambda": 0.25,
+            "last_lambda": 3.249615470954771,
+            "maximum_lambda": 3.249615470954771,
+            "path": "MainCapacityHistory.bin.Accepted.000012.bin",
+            "prefix_key": "94EBF07E179B71757BB604B686A4470D72ED5D427A153A4ED4A00A83FEF4F3A4",
+            "sha256": "58824962A82EEBD9D9982BF6472AAB6675681416AD6BA539C738A196B9F04AAF",
+            "states": 12
+          }
+        ],
+        "incomplete_snapshots_not_used": [],
+        "returned_peak_prefix_not_substituted_for_material_tail": true,
+        "selected": {
+          "first_lambda": 0.25,
+          "last_lambda": 3.249615470954771,
+          "maximum_lambda": 3.249615470954771,
+          "path": "MainCapacityHistory.bin.Accepted.000012.bin",
+          "prefix_key": "94EBF07E179B71757BB604B686A4470D72ED5D427A153A4ED4A00A83FEF4F3A4",
+          "sha256": "58824962A82EEBD9D9982BF6472AAB6675681416AD6BA539C738A196B9F04AAF",
+          "states": 12
+        },
+        "selected_attempt": 1
+      }
+    },
+    "immutable_prefix_assertions": 39782,
+    "independent_replays": {
+      "Verify1712ASDLimitedNMT_20261129": {
+        "accepted_states": 20,
+        "all3stations_checked": true,
+        "all60_equations_and6forces_primary_verified": true,
+        "capacity_confirmed": false,
+        "concrete_points": 377,
+        "dense_boundary_points342_verified": true,
+        "force_points": 35,
+        "last_saved_lambda": 5.190501961910632,
+        "maximum_compression_history_utilization": 0.9922886406588131,
+        "maximum_equilibrium_error_MPa": 0.008438897222521941,
+        "maximum_saved_lambda": 5.190501961910632,
+        "maximum_steel_utilization": 0.1594257151727478,
+        "no_new_capacity_search": true,
+        "no_physical_upper_or_peak_confirmed": true,
+        "source_concrete_points": 99,
+        "steel_points": 20,
+        "unchanged_force_grid_and_steel_operators_verified": true,
+        "whole_goal_completed": false
+      },
+      "Verify1713ASDFrozen344Dense_20261129": {
+        "accepted_states": 12,
+        "all3stations_checked": true,
+        "all60_equations_and6forces_primary_verified": true,
+        "capacity_confirmed": false,
+        "concrete_points": 686,
+        "dense_boundary_points342_verified": true,
+        "force_points": 344,
+        "last_saved_lambda": 3.340211655782866,
+        "maximum_compression_history_utilization": 0.039068017296734446,
+        "maximum_equilibrium_error_MPa": 0.0006010474740363563,
+        "maximum_saved_lambda": 3.340211655782866,
+        "maximum_steel_utilization": 0.0013310828818103601,
+        "no_new_capacity_search": true,
+        "no_physical_upper_or_peak_confirmed": true,
+        "source_concrete_points": 408,
+        "steel_points": 20,
+        "unchanged_force_grid_and_steel_operators_verified": true,
+        "whole_goal_completed": false
+      },
+      "Verify1719ASDReturnedPeakTail_20261129": {
+        "accepted_states": 15,
+        "all3stations_checked": true,
+        "all60_equations_and6forces_primary_verified": true,
+        "capacity_confirmed": false,
+        "concrete_points": 686,
+        "dense_boundary_points342_verified": true,
+        "force_points": 344,
+        "last_saved_lambda": 2.8536109373791447,
+        "maximum_compression_history_utilization": 0.039068017296734446,
+        "maximum_equilibrium_error_MPa": 0.0006010474740363563,
+        "maximum_saved_lambda": 3.340211655782866,
+        "maximum_steel_utilization": 0.003982242401933206,
+        "no_new_capacity_search": true,
+        "no_physical_upper_or_peak_confirmed": true,
+        "source_concrete_points": 408,
+        "steel_points": 20,
+        "unchanged_force_grid_and_steel_operators_verified": true,
+        "whole_goal_completed": false
+      }
+    },
+    "limited_tangent_profile": {
+      "correction_s": 0.4765625,
+      "matrix_calls": 137.0,
+      "matrix_s": 75.9921875,
+      "replay_calls": 5.0,
+      "replay_s": 1.6953125,
+      "residual_calls": 344.0,
+      "residual_s": 13.6015625,
+      "tangent_fallbacks": 4.0,
+      "tangent_reused": 21.0,
+      "uncertainty_s": 8.921875
+    },
+    "limited_tangent_selection": {
+      "all_attempts": [
+        {
+          "first_lambda": 0.25,
+          "last_lambda": 3.355737782783916,
+          "maximum_lambda": 3.355737782783916,
+          "path": "MainCapacityHistory.bin.Accepted.000012.bin",
+          "prefix_key": "E856F55E5D57AF1791CA9232B0A5B94C4732EECDEADE9DA11F0F6E0B8A2B2A66",
+          "sha256": "5F3EDA3878982D29B4EFC059C145ABEF138E30AC522FB1EBBE08DD24992FF884",
+          "states": 12
+        }
+      ],
+      "incomplete_snapshots_not_used": [],
+      "returned_peak_prefix_not_substituted_for_material_tail": true,
+      "selected": {
+        "first_lambda": 0.25,
+        "last_lambda": 3.355737782783916,
+        "maximum_lambda": 3.355737782783916,
+        "path": "MainCapacityHistory.bin.Accepted.000012.bin",
+        "prefix_key": "E856F55E5D57AF1791CA9232B0A5B94C4732EECDEADE9DA11F0F6E0B8A2B2A66",
+        "sha256": "5F3EDA3878982D29B4EFC059C145ABEF138E30AC522FB1EBBE08DD24992FF884",
+        "states": 12
+      },
+      "selected_attempt": 1
+    },
+    "looser_peak_accuracy_on1376_did_not_pass_the_hard_shoulder": true,
+    "material_laws_and_equilibrium_tolerances_not_weakened": true,
+    "nmt_baseline_profile": {
+      "correction_s": 0.140625,
+      "matrix_calls": 34.0,
+      "matrix_s": 2.7734375,
+      "replay_calls": 0.0,
+      "replay_s": 0.0,
+      "residual_calls": 29.0,
+      "residual_s": 0.2421875,
+      "uncertainty_s": 0.0
+    },
+    "nmt_exact_comparisons": {
+      "Gate1705ASDHistoryPrefix_20261129": {
+        "MainCapacity.Operators.csv": true,
+        "MainCapacityHistory.bin": true,
+        "MaterialLimit.bin": true,
+        "all_capacity_values_except_elapsed": true
+      },
+      "Gate1706ASDHistoryPrefixBits_20261129": {
+        "MainCapacity.Operators.csv": true,
+        "MainCapacityHistory.bin": true,
+        "MaterialLimit.bin": true,
+        "all_capacity_values_except_elapsed": true
+      },
+      "Gate1710ASDSolverProfile_20261129": {
+        "MainCapacity.Operators.csv": true,
+        "MainCapacityHistory.bin": true,
+        "MaterialLimit.bin": true,
+        "all_capacity_values_except_elapsed": true
+      }
+    },
+    "nmt_timings": {
+      "Gate1703ASDIntegrationContextUnit_20261129": {
+        "has_ultimate": true,
+        "lambda_capacity": 5.190843361591592,
+        "macro_seconds": 9.5078125,
+        "peak_accuracy": 0.0,
+        "peak_lambda": 0.0,
+        "solver_seconds": 9.25,
+        "values_except_elapsed": [
+          1.0,
+          5.190843361591592,
+          0.0,
+          5.190843361591592,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          -259542168.07957962
+        ]
+      },
+      "Gate1705ASDHistoryPrefix_20261129": {
+        "has_ultimate": true,
+        "lambda_capacity": 5.190843361591592,
+        "macro_seconds": 7.84375,
+        "peak_accuracy": 0.0,
+        "peak_lambda": 0.0,
+        "solver_seconds": 7.546875,
+        "values_except_elapsed": [
+          1.0,
+          5.190843361591592,
+          0.0,
+          5.190843361591592,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          -259542168.07957962
+        ]
+      },
+      "Gate1706ASDHistoryPrefixBits_20261129": {
+        "has_ultimate": true,
+        "lambda_capacity": 5.190843361591592,
+        "macro_seconds": 7.703125,
+        "peak_accuracy": 0.0,
+        "peak_lambda": 0.0,
+        "solver_seconds": 7.3984375,
+        "values_except_elapsed": [
+          1.0,
+          5.190843361591592,
+          0.0,
+          5.190843361591592,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          -259542168.07957962
+        ]
+      },
+      "Gate1710ASDSolverProfile_20261129": {
+        "has_ultimate": true,
+        "lambda_capacity": 5.190843361591592,
+        "macro_seconds": 7.859375,
+        "peak_accuracy": 0.0,
+        "peak_lambda": 0.0,
+        "solver_seconds": 7.5703125,
+        "values_except_elapsed": [
+          1.0,
+          5.190843361591592,
+          0.0,
+          5.190843361591592,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          -259542168.07957962
+        ]
+      },
+      "Gate1711ASDLimitedTangent_20261129": {
+        "has_ultimate": true,
+        "lambda_capacity": 5.190501961910632,
+        "macro_seconds": 7.375,
+        "peak_accuracy": 0.0,
+        "peak_lambda": 0.0,
+        "solver_seconds": 7.109375,
+        "values_except_elapsed": [
+          1.0,
+          5.190501961910632,
+          0.0,
+          5.190501961910632,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          -259525098.0955316
+        ]
+      }
+    },
+    "no_full_product_acceptance": true,
+    "peak_anchor_profile": {
+      "correction_s": 0.484375,
+      "matrix_calls": 161.0,
+      "matrix_s": 81.09375,
+      "replay_calls": 8.0,
+      "replay_s": 2.6484375,
+      "residual_calls": 350.0,
+      "residual_s": 13.8203125,
+      "tangent_fallbacks": 3.0,
+      "tangent_reused": 22.0,
+      "uncertainty_s": 14.171875
+    },
+    "peak_anchor_selection": {
+      "all_attempts": [
+        {
+          "first_lambda": 0.25,
+          "last_lambda": 3.355737782783916,
+          "maximum_lambda": 3.355737782783916,
+          "path": "MainCapacityHistory.bin.Accepted.000012.bin",
+          "prefix_key": "E856F55E5D57AF1791CA9232B0A5B94C4732EECDEADE9DA11F0F6E0B8A2B2A66",
+          "sha256": "5F3EDA3878982D29B4EFC059C145ABEF138E30AC522FB1EBBE08DD24992FF884",
+          "states": 12
+        }
+      ],
+      "incomplete_snapshots_not_used": [],
+      "returned_peak_prefix_not_substituted_for_material_tail": true,
+      "selected": {
+        "first_lambda": 0.25,
+        "last_lambda": 3.355737782783916,
+        "maximum_lambda": 3.355737782783916,
+        "path": "MainCapacityHistory.bin.Accepted.000012.bin",
+        "prefix_key": "E856F55E5D57AF1791CA9232B0A5B94C4732EECDEADE9DA11F0F6E0B8A2B2A66",
+        "sha256": "5F3EDA3878982D29B4EFC059C145ABEF138E30AC522FB1EBBE08DD24992FF884",
+        "states": 12
+      },
+      "selected_attempt": 1
+    },
+    "previous_goal_turn_classification": "progress: verified frozen344 prefix and exact NMT parity changed the next experiment",
+    "profile1710_fixture_forced_automatic_and_not_a_frozen_grid_run": true,
+    "profile1711_fixed_case_invalidated_by_automatic_configuration": true,
+    "public_SHA256": {
+      "workbook/output/RC_Section_NDM.xlsm": "1E6443C2CFDD0058FE5EA559D1D45A8E94CC5199A3ADE69149A06CD4265D8559",
+      "workbook/output/VBA_All_Code.txt": "00A1EA20420C1D01CFADB2CB9C090C1D5FC2F00239109987C0DCD5FBF63827A2"
+    },
+    "roots": [
+      {
+        "cases": [
+          {
+            "Case": "Unit",
+            "HarnessFailure": null,
+            "HarnessSeconds": 11.8870475,
+            "Kind": "ContextUnit",
+            "MaximumSeconds": 60,
+            "OwnExcelAbsent": true,
+            "Status": "OK"
+          },
+          {
+            "Case": "NMTFull",
+            "HarnessFailure": null,
+            "HarnessSeconds": 18.715442,
+            "Kind": "AutomaticCapacity",
+            "MaximumSeconds": 240,
+            "OwnExcelAbsent": true,
+            "Status": "OK"
+          },
+          {
+            "Case": "QxFirstPeak",
+            "HarnessFailure": null,
+            "HarnessSeconds": 120.5919368,
+            "Kind": "AutomaticCapacity",
+            "MaximumSeconds": 120,
+            "OwnExcelAbsent": true,
+            "Status": "TIMEOUT"
+          }
+        ],
+        "root": "Gate1705ASDHistoryPrefix_20261129"
+      },
+      {
+        "cases": [
+          {
+            "Case": "Unit",
+            "HarnessFailure": null,
+            "HarnessSeconds": 13.0817537,
+            "Kind": "ContextUnit",
+            "MaximumSeconds": 60,
+            "OwnExcelAbsent": true,
+            "Status": "OK"
+          },
+          {
+            "Case": "NMTFull",
+            "HarnessFailure": null,
+            "HarnessSeconds": 18.5372892,
+            "Kind": "AutomaticCapacity",
+            "MaximumSeconds": 240,
+            "OwnExcelAbsent": true,
+            "Status": "OK"
+          },
+          {
+            "Case": "QxFirstPeak",
+            "HarnessFailure": null,
+            "HarnessSeconds": 120.5507715,
+            "Kind": "AutomaticCapacity",
+            "MaximumSeconds": 120,
+            "OwnExcelAbsent": true,
+            "Status": "TIMEOUT"
+          }
+        ],
+        "root": "Gate1706ASDHistoryPrefixBits_20261129"
+      },
+      {
+        "cases": [
+          {
+            "Case": "FrozenQ344",
+            "HarnessFailure": null,
+            "HarnessSeconds": 120.73556219999999,
+            "Kind": "FrozenAutomaticPlan",
+            "MaximumSeconds": 120,
+            "OwnExcelAbsent": true,
+            "Status": "TIMEOUT"
+          }
+        ],
+        "root": "Probe1707ASDFrozenQ344_20261129"
+      },
+      {
+        "cases": [
+          {
+            "Case": "FrozenQ344R10",
+            "HarnessFailure": null,
+            "HarnessSeconds": 120.7753812,
+            "Kind": "FrozenPeakTolerance10Percent",
+            "MaximumSeconds": 120,
+            "OwnExcelAbsent": true,
+            "Status": "TIMEOUT"
+          }
+        ],
+        "root": "Probe1708ASDFrozenQ344R10_20261129"
+      },
+      {
+        "cases": [
+          {
+            "Case": "NMTFull",
+            "HarnessFailure": null,
+            "HarnessSeconds": 19.161882,
+            "Kind": "AutomaticCapacity",
+            "MaximumSeconds": 240,
+            "OwnExcelAbsent": true,
+            "Status": "OK"
+          },
+          {
+            "Case": "FrozenQ344",
+            "HarnessFailure": null,
+            "HarnessSeconds": 120.5651247,
+            "Kind": "FrozenAutomaticPlan",
+            "MaximumSeconds": 120,
+            "OwnExcelAbsent": true,
+            "Status": "TIMEOUT"
+          }
+        ],
+        "root": "Gate1710ASDSolverProfile_20261129"
+      },
+      {
+        "cases": [
+          {
+            "Case": "NMTFull",
+            "HarnessFailure": null,
+            "HarnessSeconds": 18.970644099999998,
+            "Kind": "AutomaticCapacity",
+            "MaximumSeconds": 240,
+            "OwnExcelAbsent": true,
+            "Status": "OK"
+          },
+          {
+            "Case": "FrozenQ344",
+            "HarnessFailure": null,
+            "HarnessSeconds": 120.56082839999999,
+            "Kind": "Frozen344LimitedTangent",
+            "MaximumSeconds": 120,
+            "OwnExcelAbsent": true,
+            "Status": "TIMEOUT"
+          }
+        ],
+        "root": "Gate1711ASDLimitedTangent_20261129"
+      },
+      {
+        "cases": [
+          {
+            "Case": "FrozenQ344",
+            "HarnessFailure": null,
+            "HarnessSeconds": 120.8059912,
+            "Kind": "Frozen344LimitedTangent",
+            "MaximumSeconds": 120,
+            "OwnExcelAbsent": true,
+            "Status": "TIMEOUT"
+          }
+        ],
+        "root": "Gate1714ASDLimitedTangentFixture_20261129"
+      },
+      {
+        "cases": [
+          {
+            "Case": "FrozenQ344",
+            "HarnessFailure": null,
+            "HarnessSeconds": 120.74956379999999,
+            "Kind": "ActualFrozen344",
+            "MaximumSeconds": 120,
+            "OwnExcelAbsent": true,
+            "Status": "TIMEOUT"
+          }
+        ],
+        "root": "Probe1715ASDActualFrozen344_20261129"
+      },
+      {
+        "cases": [
+          {
+            "Case": "FrozenQ344",
+            "HarnessFailure": null,
+            "HarnessSeconds": 120.7652794,
+            "Kind": "ActualFrozen344",
+            "MaximumSeconds": 120,
+            "OwnExcelAbsent": true,
+            "Status": "TIMEOUT"
+          }
+        ],
+        "root": "Probe1716ASDLimitedFrozen344_20261129"
+      },
+      {
+        "cases": [
+          {
+            "Case": "FrozenQ344",
+            "HarnessFailure": null,
+            "HarnessSeconds": 120.77371559999999,
+            "Kind": "ActualFrozen344PeakAnchor",
+            "MaximumSeconds": 120,
+            "OwnExcelAbsent": true,
+            "Status": "TIMEOUT"
+          }
+        ],
+        "root": "Gate1717ASDPeakAnchor_20261129"
+      },
+      {
+        "cases": [
+          {
+            "Case": "FrozenQ344R10",
+            "HarnessFailure": null,
+            "HarnessSeconds": 83.2478198,
+            "Kind": "Actual344FirstPeak10Percent",
+            "MaximumSeconds": 120,
+            "OwnExcelAbsent": true,
+            "Status": "OK"
+          }
+        ],
+        "root": "Gate1718ASDPeakAccuracy_20261129"
+      }
+    ],
+    "source_build_book_dump_delivery_pending": true,
+    "whole_goal_completed": false
+  },
   "hybrid_gate_capture": {
     "equations_and_tolerances_unchanged": true,
     "prefix": 110,
@@ -49625,7 +50303,7 @@
     "root": "Solve1454ASDPostPeakSteel_20261129",
     "terminal": false
   },
-  "last_checkpoint_outcome": "FirstpeakQx25/100/225 allOK under120s,actualdrop8.02/7.46/6.98percent;peaks3.540382243156934/3.283924477152429/3.31797634043973;isolated27.220/33.492/70.162s. Independent3dense342replays63statesPASS60eq/6forces/3stations;no materiallimitfirstpeakcriterion. 225vs100gap1.037percent;25vs100about7.81percent. WarmfieldautoQ25->208->344->588TIMEOUT120,NMTunstarted. Newbounded4096pointspreparationcache3workingcomponentscompiled277/all274othersbyteexact;unitadded278/all277othersbyteexact,ASD/CDP1876checksPASSchanged/appended/truncatedhistory/keys/memory/ownership. NMTbyteexacthistory/operators/material/capvaluesexcepttime;isolated21.077vs20.420no demonstratedspeedgain;autoQstillTIMEOUT120. Optimizationnotadopted. FullQ225materialcompletionstillrequired;newnativeUIandmain source/build/book/dump deliverypending;goalactive.",
+  "last_checkpoint_outcome": "Owned immutable exact-prefix cache qualified by39782ASD/CDP assertions and bitexact NMT fields/operators/material/result. Solver9.25->7.398s;isolated21.077->18.537s(singlecases). Qauto unchanged14stateslambda3.427821102TIMEOUT120. Frozen1707/1708miscountfound:actual1376forcepoints,not344,becauseDiagnosticQuadrature10adds2x2subdivision;their2vs10percent trials donotqualifytrue344. Measured automaticfineQmatrix33.56s/replay.64s/correction.17s:tangentassemblydominates. Diagnostic1710actuallyAuto;1711fixedobserver/Auto mismatchNOTqualified;1714correctsfixturebutstill1376input. Probe1715/1716correctto5=>one subdivision,actual344force64boundary20steel;operatorsbyteexactpaired. Limitedtangentreuseexperiment/actualoutcomesandindependentNMT/fineQprefixreplays archived. FullQ225materialcompletion,automaticQandproductiondeliverypending;goalactive. Gate1717 earlier-anchor correction passed its executed branch;2percentTIMEOUT120. Gate1718sameworkingcode,Config10percent:actual344firstpeakOK83.248s,lambda3.340211655782866,estimatederror6.228percent,drop14.56796percent. IndependentNMT20+returnedpeak12+matchingtail15=47statesPASSall60eq/6forces/3stations,dense342. ThisdoesnotcompleteautomaticQorfullQ225.",
   "late_steel_VBA_archive": {
     "archive_parts": [
       {
@@ -56810,11 +57488,13 @@
     "superseded_by_checkpoint": "material_proximity_checkpoint"
   },
   "next_actions": [
-    "AutomaticQ remains the concrete open calculation. Baseline1694 auto25->208->344 TIMEOUT120. Warm1697 exactsamebook4CB0423D20CB9530D7918165BC8916E33D347226E2CEEF6FECB962DEBFB493A6 tried25->208->344->588 andTIMEOUT120;subsequentNMTneverstarted. Lessaggressiveplanner1696 alsofailed120. Do not rerun these unchanged hypotheses or simplyincreasebudget. Inspectcost of fullhistoryreplays inreferenceGauss13x13/11x11 and repeatednonlinearsolves. A singlecoarse25peaknotqualified: itovershoots100byabout7.81percent.",
-    "New firm baseline: Probe1698ASDFixedFirstPeak_20261129 uses bitexact275component1682bookSHA34712D032A91DDA484647A939EAB6493BEDC558DFAD155E39E928427974E2F9D,faststop5percent/relative2percent/noAuto. Qx100peak3.283924477152429,isolated33.4919s,solver21.46875s,21tailstates;Q225peak3.31797634043973,isolated70.1617s,solver58.10156s,20tailstates. Drops7.4614/6.97599percent,PeakAccuracy.033006/.029358,materiallimitsNOTreached. Verify1699/1700 replaydense342 passedall60eq/6forces/3stations. FirstpeakQ225 is engineeringcriterion,not completion of fullQ225 materialobligation. Probe1701Q25peak3.540382243156934,27.220s,22states,Verify1704PASSdense;cannotinferaccuracyfromdiscreteforcebalance.",
-    "Gate1702ASDIntegrationContextCache_20261129 SHA8A88712551E00D4FCDDB9E11FC405DCBF3602A22808E94EC7F8ADD46D6AA3ACD: newCCoupledIntegrationContextCache + changedCCoupledAdaptiveQuadrature/CCoupledQuadratureProgress,277components/all274othersbyteexact. Caches onlypreparedsampleoperators/independentresponseobjects byexact4bounds+orders,oneimmutableownerpair/perattempt,4096retainedpointsmax. EvaluateHistory stillClearHistory/replaysallmaterialstates fromzero, no stress/results reuse. Gate1703unitSHA26857E6CA6364F295226026DC05B481964146FC95C8AD5DC4477A64201AAE500 has278components,onlynewmodTestIntegrationContextCache/all277othersbyteexact. ASD/CDP1876checksPASS. NMTallfieldsoperatorsmaterialpacket/capvaluesbitexact to1694;time21.077vs20.420notfaster,autoQTIMEOUT120. Do not adoptcacheasprovencalculationspeedup. Newcodecandidate/rawsource+patcharchived;publicsourceandbookunchanged.",
-    "Potential next numerical work: separate geometrypreparation/materialhistory integration/solvertime before a newoptimization. SourceCCoupledAdaptiveQuadrature.RuleIntegral createsGauss13/11probes and replayswholehistory;CCoupledHistoryIntegrand resetsall3stations. ExistingCCoupledConcreteResponse has no publicimmutableacceptedSnapshot/Restore API. Do not blindlykeepmutablehistory acrossdifferentfields orquadplans. Any prefixreuse must validateeveryDouble ofwholeprefix andallparameters,ownimmutablecopies,and proveASD/CDPfailure/recovery/changedprefix parity;materialstateinterpolationnotauthorizedasnumericallyequivalent. Alternativegoal-orientedcapacity-gridconvergence wouldneedexplicitdocumentedengineeringcontract,uncertainty/near-lambda1gates,arbitrarygeometrytests,not silentremoval ofexistingforcequadraturechecks.",
-    "PreserveverifiedConfigstage1689/1693:actual4fields+help+nativelayout,30Reader/BatchchecksPASS;newYesNolistenginepassesbutactualUIitems/selection/rejectionnotacceptedbecausecapturetimeout andcachedUIfailure. Fullproductdeliverymustsyncsource/build/layout/mainbook/dump andnativevalidate. Overallscope ASDfirstthenCDP,N/M/T/NMT/Q/NMTQallLoadPaths,universalreinforcement/Bsplines,arbitraryboundarydefaultqualification,steelgain<=1percent,actualdiagrams/results/CAD/statuses,oldNM/cracks/stability,literature/experiments/independent/solid,wholeworkflow10starget,separatelyauthorizedfullacceptance remain. No goalpausewithoutnewexplicitrequest;nevermarkNumFail/timeoutsphysicalfailure."
+    "New numerical candidate Gate1717 adds earlier leftanchor only after a fullysolved internallyseparated peak fails externalendpointtest; exactearlierprefix and allshoulders re-solved, H excluded. Actual3442percentstillTIMEOUT120. Gate1718 sameworkingcodewithactualConfig10percentfirstpeakOK83.248s,lambda3.340211655782866,accuracy.208027469166389(6.228percent),drop14.56796percent. Independentreturned12statesANDmatching15statetaildense342PASS;entirereturnedprefixbitexact,not cancelledlongestbranch. QualifyautomaticQ withthiscandidate and normal2percentregressions beforeadopting;fullQ225materialcompletionnotreplaced.",
+    "Use current HistoryPrefixProfile summary and actual statuses as authority. New exact-prefix control cache qualified for one owner/revision/pointset; all60 doubles of wholeprefix compared by exact bits, max128states/4096points. Sixclass candidate patch archived. Changed/shorter/failed history replaysfromzero;no damage interpolation. Never restore only concrete snapshots in fullsolver: CCoupledReinforcedResponse also owns steel plastic/backstress/stress and all limit metadata.",
+    "Main open numerical task remains automaticQ and fullQx225 material completion (specific300s authorization). Fixed100/225 firstpeaks3.283924477/3.317976340 agree1.037percent and passdense342, but fast5percentdrop mode doesnotreplace materialcompletion. Singlecoarse25 peak7.809percenthigher than100 isnot a universalquadqualification.",
+    "FineQ cost now measured: tangent matrix assembly dominates, not replay or61x61 linearfactorization. Inspect actual limitedtangent run and independent acceptedstate replay in current summary before adopting/changingstrategy. Gate1710FrozenQ344actuallyAuto;1711fixedobservermismatchedactualAutoNOTqualified. Gate1714passesfixedguideandAutoFalsebutinput10subdivides2x2=>1376forces. Probe1715/1716useinput5=>actual344forces/64boundary/20steel,pairedoperatorbytesexact. Neverinferpointcountsfrompartitionorderproductalone:includepercellsubdivisionsandactualweightedoperators.",
+    "Do not rerun unchanged planningtarget/warmfield hypotheses:allTIMEOUT120. Peakaccuracy2->10experimentwasactually1376forcepointsandproducedsame12states;cannotclaimresultfortrue344. Newvariantsmust targetmeasuredmatrixcost/shoulderequilibrium,keepfinalforcebalance/materialsanddistinguishTIMEOUT/NumFailfromphysicalfailure. LimitedmodifiedNewtoncandidateusesoneextracorrectiononlyafterfullstep/residualhalving,thenfreshmatrix;failedstepfallsbacktofreshNewton. Qualifyallaffectedpathsbeforeproduction.",
+    "Keep production delivery pending until runtime/source/build/layout/book/dump are synchronized and verified inactualsavedExcel. New4Configfields/help/ReaderBatch30checks existinprivate1689/1693;nativeindividualYesNolist selection/rejectionstillunaccepted. PublicbookanddumpSHAunchanged. SteeltangentH1500isresearchfixture;workingincrease<=1percentqualificationstillrequired.",
+    "Preservewholegoal: ASDfirstthenCDP,N/M/T->NMT->Q->NMTQ,allLoadPaths/Auto/All6,arbitrarygeometry,universalspatialtransversereinforcement/BsplinesConfig,actualdiagrams/results/CAD/statuses,oldflatNM/cracks/stability,literature/experiments/independent/solidcontrols,10swholeworkflowtarget,separatelyauthorizedfullacceptance. Remainactiveunlessuserexplicitlypauses;nevercompletebasedononegate."
   ],
   "next_checks": [
     "Control material-history step accuracy before the torsion peak; strict lambda tolerance retained",
@@ -76945,7 +77625,7 @@
     "trusted_nominal_step_not_adopted_as_default": true,
     "whole_goal_completed": false
   },
-  "previous_goal_turn_classification": "progress",
+  "previous_goal_turn_classification": "progress: verified frozen344 prefix and exact NMT parity changed the next experiment",
   "previous_goal_turn_evidence": "2dc45ab pushed;246 native accepted states and two independent roots verified; publicbookunchanged; new strict-from-original native probe stops with optimizer success but fails force criterion; directed VBA same-point comparison prepared",
   "principal_radius_archive": {
     "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/PrincipalRadius/Files.json",
@@ -77277,7 +77957,7 @@
   "production_kernel_live": {
     "all_workers_terminal": true,
     "no_production_adoption": true,
-    "phase": "FIRST_PEAK_Q100_Q225_VERIFIED_AUTO_Q_AND_PRODUCTION_PENDING"
+    "phase": "EXACT_PREFIX_QUALIFIED_Q_FINE_TANGENT_EXPERIMENT"
   },
   "public_book_unchanged": true,
   "quadrature_followup_archive": {
