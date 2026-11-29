@@ -38454,7 +38454,7 @@
     "root": "D:/CodexScratch/RC_Section_NDM_TQ/Probe1763ASDCapacityDiagnosticsTimeout_20261130",
     "terminal": true
   },
-  "checkpoint_utc": "2026-11-29T22:38:40.768231+00:00",
+  "checkpoint_utc": "2026-11-29T22:48:07.045487+00:00",
   "clean_ASD_promotion_plan": {
     "classes": [
       "CCoupledSectionAnalysis",
@@ -66940,7 +66940,7 @@
     },
     "whole_goal_completed": false
   },
-  "last_checkpoint_outcome": "Cold candidate1765 validated on1768 NMTUser25/Auto35/fastQy225: complete numeric/history/operators/material/status/comment parity exact exceptelapsed, macros3.2407/8.0132/31.811s. FullQy1769 timed240s,noUltimate,lower3.395842768201495;selected63states primary1771PASS,lastlambda0.9632253934141342,steeluse0.0485119733795,compression0.0616228573981;only1near recovery. First52states exact to strict1747,then pathsdiverge;steelutil+7.876%relative from0.0449700,stillfarfrommaterial. FullQx1770 timed300s,noUltimate;90states byteexact to originalstrict1747 history/operators/material,not caused by new optionalstate;primary1772PASS,steeluse=0.6815375043158343,lastlambda=1.4524048450068325. Extra recovery notused inQx. Keep qualified1756baseline0.1 with trueQxlimit,cold166.7455s. Candidate fullqualification=False. No production adoption;whole goal active.",
+  "last_checkpoint_outcome": "Gate1773 uses unchanged1765book. Six local frozen17/first31/original47 probes atforceScale0.1 with optional1.0 afterstrictfailure terminal. AfterPeak pair exact to1751base0.1. First31 pair bothsolved/valid without extra tolerance atlambda2.64387505091658,4iterations;fields/forces exact exceptelapsed. Original47bothfailed evenwith originalbudgetallowed. No extra recovery actuallyused inanycase,so no evidence to changecontrollerconstant. Verify1774 fourprimarytrials/twouniquefields PASS all60eq/6forces/3stations/342boundary,unchangedrevision. Next capture exactcoldcontroller targets/nominal/increment/minimum/seeds/acceptancecauses;localtest seedall60 differsfromPrepareSecantSeed physicalDOFcount,notyetcausallytested. FullQyopen;keep qualifiedQx0.1;whole goal active.",
   "last_goal_turn_classification": "progress",
   "last_verified_working_cold_lower": 1.109225820167928,
   "last_working_cold_status": "DirectOK/CapacityNumFail;682 predates hybrid88fix; not new ultimate",
@@ -107691,13 +107691,7 @@
   },
   "near_arc_cold_live": {
     "do_not_relaunch": true,
-    "roots": [
-      "Gate1768ASDNearArcColdParity_20261130",
-      "Probe1769ASDNearArcFullQy_20261130",
-      "Verify1771ASDNearArcFullQy_20261130",
-      "Probe1770ASDNearArcFullQx_20261130",
-      "Verify1772ASDNearArcFullQx_20261130"
-    ],
+    "root": "D:/CodexScratch/RC_Section_NDM_TQ/Gate1773ASDOriginalBudgetProbe_20261130",
     "terminal": true
   },
   "near_arc_recovery_archive": {
@@ -108133,11 +108127,11 @@
   },
   "next_action": "Mx/My initial comparison15e4059 followed by exact frozen/cold budget study:1194 direct61 trust with FD strain1e-8 and local60 budget finds admissible forward root from raw captured field, no externalsolutionseed,24.289s; all nativegates+advance+steel/C limits verified. BUT cold1195 Case02(capacitybudget30)82states286.961s NumFail, correctedCase12(capacityinput60)80states378.414s NumFail; same maxlambda1.0862371835083255, last epsilon0.00632626 for60 vs.00650011 for30. First test had raised analysis.Initialize NDS limit only; separate CapacitySettings.bin fourth entry audited30->60 forCase12. N/My cold controls nativeverified; Myhistorybyteexact1186, Nphysicalbracketsoverlap. No new numerical variant promoted; acceptedprivate1186, publicbook/source/dump unchanged. Original mappedtrust60stillstalls and analyticbranch1196didnotimprove, donotrepeatblindly. Next inspect numerical precision of the true tangent at spectraltransition and first Newton corrections. Native centralJ atstrain1e-9 differs scaledFrobenius2.77e-5 and up6.12%inacolumn; with condition1.58e10 recordedNewtondirection has nativeJlinear defect8.29e-6 vsown7.4e-11. Need localize strain/stress tensor reconstruction and branch selection, not further increasebudgets. Existing modCoupledConcreteTensor has trig roots plusStablePrincipal Jacobi fallback nearrepeatedroots; inspect actual private component before new precisionexperiment; do not assume missingJacobi or derivative uniqueness on nonsmoothpoint. Native13state committed-vs-newzero changes occurbefore/afteryield inbothaxes, no evidence ofVBA-onlytransferbug; do notsubstitutecommittedstress orrestorezero-stepconstitutivebypass. Preservematerialsforcause; workingsteelcontractConfig/oraux<=1% byeachgrade/sign stillpending; horizontalplateaustudydeferred. Full pureVBA sixforce originalscope,reverseMx/T,Q/NMTQ/CDP,source-build-book-dump sync,physical/normative/experimental/mesh/performance/nativeExcelacceptance remains active.",
   "next_actions": [
-    "Read near_arc_cold_checkpoint and NearArcCold archive. All1768shortcases,1769Qy240,1770Qx300 and1771/1772primary workers terminal;do not repeat. Candidate96F92E5A49EF65095633107105740C1FB617C65EB5C64906441A76EAFDEA0474 uses strictarc0.01 plus optional0.1 afterstrictfailure. Inspect actual full_material_completion and Qxresult before any promotion;local1765success didnot prove fullQycapacity. All main/public outputs unchanged.",
-    "Next use a new frozen pair from the first31-state history of qualified0.1 core1756/diagnostic1763 (primary1764verified) and optionally current63-stateQy (primary1771verified). Existing TestRunNearArcProbe accepts forceScale0.1 and nearFactor10, giving optional1.0 equal to original global equilibrium tolerance, not a looser globalcriterion. First test baseline0.1 versus selective recovery1.0 on identical prefix/target/projection/seed;primaryall60eq/6forces/3stations/dense342/material/advance/locality and strict-scope reset required. Preserve negative Original47 and successfulAfterPeak17 controls. Adapt verifier exact declared forceScale maximum to1 only for this explicit test;do not normalize formats or loosen force/material limits.",
-    "Only if local baseline0.1/optional1.0 pair is valid, prepare a fresh isolated candidate that keeps POST_PEAK_ARC_EQUILIBRIUM_SCALE0.1 (preserving qualified1756Qx successfulsteps) with additional originalbudget1.0 only after strictfailure. Do not adopt strict0.01 globally merely because it gives more Qystates:check actual Qxregression andtime. Peakrefinement/fast/guide/materialgrowth scopes remain excluded. Do not parse prose to control solver;use numeric candidate/revision/gauge checks. Keep same physics,2percentpeak/full wallbudgets and outputdiagnostics.",
-    "If local recovery doesnot give a valid spatialstep, inspect captured numeric HybridGate records and actual candidate field, target and accepted revision;do not increase iterations indefinitely or infer destruction fromNumFail. Examine secant/iteration stepgrowth only using frozen causal pairs. Globalforce/material criteria and finalquadrature unchanged.",
-    "Preserve full objective: ASD then CDP;N/M/T/NMT/Q/NMTQ;all LoadPaths/Auto/All6/eccentricity;arbitrarygeometry;universalspatialrebar and B-splineConfig;actualdiagrams/Results/CAD/statuses;flatNM/cracks/stability;literature/experiments/independent/solidcontrols;synchronizedsource/build/layout/mainbook/dump plus separatelyauthorizedfullacceptance. Native User/Auto individual menu selection remainspending. Goal active;pause only upon new explicit request."
+    "Read original_budget_probe_checkpoint and OriginalBudgetProbe archive. All1773six localVBAcases/1774six nativechildren terminal. No working VBAchanged. Extra1.0 notused inanytrial;do not adopt it or launch another coldtolerance sweep merelybecause first31 solved. Prior724428c coldQy63states/noUltimate and Qx90strict0.01timeout remain;keep1756global0.1qualifiedQx with actualmateriallimit,not1765strictcandidate.",
+    "Next inspect actual coldcontroller probe state and PrepareSecantSeed. After first31 of1756/1763 (verified1764), localTestRunNearArcProbe forceScale0.1 step2 solvesvalid in4iterations atlambda2.64387505091658; coldfirstattempt had stopped on distinguishable step. This doesnot provecontrollerbug because target/seed differ. Add narrowly gated test-only numeric capture of each spatialprobe:acceptedrevision/historyindex,projection,current/previouscoordinate,nominal/increment/minimum,target,actualinitialfield/lambda and provenance,solverreturn/iterations,spatialadvance/locality/material/smooth checks and actualdiscardcause. Capture is disabled bydefault and cannot change solverdecisions or consume numericbudgets. Prefer existingobserver/collection APIs;core mustremainExcel-free. Preserve exact sourceCFB/5sheetdata/ownerclosure.",
+    "Use actual baseline0.1 book1762 or freshcandidate restoring0.1 from1765 for capture, not blanketstrict0.01 whichfailedQx. Verify shortNMT/fastQyparity before focused fullQy240 diagnosticcapture. After closure use frozen causal pairs matching actual failedtarget/projection/seed;do not parse prose to drive solver. ExistingTestRunNearArcProbe predictsall60coordinates while PrepareSecantSeed usually onlyPhysicalDegreeCount;last31 auxiliary difference1.5673e-11 was observed,not established as cause. Also inspectRefreshPostPeakSpatialArc nominal/minimum transfer and seedratio roundoff with actualnumericcapture beforeeditingpolicy.",
+    "A valid nextlocalpoint is not a confirmedcapacity or newphysicalfailurecriterion. Keep originalglobalforce/material/positiveadvance/locality/peak/finalquadrature and sharedwallbudgets. Require all60eq/6forces/3stations/denseboundary primaryverification of newacceptedfields and actualcoldQxregression beforeadoption.",
+    "Preserve full objective: ASD then CDP;N/M/T/NMT/Q/NMTQ;all LoadPaths/Auto/All6/eccentricity;arbitrarygeometry;universalspatialrebar andB-splineConfig;actualdiagrams/Results/CAD/statuses;flatNM/cracks/stability;literature/experiments/independent/solidcontrols;synchronizedsource/build/layout/mainbook/dump and separatelyauthorizedfullacceptance. NativeUser/Auto menucheckpending. Main/publicoutputsunchanged. Goalactive;pauseonlyuponnewexplicitrequest."
   ],
   "next_solver_integration": {
     "action": "Try original saved projection/target from auxiliary root only as initialField, on unchanged accepted history; keep same material and final physical/force/gauge checks.",
@@ -108361,6 +108355,406 @@
       "sha256": "C53453645358C66FF640CC7CAE86640A78D822DD0E80E4711070158026C7971C"
     },
     "single_sequential_timing_pair_not_statistical_benchmark": true,
+    "whole_goal_completed": false
+  },
+  "original_budget_probe_archive": {
+    "SHA256": "439ECB93E4426B83183AD6D5D3D2E00F8ED7C07C19659098DC8E4CE1C2124ADA",
+    "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/OriginalBudgetProbe/Files.json"
+  },
+  "original_budget_probe_checkpoint": {
+    "all_six_probes_used_no_extra_tolerance": true,
+    "all_started_workers_terminal": true,
+    "archive_roots": [
+      "Gate1773ASDOriginalBudgetProbe_20261130",
+      "Verify1774ASDOriginalBudgetProbe_20261130"
+    ],
+    "book_SHA256": "96F92E5A49EF65095633107105740C1FB617C65EB5C64906441A76EAFDEA0474",
+    "cold_controller_target_and_seed_and_acceptance_reason_capture_still_required": true,
+    "current_goal_turn_classification": "progress",
+    "excel_closure": {
+      "AllOwnExcelAbsent": true,
+      "Completed": [
+        {
+          "Case": "AfterPeakStrict",
+          "HarnessFailure": null,
+          "HarnessSeconds": 13.4229405,
+          "Kind": "OriginalGlobalBudgetFrozenPair",
+          "MaximumSeconds": 90,
+          "OwnExcelAbsent": true,
+          "Status": "OK"
+        },
+        {
+          "Case": "AfterPeakRecovery",
+          "HarnessFailure": null,
+          "HarnessSeconds": 12.8501788,
+          "Kind": "OriginalGlobalBudgetFrozenPair",
+          "MaximumSeconds": 90,
+          "OwnExcelAbsent": true,
+          "Status": "OK"
+        },
+        {
+          "Case": "First31Strict",
+          "HarnessFailure": null,
+          "HarnessSeconds": 13.8219833,
+          "Kind": "OriginalGlobalBudgetFrozenPair",
+          "MaximumSeconds": 90,
+          "OwnExcelAbsent": true,
+          "Status": "OK"
+        },
+        {
+          "Case": "First31Recovery",
+          "HarnessFailure": null,
+          "HarnessSeconds": 15.299032299999999,
+          "Kind": "OriginalGlobalBudgetFrozenPair",
+          "MaximumSeconds": 90,
+          "OwnExcelAbsent": true,
+          "Status": "OK"
+        },
+        {
+          "Case": "OriginalLateStrict",
+          "HarnessFailure": null,
+          "HarnessSeconds": 24.4906643,
+          "Kind": "OriginalGlobalBudgetFrozenPair",
+          "MaximumSeconds": 90,
+          "OwnExcelAbsent": true,
+          "Status": "OK"
+        },
+        {
+          "Case": "OriginalLateRecovery",
+          "HarnessFailure": null,
+          "HarnessSeconds": 25.5155973,
+          "Kind": "OriginalGlobalBudgetFrozenPair",
+          "MaximumSeconds": 90,
+          "OwnExcelAbsent": true,
+          "Status": "OK"
+        }
+      ],
+      "NoFullProductAcceptance": true,
+      "Stage": "TERMINAL"
+    },
+    "first31_next_lambda": 2.64387505091658,
+    "first31_next_local_step_valid_without_extra_tolerance": true,
+    "native_closure": {
+      "Stage": "TERMINAL",
+      "all_completed_workers_have_exited": true,
+      "cases": [
+        {
+          "case": "AfterPeakStrict",
+          "exit_code": 0,
+          "has_exited": true,
+          "maximum_seconds": 60,
+          "memory_before_process": {
+            "available_physical_bytes": 14952251392,
+            "commit_headroom_bytes": 10920407040
+          },
+          "pid": 15220,
+          "seconds": 13.205804499972146,
+          "timed_out": false
+        },
+        {
+          "case": "AfterPeakRecovery",
+          "exit_code": 0,
+          "has_exited": true,
+          "maximum_seconds": 60,
+          "memory_before_process": {
+            "available_physical_bytes": 14984929280,
+            "commit_headroom_bytes": 10954764288
+          },
+          "pid": 38640,
+          "seconds": 13.265016600023955,
+          "timed_out": false
+        },
+        {
+          "case": "First31Strict",
+          "exit_code": 0,
+          "has_exited": true,
+          "maximum_seconds": 60,
+          "memory_before_process": {
+            "available_physical_bytes": 14887219200,
+            "commit_headroom_bytes": 10855137280
+          },
+          "pid": 1736,
+          "seconds": 13.396235099993646,
+          "timed_out": false
+        },
+        {
+          "case": "First31Recovery",
+          "exit_code": 0,
+          "has_exited": true,
+          "maximum_seconds": 60,
+          "memory_before_process": {
+            "available_physical_bytes": 14973583360,
+            "commit_headroom_bytes": 10943369216
+          },
+          "pid": 40312,
+          "seconds": 13.416093399981037,
+          "timed_out": false
+        },
+        {
+          "case": "OriginalLateStrict",
+          "exit_code": 0,
+          "has_exited": true,
+          "maximum_seconds": 60,
+          "memory_before_process": {
+            "available_physical_bytes": 15027851264,
+            "commit_headroom_bytes": 11001434112
+          },
+          "pid": 37972,
+          "seconds": 0.34419039997737855,
+          "timed_out": false
+        },
+        {
+          "case": "OriginalLateRecovery",
+          "exit_code": 0,
+          "has_exited": true,
+          "maximum_seconds": 60,
+          "memory_before_process": {
+            "available_physical_bytes": 15024095232,
+            "commit_headroom_bytes": 10999463936
+          },
+          "pid": 30592,
+          "seconds": 0.3505814999807626,
+          "timed_out": false
+        }
+      ],
+      "exit_code": 0,
+      "has_exited": true,
+      "one_native_context_per_process": true,
+      "seconds": 54.01988400000846,
+      "timed_out": false
+    },
+    "no_evidence_to_change_controller_precision_from_these_pairs": true,
+    "no_full_product_acceptance": true,
+    "no_global_force_or_material_relaxation": true,
+    "no_new_capacity_or_material_limit": true,
+    "no_production_adoption": true,
+    "no_working_VBA_change": true,
+    "previous_goal_turn_classification": "progress",
+    "primary_verified_trials": 4,
+    "public_SHA256": {
+      "workbook/output/RC_Section_NDM.xlsm": "1E6443C2CFDD0058FE5EA559D1D45A8E94CC5199A3ADE69149A06CD4265D8559",
+      "workbook/output/VBA_All_Code.txt": "00A1EA20420C1D01CFADB2CB9C090C1D5FC2F00239109987C0DCD5FBF63827A2"
+    },
+    "unique_verified_next_fields": 2,
+    "verification": {
+      "all_source_prefixes_previously_primary_verified": true,
+      "no_global_limit_search": true,
+      "no_working_code_or_global_force_budget_change": true,
+      "pair_history_target_seed_projection_byte_exact": true,
+      "records": {
+        "AfterPeakRecovery": {
+          "actual_operators_byte_exact": true,
+          "actual_resultants_N_Nmm": [
+            0.16859117293939363,
+            1.8699211068451405e-09,
+            -7.13002918928396e-07,
+            -7.038063085929025e-05,
+            -2.701661117043841e-09,
+            318787.21194698924
+          ],
+          "all3stations_checked": true,
+          "all60_equations_and6forces_primary_verified": true,
+          "coordinate_error": 0.0,
+          "dense_boundary_points342_verified": true,
+          "distance": 1.7956618811356976e-05,
+          "effective_force_scale": 0.1,
+          "errors_MPa": [
+            3.746827892392446e-06,
+            2.0328790734103208e-16,
+            1.7263554319894572e-06,
+            0.0
+          ],
+          "force_points": 225,
+          "force_scale": 0.1,
+          "iterations": 1,
+          "lambda_value": 3.18787470900304,
+          "maximum_compression_utilization": 0.03803167842964891,
+          "maximum_steel_utilization": 0.001968716631761933,
+          "near_factor": 10.0,
+          "near_recovery_used": false,
+          "no_new_capacity_search": true,
+          "original_force_bound_MPa": 0.002225249806002028,
+          "positive_spatial_advance": true,
+          "prefix_states": 17,
+          "primary_valid": true,
+          "requested_force_bound_MPa": 0.0002225249806002028,
+          "solved": true,
+          "solver_seconds": 0.365234375,
+          "step_fraction": 2.0,
+          "strict_force_bound_MPa": 0.0002225249806002028,
+          "strict_scope_retest_applicable": false,
+          "unchanged_history_revision": true,
+          "valid_in_VBA": true
+        },
+        "AfterPeakStrict": {
+          "actual_operators_byte_exact": true,
+          "actual_resultants_N_Nmm": [
+            0.16859117293939363,
+            1.8699211068451405e-09,
+            -7.13002918928396e-07,
+            -7.038063085929025e-05,
+            -2.701661117043841e-09,
+            318787.21194698924
+          ],
+          "all3stations_checked": true,
+          "all60_equations_and6forces_primary_verified": true,
+          "coordinate_error": 0.0,
+          "dense_boundary_points342_verified": true,
+          "distance": 1.7956618811356976e-05,
+          "effective_force_scale": 0.1,
+          "errors_MPa": [
+            3.746827892392446e-06,
+            2.0328790734103208e-16,
+            1.7263554319894572e-06,
+            0.0
+          ],
+          "force_points": 225,
+          "force_scale": 0.1,
+          "iterations": 1,
+          "lambda_value": 3.18787470900304,
+          "maximum_compression_utilization": 0.03803167842964891,
+          "maximum_steel_utilization": 0.001968716631761933,
+          "near_factor": 1.0,
+          "near_recovery_used": false,
+          "no_new_capacity_search": true,
+          "original_force_bound_MPa": 0.002225249806002028,
+          "positive_spatial_advance": true,
+          "prefix_states": 17,
+          "primary_valid": true,
+          "requested_force_bound_MPa": 0.0002225249806002028,
+          "solved": true,
+          "solver_seconds": 0.48095703125,
+          "step_fraction": 2.0,
+          "strict_force_bound_MPa": 0.0002225249806002028,
+          "strict_scope_retest_applicable": false,
+          "unchanged_history_revision": true,
+          "valid_in_VBA": true
+        },
+        "First31Recovery": {
+          "actual_operators_byte_exact": true,
+          "actual_resultants_N_Nmm": [
+            -1.1564697845149645,
+            -5.039510142523795e-09,
+            0.0005435422226582887,
+            0.001087241413188167,
+            -4.9254822442890145e-11,
+            264386.3400880784
+          ],
+          "all3stations_checked": true,
+          "all60_equations_and6forces_primary_verified": true,
+          "coordinate_error": 5.421010862427522e-20,
+          "dense_boundary_points342_verified": true,
+          "distance": 3.624506663246163e-07,
+          "effective_force_scale": 0.1,
+          "errors_MPa": [
+            8.303005804299879e-05,
+            1.0164395367051604e-15,
+            7.766690530503795e-06,
+            1.6263032587282567e-15
+          ],
+          "force_points": 225,
+          "force_scale": 0.1,
+          "iterations": 4,
+          "lambda_value": 2.64387505091658,
+          "maximum_compression_utilization": 0.04864619539360064,
+          "maximum_steel_utilization": 0.005235967957167876,
+          "near_factor": 10.0,
+          "near_recovery_used": false,
+          "no_new_capacity_search": true,
+          "original_force_bound_MPa": 0.0018625833672777207,
+          "positive_spatial_advance": true,
+          "prefix_states": 31,
+          "primary_valid": true,
+          "requested_force_bound_MPa": 0.0001862583367277721,
+          "solved": true,
+          "solver_seconds": 1.33740234375,
+          "step_fraction": 2.0,
+          "strict_force_bound_MPa": 0.0001862583367277721,
+          "strict_scope_retest_applicable": false,
+          "unchanged_history_revision": true,
+          "valid_in_VBA": true
+        },
+        "First31Strict": {
+          "actual_operators_byte_exact": true,
+          "actual_resultants_N_Nmm": [
+            -1.1564697845149645,
+            -5.039510142523795e-09,
+            0.0005435422226582887,
+            0.001087241413188167,
+            -4.9254822442890145e-11,
+            264386.3400880784
+          ],
+          "all3stations_checked": true,
+          "all60_equations_and6forces_primary_verified": true,
+          "coordinate_error": 5.421010862427522e-20,
+          "dense_boundary_points342_verified": true,
+          "distance": 3.624506663246163e-07,
+          "effective_force_scale": 0.1,
+          "errors_MPa": [
+            8.303005804299879e-05,
+            1.0164395367051604e-15,
+            7.766690530503795e-06,
+            1.6263032587282567e-15
+          ],
+          "force_points": 225,
+          "force_scale": 0.1,
+          "iterations": 4,
+          "lambda_value": 2.64387505091658,
+          "maximum_compression_utilization": 0.04864619539360064,
+          "maximum_steel_utilization": 0.005235967957167876,
+          "near_factor": 1.0,
+          "near_recovery_used": false,
+          "no_new_capacity_search": true,
+          "original_force_bound_MPa": 0.0018625833672777207,
+          "positive_spatial_advance": true,
+          "prefix_states": 31,
+          "primary_valid": true,
+          "requested_force_bound_MPa": 0.0001862583367277721,
+          "solved": true,
+          "solver_seconds": 1.0029296875,
+          "step_fraction": 2.0,
+          "strict_force_bound_MPa": 0.0001862583367277721,
+          "strict_scope_retest_applicable": false,
+          "unchanged_history_revision": true,
+          "valid_in_VBA": true
+        },
+        "OriginalLateRecovery": {
+          "actual_operators_byte_exact": true,
+          "effective_force_scale": 0.1,
+          "force_scale": 0.1,
+          "iterations": 30,
+          "lambda_value": 0.0,
+          "near_factor": 10.0,
+          "near_recovery_used": false,
+          "no_new_capacity_search": true,
+          "prefix_states": 47,
+          "solved": false,
+          "solver_seconds": 11.3310546875,
+          "step_fraction": 2.0,
+          "strict_scope_retest_applicable": false,
+          "unchanged_history_revision": true,
+          "valid_in_VBA": false
+        },
+        "OriginalLateStrict": {
+          "actual_operators_byte_exact": true,
+          "effective_force_scale": 0.1,
+          "force_scale": 0.1,
+          "iterations": 30,
+          "lambda_value": 0.0,
+          "near_factor": 1.0,
+          "near_recovery_used": false,
+          "no_new_capacity_search": true,
+          "prefix_states": 47,
+          "solved": false,
+          "solver_seconds": 10.84033203125,
+          "step_fraction": 2.0,
+          "strict_scope_retest_applicable": false,
+          "unchanged_history_revision": true,
+          "valid_in_VBA": false
+        }
+      },
+      "whole_goal_completed": false
+    },
     "whole_goal_completed": false
   },
   "original_goal_scope_preserved": true,
@@ -129197,7 +129591,7 @@
   "production_kernel_live": {
     "all_workers_terminal": true,
     "no_production_adoption": true,
-    "phase": "SELECTIVE_NEAR_ARC_COLD_QUALIFICATION_TERMINAL"
+    "phase": "ORIGINAL_BUDGET_LOCAL_PAIRS_VERIFIED_CONTROLLER_CAPTURE_REQUIRED"
   },
   "progress_guard_archive": {
     "archive_parts": [
