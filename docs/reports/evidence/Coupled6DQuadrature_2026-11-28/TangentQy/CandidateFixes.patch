@@ -1,0 +1,345 @@
+--- a/CCoupledNewtonSolver
++++ b/CCoupledNewtonSolver
+@@ -11,0 +12 @@
++private mdirectedactive as boolean, mdirectedprojection() as double
+@@ -1452 +1453 @@
+-    if testgatenorm > tolerance or not gaugesverified(tolerance) or unresolved then
++    if testgatenorm > tolerance or not gaugesverified(tolerance) or unresolved or not directedfieldverified(field) then
+@@ -4383 +4384,116 @@
+-    icoupledequationacceptance_isconverged = (equilibriumnorm(load, field) <= tolerance and gaugesverified(tolerance))
++    icoupledequationacceptance_isconverged = (equilibriumnorm(load, field) <= tolerance and gaugesverified(tolerance) and directedfieldverified(field))
++end function
++
++
++
++
++
++
++' решает явную линейную asd-цель с направлением, заданным предыдущим принятым пространственным полем.
++' обратное равновесие не принимается: исходный прогноз получает оставшийся доверительный бюджет той же пробы.
++' материал не принимается; предельные деформации проверяет владелец. псевдодуга и смена материальной меры сюда не входят.
++friend function trydirecteddeformationstep(byref baseload() as double, byref direction() as double, _
++        byref controlprojection() as double, byval targetcontrol as double, byval initiallambda as double, _
++        byref triallambda as double, byval absolutetolerance as double, byval relativetolerance as double, _
++        byval maxiterations as long, byref previousfield() as double, byref initialfield as variant) as boolean
++    if not hasprincipalboundaries or not musespatialhistory then _
++        err.raise 5, "CCoupledNewtonSolver", "Направленная линейная проба требует пространственную историю ASD."
++    if mdirectedactive then err.raise 5, "CCoupledNewtonSolver", "Предыдущая направленная проба не завершена."
++    if lbound(previousfield) <> 1 or ubound(previousfield) <> mdegreecount then _
++        err.raise 5, "CCoupledNewtonSolver", "Предыдущее поле направления не совпадает с размерностью решателя."
++    dim movement() as double, coordinate as double, spacing as double, degree as long
++    redim movement(1 to mdegreecount)
++    for degree = 1 to mgaugestart - 1: movement(degree) = maccepted(degree) - previousfield(degree): next degree
++    if not selectspatialdirectioncontrol(previousfield, maccepted, movement, mdirectedprojection, coordinate, spacing) then _
++        err.raise 5, "CCoupledNewtonSolver", "Не различается направление предыдущего пространственного шага."
++    on error goto failed
++    mdirectedactive = true
++    dim solved as boolean
++    solved = trydeformationstep(baseload, direction, controlprojection, targetcontrol, initiallambda, triallambda, _
++        absolutetolerance, relativetolerance, maxiterations, initialfield:=initialfield, _
++        allowsmallcorrection:=true, allowhybridrecovery:=true, conditionhybridrecovery:=true)
++    if solved then
++        dim field() as double, resultants() as double
++        copytrial field, resultants
++        if not directedfieldverified(field) then
++            dim rejectedlambda as double: rejectedlambda = triallambda
++            discardstep
++            mfailurecode = sfcnumericalfailure
++            recordfailure sfcnumericalfailure, "Равновесная проба не продолжает заданное пространственное направление; проверяется исходный прогноз в оставшемся бюджете."
++            dim load(1 to component_count) as double
++            for degree = 1 to component_count: load(degree) = baseload(degree) + rejectedlambda * direction(degree): next degree
++            solved = tryhybridcontrolledfield(field, rejectedlambda, load, absolutetolerance, relativetolerance, maxiterations, _
++                true, initialfield, initiallambda)
++            if solved then
++                copytrial field, resultants
++                solved = directedfieldverified(field)
++                if solved then triallambda = mtriallambda else discardstep
++            end if
++        end if
++    end if
++    mdirectedactive = false
++    trydirecteddeformationstep = solved
++    exit function
++failed:
++    dim number as long, source as string, description as string
++    number = err.number: source = err.source: description = err.description
++    mdirectedactive = false
++    err.raise number, source, description
++end function
++
++' проверяет заданное направление по уже прочитанному полю, без нового материального отклика или принятия истории.
++private function directedfieldverified(byref field() as double) as boolean
++    if not mdirectedactive then directedfieldverified = true: exit function
++    dim advance as double, degree as long
++    for degree = 1 to mgaugestart - 1
++        advance = advance + mdirectedprojection(degree) * (field(degree) - maccepted(degree))
++    next degree
++    directedfieldverified = (advance > 0#)
++end function
++
++
++
++
++' строит касательный прогноз asd из принятого поля и предыдущего направления без нового состояния истории.
++' прогноз требует последующей проверки исходного равновесия, пространственного направления и предельных деформаций.
++' матрица берётся после четверти предыдущего приращения; одна линейная система дополняется нормировкой по прошлой секущей.
++friend function preparespatialtangentstep(byref previous() as double, byref direction() as double, _
++        byval acceptedlambda as double, byval physicalincrement as double, byref projection() as double, _
++        byref target as double, byref seed() as double, byref seedlambda as double) as boolean
++    if not hasprincipalboundaries or not musespatialhistory or mcandidateready then _
++        err.raise 5, "CCoupledNewtonSolver", "Касательный прогноз требует принятую пространственную историю ASD без ожидающей пробы."
++    if physicalincrement <= 0# or acceptedlambda <= 0# then _
++        err.raise 5, "CCoupledNewtonSolver", "Для касательного прогноза требуется положительный шаг и принятый множитель."
++    if lbound(previous) <> 1 or ubound(previous) <> mdegreecount or lbound(direction) <> 1 or ubound(direction) <> component_count then _
++        err.raise 5, "CCoupledNewtonSolver", "Размерность исходных полей касательного прогноза не совпадает с решателем."
++    dim movement() as double, forecast() as double, coordinate as double, spacing as double, degree as long
++    redim movement(1 to mdegreecount): forecast = maccepted
++    for degree = 1 to mgaugestart - 1
++        movement(degree) = maccepted(degree) - previous(degree)
++        forecast(degree) = maccepted(degree) + 0.25 * movement(degree)
++    next degree
++    if not selectspatialdirectioncontrol(previous, maccepted, movement, projection, coordinate, spacing) then exit function
++    redim mexternal(1 to mdegreecount) ' после восстановления истории силовая проба ещё не запускалась; для читающей матрицы нужен нулевой внешний вектор.
++    if not evaluate(forecast, true, recordtrial:=false) then exit function ' читающая касательная не принимает материальные буферы прогноза.
++    dim equations() as double, matrix() as double, tangent() as double, row as long, col as long, size as long
++    msection.loadequations direction(1), direction(2), direction(3), direction(4), direction(5), direction(6), equations
++    size = mdegreecount + 1
++    redim matrix(1 to size, 1 to size), tangent(1 to size)
++    for row = 1 to mdegreecount
++        for col = 1 to mdegreecount: matrix(col, row) = mmatrix(col, row): next col
++        matrix(size, row) = -equations(row)
++        if row < mgaugestart then matrix(row, size) = mreferencemodulus * projection(row)
++    next row
++    tangent(size) = mreferencemodulus ' единичная проекция задаёт масштаб нулевого направления расширенной касательной.
++    dim system as new ccoupledlinearsystem
++    if not system.solve(matrix, tangent, size) then exit function
++    for degree = 1 to mdegreecount: movement(degree) = tangent(degree): next degree
++    if not selectspatialdirectioncontrol(previous, maccepted, movement, projection, coordinate, spacing) then exit function
++    dim length as double
++    for degree = 1 to mgaugestart - 1: length = length + projection(degree) * movement(degree): next degree
++    if length <= 0# then exit function
++    seed = maccepted
++    for degree = 1 to mdegreecount: seed(degree) = seed(degree) + physicalincrement * tangent(degree) / length: next degree
++    seedlambda = acceptedlambda + physicalincrement * tangent(size) / length
++    target = coordinate + physicalincrement
++    preparespatialtangentstep = true
+--- a/modTestSelectableMaterialCore
++++ b/modTestSelectableMaterialCore
+@@ -1024,0 +1025,15 @@
++    if len(dir$(folder & "\Input\TangentPredictorRequest.bin")) > 0 then
++        dim predictorrequest() as double, predictorprevious() as double
++        handle = freefile: open folder & "\Input\TangentPredictorRequest.bin" for binary access read as #handle
++        testreadfrozenvector handle, predictorrequest: close #handle: handle = 0
++        if ubound(predictorrequest) <> 2 then err.raise 5, , "Повреждён запрос касательного прогноза."
++        predictorprevious = history(history.count - 1)
++        if not solver.preparespatialtangentstep(predictorprevious, direction, predictorrequest(1), predictorrequest(2), _
++            projection, request(2), seedfield, request(3)) then err.raise 5, , "Касательный прогноз текущего принятого поля не построен."
++        seed = seedfield
++    end if
++    if len(dir$(folder & "\Input\DirectedSpatial.flag")) > 0 then
++        dim previousdirectedtest() as double: previousdirectedtest = history(history.count - 1)
++        solved = solver.trydirecteddeformationstep(offset, direction, projection, request(2), request(3), lambda, header(7), header(8), _
++            clng(request(4)), previousdirectedtest, seed)
++    else
+@@ -1026,0 +1042 @@
++    end if
+@@ -1052,0 +1069,199 @@
++end function
++
++
++
++
++' -------------------- для тестов --------------------
++' продолжает фиксированную линейную меру только из двух прошлых принятых полей; все пробы используют рабочий решатель, три станции и исходные допуски.
++public function testrunfixedprojectionpath(byval folder as string) as string
++    on error goto failed
++    dim section as csectionmodel, layout as ctransverserebarlayout, analysis as ccoupledsectionanalysis, spec as cmaterialmodelspec
++    dim automatic as boolean, preparationseconds as double
++    testcreatemainfixture folder, section, layout, analysis, spec, preparationseconds, automatic
++    dim solver as ccouplednewtonsolver, response as ccoupledreinforcedresponse, operators as ccoupledelasticstate
++    analysis.testpreparedfrozensolver spec, solver, response, operators
++    if operators.degreecount <> 60 or operators.concretepointcount <> 442 then err.raise 5, , "Не совпала дискретизация позднего пути."
++    testwritehardpreparedoperators operators, folder & "\Native\MainCapacity.Operators.csv"
++    dim handle as integer, magic as string * 16, header() as double, offset() as double, direction() as double, size() as double
++    dim info() as double, field() as double, history as new collection, factors as new collection, index as long
++    handle = freefile: open folder & "\Input\SelectedHistory.bin" for binary access read as #handle: get #handle, , magic
++    if magic <> "NDMMAINHIST00003" then err.raise 5, , "Не совпал формат принятой истории."
++    testreadfrozenvector handle, header: testreadfrozenvector handle, offset: testreadfrozenvector handle, direction: testreadfrozenvector handle, size
++    for index = 1 to clng(size(1))
++        testreadfrozenvector handle, info: testreadfrozenvector handle, field
++        if ubound(info) <> 2 or info(1) <> 1# or ubound(field) <> 60 then err.raise 5, , "Повреждено поле принятого пути."
++        history.add field: factors.add info(2)
++    next index
++    close #handle: handle = 0
++    dim request() as double, projection() as double
++    handle = freefile: open folder & "\Input\LatePathControl.bin" for binary access read as #handle
++    testreadfrozenvector handle, request: testreadfrozenvector handle, projection: close #handle: handle = 0
++    if ubound(request) <> 6 or request(1) <> history.count or history.count < 2 or ubound(projection) <> 60 then err.raise 5, , "Не совпал поздний принятый префикс."
++    if request(2) <> 1.25 or request(3) <> 0.25 or request(4) <> 80 or request(5) <> 30 or request(6) <= 0# then err.raise 5, , "Не совпал объявленный бюджет позднего пути."
++    if not solver.replayacceptedfields(history, history.count) then err.raise 5, , "Не восстановлена точная история позднего пути."
++    dim previous() as double, accepted() as double, trial() as double, actual() as double, seed() as double, seedvariant as variant
++    dim increment as double, minimum as double, spacing as double, coordinate as double, target as double, ratio as double
++    previous = history(history.count - 1): accepted = history(history.count)
++    increment = request(6): minimum = increment / 64#
++    if increment <= 0# then err.raise 5, , "Начальный шаг фиксированной меры неположителен."
++    dim attempt as long, degree as long, seedlambda as double, lambda as double, started as double, seconds as double, elapsed as double
++    dim solved as boolean, advances as boolean, signedadvance as double, reference as double, material as double, steel as double
++    dim criticalpoint as long, criticalkind as long, eventfound as boolean, reason as string, revision as long
++    started = timer
++    testsavefrozentext folder & "\Native\LatePathProgress.txt", "BEGIN; prefix=71; no_future_fields=True; maximumAttempts=80; workingToleranceScale=1"
++    testsavelatepathhistory folder, header, offset, direction, history, factors
++    for attempt = 1 to clng(request(4))
++        previous = history(history.count - 1): accepted = history(history.count)
++        spacing = testlatepathcoordinate(projection, accepted) - testlatepathcoordinate(projection, previous)
++        if spacing <= 0# then reason = "Управляющая мера принятой пары не возрастает.": exit for
++        coordinate = testlatepathcoordinate(projection, accepted): target = coordinate + increment: ratio = increment / spacing
++        seed = accepted
++        for degree = 1 to ubound(seed): seed(degree) = accepted(degree) + ratio * (accepted(degree) - previous(degree)): next degree
++        seedlambda = cdbl(factors(factors.count)) + ratio * (cdbl(factors(factors.count)) - cdbl(factors(factors.count - 1)))
++        seedvariant = seed: seconds = timer: revision = solver.acceptedrevision
++        if len(dir$(folder & "\Input\DirectedSpatial.flag")) > 0 then
++            solved = solver.trydirecteddeformationstep(offset, direction, projection, target, seedlambda, lambda, header(7), header(8), _
++                clng(request(5)), previous, seedvariant)
++        else
++        solved = solver.trydeformationstep(offset, direction, projection, target, seedlambda, lambda, header(7), header(8), clng(request(5)), _
++            initialfield:=seedvariant, allowsmallcorrection:=true, allowhybridrecovery:=true, conditionhybridrecovery:=true)
++        end if
++        seconds = testelapsedseconds(seconds): material = 0#: steel = 0#: criticalpoint = 0: criticalkind = 0: advances = false
++        if solver.acceptedrevision <> revision then err.raise 5, , "Проба изменила принятую историю до проверки."
++        if solved then
++            solver.copytrial trial, actual
++            advances = solver.spatialincrementadvances(previous, accepted, trial, signedadvance, reference)
++            solver.testspatialmaterialutilization material, steel, criticalpoint, criticalkind
++        end if
++        testappendlatepathtext folder, "attempt=" & cstr(attempt) & "; solved=" & cstr(solved) & "; forward=" & cstr(advances) & _
++            "; lambda=" & cstr(lambda) & "; target=" & cstr(target) & "; increment=" & cstr(increment) & "; seconds=" & cstr(seconds) & _
++            "; material=" & cstr(material) & "; steel=" & cstr(steel) & "; " & solver.resultmeta.diagnosticdetails
++        if not solved or not advances or lambda <= 0# then
++            solver.discardstep: increment = increment * 0.5
++            if increment < minimum then reason = "Исчерпано численное уменьшение шага; физический предел не подтверждён.": exit for
++        elseif material > 1# then
++            eventfound = true: reason = "Равновесная правая проба пересекла явное ограничение материала и не принята.": exit for
++        else
++            solver.acceptstep: history.add trial: factors.add lambda
++            testsavelatepathhistory folder, header, offset, direction, history, factors
++            increment = geommin(request(2) * increment, request(3) * abs(testlatepathcoordinate(projection, trial)))
++        end if
++    next attempt
++    if len(reason) = 0 then reason = "Исчерпан объявленный бюджет 80 проб; физический предел не подтверждён."
++    if not solved then trial = seed: redim actual(1 to 6) ' непринятая либо нерешённая последняя проба отделена от точной принятой истории флагами пакета.
++    elapsed = testelapsedseconds(started)
++    handle = freefile: open folder & "\Native\LatePathTrial.bin" for binary access write as #handle
++    magic = "NDMFIXEDPATH0002": put #handle, , magic
++    testwritevector handle, array(abs(clng(eventfound)), history.count, geommin(attempt, request(4)), lambda, target, material, steel, elapsed, criticalpoint, criticalkind, solver.acceptedrevision, abs(clng(solved)), abs(clng(advances)))
++    testwritevector handle, trial: testwritevector handle, actual: testwritevector handle, projection: testwritevector handle, offset: testwritevector handle, direction
++    close #handle: handle = 0
++    testrunfixedprojectionpath = "FixedProjectionPath: event=" & cstr(eventfound) & "; accepted=" & cstr(history.count) & "; seconds=" & cstr(elapsed) & "; " & reason
++    testsavefrozentext folder & "\Native\LatePathResult.txt", testrunfixedprojectionpath
++    exit function
++failed:
++    dim detail as string: detail = err.source & " " & err.description
++    on error resume next
++    if handle <> 0 then close #handle
++    testsavefrozentext folder & "\Native\LatePathFailure.txt", detail
++    on error goto 0
++    err.raise 5, "TestRunFixedProjectionPath", detail
++end function
++
++
++
++
++
++
++' -------------------- для тестов --------------------
++' продолжает текущую касательную в средней тензорной метрике при исходной полной приёмке.
++public function testruntangentprojectionpath(byval folder as string) as string
++    on error goto failed
++    dim section as csectionmodel, layout as ctransverserebarlayout, analysis as ccoupledsectionanalysis, spec as cmaterialmodelspec
++    dim automatic as boolean, preparationseconds as double
++    testcreatemainfixture folder, section, layout, analysis, spec, preparationseconds, automatic
++    dim solver as ccouplednewtonsolver, response as ccoupledreinforcedresponse, operators as ccoupledelasticstate
++    analysis.testpreparedfrozensolver spec, solver, response, operators
++    if operators.degreecount <> 60 or operators.concretepointcount <> 442 then err.raise 5, , "Не совпала дискретизация позднего пути."
++    testwritehardpreparedoperators operators, folder & "\Native\MainCapacity.Operators.csv"
++    dim handle as integer, magic as string * 16, header() as double, offset() as double, direction() as double, size() as double
++    dim info() as double, field() as double, history as new collection, factors as new collection, index as long
++    handle = freefile: open folder & "\Input\SelectedHistory.bin" for binary access read as #handle: get #handle, , magic
++    if magic <> "NDMMAINHIST00003" then err.raise 5, , "Не совпал формат принятой истории."
++    testreadfrozenvector handle, header: testreadfrozenvector handle, offset: testreadfrozenvector handle, direction: testreadfrozenvector handle, size
++    for index = 1 to clng(size(1))
++        testreadfrozenvector handle, info: testreadfrozenvector handle, field
++        if ubound(info) <> 2 or info(1) <> 1# or ubound(field) <> 60 then err.raise 5, , "Повреждено поле принятого пути."
++        history.add field: factors.add info(2)
++    next index
++    close #handle: handle = 0
++    dim request() as double, projection() as double
++    handle = freefile: open folder & "\Input\LatePathControl.bin" for binary access read as #handle
++    testreadfrozenvector handle, request: testreadfrozenvector handle, projection: close #handle: handle = 0
++    if ubound(request) <> 6 or request(1) <> history.count or history.count < 2 or ubound(projection) <> 60 then err.raise 5, , "Не совпал поздний принятый префикс."
++    if request(2) <> 1.25 or request(3) <> 0.25 or request(4) <> 80 or request(5) <> 30 or request(6) <= 0# then err.raise 5, , "Не совпал объявленный бюджет позднего пути."
++    if not solver.replayacceptedfields(history, history.count) then err.raise 5, , "Не восстановлена точная история позднего пути."
++    dim previous() as double, accepted() as double, trial() as double, actual() as double, seed() as double, seedvariant as variant
++    dim increment as double, minimum as double, spacing as double, coordinate as double, target as double, ratio as double
++    previous = history(history.count - 1): accepted = history(history.count)
++    increment = request(6): minimum = increment / 64#
++    if increment <= 0# then err.raise 5, , "Начальный шаг фиксированной меры неположителен."
++    dim attempt as long, degree as long, seedlambda as double, lambda as double, started as double, seconds as double, elapsed as double
++    dim solved as boolean, advances as boolean, signedadvance as double, reference as double, material as double, steel as double
++    dim criticalpoint as long, criticalkind as long, eventfound as boolean, reason as string, revision as long
++    started = timer
++    testsavefrozentext folder & "\Native\LatePathProgress.txt", "BEGIN; prefix=" & cstr(history.count) & "; no_future_fields=True; maximumAttempts=80; workingToleranceScale=1; tangent_predictor=True"
++    testsavelatepathhistory folder, header, offset, direction, history, factors
++    for attempt = 1 to clng(request(4))
++        previous = history(history.count - 1): accepted = history(history.count)
++        seed = accepted
++        if not solver.preparespatialtangentstep(previous, direction, cdbl(factors(factors.count)), increment, _
++            projection, target, seed, seedlambda) then
++            solved = false: reason = "Касательный прогноз не построен; физический предел не подтверждён.": exit for
++        end if
++        seedvariant = seed: seconds = timer: revision = solver.acceptedrevision
++        if len(dir$(folder & "\Input\DirectedSpatial.flag")) > 0 then
++            solved = solver.trydirecteddeformationstep(offset, direction, projection, target, seedlambda, lambda, header(7), header(8), _
++                clng(request(5)), previous, seedvariant)
++        else
++        solved = solver.trydeformationstep(offset, direction, projection, target, seedlambda, lambda, header(7), header(8), clng(request(5)), _
++            initialfield:=seedvariant, allowsmallcorrection:=true, allowhybridrecovery:=true, conditionhybridrecovery:=true)
++        end if
++        seconds = testelapsedseconds(seconds): material = 0#: steel = 0#: criticalpoint = 0: criticalkind = 0: advances = false
++        if solver.acceptedrevision <> revision then err.raise 5, , "Проба изменила принятую историю до проверки."
++        if solved then
++            solver.copytrial trial, actual
++            advances = solver.spatialincrementadvances(previous, accepted, trial, signedadvance, reference)
++            solver.testspatialmaterialutilization material, steel, criticalpoint, criticalkind
++        end if
++        testappendlatepathtext folder, "attempt=" & cstr(attempt) & "; solved=" & cstr(solved) & "; forward=" & cstr(advances) & _
++            "; lambda=" & cstr(lambda) & "; target=" & cstr(target) & "; increment=" & cstr(increment) & "; seconds=" & cstr(seconds) & _
++            "; material=" & cstr(material) & "; steel=" & cstr(steel) & "; " & solver.resultmeta.diagnosticdetails
++        if not solved or not advances or lambda <= 0# then
++            solver.discardstep: increment = increment * 0.5
++            if increment < minimum then reason = "Исчерпано численное уменьшение шага; физический предел не подтверждён.": exit for
++        elseif material > 1# then
++            eventfound = true: reason = "Равновесная правая проба пересекла явное ограничение материала и не принята.": exit for
++        else
++            solver.acceptstep: history.add trial: factors.add lambda
++            testsavelatepathhistory folder, header, offset, direction, history, factors
++            increment = geommin(request(2) * increment, request(3) * abs(testlatepathcoordinate(projection, trial)))
++        end if
++    next attempt
++    if len(reason) = 0 then reason = "Исчерпан объявленный бюджет 80 проб; физический предел не подтверждён."
++    if not solved then trial = seed: redim actual(1 to 6) ' непринятая либо нерешённая последняя проба отделена от точной принятой истории флагами пакета.
++    elapsed = testelapsedseconds(started)
++    handle = freefile: open folder & "\Native\LatePathTrial.bin" for binary access write as #handle
++    magic = "NDMFIXEDPATH0002": put #handle, , magic
++    testwritevector handle, array(abs(clng(eventfound)), history.count, geommin(attempt, request(4)), lambda, target, material, steel, elapsed, criticalpoint, criticalkind, solver.acceptedrevision, abs(clng(solved)), abs(clng(advances)))
++    testwritevector handle, trial: testwritevector handle, actual: testwritevector handle, projection: testwritevector handle, offset: testwritevector handle, direction
++    close #handle: handle = 0
++    testruntangentprojectionpath = "FixedProjectionPath: event=" & cstr(eventfound) & "; accepted=" & cstr(history.count) & "; seconds=" & cstr(elapsed) & "; " & reason
++    testsavefrozentext folder & "\Native\LatePathResult.txt", testruntangentprojectionpath
++    exit function
++failed:
++    dim detail as string: detail = err.source & " " & err.description
++    on error resume next
++    if handle <> 0 then close #handle
++    testsavefrozentext folder & "\Native\LatePathFailure.txt", detail
++    on error goto 0
++    err.raise 5, "TestRunTangentProjectionPath", detail

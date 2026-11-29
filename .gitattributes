@@ -67,3 +67,6 @@ docs/reports/evidence/Coupled6DASDPhysicalDirections_2026-11-27/** -text whitesp
 /docs/reports/evidence/Coupled6DQuadrature_2026-11-28/LateSteelVBA/CandidateFixes.patch -text whitespace=-blank-at-eol,cr-at-eol
 /docs/reports/evidence/Coupled6DQuadrature_2026-11-28/TrustForceGate/CandidateFixes.patch -text whitespace=-blank-at-eol,cr-at-eol
 /literature/Coupled6D/NumericalControl/SciPyTrustGate20261129/** -text whitespace=-blank-at-eol,cr-at-eol
+# Первичные страницы методов продолжения и поиска поворота сохраняются без правки исходных пробелов и переводов строк.
+/literature/Coupled6D/PETScContinuation/** -text -diff
+/literature/Coupled6D/FoldTracking/** -text -diff

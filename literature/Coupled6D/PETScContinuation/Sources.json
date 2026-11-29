@@ -1,0 +1,10 @@
+[
+  {
+    "Url": "https://petsc.org/release/manual/snes/",
+    "File": "SNES-nonlinear-solvers.html"
+  },
+  {
+    "Url": "https://petsc.org/release/src/snes/impls/al/al.c.html",
+    "File": "SNES-NewtonAL-source.html"
+  }
+]

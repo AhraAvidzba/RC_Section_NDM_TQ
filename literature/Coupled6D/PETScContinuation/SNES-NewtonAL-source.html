@@ -1,0 +1,724 @@
+<center><a href="https://gitlab.com/petsc/petsc/-/blob/f129615666d5d0f2e1f2f2fc75cd86a55535416f/src/snes/impls/al/al.c">Actual source code: al.c</a></center><br>
+
+<html>
+<head>
+<title></title>
+<meta name="generator" content="c2html 0.9.6">
+<meta name="date" content="2026-11-28T09:57:57+00:00">
+</head>
+
+<body bgcolor="#FFFFFF">
+<pre width="80">
+<a name="line1">  1: </a>#include <A href="../../../../src/snes/impls/al/alimpl.h.html">&lt;../src/snes/impls/al/alimpl.h&gt;</A>
+
+<a name="line3">  3: </a><font color="#B22222">/*</font>
+<a name="line4">  4: </a><font color="#B22222">     This file implements a truncated Newton method with arc length continuation,</font>
+<a name="line5">  5: </a><font color="#B22222">     for solving a system of nonlinear equations, using the <a href="../../../../manualpages/KSP/KSP/">KSP</a>, <a href="../../../../manualpages/Vec/Vec/">Vec</a>,</font>
+<a name="line6">  6: </a><font color="#B22222">     and <a href="../../../../manualpages/Mat/Mat/">Mat</a> interfaces for linear solvers, vectors, and matrices,</font>
+<a name="line7">  7: </a><font color="#B22222">     respectively.</font>
+<a name="line8">  8: </a><font color="#B22222">*/</font>
+
+<a name="line10"> 10: </a>const char NewtonALExactCitation[]   = <font color="#666666">"@article{Ritto-CorreaCamotim2008,\n"</font>
+<a name="line11"> 11: </a>                                       <font color="#666666">"  title={On the arc-length and other quadratic control methods: Established, less known and new implementation procedures},\n"</font>
+<a name="line12"> 12: </a>                                       <font color="#666666">"  volume={86},\n"</font>
+<a name="line13"> 13: </a>                                       <font color="#666666">"  ISSN={0045-7949},\n"</font>
+<a name="line14"> 14: </a>                                       <font color="#666666">"  DOI={10.1016/j.compstruc.2007.08.003},\n"</font>
+<a name="line15"> 15: </a>                                       <font color="#666666">"  number={11},\n"</font>
+<a name="line16"> 16: </a>                                       <font color="#666666">"  journal={Computers &amp; Structures},\n"</font>
+<a name="line17"> 17: </a>                                       <font color="#666666">"  author={Ritto-Corr{\\^{e}}a, Manuel and Camotim, Dinar},\n"</font>
+<a name="line18"> 18: </a>                                       <font color="#666666">"  year={2008},\n"</font>
+<a name="line19"> 19: </a>                                       <font color="#666666">"  month=jun,\n"</font>
+<a name="line20"> 20: </a>                                       <font color="#666666">"  pages={1353-1368},\n"</font>
+<a name="line21"> 21: </a>                                       <font color="#666666">"}\n"</font>;
+<a name="line22"> 22: </a><a href="../../../../manualpages/Sys/PetscBool/">PetscBool</a>  NewtonALExactCitationSet  = <a href="../../../../manualpages/Sys/PETSC_FALSE/">PETSC_FALSE</a>;
+<a name="line23"> 23: </a>const char NewtonALNormalCitation[]  = <font color="#666666">"@article{LeonPaulinoPereiraMenezesLages_2011,\n"</font>
+<a name="line24"> 24: </a>                                       <font color="#666666">"  title={A Unified Library of Nonlinear Solution Schemes},\n"</font>
+<a name="line25"> 25: </a>                                       <font color="#666666">"  volume={64},\n"</font>
+<a name="line26"> 26: </a>                                       <font color="#666666">"  ISSN={0003-6900, 2379-0407},\n"</font>
+<a name="line27"> 27: </a>                                       <font color="#666666">"  DOI={10.1115/1.4006992},\n"</font>
+<a name="line28"> 28: </a>                                       <font color="#666666">"  number={4},\n"</font>
+<a name="line29"> 29: </a>                                       <font color="#666666">"  journal={Applied Mechanics Reviews},\n"</font>
+<a name="line30"> 30: </a>                                       <font color="#666666">"  author={Leon, Sofie E. and Paulino, Glaucio H. and Pereira, Anderson and Menezes, Ivan F. M. and Lages, Eduardo N.},\n"</font>
+<a name="line31"> 31: </a>                                       <font color="#666666">"  year={2011},\n"</font>
+<a name="line32"> 32: </a>                                       <font color="#666666">"  month=jul,\n"</font>
+<a name="line33"> 33: </a>                                       <font color="#666666">"  pages={040803},\n"</font>
+<a name="line34"> 34: </a>                                       <font color="#666666">"  language={en}\n"</font>
+<a name="line35"> 35: </a>                                       <font color="#666666">"}\n"</font>;
+<a name="line36"> 36: </a><a href="../../../../manualpages/Sys/PetscBool/">PetscBool</a>  NewtonALNormalCitationSet = <a href="../../../../manualpages/Sys/PETSC_FALSE/">PETSC_FALSE</a>;
+
+<a name="line38"> 38: </a>const char *const SNESNewtonALCorrectionTypes[] = {<font color="#666666">"EXACT"</font>, <font color="#666666">"NORMAL"</font>, <font color="#666666">"<a href="../../../../manualpages/SNES/SNESNewtonALCorrectionType/">SNESNewtonALCorrectionType</a>"</font>, <font color="#666666">"SNES_NEWTONAL_CORRECTION_"</font>, NULL};
+
+<a name="line40"> 40: </a><strong><font color="#4169E1"><a name="SNESNewtonALCheckArcLength"></a>static <a href="../../../../manualpages/Sys/PetscErrorCode/">PetscErrorCode</a> SNESNewtonALCheckArcLength(<a href="../../../../manualpages/SNES/SNES/">SNES</a> snes, <a href="../../../../manualpages/Vec/Vec/">Vec</a> XStep, <a href="../../../../manualpages/Sys/PetscReal/">PetscReal</a> lambdaStep, <a href="../../../../manualpages/Sys/PetscReal/">PetscReal</a> stepSize)</font></strong>
+<a name="line41"> 41: </a>{
+<a name="line42"> 42: </a>  <a href="../../../../manualpages/Sys/PetscReal/">PetscReal</a>      arcLength, arcLengthError;
+<a name="line43"> 43: </a>  SNES_NEWTONAL *al = (SNES_NEWTONAL *)snes-&gt;data;
+
+<a name="line45"> 45: </a>  <a href="../../../../manualpages/Sys/PetscFunctionBegin/">PetscFunctionBegin</a>;
+<a name="line46"> 46: </a>  <font color="#4169E1">if</font> (al-&gt;mat_diag_scaling) <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Mat/MatANorm/">MatANorm</a>(al-&gt;mat_diag_scaling, XStep, &amp;arcLength));
+<a name="line47"> 47: </a>  <font color="#4169E1">else</font> <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Vec/VecNorm/">VecNorm</a>(XStep, <a href="../../../../manualpages/Vec/NORM_2/">NORM_2</a>, &amp;arcLength));
+<a name="line48"> 48: </a>  arcLength      = <a href="../../../../manualpages/Sys/PetscSqrtReal/">PetscSqrtReal</a>(arcLength * arcLength + al-&gt;psisq * lambdaStep * lambdaStep);
+<a name="line49"> 49: </a>  arcLengthError = <a href="../../../../manualpages/Sys/PetscAbsReal/">PetscAbsReal</a>(arcLength - stepSize);
+
+<a name="line51"> 51: </a>  <font color="#4169E1">if</font> (arcLengthError &gt; <a href="../../../../manualpages/Sys/PETSC_SQRT_MACHINE_EPSILON/">PETSC_SQRT_MACHINE_EPSILON</a>) <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Log/PetscInfo/">PetscInfo</a>(snes, <font color="#666666">"Arc length differs from specified step size: computed=%18.16e, expected=%18.16e, error=%18.16e \n"</font>, (double)arcLength, (double)stepSize, (double)arcLengthError));
+<a name="line52"> 52: </a>  <a href="../../../../manualpages/Sys/PetscFunctionReturn/">PetscFunctionReturn</a>(PETSC_SUCCESS);
+<a name="line53"> 53: </a>}
+
+<a name="line55"> 55: </a><font color="#B22222">/* stable implementation of roots of a*x^2 + b*x + c = 0 */</font>
+<a name="line56"> 56: </a><strong><font color="#4169E1"><a name="PetscQuadraticRoots"></a>static inline void PetscQuadraticRoots(<a href="../../../../manualpages/Sys/PetscReal/">PetscReal</a> a, <a href="../../../../manualpages/Sys/PetscReal/">PetscReal</a> b, <a href="../../../../manualpages/Sys/PetscReal/">PetscReal</a> c, <a href="../../../../manualpages/Sys/PetscReal/">PetscReal</a> *xm, <a href="../../../../manualpages/Sys/PetscReal/">PetscReal</a> *xp)</font></strong>
+<a name="line57"> 57: </a>{
+<a name="line58"> 58: </a>  <a href="../../../../manualpages/Sys/PetscReal/">PetscReal</a> temp = -0.5 * (b + <a href="../../../../manualpages/Sys/PetscCopysignReal/">PetscCopysignReal</a>(1.0, b) * <a href="../../../../manualpages/Sys/PetscSqrtReal/">PetscSqrtReal</a>(b * b - 4 * a * c));
+<a name="line59"> 59: </a>  <a href="../../../../manualpages/Sys/PetscReal/">PetscReal</a> x1   = temp / a;
+<a name="line60"> 60: </a>  <a href="../../../../manualpages/Sys/PetscReal/">PetscReal</a> x2   = c / temp;
+<a name="line61"> 61: </a>  *xm            = <a href="../../../../manualpages/Sys/PetscMin/">PetscMin</a>(x1, x2);
+<a name="line62"> 62: </a>  *xp            = <a href="../../../../manualpages/Sys/PetscMax/">PetscMax</a>(x1, x2);
+<a name="line63"> 63: </a>}
+
+<a name="line65"> 65: </a><strong><font color="#4169E1"><a name="SNESNewtonALSetCorrectionType_NEWTONAL"></a>static <a href="../../../../manualpages/Sys/PetscErrorCode/">PetscErrorCode</a> SNESNewtonALSetCorrectionType_NEWTONAL(<a href="../../../../manualpages/SNES/SNES/">SNES</a> snes, <a href="../../../../manualpages/SNES/SNESNewtonALCorrectionType/">SNESNewtonALCorrectionType</a> ctype)</font></strong>
+<a name="line66"> 66: </a>{
+<a name="line67"> 67: </a>  SNES_NEWTONAL *al = (SNES_NEWTONAL *)snes-&gt;data;
+
+<a name="line69"> 69: </a>  <a href="../../../../manualpages/Sys/PetscFunctionBegin/">PetscFunctionBegin</a>;
+<a name="line70"> 70: </a>  al-&gt;correction_type = ctype;
+<a name="line71"> 71: </a>  <a href="../../../../manualpages/Sys/PetscFunctionReturn/">PetscFunctionReturn</a>(PETSC_SUCCESS);
+<a name="line72"> 72: </a>}
+
+<a name="line74"> 74: </a><font color="#B22222">/*@</font>
+<a name="line75"> 75: </a><font color="#B22222">  <a href="../../../../manualpages/SNES/SNESNewtonALSetCorrectionType/">SNESNewtonALSetCorrectionType</a> - Set the type of correction to use in the arc-length continuation method.</font>
+
+<a name="line77"> 77: </a><font color="#B22222">  Logically Collective</font>
+
+<a name="line79"> 79: </a><font color="#B22222">  Input Parameters:</font>
+<a name="line80"> 80: </a><font color="#B22222">+ snes  - the nonlinear solver object</font>
+<a name="line81"> 81: </a><font color="#B22222">- ctype - the type of correction to use</font>
+
+<a name="line83"> 83: </a><font color="#B22222">  Options Database Key:</font>
+<a name="line84"> 84: </a><font color="#B22222">. -snes_newtonal_correction_type type - Set the type of correction to use; use -help for a list of available types</font>
+
+<a name="line86"> 86: </a><font color="#B22222">  Level: intermediate</font>
+
+<a name="line88"> 88: </a><font color="#B22222">.seealso: [](ch_snes), `<a href="../../../../manualpages/SNES/SNES/">SNES</a>`, `<a href="../../../../manualpages/SNES/SNESNEWTONAL/">SNESNEWTONAL</a>`, `<a href="../../../../manualpages/SNES/SNESNewtonALCorrectionType/">SNESNewtonALCorrectionType</a>`</font>
+<a name="line89"> 89: </a><font color="#B22222">@*/</font>
+<a name="line90"> 90: </a><strong><font color="#4169E1"><a name="SNESNewtonALSetCorrectionType"></a><a href="../../../../manualpages/Sys/PetscErrorCode/">PetscErrorCode</a> <a href="../../../../manualpages/SNES/SNESNewtonALSetCorrectionType/">SNESNewtonALSetCorrectionType</a>(<a href="../../../../manualpages/SNES/SNES/">SNES</a> snes, <a href="../../../../manualpages/SNES/SNESNewtonALCorrectionType/">SNESNewtonALCorrectionType</a> ctype)</font></strong>
+<a name="line91"> 91: </a>{
+<a name="line92"> 92: </a>  <a href="../../../../manualpages/Sys/PetscFunctionBegin/">PetscFunctionBegin</a>;
+<a name="line95"> 95: </a>  <a href="../../../../manualpages/Sys/PetscTryMethod/">PetscTryMethod</a>(snes, <font color="#666666">"SNESNewtonALSetCorrectionType_C"</font>, (<a href="../../../../manualpages/SNES/SNES/">SNES</a>, <a href="../../../../manualpages/SNES/SNESNewtonALCorrectionType/">SNESNewtonALCorrectionType</a>), (snes, ctype));
+<a name="line96"> 96: </a>  <a href="../../../../manualpages/Sys/PetscFunctionReturn/">PetscFunctionReturn</a>(PETSC_SUCCESS);
+<a name="line97"> 97: </a>}
+
+<a name="line99"> 99: </a><strong><font color="#4169E1"><a name="SNESNewtonALSetFunction_NEWTONAL"></a>static <a href="../../../../manualpages/Sys/PetscErrorCode/">PetscErrorCode</a> SNESNewtonALSetFunction_NEWTONAL(<a href="../../../../manualpages/SNES/SNES/">SNES</a> snes, <a href="../../../../manualpages/SNES/SNESFunctionFn/">SNESFunctionFn</a> *func, <a href="../../../../manualpages/Sys/PetscCtx/">PetscCtx</a> ctx)</font></strong>
+<a name="line100">100: </a>{
+<a name="line101">101: </a>  SNES_NEWTONAL *al = (SNES_NEWTONAL *)snes-&gt;data;
+
+<a name="line103">103: </a>  <a href="../../../../manualpages/Sys/PetscFunctionBegin/">PetscFunctionBegin</a>;
+<a name="line104">104: </a>  al-&gt;computealfunction = func;
+<a name="line105">105: </a>  al-&gt;alctx             = ctx;
+<a name="line106">106: </a>  <a href="../../../../manualpages/Sys/PetscFunctionReturn/">PetscFunctionReturn</a>(PETSC_SUCCESS);
+<a name="line107">107: </a>}
+
+<a name="line109">109: </a><font color="#B22222">/*@</font>
+<a name="line110">110: </a><font color="#B22222">  <a href="../../../../manualpages/SNES/SNESNewtonALSetFunction/">SNESNewtonALSetFunction</a> - Sets a user function that is called at each function evaluation to</font>
+<a name="line111">111: </a><font color="#B22222">  compute the tangent load vector for the arc-length continuation method.</font>
+
+<a name="line113">113: </a><font color="#B22222">  Logically Collective</font>
+
+<a name="line115">115: </a><font color="#B22222">  Input Parameters:</font>
+<a name="line116">116: </a><font color="#B22222">+ snes - the nonlinear solver object</font>
+<a name="line117">117: </a><font color="#B22222">. func - [optional] tangent load function evaluation routine, see `<a href="../../../../manualpages/SNES/SNESFunctionFn/">SNESFunctionFn</a>` for the calling sequence. `U` is the current solution vector, `Q` is the output tangent load vector</font>
+<a name="line118">118: </a><font color="#B22222">- ctx  - [optional] user-defined context for private data for the function evaluation routine (may be `NULL`)</font>
+
+<a name="line120">120: </a><font color="#B22222">  Level: intermediate</font>
+
+<a name="line122">122: </a><font color="#B22222">  Notes:</font>
+<a name="line123">123: </a><font color="#B22222">  If the current value of the load parameter is needed in `func`, it can be obtained with `<a href="../../../../manualpages/SNES/SNESNewtonALGetLoadParameter/">SNESNewtonALGetLoadParameter</a>()`.</font>
+
+<a name="line125">125: </a><font color="#B22222">  The tangent load vector is the partial derivative of external load with respect to the load parameter.</font>
+<a name="line126">126: </a><font color="#B22222">  In the case of proportional loading, the tangent load vector is the full external load vector at the end of the load step.</font>
+
+<a name="line128">128: </a><font color="#B22222">.seealso: [](ch_snes), `<a href="../../../../manualpages/SNES/SNES/">SNES</a>`, `<a href="../../../../manualpages/SNES/SNESNEWTONAL/">SNESNEWTONAL</a>`, `<a href="../../../../manualpages/SNES/SNESNewtonALGetFunction/">SNESNewtonALGetFunction</a>()`, `<a href="../../../../manualpages/SNES/SNESNewtonALGetLoadParameter/">SNESNewtonALGetLoadParameter</a>()`</font>
+<a name="line129">129: </a><font color="#B22222">@*/</font>
+<a name="line130">130: </a><strong><font color="#4169E1"><a name="SNESNewtonALSetFunction"></a><a href="../../../../manualpages/Sys/PetscErrorCode/">PetscErrorCode</a> <a href="../../../../manualpages/SNES/SNESNewtonALSetFunction/">SNESNewtonALSetFunction</a>(<a href="../../../../manualpages/SNES/SNES/">SNES</a> snes, <a href="../../../../manualpages/SNES/SNESFunctionFn/">SNESFunctionFn</a> *func, <a href="../../../../manualpages/Sys/PetscCtx/">PetscCtx</a> ctx)</font></strong>
+<a name="line131">131: </a>{
+<a name="line132">132: </a>  <a href="../../../../manualpages/Sys/PetscFunctionBegin/">PetscFunctionBegin</a>;
+<a name="line134">134: </a>  <a href="../../../../manualpages/Sys/PetscTryMethod/">PetscTryMethod</a>(snes, <font color="#666666">"SNESNewtonALSetFunction_C"</font>, (<a href="../../../../manualpages/SNES/SNES/">SNES</a>, <a href="../../../../manualpages/SNES/SNESFunctionFn/">SNESFunctionFn</a> *, void *), (snes, func, ctx));
+<a name="line135">135: </a>  <a href="../../../../manualpages/Sys/PetscFunctionReturn/">PetscFunctionReturn</a>(PETSC_SUCCESS);
+<a name="line136">136: </a>}
+
+<a name="line138">138: </a><strong><font color="#4169E1"><a name="SNESNewtonALGetFunction_NEWTONAL"></a>static <a href="../../../../manualpages/Sys/PetscErrorCode/">PetscErrorCode</a> SNESNewtonALGetFunction_NEWTONAL(<a href="../../../../manualpages/SNES/SNES/">SNES</a> snes, <a href="../../../../manualpages/SNES/SNESFunctionFn/">SNESFunctionFn</a> **func, <a href="../../../../manualpages/Sys/PetscCtxRt/">PetscCtxRt</a> ctx)</font></strong>
+<a name="line139">139: </a>{
+<a name="line140">140: </a>  SNES_NEWTONAL *al = (SNES_NEWTONAL *)snes-&gt;data;
+
+<a name="line142">142: </a>  <a href="../../../../manualpages/Sys/PetscFunctionBegin/">PetscFunctionBegin</a>;
+<a name="line143">143: </a>  <font color="#4169E1">if</font> (func) *func = al-&gt;computealfunction;
+<a name="line144">144: </a>  <font color="#4169E1">if</font> (ctx) *(void **)ctx = al-&gt;alctx;
+<a name="line145">145: </a>  <a href="../../../../manualpages/Sys/PetscFunctionReturn/">PetscFunctionReturn</a>(PETSC_SUCCESS);
+<a name="line146">146: </a>}
+
+<a name="line148">148: </a><font color="#B22222">/*@</font>
+<a name="line149">149: </a><font color="#B22222">  <a href="../../../../manualpages/SNES/SNESNewtonALGetFunction/">SNESNewtonALGetFunction</a> - Get the user function and context set with `<a href="../../../../manualpages/SNES/SNESNewtonALSetFunction/">SNESNewtonALSetFunction</a>`</font>
+
+<a name="line151">151: </a><font color="#B22222">  Logically Collective</font>
+
+<a name="line153">153: </a><font color="#B22222">  Input Parameters:</font>
+<a name="line154">154: </a><font color="#B22222">+ snes - the nonlinear solver object</font>
+<a name="line155">155: </a><font color="#B22222">. func - [optional] tangent load function evaluation routine, see `<a href="../../../../manualpages/SNES/SNESNewtonALSetFunction/">SNESNewtonALSetFunction</a>()` for the call sequence</font>
+<a name="line156">156: </a><font color="#B22222">- ctx  - [optional] user-defined context for private data for the function evaluation routine (may be `NULL`)</font>
+
+<a name="line158">158: </a><font color="#B22222">  Level: intermediate</font>
+
+<a name="line160">160: </a><font color="#B22222">.seealso: [](ch_snes), `<a href="../../../../manualpages/SNES/SNES/">SNES</a>`, `<a href="../../../../manualpages/SNES/SNESNEWTONAL/">SNESNEWTONAL</a>`, `<a href="../../../../manualpages/SNES/SNESNewtonALSetFunction/">SNESNewtonALSetFunction</a>()`</font>
+<a name="line161">161: </a><font color="#B22222">@*/</font>
+<a name="line162">162: </a><strong><font color="#4169E1"><a name="SNESNewtonALGetFunction"></a><a href="../../../../manualpages/Sys/PetscErrorCode/">PetscErrorCode</a> <a href="../../../../manualpages/SNES/SNESNewtonALGetFunction/">SNESNewtonALGetFunction</a>(<a href="../../../../manualpages/SNES/SNES/">SNES</a> snes, <a href="../../../../manualpages/SNES/SNESFunctionFn/">SNESFunctionFn</a> **func, <a href="../../../../manualpages/Sys/PetscCtxRt/">PetscCtxRt</a> ctx)</font></strong>
+<a name="line163">163: </a>{
+<a name="line164">164: </a>  <a href="../../../../manualpages/Sys/PetscFunctionBegin/">PetscFunctionBegin</a>;
+<a name="line166">166: </a>  <a href="../../../../manualpages/Sys/PetscUseMethod/">PetscUseMethod</a>(snes, <font color="#666666">"SNESNewtonALGetFunction_C"</font>, (<a href="../../../../manualpages/SNES/SNES/">SNES</a>, <a href="../../../../manualpages/SNES/SNESFunctionFn/">SNESFunctionFn</a> **, <a href="../../../../manualpages/Sys/PetscCtxRt/">PetscCtxRt</a>), (snes, func, ctx));
+<a name="line167">167: </a>  <a href="../../../../manualpages/Sys/PetscFunctionReturn/">PetscFunctionReturn</a>(PETSC_SUCCESS);
+<a name="line168">168: </a>}
+
+<a name="line170">170: </a><font color="#B22222">/*@</font>
+<a name="line171">171: </a><font color="#B22222">  <a href="../../../../manualpages/SNES/SNESNewtonALSetDiagonalScaling/">SNESNewtonALSetDiagonalScaling</a> - Set the global vector used to rescale DoFs for computation of arc length.</font>
+
+<a name="line173">173: </a><font color="#B22222">  Logically Collective</font>
+
+<a name="line175">175: </a><font color="#B22222">  Input Parameters:</font>
+<a name="line176">176: </a><font color="#B22222">+ snes - the nonlinear solver object</font>
+<a name="line177">177: </a><font color="#B22222">- v    - the `<a href="../../../../manualpages/Vec/Vec/">Vec</a>` containing diagonal scaling for each DoF, must be the same size as the solution vector (may be `NULL`)</font>
+
+<a name="line179">179: </a><font color="#B22222">  Note:</font>
+<a name="line180">180: </a><font color="#B22222">  This function stores a reference to `v`. Any changes to the vector will be reflected automatically in the arc length computation.</font>
+
+<a name="line182">182: </a><font color="#B22222">  Level: intermediate</font>
+
+<a name="line184">184: </a><font color="#B22222">.seealso: [](ch_snes), `<a href="../../../../manualpages/SNES/SNES/">SNES</a>`, `<a href="../../../../manualpages/SNES/SNESNEWTONAL/">SNESNEWTONAL</a>`, `<a href="../../../../manualpages/SNES/SNESNewtonALSetFunction/">SNESNewtonALSetFunction</a>()`, `<a href="../../../../manualpages/SNES/SNESNewtonALGetLoadParameter/">SNESNewtonALGetLoadParameter</a>()`</font>
+<a name="line185">185: </a><font color="#B22222">@*/</font>
+<a name="line186">186: </a><strong><font color="#4169E1"><a name="SNESNewtonALSetDiagonalScaling"></a><a href="../../../../manualpages/Sys/PetscErrorCode/">PetscErrorCode</a> <a href="../../../../manualpages/SNES/SNESNewtonALSetDiagonalScaling/">SNESNewtonALSetDiagonalScaling</a>(<a href="../../../../manualpages/SNES/SNES/">SNES</a> snes, <a href="../../../../manualpages/Vec/Vec/">Vec</a> v)</font></strong>
+<a name="line187">187: </a>{
+<a name="line188">188: </a>  <a href="../../../../manualpages/Sys/PetscFunctionBegin/">PetscFunctionBegin</a>;
+<a name="line191">191: </a>  <a href="../../../../manualpages/Sys/PetscTryMethod/">PetscTryMethod</a>(snes, <font color="#666666">"SNESNewtonALSetDiagonalScaling_C"</font>, (<a href="../../../../manualpages/SNES/SNES/">SNES</a>, <a href="../../../../manualpages/Vec/Vec/">Vec</a>), (snes, v));
+<a name="line192">192: </a>  <a href="../../../../manualpages/Sys/PetscFunctionReturn/">PetscFunctionReturn</a>(PETSC_SUCCESS);
+<a name="line193">193: </a>}
+
+<a name="line195">195: </a><strong><font color="#4169E1"><a name="SNESNewtonALSetDiagonalScaling_NEWTONAL"></a>static <a href="../../../../manualpages/Sys/PetscErrorCode/">PetscErrorCode</a> SNESNewtonALSetDiagonalScaling_NEWTONAL(<a href="../../../../manualpages/SNES/SNES/">SNES</a> snes, <a href="../../../../manualpages/Vec/Vec/">Vec</a> v)</font></strong>
+<a name="line196">196: </a>{
+<a name="line197">197: </a>  SNES_NEWTONAL *al = (SNES_NEWTONAL *)snes-&gt;data;
+
+<a name="line199">199: </a>  <a href="../../../../manualpages/Sys/PetscFunctionBegin/">PetscFunctionBegin</a>;
+<a name="line200">200: </a>  <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Sys/PetscObjectReference/">PetscObjectReference</a>((<a href="../../../../manualpages/Sys/PetscObject/">PetscObject</a>)v));
+<a name="line201">201: </a>  <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Mat/MatDestroy/">MatDestroy</a>(&amp;al-&gt;mat_diag_scaling));
+<a name="line202">202: </a>  <font color="#4169E1">if</font> (v) {
+<a name="line203">203: </a>    <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Mat/MatCreateDiagonal/">MatCreateDiagonal</a>(v, &amp;al-&gt;mat_diag_scaling));
+<a name="line204">204: </a>    <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Sys/PetscObjectDereference/">PetscObjectDereference</a>((<a href="../../../../manualpages/Sys/PetscObject/">PetscObject</a>)v));
+<a name="line205">205: </a>  }
+<a name="line206">206: </a>  <a href="../../../../manualpages/Sys/PetscFunctionReturn/">PetscFunctionReturn</a>(PETSC_SUCCESS);
+<a name="line207">207: </a>}
+
+<a name="line209">209: </a><strong><font color="#4169E1"><a name="SNESNewtonALGetLoadParameter_NEWTONAL"></a>static <a href="../../../../manualpages/Sys/PetscErrorCode/">PetscErrorCode</a> SNESNewtonALGetLoadParameter_NEWTONAL(<a href="../../../../manualpages/SNES/SNES/">SNES</a> snes, <a href="../../../../manualpages/Sys/PetscReal/">PetscReal</a> *lambda)</font></strong>
+<a name="line210">210: </a>{
+<a name="line211">211: </a>  SNES_NEWTONAL *al;
+
+<a name="line213">213: </a>  <a href="../../../../manualpages/Sys/PetscFunctionBeginHot/">PetscFunctionBeginHot</a>;
+<a name="line214">214: </a>  al      = (SNES_NEWTONAL *)snes-&gt;data;
+<a name="line215">215: </a>  *lambda = al-&gt;lambda;
+<a name="line216">216: </a>  <a href="../../../../manualpages/Sys/PetscFunctionReturn/">PetscFunctionReturn</a>(PETSC_SUCCESS);
+<a name="line217">217: </a>}
+
+<a name="line219">219: </a><font color="#B22222">/*@</font>
+<a name="line220">220: </a><font color="#B22222">  <a href="../../../../manualpages/SNES/SNESNewtonALGetLoadParameter/">SNESNewtonALGetLoadParameter</a> - Get the value of the load parameter `lambda` for the arc-length continuation method.</font>
+
+<a name="line222">222: </a><font color="#B22222">  Logically Collective</font>
+
+<a name="line224">224: </a><font color="#B22222">  Input Parameter:</font>
+<a name="line225">225: </a><font color="#B22222">. snes - the nonlinear solver object</font>
+
+<a name="line227">227: </a><font color="#B22222">  Output Parameter:</font>
+<a name="line228">228: </a><font color="#B22222">. lambda - the arc-length parameter</font>
+
+<a name="line230">230: </a><font color="#B22222">  Level: intermediate</font>
+
+<a name="line232">232: </a><font color="#B22222">  Notes:</font>
+<a name="line233">233: </a><font color="#B22222">  This function should be used in the functions provided to `<a href="../../../../manualpages/SNES/SNESSetFunction/">SNESSetFunction</a>()` and `<a href="../../../../manualpages/SNES/SNESNewtonALSetFunction/">SNESNewtonALSetFunction</a>()`</font>
+<a name="line234">234: </a><font color="#B22222">  to compute the residual and tangent load vectors for a given value of `lambda` (0 &lt;= lambda &lt;= 1).</font>
+
+<a name="line236">236: </a><font color="#B22222">  Usually, `lambda` is used to scale the external force vector in the residual function, i.e. proportional loading,</font>
+<a name="line237">237: </a><font color="#B22222">  in which case the tangent load vector is the full external force vector.</font>
+
+<a name="line239">239: </a><font color="#B22222">.seealso: [](ch_snes), `<a href="../../../../manualpages/SNES/SNES/">SNES</a>`, `<a href="../../../../manualpages/SNES/SNESNEWTONAL/">SNESNEWTONAL</a>`, `<a href="../../../../manualpages/SNES/SNESNewtonALSetFunction/">SNESNewtonALSetFunction</a>()`</font>
+<a name="line240">240: </a><font color="#B22222">@*/</font>
+<a name="line241">241: </a><strong><font color="#4169E1"><a name="SNESNewtonALGetLoadParameter"></a><a href="../../../../manualpages/Sys/PetscErrorCode/">PetscErrorCode</a> <a href="../../../../manualpages/SNES/SNESNewtonALGetLoadParameter/">SNESNewtonALGetLoadParameter</a>(<a href="../../../../manualpages/SNES/SNES/">SNES</a> snes, <a href="../../../../manualpages/Sys/PetscReal/">PetscReal</a> *lambda)</font></strong>
+<a name="line242">242: </a>{
+<a name="line243">243: </a>  <a href="../../../../manualpages/Sys/PetscFunctionBeginHot/">PetscFunctionBeginHot</a>;
+<a name="line245">245: </a>  PetscAssertPointer(lambda, 2);
+<a name="line246">246: </a>  <a href="../../../../manualpages/Sys/PetscUseMethod/">PetscUseMethod</a>(snes, <font color="#666666">"SNESNewtonALGetLoadParameter_C"</font>, (<a href="../../../../manualpages/SNES/SNES/">SNES</a>, <a href="../../../../manualpages/Sys/PetscReal/">PetscReal</a> *), (snes, lambda));
+<a name="line247">247: </a>  <a href="../../../../manualpages/Sys/PetscFunctionReturn/">PetscFunctionReturn</a>(PETSC_SUCCESS);
+<a name="line248">248: </a>}
+
+<a name="line250">250: </a><strong><font color="#4169E1"><a name="SNESNewtonALComputeFunction_NEWTONAL"></a>static <a href="../../../../manualpages/Sys/PetscErrorCode/">PetscErrorCode</a> SNESNewtonALComputeFunction_NEWTONAL(<a href="../../../../manualpages/SNES/SNES/">SNES</a> snes, <a href="../../../../manualpages/Vec/Vec/">Vec</a> X, <a href="../../../../manualpages/Vec/Vec/">Vec</a> Q)</font></strong>
+<a name="line251">251: </a>{
+<a name="line252">252: </a>  void           *ctx               = NULL;
+<a name="line253">253: </a>  <a href="../../../../manualpages/SNES/SNESFunctionFn/">SNESFunctionFn</a> *computealfunction = NULL;
+<a name="line254">254: </a>  SNES_NEWTONAL  *al;
+
+<a name="line256">256: </a>  <a href="../../../../manualpages/Sys/PetscFunctionBegin/">PetscFunctionBegin</a>;
+<a name="line257">257: </a>  al = (SNES_NEWTONAL *)snes-&gt;data;
+<a name="line258">258: </a>  <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/SNES/SNESNewtonALGetFunction/">SNESNewtonALGetFunction</a>(snes, &amp;computealfunction, &amp;ctx));
+
+<a name="line260">260: </a>  <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Vec/VecZeroEntries/">VecZeroEntries</a>(Q));
+<a name="line261">261: </a>  <a href="../../../../manualpages/Sys/PetscCheck/">PetscCheck</a>(computealfunction || (snes-&gt;vec_rhs &amp;&amp; al-&gt;scale_rhs), <a href="../../../../manualpages/Sys/PETSC_COMM_SELF/">PETSC_COMM_SELF</a>, PETSC_ERR_ARG_WRONGSTATE, <font color="#666666">"No tangent load function or rhs vector has been set"</font>);
+<a name="line262">262: </a>  <font color="#4169E1">if</font> (computealfunction) {
+<a name="line263">263: </a>    <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Vec/VecLockReadPush/">VecLockReadPush</a>(X));
+<a name="line264">264: </a>    <a href="../../../../manualpages/Sys/PetscCallBack/">PetscCallBack</a>(<font color="#666666">"<a href="../../../../manualpages/SNES/SNES/">SNES</a> callback NewtonAL tangent load function"</font>, (*computealfunction)(snes, X, Q, ctx));
+<a name="line265">265: </a>    <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Vec/VecLockReadPop/">VecLockReadPop</a>(X));
+<a name="line266">266: </a>  }
+<a name="line267">267: </a>  <font color="#4169E1">if</font> (al-&gt;scale_rhs &amp;&amp; snes-&gt;vec_rhs) {
+<a name="line268">268: </a>    <font color="#B22222">/* Save original RHS vector values, then scale `snes-&gt;vec_rhs` by load parameter */</font>
+<a name="line269">269: </a>    <font color="#4169E1">if</font> (!al-&gt;vec_rhs_orig) <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Vec/VecDuplicate/">VecDuplicate</a>(snes-&gt;vec_rhs, &amp;al-&gt;vec_rhs_orig));
+<a name="line270">270: </a>    <font color="#4169E1">if</font> (!al-&gt;copied_rhs) {
+<a name="line271">271: </a>      <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Vec/VecCopy/">VecCopy</a>(snes-&gt;vec_rhs, al-&gt;vec_rhs_orig));
+<a name="line272">272: </a>      al-&gt;copied_rhs = <a href="../../../../manualpages/Sys/PETSC_TRUE/">PETSC_TRUE</a>;
+<a name="line273">273: </a>    }
+<a name="line274">274: </a>    <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Vec/VecAXPBY/">VecAXPBY</a>(snes-&gt;vec_rhs, al-&gt;lambda, 0.0, al-&gt;vec_rhs_orig));
+<a name="line275">275: </a>    <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Vec/VecAXPY/">VecAXPY</a>(Q, 1, al-&gt;vec_rhs_orig));
+<a name="line276">276: </a>  }
+<a name="line277">277: </a>  <a href="../../../../manualpages/Sys/PetscFunctionReturn/">PetscFunctionReturn</a>(PETSC_SUCCESS);
+<a name="line278">278: </a>}
+
+<a name="line280">280: </a><font color="#B22222">/*@</font>
+<a name="line281">281: </a><font color="#B22222">  <a href="../../../../manualpages/SNES/SNESNewtonALComputeFunction/">SNESNewtonALComputeFunction</a> - Calls the function that has been set with `<a href="../../../../manualpages/SNES/SNESNewtonALSetFunction/">SNESNewtonALSetFunction</a>()`.</font>
+
+<a name="line283">283: </a><font color="#B22222">  Collective</font>
+
+<a name="line285">285: </a><font color="#B22222">  Input Parameters:</font>
+<a name="line286">286: </a><font color="#B22222">+ snes - the `<a href="../../../../manualpages/SNES/SNES/">SNES</a>` context</font>
+<a name="line287">287: </a><font color="#B22222">- X    - input vector</font>
+
+<a name="line289">289: </a><font color="#B22222">  Output Parameter:</font>
+<a name="line290">290: </a><font color="#B22222">. Q - tangent load vector, as set by `<a href="../../../../manualpages/SNES/SNESNewtonALSetFunction/">SNESNewtonALSetFunction</a>()`</font>
+
+<a name="line292">292: </a><font color="#B22222">  Level: developer</font>
+
+<a name="line294">294: </a><font color="#B22222">  Note:</font>
+<a name="line295">295: </a><font color="#B22222">  `<a href="../../../../manualpages/SNES/SNESNewtonALComputeFunction/">SNESNewtonALComputeFunction</a>()` is typically used within nonlinear solvers</font>
+<a name="line296">296: </a><font color="#B22222">  implementations, so users would not generally call this routine themselves.</font>
+
+<a name="line298">298: </a><font color="#B22222">.seealso: [](ch_snes), `<a href="../../../../manualpages/SNES/SNES/">SNES</a>`, `<a href="../../../../manualpages/SNES/SNESNewtonALSetFunction/">SNESNewtonALSetFunction</a>()`, `<a href="../../../../manualpages/SNES/SNESNewtonALGetFunction/">SNESNewtonALGetFunction</a>()`</font>
+<a name="line299">299: </a><font color="#B22222">@*/</font>
+<a name="line300">300: </a><strong><font color="#4169E1"><a name="SNESNewtonALComputeFunction"></a><a href="../../../../manualpages/Sys/PetscErrorCode/">PetscErrorCode</a> <a href="../../../../manualpages/SNES/SNESNewtonALComputeFunction/">SNESNewtonALComputeFunction</a>(<a href="../../../../manualpages/SNES/SNES/">SNES</a> snes, <a href="../../../../manualpages/Vec/Vec/">Vec</a> X, <a href="../../../../manualpages/Vec/Vec/">Vec</a> Q)</font></strong>
+<a name="line301">301: </a>{
+<a name="line302">302: </a>  <a href="../../../../manualpages/Sys/PetscFunctionBegin/">PetscFunctionBegin</a>;
+<a name="line306">306: </a>  PetscCheckSameComm(snes, 1, X, 2);
+<a name="line307">307: </a>  PetscCheckSameComm(snes, 1, Q, 3);
+<a name="line308">308: </a>  <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(VecValidValues_Internal(X, 2, <a href="../../../../manualpages/Sys/PETSC_TRUE/">PETSC_TRUE</a>));
+<a name="line309">309: </a>  <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Log/PetscLogEventBegin/">PetscLogEventBegin</a>(SNES_NewtonALEval, snes, X, Q, 0));
+<a name="line310">310: </a>  <a href="../../../../manualpages/Sys/PetscTryMethod/">PetscTryMethod</a>(snes, <font color="#666666">"SNESNewtonALComputeFunction_C"</font>, (<a href="../../../../manualpages/SNES/SNES/">SNES</a>, <a href="../../../../manualpages/Vec/Vec/">Vec</a>, <a href="../../../../manualpages/Vec/Vec/">Vec</a>), (snes, X, Q));
+<a name="line311">311: </a>  <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Log/PetscLogEventEnd/">PetscLogEventEnd</a>(SNES_NewtonALEval, snes, X, Q, 0));
+<a name="line312">312: </a>  <a href="../../../../manualpages/Sys/PetscFunctionReturn/">PetscFunctionReturn</a>(PETSC_SUCCESS);
+<a name="line313">313: </a>}
+
+<a name="line315">315: </a><font color="#B22222">/*</font>
+<a name="line316">316: </a><font color="#B22222">  SNESSolve_NEWTONAL - Solves a nonlinear system with Newton's method with arc length continuation.</font>
+
+<a name="line318">318: </a><font color="#B22222">  Input Parameter:</font>
+<a name="line319">319: </a><font color="#B22222">. snes - the `<a href="../../../../manualpages/SNES/SNES/">SNES</a>` context</font>
+
+<a name="line321">321: </a><font color="#B22222">  Application Interface Routine: <a href="../../../../manualpages/SNES/SNESSolve/">SNESSolve</a>()</font>
+<a name="line322">322: </a><font color="#B22222">*/</font>
+<a name="line323">323: </a><strong><font color="#4169E1"><a name="SNESSolve_NEWTONAL"></a>static <a href="../../../../manualpages/Sys/PetscErrorCode/">PetscErrorCode</a> SNESSolve_NEWTONAL(<a href="../../../../manualpages/SNES/SNES/">SNES</a> snes)</font></strong>
+<a name="line324">324: </a>{
+<a name="line325">325: </a>  SNES_NEWTONAL *data = (SNES_NEWTONAL *)snes-&gt;data;
+<a name="line326">326: </a>  <a href="../../../../manualpages/Sys/PetscInt/">PetscInt</a>       maxits, maxincs, lits;
+<a name="line327">327: </a>  <a href="../../../../manualpages/Sys/PetscReal/">PetscReal</a>      fnorm, xnorm, ynorm, stepSize;
+<a name="line328">328: </a>  <a href="../../../../manualpages/Vec/Vec/">Vec</a>            DeltaX, deltaX, X, R, Q, deltaX_Q, deltaX_R;
+<a name="line329">329: </a>  <a href="../../../../manualpages/Mat/Mat/">Mat</a>            W;
+
+<a name="line331">331: </a>  <a href="../../../../manualpages/Sys/PetscFunctionBegin/">PetscFunctionBegin</a>;
+<a name="line332">332: </a>  <a href="../../../../manualpages/Sys/PetscCheck/">PetscCheck</a>(!snes-&gt;xl &amp;&amp; !snes-&gt;xu &amp;&amp; !snes-&gt;ops-&gt;computevariablebounds, <a href="../../../../manualpages/Sys/PetscObjectComm/">PetscObjectComm</a>((<a href="../../../../manualpages/Sys/PetscObject/">PetscObject</a>)snes), PETSC_ERR_ARG_WRONGSTATE, <font color="#666666">"<a href="../../../../manualpages/SNES/SNES/">SNES</a> solver %s does not support bounds"</font>, ((<a href="../../../../manualpages/Sys/PetscObject/">PetscObject</a>)snes)-&gt;type_name);
+
+<a name="line334">334: </a>  <font color="#B22222">/* Register citations */</font>
+<a name="line335">335: </a>  <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Sys/PetscCitationsRegister/">PetscCitationsRegister</a>(SNESCitation, &amp;SNEScite));
+<a name="line336">336: </a>  <font color="#4169E1">if</font> (data-&gt;correction_type == SNES_NEWTONAL_CORRECTION_EXACT) {
+<a name="line337">337: </a>    <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Sys/PetscCitationsRegister/">PetscCitationsRegister</a>(NewtonALExactCitation, &amp;NewtonALExactCitationSet));
+<a name="line338">338: </a>  } <font color="#4169E1">else</font> <font color="#4169E1">if</font> (data-&gt;correction_type == SNES_NEWTONAL_CORRECTION_NORMAL) {
+<a name="line339">339: </a>    <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Sys/PetscCitationsRegister/">PetscCitationsRegister</a>(NewtonALNormalCitation, &amp;NewtonALNormalCitationSet));
+<a name="line340">340: </a>  }
+
+<a name="line342">342: </a>  data-&gt;copied_rhs             = <a href="../../../../manualpages/Sys/PETSC_FALSE/">PETSC_FALSE</a>;
+<a name="line343">343: </a>  data-&gt;lambda_update          = 0.0;
+<a name="line344">344: </a>  data-&gt;lambda                 = 0.0;
+<a name="line345">345: </a>  snes-&gt;numFailures            = 0;
+<a name="line346">346: </a>  snes-&gt;numLinearSolveFailures = 0;
+<a name="line347">347: </a>  snes-&gt;reason                 = <a href="../../../../manualpages/SNES/SNESConvergedReason/">SNES_CONVERGED_ITERATING</a>;
+<a name="line348">348: </a>  snes-&gt;iter                   = 0;
+
+<a name="line350">350: </a>  maxits   = snes-&gt;max_its;                <font color="#B22222">/* maximum number of iterations */</font>
+<a name="line351">351: </a>  maxincs  = data-&gt;max_continuation_steps; <font color="#B22222">/* maximum number of increments */</font>
+<a name="line352">352: </a>  X        = snes-&gt;vec_sol;                <font color="#B22222">/* solution vector */</font>
+<a name="line353">353: </a>  R        = snes-&gt;vec_func;               <font color="#B22222">/* residual vector */</font>
+<a name="line354">354: </a>  Q        = snes-&gt;work[0];                <font color="#B22222">/* tangent load vector */</font>
+<a name="line355">355: </a>  W        = data-&gt;mat_diag_scaling;       <font color="#B22222">/* diagonal scaling for DoFs */</font>
+<a name="line356">356: </a>  deltaX_Q = snes-&gt;work[1];                <font color="#B22222">/* variation of X with respect to lambda */</font>
+<a name="line357">357: </a>  deltaX_R = snes-&gt;work[2];                <font color="#B22222">/* linearized error correction */</font>
+<a name="line358">358: </a>  DeltaX   = snes-&gt;work[3];                <font color="#B22222">/* step from equilibrium */</font>
+<a name="line359">359: </a>  deltaX   = snes-&gt;vec_sol_update;         <font color="#B22222">/* full newton step */</font>
+<a name="line360">360: </a>  stepSize = data-&gt;step_size;              <font color="#B22222">/* initial step size */</font>
+
+<a name="line362">362: </a>  <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Vec/VecZeroEntries/">VecZeroEntries</a>(DeltaX));
+
+<a name="line364">364: </a>  <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Sys/PetscObjectSAWsTakeAccess/">PetscObjectSAWsTakeAccess</a>((<a href="../../../../manualpages/Sys/PetscObject/">PetscObject</a>)snes));
+<a name="line365">365: </a>  <font color="#B22222">/* set snes-&gt;max_its for convergence test */</font>
+<a name="line366">366: </a>  snes-&gt;max_its = maxits * maxincs;
+<a name="line367">367: </a>  snes-&gt;iter    = 0;
+<a name="line368">368: </a>  snes-&gt;norm    = 0.0;
+<a name="line369">369: </a>  <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Sys/PetscObjectSAWsGrantAccess/">PetscObjectSAWsGrantAccess</a>((<a href="../../../../manualpages/Sys/PetscObject/">PetscObject</a>)snes));
+
+<a name="line371">371: </a>  <font color="#B22222">/* main incremental-iterative loop */</font>
+<a name="line372">372: </a>  <font color="#4169E1">for</font> (<a href="../../../../manualpages/Sys/PetscInt/">PetscInt</a> i = 0; i &lt; maxincs || maxincs &lt; 0; i++) {
+<a name="line373">373: </a>    <a href="../../../../manualpages/Sys/PetscReal/">PetscReal</a> deltaLambda;
+
+<a name="line375">375: </a>    <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Sys/PetscObjectSAWsTakeAccess/">PetscObjectSAWsTakeAccess</a>((<a href="../../../../manualpages/Sys/PetscObject/">PetscObject</a>)snes));
+<a name="line376">376: </a>    snes-&gt;norm = 0.0;
+<a name="line377">377: </a>    <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Sys/PetscObjectSAWsGrantAccess/">PetscObjectSAWsGrantAccess</a>((<a href="../../../../manualpages/Sys/PetscObject/">PetscObject</a>)snes));
+<a name="line378">378: </a>    <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/SNES/SNESNewtonALComputeFunction/">SNESNewtonALComputeFunction</a>(snes, X, Q));
+<a name="line379">379: </a>    <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/SNES/SNESComputeFunction/">SNESComputeFunction</a>(snes, X, R));
+<a name="line380">380: </a>    <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Vec/VecAXPY/">VecAXPY</a>(R, 1, Q));           <font color="#B22222">/* R &lt;- R + Q */</font>
+<a name="line381">381: </a>    <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Vec/VecNorm/">VecNorm</a>(R, <a href="../../../../manualpages/Vec/NORM_2/">NORM_2</a>, &amp;fnorm)); <font color="#B22222">/* fnorm &lt;- ||R|| */</font>
+<a name="line382">382: </a>    <a href="../../../../manualpages/SNES/SNESCheckFunctionDomainError/">SNESCheckFunctionDomainError</a>(snes, fnorm);
+
+<a name="line384">384: </a>    <font color="#B22222">/* Monitor convergence */</font>
+<a name="line385">385: </a>    <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/SNES/SNESConverged/">SNESConverged</a>(snes, 0, 0.0, 0.0, fnorm));
+<a name="line386">386: </a>    <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/SNES/SNESMonitor/">SNESMonitor</a>(snes, snes-&gt;iter, fnorm));
+<a name="line387">387: </a>    <font color="#4169E1">if</font> (snes-&gt;reason) <font color="#4169E1">break</font>;
+<a name="line388">388: </a>    <font color="#4169E1">for</font> (<a href="../../../../manualpages/Sys/PetscInt/">PetscInt</a> j = 0; j &lt; maxits; j++) {
+<a name="line389">389: </a>      <a href="../../../../manualpages/Sys/PetscReal/">PetscReal</a> normsqX_Q, deltaS = 1;
+
+<a name="line391">391: </a>      <font color="#B22222">/* Call general purpose update function */</font>
+<a name="line392">392: </a>      <a href="../../../../manualpages/Sys/PetscTryTypeMethod/">PetscTryTypeMethod</a>(snes, update, snes-&gt;iter);
+
+<a name="line394">394: </a>      <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/SNES/SNESComputeJacobian/">SNESComputeJacobian</a>(snes, X, snes-&gt;jacobian, snes-&gt;jacobian_pre));
+<a name="line395">395: </a>      SNESCheckJacobianDomainError(snes);
+<a name="line396">396: </a>      <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/KSP/KSPSetOperators/">KSPSetOperators</a>(snes-&gt;ksp, snes-&gt;jacobian, snes-&gt;jacobian_pre));
+<a name="line397">397: </a>      <font color="#B22222">/* Solve J deltaX_Q = Q, where J is Jacobian matrix */</font>
+<a name="line398">398: </a>      <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/KSP/KSPSolve/">KSPSolve</a>(snes-&gt;ksp, Q, deltaX_Q));
+<a name="line399">399: </a>      SNESCheckKSPSolve(snes);
+<a name="line400">400: </a>      <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/KSP/KSPGetIterationNumber/">KSPGetIterationNumber</a>(snes-&gt;ksp, &amp;lits));
+<a name="line401">401: </a>      <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Log/PetscInfo/">PetscInfo</a>(snes, <font color="#666666">"iter=%"</font> PetscInt_FMT <font color="#666666">", tangent load linear solve iterations=%"</font> PetscInt_FMT <font color="#666666">"\n"</font>, snes-&gt;iter, lits));
+<a name="line402">402: </a>      <font color="#B22222">/* Compute load parameter variation */</font>
+<a name="line403">403: </a>      <font color="#4169E1">if</font> (W) <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Mat/MatANorm/">MatANorm</a>(W, deltaX_Q, &amp;normsqX_Q));
+<a name="line404">404: </a>      <font color="#4169E1">else</font> <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Vec/VecNorm/">VecNorm</a>(deltaX_Q, <a href="../../../../manualpages/Vec/NORM_2/">NORM_2</a>, &amp;normsqX_Q));
+<a name="line405">405: </a>      normsqX_Q *= normsqX_Q;
+<a name="line406">406: </a>      <font color="#B22222">/* On first iter, use predictor. This is the same regardless of corrector scheme. */</font>
+<a name="line407">407: </a>      <font color="#4169E1">if</font> (j == 0) {
+<a name="line408">408: </a>        <a href="../../../../manualpages/Sys/PetscReal/">PetscReal</a> sign = 1.0;
+<a name="line409">409: </a>        <font color="#4169E1">if</font> (i &gt; 0) {
+<a name="line410">410: </a>          <a href="../../../../manualpages/Sys/PetscScalar/">PetscScalar</a> dot;
+<a name="line411">411: </a>          <font color="#4169E1">if</font> (W) <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Mat/MatADot/">MatADot</a>(W, DeltaX, deltaX_Q, &amp;dot));
+<a name="line412">412: </a>          <font color="#4169E1">else</font> <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Vec/VecDot/">VecDot</a>(DeltaX, deltaX_Q, &amp;dot));
+<a name="line413">413: </a>          sign = <a href="../../../../manualpages/Sys/PetscRealPart/">PetscRealPart</a>(dot) + data-&gt;psisq * data-&gt;lambda_update;
+<a name="line414">414: </a>          sign = sign &gt;= 0 ? 1.0 : -1.0;
+<a name="line415">415: </a>        }
+<a name="line416">416: </a>        data-&gt;lambda_update = 0.0;
+<a name="line417">417: </a>        <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Vec/VecZeroEntries/">VecZeroEntries</a>(DeltaX));
+<a name="line418">418: </a>        deltaLambda = sign * stepSize / <a href="../../../../manualpages/Sys/PetscSqrtReal/">PetscSqrtReal</a>(normsqX_Q + data-&gt;psisq);
+<a name="line419">419: </a>      } <font color="#4169E1">else</font> {
+<a name="line420">420: </a>        <font color="#B22222">/* Solve J deltaX_R = -R */</font>
+<a name="line421">421: </a>        <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/KSP/KSPSolve/">KSPSolve</a>(snes-&gt;ksp, R, deltaX_R));
+<a name="line422">422: </a>        SNESCheckKSPSolve(snes);
+<a name="line423">423: </a>        <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/KSP/KSPGetIterationNumber/">KSPGetIterationNumber</a>(snes-&gt;ksp, &amp;lits));
+<a name="line424">424: </a>        <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Log/PetscInfo/">PetscInfo</a>(snes, <font color="#666666">"iter=%"</font> PetscInt_FMT <font color="#666666">", residual linear solve iterations=%"</font> PetscInt_FMT <font color="#666666">"\n"</font>, snes-&gt;iter, lits));
+<a name="line425">425: </a>        <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Vec/VecScale/">VecScale</a>(deltaX_R, -1));
+
+<a name="line427">427: </a>        <font color="#4169E1">if</font> (data-&gt;correction_type == SNES_NEWTONAL_CORRECTION_NORMAL) {
+<a name="line428">428: </a>          <font color="#B22222">/*</font>
+<a name="line429">429: </a><font color="#B22222">            Take a step orthogonal to the current incremental update DeltaX.</font>
+<a name="line430">430: </a><font color="#B22222">            Note, this approach is cheaper than the exact correction, but may exhibit convergence</font>
+<a name="line431">431: </a><font color="#B22222">            issues due to the iterative trial points not being on the quadratic constraint surface.</font>
+<a name="line432">432: </a><font color="#B22222">            On the bright side, we always have a real and unique solution for deltaLambda.</font>
+<a name="line433">433: </a><font color="#B22222">          */</font>
+<a name="line434">434: </a>          <a href="../../../../manualpages/Sys/PetscScalar/">PetscScalar</a> coefs[2];
+<a name="line435">435: </a>          <font color="#4169E1">if</font> (W) {
+<a name="line436">436: </a>            <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Mat/MatADot/">MatADot</a>(W, DeltaX, deltaX_R, &amp;coefs[0]));
+<a name="line437">437: </a>            <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Mat/MatADot/">MatADot</a>(W, DeltaX, deltaX_Q, &amp;coefs[1]));
+<a name="line438">438: </a>          } <font color="#4169E1">else</font> {
+<a name="line439">439: </a>            <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Vec/VecDot/">VecDot</a>(DeltaX, deltaX_R, &amp;coefs[0]));
+<a name="line440">440: </a>            <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Vec/VecDot/">VecDot</a>(DeltaX, deltaX_Q, &amp;coefs[1]));
+<a name="line441">441: </a>          }
+<a name="line442">442: </a>          deltaLambda = -<a href="../../../../manualpages/Sys/PetscRealPart/">PetscRealPart</a>(coefs[0]) / (<a href="../../../../manualpages/Sys/PetscRealPart/">PetscRealPart</a>(coefs[1]) + data-&gt;psisq * data-&gt;lambda_update);
+<a name="line443">443: </a>        } <font color="#4169E1">else</font> {
+<a name="line444">444: </a>          <font color="#B22222">/*</font>
+<a name="line445">445: </a><font color="#B22222">            Solve</font>
+<a name="line446">446: </a><font color="#B22222">              a*deltaLambda^2 + b*deltaLambda + c = 0  (*)</font>
+<a name="line447">447: </a><font color="#B22222">            where</font>
+<a name="line448">448: </a><font color="#B22222">              a = a0</font>
+<a name="line449">449: </a><font color="#B22222">              b = b0 + b1*deltaS</font>
+<a name="line450">450: </a><font color="#B22222">              c = c0 + c1*deltaS + c2*deltaS^2</font>
+<a name="line451">451: </a><font color="#B22222">            and deltaS is either 1, or the largest value in (0, 1) that satisfies</font>
+<a name="line452">452: </a><font color="#B22222">              b^2 - 4*a*c = as*deltaS^2 + bs*deltaS + cs &gt;= 0</font>
+<a name="line453">453: </a><font color="#B22222">            where</font>
+<a name="line454">454: </a><font color="#B22222">              as = b1^2 - 4*a0*c2</font>
+<a name="line455">455: </a><font color="#B22222">              bs = 2*b1*b0 - 4*a0*c1</font>
+<a name="line456">456: </a><font color="#B22222">              cs = b0^2 - 4*a0*c0</font>
+<a name="line457">457: </a><font color="#B22222">            These "partial corrections" prevent (*) from having complex roots.</font>
+<a name="line458">458: </a><font color="#B22222">          */</font>
+<a name="line459">459: </a>          <a href="../../../../manualpages/Sys/PetscReal/">PetscReal</a>   psisqLambdaUpdate, discriminant;
+<a name="line460">460: </a>          <a href="../../../../manualpages/Sys/PetscReal/">PetscReal</a>   as, bs, cs;
+<a name="line461">461: </a>          <a href="../../../../manualpages/Sys/PetscReal/">PetscReal</a>   a0, b0, b1, c0, c1, c2;
+<a name="line462">462: </a>          <a href="../../../../manualpages/Sys/PetscScalar/">PetscScalar</a> coefs1[3]; <font color="#B22222">/* coefs[0] = deltaX_Q*DeltaX, coefs[1] = deltaX_R*DeltaX, coefs[2] = DeltaX*DeltaX */</font>
+<a name="line463">463: </a>          <a href="../../../../manualpages/Sys/PetscScalar/">PetscScalar</a> coefs2[2]; <font color="#B22222">/* coefs[0] = deltaX_Q*deltaX_R, coefs[1] = deltaX_R*deltaX_R */</font>
+
+<a name="line465">465: </a>          psisqLambdaUpdate = data-&gt;psisq * data-&gt;lambda_update;
+<a name="line466">466: </a>          <font color="#4169E1">if</font> (W) {
+<a name="line467">467: </a>            <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Mat/MatADot/">MatADot</a>(W, DeltaX, deltaX_Q, &amp;coefs1[0]));
+<a name="line468">468: </a>            <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Mat/MatADot/">MatADot</a>(W, DeltaX, deltaX_R, &amp;coefs1[1]));
+<a name="line469">469: </a>            <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Mat/MatADot/">MatADot</a>(W, DeltaX, DeltaX, &amp;coefs1[2]));
+<a name="line470">470: </a>            <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Mat/MatADot/">MatADot</a>(W, deltaX_R, deltaX_Q, &amp;coefs2[0]));
+<a name="line471">471: </a>            <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Mat/MatADot/">MatADot</a>(W, deltaX_R, deltaX_R, &amp;coefs2[1]));
+<a name="line472">472: </a>          } <font color="#4169E1">else</font> {
+<a name="line473">473: </a>            <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Vec/VecDot/">VecDot</a>(DeltaX, deltaX_Q, &amp;coefs1[0]));
+<a name="line474">474: </a>            <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Vec/VecDot/">VecDot</a>(DeltaX, deltaX_R, &amp;coefs1[1]));
+<a name="line475">475: </a>            <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Vec/VecDot/">VecDot</a>(DeltaX, DeltaX, &amp;coefs1[2]));
+<a name="line476">476: </a>            <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Vec/VecDot/">VecDot</a>(deltaX_R, deltaX_Q, &amp;coefs2[0]));
+<a name="line477">477: </a>            <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Vec/VecDot/">VecDot</a>(deltaX_R, deltaX_R, &amp;coefs2[1]));
+<a name="line478">478: </a>          }
+
+<a name="line480">480: </a>          a0 = normsqX_Q + data-&gt;psisq;
+<a name="line481">481: </a>          b0 = 2 * (<a href="../../../../manualpages/Sys/PetscRealPart/">PetscRealPart</a>(coefs1[0]) + psisqLambdaUpdate);
+<a name="line482">482: </a>          b1 = 2 * <a href="../../../../manualpages/Sys/PetscRealPart/">PetscRealPart</a>(coefs2[0]);
+<a name="line483">483: </a>          c0 = <a href="../../../../manualpages/Sys/PetscRealPart/">PetscRealPart</a>(coefs1[2]) + psisqLambdaUpdate * data-&gt;lambda_update - stepSize * stepSize;
+<a name="line484">484: </a>          c1 = 2 * <a href="../../../../manualpages/Sys/PetscRealPart/">PetscRealPart</a>(coefs1[1]);
+<a name="line485">485: </a>          c2 = <a href="../../../../manualpages/Sys/PetscRealPart/">PetscRealPart</a>(coefs2[1]);
+
+<a name="line487">487: </a>          as = b1 * b1 - 4 * a0 * c2;
+<a name="line488">488: </a>          bs = 2 * (b1 * b0 - 2 * a0 * c1);
+<a name="line489">489: </a>          cs = b0 * b0 - 4 * a0 * c0;
+
+<a name="line491">491: </a>          discriminant = cs + bs * deltaS + as * deltaS * deltaS;
+
+<a name="line493">493: </a>          <font color="#4169E1">if</font> (discriminant &lt; 0) {
+<a name="line494">494: </a>            <font color="#B22222">/* Take deltaS &lt; 1 with the unique root -b/(2*a) */</font>
+<a name="line495">495: </a>            <a href="../../../../manualpages/Sys/PetscReal/">PetscReal</a> x1;
+
+<a name="line497">497: </a>            <font color="#B22222">/* Compute deltaS to be the largest root of (as * x^2 + bs * x + cs = 0) */</font>
+<a name="line498">498: </a>            PetscQuadraticRoots(as, bs, cs, &amp;x1, &amp;deltaS);
+<a name="line499">499: </a>            <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Log/PetscInfo/">PetscInfo</a>(snes, <font color="#666666">"iter=%"</font> PetscInt_FMT <font color="#666666">", discriminant=%18.16e &lt; 0, shrinking residual update size to deltaS = %18.16e\n"</font>, snes-&gt;iter, (double)discriminant, (double)deltaS));
+<a name="line500">500: </a>            deltaLambda = -0.5 * (b0 + b1 * deltaS) / a0;
+<a name="line501">501: </a>          } <font color="#4169E1">else</font> {
+<a name="line502">502: </a>            <font color="#B22222">/* Use deltaS = 1, pick root that is closest to the last point to prevent doubling back */</font>
+<a name="line503">503: </a>            <a href="../../../../manualpages/Sys/PetscReal/">PetscReal</a> dlambda1, dlambda2;
+
+<a name="line505">505: </a>            PetscQuadraticRoots(a0, b0 + b1, c0 + c1 + c2, &amp;dlambda1, &amp;dlambda2);
+<a name="line506">506: </a>            deltaLambda = (b0 * dlambda1) &gt; (b0 * dlambda2) ? dlambda1 : dlambda2;
+<a name="line507">507: </a>          }
+<a name="line508">508: </a>        }
+<a name="line509">509: </a>      }
+<a name="line510">510: </a>      <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Sys/PetscObjectSAWsTakeAccess/">PetscObjectSAWsTakeAccess</a>((<a href="../../../../manualpages/Sys/PetscObject/">PetscObject</a>)snes));
+<a name="line511">511: </a>      data-&gt;lambda = data-&gt;lambda + deltaLambda;
+<a name="line512">512: </a>      <font color="#4169E1">if</font> (data-&gt;lambda &gt; data-&gt;lambda_max) {
+<a name="line513">513: </a>        <font color="#B22222">/* Ensure that lambda = lambda_max exactly at the end of incremental process. This ensures the final solution matches the problem we want to solve. */</font>
+<a name="line514">514: </a>        deltaLambda  = deltaLambda - (data-&gt;lambda - data-&gt;lambda_max);
+<a name="line515">515: </a>        data-&gt;lambda = data-&gt;lambda_max;
+<a name="line516">516: </a>      }
+<a name="line517">517: </a>      <font color="#4169E1">if</font> (data-&gt;lambda &lt; data-&gt;lambda_min) {
+<a name="line518">518: </a>        <font color="#B22222">// LCOV_EXCL_START</font>
+<a name="line519">519: </a>        <font color="#B22222">/* Ensure that lambda &gt;= lambda_min. This prevents some potential oscillatory behavior. */</font>
+<a name="line520">520: </a>        deltaLambda  = deltaLambda - (data-&gt;lambda - data-&gt;lambda_min);
+<a name="line521">521: </a>        data-&gt;lambda = data-&gt;lambda_min;
+<a name="line522">522: </a>        <font color="#B22222">// LCOV_EXCL_STOP</font>
+<a name="line523">523: </a>      }
+<a name="line524">524: </a>      data-&gt;lambda_update = data-&gt;lambda_update + deltaLambda;
+<a name="line525">525: </a>      <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Sys/PetscObjectSAWsGrantAccess/">PetscObjectSAWsGrantAccess</a>((<a href="../../../../manualpages/Sys/PetscObject/">PetscObject</a>)snes));
+<a name="line526">526: </a>      <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Log/PetscInfo/">PetscInfo</a>(snes, <font color="#666666">"iter=%"</font> PetscInt_FMT <font color="#666666">", lambda=%18.16e, lambda_update=%18.16e\n"</font>, snes-&gt;iter, (double)data-&gt;lambda, (double)data-&gt;lambda_update));
+<a name="line527">527: </a>      <font color="#4169E1">if</font> (j == 0) {
+<a name="line528">528: </a>        <font color="#B22222">/* deltaX = deltaLambda*deltaX_Q */</font>
+<a name="line529">529: </a>        <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Vec/VecCopy/">VecCopy</a>(deltaX_Q, deltaX));
+<a name="line530">530: </a>        <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Vec/VecScale/">VecScale</a>(deltaX, deltaLambda));
+<a name="line531">531: </a>      } <font color="#4169E1">else</font> {
+<a name="line532">532: </a>        <font color="#B22222">/* deltaX = deltaS*deltaX_R + deltaLambda*deltaX_Q */</font>
+<a name="line533">533: </a>        <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Vec/VecAXPBYPCZ/">VecAXPBYPCZ</a>(deltaX, deltaS, deltaLambda, 0, deltaX_R, deltaX_Q));
+<a name="line534">534: </a>      }
+<a name="line535">535: </a>      <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Vec/VecAXPY/">VecAXPY</a>(DeltaX, 1, deltaX));
+<a name="line536">536: </a>      <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Vec/VecAXPY/">VecAXPY</a>(X, 1, deltaX));
+<a name="line537">537: </a>      <font color="#B22222">/* Q = -dF/dlambda(X, lambda)*/</font>
+<a name="line538">538: </a>      <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/SNES/SNESNewtonALComputeFunction/">SNESNewtonALComputeFunction</a>(snes, X, Q));
+<a name="line539">539: </a>      <font color="#B22222">/* R = F(X, lambda) */</font>
+<a name="line540">540: </a>      <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/SNES/SNESComputeFunction/">SNESComputeFunction</a>(snes, X, R));
+<a name="line541">541: </a>      <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Vec/VecNormBegin/">VecNormBegin</a>(R, <a href="../../../../manualpages/Vec/NORM_2/">NORM_2</a>, &amp;fnorm));
+<a name="line542">542: </a>      <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Vec/VecNormBegin/">VecNormBegin</a>(X, <a href="../../../../manualpages/Vec/NORM_2/">NORM_2</a>, &amp;xnorm));
+<a name="line543">543: </a>      <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Vec/VecNormBegin/">VecNormBegin</a>(deltaX, <a href="../../../../manualpages/Vec/NORM_2/">NORM_2</a>, &amp;ynorm));
+<a name="line544">544: </a>      <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Vec/VecNormEnd/">VecNormEnd</a>(R, <a href="../../../../manualpages/Vec/NORM_2/">NORM_2</a>, &amp;fnorm));
+<a name="line545">545: </a>      <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Vec/VecNormEnd/">VecNormEnd</a>(X, <a href="../../../../manualpages/Vec/NORM_2/">NORM_2</a>, &amp;xnorm));
+<a name="line546">546: </a>      <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Vec/VecNormEnd/">VecNormEnd</a>(deltaX, <a href="../../../../manualpages/Vec/NORM_2/">NORM_2</a>, &amp;ynorm));
+<a name="line547">547: </a>      <a href="../../../../manualpages/SNES/SNESCheckFunctionDomainError/">SNESCheckFunctionDomainError</a>(snes, fnorm);
+<a name="line548">548: </a>      <font color="#4169E1">if</font> (PetscLogPrintInfo) <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(SNESNewtonALCheckArcLength(snes, DeltaX, data-&gt;lambda_update, stepSize));
+
+<a name="line550">550: </a>      <font color="#B22222">/* Monitor convergence */</font>
+<a name="line551">551: </a>      <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Sys/PetscObjectSAWsTakeAccess/">PetscObjectSAWsTakeAccess</a>((<a href="../../../../manualpages/Sys/PetscObject/">PetscObject</a>)snes));
+<a name="line552">552: </a>      snes-&gt;iter++;
+<a name="line553">553: </a>      snes-&gt;norm  = fnorm;
+<a name="line554">554: </a>      snes-&gt;ynorm = ynorm;
+<a name="line555">555: </a>      snes-&gt;xnorm = xnorm;
+<a name="line556">556: </a>      <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Sys/PetscObjectSAWsGrantAccess/">PetscObjectSAWsGrantAccess</a>((<a href="../../../../manualpages/Sys/PetscObject/">PetscObject</a>)snes));
+<a name="line557">557: </a>      <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(SNESLogConvergenceHistory(snes, snes-&gt;norm, lits));
+<a name="line558">558: </a>      <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/SNES/SNESConverged/">SNESConverged</a>(snes, snes-&gt;iter, xnorm, ynorm, fnorm));
+<a name="line559">559: </a>      <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/SNES/SNESMonitor/">SNESMonitor</a>(snes, snes-&gt;iter, snes-&gt;norm));
+<a name="line560">560: </a>      <font color="#4169E1">if</font> (!snes-&gt;reason &amp;&amp; j == maxits - 1) snes-&gt;reason = <a href="../../../../manualpages/SNES/SNES_DIVERGED_MAX_IT/">SNES_DIVERGED_MAX_IT</a>;
+<a name="line561">561: </a>      <font color="#4169E1">if</font> (snes-&gt;reason) <font color="#4169E1">break</font>;
+<a name="line562">562: </a>    }
+<a name="line563">563: </a>    <font color="#4169E1">if</font> (snes-&gt;reason &lt; 0) <font color="#4169E1">break</font>;
+<a name="line564">564: </a>    <font color="#4169E1">if</font> (data-&gt;lambda &gt;= data-&gt;lambda_max) {
+<a name="line565">565: </a>      <font color="#4169E1">break</font>;
+<a name="line566">566: </a>    } <font color="#4169E1">else</font> <font color="#4169E1">if</font> (maxincs &gt; 0 &amp;&amp; i == maxincs - 1) {
+<a name="line567">567: </a>      snes-&gt;reason = <a href="../../../../manualpages/SNES/SNES_DIVERGED_MAX_IT/">SNES_DIVERGED_MAX_IT</a>;
+<a name="line568">568: </a>      <font color="#4169E1">break</font>;
+<a name="line569">569: </a>    } <font color="#4169E1">else</font> {
+<a name="line570">570: </a>      snes-&gt;reason = <a href="../../../../manualpages/SNES/SNESConvergedReason/">SNES_CONVERGED_ITERATING</a>;
+<a name="line571">571: </a>    }
+<a name="line572">572: </a>  }
+<a name="line573">573: </a>  <font color="#B22222">/* Reset RHS vector, if changed */</font>
+<a name="line574">574: </a>  <font color="#4169E1">if</font> (data-&gt;copied_rhs) {
+<a name="line575">575: </a>    <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Vec/VecCopy/">VecCopy</a>(data-&gt;vec_rhs_orig, snes-&gt;vec_rhs));
+<a name="line576">576: </a>    data-&gt;copied_rhs = <a href="../../../../manualpages/Sys/PETSC_FALSE/">PETSC_FALSE</a>;
+<a name="line577">577: </a>  }
+<a name="line578">578: </a>  snes-&gt;max_its = maxits; <font color="#B22222">/* reset snes-&gt;max_its */</font>
+<a name="line579">579: </a>  <a href="../../../../manualpages/Sys/PetscFunctionReturn/">PetscFunctionReturn</a>(PETSC_SUCCESS);
+<a name="line580">580: </a>}
+
+<a name="line582">582: </a><font color="#B22222">/*</font>
+<a name="line583">583: </a><font color="#B22222">   SNESSetUp_NEWTONAL - Sets up the internal data structures for the later use</font>
+<a name="line584">584: </a><font color="#B22222">   of the <a href="../../../../manualpages/SNES/SNESNEWTONAL/">SNESNEWTONAL</a> nonlinear solver.</font>
+
+<a name="line586">586: </a><font color="#B22222">   Input Parameter:</font>
+<a name="line587">587: </a><font color="#B22222">.  snes - the <a href="../../../../manualpages/SNES/SNES/">SNES</a> context</font>
+<a name="line588">588: </a><font color="#B22222">.  x - the solution vector</font>
+
+<a name="line590">590: </a><font color="#B22222">   Application Interface Routine: <a href="../../../../manualpages/SNES/SNESSetUp/">SNESSetUp</a>()</font>
+<a name="line591">591: </a><font color="#B22222"> */</font>
+<a name="line592">592: </a><strong><font color="#4169E1"><a name="SNESSetUp_NEWTONAL"></a>static <a href="../../../../manualpages/Sys/PetscErrorCode/">PetscErrorCode</a> SNESSetUp_NEWTONAL(<a href="../../../../manualpages/SNES/SNES/">SNES</a> snes)</font></strong>
+<a name="line593">593: </a>{
+<a name="line594">594: </a>  <a href="../../../../manualpages/Sys/PetscFunctionBegin/">PetscFunctionBegin</a>;
+<a name="line595">595: </a>  <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/SNES/SNESSetWorkVecs/">SNESSetWorkVecs</a>(snes, 4));
+<a name="line596">596: </a>  <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/SNES/SNESSetUpMatrices/">SNESSetUpMatrices</a>(snes));
+<a name="line597">597: </a>  <a href="../../../../manualpages/Sys/PetscFunctionReturn/">PetscFunctionReturn</a>(PETSC_SUCCESS);
+<a name="line598">598: </a>}
+
+<a name="line600">600: </a><font color="#B22222">/*</font>
+<a name="line601">601: </a><font color="#B22222">   SNESSetFromOptions_NEWTONAL - Sets various parameters for the <a href="../../../../manualpages/SNES/SNESNEWTONAL/">SNESNEWTONAL</a> method.</font>
+
+<a name="line603">603: </a><font color="#B22222">   Input Parameter:</font>
+<a name="line604">604: </a><font color="#B22222">.  snes - the <a href="../../../../manualpages/SNES/SNES/">SNES</a> context</font>
+
+<a name="line606">606: </a><font color="#B22222">   Application Interface Routine: <a href="../../../../manualpages/SNES/SNESSetFromOptions/">SNESSetFromOptions</a>()</font>
+<a name="line607">607: </a><font color="#B22222">*/</font>
+<a name="line608">608: </a><strong><font color="#4169E1"><a name="SNESSetFromOptions_NEWTONAL"></a>static <a href="../../../../manualpages/Sys/PetscErrorCode/">PetscErrorCode</a> SNESSetFromOptions_NEWTONAL(<a href="../../../../manualpages/SNES/SNES/">SNES</a> snes, <a href="../../../../manualpages/Sys/PetscOptionItems/">PetscOptionItems</a> PetscOptionsObject)</font></strong>
+<a name="line609">609: </a>{
+<a name="line610">610: </a>  SNES_NEWTONAL             *data            = (SNES_NEWTONAL *)snes-&gt;data;
+<a name="line611">611: </a>  <a href="../../../../manualpages/SNES/SNESNewtonALCorrectionType/">SNESNewtonALCorrectionType</a> correction_type = data-&gt;correction_type;
+
+<a name="line613">613: </a>  <a href="../../../../manualpages/Sys/PetscFunctionBegin/">PetscFunctionBegin</a>;
+<a name="line614">614: </a>  <a href="../../../../manualpages/Sys/PetscOptionsHeadBegin/">PetscOptionsHeadBegin</a>(PetscOptionsObject, <font color="#666666">"<a href="../../../../manualpages/SNES/SNES/">SNES</a> Newton Arc Length options"</font>);
+<a name="line615">615: </a>  <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Sys/PetscOptionsReal/">PetscOptionsReal</a>(<font color="#666666">"-snes_newtonal_step_size"</font>, <font color="#666666">"Initial arc length increment step size"</font>, <font color="#666666">"SNESNewtonAL"</font>, data-&gt;step_size, &amp;data-&gt;step_size, NULL));
+<a name="line616">616: </a>  <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Sys/PetscOptionsInt/">PetscOptionsInt</a>(<font color="#666666">"-snes_newtonal_max_continuation_steps"</font>, <font color="#666666">"Maximum number of increment steps"</font>, <font color="#666666">"SNESNewtonAL"</font>, data-&gt;max_continuation_steps, &amp;data-&gt;max_continuation_steps, NULL));
+<a name="line617">617: </a>  <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Sys/PetscOptionsReal/">PetscOptionsReal</a>(<font color="#666666">"-snes_newtonal_psisq"</font>, <font color="#666666">"Regularization parameter for arc length continuation, 0 for cylindrical"</font>, <font color="#666666">"SNESNewtonAL"</font>, data-&gt;psisq, &amp;data-&gt;psisq, NULL));
+<a name="line618">618: </a>  <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Sys/PetscOptionsReal/">PetscOptionsReal</a>(<font color="#666666">"-snes_newtonal_lambda_min"</font>, <font color="#666666">"Minimum value of the load parameter lambda"</font>, <font color="#666666">"SNESNewtonAL"</font>, data-&gt;lambda_min, &amp;data-&gt;lambda_min, NULL));
+<a name="line619">619: </a>  <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Sys/PetscOptionsReal/">PetscOptionsReal</a>(<font color="#666666">"-snes_newtonal_lambda_max"</font>, <font color="#666666">"Maximum value of the load parameter lambda"</font>, <font color="#666666">"SNESNewtonAL"</font>, data-&gt;lambda_max, &amp;data-&gt;lambda_max, NULL));
+<a name="line620">620: </a>  <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Sys/PetscOptionsBool/">PetscOptionsBool</a>(<font color="#666666">"-snes_newtonal_scale_rhs"</font>, <font color="#666666">"Scale the constant vector passed to `<a href="../../../../manualpages/SNES/SNESSolve/">SNESSolve</a>` by the load parameter lambda"</font>, <font color="#666666">"SNESNewtonAL"</font>, data-&gt;scale_rhs, &amp;data-&gt;scale_rhs, NULL));
+<a name="line621">621: </a>  <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Sys/PetscOptionsEnum/">PetscOptionsEnum</a>(<font color="#666666">"-snes_newtonal_correction_type"</font>, <font color="#666666">"Type of correction to use in the arc-length continuation method"</font>, <font color="#666666">"<a href="../../../../manualpages/SNES/SNESNewtonALCorrectionType/">SNESNewtonALCorrectionType</a>"</font>, SNESNewtonALCorrectionTypes, (<a href="../../../../manualpages/Sys/PetscEnum/">PetscEnum</a>)correction_type, (<a href="../../../../manualpages/Sys/PetscEnum/">PetscEnum</a> *)&amp;correction_type, NULL));
+<a name="line622">622: </a>  <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/SNES/SNESNewtonALSetCorrectionType/">SNESNewtonALSetCorrectionType</a>(snes, correction_type));
+<a name="line623">623: </a>  <a href="../../../../manualpages/Sys/PetscOptionsHeadEnd/">PetscOptionsHeadEnd</a>();
+<a name="line624">624: </a>  <a href="../../../../manualpages/Sys/PetscFunctionReturn/">PetscFunctionReturn</a>(PETSC_SUCCESS);
+<a name="line625">625: </a>}
+
+<a name="line627">627: </a><strong><font color="#4169E1"><a name="SNESReset_NEWTONAL"></a>static <a href="../../../../manualpages/Sys/PetscErrorCode/">PetscErrorCode</a> SNESReset_NEWTONAL(<a href="../../../../manualpages/SNES/SNES/">SNES</a> snes)</font></strong>
+<a name="line628">628: </a>{
+<a name="line629">629: </a>  SNES_NEWTONAL *al = (SNES_NEWTONAL *)snes-&gt;data;
+
+<a name="line631">631: </a>  <a href="../../../../manualpages/Sys/PetscFunctionBegin/">PetscFunctionBegin</a>;
+<a name="line632">632: </a>  <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Vec/VecDestroy/">VecDestroy</a>(&amp;al-&gt;vec_rhs_orig));
+<a name="line633">633: </a>  <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Mat/MatDestroy/">MatDestroy</a>(&amp;al-&gt;mat_diag_scaling));
+<a name="line634">634: </a>  <a href="../../../../manualpages/Sys/PetscFunctionReturn/">PetscFunctionReturn</a>(PETSC_SUCCESS);
+<a name="line635">635: </a>}
+
+<a name="line637">637: </a><font color="#B22222">/*</font>
+<a name="line638">638: </a><font color="#B22222">   SNESDestroy_NEWTONAL - Destroys the private SNES_NEWTONAL context that was created</font>
+<a name="line639">639: </a><font color="#B22222">   with SNESCreate_NEWTONAL().</font>
+
+<a name="line641">641: </a><font color="#B22222">   Input Parameter:</font>
+<a name="line642">642: </a><font color="#B22222">.  snes - the <a href="../../../../manualpages/SNES/SNES/">SNES</a> context</font>
+
+<a name="line644">644: </a><font color="#B22222">   Application Interface Routine: <a href="../../../../manualpages/SNES/SNESDestroy/">SNESDestroy</a>()</font>
+<a name="line645">645: </a><font color="#B22222"> */</font>
+<a name="line646">646: </a><strong><font color="#4169E1"><a name="SNESDestroy_NEWTONAL"></a>static <a href="../../../../manualpages/Sys/PetscErrorCode/">PetscErrorCode</a> SNESDestroy_NEWTONAL(<a href="../../../../manualpages/SNES/SNES/">SNES</a> snes)</font></strong>
+<a name="line647">647: </a>{
+<a name="line648">648: </a>  <a href="../../../../manualpages/Sys/PetscFunctionBegin/">PetscFunctionBegin</a>;
+<a name="line649">649: </a>  <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Sys/PetscObjectComposeFunction/">PetscObjectComposeFunction</a>((<a href="../../../../manualpages/Sys/PetscObject/">PetscObject</a>)snes, <font color="#666666">"SNESNewtonALSetCorrectionType_C"</font>, NULL));
+<a name="line650">650: </a>  <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Sys/PetscObjectComposeFunction/">PetscObjectComposeFunction</a>((<a href="../../../../manualpages/Sys/PetscObject/">PetscObject</a>)snes, <font color="#666666">"SNESNewtonALGetLoadParameter_C"</font>, NULL));
+<a name="line651">651: </a>  <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Sys/PetscObjectComposeFunction/">PetscObjectComposeFunction</a>((<a href="../../../../manualpages/Sys/PetscObject/">PetscObject</a>)snes, <font color="#666666">"SNESNewtonALSetFunction_C"</font>, NULL));
+<a name="line652">652: </a>  <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Sys/PetscObjectComposeFunction/">PetscObjectComposeFunction</a>((<a href="../../../../manualpages/Sys/PetscObject/">PetscObject</a>)snes, <font color="#666666">"SNESNewtonALGetFunction_C"</font>, NULL));
+<a name="line653">653: </a>  <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Sys/PetscObjectComposeFunction/">PetscObjectComposeFunction</a>((<a href="../../../../manualpages/Sys/PetscObject/">PetscObject</a>)snes, <font color="#666666">"SNESNewtonALSetDiagonalScaling_C"</font>, NULL));
+<a name="line654">654: </a>  <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Sys/PetscObjectComposeFunction/">PetscObjectComposeFunction</a>((<a href="../../../../manualpages/Sys/PetscObject/">PetscObject</a>)snes, <font color="#666666">"SNESNewtonALComputeFunction_C"</font>, NULL));
+<a name="line655">655: </a>  <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Sys/PetscFree/">PetscFree</a>(snes-&gt;data));
+<a name="line656">656: </a>  <a href="../../../../manualpages/Sys/PetscFunctionReturn/">PetscFunctionReturn</a>(PETSC_SUCCESS);
+<a name="line657">657: </a>}
+
+<a name="line659">659: </a><font color="#B22222">/*MC</font>
+<a name="line660">660: </a><font color="#B22222">  <a href="../../../../manualpages/SNES/SNESNEWTONAL/">SNESNEWTONAL</a> - Newton based nonlinear solver that uses a arc-length continuation method to solve the nonlinear system.</font>
+
+<a name="line662">662: </a><font color="#B22222">  Options Database Keys:</font>
+<a name="line663">663: </a><font color="#B22222">+   -snes_newtonal_step_size step                 - Initial arc length increment step size</font>
+<a name="line664">664: </a><font color="#B22222">.   -snes_newtonal_max_continuation_steps max     - Maximum number of continuation steps, or negative for no limit (not recommended)</font>
+<a name="line665">665: </a><font color="#B22222">.   -snes_newtonal_psisq psisq                    - Regularization parameter for arc length continuation, 0 for cylindrical. Larger values generally lead to more steps.</font>
+<a name="line666">666: </a><font color="#B22222">.   -snes_newtonal_lambda_min lambda_min          - Minimum value of the load parameter lambda</font>
+<a name="line667">667: </a><font color="#B22222">.   -snes_newtonal_lambda_max lambda_max          - Maximum value of the load parameter lambda</font>
+<a name="line668">668: </a><font color="#B22222">.   -snes_newtonal_scale_rhs (true|false)         - Scale the constant vector passed to `<a href="../../../../manualpages/SNES/SNESSolve/">SNESSolve</a>` by the load parameter `lambda`</font>
+<a name="line669">669: </a><font color="#B22222">-   -snes_newtonal_correction_type (exact|normal) - Type of correction to use in the arc-length continuation method</font>
+
+<a name="line671">671: </a><font color="#B22222">  Level: intermediate</font>
+
+<a name="line673">673: </a><font color="#B22222">  Note:</font>
+<a name="line674">674: </a><font color="#B22222">  The exact correction scheme with partial updates is detailed in {cite}`Ritto-CorreaCamotim2008` and the implementation of the</font>
+<a name="line675">675: </a><font color="#B22222">  normal correction scheme is based on {cite}`LeonPaulinoPereiraMenezesLages_2011`.</font>
+
+<a name="line677">677: </a><font color="#B22222">.seealso: [](ch_snes), `<a href="../../../../manualpages/SNES/SNESCreate/">SNESCreate</a>()`, `<a href="../../../../manualpages/SNES/SNES/">SNES</a>`, `<a href="../../../../manualpages/SNES/SNESSetType/">SNESSetType</a>()`, `<a href="../../../../manualpages/SNES/SNESNEWTONAL/">SNESNEWTONAL</a>`, `<a href="../../../../manualpages/SNES/SNESNewtonALSetFunction/">SNESNewtonALSetFunction</a>()`, `<a href="../../../../manualpages/SNES/SNESNewtonALGetFunction/">SNESNewtonALGetFunction</a>()`, `<a href="../../../../manualpages/SNES/SNESNewtonALGetLoadParameter/">SNESNewtonALGetLoadParameter</a>()`</font>
+<a name="line678">678: </a><font color="#B22222">M*/</font>
+<a name="line679">679: </a><strong><font color="#4169E1"><a name="SNESCreate_NEWTONAL"></a>PETSC_EXTERN <a href="../../../../manualpages/Sys/PetscErrorCode/">PetscErrorCode</a> SNESCreate_NEWTONAL(<a href="../../../../manualpages/SNES/SNES/">SNES</a> snes)</font></strong>
+<a name="line680">680: </a>{
+<a name="line681">681: </a>  SNES_NEWTONAL *arclengthParameters;
+
+<a name="line683">683: </a>  <a href="../../../../manualpages/Sys/PetscFunctionBegin/">PetscFunctionBegin</a>;
+<a name="line684">684: </a>  snes-&gt;ops-&gt;setup          = SNESSetUp_NEWTONAL;
+<a name="line685">685: </a>  snes-&gt;ops-&gt;solve          = SNESSolve_NEWTONAL;
+<a name="line686">686: </a>  snes-&gt;ops-&gt;destroy        = SNESDestroy_NEWTONAL;
+<a name="line687">687: </a>  snes-&gt;ops-&gt;setfromoptions = SNESSetFromOptions_NEWTONAL;
+<a name="line688">688: </a>  snes-&gt;ops-&gt;reset          = SNESReset_NEWTONAL;
+
+<a name="line690">690: </a>  snes-&gt;usesksp = <a href="../../../../manualpages/Sys/PETSC_TRUE/">PETSC_TRUE</a>;
+<a name="line691">691: </a>  snes-&gt;usesnpc = <a href="../../../../manualpages/Sys/PETSC_FALSE/">PETSC_FALSE</a>;
+
+<a name="line693">693: </a>  <a href="../../../../manualpages/Sys/PetscObjectParameterSetDefault/">PetscObjectParameterSetDefault</a>(snes, max_funcs, 30000);
+<a name="line694">694: </a>  <a href="../../../../manualpages/Sys/PetscObjectParameterSetDefault/">PetscObjectParameterSetDefault</a>(snes, max_its, 50);
+
+<a name="line696">696: </a>  snes-&gt;alwayscomputesfinalresidual = <a href="../../../../manualpages/Sys/PETSC_TRUE/">PETSC_TRUE</a>;
+
+<a name="line698">698: </a>  <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Sys/PetscNew/">PetscNew</a>(&amp;arclengthParameters));
+<a name="line699">699: </a>  arclengthParameters-&gt;lambda                 = 0.0;
+<a name="line700">700: </a>  arclengthParameters-&gt;lambda_update          = 0.0;
+<a name="line701">701: </a>  arclengthParameters-&gt;step_size              = 1.0;
+<a name="line702">702: </a>  arclengthParameters-&gt;max_continuation_steps = 100;
+<a name="line703">703: </a>  arclengthParameters-&gt;psisq                  = 1.0;
+<a name="line704">704: </a>  arclengthParameters-&gt;lambda_min             = 0.0;
+<a name="line705">705: </a>  arclengthParameters-&gt;lambda_max             = 1.0;
+<a name="line706">706: </a>  arclengthParameters-&gt;scale_rhs              = <a href="../../../../manualpages/Sys/PETSC_TRUE/">PETSC_TRUE</a>;
+<a name="line707">707: </a>  arclengthParameters-&gt;correction_type        = SNES_NEWTONAL_CORRECTION_EXACT;
+<a name="line708">708: </a>  arclengthParameters-&gt;mat_diag_scaling       = NULL;
+<a name="line709">709: </a>  snes-&gt;data                                  = (void *)arclengthParameters;
+
+<a name="line711">711: </a>  <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Sys/PetscObjectComposeFunction/">PetscObjectComposeFunction</a>((<a href="../../../../manualpages/Sys/PetscObject/">PetscObject</a>)snes, <font color="#666666">"SNESNewtonALSetCorrectionType_C"</font>, SNESNewtonALSetCorrectionType_NEWTONAL));
+<a name="line712">712: </a>  <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Sys/PetscObjectComposeFunction/">PetscObjectComposeFunction</a>((<a href="../../../../manualpages/Sys/PetscObject/">PetscObject</a>)snes, <font color="#666666">"SNESNewtonALGetLoadParameter_C"</font>, SNESNewtonALGetLoadParameter_NEWTONAL));
+<a name="line713">713: </a>  <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Sys/PetscObjectComposeFunction/">PetscObjectComposeFunction</a>((<a href="../../../../manualpages/Sys/PetscObject/">PetscObject</a>)snes, <font color="#666666">"SNESNewtonALSetFunction_C"</font>, SNESNewtonALSetFunction_NEWTONAL));
+<a name="line714">714: </a>  <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Sys/PetscObjectComposeFunction/">PetscObjectComposeFunction</a>((<a href="../../../../manualpages/Sys/PetscObject/">PetscObject</a>)snes, <font color="#666666">"SNESNewtonALGetFunction_C"</font>, SNESNewtonALGetFunction_NEWTONAL));
+<a name="line715">715: </a>  <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Sys/PetscObjectComposeFunction/">PetscObjectComposeFunction</a>((<a href="../../../../manualpages/Sys/PetscObject/">PetscObject</a>)snes, <font color="#666666">"SNESNewtonALSetDiagonalScaling_C"</font>, SNESNewtonALSetDiagonalScaling_NEWTONAL));
+<a name="line716">716: </a>  <a href="../../../../manualpages/Sys/PetscCall/">PetscCall</a>(<a href="../../../../manualpages/Sys/PetscObjectComposeFunction/">PetscObjectComposeFunction</a>((<a href="../../../../manualpages/Sys/PetscObject/">PetscObject</a>)snes, <font color="#666666">"SNESNewtonALComputeFunction_C"</font>, SNESNewtonALComputeFunction_NEWTONAL));
+<a name="line717">717: </a>  <a href="../../../../manualpages/Sys/PetscFunctionReturn/">PetscFunctionReturn</a>(PETSC_SUCCESS);
+<a name="line718">718: </a>}
+</pre>
+</body>
+
+</html>
+

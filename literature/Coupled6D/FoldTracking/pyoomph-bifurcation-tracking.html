@@ -1,0 +1,278 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="readthedocs-addons-api-version" content="1"><meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link href="../../../_static/favicon.ico" rel="icon" type="image/x-icon">
+    <link href="../../../_static/android-chrome-192x192.png" sizes="192x192" rel="icon" type="image/png">
+    <link href="../../../_static/android-chrome-512x512.png" sizes="512x512" rel="icon" type="image/png">
+    <link rel="apple-touch-icon" href="../../../_static/apple-touch-icon.png" sizes="180x180" type="image/png">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>4.11.7. Bifurcation tracking &mdash; pyoomph 0.2.2 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/sphinxcontrib-images/LightBox2/lightbox2/dist/css/lightbox.min.css?v=6e7d0de0" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/sphinxcontrib-images/LightBox2/lightbox2-customize/pointer.css?v=c97663ff" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/css/custom.css?v=8dc166c6" />
+
+  
+      <script src="../../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../../_static/documentation_options.js?v=000c92bf"></script>
+      <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../../../_static/js/vidtime.js?v=e366bf8c"></script>
+      <script src="../../../_static/sphinxcontrib-images/LightBox2/lightbox2/dist/js/lightbox-plus-jquery.min.js?v=f0ca4bb6"></script>
+      <script src="../../../_static/sphinxcontrib-images/LightBox2/lightbox2-customize/jquery-noconflict.js?v=12818e64"></script>
+      <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
+    <script src="../../../_static/js/theme.js"></script>
+    <script src="../../../_static/js/versions.js"></script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" />
+    <link rel="next" title="4.11.8. Branch switching" href="branchswitch.html" />
+    <link rel="prev" title="4.11.6. Jumping on bifurcations" href="jumponbif.html" /> 
+<script async type="text/javascript" src="/_/static/javascript/readthedocs-addons.js"></script><meta name="readthedocs-project-slug" content="pyoomph" /><meta name="readthedocs-version-slug" content="stable" /><meta name="readthedocs-resolver-filename" content="/tutorial/temporal/stability/biftrack.html" /><meta name="readthedocs-http-status" content="200" /></head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../../index.html" class="icon icon-home">
+            pyoomph
+          </a>
+              <div class="switch-menus">
+                <div class="version-switch"></div>
+                <div class="language-switch"></div>
+              </div>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul class="current">
+<li class="toctree-l1 current"><a class="reference internal" href="../../../tutorial.html">Pyoomph Tutorial</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../../preface.html">1. Preface</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../installation.html">2. Installation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../philosophy.html">3. Design philosophy</a></li>
+<li class="toctree-l2 current"><a class="reference internal" href="../../temporal.html">4. Temporal Ordinary Differential Equations</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="../nondimho.html">4.1. Nondimensional harmonic oscillator</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ownho.html">4.2. Defining your own harmonic oscillator equations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../testfunc.html">4.3. Test functions and the residual form</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../coupled.html">4.4. Coupled harmonic oscillators</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../nonlinho.html">4.5. A nonlinear oscillator</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../timestepping.html">4.6. Time stepping</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../lagrange.html">4.7. Enforcing constraints by Lagrange multipliers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../units.html">4.8. Using physical units and nondimensionalization</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../changeparams.html">4.9. Modifying simulation parameters</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../custommath.html">4.10. Adding custom math functions in Python</a></li>
+<li class="toctree-l3 current"><a class="reference internal" href="../stability.html">4.11. Stability analysis</a><ul class="current">
+<li class="toctree-l4"><a class="reference internal" href="globalparams.html">4.11.1. Global parameters</a></li>
+<li class="toctree-l4"><a class="reference internal" href="stationary.html">4.11.2. Stationary solutions</a></li>
+<li class="toctree-l4"><a class="reference internal" href="eigenvals.html">4.11.3. Calculating eigenvalues and eigenfunctions</a></li>
+<li class="toctree-l4"><a class="reference internal" href="constraints.html">4.11.4. Stability of second order ODEs or in the presence of constraints</a></li>
+<li class="toctree-l4"><a class="reference internal" href="arclength.html">4.11.5. Following a stationary solution along a parameter by pseudo-arc length continuation</a></li>
+<li class="toctree-l4"><a class="reference internal" href="jumponbif.html">4.11.6. Jumping on bifurcations</a></li>
+<li class="toctree-l4 current"><a class="current reference internal" href="#">4.11.7. Bifurcation tracking</a></li>
+<li class="toctree-l4"><a class="reference internal" href="branchswitch.html">4.11.8. Branch switching</a></li>
+<li class="toctree-l4"><a class="reference internal" href="deflation.html">4.11.9. Deflated solving and deflated continuation</a></li>
+<li class="toctree-l4"><a class="reference internal" href="lyapunov.html">4.11.10. Lyapunov exponents</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../orbit.html">4.12. Periodic orbits</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../spatial.html">5. Spatial Differential Equations</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../pde.html">6. Spatio-Temporal Differential Equations</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../ale.html">7. Moving Mesh (ALE) Methods</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../multidom.html">8. Multi-Domain Methods</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../mcflow.html">9. Multi-Component Flow</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../dg.html">10. Discontinuous Galerkin methods</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../advstab.html">11. Advanced stability analysis</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../plotting.html">12. Plotting interface</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../precice.html">13. Coupling multiple simulations with preCICE</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../parallel.html">14. Parallelization</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../miscsettings.html">15. Miscellaneous settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../math.html">16. Mathematical expressions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../vibecoding.html">17. Vibe coding with pyoomph</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../references.html">18. References</a></li>
+</ul>
+</li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../../index.html">pyoomph</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../../../tutorial.html">Pyoomph Tutorial</a></li>
+          <li class="breadcrumb-item"><a href="../../temporal.html"><span class="section-number">4. </span>Temporal Ordinary Differential Equations</a></li>
+          <li class="breadcrumb-item"><a href="../stability.html"><span class="section-number">4.11. </span>Stability analysis</a></li>
+      <li class="breadcrumb-item active"><span class="section-number">4.11.7. </span>Bifurcation tracking</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../../../_sources/tutorial/temporal/stability/biftrack.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="bifurcation-tracking">
+<span id="sectemporalbiftrack"></span><h1><span class="section-number">4.11.7. </span>Bifurcation tracking<a class="headerlink" href="#bifurcation-tracking" title="Link to this heading"></a></h1>
+<p>Finally, when a bifurcation point is a function of multiple parameters, one can jump on the bifurcation by adjusting one parameter and find the position of the bifurcation as a function of another parameter by arc length continuation. To that end, let us consider the Lorenz system <a class="reference internal" href="../timestepping/adaptivity.html#equation-eqodelorenz">(4.9)</a> from <a class="reference internal" href="../timestepping/adaptivity.html#secodetemporaladapt"><span class="std std-numref">Section 4.6.5</span></a>. It is known that the Lorenz system has one trivial fixed point for <span class="math notranslate nohighlight">\(\rho&lt;1\)</span>, after which a supercritical pitchfork bifurcation can be found at <span class="math notranslate nohighlight">\(\rho=1\)</span>, which eventually loses its stability in a subcritical <em>Hopf bifurcation</em>, whose location and presence are dependent on the parameters <span class="math notranslate nohighlight">\(\sigma\)</span> and <span class="math notranslate nohighlight">\(\beta\)</span>. Beyond the Hopf bifurcation, chaotic behavior can be expected.</p>
+<p>First of all, let us find the pitchfork bifurcation at <span class="math notranslate nohighlight">\(\rho=1\)</span> with pyoomph. To that end, the equations are loaded from the code from <a class="reference internal" href="../timestepping/adaptivity.html#secodetemporaladapt"><span class="std std-numref">Section 4.6.5</span></a> and a problem class is defined where all three parameters can be adjusted at run time, i.e. are bound by <a class="reference internal" href="../../../pyoomph.generic.problem.html#pyoomph.generic.problem.Problem.define_global_parameter" title="pyoomph.generic.problem.Problem.define_global_parameter"><code class="xref py py-meth docutils literal notranslate"><span class="pre">define_global_parameter()</span></code></a> and can hence be changed after the C code generation and can be used for arc length continuation and bifurcation tracking. We reuse the code of the file <a class="reference download internal" download="" href="../../../_downloads/2aba7e690b24de49ad6d477d1323b09b/adaptive_lorenz_attractor.py"><code class="xref download docutils literal notranslate"><span class="pre">adaptive_lorenz_attractor.py</span></code></a> from <a class="reference internal" href="../timestepping/adaptivity.html#secodetemporaladapt"><span class="std std-numref">Section 4.6.5</span></a> here:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">adaptive_lorenz_attractor</span><span class="w"> </span><span class="kn">import</span> <span class="o">*</span> <span class="c1"># import the Lorenz problem</span>
+
+<span class="c1"># Simple Lorenz system where all parameters can be changed at runtime</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">LorenzBifurcationProblem</span><span class="p">(</span><span class="n">Problem</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="nb">super</span><span class="p">(</span><span class="n">LorenzBifurcationProblem</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">rho</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">define_global_parameter</span><span class="p">(</span><span class="n">rho</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">sigma</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">define_global_parameter</span><span class="p">(</span><span class="n">sigma</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">beta</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">define_global_parameter</span><span class="p">(</span><span class="n">beta</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">define_problem</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="n">ode</span><span class="o">=</span><span class="n">LorenzSystem</span><span class="p">(</span><span class="n">sigma</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">sigma</span><span class="p">,</span><span class="n">beta</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">beta</span><span class="p">,</span><span class="n">rho</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">rho</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">add_equations</span><span class="p">(</span><span class="n">ode</span><span class="o">@</span><span class="s2">"lorenz"</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>First, find the pitchfork bifurcation as described in the previous section, including the analytically derived Hessian terms using <a class="reference internal" href="../../../pyoomph.generic.problem.html#pyoomph.generic.problem.Problem.setup_for_stability_analysis" title="pyoomph.generic.problem.Problem.setup_for_stability_analysis"><code class="xref py py-meth docutils literal notranslate"><span class="pre">setup_for_stability_analysis()</span></code></a>. We must be somewhat close to the pitchfork bifurcation, so we start at <span class="math notranslate nohighlight">\(\rho=0.5\)</span>, solve for the stationary solution and find the critical eigenvector as guess for <span class="math notranslate nohighlight">\(\vec{v}_\text{g}\)</span>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">if</span> <span class="vm">__name__</span><span class="o">==</span><span class="s2">"__main__"</span><span class="p">:</span>
+    <span class="k">with</span> <span class="n">LorenzBifurcationProblem</span><span class="p">()</span> <span class="k">as</span> <span class="n">problem</span><span class="p">:</span>
+        <span class="n">problem</span><span class="o">.</span><span class="n">quiet</span><span class="p">()</span> <span class="c1"># shut up and use the symbolical Hessian terms</span>
+        <span class="n">problem</span><span class="o">.</span><span class="n">setup_for_stability_analysis</span><span class="p">(</span><span class="n">analytic_hessian</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        
+        <span class="c1"># Start near the pitchfork at rho=1</span>
+        <span class="n">problem</span><span class="o">.</span><span class="n">rho</span><span class="o">.</span><span class="n">value</span><span class="o">=</span><span class="mf">0.5</span>
+        <span class="n">problem</span><span class="o">.</span><span class="n">sigma</span><span class="o">.</span><span class="n">value</span><span class="o">=</span><span class="mi">10</span>
+        <span class="n">problem</span><span class="o">.</span><span class="n">beta</span><span class="o">.</span><span class="n">value</span><span class="o">=</span><span class="mi">8</span><span class="o">/</span><span class="mi">3</span>
+        <span class="n">problem</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="n">timestep</span><span class="o">=</span><span class="mf">0.1</span><span class="p">)</span> <span class="c1"># Get the initial solution (trivial solution here)</span>
+        <span class="n">problem</span><span class="o">.</span><span class="n">solve</span><span class="p">()</span>
+        <span class="n">problem</span><span class="o">.</span><span class="n">solve_eigenproblem</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span> <span class="c1"># get an eigenvector as guess</span>
+</pre></div>
+</div>
+<p>Now we find the pitchfork and indeed confirm that it is at <span class="math notranslate nohighlight">\(\rho=1\)</span>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span>        <span class="c1"># Find the pitchfork in terms of rho</span>
+        <span class="n">problem</span><span class="o">.</span><span class="n">activate_bifurcation_tracking</span><span class="p">(</span><span class="n">problem</span><span class="o">.</span><span class="n">rho</span><span class="p">,</span><span class="s2">"pitchfork"</span><span class="p">,</span><span class="n">eigenvector</span><span class="o">=</span><span class="n">problem</span><span class="o">.</span><span class="n">get_last_eigenvectors</span><span class="p">()[</span><span class="mi">0</span><span class="p">])</span>
+        <span class="n">problem</span><span class="o">.</span><span class="n">solve</span><span class="p">()</span>
+        <span class="n">x</span><span class="p">,</span><span class="n">y</span><span class="p">,</span><span class="n">z</span><span class="o">=</span><span class="n">problem</span><span class="o">.</span><span class="n">get_ode</span><span class="p">(</span><span class="s2">"lorenz"</span><span class="p">)</span><span class="o">.</span><span class="n">get_value</span><span class="p">([</span><span class="s2">"x"</span><span class="p">,</span><span class="s2">"y"</span><span class="p">,</span><span class="s2">"z"</span><span class="p">])</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Pitchfork starts at rho=</span><span class="si">{</span><span class="n">problem</span><span class="o">.</span><span class="n">rho</span><span class="o">.</span><span class="n">value</span><span class="si">}</span><span class="s2">, x,y,z=</span><span class="si">{</span><span class="n">x</span><span class="p">,</span><span class="n">y</span><span class="p">,</span><span class="n">z</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>At a pitchfork bifurcation, we cannot easily continue in <span class="math notranslate nohighlight">\(\rho\)</span> since it is not clear which branch to take. Therefore, we obtain the critical eigenvector by <a class="reference internal" href="../../../pyoomph.generic.problem.html#pyoomph.generic.problem.Problem.get_last_eigenvectors" title="pyoomph.generic.problem.Problem.get_last_eigenvectors"><code class="xref py py-meth docutils literal notranslate"><span class="pre">get_last_eigenvectors()</span></code></a>. As long as bifurcation tracking is active and it has been solved, it is not necessary (and not possible) to use <a class="reference internal" href="../../../pyoomph.generic.problem.html#pyoomph.generic.problem.Problem.solve_eigenproblem" title="pyoomph.generic.problem.Problem.solve_eigenproblem"><code class="xref py py-meth docutils literal notranslate"><span class="pre">solve_eigenproblem()</span></code></a> for that. Instead, <a class="reference internal" href="../../../pyoomph.generic.problem.html#pyoomph.generic.problem.Problem.get_last_eigenvectors" title="pyoomph.generic.problem.Problem.get_last_eigenvectors"><code class="xref py py-meth docutils literal notranslate"><span class="pre">get_last_eigenvectors()</span></code></a> gives the critical eigenvector at the bifurcation. We therefore first store this eigenvector and then deactivate the bifurcation tracking to be ready to solve the normal Lorenz system (i.e. without the augmentation for the bifurcation tracking):</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span>        <span class="c1"># this will be now the critical eigenvector at the bifurcation</span>
+        <span class="n">perturb</span><span class="o">=</span><span class="n">numpy</span><span class="o">.</span><span class="n">real</span><span class="p">(</span><span class="n">problem</span><span class="o">.</span><span class="n">get_last_eigenvectors</span><span class="p">()[</span><span class="mi">0</span><span class="p">])</span>
+        <span class="c1"># deactivate bifurcation tracking: Solve again the normal Lorenz system</span>
+        <span class="n">problem</span><span class="o">.</span><span class="n">deactivate_bifurcation_tracking</span><span class="p">()</span>
+</pre></div>
+</div>
+<p>To jump on the stable branch of the pitchfork bifurcation, we can add this eigenvector to the degrees of freedom using the <a class="reference internal" href="../../../pyoomph.generic.problem.html#pyoomph.generic.problem.Problem.perturb_dofs" title="pyoomph.generic.problem.Problem.perturb_dofs"><code class="xref py py-meth docutils literal notranslate"><span class="pre">perturb_dofs()</span></code></a> method, increase <span class="math notranslate nohighlight">\(\rho\)</span> a bit beyond <span class="math notranslate nohighlight">\(\rho&gt;1\)</span> and perform a few transient solves to move towards the stable branch, before the stationary solve jumps on it:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span>        <span class="n">problem</span><span class="o">.</span><span class="n">perturb_dofs</span><span class="p">(</span><span class="n">perturb</span><span class="p">)</span> <span class="c1"># Go in the direction of the critical eigenvector</span>
+        <span class="n">problem</span><span class="o">.</span><span class="n">rho</span><span class="o">.</span><span class="n">value</span><span class="o">+=</span><span class="mf">0.1</span> <span class="c1"># and go a bit higher with the rho value</span>
+        <span class="n">problem</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="n">timestep</span><span class="o">=</span><span class="p">[</span><span class="mf">0.1</span><span class="p">,</span><span class="mi">1</span><span class="p">,</span><span class="mi">2</span><span class="p">,</span><span class="kc">None</span><span class="p">])</span> <span class="c1"># do a few time steps and then a stationary solve (timestep=None)</span>
+        <span class="n">eigvals</span><span class="p">,</span> <span class="n">eigvects</span><span class="o">=</span><span class="n">problem</span><span class="o">.</span><span class="n">solve_eigenproblem</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span> <span class="c1"># get the initial eigenvalues</span>
+</pre></div>
+</div>
+<p>Then, we gradually increase <span class="math notranslate nohighlight">\(\rho\)</span> by arc length continuation, solve for the eigenvalues and monitor whether the largest real part of the eigenvalues crosses zero:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span>        <span class="c1"># Scan rho to the Hopf bifurcation</span>
+        <span class="n">ds</span><span class="o">=</span><span class="mf">0.001</span>
+        <span class="k">while</span> <span class="n">eigvals</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">real</span><span class="o">&lt;-</span><span class="mf">0.001</span><span class="p">:</span>
+            <span class="n">ds</span><span class="o">=</span><span class="n">problem</span><span class="o">.</span><span class="n">arclength_continuation</span><span class="p">(</span><span class="n">problem</span><span class="o">.</span><span class="n">rho</span><span class="p">,</span><span class="n">ds</span><span class="p">)</span>
+            <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span> <span class="o">=</span> <span class="n">problem</span><span class="o">.</span><span class="n">get_ode</span><span class="p">(</span><span class="s2">"lorenz"</span><span class="p">)</span><span class="o">.</span><span class="n">get_value</span><span class="p">([</span><span class="s2">"x"</span><span class="p">,</span> <span class="s2">"y"</span><span class="p">,</span> <span class="s2">"z"</span><span class="p">])</span>
+            <span class="n">eigvals</span><span class="p">,</span> <span class="n">eigvects</span> <span class="o">=</span> <span class="n">problem</span><span class="o">.</span><span class="n">solve_eigenproblem</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"On pitchfork branch rho=</span><span class="si">{</span><span class="n">problem</span><span class="o">.</span><span class="n">rho</span><span class="o">.</span><span class="n">value</span><span class="si">}</span><span class="s2">, x,y,z=</span><span class="si">{</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">y</span><span class="p">,</span><span class="w"> </span><span class="n">z</span><span class="si">}</span><span class="s2">, eigenvalue=</span><span class="si">{</span><span class="n">eigvals</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The eigenvalue will have a non-zero imaginary value, which indicates a Hopf bifurcation. This means the critical eigenvalue will not be zero, but in fact a pair of imaginary values <span class="math notranslate nohighlight">\(\pm i\omega\)</span>. For the same reason, the eigenvector <span class="math notranslate nohighlight">\(\vec{v}\)</span> will be complex (and a complex conjugate counter-pair), i.e. <span class="math notranslate nohighlight">\(\vec{v}=\vec{\phi}+i\vec{\psi}\)</span> with real valued <span class="math notranslate nohighlight">\(\vec{\phi}\)</span> and <span class="math notranslate nohighlight">\(\vec{\psi}\)</span>. The bifurcation tracking of a Hopf bifurcation with respect to the parameter <span class="math notranslate nohighlight">\(r\)</span> (<span class="math notranslate nohighlight">\(=\rho\)</span> here) is internally again handled by augmenting the system as follows:</p>
+<div class="math notranslate nohighlight">
+\[\begin{split}\begin{aligned}
+\vec{F}(\vec{x}_\text{c},r_\text{c})&amp;=0 \quad \text{,i.e. }\vec{x}_\text{c}\text{ is a stationary solution at the parameter }r_\text{c}\\
+\mathbf{J}(\vec{x}_\text{c},r_\text{c})\vec{\phi}+\mathbf{M}(\vec{x}_\text{c},r_\text{c})\vec{\psi}&amp;=0 \quad \text{,i.e. the generalized eigenproblem is solved}\\
+\mathbf{J}(\vec{x}_\text{c},r_\text{c})\vec{\psi}-\mathbf{M}(\vec{x}_\text{c},r_\text{c})\vec{\phi}&amp;=0 \quad \text{     for a pure imaginary eigenvalue }i\omega \\
+\vec{v}_\text{g}\cdot\vec{\phi}&amp;=1 \quad \text{,i.e. the eigenvector }\vec{v}\text{ is non-trivial }\\
+\vec{v}_\text{g}\cdot\vec{\psi}&amp;=0 \quad \text{ and }\vec{\psi}\text{ does not contribute to the real part of }\vec{v}_\text{g}
+\end{aligned}\end{split}\]</div>
+<p>Besides the complex eigenvector <span class="math notranslate nohighlight">\(\vec{v}=\vec{\phi}+i\vec{\psi}\)</span>, which can be obtained after bifurcation tracking by the two eigenvectors returned from <a class="reference internal" href="../../../pyoomph.generic.problem.html#pyoomph.generic.problem.Problem.get_last_eigenvectors" title="pyoomph.generic.problem.Problem.get_last_eigenvectors"><code class="xref py py-meth docutils literal notranslate"><span class="pre">get_last_eigenvectors()</span></code></a>, one also gets the critical parameter, where the bifurcation happens, and the frequency <span class="math notranslate nohighlight">\(\omega\)</span>, which can be obtained by the imaginary part of <code class="docutils literal notranslate"><span class="pre">get_last_eigenvalues[0]</span></code>.</p>
+<p>Now, this is utilized to find the critical <span class="math notranslate nohighlight">\(\rho_\text{c}\)</span> where the Hopf bifurcation is located:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span>        <span class="c1"># Jump on the Hopf bifurcation</span>
+        <span class="n">problem</span><span class="o">.</span><span class="n">activate_bifurcation_tracking</span><span class="p">(</span><span class="n">problem</span><span class="o">.</span><span class="n">rho</span><span class="p">,</span><span class="s2">"hopf"</span><span class="p">,</span><span class="n">eigenvector</span><span class="o">=</span><span class="n">problem</span><span class="o">.</span><span class="n">get_last_eigenvectors</span><span class="p">()[</span><span class="mi">0</span><span class="p">],</span><span class="n">omega</span><span class="o">=</span><span class="n">numpy</span><span class="o">.</span><span class="n">imag</span><span class="p">(</span><span class="n">problem</span><span class="o">.</span><span class="n">get_last_eigenvalues</span><span class="p">()[</span><span class="mi">0</span><span class="p">]))</span>
+        <span class="n">problem</span><span class="o">.</span><span class="n">solve</span><span class="p">()</span>
+        <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span> <span class="o">=</span> <span class="n">problem</span><span class="o">.</span><span class="n">get_ode</span><span class="p">(</span><span class="s2">"lorenz"</span><span class="p">)</span><span class="o">.</span><span class="n">get_value</span><span class="p">([</span><span class="s2">"x"</span><span class="p">,</span> <span class="s2">"y"</span><span class="p">,</span> <span class="s2">"z"</span><span class="p">])</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"On Hopf branch rho=</span><span class="si">{</span><span class="n">problem</span><span class="o">.</span><span class="n">rho</span><span class="o">.</span><span class="n">value</span><span class="si">}</span><span class="s2">, x,y,z=</span><span class="si">{</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">y</span><span class="p">,</span><span class="w"> </span><span class="n">z</span><span class="si">}</span><span class="s2">, omega=</span><span class="si">{</span><span class="n">numpy</span><span class="o">.</span><span class="n">imag</span><span class="p">(</span><span class="n">problem</span><span class="o">.</span><span class="n">get_last_eigenvalues</span><span class="p">()[</span><span class="mi">0</span><span class="p">])</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Since we do not <a class="reference internal" href="../../../pyoomph.generic.problem.html#pyoomph.generic.problem.Problem.deactivate_bifurcation_tracking" title="pyoomph.generic.problem.Problem.deactivate_bifurcation_tracking"><code class="xref py py-meth docutils literal notranslate"><span class="pre">deactivate_bifurcation_tracking()</span></code></a>, it is still active. We can now perform an arc length continuation in another parameter, e.g. in <span class="math notranslate nohighlight">\(\sigma\)</span>, to obtain the curve <span class="math notranslate nohighlight">\(\rho_\text{c}(\sigma)\)</span>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span>        <span class="c1"># Go down with sigma but staying on the Hopf bifurcation (i.e. do not call deactivate_bifurcation_tracking)</span>
+        <span class="n">ds</span><span class="o">=-</span><span class="mf">0.001</span>
+        <span class="k">while</span> <span class="n">problem</span><span class="o">.</span><span class="n">sigma</span><span class="o">.</span><span class="n">value</span><span class="o">&gt;</span><span class="mi">2</span><span class="o">+</span><span class="n">problem</span><span class="o">.</span><span class="n">beta</span><span class="o">.</span><span class="n">value</span><span class="p">:</span>
+            <span class="n">ds</span><span class="o">=</span><span class="n">problem</span><span class="o">.</span><span class="n">arclength_continuation</span><span class="p">(</span><span class="n">problem</span><span class="o">.</span><span class="n">sigma</span><span class="p">,</span><span class="n">ds</span><span class="p">,</span><span class="n">max_ds</span><span class="o">=</span><span class="mf">0.1</span><span class="p">)</span>
+            <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span> <span class="o">=</span> <span class="n">problem</span><span class="o">.</span><span class="n">get_ode</span><span class="p">(</span><span class="s2">"lorenz"</span><span class="p">)</span><span class="o">.</span><span class="n">get_value</span><span class="p">([</span><span class="s2">"x"</span><span class="p">,</span> <span class="s2">"y"</span><span class="p">,</span> <span class="s2">"z"</span><span class="p">])</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"On Hopf branch rho,sigma=</span><span class="si">{</span><span class="n">problem</span><span class="o">.</span><span class="n">rho</span><span class="o">.</span><span class="n">value</span><span class="p">,</span><span class="n">problem</span><span class="o">.</span><span class="n">sigma</span><span class="o">.</span><span class="n">value</span><span class="si">}</span><span class="s2">, x,y,z=</span><span class="si">{</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">y</span><span class="p">,</span><span class="w"> </span><span class="n">z</span><span class="si">}</span><span class="s2">, omega=</span><span class="si">{</span><span class="n">numpy</span><span class="o">.</span><span class="n">imag</span><span class="p">(</span><span class="n">problem</span><span class="o">.</span><span class="n">get_last_eigenvalues</span><span class="p">()[</span><span class="mi">0</span><span class="p">])</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+<figure class="align-center" id="figodelorenzbifurc">
+<a class="with-shadow reference internal image-reference" href="../../../_images/lorenzbifurc.png"><img alt="Hopf bifurcation of the Lorenz system" class="with-shadow" src="../../../_images/lorenzbifurc.png" style="width: 70%;" />
+</a>
+<figcaption>
+<p><span class="caption-number">Fig. 4.14 </span><span class="caption-text">Position of the Hopf bifurcation of the Lorenz system as a function of the parameters <span class="math notranslate nohighlight">\(\rho\)</span> and <span class="math notranslate nohighlight">\(\sigma\)</span> at <span class="math notranslate nohighlight">\(\beta=8/3\)</span>. The analytical solution <span class="math notranslate nohighlight">\(\rho_\text{c}=\sigma(\sigma+\beta+3)/(\sigma-\beta-1)\)</span> agrees perfectly.</span><a class="headerlink" href="#figodelorenzbifurc" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<p>Thereby, one can directly generate phase diagrams as e.g. depicted in <a class="reference internal" href="#figodelorenzbifurc"><span class="std std-numref">Fig. 4.14</span></a>.</p>
+<p>The very same methods also work for spatio-temporal differential equations. An example will be discussed in <a class="reference internal" href="../../pde/patterns.html#secpdekse"><span class="std std-numref">Section 6.6</span></a>.</p>
+<div class="downloadbutton docutils container">
+<p>Full code available in the</p>
+<p><a class="reference download internal" download="" href="../../../_downloads/39817453309db65ef5c3fcb04cae5875/tutorial_example_scripts.zip"><code class="xref download docutils literal notranslate"><span class="pre">pyoomph</span> <span class="pre">example</span> <span class="pre">bundle</span></code></a></p>
+<p><code class="docutils literal notranslate"><span class="pre">Temporal_ODEs/bifurcation_hopf_tracking_lorenz.py</span></code></p>
+</div>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="jumponbif.html" class="btn btn-neutral float-left" title="4.11.6. Jumping on bifurcations" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="branchswitch.html" class="btn btn-neutral float-right" title="4.11.8. Branch switching" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Christian Diddens, Duarte Rocha &amp; Maxim de Wildt.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>
