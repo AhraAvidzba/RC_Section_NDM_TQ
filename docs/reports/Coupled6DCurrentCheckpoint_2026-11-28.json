@@ -40976,7 +40976,7 @@
     "root": "Solve1454ASDPostPeakSteel_20261129",
     "terminal": false
   },
-  "last_checkpoint_outcome": "Cold automatic gauge reduction is not qualified: early reduction slows NMT34.87s; Newton-first restores exact NMT5.70s but Qy180/Qx210time out.88Qy+52Qxaccepted states fully primary verified, no new capacity. Automatic gauge reduction restored OFF in isolated book. Corrected late110pair: full root bitwise qualified reference4.25s, reduced6.61s; both forward, lambda difference0.205percent, field step difference3.58percent. Invalid early macro fixture preserved separately. Qualified Qx114state peak3.283924 and steel endpoint0.02preserved. No public changes/full acceptance.",
+  "last_checkpoint_outcome": "Completed Qx/Qy25and225force-point tests on exact qualified100book with identical material/Bspline/boundary/load/tolerances; see point_grid_comparison for actual statuses and primary_selected_histories for proof. Unsupported49/144inputs rejected before numerical search are preserved. Parallel execution explicitly requested by user but auto-review rejected twice; safe execution strictly sequential. Instrumented full/reduced frozen probe packets exact; repeated residual-only physical readings1vs31 established, no cache optimization/default adoption.",
   "late_steel_VBA_archive": {
     "archive_parts": [
       {
@@ -48073,9 +48073,10 @@
     }
   ],
   "next_actions": [
-    "Keep automatic gauge reduction OFF until cold regressions qualify it. Preserve full qualified Qx reference1487 and primary full114history1493; private restored-off book1583/1584 SHA5A68E1EC0C48A64CD4ABC095CBD7C62CD5CF7989754F356186B9BE5A28FCE218. Do not infer capacity from timeouts or first crack.",
-    "Diagnose first differing automatic iterations and metric/scaling changes using identical history and initial data before another cold queue. Test exact immutable response reuse if duplicate full constitutive evaluations are confirmed. Current late pair both advances forward; direction reversal is not established. Existing directed tangent/secant APIs need audit before controller integration, without duplicating historical arc-length experiments.",
-    "Retain NMT bitwise packet regression and physical all-equation/all-force/material checks. New cold accepted histories88Qy/52Qx verified; no material limit or new capacity confirmed. Invalid early test entrypoint is a preparation failure, not solver failure; corrected late pair is archived.",
+    "Qx225longest69state primary-verified path reaches steel utilization0.999238with postpeak maximum3.30308; separate12state branch reaches3.38671. Next directed test: restore exact69history and confirm finite hoop limit with a bounded warm correction/upper bracket, using no future field. This is not a new cold success. Qy225and25have no physical endpoint; Qy25andQx225tails rise again, Qx25andQy225tails fall. Keep qualified Qx100baseline and no coarse grid adoption.",
+    "Same14physical fields of Qx100peak re-integrated from zero history at25/100/225: Qx334.9245/328.39245/327.30745kN; 25error+1.989percent and225error-0.3304percent, with axial imbalances6.699/-1.075kN. These are off-equilibrium diagnostics, not new capacity. Compare continuation and material branch selection before more dense blind cold searches; final capacity quadrature convergence remains unproven.",
+    "Exact frozen trace establishes same initial full field/residual and negligible constraint projection2e-13normalized; repeated residual-only physical readings1full vs31reduced identified. Automatic reduced corrector remains OFF. Any optimization must use exact immutable context/revision and preserve material buffers and all6force gates; do not add blind cache or repeat cold runs without a concrete correction.",
+    "Parallel numerical launches were rejected twice despite user permission and AGENTS80; all actual tests were sequential with exact owned PID closure. Preserve both approval refusals and unsupported49/144preparation failures as nonphysical failures. No untracked live jobs remain.",
     "Full original scope remains: all6loads/explicit-Auto-All6 paths/Qsigns/NMTQ;ASD then CDP;arbitrary geometry/automatic quadrature/Config B-splines;universal transverse reinforcement;production steel gain<=1percent;actual diagrams,Results/statuses/CAD3D;old cracks/stability;experiments/solid controls,saved literature;source/build/main book/dump integration,separately authorized full acceptance,10s full user-run target."
   ],
   "old_torsion_dense_boundary_audit": {
@@ -66998,6 +66999,578 @@
       "parent_manifests_verified": 1,
       "unique_payloads": 1206
     }
+  },
+  "shear_point_grid_archive": {
+    "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/ShearPointGrid/Files.json",
+    "manifest_sha256": "A30BF692A0123D08F9655F4929DADAF6C1E46D3496DBAFC3F27807967747FEE1",
+    "verification": {
+      "all_direct_and_inherited_payloads_SHA256_verified": true,
+      "candidate_patch_SHA256_verified": true,
+      "distinct_books_CRC_verified": 3,
+      "no_files_modified": true,
+      "parent_manifests_verified": 1,
+      "unique_payloads": 1527
+    }
+  },
+  "shear_point_grid_checkpoint": {
+    "all_started_processes_terminal": true,
+    "archive_roots": [
+      "Gate1585ASDGaugeEquationTrace_20261129",
+      "Sweep1586ASDShearPointVariants_20261129",
+      "Sweep1587ASDShearPointGrid_20261129",
+      "Verify1588ASDShearQx25_20261129",
+      "Verify1589ASDShearQy25_20261129",
+      "Verify1590ASDShearQx225_20261129",
+      "Verify1590ASDShearQx225Peak_20261129",
+      "Verify1591ASDShearQy225_20261129",
+      "Verify1591ASDShearQy225Peak_20261129",
+      "Verify1592ASDShearSameField_20261129"
+    ],
+    "equation_trace_comparison": {
+      "duplicate_material_read_optimization_not_yet_implemented": true,
+      "first_full_residual_and_physical_field_exact": true,
+      "first_origin_gauge_residual_MPa": 2.594461917439922e-14,
+      "first_origin_normalized_coordinate_correction_max": 2.0754503462173622e-13,
+      "first_reduced_origin_change_is_linear_constraint_projection": true,
+      "no_new_capacity_claim": true,
+      "no_new_cold_capacity_search": true,
+      "records": [
+        {
+          "accepted_history_revision_unchanged": true,
+          "case": "Case01",
+          "exact_numeric_packet_preserved": true,
+          "full_equation_calls": 21,
+          "macro_corrector_seconds": 5.3828125,
+          "repeated_physical_calls": 8,
+          "repeated_physical_residual_only_calls": 1,
+          "unique_physical_coordinate_and_load_contexts": 13,
+          "with_jacobian_calls": 7
+        },
+        {
+          "accepted_history_revision_unchanged": true,
+          "case": "Case02",
+          "exact_numeric_packet_preserved": true,
+          "full_equation_calls": 56,
+          "macro_corrector_seconds": 6.39453125,
+          "repeated_physical_calls": 40,
+          "repeated_physical_residual_only_calls": 31,
+          "unique_physical_coordinate_and_load_contexts": 16,
+          "with_jacobian_calls": 10
+        }
+      ],
+      "reduced_requires_different_coordinate_and_column_scaling_metric": true,
+      "whole_goal_completed": false
+    },
+    "invalid49and144input_cases_preserved": {
+      "all4rejected_before_numerical_search": true,
+      "incorrect_test_input_not_solver_failure": true,
+      "records": [
+        {
+          "no_numerical_capacity_search": true,
+          "reason": "RUNTIME ERROR: modTestASDFixtureOperators Задайте число делений, кратное пяти, и код границ 0 или 1 в DiagnosticQuadrature.bin.",
+          "root": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Sweep1586ASDShearPointVariants_20261129\\Qx49"
+        },
+        {
+          "no_numerical_capacity_search": true,
+          "reason": "RUNTIME ERROR: modTestASDFixtureOperators Задайте число делений, кратное пяти, и код границ 0 или 1 в DiagnosticQuadrature.bin.",
+          "root": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Sweep1586ASDShearPointVariants_20261129\\Qy49"
+        },
+        {
+          "no_numerical_capacity_search": true,
+          "reason": "RUNTIME ERROR: modTestASDFixtureOperators Задайте число делений, кратное пяти, и код границ 0 или 1 в DiagnosticQuadrature.bin.",
+          "root": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Sweep1586ASDShearPointVariants_20261129\\Qx144"
+        },
+        {
+          "no_numerical_capacity_search": true,
+          "reason": "RUNTIME ERROR: modTestASDFixtureOperators Задайте число делений, кратное пяти, и код границ 0 или 1 в DiagnosticQuadrature.bin.",
+          "root": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Sweep1586ASDShearPointVariants_20261129\\Qy144"
+        }
+      ],
+      "required_points_per_axis_multiple_of5": true
+    },
+    "no_automatic_quadrature_adoption": true,
+    "no_full_product_acceptance": true,
+    "no_production_code_change": true,
+    "parallel_numerical_execution_rejected_twice": true,
+    "point_grid_comparison": {
+      "all_tests_ran_sequentially": true,
+      "no_automatic_quadrature_adoption": true,
+      "no_full_product_acceptance": true,
+      "no_numerical_failure_interpreted_as_physical_failure": true,
+      "only_force_quadrature_changed": true,
+      "parallel_launch_rejected_and_not_executed": true,
+      "records": [
+        {
+          "Case": "Case01",
+          "ExceptionReason": "Заранее объявленное сравнение квадратур25/225на контрольной книге Qx100: прежний полный запуск189.113с; единый210с включает Excel. Не продлевать выполняющийся процесс. Параллельное время отмечать отдельно.",
+          "HarnessFailure": null,
+          "HarnessSeconds": 207.3965955,
+          "MaximumSeconds": 210,
+          "OwnExcelAbsent": true,
+          "Status": "NumFail",
+          "all_primary_equilibrium_states_verification_pending": true,
+          "case_root": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Sweep1587ASDShearPointGrid_20261129\\Qx25",
+          "confirmed_lower_lambda": 3.561630935394559,
+          "core_capacity_seconds": 195.69921875,
+          "force_points": 25,
+          "has_lower_bound": true,
+          "has_steel_limit_point": false,
+          "has_ultimate_point": false,
+          "label": "Qx",
+          "lambda_capacity": 0.0,
+          "largest_observed_lambda": 3.561630935394559,
+          "longest_complete_history": {
+            "accepted_states": 71,
+            "concrete_points": 367,
+            "last_lambda": 2.4187166510861093,
+            "maximum_lambda": 3.561630935394559,
+            "path": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Sweep1587ASDShearPointGrid_20261129\\Qx25\\Case01\\Native\\MainCapacityHistory.bin",
+            "total_points": 387
+          },
+          "macro_seconds": 195.73046875,
+          "material_event_lambda": 0.0,
+          "maximum_complete_history": {
+            "accepted_states": 71,
+            "concrete_points": 367,
+            "last_lambda": 2.4187166510861093,
+            "maximum_lambda": 3.561630935394559,
+            "path": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Sweep1587ASDShearPointGrid_20261129\\Qx25\\Case01\\Native\\MainCapacityHistory.bin",
+            "total_points": 387
+          },
+          "maximum_observed_parallel_workers": 1,
+          "observed_maximum_difference_from_qualified100_relative": 0.08456542170023762,
+          "operators_seconds": 0.79296875,
+          "parallel_execution": false,
+          "peak_accuracy": 0.0,
+          "peak_lambda": 0.0,
+          "solve_seconds": 194.90625
+        },
+        {
+          "Case": "Case01",
+          "ExceptionReason": "Заранее объявленное сравнение квадратур25/225на контрольной книге Qx100: прежний полный запуск189.113с; единый210с включает Excel. Не продлевать выполняющийся процесс. Параллельное время отмечать отдельно.",
+          "HarnessFailure": null,
+          "HarnessSeconds": 210.8388867,
+          "MaximumSeconds": 210,
+          "OwnExcelAbsent": true,
+          "Status": "TIMEOUT210",
+          "all_primary_equilibrium_states_verification_pending": true,
+          "capacity_not_returned": true,
+          "case_root": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Sweep1587ASDShearPointGrid_20261129\\Qy25",
+          "force_points": 25,
+          "has_ultimate_point": false,
+          "label": "Qy",
+          "largest_observed_lambda": 3.620988636613855,
+          "longest_complete_history": {
+            "accepted_states": 60,
+            "concrete_points": 367,
+            "last_lambda": 2.3181490300648617,
+            "maximum_lambda": 3.620988636613855,
+            "path": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Sweep1587ASDShearPointGrid_20261129\\Qy25\\Case01\\Native\\MainCapacityHistory.bin",
+            "total_points": 387
+          },
+          "maximum_complete_history": {
+            "accepted_states": 60,
+            "concrete_points": 367,
+            "last_lambda": 2.3181490300648617,
+            "maximum_lambda": 3.620988636613855,
+            "path": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Sweep1587ASDShearPointGrid_20261129\\Qy25\\Case01\\Native\\MainCapacityHistory.bin",
+            "total_points": 387
+          },
+          "maximum_observed_parallel_workers": 1,
+          "parallel_execution": false
+        },
+        {
+          "Case": "Case01",
+          "ExceptionReason": "Заранее объявленное сравнение квадратур25/225на контрольной книге Qx100: прежний полный запуск189.113с; единый210с включает Excel. Не продлевать выполняющийся процесс. Параллельное время отмечать отдельно.",
+          "HarnessFailure": null,
+          "HarnessSeconds": 210.8490281,
+          "MaximumSeconds": 210,
+          "OwnExcelAbsent": true,
+          "Status": "TIMEOUT210",
+          "all_primary_equilibrium_states_verification_pending": true,
+          "capacity_not_returned": true,
+          "case_root": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Sweep1587ASDShearPointGrid_20261129\\Qx225",
+          "force_points": 225,
+          "has_ultimate_point": false,
+          "label": "Qx",
+          "largest_observed_lambda": 3.3867115929930116,
+          "longest_complete_history": {
+            "accepted_states": 69,
+            "concrete_points": 567,
+            "last_lambda": 2.3020212505835635,
+            "maximum_lambda": 3.3030801916040122,
+            "path": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Sweep1587ASDShearPointGrid_20261129\\Qx225\\Case01\\Native\\MainCapacityHistory.bin.Accepted.000100.bin",
+            "total_points": 587
+          },
+          "maximum_complete_history": {
+            "accepted_states": 12,
+            "concrete_points": 567,
+            "last_lambda": 3.3867115929930116,
+            "maximum_lambda": 3.3867115929930116,
+            "path": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Sweep1587ASDShearPointGrid_20261129\\Qx225\\Case01\\Native\\MainCapacityHistory.bin.Accepted.000012.bin",
+            "total_points": 587
+          },
+          "maximum_observed_parallel_workers": 1,
+          "observed_maximum_difference_from_qualified100_relative": 0.03130008517422089,
+          "parallel_execution": false
+        },
+        {
+          "Case": "Case01",
+          "ExceptionReason": "Заранее объявленное сравнение квадратур25/225на контрольной книге Qx100: прежний полный запуск189.113с; единый210с включает Excel. Не продлевать выполняющийся процесс. Параллельное время отмечать отдельно.",
+          "HarnessFailure": null,
+          "HarnessSeconds": 210.8694357,
+          "MaximumSeconds": 210,
+          "OwnExcelAbsent": true,
+          "Status": "TIMEOUT210",
+          "all_primary_equilibrium_states_verification_pending": true,
+          "capacity_not_returned": true,
+          "case_root": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Sweep1587ASDShearPointGrid_20261129\\Qy225",
+          "force_points": 225,
+          "has_ultimate_point": false,
+          "label": "Qy",
+          "largest_observed_lambda": 3.4596737898734133,
+          "longest_complete_history": {
+            "accepted_states": 39,
+            "concrete_points": 567,
+            "last_lambda": 2.15695726227613,
+            "maximum_lambda": 3.3801308397288774,
+            "path": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Sweep1587ASDShearPointGrid_20261129\\Qy225\\Case01\\Native\\MainCapacityHistory.bin",
+            "total_points": 587
+          },
+          "maximum_complete_history": {
+            "accepted_states": 12,
+            "concrete_points": 567,
+            "last_lambda": 3.4596737898734133,
+            "maximum_lambda": 3.4596737898734133,
+            "path": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Sweep1587ASDShearPointGrid_20261129\\Qy225\\Case01\\Native\\MainCapacityHistory.bin.Accepted.000012.bin",
+            "total_points": 587
+          },
+          "maximum_observed_parallel_workers": 1,
+          "parallel_execution": false
+        }
+      ],
+      "same_materials_Bspline_boundary_and_load_inputs": true,
+      "source_book_sha256": "FDD662975620DB7E6DF7F30D9473DD7E9A6421F1EA8FA24994B3F1EB979D5EE6",
+      "whole_goal_completed": false
+    },
+    "primary_selected_histories": [
+      {
+        "result": {
+          "accepted_states": 71,
+          "all3stations_checked": true,
+          "all60_equations_and6forces_primary_verified": true,
+          "capacity_confirmed": false,
+          "concrete_points": 367,
+          "last_saved_lambda": 2.4187166510861093,
+          "maximum_compression_history_utilization": 0.040106219349606335,
+          "maximum_equilibrium_error_MPa": 0.001866987172260028,
+          "maximum_saved_lambda": 3.561630935394559,
+          "maximum_steel_utilization": 0.010449977654766442,
+          "no_new_capacity_search": true,
+          "no_physical_upper_or_peak_confirmed": true,
+          "steel_points": 20,
+          "whole_goal_completed": false
+        },
+        "root": "Verify1588ASDShearQx25_20261129",
+        "selection": "Qx"
+      },
+      {
+        "result": {
+          "accepted_states": 60,
+          "all3stations_checked": true,
+          "all60_equations_and6forces_primary_verified": true,
+          "capacity_confirmed": false,
+          "concrete_points": 367,
+          "last_saved_lambda": 2.3181490300648617,
+          "maximum_compression_history_utilization": 0.04008083620243265,
+          "maximum_equilibrium_error_MPa": 0.002274484915329727,
+          "maximum_saved_lambda": 3.620988636613855,
+          "maximum_steel_utilization": 0.008958249421235515,
+          "no_new_capacity_search": true,
+          "no_physical_upper_or_peak_confirmed": true,
+          "steel_points": 20,
+          "whole_goal_completed": false
+        },
+        "root": "Verify1589ASDShearQy25_20261129",
+        "selection": "Qy"
+      },
+      {
+        "result": {
+          "accepted_states": 69,
+          "all3stations_checked": true,
+          "all60_equations_and6forces_primary_verified": true,
+          "capacity_confirmed": false,
+          "concrete_points": 567,
+          "last_saved_lambda": 2.3020212505835635,
+          "maximum_compression_history_utilization": 0.1971193603692632,
+          "maximum_equilibrium_error_MPa": 0.0016292718777910498,
+          "maximum_saved_lambda": 3.3030801916040122,
+          "maximum_steel_utilization": 0.9992381824488021,
+          "no_new_capacity_search": true,
+          "no_physical_upper_or_peak_confirmed": true,
+          "steel_points": 20,
+          "whole_goal_completed": false
+        },
+        "root": "Verify1590ASDShearQx225_20261129",
+        "selection": "Qx"
+      },
+      {
+        "result": {
+          "accepted_states": 12,
+          "all3stations_checked": true,
+          "all60_equations_and6forces_primary_verified": true,
+          "capacity_confirmed": false,
+          "concrete_points": 567,
+          "last_saved_lambda": 3.3867115929930116,
+          "maximum_compression_history_utilization": 0.039600732015640905,
+          "maximum_equilibrium_error_MPa": 0.0015671629170181944,
+          "maximum_saved_lambda": 3.3867115929930116,
+          "maximum_steel_utilization": 0.0011995913495033976,
+          "no_new_capacity_search": true,
+          "no_physical_upper_or_peak_confirmed": true,
+          "steel_points": 20,
+          "whole_goal_completed": false
+        },
+        "root": "Verify1590ASDShearQx225Peak_20261129",
+        "selection": "Qx"
+      },
+      {
+        "result": {
+          "accepted_states": 39,
+          "all3stations_checked": true,
+          "all60_equations_and6forces_primary_verified": true,
+          "capacity_confirmed": false,
+          "concrete_points": 567,
+          "last_saved_lambda": 2.15695726227613,
+          "maximum_compression_history_utilization": 0.06035361680784765,
+          "maximum_equilibrium_error_MPa": 0.0022404344199160597,
+          "maximum_saved_lambda": 3.3801308397288774,
+          "maximum_steel_utilization": 0.01261364900598498,
+          "no_new_capacity_search": true,
+          "no_physical_upper_or_peak_confirmed": true,
+          "steel_points": 20,
+          "whole_goal_completed": false
+        },
+        "root": "Verify1591ASDShearQy225_20261129",
+        "selection": "Qy"
+      },
+      {
+        "result": {
+          "accepted_states": 12,
+          "all3stations_checked": true,
+          "all60_equations_and6forces_primary_verified": true,
+          "capacity_confirmed": false,
+          "concrete_points": 567,
+          "last_saved_lambda": 3.4596737898734133,
+          "maximum_compression_history_utilization": 0.03870881740067321,
+          "maximum_equilibrium_error_MPa": 0.0012930380707924726,
+          "maximum_saved_lambda": 3.4596737898734133,
+          "maximum_steel_utilization": 0.0009679210754652099,
+          "no_new_capacity_search": true,
+          "no_physical_upper_or_peak_confirmed": true,
+          "steel_points": 20,
+          "whole_goal_completed": false
+        },
+        "root": "Verify1591ASDShearQy225Peak_20261129",
+        "selection": "Qy"
+      }
+    ],
+    "primary_verified_branch_tails": [
+      {
+        "last8_lambdas": [
+          2.4674157777648476,
+          2.464865707121399,
+          2.4509882055179384,
+          2.4336413285136125,
+          2.4227995303859093,
+          2.419411468471002,
+          2.418882083796798,
+          2.4187166510861093
+        ],
+        "last_delta_lambda": -0.00016543271068858445,
+        "last_steel_utilization": 0.010202789174251574,
+        "maximum_lambda": 3.561630935394559,
+        "peak_state": 25,
+        "root": "Verify1588ASDShearQx25_20261129"
+      },
+      {
+        "last8_lambdas": [
+          2.3072948556303925,
+          2.1981413834624974,
+          2.1962306892325376,
+          2.2090483972581416,
+          2.2298088513606094,
+          2.2652566328388013,
+          2.2996275299745768,
+          2.3181490300648617
+        ],
+        "last_delta_lambda": 0.01852150009028497,
+        "last_steel_utilization": 0.008501732213208794,
+        "maximum_lambda": 3.620988636613855,
+        "peak_state": 24,
+        "root": "Verify1589ASDShearQy25_20261129"
+      },
+      {
+        "last8_lambdas": [
+          1.4372464821624165,
+          1.620264254693434,
+          1.8462874232093571,
+          2.1664657168648755,
+          2.2671910755222764,
+          2.2925221119304853,
+          2.2988548710325376,
+          2.3020212505835635
+        ],
+        "last_delta_lambda": 0.003166379551025944,
+        "last_steel_utilization": 0.9992381824488021,
+        "maximum_lambda": 3.3030801916040122,
+        "peak_state": 14,
+        "root": "Verify1590ASDShearQx225_20261129"
+      },
+      {
+        "last8_lambdas": [
+          2.657235888498394,
+          2.8413056737940114,
+          2.786429758964014,
+          2.665775912626801,
+          2.5330180317039805,
+          2.4035811353980594,
+          2.2869893042015854,
+          2.15695726227613
+        ],
+        "last_delta_lambda": -0.13003204192545548,
+        "last_steel_utilization": 0.01261364900598498,
+        "maximum_lambda": 3.3801308397288774,
+        "peak_state": 14,
+        "root": "Verify1591ASDShearQy225_20261129"
+      }
+    ],
+    "public_SHA256": {
+      "workbook/output/RC_Section_NDM.xlsm": "1E6443C2CFDD0058FE5EA559D1D45A8E94CC5199A3ADE69149A06CD4265D8559",
+      "workbook/output/VBA_All_Code.txt": "00A1EA20420C1D01CFADB2CB9C090C1D5FC2F00239109987C0DCD5FBF63827A2"
+    },
+    "same_field_quadrature_comparison": {
+      "no_confirmed_new_capacity": true,
+      "no_history_interpolation": true,
+      "no_new_equilibrium_solve": true,
+      "off_equilibrium_force_difference_is_quadrature_diagnostic_not_solver_failure": true,
+      "records": [
+        {
+          "Qx_N": 334924.5383801155,
+          "actual_resultants_N_Nmm": [
+            6699.254286706539,
+            -7.251169222399767e-06,
+            -4.5213255361886695e-09,
+            6.4756968640722334e-06,
+            334924.5383801155,
+            6.821210263296962e-13
+          ],
+          "concrete_points": 367,
+          "exact_same14physical_fields": true,
+          "force_points": 25,
+          "material_history_replayed_from_zero_at_each_new_point": true,
+          "maximum_resultant_error_MPa": 0.04466169524471028,
+          "operator_sha256": "3A4FAB034A2A3EE4FD579D5AD9212C39B0070B079E9B6B22BC2DE3DD243452E3",
+          "relative_Qx_difference_from_target": 0.01989111110903652,
+          "target_resultants_N_Nmm": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            328392.44771524315,
+            0.0
+          ]
+        },
+        {
+          "Qx_N": 328392.446114883,
+          "actual_resultants_N_Nmm": [
+            0.0003556658345953423,
+            -1.2307737051742151e-09,
+            -7.8580342233181e-10,
+            4.503817763179541e-09,
+            328392.446114883,
+            4.575895218295045e-12
+          ],
+          "concrete_points": 442,
+          "exact_same14physical_fields": true,
+          "force_points": 100,
+          "material_history_replayed_from_zero_at_each_new_point": true,
+          "maximum_resultant_error_MPa": 1.0669067657242225e-08,
+          "operator_sha256": "BC011CDADEF14E742F428C6A7983E5F7312BF94CA301D7EAC3AA30A49A277227",
+          "relative_Qx_difference_from_target": -4.873315972986347e-09,
+          "target_resultants_N_Nmm": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            328392.44771524315,
+            0.0
+          ]
+        },
+        {
+          "Qx_N": 327307.4534323537,
+          "actual_resultants_N_Nmm": [
+            -1075.1184273868382,
+            5.155041662874282e-06,
+            1.890839484985918e-09,
+            -4.774114131578244e-06,
+            327307.4534323537,
+            6.679101716144942e-12
+          ],
+          "concrete_points": 567,
+          "exact_same14physical_fields": true,
+          "force_points": 225,
+          "material_history_replayed_from_zero_at_each_new_point": true,
+          "maximum_resultant_error_MPa": 0.007233295219263144,
+          "operator_sha256": "8BBA45BF1ECDDEB078186C07E018AC5308868C468E333592DB7117157977E3FA",
+          "relative_Qx_difference_from_target": -0.0033039562585504,
+          "target_resultants_N_Nmm": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            328392.44771524315,
+            0.0
+          ]
+        }
+      ],
+      "source_history_sha256": "24B6372B0ED17091E77CBF2A6CCC0680CC855F9016EB5BBE156DD8C071D6FA3F",
+      "source_peak_lambda": 3.2839244771524316,
+      "source_peak_state": 14,
+      "whole_goal_completed": false
+    },
+    "user_requested_parallel_but_all_actual_runs_sequential": true,
+    "whole_goal_completed": false
+  },
+  "shear_point_sweep_live": {
+    "exec_session_id": 40210,
+    "execution_handle_confirmed_running_by_tool": false,
+    "maximum_seconds_per_case": 210,
+    "next_action": "Do not restart completed session40210.",
+    "no_new_process_started_by_this_record": true,
+    "observed_progress": {
+      "Completed": [],
+      "ElapsedSeconds": 135.0646214,
+      "MaximumConcurrentWorkers": 1,
+      "NextIndex": 1,
+      "Running": [
+        {
+          "PID": 9080,
+          "Root": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Sweep1587ASDShearPointGrid_20261129\\Qx25",
+          "StartTicksUTC": "639315339441758857"
+        }
+      ],
+      "Stage": "RUNNING"
+    },
+    "queue_owner": {
+      "ExactTaskRoot": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Sweep1587ASDShearPointGrid_20261129",
+      "PID": 51472,
+      "StartTicksUTC": "639315339433194104"
+    },
+    "root": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Sweep1587ASDShearPointGrid_20261129",
+    "sequential_execution_after_parallel_auto_review_rejection": true,
+    "status": "TERMINAL",
+    "superseded_by_checkpoint": "shear_point_grid_checkpoint"
   },
   "spatial_secant_candidate": {
     "closure": {
