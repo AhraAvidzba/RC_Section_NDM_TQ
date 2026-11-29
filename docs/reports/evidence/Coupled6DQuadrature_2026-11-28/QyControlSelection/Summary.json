@@ -1,0 +1,572 @@
+{
+  "NMT_identity": {
+    "all_NMT_numeric_packets_exact": true,
+    "no_new_numerical_process": true,
+    "no_normative_or_full_product_acceptance": true,
+    "records": [
+      {
+        "all_exact": true,
+        "exact_numeric_packets": {
+          "MainCapacity.Operators.csv": true,
+          "MainCapacity.bin_except_elapsed": true,
+          "MainCapacityHistory.bin": true,
+          "MaterialLimit.bin": true
+        },
+        "root": "Gate1502ASDSpatialSecantControl_20261129"
+      },
+      {
+        "all_exact": true,
+        "exact_numeric_packets": {
+          "MainCapacity.Operators.csv": true,
+          "MainCapacity.bin_except_elapsed": true,
+          "MainCapacityHistory.bin": true,
+          "MaterialLimit.bin": true
+        },
+        "root": "Gate1508ASDPostIncomingSecant_20261129"
+      }
+    ]
+  },
+  "Qx_exact_identities": [
+    {
+      "exact_numeric_packets": {
+        "MainCapacity.Operators.csv": true,
+        "MainCapacity.bin_except_elapsed": true,
+        "MainCapacityHistory.bin": true,
+        "MaterialLimit.bin": true,
+        "full114_history": true
+      },
+      "runtime": "Runtime1504ASDSpatialSecantShear_20261129"
+    },
+    {
+      "exact_numeric_packets": {
+        "MainCapacity.Operators.csv": true,
+        "MainCapacity.bin_except_elapsed": true,
+        "MainCapacityHistory.bin": true,
+        "MaterialLimit.bin": true,
+        "full114_history": true
+      },
+      "runtime": "Runtime1510ASDPostIncomingShear_20261129"
+    }
+  ],
+  "Qy_capacity_still_uncompleted": true,
+  "all_started_processes_terminal": true,
+  "archive_roots": [
+    "Gate1502ASDSpatialSecantControl_20261129",
+    "Verify1503ASDSpatialSecantSelector_20261129",
+    "Runtime1504ASDSpatialSecantShear_20261129",
+    "Verify1505ASDSpatialSecantQy_20261129",
+    "Verify1506ASDSpatialSecantQx_20261129",
+    "Gate1508ASDPostIncomingSecant_20261129",
+    "Verify1509ASDPostIncomingSelector_20261129",
+    "Runtime1510ASDPostIncomingShear_20261129",
+    "Verify1511ASDPostIncomingQy_20261129",
+    "Verify1512ASDPostIncomingQx_20261129",
+    "Solve1513ASDQyMeanBeyondPeak_20261129",
+    "Gate1514ASDQyMeanBeyondPeak_20261129",
+    "Verify1515ASDQyMeanKnown_20261129",
+    "Verify1516ASDQyMeanSearch_20261129"
+  ],
+  "closures": {
+    "Gate1502ASDSpatialSecantControl_20261129": {
+      "AllOwnExcelAbsent": true,
+      "Completed": [
+        {
+          "Case": "FixedNMT",
+          "HarnessFailure": null,
+          "HarnessSeconds": 16.6302673,
+          "Label": "NMT_regression",
+          "MaximumSeconds": 90,
+          "OwnExcelAbsent": true,
+          "Solved": true,
+          "Status": "OK"
+        },
+        {
+          "Case": "Case01",
+          "HarnessFailure": null,
+          "HarnessSeconds": 15.022339599999999,
+          "Label": "production_Qy_spatial_selector",
+          "MaximumSeconds": 90,
+          "OwnExcelAbsent": true,
+          "Solved": true,
+          "Status": "Solved=True"
+        }
+      ],
+      "KnownSolutionGatePassed": true,
+      "NoFullProductAcceptance": true,
+      "Stage": "TERMINAL"
+    },
+    "Gate1508ASDPostIncomingSecant_20261129": {
+      "AllOwnExcelAbsent": true,
+      "Completed": [
+        {
+          "Case": "FixedNMT",
+          "HarnessFailure": null,
+          "HarnessSeconds": 17.6494908,
+          "Label": "NMT_regression",
+          "MaximumSeconds": 90,
+          "OwnExcelAbsent": true,
+          "Solved": true,
+          "Status": "OK"
+        },
+        {
+          "Case": "Case01",
+          "HarnessFailure": null,
+          "HarnessSeconds": 14.933969699999999,
+          "Label": "production_Qy_spatial_selector",
+          "MaximumSeconds": 90,
+          "OwnExcelAbsent": true,
+          "Solved": true,
+          "Status": "Solved=True"
+        }
+      ],
+      "KnownSolutionGatePassed": true,
+      "NoFullProductAcceptance": true,
+      "Stage": "TERMINAL"
+    },
+    "Gate1514ASDQyMeanBeyondPeak_20261129": {
+      "AllOwnExcelAbsent": true,
+      "Completed": [
+        {
+          "Case": "Case02",
+          "HarnessFailure": null,
+          "HarnessSeconds": 14.6147698,
+          "Label": "known_Qy_mean_root",
+          "MaximumSeconds": 90,
+          "OwnExcelAbsent": true,
+          "Solved": true,
+          "Status": "Solved=True"
+        },
+        {
+          "Case": "Case01",
+          "HarnessFailure": null,
+          "HarnessSeconds": 15.010364099999999,
+          "Label": "past_only_Qy_mean_search",
+          "MaximumSeconds": 90,
+          "OwnExcelAbsent": true,
+          "Solved": true,
+          "Status": "Solved=True"
+        }
+      ],
+      "KnownSolutionGatePassed": true,
+      "NoFullProductAcceptance": true,
+      "Stage": "TERMINAL"
+    },
+    "Runtime1504ASDSpatialSecantShear_20261129": {
+      "AllOwnExcelAbsent": true,
+      "Completed": [
+        {
+          "Case": "Case02",
+          "ExceptionReason": "",
+          "HarnessFailure": null,
+          "HarnessSeconds": 180.77212749999998,
+          "Label": "Qy_spatial_secant_cold",
+          "MaximumSeconds": 180,
+          "OwnExcelAbsent": true,
+          "Status": "TIMEOUT180"
+        },
+        {
+          "Case": "Case01",
+          "ExceptionReason": "Р РµРіСЂРµСЃСЃРёСЏ РїРѕРґС‚РІРµСЂР¶РґС‘РЅРЅРѕРіРѕ С…РѕР»РѕРґРЅРѕРіРѕ Qx: СЌС‚Р°Р»РѕРЅРЅС‹Р№ РґРёР°РіРЅРѕСЃС‚РёС‡РµСЃРєРёР№ Р·Р°РїСѓСЃРє Р·Р°РЅСЏР»189.113СЃ РїСЂРё Р·Р°СЂР°РЅРµРµ СѓСЃС‚Р°РЅРѕРІР»РµРЅРЅРѕРј210СЃ. РЎРѕС…СЂР°РЅСЏРµС‚СЃСЏ С‚РѕС‚ Р¶Рµ210-СЃРµРєСѓРЅРґРЅС‹Р№ Р±СЋРґР¶РµС‚, РЅРµ РїСЂРѕРґР»РµРЅРёРµ РІС‹РїРѕР»РЅСЏСЋС‰РµРіРѕСЃСЏ РїСЂРѕС†РµСЃСЃР°.",
+          "HarnessFailure": null,
+          "HarnessSeconds": 180.54977119999998,
+          "Label": "Qx_spatial_secant_regression",
+          "MaximumSeconds": 210,
+          "OwnExcelAbsent": true,
+          "Status": "OK"
+        }
+      ],
+      "NoFullProductAcceptance": true,
+      "Stage": "TERMINAL"
+    },
+    "Runtime1510ASDPostIncomingShear_20261129": {
+      "AllOwnExcelAbsent": true,
+      "Completed": [
+        {
+          "Case": "Case02",
+          "ExceptionReason": "",
+          "HarnessFailure": null,
+          "HarnessSeconds": 180.71652989999998,
+          "Label": "Qy_spatial_secant_cold",
+          "MaximumSeconds": 180,
+          "OwnExcelAbsent": true,
+          "Status": "TIMEOUT180"
+        },
+        {
+          "Case": "Case01",
+          "ExceptionReason": "Регрессия подтверждённого холодного Qx: эталонный диагностический запуск занял189.113с при заранее установленном210с. Сохраняется тот же210-секундный бюджет, не продление выполняющегося процесса.",
+          "HarnessFailure": null,
+          "HarnessSeconds": 185.02260579999998,
+          "Label": "Qx_spatial_secant_regression",
+          "MaximumSeconds": 210,
+          "OwnExcelAbsent": true,
+          "Status": "OK"
+        }
+      ],
+      "NoFullProductAcceptance": true,
+      "Stage": "TERMINAL"
+    },
+    "Solve1513ASDQyMeanBeyondPeak_20261129": {
+      "exit_code": 0,
+      "has_exited": true,
+      "maximum_seconds": 30,
+      "pid": 26340,
+      "seconds": 9.686184900056105,
+      "timed_out": false
+    },
+    "Verify1503ASDSpatialSecantSelector_20261129": {
+      "exit_code": 0,
+      "has_exited": true,
+      "maximum_seconds": 30,
+      "pid": 40092,
+      "seconds": 9.409568600007333,
+      "timed_out": false
+    },
+    "Verify1505ASDSpatialSecantQy_20261129": {
+      "XML_suppressed": true,
+      "exit_code": 0,
+      "has_exited": true,
+      "maximum_seconds": 30,
+      "pid": 48068,
+      "seconds": 9.167758399969898,
+      "timed_out": false
+    },
+    "Verify1506ASDSpatialSecantQx_20261129": {
+      "XML_suppressed": true,
+      "exit_code": 0,
+      "has_exited": true,
+      "maximum_seconds": 30,
+      "pid": 48916,
+      "seconds": 9.958775999955833,
+      "timed_out": false
+    },
+    "Verify1509ASDPostIncomingSelector_20261129": {
+      "exit_code": 0,
+      "has_exited": true,
+      "maximum_seconds": 30,
+      "pid": 45900,
+      "seconds": 9.3167827000143,
+      "timed_out": false
+    },
+    "Verify1511ASDPostIncomingQy_20261129": {
+      "XML_suppressed": true,
+      "exit_code": 0,
+      "has_exited": true,
+      "maximum_seconds": 30,
+      "pid": 28736,
+      "seconds": 9.43078749999404,
+      "timed_out": false
+    },
+    "Verify1512ASDPostIncomingQx_20261129": {
+      "XML_suppressed": true,
+      "exit_code": 0,
+      "has_exited": true,
+      "maximum_seconds": 30,
+      "pid": 15860,
+      "seconds": 9.824965799984057,
+      "timed_out": false
+    },
+    "Verify1515ASDQyMeanKnown_20261129": {
+      "exit_code": 0,
+      "has_exited": true,
+      "maximum_seconds": 30,
+      "pid": 44260,
+      "seconds": 9.131658199999947,
+      "timed_out": false
+    },
+    "Verify1516ASDQyMeanSearch_20261129": {
+      "exit_code": 0,
+      "has_exited": true,
+      "maximum_seconds": 30,
+      "pid": 41216,
+      "seconds": 8.9738570000045,
+      "timed_out": false
+    }
+  },
+  "cold_results": {
+    "Runtime1504ASDSpatialSecantShear_20261129": {
+      "all_workflows_terminal": true,
+      "cases": [
+        {
+          "baseline": {
+            "no_confirmed_capacity": true,
+            "source": "Probe1495ASDAdaptiveTrustQy_20261129/Case02",
+            "workflow": "TIMEOUT180"
+          },
+          "case": "Case02",
+          "exception_reason": "",
+          "has_ultimate": false,
+          "independent_native_checks_not_implied": true,
+          "label": "Qy_spatial_secant_cold",
+          "maximum_seconds": 180,
+          "own_excel_absent": true,
+          "solver_status": "NO_FINAL_PACKET",
+          "workflow": "TIMEOUT"
+        },
+        {
+          "baseline": {
+            "lambda_capacity": 3.2839244771524316,
+            "seconds": 176.21875,
+            "source": "Probe1492ASDAdaptiveTrustQx210_20261129/Case01"
+          },
+          "capacity_difference_percent": 0.0,
+          "capacity_vector_N_Nmm": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            328392.44771524315,
+            0.0
+          ],
+          "case": "Case01",
+          "confirmed_lower_lambda": 0.0,
+          "exception_reason": "Регрессия подтверждённого холодного Qx: эталонный диагностический запуск занял189.113с при заранее установленном210с. Сохраняется тот же210-секундный бюджет, не продление выполняющегося процесса.",
+          "has_material_limit": false,
+          "has_ultimate": true,
+          "historical_comparison_not_controlled_AB": true,
+          "independent_native_checks_not_implied": true,
+          "label": "Qx_spatial_secant_regression",
+          "lambda_capacity": 3.2839244771524316,
+          "limit_kind": 0,
+          "maximum_seconds": 210,
+          "own_excel_absent": true,
+          "peak_accuracy": 0.03300607155108671,
+          "peak_lambda": 3.2839244771524316,
+          "physical_result_is_model_branch_only": true,
+          "returned_trace_states": 14,
+          "solver_seconds": 167.78125,
+          "solver_status": "OK",
+          "solver_time_difference_percent": -4.788082993438558,
+          "workflow": "TERMINAL"
+        }
+      ],
+      "full_product_acceptance_not_run": true,
+      "no_physical_acceptance_from_elapsed_or_harness_exit": true,
+      "root": "Runtime1504ASDSpatialSecantShear_20261129",
+      "whole_goal_completed": false
+    },
+    "Runtime1510ASDPostIncomingShear_20261129": {
+      "all_workflows_terminal": true,
+      "cases": [
+        {
+          "baseline": {
+            "no_confirmed_capacity": true,
+            "source": "Probe1495ASDAdaptiveTrustQy_20261129/Case02",
+            "workflow": "TIMEOUT180"
+          },
+          "case": "Case02",
+          "exception_reason": "",
+          "has_ultimate": false,
+          "independent_native_checks_not_implied": true,
+          "label": "Qy_spatial_secant_cold",
+          "maximum_seconds": 180,
+          "own_excel_absent": true,
+          "solver_status": "NO_FINAL_PACKET",
+          "workflow": "TIMEOUT"
+        },
+        {
+          "baseline": {
+            "lambda_capacity": 3.2839244771524316,
+            "seconds": 176.21875,
+            "source": "Probe1492ASDAdaptiveTrustQx210_20261129/Case01"
+          },
+          "capacity_difference_percent": 0.0,
+          "capacity_vector_N_Nmm": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            328392.44771524315,
+            0.0
+          ],
+          "case": "Case01",
+          "confirmed_lower_lambda": 0.0,
+          "exception_reason": "Регрессия подтверждённого холодного Qx: эталонный диагностический запуск занял189.113с при заранее установленном210с. Сохраняется тот же210-секундный бюджет, не продление выполняющегося процесса.",
+          "has_material_limit": false,
+          "has_ultimate": true,
+          "historical_comparison_not_controlled_AB": true,
+          "independent_native_checks_not_implied": true,
+          "label": "Qx_spatial_secant_regression",
+          "lambda_capacity": 3.2839244771524316,
+          "limit_kind": 0,
+          "maximum_seconds": 210,
+          "own_excel_absent": true,
+          "peak_accuracy": 0.03300607155108671,
+          "peak_lambda": 3.2839244771524316,
+          "physical_result_is_model_branch_only": true,
+          "returned_trace_states": 14,
+          "solver_seconds": 173.478515625,
+          "solver_status": "OK",
+          "solver_time_difference_percent": -1.5550186203227567,
+          "workflow": "TERMINAL"
+        }
+      ],
+      "full_product_acceptance_not_run": true,
+      "no_physical_acceptance_from_elapsed_or_harness_exit": true,
+      "root": "Runtime1510ASDPostIncomingShear_20261129",
+      "whole_goal_completed": false
+    }
+  },
+  "damage_coordinate_comparison": {
+    "all_native_material_maximum_coordinates_exact": false,
+    "capacity_confirmed": false,
+    "compression_coordinates_increased_over_1e_12": 144,
+    "exact_same_86_state_prefix": true,
+    "final_states": 99,
+    "largest_absolute_coordinate_change": 1.7912903443245698e-05,
+    "largest_compression_history_increase": 6.7915896305245304e-06,
+    "largest_tension_history_increase": 1.7912903443245698e-05,
+    "maximum_compression_coordinate_after": 0.0006176724787962752,
+    "maximum_compression_coordinate_before": 0.0006176724787962752,
+    "maximum_tension_coordinate_after": 0.028968390007745173,
+    "maximum_tension_coordinate_before": 0.028968390007745173,
+    "no_new_material_or_equilibrium_evaluation": true,
+    "tension_coordinates_increased_over_1e_12": 120,
+    "whole_goal_completed": false
+  },
+  "independently_verified_increasing_mean_shear_point": true,
+  "mean_shear_VBA_checks": {
+    "Verify1515ASDQyMeanKnown_20261129": {
+      "VBA_seconds": 0.150390625,
+      "VBA_solved": true,
+      "all60_equations_and_six_forces_verified": true,
+      "bound_MPa": 0.0027871498035706025,
+      "capacity_confirmed": false,
+      "equivalent_compression_utilization": 0.17683471507613316,
+      "errors_MPa": [
+        0.0012442959068637016,
+        3.0464804549488675e-05,
+        0.0017816899485335075,
+        1.3502332897596947e-05
+      ],
+      "lambda_value": 4.030724705355902,
+      "mean_Qy_shear_control": true,
+      "native_VBA_resultant_difference_MPa": 7.848744954704523e-11,
+      "native_known_root_gate": true,
+      "no_future_fields_used_for_prediction": false,
+      "no_trial_committed": true,
+      "no_working_code_changes": true,
+      "positive_spatial_advance": true,
+      "prefix_states": 71,
+      "steel_utilization": 0.5403544583146306,
+      "whole_goal_completed": false
+    },
+    "Verify1516ASDQyMeanSearch_20261129": {
+      "VBA_seconds": 0.662109375,
+      "VBA_solved": true,
+      "all60_equations_and_six_forces_verified": true,
+      "bound_MPa": 0.0027881985178532212,
+      "capacity_confirmed": false,
+      "equivalent_compression_utilization": 0.1768083313127562,
+      "errors_MPa": [
+        0.0023028723111588323,
+        2.6020852139652106e-14,
+        0.0016483487162715514,
+        1.0408340855860843e-13
+      ],
+      "lambda_value": 4.0322977767798305,
+      "mean_Qy_shear_control": true,
+      "native_VBA_resultant_difference_MPa": 1.7072168285873593e-10,
+      "no_future_fields_used_for_prediction": true,
+      "no_trial_committed": true,
+      "no_working_code_changes": true,
+      "positive_spatial_advance": true,
+      "prefix_states": 71,
+      "steel_utilization": 0.5403877985831154,
+      "whole_goal_completed": false
+    }
+  },
+  "native_histories": {
+    "Verify1505ASDSpatialSecantQy_20261129": {
+      "accepted_states": 85,
+      "all442_concrete_points_all3_stations_whole_history_limits_checked_by_native_maximum": true,
+      "all60_equations_and_six_forces_native_verified": true,
+      "last_lambda": 1.935872959592347,
+      "maximum_compression_history_utilization": 0.17647785108465006,
+      "maximum_lambda": 4.025928875990838,
+      "maximum_residual_MPa": 0.002693547459833445,
+      "maximum_steel_utilization": 0.5406045203640648,
+      "native_single_update_not_closed": true,
+      "physical_upper_or_peak_verification_still_required": true,
+      "whole_goal_completed": false
+    },
+    "Verify1506ASDSpatialSecantQx_20261129": {
+      "accepted_states": 114,
+      "all442_concrete_points_all3_stations_whole_history_limits_checked_by_native_maximum": true,
+      "all60_equations_and_six_forces_native_verified": true,
+      "last_lambda": 2.0885278425888982,
+      "maximum_compression_history_utilization": 0.3397415183717469,
+      "maximum_lambda": 3.2839244771524316,
+      "maximum_residual_MPa": 0.00179204488164392,
+      "maximum_steel_utilization": 0.99999618110433,
+      "native_single_update_not_closed": true,
+      "physical_upper_or_peak_verification_still_required": true,
+      "whole_goal_completed": false
+    },
+    "Verify1511ASDPostIncomingQy_20261129": {
+      "accepted_states": 99,
+      "all442_concrete_points_all3_stations_whole_history_limits_checked_by_native_maximum": true,
+      "all60_equations_and_six_forces_native_verified": true,
+      "last_lambda": 0.07863483350549257,
+      "maximum_compression_history_utilization": 0.17647785108465006,
+      "maximum_lambda": 4.025928875990838,
+      "maximum_residual_MPa": 0.002693547459833445,
+      "maximum_steel_utilization": 0.5409075409331702,
+      "native_single_update_not_closed": true,
+      "physical_upper_or_peak_verification_still_required": true,
+      "whole_goal_completed": false
+    },
+    "Verify1512ASDPostIncomingQx_20261129": {
+      "accepted_states": 114,
+      "all442_concrete_points_all3_stations_whole_history_limits_checked_by_native_maximum": true,
+      "all60_equations_and_six_forces_native_verified": true,
+      "last_lambda": 2.0885278425888982,
+      "maximum_compression_history_utilization": 0.3397415183717469,
+      "maximum_lambda": 3.2839244771524316,
+      "maximum_residual_MPa": 0.00179204488164392,
+      "maximum_steel_utilization": 0.99999618110433,
+      "native_single_update_not_closed": true,
+      "physical_upper_or_peak_verification_still_required": true,
+      "whole_goal_completed": false
+    }
+  },
+  "native_mean_shear": {
+    "accepted_history_unchanged": true,
+    "accepted_prefix_states": 71,
+    "capacity_confirmed": false,
+    "concrete_limit_check_pending": false,
+    "mean_Qy_shear_control": true,
+    "no_future_fields": true,
+    "no_trial_committed": true,
+    "records": [
+      {
+        "bound_MPa": 0.0027871498035706025,
+        "calls": 9,
+        "equivalent_compression_utilization": 0.17683471507613316,
+        "errors_MPa": [
+          0.0012442959068637016,
+          3.0464804549488675e-05,
+          0.0017816899485335075,
+          1.3502332897596947e-05
+        ],
+        "full_equilibrium": true,
+        "lambda_value": 4.030724705355902,
+        "matrices": 3,
+        "positive_spatial_advance": true,
+        "seconds": 0.2293237000121735,
+        "steel_utilization": 0.5403544583146306,
+        "step_ratio": 132.2903598494665
+      }
+    ],
+    "whole_goal_completed": false
+  },
+  "next_work": "Continue increasing mean-Qy control from exact71-state prefix to a physical event in bounded working VBA; then automate and cold/regress. Preserve spatial branch; do not label it purely elastic unloading or infer capacity from timeout.",
+  "no_full_product_acceptance": true,
+  "plan_unicode_native_exact": true,
+  "public_SHA256": {
+    "workbook/output/RC_Section_NDM.xlsm": "1E6443C2CFDD0058FE5EA559D1D45A8E94CC5199A3ADE69149A06CD4265D8559",
+    "workbook/output/VBA_All_Code.txt": "00A1EA20420C1D01CFADB2CB9C090C1D5FC2F00239109987C0DCD5FBF63827A2"
+  },
+  "qualified_Qx_candidate": "Gate1487ASDAdaptiveTrustRadius_20261129",
+  "spatial_candidates_not_adopted_as_completed_Qy": true,
+  "whole_goal_completed": false
+}

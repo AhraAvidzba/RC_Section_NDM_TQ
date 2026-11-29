@@ -1,0 +1,115 @@
+--- a/CCoupledDeformationContinuation
++++ b/CCoupledDeformationContinuation
+@@ -95,0 +96 @@
++private masdspatialrevision as long, masdspatialselections as long, masdspatialprojection() as double
+@@ -162,0 +164 @@
++    masdspatialrevision = -1: masdspatialselections = 0: erase masdspatialprojection
+@@ -912 +914 @@
+-' материальные, сдвиговые и заменённые проекции сохраняют свои контроллеры.
++' точная пространственная asd-секущая использует ту же адаптацию; остальные меры сохраняют свои контроллеры.
+@@ -915 +917 @@
+-        not musesyieldcontrol and not musestransversecontrol and (not musesfieldcontrol or usesplasticsteelcontrol())
++        not musesyieldcontrol and not musestransversecontrol and (not musesfieldcontrol or usesplasticsteelcontrol() or usesasdspatialsecantcontrol())
+@@ -2064,0 +2067 @@
++    if masdspatialselections > 0 then details = details & "; выборов принятой пространственной ASD-секущей: " & cstr(masdspatialselections)
+@@ -2123 +2126,5 @@
+-
++    if tryselectasdspatialsecantcontrol(history, left, current, nominal, increment, minimum) then
++        if not msolver.tryreleaseacceptedprincipaltransition(transition) then _
++            err.raise 5, "CCoupledDeformationContinuation", "Не совпало принятое входящее равновесие перед пространственным продолжением."
++        trycrossprincipalcorner = true: exit function ' выбран обычный пространственный шаг; исходящая знаковая сторона ещё не объявлена решённой.
++    end if
+@@ -2276,0 +2284,64 @@
++end function
++
++
++
++
++
++
++
++
++
++
++' выбирает одну пространственную секущую принятого asd-пути после входящего равновесия повторного локального перехода.
++' новая мера не принимает поля и не обходит предел материала; повтор на той же ревизии запрещён.
++private function tryselectasdspatialsecantcontrol(byval history as collection, byref left as tbranchpoint, _
++        byref current as tbranchpoint, byref nominal as double, byref increment as double, byref minimum as double) as boolean
++    if not msolver.hasprincipalboundaries or musesenvelopecontrol or usesplasticsteelcontrol() then exit function
++    if mprincipalcorners = 0 or masdspatialrevision = msolver.acceptedrevision then exit function
++    if mhascornerreference and mcornerreferencerevision = msolver.acceptedrevision then exit function
++    if history.count < 2 or current.historyindex <> history.count then exit function
++    dim previous() as double, accepted() as double, movement() as double, projection() as double
++    previous = history(history.count - 1): accepted = history(history.count)
++    redim movement(1 to ubound(accepted))
++    dim degree as long, coordinate as double, spacing as double
++    for degree = 1 to msolver.physicaldegreecount: movement(degree) = accepted(degree) - previous(degree): next degree
++    if not msolver.selectspatialdirectioncontrol(previous, accepted, movement, projection, coordinate, spacing) then exit function
++    if spacing <= 0# or coordinate + step_growth * spacing <= coordinate then exit function
++    mprojection = projection: masdspatialprojection = projection: masdspatialrevision = msolver.acceptedrevision
++    masdspatialselections = masdspatialselections + 1
++    musesyieldcontrol = false: musestransversecontrol = false: musesfieldcontrol = true: mbranchtangentcontrol = false
++    mmaterialgrowthactive = false: erase mmaterialgrowthprojection
++    mpostpeakcontrolname = vbnullstring: mcontrolname = "пространственная секущая принятого ASD-пути"
++    mfieldcontrolchanges = mfieldcontrolchanges + 1: mlastfieldcontrolrevision = msolver.acceptedrevision
++    left.historyindex = history.count - 1: left.coordinate = coordinate - spacing
++    if not mtrace is nothing then
++        dim fraction as double
++        mtrace.readpoint left.historyindex, fraction, left.lambda
++    end if
++    current.coordinate = coordinate
++    nominal = spacing: increment = step_growth * spacing: minimum = increment * min_step_ratio
++    tryselectasdspatialsecantcontrol = true
++end function
++
++' разрешает геометрическую адаптацию только для точно сохранённой пространственной проекции asd.
++private function usesasdspatialsecantcontrol() as boolean
++    if masdspatialselections = 0 or musesenvelopecontrol then exit function
++    dim degree as long
++    for degree = 1 to ubound(mprojection)
++        if mprojection(degree) <> masdspatialprojection(degree) then exit function
++    next degree
++    usesasdspatialsecantcontrol = true
++end function
++
++' -------------------- для тестов --------------------
++' проверяет тот же выбор меры после принятого материального перехода и запрет повторного выбора на неизменной ревизии.
++friend function testselectasdspatialsecant(byval solver as ccouplednewtonsolver, byval history as collection, _
++        byref projection() as double, byref target as double) as boolean
++    set msolver = solver: mprincipalcorners = 1: masdspatialrevision = -1
++    dim left as tbranchpoint, current as tbranchpoint, nominal as double, increment as double, minimum as double
++    left.historyindex = history.count - 1: current.historyindex = history.count
++    if not tryselectasdspatialsecantcontrol(history, left, current, nominal, increment, minimum) then exit function
++    projection = mprojection: target = current.coordinate + increment
++    if tryselectasdspatialsecantcontrol(history, left, current, nominal, increment, minimum) then _
++        err.raise 5, "CCoupledDeformationContinuation.TestSelectASDSpatialSecant", "Повтор выбора пространственной меры на той же ревизии."
++    testselectasdspatialsecant = usesasdspatialsecantcontrol()
+--- a/CCoupledNewtonSolver
++++ b/CCoupledNewtonSolver
+@@ -4383,0 +4384,18 @@
++end function
++
++
++
++
++
++
++' завершает только локальную параметризацию asd после принятия её входящего равновесия.
++' история, поля и равновесие не меняются; исходящая сторона при этом не объявляется решённой.
++friend function tryreleaseacceptedprincipaltransition(byval transition as ccoupledprincipaltransition) as boolean
++    if not hasprincipalboundaries or mcandidateready then exit function
++    if transition is nothing or mprincipaltransition is nothing then exit function
++    if not (transition is mprincipaltransition) then exit function
++    if not transition.matchesincoming(macceptedrevision, maccepted) then exit function
++    set mprincipaltransition = nothing
++    mprincipalincomingcandidate = false: mprincipaloutgoingcandidate = false: mprincipaldesignverified = false
++    mhastransitionsegment = false
++    tryreleaseacceptedprincipaltransition = true
+--- a/modTestSelectableMaterialCore
++++ b/modTestSelectableMaterialCore
+@@ -1018,0 +1019,5 @@
++    if len(dir$(folder & "\Input\SpatialSecantControl.flag")) > 0 then
++        dim continuationtest as new ccoupleddeformationcontinuation
++        if not continuationtest.testselectasdspatialsecant(solver, history, projection, request(2)) then _
++            err.raise 5, "modTestSelectableMaterialCore.TestRunHybridGateProbe", "Не выбран ограниченный пространственный резерв."
++    end if
