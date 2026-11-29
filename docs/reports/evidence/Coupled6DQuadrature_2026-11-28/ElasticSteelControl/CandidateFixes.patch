@@ -1,0 +1,233 @@
+--- a/material-proximity-parent/CCoupledDeformationContinuation.cls
++++ b/elastic-steel-experiment/CCoupledDeformationContinuation.cls
+@@ -103,7 +103,7 @@
+ Private mCurrentFields As Collection ' Принятый путь для воспроизводимой диагностики незавершённого поиска.
+ Private mUsesTransverseControl As Boolean, mUnverifiedDecline As Boolean
+ Private mUsesFieldControl As Boolean, mFieldControlChanges As Long
+-Private mSteelControlSelected As Boolean, mSteelControlProjection() As Double ' Единственная автоматическая смена после фактического пластического нагружения.
++Private mSteelControlSelected As Boolean, mSteelControlProjection() As Double ' Единственная стальная мера: пластическое нагружение либо растущая упругая деформация после проверенного ASD-пика.
+ Private mLastFieldControlRevision As Long
+ Private mLastHybridRevision As Long, mLastHybridProjection() As Double
+ Private mLastHybridTarget As Double
+@@ -418,6 +418,10 @@
+             If Not mSteelControlSelected And Not mUsesEnvelopeControl And _
+                     (Not mFollowingLocalPeak Or mSolver.HasPrincipalBoundaries) Then _
+                 selectSteel = mSolver.SelectPlasticSteelControl(steelProjection, steelCoordinate, steelSpacing, steelName)
++            If Not selectSteel And Not mSteelControlSelected And Not mUsesEnvelopeControl And mFollowingLocalPeak Then
++                If mSolver.HasPrincipalBoundaries And mLocalPeakAccuracy <= mSearchAccuracy.PeakTolerance(mLocalPeak) Then _
++                    selectSteel = mSolver.SelectPostPeakSteelControl(steelProjection, steelCoordinate, steelSpacing, steelName)
++            End If
+             Dim previousMaterialUse As Double
+             If Not mReinforcement Is Nothing Then previousMaterialUse = mReinforcement.AcceptedMaterialUtilization
+             AcceptPoint history, trial
+@@ -928,18 +932,18 @@
+ ' Материальные, сдвиговые и заменённые проекции сохраняют свои контроллеры.
+ Private Function UsesASDGeometricControl() As Boolean
+     UsesASDGeometricControl = mSolver.HasPrincipalBoundaries And Not mUsesEnvelopeControl And _
+-        Not mUsesYieldControl And Not mUsesTransverseControl And (Not mUsesFieldControl Or UsesPlasticSteelControl())
++        Not mUsesYieldControl And Not mUsesTransverseControl And (Not mUsesFieldControl Or UsesSelectedSteelControl())
+ End Function
+ 
+ 
+ ' Сохраняет адаптацию только пока используется выбранная линейная деформация стали; другая смена меры прекращает этот режим.
+-Private Function UsesPlasticSteelControl() As Boolean
++Private Function UsesSelectedSteelControl() As Boolean
+     If Not mSteelControlSelected Then Exit Function
+     Dim degree As Long
+     For degree = 1 To UBound(mProjection)
+         If mProjection(degree) <> mSteelControlProjection(degree) Then Exit Function
+     Next degree
+-    UsesPlasticSteelControl = True
++    UsesSelectedSteelControl = True
+ End Function
+ 
+ ' Разрешает адаптацию только для той же точной пространственной меры, установленной проверенным CDP-переходом.
+@@ -2410,3 +2414,5 @@
+ End Function
+ 
+ 
++
++
+--- a/material-proximity-parent/CCoupledNewtonSolver.cls
++++ b/elastic-steel-experiment/CCoupledNewtonSolver.cls
+@@ -4129,6 +4129,20 @@
+ ' Проверяет три независимые станции; проекция использует фактическое направление стержня и не принимает материальную историю.
+ Friend Function SelectPlasticSteelControl(ByRef projection() As Double, ByRef coordinate As Double, _
+         ByRef spacing As Double, ByRef name As String) As Boolean
++    SelectPlasticSteelControl = SelectLoadingSteelControl(projection, coordinate, spacing, name, False)
++End Function
++
++' Выбирает растущую по модулю деформацию стали для продолжения после проверенного пика ASD.
++' Контроллер вызывает этот резерв только при отсутствии пластически нагружаемой стали; состояние материала не принимается.
++Friend Function SelectPostPeakSteelControl(ByRef projection() As Double, ByRef coordinate As Double, _
++        ByRef spacing As Double, ByRef name As String) As Boolean
++    SelectPostPeakSteelControl = SelectLoadingSteelControl(projection, coordinate, spacing, name, True)
++End Function
++
++' Читает три станции и точную проекцию фактического направления стержня, не меняя материальную историю.
++' Упругая мера допускается только при росте абсолютной осевой деформации; разгрузка и нулевое приращение исключены.
++Private Function SelectLoadingSteelControl(ByRef projection() As Double, ByRef coordinate As Double, _
++        ByRef spacing As Double, ByRef name As String, ByVal allowElasticLoading As Boolean) As Boolean
+     If Not HasPrincipalBoundaries Or Not mCandidateReady Then Exit Function
+     If Not TypeOf mResponse Is CCoupledReinforcedResponse Or Not TypeOf mPlusResponse Is CCoupledReinforcedResponse Or _
+             Not TypeOf mMinusResponse Is CCoupledReinforcedResponse Then Exit Function
+@@ -4137,6 +4151,7 @@
+     Dim point As Long, side As Long, component As Long, degree As Long, branch As Long
+     Dim strain(1 To 6) As Double, gradient(1 To 6) As Double, station(1 To 6) As Double
+     Dim axialStrain As Double, axialStress As Double, axialTangent As Double, change As Double
++    Dim loadingDirection As Double, selectedElastic As Boolean
+     Dim candidate() As Double, best As Double, chosenPoint As Long, chosenSide As Long, orientation As Double
+     For point = mSection.ConcretePointCount + 1 To mSection.pointCount
+         mSection.PointStrain point, mCandidate, strain
+@@ -4144,12 +4159,15 @@
+         For side = -1 To 1
+             For component = 1 To 6: station(component) = strain(component) + side * SPATIAL_HALF_STEP * gradient(component): Next component
+             branch = response(side).ReadSteelBranch(point, station, axialStrain, axialStress, axialTangent)
+-            If branch <> 0 Then
++            loadingDirection = branch
++            If branch = 0 And allowElasticLoading Then loadingDirection = Sgn(axialStrain)
++            If loadingDirection <> 0# Then
+                 mSection.CopySteelStrainProjection point, candidate, side * SPATIAL_HALF_STEP
+                 change = 0#
+                 For degree = 1 To UBound(candidate): change = change + candidate(degree) * (mCandidate(degree) - mAccepted(degree)): Next degree
+-                If change * branch > 0# And Abs(change) > best Then
++                If change * loadingDirection > 0# And Abs(change) > best Then
+                     best = Abs(change): chosenPoint = point: chosenSide = side: orientation = Sgn(change)
++                    selectedElastic = (branch = 0)
+                 End If
+             End If
+         Next side
+@@ -4163,7 +4181,8 @@
+         coordinate = coordinate + projection(degree) * mCandidate(degree)
+     Next degree
+     name = "деформация пластически нагружаемой стали; точка " & CStr(chosenPoint) & "; станция " & CStr(chosenSide)
+-    SelectPlasticSteelControl = (coordinate + 0.5 * spacing > coordinate)
++    If selectedElastic Then name = "деформация упруго нагружаемой стали после проверенного максимума; точка " & CStr(chosenPoint) & "; станция " & CStr(chosenSide)
++    SelectLoadingSteelControl = (coordinate + 0.5 * spacing > coordinate)
+ End Function
+ 
+ ' Выбирает существующее точное линейное отображение ASD для любой ненулевой фиксированной проекции.
+@@ -4396,3 +4415,5 @@
+ 
+ 
+ 
++
++
+--- a/material-proximity-parent/modTestSelectableMaterialCore.bas
++++ b/elastic-steel-experiment/modTestSelectableMaterialCore.bas
+@@ -1056,3 +1056,115 @@
+ End Function
+ 
+ 
++
++' -------------------- ДЛЯ ТЕСТОВ --------------------
++' Проверяет известное последнее равновесие и одну следующую цель по автоматически выбранной растущей деформации стали.
++' Сохранённая история восстанавливается точно; будущего поля и ручного номера стержня нет.
++Public Function TestRunElasticSteelControl(ByVal folder As String) As String
++    On Error GoTo Failed
++    Dim testElasticSection As CSectionModel, testElasticLayout As CTransverseRebarLayout
++    Dim testElasticAnalysis As CCoupledSectionAnalysis, testElasticSpec As CMaterialModelSpec
++    Dim testElasticAutomatic As Boolean, testElasticPreparation As Double
++    TestCreateMainFixture folder, testElasticSection, testElasticLayout, testElasticAnalysis, testElasticSpec, testElasticPreparation, testElasticAutomatic
++    Dim testElasticSolver As CCoupledNewtonSolver, testElasticResponse As CCoupledReinforcedResponse, testElasticOperators As CCoupledElasticState
++    testElasticAnalysis.TestPreparedFrozenSolver testElasticSpec, testElasticSolver, testElasticResponse, testElasticOperators
++    If testElasticOperators.DegreeCount <> 60 Then Err.Raise 5, , "Не совпала размерность пространственного поля."
++    TestWriteHardPreparedOperators testElasticOperators, folder & "\Native\MainCapacity.Operators.csv"
++    Dim testElasticHandle As Integer, testElasticMagic As String * 16
++    Dim testElasticHeader() As Double, testElasticOffset() As Double, testElasticDirection() As Double, testElasticSize() As Double
++    Dim testElasticInfo() As Double, testElasticField() As Double, testElasticHistory As New Collection
++    Dim testElasticFactors() As Double, testElasticIndex As Long, testElasticCount As Long
++    testElasticHandle = FreeFile: Open folder & "\Input\SelectedHistory.bin" For Binary Access Read As #testElasticHandle
++    Get #testElasticHandle, , testElasticMagic
++    If testElasticMagic <> "NDMMAINHIST00003" Then Err.Raise 5, , "Не совпал формат принятой истории."
++    TestReadFrozenVector testElasticHandle, testElasticHeader: TestReadFrozenVector testElasticHandle, testElasticOffset
++    TestReadFrozenVector testElasticHandle, testElasticDirection: TestReadFrozenVector testElasticHandle, testElasticSize
++    testElasticCount = CLng(testElasticSize(1))
++    If testElasticCount < 2 Then Err.Raise 5, , "Нужны два последовательных принятых поля."
++    ReDim testElasticFactors(1 To testElasticCount)
++    For testElasticIndex = 1 To testElasticCount
++        TestReadFrozenVector testElasticHandle, testElasticInfo: TestReadFrozenVector testElasticHandle, testElasticField
++        If UBound(testElasticInfo) <> 2 Or testElasticInfo(1) <> 1# Or UBound(testElasticField) <> 60 Then Err.Raise 5, , "Повреждена принятая история."
++        testElasticHistory.Add testElasticField: testElasticFactors(testElasticIndex) = testElasticInfo(2)
++    Next testElasticIndex
++    Close #testElasticHandle: testElasticHandle = 0
++    If Not testElasticSolver.ReplayAcceptedFields(testElasticHistory, testElasticCount - 1) Then Err.Raise 5, , "Не восстановлен предпоследний принятый префикс."
++    Dim testElasticPrevious() As Double, testElasticKnown() As Double, testElasticShear() As Double
++    Dim testElasticCoordinate As Double, testElasticSpacing As Double, testElasticName As String
++    testElasticPrevious = testElasticHistory(testElasticCount - 1): testElasticKnown = testElasticHistory(testElasticCount)
++    If Not testElasticSolver.SelectTransverseDeformationControl(testElasticPrevious, testElasticKnown, testElasticDirection, _
++        testElasticShear, testElasticCoordinate, testElasticSpacing, testElasticName) Then Err.Raise 5, , "Не выбрана исходная сдвиговая мера."
++    Dim testElasticSeed As Variant, testElasticLambda As Double, testElasticActual() As Double, testElasticRevision As Long
++    Dim testElasticStarted As Double, testElasticKnownSeconds As Double, testElasticStepSeconds As Double
++    testElasticSeed = testElasticKnown: testElasticRevision = testElasticSolver.AcceptedRevision
++    TestSaveFrozenText folder & "\Native\ElasticSteelProgress.txt", "BEGIN_KNOWN_SOLUTION_GATE"
++    testElasticStarted = Timer
++    If Not testElasticSolver.TryDeformationStep(testElasticOffset, testElasticDirection, testElasticShear, testElasticCoordinate, _
++        testElasticFactors(testElasticCount), testElasticLambda, testElasticHeader(7), testElasticHeader(8), 30, initialField:=testElasticSeed, _
++        allowSmallCorrection:=True, allowHybridRecovery:=True, conditionHybridRecovery:=True) Then Err.Raise 5, , "Не воспроизведено известное равновесие: " & testElasticSolver.ResultMeta.diagnosticDetails
++    testElasticKnownSeconds = TestElapsedSeconds(testElasticStarted)
++    If testElasticSolver.AcceptedRevision <> testElasticRevision Then Err.Raise 5, , "Проверочная проба изменила принятую историю."
++    testElasticSolver.CopyTrial testElasticField, testElasticActual
++    Dim testElasticProjection() As Double, testElasticSelected As Boolean, testElasticPlastic As Boolean
++    testElasticPlastic = testElasticSolver.SelectPlasticSteelControl(testElasticProjection, testElasticCoordinate, testElasticSpacing, testElasticName)
++    testElasticSelected = testElasticSolver.SelectPostPeakSteelControl(testElasticProjection, testElasticCoordinate, testElasticSpacing, testElasticName)
++    If testElasticPlastic Or Not testElasticSelected Then Err.Raise 5, , "Не подтверждён отдельный выбор упруго нагружаемой стали."
++    If testElasticSolver.AcceptedRevision <> testElasticRevision Then Err.Raise 5, , "Чтение меры изменило принятую историю."
++    Dim testElasticDegree As Long, testElasticValue As Double, testElasticDelta As Double
++    For testElasticDegree = 1 To 60
++        testElasticValue = testElasticValue + testElasticProjection(testElasticDegree) * testElasticField(testElasticDegree)
++        testElasticDelta = testElasticDelta + testElasticProjection(testElasticDegree) * (testElasticField(testElasticDegree) - testElasticPrevious(testElasticDegree))
++    Next testElasticDegree
++    If testElasticValue <> testElasticCoordinate Or testElasticDelta <> testElasticSpacing Then Err.Raise 5, , "Проекция не соответствует фактическим принятым полям."
++    testElasticSolver.AcceptStep
++    testElasticHistory.Remove testElasticCount: testElasticHistory.Add testElasticField
++    Dim testElasticNext() As Double, testElasticTarget As Double, testElasticSolved As Boolean, testElasticSeedLambda As Double
++    ReDim testElasticNext(1 To 60)
++    For testElasticDegree = 1 To 60
++        testElasticNext(testElasticDegree) = testElasticField(testElasticDegree) + 0.5 * (testElasticField(testElasticDegree) - testElasticPrevious(testElasticDegree))
++    Next testElasticDegree
++    testElasticTarget = testElasticCoordinate + 0.5 * testElasticSpacing: testElasticSeed = testElasticNext
++    testElasticSeedLambda = testElasticLambda + 0.5 * (testElasticLambda - testElasticFactors(testElasticCount - 1))
++    testElasticFactors(testElasticCount) = testElasticLambda
++    testElasticRevision = testElasticSolver.AcceptedRevision
++    TestSaveFrozenText folder & "\Native\ElasticSteelProgress.txt", "BEGIN_POSTPEAK_ELASTIC_STEEL_PROBE; " & testElasticName
++    testElasticStarted = Timer
++    testElasticSolved = testElasticSolver.TryDeformationStep(testElasticOffset, testElasticDirection, testElasticProjection, testElasticTarget, _
++        testElasticSeedLambda, testElasticLambda, testElasticHeader(7), testElasticHeader(8), 30, initialField:=testElasticSeed, _
++        allowSmallCorrection:=True, allowHybridRecovery:=True, conditionHybridRecovery:=True)
++    testElasticStepSeconds = TestElapsedSeconds(testElasticStarted)
++    If testElasticSolver.AcceptedRevision <> testElasticRevision Then Err.Raise 5, , "Следующая проба изменила принятый префикс."
++    If testElasticSolved Then testElasticSolver.CopyTrial testElasticNext, testElasticActual
++    testElasticHandle = FreeFile: Open folder & "\Native\ElasticSteelProbe.bin" For Binary Access Write As #testElasticHandle
++    testElasticMagic = "NDMELASTICSTEEL1": Put #testElasticHandle, , testElasticMagic
++    TestWriteVector testElasticHandle, Array(Abs(CLng(testElasticSolved)), testElasticCount, testElasticKnownSeconds, testElasticStepSeconds, testElasticPreparation, _
++        testElasticLambda, testElasticCoordinate, testElasticSpacing, testElasticTarget, testElasticRevision)
++    TestWriteVector testElasticHandle, testElasticProjection: TestWriteVector testElasticHandle, testElasticNext
++    TestWriteVector testElasticHandle, testElasticActual
++    Close #testElasticHandle: testElasticHandle = 0
++    If testElasticSolved Then
++        testElasticHandle = FreeFile: Open folder & "\Native\MainCapacityHistory.bin" For Binary Access Write As #testElasticHandle
++        testElasticMagic = "NDMMAINHIST00003": Put #testElasticHandle, , testElasticMagic
++        TestWriteVector testElasticHandle, testElasticHeader: TestWriteVector testElasticHandle, testElasticOffset: TestWriteVector testElasticHandle, testElasticDirection
++        TestWriteVector testElasticHandle, Array(testElasticCount + 1)
++        For testElasticIndex = 1 To testElasticCount
++            testElasticField = testElasticHistory(testElasticIndex)
++            TestWriteVector testElasticHandle, Array(1#, testElasticFactors(testElasticIndex)): TestWriteVector testElasticHandle, testElasticField
++        Next testElasticIndex
++        TestWriteVector testElasticHandle, Array(1#, testElasticLambda): TestWriteVector testElasticHandle, testElasticNext
++        Close #testElasticHandle: testElasticHandle = 0
++    End If
++    TestRunElasticSteelControl = "ELASTIC_STEEL_CONTROL: solved=" & CStr(testElasticSolved) & "; knownSeconds=" & CStr(testElasticKnownSeconds) & _
++        "; stepSeconds=" & CStr(testElasticStepSeconds) & "; lambda=" & CStr(testElasticLambda) & "; control=" & testElasticName & vbCrLf & testElasticSolver.ResultMeta.diagnosticDetails
++    TestSaveFrozenText folder & "\Native\ElasticSteelResult.txt", TestRunElasticSteelControl
++    Exit Function
++Failed:
++    Dim testElasticFailure As String: testElasticFailure = Err.source & " " & Err.description
++    On Error Resume Next
++    If testElasticHandle <> 0 Then Close #testElasticHandle
++    TestSaveFrozenText folder & "\Native\ElasticSteelFailure.txt", testElasticFailure
++    On Error GoTo 0
++    Err.Raise 5, "TestRunElasticSteelControl", testElasticFailure
++End Function
++
++

@@ -33576,6 +33576,235 @@
       "whole_goal_completed": false
     }
   },
+  "elastic_steel_control_archive": {
+    "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/ElasticSteelControl/Files.json",
+    "manifest_sha256": "3B1691B90EF3AB75EAC52658D546C7912DCEE6ADEC15A664FCEA648D47F40917",
+    "verification": {
+      "all_direct_and_inherited_payloads_SHA256_verified": true,
+      "candidate_patch_SHA256_verified": true,
+      "distinct_books_CRC_verified": 2,
+      "no_files_modified": true,
+      "parent_manifests_verified": 1,
+      "unique_payloads": 725
+    }
+  },
+  "elastic_steel_control_checkpoint": {
+    "all_actual_numerical_execution_sequential": true,
+    "all_started_processes_terminal": true,
+    "archive_roots": [
+      "Gate1603ASDElasticSteelControl_20261129",
+      "Verify1604ASDElasticSteelFrozen_20261129",
+      "Verify1606ASDElasticSteelColdQx225_20261129"
+    ],
+    "candidate_book_sha256": "4F714A6C9FC6AC7809C8BD2C14583DA0E55CDB1687DF80534558516772FC743C",
+    "changed_components": [
+      "CCoupledDeformationContinuation",
+      "CCoupledNewtonSolver",
+      "modTestSelectableMaterialCore"
+    ],
+    "cold_closure": {
+      "AllOwnExcelAbsent": true,
+      "Completed": [
+        {
+          "Case": "FixedNMT",
+          "HarnessFailure": null,
+          "HarnessSeconds": 16.3337252,
+          "Lambda": 5.202121907483978,
+          "MaximumSeconds": 90,
+          "OwnExcelAbsent": true,
+          "RelativeNMTCapacityDifference": 0.00024347010472502983,
+          "Status": "OK"
+        },
+        {
+          "Case": "Case01",
+          "HarnessFailure": null,
+          "HarnessSeconds": 210.58216529999999,
+          "Lambda": null,
+          "MaximumSeconds": 210,
+          "OwnExcelAbsent": true,
+          "RelativeNMTCapacityDifference": null,
+          "Status": "TIMEOUT210"
+        }
+      ],
+      "NMTGatePassed": true,
+      "NoFullProductAcceptance": true,
+      "Stage": "TERMINAL"
+    },
+    "cold_search_did_not_improve": true,
+    "elastic_control_not_adopted_in_production": true,
+    "frozen_closure": {
+      "AllOwnExcelAbsent": true,
+      "HarnessFailure": null,
+      "HarnessSeconds": 15.979575899999999,
+      "MaximumSeconds": 90,
+      "NoFullProductAcceptance": true,
+      "Stage": "TERMINAL",
+      "Status": "Solved=True"
+    },
+    "frozen_result": {
+      "actual_accepted_revision": 33.0,
+      "all_input_pins_unchanged": true,
+      "elastic_loading_selector_accepted": true,
+      "known_solution_seconds": 0.34375,
+      "new_probe_lambda": 2.676856769371797,
+      "new_probe_seconds": 1.57421875,
+      "next_target": 7.185307464152311e-05,
+      "no_new_cold_capacity_search": true,
+      "original_plastic_selector_rejected": true,
+      "own_Excel_absent": true,
+      "preparation_seconds": 0.0078125,
+      "selected_coordinate": 6.242271309580942e-05,
+      "selected_spacing": 1.8860723091427374e-05
+    },
+    "nmt_packets_exact_except_elapsed": {
+      "MainCapacity.Operators.csv": true,
+      "MainCapacity.bin_except_elapsed": true,
+      "MainCapacityHistory.bin": true,
+      "MaterialLimit.bin": true
+    },
+    "no_full_product_acceptance": true,
+    "no_production_code_change": true,
+    "no_required_exceeded_equilibrium_policy_unchanged": true,
+    "physical_limits_and_force_gates_unchanged": true,
+    "primary_selected_histories": [
+      {
+        "last_state": {
+          "actual_resultants_N_Nmm": [
+            -0.04831659914765396,
+            12.958174656014307,
+            -2.710294211283326e-09,
+            0.888018490459217,
+            267685.5778829213,
+            -4.447713308763923e-10
+          ],
+          "errors_MPa": [
+            9.719642739880463e-06,
+            4.0657581468206416e-16,
+            6.603617224997534e-07,
+            0.0
+          ],
+          "lambda_value": 2.676856769371797,
+          "offset_fraction": 1.0,
+          "original_bound_MPa": 0.0018845711795811991,
+          "state": 32,
+          "steel_utilization": 0.006638296920358022
+        },
+        "result": {
+          "accepted_states": 32,
+          "all3stations_checked": true,
+          "all60_equations_and6forces_primary_verified": true,
+          "capacity_confirmed": false,
+          "concrete_points": 567,
+          "last_saved_lambda": 2.676856769371797,
+          "maximum_compression_history_utilization": 0.05236016104013105,
+          "maximum_equilibrium_error_MPa": 0.002074816866528939,
+          "maximum_saved_lambda": 3.31797634043973,
+          "maximum_steel_utilization": 0.006638296920358022,
+          "no_new_capacity_search": true,
+          "no_physical_upper_or_peak_confirmed": true,
+          "steel_points": 20,
+          "whole_goal_completed": false
+        },
+        "root": "Verify1604ASDElasticSteelFrozen_20261129"
+      },
+      {
+        "last_state": {
+          "actual_resultants_N_Nmm": [
+            192.82623172571394,
+            -15500.616220479329,
+            3.176301106577739e-07,
+            16899.367655419777,
+            255481.89582940275,
+            -8.703437970325467e-11
+          ],
+          "errors_MPa": [
+            0.0012855082115049291,
+            8.131516293641283e-16,
+            0.0014148663108844396,
+            0.0
+          ],
+          "lambda_value": 2.552696658827701,
+          "offset_fraction": 1.0,
+          "original_bound_MPa": 0.0018017977725518016,
+          "state": 39,
+          "steel_utilization": 0.006026031731900226
+        },
+        "result": {
+          "accepted_states": 39,
+          "all3stations_checked": true,
+          "all60_equations_and6forces_primary_verified": true,
+          "capacity_confirmed": false,
+          "concrete_points": 567,
+          "last_saved_lambda": 2.552696658827701,
+          "maximum_compression_history_utilization": 0.039037844689634615,
+          "maximum_equilibrium_error_MPa": 0.001852128665583309,
+          "maximum_saved_lambda": 3.31797634043973,
+          "maximum_steel_utilization": 0.006045366202170566,
+          "no_new_capacity_search": true,
+          "no_physical_upper_or_peak_confirmed": true,
+          "steel_points": 20,
+          "whole_goal_completed": false
+        },
+        "root": "Verify1606ASDElasticSteelColdQx225_20261129"
+      }
+    ],
+    "principal_radius_audit": {
+      "event_coordinate_error_MPa": 0.00234319303650909,
+      "inside_radius_trials": 0,
+      "minimum_probe_distance": 8.09283403007181e-08,
+      "no_claim_that_radius_extension_alone_solves_event": true,
+      "no_physical_material_limit_reached": true,
+      "no_radius_change_implemented": true,
+      "point": 399,
+      "positive_lambda_trials": 17,
+      "principal_index": 2,
+      "proposed_lambda_correction": 0.00945832132933919,
+      "radius": 8.09209952020107e-08,
+      "relative_minimum_radius_excess": 9.076876389202404e-05,
+      "side": 1,
+      "source_SHA256": "B36738A03CE751F41A531014698F3DA9604D2E202DE0B2870FC2D4C9BFF163D3",
+      "source_progress": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1603ASDElasticSteelControl_20261129\\Case01\\Native\\MainCapacityHistory.bin.Progress.000070.txt",
+      "starting_event_norm_MPa": 0.00234319303650909
+    },
+    "public_SHA256": {
+      "workbook/output/RC_Section_NDM.xlsm": "1E6443C2CFDD0058FE5EA559D1D45A8E94CC5199A3ADE69149A06CD4265D8559",
+      "workbook/output/VBA_All_Code.txt": "00A1EA20420C1D01CFADB2CB9C090C1D5FC2F00239109987C0DCD5FBF63827A2"
+    },
+    "qualified_material_proximity_book_remains": "2674306A48257CFCF8056DB575F6412970D85C0340640627259E80CDD0F4DCEC",
+    "qx100_known_success_not_rerun_for_unadopted_negative_candidate": true,
+    "unchanged_components_exact": 290,
+    "whole_goal_completed": false
+  },
+  "elastic_steel_control_live": {
+    "exec_session_id": 25027,
+    "execution_handle_confirmed_running_by_tool": false,
+    "next_action": "Do not restart completed session25027.",
+    "observed_progress": {
+      "Case": "Case01",
+      "Completed": [
+        {
+          "Case": "FixedNMT",
+          "HarnessFailure": null,
+          "HarnessSeconds": 16.3337252,
+          "Lambda": 5.202121907483978,
+          "MaximumSeconds": 90,
+          "OwnExcelAbsent": true,
+          "RelativeNMTCapacityDifference": 0.00024347010472502983,
+          "Status": "OK"
+        }
+      ],
+      "MaximumSeconds": 210,
+      "Stage": "RUNNING"
+    },
+    "queue_owner": {
+      "ExactTaskRoot": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1603ASDElasticSteelControl_20261129",
+      "PID": 44564,
+      "StartTicksUTC": "639315402550173767"
+    },
+    "root": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1603ASDElasticSteelControl_20261129",
+    "status": "TERMINAL",
+    "superseded_by_checkpoint": "elastic_steel_control_checkpoint"
+  },
   "engineering_precision_phase": {
     "absolute_lambda_point1_is2percent_only_near_lambda5": true,
     "all_started_jobs_terminal": true,
@@ -40976,7 +41205,7 @@
     "root": "Solve1454ASDPostPeakSteel_20261129",
     "terminal": false
   },
-  "last_checkpoint_outcome": "Implemented user-requested admissible-side material localization1percent without mandatory exceeded equilibrium in private compiled293component book2674306A. Original60equations/6force gates and capacity2percent kept. NMTOK5.2021219075,change-0.024347percent. QualifiedQx100OK328.3924477kN unchanged;111states primary-verified,finalhoop0.01999122112;full isolatedExcel178.248s vs189.113s. Real endpoint uncertainty fix improves Qx225peak accuracy0.8848percent, but postpeak path TIMEOUT210, no final capacity. All processes terminal; public book/dump unchanged; all negative preparation/source/timeout evidence preserved.",
+  "last_checkpoint_outcome": "Early elastic steel control implemented and tested in private293component book4F714A6C,290unchanged. Exact31state known gate+one new target solved4iterations1.574s;all32states primary verified. ColdNMT packets exact excepttime. ColdQx225 TIMEOUT210:longest39states primary verified,maxlambda3.31797634same,butsteelutilization0.006045notimproved. Candidate not adopted; qualified2674306A and Qx100328.392kN remain. Specific ASD principal event399/side+1/index2radius8.09209952e-8 vsminimumprobe8.09283403e-8:17positive trials,0inside; no radius change implemented. All processes terminal; full original scope active.",
   "late_steel_VBA_archive": {
     "archive_parts": [
       {
@@ -48666,10 +48895,9 @@
     }
   ],
   "next_actions": [
-    "Preserve agreed no-required-exceeded-point policy. Numerical localization accepts only admissible0.99..1.00 utilization with full original force gates and endpoint load-accuracy estimate; preceding peak verified separately. Actual strain and numerical accuracy must stay distinct from physical limits. Integrate Config setting with source/build/main book only after qualification.",
-    "Keep Qx100final293component book2674306A success328.3924477kN,111primary-verifiedstates,finalhoop0.01999122112,harness178.248s. Qx225newpeak3.31797634 has0.8848percent estimated accuracy but cold history31states remains far from material limit and timed out210; do not substitute intermediate1595near-limit67state history for new1599path. Qy25/100/225no physical endpoint yet. Discretization convergence unproven.",
-    "Investigate actual postpeak control/strain progress before another cold sweep. Possible bounded experiment: permit a changing elastic steel-strain control after verified peak using existing projection, with original full equations/material history and no new physical assumptions; audit selectors first. This remains a hypothesis, not implemented or qualified.",
-    "All numerical runs sequential due preserved prior auto-review refusals; exact owned Excel/compiler processes closed. Do not repeat finished checks on lost observation output. Preserve1593literal,1595missing-tests,1598VBEcasing failures and all210timeouts. Automatic reduced-gauge corrector remains OFF.",
+    "Directed principal-event test next, from exact39state history in Verify1606/Gate1603: restore actual historical steel control selected automatically atpoint574side-1, reproduce incoming ASD event399side+1index2 before any new cold run. Inspect actual recorded principal-transition segment vs fixed radius. All17positive Newton candidates were outside radius by as little0.00907688percent; this does not prove an expanded-radius root exists. Try only bounded justified numerical radius adaptation with full original equations/material history/limits and independent replay.",
+    "Do not adopt early elastic-steel fallback merely for more states: cold39state path has maximumsteelutil0.006045less than prior31state0.006337, no material endpoint, and whole retryTIMEOUT210. Preserve positive frozen32state proof and all negative cold snapshots. Qualified book2674306A/no-required-exceeded1percent rule and Qx100OK328.3924477kN remain accepted targeted baseline; Qx225/Qy and quadrature convergence unresolved.",
+    "Keep exact resource guards, sequential numerical execution, owned PID+UTC closure, budgets180or predeclared210. Sessions95578,26435,25027,81281terminal. No new full ON/OFF/UI/AutoCAD/hour suite without separate required authorization. Source/build/main book/Config integration still pending qualification; Hpost1500research setting is not productiongain<=1percent validation.",
     "Full original scope remains: all6loads/explicit-Auto-All6paths/Qsigns/NMTQ;ASD thenCDP;arbitrarygeometry/automaticquadrature/ConfigB-splines;universaltransversereinforcement;productionsteelgain<=1percent;actualdiagrams,Results/statuses/CAD3D;legacycracks/stability;experiments/solidcontrols/savedliterature;source/build/mainbook/dumpintegration,separatelyauthorizedfullacceptance,10sfulluserworkflowtarget."
   ],
   "old_torsion_dense_boundary_audit": {
