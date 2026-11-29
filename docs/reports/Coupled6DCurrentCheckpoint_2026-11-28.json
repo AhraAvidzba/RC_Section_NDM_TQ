@@ -41205,7 +41205,7 @@
     "root": "Solve1454ASDPostPeakSteel_20261129",
     "terminal": false
   },
-  "last_checkpoint_outcome": "Local spatial pseudoarc validated from39state prefix: refine anchorfrom38at0.01force scale shiftslambda+0.132percent/field0.7375previousincrement; full/half/quarter strict paths and8/16/4walks primary verified. Automatic afterverifiedpeak controller622959F2onlychanged292exact: NMTOKequalpackets;Qx225TIMEOUT210but48states,lastlambda0.84673685,steelutil0.0421262(primarypassed). Qx100regressionTIMEOUT210vsbaseline178.248s;longest47states,last1.17635,steelutil0.0867383primarypassed. Automatic activation rejected, qualified2674306Aunchanged/no-required-exceeded material policy kept. Public260vsprivate293inventory saved, no integration PASS. All jobs terminal/full scope active.",
+  "last_checkpoint_outcome": "Reserve-onlycontroller4ABFC826passedNMT90andQx100_210coldregressions;allfields/packets/operators/materiallimitsbitexactexceptelapsed;Qx100179.505svs178.248s. Realactivation/refreshmethodswithtestbridgepassed1/2/4localsteps,all40/41/43statesprimaryverifiedatactualstrictgates. Qualificationofpeakwasexplicitfrozenfixture,notnewglobalcapacity. NoQx225/Qynewcoldresult,noproductionadoption. Firstpeakstopquestionansweredwithtimestampestimate40.37svs179.5s,notimplementedmode. All jobs terminal/fullscopeactive.",
   "late_steel_VBA_archive": {
     "archive_parts": [
       {
@@ -48927,11 +48927,11 @@
     }
   ],
   "next_actions": [
-    "Do not adopt immediate-afterpeak arc controller622959F2: Qx100known successful regression becameTIMEOUT210. Next directed variant must preserve default successful path and use local spatial arc only as bounded reserve AFTER normal continuation/recovery is exhausted; base on qualified2674306A, not rejected automatic controller. Inspect actual first-attempt failure comments/diagnostics saved in summary before choosing trigger. Warm positive arc does not prove correct global activation.",
-    "Local mechanism is credible: existing SelectSpatialDirectionControl+TryDeformationStep with strict0.01force scale; initial known anchor refined from exact38prefix with same shear coordinate. Anchor field correction0.7375previous increment vsloadchange0.132percent explains local step/noise issue. Strict full/half/quarter and8/16/4walk fields/loads converge; primary1616..1620passedactualstronggates. Keep locality/positive direction and material constraints; no direct acceptance of reverse principal face.",
-    "Qx225automatic48state path reaches steel utilization4.2126percent vsold0.6337percent andload0.8467, so actual material progress but no finite endpoint. Qx100unadopted47state path8.6738percent also unfinished. All originalcap/step/time criteria retained; do not relabel timeout or local maximum as physical failure. No-required-exceeded1percent localization remains authorized and qualified.",
-    "Public integration is incomplete:260main vs293private components,33newnames/78commontextdifferences,29private-only components lack repo source. Inventory is not semantic classification; reconcile and promote core/source/build/Config/mainbook/dump together once qualified, preserving user data and existing features. No full acceptance run yet.",
-    "All local/cold/native processes terminal, numerical execution sequential, owned PID+UTC closure preserved; maintain180sstandard/210predeclaredexception and reserve requirements. Full original scope remains:all6loads/explicit-Auto-All6paths/Qsigns/NMTQ;ASD thenCDP;arbitrarygeometry/automaticquadrature/ConfigB-splines;universaltransversereinforcement;productionsteelgain<=1percent;actualdiagrams,Results/statuses/CAD3D;legacycracks/stability;experiments/solidcontrols/savedliterature;source/build/mainbook/dumpintegration,separatelyauthorizedfullacceptance,10sfulluserworkflowtarget."
+    "Next directed fullcoldQx225candidate4ABFC826(root1625)only after verifiedlocalactivation and exactcoldQx100regression. Predeclare210exception;copy exactQx225inputs into separate newroot,never repeatterminalcase. Recordactualreserveactivationindex/reason; frozenpeakqualificationdoesnotproveglobaltrigger. Ifhistorychanges, primaryverifyall60/6forces/3stationsatactualforcegates; timeoutremainsunconfirmed.",
+    "User asked engineering merit/time of firstpeakstop; no instruction yet toimplement. JournalQx100firstverifiedpeak3.283924477atcall32relativeaccuracy1.0051percent;139.133slatertail,estimatedisolated40.372svs179.505s/potential4.45x. Thisisnotseparatelymeasuredmodeandfirstlocalpeaknotgeneralmaterialfailure/globalpostcrackcapacity. KeepmandatoryexceededpointFalse;physicalstrainlimits/forcechecksunchanged.",
+    "Keepqualifiedprivate2674306Auntilremainingdirectedqualification; immediateafterpeak622959variantrejected. Reserve4ABFC826preservesdefaultsuccessfulpaths; new5FDC378CbookisfrozenTESTbridgeonly,notworkingreplacement. Prep1625JSONencodingand1626unusedtestAPIcompilefailuresandsubsequentreportmetric/dimensionscorrectionssaved,nofailednumericalcriterialoosened.",
+    "Fullscopecontinues:Qx225/Qy/all6directions+combinations,LoadPath/Auto/All6,ASDthenCDP,arbitrarygeometry/automaticquadrature/ConfigB-splines,universaltransversesteel,productionsteelgain<=1percent,actualdiagrams/Results/statuses/CAD3D,legacycracks/stability,experiments/solidchecks/savedliterature,source/build/Config/mainbook/dumpintegration,explicitlyauthorizedfullacceptanceand10sfullworkflowtarget. MainbookanddumpSHAunchanged; nooverallPASS.",
+    "Numerical/compilerprocessessequential; verifyRAM>=6500MiB/commitreserve>=8.5GiBbeforeeachownprocess,exactPID+UTCclosure. Standard180spredeclared210exception,neverextendliverun;no fullONOFF/UI/AutoCAD/houracceptancewithoutseparateexplicitconsent;ndmmonitorunchanged."
   ],
   "old_torsion_dense_boundary_audit": {
     "Hpost1500_test_benchmark_only": true,
@@ -64817,7 +64817,7 @@
     "trusted_nominal_step_not_adopted_as_default": true,
     "whole_goal_completed": false
   },
-  "previous_goal_turn_classification": "progress",
+  "previous_goal_turn_classification": "progress: archived independently verified local curves, rejected regressing automatic variant, recorded user contract and pushedf5ac810",
   "previous_goal_turn_evidence": "2dc45ab pushed;246 native accepted states and two independent roots verified; publicbookunchanged; new strict-from-original native probe stops with optimizer success but fails force criterion; directed VBA same-point comparison prepared",
   "principal_radius_archive": {
     "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/PrincipalRadius/Files.json",
@@ -71069,6 +71069,877 @@
     "sequential_execution_after_parallel_auto_review_rejection": true,
     "status": "TERMINAL",
     "superseded_by_checkpoint": "shear_point_grid_checkpoint"
+  },
+  "spatial_arc_reserve_archive": {
+    "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/SpatialArcReserve/Files.json",
+    "manifest_SHA256": "D1B0A8FD3563349992DFF8961C0712B3373D2D0B4E8977DC8BAEFA8354D50A23",
+    "verification": {
+      "all_direct_and_inherited_payloads_SHA256_verified": true,
+      "candidate_patch_SHA256_verified": true,
+      "distinct_books_CRC_verified": 3,
+      "no_files_modified": true,
+      "parent_manifests_verified": 1,
+      "unique_payloads": 862
+    }
+  },
+  "spatial_arc_reserve_checkpoint": {
+    "all_numerical_and_compiler_execution_sequential": true,
+    "all_started_processes_terminal": true,
+    "archive_roots": [
+      "Gate1625ASDSpatialArcReserve_20261129",
+      "Gate1626ASDSpatialArcReserveFrozen_20261129",
+      "Gate1627ASDSpatialArcReserveFrozenFix_20261129",
+      "Verify1628ASDArcReserveFull_20261129",
+      "Verify1629ASDArcReserveHalf_20261129",
+      "Verify1630ASDArcReserveQuarter_20261129"
+    ],
+    "candidate_book_SHA256": "4ABFC8264A5D435EF62782811D5B4F0835071AB33FE47F6799F967BE16C60AA7",
+    "cold_regression": {
+      "closure": {
+        "AllOwnExcelAbsent": true,
+        "Completed": [
+          {
+            "Case": "FixedNMT",
+            "HarnessFailure": null,
+            "HarnessSeconds": 16.6192218,
+            "Lambda": 5.202121907483978,
+            "MaximumSeconds": 90,
+            "OwnExcelAbsent": true,
+            "RelativeNMTCapacityDifference": 0.00024347010472502983,
+            "Status": "OK"
+          },
+          {
+            "Case": "Case01",
+            "HarnessFailure": null,
+            "HarnessSeconds": 179.50492269999998,
+            "Lambda": 3.2839244771524316,
+            "MaximumSeconds": 210,
+            "OwnExcelAbsent": true,
+            "RelativeNMTCapacityDifference": null,
+            "Status": "OK"
+          }
+        ],
+        "NMTGatePassed": true,
+        "NoFullProductAcceptance": true,
+        "Stage": "TERMINAL"
+      },
+      "mandatory_equilibrium_beyond_strain_limit": false,
+      "new_reserve_activation_not_yet_numerically_verified": true,
+      "no_new_capacity_claim": true,
+      "no_production_adoption": true,
+      "original_primary_verification_applies_to_exact_unchanged_histories": true,
+      "results": [
+        {
+          "arc_reserve_not_requested": true,
+          "baseline_seconds": 16.428919999999998,
+          "case": "FixedNMT",
+          "isolated_elapsed_change_percent": 1.1583342057785995,
+          "new_seconds": 16.6192218,
+          "original_path_exact": true,
+          "packets": {
+            "MainCapacity.Operators.csv": {
+              "after_SHA256": "3A4FAB034A2A3EE4FD579D5AD9212C39B0070B079E9B6B22BC2DE3DD243452E3",
+              "before_SHA256": "3A4FAB034A2A3EE4FD579D5AD9212C39B0070B079E9B6B22BC2DE3DD243452E3",
+              "exact": true,
+              "exact_except_elapsed": null
+            },
+            "MainCapacity.bin": {
+              "after_SHA256": "FCD6ACB4D9935AEE46637D7B5CA3553B19262EF6284A25823F43432463790BE4",
+              "before_SHA256": "073A537F558AD43135FE1A26F94ABB1D54D2C39EFA1F647DC409755848531AA9",
+              "exact": null,
+              "exact_except_elapsed": true
+            },
+            "MainCapacityHistory.bin": {
+              "after_SHA256": "E06C36DFB2E8E43E34DC985B8D45F9A32AD0E568E0549CD0137008D413C3B8E2",
+              "before_SHA256": "E06C36DFB2E8E43E34DC985B8D45F9A32AD0E568E0549CD0137008D413C3B8E2",
+              "exact": true,
+              "exact_except_elapsed": null
+            },
+            "MaterialLimit.bin": {
+              "after_SHA256": "A5239FA3599280A2D04119FC3133F4B903B110D3FBA26E07C71022385DB68306",
+              "before_SHA256": "A5239FA3599280A2D04119FC3133F4B903B110D3FBA26E07C71022385DB68306",
+              "exact": true,
+              "exact_except_elapsed": null
+            }
+          },
+          "reference": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1599ASDPeakEndpointNameFix_20261129"
+        },
+        {
+          "arc_reserve_not_requested": true,
+          "baseline_seconds": 178.24791259999998,
+          "case": "Case01",
+          "isolated_elapsed_change_percent": 0.705203265308807,
+          "new_seconds": 179.50492269999998,
+          "original_path_exact": true,
+          "packets": {
+            "MainCapacity.Operators.csv": {
+              "after_SHA256": "BC011CDADEF14E742F428C6A7983E5F7312BF94CA301D7EAC3AA30A49A277227",
+              "before_SHA256": "BC011CDADEF14E742F428C6A7983E5F7312BF94CA301D7EAC3AA30A49A277227",
+              "exact": true,
+              "exact_except_elapsed": null
+            },
+            "MainCapacity.bin": {
+              "after_SHA256": "32962588CBB838EC07891AD1E1A8AF63D8A623C8EEFF5EC477CF4FFE575642BF",
+              "before_SHA256": "808C5B2D601DC588E89DA99D15840EAB659AD7CF1BCCF547AD5921795923418D",
+              "exact": null,
+              "exact_except_elapsed": true
+            },
+            "MainCapacityHistory.bin": {
+              "after_SHA256": "F09D691161EC3ABEB6FF7BBFB129E834294A480C443AD4E50E77DBE40BC78C6C",
+              "before_SHA256": "F09D691161EC3ABEB6FF7BBFB129E834294A480C443AD4E50E77DBE40BC78C6C",
+              "exact": true,
+              "exact_except_elapsed": null
+            },
+            "MaterialLimit.bin": {
+              "after_SHA256": "E1254C076360B2C7BAAD04E518DEEEA7076310566540F03D80D82BEF39B65C94",
+              "before_SHA256": "E1254C076360B2C7BAAD04E518DEEEA7076310566540F03D80D82BEF39B65C94",
+              "exact": true,
+              "exact_except_elapsed": null
+            }
+          },
+          "reference": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Regression1600ASDProximityQx100_20261129"
+        }
+      ],
+      "source_proof": {
+        "actual_components": 293,
+        "changed_components": [
+          "CCoupledDeformationContinuation"
+        ],
+        "no_full_product_acceptance": true,
+        "own_compiler_Excel_absent": true,
+        "saved_book_sha256": "4ABFC8264A5D435EF62782811D5B4F0835071AB33FE47F6799F967BE16C60AA7",
+        "unchanged_components_exact": 292,
+        "whole_goal_completed": false
+      },
+      "whole_goal_completed": false
+    },
+    "first_peak_timing_estimate": {
+      "consulted_primary_documentation": [
+        "https://docs.software.vt.edu/abaqusv2026/English/SIMACAEANLRefMap/simaanl-c-postbuckling.htm",
+        "https://opensees.github.io/OpenSeesDocumentation/user/manual/material/ndMaterials/ASDConcrete3D.html"
+      ],
+      "estimate_only_not_measured_first_peak_mode": true,
+      "estimated_harness_seconds_if_later_tail_omitted": 40.37196579999997,
+      "first_peak_not_general_proof_of_material_failure": true,
+      "first_peak_write_UTC": "2026-11-29T10:50:48.513856+00:00",
+      "first_peak_write_ns": 1795949448513856200,
+      "first_verified_peak_SHA256": "E3589680A907EBA241EED2DFC40070C8CAFCC5EB521BB4A21674C9D4468D1721",
+      "first_verified_peak_file": "MainCapacityHistory.bin.Progress.000032.txt",
+      "lambda_first_peak": 3.28392447715243,
+      "last_progress_file": "MainCapacityHistory.bin.Progress.000136.txt",
+      "last_progress_write_ns": 1795949587646813100,
+      "no_new_stop_mode_implemented": true,
+      "peak_uncertainty": 0.0330060715510867,
+      "potential_time_ratio": 4.4462764976383715,
+      "relative_peak_uncertainty": 0.010050801040256279,
+      "seconds_after_first_peak_until_last_progress": 139.1329569,
+      "total_isolated_harness_seconds": 179.50492269999998
+    },
+    "frozen_local_activation": [
+      {
+        "activation_gates_passed": true,
+        "all_fields_byte_exact": false,
+        "all_new_states_primary_verified": true,
+        "case": "Case01",
+        "first39_fields_and_loads_exact": true,
+        "max_absolute_Double_field_difference": 2.524354896707238e-29,
+        "max_physical_tensor_strain_difference": 7.703719777548944e-37,
+        "max_relative_lambda_difference": 0.0,
+        "original_operators_exact": true,
+        "relative_physical_strain_difference": 1.2269988127646223e-33,
+        "states": 40
+      },
+      {
+        "activation_gates_passed": true,
+        "all_fields_byte_exact": false,
+        "all_new_states_primary_verified": true,
+        "case": "Case02",
+        "first39_fields_and_loads_exact": true,
+        "max_absolute_Double_field_difference": 3.573023886610278e-15,
+        "max_physical_tensor_strain_difference": 8.338854512214133e-19,
+        "max_relative_lambda_difference": 5.218829144660058e-16,
+        "original_operators_exact": true,
+        "relative_physical_strain_difference": 1.3281589779683091e-15,
+        "states": 41
+      },
+      {
+        "activation_gates_passed": true,
+        "all_fields_byte_exact": false,
+        "all_new_states_primary_verified": true,
+        "case": "Case03",
+        "first39_fields_and_loads_exact": true,
+        "max_absolute_Double_field_difference": 1.270066057405829e-28,
+        "max_physical_tensor_strain_difference": 6.257083954139697e-36,
+        "max_relative_lambda_difference": 0.0,
+        "original_operators_exact": true,
+        "relative_physical_strain_difference": 9.965879866856567e-33,
+        "states": 43
+      }
+    ],
+    "frozen_working_methods_exact_to_candidate": true,
+    "local_step_comparison": {
+      "endpoint_refinement_comparison": [
+        {
+          "absolute_field_distance": 1.2401796242276882e-09,
+          "coarse": "Case01",
+          "field_distance_to_initial_reference": 0.006070965683860981,
+          "field_distance_to_nominal_total_length": 0.006070965683860981,
+          "fine": "Case02",
+          "relative_lambda_difference": 7.698180853443759e-06
+        },
+        {
+          "absolute_field_distance": 6.200701359422263e-10,
+          "coarse": "Case02",
+          "field_distance_to_initial_reference": 0.00303538652252615,
+          "field_distance_to_nominal_total_length": 0.00303538652252615,
+          "fine": "Case03",
+          "relative_lambda_difference": 3.847632872755469e-06
+        }
+      ],
+      "exact_refined_anchor_shared_across_cases": true,
+      "no_new_capacity_search": true,
+      "no_working_method_change": false,
+      "nominal_projection_length_is_not_exact_curved_path_length": true,
+      "peak_qualification_is_test_precondition_not_new_capacity_proof": true,
+      "records": [
+        {
+          "accepted_actual_length": 2.0676067433123087e-07,
+          "accepted_step_records": [
+            [
+              1.0,
+              1.0,
+              1.0,
+              2.5527897861058704,
+              2.0428045368870627e-07,
+              2.0676067433123087e-07,
+              2.0428045368870624e-07,
+              1.0842021724855044e-19,
+              1.0,
+              0.47265625
+            ]
+          ],
+          "actual_end_distance": 2.0676067433123087e-07,
+          "all_probe_records": [
+            [
+              1.0,
+              1.0,
+              1.0,
+              2.5527897861058704,
+              2.0428045368870627e-07,
+              2.0676067433123087e-07,
+              2.0428045368870624e-07,
+              1.0842021724855044e-19,
+              1.0,
+              0.47265625
+            ]
+          ],
+          "anchor_refinement": {
+            "field_change": 2.3872474004075134e-07,
+            "field_change_to_original_reference": 0.7375241105376924,
+            "force_tolerance_scale": 0.01,
+            "iterations": 2,
+            "original_lambda": 2.552696658827701,
+            "original_reference": 3.236839808080429e-07,
+            "refined_lambda": 2.556066885555818,
+            "relative_lambda_change": 0.0013202613465497226,
+            "seconds": 0.71875
+          },
+          "case": "Case01",
+          "completed_steps": 1,
+          "final_lambda": 2.5527897861058704,
+          "first38_Double_fields_exact": true,
+          "harness_seconds": 14.732736099999999,
+          "nominal_total_projection_length": 2.0428045368870627e-07,
+          "reference_increment": 2.0428045368870627e-07,
+          "requested_steps": 1,
+          "solver_seconds": 0.49609375,
+          "status": "Solved=True",
+          "step_fraction": 1.0,
+          "total_saved_states": 40
+        },
+        {
+          "accepted_actual_length": 2.0552050034396416e-07,
+          "accepted_step_records": [
+            [
+              1.0,
+              1.0,
+              1.0,
+              2.5544283345376635,
+              1.0214022684435313e-07,
+              1.0338027349960641e-07,
+              1.0214022684447317e-07,
+              5.421010862427522e-20,
+              1.0,
+              0.46484375
+            ],
+            [
+              2.0,
+              1.0,
+              1.0,
+              2.5528094379433246,
+              1.0214022684435313e-07,
+              1.0214022684435774e-07,
+              1.0214022684435782e-07,
+              1.0842021724855044e-19,
+              0.0,
+              0.34765625
+            ]
+          ],
+          "actual_end_distance": 2.0552050034396414e-07,
+          "all_probe_records": [
+            [
+              1.0,
+              1.0,
+              1.0,
+              2.5544283345376635,
+              1.0214022684435313e-07,
+              1.0338027349960641e-07,
+              1.0214022684447317e-07,
+              5.421010862427522e-20,
+              1.0,
+              0.46484375
+            ],
+            [
+              2.0,
+              1.0,
+              1.0,
+              2.5528094379433246,
+              1.0214022684435313e-07,
+              1.0214022684435774e-07,
+              1.0214022684435782e-07,
+              1.0842021724855044e-19,
+              0.0,
+              0.34765625
+            ]
+          ],
+          "anchor_refinement": {
+            "field_change": 2.3872474004075134e-07,
+            "field_change_to_original_reference": 0.7375241105376924,
+            "force_tolerance_scale": 0.01,
+            "iterations": 2,
+            "original_lambda": 2.552696658827701,
+            "original_reference": 3.236839808080429e-07,
+            "refined_lambda": 2.556066885555818,
+            "relative_lambda_change": 0.0013202613465497226,
+            "seconds": 0.89453125
+          },
+          "case": "Case02",
+          "completed_steps": 2,
+          "final_lambda": 2.5528094379433246,
+          "first38_Double_fields_exact": true,
+          "harness_seconds": 15.543528499999999,
+          "nominal_total_projection_length": 2.0428045368870627e-07,
+          "reference_increment": 2.0428045368870627e-07,
+          "requested_steps": 2,
+          "solver_seconds": 0.90234375,
+          "status": "Solved=True",
+          "step_fraction": 0.5,
+          "total_saved_states": 41
+        },
+        {
+          "accepted_actual_length": 2.0490046206759034e-07,
+          "accepted_step_records": [
+            [
+              1.0,
+              1.0,
+              1.0,
+              2.555247608978097,
+              5.1070113422176566e-08,
+              5.169012180107383e-08,
+              5.1070113422268556e-08,
+              1.0842021724855044e-19,
+              1.0,
+              0.484375
+            ],
+            [
+              2.0,
+              1.0,
+              1.0,
+              2.55443815939101,
+              5.1070113422176566e-08,
+              5.107011342217217e-08,
+              5.1070113422172265e-08,
+              1.0842021724855044e-19,
+              0.0,
+              0.45703125
+            ],
+            [
+              3.0,
+              1.0,
+              1.0,
+              2.553628709803923,
+              5.1070113422176566e-08,
+              5.107011342217217e-08,
+              5.10701134221723e-08,
+              5.421010862427522e-20,
+              0.0,
+              0.37109375
+            ],
+            [
+              4.0,
+              1.0,
+              1.0,
+              2.552819260216836,
+              5.1070113422176566e-08,
+              5.107011342217217e-08,
+              5.10701134221723e-08,
+              5.421010862427522e-20,
+              0.0,
+              0.41015625
+            ]
+          ],
+          "actual_end_distance": 2.0490046206759047e-07,
+          "all_probe_records": [
+            [
+              1.0,
+              1.0,
+              1.0,
+              2.555247608978097,
+              5.1070113422176566e-08,
+              5.169012180107383e-08,
+              5.1070113422268556e-08,
+              1.0842021724855044e-19,
+              1.0,
+              0.484375
+            ],
+            [
+              2.0,
+              1.0,
+              1.0,
+              2.55443815939101,
+              5.1070113422176566e-08,
+              5.107011342217217e-08,
+              5.1070113422172265e-08,
+              1.0842021724855044e-19,
+              0.0,
+              0.45703125
+            ],
+            [
+              3.0,
+              1.0,
+              1.0,
+              2.553628709803923,
+              5.1070113422176566e-08,
+              5.107011342217217e-08,
+              5.10701134221723e-08,
+              5.421010862427522e-20,
+              0.0,
+              0.37109375
+            ],
+            [
+              4.0,
+              1.0,
+              1.0,
+              2.552819260216836,
+              5.1070113422176566e-08,
+              5.107011342217217e-08,
+              5.10701134221723e-08,
+              5.421010862427522e-20,
+              0.0,
+              0.41015625
+            ]
+          ],
+          "anchor_refinement": {
+            "field_change": 2.3872474004075134e-07,
+            "field_change_to_original_reference": 0.7375241105376924,
+            "force_tolerance_scale": 0.01,
+            "iterations": 2,
+            "original_lambda": 2.552696658827701,
+            "original_reference": 3.236839808080429e-07,
+            "refined_lambda": 2.556066885555818,
+            "relative_lambda_change": 0.0013202613465497226,
+            "seconds": 0.66015625
+          },
+          "case": "Case03",
+          "completed_steps": 4,
+          "final_lambda": 2.552819260216836,
+          "first38_Double_fields_exact": true,
+          "harness_seconds": 16.154113199999998,
+          "nominal_total_projection_length": 2.0428045368870627e-07,
+          "reference_increment": 2.0428045368870627e-07,
+          "requested_steps": 4,
+          "solver_seconds": 1.9453125,
+          "status": "Solved=True",
+          "step_fraction": 0.25,
+          "total_saved_states": 43
+        }
+      ],
+      "whole_goal_completed": false,
+      "working_controller_is_reserve_candidate1625": true
+    },
+    "mandatory_equilibrium_beyond_strain_limit": false,
+    "no_full_product_acceptance": true,
+    "no_new_cold_Qx225_or_Qy_result": true,
+    "no_new_confirmed_capacity": true,
+    "no_production_adoption": true,
+    "peak_qualification_is_test_fixture_only": true,
+    "primary_checks": [
+      {
+        "root": "Verify1628ASDArcReserveFull_20261129",
+        "summary": {
+          "accepted_states": 40,
+          "all3stations_checked": true,
+          "all60_equations_and6forces_primary_verified": true,
+          "capacity_confirmed": false,
+          "concrete_points": 567,
+          "last_saved_lambda": 2.5527897861058704,
+          "maximum_compression_history_utilization": 0.039037844689634615,
+          "maximum_equilibrium_error_MPa": 0.001852128665583309,
+          "maximum_saved_lambda": 3.31797634043973,
+          "maximum_steel_utilization": 0.006045366202170566,
+          "no_new_capacity_search": true,
+          "no_physical_upper_or_peak_confirmed": true,
+          "steel_points": 20,
+          "whole_goal_completed": false
+        }
+      },
+      {
+        "root": "Verify1629ASDArcReserveHalf_20261129",
+        "summary": {
+          "accepted_states": 41,
+          "all3stations_checked": true,
+          "all60_equations_and6forces_primary_verified": true,
+          "capacity_confirmed": false,
+          "concrete_points": 567,
+          "last_saved_lambda": 2.5528094379433246,
+          "maximum_compression_history_utilization": 0.039037844689634615,
+          "maximum_equilibrium_error_MPa": 0.001852128665583309,
+          "maximum_saved_lambda": 3.31797634043973,
+          "maximum_steel_utilization": 0.006045366202170566,
+          "no_new_capacity_search": true,
+          "no_physical_upper_or_peak_confirmed": true,
+          "steel_points": 20,
+          "whole_goal_completed": false
+        }
+      },
+      {
+        "root": "Verify1630ASDArcReserveQuarter_20261129",
+        "summary": {
+          "accepted_states": 43,
+          "all3stations_checked": true,
+          "all60_equations_and6forces_primary_verified": true,
+          "capacity_confirmed": false,
+          "concrete_points": 567,
+          "last_saved_lambda": 2.552819260216836,
+          "maximum_compression_history_utilization": 0.039037844689634615,
+          "maximum_equilibrium_error_MPa": 0.001852128665583309,
+          "maximum_saved_lambda": 3.31797634043973,
+          "maximum_steel_utilization": 0.006045366202170566,
+          "no_new_capacity_search": true,
+          "no_physical_upper_or_peak_confirmed": true,
+          "steel_points": 20,
+          "whole_goal_completed": false
+        }
+      }
+    ],
+    "private_qualified_book_remains": "2674306A48257CFCF8056DB575F6412970D85C0340640627259E80CDD0F4DCEC",
+    "public_SHA256": {
+      "workbook/output/RC_Section_NDM.xlsm": "1E6443C2CFDD0058FE5EA559D1D45A8E94CC5199A3ADE69149A06CD4265D8559",
+      "workbook/output/VBA_All_Code.txt": "00A1EA20420C1D01CFADB2CB9C090C1D5FC2F00239109987C0DCD5FBF63827A2"
+    },
+    "whole_goal_completed": false
+  },
+  "spatial_arc_reserve_frozen_live": {
+    "actual_plan": {
+      "all_cases_same_requested_total_length": true,
+      "cases": [
+        {
+          "folder": "Case01",
+          "inputs": {
+            "CapacityLoad.bin": "3E07D9D37019F49D6D5CD11F073A7B827780FE5DFA03E745EEE60E1303F9B1AA",
+            "CapacityRelativeTolerance.bin": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+            "CapacitySettings.bin": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+            "CaptureDetails.flag": "D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF",
+            "CaptureProgress.flag": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+            "DiagnosticQuadrature.bin": "62DB235A66EE4B7E539A316DC49E1F7D668FF00400DCFD3D91631DE482C38AC1",
+            "LocalArcOptions.bin": "D49A15334BEE6659D839BA9893254E57A6DF6C403D40D261926CBB4BEAF2B18F",
+            "MaterialContract.json": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+            "PhysicalLimits.bin": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+            "SelectedHistory.bin": "DCA5E568EA968A9DB3A02F6F9654ADDB9F44CF08AC73BD2281D84896D294963A"
+          },
+          "macro": "modTestSelectableMaterialCore.TestRunLocalSpatialArc",
+          "maximum_seconds": 90,
+          "scale": 1.0,
+          "steps": 1
+        },
+        {
+          "folder": "Case02",
+          "inputs": {
+            "CapacityLoad.bin": "3E07D9D37019F49D6D5CD11F073A7B827780FE5DFA03E745EEE60E1303F9B1AA",
+            "CapacityRelativeTolerance.bin": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+            "CapacitySettings.bin": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+            "CaptureDetails.flag": "D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF",
+            "CaptureProgress.flag": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+            "DiagnosticQuadrature.bin": "62DB235A66EE4B7E539A316DC49E1F7D668FF00400DCFD3D91631DE482C38AC1",
+            "LocalArcOptions.bin": "7A9C6506B82119A69111D8FD58CC2AF3645E81223961B1B3C9D37E09A1630EDF",
+            "MaterialContract.json": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+            "PhysicalLimits.bin": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+            "SelectedHistory.bin": "DCA5E568EA968A9DB3A02F6F9654ADDB9F44CF08AC73BD2281D84896D294963A"
+          },
+          "macro": "modTestSelectableMaterialCore.TestRunLocalSpatialArc",
+          "maximum_seconds": 90,
+          "scale": 0.5,
+          "steps": 2
+        },
+        {
+          "folder": "Case03",
+          "inputs": {
+            "CapacityLoad.bin": "3E07D9D37019F49D6D5CD11F073A7B827780FE5DFA03E745EEE60E1303F9B1AA",
+            "CapacityRelativeTolerance.bin": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+            "CapacitySettings.bin": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+            "CaptureDetails.flag": "D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF",
+            "CaptureProgress.flag": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+            "DiagnosticQuadrature.bin": "62DB235A66EE4B7E539A316DC49E1F7D668FF00400DCFD3D91631DE482C38AC1",
+            "LocalArcOptions.bin": "3C05726DE8C856EFCE6FEC1BB54023B5D4EF45DD87A4D02B70B64B25977E9B8A",
+            "MaterialContract.json": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+            "PhysicalLimits.bin": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+            "SelectedHistory.bin": "DCA5E568EA968A9DB3A02F6F9654ADDB9F44CF08AC73BD2281D84896D294963A"
+          },
+          "macro": "modTestSelectableMaterialCore.TestRunLocalSpatialArc",
+          "maximum_seconds": 90,
+          "scale": 0.25,
+          "steps": 4
+        }
+      ],
+      "expected_endpoint_paths_exact_to_test1614": true,
+      "first38states_exact": true,
+      "initial_accepted_states": 39,
+      "known_anchor_force_tolerance_scale": 0.01,
+      "no_full_product_acceptance": true,
+      "no_new_cold_capacity_search": true,
+      "no_production_adoption": true,
+      "no_working_method_change": false,
+      "numerical_activation_and_refresh_methods_from_candidate1625": true,
+      "peak_qualification_is_test_precondition_not_capacity_proof": true,
+      "scale_is_step_fraction": true,
+      "source_book_sha256": "5FDC378C847CA67BC1F3617C7E174343F547DB97E7BB7BF911814D2581A2A84B",
+      "state39_refined_before_local_arc": true,
+      "subsequent_arc_force_tolerance_scale": 0.01,
+      "verify_no_unsolicited_and_no_repeated_reserve_activation": true
+    },
+    "exec_session_id": 90282,
+    "execution_handle_confirmed_running_by_tool": false,
+    "next_action": "All cold/local/native/compile processes terminal; exact closures checked. Do not restart completed jobs.",
+    "observed_progress": {
+      "Case": "Case02",
+      "Completed": [
+        {
+          "Case": "Case01",
+          "HarnessFailure": null,
+          "HarnessSeconds": 14.732736099999999,
+          "MaximumSeconds": 90,
+          "OwnExcelAbsent": true,
+          "RequestedSteps": 1,
+          "Status": "Solved=True",
+          "StepFraction": 1.0
+        }
+      ],
+      "MaximumSeconds": 90,
+      "Scale": 0.5,
+      "Stage": "RUNNING"
+    },
+    "queue_owner": {
+      "ExactTaskRoot": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1627ASDSpatialArcReserveFrozenFix_20261129",
+      "PID": 54444,
+      "ProcessName": "powershell",
+      "StartTicksUTC": "639315466164418737"
+    },
+    "root": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1627ASDSpatialArcReserveFrozenFix_20261129",
+    "status": "TERMINAL"
+  },
+  "spatial_arc_reserve_live": {
+    "actual_plan": {
+      "cases": [
+        {
+          "exception_reason": "",
+          "folder": "FixedNMT",
+          "inputs": {
+            "CapacityLoad.bin": "F531FC116C7125BFFD7D2E51B575348CD7BDF4E9D0A25EC4E0EB9BC6860F1A44",
+            "CapacityRelativeTolerance.bin": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+            "CapacitySettings.bin": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+            "CaptureProgress.flag": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+            "DiagnosticQuadrature.bin": "68D6862E1D350C0648C86FB9CC6498729E4EA4652DEB0DC7BABC2A4FC54EF249",
+            "MaterialContract.json": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+            "PhysicalLimits.bin": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA"
+          },
+          "label": "NMT_material_proximity_regression",
+          "macro": "modTestSelectableMaterialCore.TestRunASDSpatialMainCapacity",
+          "maximum_seconds": 90
+        },
+        {
+          "exception_reason": "Заранее объявленный210-секундный регрессионный повтор Qx100, ранее завершавшегося за178.248с. Проверяется сохранность успешного пути при добавлении резерва только после исчерпания штатного продолжения. Физические входы точны; выполняющийся процесс не продлевается.",
+          "folder": "Case01",
+          "inputs": {
+            "CapacityLoad.bin": "3E07D9D37019F49D6D5CD11F073A7B827780FE5DFA03E745EEE60E1303F9B1AA",
+            "CapacityRelativeTolerance.bin": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+            "CapacitySettings.bin": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+            "CaptureDetails.flag": "D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF",
+            "CaptureProgress.flag": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+            "DiagnosticQuadrature.bin": "777A5D7F898DE9D1FC3DD5BA8F5137BE7B15BC0A06A84548B5396D41236343C6",
+            "MaterialContract.json": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+            "PhysicalLimits.bin": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA"
+          },
+          "label": "Qx100_after_exhaustion_arc_reserve_regression",
+          "macro": "modTestSelectableMaterialCore.TestRunASDSpatialMainCapacity",
+          "maximum_seconds": 210
+        }
+      ],
+      "comparison_includes_all_numeric_packets_except_elapsed": true,
+      "expected_qualified_Qx100_lambda": 3.2839244771524316,
+      "mandatory_exceeded_equilibrium": false,
+      "no_full_product_acceptance": true,
+      "no_initial_history_or_seed": true,
+      "no_production_adoption": true,
+      "source_book_sha256": "4ABFC8264A5D435EF62782811D5B4F0835071AB33FE47F6799F967BE16C60AA7",
+      "spatial_arc_only_after_ordinary_failure": true,
+      "whole_goal_completed": false
+    },
+    "exec_session_id": 37979,
+    "execution_handle_confirmed_running_by_tool": false,
+    "next_action": "All cold/local/native/compile processes terminal; exact closures checked. Do not restart completed jobs.",
+    "observed_progress": {
+      "Case": "Case01",
+      "Completed": [
+        {
+          "Case": "FixedNMT",
+          "HarnessFailure": null,
+          "HarnessSeconds": 16.6192218,
+          "Lambda": 5.202121907483978,
+          "MaximumSeconds": 90,
+          "OwnExcelAbsent": true,
+          "RelativeNMTCapacityDifference": 0.00024347010472502983,
+          "Status": "OK"
+        }
+      ],
+      "MaximumSeconds": 210,
+      "Stage": "RUNNING"
+    },
+    "queue_owner": {
+      "ExactTaskRoot": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1625ASDSpatialArcReserve_20261129",
+      "PID": 6244,
+      "StartTicksUTC": "639315461917277725"
+    },
+    "root": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1625ASDSpatialArcReserve_20261129",
+    "status": "TERMINAL"
+  },
+  "spatial_arc_reserve_regression": {
+    "closure": {
+      "AllOwnExcelAbsent": true,
+      "Completed": [
+        {
+          "Case": "FixedNMT",
+          "HarnessFailure": null,
+          "HarnessSeconds": 16.6192218,
+          "Lambda": 5.202121907483978,
+          "MaximumSeconds": 90,
+          "OwnExcelAbsent": true,
+          "RelativeNMTCapacityDifference": 0.00024347010472502983,
+          "Status": "OK"
+        },
+        {
+          "Case": "Case01",
+          "HarnessFailure": null,
+          "HarnessSeconds": 179.50492269999998,
+          "Lambda": 3.2839244771524316,
+          "MaximumSeconds": 210,
+          "OwnExcelAbsent": true,
+          "RelativeNMTCapacityDifference": null,
+          "Status": "OK"
+        }
+      ],
+      "NMTGatePassed": true,
+      "NoFullProductAcceptance": true,
+      "Stage": "TERMINAL"
+    },
+    "mandatory_equilibrium_beyond_strain_limit": false,
+    "new_reserve_activation_not_yet_numerically_verified": true,
+    "no_new_capacity_claim": true,
+    "no_production_adoption": true,
+    "original_primary_verification_applies_to_exact_unchanged_histories": true,
+    "results": [
+      {
+        "arc_reserve_not_requested": true,
+        "baseline_seconds": 16.428919999999998,
+        "case": "FixedNMT",
+        "isolated_elapsed_change_percent": 1.1583342057785995,
+        "new_seconds": 16.6192218,
+        "original_path_exact": true,
+        "packets": {
+          "MainCapacity.Operators.csv": {
+            "after_SHA256": "3A4FAB034A2A3EE4FD579D5AD9212C39B0070B079E9B6B22BC2DE3DD243452E3",
+            "before_SHA256": "3A4FAB034A2A3EE4FD579D5AD9212C39B0070B079E9B6B22BC2DE3DD243452E3",
+            "exact": true,
+            "exact_except_elapsed": null
+          },
+          "MainCapacity.bin": {
+            "after_SHA256": "FCD6ACB4D9935AEE46637D7B5CA3553B19262EF6284A25823F43432463790BE4",
+            "before_SHA256": "073A537F558AD43135FE1A26F94ABB1D54D2C39EFA1F647DC409755848531AA9",
+            "exact": null,
+            "exact_except_elapsed": true
+          },
+          "MainCapacityHistory.bin": {
+            "after_SHA256": "E06C36DFB2E8E43E34DC985B8D45F9A32AD0E568E0549CD0137008D413C3B8E2",
+            "before_SHA256": "E06C36DFB2E8E43E34DC985B8D45F9A32AD0E568E0549CD0137008D413C3B8E2",
+            "exact": true,
+            "exact_except_elapsed": null
+          },
+          "MaterialLimit.bin": {
+            "after_SHA256": "A5239FA3599280A2D04119FC3133F4B903B110D3FBA26E07C71022385DB68306",
+            "before_SHA256": "A5239FA3599280A2D04119FC3133F4B903B110D3FBA26E07C71022385DB68306",
+            "exact": true,
+            "exact_except_elapsed": null
+          }
+        },
+        "reference": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1599ASDPeakEndpointNameFix_20261129"
+      },
+      {
+        "arc_reserve_not_requested": true,
+        "baseline_seconds": 178.24791259999998,
+        "case": "Case01",
+        "isolated_elapsed_change_percent": 0.705203265308807,
+        "new_seconds": 179.50492269999998,
+        "original_path_exact": true,
+        "packets": {
+          "MainCapacity.Operators.csv": {
+            "after_SHA256": "BC011CDADEF14E742F428C6A7983E5F7312BF94CA301D7EAC3AA30A49A277227",
+            "before_SHA256": "BC011CDADEF14E742F428C6A7983E5F7312BF94CA301D7EAC3AA30A49A277227",
+            "exact": true,
+            "exact_except_elapsed": null
+          },
+          "MainCapacity.bin": {
+            "after_SHA256": "32962588CBB838EC07891AD1E1A8AF63D8A623C8EEFF5EC477CF4FFE575642BF",
+            "before_SHA256": "808C5B2D601DC588E89DA99D15840EAB659AD7CF1BCCF547AD5921795923418D",
+            "exact": null,
+            "exact_except_elapsed": true
+          },
+          "MainCapacityHistory.bin": {
+            "after_SHA256": "F09D691161EC3ABEB6FF7BBFB129E834294A480C443AD4E50E77DBE40BC78C6C",
+            "before_SHA256": "F09D691161EC3ABEB6FF7BBFB129E834294A480C443AD4E50E77DBE40BC78C6C",
+            "exact": true,
+            "exact_except_elapsed": null
+          },
+          "MaterialLimit.bin": {
+            "after_SHA256": "E1254C076360B2C7BAAD04E518DEEEA7076310566540F03D80D82BEF39B65C94",
+            "before_SHA256": "E1254C076360B2C7BAAD04E518DEEEA7076310566540F03D80D82BEF39B65C94",
+            "exact": true,
+            "exact_except_elapsed": null
+          }
+        },
+        "reference": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Regression1600ASDProximityQx100_20261129"
+      }
+    ],
+    "source_proof": {
+      "actual_components": 293,
+      "changed_components": [
+        "CCoupledDeformationContinuation"
+      ],
+      "no_full_product_acceptance": true,
+      "own_compiler_Excel_absent": true,
+      "saved_book_sha256": "4ABFC8264A5D435EF62782811D5B4F0835071AB33FE47F6799F967BE16C60AA7",
+      "unchanged_components_exact": 292,
+      "whole_goal_completed": false
+    },
+    "whole_goal_completed": false
   },
   "spatial_secant_candidate": {
     "closure": {

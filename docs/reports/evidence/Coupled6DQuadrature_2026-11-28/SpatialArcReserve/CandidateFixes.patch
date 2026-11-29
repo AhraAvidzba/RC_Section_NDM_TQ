@@ -1,0 +1,275 @@
+--- a/qualified-material-proximity/CCoupledDeformationContinuation.cls
++++ b/spatial-arc-reserve/CCoupledDeformationContinuation.cls
+@@ -104,6 +104,10 @@
+ Private mUsesTransverseControl As Boolean, mUnverifiedDecline As Boolean
+ Private mUsesFieldControl As Boolean, mFieldControlChanges As Long
+ Private mSteelControlSelected As Boolean, mSteelControlProjection() As Double ' Единственная автоматическая смена после фактического пластического нагружения.
++Private mUsesPostPeakSpatialArc As Boolean, mPostPeakArcRevision As Long
++Private mPostPeakArcTried As Boolean, mPostPeakArcStartIndex As Long, mPostPeakArcReason As String
++Private mPostPeakArcProjections As Long, mPostPeakArcPoints As Long
++Private Const POST_PEAK_ARC_EQUILIBRIUM_SCALE As Double = 0.01
+ Private mLastFieldControlRevision As Long
+ Private mLastHybridRevision As Long, mLastHybridProjection() As Double
+ Private mLastHybridTarget As Double
+@@ -172,6 +176,9 @@
+     mUsesTransverseControl = False: mUnverifiedDecline = False
+     mUsesFieldControl = False: mFieldControlChanges = 0
+     mSteelControlSelected = False: Erase mSteelControlProjection
++    mUsesPostPeakSpatialArc = False: mPostPeakArcRevision = -1
++    mPostPeakArcTried = False: mPostPeakArcStartIndex = 0: mPostPeakArcReason = vbNullString
++    mPostPeakArcProjections = 0: mPostPeakArcPoints = 0
+     mLastFieldControlRevision = -1
+     mLastHybridRevision = -1: Erase mLastHybridProjection
+     mLastHybridTarget = 0#
+@@ -263,6 +270,12 @@
+     If Not reinforcement Is Nothing Then reinforced = reinforcement.HasSteel
+     For attempt = 1 To mProbeBudget
+         hybridRecovery = False: envelopeRecovered = False: departureRecovered = False
++        If mUsesPostPeakSpatialArc Then
++            If Not RefreshPostPeakSpatialArc(history, left, current, nominal, increment, minimum) Then
++                StopSearch "Не удалось обновить пространственный резерв по точной принятой истории."
++                Exit Sub
++            End If
++        End If
+         If mProbeCount >= mProbeBudget Then Exit For
+         If mUsesEnvelopeControl And mProbeCount + 2 > mProbeBudget Then
+             StopSearch "Остатка общего бюджета недостаточно для следующего материального шага с обязательной проверкой поворота."
+@@ -274,6 +287,10 @@
+             Exit Sub
+         End If
+         If increment < minimum Then
++            If mUsesPostPeakSpatialArc Then
++                StopSearch "Пространственный резерв исчерпал различимый шаг до подтверждения материального предела."
++                Exit Sub
++            End If
+             If mUsesEnvelopeControl Then
+                 If unresolvedMaterial Then Exit For ' Наблюдавшееся пересечение предела материала нельзя обходить сменой численной координаты.
+                 If Not TryLeaveEnvelopeControl(history, left, current, nominal, increment, minimum) Then
+@@ -289,22 +306,32 @@
+                 ElseIf TryCrossPrincipalCorner(history, left, current, nominal, increment, minimum, enteredCorner) Then
+                     lastProbeFailed = False: lastNoProgress = False: smoothSteps = 0
+                 ElseIf enteredCorner Then
+-                    StopSearch "Материальный переход не удалось завершить с проверенным направлением продолжения."
+-                    Exit Sub
++                    If TryStartPostPeakSpatialArc(history, left, current, nominal, increment, minimum, _
++                            "исчерпан переход главной границы") Then
++                        lastProbeFailed = False: lastNoProgress = False: lastLoadUnresolved = False: smoothSteps = 0
++                    Else
++                        StopSearch "Материальный переход не удалось завершить с проверенным направлением продолжения."
++                        Exit Sub
++                    End If
+                 ElseIf Not TryChangePostPeakControl(history, left, current, nominal, increment, minimum, lastNoProgress) Then
+                     If Not TryChangeStalledFieldControl(history, left, current, nominal, increment, minimum) Then
+-                        If mSolver.HasPrincipalBoundaries Then Exit For
+-                        Dim enteredMaterialReserve As Boolean
+-                        If TryCrossPrincipalCorner(history, left, current, nominal, increment, minimum, enteredMaterialReserve, True) Then
+-                            lastProbeFailed = False: lastNoProgress = False: smoothSteps = 0
+-                        ElseIf enteredMaterialReserve Then
+-                            StopSearch "Материальный переход не удалось завершить с проверенным направлением продолжения."
+-                            Exit Sub
++                        If mSolver.HasPrincipalBoundaries Then
++                            If Not TryStartPostPeakSpatialArc(history, left, current, nominal, increment, minimum, _
++                                    "исчерпаны штатные пространственные меры") Then Exit For
++                            lastProbeFailed = False: lastNoProgress = False: lastLoadUnresolved = False: smoothSteps = 0
+                         Else
+-                            envelopeRecovered = TryEnvelopeRecovery(history, left, current, trial, nominal, increment, minimum)
+-                            If Not envelopeRecovered Then
+-                                If reinforced Then departureRecovered = TryRecoverEnvelopeDeparture(history, current, trial)
+-                                If Not departureRecovered Then Exit For
++                            Dim enteredMaterialReserve As Boolean
++                            If TryCrossPrincipalCorner(history, left, current, nominal, increment, minimum, enteredMaterialReserve, True) Then
++                                lastProbeFailed = False: lastNoProgress = False: smoothSteps = 0
++                            ElseIf enteredMaterialReserve Then
++                                StopSearch "Материальный переход не удалось завершить с проверенным направлением продолжения."
++                                Exit Sub
++                            Else
++                                envelopeRecovered = TryEnvelopeRecovery(history, left, current, trial, nominal, increment, minimum)
++                                If Not envelopeRecovered Then
++                                    If reinforced Then departureRecovered = TryRecoverEnvelopeDeparture(history, current, trial)
++                                    If Not departureRecovered Then Exit For
++                                End If
+                             End If
+                         End If
+                     End If
+@@ -353,6 +380,13 @@
+             If probed And Not envelopeRecovered And Not mUsesEnvelopeControl And _
+                     (mSolver.HasPrincipalBoundaries Or mFieldControlChanges > 0 Or hybridRecovery) Then
+                 probed = SpatialTrialAdvances(history, current)
++                If probed And mUsesPostPeakSpatialArc Then
++                    Dim arcCheckField() As Double, arcCheckActual() As Double, arcCheckAccepted() As Double
++                    mSolver.CopyTrial arcCheckField, arcCheckActual: arcCheckAccepted = history(current.historyIndex)
++                    If mSolver.SpatialFieldDistance(arcCheckAccepted, arcCheckField) > 3# * (trial.coordinate - current.coordinate) Then
++                        probed = False: mProbeDetails = "Пространственный шаг вышел за локальную область псевдодуги."
++                    End If
++                End If
+                 If Not probed Then mSolver.DiscardStep
+             End If
+             lastNoProgress = Not probed
+@@ -421,6 +455,7 @@
+             Dim previousMaterialUse As Double
+             If Not mReinforcement Is Nothing Then previousMaterialUse = mReinforcement.AcceptedMaterialUtilization
+             AcceptPoint history, trial
++            If mUsesPostPeakSpatialArc Then mPostPeakArcPoints = mPostPeakArcPoints + 1
+             If hybridRecovery Then mHybridRecoveredPoints = mHybridRecoveredPoints + 1
+             If designAtTrial And trial.lambda >= 1# Then mDesignHistoryIndex = trial.historyIndex
+             unresolvedMaterial = False
+@@ -439,7 +474,14 @@
+             End If
+             If smoothTrial And (mFollowingLocalPeak Or IsMaterialGrowthControl() Or UsesASDGeometricControl()) Then smoothSteps = smoothSteps + 1 Else smoothSteps = 0
+             stepCeiling = nominal
+-            If IsMaterialGrowthControl() Then
++            If mUsesPostPeakSpatialArc Then
++                increment = acceptedIncrement
++                If smoothSteps >= 2 Then
++                    nominal = GeomMax(nominal, increment)
++                    minimum = nominal * MIN_STEP_RATIO * MIN_STEP_RATIO
++                    stepCeiling = MATERIAL_STEP_GROWTH * nominal
++                End If
++            ElseIf IsMaterialGrowthControl() Then
+                 increment = acceptedIncrement ' Доверенный масштаб и следующая цель относятся к фактически принятому полю, а не к прогнозу.
+                 mMaterialMaximumStep = GeomMax(mMaterialMaximumStep, increment)
+                 If smoothSteps >= 2 Then
+@@ -452,7 +494,7 @@
+                 If smoothSteps >= 2 Then stepCeiling = POST_PEAK_STEP_RATIO * nominal
+                 If smoothSteps >= 6 Then stepCeiling = POST_PEAK_EXTENDED_RATIO * nominal
+             End If
+-            If UsesASDGeometricControl() And smoothSteps >= 2 Then _
++            If UsesASDGeometricControl() And Not mUsesPostPeakSpatialArc And smoothSteps >= 2 Then _
+                 stepCeiling = GeomMax(nominal, 0.25 * Abs(current.coordinate)) ' Относительный потолок не зависит от размерности выбранной меры.
+             If mUsesTransverseControl Then stepCeiling = TRANSVERSE_STEP_RATIO * nominal
+             If mUsesEnvelopeControl Then
+@@ -466,6 +508,7 @@
+                 increment = increment * STEP_GROWTH
+             End If
+             If selectSteel Then
++                mUsesPostPeakSpatialArc = False
+                 mProjection = steelProjection: mSteelControlProjection = steelProjection: mControlName = steelName
+                 mSteelControlSelected = True: mUsesFieldControl = True: mUsesTransverseControl = False: mUsesYieldControl = False
+                 mBranchTangentControl = False: mFieldControlChanges = mFieldControlChanges + 1
+@@ -928,7 +971,7 @@
+ ' Материальные, сдвиговые и заменённые проекции сохраняют свои контроллеры.
+ Private Function UsesASDGeometricControl() As Boolean
+     UsesASDGeometricControl = mSolver.HasPrincipalBoundaries And Not mUsesEnvelopeControl And _
+-        Not mUsesYieldControl And Not mUsesTransverseControl And (Not mUsesFieldControl Or UsesPlasticSteelControl())
++        Not mUsesYieldControl And Not mUsesTransverseControl And (Not mUsesFieldControl Or UsesPlasticSteelControl() Or mUsesPostPeakSpatialArc)
+ End Function
+ 
+ 
+@@ -1080,8 +1123,9 @@
+         Optional ByVal arcFields As Collection = Nothing, Optional ByRef initialField As Variant, _
+         Optional ByVal allowHybridRecovery As Boolean = False, Optional ByVal acceptedLambda As Double = 0#, _
+         Optional ByVal robustDeparture As Boolean = False, Optional ByVal equilibriumScale As Double = 1#) As Boolean
+-    ' Более строгий масштаб используется только при уточнении максимума; физическая модель и конечный критерий сохраняются.
++    ' Уточнение максимума и пространственная постпиковая дуга используют назначенную силовую точность без изменения материала или конечного критерия.
+     If equilibriumScale <= 0# Or equilibriumScale > 1# Then Exit Function
++    If mUsesPostPeakSpatialArc Then equilibriumScale = GeomMin(equilibriumScale, POST_PEAK_ARC_EQUILIBRIUM_SCALE)
+     Dim probeAbs As Double, probeRel As Double
+     probeAbs = mAbsTol * equilibriumScale: probeRel = mRelTol * equilibriumScale
+     If mProbeCount >= mProbeBudget Then Exit Function
+@@ -1106,6 +1150,7 @@
+     allowGuide = Not (geometricASD And mPrincipalCorners > 0 And mUsesFieldControl) And _
+         mFollowingLocalPeak And Not robustDeparture And (mFieldControlChanges > 0 Or mBranchTangentControl) And _
+         IsArray(initialField) And mProbeCount + 2 <= mProbeBudget ' Возврат после локального максимума не расходует бюджет ещё не прослеженной восходящей ветви.
++    If mUsesPostPeakSpatialArc Then allowGuide = False ' Резерв использует проверенный прямой дуговой шаг; повторная направляющая смена задачи не выполняется.
+     If robustDeparture Then recoveryReference = acceptedLambda
+     recoverSameControl = keepYieldControl And mBranchTangentControl And mFixedYieldRecoveryProbes < FIXED_YIELD_RECOVERY_LIMIT
+     solved = mSolver.TryDeformationStep(mOffset, mDirection, mProjection, point.coordinate, initialLambda, _
+@@ -1235,7 +1280,11 @@
+ ' Отказ требует дробления шага либо другой параметризации и не устанавливает физический предел сечения.
+ Private Function SpatialTrialAdvances(ByVal history As Collection, ByRef current As TBranchPoint) As Boolean
+     Dim previous() As Double, accepted() As Double, trial() As Double, resultants() As Double
+-    ReadSpatialReference history, current.historyIndex, previous
++    If mUsesPostPeakSpatialArc Then
++        previous = history(current.historyIndex - 1)
++    Else
++        ReadSpatialReference history, current.historyIndex, previous
++    End If
+     accepted = history(current.historyIndex)
+     mSolver.CopyTrial trial, resultants
+     Dim signedAdvance As Double, referenceIncrement As Double
+@@ -2103,6 +2152,10 @@
+     If mShoulderFieldPredictions > 0 Then Details = Details & "; прогнозов полей плеч: " & CStr(mShoulderFieldPredictions) & _
+         "; возвратов к исходному приближению: " & CStr(mShoulderPredictionFallbacks)
+     If mArcRecoveryTried Then Details = Details & "; вспомогательных проб псевдодуги и повтора: " & CStr(mArcRecoveryProbes)
++    If mPostPeakArcProjections > 0 Then Details = Details & "; проекций пространственной постпиковой дуги: " & CStr(mPostPeakArcProjections) & _
++        "; принято дуговых полей: " & CStr(mPostPeakArcPoints) & "; масштаб силового допуска дуги: " & CStr(POST_PEAK_ARC_EQUILIBRIUM_SCALE)
++    If mPostPeakArcTried Then Details = Details & "; пространственный резерв запрошен: " & CStr(mPostPeakArcTried) & _
++        "; индекс начала резерва: " & CStr(mPostPeakArcStartIndex) & "; причина включения: " & mPostPeakArcReason
+     If Len(mPeakVerificationDetails) > 0 Then Details = Details & " | Проверка максимума: " & mPeakVerificationDetails & "; последняя проба плеча: " & mProbeDetails
+     If Len(mMaterialEventDetails) > 0 Then Details = Details & " | " & mMaterialEventDetails
+     If Len(mProbeDetails) > 0 Then Details = Details & " | Последняя неудачная проба: " & mProbeDetails
+@@ -2250,6 +2303,7 @@
+ ' Первые четыре координаты общего поля — средняя продольная деформация, две приведённые кривизны и приведённое закручивание.
+ Private Function KeepsASDGradientControl() As Boolean
+     Dim component As Long
++    If mUsesPostPeakSpatialArc Then KeepsASDGradientControl = True: Exit Function
+     If mPrincipalCorners > 0 And mUsesFieldControl And mSolver.HasPrincipalBoundaries And mSolver.SupportsHybridRecovery Then
+         If Not mUsesEnvelopeControl And Not mUsesYieldControl Then
+             For component = 1 To mSolver.PhysicalDegreeCount
+@@ -2409,4 +2463,65 @@
+     TestPeakAboveEndpoints = PeakAboveEndpoints(left, point, right)
+ End Function
+ 
+-
++' Однократно подключает резерв после исчерпания штатного шага или перехода главной границы.
++' Общий бюджет проб сохраняется; контроль материала и подтверждение максимума не заменяются.
++Private Function TryStartPostPeakSpatialArc(ByVal history As Collection, ByRef left As TBranchPoint, ByRef current As TBranchPoint, _
++        ByRef nominal As Double, ByRef increment As Double, ByRef minimum As Double, ByVal reason As String) As Boolean
++    If mPostPeakArcTried Or Not mSolver.HasPrincipalBoundaries Then Exit Function
++    If mUsesEnvelopeControl Or mUsesYieldControl Or mSteelControlSelected Then Exit Function
++    If Not mFollowingLocalPeak Or mLocalPeak <= 0# Then Exit Function
++    If mLocalPeakAccuracy > mSearchAccuracy.PeakTolerance(mLocalPeak) Then Exit Function
++    If mProbeCount >= mProbeBudget Then Exit Function
++    mPostPeakArcTried = True
++    If Not RefreshPostPeakSpatialArc(history, left, current, nominal, increment, minimum) Then Exit Function
++    mPostPeakArcStartIndex = current.historyIndex: mPostPeakArcReason = reason
++    TryStartPostPeakSpatialArc = True
++End Function
++
++' Строит локальную псевдодугу по двум последним принятым пространственным полям после проверенного ASD-максимума.
++' Проекция обновляется только с принятой ревизией; пластическая или материальная мера имеет приоритет.
++Private Function RefreshPostPeakSpatialArc(ByVal history As Collection, ByRef left As TBranchPoint, ByRef current As TBranchPoint, _
++        ByRef nominal As Double, ByRef increment As Double, ByRef minimum As Double) As Boolean
++    If Not mSolver.HasPrincipalBoundaries Or mUsesEnvelopeControl Or mUsesYieldControl Or mSteelControlSelected Then
++        mUsesPostPeakSpatialArc = False
++        Exit Function
++    End If
++    If Not mUsesPostPeakSpatialArc Then
++        If Not mPostPeakArcTried Then Exit Function
++        If Not mFollowingLocalPeak Or mLocalPeak <= 0# Then Exit Function
++        If mLocalPeakAccuracy > mSearchAccuracy.PeakTolerance(mLocalPeak) Then Exit Function
++    ElseIf mPostPeakArcRevision = mSolver.AcceptedRevision Then
++        RefreshPostPeakSpatialArc = True
++        Exit Function
++    End If
++    If history Is Nothing Or mTrace Is Nothing Then Exit Function
++    If history.count < 2 Or current.historyIndex <> history.count Or mTrace.count <> history.count Then Exit Function
++    Dim before() As Double, after() As Double, accepted() As Double, movement() As Double, projection() As Double
++    Dim coordinate As Double, spacing As Double, degree As Long, fraction As Double, previousFactor As Double, currentFactor As Double
++    before = history(history.count - 1): after = history(history.count): mSolver.CopyAccepted accepted
++    If UBound(after) <> UBound(accepted) Then Exit Function
++    ReDim movement(1 To UBound(after))
++    For degree = 1 To UBound(after)
++        If after(degree) <> accepted(degree) Then Exit Function
++        movement(degree) = after(degree) - before(degree)
++    Next degree
++    mTrace.ReadPoint history.count - 1, fraction, previousFactor
++    If fraction <> 1# Then Exit Function
++    mTrace.ReadPoint history.count, fraction, currentFactor
++    If fraction <> 1# Or currentFactor <> current.lambda Then Exit Function
++    If Not mSolver.SelectSpatialDirectionControl(before, after, movement, projection, coordinate, spacing) Then Exit Function
++    If Not mUsesPostPeakSpatialArc Then
++        nominal = spacing: increment = 0.5 * spacing: minimum = increment * MIN_STEP_RATIO
++        mFieldControlChanges = mFieldControlChanges + 1
++    End If
++    mProjection = projection
++    mUsesPostPeakSpatialArc = True: mUsesFieldControl = True: mUsesTransverseControl = False: mBranchTangentControl = False
++    mControlName = "пространственная псевдодуга после исчерпания штатного продолжения ASD"
++    left.historyIndex = history.count - 1: left.lambda = previousFactor
++    left.uncertainty = LoadResolution(previousFactor) ' История хранит точные поля и нагрузки; отсутствующая оценка прошлого решения заменяется консервативным разрешением.
++    left.coordinate = coordinate - spacing: current.coordinate = coordinate
++    mPostPeakArcRevision = mSolver.AcceptedRevision: mPostPeakArcProjections = mPostPeakArcProjections + 1
++    RefreshPostPeakSpatialArc = True
++End Function
++
++
