@@ -1,0 +1,710 @@
+--- a/stop-comments-and300s/CCapacityResult
++++ b/stop-comments-and300s/CCapacityResult
+@@ -683,3 +683,13 @@
+ 
+ 
+ 
++
++' Записывает короткую фактическую причину остановки до замораживания результата; подробности остаются в диагностике.
++Friend Sub StoreCoupledStopComment(ByVal comment As String)
++    AssertWritable
++    If Len(mResultMeta.ResultComment) > 0 Then mResultMeta.diagnosticDetails = mResultMeta.diagnosticDetails & _
++        " | Подробность результата: " & mResultMeta.ResultComment
++    mResultMeta.ResultComment = comment
++End Sub
++
++
+--- a/stop-comments-and300s/CCoupledDeformationContinuation
++++ b/stop-comments-and300s/CCoupledDeformationContinuation
+@@ -78,7 +78,7 @@
+ Private mMaterialEventPoint As Long, mMaterialEventDetails As String
+ Private mMaterialKind As ECoupledPhysicalLimitKind, mMaterialEventKind As ECoupledPhysicalLimitKind
+ Private mMaterialProximityReached As Boolean, mMaterialProximityDetails As String
+-Private mFirstPeakDropReached As Boolean
++Private mFirstPeakDropReached As Boolean, mFirstPeakActualDrop As Double
+ Private mProbeCount As Long
+ Private mYieldRecoveryProbes As Long, mYieldRecoveredPoints As Long
+ Private mSpatialReversalsRejected As Long
+@@ -158,7 +158,7 @@
+     mMaterialEventPoint = 0: mMaterialEventDetails = vbNullString
+     mMaterialKind = cplNone: mMaterialEventKind = cplNone
+     mMaterialProximityReached = False: mMaterialProximityDetails = vbNullString
+-    mFirstPeakDropReached = False
++    mFirstPeakDropReached = False: mFirstPeakActualDrop = 0#
+     mYieldRecoveryProbes = 0: mYieldRecoveredPoints = 0: mFixedYieldRecoveryProbes = 0
+     mSpatialReversalsRejected = 0
+     mPrincipalCornerProbes = 0: mPrincipalCorners = 0: mHasCornerReference = False
+@@ -2108,10 +2108,20 @@
+ 
+ ' Сохраняет численную неопределённость и достигнутую допустимую нагрузку.
+ Private Sub StopSearch(ByVal reason As String)
+-    If mLocalPeak > 0# Then reason = "Подтверждён локальный максимум при lambda = " & format$(mLocalPeak, "0.000000") & _
+-        ". Предельное состояние железобетонного сечения не установлено. " & reason
+-    If mBestLambda > 0# Then reason = reason & " Допустимое равновесие подтверждено до lambda = " & format$(mBestLambda, "0.000000") & "."
+-    mMeta.SetResult rsNumericalFailure, rcNumericalFailure, rkCapacity, reason, Details()
++    Dim stopCause As String: stopCause = "NumFail"
++    If mProbeCount >= mProbeBudget Then stopCause = "Лимит проб"
++    If mSolver.WallTimeExpired Then stopCause = "Лимит " & CStr(mSolver.WallTimeLimitSeconds) & " с"
++    Dim passedPeak As Boolean, verifiedPeak As Boolean, nearMaterial As Boolean
++    passedPeak = (mLocalPeak > 0#)
++    If Not mVerifiedPeakFields Is Nothing Then
++        passedPeak = True
++        verifiedPeak = (mVerifiedPeakAccuracy <= mSearchAccuracy.PeakTolerance(mVerifiedPeak.lambda))
++    End If
++    If Not mReinforcement Is Nothing Then nearMaterial = mSearchAccuracy.IsMaterialStrainLocalized(mReinforcement.AcceptedMaterialUtilization)
++    Dim comment As String
++    comment = mSearchAccuracy.UnfinishedComment(stopCause, passedPeak, CurrentBranchDescending(), verifiedPeak, nearMaterial)
++    mMeta.SetResult rsNumericalFailure, rcNumericalFailure, rkCapacity, comment, _
++        Details() & " | Причина остановки: " & reason
+ End Sub
+ 
+ ' Записывает выбранную управляемую величину и область проверенной ветви.
+@@ -2542,7 +2552,7 @@
+     If Not mSearchAccuracy.HasRequiredPeakDrop(mVerifiedPeak.lambda, mVerifiedPeakAccuracy, current.lambda, followingUncertainty) Then Exit Function
+     Dim followingFactor As Double: followingFactor = current.lambda
+     If Not CompleteVerifiedPeak(history, current.historyIndex, followingFactor + followingUncertainty) Then Exit Function
+-    mFirstPeakDropReached = True
++    mFirstPeakDropReached = True: mFirstPeakActualDrop = 100# * (1# - followingFactor / mPeak.lambda)
+     mMeta.ResultComment = "Подтверждён первый максимум и заданный спад нагрузки после него."
+     mMeta.diagnosticDetails = mMeta.diagnosticDetails & "; требуемый спад lambda, %: " & CStr(mSearchAccuracy.PeakDropPercent) & _
+         "; фактический спад lambda, %: " & CStr(100# * (1# - followingFactor / mPeak.lambda)) & _
+@@ -2556,3 +2566,28 @@
+ End Property
+ 
+ 
++
++
++' Восстанавливает короткую причину после прерывания внешним общим бюджетом; принятая история не изменяется.
++Friend Sub RecordInterruptedSearch(ByVal interruptionDetails As String)
++    StopSearch interruptionDetails
++    ' Истёкший бюджет не позволяет повторно вызывать наблюдатель; внешний слой сохраняет уже принятые поля.
++End Sub
++
++' Определяет стадию по последним принятым нагрузкам, не подменяя фактическое направление самим наличием пика.
++Private Function CurrentBranchDescending() As Boolean
++    If mTrace Is Nothing Then Exit Function
++    If mTrace.count < 2 Then Exit Function
++    Dim beforeFraction As Double, afterFraction As Double, beforeFactor As Double, afterFactor As Double
++    mTrace.ReadPoint mTrace.count - 1, beforeFraction, beforeFactor
++    mTrace.ReadPoint mTrace.count, afterFraction, afterFactor
++    If beforeFraction <> 1# Or afterFraction <> 1# Then Exit Function
++    CurrentBranchDescending = (afterFactor < beforeFactor - LoadResolution(beforeFactor))
++End Function
++
++' Возвращает фактический спад для успешного инженерного завершения; это не деформация разрушения.
++Friend Property Get FirstPeakActualDropPercent() As Double
++    FirstPeakActualDropPercent = mFirstPeakActualDrop
++End Property
++
++
+--- a/stop-comments-and300s/CCoupledLoadContinuation
++++ b/stop-comments-and300s/CCoupledLoadContinuation
+@@ -36,6 +36,7 @@
+ Private mAbsoluteTolerance As Double, mRelativeTolerance As Double
+ Private mRejected As Long, mAccepted As Long, mAttempts As Long
+ Private mMeta As CResultMeta
++Private mActiveDeformation As CCoupledDeformationContinuation
+ Private mAcceptedFields As Collection ' Копии полей принятых шагов для восстановления истории в точках вывода.
+ Private mAcceptedTrace As CCoupledLoadTrace
+ Private mDirectSteel As CCoupledReinforcedResponse ' Чтение границы стали на точной силовой цели.
+@@ -149,6 +150,7 @@
+     If mMeta.internalStatus <> rsNumericalFailure Or mMeta.resultCode = rcSearchBoundReached Then Exit Function
+     If mHasMaterialLimit Or Not HasAcceptedVariableState Or SavedFieldCount < 2 Or PreviousAcceptedLambda >= mLambda Then Exit Function
+     Dim controlled As New CCoupledDeformationContinuation
++    Set mActiveDeformation = controlled
+     controlled.trace mSolver, mReinforcement, mOffset, mDirection, mAcceptedFields, _
+         PreviousAcceptedLambda, mLambda, mResultants, maximumLambda, mLimitTolerance, mMaxIterations, mAbsoluteTolerance, mRelativeTolerance, mAcceptedTrace, progress, mSearchAccuracy
+     controlled.ReportAcceptedProgress
+@@ -766,3 +768,10 @@
+ End Sub
+ 
+ 
++
++' Сохраняет доступ к начатому деформационному поиску при прерывании, до нормального возврата функции.
++Friend Property Get ActiveDeformation() As CCoupledDeformationContinuation
++    Set ActiveDeformation = mActiveDeformation
++End Property
++
++
+--- a/stop-comments-and300s/CCoupledNewtonSolver
++++ b/stop-comments-and300s/CCoupledNewtonSolver
+@@ -4396,3 +4396,15 @@
+ 
+ 
+ 
++
++' Передаёт причину прерывания без изменения текущего бюджета или принятых материалов.
++Friend Property Get WallTimeExpired() As Boolean
++    If Not mWallBudget Is Nothing Then WallTimeExpired = mWallBudget.IsExpired
++End Property
++
++' Передаёт фактический срок текущей расчётной операции для диагностики остановки.
++Friend Property Get WallTimeLimitSeconds() As Double
++    If Not mWallBudget Is Nothing Then WallTimeLimitSeconds = mWallBudget.MaximumSeconds
++End Property
++
++
+--- a/stop-comments-and300s/CCoupledSearchAccuracy
++++ b/stop-comments-and300s/CCoupledSearchAccuracy
+@@ -19,11 +19,12 @@
+ Private mAbsolute As Double, mRelative As Double, mInitialized As Boolean
+ Private mMaterialStrainRelative As Double
+ Private mStopAfterFirstPeak As Boolean, mPeakDropFraction As Double
++Private mFullBranchSeconds As Double
+ 
+ ' Фиксирует параметры один раз; относительный режим должен быть задан явно.
+ Friend Sub Initialize(ByVal absoluteTolerance As Double, Optional ByVal relativeTolerance As Double = 0#, _
+         Optional ByVal MaterialStrainRelativeTolerance As Double = 0.01, _
+-        Optional ByVal stopAtFirstPeak As Boolean = False, Optional ByVal requiredDropPercent As Double = 5#)
++        Optional ByVal stopAtFirstPeak As Boolean = False, Optional ByVal requiredDropPercent As Double = 5#, Optional ByVal fullBranchSeconds As Double = 240#)
+     If mInitialized Then Err.Raise 5, "CCoupledSearchAccuracy", "Параметры точности уже заданы. Создайте отдельную политику для другого расчёта."
+     If Not IsFiniteNumber(absoluteTolerance) Or Not IsFiniteNumber(relativeTolerance) Then _
+         Err.Raise 5, "CCoupledSearchAccuracy", "Допуски поиска должны быть конечными числами."
+@@ -35,6 +36,11 @@
+         If Not IsFiniteNumber(requiredDropPercent) Or requiredDropPercent <= 0# Or requiredDropPercent >= 100# Then _
+             Err.Raise 5, "CCoupledSearchAccuracy", "Процент спада после пика должен быть больше нуля и меньше100."
+         mPeakDropFraction = requiredDropPercent / 100#
++    End If
++    If Not stopAtFirstPeak Then
++        If Not IsFiniteNumber(fullBranchSeconds) Or fullBranchSeconds <= 0# Or fullBranchSeconds > 300# Then _
++            Err.Raise 5, "CCoupledSearchAccuracy", "Предел времени полного поиска должен быть положительным и не больше300с."
++        mFullBranchSeconds = fullBranchSeconds
+     End If
+     mStopAfterFirstPeak = stopAtFirstPeak
+     mMaterialStrainRelative = MaterialStrainRelativeTolerance
+@@ -138,7 +144,7 @@
+ ' Ограничивает общий новый поиск, включая уточнения и повторные попытки.
+ Friend Property Get MaximumSearchSeconds() As Double
+     RequireInitialized
+-    If mStopAfterFirstPeak Then MaximumSearchSeconds = 120# Else MaximumSearchSeconds = 240#
++    If mStopAfterFirstPeak Then MaximumSearchSeconds = 120# Else MaximumSearchSeconds = mFullBranchSeconds
+ End Property
+ 
+ ' Подтверждает заданный спад только при разделённых интервалах неопределённости пика и следующего равновесия.
+@@ -158,3 +164,26 @@
+ End Function
+ 
+ 
++
++
++' Формирует короткую причину неподтверждённого предела, отделяя цель поиска от технической диагностики.
++Friend Function UnfinishedComment(ByVal stopCause As String, ByVal passedPeak As Boolean, ByVal descending As Boolean, _
++        ByVal verifiedPeak As Boolean, Optional ByVal nearMaterial As Boolean = False) As String
++    RequireInitialized
++    Dim stage As String, goal As String
++    If descending Then
++        stage = " на нисходящей ветви"
++    ElseIf passedPeak Then
++        stage = " после пика"
++    End If
++    If mStopAfterFirstPeak Then
++        If verifiedPeak Then goal = "спад " & CStr(PeakDropPercent) & "% не достигнут" Else goal = "пик не подтверждён"
++    ElseIf nearMaterial Then
++        goal = "граница деформаций не уточнена"
++    Else
++        goal = "предел деформаций не достигнут"
++    End If
++    UnfinishedComment = stopCause & stage & ": " & goal & "."
++End Function
++
++
+--- a/stop-comments-and300s/CCoupledSectionAnalysis
++++ b/stop-comments-and300s/CCoupledSectionAnalysis
+@@ -35,6 +35,7 @@
+ Private mAutomaticIntegration As Boolean, mAutomaticActive As Boolean, mAutomaticMaximumSeconds As Double
+ Private mAutomaticBudget As CCoupledWallBudget, mAutomaticObserver As CCoupledQuadratureProgress
+ Private mCapacityBudget As CCoupledWallBudget, mCapacityStopAfterPeak As Boolean, mCapacityPeakDropPercent As Double
++Private mCapacityActiveBranch As CCoupledLoadContinuation, mCapacityPolicy As CCoupledSearchAccuracy, mCapacityFullSeconds As Double
+ Private mAutomaticGuide As CCoupledIntegrationGuide, mAutomaticPath As CLoadPathVector
+ Private mAutomaticLastFields As Collection, mAutomaticLastTrace As CCoupledLoadTrace
+ Private mAutomaticRebuilds As Long, mAutomaticChecks As Long, mAutomaticRatio As Double, mAutomaticVerified As Boolean
+@@ -259,7 +260,8 @@
+     End If
+ 
+     Dim accuracyPolicy As New CCoupledSearchAccuracy
+-    accuracyPolicy.Initialize lambdaTolerance, relativeLambdaTolerance, stopAtFirstPeak:=mCapacityStopAfterPeak, requiredDropPercent:=mCapacityPeakDropPercent
++    accuracyPolicy.Initialize lambdaTolerance, relativeLambdaTolerance, stopAtFirstPeak:=mCapacityStopAfterPeak, _
++        requiredDropPercent:=mCapacityPeakDropPercent, fullBranchSeconds:=mCapacityPolicy.MaximumSearchSeconds
+     Dim path As CLoadPathVector
+     Set path = BuildPath(loads, loadPath, reason)
+     If Len(reason) > 0 Then
+@@ -280,6 +282,7 @@
+     Set solver = CreateNewtonSolver(response, fc, ft, models)
+     branch.Initialize solver, path, INITIAL_STEPS, STEP_ATTEMPTS, maxIterations, STRESS_TOLERANCE, RELATIVE_TOLERANCE, True
+     If mAutomaticActive Then branch.SetProgressObserver activeProgress
++    Set mCapacityActiveBranch = branch
+     branch.TraceMaterialLimit response, initialLambda, maximumLambda, lambdaTolerance, preferDeformationOnStall:=True, preferDeformationAfterInitial:=mCalibratedASD, normalizeInitialStep:=normalizeInitialStep, searchAccuracy:=accuracyPolicy
+     Set acceptedTrace = branch.SavedTrace
+     If Not activeProgress Is Nothing Then Set AcceptedFields = branch.AcceptedFields
+@@ -311,6 +314,16 @@
+                 Dim firstPeakDrop As Double
+                 If controlled.FirstPeakDropReached Then firstPeakDrop = accuracyPolicy.PeakDropPercent
+                 capacity.InitializeCoupledPeak peak, accuracy, designVerified, ultimate, loadPath, meta.diagnosticDetails, firstPeakDrop
++                If capacity.ResultMeta.internalStatus = rsNumericalFailure Then
++                    capacity.StoreCoupledStopComment "Пик не отделён от заданной нагрузки."
++                ElseIf controlled.FirstPeakDropReached Then
++                    capacity.StoreCoupledStopComment "Первый пик: спад " & format$(controlled.FirstPeakActualDropPercent, "0.00") & _
++                        "% (порог " & CStr(firstPeakDrop) & "%)."
++                ElseIf controlled.MaterialEventKind <> cplNone Then
++                    capacity.StoreCoupledStopComment "Пик ветви; " & LCase$(ShortMaterialStop(controlled.MaterialEventPoint, controlled.MaterialEventKind))
++                Else
++                    capacity.StoreCoupledStopComment "Подтверждён максимум нагрузки."
++                End If
+                 controlled.CopyLimitState limitHistory, actual
+                 SaveCapacityFields capacity, solver, spec, limitHistory, response, concrete, models, limitTarget, actual, fc, ft
+                 ReportAcceptedProgress activeProgress, limitHistory, acceptedTrace, capacity.ResultMeta
+@@ -334,6 +347,11 @@
+             Dim limitDesignVerified As Boolean: limitDesignVerified = True
+             If Not controlled Is Nothing Then limitDesignVerified = controlled.DesignLoadVerified
+             capacity.InitializeCoupledLimit low, ultimate, loadPath, reason, Nothing, meta.diagnosticDetails, transverseLimit, criticalKind, response.HasConcreteLimits, limitDesignVerified
++            If capacity.ResultMeta.internalStatus = rsNumericalFailure Then
++                capacity.StoreCoupledStopComment "Предел не отделён от заданной нагрузки."
++            Else
++                capacity.StoreCoupledStopComment ShortMaterialStop(criticalPoint, criticalKind)
++            End If
+             If controlled Is Nothing Then
+                 branch.CopyLimitState limitHistory, actual
+             Else
+@@ -1064,9 +1082,15 @@
+ 
+ ' Возвращает неподтверждённую точность как вычислительный результат, не выдавая дискретный предел за проверенную несущую способность.
+ Private Function UnresolvedAutomaticCapacity(ByVal loadPath As String, ByVal reason As String) As CCapacityResult
++    If Not mCapacityBudget Is Nothing Then
++        If mCapacityBudget.IsExpired Then
++            Set UnresolvedAutomaticCapacity = InterruptedCapacity(loadPath, reason, mAutomaticLastTrace)
++            Exit Function
++        End If
++    End If
+     Dim meta As New CResultMeta, result As New CCapacityResult
+-    meta.SetSolverFailure sfcNumericalFailure, rkCapacity, "Точность автоматического интегрирования не подтверждена. " & reason, True
+-    meta.diagnosticDetails = AutomaticIntegrationDetails
++    meta.SetSolverFailure sfcNumericalFailure, rkCapacity, "Точность квадратуры не подтверждена.", True
++    meta.diagnosticDetails = AutomaticIntegrationDetails & " | Причина остановки: " & reason
+     result.InitializeCoupledUnresolved meta, loadPath
+     Set UnresolvedAutomaticCapacity = result
+ End Function
+@@ -1152,14 +1176,68 @@
+ 
+ 
+ ' Фиксирует критерий остановки перед расчётом без обращения к Excel; процент используется только при включённом режиме.
+-Friend Sub ConfigureCapacityTermination(ByVal stopAtFirstPeak As Boolean, Optional ByVal requiredDropPercent As Double = 5#)
++Friend Sub ConfigureCapacityTermination(ByVal stopAtFirstPeak As Boolean, Optional ByVal requiredDropPercent As Double = 5#, Optional ByVal fullBranchSeconds As Double = 240#)
+     Dim policy As New CCoupledSearchAccuracy
+-    policy.Initialize 0.1, stopAtFirstPeak:=stopAtFirstPeak, requiredDropPercent:=requiredDropPercent
++    policy.Initialize 0.1, stopAtFirstPeak:=stopAtFirstPeak, requiredDropPercent:=requiredDropPercent, fullBranchSeconds:=fullBranchSeconds
++    mCapacityFullSeconds = policy.MaximumSearchSeconds
+     mCapacityStopAfterPeak = stopAtFirstPeak
+     If stopAtFirstPeak Then mCapacityPeakDropPercent = policy.PeakDropPercent Else mCapacityPeakDropPercent = 0#
+ End Sub
+ 
+ ' Выполняет один полный поиск с общим неизменяемым бюджетом всех повторов, квадратур и материальных шагов.
++
++
++
++
++
++' Возвращает физический вид активного деформационного ограничения без численных подробностей.
++Private Function ShortMaterialStop(ByVal point As Long, ByVal kind As ECoupledPhysicalLimitKind) As String
++    Select Case kind
++        Case cplSteel
++            If mOperators.TransverseGroupAt(point) > 0 Then
++                ShortMaterialStop = "Предел деформации хомута."
++            Else
++                ShortMaterialStop = "Предел деформации продольной арматуры."
++            End If
++        Case cplConcreteCompression: ShortMaterialStop = "Предел деформации бетона при сжатии."
++        Case cplConcreteTension: ShortMaterialStop = "Предел деформации бетона при растяжении."
++        Case Else: ShortMaterialStop = "Предельная деформация подтверждена."
++    End Select
++End Function
++
++' Сохраняет состояние незавершённой ветви и её фактическую стадию при прерывании, включая общий лимит времени.
++Private Function InterruptedCapacity(ByVal loadPath As String, ByVal interruptionDetails As String, _
++        ByRef interruptionTrace As CCoupledLoadTrace) As CCapacityResult
++    Dim interruptedResult As New CCapacityResult, interruptedMeta As CResultMeta, interruptedControl As CCoupledDeformationContinuation
++    Dim lowerFactor As Double: lowerFactor = -1#
++    If Not mCapacityActiveBranch Is Nothing Then Set interruptedControl = mCapacityActiveBranch.ActiveDeformation
++    If Not interruptedControl Is Nothing Then
++        interruptedControl.RecordInterruptedSearch interruptionDetails
++        Set interruptedMeta = interruptedControl.ResultMeta
++        Set interruptionTrace = interruptedControl.SavedTrace
++        lowerFactor = interruptedControl.BestAdmissibleLambda
++        Dim interruptedFields As Collection, interruptedActual() As Double
++        interruptedControl.CopyLimitState interruptedFields, interruptedActual
++        KeepAutomaticHistory interruptedFields, interruptionTrace
++    Else
++        Dim stopCause As String: stopCause = "NumFail"
++        If Not mCapacityBudget Is Nothing Then
++            If mCapacityBudget.IsExpired Then stopCause = "Лимит " & CStr(mCapacityBudget.MaximumSeconds) & " с"
++        End If
++        Set interruptedMeta = New CResultMeta
++        interruptedMeta.SetSolverFailure sfcNumericalFailure, rkCapacity, _
++            mCapacityPolicy.UnfinishedComment(stopCause, False, False, False), True
++        interruptedMeta.diagnosticDetails = interruptionDetails
++        If Not mCapacityActiveBranch Is Nothing Then
++            Set interruptionTrace = mCapacityActiveBranch.SavedTrace
++            If mCapacityActiveBranch.HasAcceptedVariableState Then lowerFactor = mCapacityActiveBranch.acceptedLambda
++        End If
++    End If
++    interruptedResult.InitializeCoupledUnresolved interruptedMeta, loadPath, lowerFactor
++    Set InterruptedCapacity = interruptedResult
++End Function
++
++' Выполняет полный поиск с общим неизменяемым бюджетом, сохраняя причину и стадию прерывания.
+ Friend Function SolveCapacity(ByVal loads As CSectionLoadState, ByVal loadPath As String, _
+         ByVal spec As CMaterialModelSpec, ByVal initialLambda As Double, ByVal maximumLambda As Double, _
+         ByVal lambdaTolerance As Double, ByVal maxIterations As Long, _
+@@ -1168,17 +1246,32 @@
+         Optional ByVal relativeLambdaTolerance As Double = 0#) As CCapacityResult
+     If Not mCapacityBudget Is Nothing Then Err.Raise 5, "CCoupledSectionAnalysis", "Поиск предела не допускает вложенного запуска."
+     On Error GoTo Failed
+-    Dim policy As New CCoupledSearchAccuracy
+-    policy.Initialize lambdaTolerance, relativeLambdaTolerance, stopAtFirstPeak:=mCapacityStopAfterPeak, requiredDropPercent:=mCapacityPeakDropPercent
++    Set mCapacityActiveBranch = Nothing: Set mCapacityPolicy = Nothing
++    Dim policy As New CCoupledSearchAccuracy, fullSeconds As Double
++    fullSeconds = mCapacityFullSeconds: If fullSeconds = 0# Then fullSeconds = 240#
++    policy.Initialize lambdaTolerance, relativeLambdaTolerance, stopAtFirstPeak:=mCapacityStopAfterPeak, _
++        requiredDropPercent:=mCapacityPeakDropPercent, fullBranchSeconds:=fullSeconds
++    Set mCapacityPolicy = policy
+     Set mCapacityBudget = New CCoupledWallBudget: mCapacityBudget.Initialize policy.MaximumSearchSeconds
+     Set SolveCapacity = SolveCapacityCore(loads, loadPath, spec, initialLambda, maximumLambda, lambdaTolerance, maxIterations, _
+         acceptedTrace, progress, relativeLambdaTolerance)
+-    Set mCapacityBudget = Nothing
++    Set mCapacityBudget = Nothing: Set mCapacityActiveBranch = Nothing: Set mCapacityPolicy = Nothing
+     Exit Function
+ Failed:
+-    Dim capacityFailure As String: capacityFailure = Err.description: Err.Clear
+-    Set SolveCapacity = UnresolvedAutomaticCapacity(loadPath, capacityFailure)
+-    Set mCapacityBudget = Nothing
+-End Function
+-
+-
++    Dim capacityFailure As String, capacityFailureSource As String, capacityFailureNumber As Long
++    capacityFailure = Err.description: capacityFailureSource = Err.source: capacityFailureNumber = Err.number: Err.Clear
++    If capacityFailureNumber = 18 Then
++        Set mCapacityBudget = Nothing: Set mCapacityActiveBranch = Nothing: Set mCapacityPolicy = Nothing
++        Err.Raise capacityFailureNumber, capacityFailureSource, capacityFailure
++    End If
++    If mCapacityPolicy Is Nothing Then
++        Dim invalidCapacity As New CCapacityResult
++        invalidCapacity.InitializeUnsupportedConfiguration capacityFailure
++        Set SolveCapacity = invalidCapacity
++    Else
++        Set SolveCapacity = InterruptedCapacity(loadPath, capacityFailure, acceptedTrace)
++    End If
++    Set mCapacityBudget = Nothing: Set mCapacityActiveBranch = Nothing: Set mCapacityPolicy = Nothing
++End Function
++
++
+--- a/stop-comments-and300s/CCoupledWallBudget
++++ b/stop-comments-and300s/CCoupledWallBudget
+@@ -17,11 +17,11 @@
+ Private mReady As Boolean, mStart As Double, mSeconds As Double
+ 
+ ' Фиксирует общий предел один раз; уже начатая операция не продлевается.
+-Friend Sub Initialize(ByVal maximumSeconds As Double)
++Friend Sub Initialize(ByVal MaximumSeconds As Double)
+     If mReady Then Err.Raise 5, "CCoupledWallBudget", "Начатый бюджет времени не изменяется."
+-    If maximumSeconds <> maximumSeconds Then Err.Raise 5, "CCoupledWallBudget", "Предел времени содержит неопределённое число."
+-    If maximumSeconds <= 0# Or maximumSeconds >= 86400# Then Err.Raise 5, "CCoupledWallBudget", "Предел времени должен быть положительным и меньше суток."
+-    mStart = Timer: mSeconds = maximumSeconds: mReady = True
++    If MaximumSeconds <> MaximumSeconds Then Err.Raise 5, "CCoupledWallBudget", "Предел времени содержит неопределённое число."
++    If MaximumSeconds <= 0# Or MaximumSeconds >= 86400# Then Err.Raise 5, "CCoupledWallBudget", "Предел времени должен быть положительным и меньше суток."
++    mStart = Timer: mSeconds = MaximumSeconds: mReady = True
+ End Sub
+ 
+ ' Возвращает фактическую длительность без округления и переустановки начала.
+@@ -38,3 +38,16 @@
+ End Sub
+ 
+ 
++
++' Сообщает истечение срока без исключения, чтобы результат сохранял корректную причину прерывания.
++Friend Property Get IsExpired() As Boolean
++    IsExpired = (ElapsedSeconds >= mSeconds)
++End Property
++
++' Возвращает фактический неизменяемый срок операции для короткого сообщения.
++Friend Property Get MaximumSeconds() As Double
++    If Not mReady Then Err.Raise 5, "CCoupledWallBudget", "Подготовьте бюджет времени."
++    MaximumSeconds = mSeconds
++End Property
++
++
+--- a/stop-comments-and300s/modTestCoupledSearchAccuracy
++++ b/stop-comments-and300s/modTestCoupledSearchAccuracy
+@@ -140,3 +140,30 @@
+ End Function
+ 
+ 
++
++
++' -------------------- ДЛЯ ТЕСТОВ --------------------
++' Проверяет короткие причины времени, несходимости и неполученного критерия на разных стадиях ветви.
++Public Function TestCoupledStopComments() As String
++    On Error GoTo TestStopCommentFailed
++    Dim testCommentFull As New CCoupledSearchAccuracy, testCommentPeak As New CCoupledSearchAccuracy
++    testCommentFull.Initialize 0.1, fullBranchSeconds:=300#
++    testCommentPeak.Initialize 0.1, stopAtFirstPeak:=True, requiredDropPercent:=5#
++    If testCommentFull.MaximumSearchSeconds <> 300# Or testCommentPeak.MaximumSearchSeconds <> 120# Then Err.Raise 5, , "Неверные бюджеты разрешённого опыта и быстрого режима."
++    Dim testCommentValue As String
++    testCommentValue = testCommentFull.UnfinishedComment("NumFail", True, True, True)
++    If testCommentValue <> "NumFail на нисходящей ветви: предел деформаций не достигнут." Then Err.Raise 5, , "Не отражена нисходящая ветвь."
++    testCommentValue = testCommentPeak.UnfinishedComment("Лимит 120 с", True, False, True)
++    If testCommentValue <> "Лимит 120 с после пика: спад 5% не достигнут." Then Err.Raise 5, , "Потеряна причина времени или порог спада."
++    testCommentValue = testCommentPeak.UnfinishedComment("NumFail", False, False, False)
++    If testCommentValue <> "NumFail: пик не подтверждён." Then Err.Raise 5, , "Неподтверждённый пик назван достигнутым."
++    testCommentValue = testCommentFull.UnfinishedComment("NumFail", True, False, True, True)
++    If testCommentValue <> "NumFail после пика: граница деформаций не уточнена." Then Err.Raise 5, , "Уточнение границы названо недостижением деформации."
++    If Len(testCommentValue) > 100 Or InStr(testCommentValue, vbCr) > 0 Or InStr(testCommentValue, vbLf) > 0 Then Err.Raise 5, , "Комментарий перестал быть коротким."
++    TestCoupledStopComments = "COUPLED_STOP_COMMENT_PASS; causes,time,descending,postpeak,unconfirmed peak,material localization checked"
++    Exit Function
++TestStopCommentFailed:
++    TestCoupledStopComments = "RUNTIME ERROR: " & Err.source & " " & Err.description
++End Function
++
++
+--- a/stop-comments-and300s/modTestSelectableMaterialCore
++++ b/stop-comments-and300s/modTestSelectableMaterialCore
+@@ -155,9 +155,13 @@
+         Dim testStopInput As Integer, testStopOptions() As Double
+         testStopInput = FreeFile: Open folder & "\Input\LimitStopPolicy.bin" For Binary Access Read As #testStopInput
+         TestReadFrozenVector testStopInput, testStopOptions: Close #testStopInput
+-        If UBound(testStopOptions) <> 2 Then Err.Raise 5, , "Неверный формат критериев остановки теста."
++        If UBound(testStopOptions) <> 2 And UBound(testStopOptions) <> 3 Then Err.Raise 5, , "Неверный формат критериев остановки теста."
+         If testStopOptions(1) <> 0# And testStopOptions(1) <> 1# Then Err.Raise 5, , "Неверный тестовый переключатель остановки."
+-        analysis.ConfigureCapacityTermination CBool(testStopOptions(1)), testStopOptions(2)
++        If UBound(testStopOptions) = 3 Then
++            analysis.ConfigureCapacityTermination CBool(testStopOptions(1)), testStopOptions(2), testStopOptions(3)
++        Else
++            analysis.ConfigureCapacityTermination CBool(testStopOptions(1)), testStopOptions(2)
++        End If
+     End If
+     loads.Initialize mMainCapacityLoadTest(1), mMainCapacityLoadTest(2), mMainCapacityLoadTest(3), 0#, 0#
+     loads.SetSpatialComponents mMainCapacityLoadTest(4), mMainCapacityLoadTest(5), mMainCapacityLoadTest(6)
+@@ -1066,3 +1070,5 @@
+ 
+ 
+ 
++
++
+--- a/local-step-test-only/modTestSelectableMaterialCore
++++ b/local-step-test-only/modTestSelectableMaterialCore
+@@ -1072,3 +1072,173 @@
+ 
+ 
+ 
++
++
++' -------------------- ДЛЯ ТЕСТОВ --------------------
++' Сравнивает укрупнённые шаги от точного принятого префикса; повреждения восстанавливаются только последовательным материальным повторением.
++Public Function TestRunLocalSpatialArc(ByVal folder As String) As String
++    On Error GoTo Failed
++    Dim testLocalArcSection As CSectionModel, testLocalArcLayout As CTransverseRebarLayout, testLocalArcAnalysis As CCoupledSectionAnalysis
++    Dim testLocalArcSpec As CMaterialModelSpec, testLocalArcAutomatic As Boolean, testLocalArcPreparation As Double
++    TestCreateMainFixture folder, testLocalArcSection, testLocalArcLayout, testLocalArcAnalysis, testLocalArcSpec, testLocalArcPreparation, testLocalArcAutomatic
++    Dim testLocalArcSolver As CCoupledNewtonSolver, testLocalArcResponse As CCoupledReinforcedResponse, testLocalArcOperators As CCoupledElasticState
++    testLocalArcAnalysis.TestPreparedFrozenSolver testLocalArcSpec, testLocalArcSolver, testLocalArcResponse, testLocalArcOperators
++    TestWriteHardPreparedOperators testLocalArcOperators, folder & "\Native\MainCapacity.Operators.csv"
++    Dim testLocalArcHandle As Integer, testLocalArcMagic As String * 16, testLocalArcHeader() As Double, testLocalArcOffset() As Double
++    Dim testLocalArcDirection() As Double, testLocalArcSize() As Double, testLocalArcInfo() As Double, testLocalArcField() As Double
++    Dim testLocalArcHistory As New Collection, testLocalArcFactors() As Double, testLocalArcIndex As Long, testLocalArcCount As Long
++    testLocalArcHandle = FreeFile: Open folder & "\Input\SelectedHistory.bin" For Binary Access Read As #testLocalArcHandle
++    Get #testLocalArcHandle, , testLocalArcMagic
++    If testLocalArcMagic <> "NDMMAINHIST00003" Then Err.Raise 5, , "Не совпал формат принятого пути."
++    TestReadFrozenVector testLocalArcHandle, testLocalArcHeader: TestReadFrozenVector testLocalArcHandle, testLocalArcOffset
++    TestReadFrozenVector testLocalArcHandle, testLocalArcDirection: TestReadFrozenVector testLocalArcHandle, testLocalArcSize
++    testLocalArcCount = CLng(testLocalArcSize(1))
++    If testLocalArcCount < 3 Then Err.Raise 5, , "Нужны не менее трёх принятых состояний."
++    ReDim testLocalArcFactors(1 To testLocalArcCount)
++    For testLocalArcIndex = 1 To testLocalArcCount
++        TestReadFrozenVector testLocalArcHandle, testLocalArcInfo: TestReadFrozenVector testLocalArcHandle, testLocalArcField
++        If UBound(testLocalArcInfo) <> 2 Or testLocalArcInfo(1) <> 1# Or UBound(testLocalArcField) <> 60 Then Err.Raise 5, , "Повреждён принятый префикс."
++        testLocalArcHistory.Add testLocalArcField: testLocalArcFactors(testLocalArcIndex) = testLocalArcInfo(2)
++    Next testLocalArcIndex
++    Close #testLocalArcHandle: testLocalArcHandle = 0
++    If Not testLocalArcSolver.ReplayAcceptedFields(testLocalArcHistory, testLocalArcCount - 1) Then Err.Raise 5, , "Не восстановлена фактическая принятая история."
++    Dim testLocalArcKnownPrevious() As Double, testLocalArcKnownProjection() As Double, testLocalArcKnownCoordinate As Double
++    Dim testLocalArcKnownSpacing As Double, testLocalArcKnownName As String, testLocalArcKnownSeed As Variant
++    Dim testLocalArcKnownLambda As Double, testLocalArcKnownActual() As Double
++    testLocalArcKnownPrevious = testLocalArcHistory(testLocalArcCount - 1): testLocalArcField = testLocalArcHistory(testLocalArcCount)
++    If Not testLocalArcSolver.SelectTransverseDeformationControl(testLocalArcKnownPrevious, testLocalArcField, testLocalArcDirection, _
++        testLocalArcKnownProjection, testLocalArcKnownCoordinate, testLocalArcKnownSpacing, testLocalArcKnownName) Then Err.Raise 5, , "Не выбрана мера известного равновесия."
++    testLocalArcKnownSeed = testLocalArcField
++    Dim testLocalArcAnchorOriginalLambda As Double, testLocalArcAnchorStarted As Double
++    testLocalArcAnchorOriginalLambda = testLocalArcFactors(testLocalArcCount): testLocalArcAnchorStarted = Timer
++    If Not testLocalArcSolver.TryDeformationStep(testLocalArcOffset, testLocalArcDirection, testLocalArcKnownProjection, testLocalArcKnownCoordinate, _
++        testLocalArcFactors(testLocalArcCount), testLocalArcKnownLambda, 0.01 * testLocalArcHeader(7), 0.01 * testLocalArcHeader(8), 30, initialField:=testLocalArcKnownSeed, _
++        allowSmallCorrection:=True, allowHybridRecovery:=True, conditionHybridRecovery:=True) Then Err.Raise 5, , "Не воспроизведено исходное равновесие события."
++    testLocalArcSolver.CopyTrial testLocalArcField, testLocalArcKnownActual: testLocalArcSolver.AcceptStep
++    testLocalArcHistory.Remove testLocalArcCount: testLocalArcHistory.Add testLocalArcField: testLocalArcFactors(testLocalArcCount) = testLocalArcKnownLambda
++    testLocalArcHandle = FreeFile: Open folder & "\Native\KnownAnchor.bin" For Binary Access Write As #testLocalArcHandle
++    testLocalArcMagic = "NDMARCANCHOR001 ": Put #testLocalArcHandle, , testLocalArcMagic
++    TestWriteVector testLocalArcHandle, Array(0.01, testLocalArcAnchorOriginalLambda, testLocalArcKnownLambda, testLocalArcSolver.IterationCount, TestElapsedSeconds(testLocalArcAnchorStarted))
++    TestWriteVector testLocalArcHandle, testLocalArcKnownSeed: TestWriteVector testLocalArcHandle, testLocalArcField
++    Close #testLocalArcHandle: testLocalArcHandle = 0
++    Dim testLocalArcOptions() As Double
++    testLocalArcHandle = FreeFile: Open folder & "\Input\LocalArcOptions.bin" For Binary Access Read As #testLocalArcHandle
++    TestReadFrozenVector testLocalArcHandle, testLocalArcOptions: Close #testLocalArcHandle: testLocalArcHandle = 0
++    If UBound(testLocalArcOptions) <> 3 Then Err.Raise 5, , "Не совпал формат параметров локальной дуги."
++    Dim testLocalArcFraction As Double, testLocalArcRequested As Long, testLocalArcCompleted As Long
++    testLocalArcFraction = testLocalArcOptions(1): testLocalArcRequested = CLng(testLocalArcOptions(2))
++    Dim testLargeControlKind As Long, testLargeControlName As String, testLargePhysicalReference As Double
++    testLargeControlKind = CLng(testLocalArcOptions(3))
++    If testLargeControlKind <> 1 And testLargeControlKind <> 2 Then Err.Raise 5, , "Неверная тестовая мера управления."
++    If testLocalArcFraction <= 0# Or testLocalArcRequested < 1 Or testLocalArcRequested > 16 Then Err.Raise 5, , "Неверный масштаб или число дуговых шагов."
++    Dim testLocalArcPrevious() As Double, testLocalArcCurrent() As Double, testLocalArcMovement() As Double, testLocalArcProjection() As Double
++    Dim testLocalArcCoordinate As Double, testLocalArcSpacing As Double, testLocalArcReference As Double, testLocalArcIncrement As Double
++    Dim testLocalArcTarget As Double, testLocalArcSeedField() As Double, testLocalArcTrial() As Double, testLocalArcActual() As Double
++    Dim testLocalArcSeed As Variant, testLocalArcSeedLambda As Double, testLocalArcLambda As Double
++    Dim testLocalArcStarted As Double, testLocalArcElapsed As Double, testLocalArcStepStarted As Double
++    Dim testLocalArcDegree As Long, testLocalArcStep As Long, testLocalArcRevision As Long
++    Dim testLocalArcSolved As Boolean, testLocalArcValid As Boolean, testLocalArcDistance As Double, testLocalArcAdvance As Double, testLocalArcOldIncrement As Double
++    Dim testLocalArcReached As Double, testLocalArcError As Double, testLocalArcReason As String, testLocalArcDiagnostic As String
++    Dim testLocalArcRecords As New Collection, testLocalArcRecord As Variant
++    testLocalArcPrevious = testLocalArcHistory(testLocalArcCount - 1): testLocalArcCurrent = testLocalArcHistory(testLocalArcCount)
++    testLocalArcReference = testLocalArcSolver.SpatialFieldDistance(testLocalArcPrevious, testLocalArcCurrent)
++    testLargePhysicalReference = testLocalArcReference
++    If testLargeControlKind = 1 Then
++        If Not testLocalArcSolver.SelectTransverseDeformationControl(testLocalArcPrevious, testLocalArcCurrent, testLocalArcDirection, _
++            testLocalArcProjection, testLocalArcCoordinate, testLocalArcReference, testLargeControlName) Then Err.Raise 5, , "Не выбрана средняя сдвиговая мера."
++    End If
++    testLocalArcIncrement = testLocalArcFraction * testLocalArcReference
++    If testLocalArcIncrement <= 0# Then Err.Raise 5, , "Не различим масштаб пространственной дуги."
++    testLocalArcStarted = Timer
++    For testLocalArcStep = 1 To testLocalArcRequested
++        testLocalArcPrevious = testLocalArcHistory(testLocalArcHistory.count - 1): testLocalArcCurrent = testLocalArcHistory(testLocalArcHistory.count)
++        ReDim testLocalArcMovement(1 To 60): ReDim testLocalArcSeedField(1 To 60)
++        For testLocalArcDegree = 1 To 60
++            testLocalArcMovement(testLocalArcDegree) = testLocalArcCurrent(testLocalArcDegree) - testLocalArcPrevious(testLocalArcDegree)
++        Next testLocalArcDegree
++        If testLargeControlKind = 1 Then
++            If Not testLocalArcSolver.SelectTransverseDeformationControl(testLocalArcPrevious, testLocalArcCurrent, testLocalArcDirection, _
++                testLocalArcProjection, testLocalArcCoordinate, testLocalArcSpacing, testLargeControlName) Then Err.Raise 5, , "Не выбрана средняя сдвиговая мера."
++        Else
++            If Not testLocalArcSolver.SelectSpatialDirectionControl(testLocalArcPrevious, testLocalArcCurrent, testLocalArcMovement, _
++                testLocalArcProjection, testLocalArcCoordinate, testLocalArcSpacing) Then Err.Raise 5, , "Не выбрана нормаль к принятой пространственной секущей."
++        End If
++        testLocalArcTarget = testLocalArcCoordinate + testLocalArcIncrement
++        For testLocalArcDegree = 1 To 60
++            testLocalArcSeedField(testLocalArcDegree) = testLocalArcCurrent(testLocalArcDegree) + testLocalArcIncrement / testLocalArcSpacing * testLocalArcMovement(testLocalArcDegree)
++        Next testLocalArcDegree
++        testLocalArcSeedLambda = testLocalArcFactors(testLocalArcHistory.count) + testLocalArcIncrement / testLocalArcSpacing * _
++            (testLocalArcFactors(testLocalArcHistory.count) - testLocalArcFactors(testLocalArcHistory.count - 1))
++        testLocalArcSeed = testLocalArcSeedField: testLocalArcRevision = testLocalArcSolver.AcceptedRevision
++        TestSaveFrozenText folder & "\Native\LocalArcProgress.txt", "BEGIN_LOCAL_ARC_STEP; step=" & CStr(testLocalArcStep)
++        testLocalArcStepStarted = Timer
++        testLocalArcSolved = testLocalArcSolver.TryDeformationStep(testLocalArcOffset, testLocalArcDirection, testLocalArcProjection, testLocalArcTarget, _
++            testLocalArcSeedLambda, testLocalArcLambda, 0.01 * testLocalArcHeader(7), 0.01 * testLocalArcHeader(8), 30, initialField:=testLocalArcSeed, _
++            allowSmallCorrection:=True, allowHybridRecovery:=True, conditionHybridRecovery:=True)
++        If testLocalArcSolver.AcceptedRevision <> testLocalArcRevision Then Err.Raise 5, , "Дуговая проба изменила принятый префикс."
++        testLocalArcDiagnostic = testLocalArcSolver.ResultMeta.diagnosticDetails
++        testLocalArcValid = False: testLocalArcDistance = 0#: testLocalArcAdvance = 0#: testLocalArcError = 0#
++        If testLocalArcSolved Then
++            testLocalArcSolver.CopyTrial testLocalArcTrial, testLocalArcActual
++            testLocalArcDistance = testLocalArcSolver.SpatialFieldDistance(testLocalArcCurrent, testLocalArcTrial)
++            testLocalArcValid = testLocalArcSolver.SpatialIncrementAdvances(testLocalArcPrevious, testLocalArcCurrent, testLocalArcTrial, testLocalArcAdvance, testLocalArcOldIncrement)
++            testLocalArcReached = 0#
++            For testLocalArcDegree = 1 To 60
++                testLocalArcReached = testLocalArcReached + testLocalArcProjection(testLocalArcDegree) * testLocalArcTrial(testLocalArcDegree)
++            Next testLocalArcDegree
++            testLocalArcError = Abs(testLocalArcReached - testLocalArcTarget)
++            testLocalArcValid = testLocalArcValid And testLocalArcDistance <= 3# * testLocalArcFraction * testLargePhysicalReference And _
++                testLocalArcError <= 0.02 * testLocalArcIncrement And testLocalArcResponse.TrialMaterialUtilization <= 1#
++            If Not testLocalArcValid Then testLocalArcReason = "Не подтверждены направление, локальность, точность дуговой координаты или допустимость материала."
++        Else
++            testLocalArcReason = "Не найдено равновесие следующей пространственной дуговой цели."
++        End If
++        testLocalArcRecords.Add Array(testLocalArcStep, Abs(CLng(testLocalArcSolved)), Abs(CLng(testLocalArcValid)), testLocalArcLambda, _
++            testLocalArcIncrement, testLocalArcDistance, testLocalArcAdvance, testLocalArcError, testLocalArcSolver.IterationCount, TestElapsedSeconds(testLocalArcStepStarted))
++        If Not testLocalArcValid Then testLocalArcSolver.DiscardStep: Exit For
++        testLocalArcSolver.AcceptStep
++        testLocalArcHistory.Add testLocalArcTrial
++        ReDim Preserve testLocalArcFactors(1 To testLocalArcHistory.count)
++        testLocalArcFactors(testLocalArcHistory.count) = testLocalArcLambda
++        testLocalArcCompleted = testLocalArcCompleted + 1
++        TestWriteLocalArcHistory folder, testLocalArcHeader, testLocalArcOffset, testLocalArcDirection, testLocalArcHistory, testLocalArcFactors
++    Next testLocalArcStep
++    testLocalArcElapsed = TestElapsedSeconds(testLocalArcStarted)
++    TestWriteLocalArcHistory folder, testLocalArcHeader, testLocalArcOffset, testLocalArcDirection, testLocalArcHistory, testLocalArcFactors
++    testLocalArcHandle = FreeFile: Open folder & "\Native\LocalArcProbe.bin" For Binary Access Write As #testLocalArcHandle
++    testLocalArcMagic = "NDMLOCALARCTEST1": Put #testLocalArcHandle, , testLocalArcMagic
++    TestWriteVector testLocalArcHandle, Array(Abs(CLng(testLocalArcCompleted = testLocalArcRequested)), testLocalArcRequested, testLocalArcCompleted, _
++        testLocalArcFraction, testLocalArcReference, testLocalArcElapsed, testLocalArcFactors(testLocalArcHistory.count), testLocalArcRecords.count)
++    For Each testLocalArcRecord In testLocalArcRecords: TestWriteVector testLocalArcHandle, testLocalArcRecord: Next testLocalArcRecord
++    Close #testLocalArcHandle: testLocalArcHandle = 0
++    TestRunLocalSpatialArc = "LOCAL_ARC: solved=" & CStr(testLocalArcCompleted = testLocalArcRequested) & "; completed=" & CStr(testLocalArcCompleted) & _
++        "; requested=" & CStr(testLocalArcRequested) & "; elapsed=" & CStr(testLocalArcElapsed) & "; lambda=" & CStr(testLocalArcFactors(testLocalArcHistory.count)) & _
++        vbCrLf & testLocalArcReason & vbCrLf & testLocalArcDiagnostic
++    TestSaveFrozenText folder & "\Native\LocalArcResult.txt", TestRunLocalSpatialArc
++    Exit Function
++Failed:
++    Dim testLocalArcFailure As String: testLocalArcFailure = Err.source & " " & Err.description
++    On Error Resume Next
++    If testLocalArcHandle <> 0 Then Close #testLocalArcHandle
++    TestSaveFrozenText folder & "\Native\LocalArcFailure.txt", testLocalArcFailure
++    TestRunLocalSpatialArc = "LOCAL_ARC: ERROR; " & testLocalArcFailure
++    TestSaveFrozenText folder & "\Native\LocalArcResult.txt", TestRunLocalSpatialArc
++End Function
++
++' -------------------- ДЛЯ ТЕСТОВ --------------------
++' Сохраняет только фактически принятые дуговые состояния с точным исходным префиксом и исходными силовыми допусками.
++Private Sub TestWriteLocalArcHistory(ByVal folder As String, ByRef testArcHeader() As Double, ByRef testArcOffset() As Double, _
++        ByRef testArcDirection() As Double, ByVal testArcHistory As Collection, ByRef testArcFactors() As Double)
++    Dim testArcHandle As Integer, testArcMagic As String * 16, testArcIndex As Long, testArcField() As Double
++    testArcHandle = FreeFile: Open folder & "\Native\MainCapacityHistory.bin" For Binary Access Write As #testArcHandle
++    testArcMagic = "NDMMAINHIST00003": Put #testArcHandle, , testArcMagic
++    TestWriteVector testArcHandle, testArcHeader: TestWriteVector testArcHandle, testArcOffset: TestWriteVector testArcHandle, testArcDirection
++    TestWriteVector testArcHandle, Array(testArcHistory.count)
++    For testArcIndex = 1 To testArcHistory.count
++        testArcField = testArcHistory(testArcIndex)
++        TestWriteVector testArcHandle, Array(1#, testArcFactors(testArcIndex)): TestWriteVector testArcHandle, testArcField
++    Next testArcIndex
++    Close #testArcHandle
++End Sub
++
++
+--- a/early-larger-arc-candidate/CCoupledDeformationContinuation
++++ b/early-larger-arc-candidate/CCoupledDeformationContinuation
+@@ -406,8 +406,15 @@
+         End If
+         If Not probed Then
+             smoothSteps = 0
+-            Dim enteredAfterFailure As Boolean
+-            If Not unresolvedMaterial And Not UsesASDGeometricControl() Then
++            Dim enteredAfterFailure As Boolean, startedPostPeakArc As Boolean
++            startedPostPeakArc = False
++            If lastProbeFailed And Not unresolvedMaterial And Not mUsesPostPeakSpatialArc And Not mSolver.WallTimeExpired Then
++                startedPostPeakArc = TryStartPostPeakSpatialArc(history, left, current, nominal, increment, minimum, _
++                    "неудача штатной постпиковой меры после её численного резерва")
++            End If
++            If startedPostPeakArc Then
++                lastProbeFailed = False: lastNoProgress = False: lastLoadUnresolved = False
++            ElseIf Not unresolvedMaterial And Not UsesASDGeometricControl() Then
+                 If TryCrossPrincipalCorner(history, left, current, nominal, increment, minimum, enteredAfterFailure) Then
+                     lastProbeFailed = False: lastNoProgress = False
+                 ElseIf enteredAfterFailure Then
+@@ -2477,7 +2484,7 @@
+     TestPeakAboveEndpoints = PeakAboveEndpoints(left, point, right)
+ End Function
+ 
+-' Однократно подключает резерв после исчерпания штатного шага или перехода главной границы.
++' Однократно подключает резерв после неудачи штатной постпиковой меры или исчерпания перехода главной границы.
+ ' Общий бюджет проб сохраняется; контроль материала и подтверждение максимума не заменяются.
+ Private Function TryStartPostPeakSpatialArc(ByVal history As Collection, ByRef left As TBranchPoint, ByRef current As TBranchPoint, _
+         ByRef nominal As Double, ByRef increment As Double, ByRef minimum As Double, ByVal reason As String) As Boolean
+@@ -2525,12 +2532,12 @@
+     If fraction <> 1# Or currentFactor <> current.lambda Then Exit Function
+     If Not mSolver.SelectSpatialDirectionControl(before, after, movement, projection, coordinate, spacing) Then Exit Function
+     If Not mUsesPostPeakSpatialArc Then
+-        nominal = spacing: increment = 0.5 * spacing: minimum = increment * MIN_STEP_RATIO
++        nominal = 2# * spacing: increment = nominal: minimum = increment * MIN_STEP_RATIO ' Масштаб задаётся двумя принятыми полями; равновесие и допустимость следующего поля проверяются полностью.
+         mFieldControlChanges = mFieldControlChanges + 1
+     End If
+     mProjection = projection
+     mUsesPostPeakSpatialArc = True: mUsesFieldControl = True: mUsesTransverseControl = False: mBranchTangentControl = False
+-    mControlName = "пространственная псевдодуга после исчерпания штатного продолжения ASD"
++    mControlName = "пространственная псевдодуга после неудачи штатной меры ASD"
+     left.historyIndex = history.count - 1: left.lambda = previousFactor
+     left.uncertainty = LoadResolution(previousFactor) ' История хранит точные поля и нагрузки; отсутствующая оценка прошлого решения заменяется консервативным разрешением.
+     left.coordinate = coordinate - spacing: current.coordinate = coordinate

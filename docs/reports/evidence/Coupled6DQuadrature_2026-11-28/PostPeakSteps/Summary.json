@@ -1,0 +1,3390 @@
+{
+  "Config_source_build_layout_main_book_dump_integration_complete": false,
+  "actual_deadline_comment": "Лимит 60 с на нисходящей ветви: предел деформаций не достигнут.",
+  "actual_post_peak_strains": {
+    "direct_tensor_projection_of_saved_fields": true,
+    "no_new_equilibrium_search": true,
+    "records": [
+      {
+        "accepted_states": 46,
+        "active_limits": {
+          "equivalent_concrete_compression": 0.0035,
+          "hoop": 0.02,
+          "longitudinal_compression": 0.018,
+          "longitudinal_tension": 0.025
+        },
+        "all_saved_hoop_absolute_strain": 0.0004867008922192215,
+        "all_saved_longitudinal_absolute_strain": 0.000308101772108238,
+        "case": "Qx225_first_attempt",
+        "equivalent_concrete_compression_coordinate": 0.00022072244670768098,
+        "equivalent_concrete_tension_coordinate": 0.0022494021054722986,
+        "last_hoop_absolute_strain": 0.0004867008922192215,
+        "last_lambda": 0.13082087392830202,
+        "last_longitudinal_compression_strain": 0.0,
+        "last_longitudinal_tension_strain": 0.000308101772108238,
+        "peak_saved_lambda": 3.31797634043973,
+        "source_root": "Verify1651ASDEarlyArcFirstQx225_20261129",
+        "tension_cracking_not_a_whole_section_failure_for_ASD": true
+      },
+      {
+        "accepted_states": 47,
+        "active_limits": {
+          "equivalent_concrete_compression": 0.0035,
+          "hoop": 0.02,
+          "longitudinal_compression": 0.018,
+          "longitudinal_tension": 0.025
+        },
+        "all_saved_hoop_absolute_strain": 9.754351412461708e-05,
+        "all_saved_longitudinal_absolute_strain": 6.176695468963197e-05,
+        "case": "Qx225_smaller_initial_step_retry",
+        "equivalent_concrete_compression_coordinate": 0.00013610845425186176,
+        "equivalent_concrete_tension_coordinate": 0.0003815565846109685,
+        "last_hoop_absolute_strain": 9.754351412461708e-05,
+        "last_lambda": 2.7524704393514168,
+        "last_longitudinal_compression_strain": 0.0,
+        "last_longitudinal_tension_strain": 6.176695468963197e-05,
+        "peak_saved_lambda": 3.2772189546260315,
+        "source_root": "Verify1650ASDEarlyArcQx225_20261129",
+        "tension_cracking_not_a_whole_section_failure_for_ASD": true
+      },
+      {
+        "accepted_states": 92,
+        "active_limits": {
+          "equivalent_concrete_compression": 0.0035,
+          "hoop": 0.02,
+          "longitudinal_compression": 0.018,
+          "longitudinal_tension": 0.025
+        },
+        "all_saved_hoop_absolute_strain": 0.019990171296339503,
+        "all_saved_longitudinal_absolute_strain": 0.0014442688570332348,
+        "case": "Qx100_completed",
+        "equivalent_concrete_compression_coordinate": 0.0012162679883124254,
+        "equivalent_concrete_tension_coordinate": 0.03976959110456002,
+        "last_hoop_absolute_strain": 0.019990171296339503,
+        "last_lambda": 1.9782401465027593,
+        "last_longitudinal_compression_strain": 0.0,
+        "last_longitudinal_tension_strain": 0.0014442688570332348,
+        "peak_saved_lambda": 3.2839244771524316,
+        "source_root": "Verify1649ASDEarlyArcQx100_20261129",
+        "tension_cracking_not_a_whole_section_failure_for_ASD": true
+      }
+    ]
+  },
+  "all_compiler_and_numerical_workers_sequential": true,
+  "all_started_processes_terminal": true,
+  "allowed_fast_peak_discrepancy_max_percent10_target1to2": true,
+  "archive_roots": [
+    "Gate1636ASDStopComments_20261129",
+    "Gate1637ASDStopCommentsContextFix_20261129",
+    "Gate1638ASDLargerPostPeakSteps_20261129",
+    "Probe1639ASDLargerStepRefinement_20261129",
+    "Gate1647ASDEarlyLargerArc_20261129",
+    "Verify1640ASDDeadlineComment_20261129",
+    "Verify1641ASDFullQx225_300_20261129",
+    "Verify1642ASDLargerArc1_20261129",
+    "Verify1643ASDLargerArc2_20261129",
+    "Verify1644ASDLargerArc4_20261129",
+    "Verify1645ASDLargerArcHalf_20261129",
+    "Verify1646ASDLargerArcQuarter_20261129",
+    "Verify1651ASDEarlyArcFirstQx225_20261129",
+    "Verify1648ASDEarlyArcNMT_20261129",
+    "Verify1649ASDEarlyArcQx100_20261129",
+    "Verify1650ASDEarlyArcQx225_20261129"
+  ],
+  "closures": {
+    "Gate1637ASDStopCommentsContextFix_20261129": {
+      "AllOwnExcelAbsent": true,
+      "Completed": [
+        {
+          "Case": "FastQx100",
+          "HarnessFailure": null,
+          "HarnessSeconds": 39.2115726,
+          "Lambda": 3.2839244771524316,
+          "MaximumSeconds": 120,
+          "OwnExcelAbsent": true,
+          "Status": "OK"
+        },
+        {
+          "Case": "DeadlineQx100",
+          "HarnessFailure": null,
+          "HarnessSeconds": 72.72353679999999,
+          "Lambda": 0,
+          "MaximumSeconds": 120,
+          "OwnExcelAbsent": true,
+          "Status": "NumFail"
+        },
+        {
+          "Case": "FullQx225",
+          "HarnessFailure": null,
+          "HarnessSeconds": 300.5590426,
+          "Lambda": null,
+          "MaximumSeconds": 300,
+          "OwnExcelAbsent": true,
+          "Status": "TIMEOUT300"
+        }
+      ],
+      "FastGatesPassed": true,
+      "NoFullProductAcceptance": true,
+      "Stage": "TERMINAL"
+    },
+    "Gate1638ASDLargerPostPeakSteps_20261129": {
+      "AllOwnExcelAbsent": true,
+      "Completed": [
+        {
+          "Case": "Case01",
+          "HarnessFailure": null,
+          "HarnessSeconds": 27.912900399999998,
+          "MaximumSeconds": 90,
+          "OwnExcelAbsent": true,
+          "RequestedSteps": 4,
+          "Status": "Solved=False",
+          "StepFraction": 1.0
+        },
+        {
+          "Case": "Case02",
+          "HarnessFailure": null,
+          "HarnessSeconds": 26.113484,
+          "MaximumSeconds": 90,
+          "OwnExcelAbsent": true,
+          "RequestedSteps": 2,
+          "Status": "Solved=False",
+          "StepFraction": 2.0
+        },
+        {
+          "Case": "Case03",
+          "HarnessFailure": null,
+          "HarnessSeconds": 28.742524099999997,
+          "MaximumSeconds": 90,
+          "OwnExcelAbsent": true,
+          "RequestedSteps": 1,
+          "Status": "Solved=False",
+          "StepFraction": 4.0
+        },
+        {
+          "Case": "Case04",
+          "HarnessFailure": null,
+          "HarnessSeconds": 31.808277099999998,
+          "MaximumSeconds": 90,
+          "OwnExcelAbsent": true,
+          "RequestedSteps": 4,
+          "Status": "Solved=True",
+          "StepFraction": 1.0
+        },
+        {
+          "Case": "Case05",
+          "HarnessFailure": null,
+          "HarnessSeconds": 23.1219622,
+          "MaximumSeconds": 90,
+          "OwnExcelAbsent": true,
+          "RequestedSteps": 2,
+          "Status": "Solved=True",
+          "StepFraction": 2.0
+        },
+        {
+          "Case": "Case06",
+          "HarnessFailure": null,
+          "HarnessSeconds": 18.669138999999998,
+          "MaximumSeconds": 90,
+          "OwnExcelAbsent": true,
+          "RequestedSteps": 1,
+          "Status": "Solved=True",
+          "StepFraction": 4.0
+        }
+      ],
+      "NoFullProductAcceptance": true,
+      "Stage": "TERMINAL"
+    },
+    "Gate1647ASDEarlyLargerArc_20261129": {
+      "AllOwnExcelAbsent": true,
+      "Completed": [
+        {
+          "Case": "FastNMT",
+          "HarnessFailure": null,
+          "HarnessSeconds": 17.9141168,
+          "Lambda": 5.202121907483978,
+          "MaximumSeconds": 120,
+          "OwnExcelAbsent": true,
+          "Status": "OK"
+        },
+        {
+          "Case": "FullQx100",
+          "HarnessFailure": null,
+          "HarnessSeconds": 174.3009581,
+          "Lambda": 3.2839244771524316,
+          "MaximumSeconds": 240,
+          "OwnExcelAbsent": true,
+          "Status": "OK"
+        },
+        {
+          "Case": "FullQx225",
+          "HarnessFailure": null,
+          "HarnessSeconds": 300.5801524,
+          "Lambda": null,
+          "MaximumSeconds": 300,
+          "OwnExcelAbsent": true,
+          "Status": "TIMEOUT300"
+        }
+      ],
+      "NoFullProductAcceptance": true,
+      "PriorSuccessfulModesRemainSuccessful": true,
+      "Stage": "TERMINAL"
+    },
+    "Probe1639ASDLargerStepRefinement_20261129": {
+      "AllOwnExcelAbsent": true,
+      "Completed": [
+        {
+          "Case": "Case01",
+          "HarnessFailure": null,
+          "HarnessSeconds": 48.5700565,
+          "MaximumSeconds": 90,
+          "OwnExcelAbsent": true,
+          "RequestedSteps": 8,
+          "Status": "Solved=True",
+          "StepFraction": 0.5
+        },
+        {
+          "Case": "Case02",
+          "HarnessFailure": null,
+          "HarnessSeconds": 44.7930929,
+          "MaximumSeconds": 90,
+          "OwnExcelAbsent": true,
+          "RequestedSteps": 16,
+          "Status": "Solved=False",
+          "StepFraction": 0.25
+        }
+      ],
+      "NoFullProductAcceptance": true,
+      "Stage": "TERMINAL"
+    }
+  },
+  "cold_NMT_numeric_packets_exact_except_elapsed": {
+    "MainCapacity.Operators.csv": true,
+    "MainCapacity.bin": true,
+    "MainCapacityHistory.bin": true,
+    "MaterialLimit.bin": true
+  },
+  "cold_Qx100_returned_peak_fields_byte_exact": true,
+  "cold_Qx225_attempts": [
+    {
+      "first_states": [
+        {
+          "factor": 0.25,
+          "fraction": 1.0,
+          "sha256": "97EBCA1F238E38F54789465C5B205C2F0C77D80C82705E24769D29D1ACF807EB"
+        },
+        {
+          "factor": 0.5,
+          "fraction": 1.0,
+          "sha256": "523FD9B706FC23C80984773DD33743A675105906BA291ACE021447F9729075E1"
+        },
+        {
+          "factor": 0.625,
+          "fraction": 1.0,
+          "sha256": "A2BEA17C6460BC6C18F3C4735F4456824310579A9EDC26255439C13B64759455"
+        },
+        {
+          "factor": 0.78125,
+          "fraction": 1.0,
+          "sha256": "147EEF743D49E7D60F967A5414E6AE0204CA710BE519D3D3F02BA48302C1A9F3"
+        }
+      ],
+      "last_lambda": 0.13082087392830202,
+      "maximum_lambda": 3.31797634043973,
+      "path": "MainCapacityHistory.bin.Accepted.000070.bin",
+      "prefix_key": "97EBCA1F238E38F54789465C5B205C2F0C77D80C82705E24769D29D1ACF807EB",
+      "states": 46
+    },
+    {
+      "first_states": [
+        {
+          "factor": 0.025,
+          "fraction": 1.0,
+          "sha256": "5EA1AB552C651728A6BD2AC99208C054579BB29D2F75CF47B76B3AD0BA7B147C"
+        },
+        {
+          "factor": 0.05,
+          "fraction": 1.0,
+          "sha256": "1FF5C509F858D8352C00251FCEE1DD57D36DD11D68F1CB4C0CE9C21326B335F1"
+        },
+        {
+          "factor": 0.0625,
+          "fraction": 1.0,
+          "sha256": "E3C097CC4BD6488A41B5960684A55600F6035B219D4F866534466209DE850266"
+        },
+        {
+          "factor": 0.07812499999999999,
+          "fraction": 1.0,
+          "sha256": "42378F8B087CE9F8CFF9E7C0F801FAA46E7E048B25013E6A13508A7209BE09D2"
+        }
+      ],
+      "last_lambda": 2.7524704393514168,
+      "maximum_lambda": 3.2772189546260315,
+      "path": "MainCapacityHistory.bin.Accepted.000131.bin",
+      "prefix_key": "5EA1AB552C651728A6BD2AC99208C054579BB29D2F75CF47B76B3AD0BA7B147C",
+      "states": 47
+    }
+  ],
+  "cold_arc_strict_force_segments": [
+    {
+      "first_state": 35,
+      "force_scale": 0.01,
+      "last_state": 44,
+      "maximum_primary_residual_to_strict_bound": 0.8693110505283355,
+      "root": "Verify1649ASDEarlyArcQx100_20261129"
+    },
+    {
+      "first_state": 29,
+      "force_scale": 0.01,
+      "last_state": 46,
+      "maximum_primary_residual_to_strict_bound": 0.7675697601034561,
+      "root": "Verify1651ASDEarlyArcFirstQx225_20261129"
+    }
+  ],
+  "cold_primary_histories": [
+    {
+      "case": "FastNMT",
+      "last_state": {
+        "actual_resultants_N_Nmm": [
+          -2601161.77885018,
+          -260130280.50218636,
+          78059989.65907696,
+          25999677.025956064,
+          -106.70517088670204,
+          -127.41490798495579
+        ],
+        "errors_MPa": [
+          0.0007154932867063923,
+          4.0657581468206416e-16,
+          0.0008494327198997057,
+          0.0
+        ],
+        "lambda_value": 5.202121907483978,
+        "offset_fraction": 1.0,
+        "original_bound_MPa": 0.017440406358279936,
+        "state": 20,
+        "steel_utilization": 0.16066813390218068
+      },
+      "proof": {
+        "accepted_states": 20,
+        "all3stations_checked": true,
+        "all60_equations_and6forces_primary_verified": true,
+        "capacity_confirmed": false,
+        "concrete_points": 367,
+        "last_saved_lambda": 5.202121907483978,
+        "maximum_compression_history_utilization": 0.9982763395852341,
+        "maximum_equilibrium_error_MPa": 0.002881349312770182,
+        "maximum_saved_lambda": 5.202121907483978,
+        "maximum_steel_utilization": 0.16066813390218068,
+        "no_new_capacity_search": true,
+        "no_physical_upper_or_peak_confirmed": true,
+        "steel_points": 20,
+        "whole_goal_completed": false
+      },
+      "root": "Verify1648ASDEarlyArcNMT_20261129"
+    },
+    {
+      "case": "FullQx100",
+      "last_state": {
+        "actual_resultants_N_Nmm": [
+          -49.24883756508076,
+          -3680.6743835846846,
+          118.59586824593134,
+          19095.113669410253,
+          197906.44873053447,
+          -22.190292042183955
+        ],
+        "errors_MPa": [
+          0.000766409066187565,
+          4.827316657865002e-06,
+          0.0005495605350569049,
+          0.0
+        ],
+        "lambda_value": 1.9782401465027593,
+        "offset_fraction": 1.0,
+        "original_bound_MPa": 0.0014188267643351735,
+        "state": 92,
+        "steel_utilization": 0.9995085648169751
+      },
+      "proof": {
+        "accepted_states": 92,
+        "all3stations_checked": true,
+        "all60_equations_and6forces_primary_verified": true,
+        "capacity_confirmed": false,
+        "concrete_points": 442,
+        "last_saved_lambda": 1.9782401465027593,
+        "maximum_compression_history_utilization": 0.34750513951783585,
+        "maximum_equilibrium_error_MPa": 0.00179204488164392,
+        "maximum_saved_lambda": 3.2839244771524316,
+        "maximum_steel_utilization": 0.9995085648169751,
+        "no_new_capacity_search": true,
+        "no_physical_upper_or_peak_confirmed": true,
+        "steel_points": 20,
+        "whole_goal_completed": false
+      },
+      "root": "Verify1649ASDEarlyArcQx100_20261129"
+    },
+    {
+      "case": "FullQx225",
+      "last_state": {
+        "actual_resultants_N_Nmm": [
+          -1.8054127631608878,
+          -5.704707200493431e-05,
+          8.931237971410155e-10,
+          -7.781924068694934e-06,
+          275246.3721412369,
+          -3.0821922791801626e-10
+        ],
+        "errors_MPa": [
+          3.5453161407073e-05,
+          8.131516293641283e-16,
+          1.203608508773926e-05,
+          0.0
+        ],
+        "lambda_value": 2.7524704393514168,
+        "offset_fraction": 1.0,
+        "original_bound_MPa": 0.0019349802929009457,
+        "state": 47,
+        "steel_utilization": 0.004877175706230853
+      },
+      "proof": {
+        "accepted_states": 47,
+        "all3stations_checked": true,
+        "all60_equations_and6forces_primary_verified": true,
+        "capacity_confirmed": false,
+        "concrete_points": 567,
+        "last_saved_lambda": 2.7524704393514168,
+        "maximum_compression_history_utilization": 0.038888129786246214,
+        "maximum_equilibrium_error_MPa": 0.0019156504409868057,
+        "maximum_saved_lambda": 3.2772189546260315,
+        "maximum_steel_utilization": 0.004877175706230853,
+        "no_new_capacity_search": true,
+        "no_physical_upper_or_peak_confirmed": true,
+        "steel_points": 20,
+        "whole_goal_completed": false
+      },
+      "root": "Verify1650ASDEarlyArcQx225_20261129"
+    }
+  ],
+  "endpoint_path_equality_not_an_acceptance_goal_when_peak_preserved": true,
+  "full_Qx225_new_immutable_budget300s": true,
+  "local_step_comparison": {
+    "common_strict_anchor_exact": true,
+    "comparison_reference_is_not_a_proven_converged_solution": true,
+    "first_peak_capacity_not_recomputed": true,
+    "no_production_adoption": true,
+    "nominal_projection_length_is_not_exact_arc_length": true,
+    "quarter_step_failed_before_same_total_length": true,
+    "records": [
+      {
+        "accepted_states": 35,
+        "actual_endpoint_distance_from_anchor": 0.0,
+        "actual_total_spatial_length": 0.0,
+        "completed_steps": 0,
+        "control_kind": "MeanShear",
+        "final_lambda": 2.221436727717619,
+        "first34_fields_and_loads_exact": true,
+        "harness_seconds": 27.912900399999998,
+        "key": "Gate1638ASDLargerPostPeakSteps_20261129/Case01",
+        "maximum_absolute_tensor_strain": 0.0010552226562273318,
+        "nominal_total_coordinate_increment": 1.867820018611176e-05,
+        "probe_records": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            4.66955004652794e-06,
+            0.0,
+            0.0,
+            0.0,
+            30.0,
+            12.15234375
+          ]
+        ],
+        "requested_steps": 4,
+        "solver_seconds": 12.15625,
+        "status": "Solved=False",
+        "step_scale": 1.0
+      },
+      {
+        "accepted_states": 35,
+        "actual_endpoint_distance_from_anchor": 0.0,
+        "actual_total_spatial_length": 0.0,
+        "completed_steps": 0,
+        "control_kind": "MeanShear",
+        "final_lambda": 2.221436727717619,
+        "first34_fields_and_loads_exact": true,
+        "harness_seconds": 26.113484,
+        "key": "Gate1638ASDLargerPostPeakSteps_20261129/Case02",
+        "maximum_absolute_tensor_strain": 0.0010552226562273318,
+        "nominal_total_coordinate_increment": 1.867820018611176e-05,
+        "probe_records": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            9.33910009305588e-06,
+            0.0,
+            0.0,
+            0.0,
+            30.0,
+            11.22265625
+          ]
+        ],
+        "requested_steps": 2,
+        "solver_seconds": 11.2265625,
+        "status": "Solved=False",
+        "step_scale": 2.0
+      },
+      {
+        "accepted_states": 35,
+        "actual_endpoint_distance_from_anchor": 0.0,
+        "actual_total_spatial_length": 0.0,
+        "completed_steps": 0,
+        "control_kind": "MeanShear",
+        "final_lambda": 2.221436727717619,
+        "first34_fields_and_loads_exact": true,
+        "harness_seconds": 28.742524099999997,
+        "key": "Gate1638ASDLargerPostPeakSteps_20261129/Case03",
+        "maximum_absolute_tensor_strain": 0.0010552226562273318,
+        "nominal_total_coordinate_increment": 1.867820018611176e-05,
+        "probe_records": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            1.867820018611176e-05,
+            0.0,
+            0.0,
+            0.0,
+            30.0,
+            12.73046875
+          ]
+        ],
+        "requested_steps": 1,
+        "solver_seconds": 12.734375,
+        "status": "Solved=False",
+        "step_scale": 4.0
+      },
+      {
+        "accepted_states": 39,
+        "actual_endpoint_distance_from_anchor": 0.00033629911396526835,
+        "actual_total_spatial_length": 0.00035099384083604843,
+        "comparison_to_completed_half_step": {
+          "field_distance_to_nominal_total": 0.10676018058830326,
+          "max_absolute_axial_strain_difference": 1.5098152578109428e-05,
+          "max_absolute_tensor_component_difference": 6.759887528599767e-05,
+          "physical_field_distance": 3.561037885493562e-05,
+          "relative_lambda_difference": 0.050245792202449735
+        },
+        "completed_steps": 4,
+        "control_kind": "SpatialArc",
+        "final_lambda": 1.1603963092915197,
+        "first34_fields_and_loads_exact": true,
+        "harness_seconds": 31.808277099999998,
+        "key": "Gate1638ASDLargerPostPeakSteps_20261129/Case04",
+        "maximum_absolute_tensor_strain": 0.0017642368025396879,
+        "nominal_total_coordinate_increment": 0.00033355487653453003,
+        "probe_records": [
+          [
+            1.0,
+            1.0,
+            1.0,
+            1.8604909596378625,
+            8.338871913363251e-05,
+            8.943807353949201e-05,
+            8.338871913363255e-05,
+            5.421010862427522e-20,
+            19.0,
+            9.69140625
+          ],
+          [
+            2.0,
+            1.0,
+            1.0,
+            1.5488322467381925,
+            8.338871913363251e-05,
+            8.752434169376211e-05,
+            8.33887191336327e-05,
+            2.168404344971009e-19,
+            4.0,
+            1.6171875
+          ],
+          [
+            3.0,
+            1.0,
+            1.0,
+            1.3209276866871444,
+            8.338871913363251e-05,
+            8.841195013593994e-05,
+            8.338871913363258e-05,
+            0.0,
+            5.0,
+            1.953125
+          ],
+          [
+            4.0,
+            1.0,
+            1.0,
+            1.1603963092915197,
+            8.338871913363251e-05,
+            8.561947546685435e-05,
+            8.338871913363247e-05,
+            0.0,
+            7.0,
+            3.19140625
+          ]
+        ],
+        "requested_steps": 4,
+        "solver_seconds": 16.64453125,
+        "status": "Solved=True",
+        "step_scale": 1.0
+      },
+      {
+        "accepted_states": 37,
+        "actual_endpoint_distance_from_anchor": 0.00037648130818771126,
+        "actual_total_spatial_length": 0.0003911981606189204,
+        "comparison_to_completed_half_step": {
+          "field_distance_to_nominal_total": 0.22603216553788827,
+          "max_absolute_axial_strain_difference": 2.0842669600273457e-05,
+          "max_absolute_tensor_component_difference": 0.00020983862317097156,
+          "physical_field_distance": 7.539413106882278e-05,
+          "relative_lambda_difference": 0.012464220788097169
+        },
+        "completed_steps": 2,
+        "control_kind": "SpatialArc",
+        "final_lambda": 1.1186521801039042,
+        "first34_fields_and_loads_exact": true,
+        "harness_seconds": 23.1219622,
+        "key": "Gate1638ASDLargerPostPeakSteps_20261129/Case05",
+        "maximum_absolute_tensor_strain": 0.0017800970773880248,
+        "nominal_total_coordinate_increment": 0.00033355487653453003,
+        "probe_records": [
+          [
+            1.0,
+            1.0,
+            1.0,
+            1.5355648020420751,
+            0.00016677743826726501,
+            0.00019553054136503285,
+            0.00016677743826726496,
+            5.421010862427522e-20,
+            8.0,
+            2.5390625
+          ],
+          [
+            2.0,
+            1.0,
+            1.0,
+            1.1186521801039042,
+            0.00016677743826726501,
+            0.00019566761925388754,
+            0.000166777438267265,
+            1.0842021724855044e-19,
+            9.0,
+            3.72265625
+          ]
+        ],
+        "requested_steps": 2,
+        "solver_seconds": 6.3359375,
+        "status": "Solved=True",
+        "step_scale": 2.0
+      },
+      {
+        "accepted_states": 36,
+        "actual_endpoint_distance_from_anchor": 0.0005631001107430826,
+        "actual_total_spatial_length": 0.0005631001107430829,
+        "comparison_to_completed_half_step": {
+          "field_distance_to_nominal_total": 0.8704652486596911,
+          "max_absolute_axial_strain_difference": 3.370817395206625e-05,
+          "max_absolute_tensor_component_difference": 0.0010900217308445512,
+          "physical_field_distance": 0.00029034792854428225,
+          "relative_lambda_difference": -0.06773870927343184
+        },
+        "completed_steps": 1,
+        "control_kind": "SpatialArc",
+        "final_lambda": 1.0300375103487465,
+        "first34_fields_and_loads_exact": true,
+        "harness_seconds": 18.669138999999998,
+        "key": "Gate1638ASDLargerPostPeakSteps_20261129/Case06",
+        "maximum_absolute_tensor_strain": 0.001907902559690991,
+        "nominal_total_coordinate_increment": 0.00033355487653453003,
+        "probe_records": [
+          [
+            1.0,
+            1.0,
+            1.0,
+            1.0300375103487465,
+            0.00033355487653453003,
+            0.0005631001107430829,
+            0.0003335548765345301,
+            1.0842021724855044e-19,
+            9.0,
+            3.58203125
+          ]
+        ],
+        "requested_steps": 1,
+        "solver_seconds": 3.6328125,
+        "status": "Solved=True",
+        "step_scale": 4.0
+      },
+      {
+        "accepted_states": 43,
+        "actual_endpoint_distance_from_anchor": 0.00036314359334300284,
+        "actual_total_spatial_length": 0.00039618731085378314,
+        "comparison_to_completed_half_step": {
+          "field_distance_to_nominal_total": 0.0,
+          "max_absolute_axial_strain_difference": 0.0,
+          "max_absolute_tensor_component_difference": 0.0,
+          "physical_field_distance": 0.0,
+          "relative_lambda_difference": 0.0
+        },
+        "completed_steps": 8,
+        "control_kind": "SpatialArc",
+        "final_lambda": 1.1048807030762537,
+        "first34_fields_and_loads_exact": true,
+        "harness_seconds": 48.5700565,
+        "key": "Probe1639ASDLargerStepRefinement_20261129/Case01",
+        "maximum_absolute_tensor_strain": 0.001826895655435278,
+        "nominal_total_coordinate_increment": 0.00033355487653453003,
+        "probe_records": [
+          [
+            1.0,
+            1.0,
+            1.0,
+            2.0201137981244677,
+            4.1694359566816254e-05,
+            4.365778520680855e-05,
+            4.169435956681627e-05,
+            5.421010862427522e-20,
+            28.0,
+            14.1484375
+          ],
+          [
+            2.0,
+            1.0,
+            1.0,
+            1.8446674887721457,
+            4.1694359566816254e-05,
+            4.893484406090405e-05,
+            4.169435956681637e-05,
+            0.0,
+            4.0,
+            1.80859375
+          ],
+          [
+            3.0,
+            1.0,
+            1.0,
+            1.6005359315086858,
+            4.1694359566816254e-05,
+            7.449776551538012e-05,
+            4.169435956681624e-05,
+            0.0,
+            10.0,
+            4.0859375
+          ],
+          [
+            4.0,
+            1.0,
+            1.0,
+            1.4396153405432275,
+            4.1694359566816254e-05,
+            5.608317551569924e-05,
+            4.16943595668163e-05,
+            5.421010862427522e-20,
+            11.0,
+            5.4453125
+          ],
+          [
+            5.0,
+            1.0,
+            1.0,
+            1.327810393240758,
+            4.1694359566816254e-05,
+            4.605429498690822e-05,
+            4.1694359566815976e-05,
+            1.0842021724855044e-19,
+            4.0,
+            1.48046875
+          ],
+          [
+            6.0,
+            1.0,
+            1.0,
+            1.2475326789332688,
+            4.1694359566816254e-05,
+            4.283769309853534e-05,
+            4.169435956681641e-05,
+            0.0,
+            4.0,
+            1.54296875
+          ],
+          [
+            7.0,
+            1.0,
+            1.0,
+            1.171493375401248,
+            4.1694359566816254e-05,
+            4.2290517906964605e-05,
+            4.1694359566816335e-05,
+            1.0842021724855044e-19,
+            8.0,
+            3.4921875
+          ],
+          [
+            8.0,
+            1.0,
+            1.0,
+            1.1048807030762537,
+            4.1694359566816254e-05,
+            4.1831234562583014e-05,
+            4.169435956681624e-05,
+            2.168404344971009e-19,
+            3.0,
+            1.16015625
+          ]
+        ],
+        "requested_steps": 8,
+        "solver_seconds": 33.515625,
+        "status": "Solved=True",
+        "step_scale": 0.5
+      },
+      {
+        "accepted_states": 38,
+        "actual_endpoint_distance_from_anchor": 6.379464491376546e-05,
+        "actual_total_spatial_length": 6.428610424464007e-05,
+        "completed_steps": 3,
+        "control_kind": "SpatialArc",
+        "final_lambda": 1.8993742402692422,
+        "first34_fields_and_loads_exact": true,
+        "harness_seconds": 44.7930929,
+        "key": "Probe1639ASDLargerStepRefinement_20261129/Case02",
+        "maximum_absolute_tensor_strain": 0.001204842433681067,
+        "nominal_total_coordinate_increment": 0.00033355487653453003,
+        "probe_records": [
+          [
+            1.0,
+            1.0,
+            1.0,
+            2.0873809371724596,
+            2.0847179783408127e-05,
+            2.181823887990892e-05,
+            2.0847179783408073e-05,
+            5.421010862427522e-20,
+            17.0,
+            7.74609375
+          ],
+          [
+            2.0,
+            1.0,
+            1.0,
+            1.9995927200280421,
+            2.0847179783408127e-05,
+            2.1074831315489837e-05,
+            2.0847179783408127e-05,
+            1.0842021724855044e-19,
+            17.0,
+            7.81640625
+          ],
+          [
+            3.0,
+            1.0,
+            1.0,
+            1.8993742402692422,
+            2.0847179783408127e-05,
+            2.139303404924132e-05,
+            2.0847179783408032e-05,
+            1.6263032587282567e-19,
+            4.0,
+            1.796875
+          ],
+          [
+            4.0,
+            0.0,
+            0.0,
+            1.8993742402692422,
+            2.0847179783408127e-05,
+            0.0,
+            0.0,
+            0.0,
+            30.0,
+            12.2421875
+          ]
+        ],
+        "requested_steps": 16,
+        "solver_seconds": 29.7578125,
+        "status": "Solved=False",
+        "step_scale": 0.25
+      }
+    ],
+    "refined_anchor_lambda": 2.221436727717619,
+    "source_prefix35_original_lambda": 2.2213140390481656,
+    "whole_goal_completed": false
+  },
+  "no_full_product_acceptance": true,
+  "no_production_adoption": true,
+  "physical_limits_equilibrium_and_no_required_exceeded_point_preserved": true,
+  "primary_histories": [
+    {
+      "last_state": {
+        "actual_resultants_N_Nmm": [
+          -0.696493225547512,
+          0.19019246527733458,
+          -5.3551048040390015e-09,
+          0.21579462093870916,
+          34502.65097191362,
+          6.536993168992922e-13
+        ],
+        "errors_MPa": [
+          0.00032022233601669906,
+          1.6263032587282567e-15,
+          1.5485096932340343e-05,
+          0.0
+        ],
+        "lambda_value": 0.3450032820737377,
+        "offset_fraction": 1.0,
+        "original_bound_MPa": 0.0003300021880491586,
+        "state": 37,
+        "steel_utilization": 0.05134007077940545
+      },
+      "proof": {
+        "accepted_states": 37,
+        "all3stations_checked": true,
+        "all60_equations_and6forces_primary_verified": true,
+        "capacity_confirmed": false,
+        "concrete_points": 442,
+        "last_saved_lambda": 0.3450032820737377,
+        "maximum_compression_history_utilization": 0.10513581599524992,
+        "maximum_equilibrium_error_MPa": 0.00179204488164392,
+        "maximum_saved_lambda": 3.2839244771524316,
+        "maximum_steel_utilization": 0.05134007077940545,
+        "no_new_capacity_search": true,
+        "no_physical_upper_or_peak_confirmed": true,
+        "steel_points": 20,
+        "whole_goal_completed": false
+      },
+      "root": "Verify1640ASDDeadlineComment_20261129"
+    },
+    {
+      "last_state": {
+        "actual_resultants_N_Nmm": [
+          0.7401343503318287,
+          -169.8987162654197,
+          3.754394128918648e-08,
+          -9.532127068233422,
+          156069.42939255663,
+          1.5499949768127408e-08
+        ],
+        "errors_MPa": [
+          6.178697360958996e-05,
+          1.6263032587282567e-15,
+          4.9342290022121945e-06,
+          0.0
+        ],
+        "lambda_value": 1.560700785623719,
+        "offset_fraction": 1.0,
+        "original_bound_MPa": 0.0011404671904158132,
+        "state": 44,
+        "steel_utilization": 0.01852578260536811
+      },
+      "proof": {
+        "accepted_states": 44,
+        "all3stations_checked": true,
+        "all60_equations_and6forces_primary_verified": true,
+        "capacity_confirmed": false,
+        "concrete_points": 567,
+        "last_saved_lambda": 1.560700785623719,
+        "maximum_compression_history_utilization": 0.06369090298006404,
+        "maximum_equilibrium_error_MPa": 0.002074816866528939,
+        "maximum_saved_lambda": 3.31797634043973,
+        "maximum_steel_utilization": 0.01852578260536811,
+        "no_new_capacity_search": true,
+        "no_physical_upper_or_peak_confirmed": true,
+        "steel_points": 20,
+        "whole_goal_completed": false
+      },
+      "root": "Verify1641ASDFullQx225_300_20261129"
+    },
+    {
+      "last_state": {
+        "actual_resultants_N_Nmm": [
+          -0.0021744901781630688,
+          0.14428280446054487,
+          6.448317435570061e-10,
+          0.7793370073504775,
+          116039.62928752633,
+          6.832578947069123e-11
+        ],
+        "errors_MPa": [
+          1.599151464304338e-07,
+          1.2197274440461925e-15,
+          1.9800769497748726e-08,
+          0.0
+        ],
+        "lambda_value": 1.1603963092915197,
+        "offset_fraction": 1.0,
+        "original_bound_MPa": 0.0008735975395276803,
+        "state": 39,
+        "steel_utilization": 0.022166086420219153,
+        "verification_bound_MPa": 8.735975395276802e-06,
+        "verification_force_scale": 0.01
+      },
+      "proof": {
+        "accepted_states": 39,
+        "all3stations_checked": true,
+        "all60_equations_and6forces_primary_verified": true,
+        "capacity_confirmed": false,
+        "concrete_points": 567,
+        "last_saved_lambda": 1.1603963092915197,
+        "maximum_compression_history_utilization": 0.0596997693975149,
+        "maximum_equilibrium_error_MPa": 0.002074816866528939,
+        "maximum_saved_lambda": 3.31797634043973,
+        "maximum_steel_utilization": 0.022166086420219153,
+        "no_new_capacity_search": true,
+        "no_physical_upper_or_peak_confirmed": true,
+        "steel_points": 20,
+        "whole_goal_completed": false
+      },
+      "root": "Verify1642ASDLargerArc1_20261129"
+    },
+    {
+      "last_state": {
+        "actual_resultants_N_Nmm": [
+          -0.00028576010764425064,
+          0.0752822962654136,
+          -3.974491846747696e-09,
+          -0.07578127080068953,
+          111865.21704970885,
+          2.1956338969175704e-09
+        ],
+        "errors_MPa": [
+          1.097196167254566e-08,
+          1.6263032587282567e-15,
+          6.404543819371615e-09,
+          0.0
+        ],
+        "lambda_value": 1.1186521801039042,
+        "offset_fraction": 1.0,
+        "original_bound_MPa": 0.00084576812006927,
+        "state": 37,
+        "steel_utilization": 0.022692819448787722,
+        "verification_bound_MPa": 8.4576812006927e-06,
+        "verification_force_scale": 0.01
+      },
+      "proof": {
+        "accepted_states": 37,
+        "all3stations_checked": true,
+        "all60_equations_and6forces_primary_verified": true,
+        "capacity_confirmed": false,
+        "concrete_points": 567,
+        "last_saved_lambda": 1.1186521801039042,
+        "maximum_compression_history_utilization": 0.057439139419370955,
+        "maximum_equilibrium_error_MPa": 0.002074816866528939,
+        "maximum_saved_lambda": 3.31797634043973,
+        "maximum_steel_utilization": 0.022692819448787722,
+        "no_new_capacity_search": true,
+        "no_physical_upper_or_peak_confirmed": true,
+        "steel_points": 20,
+        "whole_goal_completed": false
+      },
+      "root": "Verify1643ASDLargerArc2_20261129"
+    },
+    {
+      "last_state": {
+        "actual_resultants_N_Nmm": [
+          -0.006118748945723951,
+          -0.07505221015344432,
+          -2.8558133635669947e-09,
+          0.5743321769214162,
+          103003.74265003379,
+          -7.712515071034431e-10
+        ],
+        "errors_MPa": [
+          2.1573138507813283e-06,
+          6.098637220230962e-16,
+          5.589893902651969e-08,
+          0.0
+        ],
+        "lambda_value": 1.0300375103487465,
+        "offset_fraction": 1.0,
+        "original_bound_MPa": 0.0007866916735658313,
+        "state": 36,
+        "steel_utilization": 0.024495641277656466,
+        "verification_bound_MPa": 7.866916735658313e-06,
+        "verification_force_scale": 0.01
+      },
+      "proof": {
+        "accepted_states": 36,
+        "all3stations_checked": true,
+        "all60_equations_and6forces_primary_verified": true,
+        "capacity_confirmed": false,
+        "concrete_points": 567,
+        "last_saved_lambda": 1.0300375103487465,
+        "maximum_compression_history_utilization": 0.06348238517827809,
+        "maximum_equilibrium_error_MPa": 0.002074816866528939,
+        "maximum_saved_lambda": 3.31797634043973,
+        "maximum_steel_utilization": 0.024495641277656466,
+        "no_new_capacity_search": true,
+        "no_physical_upper_or_peak_confirmed": true,
+        "steel_points": 20,
+        "whole_goal_completed": false
+      },
+      "root": "Verify1644ASDLargerArc4_20261129"
+    },
+    {
+      "last_state": {
+        "actual_resultants_N_Nmm": [
+          0.003825302999842961,
+          1.051123564225236,
+          4.965841071680188e-09,
+          -1.4866516584324927,
+          110488.05667954704,
+          -4.865796654485166e-11
+        ],
+        "errors_MPa": [
+          1.8063648254962317e-07,
+          2.032879073410321e-15,
+          9.08538555571189e-08,
+          0.0
+        ],
+        "lambda_value": 1.1048807030762537,
+        "offset_fraction": 1.0,
+        "original_bound_MPa": 0.0008365871353841696,
+        "state": 43,
+        "steel_utilization": 0.023477795258573915,
+        "verification_bound_MPa": 8.365871353841696e-06,
+        "verification_force_scale": 0.01
+      },
+      "proof": {
+        "accepted_states": 43,
+        "all3stations_checked": true,
+        "all60_equations_and6forces_primary_verified": true,
+        "capacity_confirmed": false,
+        "concrete_points": 567,
+        "last_saved_lambda": 1.1048807030762537,
+        "maximum_compression_history_utilization": 0.06025309450350571,
+        "maximum_equilibrium_error_MPa": 0.002074816866528939,
+        "maximum_saved_lambda": 3.31797634043973,
+        "maximum_steel_utilization": 0.023477795258573915,
+        "no_new_capacity_search": true,
+        "no_physical_upper_or_peak_confirmed": true,
+        "steel_points": 20,
+        "whole_goal_completed": false
+      },
+      "root": "Verify1645ASDLargerArcHalf_20261129"
+    },
+    {
+      "last_state": {
+        "actual_resultants_N_Nmm": [
+          0.009499945867361248,
+          -0.5460807039107749,
+          -1.3351382222026587e-09,
+          1.0451868904974617,
+          189937.39748023148,
+          -4.780531526193954e-10
+        ],
+        "errors_MPa": [
+          6.660851958883995e-06,
+          1.2197274440461925e-15,
+          1.7697795158407352e-07,
+          0.0
+        ],
+        "lambda_value": 1.8993742402692422,
+        "offset_fraction": 1.0,
+        "original_bound_MPa": 0.0013662494935128288,
+        "state": 38,
+        "steel_utilization": 0.013178964421007338,
+        "verification_bound_MPa": 1.3662494935128289e-05,
+        "verification_force_scale": 0.01
+      },
+      "proof": {
+        "accepted_states": 38,
+        "all3stations_checked": true,
+        "all60_equations_and6forces_primary_verified": true,
+        "capacity_confirmed": false,
+        "concrete_points": 567,
+        "last_saved_lambda": 1.8993742402692422,
+        "maximum_compression_history_utilization": 0.05239382310374584,
+        "maximum_equilibrium_error_MPa": 0.002074816866528939,
+        "maximum_saved_lambda": 3.31797634043973,
+        "maximum_steel_utilization": 0.013178964421007338,
+        "no_new_capacity_search": true,
+        "no_physical_upper_or_peak_confirmed": true,
+        "steel_points": 20,
+        "whole_goal_completed": false
+      },
+      "root": "Verify1646ASDLargerArcQuarter_20261129"
+    },
+    {
+      "last_state": {
+        "actual_resultants_N_Nmm": [
+          -3.733169990027818e-05,
+          0.000909440790564986,
+          -3.026798367500305e-09,
+          -0.002419817479676567,
+          13082.087377650467,
+          5.594529284280725e-09
+        ],
+        "errors_MPa": [
+          1.9268126677518538e-09,
+          1.2197274440461925e-15,
+          2.48877999335188e-10,
+          0.0
+        ],
+        "lambda_value": 0.13082087392830202,
+        "offset_fraction": 1.0,
+        "original_bound_MPa": 0.00018721391595220139,
+        "state": 46,
+        "steel_utilization": 0.024335044610961074
+      },
+      "proof": {
+        "accepted_states": 46,
+        "all3stations_checked": true,
+        "all60_equations_and6forces_primary_verified": true,
+        "capacity_confirmed": false,
+        "concrete_points": 567,
+        "last_saved_lambda": 0.13082087392830202,
+        "maximum_compression_history_utilization": 0.06306355620219456,
+        "maximum_equilibrium_error_MPa": 0.0018157149733457208,
+        "maximum_saved_lambda": 3.31797634043973,
+        "maximum_steel_utilization": 0.024335044610961074,
+        "no_new_capacity_search": true,
+        "no_physical_upper_or_peak_confirmed": true,
+        "steel_points": 20,
+        "whole_goal_completed": false
+      },
+      "root": "Verify1651ASDEarlyArcFirstQx225_20261129"
+    }
+  ],
+  "production_source_gap": {
+    "classifications": {
+      "code_or_literal_difference": 15,
+      "private_only": 33,
+      "same": 182,
+      "same_code_tokens": 63
+    },
+    "modules_not_supported_by_pinned_body_parser": [
+      "modSectionRecipeApiGuide"
+    ],
+    "no_source_or_book_changed": true,
+    "not_a_compatibility_or_integration_PASS": true,
+    "private_book_SHA256": "387F518F20032A11434448F8F1343F2334E3484F5621F1AF7CA64D08DA23B6CF",
+    "private_components": 293,
+    "public_book_SHA256": "1E6443C2CFDD0058FE5EA559D1D45A8E94CC5199A3ADE69149A06CD4265D8559",
+    "public_components": 260,
+    "records": [
+      {
+        "component": "CAutoCADContourReader",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Excel/CAutoCADContourReader.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CAutoCADSectionModelImporter",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Excel/CAutoCADSectionModelImporter.cls",
+        "status": "same_code_tokens",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CBatchResultWriter",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Excel/CBatchResultWriter.cls",
+        "status": "same_code_tokens",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CBatchSectionCalculator",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Batch/CBatchSectionCalculator.cls",
+        "status": "same_code_tokens",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CBinarySnapshotFile",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Excel/CBinarySnapshotFile.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCalculationProfile",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Batch/CCalculationProfile.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCalculationProfileCatalog",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Batch/CCalculationProfileCatalog.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCalculationSnapshot",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Excel/CCalculationSnapshot.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCalculationSnapshotStore",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Excel/CCalculationSnapshotStore.cls",
+        "status": "same_code_tokens",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCapacityCalculator",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Solver/CCapacityCalculator.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCapacityLimitSearchProblem",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Solver/CCapacityLimitSearchProblem.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCapacityResult",
+        "private_tokens_equal_repo_source": false,
+        "source_path": "src/Solver/CCapacityResult.cls",
+        "status": "code_or_literal_difference",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCapacitySolver",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Solver/CCapacitySolver.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCombinationResult",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Batch/CCombinationResult.cls",
+        "status": "same_code_tokens",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CConcreteElement",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Section/CConcreteElement.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CConcreteMaterialParameters",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Materials/CConcreteMaterialParameters.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CConcreteRegion",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Section/CConcreteRegion.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CConstraintEquationsTest",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/CConstraintEquationsTest.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCoupledASDFlow",
+        "private_tokens_equal_repo_source": false,
+        "source_path": "src/Materials/CCoupledASDFlow.cls",
+        "status": "code_or_literal_difference",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCoupledASDFlowTest",
+        "source_path": null,
+        "status": "private_only",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCoupledASDStrainLimits",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Materials/CCoupledASDStrainLimits.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCoupledASDTangent",
+        "private_tokens_equal_repo_source": false,
+        "source_path": "src/Materials/CCoupledASDTangent.cls",
+        "status": "code_or_literal_difference",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCoupledAdaptiveQuadrature",
+        "source_path": null,
+        "status": "private_only",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCoupledAutoProgressTest",
+        "source_path": null,
+        "status": "private_only",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCoupledConcreteBackbone",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Materials/CCoupledConcreteBackbone.cls",
+        "status": "same_code_tokens",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCoupledConcreteCalibration",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Materials/CCoupledConcreteCalibration.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCoupledConcreteEnvelope",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Materials/CCoupledConcreteEnvelope.cls",
+        "status": "same_code_tokens",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCoupledConcreteResponse",
+        "private_tokens_equal_repo_source": false,
+        "source_path": "src/Materials/CCoupledConcreteResponse.cls",
+        "status": "code_or_literal_difference",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCoupledConcreteReturn",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Materials/CCoupledConcreteReturn.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCoupledConstraintEquations",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Solver/CCoupledConstraintEquations.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCoupledControlConditionTest",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/CCoupledControlConditionTest.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCoupledDeformationContinuation",
+        "private_tokens_equal_repo_source": false,
+        "source_path": "src/Solver/CCoupledDeformationContinuation.cls",
+        "status": "code_or_literal_difference",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCoupledDiscretization",
+        "private_tokens_equal_repo_source": false,
+        "source_path": "src/Solver/CCoupledDiscretization.cls",
+        "status": "code_or_literal_difference",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCoupledElasticState",
+        "private_tokens_equal_repo_source": false,
+        "source_path": "src/Solver/CCoupledElasticState.cls",
+        "status": "code_or_literal_difference",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCoupledEnvelopeEquations",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Solver/CCoupledEnvelopeEquations.cls",
+        "status": "same_code_tokens",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCoupledFieldPredictor",
+        "source_path": null,
+        "status": "private_only",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCoupledFieldSnapshot",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Solver/CCoupledFieldSnapshot.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCoupledFieldSubspace",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Solver/CCoupledFieldSubspace.cls",
+        "status": "same_code_tokens",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCoupledGaussianRule",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Solver/CCoupledGaussianRule.cls",
+        "status": "private_only",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCoupledHistoryIntegrand",
+        "source_path": null,
+        "status": "private_only",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCoupledHybridFactorization",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Solver/CCoupledHybridFactorization.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCoupledHybridSolver",
+        "private_tokens_equal_repo_source": false,
+        "source_path": "src/Solver/CCoupledHybridSolver.cls",
+        "status": "code_or_literal_difference",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCoupledIntegrationError",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Solver/CCoupledIntegrationError.cls",
+        "status": "private_only",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCoupledIntegrationGuide",
+        "source_path": null,
+        "status": "private_only",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCoupledLinearConstraint",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Solver/CCoupledLinearConstraint.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCoupledLinearSystem",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Solver/CCoupledLinearSystem.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCoupledLoadContinuation",
+        "private_tokens_equal_repo_source": false,
+        "source_path": "src/Solver/CCoupledLoadContinuation.cls",
+        "status": "code_or_literal_difference",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCoupledLoadTrace",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Solver/CCoupledLoadTrace.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCoupledMaterialConstraint",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Solver/CCoupledMaterialConstraint.cls",
+        "status": "same_code_tokens",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCoupledMaterialFailure",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Materials/CCoupledMaterialFailure.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCoupledMaterialProgressTest",
+        "source_path": null,
+        "status": "private_only",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCoupledMaterialSnapshot",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Materials/CCoupledMaterialSnapshot.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCoupledNewtonSolver",
+        "private_tokens_equal_repo_source": false,
+        "source_path": "src/Solver/CCoupledNewtonSolver.cls",
+        "status": "code_or_literal_difference",
+        "working_research_module_references": [
+          "modTestASDPostTransition",
+          "modTestASDSpatialTurn"
+        ]
+      },
+      {
+        "component": "CCoupledPrincipalTransition",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Solver/CCoupledPrincipalTransition.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCoupledProgressGuard",
+        "source_path": null,
+        "status": "private_only",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCoupledProgressObserverTest",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/CCoupledProgressObserverTest.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCoupledQuadratureProgress",
+        "source_path": null,
+        "status": "private_only",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCoupledReinforcedResponse",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Materials/CCoupledReinforcedResponse.cls",
+        "status": "same_code_tokens",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCoupledSearchAccuracy",
+        "source_path": null,
+        "status": "private_only",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCoupledSectionAnalysis",
+        "private_tokens_equal_repo_source": false,
+        "source_path": "src/Solver/CCoupledSectionAnalysis.cls",
+        "status": "code_or_literal_difference",
+        "working_research_module_references": [
+          "modTestASDPostTransition"
+        ]
+      },
+      {
+        "component": "CCoupledSectionQuadrature",
+        "private_tokens_equal_repo_source": false,
+        "source_path": "src/Solver/CCoupledSectionQuadrature.cls",
+        "status": "code_or_literal_difference",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCoupledSteelCorrection",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Solver/CCoupledSteelCorrection.cls",
+        "status": "same_code_tokens",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCoupledSteelModel",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Materials/CCoupledSteelModel.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCoupledStepOptimizer",
+        "private_tokens_equal_repo_source": false,
+        "source_path": "src/Solver/CCoupledStepOptimizer.cls",
+        "status": "code_or_literal_difference",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCoupledWallBudget",
+        "source_path": null,
+        "status": "private_only",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCrackFormationCalculator",
+        "private_tokens_equal_repo_source": false,
+        "source_path": "src/Crack/CCrackFormationCalculator.cls",
+        "status": "same_code_tokens",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCrackFormationResult",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Crack/CCrackFormationResult.cls",
+        "status": "same_code_tokens",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCrackLimitSearchProblem",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Solver/CCrackLimitSearchProblem.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCrackResult",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Crack/CCrackResult.cls",
+        "status": "same_code_tokens",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCrackSummaryWriter",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Excel/CCrackSummaryWriter.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCrackWidthCalculator",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Crack/CCrackWidthCalculator.cls",
+        "status": "same_code_tokens",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCrackWidthResult",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Crack/CCrackWidthResult.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CCubicSplineBasis",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Solver/CCubicSplineBasis.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CDirectStateResult",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Batch/CDirectStateResult.cls",
+        "status": "same_code_tokens",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CDiscreteForceIntegrator",
+        "private_tokens_equal_repo_source": false,
+        "source_path": "src/Solver/CDiscreteForceIntegrator.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CExcelAppStateGuard",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Excel/CExcelAppStateGuard.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CExecutionReport",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Excel/CExecutionReport.cls",
+        "status": "same_code_tokens",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CFiberMeshBuilder",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Geometry/CFiberMeshBuilder.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CFileChecksum",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Excel/CFileChecksum.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CGeometryDiagnostic",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Geometry/CGeometryDiagnostic.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CGeometryPath",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Geometry/CGeometryPath.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CGeometryRegion",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Geometry/CGeometryRegion.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CGeometryVariableOffset",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Geometry/CGeometryVariableOffset.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CHybridDifferenceObserverTest",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/CHybridDifferenceObserverTest.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CHybridEquationsTest",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/CHybridEquationsTest.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CIndexedSnapshotFile",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Excel/CIndexedSnapshotFile.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CLimitSearchCoordinator",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Solver/CLimitSearchCoordinator.cls",
+        "status": "same_code_tokens",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CLimitSearchRequest",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Solver/CLimitSearchRequest.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CLimitSearchResult",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Solver/CLimitSearchResult.cls",
+        "status": "same_code_tokens",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CLinearSystem3x3",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Solver/CLinearSystem3x3.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CLoadCombinationReader",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Excel/CLoadCombinationReader.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CLoadMultiplierSearch",
+        "private_tokens_equal_repo_source": false,
+        "source_path": "src/Solver/CLoadMultiplierSearch.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CLoadPathDescriptor",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Common/CLoadPathDescriptor.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CLoadPathMath",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Common/CLoadPathMath.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CLoadPathVector",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Common/CLoadPathVector.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CLongitudinalCrackCalculator",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Crack/CLongitudinalCrackCalculator.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CLongitudinalCrackResult",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Crack/CLongitudinalCrackResult.cls",
+        "status": "same_code_tokens",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CMaterialDiagram",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Materials/CMaterialDiagram.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CMaterialModelProvider",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Materials/CMaterialModelProvider.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CMaterialModelSpec",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Materials/CMaterialModelSpec.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CMomentZeroFilter",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Common/CMomentZeroFilter.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CNDMResultsWriter",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Excel/CNDMResultsWriter.cls",
+        "status": "same_code_tokens",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CPlotAnnotationLayout",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Excel/CPlotAnnotationLayout.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CPolygonSpec",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Geometry/CPolygonSpec.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CRebarContactBuilder",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Section/CRebarContactBuilder.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CRebarGroupAnnotationBuilder",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Section/CRebarGroupAnnotationBuilder.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CRebarLayout",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Section/CRebarLayout.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CRebarOffsetContours",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Section/CRebarOffsetContours.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CRebarRuleExecutor",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Section/CRebarRuleExecutor.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CRebarRuleOptions",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Section/CRebarRuleOptions.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CResultBlockIndex",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Excel/CResultBlockIndex.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CResultMeta",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Common/CResultMeta.cls",
+        "status": "same_code_tokens",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CResultReadSource",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Excel/CResultReadSource.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CResultStatusPolicy",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Common/CResultStatusPolicy.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CSP35CrackData",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Crack/CSP35CrackData.cls",
+        "status": "same_code_tokens",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CSectionAnnotationBuilder",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Section/CSectionAnnotationBuilder.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CSectionAnnotations",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Section/CSectionAnnotations.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CSectionBuilder",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Section/CSectionBuilder.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CSectionContours",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Section/CSectionContours.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CSectionDefinition",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Section/CSectionDefinition.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CSectionDefinitionBuilder",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Section/CSectionDefinitionBuilder.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CSectionGeometryQuery",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Section/CSectionGeometryQuery.cls",
+        "status": "same_code_tokens",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CSectionInputReader",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Section/CSectionInputReader.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CSectionInputSnapshotReader",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Excel/CSectionInputSnapshotReader.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CSectionInputTable",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Section/CSectionInputTable.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CSectionLoadState",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Common/CSectionLoadState.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CSectionModel",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Section/CSectionModel.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CSectionModelBuilder",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Section/CSectionModelBuilder.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CSectionNumericalFrame",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Solver/CSectionNumericalFrame.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CSectionPlotDataReader",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Excel/CSectionPlotDataReader.cls",
+        "status": "same_code_tokens",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CSectionPlotter",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Excel/CSectionPlotter.cls",
+        "status": "same_code_tokens",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CSectionPropertiesCalculator",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Section/CSectionPropertiesCalculator.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CSectionRecipeCircle",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Geometry/CSectionRecipeCircle.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CSectionRecipeContext",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Section/CSectionRecipeContext.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CSectionRecipeHollowRectangle",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Geometry/CSectionRecipeHollowRectangle.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CSectionRecipePointedSection",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Geometry/CSectionRecipePointedSection.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CSectionRecipeRectangles",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Geometry/CSectionRecipeRectangles.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CSectionSolver",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Solver/CSectionSolver.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CSectionStateResult",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Batch/CSectionStateResult.cls",
+        "status": "same_code_tokens",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CSectionStrainLimits",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Solver/CSectionStrainLimits.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CSectionTypeRegistry",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Excel/CSectionTypeRegistry.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CStabilityCalculator",
+        "private_tokens_equal_repo_source": false,
+        "source_path": "src/Stability/CStabilityCalculator.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CStabilityResult",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Stability/CStabilityResult.cls",
+        "status": "same_code_tokens",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CStabilitySummaryWriter",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Excel/CStabilitySummaryWriter.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CStateGuessBuilder",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Solver/CStateGuessBuilder.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CStateProvider",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Batch/CStateProvider.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CStateRepository",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Batch/CStateRepository.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CStateRequest",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Batch/CStateRequest.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CStateSolutionRunner",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Solver/CStateSolutionRunner.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CSteelMaterialParameters",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Materials/CSteelMaterialParameters.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CStrengthResult",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Batch/CStrengthResult.cls",
+        "status": "same_code_tokens",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CStrengthSummaryWriter",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Excel/CStrengthSummaryWriter.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CSystemSettingsReader",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Excel/CSystemSettingsReader.cls",
+        "status": "same_code_tokens",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CTestCoupledPointResponse",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/CTestCoupledPointResponse.cls",
+        "status": "same_code_tokens",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CTestExcelApplicationState",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/CTestExcelApplicationState.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CTestFakeAcadContour",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/CTestFakeAcadContour.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CTestFakeAcadContourExport",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/CTestFakeAcadContourExport.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CTestFakeAcadDocument",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/CTestFakeAcadDocument.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CTestFakeAcadLine",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/CTestFakeAcadLine.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CTestFakeAcadRegion",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/CTestFakeAcadRegion.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CTestLimitSearchProblem",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/CTestLimitSearchProblem.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CTestLinearConcreteMaterial",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Materials/CTestLinearConcreteMaterial.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CTestLinearSteelMaterial",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Materials/CTestLinearSteelMaterial.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CTestWorkflowWorkbook",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/CTestWorkflowWorkbook.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CTransverseRebarLayout",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Section/CTransverseRebarLayout.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CTransverseRebarQuadrature",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Solver/CTransverseRebarQuadrature.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CUltimateStrainSearch",
+        "private_tokens_equal_repo_source": false,
+        "source_path": "src/Solver/CUltimateStrainSearch.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "CUnitSystem",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Excel/CUnitSystem.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "ICoupledContinuationProgress",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Interfaces/ICoupledContinuationProgress.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "ICoupledDifferenceObserver",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Interfaces/ICoupledDifferenceObserver.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "ICoupledEquationAcceptance",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Interfaces/ICoupledEquationAcceptance.cls",
+        "status": "private_only",
+        "working_research_module_references": []
+      },
+      {
+        "component": "ICoupledEquationSystem",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Interfaces/ICoupledEquationSystem.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "ICoupledPointResponse",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Interfaces/ICoupledPointResponse.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "ICoupledScalarConstraint",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Interfaces/ICoupledScalarConstraint.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "ILimitSearchProblem",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Interfaces/ILimitSearchProblem.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "ISectionRecipe",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Section/ISectionRecipe.cls",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modAutoCADStressExport",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Excel/modAutoCADStressExport.bas",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modCalculationPurpose",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Common/modCalculationPurpose.bas",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modCalculationSnapshot",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Excel/modCalculationSnapshot.bas",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modCoupledConcreteTensor",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Materials/modCoupledConcreteTensor.bas",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modCoupledFieldResults",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Excel/modCoupledFieldResults.bas",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modCoupledLimitTypes",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Common/modCoupledLimitTypes.bas",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modCoupledLoadChart",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Excel/modCoupledLoadChart.bas",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modCoupledWorkbookInput",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Excel/modCoupledWorkbookInput.bas",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modGeometryPrimitives",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Common/modGeometryPrimitives.bas",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modGeometryTypes",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Common/modGeometryTypes.bas",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modIndexedExcelResults",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Excel/modIndexedExcelResults.bas",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modLimitSearchRequestFactory",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Solver/modLimitSearchRequestFactory.bas",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modMeshConfiguration",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Excel/modMeshConfiguration.bas",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modNonlinearStepControl",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Solver/modNonlinearStepControl.bas",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modResultFreshness",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Excel/modResultFreshness.bas",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modResultStatus",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Common/modResultStatus.bas",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modResultsFormatting",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Excel/modResultsFormatting.bas",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modSectionIllustrations",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Excel/modSectionIllustrations.bas",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modSectionOptionalData",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Excel/modSectionOptionalData.bas",
+        "status": "same_code_tokens",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modSectionRecipeApiGuide",
+        "private_tokens_equal_repo_source": false,
+        "source_path": "src/Common/modSectionRecipeApiGuide.bas",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modSectionRecipeSetup",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Excel/modSectionRecipeSetup.bas",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modSectionRecipeTypes",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Common/modSectionRecipeTypes.bas",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modSectionSnapshot",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Excel/modSectionSnapshot.bas",
+        "status": "same_code_tokens",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modSnapshotTables",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Excel/modSnapshotTables.bas",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modSolverWorkStats",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Common/modSolverWorkStats.bas",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modStatusFormatting",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Excel/modStatusFormatting.bas",
+        "status": "same_code_tokens",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modTestASDCoaxialFlow",
+        "source_path": null,
+        "status": "private_only",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modTestASDFixtureOperators",
+        "source_path": null,
+        "status": "private_only",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modTestASDPostFrozen",
+        "source_path": null,
+        "status": "private_only",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modTestASDPostTransition",
+        "source_path": null,
+        "status": "private_only",
+        "working_research_module_references": [
+          "modTestSelectableMaterialCore"
+        ]
+      },
+      {
+        "component": "modTestASDPrincipalDirection",
+        "source_path": null,
+        "status": "private_only",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modTestASDSingleStepTangent",
+        "source_path": null,
+        "status": "private_only",
+        "working_research_module_references": [
+          "modTestASDSingleStepTangent",
+          "modTestCoupledASDMaterial"
+        ]
+      },
+      {
+        "component": "modTestASDSpatialFrozen",
+        "source_path": null,
+        "status": "private_only",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modTestASDSpatialTurn",
+        "source_path": null,
+        "status": "private_only",
+        "working_research_module_references": [
+          "modTestASDPostTransition"
+        ]
+      },
+      {
+        "component": "modTestAudit02Api",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestAudit02Api.bas",
+        "status": "same_code_tokens",
+        "working_research_module_references": [
+          "modTestShapeArchitecture"
+        ]
+      },
+      {
+        "component": "modTestAudit02Snapshots",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestAudit02Snapshots.bas",
+        "status": "same_code_tokens",
+        "working_research_module_references": [
+          "modTestShapeArchitecture"
+        ]
+      },
+      {
+        "component": "modTestAutoCADConfig",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestAutoCADConfig.bas",
+        "status": "same_code_tokens",
+        "working_research_module_references": [
+          "modTestPlotConfig"
+        ]
+      },
+      {
+        "component": "modTestAutoCADContours",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestAutoCADContours.bas",
+        "status": "same_code_tokens",
+        "working_research_module_references": [
+          "modTestContourMesh"
+        ]
+      },
+      {
+        "component": "modTestBatchCalculation",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestBatchCalculation.bas",
+        "status": "same_code_tokens",
+        "working_research_module_references": [
+          "modTestAudit02Api",
+          "modTestShapeArchitecture"
+        ]
+      },
+      {
+        "component": "modTestCalculationSnapshot",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestCalculationSnapshot.bas",
+        "status": "same",
+        "working_research_module_references": [
+          "modTestPerformance",
+          "modTestPlotConfig"
+        ]
+      },
+      {
+        "component": "modTestCapacitySolver",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestCapacitySolver.bas",
+        "status": "same_code_tokens",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modTestConfiguration",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestConfiguration.bas",
+        "status": "same_code_tokens",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modTestContourMesh",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestContourMesh.bas",
+        "status": "same_code_tokens",
+        "working_research_module_references": [
+          "modTestPlotConfig"
+        ]
+      },
+      {
+        "component": "modTestCoupledASDConfigInput",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestCoupledASDConfigInput.bas",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modTestCoupledASDCoordinates",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestCoupledASDCoordinates.bas",
+        "status": "same",
+        "working_research_module_references": [
+          "modTestCoupledASDCoordinates"
+        ]
+      },
+      {
+        "component": "modTestCoupledASDMaterial",
+        "private_tokens_equal_repo_source": false,
+        "source_path": "tests/modTestCoupledASDMaterial.bas",
+        "status": "code_or_literal_difference",
+        "working_research_module_references": [
+          "modTestCoupledASDMaterial"
+        ]
+      },
+      {
+        "component": "modTestCoupledASDTangent",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestCoupledASDTangent.bas",
+        "status": "same",
+        "working_research_module_references": [
+          "modTestCoupledASDMaterial",
+          "modTestCoupledASDTangent"
+        ]
+      },
+      {
+        "component": "modTestCoupledAcceptedHistory",
+        "source_path": null,
+        "status": "private_only",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modTestCoupledAdaptiveQuad",
+        "source_path": null,
+        "status": "private_only",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modTestCoupledAnalyticTorsion",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestCoupledAnalyticTorsion.bas",
+        "status": "same_code_tokens",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modTestCoupledAutoRuntime",
+        "source_path": null,
+        "status": "private_only",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modTestCoupledCancellation",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestCoupledCancellation.bas",
+        "status": "same",
+        "working_research_module_references": [
+          "modTestPerformance"
+        ]
+      },
+      {
+        "component": "modTestCoupledConstraint",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestCoupledConstraint.bas",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modTestCoupledControlCondition",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestCoupledControlCondition.bas",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modTestCoupledDeferredQuad",
+        "source_path": null,
+        "status": "private_only",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modTestCoupledElasticState",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestCoupledElasticState.bas",
+        "status": "same_code_tokens",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modTestCoupledEnvelopeControl",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestCoupledEnvelopeControl.bas",
+        "status": "same_code_tokens",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modTestCoupledExperiment",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestCoupledExperiment.bas",
+        "status": "same_code_tokens",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modTestCoupledFieldPredictor",
+        "source_path": null,
+        "status": "private_only",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modTestCoupledHistoryIntegrand",
+        "source_path": null,
+        "status": "private_only",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modTestCoupledHybrid",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestCoupledHybrid.bas",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modTestCoupledIntegrationCells",
+        "source_path": null,
+        "status": "private_only",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modTestCoupledIntegrationError",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestCoupledIntegrationError.bas",
+        "status": "private_only",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modTestCoupledMixedMaterial",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestCoupledMixedMaterial.bas",
+        "status": "same_code_tokens",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modTestCoupledProgressGuard",
+        "source_path": null,
+        "status": "private_only",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modTestCoupledQuadrature",
+        "private_tokens_equal_repo_source": false,
+        "source_path": "tests/modTestCoupledQuadrature.bas",
+        "status": "code_or_literal_difference",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modTestCoupledRecipeWorkbook",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestCoupledRecipeWorkbook.bas",
+        "status": "same",
+        "working_research_module_references": [
+          "modTestPerformance"
+        ]
+      },
+      {
+        "component": "modTestCoupledReinforcedPrism",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestCoupledReinforcedPrism.bas",
+        "status": "same_code_tokens",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modTestCoupledSearchAccuracy",
+        "source_path": null,
+        "status": "private_only",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modTestCoupledSplineBasis",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestCoupledSplineBasis.bas",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modTestCoupledSteelModel",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestCoupledSteelModel.bas",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modTestCoupledTransverseRebar",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestCoupledTransverseRebar.bas",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modTestCrackWidth",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestCrackWidth.bas",
+        "status": "same_code_tokens",
+        "working_research_module_references": [
+          "modTestCrackWidth"
+        ]
+      },
+      {
+        "component": "modTestDeclarativeExamples",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestDeclarativeExamples.bas",
+        "status": "same",
+        "working_research_module_references": [
+          "modTestShapeArchitecture"
+        ]
+      },
+      {
+        "component": "modTestDeclarativeGeometry",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestDeclarativeGeometry.bas",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modTestDiscreteForces",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestDiscreteForces.bas",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modTestElementGeometry",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestElementGeometry.bas",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modTestElementGeometryViews",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestElementGeometryViews.bas",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modTestGeneralGeometryConfig",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestGeneralGeometryConfig.bas",
+        "status": "same_code_tokens",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modTestGeometry",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestGeometry.bas",
+        "status": "same",
+        "working_research_module_references": [
+          "modTestShapeArchitecture"
+        ]
+      },
+      {
+        "component": "modTestGeometryConfig",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestGeometryConfig.bas",
+        "status": "same",
+        "working_research_module_references": [
+          "modTestShapeArchitecture"
+        ]
+      },
+      {
+        "component": "modTestGeometryFixtures",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestGeometryFixtures.bas",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modTestGeometryPublication",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestGeometryPublication.bas",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modTestGeometryQuery",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestGeometryQuery.bas",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modTestGeometryReview",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestGeometryReview.bas",
+        "status": "same",
+        "working_research_module_references": [
+          "modTestSectionRecipes",
+          "modTestShapeArchitecture"
+        ]
+      },
+      {
+        "component": "modTestGeometrySolidSnapshots",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestGeometrySolidSnapshots.bas",
+        "status": "same",
+        "working_research_module_references": [
+          "modTestShapeArchitecture"
+        ]
+      },
+      {
+        "component": "modTestIndividualContours",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestIndividualContours.bas",
+        "status": "same",
+        "working_research_module_references": [
+          "modTestShapeArchitecture"
+        ]
+      },
+      {
+        "component": "modTestLoadTableConfig",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestLoadTableConfig.bas",
+        "status": "same_code_tokens",
+        "working_research_module_references": [
+          "modTestWorkbookInterface"
+        ]
+      },
+      {
+        "component": "modTestMaterialDiagrams",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestMaterialDiagrams.bas",
+        "status": "same_code_tokens",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modTestPerformance",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestPerformance.bas",
+        "status": "same_code_tokens",
+        "working_research_module_references": [
+          "modTestPlotConfig"
+        ]
+      },
+      {
+        "component": "modTestPlotConfig",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestPlotConfig.bas",
+        "status": "same",
+        "working_research_module_references": [
+          "modTestPlotConfig"
+        ]
+      },
+      {
+        "component": "modTestPolygonSpec",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestPolygonSpec.bas",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modTestProfileConfig",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestProfileConfig.bas",
+        "status": "same_code_tokens",
+        "working_research_module_references": [
+          "modTestPlotConfig",
+          "modTestShapeArchitecture",
+          "modTestWorkbookInterface"
+        ]
+      },
+      {
+        "component": "modTestRecipeAnnotations",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestRecipeAnnotations.bas",
+        "status": "same",
+        "working_research_module_references": [
+          "modTestShapeArchitecture"
+        ]
+      },
+      {
+        "component": "modTestRecipeApiCatalogue",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestRecipeApiCatalogue.bas",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modTestRecipeOperations",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestRecipeOperations.bas",
+        "status": "same",
+        "working_research_module_references": [
+          "modTestShapeArchitecture"
+        ]
+      },
+      {
+        "component": "modTestRecipeSetbacks",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestRecipeSetbacks.bas",
+        "status": "same",
+        "working_research_module_references": [
+          "modTestShapeArchitecture"
+        ]
+      },
+      {
+        "component": "modTestRegressionBaseline",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestRegressionBaseline.bas",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modTestSP35CrackWidth",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestSP35CrackWidth.bas",
+        "status": "same_code_tokens",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modTestSectionInputReader",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestSectionInputReader.bas",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modTestSectionRecipes",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestSectionRecipes.bas",
+        "status": "same_code_tokens",
+        "working_research_module_references": [
+          "modTestShapeArchitecture"
+        ]
+      },
+      {
+        "component": "modTestSectionSolver",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestSectionSolver.bas",
+        "status": "same_code_tokens",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modTestSectionWorkflow",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestSectionWorkflow.bas",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modTestSelectableMaterialCore",
+        "source_path": null,
+        "status": "private_only",
+        "working_research_module_references": [
+          "modTestASDFixtureOperators"
+        ]
+      },
+      {
+        "component": "modTestShapeArchitecture",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestShapeArchitecture.bas",
+        "status": "same_code_tokens",
+        "working_research_module_references": [
+          "modTestShapeArchitecture"
+        ]
+      },
+      {
+        "component": "modTestTravushSquare2022",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestTravushSquare2022.bas",
+        "status": "same_code_tokens",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modTestWorkbookInterface",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestWorkbookInterface.bas",
+        "status": "same_code_tokens",
+        "working_research_module_references": [
+          "modTestAutoCADConfig",
+          "modTestConfiguration",
+          "modTestGeometryConfig",
+          "modTestLoadTableConfig",
+          "modTestPerformance",
+          "modTestPlotConfig",
+          "modTestProfileConfig",
+          "modTestShapeArchitecture"
+        ]
+      },
+      {
+        "component": "modTestZeroContourParity",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "tests/modTestZeroContourParity.bas",
+        "status": "same",
+        "working_research_module_references": [
+          "modTestShapeArchitecture"
+        ]
+      },
+      {
+        "component": "modTransverseResultPaths",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Excel/modTransverseResultPaths.bas",
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modWorkbookCalculation",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Excel/modWorkbookCalculation.bas",
+        "status": "same_code_tokens",
+        "working_research_module_references": []
+      },
+      {
+        "component": "modWorkbookMessages",
+        "private_tokens_equal_repo_source": true,
+        "source_path": "src/Excel/modWorkbookMessages.bas",
+        "status": "same_code_tokens",
+        "working_research_module_references": []
+      },
+      {
+        "component": "Лист1",
+        "source_path": null,
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "Лист2",
+        "source_path": null,
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "Лист3",
+        "source_path": null,
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "Лист4",
+        "source_path": null,
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "Лист5",
+        "source_path": null,
+        "status": "same",
+        "working_research_module_references": []
+      },
+      {
+        "component": "ЭтаКнига",
+        "source_path": null,
+        "status": "same",
+        "working_research_module_references": []
+      }
+    ]
+  },
+  "public_SHA256": {
+    "workbook/output/RC_Section_NDM.xlsm": "1E6443C2CFDD0058FE5EA559D1D45A8E94CC5199A3ADE69149A06CD4265D8559",
+    "workbook/output/VBA_All_Code.txt": "00A1EA20420C1D01CFADB2CB9C090C1D5FC2F00239109987C0DCD5FBF63827A2"
+  },
+  "stop_comment_unit_pass": true,
+  "whole_goal_completed": false
+}
