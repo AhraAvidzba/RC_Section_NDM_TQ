@@ -37152,6 +37152,678 @@
     },
     "whole_goal_completed": false
   },
+  "arc_locality_growth_archive": {
+    "SHA256": "E1C6968928A565EBDC936F2810581D08F2E6F326AD61A8D43E5977F731539AA9",
+    "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/ArcLocalityGrowth/Files.json"
+  },
+  "arc_locality_growth_checkpoint": {
+    "Qx_full_material_completion": true,
+    "Qx_independent_reuse": {
+      "current": {
+        "comment": "Comment=Пик ветви; предел деформации хомута.",
+        "has_ultimate": true,
+        "lambda_capacity": 3.2961235077102495,
+        "macro_seconds": 159.4365234375,
+        "peak_accuracy": 0.06531789007405976,
+        "peak_lambda": 3.2961235077102495,
+        "solver_seconds": 158.544921875,
+        "status": "Status=OK; LimitState=Максимум нагрузки на прослеженной ветви; Method=CoupledDeformationControl",
+        "values_except_elapsed": [
+          1.0,
+          3.2961235077102495,
+          0.0,
+          0.0,
+          3.2961235077102495,
+          0.06531789007405976,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "exact": {
+        "MaterialContract.json": true,
+        "SteelContract.json": true,
+        "force_operators": true,
+        "material_limit_packet": true,
+        "result_numbers_status_comment": true,
+        "returned_peak_history": true,
+        "whole_tail_history": true
+      },
+      "new_primary_verification_required": false,
+      "no_primary_repeat_required_for_identical_full_path": true,
+      "parent": {
+        "comment": "Comment=Пик ветви; предел деформации хомута.",
+        "has_ultimate": true,
+        "lambda_capacity": 3.2961235077102495,
+        "macro_seconds": 154.7669677734375,
+        "peak_accuracy": 0.06531789007405976,
+        "peak_lambda": 3.2961235077102495,
+        "solver_seconds": 153.9039306640625,
+        "status": "Status=OK; LimitState=Максимум нагрузки на прослеженной ветви; Method=CoupledDeformationControl",
+        "values_except_elapsed": [
+          1.0,
+          3.2961235077102495,
+          0.0,
+          0.0,
+          3.2961235077102495,
+          0.06531789007405976,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "prior_primary": {
+        "accepted_states": 66,
+        "all3stations_checked": true,
+        "all60_equations_and6forces_primary_verified": true,
+        "concrete_points": 567,
+        "dense_boundary_points342_verified": true,
+        "force_points": 225,
+        "last_saved_lambda": 1.5976810672946806,
+        "maximum_compression_history_utilization": 0.22939755235471926,
+        "maximum_equilibrium_error_MPa": 0.0011181400606134074,
+        "maximum_saved_lambda": 3.2961235077102495,
+        "maximum_steel_utilization": 0.9932554607704129,
+        "no_independent_global_limit_search": true,
+        "no_new_capacity_search": true,
+        "source_concrete_points": 289,
+        "steel_contract": {
+          "elastic_modulus_MPa": 200000.0,
+          "grades": {
+            "A240": {
+              "compression_limit": 0.02,
+              "compression_stress_gain_fraction": 0.007833333333333335,
+              "compression_ultimate_stress_MPa": 241.88,
+              "compression_yield_MPa": 240.0,
+              "tension_limit": 0.02,
+              "tension_stress_gain_fraction": 0.007833333333333335,
+              "tension_ultimate_stress_MPa": 241.88,
+              "tension_yield_MPa": 240.0
+            },
+            "A400": {
+              "compression_limit": 0.018,
+              "compression_stress_gain_fraction": 0.004642857142857142,
+              "compression_ultimate_stress_MPa": 351.625,
+              "compression_yield_MPa": 350.0,
+              "tension_limit": 0.025,
+              "tension_stress_gain_fraction": 0.00575,
+              "tension_ultimate_stress_MPa": 402.29999999999995,
+              "tension_yield_MPa": 400.0
+            }
+          },
+          "no_physical_strain_limit_change": true,
+          "post_yield_tangent_MPa": 100.0,
+          "primary_grade": "A400",
+          "schema": "NDM-TestSteelContract-1",
+          "transverse_grade": "A240"
+        },
+        "steel_points": 20,
+        "unchanged_force_grid_and_steel_operators_verified": true,
+        "whole_goal_completed": false
+      },
+      "prior_verification_SHA256": "A5A41D28875051EC07BA98D87D7C71BDD344730292468A514F28B4D5D7DB15E0",
+      "prior_verifier": "Verify1758ASDEarlyArcAccuracyQx_20261130",
+      "reusable": true,
+      "selected_history_SHA256": "5C7313BB44600E1CD522B73AE3833088045D5E4BBC4500127694AEA1FBB63EE4",
+      "selection": {
+        "cancelled_other_histories_excluded": true,
+        "nested_automatic_attempts_searched": true,
+        "post_peak_tail_required": true,
+        "returned_peak": {
+          "first_lambda": 0.25,
+          "last_lambda": 3.2961235077102495,
+          "maximum_lambda": 3.2961235077102495,
+          "path": "MainCapacityHistory.bin",
+          "prefix_key": "97EBCA1F238E38F54789465C5B205C2F0C77D80C82705E24769D29D1ACF807EB",
+          "sha256": "21FF4F17C3D516F80574B48A15FD4D826BE50BB488B53422DBA52DEAD00425D2",
+          "states": 14
+        },
+        "selected": {
+          "first_lambda": 0.25,
+          "last_lambda": 1.5976810672946806,
+          "maximum_lambda": 3.2961235077102495,
+          "path": "MainCapacityHistory.bin.Accepted.000092.bin",
+          "prefix_key": "97EBCA1F238E38F54789465C5B205C2F0C77D80C82705E24769D29D1ACF807EB",
+          "sha256": "5C7313BB44600E1CD522B73AE3833088045D5E4BBC4500127694AEA1FBB63EE4",
+          "states": 66
+        },
+        "selected_relative_path": "Native/MainCapacityHistory.bin.Accepted.000092.bin",
+        "whole_returned_prefix_byte_exact": true
+      },
+      "whole_goal_completed": false
+    },
+    "Qx_result": {
+      "comment": "Comment=Пик ветви; предел деформации хомута.",
+      "has_ultimate": true,
+      "lambda_capacity": 3.2961235077102495,
+      "macro_seconds": 159.4365234375,
+      "peak_accuracy": 0.06531789007405976,
+      "peak_lambda": 3.2961235077102495,
+      "solver_seconds": 158.544921875,
+      "status": "Status=OK; LimitState=Максимум нагрузки на прослеженной ветви; Method=CoupledDeformationControl",
+      "values_except_elapsed": [
+        1.0,
+        3.2961235077102495,
+        0.0,
+        0.0,
+        3.2961235077102495,
+        0.06531789007405976,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "Qy_full_material_completion": false,
+    "Qy_geometry_and_primary": {
+      "Qy_remaining_failure": {
+        "actual_targets": [
+          0.0004248533713863566,
+          0.0004216482224730821,
+          0.0004200456480164449,
+          0.0004192443607881263,
+          0.000418843717173967,
+          0.0004186433953668873,
+          0.0004185432344633475,
+          0.00041849315401157756,
+          0.00041846811378569264
+        ],
+        "all_reach30iterations": true,
+        "failed_equilibria": 9,
+        "history_count": 33,
+        "not_another_locality_only_rejection": true
+      },
+      "accepted_arc_steps": [
+        {
+          "field_from_resolved_candidate_byte_exact": true,
+          "group": 1,
+          "history_count": 18,
+          "locality_ratio": 0.3337572348773833,
+          "positive_spatial_direction": true,
+          "probe": 34
+        },
+        {
+          "field_from_resolved_candidate_byte_exact": true,
+          "group": 1,
+          "history_count": 19,
+          "locality_ratio": 0.3334674627992761,
+          "positive_spatial_direction": true,
+          "probe": 35
+        },
+        {
+          "field_from_resolved_candidate_byte_exact": true,
+          "group": 1,
+          "history_count": 20,
+          "locality_ratio": 0.3336576151099702,
+          "positive_spatial_direction": true,
+          "probe": 36
+        },
+        {
+          "field_from_resolved_candidate_byte_exact": true,
+          "group": 1,
+          "history_count": 21,
+          "locality_ratio": 0.33354706599766687,
+          "positive_spatial_direction": true,
+          "probe": 37
+        },
+        {
+          "field_from_resolved_candidate_byte_exact": true,
+          "group": 1,
+          "history_count": 22,
+          "locality_ratio": 0.6033462107977133,
+          "positive_spatial_direction": true,
+          "probe": 38
+        },
+        {
+          "field_from_resolved_candidate_byte_exact": true,
+          "group": 1,
+          "history_count": 23,
+          "locality_ratio": 0.5338653097231512,
+          "positive_spatial_direction": true,
+          "probe": 41
+        },
+        {
+          "field_from_resolved_candidate_byte_exact": true,
+          "group": 1,
+          "history_count": 24,
+          "locality_ratio": 0.8228203315419801,
+          "positive_spatial_direction": true,
+          "probe": 42
+        },
+        {
+          "field_from_resolved_candidate_byte_exact": true,
+          "group": 1,
+          "history_count": 25,
+          "locality_ratio": 0.6072197439550137,
+          "positive_spatial_direction": true,
+          "probe": 44
+        },
+        {
+          "field_from_resolved_candidate_byte_exact": true,
+          "group": 1,
+          "history_count": 26,
+          "locality_ratio": 0.3353699334967742,
+          "positive_spatial_direction": true,
+          "probe": 45
+        },
+        {
+          "field_from_resolved_candidate_byte_exact": true,
+          "group": 1,
+          "history_count": 27,
+          "locality_ratio": 0.8222942744558737,
+          "positive_spatial_direction": true,
+          "probe": 47
+        },
+        {
+          "field_from_resolved_candidate_byte_exact": true,
+          "group": 1,
+          "history_count": 28,
+          "locality_ratio": 0.5434058900002985,
+          "positive_spatial_direction": true,
+          "probe": 48
+        },
+        {
+          "field_from_resolved_candidate_byte_exact": true,
+          "group": 1,
+          "history_count": 29,
+          "locality_ratio": 0.33614271347540725,
+          "positive_spatial_direction": true,
+          "probe": 49
+        },
+        {
+          "field_from_resolved_candidate_byte_exact": true,
+          "group": 1,
+          "history_count": 30,
+          "locality_ratio": 0.33435711812063906,
+          "positive_spatial_direction": true,
+          "probe": 50
+        },
+        {
+          "field_from_resolved_candidate_byte_exact": true,
+          "group": 1,
+          "history_count": 31,
+          "locality_ratio": 0.33434526367944956,
+          "positive_spatial_direction": true,
+          "probe": 51
+        },
+        {
+          "field_from_resolved_candidate_byte_exact": true,
+          "group": 1,
+          "history_count": 32,
+          "locality_ratio": 0.3339809740213257,
+          "positive_spatial_direction": true,
+          "probe": 52
+        },
+        {
+          "field_from_resolved_candidate_byte_exact": true,
+          "group": 1,
+          "history_count": 33,
+          "locality_ratio": 0.45888585523645664,
+          "positive_spatial_direction": true,
+          "probe": 57
+        }
+      ],
+      "all_accepted_arc_candidates_keep_factor3_and_positive_direction": true,
+      "all_changed_accepted_states_primary_error_within_additional0p1_budget": true,
+      "capture_records": 133,
+      "each_expansion_once_per_accepted_revision": true,
+      "expansions": [
+        {
+          "group": 1,
+          "history_count": 26,
+          "larger_increment": 2.1509390252069226e-05,
+          "larger_probe": 47,
+          "larger_step_to_spacing": 2.0000000000000044,
+          "last_spatial_spacing": 1.075469512603459e-05,
+          "previous_increment": 1.3361731394517456e-05,
+          "rejected_probe": 46,
+          "revision": 107
+        }
+      ],
+      "larger_targets_solved_again": true,
+      "memory_before_analysis": {
+        "available_physical_bytes": 14854885376,
+        "commit_headroom_bytes": 10826854400
+      },
+      "new_history": {
+        "first_lambda": 0.25,
+        "last_lambda": 2.1523960715301027,
+        "maximum_lambda": 3.395842768201495,
+        "path": "MainCapacityHistory.bin",
+        "prefix_key": "051FF4D4175CCB333B3582676BA962B7A6A0DDAAA79D11F1D1CC15EAE5FA248D",
+        "sha256": "194E423C87AFC69C133211F2FD74B3DE089BD6DB47589B1E35EC5ECE481F60D1",
+        "states": 33
+      },
+      "no_new_material_limit_or_capacity": true,
+      "old_history": {
+        "first_lambda": 0.25,
+        "last_lambda": 2.641181401678624,
+        "maximum_lambda": 3.395842768201495,
+        "path": "MainCapacityHistory.bin",
+        "prefix_key": "051FF4D4175CCB333B3582676BA962B7A6A0DDAAA79D11F1D1CC15EAE5FA248D",
+        "sha256": "F78DC327278E1E0FC908DC1215BE08B7A8124759EA8B907B12596264C4B3A942",
+        "states": 31
+      },
+      "original_common_prefix_states": 26,
+      "primary": {
+        "accepted_states": 33,
+        "all3stations_checked": true,
+        "all60_equations_and6forces_primary_verified": true,
+        "concrete_points": 567,
+        "dense_boundary_points342_verified": true,
+        "force_points": 225,
+        "last_saved_lambda": 2.1523960715301027,
+        "maximum_compression_history_utilization": 0.06017599589691552,
+        "maximum_equilibrium_error_MPa": 0.0012930380707924726,
+        "maximum_saved_lambda": 3.395842768201495,
+        "maximum_steel_utilization": 0.011374084458582946,
+        "no_independent_global_limit_search": true,
+        "no_new_capacity_search": true,
+        "source_concrete_points": 289,
+        "steel_contract": {
+          "elastic_modulus_MPa": 200000.0,
+          "grades": {
+            "A240": {
+              "compression_limit": 0.02,
+              "compression_stress_gain_fraction": 0.007833333333333335,
+              "compression_ultimate_stress_MPa": 241.88,
+              "compression_yield_MPa": 240.0,
+              "tension_limit": 0.02,
+              "tension_stress_gain_fraction": 0.007833333333333335,
+              "tension_ultimate_stress_MPa": 241.88,
+              "tension_yield_MPa": 240.0
+            },
+            "A400": {
+              "compression_limit": 0.018,
+              "compression_stress_gain_fraction": 0.004642857142857142,
+              "compression_ultimate_stress_MPa": 351.625,
+              "compression_yield_MPa": 350.0,
+              "tension_limit": 0.025,
+              "tension_stress_gain_fraction": 0.00575,
+              "tension_ultimate_stress_MPa": 402.29999999999995,
+              "tension_yield_MPa": 400.0
+            }
+          },
+          "no_physical_strain_limit_change": true,
+          "post_yield_tangent_MPa": 100.0,
+          "primary_grade": "A400",
+          "schema": "NDM-TestSteelContract-1",
+          "transverse_grade": "A240"
+        },
+        "steel_points": 20,
+        "unchanged_force_grid_and_steel_operators_verified": true,
+        "whole_goal_completed": false
+      },
+      "whole_goal_completed": false
+    },
+    "Qy_primary_closure": {
+      "exit_code": 0,
+      "has_exited": true,
+      "maximum_seconds": 60,
+      "memory_before_process": {
+        "available_physical_bytes": 14855286784,
+        "commit_headroom_bytes": 10823737344
+      },
+      "pid": 53920,
+      "seconds": 13.349836700013839,
+      "timed_out": false
+    },
+    "Qy_result": {
+      "comment": "Comment=Лимит 240 с: предел деформаций не достигнут; сохранена граница первой попытки.",
+      "has_ultimate": false,
+      "lambda_capacity": 0.0,
+      "macro_seconds": 241.0048828125,
+      "peak_accuracy": 0.0,
+      "peak_lambda": 0.0,
+      "solver_seconds": 240.0224609375,
+      "status": "Status=NumFail; LimitState=NumFail на нисходящей ветви: предел деформаций не достигнут.; Method=CoupledContinuation",
+      "values_except_elapsed": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        3.395842768201495,
+        0.0
+      ]
+    },
+    "all_started_workers_terminal": true,
+    "archive_roots": [
+      "Gate1779ASDArcLocalityGrowth_20261130",
+      "Probe1780ASDArcLocalityFullQy_20261130",
+      "Probe1781ASDArcLocalityFullQx_20261130",
+      "Verify1782ASDArcLocalityFullQy_20261130"
+    ],
+    "baseline0p1_steel_use": 0.005253629878331159,
+    "change_scope": {
+      "arc_force_scale_unchanged": 0.1,
+      "candidate_is_discarded_and_new_target_resolved": true,
+      "locality_factor_unchanged": 3,
+      "no_material_or_global_force_or_wall_budget_change": true,
+      "once_per_accepted_revision": true,
+      "parent_SHA256": "DC9DE74EAEBE2C9B4F7A08754338C920C94B0F6081ECAE1B5D53D515D70E4066",
+      "parent_full_Qy_capture": "Probe1776ASDArcControllerQy_20261130",
+      "primary_geometry_verification": "Verify1778ASDArcControllerCandidates_20261130",
+      "proposed_step_last_spacing_ratio": 2,
+      "step_ceiling_last_spacing_ratio": 4,
+      "unresolved_material_crossing_cannot_expand": true,
+      "whole_goal_completed": false,
+      "working_source_before_SHA256": "3DE872BF22979779936EF068E497F958E77252194DB6557FA0D877D56D8C5942"
+    },
+    "closures": [
+      {
+        "cases": [
+          {
+            "Case": "NMTUser25",
+            "HarnessFailure": null,
+            "HarnessSeconds": 14.154800999999999,
+            "Kind": "BoundedArcLocalityGrowthShortParity",
+            "MaximumSeconds": 240,
+            "OwnExcelAbsent": true,
+            "Status": "OK"
+          },
+          {
+            "Case": "QyFirstPeak225",
+            "HarnessFailure": null,
+            "HarnessSeconds": 42.3701856,
+            "Kind": "BoundedArcLocalityGrowthShortParity",
+            "MaximumSeconds": 145,
+            "OwnExcelAbsent": true,
+            "Status": "OK"
+          }
+        ],
+        "root": "Gate1779ASDArcLocalityGrowth_20261130"
+      },
+      {
+        "cases": [
+          {
+            "Case": "QyFull225",
+            "HarnessFailure": null,
+            "HarnessSeconds": 253.08575399999998,
+            "Kind": "BoundedArcLocalityFullCold",
+            "MaximumSeconds": 265,
+            "OwnExcelAbsent": true,
+            "Status": "OK"
+          }
+        ],
+        "root": "Probe1780ASDArcLocalityFullQy_20261130"
+      },
+      {
+        "cases": [
+          {
+            "Case": "FullQ225",
+            "HarnessFailure": null,
+            "HarnessSeconds": 171.45383669999998,
+            "Kind": "BoundedArcLocalityFullCold",
+            "MaximumSeconds": 325,
+            "OwnExcelAbsent": true,
+            "Status": "OK"
+          }
+        ],
+        "root": "Probe1781ASDArcLocalityFullQx_20261130"
+      }
+    ],
+    "locality_mechanism_fixed_and_Qx_preserved": true,
+    "new0p1_steel_use": 0.011374084458582946,
+    "no_full_product_acceptance": true,
+    "no_production_adoption": true,
+    "overall_best_Qy_strain_not_improved": true,
+    "prior_strict0p01_best_steel_use": 0.048511973379514725,
+    "public_SHA256": {
+      "workbook/output/RC_Section_NDM.xlsm": "1E6443C2CFDD0058FE5EA559D1D45A8E94CC5199A3ADE69149A06CD4265D8559",
+      "workbook/output/VBA_All_Code.txt": "00A1EA20420C1D01CFADB2CB9C090C1D5FC2F00239109987C0DCD5FBF63827A2"
+    },
+    "short_parity": {
+      "all_two_cold_cases_exact_except_elapsed": true,
+      "all_workers_terminal": true,
+      "full_cases_may_start": true,
+      "no_larger_reprobe_used_in_short_cases": true,
+      "records": {
+        "NMTUser25": {
+          "capture_records": 0,
+          "current": {
+            "comment": "Comment=Предел деформации бетона при сжатии.",
+            "has_ultimate": true,
+            "lambda_capacity": 5.199923554681378,
+            "macro_seconds": 2.8974609375,
+            "peak_accuracy": 0.0,
+            "peak_lambda": 0.0,
+            "solver_seconds": 2.5751953125,
+            "status": "Status=OK; LimitState=Материальное ограничение локализовано по допустимой точке с заданной точностью деформации.; Method=CoupledContinuation",
+            "values_except_elapsed": [
+              1.0,
+              5.199923554681378,
+              0.0,
+              5.199923554681378,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              -259996177.7340689
+            ]
+          },
+          "files_byte_exact": {
+            "MainCapacity.Operators.csv": true,
+            "MainCapacityHistory.bin": true,
+            "MaterialLimit.bin": true
+          },
+          "parent": {
+            "comment": "Comment=Предел деформации бетона при сжатии.",
+            "has_ultimate": true,
+            "lambda_capacity": 5.199923554681378,
+            "macro_seconds": 3.3388671875,
+            "peak_accuracy": 0.0,
+            "peak_lambda": 0.0,
+            "solver_seconds": 2.97119140625,
+            "status": "Status=OK; LimitState=Материальное ограничение локализовано по допустимой точке с заданной точностью деформации.; Method=CoupledContinuation",
+            "values_except_elapsed": [
+              1.0,
+              5.199923554681378,
+              0.0,
+              5.199923554681378,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              -259996177.7340689
+            ]
+          }
+        },
+        "QyFirstPeak225": {
+          "capture_records": 0,
+          "current": {
+            "comment": "Comment=Первый пик: спад 6.90% (порог 5%).",
+            "has_ultimate": true,
+            "lambda_capacity": 3.395842768201495,
+            "macro_seconds": 31.099609375,
+            "peak_accuracy": 0.030830830128073323,
+            "peak_lambda": 3.395842768201495,
+            "solver_seconds": 30.2509765625,
+            "status": "Status=OK; LimitState=Первый максимум нагрузки, подтверждённый спадом lambda на 5%; Method=CoupledDeformationControl",
+            "values_except_elapsed": [
+              1.0,
+              3.395842768201495,
+              0.0,
+              0.0,
+              3.395842768201495,
+              0.030830830128073323,
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "files_byte_exact": {
+            "MainCapacity.Operators.csv": true,
+            "MainCapacityHistory.bin": true,
+            "MaterialLimit.bin": true
+          },
+          "parent": {
+            "comment": "Comment=Первый пик: спад 6.90% (порог 5%).",
+            "has_ultimate": true,
+            "lambda_capacity": 3.395842768201495,
+            "macro_seconds": 27.72509765625,
+            "peak_accuracy": 0.030830830128073323,
+            "peak_lambda": 3.395842768201495,
+            "solver_seconds": 26.94677734375,
+            "status": "Status=OK; LimitState=Первый максимум нагрузки, подтверждённый спадом lambda на 5%; Method=CoupledDeformationControl",
+            "values_except_elapsed": [
+              1.0,
+              3.395842768201495,
+              0.0,
+              0.0,
+              3.395842768201495,
+              0.030830830128073323,
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        }
+      },
+      "whole_goal_completed": false
+    },
+    "source_preservation": {
+      "all_existing_sheet_values_formulas_dimensions_and_names_preserved": true,
+      "all_other281_components_preserved": true,
+      "changed_controller_methods": [
+        "trace",
+        "details"
+      ],
+      "locality_factor3_and_global_force_and_material_limits_unchanged": true,
+      "new_method": "TryExpandArcLocalityStep",
+      "no_full_visual_or_product_acceptance": true,
+      "unchanged_controller_methods": 82,
+      "whole_goal_completed": false,
+      "worksheet_count": 5
+    },
+    "source_proof": {
+      "actual_components": 282,
+      "all_other_working_code_unchanged": true,
+      "changed_components": [
+        "CCoupledDeformationContinuation"
+      ],
+      "functional_tests_not_yet_run": true,
+      "imported_sources_verified": true,
+      "native_dropdown_UI_still_pending": true,
+      "protected_case_only_components": [],
+      "protected_components": 281,
+      "saved_book_sha256": "7F690EE3D8674900031E3108FBD2C072C12569986B45892C3CC260C79C033F25",
+      "whole_goal_completed": false
+    },
+    "usable_for_next_targeted_research": true,
+    "whole_goal_completed": false
+  },
+  "arc_locality_growth_live": {
+    "do_not_relaunch": true,
+    "roots": [
+      "Gate1779ASDArcLocalityGrowth_20261130",
+      "Probe1780ASDArcLocalityFullQy_20261130",
+      "Probe1781ASDArcLocalityFullQx_20261130",
+      "Verify1782ASDArcLocalityFullQy_20261130"
+    ],
+    "terminal": true
+  },
   "boundary_Mx_archive_verified": {
     "books_CRC": 2,
     "parent_manifests": 17,
@@ -39559,7 +40231,7 @@
     "root": "D:/CodexScratch/RC_Section_NDM_TQ/Probe1763ASDCapacityDiagnosticsTimeout_20261130",
     "terminal": true
   },
-  "checkpoint_utc": "2026-11-29T23:15:35.227762+00:00",
+  "checkpoint_utc": "2026-11-29T23:39:12.914730+00:00",
   "clean_kernel_parity_archive": {
     "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/CleanParity/Files.json",
     "manifest_SHA256": "12972EBFAA4315486585D92950F3D160FAD9432AC5E60A18E75B77E744A87D6B",
@@ -54031,7 +54703,7 @@
     "unit_failures": 0,
     "whole_goal_completed": false
   },
-  "last_checkpoint_outcome": "Gate1775 private282bookSHA DC9DE74EAEBE2C9B4F7A08754338C920C94B0F6081ECAE1B5D53D515D70E4066 adds only reversible testcapture4components,278protected;5sheetdata/formulas/names preserved. NMTUser25/fastQy byteparity exact. Full1776Qy240 returns prior first31exact,noUltimate.186numeric records groups1/122. At first31 four realprobes60-63 allsolve3-4iterations but rejectedgeometry,stepfractions1.120148/.560074/.280037/.140019;thenbelowminimum. Actualsolverinput differsfromsuccessfullocal2spacing. First1777combinednative timed60,closed;1778split4workers PASS primaryall60eq/6forces/3stations/342boundary. All4positive/materialadmissible but distance/(3advance)=1.32071/2.36495/4.56496/9.26967:halving worsens radius. No physicalfailure. Nextboundedlargerstepreprobe afterlocalityreject;keepfactor3/globalforce/material/peak/finalquadrature/wallbudgets. Wholegoalactive.",
+  "last_checkpoint_outcome": "Gate1779 private282bookSHA7F690EE3D8674900031E3108FBD2C072C12569986B45892C3CC260C79C033F25 adds boundedlargerstep after rawbalancedpositive/materialadmissible arc candidate rejectedbyfactor3locality. Samefactor3/force0.1/physical/wall gates;onceperacceptedrev,2lastspacing/cap4,discardold andsolveagain. OnlyControllerchanged,281others exact,82otherController methods exact,5sheetdata/names preserved. ShortNMTUser25/fastQy exact. Full1780Qy240unresolved:33states primary1782PASS;first26common;oneexpansion atrev107/history26,16acceptedarcsteps allgeometryPASS. Steel0.0113740844586 vsbaseline0.0052536,but priorstrict0.04851197notimproved. Remainingat33:9rawnumericalfailures30iterations overdecreasingtargets;notlocality. Full1781Qxconfirmedlambda3.29612350771025,entire66tail/operators/contracts/material/status/comment exact to1756,so1758primaryproofreused(no1783newworker). Qxmacro159.4365s. RecorderfirstUTF16logreadfailedbeforerecord,encodingfixonly,nocompilerrepeat. Allworkersclosed. Nextexactfrozen33tasks/principaltransition/globalbudget before anothercoldqueue. Wholegoalactive.",
   "late_steel_VBA_archive": {
     "archive_parts": [
       {
@@ -62211,10 +62883,10 @@
     "terminal": true
   },
   "next_actions": [
-    "Read arc_controller_capture_checkpoint and ArcControllerCapture archive. All1775compiler/shortcases,1776fullQy240,1777negativebatch and1778splitprimary areterminal. No step policychangedyet;book1775DC9DE... is baseline0.1 with testcaptureenabledonlybyflag. Currentpublic/mainbookunchanged. Do not repeat capture merelyforstatus.",
-    "Implement bounded larger-step reprobe for fullASDpostpeak arc when rawsolve succeeded, positiveadvance and materialadmissibility hold, but spatialdistance>3*coordinateadvance. At first31 data showhalving worsens locality despite validbalancedfields. Retain the SAMEfactor3 and all acceptancegates;do not accept rejectedcandidate. Propose nexttarget from lastaccepted metricspacing (e.g2spacing, bounded4spacing), one expansion per acceptedrevision, sharedprobe/wallbudget;onfailure fall back to ordinaryboundeddivision. Do not bypass unresolvedmaterialcrossing or fast/peakrefinement. Update shortdiagnostics with expansioncount.",
-    "Stage fresh privatebranch from1775baseline0.1;Source/5sheetpreservation;shortNMT/fastQyparity before fullQy240 and fullQx300regression. Prefer actualcontroller56physicalseed forcausalprobe;existing successful1773first31 localstep2 usedall60seed, so exacteffectofauxprediction notestablished. New largertrial mustbe resolvedandprimaryverified beforeadoption. Keep qualified1756Qxactualmateriallimit asbaseline;strict0.01candidate1765failedQx andisnotdefault.",
-    "If largerstepdoesnot resolvefullpath, use stored186-event capture and exactcandidatefields ratherthan anotherarbitrarytolerancesweep. Fourfirst31candidates werebalanced butrejected solelybyarcLocality;independenterrors strictlywithin0.1globalbound. No looseningglobalforce/materialcriteria, no claimingNumFailphysicalfailure, no commit ofrejectedtrials.",
+    "Read arc_locality_growth_checkpoint and ArcLocalityGrowth archive. All1779compiler/2shortcases,1780Qy240,1781Qx and1782primary areterminal;do not repeat. BookSHA7F690EE3D8674900031E3108FBD2C072C12569986B45892C3CC260C79C033F25 is baseline0.1 plus boundedlargerlocalityreprobe and diagnosticcapture. Qxwhole66tail exact1756/1758primary reused,not1783. Coreprivateonly;no productionadoption.",
+    "Next exactfrozen task probes from1780 current33 (returned33history isprimaryverified1782). Read actual Capture group1 atcurrent33,probes58-66:all9rawSolved0,30iterations,rcNumerical10,targets0.0004248533713863566 down0.00041846811378569264. Currentcoord0.00041844307355980766,currentlambda2.1523960715301027. Newcause differsfromold31locality;largerlocalityhelper correctlydoesnottrigger. Preserve actualprojection/target/inputseed/initiallambda and33acceptedfields in replay. ExistingTestArcAccuracy predictsall60;actualcontrolleronly56,soaddtest-only exacttask reader ratherthan silentlysubstitutingseeds.",
+    "Use a new isolated testmodule only to replay exact largest/smallestfailed33tasks with originalforceScale0.1 versusoriginalglobal1.0, and inspect typed HasPrincipalTransitionSegment/CanPreparePrincipalTransition afterstrictfailure. No workingtolerancechangeor fullcoldqueue until validnewfield isprimaryverifiedall60eq/6forces/3stations/denseboundary/material/advance/locality. Globalbudget1.0 mayacceptnoadvancing/smalltarget points;require actualcontrolprogress andlocality,notjustsolvedTrue. Consider existingprincipaltransition bridge atArc exhaustion only iffrozen evidence supportsit;currentArcminimumreturnsStop beforeTryCrossPrincipalCorner. Do not blindlykeepaddinglargersteps nowthatremainingrawsolvefails.",
+    "If changingArc fallback state transitions, explicitlyhandle mUsesPostPeakSpatialArc and re-entry peracceptedrevision soRefreshdoesnotmisinterpretintentionalmaterialprioritychangeasfailure. Reuse existing TryCrossPrincipalCorner/TryPrepare/TryComplete and typed candidate data;no prose-driven numericaldecisions, no weakeningphysical/globalforce/peak/finalquadrature or endlessiteration.",
     "Preserve full objective: ASD thenCDP;N/M/T/NMT/Q/NMTQ;allLoadPaths/Auto/All6/eccentricity;arbitrarygeometry;universalspatialrebar/B-splineConfig;actualdiagrams/Results/CAD/statuses;flatNM/cracks/stability;literature/experiments/independent/solidcontrols;synchronizedsource/build/layout/mainbook/dump andseparatelyauthorizedfullacceptance. NativeUser/Auto menucheckpending. Goalactive;pauseonlyuponnewexplicitrequest."
   ],
   "next_checks": [
@@ -83078,7 +83750,7 @@
   "production_kernel_live": {
     "all_workers_terminal": true,
     "no_production_adoption": true,
-    "phase": "ARC_LOCALITY_SHRINK_FAILURE_DIAGNOSED"
+    "phase": "BOUNDED_ARC_LOCALITY_REPROBE_VERIFIED_QY_NUMERICAL33_OPEN"
   },
   "public_book_unchanged": true,
   "quadrature_followup_archive": {
