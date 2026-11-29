@@ -1,0 +1,10 @@
+[
+  {
+    "Url": "https://raw.githubusercontent.com/trilinos/Trilinos/trilinos-release-13-2-0/packages/nox/src-loca/src/LOCA_TurningPoint_MinimallyAugmented_ExtendedGroup.H",
+    "File": "Trilinos-13.2.0-MinimallyAugmented-ExtendedGroup.H"
+  },
+  {
+    "Url": "https://raw.githubusercontent.com/trilinos/Trilinos/trilinos-release-13-2-0/packages/nox/src-loca/src/LOCA_TurningPoint_MooreSpence_ExtendedGroup.H",
+    "File": "Trilinos-13.2.0-MooreSpence-ExtendedGroup.H"
+  }
+]

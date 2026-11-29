@@ -1,0 +1,3929 @@
+{
+  "all_new_payloads_read_back_and_SHA256_verified": true,
+  "archive_bytes": 1322868,
+  "archive_parts": [
+    {
+      "bytes": 1322868,
+      "file": "RawArchive.zip",
+      "sha256": "5D4453CE011AC9B5A624979DB8892F670AA1CAFA1B01DDA3749A5797A750B7FA"
+    }
+  ],
+  "archive_sha256": "5D4453CE011AC9B5A624979DB8892F670AA1CAFA1B01DDA3749A5797A750B7FA",
+  "candidate_patch_sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+  "compiled_books_CRC_verified": 0,
+  "files": [
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 2529,
+      "path": "Inspect1544ASDFoldJacobian_20261129/Case.json",
+      "payload": "sha256/EF1998B8FF3B34FD54B6F00FDCB4A5E6F29D866358DE8B067EEB2DEC34E5E5B1",
+      "sha256": "EF1998B8FF3B34FD54B6F00FDCB4A5E6F29D866358DE8B067EEB2DEC34E5E5B1"
+    },
+    {
+      "archive": "../QySpatialContinuation/RawArchive.zip",
+      "bytes": 56,
+      "path": "Inspect1544ASDFoldJacobian_20261129/Input/CapacityLoad.bin",
+      "payload": "sha256/61537A92C2A6146289C7E92ECF5F277A54EB13982C4CC71AFAF613A045E2E8DF",
+      "sha256": "61537A92C2A6146289C7E92ECF5F277A54EB13982C4CC71AFAF613A045E2E8DF"
+    },
+    {
+      "archive": "../FinalRegressions/RawArchive002.zip",
+      "bytes": 12,
+      "path": "Inspect1544ASDFoldJacobian_20261129/Input/CapacityRelativeTolerance.bin",
+      "payload": "sha256/879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+      "sha256": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B"
+    },
+    {
+      "archive": "../EngineeringPrecision/RawArchive.zip",
+      "bytes": 36,
+      "path": "Inspect1544ASDFoldJacobian_20261129/Input/CapacitySettings.bin",
+      "payload": "sha256/5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+      "sha256": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 24,
+      "path": "Inspect1544ASDFoldJacobian_20261129/Input/CaptureDetails.flag",
+      "payload": "sha256/D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF",
+      "sha256": "D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF"
+    },
+    {
+      "archive": "../../Coupled6DASDPlasticControl_2026-11-27/RawArchive.zip",
+      "bytes": 24,
+      "path": "Inspect1544ASDFoldJacobian_20261129/Input/CaptureProgress.flag",
+      "payload": "sha256/4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+      "sha256": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 12,
+      "path": "Inspect1544ASDFoldJacobian_20261129/Input/DiagnosticQuadrature.bin",
+      "payload": "sha256/777A5D7F898DE9D1FC3DD5BA8F5137BE7B15BC0A06A84548B5396D41236343C6",
+      "sha256": "777A5D7F898DE9D1FC3DD5BA8F5137BE7B15BC0A06A84548B5396D41236343C6"
+    },
+    {
+      "archive": "../QyControlSelection/RawArchive.zip",
+      "bytes": 1,
+      "path": "Inspect1544ASDFoldJacobian_20261129/Input/DirectedSpatial.flag",
+      "payload": "sha256/6B86B273FF34FCE19D6B804EFF5A3F5747ADA4EAA22F1D49C01E52DDB7875B4B",
+      "sha256": "6B86B273FF34FCE19D6B804EFF5A3F5747ADA4EAA22F1D49C01E52DDB7875B4B"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 1004,
+      "path": "Inspect1544ASDFoldJacobian_20261129/Input/HybridGateRequest.bin",
+      "payload": "sha256/52C3F24F46692A21525A200CBC8FF73586FBA0D07F638B7E01A4904A1371EA17",
+      "sha256": "52C3F24F46692A21525A200CBC8FF73586FBA0D07F638B7E01A4904A1371EA17"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 536,
+      "path": "Inspect1544ASDFoldJacobian_20261129/Input/LatePathControl.bin",
+      "payload": "sha256/B37D614500920BAB7A89C6C3F0E4C35DEACA1227EF43C4D6D47FB2721A6EB89A",
+      "sha256": "B37D614500920BAB7A89C6C3F0E4C35DEACA1227EF43C4D6D47FB2721A6EB89A"
+    },
+    {
+      "archive": "../MainStagnation/RawArchive002.zip",
+      "bytes": 35644,
+      "path": "Inspect1544ASDFoldJacobian_20261129/Input/MaterialContract.json",
+      "payload": "sha256/E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+      "sha256": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970"
+    },
+    {
+      "archive": "../../Coupled6DASDPlasticControl_2026-11-27/RawArchive.zip",
+      "bytes": 24,
+      "path": "Inspect1544ASDFoldJacobian_20261129/Input/PhysicalLimits.bin",
+      "payload": "sha256/140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+      "sha256": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA"
+    },
+    {
+      "archive": "../DirectedShear/RawArchive.zip",
+      "bytes": 45056,
+      "path": "Inspect1544ASDFoldJacobian_20261129/Input/SelectedHistory.bin",
+      "payload": "sha256/8E7BD406648921ADA37E70AE3D50598A9AEBABFA69F37E56403623CE2CD84CF6",
+      "sha256": "8E7BD406648921ADA37E70AE3D50598A9AEBABFA69F37E56403623CE2CD84CF6"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 20,
+      "path": "Inspect1544ASDFoldJacobian_20261129/Input/TangentPredictorRequest.bin",
+      "payload": "sha256/DDFC514720526780611A616250C8EF8C6B001C17E63CD061F2ADB73DC9736020",
+      "sha256": "DDFC514720526780611A616250C8EF8C6B001C17E63CD061F2ADB73DC9736020"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 28537,
+      "path": "Inspect1544ASDFoldJacobian_20261129/Native/BestFoldCandidate.npz",
+      "payload": "sha256/F95306AC6B3BE163489D92FA22DFB5BD3FDCE5B056B7A67EBBFEB349FB11941A",
+      "sha256": "F95306AC6B3BE163489D92FA22DFB5BD3FDCE5B056B7A67EBBFEB349FB11941A"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 2082,
+      "path": "Inspect1544ASDFoldJacobian_20261129/Native/FoldJacobian.json",
+      "payload": "sha256/57F18575D58A2E0C4BF1E82E3E1FE01940111AF78386056A90C6F05FA7DDAAB3",
+      "sha256": "57F18575D58A2E0C4BF1E82E3E1FE01940111AF78386056A90C6F05FA7DDAAB3"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 151453,
+      "path": "Inspect1544ASDFoldJacobian_20261129/Native/FoldJacobianMatrices.npz",
+      "payload": "sha256/3CA95C7D18041B8581EFE408EBEFE1395966815A2AC8D70C9C72DBDE7DAE72F6",
+      "sha256": "3CA95C7D18041B8581EFE408EBEFE1395966815A2AC8D70C9C72DBDE7DAE72F6"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 2489300,
+      "path": "Inspect1544ASDFoldJacobian_20261129/Native/MainCapacity.Operators.csv",
+      "payload": "sha256/BC011CDADEF14E742F428C6A7983E5F7312BF94CA301D7EAC3AA30A49A277227",
+      "sha256": "BC011CDADEF14E742F428C6A7983E5F7312BF94CA301D7EAC3AA30A49A277227"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 58664,
+      "path": "Inspect1544ASDFoldJacobian_20261129/Native/MainCapacityHistory.bin",
+      "payload": "sha256/108E808ED6D134ED76BE06D9364A2DA210FDF29A0F9251B77283371A60BC173B",
+      "sha256": "108E808ED6D134ED76BE06D9364A2DA210FDF29A0F9251B77283371A60BC173B"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 147,
+      "path": "Inspect1544ASDFoldJacobian_20261129/ProcessClosure.json",
+      "payload": "sha256/7D237FF7F965DAC54B6540B4582C3AFFAF2B545C73BFD36039AD62587EEDCF27",
+      "sha256": "7D237FF7F965DAC54B6540B4582C3AFFAF2B545C73BFD36039AD62587EEDCF27"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 556,
+      "path": "Inspect1544ASDFoldJacobian_20261129/SourceProof.json",
+      "payload": "sha256/2130F3B702835364F4C2DF1267748C6AB8C321EA71C5889ACDE5B215EC9886C8",
+      "sha256": "2130F3B702835364F4C2DF1267748C6AB8C321EA71C5889ACDE5B215EC9886C8"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 2529,
+      "path": "Solve1545ASDQyFoldSmallSecondStep_20261129/Case.json",
+      "payload": "sha256/EF1998B8FF3B34FD54B6F00FDCB4A5E6F29D866358DE8B067EEB2DEC34E5E5B1",
+      "sha256": "EF1998B8FF3B34FD54B6F00FDCB4A5E6F29D866358DE8B067EEB2DEC34E5E5B1"
+    },
+    {
+      "archive": "../QySpatialContinuation/RawArchive.zip",
+      "bytes": 56,
+      "path": "Solve1545ASDQyFoldSmallSecondStep_20261129/Input/CapacityLoad.bin",
+      "payload": "sha256/61537A92C2A6146289C7E92ECF5F277A54EB13982C4CC71AFAF613A045E2E8DF",
+      "sha256": "61537A92C2A6146289C7E92ECF5F277A54EB13982C4CC71AFAF613A045E2E8DF"
+    },
+    {
+      "archive": "../FinalRegressions/RawArchive002.zip",
+      "bytes": 12,
+      "path": "Solve1545ASDQyFoldSmallSecondStep_20261129/Input/CapacityRelativeTolerance.bin",
+      "payload": "sha256/879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+      "sha256": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B"
+    },
+    {
+      "archive": "../EngineeringPrecision/RawArchive.zip",
+      "bytes": 36,
+      "path": "Solve1545ASDQyFoldSmallSecondStep_20261129/Input/CapacitySettings.bin",
+      "payload": "sha256/5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+      "sha256": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 24,
+      "path": "Solve1545ASDQyFoldSmallSecondStep_20261129/Input/CaptureDetails.flag",
+      "payload": "sha256/D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF",
+      "sha256": "D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF"
+    },
+    {
+      "archive": "../../Coupled6DASDPlasticControl_2026-11-27/RawArchive.zip",
+      "bytes": 24,
+      "path": "Solve1545ASDQyFoldSmallSecondStep_20261129/Input/CaptureProgress.flag",
+      "payload": "sha256/4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+      "sha256": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 12,
+      "path": "Solve1545ASDQyFoldSmallSecondStep_20261129/Input/DiagnosticQuadrature.bin",
+      "payload": "sha256/777A5D7F898DE9D1FC3DD5BA8F5137BE7B15BC0A06A84548B5396D41236343C6",
+      "sha256": "777A5D7F898DE9D1FC3DD5BA8F5137BE7B15BC0A06A84548B5396D41236343C6"
+    },
+    {
+      "archive": "../QyControlSelection/RawArchive.zip",
+      "bytes": 1,
+      "path": "Solve1545ASDQyFoldSmallSecondStep_20261129/Input/DirectedSpatial.flag",
+      "payload": "sha256/6B86B273FF34FCE19D6B804EFF5A3F5747ADA4EAA22F1D49C01E52DDB7875B4B",
+      "sha256": "6B86B273FF34FCE19D6B804EFF5A3F5747ADA4EAA22F1D49C01E52DDB7875B4B"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 1004,
+      "path": "Solve1545ASDQyFoldSmallSecondStep_20261129/Input/HybridGateRequest.bin",
+      "payload": "sha256/52C3F24F46692A21525A200CBC8FF73586FBA0D07F638B7E01A4904A1371EA17",
+      "sha256": "52C3F24F46692A21525A200CBC8FF73586FBA0D07F638B7E01A4904A1371EA17"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 536,
+      "path": "Solve1545ASDQyFoldSmallSecondStep_20261129/Input/LatePathControl.bin",
+      "payload": "sha256/B37D614500920BAB7A89C6C3F0E4C35DEACA1227EF43C4D6D47FB2721A6EB89A",
+      "sha256": "B37D614500920BAB7A89C6C3F0E4C35DEACA1227EF43C4D6D47FB2721A6EB89A"
+    },
+    {
+      "archive": "../MainStagnation/RawArchive002.zip",
+      "bytes": 35644,
+      "path": "Solve1545ASDQyFoldSmallSecondStep_20261129/Input/MaterialContract.json",
+      "payload": "sha256/E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+      "sha256": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970"
+    },
+    {
+      "archive": "../../Coupled6DASDPlasticControl_2026-11-27/RawArchive.zip",
+      "bytes": 24,
+      "path": "Solve1545ASDQyFoldSmallSecondStep_20261129/Input/PhysicalLimits.bin",
+      "payload": "sha256/140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+      "sha256": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA"
+    },
+    {
+      "archive": "../DirectedShear/RawArchive.zip",
+      "bytes": 45056,
+      "path": "Solve1545ASDQyFoldSmallSecondStep_20261129/Input/SelectedHistory.bin",
+      "payload": "sha256/8E7BD406648921ADA37E70AE3D50598A9AEBABFA69F37E56403623CE2CD84CF6",
+      "sha256": "8E7BD406648921ADA37E70AE3D50598A9AEBABFA69F37E56403623CE2CD84CF6"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 20,
+      "path": "Solve1545ASDQyFoldSmallSecondStep_20261129/Input/TangentPredictorRequest.bin",
+      "payload": "sha256/DDFC514720526780611A616250C8EF8C6B001C17E63CD061F2ADB73DC9736020",
+      "sha256": "DDFC514720526780611A616250C8EF8C6B001C17E63CD061F2ADB73DC9736020"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 28529,
+      "path": "Solve1545ASDQyFoldSmallSecondStep_20261129/Native/BestFoldCandidate.npz",
+      "payload": "sha256/5FE3FDD4E2D58DE3684639C4E7EBF1D7B44BB153BD1275D95CDA595E2DC5A537",
+      "sha256": "5FE3FDD4E2D58DE3684639C4E7EBF1D7B44BB153BD1275D95CDA595E2DC5A537"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 1034,
+      "path": "Solve1545ASDQyFoldSmallSecondStep_20261129/Native/FoldSystem.json",
+      "payload": "sha256/6F25937D687C498C0B4AC906D438B3A82C9DD7EEAC3CCB6449942566BDFC0706",
+      "sha256": "6F25937D687C498C0B4AC906D438B3A82C9DD7EEAC3CCB6449942566BDFC0706"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 2489300,
+      "path": "Solve1545ASDQyFoldSmallSecondStep_20261129/Native/MainCapacity.Operators.csv",
+      "payload": "sha256/BC011CDADEF14E742F428C6A7983E5F7312BF94CA301D7EAC3AA30A49A277227",
+      "sha256": "BC011CDADEF14E742F428C6A7983E5F7312BF94CA301D7EAC3AA30A49A277227"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 58664,
+      "path": "Solve1545ASDQyFoldSmallSecondStep_20261129/Native/MainCapacityHistory.bin",
+      "payload": "sha256/108E808ED6D134ED76BE06D9364A2DA210FDF29A0F9251B77283371A60BC173B",
+      "sha256": "108E808ED6D134ED76BE06D9364A2DA210FDF29A0F9251B77283371A60BC173B"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 267092,
+      "path": "Solve1545ASDQyFoldSmallSecondStep_20261129/Native/TangentPeakArrays.npz",
+      "payload": "sha256/ED2621E57942E356D06232FFABBE4CEBF27C6528D81711DD76344167CD4ACCF0",
+      "sha256": "ED2621E57942E356D06232FFABBE4CEBF27C6528D81711DD76344167CD4ACCF0"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 146,
+      "path": "Solve1545ASDQyFoldSmallSecondStep_20261129/ProcessClosure.json",
+      "payload": "sha256/C0446D45B1C2FE36B1CBE0E1495BF95E70AB68C656BED1D3E1F967F8EC78D7FC",
+      "sha256": "C0446D45B1C2FE36B1CBE0E1495BF95E70AB68C656BED1D3E1F967F8EC78D7FC"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 556,
+      "path": "Solve1545ASDQyFoldSmallSecondStep_20261129/SourceProof.json",
+      "payload": "sha256/2130F3B702835364F4C2DF1267748C6AB8C321EA71C5889ACDE5B215EC9886C8",
+      "sha256": "2130F3B702835364F4C2DF1267748C6AB8C321EA71C5889ACDE5B215EC9886C8"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 2529,
+      "path": "Inspect1546ASDFoldSensitivity_20261129/Case.json",
+      "payload": "sha256/EF1998B8FF3B34FD54B6F00FDCB4A5E6F29D866358DE8B067EEB2DEC34E5E5B1",
+      "sha256": "EF1998B8FF3B34FD54B6F00FDCB4A5E6F29D866358DE8B067EEB2DEC34E5E5B1"
+    },
+    {
+      "archive": "../QySpatialContinuation/RawArchive.zip",
+      "bytes": 56,
+      "path": "Inspect1546ASDFoldSensitivity_20261129/Input/CapacityLoad.bin",
+      "payload": "sha256/61537A92C2A6146289C7E92ECF5F277A54EB13982C4CC71AFAF613A045E2E8DF",
+      "sha256": "61537A92C2A6146289C7E92ECF5F277A54EB13982C4CC71AFAF613A045E2E8DF"
+    },
+    {
+      "archive": "../FinalRegressions/RawArchive002.zip",
+      "bytes": 12,
+      "path": "Inspect1546ASDFoldSensitivity_20261129/Input/CapacityRelativeTolerance.bin",
+      "payload": "sha256/879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+      "sha256": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B"
+    },
+    {
+      "archive": "../EngineeringPrecision/RawArchive.zip",
+      "bytes": 36,
+      "path": "Inspect1546ASDFoldSensitivity_20261129/Input/CapacitySettings.bin",
+      "payload": "sha256/5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+      "sha256": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 24,
+      "path": "Inspect1546ASDFoldSensitivity_20261129/Input/CaptureDetails.flag",
+      "payload": "sha256/D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF",
+      "sha256": "D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF"
+    },
+    {
+      "archive": "../../Coupled6DASDPlasticControl_2026-11-27/RawArchive.zip",
+      "bytes": 24,
+      "path": "Inspect1546ASDFoldSensitivity_20261129/Input/CaptureProgress.flag",
+      "payload": "sha256/4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+      "sha256": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 12,
+      "path": "Inspect1546ASDFoldSensitivity_20261129/Input/DiagnosticQuadrature.bin",
+      "payload": "sha256/777A5D7F898DE9D1FC3DD5BA8F5137BE7B15BC0A06A84548B5396D41236343C6",
+      "sha256": "777A5D7F898DE9D1FC3DD5BA8F5137BE7B15BC0A06A84548B5396D41236343C6"
+    },
+    {
+      "archive": "../QyControlSelection/RawArchive.zip",
+      "bytes": 1,
+      "path": "Inspect1546ASDFoldSensitivity_20261129/Input/DirectedSpatial.flag",
+      "payload": "sha256/6B86B273FF34FCE19D6B804EFF5A3F5747ADA4EAA22F1D49C01E52DDB7875B4B",
+      "sha256": "6B86B273FF34FCE19D6B804EFF5A3F5747ADA4EAA22F1D49C01E52DDB7875B4B"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 1004,
+      "path": "Inspect1546ASDFoldSensitivity_20261129/Input/HybridGateRequest.bin",
+      "payload": "sha256/52C3F24F46692A21525A200CBC8FF73586FBA0D07F638B7E01A4904A1371EA17",
+      "sha256": "52C3F24F46692A21525A200CBC8FF73586FBA0D07F638B7E01A4904A1371EA17"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 536,
+      "path": "Inspect1546ASDFoldSensitivity_20261129/Input/LatePathControl.bin",
+      "payload": "sha256/B37D614500920BAB7A89C6C3F0E4C35DEACA1227EF43C4D6D47FB2721A6EB89A",
+      "sha256": "B37D614500920BAB7A89C6C3F0E4C35DEACA1227EF43C4D6D47FB2721A6EB89A"
+    },
+    {
+      "archive": "../MainStagnation/RawArchive002.zip",
+      "bytes": 35644,
+      "path": "Inspect1546ASDFoldSensitivity_20261129/Input/MaterialContract.json",
+      "payload": "sha256/E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+      "sha256": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970"
+    },
+    {
+      "archive": "../../Coupled6DASDPlasticControl_2026-11-27/RawArchive.zip",
+      "bytes": 24,
+      "path": "Inspect1546ASDFoldSensitivity_20261129/Input/PhysicalLimits.bin",
+      "payload": "sha256/140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+      "sha256": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA"
+    },
+    {
+      "archive": "../DirectedShear/RawArchive.zip",
+      "bytes": 45056,
+      "path": "Inspect1546ASDFoldSensitivity_20261129/Input/SelectedHistory.bin",
+      "payload": "sha256/8E7BD406648921ADA37E70AE3D50598A9AEBABFA69F37E56403623CE2CD84CF6",
+      "sha256": "8E7BD406648921ADA37E70AE3D50598A9AEBABFA69F37E56403623CE2CD84CF6"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 20,
+      "path": "Inspect1546ASDFoldSensitivity_20261129/Input/TangentPredictorRequest.bin",
+      "payload": "sha256/DDFC514720526780611A616250C8EF8C6B001C17E63CD061F2ADB73DC9736020",
+      "sha256": "DDFC514720526780611A616250C8EF8C6B001C17E63CD061F2ADB73DC9736020"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 28537,
+      "path": "Inspect1546ASDFoldSensitivity_20261129/Native/BestFoldCandidate.npz",
+      "payload": "sha256/F95306AC6B3BE163489D92FA22DFB5BD3FDCE5B056B7A67EBBFEB349FB11941A",
+      "sha256": "F95306AC6B3BE163489D92FA22DFB5BD3FDCE5B056B7A67EBBFEB349FB11941A"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 602,
+      "path": "Inspect1546ASDFoldSensitivity_20261129/Native/Failure.txt",
+      "payload": "sha256/A6EB6804A91B3B1E1C060708939A3EB9F122FDC957A4B99A2F6C3D8AEA4CCC0C",
+      "sha256": "A6EB6804A91B3B1E1C060708939A3EB9F122FDC957A4B99A2F6C3D8AEA4CCC0C"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 2489300,
+      "path": "Inspect1546ASDFoldSensitivity_20261129/Native/MainCapacity.Operators.csv",
+      "payload": "sha256/BC011CDADEF14E742F428C6A7983E5F7312BF94CA301D7EAC3AA30A49A277227",
+      "sha256": "BC011CDADEF14E742F428C6A7983E5F7312BF94CA301D7EAC3AA30A49A277227"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 58664,
+      "path": "Inspect1546ASDFoldSensitivity_20261129/Native/MainCapacityHistory.bin",
+      "payload": "sha256/108E808ED6D134ED76BE06D9364A2DA210FDF29A0F9251B77283371A60BC173B",
+      "sha256": "108E808ED6D134ED76BE06D9364A2DA210FDF29A0F9251B77283371A60BC173B"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 151453,
+      "path": "Inspect1546ASDFoldSensitivity_20261129/Native/ReferenceMatrices.npz",
+      "payload": "sha256/3CA95C7D18041B8581EFE408EBEFE1395966815A2AC8D70C9C72DBDE7DAE72F6",
+      "sha256": "3CA95C7D18041B8581EFE408EBEFE1395966815A2AC8D70C9C72DBDE7DAE72F6"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 147,
+      "path": "Inspect1546ASDFoldSensitivity_20261129/ProcessClosure.json",
+      "payload": "sha256/59A5F0B33312AE8A4013556609FD16BB61783C389DD68FD356264EC746284E54",
+      "sha256": "59A5F0B33312AE8A4013556609FD16BB61783C389DD68FD356264EC746284E54"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 556,
+      "path": "Inspect1546ASDFoldSensitivity_20261129/SourceProof.json",
+      "payload": "sha256/2130F3B702835364F4C2DF1267748C6AB8C321EA71C5889ACDE5B215EC9886C8",
+      "sha256": "2130F3B702835364F4C2DF1267748C6AB8C321EA71C5889ACDE5B215EC9886C8"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 2529,
+      "path": "Inspect1547ASDFoldSensitivityFixed_20261129/Case.json",
+      "payload": "sha256/EF1998B8FF3B34FD54B6F00FDCB4A5E6F29D866358DE8B067EEB2DEC34E5E5B1",
+      "sha256": "EF1998B8FF3B34FD54B6F00FDCB4A5E6F29D866358DE8B067EEB2DEC34E5E5B1"
+    },
+    {
+      "archive": "../QySpatialContinuation/RawArchive.zip",
+      "bytes": 56,
+      "path": "Inspect1547ASDFoldSensitivityFixed_20261129/Input/CapacityLoad.bin",
+      "payload": "sha256/61537A92C2A6146289C7E92ECF5F277A54EB13982C4CC71AFAF613A045E2E8DF",
+      "sha256": "61537A92C2A6146289C7E92ECF5F277A54EB13982C4CC71AFAF613A045E2E8DF"
+    },
+    {
+      "archive": "../FinalRegressions/RawArchive002.zip",
+      "bytes": 12,
+      "path": "Inspect1547ASDFoldSensitivityFixed_20261129/Input/CapacityRelativeTolerance.bin",
+      "payload": "sha256/879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+      "sha256": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B"
+    },
+    {
+      "archive": "../EngineeringPrecision/RawArchive.zip",
+      "bytes": 36,
+      "path": "Inspect1547ASDFoldSensitivityFixed_20261129/Input/CapacitySettings.bin",
+      "payload": "sha256/5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+      "sha256": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 24,
+      "path": "Inspect1547ASDFoldSensitivityFixed_20261129/Input/CaptureDetails.flag",
+      "payload": "sha256/D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF",
+      "sha256": "D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF"
+    },
+    {
+      "archive": "../../Coupled6DASDPlasticControl_2026-11-27/RawArchive.zip",
+      "bytes": 24,
+      "path": "Inspect1547ASDFoldSensitivityFixed_20261129/Input/CaptureProgress.flag",
+      "payload": "sha256/4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+      "sha256": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 12,
+      "path": "Inspect1547ASDFoldSensitivityFixed_20261129/Input/DiagnosticQuadrature.bin",
+      "payload": "sha256/777A5D7F898DE9D1FC3DD5BA8F5137BE7B15BC0A06A84548B5396D41236343C6",
+      "sha256": "777A5D7F898DE9D1FC3DD5BA8F5137BE7B15BC0A06A84548B5396D41236343C6"
+    },
+    {
+      "archive": "../QyControlSelection/RawArchive.zip",
+      "bytes": 1,
+      "path": "Inspect1547ASDFoldSensitivityFixed_20261129/Input/DirectedSpatial.flag",
+      "payload": "sha256/6B86B273FF34FCE19D6B804EFF5A3F5747ADA4EAA22F1D49C01E52DDB7875B4B",
+      "sha256": "6B86B273FF34FCE19D6B804EFF5A3F5747ADA4EAA22F1D49C01E52DDB7875B4B"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 1004,
+      "path": "Inspect1547ASDFoldSensitivityFixed_20261129/Input/HybridGateRequest.bin",
+      "payload": "sha256/52C3F24F46692A21525A200CBC8FF73586FBA0D07F638B7E01A4904A1371EA17",
+      "sha256": "52C3F24F46692A21525A200CBC8FF73586FBA0D07F638B7E01A4904A1371EA17"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 536,
+      "path": "Inspect1547ASDFoldSensitivityFixed_20261129/Input/LatePathControl.bin",
+      "payload": "sha256/B37D614500920BAB7A89C6C3F0E4C35DEACA1227EF43C4D6D47FB2721A6EB89A",
+      "sha256": "B37D614500920BAB7A89C6C3F0E4C35DEACA1227EF43C4D6D47FB2721A6EB89A"
+    },
+    {
+      "archive": "../MainStagnation/RawArchive002.zip",
+      "bytes": 35644,
+      "path": "Inspect1547ASDFoldSensitivityFixed_20261129/Input/MaterialContract.json",
+      "payload": "sha256/E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+      "sha256": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970"
+    },
+    {
+      "archive": "../../Coupled6DASDPlasticControl_2026-11-27/RawArchive.zip",
+      "bytes": 24,
+      "path": "Inspect1547ASDFoldSensitivityFixed_20261129/Input/PhysicalLimits.bin",
+      "payload": "sha256/140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+      "sha256": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA"
+    },
+    {
+      "archive": "../DirectedShear/RawArchive.zip",
+      "bytes": 45056,
+      "path": "Inspect1547ASDFoldSensitivityFixed_20261129/Input/SelectedHistory.bin",
+      "payload": "sha256/8E7BD406648921ADA37E70AE3D50598A9AEBABFA69F37E56403623CE2CD84CF6",
+      "sha256": "8E7BD406648921ADA37E70AE3D50598A9AEBABFA69F37E56403623CE2CD84CF6"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 20,
+      "path": "Inspect1547ASDFoldSensitivityFixed_20261129/Input/TangentPredictorRequest.bin",
+      "payload": "sha256/DDFC514720526780611A616250C8EF8C6B001C17E63CD061F2ADB73DC9736020",
+      "sha256": "DDFC514720526780611A616250C8EF8C6B001C17E63CD061F2ADB73DC9736020"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 28537,
+      "path": "Inspect1547ASDFoldSensitivityFixed_20261129/Native/BestFoldCandidate.npz",
+      "payload": "sha256/F95306AC6B3BE163489D92FA22DFB5BD3FDCE5B056B7A67EBBFEB349FB11941A",
+      "sha256": "F95306AC6B3BE163489D92FA22DFB5BD3FDCE5B056B7A67EBBFEB349FB11941A"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 58710,
+      "path": "Inspect1547ASDFoldSensitivityFixed_20261129/Native/FoldJacobianMatrices.npz",
+      "payload": "sha256/2FA3A0B6018C2705CB3E9C3812CD5D12CC466BDB891A74752471CA520F540484",
+      "sha256": "2FA3A0B6018C2705CB3E9C3812CD5D12CC466BDB891A74752471CA520F540484"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 1456,
+      "path": "Inspect1547ASDFoldSensitivityFixed_20261129/Native/FoldSensitivity.json",
+      "payload": "sha256/4649B1D228E8DAA7319496BB7ADEA81FEEA3B85D31C85E106947262B13A92588",
+      "sha256": "4649B1D228E8DAA7319496BB7ADEA81FEEA3B85D31C85E106947262B13A92588"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 2489300,
+      "path": "Inspect1547ASDFoldSensitivityFixed_20261129/Native/MainCapacity.Operators.csv",
+      "payload": "sha256/BC011CDADEF14E742F428C6A7983E5F7312BF94CA301D7EAC3AA30A49A277227",
+      "sha256": "BC011CDADEF14E742F428C6A7983E5F7312BF94CA301D7EAC3AA30A49A277227"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 58664,
+      "path": "Inspect1547ASDFoldSensitivityFixed_20261129/Native/MainCapacityHistory.bin",
+      "payload": "sha256/108E808ED6D134ED76BE06D9364A2DA210FDF29A0F9251B77283371A60BC173B",
+      "sha256": "108E808ED6D134ED76BE06D9364A2DA210FDF29A0F9251B77283371A60BC173B"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 151453,
+      "path": "Inspect1547ASDFoldSensitivityFixed_20261129/Native/ReferenceMatrices.npz",
+      "payload": "sha256/3CA95C7D18041B8581EFE408EBEFE1395966815A2AC8D70C9C72DBDE7DAE72F6",
+      "sha256": "3CA95C7D18041B8581EFE408EBEFE1395966815A2AC8D70C9C72DBDE7DAE72F6"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 147,
+      "path": "Inspect1547ASDFoldSensitivityFixed_20261129/ProcessClosure.json",
+      "payload": "sha256/03B63C1EB6DFF08F462E5F7BF9808FE87FA460219684E85565ABC2BBC05A0476",
+      "sha256": "03B63C1EB6DFF08F462E5F7BF9808FE87FA460219684E85565ABC2BBC05A0476"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 556,
+      "path": "Inspect1547ASDFoldSensitivityFixed_20261129/SourceProof.json",
+      "payload": "sha256/2130F3B702835364F4C2DF1267748C6AB8C321EA71C5889ACDE5B215EC9886C8",
+      "sha256": "2130F3B702835364F4C2DF1267748C6AB8C321EA71C5889ACDE5B215EC9886C8"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 2529,
+      "path": "Solve1548ASDQyMinimallyAugmented_20261129/Case.json",
+      "payload": "sha256/EF1998B8FF3B34FD54B6F00FDCB4A5E6F29D866358DE8B067EEB2DEC34E5E5B1",
+      "sha256": "EF1998B8FF3B34FD54B6F00FDCB4A5E6F29D866358DE8B067EEB2DEC34E5E5B1"
+    },
+    {
+      "archive": "../QySpatialContinuation/RawArchive.zip",
+      "bytes": 56,
+      "path": "Solve1548ASDQyMinimallyAugmented_20261129/Input/CapacityLoad.bin",
+      "payload": "sha256/61537A92C2A6146289C7E92ECF5F277A54EB13982C4CC71AFAF613A045E2E8DF",
+      "sha256": "61537A92C2A6146289C7E92ECF5F277A54EB13982C4CC71AFAF613A045E2E8DF"
+    },
+    {
+      "archive": "../FinalRegressions/RawArchive002.zip",
+      "bytes": 12,
+      "path": "Solve1548ASDQyMinimallyAugmented_20261129/Input/CapacityRelativeTolerance.bin",
+      "payload": "sha256/879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+      "sha256": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B"
+    },
+    {
+      "archive": "../EngineeringPrecision/RawArchive.zip",
+      "bytes": 36,
+      "path": "Solve1548ASDQyMinimallyAugmented_20261129/Input/CapacitySettings.bin",
+      "payload": "sha256/5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+      "sha256": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 24,
+      "path": "Solve1548ASDQyMinimallyAugmented_20261129/Input/CaptureDetails.flag",
+      "payload": "sha256/D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF",
+      "sha256": "D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF"
+    },
+    {
+      "archive": "../../Coupled6DASDPlasticControl_2026-11-27/RawArchive.zip",
+      "bytes": 24,
+      "path": "Solve1548ASDQyMinimallyAugmented_20261129/Input/CaptureProgress.flag",
+      "payload": "sha256/4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+      "sha256": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 12,
+      "path": "Solve1548ASDQyMinimallyAugmented_20261129/Input/DiagnosticQuadrature.bin",
+      "payload": "sha256/777A5D7F898DE9D1FC3DD5BA8F5137BE7B15BC0A06A84548B5396D41236343C6",
+      "sha256": "777A5D7F898DE9D1FC3DD5BA8F5137BE7B15BC0A06A84548B5396D41236343C6"
+    },
+    {
+      "archive": "../QyControlSelection/RawArchive.zip",
+      "bytes": 1,
+      "path": "Solve1548ASDQyMinimallyAugmented_20261129/Input/DirectedSpatial.flag",
+      "payload": "sha256/6B86B273FF34FCE19D6B804EFF5A3F5747ADA4EAA22F1D49C01E52DDB7875B4B",
+      "sha256": "6B86B273FF34FCE19D6B804EFF5A3F5747ADA4EAA22F1D49C01E52DDB7875B4B"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 1004,
+      "path": "Solve1548ASDQyMinimallyAugmented_20261129/Input/HybridGateRequest.bin",
+      "payload": "sha256/52C3F24F46692A21525A200CBC8FF73586FBA0D07F638B7E01A4904A1371EA17",
+      "sha256": "52C3F24F46692A21525A200CBC8FF73586FBA0D07F638B7E01A4904A1371EA17"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 536,
+      "path": "Solve1548ASDQyMinimallyAugmented_20261129/Input/LatePathControl.bin",
+      "payload": "sha256/B37D614500920BAB7A89C6C3F0E4C35DEACA1227EF43C4D6D47FB2721A6EB89A",
+      "sha256": "B37D614500920BAB7A89C6C3F0E4C35DEACA1227EF43C4D6D47FB2721A6EB89A"
+    },
+    {
+      "archive": "../MainStagnation/RawArchive002.zip",
+      "bytes": 35644,
+      "path": "Solve1548ASDQyMinimallyAugmented_20261129/Input/MaterialContract.json",
+      "payload": "sha256/E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+      "sha256": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970"
+    },
+    {
+      "archive": "../../Coupled6DASDPlasticControl_2026-11-27/RawArchive.zip",
+      "bytes": 24,
+      "path": "Solve1548ASDQyMinimallyAugmented_20261129/Input/PhysicalLimits.bin",
+      "payload": "sha256/140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+      "sha256": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA"
+    },
+    {
+      "archive": "../DirectedShear/RawArchive.zip",
+      "bytes": 45056,
+      "path": "Solve1548ASDQyMinimallyAugmented_20261129/Input/SelectedHistory.bin",
+      "payload": "sha256/8E7BD406648921ADA37E70AE3D50598A9AEBABFA69F37E56403623CE2CD84CF6",
+      "sha256": "8E7BD406648921ADA37E70AE3D50598A9AEBABFA69F37E56403623CE2CD84CF6"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 20,
+      "path": "Solve1548ASDQyMinimallyAugmented_20261129/Input/TangentPredictorRequest.bin",
+      "payload": "sha256/DDFC514720526780611A616250C8EF8C6B001C17E63CD061F2ADB73DC9736020",
+      "sha256": "DDFC514720526780611A616250C8EF8C6B001C17E63CD061F2ADB73DC9736020"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 28537,
+      "path": "Solve1548ASDQyMinimallyAugmented_20261129/Native/BestFoldCandidate.npz",
+      "payload": "sha256/F95306AC6B3BE163489D92FA22DFB5BD3FDCE5B056B7A67EBBFEB349FB11941A",
+      "sha256": "F95306AC6B3BE163489D92FA22DFB5BD3FDCE5B056B7A67EBBFEB349FB11941A"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 28772,
+      "path": "Solve1548ASDQyMinimallyAugmented_20261129/Native/BestMinimallyAugmented.npz",
+      "payload": "sha256/6F90FCD0714055AF0AA75DB540F0D1C58AF462E824076A853C012EC04EEE0D71",
+      "sha256": "6F90FCD0714055AF0AA75DB540F0D1C58AF462E824076A853C012EC04EEE0D71"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 2489300,
+      "path": "Solve1548ASDQyMinimallyAugmented_20261129/Native/MainCapacity.Operators.csv",
+      "payload": "sha256/BC011CDADEF14E742F428C6A7983E5F7312BF94CA301D7EAC3AA30A49A277227",
+      "sha256": "BC011CDADEF14E742F428C6A7983E5F7312BF94CA301D7EAC3AA30A49A277227"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 58664,
+      "path": "Solve1548ASDQyMinimallyAugmented_20261129/Native/MainCapacityHistory.bin",
+      "payload": "sha256/108E808ED6D134ED76BE06D9364A2DA210FDF29A0F9251B77283371A60BC173B",
+      "sha256": "108E808ED6D134ED76BE06D9364A2DA210FDF29A0F9251B77283371A60BC173B"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 1183,
+      "path": "Solve1548ASDQyMinimallyAugmented_20261129/Native/MinimallyAugmented.json",
+      "payload": "sha256/96C13B91BDF256DD556B972A2DCA7B93508C0815709A2247CEA9F5D68FB98506",
+      "sha256": "96C13B91BDF256DD556B972A2DCA7B93508C0815709A2247CEA9F5D68FB98506"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 146,
+      "path": "Solve1548ASDQyMinimallyAugmented_20261129/ProcessClosure.json",
+      "payload": "sha256/1F1E727C4134FEEE17A304353B5005C4705370CD4E281806035225B1BCE9BC2C",
+      "sha256": "1F1E727C4134FEEE17A304353B5005C4705370CD4E281806035225B1BCE9BC2C"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 556,
+      "path": "Solve1548ASDQyMinimallyAugmented_20261129/SourceProof.json",
+      "payload": "sha256/2130F3B702835364F4C2DF1267748C6AB8C321EA71C5889ACDE5B215EC9886C8",
+      "sha256": "2130F3B702835364F4C2DF1267748C6AB8C321EA71C5889ACDE5B215EC9886C8"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 2529,
+      "path": "Solve1549ASDQyHistoryAccuracy_20261129/Case.json",
+      "payload": "sha256/EF1998B8FF3B34FD54B6F00FDCB4A5E6F29D866358DE8B067EEB2DEC34E5E5B1",
+      "sha256": "EF1998B8FF3B34FD54B6F00FDCB4A5E6F29D866358DE8B067EEB2DEC34E5E5B1"
+    },
+    {
+      "archive": "../QySpatialContinuation/RawArchive.zip",
+      "bytes": 56,
+      "path": "Solve1549ASDQyHistoryAccuracy_20261129/Input/CapacityLoad.bin",
+      "payload": "sha256/61537A92C2A6146289C7E92ECF5F277A54EB13982C4CC71AFAF613A045E2E8DF",
+      "sha256": "61537A92C2A6146289C7E92ECF5F277A54EB13982C4CC71AFAF613A045E2E8DF"
+    },
+    {
+      "archive": "../FinalRegressions/RawArchive002.zip",
+      "bytes": 12,
+      "path": "Solve1549ASDQyHistoryAccuracy_20261129/Input/CapacityRelativeTolerance.bin",
+      "payload": "sha256/879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+      "sha256": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B"
+    },
+    {
+      "archive": "../EngineeringPrecision/RawArchive.zip",
+      "bytes": 36,
+      "path": "Solve1549ASDQyHistoryAccuracy_20261129/Input/CapacitySettings.bin",
+      "payload": "sha256/5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+      "sha256": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 24,
+      "path": "Solve1549ASDQyHistoryAccuracy_20261129/Input/CaptureDetails.flag",
+      "payload": "sha256/D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF",
+      "sha256": "D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF"
+    },
+    {
+      "archive": "../../Coupled6DASDPlasticControl_2026-11-27/RawArchive.zip",
+      "bytes": 24,
+      "path": "Solve1549ASDQyHistoryAccuracy_20261129/Input/CaptureProgress.flag",
+      "payload": "sha256/4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+      "sha256": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 12,
+      "path": "Solve1549ASDQyHistoryAccuracy_20261129/Input/DiagnosticQuadrature.bin",
+      "payload": "sha256/777A5D7F898DE9D1FC3DD5BA8F5137BE7B15BC0A06A84548B5396D41236343C6",
+      "sha256": "777A5D7F898DE9D1FC3DD5BA8F5137BE7B15BC0A06A84548B5396D41236343C6"
+    },
+    {
+      "archive": "../QyControlSelection/RawArchive.zip",
+      "bytes": 1,
+      "path": "Solve1549ASDQyHistoryAccuracy_20261129/Input/DirectedSpatial.flag",
+      "payload": "sha256/6B86B273FF34FCE19D6B804EFF5A3F5747ADA4EAA22F1D49C01E52DDB7875B4B",
+      "sha256": "6B86B273FF34FCE19D6B804EFF5A3F5747ADA4EAA22F1D49C01E52DDB7875B4B"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 1004,
+      "path": "Solve1549ASDQyHistoryAccuracy_20261129/Input/HybridGateRequest.bin",
+      "payload": "sha256/52C3F24F46692A21525A200CBC8FF73586FBA0D07F638B7E01A4904A1371EA17",
+      "sha256": "52C3F24F46692A21525A200CBC8FF73586FBA0D07F638B7E01A4904A1371EA17"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 536,
+      "path": "Solve1549ASDQyHistoryAccuracy_20261129/Input/LatePathControl.bin",
+      "payload": "sha256/B37D614500920BAB7A89C6C3F0E4C35DEACA1227EF43C4D6D47FB2721A6EB89A",
+      "sha256": "B37D614500920BAB7A89C6C3F0E4C35DEACA1227EF43C4D6D47FB2721A6EB89A"
+    },
+    {
+      "archive": "../MainStagnation/RawArchive002.zip",
+      "bytes": 35644,
+      "path": "Solve1549ASDQyHistoryAccuracy_20261129/Input/MaterialContract.json",
+      "payload": "sha256/E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+      "sha256": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970"
+    },
+    {
+      "archive": "../../Coupled6DASDPlasticControl_2026-11-27/RawArchive.zip",
+      "bytes": 24,
+      "path": "Solve1549ASDQyHistoryAccuracy_20261129/Input/PhysicalLimits.bin",
+      "payload": "sha256/140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+      "sha256": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA"
+    },
+    {
+      "archive": "../DirectedShear/RawArchive.zip",
+      "bytes": 45056,
+      "path": "Solve1549ASDQyHistoryAccuracy_20261129/Input/SelectedHistory.bin",
+      "payload": "sha256/8E7BD406648921ADA37E70AE3D50598A9AEBABFA69F37E56403623CE2CD84CF6",
+      "sha256": "8E7BD406648921ADA37E70AE3D50598A9AEBABFA69F37E56403623CE2CD84CF6"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 20,
+      "path": "Solve1549ASDQyHistoryAccuracy_20261129/Input/TangentPredictorRequest.bin",
+      "payload": "sha256/DDFC514720526780611A616250C8EF8C6B001C17E63CD061F2ADB73DC9736020",
+      "sha256": "DDFC514720526780611A616250C8EF8C6B001C17E63CD061F2ADB73DC9736020"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 1565,
+      "path": "Solve1549ASDQyHistoryAccuracy_20261129/Native/HistoryAccuracy.json",
+      "payload": "sha256/55223C8409FF3C95F23471D9615F5A57484FB7E52CF54E479E2800D08501A0B4",
+      "sha256": "55223C8409FF3C95F23471D9615F5A57484FB7E52CF54E479E2800D08501A0B4"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 2489300,
+      "path": "Solve1549ASDQyHistoryAccuracy_20261129/Native/MainCapacity.Operators.csv",
+      "payload": "sha256/BC011CDADEF14E742F428C6A7983E5F7312BF94CA301D7EAC3AA30A49A277227",
+      "sha256": "BC011CDADEF14E742F428C6A7983E5F7312BF94CA301D7EAC3AA30A49A277227"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 58664,
+      "path": "Solve1549ASDQyHistoryAccuracy_20261129/Native/MainCapacityHistory.bin",
+      "payload": "sha256/108E808ED6D134ED76BE06D9364A2DA210FDF29A0F9251B77283371A60BC173B",
+      "sha256": "108E808ED6D134ED76BE06D9364A2DA210FDF29A0F9251B77283371A60BC173B"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 147,
+      "path": "Solve1549ASDQyHistoryAccuracy_20261129/ProcessClosure.json",
+      "payload": "sha256/E045D7E731C736F720F9E269A439089D81A07C0FF81B57307FFBA6A62C4754A9",
+      "sha256": "E045D7E731C736F720F9E269A439089D81A07C0FF81B57307FFBA6A62C4754A9"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 556,
+      "path": "Solve1549ASDQyHistoryAccuracy_20261129/SourceProof.json",
+      "payload": "sha256/2130F3B702835364F4C2DF1267748C6AB8C321EA71C5889ACDE5B215EC9886C8",
+      "sha256": "2130F3B702835364F4C2DF1267748C6AB8C321EA71C5889ACDE5B215EC9886C8"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 2529,
+      "path": "Solve1550ASDQyScaledHistoryAccuracy_20261129/Case.json",
+      "payload": "sha256/EF1998B8FF3B34FD54B6F00FDCB4A5E6F29D866358DE8B067EEB2DEC34E5E5B1",
+      "sha256": "EF1998B8FF3B34FD54B6F00FDCB4A5E6F29D866358DE8B067EEB2DEC34E5E5B1"
+    },
+    {
+      "archive": "../QySpatialContinuation/RawArchive.zip",
+      "bytes": 56,
+      "path": "Solve1550ASDQyScaledHistoryAccuracy_20261129/Input/CapacityLoad.bin",
+      "payload": "sha256/61537A92C2A6146289C7E92ECF5F277A54EB13982C4CC71AFAF613A045E2E8DF",
+      "sha256": "61537A92C2A6146289C7E92ECF5F277A54EB13982C4CC71AFAF613A045E2E8DF"
+    },
+    {
+      "archive": "../FinalRegressions/RawArchive002.zip",
+      "bytes": 12,
+      "path": "Solve1550ASDQyScaledHistoryAccuracy_20261129/Input/CapacityRelativeTolerance.bin",
+      "payload": "sha256/879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+      "sha256": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B"
+    },
+    {
+      "archive": "../EngineeringPrecision/RawArchive.zip",
+      "bytes": 36,
+      "path": "Solve1550ASDQyScaledHistoryAccuracy_20261129/Input/CapacitySettings.bin",
+      "payload": "sha256/5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+      "sha256": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 24,
+      "path": "Solve1550ASDQyScaledHistoryAccuracy_20261129/Input/CaptureDetails.flag",
+      "payload": "sha256/D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF",
+      "sha256": "D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF"
+    },
+    {
+      "archive": "../../Coupled6DASDPlasticControl_2026-11-27/RawArchive.zip",
+      "bytes": 24,
+      "path": "Solve1550ASDQyScaledHistoryAccuracy_20261129/Input/CaptureProgress.flag",
+      "payload": "sha256/4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+      "sha256": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 12,
+      "path": "Solve1550ASDQyScaledHistoryAccuracy_20261129/Input/DiagnosticQuadrature.bin",
+      "payload": "sha256/777A5D7F898DE9D1FC3DD5BA8F5137BE7B15BC0A06A84548B5396D41236343C6",
+      "sha256": "777A5D7F898DE9D1FC3DD5BA8F5137BE7B15BC0A06A84548B5396D41236343C6"
+    },
+    {
+      "archive": "../QyControlSelection/RawArchive.zip",
+      "bytes": 1,
+      "path": "Solve1550ASDQyScaledHistoryAccuracy_20261129/Input/DirectedSpatial.flag",
+      "payload": "sha256/6B86B273FF34FCE19D6B804EFF5A3F5747ADA4EAA22F1D49C01E52DDB7875B4B",
+      "sha256": "6B86B273FF34FCE19D6B804EFF5A3F5747ADA4EAA22F1D49C01E52DDB7875B4B"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 1004,
+      "path": "Solve1550ASDQyScaledHistoryAccuracy_20261129/Input/HybridGateRequest.bin",
+      "payload": "sha256/52C3F24F46692A21525A200CBC8FF73586FBA0D07F638B7E01A4904A1371EA17",
+      "sha256": "52C3F24F46692A21525A200CBC8FF73586FBA0D07F638B7E01A4904A1371EA17"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 536,
+      "path": "Solve1550ASDQyScaledHistoryAccuracy_20261129/Input/LatePathControl.bin",
+      "payload": "sha256/B37D614500920BAB7A89C6C3F0E4C35DEACA1227EF43C4D6D47FB2721A6EB89A",
+      "sha256": "B37D614500920BAB7A89C6C3F0E4C35DEACA1227EF43C4D6D47FB2721A6EB89A"
+    },
+    {
+      "archive": "../MainStagnation/RawArchive002.zip",
+      "bytes": 35644,
+      "path": "Solve1550ASDQyScaledHistoryAccuracy_20261129/Input/MaterialContract.json",
+      "payload": "sha256/E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+      "sha256": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970"
+    },
+    {
+      "archive": "../../Coupled6DASDPlasticControl_2026-11-27/RawArchive.zip",
+      "bytes": 24,
+      "path": "Solve1550ASDQyScaledHistoryAccuracy_20261129/Input/PhysicalLimits.bin",
+      "payload": "sha256/140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+      "sha256": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA"
+    },
+    {
+      "archive": "../DirectedShear/RawArchive.zip",
+      "bytes": 45056,
+      "path": "Solve1550ASDQyScaledHistoryAccuracy_20261129/Input/SelectedHistory.bin",
+      "payload": "sha256/8E7BD406648921ADA37E70AE3D50598A9AEBABFA69F37E56403623CE2CD84CF6",
+      "sha256": "8E7BD406648921ADA37E70AE3D50598A9AEBABFA69F37E56403623CE2CD84CF6"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 20,
+      "path": "Solve1550ASDQyScaledHistoryAccuracy_20261129/Input/TangentPredictorRequest.bin",
+      "payload": "sha256/DDFC514720526780611A616250C8EF8C6B001C17E63CD061F2ADB73DC9736020",
+      "sha256": "DDFC514720526780611A616250C8EF8C6B001C17E63CD061F2ADB73DC9736020"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 2164,
+      "path": "Solve1550ASDQyScaledHistoryAccuracy_20261129/Native/HistoryAccuracy.json",
+      "payload": "sha256/38D91AC583B457344EE09BB1FC80FD08F90F72F1A4F67E7590DDA478C40CFA4E",
+      "sha256": "38D91AC583B457344EE09BB1FC80FD08F90F72F1A4F67E7590DDA478C40CFA4E"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 2489300,
+      "path": "Solve1550ASDQyScaledHistoryAccuracy_20261129/Native/MainCapacity.Operators.csv",
+      "payload": "sha256/BC011CDADEF14E742F428C6A7983E5F7312BF94CA301D7EAC3AA30A49A277227",
+      "sha256": "BC011CDADEF14E742F428C6A7983E5F7312BF94CA301D7EAC3AA30A49A277227"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 58664,
+      "path": "Solve1550ASDQyScaledHistoryAccuracy_20261129/Native/MainCapacityHistory.bin",
+      "payload": "sha256/108E808ED6D134ED76BE06D9364A2DA210FDF29A0F9251B77283371A60BC173B",
+      "sha256": "108E808ED6D134ED76BE06D9364A2DA210FDF29A0F9251B77283371A60BC173B"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 147,
+      "path": "Solve1550ASDQyScaledHistoryAccuracy_20261129/ProcessClosure.json",
+      "payload": "sha256/79926E32071CFBB40A5016D8CDCB196F43AD740A42E87C5121797804CD8584A9",
+      "sha256": "79926E32071CFBB40A5016D8CDCB196F43AD740A42E87C5121797804CD8584A9"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 556,
+      "path": "Solve1550ASDQyScaledHistoryAccuracy_20261129/SourceProof.json",
+      "payload": "sha256/2130F3B702835364F4C2DF1267748C6AB8C321EA71C5889ACDE5B215EC9886C8",
+      "sha256": "2130F3B702835364F4C2DF1267748C6AB8C321EA71C5889ACDE5B215EC9886C8"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 2529,
+      "path": "Solve1551ASDQyLongLocalAccuracy_20261129/Case.json",
+      "payload": "sha256/EF1998B8FF3B34FD54B6F00FDCB4A5E6F29D866358DE8B067EEB2DEC34E5E5B1",
+      "sha256": "EF1998B8FF3B34FD54B6F00FDCB4A5E6F29D866358DE8B067EEB2DEC34E5E5B1"
+    },
+    {
+      "archive": "../QySpatialContinuation/RawArchive.zip",
+      "bytes": 56,
+      "path": "Solve1551ASDQyLongLocalAccuracy_20261129/Input/CapacityLoad.bin",
+      "payload": "sha256/61537A92C2A6146289C7E92ECF5F277A54EB13982C4CC71AFAF613A045E2E8DF",
+      "sha256": "61537A92C2A6146289C7E92ECF5F277A54EB13982C4CC71AFAF613A045E2E8DF"
+    },
+    {
+      "archive": "../FinalRegressions/RawArchive002.zip",
+      "bytes": 12,
+      "path": "Solve1551ASDQyLongLocalAccuracy_20261129/Input/CapacityRelativeTolerance.bin",
+      "payload": "sha256/879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+      "sha256": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B"
+    },
+    {
+      "archive": "../EngineeringPrecision/RawArchive.zip",
+      "bytes": 36,
+      "path": "Solve1551ASDQyLongLocalAccuracy_20261129/Input/CapacitySettings.bin",
+      "payload": "sha256/5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+      "sha256": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 24,
+      "path": "Solve1551ASDQyLongLocalAccuracy_20261129/Input/CaptureDetails.flag",
+      "payload": "sha256/D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF",
+      "sha256": "D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF"
+    },
+    {
+      "archive": "../../Coupled6DASDPlasticControl_2026-11-27/RawArchive.zip",
+      "bytes": 24,
+      "path": "Solve1551ASDQyLongLocalAccuracy_20261129/Input/CaptureProgress.flag",
+      "payload": "sha256/4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+      "sha256": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 12,
+      "path": "Solve1551ASDQyLongLocalAccuracy_20261129/Input/DiagnosticQuadrature.bin",
+      "payload": "sha256/777A5D7F898DE9D1FC3DD5BA8F5137BE7B15BC0A06A84548B5396D41236343C6",
+      "sha256": "777A5D7F898DE9D1FC3DD5BA8F5137BE7B15BC0A06A84548B5396D41236343C6"
+    },
+    {
+      "archive": "../QyControlSelection/RawArchive.zip",
+      "bytes": 1,
+      "path": "Solve1551ASDQyLongLocalAccuracy_20261129/Input/DirectedSpatial.flag",
+      "payload": "sha256/6B86B273FF34FCE19D6B804EFF5A3F5747ADA4EAA22F1D49C01E52DDB7875B4B",
+      "sha256": "6B86B273FF34FCE19D6B804EFF5A3F5747ADA4EAA22F1D49C01E52DDB7875B4B"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 1004,
+      "path": "Solve1551ASDQyLongLocalAccuracy_20261129/Input/HybridGateRequest.bin",
+      "payload": "sha256/52C3F24F46692A21525A200CBC8FF73586FBA0D07F638B7E01A4904A1371EA17",
+      "sha256": "52C3F24F46692A21525A200CBC8FF73586FBA0D07F638B7E01A4904A1371EA17"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 536,
+      "path": "Solve1551ASDQyLongLocalAccuracy_20261129/Input/LatePathControl.bin",
+      "payload": "sha256/B37D614500920BAB7A89C6C3F0E4C35DEACA1227EF43C4D6D47FB2721A6EB89A",
+      "sha256": "B37D614500920BAB7A89C6C3F0E4C35DEACA1227EF43C4D6D47FB2721A6EB89A"
+    },
+    {
+      "archive": "../MainStagnation/RawArchive002.zip",
+      "bytes": 35644,
+      "path": "Solve1551ASDQyLongLocalAccuracy_20261129/Input/MaterialContract.json",
+      "payload": "sha256/E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+      "sha256": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970"
+    },
+    {
+      "archive": "../../Coupled6DASDPlasticControl_2026-11-27/RawArchive.zip",
+      "bytes": 24,
+      "path": "Solve1551ASDQyLongLocalAccuracy_20261129/Input/PhysicalLimits.bin",
+      "payload": "sha256/140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+      "sha256": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA"
+    },
+    {
+      "archive": "../DirectedShear/RawArchive.zip",
+      "bytes": 45056,
+      "path": "Solve1551ASDQyLongLocalAccuracy_20261129/Input/SelectedHistory.bin",
+      "payload": "sha256/8E7BD406648921ADA37E70AE3D50598A9AEBABFA69F37E56403623CE2CD84CF6",
+      "sha256": "8E7BD406648921ADA37E70AE3D50598A9AEBABFA69F37E56403623CE2CD84CF6"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 20,
+      "path": "Solve1551ASDQyLongLocalAccuracy_20261129/Input/TangentPredictorRequest.bin",
+      "payload": "sha256/DDFC514720526780611A616250C8EF8C6B001C17E63CD061F2ADB73DC9736020",
+      "sha256": "DDFC514720526780611A616250C8EF8C6B001C17E63CD061F2ADB73DC9736020"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 1405,
+      "path": "Solve1551ASDQyLongLocalAccuracy_20261129/Native/HistoryAccuracy.json",
+      "payload": "sha256/236B7316563EBD2730B0CF47BE9096784C419A10CC7403F05CF9DBDF86165089",
+      "sha256": "236B7316563EBD2730B0CF47BE9096784C419A10CC7403F05CF9DBDF86165089"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 2489300,
+      "path": "Solve1551ASDQyLongLocalAccuracy_20261129/Native/MainCapacity.Operators.csv",
+      "payload": "sha256/BC011CDADEF14E742F428C6A7983E5F7312BF94CA301D7EAC3AA30A49A277227",
+      "sha256": "BC011CDADEF14E742F428C6A7983E5F7312BF94CA301D7EAC3AA30A49A277227"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 58664,
+      "path": "Solve1551ASDQyLongLocalAccuracy_20261129/Native/MainCapacityHistory.bin",
+      "payload": "sha256/108E808ED6D134ED76BE06D9364A2DA210FDF29A0F9251B77283371A60BC173B",
+      "sha256": "108E808ED6D134ED76BE06D9364A2DA210FDF29A0F9251B77283371A60BC173B"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 146,
+      "path": "Solve1551ASDQyLongLocalAccuracy_20261129/ProcessClosure.json",
+      "payload": "sha256/26836627C566074B6CAC835E4C74D329DD679A0E3D6A405E7C738F6D6D96E8F9",
+      "sha256": "26836627C566074B6CAC835E4C74D329DD679A0E3D6A405E7C738F6D6D96E8F9"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 556,
+      "path": "Solve1551ASDQyLongLocalAccuracy_20261129/SourceProof.json",
+      "payload": "sha256/2130F3B702835364F4C2DF1267748C6AB8C321EA71C5889ACDE5B215EC9886C8",
+      "sha256": "2130F3B702835364F4C2DF1267748C6AB8C321EA71C5889ACDE5B215EC9886C8"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 2529,
+      "path": "Solve1552ASDQyGlobalFDAccuracy_20261129/Case.json",
+      "payload": "sha256/EF1998B8FF3B34FD54B6F00FDCB4A5E6F29D866358DE8B067EEB2DEC34E5E5B1",
+      "sha256": "EF1998B8FF3B34FD54B6F00FDCB4A5E6F29D866358DE8B067EEB2DEC34E5E5B1"
+    },
+    {
+      "archive": "../QySpatialContinuation/RawArchive.zip",
+      "bytes": 56,
+      "path": "Solve1552ASDQyGlobalFDAccuracy_20261129/Input/CapacityLoad.bin",
+      "payload": "sha256/61537A92C2A6146289C7E92ECF5F277A54EB13982C4CC71AFAF613A045E2E8DF",
+      "sha256": "61537A92C2A6146289C7E92ECF5F277A54EB13982C4CC71AFAF613A045E2E8DF"
+    },
+    {
+      "archive": "../FinalRegressions/RawArchive002.zip",
+      "bytes": 12,
+      "path": "Solve1552ASDQyGlobalFDAccuracy_20261129/Input/CapacityRelativeTolerance.bin",
+      "payload": "sha256/879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+      "sha256": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B"
+    },
+    {
+      "archive": "../EngineeringPrecision/RawArchive.zip",
+      "bytes": 36,
+      "path": "Solve1552ASDQyGlobalFDAccuracy_20261129/Input/CapacitySettings.bin",
+      "payload": "sha256/5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+      "sha256": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 24,
+      "path": "Solve1552ASDQyGlobalFDAccuracy_20261129/Input/CaptureDetails.flag",
+      "payload": "sha256/D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF",
+      "sha256": "D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF"
+    },
+    {
+      "archive": "../../Coupled6DASDPlasticControl_2026-11-27/RawArchive.zip",
+      "bytes": 24,
+      "path": "Solve1552ASDQyGlobalFDAccuracy_20261129/Input/CaptureProgress.flag",
+      "payload": "sha256/4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+      "sha256": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 12,
+      "path": "Solve1552ASDQyGlobalFDAccuracy_20261129/Input/DiagnosticQuadrature.bin",
+      "payload": "sha256/777A5D7F898DE9D1FC3DD5BA8F5137BE7B15BC0A06A84548B5396D41236343C6",
+      "sha256": "777A5D7F898DE9D1FC3DD5BA8F5137BE7B15BC0A06A84548B5396D41236343C6"
+    },
+    {
+      "archive": "../QyControlSelection/RawArchive.zip",
+      "bytes": 1,
+      "path": "Solve1552ASDQyGlobalFDAccuracy_20261129/Input/DirectedSpatial.flag",
+      "payload": "sha256/6B86B273FF34FCE19D6B804EFF5A3F5747ADA4EAA22F1D49C01E52DDB7875B4B",
+      "sha256": "6B86B273FF34FCE19D6B804EFF5A3F5747ADA4EAA22F1D49C01E52DDB7875B4B"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 1004,
+      "path": "Solve1552ASDQyGlobalFDAccuracy_20261129/Input/HybridGateRequest.bin",
+      "payload": "sha256/52C3F24F46692A21525A200CBC8FF73586FBA0D07F638B7E01A4904A1371EA17",
+      "sha256": "52C3F24F46692A21525A200CBC8FF73586FBA0D07F638B7E01A4904A1371EA17"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 536,
+      "path": "Solve1552ASDQyGlobalFDAccuracy_20261129/Input/LatePathControl.bin",
+      "payload": "sha256/B37D614500920BAB7A89C6C3F0E4C35DEACA1227EF43C4D6D47FB2721A6EB89A",
+      "sha256": "B37D614500920BAB7A89C6C3F0E4C35DEACA1227EF43C4D6D47FB2721A6EB89A"
+    },
+    {
+      "archive": "../MainStagnation/RawArchive002.zip",
+      "bytes": 35644,
+      "path": "Solve1552ASDQyGlobalFDAccuracy_20261129/Input/MaterialContract.json",
+      "payload": "sha256/E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+      "sha256": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970"
+    },
+    {
+      "archive": "../../Coupled6DASDPlasticControl_2026-11-27/RawArchive.zip",
+      "bytes": 24,
+      "path": "Solve1552ASDQyGlobalFDAccuracy_20261129/Input/PhysicalLimits.bin",
+      "payload": "sha256/140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+      "sha256": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA"
+    },
+    {
+      "archive": "../DirectedShear/RawArchive.zip",
+      "bytes": 45056,
+      "path": "Solve1552ASDQyGlobalFDAccuracy_20261129/Input/SelectedHistory.bin",
+      "payload": "sha256/8E7BD406648921ADA37E70AE3D50598A9AEBABFA69F37E56403623CE2CD84CF6",
+      "sha256": "8E7BD406648921ADA37E70AE3D50598A9AEBABFA69F37E56403623CE2CD84CF6"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 20,
+      "path": "Solve1552ASDQyGlobalFDAccuracy_20261129/Input/TangentPredictorRequest.bin",
+      "payload": "sha256/DDFC514720526780611A616250C8EF8C6B001C17E63CD061F2ADB73DC9736020",
+      "sha256": "DDFC514720526780611A616250C8EF8C6B001C17E63CD061F2ADB73DC9736020"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 1458,
+      "path": "Solve1552ASDQyGlobalFDAccuracy_20261129/Native/HistoryAccuracy.json",
+      "payload": "sha256/C82192AA92D6CEBF0DFD462CF704919B85AD07CC890C9576881ABF2B05CC245F",
+      "sha256": "C82192AA92D6CEBF0DFD462CF704919B85AD07CC890C9576881ABF2B05CC245F"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 2489300,
+      "path": "Solve1552ASDQyGlobalFDAccuracy_20261129/Native/MainCapacity.Operators.csv",
+      "payload": "sha256/BC011CDADEF14E742F428C6A7983E5F7312BF94CA301D7EAC3AA30A49A277227",
+      "sha256": "BC011CDADEF14E742F428C6A7983E5F7312BF94CA301D7EAC3AA30A49A277227"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 58664,
+      "path": "Solve1552ASDQyGlobalFDAccuracy_20261129/Native/MainCapacityHistory.bin",
+      "payload": "sha256/108E808ED6D134ED76BE06D9364A2DA210FDF29A0F9251B77283371A60BC173B",
+      "sha256": "108E808ED6D134ED76BE06D9364A2DA210FDF29A0F9251B77283371A60BC173B"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 146,
+      "path": "Solve1552ASDQyGlobalFDAccuracy_20261129/ProcessClosure.json",
+      "payload": "sha256/038F390AF429941FBCD226D59E459B92A39F9BE480FEF78D179A80F7A7F21A12",
+      "sha256": "038F390AF429941FBCD226D59E459B92A39F9BE480FEF78D179A80F7A7F21A12"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 556,
+      "path": "Solve1552ASDQyGlobalFDAccuracy_20261129/SourceProof.json",
+      "payload": "sha256/2130F3B702835364F4C2DF1267748C6AB8C321EA71C5889ACDE5B215EC9886C8",
+      "sha256": "2130F3B702835364F4C2DF1267748C6AB8C321EA71C5889ACDE5B215EC9886C8"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 2529,
+      "path": "Solve1553ASDQySoftControlAccuracy_20261129/Case.json",
+      "payload": "sha256/EF1998B8FF3B34FD54B6F00FDCB4A5E6F29D866358DE8B067EEB2DEC34E5E5B1",
+      "sha256": "EF1998B8FF3B34FD54B6F00FDCB4A5E6F29D866358DE8B067EEB2DEC34E5E5B1"
+    },
+    {
+      "archive": "../QySpatialContinuation/RawArchive.zip",
+      "bytes": 56,
+      "path": "Solve1553ASDQySoftControlAccuracy_20261129/Input/CapacityLoad.bin",
+      "payload": "sha256/61537A92C2A6146289C7E92ECF5F277A54EB13982C4CC71AFAF613A045E2E8DF",
+      "sha256": "61537A92C2A6146289C7E92ECF5F277A54EB13982C4CC71AFAF613A045E2E8DF"
+    },
+    {
+      "archive": "../FinalRegressions/RawArchive002.zip",
+      "bytes": 12,
+      "path": "Solve1553ASDQySoftControlAccuracy_20261129/Input/CapacityRelativeTolerance.bin",
+      "payload": "sha256/879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+      "sha256": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B"
+    },
+    {
+      "archive": "../EngineeringPrecision/RawArchive.zip",
+      "bytes": 36,
+      "path": "Solve1553ASDQySoftControlAccuracy_20261129/Input/CapacitySettings.bin",
+      "payload": "sha256/5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+      "sha256": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 24,
+      "path": "Solve1553ASDQySoftControlAccuracy_20261129/Input/CaptureDetails.flag",
+      "payload": "sha256/D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF",
+      "sha256": "D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF"
+    },
+    {
+      "archive": "../../Coupled6DASDPlasticControl_2026-11-27/RawArchive.zip",
+      "bytes": 24,
+      "path": "Solve1553ASDQySoftControlAccuracy_20261129/Input/CaptureProgress.flag",
+      "payload": "sha256/4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+      "sha256": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 12,
+      "path": "Solve1553ASDQySoftControlAccuracy_20261129/Input/DiagnosticQuadrature.bin",
+      "payload": "sha256/777A5D7F898DE9D1FC3DD5BA8F5137BE7B15BC0A06A84548B5396D41236343C6",
+      "sha256": "777A5D7F898DE9D1FC3DD5BA8F5137BE7B15BC0A06A84548B5396D41236343C6"
+    },
+    {
+      "archive": "../QyControlSelection/RawArchive.zip",
+      "bytes": 1,
+      "path": "Solve1553ASDQySoftControlAccuracy_20261129/Input/DirectedSpatial.flag",
+      "payload": "sha256/6B86B273FF34FCE19D6B804EFF5A3F5747ADA4EAA22F1D49C01E52DDB7875B4B",
+      "sha256": "6B86B273FF34FCE19D6B804EFF5A3F5747ADA4EAA22F1D49C01E52DDB7875B4B"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 1004,
+      "path": "Solve1553ASDQySoftControlAccuracy_20261129/Input/HybridGateRequest.bin",
+      "payload": "sha256/52C3F24F46692A21525A200CBC8FF73586FBA0D07F638B7E01A4904A1371EA17",
+      "sha256": "52C3F24F46692A21525A200CBC8FF73586FBA0D07F638B7E01A4904A1371EA17"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 536,
+      "path": "Solve1553ASDQySoftControlAccuracy_20261129/Input/LatePathControl.bin",
+      "payload": "sha256/B37D614500920BAB7A89C6C3F0E4C35DEACA1227EF43C4D6D47FB2721A6EB89A",
+      "sha256": "B37D614500920BAB7A89C6C3F0E4C35DEACA1227EF43C4D6D47FB2721A6EB89A"
+    },
+    {
+      "archive": "../MainStagnation/RawArchive002.zip",
+      "bytes": 35644,
+      "path": "Solve1553ASDQySoftControlAccuracy_20261129/Input/MaterialContract.json",
+      "payload": "sha256/E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+      "sha256": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970"
+    },
+    {
+      "archive": "../../Coupled6DASDPlasticControl_2026-11-27/RawArchive.zip",
+      "bytes": 24,
+      "path": "Solve1553ASDQySoftControlAccuracy_20261129/Input/PhysicalLimits.bin",
+      "payload": "sha256/140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+      "sha256": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA"
+    },
+    {
+      "archive": "../DirectedShear/RawArchive.zip",
+      "bytes": 45056,
+      "path": "Solve1553ASDQySoftControlAccuracy_20261129/Input/SelectedHistory.bin",
+      "payload": "sha256/8E7BD406648921ADA37E70AE3D50598A9AEBABFA69F37E56403623CE2CD84CF6",
+      "sha256": "8E7BD406648921ADA37E70AE3D50598A9AEBABFA69F37E56403623CE2CD84CF6"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 20,
+      "path": "Solve1553ASDQySoftControlAccuracy_20261129/Input/TangentPredictorRequest.bin",
+      "payload": "sha256/DDFC514720526780611A616250C8EF8C6B001C17E63CD061F2ADB73DC9736020",
+      "sha256": "DDFC514720526780611A616250C8EF8C6B001C17E63CD061F2ADB73DC9736020"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 2593,
+      "path": "Solve1553ASDQySoftControlAccuracy_20261129/Native/HistoryAccuracy.json",
+      "payload": "sha256/DE945440F3C16AC30DA1B64D09F5AA90F81C82BC8268A56D48EFE342402FF4F0",
+      "sha256": "DE945440F3C16AC30DA1B64D09F5AA90F81C82BC8268A56D48EFE342402FF4F0"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 2489300,
+      "path": "Solve1553ASDQySoftControlAccuracy_20261129/Native/MainCapacity.Operators.csv",
+      "payload": "sha256/BC011CDADEF14E742F428C6A7983E5F7312BF94CA301D7EAC3AA30A49A277227",
+      "sha256": "BC011CDADEF14E742F428C6A7983E5F7312BF94CA301D7EAC3AA30A49A277227"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 58664,
+      "path": "Solve1553ASDQySoftControlAccuracy_20261129/Native/MainCapacityHistory.bin",
+      "payload": "sha256/108E808ED6D134ED76BE06D9364A2DA210FDF29A0F9251B77283371A60BC173B",
+      "sha256": "108E808ED6D134ED76BE06D9364A2DA210FDF29A0F9251B77283371A60BC173B"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 4498,
+      "path": "Solve1553ASDQySoftControlAccuracy_20261129/Native/SoftControlCandidatePrefix102.npz",
+      "payload": "sha256/BFB24A663C754B4D672CB7F702A9A12D27566F92B4410ABB199248CF04AFA237",
+      "sha256": "BFB24A663C754B4D672CB7F702A9A12D27566F92B4410ABB199248CF04AFA237"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 4502,
+      "path": "Solve1553ASDQySoftControlAccuracy_20261129/Native/SoftControlCandidatePrefix103.npz",
+      "payload": "sha256/C9EA8967C7225C0682AE266955786D59764384E02376FD01DC170F8414DDCBB2",
+      "sha256": "C9EA8967C7225C0682AE266955786D59764384E02376FD01DC170F8414DDCBB2"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 146,
+      "path": "Solve1553ASDQySoftControlAccuracy_20261129/ProcessClosure.json",
+      "payload": "sha256/C5A367E2482EF61C0945154D5A94CA6B51CB6B7D3A8165205972314306F4D001",
+      "sha256": "C5A367E2482EF61C0945154D5A94CA6B51CB6B7D3A8165205972314306F4D001"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 556,
+      "path": "Solve1553ASDQySoftControlAccuracy_20261129/SourceProof.json",
+      "payload": "sha256/2130F3B702835364F4C2DF1267748C6AB8C321EA71C5889ACDE5B215EC9886C8",
+      "sha256": "2130F3B702835364F4C2DF1267748C6AB8C321EA71C5889ACDE5B215EC9886C8"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 2529,
+      "path": "Inspect1554ASDQyLocalContinuity_20261129/Case.json",
+      "payload": "sha256/EF1998B8FF3B34FD54B6F00FDCB4A5E6F29D866358DE8B067EEB2DEC34E5E5B1",
+      "sha256": "EF1998B8FF3B34FD54B6F00FDCB4A5E6F29D866358DE8B067EEB2DEC34E5E5B1"
+    },
+    {
+      "archive": "../QySpatialContinuation/RawArchive.zip",
+      "bytes": 56,
+      "path": "Inspect1554ASDQyLocalContinuity_20261129/Input/CapacityLoad.bin",
+      "payload": "sha256/61537A92C2A6146289C7E92ECF5F277A54EB13982C4CC71AFAF613A045E2E8DF",
+      "sha256": "61537A92C2A6146289C7E92ECF5F277A54EB13982C4CC71AFAF613A045E2E8DF"
+    },
+    {
+      "archive": "../FinalRegressions/RawArchive002.zip",
+      "bytes": 12,
+      "path": "Inspect1554ASDQyLocalContinuity_20261129/Input/CapacityRelativeTolerance.bin",
+      "payload": "sha256/879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+      "sha256": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B"
+    },
+    {
+      "archive": "../EngineeringPrecision/RawArchive.zip",
+      "bytes": 36,
+      "path": "Inspect1554ASDQyLocalContinuity_20261129/Input/CapacitySettings.bin",
+      "payload": "sha256/5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+      "sha256": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 24,
+      "path": "Inspect1554ASDQyLocalContinuity_20261129/Input/CaptureDetails.flag",
+      "payload": "sha256/D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF",
+      "sha256": "D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF"
+    },
+    {
+      "archive": "../../Coupled6DASDPlasticControl_2026-11-27/RawArchive.zip",
+      "bytes": 24,
+      "path": "Inspect1554ASDQyLocalContinuity_20261129/Input/CaptureProgress.flag",
+      "payload": "sha256/4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+      "sha256": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 12,
+      "path": "Inspect1554ASDQyLocalContinuity_20261129/Input/DiagnosticQuadrature.bin",
+      "payload": "sha256/777A5D7F898DE9D1FC3DD5BA8F5137BE7B15BC0A06A84548B5396D41236343C6",
+      "sha256": "777A5D7F898DE9D1FC3DD5BA8F5137BE7B15BC0A06A84548B5396D41236343C6"
+    },
+    {
+      "archive": "../QyControlSelection/RawArchive.zip",
+      "bytes": 1,
+      "path": "Inspect1554ASDQyLocalContinuity_20261129/Input/DirectedSpatial.flag",
+      "payload": "sha256/6B86B273FF34FCE19D6B804EFF5A3F5747ADA4EAA22F1D49C01E52DDB7875B4B",
+      "sha256": "6B86B273FF34FCE19D6B804EFF5A3F5747ADA4EAA22F1D49C01E52DDB7875B4B"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 1004,
+      "path": "Inspect1554ASDQyLocalContinuity_20261129/Input/HybridGateRequest.bin",
+      "payload": "sha256/52C3F24F46692A21525A200CBC8FF73586FBA0D07F638B7E01A4904A1371EA17",
+      "sha256": "52C3F24F46692A21525A200CBC8FF73586FBA0D07F638B7E01A4904A1371EA17"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 536,
+      "path": "Inspect1554ASDQyLocalContinuity_20261129/Input/LatePathControl.bin",
+      "payload": "sha256/B37D614500920BAB7A89C6C3F0E4C35DEACA1227EF43C4D6D47FB2721A6EB89A",
+      "sha256": "B37D614500920BAB7A89C6C3F0E4C35DEACA1227EF43C4D6D47FB2721A6EB89A"
+    },
+    {
+      "archive": "../MainStagnation/RawArchive002.zip",
+      "bytes": 35644,
+      "path": "Inspect1554ASDQyLocalContinuity_20261129/Input/MaterialContract.json",
+      "payload": "sha256/E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+      "sha256": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970"
+    },
+    {
+      "archive": "../../Coupled6DASDPlasticControl_2026-11-27/RawArchive.zip",
+      "bytes": 24,
+      "path": "Inspect1554ASDQyLocalContinuity_20261129/Input/PhysicalLimits.bin",
+      "payload": "sha256/140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+      "sha256": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA"
+    },
+    {
+      "archive": "../DirectedShear/RawArchive.zip",
+      "bytes": 45056,
+      "path": "Inspect1554ASDQyLocalContinuity_20261129/Input/SelectedHistory.bin",
+      "payload": "sha256/8E7BD406648921ADA37E70AE3D50598A9AEBABFA69F37E56403623CE2CD84CF6",
+      "sha256": "8E7BD406648921ADA37E70AE3D50598A9AEBABFA69F37E56403623CE2CD84CF6"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 20,
+      "path": "Inspect1554ASDQyLocalContinuity_20261129/Input/TangentPredictorRequest.bin",
+      "payload": "sha256/DDFC514720526780611A616250C8EF8C6B001C17E63CD061F2ADB73DC9736020",
+      "sha256": "DDFC514720526780611A616250C8EF8C6B001C17E63CD061F2ADB73DC9736020"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 15618,
+      "path": "Inspect1554ASDQyLocalContinuity_20261129/Native/LocalContinuity.json",
+      "payload": "sha256/4F94FFF8065C5848B46C46AFF74F701A3E05C937339B2B57E9CEF002A5A6312E",
+      "sha256": "4F94FFF8065C5848B46C46AFF74F701A3E05C937339B2B57E9CEF002A5A6312E"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 698065,
+      "path": "Inspect1554ASDQyLocalContinuity_20261129/Native/LocalContinuityArrays.npz",
+      "payload": "sha256/4B09F739D181405FB8EFEA4F1F7EA38AB9CCE2885CED07F379562FC299989B8E",
+      "sha256": "4B09F739D181405FB8EFEA4F1F7EA38AB9CCE2885CED07F379562FC299989B8E"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 2489300,
+      "path": "Inspect1554ASDQyLocalContinuity_20261129/Native/MainCapacity.Operators.csv",
+      "payload": "sha256/BC011CDADEF14E742F428C6A7983E5F7312BF94CA301D7EAC3AA30A49A277227",
+      "sha256": "BC011CDADEF14E742F428C6A7983E5F7312BF94CA301D7EAC3AA30A49A277227"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 58664,
+      "path": "Inspect1554ASDQyLocalContinuity_20261129/Native/MainCapacityHistory.bin",
+      "payload": "sha256/108E808ED6D134ED76BE06D9364A2DA210FDF29A0F9251B77283371A60BC173B",
+      "sha256": "108E808ED6D134ED76BE06D9364A2DA210FDF29A0F9251B77283371A60BC173B"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 4498,
+      "path": "Inspect1554ASDQyLocalContinuity_20261129/Native/SoftControlCandidatePrefix102.npz",
+      "payload": "sha256/BFB24A663C754B4D672CB7F702A9A12D27566F92B4410ABB199248CF04AFA237",
+      "sha256": "BFB24A663C754B4D672CB7F702A9A12D27566F92B4410ABB199248CF04AFA237"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 147,
+      "path": "Inspect1554ASDQyLocalContinuity_20261129/ProcessClosure.json",
+      "payload": "sha256/20448DE65D3AC75C037D92D461EA69143F30D8EA2EE729A1CFEDF4A955CCDAD3",
+      "sha256": "20448DE65D3AC75C037D92D461EA69143F30D8EA2EE729A1CFEDF4A955CCDAD3"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 556,
+      "path": "Inspect1554ASDQyLocalContinuity_20261129/SourceProof.json",
+      "payload": "sha256/2130F3B702835364F4C2DF1267748C6AB8C321EA71C5889ACDE5B215EC9886C8",
+      "sha256": "2130F3B702835364F4C2DF1267748C6AB8C321EA71C5889ACDE5B215EC9886C8"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 2529,
+      "path": "Solve1555ASDQyGaugeReducedAccuracy_20261129/Case.json",
+      "payload": "sha256/EF1998B8FF3B34FD54B6F00FDCB4A5E6F29D866358DE8B067EEB2DEC34E5E5B1",
+      "sha256": "EF1998B8FF3B34FD54B6F00FDCB4A5E6F29D866358DE8B067EEB2DEC34E5E5B1"
+    },
+    {
+      "archive": "../QySpatialContinuation/RawArchive.zip",
+      "bytes": 56,
+      "path": "Solve1555ASDQyGaugeReducedAccuracy_20261129/Input/CapacityLoad.bin",
+      "payload": "sha256/61537A92C2A6146289C7E92ECF5F277A54EB13982C4CC71AFAF613A045E2E8DF",
+      "sha256": "61537A92C2A6146289C7E92ECF5F277A54EB13982C4CC71AFAF613A045E2E8DF"
+    },
+    {
+      "archive": "../FinalRegressions/RawArchive002.zip",
+      "bytes": 12,
+      "path": "Solve1555ASDQyGaugeReducedAccuracy_20261129/Input/CapacityRelativeTolerance.bin",
+      "payload": "sha256/879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+      "sha256": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B"
+    },
+    {
+      "archive": "../EngineeringPrecision/RawArchive.zip",
+      "bytes": 36,
+      "path": "Solve1555ASDQyGaugeReducedAccuracy_20261129/Input/CapacitySettings.bin",
+      "payload": "sha256/5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+      "sha256": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 24,
+      "path": "Solve1555ASDQyGaugeReducedAccuracy_20261129/Input/CaptureDetails.flag",
+      "payload": "sha256/D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF",
+      "sha256": "D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF"
+    },
+    {
+      "archive": "../../Coupled6DASDPlasticControl_2026-11-27/RawArchive.zip",
+      "bytes": 24,
+      "path": "Solve1555ASDQyGaugeReducedAccuracy_20261129/Input/CaptureProgress.flag",
+      "payload": "sha256/4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+      "sha256": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 12,
+      "path": "Solve1555ASDQyGaugeReducedAccuracy_20261129/Input/DiagnosticQuadrature.bin",
+      "payload": "sha256/777A5D7F898DE9D1FC3DD5BA8F5137BE7B15BC0A06A84548B5396D41236343C6",
+      "sha256": "777A5D7F898DE9D1FC3DD5BA8F5137BE7B15BC0A06A84548B5396D41236343C6"
+    },
+    {
+      "archive": "../QyControlSelection/RawArchive.zip",
+      "bytes": 1,
+      "path": "Solve1555ASDQyGaugeReducedAccuracy_20261129/Input/DirectedSpatial.flag",
+      "payload": "sha256/6B86B273FF34FCE19D6B804EFF5A3F5747ADA4EAA22F1D49C01E52DDB7875B4B",
+      "sha256": "6B86B273FF34FCE19D6B804EFF5A3F5747ADA4EAA22F1D49C01E52DDB7875B4B"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 1004,
+      "path": "Solve1555ASDQyGaugeReducedAccuracy_20261129/Input/HybridGateRequest.bin",
+      "payload": "sha256/52C3F24F46692A21525A200CBC8FF73586FBA0D07F638B7E01A4904A1371EA17",
+      "sha256": "52C3F24F46692A21525A200CBC8FF73586FBA0D07F638B7E01A4904A1371EA17"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 536,
+      "path": "Solve1555ASDQyGaugeReducedAccuracy_20261129/Input/LatePathControl.bin",
+      "payload": "sha256/B37D614500920BAB7A89C6C3F0E4C35DEACA1227EF43C4D6D47FB2721A6EB89A",
+      "sha256": "B37D614500920BAB7A89C6C3F0E4C35DEACA1227EF43C4D6D47FB2721A6EB89A"
+    },
+    {
+      "archive": "../MainStagnation/RawArchive002.zip",
+      "bytes": 35644,
+      "path": "Solve1555ASDQyGaugeReducedAccuracy_20261129/Input/MaterialContract.json",
+      "payload": "sha256/E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+      "sha256": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970"
+    },
+    {
+      "archive": "../../Coupled6DASDPlasticControl_2026-11-27/RawArchive.zip",
+      "bytes": 24,
+      "path": "Solve1555ASDQyGaugeReducedAccuracy_20261129/Input/PhysicalLimits.bin",
+      "payload": "sha256/140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+      "sha256": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA"
+    },
+    {
+      "archive": "../DirectedShear/RawArchive.zip",
+      "bytes": 45056,
+      "path": "Solve1555ASDQyGaugeReducedAccuracy_20261129/Input/SelectedHistory.bin",
+      "payload": "sha256/8E7BD406648921ADA37E70AE3D50598A9AEBABFA69F37E56403623CE2CD84CF6",
+      "sha256": "8E7BD406648921ADA37E70AE3D50598A9AEBABFA69F37E56403623CE2CD84CF6"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 20,
+      "path": "Solve1555ASDQyGaugeReducedAccuracy_20261129/Input/TangentPredictorRequest.bin",
+      "payload": "sha256/DDFC514720526780611A616250C8EF8C6B001C17E63CD061F2ADB73DC9736020",
+      "sha256": "DDFC514720526780611A616250C8EF8C6B001C17E63CD061F2ADB73DC9736020"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 1186,
+      "path": "Solve1555ASDQyGaugeReducedAccuracy_20261129/Native/GaugeReducedAccuracy.json",
+      "payload": "sha256/6D86A3D791A3908C9184FFFE11F1A7A52EE601004ECDB5A23B9517CCA3A119F1",
+      "sha256": "6D86A3D791A3908C9184FFFE11F1A7A52EE601004ECDB5A23B9517CCA3A119F1"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 7272,
+      "path": "Solve1555ASDQyGaugeReducedAccuracy_20261129/Native/GaugeReducedCandidate.npz",
+      "payload": "sha256/C11DD1049E1217CC705B930A875A4137B94958B44D6A6BEE045CAB523A9BDDF8",
+      "sha256": "C11DD1049E1217CC705B930A875A4137B94958B44D6A6BEE045CAB523A9BDDF8"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 2489300,
+      "path": "Solve1555ASDQyGaugeReducedAccuracy_20261129/Native/MainCapacity.Operators.csv",
+      "payload": "sha256/BC011CDADEF14E742F428C6A7983E5F7312BF94CA301D7EAC3AA30A49A277227",
+      "sha256": "BC011CDADEF14E742F428C6A7983E5F7312BF94CA301D7EAC3AA30A49A277227"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 58664,
+      "path": "Solve1555ASDQyGaugeReducedAccuracy_20261129/Native/MainCapacityHistory.bin",
+      "payload": "sha256/108E808ED6D134ED76BE06D9364A2DA210FDF29A0F9251B77283371A60BC173B",
+      "sha256": "108E808ED6D134ED76BE06D9364A2DA210FDF29A0F9251B77283371A60BC173B"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 4498,
+      "path": "Solve1555ASDQyGaugeReducedAccuracy_20261129/Native/SoftControlCandidatePrefix102.npz",
+      "payload": "sha256/BFB24A663C754B4D672CB7F702A9A12D27566F92B4410ABB199248CF04AFA237",
+      "sha256": "BFB24A663C754B4D672CB7F702A9A12D27566F92B4410ABB199248CF04AFA237"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 146,
+      "path": "Solve1555ASDQyGaugeReducedAccuracy_20261129/ProcessClosure.json",
+      "payload": "sha256/9088932D28AC9CD6917BABC0E6292BE9C0AC930384B4C712F977E992492D2D61",
+      "sha256": "9088932D28AC9CD6917BABC0E6292BE9C0AC930384B4C712F977E992492D2D61"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 556,
+      "path": "Solve1555ASDQyGaugeReducedAccuracy_20261129/SourceProof.json",
+      "payload": "sha256/2130F3B702835364F4C2DF1267748C6AB8C321EA71C5889ACDE5B215EC9886C8",
+      "sha256": "2130F3B702835364F4C2DF1267748C6AB8C321EA71C5889ACDE5B215EC9886C8"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 2529,
+      "path": "Solve1556ASDQyGaugeReducedLM_20261129/Case.json",
+      "payload": "sha256/EF1998B8FF3B34FD54B6F00FDCB4A5E6F29D866358DE8B067EEB2DEC34E5E5B1",
+      "sha256": "EF1998B8FF3B34FD54B6F00FDCB4A5E6F29D866358DE8B067EEB2DEC34E5E5B1"
+    },
+    {
+      "archive": "../QySpatialContinuation/RawArchive.zip",
+      "bytes": 56,
+      "path": "Solve1556ASDQyGaugeReducedLM_20261129/Input/CapacityLoad.bin",
+      "payload": "sha256/61537A92C2A6146289C7E92ECF5F277A54EB13982C4CC71AFAF613A045E2E8DF",
+      "sha256": "61537A92C2A6146289C7E92ECF5F277A54EB13982C4CC71AFAF613A045E2E8DF"
+    },
+    {
+      "archive": "../FinalRegressions/RawArchive002.zip",
+      "bytes": 12,
+      "path": "Solve1556ASDQyGaugeReducedLM_20261129/Input/CapacityRelativeTolerance.bin",
+      "payload": "sha256/879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+      "sha256": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B"
+    },
+    {
+      "archive": "../EngineeringPrecision/RawArchive.zip",
+      "bytes": 36,
+      "path": "Solve1556ASDQyGaugeReducedLM_20261129/Input/CapacitySettings.bin",
+      "payload": "sha256/5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+      "sha256": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 24,
+      "path": "Solve1556ASDQyGaugeReducedLM_20261129/Input/CaptureDetails.flag",
+      "payload": "sha256/D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF",
+      "sha256": "D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF"
+    },
+    {
+      "archive": "../../Coupled6DASDPlasticControl_2026-11-27/RawArchive.zip",
+      "bytes": 24,
+      "path": "Solve1556ASDQyGaugeReducedLM_20261129/Input/CaptureProgress.flag",
+      "payload": "sha256/4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+      "sha256": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 12,
+      "path": "Solve1556ASDQyGaugeReducedLM_20261129/Input/DiagnosticQuadrature.bin",
+      "payload": "sha256/777A5D7F898DE9D1FC3DD5BA8F5137BE7B15BC0A06A84548B5396D41236343C6",
+      "sha256": "777A5D7F898DE9D1FC3DD5BA8F5137BE7B15BC0A06A84548B5396D41236343C6"
+    },
+    {
+      "archive": "../QyControlSelection/RawArchive.zip",
+      "bytes": 1,
+      "path": "Solve1556ASDQyGaugeReducedLM_20261129/Input/DirectedSpatial.flag",
+      "payload": "sha256/6B86B273FF34FCE19D6B804EFF5A3F5747ADA4EAA22F1D49C01E52DDB7875B4B",
+      "sha256": "6B86B273FF34FCE19D6B804EFF5A3F5747ADA4EAA22F1D49C01E52DDB7875B4B"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 1004,
+      "path": "Solve1556ASDQyGaugeReducedLM_20261129/Input/HybridGateRequest.bin",
+      "payload": "sha256/52C3F24F46692A21525A200CBC8FF73586FBA0D07F638B7E01A4904A1371EA17",
+      "sha256": "52C3F24F46692A21525A200CBC8FF73586FBA0D07F638B7E01A4904A1371EA17"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 536,
+      "path": "Solve1556ASDQyGaugeReducedLM_20261129/Input/LatePathControl.bin",
+      "payload": "sha256/B37D614500920BAB7A89C6C3F0E4C35DEACA1227EF43C4D6D47FB2721A6EB89A",
+      "sha256": "B37D614500920BAB7A89C6C3F0E4C35DEACA1227EF43C4D6D47FB2721A6EB89A"
+    },
+    {
+      "archive": "../MainStagnation/RawArchive002.zip",
+      "bytes": 35644,
+      "path": "Solve1556ASDQyGaugeReducedLM_20261129/Input/MaterialContract.json",
+      "payload": "sha256/E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+      "sha256": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970"
+    },
+    {
+      "archive": "../../Coupled6DASDPlasticControl_2026-11-27/RawArchive.zip",
+      "bytes": 24,
+      "path": "Solve1556ASDQyGaugeReducedLM_20261129/Input/PhysicalLimits.bin",
+      "payload": "sha256/140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+      "sha256": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA"
+    },
+    {
+      "archive": "../DirectedShear/RawArchive.zip",
+      "bytes": 45056,
+      "path": "Solve1556ASDQyGaugeReducedLM_20261129/Input/SelectedHistory.bin",
+      "payload": "sha256/8E7BD406648921ADA37E70AE3D50598A9AEBABFA69F37E56403623CE2CD84CF6",
+      "sha256": "8E7BD406648921ADA37E70AE3D50598A9AEBABFA69F37E56403623CE2CD84CF6"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 20,
+      "path": "Solve1556ASDQyGaugeReducedLM_20261129/Input/TangentPredictorRequest.bin",
+      "payload": "sha256/DDFC514720526780611A616250C8EF8C6B001C17E63CD061F2ADB73DC9736020",
+      "sha256": "DDFC514720526780611A616250C8EF8C6B001C17E63CD061F2ADB73DC9736020"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 1188,
+      "path": "Solve1556ASDQyGaugeReducedLM_20261129/Native/GaugeReducedAccuracy.json",
+      "payload": "sha256/58E49EB23FE3C050FD83583D40635D90BB1816381B396028F115433C63A0902D",
+      "sha256": "58E49EB23FE3C050FD83583D40635D90BB1816381B396028F115433C63A0902D"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 7275,
+      "path": "Solve1556ASDQyGaugeReducedLM_20261129/Native/GaugeReducedCandidate.npz",
+      "payload": "sha256/4C5F1EA7BD89863483097BA99391285E5C6A1FB47A13FAE6A4DAA58050619AC6",
+      "sha256": "4C5F1EA7BD89863483097BA99391285E5C6A1FB47A13FAE6A4DAA58050619AC6"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 2489300,
+      "path": "Solve1556ASDQyGaugeReducedLM_20261129/Native/MainCapacity.Operators.csv",
+      "payload": "sha256/BC011CDADEF14E742F428C6A7983E5F7312BF94CA301D7EAC3AA30A49A277227",
+      "sha256": "BC011CDADEF14E742F428C6A7983E5F7312BF94CA301D7EAC3AA30A49A277227"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 58664,
+      "path": "Solve1556ASDQyGaugeReducedLM_20261129/Native/MainCapacityHistory.bin",
+      "payload": "sha256/108E808ED6D134ED76BE06D9364A2DA210FDF29A0F9251B77283371A60BC173B",
+      "sha256": "108E808ED6D134ED76BE06D9364A2DA210FDF29A0F9251B77283371A60BC173B"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 4498,
+      "path": "Solve1556ASDQyGaugeReducedLM_20261129/Native/SoftControlCandidatePrefix102.npz",
+      "payload": "sha256/BFB24A663C754B4D672CB7F702A9A12D27566F92B4410ABB199248CF04AFA237",
+      "sha256": "BFB24A663C754B4D672CB7F702A9A12D27566F92B4410ABB199248CF04AFA237"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 146,
+      "path": "Solve1556ASDQyGaugeReducedLM_20261129/ProcessClosure.json",
+      "payload": "sha256/A8D60A000F232B409F40ECE0D7E3A30878ECF570FB619DF4800595EF5BE47C25",
+      "sha256": "A8D60A000F232B409F40ECE0D7E3A30878ECF570FB619DF4800595EF5BE47C25"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 556,
+      "path": "Solve1556ASDQyGaugeReducedLM_20261129/SourceProof.json",
+      "payload": "sha256/2130F3B702835364F4C2DF1267748C6AB8C321EA71C5889ACDE5B215EC9886C8",
+      "sha256": "2130F3B702835364F4C2DF1267748C6AB8C321EA71C5889ACDE5B215EC9886C8"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 2529,
+      "path": "Verify1557ASDQyReducedCandidates_20261129/Case.json",
+      "payload": "sha256/EF1998B8FF3B34FD54B6F00FDCB4A5E6F29D866358DE8B067EEB2DEC34E5E5B1",
+      "sha256": "EF1998B8FF3B34FD54B6F00FDCB4A5E6F29D866358DE8B067EEB2DEC34E5E5B1"
+    },
+    {
+      "archive": "../QySpatialContinuation/RawArchive.zip",
+      "bytes": 56,
+      "path": "Verify1557ASDQyReducedCandidates_20261129/Input/CapacityLoad.bin",
+      "payload": "sha256/61537A92C2A6146289C7E92ECF5F277A54EB13982C4CC71AFAF613A045E2E8DF",
+      "sha256": "61537A92C2A6146289C7E92ECF5F277A54EB13982C4CC71AFAF613A045E2E8DF"
+    },
+    {
+      "archive": "../FinalRegressions/RawArchive002.zip",
+      "bytes": 12,
+      "path": "Verify1557ASDQyReducedCandidates_20261129/Input/CapacityRelativeTolerance.bin",
+      "payload": "sha256/879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+      "sha256": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B"
+    },
+    {
+      "archive": "../EngineeringPrecision/RawArchive.zip",
+      "bytes": 36,
+      "path": "Verify1557ASDQyReducedCandidates_20261129/Input/CapacitySettings.bin",
+      "payload": "sha256/5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+      "sha256": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 24,
+      "path": "Verify1557ASDQyReducedCandidates_20261129/Input/CaptureDetails.flag",
+      "payload": "sha256/D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF",
+      "sha256": "D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF"
+    },
+    {
+      "archive": "../../Coupled6DASDPlasticControl_2026-11-27/RawArchive.zip",
+      "bytes": 24,
+      "path": "Verify1557ASDQyReducedCandidates_20261129/Input/CaptureProgress.flag",
+      "payload": "sha256/4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+      "sha256": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 12,
+      "path": "Verify1557ASDQyReducedCandidates_20261129/Input/DiagnosticQuadrature.bin",
+      "payload": "sha256/777A5D7F898DE9D1FC3DD5BA8F5137BE7B15BC0A06A84548B5396D41236343C6",
+      "sha256": "777A5D7F898DE9D1FC3DD5BA8F5137BE7B15BC0A06A84548B5396D41236343C6"
+    },
+    {
+      "archive": "../QyControlSelection/RawArchive.zip",
+      "bytes": 1,
+      "path": "Verify1557ASDQyReducedCandidates_20261129/Input/DirectedSpatial.flag",
+      "payload": "sha256/6B86B273FF34FCE19D6B804EFF5A3F5747ADA4EAA22F1D49C01E52DDB7875B4B",
+      "sha256": "6B86B273FF34FCE19D6B804EFF5A3F5747ADA4EAA22F1D49C01E52DDB7875B4B"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 1004,
+      "path": "Verify1557ASDQyReducedCandidates_20261129/Input/HybridGateRequest.bin",
+      "payload": "sha256/52C3F24F46692A21525A200CBC8FF73586FBA0D07F638B7E01A4904A1371EA17",
+      "sha256": "52C3F24F46692A21525A200CBC8FF73586FBA0D07F638B7E01A4904A1371EA17"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 536,
+      "path": "Verify1557ASDQyReducedCandidates_20261129/Input/LatePathControl.bin",
+      "payload": "sha256/B37D614500920BAB7A89C6C3F0E4C35DEACA1227EF43C4D6D47FB2721A6EB89A",
+      "sha256": "B37D614500920BAB7A89C6C3F0E4C35DEACA1227EF43C4D6D47FB2721A6EB89A"
+    },
+    {
+      "archive": "../MainStagnation/RawArchive002.zip",
+      "bytes": 35644,
+      "path": "Verify1557ASDQyReducedCandidates_20261129/Input/MaterialContract.json",
+      "payload": "sha256/E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+      "sha256": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970"
+    },
+    {
+      "archive": "../../Coupled6DASDPlasticControl_2026-11-27/RawArchive.zip",
+      "bytes": 24,
+      "path": "Verify1557ASDQyReducedCandidates_20261129/Input/PhysicalLimits.bin",
+      "payload": "sha256/140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+      "sha256": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA"
+    },
+    {
+      "archive": "../DirectedShear/RawArchive.zip",
+      "bytes": 45056,
+      "path": "Verify1557ASDQyReducedCandidates_20261129/Input/SelectedHistory.bin",
+      "payload": "sha256/8E7BD406648921ADA37E70AE3D50598A9AEBABFA69F37E56403623CE2CD84CF6",
+      "sha256": "8E7BD406648921ADA37E70AE3D50598A9AEBABFA69F37E56403623CE2CD84CF6"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 20,
+      "path": "Verify1557ASDQyReducedCandidates_20261129/Input/TangentPredictorRequest.bin",
+      "payload": "sha256/DDFC514720526780611A616250C8EF8C6B001C17E63CD061F2ADB73DC9736020",
+      "sha256": "DDFC514720526780611A616250C8EF8C6B001C17E63CD061F2ADB73DC9736020"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 2489300,
+      "path": "Verify1557ASDQyReducedCandidates_20261129/Native/MainCapacity.Operators.csv",
+      "payload": "sha256/BC011CDADEF14E742F428C6A7983E5F7312BF94CA301D7EAC3AA30A49A277227",
+      "sha256": "BC011CDADEF14E742F428C6A7983E5F7312BF94CA301D7EAC3AA30A49A277227"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 58664,
+      "path": "Verify1557ASDQyReducedCandidates_20261129/Native/MainCapacityHistory.bin",
+      "payload": "sha256/108E808ED6D134ED76BE06D9364A2DA210FDF29A0F9251B77283371A60BC173B",
+      "sha256": "108E808ED6D134ED76BE06D9364A2DA210FDF29A0F9251B77283371A60BC173B"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 7272,
+      "path": "Verify1557ASDQyReducedCandidates_20261129/Native/Solve1555ASDQyGaugeReducedAccuracy_20261129.npz",
+      "payload": "sha256/C11DD1049E1217CC705B930A875A4137B94958B44D6A6BEE045CAB523A9BDDF8",
+      "sha256": "C11DD1049E1217CC705B930A875A4137B94958B44D6A6BEE045CAB523A9BDDF8"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 7275,
+      "path": "Verify1557ASDQyReducedCandidates_20261129/Native/Solve1556ASDQyGaugeReducedLM_20261129.npz",
+      "payload": "sha256/4C5F1EA7BD89863483097BA99391285E5C6A1FB47A13FAE6A4DAA58050619AC6",
+      "sha256": "4C5F1EA7BD89863483097BA99391285E5C6A1FB47A13FAE6A4DAA58050619AC6"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 146,
+      "path": "Verify1557ASDQyReducedCandidates_20261129/ProcessClosure.json",
+      "payload": "sha256/21188CE6E8B2030483C79895E06E12284B5027C428B0C80F6A0133A9C8179AB3",
+      "sha256": "21188CE6E8B2030483C79895E06E12284B5027C428B0C80F6A0133A9C8179AB3"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 556,
+      "path": "Verify1557ASDQyReducedCandidates_20261129/SourceProof.json",
+      "payload": "sha256/2130F3B702835364F4C2DF1267748C6AB8C321EA71C5889ACDE5B215EC9886C8",
+      "sha256": "2130F3B702835364F4C2DF1267748C6AB8C321EA71C5889ACDE5B215EC9886C8"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 2529,
+      "path": "Solve1559ASDQyNormalProjection_20261129/Case.json",
+      "payload": "sha256/EF1998B8FF3B34FD54B6F00FDCB4A5E6F29D866358DE8B067EEB2DEC34E5E5B1",
+      "sha256": "EF1998B8FF3B34FD54B6F00FDCB4A5E6F29D866358DE8B067EEB2DEC34E5E5B1"
+    },
+    {
+      "archive": "../QySpatialContinuation/RawArchive.zip",
+      "bytes": 56,
+      "path": "Solve1559ASDQyNormalProjection_20261129/Input/CapacityLoad.bin",
+      "payload": "sha256/61537A92C2A6146289C7E92ECF5F277A54EB13982C4CC71AFAF613A045E2E8DF",
+      "sha256": "61537A92C2A6146289C7E92ECF5F277A54EB13982C4CC71AFAF613A045E2E8DF"
+    },
+    {
+      "archive": "../FinalRegressions/RawArchive002.zip",
+      "bytes": 12,
+      "path": "Solve1559ASDQyNormalProjection_20261129/Input/CapacityRelativeTolerance.bin",
+      "payload": "sha256/879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+      "sha256": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B"
+    },
+    {
+      "archive": "../EngineeringPrecision/RawArchive.zip",
+      "bytes": 36,
+      "path": "Solve1559ASDQyNormalProjection_20261129/Input/CapacitySettings.bin",
+      "payload": "sha256/5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+      "sha256": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 24,
+      "path": "Solve1559ASDQyNormalProjection_20261129/Input/CaptureDetails.flag",
+      "payload": "sha256/D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF",
+      "sha256": "D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF"
+    },
+    {
+      "archive": "../../Coupled6DASDPlasticControl_2026-11-27/RawArchive.zip",
+      "bytes": 24,
+      "path": "Solve1559ASDQyNormalProjection_20261129/Input/CaptureProgress.flag",
+      "payload": "sha256/4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+      "sha256": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 12,
+      "path": "Solve1559ASDQyNormalProjection_20261129/Input/DiagnosticQuadrature.bin",
+      "payload": "sha256/777A5D7F898DE9D1FC3DD5BA8F5137BE7B15BC0A06A84548B5396D41236343C6",
+      "sha256": "777A5D7F898DE9D1FC3DD5BA8F5137BE7B15BC0A06A84548B5396D41236343C6"
+    },
+    {
+      "archive": "../QyControlSelection/RawArchive.zip",
+      "bytes": 1,
+      "path": "Solve1559ASDQyNormalProjection_20261129/Input/DirectedSpatial.flag",
+      "payload": "sha256/6B86B273FF34FCE19D6B804EFF5A3F5747ADA4EAA22F1D49C01E52DDB7875B4B",
+      "sha256": "6B86B273FF34FCE19D6B804EFF5A3F5747ADA4EAA22F1D49C01E52DDB7875B4B"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 1004,
+      "path": "Solve1559ASDQyNormalProjection_20261129/Input/HybridGateRequest.bin",
+      "payload": "sha256/52C3F24F46692A21525A200CBC8FF73586FBA0D07F638B7E01A4904A1371EA17",
+      "sha256": "52C3F24F46692A21525A200CBC8FF73586FBA0D07F638B7E01A4904A1371EA17"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 536,
+      "path": "Solve1559ASDQyNormalProjection_20261129/Input/LatePathControl.bin",
+      "payload": "sha256/B37D614500920BAB7A89C6C3F0E4C35DEACA1227EF43C4D6D47FB2721A6EB89A",
+      "sha256": "B37D614500920BAB7A89C6C3F0E4C35DEACA1227EF43C4D6D47FB2721A6EB89A"
+    },
+    {
+      "archive": "../MainStagnation/RawArchive002.zip",
+      "bytes": 35644,
+      "path": "Solve1559ASDQyNormalProjection_20261129/Input/MaterialContract.json",
+      "payload": "sha256/E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+      "sha256": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970"
+    },
+    {
+      "archive": "../../Coupled6DASDPlasticControl_2026-11-27/RawArchive.zip",
+      "bytes": 24,
+      "path": "Solve1559ASDQyNormalProjection_20261129/Input/PhysicalLimits.bin",
+      "payload": "sha256/140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+      "sha256": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA"
+    },
+    {
+      "archive": "../DirectedShear/RawArchive.zip",
+      "bytes": 45056,
+      "path": "Solve1559ASDQyNormalProjection_20261129/Input/SelectedHistory.bin",
+      "payload": "sha256/8E7BD406648921ADA37E70AE3D50598A9AEBABFA69F37E56403623CE2CD84CF6",
+      "sha256": "8E7BD406648921ADA37E70AE3D50598A9AEBABFA69F37E56403623CE2CD84CF6"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 20,
+      "path": "Solve1559ASDQyNormalProjection_20261129/Input/TangentPredictorRequest.bin",
+      "payload": "sha256/DDFC514720526780611A616250C8EF8C6B001C17E63CD061F2ADB73DC9736020",
+      "sha256": "DDFC514720526780611A616250C8EF8C6B001C17E63CD061F2ADB73DC9736020"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 1321,
+      "path": "Solve1559ASDQyNormalProjection_20261129/Native/GaugeReducedAccuracy.json",
+      "payload": "sha256/3D8D64C9B0B8377FD4A95DB42E8EFA64BAC2509860B52A3A7C9FB9C48CE9F371",
+      "sha256": "3D8D64C9B0B8377FD4A95DB42E8EFA64BAC2509860B52A3A7C9FB9C48CE9F371"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 6789,
+      "path": "Solve1559ASDQyNormalProjection_20261129/Native/GaugeReducedCandidate.npz",
+      "payload": "sha256/84EA3D6C9EEC829818A3DC1AC94ACAFAD5FC24D198E93EA50753E0A324CB1223",
+      "sha256": "84EA3D6C9EEC829818A3DC1AC94ACAFAD5FC24D198E93EA50753E0A324CB1223"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 2489300,
+      "path": "Solve1559ASDQyNormalProjection_20261129/Native/MainCapacity.Operators.csv",
+      "payload": "sha256/BC011CDADEF14E742F428C6A7983E5F7312BF94CA301D7EAC3AA30A49A277227",
+      "sha256": "BC011CDADEF14E742F428C6A7983E5F7312BF94CA301D7EAC3AA30A49A277227"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 58664,
+      "path": "Solve1559ASDQyNormalProjection_20261129/Native/MainCapacityHistory.bin",
+      "payload": "sha256/108E808ED6D134ED76BE06D9364A2DA210FDF29A0F9251B77283371A60BC173B",
+      "sha256": "108E808ED6D134ED76BE06D9364A2DA210FDF29A0F9251B77283371A60BC173B"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 4498,
+      "path": "Solve1559ASDQyNormalProjection_20261129/Native/SoftControlCandidatePrefix102.npz",
+      "payload": "sha256/BFB24A663C754B4D672CB7F702A9A12D27566F92B4410ABB199248CF04AFA237",
+      "sha256": "BFB24A663C754B4D672CB7F702A9A12D27566F92B4410ABB199248CF04AFA237"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 147,
+      "path": "Solve1559ASDQyNormalProjection_20261129/ProcessClosure.json",
+      "payload": "sha256/90AA1ACE5AF1FA328F7B5DD8F585F8D6A4C305F64A06452281C07A3AD15180F4",
+      "sha256": "90AA1ACE5AF1FA328F7B5DD8F585F8D6A4C305F64A06452281C07A3AD15180F4"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 556,
+      "path": "Solve1559ASDQyNormalProjection_20261129/SourceProof.json",
+      "payload": "sha256/2130F3B702835364F4C2DF1267748C6AB8C321EA71C5889ACDE5B215EC9886C8",
+      "sha256": "2130F3B702835364F4C2DF1267748C6AB8C321EA71C5889ACDE5B215EC9886C8"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 2529,
+      "path": "Inspect1560ASDQyReducedFinalState_20261129/Case.json",
+      "payload": "sha256/EF1998B8FF3B34FD54B6F00FDCB4A5E6F29D866358DE8B067EEB2DEC34E5E5B1",
+      "sha256": "EF1998B8FF3B34FD54B6F00FDCB4A5E6F29D866358DE8B067EEB2DEC34E5E5B1"
+    },
+    {
+      "archive": "../QySpatialContinuation/RawArchive.zip",
+      "bytes": 56,
+      "path": "Inspect1560ASDQyReducedFinalState_20261129/Input/CapacityLoad.bin",
+      "payload": "sha256/61537A92C2A6146289C7E92ECF5F277A54EB13982C4CC71AFAF613A045E2E8DF",
+      "sha256": "61537A92C2A6146289C7E92ECF5F277A54EB13982C4CC71AFAF613A045E2E8DF"
+    },
+    {
+      "archive": "../FinalRegressions/RawArchive002.zip",
+      "bytes": 12,
+      "path": "Inspect1560ASDQyReducedFinalState_20261129/Input/CapacityRelativeTolerance.bin",
+      "payload": "sha256/879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+      "sha256": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B"
+    },
+    {
+      "archive": "../EngineeringPrecision/RawArchive.zip",
+      "bytes": 36,
+      "path": "Inspect1560ASDQyReducedFinalState_20261129/Input/CapacitySettings.bin",
+      "payload": "sha256/5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+      "sha256": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 24,
+      "path": "Inspect1560ASDQyReducedFinalState_20261129/Input/CaptureDetails.flag",
+      "payload": "sha256/D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF",
+      "sha256": "D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF"
+    },
+    {
+      "archive": "../../Coupled6DASDPlasticControl_2026-11-27/RawArchive.zip",
+      "bytes": 24,
+      "path": "Inspect1560ASDQyReducedFinalState_20261129/Input/CaptureProgress.flag",
+      "payload": "sha256/4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+      "sha256": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 12,
+      "path": "Inspect1560ASDQyReducedFinalState_20261129/Input/DiagnosticQuadrature.bin",
+      "payload": "sha256/777A5D7F898DE9D1FC3DD5BA8F5137BE7B15BC0A06A84548B5396D41236343C6",
+      "sha256": "777A5D7F898DE9D1FC3DD5BA8F5137BE7B15BC0A06A84548B5396D41236343C6"
+    },
+    {
+      "archive": "../QyControlSelection/RawArchive.zip",
+      "bytes": 1,
+      "path": "Inspect1560ASDQyReducedFinalState_20261129/Input/DirectedSpatial.flag",
+      "payload": "sha256/6B86B273FF34FCE19D6B804EFF5A3F5747ADA4EAA22F1D49C01E52DDB7875B4B",
+      "sha256": "6B86B273FF34FCE19D6B804EFF5A3F5747ADA4EAA22F1D49C01E52DDB7875B4B"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 1004,
+      "path": "Inspect1560ASDQyReducedFinalState_20261129/Input/HybridGateRequest.bin",
+      "payload": "sha256/52C3F24F46692A21525A200CBC8FF73586FBA0D07F638B7E01A4904A1371EA17",
+      "sha256": "52C3F24F46692A21525A200CBC8FF73586FBA0D07F638B7E01A4904A1371EA17"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 536,
+      "path": "Inspect1560ASDQyReducedFinalState_20261129/Input/LatePathControl.bin",
+      "payload": "sha256/B37D614500920BAB7A89C6C3F0E4C35DEACA1227EF43C4D6D47FB2721A6EB89A",
+      "sha256": "B37D614500920BAB7A89C6C3F0E4C35DEACA1227EF43C4D6D47FB2721A6EB89A"
+    },
+    {
+      "archive": "../MainStagnation/RawArchive002.zip",
+      "bytes": 35644,
+      "path": "Inspect1560ASDQyReducedFinalState_20261129/Input/MaterialContract.json",
+      "payload": "sha256/E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+      "sha256": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970"
+    },
+    {
+      "archive": "../../Coupled6DASDPlasticControl_2026-11-27/RawArchive.zip",
+      "bytes": 24,
+      "path": "Inspect1560ASDQyReducedFinalState_20261129/Input/PhysicalLimits.bin",
+      "payload": "sha256/140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+      "sha256": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA"
+    },
+    {
+      "archive": "../DirectedShear/RawArchive.zip",
+      "bytes": 45056,
+      "path": "Inspect1560ASDQyReducedFinalState_20261129/Input/SelectedHistory.bin",
+      "payload": "sha256/8E7BD406648921ADA37E70AE3D50598A9AEBABFA69F37E56403623CE2CD84CF6",
+      "sha256": "8E7BD406648921ADA37E70AE3D50598A9AEBABFA69F37E56403623CE2CD84CF6"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 20,
+      "path": "Inspect1560ASDQyReducedFinalState_20261129/Input/TangentPredictorRequest.bin",
+      "payload": "sha256/DDFC514720526780611A616250C8EF8C6B001C17E63CD061F2ADB73DC9736020",
+      "sha256": "DDFC514720526780611A616250C8EF8C6B001C17E63CD061F2ADB73DC9736020"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 2611,
+      "path": "Inspect1560ASDQyReducedFinalState_20261129/Native/FinalState.json",
+      "payload": "sha256/824FE0B2B59BC9C75F594966156F156F42F7315AE4014429BC0953868DA577D7",
+      "sha256": "824FE0B2B59BC9C75F594966156F156F42F7315AE4014429BC0953868DA577D7"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 93494,
+      "path": "Inspect1560ASDQyReducedFinalState_20261129/Native/FinalStateArrays.npz",
+      "payload": "sha256/61CD2B19AB8BABD8F7541C3A08D2BF5F7BF3DED55CAADBF268127D5DCCED4BD3",
+      "sha256": "61CD2B19AB8BABD8F7541C3A08D2BF5F7BF3DED55CAADBF268127D5DCCED4BD3"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 1186,
+      "path": "Inspect1560ASDQyReducedFinalState_20261129/Native/GaugeReducedAccuracy.json",
+      "payload": "sha256/0419E25085A186E87F7FED34F8F42F4DD16F8B07C0D6A1C2D282EF196DEDA2FB",
+      "sha256": "0419E25085A186E87F7FED34F8F42F4DD16F8B07C0D6A1C2D282EF196DEDA2FB"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 7272,
+      "path": "Inspect1560ASDQyReducedFinalState_20261129/Native/GaugeReducedCandidate.npz",
+      "payload": "sha256/C11DD1049E1217CC705B930A875A4137B94958B44D6A6BEE045CAB523A9BDDF8",
+      "sha256": "C11DD1049E1217CC705B930A875A4137B94958B44D6A6BEE045CAB523A9BDDF8"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 2489300,
+      "path": "Inspect1560ASDQyReducedFinalState_20261129/Native/MainCapacity.Operators.csv",
+      "payload": "sha256/BC011CDADEF14E742F428C6A7983E5F7312BF94CA301D7EAC3AA30A49A277227",
+      "sha256": "BC011CDADEF14E742F428C6A7983E5F7312BF94CA301D7EAC3AA30A49A277227"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 58664,
+      "path": "Inspect1560ASDQyReducedFinalState_20261129/Native/MainCapacityHistory.bin",
+      "payload": "sha256/108E808ED6D134ED76BE06D9364A2DA210FDF29A0F9251B77283371A60BC173B",
+      "sha256": "108E808ED6D134ED76BE06D9364A2DA210FDF29A0F9251B77283371A60BC173B"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 4498,
+      "path": "Inspect1560ASDQyReducedFinalState_20261129/Native/SoftControlCandidatePrefix102.npz",
+      "payload": "sha256/BFB24A663C754B4D672CB7F702A9A12D27566F92B4410ABB199248CF04AFA237",
+      "sha256": "BFB24A663C754B4D672CB7F702A9A12D27566F92B4410ABB199248CF04AFA237"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 147,
+      "path": "Inspect1560ASDQyReducedFinalState_20261129/ProcessClosure.json",
+      "payload": "sha256/D3DDC28E9F719F9FFDA1205AEA629D9016CE333777ECD4F2DB443BE47E5CA726",
+      "sha256": "D3DDC28E9F719F9FFDA1205AEA629D9016CE333777ECD4F2DB443BE47E5CA726"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 556,
+      "path": "Inspect1560ASDQyReducedFinalState_20261129/SourceProof.json",
+      "payload": "sha256/2130F3B702835364F4C2DF1267748C6AB8C321EA71C5889ACDE5B215EC9886C8",
+      "sha256": "2130F3B702835364F4C2DF1267748C6AB8C321EA71C5889ACDE5B215EC9886C8"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 2529,
+      "path": "Solve1561ASDQyWhitenedReduced_20261129/Case.json",
+      "payload": "sha256/EF1998B8FF3B34FD54B6F00FDCB4A5E6F29D866358DE8B067EEB2DEC34E5E5B1",
+      "sha256": "EF1998B8FF3B34FD54B6F00FDCB4A5E6F29D866358DE8B067EEB2DEC34E5E5B1"
+    },
+    {
+      "archive": "../QySpatialContinuation/RawArchive.zip",
+      "bytes": 56,
+      "path": "Solve1561ASDQyWhitenedReduced_20261129/Input/CapacityLoad.bin",
+      "payload": "sha256/61537A92C2A6146289C7E92ECF5F277A54EB13982C4CC71AFAF613A045E2E8DF",
+      "sha256": "61537A92C2A6146289C7E92ECF5F277A54EB13982C4CC71AFAF613A045E2E8DF"
+    },
+    {
+      "archive": "../FinalRegressions/RawArchive002.zip",
+      "bytes": 12,
+      "path": "Solve1561ASDQyWhitenedReduced_20261129/Input/CapacityRelativeTolerance.bin",
+      "payload": "sha256/879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+      "sha256": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B"
+    },
+    {
+      "archive": "../EngineeringPrecision/RawArchive.zip",
+      "bytes": 36,
+      "path": "Solve1561ASDQyWhitenedReduced_20261129/Input/CapacitySettings.bin",
+      "payload": "sha256/5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+      "sha256": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 24,
+      "path": "Solve1561ASDQyWhitenedReduced_20261129/Input/CaptureDetails.flag",
+      "payload": "sha256/D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF",
+      "sha256": "D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF"
+    },
+    {
+      "archive": "../../Coupled6DASDPlasticControl_2026-11-27/RawArchive.zip",
+      "bytes": 24,
+      "path": "Solve1561ASDQyWhitenedReduced_20261129/Input/CaptureProgress.flag",
+      "payload": "sha256/4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+      "sha256": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 12,
+      "path": "Solve1561ASDQyWhitenedReduced_20261129/Input/DiagnosticQuadrature.bin",
+      "payload": "sha256/777A5D7F898DE9D1FC3DD5BA8F5137BE7B15BC0A06A84548B5396D41236343C6",
+      "sha256": "777A5D7F898DE9D1FC3DD5BA8F5137BE7B15BC0A06A84548B5396D41236343C6"
+    },
+    {
+      "archive": "../QyControlSelection/RawArchive.zip",
+      "bytes": 1,
+      "path": "Solve1561ASDQyWhitenedReduced_20261129/Input/DirectedSpatial.flag",
+      "payload": "sha256/6B86B273FF34FCE19D6B804EFF5A3F5747ADA4EAA22F1D49C01E52DDB7875B4B",
+      "sha256": "6B86B273FF34FCE19D6B804EFF5A3F5747ADA4EAA22F1D49C01E52DDB7875B4B"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 1004,
+      "path": "Solve1561ASDQyWhitenedReduced_20261129/Input/HybridGateRequest.bin",
+      "payload": "sha256/52C3F24F46692A21525A200CBC8FF73586FBA0D07F638B7E01A4904A1371EA17",
+      "sha256": "52C3F24F46692A21525A200CBC8FF73586FBA0D07F638B7E01A4904A1371EA17"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 536,
+      "path": "Solve1561ASDQyWhitenedReduced_20261129/Input/LatePathControl.bin",
+      "payload": "sha256/B37D614500920BAB7A89C6C3F0E4C35DEACA1227EF43C4D6D47FB2721A6EB89A",
+      "sha256": "B37D614500920BAB7A89C6C3F0E4C35DEACA1227EF43C4D6D47FB2721A6EB89A"
+    },
+    {
+      "archive": "../MainStagnation/RawArchive002.zip",
+      "bytes": 35644,
+      "path": "Solve1561ASDQyWhitenedReduced_20261129/Input/MaterialContract.json",
+      "payload": "sha256/E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+      "sha256": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970"
+    },
+    {
+      "archive": "../../Coupled6DASDPlasticControl_2026-11-27/RawArchive.zip",
+      "bytes": 24,
+      "path": "Solve1561ASDQyWhitenedReduced_20261129/Input/PhysicalLimits.bin",
+      "payload": "sha256/140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+      "sha256": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA"
+    },
+    {
+      "archive": "../DirectedShear/RawArchive.zip",
+      "bytes": 45056,
+      "path": "Solve1561ASDQyWhitenedReduced_20261129/Input/SelectedHistory.bin",
+      "payload": "sha256/8E7BD406648921ADA37E70AE3D50598A9AEBABFA69F37E56403623CE2CD84CF6",
+      "sha256": "8E7BD406648921ADA37E70AE3D50598A9AEBABFA69F37E56403623CE2CD84CF6"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 20,
+      "path": "Solve1561ASDQyWhitenedReduced_20261129/Input/TangentPredictorRequest.bin",
+      "payload": "sha256/DDFC514720526780611A616250C8EF8C6B001C17E63CD061F2ADB73DC9736020",
+      "sha256": "DDFC514720526780611A616250C8EF8C6B001C17E63CD061F2ADB73DC9736020"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 1384,
+      "path": "Solve1561ASDQyWhitenedReduced_20261129/Native/GaugeReducedAccuracy.json",
+      "payload": "sha256/05EE45196665A42FC6A9B14CCC1E1C821585A3079C5EBCD5AF88E9567BB09E48",
+      "sha256": "05EE45196665A42FC6A9B14CCC1E1C821585A3079C5EBCD5AF88E9567BB09E48"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 7274,
+      "path": "Solve1561ASDQyWhitenedReduced_20261129/Native/GaugeReducedCandidate.npz",
+      "payload": "sha256/8322D349675EBBDA45B079AC58A1F34110FC948CD9AF90A6D7F6CDD4B59FD724",
+      "sha256": "8322D349675EBBDA45B079AC58A1F34110FC948CD9AF90A6D7F6CDD4B59FD724"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 2489300,
+      "path": "Solve1561ASDQyWhitenedReduced_20261129/Native/MainCapacity.Operators.csv",
+      "payload": "sha256/BC011CDADEF14E742F428C6A7983E5F7312BF94CA301D7EAC3AA30A49A277227",
+      "sha256": "BC011CDADEF14E742F428C6A7983E5F7312BF94CA301D7EAC3AA30A49A277227"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 58664,
+      "path": "Solve1561ASDQyWhitenedReduced_20261129/Native/MainCapacityHistory.bin",
+      "payload": "sha256/108E808ED6D134ED76BE06D9364A2DA210FDF29A0F9251B77283371A60BC173B",
+      "sha256": "108E808ED6D134ED76BE06D9364A2DA210FDF29A0F9251B77283371A60BC173B"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 4498,
+      "path": "Solve1561ASDQyWhitenedReduced_20261129/Native/SoftControlCandidatePrefix102.npz",
+      "payload": "sha256/BFB24A663C754B4D672CB7F702A9A12D27566F92B4410ABB199248CF04AFA237",
+      "sha256": "BFB24A663C754B4D672CB7F702A9A12D27566F92B4410ABB199248CF04AFA237"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 147,
+      "path": "Solve1561ASDQyWhitenedReduced_20261129/ProcessClosure.json",
+      "payload": "sha256/D71448B690D909ECD53830F0A1B22C63CF7D43DA258CE2F5506E57B7A4C18918",
+      "sha256": "D71448B690D909ECD53830F0A1B22C63CF7D43DA258CE2F5506E57B7A4C18918"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 556,
+      "path": "Solve1561ASDQyWhitenedReduced_20261129/SourceProof.json",
+      "payload": "sha256/2130F3B702835364F4C2DF1267748C6AB8C321EA71C5889ACDE5B215EC9886C8",
+      "sha256": "2130F3B702835364F4C2DF1267748C6AB8C321EA71C5889ACDE5B215EC9886C8"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 2529,
+      "path": "Verify1562ASDQyReducedCandidatesStressOnly_20261129/Case.json",
+      "payload": "sha256/EF1998B8FF3B34FD54B6F00FDCB4A5E6F29D866358DE8B067EEB2DEC34E5E5B1",
+      "sha256": "EF1998B8FF3B34FD54B6F00FDCB4A5E6F29D866358DE8B067EEB2DEC34E5E5B1"
+    },
+    {
+      "archive": "../QySpatialContinuation/RawArchive.zip",
+      "bytes": 56,
+      "path": "Verify1562ASDQyReducedCandidatesStressOnly_20261129/Input/CapacityLoad.bin",
+      "payload": "sha256/61537A92C2A6146289C7E92ECF5F277A54EB13982C4CC71AFAF613A045E2E8DF",
+      "sha256": "61537A92C2A6146289C7E92ECF5F277A54EB13982C4CC71AFAF613A045E2E8DF"
+    },
+    {
+      "archive": "../FinalRegressions/RawArchive002.zip",
+      "bytes": 12,
+      "path": "Verify1562ASDQyReducedCandidatesStressOnly_20261129/Input/CapacityRelativeTolerance.bin",
+      "payload": "sha256/879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+      "sha256": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B"
+    },
+    {
+      "archive": "../EngineeringPrecision/RawArchive.zip",
+      "bytes": 36,
+      "path": "Verify1562ASDQyReducedCandidatesStressOnly_20261129/Input/CapacitySettings.bin",
+      "payload": "sha256/5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+      "sha256": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 24,
+      "path": "Verify1562ASDQyReducedCandidatesStressOnly_20261129/Input/CaptureDetails.flag",
+      "payload": "sha256/D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF",
+      "sha256": "D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF"
+    },
+    {
+      "archive": "../../Coupled6DASDPlasticControl_2026-11-27/RawArchive.zip",
+      "bytes": 24,
+      "path": "Verify1562ASDQyReducedCandidatesStressOnly_20261129/Input/CaptureProgress.flag",
+      "payload": "sha256/4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+      "sha256": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 12,
+      "path": "Verify1562ASDQyReducedCandidatesStressOnly_20261129/Input/DiagnosticQuadrature.bin",
+      "payload": "sha256/777A5D7F898DE9D1FC3DD5BA8F5137BE7B15BC0A06A84548B5396D41236343C6",
+      "sha256": "777A5D7F898DE9D1FC3DD5BA8F5137BE7B15BC0A06A84548B5396D41236343C6"
+    },
+    {
+      "archive": "../QyControlSelection/RawArchive.zip",
+      "bytes": 1,
+      "path": "Verify1562ASDQyReducedCandidatesStressOnly_20261129/Input/DirectedSpatial.flag",
+      "payload": "sha256/6B86B273FF34FCE19D6B804EFF5A3F5747ADA4EAA22F1D49C01E52DDB7875B4B",
+      "sha256": "6B86B273FF34FCE19D6B804EFF5A3F5747ADA4EAA22F1D49C01E52DDB7875B4B"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 1004,
+      "path": "Verify1562ASDQyReducedCandidatesStressOnly_20261129/Input/HybridGateRequest.bin",
+      "payload": "sha256/52C3F24F46692A21525A200CBC8FF73586FBA0D07F638B7E01A4904A1371EA17",
+      "sha256": "52C3F24F46692A21525A200CBC8FF73586FBA0D07F638B7E01A4904A1371EA17"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 536,
+      "path": "Verify1562ASDQyReducedCandidatesStressOnly_20261129/Input/LatePathControl.bin",
+      "payload": "sha256/B37D614500920BAB7A89C6C3F0E4C35DEACA1227EF43C4D6D47FB2721A6EB89A",
+      "sha256": "B37D614500920BAB7A89C6C3F0E4C35DEACA1227EF43C4D6D47FB2721A6EB89A"
+    },
+    {
+      "archive": "../MainStagnation/RawArchive002.zip",
+      "bytes": 35644,
+      "path": "Verify1562ASDQyReducedCandidatesStressOnly_20261129/Input/MaterialContract.json",
+      "payload": "sha256/E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+      "sha256": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970"
+    },
+    {
+      "archive": "../../Coupled6DASDPlasticControl_2026-11-27/RawArchive.zip",
+      "bytes": 24,
+      "path": "Verify1562ASDQyReducedCandidatesStressOnly_20261129/Input/PhysicalLimits.bin",
+      "payload": "sha256/140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+      "sha256": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA"
+    },
+    {
+      "archive": "../DirectedShear/RawArchive.zip",
+      "bytes": 45056,
+      "path": "Verify1562ASDQyReducedCandidatesStressOnly_20261129/Input/SelectedHistory.bin",
+      "payload": "sha256/8E7BD406648921ADA37E70AE3D50598A9AEBABFA69F37E56403623CE2CD84CF6",
+      "sha256": "8E7BD406648921ADA37E70AE3D50598A9AEBABFA69F37E56403623CE2CD84CF6"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 20,
+      "path": "Verify1562ASDQyReducedCandidatesStressOnly_20261129/Input/TangentPredictorRequest.bin",
+      "payload": "sha256/DDFC514720526780611A616250C8EF8C6B001C17E63CD061F2ADB73DC9736020",
+      "sha256": "DDFC514720526780611A616250C8EF8C6B001C17E63CD061F2ADB73DC9736020"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 2489300,
+      "path": "Verify1562ASDQyReducedCandidatesStressOnly_20261129/Native/MainCapacity.Operators.csv",
+      "payload": "sha256/BC011CDADEF14E742F428C6A7983E5F7312BF94CA301D7EAC3AA30A49A277227",
+      "sha256": "BC011CDADEF14E742F428C6A7983E5F7312BF94CA301D7EAC3AA30A49A277227"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 58664,
+      "path": "Verify1562ASDQyReducedCandidatesStressOnly_20261129/Native/MainCapacityHistory.bin",
+      "payload": "sha256/108E808ED6D134ED76BE06D9364A2DA210FDF29A0F9251B77283371A60BC173B",
+      "sha256": "108E808ED6D134ED76BE06D9364A2DA210FDF29A0F9251B77283371A60BC173B"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 7272,
+      "path": "Verify1562ASDQyReducedCandidatesStressOnly_20261129/Native/Solve1555ASDQyGaugeReducedAccuracy_20261129.npz",
+      "payload": "sha256/C11DD1049E1217CC705B930A875A4137B94958B44D6A6BEE045CAB523A9BDDF8",
+      "sha256": "C11DD1049E1217CC705B930A875A4137B94958B44D6A6BEE045CAB523A9BDDF8"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 7275,
+      "path": "Verify1562ASDQyReducedCandidatesStressOnly_20261129/Native/Solve1556ASDQyGaugeReducedLM_20261129.npz",
+      "payload": "sha256/4C5F1EA7BD89863483097BA99391285E5C6A1FB47A13FAE6A4DAA58050619AC6",
+      "sha256": "4C5F1EA7BD89863483097BA99391285E5C6A1FB47A13FAE6A4DAA58050619AC6"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 145,
+      "path": "Verify1562ASDQyReducedCandidatesStressOnly_20261129/ProcessClosure.json",
+      "payload": "sha256/7D9CE3E215EBF37150543F80AFF377325B1A78880D07FC93A2F9CCCFAD9F0D9E",
+      "sha256": "7D9CE3E215EBF37150543F80AFF377325B1A78880D07FC93A2F9CCCFAD9F0D9E"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 556,
+      "path": "Verify1562ASDQyReducedCandidatesStressOnly_20261129/SourceProof.json",
+      "payload": "sha256/2130F3B702835364F4C2DF1267748C6AB8C321EA71C5889ACDE5B215EC9886C8",
+      "sha256": "2130F3B702835364F4C2DF1267748C6AB8C321EA71C5889ACDE5B215EC9886C8"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 2529,
+      "path": "Verify1563ASDQyReducedCandidatesProfile_20261129/Case.json",
+      "payload": "sha256/EF1998B8FF3B34FD54B6F00FDCB4A5E6F29D866358DE8B067EEB2DEC34E5E5B1",
+      "sha256": "EF1998B8FF3B34FD54B6F00FDCB4A5E6F29D866358DE8B067EEB2DEC34E5E5B1"
+    },
+    {
+      "archive": "../QySpatialContinuation/RawArchive.zip",
+      "bytes": 56,
+      "path": "Verify1563ASDQyReducedCandidatesProfile_20261129/Input/CapacityLoad.bin",
+      "payload": "sha256/61537A92C2A6146289C7E92ECF5F277A54EB13982C4CC71AFAF613A045E2E8DF",
+      "sha256": "61537A92C2A6146289C7E92ECF5F277A54EB13982C4CC71AFAF613A045E2E8DF"
+    },
+    {
+      "archive": "../FinalRegressions/RawArchive002.zip",
+      "bytes": 12,
+      "path": "Verify1563ASDQyReducedCandidatesProfile_20261129/Input/CapacityRelativeTolerance.bin",
+      "payload": "sha256/879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+      "sha256": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B"
+    },
+    {
+      "archive": "../EngineeringPrecision/RawArchive.zip",
+      "bytes": 36,
+      "path": "Verify1563ASDQyReducedCandidatesProfile_20261129/Input/CapacitySettings.bin",
+      "payload": "sha256/5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+      "sha256": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 24,
+      "path": "Verify1563ASDQyReducedCandidatesProfile_20261129/Input/CaptureDetails.flag",
+      "payload": "sha256/D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF",
+      "sha256": "D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF"
+    },
+    {
+      "archive": "../../Coupled6DASDPlasticControl_2026-11-27/RawArchive.zip",
+      "bytes": 24,
+      "path": "Verify1563ASDQyReducedCandidatesProfile_20261129/Input/CaptureProgress.flag",
+      "payload": "sha256/4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+      "sha256": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 12,
+      "path": "Verify1563ASDQyReducedCandidatesProfile_20261129/Input/DiagnosticQuadrature.bin",
+      "payload": "sha256/777A5D7F898DE9D1FC3DD5BA8F5137BE7B15BC0A06A84548B5396D41236343C6",
+      "sha256": "777A5D7F898DE9D1FC3DD5BA8F5137BE7B15BC0A06A84548B5396D41236343C6"
+    },
+    {
+      "archive": "../QyControlSelection/RawArchive.zip",
+      "bytes": 1,
+      "path": "Verify1563ASDQyReducedCandidatesProfile_20261129/Input/DirectedSpatial.flag",
+      "payload": "sha256/6B86B273FF34FCE19D6B804EFF5A3F5747ADA4EAA22F1D49C01E52DDB7875B4B",
+      "sha256": "6B86B273FF34FCE19D6B804EFF5A3F5747ADA4EAA22F1D49C01E52DDB7875B4B"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 1004,
+      "path": "Verify1563ASDQyReducedCandidatesProfile_20261129/Input/HybridGateRequest.bin",
+      "payload": "sha256/52C3F24F46692A21525A200CBC8FF73586FBA0D07F638B7E01A4904A1371EA17",
+      "sha256": "52C3F24F46692A21525A200CBC8FF73586FBA0D07F638B7E01A4904A1371EA17"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 536,
+      "path": "Verify1563ASDQyReducedCandidatesProfile_20261129/Input/LatePathControl.bin",
+      "payload": "sha256/B37D614500920BAB7A89C6C3F0E4C35DEACA1227EF43C4D6D47FB2721A6EB89A",
+      "sha256": "B37D614500920BAB7A89C6C3F0E4C35DEACA1227EF43C4D6D47FB2721A6EB89A"
+    },
+    {
+      "archive": "../MainStagnation/RawArchive002.zip",
+      "bytes": 35644,
+      "path": "Verify1563ASDQyReducedCandidatesProfile_20261129/Input/MaterialContract.json",
+      "payload": "sha256/E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+      "sha256": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970"
+    },
+    {
+      "archive": "../../Coupled6DASDPlasticControl_2026-11-27/RawArchive.zip",
+      "bytes": 24,
+      "path": "Verify1563ASDQyReducedCandidatesProfile_20261129/Input/PhysicalLimits.bin",
+      "payload": "sha256/140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+      "sha256": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA"
+    },
+    {
+      "archive": "../DirectedShear/RawArchive.zip",
+      "bytes": 45056,
+      "path": "Verify1563ASDQyReducedCandidatesProfile_20261129/Input/SelectedHistory.bin",
+      "payload": "sha256/8E7BD406648921ADA37E70AE3D50598A9AEBABFA69F37E56403623CE2CD84CF6",
+      "sha256": "8E7BD406648921ADA37E70AE3D50598A9AEBABFA69F37E56403623CE2CD84CF6"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 20,
+      "path": "Verify1563ASDQyReducedCandidatesProfile_20261129/Input/TangentPredictorRequest.bin",
+      "payload": "sha256/DDFC514720526780611A616250C8EF8C6B001C17E63CD061F2ADB73DC9736020",
+      "sha256": "DDFC514720526780611A616250C8EF8C6B001C17E63CD061F2ADB73DC9736020"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 2489300,
+      "path": "Verify1563ASDQyReducedCandidatesProfile_20261129/Native/MainCapacity.Operators.csv",
+      "payload": "sha256/BC011CDADEF14E742F428C6A7983E5F7312BF94CA301D7EAC3AA30A49A277227",
+      "sha256": "BC011CDADEF14E742F428C6A7983E5F7312BF94CA301D7EAC3AA30A49A277227"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 58664,
+      "path": "Verify1563ASDQyReducedCandidatesProfile_20261129/Native/MainCapacityHistory.bin",
+      "payload": "sha256/108E808ED6D134ED76BE06D9364A2DA210FDF29A0F9251B77283371A60BC173B",
+      "sha256": "108E808ED6D134ED76BE06D9364A2DA210FDF29A0F9251B77283371A60BC173B"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 41049,
+      "path": "Verify1563ASDQyReducedCandidatesProfile_20261129/Native/ReducedCandidateMaterialCoordinates.npz",
+      "payload": "sha256/F2BC567F0069809C11E6D2805EF76F3ADC745C377BAE732085D207B1ED3DB869",
+      "sha256": "F2BC567F0069809C11E6D2805EF76F3ADC745C377BAE732085D207B1ED3DB869"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 2154,
+      "path": "Verify1563ASDQyReducedCandidatesProfile_20261129/Native/ReducedCandidatesVerification.json",
+      "payload": "sha256/01C0938B233991259470137DF72AEC886E97FEB59140587A5D831F9B674F0321",
+      "sha256": "01C0938B233991259470137DF72AEC886E97FEB59140587A5D831F9B674F0321"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 7272,
+      "path": "Verify1563ASDQyReducedCandidatesProfile_20261129/Native/Solve1555ASDQyGaugeReducedAccuracy_20261129.npz",
+      "payload": "sha256/C11DD1049E1217CC705B930A875A4137B94958B44D6A6BEE045CAB523A9BDDF8",
+      "sha256": "C11DD1049E1217CC705B930A875A4137B94958B44D6A6BEE045CAB523A9BDDF8"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 7275,
+      "path": "Verify1563ASDQyReducedCandidatesProfile_20261129/Native/Solve1556ASDQyGaugeReducedLM_20261129.npz",
+      "payload": "sha256/4C5F1EA7BD89863483097BA99391285E5C6A1FB47A13FAE6A4DAA58050619AC6",
+      "sha256": "4C5F1EA7BD89863483097BA99391285E5C6A1FB47A13FAE6A4DAA58050619AC6"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 97,
+      "path": "Verify1563ASDQyReducedCandidatesProfile_20261129/Native/VerificationProgress.json",
+      "payload": "sha256/AA1F7DC23B534375775845C89D6689F50F6960AB571F1C87FAF155B45E7F7D03",
+      "sha256": "AA1F7DC23B534375775845C89D6689F50F6960AB571F1C87FAF155B45E7F7D03"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 147,
+      "path": "Verify1563ASDQyReducedCandidatesProfile_20261129/ProcessClosure.json",
+      "payload": "sha256/39FF34EFAC59A9C150B9D03DC6E6FF9B8532D602367FAF82F5E0CFDA4EA55C13",
+      "sha256": "39FF34EFAC59A9C150B9D03DC6E6FF9B8532D602367FAF82F5E0CFDA4EA55C13"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 556,
+      "path": "Verify1563ASDQyReducedCandidatesProfile_20261129/SourceProof.json",
+      "payload": "sha256/2130F3B702835364F4C2DF1267748C6AB8C321EA71C5889ACDE5B215EC9886C8",
+      "sha256": "2130F3B702835364F4C2DF1267748C6AB8C321EA71C5889ACDE5B215EC9886C8"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 2529,
+      "path": "Verify1564ASDPrimaryTangentStressPair_20261129/Case.json",
+      "payload": "sha256/EF1998B8FF3B34FD54B6F00FDCB4A5E6F29D866358DE8B067EEB2DEC34E5E5B1",
+      "sha256": "EF1998B8FF3B34FD54B6F00FDCB4A5E6F29D866358DE8B067EEB2DEC34E5E5B1"
+    },
+    {
+      "archive": "../QySpatialContinuation/RawArchive.zip",
+      "bytes": 56,
+      "path": "Verify1564ASDPrimaryTangentStressPair_20261129/Input/CapacityLoad.bin",
+      "payload": "sha256/61537A92C2A6146289C7E92ECF5F277A54EB13982C4CC71AFAF613A045E2E8DF",
+      "sha256": "61537A92C2A6146289C7E92ECF5F277A54EB13982C4CC71AFAF613A045E2E8DF"
+    },
+    {
+      "archive": "../FinalRegressions/RawArchive002.zip",
+      "bytes": 12,
+      "path": "Verify1564ASDPrimaryTangentStressPair_20261129/Input/CapacityRelativeTolerance.bin",
+      "payload": "sha256/879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+      "sha256": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B"
+    },
+    {
+      "archive": "../EngineeringPrecision/RawArchive.zip",
+      "bytes": 36,
+      "path": "Verify1564ASDPrimaryTangentStressPair_20261129/Input/CapacitySettings.bin",
+      "payload": "sha256/5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+      "sha256": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 24,
+      "path": "Verify1564ASDPrimaryTangentStressPair_20261129/Input/CaptureDetails.flag",
+      "payload": "sha256/D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF",
+      "sha256": "D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF"
+    },
+    {
+      "archive": "../../Coupled6DASDPlasticControl_2026-11-27/RawArchive.zip",
+      "bytes": 24,
+      "path": "Verify1564ASDPrimaryTangentStressPair_20261129/Input/CaptureProgress.flag",
+      "payload": "sha256/4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+      "sha256": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 12,
+      "path": "Verify1564ASDPrimaryTangentStressPair_20261129/Input/DiagnosticQuadrature.bin",
+      "payload": "sha256/777A5D7F898DE9D1FC3DD5BA8F5137BE7B15BC0A06A84548B5396D41236343C6",
+      "sha256": "777A5D7F898DE9D1FC3DD5BA8F5137BE7B15BC0A06A84548B5396D41236343C6"
+    },
+    {
+      "archive": "../QyControlSelection/RawArchive.zip",
+      "bytes": 1,
+      "path": "Verify1564ASDPrimaryTangentStressPair_20261129/Input/DirectedSpatial.flag",
+      "payload": "sha256/6B86B273FF34FCE19D6B804EFF5A3F5747ADA4EAA22F1D49C01E52DDB7875B4B",
+      "sha256": "6B86B273FF34FCE19D6B804EFF5A3F5747ADA4EAA22F1D49C01E52DDB7875B4B"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 1004,
+      "path": "Verify1564ASDPrimaryTangentStressPair_20261129/Input/HybridGateRequest.bin",
+      "payload": "sha256/52C3F24F46692A21525A200CBC8FF73586FBA0D07F638B7E01A4904A1371EA17",
+      "sha256": "52C3F24F46692A21525A200CBC8FF73586FBA0D07F638B7E01A4904A1371EA17"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 536,
+      "path": "Verify1564ASDPrimaryTangentStressPair_20261129/Input/LatePathControl.bin",
+      "payload": "sha256/B37D614500920BAB7A89C6C3F0E4C35DEACA1227EF43C4D6D47FB2721A6EB89A",
+      "sha256": "B37D614500920BAB7A89C6C3F0E4C35DEACA1227EF43C4D6D47FB2721A6EB89A"
+    },
+    {
+      "archive": "../MainStagnation/RawArchive002.zip",
+      "bytes": 35644,
+      "path": "Verify1564ASDPrimaryTangentStressPair_20261129/Input/MaterialContract.json",
+      "payload": "sha256/E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+      "sha256": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970"
+    },
+    {
+      "archive": "../../Coupled6DASDPlasticControl_2026-11-27/RawArchive.zip",
+      "bytes": 24,
+      "path": "Verify1564ASDPrimaryTangentStressPair_20261129/Input/PhysicalLimits.bin",
+      "payload": "sha256/140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+      "sha256": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA"
+    },
+    {
+      "archive": "../DirectedShear/RawArchive.zip",
+      "bytes": 45056,
+      "path": "Verify1564ASDPrimaryTangentStressPair_20261129/Input/SelectedHistory.bin",
+      "payload": "sha256/8E7BD406648921ADA37E70AE3D50598A9AEBABFA69F37E56403623CE2CD84CF6",
+      "sha256": "8E7BD406648921ADA37E70AE3D50598A9AEBABFA69F37E56403623CE2CD84CF6"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 20,
+      "path": "Verify1564ASDPrimaryTangentStressPair_20261129/Input/TangentPredictorRequest.bin",
+      "payload": "sha256/DDFC514720526780611A616250C8EF8C6B001C17E63CD061F2ADB73DC9736020",
+      "sha256": "DDFC514720526780611A616250C8EF8C6B001C17E63CD061F2ADB73DC9736020"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 2489300,
+      "path": "Verify1564ASDPrimaryTangentStressPair_20261129/Native/MainCapacity.Operators.csv",
+      "payload": "sha256/BC011CDADEF14E742F428C6A7983E5F7312BF94CA301D7EAC3AA30A49A277227",
+      "sha256": "BC011CDADEF14E742F428C6A7983E5F7312BF94CA301D7EAC3AA30A49A277227"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 58664,
+      "path": "Verify1564ASDPrimaryTangentStressPair_20261129/Native/MainCapacityHistory.bin",
+      "payload": "sha256/108E808ED6D134ED76BE06D9364A2DA210FDF29A0F9251B77283371A60BC173B",
+      "sha256": "108E808ED6D134ED76BE06D9364A2DA210FDF29A0F9251B77283371A60BC173B"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 7272,
+      "path": "Verify1564ASDPrimaryTangentStressPair_20261129/Native/Solve1555ASDQyGaugeReducedAccuracy_20261129.npz",
+      "payload": "sha256/C11DD1049E1217CC705B930A875A4137B94958B44D6A6BEE045CAB523A9BDDF8",
+      "sha256": "C11DD1049E1217CC705B930A875A4137B94958B44D6A6BEE045CAB523A9BDDF8"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 7275,
+      "path": "Verify1564ASDPrimaryTangentStressPair_20261129/Native/Solve1556ASDQyGaugeReducedLM_20261129.npz",
+      "payload": "sha256/4C5F1EA7BD89863483097BA99391285E5C6A1FB47A13FAE6A4DAA58050619AC6",
+      "sha256": "4C5F1EA7BD89863483097BA99391285E5C6A1FB47A13FAE6A4DAA58050619AC6"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 146,
+      "path": "Verify1564ASDPrimaryTangentStressPair_20261129/ProcessClosure.json",
+      "payload": "sha256/9AE0C1B20E0645BF8636DBD197DF9334C800519AC224A90C739C6090C37C8B82",
+      "sha256": "9AE0C1B20E0645BF8636DBD197DF9334C800519AC224A90C739C6090C37C8B82"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 556,
+      "path": "Verify1564ASDPrimaryTangentStressPair_20261129/SourceProof.json",
+      "payload": "sha256/2130F3B702835364F4C2DF1267748C6AB8C321EA71C5889ACDE5B215EC9886C8",
+      "sha256": "2130F3B702835364F4C2DF1267748C6AB8C321EA71C5889ACDE5B215EC9886C8"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 2529,
+      "path": "Verify1565ASDPrimaryTangentStressPairNoEcho_20261129/Case.json",
+      "payload": "sha256/EF1998B8FF3B34FD54B6F00FDCB4A5E6F29D866358DE8B067EEB2DEC34E5E5B1",
+      "sha256": "EF1998B8FF3B34FD54B6F00FDCB4A5E6F29D866358DE8B067EEB2DEC34E5E5B1"
+    },
+    {
+      "archive": "../QySpatialContinuation/RawArchive.zip",
+      "bytes": 56,
+      "path": "Verify1565ASDPrimaryTangentStressPairNoEcho_20261129/Input/CapacityLoad.bin",
+      "payload": "sha256/61537A92C2A6146289C7E92ECF5F277A54EB13982C4CC71AFAF613A045E2E8DF",
+      "sha256": "61537A92C2A6146289C7E92ECF5F277A54EB13982C4CC71AFAF613A045E2E8DF"
+    },
+    {
+      "archive": "../FinalRegressions/RawArchive002.zip",
+      "bytes": 12,
+      "path": "Verify1565ASDPrimaryTangentStressPairNoEcho_20261129/Input/CapacityRelativeTolerance.bin",
+      "payload": "sha256/879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+      "sha256": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B"
+    },
+    {
+      "archive": "../EngineeringPrecision/RawArchive.zip",
+      "bytes": 36,
+      "path": "Verify1565ASDPrimaryTangentStressPairNoEcho_20261129/Input/CapacitySettings.bin",
+      "payload": "sha256/5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+      "sha256": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 24,
+      "path": "Verify1565ASDPrimaryTangentStressPairNoEcho_20261129/Input/CaptureDetails.flag",
+      "payload": "sha256/D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF",
+      "sha256": "D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF"
+    },
+    {
+      "archive": "../../Coupled6DASDPlasticControl_2026-11-27/RawArchive.zip",
+      "bytes": 24,
+      "path": "Verify1565ASDPrimaryTangentStressPairNoEcho_20261129/Input/CaptureProgress.flag",
+      "payload": "sha256/4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+      "sha256": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 12,
+      "path": "Verify1565ASDPrimaryTangentStressPairNoEcho_20261129/Input/DiagnosticQuadrature.bin",
+      "payload": "sha256/777A5D7F898DE9D1FC3DD5BA8F5137BE7B15BC0A06A84548B5396D41236343C6",
+      "sha256": "777A5D7F898DE9D1FC3DD5BA8F5137BE7B15BC0A06A84548B5396D41236343C6"
+    },
+    {
+      "archive": "../QyControlSelection/RawArchive.zip",
+      "bytes": 1,
+      "path": "Verify1565ASDPrimaryTangentStressPairNoEcho_20261129/Input/DirectedSpatial.flag",
+      "payload": "sha256/6B86B273FF34FCE19D6B804EFF5A3F5747ADA4EAA22F1D49C01E52DDB7875B4B",
+      "sha256": "6B86B273FF34FCE19D6B804EFF5A3F5747ADA4EAA22F1D49C01E52DDB7875B4B"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 1004,
+      "path": "Verify1565ASDPrimaryTangentStressPairNoEcho_20261129/Input/HybridGateRequest.bin",
+      "payload": "sha256/52C3F24F46692A21525A200CBC8FF73586FBA0D07F638B7E01A4904A1371EA17",
+      "sha256": "52C3F24F46692A21525A200CBC8FF73586FBA0D07F638B7E01A4904A1371EA17"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 536,
+      "path": "Verify1565ASDPrimaryTangentStressPairNoEcho_20261129/Input/LatePathControl.bin",
+      "payload": "sha256/B37D614500920BAB7A89C6C3F0E4C35DEACA1227EF43C4D6D47FB2721A6EB89A",
+      "sha256": "B37D614500920BAB7A89C6C3F0E4C35DEACA1227EF43C4D6D47FB2721A6EB89A"
+    },
+    {
+      "archive": "../MainStagnation/RawArchive002.zip",
+      "bytes": 35644,
+      "path": "Verify1565ASDPrimaryTangentStressPairNoEcho_20261129/Input/MaterialContract.json",
+      "payload": "sha256/E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+      "sha256": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970"
+    },
+    {
+      "archive": "../../Coupled6DASDPlasticControl_2026-11-27/RawArchive.zip",
+      "bytes": 24,
+      "path": "Verify1565ASDPrimaryTangentStressPairNoEcho_20261129/Input/PhysicalLimits.bin",
+      "payload": "sha256/140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+      "sha256": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA"
+    },
+    {
+      "archive": "../DirectedShear/RawArchive.zip",
+      "bytes": 45056,
+      "path": "Verify1565ASDPrimaryTangentStressPairNoEcho_20261129/Input/SelectedHistory.bin",
+      "payload": "sha256/8E7BD406648921ADA37E70AE3D50598A9AEBABFA69F37E56403623CE2CD84CF6",
+      "sha256": "8E7BD406648921ADA37E70AE3D50598A9AEBABFA69F37E56403623CE2CD84CF6"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 20,
+      "path": "Verify1565ASDPrimaryTangentStressPairNoEcho_20261129/Input/TangentPredictorRequest.bin",
+      "payload": "sha256/DDFC514720526780611A616250C8EF8C6B001C17E63CD061F2ADB73DC9736020",
+      "sha256": "DDFC514720526780611A616250C8EF8C6B001C17E63CD061F2ADB73DC9736020"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 2489300,
+      "path": "Verify1565ASDPrimaryTangentStressPairNoEcho_20261129/Native/MainCapacity.Operators.csv",
+      "payload": "sha256/BC011CDADEF14E742F428C6A7983E5F7312BF94CA301D7EAC3AA30A49A277227",
+      "sha256": "BC011CDADEF14E742F428C6A7983E5F7312BF94CA301D7EAC3AA30A49A277227"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 58664,
+      "path": "Verify1565ASDPrimaryTangentStressPairNoEcho_20261129/Native/MainCapacityHistory.bin",
+      "payload": "sha256/108E808ED6D134ED76BE06D9364A2DA210FDF29A0F9251B77283371A60BC173B",
+      "sha256": "108E808ED6D134ED76BE06D9364A2DA210FDF29A0F9251B77283371A60BC173B"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 34972630,
+      "path": "Verify1565ASDPrimaryTangentStressPairNoEcho_20261129/Native/OpenSeesResponses.log",
+      "payload": "sha256/5D4C573CDABD204E0E5D01EFB4121A9762B78878C2979BD59F9926EDEDDF7763",
+      "sha256": "5D4C573CDABD204E0E5D01EFB4121A9762B78878C2979BD59F9926EDEDDF7763"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 7272,
+      "path": "Verify1565ASDPrimaryTangentStressPairNoEcho_20261129/Native/Solve1555ASDQyGaugeReducedAccuracy_20261129.npz",
+      "payload": "sha256/C11DD1049E1217CC705B930A875A4137B94958B44D6A6BEE045CAB523A9BDDF8",
+      "sha256": "C11DD1049E1217CC705B930A875A4137B94958B44D6A6BEE045CAB523A9BDDF8"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 7275,
+      "path": "Verify1565ASDPrimaryTangentStressPairNoEcho_20261129/Native/Solve1556ASDQyGaugeReducedLM_20261129.npz",
+      "payload": "sha256/4C5F1EA7BD89863483097BA99391285E5C6A1FB47A13FAE6A4DAA58050619AC6",
+      "sha256": "4C5F1EA7BD89863483097BA99391285E5C6A1FB47A13FAE6A4DAA58050619AC6"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 144,
+      "path": "Verify1565ASDPrimaryTangentStressPairNoEcho_20261129/ProcessClosure.json",
+      "payload": "sha256/21BB863E4C32607B2AF162CE0B0A250E2DF4ABC59CB2EFE3546D0A9E7E550A83",
+      "sha256": "21BB863E4C32607B2AF162CE0B0A250E2DF4ABC59CB2EFE3546D0A9E7E550A83"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 556,
+      "path": "Verify1565ASDPrimaryTangentStressPairNoEcho_20261129/SourceProof.json",
+      "payload": "sha256/2130F3B702835364F4C2DF1267748C6AB8C321EA71C5889ACDE5B215EC9886C8",
+      "sha256": "2130F3B702835364F4C2DF1267748C6AB8C321EA71C5889ACDE5B215EC9886C8"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 2529,
+      "path": "Verify1566ASDPrimaryTangentStressPairChunked_20261129/Case.json",
+      "payload": "sha256/EF1998B8FF3B34FD54B6F00FDCB4A5E6F29D866358DE8B067EEB2DEC34E5E5B1",
+      "sha256": "EF1998B8FF3B34FD54B6F00FDCB4A5E6F29D866358DE8B067EEB2DEC34E5E5B1"
+    },
+    {
+      "archive": "../QySpatialContinuation/RawArchive.zip",
+      "bytes": 56,
+      "path": "Verify1566ASDPrimaryTangentStressPairChunked_20261129/Input/CapacityLoad.bin",
+      "payload": "sha256/61537A92C2A6146289C7E92ECF5F277A54EB13982C4CC71AFAF613A045E2E8DF",
+      "sha256": "61537A92C2A6146289C7E92ECF5F277A54EB13982C4CC71AFAF613A045E2E8DF"
+    },
+    {
+      "archive": "../FinalRegressions/RawArchive002.zip",
+      "bytes": 12,
+      "path": "Verify1566ASDPrimaryTangentStressPairChunked_20261129/Input/CapacityRelativeTolerance.bin",
+      "payload": "sha256/879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+      "sha256": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B"
+    },
+    {
+      "archive": "../EngineeringPrecision/RawArchive.zip",
+      "bytes": 36,
+      "path": "Verify1566ASDPrimaryTangentStressPairChunked_20261129/Input/CapacitySettings.bin",
+      "payload": "sha256/5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+      "sha256": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 24,
+      "path": "Verify1566ASDPrimaryTangentStressPairChunked_20261129/Input/CaptureDetails.flag",
+      "payload": "sha256/D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF",
+      "sha256": "D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF"
+    },
+    {
+      "archive": "../../Coupled6DASDPlasticControl_2026-11-27/RawArchive.zip",
+      "bytes": 24,
+      "path": "Verify1566ASDPrimaryTangentStressPairChunked_20261129/Input/CaptureProgress.flag",
+      "payload": "sha256/4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+      "sha256": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 12,
+      "path": "Verify1566ASDPrimaryTangentStressPairChunked_20261129/Input/DiagnosticQuadrature.bin",
+      "payload": "sha256/777A5D7F898DE9D1FC3DD5BA8F5137BE7B15BC0A06A84548B5396D41236343C6",
+      "sha256": "777A5D7F898DE9D1FC3DD5BA8F5137BE7B15BC0A06A84548B5396D41236343C6"
+    },
+    {
+      "archive": "../QyControlSelection/RawArchive.zip",
+      "bytes": 1,
+      "path": "Verify1566ASDPrimaryTangentStressPairChunked_20261129/Input/DirectedSpatial.flag",
+      "payload": "sha256/6B86B273FF34FCE19D6B804EFF5A3F5747ADA4EAA22F1D49C01E52DDB7875B4B",
+      "sha256": "6B86B273FF34FCE19D6B804EFF5A3F5747ADA4EAA22F1D49C01E52DDB7875B4B"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 1004,
+      "path": "Verify1566ASDPrimaryTangentStressPairChunked_20261129/Input/HybridGateRequest.bin",
+      "payload": "sha256/52C3F24F46692A21525A200CBC8FF73586FBA0D07F638B7E01A4904A1371EA17",
+      "sha256": "52C3F24F46692A21525A200CBC8FF73586FBA0D07F638B7E01A4904A1371EA17"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 536,
+      "path": "Verify1566ASDPrimaryTangentStressPairChunked_20261129/Input/LatePathControl.bin",
+      "payload": "sha256/B37D614500920BAB7A89C6C3F0E4C35DEACA1227EF43C4D6D47FB2721A6EB89A",
+      "sha256": "B37D614500920BAB7A89C6C3F0E4C35DEACA1227EF43C4D6D47FB2721A6EB89A"
+    },
+    {
+      "archive": "../MainStagnation/RawArchive002.zip",
+      "bytes": 35644,
+      "path": "Verify1566ASDPrimaryTangentStressPairChunked_20261129/Input/MaterialContract.json",
+      "payload": "sha256/E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+      "sha256": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970"
+    },
+    {
+      "archive": "../../Coupled6DASDPlasticControl_2026-11-27/RawArchive.zip",
+      "bytes": 24,
+      "path": "Verify1566ASDPrimaryTangentStressPairChunked_20261129/Input/PhysicalLimits.bin",
+      "payload": "sha256/140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+      "sha256": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA"
+    },
+    {
+      "archive": "../DirectedShear/RawArchive.zip",
+      "bytes": 45056,
+      "path": "Verify1566ASDPrimaryTangentStressPairChunked_20261129/Input/SelectedHistory.bin",
+      "payload": "sha256/8E7BD406648921ADA37E70AE3D50598A9AEBABFA69F37E56403623CE2CD84CF6",
+      "sha256": "8E7BD406648921ADA37E70AE3D50598A9AEBABFA69F37E56403623CE2CD84CF6"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 20,
+      "path": "Verify1566ASDPrimaryTangentStressPairChunked_20261129/Input/TangentPredictorRequest.bin",
+      "payload": "sha256/DDFC514720526780611A616250C8EF8C6B001C17E63CD061F2ADB73DC9736020",
+      "sha256": "DDFC514720526780611A616250C8EF8C6B001C17E63CD061F2ADB73DC9736020"
+    },
+    {
+      "archive": "../ShearDiagnostics/RawArchive002.zip",
+      "bytes": 2489300,
+      "path": "Verify1566ASDPrimaryTangentStressPairChunked_20261129/Native/MainCapacity.Operators.csv",
+      "payload": "sha256/BC011CDADEF14E742F428C6A7983E5F7312BF94CA301D7EAC3AA30A49A277227",
+      "sha256": "BC011CDADEF14E742F428C6A7983E5F7312BF94CA301D7EAC3AA30A49A277227"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 58664,
+      "path": "Verify1566ASDPrimaryTangentStressPairChunked_20261129/Native/MainCapacityHistory.bin",
+      "payload": "sha256/108E808ED6D134ED76BE06D9364A2DA210FDF29A0F9251B77283371A60BC173B",
+      "sha256": "108E808ED6D134ED76BE06D9364A2DA210FDF29A0F9251B77283371A60BC173B"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 253,
+      "path": "Verify1566ASDPrimaryTangentStressPairChunked_20261129/Native/Part00.json",
+      "payload": "sha256/94457CB38560E5B113C2508A3A1E31CC96DAC85ACC6B67F5FE50A740F1AEC8A7",
+      "sha256": "94457CB38560E5B113C2508A3A1E31CC96DAC85ACC6B67F5FE50A740F1AEC8A7"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 252,
+      "path": "Verify1566ASDPrimaryTangentStressPairChunked_20261129/Native/Part01.json",
+      "payload": "sha256/CF2904EFD13C3AD926DAF73759D21BEBA398D0342692887FDB223EC626292351",
+      "sha256": "CF2904EFD13C3AD926DAF73759D21BEBA398D0342692887FDB223EC626292351"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 252,
+      "path": "Verify1566ASDPrimaryTangentStressPairChunked_20261129/Native/Part02.json",
+      "payload": "sha256/D66DF96B83CCBD43DFB0DB761F4C72B7559C3E24B2BA160F6E8CB5621E9483BB",
+      "sha256": "D66DF96B83CCBD43DFB0DB761F4C72B7559C3E24B2BA160F6E8CB5621E9483BB"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 255,
+      "path": "Verify1566ASDPrimaryTangentStressPairChunked_20261129/Native/Part03.json",
+      "payload": "sha256/7CCAA160348B9AF9866D3720ACD55AAD514EA4474B0F135D88A6E70C9574AC17",
+      "sha256": "7CCAA160348B9AF9866D3720ACD55AAD514EA4474B0F135D88A6E70C9574AC17"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 254,
+      "path": "Verify1566ASDPrimaryTangentStressPairChunked_20261129/Native/Part04.json",
+      "payload": "sha256/95B3E08CF07FE738E009C25E5834D5CE7525A60317A58A61D2C6BC5B43D34FF5",
+      "sha256": "95B3E08CF07FE738E009C25E5834D5CE7525A60317A58A61D2C6BC5B43D34FF5"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 254,
+      "path": "Verify1566ASDPrimaryTangentStressPairChunked_20261129/Native/Part05.json",
+      "payload": "sha256/4A80BCB8A4A25CDDB7597F45B9EB0941F86D53B1607496052FC84D38DF0DF5AD",
+      "sha256": "4A80BCB8A4A25CDDB7597F45B9EB0941F86D53B1607496052FC84D38DF0DF5AD"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 255,
+      "path": "Verify1566ASDPrimaryTangentStressPairChunked_20261129/Native/Part06.json",
+      "payload": "sha256/B47E0316FBBDA855D96EC5A7E0FB71FF79B48F2C21D746F9C590775A6E66D51D",
+      "sha256": "B47E0316FBBDA855D96EC5A7E0FB71FF79B48F2C21D746F9C590775A6E66D51D"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 254,
+      "path": "Verify1566ASDPrimaryTangentStressPairChunked_20261129/Native/Part07.json",
+      "payload": "sha256/8920BD8FC5BA031667D1EFF44308FDD172B777068537D3CB3DE7173695AD619F",
+      "sha256": "8920BD8FC5BA031667D1EFF44308FDD172B777068537D3CB3DE7173695AD619F"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 254,
+      "path": "Verify1566ASDPrimaryTangentStressPairChunked_20261129/Native/Part08.json",
+      "payload": "sha256/7F070314E7B21E6FE9A57D1E7FDEE4D155FAC2D9964AA90A8B2B1075421AF1E9",
+      "sha256": "7F070314E7B21E6FE9A57D1E7FDEE4D155FAC2D9964AA90A8B2B1075421AF1E9"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 493,
+      "path": "Verify1566ASDPrimaryTangentStressPairChunked_20261129/Native/PrimaryTangentStressPair.json",
+      "payload": "sha256/5619B11BDB83596F181645ADACE88E7ACD25CA7D8DD84FD1EE1AA541A09385E8",
+      "sha256": "5619B11BDB83596F181645ADACE88E7ACD25CA7D8DD84FD1EE1AA541A09385E8"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 7272,
+      "path": "Verify1566ASDPrimaryTangentStressPairChunked_20261129/Native/Solve1555ASDQyGaugeReducedAccuracy_20261129.npz",
+      "payload": "sha256/C11DD1049E1217CC705B930A875A4137B94958B44D6A6BEE045CAB523A9BDDF8",
+      "sha256": "C11DD1049E1217CC705B930A875A4137B94958B44D6A6BEE045CAB523A9BDDF8"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 7275,
+      "path": "Verify1566ASDPrimaryTangentStressPairChunked_20261129/Native/Solve1556ASDQyGaugeReducedLM_20261129.npz",
+      "payload": "sha256/4C5F1EA7BD89863483097BA99391285E5C6A1FB47A13FAE6A4DAA58050619AC6",
+      "sha256": "4C5F1EA7BD89863483097BA99391285E5C6A1FB47A13FAE6A4DAA58050619AC6"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 3249,
+      "path": "Verify1566ASDPrimaryTangentStressPairChunked_20261129/ProcessClosure.json",
+      "payload": "sha256/A35F8801001513ED41F7947139447352E6E65F6025B82F4A67BFBE9858C4073C",
+      "sha256": "A35F8801001513ED41F7947139447352E6E65F6025B82F4A67BFBE9858C4073C"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 556,
+      "path": "Verify1566ASDPrimaryTangentStressPairChunked_20261129/SourceProof.json",
+      "payload": "sha256/2130F3B702835364F4C2DF1267748C6AB8C321EA71C5889ACDE5B215EC9886C8",
+      "sha256": "2130F3B702835364F4C2DF1267748C6AB8C321EA71C5889ACDE5B215EC9886C8"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 55928,
+      "path": "AdditionalRecords/ReducedAccuracyCheckpointSummary_20261129.json",
+      "payload": "sha256/1C19B1075F431B45933AEE9C085F1E26104E1D7B4D2D305D6214BA3E880A8B98",
+      "sha256": "1C19B1075F431B45933AEE9C085F1E26104E1D7B4D2D305D6214BA3E880A8B98"
+    },
+    {
+      "archive": "../../Coupled6DASDPlasticControl_2026-11-27/RawArchive.zip",
+      "bytes": 0,
+      "path": "AdditionalRecords/ReducedAccuracyCandidateFixes_20261129.patch",
+      "payload": "sha256/E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+      "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 4606,
+      "path": "AdditionalRecords/ReducedAccuracyResourceGuard.ndjson",
+      "payload": "sha256/8DBA2B2A0FB82761B830CBED266170F009BCFFB0E6B9CF094C6835661D31A8A2",
+      "sha256": "8DBA2B2A0FB82761B830CBED266170F009BCFFB0E6B9CF094C6835661D31A8A2"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 1050,
+      "path": "AdditionalRecords/ReducedAccuracyRuntimeVersions_20261129.json",
+      "payload": "sha256/780F9B7F2A3ED040155BE2BEDF4A88031BF0ECD236759CC1FE46D95B770F6F86",
+      "sha256": "780F9B7F2A3ED040155BE2BEDF4A88031BF0ECD236759CC1FE46D95B770F6F86"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 40286,
+      "path": "PrimarySources/literature/Coupled6D/FoldTracking/pyoomph-bifurcation-tracking.html",
+      "payload": "sha256/B4435812C91D29EA2E70A28988A90C25E2D33A36E20D04C6445AC6915FE0C648",
+      "sha256": "B4435812C91D29EA2E70A28988A90C25E2D33A36E20D04C6445AC6915FE0C648"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 588636,
+      "path": "PrimarySources/literature/Coupled6D/FoldTracking/pyoomph-core-fold-handler.html",
+      "payload": "sha256/4C5F1DE1A7C564C6859D9D9DF632FB563AA6CC564807FD866AD700ADE3B88854",
+      "sha256": "4C5F1DE1A7C564C6859D9D9DF632FB563AA6CC564807FD866AD700ADE3B88854"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 1486,
+      "path": "PrimarySources/literature/Coupled6D/FoldTracking/README.md",
+      "payload": "sha256/9FE61DC459396F26B739461030837DDBB0725453B00F3241CB31DD58C3604D59",
+      "sha256": "9FE61DC459396F26B739461030837DDBB0725453B00F3241CB31DD58C3604D59"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 303,
+      "path": "PrimarySources/literature/Coupled6D/FoldTracking/Sources.json",
+      "payload": "sha256/1AA4B38A0884DF1B622E4B216E456834B0108871AA48AD81CDA92C8BEE06C31A",
+      "sha256": "1AA4B38A0884DF1B622E4B216E456834B0108871AA48AD81CDA92C8BEE06C31A"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 23248,
+      "path": "PrimarySources/literature/Coupled6D/FoldTracking/Trilinos-13.2.0-MinimallyAugmented-ExtendedGroup.H",
+      "payload": "sha256/37306D644B88C49A5C1577088672934A7551757D85333EB807540E023CD67DEE",
+      "sha256": "37306D644B88C49A5C1577088672934A7551757D85333EB807540E023CD67DEE"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 22942,
+      "path": "PrimarySources/literature/Coupled6D/FoldTracking/Trilinos-13.2.0-MooreSpence-ExtendedGroup.H",
+      "payload": "sha256/2BE3F4B636FDF37968B995CA79FE647E988F96194E54CB66603C0D34E311F8E3",
+      "sha256": "2BE3F4B636FDF37968B995CA79FE647E988F96194E54CB66603C0D34E311F8E3"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 485,
+      "path": "PrimarySources/literature/Coupled6D/FoldTracking/TrilinosSources.json",
+      "payload": "sha256/DEB20785068C7A348B69BA70D5C02C423F0F0BF2543EEB3BA7A20C4C559E90ED",
+      "sha256": "DEB20785068C7A348B69BA70D5C02C423F0F0BF2543EEB3BA7A20C4C559E90ED"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 100225,
+      "path": "PrimarySources/literature/Coupled6D/NumericalControl/OpenSeesQueryOutput20261128/OpenSees-3.8.0-OpenSeesOutputCommands.cpp",
+      "payload": "sha256/5DD498B13AFD2292FFA11CD3F466E75B946B167891A94D0CEFC4496C53867601",
+      "sha256": "5DD498B13AFD2292FFA11CD3F466E75B946B167891A94D0CEFC4496C53867601"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 7967,
+      "path": "PrimarySources/literature/Coupled6D/NumericalControl/OpenSeesQueryOutput20261128/OpenSees-3.8.0-StandardStream.cpp",
+      "payload": "sha256/17CB9CB8151F5A29733B4D4B20DC0280F92C94C498E244C443E7CD10A36E13E3",
+      "sha256": "17CB9CB8151F5A29733B4D4B20DC0280F92C94C498E244C443E7CD10A36E13E3"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 831,
+      "path": "PrimarySources/literature/Coupled6D/NumericalControl/OpenSeesQueryOutput20261128/OpenSeesPy-logFile.rst",
+      "payload": "sha256/9447E8F2CF8C6020A501701626A9A9C3819AD6787ABFB9263CF615648FEA344C",
+      "sha256": "9447E8F2CF8C6020A501701626A9A9C3819AD6787ABFB9263CF615648FEA344C"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 928,
+      "path": "PrimarySources/literature/Coupled6D/NumericalControl/OpenSeesQueryOutput20261128/OutputSourceProof.json",
+      "payload": "sha256/27912388444D01ED8FAECA16EE6E089B904BE39292D5CA4034F97C1E4B8F23C6",
+      "sha256": "27912388444D01ED8FAECA16EE6E089B904BE39292D5CA4034F97C1E4B8F23C6"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 393,
+      "path": "PrimarySources/literature/Coupled6D/NumericalControl/OpenSeesQueryOutput20261128/Source.json",
+      "payload": "sha256/E6F4652B2EF2FED5D07382FE06F902CDDD9E7D5B462A574939A74947740F0741",
+      "sha256": "E6F4652B2EF2FED5D07382FE06F902CDDD9E7D5B462A574939A74947740F0741"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 2682,
+      "path": "PrimarySources/literature/Coupled6D/NumericalControl/OpenSeesQueryOutput20261129/OpenSees-3.8.0-PythonStream.h",
+      "payload": "sha256/23C43F288F1BBC9E28C86929569FBC540B198772A3BBDC98777A6F450DAFD2F0",
+      "sha256": "23C43F288F1BBC9E28C86929569FBC540B198772A3BBDC98777A6F450DAFD2F0"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 1468,
+      "path": "PrimarySources/literature/Coupled6D/NumericalControl/OpenSeesQueryOutput20261129/Sources.json",
+      "payload": "sha256/B1439133FFD3EF16075DCD3208B43F01DD94273A77D3270A277A5F2543B61515",
+      "sha256": "B1439133FFD3EF16075DCD3208B43F01DD94273A77D3270A277A5F2543B61515"
+    },
+    {
+      "archive": "../VBARuntime/RawArchive002.zip",
+      "bytes": 2241,
+      "path": "AdditionalHelpers/Inspect-TestASDAutoRuntime.py",
+      "payload": "sha256/D8F8D0B6DFB478DF312A7317F363DE1F0A1D3CB1335CF89ED9216AC77358CE23",
+      "sha256": "D8F8D0B6DFB478DF312A7317F363DE1F0A1D3CB1335CF89ED9216AC77358CE23"
+    },
+    {
+      "archive": "../VBARuntime/RawArchive002.zip",
+      "bytes": 11921,
+      "path": "AdditionalHelpers/Stage-TestASDAutoRuntime.py",
+      "payload": "sha256/948CBFF37920EA09AB98AA65A95465EC7D67383B1EEAF875D49348BF13F15E2F",
+      "sha256": "948CBFF37920EA09AB98AA65A95465EC7D67383B1EEAF875D49348BF13F15E2F"
+    },
+    {
+      "archive": "../VBARuntime/RawArchive.zip",
+      "bytes": 2544,
+      "path": "AdditionalHelpers/Stage-TestASDAutoRuntimeInvocationFix.py",
+      "payload": "sha256/1B52F691F47CE751DB6DF1DCC0B6D5859341861485BFFBBDE301D2786A9CCCF9",
+      "sha256": "1B52F691F47CE751DB6DF1DCC0B6D5859341861485BFFBBDE301D2786A9CCCF9"
+    },
+    {
+      "archive": "../FastPlanSelection/RawArchive.zip",
+      "bytes": 22114,
+      "path": "AdditionalHelpers/CCoupledAdaptiveQuadrature.cls.txt",
+      "payload": "sha256/4299594805CE5F567936BF9BEA37C074C19920E2C3F257D2E3D390604D0E71F2",
+      "sha256": "4299594805CE5F567936BF9BEA37C074C19920E2C3F257D2E3D390604D0E71F2"
+    },
+    {
+      "archive": "../VBARuntime/RawArchive002.zip",
+      "bytes": 3731,
+      "path": "AdditionalHelpers/CoupledAdaptiveRuntimeMethods.txt",
+      "payload": "sha256/930FD4B08058D04D1F3CA8E8EB52BA3D11564CF2B88F2222C50DF7B6F226C987",
+      "sha256": "930FD4B08058D04D1F3CA8E8EB52BA3D11564CF2B88F2222C50DF7B6F226C987"
+    },
+    {
+      "archive": "../WarmFieldReplay/RawArchive002.zip",
+      "bytes": 11333,
+      "path": "AdditionalHelpers/CCoupledQuadratureProgress.cls.txt",
+      "payload": "sha256/9337B643BE3FA2DFB58236D1FBAF84B6513439ABD52C39FE087D5E17403B03CE",
+      "sha256": "9337B643BE3FA2DFB58236D1FBAF84B6513439ABD52C39FE087D5E17403B03CE"
+    },
+    {
+      "archive": "../VBARuntime/RawArchive002.zip",
+      "bytes": 15306,
+      "path": "AdditionalHelpers/CoupledAutomaticAnalysisMethods.txt",
+      "payload": "sha256/807236F9978146E7BE2FE06C11E69DC44C6C65FF93A2D13790EADD2073A01671",
+      "sha256": "807236F9978146E7BE2FE06C11E69DC44C6C65FF93A2D13790EADD2073A01671"
+    },
+    {
+      "archive": "../VBARuntime/RawArchive002.zip",
+      "bytes": 6207,
+      "path": "AdditionalHelpers/modTestCoupledAutoRuntime.bas.txt",
+      "payload": "sha256/90D4C78D544EC90DE3F2AC2F494DD2AA524B8358490155F72A3A559724FC69AC",
+      "sha256": "90D4C78D544EC90DE3F2AC2F494DD2AA524B8358490155F72A3A559724FC69AC"
+    },
+    {
+      "archive": "../VBARuntime/RawArchive002.zip",
+      "bytes": 5702,
+      "path": "AdditionalHelpers/Stage-TestASDAutoCapacityCapture.py",
+      "payload": "sha256/CAC6202B09FB69D41824100A3643A7FC50A313EDAA156F7B156572B5DA7392D9",
+      "sha256": "CAC6202B09FB69D41824100A3643A7FC50A313EDAA156F7B156572B5DA7392D9"
+    },
+    {
+      "archive": "../VBARuntime/RawArchive002.zip",
+      "bytes": 2720,
+      "path": "AdditionalHelpers/Stage-TestASDAutomaticCases.py",
+      "payload": "sha256/BD32F0DEE0012FC57F4894250C2F128FAB183DE33A4CC7C033B040C8AA4B2B3A",
+      "sha256": "BD32F0DEE0012FC57F4894250C2F128FAB183DE33A4CC7C033B040C8AA4B2B3A"
+    },
+    {
+      "archive": "../VBARuntime/RawArchive.zip",
+      "bytes": 1519,
+      "path": "AdditionalHelpers/Stage-TestASDAutoTable.py",
+      "payload": "sha256/1F230238E226B7D78D3F4549CD59284C511057767E3AE4A88F9B7FBF13663003",
+      "sha256": "1F230238E226B7D78D3F4549CD59284C511057767E3AE4A88F9B7FBF13663003"
+    },
+    {
+      "archive": "../VBARuntime/RawArchive.zip",
+      "bytes": 3148,
+      "path": "AdditionalHelpers/Check-TestASDPreparedSource.py",
+      "payload": "sha256/5051FB23AAC8B29451B0C78F5AA916BC12335911DB42C92BE82B52900221C786",
+      "sha256": "5051FB23AAC8B29451B0C78F5AA916BC12335911DB42C92BE82B52900221C786"
+    },
+    {
+      "archive": "../VBARuntime/RawArchive.zip",
+      "bytes": 2376,
+      "path": "AdditionalHelpers/Run-TestASDPreparedChecks.ps1",
+      "payload": "sha256/1B3F6C74B178E380388FA56F07FEFF9A4BF355AA6FB2843569C37C7FC9ADA54B",
+      "sha256": "1B3F6C74B178E380388FA56F07FEFF9A4BF355AA6FB2843569C37C7FC9ADA54B"
+    },
+    {
+      "archive": "../QyControlSelection/RawArchive002.zip",
+      "bytes": 5630,
+      "path": "AdditionalHelpers/Run-TestASDConfirmedRegressions.ps1",
+      "payload": "sha256/B3562799F809AEF1DF9AC7B66AD667A84C4A02FB4F9FB1B5F1EB156DDBF8AC29",
+      "sha256": "B3562799F809AEF1DF9AC7B66AD667A84C4A02FB4F9FB1B5F1EB156DDBF8AC29"
+    },
+    {
+      "archive": "../FinalRegressions/RawArchive002.zip",
+      "bytes": 3460,
+      "path": "AdditionalHelpers/Read-TestASDRegressionResults.py",
+      "payload": "sha256/AAAE78187AAEEAC4C62FBC86D726089733753E2837962AD7A71C71D8D9B38D3F",
+      "sha256": "AAAE78187AAEEAC4C62FBC86D726089733753E2837962AD7A71C71D8D9B38D3F"
+    },
+    {
+      "archive": "../VBARuntime/RawArchive.zip",
+      "bytes": 3222,
+      "path": "AdditionalHelpers/Verify-TestASDAutomaticHistory.py",
+      "payload": "sha256/5F574954FE60191BE17F8596023892D042CDA511DF1374DE6FF040BAA6C01823",
+      "sha256": "5F574954FE60191BE17F8596023892D042CDA511DF1374DE6FF040BAA6C01823"
+    },
+    {
+      "archive": "../VBARuntime/RawArchive.zip",
+      "bytes": 7062,
+      "path": "AdditionalHelpers/Verify-TestASDEngineeringNativeHistory.py",
+      "payload": "sha256/60C616242F7B201AF1E7090823280058221EE0ECE0947495BB8229C3ADB64B5F",
+      "sha256": "60C616242F7B201AF1E7090823280058221EE0ECE0947495BB8229C3ADB64B5F"
+    },
+    {
+      "archive": "../VBARuntime/RawArchive002.zip",
+      "bytes": 2360,
+      "path": "AdditionalHelpers/Verify-TestASDNMTTimingHistory.py",
+      "payload": "sha256/CF8F108954E58536AF51F137699EEE4DD7144F74E4D28FD0579A9996E9C1DFE0",
+      "sha256": "CF8F108954E58536AF51F137699EEE4DD7144F74E4D28FD0579A9996E9C1DFE0"
+    },
+    {
+      "archive": "../VBARuntime/RawArchive002.zip",
+      "bytes": 5042,
+      "path": "AdditionalHelpers/Replay-TestMainBoundaryNative.py",
+      "payload": "sha256/D2A019252F1C27383D61AB41A7C26EC4B764CEF10F17ACE449FADE15A70DD2B3",
+      "sha256": "D2A019252F1C27383D61AB41A7C26EC4B764CEF10F17ACE449FADE15A70DD2B3"
+    },
+    {
+      "archive": "../../Coupled6DASDZeroTrial_2026-11-27/RawArchive.zip",
+      "bytes": 6228,
+      "path": "AdditionalHelpers/Read-TestColdRawCapture.py",
+      "payload": "sha256/C6AEDB698E0E7D58C7A0F0360776A0FFB0E4A38793FC729052EF331054C0518F",
+      "sha256": "C6AEDB698E0E7D58C7A0F0360776A0FFB0E4A38793FC729052EF331054C0518F"
+    },
+    {
+      "archive": "../VBARuntime/RawArchive002.zip",
+      "bytes": 2045,
+      "path": "AdditionalHelpers/Frozen-TestASDVariablePointContext.py",
+      "payload": "sha256/FCD5940A48964228A04D168C9BA8D913E7F46028CA90384BA23B7CA28D5A50F3",
+      "sha256": "FCD5940A48964228A04D168C9BA8D913E7F46028CA90384BA23B7CA28D5A50F3"
+    },
+    {
+      "archive": "../VBARuntime/RawArchive.zip",
+      "bytes": 4985,
+      "path": "AdditionalHelpers/Frozen-TestASDNativeContext.py",
+      "payload": "sha256/73AA6C1B10002E90A257533F52C80FD881776590993CB07ED17CF45E835C2A56",
+      "sha256": "73AA6C1B10002E90A257533F52C80FD881776590993CB07ED17CF45E835C2A56"
+    },
+    {
+      "archive": "../../Coupled6DASDZeroTrial_2026-11-27/RawArchive.zip",
+      "bytes": 13067,
+      "path": "AdditionalHelpers/Check-TestHardHalfSteps.py",
+      "payload": "sha256/3910C8B6BFE3EB39F2956CBFC052584D3A7BAB2205CD2C475B55E67F0EDC8EF2",
+      "sha256": "3910C8B6BFE3EB39F2956CBFC052584D3A7BAB2205CD2C475B55E67F0EDC8EF2"
+    },
+    {
+      "archive": "../VBARuntime/RawArchive.zip",
+      "bytes": 3689,
+      "path": "AdditionalHelpers/Run-TestASDAutomaticNativeChecks.ps1",
+      "payload": "sha256/11F20C2A319F8968F15C70EB619962B921B361A7E0C171A9418F48E3F4B35755",
+      "sha256": "11F20C2A319F8968F15C70EB619962B921B361A7E0C171A9418F48E3F4B35755"
+    },
+    {
+      "archive": "../VBARuntime/RawArchive002.zip",
+      "bytes": 2986,
+      "path": "AdditionalHelpers/Record-TestASDAutomaticRuntimeLive.py",
+      "payload": "sha256/CA3403A3CB9A9DE8E084AA41C6ADAE40F8D9D5E3B27CBB3560EF3712129B4EC4",
+      "sha256": "CA3403A3CB9A9DE8E084AA41C6ADAE40F8D9D5E3B27CBB3560EF3712129B4EC4"
+    },
+    {
+      "archive": "../VBARuntime/RawArchive.zip",
+      "bytes": 15695,
+      "path": "AdditionalHelpers/Finish-TestASDAutomaticRuntime.py",
+      "payload": "sha256/5CFB07ECF89E1AFB9AA132DB7D73713E8FC1458612276D7F0C588F1B7517034A",
+      "sha256": "5CFB07ECF89E1AFB9AA132DB7D73713E8FC1458612276D7F0C588F1B7517034A"
+    },
+    {
+      "archive": "../VBARuntime/RawArchive002.zip",
+      "bytes": 4027,
+      "path": "AdditionalHelpers/CCoupledAutoProgressTest.cls.txt",
+      "payload": "sha256/B5885448357B228795A1F3CBDC087C66265947717ED6E2F46577B101416F1659",
+      "sha256": "B5885448357B228795A1F3CBDC087C66265947717ED6E2F46577B101416F1659"
+    },
+    {
+      "archive": "../VBARuntime/RawArchive.zip",
+      "bytes": 8149,
+      "path": "AdditionalHelpers/Stage-TestASDAutoProgressBudget.py",
+      "payload": "sha256/4040CF27D066E05B15DF1AFCA99B39D90C6CFB379D736FE48C4CD42B1F28561B",
+      "sha256": "4040CF27D066E05B15DF1AFCA99B39D90C6CFB379D736FE48C4CD42B1F28561B"
+    },
+    {
+      "archive": "../VBARuntime/RawArchive002.zip",
+      "bytes": 6442,
+      "path": "AdditionalHelpers/Archive-TestASDAutomaticRuntime.py",
+      "payload": "sha256/DA78921EAED2B7571B622D23C246C10D5DADD9A259C5B28D90F2E8CC6120259E",
+      "sha256": "DA78921EAED2B7571B622D23C246C10D5DADD9A259C5B28D90F2E8CC6120259E"
+    },
+    {
+      "archive": "../VBARuntime/RawArchive002.zip",
+      "bytes": 1253,
+      "path": "AdditionalHelpers/Verify-TestASDAutomaticRuntimeArchive.py",
+      "payload": "sha256/ADF2753E224FEB03908F66966BC449E69E281588D6A3C0CBD8114D3CCC788A50",
+      "sha256": "ADF2753E224FEB03908F66966BC449E69E281588D6A3C0CBD8114D3CCC788A50"
+    },
+    {
+      "archive": "../VBARuntime/RawArchive002.zip",
+      "bytes": 3736,
+      "path": "AdditionalHelpers/Record-TestASDAutomaticRuntimeArchive.py",
+      "payload": "sha256/A1DD0C6DC600DDD3A940F4F86303FEB5FA384A9A7237150F0099252EBBECA6B2",
+      "sha256": "A1DD0C6DC600DDD3A940F4F86303FEB5FA384A9A7237150F0099252EBBECA6B2"
+    },
+    {
+      "archive": "../VBARuntime/RawArchive.zip",
+      "bytes": 2686,
+      "path": "AdditionalHelpers/Stage-TestASDAutoBudgetCases.py",
+      "payload": "sha256/26293CB3F14CF7ADF3E4F501C17E1C6C88B3F8DA12EADA25C84782BB6361B338",
+      "sha256": "26293CB3F14CF7ADF3E4F501C17E1C6C88B3F8DA12EADA25C84782BB6361B338"
+    },
+    {
+      "archive": "../VBARuntime/RawArchive002.zip",
+      "bytes": 4746,
+      "path": "AdditionalHelpers/Run-TestASDAutomaticFollowup.ps1",
+      "payload": "sha256/97D8C66E10FC2F38297FFE63D75569D145F81F2BB2DA7476EECFFA54F3E7FD05",
+      "sha256": "97D8C66E10FC2F38297FFE63D75569D145F81F2BB2DA7476EECFFA54F3E7FD05"
+    },
+    {
+      "archive": "../VBARuntime/RawArchive.zip",
+      "bytes": 4148,
+      "path": "AdditionalHelpers/Finish-TestASDAutoBudgetResults.py",
+      "payload": "sha256/7C4CAC6A74D96129E0E7C78989558B29B312616B2B742DDFB735687F0E98AFB5",
+      "sha256": "7C4CAC6A74D96129E0E7C78989558B29B312616B2B742DDFB735687F0E98AFB5"
+    },
+    {
+      "archive": "../VBARuntime/RawArchive002.zip",
+      "bytes": 2871,
+      "path": "AdditionalHelpers/Stage-TestASDFastPlanChoice.py",
+      "payload": "sha256/8A86A1E11800AB6E88EAEAC5748C7B957A1911F47F66AE584323C57DDA0754AC",
+      "sha256": "8A86A1E11800AB6E88EAEAC5748C7B957A1911F47F66AE584323C57DDA0754AC"
+    },
+    {
+      "archive": "../../Coupled6DASDPlasticControl_2026-11-27/RawArchive.zip",
+      "bytes": 3302,
+      "path": "AdditionalHelpers/Inspect-TestResolutionVBA.py",
+      "payload": "sha256/244CD6C9B7579D122D1F0EE461935C5ACFD9647A243617909A980769C09D0875",
+      "sha256": "244CD6C9B7579D122D1F0EE461935C5ACFD9647A243617909A980769C09D0875"
+    },
+    {
+      "archive": "../../Coupled6DASDPlasticControl_2026-11-27/RawArchive.zip",
+      "bytes": 2896,
+      "path": "AdditionalHelpers/Canonical-TestCoreVBA.py",
+      "payload": "sha256/A06A365388CD53063BA1DC86ED9B3AADBB254A0393176811CC7FCD8DF0BF05E4",
+      "sha256": "A06A365388CD53063BA1DC86ED9B3AADBB254A0393176811CC7FCD8DF0BF05E4"
+    },
+    {
+      "archive": "../TorsionStepHistory/RawArchive.zip",
+      "bytes": 2041,
+      "path": "AdditionalHelpers/Build-TestArchiveChunks.py",
+      "payload": "sha256/7CDAB139B4837DB1DC0865320DF0C9353C17E23090AE48952AEF935165BE7BB9",
+      "sha256": "7CDAB139B4837DB1DC0865320DF0C9353C17E23090AE48952AEF935165BE7BB9"
+    },
+    {
+      "archive": "../ProgressGuard/RawArchive.zip",
+      "bytes": 1090,
+      "path": "AdditionalHelpers/Verify-TestProgressGuardArchive.py",
+      "payload": "sha256/F77306D549345220125C2EB7FB06B08626F6348D9933E9D4FFEA05A444711D59",
+      "sha256": "F77306D549345220125C2EB7FB06B08626F6348D9933E9D4FFEA05A444711D59"
+    },
+    {
+      "archive": "../ProgressGuard/RawArchive.zip",
+      "bytes": 1647,
+      "path": "AdditionalHelpers/Verify-TestASDRealisticArchives.py",
+      "payload": "sha256/AE68C2CA94636848574023BF2120937ED10D72AE75A4531A3CF627FC59DE9E7F",
+      "sha256": "AE68C2CA94636848574023BF2120937ED10D72AE75A4531A3CF627FC59DE9E7F"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 6464,
+      "path": "AdditionalHelpers/Inspect-TestASDFoldJacobian.py",
+      "payload": "sha256/34DF5E312EEFC7FA01479A69FEED0DE7534DE8DE7933D06EE84A6EED5AE1BD0D",
+      "sha256": "34DF5E312EEFC7FA01479A69FEED0DE7534DE8DE7933D06EE84A6EED5AE1BD0D"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 687,
+      "path": "AdditionalHelpers/Solve-TestASDQyFoldSmallSecondStep.py",
+      "payload": "sha256/B6CA7BFEE242280418B9F4C81CED8069D3F65BCC10BA436ABB2F30934B696087",
+      "sha256": "B6CA7BFEE242280418B9F4C81CED8069D3F65BCC10BA436ABB2F30934B696087"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 2979,
+      "path": "AdditionalHelpers/Inspect-TestASDFoldSensitivity.py",
+      "payload": "sha256/2A1A9C4E132327853845A432FC7169B317184A9ED1FB1529B034E54642885696",
+      "sha256": "2A1A9C4E132327853845A432FC7169B317184A9ED1FB1529B034E54642885696"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 762,
+      "path": "AdditionalHelpers/Inspect-TestASDFoldSensitivityFixed.py",
+      "payload": "sha256/F50107DF9C7725297762B6B8188EC66136A53FD3A68660083FCBB5E29F7C4C92",
+      "sha256": "F50107DF9C7725297762B6B8188EC66136A53FD3A68660083FCBB5E29F7C4C92"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 9592,
+      "path": "AdditionalHelpers/Solve-TestASDQyMinimallyAugmented.py",
+      "payload": "sha256/5AAA17E2F1D55ACD0621938D047F83311D065E5680349C3DEF9F6BAA157E5DD1",
+      "sha256": "5AAA17E2F1D55ACD0621938D047F83311D065E5680349C3DEF9F6BAA157E5DD1"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 6055,
+      "path": "AdditionalHelpers/Solve-TestASDQyHistoryAccuracy.py",
+      "payload": "sha256/808673ED03FAE5A17601D4EABE19E4543EA9960ABE737C7789CF2862DAA62184",
+      "sha256": "808673ED03FAE5A17601D4EABE19E4543EA9960ABE737C7789CF2862DAA62184"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 2538,
+      "path": "AdditionalHelpers/Solve-TestASDQyScaledHistoryAccuracy.py",
+      "payload": "sha256/94ED51ADA0D79F3E5C14727FC8AD39F799A45AC47CCCEBF81DF5FF3784AF869B",
+      "sha256": "94ED51ADA0D79F3E5C14727FC8AD39F799A45AC47CCCEBF81DF5FF3784AF869B"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 1366,
+      "path": "AdditionalHelpers/Solve-TestASDQyLongLocalAccuracy.py",
+      "payload": "sha256/B4F3E5229B495EED9709009EFBE2AD917ECD9A0176B9666BA3F3819D5575B12A",
+      "sha256": "B4F3E5229B495EED9709009EFBE2AD917ECD9A0176B9666BA3F3819D5575B12A"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 2958,
+      "path": "AdditionalHelpers/Solve-TestASDQyGlobalFDAccuracy.py",
+      "payload": "sha256/0DD278AC80AE99EA8C9D8E060450B34AA626B22AA595382B50F729AEA7709EF8",
+      "sha256": "0DD278AC80AE99EA8C9D8E060450B34AA626B22AA595382B50F729AEA7709EF8"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 2775,
+      "path": "AdditionalHelpers/Solve-TestASDQySoftControlAccuracy.py",
+      "payload": "sha256/CC86CBAA120A41BD9CB8B5B3043342262E817B06FC207E8A3605AA40E690FDDC",
+      "sha256": "CC86CBAA120A41BD9CB8B5B3043342262E817B06FC207E8A3605AA40E690FDDC"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 7448,
+      "path": "AdditionalHelpers/Inspect-TestASDQyLocalContinuity.py",
+      "payload": "sha256/E0BD8F290F6FE13F2248D6E63CE715C9D3A6D7E5AFD723B3DF657B027EC9CD18",
+      "sha256": "E0BD8F290F6FE13F2248D6E63CE715C9D3A6D7E5AFD723B3DF657B027EC9CD18"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 9557,
+      "path": "AdditionalHelpers/Solve-TestASDQyGaugeReducedAccuracy.py",
+      "payload": "sha256/E8456A3C6DC92AEBFF3CAC53279687D9305947E0004E05C3660E8C5F62FCA819",
+      "sha256": "E8456A3C6DC92AEBFF3CAC53279687D9305947E0004E05C3660E8C5F62FCA819"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 724,
+      "path": "AdditionalHelpers/Solve-TestASDQyGaugeReducedLM.py",
+      "payload": "sha256/05BDF5EBE190DEF26674D8D6195811215E05244C75F2F447E5EAFAFB83558272",
+      "sha256": "05BDF5EBE190DEF26674D8D6195811215E05244C75F2F447E5EAFAFB83558272"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 2149,
+      "path": "AdditionalHelpers/Solve-TestASDQyNormalProjection.py",
+      "payload": "sha256/2AF8F10BC65A46EA690ABD3DC42E5208DA4FB8FFD6B2FE3DF0211BD4D2445C80",
+      "sha256": "2AF8F10BC65A46EA690ABD3DC42E5208DA4FB8FFD6B2FE3DF0211BD4D2445C80"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 4295,
+      "path": "AdditionalHelpers/Inspect-TestASDQyReducedFinalState.py",
+      "payload": "sha256/0C11A0373B8CEB742769BC2FB7F2BC9738AF8EE29091B89352D03D03741B3F3D",
+      "sha256": "0C11A0373B8CEB742769BC2FB7F2BC9738AF8EE29091B89352D03D03741B3F3D"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 2222,
+      "path": "AdditionalHelpers/Solve-TestASDQyWhitenedReduced.py",
+      "payload": "sha256/25610D3584D64C402928E3A201D00C3D6869E014CEF85A466D729FB9D9AA898A",
+      "sha256": "25610D3584D64C402928E3A201D00C3D6869E014CEF85A466D729FB9D9AA898A"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 6478,
+      "path": "AdditionalHelpers/Verify-TestASDQyReducedCandidates.py",
+      "payload": "sha256/D5AE2A3D6A4DEC82AC146388E3EB8E6A925CA4DC14443342EF8F439C2B5174D6",
+      "sha256": "D5AE2A3D6A4DEC82AC146388E3EB8E6A925CA4DC14443342EF8F439C2B5174D6"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 3589,
+      "path": "AdditionalHelpers/Verify-TestASDQyReducedCandidatesStressOnly.py",
+      "payload": "sha256/078D25CB22276494FF199816AFFDAE1F276CB2536238298C22FBF38BD34E724E",
+      "sha256": "078D25CB22276494FF199816AFFDAE1F276CB2536238298C22FBF38BD34E724E"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 3567,
+      "path": "AdditionalHelpers/Verify-TestASDQyReducedCandidatesProfile.py",
+      "payload": "sha256/265C5393E2C5A105D6E31CAFCB37F4573F5F16FA024DD0DE0216ED3FA1973A01",
+      "sha256": "265C5393E2C5A105D6E31CAFCB37F4573F5F16FA024DD0DE0216ED3FA1973A01"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 6528,
+      "path": "AdditionalHelpers/Check-TestASDPrimaryTangentStressPair.py",
+      "payload": "sha256/91C1DD9CB84654CE22C6D265A63FAFDD2D2E85D26782E311A12EF1A3731A2367",
+      "sha256": "91C1DD9CB84654CE22C6D265A63FAFDD2D2E85D26782E311A12EF1A3731A2367"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 1015,
+      "path": "AdditionalHelpers/Check-TestASDPrimaryTangentStressPairNoEcho.py",
+      "payload": "sha256/48A2878926404069A3183F9F593BCD4C17123C7C1FAA7AD26531C60714DAD2EB",
+      "sha256": "48A2878926404069A3183F9F593BCD4C17123C7C1FAA7AD26531C60714DAD2EB"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 8748,
+      "path": "AdditionalHelpers/Check-TestASDPrimaryTangentStressPairChunked.py",
+      "payload": "sha256/FFE8764151F12303B5FF4860B86839CCBDA20B11D48B284EEE025EC7D974B976",
+      "sha256": "FFE8764151F12303B5FF4860B86839CCBDA20B11D48B284EEE025EC7D974B976"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 2072,
+      "path": "AdditionalHelpers/Record-TestASDReducedInvestigations.py",
+      "payload": "sha256/62CA0F8AEC6491DB6D63EEB423A43FA01598AD10AAE1C9854556574A662B006C",
+      "sha256": "62CA0F8AEC6491DB6D63EEB423A43FA01598AD10AAE1C9854556574A662B006C"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 7436,
+      "path": "AdditionalHelpers/Finish-TestASDReducedAccuracyCheckpoint.py",
+      "payload": "sha256/FCD471F5BCA2959839B7E9DD34B6AD8F3554BE3E6E26017CDAC972738B092B43",
+      "sha256": "FCD471F5BCA2959839B7E9DD34B6AD8F3554BE3E6E26017CDAC972738B092B43"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 3658,
+      "path": "AdditionalHelpers/Archive-TestASDReducedAccuracy.py",
+      "payload": "sha256/E0A1EE059D6C6D2D957B98D2A6D585F61EA96D816FCE9028AE968666E7E3F8A8",
+      "sha256": "E0A1EE059D6C6D2D957B98D2A6D585F61EA96D816FCE9028AE968666E7E3F8A8"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 719,
+      "path": "AdditionalHelpers/Verify-TestASDReducedAccuracyArchive.py",
+      "payload": "sha256/D38447237A1986278973FF5CBE3BC3781E8F29C651045BDE3054A731702C251A",
+      "sha256": "D38447237A1986278973FF5CBE3BC3781E8F29C651045BDE3054A731702C251A"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 2940,
+      "path": "AdditionalHelpers/Record-TestASDReducedAccuracyCheckpoint.py",
+      "payload": "sha256/6605F6FC8519B79F01CE4780B301A21BBA2C95BA4C943B7E8052C8CDD7F1FA03",
+      "sha256": "6605F6FC8519B79F01CE4780B301A21BBA2C95BA4C943B7E8052C8CDD7F1FA03"
+    },
+    {
+      "archive": "../TangentQy/RawArchive.zip",
+      "bytes": 9198,
+      "path": "AdditionalHelpers/Solve-TestASDQyFoldSystem.py",
+      "payload": "sha256/C642B22A27AEE21BB8FAD49DA982C21E90BD1D8CCEE5D20A2D9F67F7A0822DD5",
+      "sha256": "C642B22A27AEE21BB8FAD49DA982C21E90BD1D8CCEE5D20A2D9F67F7A0822DD5"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 6581,
+      "path": "AdditionalHelpers/Inspect-TestASDQyTangentQuality.py",
+      "payload": "sha256/C89DB3ABF640B8B294ED9E6EF30D5684F02C008FBB435F05FC2BBEE0891DFEB6",
+      "sha256": "C89DB3ABF640B8B294ED9E6EF30D5684F02C008FBB435F05FC2BBEE0891DFEB6"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 10636,
+      "path": "AdditionalHelpers/Solve-TestASDPostPeakSteelPath.py",
+      "payload": "sha256/6E7347430644D7E10E2B267D51A8DF92EFE5653C3A94734BF8C17E0F9C40EFA2",
+      "sha256": "6E7347430644D7E10E2B267D51A8DF92EFE5653C3A94734BF8C17E0F9C40EFA2"
+    },
+    {
+      "archive": "../FrozenTrust/RawArchive.zip",
+      "bytes": 3620,
+      "path": "AdditionalHelpers/Native-TestASDForceContext.py",
+      "payload": "sha256/049936EB52B56D1913A39A223DB063863C7284D5CC525C1571BDEAE03ED506F8",
+      "sha256": "049936EB52B56D1913A39A223DB063863C7284D5CC525C1571BDEAE03ED506F8"
+    },
+    {
+      "archive": "../FinalRegressions/RawArchive002.zip",
+      "bytes": 38052,
+      "path": "CurrentSource/AGENTS.md",
+      "payload": "sha256/7A82391B0E288432C7A71E0A8621FCAC2C56704CC5DF225CE6FCB1266A069FCB",
+      "sha256": "7A82391B0E288432C7A71E0A8621FCAC2C56704CC5DF225CE6FCB1266A069FCB"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 14655,
+      "path": "CurrentSource/docs/reports/Coupled6DGaugeReduction_2026-11-29.md",
+      "payload": "sha256/7596CC98599D59144C62ADD4E9A119C111873BC16C23FB74C801892B11AD2FA5",
+      "sha256": "7596CC98599D59144C62ADD4E9A119C111873BC16C23FB74C801892B11AD2FA5"
+    },
+    {
+      "archive": "../HistoryIntegrand/RawArchive.zip",
+      "bytes": 13032,
+      "path": "CurrentSource/tools/diagnostics/CoupledAutomaticIntegrationBaseline.json",
+      "payload": "sha256/3D3719B1D7A0AE44EFD66E25ABE372DCAF7F00DFF07021B6B0122B3BE7E34EDA",
+      "sha256": "3D3719B1D7A0AE44EFD66E25ABE372DCAF7F00DFF07021B6B0122B3BE7E34EDA"
+    },
+    {
+      "archive": "../FinalRegressions/RawArchive.zip",
+      "bytes": 1363,
+      "path": "CurrentSource/tools/diagnostics/CoupledDiagnosticPolicy.json",
+      "payload": "sha256/0048E96691642EAB234283812B40B2BF186D517800FD280BF24DE8E8D7C8172D",
+      "sha256": "0048E96691642EAB234283812B40B2BF186D517800FD280BF24DE8E8D7C8172D"
+    }
+  ],
+  "new_payloads": 108,
+  "parent_manifests": [
+    {
+      "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/TangentQy/Files.json",
+      "sha256": "5EB1023C2272287FE23AAA0613AE0E5A7BFE928269CD150D1B323C245952293C"
+    }
+  ]
+}
