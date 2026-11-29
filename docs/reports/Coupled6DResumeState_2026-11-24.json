@@ -99567,6 +99567,7 @@
   "ndm_unchanged": true,
   "next_action": "Mx/My initial comparison15e4059 followed by exact frozen/cold budget study:1194 direct61 trust with FD strain1e-8 and local60 budget finds admissible forward root from raw captured field, no externalsolutionseed,24.289s; all nativegates+advance+steel/C limits verified. BUT cold1195 Case02(capacitybudget30)82states286.961s NumFail, correctedCase12(capacityinput60)80states378.414s NumFail; same maxlambda1.0862371835083255, last epsilon0.00632626 for60 vs.00650011 for30. First test had raised analysis.Initialize NDS limit only; separate CapacitySettings.bin fourth entry audited30->60 forCase12. N/My cold controls nativeverified; Myhistorybyteexact1186, Nphysicalbracketsoverlap. No new numerical variant promoted; acceptedprivate1186, publicbook/source/dump unchanged. Original mappedtrust60stillstalls and analyticbranch1196didnotimprove, donotrepeatblindly. Next inspect numerical precision of the true tangent at spectraltransition and first Newton corrections. Native centralJ atstrain1e-9 differs scaledFrobenius2.77e-5 and up6.12%inacolumn; with condition1.58e10 recordedNewtondirection has nativeJlinear defect8.29e-6 vsown7.4e-11. Need localize strain/stress tensor reconstruction and branch selection, not further increasebudgets. Existing modCoupledConcreteTensor has trig roots plusStablePrincipal Jacobi fallback nearrepeatedroots; inspect actual private component before new precisionexperiment; do not assume missingJacobi or derivative uniqueness on nonsmoothpoint. Native13state committed-vs-newzero changes occurbefore/afteryield inbothaxes, no evidence ofVBA-onlytransferbug; do notsubstitutecommittedstress orrestorezero-stepconstitutivebypass. Preservematerialsforcause; workingsteelcontractConfig/oraux<=1% byeachgrade/sign stillpending; horizontalplateaustudydeferred. Full pureVBA sixforce originalscope,reverseMx/T,Q/NMTQ/CDP,source-build-book-dump sync,physical/normative/experimental/mesh/performance/nativeExcelacceptance remains active.",
   "next_actions": [
+    "Test user-proposed1percent relative material-strain localization under ONQ-013: admissible ratio0.99to1, unchanged physical limit and full force gates; require/verify inadmissible right bracket and load accuracy. Start warm Qx225history69(steel0.999238), compare stricter localization. Do not claim all NumFail fixed or extend admissible material domain.",
     "Qx225longest69state primary-verified path reaches steel utilization0.999238with postpeak maximum3.30308; separate12state branch reaches3.38671. Next directed test: restore exact69history and confirm finite hoop limit with a bounded warm correction/upper bracket, using no future field. This is not a new cold success. Qy225and25have no physical endpoint; Qy25andQx225tails rise again, Qx25andQy225tails fall. Keep qualified Qx100baseline and no coarse grid adoption.",
     "Same14physical fields of Qx100peak re-integrated from zero history at25/100/225: Qx334.9245/328.39245/327.30745kN; 25error+1.989percent and225error-0.3304percent, with axial imbalances6.699/-1.075kN. These are off-equilibrium diagnostics, not new capacity. Compare continuation and material branch selection before more dense blind cold searches; final capacity quadrature convergence remains unproven.",
     "Exact frozen trace establishes same initial full field/residual and negligible constraint projection2e-13normalized; repeated residual-only physical readings1full vs31reduced identified. Automatic reduced corrector remains OFF. Any optimization must use exact immutable context/revision and preserve material buffers and all6force gates; do not add blind cache or repeat cold runs without a concrete correction.",
@@ -99864,6 +99865,18 @@
     "physical_capacity_certified": false,
     "proof": "docs/reports/evidence/Coupled6DPeakAccuracy_2026-11-24/716/ActualAdjointResidualProof.json",
     "raw_history715_exact": true
+  },
+  "pending_material_strain_accuracy_experiment": {
+    "accepted_lower_utilization": 0.99,
+    "contract": "docs/OpenNormativeQuestions.md#onq-013",
+    "current_steel_utilization": 0.9992381824488021,
+    "first_fixture": "Qx225 accepted69 source Verify1590ASDShearQx225_20261129",
+    "not_yet_adopted": true,
+    "overrun_not_admissible": true,
+    "physical_limit_unchanged": true,
+    "relative_strain_accuracy": 0.01,
+    "requires_material_crossing_bracket_and_load_accuracy": true,
+    "requires_original_full_force_gates": true
   },
   "physical_capacity_certified": false,
   "physical_trust_cold_Qx": {

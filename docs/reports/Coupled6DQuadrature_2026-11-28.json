@@ -52694,6 +52694,7 @@
     "unique_payloads": 963
   },
   "next_actions": [
+    "Test user-proposed1percent relative material-strain localization under ONQ-013: admissible ratio0.99to1, unchanged physical limit and full force gates; require/verify inadmissible right bracket and load accuracy. Start warm Qx225history69(steel0.999238), compare stricter localization. Do not claim all NumFail fixed or extend admissible material domain.",
     "Qx225longest69state primary-verified path reaches steel utilization0.999238with postpeak maximum3.30308; separate12state branch reaches3.38671. Next directed test: restore exact69history and confirm finite hoop limit with a bounded warm correction/upper bracket, using no future field. This is not a new cold success. Qy225and25have no physical endpoint; Qy25andQx225tails rise again, Qx25andQy225tails fall. Keep qualified Qx100baseline and no coarse grid adoption.",
     "Same14physical fields of Qx100peak re-integrated from zero history at25/100/225: Qx334.9245/328.39245/327.30745kN; 25error+1.989percent and225error-0.3304percent, with axial imbalances6.699/-1.075kN. These are off-equilibrium diagnostics, not new capacity. Compare continuation and material branch selection before more dense blind cold searches; final capacity quadrature convergence remains unproven.",
     "Exact frozen trace establishes same initial full field/residual and negligible constraint projection2e-13normalized; repeated residual-only physical readings1full vs31reduced identified. Automatic reduced corrector remains OFF. Any optimization must use exact immutable context/revision and preserve material buffers and all6force gates; do not add blind cache or repeat cold runs without a concrete correction.",
@@ -52705,6 +52706,18 @@
     "Independently verify retained rebracket candidate fields before any promotion; candidate peak accuracy still fails",
     "Then full coldT+- physical event, NM/NMT,Q,NMTQ, actual Config materials/CDP/geometry/workflow acceptance"
   ],
+  "pending_material_strain_accuracy_experiment": {
+    "accepted_lower_utilization": 0.99,
+    "contract": "docs/OpenNormativeQuestions.md#onq-013",
+    "current_steel_utilization": 0.9992381824488021,
+    "first_fixture": "Qx225 accepted69 source Verify1590ASDShearQx225_20261129",
+    "not_yet_adopted": true,
+    "overrun_not_admissible": true,
+    "physical_limit_unchanged": true,
+    "relative_strain_accuracy": 0.01,
+    "requires_material_crossing_bracket_and_load_accuracy": true,
+    "requires_original_full_force_gates": true
+  },
   "physical_trust_cold_Qx": {
     "original_controller_and_force_gates": true,
     "progress": {
