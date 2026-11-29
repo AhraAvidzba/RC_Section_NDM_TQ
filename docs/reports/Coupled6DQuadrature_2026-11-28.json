@@ -44906,6 +44906,208 @@
     },
     "whole_goal_completed": false
   },
+  "gauge_VBA_archive": {
+    "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/GaugeVBA/Files.json",
+    "manifest_sha256": "155B0B9884CA3BD628155B2898AA1B5ABA6669E6104FB57735512F1E8ACEA6FB",
+    "verification": {
+      "all_direct_and_inherited_payloads_SHA256_verified": true,
+      "candidate_patch_SHA256_verified": true,
+      "distinct_books_CRC_verified": 4,
+      "no_files_modified": true,
+      "parent_manifests_verified": 1,
+      "unique_payloads": 619
+    }
+  },
+  "gauge_VBA_checkpoint": {
+    "NMT_numeric_packets_exact": {
+      "MainCapacity.Operators.csv": true,
+      "MainCapacity.bin_except_elapsed": true,
+      "MainCapacityHistory.bin": true,
+      "MaterialLimit.bin": true
+    },
+    "Qy_capacity_still_uncompleted": true,
+    "adaptive_step_not_yet_integrated_with_gauge_corrector": true,
+    "algebra_verification": {
+      "no_material_capacity_claim": true,
+      "numerical_algebra_only": true,
+      "records": [
+        {
+          "Qy_full_linear_residual": null,
+          "all_original_equations_reconstructed": true,
+          "analytic_central_difference_relative_error": 4.2584051248347604e-12,
+          "fixture": "Synthetic",
+          "full_size": 11,
+          "independent_NumPy_checks_passed": true,
+          "normalized_gauge_error": 1.457262189658244e-18,
+          "reduced_size": 7
+        },
+        {
+          "Qy_full_linear_residual": 9.962787973077925e-15,
+          "all_original_equations_reconstructed": true,
+          "analytic_central_difference_relative_error": 9.195480257096064e-13,
+          "fixture": "Qy",
+          "full_size": 61,
+          "independent_NumPy_checks_passed": true,
+          "normalized_gauge_error": 3.7617182941737856e-19,
+          "reduced_size": 53
+        }
+      ],
+      "whole_goal_completed": false
+    },
+    "all_started_processes_terminal": true,
+    "archive_roots": [
+      "Gate1567ASDGaugeReduction_20261129",
+      "Gate1568ASDGaugeReductionCaseFix_20261129",
+      "Gate1569ASDGaugeRecovery_20261129",
+      "Verify1570ASDGaugeRecovery89_20261129",
+      "Gate1572ASDGaugeTangent102_20261129",
+      "Gate1574ASDGaugeHistoryFix_20261129",
+      "Verify1575ASDGaugeHistoryFix_20261129"
+    ],
+    "autonomous102_large_step_unresolved": true,
+    "autonomous102_step3e_5_exceeds_previous8_5265e_6": true,
+    "bad_input_timeout_not_a_solver_benchmark": true,
+    "class_name_collision_rejected_and_fixed": {
+      "affected_component": "CCoupledElasticState",
+      "cause": "VBE recased existing GAUGES constant after test introduced local gauges identifier; source check rejected; fixed test identifier and rebuilt from clean parent",
+      "followup": "Gate1568ASDGaugeReductionCaseFix_20261129",
+      "no_algebra_or_material_tests_started": true,
+      "not_a_solver_failure": true,
+      "own_compiler_Excel_absent": true
+    },
+    "history_signature_fix": {
+      "corrected_bytes_SHA256": "FCC22E2C7AA841BDEF23EA7A01B0BF615BA850437E20C7D754A264D2C2EC6C06",
+      "exactly16_missing_bytes_restored": true,
+      "no_solver_or_material_change": true,
+      "original_bad_bytes_SHA256": "4C6685DA5341A90F72702ECAEA81A001921AB290E7F246E671DBB5A41B6BE91B",
+      "original_bad_source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1569ASDGaugeRecovery_20261129\\Case03",
+      "previous_timeout_not_a_solver_benchmark": true,
+      "signature_hex": "4e444d4d41494e484953543030303033",
+      "states_validated": 102
+    },
+    "no_full_product_acceptance": true,
+    "no_new_cold_capacity_search": true,
+    "nonlinear_records": [
+      {
+        "case": "Case02",
+        "evaluations": 1,
+        "exact_gauge_reduction_exercised": false,
+        "iterations": 0,
+        "lambda_value": 4.30360020491377,
+        "root": "Gate1569ASDGaugeRecovery_20261129",
+        "seconds": 0.201171875,
+        "solved": true
+      },
+      {
+        "case": "Case01",
+        "evaluations": 33,
+        "exact_gauge_reduction_exercised": true,
+        "iterations": 8,
+        "lambda_value": 4.28265618567131,
+        "root": "Gate1569ASDGaugeRecovery_20261129",
+        "seconds": 2.708984375,
+        "solved": true
+      },
+      {
+        "case": "Case01",
+        "evaluations": 19,
+        "exact_gauge_reduction_exercised": true,
+        "iterations": 4,
+        "lambda_value": 4.33327607459795,
+        "root": "Gate1574ASDGaugeHistoryFix_20261129",
+        "seconds": 1.65625,
+        "solved": true
+      },
+      {
+        "case": "Case02",
+        "evaluations": 112,
+        "exact_gauge_reduction_exercised": true,
+        "iterations": 30,
+        "lambda_value": 0.0,
+        "root": "Gate1574ASDGaugeHistoryFix_20261129",
+        "seconds": 7.873046875,
+        "solved": false
+      }
+    ],
+    "original_bad_input_timeout_retained": true,
+    "primary_material_fields": [
+      {
+        "VBA_seconds": 2.708984375,
+        "VBA_solved": true,
+        "all442_concrete_points_all20_steel_all3_stations_checked": true,
+        "all60_equations_and_six_forces_verified": true,
+        "autonomous_control_and_seed": true,
+        "bound_MPa": 0.0029551041237808715,
+        "capacity_confirmed": false,
+        "corrector_maximum_iterations": 30,
+        "equivalent_compression_utilization": 0.18290875786133381,
+        "errors_MPa": [
+          0.002759568301075044,
+          6.5052130349130266e-15,
+          0.0011189535334939144,
+          9.235276637181711e-05
+        ],
+        "exact_gauge_corrector": true,
+        "lambda_value": 4.282656185671305,
+        "native_VBA_resultant_difference_MPa": 2.554819495870221e-10,
+        "no_trial_committed": true,
+        "positive_spatial_advance": true,
+        "prefix_states": 89,
+        "steel_utilization": 0.5419714748278167,
+        "whole_goal_completed": false
+      },
+      {
+        "VBA_seconds": 1.65625,
+        "VBA_solved": true,
+        "all442_concrete_points_all20_steel_all3_stations_checked": true,
+        "all60_equations_and_six_forces_verified": true,
+        "autonomous_control_and_seed": false,
+        "bound_MPa": 0.0029888507163986335,
+        "capacity_confirmed": false,
+        "corrector_maximum_iterations": 30,
+        "equivalent_compression_utilization": 0.18575817153480165,
+        "errors_MPa": [
+          0.001752829990153703,
+          6.505213034913027e-14,
+          0.0008519613934690605,
+          0.0002641329631056233
+        ],
+        "exact_gauge_corrector": true,
+        "lambda_value": 4.333276074597948,
+        "native_VBA_resultant_difference_MPa": 3.111987484890242e-10,
+        "no_trial_committed": true,
+        "positive_spatial_advance": true,
+        "prefix_states": 102,
+        "steel_utilization": 0.5429239725795091,
+        "whole_goal_completed": false
+      }
+    ],
+    "production_defaults_unchanged": true,
+    "public_SHA256": {
+      "workbook/output/RC_Section_NDM.xlsm": "1E6443C2CFDD0058FE5EA559D1D45A8E94CC5199A3ADE69149A06CD4265D8559",
+      "workbook/output/VBA_All_Code.txt": "00A1EA20420C1D01CFADB2CB9C090C1D5FC2F00239109987C0DCD5FBF63827A2"
+    },
+    "saved_book_source_proof": {
+      "actual_components": 297,
+      "changed_components": [
+        "CCoupledGaugeEquations",
+        "CCoupledNewtonSolver",
+        "modTestSelectableMaterialCore"
+      ],
+      "no_full_product_acceptance": true,
+      "own_compiler_Excel_absent": true,
+      "saved_book_sha256": "D4F121C713FE49D57BF64FAAD0E28EF441B28CDD8413E1F65DB943F54C8A838E",
+      "unchanged_components_exact": 294,
+      "whole_goal_completed": false
+    },
+    "source_files": [
+      "src/Solver/CCoupledNullSpace.cls",
+      "src/Solver/CCoupledGaugeEquations.cls",
+      "tests/CCoupledGaugeTestSystem.cls",
+      "tests/modTestCoupledGaugeReduction.bas"
+    ],
+    "whole_goal_completed": false
+  },
   "guided_integration": {
     "all_saved_states_checked_at_all3_stations_with_native_ASD_and_independent_steel": true,
     "all_started_processes_terminal": true,
@@ -45653,7 +45855,7 @@
     "root": "Solve1454ASDPostPeakSteel_20261129",
     "terminal": false
   },
-  "last_checkpoint_outcome": "progress: exact gauge elimination reduces native corrector61to53 without changing equilibrium; two local fields lambda4.35464/4.35466 fully verified against primary ASD at all442C+20steel times3stations and original60equations/6forces.918history+18trial tangent/stress pairs exact. No new VBA, no cold search, no confirmed Qy capacity; stricter100fold diagnostic unmet, static full whitening rejected.",
+  "last_checkpoint_outcome": "progress: generic QR/nullspace and gauge-equation classes compiled and natively tested in Excel; synthetic and actual Qy61to53 algebra independently exact; new explicit ASD corrector solves autonomous89in2.709s/8iterations and local102in1.656s/4iterations, both fully primary verified. NMT numeric packets exact. Fixed missing16byte test-history signature; original bad-input90s timeout not a solver benchmark. Autonomous102at3e-5unresolved in7.873s/30iterations; no cold/confirmed capacity or default adoption.",
   "late_steel_VBA_archive": {
     "archive_parts": [
       {
@@ -51952,9 +52154,10 @@
     "unique_payloads": 963
   },
   "next_actions": [
-    "Implement exact gauge elimination in isolated VBA using existing geometry operators and linear system with generic dimension/rank/zero-gauge-block/load checks. Verify full-field reconstruction, original60equations and6forces. Then frozen Qy,NMT regression,cold Qy/Qx; no production defaults until verified.",
-    "Use current physical equilibrium tolerance;100fold stricter native target was diagnostic only. Keep Qy capacity unconfirmed. Do not repeat failed static whitening or noEcho; query primary API in bounded fresh sequential processes with memory guards.",
-    "Full original scope remains: all six loads,all explicit/Auto/All6 paths,Qsigns,NMTQ;ASD then CDP;arbitrary geometry/automatic quadrature/Config B-splines;universal transverse reinforcement;production steel gain<=1percent;actual diagrams,Results/statuses/CAD3D;old cracking/stability fallback;experiments/solid controls,saved literature;source/build/main book/dump integration,separately authorized full acceptance,10s full user-run target."
+    "Connect checked exact gauge corrector to existing adaptive step selection and test automatic continuation from Qy102 with no future seed/control. Failed single3e-5step is about3.5times previously accepted8.5265e-6; validate smaller-step recovery and full native gates without resetting material history. Preserve failed larger step as evidence; do not claim it is a physical limit.",
+    "Keep Gate1569/Gate1574 saved book D4F121C713FE49D57BF64FAAD0E28EF441B28CDD8413E1F65DB943F54C8A838E as explicit experimental ASD corrector, default disabled. All297components source-checked;2algebrafixtures,2fullfields primary-verified;NMT packets exact. Then cold Qy/Qx and all prior confirmed loads before general adoption. Main book/dump unchanged; no full product acceptance.",
+    "Validate binary history magic and complete dimensions before new Excel processes. Original Gate1569Case03timeout came from missing NDMMAINHIST00003; corrected same inputs solve1.656s. VBE identifier case conflict in Gate1567 and incomplete Gate1572 preparation retained. No old failure or benchmark is silently reclassified as a solver result.",
+    "Full original scope remains: all6loads/all explicit-Auto-All6 paths/Qsigns/NMTQ;ASD then CDP;arbitrary geometry/automatic quadrature/Config B-splines;universal transverse reinforcement;production steel gain<=1percent;actual diagrams,Results/statuses/CAD3D;old cracks/stability;experiments/solid controls,saved literature;source/build/main book/dump integration,separately authorized full acceptance,10s full user-run target."
   ],
   "next_checks": [
     "Control material-history step accuracy before the torsion peak; strict lambda tolerance retained",

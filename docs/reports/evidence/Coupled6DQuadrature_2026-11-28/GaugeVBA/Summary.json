@@ -1,0 +1,190 @@
+{
+  "NMT_numeric_packets_exact": {
+    "MainCapacity.Operators.csv": true,
+    "MainCapacity.bin_except_elapsed": true,
+    "MainCapacityHistory.bin": true,
+    "MaterialLimit.bin": true
+  },
+  "Qy_capacity_still_uncompleted": true,
+  "adaptive_step_not_yet_integrated_with_gauge_corrector": true,
+  "algebra_verification": {
+    "no_material_capacity_claim": true,
+    "numerical_algebra_only": true,
+    "records": [
+      {
+        "Qy_full_linear_residual": null,
+        "all_original_equations_reconstructed": true,
+        "analytic_central_difference_relative_error": 4.2584051248347604e-12,
+        "fixture": "Synthetic",
+        "full_size": 11,
+        "independent_NumPy_checks_passed": true,
+        "normalized_gauge_error": 1.457262189658244e-18,
+        "reduced_size": 7
+      },
+      {
+        "Qy_full_linear_residual": 9.962787973077925e-15,
+        "all_original_equations_reconstructed": true,
+        "analytic_central_difference_relative_error": 9.195480257096064e-13,
+        "fixture": "Qy",
+        "full_size": 61,
+        "independent_NumPy_checks_passed": true,
+        "normalized_gauge_error": 3.7617182941737856e-19,
+        "reduced_size": 53
+      }
+    ],
+    "whole_goal_completed": false
+  },
+  "all_started_processes_terminal": true,
+  "archive_roots": [
+    "Gate1567ASDGaugeReduction_20261129",
+    "Gate1568ASDGaugeReductionCaseFix_20261129",
+    "Gate1569ASDGaugeRecovery_20261129",
+    "Verify1570ASDGaugeRecovery89_20261129",
+    "Gate1572ASDGaugeTangent102_20261129",
+    "Gate1574ASDGaugeHistoryFix_20261129",
+    "Verify1575ASDGaugeHistoryFix_20261129"
+  ],
+  "autonomous102_large_step_unresolved": true,
+  "autonomous102_step3e_5_exceeds_previous8_5265e_6": true,
+  "bad_input_timeout_not_a_solver_benchmark": true,
+  "class_name_collision_rejected_and_fixed": {
+    "affected_component": "CCoupledElasticState",
+    "cause": "VBE recased existing GAUGES constant after test introduced local gauges identifier; source check rejected; fixed test identifier and rebuilt from clean parent",
+    "followup": "Gate1568ASDGaugeReductionCaseFix_20261129",
+    "no_algebra_or_material_tests_started": true,
+    "not_a_solver_failure": true,
+    "own_compiler_Excel_absent": true
+  },
+  "history_signature_fix": {
+    "corrected_bytes_SHA256": "FCC22E2C7AA841BDEF23EA7A01B0BF615BA850437E20C7D754A264D2C2EC6C06",
+    "exactly16_missing_bytes_restored": true,
+    "no_solver_or_material_change": true,
+    "original_bad_bytes_SHA256": "4C6685DA5341A90F72702ECAEA81A001921AB290E7F246E671DBB5A41B6BE91B",
+    "original_bad_source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1569ASDGaugeRecovery_20261129\\Case03",
+    "previous_timeout_not_a_solver_benchmark": true,
+    "signature_hex": "4e444d4d41494e484953543030303033",
+    "states_validated": 102
+  },
+  "no_full_product_acceptance": true,
+  "no_new_cold_capacity_search": true,
+  "nonlinear_records": [
+    {
+      "case": "Case02",
+      "evaluations": 1,
+      "exact_gauge_reduction_exercised": false,
+      "iterations": 0,
+      "lambda_value": 4.30360020491377,
+      "root": "Gate1569ASDGaugeRecovery_20261129",
+      "seconds": 0.201171875,
+      "solved": true
+    },
+    {
+      "case": "Case01",
+      "evaluations": 33,
+      "exact_gauge_reduction_exercised": true,
+      "iterations": 8,
+      "lambda_value": 4.28265618567131,
+      "root": "Gate1569ASDGaugeRecovery_20261129",
+      "seconds": 2.708984375,
+      "solved": true
+    },
+    {
+      "case": "Case01",
+      "evaluations": 19,
+      "exact_gauge_reduction_exercised": true,
+      "iterations": 4,
+      "lambda_value": 4.33327607459795,
+      "root": "Gate1574ASDGaugeHistoryFix_20261129",
+      "seconds": 1.65625,
+      "solved": true
+    },
+    {
+      "case": "Case02",
+      "evaluations": 112,
+      "exact_gauge_reduction_exercised": true,
+      "iterations": 30,
+      "lambda_value": 0.0,
+      "root": "Gate1574ASDGaugeHistoryFix_20261129",
+      "seconds": 7.873046875,
+      "solved": false
+    }
+  ],
+  "original_bad_input_timeout_retained": true,
+  "primary_material_fields": [
+    {
+      "VBA_seconds": 2.708984375,
+      "VBA_solved": true,
+      "all442_concrete_points_all20_steel_all3_stations_checked": true,
+      "all60_equations_and_six_forces_verified": true,
+      "autonomous_control_and_seed": true,
+      "bound_MPa": 0.0029551041237808715,
+      "capacity_confirmed": false,
+      "corrector_maximum_iterations": 30,
+      "equivalent_compression_utilization": 0.18290875786133381,
+      "errors_MPa": [
+        0.002759568301075044,
+        6.5052130349130266e-15,
+        0.0011189535334939144,
+        9.235276637181711e-05
+      ],
+      "exact_gauge_corrector": true,
+      "lambda_value": 4.282656185671305,
+      "native_VBA_resultant_difference_MPa": 2.554819495870221e-10,
+      "no_trial_committed": true,
+      "positive_spatial_advance": true,
+      "prefix_states": 89,
+      "steel_utilization": 0.5419714748278167,
+      "whole_goal_completed": false
+    },
+    {
+      "VBA_seconds": 1.65625,
+      "VBA_solved": true,
+      "all442_concrete_points_all20_steel_all3_stations_checked": true,
+      "all60_equations_and_six_forces_verified": true,
+      "autonomous_control_and_seed": false,
+      "bound_MPa": 0.0029888507163986335,
+      "capacity_confirmed": false,
+      "corrector_maximum_iterations": 30,
+      "equivalent_compression_utilization": 0.18575817153480165,
+      "errors_MPa": [
+        0.001752829990153703,
+        6.505213034913027e-14,
+        0.0008519613934690605,
+        0.0002641329631056233
+      ],
+      "exact_gauge_corrector": true,
+      "lambda_value": 4.333276074597948,
+      "native_VBA_resultant_difference_MPa": 3.111987484890242e-10,
+      "no_trial_committed": true,
+      "positive_spatial_advance": true,
+      "prefix_states": 102,
+      "steel_utilization": 0.5429239725795091,
+      "whole_goal_completed": false
+    }
+  ],
+  "production_defaults_unchanged": true,
+  "public_SHA256": {
+    "workbook/output/RC_Section_NDM.xlsm": "1E6443C2CFDD0058FE5EA559D1D45A8E94CC5199A3ADE69149A06CD4265D8559",
+    "workbook/output/VBA_All_Code.txt": "00A1EA20420C1D01CFADB2CB9C090C1D5FC2F00239109987C0DCD5FBF63827A2"
+  },
+  "saved_book_source_proof": {
+    "actual_components": 297,
+    "changed_components": [
+      "CCoupledGaugeEquations",
+      "CCoupledNewtonSolver",
+      "modTestSelectableMaterialCore"
+    ],
+    "no_full_product_acceptance": true,
+    "own_compiler_Excel_absent": true,
+    "saved_book_sha256": "D4F121C713FE49D57BF64FAAD0E28EF441B28CDD8413E1F65DB943F54C8A838E",
+    "unchanged_components_exact": 294,
+    "whole_goal_completed": false
+  },
+  "source_files": [
+    "src/Solver/CCoupledNullSpace.cls",
+    "src/Solver/CCoupledGaugeEquations.cls",
+    "tests/CCoupledGaugeTestSystem.cls",
+    "tests/modTestCoupledGaugeReduction.bas"
+  ],
+  "whole_goal_completed": false
+}
