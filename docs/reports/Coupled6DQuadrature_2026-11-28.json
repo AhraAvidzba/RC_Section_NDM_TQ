@@ -35856,6 +35856,1896 @@
     "raw_archive_bytes": 7569075,
     "unique_payloads": 857
   },
+  "boundary_target_archive": {
+    "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/BoundaryTarget/Files.json",
+    "manifest_SHA256": "4BDBDB58981F63704F9B34AC545618A3F74398A9F4C7ECA2A134ADA6774EE5BD",
+    "verification": {
+      "all_direct_and_inherited_payloads_SHA256_verified": true,
+      "candidate_patch_SHA256_verified": true,
+      "distinct_books_CRC_verified": 3,
+      "no_files_modified": true,
+      "parent_manifests_verified": 1,
+      "unique_payloads": 1403
+    }
+  },
+  "boundary_target_checkpoint": {
+    "Qx225_first_branch_comparison": {
+      "first_failed_branch_not_resolved_by_boundary_reduction": true,
+      "maximum_lambda_difference": 4.71467309637319e-12,
+      "maximum_tensor_component_strain_difference": 3.059428826858644e-15,
+      "same46state_count": true
+    },
+    "actual_operator_counts": [
+      {
+        "case": "DenseNMT",
+        "concrete": 367,
+        "total": 387
+      },
+      {
+        "case": "Target32Qx100",
+        "concrete": 132,
+        "total": 152
+      },
+      {
+        "case": "Target64Qx100",
+        "concrete": 164,
+        "total": 184
+      }
+    ],
+    "all_numerical_and_compiler_workers_sequential": true,
+    "all_started_workers_terminal": true,
+    "arbitrary_geometry_material_extrema_accuracy_and_minimum_default_not_yet_qualified": true,
+    "archive_roots": [
+      "Feature1658ASDBoundaryTarget_20261129",
+      "Gate1662ASDBoundaryCapture_20261129",
+      "Probe1665ASDBoundary64Followup_20261129",
+      "Verify1659ASDBoundaryDenseNMT_20261129",
+      "Verify1660ASDBoundary32Full342_20261129",
+      "Verify1661ASDBoundary64Full342_20261129",
+      "Verify1663ASDActualBoundary32Full342_20261129",
+      "Verify1664ASDActualBoundary64Full342_20261129",
+      "Verify1666ASDBoundary64NMTFull342_20261129",
+      "Verify1667ASDBoundary64Qx225Full342_20261129",
+      "Verify1668ASDBoundary64Q225Retry_20261129"
+    ],
+    "benchmarks": [
+      {
+        "boundary_points": 32,
+        "isolated_seconds": 148.54806499999998,
+        "observed_time_reduction_percent": 14.774957854921865,
+        "peak_lambda": 3.2839244771524343,
+        "previous_dense342_seconds": 174.3009581
+      },
+      {
+        "boundary_points": 64,
+        "isolated_seconds": 116.96506959999999,
+        "observed_time_reduction_percent": 32.894763818283344,
+        "peak_lambda": 3.283924477152429,
+        "previous_dense342_seconds": 174.3009581
+      }
+    ],
+    "boundary_points_all_have_zero_force_weight": true,
+    "capture_source_proof": {
+      "actual_components": 293,
+      "changed_components": [
+        "modTestASDFixtureOperators",
+        "modTestSelectableMaterialCore"
+      ],
+      "no_full_product_acceptance": true,
+      "own_compiler_Excel_absent": true,
+      "saved_book_sha256": "AB600967336341B11B8BA9752B0A161562345B70C13EF270379F414A891CF514",
+      "unchanged_components_exact": 291,
+      "whole_goal_completed": false
+    },
+    "closures": {
+      "Feature1658ASDBoundaryTarget_20261129": {
+        "AllOwnExcelAbsent": true,
+        "Completed": [
+          {
+            "Case": "DenseNMT",
+            "HarnessFailure": null,
+            "HarnessSeconds": 16.6340096,
+            "Lambda": 5.202121907483978,
+            "MaximumSeconds": 120,
+            "OwnExcelAbsent": true,
+            "Status": "OK"
+          },
+          {
+            "Case": "Target32Qx100",
+            "HarnessFailure": null,
+            "HarnessSeconds": 148.54806499999998,
+            "Lambda": 3.2839244771524343,
+            "MaximumSeconds": 240,
+            "OwnExcelAbsent": true,
+            "Status": "OK"
+          },
+          {
+            "Case": "Target64Qx100",
+            "HarnessFailure": null,
+            "HarnessSeconds": 116.96506959999999,
+            "Lambda": 3.283924477152429,
+            "MaximumSeconds": 240,
+            "OwnExcelAbsent": true,
+            "Status": "OK"
+          }
+        ],
+        "DenseModeRemainsSuccessful": true,
+        "NoFullProductAcceptance": true,
+        "Stage": "TERMINAL"
+      },
+      "Gate1662ASDBoundaryCapture_20261129": {
+        "AllOwnExcelAbsent": true,
+        "Completed": [
+          {
+            "ActualConcretePoints": 367,
+            "ActualTotalPoints": 387,
+            "Case": "DenseNMT",
+            "NoEquilibriumSolved": true,
+            "OwnExcelAbsent": true
+          },
+          {
+            "ActualConcretePoints": 132,
+            "ActualTotalPoints": 152,
+            "Case": "Target32Qx100",
+            "NoEquilibriumSolved": true,
+            "OwnExcelAbsent": true
+          },
+          {
+            "ActualConcretePoints": 164,
+            "ActualTotalPoints": 184,
+            "Case": "Target64Qx100",
+            "NoEquilibriumSolved": true,
+            "OwnExcelAbsent": true
+          }
+        ],
+        "NoNewCapacitySearch": true,
+        "Stage": "TERMINAL"
+      },
+      "Probe1665ASDBoundary64Followup_20261129": {
+        "AllOwnExcelAbsent": true,
+        "Completed": [
+          {
+            "Case": "Target64NMT",
+            "HarnessFailure": null,
+            "HarnessSeconds": 14.7287048,
+            "Lambda": 5.202121907483978,
+            "MaximumSeconds": 120,
+            "OwnExcelAbsent": true,
+            "Status": "OK"
+          },
+          {
+            "Case": "Target64Qx225",
+            "HarnessFailure": null,
+            "HarnessSeconds": 300.5984163,
+            "Lambda": null,
+            "MaximumSeconds": 300,
+            "OwnExcelAbsent": true,
+            "Status": "TIMEOUT300"
+          }
+        ],
+        "NMTModeRemainsSuccessful": true,
+        "NoFullProductAcceptance": true,
+        "Stage": "TERMINAL"
+      }
+    },
+    "dense_NMT_packets_exact_except_elapsed": {
+      "MainCapacity.Operators.csv": true,
+      "MainCapacity.bin": true,
+      "MainCapacityHistory.bin": true,
+      "MaterialLimit.bin": true
+    },
+    "force_grid_materials_and_acceptance_unchanged": true,
+    "kernel_source_proof": {
+      "actual_components": 293,
+      "changed_components": [
+        "CCoupledDiscretization",
+        "CCoupledElasticState",
+        "CCoupledSectionAnalysis",
+        "CCoupledSectionQuadrature",
+        "modTestCoupledQuadrature",
+        "modTestSelectableMaterialCore"
+      ],
+      "no_full_product_acceptance": true,
+      "own_compiler_Excel_absent": true,
+      "saved_book_sha256": "55DE3A18C8755909795A2771BCD63F97E77745CA5BB103CA07E4D828D1A3811B",
+      "unchanged_components_exact": 287,
+      "whole_goal_completed": false
+    },
+    "metadata_reconciliation": {
+      "all_expected_actual_counts_verified": true,
+      "all_working_components_byte_exact": true,
+      "no_capacity_search_repeated": true,
+      "no_original_data_overwritten": true,
+      "records": [
+        {
+          "case": "DenseNMT",
+          "correction": {
+            "actual_concrete_points": 367,
+            "actual_total_points": 387,
+            "all_original_files_preserved": true,
+            "changes": [],
+            "displacement_fields_loads_criteria_times_and_result_packets_unchanged": true,
+            "no_new_equilibrium_solved": true,
+            "original_recorded_concrete_points": 367,
+            "original_recorded_total_points": 387,
+            "source_root": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Feature1658ASDBoundaryTarget_20261129\\DenseNMT"
+          }
+        },
+        {
+          "case": "Target32Qx100",
+          "correction": {
+            "actual_concrete_points": 132,
+            "actual_total_points": 152,
+            "all_original_files_preserved": true,
+            "changes": [
+              {
+                "corrected_sha256": "12208A3675256268926B8254187A5703A9B85DCF9458EE34E4F96CC9EF30653E",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "BC011CDADEF14E742F428C6A7983E5F7312BF94CA301D7EAC3AA30A49A277227",
+                "path": "MainCapacity.Operators.csv"
+              },
+              {
+                "corrected_sha256": "28D5EC321BBB938B3C68B846328BAA8832B79F9A7AA6979EB6511FF67C757E91",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "98EB0231B1C7994200E71BAAE15100ED66234B49A28FFD2B20A531DBAF57A2AE",
+                "path": "MainCapacityHistory.bin"
+              },
+              {
+                "corrected_sha256": "3C765297B296E270535EDE8FAB75CD445DB30F9EE7A283189FA990A53730D301",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "7D8CDBCC2C5232BB069A7E34DC49002273D69FA142764949474A6D9F6F5CAADE",
+                "path": "MainCapacityHistory.bin.Accepted.000001.bin"
+              },
+              {
+                "corrected_sha256": "836AFD1A66FE990F0F769F3C1CBDC4C4B4D8000AB5BB8BCABBB3BAA086957E08",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "4222D3DC89659B63AD444BED09807ADAB189C1188DBFDAA88B861297F6E54739",
+                "path": "MainCapacityHistory.bin.Accepted.000002.bin"
+              },
+              {
+                "corrected_sha256": "D636C0325BE01FEAE44575240CFF70BB67BF0E7D6B92AC73E1C5E29C9BD609DF",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "84A2962EFEF4781AF2E147630DB23648F932ABC150DDAFFF3539455F37738B7E",
+                "path": "MainCapacityHistory.bin.Accepted.000003.bin"
+              },
+              {
+                "corrected_sha256": "B0862BAF249605C017582870A90061ED296E64903582E6324C6D3F0EDADE5EA0",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "D66F1F28FBFFB084B5DCA0A11B6F80FD35F53EA481C84A44B05098822B11B5EE",
+                "path": "MainCapacityHistory.bin.Accepted.000004.bin"
+              },
+              {
+                "corrected_sha256": "B0862BAF249605C017582870A90061ED296E64903582E6324C6D3F0EDADE5EA0",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "D66F1F28FBFFB084B5DCA0A11B6F80FD35F53EA481C84A44B05098822B11B5EE",
+                "path": "MainCapacityHistory.bin.Accepted.000005.bin"
+              },
+              {
+                "corrected_sha256": "EE0ACE4FFEF756CE0455DF0F9B6F14F50A5E87405DE05E5DD24E1ECEEDCC54DC",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "D8514528F0E853E87BBB1FF7E4018FB83CEC3BCCCE7F0591E1AD23EDEE257A64",
+                "path": "MainCapacityHistory.bin.Accepted.000006.bin"
+              },
+              {
+                "corrected_sha256": "9545919D9245F40D1DD0904C0CEBBE405B17AFC672FDB6029C60E57F449E3172",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "8F70912384F394D086D68FF7A908302CDCADECF4117A99E351629A57F952E734",
+                "path": "MainCapacityHistory.bin.Accepted.000007.bin"
+              },
+              {
+                "corrected_sha256": "B885B60922F3CB71A3255A29BB31438768C494C1DE7443CA234FD480A82C1D04",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "6A0665B4312466229E096AC9866EB70EE3D8CFB30E3BC50D1D339A362DA01F32",
+                "path": "MainCapacityHistory.bin.Accepted.000008.bin"
+              },
+              {
+                "corrected_sha256": "31AFAB03E909167910604A2492427EC15AA0B6365B5AE247E0275209C2515DCD",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "F6F30A55C1D71DB4985CBA6331C22891B8573BA93BB6EBA8A6968C2443F216E4",
+                "path": "MainCapacityHistory.bin.Accepted.000009.bin"
+              },
+              {
+                "corrected_sha256": "9936B19EDA3457EE2BA928DBB20F4DD7F11DFA012CBADAA02C4279808DD4DFDD",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "DD7A426FDDA5897D0AF6485BE942BE935D2C3D53E8BDA4CCA87869DD21925B1A",
+                "path": "MainCapacityHistory.bin.Accepted.000010.bin"
+              },
+              {
+                "corrected_sha256": "080ADCCDAA81193409C59C26C53E98E4D04E1740CC20FD383E3B34390BE1DE70",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "AE2C79FDE802C396A31CBE79A6EC02B16C8FB049309452199194081E9AD8B9D0",
+                "path": "MainCapacityHistory.bin.Accepted.000011.bin"
+              },
+              {
+                "corrected_sha256": "080ADCCDAA81193409C59C26C53E98E4D04E1740CC20FD383E3B34390BE1DE70",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "AE2C79FDE802C396A31CBE79A6EC02B16C8FB049309452199194081E9AD8B9D0",
+                "path": "MainCapacityHistory.bin.Accepted.000012.bin"
+              },
+              {
+                "corrected_sha256": "080ADCCDAA81193409C59C26C53E98E4D04E1740CC20FD383E3B34390BE1DE70",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "AE2C79FDE802C396A31CBE79A6EC02B16C8FB049309452199194081E9AD8B9D0",
+                "path": "MainCapacityHistory.bin.Accepted.000013.bin"
+              },
+              {
+                "corrected_sha256": "080ADCCDAA81193409C59C26C53E98E4D04E1740CC20FD383E3B34390BE1DE70",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "AE2C79FDE802C396A31CBE79A6EC02B16C8FB049309452199194081E9AD8B9D0",
+                "path": "MainCapacityHistory.bin.Accepted.000014.bin"
+              },
+              {
+                "corrected_sha256": "080ADCCDAA81193409C59C26C53E98E4D04E1740CC20FD383E3B34390BE1DE70",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "AE2C79FDE802C396A31CBE79A6EC02B16C8FB049309452199194081E9AD8B9D0",
+                "path": "MainCapacityHistory.bin.Accepted.000015.bin"
+              },
+              {
+                "corrected_sha256": "080ADCCDAA81193409C59C26C53E98E4D04E1740CC20FD383E3B34390BE1DE70",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "AE2C79FDE802C396A31CBE79A6EC02B16C8FB049309452199194081E9AD8B9D0",
+                "path": "MainCapacityHistory.bin.Accepted.000016.bin"
+              },
+              {
+                "corrected_sha256": "080ADCCDAA81193409C59C26C53E98E4D04E1740CC20FD383E3B34390BE1DE70",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "AE2C79FDE802C396A31CBE79A6EC02B16C8FB049309452199194081E9AD8B9D0",
+                "path": "MainCapacityHistory.bin.Accepted.000017.bin"
+              },
+              {
+                "corrected_sha256": "080ADCCDAA81193409C59C26C53E98E4D04E1740CC20FD383E3B34390BE1DE70",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "AE2C79FDE802C396A31CBE79A6EC02B16C8FB049309452199194081E9AD8B9D0",
+                "path": "MainCapacityHistory.bin.Accepted.000018.bin"
+              },
+              {
+                "corrected_sha256": "080ADCCDAA81193409C59C26C53E98E4D04E1740CC20FD383E3B34390BE1DE70",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "AE2C79FDE802C396A31CBE79A6EC02B16C8FB049309452199194081E9AD8B9D0",
+                "path": "MainCapacityHistory.bin.Accepted.000019.bin"
+              },
+              {
+                "corrected_sha256": "080ADCCDAA81193409C59C26C53E98E4D04E1740CC20FD383E3B34390BE1DE70",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "AE2C79FDE802C396A31CBE79A6EC02B16C8FB049309452199194081E9AD8B9D0",
+                "path": "MainCapacityHistory.bin.Accepted.000020.bin"
+              },
+              {
+                "corrected_sha256": "080ADCCDAA81193409C59C26C53E98E4D04E1740CC20FD383E3B34390BE1DE70",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "AE2C79FDE802C396A31CBE79A6EC02B16C8FB049309452199194081E9AD8B9D0",
+                "path": "MainCapacityHistory.bin.Accepted.000021.bin"
+              },
+              {
+                "corrected_sha256": "080ADCCDAA81193409C59C26C53E98E4D04E1740CC20FD383E3B34390BE1DE70",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "AE2C79FDE802C396A31CBE79A6EC02B16C8FB049309452199194081E9AD8B9D0",
+                "path": "MainCapacityHistory.bin.Accepted.000022.bin"
+              },
+              {
+                "corrected_sha256": "080ADCCDAA81193409C59C26C53E98E4D04E1740CC20FD383E3B34390BE1DE70",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "AE2C79FDE802C396A31CBE79A6EC02B16C8FB049309452199194081E9AD8B9D0",
+                "path": "MainCapacityHistory.bin.Accepted.000023.bin"
+              },
+              {
+                "corrected_sha256": "080ADCCDAA81193409C59C26C53E98E4D04E1740CC20FD383E3B34390BE1DE70",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "AE2C79FDE802C396A31CBE79A6EC02B16C8FB049309452199194081E9AD8B9D0",
+                "path": "MainCapacityHistory.bin.Accepted.000024.bin"
+              },
+              {
+                "corrected_sha256": "080ADCCDAA81193409C59C26C53E98E4D04E1740CC20FD383E3B34390BE1DE70",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "AE2C79FDE802C396A31CBE79A6EC02B16C8FB049309452199194081E9AD8B9D0",
+                "path": "MainCapacityHistory.bin.Accepted.000025.bin"
+              },
+              {
+                "corrected_sha256": "080ADCCDAA81193409C59C26C53E98E4D04E1740CC20FD383E3B34390BE1DE70",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "AE2C79FDE802C396A31CBE79A6EC02B16C8FB049309452199194081E9AD8B9D0",
+                "path": "MainCapacityHistory.bin.Accepted.000026.bin"
+              },
+              {
+                "corrected_sha256": "080ADCCDAA81193409C59C26C53E98E4D04E1740CC20FD383E3B34390BE1DE70",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "AE2C79FDE802C396A31CBE79A6EC02B16C8FB049309452199194081E9AD8B9D0",
+                "path": "MainCapacityHistory.bin.Accepted.000027.bin"
+              },
+              {
+                "corrected_sha256": "080ADCCDAA81193409C59C26C53E98E4D04E1740CC20FD383E3B34390BE1DE70",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "AE2C79FDE802C396A31CBE79A6EC02B16C8FB049309452199194081E9AD8B9D0",
+                "path": "MainCapacityHistory.bin.Accepted.000028.bin"
+              },
+              {
+                "corrected_sha256": "080ADCCDAA81193409C59C26C53E98E4D04E1740CC20FD383E3B34390BE1DE70",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "AE2C79FDE802C396A31CBE79A6EC02B16C8FB049309452199194081E9AD8B9D0",
+                "path": "MainCapacityHistory.bin.Accepted.000029.bin"
+              },
+              {
+                "corrected_sha256": "080ADCCDAA81193409C59C26C53E98E4D04E1740CC20FD383E3B34390BE1DE70",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "AE2C79FDE802C396A31CBE79A6EC02B16C8FB049309452199194081E9AD8B9D0",
+                "path": "MainCapacityHistory.bin.Accepted.000030.bin"
+              },
+              {
+                "corrected_sha256": "080ADCCDAA81193409C59C26C53E98E4D04E1740CC20FD383E3B34390BE1DE70",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "AE2C79FDE802C396A31CBE79A6EC02B16C8FB049309452199194081E9AD8B9D0",
+                "path": "MainCapacityHistory.bin.Accepted.000031.bin"
+              },
+              {
+                "corrected_sha256": "9966AC2F8EB41BDE356B9F4D5059E741E90CE1D8AAB2A35E86747D9324E8C460",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "C2112362E2485490ABE2F66AB9A4A7C938A655B47CC1407F5CB1EF3FAF8E43FA",
+                "path": "MainCapacityHistory.bin.Accepted.000032.bin"
+              },
+              {
+                "corrected_sha256": "61DDC418DF43893A5A129D4F22426CC45DFEE18BD52A8C10AB7AB1F0957BDCB1",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "8763CE51BDD46C31C31181BB5101D700F902AB82F0BC6BBB1D85966EBE4EE8C3",
+                "path": "MainCapacityHistory.bin.Accepted.000033.bin"
+              },
+              {
+                "corrected_sha256": "4827702FEF47EF8DCDCF889F541EE0DF3B2ACA24E2D94F25C1146FD8A32FCA14",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "220AA4BA750E9E4B809AE519E5ACBDC8FEE3C930C652AF54EAE458C108A44905",
+                "path": "MainCapacityHistory.bin.Accepted.000034.bin"
+              },
+              {
+                "corrected_sha256": "8F4E3312232FD4037637C0AF47155AC9F93FCE0B5A465DD3EC74F75ECD0107FC",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "2D89ED0A209EA9942CB5538555B87E9569998FA73B18EF98C287E5BC04AC2B03",
+                "path": "MainCapacityHistory.bin.Accepted.000035.bin"
+              },
+              {
+                "corrected_sha256": "D6E3B2CB35594B541F6B5B7A0DA16AA40F52762B0ACA96EBB4D05CB6CB86FCB4",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "11405BDD26A73875FCBBB69048C7E6866173AB447B58738F5288AC981AEC883A",
+                "path": "MainCapacityHistory.bin.Accepted.000036.bin"
+              },
+              {
+                "corrected_sha256": "7F885D1079A7E612CA747391100E0ECA3553E9EFDD5850AD98F4CB009DC7BD39",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "9CC0B4068F2F01C09256B37B6A8CFD203671D26C0A81EDF019989E0208985DDA",
+                "path": "MainCapacityHistory.bin.Accepted.000037.bin"
+              },
+              {
+                "corrected_sha256": "9918A7F8670F8F4BDA59A41DCB19AC62D1C4932AD057BB3B72CACDF62B2B9195",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "C465E76C2C34C3C92C108C6AE6C5C515330BEE5EE3CE79CEFF3DDD28C491B040",
+                "path": "MainCapacityHistory.bin.Accepted.000038.bin"
+              },
+              {
+                "corrected_sha256": "9C888F8B2CB1495F3FC16709AE96F50DFDAF2AC472403E33D80596599D2AE96A",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "5D9A758A1CD6D17CCDC807522AC26431AAE345837CBE52CDE472EE04B2877153",
+                "path": "MainCapacityHistory.bin.Accepted.000039.bin"
+              },
+              {
+                "corrected_sha256": "7918C2ECCC7C99B20B236421DD5D9A51B9DB54475D29E60D3029EC62020DC8AA",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "0D27933B8F452043750842321F0DA2E7C6B7151D11A4A6FF9BFCE2E04809A565",
+                "path": "MainCapacityHistory.bin.Accepted.000040.bin"
+              },
+              {
+                "corrected_sha256": "7D437517AF3D67453248F9A8C5C467B74A7F5CEC3866E082A5564CCFAE7AE16D",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "157DD477235ACE00531F3BE13A7139FCEE580E26EE4380109044BCFB10EDDB93",
+                "path": "MainCapacityHistory.bin.Accepted.000041.bin"
+              },
+              {
+                "corrected_sha256": "F7719CFFFA0F9BEAEC18506E2409F8A1C33A9B7F7CDB46E1F364A76F1725B6CA",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "E1031260FDAAE5D1D509FB730B42FB706FE43DA258813636D8CFEED8A87EB019",
+                "path": "MainCapacityHistory.bin.Accepted.000042.bin"
+              },
+              {
+                "corrected_sha256": "09F1011145B7967A89ED86E29DE9886E024F8F3CA96844DBD97CE6FEFB4519BE",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "88E2498AE2F6AC9253BE4BA81AC058C7B00318CE043DC475B6685C996CBAC46A",
+                "path": "MainCapacityHistory.bin.Accepted.000043.bin"
+              },
+              {
+                "corrected_sha256": "B618D572547BE476978756E155EF5C1229F0BBB85D3C12C4C5BABE31AF1E95E0",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "B081057D450C9688462F88A6DF3E4E022A9EFD90659D821672E2ADA55812F181",
+                "path": "MainCapacityHistory.bin.Accepted.000044.bin"
+              },
+              {
+                "corrected_sha256": "7E3BD22F9E2F076355AE9CA0B980256D11A61AECFC084274CAE762F518AC94B6",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "1C52CCF54DC1EC10303C36BAFD52271D587E17F0DF9E6F233378537FCE585664",
+                "path": "MainCapacityHistory.bin.Accepted.000045.bin"
+              },
+              {
+                "corrected_sha256": "5A6E6BDD7DC623B1B499C640D5CF446BF53482A7FA10C22CD6A14E31861042F3",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "4D84E70420D868DFE41E02058C287080E0531D7A771440E909C5F29189705C83",
+                "path": "MainCapacityHistory.bin.Accepted.000046.bin"
+              },
+              {
+                "corrected_sha256": "64A47A4E7D88C63CA1DD4D6399CB24171713052C8825D8F32142B8CC8F9846BA",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "016AAF58D31C98D740512999ECD94DE60D6D8334D1E2F337FBF5A806685CC6C6",
+                "path": "MainCapacityHistory.bin.Accepted.000047.bin"
+              },
+              {
+                "corrected_sha256": "E3A6BE8DB2821F366B26F53DFA7DDDB35AE99CAB4980C3AB39424BAA4056BBC1",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "2209A75604F2D29CD287AAC2D3FB9436D4F3125420C2322BA213EFC9BE2BF19A",
+                "path": "MainCapacityHistory.bin.Accepted.000048.bin"
+              },
+              {
+                "corrected_sha256": "3F32CCDBC38C5C42110E2D904BBEECF0C48D66ABC521F99D5BC9401D2E1DD5CD",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "CEFF52747D59201924AB3B71D5EA244ED6A8D966B4B2B81D1E99DD8522818A52",
+                "path": "MainCapacityHistory.bin.Accepted.000049.bin"
+              },
+              {
+                "corrected_sha256": "B435BA7C27CFEF644BF68972179E85B2E00F64CBC669A7F7E58371D45CE18C24",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "BA9A9D73DB5AC7FF21A9BB7F0BD6E90B959E790BC596FB7EE06043D2EB1122DF",
+                "path": "MainCapacityHistory.bin.Accepted.000050.bin"
+              },
+              {
+                "corrected_sha256": "B435BA7C27CFEF644BF68972179E85B2E00F64CBC669A7F7E58371D45CE18C24",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "BA9A9D73DB5AC7FF21A9BB7F0BD6E90B959E790BC596FB7EE06043D2EB1122DF",
+                "path": "MainCapacityHistory.bin.Accepted.000051.bin"
+              },
+              {
+                "corrected_sha256": "B435BA7C27CFEF644BF68972179E85B2E00F64CBC669A7F7E58371D45CE18C24",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "BA9A9D73DB5AC7FF21A9BB7F0BD6E90B959E790BC596FB7EE06043D2EB1122DF",
+                "path": "MainCapacityHistory.bin.Accepted.000052.bin"
+              },
+              {
+                "corrected_sha256": "37CA8B971F9E753F7888155D0089E00231EA21845996FAF82C6755A114950839",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "A107AEABD50FE970A1F64B13B0DF2D8506F322379E7A54B2ED19316F4582E0AD",
+                "path": "MainCapacityHistory.bin.Accepted.000053.bin"
+              },
+              {
+                "corrected_sha256": "37CA8B971F9E753F7888155D0089E00231EA21845996FAF82C6755A114950839",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "A107AEABD50FE970A1F64B13B0DF2D8506F322379E7A54B2ED19316F4582E0AD",
+                "path": "MainCapacityHistory.bin.Accepted.000054.bin"
+              },
+              {
+                "corrected_sha256": "5876F5EC8A111BC5C0F6BD4F6AF450FBC31773B699D4DA5FDD51A41509ADCEF3",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "10AF1A0A883576B0B3F08AA8C38E7B20992513DB99B7AD7118FE543FE0025ADA",
+                "path": "MainCapacityHistory.bin.Accepted.000055.bin"
+              },
+              {
+                "corrected_sha256": "EBC0897D79AE60AE139002D4021FD1F331E03F2EBC209A2378EB385AECD93C51",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "B383003B2848D593BA260EE86528EED0D0814685B07410CA8B3373057C1CAFB1",
+                "path": "MainCapacityHistory.bin.Accepted.000056.bin"
+              },
+              {
+                "corrected_sha256": "CFDACDF71D6F88438CC9D30489E5827E4FC18C880236F99223AE2724E7F7E65D",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "98D07EF21FF9514A4BE12FDBEC8DAB3795D0FDCB635AC6AF4D1A1543195B6922",
+                "path": "MainCapacityHistory.bin.Accepted.000057.bin"
+              },
+              {
+                "corrected_sha256": "CB6A313C02BAC72350DC54F45B800B8037D74DD5FA8D89D00FE8491355F7A77D",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "2F1D2683A493800C446BF783E4C8FCE76C1D4C5A81FD2B27EA6400A9C4F02DB6",
+                "path": "MainCapacityHistory.bin.Accepted.000058.bin"
+              },
+              {
+                "corrected_sha256": "D0DBC5DC88497B5E16EDC4A61B8597F1E19CA28858B2F52C27809342BD390BB9",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "008C497E8BBD6102AADB8306B3B83FBE46DA9708613CC29228AB1CEBFC64F4EF",
+                "path": "MainCapacityHistory.bin.Accepted.000059.bin"
+              },
+              {
+                "corrected_sha256": "CF82D8D97D13BE3AACE6BCCC4AC64FA4316EBD3C3079C8EADD2CF230606A711A",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "D9B04D007A7EA67943173423F592251355681F13622638A524B5EBFE78B4E89C",
+                "path": "MainCapacityHistory.bin.Accepted.000060.bin"
+              },
+              {
+                "corrected_sha256": "CF82D8D97D13BE3AACE6BCCC4AC64FA4316EBD3C3079C8EADD2CF230606A711A",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "D9B04D007A7EA67943173423F592251355681F13622638A524B5EBFE78B4E89C",
+                "path": "MainCapacityHistory.bin.Accepted.000061.bin"
+              },
+              {
+                "corrected_sha256": "CF82D8D97D13BE3AACE6BCCC4AC64FA4316EBD3C3079C8EADD2CF230606A711A",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "D9B04D007A7EA67943173423F592251355681F13622638A524B5EBFE78B4E89C",
+                "path": "MainCapacityHistory.bin.Accepted.000062.bin"
+              },
+              {
+                "corrected_sha256": "9904DAC93424B84C2E5AC4C21E0F9E736DAC8FA8089514CE8E321D1DA6AAE14C",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "86ECEC13B21198FCEB8E1202318578F5C78CF543C2D63A2625E44100A9CCA585",
+                "path": "MainCapacityHistory.bin.Accepted.000063.bin"
+              },
+              {
+                "corrected_sha256": "EECC6AE920631C269DBDB8BEE146F0E274B2FD2272CB03A14934C6297EF25F3C",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "D5497EAD7444B6C6D637E4F40097CE81E2B4D8A6E40B8A31C1FED37C5FF7CB22",
+                "path": "MainCapacityHistory.bin.Accepted.000064.bin"
+              },
+              {
+                "corrected_sha256": "E60D53B7999633ECE5769B387F53EEE515A4853F2CD5BA657291BD9201FEFEE4",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "2F0E587F698ECFD6DCBFD3A11B9901C143B70AD0D0E8F12107BD2BEAA1C8AF87",
+                "path": "MainCapacityHistory.bin.Accepted.000065.bin"
+              },
+              {
+                "corrected_sha256": "B40D2BDB49CE3DD8F71B9E758AB9BB0A99CB9DE68D2DFCA25A35E3383B5BD34D",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "F24C1F94CD022995483E9F049FCFEAA0B3CF8B9CBBCB98B65717812A54C4A0DD",
+                "path": "MainCapacityHistory.bin.Accepted.000066.bin"
+              },
+              {
+                "corrected_sha256": "CC6278DF655A721012EAE4F432A1345F86AABFC1AC9222568AF1DB3F98AAD998",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "271A518BB326503474D32D1C1DED672C2C4E268B8CC881A039AF8865F5A64BFF",
+                "path": "MainCapacityHistory.bin.Accepted.000067.bin"
+              },
+              {
+                "corrected_sha256": "D277E352206DD77F18D808CAC2EA96D78BF7572D1D53A37166CE2D47B4EE39E5",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "FBFAB116002B9690C85E19109098521A70819470BFC9B06FE92F1E269823B47C",
+                "path": "MainCapacityHistory.bin.Accepted.000068.bin"
+              },
+              {
+                "corrected_sha256": "D763736FB144881F92570E337992690F1145E41777034F1A346CAF42D26A640B",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "C87B67C9D831EC043957773D09BF57AB7A3A452A1DE270DFA149155A3698D35A",
+                "path": "MainCapacityHistory.bin.Accepted.000069.bin"
+              },
+              {
+                "corrected_sha256": "87B90B7956D5CD0D3A327F57CFEF3050E99E27E9FECA88D9C591CF9A53D0F255",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "17E11ACE1BAC17A8446C4A5795B49E57F2FEFBBC2A45F2DD8A7CEBB031B3B920",
+                "path": "MainCapacityHistory.bin.Accepted.000070.bin"
+              },
+              {
+                "corrected_sha256": "E8E08756FD5EE98A1B19998572D89535ECD5A51C5B52FA6FB2A30A86B19D1D26",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "17BB1D6F649C8E2ABC6978D65DD3E8496F443FCB95D4F46C9C06CD50FFB00805",
+                "path": "MainCapacityHistory.bin.Accepted.000071.bin"
+              },
+              {
+                "corrected_sha256": "BA1C122B358B7AFBA037E7BF365C2A57F5AA062582E60DA0452FD0E0C1FFCB54",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "83C05097D7311B4F37FE268D949AA20751E48164A5624268E991806924169F01",
+                "path": "MainCapacityHistory.bin.Accepted.000072.bin"
+              },
+              {
+                "corrected_sha256": "8AD01E7779E301290FF9A1E0842D3159C9EDC75667501C1D0474B89FF9092CF7",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "E13B75F054EEF60BB537BA19E1012B9B670C4ABDD2C5A93672BB50D85C8D6EC8",
+                "path": "MainCapacityHistory.bin.Accepted.000073.bin"
+              },
+              {
+                "corrected_sha256": "67DEDCB5DB46BFE1DDFE15EBB31FA67D8D5738D021DBC2E67F6C240AA4C8F466",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "00CDCE4FB1F1619ABBF4187A6A93BD9644352C2C7E98CA39BEC8ED243DCBC359",
+                "path": "MainCapacityHistory.bin.Accepted.000074.bin"
+              },
+              {
+                "corrected_sha256": "FEF64C177268C8092254EE3441FE2C36A5EF637B446A9791F4783752E6985AB8",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "8FE98623351EBC3E693769923E9FFF180CC453F22483F985CF1DCC739896C6F7",
+                "path": "MainCapacityHistory.bin.Accepted.000075.bin"
+              },
+              {
+                "corrected_sha256": "0FB2E0245EC26D6DAE9732208DFD6FD31898857B7700582F239181B2DA0A8ECE",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "6EE362A1B50276415F59B49CDF9AD491A0DAC421C3A93FCAB561E4EC35DDA01B",
+                "path": "MainCapacityHistory.bin.Accepted.000076.bin"
+              },
+              {
+                "corrected_sha256": "059E0E2B9434DE5AD1C9120F1C906FBC53FA5B7683C04EA56741DE9BE5F70D5D",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "D89B96D60EEE4782DC85DFA2D2DA9EDF268799C8DBD301E34DD95CF925FE9C05",
+                "path": "MainCapacityHistory.bin.Accepted.000077.bin"
+              },
+              {
+                "corrected_sha256": "6FA193BFC72BC4A284C8443CDA5C06D9F649B742427967AB95B0E7D9F91595C5",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "835F327DD44419D7A15B3B087AC9D69F133E0EAB833CA9221C71DEA4CD24825D",
+                "path": "MainCapacityHistory.bin.Accepted.000078.bin"
+              },
+              {
+                "corrected_sha256": "6FA193BFC72BC4A284C8443CDA5C06D9F649B742427967AB95B0E7D9F91595C5",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "835F327DD44419D7A15B3B087AC9D69F133E0EAB833CA9221C71DEA4CD24825D",
+                "path": "MainCapacityHistory.bin.Accepted.000079.bin"
+              },
+              {
+                "corrected_sha256": "6FA193BFC72BC4A284C8443CDA5C06D9F649B742427967AB95B0E7D9F91595C5",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "835F327DD44419D7A15B3B087AC9D69F133E0EAB833CA9221C71DEA4CD24825D",
+                "path": "MainCapacityHistory.bin.Accepted.000080.bin"
+              },
+              {
+                "corrected_sha256": "DB9F2777DC948CEDD8B8AB7184F3D92F9F5F2184243B6CC399F28FA61C7D455D",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "D8F431BD158CEBB6B260A4931D358E8250A2ED820DC52B1D93203FE29DB8E569",
+                "path": "MainCapacityHistory.bin.Accepted.000081.bin"
+              },
+              {
+                "corrected_sha256": "DD325B92AB3A92B9B620D558317529CEBEA8C32B90736948DC48DFCE57196089",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "0894E54F0FCCD2FE710347B36455302E61AB8C4A5C6DB6315C4CDC8359D66C3D",
+                "path": "MainCapacityHistory.bin.Accepted.000082.bin"
+              },
+              {
+                "corrected_sha256": "DD325B92AB3A92B9B620D558317529CEBEA8C32B90736948DC48DFCE57196089",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "0894E54F0FCCD2FE710347B36455302E61AB8C4A5C6DB6315C4CDC8359D66C3D",
+                "path": "MainCapacityHistory.bin.Accepted.000083.bin"
+              },
+              {
+                "corrected_sha256": "DD325B92AB3A92B9B620D558317529CEBEA8C32B90736948DC48DFCE57196089",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "0894E54F0FCCD2FE710347B36455302E61AB8C4A5C6DB6315C4CDC8359D66C3D",
+                "path": "MainCapacityHistory.bin.Accepted.000084.bin"
+              },
+              {
+                "corrected_sha256": "531E78A5383BF0DD250D946541BB21BFC0501BB2739F6B71D1DD6D4709CA43D5",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "EDD6A3B1B70A0AA9AFAB09082286CFD9A2C21282234E613B6002EDEE3637D3E0",
+                "path": "MainCapacityHistory.bin.Accepted.000085.bin"
+              },
+              {
+                "corrected_sha256": "63CFD5F79FBF8467A9BCF6D25656825EBC04FF3AF30F252FFC686139102CBD01",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "13EF65527012BC0873950EB132EF590C881053F28A49F3D13EB3067BDD09CF35",
+                "path": "MainCapacityHistory.bin.Accepted.000086.bin"
+              },
+              {
+                "corrected_sha256": "1B9BD582EF9224D66E8A5F8DD07028DBC38CE9C656933A15A27799C30F9A7B5D",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "057A9FF55E87527F1455A6A5E10E150C1BCFFFA54278015CA742E823E52E1EFE",
+                "path": "MainCapacityHistory.bin.Accepted.000087.bin"
+              },
+              {
+                "corrected_sha256": "3D0122C4FCA06236A1D0453CF64F654741A2288E1F4B6BAB72CA0E8C6161F369",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "FE7BED01E2FA6878BB0770509E954FE865B9601656DB68DA92A5C9C7FAE06D89",
+                "path": "MainCapacityHistory.bin.Accepted.000088.bin"
+              },
+              {
+                "corrected_sha256": "629420988E1969FB69544B3BEF101970B81A7299E02B4485E3432E740B8C9DE3",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "EEB0CB39E7903BBBDC29EB6F04D4041148B3A9102D9A862EBFEF9366D6DDD1B0",
+                "path": "MainCapacityHistory.bin.Accepted.000089.bin"
+              },
+              {
+                "corrected_sha256": "681E28F82D0CD80DC3D2D36362CA5E154F304F06F0E9C02F30C04D4E99CA6FD5",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "5D3F33B3FC93E0FC0CD90DB9A06F3BA865AAA288631F7F9307A0171E5053F1B2",
+                "path": "MainCapacityHistory.bin.Accepted.000090.bin"
+              },
+              {
+                "corrected_sha256": "B11F0467F1A10E8CB45ACDF1B0F2CD4E9AEEA3DFD2C13050E9D20AE4AF4BBC36",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "FDEFC6D4C5A563DEACF060B03F4A8ACDBB5834FF4CDF4F26CEE53B606A79D173",
+                "path": "MainCapacityHistory.bin.Accepted.000091.bin"
+              },
+              {
+                "corrected_sha256": "94EAAA111A1D3D1F3D326EB54DA9247ED31C492F98012DA0F980B7B5553B3C05",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "97A67B353DED50C908625C08FCE30C512BE6B95832AB32C47990F31405266C05",
+                "path": "MainCapacityHistory.bin.Accepted.000092.bin"
+              },
+              {
+                "corrected_sha256": "80F0498E6AE233861AAAC0C02D1E5E83A8AAEA391E57FC4E72C1DA4E0271D8CC",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "3C23A309C60053D2808EDABAFD82A44FE24FFE18A233AFBC775DA4213C95FABF",
+                "path": "MainCapacityHistory.bin.Accepted.000093.bin"
+              },
+              {
+                "corrected_sha256": "A4759ED7D06D6DF56FF257A22114A529FF7AD62441DA8988423F3BA547847DF1",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "818F6EF7BA1041C831A9C77E6C77901146674B67ED537F29D18EEE9192A6D11C",
+                "path": "MainCapacityHistory.bin.Accepted.000094.bin"
+              },
+              {
+                "corrected_sha256": "884952E745739703FC8AB7A0DD6929E361A7CB1BE4AFAE27D722D26B958021E8",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "B46FB736554DA64F5B72B8146E7ED246D0721C7EB3C3A93BFE598681CB884EB9",
+                "path": "MainCapacityHistory.bin.Accepted.000095.bin"
+              },
+              {
+                "corrected_sha256": "188183A9EF4A37127A49E2D08456A7857F0CCB9EF3479265A2C2998FC866CA21",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "3A46FADF9A453072668805DD103A00A92BDCF89D817765C0C3A24C7DF940410C",
+                "path": "MainCapacityHistory.bin.Accepted.000096.bin"
+              },
+              {
+                "corrected_sha256": "C9AEF27CB9DB3299E1B0588A1E31CF59677963C36B782068D1937AD5B9704692",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "8FBA4ACC6E3C3AFB10A8A3012CB9127C36628A8681B03FC3DC497CF5847E8677",
+                "path": "MainCapacityHistory.bin.Accepted.000097.bin"
+              },
+              {
+                "corrected_sha256": "BEC88CE30091ED0DAF724970BC23A168E1869C5959966B641CE32F344714F0B9",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "E825F10C4EE464D9AF2FC37AC274B1BDD794062513A232F146994037D7E38424",
+                "path": "MainCapacityHistory.bin.Accepted.000098.bin"
+              },
+              {
+                "corrected_sha256": "281D0EEE10128A92B5E2C002075D04008F5AAE3A887FB05CAC4509B3BBBEB377",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "85BA84D0A0E26278E4B5D436C4A27946AB3FC6877635F9810BE4B908091861C5",
+                "path": "MainCapacityHistory.bin.Accepted.000099.bin"
+              },
+              {
+                "corrected_sha256": "848E439622918E1EB6A7CD38D8ABFEAD178BC8277461C07EEA45DE0E7EA137CD",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "3DC71F98742F7178E1D9E607BF8E38B8DA1B5675F24EC5C725B779E265A4C753",
+                "path": "MainCapacityHistory.bin.Accepted.000100.bin"
+              },
+              {
+                "corrected_sha256": "BA9241CC8EED1DC46FA7E8C9EE29E649A480874BD9768D1C23B36F7DE7801AC0",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "688E511988C76DC3A1A463668D25463E303890D372FFC149530ECA8D143A49D3",
+                "path": "MainCapacityHistory.bin.Accepted.000101.bin"
+              },
+              {
+                "corrected_sha256": "BE745279D8F2E44EF9E9572B5A7933E5079F46B1CB9504DF190CCE50ACCA5BF3",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "B7AEDF496B90152E973DCACFF1745C30586ECE57D2BC7C6A25A2948F2BA5008E",
+                "path": "MainCapacityHistory.bin.Accepted.000102.bin"
+              },
+              {
+                "corrected_sha256": "BACBB49D32DBF5BCD5C2E684ADA4252C093F909F7A154D1BFFE50C359CF5DD4E",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "3AE0579ADD9373E35ACCF46D1F1D0C224FFC909784827F567720E344A3E04D2A",
+                "path": "MainCapacityHistory.bin.Accepted.000103.bin"
+              },
+              {
+                "corrected_sha256": "8827950F3AF5E9A7090E98C20A40785D1E60BEC1CB9F08D79FDFF50CFE3AD526",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "B9F7E744EF06A706740D5F425DB65E0C03E8933705BF627CCA64C5D4AF1F506D",
+                "path": "MainCapacityHistory.bin.Accepted.000104.bin"
+              },
+              {
+                "corrected_sha256": "3D201592B0CFCAD08EBAC03AA6DBDE49E817BF89CCFD86D7CD9786FDDF1C98C8",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "EB5088A4BB62E3C3F50C512AC99835F27D2E21B57702C67609B4E50163A394CC",
+                "path": "MainCapacityHistory.bin.Accepted.000105.bin"
+              },
+              {
+                "corrected_sha256": "C6D69541BF950F7B41CC7AFD2812D164518C15925EA3D9DE911A3B63853847DD",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "5C15570FE645B5EC717AF58527A1DBC0DC990AE62FC128F4335C3E65CCD0D24A",
+                "path": "MainCapacityHistory.bin.Accepted.000106.bin"
+              },
+              {
+                "corrected_sha256": "ADA0C0855F97993C3BD2A9405495D4B9B2B0BAD5750D0A7A3724DA3BBD1CF787",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "030BC40DC8BA468B38980BDEC893944B84C2DCE237B2654E55A5D9D290450677",
+                "path": "MainCapacityHistory.bin.Accepted.000107.bin"
+              },
+              {
+                "corrected_sha256": "F5CBABE22C82AB6BA07420CFE06BCE025AD7ECACE6D75243931C358A5EECB986",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "922179EC701D187DC428F097A298A6E699F4399D1DB96547AD0E28DD636DDFF6",
+                "path": "MainCapacityHistory.bin.Accepted.000108.bin"
+              },
+              {
+                "corrected_sha256": "F5CBABE22C82AB6BA07420CFE06BCE025AD7ECACE6D75243931C358A5EECB986",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "922179EC701D187DC428F097A298A6E699F4399D1DB96547AD0E28DD636DDFF6",
+                "path": "MainCapacityHistory.bin.Accepted.000109.bin"
+              },
+              {
+                "corrected_sha256": "F5CBABE22C82AB6BA07420CFE06BCE025AD7ECACE6D75243931C358A5EECB986",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "922179EC701D187DC428F097A298A6E699F4399D1DB96547AD0E28DD636DDFF6",
+                "path": "MainCapacityHistory.bin.Accepted.000110.bin"
+              },
+              {
+                "corrected_sha256": "2C2095CAF955474479517BCE7C7BA57956B2F3BF73A4636F6AFCAFBB91C699C9",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "6BB964FF24AE183860A933CD3E07BB966EC12899A6A04276497CFC9CFC6B8277",
+                "path": "MainCapacityHistory.bin.Accepted.000111.bin"
+              },
+              {
+                "corrected_sha256": "28D5EC321BBB938B3C68B846328BAA8832B79F9A7AA6979EB6511FF67C757E91",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "98EB0231B1C7994200E71BAAE15100ED66234B49A28FFD2B20A531DBAF57A2AE",
+                "path": "MainCapacityHistory.bin.Accepted.000112.bin"
+              },
+              {
+                "corrected_sha256": "28D5EC321BBB938B3C68B846328BAA8832B79F9A7AA6979EB6511FF67C757E91",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "98EB0231B1C7994200E71BAAE15100ED66234B49A28FFD2B20A531DBAF57A2AE",
+                "path": "MainCapacityHistory.bin.Accepted.000113.bin"
+              },
+              {
+                "corrected_sha256": "B8E38E35417CF3BF75B88F021E0385FD845210E8F4916B453FF5186CF8C4D799",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "71B794645C43B2F49404BD85026C6D3DACC6909435F7068DD26DCAD156EB850B",
+                "path": "MainTiming.bin"
+              }
+            ],
+            "displacement_fields_loads_criteria_times_and_result_packets_unchanged": true,
+            "no_new_equilibrium_solved": true,
+            "original_recorded_concrete_points": 442,
+            "original_recorded_total_points": 462,
+            "source_root": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Feature1658ASDBoundaryTarget_20261129\\Target32Qx100"
+          }
+        },
+        {
+          "case": "Target64Qx100",
+          "correction": {
+            "actual_concrete_points": 164,
+            "actual_total_points": 184,
+            "all_original_files_preserved": true,
+            "changes": [
+              {
+                "corrected_sha256": "6830820CFF3C8005B01AB2D31CBA59621900495BB3D1DFD5A517519E71EA5D16",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "BC011CDADEF14E742F428C6A7983E5F7312BF94CA301D7EAC3AA30A49A277227",
+                "path": "MainCapacity.Operators.csv"
+              },
+              {
+                "corrected_sha256": "D166C88D8BC1CEA0A22BE9BF14C834EAE522ABA2DFAE4D52738124EAF1304DD9",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "FBBE47BAE0D6C9D4B6B0F7D52D48FA3D337E6C1A52725210768E0DC6760ADB1E",
+                "path": "MainCapacityHistory.bin"
+              },
+              {
+                "corrected_sha256": "F542D01FCD6FDE264F2FF44C9B3FA21B46C9C75D2AB35B7AFD678016671B1B74",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "7D8CDBCC2C5232BB069A7E34DC49002273D69FA142764949474A6D9F6F5CAADE",
+                "path": "MainCapacityHistory.bin.Accepted.000001.bin"
+              },
+              {
+                "corrected_sha256": "0AF967D105695601DC05A86522F38AAE3F242E3BFD7D3A0CDCE45ADF81AF6154",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "4222D3DC89659B63AD444BED09807ADAB189C1188DBFDAA88B861297F6E54739",
+                "path": "MainCapacityHistory.bin.Accepted.000002.bin"
+              },
+              {
+                "corrected_sha256": "44C44F191A1C21983AB71EAD1C48B12EC9FDA23E097E2C84B72FC218C9BA74A6",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "84A2962EFEF4781AF2E147630DB23648F932ABC150DDAFFF3539455F37738B7E",
+                "path": "MainCapacityHistory.bin.Accepted.000003.bin"
+              },
+              {
+                "corrected_sha256": "66DE160CFCFAA4142F7C09CBDAAD9110AB225AA1BF8B1BD8F60A87D562F00EBC",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "D66F1F28FBFFB084B5DCA0A11B6F80FD35F53EA481C84A44B05098822B11B5EE",
+                "path": "MainCapacityHistory.bin.Accepted.000004.bin"
+              },
+              {
+                "corrected_sha256": "66DE160CFCFAA4142F7C09CBDAAD9110AB225AA1BF8B1BD8F60A87D562F00EBC",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "D66F1F28FBFFB084B5DCA0A11B6F80FD35F53EA481C84A44B05098822B11B5EE",
+                "path": "MainCapacityHistory.bin.Accepted.000005.bin"
+              },
+              {
+                "corrected_sha256": "B69DA4A4CE87794BB581400C047105CDF74440208D1BA7CA6A3253BB4283B557",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "D8514528F0E853E87BBB1FF7E4018FB83CEC3BCCCE7F0591E1AD23EDEE257A64",
+                "path": "MainCapacityHistory.bin.Accepted.000006.bin"
+              },
+              {
+                "corrected_sha256": "207FF812D1B4B117957339D1E7D19F1448797541C8C9C0C1231FCE80CD9C4699",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "8F70912384F394D086D68FF7A908302CDCADECF4117A99E351629A57F952E734",
+                "path": "MainCapacityHistory.bin.Accepted.000007.bin"
+              },
+              {
+                "corrected_sha256": "E34CBD82EF5CEEACF7742656C85A295566849F880B8586A11A1A5F25242F3349",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "6A0665B4312466229E096AC9866EB70EE3D8CFB30E3BC50D1D339A362DA01F32",
+                "path": "MainCapacityHistory.bin.Accepted.000008.bin"
+              },
+              {
+                "corrected_sha256": "8FAD335553D946F25644CFCEAEB85D57A32AB700A91EDA9DB0AB636576338BD1",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "F6F30A55C1D71DB4985CBA6331C22891B8573BA93BB6EBA8A6968C2443F216E4",
+                "path": "MainCapacityHistory.bin.Accepted.000009.bin"
+              },
+              {
+                "corrected_sha256": "66D877610E787380101717E8AE46B90A58A2D808284AD2337102DA0366C0512E",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "DD7A426FDDA5897D0AF6485BE942BE935D2C3D53E8BDA4CCA87869DD21925B1A",
+                "path": "MainCapacityHistory.bin.Accepted.000010.bin"
+              },
+              {
+                "corrected_sha256": "5E66CEF7E987F74E10CE095EE1F3CD1CFB8F880DE3C0BF26B86383A2271DD2C1",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "AE2C79FDE802C396A31CBE79A6EC02B16C8FB049309452199194081E9AD8B9D0",
+                "path": "MainCapacityHistory.bin.Accepted.000011.bin"
+              },
+              {
+                "corrected_sha256": "5E66CEF7E987F74E10CE095EE1F3CD1CFB8F880DE3C0BF26B86383A2271DD2C1",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "AE2C79FDE802C396A31CBE79A6EC02B16C8FB049309452199194081E9AD8B9D0",
+                "path": "MainCapacityHistory.bin.Accepted.000012.bin"
+              },
+              {
+                "corrected_sha256": "5E66CEF7E987F74E10CE095EE1F3CD1CFB8F880DE3C0BF26B86383A2271DD2C1",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "AE2C79FDE802C396A31CBE79A6EC02B16C8FB049309452199194081E9AD8B9D0",
+                "path": "MainCapacityHistory.bin.Accepted.000013.bin"
+              },
+              {
+                "corrected_sha256": "5E66CEF7E987F74E10CE095EE1F3CD1CFB8F880DE3C0BF26B86383A2271DD2C1",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "AE2C79FDE802C396A31CBE79A6EC02B16C8FB049309452199194081E9AD8B9D0",
+                "path": "MainCapacityHistory.bin.Accepted.000014.bin"
+              },
+              {
+                "corrected_sha256": "5E66CEF7E987F74E10CE095EE1F3CD1CFB8F880DE3C0BF26B86383A2271DD2C1",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "AE2C79FDE802C396A31CBE79A6EC02B16C8FB049309452199194081E9AD8B9D0",
+                "path": "MainCapacityHistory.bin.Accepted.000015.bin"
+              },
+              {
+                "corrected_sha256": "5E66CEF7E987F74E10CE095EE1F3CD1CFB8F880DE3C0BF26B86383A2271DD2C1",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "AE2C79FDE802C396A31CBE79A6EC02B16C8FB049309452199194081E9AD8B9D0",
+                "path": "MainCapacityHistory.bin.Accepted.000016.bin"
+              },
+              {
+                "corrected_sha256": "5E66CEF7E987F74E10CE095EE1F3CD1CFB8F880DE3C0BF26B86383A2271DD2C1",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "AE2C79FDE802C396A31CBE79A6EC02B16C8FB049309452199194081E9AD8B9D0",
+                "path": "MainCapacityHistory.bin.Accepted.000017.bin"
+              },
+              {
+                "corrected_sha256": "5E66CEF7E987F74E10CE095EE1F3CD1CFB8F880DE3C0BF26B86383A2271DD2C1",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "AE2C79FDE802C396A31CBE79A6EC02B16C8FB049309452199194081E9AD8B9D0",
+                "path": "MainCapacityHistory.bin.Accepted.000018.bin"
+              },
+              {
+                "corrected_sha256": "5E66CEF7E987F74E10CE095EE1F3CD1CFB8F880DE3C0BF26B86383A2271DD2C1",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "AE2C79FDE802C396A31CBE79A6EC02B16C8FB049309452199194081E9AD8B9D0",
+                "path": "MainCapacityHistory.bin.Accepted.000019.bin"
+              },
+              {
+                "corrected_sha256": "5E66CEF7E987F74E10CE095EE1F3CD1CFB8F880DE3C0BF26B86383A2271DD2C1",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "AE2C79FDE802C396A31CBE79A6EC02B16C8FB049309452199194081E9AD8B9D0",
+                "path": "MainCapacityHistory.bin.Accepted.000020.bin"
+              },
+              {
+                "corrected_sha256": "5E66CEF7E987F74E10CE095EE1F3CD1CFB8F880DE3C0BF26B86383A2271DD2C1",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "AE2C79FDE802C396A31CBE79A6EC02B16C8FB049309452199194081E9AD8B9D0",
+                "path": "MainCapacityHistory.bin.Accepted.000021.bin"
+              },
+              {
+                "corrected_sha256": "5E66CEF7E987F74E10CE095EE1F3CD1CFB8F880DE3C0BF26B86383A2271DD2C1",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "AE2C79FDE802C396A31CBE79A6EC02B16C8FB049309452199194081E9AD8B9D0",
+                "path": "MainCapacityHistory.bin.Accepted.000022.bin"
+              },
+              {
+                "corrected_sha256": "5E66CEF7E987F74E10CE095EE1F3CD1CFB8F880DE3C0BF26B86383A2271DD2C1",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "AE2C79FDE802C396A31CBE79A6EC02B16C8FB049309452199194081E9AD8B9D0",
+                "path": "MainCapacityHistory.bin.Accepted.000023.bin"
+              },
+              {
+                "corrected_sha256": "5E66CEF7E987F74E10CE095EE1F3CD1CFB8F880DE3C0BF26B86383A2271DD2C1",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "AE2C79FDE802C396A31CBE79A6EC02B16C8FB049309452199194081E9AD8B9D0",
+                "path": "MainCapacityHistory.bin.Accepted.000024.bin"
+              },
+              {
+                "corrected_sha256": "5E66CEF7E987F74E10CE095EE1F3CD1CFB8F880DE3C0BF26B86383A2271DD2C1",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "AE2C79FDE802C396A31CBE79A6EC02B16C8FB049309452199194081E9AD8B9D0",
+                "path": "MainCapacityHistory.bin.Accepted.000025.bin"
+              },
+              {
+                "corrected_sha256": "5E66CEF7E987F74E10CE095EE1F3CD1CFB8F880DE3C0BF26B86383A2271DD2C1",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "AE2C79FDE802C396A31CBE79A6EC02B16C8FB049309452199194081E9AD8B9D0",
+                "path": "MainCapacityHistory.bin.Accepted.000026.bin"
+              },
+              {
+                "corrected_sha256": "5E66CEF7E987F74E10CE095EE1F3CD1CFB8F880DE3C0BF26B86383A2271DD2C1",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "AE2C79FDE802C396A31CBE79A6EC02B16C8FB049309452199194081E9AD8B9D0",
+                "path": "MainCapacityHistory.bin.Accepted.000027.bin"
+              },
+              {
+                "corrected_sha256": "5E66CEF7E987F74E10CE095EE1F3CD1CFB8F880DE3C0BF26B86383A2271DD2C1",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "AE2C79FDE802C396A31CBE79A6EC02B16C8FB049309452199194081E9AD8B9D0",
+                "path": "MainCapacityHistory.bin.Accepted.000028.bin"
+              },
+              {
+                "corrected_sha256": "5E66CEF7E987F74E10CE095EE1F3CD1CFB8F880DE3C0BF26B86383A2271DD2C1",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "AE2C79FDE802C396A31CBE79A6EC02B16C8FB049309452199194081E9AD8B9D0",
+                "path": "MainCapacityHistory.bin.Accepted.000029.bin"
+              },
+              {
+                "corrected_sha256": "5E66CEF7E987F74E10CE095EE1F3CD1CFB8F880DE3C0BF26B86383A2271DD2C1",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "AE2C79FDE802C396A31CBE79A6EC02B16C8FB049309452199194081E9AD8B9D0",
+                "path": "MainCapacityHistory.bin.Accepted.000030.bin"
+              },
+              {
+                "corrected_sha256": "5E66CEF7E987F74E10CE095EE1F3CD1CFB8F880DE3C0BF26B86383A2271DD2C1",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "AE2C79FDE802C396A31CBE79A6EC02B16C8FB049309452199194081E9AD8B9D0",
+                "path": "MainCapacityHistory.bin.Accepted.000031.bin"
+              },
+              {
+                "corrected_sha256": "89EC5C0C092C55A245F1D8782DB064B92536D23609E54EA80CE77CFDA8667C26",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "0D43899A8804141744250F9E8B51CA60AA241E201286C3E366AB8866D4F892C2",
+                "path": "MainCapacityHistory.bin.Accepted.000032.bin"
+              },
+              {
+                "corrected_sha256": "0F0C827F6E187333FCD561790F8B19A2DAF3D6EBCEFFDEC802A14F19F6E769AB",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "55BB49796D91BF7057E0C3BA8A5B299E1A65EC23725885742B2647851B8960E3",
+                "path": "MainCapacityHistory.bin.Accepted.000033.bin"
+              },
+              {
+                "corrected_sha256": "4878D332B005003E02C9BE3C9CDADA4ECBACCA37BD27B5FC589CDDEE2D2A00C3",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "AD712CE038651C616B77E34E92EFBDB107C0A014E4AA41B6DB234A08FBD39EDE",
+                "path": "MainCapacityHistory.bin.Accepted.000034.bin"
+              },
+              {
+                "corrected_sha256": "FF91A0D860529573FDB2B926E75A82C1DFAA61000D429411C95E24A840C8FE25",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "9DA0997C92D792B8DBE4E6AE81BFE9FD5AE9FE1385E5FE56B040F8186539E734",
+                "path": "MainCapacityHistory.bin.Accepted.000035.bin"
+              },
+              {
+                "corrected_sha256": "9F79F9B8F6EE5490E9CE3D1F924D852F85782D623D6D7E7C5A8A3779A9EBFD4B",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "9AF301C8D658C308DA8ECAE23165946AEEA79247C9C08BBBDC0BBA94E2B59CFE",
+                "path": "MainCapacityHistory.bin.Accepted.000036.bin"
+              },
+              {
+                "corrected_sha256": "465851EA87CF70E7C2E0591B36E8123FAC353F0A6F2B253EEF47B5E30E90ED5F",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "DA8EA1A15F7C7C85A572F4C6D6EB22F3A522AECEDD061FB03FA78B0FD64089A4",
+                "path": "MainCapacityHistory.bin.Accepted.000037.bin"
+              },
+              {
+                "corrected_sha256": "8ACDE5C469940F189EB9295F4574E4949D99880FFF5338FAC31003EE9C4379FC",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "ED513AE3D29C3466ADBA096F6A686C23CB8130CC697EF406398B96E1954BD0F9",
+                "path": "MainCapacityHistory.bin.Accepted.000038.bin"
+              },
+              {
+                "corrected_sha256": "0DF76FA5AEBA687CEB28A835465EFFE61473AFDC55CAABF6420131C293BAB237",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "0199AAA952A321A9A92BC73D1EE27F61522E8D4B6451AFC9590CCB237867395E",
+                "path": "MainCapacityHistory.bin.Accepted.000039.bin"
+              },
+              {
+                "corrected_sha256": "F929597D23E37B5713C45B31A3AC561FF6532AE5FF05CC001B997CE93BC90C56",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "FB95B7555559D07D170E9501A10DC76CB21CBA25FE545224473040E2C7B83576",
+                "path": "MainCapacityHistory.bin.Accepted.000040.bin"
+              },
+              {
+                "corrected_sha256": "CC48B7269139D1254A1B7B093CB3DC17098C4D211EC51B8327838EE89D94A476",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "3F0A7B0D27495F23FDBE60C37E0A7D31B37EB1CB3DD6124CC03CF2EA8060F63D",
+                "path": "MainCapacityHistory.bin.Accepted.000041.bin"
+              },
+              {
+                "corrected_sha256": "7B4576298127EFCAE1510CD11BD3E0869A32D6277858EF455BD527B4E19BF9AA",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "EDC18DFA04822BD4D7BACF7D10581C9E95053B2159B43E61C6DFF7604270D613",
+                "path": "MainCapacityHistory.bin.Accepted.000042.bin"
+              },
+              {
+                "corrected_sha256": "595B97A2F4CEEE8C222EF7ED91A595FBC38FA1E4CB69AA482A6EFB689261A9C0",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "AF3AF60F62D8AED47CABC11B24206CCEF36279A92C2306898316F9FE650CE2DE",
+                "path": "MainCapacityHistory.bin.Accepted.000043.bin"
+              },
+              {
+                "corrected_sha256": "99BEC3A0AB84E0C8E1E89E0977F31AF6AC40A638BA3B3F125F87A990E6DE4002",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "CA15414F3AEEB429CC03BF9B12AE9A142AD164ED721871E8EFB6D6079FC6D036",
+                "path": "MainCapacityHistory.bin.Accepted.000044.bin"
+              },
+              {
+                "corrected_sha256": "2F625E2E7A19B868B060D3AFA8E1131EF8485C834C1F5BD5EC14CACD843D7F1C",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "82EEF756D9E7128586076356E3F11F38DF49C4E28DE99E4B77EF8BAE0746A60B",
+                "path": "MainCapacityHistory.bin.Accepted.000045.bin"
+              },
+              {
+                "corrected_sha256": "E4F40B1ED47739819E07DEAAB9E304E354F367E0E2141A51FD8F5D3C4B63B841",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "B48CA9FA5BE80BDAD2142268E5D532DFD5B19A3164C5508112FEF636BCFE727C",
+                "path": "MainCapacityHistory.bin.Accepted.000046.bin"
+              },
+              {
+                "corrected_sha256": "EEA461EDDBE24CA31ADD158F6FF918C1D5127DC203C32B71C89C83A8471905E8",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "32898F55AD8D0B29C59A1E535DBE37A1671BCE87728D1BFCA7ED3F3C0A207A21",
+                "path": "MainCapacityHistory.bin.Accepted.000047.bin"
+              },
+              {
+                "corrected_sha256": "1715F1404C5B5AC567E3066BCD6893C7BF611AFDD17A445C8DA2C68BFE4B1FCD",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "E11D746D11936E33642DCB0744EECA5C454A9A2C73531BCEABAC2BDEA65EB321",
+                "path": "MainCapacityHistory.bin.Accepted.000048.bin"
+              },
+              {
+                "corrected_sha256": "5E73124916A455401096E074E15225AF4FEEB5FAB968F7841C0518042B21B872",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "B914714DCE211992403FBF5EB55D51FB2981170442B2669F57A320171B962A94",
+                "path": "MainCapacityHistory.bin.Accepted.000049.bin"
+              },
+              {
+                "corrected_sha256": "2F08C6270B0AC85BF0A117823F16244023AB5E49B65956A479ADDF9F67175A06",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "25C86C6F19F7B98BBD0E8C06D364AE5BB292F501142536078CBC720A2AE75F43",
+                "path": "MainCapacityHistory.bin.Accepted.000050.bin"
+              },
+              {
+                "corrected_sha256": "2F08C6270B0AC85BF0A117823F16244023AB5E49B65956A479ADDF9F67175A06",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "25C86C6F19F7B98BBD0E8C06D364AE5BB292F501142536078CBC720A2AE75F43",
+                "path": "MainCapacityHistory.bin.Accepted.000051.bin"
+              },
+              {
+                "corrected_sha256": "2F08C6270B0AC85BF0A117823F16244023AB5E49B65956A479ADDF9F67175A06",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "25C86C6F19F7B98BBD0E8C06D364AE5BB292F501142536078CBC720A2AE75F43",
+                "path": "MainCapacityHistory.bin.Accepted.000052.bin"
+              },
+              {
+                "corrected_sha256": "59425F57CAE58AFDCB46C7476E8AB8E65C498219249F4EA56175187B61E2B739",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "E57075CA6318A7676A7C03D115FFD0BB7BED91AE18FB99F21DE75901A45B6589",
+                "path": "MainCapacityHistory.bin.Accepted.000053.bin"
+              },
+              {
+                "corrected_sha256": "59425F57CAE58AFDCB46C7476E8AB8E65C498219249F4EA56175187B61E2B739",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "E57075CA6318A7676A7C03D115FFD0BB7BED91AE18FB99F21DE75901A45B6589",
+                "path": "MainCapacityHistory.bin.Accepted.000054.bin"
+              },
+              {
+                "corrected_sha256": "5D5A9D8BA99B732C05BF20F92DBB273C29DB636FAA28C925F9A85A67159A3916",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "2649040B60B07DEF211843E535AB87088C5683D2B12CBA7117CD3B26A1C75186",
+                "path": "MainCapacityHistory.bin.Accepted.000055.bin"
+              },
+              {
+                "corrected_sha256": "5605E5C4BACDB6FFB80376295F7C0D623187FA51F11F524133B3E7F0F12ED712",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "FB0FB39B3720F55B8EF0054D82FAF2E63F174871085751F783292C8ED4313B23",
+                "path": "MainCapacityHistory.bin.Accepted.000056.bin"
+              },
+              {
+                "corrected_sha256": "6D930D33D44B8082A4D1F57C5DAD88D877D542E9F382F87B45331279ABF7F010",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "39229E95F558262D21FB1E7B509B9DC380B311A769D28B26BD8674DB5352E6E9",
+                "path": "MainCapacityHistory.bin.Accepted.000057.bin"
+              },
+              {
+                "corrected_sha256": "09C6C778EC1BCABDD94BFEAD8156713578A7829CCAFFBB37AEDC8218A3119CA7",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "7A4A92FA684D46D2536F4B51C123EAE0E9F07DE67DCCB5A362138B339BF13ADE",
+                "path": "MainCapacityHistory.bin.Accepted.000058.bin"
+              },
+              {
+                "corrected_sha256": "90126A6D82E9E6A6A70D2783749F15D4CBAE377F03477B9BC9B6430B830AAD4F",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "287317C4AEE2B28CE0D1BD5ABE5F87F40030B6029DBDE20913ED57BC84C6F955",
+                "path": "MainCapacityHistory.bin.Accepted.000059.bin"
+              },
+              {
+                "corrected_sha256": "47D39A637C19DDCCB33B48F0D0C50A399FD95EDBD06040136FD80C28798014AB",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "BD8A6AC05F0296E04E8B87A01E3A090103E1DAC6ED958FEE4EC0FA76806A4DB1",
+                "path": "MainCapacityHistory.bin.Accepted.000060.bin"
+              },
+              {
+                "corrected_sha256": "47D39A637C19DDCCB33B48F0D0C50A399FD95EDBD06040136FD80C28798014AB",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "BD8A6AC05F0296E04E8B87A01E3A090103E1DAC6ED958FEE4EC0FA76806A4DB1",
+                "path": "MainCapacityHistory.bin.Accepted.000061.bin"
+              },
+              {
+                "corrected_sha256": "47D39A637C19DDCCB33B48F0D0C50A399FD95EDBD06040136FD80C28798014AB",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "BD8A6AC05F0296E04E8B87A01E3A090103E1DAC6ED958FEE4EC0FA76806A4DB1",
+                "path": "MainCapacityHistory.bin.Accepted.000062.bin"
+              },
+              {
+                "corrected_sha256": "15A27C3361CE9EE4B02B91CD613393DEC856F288C7504A6DC4390F5E16FA9B21",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "924B37C1861E58CC511AB58E0EAD3ADF38898220AE0A3814397FAA1549A7895A",
+                "path": "MainCapacityHistory.bin.Accepted.000063.bin"
+              },
+              {
+                "corrected_sha256": "1C96F3FEE908DCD0969DC40AB4DD3782B64B12C1C9A52FF844F4D1E9B1F7457A",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "A44A627DE96C9FC41D7D77042FAB2F1E54BD28555F6AED80D9F5A713454530DC",
+                "path": "MainCapacityHistory.bin.Accepted.000064.bin"
+              },
+              {
+                "corrected_sha256": "63CBE6D929EC612570F59CBCC4636B5A0C18E8C7B438B2B81B72DA28D5FFED01",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "B809108DD0C8098BD3D6E046172D970790F3992E07D0FE18D815B87E72156B98",
+                "path": "MainCapacityHistory.bin.Accepted.000065.bin"
+              },
+              {
+                "corrected_sha256": "B4DEBED96E53BE3EF313A18B3FB89D08374D071B97CAAD98DE4ED2698A362BD8",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "69B71688B1BD13648E40827C6DF4D676C366A11D250188D482393FA1E262AB8D",
+                "path": "MainCapacityHistory.bin.Accepted.000066.bin"
+              },
+              {
+                "corrected_sha256": "7AC6AB278CF74DCDD2B3171301BB6E6FC00ADD7D03AF5F9189B1B055441805BE",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "63686E13ECF2E2B98BC7B8FF6178EE958979A666D810A6172AC334C2E67CB4B3",
+                "path": "MainCapacityHistory.bin.Accepted.000067.bin"
+              },
+              {
+                "corrected_sha256": "82D4883A11A4116D9FD923A687E971FCDEB03AD1DE916B02B4ED4E5734C798C5",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "C0712EFAFC53F1456030D2A1BA3237AE3AD22D30E1E444EB0A50D541BDCF2EFF",
+                "path": "MainCapacityHistory.bin.Accepted.000068.bin"
+              },
+              {
+                "corrected_sha256": "0F84D29533281B4D104BA2578C324E4C23599D7064215554AB46B6666F75F273",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "39F0C9D974F0C11815973C7B9FAD63AC24EA349CA960697FE869BA54B6E114EF",
+                "path": "MainCapacityHistory.bin.Accepted.000069.bin"
+              },
+              {
+                "corrected_sha256": "0F4C05C9D6E098A701F71F6D580FAD1A38EC74AEECFDF24B75A2F296D0C4616C",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "B52B1C44D19A532E53C03DEE9A9AFAD5FA24C4345CEDBD9B8A6233E2B5894637",
+                "path": "MainCapacityHistory.bin.Accepted.000070.bin"
+              },
+              {
+                "corrected_sha256": "2F30CED3EC20948C54CE8B4835D361E551AB75D447D7799E7E4579C19EE90388",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "5A54D96829CF563759429CAA6C55A69290228B6A25A19D9EAE87F63C15318761",
+                "path": "MainCapacityHistory.bin.Accepted.000071.bin"
+              },
+              {
+                "corrected_sha256": "D4273617C31670BAE2A942EA6CA99E5DCE5DBC865D5FCFEAD50D8F17CA7767A2",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "C8D17A84A66C54B097A99366F413DAAC71A74C0A16D02B7D4E7EB52DBC406889",
+                "path": "MainCapacityHistory.bin.Accepted.000072.bin"
+              },
+              {
+                "corrected_sha256": "22C673B525A9C7A37EC666066BFB153B5F8A2124F8862C35C7AB4D11FC401B1E",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "3D8E9841E6F52E649ABAC60DC3BE7EA6AC6FE85525AB8ACCAE49229F53F87164",
+                "path": "MainCapacityHistory.bin.Accepted.000073.bin"
+              },
+              {
+                "corrected_sha256": "FAA57983F19F27E2F665C395887E08C19F7AE6229E4D39B90481793380C444FA",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "13CE9B22566EC8EB4DA7444D42A1F9416B450B1D09BD24B178756E37606C88A6",
+                "path": "MainCapacityHistory.bin.Accepted.000074.bin"
+              },
+              {
+                "corrected_sha256": "05B4EA5FEFD065AEBFAA6DE5FBBBC530114F014067E509189692F0D970964962",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "4D24F910868B18BB504EF095E7D3E6A8C72C9D1C4BF89EBF7317E453A20E21C1",
+                "path": "MainCapacityHistory.bin.Accepted.000075.bin"
+              },
+              {
+                "corrected_sha256": "6E9F2EF8BCF1FC417B084FA9E173C7E2F3F3DA88175AA20CAAC28C20CF230E10",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "D149099E972524BE95B6D2F1AE7F38649B1168E18300A04E5D69C5F9754E96A0",
+                "path": "MainCapacityHistory.bin.Accepted.000076.bin"
+              },
+              {
+                "corrected_sha256": "9BC88767D8B167E6DD05C3563D0077612136B922276C65B591B6D62EC11FB9DF",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "4254A61007B6D0E6758FBEE23819E5E3D93CE1AA8ED237DF5AB78B121C2DFFEA",
+                "path": "MainCapacityHistory.bin.Accepted.000077.bin"
+              },
+              {
+                "corrected_sha256": "81C18B7191DA22CBD0B11E69A06542D62D2628D46D4B6B77ADA18FF94D00AD90",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "E44586748EC882C96250A7E2D3F91A8797957D870EF1052B20C57409259596F1",
+                "path": "MainCapacityHistory.bin.Accepted.000078.bin"
+              },
+              {
+                "corrected_sha256": "81C18B7191DA22CBD0B11E69A06542D62D2628D46D4B6B77ADA18FF94D00AD90",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "E44586748EC882C96250A7E2D3F91A8797957D870EF1052B20C57409259596F1",
+                "path": "MainCapacityHistory.bin.Accepted.000079.bin"
+              },
+              {
+                "corrected_sha256": "81C18B7191DA22CBD0B11E69A06542D62D2628D46D4B6B77ADA18FF94D00AD90",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "E44586748EC882C96250A7E2D3F91A8797957D870EF1052B20C57409259596F1",
+                "path": "MainCapacityHistory.bin.Accepted.000080.bin"
+              },
+              {
+                "corrected_sha256": "44C7A4730E1865667FC108080CE3E1FA1E312A7274337761784614CDEE25DD45",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "C651B9D5720575505AFE6E89EFACFE0CF578298A723B4206327A13D73FA42773",
+                "path": "MainCapacityHistory.bin.Accepted.000081.bin"
+              },
+              {
+                "corrected_sha256": "44C7A4730E1865667FC108080CE3E1FA1E312A7274337761784614CDEE25DD45",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "C651B9D5720575505AFE6E89EFACFE0CF578298A723B4206327A13D73FA42773",
+                "path": "MainCapacityHistory.bin.Accepted.000082.bin"
+              },
+              {
+                "corrected_sha256": "F786E43DF6D4469216950A52E7971EDB1272B13DB2A051C763001670482DE40E",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "CF6319C2118E5628C875793B6A04FAE8CD2F62241AC255FCBD7A87667E9EA66C",
+                "path": "MainCapacityHistory.bin.Accepted.000083.bin"
+              },
+              {
+                "corrected_sha256": "6A2B81A36EA52B2A4647011F18C38062FB6D58C5B89953B1AF9C3ED3E879EC4D",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "6D8F1BBC6F06BD4226A379417C1DAE853B55B2C6F2BCA08C52144F666E8915EB",
+                "path": "MainCapacityHistory.bin.Accepted.000084.bin"
+              },
+              {
+                "corrected_sha256": "E3523101870CC72C7ED3F4E2B4453CD534F65A6DCDEB1D7350811017344DF823",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "F4FD7731D247A078EB5C597C48BA17CCB68004B77A2058120F48354A7ACF6B96",
+                "path": "MainCapacityHistory.bin.Accepted.000085.bin"
+              },
+              {
+                "corrected_sha256": "D285DAE464AA7C3DE379A53CB109B149406A36A3A935CE5DB913F638E44A498D",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "7D261CDD5653146B9FE7789E64A36E6097733C02F714ECAA770FADE1E5CB2A6E",
+                "path": "MainCapacityHistory.bin.Accepted.000086.bin"
+              },
+              {
+                "corrected_sha256": "1CD5475EF4592991C22C99D3E2199371A5D2F7B9E54B8A6F16E1F4E684D87368",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "5BA54081202363A497B6603A4CAC09D8BD48EE52939921F1E3C163E6CC6A35B6",
+                "path": "MainCapacityHistory.bin.Accepted.000087.bin"
+              },
+              {
+                "corrected_sha256": "09E8A500DBD98E8B59B8AC0A14F672C15B368E73DDBFE7A64500756D45F196EA",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "B5D14E4F7ED36BC925A1125AA6A7FA19AEE685FC599A522D78189FFE1FAB48DF",
+                "path": "MainCapacityHistory.bin.Accepted.000088.bin"
+              },
+              {
+                "corrected_sha256": "8381A4E61857D833E722FA01D2ED783C7C32DD1065C717B8E3EDCBECF2A4DBC7",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "6A4BA169925BDED3DC243D72F2B10F3D05F248CCEF20AB4BFBA424E5D6D7E516",
+                "path": "MainCapacityHistory.bin.Accepted.000089.bin"
+              },
+              {
+                "corrected_sha256": "B3B48A29DA9742ED6D7DEB1A5D74C29A694DFD8E383960EC92F8B154B579C534",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "4BD557A60B33F2BAEE9E973F14B90BD16B9EB07474C422F0810E9E008C4AA1BF",
+                "path": "MainCapacityHistory.bin.Accepted.000090.bin"
+              },
+              {
+                "corrected_sha256": "06C8F7999983D193E02F589E6B474473A062F0D37EFAB0A491AB86B281319193",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "3E9E55745459D7B9FCC82B05A219FC63836649B5904255B9A8A8E4FB6CD2A2D1",
+                "path": "MainCapacityHistory.bin.Accepted.000091.bin"
+              },
+              {
+                "corrected_sha256": "CA75F993B97558BAAB0ABC389D8972BC112AED7B30346F0E71A4A60A0B10B592",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "FC5E14EEB0BE089574EF5A7C26191E66C33DE31EB4161B94A5A394F187963077",
+                "path": "MainCapacityHistory.bin.Accepted.000092.bin"
+              },
+              {
+                "corrected_sha256": "FCE58BFD6E10C38A158677240853D8C933D50C7FFC87EB3CE270AC53816D37F2",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "48633E8A1470F59802B016B58D2A194CE5AE610BD053174B89EA4E9B6DB32215",
+                "path": "MainCapacityHistory.bin.Accepted.000093.bin"
+              },
+              {
+                "corrected_sha256": "80015A6B23484EF1B74FF0E552AFA66149CA19A65401341800DE6A7AE21E95EE",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "D61C2B8E7DAEE727E67945A42A785E64DB4833A0296A265859F71369AA6B5691",
+                "path": "MainCapacityHistory.bin.Accepted.000094.bin"
+              },
+              {
+                "corrected_sha256": "C11E90E0777F2B7B4A219204E2CD5A32258CC66988D90982078CA9A56DB7EAF8",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "BEF588CE830887367D228CED5141AAC7C541CDD595D2E7CE205F9E1426E99318",
+                "path": "MainCapacityHistory.bin.Accepted.000095.bin"
+              },
+              {
+                "corrected_sha256": "3424F1F2B1E1DD46CC13F8A227765323EBA6D587C65F7F44CF31D978E9357799",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "342B5A314F760EE034A2D7126350C48886583E81A5E704481689A45C0885A3B0",
+                "path": "MainCapacityHistory.bin.Accepted.000096.bin"
+              },
+              {
+                "corrected_sha256": "11CCAB617904DBEEA0D0185E761F2629B2393F567297B6FE4EBAEBEA4F117339",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "7F6AC750F2211899C32CF3AF727267003D57EF9DDC8FF8CB1E6D99284A2B9092",
+                "path": "MainCapacityHistory.bin.Accepted.000097.bin"
+              },
+              {
+                "corrected_sha256": "F72CA1D43370B034EE71FAD0B8C1F466F4C37EBA899EEB2B5583F8AC997977F3",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "AF815F1A4B2E4B445583AB10ABC730224D602BD8FA33F660A4FB99AC0DE5C7E3",
+                "path": "MainCapacityHistory.bin.Accepted.000098.bin"
+              },
+              {
+                "corrected_sha256": "A384064621360649BDD3C02928DE4E00A15826C1C79DB548859477511E3843F6",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "AED9DBAA5A3A6E80B4E0E4575E63ECCDCD45F8F9BD5C314677C3BC72E94FD51C",
+                "path": "MainCapacityHistory.bin.Accepted.000099.bin"
+              },
+              {
+                "corrected_sha256": "A5EBA163BAD2F9F729BBCBAC4DD1C40E680D5DB90B5E2FA6AEE60D3E9A164C08",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "EE2C6784F80E9B768F09D8CBD38B3D3F26C9B5662964C383A21CCF67D48A76B5",
+                "path": "MainCapacityHistory.bin.Accepted.000100.bin"
+              },
+              {
+                "corrected_sha256": "AD7DF6C4740F23F1F2B0E41247F7B7AB7DB0429F34BAFF09F53BCE96B7AE4817",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "D411D49115C57508E9C6DD74CA1E50FB5590F7F6C10E9C977EA559DBA36B3398",
+                "path": "MainCapacityHistory.bin.Accepted.000101.bin"
+              },
+              {
+                "corrected_sha256": "86B928E851CADD11CBD5EE49F140C17AF78549A2F33D63FCADCED94C32F2DE97",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "5A02B8027A6F70A2A0243AEB30F71224266486642357B758A3899CF1987A9C80",
+                "path": "MainCapacityHistory.bin.Accepted.000102.bin"
+              },
+              {
+                "corrected_sha256": "CAAD1EF19169BB38184F707FA083748F4CC8F8A3AF5FA9511CAC5B2DFD0D3879",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "8FD3FB417676A015E615F0FFE49E14CC536897D66ADE562E7336FFB23506DCF7",
+                "path": "MainCapacityHistory.bin.Accepted.000103.bin"
+              },
+              {
+                "corrected_sha256": "CAAD1EF19169BB38184F707FA083748F4CC8F8A3AF5FA9511CAC5B2DFD0D3879",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "8FD3FB417676A015E615F0FFE49E14CC536897D66ADE562E7336FFB23506DCF7",
+                "path": "MainCapacityHistory.bin.Accepted.000104.bin"
+              },
+              {
+                "corrected_sha256": "CAAD1EF19169BB38184F707FA083748F4CC8F8A3AF5FA9511CAC5B2DFD0D3879",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "8FD3FB417676A015E615F0FFE49E14CC536897D66ADE562E7336FFB23506DCF7",
+                "path": "MainCapacityHistory.bin.Accepted.000105.bin"
+              },
+              {
+                "corrected_sha256": "CAAD1EF19169BB38184F707FA083748F4CC8F8A3AF5FA9511CAC5B2DFD0D3879",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "8FD3FB417676A015E615F0FFE49E14CC536897D66ADE562E7336FFB23506DCF7",
+                "path": "MainCapacityHistory.bin.Accepted.000106.bin"
+              },
+              {
+                "corrected_sha256": "CAAD1EF19169BB38184F707FA083748F4CC8F8A3AF5FA9511CAC5B2DFD0D3879",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "8FD3FB417676A015E615F0FFE49E14CC536897D66ADE562E7336FFB23506DCF7",
+                "path": "MainCapacityHistory.bin.Accepted.000107.bin"
+              },
+              {
+                "corrected_sha256": "CAAD1EF19169BB38184F707FA083748F4CC8F8A3AF5FA9511CAC5B2DFD0D3879",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "8FD3FB417676A015E615F0FFE49E14CC536897D66ADE562E7336FFB23506DCF7",
+                "path": "MainCapacityHistory.bin.Accepted.000108.bin"
+              },
+              {
+                "corrected_sha256": "BE99B7B76CF68D8BEDC50B92422E2995B83E8F0F6FFDB8293AF55635BA1577CF",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "15DA47D078EE5763090DCA1497C645FABB5779D956BF7BC893671439FBCF7600",
+                "path": "MainCapacityHistory.bin.Accepted.000109.bin"
+              },
+              {
+                "corrected_sha256": "D166C88D8BC1CEA0A22BE9BF14C834EAE522ABA2DFAE4D52738124EAF1304DD9",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "FBBE47BAE0D6C9D4B6B0F7D52D48FA3D337E6C1A52725210768E0DC6760ADB1E",
+                "path": "MainCapacityHistory.bin.Accepted.000110.bin"
+              },
+              {
+                "corrected_sha256": "D166C88D8BC1CEA0A22BE9BF14C834EAE522ABA2DFAE4D52738124EAF1304DD9",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "FBBE47BAE0D6C9D4B6B0F7D52D48FA3D337E6C1A52725210768E0DC6760ADB1E",
+                "path": "MainCapacityHistory.bin.Accepted.000111.bin"
+              },
+              {
+                "corrected_sha256": "78EC9C10275587A2CB9EB22A1A73A1FDA081B181294D099341FE6672ECF17254",
+                "only_metadata_or_matching_operator_set": true,
+                "original_sha256": "4F8046A1ED2575AF8CC3987D2034EF04AF880762B4A9EA8BD180598761B2B5E2",
+                "path": "MainTiming.bin"
+              }
+            ],
+            "displacement_fields_loads_criteria_times_and_result_packets_unchanged": true,
+            "no_new_equilibrium_solved": true,
+            "original_recorded_concrete_points": 442,
+            "original_recorded_total_points": 462,
+            "source_root": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Feature1658ASDBoundaryTarget_20261129\\Target64Qx100"
+          }
+        }
+      ]
+    },
+    "no_full_product_acceptance": true,
+    "no_production_adoption": true,
+    "numerical_transition_candidate_scans_still_include_zero_points": true,
+    "primary_histories": [
+      {
+        "proof": {
+          "accepted_states": 20,
+          "all3stations_checked": true,
+          "all60_equations_and6forces_primary_verified": true,
+          "capacity_confirmed": false,
+          "concrete_points": 367,
+          "dense_boundary_points342_verified": true,
+          "last_saved_lambda": 5.202121907483978,
+          "maximum_compression_history_utilization": 0.9982763395852341,
+          "maximum_equilibrium_error_MPa": 0.002881349312770182,
+          "maximum_saved_lambda": 5.202121907483978,
+          "maximum_steel_utilization": 0.16066813390218068,
+          "no_new_capacity_search": true,
+          "no_physical_upper_or_peak_confirmed": true,
+          "source_concrete_points": 367,
+          "steel_points": 20,
+          "unchanged_force_grid_and_steel_operators_verified": true,
+          "whole_goal_completed": false
+        },
+        "root": "Verify1659ASDBoundaryDenseNMT_20261129"
+      },
+      {
+        "proof": {
+          "accepted_states": 84,
+          "all3stations_checked": true,
+          "all60_equations_and6forces_primary_verified": true,
+          "capacity_confirmed": false,
+          "concrete_points": 442,
+          "dense_boundary_points342_verified": true,
+          "last_saved_lambda": 2.09220544266288,
+          "maximum_compression_history_utilization": 0.33492902658834306,
+          "maximum_equilibrium_error_MPa": 0.0017920448816437658,
+          "maximum_saved_lambda": 3.2839244771524343,
+          "maximum_steel_utilization": 0.9968370351919938,
+          "no_new_capacity_search": true,
+          "no_physical_upper_or_peak_confirmed": true,
+          "source_concrete_points": 442,
+          "steel_points": 20,
+          "unchanged_force_grid_and_steel_operators_verified": true,
+          "whole_goal_completed": false
+        },
+        "root": "Verify1660ASDBoundary32Full342_20261129"
+      },
+      {
+        "proof": {
+          "accepted_states": 81,
+          "all3stations_checked": true,
+          "all60_equations_and6forces_primary_verified": true,
+          "capacity_confirmed": false,
+          "concrete_points": 442,
+          "dense_boundary_points342_verified": true,
+          "last_saved_lambda": 2.119243602627977,
+          "maximum_compression_history_utilization": 0.33352375706280807,
+          "maximum_equilibrium_error_MPa": 0.0017920448816429837,
+          "maximum_saved_lambda": 3.283924477152429,
+          "maximum_steel_utilization": 0.9981911312636442,
+          "no_new_capacity_search": true,
+          "no_physical_upper_or_peak_confirmed": true,
+          "source_concrete_points": 442,
+          "steel_points": 20,
+          "unchanged_force_grid_and_steel_operators_verified": true,
+          "whole_goal_completed": false
+        },
+        "root": "Verify1661ASDBoundary64Full342_20261129"
+      },
+      {
+        "proof": {
+          "accepted_states": 84,
+          "all3stations_checked": true,
+          "all60_equations_and6forces_primary_verified": true,
+          "capacity_confirmed": false,
+          "concrete_points": 442,
+          "dense_boundary_points342_verified": true,
+          "last_saved_lambda": 2.09220544266288,
+          "maximum_compression_history_utilization": 0.33492902658834306,
+          "maximum_equilibrium_error_MPa": 0.0017920448816437658,
+          "maximum_saved_lambda": 3.2839244771524343,
+          "maximum_steel_utilization": 0.9968370351919938,
+          "no_new_capacity_search": true,
+          "no_physical_upper_or_peak_confirmed": true,
+          "source_concrete_points": 132,
+          "steel_points": 20,
+          "unchanged_force_grid_and_steel_operators_verified": true,
+          "whole_goal_completed": false
+        },
+        "root": "Verify1663ASDActualBoundary32Full342_20261129"
+      },
+      {
+        "proof": {
+          "accepted_states": 81,
+          "all3stations_checked": true,
+          "all60_equations_and6forces_primary_verified": true,
+          "capacity_confirmed": false,
+          "concrete_points": 442,
+          "dense_boundary_points342_verified": true,
+          "last_saved_lambda": 2.119243602627977,
+          "maximum_compression_history_utilization": 0.33352375706280807,
+          "maximum_equilibrium_error_MPa": 0.0017920448816429837,
+          "maximum_saved_lambda": 3.283924477152429,
+          "maximum_steel_utilization": 0.9981911312636442,
+          "no_new_capacity_search": true,
+          "no_physical_upper_or_peak_confirmed": true,
+          "source_concrete_points": 164,
+          "steel_points": 20,
+          "unchanged_force_grid_and_steel_operators_verified": true,
+          "whole_goal_completed": false
+        },
+        "root": "Verify1664ASDActualBoundary64Full342_20261129"
+      },
+      {
+        "proof": {
+          "accepted_states": 20,
+          "all3stations_checked": true,
+          "all60_equations_and6forces_primary_verified": true,
+          "capacity_confirmed": false,
+          "concrete_points": 367,
+          "dense_boundary_points342_verified": true,
+          "last_saved_lambda": 5.202121907483978,
+          "maximum_compression_history_utilization": 0.9982763395852341,
+          "maximum_equilibrium_error_MPa": 0.002881349312770182,
+          "maximum_saved_lambda": 5.202121907483978,
+          "maximum_steel_utilization": 0.16066813390218068,
+          "no_new_capacity_search": true,
+          "no_physical_upper_or_peak_confirmed": true,
+          "source_concrete_points": 89,
+          "steel_points": 20,
+          "unchanged_force_grid_and_steel_operators_verified": true,
+          "whole_goal_completed": false
+        },
+        "root": "Verify1666ASDBoundary64NMTFull342_20261129"
+      },
+      {
+        "proof": {
+          "accepted_states": 46,
+          "all3stations_checked": true,
+          "all60_equations_and6forces_primary_verified": true,
+          "capacity_confirmed": false,
+          "concrete_points": 567,
+          "dense_boundary_points342_verified": true,
+          "last_saved_lambda": 0.1308208739250266,
+          "maximum_compression_history_utilization": 0.06306355620221293,
+          "maximum_equilibrium_error_MPa": 0.0018157149733457208,
+          "maximum_saved_lambda": 3.31797634043973,
+          "maximum_steel_utilization": 0.02433504461094497,
+          "no_new_capacity_search": true,
+          "no_physical_upper_or_peak_confirmed": true,
+          "source_concrete_points": 289,
+          "steel_points": 20,
+          "unchanged_force_grid_and_steel_operators_verified": true,
+          "whole_goal_completed": false
+        },
+        "root": "Verify1667ASDBoundary64Qx225Full342_20261129"
+      },
+      {
+        "proof": {
+          "accepted_states": 68,
+          "all3stations_checked": true,
+          "all60_equations_and6forces_primary_verified": true,
+          "capacity_confirmed": false,
+          "concrete_points": 567,
+          "dense_boundary_points342_verified": true,
+          "last_saved_lambda": 0.8432330956220259,
+          "maximum_compression_history_utilization": 0.05893955042662466,
+          "maximum_equilibrium_error_MPa": 0.0019156504409868057,
+          "maximum_saved_lambda": 3.277218954626033,
+          "maximum_steel_utilization": 0.034780678668356345,
+          "no_new_capacity_search": true,
+          "no_physical_upper_or_peak_confirmed": true,
+          "source_concrete_points": 289,
+          "steel_points": 20,
+          "unchanged_force_grid_and_steel_operators_verified": true,
+          "whole_goal_completed": false
+        },
+        "root": "Verify1668ASDBoundary64Q225Retry_20261129"
+      }
+    ],
+    "public_SHA256": {
+      "workbook/output/RC_Section_NDM.xlsm": "1E6443C2CFDD0058FE5EA559D1D45A8E94CC5199A3ADE69149A06CD4265D8559",
+      "workbook/output/VBA_All_Code.txt": "00A1EA20420C1D01CFADB2CB9C090C1D5FC2F00239109987C0DCD5FBF63827A2"
+    },
+    "source_header_capture_defect_corrected_without_resolving_NDS": true,
+    "standalone_Config_setting_and_production_source_build_book_dump_integration_complete": false,
+    "timing_inspection": {
+      "no_claim_of_complete_iteration_profile": true,
+      "no_new_solver_execution": true,
+      "records": [
+        {
+          "analysis_preparation_seconds": 0.00390625,
+          "capacity_solve_seconds": 4.05859375,
+          "case": "DenseNMT",
+          "counters": {
+            "accepted_arc_fields": 0,
+            "control_change_probes": 0,
+            "controller_probes": 23,
+            "guide_probes_and_returns": 0,
+            "spatial_control_changes": 1
+          },
+          "diagnostic_operator_preparation_seconds": 0.96875,
+          "diagnostic_point_counts_not_yet_actual_count_proof": true,
+          "final_output_seconds": 0.0078125,
+          "isolated_seconds": 16.6340096,
+          "macro_seconds": 5.06640625,
+          "no_total_Newton_iteration_or_function_evaluation_counter_available": true,
+          "recorded_diagnostic_concrete_points": 367.0,
+          "recorded_diagnostic_total_points": 387.0
+        },
+        {
+          "analysis_preparation_seconds": 0.00390625,
+          "capacity_solve_seconds": 135.8828125,
+          "case": "Target32Qx100",
+          "counters": {
+            "accepted_arc_fields": 10,
+            "control_change_probes": 7,
+            "controller_probes": 123,
+            "guide_probes_and_returns": 11,
+            "spatial_control_changes": 2
+          },
+          "diagnostic_operator_preparation_seconds": 1.08984375,
+          "diagnostic_point_counts_not_yet_actual_count_proof": true,
+          "final_output_seconds": 0.00390625,
+          "isolated_seconds": 148.54806499999998,
+          "macro_seconds": 137.0078125,
+          "no_total_Newton_iteration_or_function_evaluation_counter_available": true,
+          "recorded_diagnostic_concrete_points": 442.0,
+          "recorded_diagnostic_total_points": 462.0
+        },
+        {
+          "analysis_preparation_seconds": 0.00390625,
+          "capacity_solve_seconds": 104.515625,
+          "case": "Target64Qx100",
+          "counters": {
+            "accepted_arc_fields": 10,
+            "control_change_probes": 3,
+            "controller_probes": 114,
+            "guide_probes_and_returns": 4,
+            "spatial_control_changes": 2
+          },
+          "diagnostic_operator_preparation_seconds": 0.9765625,
+          "diagnostic_point_counts_not_yet_actual_count_proof": true,
+          "final_output_seconds": 0.00390625,
+          "isolated_seconds": 116.96506959999999,
+          "macro_seconds": 105.5234375,
+          "no_total_Newton_iteration_or_function_evaluation_counter_available": true,
+          "recorded_diagnostic_concrete_points": 442.0,
+          "recorded_diagnostic_total_points": 462.0
+        }
+      ]
+    },
+    "unit_geometry19_pass": true,
+    "whole_goal_completed": false
+  },
+  "boundary_target_live": {
+    "all_workers_terminal": true,
+    "minimum_arbitrary_geometry_default_not_yet_qualified": true,
+    "no_production_adoption": true,
+    "phase": "KERNEL_VERIFIED_CONFIG_PENDING"
+  },
+  "checkpoint_utc": "2026-11-29T14:20:54.070576+00:00",
   "cold_Qx210": {
     "predeclared_exception": true,
     "progress": {
@@ -46624,7 +48514,7 @@
     "root": "Solve1454ASDPostPeakSteel_20261129",
     "terminal": false
   },
-  "last_checkpoint_outcome": "Progress: crossreplay fixed100/225histories,elasticGsame1e-16,steelprojectionsmatch,peakQchanges-.33/-.89percentbutinternalfieldsnotother-grid equilibria. Qx50XNumFail222.132s/YTIMEOUT240;all4attempts232statesprimaryPASS;notstabledefault. Boundary342comesfrom64divisions,stress-onlythree-stationupdatesandzero-pointprincipal-scanning. UserrequestsoneuniversalConfigboundarytarget,minimalverifieddefault,smallcontroldiscrepanciesaccepted. No boundary code or Config change yet. All workers closed; mainbook/dump unchanged; fullgoalactive.",
+  "last_checkpoint_outcome": "Generic immutable boundary target implemented in4workingclasses/privatebook;19geometry/APIchecksPASS,287othercomponentsbyteexact. FullQx100target32/64samepeak328.392kN,148.548/116.965sversus342points174.301s. Target64NMTsamepeak14.729s. All exact accepted histories independently checked on dense342boundary/all60equations/6forces/3stations. Diagnostic-export metadata defect corrected preserving originals and exact NDS/time; capturebook2testmodulesonly/291otherssame. Qx225target64TIMEOUT300;first46statepathsameas342within3.06e-15strain;retry68statesstillfarfromsteel limit. All workers closed. Boundarypointszero forceweightbutnumericaltransitionselectionstillscanszero points;no filtering change. Config/src/build/mainbook/dump integration and minimumdefaultqualificationPENDING;fullgoalactive.",
   "late_steel_VBA_archive": {
     "archive_parts": [
       {
@@ -53809,6 +55699,11 @@
     "superseded_by_checkpoint": "material_proximity_checkpoint"
   },
   "next_actions": [
+    "Boundary target API is compiled/verified in Feature1658(55DE3A18C8755909795A2771BCD63F97E77745CA5BB103CA07E4D828D1A3811B), corrected diagnostic capture in Gate1662(AB600967336341B11B8BA9752B0A161562345B70C13EF270379F414A891CF514). Latest source for promotion is Gate1662,working4classchangesfromFeature1658preserved. Source/build/mainbook/dump not changed. Implement oneConfig integer target with deferred applicability; qualify minimum default for arbitrary curved/multiple/hole geometry before choosing64universally. Keep requiredcorners/cardinalcurvepoints, actualcountmayexceedtarget. Preserve setting during automatic quadrature rebuild.",
+    "All boundary points havezero forceweight, contribute neither residualforces nor tangentstiffness. Their three-stationmaterialupdates and FirstYieldCrossing/SelectPrincipalTransitionStation/NearestPrincipalStation/SelectYieldEventStation stillincludezero points. This explains possibleindirectnumericalpath/timechanges,notprovedphysicalbug. Any future eventfilter mustpreserveactivelinear/nonlinearzero controlsandALLmaterialchecks,thenQ100/NMT/Q225+dense342replay. No suchfilterimplemented.",
+    "Q22564fullTIMEOUT300. First46statesmaxlambda3.31797634043973,last.1308208739250266,steeluse.0243350,compression.0630636,independentPASS;matchesold342fieldstrain3.06e-15/lambda4.72e-12. Retry68statesmax3.277218954626033,last.8432330956220259,steeluse.0347807,compression.0589396,independentPASS;notmaterialcompletion. Boundaryreductiondoesnotresolvefirstfailedbranch. Preserveallnegativefiles.",
+    "Next controlled solver comparison: POST_PEAK_ARC_EQUILIBRIUM_SCALE=.01 versus1 atsameverifiedQ225state46,frozenstepandhistory,allordinaryforce/direction/material/localityacceptancestillunchanged. Peak refinement keptseparate. Currentlastcandidatefieldallforcesnotproven;donotclaimordinarytolerancewillnecessarilyfixit. Runsequentialnumericalworkersonly;memoryguardbeforeeach;limit300onlyauthorizedfullQ225experiment.",
+    "Full original scope remains: source/build/mainbook/VBA dump integration including firstpeak switch/droppercent and genericboundaryConfig, actualautomaticforcepointchoice, N/M/T/NMT/Q/NMTQ allLoadPaths/Auto/All6, ASDthenCDP, universalreinforcement, productionsteelgain<=1percent, faithfulmaterialdiagrams/CAD/statuses, preserveflatNM/cracks/stability, primaryliteratureandindependent/experimental/solidcontrols, performancewholeworkflow10starget, separatelyauthorizedcompleteacceptance. Do not end at report/prototype or pause without explicitnewuserrequest.",
     "Latest user steering: implement one separate Config target boundary point count for arbitrary sections, distribute across Outer/Opening and preserve required corners/curve points, allow actual count above target. Default minimum must be selected by accuracy/timing tests, not assumed. Small boundary control discrepancies accepted; keep physical material limits and ordinary force checks. Current algorithm universal spacing min(stepX,stepY,width/spansX/64,height/spansY/64) gives342 in300x500;32divisions would172,16would86. Existing code already usesstress-onlyforzeroarea but still updates3stations at every residual and principal transition selection scansall points. Do not invent per-rectangle branch. Controlled first reduced boundary experiment still PENDING; no Config setting delivered yet.",
     "Validate reduced boundary candidate by applying its exact accepted displacement-field history to full342boundarypoints with unchanged force-point grid and materials. This is a causal material replay, no damage interpolation or equilibrium reset. Check all material limits and all60equations/6forces; distinguish numerical control discrepancy from changing physical limits. Also consider whether zero-weight principal events are improperly constraining force-solution recovery; this is a hypothesis, not a proven bug.",
     "Qx50 not selected: 10x5SplitX50NumFail222.132s;5x10SplitY50TIMEOUT240. Initialmaxima328.3916/356.8955kN; all232states fromfirst/retry branches primary verified. Keep all negatives. Totalpoints412vs462vs587 for50/100/225, so50only11percent fewer total than100. Do not infer225needs2.25times runtime. Native cross-replay shows nearpeakQwithin1percent but internal residual28/90times other-grid tolerance, postpeak stronger differences; no proof100field is225equilibrium.",

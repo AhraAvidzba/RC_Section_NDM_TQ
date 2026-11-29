@@ -1,0 +1,399 @@
+--- a/boundary-target-api/CCoupledDiscretization
++++ b/boundary-target-api/CCoupledDiscretization
+@@ -18,24 +18,31 @@
+ Private mSpansX As Long, mSpansY As Long, mPoints As Long
+ Private mFullSpanGauss5 As Boolean, mReady As Boolean
+ Private mBoundaryPoints As Boolean
++Private mBoundaryPointTarget As Long
+ Private mGuide As CCoupledIntegrationGuide
+ 
+ ' Сохраняет явные параметры один раз, чтобы кэш операторов не зависел от изменяемой настройки.
+ Friend Sub Initialize(ByVal spansX As Long, ByVal spansY As Long, ByVal pointsPerSpan As Long, _
+         Optional ByVal useFullSpanGauss5 As Boolean = False, Optional ByVal includeBoundaryPoints As Boolean = False, _
+-        Optional ByVal integrationGuide As CCoupledIntegrationGuide = Nothing)
++        Optional ByVal integrationGuide As CCoupledIntegrationGuide = Nothing, Optional ByVal boundaryPointTarget As Long = 0)
+     If mReady Then Err.Raise 5, "CCoupledDiscretization", "Подготовленная дискретизация неизменяема. Создайте новый набор."
+     If spansX < 1 Or spansY < 1 Or pointsPerSpan < 4 Then Err.Raise 5, "CCoupledDiscretization", _
+         "Задайте хотя бы один интервал базиса и не менее четырёх делений квадратуры на интервал."
+     If useFullSpanGauss5 And pointsPerSpan Mod 5 <> 0 Then Err.Raise 5, "CCoupledDiscretization", _
+         "Для составной квадратуры Гаусса5 задайте число делений на интервал, кратное пяти."
++    If includeBoundaryPoints Then
++        If boundaryPointTarget <> 0 And (boundaryPointTarget < 4 Or boundaryPointTarget > 100000) Then _
++            Err.Raise 5, "CCoupledDiscretization", "Целевое число граничных точек должно быть от 4 до 100000; ноль задаёт шаг 1/64 интервала сплайна."
++    End If
+     If Not integrationGuide Is Nothing Then
+         If Not integrationGuide.IsReady Or Not useFullSpanGauss5 Then Err.Raise 5, "CCoupledDiscretization", _
+             "Направленное интегрирование требует подготовленного поля и составного правила Гаусса."
+         Set mGuide = integrationGuide
+     End If
+     mSpansX = spansX: mSpansY = spansY: mPoints = pointsPerSpan
+-    mFullSpanGauss5 = useFullSpanGauss5: mBoundaryPoints = includeBoundaryPoints: mReady = True
++    mFullSpanGauss5 = useFullSpanGauss5: mBoundaryPoints = includeBoundaryPoints
++    If includeBoundaryPoints Then mBoundaryPointTarget = boundaryPointTarget
++    mReady = True
+ End Sub
+ 
+ ' Подтверждает завершённую подготовку перед подключением к расчёту.
+@@ -83,3 +90,11 @@
+ 
+ 
+ 
++
++' Возвращает закреплённую цель; выключенный контроль не использует её значение.
++' Ноль означает шаг 1/64 интервала сплайна, положительное число — цель по общему периметру.
++Friend Property Get boundaryPointTarget() As Long
++    boundaryPointTarget = mBoundaryPointTarget
++End Property
++
++
+--- a/boundary-target-api/CCoupledElasticState
++++ b/boundary-target-api/CCoupledElasticState
+@@ -53,7 +53,7 @@
+         Optional ByVal steelModulus As Double = 0#, Optional ByVal SteelModels As Object = Nothing, _
+         Optional ByVal importedGrade As String = vbNullString, Optional ByVal useFullSpanGauss5 As Boolean = False, _
+         Optional ByVal includeBoundaryPoints As Boolean = False, _
+-        Optional ByVal integrationGuide As CCoupledIntegrationGuide = Nothing)
++        Optional ByVal integrationGuide As CCoupledIntegrationGuide = Nothing, Optional ByVal boundaryPointTarget As Long = 0)
+     Set mMeta = New CResultMeta
+     mIntegrationProbe = False: mReferenceModulus = modulus
+     mArea = 0#
+@@ -66,7 +66,7 @@
+     mLength = mQuadrature.frame.lengthScale
+     CoupledElasticTensor modulus, poisson, mElastic
+     Dim indices() As Long, dx() As Double, dy() As Double
+-    mQuadrature.Prepare pointsPerSpan, mx, my, mWeight, indices, mShape, dx, dy, useFullSpanGauss5, includeBoundaryPoints, integrationGuide
++    mQuadrature.Prepare pointsPerSpan, mx, my, mWeight, indices, mShape, dx, dy, useFullSpanGauss5, includeBoundaryPoints, integrationGuide, boundaryPointTarget
+     mConcreteCount = UBound(mWeight)
+     mPointCount = mConcreteCount
+     PrepareReinforcement section, transverse, steelModulus, SteelModels, importedGrade, indices, dx, dy
+@@ -1082,3 +1082,5 @@
+ End Sub
+ 
+ 
++
++
+--- a/boundary-target-api/CCoupledSectionAnalysis
++++ b/boundary-target-api/CCoupledSectionAnalysis
+@@ -635,7 +635,7 @@
+         prepared.PrepareModel mSection, mEb, mPoisson, mDiscretization.spansX, mDiscretization.spansY, _
+             mDiscretization.pointsPerSpan, mTransverse, SteelModels:=models, importedGrade:=mSteelClass, _
+             useFullSpanGauss5:=mDiscretization.useFullSpanGauss5, includeBoundaryPoints:=mDiscretization.includeBoundaryPoints, _
+-            integrationGuide:=mDiscretization.integrationGuide
++            integrationGuide:=mDiscretization.integrationGuide, boundaryPointTarget:=mDiscretization.boundaryPointTarget
+         mOperatorCache.Add key, prepared
+         Set mOperators = prepared
+     End If
+@@ -1000,7 +1000,7 @@
+         End If
+     End If
+     Dim prepared As New CCoupledDiscretization
+-    prepared.Initialize mDiscretization.spansX, mDiscretization.spansY, 5, True, mDiscretization.includeBoundaryPoints, guide
++    prepared.Initialize mDiscretization.spansX, mDiscretization.spansY, 5, True, mDiscretization.includeBoundaryPoints, guide, mDiscretization.boundaryPointTarget
+     Set mDiscretization = prepared: Set mAutomaticGuide = guide
+     Set mOperatorCache = CreateObject("Scripting.Dictionary")
+ End Sub
+@@ -1275,3 +1275,5 @@
+ End Function
+ 
+ 
++
++
+--- a/boundary-target-api/CCoupledSectionQuadrature
++++ b/boundary-target-api/CCoupledSectionQuadrature
+@@ -60,11 +60,15 @@
+ Friend Sub Prepare(ByVal pointsPerSpan As Long, ByRef x() As Double, ByRef y() As Double, _
+         ByRef area() As Double, ByRef indices() As Long, ByRef values() As Double, _
+         ByRef gradientX() As Double, ByRef gradientY() As Double, Optional ByVal useFullSpanGauss5 As Boolean = False, Optional ByVal includeBoundaryPoints As Boolean = False, _
+-        Optional ByVal integrationGuide As CCoupledIntegrationGuide = Nothing)
++        Optional ByVal integrationGuide As CCoupledIntegrationGuide = Nothing, Optional ByVal boundaryPointTarget As Long = 0)
+     If mGeometry Is Nothing Then GeometryError "Бетонная область связанного расчёта не подготовлена."
+     If pointsPerSpan < 4 Then GeometryError "Требуется не менее четырёх делений на интервал кубического базиса."
+     If useFullSpanGauss5 And pointsPerSpan Mod GAUSS_ORDER <> 0 Then _
+         GeometryError "Для составной квадратуры Гаусса5 задайте число делений на интервал, кратное пяти."
++    If includeBoundaryPoints Then
++        If boundaryPointTarget <> 0 And (boundaryPointTarget < 4 Or boundaryPointTarget > 100000) Then _
++            GeometryError "Целевое число граничных точек должно быть от 4 до 100000; ноль задаёт шаг 1/64 интервала сплайна."
++    End If
+     Dim mesh As New CFiberMeshBuilder, stepX As Double, stepY As Double
+     stepX = mGeometry.width / ((mSplineX.count - 3) * CDbl(pointsPerSpan))
+     stepY = mGeometry.height / ((mSplineY.count - 3) * CDbl(pointsPerSpan))
+@@ -97,7 +101,7 @@
+         If Not useFullSpanGauss5 Then GeometryError "Направленное интегрирование требует правила Гаусса5."
+         PrepareGuidedPoints pointsPerSpan \ GAUSS_ORDER, integrationGuide, prepared
+     End If
+-    If includeBoundaryPoints Then AppendBoundaryMaterialPoints stepX, stepY, prepared
++    If includeBoundaryPoints Then AppendBoundaryMaterialPoints stepX, stepY, prepared, boundaryPointTarget
+     Dim count As Long: count = prepared.count
+     ReDim x(1 To count): ReDim y(1 To count): ReDim area(1 To count)
+     ReDim indices(1 To 16, 1 To count): ReDim values(1 To 16, 1 To count)
+@@ -333,23 +337,29 @@
+ 
+ 
+ 
+-' Добавляет материальные точки наружных границ и отверстий без веса в силовых интегралах.
+-' Прямые и дуги берутся из общей области; шаг не крупнее меньшего деления квадратуры.
+-Private Sub AppendBoundaryMaterialPoints(ByVal stepX As Double, ByVal stepY As Double, ByVal prepared As Collection)
++' Добавляет материальные точки всех контуров без веса в силовых интегралах.
++' Положительная цель задаёт шаг по суммарному периметру; ноль задаёт шаг не крупнее 1/64 интервала сплайна.
++Private Sub AppendBoundaryMaterialPoints(ByVal stepX As Double, ByVal stepY As Double, ByVal prepared As Collection, _
++        Optional ByVal boundaryPointTarget As Long = 0)
+     Dim edges() As TRegionEdge, edgeCount As Long, i As Long, j As Long, divisions As Long
+-    Dim spacing As Double, length As Double, x As Double, y As Double, parameter As Double
++    Dim spacing As Double, length As Double, x As Double, y As Double, parameter As Double, perimeter As Double
+     Dim cuts() As Double, cutCount As Long, radius As Double, angle As Double
+-    spacing = GeomMin(stepX, stepY): mRegion.CopyEdges edges, edgeCount
+-    Dim spanSpacingX As Double, spanSpacingY As Double
+-    spanSpacingX = mGeometry.width / (mSplineX.count - 3) / 64#
+-    spanSpacingY = mGeometry.height / (mSplineY.count - 3) / 64#
+-    spacing = GeomMin(spacing, GeomMin(spanSpacingX, spanSpacingY)) ' Материальный контроль границы имеет собственное разрешение без изменения силовых весов.
++    mRegion.CopyEdges edges, edgeCount
++    If boundaryPointTarget > 0 Then
++        For i = 1 To edgeCount: perimeter = perimeter + modGeometryPrimitives.EdgeLength(edges(i)): Next i
++        spacing = perimeter / CDbl(boundaryPointTarget) ' Одно значение относится ко всем наружным контурам и отверстиям.
++    Else
++        Dim spanSpacingX As Double, spanSpacingY As Double
++        spanSpacingX = mGeometry.width / (mSplineX.count - 3) / 64#
++        spanSpacingY = mGeometry.height / (mSplineY.count - 3) / 64#
++        spacing = GeomMin(GeomMin(stepX, stepY), GeomMin(spanSpacingX, spanSpacingY))
++    End If
+     If spacing <= 0# Or edgeCount = 0 Then GeometryError "Не удалось подготовить материальные точки бетонной границы."
+     For i = 1 To edgeCount
+         length = modGeometryPrimitives.EdgeLength(edges(i))
+         If length / spacing > 2147483646# Then GeometryError "Слишком мелкий шаг контрольных точек бетонной границы."
+         divisions = CLng(-Int(-length / spacing))
+-        If divisions < 1 Then divisions = 1
++        If divisions < 1 Then divisions = 1 ' Начало каждой геометрической грани сохраняется при любой цели.
+         Erase cuts: cutCount = 0
+         For j = 0 To divisions - 1
+             modGeometryPrimitives.AddScalar cuts, cutCount, CDbl(j) / divisions
+@@ -367,7 +377,7 @@
+         modGeometryPrimitives.SortScalars cuts, cutCount
+         For j = 1 To cutCount
+             modGeometryPrimitives.EdgePoint edges(i), cuts(j), x, y
+-            prepared.Add Array(x, y, 0#) ' Нулевой вес сохраняет равновесие; материал и его предел обновляются на общих основаниях.
++            prepared.Add Array(x, y, 0#) ' Округление делений и обязательные точки могут увеличить фактическое число относительно цели.
+         Next j
+     Next i
+ End Sub
+@@ -564,3 +574,5 @@
+ End Sub
+ 
+ 
++
++
+--- a/boundary-target-api/modTestCoupledQuadrature
++++ b/boundary-target-api/modTestCoupledQuadrature
+@@ -399,3 +399,110 @@
+ End Function
+ 
+ 
++
++' -------------------- ДЛЯ ТЕСТОВ --------------------
++' Проверяет независимость силовой квадратуры, обязательные точки разных контуров и неизменяемость настройки.
++Public Function RunTestBoundaryPointTarget() As String
++    On Error GoTo Failed
++    Dim passed As Long, Failed As Long, report As String
++    Dim geometry As CGeometryRegion, q As CCoupledSectionQuadrature, target As Variant
++    Dim baseX() As Double, baseY() As Double, baseArea() As Double, x() As Double, y() As Double, area() As Double
++    Dim point As Long, k As Long, sameForces As Boolean, boundaries As Long
++    Set geometry = TestFixtureBox(300#, 500#)
++    Set q = TestBoundaryTargetPrepare(geometry, 0, baseX, baseY, baseArea)
++    TestRecord UBound(baseArea) = 367, "boundary target zero:25force342boundary", passed, Failed, report
++    For Each target In Array(32, 64, 128)
++        Set q = TestBoundaryTargetPrepare(geometry, CLng(target), x, y, area)
++        sameForces = True: boundaries = 0
++        For point = 1 To 25
++            sameForces = sameForces And x(point) = baseX(point) And y(point) = baseY(point) And area(point) = baseArea(point)
++        Next point
++        For point = 26 To UBound(area)
++            If area(point) = 0# Then boundaries = boundaries + 1 Else sameForces = False
++        Next point
++        TestRecord sameForces, "boundary target keeps exact force coordinates and weights " & target, passed, Failed, report
++        TestRecord boundaries = CLng(target), "rectangle actual boundary target " & target, passed, Failed, report
++        TestRecord TestBoundaryTargetHas(x, y, area, -150#, -250#) And TestBoundaryTargetHas(x, y, area, 150#, -250#) And _
++            TestBoundaryTargetHas(x, y, area, 150#, 250#) And TestBoundaryTargetHas(x, y, area, -150#, 250#), _
++            "rectangle corners retained " & target, passed, Failed, report
++    Next target
++    Set geometry = TestFixtureDisk(200#, 40#, -30#)
++    Set q = TestBoundaryTargetPrepare(geometry, 4, x, y, area)
++    TestRecord TestBoundaryTargetHas(x, y, area, 140#, -30#) And TestBoundaryTargetHas(x, y, area, -60#, -30#) And _
++        TestBoundaryTargetHas(x, y, area, 40#, 70#) And TestBoundaryTargetHas(x, y, area, 40#, -130#), _
++        "translated circle cardinal points retained", passed, Failed, report
++    Dim query As New CSectionGeometryQuery, region As CConcreteRegion
++    Set region = query.SubtractContainedRegion(query.RectangleRegion(0#, 0#, 300#, 500#), query.circleRegion(35#, 15#, 25#))
++    Set geometry = TestFixtureGeometry(region)
++    Set q = TestBoundaryTargetPrepare(geometry, 4, x, y, area)
++    TestRecord TestBoundaryTargetHas(x, y, area, 60#, 15#) And TestBoundaryTargetHas(x, y, area, 10#, 15#) And _
++        TestBoundaryTargetHas(x, y, area, 35#, 40#) And TestBoundaryTargetHas(x, y, area, 35#, -10#), _
++        "opening cardinal points retained", passed, Failed, report
++    TestRecord TestBoundaryTargetHas(x, y, area, -150#, -250#) And TestBoundaryTargetHas(x, y, area, 150#, 250#), _
++        "outer corners with opening retained", passed, Failed, report
++    boundaries = 0
++    For point = 1 To UBound(area): If area(point) = 0# Then boundaries = boundaries + 1
++    Next point
++    TestRecord boundaries > 4, "mandatory geometry may exceed requested count", passed, Failed, report
++    Set geometry = TestFixtureBoxes(Array(Array(-100#, 0#, 200#, 40#), Array(-30#, -120#, 60#, 120#)))
++    Set q = TestBoundaryTargetPrepare(geometry, 4, x, y, area)
++    TestRecord TestBoundaryTargetHas(x, y, area, -30#, 0#) And TestBoundaryTargetHas(x, y, area, 30#, 0#) And _
++        TestBoundaryTargetHas(x, y, area, -30#, -120#) And TestBoundaryTargetHas(x, y, area, 30#, -120#), _
++        "concave contour corners retained", passed, Failed, report
++    Dim prepared As New CCoupledDiscretization
++    prepared.Initialize 1, 1, 5, True, True, boundaryPointTarget:=64
++    TestRecord prepared.IsReady And prepared.boundaryPointTarget = 64, "immutable target stored", passed, Failed, report
++    On Error Resume Next
++    prepared.Initialize 1, 1, 5, True, True, boundaryPointTarget:=32
++    k = Err.number: Err.Clear
++    On Error GoTo Failed
++    TestRecord k <> 0 And prepared.boundaryPointTarget = 64, "initialized target cannot be changed", passed, Failed, report
++    Set prepared = New CCoupledDiscretization
++    prepared.Initialize 1, 1, 5, True, False, boundaryPointTarget:=-12
++    TestRecord prepared.boundaryPointTarget = 0, "inactive target is ignored", passed, Failed, report
++    TestRecord TestBoundaryTargetRejected(3) And TestBoundaryTargetRejected(-1) And TestBoundaryTargetRejected(100001), _
++        "active target range rejected", passed, Failed, report
++    RunTestBoundaryPointTarget = report & "TOTAL_BOUNDARY_POINT_TARGET: passed=" & passed & "; failed=" & Failed
++    Exit Function
++Failed:
++    RunTestBoundaryPointTarget = report & "RUNTIME ERROR: " & Err.source & " " & Err.description
++End Function
++
++' -------------------- ДЛЯ ТЕСТОВ --------------------
++' Строит геометрию общим механизмом; координаты результата переводит в исходную систему для независимой проверки границ.
++Private Function TestBoundaryTargetPrepare(ByVal geometry As CGeometryRegion, ByVal target As Long, _
++        ByRef x() As Double, ByRef y() As Double, ByRef area() As Double) As CCoupledSectionQuadrature
++    Dim section As CSectionModel: Set section = TestBuildQuadratureSection(geometry)
++    Dim q As New CCoupledSectionQuadrature: q.Initialize section, 1, 1
++    Dim indices() As Long, shape() As Double, dx() As Double, dy() As Double, point As Long
++    q.Prepare 5, x, y, area, indices, shape, dx, dy, True, True, boundaryPointTarget:=target
++    For point = 1 To UBound(area)
++        x(point) = x(point) + q.frame.originX: y(point) = y(point) + q.frame.originY
++    Next point
++    Set TestBoundaryTargetPrepare = q
++End Function
++
++' -------------------- ДЛЯ ТЕСТОВ --------------------
++' Ищет обязательную геометрическую точку только среди нулевых силовых весов.
++Private Function TestBoundaryTargetHas(ByRef x() As Double, ByRef y() As Double, ByRef area() As Double, _
++        ByVal worldX As Double, ByVal worldY As Double) As Boolean
++    Dim point As Long
++    For point = 1 To UBound(area)
++        If area(point) = 0# And Abs(x(point) - worldX) <= 0.0000001 And Abs(y(point) - worldY) <= 0.0000001 Then
++            TestBoundaryTargetHas = True: Exit Function
++        End If
++    Next point
++End Function
++
++' -------------------- ДЛЯ ТЕСТОВ --------------------
++' Проверяет отказ до готовности набора при ошибочном активном параметре.
++Private Function TestBoundaryTargetRejected(ByVal target As Long) As Boolean
++    Dim prepared As New CCoupledDiscretization
++    On Error Resume Next
++    prepared.Initialize 1, 1, 5, True, True, boundaryPointTarget:=target
++    TestBoundaryTargetRejected = (Err.number <> 0 And Not prepared.IsReady)
++    Err.Clear
++    On Error GoTo 0
++End Function
++
++
+--- a/boundary-target-api/modTestSelectableMaterialCore
++++ b/boundary-target-api/modTestSelectableMaterialCore
+@@ -665,7 +665,14 @@
+     Dim testPoints As Long, testBoundary As Boolean
+     modTestASDFixtureOperators.TestReadDiscretization folder, testPoints, testBoundary
+     Dim testGuide As CCoupledIntegrationGuide: Set testGuide = modTestASDFixtureOperators.TestReadIntegrationGuide(folder)
+-    Dim quadrature As New CCoupledDiscretization: quadrature.Initialize 1, 1, testPoints, True, testBoundary, testGuide
++    Dim testBoundaryTarget As Long, testBoundaryCount As Long
++    If testBoundary And Len(Dir$(folder & "\Input\BoundaryPointTarget.bin")) > 0 Then
++        testInput = FreeFile: Open folder & "\Input\BoundaryPointTarget.bin" For Binary Access Read As #testInput
++        If LOF(testInput) <> 8 Then Close #testInput: Err.Raise 5, , "Неверный размер BoundaryPointTarget.bin."
++        Get #testInput, , testBoundaryCount: Get #testInput, , testBoundaryTarget: Close #testInput
++        If testBoundaryCount <> 1 Then Err.Raise 5, , "Неверный заголовок BoundaryPointTarget.bin."
++    End If
++    Dim quadrature As New CCoupledDiscretization: quadrature.Initialize 1, 1, testPoints, True, testBoundary, testGuide, testBoundaryTarget
+     automatic = (Len(Dir$(folder & "\Input\AutomaticIntegration.flag")) > 0)
+     Dim automaticSeconds As Double: automaticSeconds = 155#
+     If Len(Dir$(folder & "\Input\AutomaticBudget.bin")) > 0 Then
+@@ -1072,3 +1079,5 @@
+ 
+ 
+ 
++
++
+--- a/test-capture-correction-only/modTestASDFixtureOperators
++++ b/test-capture-correction-only/modTestASDFixtureOperators
+@@ -16,7 +16,7 @@
+     Dim testPoints As Long, testBoundary As Boolean
+     TestReadDiscretization folder, testPoints, testBoundary
+     Dim testGuide As CCoupledIntegrationGuide: Set testGuide = TestReadIntegrationGuide(folder)
+-    prepared.PrepareModel section, 30000#, 0.2, 1, 1, testPoints, transverse, 200000#, useFullSpanGauss5:=True, includeBoundaryPoints:=testBoundary, integrationGuide:=testGuide
++    prepared.PrepareModel section, 30000#, 0.2, 1, 1, testPoints, transverse, 200000#, useFullSpanGauss5:=True, includeBoundaryPoints:=testBoundary, integrationGuide:=testGuide, boundaryPointTarget:=TestReadBoundaryPointTarget(folder, testBoundary)
+     TestWriteHardPreparedOperators prepared, folder & "\Native\MainCapacity.Operators.csv"
+     Dim header(1 To 8) As Double, point As Long, x As Double, y As Double, area As Double
+     header(1) = prepared.DegreeCount: header(2) = prepared.pointCount: header(3) = prepared.ConcretePointCount
+@@ -234,3 +234,19 @@
+ 
+ 
+ 
++
++' -------------------- ДЛЯ ТЕСТОВ --------------------
++' Читает один общий параметр для реального решателя и диагностического экспорта; выключенное поле не читает.
++Public Function TestReadBoundaryPointTarget(ByVal folder As String, ByVal includeBoundary As Boolean) As Long
++    If Not includeBoundary Then Exit Function
++    Dim path As String: path = folder & "\Input\BoundaryPointTarget.bin"
++    If Len(Dir$(path)) = 0 Then Exit Function
++    Dim handle As Integer, count As Long, target As Long: handle = FreeFile
++    Open path For Binary Access Read As #handle
++    If LOF(handle) <> 8 Then Close #handle: Err.Raise 5, , "Неверный размер BoundaryPointTarget.bin."
++    Get #handle, , count: Get #handle, , target: Close #handle
++    If count <> 1 Then Err.Raise 5, , "Неверный заголовок BoundaryPointTarget.bin."
++    TestReadBoundaryPointTarget = target
++End Function
++
++
+--- a/test-capture-correction-only/modTestSelectableMaterialCore
++++ b/test-capture-correction-only/modTestSelectableMaterialCore
+@@ -665,13 +665,8 @@
+     Dim testPoints As Long, testBoundary As Boolean
+     modTestASDFixtureOperators.TestReadDiscretization folder, testPoints, testBoundary
+     Dim testGuide As CCoupledIntegrationGuide: Set testGuide = modTestASDFixtureOperators.TestReadIntegrationGuide(folder)
+-    Dim testBoundaryTarget As Long, testBoundaryCount As Long
+-    If testBoundary And Len(Dir$(folder & "\Input\BoundaryPointTarget.bin")) > 0 Then
+-        testInput = FreeFile: Open folder & "\Input\BoundaryPointTarget.bin" For Binary Access Read As #testInput
+-        If LOF(testInput) <> 8 Then Close #testInput: Err.Raise 5, , "Неверный размер BoundaryPointTarget.bin."
+-        Get #testInput, , testBoundaryCount: Get #testInput, , testBoundaryTarget: Close #testInput
+-        If testBoundaryCount <> 1 Then Err.Raise 5, , "Неверный заголовок BoundaryPointTarget.bin."
+-    End If
++    Dim testBoundaryTarget As Long
++    testBoundaryTarget = modTestASDFixtureOperators.TestReadBoundaryPointTarget(folder, testBoundary)
+     Dim quadrature As New CCoupledDiscretization: quadrature.Initialize 1, 1, testPoints, True, testBoundary, testGuide, testBoundaryTarget
+     automatic = (Len(Dir$(folder & "\Input\AutomaticIntegration.flag")) > 0)
+     Dim automaticSeconds As Double: automaticSeconds = 155#
+@@ -1081,3 +1076,29 @@
+ 
+ 
+ 
++
++' -------------------- ДЛЯ ТЕСТОВ --------------------
++' Выводит операторы именно подготовки анализа при тех же файлах ввода, без решения НДС или изменения истории.
++Public Function TestDumpActualBoundaryOperators(ByVal folder As String) As String
++    On Error GoTo Failed
++    Dim section As CSectionModel, layout As CTransverseRebarLayout, analysis As CCoupledSectionAnalysis
++    Dim spec As CMaterialModelSpec, preparationSeconds As Double, automatic As Boolean
++    TestCreateMainFixture folder, section, layout, analysis, spec, preparationSeconds, automatic
++    Dim solver As CCoupledNewtonSolver, response As CCoupledReinforcedResponse, operators As CCoupledElasticState
++    analysis.TestPreparedFrozenSolver spec, solver, response, operators
++    TestWriteHardPreparedOperators operators, folder & "\Native\ActualBoundaryOperators.csv"
++    Dim area As Double, length As Double: operators.CopyResultantResidualScales area, length
++    Dim handle As Integer: handle = FreeFile
++    Open folder & "\Native\ActualBoundaryHeader.bin" For Binary Access Write As #handle
++    Dim magic As String * 16: magic = "NDMBNDOPHDR00001": Put #handle, , magic
++    TestWriteVector handle, Array(operators.DegreeCount, operators.pointCount, operators.ConcretePointCount, area, length, 0.001, 0.0001, 0.001)
++    Close #handle: handle = 0
++    TestDumpActualBoundaryOperators = "TOTAL_BOUNDARY_ACTUAL_OPERATORS: passed=1; failed=0; concrete=" & _
++        CStr(operators.ConcretePointCount) & "; total=" & CStr(operators.pointCount) & "; no_equilibrium_solved=True"
++    Exit Function
++Failed:
++    If handle <> 0 Then Close #handle
++    TestDumpActualBoundaryOperators = "RUNTIME ERROR: " & Err.source & " " & Err.description
++End Function
++
++
