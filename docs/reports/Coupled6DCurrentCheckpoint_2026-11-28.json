@@ -28754,7 +28754,7 @@
     "root": "D:/CodexScratch/RC_Section_NDM_TQ/Probe1763ASDCapacityDiagnosticsTimeout_20261130",
     "terminal": true
   },
-  "checkpoint_utc": "2026-11-29T21:58:45.542326+00:00",
+  "checkpoint_utc": "2026-11-29T22:20:40.341883+00:00",
   "clean_kernel_parity_archive": {
     "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/CleanParity/Files.json",
     "manifest_SHA256": "12972EBFAA4315486585D92950F3D160FAD9432AC5E60A18E75B77E744A87D6B",
@@ -47661,7 +47661,7 @@
     "unit_failures": 0,
     "whole_goal_completed": false
   },
-  "last_checkpoint_outcome": "Gate1762 private282component book fixes clone-lost capacity quadrature diagnostics and shared-budget retry completion.65VBAchecks PASS;User25/Auto35 NMT numeric/history/operator/material parity exact, diagnostics now persisted. Real Probe1763Qy240s keeps first confirmed lower3.395842768201495 instead of3.3820155726995926,NumFail/noUltimate/noSteelLimit;comment reflects time and preserved first bound. Both causes retained: first arc exhausted distinguishable step, retry timed on descending branch. Verify1764 primary31states all60eq/6forces/3stations/342zero boundary exact to prior first31. Five sheet data/name layouts preserved;54other analysis methods unchanged;7other components case-only VBE normalization. Negative1760longname/1761lambda-codepage preparations retained, no numeric tests there. Full Qy still unresolved;next selective near-converged rescue local tests, not blanket tolerance relaxation. Whole goal active.",
+  "last_checkpoint_outcome": "Gate1765 private282component candidate restores strict arc0.01 and permits optional0.1 only for already evaluated best near candidate after strict hybrid failure. Six frozen17/55/47 probes terminal. Early17successful strict fields/forces/seed/projection exact to parent; no recovery used. Late55strict fails; optional recovery valid atlambda1.05743966983945 on descending branch,30iterations,primary all60eq/6forces/3stations/342boundary checked. Same strict step after discard still fails and recovery flag resets; revision unchanged. Original47far candidates both remain failed. Verify1766 reader-format failure before material context retained; corrected Verify1767 six children allPASS,3solvedtrials primarychecked. No new fullQycapacity, no coldNMT/fast/Qx/Qy candidate qualification yet;no production adoption. SourceSHA96F92E5A49EF65095633107105740C1FB617C65EB5C64906441A76EAFDEA0474. Whole goal active.",
   "late_steel_VBA_archive": {
     "archive_parts": [
       {
@@ -55603,6 +55603,437 @@
     "status": "TERMINAL",
     "superseded_by_checkpoint": "material_proximity_checkpoint"
   },
+  "near_arc_recovery_archive": {
+    "SHA256": "8A3B939436B2302528C861805B650B4DB81CDDC27C156DF8C914F7F3FA828C82",
+    "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/NearArcRecovery/Files.json"
+  },
+  "near_arc_recovery_checkpoint": {
+    "all_started_workers_terminal": true,
+    "archive_roots": [
+      "Gate1765ASDNearArcRecovery_20261130",
+      "Verify1766ASDNearArcRecovery_20261130",
+      "Verify1767ASDNearArcRecovery_20261130"
+    ],
+    "early_successful_strict_probe_byte_exact_to_parent": [
+      "AfterPeakStrict",
+      "AfterPeakRecovery"
+    ],
+    "excel_closure": {
+      "AllOwnExcelAbsent": true,
+      "Completed": [
+        {
+          "Case": "AfterPeakStrict",
+          "HarnessFailure": null,
+          "HarnessSeconds": 13.1506659,
+          "Kind": "SelectiveNearArcFrozenPair",
+          "MaximumSeconds": 90,
+          "OwnExcelAbsent": true,
+          "Status": "OK"
+        },
+        {
+          "Case": "AfterPeakRecovery",
+          "HarnessFailure": null,
+          "HarnessSeconds": 13.727217699999999,
+          "Kind": "SelectiveNearArcFrozenPair",
+          "MaximumSeconds": 90,
+          "OwnExcelAbsent": true,
+          "Status": "OK"
+        },
+        {
+          "Case": "LateStrict",
+          "HarnessFailure": null,
+          "HarnessSeconds": 22.2858145,
+          "Kind": "SelectiveNearArcFrozenPair",
+          "MaximumSeconds": 90,
+          "OwnExcelAbsent": true,
+          "Status": "OK"
+        },
+        {
+          "Case": "LateRecovery",
+          "HarnessFailure": null,
+          "HarnessSeconds": 32.3026023,
+          "Kind": "SelectiveNearArcFrozenPair",
+          "MaximumSeconds": 90,
+          "OwnExcelAbsent": true,
+          "Status": "OK"
+        },
+        {
+          "Case": "OriginalLateStrict",
+          "HarnessFailure": null,
+          "HarnessSeconds": 24.201328,
+          "Kind": "SelectiveNearArcFrozenPair",
+          "MaximumSeconds": 90,
+          "OwnExcelAbsent": true,
+          "Status": "OK"
+        },
+        {
+          "Case": "OriginalLateRecovery",
+          "HarnessFailure": null,
+          "HarnessSeconds": 23.4693455,
+          "Kind": "SelectiveNearArcFrozenPair",
+          "MaximumSeconds": 90,
+          "OwnExcelAbsent": true,
+          "Status": "OK"
+        }
+      ],
+      "NoFullProductAcceptance": true,
+      "Stage": "TERMINAL"
+    },
+    "full_cold_Qy_Qx_and_NMT_fast_parity_still_pending": true,
+    "initial_verifier_format_failure": {
+      "closure": {
+        "Stage": "TERMINAL",
+        "all_completed_workers_have_exited": true,
+        "cases": [
+          {
+            "case": "AfterPeakStrict",
+            "exit_code": 1,
+            "has_exited": true,
+            "maximum_seconds": 60,
+            "memory_before_process": {
+              "available_physical_bytes": 14895329280,
+              "commit_headroom_bytes": 10878586880
+            },
+            "pid": 51888,
+            "seconds": 0.364572600054089,
+            "timed_out": false
+          }
+        ],
+        "exit_code": 1,
+        "has_exited": true,
+        "one_native_context_per_process": true,
+        "seconds": 0.36870619998080656,
+        "timed_out": false
+      },
+      "reason": "Plain six-value scope vector was incorrectly read as a packet with a sixteen-byte header; fixed exact <i6d reader; no mathematical criterion changed.",
+      "root": "Verify1766ASDNearArcRecovery_20261130"
+    },
+    "native_closure": {
+      "Stage": "TERMINAL",
+      "all_completed_workers_have_exited": true,
+      "cases": [
+        {
+          "case": "AfterPeakStrict",
+          "exit_code": 0,
+          "has_exited": true,
+          "maximum_seconds": 60,
+          "memory_before_process": {
+            "available_physical_bytes": 14951047168,
+            "commit_headroom_bytes": 10946150400
+          },
+          "pid": 14584,
+          "seconds": 13.083914900023956,
+          "timed_out": false
+        },
+        {
+          "case": "AfterPeakRecovery",
+          "exit_code": 0,
+          "has_exited": true,
+          "maximum_seconds": 60,
+          "memory_before_process": {
+            "available_physical_bytes": 14950682624,
+            "commit_headroom_bytes": 10910617600
+          },
+          "pid": 54984,
+          "seconds": 13.181072200008202,
+          "timed_out": false
+        },
+        {
+          "case": "LateStrict",
+          "exit_code": 0,
+          "has_exited": true,
+          "maximum_seconds": 60,
+          "memory_before_process": {
+            "available_physical_bytes": 14878982144,
+            "commit_headroom_bytes": 10856947712
+          },
+          "pid": 38276,
+          "seconds": 0.34457680000923574,
+          "timed_out": false
+        },
+        {
+          "case": "LateRecovery",
+          "exit_code": 0,
+          "has_exited": true,
+          "maximum_seconds": 60,
+          "memory_before_process": {
+            "available_physical_bytes": 14995329024,
+            "commit_headroom_bytes": 10979553280
+          },
+          "pid": 37520,
+          "seconds": 13.946732699987479,
+          "timed_out": false
+        },
+        {
+          "case": "OriginalLateStrict",
+          "exit_code": 0,
+          "has_exited": true,
+          "maximum_seconds": 60,
+          "memory_before_process": {
+            "available_physical_bytes": 14913822720,
+            "commit_headroom_bytes": 10896289792
+          },
+          "pid": 30956,
+          "seconds": 0.3439362000208348,
+          "timed_out": false
+        },
+        {
+          "case": "OriginalLateRecovery",
+          "exit_code": 0,
+          "has_exited": true,
+          "maximum_seconds": 60,
+          "memory_before_process": {
+            "available_physical_bytes": 14998970368,
+            "commit_headroom_bytes": 10988654592
+          },
+          "pid": 39764,
+          "seconds": 0.3410847000195645,
+          "timed_out": false
+        }
+      ],
+      "exit_code": 0,
+      "has_exited": true,
+      "one_native_context_per_process": true,
+      "seconds": 41.283157200028654,
+      "timed_out": false
+    },
+    "no_commit_of_new_material_history": true,
+    "no_full_product_acceptance": true,
+    "no_global_force_or_material_limit_relaxation": true,
+    "no_new_full_Qy_limit": true,
+    "no_new_global_capacity_search": true,
+    "no_production_adoption": true,
+    "optional_recovery_ten_times_stricter_than_global_budget": true,
+    "public_SHA256": {
+      "workbook/output/RC_Section_NDM.xlsm": "1E6443C2CFDD0058FE5EA559D1D45A8E94CC5199A3ADE69149A06CD4265D8559",
+      "workbook/output/VBA_All_Code.txt": "00A1EA20420C1D01CFADB2CB9C090C1D5FC2F00239109987C0DCD5FBF63827A2"
+    },
+    "recovered_trial_only": true,
+    "source_proof": {
+      "actual_components": 282,
+      "all_other_working_code_unchanged": true,
+      "changed_components": [
+        "CCoupledDeformationContinuation",
+        "CCoupledNewtonSolver",
+        "modTestSelectableMaterialCore"
+      ],
+      "functional_tests_not_yet_run": true,
+      "imported_sources_verified": true,
+      "native_dropdown_UI_still_pending": true,
+      "protected_case_only_components": [
+        "CLoadPathMath",
+        "CCoupledReinforcedResponse",
+        "CCoupledSectionAnalysis",
+        "CSectionSolver",
+        "CCrackFormationCalculator",
+        "modWorkbookMessages",
+        "CCoupledFieldSubspace"
+      ],
+      "protected_components": 279,
+      "saved_book_sha256": "96F92E5A49EF65095633107105740C1FB617C65EB5C64906441A76EAFDEA0474",
+      "whole_goal_completed": false
+    },
+    "strict_tolerance_does_not_leak_to_next_probe": true,
+    "verification": {
+      "all_source_prefixes_previously_primary_verified": true,
+      "no_global_limit_search": true,
+      "no_working_code_or_global_force_budget_change": true,
+      "pair_history_target_seed_projection_byte_exact": true,
+      "records": {
+        "AfterPeakRecovery": {
+          "actual_operators_byte_exact": true,
+          "actual_resultants_N_Nmm": [
+            0.16859117293939363,
+            1.8699211068451405e-09,
+            -7.13002918928396e-07,
+            -7.038063085929025e-05,
+            -2.701661117043841e-09,
+            318787.21194698924
+          ],
+          "all3stations_checked": true,
+          "all60_equations_and6forces_primary_verified": true,
+          "coordinate_error": 0.0,
+          "dense_boundary_points342_verified": true,
+          "distance": 1.7956618811356976e-05,
+          "effective_force_scale": 0.01,
+          "errors_MPa": [
+            3.746827892392446e-06,
+            2.0328790734103208e-16,
+            1.7263554319894572e-06,
+            0.0
+          ],
+          "force_points": 225,
+          "force_scale": 0.01,
+          "iterations": 1,
+          "lambda_value": 3.18787470900304,
+          "maximum_compression_utilization": 0.03803167842964891,
+          "maximum_steel_utilization": 0.001968716631761933,
+          "near_factor": 10.0,
+          "near_recovery_used": false,
+          "no_new_capacity_search": true,
+          "original_force_bound_MPa": 0.002225249806002028,
+          "positive_spatial_advance": true,
+          "prefix_states": 17,
+          "primary_valid": true,
+          "requested_force_bound_MPa": 2.2252498060020282e-05,
+          "solved": true,
+          "solver_seconds": 0.328125,
+          "step_fraction": 2.0,
+          "strict_force_bound_MPa": 2.2252498060020282e-05,
+          "strict_scope_retest_applicable": false,
+          "unchanged_history_revision": true,
+          "valid_in_VBA": true
+        },
+        "AfterPeakStrict": {
+          "actual_operators_byte_exact": true,
+          "actual_resultants_N_Nmm": [
+            0.16859117293939363,
+            1.8699211068451405e-09,
+            -7.13002918928396e-07,
+            -7.038063085929025e-05,
+            -2.701661117043841e-09,
+            318787.21194698924
+          ],
+          "all3stations_checked": true,
+          "all60_equations_and6forces_primary_verified": true,
+          "coordinate_error": 0.0,
+          "dense_boundary_points342_verified": true,
+          "distance": 1.7956618811356976e-05,
+          "effective_force_scale": 0.01,
+          "errors_MPa": [
+            3.746827892392446e-06,
+            2.0328790734103208e-16,
+            1.7263554319894572e-06,
+            0.0
+          ],
+          "force_points": 225,
+          "force_scale": 0.01,
+          "iterations": 1,
+          "lambda_value": 3.18787470900304,
+          "maximum_compression_utilization": 0.03803167842964891,
+          "maximum_steel_utilization": 0.001968716631761933,
+          "near_factor": 1.0,
+          "near_recovery_used": false,
+          "no_new_capacity_search": true,
+          "original_force_bound_MPa": 0.002225249806002028,
+          "positive_spatial_advance": true,
+          "prefix_states": 17,
+          "primary_valid": true,
+          "requested_force_bound_MPa": 2.2252498060020282e-05,
+          "solved": true,
+          "solver_seconds": 0.2998046875,
+          "step_fraction": 2.0,
+          "strict_force_bound_MPa": 2.2252498060020282e-05,
+          "strict_scope_retest_applicable": false,
+          "unchanged_history_revision": true,
+          "valid_in_VBA": true
+        },
+        "LateRecovery": {
+          "actual_operators_byte_exact": true,
+          "actual_resultants_N_Nmm": [
+            0.4704157050063884,
+            -5.340334610082209e-07,
+            -0.0014121616186457686,
+            0.0016205044539674418,
+            1.9397905504092705e-09,
+            105743.6803748144
+          ],
+          "all3stations_checked": true,
+          "all60_equations_and6forces_primary_verified": true,
+          "coordinate_error": 1.616240691629245e-11,
+          "dense_boundary_points342_verified": true,
+          "distance": 1.6874422911557754e-06,
+          "effective_force_scale": 0.1,
+          "errors_MPa": [
+            1.002524436655855e-05,
+            1.10321297995368e-11,
+            3.1361047000425914e-06,
+            4.848722074887735e-07
+          ],
+          "force_points": 225,
+          "force_scale": 0.01,
+          "iterations": 30,
+          "lambda_value": 1.0574396698394513,
+          "maximum_compression_utilization": 0.06093408728303055,
+          "maximum_steel_utilization": 0.04500121092187371,
+          "near_factor": 10.0,
+          "near_recovery_used": true,
+          "no_new_capacity_search": true,
+          "original_force_bound_MPa": 0.000804959779892968,
+          "positive_spatial_advance": true,
+          "prefix_states": 55,
+          "primary_valid": true,
+          "requested_force_bound_MPa": 8.04959779892968e-05,
+          "solved": true,
+          "solver_seconds": 10.03173828125,
+          "step_fraction": 2.0,
+          "strict_force_bound_MPa": 8.04959779892968e-06,
+          "strict_scope_retest_applicable": true,
+          "strict_scope_retest_failed_as_expected": true,
+          "unchanged_history_revision": true,
+          "valid_in_VBA": true
+        },
+        "LateStrict": {
+          "actual_operators_byte_exact": true,
+          "effective_force_scale": 0.01,
+          "force_scale": 0.01,
+          "iterations": 30,
+          "lambda_value": 0.0,
+          "near_factor": 1.0,
+          "near_recovery_used": false,
+          "no_new_capacity_search": true,
+          "prefix_states": 55,
+          "solved": false,
+          "solver_seconds": 8.86572265625,
+          "step_fraction": 2.0,
+          "strict_scope_retest_applicable": false,
+          "unchanged_history_revision": true,
+          "valid_in_VBA": false
+        },
+        "OriginalLateRecovery": {
+          "actual_operators_byte_exact": true,
+          "effective_force_scale": 0.01,
+          "force_scale": 0.01,
+          "iterations": 30,
+          "lambda_value": 0.0,
+          "near_factor": 10.0,
+          "near_recovery_used": false,
+          "no_new_capacity_search": true,
+          "prefix_states": 47,
+          "solved": false,
+          "solver_seconds": 10.74609375,
+          "step_fraction": 2.0,
+          "strict_scope_retest_applicable": false,
+          "unchanged_history_revision": true,
+          "valid_in_VBA": false
+        },
+        "OriginalLateStrict": {
+          "actual_operators_byte_exact": true,
+          "effective_force_scale": 0.01,
+          "force_scale": 0.01,
+          "iterations": 30,
+          "lambda_value": 0.0,
+          "near_factor": 1.0,
+          "near_recovery_used": false,
+          "no_new_capacity_search": true,
+          "prefix_states": 47,
+          "solved": false,
+          "solver_seconds": 11.14697265625,
+          "step_fraction": 2.0,
+          "strict_scope_retest_applicable": false,
+          "unchanged_history_revision": true,
+          "valid_in_VBA": false
+        }
+      },
+      "whole_goal_completed": false
+    },
+    "whole_goal_completed": false
+  },
+  "near_arc_recovery_live": {
+    "do_not_relaunch": true,
+    "root": "D:/CodexScratch/RC_Section_NDM_TQ/Gate1765ASDNearArcRecovery_20261130",
+    "terminal": true
+  },
   "new_verified_archives": [
     {
       "archive_parts": [
@@ -55644,10 +56075,10 @@
     }
   ],
   "next_actions": [
-    "Read capacity_diagnostics_checkpoint and CapacityDiagnostics archive first. All1760/1761compilers,1762shortcases,1763realQy and1764primary are terminal;do not restart. Saved private book1762SHA52FC10FD015811CE019E46F4D2A039766D4DE4BAA26566970FB3ED4A79501667. Numeric solvers/materials/force budgets unchanged by diagnostics fix;no full physical Qy capacity was found.",
-    "Next inspect actual Newton best-candidate state API and strict spatial probe before editing. Prepare selective recovery from strict early arc (Gate1747constant0.01) with diagnostic core1762: only after numerical failure of a full-mode spatial step, retry a genuinely near-converged candidate at extra0.1 using existing TryDeformationStep and unchanged history. Keep all successful strict steps, original global force/material/positive advance/locality/peak gates and shared wall budget. Do not parse diagnostic prose to make numerical decisions;use typed residual/candidate data, exact revision/owner checks and no mutable history transfer.",
-    "First use frozen causal pairs: afterpeak17(successful strict must remain exact), late55(known strict failure and valid0.1point), original47(far failure must not be accepted), plus inspectfirst31exhausted step. Require primary all60eq/6forces/3stations/material verification of any accepted rescue before coldQy240/Qx300 and NMT/fast parity. Retain1756global0.1 Qx benchmark(lambda3.29612350771,hoop0.993255,cold166.7455s),but it is not universal Qy qualification.",
-    "Preserve full objective: ASD then CDP;N/M/T/NMT/Q/NMTQ;all LoadPaths/Auto/All6 and eccentricity;arbitrary geometry;universal spatial reinforcement and B-spline Config;actual diagrams/Results/CAD/statuses;flatNM/cracks/stability;literature/experiments/independent/solid controls;synchronized source/build/layout/mainbook/dump delivery and separately authorized full acceptance. Native User/Auto individual menu selection remains pending after bounded automation failures. Main/publicbook unchanged. Goal active;pause only upon new explicit request."
+    "Read near_arc_recovery_checkpoint and NearArcRecovery archive first. All1765compiler/6localVBAcases and1766negative/1767correctednative checks are terminal;do not repeat. Candidate private282bookSHA96F92E5A49EF65095633107105740C1FB617C65EB5C64906441A76EAFDEA0474 has diagnostic core1762, strict early arc0.01 plus selective additional0.1 only after strict hybrid failure;all successful strict steps preserved. Local primaryverification passed;no new global/fullQycapacity claimed.",
+    "Next stage a fresh isolated cold queue from actual1765book, central readers and explicit currentEt100steel. Sequential NMT User25/Auto35 and fastQy225 parity first, then fullQy240s and fullQx300s only after prior terminal proofs. Keep sharedbudget, global force/material/positive spatialadvance/locality/peak gates and diagnostics. Do not copy partial classes into public source until all private dependencies are integrated. Compare strict1747 and blanket0.1 parent1756:Qxphysicalpeak3.29612350771025,cold166.7455s,fullQy stillopen.",
+    "If coldQy stalls, inspect first_attempt accepted fields and exact near-recovered probes/counters;do not infer solver decisions from prose. Preserve greater confirmed lower from diagnostics fix. Local55probe success is only one continuation step, not proof the whole path reaches material limit. Do not silently broaden extra acceptance to fast/peakrefinement/guide/materialgrowth or loosen globalforce/material checks.",
+    "Preserve full objective: ASD then CDP;N/M/T/NMT/Q/NMTQ;all LoadPaths/Auto/All6 and eccentricity;arbitrary geometry;universal spatial reinforcement and B-spline Config;actual diagrams/Results/CAD/statuses;flatNM/cracks/stability;literature/experiments/independent/solid controls;synchronized source/build/layout/mainbook/dump and separately authorized full acceptance. Native User/Auto individual menu selection remains pending. Main/publicbook unchanged. Goal active;pause only upon new explicit request."
   ],
   "old_torsion_dense_boundary_audit": {
     "Hpost1500_test_benchmark_only": true,
@@ -76238,7 +76669,7 @@
   "production_kernel_live": {
     "all_workers_terminal": true,
     "no_production_adoption": true,
-    "phase": "CAPACITY_DIAGNOSTICS_AND_INTERRUPTED_RETRY_VERIFIED_QY_OPEN"
+    "phase": "SELECTIVE_NEAR_ARC_LOCAL_PAIRS_VERIFIED_COLD_QY_PENDING"
   },
   "progress_guard_phase": {
     "bounded_cold_main_T": {
