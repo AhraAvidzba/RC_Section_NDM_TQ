@@ -1,0 +1,261 @@
+--- a/elastic-steel-parent/CCoupledNewtonSolver.cls
++++ b/principal-event-test-only/CCoupledNewtonSolver.cls
+@@ -4417,3 +4417,167 @@
+ 
+ 
+ 
++
++' -------------------- ДЛЯ ТЕСТОВ --------------------
++' Решает зафиксированное в журнале событие от точного принятого префикса при явно заданном масштабе численного радиуса.
++' Точка берётся из фактического отказа; автоматический выбор события и рабочий радиус этим методом не изменяются.
++Friend Function TestFollowPrincipalRadius(ByRef previous() As Double, ByRef baseLoad() As Double, ByRef direction() As Double, _
++        ByVal currentLambda As Double, ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, _
++        ByVal testRadiusScale As Double, ByRef testRadiusInfo() As Double, ByRef testRadiusFace() As Double, _
++        ByRef testRadiusIncoming() As Double, ByRef testRadiusProjection() As Double, ByRef testRadiusDiagnostic As String) As Boolean
++    On Error GoTo TestRadiusFailed
++    Dim testRadiusPhase As String: testRadiusPhase = "ConfigureControlledLoad"
++    If testRadiusScale < 1# Or testRadiusScale > 2# Then Err.Raise 5, , "Масштаб тестового радиуса должен быть от единицы до двух."
++    Dim testRadiusStation As TYieldStation
++    testRadiusStation.point = 399: testRadiusStation.side = 1: testRadiusStation.principalIndex = 2
++    ConfigureControlledLoad baseLoad, direction: ResetSolveState
++    mControlActive = False: mArcLoadProjection = 0#: mConsistentControl = False
++    Dim testRadiusLoad(1 To COMPONENT_COUNT) As Double, testRadiusStrain(1 To COMPONENT_COUNT) As Double
++    Dim testRadiusUnused(1 To COMPONENT_COUNT) As Double, testRadiusValue As Double
++    testRadiusPhase = "ReadTransitionValue": SetControlledLoad currentLambda, testRadiusLoad
++    YieldStrain testRadiusStation.point, testRadiusStation.side, mAccepted, testRadiusStrain
++    If Not ReadTransitionValue(testRadiusStation, testRadiusStrain, testRadiusValue, testRadiusUnused, False) Then Err.Raise 5, , "Не прочитана координата фактического события."
++    If testRadiusValue = 0# Then Err.Raise 5, , "Исходное поле уже лежит на границе события."
++    Dim testRadiusReference As Double, testRadiusRadius As Double, testRadiusGap As Double, testRadiusTolerance As Double
++    testRadiusPhase = "SpatialFieldDistance": testRadiusReference = SpatialFieldDistance(previous, mAccepted)
++    testRadiusRadius = PRINCIPAL_EVENT_RADIUS * testRadiusReference * testRadiusScale
++    testRadiusGap = GeomMin(0.25 * Abs(testRadiusValue), 0.125 * EquilibriumTolerance(absoluteTolerance, relativeTolerance))
++    testRadiusTolerance = GeomMin(PRINCIPAL_EVENT_TOLERANCE, 0.125 * testRadiusGap)
++    If testRadiusReference <= 0# Or testRadiusGap <= 16# * YIELD_ROOT_TOLERANCE Then Err.Raise 5, , "Не различим масштаб локального события."
++    Dim testRadiusFaceLambda As Double, testRadiusIncomingLambda As Double, testRadiusFaceSolved As Boolean, testRadiusIncomingSolved As Boolean
++    Dim testRadiusAdvance As Double, testRadiusOldIncrement As Double, testRadiusDesignVerified As Boolean
++    testRadiusFace = mAccepted: testRadiusIncoming = mAccepted
++    testRadiusFaceLambda = currentLambda: testRadiusIncomingLambda = currentLambda
++    Dim testRadiusLinearCorrection() As Double, testRadiusLinearNull() As Double, testRadiusLinearRow() As Double
++    Dim testRadiusLinearValue As Double, testRadiusPredicted() As Double, testRadiusPredictedDistance As Double, testRadiusPredictedLambda As Double
++    Dim testRadiusLinearDegree As Long
++    testRadiusPhase = "LinearEventPrediction"
++    If Not Evaluate(mAccepted, True, recordTrial:=False) Then Err.Raise 5, , "Не прочитана исходная касательная события."
++    If Not YieldDirections(testRadiusStation, mAccepted, 0#, testRadiusLinearValue, testRadiusLinearRow, testRadiusLinearCorrection, testRadiusLinearNull) Then _
++        Err.Raise 5, , "Не построена линейная поправка фактического события."
++    testRadiusPredicted = mAccepted
++    For testRadiusLinearDegree = 1 To mDegreeCount
++        testRadiusPredicted(testRadiusLinearDegree) = mAccepted(testRadiusLinearDegree) + testRadiusLinearCorrection(testRadiusLinearDegree)
++    Next testRadiusLinearDegree
++    testRadiusPredictedDistance = SpatialFieldDistance(mAccepted, testRadiusPredicted)
++    testRadiusPredictedLambda = currentLambda + testRadiusLinearCorrection(mDegreeCount + 1)
++    testRadiusRadius = GeomMax(testRadiusRadius, GeomMin(8# * testRadiusReference, testRadiusScale * testRadiusPredictedDistance))
++    testRadiusPhase = "FollowPrincipalCoordinateFace"
++    testRadiusFaceSolved = TestFollowPrincipalSeparatedTolerance(testRadiusStation, mAccepted, currentLambda, 0#, testRadiusTolerance, 30, _
++        mAccepted, testRadiusRadius, testRadiusFace, testRadiusFaceLambda, testRadiusProjection, absoluteTolerance, relativeTolerance)
++    If testRadiusFaceSolved Then
++        If PrincipalSteelWithinLimits(testRadiusFace) And SpatialIncrementAdvances(previous, mAccepted, testRadiusFace, testRadiusAdvance, testRadiusOldIncrement) Then
++            testRadiusPhase = "FollowPrincipalCoordinateIncoming"
++            testRadiusIncomingSolved = TestFollowPrincipalSeparatedTolerance(testRadiusStation, testRadiusFace, testRadiusFaceLambda, Sgn(testRadiusValue) * testRadiusGap, _
++                testRadiusTolerance, 30, mAccepted, testRadiusRadius, testRadiusIncoming, testRadiusIncomingLambda, testRadiusProjection, absoluteTolerance, relativeTolerance)
++        End If
++    End If
++    If testRadiusIncomingSolved Then
++        testRadiusIncomingSolved = SpatialIncrementAdvances(previous, mAccepted, testRadiusIncoming, testRadiusAdvance, testRadiusOldIncrement)
++        If testRadiusIncomingSolved Then testRadiusIncomingSolved = VerifyPrincipalDesignLoad(testRadiusStation, mAccepted, currentLambda, _
++            testRadiusIncoming, testRadiusIncomingLambda, testRadiusRadius, absoluteTolerance, relativeTolerance, 30, testRadiusDesignVerified)
++        If testRadiusIncomingSolved Then testRadiusIncomingSolved = TestPublishPrincipalSeparatedCandidate(testRadiusIncoming, testRadiusIncomingLambda, testRadiusProjection, testRadiusTolerance, EquilibriumTolerance(absoluteTolerance, relativeTolerance))
++    End If
++    testRadiusPhase = "ResultPacket": ReDim testRadiusInfo(1 To 15)
++    testRadiusInfo(1) = Abs(CLng(testRadiusFaceSolved)): testRadiusInfo(2) = Abs(CLng(testRadiusIncomingSolved))
++    testRadiusInfo(3) = testRadiusRadius: testRadiusInfo(4) = testRadiusReference
++    testRadiusInfo(5) = testRadiusTolerance: testRadiusInfo(6) = testRadiusValue: testRadiusInfo(7) = testRadiusGap
++    testRadiusInfo(8) = testRadiusFaceLambda: testRadiusInfo(9) = testRadiusIncomingLambda
++    testRadiusInfo(10) = mIterations: testRadiusInfo(11) = mAcceptedRevision: testRadiusInfo(12) = testRadiusScale
++    testRadiusInfo(13) = testRadiusPredictedDistance: testRadiusInfo(14) = testRadiusPredictedLambda
++    testRadiusInfo(15) = testRadiusRadius / testRadiusReference
++    testRadiusDiagnostic = DiagnosticSummary() & " | " & mMaterialEventDetails
++    TestFollowPrincipalRadius = testRadiusIncomingSolved
++    Exit Function
++TestRadiusFailed:
++    Dim testRadiusError As String: testRadiusError = "Этап " & testRadiusPhase & ": " & CStr(Err.number) & "; " & Err.source & "; " & Err.description
++    On Error GoTo 0
++    Err.Raise 5, "TestFollowPrincipalRadius", testRadiusError
++End Function
++
++
++' -------------------- ДЛЯ ТЕСТОВ --------------------
++' Нормирует силовой остаток по штатному допуску, координату события — отдельно; материальные пределы не меняет.
++Private Function TestFollowPrincipalSeparatedTolerance(ByRef station As TYieldStation, ByRef initial() As Double, _
++        ByVal initialLambda As Double, ByVal target As Double, ByVal tolerance As Double, ByVal maxIterations As Long, _
++        ByRef anchor() As Double, ByVal radius As Double, ByRef result() As Double, _
++        ByRef resultLambda As Double, ByRef projection() As Double, _
++        ByVal testEventAbsolute As Double, ByVal testEventRelative As Double) As Boolean
++    If station.principalIndex = 0 Then
++        TestFollowPrincipalSeparatedTolerance = FollowYieldEventCoordinate(station, initial, initialLambda, target, tolerance, _
++            maxIterations, anchor, radius, result, resultLambda, projection)
++        Exit Function
++    End If
++    Dim field() As Double, trial() As Double, correction() As Double, nullDirection() As Double, eventRow() As Double
++    Dim load(1 To COMPONENT_COUNT) As Double, strain(1 To COMPONENT_COUNT) As Double, gradient(1 To COMPONENT_COUNT) As Double
++    Dim value As Double, baseNorm As Double, trialNorm As Double, fraction As Double, trialLambda As Double
++    Dim damping As Long, i As Long, accepted As Boolean
++    Dim positiveTrials As Long, insideTrials As Long, minimumDistance As Double, probeDistance As Double, eventError As Double
++    field = initial: resultLambda = initialLambda
++    Do While mIterations < maxIterations
++        mIterations = mIterations + 1
++        SetControlledLoad resultLambda, load
++        If Not Evaluate(field, True, recordTrial:=False) Then Exit Function
++        If Not YieldDirections(station, field, target, value, eventRow, correction, nullDirection) Then Exit Function
++        mMinimumPivot = mSystem.MinimumPivot
++        baseNorm = GeomMax(EquilibriumNorm(load, field) / EquilibriumTolerance(testEventAbsolute, testEventRelative), Abs(value - target) / tolerance)
++        If baseNorm <= 1# And GaugesVerified(tolerance) Then
++            If SpatialFieldDistance(anchor, field) > radius Or resultLambda <= 0# Then Exit Function
++            ReDim projection(1 To mDegreeCount)
++            For i = 1 To mGaugeStart - 1: projection(i) = eventRow(i) / mReferenceModulus: Next i
++            result = field: TestFollowPrincipalSeparatedTolerance = True
++            Exit Function
++        End If
++        fraction = 1#: accepted = False
++        positiveTrials = 0: insideTrials = 0: minimumDistance = 1E+300: eventError = Abs(value - target)
++        For damping = 0 To 16
++            trial = field
++            For i = 1 To mDegreeCount: trial(i) = field(i) + fraction * correction(i): Next i
++            trialLambda = resultLambda + fraction * correction(mDegreeCount + 1)
++            probeDistance = SpatialFieldDistance(anchor, trial)
++            If trialLambda > 0# Then positiveTrials = positiveTrials + 1
++            If probeDistance <= radius Then insideTrials = insideTrials + 1
++            minimumDistance = GeomMin(minimumDistance, probeDistance)
++            If trialLambda > 0# And probeDistance <= radius Then
++                SetControlledLoad trialLambda, load
++                If Evaluate(trial, False, recordTrial:=False) Then
++                    YieldStrain station.point, station.side, trial, strain
++                    If ReadTransitionValue(station, strain, value, gradient, False) Then
++                        trialNorm = GeomMax(EquilibriumNorm(load, trial) / EquilibriumTolerance(testEventAbsolute, testEventRelative), Abs(value - target) / tolerance)
++                        If GaugesVerified(tolerance) Then
++                            accepted = (trialNorm <= 1# Or trialNorm < baseNorm * (1# - MIN_PROGRESS * fraction))
++                            If accepted Then Exit For
++                        End If
++                    End If
++                End If
++            End If
++            fraction = fraction * 0.5
++        Next damping
++        If Not accepted Then
++            If station.principalIndex > 0 Then mMaterialEventDetails = "ASD: демпфирование события; точка " & CStr(station.point) & _
++                "; станция " & CStr(station.side) & "; главный индекс " & CStr(station.principalIndex) & _
++                "; исходная нормированная норма " & CStr(baseNorm) & "; ошибка координаты, МПа " & CStr(eventError) & _
++                "; радиус " & CStr(radius) & "; ближайшая проба " & CStr(minimumDistance) & _
++                "; положительных lambda " & CStr(positiveTrials) & "; внутри радиуса " & CStr(insideTrials) & _
++                "; поправка lambda " & CStr(correction(mDegreeCount + 1))
++            Exit Function
++        End If
++        field = trial: resultLambda = trialLambda
++    Loop
++End Function
++
++' -------------------- ДЛЯ ТЕСТОВ --------------------
++' Публикует только поле, прошедшее исходные силовые проверки и строгие связи; принятия истории здесь нет.
++Private Function TestPublishPrincipalSeparatedCandidate(ByRef field() As Double, ByVal lambda As Double, _
++        ByRef projection() As Double, ByVal tolerance As Double, ByVal testEventForceTolerance As Double) As Boolean
++    mControlProjection = projection: mTargetControl = 0#: mControlActive = True
++    Dim i As Long, load(1 To COMPONENT_COUNT) As Double
++    For i = 1 To mGaugeStart - 1: mTargetControl = mTargetControl + projection(i) * field(i): Next i
++    SetControlledLoad lambda, load
++    If Not Evaluate(field, False) Then Exit Function
++    If EquilibriumNorm(load, field) > testEventForceTolerance Or Not GaugesVerified(tolerance) Then Exit Function
++    mCandidate = field: PublishCandidate lambda
++    TestPublishPrincipalSeparatedCandidate = True
++End Function
++
++
+--- a/elastic-steel-parent/modTestSelectableMaterialCore.bas
++++ b/principal-event-test-only/modTestSelectableMaterialCore.bas
+@@ -1168,3 +1168,88 @@
+ End Function
+ 
+ 
++
++' -------------------- ДЛЯ ТЕСТОВ --------------------
++' Повторяет конкретное событие399/+1/2от точной39-состоянийной истории; непринятая точка на границе не добавляется в материальный путь.
++Public Function TestRunPrincipalRadius(ByVal folder As String) As String
++    On Error GoTo Failed
++    Dim testRadiusSection As CSectionModel, testRadiusLayout As CTransverseRebarLayout, testRadiusAnalysis As CCoupledSectionAnalysis
++    Dim testRadiusSpec As CMaterialModelSpec, testRadiusAutomatic As Boolean, testRadiusPreparation As Double
++    TestCreateMainFixture folder, testRadiusSection, testRadiusLayout, testRadiusAnalysis, testRadiusSpec, testRadiusPreparation, testRadiusAutomatic
++    Dim testRadiusSolver As CCoupledNewtonSolver, testRadiusResponse As CCoupledReinforcedResponse, testRadiusOperators As CCoupledElasticState
++    testRadiusAnalysis.TestPreparedFrozenSolver testRadiusSpec, testRadiusSolver, testRadiusResponse, testRadiusOperators
++    TestWriteHardPreparedOperators testRadiusOperators, folder & "\Native\MainCapacity.Operators.csv"
++    Dim testRadiusHandle As Integer, testRadiusMagic As String * 16, testRadiusHeader() As Double, testRadiusOffset() As Double
++    Dim testRadiusDirection() As Double, testRadiusSize() As Double, testRadiusInfo() As Double, testRadiusField() As Double
++    Dim testRadiusHistory As New Collection, testRadiusFactors() As Double, testRadiusIndex As Long, testRadiusCount As Long
++    testRadiusHandle = FreeFile: Open folder & "\Input\SelectedHistory.bin" For Binary Access Read As #testRadiusHandle
++    Get #testRadiusHandle, , testRadiusMagic
++    If testRadiusMagic <> "NDMMAINHIST00003" Then Err.Raise 5, , "Не совпал формат принятого пути."
++    TestReadFrozenVector testRadiusHandle, testRadiusHeader: TestReadFrozenVector testRadiusHandle, testRadiusOffset
++    TestReadFrozenVector testRadiusHandle, testRadiusDirection: TestReadFrozenVector testRadiusHandle, testRadiusSize
++    testRadiusCount = CLng(testRadiusSize(1))
++    If testRadiusCount <> 39 Then Err.Raise 5, , "Нужен точный39-состоянийный префикс отказа."
++    ReDim testRadiusFactors(1 To testRadiusCount)
++    For testRadiusIndex = 1 To testRadiusCount
++        TestReadFrozenVector testRadiusHandle, testRadiusInfo: TestReadFrozenVector testRadiusHandle, testRadiusField
++        If UBound(testRadiusInfo) <> 2 Or testRadiusInfo(1) <> 1# Or UBound(testRadiusField) <> 60 Then Err.Raise 5, , "Повреждён принятый префикс."
++        testRadiusHistory.Add testRadiusField: testRadiusFactors(testRadiusIndex) = testRadiusInfo(2)
++    Next testRadiusIndex
++    Close #testRadiusHandle: testRadiusHandle = 0
++    If Not testRadiusSolver.ReplayAcceptedFields(testRadiusHistory, testRadiusCount - 1) Then Err.Raise 5, , "Не восстановлена фактическая принятая история."
++    Dim testRadiusKnownPrevious() As Double, testRadiusKnownProjection() As Double, testRadiusKnownCoordinate As Double
++    Dim testRadiusKnownSpacing As Double, testRadiusKnownName As String, testRadiusKnownSeed As Variant
++    Dim testRadiusKnownLambda As Double, testRadiusKnownActual() As Double
++    testRadiusKnownPrevious = testRadiusHistory(testRadiusCount - 1): testRadiusField = testRadiusHistory(testRadiusCount)
++    If Not testRadiusSolver.SelectTransverseDeformationControl(testRadiusKnownPrevious, testRadiusField, testRadiusDirection, _
++        testRadiusKnownProjection, testRadiusKnownCoordinate, testRadiusKnownSpacing, testRadiusKnownName) Then Err.Raise 5, , "Не выбрана мера известного равновесия."
++    testRadiusKnownSeed = testRadiusField
++    If Not testRadiusSolver.TryDeformationStep(testRadiusOffset, testRadiusDirection, testRadiusKnownProjection, testRadiusKnownCoordinate, _
++        testRadiusFactors(testRadiusCount), testRadiusKnownLambda, testRadiusHeader(7), testRadiusHeader(8), 30, initialField:=testRadiusKnownSeed, _
++        allowSmallCorrection:=True, allowHybridRecovery:=True, conditionHybridRecovery:=True) Then Err.Raise 5, , "Не воспроизведено исходное равновесие события."
++    testRadiusSolver.CopyTrial testRadiusField, testRadiusKnownActual: testRadiusSolver.AcceptStep
++    testRadiusHistory.Remove testRadiusCount: testRadiusHistory.Add testRadiusField: testRadiusFactors(testRadiusCount) = testRadiusKnownLambda
++    Dim testRadiusScale As Double
++    testRadiusHandle = FreeFile: Open folder & "\Input\RadiusScale.bin" For Binary Access Read As #testRadiusHandle
++    If LOF(testRadiusHandle) <> 8 Then Err.Raise 5, , "Не совпал формат масштаба радиуса."
++    Get #testRadiusHandle, , testRadiusScale: Close #testRadiusHandle: testRadiusHandle = 0
++    Dim testRadiusPrevious() As Double, testRadiusFace() As Double, testRadiusIncoming() As Double, testRadiusProjection() As Double
++    Dim testRadiusDiagnostic As String, testRadiusSolved As Boolean, testRadiusRevision As Long, testRadiusStarted As Double, testRadiusElapsed As Double
++    testRadiusPrevious = testRadiusHistory(testRadiusCount - 1): testRadiusRevision = testRadiusSolver.AcceptedRevision
++    TestSaveFrozenText folder & "\Native\PrincipalRadiusProgress.txt", "BEGIN_FIXED_PRINCIPAL_RADIUS_PROBE"
++    testRadiusStarted = Timer
++    testRadiusSolved = testRadiusSolver.TestFollowPrincipalRadius(testRadiusPrevious, testRadiusOffset, testRadiusDirection, testRadiusFactors(testRadiusCount), _
++        testRadiusHeader(7), testRadiusHeader(8), testRadiusScale, testRadiusInfo, testRadiusFace, testRadiusIncoming, testRadiusProjection, testRadiusDiagnostic)
++    testRadiusElapsed = TestElapsedSeconds(testRadiusStarted)
++    If testRadiusSolver.AcceptedRevision <> testRadiusRevision Then Err.Raise 5, , "Проба изменила принятую историю."
++    testRadiusHandle = FreeFile: Open folder & "\Native\PrincipalRadiusProbe.bin" For Binary Access Write As #testRadiusHandle
++    testRadiusMagic = "NDMRADIUSTEST001": Put #testRadiusHandle, , testRadiusMagic
++    TestWriteVector testRadiusHandle, testRadiusInfo: TestWriteVector testRadiusHandle, Array(testRadiusElapsed, testRadiusPreparation)
++    TestWriteVector testRadiusHandle, testRadiusFace: TestWriteVector testRadiusHandle, testRadiusIncoming
++    Close #testRadiusHandle: testRadiusHandle = 0
++    If testRadiusSolved Then
++        testRadiusHandle = FreeFile: Open folder & "\Native\MainCapacityHistory.bin" For Binary Access Write As #testRadiusHandle
++        testRadiusMagic = "NDMMAINHIST00003": Put #testRadiusHandle, , testRadiusMagic
++        TestWriteVector testRadiusHandle, testRadiusHeader: TestWriteVector testRadiusHandle, testRadiusOffset: TestWriteVector testRadiusHandle, testRadiusDirection
++        TestWriteVector testRadiusHandle, Array(testRadiusCount + 1)
++        For testRadiusIndex = 1 To testRadiusCount
++            testRadiusField = testRadiusHistory(testRadiusIndex)
++            TestWriteVector testRadiusHandle, Array(1#, testRadiusFactors(testRadiusIndex)): TestWriteVector testRadiusHandle, testRadiusField
++        Next testRadiusIndex
++        TestWriteVector testRadiusHandle, Array(1#, testRadiusInfo(9)): TestWriteVector testRadiusHandle, testRadiusIncoming
++        Close #testRadiusHandle: testRadiusHandle = 0
++    End If
++    TestRunPrincipalRadius = "PRINCIPAL_RADIUS: solved=" & CStr(testRadiusSolved) & "; scale=" & CStr(testRadiusScale) & "; face=" & CStr(CBool(testRadiusInfo(1))) & _
++        "; elapsed=" & CStr(testRadiusElapsed) & "; lambda=" & CStr(testRadiusInfo(9)) & vbCrLf & testRadiusDiagnostic
++    TestSaveFrozenText folder & "\Native\PrincipalRadiusResult.txt", TestRunPrincipalRadius
++    Exit Function
++Failed:
++    Dim testRadiusFailure As String: testRadiusFailure = Err.source & " " & Err.description
++    On Error Resume Next
++    If testRadiusHandle <> 0 Then Close #testRadiusHandle
++    TestSaveFrozenText folder & "\Native\PrincipalRadiusFailure.txt", testRadiusFailure
++    On Error GoTo 0
++    Err.Raise 5, "TestRunPrincipalRadius", testRadiusFailure
++End Function
++
++
