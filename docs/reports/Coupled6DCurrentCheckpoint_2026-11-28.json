@@ -27890,7 +27890,7 @@
     "no_production_adoption": true,
     "phase": "KERNEL_VERIFIED_CONFIG_PENDING"
   },
-  "checkpoint_utc": "2026-11-29T19:12:47.038474+00:00",
+  "checkpoint_utc": "2026-11-29T19:45:01.196113+00:00",
   "clean_kernel_parity_archive": {
     "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/CleanParity/Files.json",
     "manifest_SHA256": "12972EBFAA4315486585D92950F3D160FAD9432AC5E60A18E75B77E744A87D6B",
@@ -45540,7 +45540,7 @@
     "root": "Solve1454ASDPostPeakSteel_20261129",
     "terminal": false
   },
-  "last_checkpoint_outcome": "Qualified the300x500fixture withEt100MPa inlongA400andtransverseA240. Maximumphysicalstressgain.783333percent<=1percent,unchangedstrainlimits/concrete/equilibrium/finalquad. Workingkernelclassesand279othercomponentsbyteexactto1728. NMTandfullQ225materialresultsandautomaticQoutcomeareinworking_steel_checkpoint;allnativeworkersclosedandarchived. IndependentnativeASDreplayusesexplicitSteelContractnotoldEt1500. Publicbook/dumpunchanged. Previousgoalturnwasstatusonly(no progress);currentturnproducednewnumericalqualification. Wholegoalactive.",
+  "last_checkpoint_outcome": "Qy225firstpeak withEt100steelverified,relative2percent,5percentdrop,cold41.7889s. FullQy225timed240s afterpeakbeforematerial;autoQyfasttimed120s,latest598forces. Native342boundaryreplayed81states(47full,14auto_latest,20fixedfast)withall60eq/6forces/3stations. NativeHYBRlargeandTRFsmallsteelcontrollednextstepsnotfoundwithoriginalcriteria;notproof ofnonexistence. Corepseudoarcstartedonlyat47withzeroacceptedarcstepsbeforetimeout. Trysamegenericarcimmediatelyafterverifiedpeakwithfastmodeunchanged,thenregressNMT/Qx. Publicbook/dumpunchanged;wholegoalactive.",
   "late_steel_VBA_archive": {
     "archive_parts": [
       {
@@ -53523,10 +53523,10 @@
     }
   ],
   "next_actions": [
-    "Use working_steel_checkpoint and WorkingSteel Files.json aslatestauthoritativeevidence;Gate1729ASDWorkingSteel_20261129iscompiled280componentbookFBC55E7652A36D364D8AE87DD0A1D7E04F667E6A3A5CA40D7A878D301E086671. Do not resume or repeat closed workers. ResearchEt1500reference preserved;Et100qualifiesonlythisfixture,notallworkingmaterials.",
-    "ContinueQy andthenNMTQ ontheprimary300x500fourbarfixture,usingexplicitEt100steelcontract forbothVBAandindependentnativecontext. Keepmateriallimits,all60equations/sixforces/three stations,mandatoryfinalquadratureandcoldtimeaccounting. Preservefull225andautomaticQxreferences. Testgeometry/loadpath/excentricitycoveragewithoutclaiminggeneralstrengthfromonesample.",
-    "Investigatecostwhen justified:fullQ225newsteeldidnotchangepeakbutincreasedcoldtime;automaticfastmarginandfullscopeperformancearenotproven. Target10swholeworkflow;ordinarydevelopment180s,fullmode240s,explicitfullQ225300sexception,fastnumerical120s. Extra25souterwatchdogonlyOffice/output/closure,notnumericalbudget. Nevercalltime/NumFailphysicalfailure.",
-    "Preservealloriginalrequirements:ASDfirstthenCDP,N/M/T/NMT/Q/NMTQ,allLoadPaths/Auto/All6,arbitrarygeometry,universalspatialreinforcement/BsplinesConfig,actualdiagrams/Results/CAD/statuses,flatNM/cracks/stability,literature/experiments/independent/solidchecks. Beforefinaldeliverysynchronizesource/build/layout/mainbook/dumpandperformseparatelyauthorizedfullacceptance. NativeYesNolistselectionstillunverified;do notdeclareGUIacceptancefromValidation.Value. Goalactive;pauseonlyonnewexplicituserrequest."
+    "Readworking_steel_Qy_checkpointandarchiveWorkingSteelQyforlatestoutcomes. All1734through1741workersareterminal;1736failedpreparationbeforeworkerbecauseunresolvedautomaticresultlacksrootreturnedhistory,1738explicitlyselectedlatestattemptandmatchedoperators. Do notrestart closedjobsorcallharnessOKstrengthsuccess.",
+    "ImplementandtestearlyexistingpostpeakspatialpseudoarcafterResumeAfterLocalPeakonlyforfullmode. CurrentTryStartPostPeakSpatialArc istriggeredafterfailedordinarymeasure;Qy225start47/zeroacceptedarcpoints. Reuseexistingguardsonverifiedpeakaccuracy,HasPrincipalBoundaries,steel/materialpriority,field/gauge/forceacceptanceandwallbudget. No material/equilibrium/finalquadrelaxation. TestNMTbitparity,Qy225full240s,Qx225full300sexplicitexception;fastmodesmustremainunchanged.",
+    "Qyfixedfirstpeakisqualifiedonlyfor225force64boundary20steel;itsforcequadratureconvergenceisnotqualifiedby342zeroweightboundarychecks. AutoQygoesto598anddoesnotreturncapacityby120s. Preservefullscopeautomaticquadrature/performanceandcompleteQyphysicalmaterialpath;NMTQremainsnextafterQ. HYBR/TRFnegativecontrolledsteptrialsdonotprovespatialarcimpossible;noexternalglobalcapacityconfirmed.",
+    "Keepfullgoal:ASDthenCDP,N/M/T/NMT/Q/NMTQ,allLoadPaths/Auto/All6,eccentricity,arbitrarygeometry,universalspatialrebar/BsplinesConfig,actualdiagrams/results/CAD/statuses,flatNM/cracks/stability,literature/experiments/independent/solidchecks. Finalsource/build/layout/mainbook/dumpsynchronizationandseparatelyauthorizedfullacceptancepending. NativeYesNolistselectionpending. Goalactive;pauseonlyonnewexplicituserrequest."
   ],
   "old_torsion_dense_boundary_audit": {
     "Hpost1500_test_benchmark_only": true,
@@ -73785,7 +73785,7 @@
     "trusted_nominal_step_not_adopted_as_default": true,
     "whole_goal_completed": false
   },
-  "previous_goal_turn_classification": "no progress",
+  "previous_goal_turn_classification": "progress",
   "previous_goal_turn_evidence": "2dc45ab pushed;246 native accepted states and two independent roots verified; publicbookunchanged; new strict-from-original native probe stops with optimizer success but fails force criterion; directed VBA same-point comparison prepared",
   "principal_radius_archive": {
     "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/PrincipalRadius/Files.json",
@@ -74117,7 +74117,7 @@
   "production_kernel_live": {
     "all_workers_terminal": true,
     "no_production_adoption": true,
-    "phase": "WORKING_STEEL_QX_VERIFIED_QY_NMTQ_PENDING"
+    "phase": "QY_FIXED_FIRST_PEAK_VERIFIED_FULL_AND_AUTO_UNRESOLVED"
   },
   "progress_guard_phase": {
     "bounded_cold_main_T": {
@@ -85287,6 +85287,586 @@
       "saved_book_sha256": "2B8129CCD53A9A19010F27C34CC2FD5170591957C1319E509E46C37460E54E34",
       "whole_goal_completed": false
     },
+    "whole_goal_completed": false
+  },
+  "working_steel_Qy_archive": {
+    "SHA256": "0ACDCE3E23F2EE88CE002DE572E43BF5F87E565F25DF4FE8AC565A38FAB9EDEA",
+    "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/WorkingSteelQy/Files.json"
+  },
+  "working_steel_Qy_checkpoint": {
+    "actual_fixed_peak_drop_percent": 6.899888793720354,
+    "all_started_workers_terminal": true,
+    "archive_roots": [
+      "Probe1734ASDWorkingSteelQy_20261129",
+      "Probe1737ASDWorkingSteelQyFixedPeak_20261129",
+      "Verify1735ASDWorkingSteelQyFull_20261129",
+      "Verify1738ASDWorkingSteelQyAutoAttempt_20261129",
+      "Verify1740ASDWorkingSteelQyFixedPeak_20261129",
+      "Solve1739ASDWorkingSteelQyNext_20261129",
+      "Solve1741ASDWorkingSteelQyTRF_20261129",
+      "Verify1736ASDWorkingSteelQyAuto_20261129"
+    ],
+    "automatic_Qy_limit_verified": false,
+    "automatic_attempts": [
+      {
+        "attempt": "AutomaticAttempt001",
+        "force_points": 25,
+        "history": {
+          "first_lambda": 0.25,
+          "last_lambda": 2.9852497394890127,
+          "maximum_lambda": 3.576764555283454,
+          "path": "MainCapacityHistory.bin",
+          "prefix_key": "02202066794ADD200B18CA4CEE75CD7BFE9021FEBA1FC737CCFC93F6E70700A7",
+          "sha256": "1F92EFA51730058701F4414C3F75E181F6EF5DD7BF2AA77B3EBF7C28B8B58810",
+          "states": 15
+        }
+      },
+      {
+        "attempt": "AutomaticAttempt002",
+        "force_points": 598,
+        "history": {
+          "first_lambda": 0.25,
+          "last_lambda": 3.160019783854187,
+          "maximum_lambda": 3.257643278941632,
+          "path": "MainCapacityHistory.bin",
+          "prefix_key": "B03BB10BF3EFEA3E992740BB414FD78B88C1BA635ACF29719B11EE8BA7903595",
+          "sha256": "95E9EA9106D238F7A58C48F66EC659605104A058556A80FE07C9AEAA1AB27E28",
+          "states": 14
+        }
+      }
+    ],
+    "current_goal_turn_classification": "progress",
+    "external_next_step_trials": {
+      "Solve1739ASDWorkingSteelQyNext_20261129": {
+        "closure": {
+          "exit_code": 0,
+          "has_exited": true,
+          "maximum_seconds": 90,
+          "memory_before_process": {
+            "available_physical_bytes": 14961143808,
+            "commit_headroom_bytes": 11273797632
+          },
+          "pid": 37792,
+          "seconds": 47.785806600004435,
+          "timed_out": false
+        },
+        "result": {
+          "all60_equations_and6forces_checked": true,
+          "controlled_source_point": 299,
+          "current_lambda": 2.7114699739644035,
+          "function_calls": 1735,
+          "largest_accepted_lambda": 3.3820155726995926,
+          "native_seconds": 44.55106099997647,
+          "no_capacity_confirmed": true,
+          "post_peak_next_point_found": false,
+          "prefix_states": 47,
+          "records": [
+            {
+              "current_coordinate": 0.00010647750234029431,
+              "equilibrium_and_material_and_advance_passed": false,
+              "errors_MPa": [
+                0.05609484028509848,
+                0.0012547676181344626,
+                0.16168152108815392,
+                0.002402390309788865
+              ],
+              "force_criteria_passed": false,
+              "function_calls": 542,
+              "increment": 5.734789150803131e-05,
+              "lambda_value": 2.146296254305409,
+              "maximum_compression_utilization": 0.03795286453177981,
+              "maximum_steel_utilization": 0.008774555152528164,
+              "message": "The iteration is not making good progress, as measured by the \n improvement from the last five Jacobian evaluations.",
+              "mode": "four_last_steps",
+              "original_bound_MPa": 0.0015308641695369403,
+              "positive_spatial_advance": true,
+              "previous_spacing": 1.4336972877007827e-05,
+              "target": 0.00016382539384832563
+            },
+            {
+              "current_coordinate": 0.00010647750234029431,
+              "equilibrium_and_material_and_advance_passed": false,
+              "errors_MPa": [
+                0.02515823294143963,
+                0.0005598062297876794,
+                0.014865428142412769,
+                4.2733526370839804e-05
+              ],
+              "force_criteria_passed": false,
+              "function_calls": 650,
+              "increment": 0.00019693522497659708,
+              "lambda_value": 1.4760241503483649,
+              "maximum_compression_utilization": 0.04959813089056846,
+              "maximum_steel_utilization": 0.024129925955628066,
+              "message": "Explicit local or total evaluation budget reached",
+              "mode": "one_percent_remaining",
+              "original_bound_MPa": 0.0010840161002322439,
+              "positive_spatial_advance": true,
+              "previous_spacing": 1.4336972877007827e-05,
+              "target": 0.00030341272731689137
+            },
+            {
+              "current_coordinate": 0.00010647750234029431,
+              "equilibrium_and_material_and_advance_passed": false,
+              "errors_MPa": [
+                0.02686268798632141,
+                0.001400290611050666,
+                0.05337620515777131,
+                0.0005271283205440271
+              ],
+              "force_criteria_passed": false,
+              "function_calls": 543,
+              "increment": 0.0009846761248829853,
+              "lambda_value": 1.491283518252596,
+              "maximum_compression_utilization": 0.06799117489838623,
+              "maximum_steel_utilization": 0.05455680281396308,
+              "message": "The iteration is not making good progress, as measured by the \n improvement from the last five Jacobian evaluations.",
+              "mode": "five_percent_remaining",
+              "original_bound_MPa": 0.001094189012168398,
+              "positive_spatial_advance": true,
+              "previous_spacing": 1.4336972877007827e-05,
+              "target": 0.0010911536272232797
+            }
+          ],
+          "selected_steel_utilization": 0.005323875117014715,
+          "station": -1,
+          "unchanged_committed_history": true,
+          "whole_goal_completed": false
+        }
+      },
+      "Solve1741ASDWorkingSteelQyTRF_20261129": {
+        "closure": {
+          "exit_code": 0,
+          "has_exited": true,
+          "maximum_seconds": 90,
+          "memory_before_process": {
+            "available_physical_bytes": 15043801088,
+            "commit_headroom_bytes": 11254800384
+          },
+          "pid": 31896,
+          "seconds": 47.824623199994676,
+          "timed_out": false
+        },
+        "result": {
+          "all60_equations_and6forces_checked": true,
+          "controlled_source_point": 299,
+          "current_lambda": 2.7114699739644035,
+          "function_calls": 1950,
+          "largest_accepted_lambda": 3.3820155726995926,
+          "native_seconds": 46.38554119999753,
+          "no_capacity_confirmed": true,
+          "numerical_method": "trf",
+          "post_peak_next_point_found": false,
+          "prefix_states": 47,
+          "records": [
+            {
+              "current_coordinate": 0.00010647750234029431,
+              "equilibrium_and_material_and_advance_passed": false,
+              "errors_MPa": [
+                0.019160623046660115,
+                0.0014291870615993827,
+                0.08291097161605959,
+                0.0022365137153625906
+              ],
+              "force_criteria_passed": false,
+              "function_calls": 650,
+              "increment": 3.584243219251957e-06,
+              "lambda_value": 2.791149638347884,
+              "maximum_compression_utilization": 0.04439260399789287,
+              "maximum_steel_utilization": 0.005499359755118376,
+              "message": "Explicit local or total evaluation budget reached",
+              "mode": "quarter_last_step",
+              "original_bound_MPa": 0.0019607664255652567,
+              "positive_spatial_advance": true,
+              "previous_spacing": 1.4336972877007827e-05,
+              "target": 0.00011006174555954627
+            },
+            {
+              "current_coordinate": 0.00010647750234029431,
+              "equilibrium_and_material_and_advance_passed": false,
+              "errors_MPa": [
+                0.0643478905516388,
+                0.00025556767070868065,
+                0.09272209223205578,
+                0.0016576917629292618
+              ],
+              "force_criteria_passed": false,
+              "function_calls": 650,
+              "increment": 1.4336972877007827e-05,
+              "lambda_value": 2.735854844352676,
+              "maximum_compression_utilization": 0.04424848404769476,
+              "maximum_steel_utilization": 0.0060379609412602245,
+              "message": "Explicit local or total evaluation budget reached",
+              "mode": "one_last_step",
+              "original_bound_MPa": 0.0019239032295684515,
+              "positive_spatial_advance": true,
+              "previous_spacing": 1.4336972877007827e-05,
+              "target": 0.00012081447521730214
+            },
+            {
+              "current_coordinate": 0.00010647750234029431,
+              "equilibrium_and_material_and_advance_passed": false,
+              "errors_MPa": [
+                0.05404576498171165,
+                0.0024428493140544656,
+                0.1379659967295324,
+                0.0017921292252176296
+              ],
+              "force_criteria_passed": false,
+              "function_calls": 650,
+              "increment": 5.734789150803131e-05,
+              "lambda_value": 2.1829931439844446,
+              "maximum_compression_utilization": 0.03795286453177981,
+              "maximum_steel_utilization": 0.008465187144601417,
+              "message": "Explicit local or total evaluation budget reached",
+              "mode": "four_last_steps",
+              "original_bound_MPa": 0.0015553287626562972,
+              "positive_spatial_advance": true,
+              "previous_spacing": 1.4336972877007827e-05,
+              "target": 0.00016382539384832563
+            }
+          ],
+          "selected_steel_utilization": 0.005323875117014715,
+          "station": -1,
+          "unchanged_committed_history": true,
+          "whole_goal_completed": false
+        }
+      }
+    },
+    "fixed_first_peak_verified": true,
+    "fixed_peak_force_point_convergence_not_verified": true,
+    "following_point_uncertainty": 0.033292267148688,
+    "full_material_limit_verified": false,
+    "independent": {
+      "QyFirstPeak": {
+        "selection": {
+          "no_capacity_acceptance_inferred_from_attempt": true,
+          "returned_history_used_directly": false,
+          "selected": {
+            "first_lambda": 0.25,
+            "last_lambda": 3.160019783854187,
+            "maximum_lambda": 3.257643278941632,
+            "path": "MainCapacityHistory.bin",
+            "prefix_key": "B03BB10BF3EFEA3E992740BB414FD78B88C1BA635ACF29719B11EE8BA7903595",
+            "sha256": "95E9EA9106D238F7A58C48F66EC659605104A058556A80FE07C9AEAA1AB27E28",
+            "states": 14
+          },
+          "selected_relative_path": "Native/AutomaticAttempt002/MainCapacityHistory.bin",
+          "unresolved_latest_automatic_attempt": true
+        },
+        "verification": {
+          "accepted_states": 14,
+          "all3stations_checked": true,
+          "all60_equations_and6forces_primary_verified": true,
+          "concrete_points": 940,
+          "dense_boundary_points342_verified": true,
+          "force_points": 598,
+          "last_saved_lambda": 3.160019783854187,
+          "maximum_compression_history_utilization": 0.035764995687810025,
+          "maximum_equilibrium_error_MPa": 0.0015447396246379697,
+          "maximum_saved_lambda": 3.257643278941632,
+          "maximum_steel_utilization": 0.0016486269383570854,
+          "no_independent_global_limit_search": true,
+          "no_new_capacity_search": true,
+          "source_concrete_points": 662,
+          "steel_contract": {
+            "elastic_modulus_MPa": 200000.0,
+            "grades": {
+              "A240": {
+                "compression_limit": 0.02,
+                "compression_stress_gain_fraction": 0.007833333333333335,
+                "compression_ultimate_stress_MPa": 241.88,
+                "compression_yield_MPa": 240.0,
+                "tension_limit": 0.02,
+                "tension_stress_gain_fraction": 0.007833333333333335,
+                "tension_ultimate_stress_MPa": 241.88,
+                "tension_yield_MPa": 240.0
+              },
+              "A400": {
+                "compression_limit": 0.018,
+                "compression_stress_gain_fraction": 0.004642857142857142,
+                "compression_ultimate_stress_MPa": 351.625,
+                "compression_yield_MPa": 350.0,
+                "tension_limit": 0.025,
+                "tension_stress_gain_fraction": 0.00575,
+                "tension_ultimate_stress_MPa": 402.29999999999995,
+                "tension_yield_MPa": 400.0
+              }
+            },
+            "no_physical_strain_limit_change": true,
+            "post_yield_tangent_MPa": 100.0,
+            "primary_grade": "A400",
+            "schema": "NDM-TestSteelContract-1",
+            "transverse_grade": "A240"
+          },
+          "steel_points": 20,
+          "unchanged_force_grid_and_steel_operators_verified": true,
+          "whole_goal_completed": false
+        }
+      },
+      "QyFirstPeak225": {
+        "selection": {
+          "cancelled_other_histories_excluded": true,
+          "nested_automatic_attempts_searched": true,
+          "post_peak_tail_required": true,
+          "returned_peak": {
+            "first_lambda": 0.25,
+            "last_lambda": 3.395842768201495,
+            "maximum_lambda": 3.395842768201495,
+            "path": "MainCapacityHistory.bin",
+            "prefix_key": "051FF4D4175CCB333B3582676BA962B7A6A0DDAAA79D11F1D1CC15EAE5FA248D",
+            "sha256": "74A89DD86AB19EDF45D49F3D8CFC4851AD98ACB01514962C0500D0D777988BC4",
+            "states": 14
+          },
+          "selected": {
+            "first_lambda": 0.25,
+            "last_lambda": 3.161533393585997,
+            "maximum_lambda": 3.395842768201495,
+            "path": "MainCapacityHistory.bin.Accepted.000036.bin",
+            "prefix_key": "051FF4D4175CCB333B3582676BA962B7A6A0DDAAA79D11F1D1CC15EAE5FA248D",
+            "sha256": "AE1EC2BCD8776DB39312F90136366F63935DC485C6C840832D73A4DA24762244",
+            "states": 20
+          },
+          "selected_relative_path": "Native/MainCapacityHistory.bin.Accepted.000036.bin",
+          "whole_returned_prefix_byte_exact": true
+        },
+        "verification": {
+          "accepted_states": 20,
+          "all3stations_checked": true,
+          "all60_equations_and6forces_primary_verified": true,
+          "concrete_points": 567,
+          "dense_boundary_points342_verified": true,
+          "force_points": 225,
+          "last_saved_lambda": 3.161533393585997,
+          "maximum_compression_history_utilization": 0.03803167842964891,
+          "maximum_equilibrium_error_MPa": 0.001841234962782199,
+          "maximum_saved_lambda": 3.395842768201495,
+          "maximum_steel_utilization": 0.0019270558714497414,
+          "no_independent_global_limit_search": true,
+          "no_new_capacity_search": true,
+          "source_concrete_points": 289,
+          "steel_contract": {
+            "elastic_modulus_MPa": 200000.0,
+            "grades": {
+              "A240": {
+                "compression_limit": 0.02,
+                "compression_stress_gain_fraction": 0.007833333333333335,
+                "compression_ultimate_stress_MPa": 241.88,
+                "compression_yield_MPa": 240.0,
+                "tension_limit": 0.02,
+                "tension_stress_gain_fraction": 0.007833333333333335,
+                "tension_ultimate_stress_MPa": 241.88,
+                "tension_yield_MPa": 240.0
+              },
+              "A400": {
+                "compression_limit": 0.018,
+                "compression_stress_gain_fraction": 0.004642857142857142,
+                "compression_ultimate_stress_MPa": 351.625,
+                "compression_yield_MPa": 350.0,
+                "tension_limit": 0.025,
+                "tension_stress_gain_fraction": 0.00575,
+                "tension_ultimate_stress_MPa": 402.29999999999995,
+                "tension_yield_MPa": 400.0
+              }
+            },
+            "no_physical_strain_limit_change": true,
+            "post_yield_tangent_MPa": 100.0,
+            "primary_grade": "A400",
+            "schema": "NDM-TestSteelContract-1",
+            "transverse_grade": "A240"
+          },
+          "steel_points": 20,
+          "unchanged_force_grid_and_steel_operators_verified": true,
+          "whole_goal_completed": false
+        }
+      },
+      "QyFull225": {
+        "selection": {
+          "returned_history_used_directly": true,
+          "selected": {
+            "first_lambda": 0.025,
+            "last_lambda": 2.7114699739644035,
+            "maximum_lambda": 3.3820155726995926,
+            "path": "MainCapacityHistory.bin",
+            "prefix_key": "018FD6DFA59D6C00EF533AF4329B1FADD72DAF1314870A3DE64326C62BDC5048",
+            "sha256": "0100AE435428E87593635708DB084370B109C1A599E1B4F389DF053208A28257",
+            "states": 47
+          }
+        },
+        "verification": {
+          "accepted_states": 47,
+          "all3stations_checked": true,
+          "all60_equations_and6forces_primary_verified": true,
+          "concrete_points": 567,
+          "dense_boundary_points342_verified": true,
+          "force_points": 225,
+          "last_saved_lambda": 2.7114699739644035,
+          "maximum_compression_history_utilization": 0.03794974338850163,
+          "maximum_equilibrium_error_MPa": 0.0022548109638251394,
+          "maximum_saved_lambda": 3.3820155726995926,
+          "maximum_steel_utilization": 0.005323875117014715,
+          "no_independent_global_limit_search": true,
+          "no_new_capacity_search": true,
+          "source_concrete_points": 289,
+          "steel_contract": {
+            "elastic_modulus_MPa": 200000.0,
+            "grades": {
+              "A240": {
+                "compression_limit": 0.02,
+                "compression_stress_gain_fraction": 0.007833333333333335,
+                "compression_ultimate_stress_MPa": 241.88,
+                "compression_yield_MPa": 240.0,
+                "tension_limit": 0.02,
+                "tension_stress_gain_fraction": 0.007833333333333335,
+                "tension_ultimate_stress_MPa": 241.88,
+                "tension_yield_MPa": 240.0
+              },
+              "A400": {
+                "compression_limit": 0.018,
+                "compression_stress_gain_fraction": 0.004642857142857142,
+                "compression_ultimate_stress_MPa": 351.625,
+                "compression_yield_MPa": 350.0,
+                "tension_limit": 0.025,
+                "tension_stress_gain_fraction": 0.00575,
+                "tension_ultimate_stress_MPa": 402.29999999999995,
+                "tension_yield_MPa": 400.0
+              }
+            },
+            "no_physical_strain_limit_change": true,
+            "post_yield_tangent_MPa": 100.0,
+            "primary_grade": "A400",
+            "schema": "NDM-TestSteelContract-1",
+            "transverse_grade": "A240"
+          },
+          "steel_points": 20,
+          "unchanged_force_grid_and_steel_operators_verified": true,
+          "whole_goal_completed": false
+        }
+      }
+    },
+    "late_spatial_arc": {
+      "accepted_arc_points": 0,
+      "start_index": 47
+    },
+    "negative_verifier_preparation": {
+      "no_numerical_verification_ran": true,
+      "reason": "Unresolved automatic result has no root returned history; latest attempt must be selected explicitly and matched to source operators",
+      "worker_not_started": true
+    },
+    "no_full_product_acceptance": true,
+    "no_physics_or_equilibrium_tolerance_change": true,
+    "no_production_adoption": true,
+    "no_working_code_change": true,
+    "peak_point_uncertainty": 0.000935807585208359,
+    "previous_goal_turn_classification": "progress",
+    "public_SHA256": {
+      "workbook/output/RC_Section_NDM.xlsm": "1E6443C2CFDD0058FE5EA559D1D45A8E94CC5199A3ADE69149A06CD4265D8559",
+      "workbook/output/VBA_All_Code.txt": "00A1EA20420C1D01CFADB2CB9C090C1D5FC2F00239109987C0DCD5FBF63827A2"
+    },
+    "results": {
+      "QyFirstPeak": {
+        "comment": "Comment=Лимит 120 с на нисходящей ветви: пик не подтверждён.",
+        "has_ultimate": false,
+        "lambda_capacity": 0.0,
+        "macro_seconds": 121.3515625,
+        "peak_accuracy": 0.0,
+        "peak_lambda": 0.0,
+        "solver_seconds": 120.0078125,
+        "status": "Status=NumFail; LimitState=Лимит 120 с на нисходящей ветви: пик не подтверждён.; Method=CoupledContinuation",
+        "values_except_elapsed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          3.257643278941632,
+          0.0
+        ]
+      },
+      "QyFirstPeak225": {
+        "comment": "Comment=Первый пик: спад 6.90% (порог 5%).",
+        "has_ultimate": true,
+        "lambda_capacity": 3.395842768201495,
+        "macro_seconds": 30.578125,
+        "peak_accuracy": 0.030830830128073323,
+        "peak_lambda": 3.395842768201495,
+        "solver_seconds": 29.78125,
+        "status": "Status=OK; LimitState=Первый максимум нагрузки, подтверждённый спадом lambda на 5%; Method=CoupledDeformationControl",
+        "values_except_elapsed": [
+          1.0,
+          3.395842768201495,
+          0.0,
+          0.0,
+          3.395842768201495,
+          0.030830830128073323,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "QyFull225": {
+        "comment": "Comment=Лимит 240 с на нисходящей ветви: предел деформаций не достигнут.",
+        "has_ultimate": false,
+        "lambda_capacity": 0.0,
+        "macro_seconds": 240.875,
+        "peak_accuracy": 0.0,
+        "peak_lambda": 0.0,
+        "solver_seconds": 240.1015625,
+        "status": "Status=NumFail; LimitState=Лимит 240 с на нисходящей ветви: предел деформаций не достигнут.; Method=CoupledContinuation",
+        "values_except_elapsed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          3.3820155726995926,
+          0.0
+        ]
+      }
+    },
+    "roots": [
+      {
+        "cases": [
+          {
+            "Case": "QyFull225",
+            "HarnessFailure": null,
+            "HarnessSeconds": 252.88327249999998,
+            "Kind": "FullQy225WorkingSteelKernel240",
+            "MaximumSeconds": 265,
+            "OwnExcelAbsent": true,
+            "Status": "OK"
+          },
+          {
+            "Case": "QyFirstPeak",
+            "HarnessFailure": null,
+            "HarnessSeconds": 133.0087716,
+            "Kind": "AutomaticQyWorkingSteelKernel120",
+            "MaximumSeconds": 145,
+            "OwnExcelAbsent": true,
+            "Status": "OK"
+          }
+        ],
+        "root": "Probe1734ASDWorkingSteelQy_20261129"
+      },
+      {
+        "cases": [
+          {
+            "Case": "QyFirstPeak225",
+            "HarnessFailure": null,
+            "HarnessSeconds": 41.7889128,
+            "Kind": "FixedQy225FirstPeak2PercentKernel120",
+            "MaximumSeconds": 145,
+            "OwnExcelAbsent": true,
+            "Status": "OK"
+          }
+        ],
+        "root": "Probe1737ASDWorkingSteelQyFixedPeak_20261129"
+      }
+    ],
     "whole_goal_completed": false
   },
   "working_steel_archive": {
