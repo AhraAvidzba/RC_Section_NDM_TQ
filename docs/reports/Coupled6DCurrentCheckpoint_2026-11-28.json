@@ -28248,7 +28248,513 @@
     "no_production_adoption": true,
     "phase": "KERNEL_VERIFIED_CONFIG_PENDING"
   },
-  "checkpoint_utc": "2026-11-29T21:33:31.141438+00:00",
+  "capacity_diagnostics_archive": {
+    "SHA256": "F0785E7E13C685A5E0F0DD0D7C1F7272B0F26ADAB6D9A99904B8FE7D3137D19B",
+    "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/CapacityDiagnostics/Files.json"
+  },
+  "capacity_diagnostics_checkpoint": {
+    "all_started_workers_terminal": true,
+    "archive_roots": [
+      "Gate1760ASDCapacityDiagnostics_20261130",
+      "Gate1761ASDCapacityDiagnosticsRetry_20261130",
+      "Gate1762ASDCapacityDiagnosticsRetry_20261130",
+      "Probe1763ASDCapacityDiagnosticsTimeout_20261130",
+      "Verify1764ASDCapacityDiagnosticsQy_20261130"
+    ],
+    "closures": [
+      {
+        "cases": [
+          {
+            "Case": "Unit",
+            "HarnessFailure": null,
+            "HarnessSeconds": 11.4181083,
+            "Kind": "CapacityResultDiagnostics",
+            "MaximumSeconds": 90,
+            "OwnExcelAbsent": true,
+            "Status": "OK"
+          },
+          {
+            "Case": "IntegrationUnit",
+            "HarnessFailure": null,
+            "HarnessSeconds": 13.1202851,
+            "Kind": "CapacityResultDiagnostics",
+            "MaximumSeconds": 90,
+            "OwnExcelAbsent": true,
+            "Status": "OK"
+          },
+          {
+            "Case": "NMTUser25",
+            "HarnessFailure": null,
+            "HarnessSeconds": 14.323602,
+            "Kind": "CapacityDiagnosticNumericParity",
+            "MaximumSeconds": 240,
+            "OwnExcelAbsent": true,
+            "Status": "OK"
+          },
+          {
+            "Case": "NMTAuto",
+            "HarnessFailure": null,
+            "HarnessSeconds": 19.8188085,
+            "Kind": "CapacityDiagnosticNumericParity",
+            "MaximumSeconds": 240,
+            "OwnExcelAbsent": true,
+            "Status": "OK"
+          }
+        ],
+        "root": "Gate1762ASDCapacityDiagnosticsRetry_20261130"
+      },
+      {
+        "cases": [
+          {
+            "Case": "QyFull225",
+            "HarnessFailure": null,
+            "HarnessSeconds": 253.0172649,
+            "Kind": "ActualInterruptedRetryDiagnostics",
+            "MaximumSeconds": 265,
+            "OwnExcelAbsent": true,
+            "Status": "OK"
+          }
+        ],
+        "root": "Probe1763ASDCapacityDiagnosticsTimeout_20261130"
+      }
+    ],
+    "current_goal_turn_classification": "progress",
+    "current_lower_lambda": 3.395842768201495,
+    "first_attempt_stop": "Пространственный резерв исчерпал различимый шаг до подтверждения материального предела.",
+    "independent": {
+      "accepted_states": 31,
+      "all3stations_checked": true,
+      "all60_equations_and6forces_primary_verified": true,
+      "concrete_points": 567,
+      "dense_boundary_points342_verified": true,
+      "force_points": 225,
+      "last_saved_lambda": 2.641181401678624,
+      "maximum_compression_history_utilization": 0.04864619539360064,
+      "maximum_equilibrium_error_MPa": 0.0012930380707924726,
+      "maximum_saved_lambda": 3.395842768201495,
+      "maximum_steel_utilization": 0.005253629878331159,
+      "no_independent_global_limit_search": true,
+      "no_new_capacity_search": true,
+      "source_concrete_points": 289,
+      "steel_contract": {
+        "elastic_modulus_MPa": 200000.0,
+        "grades": {
+          "A240": {
+            "compression_limit": 0.02,
+            "compression_stress_gain_fraction": 0.007833333333333335,
+            "compression_ultimate_stress_MPa": 241.88,
+            "compression_yield_MPa": 240.0,
+            "tension_limit": 0.02,
+            "tension_stress_gain_fraction": 0.007833333333333335,
+            "tension_ultimate_stress_MPa": 241.88,
+            "tension_yield_MPa": 240.0
+          },
+          "A400": {
+            "compression_limit": 0.018,
+            "compression_stress_gain_fraction": 0.004642857142857142,
+            "compression_ultimate_stress_MPa": 351.625,
+            "compression_yield_MPa": 350.0,
+            "tension_limit": 0.025,
+            "tension_stress_gain_fraction": 0.00575,
+            "tension_ultimate_stress_MPa": 402.29999999999995,
+            "tension_yield_MPa": 400.0
+          }
+        },
+        "no_physical_strain_limit_change": true,
+        "post_yield_tangent_MPa": 100.0,
+        "primary_grade": "A400",
+        "schema": "NDM-TestSteelContract-1",
+        "transverse_grade": "A240"
+      },
+      "steel_points": 20,
+      "unchanged_force_grid_and_steel_operators_verified": true,
+      "whole_goal_completed": false
+    },
+    "independent_selected_history_byte_exact_to_previously_verified_first_attempt": true,
+    "negative_preparations": [
+      {
+        "compiler_closure": {
+          "PID": 41384,
+          "StartTicksUTC": "639315852734598020",
+          "State": "Absent"
+        },
+        "no_numerical_tests_ran": true,
+        "root": "Gate1760ASDCapacityDiagnostics_20261130"
+      },
+      {
+        "compiler_closure": {
+          "PID": 27208,
+          "StartTicksUTC": "639315853929103004",
+          "State": "Absent"
+        },
+        "no_numerical_tests_ran": true,
+        "root": "Gate1761ASDCapacityDiagnosticsRetry_20261130"
+      }
+    ],
+    "no_full_product_acceptance": true,
+    "no_iteration_or_material_or_global_force_change": true,
+    "no_new_physical_capacity_found": true,
+    "no_production_adoption": true,
+    "parity": {
+      "NMTAuto": {
+        "MainCapacity.Operators.csv": true,
+        "MainCapacityHistory.bin": true,
+        "MaterialLimit.bin": true
+      },
+      "NMTUser25": {
+        "MainCapacity.Operators.csv": true,
+        "MainCapacityHistory.bin": true,
+        "MaterialLimit.bin": true
+      }
+    },
+    "previous_goal_turn_classification": "progress",
+    "previous_lower_lambda": 3.3820155726995926,
+    "public_SHA256": {
+      "workbook/output/RC_Section_NDM.xlsm": "1E6443C2CFDD0058FE5EA559D1D45A8E94CC5199A3ADE69149A06CD4265D8559",
+      "workbook/output/VBA_All_Code.txt": "00A1EA20420C1D01CFADB2CB9C090C1D5FC2F00239109987C0DCD5FBF63827A2"
+    },
+    "real_interrupted_retry_preserved_first_lower_bound": true,
+    "results": {
+      "NMTAuto": {
+        "comment": "Comment=Предел деформации бетона при сжатии.",
+        "has_ultimate": true,
+        "lambda_capacity": 5.18859610006194,
+        "macro_seconds": 8.346923828125,
+        "peak_accuracy": 0.0,
+        "peak_lambda": 0.0,
+        "solver_seconds": 8.012939453125,
+        "status": "Status=OK; LimitState=Материальное ограничение локализовано по допустимой точке с заданной точностью деформации.; Method=CoupledContinuation",
+        "values_except_elapsed": [
+          1.0,
+          5.18859610006194,
+          0.0,
+          5.18859610006194,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          -259429805.00309697
+        ]
+      },
+      "NMTUser25": {
+        "comment": "Comment=Предел деформации бетона при сжатии.",
+        "has_ultimate": true,
+        "lambda_capacity": 5.199923554681378,
+        "macro_seconds": 3.1650390625,
+        "peak_accuracy": 0.0,
+        "peak_lambda": 0.0,
+        "solver_seconds": 2.8349609375,
+        "status": "Status=OK; LimitState=Материальное ограничение локализовано по допустимой точке с заданной точностью деформации.; Method=CoupledContinuation",
+        "values_except_elapsed": [
+          1.0,
+          5.199923554681378,
+          0.0,
+          5.199923554681378,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          -259996177.7340689
+        ]
+      },
+      "QyTimeout": {
+        "comment": "Comment=Лимит 240 с на нисходящей ветви: предел деформаций не достигнут; сохранена граница первой попытки.",
+        "has_ultimate": false,
+        "lambda_capacity": 0.0,
+        "macro_seconds": 240.8359375,
+        "peak_accuracy": 0.0,
+        "peak_lambda": 0.0,
+        "solver_seconds": 240.034912109375,
+        "status": "Status=NumFail; LimitState=NumFail после пика: предел деформаций не достигнут.; Method=CoupledContinuation",
+        "values_except_elapsed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          3.395842768201495,
+          0.0
+        ]
+      }
+    },
+    "source_preservation": {
+      "all_defined_names_preserved": true,
+      "all_existing_sheet_values_and_formulas_and_dimensions_preserved": true,
+      "changed_analysis_methods": [
+        [
+          "Function",
+          "InterruptedCapacity"
+        ],
+        [
+          "Function",
+          "SolveCapacity"
+        ],
+        [
+          "Function",
+          "SolveCapacityFixed"
+        ],
+        [
+          "Sub",
+          "AppendIntegrationDetails"
+        ]
+      ],
+      "new_analysis_methods": [
+        [
+          "Function",
+          "BuildIntegrationDetails"
+        ],
+        [
+          "Function",
+          "CompleteCapacityRetry"
+        ],
+        [
+          "Sub",
+          "AppendCapacityIntegrationDetails"
+        ]
+      ],
+      "no_iteration_or_material_or_equilibrium_algorithm_change": true,
+      "other_components_case_only_normalized": [
+        "CCapacityResult",
+        "CCoupledDeformationContinuation",
+        "CCoupledNewtonSolver",
+        "modWorkbookMessages",
+        "modTestCoupledExperiment",
+        "CCoupledProgressGuard",
+        "CCoupledQuadratureProgress"
+      ],
+      "unchanged_analysis_methods": [
+        [
+          "Sub",
+          "Initialize"
+        ],
+        [
+          "Property Get",
+          "SteelClassCount"
+        ],
+        [
+          "Property Get",
+          "TransverseLayout"
+        ],
+        [
+          "Function",
+          "SolveTargetFixed"
+        ],
+        [
+          "Function",
+          "KeepConfirmedCapacityAttempt"
+        ],
+        [
+          "Function",
+          "SolveCapacityAttempt"
+        ],
+        [
+          "Sub",
+          "SaveCapacityFields"
+        ],
+        [
+          "Function",
+          "SteelLimitComment"
+        ],
+        [
+          "Function",
+          "SteelControlDescription"
+        ],
+        [
+          "Function",
+          "PrepareResponse"
+        ],
+        [
+          "Sub",
+          "PrepareCalibratedASD"
+        ],
+        [
+          "Sub",
+          "InitializePointResponse"
+        ],
+        [
+          "Sub",
+          "InitializeConcrete"
+        ],
+        [
+          "Function",
+          "CreateNewtonSolver"
+        ],
+        [
+          "Function",
+          "CalibrationCurves"
+        ],
+        [
+          "Function",
+          "CaptureAcceptedState"
+        ],
+        [
+          "Sub",
+          "SetTransverseControl"
+        ],
+        [
+          "Function",
+          "DirectSteelCriterion"
+        ],
+        [
+          "Sub",
+          "AppendStateWarning"
+        ],
+        [
+          "Sub",
+          "PrepareOperators"
+        ],
+        [
+          "Sub",
+          "RegisterSteelClass"
+        ],
+        [
+          "Function",
+          "SteelModels"
+        ],
+        [
+          "Function",
+          "PrimarySteelModel"
+        ],
+        [
+          "Function",
+          "SupplementarySteelModel"
+        ],
+        [
+          "Function",
+          "BuildPath"
+        ],
+        [
+          "Sub",
+          "SplitBendingAtCenter"
+        ],
+        [
+          "Function",
+          "TestCenteredLoadPath"
+        ],
+        [
+          "Function",
+          "ConfigurationError"
+        ],
+        [
+          "Sub",
+          "TestIntegratedState"
+        ],
+        [
+          "Sub",
+          "ReportAcceptedProgress"
+        ],
+        [
+          "Function",
+          "MaterialLimitComment"
+        ],
+        [
+          "Function",
+          "MaterialControlDescription"
+        ],
+        [
+          "Function",
+          "SolveCapacityCore"
+        ],
+        [
+          "Function",
+          "SolveTargetCore"
+        ],
+        [
+          "Function",
+          "BeginAutomaticIntegration"
+        ],
+        [
+          "Sub",
+          "ApplyAutomaticGuide"
+        ],
+        [
+          "Sub",
+          "RestoreAutomaticIntegration"
+        ],
+        [
+          "Function",
+          "AutomaticProgress"
+        ],
+        [
+          "Sub",
+          "KeepAutomaticHistory"
+        ],
+        [
+          "Function",
+          "TryAutomaticCapacityAttempt"
+        ],
+        [
+          "Function",
+          "TryAutomaticTargetAttempt"
+        ],
+        [
+          "Function",
+          "UnresolvedAutomaticCapacity"
+        ],
+        [
+          "Function",
+          "AutomaticIntegrationDetails"
+        ],
+        [
+          "Property Get",
+          "TestActualOperators"
+        ],
+        [
+          "Property Get",
+          "TestAutomaticFields"
+        ],
+        [
+          "Property Get",
+          "TestAutomaticTrace"
+        ],
+        [
+          "Sub",
+          "AccountAutomaticObserver"
+        ],
+        [
+          "Property Get",
+          "TestActualIntegrationGuide"
+        ],
+        [
+          "Sub",
+          "TestPreparedFrozenSolver"
+        ],
+        [
+          "Sub",
+          "ConfigureCapacityTermination"
+        ],
+        [
+          "Function",
+          "ShortMaterialStop"
+        ],
+        [
+          "Function",
+          "SolveCapacityWithBudget"
+        ],
+        [
+          "Sub",
+          "ConfigureNumericalControl"
+        ],
+        [
+          "Function",
+          "SolveTarget"
+        ]
+      ],
+      "whole_goal_completed": false,
+      "worksheet_count": 5
+    },
+    "unit_assertions": 65,
+    "unit_failures": 0,
+    "whole_goal_completed": false
+  },
+  "capacity_diagnostics_live": {
+    "do_not_relaunch": true,
+    "root": "D:/CodexScratch/RC_Section_NDM_TQ/Probe1763ASDCapacityDiagnosticsTimeout_20261130",
+    "terminal": true
+  },
+  "checkpoint_utc": "2026-11-29T21:58:45.542326+00:00",
   "clean_kernel_parity_archive": {
     "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/CleanParity/Files.json",
     "manifest_SHA256": "12972EBFAA4315486585D92950F3D160FAD9432AC5E60A18E75B77E744A87D6B",
@@ -47155,7 +47661,7 @@
     "unit_failures": 0,
     "whole_goal_completed": false
   },
-  "last_checkpoint_outcome": "Gate1756 changes only extra arc scale0.01to0.1 against early1747. NMT/fastQy exact parity. FullQx confirmed lambda3.296123507710,hoop utilization0.99325546077,cold166.7455s vs qualified210.0115. FullQy times240s; selected retry43states lambdaMax3.3820155727,steeluse0.0306777. Explicit first nonreturned31states max3.3958427682,steeluse0.00525363 also primary verified. Total140states all60eq/6forces/3stations/342zero boundary. Do not adopt Gate1756 as a complete method. Qx is improved and verified but Qy is unresolved. First fix capacity quadrature diagnostics: ResultMeta is a clone, so AppendIntegrationDetails result.ResultMeta discards the new text; use CCapacityResult mutator and regress status/comment/numeric parity. Audit preservation of first-attempt lower bound/diagnostics if shared wall budget interrupts independent retry. Then test selective postpeak recovery only after strict0.01 numerical failure, based on frozen55paired proof, preserving all successful strict steps and global/material gates; no blanket0.1 change or new cold queue without local evidence. Preserve qualified Gate1743/1729. Whole goal active.",
+  "last_checkpoint_outcome": "Gate1762 private282component book fixes clone-lost capacity quadrature diagnostics and shared-budget retry completion.65VBAchecks PASS;User25/Auto35 NMT numeric/history/operator/material parity exact, diagnostics now persisted. Real Probe1763Qy240s keeps first confirmed lower3.395842768201495 instead of3.3820155726995926,NumFail/noUltimate/noSteelLimit;comment reflects time and preserved first bound. Both causes retained: first arc exhausted distinguishable step, retry timed on descending branch. Verify1764 primary31states all60eq/6forces/3stations/342zero boundary exact to prior first31. Five sheet data/name layouts preserved;54other analysis methods unchanged;7other components case-only VBE normalization. Negative1760longname/1761lambda-codepage preparations retained, no numeric tests there. Full Qy still unresolved;next selective near-converged rescue local tests, not blanket tolerance relaxation. Whole goal active.",
   "late_steel_VBA_archive": {
     "archive_parts": [
       {
@@ -55138,10 +55644,10 @@
     }
   ],
   "next_actions": [
-    "Read early_arc_accuracy_checkpoint and EarlyArcAccuracy archive first. Gate1756 and Verify1757/1758/1759 are terminal. Do not restart completed jobs.1759 explicitly verifies nonreturned first Qy attempt, not a capacity result. A successful watchdog macro is not proof of ultimate strength; inspect HasUltimate and independent material ratios.",
-    "Do not adopt Gate1756 as a complete method. Qx is improved and verified but Qy is unresolved. First fix capacity quadrature diagnostics: ResultMeta is a clone, so AppendIntegrationDetails result.ResultMeta discards the new text; use CCapacityResult mutator and regress status/comment/numeric parity. Audit preservation of first-attempt lower bound/diagnostics if shared wall budget interrupts independent retry. Then test selective postpeak recovery only after strict0.01 numerical failure, based on frozen55paired proof, preserving all successful strict steps and global/material gates; no blanket0.1 change or new cold queue without local evidence. Preserve qualified Gate1743/1729.",
-    "Keep default global force, material and peak budgets. Extra arc scale0.1 is a numerical measure backed by local paired tests; do not transfer it to every control indiscriminately. Native User/Auto menu selection remains unverified after three bounded automation failures. Public source/build/book/dump integration is pending.",
-    "Preserve full objective: ASD first then CDP; N/M/T/NMT/Q/NMTQ; all LoadPaths/Auto/All6 and eccentricity; arbitrary geometry; universal spatial reinforcement and B-spline Config; actual diagrams/Results/CAD/statuses; flat NM/cracks/stability; literature/experiments/independent and solid checks; synchronized final delivery and separately authorized full acceptance. Goal remains active; pause only upon a new explicit user request."
+    "Read capacity_diagnostics_checkpoint and CapacityDiagnostics archive first. All1760/1761compilers,1762shortcases,1763realQy and1764primary are terminal;do not restart. Saved private book1762SHA52FC10FD015811CE019E46F4D2A039766D4DE4BAA26566970FB3ED4A79501667. Numeric solvers/materials/force budgets unchanged by diagnostics fix;no full physical Qy capacity was found.",
+    "Next inspect actual Newton best-candidate state API and strict spatial probe before editing. Prepare selective recovery from strict early arc (Gate1747constant0.01) with diagnostic core1762: only after numerical failure of a full-mode spatial step, retry a genuinely near-converged candidate at extra0.1 using existing TryDeformationStep and unchanged history. Keep all successful strict steps, original global force/material/positive advance/locality/peak gates and shared wall budget. Do not parse diagnostic prose to make numerical decisions;use typed residual/candidate data, exact revision/owner checks and no mutable history transfer.",
+    "First use frozen causal pairs: afterpeak17(successful strict must remain exact), late55(known strict failure and valid0.1point), original47(far failure must not be accepted), plus inspectfirst31exhausted step. Require primary all60eq/6forces/3stations/material verification of any accepted rescue before coldQy240/Qx300 and NMT/fast parity. Retain1756global0.1 Qx benchmark(lambda3.29612350771,hoop0.993255,cold166.7455s),but it is not universal Qy qualification.",
+    "Preserve full objective: ASD then CDP;N/M/T/NMT/Q/NMTQ;all LoadPaths/Auto/All6 and eccentricity;arbitrary geometry;universal spatial reinforcement and B-spline Config;actual diagrams/Results/CAD/statuses;flatNM/cracks/stability;literature/experiments/independent/solid controls;synchronized source/build/layout/mainbook/dump delivery and separately authorized full acceptance. Native User/Auto individual menu selection remains pending after bounded automation failures. Main/publicbook unchanged. Goal active;pause only upon new explicit request."
   ],
   "old_torsion_dense_boundary_audit": {
     "Hpost1500_test_benchmark_only": true,
@@ -75732,7 +76238,7 @@
   "production_kernel_live": {
     "all_workers_terminal": true,
     "no_production_adoption": true,
-    "phase": "EARLY_ARC_ACCURACY_FULL_QUALIFICATION_FAILED"
+    "phase": "CAPACITY_DIAGNOSTICS_AND_INTERRUPTED_RETRY_VERIFIED_QY_OPEN"
   },
   "progress_guard_phase": {
     "bounded_cold_main_T": {
