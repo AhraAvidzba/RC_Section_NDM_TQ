@@ -37590,7 +37590,7 @@
     "unique_payloads": 1408
   },
   "branch": "codex/coupled-6d",
-  "checkpoint_utc": "2026-11-29T16:14:06.779229+00:00",
+  "checkpoint_utc": "2026-11-29T16:45:17.162142+00:00",
   "clean_ASD_promotion_plan": {
     "classes": [
       "CCoupledSectionAnalysis",
@@ -53899,6 +53899,357 @@
       "unique_payloads": 1617
     }
   },
+  "first_peak_contexts_archive": {
+    "SHA256": "5D35BFD09CA3FFC002E359BF7944437717B1185A466A4840C338748A3E9F2B40",
+    "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/FirstPeakContexts/Files.json"
+  },
+  "first_peak_contexts_checkpoint": {
+    "all_numerical_workers_sequential": true,
+    "all_started_workers_terminal": true,
+    "archive_roots": [
+      "Probe1697ASDAutomaticWarm_20261129",
+      "Probe1698ASDFixedFirstPeak_20261129",
+      "Verify1699ASDFirstPeakQx100_20261129",
+      "Verify1700ASDFirstPeakQx225_20261129",
+      "Probe1701ASDFixedFirstPeak_20261129",
+      "Gate1702ASDIntegrationContextCache_20261129",
+      "Gate1703ASDIntegrationContextUnit_20261129",
+      "Verify1704ASDFirstPeakQx25_20261129"
+    ],
+    "automatic_Qx_still_unqualified": true,
+    "automatic_negative_cases": [
+      {
+        "attempts": [
+          {
+            "attempt": "AutomaticAttempt001",
+            "first_lambda": 0.25,
+            "force_points": 25,
+            "last_lambda": 2.8826924631313613,
+            "maximum_lambda": 2.8826924631313613,
+            "path": "MainCapacityHistory.bin",
+            "prefix_key": "38600F5E80555E8522D6287EB9ACDB3BDE5B819AA9E5E1F3C1D0CA6E9F28E46D",
+            "sha256": "7C2B0295160361A3D616CE7DC155F24576681B2AA499C31AF9F89A3FB99ED93D",
+            "states": 10
+          },
+          {
+            "attempt": "AutomaticAttempt002",
+            "first_lambda": 0.25,
+            "force_points": 208,
+            "last_lambda": 2.9341282828538375,
+            "maximum_lambda": 2.9341282828538375,
+            "path": "MainCapacityHistory.bin",
+            "prefix_key": "FD0B701C6EE9FD3F00996CB3ACF0633C54C1C165D0F9B3D426BE73787B3E9B13",
+            "sha256": "5A15AC4B6C5CB09B90EE2874940DA2B08A19A166D2A39BEA22B9EC55ACD67CA1",
+            "states": 10
+          },
+          {
+            "attempt": "AutomaticAttempt003",
+            "first_lambda": 0.25,
+            "force_points": 344,
+            "last_lambda": 3.2408979292417497,
+            "maximum_lambda": 3.2408979292417497,
+            "path": "MainCapacityHistory.bin",
+            "prefix_key": "B912B557C71C6E0D8FEEB5EBE71C208385787E02CA8CD69B0815FD455E8B4987",
+            "sha256": "7EA7B35C30BBC9008973871F8F155E5F2E69C588D0936886096330A2844D4535",
+            "states": 11
+          },
+          {
+            "attempt": "AutomaticAttempt004",
+            "first_lambda": 0.25,
+            "force_points": 588,
+            "last_lambda": 3.236013291721809,
+            "maximum_lambda": 3.236013291721809,
+            "path": "MainCapacityHistory.bin",
+            "prefix_key": "261C18F98F197073A64460530DFFC3D2B6970354DDA79EF870D1EEC52362DC2E",
+            "sha256": "54F44F7959A7E477997825CD63C3C1E500F75919F9FE64E2CCE00F641FC6DAA8",
+            "states": 12
+          }
+        ],
+        "closure": {
+          "AllOwnExcelAbsent": true,
+          "Completed": [
+            {
+              "Case": "QxFirstPeak",
+              "HarnessFailure": null,
+              "HarnessSeconds": 120.76612209999999,
+              "Kind": "AutomaticCapacity",
+              "MaximumSeconds": 120,
+              "OwnExcelAbsent": true,
+              "Status": "TIMEOUT"
+            }
+          ],
+          "NoFullProductAcceptance": true,
+          "Stage": "TERMINAL"
+        },
+        "root": "Probe1697ASDAutomaticWarm_20261129"
+      },
+      {
+        "attempts": [
+          {
+            "attempt": "AutomaticAttempt001",
+            "first_lambda": 0.25,
+            "force_points": 25,
+            "last_lambda": 2.8826924631313613,
+            "maximum_lambda": 2.8826924631313613,
+            "path": "MainCapacityHistory.bin",
+            "prefix_key": "38600F5E80555E8522D6287EB9ACDB3BDE5B819AA9E5E1F3C1D0CA6E9F28E46D",
+            "sha256": "7C2B0295160361A3D616CE7DC155F24576681B2AA499C31AF9F89A3FB99ED93D",
+            "states": 10
+          },
+          {
+            "attempt": "AutomaticAttempt002",
+            "first_lambda": 0.25,
+            "force_points": 208,
+            "last_lambda": 2.9341282818120837,
+            "maximum_lambda": 2.9341282818120837,
+            "path": "MainCapacityHistory.bin",
+            "prefix_key": "4238029DD190457557FFB8563311E5F325B5DBBC5C54ED60CC06AEA6DBCCD61A",
+            "sha256": "9F68D5175685DEC5C5DF6A82711FB415F03C7AED8CF1BD02FB1BD9D69B4DFE71",
+            "states": 10
+          },
+          {
+            "attempt": "AutomaticAttempt003",
+            "first_lambda": 0.25,
+            "force_points": 344,
+            "last_lambda": 3.4278211020952023,
+            "maximum_lambda": 3.4278211020952023,
+            "path": "MainCapacityHistory.bin",
+            "prefix_key": "E856F55E5D57AF1791CA9232B0A5B94C4732EECDEADE9DA11F0F6E0B8A2B2A66",
+            "sha256": "EAE6F8B712D4FE509F1006D59CE92166A8449D69EC6BDB9AC6082D3492CDF31B",
+            "states": 14
+          }
+        ],
+        "closure": {
+          "AllOwnExcelAbsent": true,
+          "Completed": [
+            {
+              "Case": "Unit",
+              "HarnessFailure": null,
+              "HarnessSeconds": 11.4530081,
+              "Kind": "ContextUnit",
+              "MaximumSeconds": 60,
+              "OwnExcelAbsent": true,
+              "Status": "OK"
+            },
+            {
+              "Case": "NMTFull",
+              "HarnessFailure": null,
+              "HarnessSeconds": 21.077284499999998,
+              "Kind": "AutomaticCapacity",
+              "MaximumSeconds": 240,
+              "OwnExcelAbsent": true,
+              "Status": "OK"
+            },
+            {
+              "Case": "QxFirstPeak",
+              "HarnessFailure": null,
+              "HarnessSeconds": 120.58587349999999,
+              "Kind": "AutomaticCapacity",
+              "MaximumSeconds": 120,
+              "OwnExcelAbsent": true,
+              "Status": "TIMEOUT"
+            }
+          ],
+          "NoFullProductAcceptance": true,
+          "Stage": "TERMINAL"
+        },
+        "root": "Gate1703ASDIntegrationContextUnit_20261129"
+      }
+    ],
+    "context_cache_ASD_CDP_assertions": 1876,
+    "context_cache_NMT_harness_seconds": 21.077284499999998,
+    "context_cache_NMT_parity": {
+      "MainCapacity.Operators.csv": true,
+      "MainCapacityHistory.bin": true,
+      "MaterialLimit.bin": true,
+      "capacity_values_except_elapsed_exact": true
+    },
+    "context_cache_no_demonstrated_speed_gain": true,
+    "context_cache_not_adopted_in_production": true,
+    "context_cache_source_proof": {
+      "actual_components": 277,
+      "all_other_working_code_unchanged": true,
+      "changed_components": [
+        "CCoupledAdaptiveQuadrature",
+        "CCoupledIntegrationContextCache",
+        "CCoupledQuadratureProgress"
+      ],
+      "functional_tests_not_yet_run": true,
+      "imported_sources_verified": true,
+      "native_dropdown_UI_still_pending": true,
+      "protected_case_only_components": [],
+      "protected_components": 274,
+      "saved_book_sha256": "8A88712551E00D4FCDDB9E11FC405DCBF3602A22808E94EC7F8ADD46D6AA3ACD",
+      "whole_goal_completed": false
+    },
+    "context_cache_unit_source_proof": {
+      "actual_components": 278,
+      "all_other_working_code_unchanged": true,
+      "changed_components": [
+        "modTestIntegrationContextCache"
+      ],
+      "functional_tests_not_yet_run": true,
+      "imported_sources_verified": true,
+      "native_dropdown_UI_still_pending": true,
+      "protected_case_only_components": [],
+      "protected_components": 277,
+      "saved_book_sha256": "26857E6CA6364F295226026DC05B481964146FC95C8AD5DC4477A64201AAE500",
+      "whole_goal_completed": false
+    },
+    "current_goal_turn_classification": "progress",
+    "fixed_first_peak_cases": [
+      {
+        "force_points": 25,
+        "harness_seconds": 27.220193499999997,
+        "material_replay": {
+          "accepted_states": 22,
+          "all3stations_checked": true,
+          "all60_equations_and6forces_primary_verified": true,
+          "capacity_confirmed": false,
+          "concrete_points": 367,
+          "dense_boundary_points342_verified": true,
+          "force_points": 25,
+          "last_saved_lambda": 3.256612259194097,
+          "maximum_compression_history_utilization": 0.039589106910675555,
+          "maximum_equilibrium_error_MPa": 0.0020545281866384798,
+          "maximum_saved_lambda": 3.540382243156934,
+          "maximum_steel_utilization": 0.001500129682821767,
+          "no_new_capacity_search": true,
+          "no_physical_upper_or_peak_confirmed": true,
+          "source_concrete_points": 89,
+          "steel_points": 20,
+          "unchanged_force_grid_and_steel_operators_verified": true,
+          "whole_goal_completed": false
+        },
+        "result": {
+          "actual_drop_percent": 8.015235770412215,
+          "concrete_points": 89,
+          "full_tail": {
+            "first_lambda": 0.25,
+            "last_lambda": 3.256612259194097,
+            "maximum_lambda": 3.540382243156934,
+            "path": "MainCapacityHistory.bin.Accepted.000040.bin",
+            "prefix_key": "38600F5E80555E8522D6287EB9ACDB3BDE5B819AA9E5E1F3C1D0CA6E9F28E46D",
+            "sha256": "61C79B110268514BB8F2734A478097DDB01738AA8D9604402930CBBC8D4B4F1E",
+            "states": 22
+          },
+          "has_material_limit": false,
+          "has_ultimate": true,
+          "lambda_peak": 3.540382243156934,
+          "macro_seconds": 16.015625,
+          "peak_accuracy": 0.02689789523042374,
+          "short_comment": "Comment=Первый пик: спад 8.02% (порог 5%).",
+          "solver_seconds": 15.7265625,
+          "total_points": 109
+        }
+      },
+      {
+        "force_points": 100,
+        "harness_seconds": 33.4919157,
+        "material_replay": {
+          "accepted_states": 21,
+          "all3stations_checked": true,
+          "all60_equations_and6forces_primary_verified": true,
+          "capacity_confirmed": false,
+          "concrete_points": 442,
+          "dense_boundary_points342_verified": true,
+          "force_points": 100,
+          "last_saved_lambda": 3.0388966641177046,
+          "maximum_compression_history_utilization": 0.035525067270827285,
+          "maximum_equilibrium_error_MPa": 0.0017920448816429837,
+          "maximum_saved_lambda": 3.283924477152429,
+          "maximum_steel_utilization": 0.0019536929088663666,
+          "no_new_capacity_search": true,
+          "no_physical_upper_or_peak_confirmed": true,
+          "source_concrete_points": 164,
+          "steel_points": 20,
+          "unchanged_force_grid_and_steel_operators_verified": true,
+          "whole_goal_completed": false
+        },
+        "result": {
+          "actual_drop_percent": 7.4614326468066015,
+          "concrete_points": 164,
+          "full_tail": {
+            "first_lambda": 0.25,
+            "last_lambda": 3.0388966641177046,
+            "maximum_lambda": 3.283924477152429,
+            "path": "MainCapacityHistory.bin.Accepted.000037.bin",
+            "prefix_key": "8631EB8BDCAF54B4530700495C773E3C260B303121C687B7E32BA795E449D66F",
+            "sha256": "465851EA87CF70E7C2E0591B36E8123FAC353F0A6F2B253EEF47B5E30E90ED5F",
+            "states": 21
+          },
+          "has_material_limit": false,
+          "has_ultimate": true,
+          "lambda_peak": 3.283924477152429,
+          "macro_seconds": 21.9765625,
+          "peak_accuracy": 0.033006071551077654,
+          "short_comment": "Comment=Первый пик: спад 7.46% (порог 5%).",
+          "solver_seconds": 21.46875,
+          "total_points": 184
+        }
+      },
+      {
+        "force_points": 225,
+        "harness_seconds": 70.1616902,
+        "material_replay": {
+          "accepted_states": 20,
+          "all3stations_checked": true,
+          "all60_equations_and6forces_primary_verified": true,
+          "capacity_confirmed": false,
+          "concrete_points": 567,
+          "dense_boundary_points342_verified": true,
+          "force_points": 225,
+          "last_saved_lambda": 3.086514399959827,
+          "maximum_compression_history_utilization": 0.039037844689634615,
+          "maximum_equilibrium_error_MPa": 0.0018157149733457208,
+          "maximum_saved_lambda": 3.31797634043973,
+          "maximum_steel_utilization": 0.0024674261105974023,
+          "no_new_capacity_search": true,
+          "no_physical_upper_or_peak_confirmed": true,
+          "source_concrete_points": 289,
+          "steel_points": 20,
+          "unchanged_force_grid_and_steel_operators_verified": true,
+          "whole_goal_completed": false
+        },
+        "result": {
+          "actual_drop_percent": 6.975997316762893,
+          "concrete_points": 289,
+          "full_tail": {
+            "first_lambda": 0.25,
+            "last_lambda": 3.086514399959827,
+            "maximum_lambda": 3.31797634043973,
+            "path": "MainCapacityHistory.bin.Accepted.000038.bin",
+            "prefix_key": "97EBCA1F238E38F54789465C5B205C2F0C77D80C82705E24769D29D1ACF807EB",
+            "sha256": "9F46E25BB111B2835C69708C9EC95D0846BF2F5DD26F83CC79AE873C5DDA3C68",
+            "states": 20
+          },
+          "has_material_limit": false,
+          "has_ultimate": true,
+          "lambda_peak": 3.31797634043973,
+          "macro_seconds": 58.8828125,
+          "peak_accuracy": 0.029357986488800808,
+          "short_comment": "Comment=Первый пик: спад 6.98% (порог 5%).",
+          "solver_seconds": 58.1015625,
+          "total_points": 309
+        }
+      }
+    ],
+    "full_Qx225_material_completion_still_unproven": true,
+    "independent_full_tail_states": 63,
+    "native_UI_still_pending": true,
+    "no_full_product_acceptance": true,
+    "previous_checkpoint_commit": "d6bdac0",
+    "previous_goal_turn_classification": "progress",
+    "production_delivery_pending": true,
+    "public_SHA256": {
+      "workbook/output/RC_Section_NDM.xlsm": "1E6443C2CFDD0058FE5EA559D1D45A8E94CC5199A3ADE69149A06CD4265D8559",
+      "workbook/output/VBA_All_Code.txt": "00A1EA20420C1D01CFADB2CB9C090C1D5FC2F00239109987C0DCD5FBF63827A2"
+    },
+    "relative_peak_225_vs_100_percent": 1.0369258953490945,
+    "relative_peak_25_vs_100_percent": 7.809490376188122,
+    "warm_NMT_not_started": true,
+    "whole_goal_completed": false
+  },
   "fixed_mean_Qy_path": {
     "closure": {
       "AllOwnExcelAbsent": true,
@@ -63133,7 +63484,7 @@
     },
     "whole_goal_completed": false
   },
-  "last_checkpoint_outcome": "Four actual Config cells and own help saved/reopened; all old formulas/values five sheets preserved;271 VBA sources exact. Reader/Batch30 checks passed after adding named-table diagnostics for4newkeys. Native Validation engine acceptsYesNo and rejectsjoined/unknown; actual item display/selection NOT accepted because screenshot timeout and cached UI element failure. AutoNMT35points lambda5.190843361591592(-0.2168percent vsfixed25),20states independent342densePASS. AutoQ25->208->344 timesout120; planning-target variant and all negative runs archived. Main book/dump/source/build delivery stillpending; fullgoalactive.",
+  "last_checkpoint_outcome": "FirstpeakQx25/100/225 allOK under120s,actualdrop8.02/7.46/6.98percent;peaks3.540382243156934/3.283924477152429/3.31797634043973;isolated27.220/33.492/70.162s. Independent3dense342replays63statesPASS60eq/6forces/3stations;no materiallimitfirstpeakcriterion. 225vs100gap1.037percent;25vs100about7.81percent. WarmfieldautoQ25->208->344->588TIMEOUT120,NMTunstarted. Newbounded4096pointspreparationcache3workingcomponentscompiled277/all274othersbyteexact;unitadded278/all277othersbyteexact,ASD/CDP1876checksPASSchanged/appended/truncatedhistory/keys/memory/ownership. NMTbyteexacthistory/operators/material/capvaluesexcepttime;isolated21.077vs20.420no demonstratedspeedgain;autoQstillTIMEOUT120. Optimizationnotadopted. FullQ225materialcompletionstillrequired;newnativeUIandmain source/build/book/dump deliverypending;goalactive.",
   "last_goal_turn_classification": "progress",
   "last_verified_working_cold_lower": 1.109225820167928,
   "last_working_cold_status": "DirectOK/CapacityNumFail;682 predates hybrid88fix; not new ultimate",
@@ -103330,11 +103681,11 @@
   "ndm_unchanged": true,
   "next_action": "Mx/My initial comparison15e4059 followed by exact frozen/cold budget study:1194 direct61 trust with FD strain1e-8 and local60 budget finds admissible forward root from raw captured field, no externalsolutionseed,24.289s; all nativegates+advance+steel/C limits verified. BUT cold1195 Case02(capacitybudget30)82states286.961s NumFail, correctedCase12(capacityinput60)80states378.414s NumFail; same maxlambda1.0862371835083255, last epsilon0.00632626 for60 vs.00650011 for30. First test had raised analysis.Initialize NDS limit only; separate CapacitySettings.bin fourth entry audited30->60 forCase12. N/My cold controls nativeverified; Myhistorybyteexact1186, Nphysicalbracketsoverlap. No new numerical variant promoted; acceptedprivate1186, publicbook/source/dump unchanged. Original mappedtrust60stillstalls and analyticbranch1196didnotimprove, donotrepeatblindly. Next inspect numerical precision of the true tangent at spectraltransition and first Newton corrections. Native centralJ atstrain1e-9 differs scaledFrobenius2.77e-5 and up6.12%inacolumn; with condition1.58e10 recordedNewtondirection has nativeJlinear defect8.29e-6 vsown7.4e-11. Need localize strain/stress tensor reconstruction and branch selection, not further increasebudgets. Existing modCoupledConcreteTensor has trig roots plusStablePrincipal Jacobi fallback nearrepeatedroots; inspect actual private component before new precisionexperiment; do not assume missingJacobi or derivative uniqueness on nonsmoothpoint. Native13state committed-vs-newzero changes occurbefore/afteryield inbothaxes, no evidence ofVBA-onlytransferbug; do notsubstitutecommittedstress orrestorezero-stepconstitutivebypass. Preservematerialsforcause; workingsteelcontractConfig/oraux<=1% byeachgrade/sign stillpending; horizontalplateaustudydeferred. Full pureVBA sixforce originalscope,reverseMx/T,Q/NMTQ/CDP,source-build-book-dump sync,physical/normative/experimental/mesh/performance/nativeExcelacceptance remains active.",
   "next_actions": [
-    "Resolve automaticQx before enabling policy in production. Gate1694ASDWorkbookAutomatic_20261129 sourceSHA4CB0423D20CB9530D7918165BC8916E33D347226E2CEEF6FECB962DEBFB493A6: NMT240fullOKlambda5.190843361591592,35forcepoints,onezero-historyrestart,20.4199sisolated;Qfast120TIMEOUT after25/208/344forcepoints withlastacceptedlambda3.4278211020952023. This is not a confirmed peak/materialcapacity. FixedQ100 earlier confirmedpeak3.283924477152429 remainsvalid. Inspect retained plans/history and innerwork before rerunning; no automaticbudgetincrease or physicalgate weakening.",
-    "Gate1696ASDWorkbookAutomaticTarget_20261129 tests repeatplanningtarget0.75 instead0.2;finalquadraturegate1/equilibrium/materiallimitsunchanged. Outcome in workbook_numerics_checkpoint. Variant notadopted. NMT fullhistory/operators/materialpacket/capacityvalues exact to1694excepttime; dense materialreplay1695therefore applies. If Q timeoutpersists, do not assume thisheuristic resolvesperformance; inspectautomatic materialintegration/restart costs and finite controllersteps. Actual260mainbook notyetupdated.",
-    "New fields exist in Gate1689actualsheet SHA2B8129CCD53A9A19010F27C34CC2FD5170591957C1319E509E46C37460E54E34,rangeA3:E160,valuesB15764/B158No/B1595/B1602,ownhelpappended1908:1919. Native-capturedlayout andmatchingbuildercatalog/guide in1689tools. Preserveexistingcells anduseactuallayoutcapture. Codecandidate1693 SHA A129C487E47394683F53F2D27FC5E03C6DCFE2EA36CDBC3673B071FB1A440FD7 has272components includingoneadditionaltest;readerworkingfixonly4keys,30Config/BatchchecksPASS,allother271byteexact. Source27workingbaseline1689 plus1693Readeroverride. Do notpromote teststand ascleanproduction.",
-    "Native dropdownUIacceptance REQUIRED before finaldelivery: aftersave/reopen actual individualYesNoitems,selection,validationacceptance,rejectjoinedandunknown. NativeValidation.Value engine5casesPASS,Formula1rawYes;No is COMlocale,do notnormalize. Screenshotcapturefailedtwice(FrameArrived/windowcapturetimeout);textstateavailablebutGoToelement315notincache;dialogescaped,ownedpreviewclosed,sourceunchanged. No UI PASS. Can retry afterdesktopcaptureoperational; no needstopindependentwork.",
-    "Continue original fullscope without narrowing: ASDfirstthenCDP,N/M/T/NMT/Q/NMTQallLoadPaths/Auto/All6,arbitrarygeometryandminimalboundarydefaultqualification,universalreinforcement/BsplinesConfig,productionsteelgain<=1percent,actualdiagrams/results/CAD/statuses,preserveflatNM/cracks/stability,primaryliterature/experiments/independent/solidcontrols,wholeworkflow10starget,source/build/layout/mainbook/dump synchronizeddelivery,separatelyauthorizedfullacceptance. Q225fullmaterialcompletionstillunproven. NumFail/timeouts are not physicalfailure. Goal staysactive;pauseonlynewexplicituserrequest."
+    "AutomaticQ remains the concrete open calculation. Baseline1694 auto25->208->344 TIMEOUT120. Warm1697 exactsamebook4CB0423D20CB9530D7918165BC8916E33D347226E2CEEF6FECB962DEBFB493A6 tried25->208->344->588 andTIMEOUT120;subsequentNMTneverstarted. Lessaggressiveplanner1696 alsofailed120. Do not rerun these unchanged hypotheses or simplyincreasebudget. Inspectcost of fullhistoryreplays inreferenceGauss13x13/11x11 and repeatednonlinearsolves. A singlecoarse25peaknotqualified: itovershoots100byabout7.81percent.",
+    "New firm baseline: Probe1698ASDFixedFirstPeak_20261129 uses bitexact275component1682bookSHA34712D032A91DDA484647A939EAB6493BEDC558DFAD155E39E928427974E2F9D,faststop5percent/relative2percent/noAuto. Qx100peak3.283924477152429,isolated33.4919s,solver21.46875s,21tailstates;Q225peak3.31797634043973,isolated70.1617s,solver58.10156s,20tailstates. Drops7.4614/6.97599percent,PeakAccuracy.033006/.029358,materiallimitsNOTreached. Verify1699/1700 replaydense342 passedall60eq/6forces/3stations. FirstpeakQ225 is engineeringcriterion,not completion of fullQ225 materialobligation. Probe1701Q25peak3.540382243156934,27.220s,22states,Verify1704PASSdense;cannotinferaccuracyfromdiscreteforcebalance.",
+    "Gate1702ASDIntegrationContextCache_20261129 SHA8A88712551E00D4FCDDB9E11FC405DCBF3602A22808E94EC7F8ADD46D6AA3ACD: newCCoupledIntegrationContextCache + changedCCoupledAdaptiveQuadrature/CCoupledQuadratureProgress,277components/all274othersbyteexact. Caches onlypreparedsampleoperators/independentresponseobjects byexact4bounds+orders,oneimmutableownerpair/perattempt,4096retainedpointsmax. EvaluateHistory stillClearHistory/replaysallmaterialstates fromzero, no stress/results reuse. Gate1703unitSHA26857E6CA6364F295226026DC05B481964146FC95C8AD5DC4477A64201AAE500 has278components,onlynewmodTestIntegrationContextCache/all277othersbyteexact. ASD/CDP1876checksPASS. NMTallfieldsoperatorsmaterialpacket/capvaluesbitexact to1694;time21.077vs20.420notfaster,autoQTIMEOUT120. Do not adoptcacheasprovencalculationspeedup. Newcodecandidate/rawsource+patcharchived;publicsourceandbookunchanged.",
+    "Potential next numerical work: separate geometrypreparation/materialhistory integration/solvertime before a newoptimization. SourceCCoupledAdaptiveQuadrature.RuleIntegral createsGauss13/11probes and replayswholehistory;CCoupledHistoryIntegrand resetsall3stations. ExistingCCoupledConcreteResponse has no publicimmutableacceptedSnapshot/Restore API. Do not blindlykeepmutablehistory acrossdifferentfields orquadplans. Any prefixreuse must validateeveryDouble ofwholeprefix andallparameters,ownimmutablecopies,and proveASD/CDPfailure/recovery/changedprefix parity;materialstateinterpolationnotauthorizedasnumericallyequivalent. Alternativegoal-orientedcapacity-gridconvergence wouldneedexplicitdocumentedengineeringcontract,uncertainty/near-lambda1gates,arbitrarygeometrytests,not silentremoval ofexistingforcequadraturechecks.",
+    "PreserveverifiedConfigstage1689/1693:actual4fields+help+nativelayout,30Reader/BatchchecksPASS;newYesNolistenginepassesbutactualUIitems/selection/rejectionnotacceptedbecausecapturetimeout andcachedUIfailure. Fullproductdeliverymustsyncsource/build/layout/mainbook/dump andnativevalidate. Overallscope ASDfirstthenCDP,N/M/T/NMT/Q/NMTQallLoadPaths,universalreinforcement/Bsplines,arbitraryboundarydefaultqualification,steelgain<=1percent,actualdiagrams/results/CAD/statuses,oldNM/cracks/stability,literature/experiments/independent/solid,wholeworkflow10starget,separatelyauthorizedfullacceptance remain. No goalpausewithoutnewexplicitrequest;nevermarkNumFail/timeoutsphysicalfailure."
   ],
   "next_solver_integration": {
     "action": "Try original saved projection/target from auxiliary root only as initialField, on unchanged accepted history; keep same material and final physical/force/gauge checks.",
@@ -123924,7 +124275,7 @@
     "working_material_unchanged": true
   },
   "previous855_and857_independent_stresses_now_verified": true,
-  "previous_goal_turn_classification": "no progress: conceptual answer and read-only verification only",
+  "previous_goal_turn_classification": "progress",
   "previous_goal_turn_evidence": "2dc45ab pushed;246 native accepted states and two independent roots verified; publicbookunchanged; new strict-from-original native probe stops with optimizer success but fails force criterion; directed VBA same-point comparison prepared",
   "previous_goal_turn_revalidation": "Previous acknowledgement only deferred pure-bending CDP/SP comparison; no numerical progress claimed. Revalidated branch, terminal handles, staged926 and exact925 evidence before continuing.",
   "primary_arc_metric_review": "literature/Coupled6D/NumericalControl/ArcCurveMetricReview20261126.md",
@@ -124394,7 +124745,7 @@
   "production_kernel_live": {
     "all_workers_terminal": true,
     "no_production_adoption": true,
-    "phase": "CONFIG_PRIVATE_SHEET_AND_READER_BATCH_VERIFIED_AUTO_Q_INCOMPLETE"
+    "phase": "FIRST_PEAK_Q100_Q225_VERIFIED_AUTO_Q_AND_PRODUCTION_PENDING"
   },
   "progress_guard_archive": {
     "archive_parts": [
