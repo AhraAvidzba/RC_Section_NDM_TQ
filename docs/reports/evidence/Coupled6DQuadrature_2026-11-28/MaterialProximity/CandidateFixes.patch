@@ -1,0 +1,346 @@
+--- a/qualified-private/CCoupledDeformationContinuation.cls
++++ b/material-proximity-candidate/CCoupledDeformationContinuation.cls
+@@ -31,6 +31,7 @@
+     ExceededRatio As Double
+     criticalPoint As Long
+     criticalKind As ECoupledPhysicalLimitKind
++    NumericallyLocalized As Boolean
+ End Type
+ 
+ Private Const COMPONENT_COUNT As Long = 6
+@@ -76,6 +77,7 @@
+ Private mMaterialLow As Double, mMaterialHigh As Double, mMaterialPoint As Long
+ Private mMaterialEventPoint As Long, mMaterialEventDetails As String
+ Private mMaterialKind As ECoupledPhysicalLimitKind, mMaterialEventKind As ECoupledPhysicalLimitKind
++Private mMaterialProximityReached As Boolean, mMaterialProximityDetails As String
+ Private mProbeCount As Long
+ Private mYieldRecoveryProbes As Long, mYieldRecoveredPoints As Long
+ Private mSpatialReversalsRejected As Long
+@@ -150,6 +152,7 @@
+     mVerifiedPeakAccuracy = 0#: mVerifiedPeakDesignIndex = 0
+     mMaterialEventPoint = 0: mMaterialEventDetails = vbNullString
+     mMaterialKind = cplNone: mMaterialEventKind = cplNone
++    mMaterialProximityReached = False: mMaterialProximityDetails = vbNullString
+     mYieldRecoveryProbes = 0: mYieldRecoveredPoints = 0: mFixedYieldRecoveryProbes = 0
+     mSpatialReversalsRejected = 0
+     mPrincipalCornerProbes = 0: mPrincipalCorners = 0: mHasCornerReference = False
+@@ -415,6 +418,8 @@
+             If Not mSteelControlSelected And Not mUsesEnvelopeControl And _
+                     (Not mFollowingLocalPeak Or mSolver.HasPrincipalBoundaries) Then _
+                 selectSteel = mSolver.SelectPlasticSteelControl(steelProjection, steelCoordinate, steelSpacing, steelName)
++            Dim previousMaterialUse As Double
++            If Not mReinforcement Is Nothing Then previousMaterialUse = mReinforcement.AcceptedMaterialUtilization
+             AcceptPoint history, trial
+             If hybridRecovery Then mHybridRecoveredPoints = mHybridRecoveredPoints + 1
+             If designAtTrial And trial.lambda >= 1# Then mDesignHistoryIndex = trial.historyIndex
+@@ -427,6 +432,7 @@
+                 If increment > nominal Then mPostPeakWidePoints = mPostPeakWidePoints + 1
+             End If
+             left = current: current = trial
++            If TryCompleteNearMaterial(history, left, current, previousMaterialUse) Then Exit Sub
+             If mFollowingLocalPeak Then CheckRecovery current.lambda
+             If mUnverifiedDecline And current.lambda > mUnverifiedReference + LoadResolution(mUnverifiedReference) Then
+                 mUnverifiedDecline = False: mRecoveredDips = mRecoveredDips + 1
+@@ -1683,8 +1689,7 @@
+         point = samples(i): lower = point.lambda - point.uncertainty
+         If lower > samples(i - 1).lambda + samples(i - 1).uncertainty And _
+                 lower > samples(i + 1).lambda + samples(i + 1).uncertainty Then
+-            If lower <= left.lambda + LoadResolution(point.lambda) Or _
+-                    lower <= samples(index).lambda + samples(index).uncertainty Then
++            If Not PeakAboveEndpoints(left, point, samples(index)) Then
+                 If Not keepRight Then Exit Function
+             ElseIf peakIndex = 0 Then
+                 peakIndex = i
+@@ -1854,19 +1859,28 @@
+     mMaterialEventPoint = eventState.criticalPoint: mMaterialEventKind = eventState.criticalKind
+     lowerBound = GeomMin(low - eventState.Admissible.uncertainty, high - eventState.Exceeded.uncertainty)
+     upperBound = GeomMax(low + eventState.Admissible.uncertainty, high + eventState.Exceeded.uncertainty)
+-    mMaterialEventDetails = "Арматурное событие: lambda до = " & CStr(low) & ", lambda после = " & CStr(high) & _
+-        ". Координата деформации: [" & CStr(eventState.Admissible.coordinate) & ", " & CStr(eventState.Exceeded.coordinate) & _
+-        "]. Точка арматуры: " & CStr(eventState.criticalPoint) & "; отношения деформаций к пределам: " & _
+-        CStr(eventState.AdmissibleRatio) & " и " & CStr(eventState.ExceededRatio) & _
+-        "; оценка интервала lambda: [" & CStr(lowerBound) & ", " & CStr(upperBound) & "]"
++    If eventState.NumericallyLocalized Then
++        mMaterialEventDetails = "Материальное ограничение локализовано по допустимой точке: lambda=" & CStr(low) & _
++            "; фактическое отношение деформации к пределу=" & CStr(eventState.AdmissibleRatio) & _
++            "; оценка нагрузки=[" & CStr(lowerBound) & ", " & CStr(upperBound) & _
++            "]; решённая контрольная точка за предельной деформацией не требуется."
++    Else
++        mMaterialEventDetails = "Арматурное событие: lambda до = " & CStr(low) & ", lambda после = " & CStr(high) & _
++            ". Координата деформации: [" & CStr(eventState.Admissible.coordinate) & ", " & CStr(eventState.Exceeded.coordinate) & _
++            "]. Точка арматуры: " & CStr(eventState.criticalPoint) & "; отношения деформаций к пределам: " & _
++            CStr(eventState.AdmissibleRatio) & " и " & CStr(eventState.ExceededRatio) & _
++            "; оценка интервала lambda: [" & CStr(lowerBound) & ", " & CStr(upperBound) & "]"
++    End If
+     mMaterialEventDetails = CoupledPhysicalLimitText(mMaterialEventDetails, eventState.criticalKind)
+     Dim reason As String
+-    If high <= low Or mFollowingLocalPeak Or low + LoadResolution(low) < mBestLambda Then
++    If (Not eventState.NumericallyLocalized And high <= low) Or mFollowingLocalPeak Or low + LoadResolution(low) < mBestLambda Then
+         reason = "Достигнута предельная деформация арматуры после максимума или снижения нагрузки. Определяющий предел требует проверки."
+     ElseIf lowerBound <= 1# And upperBound >= 1# Then
+         reason = "Достигнута предельная деформация арматуры. Интервал её достижения охватывает расчётную нагрузку (lambda = 1)."
+     End If
+     reason = CoupledPhysicalLimitText(reason, eventState.criticalKind)
++    If eventState.NumericallyLocalized And Len(reason) > 0 Then _
++        reason = "Материальное ограничение локализовано по допустимой точке с заданной точностью деформации. Определяющий максимум нагрузки требует проверки."
+     Dim i As Long
+     If Len(reason) > 0 Then
+         For i = 1 To refined.count: history.Add refined.item(i): Next i ' Эти допустимые подшаги уже приняты материалом при уточнении интервала.
+@@ -1899,6 +1913,13 @@
+         mLimitResultants = actual
+         mMeta.SetResult rsCheckFailed, rcPhysicalLimitExceeded, rkCapacity, _
+             CoupledPhysicalLimitText("Достигнута предельная деформация арматуры на возрастающем участке.", eventState.criticalKind), Details()
++    End If
++    If eventState.NumericallyLocalized Then
++        If mHasPeak Then
++            mMeta.ResultComment = "Подтверждён максимум допустимой ветви; конечное материальное ограничение локализовано с заданной точностью деформации."
++        ElseIf mMaterialPoint > 0 Then
++            mMeta.ResultComment = "Материальное ограничение локализовано по допустимой точке с заданной точностью деформации."
++        End If
+     End If
+     ResolveMaterialCrossing = True
+ End Function
+@@ -1928,6 +1949,7 @@
+     tolerance = mSearchAccuracy.MaterialTolerance(low.lambda, high.lambda)
+     coordinateTolerance = (high.coordinate - low.coordinate) * MIN_STEP_RATIO ' Плато lambda тоже требует локализации деформации.
+     Dim attempt As Long, field() As Double, ratio As Double
++    Dim previousLow As TBranchPoint, previousRatio As Double, nearUncertainty As Double
+     For attempt = 1 To STEP_LIMIT
+         If mSearchAccuracy.IsRelative Then tolerance = mSearchAccuracy.MaterialTolerance(low.lambda, high.lambda)
+         If high.coordinate - low.coordinate <= coordinateTolerance And Abs(high.lambda - low.lambda) <= tolerance Then
+@@ -1959,11 +1981,23 @@
+             If useFieldPrediction Then mSolver.CopyTrial highField, probeResultants
+             eventState.criticalPoint = mReinforcement.TrialMaterialPoint: eventState.criticalKind = mReinforcement.TrialMaterialKind
+         Else
++            previousLow = low: previousRatio = eventState.AdmissibleRatio
+             low = point: eventState.AdmissibleRatio = ratio
+             mSolver.CopyTrial field, actual
+             If useFieldPrediction Then lowField = field
+             mSolver.AcceptStep
+             refined.Add field: multipliers.Add low.lambda
++            If TryEstimateMaterialProximity(previousLow, low, previousRatio, ratio, nearUncertainty) Then
++                low.uncertainty = nearUncertainty
++                eventState.Admissible = low: eventState.Exceeded = low
++                eventState.AdmissibleRatio = ratio: eventState.ExceededRatio = 0#
++                eventState.NumericallyLocalized = True
++                eventState.criticalPoint = mReinforcement.AcceptedMaterialPoint
++                eventState.criticalKind = mReinforcement.AcceptedMaterialKind
++                mMaterialProximityReached = True
++                RefineMaterialCrossing = True
++                Exit Function ' Допустимый подшаг завершён; повторно решать запредельное плечо не требуется.
++            End If
+             If useFieldPrediction Then
+                 seed = highField: seedLambda = high.lambda
+                 If Not probe(high, seedLambda, keepYieldControl:=True, initialField:=seed, allowHybridRecovery:=mSolver.SupportsHybridRecovery, _
+@@ -2072,6 +2106,7 @@
+     If Len(mPeakVerificationDetails) > 0 Then Details = Details & " | Проверка максимума: " & mPeakVerificationDetails & "; последняя проба плеча: " & mProbeDetails
+     If Len(mMaterialEventDetails) > 0 Then Details = Details & " | " & mMaterialEventDetails
+     If Len(mProbeDetails) > 0 Then Details = Details & " | Последняя неудачная проба: " & mProbeDetails
++    If Len(mMaterialProximityDetails) > 0 Then Details = Details & " | " & mMaterialProximityDetails
+ End Function
+ 
+ ' Проходит локальную материальную границу двумя отдельными принятыми состояниями.
+@@ -2293,3 +2328,85 @@
+ 
+ 
+ 
++
++' Завершает допустимую ветвь при локализации активного ограничения с заданной точностью деформации.
++' Недопустимая точка не требуется; фактическое отношение и секущая оценка оставшегося приращения нагрузки сохраняются.
++' Предшествующий максимум проходит общую проверку; близость материала не подтверждает непроверенный пик.
++Private Function TryCompleteNearMaterial(ByVal history As Collection, ByRef previous As TBranchPoint, _
++        ByRef current As TBranchPoint, ByVal previousUtilization As Double) As Boolean
++    If mReinforcement Is Nothing Or mSearchAccuracy Is Nothing Then Exit Function
++    Dim utilization As Double: utilization = mReinforcement.AcceptedMaterialUtilization
++    If Not mSearchAccuracy.IsMaterialStrainLocalized(utilization) Then Exit Function
++    Dim criticalPoint As Long, criticalKind As ECoupledPhysicalLimitKind
++    criticalPoint = mReinforcement.AcceptedMaterialPoint: criticalKind = mReinforcement.AcceptedMaterialKind
++    If criticalPoint = 0 Then Exit Function
++    Dim estimate As Double, tolerance As Double
++    If Not TryEstimateMaterialProximity(previous, current, previousUtilization, utilization, estimate) Then Exit Function
++    If mDesignHistoryIndex = 0 And Abs(current.lambda - 1#) <= estimate Then Exit Function
++    If current.lambda + estimate < mBestLambda Then
++        If Not CompleteVerifiedPeak(history, current.historyIndex, current.lambda + estimate) Then Exit Function
++        mMeta.ResultComment = "Подтверждён максимум допустимой ветви; конечное материальное ограничение локализовано с заданной точностью деформации."
++        mMeta.diagnosticDetails = mMeta.diagnosticDetails & " | " & mMaterialProximityDetails
++    Else
++        mMaterialPoint = criticalPoint: mMaterialKind = criticalKind
++        mMaterialLow = current.lambda: mMaterialHigh = current.lambda ' Сохраняется фактическая допустимая нагрузка, без вымышленного правого равновесия.
++        Set mLimitFields = New Collection
++        Dim field As Variant
++        For Each field In history: mLimitFields.Add field: Next field
++        If Not mTrace Is Nothing Then Set mLimitTrace = mTrace.CopyPrefix(history.count)
++        mLimitResultants = mCurrentResultants
++        mMeta.SetResult rsSuccess, rcCheckPassed, rkCapacity, _
++            "Материальное ограничение локализовано по допустимой точке с заданной точностью деформации.", Details()
++    End If
++    mMaterialProximityReached = True
++    mMaterialEventPoint = criticalPoint: mMaterialEventKind = criticalKind
++    NotifyProgress
++    TryCompleteNearMaterial = True
++End Function
++
++' Оценивает точность конечной допустимой нагрузки по последней принятой секущей и исходной численной неопределённости.
++' Уменьшение отношения при разгрузке не завершает поиск нового материального ограничения.
++Private Function TryEstimateMaterialProximity(ByRef previous As TBranchPoint, ByRef current As TBranchPoint, _
++        ByVal previousUtilization As Double, ByVal utilization As Double, ByRef estimate As Double) As Boolean
++    If Not mSearchAccuracy.IsMaterialStrainLocalized(utilization) Then Exit Function
++    Dim increment As Double: increment = utilization - previousUtilization
++    If increment <= 0# Then Exit Function
++    estimate = Abs(current.lambda - previous.lambda) * (1# - utilization) / increment
++    estimate = estimate + GeomMax(current.uncertainty, LoadResolution(current.lambda))
++    Dim tolerance As Double: tolerance = mSearchAccuracy.MaterialTolerance(current.lambda, current.lambda)
++    mMaterialProximityDetails = "Численная локализация материала: фактическое отношение деформации к пределу=" & CStr(utilization) & _
++        "; относительный допуск деформации=" & CStr(mSearchAccuracy.MaterialStrainRelativeTolerance) & _
++        "; секущая оценка неопределённости lambda=" & CStr(estimate) & "; допуск lambda=" & CStr(tolerance) & _
++        "; проверяемый максимум=" & CStr(mVerifiedPeak.lambda) & "; наибольшая принятая нагрузка=" & CStr(mBestLambda) & _
++        "; контрольная точка за пределом не требуется."
++    TryEstimateMaterialProximity = (estimate <= tolerance)
++End Function
++
++' Сообщает, что ветвь завершена по численной близости допустимой деформации, без обязательной недопустимой точки.
++Friend Property Get MaterialProximityReached() As Boolean
++    MaterialProximityReached = mMaterialProximityReached
++End Property
++
++' Сравнивает внутреннюю точку с концами проверенного интервала по неопределённостям их фактических силовых решений.
++' Для исходного левого поля без собственной оценки сохраняет общий численный порог; уточнённая оценка не заменяется грубой.
++Private Function PeakAboveEndpoints(ByRef left As TBranchPoint, ByRef point As TBranchPoint, ByRef right As TBranchPoint) As Boolean
++    Dim leftResolution As Double: leftResolution = left.uncertainty
++    If leftResolution <= 0# Then leftResolution = LoadResolution(point.lambda)
++    Dim lower As Double: lower = point.lambda - point.uncertainty
++    PeakAboveEndpoints = (lower > left.lambda + leftResolution And lower > right.lambda + right.uncertainty)
++End Function
++
++' -------------------- ДЛЯ ТЕСТОВ --------------------
++' Проверяет реальное разделение пика и концов интервала без материальных проб или изменения истории сечения.
++Friend Function TestPeakAboveEndpoints(ByVal testLeftFactor As Double, ByVal testLeftUncertainty As Double, _
++        ByVal testPeakFactor As Double, ByVal testPeakUncertainty As Double, ByVal testRightFactor As Double, _
++        ByVal testRightUncertainty As Double, ByVal testForceTolerance As Double) As Boolean
++    Dim left As TBranchPoint, point As TBranchPoint, right As TBranchPoint
++    left.lambda = testLeftFactor: left.uncertainty = testLeftUncertainty
++    point.lambda = testPeakFactor: point.uncertainty = testPeakUncertainty
++    right.lambda = testRightFactor: right.uncertainty = testRightUncertainty
++    mRelTol = testForceTolerance
++    TestPeakAboveEndpoints = PeakAboveEndpoints(left, point, right)
++End Function
++
++
+--- a/qualified-private/CCoupledSearchAccuracy.cls
++++ b/material-proximity-candidate/CCoupledSearchAccuracy.cls
+@@ -17,14 +17,19 @@
+ 
+ Private Const DECISION_TOLERANCE As Double = 0.0001
+ Private mAbsolute As Double, mRelative As Double, mInitialized As Boolean
++Private mMaterialStrainRelative As Double
+ 
+ ' Фиксирует параметры один раз; относительный режим должен быть задан явно.
+-Friend Sub Initialize(ByVal absoluteTolerance As Double, Optional ByVal relativeTolerance As Double = 0#)
++Friend Sub Initialize(ByVal absoluteTolerance As Double, Optional ByVal relativeTolerance As Double = 0#, _
++        Optional ByVal MaterialStrainRelativeTolerance As Double = 0.01)
+     If mInitialized Then Err.Raise 5, "CCoupledSearchAccuracy", "Параметры точности уже заданы. Создайте отдельную политику для другого расчёта."
+     If Not IsFiniteNumber(absoluteTolerance) Or Not IsFiniteNumber(relativeTolerance) Then _
+         Err.Raise 5, "CCoupledSearchAccuracy", "Допуски поиска должны быть конечными числами."
+     If absoluteTolerance <= 0# Or relativeTolerance < 0# Or relativeTolerance >= 1# Then _
+         Err.Raise 5, "CCoupledSearchAccuracy", "Абсолютный допуск lambda должен быть положительным, относительный — от нуля до единицы, не включая единицу."
++    If Not IsFiniteNumber(MaterialStrainRelativeTolerance) Or MaterialStrainRelativeTolerance < 0# Or MaterialStrainRelativeTolerance >= 1# Then _
++        Err.Raise 5, "CCoupledSearchAccuracy", "Относительный допуск локализации деформации должен быть от нуля до единицы, не включая единицу."
++    mMaterialStrainRelative = MaterialStrainRelativeTolerance
+     mAbsolute = absoluteTolerance: mRelative = relativeTolerance: mInitialized = True
+ End Sub
+ 
+@@ -90,3 +95,21 @@
+ End Function
+ 
+ 
++
++
++' Проверяет численную близость активного материального ограничения только с допустимой стороны.
++' Нулевой допуск отключает этот критерий; он не расширяет область допустимых деформаций.
++Friend Function IsMaterialStrainLocalized(ByVal utilization As Double) As Boolean
++    RequireInitialized
++    If Not IsFiniteNumber(utilization) Or utilization < 0# Then Err.Raise 5, "CCoupledSearchAccuracy", "Отношение деформации к пределу должно быть конечным неотрицательным числом."
++    If mMaterialStrainRelative = 0# Then Exit Function
++    IsMaterialStrainLocalized = (utilization <= 1# And utilization >= 1# - mMaterialStrainRelative)
++End Function
++
++' Возвращает заданную численную точность локализации, отдельно от физического ограничения материала.
++Friend Property Get MaterialStrainRelativeTolerance() As Double
++    RequireInitialized
++    MaterialStrainRelativeTolerance = mMaterialStrainRelative
++End Property
++
++
+--- a/qualified-private/CCoupledSectionAnalysis.cls
++++ b/material-proximity-candidate/CCoupledSectionAnalysis.cls
+@@ -317,6 +317,9 @@
+     End If
+     If hasMaterial Then
+         reason = MaterialLimitComment(criticalPoint, criticalKind)
++        If Not controlled Is Nothing Then
++            If controlled.MaterialProximityReached Then reason = controlled.ResultMeta.ResultComment
++        End If
+         Dim transverseLimit As Boolean
+         If criticalKind = cplSteel Then transverseLimit = (mOperators.TransverseGroupAt(criticalPoint) > 0)
+         If onOffset Then
+@@ -1136,3 +1139,5 @@
+ End Sub
+ 
+ 
++
++
+--- a/qualified-private/modTestCoupledSearchAccuracy.bas
++++ b/material-proximity-candidate/modTestCoupledSearchAccuracy.bas
+@@ -51,3 +51,52 @@
+ End Function
+ 
+ 
++
++
++' -------------------- ДЛЯ ТЕСТОВ --------------------
++' Проверяет допустимую полосу1%, отключение, отсутствие расширения материала и защиту параметров.
++Public Function TestMaterialProximityPolicy(ByVal folder As String) As String
++    On Error GoTo Failed
++    Dim policy As New CCoupledSearchAccuracy, strict As New CCoupledSearchAccuracy
++    policy.Initialize 0.1, 0.02: strict.Initialize 0.1, 0.02, 0#
++    If policy.IsMaterialStrainLocalized(0.989999) Then Err.Raise 5, , "Точка ниже полосы принята."
++    If Not policy.IsMaterialStrainLocalized(0.99) Then Err.Raise 5, , "Нижняя допустимая граница отклонена."
++    If Not policy.IsMaterialStrainLocalized(0.999238) Then Err.Raise 5, , "Фактическая допустимая точка Qx225 отклонена."
++    If Not policy.IsMaterialStrainLocalized(1#) Then Err.Raise 5, , "Физическая граница отклонена."
++    If policy.IsMaterialStrainLocalized(1.0000001) Then Err.Raise 5, , "Недопустимая точка принята."
++    If strict.IsMaterialStrainLocalized(0.999999) Or strict.IsMaterialStrainLocalized(1#) Then Err.Raise 5, , "Нулевой допуск не отключает локализацию."
++    If policy.MaterialStrainRelativeTolerance <> 0.01 Then Err.Raise 5, , "Не совпала заданная точность."
++    Dim invalid As New CCoupledSearchAccuracy, number As Long
++    On Error Resume Next
++    invalid.Initialize 0.1, 0.02, -0.01: number = Err.number: Err.Clear
++    On Error GoTo Failed
++    If number <> 5 Then Err.Raise 5, , "Отрицательный допуск не отклонён."
++    TestMaterialProximityPolicy = "MATERIAL_PROXIMITY_POLICY_PASS; no_exceeded_point_required=True; physical_limit_unchanged=True"
++    Exit Function
++Failed:
++    Err.Raise 5, "TestMaterialProximityPolicy", Err.description
++End Function
++
++
++
++
++' -------------------- ДЛЯ ТЕСТОВ --------------------
++' Повторяет фактический отвергнутый максимум Qx225 и проверяет сохранение отказа при неразделённых интервалах.
++Public Function TestPeakEndpointUncertainty(ByVal folder As String) As String
++    On Error GoTo Failed
++    Dim testPeakCheck As New CCoupledDeformationContinuation
++    If Not testPeakCheck.TestPeakAboveEndpoints(3.29769523273249, 0.000628663642289, 3.31797634043973, 0.000531794821513, _
++            3.19162806434711, 0.000572916699829, 0.001) Then Err.Raise 5, , "Уточнённый внутренний максимум не отделён от концов интервала."
++    If testPeakCheck.TestPeakAboveEndpoints(3.29769523273249, 0#, 3.31797634043973, 0.000531794821513, _
++            3.19162806434711, 0.000572916699829, 0.001) Then Err.Raise 5, , "При отсутствии оценки левого поля пропущен общий численный порог."
++    If testPeakCheck.TestPeakAboveEndpoints(3.29769523273249, 0.000628663642289, 3.31797634043973, 0.03, _
++            3.19162806434711, 0.000572916699829, 0.001) Then Err.Raise 5, , "Неразличимый максимум принят."
++    If testPeakCheck.TestPeakAboveEndpoints(3.29769523273249, 0.000628663642289, 3.31797634043973, 0.000531794821513, _
++            3.32, 0.001, 0.001) Then Err.Raise 5, , "Максимум ниже правого конца принят."
++    TestPeakEndpointUncertainty = "PEAK_ENDPOINT_UNCERTAINTY_PASS; real_Qx225_case=True; unresolved_cases_rejected=True"
++    Exit Function
++Failed:
++    Err.Raise 5, "TestPeakEndpointUncertainty", Err.description
++End Function
++
++

@@ -1,0 +1,517 @@
+{
+  "all60_equilibrium_equations_and6force_gates_unchanged": true,
+  "all_actual_numerical_execution_sequential": true,
+  "all_started_processes_terminal": true,
+  "archive_roots": [
+    "Gate1593ASDMaterialProximity_20261129",
+    "Gate1594ASDMaterialProximityLiteralFix_20261129",
+    "Gate1595ASDMaterialRefinementProximity_20261129",
+    "Verify1596ASDMaterialProximityNMT_20261129",
+    "Verify1597ASDMaterialProximityQx225_20261129",
+    "Gate1598ASDPeakEndpointUncertainty_20261129",
+    "Gate1599ASDPeakEndpointNameFix_20261129",
+    "Regression1600ASDProximityQx100_20261129",
+    "Verify1601ASDPeakEndpointQx225_20261129",
+    "Verify1602ASDProximityQx100_20261129"
+  ],
+  "changed_components_from_qualified_private_parent": [
+    "CCoupledDeformationContinuation",
+    "CCoupledSearchAccuracy",
+    "CCoupledSectionAnalysis",
+    "modTestCoupledSearchAccuracy"
+  ],
+  "material_strain_relative_tolerance": 0.01,
+  "nmt_packets_exact_to_primary_verified_candidate": {
+    "MainCapacity.Operators.csv": true,
+    "MainCapacity.bin_except_elapsed": true,
+    "MainCapacityHistory.bin": true,
+    "MaterialLimit.bin": true
+  },
+  "nmt_reference_before_refiner_hook": {
+    "case": "FixedNMT",
+    "core_capacity_seconds": 5.859375,
+    "harness_seconds": 16.8590321,
+    "lambda_capacity": 5.203388777094462,
+    "macro_seconds": 5.8984375,
+    "maximum_seconds": 90,
+    "operators_seconds": 0.95703125,
+    "output_seconds": 0.00390625,
+    "prepare_seconds": 0.00390625,
+    "root": "Gate1594ASDMaterialProximityLiteralFix_20261129",
+    "solve_seconds": 4.90234375,
+    "status": "OK"
+  },
+  "nmt_result": {
+    "case": "FixedNMT",
+    "core_capacity_seconds": 5.47265625,
+    "harness_seconds": 16.428919999999998,
+    "lambda_capacity": 5.202121907483978,
+    "macro_seconds": 5.51171875,
+    "maximum_seconds": 90,
+    "operators_seconds": 0.88671875,
+    "output_seconds": 0.00390625,
+    "prepare_seconds": 0.00390625,
+    "relative_capacity_change": -0.00024347010472502983,
+    "root": "Gate1599ASDPeakEndpointNameFix_20261129",
+    "solve_seconds": 4.5859375,
+    "status": "OK"
+  },
+  "no_full_product_acceptance": true,
+  "no_production_code_change": true,
+  "physical_material_domain_unchanged": true,
+  "policy": {
+    "ExceededEquilibriumNotRequired": true,
+    "MaterialDomainUnchanged": true,
+    "OwnPolicyExcelAbsent": true,
+    "PolicyPassed": true,
+    "ReportSHA256": "9A7D599DECD70C0195D892E9764893AA19554DF79E008ED1C94F98AD76180385"
+  },
+  "primary_selected_histories": [
+    {
+      "last_state": {
+        "actual_resultants_N_Nmm": [
+          -2601161.77885018,
+          -260130280.50218636,
+          78059989.65907696,
+          25999677.025956064,
+          -106.70517088670204,
+          -127.41490798495579
+        ],
+        "errors_MPa": [
+          0.0007154932867063923,
+          4.0657581468206416e-16,
+          0.0008494327198997057,
+          0.0
+        ],
+        "lambda_value": 5.202121907483978,
+        "offset_fraction": 1.0,
+        "original_bound_MPa": 0.017440406358279936,
+        "state": 20,
+        "steel_utilization": 0.16066813390218068
+      },
+      "result": {
+        "accepted_states": 20,
+        "all3stations_checked": true,
+        "all60_equations_and6forces_primary_verified": true,
+        "capacity_confirmed": false,
+        "concrete_points": 367,
+        "last_saved_lambda": 5.202121907483978,
+        "maximum_compression_history_utilization": 0.9982763395852341,
+        "maximum_equilibrium_error_MPa": 0.002881349312770182,
+        "maximum_saved_lambda": 5.202121907483978,
+        "maximum_steel_utilization": 0.16066813390218068,
+        "no_new_capacity_search": true,
+        "no_physical_upper_or_peak_confirmed": true,
+        "steel_points": 20,
+        "whole_goal_completed": false
+      },
+      "root": "Verify1596ASDMaterialProximityNMT_20261129"
+    },
+    {
+      "last_state": {
+        "actual_resultants_N_Nmm": [
+          34.27938769263187,
+          51.02797559643818,
+          -0.0007452303539139393,
+          -592.5093704833853,
+          229283.59941575004,
+          -1.0119598165658772e-05
+        ],
+        "errors_MPa": [
+          0.0002285292512920031,
+          3.903127820947816e-14,
+          0.00022852925128421262,
+          0.0
+        ],
+        "lambda_value": 2.2925221119304853,
+        "offset_fraction": 1.0,
+        "original_bound_MPa": 0.0016283480746203244,
+        "state": 67,
+        "steel_utilization": 0.9946315658175933
+      },
+      "result": {
+        "accepted_states": 67,
+        "all3stations_checked": true,
+        "all60_equations_and6forces_primary_verified": true,
+        "capacity_confirmed": false,
+        "concrete_points": 567,
+        "last_saved_lambda": 2.2925221119304853,
+        "maximum_compression_history_utilization": 0.19681110604796828,
+        "maximum_equilibrium_error_MPa": 0.0016292718777910498,
+        "maximum_saved_lambda": 3.3030801916040122,
+        "maximum_steel_utilization": 0.9946315658175933,
+        "no_new_capacity_search": true,
+        "no_physical_upper_or_peak_confirmed": true,
+        "steel_points": 20,
+        "whole_goal_completed": false
+      },
+      "root": "Verify1597ASDMaterialProximityQx225_20261129"
+    },
+    {
+      "last_state": {
+        "actual_resultants_N_Nmm": [
+          -0.0013644253725715316,
+          0.45457912708207004,
+          -5.011315806768835e-10,
+          0.010566911132173118,
+          268120.6679003131,
+          -6.04586603003554e-10
+        ],
+        "errors_MPa": [
+          1.898354248242029e-06,
+          8.131516293641283e-16,
+          1.1549581797020998e-08,
+          0.0
+        ],
+        "lambda_value": 2.6812066876077076,
+        "offset_fraction": 1.0,
+        "original_bound_MPa": 0.0018874711250718062,
+        "state": 31,
+        "steel_utilization": 0.006336735388293189
+      },
+      "result": {
+        "accepted_states": 31,
+        "all3stations_checked": true,
+        "all60_equations_and6forces_primary_verified": true,
+        "capacity_confirmed": false,
+        "concrete_points": 567,
+        "last_saved_lambda": 2.6812066876077076,
+        "maximum_compression_history_utilization": 0.051257432231608197,
+        "maximum_equilibrium_error_MPa": 0.002074816866528939,
+        "maximum_saved_lambda": 3.31797634043973,
+        "maximum_steel_utilization": 0.006336735388293189,
+        "no_new_capacity_search": true,
+        "no_physical_upper_or_peak_confirmed": true,
+        "steel_points": 20,
+        "whole_goal_completed": false
+      },
+      "root": "Verify1601ASDPeakEndpointQx225_20261129"
+    },
+    {
+      "last_state": {
+        "actual_resultants_N_Nmm": [
+          -1.6972796980019638,
+          -48.58306370751234,
+          -17.153212793171406,
+          -147.35825727289193,
+          208770.97602400443,
+          -0.9451217566092396
+        ],
+        "errors_MPa": [
+          0.0009078307027843331,
+          1.3010426069826053e-14,
+          1.1315197986679766e-05,
+          0.0
+        ],
+        "lambda_value": 2.087696298878822,
+        "offset_fraction": 1.0,
+        "original_bound_MPa": 0.001491797532585882,
+        "state": 111,
+        "steel_utilization": 0.9995610559950476
+      },
+      "result": {
+        "accepted_states": 111,
+        "all3stations_checked": true,
+        "all60_equations_and6forces_primary_verified": true,
+        "capacity_confirmed": false,
+        "concrete_points": 442,
+        "last_saved_lambda": 2.087696298878822,
+        "maximum_compression_history_utilization": 0.33967374763202585,
+        "maximum_equilibrium_error_MPa": 0.00179204488164392,
+        "maximum_saved_lambda": 3.2839244771524316,
+        "maximum_steel_utilization": 0.9995610559950476,
+        "no_new_capacity_search": true,
+        "no_physical_upper_or_peak_confirmed": true,
+        "steel_points": 20,
+        "whole_goal_completed": false
+      },
+      "root": "Verify1602ASDProximityQx100_20261129"
+    }
+  ],
+  "production_steel_gain_1percent_not_qualified": true,
+  "public_SHA256": {
+    "workbook/output/RC_Section_NDM.xlsm": "1E6443C2CFDD0058FE5EA559D1D45A8E94CC5199A3ADE69149A06CD4265D8559",
+    "workbook/output/VBA_All_Code.txt": "00A1EA20420C1D01CFADB2CB9C090C1D5FC2F00239109987C0DCD5FBF63827A2"
+  },
+  "qx100_result": {
+    "actual_final_hoop_strain": 0.019991221119900954,
+    "actual_final_steel_utilization": 0.9995610559950476,
+    "allowed_endpoint_lambda_uncertainty": 0.0417539259775764,
+    "capacity_accuracy": 0.03300607155108671,
+    "capacity_kN": 328.3924477152432,
+    "case": "Case01",
+    "core_capacity_seconds": 166.53125,
+    "estimated_endpoint_lambda_uncertainty": 0.025484199744359,
+    "harness_relative_time_change": -0.05745288478317212,
+    "harness_seconds": 178.24791259999998,
+    "lambda_capacity": 3.2839244771524316,
+    "macro_seconds": 166.5625,
+    "maximum_seconds": 210,
+    "operators_seconds": 1.03125,
+    "output_seconds": 0.00390625,
+    "prepare_seconds": 0.00390625,
+    "previous_core_capacity_seconds": 176.219,
+    "previous_harness_seconds": 189.113,
+    "root": "Regression1600ASDProximityQx100_20261129",
+    "solve_seconds": 165.5,
+    "status": "OK"
+  },
+  "qx225_result": {
+    "case": "Case01",
+    "harness_seconds": 210.6021552,
+    "material_localization_reached_in_final_candidate": false,
+    "maximum_seconds": 210,
+    "no_capacity_returned": true,
+    "observed_peak_accuracy": 0.0293579864888008,
+    "observed_peak_lambda": 3.31797634043973,
+    "root": "Gate1599ASDPeakEndpointNameFix_20261129",
+    "status": "TIMEOUT210"
+  },
+  "refinement_outcome": {
+    "actual_hoop_strain": 0.019892631316351862,
+    "actual_steel_utilization": 0.994631565817593,
+    "allowed_endpoint_lambda_uncertainty": 0.0458504422386097,
+    "allowed_strain_relative_error": 0.01,
+    "corrected_refiner_history_exact_prefix_states": 67,
+    "estimated_endpoint_lambda_uncertainty": 0.037410232150991,
+    "material_localization_completed_without_required_exceeded_reprobe": true,
+    "no_new_physical_limit_extension": true,
+    "old_and_outer_only_histories_exact69": true,
+    "peak_accuracy": 0.0878598299058041,
+    "peak_accuracy_not_met": true,
+    "peak_lambda": 3.30308019160401,
+    "peak_refinement_levels": [
+      {
+        "coordinates": [
+          0.000200555661213071,
+          0.000250694573055253,
+          0.00031336821285798
+        ],
+        "left_record_from_previous_refinement": null,
+        "prefix_states": 11,
+        "probes": [
+          {
+            "lambda_value": 3.14753653188667,
+            "target": 0.000225625117134162,
+            "uncertainty": 0.0584709077742671
+          },
+          {
+            "lambda_value": 3.3053553269455,
+            "target": 0.000250694573055253,
+            "uncertainty": 0.0601270351613941
+          },
+          {
+            "lambda_value": 3.1633659860506,
+            "target": 0.000282031392956617,
+            "uncertainty": 0.0624891730813555
+          },
+          {
+            "lambda_value": 2.96812691110919,
+            "target": 0.00031336821285798,
+            "uncertainty": 0.062219380268342
+          }
+        ],
+        "selected_internal_index": 0
+      },
+      {
+        "accuracy": 0.167552673916984,
+        "coordinates": [
+          0.000200555661213071,
+          0.000250694573055253,
+          0.00031336821285798
+        ],
+        "left_record_from_previous_refinement": null,
+        "prefix_states": 11,
+        "probes": [
+          {
+            "lambda_value": 3.14753653188667,
+            "target": 0.000225625117134162,
+            "uncertainty": 0.00584709078489228
+          },
+          {
+            "lambda_value": 3.30327935560568,
+            "target": 0.000250694573055253,
+            "uncertainty": 0.0059627594130815
+          },
+          {
+            "lambda_value": 3.16371257809469,
+            "target": 0.000282031392956617,
+            "uncertainty": 0.00612135354798548
+          },
+          {
+            "lambda_value": 2.96777921032061,
+            "target": 0.00031336821285798,
+            "uncertainty": 0.0062182066497616
+          }
+        ],
+        "sampling": 0.161589914503902,
+        "selected_internal_index": 2
+      },
+      {
+        "coordinates": [
+          0.000225625117134162,
+          0.000250694573055253,
+          0.000282031392956617
+        ],
+        "largest_sample_at_endpoint": false,
+        "left_record_from_previous_refinement": {
+          "lambda_value": 3.14753653188667,
+          "target": 0.000225625117134162,
+          "uncertainty": 0.00584709078489228
+        },
+        "prefix_states": 12,
+        "probes": [
+          {
+            "lambda_value": 3.29769523273249,
+            "target": 0.000238159845094708,
+            "uncertainty": 0.00628663634553577
+          },
+          {
+            "lambda_value": 3.30307159849428,
+            "target": 0.000250694573055253,
+            "uncertainty": 0.00589213472475135
+          },
+          {
+            "lambda_value": 3.22236152512851,
+            "target": 0.000266362983005935,
+            "uncertainty": 0.00592643710908213
+          },
+          {
+            "lambda_value": 3.12100936457547,
+            "target": 0.000282031392956617,
+            "uncertainty": 0.00591600474998429
+          }
+        ],
+        "selected_internal_index": 0,
+        "values_including_left": [
+          3.14753653188667,
+          3.29769523273249,
+          3.30307159849428,
+          3.22236152512851,
+          3.12100936457547
+        ]
+      },
+      {
+        "accuracy": 0.0878598299058041,
+        "coordinates": [
+          0.000225625117134162,
+          0.000250694573055253,
+          0.000282031392956617
+        ],
+        "largest_sample_at_endpoint": false,
+        "left_record_from_previous_refinement": {
+          "lambda_value": 3.14753653188667,
+          "target": 0.000225625117134162,
+          "uncertainty": 0.00584709078489228
+        },
+        "prefix_states": 12,
+        "probes": [
+          {
+            "lambda_value": 3.29769523273249,
+            "target": 0.000238159845094708,
+            "uncertainty": 0.000628663642289428
+          },
+          {
+            "lambda_value": 3.30308019160401,
+            "target": 0.000250694573055253,
+            "uncertainty": 0.000589208870072198
+          },
+          {
+            "lambda_value": 3.22236497573648,
+            "target": 0.000266362983005935,
+            "uncertainty": 0.000592645755115801
+          },
+          {
+            "lambda_value": 3.12101004940719,
+            "target": 0.000282031392956617,
+            "uncertainty": 0.000591600803238396
+          }
+        ],
+        "sampling": 0.0813078616226504,
+        "selected_internal_index": 2,
+        "values_including_left": [
+          3.14753653188667,
+          3.29769523273249,
+          3.30308019160401,
+          3.22236497573648,
+          3.12101004940719
+        ]
+      },
+      {
+        "coordinates": [
+          0.000238159845094708,
+          0.000250694573055253,
+          0.000266362983005935
+        ],
+        "largest_sample_at_endpoint": false,
+        "left_record_from_previous_refinement": {
+          "lambda_value": 3.29769523273249,
+          "target": 0.000238159845094708,
+          "uncertainty": 0.000628663642289428
+        },
+        "prefix_states": 13,
+        "probes": [
+          {
+            "lambda_value": 3.31797634043973,
+            "target": 0.00024442720907498,
+            "uncertainty": 0.000531794821512998
+          },
+          {
+            "lambda_value": 3.29031767766692,
+            "target": 0.000250694573055253,
+            "uncertainty": 0.000578320024409016
+          },
+          {
+            "lambda_value": 3.24565175891795,
+            "target": 0.000258528778030594,
+            "uncertainty": 0.000579388409431222
+          },
+          {
+            "lambda_value": 3.19162806434711,
+            "target": 0.000266362983005935,
+            "uncertainty": 0.000572916699829436
+          }
+        ],
+        "selected_internal_index": 0,
+        "values_including_left": [
+          3.29769523273249,
+          3.31797634043973,
+          3.29031767766692,
+          3.24565175891795,
+          3.19162806434711
+        ]
+      }
+    ],
+    "relative_peak_accuracy": 0.026599363263759713,
+    "remaining_auto_retry_is_whole_new_material_history": true,
+    "requested_relative_peak_accuracy": 0.02,
+    "source_progress": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1595ASDMaterialRefinementProximity_20261129\\Case01\\Native\\MainCapacityHistory.bin.Progress.000095.txt",
+    "source_progress_sha256": "41FD8B916FE096060AF6BBAD9051CB9983C92697FE48C3D58DF8F2BC9CF1664C",
+    "whole_goal_completed": false
+  },
+  "requested_capacity_relative_accuracy": 0.02,
+  "required_exceeded_equilibrium": false,
+  "source_proof": {
+    "actual_components": 293,
+    "changed_components": [
+      "CCoupledDeformationContinuation",
+      "modTestCoupledSearchAccuracy"
+    ],
+    "no_full_product_acceptance": true,
+    "own_compiler_Excel_absent": true,
+    "saved_book_sha256": "2674306A48257CFCF8056DB575F6412970D85C0340640627259E80CDD0F4DCEC",
+    "unchanged_components_exact": 291,
+    "whole_goal_completed": false
+  },
+  "test_only_temporary_book_relocated_to_D": {
+    "Bytes": 15486459,
+    "Destination": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1594ASDMaterialProximityLiteralFix_20261129\\Policy\\RetainedModeSuiteBook",
+    "ExactOwnGuidDirectoryVerified": true,
+    "OwnPolicyExcelPreviouslyConfirmedAbsent": true,
+    "SHA256": "D6E97A9D2824F2496B0FD2E266BEDB277A69B2DF0CC52EBA1F108F10464293F1",
+    "Source": "C:\\Users\\avidzba\\AppData\\Local\\Temp\\RC_NDM_ModeSuite_fdd867e33762495d861d0e43c48f884d",
+    "SourceAbsentAfterCleanup": true
+  },
+  "unchanged_components_exact_to_qualified_private_parent": 289,
+  "whole_goal_completed": false
+}
