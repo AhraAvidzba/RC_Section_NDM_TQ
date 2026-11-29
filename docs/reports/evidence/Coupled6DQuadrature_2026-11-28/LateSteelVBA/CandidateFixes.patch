@@ -1,0 +1,46 @@
+--- a/CCoupledDeformationContinuation
++++ b/CCoupledDeformationContinuation
+@@ -370,7 +370,8 @@
+             else
+                 increment = increment * 0.5
+             end if
+-        elseif not musesenvelopecontrol and (ismaterialgrowthcontrol() or (mfollowinglocalpeak and len(mpostpeakcontrolname) > 0)) and _
++        elseif not musesenvelopecontrol and not usesasdplasticsteelcontinuation() and _
++                (ismaterialgrowthcontrol() or (mfollowinglocalpeak and len(mpostpeakcontrolname) > 0)) and _
+                 increment > nominal and not smoothtrial then
+             if beyondmateriallimit() then unresolvedmaterial = true ' уточнение требует меньшей пробы на прослеженной ветви.
+             msolver.discardstep ' на прежнем размере можно пройти изменение наклона без экстраполяции ветви.
+@@ -436,7 +437,7 @@
+                 if smoothsteps >= 2 then stepceiling = post_peak_step_ratio * nominal
+                 if smoothsteps >= 6 then stepceiling = post_peak_extended_ratio * nominal
+             end if
+-            if usesasdgeometriccontrol() and smoothsteps >= 2 then _
++            if usesasdgeometriccontrol() and (smoothsteps >= 2 or usesasdplasticsteelcontinuation()) then _
+                 stepceiling = geommax(nominal, 0.25 * abs(current.coordinate)) ' относительный потолок не зависит от размерности выбранной меры.
+             if musestransversecontrol then stepceiling = transverse_step_ratio * nominal
+             if musesenvelopecontrol then
+@@ -444,7 +445,9 @@
+                 minimum = 2# * menveloperesolution ' растущий номинальный шаг не запрещает последующее уточнение до действительного разрешения h.
+             end if
+             if increment > stepceiling then increment = stepceiling
+-            if (ismaterialgrowthcontrol() or usesasdgeometriccontrol()) and smoothsteps >= 2 then
++            if usesasdplasticsteelcontinuation() then
++                increment = geommin(stepceiling, acceptedincrement * step_growth) ' равновесие, пространственное направление и материалы проверены до принятия; число численных поправок не отменяет допустимое поле.
++            elseif (ismaterialgrowthcontrol() or usesasdgeometriccontrol()) and smoothsteps >= 2 then
+                 increment = geommin(stepceiling, increment * material_step_growth)
+             elseif increment < stepceiling / step_growth then
+                 increment = increment * step_growth
+@@ -926,6 +929,13 @@
+     usesplasticsteelcontrol = true
+ end function
+ 
++
++' продолжает посттрещинную asd-ветвь по неизменной линейной деформации стали после локального максимума.
++' допустимая сошедшаяся проба сохраняет свой фактический шаг; отказ решения и физические проверки обрабатываются общим контроллером.
++private function usesasdplasticsteelcontinuation() as boolean
++    usesasdplasticsteelcontinuation = mfollowinglocalpeak and usesasdgeometriccontrol() and usesplasticsteelcontrol()
++end function
++
+ ' разрешает адаптацию только для той же точной пространственной меры, установленной проверенным cdp-переходом.
+ ' смена меры автоматически прекращает этот режим; принятые состояния материала здесь не кэшируются.
+ private function ismaterialgrowthcontrol() as boolean
