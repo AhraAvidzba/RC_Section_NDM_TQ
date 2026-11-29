@@ -1,0 +1,56 @@
+--- a/CCoupledHybridSolver
++++ b/CCoupledHybridSolver
+@@ -429 +429,2 @@
+-' код 1 без проверки bestresidual не означает найденного равновесия.
++' код 6 в доверительной схеме запрашивает альтернативный старт: внутренняя норма мала, но полная приёмка не выполнена.
++' полное равновесие подтверждает выбранный критерий приёмки и повторно проверяет вызывающая модель.
+@@ -456 +457 @@
+-        optional byval initialradius as double = 1#, optional byval acceptance as icoupledequationacceptance = nothing) as boolean
++        optional byval initialradius as double = 1#, optional byval acceptance as icoupledequationacceptance = nothing, optional byval restartonrejectedacceptance as boolean = false) as boolean
+@@ -479 +480 @@
+-        if trustconverged(acceptance, residualtolerance) then mstopcode = 1: exit do
++        mstopcode = truststopcode(acceptance, residualtolerance, restartonrejectedacceptance): if mstopcode <> 0 then exit do
+@@ -493 +494 @@
+-        if trustconverged(acceptance, residualtolerance) then mstopcode = 1: exit do
++        mstopcode = truststopcode(acceptance, residualtolerance, restartonrejectedacceptance): if mstopcode <> 0 then exit do
+@@ -548 +549 @@
+-            if trustconverged(acceptance, residualtolerance) then mstopcode = 1: exit do
++            mstopcode = truststopcode(acceptance, residualtolerance, restartonrejectedacceptance): if mstopcode <> 0 then exit do
+@@ -585 +586,12 @@
+-end sub+end sub
++
++
++
++
++' отличает полную численную приёмку от запроса одного альтернативного старта при малой внутренней норме и невыполненном полном балансе.
++private function truststopcode(byval acceptance as icoupledequationacceptance, byval residualtolerance as double, _
++        byval restartonrejectedacceptance as boolean) as long
++    if trustconverged(acceptance, residualtolerance) then truststopcode = 1: exit function
++    if not restartonrejectedacceptance or acceptance is nothing then exit function
++    if mhasbest and mbestnorm <= residualtolerance then truststopcode = 6
++end function--- a/CCoupledNewtonSolver
++++ b/CCoupledNewtonSolver
+@@ -1405,0 +1406 @@
++        dim firsthybridsteps as long, firsthybridcalls as long, firsthybridmatrices as long
+@@ -1407 +1408,10 @@
+-            hybridtolerance, solution, relativedifferencestep:=0#, initialradius:=0.2, acceptance:=acceptance) ' управляющее уравнение сохраняется в полной системе; его фактическая невязка проверяется при публикации поля.
++            hybridtolerance, solution, relativedifferencestep:=0#, initialradius:=0.2, acceptance:=acceptance, restartonrejectedacceptance:=true)
++        if not converged and hybrid.stopcode = 6 and ordinarysteps - hybrid.steps >= 2 and ordinarycalls - hybrid.functioncalls >= 2 then
++            firsthybridsteps = hybrid.steps: firsthybridcalls = hybrid.functioncalls: firsthybridmatrices = hybrid.jacobiancalls
++            original.diagnosticdetails = original.diagnosticdetails & " | Повтор исходного прогноза с радиусом 1 после неполной силовой приёмки; первый радиус 0.2; поправок " & _
++                cstr(firsthybridsteps) & "; чтений функции " & cstr(firsthybridcalls)
++            if macceptedrevision <> mhybridoriginrevision then err.raise 5, "CCoupledNewtonSolver", "Принятая история изменилась перед повтором доверительного решения."
++            redim coordinates(1 to size) ' нулевые нормированные координаты возвращают тот же исходный прогноз; найденное частичное поле не используется как новый старт.
++            converged = hybrid.trysolveleastsquarestrust(equations, coordinates, ordinarycalls - firsthybridcalls, ordinarysteps - firsthybridsteps, _
++                hybridtolerance, solution, relativedifferencestep:=0#, initialradius:=1#, acceptance:=acceptance)
++        end if ' управляющее уравнение сохраняется в полной системе; его фактическая невязка проверяется при публикации поля.
+@@ -1415,3 +1425,3 @@
+-    miterations = miterations + hybrid.steps
+-    mhybridsteps = mhybridsteps + hybrid.steps: mhybridmatrices = mhybridmatrices + hybrid.jacobiancalls
+-    mhybridevaluations = mhybridevaluations + hybrid.functioncalls
++    miterations = miterations + firsthybridsteps + hybrid.steps
++    mhybridsteps = mhybridsteps + firsthybridsteps + hybrid.steps: mhybridmatrices = mhybridmatrices + firsthybridmatrices + hybrid.jacobiancalls
++    mhybridevaluations = mhybridevaluations + firsthybridcalls + hybrid.functioncalls
+@@ -1448 +1458 @@
+-                        maxiterations, functionlimit - hybrid.functioncalls - 1, referencelambda, materialdetails) then
++                        maxiterations, functionlimit - firsthybridcalls - hybrid.functioncalls - 1, referencelambda, materialdetails) then
