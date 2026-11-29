@@ -37745,7 +37745,7 @@
     "no_production_adoption": true,
     "phase": "KERNEL_VERIFIED_CONFIG_PENDING"
   },
-  "checkpoint_utc": "2026-11-29T15:29:20.187509+00:00",
+  "checkpoint_utc": "2026-11-29T16:14:06.587804+00:00",
   "clean_kernel_parity_archive": {
     "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/CleanParity/Files.json",
     "manifest_SHA256": "12972EBFAA4315486585D92950F3D160FAD9432AC5E60A18E75B77E744A87D6B",
@@ -49274,7 +49274,7 @@
     "root": "Solve1454ASDPostPeakSteel_20261129",
     "terminal": false
   },
-  "last_checkpoint_outcome": "Progress: clean-runtime271kernel coldNMT/Q100directNDS andcapacity allbitexact withresearch exceptelapsed;allreturned fields/materialpackets/comments/diagnostics/operator/history byteexact. Independent4dense342histories109statesPASS60equations/6forces/3stations. NMTlambda5.202121907483978,Q100peak3.283924477152429;isolated14.195/114.909s,solve2.605/103.301s. Initialtestexportincorrectlyreadauto-onlycache AFTER successfulNDS;fixedoneTESTmethodwithfinalexistingobserver,all274/292othersbyteexact,newNDSmatchesoldfailedexportexact;allnegativepreserved. Gate1688fiveworkingpolicycomponentscompiled271/all266othersbyteexact,source/catalog/layoutcandidateupdated:deferred boundary64,firstpeakNo/drop5/relative2percent;automaticforcequadraturewiredviaBatchandreader,actualsheetcells/help/nativeUI/functionalnewpolicyNOTRUN. Mainbook/dump/source/build deliveryPENDING. Allworkersclosed,fullgoalactive.",
+  "last_checkpoint_outcome": "Four actual Config cells and own help saved/reopened; all old formulas/values five sheets preserved;271 VBA sources exact. Reader/Batch30 checks passed after adding named-table diagnostics for4newkeys. Native Validation engine acceptsYesNo and rejectsjoined/unknown; actual item display/selection NOT accepted because screenshot timeout and cached UI element failure. AutoNMT35points lambda5.190843361591592(-0.2168percent vsfixed25),20states independent342densePASS. AutoQ25->208->344 timesout120; planning-target variant and all negative runs archived. Main book/dump/source/build delivery stillpending; fullgoalactive.",
   "late_steel_VBA_archive": {
     "archive_parts": [
       {
@@ -56459,32 +56459,11 @@
     "superseded_by_checkpoint": "material_proximity_checkpoint"
   },
   "next_actions": [
-    "Immediate next concrete artifact: create Gate1689ASDWorkbookPolicySheet_20261129 from Gate1688ASDWorkbookPolicyCode_20261129/docs/regression/Diagnostic.xlsm SHA A1ECD2932E2C2F124EA2C8D1E9FF9E957D36DD6B0782C393A08F5001B8B27B1C. This271componentbook HAS5workingpolicychanges but DOES NOT yet have4newConfigcells. Add onegroup at end ofrngSystemSettingswithoutshiftingoldrows:Coupled.BoundaryPointTarget64,Capacity.StopAfterFirstPeakNo,Capacity.PeakDropPercent5,Capacity.CoupledRelativeTolerancePercent2. Candidatecatalog+layoutin1688updatedprospectivelytoA3:E160,notactualsheet. Verify newappendrangeblank beforewrite,preserveall oldusercells/formulas/names/shapes, addownhelp entries and explicitlocalized shortYes/Novalidation,save/reopen. UseactualnativecaptureforWorkbookLayoutnext,do not blindlypromotePythonreformattedlayout. Source/build/book/dump synchronization must occur in same final delivery stage.",
-    "Then functionalpolicytestsmust runbeforeadoption:flatNM ignoresinvalidnewkeys;coupledDirectdoesnotreadStop/Drop/Relative;StopNo ignoresDropExcelerror;StopYes invalidDropmakesCapacityInputErrbutkeepsusableDirectNDS;invalidboundarygivesactualnamedConfigaddress;relative0usesexistingabsoluteToleranceLambda,relative2percentmatchesapprovedengineeringaccuracy;newAutoquadratureenabledbyConfigureNumericalControl mustbeverified separatelyagainstfixedgridNMT/Q100andappropriatearbitrarygeometry. Firstpeak120/full240timeoutsandshortactualcausemustremainclear. Native saved/reopened Yes/Nodropdownitems,selection,validationacceptanceandinvalidrejection REQUIRED;Formula1alone notPASS. No newlyauthorizedfullON/OFF/UI/hourset;directedtestsallowed.",
-    "Verified baseline for integration: Gate1679purekernel271 SHA8A89706C5789DE389AC9B2BDC8A00B8D8AE79BE994BD2CC03B7C64421AE1DA10. Corrected clean testharness1682 SHA34712D032A91DDA484647A939EAB6493BEDC558DFAD155E39E928427974E2F9D275components;reference1683 F2DAD437FAB2510A84CAB57CEAA3BB78EA1E8DF857D522C5F99592F2ABDF2F82293components. ColdDirectNMT/Q100allfieldsforcesstatuslawcommententirehistoryoperators exact;CapacityNMT/Q100 allpacketsmateriallimitdiagnostics exactexceptelapsed. Dense109statespassed. Do not rerun thisfixedgridparity needlessly;rerunwhennewfunctionalpolicy/Auto changes actualpath. Initial1681exportFAILEDafterfoundNDS,1680casesneverstarted;preserveboth,notnumericalfailure.",
-    "Gate1688code:5modifiedCBatchSectionCalculator/CCoupledDeformationContinuation/CCoupledSectionAnalysis/CSystemSettingsReader/modCoupledWorkbookInput;all266othercomponentsbyteexact. NewBatch retainsreadyConfigreader snapshot optional,readsboundaryonlyforactualcoupledstrength,capsettingsonlyforcapacity. CapacitypolicyfailuredoesnotcancelDirectNDS. ConfigureNumericalControl beforeoperatorcache enablesexistingautomaticquadrature andboundarytarget,keepsBSplinespans. ThisAuto policy NOT covered byfixedgridparity. Relative2percentnewexplicitnumericalparametercanbe0toabsolute. StopSearch optionalshortcause lambda<=0 keepsunresolvedstatus. Compilerpassed, functionaltestsNOTRUN;do not claimConfigdelivered or mainupdated.",
-    "Full scope remains: ASDfirstthenCDP,N/M/T/NMT/Q/NMTQ allLoadPaths/Auto/All6,arbitrarygeometryandminimalboundarydefaultqualification,universaltransversearms/BsplinesConfig,productionsteelstressgain<=1percent,actualmaterialdiagrams/results/CAD/statuses,preserveflatNM/cracks/stability,primaryliterature/experiments/independent/solidcontrols,wholeworkflow10starget,separatelyauthorizedfullacceptance. FullQ225materialcompletionstillunproven;negativefrozenstepsnotphysicalfailure. Do not shrinkgoalto271componentcandidate,skiprequiredchecks,mergeMainorstopatprototype/report. Do not pausewithoutnewexplicitrequest.",
-    "Immediate next integration artifact: Gate1679ASDProductionKernel_20261129/docs/regression/Diagnostic.xlsm SHA8A89706C5789DE389AC9B2BDC8A00B8D8AE79BE994BD2CC03B7C64421AE1DA10,271components. Its24working srcclasses are qualified-private1662kernel minus4inactive researchhooks. No22researchmodulespromoted. Three narrowfoundation10+3+10passed. Next add clean testharness only in diagnostic copy and confirm ordinary coldNMT/Qx100 parity withoutresearchhooks. Then wire actual Config firstpeak/droppercent/boundarytarget and automaticforcepointstrategy throughCSystemSettingsReader. Source/build/layout/mainbook/VBA dump MUST be synchronized in same delivery stage, not deferred after public change. Preserve all user parts/values and actual native spelling.",
-    "Original preservation verifier expected247byteexactbut56nonimported modules had onlycase changes fromVBE. Fullpatchreview+exact string/numeric/runtime tokens verified;191byteexact. Do not claim247byteexact. Actual compiledpublicsource sync must include these56casing changes where required,not blanket scientific refactor. All24new working bodies canonical-match exact values/types. Mainbookremains1E6443... anddump00A1EA... unchanged until complete coherent delivery.",
-    "Q225frozen precision study:8equilibriafromsameexact46acceptedstateswith225force342boundary20steel. quarterstep .007064565strict/.007047177ordinarypositive,half-.050011/-.049924,full-.126153/-.126173,4x-.0681616bothnegative. Six negative points ARE NOT runtimeaccepted capacities;materialuseatmost.035275steel/.063064concrete. All primaryphysical checksPASS. Changing .01to1didnotavoid sign switch;do not adopt tolerance relaxation as fix. Frozen secant is NOT exactactualfailedcontrollerprobe,notproofuniquebranchorphysicaldestruction. FullQ225materialcompletionremainsopen. Consider explicitshortcomment for lambda<=0withoutchangingunresolvedstatus,then capture actualcontrollercontext if furthernumericaldiagnosis needed.",
-    "Three nativeverification JSON step_fraction metadata labels correctedfrom1toactual4/4/.25; originalJSONsaved andonlythiskeychanged,fullfields/forces/materialresultsunchanged. Finalverifier usesseparate step_fractionvariable. No NDSorcapacityrerunhiddenbycorrection. KeepallnegativepointsandoriginalfilesinPostPeakKernelarchive.",
-    "Full original scope remains active: ASDfirst thenCDP, arbitrarygeometry/material-extremum qualification andminimumBoundaryConfigdefault, productionsteelgain<=1percent, automaticquadrature/Bsplines, N/M/T/NMT/Q/NMTQ allLoadPaths/Auto/All6, universaltransverse reinforcement, actualmaterialdiagrams/results/status/CAD, preserveflatNM/cracks/stability, primarysources/experiments/independent/solidchecks,wholeworkflow10stargetandseparatelyauthorizedcompleteacceptance. Do not pause or markcomplete basedoncompiledprivatekernel or reports.",
-    "Boundary target API is compiled/verified in Feature1658(55DE3A18C8755909795A2771BCD63F97E77745CA5BB103CA07E4D828D1A3811B), corrected diagnostic capture in Gate1662(AB600967336341B11B8BA9752B0A161562345B70C13EF270379F414A891CF514). Latest source for promotion is Gate1662,working4classchangesfromFeature1658preserved. Source/build/mainbook/dump not changed. Implement oneConfig integer target with deferred applicability; qualify minimum default for arbitrary curved/multiple/hole geometry before choosing64universally. Keep requiredcorners/cardinalcurvepoints, actualcountmayexceedtarget. Preserve setting during automatic quadrature rebuild.",
-    "All boundary points havezero forceweight, contribute neither residualforces nor tangentstiffness. Their three-stationmaterialupdates and FirstYieldCrossing/SelectPrincipalTransitionStation/NearestPrincipalStation/SelectYieldEventStation stillincludezero points. This explains possibleindirectnumericalpath/timechanges,notprovedphysicalbug. Any future eventfilter mustpreserveactivelinear/nonlinearzero controlsandALLmaterialchecks,thenQ100/NMT/Q225+dense342replay. No suchfilterimplemented.",
-    "Q22564fullTIMEOUT300. First46statesmaxlambda3.31797634043973,last.1308208739250266,steeluse.0243350,compression.0630636,independentPASS;matchesold342fieldstrain3.06e-15/lambda4.72e-12. Retry68statesmax3.277218954626033,last.8432330956220259,steeluse.0347807,compression.0589396,independentPASS;notmaterialcompletion. Boundaryreductiondoesnotresolvefirstfailedbranch. Preserveallnegativefiles.",
-    "Next controlled solver comparison: POST_PEAK_ARC_EQUILIBRIUM_SCALE=.01 versus1 atsameverifiedQ225state46,frozenstepandhistory,allordinaryforce/direction/material/localityacceptancestillunchanged. Peak refinement keptseparate. Currentlastcandidatefieldallforcesnotproven;donotclaimordinarytolerancewillnecessarilyfixit. Runsequentialnumericalworkersonly;memoryguardbeforeeach;limit300onlyauthorizedfullQ225experiment.",
-    "Full original scope remains: source/build/mainbook/VBA dump integration including firstpeak switch/droppercent and genericboundaryConfig, actualautomaticforcepointchoice, N/M/T/NMT/Q/NMTQ allLoadPaths/Auto/All6, ASDthenCDP, universalreinforcement, productionsteelgain<=1percent, faithfulmaterialdiagrams/CAD/statuses, preserveflatNM/cracks/stability, primaryliteratureandindependent/experimental/solidcontrols, performancewholeworkflow10starget, separatelyauthorizedcompleteacceptance. Do not end at report/prototype or pause without explicitnewuserrequest.",
-    "Latest user steering: implement one separate Config target boundary point count for arbitrary sections, distribute across Outer/Opening and preserve required corners/curve points, allow actual count above target. Default minimum must be selected by accuracy/timing tests, not assumed. Small boundary control discrepancies accepted; keep physical material limits and ordinary force checks. Current algorithm universal spacing min(stepX,stepY,width/spansX/64,height/spansY/64) gives342 in300x500;32divisions would172,16would86. Existing code already usesstress-onlyforzeroarea but still updates3stations at every residual and principal transition selection scansall points. Do not invent per-rectangle branch. Controlled first reduced boundary experiment still PENDING; no Config setting delivered yet.",
-    "Validate reduced boundary candidate by applying its exact accepted displacement-field history to full342boundarypoints with unchanged force-point grid and materials. This is a causal material replay, no damage interpolation or equilibrium reset. Check all material limits and all60equations/6forces; distinguish numerical control discrepancy from changing physical limits. Also consider whether zero-weight principal events are improperly constraining force-solution recovery; this is a hypothesis, not a proven bug.",
-    "Qx50 not selected: 10x5SplitX50NumFail222.132s;5x10SplitY50TIMEOUT240. Initialmaxima328.3916/356.8955kN; all232states fromfirst/retry branches primary verified. Keep all negatives. Totalpoints412vs462vs587 for50/100/225, so50only11percent fewer total than100. Do not infer225needs2.25times runtime. Native cross-replay shows nearpeakQwithin1percent but internal residual28/90times other-grid tolerance, postpeak stronger differences; no proof100field is225equilibrium.",
-    "Important postpeak shape: successfulQx100 hasminimumlambda.315916atstate41/hoop.001041705thenrecovers tolambda1.97824/hoop.01999017. Qx225first46statesend.1308209/hoop.0004867beforeprovedrecovery. Failure not merely elapsedtime. POST_PEAK_ARC_EQUILIBRIUM_SCALE=.01 is100timesstricterthanordinary; frozen single-step comparison .01versus1 from verifiedQx225state46 is still PENDING. Last hybridbestnorm~.000162mayapproach ordinary tolerance, but allforce/direction/material acceptance of that candidate is NOT proven. Do not globally weaken tests or conflate this with physical destruction.",
-    "Use PostPeakSteps/Summary.json and report as latest verified results. All jobs terminal; no running queue to wait for or extend. Keep exact failed ordinary/fine-step and timeout evidence; no numerical failure treated as material destruction. FullQx225 exception300s, other full240s, fast120s. Earlier expiry observer callback fixed, real60s deadline returned short actual descending-branch comment.",
-    "Judge postpeak acceleration by preserved verified peak, admissible equilibria, correct irreversible history, active material completion and elapsed full search; exact equality of final postpeak fields is not required. Local mean-shear larger steps failed; spatial1x/2x/4x succeeded at strict.01forces, quarter-step failed early. These local probes do not prove global capacity or a converged reference. Fast engineering peak discrepancy up to10percent is user compromise, target1to2 retained; physical limits and force equilibrium unchanged.",
-    "Cold candidate Gate1647 only controller differs from1637,292components exact. Compare fullQx100 and fullQx225 terminal results and primary histories before adoption. Keep successful NMT/fast-firstpeak modes. Do not reintroduce immediate-afterpeak switching, which previously regressed Qx100. Full mode still seeks material completion; fast mode verified configured decline OR any active strain limit, no mandatory overlimit equilibrium.",
-    "Latest deformation question answered from verified first Qx225 attempt46states separately from smaller-initial retry47states. First peak3.31797634,last.130820874(about96percent decline),hoop.000486701/.020,longsteel.000308102/.025,concrete equivcompression.000220722/.0035, tensioncoord.002249402postcracknotsectionfailure. First NumFail ondescending before strainlimit; retry TIMEOUT300. Large spatial step is not a prescribed steelstrain increment. Investigate why this branch unloads with small steelstrain and whether control/representation permits reaching an active strainlimit, rather than assuming a larger nominal increment suffices. Qx100 completedhoop.019990171/.020,92states,samepeak328.392448kN/174.301s; returnedpeakfields exact. No production adoption yet.",
-    "Next production integration remains required: reconcile13working common semantic changes plus11private-only working components from ProductionSourceGap1637, preserving245other public components. Two working classes reference gated research capture modules; remove or replace debug-only hooks with explicit parity checks rather than blindly copying22research modules. Source/build/layout/mainbook/VBA dump still unchanged and integration unverified.",
-    "Wire Capacity.StopAfterFirstPeakYesNo(defaultNo), Capacity.PeakDropPercent(default5), defer percent including Excelerror when inactive. Read policy only for requested coupled capacity, not direct-only NDS. Preserve core without Excel and named-range error addresses. Update build/settings/help/layout, saved output and dump together; native separate dropdown values/select/reject foreign/save/reopen check required. No claim Config setting already delivered.",
-    "Whole remaining goal retained: Qy/all6/NMTQ/allLoadPaths/Auto/All6, ASD first thenCDP, arbitrary geometry/adaptivequadrature/Config B-splines, universal transverse reinforcement, production steel gain<=1percent, actual material diagrams/Results/statuses/CAD3D, legacy cracks/stability, experiments/solid controls/saved literature, production integration, separately authorized full acceptance and10s full workflow target. Public book/dump unchanged; no overall PASS or goal completion."
+    "Resolve automaticQx before enabling policy in production. Gate1694ASDWorkbookAutomatic_20261129 sourceSHA4CB0423D20CB9530D7918165BC8916E33D347226E2CEEF6FECB962DEBFB493A6: NMT240fullOKlambda5.190843361591592,35forcepoints,onezero-historyrestart,20.4199sisolated;Qfast120TIMEOUT after25/208/344forcepoints withlastacceptedlambda3.4278211020952023. This is not a confirmed peak/materialcapacity. FixedQ100 earlier confirmedpeak3.283924477152429 remainsvalid. Inspect retained plans/history and innerwork before rerunning; no automaticbudgetincrease or physicalgate weakening.",
+    "Gate1696ASDWorkbookAutomaticTarget_20261129 tests repeatplanningtarget0.75 instead0.2;finalquadraturegate1/equilibrium/materiallimitsunchanged. Outcome in workbook_numerics_checkpoint. Variant notadopted. NMT fullhistory/operators/materialpacket/capacityvalues exact to1694excepttime; dense materialreplay1695therefore applies. If Q timeoutpersists, do not assume thisheuristic resolvesperformance; inspectautomatic materialintegration/restart costs and finite controllersteps. Actual260mainbook notyetupdated.",
+    "New fields exist in Gate1689actualsheet SHA2B8129CCD53A9A19010F27C34CC2FD5170591957C1319E509E46C37460E54E34,rangeA3:E160,valuesB15764/B158No/B1595/B1602,ownhelpappended1908:1919. Native-capturedlayout andmatchingbuildercatalog/guide in1689tools. Preserveexistingcells anduseactuallayoutcapture. Codecandidate1693 SHA A129C487E47394683F53F2D27FC5E03C6DCFE2EA36CDBC3673B071FB1A440FD7 has272components includingoneadditionaltest;readerworkingfixonly4keys,30Config/BatchchecksPASS,allother271byteexact. Source27workingbaseline1689 plus1693Readeroverride. Do notpromote teststand ascleanproduction.",
+    "Native dropdownUIacceptance REQUIRED before finaldelivery: aftersave/reopen actual individualYesNoitems,selection,validationacceptance,rejectjoinedandunknown. NativeValidation.Value engine5casesPASS,Formula1rawYes;No is COMlocale,do notnormalize. Screenshotcapturefailedtwice(FrameArrived/windowcapturetimeout);textstateavailablebutGoToelement315notincache;dialogescaped,ownedpreviewclosed,sourceunchanged. No UI PASS. Can retry afterdesktopcaptureoperational; no needstopindependentwork.",
+    "Continue original fullscope without narrowing: ASDfirstthenCDP,N/M/T/NMT/Q/NMTQallLoadPaths/Auto/All6,arbitrarygeometryandminimalboundarydefaultqualification,universalreinforcement/BsplinesConfig,productionsteelgain<=1percent,actualdiagrams/results/CAD/statuses,preserveflatNM/cracks/stability,primaryliterature/experiments/independent/solidcontrols,wholeworkflow10starget,source/build/layout/mainbook/dump synchronizeddelivery,separatelyauthorizedfullacceptance. Q225fullmaterialcompletionstillunproven. NumFail/timeouts are not physicalfailure. Goal staysactive;pauseonlynewexplicituserrequest."
   ],
   "next_checks": [
     "Control material-history step accuracy before the torsion peak; strict lambda tolerance retained",
@@ -76615,7 +76594,7 @@
     "trusted_nominal_step_not_adopted_as_default": true,
     "whole_goal_completed": false
   },
-  "previous_goal_turn_classification": "progress",
+  "previous_goal_turn_classification": "no progress: conceptual answer and read-only verification only",
   "previous_goal_turn_evidence": "2dc45ab pushed;246 native accepted states and two independent roots verified; publicbookunchanged; new strict-from-original native probe stops with optimizer success but fails force criterion; directed VBA same-point comparison prepared",
   "principal_radius_archive": {
     "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/PrincipalRadius/Files.json",
@@ -76947,7 +76926,7 @@
   "production_kernel_live": {
     "all_workers_terminal": true,
     "no_production_adoption": true,
-    "phase": "COLD_PARITY_VERIFIED_POLICY_CODE_COMPILED_SHEET_PENDING"
+    "phase": "CONFIG_PRIVATE_SHEET_AND_READER_BATCH_VERIFIED_AUTO_Q_INCOMPLETE"
   },
   "public_book_unchanged": true,
   "quadrature_followup_archive": {
@@ -86503,5 +86482,380 @@
       "unique_payloads": 1051
     }
   },
-  "whole_goal_completed": false
+  "whole_goal_completed": false,
+  "workbook_numerics_archive": {
+    "SHA256": "C729CA244376A8FE299DA27B5F0E758D9E51DC6445F6A6AB857B5712DAB1E5CD",
+    "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/WorkbookNumerics/Files.json"
+  },
+  "workbook_numerics_checkpoint": {
+    "NMT_dense_material_replay": {
+      "accepted_states": 20,
+      "all3stations_checked": true,
+      "all60_equations_and6forces_primary_verified": true,
+      "capacity_confirmed": false,
+      "concrete_points": 377,
+      "dense_boundary_points342_verified": true,
+      "force_points": 35,
+      "last_saved_lambda": 5.190843361591592,
+      "maximum_compression_history_utilization": 0.9925673532667293,
+      "maximum_equilibrium_error_MPa": 0.008477877563855802,
+      "maximum_saved_lambda": 5.190843361591592,
+      "maximum_steel_utilization": 0.15947208455430256,
+      "no_new_capacity_search": true,
+      "no_physical_upper_or_peak_confirmed": true,
+      "source_concrete_points": 99,
+      "steel_points": 20,
+      "unchanged_force_grid_and_steel_operators_verified": true,
+      "whole_goal_completed": false
+    },
+    "NMT_relative_capacity_difference_percent": -0.21680664338449285,
+    "NMT_variant_parity": {
+      "MainCapacity.Operators.csv": true,
+      "MainCapacityHistory.bin": true,
+      "MaterialLimit.bin": true,
+      "capacity_values_except_elapsed_exact": true
+    },
+    "Qx_automatic_first_peak_not_qualified": true,
+    "actual_reader_batch_checks": 30,
+    "actual_validation_engine_accepts_Yes_No_rejects_both_joined_and_unknown": true,
+    "all_numerical_workers_sequential": true,
+    "all_started_workers_terminal": true,
+    "archive_roots": [
+      "Gate1689ASDWorkbookPolicySheet_20261129",
+      "Gate1690ASDWorkbookNumerics_20261129",
+      "Gate1691ASDWorkbookNumerics_20261129",
+      "Gate1692ASDWorkbookNumericsAddress_20261129",
+      "Gate1693ASDWorkbookNumericsAddress_20261129",
+      "Gate1694ASDWorkbookAutomatic_20261129",
+      "Verify1695ASDWorkbookAutomaticNMT_20261129",
+      "Gate1696ASDWorkbookAutomaticTarget_20261129"
+    ],
+    "automatic_trials": [
+      {
+        "cases": [
+          {
+            "Case": "NMTFull",
+            "HarnessFailure": null,
+            "HarnessSeconds": 20.4198649,
+            "Kind": "AutomaticCapacity",
+            "MaximumSeconds": 240,
+            "OwnExcelAbsent": true,
+            "Status": "OK",
+            "automatic_attempts": [
+              {
+                "attempt": "AutomaticAttempt001",
+                "first_lambda": 0.25,
+                "force_points": 25,
+                "last_lambda": 5.202121907483978,
+                "maximum_lambda": 5.202121907483978,
+                "path": "MainCapacityHistory.bin",
+                "prefix_key": "67EE3EA7A9F72AA461578AE699AFF6B46EF86448F2A1AD6A24D6517010E26986",
+                "sha256": "33DD06AFFDABFAF178A72B3742FE6B98A508206E81F9C27C23C22313A91457D0",
+                "states": 20
+              },
+              {
+                "attempt": "AutomaticAttempt002",
+                "first_lambda": 0.25,
+                "force_points": 35,
+                "last_lambda": 5.190843361591592,
+                "maximum_lambda": 5.190843361591592,
+                "path": "MainCapacityHistory.bin",
+                "prefix_key": "47F2E04EA174B3A4E3F7EB80C8B628954B48DE2D8CC56D2739C879D4F86C7493",
+                "sha256": "4D9ABCEFA1CED87E451F3A0830093704A15E0A57462E46799D8F21999874F6E3",
+                "states": 20
+              }
+            ],
+            "capacity_lambda": 5.190843361591592,
+            "has_ultimate": true,
+            "macro_seconds": 9.1953125,
+            "solver_seconds": 8.8671875
+          },
+          {
+            "Case": "QxFirstPeak",
+            "HarnessFailure": null,
+            "HarnessSeconds": 120.5674172,
+            "Kind": "AutomaticCapacity",
+            "MaximumSeconds": 120,
+            "OwnExcelAbsent": true,
+            "Status": "TIMEOUT",
+            "automatic_attempts": [
+              {
+                "attempt": "AutomaticAttempt001",
+                "first_lambda": 0.25,
+                "force_points": 25,
+                "last_lambda": 2.8826924631313613,
+                "maximum_lambda": 2.8826924631313613,
+                "path": "MainCapacityHistory.bin",
+                "prefix_key": "38600F5E80555E8522D6287EB9ACDB3BDE5B819AA9E5E1F3C1D0CA6E9F28E46D",
+                "sha256": "7C2B0295160361A3D616CE7DC155F24576681B2AA499C31AF9F89A3FB99ED93D",
+                "states": 10
+              },
+              {
+                "attempt": "AutomaticAttempt002",
+                "first_lambda": 0.25,
+                "force_points": 208,
+                "last_lambda": 2.9341282818120837,
+                "maximum_lambda": 2.9341282818120837,
+                "path": "MainCapacityHistory.bin",
+                "prefix_key": "4238029DD190457557FFB8563311E5F325B5DBBC5C54ED60CC06AEA6DBCCD61A",
+                "sha256": "9F68D5175685DEC5C5DF6A82711FB415F03C7AED8CF1BD02FB1BD9D69B4DFE71",
+                "states": 10
+              },
+              {
+                "attempt": "AutomaticAttempt003",
+                "first_lambda": 0.25,
+                "force_points": 344,
+                "last_lambda": 3.4278211020952023,
+                "maximum_lambda": 3.4278211020952023,
+                "path": "MainCapacityHistory.bin",
+                "prefix_key": "E856F55E5D57AF1791CA9232B0A5B94C4732EECDEADE9DA11F0F6E0B8A2B2A66",
+                "sha256": "EAE6F8B712D4FE509F1006D59CE92166A8449D69EC6BDB9AC6082D3492CDF31B",
+                "states": 14
+              }
+            ]
+          }
+        ],
+        "root": "Gate1694ASDWorkbookAutomatic_20261129",
+        "source_proof": {
+          "actual_components": 276,
+          "all_other_working_code_unchanged": true,
+          "changed_components": [
+            "CCoupledAutoProgressTest",
+            "CCoupledMaterialProgressTest",
+            "modTestASDFixtureOperators",
+            "modTestSelectableMaterialCore"
+          ],
+          "functional_tests_not_yet_run": true,
+          "imported_sources_verified": true,
+          "native_dropdown_UI_still_pending": true,
+          "protected_case_only_components": [
+            "CCalculationSnapshotStore"
+          ],
+          "protected_components": 272,
+          "saved_book_sha256": "4CB0423D20CB9530D7918165BC8916E33D347226E2CEEF6FECB962DEBFB493A6",
+          "whole_goal_completed": false
+        }
+      },
+      {
+        "cases": [
+          {
+            "Case": "NMTFull",
+            "HarnessFailure": null,
+            "HarnessSeconds": 20.8312638,
+            "Kind": "AutomaticCapacity",
+            "MaximumSeconds": 240,
+            "OwnExcelAbsent": true,
+            "Status": "OK",
+            "automatic_attempts": [
+              {
+                "attempt": "AutomaticAttempt001",
+                "first_lambda": 0.25,
+                "force_points": 25,
+                "last_lambda": 5.202121907483978,
+                "maximum_lambda": 5.202121907483978,
+                "path": "MainCapacityHistory.bin",
+                "prefix_key": "67EE3EA7A9F72AA461578AE699AFF6B46EF86448F2A1AD6A24D6517010E26986",
+                "sha256": "33DD06AFFDABFAF178A72B3742FE6B98A508206E81F9C27C23C22313A91457D0",
+                "states": 20
+              },
+              {
+                "attempt": "AutomaticAttempt002",
+                "first_lambda": 0.25,
+                "force_points": 35,
+                "last_lambda": 5.190843361591592,
+                "maximum_lambda": 5.190843361591592,
+                "path": "MainCapacityHistory.bin",
+                "prefix_key": "47F2E04EA174B3A4E3F7EB80C8B628954B48DE2D8CC56D2739C879D4F86C7493",
+                "sha256": "4D9ABCEFA1CED87E451F3A0830093704A15E0A57462E46799D8F21999874F6E3",
+                "states": 20
+              }
+            ],
+            "capacity_lambda": 5.190843361591592,
+            "has_ultimate": true,
+            "macro_seconds": 9.046875,
+            "solver_seconds": 8.7734375
+          },
+          {
+            "Case": "QxFirstPeak",
+            "HarnessFailure": null,
+            "HarnessSeconds": 120.6242199,
+            "Kind": "AutomaticCapacity",
+            "MaximumSeconds": 120,
+            "OwnExcelAbsent": true,
+            "Status": "TIMEOUT",
+            "automatic_attempts": [
+              {
+                "attempt": "AutomaticAttempt001",
+                "first_lambda": 0.25,
+                "force_points": 25,
+                "last_lambda": 2.8826924631313613,
+                "maximum_lambda": 2.8826924631313613,
+                "path": "MainCapacityHistory.bin",
+                "prefix_key": "38600F5E80555E8522D6287EB9ACDB3BDE5B819AA9E5E1F3C1D0CA6E9F28E46D",
+                "sha256": "7C2B0295160361A3D616CE7DC155F24576681B2AA499C31AF9F89A3FB99ED93D",
+                "states": 10
+              },
+              {
+                "attempt": "AutomaticAttempt002",
+                "first_lambda": 0.25,
+                "force_points": 208,
+                "last_lambda": 2.9341282818120837,
+                "maximum_lambda": 2.9341282818120837,
+                "path": "MainCapacityHistory.bin",
+                "prefix_key": "4238029DD190457557FFB8563311E5F325B5DBBC5C54ED60CC06AEA6DBCCD61A",
+                "sha256": "9F68D5175685DEC5C5DF6A82711FB415F03C7AED8CF1BD02FB1BD9D69B4DFE71",
+                "states": 10
+              },
+              {
+                "attempt": "AutomaticAttempt003",
+                "first_lambda": 0.25,
+                "force_points": 240,
+                "last_lambda": 3.276067123013426,
+                "maximum_lambda": 3.276067123013426,
+                "path": "MainCapacityHistory.bin",
+                "prefix_key": "249027B26CFB14144F7956CC532B4686F14A6B8EC9D9DFDE076432B2CA0DBE1B",
+                "sha256": "9C189A7E7FAA90B5B8E18A111F178E89719E6C1FC9A3F6E9273ADF515C52242A",
+                "states": 15
+              },
+              {
+                "attempt": "AutomaticAttempt004",
+                "first_lambda": 0.25,
+                "force_points": 578,
+                "last_lambda": 0.5,
+                "maximum_lambda": 0.5,
+                "path": "MainCapacityHistory.bin",
+                "prefix_key": "93A1D6013E2DCECC5723DA645E5DA47510658D99701D574EB0422CEEA0D445FD",
+                "sha256": "C0638C4C0B897FFE6C1B0E52C820CF086FA5007AAC39A46F1E15CAAF8F1C30F9",
+                "states": 2
+              }
+            ]
+          }
+        ],
+        "root": "Gate1696ASDWorkbookAutomaticTarget_20261129",
+        "source_proof": {
+          "actual_components": 276,
+          "all_other_working_code_unchanged": true,
+          "changed_components": [
+            "CCoupledSectionAnalysis"
+          ],
+          "functional_tests_not_yet_run": true,
+          "imported_sources_verified": true,
+          "native_dropdown_UI_still_pending": true,
+          "protected_case_only_components": [],
+          "protected_components": 275,
+          "saved_book_sha256": "95B2B60C09896BF81252299DF8C0EF8BA2F77DBA8E5EE16936AAFF766B9BDE19",
+          "whole_goal_completed": false
+        }
+      }
+    ],
+    "current_goal_turn_classification": "progress",
+    "functional_outcome": {
+      "Failure": null,
+      "HarnessSeconds": 13.8793103,
+      "NoFullProductAcceptance": true,
+      "OwnExcelAbsent": true,
+      "Passed": true,
+      "Stage": "TERMINAL",
+      "Timeout": false
+    },
+    "native_UI_incomplete": {
+      "DialogClosedByEscape": true,
+      "LayoutCaptured": true,
+      "NativeDropdownAccepted": false,
+      "NoSourceBookSave": true,
+      "Reason": "Screenshot capture failed twice: FrameArrived timed out; window capture timed out. Text state available, but native Go To input element315 unavailable in cached app state. No item selection or rejection verified.",
+      "UTC": "2026-11-29T15:49:33.8084734Z"
+    },
+    "native_UI_individual_items_selection_and_rejection_NOT_verified": true,
+    "no_full_product_acceptance": true,
+    "previous_checkpoint_commit": "b1244c6",
+    "previous_goal_turn_classification": "no progress: conceptual answer and read-only verification only",
+    "production_source_build_layout_book_dump_delivery_pending": true,
+    "public_SHA256": {
+      "workbook/output/RC_Section_NDM.xlsm": "1E6443C2CFDD0058FE5EA559D1D45A8E94CC5199A3ADE69149A06CD4265D8559",
+      "workbook/output/VBA_All_Code.txt": "00A1EA20420C1D01CFADB2CB9C090C1D5FC2F00239109987C0DCD5FBF63827A2"
+    },
+    "repeat_planning_target_variant_not_adopted": true,
+    "sheet_native_edit": {
+      "ExistingFormulasAndConstantValuesPreserved": [
+        {
+          "Address": "$A$1:$EF$260",
+          "SHA256": "C726B90DBB14D16F0B2C5038A511BFFEB322B7A7C4802435C8FA9C2C404DFAA9",
+          "Sheet": "Config"
+        },
+        {
+          "Address": "$A$2:$K$173",
+          "SHA256": "89CF5A56C2B34EDB5CD632D3C6A7C4C6C1CB6B0401923935F04A11F3A5625D1F",
+          "Sheet": "Сечения"
+        },
+        {
+          "Address": "$A$1:$F$1906",
+          "SHA256": "1CBD203F80CD50029F2AC85068F458310CB25DE9D3F4C386725D7D57C41AF6BE",
+          "Sheet": "Справка"
+        },
+        {
+          "Address": "$A$1:$BT$98",
+          "SHA256": "7746EE93EA64C5F645BC893BD68BB4C07C11AC3CAFE1B29CEB04B0F23D25B74A",
+          "Sheet": "Расчет"
+        },
+        {
+          "Address": "$A$1:$DT$156",
+          "SHA256": "68CA03AB708180FAF90383EDE4EB3BDC6FE12654E854163FC965EE600BED04F8",
+          "Sheet": "Results"
+        }
+      ],
+      "FunctionalPolicyNotYetVerified": true,
+      "GuideFirst": 1908,
+      "GuideLast": 1919,
+      "NativeItemDisplayAndSelectionNotYetVerified": true,
+      "NewValues": [
+        {
+          "Address": "$B$157",
+          "Help": "'Справка'!A1909",
+          "Key": "Coupled.BoundaryPointTarget",
+          "Value": 64
+        },
+        {
+          "Address": "$B$158",
+          "Help": "'Справка'!A1912",
+          "Key": "Capacity.StopAfterFirstPeak",
+          "Value": "No"
+        },
+        {
+          "Address": "$B$159",
+          "Help": "'Справка'!A1915",
+          "Key": "Capacity.PeakDropPercent",
+          "Value": 5
+        },
+        {
+          "Address": "$B$160",
+          "Help": "'Справка'!A1917",
+          "Key": "Capacity.CoupledRelativeTolerancePercent",
+          "Value": 2
+        }
+      ],
+      "SavedAndReopened": true,
+      "SystemSettings": "$A$3:$E$160",
+      "VBAComparisonPending": true,
+      "ValidationFormula": "Yes;No"
+    },
+    "sheet_proof": {
+      "VBA_binary_before_and_after": [
+        "03145E3D638D146B01D48224376AC18124F303B130E36B6DB2619C6A7319A194",
+        "38A20820001869EB9CD37AF465AA6C1EDE69662CB0092621809639936DE4FD1F"
+      ],
+      "actual_components": 271,
+      "all271_VBA_sources_byte_exact_to_compiled_parent": true,
+      "existing_values_and_formulas_all_five_sheets_preserved": true,
+      "four_settings_and_own_help_links_saved_and_reopened": true,
+      "functional_policy_pending": true,
+      "native_items_selection_and_validation_pending": true,
+      "no_production_adoption": true,
+      "raw_ValidationFormula1": "Yes;No",
+      "same_guide_and_catalog_in_full_builder": true,
+      "saved_book_sha256": "2B8129CCD53A9A19010F27C34CC2FD5170591957C1319E509E46C37460E54E34",
+      "whole_goal_completed": false
+    },
+    "whole_goal_completed": false
+  }
 }
