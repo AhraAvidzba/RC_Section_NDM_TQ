@@ -65,3 +65,5 @@ docs/reports/evidence/Coupled6DASDPhysicalDirections_2026-11-27/** -text whitesp
 # Пустая контекстная строка unified diff содержит обязательный префикс-пробел.
 /docs/reports/evidence/Coupled6DQuadrature_2026-11-28/HistoryIntegrand/CandidateFixes.patch -text whitespace=-blank-at-eol,cr-at-eol
 /docs/reports/evidence/Coupled6DQuadrature_2026-11-28/LateSteelVBA/CandidateFixes.patch -text whitespace=-blank-at-eol,cr-at-eol
+/docs/reports/evidence/Coupled6DQuadrature_2026-11-28/TrustForceGate/CandidateFixes.patch -text whitespace=-blank-at-eol,cr-at-eol
+/literature/Coupled6D/NumericalControl/SciPyTrustGate20261129/** -text whitespace=-blank-at-eol,cr-at-eol

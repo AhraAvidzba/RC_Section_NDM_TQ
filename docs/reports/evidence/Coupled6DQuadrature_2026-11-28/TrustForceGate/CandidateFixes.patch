@@ -1,0 +1,452 @@
+--- a/CCoupledHybridSolver
++++ b/CCoupledHybridSolver
+@@ -0,0 +1,3 @@
++private mtrustaccepted as boolean
++
++
+@@ -453 +456 @@
+-        optional byval initialradius as double = 1#) as boolean
++        optional byval initialradius as double = 1#, optional byval acceptance as icoupledequationacceptance = nothing) as boolean
+@@ -456 +459 @@
+-    marithmeticdiagnostic = vbnullstring
++    marithmeticdiagnostic = vbnullstring: mtrustaccepted = false
+@@ -467,0 +471 @@
++    recordtrustacceptance acceptance, x, residual
+@@ -475 +479 @@
+-        if mbestnorm <= residualtolerance then mstopcode = 1: exit do
++        if trustconverged(acceptance, residualtolerance) then mstopcode = 1: exit do
+@@ -489 +493 @@
+-        if mbestnorm <= residualtolerance then mstopcode = 1: exit do
++        if trustconverged(acceptance, residualtolerance) then mstopcode = 1: exit do
+@@ -523,0 +528 @@
++                recordtrustacceptance acceptance, trial, nextresidual
+@@ -543 +548 @@
+-            if mbestnorm <= residualtolerance then mstopcode = 1: exit do
++            if trustconverged(acceptance, residualtolerance) then mstopcode = 1: exit do
+@@ -551 +556 @@
+-    if mhasbest then solution = mbest: trysolveleastsquarestrust = (mbestnorm <= residualtolerance)
++    if mhasbest then solution = mbest: trysolveleastsquarestrust = trustconverged(acceptance, residualtolerance)
+@@ -559 +564,22 @@
+-end function+end function
++
++
++
++
++' проверяет остановку доверительного решения: полная приёмка вызывающей модели заменяет внутреннюю норму, если она задана явно.
++private function trustconverged(byval acceptance as icoupledequationacceptance, byval residualtolerance as double) as boolean
++    if acceptance is nothing then
++        trustconverged = mhasbest and mbestnorm <= residualtolerance
++    else
++        trustconverged = mtrustaccepted
++    end if
++end function
++
++' проверяет уже вычисленную точку без нового чтения функции; полностью принятой точке отдаётся приоритет перед меньшей внутренней нормой.
++private sub recordtrustacceptance(byval acceptance as icoupledequationacceptance, byref coordinates() as double, byref residual() as double)
++    if acceptance is nothing then exit sub
++    if not acceptance.isconverged(coordinates) then exit sub
++    dim norm as double, index as long
++    for index = 1 to ubound(residual): norm = geommax(norm, abs(residual(index))): next index
++    mtrustaccepted = true: mhasbest = true: mbest = coordinates: mbestresidual = residual: mbestnorm = norm
++end sub--- a/CCoupledNewtonSolver
++++ b/CCoupledNewtonSolver
+@@ -8,0 +9,6 @@
++implements icoupledequationacceptance
++
++private mhybridabsolutetolerance as double, mhybridrelativetolerance as double
++
++private mtesthybridgatecapture as boolean, mtesthybridgaterecords as collection
++
+@@ -1397,0 +1404,2 @@
++        mhybridabsolutetolerance = absolutetolerance: mhybridrelativetolerance = relativetolerance
++        dim acceptance as icoupledequationacceptance: set acceptance = me
+@@ -1399 +1407 @@
+-            hybridtolerance, solution, relativedifferencestep:=0#, initialradius:=0.2) ' управляющее уравнение сохраняется в полной системе; его фактическая невязка проверяется при публикации поля.
++            hybridtolerance, solution, relativedifferencestep:=0#, initialradius:=1#, acceptance:=acceptance) ' управляющее уравнение сохраняется в полной системе; его фактическая невязка проверяется при публикации поля.
+@@ -1432 +1440,3 @@
+-    if equilibriumnorm(load, field) > tolerance or not gaugesverified(tolerance) or unresolved then
++    dim testgatenorm as double: testgatenorm = equilibriumnorm(load, field)
++    testrememberhybridgate hybrid, field, load, lambda, hybridtolerance, tolerance, testgatenorm
++    if testgatenorm > tolerance or not gaugesverified(tolerance) or unresolved then
+@@ -4288 +4298,77 @@
+-end sub+end sub
++
++
++
++
++
++
++
++
++
++
++
++
++' -------------------- для тестов --------------------
++' считывает фактические явные ограничения трёх пробных станций без изменения материальной истории или критерия.
++friend sub testspatialmaterialutilization(byref material as double, byref steel as double, byref criticalpoint as long, byref criticalkind as long)
++    requirecandidate
++    dim station as long, response as ccoupledreinforcedresponse
++    material = 0#: steel = 0#: criticalpoint = 0: criticalkind = 0
++    for station = -1 to 1
++        select case station
++            case -1: set response = mminusresponse
++            case 0: set response = mresponse
++            case 1: set response = mplusresponse
++        end select
++        if response.trialmaterialutilization > material then
++            material = response.trialmaterialutilization: criticalpoint = response.trialmaterialpoint: criticalkind = clng(response.trialmaterialkind)
++        end if
++        steel = geommax(steel, response.trialsteelutilization)
++    next station
++end sub
++
++
++
++
++' -------------------- для тестов --------------------
++' включает накопление независимых копий лучших полей гибридного резерва для одной замороженной пробы.
++friend sub testbeginhybridgatecapture()
++    mtesthybridgatecapture = true: set mtesthybridgaterecords = new collection
++end sub
++
++' -------------------- для тестов --------------------
++' возвращает копии диагностических пакетов; материал и численные координаты решателя не изменяются.
++friend function testcopyhybridgaterecords() as collection
++    dim result as new collection, item as variant
++    if mtesthybridgaterecords is nothing then err.raise 5, "TestCopyHybridGateRecords", "Захват гибридной пробы не был включён."
++    for each item in mtesthybridgaterecords: result.add item: next item
++    set testcopyhybridgaterecords = result
++end function
++
++' -------------------- для тестов --------------------
++' сохраняет уже вычисленную лучшую пробу до восстановления отказа, без новых вызовов материала или принятия истории.
++private sub testrememberhybridgate(byval hybrid as ccoupledhybridsolver, byref field() as double, byref load() as double, _
++        byval lambda as double, byval hybridtolerance as double, byval physicaltolerance as double, byval physicalnorm as double)
++    if not mtesthybridgatecapture then exit sub
++    dim gauge as double, degree as long
++    for degree = mgaugestart to mdegreecount: gauge = geommax(gauge, abs(mresidual(degree)) * mreferencemodulus): next degree
++    dim item(0 to 4) as variant
++    item(0) = array(lambda, hybrid.bestresidual, hybridtolerance, physicaltolerance, physicalnorm, _
++        msection.resultantresidualnorm(mtrialresultants, load), abs(controlresidual(field)), gauge, macceptedrevision, _
++        hybrid.stopcode, hybrid.steps, hybrid.functioncalls)
++    item(1) = field: item(2) = mresidual: item(3) = mtrialresultants: item(4) = load
++    mtesthybridgaterecords.add item
++end sub
++
++
++
++
++' проверяет все уравнения, шесть усилий, управляющую меру и связи непосредственно по последнему читающему отклику этой точки.
++' чтение поля не пересчитывает и не принимает материалы; текущий допуск использует фактически найденную нагрузку.
++private function icoupledequationacceptance_isconverged(byref coordinates() as double) as boolean
++    dim field() as double, lambda as double, load(1 to component_count) as double, component as long
++    readequationfield coordinates, field, lambda
++    for component = 1 to component_count: load(component) = mbaseload(component) + lambda * mloaddirection(component): next component
++    dim tolerance as double: tolerance = equilibriumtolerance(mhybridabsolutetolerance, mhybridrelativetolerance)
++    icoupledequationacceptance_isconverged = (equilibriumnorm(load, field) <= tolerance and gaugesverified(tolerance))
++end function--- a/ICoupledEquationAcceptance
++++ b/ICoupledEquationAcceptance
+@@ -0,0 +1,10 @@
++' ==========================================================================
++' полная приёмка уже вычисленной точки нелинейной системы
++' ==========================================================================
++' вызывается сразу после успешного tryevaluate с теми же координатами.
++' использует сохранённый отклик этой точки без повторного расчёта или
++' принятия материалов; критерий может включать отдельные силовые балансы.
++
++' проверяет полную приёмку текущего вычисленного отклика в его исходных допусках.
++public function isconverged(byref coordinates() as double) as boolean
++end function--- a/modTestSelectableMaterialCore
++++ b/modTestSelectableMaterialCore
+@@ -764 +764,290 @@
+-end sub+end sub
++
++
++
++
++' -------------------- для тестов --------------------
++' сравнивает поиск и приём известного поля одной поздней цели от точного принятого префикса, без принятия новых материальных состояний.
++public function testrunlatesteelcontrolledpoint(byval folder as string) as string
++    on error goto failed
++    dim section as csectionmodel, layout as ctransverserebarlayout, analysis as ccoupledsectionanalysis, spec as cmaterialmodelspec
++    dim automatic as boolean, preparationseconds as double
++    testcreatemainfixture folder, section, layout, analysis, spec, preparationseconds, automatic
++    dim solver as ccouplednewtonsolver, response as ccoupledreinforcedresponse, operators as ccoupledelasticstate
++    analysis.testpreparedfrozensolver spec, solver, response, operators
++    if operators.degreecount <> 60 or operators.concretepointcount <> 442 then err.raise 5, , "Не совпала дискретизация поздней пробы."
++    testwritehardpreparedoperators operators, folder & "\Native\FrozenOperators.csv"
++    dim handle as integer, magic as string * 16, header() as double, offset() as double, direction() as double, size() as double
++    dim info() as double, field() as double, history as new collection, index as long
++    handle = freefile: open folder & "\Input\SelectedHistory.bin" for binary access read as #handle: get #handle, , magic
++    if magic <> "NDMMAINHIST00003" then err.raise 5, , "Не совпал формат принятой истории."
++    testreadfrozenvector handle, header: testreadfrozenvector handle, offset: testreadfrozenvector handle, direction: testreadfrozenvector handle, size
++    for index = 1 to clng(size(1))
++        testreadfrozenvector handle, info: testreadfrozenvector handle, field
++        if ubound(info) <> 2 or info(1) <> 1# or ubound(field) <> 60 then err.raise 5, , "Повреждено поле принятой истории."
++        history.add field
++    next index
++    close #handle: handle = 0
++    dim request() as double, projection() as double, seedfield() as double, knownfield() as double, knownfactor() as double
++    handle = freefile: open folder & "\Input\LatePointRequest.bin" for binary access read as #handle
++    testreadfrozenvector handle, request: testreadfrozenvector handle, projection: testreadfrozenvector handle, seedfield
++    testreadfrozenvector handle, knownfield: testreadfrozenvector handle, knownfactor: close #handle: handle = 0
++    if ubound(request) <> 5 or ubound(projection) <> 60 or ubound(seedfield) <> 60 or ubound(knownfield) <> 60 then err.raise 5, , "Повреждены данные поздней цели."
++    dim mode as long, prefix as long, tolerancescale as double, target as double, seedlambda as double
++    mode = clng(request(1)): prefix = clng(request(2)): tolerancescale = request(3): target = request(4): seedlambda = request(5)
++    if (mode <> 0 and mode <> 2) or prefix < 1 or prefix > history.count or tolerancescale <= 0# or tolerancescale > 1# then err.raise 5, , "Неприменимая поздняя цель."
++    if not solver.replayacceptedfields(history, prefix) then err.raise 5, , "Не восстановлена точная принятая история поздней пробы."
++    dim revision as long: revision = solver.acceptedrevision
++    testcapturelatepointlinearization solver, folder, seedfield, request(5), knownfield, knownfactor(1), prefix, revision
++    dim seed as variant: seed = seedfield
++    if mode = 2 then seed = knownfield: seedlambda = knownfactor(1)
++    dim settings() as double: settings = testreadphysicalsettings(folder)
++    dim solved as boolean, lambda as double, actual() as double, started as double, elapsed as double, meta as cresultmeta
++    testsavefrozentext folder & "\Native\FrozenProgress.txt", "BEGIN_LATE_CONTROLLED_POINT"
++    started = timer
++    solved = solver.trydeformationstep(offset, direction, projection, target, seedlambda, lambda, tolerancescale * header(7), tolerancescale * header(8), clng(settings(4)), _
++        initialfield:=seed, allowsmallcorrection:=true, allowhybridrecovery:=true, conditionhybridrecovery:=true)
++    elapsed = testelapsedseconds(started): set meta = solver.resultmeta
++    if solver.acceptedrevision <> revision then err.raise 5, , "Поздняя проба изменила принятую историю."
++    field = seed: redim actual(1 to 6)
++    if solved then solver.copytrial field, actual
++    handle = freefile: open folder & "\Native\FrozenShoulder.bin" for binary access write as #handle
++    magic = "NDMFRZQX00000001": put #handle, , magic
++    testwritevector handle, array(mode, abs(clng(solved)), 0#, preparationseconds, 0#, elapsed, target, prefix, lambda, revision, solver.acceptedrevision)
++    testwritevector handle, field: testwritevector handle, actual: testwritevector handle, projection: testwritevector handle, offset: testwritevector handle, direction
++    close #handle: handle = 0
++    testrunlatesteelcontrolledpoint = "FrozenShoulder: solved=" & cstr(solved) & "; coarse=False; lambda=" & cstr(lambda) & _
++        "; coarseSeconds=0; strictSeconds=" & cstr(elapsed) & vbcrlf & meta.resultcomment & " | " & meta.diagnosticdetails
++    testsavefrozentext folder & "\Native\FrozenShoulder.txt", testrunlatesteelcontrolledpoint
++    exit function
++failed:
++    dim reason as string: reason = err.source & " " & err.description
++    on error resume next
++    if handle <> 0 then close #handle
++    testsavefrozentext folder & "\Native\FrozenFailure.txt", reason
++    on error goto 0
++    err.raise 5, "TestRunLateSteelControlledPoint", reason
++end function
++
++' -------------------- для тестов --------------------
++' читает обе рабочие касательные в двух полях одной принятой истории; управляющее уравнение восстанавливается отдельно из запроса.
++private sub testcapturelatepointlinearization(byval solver as ccouplednewtonsolver, byval folder as string, _
++        byref seed() as double, byval seedlambda as double, byref known() as double, byval knownlambda as double, _
++        byval prefix as long, byval revision as long)
++    dim handle as integer: handle = freefile
++    open folder & "\Native\LateLinearization.bin" for binary access write as #handle
++    dim magic as string * 16: magic = "NDMLATEJAC000001": put #handle, , magic
++    testwritevector handle, array(2#, 60#, prefix, revision)
++    dim point as long, field() as double, factor as double, residual() as double, matrix() as double
++    for point = 1 to 2
++        if point = 1 then field = seed: factor = seedlambda else field = known: factor = knownlambda
++        testwritevector handle, array(point, factor): testwritevector handle, field
++        if not solver.testequilibriumlinearization(field, true, false, residual, matrix) then err.raise 5, , "Не получена касательная фиксированного поля."
++        testwritevector handle, residual: testwritelatepointmatrix handle, matrix
++        if not solver.testequilibriumlinearization(field, true, true, residual, matrix) then err.raise 5, , "Не получена полная пространственная касательная."
++        testwritevector handle, residual: testwritelatepointmatrix handle, matrix
++        if solver.acceptedrevision <> revision then err.raise 5, , "Чтение касательной изменило принятую историю."
++    next point
++    close #handle
++end sub
++
++' -------------------- для тестов --------------------
++' сохраняет матрицу по строкам, учитывая рабочий порядок индексов vba: столбец, строка.
++private sub testwritelatepointmatrix(byval handle as integer, byref values() as double)
++    dim size as long, row as long, column as long, value as double: size = ubound(values, 1) * ubound(values, 2)
++    put #handle, , size
++    for row = 1 to ubound(values, 2)
++        for column = 1 to ubound(values, 1): value = values(column, row): put #handle, , value: next column
++    next row
++end sub
++
++
++
++
++' -------------------- для тестов --------------------
++' продолжает фиксированную стальную меру только из двух прошлых принятых полей; все пробы используют рабочий решатель, три станции и исходные допуски.
++public function testrunlatesteelpath(byval folder as string) as string
++    on error goto failed
++    dim section as csectionmodel, layout as ctransverserebarlayout, analysis as ccoupledsectionanalysis, spec as cmaterialmodelspec
++    dim automatic as boolean, preparationseconds as double
++    testcreatemainfixture folder, section, layout, analysis, spec, preparationseconds, automatic
++    dim solver as ccouplednewtonsolver, response as ccoupledreinforcedresponse, operators as ccoupledelasticstate
++    analysis.testpreparedfrozensolver spec, solver, response, operators
++    if operators.degreecount <> 60 or operators.concretepointcount <> 442 then err.raise 5, , "Не совпала дискретизация позднего пути."
++    testwritehardpreparedoperators operators, folder & "\Native\MainCapacity.Operators.csv"
++    dim handle as integer, magic as string * 16, header() as double, offset() as double, direction() as double, size() as double
++    dim info() as double, field() as double, history as new collection, factors as new collection, index as long
++    handle = freefile: open folder & "\Input\SelectedHistory.bin" for binary access read as #handle: get #handle, , magic
++    if magic <> "NDMMAINHIST00003" then err.raise 5, , "Не совпал формат принятой истории."
++    testreadfrozenvector handle, header: testreadfrozenvector handle, offset: testreadfrozenvector handle, direction: testreadfrozenvector handle, size
++    for index = 1 to clng(size(1))
++        testreadfrozenvector handle, info: testreadfrozenvector handle, field
++        if ubound(info) <> 2 or info(1) <> 1# or ubound(field) <> 60 then err.raise 5, , "Повреждено поле принятого пути."
++        history.add field: factors.add info(2)
++    next index
++    close #handle: handle = 0
++    dim request() as double, projection() as double
++    handle = freefile: open folder & "\Input\LatePathControl.bin" for binary access read as #handle
++    testreadfrozenvector handle, request: testreadfrozenvector handle, projection: close #handle: handle = 0
++    if ubound(request) <> 5 or request(1) <> history.count or history.count <> 90 or ubound(projection) <> 60 then err.raise 5, , "Не совпал поздний принятый префикс."
++    if request(2) <> 1.25 or request(3) <> 0.25 or request(4) <> 32 or request(5) <> 30 then err.raise 5, , "Не совпал объявленный бюджет позднего пути."
++    if not solver.replayacceptedfields(history, history.count) then err.raise 5, , "Не восстановлена точная история позднего пути."
++    dim previous() as double, accepted() as double, trial() as double, actual() as double, seed() as double, seedvariant as variant
++    dim increment as double, minimum as double, spacing as double, coordinate as double, target as double, ratio as double
++    previous = history(history.count - 1): accepted = history(history.count)
++    increment = request(2) * (testlatepathcoordinate(projection, accepted) - testlatepathcoordinate(projection, previous)): minimum = increment / 64#
++    if increment <= 0# then err.raise 5, , "Стальная мера принятой пары не возрастает."
++    dim attempt as long, degree as long, seedlambda as double, lambda as double, started as double, seconds as double, elapsed as double
++    dim solved as boolean, advances as boolean, signedadvance as double, reference as double, material as double, steel as double
++    dim criticalpoint as long, criticalkind as long, eventfound as boolean, reason as string, revision as long
++    started = timer
++    testsavefrozentext folder & "\Native\LatePathProgress.txt", "BEGIN; prefix=90; no_future_fields=True; maximumAttempts=32; workingToleranceScale=1"
++    testsavelatepathhistory folder, header, offset, direction, history, factors
++    for attempt = 1 to clng(request(4))
++        previous = history(history.count - 1): accepted = history(history.count)
++        spacing = testlatepathcoordinate(projection, accepted) - testlatepathcoordinate(projection, previous)
++        if spacing <= 0# then reason = "Управляющая мера принятой пары не возрастает.": exit for
++        coordinate = testlatepathcoordinate(projection, accepted): target = coordinate + increment: ratio = increment / spacing
++        seed = accepted
++        for degree = 1 to ubound(seed): seed(degree) = accepted(degree) + ratio * (accepted(degree) - previous(degree)): next degree
++        seedlambda = cdbl(factors(factors.count)) + ratio * (cdbl(factors(factors.count)) - cdbl(factors(factors.count - 1)))
++        seedvariant = seed: seconds = timer: revision = solver.acceptedrevision
++        solved = solver.trydeformationstep(offset, direction, projection, target, seedlambda, lambda, header(7), header(8), clng(request(5)), _
++            initialfield:=seedvariant, allowsmallcorrection:=true, allowhybridrecovery:=true, conditionhybridrecovery:=true)
++        seconds = testelapsedseconds(seconds): material = 0#: steel = 0#: criticalpoint = 0: criticalkind = 0: advances = false
++        if solver.acceptedrevision <> revision then err.raise 5, , "Проба изменила принятую историю до проверки."
++        if solved then
++            solver.copytrial trial, actual
++            advances = solver.spatialincrementadvances(previous, accepted, trial, signedadvance, reference)
++            solver.testspatialmaterialutilization material, steel, criticalpoint, criticalkind
++        end if
++        testappendlatepathtext folder, "attempt=" & cstr(attempt) & "; solved=" & cstr(solved) & "; forward=" & cstr(advances) & _
++            "; lambda=" & cstr(lambda) & "; target=" & cstr(target) & "; increment=" & cstr(increment) & "; seconds=" & cstr(seconds) & _
++            "; material=" & cstr(material) & "; steel=" & cstr(steel) & "; " & solver.resultmeta.diagnosticdetails
++        if not solved or not advances or lambda <= 0# then
++            solver.discardstep: increment = increment * 0.5
++            if increment < minimum then reason = "Исчерпано численное уменьшение шага; физический предел не подтверждён.": exit for
++        elseif material > 1# then
++            eventfound = true: reason = "Равновесная правая проба пересекла явное ограничение материала и не принята.": exit for
++        else
++            solver.acceptstep: history.add trial: factors.add lambda
++            testsavelatepathhistory folder, header, offset, direction, history, factors
++            increment = geommin(request(2) * increment, request(3) * abs(testlatepathcoordinate(projection, trial)))
++        end if
++    next attempt
++    if len(reason) = 0 then reason = "Исчерпан объявленный бюджет 32 проб; физический предел не подтверждён."
++    if not eventfound then trial = history(history.count): lambda = cdbl(factors(factors.count)): redim actual(1 to 6)
++    elapsed = testelapsedseconds(started)
++    handle = freefile: open folder & "\Native\LatePathTrial.bin" for binary access write as #handle
++    magic = "NDMLATEPATH00001": put #handle, , magic
++    testwritevector handle, array(abs(clng(eventfound)), history.count, geommin(attempt, request(4)), lambda, target, material, steel, elapsed, criticalpoint, criticalkind, solver.acceptedrevision)
++    testwritevector handle, trial: testwritevector handle, actual: testwritevector handle, projection: testwritevector handle, offset: testwritevector handle, direction
++    close #handle: handle = 0
++    testrunlatesteelpath = "LateSteelPath: event=" & cstr(eventfound) & "; accepted=" & cstr(history.count) & "; seconds=" & cstr(elapsed) & "; " & reason
++    testsavefrozentext folder & "\Native\LatePathResult.txt", testrunlatesteelpath
++    exit function
++failed:
++    dim detail as string: detail = err.source & " " & err.description
++    on error resume next
++    if handle <> 0 then close #handle
++    testsavefrozentext folder & "\Native\LatePathFailure.txt", detail
++    on error goto 0
++    err.raise 5, "TestRunLateSteelPath", detail
++end function
++
++' -------------------- для тестов --------------------
++' вычисляет неизменную линейную меру без округления полей.
++private function testlatepathcoordinate(byref projection() as double, byref field() as double) as double
++    dim degree as long
++    for degree = 1 to ubound(projection): testlatepathcoordinate = testlatepathcoordinate + projection(degree) * field(degree): next degree
++end function
++
++' -------------------- для тестов --------------------
++' сохраняет полный точный принятый путь после каждого принятия; непринятая правая проба в историю не включается.
++private sub testsavelatepathhistory(byval folder as string, byref header() as double, byref offset() as double, byref direction() as double, _
++        byval history as collection, byval factors as collection)
++    dim handle as integer, index as long, field() as double, magic as string * 16: handle = freefile
++    open folder & "\Native\MainCapacityHistory.bin" for binary access write as #handle
++    magic = "NDMMAINHIST00003": put #handle, , magic
++    testwritevector handle, header: testwritevector handle, offset: testwritevector handle, direction: testwritevector handle, array(history.count)
++    for index = 1 to history.count
++        testwritevector handle, array(1#, cdbl(factors(index))): field = history(index): testwritevector handle, field
++    next index
++    close #handle
++end sub
++
++' -------------------- для тестов --------------------
++' дописывает одну фактическую пробу с её временем и диагнозом рабочего решателя.
++private sub testappendlatepathtext(byval folder as string, byval value as string)
++    dim path as string: path = folder & "\Native\LatePathProgress.txt"
++    dim stream as object: set stream = createobject("ADODB.Stream")
++    stream.type = 2: stream.charset = "utf-8": stream.open: stream.loadfromfile path
++    stream.position = stream.size: stream.writetext vbcrlf & value: stream.savetofile path, 2: stream.close
++end sub
++
++
++
++
++' -------------------- для тестов --------------------
++' повторяет одну фактически неудачную цель позднего пути и записывает лучший гибридный остаток до восстановления отказа.
++public function testrunhybridgateprobe(byval folder as string) as string
++    on error goto failed
++    dim section as csectionmodel, layout as ctransverserebarlayout, analysis as ccoupledsectionanalysis, spec as cmaterialmodelspec
++    dim automatic as boolean, preparationseconds as double
++    testcreatemainfixture folder, section, layout, analysis, spec, preparationseconds, automatic
++    dim solver as ccouplednewtonsolver, response as ccoupledreinforcedresponse, operators as ccoupledelasticstate
++    analysis.testpreparedfrozensolver spec, solver, response, operators
++    if operators.degreecount <> 60 or operators.concretepointcount <> 442 then err.raise 5, , "Не совпала дискретизация гибридной пробы."
++    testwritehardpreparedoperators operators, folder & "\Native\FrozenOperators.csv"
++    dim handle as integer, magic as string * 16, header() as double, offset() as double, direction() as double, size() as double
++    dim info() as double, field() as double, history as new collection, index as long
++    handle = freefile: open folder & "\Input\SelectedHistory.bin" for binary access read as #handle: get #handle, , magic
++    if magic <> "NDMMAINHIST00003" then err.raise 5, , "Не совпал формат принятой истории."
++    testreadfrozenvector handle, header: testreadfrozenvector handle, offset: testreadfrozenvector handle, direction: testreadfrozenvector handle, size
++    for index = 1 to clng(size(1))
++        testreadfrozenvector handle, info: testreadfrozenvector handle, field
++        if ubound(info) <> 2 or info(1) <> 1# or ubound(field) <> 60 then err.raise 5, , "Повреждено поле принятого пути."
++        history.add field
++    next index
++    close #handle: handle = 0
++    dim request() as double, projection() as double, seedfield() as double
++    handle = freefile: open folder & "\Input\HybridGateRequest.bin" for binary access read as #handle
++    testreadfrozenvector handle, request: testreadfrozenvector handle, projection: testreadfrozenvector handle, seedfield: close #handle: handle = 0
++    if ubound(request) <> 4 or request(1) <> history.count or history.count < 2 or ubound(projection) <> 60 or ubound(seedfield) <> 60 then err.raise 5, , "Не совпали исходные данные гибридной пробы."
++    if request(4) <> 30 then err.raise 5, , "Не совпал объявленный бюджет гибридной пробы."
++    if not solver.replayacceptedfields(history, history.count) then err.raise 5, , "Не восстановлена точная история гибридной пробы."
++    dim revision as long: revision = solver.acceptedrevision
++    solver.testbeginhybridgatecapture
++    dim seed as variant: seed = seedfield
++    dim solved as boolean, lambda as double, actual() as double, started as double, elapsed as double
++    testsavefrozentext folder & "\Native\FrozenProgress.txt", "BEGIN_HYBRID_GATE_PROBE"
++    started = timer
++    solved = solver.trydeformationstep(offset, direction, projection, request(2), request(3), lambda, header(7), header(8), clng(request(4)), _
++        initialfield:=seed, allowsmallcorrection:=true, allowhybridrecovery:=true, conditionhybridrecovery:=true)
++    elapsed = testelapsedseconds(started)
++    if solver.acceptedrevision <> revision then err.raise 5, , "Гибридная проба изменила принятую историю."
++    field = seed: redim actual(1 to 6)
++    if solved then solver.copytrial field, actual
++    dim records as collection, item as variant, component as long, values as variant
++    set records = solver.testcopyhybridgaterecords
++    handle = freefile: open folder & "\Native\HybridGateProbe.bin" for binary access write as #handle
++    magic = "NDMHYBRIDGATE001": put #handle, , magic
++    testwritevector handle, array(abs(clng(solved)), history.count, elapsed, preparationseconds, lambda, revision, records.count, request(2), request(3))
++    testwritevector handle, projection: testwritevector handle, seedfield: testwritevector handle, offset: testwritevector handle, direction
++    for each item in records
++        for component = 0 to 4: values = item(component): testwritevector handle, values: next component
++    next item
++    testwritevector handle, field: testwritevector handle, actual
++    close #handle: handle = 0
++    testrunhybridgateprobe = "FrozenShoulder: solved=" & cstr(solved) & "; coarse=False; lambda=" & cstr(lambda) & _
++        "; coarseSeconds=0; strictSeconds=" & cstr(elapsed) & "; hybridRecords=" & cstr(records.count) & vbcrlf & solver.resultmeta.diagnosticdetails
++    testsavefrozentext folder & "\Native\FrozenShoulder.txt", testrunhybridgateprobe
++    exit function
++failed:
++    dim reason as string: reason = err.source & " " & err.description
++    on error resume next
++    if handle <> 0 then close #handle
++    testsavefrozentext folder & "\Native\FrozenFailure.txt", reason
++    on error goto 0
++    err.raise 5, "TestRunHybridGateProbe", reason
++end function

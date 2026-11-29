@@ -1,0 +1,57 @@
+[
+  {
+    "bytes": 21103,
+    "distribution_git_revision": "e4e854eaa8f18d807cd3496028e257e36caa93cc",
+    "distribution_version": "1.18.1",
+    "file": "scipy_trf.py",
+    "obtained_utc": "2026-11-29T01:08:17.801902+00:00",
+    "original_path": "D:\\CodexScratch\\RC_Section_NDM_TQ\\CoupledEvidencePython\\scipy\\optimize\\_lsq\\trf.py",
+    "sha256": "A174A6E79B67067823804666C9E97413DD0D432C7AC7CD148C0C9EE5CFA9732B",
+    "source_kind": "installed_primary_package",
+    "unverified_remote_URL_not_invented": true
+  },
+  {
+    "bytes": 21212,
+    "distribution_git_revision": "e4e854eaa8f18d807cd3496028e257e36caa93cc",
+    "distribution_version": "1.18.1",
+    "file": "scipy_lsq_common.py",
+    "obtained_utc": "2026-11-29T01:08:17.804893+00:00",
+    "original_path": "D:\\CodexScratch\\RC_Section_NDM_TQ\\CoupledEvidencePython\\scipy\\optimize\\_lsq\\common.py",
+    "sha256": "538075EF250C1936456AEAB1BE8F5697196A777B4FCC9F4C4B68E5FB4064CB1E",
+    "source_kind": "installed_primary_package",
+    "unverified_remote_URL_not_invented": true
+  },
+  {
+    "bytes": 43856,
+    "distribution_git_revision": "e4e854eaa8f18d807cd3496028e257e36caa93cc",
+    "distribution_version": "1.18.1",
+    "file": "scipy_least_squares.py",
+    "obtained_utc": "2026-11-29T01:08:17.816852+00:00",
+    "original_path": "D:\\CodexScratch\\RC_Section_NDM_TQ\\CoupledEvidencePython\\scipy\\optimize\\_lsq\\least_squares.py",
+    "sha256": "B768B647932FEA1329A9E44DF3B3B1CC69635DC79A43AD36E402F41799DBE7B8",
+    "source_kind": "installed_primary_package",
+    "unverified_remote_URL_not_invented": true
+  },
+  {
+    "bytes": 330,
+    "distribution_git_revision": "e4e854eaa8f18d807cd3496028e257e36caa93cc",
+    "distribution_version": "1.18.1",
+    "file": "scipy_version.py",
+    "obtained_utc": "2026-11-29T01:08:17.817368+00:00",
+    "original_path": "D:\\CodexScratch\\RC_Section_NDM_TQ\\CoupledEvidencePython\\scipy\\version.py",
+    "sha256": "2311AB279F112C4C98FED870068C185A9CEA5CC9225142505FC55DB88D6CFA43",
+    "source_kind": "installed_primary_package",
+    "unverified_remote_URL_not_invented": true
+  },
+  {
+    "bytes": 45881,
+    "distribution_git_revision": "e4e854eaa8f18d807cd3496028e257e36caa93cc",
+    "distribution_version": "1.18.1",
+    "file": "LICENSE.txt",
+    "obtained_utc": "2026-11-29T01:08:17.866772+00:00",
+    "original_path": "D:\\CodexScratch\\RC_Section_NDM_TQ\\CoupledEvidencePython\\scipy-1.18.1.dist-info\\LICENSE.txt",
+    "sha256": "F0F5C56B298EC9795DF1199EDC328A987242716D14A1BDE6813112E22DC15F99",
+    "source_kind": "installed_primary_package",
+    "unverified_remote_URL_not_invented": true
+  }
+]
