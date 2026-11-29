@@ -1,0 +1,28 @@
+{
+  "no_unverified_source_URL_invented": true,
+  "primary_developer_sources": true,
+  "purpose": "Read-only diagnostic stream and NDTest query analysis; no numerical law modified or copied into production",
+  "retrieved_UTC": "2026-11-28T23:38:54.838155+00:00",
+  "sources": [
+    {
+      "file": "OpenSees-3.8.0-PythonStream.h",
+      "sha256": "23C43F288F1BBC9E28C86929569FBC540B198772A3BBDC98777A6F450DAFD2F0",
+      "url": "https://raw.githubusercontent.com/OpenSees/OpenSees/v3.8.0/SRC/interpreter/PythonStream.h"
+    },
+    {
+      "existing_project_file": "literature/Coupled6D/OpenSees-3.8.0-ASDConcrete3DMaterial.cpp",
+      "sha256": "210EADE9C167DA38FB5A7894570C64BA0CA35D9D9307A9818FDE485435EBEA31",
+      "url": "https://github.com/OpenSees/OpenSees/blob/6e55293513192aa05c7e1205e66a5a1a1ed088c4/SRC/material/nD/ASDConcrete3DMaterial.cpp"
+    },
+    {
+      "existing_project_file": "literature/Coupled6D/NumericalControl/OpenSeesQueryOutput20261128/OpenSees-3.8.0-StandardStream.cpp",
+      "sha256": "17CB9CB8151F5A29733B4D4B20DC0280F92C94C498E244C443E7CD10A36E13E3",
+      "url": "https://raw.githubusercontent.com/OpenSees/OpenSees/v3.8.0/SRC/handler/StandardStream.cpp"
+    },
+    {
+      "existing_project_file": "literature/Coupled6D/OpenSees-3.8.0-OpenSeesNDTestCommands.cpp",
+      "retrieval_url_not_recorded_here": true,
+      "sha256": "6A128D53B374CBBF482EAA8CAD9FD98A182D18EA26047E92C64B28C469A5D3A1"
+    }
+  ]
+}

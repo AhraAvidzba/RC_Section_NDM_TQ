@@ -1,0 +1,13 @@
+--- a/CCoupledDeformationContinuation
++++ b/CCoupledDeformationContinuation
+@@ -424,0 +425,4 @@
++            if mfollowinglocalpeak and msolver.hasprincipalboundaries and usesplasticsteelcontrol() then
++                nominal = geommax(nominal, acceptedincrement) ' принятый приращённый уровень подтверждён равновесием, направлением и материалами; следующий шаг сохраняет достигнутый масштаб.
++                minimum = geommin(minimum, nominal * min_step_ratio * min_step_ratio) ' уточнение после трудной пробы не блокируется укрупнением доверенного масштаба.
++            end if
+@@ -1084,0 +1089 @@
++    if musestransversecontrol and msolver.hasprincipalboundaries then geometricasd = true ' средний сдвиг линейно зависит от поля; тот же доверительный резерв предшествует смене меры, без изменения материальной истории и конечных проверок.
+--- a/CCoupledMaterialProgressTest
++++ b/CCoupledMaterialProgressTest
+@@ -66,0 +67 @@
++    mdetailsstreamtest.savetofile mpath & ".Progress." & format$(mcalls, "000000") & ".txt", 2 ' для тестов: отдельный журнал каждой уже выполняемой пробы, без нового материального вычисления.
