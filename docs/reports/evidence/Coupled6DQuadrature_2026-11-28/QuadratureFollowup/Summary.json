@@ -1,0 +1,358 @@
+{
+  "Qx50_attempts": {
+    "SplitX50": [
+      {
+        "first_states": [
+          {
+            "factor": 0.25,
+            "fraction": 1.0,
+            "sha256": "10F878439D1CB4360C35B6EA943922A212BEC38A221E545AF00377B28DAF0DDA"
+          },
+          {
+            "factor": 0.5,
+            "fraction": 1.0,
+            "sha256": "18EAAFA1B20968CBE8D6313CFCD39ECCA7DA68219B9B43C7D303287F8151B3B6"
+          },
+          {
+            "factor": 0.625,
+            "fraction": 1.0,
+            "sha256": "572C51075E7D62A9175BB62437B1D2E8325032A0696F3C4F0692C57726A08772"
+          },
+          {
+            "factor": 0.78125,
+            "fraction": 1.0,
+            "sha256": "93A2DF42E97DE6AF96A1122DDE4BF3E3DC5F0CA459175CEAF9238A33CC2DACA6"
+          }
+        ],
+        "last_lambda": 0.2260472775641665,
+        "maximum_lambda": 3.283915809325398,
+        "path": "MainCapacityHistory.bin.Accepted.000090.bin",
+        "prefix_key": "10F878439D1CB4360C35B6EA943922A212BEC38A221E545AF00377B28DAF0DDA",
+        "states": 61
+      },
+      {
+        "first_states": [
+          {
+            "factor": 0.025,
+            "fraction": 1.0,
+            "sha256": "7C23195B46978C36005F17F9808E7B3D0FF9ADB51D9C1BB2FCEF67B8353BF72B"
+          },
+          {
+            "factor": 0.05,
+            "fraction": 1.0,
+            "sha256": "029D82255A2C3EBB0C23359475DBB6585BBF8D97B6AE4D6E23B4C269D660A45A"
+          },
+          {
+            "factor": 0.0625,
+            "fraction": 1.0,
+            "sha256": "ACF31CC4367525C39806D8B0AC794FB5CAB2F7705F8540EA53A24B3E8A5BF007"
+          },
+          {
+            "factor": 0.07812499999999999,
+            "fraction": 1.0,
+            "sha256": "6949F1219D5C5EED6D542015E9047DDF1CBB69FE901C5DB7D8F54ED08DCA2B82"
+          }
+        ],
+        "last_lambda": 0.5978180642331832,
+        "maximum_lambda": 3.2861838536816848,
+        "path": "MainCapacityHistory.bin.Accepted.000193.bin",
+        "prefix_key": "7C23195B46978C36005F17F9808E7B3D0FF9ADB51D9C1BB2FCEF67B8353BF72B",
+        "states": 77
+      }
+    ],
+    "SplitY50": [
+      {
+        "first_states": [
+          {
+            "factor": 0.25,
+            "fraction": 1.0,
+            "sha256": "876C980F1157AD8F7BF0FD709425A66C3B4CCCB010201E822905E89B851C4A33"
+          },
+          {
+            "factor": 0.5,
+            "fraction": 1.0,
+            "sha256": "028C40308854A4DC740F91BF67C72180CDB15959D4AB04F7D777CE9467453217"
+          },
+          {
+            "factor": 0.625,
+            "fraction": 1.0,
+            "sha256": "DED155E27CB1BBBD3DCC1CD16418C51B060D4B7D3B6210588DA9BE2AED727AE7"
+          },
+          {
+            "factor": 0.78125,
+            "fraction": 1.0,
+            "sha256": "C2EE31BAB30F919BD275052550683A94F583F9472527FD6FA474A80DF1091DE9"
+          }
+        ],
+        "last_lambda": 0.37245995571722307,
+        "maximum_lambda": 3.5689551492187213,
+        "path": "MainCapacityHistory.bin.Accepted.000070.bin",
+        "prefix_key": "876C980F1157AD8F7BF0FD709425A66C3B4CCCB010201E822905E89B851C4A33",
+        "states": 41
+      },
+      {
+        "first_states": [
+          {
+            "factor": 0.025,
+            "fraction": 1.0,
+            "sha256": "3EB58E6E920DA5AEBB75A5A15D5A741B44817A7C3039940D99A446F0F1A7A0B0"
+          },
+          {
+            "factor": 0.05,
+            "fraction": 1.0,
+            "sha256": "95EF44C49A3F224BEFFCE3881CD551F22E260F80CC94BCA0DEBBDF7CF0EEF6BF"
+          },
+          {
+            "factor": 0.0625,
+            "fraction": 1.0,
+            "sha256": "8FA9E69FDCA647B28DE97785988A5FF74F23EB9FF02755DF3275ED6C068E9DFA"
+          },
+          {
+            "factor": 0.07812499999999999,
+            "fraction": 1.0,
+            "sha256": "3B6C31EC2F6A9D455783C3A385FE41EF06F1E72983F6546739BDA0647ACD7C66"
+          }
+        ],
+        "last_lambda": 2.1668265101257176,
+        "maximum_lambda": 3.564823499420823,
+        "path": "MainCapacityHistory.bin.Accepted.000152.bin",
+        "prefix_key": "3EB58E6E920DA5AEBB75A5A15D5A741B44817A7C3039940D99A446F0F1A7A0B0",
+        "states": 53
+      }
+    ]
+  },
+  "Qx50_closure": {
+    "AllDeclaredCasesAttempted": true,
+    "AllOwnExcelAbsent": true,
+    "Completed": [
+      {
+        "Case": "SplitX50",
+        "HarnessFailure": null,
+        "HarnessSeconds": 222.1318479,
+        "Lambda": 0,
+        "MaximumSeconds": 240,
+        "OwnExcelAbsent": true,
+        "Status": "NumFail"
+      },
+      {
+        "Case": "SplitY50",
+        "HarnessFailure": null,
+        "HarnessSeconds": 240.5836468,
+        "Lambda": null,
+        "MaximumSeconds": 240,
+        "OwnExcelAbsent": true,
+        "Status": "TIMEOUT240"
+      }
+    ],
+    "NoFullProductAcceptance": true,
+    "Stage": "TERMINAL"
+  },
+  "Qx50_not_a_stable_replacement_for100": true,
+  "Qx50_primary_histories": [
+    {
+      "attempt": 1,
+      "case": "SplitX50",
+      "proof": {
+        "accepted_states": 61,
+        "all3stations_checked": true,
+        "all60_equations_and6forces_primary_verified": true,
+        "capacity_confirmed": false,
+        "concrete_points": 392,
+        "last_saved_lambda": 0.2260472775641665,
+        "maximum_compression_history_utilization": 0.045217347225744206,
+        "maximum_equilibrium_error_MPa": 0.001855884681137504,
+        "maximum_saved_lambda": 3.283915809325398,
+        "maximum_steel_utilization": 0.007245560529318036,
+        "no_new_capacity_search": true,
+        "no_physical_upper_or_peak_confirmed": true,
+        "steel_points": 20,
+        "whole_goal_completed": false
+      },
+      "root": "Verify1654ASDSplitX50Attempt1_20261129"
+    },
+    {
+      "attempt": 2,
+      "case": "SplitX50",
+      "proof": {
+        "accepted_states": 77,
+        "all3stations_checked": true,
+        "all60_equations_and6forces_primary_verified": true,
+        "capacity_confirmed": false,
+        "concrete_points": 392,
+        "last_saved_lambda": 0.5978180642331832,
+        "maximum_compression_history_utilization": 0.04545680271610979,
+        "maximum_equilibrium_error_MPa": 0.00215091099061045,
+        "maximum_saved_lambda": 3.2861838536816848,
+        "maximum_steel_utilization": 0.006529945864868223,
+        "no_new_capacity_search": true,
+        "no_physical_upper_or_peak_confirmed": true,
+        "steel_points": 20,
+        "whole_goal_completed": false
+      },
+      "root": "Verify1655ASDSplitX50Attempt2_20261129"
+    },
+    {
+      "attempt": 1,
+      "case": "SplitY50",
+      "proof": {
+        "accepted_states": 41,
+        "all3stations_checked": true,
+        "all60_equations_and6forces_primary_verified": true,
+        "capacity_confirmed": false,
+        "concrete_points": 392,
+        "last_saved_lambda": 0.37245995571722307,
+        "maximum_compression_history_utilization": 0.08099426864078604,
+        "maximum_equilibrium_error_MPa": 0.0009795135153730927,
+        "maximum_saved_lambda": 3.5689551492187213,
+        "maximum_steel_utilization": 0.0335702925640339,
+        "no_new_capacity_search": true,
+        "no_physical_upper_or_peak_confirmed": true,
+        "steel_points": 20,
+        "whole_goal_completed": false
+      },
+      "root": "Verify1656ASDSplitY50Attempt1_20261129"
+    },
+    {
+      "attempt": 2,
+      "case": "SplitY50",
+      "proof": {
+        "accepted_states": 53,
+        "all3stations_checked": true,
+        "all60_equations_and6forces_primary_verified": true,
+        "capacity_confirmed": false,
+        "concrete_points": 392,
+        "last_saved_lambda": 2.1668265101257176,
+        "maximum_compression_history_utilization": 0.040194185673413534,
+        "maximum_equilibrium_error_MPa": 0.001888030429815224,
+        "maximum_saved_lambda": 3.564823499420823,
+        "maximum_steel_utilization": 0.010483724932257549,
+        "no_new_capacity_search": true,
+        "no_physical_upper_or_peak_confirmed": true,
+        "steel_points": 20,
+        "whole_goal_completed": false
+      },
+      "root": "Verify1657ASDSplitY50Attempt2_20261129"
+    }
+  ],
+  "all_numerical_workers_sequential": true,
+  "all_started_workers_terminal": true,
+  "archive_roots": [
+    "Followup1652ASDPostPeakQuadrature_20261129",
+    "Probe1653ASDQx50Directions_20261129",
+    "Verify1654ASDSplitX50Attempt1_20261129",
+    "Verify1655ASDSplitX50Attempt2_20261129",
+    "Verify1656ASDSplitY50Attempt1_20261129",
+    "Verify1657ASDSplitY50Attempt2_20261129"
+  ],
+  "boundary_Config_not_implemented_yet": true,
+  "cross_closure": {
+    "Completed": [
+      {
+        "case": "Fields100On225",
+        "exit_code": 0,
+        "has_exited": true,
+        "maximum_seconds": 45,
+        "memory_before_process": {
+          "available_physical_bytes": 15217836032,
+          "commit_headroom_bytes": 11527839744
+        },
+        "pid": 36416,
+        "seconds": 3.2053068000241183,
+        "timed_out": false
+      },
+      {
+        "case": "Fields225On100",
+        "exit_code": 0,
+        "has_exited": true,
+        "maximum_seconds": 45,
+        "memory_before_process": {
+          "available_physical_bytes": 15173599232,
+          "commit_headroom_bytes": 11486195712
+        },
+        "pid": 23404,
+        "seconds": 1.740067699982319,
+        "timed_out": false
+      }
+    ],
+    "Stage": "TERMINAL",
+    "all_workers_exited": true,
+    "all_workers_sequential": true
+  },
+  "cross_quadrature": [
+    {
+      "Qx_change_at_source_peak_percent": -0.33039513852344893,
+      "case": "Fields100On225",
+      "elastic_g_relative_difference": 1.0408340855860843e-16,
+      "maximum_fixed_field_error_over_original_tolerance": 222.64590810578443,
+      "no_damage_interpolation": true,
+      "no_new_equilibrium_solved": true,
+      "not_a_capacity_confirmation": true,
+      "original_history_order_preserved": true,
+      "source_force_points": 100,
+      "source_peak_lambda": 3.2839244771524316,
+      "source_states": 92,
+      "steel_geometry_and_field_projection_equal": true,
+      "target_Qx_at_last_source_state_kN": 215.15872475156195,
+      "target_Qx_at_source_peak_kN": 327.30745343235367,
+      "target_force_points": 225
+    },
+    {
+      "Qx_change_at_source_peak_percent": -0.8903936854424579,
+      "case": "Fields225On100",
+      "elastic_g_relative_difference": 1.0408340855860843e-16,
+      "maximum_fixed_field_error_over_original_tolerance": 368.3232147562804,
+      "no_damage_interpolation": true,
+      "no_new_equilibrium_solved": true,
+      "not_a_capacity_confirmation": true,
+      "original_history_order_preserved": true,
+      "source_force_points": 225,
+      "source_peak_lambda": 3.31797634043973,
+      "source_states": 46,
+      "steel_geometry_and_field_projection_equal": true,
+      "target_Qx_at_last_source_state_kN": 13.210616608894613,
+      "target_Qx_at_source_peak_kN": 328.843323933662,
+      "target_force_points": 100
+    }
+  ],
+  "current_boundary_rule": {
+    "boundary_points": 342,
+    "loops_in_every_Newton_residual": true,
+    "material_stations_per_point": 3,
+    "minimum_spacing_mm_in_test": 4.6875,
+    "principal_transition_selector_still_scans_zero_weight_points": true,
+    "span_divisions": 64,
+    "zero_weight_uses_stress_only": true
+  },
+  "near_peak_global_Q_agreement_does_not_prove_internal_equilibrium_on_the_other_quadrature": true,
+  "next_numerical_probe": {
+    "firstQx225_state46_frozen_source": "Verify1651ASDEarlyArcFirstQx225_20261129",
+    "no_global_tolerance_weakened": true,
+    "post_peak_arc_extra_force_scale": 0.01,
+    "standard_force_scale": 1.0,
+    "strong_post_peak_force_tolerance_cause_not_proven": true
+  },
+  "next_user_contract": {
+    "accepted_history_replay_on_full342_required_for_reduced_boundary_candidate": true,
+    "actual_count_may_exceed_target": true,
+    "default_minimum_to_be_selected_by_tests": true,
+    "ordinary_equilibrium_checks_preserved": true,
+    "physical_material_limits_not_increased": true,
+    "preserve_outer_opening_corners_and_required_curve_points": true,
+    "research_candidate172_or_universal_equivalent_pending": true,
+    "single_Config_boundary_target_for_arbitrary_sections": true,
+    "small_control_discrepancies_allowed": true
+  },
+  "no_full_product_acceptance": true,
+  "no_production_source_or_book_change": true,
+  "post_peak_field_difference_does_not_alone_invalidate_capacity": true,
+  "public_SHA256": {
+    "workbook/output/RC_Section_NDM.xlsm": "1E6443C2CFDD0058FE5EA559D1D45A8E94CC5199A3ADE69149A06CD4265D8559",
+    "workbook/output/VBA_All_Code.txt": "00A1EA20420C1D01CFADB2CB9C090C1D5FC2F00239109987C0DCD5FBF63827A2"
+  },
+  "total_material_points": {
+    "Qx100": 462,
+    "Qx225": 587,
+    "Qx50": 412
+  },
+  "whole_goal_completed": false
+}
