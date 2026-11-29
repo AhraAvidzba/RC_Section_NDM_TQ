@@ -1,0 +1,368 @@
+--- a/spatial-arc-reserve/CCapacityResult
++++ b/limit-stop-policy/CCapacityResult
+@@ -102,7 +102,8 @@
+ ' Сохраняет подтверждённый максимум. Проверка у единицы требует
+ ' отделить пик от расчётной нагрузки с учётом оценённой погрешности.
+ Friend Sub InitializeCoupledPeak(ByVal lambda As Double, ByVal accuracy As Double, _
+-        ByVal designVerified As Boolean, ByRef ultimate() As Double, ByVal pathKey As String, ByVal Details As String)
++        ByVal designVerified As Boolean, ByRef ultimate() As Double, ByVal pathKey As String, ByVal Details As String, _
++        Optional ByVal firstPeakDropPercent As Double = 0#)
+     AssertWritable
+     If lambda <= 0# Or accuracy < 0# Or LBound(ultimate) <> 1 Or UBound(ultimate) <> 6 Then _
+         Err.Raise 5, "CCapacityResult", "Передайте шесть усилий и оценку подтверждённого максимума."
+@@ -111,6 +112,7 @@
+     mPathResolved = pathKey
+     mSolutionMethod = "CoupledDeformationControl"
+     mLimitState = "Максимум нагрузки на прослеженной ветви"
++    If firstPeakDropPercent > 0# Then mLimitState = "Первый максимум нагрузки, подтверждённый спадом lambda на " & CStr(firstPeakDropPercent) & "%"
+     StoreCoupledVector ultimate
+     Dim reason As String, status As EResultInternalStatus, code As EResultCode
+     reason = mLimitState & ". Множитель " & format$(lambda, "0.000000") & _
+@@ -679,3 +681,5 @@
+ End Property
+ 
+ 
++
++
+--- a/spatial-arc-reserve/CCoupledDeformationContinuation
++++ b/limit-stop-policy/CCoupledDeformationContinuation
+@@ -78,6 +78,7 @@
+ Private mMaterialEventPoint As Long, mMaterialEventDetails As String
+ Private mMaterialKind As ECoupledPhysicalLimitKind, mMaterialEventKind As ECoupledPhysicalLimitKind
+ Private mMaterialProximityReached As Boolean, mMaterialProximityDetails As String
++Private mFirstPeakDropReached As Boolean
+ Private mProbeCount As Long
+ Private mYieldRecoveryProbes As Long, mYieldRecoveredPoints As Long
+ Private mSpatialReversalsRejected As Long
+@@ -157,6 +158,7 @@
+     mMaterialEventPoint = 0: mMaterialEventDetails = vbNullString
+     mMaterialKind = cplNone: mMaterialEventKind = cplNone
+     mMaterialProximityReached = False: mMaterialProximityDetails = vbNullString
++    mFirstPeakDropReached = False
+     mYieldRecoveryProbes = 0: mYieldRecoveredPoints = 0: mFixedYieldRecoveryProbes = 0
+     mSpatialReversalsRejected = 0
+     mPrincipalCornerProbes = 0: mPrincipalCorners = 0: mHasCornerReference = False
+@@ -468,6 +470,7 @@
+             End If
+             left = current: current = trial
+             If TryCompleteNearMaterial(history, left, current, previousMaterialUse) Then Exit Sub
++            If TryCompleteFirstPeak(history, current) Then Exit Sub
+             If mFollowingLocalPeak Then CheckRecovery current.lambda
+             If mUnverifiedDecline And current.lambda > mUnverifiedReference + LoadResolution(mUnverifiedReference) Then
+                 mUnverifiedDecline = False: mRecoveredDips = mRecoveredDips + 1
+@@ -528,6 +531,7 @@
+             If VerifyPeak(history, left, current, trial, reinforced) Then
+                 If Not reinforced Then Exit Sub
+                 ResumeAfterLocalPeak history, current, trial
++                If TryCompleteFirstPeak(history, current) Then Exit Sub
+                 increment = nominal * 0.25
+                 minimum = increment * MIN_STEP_RATIO
+             Else
+@@ -2525,3 +2529,30 @@
+ End Function
+ 
+ 
++
++
++' Завершает быстрый режим после заданного спада от проверенного максимума, сохраняя в результате сам пик.
++' Допустимая нисходящая точка подтверждает спад; ограничения материалов проверяет общий механизм.
++Private Function TryCompleteFirstPeak(ByVal history As Collection, ByRef current As TBranchPoint) As Boolean
++    If Not mSearchAccuracy.StopAfterFirstPeak Then Exit Function
++    If mVerifiedPeakFields Is Nothing Then Exit Function
++    If mVerifiedPeakAccuracy > mSearchAccuracy.PeakTolerance(mVerifiedPeak.lambda) Then Exit Function
++    Dim followingUncertainty As Double
++    followingUncertainty = GeomMax(current.uncertainty, LoadResolution(current.lambda))
++    If Not mSearchAccuracy.HasRequiredPeakDrop(mVerifiedPeak.lambda, mVerifiedPeakAccuracy, current.lambda, followingUncertainty) Then Exit Function
++    Dim followingFactor As Double: followingFactor = current.lambda
++    If Not CompleteVerifiedPeak(history, current.historyIndex, followingFactor + followingUncertainty) Then Exit Function
++    mFirstPeakDropReached = True
++    mMeta.ResultComment = "Подтверждён первый максимум и заданный спад нагрузки после него."
++    mMeta.diagnosticDetails = mMeta.diagnosticDetails & "; требуемый спад lambda, %: " & CStr(mSearchAccuracy.PeakDropPercent) & _
++        "; фактический спад lambda, %: " & CStr(100# * (1# - followingFactor / mPeak.lambda)) & _
++        "; конечный допустимый lambda: " & CStr(followingFactor) & "; предельная деформация материала для этого критерия не обязательна."
++    TryCompleteFirstPeak = True
++End Function
++
++' Отличает инженерное завершение по первому пику от завершения ветви материальным ограничением.
++Friend Property Get FirstPeakDropReached() As Boolean
++    FirstPeakDropReached = mFirstPeakDropReached
++End Property
++
++
+--- a/spatial-arc-reserve/CCoupledSearchAccuracy
++++ b/limit-stop-policy/CCoupledSearchAccuracy
+@@ -18,10 +18,12 @@
+ Private Const DECISION_TOLERANCE As Double = 0.0001
+ Private mAbsolute As Double, mRelative As Double, mInitialized As Boolean
+ Private mMaterialStrainRelative As Double
++Private mStopAfterFirstPeak As Boolean, mPeakDropFraction As Double
+ 
+ ' Фиксирует параметры один раз; относительный режим должен быть задан явно.
+ Friend Sub Initialize(ByVal absoluteTolerance As Double, Optional ByVal relativeTolerance As Double = 0#, _
+-        Optional ByVal MaterialStrainRelativeTolerance As Double = 0.01)
++        Optional ByVal MaterialStrainRelativeTolerance As Double = 0.01, _
++        Optional ByVal stopAtFirstPeak As Boolean = False, Optional ByVal requiredDropPercent As Double = 5#)
+     If mInitialized Then Err.Raise 5, "CCoupledSearchAccuracy", "Параметры точности уже заданы. Создайте отдельную политику для другого расчёта."
+     If Not IsFiniteNumber(absoluteTolerance) Or Not IsFiniteNumber(relativeTolerance) Then _
+         Err.Raise 5, "CCoupledSearchAccuracy", "Допуски поиска должны быть конечными числами."
+@@ -29,6 +31,12 @@
+         Err.Raise 5, "CCoupledSearchAccuracy", "Абсолютный допуск lambda должен быть положительным, относительный — от нуля до единицы, не включая единицу."
+     If Not IsFiniteNumber(MaterialStrainRelativeTolerance) Or MaterialStrainRelativeTolerance < 0# Or MaterialStrainRelativeTolerance >= 1# Then _
+         Err.Raise 5, "CCoupledSearchAccuracy", "Относительный допуск локализации деформации должен быть от нуля до единицы, не включая единицу."
++    If stopAtFirstPeak Then
++        If Not IsFiniteNumber(requiredDropPercent) Or requiredDropPercent <= 0# Or requiredDropPercent >= 100# Then _
++            Err.Raise 5, "CCoupledSearchAccuracy", "Процент спада после пика должен быть больше нуля и меньше100."
++        mPeakDropFraction = requiredDropPercent / 100#
++    End If
++    mStopAfterFirstPeak = stopAtFirstPeak
+     mMaterialStrainRelative = MaterialStrainRelativeTolerance
+     mAbsolute = absoluteTolerance: mRelative = relativeTolerance: mInitialized = True
+ End Sub
+@@ -113,3 +121,40 @@
+ End Property
+ 
+ 
++
++
++' Возвращает выбранный критерий завершения; пределы материалов остаются активны в обоих режимах.
++Friend Property Get StopAfterFirstPeak() As Boolean
++    RequireInitialized
++    StopAfterFirstPeak = mStopAfterFirstPeak
++End Property
++
++' Возвращает активный процент снижения переменной части выбранного LoadPath.
++Friend Property Get PeakDropPercent() As Double
++    RequireInitialized
++    PeakDropPercent = 100# * mPeakDropFraction
++End Property
++
++' Ограничивает общий новый поиск, включая уточнения и повторные попытки.
++Friend Property Get MaximumSearchSeconds() As Double
++    RequireInitialized
++    If mStopAfterFirstPeak Then MaximumSearchSeconds = 120# Else MaximumSearchSeconds = 240#
++End Property
++
++' Подтверждает заданный спад только при разделённых интервалах неопределённости пика и следующего равновесия.
++' Сравнивается множитель переменной части нагрузки; постоянные компоненты пути не масштабируются.
++Friend Function HasRequiredPeakDrop(ByVal peakFactor As Double, ByVal peakUncertainty As Double, _
++        ByVal followingFactor As Double, ByVal followingUncertainty As Double) As Boolean
++    RequireInitialized
++    If Not mStopAfterFirstPeak Then Exit Function
++    If Not IsFiniteNumber(peakFactor) Or Not IsFiniteNumber(peakUncertainty) Or _
++            Not IsFiniteNumber(followingFactor) Or Not IsFiniteNumber(followingUncertainty) Then _
++        Err.Raise 5, "CCoupledSearchAccuracy", "Для проверки спада передайте конечные нагрузки и оценки их погрешности."
++    If peakFactor <= 0# Or peakUncertainty < 0# Or followingFactor < 0# Or followingUncertainty < 0# Then _
++        Err.Raise 5, "CCoupledSearchAccuracy", "Пик должен быть положительным, следующая нагрузка и оценки погрешности — неотрицательными."
++    Dim peakLower As Double: peakLower = peakFactor - peakUncertainty
++    If peakLower <= 0# Then Exit Function
++    HasRequiredPeakDrop = (followingFactor + followingUncertainty <= (1# - mPeakDropFraction) * peakLower)
++End Function
++
++
+--- a/spatial-arc-reserve/CCoupledSectionAnalysis
++++ b/limit-stop-policy/CCoupledSectionAnalysis
+@@ -34,6 +34,7 @@
+ Private mCalibratedASD As Boolean, mASDFlowCache As Object ' Табличные законы разных наборов характеристик одного запуска не разделяют историю.
+ Private mAutomaticIntegration As Boolean, mAutomaticActive As Boolean, mAutomaticMaximumSeconds As Double
+ Private mAutomaticBudget As CCoupledWallBudget, mAutomaticObserver As CCoupledQuadratureProgress
++Private mCapacityBudget As CCoupledWallBudget, mCapacityStopAfterPeak As Boolean, mCapacityPeakDropPercent As Double
+ Private mAutomaticGuide As CCoupledIntegrationGuide, mAutomaticPath As CLoadPathVector
+ Private mAutomaticLastFields As Collection, mAutomaticLastTrace As CCoupledLoadTrace
+ Private mAutomaticRebuilds As Long, mAutomaticChecks As Long, mAutomaticRatio As Double, mAutomaticVerified As Boolean
+@@ -258,7 +259,7 @@
+     End If
+ 
+     Dim accuracyPolicy As New CCoupledSearchAccuracy
+-    accuracyPolicy.Initialize lambdaTolerance, relativeLambdaTolerance
++    accuracyPolicy.Initialize lambdaTolerance, relativeLambdaTolerance, stopAtFirstPeak:=mCapacityStopAfterPeak, requiredDropPercent:=mCapacityPeakDropPercent
+     Dim path As CLoadPathVector
+     Set path = BuildPath(loads, loadPath, reason)
+     If Len(reason) > 0 Then
+@@ -307,7 +308,9 @@
+                 path.TargetSix peak, limitTarget
+                 ultimate = limitTarget
+                 loads.MoveResultantsToLoadPoint mCenterX, mCenterY, ultimate
+-                capacity.InitializeCoupledPeak peak, accuracy, designVerified, ultimate, loadPath, meta.diagnosticDetails
++                Dim firstPeakDrop As Double
++                If controlled.FirstPeakDropReached Then firstPeakDrop = accuracyPolicy.PeakDropPercent
++                capacity.InitializeCoupledPeak peak, accuracy, designVerified, ultimate, loadPath, meta.diagnosticDetails, firstPeakDrop
+                 controlled.CopyLimitState limitHistory, actual
+                 SaveCapacityFields capacity, solver, spec, limitHistory, response, concrete, models, limitTarget, actual, fc, ft
+                 ReportAcceptedProgress activeProgress, limitHistory, acceptedTrace, capacity.ResultMeta
+@@ -506,6 +509,7 @@
+     InitializePointResponse minusConcrete, minusResponse, fc, ft, models
+     Dim solver As New CCoupledNewtonSolver
+     solver.Initialize mOperators, response, mEb, plusResponse, minusResponse
++    If Not mCapacityBudget Is Nothing Then solver.SetWallBudget mCapacityBudget
+     If mAutomaticActive Then
+         solver.SetWallBudget mAutomaticBudget
+         If Not mAutomaticFieldPredictor Is Nothing Then solver.SetFieldPredictor mAutomaticFieldPredictor
+@@ -849,14 +853,14 @@
+ 
+ ' Выполняет обычный поиск предела с отдельными повторными ветвями при уточнении квадратуры.
+ ' Границы материала, критерии пика и выбранная траектория сохраняются в общем фиксированном решателе.
+-Friend Function SolveCapacity(ByVal loads As CSectionLoadState, ByVal loadPath As String, _
++Private Function SolveCapacityCore(ByVal loads As CSectionLoadState, ByVal loadPath As String, _
+         ByVal spec As CMaterialModelSpec, ByVal initialLambda As Double, ByVal maximumLambda As Double, _
+         ByVal lambdaTolerance As Double, ByVal maxIterations As Long, _
+         Optional ByRef acceptedTrace As CCoupledLoadTrace = Nothing, _
+         Optional ByVal progress As ICoupledContinuationProgress = Nothing, _
+         Optional ByVal relativeLambdaTolerance As Double = 0#) As CCapacityResult
+     If Not mAutomaticIntegration Then
+-        Set SolveCapacity = SolveCapacityFixed(loads, loadPath, spec, initialLambda, maximumLambda, lambdaTolerance, maxIterations, acceptedTrace, progress, relativeLambdaTolerance)
++        Set SolveCapacityCore = SolveCapacityFixed(loads, loadPath, spec, initialLambda, maximumLambda, lambdaTolerance, maxIterations, acceptedTrace, progress, relativeLambdaTolerance)
+         Exit Function
+     End If
+     Dim originalDiscretization As CCoupledDiscretization, originalCache As Object
+@@ -864,7 +868,7 @@
+     On Error GoTo Failed
+     Set mAutomaticExternal = progress
+     If Not BeginAutomaticIntegration(loads, loadPath, spec) Then
+-        Set SolveCapacity = SolveCapacityFixed(loads, loadPath, spec, initialLambda, maximumLambda, lambdaTolerance, maxIterations, acceptedTrace, progress, relativeLambdaTolerance)
++        Set SolveCapacityCore = SolveCapacityFixed(loads, loadPath, spec, initialLambda, maximumLambda, lambdaTolerance, maxIterations, acceptedTrace, progress, relativeLambdaTolerance)
+         GoTo Finished
+     End If
+     Dim attempt As Long, restart As Boolean, result As CCapacityResult, reason As String
+@@ -873,7 +877,7 @@
+         restart = False
+         If TryAutomaticCapacityAttempt(loads, loadPath, spec, initialLambda, maximumLambda, lambdaTolerance, maxIterations, _
+                 acceptedTrace, progress, relativeLambdaTolerance, result, restart, reason) Then
+-            Set SolveCapacity = result
++            Set SolveCapacityCore = result
+             GoTo Finished
+         End If
+         If Not restart Then Exit For
+@@ -881,12 +885,12 @@
+         mAutomaticRebuilds = mAutomaticRebuilds + 1
+     Next attempt
+     If Len(reason) = 0 Then reason = "Достигнут предел повторов уточнения квадратуры."
+-    Set SolveCapacity = UnresolvedAutomaticCapacity(loadPath, reason)
++    Set SolveCapacityCore = UnresolvedAutomaticCapacity(loadPath, reason)
+     Set acceptedTrace = mAutomaticLastTrace
+     GoTo Finished
+ Failed:
+     reason = Err.description: Err.Clear
+-    Set SolveCapacity = UnresolvedAutomaticCapacity(loadPath, reason)
++    Set SolveCapacityCore = UnresolvedAutomaticCapacity(loadPath, reason)
+     Set acceptedTrace = mAutomaticLastTrace
+ Finished:
+     RestoreAutomaticIntegration originalDiscretization, originalCache
+@@ -939,7 +943,11 @@
+ ' Готовит исходный план без рассчитанного поля и один общий бюджет всей операции.
+ Private Function BeginAutomaticIntegration(ByVal loads As CSectionLoadState, ByVal loadPath As String, ByVal spec As CMaterialModelSpec) As Boolean
+     If mAutomaticActive Then Err.Raise 5, "CCoupledSectionAnalysis", "Автоматический расчёт не допускает вложенного запуска."
+-    Set mAutomaticBudget = New CCoupledWallBudget: mAutomaticBudget.Initialize mAutomaticMaximumSeconds
++    If mCapacityBudget Is Nothing Then
++        Set mAutomaticBudget = New CCoupledWallBudget: mAutomaticBudget.Initialize mAutomaticMaximumSeconds
++    Else
++        Set mAutomaticBudget = mCapacityBudget
++    End If
+     Set mAutomaticFieldPredictor = Nothing: mAutomaticWarmUses = 0
+     Set mAutomaticObserver = Nothing: Set mAutomaticLastFields = Nothing: Set mAutomaticLastTrace = Nothing
+     mAutomaticControlSeconds = 0#: mAutomaticRebuilds = 0: mAutomaticChecks = 0: mAutomaticVerified = False: mAutomaticRatio = 0#
+@@ -1141,3 +1149,36 @@
+ 
+ 
+ 
++
++
++' Фиксирует критерий остановки перед расчётом без обращения к Excel; процент используется только при включённом режиме.
++Friend Sub ConfigureCapacityTermination(ByVal stopAtFirstPeak As Boolean, Optional ByVal requiredDropPercent As Double = 5#)
++    Dim policy As New CCoupledSearchAccuracy
++    policy.Initialize 0.1, stopAtFirstPeak:=stopAtFirstPeak, requiredDropPercent:=requiredDropPercent
++    mCapacityStopAfterPeak = stopAtFirstPeak
++    If stopAtFirstPeak Then mCapacityPeakDropPercent = policy.PeakDropPercent Else mCapacityPeakDropPercent = 0#
++End Sub
++
++' Выполняет один полный поиск с общим неизменяемым бюджетом всех повторов, квадратур и материальных шагов.
++Friend Function SolveCapacity(ByVal loads As CSectionLoadState, ByVal loadPath As String, _
++        ByVal spec As CMaterialModelSpec, ByVal initialLambda As Double, ByVal maximumLambda As Double, _
++        ByVal lambdaTolerance As Double, ByVal maxIterations As Long, _
++        Optional ByRef acceptedTrace As CCoupledLoadTrace = Nothing, _
++        Optional ByVal progress As ICoupledContinuationProgress = Nothing, _
++        Optional ByVal relativeLambdaTolerance As Double = 0#) As CCapacityResult
++    If Not mCapacityBudget Is Nothing Then Err.Raise 5, "CCoupledSectionAnalysis", "Поиск предела не допускает вложенного запуска."
++    On Error GoTo Failed
++    Dim policy As New CCoupledSearchAccuracy
++    policy.Initialize lambdaTolerance, relativeLambdaTolerance, stopAtFirstPeak:=mCapacityStopAfterPeak, requiredDropPercent:=mCapacityPeakDropPercent
++    Set mCapacityBudget = New CCoupledWallBudget: mCapacityBudget.Initialize policy.MaximumSearchSeconds
++    Set SolveCapacity = SolveCapacityCore(loads, loadPath, spec, initialLambda, maximumLambda, lambdaTolerance, maxIterations, _
++        acceptedTrace, progress, relativeLambdaTolerance)
++    Set mCapacityBudget = Nothing
++    Exit Function
++Failed:
++    Dim capacityFailure As String: capacityFailure = Err.description: Err.Clear
++    Set SolveCapacity = UnresolvedAutomaticCapacity(loadPath, capacityFailure)
++    Set mCapacityBudget = Nothing
++End Function
++
++
+--- a/spatial-arc-reserve/modTestCoupledSearchAccuracy
++++ b/limit-stop-policy/modTestCoupledSearchAccuracy
+@@ -100,3 +100,43 @@
+ End Function
+ 
+ 
++
++
++' -------------------- ДЛЯ ТЕСТОВ --------------------
++' Проверяет время, процент спада, неопределённость нагрузки и неприменимость выключенного процента.
++Public Function TestFirstPeakStopPolicy() As String
++    On Error GoTo Failed
++    Dim testFullPolicy As New CCoupledSearchAccuracy, testPeakPolicy As New CCoupledSearchAccuracy
++    testFullPolicy.Initialize 0.1, 0.02, stopAtFirstPeak:=False, requiredDropPercent:=-99#
++    testPeakPolicy.Initialize 0.1, 0.02, stopAtFirstPeak:=True, requiredDropPercent:=5#
++    If testFullPolicy.StopAfterFirstPeak Or testFullPolicy.MaximumSearchSeconds <> 240# Then Err.Raise 5, , "Неверный полный режим или его бюджет."
++    If Not testPeakPolicy.StopAfterFirstPeak Or testPeakPolicy.MaximumSearchSeconds <> 120# Or testPeakPolicy.PeakDropPercent <> 5# Then Err.Raise 5, , "Неверный быстрый режим или его бюджет."
++    If testFullPolicy.HasRequiredPeakDrop(0#, -1#, -1#, -1#) Then Err.Raise 5, , "Выключенный процент участвует в расчёте."
++    If testPeakPolicy.HasRequiredPeakDrop(10#, 0#, 9.51, 0#) Then Err.Raise 5, , "Недостаточный спад принят."
++    If Not testPeakPolicy.HasRequiredPeakDrop(10#, 0#, 9.5, 0#) Then Err.Raise 5, , "Не принят заданный спад."
++    If testPeakPolicy.HasRequiredPeakDrop(10#, 0.1, 9.5, 0#) Then Err.Raise 5, , "Проигнорирована погрешность пика."
++    If Not testPeakPolicy.HasRequiredPeakDrop(10#, 0.1, 9.3, 0.05) Then Err.Raise 5, , "Не принят различимый спад."
++    Dim testPeakBase As Variant
++    For Each testPeakBase In Array(1#, 10#, 1000#)
++        If Not testPeakPolicy.HasRequiredPeakDrop(10# / testPeakBase, 0.1 / testPeakBase, 9.3 / testPeakBase, 0.05 / testPeakBase) Then _
++            Err.Raise 5, , "Критерий спада зависит от базовой нагрузки."
++    Next testPeakBase
++    If Not TestRejectPeakPercent(0#) Or Not TestRejectPeakPercent(-1#) Or Not TestRejectPeakPercent(100#) Then Err.Raise 5, , "Принят неверный активный процент."
++    TestFirstPeakStopPolicy = "FIRST_PEAK_STOP_POLICY_PASS; full240; fast120; inactive percent ignored; uncertainty and load-scale checked"
++    Exit Function
++Failed:
++    TestFirstPeakStopPolicy = "RUNTIME ERROR: " & Err.source & " " & Err.description
++End Function
++
++' -------------------- ДЛЯ ТЕСТОВ --------------------
++' Проверяет явную ошибку недопустимого активного процента без подмены значения.
++Private Function TestRejectPeakPercent(ByVal testRejectedPercent As Double) As Boolean
++    On Error GoTo TestPeakPercentRejected
++    Dim testRejectedPolicy As New CCoupledSearchAccuracy
++    testRejectedPolicy.Initialize 0.1, stopAtFirstPeak:=True, requiredDropPercent:=testRejectedPercent
++    Exit Function
++TestPeakPercentRejected:
++    TestRejectPeakPercent = (Err.number = 5)
++End Function
++
++
+--- a/spatial-arc-reserve/modTestSelectableMaterialCore
++++ b/limit-stop-policy/modTestSelectableMaterialCore
+@@ -151,6 +151,14 @@
+     Dim section As CSectionModel, layout As CTransverseRebarLayout, analysis As CCoupledSectionAnalysis, spec As CMaterialModelSpec, loads As New CSectionLoadState
+     Dim automatic As Boolean
+     TestCreateMainFixture folder, section, layout, analysis, spec, testAnalysisSeconds, automatic
++    If Len(Dir$(folder & "\Input\LimitStopPolicy.bin")) > 0 Then
++        Dim testStopInput As Integer, testStopOptions() As Double
++        testStopInput = FreeFile: Open folder & "\Input\LimitStopPolicy.bin" For Binary Access Read As #testStopInput
++        TestReadFrozenVector testStopInput, testStopOptions: Close #testStopInput
++        If UBound(testStopOptions) <> 2 Then Err.Raise 5, , "Неверный формат критериев остановки теста."
++        If testStopOptions(1) <> 0# And testStopOptions(1) <> 1# Then Err.Raise 5, , "Неверный тестовый переключатель остановки."
++        analysis.ConfigureCapacityTermination CBool(testStopOptions(1)), testStopOptions(2)
++    End If
+     loads.Initialize mMainCapacityLoadTest(1), mMainCapacityLoadTest(2), mMainCapacityLoadTest(3), 0#, 0#
+     loads.SetSpatialComponents mMainCapacityLoadTest(4), mMainCapacityLoadTest(5), mMainCapacityLoadTest(6)
+     Dim pathKey As String, pathNames As Variant
+@@ -1056,3 +1064,5 @@
+ End Function
+ 
+ 
++
++
