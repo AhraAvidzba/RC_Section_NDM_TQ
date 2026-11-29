@@ -1,0 +1,125 @@
+{
+  "Qy_capacity_still_uncompleted": true,
+  "VBA_path_seconds": 18.580078125,
+  "acceptance_interface_contract_matches_compiled_private_book": true,
+  "acceptance_interface_source_added": true,
+  "all_new_class_implements_dependencies_present_in_source": true,
+  "all_started_processes_terminal": true,
+  "archive_roots": [
+    "Gate1577ASDGaugeAdaptive_20261129",
+    "Verify1578ASDGaugeAdaptiveHistory_20261129"
+  ],
+  "automatic_recovery_from_failed_large_step_verified": true,
+  "four_bounded_attempts_reuse_existing_step_halving": true,
+  "isolated_harness_seconds": 33.5280217,
+  "no_full_product_acceptance": true,
+  "no_new_cold_capacity_search": true,
+  "no_new_production_default_adoption": true,
+  "original_solver_and_materials_unchanged": true,
+  "primary_verification": {
+    "accepted_prefix_states": 102,
+    "all_new_states_primary_verified": true,
+    "capacity_confirmed": false,
+    "exact_original102_prefix_preserved": true,
+    "final_accepted_states": 104,
+    "new_states_verified": 2,
+    "no_cold_capacity_search": true,
+    "no_material_history_reset_between_attempts": true,
+    "no_material_limit_event": true,
+    "records": [
+      {
+        "accepted_state": 103,
+        "all442_concrete_all20_steel_all3stations_checked": true,
+        "all60_equations_and6forces_verified": true,
+        "bound_MPa": 0.0029989235724442492,
+        "compression_utilization": 0.18575817153480165,
+        "errors_MPa": [
+          0.0021520936044113065,
+          2.6020852139652106e-14,
+          0.00039133552445800825,
+          0.0
+        ],
+        "final_VBA_resultant_difference_MPa": null,
+        "lambda_value": 4.348385358666372,
+        "positive_spatial_advance": true,
+        "steel_utilization": 0.5429592170350461
+      },
+      {
+        "accepted_state": 104,
+        "all442_concrete_all20_steel_all3stations_checked": true,
+        "all60_equations_and6forces_verified": true,
+        "bound_MPa": 0.0029998607454919677,
+        "compression_utilization": 0.18575817153480165,
+        "errors_MPa": [
+          0.0017408049923025928,
+          2.6020852139652106e-14,
+          0.00043747195405148304,
+          0.0
+        ],
+        "final_VBA_resultant_difference_MPa": 2.848552800453302e-10,
+        "lambda_value": 4.349791118237949,
+        "positive_spatial_advance": true,
+        "steel_utilization": 0.5429984566495364
+      }
+    ],
+    "whole_goal_completed": false
+  },
+  "public_SHA256": {
+    "workbook/output/RC_Section_NDM.xlsm": "1E6443C2CFDD0058FE5EA559D1D45A8E94CC5199A3ADE69149A06CD4265D8559",
+    "workbook/output/VBA_All_Code.txt": "00A1EA20420C1D01CFADB2CB9C090C1D5FC2F00239109987C0DCD5FBF63827A2"
+  },
+  "records": [
+    {
+      "attempt": 1,
+      "control_target": 0.010785634118096,
+      "forward": false,
+      "increment": 3e-05,
+      "iterations": 30,
+      "lambda_value": 0.0,
+      "seconds": 7.529296875,
+      "solved": false
+    },
+    {
+      "attempt": 2,
+      "control_target": 0.010770634118096,
+      "forward": false,
+      "increment": 1.5e-05,
+      "iterations": 30,
+      "lambda_value": 0.0,
+      "seconds": 7.494140625,
+      "solved": false
+    },
+    {
+      "attempt": 3,
+      "control_target": 0.010763134118096,
+      "forward": true,
+      "increment": 7.5e-06,
+      "iterations": 8,
+      "lambda_value": 4.34838535866637,
+      "seconds": 2.390625,
+      "solved": true
+    },
+    {
+      "attempt": 4,
+      "control_target": 0.0148907188631589,
+      "forward": true,
+      "increment": 9.375e-06,
+      "iterations": 0,
+      "lambda_value": 4.34979111823795,
+      "seconds": 0.18359375,
+      "solved": true
+    }
+  ],
+  "saved_book_source_proof": {
+    "actual_components": 297,
+    "changed_components": [
+      "modTestSelectableMaterialCore"
+    ],
+    "no_full_product_acceptance": true,
+    "own_compiler_Excel_absent": true,
+    "saved_book_sha256": "295C2E2531C18FEF60F84DDE374E7110447AB74196CA34D0D0F67A13C06194B6",
+    "unchanged_components_exact": 296,
+    "whole_goal_completed": false
+  },
+  "whole_goal_completed": false
+}
