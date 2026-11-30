@@ -40485,7 +40485,7 @@
     "root": "D:/CodexScratch/RC_Section_NDM_TQ/Probe1763ASDCapacityDiagnosticsTimeout_20261130",
     "terminal": true
   },
-  "checkpoint_utc": "2026-11-30T01:07:49.491776+00:00",
+  "checkpoint_utc": "2026-11-30T01:37:51.622151+00:00",
   "clean_kernel_parity_archive": {
     "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/CleanParity/Files.json",
     "manifest_SHA256": "12972EBFAA4315486585D92950F3D160FAD9432AC5E60A18E75B77E744A87D6B",
@@ -54957,7 +54957,7 @@
     "unit_failures": 0,
     "whole_goal_completed": false
   },
-  "last_checkpoint_outcome": "Gate1798private282bookSHAF9B608DECF8AA36153A3E74FE9696DFEA5104CBB1A02BD6FF35942975DAD0C57 appends TestRunLateSteelProbe only;281others/oldtestmethods/5sheetdata exact. FourFrozen76Qyprobes samephysicalsteelprojection point300side-1(originallatecontroller uses same),limit.02,NoNear,globalbudget1,refinedrestartTrue,max30,NoSourceAccept. Adjacent solvedvalid1iter0.40625s lambda2.2849109579;Use50solvedvalid3iter0.8173828s lambda2.45050892917 eps.01/limit.02. Use75/99failed30iter17/18s. 1799verifierfailedbeforematerial onseed1-3ULP;100digitonefinalrounding reproducesall60seed/lambda bits;1800 primaryAdj/50passed thenprovenance75 ratio1ULPfailurebeforematerial. Sameone-round ratio provenall4;1801 completed4provenance,reused2primaryONLYexactinputs/operators/trialmatch,no recompute. Primary50all60/6/3/342,errorsmax.000418589<=.001733673,steel.500000000000124,comp.12992840948,control0. Goal/fullQyopen;noVBA/material/force tolerancechange. 1802newdefaultverifierpathreservedNOTRUN. All workersclosed;sequential50->75->99 fromupdatedhistory next,no controllercoarseningyet.",
+  "last_checkpoint_outcome": "Gate1803private282bookSHA08D4C66BCE18C0A1822FE37165F7A64152149C07B7196AF604BA7DC8A2C3F1BB appends sequenceonly;281others/5sheetdata exact. Coarse50->75only50;Gradual50/62.5/75/87.5fouraccepted then99fail;Fine1805samebook first4byteexactthen93.75fail. Verify1804 4uniqueprimaryworkers allnewfields60eq/6forces/3stations/342boundary PASS,exact immutabletaskreuse. Steelend.8750000000002309,comp.155124784646422,lambda2.8552325647296266;4successfulsolversteps3.05957s. ThisisextensionfromcoldQy76/.33537,notnewcoldcapacity. Gate1806bookSHAA03A4ACD6BF101FF775D81D8219772DE8E25403F2B470CD2F3A87308287AD1F1 adds latebridge testonly/all3stationgates,281workingcomponents preserved3caseonly,5sheets. Has/Can true butincomingfailed16iter,0newstates;rev82/history80byteexactops/materials,primary1804reused. Diagnosticfacepoint44side-1principal3,radius.0009210591906,nearest.0009210734502,inside0,norm.0208499. ActualcodePRINCIPAL_EVENT_TOLERANCE1e-6 (NOT1e-12),radiusfactor.25;FollowPrincipalCoordinate andPublishPrincipalCandidate alsoimposeeventtoleranceonGLOBALFORCES/gauges vsoriginalbudget.00200349 atstate80. Nextseparateforce/eventtolsinprivateASDbranchwhilekeepingevent1e-6,forceoriginal/radius.25first;investigate radiusseparatelyifneeded. Allworkersclosed;no1807started;wholegoalactive.",
   "late_steel_VBA_archive": {
     "archive_parts": [
       {
@@ -61127,6 +61127,11 @@
     "selected_numerical_reference_runtime": "Runtime1452ASDEarlyShearTrust_20261129",
     "whole_goal_completed": false
   },
+  "late_steel_bridge_live": {
+    "do_not_relaunch": true,
+    "root": "Gate1806ASDLateSteelBridge_20261130",
+    "terminal": true
+  },
   "late_steel_frozen_point": {
     "control_point": 456,
     "prefix": 90,
@@ -61177,11 +61182,7 @@
   },
   "late_steel_primary_live": {
     "do_not_relaunch": true,
-    "roots": [
-      "Verify1799ASDPostPeakSteelProbe_20261130",
-      "Verify1800ASDPostPeakSteelProbe_20261130",
-      "Verify1801ASDPostPeakSteelProbe_20261130"
-    ],
+    "root": "Verify1804ASDPostPeakSteelSequence_20261130",
     "terminal": true
   },
   "late_steel_probe_archive": {
@@ -62149,6 +62150,1228 @@
       "Verify1801ASDPostPeakSteelProbe_20261130"
     ],
     "terminal": true
+  },
+  "late_steel_sequence_archive": {
+    "SHA256": "A5676343B730047AD650A7D7EC963579F4B92BB6541386B5700F098734D52FA5",
+    "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/LateSteelSequence/Files.json"
+  },
+  "late_steel_sequence_checkpoint": {
+    "all_started_workers_terminal": true,
+    "archive_roots": [
+      "Gate1803ASDPostPeakSteelSequence_20261130",
+      "Probe1805ASDPostPeakSteelFineSequence_20261130",
+      "Verify1804ASDPostPeakSteelSequence_20261130",
+      "Gate1806ASDLateSteelBridge_20261130"
+    ],
+    "bridge_source_preservation": {
+      "all281_other_components_preserved": true,
+      "all_existing_sheet_values_formulas_dimensions_and_names_preserved": true,
+      "both_sides_check_all3_material_stations": true,
+      "no_full_product_acceptance": true,
+      "no_working_solver_or_material_change": true,
+      "only_test_optional_hook_and_appended_bridge_helper_added": true,
+      "protected_case_only_components": [
+        "CCoupledNewtonSolver",
+        "CCoupledPrincipalTransition",
+        "modTestCoupledASDMaterial"
+      ],
+      "whole_goal_completed": false,
+      "worksheet_count": 5
+    },
+    "bridge_source_proof": {
+      "actual_components": 282,
+      "all_other_working_code_unchanged": true,
+      "changed_components": [
+        "modTestSelectableMaterialCore"
+      ],
+      "functional_tests_not_yet_run": true,
+      "imported_sources_verified": true,
+      "native_dropdown_UI_still_pending": true,
+      "protected_case_only_components": [
+        "CCoupledNewtonSolver",
+        "CCoupledPrincipalTransition",
+        "modTestCoupledASDMaterial"
+      ],
+      "protected_components": 281,
+      "saved_book_sha256": "A03A4ACD6BF101FF775D81D8219772DE8E25403F2B470CD2F3A87308287AD1F1",
+      "whole_goal_completed": false
+    },
+    "closures": [
+      {
+        "closure": {
+          "AllOwnExcelAbsent": true,
+          "Completed": [
+            {
+              "Case": "Coarse",
+              "HarnessFailure": null,
+              "HarnessSeconds": 30.5542485,
+              "Kind": "Frozen76LatePlasticSteelSequence",
+              "MaximumSeconds": 120,
+              "OwnExcelAbsent": true,
+              "Status": "OK"
+            },
+            {
+              "Case": "Gradual",
+              "HarnessFailure": null,
+              "HarnessSeconds": 33.6742752,
+              "Kind": "Frozen76LatePlasticSteelSequence",
+              "MaximumSeconds": 120,
+              "OwnExcelAbsent": true,
+              "Status": "OK"
+            }
+          ],
+          "NoFullProductAcceptance": true,
+          "Stage": "TERMINAL"
+        },
+        "root": "Gate1803ASDPostPeakSteelSequence_20261130"
+      },
+      {
+        "closure": {
+          "AllOwnExcelAbsent": true,
+          "Completed": [
+            {
+              "Case": "Fine",
+              "HarnessFailure": null,
+              "HarnessSeconds": 33.741835099999996,
+              "Kind": "Frozen76LateSteelFinalIntervalRefinement",
+              "MaximumSeconds": 120,
+              "OwnExcelAbsent": true,
+              "Status": "OK"
+            }
+          ],
+          "NoFullProductAcceptance": true,
+          "Stage": "TERMINAL"
+        },
+        "root": "Probe1805ASDPostPeakSteelFineSequence_20261130"
+      },
+      {
+        "closure": {
+          "AllOwnExcelAbsent": true,
+          "Completed": [
+            {
+              "Case": "BridgeAfter875",
+              "HarnessFailure": null,
+              "HarnessSeconds": 43.996306399999995,
+              "Kind": "LateSteelPrincipalTransitionAfter875",
+              "MaximumSeconds": 180,
+              "OwnExcelAbsent": true,
+              "Status": "OK"
+            }
+          ],
+          "NoFullProductAcceptance": true,
+          "Stage": "TERMINAL"
+        },
+        "root": "Gate1806ASDLateSteelBridge_20261130"
+      }
+    ],
+    "full_Qy_capacity_still_open": true,
+    "late87p5_endpoint": {
+      "VBA_resultant_difference_MPa": 6.136756079892321e-11,
+      "accepted": true,
+      "actual_resultants_N_Nmm": [
+        4.198696172387173,
+        -2.2315725800581276e-07,
+        0.019384887506021187,
+        0.025392600382474484,
+        1.1638295305260726e-07,
+        285519.87187645875
+      ],
+      "all3stations_and_dense342_boundary_checked": true,
+      "compression_utilization": 0.15512478464642193,
+      "controlled_bar_strain": 0.017499999999999998,
+      "errors_MPa": [
+        0.0015041934213158026,
+        3.252606517456513e-14,
+        2.7991307815914502e-05,
+        0.0
+      ],
+      "exact_accepted_prefix_states": 79,
+      "iterations": 5,
+      "lambda_value": 2.8552325647296266,
+      "no_global_capacity_inferred_from_sequence": true,
+      "original_force_bound_MPa": 0.0020034883764864187,
+      "positive_spatial_direction": true,
+      "primary_all60_equations_and6forces_verified": true,
+      "primary_core_valid": true,
+      "primary_key": "78995B6802ACD53EAD528F8EC454AEDE31F557D4C479007D2992C7251D11A4F5",
+      "relative_control_error": 1.3877787807814445e-15,
+      "solved": true,
+      "solver_seconds": 1.4970703125,
+      "steel_utilization": 0.8750000000002309,
+      "step": 4,
+      "target_utilization": 0.875
+    },
+    "late_bridge": {
+      "availability": [
+        1.0,
+        1.0,
+        82.0,
+        80.0,
+        1.0,
+        30.0,
+        5.0
+      ],
+      "diagnostic": "prepared=False; incoming_accepted=False; completed=False; outgoing_accepted=False\nINCOMING: Не подтверждено входящее равновесие материального события; Итерации: 16; пробы: 49; невязка, МПа: 2.08499280863895E-02; мин. ведущий элемент: 1.09670137106233E-02 | ASD: демпфирование события; точка 44; станция -1; главный индекс 3; исходная норма, МПа 2.08499280863895E-02; ошибка координаты, МПа 1.72263338283537E-02; радиус 9.21059190574745E-04; ближайшая проба 9.21073450221652E-04; положительных lambda 17; внутри радиуса 0; поправка lambda -0.245085073138144 | Исходная проба: Итерации: 30; пробы: 206; невязка, МПа: 0.506206984210358; мин. ведущий элемент: 9.77695893709448E-04; пространственная касательная уточнена; повтор исходного прогноза после отказа поиска доли | Исходная проба: Итерации: 18; пробы: 137; невязка, МПа: 0.49233617954147; мин. ведущий элемент: 9.44245830273059E-04; пространственная касательная уточнена; уравнение 1 (равновесие по N); действие касательной, МПа: 0.492288481829914; фактическое изменение на единицу доли поправки, МПа: -6.1146916283974E-03; невязка перед демпфированием, МПа: 0.492288481829878; лучшая невязка проб, МПа: 0.49233617954147; уравнение 1 (равновесие по N); действие касательной, МПа: 0.492288481829866; фактическое изменение на единицу доли поправки, МПа: -6.10530708377865E-03\nOUTGOING: ",
+      "fields": {
+        "absolute_tolerance": 0.0001,
+        "face_lambda": 0.0,
+        "final_history_count": 80.0,
+        "force_scale": 1.0,
+        "gap_MPa": 0.0,
+        "incoming_accepted": 0.0,
+        "incoming_design_verified": 0.0,
+        "incoming_iterations": 16.0,
+        "incoming_lambda": 0.0,
+        "incoming_material_use": 0.0,
+        "incoming_prepared": 0.0,
+        "incoming_seconds": 8.89453125,
+        "incoming_sign": 0.0,
+        "matches_incoming": 0.0,
+        "matches_origin": 0.0,
+        "outgoing_accepted": 0.0,
+        "outgoing_design_verified": 0.0,
+        "outgoing_iterations": 0.0,
+        "outgoing_lambda": 0.0,
+        "outgoing_material_use": 0.0,
+        "outgoing_seconds": 0.0,
+        "outgoing_solved": 0.0,
+        "point": 0.0,
+        "principal_index": 0.0,
+        "reference_increment": 0.0,
+        "relative_tolerance": 0.001,
+        "revision_after": 82.0,
+        "revision_before": 82.0,
+        "side": 0.0,
+        "source_history_count": 80.0,
+        "source_lambda": 2.8552325647296266,
+        "source_probe": 5.0
+      },
+      "no_new_accepted_fields": true,
+      "unchanged80history_primary_reused_after_exact_history_operator_and_material_match": true
+    },
+    "no_new_cold_capacity_search": true,
+    "no_production_adoption": true,
+    "no_working_core_change": true,
+    "primary": {
+      "all_exact_history_and_seed_provenance_verified": true,
+      "all_solved_fields_primary_verified": true,
+      "cases": {
+        "Coarse": {
+          "accepted_history": {
+            "first_lambda": 0.25,
+            "last_lambda": 2.4505089291704234,
+            "maximum_lambda": 3.395842768201495,
+            "path": "LateSteelSequenceHistory.bin",
+            "prefix_key": "051FF4D4175CCB333B3582676BA962B7A6A0DDAAA79D11F1D1CC15EAE5FA248D",
+            "sha256": "AD923BF232448E67F338FC5F950A3F25842F58124E475292FC903E4150B888BC",
+            "states": 77
+          },
+          "exact_seed_and_history_provenance": true,
+          "records": [
+            {
+              "VBA_resultant_difference_MPa": 4.399800673127177e-11,
+              "accepted": true,
+              "actual_resultants_N_Nmm": [
+                -4.802804043769584,
+                -4.410067049320787e-07,
+                -0.0005458483210531995,
+                0.00955663370405091,
+                -2.716579317052492e-08,
+                245056.62585067772
+              ],
+              "all3stations_and_dense342_boundary_checked": true,
+              "compression_utilization": 0.12992840948340145,
+              "controlled_bar_strain": 0.009999999999999995,
+              "errors_MPa": [
+                0.0004185888342794243,
+                3.252606517456513e-14,
+                3.821955756924583e-05,
+                0.0
+              ],
+              "exact_accepted_prefix_states": 76,
+              "iterations": 3,
+              "lambda_value": 2.4505089291704234,
+              "no_global_capacity_inferred_from_sequence": true,
+              "original_force_bound_MPa": 0.0017336726194469498,
+              "positive_spatial_direction": true,
+              "primary_all60_equations_and6forces_verified": true,
+              "primary_core_valid": true,
+              "primary_key": "DEB1F09A246B65E459F7551EEDC699FDF61EE9A505EDCA973069545187E2C154",
+              "relative_control_error": 0.0,
+              "solved": true,
+              "solver_seconds": 0.658203125,
+              "steel_utilization": 0.5000000000001238,
+              "step": 1,
+              "target_utilization": 0.5
+            },
+            {
+              "accepted": false,
+              "iterations": 30,
+              "numerical_nonconvergence_not_physical_failure": true,
+              "solved": false,
+              "solver_seconds": 15.048828125,
+              "step": 2,
+              "target_utilization": 0.75
+            }
+          ],
+          "sequence_summary": {
+            "attempted": 2.0,
+            "final_count": 77.0,
+            "revision_after": 79.0,
+            "revision_before": 78.0,
+            "solver_seconds": 15.70703125,
+            "source_count": 76.0
+          }
+        },
+        "Fine": {
+          "accepted_history": {
+            "first_lambda": 0.25,
+            "last_lambda": 2.8552325647296266,
+            "maximum_lambda": 3.395842768201495,
+            "path": "LateSteelSequenceHistory.bin",
+            "prefix_key": "051FF4D4175CCB333B3582676BA962B7A6A0DDAAA79D11F1D1CC15EAE5FA248D",
+            "sha256": "C583D5167226B8C067C6CA441535613E8C5AA72029C1C8BA80FAF2D8C4ECB703",
+            "states": 80
+          },
+          "exact_seed_and_history_provenance": true,
+          "records": [
+            {
+              "VBA_resultant_difference_MPa": 4.399800673127177e-11,
+              "accepted": true,
+              "actual_resultants_N_Nmm": [
+                -4.802804043769584,
+                -4.410067049320787e-07,
+                -0.0005458483210531995,
+                0.00955663370405091,
+                -2.716579317052492e-08,
+                245056.62585067772
+              ],
+              "all3stations_and_dense342_boundary_checked": true,
+              "compression_utilization": 0.12992840948340145,
+              "controlled_bar_strain": 0.009999999999999995,
+              "errors_MPa": [
+                0.0004185888342794243,
+                3.252606517456513e-14,
+                3.821955756924583e-05,
+                0.0
+              ],
+              "exact_accepted_prefix_states": 76,
+              "iterations": 3,
+              "lambda_value": 2.4505089291704234,
+              "no_global_capacity_inferred_from_sequence": true,
+              "original_force_bound_MPa": 0.0017336726194469498,
+              "positive_spatial_direction": true,
+              "primary_all60_equations_and6forces_verified": true,
+              "primary_core_valid": true,
+              "primary_key": "DEB1F09A246B65E459F7551EEDC699FDF61EE9A505EDCA973069545187E2C154",
+              "relative_control_error": 0.0,
+              "reused_exact_primary_key": "DEB1F09A246B65E459F7551EEDC699FDF61EE9A505EDCA973069545187E2C154",
+              "solved": true,
+              "solver_seconds": 0.6669921875,
+              "source_primary_case": "Coarse",
+              "source_primary_step": 1,
+              "steel_utilization": 0.5000000000001238,
+              "step": 1,
+              "target_utilization": 0.5
+            },
+            {
+              "VBA_resultant_difference_MPa": 3.219931386411192e-11,
+              "accepted": true,
+              "actual_resultants_N_Nmm": [
+                15.75951791696616,
+                -1.196312950924039e-07,
+                0.001115209270210471,
+                0.0006950582537683658,
+                4.2271305744634446e-07,
+                261904.0589844737
+              ],
+              "all3stations_and_dense342_boundary_checked": true,
+              "compression_utilization": 0.13578481878040527,
+              "controlled_bar_strain": 0.012499999999999995,
+              "errors_MPa": [
+                0.00010506345278634739,
+                2.6020852139652106e-14,
+                0.00010506345277977447,
+                0.0
+              ],
+              "exact_accepted_prefix_states": 77,
+              "iterations": 2,
+              "lambda_value": 2.6190864363523483,
+              "no_global_capacity_inferred_from_sequence": true,
+              "original_force_bound_MPa": 0.0018460576242348998,
+              "positive_spatial_direction": true,
+              "primary_all60_equations_and6forces_verified": true,
+              "primary_core_valid": true,
+              "primary_key": "E0FD04E9E8B6676CB0514E7DF46A70949244355D683D3C40C38FFE352E01AD66",
+              "relative_control_error": 1.3877787807814455e-15,
+              "reused_exact_primary_key": "E0FD04E9E8B6676CB0514E7DF46A70949244355D683D3C40C38FFE352E01AD66",
+              "solved": true,
+              "solver_seconds": 0.3935546875,
+              "source_primary_case": "Gradual",
+              "source_primary_step": 2,
+              "steel_utilization": 0.6250000000002303,
+              "step": 2,
+              "target_utilization": 0.625
+            },
+            {
+              "VBA_resultant_difference_MPa": 2.3603206500411048e-11,
+              "accepted": true,
+              "actual_resultants_N_Nmm": [
+                -16.756280735745918,
+                2.0600782590918243e-07,
+                -0.003005350095918402,
+                -0.013657345658430131,
+                3.910818904273583e-07,
+                272425.6813853857
+              ],
+              "all3stations_and_dense342_boundary_checked": true,
+              "compression_utilization": 0.13736841202145664,
+              "controlled_bar_strain": 0.014999999999999993,
+              "errors_MPa": [
+                0.0001117085382312428,
+                6.505213034913027e-14,
+                0.00011665764651416498,
+                0.0
+              ],
+              "exact_accepted_prefix_states": 78,
+              "iterations": 2,
+              "lambda_value": 2.7240818273840857,
+              "no_global_capacity_inferred_from_sequence": true,
+              "original_force_bound_MPa": 0.0019160545515893915,
+              "positive_spatial_direction": true,
+              "primary_all60_equations_and6forces_verified": true,
+              "primary_core_valid": true,
+              "primary_key": "986DAF16EC894F0E5546CF46030325BA9CC23E03996F0765682E5BABD32EC694",
+              "relative_control_error": 0.0,
+              "reused_exact_primary_key": "986DAF16EC894F0E5546CF46030325BA9CC23E03996F0765682E5BABD32EC694",
+              "solved": true,
+              "solver_seconds": 0.4453125,
+              "source_primary_case": "Gradual",
+              "source_primary_step": 3,
+              "steel_utilization": 0.7500000000003796,
+              "step": 3,
+              "target_utilization": 0.75
+            },
+            {
+              "VBA_resultant_difference_MPa": 6.136756079892321e-11,
+              "accepted": true,
+              "actual_resultants_N_Nmm": [
+                4.198696172387173,
+                -2.2315725800581276e-07,
+                0.019384887506021187,
+                0.025392600382474484,
+                1.1638295305260726e-07,
+                285519.87187645875
+              ],
+              "all3stations_and_dense342_boundary_checked": true,
+              "compression_utilization": 0.15512478464642193,
+              "controlled_bar_strain": 0.017499999999999998,
+              "errors_MPa": [
+                0.0015041934213158026,
+                3.252606517456513e-14,
+                2.7991307815914502e-05,
+                0.0
+              ],
+              "exact_accepted_prefix_states": 79,
+              "iterations": 5,
+              "lambda_value": 2.8552325647296266,
+              "no_global_capacity_inferred_from_sequence": true,
+              "original_force_bound_MPa": 0.0020034883764864187,
+              "positive_spatial_direction": true,
+              "primary_all60_equations_and6forces_verified": true,
+              "primary_core_valid": true,
+              "primary_key": "78995B6802ACD53EAD528F8EC454AEDE31F557D4C479007D2992C7251D11A4F5",
+              "relative_control_error": 1.3877787807814445e-15,
+              "reused_exact_primary_key": "78995B6802ACD53EAD528F8EC454AEDE31F557D4C479007D2992C7251D11A4F5",
+              "solved": true,
+              "solver_seconds": 1.54296875,
+              "source_primary_case": "Gradual",
+              "source_primary_step": 4,
+              "steel_utilization": 0.8750000000002309,
+              "step": 4,
+              "target_utilization": 0.875
+            },
+            {
+              "accepted": false,
+              "iterations": 30,
+              "numerical_nonconvergence_not_physical_failure": true,
+              "solved": false,
+              "solver_seconds": 16.875,
+              "step": 5,
+              "target_utilization": 0.9375
+            }
+          ],
+          "sequence_summary": {
+            "attempted": 5.0,
+            "final_count": 80.0,
+            "revision_after": 82.0,
+            "revision_before": 78.0,
+            "solver_seconds": 19.923828125,
+            "source_count": 76.0
+          }
+        },
+        "Gradual": {
+          "accepted_history": {
+            "first_lambda": 0.25,
+            "last_lambda": 2.8552325647296266,
+            "maximum_lambda": 3.395842768201495,
+            "path": "LateSteelSequenceHistory.bin",
+            "prefix_key": "051FF4D4175CCB333B3582676BA962B7A6A0DDAAA79D11F1D1CC15EAE5FA248D",
+            "sha256": "C583D5167226B8C067C6CA441535613E8C5AA72029C1C8BA80FAF2D8C4ECB703",
+            "states": 80
+          },
+          "exact_seed_and_history_provenance": true,
+          "records": [
+            {
+              "VBA_resultant_difference_MPa": 4.399800673127177e-11,
+              "accepted": true,
+              "actual_resultants_N_Nmm": [
+                -4.802804043769584,
+                -4.410067049320787e-07,
+                -0.0005458483210531995,
+                0.00955663370405091,
+                -2.716579317052492e-08,
+                245056.62585067772
+              ],
+              "all3stations_and_dense342_boundary_checked": true,
+              "compression_utilization": 0.12992840948340145,
+              "controlled_bar_strain": 0.009999999999999995,
+              "errors_MPa": [
+                0.0004185888342794243,
+                3.252606517456513e-14,
+                3.821955756924583e-05,
+                0.0
+              ],
+              "exact_accepted_prefix_states": 76,
+              "iterations": 3,
+              "lambda_value": 2.4505089291704234,
+              "no_global_capacity_inferred_from_sequence": true,
+              "original_force_bound_MPa": 0.0017336726194469498,
+              "positive_spatial_direction": true,
+              "primary_all60_equations_and6forces_verified": true,
+              "primary_core_valid": true,
+              "primary_key": "DEB1F09A246B65E459F7551EEDC699FDF61EE9A505EDCA973069545187E2C154",
+              "relative_control_error": 0.0,
+              "reused_exact_primary_key": "DEB1F09A246B65E459F7551EEDC699FDF61EE9A505EDCA973069545187E2C154",
+              "solved": true,
+              "solver_seconds": 0.8291015625,
+              "source_primary_case": "Coarse",
+              "source_primary_step": 1,
+              "steel_utilization": 0.5000000000001238,
+              "step": 1,
+              "target_utilization": 0.5
+            },
+            {
+              "VBA_resultant_difference_MPa": 3.219931386411192e-11,
+              "accepted": true,
+              "actual_resultants_N_Nmm": [
+                15.75951791696616,
+                -1.196312950924039e-07,
+                0.001115209270210471,
+                0.0006950582537683658,
+                4.2271305744634446e-07,
+                261904.0589844737
+              ],
+              "all3stations_and_dense342_boundary_checked": true,
+              "compression_utilization": 0.13578481878040527,
+              "controlled_bar_strain": 0.012499999999999995,
+              "errors_MPa": [
+                0.00010506345278634739,
+                2.6020852139652106e-14,
+                0.00010506345277977447,
+                0.0
+              ],
+              "exact_accepted_prefix_states": 77,
+              "iterations": 2,
+              "lambda_value": 2.6190864363523483,
+              "no_global_capacity_inferred_from_sequence": true,
+              "original_force_bound_MPa": 0.0018460576242348998,
+              "positive_spatial_direction": true,
+              "primary_all60_equations_and6forces_verified": true,
+              "primary_core_valid": true,
+              "primary_key": "E0FD04E9E8B6676CB0514E7DF46A70949244355D683D3C40C38FFE352E01AD66",
+              "relative_control_error": 1.3877787807814455e-15,
+              "solved": true,
+              "solver_seconds": 0.32421875,
+              "steel_utilization": 0.6250000000002303,
+              "step": 2,
+              "target_utilization": 0.625
+            },
+            {
+              "VBA_resultant_difference_MPa": 2.3603206500411048e-11,
+              "accepted": true,
+              "actual_resultants_N_Nmm": [
+                -16.756280735745918,
+                2.0600782590918243e-07,
+                -0.003005350095918402,
+                -0.013657345658430131,
+                3.910818904273583e-07,
+                272425.6813853857
+              ],
+              "all3stations_and_dense342_boundary_checked": true,
+              "compression_utilization": 0.13736841202145664,
+              "controlled_bar_strain": 0.014999999999999993,
+              "errors_MPa": [
+                0.0001117085382312428,
+                6.505213034913027e-14,
+                0.00011665764651416498,
+                0.0
+              ],
+              "exact_accepted_prefix_states": 78,
+              "iterations": 2,
+              "lambda_value": 2.7240818273840857,
+              "no_global_capacity_inferred_from_sequence": true,
+              "original_force_bound_MPa": 0.0019160545515893915,
+              "positive_spatial_direction": true,
+              "primary_all60_equations_and6forces_verified": true,
+              "primary_core_valid": true,
+              "primary_key": "986DAF16EC894F0E5546CF46030325BA9CC23E03996F0765682E5BABD32EC694",
+              "relative_control_error": 0.0,
+              "solved": true,
+              "solver_seconds": 0.4091796875,
+              "steel_utilization": 0.7500000000003796,
+              "step": 3,
+              "target_utilization": 0.75
+            },
+            {
+              "VBA_resultant_difference_MPa": 6.136756079892321e-11,
+              "accepted": true,
+              "actual_resultants_N_Nmm": [
+                4.198696172387173,
+                -2.2315725800581276e-07,
+                0.019384887506021187,
+                0.025392600382474484,
+                1.1638295305260726e-07,
+                285519.87187645875
+              ],
+              "all3stations_and_dense342_boundary_checked": true,
+              "compression_utilization": 0.15512478464642193,
+              "controlled_bar_strain": 0.017499999999999998,
+              "errors_MPa": [
+                0.0015041934213158026,
+                3.252606517456513e-14,
+                2.7991307815914502e-05,
+                0.0
+              ],
+              "exact_accepted_prefix_states": 79,
+              "iterations": 5,
+              "lambda_value": 2.8552325647296266,
+              "no_global_capacity_inferred_from_sequence": true,
+              "original_force_bound_MPa": 0.0020034883764864187,
+              "positive_spatial_direction": true,
+              "primary_all60_equations_and6forces_verified": true,
+              "primary_core_valid": true,
+              "primary_key": "78995B6802ACD53EAD528F8EC454AEDE31F557D4C479007D2992C7251D11A4F5",
+              "relative_control_error": 1.3877787807814445e-15,
+              "solved": true,
+              "solver_seconds": 1.4970703125,
+              "steel_utilization": 0.8750000000002309,
+              "step": 4,
+              "target_utilization": 0.875
+            },
+            {
+              "accepted": false,
+              "iterations": 30,
+              "numerical_nonconvergence_not_physical_failure": true,
+              "solved": false,
+              "solver_seconds": 17.0537109375,
+              "step": 5,
+              "target_utilization": 0.99
+            }
+          ],
+          "sequence_summary": {
+            "attempted": 5.0,
+            "final_count": 80.0,
+            "revision_after": 82.0,
+            "revision_before": 78.0,
+            "solver_seconds": 20.11328125,
+            "source_count": 76.0
+          }
+        }
+      },
+      "no_independent_global_limit_search": true,
+      "no_new_capacity_search": true,
+      "reused_only_exact_immutable_primary_keys": true,
+      "unique_native_workers": 4,
+      "whole_goal_completed": false
+    },
+    "primary_closure": {
+      "Stage": "TERMINAL",
+      "all_completed_workers_have_exited": true,
+      "cases": [
+        {
+          "case": "Coarse",
+          "exit_code": 0,
+          "has_exited": true,
+          "maximum_seconds": 60,
+          "memory_before_process": {
+            "available_physical_bytes": 14596046848,
+            "commit_headroom_bytes": 10818842624
+          },
+          "pid": 15180,
+          "seconds": 14.366438500001095,
+          "step": 1,
+          "timed_out": false
+        },
+        {
+          "case": "Gradual",
+          "exit_code": 0,
+          "has_exited": true,
+          "maximum_seconds": 60,
+          "memory_before_process": {
+            "available_physical_bytes": 14573150208,
+            "commit_headroom_bytes": 10783862784
+          },
+          "pid": 20764,
+          "seconds": 14.30915719998302,
+          "step": 2,
+          "timed_out": false
+        },
+        {
+          "case": "Gradual",
+          "exit_code": 0,
+          "has_exited": true,
+          "maximum_seconds": 60,
+          "memory_before_process": {
+            "available_physical_bytes": 14585638912,
+            "commit_headroom_bytes": 10792476672
+          },
+          "pid": 26424,
+          "seconds": 14.311964699998498,
+          "step": 3,
+          "timed_out": false
+        },
+        {
+          "case": "Gradual",
+          "exit_code": 0,
+          "has_exited": true,
+          "maximum_seconds": 60,
+          "memory_before_process": {
+            "available_physical_bytes": 14584029184,
+            "commit_headroom_bytes": 10798403584
+          },
+          "pid": 44472,
+          "seconds": 14.346422099974006,
+          "step": 4,
+          "timed_out": false
+        }
+      ],
+      "exit_code": 0,
+      "has_exited": true,
+      "seconds": 57.578228800033685,
+      "timed_out": false
+    },
+    "public_SHA256": {
+      "workbook/output/RC_Section_NDM.xlsm": "1E6443C2CFDD0058FE5EA559D1D45A8E94CC5199A3ADE69149A06CD4265D8559",
+      "workbook/output/VBA_All_Code.txt": "00A1EA20420C1D01CFADB2CB9C090C1D5FC2F00239109987C0DCD5FBF63827A2"
+    },
+    "sequence_source_preservation": {
+      "all281_other_components_preserved": true,
+      "all_existing_sheet_values_formulas_dimensions_and_names_preserved": true,
+      "compiled_expected_append_verified_by_SourceProof": true,
+      "existing_test_module_source_unchanged_before_appended_method": true,
+      "late_steel_sequence_test_only": true,
+      "no_full_product_acceptance": true,
+      "no_working_solver_or_material_change": true,
+      "protected_case_only_components": [],
+      "whole_goal_completed": false,
+      "worksheet_count": 5
+    },
+    "sequence_source_proof": {
+      "actual_components": 282,
+      "all_other_working_code_unchanged": true,
+      "changed_components": [
+        "modTestSelectableMaterialCore"
+      ],
+      "functional_tests_not_yet_run": true,
+      "imported_sources_verified": true,
+      "native_dropdown_UI_still_pending": true,
+      "protected_case_only_components": [],
+      "protected_components": 281,
+      "saved_book_sha256": "08D4C66BCE18C0A1822FE37165F7A64152149C07B7196AF604BA7DC8A2C3F1BB",
+      "whole_goal_completed": false
+    },
+    "sequence_summaries": {
+      "Coarse": {
+        "attempted": 2.0,
+        "final_count": 77.0,
+        "revision_after": 79.0,
+        "revision_before": 78.0,
+        "solver_seconds": 15.70703125,
+        "source_count": 76.0
+      },
+      "Fine": {
+        "attempted": 5.0,
+        "final_count": 80.0,
+        "revision_after": 82.0,
+        "revision_before": 78.0,
+        "solver_seconds": 19.923828125,
+        "source_count": 76.0
+      },
+      "Gradual": {
+        "attempted": 5.0,
+        "final_count": 80.0,
+        "revision_after": 82.0,
+        "revision_before": 78.0,
+        "solver_seconds": 20.11328125,
+        "source_count": 76.0
+      }
+    },
+    "successful_Gradual_solver_seconds": 3.0595703125,
+    "whole_goal_completed": false
+  },
+  "late_steel_sequence_live": {
+    "do_not_relaunch": true,
+    "roots": [
+      "Gate1803ASDPostPeakSteelSequence_20261130",
+      "Probe1805ASDPostPeakSteelFineSequence_20261130",
+      "Verify1804ASDPostPeakSteelSequence_20261130",
+      "Gate1806ASDLateSteelBridge_20261130"
+    ],
+    "terminal": true
+  },
+  "late_steel_sequence_progress": {
+    "all_exact_history_and_seed_provenance_verified": true,
+    "all_solved_fields_primary_verified": true,
+    "cases": {
+      "Coarse": {
+        "accepted_history": {
+          "first_lambda": 0.25,
+          "last_lambda": 2.4505089291704234,
+          "maximum_lambda": 3.395842768201495,
+          "path": "LateSteelSequenceHistory.bin",
+          "prefix_key": "051FF4D4175CCB333B3582676BA962B7A6A0DDAAA79D11F1D1CC15EAE5FA248D",
+          "sha256": "AD923BF232448E67F338FC5F950A3F25842F58124E475292FC903E4150B888BC",
+          "states": 77
+        },
+        "exact_seed_and_history_provenance": true,
+        "records": [
+          {
+            "VBA_resultant_difference_MPa": 4.399800673127177e-11,
+            "accepted": true,
+            "actual_resultants_N_Nmm": [
+              -4.802804043769584,
+              -4.410067049320787e-07,
+              -0.0005458483210531995,
+              0.00955663370405091,
+              -2.716579317052492e-08,
+              245056.62585067772
+            ],
+            "all3stations_and_dense342_boundary_checked": true,
+            "compression_utilization": 0.12992840948340145,
+            "controlled_bar_strain": 0.009999999999999995,
+            "errors_MPa": [
+              0.0004185888342794243,
+              3.252606517456513e-14,
+              3.821955756924583e-05,
+              0.0
+            ],
+            "exact_accepted_prefix_states": 76,
+            "iterations": 3,
+            "lambda_value": 2.4505089291704234,
+            "no_global_capacity_inferred_from_sequence": true,
+            "original_force_bound_MPa": 0.0017336726194469498,
+            "positive_spatial_direction": true,
+            "primary_all60_equations_and6forces_verified": true,
+            "primary_core_valid": true,
+            "primary_key": "DEB1F09A246B65E459F7551EEDC699FDF61EE9A505EDCA973069545187E2C154",
+            "relative_control_error": 0.0,
+            "solved": true,
+            "solver_seconds": 0.658203125,
+            "steel_utilization": 0.5000000000001238,
+            "step": 1,
+            "target_utilization": 0.5
+          },
+          {
+            "accepted": false,
+            "iterations": 30,
+            "numerical_nonconvergence_not_physical_failure": true,
+            "solved": false,
+            "solver_seconds": 15.048828125,
+            "step": 2,
+            "target_utilization": 0.75
+          }
+        ],
+        "sequence_summary": {
+          "attempted": 2.0,
+          "final_count": 77.0,
+          "revision_after": 79.0,
+          "revision_before": 78.0,
+          "solver_seconds": 15.70703125,
+          "source_count": 76.0
+        }
+      },
+      "Fine": {
+        "accepted_history": {
+          "first_lambda": 0.25,
+          "last_lambda": 2.8552325647296266,
+          "maximum_lambda": 3.395842768201495,
+          "path": "LateSteelSequenceHistory.bin",
+          "prefix_key": "051FF4D4175CCB333B3582676BA962B7A6A0DDAAA79D11F1D1CC15EAE5FA248D",
+          "sha256": "C583D5167226B8C067C6CA441535613E8C5AA72029C1C8BA80FAF2D8C4ECB703",
+          "states": 80
+        },
+        "exact_seed_and_history_provenance": true,
+        "records": [
+          {
+            "VBA_resultant_difference_MPa": 4.399800673127177e-11,
+            "accepted": true,
+            "actual_resultants_N_Nmm": [
+              -4.802804043769584,
+              -4.410067049320787e-07,
+              -0.0005458483210531995,
+              0.00955663370405091,
+              -2.716579317052492e-08,
+              245056.62585067772
+            ],
+            "all3stations_and_dense342_boundary_checked": true,
+            "compression_utilization": 0.12992840948340145,
+            "controlled_bar_strain": 0.009999999999999995,
+            "errors_MPa": [
+              0.0004185888342794243,
+              3.252606517456513e-14,
+              3.821955756924583e-05,
+              0.0
+            ],
+            "exact_accepted_prefix_states": 76,
+            "iterations": 3,
+            "lambda_value": 2.4505089291704234,
+            "no_global_capacity_inferred_from_sequence": true,
+            "original_force_bound_MPa": 0.0017336726194469498,
+            "positive_spatial_direction": true,
+            "primary_all60_equations_and6forces_verified": true,
+            "primary_core_valid": true,
+            "primary_key": "DEB1F09A246B65E459F7551EEDC699FDF61EE9A505EDCA973069545187E2C154",
+            "relative_control_error": 0.0,
+            "reused_exact_primary_key": "DEB1F09A246B65E459F7551EEDC699FDF61EE9A505EDCA973069545187E2C154",
+            "solved": true,
+            "solver_seconds": 0.6669921875,
+            "source_primary_case": "Coarse",
+            "source_primary_step": 1,
+            "steel_utilization": 0.5000000000001238,
+            "step": 1,
+            "target_utilization": 0.5
+          },
+          {
+            "VBA_resultant_difference_MPa": 3.219931386411192e-11,
+            "accepted": true,
+            "actual_resultants_N_Nmm": [
+              15.75951791696616,
+              -1.196312950924039e-07,
+              0.001115209270210471,
+              0.0006950582537683658,
+              4.2271305744634446e-07,
+              261904.0589844737
+            ],
+            "all3stations_and_dense342_boundary_checked": true,
+            "compression_utilization": 0.13578481878040527,
+            "controlled_bar_strain": 0.012499999999999995,
+            "errors_MPa": [
+              0.00010506345278634739,
+              2.6020852139652106e-14,
+              0.00010506345277977447,
+              0.0
+            ],
+            "exact_accepted_prefix_states": 77,
+            "iterations": 2,
+            "lambda_value": 2.6190864363523483,
+            "no_global_capacity_inferred_from_sequence": true,
+            "original_force_bound_MPa": 0.0018460576242348998,
+            "positive_spatial_direction": true,
+            "primary_all60_equations_and6forces_verified": true,
+            "primary_core_valid": true,
+            "primary_key": "E0FD04E9E8B6676CB0514E7DF46A70949244355D683D3C40C38FFE352E01AD66",
+            "relative_control_error": 1.3877787807814455e-15,
+            "reused_exact_primary_key": "E0FD04E9E8B6676CB0514E7DF46A70949244355D683D3C40C38FFE352E01AD66",
+            "solved": true,
+            "solver_seconds": 0.3935546875,
+            "source_primary_case": "Gradual",
+            "source_primary_step": 2,
+            "steel_utilization": 0.6250000000002303,
+            "step": 2,
+            "target_utilization": 0.625
+          },
+          {
+            "VBA_resultant_difference_MPa": 2.3603206500411048e-11,
+            "accepted": true,
+            "actual_resultants_N_Nmm": [
+              -16.756280735745918,
+              2.0600782590918243e-07,
+              -0.003005350095918402,
+              -0.013657345658430131,
+              3.910818904273583e-07,
+              272425.6813853857
+            ],
+            "all3stations_and_dense342_boundary_checked": true,
+            "compression_utilization": 0.13736841202145664,
+            "controlled_bar_strain": 0.014999999999999993,
+            "errors_MPa": [
+              0.0001117085382312428,
+              6.505213034913027e-14,
+              0.00011665764651416498,
+              0.0
+            ],
+            "exact_accepted_prefix_states": 78,
+            "iterations": 2,
+            "lambda_value": 2.7240818273840857,
+            "no_global_capacity_inferred_from_sequence": true,
+            "original_force_bound_MPa": 0.0019160545515893915,
+            "positive_spatial_direction": true,
+            "primary_all60_equations_and6forces_verified": true,
+            "primary_core_valid": true,
+            "primary_key": "986DAF16EC894F0E5546CF46030325BA9CC23E03996F0765682E5BABD32EC694",
+            "relative_control_error": 0.0,
+            "reused_exact_primary_key": "986DAF16EC894F0E5546CF46030325BA9CC23E03996F0765682E5BABD32EC694",
+            "solved": true,
+            "solver_seconds": 0.4453125,
+            "source_primary_case": "Gradual",
+            "source_primary_step": 3,
+            "steel_utilization": 0.7500000000003796,
+            "step": 3,
+            "target_utilization": 0.75
+          },
+          {
+            "VBA_resultant_difference_MPa": 6.136756079892321e-11,
+            "accepted": true,
+            "actual_resultants_N_Nmm": [
+              4.198696172387173,
+              -2.2315725800581276e-07,
+              0.019384887506021187,
+              0.025392600382474484,
+              1.1638295305260726e-07,
+              285519.87187645875
+            ],
+            "all3stations_and_dense342_boundary_checked": true,
+            "compression_utilization": 0.15512478464642193,
+            "controlled_bar_strain": 0.017499999999999998,
+            "errors_MPa": [
+              0.0015041934213158026,
+              3.252606517456513e-14,
+              2.7991307815914502e-05,
+              0.0
+            ],
+            "exact_accepted_prefix_states": 79,
+            "iterations": 5,
+            "lambda_value": 2.8552325647296266,
+            "no_global_capacity_inferred_from_sequence": true,
+            "original_force_bound_MPa": 0.0020034883764864187,
+            "positive_spatial_direction": true,
+            "primary_all60_equations_and6forces_verified": true,
+            "primary_core_valid": true,
+            "primary_key": "78995B6802ACD53EAD528F8EC454AEDE31F557D4C479007D2992C7251D11A4F5",
+            "relative_control_error": 1.3877787807814445e-15,
+            "reused_exact_primary_key": "78995B6802ACD53EAD528F8EC454AEDE31F557D4C479007D2992C7251D11A4F5",
+            "solved": true,
+            "solver_seconds": 1.54296875,
+            "source_primary_case": "Gradual",
+            "source_primary_step": 4,
+            "steel_utilization": 0.8750000000002309,
+            "step": 4,
+            "target_utilization": 0.875
+          },
+          {
+            "accepted": false,
+            "iterations": 30,
+            "numerical_nonconvergence_not_physical_failure": true,
+            "solved": false,
+            "solver_seconds": 16.875,
+            "step": 5,
+            "target_utilization": 0.9375
+          }
+        ],
+        "sequence_summary": {
+          "attempted": 5.0,
+          "final_count": 80.0,
+          "revision_after": 82.0,
+          "revision_before": 78.0,
+          "solver_seconds": 19.923828125,
+          "source_count": 76.0
+        }
+      },
+      "Gradual": {
+        "accepted_history": {
+          "first_lambda": 0.25,
+          "last_lambda": 2.8552325647296266,
+          "maximum_lambda": 3.395842768201495,
+          "path": "LateSteelSequenceHistory.bin",
+          "prefix_key": "051FF4D4175CCB333B3582676BA962B7A6A0DDAAA79D11F1D1CC15EAE5FA248D",
+          "sha256": "C583D5167226B8C067C6CA441535613E8C5AA72029C1C8BA80FAF2D8C4ECB703",
+          "states": 80
+        },
+        "exact_seed_and_history_provenance": true,
+        "records": [
+          {
+            "VBA_resultant_difference_MPa": 4.399800673127177e-11,
+            "accepted": true,
+            "actual_resultants_N_Nmm": [
+              -4.802804043769584,
+              -4.410067049320787e-07,
+              -0.0005458483210531995,
+              0.00955663370405091,
+              -2.716579317052492e-08,
+              245056.62585067772
+            ],
+            "all3stations_and_dense342_boundary_checked": true,
+            "compression_utilization": 0.12992840948340145,
+            "controlled_bar_strain": 0.009999999999999995,
+            "errors_MPa": [
+              0.0004185888342794243,
+              3.252606517456513e-14,
+              3.821955756924583e-05,
+              0.0
+            ],
+            "exact_accepted_prefix_states": 76,
+            "iterations": 3,
+            "lambda_value": 2.4505089291704234,
+            "no_global_capacity_inferred_from_sequence": true,
+            "original_force_bound_MPa": 0.0017336726194469498,
+            "positive_spatial_direction": true,
+            "primary_all60_equations_and6forces_verified": true,
+            "primary_core_valid": true,
+            "primary_key": "DEB1F09A246B65E459F7551EEDC699FDF61EE9A505EDCA973069545187E2C154",
+            "relative_control_error": 0.0,
+            "reused_exact_primary_key": "DEB1F09A246B65E459F7551EEDC699FDF61EE9A505EDCA973069545187E2C154",
+            "solved": true,
+            "solver_seconds": 0.8291015625,
+            "source_primary_case": "Coarse",
+            "source_primary_step": 1,
+            "steel_utilization": 0.5000000000001238,
+            "step": 1,
+            "target_utilization": 0.5
+          },
+          {
+            "VBA_resultant_difference_MPa": 3.219931386411192e-11,
+            "accepted": true,
+            "actual_resultants_N_Nmm": [
+              15.75951791696616,
+              -1.196312950924039e-07,
+              0.001115209270210471,
+              0.0006950582537683658,
+              4.2271305744634446e-07,
+              261904.0589844737
+            ],
+            "all3stations_and_dense342_boundary_checked": true,
+            "compression_utilization": 0.13578481878040527,
+            "controlled_bar_strain": 0.012499999999999995,
+            "errors_MPa": [
+              0.00010506345278634739,
+              2.6020852139652106e-14,
+              0.00010506345277977447,
+              0.0
+            ],
+            "exact_accepted_prefix_states": 77,
+            "iterations": 2,
+            "lambda_value": 2.6190864363523483,
+            "no_global_capacity_inferred_from_sequence": true,
+            "original_force_bound_MPa": 0.0018460576242348998,
+            "positive_spatial_direction": true,
+            "primary_all60_equations_and6forces_verified": true,
+            "primary_core_valid": true,
+            "primary_key": "E0FD04E9E8B6676CB0514E7DF46A70949244355D683D3C40C38FFE352E01AD66",
+            "relative_control_error": 1.3877787807814455e-15,
+            "solved": true,
+            "solver_seconds": 0.32421875,
+            "steel_utilization": 0.6250000000002303,
+            "step": 2,
+            "target_utilization": 0.625
+          },
+          {
+            "VBA_resultant_difference_MPa": 2.3603206500411048e-11,
+            "accepted": true,
+            "actual_resultants_N_Nmm": [
+              -16.756280735745918,
+              2.0600782590918243e-07,
+              -0.003005350095918402,
+              -0.013657345658430131,
+              3.910818904273583e-07,
+              272425.6813853857
+            ],
+            "all3stations_and_dense342_boundary_checked": true,
+            "compression_utilization": 0.13736841202145664,
+            "controlled_bar_strain": 0.014999999999999993,
+            "errors_MPa": [
+              0.0001117085382312428,
+              6.505213034913027e-14,
+              0.00011665764651416498,
+              0.0
+            ],
+            "exact_accepted_prefix_states": 78,
+            "iterations": 2,
+            "lambda_value": 2.7240818273840857,
+            "no_global_capacity_inferred_from_sequence": true,
+            "original_force_bound_MPa": 0.0019160545515893915,
+            "positive_spatial_direction": true,
+            "primary_all60_equations_and6forces_verified": true,
+            "primary_core_valid": true,
+            "primary_key": "986DAF16EC894F0E5546CF46030325BA9CC23E03996F0765682E5BABD32EC694",
+            "relative_control_error": 0.0,
+            "solved": true,
+            "solver_seconds": 0.4091796875,
+            "steel_utilization": 0.7500000000003796,
+            "step": 3,
+            "target_utilization": 0.75
+          },
+          {
+            "VBA_resultant_difference_MPa": 6.136756079892321e-11,
+            "accepted": true,
+            "actual_resultants_N_Nmm": [
+              4.198696172387173,
+              -2.2315725800581276e-07,
+              0.019384887506021187,
+              0.025392600382474484,
+              1.1638295305260726e-07,
+              285519.87187645875
+            ],
+            "all3stations_and_dense342_boundary_checked": true,
+            "compression_utilization": 0.15512478464642193,
+            "controlled_bar_strain": 0.017499999999999998,
+            "errors_MPa": [
+              0.0015041934213158026,
+              3.252606517456513e-14,
+              2.7991307815914502e-05,
+              0.0
+            ],
+            "exact_accepted_prefix_states": 79,
+            "iterations": 5,
+            "lambda_value": 2.8552325647296266,
+            "no_global_capacity_inferred_from_sequence": true,
+            "original_force_bound_MPa": 0.0020034883764864187,
+            "positive_spatial_direction": true,
+            "primary_all60_equations_and6forces_verified": true,
+            "primary_core_valid": true,
+            "primary_key": "78995B6802ACD53EAD528F8EC454AEDE31F557D4C479007D2992C7251D11A4F5",
+            "relative_control_error": 1.3877787807814445e-15,
+            "solved": true,
+            "solver_seconds": 1.4970703125,
+            "steel_utilization": 0.8750000000002309,
+            "step": 4,
+            "target_utilization": 0.875
+          },
+          {
+            "accepted": false,
+            "iterations": 30,
+            "numerical_nonconvergence_not_physical_failure": true,
+            "solved": false,
+            "solver_seconds": 17.0537109375,
+            "step": 5,
+            "target_utilization": 0.99
+          }
+        ],
+        "sequence_summary": {
+          "attempted": 5.0,
+          "final_count": 80.0,
+          "revision_after": 82.0,
+          "revision_before": 78.0,
+          "solver_seconds": 20.11328125,
+          "source_count": 76.0
+        }
+      }
+    },
+    "no_independent_global_limit_search": true,
+    "no_new_capacity_search": true,
+    "reused_only_exact_immutable_primary_keys": true,
+    "unique_native_workers": 4,
+    "whole_goal_completed": false
   },
   "late_vba_path": {
     "all_three_station_material_limits": true,
@@ -64112,11 +65335,11 @@
     "terminal": true
   },
   "next_actions": [
-    "Read late_steel_probe_checkpoint and LateSteelProbe/Files.json. Gate1798compiler/4Excelcases,1799failedfirstnative,1800twoPASScases+ratiofailed75,1801unifiedprovenance terminal. Do not rerun. Verify1802 is reserved default in corrected verifier,NOTstarted. BookF9B6... parent1793 workingcoreunchanged plusTestRunLateSteelProbe. No SourceAccept/no new globalQylimit. Fullworkingparent1793stillbestcontroller,Qx69tailconfirmed/endpoint.99078;fullQy76steel.33537/time240.",
-    "Next newtestbook preferablyGate1803ASDPostPeakSteelSequence_20261130 from1798 actualCFB,appendTestRunLateSteelSequence only. ReuseexactTestRunLateSteelProbe preparation/history/options/projectionprefix up to Dimtarget line(no workingcorechange). Prefix76,point300side-1,limit.02 fromactualA240contract. Fixedsequence targets.5,.75,.99: aftereachsolvedpositive/admissibleall3stations (solver.TestSpatialMaterialUtilization) andpositiveSpatialIncrement acceptusingexistingAcceptStep,appendfield/factor,thenrebuildsamephysical56prediction andpositiveinitiallambda fromlast2accepted. Comparetwohalves(currentutil+.99)/2 then.99 ifuseful. Stopfirstinvalid/noequilibrium;nevercommitinvalid. KeepOwnerrev+1 onlyaccepted,NoNear budget1/max30/refinedrestartTrue. Savefullprefix76+acceptedstates andpersteprawfields/projection/seed/forces/typedflags/revisions/timing,includingunacceptedsolvedcandidate ifany.",
-    "Existing frozenUse50 trial isprimaryvalid butSourceNoAccept; hence75/99directfailurefrom76 doesnotpredictsequentialfailureafter50materialcommit. Needactualsequencebeforemodifyingcontroller. Primaryverifynewstates withentireexactprefix76/historyupdates/all60eq/6forces/3stations/dense342/material. One nativecontextpertrial ifmultipleGetResponsewouldexceed60;eachcontextreplaysprefix+acceptedpriorsteps. Checkpreviouspeak3.3958427682 andpotentialpostpeakloadrecovery;do notskippossiblehigherpeakwhenfuturecoarsening. Useracceptscoarserpostpeakpaths/10percentpeakvariationbutnotforce/materialrelaxation. Sourcecurrentplasticsteelcontrol alreadyallowsRefinedRestart soinspectactualTraceadaptationMATERIAL_STEP_GROWTH beforetuning.",
-    "Roundingprovenance: rawVBAexpressionscurrent+ratio*(current-prev),predlambda,andratio(target-current)/(current-prev) matchonefinalDouble rounding of100digitDecimal onexactinputfloats,all4x60seedandlambdaandratio BITEXACT;separatePythonintermediateR8 roundinggave1-3ULP/ratio1ULP. Do not loosenprooforchangeactualsolverinputs tohideit. Corrected Verify-TestLateSteelProbe.py default1802 couldreproduceallifneededbutno repeatrequired;1801 linksactualpassedprimaryfiles1800Adj/50bySHA.",
-    "Preserve wholeobjective: ASDthenCDP/all6/allLoadPath/arbitrarygeometry/universalspatialrebar/Bsplines/Config/actualdiagrams/Results/CAD/statuses/flatNMcracksstability/literatureexperimentsindependentcontrols/synchronizedsourcebuildlayoutmainbookdump/separatefullacceptance. NativeUser/Auto menucheckpending. Goalactive;pauseonlyuponnewexplicitrequest."
+    "Read late_steel_sequence_checkpoint and LateSteelSequence/Files.json. All1803compiler/2cases,1805Fine,1804fouruniqueprimaryworkers,1806compiler/onebridge case terminal. No reruns. Sourceworkingbest1793stillcoldQy76/.335/time240,Qx69tailmaterialendconfirmed;extended80historyfrom1803/1805 reaches87.5%steel in3.06s successfulsteps andisfullyprimaryvalid. ItdoesNOTreplacecoldQyresult. Latebridge1806NoNewStates;Source80samefine/primary1804. Reserved1807wasNOTstarted.",
+    "Next actualmathhypothesis: separate event-coordinate tolerance from globalforce/gauge budget in ASD principaltransition. Inspectfreshactual1806CCoupledNewtonSolverCFB (same1793logiccaseonly). PRINCIPAL_EVENT_TOLERANCE=.000001MPa,PRINCIPAL_EVENT_RADIUS=.25previousspacing. FollowPrincipalCoordinate usesbaseNorm=max(EquilibriumNorm,abs(value-target))<=eventTolerance ANDGaugesVerified(eventTolerance),trialacceptsame;PublishPrincipalCandidate againchecksforces/gauges<=eventTolerance. Calleroriginalforcebudget~.002003488 at80 soeventforces2000xstricter. Keepmaterialeventaccuracy/gap/physicallimits,onlyalloworiginalcallerforcebudgetseparately. Do NOTrelaxphysicaldiagramlimits orallcontrolsblindly.",
+    "CreateGate1808ASDPrincipalForceBudget_20261130 from1806 (do notmodifyqualifiedparent). PrivateFollowPrincipalCoordinate canaccept optionalforceAbsoluteTolerance/forceRelativeTolerance atEND,passboth fromTryPrepare/TryComplete on6ASDcalls;CDPbranch0 delegatesFollowYieldEventCoordinate unchanged. Atcurrent/triallambda deriveforceTolviaEquilibriumToleranceafterSetControlledLoad (sameoriginalconfig);useforce/gaugebudgetseparatelyfromeventTol,normalizedmaxmerit=max(forceNorm/forceTol,eventError/eventTol) fordamping,butkeepphysicalbaseNormMPa diagnosticseparate. PublishPrincipalCandidate callsneedcallerforcebudget atactualtriallambda (existingPrincipalCandidateTolerance computesabs+rel*max(baseEq+lambda*dirEq)) instead eventTol. No publicAPI/settings/materialchange. Testonlylatebridgecase180s withradius.25unchanged first;expectedworkingmethodsTryPrepare/TryComplete/Follow only(plusPublishifrenamingparamnotnecessary),allothers exact;eventtol1e-6 retained. NeedcarefulSourceProof/methoddiff/sourceSheetcheckbeforecase.",
+    "Ifseparateforcebudgetstillfailsatlocalradius, consider a secondisolatedradius.5testbasedonactualinside0/nearestvsradius,notmultiplechangesatonce. Existingradius.25alsoinNearestPrincipalStation selection bound;do notassume4or8. Ifincoming/outgoingaccepted,newprimaryVerify1807or1809 onlyafter exacthistory+fields+ops/contracts;all60/6/3/342/material/eventlocation. Ifnoneacceptedpreservenegative andvalid80base reuse onlyafterbitexact. Existing TryPrincipalDepartureControl aftereventcanprovideproperorientation;do notextrapolatetinyincoming/outgoinggap blindly. IndependentTRF nextifneeded: existingNative-TestASDForceContext.py TestNativeJacobian, Frozen-TestASDVariablePointContext, Solve-TestASDFrozenAnalyticTrust.py (oldfixture sizes needexactadapt),no freshphysicslibrary claim.",
+    "BeforeadoptingworkingfixneedshortNMTUser25/Auto/fastQyparitythenboundedcoldQy240/Qx300 andnewprimaryforchangedhistories. FullscopepreservedASDthenCDP/all6/allLoadPath/arbitrarygeometry/universalrebar/Bsplines/UI/diagrams/Results/CAD/flatregression/experiments/independentcontrols/synchronizeddelivery/separatefullacceptance. NativeUser/Auto menucheckstillpending. Goalactive;pauseonlyuponnewexplicitrequest."
   ],
   "next_checks": [
     "Control material-history step accuracy before the torsion peak; strict lambda tolerance retained",
@@ -86479,7 +87702,7 @@
   "production_kernel_live": {
     "all_workers_terminal": true,
     "no_production_adoption": true,
-    "phase": "LATE_STEEL50_LOCAL_QUALIFIED_SEQUENTIAL_HISTORY_NEXT"
+    "phase": "LATE_STEEL87P5_VERIFIED_SEPARATE_PRINCIPAL_FORCE_BUDGET_NEXT"
   },
   "public_book_unchanged": true,
   "quadrature_followup_archive": {
