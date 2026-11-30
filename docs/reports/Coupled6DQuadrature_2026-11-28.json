@@ -40604,7 +40604,7 @@
     "root": "D:/CodexScratch/RC_Section_NDM_TQ/Probe1763ASDCapacityDiagnosticsTimeout_20261130",
     "terminal": true
   },
-  "checkpoint_utc": "2026-11-30T18:06:33.574285+00:00",
+  "checkpoint_utc": "2026-11-30T18:11:04.127995+00:00",
   "clean_kernel_parity_archive": {
     "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/CleanParity/Files.json",
     "manifest_SHA256": "12972EBFAA4315486585D92950F3D160FAD9432AC5E60A18E75B77E744A87D6B",
@@ -41437,7 +41437,7 @@
     "root": "D:/CodexScratch/RC_Section_NDM_TQ/Probe1913ASDConsolidatedDirections_20261130",
     "session_confirmed_live_before_snapshot": true,
     "session_id": 45929,
-    "terminal_at_snapshot": false
+    "terminal_at_snapshot": true
   },
   "consolidated_ASD_primary_live": {
     "authoritative_closure": "D:/CodexScratch/RC_Section_NDM_TQ/Verify1914ASDConsolidatedDirections_20261130/ProcessClosure.json",
@@ -41501,6 +41501,31 @@
     },
     "no_negative_outcome_relabelled_as_success": true,
     "no_production_adoption": true
+  },
+  "consolidated_full_Q_completed": {
+    "Qx_full66state_history_primary_exact": true,
+    "Qx_full_material_completion_confirmed": true,
+    "Qx_macro_seconds": 156.7265625,
+    "Qx_peak_lambda": 3.2961235077102495,
+    "Qy_66states_primary_verified": true,
+    "Qy_all66state_prefix_byte_exact_to_previous70": true,
+    "Qy_full_material_completion_confirmed": false,
+    "Qy_kernel_seconds": 240.0078125,
+    "Qy_macro_seconds": 240.9609375,
+    "Qy_maximum_steel_utilization": 0.9652164356053622,
+    "Qy_previous70_final_steel_utilization": 0.9981246092708753,
+    "all_started_workers_terminal": true,
+    "current_profile_matrix_calls": 481,
+    "current_profile_matrix_seconds": 180.0859375,
+    "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/ConsolidatedFullQ/Files.json",
+    "manifest_SHA256": "F90C4F3EC7A84D631521987C29ED58F5EC808CF51B6B94A58EA311D7F496B67A",
+    "no_running_time_extension": true,
+    "no_source_or_public_book_adoption": true,
+    "overall_full_Q_qualification_passed": false,
+    "previous_full_profile_matrix_calls": 500,
+    "previous_full_profile_matrix_seconds": 169.0703125,
+    "report": "docs/reports/Coupled6DConsolidatedFullQ_2026-11-30.md",
+    "summary_SHA256": "C3DA72488A579B8DDE31CCCB350C2DB06A0D852602F63C9B01678D739B8166C7"
   },
   "consolidated_full_Q_live": {
     "Qx225_kernel_seconds": 300,
@@ -71933,7 +71958,7 @@
     "phase": "MATERIAL_LOAD_UNCERTAINTY_CONSOLIDATED",
     "root": "D:/CodexScratch/RC_Section_NDM_TQ/Probe1913ASDConsolidatedDirections_20261130",
     "session_id": 45929,
-    "terminal_at_snapshot": false
+    "terminal_at_snapshot": true
   },
   "material_proximity_archive": {
     "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/MaterialProximity/Files.json",
@@ -74776,12 +74801,12 @@
     "terminal": true
   },
   "next_actions": [
-    "CURRENT Verify1916ASDConsolidatedFullQ_20261130 primary session=84837. Pollsameactualhandle/ProcessClosure; no relaunch fromtimeout oroldlock. SequentialfullQx225 kernel300/watch325, Qy225 kernel240/watch265; neverextendrunningbudgets. Entirecompiled1911image52D96D41F20FC92B928792EBBA744D341B090F234468B1DFF3B555C8E4DB93AE unchanged. Inputsbyteexactprimary1889/1887 andoriginalmacromodTestSelectableMaterialCore.TestRunWorkbookConfiguredCapacity fromProbe1888/1886. Activebudgetschecked;disabledPeakDropPercentNOTread. Actualforce225mustverifyoperatorsafterrun; forcequadraturecomesfromexistingfixture/Config andDiagnosticQuadrature, notForcePointTargetfile.",
-    "ACTUAL1915bothVBAcasesTERMINALownExcelAbsent. QxCAPACITYlambda3.2961235077102495 in156.7265625s, full66statehistory/Input/operatorsEXACTprimary1889. QyNUMFAIL timedkernel240.0078125s/macro240.9609375s, bestlambda3.395842768201495; materialcompletionNOTconfirmed. OverallfullQqualificationFAILED, keepfalse. Native1916onlynewQyhistoryisbeingverified; Qxpreviousproofexactreused. NeedcompareQywholeprefix/states/materialuse/profiletimeversuscold1886/1887, distinguishextraalgorithmworkfromwallvariation. Neverextendfinishedbudgetorpretendfirstpeakfullcompletion. FullQarchivepending.",
-    "1913all10coldcasesTERMINAL all10limits/correctstatuses/nolostlimits; native1914freshMxNegative50statesPASS all60eq/6forces/3stations/342dense,9otherfullhistories/Inputs/operatorsEXACTpriorprimary. Times/lambdaNcomp7.648/4.933851558,Nt15.938/1.011090218,Mx+98.039/Mx-97.648lambda1.116567213,My+131.156/My-128.75lambda.656899422,T+20.023/T-21.648lambda4.958101561,NM3.320lambda5.227479423,NMT3.336lambda5.199923555. Consolidateddirectionsarchive/report/Gitpending.",
-    "FullQstagingfailurespreserved FailedStage1915ASDConsolidatedFullQ_20261130 and...FullQ002_20261130, neitherstartedExcel: firstwronglycheckedinactivepercent, secondassumedForcePointTarget/InputIntegrationfileandwrongwrapper. FixedbyusingactualoriginalPlanmacro/Inputcontract andcheckingonlyactivefullpolicybudget. StageAtFailure.pycopiespreserved. Do notdeleteorclaimthesepreparationfailuresnumericalfailures.",
-    "1fa88bc PUSHED MaterialUncertainty archive:510kphysicalFAIL505544.163039N22.383s interval[.98529413379773,.997238185645771]below1,steelratio.9995599277696;all5fullhistoriesexactpreviousprimary. SourceMergeProjection Phase2notyetarchived:14safeoverlays,10newclassesneedmapping,17rawreviews includescandidatepublicunchangedclasseswcurrentsrcchanges=>keepcurrentsource. Bothchanged3coupledclasses plusexistingIntegrationError/interface needmerge. RuntimeTestProfilewrappers requireproductioncleanupwithmathparitybeforeadoption. No mainsrc/bookchange yet.",
-    "AfterfullQcloses comparelimits/peaks/fulltail/endpointmaterialcriteria/time to1888Qx/1886Qy; force225 fromserializedweightsnotassumedtarget. Freshprimaryonlyforchangedfullhistories; exactreuseonlyallInput/operators/historybits. Archiveallpositivenegativeoutcomes; thenstageproductionkernelmerge preservingallrepo changes,Config/build/publicbook/dumpandexistingflatNMcracksstabilityCADfunctions. FulloriginalASDthenCDP/all6/LoadPaths/arbitrarygeometry/steel/Bsplines/experimentalandsolidvalidation/fullseparatelyauthorizedacceptance/10sfulltargetactive; no pausewithoutrequest; mainmergeonlyuseragreement."
+    "CURRENT allnumeric/compiler/nativehandlesTERMINAL/reaped,ownExcelAbsent; no relaunch.1915twofullcasesclosed,1916freshQy66statesprimaryPASS all60eq/6forces/3stations/342dense. FullQqualificationFAILEDbecauseQyhit240s; preservefalse. QxfullCAPACITY3.2961235077102495 in156.7265625s,exact66statehistory/Input/operatorsprimary1889. Qybest3.395842768201495,66statesmaxsteel.9652164356053622,lastlambda2.8098940014183444; notmaterialcompletion. ArchiveConsolidatedFullQ SHA/CRCverified; commit/pushpending.",
+    "NEXT fixreliability/speedfullQywithin240 withoutweakeningphysicsorassumingfailure. All66currentstatepackets/headers EXACTfirst66ofold1887full70; finaloldsteeluse.9981246092708753. Profilescurrentmatrix180.08594s/481calls,residual44.60156s/1547,replay1.28125s/5,uncertainty7.2578; oldFULL70matrix169.07031s/500,residual43.33594/1608,replay1.71875/7. Thesearedifferentpathlengths; needequalprefix/equalworkprofilingorgranularmaterialvsassemblycost toseparateextraalgorithmworkfromruntimecost. Do notdeclarehardwarecauseonlyornewphysicalbranch. SamefullInputandcompiledimage1911 exceptalreadyverifiedpeakprecisionchanges; budgetnotextend.",
+    "00dc710 PUSHED ConsolidatedDirections:1913all10coldlimits/statuses/nolosses;1914freshMxNegative50statesPASS+9fullhistoriesexactpriorprimary. Mx98s(~3xbaseline1891)withcapacity+.94percent,My129-131sphysicalFAIL100>65.69kNm,T20-22s,Ncomp7.65,Nt15.94,NM3.32,NMT3.34. Et100same. SourceMergePlan archived14safeoverlays/10newclasses/3bothchanged/2newcontractoverlaps/preserve12currentsourcecomponents/oneunparsedcomponent. Runtime5TestProfilecores andTestcomponentdependenciesneedproductioncleanupandparity.",
+    "FullQstagingerrors preserved FailedStage1915ASDConsolidatedFullQ... and...002, bothbeforeExcel. ActualfullmacrousesoriginalTestRunWorkbookConfiguredCapacity andfixture/Config/DiagnosticQuadrature, notForcePointTargetfile. Actual225positiveconcreteweights+64boundaryverified. DisabledPeakDropPercentnotread. OriginalQx300exception/Qy240budgetsunchanged; coldfullfirstpeakoptionoff.",
+    "LATEST USER QUESTION ANSWEREDfromactualKinematicsAt:3normalstrains epsxx/yy/zz +3engineeringshear gammaxy/xz/yz calculatedatpoints. Fullstrainis2ndordertensor,notPythagoreansumof3normals. Principal/equivalentmaterialmeasuresincludeshear; currentsummaryonlyepszz. Pureengineering shear principalstrains±gamma/2 illustrate. NoUIorResults-schema change; materialmodelsASD/CDPcontrolownmeasures/history.",
+    "AfterQyreliability stageproductionkernelmerge preservingcurrentrepochanges,do notreplacewholepublicbook. Mainbook1E6443C2CFDD0058FE5EA559D1D45A8E94CC5199A3ADE69149A06CD4265D8559/dump00A1EA20420C1D01CFADB2CB9C090C1D5FC2F00239109987C0DCD5FBF63827A2/selected1857unchanged. Currentcandidate1911image52D96D41F20FC92B928792EBBA744D341B090F234468B1DFF3B555C8E4DB93AE. FullASDthenCDP/all6/allLoadPaths/arbitrarygeometry/universalspatialsteel/BsplinesConfig/diagramscontrollingstrainResultsCAD/flatNMcracksstability/literatureexperimentsindependentstructuralandsolidchecks/synchronizedbuild/fullseparatelyauthorizedacceptance/10sfulltargetactive. No pausewithoutrequest; noagentswithoutnewdelegation; sequentialguardedworkers; mainmergeonlyuseragreement."
   ],
   "next_checks": [
     "Control material-history step accuracy before the torsion peak; strict lambda tolerance retained",
@@ -103099,7 +103124,7 @@
   "production_kernel_live": {
     "all_workers_terminal": true,
     "no_production_adoption": true,
-    "phase": "CONSOLIDATED_FULL_Q_PRIMARY"
+    "phase": "CONSOLIDATED_FULL_Q_NEGATIVE_STAGE_CLOSED"
   },
   "public_book_unchanged": true,
   "quadrature_followup_archive": {
