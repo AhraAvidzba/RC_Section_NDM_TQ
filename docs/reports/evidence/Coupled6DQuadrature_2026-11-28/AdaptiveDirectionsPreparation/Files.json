@@ -1,0 +1,1805 @@
+{
+  "ZIP_CRC_and_every_payload_SHA256_verified": true,
+  "ZIP_SHA256": "7F0AB75A13E8BB874727857180642AD4FE976057784C72FA84BE2BA52D812592",
+  "all_workers_terminal_not_claimed": true,
+  "books": [
+    {
+      "SHA256": "6AAF5DFD89B75B2EBB747B7960CE6AB3ACF02C03B1981A397976C3C1653C1458",
+      "root": "Gate1890ASDBaseDirections_20261130",
+      "source_reference": "IterationAdaptiveArc/Files.json and inherited parent archives"
+    },
+    {
+      "SHA256": "9CF862E22FE9A3BB3D70EB020616DABA0ADB3010181BA7C1E86C15E944A5EF37",
+      "root": "Gate1891ASDAdaptiveDirections_20261130",
+      "source_reference": "IterationAdaptiveArc/Files.json and inherited parent archives"
+    }
+  ],
+  "capacity_or_primary_verification_not_claimed": true,
+  "created_utc": "2026-11-30T15:49:12.496225+00:00",
+  "files": [
+    {
+      "SHA256": "C6901D2E5A2AB6CE3BE08AB94C519EB9902A796EE148D009FB082370040D1102",
+      "bytes": 619,
+      "path": "AdaptiveDirectionsPlan_20261130.json"
+    },
+    {
+      "SHA256": "F8F1551BEA951422592D492656A12BE8052C3FABCF645A647A5944FDD03E69AB",
+      "bytes": 18004,
+      "path": "Gate1890ASDBaseDirections_20261130/Plan.json"
+    },
+    {
+      "SHA256": "17C8605D6F3F142176C87F078BBAAE5E320243255D3B009BA86AAAF35DFA1455",
+      "bytes": 474,
+      "path": "Gate1890ASDBaseDirections_20261130/SourceProof.json"
+    },
+    {
+      "SHA256": "359D5D96BF80530237E7F5B54757D6DD6790A862ACA238B56B9D1E3B17CF4EC8",
+      "bytes": 575,
+      "path": "Gate1890ASDBaseDirections_20261130/Native/SourcePreservationProof.json"
+    },
+    {
+      "SHA256": "60D6248DBA7A1D2604F475ED2D84E849FD73CDABF62E51926B96883BF5861533",
+      "bytes": 3306,
+      "path": "Gate1890ASDBaseDirections_20261130/Run-TestASDCleanParityCases.ps1"
+    },
+    {
+      "SHA256": "5A846968B42B1DE44221B8565D499A081F928997CCB087F87C8E02D5323CD04F",
+      "bytes": 4531,
+      "path": "Gate1890ASDBaseDirections_20261130/Guard-IsolatedOffice.ps1"
+    },
+    {
+      "SHA256": "FE07AF48283F7070CDFBEC4001D34620109A484D525300D440C32170E9029711",
+      "bytes": 8,
+      "path": "Gate1890ASDBaseDirections_20261130/NCompression/Input/AutomaticBudget.bin"
+    },
+    {
+      "SHA256": "FE096A06D67909206CCB28FE0AF9157FBC4A4F22E4B174EF3FAEABEAA80852C8",
+      "bytes": 9,
+      "path": "Gate1890ASDBaseDirections_20261130/NCompression/Input/AutomaticIntegration.flag"
+    },
+    {
+      "SHA256": "4EA17A26EC94ACAADF3D92F4B12493432DD3ABF35680341A90BCB933A458C7FC",
+      "bytes": 8,
+      "path": "Gate1890ASDBaseDirections_20261130/NCompression/Input/BoundaryPointTarget.bin"
+    },
+    {
+      "SHA256": "276F444AD712C846379D57E5C5780BFCBB5F360D237E757FF3BBE87A1520E035",
+      "bytes": 56,
+      "path": "Gate1890ASDBaseDirections_20261130/NCompression/Input/CapacityLoad.bin"
+    },
+    {
+      "SHA256": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+      "bytes": 12,
+      "path": "Gate1890ASDBaseDirections_20261130/NCompression/Input/CapacityRelativeTolerance.bin"
+    },
+    {
+      "SHA256": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+      "bytes": 36,
+      "path": "Gate1890ASDBaseDirections_20261130/NCompression/Input/CapacitySettings.bin"
+    },
+    {
+      "SHA256": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+      "bytes": 24,
+      "path": "Gate1890ASDBaseDirections_20261130/NCompression/Input/CaptureProgress.flag"
+    },
+    {
+      "SHA256": "68D6862E1D350C0648C86FB9CC6498729E4EA4652DEB0DC7BABC2A4FC54EF249",
+      "bytes": 12,
+      "path": "Gate1890ASDBaseDirections_20261130/NCompression/Input/DiagnosticQuadrature.bin"
+    },
+    {
+      "SHA256": "D1291F59AC76676C9B41DF930A7C44D6301A05BA37134701EB922465C0045895",
+      "bytes": 12,
+      "path": "Gate1890ASDBaseDirections_20261130/NCompression/Input/ForcePointTarget.bin"
+    },
+    {
+      "SHA256": "1DC013505D99BE4A6A82E7E91FF750FFC838DE36F8B8B65E8985BED70E3E1EC9",
+      "bytes": 6,
+      "path": "Gate1890ASDBaseDirections_20261130/NCompression/Input/IntegrationMode.txt"
+    },
+    {
+      "SHA256": "5E795FBA63A2997272209DB8995AE9BCB6AB6EC8EA872ACE31DE6E43D88AA6D3",
+      "bytes": 28,
+      "path": "Gate1890ASDBaseDirections_20261130/NCompression/Input/LimitStopPolicy.bin"
+    },
+    {
+      "SHA256": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+      "bytes": 35644,
+      "path": "Gate1890ASDBaseDirections_20261130/NCompression/Input/MaterialContract.json"
+    },
+    {
+      "SHA256": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+      "bytes": 24,
+      "path": "Gate1890ASDBaseDirections_20261130/NCompression/Input/PhysicalLimits.bin"
+    },
+    {
+      "SHA256": "87F37C3031DBA9B9826FAEEB13C97571B1293F8C4A3BC1BE37F322AB35410EF9",
+      "bytes": 1006,
+      "path": "Gate1890ASDBaseDirections_20261130/NCompression/Input/SteelContract.json"
+    },
+    {
+      "SHA256": "87E89ABB4C1C551FE08D355D097F18B8DE78EDCA5F556997085681662FCE8EED",
+      "bytes": 6,
+      "path": "Gate1890ASDBaseDirections_20261130/NCompression/Input/WorkbookIntegration.flag"
+    },
+    {
+      "SHA256": "D6F208BCDA633A242800D75BB331257EA4EDBD2AF0604BF09BC4947C4B3DF79E",
+      "bytes": 625,
+      "path": "Gate1890ASDBaseDirections_20261130/NCompression/Case.json"
+    },
+    {
+      "SHA256": "17C8605D6F3F142176C87F078BBAAE5E320243255D3B009BA86AAAF35DFA1455",
+      "bytes": 474,
+      "path": "Gate1890ASDBaseDirections_20261130/NCompression/SourceProof.json"
+    },
+    {
+      "SHA256": "FE07AF48283F7070CDFBEC4001D34620109A484D525300D440C32170E9029711",
+      "bytes": 8,
+      "path": "Gate1890ASDBaseDirections_20261130/NTension/Input/AutomaticBudget.bin"
+    },
+    {
+      "SHA256": "FE096A06D67909206CCB28FE0AF9157FBC4A4F22E4B174EF3FAEABEAA80852C8",
+      "bytes": 9,
+      "path": "Gate1890ASDBaseDirections_20261130/NTension/Input/AutomaticIntegration.flag"
+    },
+    {
+      "SHA256": "4EA17A26EC94ACAADF3D92F4B12493432DD3ABF35680341A90BCB933A458C7FC",
+      "bytes": 8,
+      "path": "Gate1890ASDBaseDirections_20261130/NTension/Input/BoundaryPointTarget.bin"
+    },
+    {
+      "SHA256": "9FBAE24230E2CD8697DE47D260A67C2E155E16D3B443CC46E1828B3AD1134206",
+      "bytes": 56,
+      "path": "Gate1890ASDBaseDirections_20261130/NTension/Input/CapacityLoad.bin"
+    },
+    {
+      "SHA256": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+      "bytes": 12,
+      "path": "Gate1890ASDBaseDirections_20261130/NTension/Input/CapacityRelativeTolerance.bin"
+    },
+    {
+      "SHA256": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+      "bytes": 36,
+      "path": "Gate1890ASDBaseDirections_20261130/NTension/Input/CapacitySettings.bin"
+    },
+    {
+      "SHA256": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+      "bytes": 24,
+      "path": "Gate1890ASDBaseDirections_20261130/NTension/Input/CaptureProgress.flag"
+    },
+    {
+      "SHA256": "68D6862E1D350C0648C86FB9CC6498729E4EA4652DEB0DC7BABC2A4FC54EF249",
+      "bytes": 12,
+      "path": "Gate1890ASDBaseDirections_20261130/NTension/Input/DiagnosticQuadrature.bin"
+    },
+    {
+      "SHA256": "D1291F59AC76676C9B41DF930A7C44D6301A05BA37134701EB922465C0045895",
+      "bytes": 12,
+      "path": "Gate1890ASDBaseDirections_20261130/NTension/Input/ForcePointTarget.bin"
+    },
+    {
+      "SHA256": "1DC013505D99BE4A6A82E7E91FF750FFC838DE36F8B8B65E8985BED70E3E1EC9",
+      "bytes": 6,
+      "path": "Gate1890ASDBaseDirections_20261130/NTension/Input/IntegrationMode.txt"
+    },
+    {
+      "SHA256": "5E795FBA63A2997272209DB8995AE9BCB6AB6EC8EA872ACE31DE6E43D88AA6D3",
+      "bytes": 28,
+      "path": "Gate1890ASDBaseDirections_20261130/NTension/Input/LimitStopPolicy.bin"
+    },
+    {
+      "SHA256": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+      "bytes": 35644,
+      "path": "Gate1890ASDBaseDirections_20261130/NTension/Input/MaterialContract.json"
+    },
+    {
+      "SHA256": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+      "bytes": 24,
+      "path": "Gate1890ASDBaseDirections_20261130/NTension/Input/PhysicalLimits.bin"
+    },
+    {
+      "SHA256": "87F37C3031DBA9B9826FAEEB13C97571B1293F8C4A3BC1BE37F322AB35410EF9",
+      "bytes": 1006,
+      "path": "Gate1890ASDBaseDirections_20261130/NTension/Input/SteelContract.json"
+    },
+    {
+      "SHA256": "87E89ABB4C1C551FE08D355D097F18B8DE78EDCA5F556997085681662FCE8EED",
+      "bytes": 6,
+      "path": "Gate1890ASDBaseDirections_20261130/NTension/Input/WorkbookIntegration.flag"
+    },
+    {
+      "SHA256": "E7AA013436797C9255024DBED47206D5004540EF10E7D2FD3B059BCEC5E5AA36",
+      "bytes": 625,
+      "path": "Gate1890ASDBaseDirections_20261130/NTension/Case.json"
+    },
+    {
+      "SHA256": "17C8605D6F3F142176C87F078BBAAE5E320243255D3B009BA86AAAF35DFA1455",
+      "bytes": 474,
+      "path": "Gate1890ASDBaseDirections_20261130/NTension/SourceProof.json"
+    },
+    {
+      "SHA256": "FE07AF48283F7070CDFBEC4001D34620109A484D525300D440C32170E9029711",
+      "bytes": 8,
+      "path": "Gate1890ASDBaseDirections_20261130/MxPositive/Input/AutomaticBudget.bin"
+    },
+    {
+      "SHA256": "FE096A06D67909206CCB28FE0AF9157FBC4A4F22E4B174EF3FAEABEAA80852C8",
+      "bytes": 9,
+      "path": "Gate1890ASDBaseDirections_20261130/MxPositive/Input/AutomaticIntegration.flag"
+    },
+    {
+      "SHA256": "4EA17A26EC94ACAADF3D92F4B12493432DD3ABF35680341A90BCB933A458C7FC",
+      "bytes": 8,
+      "path": "Gate1890ASDBaseDirections_20261130/MxPositive/Input/BoundaryPointTarget.bin"
+    },
+    {
+      "SHA256": "63226F3D3A9FD5BB6AA196F93541DED5FA91CFA4F6E7BC93DE3DA3D1154BACAA",
+      "bytes": 56,
+      "path": "Gate1890ASDBaseDirections_20261130/MxPositive/Input/CapacityLoad.bin"
+    },
+    {
+      "SHA256": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+      "bytes": 12,
+      "path": "Gate1890ASDBaseDirections_20261130/MxPositive/Input/CapacityRelativeTolerance.bin"
+    },
+    {
+      "SHA256": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+      "bytes": 36,
+      "path": "Gate1890ASDBaseDirections_20261130/MxPositive/Input/CapacitySettings.bin"
+    },
+    {
+      "SHA256": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+      "bytes": 24,
+      "path": "Gate1890ASDBaseDirections_20261130/MxPositive/Input/CaptureProgress.flag"
+    },
+    {
+      "SHA256": "68D6862E1D350C0648C86FB9CC6498729E4EA4652DEB0DC7BABC2A4FC54EF249",
+      "bytes": 12,
+      "path": "Gate1890ASDBaseDirections_20261130/MxPositive/Input/DiagnosticQuadrature.bin"
+    },
+    {
+      "SHA256": "FE1D4D992CAF29B1F9433B4AFBA093F30948C423D522D817BB5AE3ABB34C6204",
+      "bytes": 12,
+      "path": "Gate1890ASDBaseDirections_20261130/MxPositive/Input/ForcePointTarget.bin"
+    },
+    {
+      "SHA256": "1DC013505D99BE4A6A82E7E91FF750FFC838DE36F8B8B65E8985BED70E3E1EC9",
+      "bytes": 6,
+      "path": "Gate1890ASDBaseDirections_20261130/MxPositive/Input/IntegrationMode.txt"
+    },
+    {
+      "SHA256": "5E795FBA63A2997272209DB8995AE9BCB6AB6EC8EA872ACE31DE6E43D88AA6D3",
+      "bytes": 28,
+      "path": "Gate1890ASDBaseDirections_20261130/MxPositive/Input/LimitStopPolicy.bin"
+    },
+    {
+      "SHA256": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+      "bytes": 35644,
+      "path": "Gate1890ASDBaseDirections_20261130/MxPositive/Input/MaterialContract.json"
+    },
+    {
+      "SHA256": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+      "bytes": 24,
+      "path": "Gate1890ASDBaseDirections_20261130/MxPositive/Input/PhysicalLimits.bin"
+    },
+    {
+      "SHA256": "87F37C3031DBA9B9826FAEEB13C97571B1293F8C4A3BC1BE37F322AB35410EF9",
+      "bytes": 1006,
+      "path": "Gate1890ASDBaseDirections_20261130/MxPositive/Input/SteelContract.json"
+    },
+    {
+      "SHA256": "87E89ABB4C1C551FE08D355D097F18B8DE78EDCA5F556997085681662FCE8EED",
+      "bytes": 6,
+      "path": "Gate1890ASDBaseDirections_20261130/MxPositive/Input/WorkbookIntegration.flag"
+    },
+    {
+      "SHA256": "6A391A1309B1D4863B6AEF7CE981E4C7BFB6702F6AD681E385AEB586BB7D441B",
+      "bytes": 626,
+      "path": "Gate1890ASDBaseDirections_20261130/MxPositive/Case.json"
+    },
+    {
+      "SHA256": "17C8605D6F3F142176C87F078BBAAE5E320243255D3B009BA86AAAF35DFA1455",
+      "bytes": 474,
+      "path": "Gate1890ASDBaseDirections_20261130/MxPositive/SourceProof.json"
+    },
+    {
+      "SHA256": "FE07AF48283F7070CDFBEC4001D34620109A484D525300D440C32170E9029711",
+      "bytes": 8,
+      "path": "Gate1890ASDBaseDirections_20261130/MxNegative/Input/AutomaticBudget.bin"
+    },
+    {
+      "SHA256": "FE096A06D67909206CCB28FE0AF9157FBC4A4F22E4B174EF3FAEABEAA80852C8",
+      "bytes": 9,
+      "path": "Gate1890ASDBaseDirections_20261130/MxNegative/Input/AutomaticIntegration.flag"
+    },
+    {
+      "SHA256": "4EA17A26EC94ACAADF3D92F4B12493432DD3ABF35680341A90BCB933A458C7FC",
+      "bytes": 8,
+      "path": "Gate1890ASDBaseDirections_20261130/MxNegative/Input/BoundaryPointTarget.bin"
+    },
+    {
+      "SHA256": "7C84819CD001C0AD59C235BD9C7DEB2C607A57A946E938DE21D3B4277136AA11",
+      "bytes": 56,
+      "path": "Gate1890ASDBaseDirections_20261130/MxNegative/Input/CapacityLoad.bin"
+    },
+    {
+      "SHA256": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+      "bytes": 12,
+      "path": "Gate1890ASDBaseDirections_20261130/MxNegative/Input/CapacityRelativeTolerance.bin"
+    },
+    {
+      "SHA256": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+      "bytes": 36,
+      "path": "Gate1890ASDBaseDirections_20261130/MxNegative/Input/CapacitySettings.bin"
+    },
+    {
+      "SHA256": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+      "bytes": 24,
+      "path": "Gate1890ASDBaseDirections_20261130/MxNegative/Input/CaptureProgress.flag"
+    },
+    {
+      "SHA256": "68D6862E1D350C0648C86FB9CC6498729E4EA4652DEB0DC7BABC2A4FC54EF249",
+      "bytes": 12,
+      "path": "Gate1890ASDBaseDirections_20261130/MxNegative/Input/DiagnosticQuadrature.bin"
+    },
+    {
+      "SHA256": "FE1D4D992CAF29B1F9433B4AFBA093F30948C423D522D817BB5AE3ABB34C6204",
+      "bytes": 12,
+      "path": "Gate1890ASDBaseDirections_20261130/MxNegative/Input/ForcePointTarget.bin"
+    },
+    {
+      "SHA256": "1DC013505D99BE4A6A82E7E91FF750FFC838DE36F8B8B65E8985BED70E3E1EC9",
+      "bytes": 6,
+      "path": "Gate1890ASDBaseDirections_20261130/MxNegative/Input/IntegrationMode.txt"
+    },
+    {
+      "SHA256": "5E795FBA63A2997272209DB8995AE9BCB6AB6EC8EA872ACE31DE6E43D88AA6D3",
+      "bytes": 28,
+      "path": "Gate1890ASDBaseDirections_20261130/MxNegative/Input/LimitStopPolicy.bin"
+    },
+    {
+      "SHA256": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+      "bytes": 35644,
+      "path": "Gate1890ASDBaseDirections_20261130/MxNegative/Input/MaterialContract.json"
+    },
+    {
+      "SHA256": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+      "bytes": 24,
+      "path": "Gate1890ASDBaseDirections_20261130/MxNegative/Input/PhysicalLimits.bin"
+    },
+    {
+      "SHA256": "87F37C3031DBA9B9826FAEEB13C97571B1293F8C4A3BC1BE37F322AB35410EF9",
+      "bytes": 1006,
+      "path": "Gate1890ASDBaseDirections_20261130/MxNegative/Input/SteelContract.json"
+    },
+    {
+      "SHA256": "87E89ABB4C1C551FE08D355D097F18B8DE78EDCA5F556997085681662FCE8EED",
+      "bytes": 6,
+      "path": "Gate1890ASDBaseDirections_20261130/MxNegative/Input/WorkbookIntegration.flag"
+    },
+    {
+      "SHA256": "9929EE3DABF41DA56727EFF6C85EF132ACD5997F21ACF143DA43392830DF7CA6",
+      "bytes": 626,
+      "path": "Gate1890ASDBaseDirections_20261130/MxNegative/Case.json"
+    },
+    {
+      "SHA256": "17C8605D6F3F142176C87F078BBAAE5E320243255D3B009BA86AAAF35DFA1455",
+      "bytes": 474,
+      "path": "Gate1890ASDBaseDirections_20261130/MxNegative/SourceProof.json"
+    },
+    {
+      "SHA256": "FE07AF48283F7070CDFBEC4001D34620109A484D525300D440C32170E9029711",
+      "bytes": 8,
+      "path": "Gate1890ASDBaseDirections_20261130/MyPositive/Input/AutomaticBudget.bin"
+    },
+    {
+      "SHA256": "FE096A06D67909206CCB28FE0AF9157FBC4A4F22E4B174EF3FAEABEAA80852C8",
+      "bytes": 9,
+      "path": "Gate1890ASDBaseDirections_20261130/MyPositive/Input/AutomaticIntegration.flag"
+    },
+    {
+      "SHA256": "4EA17A26EC94ACAADF3D92F4B12493432DD3ABF35680341A90BCB933A458C7FC",
+      "bytes": 8,
+      "path": "Gate1890ASDBaseDirections_20261130/MyPositive/Input/BoundaryPointTarget.bin"
+    },
+    {
+      "SHA256": "2B588F21A74BEAEA71CD2C573A680F3C30B0EBB813BB34A59C78152219628A9B",
+      "bytes": 56,
+      "path": "Gate1890ASDBaseDirections_20261130/MyPositive/Input/CapacityLoad.bin"
+    },
+    {
+      "SHA256": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+      "bytes": 12,
+      "path": "Gate1890ASDBaseDirections_20261130/MyPositive/Input/CapacityRelativeTolerance.bin"
+    },
+    {
+      "SHA256": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+      "bytes": 36,
+      "path": "Gate1890ASDBaseDirections_20261130/MyPositive/Input/CapacitySettings.bin"
+    },
+    {
+      "SHA256": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+      "bytes": 24,
+      "path": "Gate1890ASDBaseDirections_20261130/MyPositive/Input/CaptureProgress.flag"
+    },
+    {
+      "SHA256": "68D6862E1D350C0648C86FB9CC6498729E4EA4652DEB0DC7BABC2A4FC54EF249",
+      "bytes": 12,
+      "path": "Gate1890ASDBaseDirections_20261130/MyPositive/Input/DiagnosticQuadrature.bin"
+    },
+    {
+      "SHA256": "FE1D4D992CAF29B1F9433B4AFBA093F30948C423D522D817BB5AE3ABB34C6204",
+      "bytes": 12,
+      "path": "Gate1890ASDBaseDirections_20261130/MyPositive/Input/ForcePointTarget.bin"
+    },
+    {
+      "SHA256": "1DC013505D99BE4A6A82E7E91FF750FFC838DE36F8B8B65E8985BED70E3E1EC9",
+      "bytes": 6,
+      "path": "Gate1890ASDBaseDirections_20261130/MyPositive/Input/IntegrationMode.txt"
+    },
+    {
+      "SHA256": "5E795FBA63A2997272209DB8995AE9BCB6AB6EC8EA872ACE31DE6E43D88AA6D3",
+      "bytes": 28,
+      "path": "Gate1890ASDBaseDirections_20261130/MyPositive/Input/LimitStopPolicy.bin"
+    },
+    {
+      "SHA256": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+      "bytes": 35644,
+      "path": "Gate1890ASDBaseDirections_20261130/MyPositive/Input/MaterialContract.json"
+    },
+    {
+      "SHA256": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+      "bytes": 24,
+      "path": "Gate1890ASDBaseDirections_20261130/MyPositive/Input/PhysicalLimits.bin"
+    },
+    {
+      "SHA256": "87F37C3031DBA9B9826FAEEB13C97571B1293F8C4A3BC1BE37F322AB35410EF9",
+      "bytes": 1006,
+      "path": "Gate1890ASDBaseDirections_20261130/MyPositive/Input/SteelContract.json"
+    },
+    {
+      "SHA256": "87E89ABB4C1C551FE08D355D097F18B8DE78EDCA5F556997085681662FCE8EED",
+      "bytes": 6,
+      "path": "Gate1890ASDBaseDirections_20261130/MyPositive/Input/WorkbookIntegration.flag"
+    },
+    {
+      "SHA256": "28712D117F7F4A88804AA8ABD9E9FC08530DF80810A7B5EE7250AADA813F984A",
+      "bytes": 626,
+      "path": "Gate1890ASDBaseDirections_20261130/MyPositive/Case.json"
+    },
+    {
+      "SHA256": "17C8605D6F3F142176C87F078BBAAE5E320243255D3B009BA86AAAF35DFA1455",
+      "bytes": 474,
+      "path": "Gate1890ASDBaseDirections_20261130/MyPositive/SourceProof.json"
+    },
+    {
+      "SHA256": "FE07AF48283F7070CDFBEC4001D34620109A484D525300D440C32170E9029711",
+      "bytes": 8,
+      "path": "Gate1890ASDBaseDirections_20261130/MyNegative/Input/AutomaticBudget.bin"
+    },
+    {
+      "SHA256": "FE096A06D67909206CCB28FE0AF9157FBC4A4F22E4B174EF3FAEABEAA80852C8",
+      "bytes": 9,
+      "path": "Gate1890ASDBaseDirections_20261130/MyNegative/Input/AutomaticIntegration.flag"
+    },
+    {
+      "SHA256": "4EA17A26EC94ACAADF3D92F4B12493432DD3ABF35680341A90BCB933A458C7FC",
+      "bytes": 8,
+      "path": "Gate1890ASDBaseDirections_20261130/MyNegative/Input/BoundaryPointTarget.bin"
+    },
+    {
+      "SHA256": "CCD3CBF01C68306724E35580D8040CC7264CE4FE584F405C01381AE999ED64B2",
+      "bytes": 56,
+      "path": "Gate1890ASDBaseDirections_20261130/MyNegative/Input/CapacityLoad.bin"
+    },
+    {
+      "SHA256": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+      "bytes": 12,
+      "path": "Gate1890ASDBaseDirections_20261130/MyNegative/Input/CapacityRelativeTolerance.bin"
+    },
+    {
+      "SHA256": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+      "bytes": 36,
+      "path": "Gate1890ASDBaseDirections_20261130/MyNegative/Input/CapacitySettings.bin"
+    },
+    {
+      "SHA256": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+      "bytes": 24,
+      "path": "Gate1890ASDBaseDirections_20261130/MyNegative/Input/CaptureProgress.flag"
+    },
+    {
+      "SHA256": "68D6862E1D350C0648C86FB9CC6498729E4EA4652DEB0DC7BABC2A4FC54EF249",
+      "bytes": 12,
+      "path": "Gate1890ASDBaseDirections_20261130/MyNegative/Input/DiagnosticQuadrature.bin"
+    },
+    {
+      "SHA256": "FE1D4D992CAF29B1F9433B4AFBA093F30948C423D522D817BB5AE3ABB34C6204",
+      "bytes": 12,
+      "path": "Gate1890ASDBaseDirections_20261130/MyNegative/Input/ForcePointTarget.bin"
+    },
+    {
+      "SHA256": "1DC013505D99BE4A6A82E7E91FF750FFC838DE36F8B8B65E8985BED70E3E1EC9",
+      "bytes": 6,
+      "path": "Gate1890ASDBaseDirections_20261130/MyNegative/Input/IntegrationMode.txt"
+    },
+    {
+      "SHA256": "5E795FBA63A2997272209DB8995AE9BCB6AB6EC8EA872ACE31DE6E43D88AA6D3",
+      "bytes": 28,
+      "path": "Gate1890ASDBaseDirections_20261130/MyNegative/Input/LimitStopPolicy.bin"
+    },
+    {
+      "SHA256": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+      "bytes": 35644,
+      "path": "Gate1890ASDBaseDirections_20261130/MyNegative/Input/MaterialContract.json"
+    },
+    {
+      "SHA256": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+      "bytes": 24,
+      "path": "Gate1890ASDBaseDirections_20261130/MyNegative/Input/PhysicalLimits.bin"
+    },
+    {
+      "SHA256": "87F37C3031DBA9B9826FAEEB13C97571B1293F8C4A3BC1BE37F322AB35410EF9",
+      "bytes": 1006,
+      "path": "Gate1890ASDBaseDirections_20261130/MyNegative/Input/SteelContract.json"
+    },
+    {
+      "SHA256": "87E89ABB4C1C551FE08D355D097F18B8DE78EDCA5F556997085681662FCE8EED",
+      "bytes": 6,
+      "path": "Gate1890ASDBaseDirections_20261130/MyNegative/Input/WorkbookIntegration.flag"
+    },
+    {
+      "SHA256": "1E54F211B9B4FA65599D92C5710F6357F8B3EB0F8258B756FD6504BC24FA0713",
+      "bytes": 626,
+      "path": "Gate1890ASDBaseDirections_20261130/MyNegative/Case.json"
+    },
+    {
+      "SHA256": "17C8605D6F3F142176C87F078BBAAE5E320243255D3B009BA86AAAF35DFA1455",
+      "bytes": 474,
+      "path": "Gate1890ASDBaseDirections_20261130/MyNegative/SourceProof.json"
+    },
+    {
+      "SHA256": "FE07AF48283F7070CDFBEC4001D34620109A484D525300D440C32170E9029711",
+      "bytes": 8,
+      "path": "Gate1890ASDBaseDirections_20261130/TPositive/Input/AutomaticBudget.bin"
+    },
+    {
+      "SHA256": "FE096A06D67909206CCB28FE0AF9157FBC4A4F22E4B174EF3FAEABEAA80852C8",
+      "bytes": 9,
+      "path": "Gate1890ASDBaseDirections_20261130/TPositive/Input/AutomaticIntegration.flag"
+    },
+    {
+      "SHA256": "4EA17A26EC94ACAADF3D92F4B12493432DD3ABF35680341A90BCB933A458C7FC",
+      "bytes": 8,
+      "path": "Gate1890ASDBaseDirections_20261130/TPositive/Input/BoundaryPointTarget.bin"
+    },
+    {
+      "SHA256": "EB354C21362C5F1D18CD1E5417A3ADA1DFFCF643530A68D657878A7B6432D40E",
+      "bytes": 56,
+      "path": "Gate1890ASDBaseDirections_20261130/TPositive/Input/CapacityLoad.bin"
+    },
+    {
+      "SHA256": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+      "bytes": 12,
+      "path": "Gate1890ASDBaseDirections_20261130/TPositive/Input/CapacityRelativeTolerance.bin"
+    },
+    {
+      "SHA256": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+      "bytes": 36,
+      "path": "Gate1890ASDBaseDirections_20261130/TPositive/Input/CapacitySettings.bin"
+    },
+    {
+      "SHA256": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+      "bytes": 24,
+      "path": "Gate1890ASDBaseDirections_20261130/TPositive/Input/CaptureProgress.flag"
+    },
+    {
+      "SHA256": "68D6862E1D350C0648C86FB9CC6498729E4EA4652DEB0DC7BABC2A4FC54EF249",
+      "bytes": 12,
+      "path": "Gate1890ASDBaseDirections_20261130/TPositive/Input/DiagnosticQuadrature.bin"
+    },
+    {
+      "SHA256": "7B5630C0BE27A2A10810A74548A0B293FBCB89D3BF49FBE96EC2F67137970878",
+      "bytes": 12,
+      "path": "Gate1890ASDBaseDirections_20261130/TPositive/Input/ForcePointTarget.bin"
+    },
+    {
+      "SHA256": "1DC013505D99BE4A6A82E7E91FF750FFC838DE36F8B8B65E8985BED70E3E1EC9",
+      "bytes": 6,
+      "path": "Gate1890ASDBaseDirections_20261130/TPositive/Input/IntegrationMode.txt"
+    },
+    {
+      "SHA256": "5E795FBA63A2997272209DB8995AE9BCB6AB6EC8EA872ACE31DE6E43D88AA6D3",
+      "bytes": 28,
+      "path": "Gate1890ASDBaseDirections_20261130/TPositive/Input/LimitStopPolicy.bin"
+    },
+    {
+      "SHA256": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+      "bytes": 35644,
+      "path": "Gate1890ASDBaseDirections_20261130/TPositive/Input/MaterialContract.json"
+    },
+    {
+      "SHA256": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+      "bytes": 24,
+      "path": "Gate1890ASDBaseDirections_20261130/TPositive/Input/PhysicalLimits.bin"
+    },
+    {
+      "SHA256": "87F37C3031DBA9B9826FAEEB13C97571B1293F8C4A3BC1BE37F322AB35410EF9",
+      "bytes": 1006,
+      "path": "Gate1890ASDBaseDirections_20261130/TPositive/Input/SteelContract.json"
+    },
+    {
+      "SHA256": "87E89ABB4C1C551FE08D355D097F18B8DE78EDCA5F556997085681662FCE8EED",
+      "bytes": 6,
+      "path": "Gate1890ASDBaseDirections_20261130/TPositive/Input/WorkbookIntegration.flag"
+    },
+    {
+      "SHA256": "8C4C85BF54CBFD69D9C54B010E56CD865AC23AC7134F71AF8B6E55F4D27AB360",
+      "bytes": 626,
+      "path": "Gate1890ASDBaseDirections_20261130/TPositive/Case.json"
+    },
+    {
+      "SHA256": "17C8605D6F3F142176C87F078BBAAE5E320243255D3B009BA86AAAF35DFA1455",
+      "bytes": 474,
+      "path": "Gate1890ASDBaseDirections_20261130/TPositive/SourceProof.json"
+    },
+    {
+      "SHA256": "FE07AF48283F7070CDFBEC4001D34620109A484D525300D440C32170E9029711",
+      "bytes": 8,
+      "path": "Gate1890ASDBaseDirections_20261130/TNegative/Input/AutomaticBudget.bin"
+    },
+    {
+      "SHA256": "FE096A06D67909206CCB28FE0AF9157FBC4A4F22E4B174EF3FAEABEAA80852C8",
+      "bytes": 9,
+      "path": "Gate1890ASDBaseDirections_20261130/TNegative/Input/AutomaticIntegration.flag"
+    },
+    {
+      "SHA256": "4EA17A26EC94ACAADF3D92F4B12493432DD3ABF35680341A90BCB933A458C7FC",
+      "bytes": 8,
+      "path": "Gate1890ASDBaseDirections_20261130/TNegative/Input/BoundaryPointTarget.bin"
+    },
+    {
+      "SHA256": "9758689A51084705D8DD23BF6F01451365FBADF35E162A0EC6C9466DF031D601",
+      "bytes": 56,
+      "path": "Gate1890ASDBaseDirections_20261130/TNegative/Input/CapacityLoad.bin"
+    },
+    {
+      "SHA256": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+      "bytes": 12,
+      "path": "Gate1890ASDBaseDirections_20261130/TNegative/Input/CapacityRelativeTolerance.bin"
+    },
+    {
+      "SHA256": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+      "bytes": 36,
+      "path": "Gate1890ASDBaseDirections_20261130/TNegative/Input/CapacitySettings.bin"
+    },
+    {
+      "SHA256": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+      "bytes": 24,
+      "path": "Gate1890ASDBaseDirections_20261130/TNegative/Input/CaptureProgress.flag"
+    },
+    {
+      "SHA256": "68D6862E1D350C0648C86FB9CC6498729E4EA4652DEB0DC7BABC2A4FC54EF249",
+      "bytes": 12,
+      "path": "Gate1890ASDBaseDirections_20261130/TNegative/Input/DiagnosticQuadrature.bin"
+    },
+    {
+      "SHA256": "7B5630C0BE27A2A10810A74548A0B293FBCB89D3BF49FBE96EC2F67137970878",
+      "bytes": 12,
+      "path": "Gate1890ASDBaseDirections_20261130/TNegative/Input/ForcePointTarget.bin"
+    },
+    {
+      "SHA256": "1DC013505D99BE4A6A82E7E91FF750FFC838DE36F8B8B65E8985BED70E3E1EC9",
+      "bytes": 6,
+      "path": "Gate1890ASDBaseDirections_20261130/TNegative/Input/IntegrationMode.txt"
+    },
+    {
+      "SHA256": "5E795FBA63A2997272209DB8995AE9BCB6AB6EC8EA872ACE31DE6E43D88AA6D3",
+      "bytes": 28,
+      "path": "Gate1890ASDBaseDirections_20261130/TNegative/Input/LimitStopPolicy.bin"
+    },
+    {
+      "SHA256": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+      "bytes": 35644,
+      "path": "Gate1890ASDBaseDirections_20261130/TNegative/Input/MaterialContract.json"
+    },
+    {
+      "SHA256": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+      "bytes": 24,
+      "path": "Gate1890ASDBaseDirections_20261130/TNegative/Input/PhysicalLimits.bin"
+    },
+    {
+      "SHA256": "87F37C3031DBA9B9826FAEEB13C97571B1293F8C4A3BC1BE37F322AB35410EF9",
+      "bytes": 1006,
+      "path": "Gate1890ASDBaseDirections_20261130/TNegative/Input/SteelContract.json"
+    },
+    {
+      "SHA256": "87E89ABB4C1C551FE08D355D097F18B8DE78EDCA5F556997085681662FCE8EED",
+      "bytes": 6,
+      "path": "Gate1890ASDBaseDirections_20261130/TNegative/Input/WorkbookIntegration.flag"
+    },
+    {
+      "SHA256": "5CCC867231F72DB7BA8C4FD1D7B447556D9936C03C5FA91055E8300F0D35DF6F",
+      "bytes": 626,
+      "path": "Gate1890ASDBaseDirections_20261130/TNegative/Case.json"
+    },
+    {
+      "SHA256": "17C8605D6F3F142176C87F078BBAAE5E320243255D3B009BA86AAAF35DFA1455",
+      "bytes": 474,
+      "path": "Gate1890ASDBaseDirections_20261130/TNegative/SourceProof.json"
+    },
+    {
+      "SHA256": "FE07AF48283F7070CDFBEC4001D34620109A484D525300D440C32170E9029711",
+      "bytes": 8,
+      "path": "Gate1890ASDBaseDirections_20261130/NM/Input/AutomaticBudget.bin"
+    },
+    {
+      "SHA256": "FE096A06D67909206CCB28FE0AF9157FBC4A4F22E4B174EF3FAEABEAA80852C8",
+      "bytes": 9,
+      "path": "Gate1890ASDBaseDirections_20261130/NM/Input/AutomaticIntegration.flag"
+    },
+    {
+      "SHA256": "4EA17A26EC94ACAADF3D92F4B12493432DD3ABF35680341A90BCB933A458C7FC",
+      "bytes": 8,
+      "path": "Gate1890ASDBaseDirections_20261130/NM/Input/BoundaryPointTarget.bin"
+    },
+    {
+      "SHA256": "6E807D1AEC5CB1C03AAC174E318D92705E9C64585261D6A99EDA8B761096720B",
+      "bytes": 56,
+      "path": "Gate1890ASDBaseDirections_20261130/NM/Input/CapacityLoad.bin"
+    },
+    {
+      "SHA256": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+      "bytes": 12,
+      "path": "Gate1890ASDBaseDirections_20261130/NM/Input/CapacityRelativeTolerance.bin"
+    },
+    {
+      "SHA256": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+      "bytes": 36,
+      "path": "Gate1890ASDBaseDirections_20261130/NM/Input/CapacitySettings.bin"
+    },
+    {
+      "SHA256": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+      "bytes": 24,
+      "path": "Gate1890ASDBaseDirections_20261130/NM/Input/CaptureProgress.flag"
+    },
+    {
+      "SHA256": "68D6862E1D350C0648C86FB9CC6498729E4EA4652DEB0DC7BABC2A4FC54EF249",
+      "bytes": 12,
+      "path": "Gate1890ASDBaseDirections_20261130/NM/Input/DiagnosticQuadrature.bin"
+    },
+    {
+      "SHA256": "D1291F59AC76676C9B41DF930A7C44D6301A05BA37134701EB922465C0045895",
+      "bytes": 12,
+      "path": "Gate1890ASDBaseDirections_20261130/NM/Input/ForcePointTarget.bin"
+    },
+    {
+      "SHA256": "1DC013505D99BE4A6A82E7E91FF750FFC838DE36F8B8B65E8985BED70E3E1EC9",
+      "bytes": 6,
+      "path": "Gate1890ASDBaseDirections_20261130/NM/Input/IntegrationMode.txt"
+    },
+    {
+      "SHA256": "5E795FBA63A2997272209DB8995AE9BCB6AB6EC8EA872ACE31DE6E43D88AA6D3",
+      "bytes": 28,
+      "path": "Gate1890ASDBaseDirections_20261130/NM/Input/LimitStopPolicy.bin"
+    },
+    {
+      "SHA256": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+      "bytes": 35644,
+      "path": "Gate1890ASDBaseDirections_20261130/NM/Input/MaterialContract.json"
+    },
+    {
+      "SHA256": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+      "bytes": 24,
+      "path": "Gate1890ASDBaseDirections_20261130/NM/Input/PhysicalLimits.bin"
+    },
+    {
+      "SHA256": "87F37C3031DBA9B9826FAEEB13C97571B1293F8C4A3BC1BE37F322AB35410EF9",
+      "bytes": 1006,
+      "path": "Gate1890ASDBaseDirections_20261130/NM/Input/SteelContract.json"
+    },
+    {
+      "SHA256": "87E89ABB4C1C551FE08D355D097F18B8DE78EDCA5F556997085681662FCE8EED",
+      "bytes": 6,
+      "path": "Gate1890ASDBaseDirections_20261130/NM/Input/WorkbookIntegration.flag"
+    },
+    {
+      "SHA256": "B933B93ADE2BE74FDCCF88876826F3DBE9C8E713717001934295BD382C89F3D7",
+      "bytes": 625,
+      "path": "Gate1890ASDBaseDirections_20261130/NM/Case.json"
+    },
+    {
+      "SHA256": "17C8605D6F3F142176C87F078BBAAE5E320243255D3B009BA86AAAF35DFA1455",
+      "bytes": 474,
+      "path": "Gate1890ASDBaseDirections_20261130/NM/SourceProof.json"
+    },
+    {
+      "SHA256": "FE07AF48283F7070CDFBEC4001D34620109A484D525300D440C32170E9029711",
+      "bytes": 8,
+      "path": "Gate1890ASDBaseDirections_20261130/NMTFull/Input/AutomaticBudget.bin"
+    },
+    {
+      "SHA256": "FE096A06D67909206CCB28FE0AF9157FBC4A4F22E4B174EF3FAEABEAA80852C8",
+      "bytes": 9,
+      "path": "Gate1890ASDBaseDirections_20261130/NMTFull/Input/AutomaticIntegration.flag"
+    },
+    {
+      "SHA256": "4EA17A26EC94ACAADF3D92F4B12493432DD3ABF35680341A90BCB933A458C7FC",
+      "bytes": 8,
+      "path": "Gate1890ASDBaseDirections_20261130/NMTFull/Input/BoundaryPointTarget.bin"
+    },
+    {
+      "SHA256": "F531FC116C7125BFFD7D2E51B575348CD7BDF4E9D0A25EC4E0EB9BC6860F1A44",
+      "bytes": 56,
+      "path": "Gate1890ASDBaseDirections_20261130/NMTFull/Input/CapacityLoad.bin"
+    },
+    {
+      "SHA256": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+      "bytes": 12,
+      "path": "Gate1890ASDBaseDirections_20261130/NMTFull/Input/CapacityRelativeTolerance.bin"
+    },
+    {
+      "SHA256": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+      "bytes": 36,
+      "path": "Gate1890ASDBaseDirections_20261130/NMTFull/Input/CapacitySettings.bin"
+    },
+    {
+      "SHA256": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+      "bytes": 24,
+      "path": "Gate1890ASDBaseDirections_20261130/NMTFull/Input/CaptureProgress.flag"
+    },
+    {
+      "SHA256": "68D6862E1D350C0648C86FB9CC6498729E4EA4652DEB0DC7BABC2A4FC54EF249",
+      "bytes": 12,
+      "path": "Gate1890ASDBaseDirections_20261130/NMTFull/Input/DiagnosticQuadrature.bin"
+    },
+    {
+      "SHA256": "D1291F59AC76676C9B41DF930A7C44D6301A05BA37134701EB922465C0045895",
+      "bytes": 12,
+      "path": "Gate1890ASDBaseDirections_20261130/NMTFull/Input/ForcePointTarget.bin"
+    },
+    {
+      "SHA256": "1DC013505D99BE4A6A82E7E91FF750FFC838DE36F8B8B65E8985BED70E3E1EC9",
+      "bytes": 6,
+      "path": "Gate1890ASDBaseDirections_20261130/NMTFull/Input/IntegrationMode.txt"
+    },
+    {
+      "SHA256": "5E795FBA63A2997272209DB8995AE9BCB6AB6EC8EA872ACE31DE6E43D88AA6D3",
+      "bytes": 28,
+      "path": "Gate1890ASDBaseDirections_20261130/NMTFull/Input/LimitStopPolicy.bin"
+    },
+    {
+      "SHA256": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+      "bytes": 35644,
+      "path": "Gate1890ASDBaseDirections_20261130/NMTFull/Input/MaterialContract.json"
+    },
+    {
+      "SHA256": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+      "bytes": 24,
+      "path": "Gate1890ASDBaseDirections_20261130/NMTFull/Input/PhysicalLimits.bin"
+    },
+    {
+      "SHA256": "87F37C3031DBA9B9826FAEEB13C97571B1293F8C4A3BC1BE37F322AB35410EF9",
+      "bytes": 1006,
+      "path": "Gate1890ASDBaseDirections_20261130/NMTFull/Input/SteelContract.json"
+    },
+    {
+      "SHA256": "87E89ABB4C1C551FE08D355D097F18B8DE78EDCA5F556997085681662FCE8EED",
+      "bytes": 6,
+      "path": "Gate1890ASDBaseDirections_20261130/NMTFull/Input/WorkbookIntegration.flag"
+    },
+    {
+      "SHA256": "E73BF762B5A4F72C01FE2B493F05C5767E3E3BC6A9E409A954B4EE2F9B251645",
+      "bytes": 625,
+      "path": "Gate1890ASDBaseDirections_20261130/NMTFull/Case.json"
+    },
+    {
+      "SHA256": "17C8605D6F3F142176C87F078BBAAE5E320243255D3B009BA86AAAF35DFA1455",
+      "bytes": 474,
+      "path": "Gate1890ASDBaseDirections_20261130/NMTFull/SourceProof.json"
+    },
+    {
+      "SHA256": "0E98523094724C244DB8972442F88CC0467DBC844563CB9660EE43003CB7D177",
+      "bytes": 18004,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/Plan.json"
+    },
+    {
+      "SHA256": "4C4952636D36C9A13885C0B90CE73E73F5A80FE5126A05DE54926DF35267EC52",
+      "bytes": 474,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/SourceProof.json"
+    },
+    {
+      "SHA256": "BB3ABC13719BB06979D98A117D6B82EFFC6EF3756BA9DEADE94DF4320AE4C8C3",
+      "bytes": 492,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/Native/SourcePreservationProof.json"
+    },
+    {
+      "SHA256": "60D6248DBA7A1D2604F475ED2D84E849FD73CDABF62E51926B96883BF5861533",
+      "bytes": 3306,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/Run-TestASDCleanParityCases.ps1"
+    },
+    {
+      "SHA256": "5A846968B42B1DE44221B8565D499A081F928997CCB087F87C8E02D5323CD04F",
+      "bytes": 4531,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/Guard-IsolatedOffice.ps1"
+    },
+    {
+      "SHA256": "FE07AF48283F7070CDFBEC4001D34620109A484D525300D440C32170E9029711",
+      "bytes": 8,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NCompression/Input/AutomaticBudget.bin"
+    },
+    {
+      "SHA256": "FE096A06D67909206CCB28FE0AF9157FBC4A4F22E4B174EF3FAEABEAA80852C8",
+      "bytes": 9,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NCompression/Input/AutomaticIntegration.flag"
+    },
+    {
+      "SHA256": "4EA17A26EC94ACAADF3D92F4B12493432DD3ABF35680341A90BCB933A458C7FC",
+      "bytes": 8,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NCompression/Input/BoundaryPointTarget.bin"
+    },
+    {
+      "SHA256": "276F444AD712C846379D57E5C5780BFCBB5F360D237E757FF3BBE87A1520E035",
+      "bytes": 56,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NCompression/Input/CapacityLoad.bin"
+    },
+    {
+      "SHA256": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+      "bytes": 12,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NCompression/Input/CapacityRelativeTolerance.bin"
+    },
+    {
+      "SHA256": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+      "bytes": 36,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NCompression/Input/CapacitySettings.bin"
+    },
+    {
+      "SHA256": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+      "bytes": 24,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NCompression/Input/CaptureProgress.flag"
+    },
+    {
+      "SHA256": "68D6862E1D350C0648C86FB9CC6498729E4EA4652DEB0DC7BABC2A4FC54EF249",
+      "bytes": 12,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NCompression/Input/DiagnosticQuadrature.bin"
+    },
+    {
+      "SHA256": "D1291F59AC76676C9B41DF930A7C44D6301A05BA37134701EB922465C0045895",
+      "bytes": 12,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NCompression/Input/ForcePointTarget.bin"
+    },
+    {
+      "SHA256": "1DC013505D99BE4A6A82E7E91FF750FFC838DE36F8B8B65E8985BED70E3E1EC9",
+      "bytes": 6,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NCompression/Input/IntegrationMode.txt"
+    },
+    {
+      "SHA256": "5E795FBA63A2997272209DB8995AE9BCB6AB6EC8EA872ACE31DE6E43D88AA6D3",
+      "bytes": 28,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NCompression/Input/LimitStopPolicy.bin"
+    },
+    {
+      "SHA256": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+      "bytes": 35644,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NCompression/Input/MaterialContract.json"
+    },
+    {
+      "SHA256": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+      "bytes": 24,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NCompression/Input/PhysicalLimits.bin"
+    },
+    {
+      "SHA256": "87F37C3031DBA9B9826FAEEB13C97571B1293F8C4A3BC1BE37F322AB35410EF9",
+      "bytes": 1006,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NCompression/Input/SteelContract.json"
+    },
+    {
+      "SHA256": "87E89ABB4C1C551FE08D355D097F18B8DE78EDCA5F556997085681662FCE8EED",
+      "bytes": 6,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NCompression/Input/WorkbookIntegration.flag"
+    },
+    {
+      "SHA256": "D6F208BCDA633A242800D75BB331257EA4EDBD2AF0604BF09BC4947C4B3DF79E",
+      "bytes": 625,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NCompression/Case.json"
+    },
+    {
+      "SHA256": "4C4952636D36C9A13885C0B90CE73E73F5A80FE5126A05DE54926DF35267EC52",
+      "bytes": 474,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NCompression/SourceProof.json"
+    },
+    {
+      "SHA256": "FE07AF48283F7070CDFBEC4001D34620109A484D525300D440C32170E9029711",
+      "bytes": 8,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NTension/Input/AutomaticBudget.bin"
+    },
+    {
+      "SHA256": "FE096A06D67909206CCB28FE0AF9157FBC4A4F22E4B174EF3FAEABEAA80852C8",
+      "bytes": 9,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NTension/Input/AutomaticIntegration.flag"
+    },
+    {
+      "SHA256": "4EA17A26EC94ACAADF3D92F4B12493432DD3ABF35680341A90BCB933A458C7FC",
+      "bytes": 8,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NTension/Input/BoundaryPointTarget.bin"
+    },
+    {
+      "SHA256": "9FBAE24230E2CD8697DE47D260A67C2E155E16D3B443CC46E1828B3AD1134206",
+      "bytes": 56,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NTension/Input/CapacityLoad.bin"
+    },
+    {
+      "SHA256": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+      "bytes": 12,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NTension/Input/CapacityRelativeTolerance.bin"
+    },
+    {
+      "SHA256": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+      "bytes": 36,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NTension/Input/CapacitySettings.bin"
+    },
+    {
+      "SHA256": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+      "bytes": 24,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NTension/Input/CaptureProgress.flag"
+    },
+    {
+      "SHA256": "68D6862E1D350C0648C86FB9CC6498729E4EA4652DEB0DC7BABC2A4FC54EF249",
+      "bytes": 12,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NTension/Input/DiagnosticQuadrature.bin"
+    },
+    {
+      "SHA256": "D1291F59AC76676C9B41DF930A7C44D6301A05BA37134701EB922465C0045895",
+      "bytes": 12,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NTension/Input/ForcePointTarget.bin"
+    },
+    {
+      "SHA256": "1DC013505D99BE4A6A82E7E91FF750FFC838DE36F8B8B65E8985BED70E3E1EC9",
+      "bytes": 6,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NTension/Input/IntegrationMode.txt"
+    },
+    {
+      "SHA256": "5E795FBA63A2997272209DB8995AE9BCB6AB6EC8EA872ACE31DE6E43D88AA6D3",
+      "bytes": 28,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NTension/Input/LimitStopPolicy.bin"
+    },
+    {
+      "SHA256": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+      "bytes": 35644,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NTension/Input/MaterialContract.json"
+    },
+    {
+      "SHA256": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+      "bytes": 24,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NTension/Input/PhysicalLimits.bin"
+    },
+    {
+      "SHA256": "87F37C3031DBA9B9826FAEEB13C97571B1293F8C4A3BC1BE37F322AB35410EF9",
+      "bytes": 1006,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NTension/Input/SteelContract.json"
+    },
+    {
+      "SHA256": "87E89ABB4C1C551FE08D355D097F18B8DE78EDCA5F556997085681662FCE8EED",
+      "bytes": 6,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NTension/Input/WorkbookIntegration.flag"
+    },
+    {
+      "SHA256": "E7AA013436797C9255024DBED47206D5004540EF10E7D2FD3B059BCEC5E5AA36",
+      "bytes": 625,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NTension/Case.json"
+    },
+    {
+      "SHA256": "4C4952636D36C9A13885C0B90CE73E73F5A80FE5126A05DE54926DF35267EC52",
+      "bytes": 474,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NTension/SourceProof.json"
+    },
+    {
+      "SHA256": "FE07AF48283F7070CDFBEC4001D34620109A484D525300D440C32170E9029711",
+      "bytes": 8,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MxPositive/Input/AutomaticBudget.bin"
+    },
+    {
+      "SHA256": "FE096A06D67909206CCB28FE0AF9157FBC4A4F22E4B174EF3FAEABEAA80852C8",
+      "bytes": 9,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MxPositive/Input/AutomaticIntegration.flag"
+    },
+    {
+      "SHA256": "4EA17A26EC94ACAADF3D92F4B12493432DD3ABF35680341A90BCB933A458C7FC",
+      "bytes": 8,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MxPositive/Input/BoundaryPointTarget.bin"
+    },
+    {
+      "SHA256": "63226F3D3A9FD5BB6AA196F93541DED5FA91CFA4F6E7BC93DE3DA3D1154BACAA",
+      "bytes": 56,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MxPositive/Input/CapacityLoad.bin"
+    },
+    {
+      "SHA256": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+      "bytes": 12,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MxPositive/Input/CapacityRelativeTolerance.bin"
+    },
+    {
+      "SHA256": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+      "bytes": 36,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MxPositive/Input/CapacitySettings.bin"
+    },
+    {
+      "SHA256": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+      "bytes": 24,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MxPositive/Input/CaptureProgress.flag"
+    },
+    {
+      "SHA256": "68D6862E1D350C0648C86FB9CC6498729E4EA4652DEB0DC7BABC2A4FC54EF249",
+      "bytes": 12,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MxPositive/Input/DiagnosticQuadrature.bin"
+    },
+    {
+      "SHA256": "FE1D4D992CAF29B1F9433B4AFBA093F30948C423D522D817BB5AE3ABB34C6204",
+      "bytes": 12,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MxPositive/Input/ForcePointTarget.bin"
+    },
+    {
+      "SHA256": "1DC013505D99BE4A6A82E7E91FF750FFC838DE36F8B8B65E8985BED70E3E1EC9",
+      "bytes": 6,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MxPositive/Input/IntegrationMode.txt"
+    },
+    {
+      "SHA256": "5E795FBA63A2997272209DB8995AE9BCB6AB6EC8EA872ACE31DE6E43D88AA6D3",
+      "bytes": 28,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MxPositive/Input/LimitStopPolicy.bin"
+    },
+    {
+      "SHA256": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+      "bytes": 35644,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MxPositive/Input/MaterialContract.json"
+    },
+    {
+      "SHA256": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+      "bytes": 24,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MxPositive/Input/PhysicalLimits.bin"
+    },
+    {
+      "SHA256": "87F37C3031DBA9B9826FAEEB13C97571B1293F8C4A3BC1BE37F322AB35410EF9",
+      "bytes": 1006,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MxPositive/Input/SteelContract.json"
+    },
+    {
+      "SHA256": "87E89ABB4C1C551FE08D355D097F18B8DE78EDCA5F556997085681662FCE8EED",
+      "bytes": 6,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MxPositive/Input/WorkbookIntegration.flag"
+    },
+    {
+      "SHA256": "6A391A1309B1D4863B6AEF7CE981E4C7BFB6702F6AD681E385AEB586BB7D441B",
+      "bytes": 626,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MxPositive/Case.json"
+    },
+    {
+      "SHA256": "4C4952636D36C9A13885C0B90CE73E73F5A80FE5126A05DE54926DF35267EC52",
+      "bytes": 474,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MxPositive/SourceProof.json"
+    },
+    {
+      "SHA256": "FE07AF48283F7070CDFBEC4001D34620109A484D525300D440C32170E9029711",
+      "bytes": 8,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MxNegative/Input/AutomaticBudget.bin"
+    },
+    {
+      "SHA256": "FE096A06D67909206CCB28FE0AF9157FBC4A4F22E4B174EF3FAEABEAA80852C8",
+      "bytes": 9,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MxNegative/Input/AutomaticIntegration.flag"
+    },
+    {
+      "SHA256": "4EA17A26EC94ACAADF3D92F4B12493432DD3ABF35680341A90BCB933A458C7FC",
+      "bytes": 8,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MxNegative/Input/BoundaryPointTarget.bin"
+    },
+    {
+      "SHA256": "7C84819CD001C0AD59C235BD9C7DEB2C607A57A946E938DE21D3B4277136AA11",
+      "bytes": 56,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MxNegative/Input/CapacityLoad.bin"
+    },
+    {
+      "SHA256": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+      "bytes": 12,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MxNegative/Input/CapacityRelativeTolerance.bin"
+    },
+    {
+      "SHA256": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+      "bytes": 36,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MxNegative/Input/CapacitySettings.bin"
+    },
+    {
+      "SHA256": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+      "bytes": 24,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MxNegative/Input/CaptureProgress.flag"
+    },
+    {
+      "SHA256": "68D6862E1D350C0648C86FB9CC6498729E4EA4652DEB0DC7BABC2A4FC54EF249",
+      "bytes": 12,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MxNegative/Input/DiagnosticQuadrature.bin"
+    },
+    {
+      "SHA256": "FE1D4D992CAF29B1F9433B4AFBA093F30948C423D522D817BB5AE3ABB34C6204",
+      "bytes": 12,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MxNegative/Input/ForcePointTarget.bin"
+    },
+    {
+      "SHA256": "1DC013505D99BE4A6A82E7E91FF750FFC838DE36F8B8B65E8985BED70E3E1EC9",
+      "bytes": 6,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MxNegative/Input/IntegrationMode.txt"
+    },
+    {
+      "SHA256": "5E795FBA63A2997272209DB8995AE9BCB6AB6EC8EA872ACE31DE6E43D88AA6D3",
+      "bytes": 28,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MxNegative/Input/LimitStopPolicy.bin"
+    },
+    {
+      "SHA256": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+      "bytes": 35644,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MxNegative/Input/MaterialContract.json"
+    },
+    {
+      "SHA256": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+      "bytes": 24,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MxNegative/Input/PhysicalLimits.bin"
+    },
+    {
+      "SHA256": "87F37C3031DBA9B9826FAEEB13C97571B1293F8C4A3BC1BE37F322AB35410EF9",
+      "bytes": 1006,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MxNegative/Input/SteelContract.json"
+    },
+    {
+      "SHA256": "87E89ABB4C1C551FE08D355D097F18B8DE78EDCA5F556997085681662FCE8EED",
+      "bytes": 6,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MxNegative/Input/WorkbookIntegration.flag"
+    },
+    {
+      "SHA256": "9929EE3DABF41DA56727EFF6C85EF132ACD5997F21ACF143DA43392830DF7CA6",
+      "bytes": 626,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MxNegative/Case.json"
+    },
+    {
+      "SHA256": "4C4952636D36C9A13885C0B90CE73E73F5A80FE5126A05DE54926DF35267EC52",
+      "bytes": 474,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MxNegative/SourceProof.json"
+    },
+    {
+      "SHA256": "FE07AF48283F7070CDFBEC4001D34620109A484D525300D440C32170E9029711",
+      "bytes": 8,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MyPositive/Input/AutomaticBudget.bin"
+    },
+    {
+      "SHA256": "FE096A06D67909206CCB28FE0AF9157FBC4A4F22E4B174EF3FAEABEAA80852C8",
+      "bytes": 9,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MyPositive/Input/AutomaticIntegration.flag"
+    },
+    {
+      "SHA256": "4EA17A26EC94ACAADF3D92F4B12493432DD3ABF35680341A90BCB933A458C7FC",
+      "bytes": 8,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MyPositive/Input/BoundaryPointTarget.bin"
+    },
+    {
+      "SHA256": "2B588F21A74BEAEA71CD2C573A680F3C30B0EBB813BB34A59C78152219628A9B",
+      "bytes": 56,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MyPositive/Input/CapacityLoad.bin"
+    },
+    {
+      "SHA256": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+      "bytes": 12,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MyPositive/Input/CapacityRelativeTolerance.bin"
+    },
+    {
+      "SHA256": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+      "bytes": 36,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MyPositive/Input/CapacitySettings.bin"
+    },
+    {
+      "SHA256": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+      "bytes": 24,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MyPositive/Input/CaptureProgress.flag"
+    },
+    {
+      "SHA256": "68D6862E1D350C0648C86FB9CC6498729E4EA4652DEB0DC7BABC2A4FC54EF249",
+      "bytes": 12,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MyPositive/Input/DiagnosticQuadrature.bin"
+    },
+    {
+      "SHA256": "FE1D4D992CAF29B1F9433B4AFBA093F30948C423D522D817BB5AE3ABB34C6204",
+      "bytes": 12,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MyPositive/Input/ForcePointTarget.bin"
+    },
+    {
+      "SHA256": "1DC013505D99BE4A6A82E7E91FF750FFC838DE36F8B8B65E8985BED70E3E1EC9",
+      "bytes": 6,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MyPositive/Input/IntegrationMode.txt"
+    },
+    {
+      "SHA256": "5E795FBA63A2997272209DB8995AE9BCB6AB6EC8EA872ACE31DE6E43D88AA6D3",
+      "bytes": 28,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MyPositive/Input/LimitStopPolicy.bin"
+    },
+    {
+      "SHA256": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+      "bytes": 35644,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MyPositive/Input/MaterialContract.json"
+    },
+    {
+      "SHA256": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+      "bytes": 24,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MyPositive/Input/PhysicalLimits.bin"
+    },
+    {
+      "SHA256": "87F37C3031DBA9B9826FAEEB13C97571B1293F8C4A3BC1BE37F322AB35410EF9",
+      "bytes": 1006,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MyPositive/Input/SteelContract.json"
+    },
+    {
+      "SHA256": "87E89ABB4C1C551FE08D355D097F18B8DE78EDCA5F556997085681662FCE8EED",
+      "bytes": 6,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MyPositive/Input/WorkbookIntegration.flag"
+    },
+    {
+      "SHA256": "28712D117F7F4A88804AA8ABD9E9FC08530DF80810A7B5EE7250AADA813F984A",
+      "bytes": 626,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MyPositive/Case.json"
+    },
+    {
+      "SHA256": "4C4952636D36C9A13885C0B90CE73E73F5A80FE5126A05DE54926DF35267EC52",
+      "bytes": 474,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MyPositive/SourceProof.json"
+    },
+    {
+      "SHA256": "FE07AF48283F7070CDFBEC4001D34620109A484D525300D440C32170E9029711",
+      "bytes": 8,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MyNegative/Input/AutomaticBudget.bin"
+    },
+    {
+      "SHA256": "FE096A06D67909206CCB28FE0AF9157FBC4A4F22E4B174EF3FAEABEAA80852C8",
+      "bytes": 9,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MyNegative/Input/AutomaticIntegration.flag"
+    },
+    {
+      "SHA256": "4EA17A26EC94ACAADF3D92F4B12493432DD3ABF35680341A90BCB933A458C7FC",
+      "bytes": 8,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MyNegative/Input/BoundaryPointTarget.bin"
+    },
+    {
+      "SHA256": "CCD3CBF01C68306724E35580D8040CC7264CE4FE584F405C01381AE999ED64B2",
+      "bytes": 56,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MyNegative/Input/CapacityLoad.bin"
+    },
+    {
+      "SHA256": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+      "bytes": 12,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MyNegative/Input/CapacityRelativeTolerance.bin"
+    },
+    {
+      "SHA256": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+      "bytes": 36,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MyNegative/Input/CapacitySettings.bin"
+    },
+    {
+      "SHA256": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+      "bytes": 24,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MyNegative/Input/CaptureProgress.flag"
+    },
+    {
+      "SHA256": "68D6862E1D350C0648C86FB9CC6498729E4EA4652DEB0DC7BABC2A4FC54EF249",
+      "bytes": 12,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MyNegative/Input/DiagnosticQuadrature.bin"
+    },
+    {
+      "SHA256": "FE1D4D992CAF29B1F9433B4AFBA093F30948C423D522D817BB5AE3ABB34C6204",
+      "bytes": 12,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MyNegative/Input/ForcePointTarget.bin"
+    },
+    {
+      "SHA256": "1DC013505D99BE4A6A82E7E91FF750FFC838DE36F8B8B65E8985BED70E3E1EC9",
+      "bytes": 6,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MyNegative/Input/IntegrationMode.txt"
+    },
+    {
+      "SHA256": "5E795FBA63A2997272209DB8995AE9BCB6AB6EC8EA872ACE31DE6E43D88AA6D3",
+      "bytes": 28,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MyNegative/Input/LimitStopPolicy.bin"
+    },
+    {
+      "SHA256": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+      "bytes": 35644,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MyNegative/Input/MaterialContract.json"
+    },
+    {
+      "SHA256": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+      "bytes": 24,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MyNegative/Input/PhysicalLimits.bin"
+    },
+    {
+      "SHA256": "87F37C3031DBA9B9826FAEEB13C97571B1293F8C4A3BC1BE37F322AB35410EF9",
+      "bytes": 1006,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MyNegative/Input/SteelContract.json"
+    },
+    {
+      "SHA256": "87E89ABB4C1C551FE08D355D097F18B8DE78EDCA5F556997085681662FCE8EED",
+      "bytes": 6,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MyNegative/Input/WorkbookIntegration.flag"
+    },
+    {
+      "SHA256": "1E54F211B9B4FA65599D92C5710F6357F8B3EB0F8258B756FD6504BC24FA0713",
+      "bytes": 626,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MyNegative/Case.json"
+    },
+    {
+      "SHA256": "4C4952636D36C9A13885C0B90CE73E73F5A80FE5126A05DE54926DF35267EC52",
+      "bytes": 474,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/MyNegative/SourceProof.json"
+    },
+    {
+      "SHA256": "FE07AF48283F7070CDFBEC4001D34620109A484D525300D440C32170E9029711",
+      "bytes": 8,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/TPositive/Input/AutomaticBudget.bin"
+    },
+    {
+      "SHA256": "FE096A06D67909206CCB28FE0AF9157FBC4A4F22E4B174EF3FAEABEAA80852C8",
+      "bytes": 9,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/TPositive/Input/AutomaticIntegration.flag"
+    },
+    {
+      "SHA256": "4EA17A26EC94ACAADF3D92F4B12493432DD3ABF35680341A90BCB933A458C7FC",
+      "bytes": 8,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/TPositive/Input/BoundaryPointTarget.bin"
+    },
+    {
+      "SHA256": "EB354C21362C5F1D18CD1E5417A3ADA1DFFCF643530A68D657878A7B6432D40E",
+      "bytes": 56,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/TPositive/Input/CapacityLoad.bin"
+    },
+    {
+      "SHA256": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+      "bytes": 12,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/TPositive/Input/CapacityRelativeTolerance.bin"
+    },
+    {
+      "SHA256": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+      "bytes": 36,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/TPositive/Input/CapacitySettings.bin"
+    },
+    {
+      "SHA256": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+      "bytes": 24,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/TPositive/Input/CaptureProgress.flag"
+    },
+    {
+      "SHA256": "68D6862E1D350C0648C86FB9CC6498729E4EA4652DEB0DC7BABC2A4FC54EF249",
+      "bytes": 12,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/TPositive/Input/DiagnosticQuadrature.bin"
+    },
+    {
+      "SHA256": "7B5630C0BE27A2A10810A74548A0B293FBCB89D3BF49FBE96EC2F67137970878",
+      "bytes": 12,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/TPositive/Input/ForcePointTarget.bin"
+    },
+    {
+      "SHA256": "1DC013505D99BE4A6A82E7E91FF750FFC838DE36F8B8B65E8985BED70E3E1EC9",
+      "bytes": 6,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/TPositive/Input/IntegrationMode.txt"
+    },
+    {
+      "SHA256": "5E795FBA63A2997272209DB8995AE9BCB6AB6EC8EA872ACE31DE6E43D88AA6D3",
+      "bytes": 28,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/TPositive/Input/LimitStopPolicy.bin"
+    },
+    {
+      "SHA256": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+      "bytes": 35644,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/TPositive/Input/MaterialContract.json"
+    },
+    {
+      "SHA256": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+      "bytes": 24,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/TPositive/Input/PhysicalLimits.bin"
+    },
+    {
+      "SHA256": "87F37C3031DBA9B9826FAEEB13C97571B1293F8C4A3BC1BE37F322AB35410EF9",
+      "bytes": 1006,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/TPositive/Input/SteelContract.json"
+    },
+    {
+      "SHA256": "87E89ABB4C1C551FE08D355D097F18B8DE78EDCA5F556997085681662FCE8EED",
+      "bytes": 6,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/TPositive/Input/WorkbookIntegration.flag"
+    },
+    {
+      "SHA256": "8C4C85BF54CBFD69D9C54B010E56CD865AC23AC7134F71AF8B6E55F4D27AB360",
+      "bytes": 626,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/TPositive/Case.json"
+    },
+    {
+      "SHA256": "4C4952636D36C9A13885C0B90CE73E73F5A80FE5126A05DE54926DF35267EC52",
+      "bytes": 474,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/TPositive/SourceProof.json"
+    },
+    {
+      "SHA256": "FE07AF48283F7070CDFBEC4001D34620109A484D525300D440C32170E9029711",
+      "bytes": 8,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/TNegative/Input/AutomaticBudget.bin"
+    },
+    {
+      "SHA256": "FE096A06D67909206CCB28FE0AF9157FBC4A4F22E4B174EF3FAEABEAA80852C8",
+      "bytes": 9,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/TNegative/Input/AutomaticIntegration.flag"
+    },
+    {
+      "SHA256": "4EA17A26EC94ACAADF3D92F4B12493432DD3ABF35680341A90BCB933A458C7FC",
+      "bytes": 8,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/TNegative/Input/BoundaryPointTarget.bin"
+    },
+    {
+      "SHA256": "9758689A51084705D8DD23BF6F01451365FBADF35E162A0EC6C9466DF031D601",
+      "bytes": 56,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/TNegative/Input/CapacityLoad.bin"
+    },
+    {
+      "SHA256": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+      "bytes": 12,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/TNegative/Input/CapacityRelativeTolerance.bin"
+    },
+    {
+      "SHA256": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+      "bytes": 36,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/TNegative/Input/CapacitySettings.bin"
+    },
+    {
+      "SHA256": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+      "bytes": 24,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/TNegative/Input/CaptureProgress.flag"
+    },
+    {
+      "SHA256": "68D6862E1D350C0648C86FB9CC6498729E4EA4652DEB0DC7BABC2A4FC54EF249",
+      "bytes": 12,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/TNegative/Input/DiagnosticQuadrature.bin"
+    },
+    {
+      "SHA256": "7B5630C0BE27A2A10810A74548A0B293FBCB89D3BF49FBE96EC2F67137970878",
+      "bytes": 12,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/TNegative/Input/ForcePointTarget.bin"
+    },
+    {
+      "SHA256": "1DC013505D99BE4A6A82E7E91FF750FFC838DE36F8B8B65E8985BED70E3E1EC9",
+      "bytes": 6,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/TNegative/Input/IntegrationMode.txt"
+    },
+    {
+      "SHA256": "5E795FBA63A2997272209DB8995AE9BCB6AB6EC8EA872ACE31DE6E43D88AA6D3",
+      "bytes": 28,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/TNegative/Input/LimitStopPolicy.bin"
+    },
+    {
+      "SHA256": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+      "bytes": 35644,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/TNegative/Input/MaterialContract.json"
+    },
+    {
+      "SHA256": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+      "bytes": 24,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/TNegative/Input/PhysicalLimits.bin"
+    },
+    {
+      "SHA256": "87F37C3031DBA9B9826FAEEB13C97571B1293F8C4A3BC1BE37F322AB35410EF9",
+      "bytes": 1006,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/TNegative/Input/SteelContract.json"
+    },
+    {
+      "SHA256": "87E89ABB4C1C551FE08D355D097F18B8DE78EDCA5F556997085681662FCE8EED",
+      "bytes": 6,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/TNegative/Input/WorkbookIntegration.flag"
+    },
+    {
+      "SHA256": "5CCC867231F72DB7BA8C4FD1D7B447556D9936C03C5FA91055E8300F0D35DF6F",
+      "bytes": 626,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/TNegative/Case.json"
+    },
+    {
+      "SHA256": "4C4952636D36C9A13885C0B90CE73E73F5A80FE5126A05DE54926DF35267EC52",
+      "bytes": 474,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/TNegative/SourceProof.json"
+    },
+    {
+      "SHA256": "FE07AF48283F7070CDFBEC4001D34620109A484D525300D440C32170E9029711",
+      "bytes": 8,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NM/Input/AutomaticBudget.bin"
+    },
+    {
+      "SHA256": "FE096A06D67909206CCB28FE0AF9157FBC4A4F22E4B174EF3FAEABEAA80852C8",
+      "bytes": 9,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NM/Input/AutomaticIntegration.flag"
+    },
+    {
+      "SHA256": "4EA17A26EC94ACAADF3D92F4B12493432DD3ABF35680341A90BCB933A458C7FC",
+      "bytes": 8,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NM/Input/BoundaryPointTarget.bin"
+    },
+    {
+      "SHA256": "6E807D1AEC5CB1C03AAC174E318D92705E9C64585261D6A99EDA8B761096720B",
+      "bytes": 56,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NM/Input/CapacityLoad.bin"
+    },
+    {
+      "SHA256": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+      "bytes": 12,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NM/Input/CapacityRelativeTolerance.bin"
+    },
+    {
+      "SHA256": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+      "bytes": 36,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NM/Input/CapacitySettings.bin"
+    },
+    {
+      "SHA256": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+      "bytes": 24,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NM/Input/CaptureProgress.flag"
+    },
+    {
+      "SHA256": "68D6862E1D350C0648C86FB9CC6498729E4EA4652DEB0DC7BABC2A4FC54EF249",
+      "bytes": 12,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NM/Input/DiagnosticQuadrature.bin"
+    },
+    {
+      "SHA256": "D1291F59AC76676C9B41DF930A7C44D6301A05BA37134701EB922465C0045895",
+      "bytes": 12,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NM/Input/ForcePointTarget.bin"
+    },
+    {
+      "SHA256": "1DC013505D99BE4A6A82E7E91FF750FFC838DE36F8B8B65E8985BED70E3E1EC9",
+      "bytes": 6,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NM/Input/IntegrationMode.txt"
+    },
+    {
+      "SHA256": "5E795FBA63A2997272209DB8995AE9BCB6AB6EC8EA872ACE31DE6E43D88AA6D3",
+      "bytes": 28,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NM/Input/LimitStopPolicy.bin"
+    },
+    {
+      "SHA256": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+      "bytes": 35644,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NM/Input/MaterialContract.json"
+    },
+    {
+      "SHA256": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+      "bytes": 24,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NM/Input/PhysicalLimits.bin"
+    },
+    {
+      "SHA256": "87F37C3031DBA9B9826FAEEB13C97571B1293F8C4A3BC1BE37F322AB35410EF9",
+      "bytes": 1006,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NM/Input/SteelContract.json"
+    },
+    {
+      "SHA256": "87E89ABB4C1C551FE08D355D097F18B8DE78EDCA5F556997085681662FCE8EED",
+      "bytes": 6,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NM/Input/WorkbookIntegration.flag"
+    },
+    {
+      "SHA256": "B933B93ADE2BE74FDCCF88876826F3DBE9C8E713717001934295BD382C89F3D7",
+      "bytes": 625,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NM/Case.json"
+    },
+    {
+      "SHA256": "4C4952636D36C9A13885C0B90CE73E73F5A80FE5126A05DE54926DF35267EC52",
+      "bytes": 474,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NM/SourceProof.json"
+    },
+    {
+      "SHA256": "FE07AF48283F7070CDFBEC4001D34620109A484D525300D440C32170E9029711",
+      "bytes": 8,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NMTFull/Input/AutomaticBudget.bin"
+    },
+    {
+      "SHA256": "FE096A06D67909206CCB28FE0AF9157FBC4A4F22E4B174EF3FAEABEAA80852C8",
+      "bytes": 9,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NMTFull/Input/AutomaticIntegration.flag"
+    },
+    {
+      "SHA256": "4EA17A26EC94ACAADF3D92F4B12493432DD3ABF35680341A90BCB933A458C7FC",
+      "bytes": 8,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NMTFull/Input/BoundaryPointTarget.bin"
+    },
+    {
+      "SHA256": "F531FC116C7125BFFD7D2E51B575348CD7BDF4E9D0A25EC4E0EB9BC6860F1A44",
+      "bytes": 56,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NMTFull/Input/CapacityLoad.bin"
+    },
+    {
+      "SHA256": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+      "bytes": 12,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NMTFull/Input/CapacityRelativeTolerance.bin"
+    },
+    {
+      "SHA256": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+      "bytes": 36,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NMTFull/Input/CapacitySettings.bin"
+    },
+    {
+      "SHA256": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+      "bytes": 24,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NMTFull/Input/CaptureProgress.flag"
+    },
+    {
+      "SHA256": "68D6862E1D350C0648C86FB9CC6498729E4EA4652DEB0DC7BABC2A4FC54EF249",
+      "bytes": 12,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NMTFull/Input/DiagnosticQuadrature.bin"
+    },
+    {
+      "SHA256": "D1291F59AC76676C9B41DF930A7C44D6301A05BA37134701EB922465C0045895",
+      "bytes": 12,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NMTFull/Input/ForcePointTarget.bin"
+    },
+    {
+      "SHA256": "1DC013505D99BE4A6A82E7E91FF750FFC838DE36F8B8B65E8985BED70E3E1EC9",
+      "bytes": 6,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NMTFull/Input/IntegrationMode.txt"
+    },
+    {
+      "SHA256": "5E795FBA63A2997272209DB8995AE9BCB6AB6EC8EA872ACE31DE6E43D88AA6D3",
+      "bytes": 28,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NMTFull/Input/LimitStopPolicy.bin"
+    },
+    {
+      "SHA256": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+      "bytes": 35644,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NMTFull/Input/MaterialContract.json"
+    },
+    {
+      "SHA256": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+      "bytes": 24,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NMTFull/Input/PhysicalLimits.bin"
+    },
+    {
+      "SHA256": "87F37C3031DBA9B9826FAEEB13C97571B1293F8C4A3BC1BE37F322AB35410EF9",
+      "bytes": 1006,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NMTFull/Input/SteelContract.json"
+    },
+    {
+      "SHA256": "87E89ABB4C1C551FE08D355D097F18B8DE78EDCA5F556997085681662FCE8EED",
+      "bytes": 6,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NMTFull/Input/WorkbookIntegration.flag"
+    },
+    {
+      "SHA256": "E73BF762B5A4F72C01FE2B493F05C5767E3E3BC6A9E409A954B4EE2F9B251645",
+      "bytes": 625,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NMTFull/Case.json"
+    },
+    {
+      "SHA256": "4C4952636D36C9A13885C0B90CE73E73F5A80FE5126A05DE54926DF35267EC52",
+      "bytes": 474,
+      "path": "Gate1891ASDAdaptiveDirections_20261130/NMTFull/SourceProof.json"
+    },
+    {
+      "SHA256": "0C5E64773A35F105BAC92331770FB609C6EB66F5A9C3013D21072EEBF6702A9B",
+      "bytes": 4842,
+      "path": "helpers/Stage-TestASDAdaptiveDirections.py"
+    },
+    {
+      "SHA256": "B649D730A3D2024A950EE6BFF314CEA836E58E1B7180B877CC046B75C7A5175C",
+      "bytes": 1007,
+      "path": "helpers/Verify-TestASDDirectionHistory.py"
+    },
+    {
+      "SHA256": "FD506201681E1233E6891D5FBB5CDB65371445E2E36A05CCF52B3842A9520AAC",
+      "bytes": 6150,
+      "path": "helpers/Record-TestAdaptiveDirectionsLive.py"
+    },
+    {
+      "SHA256": "DE625DD6F1CAD3709ED45DB1FF99458FEB7791455014089010374178D10D0757",
+      "bytes": 1846,
+      "path": "helpers/Extract-TestAdaptiveDirectionSource.py"
+    },
+    {
+      "SHA256": "47538CB2382F03AB3D90536E1A0E4C2CE4B20CE397F91D737149EAB95E621622",
+      "bytes": 3853,
+      "path": "helpers/Archive-TestAdaptiveDirectionsPreparation.py"
+    }
+  ],
+  "numerical_results_not_included": true,
+  "pair_inputs_byte_exact": true,
+  "stage": "IMMUTABLE_PREPARATION_ONLY",
+  "whole_goal_completed": false
+}

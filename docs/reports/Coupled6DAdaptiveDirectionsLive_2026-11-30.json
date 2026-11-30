@@ -1,0 +1,446 @@
+{
+  "all_workers_terminal": false,
+  "completed_capacity_results": {
+    "Gate1890ASDBaseDirections_20261130": {
+      "MxNegative": {
+        "comment": "Comment=Предел деформации продольной арматуры.",
+        "has_ultimate": true,
+        "lambda_capacity": 1.1062101546818282,
+        "macro_seconds": 39.46875,
+        "peak_accuracy": 0.0,
+        "peak_lambda": 0.0,
+        "solver_seconds": 38.5234375,
+        "status": "Status=OK; LimitState=Материальное ограничение локализовано по допустимой точке с заданной точностью деформации.; Method=CoupledContinuation",
+        "values_except_elapsed": [
+          1.0,
+          1.1062101546818282,
+          1.0,
+          1.1062101546818282,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          -110621015.46818282
+        ]
+      },
+      "MxPositive": {
+        "comment": "Comment=Предел деформации продольной арматуры.",
+        "has_ultimate": true,
+        "lambda_capacity": 1.1062101546818166,
+        "macro_seconds": 37.046875,
+        "peak_accuracy": 0.0,
+        "peak_lambda": 0.0,
+        "solver_seconds": 36.2109375,
+        "status": "Status=OK; LimitState=Материальное ограничение локализовано по допустимой точке с заданной точностью деформации.; Method=CoupledContinuation",
+        "values_except_elapsed": [
+          1.0,
+          1.1062101546818166,
+          1.0,
+          1.1062101546818166,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          110621015.46818165
+        ]
+      },
+      "NCompression": {
+        "comment": "Comment=NumFail после пика: граница деформаций не уточнена. Бетонная точка квадратуры 52, x = 150.00 мм, y = 100.00 мм.",
+        "has_ultimate": false,
+        "lambda_capacity": 0.0,
+        "macro_seconds": 15.34375,
+        "peak_accuracy": 0.0,
+        "peak_lambda": 0.0,
+        "solver_seconds": 14.96875,
+        "status": "Status=NumFail; LimitState=NumFail после пика: граница деформаций не уточнена. Бетонная точка квадратуры 52, x = 150.00 мм, y = 100.00 мм.; Method=CoupledContinuation",
+        "values_except_elapsed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          4.933981275610755,
+          0.0
+        ]
+      },
+      "NTension": {
+        "comment": "Comment=NumFail после пика: граница деформаций не уточнена. Продольный стержень R1, класс A400, x = -102.00 мм, y = 202.00 мм.",
+        "has_ultimate": false,
+        "lambda_capacity": 0.0,
+        "macro_seconds": 23.9765625,
+        "peak_accuracy": 0.0,
+        "peak_lambda": 0.0,
+        "solver_seconds": 23.59375,
+        "status": "Status=NumFail; LimitState=NumFail после пика: граница деформаций не уточнена. Продольный стержень R1, класс A400, x = -102.00 мм, y = 202.00 мм.; Method=CoupledContinuation",
+        "values_except_elapsed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          1.0110902177562369,
+          0.0
+        ]
+      }
+    },
+    "Gate1891ASDAdaptiveDirections_20261130": {
+      "MxNegative": {
+        "comment": "Comment=Предел деформации продольной арматуры.",
+        "has_ultimate": true,
+        "lambda_capacity": 1.1062101546818282,
+        "macro_seconds": 37.421875,
+        "peak_accuracy": 0.0,
+        "peak_lambda": 0.0,
+        "solver_seconds": 36.6171875,
+        "status": "Status=OK; LimitState=Материальное ограничение локализовано по допустимой точке с заданной точностью деформации.; Method=CoupledContinuation",
+        "values_except_elapsed": [
+          1.0,
+          1.1062101546818282,
+          1.0,
+          1.1062101546818282,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          -110621015.46818282
+        ]
+      },
+      "MxPositive": {
+        "comment": "Comment=Предел деформации продольной арматуры.",
+        "has_ultimate": true,
+        "lambda_capacity": 1.1062101546818166,
+        "macro_seconds": 33.8046875,
+        "peak_accuracy": 0.0,
+        "peak_lambda": 0.0,
+        "solver_seconds": 32.6953125,
+        "status": "Status=OK; LimitState=Материальное ограничение локализовано по допустимой точке с заданной точностью деформации.; Method=CoupledContinuation",
+        "values_except_elapsed": [
+          1.0,
+          1.1062101546818166,
+          1.0,
+          1.1062101546818166,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          110621015.46818165
+        ]
+      },
+      "MyNegative": {
+        "comment": "Comment=NumFail после пика: граница деформаций не уточнена. Бетонная точка квадратуры 244, x = 150.00 мм, y = -100.00 мм.",
+        "has_ultimate": false,
+        "lambda_capacity": 0.0,
+        "macro_seconds": 108.4609375,
+        "peak_accuracy": 0.0,
+        "peak_lambda": 0.0,
+        "solver_seconds": 107.5625,
+        "status": "Status=NumFail; LimitState=NumFail после пика: граница деформаций не уточнена. Бетонная точка квадратуры 244, x = 150.00 мм, y = -100.00 мм.; Method=CoupledContinuation",
+        "values_except_elapsed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.6570940109147932,
+          0.0
+        ]
+      },
+      "MyPositive": {
+        "comment": "Comment=NumFail после пика: граница деформаций не уточнена. Бетонная точка квадратуры 284, x = -150.00 мм, y = -100.00 мм.",
+        "has_ultimate": false,
+        "lambda_capacity": 0.0,
+        "macro_seconds": 106.09375,
+        "peak_accuracy": 0.0,
+        "peak_lambda": 0.0,
+        "solver_seconds": 105.234375,
+        "status": "Status=NumFail; LimitState=NumFail после пика: граница деформаций не уточнена. Бетонная точка квадратуры 284, x = -150.00 мм, y = -100.00 мм.; Method=CoupledContinuation",
+        "values_except_elapsed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.6570940109147935,
+          0.0
+        ]
+      },
+      "NCompression": {
+        "comment": "Comment=NumFail после пика: граница деформаций не уточнена. Бетонная точка квадратуры 52, x = 150.00 мм, y = 100.00 мм.",
+        "has_ultimate": false,
+        "lambda_capacity": 0.0,
+        "macro_seconds": 12.1015625,
+        "peak_accuracy": 0.0,
+        "peak_lambda": 0.0,
+        "solver_seconds": 11.7265625,
+        "status": "Status=NumFail; LimitState=NumFail после пика: граница деформаций не уточнена. Бетонная точка квадратуры 52, x = 150.00 мм, y = 100.00 мм.; Method=CoupledContinuation",
+        "values_except_elapsed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          4.933981275610755,
+          0.0
+        ]
+      },
+      "NM": {
+        "comment": "Comment=Предел деформации бетона при сжатии.",
+        "has_ultimate": true,
+        "lambda_capacity": 5.227479422949765,
+        "macro_seconds": 3.453125,
+        "peak_accuracy": 0.0,
+        "peak_lambda": 0.0,
+        "solver_seconds": 3.1171875,
+        "status": "Status=OK; LimitState=Материальное ограничение локализовано по допустимой точке с заданной точностью деформации.; Method=CoupledContinuation",
+        "values_except_elapsed": [
+          1.0,
+          5.227479422949765,
+          0.0,
+          5.227479422949765,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          -261373971.14748824
+        ]
+      },
+      "NMTFull": {
+        "comment": "Comment=Предел деформации бетона при сжатии.",
+        "has_ultimate": true,
+        "lambda_capacity": 5.199923554681378,
+        "macro_seconds": 3.546875,
+        "peak_accuracy": 0.0,
+        "peak_lambda": 0.0,
+        "solver_seconds": 3.1953125,
+        "status": "Status=OK; LimitState=Материальное ограничение локализовано по допустимой точке с заданной точностью деформации.; Method=CoupledContinuation",
+        "values_except_elapsed": [
+          1.0,
+          5.199923554681378,
+          0.0,
+          5.199923554681378,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          -259996177.7340689
+        ]
+      },
+      "NTension": {
+        "comment": "Comment=NumFail после пика: граница деформаций не уточнена. Продольный стержень R1, класс A400, x = -102.00 мм, y = 202.00 мм.",
+        "has_ultimate": false,
+        "lambda_capacity": 0.0,
+        "macro_seconds": 17.859375,
+        "peak_accuracy": 0.0,
+        "peak_lambda": 0.0,
+        "solver_seconds": 17.5234375,
+        "status": "Status=NumFail; LimitState=NumFail после пика: граница деформаций не уточнена. Продольный стержень R1, класс A400, x = -102.00 мм, y = 202.00 мм.; Method=CoupledContinuation",
+        "values_except_elapsed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          1.0110902177562369,
+          0.0
+        ]
+      },
+      "TNegative": {
+        "comment": "Comment=Пик ветви; предел деформации бетона при сжатии.",
+        "has_ultimate": true,
+        "lambda_capacity": 4.958101560869915,
+        "macro_seconds": 21.5390625,
+        "peak_accuracy": 0.0955901690546483,
+        "peak_lambda": 4.958101560869915,
+        "solver_seconds": 20.8046875,
+        "status": "Status=OK; LimitState=Максимум нагрузки на прослеженной ветви; Method=CoupledDeformationControl",
+        "values_except_elapsed": [
+          1.0,
+          4.958101560869915,
+          0.0,
+          0.0,
+          4.958101560869915,
+          0.0955901690546483,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "TPositive": {
+        "comment": "Comment=Пик ветви; предел деформации бетона при сжатии.",
+        "has_ultimate": true,
+        "lambda_capacity": 4.958101560869915,
+        "macro_seconds": 21.7265625,
+        "peak_accuracy": 0.0955901690546483,
+        "peak_lambda": 4.958101560869915,
+        "solver_seconds": 21.25,
+        "status": "Status=OK; LimitState=Максимум нагрузки на прослеженной ветви; Method=CoupledDeformationControl",
+        "values_except_elapsed": [
+          1.0,
+          4.958101560869915,
+          0.0,
+          0.0,
+          4.958101560869915,
+          0.0955901690546483,
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    }
+  },
+  "no_new_material_verification": true,
+  "progress": {
+    "Gate1890ASDBaseDirections_20261130": {
+      "Case": "MyPositive",
+      "Completed": [
+        {
+          "Case": "NCompression",
+          "HarnessFailure": null,
+          "HarnessSeconds": 26.8147806,
+          "Kind": "ControlledCurrentSteelDirection",
+          "MaximumSeconds": 265,
+          "OwnExcelAbsent": true,
+          "Status": "OK"
+        },
+        {
+          "Case": "NTension",
+          "HarnessFailure": null,
+          "HarnessSeconds": 35.7887875,
+          "Kind": "ControlledCurrentSteelDirection",
+          "MaximumSeconds": 265,
+          "OwnExcelAbsent": true,
+          "Status": "OK"
+        },
+        {
+          "Case": "MxPositive",
+          "HarnessFailure": null,
+          "HarnessSeconds": 48.7271552,
+          "Kind": "ControlledCurrentSteelDirection",
+          "MaximumSeconds": 265,
+          "OwnExcelAbsent": true,
+          "Status": "OK"
+        },
+        {
+          "Case": "MxNegative",
+          "HarnessFailure": null,
+          "HarnessSeconds": 50.7133331,
+          "Kind": "ControlledCurrentSteelDirection",
+          "MaximumSeconds": 265,
+          "OwnExcelAbsent": true,
+          "Status": "OK"
+        }
+      ],
+      "Stage": "RUNNING"
+    },
+    "Gate1891ASDAdaptiveDirections_20261130": {
+      "AllOwnExcelAbsent": true,
+      "Completed": [
+        {
+          "Case": "NCompression",
+          "HarnessFailure": null,
+          "HarnessSeconds": 23.2325236,
+          "Kind": "ControlledCurrentSteelDirection",
+          "MaximumSeconds": 265,
+          "OwnExcelAbsent": true,
+          "Status": "OK"
+        },
+        {
+          "Case": "NTension",
+          "HarnessFailure": null,
+          "HarnessSeconds": 28.8978045,
+          "Kind": "ControlledCurrentSteelDirection",
+          "MaximumSeconds": 265,
+          "OwnExcelAbsent": true,
+          "Status": "OK"
+        },
+        {
+          "Case": "MxPositive",
+          "HarnessFailure": null,
+          "HarnessSeconds": 46.504301999999996,
+          "Kind": "ControlledCurrentSteelDirection",
+          "MaximumSeconds": 265,
+          "OwnExcelAbsent": true,
+          "Status": "OK"
+        },
+        {
+          "Case": "MxNegative",
+          "HarnessFailure": null,
+          "HarnessSeconds": 49.726157699999995,
+          "Kind": "ControlledCurrentSteelDirection",
+          "MaximumSeconds": 265,
+          "OwnExcelAbsent": true,
+          "Status": "OK"
+        },
+        {
+          "Case": "MyPositive",
+          "HarnessFailure": null,
+          "HarnessSeconds": 117.6920696,
+          "Kind": "ControlledCurrentSteelDirection",
+          "MaximumSeconds": 265,
+          "OwnExcelAbsent": true,
+          "Status": "OK"
+        },
+        {
+          "Case": "MyNegative",
+          "HarnessFailure": null,
+          "HarnessSeconds": 120.99972899999999,
+          "Kind": "ControlledCurrentSteelDirection",
+          "MaximumSeconds": 265,
+          "OwnExcelAbsent": true,
+          "Status": "OK"
+        },
+        {
+          "Case": "TPositive",
+          "HarnessFailure": null,
+          "HarnessSeconds": 33.7166114,
+          "Kind": "ControlledCurrentSteelDirection",
+          "MaximumSeconds": 265,
+          "OwnExcelAbsent": true,
+          "Status": "OK"
+        },
+        {
+          "Case": "TNegative",
+          "HarnessFailure": null,
+          "HarnessSeconds": 35.0339014,
+          "Kind": "ControlledCurrentSteelDirection",
+          "MaximumSeconds": 265,
+          "OwnExcelAbsent": true,
+          "Status": "OK"
+        },
+        {
+          "Case": "NM",
+          "HarnessFailure": null,
+          "HarnessSeconds": 16.324956699999998,
+          "Kind": "ControlledCurrentSteelDirection",
+          "MaximumSeconds": 265,
+          "OwnExcelAbsent": true,
+          "Status": "OK"
+        },
+        {
+          "Case": "NMTFull",
+          "HarnessFailure": null,
+          "HarnessSeconds": 14.8881736,
+          "Kind": "ControlledCurrentSteelDirection",
+          "MaximumSeconds": 265,
+          "OwnExcelAbsent": true,
+          "Status": "OK"
+        }
+      ],
+      "NoFullProductAcceptance": true,
+      "Stage": "TERMINAL"
+    }
+  },
+  "whole_goal_completed": false
+}
