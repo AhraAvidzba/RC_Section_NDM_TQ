@@ -1,0 +1,26 @@
+{
+  "RetrievedUTC": "2026-11-30T15:17:25.4141345+00:00",
+  "Commit": "6e55293513192aa05c7e1205e66a5a1a1ed088c4",
+  "Source": "https://github.com/OpenSees/OpenSees/blob/6e55293513192aa05c7e1205e66a5a1a1ed088c4/SRC/analysis/integrator/DisplacementControl.cpp",
+  "Documentation": "https://opensees.github.io/OpenSeesDocumentation/user/manual/analysis/integrator/DisplacementControl.html",
+  "Purpose": "Independent mathematical next-increment adaptation by target/last iteration count; not a structural integrator port or a normative failure criterion",
+  "InitialVerificationFailure": "Initial matcher omitted explicit double cast; corrected exact expression matcher, downloaded source unchanged",
+  "MetadataWriteRetry": "Default workspace write returned AccessDenied; authorized elevation used, no file deletion",
+  "Files": [
+    {
+      "Name": "OpenSees-3.8.0-DisplacementControl.cpp",
+      "SHA256": "EB23C7878CD85B9E922706CCE9B9F6CEE625DB56DF30BE7F0D266D1E7AE6F708",
+      "Bytes": 33251
+    },
+    {
+      "Name": "OpenSees-COPYRIGHT.txt",
+      "SHA256": "54ED2FE97DBC30C6B8C77E094E71F20C255C52A642CE66D279A8F1B6A3676036",
+      "Bytes": 2108
+    },
+    {
+      "Name": "OpenSees-DisplacementControl.html",
+      "SHA256": "AD62DA22192C5515509A08A7F096C1FEC55E9E56A032E1E27E1CD0831554BBF2",
+      "Bytes": 20306
+    }
+  ]
+}

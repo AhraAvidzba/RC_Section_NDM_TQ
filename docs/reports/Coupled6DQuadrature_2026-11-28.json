@@ -40485,7 +40485,7 @@
     "root": "D:/CodexScratch/RC_Section_NDM_TQ/Probe1763ASDCapacityDiagnosticsTimeout_20261130",
     "terminal": true
   },
-  "checkpoint_utc": "2026-11-30T14:50:15.954561+00:00",
+  "checkpoint_utc": "2026-11-30T15:37:55.165583+00:00",
   "clean_kernel_parity_archive": {
     "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/CleanParity/Files.json",
     "manifest_SHA256": "12972EBFAA4315486585D92950F3D160FAD9432AC5E60A18E75B77E744A87D6B",
@@ -60866,7 +60866,7 @@
     },
     "whole_goal_completed": false
   },
-  "goal_status": "paused",
+  "goal_status": "active",
   "guided_integration": {
     "all_saved_states_checked_at_all3_stations_with_native_ASD_and_independent_steel": true,
     "all_started_processes_terminal": true,
@@ -62062,7 +62062,7 @@
     "source_build_book_dump_delivery_pending": true,
     "whole_goal_completed": false
   },
-  "host_goal_status_last_observed": "paused",
+  "host_goal_status_last_observed": "active",
   "host_goal_status_not_changed_by_file": true,
   "hybrid_gate_capture": {
     "equations_and_tolerances_unchanged": true,
@@ -62705,6 +62705,121 @@
     "unit_checks": 46,
     "unit_failures": 0,
     "whole_goal_completed": false
+  },
+  "iteration_adaptive_arc_checkpoint": {
+    "Qx_states": 66,
+    "Qx_steel_utilization": 0.99367401421804,
+    "Qy_endpoint": {
+      "actual_next_step_cutback_observed": true,
+      "common_full_tail_prefix_with_selected1857": 24,
+      "full_tail_states": 70,
+      "group": "transverse",
+      "independent_axial_strain": 0.019962492185417513,
+      "independent_utilization": 0.9981246092708757,
+      "load_remainder_not_independently_reconstructed": true,
+      "material": "A240",
+      "no_new_global_or_external_capacity_search": true,
+      "peak_returned_instead_of_terminal_load": true,
+      "physical_material_tolerance_unchanged": true,
+      "physical_tension_limit": 0.02,
+      "reported_load_remainder_estimate": 0.055832499691525,
+      "reported_load_tolerance": 0.0621737039853787,
+      "reported_remainder_within_unchanged_tolerance": true,
+      "returned_peak_prefix_states": 14,
+      "selected_tail_matches_whole_returned_prefix": true,
+      "source_operator_critical_steel_projection_verified": true,
+      "source_point": 300,
+      "station": -1,
+      "verified_iteration_based_cutbacks": [
+        {
+          "accepted_increment": 1.7080313375415616e-05,
+          "expected": 8.834644849352905e-06,
+          "history_count": 25.0,
+          "iterations": 29.0,
+          "next_increment": 8.834644849352905e-06,
+          "probe": 43.0
+        }
+      ],
+      "whole_goal_completed": false
+    },
+    "Qy_states": 70,
+    "Qy_steel_utilization": 0.9981246092708753,
+    "all_workers_terminal": true,
+    "archive_manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/IterationAdaptiveArc/Files.json",
+    "archive_manifest_SHA256": "B2C5902D6125CFBA320107126391C99A3648BE06A17766F9D108B53FA1545A28",
+    "do_not_relaunch_terminal_experiments": true,
+    "full_Qx": {
+      "comment": "Comment=Пик ветви; предел деформации хомута.",
+      "has_ultimate": true,
+      "lambda_capacity": 3.2961235077102495,
+      "macro_seconds": 143.0390625,
+      "peak_accuracy": 0.06531789007405976,
+      "peak_lambda": 3.2961235077102495,
+      "solver_seconds": 142.09375,
+      "status": "Status=OK; LimitState=Максимум нагрузки на прослеженной ветви; Method=CoupledDeformationControl",
+      "values_except_elapsed": [
+        1.0,
+        3.2961235077102495,
+        0.0,
+        0.0,
+        3.2961235077102495,
+        0.06531789007405976,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "full_Qy": {
+      "comment": "Comment=Пик ветви; предел деформации хомута.",
+      "has_ultimate": true,
+      "lambda_capacity": 3.395842768201495,
+      "macro_seconds": 228.8671875,
+      "peak_accuracy": 0.030830830128073323,
+      "peak_lambda": 3.395842768201495,
+      "solver_seconds": 227.828125,
+      "status": "Status=OK; LimitState=Максимум нагрузки на прослеженной ветви; Method=CoupledDeformationControl",
+      "values_except_elapsed": [
+        1.0,
+        3.395842768201495,
+        0.0,
+        0.0,
+        3.395842768201495,
+        0.030830830128073323,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "no_production_adoption": true,
+    "report": "docs/reports/Coupled6DIterationAdaptiveArc_2026-11-30.md",
+    "roots": [
+      "Gate1882ASDArcFirstDivergence_20261130",
+      "Gate1883ASDEarlyRejectedArcCapture_20261130",
+      "Gate1884ASDDelayedRejectedArcExact_20261130",
+      "Gate1885ASDIterationAdaptiveArc_20261130",
+      "Probe1886ASDIterationAdaptiveArcFullQy_20261130",
+      "Verify1887ASDIterationAdaptiveArcFullQy_20261130",
+      "Probe1888ASDIterationAdaptiveArcFullQx_20261130",
+      "Verify1889ASDIterationAdaptiveArcFullQx_20261130"
+    ],
+    "selected_private_candidate": "Gate1857ASDPrincipalController_20261130",
+    "summary_SHA256": "6D7470968B935AE311F40004463AD84010A6F90A42931D839C5CB9E50EE8520E",
+    "summary_path": "D:/CodexScratch/RC_Section_NDM_TQ/IterationAdaptiveArcSummary_20261130.json",
+    "whole_goal_completed": false
+  },
+  "iteration_adaptive_arc_live": {
+    "do_not_relaunch": true,
+    "roots": [
+      "Gate1882ASDArcFirstDivergence_20261130",
+      "Gate1883ASDEarlyRejectedArcCapture_20261130",
+      "Gate1884ASDDelayedRejectedArcExact_20261130",
+      "Gate1885ASDIterationAdaptiveArc_20261130",
+      "Probe1886ASDIterationAdaptiveArcFullQy_20261130",
+      "Verify1887ASDIterationAdaptiveArcFullQy_20261130",
+      "Probe1888ASDIterationAdaptiveArcFullQx_20261130",
+      "Verify1889ASDIterationAdaptiveArcFullQx_20261130"
+    ],
+    "terminal": true
   },
   "last_checkpoint_outcome": "Userexplicitlyrequestedpauseafterlogicalcurrentstage. FINISHED all1863..1867workers. Preparation1863firstfailedNumPyenvironmentBEFOREcompiler/numericalworker,partialdirpreservedseparately;replacedarithhelperwithexactstdlib64mantissas. 1863readonlyobservationbookAac92408...169otherNewtonmethods280components5sheets preserved;3pairsFirstLate/LastLate/Easy exactnumbers/fields/history/operators/diagnostics/scopeexceptelapsedandactual1858sourcefields/inputsproved. Earliestoriginalpassingcallbacks44/19 atfieldEvaluations70of84/34of71,positivegeometryfactor3. Native1864twofreshcontextsreplayprefix32/53,all60eq6forces3stations225force342boundaryPASS;earlyλ2.16170659936/.93093043677,steel.0117476/.0538939,comp.060176/.061963. 1865unconditionalearlycallbackconfigurationONLYexistingTryHybridControlledField;strictinnernorm/radius/budgetunchanged,171methods281components5sheets preserved,book4DAF0A5A1E966CDDF2981753525017EA33E5D13FDD5192EBED89C9C33FB25522. Exactpositivefieldsbitmatch1864;FirstLate30->21iter9.480->7.340s,LastLate30->9iter10.406->2.926s;disabledstrictstillfails/scopeclears/Easyunchanged;3coldregressionsallbyteexact3.086/8.414/28.668s. Fullcold1866WORSE:initialbranchlostdistinguishablestep/postpeakNumFail;standardx0.1startcoldretryusedremainingcommon240s,retainsfirstlowerbound. Returnedfirst32statescommon24vs1858,steelONLY.011734619vsbaseline.335367746,peakSAME3.3958427682,last2.1573400362;Native1867allRETURNED32states60/6/3/342PASS. Discardedretryfieldsnotallseparatelyprimaryverified. REJECT1865unconditionalearly,keep1857private6AAF5DFD...withscale.1/controllerforceargs. Notphysicalfailure/notnewcapacity. Mainbookdumpunchanged. Savecheckpoint/commitpushthenhostupdate_goalpaused,stopuntiluserresumes.",
   "late_steel_VBA_archive": {
@@ -74311,11 +74426,12 @@
     "terminal": true
   },
   "next_actions": [
-    "User demo request COMPLETED: D:/CodexScratch/RC_Section_NDM_TQ/UserDemo1881_NMT_20261130/Ready/RC_Section_NDM_NMT_Demo.xlsm, oneNMT/ASD300x500/4phi20/closed8A240s150, source1857ALL282components preserved plus one testpreparer283total. WholeVBA dump and README inReady; two actual DWGs inCAD. Initialwholemacro8.64s, actualcoldrepeat11.25390625s. DirectandcapacityOK. Nativefinalsave/read-onlyreopen passed, formula steelalias live/cachevalid, currentprofileWarping andopensCalcbuttons, allsourcecodeverifiedfromfinalfile/noexternallinks. NOT production adoption or wholeoriginalobjectivecompletion.",
-    "Independent saved-display integration N/Mx/My/T/Qx/Qy PASSED: maxrelative nonzero-component discrepancy1.6224369005percent; residualQ approximately0.000522N. This is mesh-centre graphical stress integration, NOT original force-quadrature/60-equation verification. SourcefinalbookSHA96BEA504CEE73F74BF8B7A3D85FE4B95AADD4ABDA6F9AB9B2BDD22069FCA233D pinned in existing UserNMTDemo archive. Script tools/diagnostics/Check-UserNMTDemoFields.py and JSON in Git.",
-    "Real CAD two exports each244solids+245regions, scale175mm, isometricview saved, headerAC1027 chosen byAutoCADSaveAscompatibledefault. CADfinalretryreusedEXACTpreparedsourceSHA afterpriorcoldsuccessNative/Attempt6; no new NDS search claimed for .017s CAD-only preparation. Final book caches updated separately with worksheetCalculate, no new nonlinear solve. Native menus/pixel view notobserved; Strain/Warping nativeValidation.Value true. AllownExcel/CAD processes absent, userdrawings notaltered. RawfailedpreparationandCOM/verifieroutcomesarchived. Mainbookdump unchanged.",
-    "Resume original solver objective after user demo delivery. Keep1857 selected private base;1860/1865/1869 rejected. Cold1871 delayedhalf-budget result44states steel.047745 vsselected1858.335367746 andcommonprefix24, samepeak3.3958427682, timeout240; allreturned44 primary1872PASS. Half-budget gate still changes path before intended hardstate33 despite earlier maxstrictsuccess13 claim; locate first actual divergent state and caller budget/counters before more heuristics. Distinguish force residual tolerance from correction/trajectory sensitivity. No new fullQx this phase.",
-    "OriginalscopeASDthenCDP/all6/allLoadPaths/arbitrarysections/universalspatialrebar/BsplinesConfig/actualmaterialdiagramsResultsCADstatuses/preserveflatNMcracksstability/literatureexperimentsindependentstructuralandsolidverification/synchronizedsrcbuildmainbookdump/separatelyauthorizedfullacceptance retained. Full Qy materialcompletion stillnotconfirmed; NumFail/time/stepminimumNOTphysicalfailure. No newpause untiluserexplicitlyrequests; hoststatuslastobservedpaused and updater cannotresume. Noagentswithoutnewexplicitdelegation. Sequentialnumerics/compile/nativeguardRAM6500MiB,commit8.5GiB,Dfree4GiB. Mainmergeonlyagreement."
+    "UserNMTDemo1881 delivered and pinned saved SHA verified without closing user Excel. Entire original objective active; no pause requested/set. All1882..1889 numerical/compiler/native workers terminal; do not rerun closed cases.",
+    "Read iteration_adaptive_arc_checkpoint and report. 1882..1884 identified internal-best/full-force-merit mismatch and exact formerly rejected doubled probe43; strict reduced probe44 unchanged3iterations. Primary1859/1872 reuse allowed only after exact prefix24/inputs/operators/field bits match; no new material run claimed for reused fields.",
+    "Candidate1885 inherits1869 delayed full-force callback and changes only continuation.trace hard accepted postpeak ASD next increment: bounded existing15/actual-iterations ratio. Saved source282components/281preserved/84othercontroller methods/5sheets proved. Three cold NMTUser25/NMTAuto/QyFirstPeak225 byteexact excepttime. Original material caps/equilibrium/iteration/time/locality checks unchanged. Primary OpenSees docs+pinned3.8.0CPP/copyright locally stored in literature.",
+    "Cold fullQy1886 now reaches transverse A240 endpoint within240s; verify1887 covers full70state tail and exact14state returned peak prefix,60eq6forces3stations342boundary. Peaklambda3.395842768201495, terminalstrain.0199624921854175/.02=.9981246092708757, point300/station-1; load-remainder estimate.0558325<=tolerance.0621737 recorded, not independently reconstructed. Full-tail commonprefix24 vsselected1858; original returnedpeak-only14 not mistaken for fulltail. Next-step shrink observed in actual capture.",
+    "Inspect full_Qx and Qx primary in checkpoint for exact regression outcome. Before global candidate adoption, rerun affected previously qualified N compression/tension,Mx+/-,My+/-,T+/-,NM,NMT on same physical fixture with actual existing User/Auto counts, preserving loadpaths/material gates; compare capacities/material termination and time. Do not infer all loads from NMT short parity or Qy success. IfQx fails, inspect actual first divergence before changes. Selected private1857 and publicsrc/mainbook/dump unchanged pending globalqualification; no isolated class mixing.",
+    "Then continue Q/NMTQ and remaining explicitLoadPaths, arbitrarysections/universalspatialrebar/BsplinesConfig/ASDthenCDP/actualmaterialdiagramsResultsCADstatuses/flatNMcracksstability/literatureexperimentsindependentstructuralandsolidchecks/synchronizedsrc-build-mainbook-dump/separatelyauthorizedfullacceptance and10s target. Full originalscope remains; no global/external capacity verification claimed by primarymaterialreplay. Noagentswithoutnewdelegation; sequentialnumericswithRAM6500MiB/commit8.5GiB/Dfree4GiB guard. Mainmergeonlyuseragreement."
   ],
   "next_checks": [
     "Control material-history step accuracy before the torsion peak; strict lambda tolerance retained",
@@ -102633,7 +102749,7 @@
   "production_kernel_live": {
     "all_workers_terminal": true,
     "no_production_adoption": true,
-    "phase": "DELAYED_ARC_ACCEPTANCE_COLD_AND_PRIMARY_CHECKS_TERMINAL"
+    "phase": "ITERATION_ADAPTIVE_ARC_QY_QX_CHECKS_TERMINAL"
   },
   "public_book_unchanged": true,
   "quadrature_followup_archive": {
