@@ -30630,7 +30630,7 @@
     "root": "D:/CodexScratch/RC_Section_NDM_TQ/Probe1763ASDCapacityDiagnosticsTimeout_20261130",
     "terminal": true
   },
-  "checkpoint_utc": "2026-11-30T00:04:51.025413+00:00",
+  "checkpoint_utc": "2026-11-30T00:14:20.542344+00:00",
   "clean_kernel_parity_archive": {
     "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/CleanParity/Files.json",
     "manifest_SHA256": "12972EBFAA4315486585D92950F3D160FAD9432AC5E60A18E75B77E744A87D6B",
@@ -49537,7 +49537,7 @@
     "unit_failures": 0,
     "whole_goal_completed": false
   },
-  "last_checkpoint_outcome": "Gate1784preparation failedbeforecompiler on1ULPcachedprojectioncomparison,preserved. Gate1786private282bookSHA9C778C1C84A6ED8F4F76578EF46D55F935C588F1F76176DCBE919EE4DF4A75B4 appendsTestRunExactArcTask only;281others exact,5sheetdata preserved. Fourrealcaptured33tasks/probes58/66,strict0.1/global1.0;targets/projection/actual56seed/initiallambda/history exact. Bothstrict failures reproduced30iterations;LargestGlobal solvedvalid lambda2.147243070110241 in21iterations/7.480s;SmallestGlobalfailed30. Verify1787 primary1newfield all60eq/6forces/3stations/342boundary valid,error0.00101308338968<=original0.00153149538007;radiusratio0.491374/controlerr0.0826143percent;steeluse0.0115989001748. All4HasPrincipalTransitionSegment/CanPrepareTrue;bridge itselfnotyetcalled. No workingtolerance change ornewcapacityadopted;fullQyopen;Qxpreserved. Wholegoalactive.",
+  "last_checkpoint_outcome": "Gate1788private282bookSHAAB3B2A73795D5F0C6F042A1AC9D0A68B9E7C1E243ED581582A262C944BC92019 adds only testhook/helper for actual TryPreparePrincipalTransition after exact strict33tasks58/66. Both rawfailures30iter reproduced;HasSegment/CanPrepare true but bothactualincomingequilibriafailed (24/14eventiter). Outgoingnotcalled;zero newacceptedfields;revision35/history33byteexact. 281workingcomponents preserved (3editorcase-only);5sheetdata/namespreserved;all ownExcelclosed. No new primaryworker needed identical33fields already1782verified. No productionadoption/fullQylimit;Qxpreserved. Next selective original-budget recovery exactlocaltests,not blanketloosercontrols. Wholegoalactive.",
   "late_steel_VBA_archive": {
     "archive_parts": [
       {
@@ -58515,11 +58515,10 @@
     }
   ],
   "next_actions": [
-    "Read arc_exact_probe_checkpoint and ArcExactProbe archive. All1784preparation(no workers),1786compiler/4exactcases and1787nativechildren terminal. Workbook9C778... is workingcore1779 unchanged plus TestRunExactArcTask. No new globalcapacity;do not promote scale1.0 universally. Macro outputExactArcProbe formatNDMARCEXACT00001 has24packetvalues/9vectors;InputNDMEXACTTASK0001 has8parameters+4vectors. Preservecachedorigin andrecord1ULProundoff,not target/seednormalization.",
-    "Next test existing TryPreparePrincipalTransition/TryCompletePrincipalTransition after exact strict33failure,preferLargestStrict and optionallySmallestStrict. All4typedHasSegment/CanPrepareTrue,butavailabilitydoesnotproveincoming/outgoingequilibria. Reuse setup/currenttestmodule: can add optionaltest-only bridge flag to TestRunExactArcTask and invoke helper after rawresult iswritten,beforeDiscardStep. First preserve rawacceptedrevision35 unchanged;bridge intentionallyAcceptStep onlyfor solvedpositive/materialadmissible incoming,thenTryComplete with sameownertransition,currentincominglambda,force0.1*header7/8,max30. Save incoming/outgoingfields,actualforces,projections,transitionpoint/side/index/gap/reference and fullacceptedprefix33+validnewstates. Sourceprepared fields strictlybindtransitionowner/revision;nevercommitinvalidcandidate.",
-    "Primaryverify any newacceptedbridge states with prefix33 and actualloadtrace/all60eq/6forces/3stations/dense342/material checks. Do not use controlavailability asPASS. Ifbridgefails,keepnegativeevidence and then consider selectiveoriginalbudget1.0 fallback only afterstrict0.1failure onfullspatialarc,existingtypedcandidate/revision/gauge API1765 canbeported carefully;requireexacttasktest/scope reset andcoldQy240/Qx300 afterlocalproof. LargestGlobal pointvalidbutSmallestGlobalstillfails,so do not loosenallcontrolsblindly.",
-    "If enabling materialbridge in realcontroller, currentArcincrement<minimum stopsbeforeTryCrossPrincipalCorner. Need explicit statepriority:temporarilyreleaseArc for validmaterialtransition,avoidRefresh false-as-error when mUsesYieldControl set,allowArc re-entry onlyafteracceptednewtransitionrevision andboundedbudget. ExistingTryCrossPrincipalCorner commitsincoming/outgoing ifvalid;inspectactualsource beforechanging. Reuseexisting methods;no prose-driven decisions/no newphysicalcriteria.",
-    "Preserve full objective: ASD thenCDP;N/M/T/NMT/Q/NMTQ;allLoadPaths/Auto/All6/eccentricity;arbitrarygeometry;universalspatialrebar/B-splineConfig;actualdiagrams/Results/CAD/statuses;flatNM/cracks/stability;literature/experiments/independent/solidcontrols;synchronizedsource/build/layout/mainbook/dump andseparatelyauthorizedfullacceptance. NativeUser/Auto menucheckpending. Goalactive;pauseonlyuponnewexplicitrequest."
+    "Read principal_bridge_checkpoint and PrincipalBridgeProbe/Files.json. Gate1788compiler/2workers areterminal;do not rerun. Incoming bridge24/14iterationsfailed;all33acceptedstates/rev35unchanged. Do not wire availability-only principalbridge tocontroller. FullQyopen,Qxconfirmed. Mainbook/dumpunchanged.",
+    "Next create new testbook from1786 or1788 actualVBA, port existing typed near-arc recovery API fromGate1765/Stage-TestASDNearArcRecovery.py into CCoupledNewtonSolver ONLY, plus test-only optional hook. Baselinestrict.1 retained;optional recovery1(originalbudget) enabledonlyexactlocalprobe afterstrictfailedhybrid. ReusevalidatedOwner/gauge/fullforce checks;no materialrelaxation. Trysamecaptured58/66 pairedstrict/off vsoriginal/optional;also scope reset andalreadystrictsolvedcases. Besthybridnorm aloneisnotacceptance. Primaryverify any newsolvedfields all60eq/6forces/3stations/dense342;no productionadoptionfromonecase.",
+    "If localoptionalrecoveryqualified, wire onlyfullASDpostpeakspatialarc afterstrict.1failure,notfast/peakrefinement/guide/materialgrowth;runshortNMTUser25/Auto/fastQyparity thenboundedcoldQy240 andconfirmedQx300 preservingforcebudget/history/owner/reset. Keepnearestpriorstrict.01beststeel.04851197 separate fromcurrent.1branch. Do notrelaxallcontrols orcallNumFailphysicalfailure.",
+    "Preserve wholeobjective: ASD thenCDP;N/M/T/NMT/Q/NMTQ;allLoadPaths/Auto/All6/eccentricity;arbitrarygeometry;universalspatialrebar/B-splineConfig;actualdiagrams/Results/CAD/statuses;flatNM/cracks/stability;literature/experiments/primary/solidcontrols;synchronizedsource/build/layout/mainbook/dump andseparatelyauthorizedfullacceptance. NativeUser/Auto menucheckpending. Goalactive;pauseonlyuponnewexplicitrequest."
   ],
   "old_torsion_dense_boundary_audit": {
     "Hpost1500_test_benchmark_only": true,
@@ -79180,6 +79179,137 @@
   },
   "previous_goal_turn_classification": "progress",
   "previous_goal_turn_evidence": "2dc45ab pushed;246 native accepted states and two independent roots verified; publicbookunchanged; new strict-from-original native probe stops with optimizer success but fails force criterion; directed VBA same-point comparison prepared",
+  "principal_bridge_archive": {
+    "SHA256": "F00F8A3C85346C10D1BB00BC477DA8B997E2AFA8C43C3035AB1EDBC3E632FFE3",
+    "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/PrincipalBridgeProbe/Files.json"
+  },
+  "principal_bridge_checkpoint": {
+    "actual_principal_bridge_attempts": 2,
+    "all_owned_Excel_absent": true,
+    "all_real_strict_failures_reproduced": true,
+    "all_started_workers_terminal": true,
+    "archive_roots": [
+      "Gate1788ASDPrincipalBridgeProbe_20261130"
+    ],
+    "book_sha256": "AB3B2A73795D5F0C6F042A1AC9D0A68B9E7C1E243ED581582A262C944BC92019",
+    "full_Qy_capacity_still_open": true,
+    "independent_material_verification_not_needed_no_new_fields": true,
+    "neither_bridge_prepared_incoming_equilibrium": true,
+    "new_accepted_fields": 0,
+    "no_new_capacity_search": true,
+    "no_production_adoption": true,
+    "no_working_core_change": true,
+    "original_independent_33_state_verification": "Verify1782ASDArcLocalityFullQy_20261130/Native/ColdHistoryVerification.json",
+    "records": {
+      "LargestStrict": {
+        "accepted_history_byte_exact_to_input": true,
+        "all_input_vectors_exact_to_prior_failing_case": true,
+        "cold_seconds": 39.4273263,
+        "diagnostic": "prepared=False; incoming_accepted=False; completed=False; outgoing_accepted=False\nINCOMING: Не подтверждено входящее равновесие материального события; Итерации: 24; пробы: 181; невязка, МПа: 2.70986077919699E-03; мин. ведущий элемент: 2.59855595431646E-02 | ASD: демпфирование события; точка 78; станция -1; главный индекс 2; исходная норма, МПа 2.70912544604284E-03; ошибка координаты, МПа 1.00918751425372E-03; радиус 1.76495700027379E-06; ближайшая проба 1.74357221285487E-07; положительных lambda 17; внутри радиуса 16; поправка lambda -3.69967560891684E-03 | Исходная проба: Итерации: 30; пробы: 102; невязка, МПа: 1.39334928366577E-02; мин. ведущий элемент: 0.201910323664185; пространственная касательная уточнена; уравнение 54 (продольный градиент Mx); действие касательной, МПа: 1.38016075145833E-02; фактическое изменение на единицу доли поправки, МПа: -1.68813197137703E-02; гибридных поправок: 18; глобальных касательных: 10; разностных и прочих гибридных проб: 29; гибридный резерв не подтвердил равновесие | Исходная численная проба: Итерации: 11; пробы: 72; невязка, МПа: 1.39334928366577E-02; мин. ведущий элемент: 0.201910323664185; пространственная касательная уточнена; уравнение 54 (продольный градиент Mx); действие касательной, МПа: 1.38016075145833E-02; фактическое изменение на единицу доли поправки, МПа: -1.68813197137703E-02; невязка перед демпфированием, МПа: 1.38016075145833E-02; лучшая невязка проб, МПа: 1.39334928366577E-02; уравнение 54 (продольный градиент Mx); действие касательной, МПа: 1.38016075145833E-02; фактическое изменение на единицу доли поправки, МПа: -1.68813212255206E-02 | Начальное поле доверительного резерва: исходный прогноз поля | Гибридный резерв: код остановки 2; принятых поправок 10; лучшая невязка 8.04171286796802E-04\nOUTGOING: ",
+        "fields": {
+          "absolute_tolerance": 0.0001,
+          "face_lambda": 0.0,
+          "final_history_count": 33.0,
+          "force_scale": 0.1,
+          "gap_MPa": 0.0,
+          "incoming_accepted": 0.0,
+          "incoming_design_verified": 0.0,
+          "incoming_iterations": 24.0,
+          "incoming_lambda": 0.0,
+          "incoming_material_use": 0.0,
+          "incoming_prepared": 0.0,
+          "incoming_seconds": 15.8330078125,
+          "incoming_sign": 0.0,
+          "matches_incoming": 0.0,
+          "matches_origin": 0.0,
+          "outgoing_accepted": 0.0,
+          "outgoing_design_verified": 0.0,
+          "outgoing_iterations": 0.0,
+          "outgoing_lambda": 0.0,
+          "outgoing_material_use": 0.0,
+          "outgoing_seconds": 0.0,
+          "outgoing_solved": 0.0,
+          "point": 0.0,
+          "principal_index": 0.0,
+          "reference_increment": 0.0,
+          "relative_tolerance": 0.001,
+          "revision_after": 35.0,
+          "revision_before": 35.0,
+          "side": 0.0,
+          "source_history_count": 33.0,
+          "source_lambda": 2.1523960715301027,
+          "source_probe": 58.0
+        },
+        "no_new_accepted_material_state": true,
+        "source_operators_byte_exact": true
+      },
+      "SmallestStrict": {
+        "accepted_history_byte_exact_to_input": true,
+        "all_input_vectors_exact_to_prior_failing_case": true,
+        "cold_seconds": 34.2248507,
+        "diagnostic": "prepared=False; incoming_accepted=False; completed=False; outgoing_accepted=False\nINCOMING: Не подтверждено входящее равновесие материального события; Итерации: 14; пробы: 128; невязка, МПа: 2.16483182104633E-03; мин. ведущий элемент: 1.89921119336981E-02 | ASD: демпфирование события; точка 38; станция -1; главный индекс 2; исходная норма, МПа 2.16462365907753E-03; ошибка координаты, МПа 7.10745074372687E-04; радиус 1.76495700027379E-06; ближайшая проба 2.98578477470824E-07; положительных lambda 17; внутри радиуса 15; поправка lambda -5.21435142872426E-03 | Исходная проба: Итерации: 30; пробы: 78; невязка, МПа: 2.86326286046219E-03; мин. ведущий элемент: 0.189637324182815; пространственная касательная уточнена; уравнение 54 (продольный градиент Mx); действие касательной, МПа: 2.68937150077804E-03; фактическое изменение на единицу доли поправки, МПа: -2.22580903327789E-02; гибридных поправок: 25; глобальных касательных: 17; разностных и прочих гибридных проб: 43; гибридный резерв не подтвердил равновесие | Исходная численная проба: Итерации: 4; пробы: 34; невязка, МПа: 2.86326286046219E-03; мин. ведущий элемент: 0.189637324182815; пространственная касательная уточнена; уравнение 54 (продольный градиент Mx); действие касательной, МПа: 2.68937150077804E-03; фактическое изменение на единицу доли поправки, МПа: -2.22580903327789E-02; невязка перед демпфированием, МПа: 2.68937150077804E-03; лучшая невязка проб, МПа: 2.86326286046219E-03; уравнение 54 (продольный градиент Mx); действие касательной, МПа: 2.68937150077803E-03; фактическое изменение на единицу доли поправки, МПа: -2.22580940395717E-02 | Начальное поле доверительного резерва: исходный прогноз поля | Гибридный резерв: код остановки 2; принятых поправок 17; лучшая невязка 4.68061991333327E-04\nOUTGOING: ",
+        "fields": {
+          "absolute_tolerance": 0.0001,
+          "face_lambda": 0.0,
+          "final_history_count": 33.0,
+          "force_scale": 0.1,
+          "gap_MPa": 0.0,
+          "incoming_accepted": 0.0,
+          "incoming_design_verified": 0.0,
+          "incoming_iterations": 14.0,
+          "incoming_lambda": 0.0,
+          "incoming_material_use": 0.0,
+          "incoming_prepared": 0.0,
+          "incoming_seconds": 10.6328125,
+          "incoming_sign": 0.0,
+          "matches_incoming": 0.0,
+          "matches_origin": 0.0,
+          "outgoing_accepted": 0.0,
+          "outgoing_design_verified": 0.0,
+          "outgoing_iterations": 0.0,
+          "outgoing_lambda": 0.0,
+          "outgoing_material_use": 0.0,
+          "outgoing_seconds": 0.0,
+          "outgoing_solved": 0.0,
+          "point": 0.0,
+          "principal_index": 0.0,
+          "reference_increment": 0.0,
+          "relative_tolerance": 0.001,
+          "revision_after": 35.0,
+          "revision_before": 35.0,
+          "side": 0.0,
+          "source_history_count": 33.0,
+          "source_lambda": 2.1523960715301027,
+          "source_probe": 66.0
+        },
+        "no_new_accepted_material_state": true,
+        "source_operators_byte_exact": true
+      }
+    },
+    "source_preservation": {
+      "all281_other_components_preserved": true,
+      "all_existing_sheet_values_formulas_dimensions_and_names_preserved": true,
+      "no_full_product_acceptance": true,
+      "no_working_solver_or_material_change": true,
+      "only_test_optional_hook_and_appended_helper_added": true,
+      "protected_case_only_components": [
+        "CCoupledNewtonSolver",
+        "CCoupledPrincipalTransition",
+        "modTestCoupledASDMaterial"
+      ],
+      "strict_force_scale_preserved": true,
+      "whole_goal_completed": false,
+      "worksheet_count": 5
+    },
+    "whole_goal_completed": false
+  },
+  "principal_bridge_live": {
+    "do_not_relaunch": true,
+    "roots": [
+      "Gate1788ASDPrincipalBridgeProbe_20261130"
+    ],
+    "terminal": true
+  },
   "principal_radius_archive": {
     "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/PrincipalRadius/Files.json",
     "manifest_sha256": "FBB84F8A64603C504AF5B582C2FDC4AE8CE27F40D02FBC583D8EC12EF0EF62E7",
@@ -79510,7 +79640,7 @@
   "production_kernel_live": {
     "all_workers_terminal": true,
     "no_production_adoption": true,
-    "phase": "EXACT33_TASKS_VERIFIED_PRINCIPAL_BRIDGE_NEXT"
+    "phase": "EXACT33_PRINCIPAL_BRIDGE_NEGATIVE_SELECTIVE_ORIGINAL_BUDGET_NEXT"
   },
   "progress_guard_phase": {
     "bounded_cold_main_T": {
