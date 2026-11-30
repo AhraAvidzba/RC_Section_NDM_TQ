@@ -30210,6 +30210,39 @@
     "no_production_adoption": true,
     "phase": "KERNEL_VERIFIED_CONFIG_PENDING"
   },
+  "bounded_peak_completion_archive": {
+    "all_payload_SHA_and_CRC_verified": true,
+    "commit": "2ad81b2",
+    "manifest": "evidence/Coupled6DQuadrature_2026-11-28/BoundedPeakCompletion/Files.json",
+    "no_production_adoption": true,
+    "pushed": true,
+    "rejected1897_preserved": true,
+    "root1900_5functional_cases_passed": true
+  },
+  "bounded_peak_completion_current": {
+    "all5_cold_cases_have_capacity": true,
+    "all_equilibrium_histories_primary_verified": true,
+    "all_jobs_terminal": true,
+    "archive_still_pending": true,
+    "bounded_peak_upper": 1.13048859216184,
+    "existing_peak_error_not_increased": true,
+    "fresh_QyFirstPeak20_states_primary_verified": true,
+    "returned_Mx_lambda": 1.1165672130327684,
+    "returned_Mx_peak_error": 0.013921379129075293,
+    "root": "Gate1900ASDBoundedPeakCompletion_20261130",
+    "terminal_upper": 1.12235223910659
+  },
+  "bounded_peak_completion_live": {
+    "authoritative_closure": "D:/CodexScratch/RC_Section_NDM_TQ/Gate1900ASDBoundedPeakCompletion_20261130/ProcessClosure.json",
+    "authoritative_progress": "D:/CodexScratch/RC_Section_NDM_TQ/Gate1900ASDBoundedPeakCompletion_20261130/Progress.json",
+    "no_relaunch_from_snapshot": true,
+    "phase": "BOUNDED_PEAK_COMPLETION_CASES",
+    "resume_by_polling_same_handle_then_actual_process_state": true,
+    "root": "D:/CodexScratch/RC_Section_NDM_TQ/Gate1900ASDBoundedPeakCompletion_20261130",
+    "session_confirmed_live_before_snapshot": true,
+    "session_id": 93328,
+    "terminal_at_snapshot": true
+  },
   "capacity_diagnostics_archive": {
     "SHA256": "F0785E7E13C685A5E0F0DD0D7C1F7272B0F26ADAB6D9A99904B8FE7D3137D19B",
     "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/CapacityDiagnostics/Files.json"
@@ -30716,7 +30749,7 @@
     "root": "D:/CodexScratch/RC_Section_NDM_TQ/Probe1763ASDCapacityDiagnosticsTimeout_20261130",
     "terminal": true
   },
-  "checkpoint_utc": "2026-11-30T16:23:33.812899+00:00",
+  "checkpoint_utc": "2026-11-30T17:29:28.535967+00:00",
   "clean_kernel_parity_archive": {
     "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/CleanParity/Files.json",
     "manifest_SHA256": "12972EBFAA4315486585D92950F3D160FAD9432AC5E60A18E75B77E744A87D6B",
@@ -34235,6 +34268,15 @@
     "root": "Probe1460ASDQxPostPeak210_20261129",
     "same_book_and_inputs_as_Runtime1452": true,
     "whole_goal_completed": false
+  },
+  "combined_peak_precision_live": {
+    "combined_qualification_passed": false,
+    "do_not_relaunch": true,
+    "previously_confirmed_limit_lost": [
+      "MxPositive"
+    ],
+    "root": "Gate1897ASDCombinedPeakPrecision_20261130",
+    "terminal": true
   },
   "current_goal_turn_classification": "progress",
   "current_goal_turn_evidence": "95e2aaa pushed; reserve1416 completed without automaticMx qualification; Q225/Q100 attempts preserved;246 native accepted states verified; native hardQx root exists at base and0.1scale via different initial seeds; latestQy4.025929equilibrium verified but capacity unknown; fixedNMT exact; public book unchanged; full goal active",
@@ -40321,6 +40363,70 @@
       "stop_kind": 4.0
     },
     "whole_goal_completed": false
+  },
+  "design_aware_tolerance_completed": {
+    "NTension490kN_capacity": 1.0315746784774569,
+    "all_jobs_terminal": true,
+    "both_NCompression_and_NMT_full_histories_byte_exact": true,
+    "functional_qualification_passed": false,
+    "no_false_pass_510kN": true,
+    "primary1908_3groups_150states_all60_6_3_342_passed": true,
+    "remaining_NumFail": [
+      "NTension500kN",
+      "NTension510kN"
+    ],
+    "root": "Gate1907ASDDesignAwareTolerance_20261130",
+    "tension_capacity_N": 505471.5924539539
+  },
+  "design_aware_tolerance_live": {
+    "authoritative_closure": "D:/CodexScratch/RC_Section_NDM_TQ/Gate1907ASDDesignAwareTolerance_20261130/ProcessClosure.json",
+    "no_relaunch_from_snapshot": true,
+    "phase": "DESIGN_AWARE_TOLERANCE_ANALYSIS",
+    "root": "D:/CodexScratch/RC_Section_NDM_TQ/Gate1907ASDDesignAwareTolerance_20261130",
+    "session_id": 97696,
+    "terminal_at_snapshot": true
+  },
+  "design_material_stage_completed": {
+    "NTension_510kN_still_NumFail": true,
+    "actual_fields_full_bit_exact_to_primary": true,
+    "all_started_workers_terminal": true,
+    "candidate": "Gate1909ASDMaterialDesignDecision_20261130",
+    "final_NTension_capacity_N": 505545.10887811845,
+    "final_NTension_lambda": 1.0110902177562369,
+    "final_NTension_macro_seconds": 15.5234375,
+    "final_NTension_maximum_steel_utilization": 0.9998600723287513,
+    "final_four_controls_full_bit_exact_to_primary": true,
+    "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/DesignMaterialStage/Files.json",
+    "manifest_SHA256": "1143E38F3E714AA63713A7505691B1679DA6250CC5A5AA720C407BF5E67F6F9B",
+    "mismatched_prefix_trial_excluded": true,
+    "negative1907_qualification_preserved": true,
+    "no_global_or_solid_limit_search_in_this_stage": true,
+    "no_production_adoption": true,
+    "original_discarded_design_trials_primary_verified": 2,
+    "report": "docs/reports/Coupled6DDesignMaterialStage_2026-11-30.md",
+    "summary_SHA256": "14F28EC8B144175709455ADBEA4060B2E8D89B95863E11C4447E5175E56FD545"
+  },
+  "design_witness_completed": {
+    "exact_actual_prefix_witnesses": 2,
+    "independently_verified_discarded_design_trials": 2,
+    "mathematical_history_and_packets_except_elapsed_byte_exact_to1897": true,
+    "mismatched_prefix_witness_excluded": true,
+    "no_capacity_state_inferred": true,
+    "own_workers_terminal": true,
+    "primary27_states_verify1905_passed": true,
+    "primary37_states_verify1906_passed": true,
+    "root": "Gate1904ASDDesignLoadWitness_20261130",
+    "witnesses": 3
+  },
+  "design_witness_live": {
+    "authoritative_closure": "D:/CodexScratch/RC_Section_NDM_TQ/Gate1904ASDDesignLoadWitness_20261130/ProcessClosure.json",
+    "no_mathematical_or_criterion_change": true,
+    "no_relaunch_from_snapshot": true,
+    "passive_discarded_trial_capture_only": true,
+    "phase": "DESIGN_WITNESS_ANALYSIS",
+    "root": "D:/CodexScratch/RC_Section_NDM_TQ/Gate1904ASDDesignLoadWitness_20261130",
+    "session_id": 61580,
+    "terminal_at_snapshot": true
   },
   "directed_regressions_historical_running_snapshot": {
     "all_final_native_verification_pending": true,
@@ -67033,6 +67139,14 @@
     ],
     "whole_goal_completed": false
   },
+  "material_design_decision_live": {
+    "authoritative_closure": "D:/CodexScratch/RC_Section_NDM_TQ/Probe1910ASDDesignDecisionControls_20261130/ProcessClosure.json",
+    "no_relaunch_from_snapshot": true,
+    "phase": "DESIGN_MATERIAL_STAGE_CLOSED",
+    "root": "D:/CodexScratch/RC_Section_NDM_TQ/Probe1910ASDDesignDecisionControls_20261130",
+    "session_id": 20792,
+    "terminal_at_snapshot": true
+  },
   "material_proximity_archive": {
     "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/MaterialProximity/Files.json",
     "manifest_sha256": "D033A2C3F9D96A1B4ACB82E0436AFE9BF9ADCD43B1AB99A7012BF6F755870431",
@@ -69889,12 +70003,12 @@
     }
   ],
   "next_actions": [
-    "CurrentturnPROGRESS: all20VBA1890/1891casesclosed; all10pairs Input/fullselectedhistory/operators/material limits byteexact. No limit lost. OldEt1500tables not controlled comparison; currentEt100 10pairs: N+/- andMy+/- unresolvedboth, Mx+/-,T+/-,NM,NMT havecapacity. Native1892 all10groups345statesPASS60eq6forces3stations342denseboundary;10aliasesreusedonlyexactinput/operator/history. No newglobal/solidcapacitysearchclaimed.",
-    "Read adaptive_peak_precision_checkpoint/report/archive. Separatecandidate1893 parent1885 changesoneMayDeferLocalPeakPrecision method: requireverifiedfields,requestedpeakaccuracy,andbestloadboundedbeforedeferring. 281components84othermethods5sheets preserved. MyPositive nowphysicalFAILwithcapacity.656899422150946(65.689942kNm),127.8125s; primary1895My53statesPASS, maxcompression.9998958357. Mxchanged0.0691percent and50statesprimary1895MxPASS. NTensionstillNumFail50.906s, NcompunchangedNumFail14.398s; exacthistoriesreuse1892provedbyallInput/history/operators/materiallimitbits.",
-    "Separatecandidate1894 parent1885 changesoneVerifyPeak method: precisionRetries=0 onlyAFTERsuccessfulshoulderreplay/newnarrowinterval, failureGotoNextskipsreset. Still2consecutiveprecisionretriesperinterval; overallSTEP/probe/wall/physical/equilibriumlimitsunchanged. Ncompression nowpeak4.933851557556392MN, accuracy.04745734208lambda(.9619percent),6.789s. Primary1896 all27peak+tailstatesPASS, concreteusage.9938693981. Mx/NMT exact1891history+operators+limits+Input; reuse1892proved. Saved bookDE3D3EF077C9BDBE3510036E558502F96979EB635E164A3ECAA11A8B91676223. All1890..1896 jobsclosed; do notrerun.",
-    "NEXT combine verifiedMayDefer1893 andVerifyPeak1894 edits on actualparent1885 in one fullclass/book, compileandproveonly2existingmethods changed withallothercodeand5sheets preserved. Recheck Ncompression andbothMy signs pluscontrolledMx/NMT. Separatefixes donotprovecombinedqualification. No productionadoption or isolatedclassmixing. Keep1857selected/publishedsrc-book-dumpunchanged untilglobalqualification; demo1881unchanged.",
-    "NTensionremaining cause: actualdetails DesignLoadVerified=True, but ResolveMaterialCrossing unconditionally rejects materialuncertaintyband crossinglambda1; default MaterialTolerance also tightens near1 withoutknown-designcontext. No actuallambda1packet in acceptedhistory because VerifyDesignLoad discards trial. Investigate preserving requested2percentcapacityaccuracy when specifiedloadseparatelyverified, withoutweakeningequilibrium/materialcaps/peakchecks. Firstcapture/reproduce actualdiscardeddesignfield+prefixandverifyindependently, then adjust this decision contract if evidence supports. Do not infer independentlambda1proof fromdiagnosticTrue alone. No changeforzero/false/unverifiedcontext; defaultsbackwardcompatible.",
-    "After N/M/T stable andcombinedqualification, fullQx/Qy andNMTQ/allLoadPaths/arbitrarygeometry/universalspatialsteel/BsplinesConfig/ASDthenCDP/actualdiagramsResultsCADstatuses/flatNMcracksstability/literatureexperimentsindependentstructuralandsolidchecks/synchronizedsrc-build-mainbook-dump/fullseparatelyauthorizedacceptance/10s target remainfullscope. PreviousQy1886/Qx1888 qualifiedon1885; newglobalcode needsaffectedregressions. No pausewithoutnewexplicitrequest; noagentswithoutnewdelegation. Numerical/compiler/nativeprocessessequentialRAM6500MiB/commit8.5GiB/Dfree4GiB guard. Mainmergeonlyuseragreement. Hostgoalactive verified; filejournaldoesnotmutategoal."
+    "CURRENT logicalstageCLOSED allhandlesreaped/ownExcelAbsent; no relaunch. ArchiveDesignMaterialStage SHA/CRC verified. Actual1909savedbook77B4BA78CD6A7565A8210EA6B69852BEEE65E47A3BCA13858FB7B94DC6565F01:500kNTensionCAPACITY505545.108878N lambda1.0110902177562369 in15.5234375s, steeluse.9998600723287513. Full44statehistory/Inputs/operators exactprimary1908Group01, no newfieldsclaimed. Currentcandidate1909notgloballyqualifiedoradopted; selected1857/publicbook/dump remainunchanged.",
+    "Two necessarycontexts:1907 MaterialTolerance optionalverifiedDesignLoad bypassesonlyadditionaldecisiontighteningifdesignproofANDlow>1, requested2percentunchanged.1909 ResolveMaterialCrossing bandstraddling1 guard retainsunlessdesignverifiedANDadmissiblelow>1; precedingpeakchecksuntouched. Actual500k diagnostic followinglocalpeakFalse/designTrue/reasonempty. Negative1907qualificationpreserved despiteall150statesprimaryPASS.4finalcontrols1910exacthistory/Input/operators/status/numbers:490kCAPACITY505471.592454N;510kNUMFAIL;NcompCAPACITY4.933851558MN;NMTlambda5.199923554681378.",
+    "NEXT investigate510kNTension numericaldecisionbelow1 without claimingNumFailphysicalfailure: native1908Group03 all51states PASS, steeluse.9995599277695997; admissiblebestlambda.9912630647829541. GeneralLoadResolution floor8*relativeForceTolerance*(1+abs(lambda)) maydominateuncertaintynear1 despitealreadyresolvedmaterial. Readexactcausaltraceactualprimaryandnormcontract; keepforcecaps/materialcaps/defaultdecisionchecks. Do not assume500kdesignproofappliesto510k. Independentglobal/solid limit searchnotperformedhere.",
+    "1904passivewitness controls: exactfullacceptedhistoryandresultnumbers1897.0001prefix26/0002prefix36 matchactualacceptedstate/revision andnative1905/06 PASS27/37states.0003prefixmismatchexcluded. Theyarediscardedlambda1trials, nevercapacitystates.1898compileLastNormerrorownExcelclosed;failedstage1907inputformat52vsactual56includingLoadPathpreservedinarchive. No hiddenfailedexpectationchangedtoPASS.",
+    "2ad81b2 PUSHED BoundedPeakCompletion archive290payloads2361refs:1897functionalMxFAILEDretained;1900oneguardterminalupper<=existingpeakupper fixedall5caseswithoutincreasingerror. Mx111.656721kNm versusseparate1893 110.544576(~1.01percent);fullsame50states.4historiesreusepriorprimary;freshquickQy20statesnative1903PASS. Currentdesignarchivecommit/pushmustcompletebeforefurthernumericalwork.",
+    "AfterNclassificationsteady: allaffectedtenEt100directions/signs andfullQx/Qy/NMTQ/allLoadPaths/arbitrarysections/universalspatialsteel/BsplinesConfig/ASDthenCDP/actualdiagramsResultsCADstatuses/flatNMcracksstability/literatureexperimentsindependentstructuralandsolidchecks/synchronizedsrc-build-mainbook-dump/fullseparatelyauthorizedacceptance/10sfullrun target remainoriginalgoal. Latestquestionansweredcurrentepsilonbc/bt=longitudinalepsilonzz extrema,notfull3Dcriterion;noUIschemaChange. No pausewithoutnewexplicitrequest; noagentswithoutnewdelegation; sequentialguardedworkers. Mainmergeonlyafteruseragreement."
   ],
   "old_torsion_dense_boundary_audit": {
     "Hpost1500_test_benchmark_only": true,
@@ -98340,7 +98454,7 @@
   "production_kernel_live": {
     "all_workers_terminal": true,
     "no_production_adoption": true,
-    "phase": "ADAPTIVE_PEAK_PRECISION_TERMINAL"
+    "phase": "DESIGN_MATERIAL_STAGE_CLOSED"
   },
   "progress_guard_phase": {
     "bounded_cold_main_T": {
