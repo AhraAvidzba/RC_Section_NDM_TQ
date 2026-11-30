@@ -18040,325 +18040,11 @@
     "numerical_failure_is_not_physical_failure": true,
     "user_authorized_relaxing_excessively_strict_numerical_tolerances": true
   },
-  "active_jobs": [
-    {
-      "completed_capacity_findings": "D:/CodexScratch/RC_Section_NDM_TQ/AdaptiveDirectionsLiveFindings_20261130.json",
-      "every_search_kernel_limit_seconds": 240,
-      "no_relaunch_from_snapshot": true,
-      "numerical_workers_sequential": true,
-      "owned_excel_pid": 13716,
-      "owned_excel_start_ticks": "639316508480840959",
-      "owned_process_identity_source": "D:/CodexScratch/RC_Section_NDM_TQ/Gate1890ASDBaseDirections_20261130/MyPositive/Native/BoundedProbe.txt",
-      "phase": "CONTROLLED_ET100_TEN_DIRECTIONS_AB",
-      "progress": {
-        "Gate1890ASDBaseDirections_20261130": {
-          "Case": "MyPositive",
-          "Completed": [
-            {
-              "Case": "NCompression",
-              "HarnessFailure": null,
-              "HarnessSeconds": 26.8147806,
-              "Kind": "ControlledCurrentSteelDirection",
-              "MaximumSeconds": 265,
-              "OwnExcelAbsent": true,
-              "Status": "OK"
-            },
-            {
-              "Case": "NTension",
-              "HarnessFailure": null,
-              "HarnessSeconds": 35.7887875,
-              "Kind": "ControlledCurrentSteelDirection",
-              "MaximumSeconds": 265,
-              "OwnExcelAbsent": true,
-              "Status": "OK"
-            },
-            {
-              "Case": "MxPositive",
-              "HarnessFailure": null,
-              "HarnessSeconds": 48.7271552,
-              "Kind": "ControlledCurrentSteelDirection",
-              "MaximumSeconds": 265,
-              "OwnExcelAbsent": true,
-              "Status": "OK"
-            },
-            {
-              "Case": "MxNegative",
-              "HarnessFailure": null,
-              "HarnessSeconds": 50.7133331,
-              "Kind": "ControlledCurrentSteelDirection",
-              "MaximumSeconds": 265,
-              "OwnExcelAbsent": true,
-              "Status": "OK"
-            }
-          ],
-          "Stage": "RUNNING"
-        },
-        "Gate1891ASDAdaptiveDirections_20261130": {
-          "AllOwnExcelAbsent": true,
-          "Completed": [
-            {
-              "Case": "NCompression",
-              "HarnessFailure": null,
-              "HarnessSeconds": 23.2325236,
-              "Kind": "ControlledCurrentSteelDirection",
-              "MaximumSeconds": 265,
-              "OwnExcelAbsent": true,
-              "Status": "OK"
-            },
-            {
-              "Case": "NTension",
-              "HarnessFailure": null,
-              "HarnessSeconds": 28.8978045,
-              "Kind": "ControlledCurrentSteelDirection",
-              "MaximumSeconds": 265,
-              "OwnExcelAbsent": true,
-              "Status": "OK"
-            },
-            {
-              "Case": "MxPositive",
-              "HarnessFailure": null,
-              "HarnessSeconds": 46.504301999999996,
-              "Kind": "ControlledCurrentSteelDirection",
-              "MaximumSeconds": 265,
-              "OwnExcelAbsent": true,
-              "Status": "OK"
-            },
-            {
-              "Case": "MxNegative",
-              "HarnessFailure": null,
-              "HarnessSeconds": 49.726157699999995,
-              "Kind": "ControlledCurrentSteelDirection",
-              "MaximumSeconds": 265,
-              "OwnExcelAbsent": true,
-              "Status": "OK"
-            },
-            {
-              "Case": "MyPositive",
-              "HarnessFailure": null,
-              "HarnessSeconds": 117.6920696,
-              "Kind": "ControlledCurrentSteelDirection",
-              "MaximumSeconds": 265,
-              "OwnExcelAbsent": true,
-              "Status": "OK"
-            },
-            {
-              "Case": "MyNegative",
-              "HarnessFailure": null,
-              "HarnessSeconds": 120.99972899999999,
-              "Kind": "ControlledCurrentSteelDirection",
-              "MaximumSeconds": 265,
-              "OwnExcelAbsent": true,
-              "Status": "OK"
-            },
-            {
-              "Case": "TPositive",
-              "HarnessFailure": null,
-              "HarnessSeconds": 33.7166114,
-              "Kind": "ControlledCurrentSteelDirection",
-              "MaximumSeconds": 265,
-              "OwnExcelAbsent": true,
-              "Status": "OK"
-            },
-            {
-              "Case": "TNegative",
-              "HarnessFailure": null,
-              "HarnessSeconds": 35.0339014,
-              "Kind": "ControlledCurrentSteelDirection",
-              "MaximumSeconds": 265,
-              "OwnExcelAbsent": true,
-              "Status": "OK"
-            },
-            {
-              "Case": "NM",
-              "HarnessFailure": null,
-              "HarnessSeconds": 16.324956699999998,
-              "Kind": "ControlledCurrentSteelDirection",
-              "MaximumSeconds": 265,
-              "OwnExcelAbsent": true,
-              "Status": "OK"
-            },
-            {
-              "Case": "NMTFull",
-              "HarnessFailure": null,
-              "HarnessSeconds": 14.8881736,
-              "Kind": "ControlledCurrentSteelDirection",
-              "MaximumSeconds": 265,
-              "OwnExcelAbsent": true,
-              "Status": "OK"
-            }
-          ],
-          "NoFullProductAcceptance": true,
-          "Stage": "TERMINAL"
-        }
-      },
-      "resume_by_polling_same_handle_then_authoritative_process_state": true,
-      "roots": [
-        "D:/CodexScratch/RC_Section_NDM_TQ/Gate1890ASDBaseDirections_20261130",
-        "D:/CodexScratch/RC_Section_NDM_TQ/Gate1891ASDAdaptiveDirections_20261130"
-      ],
-      "session_confirmed_live_before_snapshot": true,
-      "session_id": 13540,
-      "terminal_at_snapshot": false
-    }
-  ],
+  "active_jobs": [],
   "adaptive_directions_live": {
-    "completed_capacity_findings": "D:/CodexScratch/RC_Section_NDM_TQ/AdaptiveDirectionsLiveFindings_20261130.json",
-    "every_search_kernel_limit_seconds": 240,
-    "no_relaunch_from_snapshot": true,
-    "numerical_workers_sequential": true,
-    "owned_excel_pid": 13716,
-    "owned_excel_start_ticks": "639316508480840959",
-    "owned_process_identity_source": "D:/CodexScratch/RC_Section_NDM_TQ/Gate1890ASDBaseDirections_20261130/MyPositive/Native/BoundedProbe.txt",
-    "phase": "CONTROLLED_ET100_TEN_DIRECTIONS_AB",
-    "progress": {
-      "Gate1890ASDBaseDirections_20261130": {
-        "Case": "MyPositive",
-        "Completed": [
-          {
-            "Case": "NCompression",
-            "HarnessFailure": null,
-            "HarnessSeconds": 26.8147806,
-            "Kind": "ControlledCurrentSteelDirection",
-            "MaximumSeconds": 265,
-            "OwnExcelAbsent": true,
-            "Status": "OK"
-          },
-          {
-            "Case": "NTension",
-            "HarnessFailure": null,
-            "HarnessSeconds": 35.7887875,
-            "Kind": "ControlledCurrentSteelDirection",
-            "MaximumSeconds": 265,
-            "OwnExcelAbsent": true,
-            "Status": "OK"
-          },
-          {
-            "Case": "MxPositive",
-            "HarnessFailure": null,
-            "HarnessSeconds": 48.7271552,
-            "Kind": "ControlledCurrentSteelDirection",
-            "MaximumSeconds": 265,
-            "OwnExcelAbsent": true,
-            "Status": "OK"
-          },
-          {
-            "Case": "MxNegative",
-            "HarnessFailure": null,
-            "HarnessSeconds": 50.7133331,
-            "Kind": "ControlledCurrentSteelDirection",
-            "MaximumSeconds": 265,
-            "OwnExcelAbsent": true,
-            "Status": "OK"
-          }
-        ],
-        "Stage": "RUNNING"
-      },
-      "Gate1891ASDAdaptiveDirections_20261130": {
-        "AllOwnExcelAbsent": true,
-        "Completed": [
-          {
-            "Case": "NCompression",
-            "HarnessFailure": null,
-            "HarnessSeconds": 23.2325236,
-            "Kind": "ControlledCurrentSteelDirection",
-            "MaximumSeconds": 265,
-            "OwnExcelAbsent": true,
-            "Status": "OK"
-          },
-          {
-            "Case": "NTension",
-            "HarnessFailure": null,
-            "HarnessSeconds": 28.8978045,
-            "Kind": "ControlledCurrentSteelDirection",
-            "MaximumSeconds": 265,
-            "OwnExcelAbsent": true,
-            "Status": "OK"
-          },
-          {
-            "Case": "MxPositive",
-            "HarnessFailure": null,
-            "HarnessSeconds": 46.504301999999996,
-            "Kind": "ControlledCurrentSteelDirection",
-            "MaximumSeconds": 265,
-            "OwnExcelAbsent": true,
-            "Status": "OK"
-          },
-          {
-            "Case": "MxNegative",
-            "HarnessFailure": null,
-            "HarnessSeconds": 49.726157699999995,
-            "Kind": "ControlledCurrentSteelDirection",
-            "MaximumSeconds": 265,
-            "OwnExcelAbsent": true,
-            "Status": "OK"
-          },
-          {
-            "Case": "MyPositive",
-            "HarnessFailure": null,
-            "HarnessSeconds": 117.6920696,
-            "Kind": "ControlledCurrentSteelDirection",
-            "MaximumSeconds": 265,
-            "OwnExcelAbsent": true,
-            "Status": "OK"
-          },
-          {
-            "Case": "MyNegative",
-            "HarnessFailure": null,
-            "HarnessSeconds": 120.99972899999999,
-            "Kind": "ControlledCurrentSteelDirection",
-            "MaximumSeconds": 265,
-            "OwnExcelAbsent": true,
-            "Status": "OK"
-          },
-          {
-            "Case": "TPositive",
-            "HarnessFailure": null,
-            "HarnessSeconds": 33.7166114,
-            "Kind": "ControlledCurrentSteelDirection",
-            "MaximumSeconds": 265,
-            "OwnExcelAbsent": true,
-            "Status": "OK"
-          },
-          {
-            "Case": "TNegative",
-            "HarnessFailure": null,
-            "HarnessSeconds": 35.0339014,
-            "Kind": "ControlledCurrentSteelDirection",
-            "MaximumSeconds": 265,
-            "OwnExcelAbsent": true,
-            "Status": "OK"
-          },
-          {
-            "Case": "NM",
-            "HarnessFailure": null,
-            "HarnessSeconds": 16.324956699999998,
-            "Kind": "ControlledCurrentSteelDirection",
-            "MaximumSeconds": 265,
-            "OwnExcelAbsent": true,
-            "Status": "OK"
-          },
-          {
-            "Case": "NMTFull",
-            "HarnessFailure": null,
-            "HarnessSeconds": 14.8881736,
-            "Kind": "ControlledCurrentSteelDirection",
-            "MaximumSeconds": 265,
-            "OwnExcelAbsent": true,
-            "Status": "OK"
-          }
-        ],
-        "NoFullProductAcceptance": true,
-        "Stage": "TERMINAL"
-      }
-    },
-    "resume_by_polling_same_handle_then_authoritative_process_state": true,
-    "roots": [
-      "D:/CodexScratch/RC_Section_NDM_TQ/Gate1890ASDBaseDirections_20261130",
-      "D:/CodexScratch/RC_Section_NDM_TQ/Gate1891ASDAdaptiveDirections_20261130"
-    ],
-    "session_confirmed_live_before_snapshot": true,
-    "session_id": 13540,
-    "terminal_at_snapshot": false
+    "all_VBA_and_primary_workers_terminal": true,
+    "do_not_relaunch": true,
+    "terminal": true
   },
   "adaptive_directions_plan": {
     "SHA256": "C6901D2E5A2AB6CE3BE08AB94C519EB9902A796EE148D009FB082370040D1102",
@@ -18798,6 +18484,83 @@
       "parent_manifests_verified": 1,
       "unique_payloads": 713
     }
+  },
+  "adaptive_peak_precision_checkpoint": {
+    "My_positive": {
+      "comment": "Comment=Предел деформации бетона при сжатии.",
+      "has_ultimate": true,
+      "lambda_capacity": 0.656899422150946,
+      "macro_seconds": 127.8125,
+      "peak_accuracy": 0.0,
+      "peak_lambda": 0.0,
+      "solver_seconds": 126.890625,
+      "status": "Status=FAIL; LimitState=Достигнута предельная деформация бетона при сжатии. Бетонная точка квадратуры 277, x = -150.00 мм, y = 75.00 мм. Предел эквивалентной полной деформации: 0.0035; Method=CoupledContinuation",
+      "values_except_elapsed": [
+        1.0,
+        0.656899422150946,
+        0.0,
+        0.656899422150946,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "N_compression": {
+      "comment": "Comment=Пик ветви; предел деформации бетона при сжатии.",
+      "has_ultimate": true,
+      "lambda_capacity": 4.933851557556392,
+      "macro_seconds": 6.7890625,
+      "peak_accuracy": 0.047457342080048266,
+      "peak_lambda": 4.933851557556392,
+      "solver_seconds": 6.421875,
+      "status": "Status=OK; LimitState=Максимум нагрузки на прослеженной ветви; Method=CoupledDeformationControl",
+      "values_except_elapsed": [
+        1.0,
+        4.933851557556392,
+        0.0,
+        0.0,
+        4.933851557556392,
+        0.047457342080048266,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "N_tension_still_unresolved": true,
+    "all_workers_terminal": true,
+    "archive_manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/AdaptivePeakPrecision/Files.json",
+    "archive_manifest_SHA256": "FDB56EBC88D97BA19494D24C6E0C27F9EC94E81E006F514B912A2C495D6B1324",
+    "controlled_AB_all10_histories_exact": true,
+    "controlled_AB_distinct_primary_states": 345,
+    "do_not_relaunch_terminal_experiments": true,
+    "fixes_not_yet_combined_or_globally_qualified": true,
+    "no_production_adoption": true,
+    "report": "docs/reports/Coupled6DAdaptivePeakPrecision_2026-11-30.md",
+    "roots": [
+      "Gate1890ASDBaseDirections_20261130",
+      "Gate1891ASDAdaptiveDirections_20261130",
+      "Verify1892ASDAdaptiveDirections_20261130",
+      "Verify1892ASDAdaptiveDirection01_20261130",
+      "Verify1892ASDAdaptiveDirection02_20261130",
+      "Verify1892ASDAdaptiveDirection03_20261130",
+      "Verify1892ASDAdaptiveDirection04_20261130",
+      "Verify1892ASDAdaptiveDirection05_20261130",
+      "Verify1892ASDAdaptiveDirection06_20261130",
+      "Verify1892ASDAdaptiveDirection07_20261130",
+      "Verify1892ASDAdaptiveDirection08_20261130",
+      "Verify1892ASDAdaptiveDirection09_20261130",
+      "Verify1892ASDAdaptiveDirection10_20261130",
+      "Gate1893ASDQualifiedPeakDeferral_20261130",
+      "Gate1894ASDPeakIntervalRetry_20261130",
+      "Verify1895ASDQualifiedPeakDeferralMy_20261130",
+      "Verify1895ASDQualifiedPeakDeferralMx_20261130",
+      "Verify1896ASDPeakIntervalNCompression_20261130"
+    ],
+    "summary_SHA256": "42CB542B211BA7F5B9597ABC6EEC4A8609ED0B12708DC2D79FEAE44A5170D533",
+    "summary_path": "D:/CodexScratch/RC_Section_NDM_TQ/AdaptivePeakPrecisionSummary_20261130.json",
+    "whole_goal_completed": false
   },
   "adaptive_trust_210": {
     "declared_exception_before_launch": true,
@@ -30953,7 +30716,7 @@
     "root": "D:/CodexScratch/RC_Section_NDM_TQ/Probe1763ASDCapacityDiagnosticsTimeout_20261130",
     "terminal": true
   },
-  "checkpoint_utc": "2026-11-30T15:54:14.937221+00:00",
+  "checkpoint_utc": "2026-11-30T16:23:33.812899+00:00",
   "clean_kernel_parity_archive": {
     "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/CleanParity/Files.json",
     "manifest_SHA256": "12972EBFAA4315486585D92950F3D160FAD9432AC5E60A18E75B77E744A87D6B",
@@ -70126,11 +69889,12 @@
     }
   ],
   "next_actions": [
-    "Previous goal turn PROGRESS: cold fullQy1886 reached hoop.998124609, peak3.395842768201495,228.867s; fullQx1888 preservedpeak3.2961235077102495,143.039s,hoop.993674014. Native1887/1889 independently verified full70/66state tails60eq6forces3stations342boundary. Commit38124f1 pushed. All1882..1889 closed and archived; do not rerun.",
-    "CURRENT: poll actualsession13540, never relaunch from snapshot. Candidate1891 thenbaseline1890 ten directions each, sequential, fullsearch240s/watchdog265. SameEt100/limits/loads/UsertargetsN25,M225,T100,NM25,NMT25,boundary64 and allInputbytes eachpair exact. Samecompiled1857/1885 books as qualified. Oldten-direction tables usedEt1500 and are not controlled solvercomparison.",
-    "Read actualProgress/ProcessClosure and MainCapacity status, not onlyharnessOK. Ifaqueue fails/handle absent inspectverifiedownPID+UTCticks; nevercloseuserExcel/CAD. Uponterminal derive allcapacities and timing; compare pairedhistories/weightedoperators/materiallimits, rerunprimarymaterialhistory only for new/different fields using Verify-TestASDDirectionHistory.py wrapper (adds case names, math unchanged). Native workers sequential after VBA queue. Source and useddirectedliterature unchanged.",
-    "Ifcandidate loses an existing qualified limit, inspect first divergent state and restore correctness beforeadoption. Keepprivate1857selected/publicsrc-book-dump unchanged untilglobalqualification. Archive completepositiveandnegativeoutcomes/helpers/inputpins, save report/checkpoint and Gitpush. No mainmergewithoutuseragreement.",
-    "Entire originalscope retained: ASDthenCDP/all6/allLoadPaths/arbitrarygeometry/universalspatialrebar/BsplinesConfig/actualdiagramsResultsCADstatuses/flatNMcracksstability/literatureexperimentsindependentstructuralandsolidchecks/synchronizedsrc-build-mainbook-dump/fullseparatelyauthorizedacceptance/10s target. No pause withoutnewexplicitrequest. UserNMTDemo1881 remainsavailable. Noagentswithoutnewdelegation. GuardRAM6500MiB,commit8.5GiB,Dfree4GiB beforeevery newprocess."
+    "CurrentturnPROGRESS: all20VBA1890/1891casesclosed; all10pairs Input/fullselectedhistory/operators/material limits byteexact. No limit lost. OldEt1500tables not controlled comparison; currentEt100 10pairs: N+/- andMy+/- unresolvedboth, Mx+/-,T+/-,NM,NMT havecapacity. Native1892 all10groups345statesPASS60eq6forces3stations342denseboundary;10aliasesreusedonlyexactinput/operator/history. No newglobal/solidcapacitysearchclaimed.",
+    "Read adaptive_peak_precision_checkpoint/report/archive. Separatecandidate1893 parent1885 changesoneMayDeferLocalPeakPrecision method: requireverifiedfields,requestedpeakaccuracy,andbestloadboundedbeforedeferring. 281components84othermethods5sheets preserved. MyPositive nowphysicalFAILwithcapacity.656899422150946(65.689942kNm),127.8125s; primary1895My53statesPASS, maxcompression.9998958357. Mxchanged0.0691percent and50statesprimary1895MxPASS. NTensionstillNumFail50.906s, NcompunchangedNumFail14.398s; exacthistoriesreuse1892provedbyallInput/history/operators/materiallimitbits.",
+    "Separatecandidate1894 parent1885 changesoneVerifyPeak method: precisionRetries=0 onlyAFTERsuccessfulshoulderreplay/newnarrowinterval, failureGotoNextskipsreset. Still2consecutiveprecisionretriesperinterval; overallSTEP/probe/wall/physical/equilibriumlimitsunchanged. Ncompression nowpeak4.933851557556392MN, accuracy.04745734208lambda(.9619percent),6.789s. Primary1896 all27peak+tailstatesPASS, concreteusage.9938693981. Mx/NMT exact1891history+operators+limits+Input; reuse1892proved. Saved bookDE3D3EF077C9BDBE3510036E558502F96979EB635E164A3ECAA11A8B91676223. All1890..1896 jobsclosed; do notrerun.",
+    "NEXT combine verifiedMayDefer1893 andVerifyPeak1894 edits on actualparent1885 in one fullclass/book, compileandproveonly2existingmethods changed withallothercodeand5sheets preserved. Recheck Ncompression andbothMy signs pluscontrolledMx/NMT. Separatefixes donotprovecombinedqualification. No productionadoption or isolatedclassmixing. Keep1857selected/publishedsrc-book-dumpunchanged untilglobalqualification; demo1881unchanged.",
+    "NTensionremaining cause: actualdetails DesignLoadVerified=True, but ResolveMaterialCrossing unconditionally rejects materialuncertaintyband crossinglambda1; default MaterialTolerance also tightens near1 withoutknown-designcontext. No actuallambda1packet in acceptedhistory because VerifyDesignLoad discards trial. Investigate preserving requested2percentcapacityaccuracy when specifiedloadseparatelyverified, withoutweakeningequilibrium/materialcaps/peakchecks. Firstcapture/reproduce actualdiscardeddesignfield+prefixandverifyindependently, then adjust this decision contract if evidence supports. Do not infer independentlambda1proof fromdiagnosticTrue alone. No changeforzero/false/unverifiedcontext; defaultsbackwardcompatible.",
+    "After N/M/T stable andcombinedqualification, fullQx/Qy andNMTQ/allLoadPaths/arbitrarygeometry/universalspatialsteel/BsplinesConfig/ASDthenCDP/actualdiagramsResultsCADstatuses/flatNMcracksstability/literatureexperimentsindependentstructuralandsolidchecks/synchronizedsrc-build-mainbook-dump/fullseparatelyauthorizedacceptance/10s target remainfullscope. PreviousQy1886/Qx1888 qualifiedon1885; newglobalcode needsaffectedregressions. No pausewithoutnewexplicitrequest; noagentswithoutnewdelegation. Numerical/compiler/nativeprocessessequentialRAM6500MiB/commit8.5GiB/Dfree4GiB guard. Mainmergeonlyuseragreement. Hostgoalactive verified; filejournaldoesnotmutategoal."
   ],
   "old_torsion_dense_boundary_audit": {
     "Hpost1500_test_benchmark_only": true,
@@ -98574,9 +98338,9 @@
     "superseded_by_checkpoint": "principal_radius_checkpoint"
   },
   "production_kernel_live": {
-    "all_workers_terminal": false,
+    "all_workers_terminal": true,
     "no_production_adoption": true,
-    "phase": "CONTROLLED_ET100_TEN_DIRECTIONS_AB"
+    "phase": "ADAPTIVE_PEAK_PRECISION_TERMINAL"
   },
   "progress_guard_phase": {
     "bounded_cold_main_T": {
@@ -101469,6 +101233,30 @@
       "parent_manifests_verified": 1,
       "unique_payloads": 1816
     }
+  },
+  "qualified_peak_deferral_live": {
+    "do_not_relaunch": true,
+    "roots": [
+      "Gate1890ASDBaseDirections_20261130",
+      "Gate1891ASDAdaptiveDirections_20261130",
+      "Verify1892ASDAdaptiveDirections_20261130",
+      "Verify1892ASDAdaptiveDirection01_20261130",
+      "Verify1892ASDAdaptiveDirection02_20261130",
+      "Verify1892ASDAdaptiveDirection03_20261130",
+      "Verify1892ASDAdaptiveDirection04_20261130",
+      "Verify1892ASDAdaptiveDirection05_20261130",
+      "Verify1892ASDAdaptiveDirection06_20261130",
+      "Verify1892ASDAdaptiveDirection07_20261130",
+      "Verify1892ASDAdaptiveDirection08_20261130",
+      "Verify1892ASDAdaptiveDirection09_20261130",
+      "Verify1892ASDAdaptiveDirection10_20261130",
+      "Gate1893ASDQualifiedPeakDeferral_20261130",
+      "Gate1894ASDPeakIntervalRetry_20261130",
+      "Verify1895ASDQualifiedPeakDeferralMy_20261130",
+      "Verify1895ASDQualifiedPeakDeferralMx_20261130",
+      "Verify1896ASDPeakIntervalNCompression_20261130"
+    ],
+    "terminal": true
   },
   "reduced_Qy_investigation": {
     "closure": {
