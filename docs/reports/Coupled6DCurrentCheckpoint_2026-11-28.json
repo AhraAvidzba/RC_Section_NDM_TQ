@@ -30630,7 +30630,7 @@
     "root": "D:/CodexScratch/RC_Section_NDM_TQ/Probe1763ASDCapacityDiagnosticsTimeout_20261130",
     "terminal": true
   },
-  "checkpoint_utc": "2026-11-30T00:14:20.542344+00:00",
+  "checkpoint_utc": "2026-11-30T00:26:47.455864+00:00",
   "clean_kernel_parity_archive": {
     "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/CleanParity/Files.json",
     "manifest_SHA256": "12972EBFAA4315486585D92950F3D160FAD9432AC5E60A18E75B77E744A87D6B",
@@ -49537,7 +49537,7 @@
     "unit_failures": 0,
     "whole_goal_completed": false
   },
-  "last_checkpoint_outcome": "Gate1788private282bookSHAAB3B2A73795D5F0C6F042A1AC9D0A68B9E7C1E243ED581582A262C944BC92019 adds only testhook/helper for actual TryPreparePrincipalTransition after exact strict33tasks58/66. Both rawfailures30iter reproduced;HasSegment/CanPrepare true but bothactualincomingequilibriafailed (24/14eventiter). Outgoingnotcalled;zero newacceptedfields;revision35/history33byteexact. 281workingcomponents preserved (3editorcase-only);5sheetdata/namespreserved;all ownExcelclosed. No new primaryworker needed identical33fields already1782verified. No productionadoption/fullQylimit;Qxpreserved. Next selective original-budget recovery exactlocaltests,not blanketloosercontrols. Wholegoalactive.",
+  "last_checkpoint_outcome": "Gate1789compilefailed because recipe line[4:] truncated VBA Failed label;ownExcelabsent,no numericalworkers. Gate1791private282bookSHAFD26A48C0074482AC97F774185A1D441DCC1B016122D9003AF35E61426732860 ports existing typedNearArcNewton API only(3changed,2added,162unchanged methods),controllerunchanged,optionaldefaultoff;280protected/7editorcaseonly;5sheetdata/namespreserved. Sixexact33tasks pairedstrict/recovery,plusalready-solvedcontrol. LargestRecovery solvedvalidlambda2.147243070110241 afterstrict30iter;usedoriginalbudget1afterstrict.1failure. Smalleststillfailed. StrictretestafterDiscardfailed andNearflagcleared,rev35unchanged;already-solvedpairfield/resultants/lambda/iterationsbitexact,noNearuse. Verify1792 sixchildren terminal3solvedprimary all60eq/6forces/3stations/342boundary. Newnearfield errorsmax0.00101308338968<=original0.00153149538007,steel.0115989001748,radiusratio.491374,controlerr.0826143percent. strict_control_budget_satisfied=False: control0.0001588747 slightlyaboveextra.1bound0.0001531495,butwithinoriginal1;do notclaimallstrictcontrolsunchanged. No coldcapacity/controlleradoptionyet;Qyopen,Qxpreserved. Wholegoalactive.",
   "late_steel_VBA_archive": {
     "archive_parts": [
       {
@@ -58515,9 +58515,9 @@
     }
   ],
   "next_actions": [
-    "Read principal_bridge_checkpoint and PrincipalBridgeProbe/Files.json. Gate1788compiler/2workers areterminal;do not rerun. Incoming bridge24/14iterationsfailed;all33acceptedstates/rev35unchanged. Do not wire availability-only principalbridge tocontroller. FullQyopen,Qxconfirmed. Mainbook/dumpunchanged.",
-    "Next create new testbook from1786 or1788 actualVBA, port existing typed near-arc recovery API fromGate1765/Stage-TestASDNearArcRecovery.py into CCoupledNewtonSolver ONLY, plus test-only optional hook. Baselinestrict.1 retained;optional recovery1(originalbudget) enabledonlyexactlocalprobe afterstrictfailedhybrid. ReusevalidatedOwner/gauge/fullforce checks;no materialrelaxation. Trysamecaptured58/66 pairedstrict/off vsoriginal/optional;also scope reset andalreadystrictsolvedcases. Besthybridnorm aloneisnotacceptance. Primaryverify any newsolvedfields all60eq/6forces/3stations/dense342;no productionadoptionfromonecase.",
-    "If localoptionalrecoveryqualified, wire onlyfullASDpostpeakspatialarc afterstrict.1failure,notfast/peakrefinement/guide/materialgrowth;runshortNMTUser25/Auto/fastQyparity thenboundedcoldQy240 andconfirmedQx300 preservingforcebudget/history/owner/reset. Keepnearestpriorstrict.01beststeel.04851197 separate fromcurrent.1branch. Do notrelaxallcontrols orcallNumFailphysicalfailure.",
+    "Read original_arc_recovery_checkpoint and OriginalArcRecovery/Files.json. All1789failedcompiler/1791compiler6Excelcases/1792sixnativechildren terminal,no reruns. Gate1791bookSHAFD26A48C0074482AC97F774185A1D441DCC1B016122D9003AF35E61426732860 is proper nextparent: existingtyped optionalNearArcAPI,controllerstill1779. Largestexact33 recoveredonlyafterstrictfail;corevalidandprimaryall60/6/3/342;Smalleststillfail. Optionaldefaultoff;scope reset proven;already-solvedfieldbitexact.",
+    "Next newprivateControllerbook from1791. Reuse Controller-only portion of Stage-TestASDNearArcRecovery.py preserving VBA embeddedstrings via enclosingPythonfunction(not line[4:]). Keep POST_PEAK_ARC_EQUILIBRIUM_SCALE=.1 (do notrestore.01),add optionalPOST_PEAK_NEAR_EQUILIBRIUM_SCALE=1. OnlyfullASDpostpeakspatialarc atnormal equilibriumScale1,budgetafterstrictfailure;disableforfast/peakrefinement/guide/recoverYield/recoverSame/materialGrowth/robustDeparture. Pass existingrecoveryAbsoluteTolerance/Relative API. CountNearflag diagnostics;do notskipgeometry/material/owner/designload/time gates. Newnearpointcontrolerr.0826percentpassesoriginal1butnotextra.1oncontrol,so discloseoriginalbudgetused;no blanketweakening.",
+    "Compile/source+sheetproof thenshortNMTUser25/Auto/fastQy225 numeric/history/operator/material/status/comment parity. Onlyaftershortqualification boundedcoldQy240 andQx300,strictlysequentialmemoryguard. Primaryverify allnewacceptedhistory includingall60eq/6forces/3stations/dense342 andmaterialend;Qxqualifiedcapacity/tail66mustpreserveorinvestigate. Do notclaimnewQylimitfromlocalstep. Bestoldstrict.01steel.04851197 separatefromcurrent.1branch. OnfulltimeNumFail keepbestconfirmedlower andlastdiagnostic,nevercallphysicalfailure.",
     "Preserve wholeobjective: ASD thenCDP;N/M/T/NMT/Q/NMTQ;allLoadPaths/Auto/All6/eccentricity;arbitrarygeometry;universalspatialrebar/B-splineConfig;actualdiagrams/Results/CAD/statuses;flatNM/cracks/stability;literature/experiments/primary/solidcontrols;synchronizedsource/build/layout/mainbook/dump andseparatelyauthorizedfullacceptance. NativeUser/Auto menucheckpending. Goalactive;pauseonlyuponnewexplicitrequest."
   ],
   "old_torsion_dense_boundary_audit": {
@@ -58652,6 +58652,268 @@
     "station_count": 3,
     "step_mm": 2,
     "whole_goal_completed": false
+  },
+  "original_arc_recovery_archive": {
+    "SHA256": "A9C1621A66A5B8307D796DDD95ED21FE48E09C8930B92917803550DD6BD36FB1",
+    "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/OriginalArcRecovery/Files.json"
+  },
+  "original_arc_recovery_checkpoint": {
+    "all_owned_Excel_absent": true,
+    "all_recovered_cases_clear_scope_on_next_strict_call": true,
+    "all_started_workers_terminal": true,
+    "archive_roots": [
+      "Gate1789ASDOriginalArcRecovery_20261130",
+      "Gate1791ASDOriginalArcRecovery_20261130",
+      "Verify1792ASDOriginalArcRecovery_20261130"
+    ],
+    "book_sha256": "FD26A48C0074482AC97F774185A1D441DCC1B016122D9003AF35E61426732860",
+    "full_Qy_capacity_still_open": true,
+    "no_capacity_search_performed": true,
+    "no_controller_change": true,
+    "no_production_adoption": true,
+    "optional_recovery_cases": 1,
+    "original_global_force_budget_not_exceeded": true,
+    "primary_valid_recovered_cases": 1,
+    "records": {
+      "AlreadySolvedRecovery": {
+        "VBA_resultant_difference_MPa": 6.193594392319335e-11,
+        "accepted_revision_unchanged": true,
+        "actual_resultants_N_Nmm": [
+          -52.39710283166603,
+          -9.797076927497983e-09,
+          0.022195656983967638,
+          0.01352965919431881,
+          -9.776215392776066e-10,
+          214876.2695194768
+        ],
+        "all3stations_and_dense342_boundary_checked": true,
+        "applied_force_bound_MPa": 0.001531495380073495,
+        "can_prepare_transition": true,
+        "compression_utilization": 0.06017599589691552,
+        "control_roundoff_recorded_separately": true,
+        "core_valid_in_VBA": true,
+        "effective_force_scale": 1.0,
+        "errors_MPa": [
+          0.0008041713362262892,
+          6.913364330876984e-11,
+          0.0010130833896845198,
+          0.00015887471809656033
+        ],
+        "force_points": 225,
+        "force_scale": 1.0,
+        "has_principal_transition": true,
+        "iterations": 21,
+        "lambda_value": 2.147243070110241,
+        "locality_ratio": 0.49137435127279916,
+        "near_recovery_used": false,
+        "original_force_bound_MPa": 0.001531495380073495,
+        "positive_advance": true,
+        "primary_all60_equations_and6forces_verified": true,
+        "primary_core_valid": true,
+        "recovery_enabled": true,
+        "relative_control_error": 0.0008261431964391388,
+        "solved": true,
+        "solver_seconds": 7.2021484375,
+        "source_probe": 58,
+        "steel_utilization": 0.011598900174822126,
+        "strict_control_budget_satisfied": true,
+        "strict_retest_failed_and_scope_reset": false,
+        "strict_retest_seconds": 0.0,
+        "target_projection_seed_initial_lambda_and_history_exact_to_capture": true,
+        "unchanged_strict_or_already_solved_result": true
+      },
+      "AlreadySolvedStrict": {
+        "VBA_resultant_difference_MPa": 6.193594392319335e-11,
+        "accepted_revision_unchanged": true,
+        "actual_resultants_N_Nmm": [
+          -52.39710283166603,
+          -9.797076927497983e-09,
+          0.022195656983967638,
+          0.01352965919431881,
+          -9.776215392776066e-10,
+          214876.2695194768
+        ],
+        "all3stations_and_dense342_boundary_checked": true,
+        "applied_force_bound_MPa": 0.001531495380073495,
+        "can_prepare_transition": true,
+        "compression_utilization": 0.06017599589691552,
+        "control_roundoff_recorded_separately": true,
+        "core_valid_in_VBA": true,
+        "effective_force_scale": 1.0,
+        "errors_MPa": [
+          0.0008041713362262892,
+          6.913364330876984e-11,
+          0.0010130833896845198,
+          0.00015887471809656033
+        ],
+        "force_points": 225,
+        "force_scale": 1.0,
+        "has_principal_transition": true,
+        "iterations": 21,
+        "lambda_value": 2.147243070110241,
+        "locality_ratio": 0.49137435127279916,
+        "near_recovery_used": false,
+        "original_force_bound_MPa": 0.001531495380073495,
+        "positive_advance": true,
+        "primary_all60_equations_and6forces_verified": true,
+        "primary_core_valid": true,
+        "recovery_enabled": false,
+        "relative_control_error": 0.0008261431964391388,
+        "solved": true,
+        "solver_seconds": 7.4716796875,
+        "source_probe": 58,
+        "steel_utilization": 0.011598900174822126,
+        "strict_control_budget_satisfied": true,
+        "strict_retest_failed_and_scope_reset": false,
+        "strict_retest_seconds": 0.0,
+        "target_projection_seed_initial_lambda_and_history_exact_to_capture": true,
+        "unchanged_strict_or_already_solved_result": true
+      },
+      "LargestRecovery": {
+        "VBA_resultant_difference_MPa": 6.193594392319335e-11,
+        "accepted_revision_unchanged": true,
+        "actual_resultants_N_Nmm": [
+          -52.39710283166603,
+          -9.797076927497983e-09,
+          0.022195656983967638,
+          0.01352965919431881,
+          -9.776215392776066e-10,
+          214876.2695194768
+        ],
+        "all3stations_and_dense342_boundary_checked": true,
+        "applied_force_bound_MPa": 0.001531495380073495,
+        "can_prepare_transition": true,
+        "compression_utilization": 0.06017599589691552,
+        "control_roundoff_recorded_separately": true,
+        "core_valid_in_VBA": true,
+        "effective_force_scale": 1.0,
+        "errors_MPa": [
+          0.0008041713362262892,
+          6.913364330876984e-11,
+          0.0010130833896845198,
+          0.00015887471809656033
+        ],
+        "force_points": 225,
+        "force_scale": 0.1,
+        "has_principal_transition": true,
+        "iterations": 30,
+        "lambda_value": 2.147243070110241,
+        "locality_ratio": 0.49137435127279916,
+        "near_recovery_used": true,
+        "original_force_bound_MPa": 0.001531495380073495,
+        "positive_advance": true,
+        "primary_all60_equations_and6forces_verified": true,
+        "primary_core_valid": true,
+        "recovery_enabled": true,
+        "relative_control_error": 0.0008261431964391388,
+        "solved": true,
+        "solver_seconds": 10.4814453125,
+        "source_probe": 58,
+        "steel_utilization": 0.011598900174822126,
+        "strict_control_budget_satisfied": false,
+        "strict_retest_failed_and_scope_reset": true,
+        "strict_retest_seconds": 10.796875,
+        "target_projection_seed_initial_lambda_and_history_exact_to_capture": true
+      },
+      "LargestStrict": {
+        "accepted_revision_unchanged": true,
+        "can_prepare_transition": true,
+        "control_roundoff_recorded_separately": true,
+        "core_valid_in_VBA": false,
+        "effective_force_scale": 0.1,
+        "force_scale": 0.1,
+        "has_principal_transition": true,
+        "iterations": 30,
+        "lambda_value": 0.0,
+        "near_recovery_used": false,
+        "recovery_enabled": false,
+        "solved": false,
+        "solver_seconds": 10.1181640625,
+        "source_probe": 58,
+        "strict_retest_failed_and_scope_reset": false,
+        "strict_retest_seconds": 0.0,
+        "target_projection_seed_initial_lambda_and_history_exact_to_capture": true,
+        "unchanged_strict_or_already_solved_result": true
+      },
+      "SmallestRecovery": {
+        "accepted_revision_unchanged": true,
+        "can_prepare_transition": true,
+        "control_roundoff_recorded_separately": true,
+        "core_valid_in_VBA": false,
+        "effective_force_scale": 0.1,
+        "force_scale": 0.1,
+        "has_principal_transition": true,
+        "iterations": 30,
+        "lambda_value": 0.0,
+        "near_recovery_used": false,
+        "recovery_enabled": true,
+        "solved": false,
+        "solver_seconds": 10.2880859375,
+        "source_probe": 66,
+        "strict_retest_failed_and_scope_reset": false,
+        "strict_retest_seconds": 0.0,
+        "target_projection_seed_initial_lambda_and_history_exact_to_capture": true,
+        "unchanged_strict_or_already_solved_result": true
+      },
+      "SmallestStrict": {
+        "accepted_revision_unchanged": true,
+        "can_prepare_transition": true,
+        "control_roundoff_recorded_separately": true,
+        "core_valid_in_VBA": false,
+        "effective_force_scale": 0.1,
+        "force_scale": 0.1,
+        "has_principal_transition": true,
+        "iterations": 30,
+        "lambda_value": 0.0,
+        "near_recovery_used": false,
+        "recovery_enabled": false,
+        "solved": false,
+        "solver_seconds": 9.40625,
+        "source_probe": 66,
+        "strict_retest_failed_and_scope_reset": false,
+        "strict_retest_seconds": 0.0,
+        "target_projection_seed_initial_lambda_and_history_exact_to_capture": true,
+        "unchanged_strict_or_already_solved_result": true
+      }
+    },
+    "source_preservation": {
+      "added_Newton_methods": [
+        "NearArcRecoveryUsed",
+        "TryPublishNearArcCandidate"
+      ],
+      "all_existing_sheet_values_formulas_dimensions_and_names_preserved": true,
+      "changed_Newton_methods": [
+        "Initialize",
+        "TryDeformationStep",
+        "TryHybridControlledField"
+      ],
+      "controller_preserved_as_protected_component": true,
+      "no_full_product_acceptance": true,
+      "optional_recovery_disabled_by_default": true,
+      "protected_case_only_components": [
+        "CLoadPathMath",
+        "CCoupledReinforcedResponse",
+        "CCoupledSectionAnalysis",
+        "CSectionSolver",
+        "CCrackFormationCalculator",
+        "modWorkbookMessages",
+        "CCoupledFieldSubspace"
+      ],
+      "unchanged_Newton_methods": 162,
+      "whole_goal_completed": false,
+      "worksheet_count": 5
+    },
+    "successful_strict_controls_preserved_byte_exact": true,
+    "whole_goal_completed": false
+  },
+  "original_arc_recovery_live": {
+    "do_not_relaunch": true,
+    "roots": [
+      "Gate1789ASDOriginalArcRecovery_20261130",
+      "Gate1791ASDOriginalArcRecovery_20261130",
+      "Verify1792ASDOriginalArcRecovery_20261130"
+    ],
+    "terminal": true
   },
   "original_budget_probe_archive": {
     "SHA256": "439ECB93E4426B83183AD6D5D3D2E00F8ED7C07C19659098DC8E4CE1C2124ADA",
@@ -79640,7 +79902,7 @@
   "production_kernel_live": {
     "all_workers_terminal": true,
     "no_production_adoption": true,
-    "phase": "EXACT33_PRINCIPAL_BRIDGE_NEGATIVE_SELECTIVE_ORIGINAL_BUDGET_NEXT"
+    "phase": "SELECTIVE_ORIGINAL_ARC_LOCAL_QUALIFIED_CONTROLLER_NEXT"
   },
   "progress_guard_phase": {
     "bounded_cold_main_T": {
