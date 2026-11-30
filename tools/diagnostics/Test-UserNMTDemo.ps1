@@ -1,4 +1,4 @@
-# ДЛЯ ТЕСТОВ: повторно открывает пользовательский пример и проверяет реальный CAD-экспорт в собственные новые документы.
+﻿# ДЛЯ ТЕСТОВ: повторно открывает пользовательский пример и проверяет реальный CAD-экспорт в собственные новые документы.
 param([Parameter(Mandatory=$true)][string]$DemoRoot,[switch]$UseSavedState)
 $ErrorActionPreference='Stop'
 $resolved=(Resolve-Path -LiteralPath $DemoRoot).Path

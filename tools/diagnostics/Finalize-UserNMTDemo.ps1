@@ -1,4 +1,4 @@
-# ДЛЯ ТЕСТОВ: актуализирует только кэш формул примера и повторно открывает окончательный файл пользователя.
+﻿# ДЛЯ ТЕСТОВ: актуализирует только кэш формул примера и повторно открывает окончательный файл пользователя.
 param([Parameter(Mandatory=$true)][string]$DemoRoot)
 $ErrorActionPreference='Stop'
 $resolved=(Resolve-Path -LiteralPath $DemoRoot).Path
