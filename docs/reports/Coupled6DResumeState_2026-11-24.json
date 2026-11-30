@@ -21836,18 +21836,7 @@
   "active_cold_exec_session": null,
   "active_cold_source_root": null,
   "active_exec_session": null,
-  "active_jobs": [
-    {
-      "authoritative_closure": "D:/CodexScratch/RC_Section_NDM_TQ/Probe1913ASDConsolidatedDirections_20261130/ProcessClosure.json",
-      "authoritative_progress": "D:/CodexScratch/RC_Section_NDM_TQ/Probe1913ASDConsolidatedDirections_20261130/Progress.json",
-      "no_relaunch_from_snapshot": true,
-      "phase": "CONSOLIDATED_ASD_DIRECTIONS",
-      "root": "D:/CodexScratch/RC_Section_NDM_TQ/Probe1913ASDConsolidatedDirections_20261130",
-      "session_confirmed_live_before_snapshot": true,
-      "session_id": 45929,
-      "terminal_at_snapshot": false
-    }
-  ],
+  "active_jobs": [],
   "actual_H_derivative748": {
     "accepted_tensor_output_exact_verified744": true,
     "assembled": {
@@ -40460,7 +40449,7 @@
     "root": "D:/CodexScratch/RC_Section_NDM_TQ/Probe1763ASDCapacityDiagnosticsTimeout_20261130",
     "terminal": true
   },
-  "checkpoint_utc": "2026-11-30T17:46:31.241071+00:00",
+  "checkpoint_utc": "2026-11-30T18:06:33.848668+00:00",
   "clean_ASD_promotion_plan": {
     "classes": [
       "CCoupledSectionAnalysis",
@@ -45868,6 +45857,39 @@
     "promoted": false,
     "reason": "Local1218 same-history137: secant+consistent solved2iterations; accepted+consistent failed. Early secant alone1215 failed both coldMx signs."
   },
+  "consolidated_ASD_directions_completed": {
+    "Mx_macro_seconds": [
+      98.0390625,
+      97.6484375
+    ],
+    "Mx_time_regression_not_resolved": true,
+    "My_macro_seconds": [
+      131.15625,
+      128.75
+    ],
+    "NMT_macro_seconds": 3.3359375,
+    "NM_macro_seconds": 3.3203125,
+    "N_compression_macro_seconds": 7.6484375,
+    "N_tension_macro_seconds": 15.9375,
+    "T_macro_seconds": [
+      20.0234375,
+      21.6484375
+    ],
+    "all10_limits_and_statuses_confirmed": true,
+    "current_Et100_and_all_inputs_unchanged": true,
+    "fresh_MxNegative_50states_primary_verified": true,
+    "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/ConsolidatedDirections/Files.json",
+    "manifest_SHA256": "2E9B7F0519789B56598D6FC680B3EE2FD10B160DC17B6927B5E027B6898D558E",
+    "nine_primary_histories_exact_reused": true,
+    "no_previously_confirmed_limit_lost": true,
+    "no_production_adoption": true,
+    "production_source_plan_both_changed": 3,
+    "production_source_plan_new_classes": 10,
+    "production_source_plan_new_contract_overlaps": 2,
+    "production_source_plan_safe_overlays": 14,
+    "report": "docs/reports/Coupled6DConsolidatedDirections_2026-11-30.md",
+    "summary_SHA256": "D584A38D3F57BF796428E82D510DC85DE245B95BC7AD5C37B71BF5BD42184AD6"
+  },
   "consolidated_ASD_directions_live": {
     "authoritative_closure": "D:/CodexScratch/RC_Section_NDM_TQ/Probe1913ASDConsolidatedDirections_20261130/ProcessClosure.json",
     "authoritative_progress": "D:/CodexScratch/RC_Section_NDM_TQ/Probe1913ASDConsolidatedDirections_20261130/Progress.json",
@@ -45877,6 +45899,80 @@
     "session_confirmed_live_before_snapshot": true,
     "session_id": 45929,
     "terminal_at_snapshot": false
+  },
+  "consolidated_ASD_primary_live": {
+    "authoritative_closure": "D:/CodexScratch/RC_Section_NDM_TQ/Verify1914ASDConsolidatedDirections_20261130/ProcessClosure.json",
+    "no_relaunch_from_snapshot": true,
+    "phase": "CONSOLIDATED_ASD_PRIMARY_PRIMARY",
+    "root": "D:/CodexScratch/RC_Section_NDM_TQ/Verify1914ASDConsolidatedDirections_20261130",
+    "session_id": 6752,
+    "terminal_at_snapshot": true
+  },
+  "consolidated_full_Q_cases_completed": {
+    "both_full_material_limits_found": false,
+    "cases": {
+      "FullQ225": {
+        "exact_to_previous_primary": true,
+        "result": {
+          "comment": "Comment=Пик ветви; предел деформации хомута.",
+          "has_ultimate": true,
+          "lambda_capacity": 3.2961235077102495,
+          "macro_seconds": 156.7265625,
+          "peak_accuracy": 0.06531789007405976,
+          "peak_lambda": 3.2961235077102495,
+          "solver_seconds": 155.734375,
+          "status": "Status=OK; LimitState=Максимум нагрузки на прослеженной ветви; Method=CoupledDeformationControl",
+          "values_except_elapsed": [
+            1.0,
+            3.2961235077102495,
+            0.0,
+            0.0,
+            3.2961235077102495,
+            0.06531789007405976,
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "QyFull225": {
+        "exact_to_previous_primary": false,
+        "result": {
+          "comment": "Comment=Лимит 240 с после пика: предел деформаций не достигнут.",
+          "has_ultimate": false,
+          "lambda_capacity": 0.0,
+          "macro_seconds": 240.9609375,
+          "peak_accuracy": 0.0,
+          "peak_lambda": 0.0,
+          "solver_seconds": 240.0078125,
+          "status": "Status=NumFail; LimitState=Лимит 240 с после пика: предел деформаций не достигнут.; Method=CoupledContinuation",
+          "values_except_elapsed": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            3.395842768201495,
+            0.0
+          ]
+        }
+      }
+    },
+    "no_negative_outcome_relabelled_as_success": true,
+    "no_production_adoption": true
+  },
+  "consolidated_full_Q_live": {
+    "Qx225_kernel_seconds": 300,
+    "Qy225_kernel_seconds": 240,
+    "authoritative_closure": "D:/CodexScratch/RC_Section_NDM_TQ/Verify1916ASDConsolidatedFullQ_20261130/ProcessClosure.json",
+    "no_relaunch_from_snapshot": true,
+    "numerical_workers_sequential": true,
+    "phase": "CONSOLIDATED_FULL_Q_PRIMARY",
+    "root": "D:/CodexScratch/RC_Section_NDM_TQ/Verify1916ASDConsolidatedFullQ_20261130",
+    "session_id": 84837,
+    "terminal_at_snapshot": true
   },
   "controller_decisions_1224": {
     "all316_states_independently_verified": true,
@@ -121550,12 +121646,12 @@
   },
   "next_action": "Mx/My initial comparison15e4059 followed by exact frozen/cold budget study:1194 direct61 trust with FD strain1e-8 and local60 budget finds admissible forward root from raw captured field, no externalsolutionseed,24.289s; all nativegates+advance+steel/C limits verified. BUT cold1195 Case02(capacitybudget30)82states286.961s NumFail, correctedCase12(capacityinput60)80states378.414s NumFail; same maxlambda1.0862371835083255, last epsilon0.00632626 for60 vs.00650011 for30. First test had raised analysis.Initialize NDS limit only; separate CapacitySettings.bin fourth entry audited30->60 forCase12. N/My cold controls nativeverified; Myhistorybyteexact1186, Nphysicalbracketsoverlap. No new numerical variant promoted; acceptedprivate1186, publicbook/source/dump unchanged. Original mappedtrust60stillstalls and analyticbranch1196didnotimprove, donotrepeatblindly. Next inspect numerical precision of the true tangent at spectraltransition and first Newton corrections. Native centralJ atstrain1e-9 differs scaledFrobenius2.77e-5 and up6.12%inacolumn; with condition1.58e10 recordedNewtondirection has nativeJlinear defect8.29e-6 vsown7.4e-11. Need localize strain/stress tensor reconstruction and branch selection, not further increasebudgets. Existing modCoupledConcreteTensor has trig roots plusStablePrincipal Jacobi fallback nearrepeatedroots; inspect actual private component before new precisionexperiment; do not assume missingJacobi or derivative uniqueness on nonsmoothpoint. Native13state committed-vs-newzero changes occurbefore/afteryield inbothaxes, no evidence ofVBA-onlytransferbug; do notsubstitutecommittedstress orrestorezero-stepconstitutivebypass. Preservematerialsforcause; workingsteelcontractConfig/oraux<=1% byeachgrade/sign stillpending; horizontalplateaustudydeferred. Full pureVBA sixforce originalscope,reverseMx/T,Q/NMTQ/CDP,source-build-book-dump sync,physical/normative/experimental/mesh/performance/nativeExcelacceptance remains active.",
   "next_actions": [
-    "CURRENT Probe1913ASDConsolidatedDirections_20261130 session45929. Pollsameactualhandle/ProcessClosure; no relaunch.10coldcanonicalEt100directions Ncompression/NTension/Mx+/My+/T+/NM/NMT withbothsigns ofM/T. Oneunchangedcompiled1911image52D96D41F20FC92B928792EBBA744D341B090F234468B1DFF3B555C8E4DB93AE, allInputbytesexact1891. Sequential240/265. MacroHarnessOKaloneisnotcapacityPASS; inspectMainCapacity/physicalstatus. Thisisnotfullproductacceptance.",
-    "COMPLETED1911fivecases allhavecapacity.510kphysicalFAILlambda.9912630647829541 =>505544.1630393066N in22.3828125s. Solvedmaterialcrossratio.9995599277696/1.00117890923947, fulluncertaintyinterval[.98529413379773,.997238185645771]strictlybelow1. Ownadjointpointuncertainty.00596893098522395 vsunrelatedstepfloor.0159301045182636. ApproximationcriterionaloneDIDNOTcompletebecauseitssecantestimate.00597164>decisiontol.00218423; actualfullcrossingdid. All5fullselectedhistories/Input/operators EXACTpreviousprimary;1912ledger0newgroups/nore-runclaimed. ArchiveMaterialUncertainty SHA/CRC verified; commit/push pending.",
-    "Actual1911onlytwoexistingcontroller methods ReadMaterialTrialBound/TryEstimateMaterialProximity changed;281othercomponents/83othermethods/5sheets preserved. Newtonadjointusesoriginalallowedsilovoytol unchanged; physicalcaps/requested2percent/time/generalLoadResolution unchanged.500k/490k/squeezedN/NMT capacitiesunchanged;loadscaleNcapacitydifference<.02percent. No independentglobalorsolidlimitsearchthisstage.",
-    "After1913closes analyzeall10statuses/returnedcapacity/timevs1891currentEt100, preserveanynegativecase. Matchfullselectedhistory/Input/operators againstprimary1896Ncomp,1908NTension,1895Mx/My+,1899My-,1892T/NM/NMT; freshprimaryonlyforchangedfields. Then fullQx225300s andQy225240s onconsolidatedimage, andscalednear1LoadPathcases asneeded. Neverextendrunningbudgets orclaimNumFailphysicalfailure.",
-    "READONLY sourcepromotioninventory Inspect1911ASDSourcePromotion_20261130 archived:17commonworkingcomponentsdifferpublicbook,22candidateonlycomponents,0publiconly. Currentrepo/srcalsohasdifferencesversuspublicbook; preserveallthosechanges whenmergingkernel, donotreplacewholebook. Inventorycontainsfullrawactualbefore/aftercodeanddiffs, explicitunparsedsourcecomparisonsifany. No source/bookadoptionyet. Mainbook/dump/selected1857 unchanged.",
-    "Fullscopeactive: stableASDfirstthenCDP;all6/allLoadPaths/arbitrarygeometry/universalspatialsteel/BsplinesConfig/actualdiagramsandcontrollingstrainResults/CAD/flatNMcracksstability/primaryliteratureexperimentsindependentstructuralandsolidvalidation/synchronizedsrc-build-mainbook-dump/fullseparatelyauthorizedacceptance/10sfullrun target. No pausewithoutnewexplicitrequest; noagentswithoutnewdelegation; sequentialguardedRAM6500MiB/commit8.5GiB/Dfree4GiB. Mainmergeonlyafteruseragreement."
+    "CURRENT Verify1916ASDConsolidatedFullQ_20261130 primary session=84837. Pollsameactualhandle/ProcessClosure; no relaunch fromtimeout oroldlock. SequentialfullQx225 kernel300/watch325, Qy225 kernel240/watch265; neverextendrunningbudgets. Entirecompiled1911image52D96D41F20FC92B928792EBBA744D341B090F234468B1DFF3B555C8E4DB93AE unchanged. Inputsbyteexactprimary1889/1887 andoriginalmacromodTestSelectableMaterialCore.TestRunWorkbookConfiguredCapacity fromProbe1888/1886. Activebudgetschecked;disabledPeakDropPercentNOTread. Actualforce225mustverifyoperatorsafterrun; forcequadraturecomesfromexistingfixture/Config andDiagnosticQuadrature, notForcePointTargetfile.",
+    "ACTUAL1915bothVBAcasesTERMINALownExcelAbsent. QxCAPACITYlambda3.2961235077102495 in156.7265625s, full66statehistory/Input/operatorsEXACTprimary1889. QyNUMFAIL timedkernel240.0078125s/macro240.9609375s, bestlambda3.395842768201495; materialcompletionNOTconfirmed. OverallfullQqualificationFAILED, keepfalse. Native1916onlynewQyhistoryisbeingverified; Qxpreviousproofexactreused. NeedcompareQywholeprefix/states/materialuse/profiletimeversuscold1886/1887, distinguishextraalgorithmworkfromwallvariation. Neverextendfinishedbudgetorpretendfirstpeakfullcompletion. FullQarchivepending.",
+    "1913all10coldcasesTERMINAL all10limits/correctstatuses/nolostlimits; native1914freshMxNegative50statesPASS all60eq/6forces/3stations/342dense,9otherfullhistories/Inputs/operatorsEXACTpriorprimary. Times/lambdaNcomp7.648/4.933851558,Nt15.938/1.011090218,Mx+98.039/Mx-97.648lambda1.116567213,My+131.156/My-128.75lambda.656899422,T+20.023/T-21.648lambda4.958101561,NM3.320lambda5.227479423,NMT3.336lambda5.199923555. Consolidateddirectionsarchive/report/Gitpending.",
+    "FullQstagingfailurespreserved FailedStage1915ASDConsolidatedFullQ_20261130 and...FullQ002_20261130, neitherstartedExcel: firstwronglycheckedinactivepercent, secondassumedForcePointTarget/InputIntegrationfileandwrongwrapper. FixedbyusingactualoriginalPlanmacro/Inputcontract andcheckingonlyactivefullpolicybudget. StageAtFailure.pycopiespreserved. Do notdeleteorclaimthesepreparationfailuresnumericalfailures.",
+    "1fa88bc PUSHED MaterialUncertainty archive:510kphysicalFAIL505544.163039N22.383s interval[.98529413379773,.997238185645771]below1,steelratio.9995599277696;all5fullhistoriesexactpreviousprimary. SourceMergeProjection Phase2notyetarchived:14safeoverlays,10newclassesneedmapping,17rawreviews includescandidatepublicunchangedclasseswcurrentsrcchanges=>keepcurrentsource. Bothchanged3coupledclasses plusexistingIntegrationError/interface needmerge. RuntimeTestProfilewrappers requireproductioncleanupwithmathparitybeforeadoption. No mainsrc/bookchange yet.",
+    "AfterfullQcloses comparelimits/peaks/fulltail/endpointmaterialcriteria/time to1888Qx/1886Qy; force225 fromserializedweightsnotassumedtarget. Freshprimaryonlyforchangedfullhistories; exactreuseonlyallInput/operators/historybits. Archiveallpositivenegativeoutcomes; thenstageproductionkernelmerge preservingallrepo changes,Config/build/publicbook/dumpandexistingflatNMcracksstabilityCADfunctions. FulloriginalASDthenCDP/all6/LoadPaths/arbitrarygeometry/steel/Bsplines/experimentalandsolidvalidation/fullseparatelyauthorizedacceptance/10sfulltargetactive; no pausewithoutrequest; mainmergeonlyuseragreement."
   ],
   "next_solver_integration": {
     "action": "Try original saved projection/target from auxiliary root only as initialField, on unchanged accepted history; keep same material and final physical/force/gauge checks.",
@@ -150468,9 +150564,9 @@
     "working_code_contains_new_LM_candidate": false
   },
   "production_kernel_live": {
-    "all_workers_terminal": false,
+    "all_workers_terminal": true,
     "no_production_adoption": true,
-    "phase": "CONSOLIDATED_ASD_DIRECTIONS"
+    "phase": "CONSOLIDATED_FULL_Q_PRIMARY"
   },
   "progress_guard_archive": {
     "archive_parts": [
