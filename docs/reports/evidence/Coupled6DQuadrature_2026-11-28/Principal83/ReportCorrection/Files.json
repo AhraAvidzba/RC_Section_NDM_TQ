@@ -1,0 +1,35 @@
+{
+  "all_payload_SHA256_and_ZIP_CRC_verified": true,
+  "archive": {
+    "path": "Correction.zip",
+    "sha256": "4FC2D44D21992B8B54A34664CCB5998081EC0FDED3DF34AF2AFD5C8F609C9F30"
+  },
+  "created_utc": "2026-11-30T04:31:16.380796+00:00",
+  "current_report_SHA256": "22F67634CE566554D800C1E39BECDA83567F4DB32F64E05C03778F66FF751873",
+  "files": [
+    {
+      "bytes": 13350,
+      "entry": "Payload/22F67634CE566554D800C1E39BECDA83567F4DB32F64E05C03778F66FF751873",
+      "path": "Coupled6DPrincipal83_2026-11-30.md",
+      "sha256": "22F67634CE566554D800C1E39BECDA83567F4DB32F64E05C03778F66FF751873"
+    },
+    {
+      "bytes": 20609,
+      "entry": "Payload/E51BF3E1F50CAD173D34F348212212B02D3407712EEDFD6EC7FF1ADF293C4F19",
+      "path": "Finish-TestPrincipal83.py",
+      "sha256": "E51BF3E1F50CAD173D34F348212212B02D3407712EEDFD6EC7FF1ADF293C4F19"
+    },
+    {
+      "bytes": 3201,
+      "entry": "Payload/089201CDC4465ACD29FA84319A52C5370BEC548E3BFE205F67F8B5141F0A577E",
+      "path": "Archive-TestPrincipal83ReportCorrection.py",
+      "sha256": "089201CDC4465ACD29FA84319A52C5370BEC548E3BFE205F67F8B5141F0A577E"
+    }
+  ],
+  "no_numerical_data_change": true,
+  "only_report_column_label_1839_to1843_corrected": true,
+  "original_archives_unchanged": true,
+  "original_report_SHA256": "9A4AAEE80F949D2D6BFB95FCD3CA90DDDBBBC026698D758A2473E6639BA30452",
+  "parent_manifest_SHA256": "831E28824F0E38398003B9F657E5402EA9DDE8EC1A6EF06745DBC79A654987F5",
+  "whole_goal_completed": false
+}
