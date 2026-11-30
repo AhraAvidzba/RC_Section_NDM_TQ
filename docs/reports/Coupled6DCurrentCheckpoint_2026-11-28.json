@@ -30749,7 +30749,7 @@
     "root": "D:/CodexScratch/RC_Section_NDM_TQ/Probe1763ASDCapacityDiagnosticsTimeout_20261130",
     "terminal": true
   },
-  "checkpoint_utc": "2026-11-30T18:46:07.137336+00:00",
+  "checkpoint_utc": "2026-11-30T19:07:51.477846+00:00",
   "clean_kernel_parity_archive": {
     "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/CleanParity/Files.json",
     "manifest_SHA256": "12972EBFAA4315486585D92950F3D160FAD9432AC5E60A18E75B77E744A87D6B",
@@ -55045,6 +55045,37 @@
   },
   "full_Qx225_material_completion_verified": true,
   "full_acceptance_not_run": true,
+  "fused_directions_completed": {
+    "all10_inputs_operators_and_full_histories_exact_to_primary": true,
+    "all10_limits_statuses_comments_and_non_time_capacity_values_exact": true,
+    "candidate": "Gate1920ASDFusedKernel_20261130",
+    "macro_seconds": {
+      "MxNegative": 86.890625,
+      "MxPositive": 89.71875,
+      "MyNegative": 117.359375,
+      "MyPositive": 114.2421875,
+      "NCompression": 6.484375,
+      "NM": 3.015625,
+      "NMTFull": 2.84375,
+      "NTension": 15.0703125,
+      "TNegative": 18.78125,
+      "TPositive": 17.6796875
+    },
+    "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/FusedDirections/Files.json",
+    "manifest_SHA256": "B5670BCD5FCF28AEE68FF2BC8770A917ECC0C25A78954636E92EE23EC2EAD5F9",
+    "no_new_independent_material_calculation_claimed": true,
+    "no_production_adoption": true,
+    "regression": "Probe1922ASDFusedDirections_20261130",
+    "summary_SHA256": "22E9E84EEDBD62AEB8D9BCD6E3151738450EF364FA626ECD5F952B78D0C193CF"
+  },
+  "fused_directions_live": {
+    "authoritative_closure": "D:/CodexScratch/RC_Section_NDM_TQ/Probe1922ASDFusedDirections_20261130/ProcessClosure.json",
+    "no_relaunch_from_snapshot": true,
+    "phase": "FUSED_DIRECTIONS_CASES",
+    "root": "D:/CodexScratch/RC_Section_NDM_TQ/Probe1922ASDFusedDirections_20261130",
+    "session_id": 78917,
+    "terminal_at_snapshot": true
+  },
   "fused_kernel_completed": {
     "NMT_lambda": 5.199923554681378,
     "NMT_macro_seconds": 3.0390625,
@@ -57265,6 +57296,13 @@
     "capacity_not_yet_confirmed": true,
     "root": "Solve1454ASDPostPeakSteel_20261129",
     "terminal": false
+  },
+  "initial_material_diagrams": {
+    "exact_current_ASD_control_fixture": true,
+    "four_page_PDF_and_CSV_verified": true,
+    "no_remote_phone_delivery_claimed": true,
+    "proof": "docs/reports/figures/CurrentMaterials_2026-11-30/DiagramProof.json",
+    "report": "docs/reports/Coupled6DInitialMaterialDiagrams_2026-11-30.md"
   },
   "integration_modes_archive": {
     "SHA256": "B1C08B8BA15259E28F8F0225785CCC198AC0D09F6A9B9D039AFA5B14E74964C7",
@@ -70232,12 +70270,11 @@
     }
   ],
   "next_actions": [
-    "CURRENT allcompiler/numeric/nativehandlesTERMINAL/reaped; no relaunch.1920FusedKernelbookBB0F4D251EF7DD432934D1B2B0B8CBBFEA21B9F50CF9B95C18145DCAE24AED0C actualsourceprotected281others/5sheets. All3coldcasesPASSwithmaterialcompletion:Qy225full222.328s(sol221.281)peak3.395842768201495,70statesEXACTprimary1887 andsteel.9981246092708753;Qx225full140.109speak3.2961235077102495,66statesEXACTprimary1889;NMT3.039s/lambda5.199923554681378 exactprimary1892group10. Original240/300budgetsunchanged.1921ledger0newgroups,exactfullproofreuseonly. FusedKernel+FusedSpatialBenchmark archivesSHA/CRC verified; commit/pushpending.",
-    "NEXT repeatall10canonicalEt100directions/signs ononeunchanged1920image versus1913baseline, Inputbytesexact andoriginal240/265budgets; proposedrootProbe1922ASDFusedDirections_20261130. No compilerneeded(imagecopy), allworkerssequential; avoidCPUheavyarchivecompressionduringtimingrun. Compareactualcapacity/status/comments/fullhistory/peak/errors/time, freshnativeonlychangedstates. ThenknownNMTQhardcase andallLoadPaths (N/M/T andQpassed), universalgeometrymatrixmappingchecks, productionkernelmerge. Do notshrinkscope toeasyNMTonly.",
-    "PROFILEABC1917/18/19closed:24fixedfields8oldQyindices x3tangentmodes allmatrix/residual/status/revision/Input/operatorsbits exact A/B/C. Assembly5.6222477->4.0431717(-28.09percent),matrixQPC11.1167855->9.5236652(-14.330764percent),materialsessentiallysame. Onlygenericcenter+strainGradientloopsfused,eachmatrixentryseparatecentraladdthengradientcorrectionthenoriginalslopepass;oldresiduals/resultantsunchanged. LocalnonzeroDOFmapuniquenesscheckedall309points. D1920carriesonlyElasticStateclass; no newQPCclocks/TestFixedAPI. Sourcegeometryarbitrarygeneralmap,butothergeometriesstillneedvalidationbeforeadoption.",
-    "Previousnegative501d8cefullQstage retained:1915QyTIMEOUT240at66statessteel.9652,all66exactold70prefix,1916primary66PASSbutfullqualificationFALSE. Current1920positive70statesfixesactualcasewithin240; do noterasefailedhistoryorclaimfullspeedgainfromdifferentworklength. 00dc710ten1911directionsalllimits/statuses,9reuse+MxNegative50fresh;Mx98swasregressionversus1891,optimizedtimesnotyetknown.",
-    "SourcePromotionPlanarchived:14candidateonlyoverlays/10newclasses/preserve12currentsrcchanges; bothchangedCCoupledConcreteResponse/CCoupledElasticState/CCoupledSectionAnalysis, existingnewCCoupledIntegrationError/ICoupledEquationAcceptance needactualreview, oneunparsedcomponent anddocumentmodulesseparate.5runtimeTestProfilecorescleanup/namingwithmathparityrequired. AddfusedElasticStatechangeoncurrentSrcmerge, do notreplacewholepublicbook. Mainbook/dump/selected1857unchanged, currentproposedcandidate1920notgloballyqualified.",
-    "FulloriginalgoalactiveASDfirstthenCDP/all6/allLoadPaths/arbitrarysections/universalspatialsteel/BsplinesConfig/actualdiagramscontrollingstrainResultsCAD/flatNMcracksstability/primaryliteratureexperimentsindependentstructuralandsolidcomparisons/synchronizedsrc-build-mainbook-dump/fullseparatelyauthorizedacceptance/10sfulluserlaunchtarget. Lateststrainquestionsanswered3normal+3shear/tensornotPythagoras/summaryepszzonly. No pausewithoutnewexplicitrequest; noagentswithoutnewdelegation; sequentialguardedRAM6500MiB/commit8.5GiB/Dfree4GiB; mainmergeonlyuseragreement."
+    "CURRENT 1922numericqueue78917TERMINAL/reaped;all10coldlimits/status/comments/non-timecapacitypackets andfullInput/operator/historiesEXACT1913/priorprimary;1923ledger0freshgroups closed (no new native runs claimed). FusedDirectionsarchiveSHA/CRC passed. Current1920bookBB0F4D251EF7DD432934D1B2B0B8CBBFEA21B9F50CF9B95C18145DCAE24AED0C. macro Ncomp6.484,Nt15.070,Mx+89.719/-86.891,My+114.242/-117.359,T+17.680/-18.781,NM3.016,NMT2.844. Timing single observations,not whole userworkflow. No runningworkers/no relaunch.",
+    "NEXT main300x500fourbarNMTQ (all6nonzero), full240 andfirstpeak120 onunchanged1920image thenindependentactualpathverification; keepnewfixture distinctfromlegacy180x120HardShear. ExistingNMTmainreferenceInputN=-500000,Mx=-50000000,My=15000000,T=5000000; newQcomponents mustbeexplicitlyrecorded,notclaimoldidenticalNMTQbaseline. CheckallLoadPaths/eccentricity andgenericgeometrymatrixmapping before productionpromotion. ProposedrootProbe1924ASDFusedNMTQ_20261130.",
+    "USER graphrequestfulfilledartifact4pagePDFand334fullconcreteknots(56C/278T)+5knotspersteelgrade savedwithprovenanceandbuilder. CurrentASDtestcalibrationE30000fc30ft3,fc0=16,peakC.002,Gt.12Gc80L125; ASDcompressioneqcap.0035,tensionhardcapdisabled. Et100,longA400+400/-350 caps+.025/-.018; hoopA240±240caps±.02. Actualcompiledmaterialbodies matchsrc, allconcreteknotsreconstructed<=3.55e-15,finalPDF4pagesPopplerrender visuallypassed; no localimageMarkdown/Pagesclaimphonevisibility. Source/publicbook/settings unchanged.",
+    "KeepFusedKernelprevious70Qyfull222.328/240s and66Qxfull140.109/300s exactprimary; old1915Qytimeoutnegative preserved. Safe sourcepromotioninventory14overlays10newclasses,3bothchanged+2contractreviews,preserve12src changes;5runtimeTestProfilecorescleanupwithmathparity, documentmodule/unparsedmappingreview;latestfusedElasticState merge required. No mainmergewithoutuseragreement.",
+    "FulloriginalscopeactiveASDfirstCDPlater/all6/allLoadPaths/arbitrarysections/universalspatialsteel/BsplinesConfig/actualdiagramscontrollingstrainResultsCAD/flatNMcracksstability/primaryliteratureexperimentsindependentstructural-solidchecks/synchronizedsrc-build-mainbook-dump/fullseparatelyauthorizedacceptance/10suserworkflowtarget. No pausewithoutnewrequest; noagentswithoutnewdelegation; sequentialguardRAM6500MiB/commit8.5GiB/Dfree4GiB. Goalnotcomplete."
   ],
   "old_torsion_dense_boundary_audit": {
     "Hpost1500_test_benchmark_only": true,
@@ -92266,7 +92303,7 @@
     "trusted_nominal_step_not_adopted_as_default": true,
     "whole_goal_completed": false
   },
-  "previous_goal_turn_classification": "progress",
+  "previous_goal_turn_classification": "no_progress",
   "previous_goal_turn_evidence": "2dc45ab pushed;246 native accepted states and two independent roots verified; publicbookunchanged; new strict-from-original native probe stops with optimizer success but fails force criterion; directed VBA same-point comparison prepared",
   "principal83_archive": {
     "SHA256": "831E28824F0E38398003B9F657E5402EA9DDE8EC1A6EF06745DBC79A654987F5",
@@ -98683,7 +98720,7 @@
   "production_kernel_live": {
     "all_workers_terminal": true,
     "no_production_adoption": true,
-    "phase": "FUSED_KERNEL_THREE_CASES_VERIFIED"
+    "phase": "FUSED_KERNEL_TEN_DIRECTIONS_VERIFIED"
   },
   "progress_guard_phase": {
     "bounded_cold_main_T": {
