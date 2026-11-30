@@ -30630,7 +30630,7 @@
     "root": "D:/CodexScratch/RC_Section_NDM_TQ/Probe1763ASDCapacityDiagnosticsTimeout_20261130",
     "terminal": true
   },
-  "checkpoint_utc": "2026-11-30T02:40:12.487676+00:00",
+  "checkpoint_utc": "2026-11-30T03:00:47.013579+00:00",
   "clean_kernel_parity_archive": {
     "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/CleanParity/Files.json",
     "manifest_SHA256": "12972EBFAA4315486585D92950F3D160FAD9432AC5E60A18E75B77E744A87D6B",
@@ -49537,7 +49537,7 @@
     "unit_failures": 0,
     "whole_goal_completed": false
   },
-  "last_checkpoint_outcome": "Gate1818 requestedfreshJacobian=FalseASD butcompleteNewtonLineSearchTrue dispatchesSolveNewtonFromignoringflag; NOTBroyden. AuditactualCFBpreservedinitialwrongproofcorrected, all3fields/projections/forces/nonTimepacket/history82/ops/contracts bitexact1812, primary1817 reusedexact nofreshmath. Gate1820 parent1812 actualdoglegdispatch completeNewtonLineSearch:=(station.principalIndex=0), freshJacobian:=(station.principalIndex=0); CDP0 remainsfullNewton. OneNewtonmethodtwoargs/166methods/281othercomponents/5sheetdata exact. BookSHA9694B809B197AD8047AEB1BAEB4BD9D7E6D2F908595855C84E8C7D77C9D779B0. Bothsidesaccepted80->82 rev82->84. Incoming36.582s/57iter/1hybridmat;outgoing28.119s/39iter/8hybridsteps/3matrices/375evals vs1812 82.678s/60/15/15/1969. Localcold100.349vs153.850s,wholepeak3.3958427682unchanged. Outgoinglambda2.90059152809362vs2.900591646520894,rel-4.082866e-8,steel.887260157862. Verify1821 threefresh sequential~14.5s primaryworkers: face+incominghistory80,outgoing80+incoming,all60eq/6forces/3stations/225force/342zeroBoundary/eventgradient/force/event/radius/limits PASS. Probe1823 samecompiledbook shortcoldNMTUser25/NMTAuto/fastQy225 allbits/history/ops/material/status/comment exact,macros3.3046875/7.802734375/27.080078125. FullcoldQy/Qx notrerun;productionbook/dump unchanged. Staticdepartureaudit: TryPrincipalDepartureControl stilluses event1e-6 forglobalforce/gauge, omitsnewoptionalforceargs toFollowPrincipalCoordinate, doesnotresetmIterations;AcceptStepdoesnotreset. 1812afterout60budget60zero;1820afterout39budget60has21remaining. Criticalsteeluseincoming.888338444451,outgoing.887260157862 decreases: cannotblindsecantsteel82/81. Musttestproperdeparture API onactualsameownertransitionobjectfirst. Allworkersclosed;wholegoalactive.",
+  "last_checkpoint_outcome": "Gate1824private282bookSHA0A6E75ED39D6C78D57D93D9821362E702F4EA656642DB2EFF50B3F326E02C2F8 based1820 adds only TestPrincipalDepartureDiagnostic getter toNewton(all167oldmethods exact), testhelper/hookTestProbePrincipalDeparture afterallbasebridgefiles saved,280othercomponents/5sheetdata exact. Liveactualtransitionowner/revision/lambda validbeforeandafter. ExistingTryPrincipalDepartureControl succeeds3.43359375s/7additionaliters39->46within60, force/event1e-6 unchanged, no counterreset/APIchange. StaticworriesNOTblockhere,doNOTapplyplannedtolerance/counterfixunnecessarily. Newprobeunaccepted;rev84/history82 unchanged. Baseface/incoming/outgoing/ops/historyallbits1820,primary1821reusedexact. Verify1825onefreshnativePASS82prefix/all60eq/6forces/3stations/225force/342boundary;force6.24814e-9,event1.14344e-9,unitnorm1+7e-16,forwardeventderivative15.4117529516,steel.887382850906. Probe1826samecompiledbook existingTestRunExactArcTask with82history andprovidedphi/unitdirection, stepref/64=5.756619941092158e-5;fusedR8seed/lambda, bothoriginroundoff0. solved/coreValid5iter1.78515625s,lambda2.4902071020140246 from2.90059152809362,predicted2.87430203935347. NoPrincipalTransition;noNear;rev84unchanged/discarded. Verify1827freshnativePASS all60/6/3/342/originalbudget:weak.0015010905971<=.0017601380680,steel.88600605778,forwardprovidedprojection5.75661994e-5,oldsecantdotpositive,localityratio~.3785. Thisisresolvednextordinarybranchsegment NOTmaterialprogress (steeldeclined.88726->.886),NOTnewcoldcapacity oraccepted83state. Allworkersclosed. NextactualAcceptStepsequenceinprovidedspatialcontrolwithboundedgrowth,thenfullcoldQy/Qx. Wholegoalactive.",
   "late_steel_VBA_archive": {
     "archive_parts": [
       {
@@ -60713,11 +60713,12 @@
     }
   ],
   "next_actions": [
-    "Read principal_dogleg_checkpoint and PrincipalDogleg/Files.json. All1818/1820compilers/macros,1821threeprimarychildren,1823threecoldregressions terminalPASS. No runningworker. Qualifiedlocalcandidate1820book9694B809B197AD8047AEB1BAEB4BD9D7E6D2F908595855C84E8C7D77C9D779B0. Bestintegratedwholecontroller remains1793coldQy76/.335/time240,Qx69tail/.99078 withpeak3.296123507710. Local82/.88726after80/.875stillnotcoldcapacity. Do notrerunoldlocalorprimarycasesunnecessarily.",
-    "Next continueafteractualtwo-sidedprincipaltransition usingexisting TryPrincipalDepartureControl. Do NOT feed event82/81 to ordinary steelprobe: steelcoordinate decreases and TestRunLateSteelProbe/Sequence legitimatelyrequirescurrent>previous. Need sameactualCCoupledPrincipalTransition object andownerrevision; Replay82 alone losesmPrincipalDeparture. BuildprivateGate1824ASDPrincipalDeparture_20261130 from1820 addingonlytesthelper/hooktoexistingTestProbePrincipalBridge AFTER allbasePrincipalBridgeProbe.bin/history/resultfiles saved, beforeEndSub, while transitionobjectstilllocal andAcceptStepoutgoingcompleted. BaselineAPItest first callsTryPrincipalDepartureControl(transition,outgoingLambda,movement,lambdaDirection,projection,coordinate,linearizationField:=probe,linearizationLambda:=probeLambda,maxIterations:=CLng(task(4))) withsame60budget. Storebefore/afterrev,acceptedfield,old/newiterationcounts,time,bool,diagnostics,andprobe/movement/projection/coordinate/lambda outputs onlyifvalid. WritebasebridgefilesBEFORE extraoperation sofailure/timecannoterasealreadyqualifiedpair;alltestsboundedone180scase. No productioncodechangeinfirstdeparturetest. Bothfacesstillneededtolivetwo-sideownerunlessexplicitteststatecontextreconstructionfullyproved; do notforgeowner/revision.",
-    "Auditactual1820TryPrincipalDepartureControl: existingCDPindex0delegateunchanged. ASD FollowPrincipalCoordinate calledwithoutforceAbs/Rel optionalargs andfinalEqNorm/GaugesVerified uses eventtol1e-6. mIterations retainsTryComplete count39afterAcceptStep, so max60 leaves21;baseline1812left0. ResetSolveStateclearsmPrincipalDeparture, so DO NOT callitblindly. Ifactualdeparturefailsforthesereasons, nextisolatedfixcanappendoptionalforceAbsoluteTolerance/forceRelativeTolerance=0 toAPIEND(preserveold/CDPdefaults),passoriginalheaderabs/rel toFollow andfinalactuallambda forcecheck. DefinewhethermaxIterations isadditionalread-onlydeparturebudgetwhennewargsactive;coulduse iterationLimit=mIterations+maxIterations withoutReset, preservingowner/history andcumulativediagnostics, butcontractmustexplicitandboundedwholemacro. Existingproductioncaller CCoupledDeformationContinuation.TryPrincipal... nearline2027passesmaxIterations=mMaxIterations; latermustalsoforwardmAbsTol/mRelTol. No universalphysicaltolerancerelaxation.",
-    "Ifdeparture API succeeds, independentlyverifylinearizationfield at returnedprobeLambda fromexact82acceptedhistory (primaryASD/steel60eq/6forces/3stations/342/material/radius). Verifyunitspatialdirection/projection/forwardeventorientation. ThenfirstactualTryDeformationStep inprovidedspatialdirection atreference/64 withpredictedfield=accepted+increment*unitmovement andlambda=out+increment*lambdaDirection;actualinputcontrolprojection/coordinate+increment. Alloriginalforce/gauge/material/directionchecksandpositiveλ;onlythenAcceptStep/history83. Latercontrolledstepgrowthtosteel.99andpeakverification, notblindtinygapextrapolation. MayneedASD initialglobalfdstep1e-7test iftimedominates (oldNewtonoutfirst1e-6 failed10matricesbefore1e-7recovery); actualdoglegalreadyremovedthatcost so donotoptimizeblindly.",
-    "Need complete forwardlocalthenboundedcoldQy240/Qx300 andfreshprimaryifhistorieschange; shortparity1823alreadyvalidfor1820only. Fullscopeactive ASDthenCDP/all6/allLoadPath/arbitrarygeometry/universalspatialrebar/BsplinesConfig/actualdiagramsResultsCADstatuses/flatNMcracksstability/literatureexperimentsindependentstructuralandsolidcontrols/synchronizedsourcebookdump/separatefullacceptance. NativeUserAuto menuacceptancepending. Goalactivepauseonlynewexplicitrequest. Previousturnclassifiedprogress(realstrategy,primaryandregressionqualification),notwait/no-progress."
+    "Read principal_departure_checkpoint and PrincipalDeparture/Files.json. All1824compiler/onecase,1825native,1826onecase,1827native terminalPASS. No worker running. Candidate1824book0A6E75ED39D6C78D57D93D9821362E702F4EA656642DB2EFF50B3F326E02C2F8 workingmethods same1820;newtestgetter/hook only. Bestintegratedcontroller remains1793 coldQy76/.335/time240,Qx69tail/.99078. Localhistorystill82/rev84;linearizationprobeandnextordinarytrialprimaryvalidbutNEITHERacceptedinsource. Do notcallit83. Do notrepeatoldpairorprimarychecks.",
+    "ExistingAPI TryPrincipalDepartureControl actuallyWORKSafter1820outgoing:39->46iterationswithin60,3.43s,originalevent/force1e-6. Validliveownerbefore/after. ThusDO NOTimplementprevioushypotheticalforce/counterrelaxationorResetSolveState. Newprimary1825confirmsall60eq/6forces/all3stations/342boundaryandunitdirection/eventforward. Initialstaticissueswerepossibilities,notactualblockinthiscase. Testhelper in1824tests/Test... andsrcNewton onlyappendedgetter. Basepairedfield82exact1820;protected280componentsandall167existingNewtonmethods exact.",
+    "Firstnormalstep1826 usesunchangedexistingTestRunExactArcTask withSelectedHistory copied1824PrincipalBridgeHistory.bin (82), ExactArcTask.bin (task8/proj60/seed60/current60/previous60), fscale1,max30. Stage-TestASDPrincipalDepartureStep.py computesnaturalcoordinatefromactualAPI,incrementreference/64,seed current+increment*unitmovement withDecimal100 singlefinalround;predictλ likewise. Cachedorigin/previousprojections actualroundoff0. ParentcurrentlyneedsnoowneronordinaryTryDeformationStep:providednumericcontrolhasexactmodel/history/provenance. ResultExactArcProbe schema24/9, solved/coreValid true,5iter1.785s,λ2.4902071020vslinear2.8743020394. Steeluse.886006 vsoutgoing.887260,soNOTincreasedmaterialprogress. Native1827allforces/gauges/3stations/dense342/currentsteel/concrete/forwardprovided+previousdirections/localityPASS;noNearArc flag. SourceVBAdoesDiscardStepandNoAccept,so donotbuildfictitiousaccepted83claim.",
+    "Nextmakeboundedrealacceptedspatialsequence from82 inprovidedqualifiedcontrol, preferably TestRunPrincipalDepartureSequence appendedonlytestmodule to1824 ratherthanmoreworkingconditionals. ReuseTestCreateMainFixture/TestPreparedFrozenSolver/ReplayAcceptedFields82, readprojection/unitmovement/λdirection/coordinate fromsavedPrincipalDepartureProbe.bin, copyoperatorsandverifyhistorysource. Firstpredictor exactly1826 (alreadyknown); useTryDeformationStep originalabs/rel/max30/conditionHybrid/NoNear, all3materialutil viaTestSpatialMaterialUtilization, positiveλ,actualcontroladvance>0,distance<=3advance, positiveunitdirection/previousincrement. ONLYvalidsolvedpoints solver.AcceptStep thenappendfield/factor andcheckrev+1. Firststateactual83needed. Laterprediction canuseactualtwoordinaryacceptedstates82/83 withpositivephi increment; NOT event81/82steel secant. Keepfixedspatialprojectioninitially toseephysics; maybegrowincrement modestly after2smooth steps, boundedattempts/time/maxsteps, reduceonlyonrealnumericalfail. Endonmaterial.99 orwellloggedbudget/sign/pathfailure;donotdeclareNumFailphysical. Neednotalter diagrams orforcebudgets. AlltestchangesmustTestnames/Russianheaders.",
+    "AcceptedsequenceprimarycanreuseVerify-TestASDWorkingSteel pattern: exactprefix82replay, foreachnewacceptedfield getnet=ResponseTest(field,True) ONCE thenEvaluateNet fromsame net (avoid freshzero-stepresampling), verify60eq/6forces/3stations/steel atALLstates. FinalASD equivalentTotalStrain max compression ishistorycoordinate;onlyonebatch1701GetResponse perprocess avoidsquadraticXML. Existingworkingverifieralreadychecksfinalmaxcompressionforallhistory (confirmmonotonicmodelcontractbeforeusing). Onefreshbounded60/90s child maycover16statescheaply;otherwisechunksonebatchpercontext. Nointerpolatehistory. Do notjustappendbinarycandidateandclaimsourceAcceptStep occurred. Needactualtestsequenceacceptancesandrevisions/proof.",
+    "Afterforwardlocalpathstableandmaterialcriterionconfirmed, integrateboundedgrowth/transitionmechanism inwholecontroller thennewcoldQy240/Qx300; allnewhistoriesprimarycheck. Shortcoldparity1823alreadyvalidforworking1820/1824(testonlysamecore), no repeatforhelperonly. Fullscopeactive ASDthenCDP/all6/allLoadPath/arbitrarygeometry/universalrebar/BsplinesConfig/actualdiagramsResultsCADstatuses/flatNMcracksstability/literatureexperimentsindependentstructuralandsolidcontrols/synchronizedsourcebookdump/separatefullacceptance. NativeUserAuto menuacceptancepending. No mainmerge/productionbookchange yet. Goalactivepauseonlynewexplicitrequest;currentturnprogressrealdepartureandordinaryequilibriumqualified,notwait/no-progress."
   ],
   "old_torsion_dense_boundary_audit": {
     "Hpost1500_test_benchmark_only": true,
@@ -82878,6 +82879,278 @@
     ],
     "terminal": true
   },
+  "principal_departure_archive": {
+    "SHA256": "F99821DE0482FF77E9424311BFC1892B3308204079FF3A8FD0E434B3D41814B6",
+    "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/PrincipalDeparture/Files.json"
+  },
+  "principal_departure_checkpoint": {
+    "accepted_history_still82": true,
+    "all_original_goal_scope_retained": true,
+    "all_own_workers_absent": true,
+    "all_started_workers_terminal": true,
+    "archive_roots": [
+      "Gate1824ASDPrincipalDeparture_20261130",
+      "Verify1825ASDPrincipalDeparture_20261130",
+      "Probe1826ASDPrincipalDepartureStep_20261130",
+      "Verify1827ASDPrincipalDepartureStep_20261130"
+    ],
+    "closures": {
+      "Gate1824ASDPrincipalDeparture_20261130": {
+        "AllOwnExcelAbsent": true,
+        "Completed": [
+          {
+            "Case": "BridgeAfter875",
+            "HarnessFailure": null,
+            "HarnessSeconds": 109.0766929,
+            "Kind": "ExistingPrincipalDepartureSameLiveOwner",
+            "MaximumSeconds": 180,
+            "OwnExcelAbsent": true,
+            "Status": "OK"
+          }
+        ],
+        "NoFullProductAcceptance": true,
+        "Stage": "TERMINAL"
+      },
+      "Probe1826ASDPrincipalDepartureStep_20261130": {
+        "AllOwnExcelAbsent": true,
+        "Completed": [
+          {
+            "Case": "DepartureStep",
+            "HarnessFailure": null,
+            "HarnessSeconds": 16.5823522,
+            "Kind": "FirstSpatialStepAfterVerifiedPrincipalDeparture",
+            "MaximumSeconds": 90,
+            "OwnExcelAbsent": true,
+            "Status": "OK"
+          }
+        ],
+        "NoFullProductAcceptance": true,
+        "Stage": "TERMINAL"
+      },
+      "Verify1825ASDPrincipalDeparture_20261130": {
+        "Stage": "TERMINAL",
+        "exit_code": 0,
+        "has_exited": true,
+        "maximum_seconds": 60,
+        "memory_before_process": {
+          "available_physical_bytes": 14513348608,
+          "commit_headroom_bytes": 10681360384
+        },
+        "pid": 32956,
+        "seconds": 14.779148000001442,
+        "timed_out": false
+      },
+      "Verify1827ASDPrincipalDepartureStep_20261130": {
+        "Stage": "TERMINAL",
+        "exit_code": 0,
+        "has_exited": true,
+        "maximum_seconds": 60,
+        "memory_before_process": {
+          "available_physical_bytes": 14395097088,
+          "commit_headroom_bytes": 10488553472
+        },
+        "pid": 38352,
+        "seconds": 14.46628300001612,
+        "timed_out": false
+      }
+    },
+    "departure_outcome": {
+      "accepted_history82_byte_exact_to_primary_verified1820": true,
+      "actual_live_owner_revision_and_lambda_valid_before_and_after": true,
+      "base_three_fields_all_non_time_values_and_operators_exact": true,
+      "diagnostic": "solved=True; seconds=3.43359375; accepted_revision=84\nBEFORE: owner_matches=True; revision_matches=True; lambda_matches=True\nИтерации: 39; пробы: 583; невязка, МПа: 1.37963251365224E-03; мин. ведущий элемент: 5.05464985614047E-03; гибридных поправок: 8; глобальных касательных: 3; разностных и прочих гибридных проб: 375 | ASD: демпфирование события; точка 44; станция -1; главный индекс 3; исходная норма, МПа 6.17651502630499E-03; ошибка координаты, МПа 9.84807625019585E-07; силовой допуск, МПа 2.04716038317972E-03; допуск события, МПа 0.000001; радиус 9.21059190574745E-04; ближайшая проба 4.33351491931082E-06; положительных lambda 17; внутри радиуса 17; поправка lambda 5.18612523931657E-03; ASD точка 44, станция -1, цель 0 МПа, шаг производных 0.000001, остановка 1, невязка 1.59212069077652E-03 МПа\nAFTER: owner_matches=True; revision_matches=True; lambda_matches=True\nИтерации: 46; пробы: 601; невязка, МПа: 4.7345494195693E-09; мин. ведущий элемент: 3.85807546030574E-03; гибридных поправок: 8; глобальных касательных: 3; разностных и прочих гибридных проб: 375 | ASD: демпфирование события; точка 44; станция -1; главный индекс 3; исходная норма, МПа 6.17651502630499E-03; ошибка координаты, МПа 9.84807625019585E-07; силовой допуск, МПа 2.04716038317972E-03; допуск события, МПа 0.000001; радиус 9.21059190574745E-04; ближайшая проба 4.33351491931082E-06; положительных lambda 17; внутри радиуса 17; поправка lambda 5.18612523931657E-03; ASD точка 44, станция -1, цель 0 МПа, шаг производных 0.000001, остановка 1, невязка 1.59212069077652E-03 МПа",
+      "fields": {
+        "accepted_field_unchanged": 1.0,
+        "actual_iteration_increment": 7.0,
+        "coordinate": -0.028701141702734353,
+        "history_count": 82.0,
+        "iterations_after": 46.0,
+        "iterations_before": 39.0,
+        "lambda_direction": -456.68272370194154,
+        "maximum_iterations": 60.0,
+        "probe_lambda": 2.9008068829199227,
+        "radius": 0.0009210591905747452,
+        "reference_increment": 0.003684236762298981,
+        "revision_after": 84.0,
+        "revision_before": 84.0,
+        "seconds": 3.43359375,
+        "solved": 1.0,
+        "source_lambda": 2.9005915280936203
+      },
+      "new_linearization_field_needs_primary_verification": true,
+      "no_new_accepted_material_state_by_departure": true,
+      "no_new_global_or_cold_capacity_search": true,
+      "numerical_failure_not_physical_failure": true,
+      "prior_primary": "Verify1821ASDPrincipalDogleg_20261130/Native/PrincipalHybridVerification.json",
+      "prior_primary_SHA256": "1E9F6BD56D170AEBA54D1511DAA77006ABD6593CC6ECE82D5111749E409ADC3E",
+      "whole_goal_completed": false
+    },
+    "departure_primary": {
+      "actual_resultants_N_Nmm": [
+        -0.00037329366477933945,
+        -0.006684014049824327,
+        -0.00033267017715843394,
+        -0.009354318452096777,
+        -1.8699118047749153e-05,
+        290080.6880811034
+      ],
+      "all60_equations6forces3stations_dense342_verified": true,
+      "compression_utilization": 0.1590530894966084,
+      "dense_operator_selection": {
+        "boundary_reference_SHA256": "3A4FAB034A2A3EE4FD579D5AD9212C39B0070B079E9B6B22BC2DE3DD243452E3",
+        "boundary_rows_from_reference_only": true,
+        "damage_history_not_interpolated": true,
+        "dense_boundary_points": 342,
+        "dense_concrete_points": 567,
+        "force_points": 225,
+        "merged_SHA256": "EE175B7094ADC8646C63CCACA32AC377C33922393BE82A0F36E79F2436B4ED49",
+        "source_SHA256": "838882D12A9B47FC64A78A0C787E078746855C7E7F5347673D5A3DC1A50CF15D",
+        "source_concrete_points": 289,
+        "source_force_steel_G_and_L_rows_unchanged": true,
+        "steel_points": 20
+      },
+      "direction_metric_norm": 1.0000000000000007,
+      "event_error_MPa": 1.1434395392334595e-09,
+      "event_tolerance_MPa": 1e-06,
+      "exact_accepted_prefix_states": 82,
+      "force_errors_MPa": [
+        6.248139561293442e-09,
+        4.5536491244391186e-14,
+        2.4886244318622645e-09,
+        0.0
+      ],
+      "maximum_force_error_MPa": 6.248139561293442e-09,
+      "native_primary_ASD_and_separate_steel": true,
+      "no_global_or_cold_capacity_search": true,
+      "no_new_accepted_material_state": true,
+      "original_strict_departure_force_and_gauge_tolerance_MPa": 1e-06,
+      "positive_departure_event_derivative": 15.411752951629179,
+      "probe_distance": 7.298722862016106e-06,
+      "probe_lambda": 2.9008068829199227,
+      "projection_on_direction": 1.0,
+      "radius": 0.0009210591905747452,
+      "steel_utilization": 0.8873828509064159,
+      "whole_goal_completed": false
+    },
+    "existing_departure_API_verified_without_working_method_change": true,
+    "first_step": {
+      "actual_control_advance": 5.756619941093763e-05,
+      "can_prepare_transition": 0.0,
+      "coordinate_error": 1.734723475976807e-17,
+      "core_valid": 1.0,
+      "distance": 6.535872033044081e-05,
+      "elapsed": 1.78515625,
+      "force_scale": 1.0,
+      "has_seed": 1.0,
+      "has_transition": 0.0,
+      "iterations": 5.0,
+      "lambda": 2.4902071020140246,
+      "material_use": 0.8860060577797122,
+      "maximum_iterations": 30.0,
+      "origin_coordinate": -0.028701141702734353,
+      "origin_projection_roundoff": 0.0,
+      "previous_projection_roundoff": 0.0,
+      "relative_control_error": 3.013441036108649e-13,
+      "requested_increment": 5.756619941092028e-05,
+      "revision_after": 84.0,
+      "revision_before": 84.0,
+      "signed_advance": 5.858041010191525e-05,
+      "solved": 1.0,
+      "source_probe": 1.0,
+      "target": -0.028643575503323433
+    },
+    "first_step_primary": {
+      "VBA_resultants_difference_MPa": 2.0308963333566995e-10,
+      "actual_control_advance": 5.756619941093416e-05,
+      "actual_resultants_N_Nmm": [
+        -19.0595991770942,
+        -1647.5775999929447,
+        1285.6571626451114,
+        15537.673569114319,
+        58.40490157125528,
+        249000.43136043387
+      ],
+      "compression_utilization": 0.1590530894966084,
+      "distance": 6.535872033044078e-05,
+      "exact_accepted_prefix_states": 82,
+      "force_errors_MPa": [
+        0.0015010905971039323,
+        2.6020852139652106e-14,
+        0.00039476874570507574,
+        4.163336342344337e-13
+      ],
+      "lambda_value": 2.4902071020140246,
+      "locality_ratio": 0.3784554188583246,
+      "maximum_force_error_MPa": 0.0015010905971039323,
+      "no_global_or_cold_capacity_search": true,
+      "no_optional_near_arc_recovery": true,
+      "no_trial_committed_in_source_VBA": true,
+      "original_force_bound_MPa": 0.0017601380680093506,
+      "positive_advance_in_provided_departure_direction": 5.75661994109384e-05,
+      "positive_previous_spatial_secant_dot": 2.53875524225113e-09,
+      "primary_all60_equations6forces3stations_dense342_verified": true,
+      "seed_projection_lambda_and_full_history_provenance_verified": true,
+      "solver_seconds": 1.78515625,
+      "source_history_SHA256": "F8D0F3A348D4F660BD398866039832A2E6E2DC895205C0683638C4CA4915AAB2",
+      "steel_utilization": 0.8860060577797119,
+      "whole_goal_completed": false
+    },
+    "full_Qy_cold_limit_still_open": true,
+    "no_force_tolerance_or_iteration_contract_change": true,
+    "no_new_full_cold_Qy_Qx_search": true,
+    "no_new_material_state_accepted_by_source_VBA": true,
+    "no_production_adoption": true,
+    "public_SHA256": {
+      "workbook/output/RC_Section_NDM.xlsm": "1E6443C2CFDD0058FE5EA559D1D45A8E94CC5199A3ADE69149A06CD4265D8559",
+      "workbook/output/VBA_All_Code.txt": "00A1EA20420C1D01CFADB2CB9C090C1D5FC2F00239109987C0DCD5FBF63827A2"
+    },
+    "source_book_proof": {
+      "actual_components": 282,
+      "all_other_working_code_unchanged": true,
+      "changed_components": [
+        "CCoupledNewtonSolver",
+        "modTestSelectableMaterialCore"
+      ],
+      "functional_tests_not_yet_run": true,
+      "imported_sources_verified": true,
+      "native_dropdown_UI_still_pending": true,
+      "protected_case_only_components": [],
+      "protected_components": 280,
+      "saved_book_sha256": "0A6E75ED39D6C78D57D93D9821362E702F4EA656642DB2EFF50B3F326E02C2F8",
+      "whole_goal_completed": false
+    },
+    "source_preservation": {
+      "all_existing_sheet_values_formulas_dimensions_and_names_preserved": true,
+      "all_working_methods_and280_other_components_preserved": true,
+      "base_bridge_files_saved_before_extra_probe": true,
+      "methods": {
+        "CCoupledNewtonSolver": {
+          "added_test_methods": [
+            "testprincipaldeparturediagnostic"
+          ],
+          "changed_test_methods": [],
+          "unchanged_methods": 167
+        },
+        "modTestSelectableMaterialCore": {
+          "added_test_methods": [
+            "testprobeprincipaldeparture"
+          ],
+          "changed_test_methods": [
+            "testprobeprincipalbridge"
+          ],
+          "unchanged_methods": 20
+        }
+      },
+      "no_departure_force_tolerance_or_iteration_contract_change": true,
+      "no_full_product_acceptance": true,
+      "no_probe_acceptance": true,
+      "protected_case_only_components": [],
+      "same_live_transition_passed_after_real_outgoing_AcceptStep": true,
+      "whole_goal_completed": false,
+      "worksheet_count": 5
+    },
+    "whole_goal_completed": false
+  },
   "principal_dogleg_archive": {
     "SHA256": "CA6F0F8B8F31D40E9BA7B3CEA351E41B917E34212AF15A248A9BCEC1E38E96F9",
     "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/PrincipalDogleg/Files.json"
@@ -84218,16 +84491,16 @@
   "principal_force_budget_live": {
     "do_not_relaunch": true,
     "roots": [
-      "Gate1818ASDPrincipalBroyden_20261130",
-      "Gate1820ASDPrincipalDogleg_20261130",
-      "Verify1821ASDPrincipalDogleg_20261130",
-      "Probe1823ASDPrincipalDoglegParity_20261130"
+      "Gate1824ASDPrincipalDeparture_20261130",
+      "Verify1825ASDPrincipalDeparture_20261130",
+      "Probe1826ASDPrincipalDepartureStep_20261130",
+      "Verify1827ASDPrincipalDepartureStep_20261130"
     ],
     "terminal": true
   },
   "principal_hybrid_primary_live": {
     "do_not_relaunch": true,
-    "root": "Verify1821ASDPrincipalDogleg_20261130",
+    "root": "Verify1827ASDPrincipalDepartureStep_20261130",
     "terminal": true
   },
   "principal_radius_archive": {
@@ -84560,7 +84833,7 @@
   "production_kernel_live": {
     "all_workers_terminal": true,
     "no_production_adoption": true,
-    "phase": "ASD_DOGLEG_PRINCIPAL_PRIMARY_AND_COLD_PARITY_VALID_DEPARTURE_NEXT"
+    "phase": "EXISTING_PRINCIPAL_DEPARTURE_AND_FIRST_SPATIAL_STEP_PRIMARY_VALID_SEQUENCE_NEXT"
   },
   "progress_guard_phase": {
     "bounded_cold_main_T": {
