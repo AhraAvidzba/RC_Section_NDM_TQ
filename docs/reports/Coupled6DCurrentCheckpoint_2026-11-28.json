@@ -30630,7 +30630,7 @@
     "root": "D:/CodexScratch/RC_Section_NDM_TQ/Probe1763ASDCapacityDiagnosticsTimeout_20261130",
     "terminal": true
   },
-  "checkpoint_utc": "2026-11-30T14:05:58.665561+00:00",
+  "checkpoint_utc": "2026-11-30T14:50:15.731158+00:00",
   "clean_kernel_parity_archive": {
     "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/CleanParity/Files.json",
     "manifest_SHA256": "12972EBFAA4315486585D92950F3D160FAD9432AC5E60A18E75B77E744A87D6B",
@@ -69688,13 +69688,11 @@
     }
   ],
   "next_actions": [
-    "NEW user request: prepare a separate usable test workbook with current selected working code, one filled section/material fixture and one torsional or NMT combination. User must only press ordinary Calculate and AutoCAD export; include strain/displacement/warping visualisation, verify actual saved/reopened workbook and native CAD. Testbook on D; preserve production main book. Latest user permits either T or NMT. Prioritize this deliverable now; then continue original solver objective.",
-    "User revoked pause request on2026-11-30. Do not pause again without a new explicit request. All1868..1872 work terminal and archived; revalidate host goal status separately. This journal does not resume or pause the host. Entire original objective retained and incomplete.",
-    "Keep selected1857 private base, bookSHA6AAF5DFD89B75B2EBB747B7960CE6AB3ACF02C03B1981A397976C3C1653C1458. Experiments1860scale1 and1865unconditional original acceptance remain rejected. Do not copy isolated private classes into production src. No new full Qx1871phase.",
-    "Read delayed_arc_acceptance_checkpoint and reportCoupled6DDelayedArcAcceptance_2026-11-30.md. 1868 reconstructed actual trust merit: earliest valid candidates are downhill by19.971/18.159%, so uphill-trial explanation is contradicted for these two tasks. 1869 retains first half original30iteration budget strict; realhybridsteps+ordinaryoffset+first-radius-restart counted; normal/restore/error cleanup. Only2methods3fields changed;170othermethods281components5sheets preserved. Wholetext verifier initial mismatch only2trailingblanklines, exactdiffsaved; onlytrailingnewlines excluded on repeat.",
-    "Eight1869cases passed: original-recovery FirstLate21iter7.590s, LastLate15iter4.852s versus30/9.480 and30/10.406; Easy samefield1iter. Disabled recovery and strict recheck unsolved with same acceptedrevision, no tolerance leak. Native1870 independently replays exact32/53prefix and both returned fields60eq6forces3stations342boundary PASS. Three short cold histories/status/comments/fields/materials/operators byteexact excepttime3.551/8.250/30.668s; macro time not whole штатный Results flow.",
-    "Full1871 cold Qy240 and returned-history primary1872 outcomes are authoritative in delayed_arc_acceptance_checkpoint; local speed is insufficient for adoption. Use actual steel/material utilization and physical termination, not count of states. Next analysis should locate first changed accepted state versus1858 and distinguish residual-size tolerance from correction/trajectory sensitivity; do not repeat broad tolerance relaxation or infer failure from NumFail/time/step minimum. Allphysicalcaps unchanged, steelproximity.99..1 requires actual equilibrium and peak check.",
-    "OriginalscopeASDthenCDP/all6/allLoadPaths/arbitrarysections/universalspatialrebar/BsplinesConfig/actualmaterialdiagramsResultsCADstatuses/preserveflatNMcracksstability/literatureexperimentsindependentstructuralandsolidverification/synchronizedsrcbuildmainbookdump/separatelyauthorizedfullacceptance remains. UserAuto native dropdown verification pending; ASD/CDP dropdown userconfirmed. No agents without newexplicitdelegation. Allnumerical/compiler/nativeprocesses sequential, RAM>=6500MiB/commit>=8.5GiB/Dfree>=4GiB guards. Main merge only useragreement; public book/dump unchanged."
+    "User demo request COMPLETED: D:/CodexScratch/RC_Section_NDM_TQ/UserDemo1881_NMT_20261130/Ready/RC_Section_NDM_NMT_Demo.xlsm, oneNMT/ASD300x500/4phi20/closed8A240s150, source1857ALL282components preserved plus one testpreparer283total. WholeVBA dump and README inReady; two actual DWGs inCAD. Initialwholemacro8.64s, actualcoldrepeat11.25390625s. DirectandcapacityOK. Nativefinalsave/read-onlyreopen passed, formula steelalias live/cachevalid, currentprofileWarping andopensCalcbuttons, allsourcecodeverifiedfromfinalfile/noexternallinks. NOT production adoption or wholeoriginalobjectivecompletion.",
+    "Independent saved-display integration N/Mx/My/T/Qx/Qy PASSED: maxrelative nonzero-component discrepancy1.6224369005percent; residualQ approximately0.000522N. This is mesh-centre graphical stress integration, NOT original force-quadrature/60-equation verification. SourcefinalbookSHA96BEA504CEE73F74BF8B7A3D85FE4B95AADD4ABDA6F9AB9B2BDD22069FCA233D pinned in existing UserNMTDemo archive. Script tools/diagnostics/Check-UserNMTDemoFields.py and JSON in Git.",
+    "Real CAD two exports each244solids+245regions, scale175mm, isometricview saved, headerAC1027 chosen byAutoCADSaveAscompatibledefault. CADfinalretryreusedEXACTpreparedsourceSHA afterpriorcoldsuccessNative/Attempt6; no new NDS search claimed for .017s CAD-only preparation. Final book caches updated separately with worksheetCalculate, no new nonlinear solve. Native menus/pixel view notobserved; Strain/Warping nativeValidation.Value true. AllownExcel/CAD processes absent, userdrawings notaltered. RawfailedpreparationandCOM/verifieroutcomesarchived. Mainbookdump unchanged.",
+    "Resume original solver objective after user demo delivery. Keep1857 selected private base;1860/1865/1869 rejected. Cold1871 delayedhalf-budget result44states steel.047745 vsselected1858.335367746 andcommonprefix24, samepeak3.3958427682, timeout240; allreturned44 primary1872PASS. Half-budget gate still changes path before intended hardstate33 despite earlier maxstrictsuccess13 claim; locate first actual divergent state and caller budget/counters before more heuristics. Distinguish force residual tolerance from correction/trajectory sensitivity. No new fullQx this phase.",
+    "OriginalscopeASDthenCDP/all6/allLoadPaths/arbitrarysections/universalspatialrebar/BsplinesConfig/actualmaterialdiagramsResultsCADstatuses/preserveflatNMcracksstability/literatureexperimentsindependentstructuralandsolidverification/synchronizedsrcbuildmainbookdump/separatelyauthorizedfullacceptance retained. Full Qy materialcompletion stillnotconfirmed; NumFail/time/stepminimumNOTphysicalfailure. No newpause untiluserexplicitlyrequests; hoststatuslastobservedpaused and updater cannotresume. Noagentswithoutnewexplicitdelegation. Sequentialnumerics/compile/nativeguardRAM6500MiB,commit8.5GiB,Dfree4GiB. Mainmergeonlyagreement."
   ],
   "old_torsion_dense_boundary_audit": {
     "Hpost1500_test_benchmark_only": true,
@@ -108593,6 +108591,269 @@
     },
     "selected_numerical_reference_runtime": "Runtime1452ASDEarlyShearTrust_20261129",
     "whole_goal_completed": false
+  },
+  "user_demo_archive": {
+    "SHA256": "866D4AAF265D58373A727A10EB80418C59C6EEEF8ED283723AEFB0E368A137ED",
+    "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/UserNMTDemo/Files.json"
+  },
+  "user_demo_checkpoint": {
+    "CAD_counts": [
+      {
+        "quantity": "Strain",
+        "regions": 245,
+        "seconds": 3.2112998999999998,
+        "solids": 244
+      },
+      {
+        "quantity": "Warping",
+        "regions": 245,
+        "seconds": 3.754278,
+        "solids": 244
+      }
+    ],
+    "actual_components": 283,
+    "all282_existing_working_components_preserved": true,
+    "all_started_workers_terminal": true,
+    "archive_roots": [
+      "UserDemo1880_NMT_20261130",
+      "UserDemo1881_NMT_20261130"
+    ],
+    "final_native_verification": {
+      "BeforeSHA256": "4A70188743F05C33937F505C489DDA645B7A76B460EF1E99A05C879C8F73C443",
+      "CapacityStatus": "OK",
+      "DefaultQuantity": "Warping",
+      "DirectStatus": "OK",
+      "ExactlyOneCombination": true,
+      "FinalNativeSaveAndReadOnlyReopen": true,
+      "FinalSHA256": "96BEA504CEE73F74BF8B7A3D85FE4B95AADD4ABDA6F9AB9B2BDD22069FCA233D",
+      "NoNewNonlinearSolve": true,
+      "OpensOn": "Расчет",
+      "PID": 19664,
+      "Passed": true,
+      "StartTicksUTC": "639316465221952920",
+      "SteelAliases": [
+        {
+          "Cell": "$J$136",
+          "Fill": 16777215,
+          "Formula": "=$J$21",
+          "Value": 200000
+        },
+        {
+          "Cell": "$K$136",
+          "Fill": 16777215,
+          "Formula": "=$J$19",
+          "Value": 400
+        },
+        {
+          "Cell": "$L$136",
+          "Fill": 16777215,
+          "Formula": "=$I$19",
+          "Value": 350
+        },
+        {
+          "Cell": "$M$136",
+          "Fill": 16777215,
+          "Formula": "=$J$22",
+          "Value": 0.025
+        },
+        {
+          "Cell": "$N$136",
+          "Fill": 16777215,
+          "Formula": "=$I$22",
+          "Value": 0.018
+        }
+      ],
+      "ValidationNativeDropdownMenuNotObserved": true,
+      "ValidationValuesAccepted": {
+        "Strain": true,
+        "Warping": true
+      },
+      "Workbook": "D:\\CodexScratch\\RC_Section_NDM_TQ\\UserDemo1881_NMT_20261130\\Ready\\RC_Section_NDM_NMT_Demo.xlsm"
+    },
+    "full_acceptance_not_run": true,
+    "initial_calculation_seconds": 8.64,
+    "native_dropdown_menu_not_visually_verified": true,
+    "no_external_workbook_links": true,
+    "no_new_goal_pause": true,
+    "no_production_adoption": true,
+    "no_runtime_Python_or_OpenSees_dependency": true,
+    "outputs": {
+      "CAD/NMT_Strain.dwg": {
+        "SHA256": "D98558827178BCDF536B0BE78934ECEAA656737F345FC75EB7D3E89DDECB7F75",
+        "bytes": 319562,
+        "path": "D:\\CodexScratch\\RC_Section_NDM_TQ\\UserDemo1881_NMT_20261130\\CAD\\NMT_Strain.dwg"
+      },
+      "CAD/NMT_Warping.dwg": {
+        "SHA256": "6B058677698B6906F9219850364E46D8D570C0A8CFCF68279611FF9588479F0C",
+        "bytes": 333648,
+        "path": "D:\\CodexScratch\\RC_Section_NDM_TQ\\UserDemo1881_NMT_20261130\\CAD\\NMT_Warping.dwg"
+      },
+      "Ready/RC_Section_NDM_NMT_Demo.xlsm": {
+        "SHA256": "96BEA504CEE73F74BF8B7A3D85FE4B95AADD4ABDA6F9AB9B2BDD22069FCA233D",
+        "bytes": 15723536,
+        "path": "D:\\CodexScratch\\RC_Section_NDM_TQ\\UserDemo1881_NMT_20261130\\Ready\\RC_Section_NDM_NMT_Demo.xlsm"
+      },
+      "Ready/README.txt": {
+        "SHA256": "7108063184408CE1A89C1174E159D2DDFDE69EF5362F622D84D0DFFB8C574487",
+        "bytes": 3328,
+        "path": "D:\\CodexScratch\\RC_Section_NDM_TQ\\UserDemo1881_NMT_20261130\\Ready\\README.txt"
+      },
+      "Ready/VBA_All_Code.txt": {
+        "SHA256": "2CBF96479F8762583AA8951D262E8F1D3FBF01DCAD90E8E95C5E31DB5D005673",
+        "bytes": 12306537,
+        "path": "D:\\CodexScratch\\RC_Section_NDM_TQ\\UserDemo1881_NMT_20261130\\Ready\\VBA_All_Code.txt"
+      }
+    },
+    "public_SHA256_unchanged": {
+      "workbook/output/RC_Section_NDM.xlsm": "1E6443C2CFDD0058FE5EA559D1D45A8E94CC5199A3ADE69149A06CD4265D8559",
+      "workbook/output/VBA_All_Code.txt": "00A1EA20420C1D01CFADB2CB9C090C1D5FC2F00239109987C0DCD5FBF63827A2"
+    },
+    "real_CAD_verification": {
+      "ButtonBindings": [
+        {
+          "Action": "RunSectionCalculation",
+          "Name": "btnRunSectionCalculation"
+        },
+        {
+          "Action": "FormSection",
+          "Name": "btnImportGeometryFromAutoCAD"
+        },
+        {
+          "Action": "ClearAutoCADDrawing",
+          "Name": "btnClearAutoCADDrawing"
+        },
+        {
+          "Action": "ExportSectionStressToAutoCAD",
+          "Name": "btnExportStressToAutoCAD"
+        },
+        {
+          "Action": "UpdateSectionPlot",
+          "Name": "btnUpdateSectionPlot"
+        }
+      ],
+      "CAD": [
+        {
+          "Added": 742,
+          "Drawing": "D:\\CodexScratch\\RC_Section_NDM_TQ\\UserDemo1881_NMT_20261130\\CAD\\NMT_Strain.dwg",
+          "ExportSeconds": 3.2112998999999998,
+          "Quantity": "Strain",
+          "Regions": 245,
+          "Saved": true,
+          "Solids": 244,
+          "ZMax": 99.47291437170027,
+          "ZMin": -175
+        },
+        {
+          "Added": 742,
+          "Drawing": "D:\\CodexScratch\\RC_Section_NDM_TQ\\UserDemo1881_NMT_20261130\\CAD\\NMT_Warping.dwg",
+          "ExportSeconds": 3.754278,
+          "Quantity": "Warping",
+          "Regions": 245,
+          "Saved": true,
+          "Solids": 244,
+          "ZMax": 174.99996331528104,
+          "ZMin": -175
+        }
+      ],
+      "CADPID": 28712,
+      "CADStartTicksUTC": "639316463304208819",
+      "CalculationSeconds": 0.0174145,
+      "CapacityStatus": "OK",
+      "DeliveredWorkbook": "D:\\CodexScratch\\RC_Section_NDM_TQ\\UserDemo1881_NMT_20261130\\Ready\\RC_Section_NDM_NMT_Demo.xlsm",
+      "DirectStatus": "OK",
+      "ElementFields": {
+        "Address": "$BG$156:$BO$644",
+        "Columns": 9,
+        "Rows": 489
+      },
+      "FullDisplacedBeamNotProduced": true,
+      "IndependentOwnedCADProcess": true,
+      "MaximumSavedWarpingMm": 0.5513784472311408,
+      "NativeSavedReopen": true,
+      "NativeSavedReopenAndColdRecalculation": false,
+      "OriginalCADDocumentRestored": "",
+      "Passed": true,
+      "PriorColdRecalculation": "Native/Attempt6",
+      "SourceSHA256": "DBEECC57E909621BB0FF07435332EEA6981B86D17726F28C98226C16E430C117",
+      "SourceUnchanged": true,
+      "SpatialFields": {
+        "Address": "$DW$156:$EF$644",
+        "Columns": 10,
+        "Rows": 489
+      },
+      "StrainIsScaledExtrusion": true,
+      "Summary": {
+        "Address": "$A$1:$AG$13",
+        "Columns": 33,
+        "Rows": 13
+      },
+      "UserDrawingsUnmodified": true,
+      "WarpingIsLongitudinalDisplacementMm": true
+    },
+    "repeated_cold_calculation_seconds": 11.25390625,
+    "selected_parent": "Gate1857ASDPrincipalController_20261130",
+    "standalone_demo_task_completed": true,
+    "whole_goal_completed": false,
+    "whole_original_goal_completed": false
+  },
+  "user_demo_independent_display_check": {
+    "SHA256": "40747E77E3C744870F3EAD1222A66AC16A98CBE539E5137E4BA33E3804F7EA1E",
+    "report": "docs/reports/Coupled6DUserNMTDemoIndependent_2026-11-30.json",
+    "result": {
+      "component_order": [
+        "N",
+        "Mx",
+        "My",
+        "T",
+        "Qx",
+        "Qy"
+      ],
+      "concrete_area_mm2": 150000.0,
+      "concrete_centroid_mm": [
+        150.0,
+        250.0
+      ],
+      "concrete_elements": 240,
+      "differences_N_Nmm": [
+        -1086.2216944435495,
+        405609.22512932867,
+        41260.05512456689,
+        18401.055174884386,
+        -1.3980153339587797e-05,
+        -0.0005215092014448919
+      ],
+      "displayed_strength_state_integral_check_passed": true,
+      "expected_N_Nmm": [
+        -100000.0,
+        25000000.0,
+        5000000.0,
+        2000000.0,
+        0.0,
+        0.0
+      ],
+      "full60_equation_verification_not_claimed": true,
+      "graphical_center_sample_not_original_force_quadrature": true,
+      "integrated_N_Nmm": [
+        -101086.22169444355,
+        25405609.22512933,
+        5041260.055124567,
+        2018401.0551748844,
+        -1.3980153339587797e-05,
+        -0.0005215092014448919
+      ],
+      "longitudinal_bars": 4,
+      "relative_errors": [
+        0.010862216944435494,
+        0.016224369005173146,
+        0.008252011024913379,
+        0.009200527587442194,
+        null,
+        null
+      ],
+      "source": "Saved Excel element geometry, normal stress and two shear stress components; no solver or Excel API called",
+      "source_SHA256": "96BEA504CEE73F74BF8B7A3D85FE4B95AADD4ABDA6F9AB9B2BDD22069FCA233D",
+      "source_workbook": "D:\\CodexScratch\\RC_Section_NDM_TQ\\UserDemo1881_NMT_20261130\\Ready\\RC_Section_NDM_NMT_Demo.xlsm"
+    }
   },
   "user_material_boundary_contract": {
     "admissible_utilization_maximum": 1.0,

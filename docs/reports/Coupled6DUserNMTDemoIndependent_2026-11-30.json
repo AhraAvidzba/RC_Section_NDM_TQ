@@ -1,0 +1,55 @@
+{
+  "component_order": [
+    "N",
+    "Mx",
+    "My",
+    "T",
+    "Qx",
+    "Qy"
+  ],
+  "concrete_area_mm2": 150000.0,
+  "concrete_centroid_mm": [
+    150.0,
+    250.0
+  ],
+  "concrete_elements": 240,
+  "differences_N_Nmm": [
+    -1086.2216944435495,
+    405609.22512932867,
+    41260.05512456689,
+    18401.055174884386,
+    -1.3980153339587797e-05,
+    -0.0005215092014448919
+  ],
+  "displayed_strength_state_integral_check_passed": true,
+  "expected_N_Nmm": [
+    -100000.0,
+    25000000.0,
+    5000000.0,
+    2000000.0,
+    0.0,
+    0.0
+  ],
+  "full60_equation_verification_not_claimed": true,
+  "graphical_center_sample_not_original_force_quadrature": true,
+  "integrated_N_Nmm": [
+    -101086.22169444355,
+    25405609.22512933,
+    5041260.055124567,
+    2018401.0551748844,
+    -1.3980153339587797e-05,
+    -0.0005215092014448919
+  ],
+  "longitudinal_bars": 4,
+  "relative_errors": [
+    0.010862216944435494,
+    0.016224369005173146,
+    0.008252011024913379,
+    0.009200527587442194,
+    null,
+    null
+  ],
+  "source": "Saved Excel element geometry, normal stress and two shear stress components; no solver or Excel API called",
+  "source_SHA256": "96BEA504CEE73F74BF8B7A3D85FE4B95AADD4ABDA6F9AB9B2BDD22069FCA233D",
+  "source_workbook": "D:\\CodexScratch\\RC_Section_NDM_TQ\\UserDemo1881_NMT_20261130\\Ready\\RC_Section_NDM_NMT_Demo.xlsm"
+}
