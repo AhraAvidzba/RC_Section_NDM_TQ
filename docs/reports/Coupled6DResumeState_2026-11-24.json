@@ -40330,7 +40330,7 @@
     "root": "D:/CodexScratch/RC_Section_NDM_TQ/Probe1763ASDCapacityDiagnosticsTimeout_20261130",
     "terminal": true
   },
-  "checkpoint_utc": "2026-11-30T01:37:51.858706+00:00",
+  "checkpoint_utc": "2026-11-30T02:20:34.776342+00:00",
   "clean_ASD_promotion_plan": {
     "classes": [
       "CCoupledSectionAnalysis",
@@ -68816,7 +68816,7 @@
     },
     "whole_goal_completed": false
   },
-  "last_checkpoint_outcome": "Gate1803private282bookSHA08D4C66BCE18C0A1822FE37165F7A64152149C07B7196AF604BA7DC8A2C3F1BB appends sequenceonly;281others/5sheetdata exact. Coarse50->75only50;Gradual50/62.5/75/87.5fouraccepted then99fail;Fine1805samebook first4byteexactthen93.75fail. Verify1804 4uniqueprimaryworkers allnewfields60eq/6forces/3stations/342boundary PASS,exact immutabletaskreuse. Steelend.8750000000002309,comp.155124784646422,lambda2.8552325647296266;4successfulsolversteps3.05957s. ThisisextensionfromcoldQy76/.33537,notnewcoldcapacity. Gate1806bookSHAA03A4ACD6BF101FF775D81D8219772DE8E25403F2B470CD2F3A87308287AD1F1 adds latebridge testonly/all3stationgates,281workingcomponents preserved3caseonly,5sheets. Has/Can true butincomingfailed16iter,0newstates;rev82/history80byteexactops/materials,primary1804reused. Diagnosticfacepoint44side-1principal3,radius.0009210591906,nearest.0009210734502,inside0,norm.0208499. ActualcodePRINCIPAL_EVENT_TOLERANCE1e-6 (NOT1e-12),radiusfactor.25;FollowPrincipalCoordinate andPublishPrincipalCandidate alsoimposeeventtoleranceonGLOBALFORCES/gauges vsoriginalbudget.00200349 atstate80. Nextseparateforce/eventtolsinprivateASDbranchwhilekeepingevent1e-6,forceoriginal/radius.25first;investigate radiusseparatelyifneeded. Allworkersclosed;no1807started;wholegoalactive.",
+  "last_checkpoint_outcome": "Gate1808 separates principal event1e-6MPa from ORIGINAL force/gauge budget, CDP delegate unchanged, 3Newtonmethods only/164others/281components/5sheetdata preserved;30iterations no incoming. Gate1810 testbudget60only/281others preserved;56iterations stagnation at force.0021932458 vs.0020467535(original), event1.7647e-7 achieved,17/17trials inside radius. Gate1812 reuses existing generic nonlinear CCoupledConstraintEquations/CCoupledMaterialConstraint/CCoupledHybridSolver only after ASD Newton stagnation in remaining SAME60budget;2Newtonmethods changed/165others/281components/5sheets preserved, no new API/classes/methods. CDP index0 direct delegate unchanged; factory uses actual index (0CDP or1..3ASD). ASD final actuallambda force/gauge/event/radius rechecked. SavedbookSHA341260AEA326E702867497EF088C7BCFB1EB31C0BA0D1E261E6ACF3B36C271C4. BOTH sides prepared+accepted,80prefix->82states rev82->84. Incominglambda2.92013030814493/steel.888338444451,57iter36.6543s,1hybridstep1matrix;Outgoinglambda2.900591646520894/steel.887260139563,60iter82.6777s,15hybridsteps15matrices. Peak3.3958427682unchanged;localcold153.85s NOTfullcoldQycapacity. Primary1813/1815 singlecontext3fields both90stimeout;1815reachedoutgoing, preservednegative. Fixed verifier orchestration1817 three sequential ownprocesses each~14.5s, samechecks/inputs/physicalmodel, all3fields primaryPASS: face+incoming from80, outgoing from80+incoming,60eq/6forces/3stations/225force/342boundary, actualeffective principal event/gradients/radius/materials. NativeMaterialCoordinateQueries11.6s perchild dominate; avoid3*1701GetResponse accumulatedXMLinoneprocess. No production adoption/coldmain rerun. Allworkersreaped;wholegoalactive.",
   "last_goal_turn_classification": "progress",
   "last_verified_working_cold_lower": 1.109225820167928,
   "last_working_cold_status": "DirectOK/CapacityNumFail;682 predates hybrid88fix; not new ultimate",
@@ -112206,11 +112206,11 @@
   },
   "next_action": "Mx/My initial comparison15e4059 followed by exact frozen/cold budget study:1194 direct61 trust with FD strain1e-8 and local60 budget finds admissible forward root from raw captured field, no externalsolutionseed,24.289s; all nativegates+advance+steel/C limits verified. BUT cold1195 Case02(capacitybudget30)82states286.961s NumFail, correctedCase12(capacityinput60)80states378.414s NumFail; same maxlambda1.0862371835083255, last epsilon0.00632626 for60 vs.00650011 for30. First test had raised analysis.Initialize NDS limit only; separate CapacitySettings.bin fourth entry audited30->60 forCase12. N/My cold controls nativeverified; Myhistorybyteexact1186, Nphysicalbracketsoverlap. No new numerical variant promoted; acceptedprivate1186, publicbook/source/dump unchanged. Original mappedtrust60stillstalls and analyticbranch1196didnotimprove, donotrepeatblindly. Next inspect numerical precision of the true tangent at spectraltransition and first Newton corrections. Native centralJ atstrain1e-9 differs scaledFrobenius2.77e-5 and up6.12%inacolumn; with condition1.58e10 recordedNewtondirection has nativeJlinear defect8.29e-6 vsown7.4e-11. Need localize strain/stress tensor reconstruction and branch selection, not further increasebudgets. Existing modCoupledConcreteTensor has trig roots plusStablePrincipal Jacobi fallback nearrepeatedroots; inspect actual private component before new precisionexperiment; do not assume missingJacobi or derivative uniqueness on nonsmoothpoint. Native13state committed-vs-newzero changes occurbefore/afteryield inbothaxes, no evidence ofVBA-onlytransferbug; do notsubstitutecommittedstress orrestorezero-stepconstitutivebypass. Preservematerialsforcause; workingsteelcontractConfig/oraux<=1% byeachgrade/sign stillpending; horizontalplateaustudydeferred. Full pureVBA sixforce originalscope,reverseMx/T,Q/NMTQ/CDP,source-build-book-dump sync,physical/normative/experimental/mesh/performance/nativeExcelacceptance remains active.",
   "next_actions": [
-    "Read late_steel_sequence_checkpoint and LateSteelSequence/Files.json. All1803compiler/2cases,1805Fine,1804fouruniqueprimaryworkers,1806compiler/onebridge case terminal. No reruns. Sourceworkingbest1793stillcoldQy76/.335/time240,Qx69tailmaterialendconfirmed;extended80historyfrom1803/1805 reaches87.5%steel in3.06s successfulsteps andisfullyprimaryvalid. ItdoesNOTreplacecoldQyresult. Latebridge1806NoNewStates;Source80samefine/primary1804. Reserved1807wasNOTstarted.",
-    "Next actualmathhypothesis: separate event-coordinate tolerance from globalforce/gauge budget in ASD principaltransition. Inspectfreshactual1806CCoupledNewtonSolverCFB (same1793logiccaseonly). PRINCIPAL_EVENT_TOLERANCE=.000001MPa,PRINCIPAL_EVENT_RADIUS=.25previousspacing. FollowPrincipalCoordinate usesbaseNorm=max(EquilibriumNorm,abs(value-target))<=eventTolerance ANDGaugesVerified(eventTolerance),trialacceptsame;PublishPrincipalCandidate againchecksforces/gauges<=eventTolerance. Calleroriginalforcebudget~.002003488 at80 soeventforces2000xstricter. Keepmaterialeventaccuracy/gap/physicallimits,onlyalloworiginalcallerforcebudgetseparately. Do NOTrelaxphysicaldiagramlimits orallcontrolsblindly.",
-    "CreateGate1808ASDPrincipalForceBudget_20261130 from1806 (do notmodifyqualifiedparent). PrivateFollowPrincipalCoordinate canaccept optionalforceAbsoluteTolerance/forceRelativeTolerance atEND,passboth fromTryPrepare/TryComplete on6ASDcalls;CDPbranch0 delegatesFollowYieldEventCoordinate unchanged. Atcurrent/triallambda deriveforceTolviaEquilibriumToleranceafterSetControlledLoad (sameoriginalconfig);useforce/gaugebudgetseparatelyfromeventTol,normalizedmaxmerit=max(forceNorm/forceTol,eventError/eventTol) fordamping,butkeepphysicalbaseNormMPa diagnosticseparate. PublishPrincipalCandidate callsneedcallerforcebudget atactualtriallambda (existingPrincipalCandidateTolerance computesabs+rel*max(baseEq+lambda*dirEq)) instead eventTol. No publicAPI/settings/materialchange. Testonlylatebridgecase180s withradius.25unchanged first;expectedworkingmethodsTryPrepare/TryComplete/Follow only(plusPublishifrenamingparamnotnecessary),allothers exact;eventtol1e-6 retained. NeedcarefulSourceProof/methoddiff/sourceSheetcheckbeforecase.",
-    "Ifseparateforcebudgetstillfailsatlocalradius, consider a secondisolatedradius.5testbasedonactualinside0/nearestvsradius,notmultiplechangesatonce. Existingradius.25alsoinNearestPrincipalStation selection bound;do notassume4or8. Ifincoming/outgoingaccepted,newprimaryVerify1807or1809 onlyafter exacthistory+fields+ops/contracts;all60/6/3/342/material/eventlocation. Ifnoneacceptedpreservenegative andvalid80base reuse onlyafterbitexact. Existing TryPrincipalDepartureControl aftereventcanprovideproperorientation;do notextrapolatetinyincoming/outgoinggap blindly. IndependentTRF nextifneeded: existingNative-TestASDForceContext.py TestNativeJacobian, Frozen-TestASDVariablePointContext, Solve-TestASDFrozenAnalyticTrust.py (oldfixture sizes needexactadapt),no freshphysicslibrary claim.",
-    "BeforeadoptingworkingfixneedshortNMTUser25/Auto/fastQyparitythenboundedcoldQy240/Qx300 andnewprimaryforchangedhistories. FullscopepreservedASDthenCDP/all6/allLoadPath/arbitrarygeometry/universalrebar/Bsplines/UI/diagrams/Results/CAD/flatregression/experiments/independentcontrols/synchronizeddelivery/separatefullacceptance. NativeUser/Auto menucheckstillpending. Goalactive;pauseonlyuponnewexplicitrequest."
+    "Read principal_force_budget_checkpoint and PrincipalForceBudget/Files.json. All1808/1810/1812 compilers and onecase each terminal; native1813/1815 timedout90s, native1817 three sequential14.5s children allPASS. No numerical worker remains. Best qualified whole controller remains1793: coldQy76/.33537/time240, Qx69tail/.99078 and returnedcapacity3.296123507710. Local selected80/.875history now crosses actual point44side-1principal3 event to82/.88726; this is NOTcoldfullcapacity.",
+    "Current private candidate Gate1812ASDPrincipalHybrid_20261130 actualbookSHA341260AEA326E702867497EF088C7BCFB1EB31C0BA0D1E261E6ACF3B36C271C4, based1810. Eventforce separation1808 changesTryPrepare/TryComplete/FollowPrincipalCoordinate;1812 adds only read-only nonlinear reserve in FollowPrincipalCoordinate after actual dampingstagnation, with originalforceAbsolute/Relative args andremaining>=2. It calls existingFollowYieldEventCoordinate withforceTolerance then independentlychecks actuallambda dynamicforce/gauges andeventtol/radius/positive. FollowYieldEventCoordinate generalized hardcodedfactoryprincipal0->station.principalIndex (CDP0 identical) anddiagnosticlabel. Root1e-7 stricter thanASDevent1e-6; nohistorycommitinside. Both sides now primaryvalid; donotweakenforce/materiallimit orradius.",
+    "Next bounded engineering question is cost and forward continuation after82. Incoming36.65s(onehybridstep) outgoing82.68s(15hybridsteps/15freshJac matrices/1969hybridevals). ExistingFollowYieldEventCoordinate passesfreshJacobian:=True andcompleteNewtonLineSearch:=True to existingMINPACKhybrid. A separate ASD-only trial of existing Broyden updates (freshJacobian:=(station.principalIndex=0)) preserves CDP True, allfinalforce/event/gauge/radius checks and60budget; may reduce15globalJac costs butmusttestsame80history/both sides andprimarynewfields, noassertedbenefit. Do notchange radius orphysical tolerance simultaneously. Alternatively inspectrepeatedhybridattempts or pass properTryPrincipalDepartureControl afterverifiedoutgoing, rather than blindly secant overtiny eventgap. Needstillreachmaterial.99 and provepeak. Probe helperCurrentlysequencefixtures expect76input; adaptgeneric testprefix/count explicitlyifusing82, do notfakesource76 or reuseconstantoldorigin.",
+    "Primaryverifier Verify-TestPrincipalHybrid.py now supports --output and3sequential --worker --field face/incoming/outgoing. Eachreplays80exact;outgoing additionallycommitsactualincoming once. 1813initial90singlecontext/1815instrumented90bothtimeouts preserved;1817splitallPASS43.66s. NativeGetResponse1701coordinatequeries11.6sperchild growsserviceXMLovermultiplefields;avoidrepeatingall3inonecontext. ParentchecksRAM>=6500MiB/commit>=8.5GiBbeforeeachworker. Eventboundaryindependentusesnativeacceptedstress andnativeTe/Ts/Tq/Ce/Cs/Cq +TestASDClosedVectorKernel.EffectiveFromNominalTest(cdf0), tensor eigval descending3-index, gradientop/E compared;faceeventerror2.74e-10,incoming1.16e-10,outgoing2.94e-7 <=1e-6. Originalweakerrors.000000203/.00197909/.00137999 within actualoriginalbudgets; no globalcapacitysearch claim.",
+    "Beforecontrolleradoption run short NMTUser25/Auto/fastQy parity, then boundedcoldQy240/Qx300 andfreshprimaryifhistorieschange. Needintegratedcoldcompletionnotjustlocalextension. Fullscopeactive ASDthenCDP/all6/allLoadPath/arbitrarygeometry/universalrebar/Bsplines/Config/diagrams/Results/CAD/statuses/flatNMcracksstability/primaryliterature/experiments/independentstructuralsolidcontrols/synchronizedsourcebookdumpandseparatefullacceptance. NativeUser/Auto dropdownactualmenuselectionstillpending; donotannouncepassed. Mainproductionbook/dump pinsunchanged. Goalactive, pauseonlynewexplicitrequest."
   ],
   "next_solver_integration": {
     "action": "Try original saved projection/target from auxiliary root only as initialField, on unchanged accepted history; keep same material and final physical/force/gauge checks.",
@@ -134704,6 +134704,593 @@
     ],
     "terminal": true
   },
+  "principal_force_budget_archive": {
+    "SHA256": "2B035DA03DF89EDA05A6550DE7417D9D1FA59DE643B8FD9D1F56939A1FB3C4AD",
+    "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/PrincipalForceBudget/Files.json"
+  },
+  "principal_force_budget_checkpoint": {
+    "ASD_event_accuracy_MPa": 1e-06,
+    "all_goal_scope_retained": true,
+    "all_own_Excel_and_native_workers_absent": true,
+    "all_started_workers_terminal": true,
+    "archive_roots": [
+      "Gate1808ASDPrincipalForceBudget_20261130",
+      "Gate1810ASDPrincipalForceIterations_20261130",
+      "Gate1812ASDPrincipalHybrid_20261130",
+      "Verify1813ASDPrincipalHybrid_20261130",
+      "Verify1815ASDPrincipalHybridProfile_20261130",
+      "Verify1817ASDPrincipalHybridSplit_20261130"
+    ],
+    "candidate_records": {
+      "Gate1808ASDPrincipalForceBudget_20261130": {
+        "book_proof": {
+          "actual_components": 282,
+          "all_other_working_code_unchanged": true,
+          "changed_components": [
+            "CCoupledNewtonSolver"
+          ],
+          "functional_tests_not_yet_run": true,
+          "imported_sources_verified": true,
+          "native_dropdown_UI_still_pending": true,
+          "protected_case_only_components": [],
+          "protected_components": 281,
+          "saved_book_sha256": "2D383AAB2FC433F9BBE223861BAA5C7720FDDB5162896C7D1980EF7849A78207",
+          "whole_goal_completed": false
+        },
+        "closure": {
+          "AllOwnExcelAbsent": true,
+          "Completed": [
+            {
+              "Case": "BridgeAfter875",
+              "HarnessFailure": null,
+              "HarnessSeconds": 52.953493699999996,
+              "Kind": "SeparatedPrincipalForceBudgetFrozenLate",
+              "MaximumSeconds": 180,
+              "OwnExcelAbsent": true,
+              "Status": "OK"
+            }
+          ],
+          "NoFullProductAcceptance": true,
+          "Stage": "TERMINAL"
+        },
+        "outcome": {
+          "appended_history_matches_accepted_fields_byte_exact": true,
+          "availability": [
+            1.0,
+            1.0,
+            82.0,
+            80.0,
+            1.0,
+            30.0,
+            5.0
+          ],
+          "base80_history_operators_and_materials_byte_exact": true,
+          "base80_primary_verifier": "Verify1804ASDPostPeakSteelSequence_20261130",
+          "diagnostic": "prepared=False; incoming_accepted=False; completed=False; outgoing_accepted=False\nINCOMING: Не подтверждено входящее равновесие материального события; Итерации: 30; пробы: 140; невязка, МПа: 3.50691673899574E-03; мин. ведущий элемент: 3.1966002888632E-04 | Исходная проба: Итерации: 30; пробы: 206; невязка, МПа: 0.506206984210358; мин. ведущий элемент: 9.77695893709448E-04; пространственная касательная уточнена; повтор исходного прогноза после отказа поиска доли | Исходная проба: Итерации: 18; пробы: 137; невязка, МПа: 0.49233617954147; мин. ведущий элемент: 9.44245830273059E-04; пространственная касательная уточнена; уравнение 1 (равновесие по N); действие касательной, МПа: 0.492288481829914; фактическое изменение на единицу доли поправки, МПа: -6.1146916283974E-03; невязка перед демпфированием, МПа: 0.492288481829878; лучшая невязка проб, МПа: 0.49233617954147; уравнение 1 (равновесие по N); действие касательной, МПа: 0.492288481829866; фактическое изменение на единицу доли поправки, МПа: -6.10530708377865E-03\nOUTGOING: ",
+          "fields": {
+            "absolute_tolerance": 0.0001,
+            "face_lambda": 0.0,
+            "final_history_count": 80.0,
+            "force_scale": 1.0,
+            "gap_MPa": 0.0,
+            "incoming_accepted": 0.0,
+            "incoming_design_verified": 0.0,
+            "incoming_iterations": 30.0,
+            "incoming_lambda": 2.915801916897189,
+            "incoming_material_use": 0.0,
+            "incoming_prepared": 0.0,
+            "incoming_seconds": 16.98828125,
+            "incoming_sign": 0.0,
+            "matches_incoming": 0.0,
+            "matches_origin": 0.0,
+            "outgoing_accepted": 0.0,
+            "outgoing_design_verified": 0.0,
+            "outgoing_iterations": 0.0,
+            "outgoing_lambda": 0.0,
+            "outgoing_material_use": 0.0,
+            "outgoing_seconds": 0.0,
+            "outgoing_solved": 0.0,
+            "point": 0.0,
+            "principal_index": 0.0,
+            "reference_increment": 0.0,
+            "relative_tolerance": 0.001,
+            "revision_after": 82.0,
+            "revision_before": 82.0,
+            "side": 0.0,
+            "source_history_count": 80.0,
+            "source_lambda": 2.8552325647296266,
+            "source_probe": 5.0
+          },
+          "history": {
+            "first_lambda": 0.25,
+            "last_lambda": 2.8552325647296266,
+            "maximum_lambda": 3.395842768201495,
+            "path": "PrincipalBridgeHistory.bin",
+            "prefix_key": "051FF4D4175CCB333B3582676BA962B7A6A0DDAAA79D11F1D1CC15EAE5FA248D",
+            "sha256": "C583D5167226B8C067C6CA441535613E8C5AA72029C1C8BA80FAF2D8C4ECB703",
+            "states": 80
+          },
+          "new_accepted_states": 0,
+          "new_solved_fields": 0,
+          "no_new_capacity_inferred": true,
+          "no_new_primary_needed": true,
+          "whole_goal_completed": false
+        },
+        "source_proof": {
+          "CDP_delegate_block_and_publish_tolerance_preserved": true,
+          "all281_other_components_preserved": true,
+          "all6_ASD_calls_receive_original_force_budget": true,
+          "all_existing_sheet_values_formulas_dimensions_and_names_preserved": true,
+          "changed_Newton_methods": [
+            "tryprepareprincipaltransition",
+            "trycompleteprincipaltransition",
+            "followprincipalcoordinate"
+          ],
+          "event_tolerance_MPa": 1e-06,
+          "no_added_methods": true,
+          "no_full_product_acceptance": true,
+          "no_physical_limits_or_public_API_change": true,
+          "normalized_merit_and_separate_gauge_budget": true,
+          "protected_case_only_components": [],
+          "radius_ratio": 0.25,
+          "unchanged_Newton_methods": 164,
+          "whole_goal_completed": false,
+          "worksheet_count": 5
+        }
+      },
+      "Gate1810ASDPrincipalForceIterations_20261130": {
+        "book_proof": {
+          "actual_components": 282,
+          "all_other_working_code_unchanged": true,
+          "changed_components": [
+            "modTestSelectableMaterialCore"
+          ],
+          "functional_tests_not_yet_run": true,
+          "imported_sources_verified": true,
+          "native_dropdown_UI_still_pending": true,
+          "protected_case_only_components": [],
+          "protected_components": 281,
+          "saved_book_sha256": "7D400967DCB4E67A387236E30437BA76CE019F9E9C9408A1D968CB9C8C5B294F",
+          "whole_goal_completed": false
+        },
+        "closure": {
+          "AllOwnExcelAbsent": true,
+          "Completed": [
+            {
+              "Case": "BridgeAfter875",
+              "HarnessFailure": null,
+              "HarnessSeconds": 73.46228359999999,
+              "Kind": "PrincipalForceBudget60Iterations",
+              "MaximumSeconds": 180,
+              "OwnExcelAbsent": true,
+              "Status": "OK"
+            }
+          ],
+          "NoFullProductAcceptance": true,
+          "Stage": "TERMINAL"
+        },
+        "outcome": {
+          "appended_history_matches_accepted_fields_byte_exact": true,
+          "availability": [
+            1.0,
+            1.0,
+            82.0,
+            80.0,
+            1.0,
+            60.0,
+            5.0
+          ],
+          "base80_history_operators_and_materials_byte_exact": true,
+          "base80_primary_verifier": "Verify1804ASDPostPeakSteelSequence_20261130",
+          "diagnostic": "prepared=False; incoming_accepted=False; completed=False; outgoing_accepted=False\nINCOMING: Не подтверждено входящее равновесие материального события; Итерации: 56; пробы: 366; невязка, МПа: 2.19468823339599E-03; мин. ведущий элемент: 5.96052097823287E-03 | ASD: демпфирование события; точка 44; станция -1; главный индекс 3; исходная норма, МПа 2.19324578849997E-03; ошибка координаты, МПа 1.76470233468002E-07; силовой допуск, МПа 2.04675353876329E-03; допуск события, МПа 0.000001; радиус 9.21059190574745E-04; ближайшая проба 3.84268128431478E-04; положительных lambda 17; внутри радиуса 17; поправка lambda -6.69306511652034E-03 | Исходная проба: Итерации: 30; пробы: 206; невязка, МПа: 0.506206984210358; мин. ведущий элемент: 9.77695893709448E-04; пространственная касательная уточнена; повтор исходного прогноза после отказа поиска доли | Исходная проба: Итерации: 18; пробы: 137; невязка, МПа: 0.49233617954147; мин. ведущий элемент: 9.44245830273059E-04; пространственная касательная уточнена; уравнение 1 (равновесие по N); действие касательной, МПа: 0.492288481829914; фактическое изменение на единицу доли поправки, МПа: -6.1146916283974E-03; невязка перед демпфированием, МПа: 0.492288481829878; лучшая невязка проб, МПа: 0.49233617954147; уравнение 1 (равновесие по N); действие касательной, МПа: 0.492288481829866; фактическое изменение на единицу доли поправки, МПа: -6.10530708377865E-03\nOUTGOING: ",
+          "fields": {
+            "absolute_tolerance": 0.0001,
+            "face_lambda": 0.0,
+            "final_history_count": 80.0,
+            "force_scale": 1.0,
+            "gap_MPa": 0.0,
+            "incoming_accepted": 0.0,
+            "incoming_design_verified": 0.0,
+            "incoming_iterations": 56.0,
+            "incoming_lambda": 2.9201303081449304,
+            "incoming_material_use": 0.0,
+            "incoming_prepared": 0.0,
+            "incoming_seconds": 36.7890625,
+            "incoming_sign": 0.0,
+            "matches_incoming": 0.0,
+            "matches_origin": 0.0,
+            "outgoing_accepted": 0.0,
+            "outgoing_design_verified": 0.0,
+            "outgoing_iterations": 0.0,
+            "outgoing_lambda": 0.0,
+            "outgoing_material_use": 0.0,
+            "outgoing_seconds": 0.0,
+            "outgoing_solved": 0.0,
+            "point": 0.0,
+            "principal_index": 0.0,
+            "reference_increment": 0.0,
+            "relative_tolerance": 0.001,
+            "revision_after": 82.0,
+            "revision_before": 82.0,
+            "side": 0.0,
+            "source_history_count": 80.0,
+            "source_lambda": 2.8552325647296266,
+            "source_probe": 5.0
+          },
+          "history": {
+            "first_lambda": 0.25,
+            "last_lambda": 2.8552325647296266,
+            "maximum_lambda": 3.395842768201495,
+            "path": "PrincipalBridgeHistory.bin",
+            "prefix_key": "051FF4D4175CCB333B3582676BA962B7A6A0DDAAA79D11F1D1CC15EAE5FA248D",
+            "sha256": "C583D5167226B8C067C6CA441535613E8C5AA72029C1C8BA80FAF2D8C4ECB703",
+            "states": 80
+          },
+          "new_accepted_states": 0,
+          "new_solved_fields": 0,
+          "no_new_capacity_inferred": true,
+          "no_new_primary_needed": true,
+          "whole_goal_completed": false
+        },
+        "source_proof": {
+          "all281_other_components_preserved": true,
+          "all_existing_sheet_values_formulas_dimensions_and_names_preserved": true,
+          "no_full_product_acceptance": true,
+          "no_physical_limits_or_original_force_budget_change": true,
+          "only_test_principal_budget30_to60": true,
+          "protected_case_only_components": [],
+          "whole_goal_completed": false,
+          "working_Newton_force_event_and_radius_preserved_from1808": true,
+          "worksheet_count": 5
+        }
+      },
+      "Gate1812ASDPrincipalHybrid_20261130": {
+        "book_proof": {
+          "actual_components": 282,
+          "all_other_working_code_unchanged": true,
+          "changed_components": [
+            "CCoupledNewtonSolver"
+          ],
+          "functional_tests_not_yet_run": true,
+          "imported_sources_verified": true,
+          "native_dropdown_UI_still_pending": true,
+          "protected_case_only_components": [],
+          "protected_components": 281,
+          "saved_book_sha256": "341260AEA326E702867497EF088C7BCFB1EB31C0BA0D1E261E6ACF3B36C271C4",
+          "whole_goal_completed": false
+        },
+        "closure": {
+          "AllOwnExcelAbsent": true,
+          "Completed": [
+            {
+              "Case": "BridgeAfter875",
+              "HarnessFailure": null,
+              "HarnessSeconds": 153.8497799,
+              "Kind": "PrincipalHybridExistingNonlinearConstraint",
+              "MaximumSeconds": 180,
+              "OwnExcelAbsent": true,
+              "Status": "OK"
+            }
+          ],
+          "NoFullProductAcceptance": true,
+          "Stage": "TERMINAL"
+        },
+        "outcome": {
+          "appended_history_matches_accepted_fields_byte_exact": true,
+          "availability": [
+            1.0,
+            1.0,
+            82.0,
+            80.0,
+            1.0,
+            60.0,
+            5.0
+          ],
+          "base80_history_operators_and_materials_byte_exact": true,
+          "base80_primary_verifier": "Verify1804ASDPostPeakSteelSequence_20261130",
+          "diagnostic": "prepared=True; incoming_accepted=True; completed=True; outgoing_accepted=True\nINCOMING: Итерации: 57; пробы: 510; невязка, МПа: 1.97909189377627E-03; мин. ведущий элемент: 5.96052097823287E-03; гибридных поправок: 1; глобальных касательных: 1; разностных и прочих гибридных проб: 141 | ASD: демпфирование события; точка 44; станция -1; главный индекс 3; исходная норма, МПа 2.19324578849997E-03; ошибка координаты, МПа 1.76470233468002E-07; силовой допуск, МПа 2.04675353876329E-03; допуск события, МПа 0.000001; радиус 9.21059190574745E-04; ближайшая проба 3.84268128431478E-04; положительных lambda 17; внутри радиуса 17; поправка lambda -6.69306511652034E-03; ASD точка 44, станция -1, цель -2.50436047060802E-04 МПа, шаг производных 0.000001, остановка 1, невязка 1.97909189377627E-03 МПа; подтверждено входящее материальное событие; точка: 44; станция: -1; координата (0 — CDP, 1..3 — ASD): 3\nOUTGOING: Итерации: 60; пробы: 2273; невязка, МПа: 1.37998576120626E-03; мин. ведущий элемент: 5.05468718803082E-03; гибридных поправок: 15; глобальных касательных: 15; разностных и прочих гибридных проб: 1969 | ASD: демпфирование события; точка 44; станция -1; главный индекс 3; исходная норма, МПа 6.17651502630499E-03; ошибка координаты, МПа 9.84807625019585E-07; силовой допуск, МПа 2.04716038317972E-03; допуск события, МПа 0.000001; радиус 9.21059190574745E-04; ближайшая проба 4.33351491931082E-06; положительных lambda 17; внутри радиуса 17; поправка lambda 5.18612523931657E-03; ASD точка 44, станция -1, цель 0 МПа, шаг производных 0.000001, остановка 5, невязка 6.11692788398127E-03 МПа; ASD точка 44, станция -1, цель 0 МПа, шаг производных 0.0000001, остановка 1, невязка 2.01240465401117E-03 МПа; подтверждена исходящая сторона материального события; точка: 44; станция: -1; координата (0 — CDP, 1..3 — ASD): 3",
+          "fields": {
+            "absolute_tolerance": 0.0001,
+            "face_lambda": 2.915685452292207,
+            "final_history_count": 82.0,
+            "force_scale": 1.0,
+            "gap_MPa": 0.00025043604706080223,
+            "incoming_accepted": 1.0,
+            "incoming_design_verified": 0.0,
+            "incoming_iterations": 57.0,
+            "incoming_lambda": 2.9201303081449304,
+            "incoming_material_use": 0.8883384444511014,
+            "incoming_prepared": 1.0,
+            "incoming_seconds": 36.654296875,
+            "incoming_sign": -1.0,
+            "matches_incoming": 1.0,
+            "matches_origin": 1.0,
+            "outgoing_accepted": 1.0,
+            "outgoing_design_verified": 0.0,
+            "outgoing_iterations": 60.0,
+            "outgoing_lambda": 2.900591646520894,
+            "outgoing_material_use": 0.8872601395625609,
+            "outgoing_seconds": 82.677734375,
+            "outgoing_solved": 1.0,
+            "point": 44.0,
+            "principal_index": 3.0,
+            "reference_increment": 0.003684236762298981,
+            "relative_tolerance": 0.001,
+            "revision_after": 84.0,
+            "revision_before": 82.0,
+            "side": -1.0,
+            "source_history_count": 80.0,
+            "source_lambda": 2.8552325647296266,
+            "source_probe": 5.0
+          },
+          "history": {
+            "first_lambda": 0.25,
+            "last_lambda": 2.900591646520894,
+            "maximum_lambda": 3.395842768201495,
+            "path": "PrincipalBridgeHistory.bin",
+            "prefix_key": "051FF4D4175CCB333B3582676BA962B7A6A0DDAAA79D11F1D1CC15EAE5FA248D",
+            "sha256": "F1DA66BBCA6CF0C170EB14D0D40D67BAD1414EEC3FB43146302E3FF42E47547C",
+            "states": 82
+          },
+          "new_accepted_states": 2,
+          "new_solved_fields": 2,
+          "no_new_capacity_inferred": true,
+          "no_new_primary_needed": false,
+          "whole_goal_completed": false
+        },
+        "source_proof": {
+          "CDP_delegate_block_preserved_and_factory_index0_identical": true,
+          "all281_other_components_preserved": true,
+          "all_existing_sheet_values_formulas_dimensions_and_names_preserved": true,
+          "changed_Newton_methods": [
+            "followprincipalcoordinate",
+            "followyieldeventcoordinate"
+          ],
+          "final_ASD_actual_lambda_force_and_event_gauge_radius_rechecked": true,
+          "no_added_methods": true,
+          "no_full_product_acceptance": true,
+          "no_material_history_commit_by_reserve": true,
+          "original_force_event_radius_and_physical_limits_preserved": true,
+          "protected_case_only_components": [],
+          "reserve_only_after_stagnation": true,
+          "reserve_reuses_existing_nonlinear_constraint_and_hybrid": true,
+          "total_iteration_budget_preserved": true,
+          "unchanged_Newton_methods": 165,
+          "whole_goal_completed": false,
+          "worksheet_count": 5
+        }
+      }
+    },
+    "event_force_budget_separation_qualified_locally": true,
+    "event_root_accuracy_MPa": 1e-07,
+    "full_Qy_capacity_still_open": true,
+    "incoming_and_outgoing_primary_verified": true,
+    "native_User_Auto_dropdown_acceptance_still_pending": true,
+    "native_closures": {
+      "Verify1813ASDPrincipalHybrid_20261130": {
+        "Stage": "TERMINAL",
+        "exit_code": 1,
+        "has_exited": true,
+        "maximum_seconds": 90,
+        "memory_before_process": {
+          "available_physical_bytes": 14434328576,
+          "commit_headroom_bytes": 10539892736
+        },
+        "one_native_worker_no_parallel_numerical_workers": true,
+        "pid": 14968,
+        "seconds": 90.01915830001235,
+        "timed_out": true
+      },
+      "Verify1815ASDPrincipalHybridProfile_20261130": {
+        "Stage": "TERMINAL",
+        "exit_code": 1,
+        "has_exited": true,
+        "maximum_seconds": 90,
+        "memory_before_process": {
+          "available_physical_bytes": 14513704960,
+          "commit_headroom_bytes": 10570747904
+        },
+        "one_native_worker_no_parallel_numerical_workers": true,
+        "pid": 42868,
+        "seconds": 90.01775570004247,
+        "timed_out": true
+      },
+      "Verify1817ASDPrincipalHybridSplit_20261130": {
+        "Stage": "TERMINAL",
+        "all_completed_workers_have_exited": true,
+        "cases": [
+          {
+            "exit_code": 0,
+            "field": "face",
+            "has_exited": true,
+            "maximum_seconds": 60,
+            "memory_before_process": {
+              "available_physical_bytes": 14471815168,
+              "commit_headroom_bytes": 10571554816
+            },
+            "pid": 53308,
+            "seconds": 14.680414400005247,
+            "timed_out": false
+          },
+          {
+            "exit_code": 0,
+            "field": "incoming",
+            "has_exited": true,
+            "maximum_seconds": 60,
+            "memory_before_process": {
+              "available_physical_bytes": 14482014208,
+              "commit_headroom_bytes": 10579963904
+            },
+            "pid": 30020,
+            "seconds": 14.497858499991708,
+            "timed_out": false
+          },
+          {
+            "exit_code": 0,
+            "field": "outgoing",
+            "has_exited": true,
+            "maximum_seconds": 60,
+            "memory_before_process": {
+              "available_physical_bytes": 14375014400,
+              "commit_headroom_bytes": 10461302784
+            },
+            "pid": 24132,
+            "seconds": 14.456201099965256,
+            "timed_out": false
+          }
+        ],
+        "exit_code": 0,
+        "has_exited": true,
+        "no_parallel_numerical_workers": true,
+        "seconds": 43.65767980000237,
+        "timed_out": false
+      }
+    },
+    "no_new_cold_capacity_search": true,
+    "nonlinear_constraint_and_hybrid_reused": true,
+    "original_global_force_budget_and_radius_preserved": true,
+    "primary_verification": {
+      "accepted_new_fields": 2,
+      "all_selected_fields_primary_verified": true,
+      "all_three_fields_primary_verified": true,
+      "dense_operator_selection": {
+        "boundary_reference_SHA256": "3A4FAB034A2A3EE4FD579D5AD9212C39B0070B079E9B6B22BC2DE3DD243452E3",
+        "boundary_rows_from_reference_only": true,
+        "damage_history_not_interpolated": true,
+        "dense_boundary_points": 342,
+        "dense_concrete_points": 567,
+        "force_points": 225,
+        "merged_SHA256": "EE175B7094ADC8646C63CCACA32AC377C33922393BE82A0F36E79F2436B4ED49",
+        "source_SHA256": "838882D12A9B47FC64A78A0C787E078746855C7E7F5347673D5A3DC1A50CF15D",
+        "source_concrete_points": 289,
+        "source_force_steel_G_and_L_rows_unchanged": true,
+        "steel_points": 20
+      },
+      "independent_primary_model": "OpenSees3.8.0 ASDConcrete3D native single update and separate steelEt100",
+      "no_independent_global_capacity_search": true,
+      "no_new_cold_search_or_full_product_acceptance": true,
+      "original_force_event_radius_and_material_limits_verified": true,
+      "outgoing_from_exact80_plus_incoming_history": true,
+      "records": {
+        "face": {
+          "accepted": false,
+          "actual_resultants_N_Nmm": [
+            -0.0007679730107810201,
+            -0.012307469594816212,
+            0.061650019204535056,
+            0.026803926601132844,
+            0.000144214404102172,
+            291568.54490443843
+          ],
+          "all60_equations6forces3stations_dense342_verified": true,
+          "compression_utilization": 0.1587597383824885,
+          "errors_MPa": [
+            2.0283403282640662e-07,
+            5.854691731421724e-14,
+            5.1198200718734705e-09,
+            0.0
+          ],
+          "event_error_MPa": 2.7357216321534593e-10,
+          "event_target_MPa": 0.0,
+          "event_tolerance_MPa": 1e-06,
+          "event_value_MPa": -2.7357216321534593e-10,
+          "exact_prefix_states": 80,
+          "lambda_value": 2.915685452292207,
+          "native_material_coordinate_query_seconds": 11.621545400004834,
+          "original_force_bound_MPa": 0.002043790301528139,
+          "radius": 0.0009210591905747441,
+          "spatial_distance": 0.00041777880409114637,
+          "steel_utilization": 0.8878640890299788
+        },
+        "incoming": {
+          "accepted": true,
+          "actual_resultants_N_Nmm": [
+            0.042608111496363676,
+            -0.017660899902693927,
+            -0.2683224212814821,
+            -0.9393388599273749,
+            0.003530643967229352,
+            292013.0057797502
+          ],
+          "all60_equations6forces3stations_dense342_verified": true,
+          "compression_utilization": 0.1590530894966084,
+          "errors_MPa": [
+            0.0019790936338682326,
+            1.3010426069826053e-14,
+            2.840540766424247e-07,
+            0.0
+          ],
+          "event_error_MPa": 1.1634997229992977e-10,
+          "event_target_MPa": -0.00025043604706080223,
+          "event_tolerance_MPa": 1e-06,
+          "event_value_MPa": -0.00025043616341077453,
+          "exact_prefix_states": 80,
+          "lambda_value": 2.9201303081449304,
+          "native_material_coordinate_query_seconds": 11.650491399981547,
+          "original_force_bound_MPa": 0.0020467535387632876,
+          "radius": 0.0009210591905747441,
+          "spatial_distance": 0.0004457106944129856,
+          "steel_utilization": 0.8883384444511011
+        },
+        "outgoing": {
+          "accepted": true,
+          "actual_resultants_N_Nmm": [
+            -0.15130184192662455,
+            0.8205001429450931,
+            0.5126540284618386,
+            -2.7213262993645913,
+            -0.009388931647563936,
+            290059.0810890703
+          ],
+          "all60_equations6forces3stations_dense342_verified": true,
+          "compression_utilization": 0.1590530894966084,
+          "errors_MPa": [
+            0.0013799858276697008,
+            1.951563910473908e-14,
+            1.0086789461774975e-06,
+            0.0
+          ],
+          "event_error_MPa": 2.9358604667132065e-07,
+          "event_target_MPa": 0.00025043604706080223,
+          "event_tolerance_MPa": 1e-06,
+          "event_value_MPa": 0.0002501424610141309,
+          "exact_prefix_states": 81,
+          "lambda_value": 2.900591646520894,
+          "native_material_coordinate_query_seconds": 11.60515649995068,
+          "original_force_bound_MPa": 0.002033727764347264,
+          "radius": 0.0009210591905747441,
+          "spatial_distance": 4.333876226977635e-05,
+          "steel_utilization": 0.8872601395625604
+        }
+      },
+      "source_history80_SHA256": "C583D5167226B8C067C6CA441535613E8C5AA72029C1C8BA80FAF2D8C4ECB703",
+      "three_sequential_workers_with_exact_history": true,
+      "whole_goal_completed": false
+    },
+    "private_Newton_changes_not_production_adopted": true,
+    "public_SHA256": {
+      "workbook/output/RC_Section_NDM.xlsm": "1E6443C2CFDD0058FE5EA559D1D45A8E94CC5199A3ADE69149A06CD4265D8559",
+      "workbook/output/VBA_All_Code.txt": "00A1EA20420C1D01CFADB2CB9C090C1D5FC2F00239109987C0DCD5FBF63827A2"
+    },
+    "whole_goal_completed": false
+  },
+  "principal_force_budget_live": {
+    "do_not_relaunch": true,
+    "roots": [
+      "Gate1808ASDPrincipalForceBudget_20261130",
+      "Gate1810ASDPrincipalForceIterations_20261130",
+      "Gate1812ASDPrincipalHybrid_20261130",
+      "Verify1813ASDPrincipalHybrid_20261130",
+      "Verify1815ASDPrincipalHybridProfile_20261130",
+      "Verify1817ASDPrincipalHybridSplit_20261130"
+    ],
+    "terminal": true
+  },
+  "principal_hybrid_primary_live": {
+    "do_not_relaunch": true,
+    "root": "Verify1817ASDPrincipalHybridSplit_20261130",
+    "terminal": true
+  },
   "principal_radius_archive": {
     "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/PrincipalRadius/Files.json",
     "manifest_sha256": "FBB84F8A64603C504AF5B582C2FDC4AE8CE27F40D02FBC583D8EC12EF0EF62E7",
@@ -135170,7 +135757,7 @@
   "production_kernel_live": {
     "all_workers_terminal": true,
     "no_production_adoption": true,
-    "phase": "LATE_STEEL87P5_VERIFIED_SEPARATE_PRINCIPAL_FORCE_BUDGET_NEXT"
+    "phase": "PRINCIPAL_HYBRID_BOTH_SIDES_PRIMARY_VALID_SPEED_AND_CONTROLLER_NEXT"
   },
   "progress_guard_archive": {
     "archive_parts": [
