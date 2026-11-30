@@ -1,4 +1,18 @@
 {
+  "NMTQ_and_source_merge_completed": {
+    "NMTQ225_and100_both_modes_unconfirmed": true,
+    "NMT_Ncompression_Tfull_histories_primary_exact": true,
+    "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/FusedNMTQAndMerge/Files.json",
+    "manifest_SHA256": "9C8FFE4E5A142798D23CFC9438A978DE118B74CE1804F0E9D24EB15D218F2EED",
+    "new_source_merge_candidate": "Gate1930ASDNativeSafeMerge_20261130",
+    "no_public_book_or_dump_adopted": true,
+    "primary122_returned_state_evaluations_verified_with_repeats": true,
+    "report": "docs/reports/Coupled6DFusedNMTQAndMerge_2026-11-30.md",
+    "source41_protected241_and5sheets_verified": true,
+    "source_and_build_promotion_pending": true,
+    "source_book_SHA256": "B335F3475EE6E0EC97D6E65B7DD919826064C9C271C5859A510C4D1AEF5E92A0",
+    "summary_SHA256": "96453ADB4F9CC25524A9842D545608FA31701E37AF9B778B022FF3549915ADBB"
+  },
   "NMT_paths_and_controlled_timing": {
     "Q_and_NMTQ_not_started": true,
     "all_corrected_native_histories_passed": true,
@@ -30749,7 +30763,7 @@
     "root": "D:/CodexScratch/RC_Section_NDM_TQ/Probe1763ASDCapacityDiagnosticsTimeout_20261130",
     "terminal": true
   },
-  "checkpoint_utc": "2026-11-30T19:07:51.477846+00:00",
+  "checkpoint_utc": "2026-11-30T19:45:06.663885+00:00",
   "clean_kernel_parity_archive": {
     "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/CleanParity/Files.json",
     "manifest_SHA256": "12972EBFAA4315486585D92950F3D160FAD9432AC5E60A18E75B77E744A87D6B",
@@ -55045,6 +55059,14 @@
   },
   "full_Qx225_material_completion_verified": true,
   "full_acceptance_not_run": true,
+  "fused_NMTQ_live": {
+    "authoritative_closure": "D:/CodexScratch/RC_Section_NDM_TQ/Probe1927ASDFusedNMTQ100_20261130/ProcessClosure.json",
+    "no_relaunch_from_snapshot": true,
+    "phase": "FUSED_MAIN_NMTQ_CASES",
+    "root": "D:/CodexScratch/RC_Section_NDM_TQ/Probe1927ASDFusedNMTQ100_20261130",
+    "session_id": 58926,
+    "terminal_at_snapshot": true
+  },
   "fused_directions_completed": {
     "all10_inputs_operators_and_full_histories_exact_to_primary": true,
     "all10_limits_statuses_comments_and_non_time_capacity_values_exact": true,
@@ -70270,11 +70292,13 @@
     }
   ],
   "next_actions": [
-    "CURRENT 1922numericqueue78917TERMINAL/reaped;all10coldlimits/status/comments/non-timecapacitypackets andfullInput/operator/historiesEXACT1913/priorprimary;1923ledger0freshgroups closed (no new native runs claimed). FusedDirectionsarchiveSHA/CRC passed. Current1920bookBB0F4D251EF7DD432934D1B2B0B8CBBFEA21B9F50CF9B95C18145DCAE24AED0C. macro Ncomp6.484,Nt15.070,Mx+89.719/-86.891,My+114.242/-117.359,T+17.680/-18.781,NM3.016,NMT2.844. Timing single observations,not whole userworkflow. No runningworkers/no relaunch.",
-    "NEXT main300x500fourbarNMTQ (all6nonzero), full240 andfirstpeak120 onunchanged1920image thenindependentactualpathverification; keepnewfixture distinctfromlegacy180x120HardShear. ExistingNMTmainreferenceInputN=-500000,Mx=-50000000,My=15000000,T=5000000; newQcomponents mustbeexplicitlyrecorded,notclaimoldidenticalNMTQbaseline. CheckallLoadPaths/eccentricity andgenericgeometrymatrixmapping before productionpromotion. ProposedrootProbe1924ASDFusedNMTQ_20261130.",
-    "USER graphrequestfulfilledartifact4pagePDFand334fullconcreteknots(56C/278T)+5knotspersteelgrade savedwithprovenanceandbuilder. CurrentASDtestcalibrationE30000fc30ft3,fc0=16,peakC.002,Gt.12Gc80L125; ASDcompressioneqcap.0035,tensionhardcapdisabled. Et100,longA400+400/-350 caps+.025/-.018; hoopA240±240caps±.02. Actualcompiledmaterialbodies matchsrc, allconcreteknotsreconstructed<=3.55e-15,finalPDF4pagesPopplerrender visuallypassed; no localimageMarkdown/Pagesclaimphonevisibility. Source/publicbook/settings unchanged.",
-    "KeepFusedKernelprevious70Qyfull222.328/240s and66Qxfull140.109/300s exactprimary; old1915Qytimeoutnegative preserved. Safe sourcepromotioninventory14overlays10newclasses,3bothchanged+2contractreviews,preserve12src changes;5runtimeTestProfilecorescleanupwithmathparity, documentmodule/unparsedmappingreview;latestfusedElasticState merge required. No mainmergewithoutuseragreement.",
-    "FulloriginalscopeactiveASDfirstCDPlater/all6/allLoadPaths/arbitrarysections/universalspatialsteel/BsplinesConfig/actualdiagramscontrollingstrainResultsCAD/flatNMcracksstability/primaryliteratureexperimentsindependentstructural-solidchecks/synchronizedsrc-build-mainbook-dump/fullseparatelyauthorizedacceptance/10suserworkflowtarget. No pausewithoutnewrequest; noagentswithoutnewdelegation; sequentialguardRAM6500MiB/commit8.5GiB/Dfree4GiB. Goalnotcomplete."
+    "CURRENT allnumeric/native/compilerhandlesTERMINAL/reaped:1924cases91992,1925primary28671,1927cases58926,1928primary47414,1929compile29623(owned24360ticks639316638997465231),1930compile65637(owned32472ticks639316642177991935),1930sourcecheck58895,1930cases56099.1931zero-group ledgerclosed. No relaunch terminalcases. FusedNMTQAndMergearchiveallSHA/CRCverified. Mainbook/dump/src untouched. Goalactive.",
+    "NUMERICALNEXT fixNMTQpeakconfirmation withoutrelaxingforce/physicalgates.225forceall6new300x500fixtureN=-500kN,Mx=-50kNm,My15kNm,T5kNm,Qx100kN,Qy-80kN,pathAll6.1924fast120/full240NUMFAIL;25/69returnedstates,max3.518509647775942,lastfast1.64395/full1.27985,maxsteel.146155/.148673,maxcompression.436117.1925primaryall94stateevaluationsPASS60eq/6forces/3stations/342dense. PrimaryscopeRETURNEDpaths,notallcancelledattempts.100force1927onlyDiagnosticQuadraturechanged:bothNUMFAILtime/firstboundaryretained,14/14returnedhistorybitsidentical,max3.5539610724821236(+1.008percentobservedmax,NOTcertifiedpeak);1928primaryall28stateevaluationsPASS.122totalincludesrepeatedprefixes,not122distinct. Reducingpointsdoesnotfixstability orjustifydefault.",
+    "Peak225logs:ReplayShouldersleftprefix12,coordinates.0002886828589/.0003287776995/.0003788962501;resolvedlambda3.503354/3.518510/3.509960/2.590931 uncertainties.602384/1.019647/5.367941/.861023.Onlyone0.1forceprecisionretry thenfailedthirdshoulder. Fullcontinues69lowstrainstates,verifiedpeakabsent andpostpeakarcguardrequiresverifiedlocalpeak; investigatecontrolparameterization/arc-basedpeakverification ratherthanendlessforce/steprefining. NeedshortStopSearchcommentcontext afterunverifieddecline:passedPeakcurrentlyonlylocal/verified;CurrentBranchDescendinguseslastsingleincrement. Preserveunconfirmedphysicalstatus.",
+    "PROPOSEDworking-sourcecandidate1930B335F3475EE6E0EC97D6E65B7DD919826064C9C271C5859A510C4D1AEF5E92A0:41mergedworkingcomponents/12currentpreserved/241othercomponents+5sheetspreserved. SourceMergeCandidate.json mapsfuture srcpaths.5NewtonruntimeTestProfilecores renamed+4runtimewrappertestheadingsremoved(noarithmeticalchange).ColdNMT3.273s/lambda5.199923554681378,Ncomp6.742s/lambda4.933851557556392,T+18.797s/lambda4.958101560869915:allInput/operators/fullselectedhistories/non-timecapacitypacketsEXACTold1922/primary;1931ledger0freshgroups,nofreshmaterialrunclaimed. Otherdirections/Q/notgloballyqualifiedon1930 yet. 1920all10+Q references preserved.",
+    "1930representationfixes:1929compiledbutSTRICTsourceverificationFAILED15 (preservedsourceMismatchdiffs,NO SourceProof;do notadopt).VBE15digitdecimalrounding/redundantdecimalDouble#removal/commentGreekloss.1930rewrites8/16/32machineepsilonswith2^(-52) matchingdocumentedguards,finiteDoubleguardwith(2-2^(-52))*2^1023,geometrydenominatornativeexactexponent,4redundantdecimal#removed,unsupportedcommentsASCIIformula(userquotedstringsunchanged).Constitutive/force/physical/searchcontrolsunchanged;formerroundedguardeffectnotclaimedbitidentical. Needtargetednativebinarybit/range tests beforepublicadoption,thenremainingcoldregressionsand source/build/mainbook/dump promotionpreservinguserdataandConfig/layout. Cannotcopyentireprivatebookoverpublic;preparecurrentpubliccopyandimportmappedworkingclasses+syncsettings/build/dump. Fullacceptancestillseparatelyauthorized.",
+    "MERGEreview1926:3bothchangedclassesmethod/declarationoverlapsresolvedwithoutmanualconflictingmath;keep2currentmethodtexts(includingUnicodecomments);2existingnewcontractsfromsrc;12srcmodifiedcomponentspreserved;comment-onlymodSectionRecipeApiGuide equalityprovedafterattributesonly. Earlierunparsedwarningresolved. AuthoritativeStage/Verify/RuntimeHeaders/NativeSafehelpersarchived. FailedStage1927 formatmistake originalStageAtFailure+NoExcelproof preserved;actualDiagnosticQuadratureformat3Int32,NOT2Doubles. AvoidstartingdependentRunnerafterfailedprep.",
+    "IMPORTANTmatrixconventionreview NOBUG:CCoupledLinearSystem usesCOLUMN FIRST index;TrialLambdaUncertainty matrix(j,i)*E scalesROWi beforetranspose correctly. Do NOTswapindices thinkingrow-first. Allscientificmaterialgraphsuserrequested remainvalid1920calibrationASD andsavedPDF/CSV4fb413f. FullgoalactiveASDthenCDP/all6/allLoadPaths/eccentricity/arbitrarygeometry/universalspatialsteel/BsplinesConfig/actualdiagramscriteriaResultsCAD/flatNMcracksstability/primaryliteratureexperimentsindependentstructural-solid/synchronizedsource-build-mainbook-dump/fullseparatelyauthorizedacceptance/10sworkflow. Mainmergeonlyuseragreement,no pausewithoutnewrequest,noagentswithoutfreshdelegation;allnumeric/compiler/nativejobssequentialRAM6500MiB/commit8.5GiB/Dfree4GiB."
   ],
   "old_torsion_dense_boundary_audit": {
     "Hpost1500_test_benchmark_only": true,
@@ -92303,7 +92327,7 @@
     "trusted_nominal_step_not_adopted_as_default": true,
     "whole_goal_completed": false
   },
-  "previous_goal_turn_classification": "no_progress",
+  "previous_goal_turn_classification": "progress",
   "previous_goal_turn_evidence": "2dc45ab pushed;246 native accepted states and two independent roots verified; publicbookunchanged; new strict-from-original native probe stops with optimizer success but fails force criterion; directed VBA same-point comparison prepared",
   "principal83_archive": {
     "SHA256": "831E28824F0E38398003B9F657E5402EA9DDE8EC1A6EF06745DBC79A654987F5",
@@ -98720,7 +98744,15 @@
   "production_kernel_live": {
     "all_workers_terminal": true,
     "no_production_adoption": true,
-    "phase": "FUSED_KERNEL_TEN_DIRECTIONS_VERIFIED"
+    "phase": "NMTQ_UNCONFIRMED_NATIVE_SAFE_SOURCE_MERGE_VERIFIED"
+  },
+  "production_merge_live": {
+    "authoritative_closure": "D:/CodexScratch/RC_Section_NDM_TQ/Gate1930ASDNativeSafeMerge_20261130/ProcessClosure.json",
+    "no_relaunch_from_snapshot": true,
+    "phase": "PRODUCTION_MERGE_CASES",
+    "root": "D:/CodexScratch/RC_Section_NDM_TQ/Gate1930ASDNativeSafeMerge_20261130",
+    "session_id": 56099,
+    "terminal_at_snapshot": true
   },
   "progress_guard_phase": {
     "bounded_cold_main_T": {
