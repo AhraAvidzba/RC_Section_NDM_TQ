@@ -199,6 +199,8 @@ Private Function TryCloseFixedStrain(ByRef strain() As Double, ByRef newT As Dou
     Dim scaleT As Double, scaleC As Double, nominalT As Double, nominalC As Double
     Dim effectiveT As Double, effectiveC As Double, actual As Double, maximum As Double, iteration As Long
     Dim cachedEffectiveT As Double, cachedEffectiveC As Double
+    Dim previousNominalT As Double, previousNominalC As Double ' Коэффициенты предыдущего тензора в неизменных знаковых проекторах.
+    Dim priorNominalValue As Double, priorEffectiveValue As Double
     mTension.Stresses newT, nominalT, cachedEffectiveT
     mCompression.Stresses newC, nominalC, cachedEffectiveC
     For iteration = 1 To CLOSURE_ITERATIONS
@@ -220,12 +222,23 @@ Private Function TryCloseFixedStrain(ByRef strain() As Double, ByRef newT As Dou
         maximum = mModulus * GeomMax(Abs(newT - priorT), Abs(newC - priorC))
         nominalT = factorT * nominalT: nominalC = factorC * nominalC
         effectiveT = factorT * scaleT: effectiveC = factorC * scaleC
-        For i = 1 To 6
-            actual = positive(i) * nominalT + negative(i) * nominalC
-            maximum = GeomMax(maximum, Abs(actual - nominal(i))): nominal(i) = actual
-            actual = positive(i) * effectiveT + negative(i) * effectiveC
-            maximum = GeomMax(maximum, Abs(actual - effective(i))): effective(i) = actual
-        Next i
+        ' Пока координаты превышают допуск, тензорная проверка не может завершить итерацию.
+        ' Предыдущий тензор восстанавливается из тех же коэффициентов и теми же операциями Double.
+        If maximum <= CLOSURE_TOLERANCE Then
+            For i = 1 To 6
+                If iteration = 1 Then
+                    priorNominalValue = nominal(i): priorEffectiveValue = effective(i)
+                Else
+                    priorNominalValue = positive(i) * previousNominalT + negative(i) * previousNominalC
+                    priorEffectiveValue = positive(i) * factorT + negative(i) * factorC
+                End If
+                actual = positive(i) * nominalT + negative(i) * nominalC
+                maximum = GeomMax(maximum, Abs(actual - priorNominalValue)): nominal(i) = actual
+                actual = positive(i) * effectiveT + negative(i) * effectiveC
+                maximum = GeomMax(maximum, Abs(actual - priorEffectiveValue)): effective(i) = actual
+            Next i
+        End If
+        previousNominalT = nominalT: previousNominalC = nominalC
         factorT = effectiveT: factorC = effectiveC
         If maximum <= CLOSURE_TOLERANCE Then
             Dim volume As Double: volume = mPoisson * (effective(1) + effective(2) + effective(3))
@@ -234,6 +247,10 @@ Private Function TryCloseFixedStrain(ByRef strain() As Double, ByRef newT As Dou
             TryCloseFixedStrain = True: Exit Function
         End If
     Next iteration
+    For i = 1 To 6 ' При исчерпании бюджета возвращаются те же последние напряжения, что и при полной сборке каждой итерации.
+        nominal(i) = positive(i) * previousNominalT + negative(i) * previousNominalC
+        effective(i) = positive(i) * factorT + negative(i) * factorC
+    Next i
     Exit Function
 Failed:
     Err.Raise Err.number, "CCoupledASDFlow.TryCloseFixedStrain", Err.description & "; iteration=" & CStr(iteration)
