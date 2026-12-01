@@ -170,7 +170,7 @@ End Function
 ' Формирует короткую причину неподтверждённого предела, отделяя цель поиска от технической диагностики.
 Friend Function UnfinishedComment(ByVal stopCause As String, ByVal passedPeak As Boolean, ByVal descending As Boolean, _
         ByVal verifiedPeak As Boolean, Optional ByVal nearMaterial As Boolean = False, _
-        Optional ByVal observedDecline As Boolean = False) As String
+        Optional ByVal observedDecline As Boolean = False, Optional ByVal materialAwaitingPeak As Boolean = False) As String
     RequireInitialized
     Dim stage As String, goal As String
     If descending Then
@@ -180,7 +180,9 @@ Friend Function UnfinishedComment(ByVal stopCause As String, ByVal passedPeak As
     ElseIf observedDecline Then
         stage = " после спада"
     End If
-    If mStopAfterFirstPeak Then
+    If materialAwaitingPeak Then
+        goal = "предел деформации уточнён, определяющий пик не подтверждён"
+    ElseIf mStopAfterFirstPeak Then
         If verifiedPeak Then goal = "спад " & CStr(PeakDropPercent) & "% не подтверждён" Else goal = "пик не подтверждён"
     ElseIf nearMaterial Then
         goal = "граница деформаций не уточнена"

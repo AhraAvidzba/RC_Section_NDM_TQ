@@ -45,9 +45,11 @@ def prepare(work,source,deformation_controller=None):
         shutil.copyfile(ROOT/'tests'/name,work/'tests'/name)
     modules=[Path(name).stem for name in MODULES]
     if deformation_controller is not None:
-        component='CCoupledDeformationContinuation'
-        shutil.copyfile(deformation_controller,work/'src'/(component+'.cls'))
-        modules.append(component)
+        components={'CCoupledDeformationContinuation':deformation_controller,
+                    'CCoupledSearchAccuracy':ROOT/'src/Solver/CCoupledSearchAccuracy.cls'}
+        for component,path in components.items():
+            shutil.copyfile(path,work/'src'/(component+'.cls'))
+            modules.append(component)
     compile_script=work/'Compile.ps1'
     names=','.join(f"'{name}'" for name in modules)
     compile_script.write_text(f"""$ErrorActionPreference='Stop'
@@ -180,6 +182,7 @@ def main():
     book=prepare(work,source,args.deformation_controller)
     if args.deformation_controller:
         results['deformation_controller_sha256']=digest(work/'src/CCoupledDeformationContinuation.cls')
+        results['search_accuracy_sha256']=digest(work/'src/CCoupledSearchAccuracy.cls')
     results['instrumented_sha256']=digest(book)
     if args.config_only:
         run_ps(work/'tools/build_workbook/Run-Audit03Watchdog.ps1',[

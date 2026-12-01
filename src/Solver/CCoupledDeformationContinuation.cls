@@ -2033,7 +2033,10 @@ Private Function ResolveMaterialCrossing(ByVal history As Collection, ByRef left
     End If
     mMaterialEventDetails = CoupledPhysicalLimitText(mMaterialEventDetails, eventState.criticalKind)
     Dim reason As String
-    If (Not eventState.NumericallyLocalized And high <= low) Or mFollowingLocalPeak Or low + LoadResolution(low) < mBestLambda Then
+    Dim materialAwaitingPeak As Boolean
+    materialAwaitingPeak = (Not eventState.NumericallyLocalized And high <= low) Or _
+        mFollowingLocalPeak Or low + LoadResolution(low) < mBestLambda
+    If materialAwaitingPeak Then
         reason = "Достигнута предельная деформация арматуры после максимума или снижения нагрузки. Определяющий предел требует проверки."
     ElseIf lowerBound <= 1# And upperBound >= 1# And (mDesignHistoryIndex = 0 Or low <= 1#) Then
         reason = "Достигнута предельная деформация арматуры. Интервал её достижения охватывает расчётную нагрузку (lambda = 1)."
@@ -2042,7 +2045,7 @@ Private Function ResolveMaterialCrossing(ByVal history As Collection, ByRef left
         "; после локального пика=" & CStr(mFollowingLocalPeak) & "; наибольшая допустимая lambda=" & CStr(mBestLambda) & _
         "; исходная нагрузка проверена=" & CStr(mDesignHistoryIndex > 0) & "; причина дополнительной проверки=" & reason
     reason = CoupledPhysicalLimitText(reason, eventState.criticalKind)
-    If eventState.NumericallyLocalized And Len(reason) > 0 Then _
+    If eventState.NumericallyLocalized And materialAwaitingPeak Then _
         reason = "Материальное ограничение локализовано по допустимой точке с заданной точностью деформации. Определяющий максимум нагрузки требует проверки."
     Dim i As Long
     If Len(reason) > 0 Then
@@ -2051,7 +2054,8 @@ Private Function ResolveMaterialCrossing(ByVal history As Collection, ByRef left
             For Each factor In multipliers: mTrace.Add 1#, factor: Next factor
         End If
         Set mCurrentFields = history: mCurrentResultants = actual
-        If Not CompleteVerifiedPeak(history, left.historyIndex, upperBound) Then StopSearch reason
+        If Not CompleteVerifiedPeak(history, left.historyIndex, upperBound) Then _
+            StopSearch reason, materialAwaitingPeak:=materialAwaitingPeak
     Else
         Set mLimitFields = New Collection
         For i = 1 To left.historyIndex: mLimitFields.Add history.item(i): Next i
@@ -2217,7 +2221,8 @@ Private Sub StopAtSearchBound()
 End Sub
 
 ' Сохраняет численную неопределённость и достигнутую допустимую нагрузку.
-Private Sub StopSearch(ByVal reason As String, Optional ByVal stopCause As String = "NumFail")
+Private Sub StopSearch(ByVal reason As String, Optional ByVal stopCause As String = "NumFail", _
+        Optional ByVal materialAwaitingPeak As Boolean = False)
     If stopCause = "NumFail" And mProbeCount >= mProbeBudget Then stopCause = "Лимит проб"
     If mSolver.WallTimeExpired Then stopCause = "Лимит " & CStr(mSolver.WallTimeLimitSeconds) & " с"
     Dim passedPeak As Boolean, verifiedPeak As Boolean, nearMaterial As Boolean
@@ -2228,7 +2233,8 @@ Private Sub StopSearch(ByVal reason As String, Optional ByVal stopCause As Strin
     End If
     If Not mReinforcement Is Nothing Then nearMaterial = mSearchAccuracy.IsMaterialStrainLocalized(mReinforcement.AcceptedMaterialUtilization)
     Dim comment As String
-    comment = mSearchAccuracy.UnfinishedComment(stopCause, passedPeak, CurrentBranchDescending(), verifiedPeak, nearMaterial, mUnverifiedDips > 0)
+    comment = mSearchAccuracy.UnfinishedComment(stopCause, passedPeak, CurrentBranchDescending(), verifiedPeak, _
+        nearMaterial, mUnverifiedDips > 0, materialAwaitingPeak)
     mMeta.SetResult rsNumericalFailure, rcNumericalFailure, rkCapacity, comment, _
         details() & " | Причина остановки: " & reason
 End Sub
