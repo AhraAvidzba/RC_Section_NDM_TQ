@@ -1,7 +1,8 @@
 ' Подбирает две пробные точки по трём принятым состояниям. Масштабированные координаты включают множитель нагрузки.
 Private Function TryFrozenProjectionBridge(ByVal equations As ICoupledEquationSystem, ByVal fields As Collection, _
         ByVal olderLambda As Double, ByVal prevLambda As Double, ByRef accepted() As Double, _
-        ByRef found() As Double, ByRef log As String) As Boolean
+        ByRef found() As Double, ByRef log As String, ByVal allowPartial As Boolean, ByRef reached As Double) As Boolean
+    reached = mTargetControl
     If fields Is Nothing Then Exit Function
     If fields.Count < 3 Then Exit Function
     Dim a() As Double, b() As Double, c() As Double, i As Long, n As Long
@@ -52,6 +53,17 @@ Private Function TryFrozenProjectionBridge(ByVal equations As ICoupledEquationSy
         If s = 1# Then mTargetControl = original Else mTargetControl = origin + s * fullStep
         If TryFrozenProjectionProbe(equations, mTargetControl, s, guess, trial, log) Then
             If s = 1# Then found = trial: TryFrozenProjectionBridge = True: Exit For
+            ' После обычного деления шага можно продолжать с его середины, если поле проходит тот же контроль ориентации.
+            If allowPartial And s >= 0.5 Then
+                Dim field() As Double, factor As Double, advance As Double, reference As Double
+                ReadEquationField trial, field, factor
+                If SpatialIncrementAdvances(b, c, field, advance, reference) Then
+                    If SpatialFieldDistance(c, field) <= 3# * GeomMin(advance, s * fullStep) Then
+                        reached = mTargetControl: found = trial: TryFrozenProjectionBridge = True
+                        log = log & " partial=" & CStr(s): Exit For
+                    End If
+                End If
+            End If
             left = right: leftS = rightS: right = trial: rightS = s
             stepSize = 1.4 * stepSize
         Else

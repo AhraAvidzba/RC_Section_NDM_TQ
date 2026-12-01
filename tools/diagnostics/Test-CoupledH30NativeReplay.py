@@ -236,6 +236,69 @@ def verify_tangent(lab):
     output.write_text(json.dumps(record,indent=2,ensure_ascii=False)+'\n',encoding='utf-8')
 
 
+def verify_partial_cold(lab):
+    """Сопоставляет два холодных запуска на одинаковых входах и повторяет принятые шаги на фактической проекции."""
+    data=json.loads((lab/'NativeEvidence.json').read_bytes())['runs']['Cold']
+    baseline_lab=lab.with_name('NativeGuidedFull1946_20261201_R05')
+    baseline=json.loads((baseline_lab/'NativeEvidence.json').read_bytes())['runs']['Cold']
+    assert data['explicit_inputs']==baseline['explicit_inputs']
+    assert not {'SelectedHistory.bin','ExactArcTask.bin','FirstPeak.flag'}.intersection(data['explicit_inputs'])
+    assert data['pid_closure']['Passed'] and data['process']['exit_code']==0
+    case=lab/'Cold'
+    native=case/'Native'
+    history=data['longest_accepted']
+    states=verify_accepted_fields(case,history['file'])
+    messages=(native/'MainCapacity.txt').read_text('utf-8-sig').splitlines()
+    fractions=[]
+    progress_files=[]
+    for state in states:
+        progress=native/f"MainCapacityHistory.bin.Progress.{state['state']-1:06}.txt"
+        progress_files.append(progress)
+        line=progress.read_text('utf-8-sig')
+        anchor=f"Число принятых полей {state['state']-1}; проба {state['probe']};"
+        details=line.split(anchor,1)[1].split('|',1)[0].split('; последняя проба плеча',1)[0]
+        partial=re.search(r' partial=([\d.E+\-]+) physical=',details)
+        if partial:
+            fraction=float(partial[1])
+            assert .5<=fraction<1
+            fractions.append(dict(state=state['state'],fraction=fraction,actual_step=state['step']))
+    prefix=0
+    for new,old in zip(history['lambdas'],baseline['longest_accepted']['lambdas']):
+        if abs(new-old)>1.e-7:
+            break
+        prefix+=1
+    files=[lab/'NativeEvidence.json',lab/'Preparation.json',lab/'docs/regression/CodeUpdate.json',lab/'Cold-closure.json',
+           *(lab/'src').glob('*.cls'),*(lab/'tests').glob('*.bas'),*(case/'Input').iterdir(),*progress_files]
+    files.extend(native/n for n in ('MainCapacity.txt','MainCapacity.bin','MainTiming.bin','Probe.txt.ProcessClosure.json',history['file']))
+    output=REPORT.with_name('Coupled6DColdPartialProjection_2026-12-01.json')
+    with ZipFile(output.with_suffix('.zip'),'w') as archive:
+        for path in sorted(files):
+            archive.writestr(ZipInfo(path.relative_to(lab).as_posix()),path.read_bytes(),compress_type=ZIP_DEFLATED)
+    with ZipFile(output.with_suffix('.zip')) as archive:
+        assert archive.testzip() is None and all(archive.read(p.relative_to(lab).as_posix())==p.read_bytes() for p in files)
+    def milestone_times(folder,run):
+        # По времени записи первого принятого состояния за порогом. Без интерполяции между состояниями.
+        native=folder/'Cold/Native'
+        start=native/'MainCapacityHistory.bin.Progress.000016.txt'
+        timer=float(re.search(r'starting full spatial tail after ([\d.]+) s',start.read_text('utf-8-sig'))[1])
+        clocks={'first_peak_verified_s':timer}
+        for threshold in (1.5,1.2,1.0):
+            for j,factor in enumerate(run['longest_accepted']['lambdas'][17:],17):
+                if factor<=threshold:
+                    accepted=native/f'MainCapacityHistory.bin.Progress.{j:06}.txt'
+                    elapsed=timer+(accepted.stat().st_mtime_ns-start.stat().st_mtime_ns)*1.e-9
+                    clocks[f'first_descending_lambda_le_{threshold}']=dict(approx_seconds=elapsed,lambda_value=factor,state=j+1)
+                    break
+        return clocks
+    record=dict(workbook_sha256=digest(lab/'docs/regression/Diagnostic.xlsm'),identical_inputs=data['explicit_inputs'],
+                accepted=history['count'],same_lambda_prefix=prefix,capacity=data['capacity'],timing=data['timing'],
+                last_lambda=history['lambdas'][-1],status=messages[0],result_comment=messages[1],
+                milestones=dict(R05=milestone_times(baseline_lab,baseline),R06=milestone_times(lab,data)),
+                independent_postpeak=states,accepted_partial_steps=fractions,archive_sha256=digest(output.with_suffix('.zip')))
+    output.write_text(json.dumps(record,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+    print(output.name,record['accepted'],record['last_lambda'],record['result_comment'])
+
+
 def verify_accepted_fields(case,filename):
     """Воспроизводит материал каждого принятого шага и независимо собирает нагрузки на записанных проекциях."""
     import numpy as np
@@ -295,6 +358,9 @@ if __name__=='__main__':
     elif sys.argv[1:]==['--tangent']:
         sys.path[:0]=[str(SCRATCH/p) for p in ('CoupledEvidencePython','OpenSeesCoupled/Lib/site-packages')]
         verify_tangent(SCRATCH/'NativeGuidedFull1946_20261201_R05')
+    elif sys.argv[1:]==['--partial']:
+        sys.path[:0]=[str(SCRATCH/p) for p in ('CoupledEvidencePython','OpenSeesCoupled/Lib/site-packages')]
+        verify_partial_cold(SCRATCH/'NativeGuidedFull1946_20261201_R06')
     elif len(sys.argv)>1:
         try:
             verify()

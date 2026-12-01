@@ -10101,6 +10101,10 @@
         "cold_R05_accepted": 35,
         "cold_R05_last_lambda": 1.1295137138103726,
         "cold_R05_outcome": "Status=NumFail; LimitState=Лимит 240 с на нисходящей ветви: предел деформаций не достигнут.; Method=CoupledContinuation",
+        "cold_R06_accepted": 40,
+        "cold_R06_last_lambda": 1.1423300973057533,
+        "cold_R06_outcome": "Comment=Лимит 240 с после пика: предел деформаций не достигнут.",
+        "cold_R06_partial_steps": 4,
         "frozen_H30_native_lambda": 1.5157707595840502,
         "independent_H29_lambda": 1.528667529732639,
         "verified_native_H29_lambda": 1.5286675264220446
@@ -10189,6 +10193,7 @@
       "docs/reports/Coupled6DCold29TangentSeedTangentPath_2026-12-01.json": "B20D34020FD874167A4186A3FF91B6CDECCEDB2BFE34271E55E74F9110388634",
       "docs/reports/Coupled6DCold29TangentSeed_2026-12-01.json": "5EFE5AB0B58DF7880843D8EA6BF229821308BED25804B16CA1429D023D09D7E6",
       "docs/reports/Coupled6DColdFrozenProjection_2026-12-01.json": "E951421013CFB4199BB0796844EF0C2AEDC89AF7D6B531CA7719C7A08DFB2451",
+      "docs/reports/Coupled6DColdPartialProjection_2026-12-01.json": "4EE7D5F463D69B80629453F19DFC27041E7EF7D68075F98E86B52DE1BC990382",
       "docs/reports/Coupled6DColdPeakBoundary_2026-12-01.json": "E82B79E09235BB5AA77B516A1C7D3AC95A458847584EF704562D982EA8BFB3E1",
       "docs/reports/Coupled6DColdPeakCompleteMaterialHistory_2026-12-01.json": "508A6A310DD3D2986D5EF17B023DF1DEC2DB855B103D59CA210A6D84CABEF4A0",
       "docs/reports/Coupled6DColdPeakEndpointBoundary_2026-12-01.json": "D5ECE0A6509AAA503DC56D8474EA620702FE28EE01137606C62F802CFE63BBD4",
@@ -41152,7 +41157,7 @@
     "root": "D:/CodexScratch/RC_Section_NDM_TQ/Probe1763ASDCapacityDiagnosticsTimeout_20261130",
     "terminal": true
   },
-  "checkpoint_utc": "2026-12-01T10:18:20.948013+00:00",
+  "checkpoint_utc": "2026-12-01T10:30:08.170293+00:00",
   "clean_kernel_parity_archive": {
     "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/CleanParity/Files.json",
     "manifest_SHA256": "12972EBFAA4315486585D92950F3D160FAD9432AC5E60A18E75B77E744A87D6B",
@@ -75450,7 +75455,7 @@
     "terminal": true
   },
   "next_actions": [
-    "Use the native cold R05 trace and independently replayed postpeak steps to test accepting a fully equilibrated intermediate projected step at its actual coordinate. Compare wall time and physical results, and verify any material completion in a full cold run.",
+    "Compare the final cold interruption against a restart on the exact accepted history and verify any recovered material limit independently.",
     "Continue full material completion, ASD then CDP, arbitrary section/reinforcement, LoadPath and experiments. Verify remaining regressions and accepted source/build/workbook/dump."
   ],
   "next_checks": [

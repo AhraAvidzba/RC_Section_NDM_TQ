@@ -29,13 +29,19 @@ def install_projected_solver(snippet, use_tangent=False):
     """Добавляет резерв на фиксированной истории только в опытную сборку R04 и выше."""
     signature='Optional ByVal guideOnly As Boolean = False) As Boolean'
     assert snippet.count(signature)==1
-    snippet=snippet.replace(signature,'Optional ByVal guideOnly As Boolean = False, Optional ByVal past As Collection, _\n        Optional ByVal olderLambda As Double = 0#, Optional ByVal prevLambda As Double = 0#) As Boolean')
+    snippet=snippet.replace(signature,'Optional ByVal guideOnly As Boolean = False, Optional ByVal past As Collection, _\n        Optional ByVal olderLambda As Double = 0#, Optional ByVal prevLambda As Double = 0#, _\n        Optional ByVal allowPartial As Boolean = False, Optional ByRef reached As Double = 0#) As Boolean')
+    snippet=snippet.replace('    ordinaryCalls = 0:', '    reached = target\n    ordinaryCalls = 0:')
     anchor='    If WallTimeExpired Then GoTo Clean'
     assert snippet.count(anchor)==1
     snippet=snippet.replace(anchor,anchor+'''
     If Not past Is Nothing Then
-        If TryFrozenProjectionBridge(equations, past, olderLambda, prevLambda, accepted, found, log) Then
-            If ConfirmGuidedPhysicalRoot(found, factor, log) Then usedGuide = True: TryGuidedSpatialPoint = True: GoTo Clean
+        Dim probeControl As Double
+        If TryFrozenProjectionBridge(equations, past, olderLambda, prevLambda, accepted, found, log, allowPartial, probeControl) Then
+            mTargetControl = probeControl: ActivateHybridContext
+            If ConfirmGuidedPhysicalRoot(found, factor, log) Then
+                reached = probeControl: usedGuide = True: TryGuidedSpatialPoint = True: GoTo Clean
+            End If
+            mTargetControl = target: ActivateHybridContext
         End If
     End If''')
     bridge=(here/'NativeFrozenProjectionBridge.vba').read_text('utf-8')
@@ -51,7 +57,7 @@ def install_projected_solver(snippet, use_tangent=False):
     return snippet+'\n'+bridge
 
 
-def install_projected_call(body, diagnostic):
+def install_projected_call(body, diagnostic, allow_partial=False):
     """Передаёт три последние физические точки и соответствующие множители из одной принятой истории."""
     if diagnostic:
         anchor='        solved = solver.TryGuidedSpatialPoint('
@@ -71,6 +77,12 @@ def install_projected_call(body, diagnostic):
         old_end='ordinaryCalls, usedGuide)'
         new_end='ordinaryCalls, usedGuide, False, fields, oldFactor, fa)'
     assert body.count(anchor)==1 and body.count(old_end)==1
+    if allow_partial:
+        declarations+='        Dim reached As Double\n'
+        if diagnostic:
+            new_end=new_end[:-1]+', Not (haveHigh Or firstOnly), reached)\n        If solved And reached <> target Then stepSize = reached - coordinateNow: target = reached'
+        else:
+            new_end=new_end[:-1]+', Not haveHigh, reached)\n        If solved And reached <> target Then ds = reached - value: target = reached'
     return body.replace(anchor,declarations+anchor).replace(old_end,new_end)
 
 
@@ -124,7 +136,7 @@ def staged(lab):
     fn+= (here/'NativeGuidedBranchProbe.vba').read_text('utf-8').split('    Dim revision As Long',1)[1]
     fn=fn.replace('    requested = task(1) - task(5)\n, log As String','    requested = task(1) - task(5)\n    Dim revision As Long, log As String')
     if int(lab.name[-2:])>=4:
-        fn=install_projected_call(fn,True)
+        fn=install_projected_call(fn,True,allow_partial=int(lab.name[-2:])>=6)
     assert 'Dim revision As Long, log As String' in fn
     (lab/'tests'/f'{testname}.bas').write_text(test+'\n'+fn,encoding='utf-8-sig')
     controller='CCoupledDeformationContinuation'
@@ -145,7 +157,7 @@ def staged(lab):
         control=control.replace(old,new)
     control+='\n'+(here/'NativeGuidedBranchController.vba').read_text('utf-8')
     if int(lab.name[-2:])>=4:
-        control=install_projected_call(control,False)
+        control=install_projected_call(control,False,allow_partial=int(lab.name[-2:])>=6)
     (lab/'src'/f'{controller}.cls').write_text(control,encoding='utf-8-sig')
     parent={'WorkbookSHA256':sha(before)}
     write(lab/'ParentCodeUpdate.json',parent)
@@ -153,7 +165,17 @@ def staged(lab):
     g=g[g.index('\n')+1:]
     g='$protected=@{}; foreach($p in @(Get-Process Excel -ErrorAction SilentlyContinue)){$protected[$p.Id]=$p.StartTime.ToUniversalTime().Ticks}\n'+g
     (lab/'Guard-IsolatedOffice.ps1').write_text(g,encoding='utf-8-sig')
-    comp=(gate/'Compile-TestASDAutoRuntime.ps1').read_text('utf-8-sig').replace("@('CCoupledDeformationContinuation','CStrengthResult')","@('CCoupledDeformationContinuation','CCoupledNewtonSolver','modTestSelectableMaterialCore')")
+    modules=[controller,name,testname]
+    if int(lab.name[-2:])>=6:
+        section='CCoupledSectionAnalysis'
+        analysis=(repo/'src/Solver'/f'{section}.cls').read_text('utf-8-sig')
+        assert canonical(body(analysis,section)[0])==canonical(body(components[section],section)[0])
+        anchor='    Dim repeated As CCapacityResult, repeatedTrace As CCoupledLoadTrace, repeatedFields As Collection'
+        assert analysis.count(anchor)==1
+        analysis=analysis.replace(anchor, '    If Not mCapacityBudget Is Nothing Then\n        If mCapacityBudget.IsExpired Then Exit Function\n    End If\n'+anchor)
+        (lab/'src'/f'{section}.cls').write_text(analysis,encoding='utf-8-sig')
+        modules.append(section)
+    comp=(gate/'Compile-TestASDAutoRuntime.ps1').read_text('utf-8-sig').replace("@('CCoupledDeformationContinuation','CStrengthResult')",'@('+','.join(repr(m) for m in modules)+')')
     (lab/'Compile.ps1').write_text(comp,encoding='utf-8-sig')
     files=list((lab/'src').iterdir())+list((lab/'tests').iterdir())+[lab/'Compile.ps1',lab/'Guard-IsolatedOffice.ps1']
     write(lab/'Preparation.json',{'inputs':{str(f.relative_to(lab)):sha(f) for f in files}})
