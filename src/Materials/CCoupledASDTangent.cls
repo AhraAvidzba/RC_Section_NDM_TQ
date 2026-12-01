@@ -1,4 +1,4 @@
-VERSION 1.0 CLASS
+﻿VERSION 1.0 CLASS
 BEGIN
   MultiUse = -1  'True
 END
@@ -10,17 +10,17 @@ Attribute VB_Exposed = False
 Option Explicit
 
 ' ==========================================================================
-' Алгоритмическая производная замкнутого спектрального закона ASD
+' Алгоритмическая производная выбранного спектрального обновления ASD
 ' ==========================================================================
-' Дифференцирует все фактически выполненные обновления двух необратимых координат.
+' Дифференцирует первое однократное обновление либо все обновления замыкания двух необратимых координат.
 ' Спектральные проекторы вычисляются один раз из упругого прогноза; вращение
 ' главных направлений входит через разделённые разности. Напряжения и история
 ' вызывающего материала не изменяются. При близких корнях, знаковой границе
 ' или несогласовании с фактическим шагом возвращает False для разностного пути.
 
 Private Type TBranchGradient
-    Coordinate As Double
-    Gradient(1 To 3) As Double
+    coordinate As Double
+    gradient(1 To 3) As Double
     NominalFactor As Double
     EffectiveFactor As Double
     NominalGradient(1 To 3) As Double
@@ -99,11 +99,12 @@ Friend Function TryReadPrincipalBoundary(ByRef strain() As Double, ByRef oldStra
     TryReadPrincipalBoundary = True
 End Function
 
-' Строит производную по инженерным деформациям только при согласовании с действительным замкнутым шагом.
+' Строит производную по инженерным деформациям при согласовании с фактическим однократным или замкнутым шагом.
 ' Отказ не означает отказ материала: вызывающий слой может собрать его разностную касательную.
 Friend Function TryBuild(ByRef strain() As Double, ByRef oldStrain() As Double, ByRef oldEffective() As Double, _
         ByVal oldT As Double, ByVal oldC As Double, ByRef expectedStress() As Double, ByRef expectedEffective() As Double, _
-        ByVal expectedT As Double, ByVal expectedC As Double, ByRef tangent() As Double) As Boolean
+        ByVal expectedT As Double, ByVal expectedC As Double, ByRef tangent() As Double, _
+        Optional ByVal nativeSingleUpdate As Boolean = False) As Boolean
     If Not mReady Then Exit Function
     On Error GoTo ArithmeticFailed
     Dim trial(1 To 6) As Double, increment(1 To 6) As Double, volume As Double, moved As Boolean, i As Long, j As Long
@@ -121,7 +122,7 @@ Friend Function TryBuild(ByRef strain() As Double, ByRef oldStrain() As Double, 
     If Not PrepareProjectors(trial, initial, projectors) Then Exit Function
     For i = 1 To 3: values(i) = initial(i): jacobian(i, i) = 1#: Next i
     Dim priorT As TBranchGradient, priorC As TBranchGradient, nextT As TBranchGradient, nextC As TBranchGradient, selected As TBranchGradient
-    priorT.Coordinate = oldT: priorC.Coordinate = oldC
+    priorT.coordinate = oldT: priorC.coordinate = oldC
     Dim equivalent As Double, equivalentGradient(1 To 3) As Double
     Dim nominal(1 To 3) As Double, effective(1 To 3) As Double
     Dim nominalJacobian(1 To 3, 1 To 3) As Double, effectiveJacobian(1 To 3, 1 To 3) As Double
@@ -142,14 +143,24 @@ Friend Function TryBuild(ByRef strain() As Double, ByRef oldStrain() As Double, 
             Next j
         Next i
         Reconstruct projectors, nominal, stress: Reconstruct projectors, effective, elasticStress
+        If nativeSingleUpdate Then
+            error = mModulus * GeomMax(Abs(nextT.coordinate - expectedT), Abs(nextC.coordinate - expectedC))
+            For i = 1 To 6
+                error = GeomMax(error, Abs(stress(i) - expectedStress(i)))
+                error = GeomMax(error, Abs(elasticStress(i) - expectedEffective(i)))
+            Next i
+            If error > 8# * mClosureTolerance Then Exit Function ' Производная допускается только для фактически вычисленного первого обновления.
+            AssembleTangent initial, nominal, nominalJacobian, projectors, tangent
+            TryBuild = True: Exit Function
+        End If
         If iteration > 0 Then
-            maximum = mModulus * GeomMax(Abs(nextT.Coordinate - priorT.Coordinate), Abs(nextC.Coordinate - priorC.Coordinate))
+            maximum = mModulus * GeomMax(Abs(nextT.coordinate - priorT.coordinate), Abs(nextC.coordinate - priorC.coordinate))
             For i = 1 To 6
                 maximum = GeomMax(maximum, Abs(stress(i) - lastStress(i)))
                 maximum = GeomMax(maximum, Abs(elasticStress(i) - lastEffective(i)))
             Next i
             If maximum <= mClosureTolerance Then
-                error = mModulus * GeomMax(Abs(nextT.Coordinate - expectedT), Abs(nextC.Coordinate - expectedC))
+                error = mModulus * GeomMax(Abs(nextT.coordinate - expectedT), Abs(nextC.coordinate - expectedC))
                 For i = 1 To 6
                     error = GeomMax(error, Abs(stress(i) - expectedStress(i)))
                     error = GeomMax(error, Abs(elasticStress(i) - expectedEffective(i)))
@@ -168,7 +179,7 @@ Friend Function TryBuild(ByRef strain() As Double, ByRef oldStrain() As Double, 
     Next iteration
     Exit Function
 ArithmeticFailed:
-    If Err.Number <> 6 And Err.Number <> 11 Then Err.Raise Err.Number, Err.Source, Err.Description
+    If Err.number <> 6 And Err.number <> 11 Then Err.Raise Err.number, Err.source, Err.description
 End Function
 
 ' Вычисляет полиномиальные проекторы простых корней и проверяет их полноту и идемпотентность.
@@ -257,24 +268,24 @@ Private Sub AdvanceBranch(ByVal branch As CCoupledConcreteBackbone, ByRef prior 
         ByVal equivalent As Double, ByRef equivalentGradient() As Double, ByRef updated As TBranchGradient)
     Dim nominal As Double, effective As Double, nominalSlope As Double, effectiveSlope As Double
     Dim plastic As Double, plasticGradient(1 To 3) As Double, reference As Double, referenceGradient As Double, j As Long
-    branch.StressesAndSlopes prior.Coordinate, nominal, effective, nominalSlope, effectiveSlope
-    plastic = prior.Coordinate - effective / mModulus
-    For j = 1 To 3: plasticGradient(j) = (1# - effectiveSlope / mModulus) * prior.Gradient(j): Next j
-    updated.Coordinate = GeomMax(prior.Coordinate, equivalent + plastic)
+    branch.StressesAndSlopes prior.coordinate, nominal, effective, nominalSlope, effectiveSlope
+    plastic = prior.coordinate - effective / mModulus
+    For j = 1 To 3: plasticGradient(j) = (1# - effectiveSlope / mModulus) * prior.gradient(j): Next j
+    updated.coordinate = GeomMax(prior.coordinate, equivalent + plastic)
     For j = 1 To 3
-        If equivalent + plastic > prior.Coordinate Then
-            updated.Gradient(j) = equivalentGradient(j) + plasticGradient(j)
+        If equivalent + plastic > prior.coordinate Then
+            updated.gradient(j) = equivalentGradient(j) + plasticGradient(j)
         Else
-            updated.Gradient(j) = prior.Gradient(j)
+            updated.gradient(j) = prior.gradient(j)
         End If
     Next j
-    branch.StressesAndSlopes updated.Coordinate, nominal, effective, nominalSlope, effectiveSlope
-    reference = mModulus * (updated.Coordinate - plastic)
+    branch.StressesAndSlopes updated.coordinate, nominal, effective, nominalSlope, effectiveSlope
+    reference = mModulus * (updated.coordinate - plastic)
     updated.NominalFactor = nominal / reference: updated.EffectiveFactor = effective / reference
     For j = 1 To 3
-        referenceGradient = mModulus * (updated.Gradient(j) - plasticGradient(j))
-        updated.NominalGradient(j) = (nominalSlope * updated.Gradient(j) - updated.NominalFactor * referenceGradient) / reference
-        updated.EffectiveGradient(j) = (effectiveSlope * updated.Gradient(j) - updated.EffectiveFactor * referenceGradient) / reference
+        referenceGradient = mModulus * (updated.gradient(j) - plasticGradient(j))
+        updated.NominalGradient(j) = (nominalSlope * updated.gradient(j) - updated.NominalFactor * referenceGradient) / reference
+        updated.EffectiveGradient(j) = (effectiveSlope * updated.gradient(j) - updated.EffectiveFactor * referenceGradient) / reference
     Next j
 End Sub
 
@@ -334,3 +345,7 @@ Private Sub AssembleTangent(ByRef initial() As Double, ByRef nominal() As Double
         tangent(4, column) = derivative(1, 2): tangent(5, column) = derivative(1, 3): tangent(6, column) = derivative(2, 3)
     Next column
 End Sub
+
+
+
+

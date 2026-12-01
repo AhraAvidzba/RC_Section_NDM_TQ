@@ -1,12 +1,11 @@
-﻿VERSION 1.0 CLASS
-BEGIN
-  MultiUse = -1  'True
-END
-Attribute VB_Name = "CCoupledLoadContinuation"
+﻿Attribute VB_Name = "CCoupledLoadContinuation"
+Attribute VB_Base = "0{FCFB3D2A-A0FA-1068-A738-08002B3371B5}"
 Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
+Attribute VB_TemplateDerived = False
+Attribute VB_Customizable = False
 Option Explicit
 
 ' ==========================================================================
@@ -21,6 +20,7 @@ Private Const STEP_GROWTH As Double = 1.5 ' Возвращает начальн�
 Private Const DOUBLE_RELATIVE_ROUNDING As Double = 2.22044604925031E-16 ' Относительный шаг представления Double около единицы.
 Private Const TWIST_DEGREE As Long = 4 ' Закручивание, приведённое к габариту сечения.
 
+Private mStepObserver As ICoupledContinuationProgress
 Private mSolver As CCoupledNewtonSolver
 Private mOffset() As Double, mDirection() As Double
 Private mField() As Double, mResultants() As Double, mPreviousField() As Double
@@ -36,6 +36,9 @@ Private mInitialSteps As Long, mMaxAttempts As Long, mMaxIterations As Long
 Private mAbsoluteTolerance As Double, mRelativeTolerance As Double
 Private mRejected As Long, mAccepted As Long, mAttempts As Long
 Private mMeta As CResultMeta
+Private mActiveDeformation As CCoupledDeformationContinuation
+Private mTestCapturePeak As Boolean
+Private mTestArcProbeRecords As Collection ' ДЛЯ ТЕСТОВ: общий приёмник записей независимых деформационных ветвей.
 Private mAcceptedFields As Collection ' Копии полей принятых шагов для восстановления истории в точках вывода.
 Private mAcceptedTrace As CCoupledLoadTrace
 Private mDirectSteel As CCoupledReinforcedResponse ' Чтение границы стали на точной силовой цели.
@@ -44,6 +47,7 @@ Private mDirectSteelDetails As String
 Private mDirectSteelUncertainty As ECoupledSteelUncertainty
 Private mReinforcement As CCoupledReinforcedResponse ' Контроль предельных деформаций включается при поиске.
 Private mLimitTolerance As Double
+Private mSearchAccuracy As CCoupledSearchAccuracy
 Private mHasMaterialLimit As Boolean, mMaterialLimitOnOffset As Boolean
 Private mMaterialLimitLow As Double, mMaterialLimitHigh As Double
 Private mMaterialLimitKind As ECoupledPhysicalLimitKind
@@ -62,7 +66,9 @@ Friend Sub Initialize(ByVal solver As CCoupledNewtonSolver, ByVal path As CLoadP
     If initialSteps < 1 Or maxAttempts < 1 Or maxIterations < 1 Or absoluteTolerance <= 0# Or relativeTolerance <= 0# Then _
         Err.Raise 5, "CCoupledLoadContinuation", "Количество шагов, итераций и допуски должны быть положительными."
     Set mSolver = solver
-    path.Components mOffset, mDirection
+    Set mStepObserver = Nothing
+    Set mTestArcProbeRecords = Nothing: mTestCapturePeak = False
+    path.components mOffset, mDirection
     Dim i As Long
     mHasOffset = False: mHasDirection = False
     For i = 1 To COMPONENT_COUNT
@@ -76,6 +82,7 @@ Friend Sub Initialize(ByVal solver As CCoupledNewtonSolver, ByVal path As CLoadP
     Set mReinforcement = Nothing: Set mDirectSteel = Nothing
     mHasMaterialLimit = False: mMaterialLimitOnOffset = False
     mMaterialLimitPoint = 0: mMaterialLimitKind = cplNone
+    Set mSearchAccuracy = Nothing
     Set mLimitFields = Nothing: Erase mLimitResultants
     Erase mField: Erase mResultants: Erase mPreviousField
     Set mAcceptedFields = Nothing: Set mAcceptedTrace = Nothing: Set mLimitTrace = Nothing
@@ -91,16 +98,21 @@ End Sub
 ' траектории. Всегда проверяет расчётное lambda = 1, если оно в диапазоне.
 ' Достигнутая численная или заданная граница отдельно хранится в ResultMeta.
 Friend Sub TraceMaterialLimit(ByVal reinforcement As CCoupledReinforcedResponse, _
-        ByVal initialLambda As Double, ByVal maximumLambda As Double, ByVal lambdaTolerance As Double, _
+        ByVal initialLambda As Double, ByVal maximumLambda As Double, ByVal LambdaTolerance As Double, _
         Optional ByVal preferDeformationOnStall As Boolean = False, Optional ByVal preferDeformationAfterInitial As Boolean = False, _
-        Optional ByVal normalizeInitialStep As Boolean = False)
-    If reinforcement Is Nothing Or mHasAccepted Or initialLambda <= 0# Or maximumLambda <= 0# Or lambdaTolerance <= 0# Then _
+        Optional ByVal normalizeInitialStep As Boolean = False, Optional ByVal searchAccuracy As CCoupledSearchAccuracy = Nothing)
+    If reinforcement Is Nothing Or mHasAccepted Or initialLambda <= 0# Or maximumLambda <= 0# Or LambdaTolerance <= 0# Then _
         Err.Raise 5, "CCoupledLoadContinuation", "Для поиска предела передайте свежую ветвь и положительные настройки Capacity."
     Set mReinforcement = reinforcement
-    mLimitTolerance = lambdaTolerance
+    mLimitTolerance = LambdaTolerance
+    If searchAccuracy Is Nothing Then
+        Set mSearchAccuracy = New CCoupledSearchAccuracy: mSearchAccuracy.Initialize LambdaTolerance
+    Else
+        Set mSearchAccuracy = searchAccuracy
+    End If
     mPreferDeformationOnStall = preferDeformationOnStall: mPreferDeformationAfterInitial = preferDeformationAfterInitial
     If Not mHasDirection Then
-        If Advance(0#) Then mMeta.SetResult rsNotApplicable, rcNotApplicable, rkCapacity, _
+        If advance(0#) Then mMeta.SetResult rsNotApplicable, rcNotApplicable, rkCapacity, _
             "Выбранный путь не изменяет усилия. Задайте путь с ненулевой переменной частью."
         Exit Sub
     End If
@@ -118,7 +130,7 @@ Friend Sub TraceMaterialLimit(ByVal reinforcement As CCoupledReinforcedResponse,
                 "Приращение меньше точности представления множителя.", True
             Exit Sub
         End If
-        If Not Advance(target) Then Exit Sub
+        If Not advance(target) Then Exit Sub
         If preferDeformationAfterInitial And target < maximumLambda Then
             If SavedFieldCount >= 2 And PreviousAcceptedLambda < mLambda Then
                 mMeta.SetResult rsNumericalFailure, rcNumericalFailure, rkCapacity, _
@@ -131,7 +143,7 @@ Friend Sub TraceMaterialLimit(ByVal reinforcement As CCoupledReinforcedResponse,
     Loop
     mMeta.SetResult rsNumericalFailure, rcSearchBoundReached, rkCapacity, _
         "Достигнута граница Capacity.MaxLambda. Предельная деформация арматуры на пройденном участке не достигнута."
-    mMeta.DiagnosticDetails = ProgressDetails()
+    mMeta.diagnosticDetails = ProgressDetails()
 End Sub
 
 ' Начинает деформационный поиск от конца подтверждённой силовой ветви
@@ -141,8 +153,10 @@ Friend Function ContinueByDeformation(ByVal maximumLambda As Double, _
     If mMeta.InternalStatus <> rsNumericalFailure Or mMeta.ResultCode = rcSearchBoundReached Then Exit Function
     If mHasMaterialLimit Or Not HasAcceptedVariableState Or SavedFieldCount < 2 Or PreviousAcceptedLambda >= mLambda Then Exit Function
     Dim controlled As New CCoupledDeformationContinuation
-    controlled.Trace mSolver, mReinforcement, mOffset, mDirection, mAcceptedFields, _
-        PreviousAcceptedLambda, mLambda, mResultants, maximumLambda, mLimitTolerance, mMaxIterations, mAbsoluteTolerance, mRelativeTolerance, mAcceptedTrace, progress
+    If Not mTestArcProbeRecords Is Nothing Then controlled.TestSetArcProbeCapture mTestArcProbeRecords, mTestCapturePeak
+    Set mActiveDeformation = controlled
+    controlled.trace mSolver, mReinforcement, mOffset, mDirection, mAcceptedFields, _
+        PreviousAcceptedLambda, mLambda, mResultants, maximumLambda, mLimitTolerance, mMaxIterations, mAbsoluteTolerance, mRelativeTolerance, mAcceptedTrace, progress, mSearchAccuracy
     controlled.ReportAcceptedProgress
     Set ContinueByDeformation = controlled
 End Function
@@ -165,12 +179,12 @@ End Property
 
 ' Число принятых полей сохранённой траектории, включая постоянную часть.
 Friend Property Get SavedFieldCount() As Long
-    If Not mAcceptedFields Is Nothing Then SavedFieldCount = mAcceptedFields.Count
+    If Not mAcceptedFields Is Nothing Then SavedFieldCount = mAcceptedFields.count
 End Property
 
 ' Снимает отдельную копию степеней свободы принятого шага для вывода.
 Friend Sub CopySavedField(ByVal index As Long, ByRef field() As Double)
-    field = mAcceptedFields.Item(index)
+    field = mAcceptedFields.item(index)
 End Sub
 
 ' Передаёт принятые поля для восстановления напряжений в точках вывода.
@@ -197,7 +211,7 @@ End Function
 ' Продвигается до заданного lambda по текущей истории. После отказа
 ' доступны достигнутая точка и повтор от неё. Уменьшение lambda требует
 ' восстановления снимка истории или повторной подготовки траектории.
-Friend Function Advance(ByVal targetLambda As Double, Optional ByVal verifyDirectSteel As CCoupledReinforcedResponse = Nothing) As Boolean
+Friend Function advance(ByVal targetLambda As Double, Optional ByVal verifyDirectSteel As CCoupledReinforcedResponse = Nothing) As Boolean
     mMeta.Clear
     Set mDirectSteel = verifyDirectSteel: mDirectTarget = targetLambda: mDirectSteelDetails = vbNullString
     If Not mDirectSteel Is Nothing Then
@@ -231,8 +245,8 @@ Friend Function Advance(ByVal targetLambda As Double, Optional ByVal verifyDirec
         If Not SolveAndAccept(0#, False) Then Exit Function ' В том числе нулевое сочетание с подтверждением состояния.
     End If
     mMeta.SetResult rsSuccess, rcNone, rkDirectState
-    mMeta.DiagnosticDetails = ProgressDetails()
-    Advance = True
+    mMeta.diagnosticDetails = ProgressDetails()
+    advance = True
 End Function
 
 ' Сообщает, какая проверка стали осталась открытой при подтверждённом НДС.
@@ -248,8 +262,8 @@ Friend Sub CopyAccepted(ByRef field() As Double, ByRef resultants() As Double)
 End Sub
 
 ' Возвращает достигнутый множитель переменной части.
-Friend Property Get AcceptedLambda() As Double
-    AcceptedLambda = mLambda
+Friend Property Get acceptedLambda() As Double
+    acceptedLambda = mLambda
 End Property
 
 ' Возвращает множитель предыдущей принятой точки переменной части.
@@ -270,7 +284,7 @@ End Property
 
 ' Возвращает исход последнего запрошенного участка, включая причину отказа.
 Friend Property Get ResultMeta() As CResultMeta
-    Set ResultMeta = mMeta.Clone
+    Set ResultMeta = mMeta.clone
 End Property
 
 ' Проходит отрезок, уменьшая приращение после численного отказа.
@@ -286,7 +300,7 @@ Private Function FollowSegment(ByRef reached As Double, ByVal target As Double, 
     Do While reached < target
         If mAttempts >= mMaxAttempts Then
             mMeta.SetSolverFailure sfcNumericalFailure, rkDirectState, "Достигнут лимит проб нагружения связанного сечения.", True
-            mMeta.DiagnosticDetails = ProgressDetails()
+            mMeta.diagnosticDetails = ProgressDetails()
             Exit Function
         End If
         attemptedIncrement = increment
@@ -299,7 +313,7 @@ Private Function FollowSegment(ByRef reached As Double, ByVal target As Double, 
         End If
         If candidate <= reached Then
             mMeta.SetSolverFailure sfcNumericalFailure, rkDirectState, "Шаг нагружения меньше точности представления множителя.", True
-            mMeta.DiagnosticDetails = ProgressDetails()
+            mMeta.diagnosticDetails = ProgressDetails()
             Exit Function
         End If
         If candidate = target Then
@@ -333,7 +347,7 @@ Private Function FollowSegment(ByRef reached As Double, ByVal target As Double, 
             End If
             If mPreferDeformationOnStall And Not offsetStage And mRejected >= 2 Then
                 If SavedFieldCount >= 2 And mPreviousLambda < mLambda Then
-                    mMeta.DiagnosticDetails = ProgressDetails() & " | " & mMeta.DiagnosticDetails
+                    mMeta.diagnosticDetails = ProgressDetails() & " | " & mMeta.diagnosticDetails
                     Exit Function
                 End If
             End If
@@ -347,8 +361,8 @@ Private Function FollowSegment(ByRef reached As Double, ByVal target As Double, 
                         Exit Function
                     End If
                 End If
-                mMeta.ResultComment = "Не сошёлся минимальный подшаг. " & mMeta.ResultComment
-                mMeta.DiagnosticDetails = ProgressDetails() & " | " & mMeta.DiagnosticDetails
+                mMeta.resultComment = "Не сошёлся минимальный подшаг. " & mMeta.resultComment
+                mMeta.diagnosticDetails = ProgressDetails() & " | " & mMeta.diagnosticDetails
                 Exit Function
             End If
         End If
@@ -366,7 +380,7 @@ Private Function TryRecoverExactTarget(ByVal target As Double, ByRef triedSecant
     Else
         mRejected = mRejected + 1
         Dim canPredict As Boolean: canPredict = (mMeta.InternalStatus = rsNumericalFailure)
-        stall.DiagnosticDetails = stall.DiagnosticDetails & " | Точная конечная проба: " & mMeta.ResultComment
+        stall.diagnosticDetails = stall.diagnosticDetails & " | Точная конечная проба: " & mMeta.resultComment
         Set mMeta = stall
         If canPredict Then TryRecoverExactTarget = TryRecoverTargetFromPrediction(target, triedSecant)
     End If
@@ -393,7 +407,7 @@ Private Function TryRecoverTargetFromPrediction(ByVal target As Double, ByRef tr
         TryRecoverTargetFromPrediction = True
     Else
         mRejected = mRejected + 1
-        mSecantFailure = mMeta.ResultComment
+        mSecantFailure = mMeta.resultComment
         Dim canGuide As Boolean: canGuide = (mMeta.InternalStatus = rsNumericalFailure)
         Set mMeta = failure
         If canGuide Then TryRecoverTargetFromPrediction = TryRecoverTargetWithTwist(target, ratio, previousSpan, remaining)
@@ -420,7 +434,7 @@ Private Function TryRecoverTargetWithTwist(ByVal target As Double, ByVal ratio A
     If Not mSolver.TryDeformationStep(mOffset, mDirection, projection, targetControl, target, guideLambda, _
             mAbsoluteTolerance, mRelativeTolerance, mMaxIterations, consistentControl:=True) Then
         mRejected = mRejected + 1
-        mTwistGuideDetails = mSolver.ResultMeta.ResultComment
+        mTwistGuideDetails = mSolver.ResultMeta.resultComment
         mSolver.DiscardStep
         Exit Function
     End If
@@ -433,7 +447,7 @@ Private Function TryRecoverTargetWithTwist(ByVal target As Double, ByVal ratio A
     End If
 
     Dim guideField() As Double, guideResultants() As Double, initialField As Variant
-    mSolver.CopyTrial guideField, guideResultants
+    mSolver.copyTrial guideField, guideResultants
     mSolver.DiscardStep
     initialField = guideField
     mTwistGuideDetails = "Вспомогательный множитель: " & CStr(guideLambda) & "."
@@ -443,7 +457,7 @@ Private Function TryRecoverTargetWithTwist(ByVal target As Double, ByVal ratio A
         TryRecoverTargetWithTwist = True
     Else
         mRejected = mRejected + 1
-        mTwistGuideDetails = mTwistGuideDetails & " Точная силовая проба: " & mMeta.ResultComment
+        mTwistGuideDetails = mTwistGuideDetails & " Точная силовая проба: " & mMeta.resultComment
         Set mMeta = failure
     End If
 End Function
@@ -515,13 +529,14 @@ End Function
 Private Sub SaveCandidate(ByVal parameter As Double, ByVal offsetStage As Boolean)
     If mHasAccepted Then mPreviousLambda = mLambda
     If Not offsetStage And mLambda > 0# And mReinforcement Is Nothing Then mPreviousField = mField
-    mSolver.CopyTrial mField, mResultants
+    mSolver.copyTrial mField, mResultants
     mSolver.AcceptStep
     mHasAccepted = True: mAccepted = mAccepted + 1
     If Not mAcceptedFields Is Nothing Then
         mAcceptedFields.Add mField
         If offsetStage Then mAcceptedTrace.Add parameter, 0# Else mAcceptedTrace.Add mOffsetFraction, parameter
     End If
+    NotifyAcceptedStep
 End Sub
 
 ' Уточняет пересечение с откатом каждой пробы к одному принятому состоянию.
@@ -539,8 +554,12 @@ Private Sub RefineMaterialLimit(ByVal high As Double, ByVal offsetStage As Boole
     lowRatio = mReinforcement.AcceptedMaterialUtilization
     highRatio = mReinforcement.TrialMaterialUtilization
     limitPoint = mReinforcement.TrialMaterialPoint: limitKind = mReinforcement.TrialMaterialKind
-    tolerance = mLimitTolerance
-    If Not offsetStage And high >= 0.95 And low <= 1.05 Then tolerance = LowerOf(tolerance, 0.0001) ' Уточнение рядом с расчётным множителем.
+    If mSearchAccuracy Is Nothing Then
+        tolerance = mLimitTolerance
+        If Not offsetStage And high >= 0.95 And low <= 1.05 Then tolerance = LowerOf(tolerance, 0.0001)
+    Else
+        tolerance = mSearchAccuracy.MaterialTolerance(low, high, offsetStage)
+    End If
     Do While high - low > tolerance Or low = 0#
         If mAttempts >= mMaxAttempts Then
             mMeta.SetSolverFailure sfcNumericalFailure, resultKind, _
@@ -560,18 +579,21 @@ Private Sub RefineMaterialLimit(ByVal high As Double, ByVal offsetStage As Boole
             limitPoint = mReinforcement.TrialMaterialPoint: limitKind = mReinforcement.TrialMaterialKind
         Else
             low = candidate: lowRatio = ratio
-            If keepFields Then mSolver.CopyTrial finalField, finalResultants
+            If keepFields Then mSolver.copyTrial finalField, finalResultants
         End If
         mSolver.DiscardStep
+        If Not mSearchAccuracy Is Nothing Then
+            If mSearchAccuracy.IsRelative Then tolerance = mSearchAccuracy.MaterialTolerance(low, high, offsetStage)
+        End If
     Loop
     mMaterialLimitLow = low: mMaterialLimitHigh = high: mMaterialLimitOnOffset = offsetStage
     mMaterialLimitPoint = limitPoint: mMaterialLimitKind = limitKind
     mHasMaterialLimit = True
     If keepFields And (mHasAccepted Or low > mLambda) Then
         Set mLimitFields = New Collection
-        Set mLimitTrace = mAcceptedTrace.CopyPrefix(mAcceptedTrace.Count)
+        Set mLimitTrace = mAcceptedTrace.CopyPrefix(mAcceptedTrace.count)
         Dim i As Long
-        For i = 1 To mAcceptedFields.Count: mLimitFields.Add mAcceptedFields.Item(i): Next i
+        For i = 1 To mAcceptedFields.count: mLimitFields.Add mAcceptedFields.item(i): Next i
         If low > mLambda Then
             mLimitFields.Add finalField
             mLimitTrace.Add 1#, low
@@ -616,46 +638,47 @@ Friend Function TryRecoverDirectByDeformation(Optional ByVal progress As ICouple
     If mMeta.InternalStatus <> rsNumericalFailure Or mMeta.ResultCode = rcSearchBoundReached Then Exit Function
     If mDirectSteel Is Nothing Or Not HasAcceptedVariableState Or SavedFieldCount < 2 Then Exit Function
     If PreviousAcceptedLambda >= mLambda Or mDirectTarget <> 1# Then Exit Function
-    Dim failure As CResultMeta: Set failure = mMeta.Clone
+    Dim failure As CResultMeta: Set failure = mMeta.clone
     Dim history As New Collection, seedTrace As CCoupledLoadTrace, field() As Double, index As Long
     Dim prefixCount As Long, variablePoints As Long, fraction As Double, factor As Double
-    For index = 1 To mAcceptedTrace.Count
+    For index = 1 To mAcceptedTrace.count
         mAcceptedTrace.ReadPoint index, fraction, factor
         If fraction = 1# And factor > 0# Then variablePoints = variablePoints + 1
         If variablePoints = 2 Then prefixCount = index: Exit For
     Next index
     If prefixCount < 2 Then Exit Function
     For index = 1 To prefixCount
-        field = mAcceptedFields.Item(index): history.Add field
+        field = mAcceptedFields.item(index): history.Add field
     Next index
-    Set seedTrace = mAcceptedTrace.CopyPrefix(history.Count) ' Постоянная часть сохраняется полностью, начало переменной ветви не содержит измельчённых отказавших шагов.
+    Set seedTrace = mAcceptedTrace.CopyPrefix(history.count) ' Постоянная часть сохраняется полностью, начало переменной ветви не содержит измельчённых отказавших шагов.
     Dim seedPrevious As Double, seedLambda As Double, seedResultants() As Double, seedInitial As Variant
-    seedTrace.ReadPoint history.Count - 1, fraction, seedPrevious
-    seedTrace.ReadPoint history.Count, fraction, seedLambda
-    seedInitial = history.Item(history.Count)
+    seedTrace.ReadPoint history.count - 1, fraction, seedPrevious
+    seedTrace.ReadPoint history.count, fraction, seedLambda
+    seedInitial = history.item(history.count)
     mSolver.DiscardStep
-    If Not mSolver.ReplayAcceptedFields(history, history.Count - 1) Then Set mMeta = failure: Exit Function
+    If Not mSolver.ReplayAcceptedFields(history, history.count - 1) Then Set mMeta = failure: Exit Function
     If Not TryEquilibrium(seedLambda, False, seedInitial) Then
         mSolver.DiscardStep: Set mMeta = failure: Exit Function
     End If
-    mSolver.CopyTrial field, seedResultants: mSolver.AcceptStep
-    history.Remove history.Count: history.Add field ' В начальный узел передаются фактические поле и усилия повторно решённой пробы.
+    mSolver.copyTrial field, seedResultants: mSolver.AcceptStep
+    history.Remove history.count: history.Add field ' В начальный узел передаются фактические поле и усилия повторно решённой пробы.
     Dim controlled As New CCoupledDeformationContinuation
-    controlled.Trace mSolver, mDirectSteel, mOffset, mDirection, history, seedPrevious, seedLambda, _
+    If Not mTestArcProbeRecords Is Nothing Then controlled.TestSetArcProbeCapture mTestArcProbeRecords, mTestCapturePeak
+    controlled.trace mSolver, mDirectSteel, mOffset, mDirection, history, seedPrevious, seedLambda, _
         seedResultants, 2#, 0.001, mMaxIterations, mAbsoluteTolerance, mRelativeTolerance, seedTrace, progress
     controlled.ReportAcceptedProgress
     Dim branchFields As Collection, branchTrace As CCoupledLoadTrace, controlMeta As CResultMeta
     Set branchFields = controlled.AcceptedFields: Set branchTrace = controlled.SavedTrace
     Set controlMeta = controlled.ResultMeta
     If Not branchFields Is Nothing And Not branchTrace Is Nothing Then
-        If branchFields.Count <> branchTrace.Count Then Err.Raise 5, "CCoupledLoadContinuation", "Поля восстановленной ветви не совпадают с её нагрузочной историей."
+        If branchFields.count <> branchTrace.count Then Err.Raise 5, "CCoupledLoadContinuation", "Поля восстановленной ветви не совпадают с её нагрузочной историей."
         Dim leftFraction As Double, rightFraction As Double, leftLambda As Double, rightLambda As Double
         Dim left() As Double, right() As Double, predicted() As Double, ratio As Double, degree As Long, initial As Variant
-        For index = 2 To branchFields.Count
+        For index = 2 To branchFields.count
             branchTrace.ReadPoint index - 1, leftFraction, leftLambda
             branchTrace.ReadPoint index, rightFraction, rightLambda
             If leftFraction = 1# And rightFraction = 1# And leftLambda <= 1# And rightLambda >= 1# And rightLambda > leftLambda Then
-                left = branchFields.Item(index - 1): right = branchFields.Item(index): predicted = left
+                left = branchFields.item(index - 1): right = branchFields.item(index): predicted = left
                 ratio = (1# - leftLambda) / (rightLambda - leftLambda)
                 For degree = LBound(predicted) To UBound(predicted)
                     predicted(degree) = left(degree) + ratio * (right(degree) - left(degree))
@@ -671,14 +694,14 @@ Friend Function TryRecoverDirectByDeformation(Optional ByVal progress As ICouple
                     If exactSolved Then
                         Set mAcceptedFields = New Collection
                         For degree = 1 To index - 1
-                            field = branchFields.Item(degree): mAcceptedFields.Add field
+                            field = branchFields.item(degree): mAcceptedFields.Add field
                         Next degree
                         Set mAcceptedTrace = branchTrace.CopyPrefix(index - 1)
-                        mField = left: mLambda = leftLambda: mAccepted = mAcceptedFields.Count
+                        mField = left: mLambda = leftLambda: mAccepted = mAcceptedFields.count
                         SaveCandidate 1#, False: mLambda = 1#
                         mMeta.SetResult rsSuccess, rcNone, rkDirectState
-                        mMeta.DiagnosticDetails = "Силовой участок: " & failure.DiagnosticDetails & _
-                            " | Деформационное продолжение: " & controlMeta.DiagnosticDetails & _
+                        mMeta.diagnosticDetails = "Силовой участок: " & failure.diagnosticDetails & _
+                            " | Деформационное продолжение: " & controlMeta.diagnosticDetails & _
                             " | Точная нагрузка lambda = 1 решена от левого принятого состояния с исходными допусками."
                         TryRecoverDirectByDeformation = True
                         Exit Function
@@ -699,26 +722,26 @@ Friend Function TryRecoverDirectByDeformation(Optional ByVal progress As ICouple
     If Len(mechanism) > 0 Then
         Dim actual() As Double
         If controlled.CopyLimitState(history, actual) Then
-            Set mAcceptedFields = history: Set mAcceptedTrace = branchTrace.CopyPrefix(history.Count)
-            mField = history.Item(history.Count): mResultants = actual
-            mAcceptedTrace.ReadPoint history.Count, mOffsetFraction, mLambda
+            Set mAcceptedFields = history: Set mAcceptedTrace = branchTrace.CopyPrefix(history.count)
+            mField = history.item(history.count): mResultants = actual
+            mAcceptedTrace.ReadPoint history.count, mOffsetFraction, mLambda
         End If
-        mMeta.SetResult rsCheckFailed, rcPhysicalLimitExceeded, rkDirectState, mechanism, controlMeta.DiagnosticDetails
+        mMeta.SetResult rsCheckFailed, rcPhysicalLimitExceeded, rkDirectState, mechanism, controlMeta.diagnosticDetails
     Else
         Set mMeta = failure
-        mMeta.DiagnosticDetails = failure.DiagnosticDetails & " | Деформационное восстановление: " & controlMeta.ResultComment & " | " & controlMeta.DiagnosticDetails
+        mMeta.diagnosticDetails = failure.diagnosticDetails & " | Деформационное восстановление: " & controlMeta.resultComment & " | " & controlMeta.diagnosticDetails
     End If
 End Function
 
 
 ' Трассирует только ограничения стали; явный бетонный контракт требует общего TraceMaterialLimit.
 Friend Sub TraceSteelLimit(ByVal reinforcement As CCoupledReinforcedResponse, _
-        ByVal initialLambda As Double, ByVal maximumLambda As Double, ByVal lambdaTolerance As Double, _
+        ByVal initialLambda As Double, ByVal maximumLambda As Double, ByVal LambdaTolerance As Double, _
         Optional ByVal preferDeformationOnStall As Boolean = False, Optional ByVal preferDeformationAfterInitial As Boolean = False, _
         Optional ByVal normalizeInitialStep As Boolean = False)
     If reinforcement Is Nothing Then Err.Raise 5, "CCoupledLoadContinuation", "Передайте материальный отклик."
     If reinforcement.HasConcreteLimits Then Err.Raise 5, "CCoupledLoadContinuation", "Для явных ограничений бетона используйте TraceMaterialLimit."
-    TraceMaterialLimit reinforcement, initialLambda, maximumLambda, lambdaTolerance, preferDeformationOnStall, preferDeformationAfterInitial, normalizeInitialStep
+    TraceMaterialLimit reinforcement, initialLambda, maximumLambda, LambdaTolerance, preferDeformationOnStall, preferDeformationAfterInitial, normalizeInitialStep
 End Sub
 
 ' Возвращает только арматурное событие, не подменяя им бетонный предел.
@@ -727,3 +750,45 @@ Friend Function CopySteelLimit(ByRef low As Double, ByRef high As Double, ByRef 
     If mMaterialLimitKind <> cplSteel Then Exit Function
     CopySteelLimit = CopyMaterialLimit(low, high, onOffset, criticalPoint)
 End Function
+
+
+
+
+
+
+' Подключает наблюдение принятых шагов, не меняя историю и правила поиска равновесия.
+Friend Sub SetProgressObserver(ByVal observer As ICoupledContinuationProgress)
+    Set mStepObserver = observer
+End Sub
+
+' Передаёт только независимые снимки после полного принятия материалов и параметров нагрузки.
+Private Sub NotifyAcceptedStep()
+    If mStepObserver Is Nothing Then Exit Sub
+    If mAcceptedFields Is Nothing Then Exit Sub
+    If mAcceptedFields.count = 0 Then Exit Sub
+    Dim fields As New Collection, field() As Double, index As Long, trace As CCoupledLoadTrace, meta As CResultMeta
+    For index = 1 To mAcceptedFields.count: field = mAcceptedFields(index): fields.Add field: Next index
+    Set trace = mAcceptedTrace.CopyPrefix(mAcceptedTrace.count): Set meta = mMeta.clone
+    mStepObserver.report fields, trace, meta
+End Sub
+
+
+
+' Сохраняет доступ к начатому деформационному поиску при прерывании, до нормального возврата функции.
+Friend Property Get ActiveDeformation() As CCoupledDeformationContinuation
+    Set ActiveDeformation = mActiveDeformation
+End Property
+
+
+
+
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Передаёт приёмник диагностики создаваемому деформационному контроллеру, сохраняя общий порядок записей.
+Friend Sub TestSetArcProbeCapture(ByVal records As Collection, Optional ByVal capturePeak As Boolean = False)
+    Set mTestArcProbeRecords = records: mTestCapturePeak = capturePeak
+End Sub
+
+
+
+

@@ -1,4 +1,4 @@
-VERSION 1.0 CLASS
+﻿VERSION 1.0 CLASS
 BEGIN
   MultiUse = -1  'True
 END
@@ -308,7 +308,9 @@ End Sub
 
 ' Численная точность скобки не меняет критерий и конечную физическую приемку.
 Public Sub ValidateSearchSettings(Optional ByVal settings As CSystemSettingsReader = Nothing)
-    If mLambdaTolerance > 0# And mLambdaTolerance <= 1.797693134862315E+308 Then Exit Sub
+    If IsFiniteDouble(mLambdaTolerance) Then
+        If mLambdaTolerance > 0# Then Exit Sub
+    End If
     Dim message As String
     message = "SLS.Crack.ToleranceLambda: допуск поиска множителя нагрузки должен быть положительным."
     If Not settings Is Nothing Then message = settings.InputErrorMessage("SLS.Crack.ToleranceLambda", _

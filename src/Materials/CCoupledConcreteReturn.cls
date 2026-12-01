@@ -1,4 +1,4 @@
-VERSION 1.0 CLASS
+﻿VERSION 1.0 CLASS
 BEGIN
   MultiUse = -1  'True
 END
@@ -24,7 +24,7 @@ Private Const RELATIVE_YIELD_TOLERANCE As Double = 0.0000000001
 Private Const NEAR_YIELD_RANGE_RATIO As Double = 0.00000004
 Private Const NEAR_YIELD_MAX_DEVIATOR_LOSS As Double = 0.0001
 Private Const NEAR_YIELD_ITERS As Long = 8
-Private Const ROUNDING_LIMIT As Double = 0.000000000000007105427357601 ' 32 относительных шага Double.
+Private Const ROUNDING_LIMIT As Double = 32# * 2# ^ (-52) ' 32 относительных шага Double.
 Private Const MAX_DIRECT_MULTIPLIER As Double = 1E+308 ' Запас до переполнения при сравнении перед делением.
 Private mTwiceShear As Double
 Private mBulk As Double
@@ -262,7 +262,7 @@ Private Function SolveScaledApex(ByVal trace As Double, ByVal q As Double, ByVal
             trialFactor = 1#: scaledVolume = 0#: trialTrace = trace
         Else
             radius = Sqr(offsetPerDilation * offsetPerDilation + (DEVIATORIC_NORM * q * scaledFactor) ^ 2)
-            scaledVolume = (1# - trialFactor) * radius / (mTwiceShear * (ratio * factorScale)) ' Произведение λ·dilation в деформациях.
+            scaledVolume = (1# - trialFactor) * radius / (mTwiceShear * (ratio * factorScale)) ' Произведение lambda·dilation в деформациях.
             trialTrace = trace - 9# * mBulk * scaledVolume
         End If
         value = CoupledBarcelonaYield(trialTrace, q * trialFactor, trialTrace / 3# + largestDev * trialFactor, cc, ct, mAlpha, mGamma)

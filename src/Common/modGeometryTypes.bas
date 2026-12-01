@@ -11,6 +11,14 @@ Option Explicit
 
 ' Сумма сохраняет исходное значение Double после округления литералов редактором
 ' VBA до 15 цифр; повторная компиляция не должна менять точки контура на границе.
+Private Type TDoubleValue
+    Value As Double ' Число Double для чтения его точного двоичного представления.
+End Type
+Private Type TDoubleWords
+    Low As Long ' Младшие 32 бита числа Double.
+    High As Long ' Старшие 32 бита числа Double.
+End Type
+
 Public Const GEOM_PI As Double = 3.14159265358979 + 3.10862446895044E-15
 Public Const GEOM_TOLERANCE As Double = 0.000000001
 Public Const GEOM_MAX_REBAR_COUNT As Double = 2147483646# ' Long-счетчик должен сохранять представимость следующего шага обхода.
@@ -69,6 +77,14 @@ Public Type TGeometryProperties
     PrincipalRadius2 As Double
 End Type
 
+' Проверяет по битовому представлению IEEE754, что число конечно.
+' NaN и бесконечность отклоняются без арифметических операций и геометрических допусков.
+Public Function IsFiniteDouble(ByVal value As Double) As Boolean
+    Dim number As TDoubleValue, words As TDoubleWords
+    number.Value = value: LSet words = number ' LSet переносит те же 64 бита Double, не выполняя числового преобразования.
+    IsFiniteDouble = ((words.High And &H7FF00000) <> &H7FF00000) ' Все единицы в поле экспоненты IEEE754 означают NaN либо бесконечность.
+End Function
+
 ' Возвращает большее из двух чисел в текущих внутренних единицах,
 ' без обращения к Excel или перевода единиц.
 Public Function GeomMax(ByVal A As Double, ByVal B As Double) As Double
@@ -101,6 +117,7 @@ Public Function TryReadStrictDouble(ByVal value As Variant, ByRef parsed As Doub
     If VarType(value) <> vbString Then
         If Not IsNumeric(value) Then Exit Function
         parsed = CDbl(value)
+        If Not IsFiniteDouble(parsed) Then GoTo InvalidValue
         TryReadStrictDouble = True
         Exit Function
     End If
@@ -140,6 +157,7 @@ Public Function TryReadStrictDouble(ByVal value As Variant, ByRef parsed As Doub
     If index <= Len(text) Then Exit Function
     text = Replace$(text, ",", ".")
     parsed = CDbl(Replace$(text, ".", Mid$(CStr(0.5), 2, 1))) ' После полной проверки переводим только десятичный знак в локаль функций VBA, без распознавания группировки.
+    If Not IsFiniteDouble(parsed) Then GoTo InvalidValue
     TryReadStrictDouble = True
     Exit Function
 InvalidValue:

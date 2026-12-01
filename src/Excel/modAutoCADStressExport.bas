@@ -1,4 +1,4 @@
-Attribute VB_Name = "modAutoCADStressExport"
+﻿Attribute VB_Name = "modAutoCADStressExport"
 Option Explicit
 
 ' ==========================================================================
@@ -1716,8 +1716,8 @@ Private Sub ConcreteLabelPoint(ByVal x As Double, ByVal y As Double, _
     c = Cos(rotationRad)
     s = Sin(rotationRad)
 
-    labelX = x - 0.45# * width * c + 0.1# * height * s
-    labelY = y - 0.45# * width * s - 0.1# * height * c
+    labelX = x - 0.45 * width * c + 0.1 * height * s
+    labelY = y - 0.45 * width * s - 0.1 * height * c
 End Sub
 
 ' Расширяет габарит AutoCAD export по фактическим углам бетонного элемента.

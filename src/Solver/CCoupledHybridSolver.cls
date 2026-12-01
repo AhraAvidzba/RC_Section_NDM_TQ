@@ -9,6 +9,9 @@ Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
 Option Explicit
 
+Private mTrustAccepted As Boolean
+
+
 ' ==========================================================================
 ' Гибридный метод Пауэлла и доверительное решение квадратных уравнений
 ' ==========================================================================
@@ -150,7 +153,7 @@ Finished:
     Exit Function
 ArithmeticFailure:
     Dim errorNumber As Long, errorSource As String, errorDescription As String
-    errorNumber = Err.Number: errorSource = Err.Source: errorDescription = Err.Description
+    errorNumber = Err.number: errorSource = Err.source: errorDescription = Err.description
     If errorNumber <> 6 And errorNumber <> 11 Then Err.Raise errorNumber, errorSource, errorDescription
     mArithmeticDiagnostic = "Арифметический отказ полного Newton: " & CStr(errorNumber) & "; " & errorSource & "; " & errorDescription
     mStopCode = -2
@@ -200,7 +203,7 @@ Private Function SolveFrom(ByVal equations As ICoupledEquationSystem, ByRef init
         phase = "масштабирование столбцов"
         If automaticScaling Then ScaleJacobianColumns matrix, diagonal, workMetric, count, diagonalReady, algebra
         phase = "QR-разложение"
-        algebra.Factor matrix, residual, count
+        algebra.factor matrix, residual, count
         fresh = True
         If first Then
             xnorm = ScaledCoordinateNorm(x, diagonal, workMetric, count, algebra): radius = initialRadius * xnorm
@@ -261,7 +264,7 @@ RetryDoglegTrial:
             If movementNorm = 0# Then mStopCode = 3: Exit Do
             If freshJacobian And accepted Then Exit Do ' Следующая линеаризация учитывает фактические активные ветви материала.
             phase = "секущий поворот QR"
-            algebra.Update movement, nextResidual, model, movementNorm, accepted
+            algebra.update movement, nextResidual, model, movementNorm, accepted
             fresh = False
         Loop
         If mStopCode <> 0 Then Exit Do
@@ -274,7 +277,7 @@ Finished:
     Exit Function
 ArithmeticFailure:
     Dim errorNumber As Long, errorSource As String, errorDescription As String
-    errorNumber = Err.Number: errorSource = Err.Source: errorDescription = Err.Description
+    errorNumber = Err.number: errorSource = Err.source: errorDescription = Err.description
     If errorNumber <> 6 And errorNumber <> 11 Then Err.Raise errorNumber, errorSource, errorDescription
     mArithmeticDiagnostic = "Арифметический отказ HYBRJ; этап " & phase & "; ошибка " & CStr(errorNumber) & "; " & errorSource & "; " & errorDescription
     mStopCode = -2
@@ -375,10 +378,10 @@ End Function
 ' Вычисляет одну невязку и сохраняет точную лучшую точку без округления ключей или координат.
 ' unavailable отличает отсутствие отклика интерфейса от нарушения размеров; исключения не перехватываются.
 Private Function ReadResidual(ByVal equations As ICoupledEquationSystem, ByRef x() As Double, _
-        ByRef residual() As Double, ByRef matrix() As Double, ByVal count As Long, Optional ByRef unavailable As Boolean = False) As Boolean
-    unavailable = False
+        ByRef residual() As Double, ByRef matrix() As Double, ByVal count As Long, Optional ByRef Unavailable As Boolean = False) As Boolean
+    Unavailable = False
     mFunctionCalls = mFunctionCalls + 1
-    If Not equations.TryEvaluate(x, False, residual, matrix) Then unavailable = True: mStopCode = -1: Exit Function
+    If Not equations.TryEvaluate(x, False, residual, matrix) Then Unavailable = True: mStopCode = -1: Exit Function
     If LBound(residual) <> 1 Or UBound(residual) <> count Then mStopCode = -1: Exit Function
     Dim i As Long, norm As Double
     For i = 1 To count: norm = GeomMax(norm, Abs(residual(i))): Next i
@@ -389,16 +392,16 @@ End Function
 ' Читает только пробную точку; переполнение или деление на ноль отклоняет её, не меняя исходное поле поиска.
 ' Вызов ReadResidual уже учитывает чтение. Отмена и остальные исключения передаются вызывающему коду.
 Private Function ReadTrialResidual(ByVal equations As ICoupledEquationSystem, ByRef x() As Double, _
-        ByRef residual() As Double, ByRef matrix() As Double, ByVal count As Long, Optional ByRef unavailable As Boolean = False) As Boolean
+        ByRef residual() As Double, ByRef matrix() As Double, ByVal count As Long, Optional ByRef Unavailable As Boolean = False) As Boolean
     On Error GoTo TrialArithmetic
-    ReadTrialResidual = ReadResidual(equations, x, residual, matrix, count, unavailable)
+    ReadTrialResidual = ReadResidual(equations, x, residual, matrix, count, Unavailable)
     Exit Function
 TrialArithmetic:
     Dim errorNumber As Long, errorSource As String, errorDescription As String
-    errorNumber = Err.Number: errorSource = Err.Source: errorDescription = Err.Description
+    errorNumber = Err.number: errorSource = Err.source: errorDescription = Err.description
     If errorNumber <> 6 And errorNumber <> 11 Then Err.Raise errorNumber, errorSource, errorDescription
     mArithmeticDiagnostic = "Арифметический отказ пробного отклика: " & CStr(errorNumber) & "; " & errorSource & "; " & errorDescription
-    unavailable = True: mStopCode = -1
+    Unavailable = True: mStopCode = -1
 End Function
 
 ' Возвращает последний арифметический отказ текущего поиска; успешный последующий шаг не превращается из-за него в отказ.
@@ -423,18 +426,19 @@ Friend Property Get JacobianCalls() As Long
 End Property
 
 ' Возвращает число всех предложенных dogleg-поправок, включая отвергнутые.
-Friend Property Get Steps() As Long
-    Steps = mSteps
+Friend Property Get steps() As Long
+    steps = mSteps
 End Property
 
 ' Возвращает число принятых численным методом поправок; это не принятие истории материалов.
-Friend Property Get AcceptedSteps() As Long
-    AcceptedSteps = mAccepted
+Friend Property Get acceptedSteps() As Long
+    acceptedSteps = mAccepted
 End Property
 
 ' Возвращает причину остановки HYBRJ: 1 — малый шаг/невязка, 2 — бюджет,
 ' 3 — машинная точность, 4/5 — слабый прогресс, -1 — нет отклика, -2 — арифметика.
-' Код 1 без проверки BestResidual не означает найденного равновесия.
+' Код 6 в доверительной схеме запрашивает альтернативный старт: внутренняя норма мала, но полная приёмка не выполнена.
+' Полное равновесие подтверждает выбранный критерий приёмки и повторно проверяет вызывающая модель.
 Friend Property Get StopCode() As Long
     StopCode = mStopCode
 End Property
@@ -461,10 +465,10 @@ End Property
 Friend Function TrySolveLeastSquaresTrust(ByVal equations As ICoupledEquationSystem, ByRef initial() As Double, _
         ByVal maxEvaluations As Long, ByVal maxSteps As Long, ByVal residualTolerance As Double, _
         ByRef solution() As Double, Optional ByVal relativeDifferenceStep As Double = 0.000001, _
-        Optional ByVal initialRadius As Double = 1#) As Boolean
+        Optional ByVal initialRadius As Double = 1#, Optional ByVal acceptance As ICoupledEquationAcceptance = Nothing, Optional ByVal restartOnRejectedAcceptance As Boolean = False) As Boolean
     On Error GoTo ArithmeticFailure
     mFunctionCalls = 0: mJacobianCalls = 0: mSteps = 0: mAccepted = 0: mRestarts = 0: mStopCode = 0
-    mArithmeticDiagnostic = vbNullString
+    mArithmeticDiagnostic = vbNullString: mTrustAccepted = False
     mBestNorm = 1E+300: mHasBest = False: Erase mBest: Erase mBestResidual: Erase solution
     If equations Is Nothing Then Exit Function
     Dim count As Long: count = UBound(initial)
@@ -476,6 +480,7 @@ Friend Function TrySolveLeastSquaresTrust(ByVal equations As ICoupledEquationSys
     ReDim diagonal(1 To count): ReDim work(1 To count): ReDim gradient(1 To count): ReDim model(1 To count)
     x = initial
     If Not ReadResidual(equations, x, residual, unused, count) Then GoTo Finished
+    RecordTrustAcceptance acceptance, x, residual
     Dim algebra As New CCoupledHybridFactorization
     Dim radius As Double, nextRadius As Double, parameter As Double, parameterIterations As Long
     Dim scalingReady As Boolean, radiusReady As Boolean, i As Long, j As Long, valid As Boolean, accepted As Boolean
@@ -483,7 +488,7 @@ Friend Function TrySolveLeastSquaresTrust(ByVal equations As ICoupledEquationSys
     Dim actualReduction As Double, predictedReduction As Double, ratio As Double, total As Double
     Dim originalResidual() As Double, trialUnavailable As Boolean
     Do
-        If mBestNorm <= residualTolerance Then mStopCode = 1: Exit Do
+        mStopCode = TrustStopCode(acceptance, residualTolerance, restartOnRejectedAcceptance): If mStopCode <> 0 Then Exit Do
         If mFunctionCalls >= maxEvaluations Or mSteps >= maxSteps Then mStopCode = 2: Exit Do
         mJacobianCalls = mJacobianCalls + 1
         If relativeDifferenceStep > 0# Then
@@ -497,7 +502,7 @@ Friend Function TrySolveLeastSquaresTrust(ByVal equations As ICoupledEquationSys
             Next i
             If mStopCode <> 0 Then Exit Do
         End If
-        If mBestNorm <= residualTolerance Then mStopCode = 1: Exit Do
+        mStopCode = TrustStopCode(acceptance, residualTolerance, restartOnRejectedAcceptance): If mStopCode <> 0 Then Exit Do
         If Not ValidDimensions(residual, matrix, count) Then mStopCode = -1: Exit Do
         ScaleJacobianColumns matrix, diagonal, work, count, scalingReady, algebra
         If Not radiusReady Then
@@ -509,7 +514,7 @@ Friend Function TrySolveLeastSquaresTrust(ByVal equations As ICoupledEquationSys
             gradient(j) = 0#
             For i = 1 To count: gradient(j) = gradient(j) + matrix(j, i) * residual(i): Next i
         Next j
-        algebra.Factor matrix, residual, count, True
+        algebra.factor matrix, residual, count, True
         norm = algebra.VectorNorm(residual, 1, count): cost = 0.5 * norm * norm
         accepted = False
         Do
@@ -532,6 +537,7 @@ Friend Function TrySolveLeastSquaresTrust(ByVal equations As ICoupledEquationSys
             valid = ReadTrialResidual(equations, trial, nextResidual, unused, count, trialUnavailable)
             actualReduction = 0#: ratio = 0#: nextNorm = 0#: nextCost = 0#
             If valid Then
+                RecordTrustAcceptance acceptance, trial, nextResidual
                 nextNorm = algebra.VectorNorm(nextResidual, 1, count): nextCost = 0.5 * nextNorm * nextNorm
                 actualReduction = cost - nextCost
                 If predictedReduction > 0# Then ratio = actualReduction / predictedReduction
@@ -551,7 +557,7 @@ Friend Function TrySolveLeastSquaresTrust(ByVal equations As ICoupledEquationSys
              If accepted Then
                 x = trial: residual = nextResidual: mAccepted = mAccepted + 1
             End If
-            If mBestNorm <= residualTolerance Then mStopCode = 1: Exit Do
+            mStopCode = TrustStopCode(acceptance, residualTolerance, restartOnRejectedAcceptance): If mStopCode <> 0 Then Exit Do
             If nextRadius <= 0# Then mStopCode = 3: Exit Do
             parameter = parameter * (radius / nextRadius): radius = nextRadius
             If accepted Then Exit Do
@@ -559,12 +565,48 @@ Friend Function TrySolveLeastSquaresTrust(ByVal equations As ICoupledEquationSys
         If mStopCode <> 0 Then Exit Do
     Loop
 Finished:
-    If mHasBest Then solution = mBest: TrySolveLeastSquaresTrust = (mBestNorm <= residualTolerance)
+    If mHasBest Then solution = mBest: TrySolveLeastSquaresTrust = TrustConverged(acceptance, residualTolerance)
     Exit Function
 ArithmeticFailure:
     Dim number As Long, source As String, description As String
-    number = Err.Number: source = Err.Source: description = Err.Description
+    number = Err.number: source = Err.source: description = Err.description
     If number <> 6 And number <> 11 Then Err.Raise number, source, description
     mStopCode = -2
     Resume Finished
 End Function
+
+
+
+
+' Проверяет остановку доверительного решения: полная приёмка вызывающей модели заменяет внутреннюю норму, если она задана явно.
+Private Function TrustConverged(ByVal acceptance As ICoupledEquationAcceptance, ByVal residualTolerance As Double) As Boolean
+    If acceptance Is Nothing Then
+        TrustConverged = mHasBest And mBestNorm <= residualTolerance
+    Else
+        TrustConverged = mTrustAccepted
+    End If
+End Function
+
+' Проверяет уже вычисленную точку без нового чтения функции; полностью принятой точке отдаётся приоритет перед меньшей внутренней нормой.
+Private Sub RecordTrustAcceptance(ByVal acceptance As ICoupledEquationAcceptance, ByRef coordinates() As Double, ByRef residual() As Double)
+    If acceptance Is Nothing Then Exit Sub
+    If Not acceptance.IsConverged(coordinates) Then Exit Sub
+    Dim norm As Double, index As Long
+    For index = 1 To UBound(residual): norm = GeomMax(norm, Abs(residual(index))): Next index
+    mTrustAccepted = True: mHasBest = True: mBest = coordinates: mBestResidual = residual: mBestNorm = norm
+End Sub
+
+
+
+
+' Отличает полную численную приёмку от запроса одного альтернативного старта при малой внутренней норме и невыполненном полном балансе.
+Private Function TrustStopCode(ByVal acceptance As ICoupledEquationAcceptance, ByVal residualTolerance As Double, _
+        ByVal restartOnRejectedAcceptance As Boolean) As Long
+    If TrustConverged(acceptance, residualTolerance) Then TrustStopCode = 1: Exit Function
+    If Not restartOnRejectedAcceptance Or acceptance Is Nothing Then Exit Function
+    If mHasBest And mBestNorm <= residualTolerance Then TrustStopCode = 6
+End Function
+
+
+
+

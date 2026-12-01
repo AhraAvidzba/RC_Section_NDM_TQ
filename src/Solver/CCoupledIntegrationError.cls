@@ -1,4 +1,4 @@
-VERSION 1.0 CLASS
+﻿VERSION 1.0 CLASS
 BEGIN
   MultiUse = -1  'True
 END
@@ -112,7 +112,7 @@ Private Sub Accumulate(ByVal value As Double, ByRef total As Double, ByRef corre
     correction = (updated - total) - adjusted: total = updated
 End Sub
 
-' Проверяет согласованную матрицу «состояние × компонента» до изменения сумм.
+' Проверяет согласованную матрицу «состояние x компонента» до изменения сумм.
 Private Sub RequireShape(ByRef values() As Double)
     If LBound(values, 1) <> 1 Or UBound(values, 1) <> mStates Or LBound(values, 2) <> 1 Or UBound(values, 2) <> mComponents Then _
         Err.Raise 5, "CCoupledIntegrationError", "Число состояний или компонент участка не совпадает с подготовленным оценщиком."

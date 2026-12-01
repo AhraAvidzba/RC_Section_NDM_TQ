@@ -1,0 +1,13 @@
+﻿{
+    "Name":  "btnRunSectionCalculation",
+    "OnAction":  "RunSectionCalculation",
+    "Anchor":  "$A$4",
+    "Left":  6.75,
+    "Top":  52.75,
+    "Protection":  [
+                       false,
+                       false,
+                       false,
+                       false
+                   ]
+}

@@ -1,12 +1,11 @@
-﻿VERSION 1.0 CLASS
-BEGIN
-  MultiUse = -1  'True
-END
-Attribute VB_Name = "CCoupledSectionAnalysis"
+﻿Attribute VB_Name = "CCoupledSectionAnalysis"
+Attribute VB_Base = "0{FCFB3D2A-A0FA-1068-A738-08002B3371B5}"
 Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
+Attribute VB_TemplateDerived = False
+Attribute VB_Customizable = False
 Option Explicit
 
 ' ==========================================================================
@@ -18,8 +17,8 @@ Option Explicit
 
 Private Const INITIAL_STEPS As Long = 4
 Private Const STEP_ATTEMPTS As Long = 64
-Private Const STRESS_TOLERANCE As Double = 0.0000005 ' Нормированная невязка равновесия, МПа.
-Private Const RELATIVE_TOLERANCE As Double = 0.0000005
+Private Const STRESS_TOLERANCE As Double = 0.0001 ' Нормированная невязка равновесия, МПа.
+Private Const RELATIVE_TOLERANCE As Double = 0.001
 
 Private mSection As CSectionModel, mTransverse As CTransverseRebarLayout
 Private mProvider As CMaterialModelProvider, mOperators As CCoupledElasticState
@@ -33,7 +32,22 @@ Private mDiagramCache As Object ' Точки фактических диагра
 Private mConcreteLimits As CCoupledASDStrainLimits
 Private mASDFlow As CCoupledASDFlow ' Необязательный неизменяемый закон по явно подготовленным таблицам.
 Private mCalibratedASD As Boolean, mASDFlowCache As Object ' Табличные законы разных наборов характеристик одного запуска не разделяют историю.
+Private mAutomaticIntegration As Boolean, mAutomaticActive As Boolean, mAutomaticMaximumSeconds As Double
+Private mUserForcePointTarget As Long
+Private mAutomaticBudget As CCoupledWallBudget, mAutomaticObserver As CCoupledQuadratureProgress
+Private mCapacityBudget As CCoupledWallBudget, mCapacityStopAfterPeak As Boolean, mCapacityPeakDropPercent As Double
+Private mCapacityActiveBranch As CCoupledLoadContinuation, mCapacityPolicy As CCoupledSearchAccuracy, mCapacityFullSeconds As Double
+Private mAutomaticGuide As CCoupledIntegrationGuide, mAutomaticPath As CLoadPathVector
+Private mAutomaticLastFields As Collection, mAutomaticLastTrace As CCoupledLoadTrace
+Private mAutomaticRebuilds As Long, mAutomaticChecks As Long, mAutomaticRatio As Double, mAutomaticVerified As Boolean
+Private mAutomaticControlSeconds As Double, mAutomaticRecordedSeconds As Double, mAutomaticRecordedChecks As Long
+Private mAutomaticDeferredAmplitude As Double
+Private mAutomaticFieldPrediction As Boolean, mAutomaticWarmUses As Long
+Private mAutomaticFieldPredictor As CCoupledFieldPredictor
+Private mAutomaticExternal As ICoupledContinuationProgress
 Private mDiscretization As CCoupledDiscretization ' Общая неизменяемая точность всех сочетаний одного запуска.
+Private mTestCapturePeak As Boolean
+Private mTestArcProbeRecords As Collection ' ДЛЯ ТЕСТОВ: запись численных проб без изменения рабочих параметров.
 
 ' Принимает калибровку в мм, МПа и Н/мм, а размеры деформаций в долях единицы.
 ' Геометрия и диаграммы остаются неизменными между строками текущего пакета.
@@ -42,7 +56,13 @@ Friend Sub Initialize(ByVal section As CSectionModel, ByVal transverse As CTrans
         ByVal localizationLength As Double, ByVal yieldRatio As Double, ByVal peakStrain As Double, _
         ByVal steelClass As String, ByVal maxIterations As Long, Optional ByVal supplementarySteel As Object = Nothing, _
         Optional ByVal asdFlow As CCoupledASDFlow = Nothing, Optional ByVal discretization As CCoupledDiscretization = Nothing, _
-        Optional ByVal concreteLaw As String = "CDP", Optional ByVal concreteLimits As CCoupledASDStrainLimits = Nothing)
+        Optional ByVal concreteLaw As String = "CDP", Optional ByVal concreteLimits As CCoupledASDStrainLimits = Nothing, _
+        Optional ByVal automaticIntegration As Boolean = False, Optional ByVal automaticMaximumSeconds As Double = 170#, Optional ByVal automaticFieldPrediction As Boolean = False)
+    mUserForcePointTarget = 0
+    Set mTestArcProbeRecords = Nothing: mTestCapturePeak = False
+    mAutomaticFieldPrediction = automaticFieldPrediction
+    mAutomaticIntegration = automaticIntegration: mAutomaticMaximumSeconds = automaticMaximumSeconds
+    If automaticMaximumSeconds <= 0# Or automaticMaximumSeconds >= 86400# Then Err.Raise 5, "CCoupledSectionAnalysis", "Предел времени автоматического расчёта должен быть положительным и меньше суток."
     concreteLaw = UCase$(Trim$(concreteLaw))
     If concreteLaw <> "CDP" And concreteLaw <> "ASD" Then Err.Raise 5, "CCoupledSectionAnalysis", "Выберите закон пространственного бетона CDP или ASD."
     If section Is Nothing Or transverse Is Nothing Or provider Is Nothing Then _
@@ -54,11 +74,11 @@ Friend Sub Initialize(ByVal section As CSectionModel, ByVal transverse As CTrans
     If asdFlow Is Nothing Then
         If gt <= 0# Or gc <= 0# Or localizationLength <= 0# Or yieldRatio <= 0# Or yieldRatio >= 1# Or peakStrain <= 0# Then _
             Err.Raise 5, "CCoupledSectionAnalysis", "Проверьте энергии, характерную длину и параметры пика бетона."
-    ElseIf asdFlow.Modulus <= 0# Or asdFlow.Poisson <> poisson Then
+    ElseIf asdFlow.modulus <= 0# Or asdFlow.poisson <> poisson Then
         Err.Raise 5, "CCoupledSectionAnalysis", "Упругие параметры подготовленного спектрального закона не согласованы с расчётом."
     End If
     Set mSection = section: Set mTransverse = transverse: Set mProvider = provider
-    mRevision = section.Revision: mProviderRevision = provider.Revision
+    mRevision = section.revision: mProviderRevision = provider.revision
     mPoisson = poisson: mGt = gt: mGc = gc: mLength = localizationLength
     mYieldRatio = yieldRatio: mPeakStrain = peakStrain
     mSteelClass = Trim$(steelClass): mMaxIterations = maxIterations
@@ -78,11 +98,11 @@ Friend Sub Initialize(ByVal section As CSectionModel, ByVal transverse As CTrans
     Set mDiagramCache = CreateObject("Scripting.Dictionary")
     Set mSteelReferences = CreateObject("Scripting.Dictionary"): mSteelReferences.CompareMode = vbTextCompare
     Dim i As Long
-    For i = 1 To section.RebarCount
+    For i = 1 To section.rebarCount
         RegisterSteelClass section.RebarSteelClassForMaterial(i, mSteelClass), "rngNDMSectionGeometry, стержень " & section.RebarID(i)
     Next i
-    For i = 1 To transverse.Count
-        RegisterSteelClass transverse.SteelClass(i), transverse.SourceReference(i)
+    For i = 1 To transverse.count
+        RegisterSteelClass transverse.steelClass(i), transverse.sourceReference(i)
     Next i
     Set mOperators = Nothing
     Dim area As Double
@@ -91,7 +111,7 @@ End Sub
 
 ' Число различных применённых классов для предварительной проверки таблиц.
 Friend Property Get SteelClassCount() As Long
-    SteelClassCount = mSteelReferences.Count
+    SteelClassCount = mSteelReferences.count
 End Property
 
 ' Передаёт неизменяемые пути подготовленных групп для вывода принятого НДС.
@@ -101,7 +121,7 @@ End Property
 
 ' Решает в выбранной точке траектории и возвращает только подтверждённое
 ' состояние заданных усилий. Численный отказ не публикует итоги промежуточной ступени.
-Friend Function SolveTarget(ByVal loads As CSectionLoadState, ByVal loadPath As String, _
+Private Function SolveTargetFixed(ByVal loads As CSectionLoadState, ByVal loadPath As String, _
         ByVal spec As CMaterialModelSpec, ByRef field() As Double, ByRef resultants() As Double, _
         Optional ByVal captureFields As Boolean = False, Optional ByRef acceptedState As CSectionStateResult = Nothing, _
         Optional ByRef acceptedTrace As CCoupledLoadTrace = Nothing, _
@@ -112,15 +132,17 @@ Friend Function SolveTarget(ByVal loads As CSectionLoadState, ByVal loadPath As 
     Dim concrete As New CCoupledConcreteResponse, fc As Double, ft As Double
     Dim meta As CResultMeta, response As New CCoupledReinforcedResponse, models As Object
     Set meta = PrepareResponse(spec, concrete, response, fc, ft, models)
-    If meta.InternalStatus <> rsUnset Then Set SolveTarget = meta: Exit Function
+    If meta.InternalStatus <> rsUnset Then Set SolveTargetFixed = meta: Exit Function
 
+    Dim activeProgress As ICoupledContinuationProgress: Set activeProgress = AutomaticProgress(progress)
     Dim solver As CCoupledNewtonSolver, continuation As New CCoupledLoadContinuation, path As CLoadPathVector
     Set path = BuildPath(loads, loadPath)
     Set solver = CreateNewtonSolver(response, fc, ft, models)
     continuation.Initialize solver, path, INITIAL_STEPS, STEP_ATTEMPTS, mMaxIterations, _
-        STRESS_TOLERANCE, RELATIVE_TOLERANCE, (captureFields Or mCalibratedASD Or Not progress Is Nothing)
-    Dim reached As Boolean: reached = continuation.Advance(1#, response)
-    If Not reached And mCalibratedASD Then reached = continuation.TryRecoverDirectByDeformation(progress)
+        STRESS_TOLERANCE, RELATIVE_TOLERANCE, (captureFields Or mCalibratedASD Or Not activeProgress Is Nothing)
+    If mAutomaticActive Then continuation.SetProgressObserver activeProgress
+    Dim reached As Boolean: reached = continuation.advance(1#, response)
+    If Not reached And mCalibratedASD Then reached = continuation.TryRecoverDirectByDeformation(activeProgress)
     If reached Then
         continuation.CopyAccepted field, resultants
         Set meta = continuation.ResultMeta
@@ -131,14 +153,14 @@ Friend Function SolveTarget(ByVal loads As CSectionLoadState, ByVal loadPath As 
         Set hoopMeta = DirectSteelCriterion(response.AcceptedTransverseSteelUtilization, _
             response.AcceptedTransverseCriticalPoint, (uncertain And csuTransverse) <> 0, rcTransverseStrainExceeded)
         If hoopMeta.InternalStatus = rsCheckFailed Then
-            meta.SetResult rsCheckFailed, hoopMeta.ResultCode, rkDirectState, hoopMeta.ResultComment, meta.DiagnosticDetails
+            meta.SetResult rsCheckFailed, hoopMeta.ResultCode, rkDirectState, hoopMeta.resultComment, meta.diagnosticDetails
         ElseIf longitudinalMeta.InternalStatus = rsCheckFailed Then
-            meta.SetResult rsCheckFailed, longitudinalMeta.ResultCode, rkDirectState, longitudinalMeta.ResultComment, meta.DiagnosticDetails
+            meta.SetResult rsCheckFailed, longitudinalMeta.ResultCode, rkDirectState, longitudinalMeta.resultComment, meta.diagnosticDetails
         ElseIf uncertain <> csuNone Then
             meta.SetResult rsNumericalFailure, rcCoupledSteelLimitUnresolved, rkDirectState, _
-                "Равновесие по шести усилиям подтверждено. Сторона предела деформации арматуры численно не различима.", meta.DiagnosticDetails
+                "Равновесие по шести усилиям подтверждено. Сторона предела деформации арматуры численно не различима.", meta.diagnosticDetails
         Else
-            meta.ResultComment = "Связанное равновесие подтверждено по шести усилиям."
+            meta.resultComment = "Связанное равновесие подтверждено по шести усилиям."
         End If
 
         If captureFields Then
@@ -152,52 +174,105 @@ Friend Function SolveTarget(ByVal loads As CSectionLoadState, ByVal loadPath As 
         Set meta = continuation.ResultMeta
     End If
     Set acceptedTrace = continuation.SavedTrace
-    ReportAcceptedProgress progress, continuation.AcceptedFields, acceptedTrace, meta
-    Set SolveTarget = meta
+    KeepAutomaticHistory continuation.AcceptedFields, acceptedTrace
+    ReportAcceptedProgress activeProgress, continuation.AcceptedFields, acceptedTrace, meta
+    Set SolveTargetFixed = meta
 End Function
 
 ' Ищет физический предел на независимой ветви, при необходимости управляя
 ' деформацией. Вектор относится к пользовательской точке приложения.
-Friend Function SolveCapacity(ByVal loads As CSectionLoadState, ByVal loadPath As String, _
+Private Function SolveCapacityFixed(ByVal loads As CSectionLoadState, ByVal loadPath As String, _
         ByVal spec As CMaterialModelSpec, ByVal initialLambda As Double, ByVal maximumLambda As Double, _
-        ByVal lambdaTolerance As Double, ByVal maxIterations As Long, _
+        ByVal LambdaTolerance As Double, ByVal maxIterations As Long, _
         Optional ByRef acceptedTrace As CCoupledLoadTrace = Nothing, _
-        Optional ByVal progress As ICoupledContinuationProgress = Nothing) As CCapacityResult
-    Dim result As CCapacityResult
-    Set result = SolveCapacityAttempt(loads, loadPath, spec, initialLambda, maximumLambda, lambdaTolerance, maxIterations, acceptedTrace, progress)
-    Set SolveCapacity = result
+        Optional ByVal progress As ICoupledContinuationProgress = Nothing, _
+        Optional ByVal relativeLambdaTolerance As Double = 0#) As CCapacityResult
+    Dim result As CCapacityResult, originalFields As Collection
+    Set result = SolveCapacityAttempt(loads, loadPath, spec, initialLambda, maximumLambda, LambdaTolerance, maxIterations, acceptedTrace, progress, AcceptedFields:=originalFields, relativeLambdaTolerance:=relativeLambdaTolerance)
+    Set SolveCapacityFixed = result
+    KeepAutomaticHistory originalFields, acceptedTrace
     If Not mCalibratedASD Or result.HasSteelLimitPoint Or result.HasUltimatePoint Then Exit Function
     If Not result.HasConfirmedLowerBound Then Exit Function
     Dim meta As CResultMeta: Set meta = result.ResultMeta
     If meta.InternalStatus <> rsNumericalFailure Then Exit Function
     If meta.ResultCode <> rcNumericalFailure And meta.ResultCode <> rcSingularTangent Then Exit Function
-    Dim originalDetails As String: originalDetails = meta.ResultComment & " | " & meta.DiagnosticDetails
-    Set result = SolveCapacityAttempt(loads, loadPath, spec, initialLambda, maximumLambda, lambdaTolerance, maxIterations, acceptedTrace, progress, True)
-    result.AppendCoupledSearchDiagnostic "Независимый повтор ASD с нулевой историей и начальным масштабом внешних уравнений E·10^-5. " & _
-        "Диаграммы, силовые допуски, путь, заданные границы lambda и лимит итераций одного равновесия сохраняются. Первая попытка: " & originalDetails
-    Set SolveCapacity = result
+    Dim repeated As CCapacityResult, repeatedTrace As CCoupledLoadTrace, repeatedFields As Collection
+    Dim retryInitial As Double, retryTolerance As Double
+    retryInitial = initialLambda / 10#: retryTolerance = LambdaTolerance ' Повтор меняет начальный шаг при той же заданной точности.
+    If retryInitial <= 0# Or retryTolerance <= 0# Then
+        result.AppendCoupledSearchDiagnostic "Уточняющий повтор ASD не выполнен: уменьшенный начальный шаг или допуск lambda не представим положительным Double."
+        Exit Function
+    End If
+    Dim retryInterrupted As Boolean
+    On Error GoTo RetryFailed
+    Set repeated = SolveCapacityAttempt(loads, loadPath, spec, retryInitial, maximumLambda, retryTolerance, maxIterations, repeatedTrace, progress, True, repeatedFields, relativeLambdaTolerance)
+    On Error GoTo 0
+    GoTo FinishRetry
+RetryFailed:
+    Dim retryFailureNumber As Long, retryFailureSource As String, retryFailure As String
+    retryFailureNumber = Err.number: retryFailureSource = Err.source: retryFailure = Err.description: Err.Clear
+    On Error GoTo 0
+    If retryFailureNumber <> vbObjectError + 1874 Or retryFailureSource <> "CCoupledWallBudget" Then _
+        Err.Raise retryFailureNumber, retryFailureSource, retryFailure
+    retryInterrupted = True
+    Set repeated = InterruptedCapacity(loadPath, retryFailure, repeatedTrace, repeatedFields)
+FinishRetry:
+    Dim retryDescription As String
+    retryDescription = "Независимый уточняющий повтор ASD с нулевой историей: начальный множитель уменьшен в 10 раз; допуск поиска lambda сохранён. " & _
+        "Начальный шаг дополнительно ограничен масштабом внешних уравнений E·10^-5; диаграммы, силовые допуски, путь, максимальный lambda и лимит итераций одного равновесия сохраняются. "
+    Set result = CompleteCapacityRetry(result, repeated, retryDescription, retryInterrupted)
+    If result Is repeated Then
+        Set acceptedTrace = repeatedTrace: Set originalFields = repeatedFields
+    Else
+        ReportAcceptedProgress progress, originalFields, acceptedTrace, result.ResultMeta
+    End If
+    Set SolveCapacityFixed = result
+    KeepAutomaticHistory originalFields, acceptedTrace
+End Function
+
+
+' Сравнивает только подтверждённые нижние границы двух обычных численных отказов.
+' Физический результат, неопределённый материальный предел и ошибки ввода повторной попытки не подменяются этим выбором.
+Friend Function KeepConfirmedCapacityAttempt(ByVal original As CCapacityResult, ByVal repeated As CCapacityResult) As Boolean
+    If original Is Nothing Or repeated Is Nothing Then Err.Raise 5, "CCoupledSectionAnalysis", "Для сравнения передайте два результата поиска."
+    If original.HasUltimatePoint Or original.HasSteelLimitPoint Or repeated.HasUltimatePoint Or repeated.HasSteelLimitPoint Then Exit Function
+    If Not original.HasConfirmedLowerBound Then Exit Function
+    Dim firstMeta As CResultMeta, secondMeta As CResultMeta
+    Set firstMeta = original.ResultMeta: Set secondMeta = repeated.ResultMeta
+    If firstMeta.InternalStatus <> rsNumericalFailure Or secondMeta.InternalStatus <> rsNumericalFailure Then Exit Function
+    If firstMeta.ResultCode <> rcNumericalFailure And firstMeta.ResultCode <> rcSingularTangent Then Exit Function
+    If secondMeta.ResultCode <> rcNumericalFailure And secondMeta.ResultCode <> rcSingularTangent Then Exit Function
+    If repeated.HasConfirmedLowerBound Then
+        KeepConfirmedCapacityAttempt = (original.ConfirmedLowerLambda > repeated.ConfirmedLowerLambda)
+    Else
+        KeepConfirmedCapacityAttempt = True
+    End If
 End Function
 
 ' Выполняет одну независимую попытку поиска: новые отклики бетона и стали создаются внутри вызова.
 ' Численный начальный шаг меняется только при явном запросе; принятые истории между попытками не передаются.
 Private Function SolveCapacityAttempt(ByVal loads As CSectionLoadState, ByVal loadPath As String, _
         ByVal spec As CMaterialModelSpec, ByVal initialLambda As Double, ByVal maximumLambda As Double, _
-        ByVal lambdaTolerance As Double, ByVal maxIterations As Long, _
+        ByVal LambdaTolerance As Double, ByVal maxIterations As Long, _
         Optional ByRef acceptedTrace As CCoupledLoadTrace = Nothing, _
         Optional ByVal progress As ICoupledContinuationProgress = Nothing, _
-        Optional ByVal normalizeInitialStep As Boolean = False) As CCapacityResult
+        Optional ByVal normalizeInitialStep As Boolean = False, Optional ByRef AcceptedFields As Collection = Nothing, _
+        Optional ByVal relativeLambdaTolerance As Double = 0#) As CCapacityResult
     Dim capacity As New CCapacityResult, meta As CResultMeta, reason As String
     Set SolveCapacityAttempt = capacity
-    Set acceptedTrace = Nothing
+    Set acceptedTrace = Nothing: Set AcceptedFields = Nothing
     If initialLambda <= 0# Then reason = "Capacity.InitialLambda"
     If maximumLambda <= 0# Then reason = "Capacity.MaxLambda"
-    If lambdaTolerance <= 0# Then reason = "Capacity.ToleranceLambda"
+    If LambdaTolerance <= 0# Then reason = "Capacity.ToleranceLambda"
     If maxIterations < 1 Then reason = "Capacity.SolverMaxIterations"
     If Len(reason) > 0 Then
         capacity.InitializeUnsupportedConfiguration "На Config укажите положительное значение " & reason & "."
         Exit Function
     End If
 
+    Dim accuracyPolicy As New CCoupledSearchAccuracy
+    accuracyPolicy.Initialize LambdaTolerance, relativeLambdaTolerance, stopAtFirstPeak:=mCapacityStopAfterPeak, _
+        requiredDropPercent:=mCapacityPeakDropPercent, fullBranchSeconds:=mCapacityPolicy.MaximumSearchSeconds
     Dim path As CLoadPathVector
     Set path = BuildPath(loads, loadPath, reason)
     If Len(reason) > 0 Then
@@ -213,72 +288,98 @@ Private Function SolveCapacityAttempt(ByVal loads As CSectionLoadState, ByVal lo
         Exit Function
     End If
 
-    Dim solver As CCoupledNewtonSolver, branch As New CCoupledLoadContinuation
+    Dim activeProgress As ICoupledContinuationProgress: Set activeProgress = AutomaticProgress(progress)
+    Dim solver As CCoupledNewtonSolver, Branch As New CCoupledLoadContinuation
     Set solver = CreateNewtonSolver(response, fc, ft, models)
-    branch.Initialize solver, path, INITIAL_STEPS, STEP_ATTEMPTS, maxIterations, STRESS_TOLERANCE, RELATIVE_TOLERANCE, True
-    branch.TraceMaterialLimit response, initialLambda, maximumLambda, lambdaTolerance, preferDeformationOnStall:=True, preferDeformationAfterInitial:=mCalibratedASD, normalizeInitialStep:=normalizeInitialStep
-    Set acceptedTrace = branch.SavedTrace
-    Set meta = branch.ResultMeta
+    Branch.Initialize solver, path, INITIAL_STEPS, STEP_ATTEMPTS, maxIterations, STRESS_TOLERANCE, RELATIVE_TOLERANCE, True
+    If Not mTestArcProbeRecords Is Nothing Then branch.TestSetArcProbeCapture mTestArcProbeRecords, mTestCapturePeak
+    If mAutomaticActive Then Branch.SetProgressObserver activeProgress
+    Set mCapacityActiveBranch = Branch
+    Branch.TraceMaterialLimit response, initialLambda, maximumLambda, LambdaTolerance, preferDeformationOnStall:=True, preferDeformationAfterInitial:=mCalibratedASD, normalizeInitialStep:=normalizeInitialStep, searchAccuracy:=accuracyPolicy
+    Set acceptedTrace = Branch.SavedTrace
+    If Not activeProgress Is Nothing Then Set AcceptedFields = Branch.AcceptedFields
+    Set meta = Branch.ResultMeta
     Dim low As Double, high As Double, onOffset As Boolean, ultimate() As Double, criticalPoint As Long
     Dim hasMaterial As Boolean, controlled As CCoupledDeformationContinuation
     Dim criticalKind As ECoupledPhysicalLimitKind
     Dim limitHistory As Collection, actual() As Double, limitTarget() As Double
-    hasMaterial = branch.CopyMaterialLimit(low, high, onOffset, criticalPoint, criticalKind)
+    hasMaterial = Branch.CopyMaterialLimit(low, high, onOffset, criticalPoint, criticalKind)
     If hasMaterial And meta.InternalStatus = rsNumericalFailure Then
-        meta.ResultComment = meta.ResultComment & " " & MaterialControlDescription(criticalPoint, criticalKind) & "."
+        meta.resultComment = meta.resultComment & " " & MaterialControlDescription(criticalPoint, criticalKind) & "."
         capacity.InitializeCoupledUnresolved meta, loadPath, low
         Exit Function
     End If
     If Not hasMaterial Then
-        Set controlled = branch.ContinueByDeformation(maximumLambda, progress)
+        Set controlled = Branch.ContinueByDeformation(maximumLambda, activeProgress)
         If Not controlled Is Nothing Then
             Set acceptedTrace = controlled.SavedTrace
-            Dim forceDetails As String: forceDetails = meta.DiagnosticDetails
+            If Not activeProgress Is Nothing Then Set AcceptedFields = controlled.AcceptedFields
+            Dim forceDetails As String: forceDetails = meta.diagnosticDetails
             Set meta = controlled.ResultMeta
-            If Len(forceDetails) > 0 Then meta.DiagnosticDetails = forceDetails & " | " & meta.DiagnosticDetails
+            If Len(forceDetails) > 0 Then meta.diagnosticDetails = forceDetails & " | " & meta.diagnosticDetails
             hasMaterial = controlled.CopyMaterialLimit(low, high, criticalPoint, criticalKind)
             Dim peak As Double, accuracy As Double, designVerified As Boolean
             If controlled.CopyPeak(peak, accuracy, designVerified) Then
                 path.TargetSix peak, limitTarget
                 ultimate = limitTarget
                 loads.MoveResultantsToLoadPoint mCenterX, mCenterY, ultimate
-                capacity.InitializeCoupledPeak peak, accuracy, designVerified, ultimate, loadPath, meta.DiagnosticDetails
+                Dim firstPeakDrop As Double
+                If controlled.FirstPeakDropReached Then firstPeakDrop = accuracyPolicy.PeakDropPercent
+                capacity.InitializeCoupledPeak peak, accuracy, designVerified, ultimate, loadPath, meta.diagnosticDetails, firstPeakDrop
+                If capacity.ResultMeta.InternalStatus = rsNumericalFailure Then
+                    capacity.StoreCoupledStopComment "Пик не отделён от заданной нагрузки."
+                ElseIf controlled.FirstPeakDropReached Then
+                    capacity.StoreCoupledStopComment "Первый пик: спад " & format$(controlled.FirstPeakActualDropPercent, "0.00") & _
+                        "% (порог " & CStr(firstPeakDrop) & "%)."
+                ElseIf controlled.MaterialEventKind <> cplNone Then
+                    capacity.StoreCoupledStopComment "Пик ветви; " & LCase$(ShortMaterialStop(controlled.MaterialEventPoint, controlled.MaterialEventKind))
+                Else
+                    capacity.StoreCoupledStopComment "Подтверждён максимум нагрузки."
+                End If
                 controlled.CopyLimitState limitHistory, actual
                 SaveCapacityFields capacity, solver, spec, limitHistory, response, concrete, models, limitTarget, actual, fc, ft
-                ReportAcceptedProgress progress, limitHistory, acceptedTrace, capacity.ResultMeta
+                ReportAcceptedProgress activeProgress, limitHistory, acceptedTrace, capacity.ResultMeta
                 Exit Function
             End If
         End If
     End If
     If hasMaterial Then
         reason = MaterialLimitComment(criticalPoint, criticalKind)
+        If Not controlled Is Nothing Then
+            If controlled.MaterialProximityReached Then reason = controlled.ResultMeta.resultComment
+        End If
         Dim transverseLimit As Boolean
         If criticalKind = cplSteel Then transverseLimit = (mOperators.TransverseGroupAt(criticalPoint) > 0)
         If onOffset Then
-            capacity.InitializeCoupledBaseFail reason, loadPath, meta.DiagnosticDetails, transverseLimit
+            capacity.InitializeCoupledBaseFail reason, loadPath, meta.diagnosticDetails, transverseLimit
         Else
             path.TargetSix low, limitTarget
             ultimate = limitTarget
             loads.MoveResultantsToLoadPoint mCenterX, mCenterY, ultimate
             Dim limitDesignVerified As Boolean: limitDesignVerified = True
             If Not controlled Is Nothing Then limitDesignVerified = controlled.DesignLoadVerified
-            capacity.InitializeCoupledLimit low, ultimate, loadPath, reason, Nothing, meta.DiagnosticDetails, transverseLimit, criticalKind, response.HasConcreteLimits, limitDesignVerified
+            capacity.InitializeCoupledLimit low, ultimate, loadPath, reason, Nothing, meta.diagnosticDetails, transverseLimit, criticalKind, response.HasConcreteLimits, limitDesignVerified
+            If capacity.ResultMeta.InternalStatus = rsNumericalFailure Then
+                capacity.StoreCoupledStopComment "Предел не отделён от заданной нагрузки."
+            Else
+                capacity.StoreCoupledStopComment ShortMaterialStop(criticalPoint, criticalKind)
+            End If
             If controlled Is Nothing Then
-                branch.CopyLimitState limitHistory, actual
+                Branch.CopyLimitState limitHistory, actual
             Else
                 controlled.CopyLimitState limitHistory, actual
             End If
             If Not transverseLimit Then criticalPoint = 0
             SaveCapacityFields capacity, solver, spec, limitHistory, response, concrete, models, limitTarget, actual, fc, ft, criticalPoint
-            ReportAcceptedProgress progress, limitHistory, acceptedTrace, capacity.ResultMeta
+            ReportAcceptedProgress activeProgress, limitHistory, acceptedTrace, capacity.ResultMeta
         End If
     Else
         low = -1#
-        If branch.HasAcceptedVariableState Then low = branch.AcceptedLambda
+        If Branch.HasAcceptedVariableState Then low = Branch.acceptedLambda
         If Not controlled Is Nothing Then
             low = controlled.BestAdmissibleLambda
             criticalPoint = controlled.MaterialEventPoint: criticalKind = controlled.MaterialEventKind
-            If criticalPoint > 0 Then meta.ResultComment = meta.ResultComment & " " & MaterialControlDescription(criticalPoint, criticalKind) & "."
+            If criticalPoint > 0 Then meta.resultComment = meta.resultComment & " " & MaterialControlDescription(criticalPoint, criticalKind) & "."
         End If
         capacity.InitializeCoupledUnresolved meta, loadPath, low
     End If
@@ -293,7 +394,7 @@ Private Sub SaveCapacityFields(ByVal capacity As CCapacityResult, ByVal solver A
     Dim warning As String, state As CSectionStateResult
     If history Is Nothing Then
         warning = "История проверенной точки недоступна для вывода полей."
-    ElseIf Not solver.ReplayAcceptedFields(history, history.Count) Then
+    ElseIf Not solver.EnsureAcceptedFields(history, history.count) Then
         warning = "Не удалось восстановить историю материалов в проверенной точке."
     Else
         Dim stateMeta As New CResultMeta, capacityMeta As CResultMeta
@@ -304,7 +405,7 @@ Private Sub SaveCapacityFields(ByVal capacity As CCapacityResult, ByVal solver A
         Else
             stateComment = "Подтверждено равновесие на пределе арматуры."
         End If
-        stateMeta.SetResult rsSuccess, rcNone, rkCapacity, stateComment, capacityMeta.DiagnosticDetails
+        stateMeta.SetResult rsSuccess, rcNone, rkCapacity, stateComment, capacityMeta.diagnosticDetails
         Set state = CaptureAcceptedState(sstCapacityState, spec, history, concrete, reinforcement, models, _
             target, actual, fc, ft, stateMeta, warning, governingTransversePoint)
     End If
@@ -331,26 +432,26 @@ Private Function SteelControlDescription(ByVal point As Long, Optional ByVal atT
         rebarIndex = point - mOperators.ConcretePointCount
         SteelControlDescription = "Продольный стержень " & mSection.RebarID(rebarIndex) & ", класс " & mOperators.SteelClassAt(point)
     Else
-        Dim path As CGeometryPath: Set path = mTransverse.Path(group)
-        SteelControlDescription = path.ID & " (" & mOperators.SteelClassAt(point) & ")"
+        Dim path As CGeometryPath: Set path = mTransverse.path(group)
+        SteelControlDescription = path.id & " (" & mOperators.SteelClassAt(point) & ")"
         If atTransverseLimit Then SteelControlDescription = SteelControlDescription & " — предел деформации"
     End If
-    mOperators.Point point, x, y, weight
-    SteelControlDescription = SteelControlDescription & ", x = " & Format$(x - mCenterX, "0.00") & _
-        " мм, y = " & Format$(y - mCenterY, "0.00") & " мм"
+    mOperators.point point, x, y, weight
+    SteelControlDescription = SteelControlDescription & ", x = " & format$(x - mCenterX, "0.00") & _
+        " мм, y = " & format$(y - mCenterY, "0.00") & " мм"
 End Function
 
 ' Готовит независимую историю расчёта и переиспользует неизменяемые
 ' геометрические операторы и модели стали того же набора характеристик.
 Private Function PrepareResponse(ByVal spec As CMaterialModelSpec, ByVal concrete As CCoupledConcreteResponse, _
         ByVal response As CCoupledReinforcedResponse, ByRef fc As Double, ByRef ft As Double, ByRef models As Object) As CResultMeta
-    If mSection.Revision <> mRevision Or mProvider.Revision <> mProviderRevision Then _
+    If mSection.revision <> mRevision Or mProvider.revision <> mProviderRevision Then _
         Err.Raise 5, "CCoupledSectionAnalysis", "Повторно подготовьте связанный расчёт после изменения сечения или материалов."
-    If spec.ConcreteTension <> ctkUseDiagram Then
+    If spec.concreteTension <> ctkUseDiagram Then
         Set PrepareResponse = ConfigurationError("Для связанного НДС выберите UseDiagram для растянутого бетона в модели прочности профиля.")
         Exit Function
     End If
-    If spec.SteelDiagram <> sdkTwoLine And (mSection.RebarCount > 0 Or mTransverse.Count > 0) Then
+    If spec.steelDiagram <> sdkTwoLine And (mSection.rebarCount > 0 Or mTransverse.count > 0) Then
         Set PrepareResponse = ConfigurationError("Для связанного НДС выберите TwoLine для стали в модели прочности профиля.")
         Exit Function
     End If
@@ -371,11 +472,23 @@ Private Function PrepareResponse(ByVal spec As CMaterialModelSpec, ByVal concret
             Err.Raise 5, "CCoupledSectionAnalysis", "Прочности профиля не совпадают с подготовленными спектральными ветвями бетона."
     End If
     InitializePointResponse concrete, response, fc, ft, models
+    If mAutomaticActive Then
+        AccountAutomaticObserver
+        mAutomaticRecordedChecks = 0: mAutomaticRecordedSeconds = 0#
+        Set mAutomaticObserver = New CCoupledQuadratureProgress
+        Dim previousAmplitude As Double
+        If Not mAutomaticFieldPredictor Is Nothing Then
+            If mAutomaticFieldPredictor.IsCompatible(mOperators) Then previousAmplitude = mAutomaticDeferredAmplitude
+        End If
+        Dim planningTarget As Double: planningTarget = 0.75
+        ' После повтора применяется общий запас0,75; новый путь обязательно проходит окончательный контроль по единичному бюджету.
+        mAutomaticObserver.Initialize mOperators, concrete, mAutomaticPath, mAutomaticGuide, mAutomaticBudget, mAutomaticExternal, previousAmplitude, planningTarget
+    End If
     Exit Function
 
 InvalidMaterialOrGeometry:
     Dim number As Long, reason As String, source As String
-    number = Err.Number: reason = Err.Description: source = Err.Source
+    number = Err.number: reason = Err.description: source = Err.source
     If number = 5 Or (number >= vbObjectError + 1776 And number <= vbObjectError + 1783) Then
         Set PrepareResponse = ConfigurationError(reason)
     Else
@@ -386,7 +499,7 @@ End Function
 ' Готовит один неизменяемый ASD для набора характеристик; ключ точный, параметры профиля и провайдера внутри запуска неизменны.
 ' Используются та же калибровка огибающих и однократное обновление ASDConcrete3D, которое сверяется отдельно по тензорам.
 Private Sub PrepareCalibratedASD(ByVal spec As CMaterialModelSpec, ByVal fc As Double, ByVal ft As Double)
-    Dim key As String: key = spec.ValueSetText
+    Dim key As String: key = spec.valueSetText
     If mASDFlowCache.Exists(key) Then
         Set mASDFlow = mASDFlowCache(key)
     Else
@@ -401,7 +514,7 @@ End Sub
 ' общие операторы геометрии и неизменяемые диаграммы всех классов стали.
 Private Sub InitializePointResponse(ByVal concrete As CCoupledConcreteResponse, ByVal response As CCoupledReinforcedResponse, _
         ByVal fc As Double, ByVal ft As Double, ByVal models As Object)
-    InitializeConcrete concrete, mOperators.PointCount, fc, ft
+    InitializeConcrete concrete, mOperators.pointCount, fc, ft
     response.Initialize mOperators, concrete, models, mConcreteLimits
 End Sub
 
@@ -426,13 +539,18 @@ Private Function CreateNewtonSolver(ByVal response As CCoupledReinforcedResponse
     InitializePointResponse minusConcrete, minusResponse, fc, ft, models
     Dim solver As New CCoupledNewtonSolver
     solver.Initialize mOperators, response, mEb, plusResponse, minusResponse
+    If Not mCapacityBudget Is Nothing Then solver.SetWallBudget mCapacityBudget
+    If mAutomaticActive Then
+        solver.SetWallBudget mAutomaticBudget
+        If Not mAutomaticFieldPredictor Is Nothing Then solver.SetFieldPredictor mAutomaticFieldPredictor
+    End If
     Set CreateNewtonSolver = solver
 End Function
 
 ' Копирует точки фактических моделей один раз для всех сочетаний этого набора.
 Private Function CalibrationCurves(ByVal spec As CMaterialModelSpec, ByVal concrete As CCoupledConcreteResponse, _
         ByVal steel As Object) As CCoupledMaterialSnapshot
-    Dim key As String: key = spec.ValueSetText
+    Dim key As String: key = spec.valueSetText
     If mDiagramCache.Exists(key) Then
         Set CalibrationCurves = mDiagramCache(key)
     Else
@@ -451,16 +569,16 @@ Private Function CaptureAcceptedState(ByVal stateType As ESectionStateType, ByVa
         ByVal meta As CResultMeta, ByRef warning As String, Optional ByVal governingTransversePoint As Long = 0, _
         Optional ByVal transverseMeta As CResultMeta = Nothing) As CSectionStateResult
     Dim observer As New CCoupledConcreteResponse, fields As New CCoupledFieldSnapshot
-    InitializeConcrete observer, mSection.ConcreteCount, fc, ft
+    InitializeConcrete observer, mSection.concreteCount, fc, ft
     fields.Capture mSection, mOperators, history, observer, concrete, reinforcement, warning
-    Dim fieldMeta As CResultMeta: Set fieldMeta = meta.Clone
+    Dim fieldMeta As CResultMeta: Set fieldMeta = meta.clone
     If Len(warning) > 0 Then AppendStateWarning fieldMeta, warning
-    Dim eps0 As Double, kx As Double, ky As Double, twist As Double, state As New CSectionStateResult, field() As Double
-    field = history.Item(history.Count)
-    mOperators.GeneralizedDeformation field, eps0, kx, ky, twist
+    Dim eps0 As Double, kx As Double, ky As Double, Twist As Double, state As New CSectionStateResult, field() As Double
+    field = history.item(history.count)
+    mOperators.GeneralizedDeformation field, eps0, kx, ky, Twist
     Dim residualArea As Double, residualLength As Double
     mOperators.CopyResultantResidualScales residualArea, residualLength
-    state.InitializeFromCoupled stateType, mSection, spec, target, resultants, eps0, kx, ky, twist, fields, fieldMeta, _
+    state.InitializeFromCoupled stateType, mSection, spec, target, resultants, eps0, kx, ky, Twist, fields, fieldMeta, _
         (reinforcement.AcceptedMaterialUtilization <= 1# And meta.ResultCode <> rcCoupledSteelLimitUnresolved), residualArea, residualLength
     state.SetCoupledMaterialCurves CalibrationCurves(spec, concrete, models)
     SetTransverseControl state, reinforcement, models, field, governingTransversePoint, transverseMeta
@@ -475,11 +593,11 @@ Private Sub SetTransverseControl(ByVal state As CSectionStateResult, ByVal reinf
     If point = 0 Then Exit Sub
     Dim tensor(1 To 6) As Double, direction(1 To 6) As Double, strain As Double, strainLimit As Double, i As Long
     mOperators.PointStrain point, field, tensor
-    mOperators.SteelProjection point, direction
+    mOperators.steelProjection point, direction
     For i = 1 To 6
         strain = strain + tensor(i) * direction(i) ' Тензорная проекция на ось стержня.
     Next i
-    Dim steel As CCoupledSteelModel: Set steel = models.Item(mOperators.SteelClassAt(point))
+    Dim steel As CCoupledSteelModel: Set steel = models.item(mOperators.SteelClassAt(point))
     strainLimit = steel.SignedStrainLimit(strain)
     state.SetCoupledTransverseControl SteelControlDescription(point), _
         steel.StrainUtilization(strain), reinforcement.AcceptedSteelStress(point), strain, strainLimit, criterion
@@ -496,7 +614,7 @@ Private Function DirectSteelCriterion(ByVal utilization As Double, ByVal point A
             "Сторона предела деформации этой группы стали численно не различима."
     ElseIf utilization > 1# Then
         meta.SetResult rsCheckFailed, failureCode, rkDirectState, _
-            SteelLimitComment(point) & ". Использование по деформации " & Format$(utilization, "0.000") & "."
+            SteelLimitComment(point) & ". Использование по деформации " & format$(utilization, "0.000") & "."
     Else
         meta.SetResult rsSuccess, rcNone, rkDirectState
     End If
@@ -505,30 +623,31 @@ End Function
 
 ' Добавляет предупреждение о поле, сохраняя статус физической проверки.
 Private Sub AppendStateWarning(ByVal meta As CResultMeta, ByVal warning As String)
-    Dim comment As String: comment = Trim$(meta.ResultComment & " " & warning)
+    Dim comment As String: comment = Trim$(meta.resultComment & " " & warning)
     If meta.InternalStatus = rsSuccess Then
-        meta.SetResult rsSuccessWithWarning, meta.ResultCode, meta.ResultKind, comment, meta.DiagnosticDetails
+        meta.SetResult rsSuccessWithWarning, meta.ResultCode, meta.resultKind, comment, meta.diagnosticDetails
     Else
-        meta.ResultComment = comment
+        meta.resultComment = comment
     End If
 End Sub
 
 ' Готовит операторы с модулями фактически назначенных моделей. Профили
 ' с одним набором материалов переиспользуют готовые операторы запуска.
 Private Sub PrepareOperators(ByVal spec As CMaterialModelSpec, ByVal models As Object)
-    Dim key As String: key = spec.ValueSetText
+    Dim key As String: key = spec.valueSetText
     mEb = mProvider.ConcreteElasticModulusFromSpec(spec)
     If Not mASDFlow Is Nothing Then
-        If mEb <> mASDFlow.Modulus Then Err.Raise 5, "CCoupledSectionAnalysis", _
+        If mEb <> mASDFlow.modulus Then Err.Raise 5, "CCoupledSectionAnalysis", _
             "Модуль бетона профиля не совпадает с модулем подготовленного спектрального закона."
     End If
     If mOperatorCache.Exists(key) Then
         Set mOperators = mOperatorCache(key)
     Else
         Dim prepared As New CCoupledElasticState
-        prepared.PrepareModel mSection, mEb, mPoisson, mDiscretization.SpansX, mDiscretization.SpansY, _
-            mDiscretization.PointsPerSpan, mTransverse, steelModels:=models, importedGrade:=mSteelClass, _
-            useFullSpanGauss5:=mDiscretization.UseFullSpanGauss5
+        prepared.PrepareModel mSection, mEb, mPoisson, mDiscretization.spansX, mDiscretization.spansY, _
+            mDiscretization.pointsPerSpan, mTransverse, SteelModels:=models, importedGrade:=mSteelClass, _
+            useFullSpanGauss5:=mDiscretization.useFullSpanGauss5, includeBoundaryPoints:=mDiscretization.includeBoundaryPoints, _
+            integrationGuide:=mDiscretization.integrationGuide, boundaryPointTarget:=mDiscretization.boundaryPointTarget
         mOperatorCache.Add key, prepared
         Set mOperators = prepared
     End If
@@ -544,7 +663,7 @@ End Sub
 ' Возвращает только применённые классы для набора характеристик профиля.
 ' Ошибка строки одного набора не мешает использованию другого набора.
 Private Function SteelModels(ByVal spec As CMaterialModelSpec) As Object
-    Dim key As String: key = spec.ValueSetText
+    Dim key As String: key = spec.valueSetText
     If mSteelCache.Exists(key) Then Set SteelModels = mSteelCache(key): Exit Function
 
     Dim available As Object
@@ -554,7 +673,7 @@ Private Function SteelModels(ByVal spec As CMaterialModelSpec) As Object
     Dim models As Object: Set models = CreateObject("Scripting.Dictionary")
     models.CompareMode = vbTextCompare
     Dim grade As Variant, model As CCoupledSteelModel
-    For Each grade In mSteelReferences.Keys
+    For Each grade In mSteelReferences.keys
         If StrComp(CStr(grade), mSteelClass, vbTextCompare) = 0 Then
             Set model = PrimarySteelModel(spec)
         Else
@@ -570,9 +689,9 @@ End Function
 Private Function PrimarySteelModel(ByVal spec As CMaterialModelSpec) As CCoupledSteelModel
     Dim es As Double, slope As Double, model As New CCoupledSteelModel
     es = mProvider.SteelElasticModulusFromSpec(spec)
-    If mProvider.SteelParameters.Esc <> es Then Err.Raise vbObjectError + 1780, "CCoupledSectionAnalysis", _
+    If mProvider.steelParameters.esc <> es Then Err.Raise vbObjectError + 1780, "CCoupledSectionAnalysis", _
         "Для связанного расчёта задайте одинаковый модуль Es при растяжении и сжатии (rngSteelMaterialParameters)."
-    slope = mProvider.PlateauSlopeFactor * es
+    slope = mProvider.plateauSlopeFactor * es
     model.Initialize es, mProvider.SteelTensionResistanceFromSpec(spec), _
         mProvider.SteelCompressionResistanceFromSpec(spec), slope, slope, _
         mProvider.SteelTensionLimitFromSpec(spec), -mProvider.SteelCompressionLimitFromSpec(spec) ' Поставщик возвращает знаковый предел сжатия.
@@ -618,7 +737,7 @@ Private Function BuildPath(ByVal loads As CSectionLoadState, ByVal loadPath As S
             loads.AxialMxAboutPoint(mCenterY), target(2), mxOffset, mxBase
         SplitBendingAtCenter descriptor.ScalesN, descriptor.ScalesMy, loads.LoadPointMy, _
             loads.AxialMyAboutPoint(mCenterX), target(3), myOffset, myBase
-        result.Initialize descriptor.NOffset, descriptor.NBase, mxOffset, mxBase, _
+        result.Initialize descriptor.nOffset, descriptor.nBase, mxOffset, mxBase, _
             myOffset, myBase, target(4), 0#, target(5), 0#, target(6), 0#
     End If
     Set BuildPath = result
@@ -664,25 +783,25 @@ Friend Sub TestIntegratedState(ByVal loads As CSectionLoadState, ByVal spec As C
     Dim concrete As New CCoupledConcreteResponse, response As New CCoupledReinforcedResponse
     Dim fc As Double, ft As Double, meta As CResultMeta, models As Object
     Set meta = PrepareResponse(spec, concrete, response, fc, ft, models)
-    If meta.InternalStatus <> rsUnset Then Err.Raise 5, "TestIntegratedState", meta.ResultComment
+    If meta.InternalStatus <> rsUnset Then Err.Raise 5, "TestIntegratedState", meta.resultComment
 
     Dim solver As CCoupledNewtonSolver, continuation As New CCoupledLoadContinuation, path As CLoadPathVector
     Set path = BuildPath(loads, "Auto")
     Set solver = CreateNewtonSolver(response, fc, ft, models)
     continuation.Initialize solver, path, INITIAL_STEPS, STEP_ATTEMPTS, mMaxIterations, STRESS_TOLERANCE, RELATIVE_TOLERANCE
-    If Not continuation.Advance(factor) Then
+    If Not continuation.advance(factor) Then
         Set meta = continuation.ResultMeta
-        Err.Raise 5, "TestIntegratedState", meta.ResultComment & " " & meta.DiagnosticDetails
+        Err.Raise 5, "TestIntegratedState", meta.resultComment & " " & meta.diagnosticDetails
     End If
-    If continuation.AcceptedLambda <> factor Or response.AcceptedSteelUtilization > 1# Then _
+    If continuation.acceptedLambda <> factor Or response.AcceptedSteelUtilization > 1# Then _
         Err.Raise 5, "TestIntegratedState", "Целевая нагрузка не подтверждена при допустимой деформации арматуры."
 
     Dim bulkCount As Long: bulkCount = mOperators.ConcretePointCount
     ReDim resultants(1 To 6): ReDim shear(1 To 2, 1 To bulkCount): activePoints = 0
     Dim point As Long, x As Double, y As Double, weight As Double, normal As Double, tx As Double, ty As Double
     Dim stress(1 To 6) As Double, projection(1 To 6) As Double, steel As Double, tension As Double, compression As Double
-    For point = 1 To mOperators.PointCount
-        mOperators.Point point, x, y, weight
+    For point = 1 To mOperators.pointCount
+        mOperators.point point, x, y, weight
         concrete.CopyAcceptedStress point, stress
         normal = stress(3): tx = stress(5): ty = stress(6)
         If point <= bulkCount Then
@@ -690,15 +809,15 @@ Friend Sub TestIntegratedState(ByVal loads As CSectionLoadState, ByVal spec As C
             concrete.AcceptedPointDamage point, tension, compression
             If tension > 0# Or compression > 0# Then activePoints = activePoints + 1
         Else
-            mOperators.SteelProjection point, projection
+            mOperators.steelProjection point, projection
             steel = response.AcceptedSteelStress(point)
             normal = steel * projection(3) - normal ' Арматура заменяет бетон в этой точке.
             tx = steel * projection(5) - tx: ty = steel * projection(6) - ty
         End If
-        x = x - loads.LoadReferenceX: y = y - loads.LoadReferenceY
+        x = x - loads.loadReferenceX: y = y - loads.loadReferenceY
         resultants(1) = resultants(1) + weight * normal
         resultants(2) = resultants(2) + weight * y * normal
-        resultants(3) = resultants(3) + weight * x * normal ' Рабочий знак My соответствует +x·σz.
+        resultants(3) = resultants(3) + weight * x * normal ' Рабочий знак My соответствует +x·sigmaz.
         resultants(4) = resultants(4) + weight * (x * ty - y * tx)
         resultants(5) = resultants(5) + weight * tx
         resultants(6) = resultants(6) + weight * ty
@@ -710,14 +829,14 @@ End Sub
 Private Sub ReportAcceptedProgress(ByVal progress As ICoupledContinuationProgress, ByVal fields As Collection, _
         ByVal trace As CCoupledLoadTrace, ByVal meta As CResultMeta)
     If progress Is Nothing Or fields Is Nothing Or trace Is Nothing Then Exit Sub
-    If fields.Count <> trace.Count Then Err.Raise 5, "CCoupledSectionAnalysis", "Поля наблюдаемого пути не совпадают с его нагрузочной историей."
+    If fields.count <> trace.count Then Err.Raise 5, "CCoupledSectionAnalysis", "Поля наблюдаемого пути не совпадают с его нагрузочной историей."
     Dim snapshot As New Collection, index As Long, field() As Double
-    For index = 1 To fields.Count
-        field = fields.Item(index): snapshot.Add field
+    For index = 1 To fields.count
+        field = fields.item(index): snapshot.Add field
     Next index
     Dim snapshotTrace As CCoupledLoadTrace, snapshotMeta As CResultMeta
-    Set snapshotTrace = trace.CopyPrefix(trace.Count): Set snapshotMeta = meta.Clone
-    progress.Report snapshot, snapshotTrace, snapshotMeta
+    Set snapshotTrace = trace.CopyPrefix(trace.count): Set snapshotMeta = meta.clone
+    progress.report snapshot, snapshotTrace, snapshotMeta
 End Sub
 
 ' Называет фактически определившее материальное ограничение, не выдавая бетонную точку за стержень.
@@ -733,7 +852,581 @@ End Function
 Private Function MaterialControlDescription(ByVal point As Long, ByVal kind As ECoupledPhysicalLimitKind) As String
     If kind = cplSteel Then MaterialControlDescription = SteelControlDescription(point): Exit Function
     Dim x As Double, y As Double, weight As Double
-    mOperators.Point point, x, y, weight
+    mOperators.point point, x, y, weight
     MaterialControlDescription = "Бетонная точка квадратуры " & CStr(point) & ", x = " & _
-        Format$(x - mCenterX, "0.00") & " мм, y = " & Format$(y - mCenterY, "0.00") & " мм"
+        format$(x - mCenterX, "0.00") & " мм, y = " & format$(y - mCenterY, "0.00") & " мм"
 End Function
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+' Выполняет обычный поиск предела с отдельными повторными ветвями при уточнении квадратуры.
+' Границы материала, критерии пика и выбранная траектория сохраняются в общем фиксированном решателе.
+Private Function SolveCapacityCore(ByVal loads As CSectionLoadState, ByVal loadPath As String, _
+        ByVal spec As CMaterialModelSpec, ByVal initialLambda As Double, ByVal maximumLambda As Double, _
+        ByVal LambdaTolerance As Double, ByVal maxIterations As Long, _
+        Optional ByRef acceptedTrace As CCoupledLoadTrace = Nothing, _
+        Optional ByVal progress As ICoupledContinuationProgress = Nothing, _
+        Optional ByVal relativeLambdaTolerance As Double = 0#) As CCapacityResult
+    If Not mAutomaticIntegration Then
+        Set SolveCapacityCore = SolveCapacityFixed(loads, loadPath, spec, initialLambda, maximumLambda, LambdaTolerance, maxIterations, acceptedTrace, progress, relativeLambdaTolerance)
+        Exit Function
+    End If
+    Dim originalDiscretization As CCoupledDiscretization, originalCache As Object
+    Set originalDiscretization = mDiscretization: Set originalCache = mOperatorCache
+    On Error GoTo Failed
+    Set mAutomaticExternal = progress
+    If Not BeginAutomaticIntegration(loads, loadPath, spec) Then
+        Set SolveCapacityCore = SolveCapacityFixed(loads, loadPath, spec, initialLambda, maximumLambda, LambdaTolerance, maxIterations, acceptedTrace, progress, relativeLambdaTolerance)
+        GoTo Finished
+    End If
+    Dim attempt As Long, restart As Boolean, result As CCapacityResult, reason As String
+    For attempt = 1 To 8
+        mAutomaticBudget.RequireAvailable
+        restart = False
+        If TryAutomaticCapacityAttempt(loads, loadPath, spec, initialLambda, maximumLambda, LambdaTolerance, maxIterations, _
+                acceptedTrace, progress, relativeLambdaTolerance, result, restart, reason) Then
+            Set SolveCapacityCore = result
+            GoTo Finished
+        End If
+        If Not restart Then Exit For
+        ApplyAutomaticGuide mAutomaticObserver.SuggestedGuide
+        mAutomaticRebuilds = mAutomaticRebuilds + 1
+    Next attempt
+    If Len(reason) = 0 Then reason = "Достигнут предел повторов уточнения квадратуры."
+    Set SolveCapacityCore = UnresolvedAutomaticCapacity(loadPath, reason)
+    Set acceptedTrace = mAutomaticLastTrace
+    GoTo Finished
+Failed:
+    reason = Err.description: Err.Clear
+    Set SolveCapacityCore = UnresolvedAutomaticCapacity(loadPath, reason)
+    Set acceptedTrace = mAutomaticLastTrace
+Finished:
+    RestoreAutomaticIntegration originalDiscretization, originalCache
+End Function
+
+' Выполняет расчёт заданного сочетания с тем же контролем интегрирования и независимыми повторными историями.
+Private Function SolveTargetCore(ByVal loads As CSectionLoadState, ByVal loadPath As String, _
+        ByVal spec As CMaterialModelSpec, ByRef field() As Double, ByRef resultants() As Double, _
+        Optional ByVal captureFields As Boolean = False, Optional ByRef acceptedState As CSectionStateResult = Nothing, _
+        Optional ByRef acceptedTrace As CCoupledLoadTrace = Nothing, _
+        Optional ByVal progress As ICoupledContinuationProgress = Nothing) As CResultMeta
+    If Not mAutomaticIntegration Then
+        Set SolveTargetCore = SolveTargetFixed(loads, loadPath, spec, field, resultants, captureFields, acceptedState, acceptedTrace, progress)
+        Exit Function
+    End If
+    Dim originalDiscretization As CCoupledDiscretization, originalCache As Object
+    Set originalDiscretization = mDiscretization: Set originalCache = mOperatorCache
+    On Error GoTo Failed
+    Set mAutomaticExternal = progress
+    If Not BeginAutomaticIntegration(loads, loadPath, spec) Then
+        Set SolveTargetCore = SolveTargetFixed(loads, loadPath, spec, field, resultants, captureFields, acceptedState, acceptedTrace, progress)
+        GoTo Finished
+    End If
+    Dim attempt As Long, restart As Boolean, result As CResultMeta, reason As String
+    For attempt = 1 To 8
+        mAutomaticBudget.RequireAvailable
+        restart = False
+        If TryAutomaticTargetAttempt(loads, loadPath, spec, field, resultants, captureFields, acceptedState, acceptedTrace, progress, result, restart, reason) Then
+            Set SolveTargetCore = result
+            GoTo Finished
+        End If
+        If Not restart Then Exit For
+        ApplyAutomaticGuide mAutomaticObserver.SuggestedGuide
+        mAutomaticRebuilds = mAutomaticRebuilds + 1
+    Next attempt
+    If Len(reason) = 0 Then reason = "Достигнут предел повторов уточнения квадратуры."
+    GoTo unresolved
+Failed:
+    reason = Err.description: Err.Clear
+unresolved:
+    Erase field: Erase resultants: Set acceptedState = Nothing
+    Dim meta As New CResultMeta
+    meta.SetSolverFailure sfcNumericalFailure, rkDirectState, "Точность автоматического интегрирования не подтверждена. " & reason, True
+    meta.diagnosticDetails = AutomaticIntegrationDetails
+    Set SolveTargetCore = meta
+Finished:
+    RestoreAutomaticIntegration originalDiscretization, originalCache
+End Function
+
+' Готовит исходный план без рассчитанного поля и один общий бюджет всей операции.
+Private Function BeginAutomaticIntegration(ByVal loads As CSectionLoadState, ByVal loadPath As String, ByVal spec As CMaterialModelSpec) As Boolean
+    If mAutomaticActive Then Err.Raise 5, "CCoupledSectionAnalysis", "Автоматический расчёт не допускает вложенного запуска."
+    If mCapacityBudget Is Nothing Then
+        Set mAutomaticBudget = New CCoupledWallBudget: mAutomaticBudget.Initialize mAutomaticMaximumSeconds
+    Else
+        Set mAutomaticBudget = mCapacityBudget
+    End If
+    Set mAutomaticFieldPredictor = Nothing: mAutomaticWarmUses = 0
+    Set mAutomaticObserver = Nothing: Set mAutomaticLastFields = Nothing: Set mAutomaticLastTrace = Nothing
+    mAutomaticControlSeconds = 0#: mAutomaticRebuilds = 0: mAutomaticChecks = 0: mAutomaticVerified = False: mAutomaticRatio = 0#
+    Dim reason As String: Set mAutomaticPath = BuildPath(loads, loadPath, reason)
+    If Len(reason) > 0 Then Exit Function
+    Dim concrete As New CCoupledConcreteResponse, response As New CCoupledReinforcedResponse, models As Object
+    Dim fc As Double, ft As Double, meta As CResultMeta
+    Set meta = PrepareResponse(spec, concrete, response, fc, ft, models)
+    If meta.InternalStatus <> rsUnset Then Exit Function
+    Dim planner As New CCoupledAdaptiveQuadrature
+    Set mAutomaticGuide = planner.CreateInitialGuide(mOperators)
+    mAutomaticActive = True
+    ApplyAutomaticGuide mAutomaticGuide
+    BeginAutomaticIntegration = True
+End Function
+
+' Меняет только неизменяемую квадратуру; кэш другого плана исключается целиком, модели стали и материала не меняются.
+Private Sub ApplyAutomaticGuide(ByVal guide As CCoupledIntegrationGuide)
+    If guide Is Nothing Then Err.Raise 5, "CCoupledSectionAnalysis", "Для повторного решения не получен план квадратуры."
+    mAutomaticDeferredAmplitude = 0#
+    If mAutomaticFieldPrediction Then
+        If Not mAutomaticFieldPredictor Is Nothing Then mAutomaticWarmUses = mAutomaticWarmUses + mAutomaticFieldPredictor.UseCount
+        Set mAutomaticFieldPredictor = Nothing
+        If Not mAutomaticLastFields Is Nothing Then
+            If mAutomaticLastFields.count >= 2 Then
+                Set mAutomaticFieldPredictor = New CCoupledFieldPredictor
+                mAutomaticFieldPredictor.Initialize mOperators, mAutomaticLastFields, mAutomaticLastTrace, mAutomaticPath
+                If Not mAutomaticObserver Is Nothing Then
+                    If mAutomaticObserver.SuggestedHistoryVerified Then mAutomaticDeferredAmplitude = mAutomaticFieldPredictor.MaximumPhysicalAmplitude
+                End If
+            End If
+        End If
+    End If
+    Dim prepared As New CCoupledDiscretization
+    prepared.Initialize mDiscretization.spansX, mDiscretization.spansY, 5, True, mDiscretization.includeBoundaryPoints, guide, mDiscretization.boundaryPointTarget
+    Set mDiscretization = prepared: Set mAutomaticGuide = guide
+    Set mOperatorCache = CreateObject("Scripting.Dictionary")
+End Sub
+
+' Возвращает исходную подготовку для следующего сочетания; последний фактический оператор остаётся доступен для вывода.
+Private Sub RestoreAutomaticIntegration(ByVal original As CCoupledDiscretization, ByVal originalCache As Object)
+    mAutomaticActive = False
+    Set mDiscretization = original: Set mOperatorCache = originalCache
+End Sub
+
+' Подключает наблюдение только после подготовки реального материала и текущего плана.
+Private Function AutomaticProgress(ByVal external As ICoupledContinuationProgress) As ICoupledContinuationProgress
+    If mAutomaticActive Then Set AutomaticProgress = mAutomaticObserver Else Set AutomaticProgress = external
+End Function
+
+' Сохраняет соответствующие друг другу поля и параметры выбранной попытки поиска.
+Private Sub KeepAutomaticHistory(ByVal fields As Collection, ByVal trace As CCoupledLoadTrace)
+    If Not mAutomaticActive Then Exit Sub
+    Set mAutomaticLastFields = fields: Set mAutomaticLastTrace = trace
+End Sub
+
+' Проверяет результат обычного поиска; сигнал уточнения не превращается в материальный отказ.
+Private Function TryAutomaticCapacityAttempt(ByVal loads As CSectionLoadState, ByVal loadPath As String, ByVal spec As CMaterialModelSpec, _
+        ByVal initialLambda As Double, ByVal maximumLambda As Double, ByVal LambdaTolerance As Double, ByVal maxIterations As Long, _
+        ByRef trace As CCoupledLoadTrace, ByVal progress As ICoupledContinuationProgress, ByVal relativeLambdaTolerance As Double, _
+        ByRef result As CCapacityResult, ByRef restart As Boolean, ByRef reason As String) As Boolean
+    On Error GoTo Stopped
+    Set result = SolveCapacityFixed(loads, loadPath, spec, initialLambda, maximumLambda, LambdaTolerance, maxIterations, trace, progress, relativeLambdaTolerance)
+    If mAutomaticObserver Is Nothing Then
+        TryAutomaticCapacityAttempt = True
+        Exit Function
+    End If
+    If mAutomaticLastFields Is Nothing Then Set mAutomaticLastFields = mAutomaticObserver.AcceptedFields
+    If mAutomaticLastTrace Is Nothing Then Set mAutomaticLastTrace = mAutomaticObserver.acceptedTrace
+    mAutomaticObserver.VerifyFinal mAutomaticLastFields, mAutomaticLastTrace
+    mAutomaticVerified = True: mAutomaticRatio = mAutomaticObserver.MaximumErrorRatio
+    AccountAutomaticObserver
+    result.AppendCoupledSearchDiagnostic AutomaticIntegrationDetails
+    TryAutomaticCapacityAttempt = True
+    Exit Function
+Stopped:
+    Dim number As Long: number = Err.number: reason = Err.description: Err.Clear
+    If Not mAutomaticObserver Is Nothing Then
+        Set mAutomaticLastFields = mAutomaticObserver.AcceptedFields: Set mAutomaticLastTrace = mAutomaticObserver.acceptedTrace
+        AccountAutomaticObserver
+        mAutomaticRatio = mAutomaticObserver.MaximumErrorRatio
+    End If
+    restart = (number = vbObjectError + 1875)
+End Function
+
+' Проверяет весь фактически принятый путь заданного сочетания, включая постоянную часть нагрузки.
+Private Function TryAutomaticTargetAttempt(ByVal loads As CSectionLoadState, ByVal loadPath As String, ByVal spec As CMaterialModelSpec, _
+        ByRef field() As Double, ByRef resultants() As Double, ByVal captureFields As Boolean, _
+        ByRef state As CSectionStateResult, ByRef trace As CCoupledLoadTrace, ByVal progress As ICoupledContinuationProgress, _
+        ByRef result As CResultMeta, ByRef restart As Boolean, ByRef reason As String) As Boolean
+    On Error GoTo Stopped
+    Set result = SolveTargetFixed(loads, loadPath, spec, field, resultants, captureFields, state, trace, progress)
+    If mAutomaticObserver Is Nothing Then
+        TryAutomaticTargetAttempt = True
+        Exit Function
+    End If
+    If mAutomaticLastFields Is Nothing Then Set mAutomaticLastFields = mAutomaticObserver.AcceptedFields
+    If mAutomaticLastTrace Is Nothing Then Set mAutomaticLastTrace = mAutomaticObserver.acceptedTrace
+    mAutomaticObserver.VerifyFinal mAutomaticLastFields, mAutomaticLastTrace
+    mAutomaticVerified = True: mAutomaticRatio = mAutomaticObserver.MaximumErrorRatio
+    AccountAutomaticObserver
+    result.diagnosticDetails = result.diagnosticDetails & " | " & AutomaticIntegrationDetails
+    TryAutomaticTargetAttempt = True
+    Exit Function
+Stopped:
+    Dim number As Long: number = Err.number: reason = Err.description: Err.Clear
+    If Not mAutomaticObserver Is Nothing Then
+        Set mAutomaticLastFields = mAutomaticObserver.AcceptedFields: Set mAutomaticLastTrace = mAutomaticObserver.acceptedTrace
+        AccountAutomaticObserver
+        mAutomaticRatio = mAutomaticObserver.MaximumErrorRatio
+    End If
+    restart = (number = vbObjectError + 1875)
+End Function
+
+' Возвращает неподтверждённую точность как вычислительный результат, не выдавая дискретный предел за проверенную несущую способность.
+Private Function UnresolvedAutomaticCapacity(ByVal loadPath As String, ByVal reason As String) As CCapacityResult
+    If Not mCapacityBudget Is Nothing Then
+        If mCapacityBudget.IsExpired Then
+            Set UnresolvedAutomaticCapacity = InterruptedCapacity(loadPath, reason, mAutomaticLastTrace)
+            Exit Function
+        End If
+    End If
+    Dim meta As New CResultMeta, result As New CCapacityResult
+    meta.SetSolverFailure sfcNumericalFailure, rkCapacity, "Точность квадратуры не подтверждена.", True
+    meta.diagnosticDetails = AutomaticIntegrationDetails & " | Причина остановки: " & reason
+    result.InitializeCoupledUnresolved meta, loadPath
+    Set UnresolvedAutomaticCapacity = result
+End Function
+
+' Описывает фактические проверки и повторы текущего расчёта без подмены ими физического критерия предела.
+Private Function AutomaticIntegrationDetails() As String
+    Dim points As Long
+    If Not mOperators Is Nothing Then
+        Dim point As Long, x As Double, y As Double, weight As Double
+        For point = 1 To mOperators.ConcretePointCount
+            mOperators.point point, x, y, weight
+            If weight > 0# Then points = points + 1
+        Next point
+    End If
+    AutomaticIntegrationDetails = "Автоматическая квадратура: силовых точек " & CStr(points) & _
+        "; проверок " & CStr(mAutomaticChecks) & "; повторов из нулевой истории " & CStr(mAutomaticRebuilds) & _
+        "; индикатор/бюджет " & CStr(mAutomaticRatio) & "; окончательный контроль " & CStr(mAutomaticVerified) & "; контроль и подбор, с " & CStr(mAutomaticControlSeconds) & "."
+    If mAutomaticFieldPrediction Then
+        Dim used As Long: used = mAutomaticWarmUses
+        If Not mAutomaticFieldPredictor Is Nothing Then used = used + mAutomaticFieldPredictor.UseCount
+        AutomaticIntegrationDetails = AutomaticIntegrationDetails & " Прогнозов поля для новых итераций: " & CStr(used) & "."
+    End If
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Передаёт фактически использованный оператор для согласованного экспорта численных доказательств.
+Friend Property Get TestActualOperators() As CCoupledElasticState
+    Set TestActualOperators = mOperators
+End Property
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Передаёт последнюю выбранную или остановленную принятую историю без повторного решения.
+Friend Property Get TestAutomaticFields() As Collection
+    Set TestAutomaticFields = mAutomaticLastFields
+End Property
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Передаёт параметры той же принятой истории для точной записи исходных шести усилий.
+Friend Property Get TestAutomaticTrace() As CCoupledLoadTrace
+    Set TestAutomaticTrace = mAutomaticLastTrace
+End Property
+
+
+
+
+' Добавляет только ещё не учтённые проверки каждой попытки, включая внутренний холодный повтор фиксированного решателя.
+Private Sub AccountAutomaticObserver()
+    If mAutomaticObserver Is Nothing Then Exit Sub
+    mAutomaticChecks = mAutomaticChecks + mAutomaticObserver.CheckCount - mAutomaticRecordedChecks
+    mAutomaticControlSeconds = mAutomaticControlSeconds + mAutomaticObserver.ControlSeconds - mAutomaticRecordedSeconds
+    mAutomaticRecordedChecks = mAutomaticObserver.CheckCount: mAutomaticRecordedSeconds = mAutomaticObserver.ControlSeconds
+End Sub
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Передаёт именно использованный неизменяемый план для сохранения принятого префикса до возможной остановки.
+Friend Property Get TestActualIntegrationGuide() As CCoupledIntegrationGuide
+    Set TestActualIntegrationGuide = mAutomaticGuide
+End Property
+
+
+
+
+
+
+
+
+
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Возвращает тот же подготовленный отклик и решатель для отдельной замороженной цели без поиска траектории.
+Friend Sub TestPreparedFrozenSolver(ByVal spec As CMaterialModelSpec, ByRef solver As CCoupledNewtonSolver, _
+        ByRef response As CCoupledReinforcedResponse, ByRef operators As CCoupledElasticState)
+    Dim concrete As New CCoupledConcreteResponse, models As Object, fc As Double, ft As Double, meta As CResultMeta
+    Set response = New CCoupledReinforcedResponse
+    Set meta = PrepareResponse(spec, concrete, response, fc, ft, models)
+    If meta.InternalStatus <> rsUnset Then Err.Raise 5, "TestPreparedFrozenSolver", meta.resultComment
+    Set operators = mOperators: Set solver = CreateNewtonSolver(response, fc, ft, models)
+End Sub
+
+
+
+
+
+
+' Фиксирует критерий остановки перед расчётом без обращения к Excel; процент используется только при включённом режиме.
+Friend Sub ConfigureCapacityTermination(ByVal stopAtFirstPeak As Boolean, Optional ByVal requiredDropPercent As Double = 5#, Optional ByVal fullBranchSeconds As Double = 240#)
+    Dim policy As New CCoupledSearchAccuracy
+    policy.Initialize 0.1, stopAtFirstPeak:=stopAtFirstPeak, requiredDropPercent:=requiredDropPercent, fullBranchSeconds:=fullBranchSeconds
+    mCapacityFullSeconds = policy.MaximumSearchSeconds
+    mCapacityStopAfterPeak = stopAtFirstPeak
+    If stopAtFirstPeak Then mCapacityPeakDropPercent = policy.PeakDropPercent Else mCapacityPeakDropPercent = 0#
+End Sub
+
+' Выполняет один полный поиск с общим неизменяемым бюджетом всех повторов, квадратур и материальных шагов.
+
+
+
+
+
+' Возвращает физический вид активного деформационного ограничения без численных подробностей.
+Private Function ShortMaterialStop(ByVal point As Long, ByVal kind As ECoupledPhysicalLimitKind) As String
+    Select Case kind
+        Case cplSteel
+            If mOperators.TransverseGroupAt(point) > 0 Then
+                ShortMaterialStop = "Предел деформации хомута."
+            Else
+                ShortMaterialStop = "Предел деформации продольной арматуры."
+            End If
+        Case cplConcreteCompression: ShortMaterialStop = "Предел деформации бетона при сжатии."
+        Case cplConcreteTension: ShortMaterialStop = "Предел деформации бетона при растяжении."
+        Case Else: ShortMaterialStop = "Предельная деформация подтверждена."
+    End Select
+End Function
+
+' Сохраняет состояние незавершённой ветви и её фактическую стадию при прерывании, включая общий лимит времени.
+Private Function InterruptedCapacity(ByVal loadPath As String, ByVal interruptionDetails As String, _
+        ByRef interruptionTrace As CCoupledLoadTrace, Optional ByRef acceptedInterruptionFields As Collection = Nothing) As CCapacityResult
+    Dim interruptedResult As New CCapacityResult, interruptedMeta As CResultMeta, interruptedControl As CCoupledDeformationContinuation
+    Dim lowerFactor As Double: lowerFactor = -1#
+    If Not mCapacityActiveBranch Is Nothing Then Set interruptedControl = mCapacityActiveBranch.ActiveDeformation
+    If Not interruptedControl Is Nothing Then
+        interruptedControl.RecordInterruptedSearch interruptionDetails
+        Set interruptedMeta = interruptedControl.ResultMeta
+        Set interruptionTrace = interruptedControl.SavedTrace
+        lowerFactor = interruptedControl.BestAdmissibleLambda
+        Dim interruptedFields As Collection, interruptedActual() As Double
+        interruptedControl.CopyLimitState interruptedFields, interruptedActual
+        KeepAutomaticHistory interruptedFields, interruptionTrace
+        Set acceptedInterruptionFields = interruptedControl.AcceptedFields
+    Else
+        Dim stopCause As String: stopCause = "NumFail"
+        If Not mCapacityBudget Is Nothing Then
+            If mCapacityBudget.IsExpired Then stopCause = "Лимит " & CStr(mCapacityBudget.MaximumSeconds) & " с"
+        End If
+        Set interruptedMeta = New CResultMeta
+        interruptedMeta.SetSolverFailure sfcNumericalFailure, rkCapacity, _
+            mCapacityPolicy.UnfinishedComment(stopCause, False, False, False), True
+        interruptedMeta.diagnosticDetails = interruptionDetails
+        If Not mCapacityActiveBranch Is Nothing Then
+            Set interruptionTrace = mCapacityActiveBranch.SavedTrace
+            If mCapacityActiveBranch.HasAcceptedVariableState Then lowerFactor = mCapacityActiveBranch.acceptedLambda
+            Set acceptedInterruptionFields = mCapacityActiveBranch.AcceptedFields
+        End If
+    End If
+    interruptedResult.InitializeCoupledUnresolved interruptedMeta, loadPath, lowerFactor
+    Set InterruptedCapacity = interruptedResult
+End Function
+
+' Выполняет полный поиск с общим неизменяемым бюджетом, сохраняя причину и стадию прерывания.
+Private Function SolveCapacityWithBudget(ByVal loads As CSectionLoadState, ByVal loadPath As String, _
+        ByVal spec As CMaterialModelSpec, ByVal initialLambda As Double, ByVal maximumLambda As Double, _
+        ByVal LambdaTolerance As Double, ByVal maxIterations As Long, _
+        Optional ByRef acceptedTrace As CCoupledLoadTrace = Nothing, _
+        Optional ByVal progress As ICoupledContinuationProgress = Nothing, _
+        Optional ByVal relativeLambdaTolerance As Double = 0#) As CCapacityResult
+    If Not mCapacityBudget Is Nothing Then Err.Raise 5, "CCoupledSectionAnalysis", "Поиск предела не допускает вложенного запуска."
+    On Error GoTo Failed
+    Set mCapacityActiveBranch = Nothing: Set mCapacityPolicy = Nothing
+    Dim policy As New CCoupledSearchAccuracy, fullSeconds As Double
+    fullSeconds = mCapacityFullSeconds: If fullSeconds = 0# Then fullSeconds = 240#
+    policy.Initialize LambdaTolerance, relativeLambdaTolerance, stopAtFirstPeak:=mCapacityStopAfterPeak, _
+        requiredDropPercent:=mCapacityPeakDropPercent, fullBranchSeconds:=fullSeconds
+    Set mCapacityPolicy = policy
+    Set mCapacityBudget = New CCoupledWallBudget: mCapacityBudget.Initialize policy.MaximumSearchSeconds
+    Set SolveCapacityWithBudget = SolveCapacityCore(loads, loadPath, spec, initialLambda, maximumLambda, LambdaTolerance, maxIterations, _
+        acceptedTrace, progress, relativeLambdaTolerance)
+    Set mCapacityBudget = Nothing: Set mCapacityActiveBranch = Nothing: Set mCapacityPolicy = Nothing
+    Exit Function
+Failed:
+    Dim capacityFailure As String, capacityFailureSource As String, capacityFailureNumber As Long
+    capacityFailure = Err.description: capacityFailureSource = Err.source: capacityFailureNumber = Err.number: Err.Clear
+    If capacityFailureNumber = 18 Then
+        Set mCapacityBudget = Nothing: Set mCapacityActiveBranch = Nothing: Set mCapacityPolicy = Nothing
+        Err.Raise capacityFailureNumber, capacityFailureSource, capacityFailure
+    End If
+    If mCapacityPolicy Is Nothing Then
+        Dim invalidCapacity As New CCapacityResult
+        invalidCapacity.InitializeUnsupportedConfiguration capacityFailure
+        Set SolveCapacityWithBudget = invalidCapacity
+    Else
+        Set SolveCapacityWithBudget = InterruptedCapacity(loadPath, capacityFailure, acceptedTrace)
+    End If
+    Set mCapacityBudget = Nothing: Set mCapacityActiveBranch = Nothing: Set mCapacityPolicy = Nothing
+End Function
+
+
+
+
+
+
+
+
+' Фиксирует общую квадратуру и контроль границы до первой подготовки операторов; Excel здесь не используется.
+' План сохраняет число интервалов сплайна, а автоматическое уточнение использует ту же цель границы.
+Friend Sub ConfigureNumericalControl(ByVal boundaryPointTarget As Long, Optional ByVal useAutomaticIntegration As Boolean = True, _
+        Optional ByVal userForcePointTarget As Long = 0)
+    If mDiscretization Is Nothing Or mOperatorCache Is Nothing Then Err.Raise 5, "CCoupledSectionAnalysis", "Инициализируйте связанное сечение перед настройкой квадратуры."
+    If mOperatorCache.count <> 0 Then Err.Raise 5, "CCoupledSectionAnalysis", "Настройте квадратуру до первого расчёта текущего сечения."
+    Dim prepared As New CCoupledDiscretization, points As Long, configuredTarget As Long
+    If Not useAutomaticIntegration And userForcePointTarget <> 0 Then
+        prepared.InitializeUserTarget mDiscretization.spansX, mDiscretization.spansY, userForcePointTarget, boundaryPointTarget
+        configuredTarget = userForcePointTarget
+    Else
+        points = mDiscretization.pointsPerSpan
+        If Not mDiscretization.useFullSpanGauss5 Then points = 5
+        prepared.Initialize mDiscretization.spansX, mDiscretization.spansY, points, True, True, _
+            mDiscretization.integrationGuide, boundaryPointTarget
+    End If
+    Set mDiscretization = prepared
+    mAutomaticIntegration = useAutomaticIntegration: mUserForcePointTarget = configuredTarget
+End Sub
+
+
+
+
+
+
+' Решает заданное НДС общим фиксированным или автоматическим механизмом и добавляет сведения о фактической квадратуре.
+Friend Function SolveTarget(ByVal loads As CSectionLoadState, ByVal loadPath As String, _
+        ByVal spec As CMaterialModelSpec, ByRef field() As Double, ByRef resultants() As Double, _
+        Optional ByVal captureFields As Boolean = False, Optional ByRef acceptedState As CSectionStateResult = Nothing, _
+        Optional ByRef acceptedTrace As CCoupledLoadTrace = Nothing, _
+        Optional ByVal progress As ICoupledContinuationProgress = Nothing) As CResultMeta
+    Dim result As CResultMeta
+    Set result = SolveTargetCore(loads, loadPath, spec, field, resultants, captureFields, acceptedState, acceptedTrace, progress)
+    AppendIntegrationDetails result
+    Set SolveTarget = result
+End Function
+
+' Ищет предел с прежним общим бюджетом и сохраняет выбранный режим интегрирования в подробной диагностике.
+Friend Function SolveCapacity(ByVal loads As CSectionLoadState, ByVal loadPath As String, _
+        ByVal spec As CMaterialModelSpec, ByVal initialLambda As Double, ByVal maximumLambda As Double, _
+        ByVal LambdaTolerance As Double, ByVal maxIterations As Long, _
+        Optional ByRef acceptedTrace As CCoupledLoadTrace = Nothing, _
+        Optional ByVal progress As ICoupledContinuationProgress = Nothing, _
+        Optional ByVal relativeLambdaTolerance As Double = 0#) As CCapacityResult
+    Dim result As CCapacityResult
+    Set result = SolveCapacityWithBudget(loads, loadPath, spec, initialLambda, maximumLambda, LambdaTolerance, maxIterations, _
+        acceptedTrace, progress, relativeLambdaTolerance)
+    AppendCapacityIntegrationDetails result
+    Set SolveCapacity = result
+End Function
+
+' Считает только точки бетона с положительным силовым весом; арматура и нулевые точки границы сюда не входят.
+' Вызывается один раз после операции, вне горячих циклов Ньютона и без изменения численных состояний.
+
+
+
+
+' Сохраняет пояснение заданного НДС в его изменяемых метаданных; статус и численные поля не меняются.
+Private Sub AppendIntegrationDetails(ByVal meta As CResultMeta)
+    If meta Is Nothing Then Exit Sub
+    If Len(meta.diagnosticDetails) > 0 Then meta.diagnosticDetails = meta.diagnosticDetails & " | "
+    meta.diagnosticDetails = meta.diagnosticDetails & BuildIntegrationDetails()
+End Sub
+
+' Изменяет результат поиска штатным методом: ResultMeta выдаёт защищённую копию, поэтому запись в неё не сохраняется.
+' Неприменимые и ошибочные конфигурации без связанного поиска сохраняют собственную диагностику.
+Private Sub AppendCapacityIntegrationDetails(ByVal capacity As CCapacityResult)
+    If capacity Is Nothing Then Exit Sub
+    If Not capacity.IsCoupledSearch Then Exit Sub
+    capacity.AppendCoupledSearchDiagnostic BuildIntegrationDetails()
+End Sub
+
+' Считает только силовые бетонные точки после завершения операции, вне горячих циклов и без обращения к Excel.
+Private Function BuildIntegrationDetails() As String
+    Dim mode As String, detail As String, point As Long, forcePoints As Long, x As Double, y As Double, weight As Double
+    mode = "User": If mAutomaticIntegration Then mode = "Auto"
+    detail = "Силовая квадратура: " & mode
+    If Not mAutomaticIntegration And mUserForcePointTarget > 0 Then detail = detail & "; заданная цель " & CStr(mUserForcePointTarget)
+    If Not mOperators Is Nothing Then
+        For point = 1 To mOperators.ConcretePointCount
+            mOperators.point point, x, y, weight
+            If weight > 0# Then forcePoints = forcePoints + 1
+        Next point
+        detail = detail & "; фактически силовых точек " & CStr(forcePoints)
+    Else
+        detail = detail & "; операторы не подготовлены"
+    End If
+    BuildIntegrationDetails = detail & "."
+End Function
+
+' Выбирает результат независимого повтора, сохраняя подтверждённую границу и причины обеих попыток.
+' Прерывание бюджета не становится физическим пределом; уже подтверждённый физический результат не заменяется численным отказом.
+Friend Function CompleteCapacityRetry(ByVal original As CCapacityResult, ByVal repeated As CCapacityResult, _
+        ByVal retryDescription As String, Optional ByVal interrupted As Boolean = False) As CCapacityResult
+    If original Is Nothing Or repeated Is Nothing Then Err.Raise 5, "CCoupledSectionAnalysis", "Для завершения повтора нужны результаты обеих попыток."
+    Dim firstMeta As CResultMeta, secondMeta As CResultMeta, selected As CCapacityResult, keepFirst As Boolean
+    Set firstMeta = original.ResultMeta: Set secondMeta = repeated.ResultMeta
+    keepFirst = KeepConfirmedCapacityAttempt(original, repeated)
+    If keepFirst Then
+        Set selected = original
+        selected.AppendCoupledSearchDiagnostic retryDescription & "Сохранена большая подтверждённая нижняя граница первой попытки. Повтор: " & _
+            secondMeta.resultComment & " | " & secondMeta.diagnosticDetails
+        If interrupted Then
+            Dim comment As String: comment = secondMeta.resultComment
+            If right$(comment, 1) = "." Then comment = left$(comment, Len(comment) - 1)
+            selected.StoreCoupledStopComment comment & "; сохранена граница первой попытки."
+        End If
+    Else
+        Set selected = repeated
+        If selected.IsCoupledSearch Then selected.AppendCoupledSearchDiagnostic retryDescription & "Первая попытка: " & _
+            firstMeta.resultComment & " | " & firstMeta.diagnosticDetails
+    End If
+    Set CompleteCapacityRetry = selected
+End Function
+
+
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Включает численную запись пространственных проб для всех независимых попыток текущего экземпляра анализа.
+Friend Sub TestBeginArcProbeCapture(Optional ByVal capturePeak As Boolean = False)
+    Set mTestArcProbeRecords = New Collection: mTestCapturePeak = capturePeak
+End Sub
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Передаёт отдельную коллекцию значений записанных проб; принятые материальные истории не передаёт.
+Friend Function TestCopyArcProbeRecords() As Collection
+    If mTestArcProbeRecords Is Nothing Then Err.Raise 5, "TestCopyArcProbeRecords", "Запись пространственных проб не включена."
+    Dim result As New Collection, item As Variant
+    For Each item In mTestArcProbeRecords: result.Add item: Next item
+    Set TestCopyArcProbeRecords = result
+End Function
+
+
+
+

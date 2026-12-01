@@ -20,19 +20,19 @@ Option Explicit
 Implements ICoupledPointResponse
 
 Private Type TConcreteHistory
-    Strain(1 To 6) As Double ' Полная деформация принятой точки для локального деления шага.
-    Stress(1 To 6) As Double ' Напряжения той же принятой точки при точно нулевом приращении.
-    Effective(1 To 6) As Double ' Эффективный тензор спектрального закона при той же принятой деформации.
-    Plastic(1 To 6) As Double
-    Tension As Double ' Пластическая координата CDP либо полная эквивалентная деформация ASD.
-    Compression As Double ' Положительная мера сжатия в том же контракте выбранного закона.
+    strain(1 To 6) As Double ' Полная деформация принятой точки для локального деления шага.
+    stress(1 To 6) As Double ' Напряжения той же принятой точки при точно нулевом приращении.
+    effective(1 To 6) As Double ' Эффективный тензор спектрального закона при той же принятой деформации.
+    plastic(1 To 6) As Double
+    tension As Double ' Пластическая координата CDP либо полная эквивалентная деформация ASD.
+    compression As Double ' Положительная мера сжатия в том же контракте выбранного закона.
     ElasticTangentExact As Boolean
     TensionCohesion As Double ' Значения огибающих при тех же Tension и Compression.
     CompressionCohesion As Double
     TensionDamage As Double
     CompressionDamage As Double
-    TensionEnergy As Double
-    CompressionEnergy As Double
+    tensionEnergy As Double
+    compressionEnergy As Double
 End Type
 
 Private Const N_COMPONENTS As Long = 6
@@ -44,7 +44,27 @@ Private Const STRAIN_PERTURBATION As Double = 0.000000002
 Private Const MIXED_DAMAGE_WEIGHT As Double = 20#
 Private Const MAXIMUM_DAMPING As Double = 0.5
 Private Const MAX_LOCAL_DIVISIONS As Long = 16
-Private Const TENSILE_AXIS_BAND_RATIO As Double = 1E-12 ' Непрерывное сопряжение внутри численной полосы q/fc.
+Private Const TENSILE_AXIS_BAND_RATIO As Double = 0.000000000001 ' Непрерывное сопряжение внутри численной полосы q/fc.
+
+' Точные исходные параметры CDP для независимых ненагруженных контрольных массивов.
+Private Type TConcreteConfiguration
+    modulus As Double
+    poisson As Double
+    fc0 As Double
+    fc As Double
+    ft As Double
+    peakCompression As Double
+    gt As Double
+    gc As Double
+    localizationLength As Double
+    alpha As Double
+    gamma As Double
+    frictionAngle As Double
+    dilationAngle As Double
+    eccentricity As Double
+End Type
+Private mConfiguration As TConcreteConfiguration
+Private mConfigurationRevision As Long
 
 Private mHistory() As TConcreteHistory
 Private mCommitted As Long, mTrial As Long, mPointCount As Long
@@ -82,6 +102,7 @@ Friend Sub Initialize(ByVal pointCount As Long, ByVal modulus As Double, ByVal p
     If fc0 / ft * (1# - alpha) < 1# + alpha Then _
         InvalidInput "Соотношение начальных прочностей несовместимо с поверхностью текучести."
 
+    mConfigurationRevision = mConfigurationRevision + 1
     Set mASDFlow = Nothing
     Set mReturn = New CCoupledConcreteReturn
     mReturn.Initialize modulus, poisson, alpha, gamma, eccentricity
@@ -96,6 +117,22 @@ Friend Sub Initialize(ByVal pointCount As Long, ByVal modulus As Double, ByVal p
     mFt = ft: mFc = fc
     mApexPotentialOffset = eccentricity * ft
     mFrictionMax = friction * GEOM_PI / 180#: mDilationMax = dilation * GEOM_PI / 180#
+    With mConfiguration
+        .modulus = modulus
+        .poisson = poisson
+        .fc0 = fc0
+        .fc = fc
+        .ft = ft
+        .peakCompression = peakCompression
+        .gt = gt
+        .gc = gc
+        .localizationLength = localizationLength
+        .alpha = alpha
+        .gamma = gamma
+        .frictionAngle = friction
+        .dilationAngle = dilation
+        .eccentricity = eccentricity
+    End With
     mPointCount = pointCount
     ICoupledPointResponse_ClearHistory
 End Sub
@@ -104,10 +141,11 @@ End Sub
 ' Касательные, пробные буферы и восстановление полей используют общий контракт материала.
 Friend Sub InitializeASD(ByVal pointCount As Long, ByVal flow As CCoupledASDFlow)
     If flow Is Nothing Then InvalidInput "Подготовьте спектральный закон бетона."
-    If pointCount < 1 Or flow.Modulus <= 0# Then InvalidInput "Проверьте число точек и готовность спектрального бетона."
+    If pointCount < 1 Or flow.modulus <= 0# Then InvalidInput "Проверьте число точек и готовность спектрального бетона."
+    mConfigurationRevision = mConfigurationRevision + 1
     Set mASDFlow = flow
     Set mReturn = Nothing: Set mTension = Nothing: Set mCompression = Nothing
-    CoupledElasticTensor flow.Modulus, flow.Poisson, mElastic
+    CoupledElasticTensor flow.modulus, flow.poisson, mElastic
     mFt = flow.PeakStress(False): mFc = flow.PeakStress(True)
     mPointCount = pointCount
     ICoupledPointResponse_ClearHistory
@@ -130,8 +168,8 @@ Friend Function TryReadAcceptedASDStrains(ByVal point As Long, ByRef tension As 
     tension = 0#: compression = 0#
     If mASDFlow Is Nothing Then Exit Function
     If point < 1 Or point > mPointCount Then InvalidInput "Точка эквивалентных деформаций ASD находится вне подготовленного материала."
-    tension = mHistory(point, mCommitted).Tension
-    compression = mHistory(point, mCommitted).Compression
+    tension = mHistory(point, mCommitted).tension
+    compression = mHistory(point, mCommitted).compression
     TryReadAcceptedASDStrains = True
 End Function
 
@@ -144,7 +182,7 @@ Friend Function TryReadBufferedASDStrains(ByVal point As Long, ByVal accepted As
     If point < 1 Or point > mPointCount Then InvalidInput "Точка эквивалентных деформаций ASD находится вне подготовленного материала."
     Dim buffer As Long: buffer = mTrial
     If accepted Then buffer = mCommitted
-    tension = mHistory(point, buffer).Tension: compression = mHistory(point, buffer).Compression
+    tension = mHistory(point, buffer).tension: compression = mHistory(point, buffer).compression
     TryReadBufferedASDStrains = True
 End Function
 
@@ -158,7 +196,7 @@ Friend Function TryReadASDStrains(ByVal point As Long, ByRef strain() As Double,
     If point < 1 Or point > mPointCount Then InvalidInput "Точка эквивалентных деформаций ASD находится вне подготовленного материала."
     Dim updated As TConcreteHistory, stress(1 To N_COMPONENTS) As Double, elastic As Boolean, substeps As Long
     If Not UpdateWithSubsteps(strain, mHistory(point, mCommitted), updated, stress, elastic, substeps) Then Exit Function
-    tension = updated.Tension: compression = updated.Compression
+    tension = updated.tension: compression = updated.compression
     TryReadASDStrains = True
 End Function
 
@@ -169,8 +207,8 @@ Friend Function TryReadBufferedEnvelope(ByVal point As Long, ByVal accepted As B
     If point < 1 Or point > mPointCount Then InvalidInput "Точка координаты огибающих находится вне подготовленного материала."
     Dim buffer As Long: buffer = mTrial
     If accepted Then buffer = mCommitted
-    value = mTensionEnergyDensity * mHistory(point, buffer).TensionEnergy + _
-        mCompressionEnergyDensity * mHistory(point, buffer).CompressionEnergy
+    value = mTensionEnergyDensity * mHistory(point, buffer).tensionEnergy + _
+        mCompressionEnergyDensity * mHistory(point, buffer).compressionEnergy
     TryReadBufferedEnvelope = True
 End Function
 
@@ -180,7 +218,7 @@ Friend Function TryReadEnvelope(ByVal point As Long, ByRef strain() As Double, B
     If point < 1 Or point > mPointCount Then InvalidInput "Точка координаты огибающих находится вне подготовленного материала."
     Dim updated As TConcreteHistory, stress(1 To N_COMPONENTS) As Double, elastic As Boolean, substeps As Long
     If Not UpdateWithSubsteps(strain, mHistory(point, mCommitted), updated, stress, elastic, substeps) Then Exit Function
-    value = mTensionEnergyDensity * updated.TensionEnergy + mCompressionEnergyDensity * updated.CompressionEnergy
+    value = mTensionEnergyDensity * updated.tensionEnergy + mCompressionEnergyDensity * updated.compressionEnergy
     TryReadEnvelope = True
 End Function
 
@@ -208,11 +246,11 @@ Private Function ICoupledPointResponse_EvaluatePoint(ByVal point As Long, ByRef 
     If Not branchConsistent Then sameTrial = MatchesNonlinearTrial(point, strain)
     If sameTrial Then
         updated = mHistory(point, mTrial)
-        For i = 1 To N_COMPONENTS: stress(i) = updated.Stress(i): Next i
+        For i = 1 To N_COMPONENTS: stress(i) = updated.stress(i): Next i
         cachedMode = mCachedMode(point)
     Else
         If recordTrial Then mCachedEpoch(point) = 0 ' Касательная базового поля остаётся пригодной после возмущения.
-        If Not UpdateWithSubsteps(strain, mHistory(point, mCommitted), updated, stress, virginElastic, baseSubsteps) Then GoTo Failure
+        If Not UpdateWithSubsteps(strain, mHistory(point, mCommitted), updated, stress, virginElastic, baseSubsteps) Then GoTo failure
     End If
     If tangentMode = ctmStressOnly Then GoTo StoreTrial
     If virginElastic Then
@@ -224,7 +262,7 @@ Private Function ICoupledPointResponse_EvaluatePoint(ByVal point As Long, ByRef 
     Else
         failureStage = 2
         If Not NonlinearTangent(point, strain, stress, tangent, tangentMode, cachedMode, recordTrial, _
-                updated, baseSubsteps, failedComponent) Then GoTo Failure
+                updated, baseSubsteps, failedComponent) Then GoTo failure
     End If
 StoreTrial:
     If Not recordTrial Then Exit Function
@@ -235,7 +273,7 @@ StoreTrial:
         mCachedMode(point) = cachedMode
     End If
     Exit Function
-Failure:
+failure:
     RememberFailure point, failureStage, failedComponent, tangentMode, strain
     ICoupledPointResponse_EvaluatePoint = sfcNumericalFailure
 End Function
@@ -244,19 +282,19 @@ End Function
 Private Sub RememberFailure(ByVal point As Long, ByVal stage As Long, ByVal component As Long, _
         ByVal mode As ECoupledTangentMode, ByRef requested() As Double)
     Dim prior(1 To 6) As Double, effective(1 To 6) As Double, i As Long, j As Long
-    For i = 1 To 6: prior(i) = mHistory(point, mCommitted).Strain(i): Next i
+    For i = 1 To 6: prior(i) = mHistory(point, mCommitted).strain(i): Next i
     If mASDFlow Is Nothing Then
         For i = 1 To 6
             For j = 1 To 6
-                effective(i) = effective(i) + mElastic(i, j) * (prior(j) - mHistory(point, mCommitted).Plastic(j))
+                effective(i) = effective(i) + mElastic(i, j) * (prior(j) - mHistory(point, mCommitted).plastic(j))
             Next j
         Next i
     Else
-        For i = 1 To 6: effective(i) = mHistory(point, mCommitted).Effective(i): Next i
+        For i = 1 To 6: effective(i) = mHistory(point, mCommitted).effective(i): Next i
     End If
     Dim snapshot As New CCoupledMaterialFailure
     snapshot.Initialize point, mTrialEpoch, stage, component, mode, LawIdentifier, requested, prior, effective, _
-        mHistory(point, mCommitted).Tension, mHistory(point, mCommitted).Compression
+        mHistory(point, mCommitted).tension, mHistory(point, mCommitted).compression
     Set mLastFailure = snapshot
 End Sub
 
@@ -266,7 +304,7 @@ Private Function MatchesNonlinearTrial(ByVal point As Long, ByRef strain() As Do
     If mCachedEpoch(point) <> mTrialEpoch Then Exit Function
     Dim i As Long
     For i = 1 To N_COMPONENTS
-        If strain(i) <> mHistory(point, mTrial).Strain(i) Then Exit Function
+        If strain(i) <> mHistory(point, mTrial).strain(i) Then Exit Function
     Next i
     MatchesNonlinearTrial = True
 End Function
@@ -367,13 +405,13 @@ Private Function TryASDTangent(ByVal point As Long, ByRef strain() As Double, By
         ByRef tangent() As Double, ByRef updated As TConcreteHistory) As Boolean
     Dim priorStrain(1 To 6) As Double, priorEffective(1 To 6) As Double, effective(1 To 6) As Double, i As Long
     For i = 1 To 6
-        priorStrain(i) = mHistory(point, mCommitted).Strain(i)
-        priorEffective(i) = mHistory(point, mCommitted).Effective(i)
-        effective(i) = updated.Effective(i)
+        priorStrain(i) = mHistory(point, mCommitted).strain(i)
+        priorEffective(i) = mHistory(point, mCommitted).effective(i)
+        effective(i) = updated.effective(i)
     Next i
     TryASDTangent = mASDFlow.TryTangent(strain, priorStrain, priorEffective, _
-        mHistory(point, mCommitted).Tension, mHistory(point, mCommitted).Compression, stress, effective, _
-        updated.Tension, updated.Compression, tangent)
+        mHistory(point, mCommitted).tension, mHistory(point, mCommitted).compression, stress, effective, _
+        updated.tension, updated.compression, tangent)
 End Function
 
 ' Читает значение пробной поверхности Барселоны в МПа от принятой
@@ -386,19 +424,19 @@ Friend Function TryReadTrialYield(ByVal point As Long, ByRef strain() As Double,
     Dim c As TConcreteHistory: c = mHistory(point, mCommitted)
     Dim effective(1 To N_COMPONENTS) As Double, i As Long, j As Long
     Dim ex As Double, ey As Double, ez As Double
-    ex = strain(1) - c.Plastic(1): ey = strain(2) - c.Plastic(2): ez = strain(3) - c.Plastic(3)
+    ex = strain(1) - c.plastic(1): ey = strain(2) - c.plastic(2): ez = strain(3) - c.plastic(3)
     For i = 1 To 3
         effective(i) = mElastic(i, 1) * ex + mElastic(i, 2) * ey + mElastic(i, 3) * ez
-        effective(i + 3) = mElastic(i + 3, i + 3) * (strain(i + 3) - c.Plastic(i + 3))
+        effective(i + 3) = mElastic(i + 3, i + 3) * (strain(i + 3) - c.plastic(i + 3))
     Next i
     Dim trace As Double, q As Double, high As Double, middle As Double, low As Double
     CoupledStressInvariants effective, trace, q, high, middle, low
     value = CoupledBarcelonaYield(trace, q, high, c.CompressionCohesion, c.TensionCohesion, mAlpha, mGamma)
     If Not needGradient Then TryReadTrialYield = True: Exit Function
-    Dim stressScale As Double
-    stressScale = GeomMax(1#, GeomMax(Abs(high), Abs(low)))
-    If q <= 0.000000000001 * stressScale Or Abs(high) <= 0.000000000001 * stressScale Or _
-            high - middle <= 0.000000000001 * stressScale Then Exit Function
+    Dim StressScale As Double
+    StressScale = GeomMax(1#, GeomMax(Abs(high), Abs(low)))
+    If q <= 0.000000000001 * StressScale Or Abs(high) <= 0.000000000001 * StressScale Or _
+            high - middle <= 0.000000000001 * StressScale Then Exit Function
     Dim tensor(1 To 3, 1 To 3) As Double, highProjector(1 To 3, 1 To 3) As Double
     For i = 1 To 3: tensor(i, i) = effective(i): Next i
     tensor(1, 2) = effective(4): tensor(2, 1) = effective(4)
@@ -443,8 +481,8 @@ Friend Function TryReadPrincipalBoundary(ByVal point As Long, ByRef strain() As 
     If mASDFlow Is Nothing Or point < 1 Or point > mPointCount Then Exit Function
     Dim priorStrain(1 To 6) As Double, priorEffective(1 To 6) As Double, i As Long
     For i = 1 To 6
-        priorStrain(i) = mHistory(point, mCommitted).Strain(i)
-        priorEffective(i) = mHistory(point, mCommitted).Effective(i)
+        priorStrain(i) = mHistory(point, mCommitted).strain(i)
+        priorEffective(i) = mHistory(point, mCommitted).effective(i)
     Next i
     TryReadPrincipalBoundary = mASDFlow.TryReadPrincipalBoundary(strain, priorStrain, priorEffective, principalIndex, value, gradient, needGradient)
 End Function
@@ -469,15 +507,15 @@ Private Sub ReadBranchSigns(ByRef updated As TConcreteHistory, ByRef committed A
     Dim stress(1 To N_COMPONENTS) As Double, i As Long, strainScale As Double, threshold As Double
     If Not mASDFlow Is Nothing Then
         For i = 1 To N_COMPONENTS
-            strainScale = GeomMax(strainScale, GeomMax(Abs(updated.Strain(i)), Abs(committed.Strain(i))))
-            strainScale = GeomMax(strainScale, GeomMax(Abs(updated.Plastic(i)), Abs(committed.Plastic(i))))
+            strainScale = GeomMax(strainScale, GeomMax(Abs(updated.strain(i)), Abs(committed.strain(i))))
+            strainScale = GeomMax(strainScale, GeomMax(Abs(updated.plastic(i)), Abs(committed.plastic(i))))
         Next i
         threshold = PLASTIC_ROUNDOFF * strainScale ' Меняется только признак ветви, фактическая история не округляется.
     End If
     plasticIncrement = False
     For i = 1 To N_COMPONENTS
-        If Abs(updated.Plastic(i) - committed.Plastic(i)) > threshold Then plasticIncrement = True
-        stress(i) = updated.Stress(i)
+        If Abs(updated.plastic(i) - committed.plastic(i)) > threshold Then plasticIncrement = True
+        stress(i) = updated.stress(i)
     Next i
     Dim trace As Double, q As Double, high As Double, middle As Double, low As Double
     CoupledStressInvariants stress, trace, q, high, middle, low
@@ -511,20 +549,21 @@ End Sub
 ' При отказе обратного Эйлера делит локальный путь деформации. Все
 ' попытки начинают от того же материала. Промежуточные подшаги не
 ' переходят в принятое состояние до приёмки всего сечения.
+' ASD вычисляет выбранное обновление и при нулевом приращении: сохранённое напряжение не заменяет новый пробный отклик.
 Private Function UpdateWithSubsteps(ByRef strain() As Double, ByRef committed As TConcreteHistory, _
         ByRef updated As TConcreteHistory, ByRef stress() As Double, ByRef virginElastic As Boolean, _
         Optional ByRef substeps As Long = 0) As Boolean
     Dim i As Long, moved As Boolean
     substeps = 0
     For i = 1 To N_COMPONENTS
-        If strain(i) <> committed.Strain(i) Then
+        If strain(i) <> committed.strain(i) Then
             moved = True
             Exit For
         End If
     Next i
-    If Not moved Then
+    If Not moved And mASDFlow Is Nothing Then
         updated = committed
-        For i = 1 To N_COMPONENTS: stress(i) = committed.Stress(i): Next i
+        For i = 1 To N_COMPONENTS: stress(i) = committed.stress(i): Next i
         virginElastic = committed.ElasticTangentExact
         UpdateWithSubsteps = True
         Exit Function
@@ -548,7 +587,7 @@ Private Function UpdateWithSubsteps(ByRef strain() As Double, ByRef committed As
                 If stepIndex = divisions Then
                     intermediate(i) = strain(i)
                 Else
-                    intermediate(i) = committed.Strain(i) + fraction * (strain(i) - committed.Strain(i))
+                    intermediate(i) = committed.strain(i) + fraction * (strain(i) - committed.strain(i))
                 End If
             Next i
             succeeded = UpdatePoint(intermediate, history, updated, stress, virginElastic)
@@ -571,8 +610,8 @@ End Function
 Private Sub StoreStatePosition(ByRef history As TConcreteHistory, ByRef strain() As Double, ByRef stress() As Double)
     Dim i As Long
     For i = 1 To N_COMPONENTS
-        history.Strain(i) = strain(i)
-        history.Stress(i) = stress(i)
+        history.strain(i) = strain(i)
+        history.stress(i) = stress(i)
     Next i
 End Sub
 
@@ -593,8 +632,8 @@ Private Sub ICoupledPointResponse_ClearHistory()
     Dim point As Long, initial As TConcreteHistory, unusedStress As Double
     initial.ElasticTangentExact = (mASDFlow Is Nothing)
     If mASDFlow Is Nothing Then
-        mTension.Evaluate 0#, unusedStress, initial.TensionCohesion, initial.TensionDamage, initial.TensionEnergy
-        mCompression.Evaluate 0#, unusedStress, initial.CompressionCohesion, initial.CompressionDamage, initial.CompressionEnergy
+        mTension.Evaluate 0#, unusedStress, initial.TensionCohesion, initial.TensionDamage, initial.tensionEnergy
+        mCompression.Evaluate 0#, unusedStress, initial.CompressionCohesion, initial.CompressionDamage, initial.compressionEnergy
     End If
     For point = 1 To mPointCount: mHistory(point, mCommitted) = initial: Next point
 End Sub
@@ -602,7 +641,7 @@ End Sub
 ' Читает напряжения принятой точки квадратуры без повторного решения материала.
 Friend Sub CopyAcceptedStress(ByVal point As Long, ByRef stress() As Double)
     Dim i As Long
-    For i = 1 To N_COMPONENTS: stress(i) = mHistory(point, mCommitted).Stress(i): Next i
+    For i = 1 To N_COMPONENTS: stress(i) = mHistory(point, mCommitted).stress(i): Next i
 End Sub
 
 ' Снимает одноосную огибающую из фактического закона данного бетона.
@@ -610,7 +649,7 @@ End Sub
 Friend Sub CopyCalibrationPoints(ByVal compression As Boolean, ByVal modulus As Double, _
         ByRef strain() As Double, ByRef stress() As Double)
     If Not mASDFlow Is Nothing Then
-        If modulus <> mASDFlow.Modulus Then InvalidInput "Модуль вывода диаграммы не совпадает с фактическим спектральным материалом."
+        If modulus <> mASDFlow.modulus Then InvalidInput "Модуль вывода диаграммы не совпадает с фактическим спектральным материалом."
         mASDFlow.CopyCurve compression, strain, stress
         Exit Sub
     End If
@@ -625,8 +664,8 @@ End Sub
 ' или факторы потери жёсткости спектрального закона. Это не критерий разрушения сечения.
 Friend Sub AcceptedPointDamage(ByVal point As Long, ByRef tensionEnergy As Double, ByRef compressionEnergy As Double)
     If mASDFlow Is Nothing Then
-        tensionEnergy = mHistory(point, mCommitted).TensionEnergy
-        compressionEnergy = mHistory(point, mCommitted).CompressionEnergy
+        tensionEnergy = mHistory(point, mCommitted).tensionEnergy
+        compressionEnergy = mHistory(point, mCommitted).compressionEnergy
     Else
         tensionEnergy = mHistory(point, mCommitted).TensionDamage
         compressionEnergy = mHistory(point, mCommitted).CompressionDamage
@@ -645,16 +684,16 @@ Private Function UpdatePoint(ByRef strain() As Double, ByRef committed As TConcr
     Dim elastic(1 To N_COMPONENTS) As Double, effective(1 To N_COMPONENTS) As Double
     Dim increment(1 To N_COMPONENTS) As Double
     Dim i As Long, j As Long, strainX As Double, strainY As Double, strainZ As Double
-    strainX = strain(1) - committed.Plastic(1)
-    strainY = strain(2) - committed.Plastic(2)
-    strainZ = strain(3) - committed.Plastic(3)
+    strainX = strain(1) - committed.plastic(1)
+    strainY = strain(2) - committed.plastic(2)
+    strainZ = strain(3) - committed.plastic(3)
     ' Изотропная упругость разделяет нормальный блок и независимые сдвиги. Порядок сложения нормальных вкладов сохранён.
     elastic(1) = mElastic(1, 1) * strainX + mElastic(1, 2) * strainY + mElastic(1, 3) * strainZ
     elastic(2) = mElastic(2, 1) * strainX + mElastic(2, 2) * strainY + mElastic(2, 3) * strainZ
     elastic(3) = mElastic(3, 1) * strainX + mElastic(3, 2) * strainY + mElastic(3, 3) * strainZ
-    elastic(4) = mElastic(4, 4) * (strain(4) - committed.Plastic(4))
-    elastic(5) = mElastic(5, 5) * (strain(5) - committed.Plastic(5))
-    elastic(6) = mElastic(6, 6) * (strain(6) - committed.Plastic(6))
+    elastic(4) = mElastic(4, 4) * (strain(4) - committed.plastic(4))
+    elastic(5) = mElastic(5, 5) * (strain(5) - committed.plastic(5))
+    elastic(6) = mElastic(6, 6) * (strain(6) - committed.plastic(6))
     Dim tension As Double, compression As Double, dilationRate As Double
     Dim nextTension As Double, nextCompression As Double, nextDilation As Double
     Dim plasticMultiplier As Double, multiplierDivisor As Double, trace As Double, q As Double
@@ -663,12 +702,12 @@ Private Function UpdatePoint(ByRef strain() As Double, ByRef committed As TConcr
     Dim ct As Double, cc As Double, dt As Double, dc As Double, kt As Double, kc As Double
     Dim unusedStress As Double, r As Double, residual As Double
     Dim deltaTension As Double, deltaCompression As Double, deltaDilation As Double
-    tension = committed.Tension: compression = committed.Compression
+    tension = committed.tension: compression = committed.compression
     virginElastic = False
     updated = committed
     ct = committed.TensionCohesion: cc = committed.CompressionCohesion
     dt = committed.TensionDamage: dc = committed.CompressionDamage
-    kt = committed.TensionEnergy: kc = committed.CompressionEnergy
+    kt = committed.tensionEnergy: kc = committed.compressionEnergy
     CoupledStressInvariants elastic, trialTrace, trialQ, trialHigh, trialMid, trialLow
     r = PositiveStressFraction(trialHigh, trialMid, trialLow)
     residual = CoupledBarcelonaYield(trialTrace, trialQ, trialHigh, cc, ct, mAlpha, mGamma)
@@ -722,8 +761,8 @@ Private Function UpdatePoint(ByRef strain() As Double, ByRef committed As TConcr
         plasticMean = (increment(1) + increment(2) + increment(3)) / 3#
         plasticFactor = (1# - deviatorFactor) * mDeviatorCompliance
         eHigh = plasticMean + plasticFactor * highDev: eLow = plasticMean + plasticFactor * lowDev
-        nextTension = committed.Tension
-        nextCompression = committed.Compression
+        nextTension = committed.tension
+        nextCompression = committed.compression
         If eHigh > 0# Then nextTension = nextTension + r * eHigh
         If eLow < 0# Then nextCompression = nextCompression - (1# - r) * eLow
         mTension.Evaluate nextTension, unusedStress, ct, dt, kt
@@ -734,7 +773,7 @@ Private Function UpdatePoint(ByRef strain() As Double, ByRef committed As TConcr
         deltaDilation = nextDilation - dilationRate
         residual = CoupledBarcelonaYield(trace, q, high, cc, ct, mAlpha, mGamma)
         If apexTransition Then
-            If r <> 1# Or nextCompression <> committed.Compression Then Exit Function
+            If r <> 1# Or nextCompression <> committed.compression Then Exit Function
             If (1# + MIXED_DAMAGE_WEIGHT) * kt < 1# Then Exit Function
             ' Пластические координаты выведены непосредственно из найденного поля.
             ' Проверяются заново поверхность и закон с обновлённой историей.
@@ -759,13 +798,13 @@ Private Function UpdatePoint(ByRef strain() As Double, ByRef committed As TConcr
 
     fraction = (1# - r * dt) * (1# - dc)
     For i = 1 To N_COMPONENTS
-        updated.Plastic(i) = committed.Plastic(i) + increment(i)
+        updated.plastic(i) = committed.plastic(i) + increment(i)
         apparent(i) = fraction * effective(i)
     Next i
-    updated.Tension = nextTension: updated.Compression = nextCompression
+    updated.tension = nextTension: updated.compression = nextCompression
     updated.TensionCohesion = ct: updated.CompressionCohesion = cc
     updated.TensionDamage = dt: updated.CompressionDamage = dc
-    updated.TensionEnergy = kt: updated.CompressionEnergy = kc
+    updated.tensionEnergy = kt: updated.compressionEnergy = kc
     UpdatePoint = True
 End Function
 
@@ -776,10 +815,10 @@ Private Function UpdateASDPoint(ByRef strain() As Double, ByRef committed As TCo
     Dim priorStrain(1 To 6) As Double, priorEffective(1 To 6) As Double
     Dim effective(1 To 6) As Double, plastic(1 To 6) As Double, i As Long
     updated = committed
-    For i = 1 To 6: priorStrain(i) = committed.Strain(i): priorEffective(i) = committed.Effective(i): Next i
-    If Not mASDFlow.TryStep(strain, priorStrain, priorEffective, committed.Tension, committed.Compression, _
-            updated.Tension, updated.Compression, effective, apparent, plastic, updated.TensionDamage, updated.CompressionDamage) Then Exit Function
-    For i = 1 To 6: updated.Effective(i) = effective(i): updated.Plastic(i) = plastic(i): Next i
+    For i = 1 To 6: priorStrain(i) = committed.strain(i): priorEffective(i) = committed.effective(i): Next i
+    If Not mASDFlow.TryStep(strain, priorStrain, priorEffective, committed.tension, committed.compression, _
+            updated.tension, updated.compression, effective, apparent, plastic, updated.TensionDamage, updated.CompressionDamage) Then Exit Function
+    For i = 1 To 6: updated.effective(i) = effective(i): updated.plastic(i) = plastic(i): Next i
     UpdateASDPoint = True
 End Function
 
@@ -845,7 +884,7 @@ Private Function CurrentDilation(ByVal kt As Double, ByVal kc As Double, ByVal r
 End Function
 
 ' Сопрягает гидростатическое значение и направленный закон в узкой полосе q.
-' Вес (1-s)^3(1+3s+6s²) имеет нулевые первую и вторую производные на концах.
+' Вес (1-s)^3(1+3s+6s?) имеет нулевые первую и вторую производные на концах.
 ' Непрерывное сопряжение — численное допущение модели около оси растяжения.
 Private Function TensileApexConfinement(ByVal trace As Double, ByVal q As Double) As Double
     Dim s As Double: s = q / (TENSILE_AXIS_BAND_RATIO * mFc)
@@ -871,7 +910,7 @@ Private Function TryTensileApexTransition(ByRef elastic() As Double, ByRef commi
         ByVal lowDeviator As Double, ByRef effective() As Double, ByRef increment() As Double, _
         ByRef dilation As Double, ByRef multiplier As Double, ByRef factor As Double) As Boolean
     If trialTrace <= 0# Or trialQ <= TENSILE_AXIS_BAND_RATIO * mFc Or mDilationMax = 0# Then Exit Function
-    If (1# + MIXED_DAMAGE_WEIGHT) * committed.TensionEnergy < 1# Then Exit Function
+    If (1# + MIXED_DAMAGE_WEIGHT) * committed.tensionEnergy < 1# Then Exit Function
     Dim cc As Double: cc = committed.CompressionCohesion
     Dim beta As Double: beta = cc / committed.TensionCohesion * (1# - mAlpha) - (1# + mAlpha)
     If beta < 0# Then Exit Function
@@ -926,7 +965,7 @@ Private Sub ApexTransitionFlow(ByRef committed As TConcreteHistory, ByVal trialQ
     trace = apexTrace - traceLoss
     volume = (traceExcess + traceLoss) / (3# * mPressureModulus)
     Dim q As Double: q = trialQ * factor
-    dilation = CurrentDilation(committed.TensionEnergy, committed.CompressionEnergy, 1#, trace, q)
+    dilation = CurrentDilation(committed.tensionEnergy, committed.compressionEnergy, 1#, trace, q)
     Dim offset As Double: offset = dilation * mApexPotentialOffset
     Dim dev As Double: dev = 0.816496580927726 * q ' Норма девиатора из второго инварианта.
     requiredFlow = volume * factor / mDeviatorCompliance
@@ -942,3 +981,84 @@ End Function
 Private Sub InvalidInput(ByVal reason As String)
     Err.Raise vbObjectError + 1783, "CCoupledConcreteResponse", reason
 End Sub
+
+
+
+' Создаёт независимый ненагруженный массив точек с тем же законом и точными исходными параметрами.
+' Материальная история, пробные касательные и диагностические буферы не копируются.
+Friend Function CreateFreshResponse(ByVal pointCount As Long) As CCoupledConcreteResponse
+    If mPointCount < 1 Then InvalidInput "Подготовьте исходный закон бетона перед созданием контрольных точек."
+    Dim prepared As New CCoupledConcreteResponse
+    If mASDFlow Is Nothing Then
+        With mConfiguration
+            prepared.Initialize pointCount, .modulus, .poisson, .fc0, .fc, .ft, .peakCompression, _
+                .gt, .gc, .localizationLength, .alpha, .gamma, .frictionAngle, .dilationAngle, .eccentricity
+        End With
+    Else
+        prepared.InitializeASD pointCount, mASDFlow
+    End If
+    Set CreateFreshResponse = prepared
+End Function
+
+
+
+' Возвращает редакцию параметров владельца; приём очередного материального шага её не меняет.
+Friend Property Get ConfigurationRevision() As Long
+    ConfigurationRevision = mConfigurationRevision
+End Property
+
+' Сохраняет только принятую историю; незавершённая проба и кэш касательной не публикуются.
+Friend Function CaptureAcceptedHistory() As CCoupledConcreteStateSnapshot
+    If mPointCount < 1 Or mConfigurationRevision < 1 Then InvalidInput "Подготовьте бетон до сохранения его истории."
+    Dim values() As Double: ReDim values(1 To mPointCount, 1 To 33)
+    Dim point As Long, component As Long
+    For point = 1 To mPointCount
+        With mHistory(point, mCommitted)
+            For component = 1 To 6
+                values(point, component) = .strain(component)
+                values(point, 6 + component) = .stress(component)
+                values(point, 12 + component) = .effective(component)
+                values(point, 18 + component) = .plastic(component)
+            Next component
+            values(point, 25) = .tension: values(point, 26) = .compression
+            values(point, 27) = CDbl(.ElasticTangentExact)
+            values(point, 28) = .TensionCohesion: values(point, 29) = .CompressionCohesion
+            values(point, 30) = .TensionDamage: values(point, 31) = .CompressionDamage
+            values(point, 32) = .tensionEnergy: values(point, 33) = .compressionEnergy
+        End With
+    Next point
+    Dim snapshot As New CCoupledConcreteStateSnapshot: snapshot.Initialize Me, mConfigurationRevision, values
+    Set CaptureAcceptedHistory = snapshot
+End Function
+
+' Не допускает переноса истории даже между равными по значениям, но разными экземплярами материала.
+Friend Function CanRestoreAcceptedHistory(ByVal snapshot As CCoupledConcreteStateSnapshot) As Boolean
+    If snapshot Is Nothing Then Exit Function
+    CanRestoreAcceptedHistory = snapshot.IsFor(Me, mConfigurationRevision, mPointCount)
+End Function
+
+' Восстанавливает точные33 значения и сбрасывает все пробные кэши; параметры материала не изменяет.
+Friend Sub RestoreAcceptedHistory(ByVal snapshot As CCoupledConcreteStateSnapshot)
+    If Not CanRestoreAcceptedHistory(snapshot) Then InvalidInput "Снимок истории относится к другому владельцу, числу точек или редакции параметров."
+    Dim values() As Double: snapshot.CopyValues Me, mConfigurationRevision, mPointCount, values
+    ICoupledPointResponse_ClearHistory
+    Dim point As Long, component As Long
+    For point = 1 To mPointCount
+        With mHistory(point, mCommitted)
+            For component = 1 To 6
+                .strain(component) = values(point, component)
+                .stress(component) = values(point, 6 + component)
+                .effective(component) = values(point, 12 + component)
+                .plastic(component) = values(point, 18 + component)
+            Next component
+            .tension = values(point, 25): .compression = values(point, 26)
+            .ElasticTangentExact = CBool(values(point, 27))
+            .TensionCohesion = values(point, 28): .CompressionCohesion = values(point, 29)
+            .TensionDamage = values(point, 30): .CompressionDamage = values(point, 31)
+            .tensionEnergy = values(point, 32): .compressionEnergy = values(point, 33)
+        End With
+        mHistory(point, mTrial) = mHistory(point, mCommitted)
+    Next point
+End Sub
+
+

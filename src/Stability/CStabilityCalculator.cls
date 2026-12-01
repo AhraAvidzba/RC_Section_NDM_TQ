@@ -229,7 +229,7 @@ Private Sub ValidateEffectiveLengthRange(ByVal elementLength As Double, ByVal mu
     effectiveLength = elementLength * mu
     reason = "Квадрат расчетной длины l0 = mu·L выходит за допустимый диапазон арифметики."
     squaredLength = effectiveLength * effectiveLength
-    If squaredLength <> squaredLength Or squaredLength > 1.797693134862315E+308 Then GoTo RangeFailed ' Excel может оставить бесконечность без VBA-ошибки; проверяем значение, а не полагаемся только на обработчик переполнения.
+    If squaredLength <> squaredLength Or squaredLength > ((2# - 2# ^ (-52)) * 2# ^ 1023) Then GoTo RangeFailed ' Excel может оставить бесконечность без VBA-ошибки; проверяем значение, а не полагаемся только на обработчик переполнения.
     If squaredLength <= 0# Then
         reason = "Расчетная длина l0 = mu·L слишком мала: ее квадрат округляется до нуля в арифметике программы."
         correction = "Увеличьте длину L или коэффициент " & muKey & "; проверьте INPUT-единицу длины."

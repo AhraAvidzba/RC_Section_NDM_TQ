@@ -1,4 +1,4 @@
-VERSION 1.0 CLASS
+﻿VERSION 1.0 CLASS
 BEGIN
   MultiUse = -1  'True
 END
@@ -18,7 +18,7 @@ Option Explicit
 ' точки квадратуры и сообщает об аппроксимации в комментарии состояния.
 ' Напряжения продольных стержней берутся из принятого состояния решателя.
 
-Private mFields() As Double ' Строка элемента: εz, σz, τxz, τyz, γxz, γyz, w.
+Private mFields() As Double ' Строка элемента: epsilonz, sigmaz, tauxz, tauyz, gammaxz, gammayz, w.
 Private mCount As Long
 
 ' Заполняет снимок наблюдений в порядке CSectionModel. Пробные шаги

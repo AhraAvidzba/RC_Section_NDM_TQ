@@ -1,4 +1,4 @@
-VERSION 1.0 CLASS
+﻿VERSION 1.0 CLASS
 BEGIN
   MultiUse = -1  'True
 END
@@ -55,8 +55,8 @@ Friend Sub AttachCoupledState(ByVal state As CSectionStateResult, ByVal warning 
     If Len(warning) = 0 Then Exit Sub
     Dim comment As String
     comment = Trim$(mResultMeta.ResultComment & " " & warning)
-    If mResultMeta.InternalStatus = rsSuccess Then
-        mResultMeta.SetResult rsSuccessWithWarning, mResultMeta.ResultCode, rkCapacity, comment, mResultMeta.DiagnosticDetails
+    If mResultMeta.internalStatus = rsSuccess Then
+        mResultMeta.SetResult rsSuccessWithWarning, mResultMeta.resultCode, rkCapacity, comment, mResultMeta.diagnosticDetails
     Else
         mResultMeta.ResultComment = comment
     End If
@@ -86,11 +86,11 @@ Friend Sub InitializeCoupledLimit(ByVal lambda As Double, ByRef ultimate() As Do
     If lambda < 1# Then
         mLambdaCapacity = lambda: mUtilCapacity = 1# / lambda
         mResultMeta.SetResult rsCheckFailed, rcPhysicalLimitExceeded, rkCapacity, _
-            mechanism & ". Предел достигнут при множителе " & Format$(lambda, "0.000000") & ".", details
+            mechanism & ". Предел достигнут при множителе " & format$(lambda, "0.000000") & ".", details
     ElseIf completeMaterialCheck And designVerified Then
         mLambdaCapacity = lambda: mUtilCapacity = 1# / lambda
         mResultMeta.SetResult rsSuccess, rcCheckPassed, rkCapacity, _
-            mechanism & ". Предел достигнут при множителе " & Format$(lambda, "0.000000") & ".", details
+            mechanism & ". Предел достигнут при множителе " & format$(lambda, "0.000000") & ".", details
     ElseIf completeMaterialCheck Then
         mResultMeta.SetResult rsNumericalFailure, rcNumericalFailure, rkCapacity, _
             mechanism & ". Материальная граница определена; равновесие расчётного сочетания (lambda = 1) не подтверждено на этой ветви.", details
@@ -103,7 +103,8 @@ End Sub
 ' Сохраняет подтверждённый максимум. Проверка у единицы требует
 ' отделить пик от расчётной нагрузки с учётом оценённой погрешности.
 Friend Sub InitializeCoupledPeak(ByVal lambda As Double, ByVal accuracy As Double, _
-        ByVal designVerified As Boolean, ByRef ultimate() As Double, ByVal pathKey As String, ByVal details As String)
+        ByVal designVerified As Boolean, ByRef ultimate() As Double, ByVal pathKey As String, ByVal details As String, _
+        Optional ByVal firstPeakDropPercent As Double = 0#)
     AssertWritable
     If lambda <= 0# Or accuracy < 0# Or LBound(ultimate) <> 1 Or UBound(ultimate) <> 6 Then _
         Err.Raise 5, "CCapacityResult", "Передайте шесть усилий и оценку подтверждённого максимума."
@@ -112,10 +113,11 @@ Friend Sub InitializeCoupledPeak(ByVal lambda As Double, ByVal accuracy As Doubl
     mPathResolved = pathKey
     mSolutionMethod = "CoupledDeformationControl"
     mLimitState = "Максимум нагрузки на прослеженной ветви"
+    If firstPeakDropPercent > 0# Then mLimitState = "Первый максимум нагрузки, подтверждённый спадом lambda на " & CStr(firstPeakDropPercent) & "%"
     StoreCoupledVector ultimate
     Dim reason As String, status As EResultInternalStatus, code As EResultCode
-    reason = mLimitState & ". Множитель " & Format$(lambda, "0.000000") & _
-        ", оценка погрешности " & Format$(accuracy, "0.000000") & "."
+    reason = mLimitState & ". Множитель " & format$(lambda, "0.000000") & _
+        ", оценка погрешности " & format$(accuracy, "0.000000") & "."
     If lambda + accuracy < 1# And Not designVerified Then
         status = rsCheckFailed: code = rcPhysicalLimitExceeded
     ElseIf lambda - accuracy > 1# And designVerified Then
@@ -146,7 +148,7 @@ Friend Sub InitializeCoupledBaseFail(ByVal mechanism As String, ByVal pathKey As
     InitializeBaseFail mechanism & ". Предел достигнут при нагружении постоянной части.", pathKey
     mCoupledSearch = True: mIsTransverseLimit = transverseLimit
     mSolutionMethod = "CoupledContinuation"
-    mResultMeta.DiagnosticDetails = details
+    mResultMeta.diagnosticDetails = details
 End Sub
 
 ' Сохраняет причину без предельной точки. Последний принятый множитель
@@ -155,15 +157,15 @@ Friend Sub InitializeCoupledUnresolved(ByVal meta As CResultMeta, ByVal pathKey 
         Optional ByVal lowerLambda As Double = -1#)
     AssertWritable
     ResetNumericSnapshot
-    mCoupledSearch = meta.Calculated
+    mCoupledSearch = meta.calculated
     mLimitState = meta.ResultComment
     mPathResolved = pathKey
     mSolutionMethod = "CoupledContinuation"
     Set mResultMeta = New CResultMeta
-    mResultMeta.SetResult meta.InternalStatus, meta.ResultCode, rkCapacity, meta.ResultComment, _
-        meta.DiagnosticDetails, meta.Applies, meta.Calculated
-    mResultMeta.SourceKeys = meta.SourceKeys
-    If meta.InternalStatus = rsNumericalFailure And lowerLambda >= 0# Then
+    mResultMeta.SetResult meta.internalStatus, meta.resultCode, rkCapacity, meta.ResultComment, _
+        meta.diagnosticDetails, meta.Applies, meta.calculated
+    mResultMeta.sourceKeys = meta.sourceKeys
+    If meta.internalStatus = rsNumericalFailure And lowerLambda >= 0# Then
         mHasConfirmedLowerBound = True: mConfirmedLowerLambda = lowerLambda
     End If
 End Sub
@@ -171,49 +173,49 @@ End Sub
 ' Сохраняет полный результат успешного или неуспешного поиска.
 ' При численной ошибке или ошибке ввода результат также содержит статус
 ' и пояснение; пакетный расчёт не разбирает внутренние поля решателя.
-Public Sub InitializeFromSearch(ByVal searchResult As CLimitSearchResult, _
+Public Sub InitializeFromSearch(ByVal SearchResult As CLimitSearchResult, _
         ByVal loadPath As CLoadPathDescriptor, _
-        ByVal pureAxialForMethod As Boolean, _
+        ByVal PureAxialForMethod As Boolean, _
         ByVal loadReferenceX As Double, ByVal loadReferenceY As Double, _
         ByVal momentFilter As CMomentZeroFilter, ByVal concreteDepthForMx As Double, _
         ByVal concreteDepthForMy As Double)
     AssertWritable
     ResetNumericSnapshot
-    If Not searchResult Is Nothing Then Set mSearchResult = searchResult.Clone
-    mPureAxialForMethod = pureAxialForMethod
+    If Not SearchResult Is Nothing Then Set mSearchResult = SearchResult.clone
+    mPureAxialForMethod = PureAxialForMethod
     If loadPath Is Nothing Then
         InitializeInvalidInput "Не подготовлено правило изменения N, Mx и My при поиске предела (LoadPath).", CAPACITY_PATH_NONE
         Exit Sub
     End If
 
-    mPathResolved = loadPath.Key
-    If searchResult Is Nothing Then
-        InitializeCalcError "Поиск несущей способности не вернул результат.", loadPath.Key
+    mPathResolved = loadPath.key
+    If SearchResult Is Nothing Then
+        InitializeCalcError "Поиск несущей способности не вернул результат.", loadPath.key
         Exit Sub
     End If
 
-    If searchResult.ResultKind <> rkCapacity Then
-        InitializeCalcError "Поиск вернул результат, не относящийся к несущей способности.", loadPath.Key
+    If SearchResult.resultKind <> rkCapacity Then
+        InitializeCalcError "Поиск вернул результат, не относящийся к несущей способности.", loadPath.key
         Exit Sub
     End If
 
-    Set mResultMeta = searchResult.Meta.Clone
+    Set mResultMeta = SearchResult.meta.clone
     ' Если поиск подтвердил предел ниже заданной нагрузки, сам поиск успешен,
     ' но текущее сочетание не проходит проверку прочности. История переходов
     ' Auto сохраняется в пользовательском пояснении при итоговом FAIL.
-    If searchResult.Succeeded And searchResult.Converged Then
-        If searchResult.LambdaUltimate > 0# And searchResult.LambdaUltimate < 1# Then
+    If SearchResult.succeeded And SearchResult.converged Then
+        If SearchResult.LambdaUltimate > 0# And SearchResult.LambdaUltimate < 1# Then
             mResultMeta.SetResult rsCheckFailed, rcPhysicalLimitExceeded, rkCapacity, _
                 Trim$(mResultMeta.ResultComment & " Несущая способность не проходит: предел по выбранному пути достигается при lambda = " & _
-                Replace$(Format$(searchResult.LambdaUltimate, "0.000000"), ",", ".") & _
-                ", раньше заданной нагрузки (lambda = 1)."), mResultMeta.DiagnosticDetails, _
-                mResultMeta.Applies, mResultMeta.Calculated
+                Replace$(format$(SearchResult.LambdaUltimate, "0.000000"), ",", ".") & _
+                ", раньше заданной нагрузки (lambda = 1)."), mResultMeta.diagnosticDetails, _
+                mResultMeta.Applies, mResultMeta.calculated
         End If
     End If
-    mLimitState = searchResult.LimitState
+    mLimitState = SearchResult.LimitState
     If Len(Trim$(mLimitState)) = 0 Then mLimitState = mResultMeta.ResultComment
-    mSolutionMethod = searchResult.ActualMethod
-    mLambdaCapacity = searchResult.LambdaUltimate
+    mSolutionMethod = SearchResult.ActualMethod
+    mLambdaCapacity = SearchResult.LambdaUltimate
 
     StoreUltimateVector loadPath, loadReferenceX, loadReferenceY, momentFilter, _
         concreteDepthForMx, concreteDepthForMy
@@ -334,7 +336,7 @@ Private Sub StoreUltimateVector(ByVal loadPath As CLoadPathDescriptor, _
         0#, 0#, loadReferenceX, loadReferenceY, momentFilter, _
         concreteDepthForMx, concreteDepthForMy
 
-    mNUltimate = loadState.N
+    mNUltimate = loadState.n
     mMxUltimate = loadState.LoadPointMx
     mMyUltimate = loadState.LoadPointMy
     mMomentUltimate = Sqr(mMxUltimate * mMxUltimate + mMyUltimate * mMyUltimate)
@@ -361,21 +363,21 @@ End Sub
 ' Возвращает отдельную копию результата поиска, чтобы вызывающий код
 ' не изменил готовый итог. Ссылки на неизменяемые конечные НДС сохраняются.
 Public Property Get SearchResult() As CLimitSearchResult
-    If Not mSearchResult Is Nothing Then Set SearchResult = mSearchResult.Clone
+    If Not mSearchResult Is Nothing Then Set SearchResult = mSearchResult.clone
 End Property
 
 ' Возвращает независимую копию статуса и пояснения несущей способности.
 ' Видимое обозначение определяется общими правилами без отдельной строковой копии.
 Public Property Get ResultMeta() As CResultMeta
     If mResultMeta Is Nothing Then InitializeCalcError "CapacityResult ResultMeta не сформирован.", mPathResolved
-    Set ResultMeta = mResultMeta.Clone
+    Set ResultMeta = mResultMeta.clone
 End Property
 
 ' Возвращает подробный журнал общего поиска предела.
 ' Для вывода не требуется читать внутренние рабочие поля CCapacitySolver.
 Public Property Get DiagnosticLog() As String
     If Not mSearchResult Is Nothing Then DiagnosticLog = mSearchResult.DiagnosticLog
-    If mCoupledSearch Then DiagnosticLog = mResultMeta.DiagnosticDetails
+    If mCoupledSearch Then DiagnosticLog = mResultMeta.diagnosticDetails
 End Property
 
 ' Показывает, действительно ли запускался численный поиск LimitSearch.
@@ -398,7 +400,7 @@ End Property
 Public Function EarlyStopReport(ByVal loadPath As CLoadPathDescriptor) As String
     If loadPath Is Nothing Then
         EarlyStopReport = "Поиск несущей способности остановлен: путь нагрузки не подготовлен."
-    ElseIf Not loadPath.Valid Then
+    ElseIf Not loadPath.valid Then
         EarlyStopReport = "Поиск несущей способности остановлен: неизвестное значение LoadPath."
     ElseIf Not loadPath.HasPath Then
         EarlyStopReport = "Поиск несущей способности не требуется: в сочетании нет ни момента, ни продольной силы."
@@ -451,10 +453,10 @@ End Property
 
 ' Возвращает внешний статус по сохранённому ResultMeta и общим правилам.
 ' Физическую причину BaseFail определяет расчёт, а не текст комментария.
-Public Property Get Status() As String
+Public Property Get status() As String
     Dim policy As CResultStatusPolicy
     Set policy = New CResultStatusPolicy
-    Status = policy.ExternalStatus(ResultMeta)
+    status = policy.ExternalStatus(ResultMeta)
 End Property
 
 ' Физическая причина предела или текст ошибки.
@@ -486,7 +488,7 @@ End Property
 
 ' Отличает найденное арматурное событие от подтверждённой общей предельной точки.
 Private Function IsMaterialLimitUnresolved() As Boolean
-    IsMaterialLimitUnresolved = (mResultMeta.ResultCode = rcCoupledConcreteLimitUnresolved)
+    IsMaterialLimitUnresolved = (mResultMeta.resultCode = rcCoupledConcreteLimitUnresolved)
 End Function
 
 ' Подтверждает арматурную точку с положительным множителем переменной нагрузки.
@@ -615,19 +617,19 @@ End Property
 ' Возвращает деформацию в начале координат сохранённого предельного НДС.
 ' Без состояния возвращает 0; это не подтверждение найденного равновесия.
 Public Property Get CapacityEpsilon0() As Double
-    If CapacityStateAvailable Then CapacityEpsilon0 = mStateResult.Epsilon0
+    If CapacityStateAvailable Then CapacityEpsilon0 = mStateResult.epsilon0
 End Property
 
 ' Возвращает сохранённую кривизну kappaX предельного состояния, 1/мм.
 ' Ноль при отсутствии состояния не подтверждает найденное равновесие.
 Public Property Get CapacityKappaX() As Double
-    If CapacityStateAvailable Then CapacityKappaX = mStateResult.KappaX
+    If CapacityStateAvailable Then CapacityKappaX = mStateResult.kappaX
 End Property
 
 ' Возвращает сохранённую кривизну kappaY предельного состояния, 1/мм.
 ' Ноль при отсутствии состояния не подтверждает найденное равновесие.
 Public Property Get CapacityKappaY() As Double
-    If CapacityStateAvailable Then CapacityKappaY = mStateResult.KappaY
+    If CapacityStateAvailable Then CapacityKappaY = mStateResult.kappaY
 End Property
 
 ' Показывает, выбран ли осевой численный расчёт после переноса нагрузки
@@ -666,7 +668,7 @@ Friend Sub AppendCoupledSearchDiagnostic(ByVal details As String)
     AssertWritable
     If Not mCoupledSearch Then Err.Raise 5, "CCapacityResult", "Дополнительная диагностика требует результата связанного поиска."
     If Len(details) = 0 Then Exit Sub
-    mResultMeta.DiagnosticDetails = mResultMeta.DiagnosticDetails & " | " & details
+    mResultMeta.diagnosticDetails = mResultMeta.diagnosticDetails & " | " & details
 End Sub
 
 ' Подтверждает материальное событие любого поддержанного вида, отдельно от максимума ветви.
@@ -678,3 +680,19 @@ End Property
 Friend Property Get CoupledLimitKind() As ECoupledPhysicalLimitKind
     CoupledLimitKind = mCoupledLimitKind
 End Property
+
+
+
+
+
+' Записывает короткую фактическую причину остановки до замораживания результата; подробности остаются в диагностике.
+Friend Sub StoreCoupledStopComment(ByVal comment As String)
+    AssertWritable
+    If Len(mResultMeta.ResultComment) > 0 Then mResultMeta.diagnosticDetails = mResultMeta.diagnosticDetails & _
+        " | Подробность результата: " & mResultMeta.ResultComment
+    mResultMeta.ResultComment = comment
+End Sub
+
+
+
+

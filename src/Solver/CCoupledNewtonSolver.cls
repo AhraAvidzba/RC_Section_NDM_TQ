@@ -1,12 +1,11 @@
-﻿VERSION 1.0 CLASS
-BEGIN
-  MultiUse = -1  'True
-END
-Attribute VB_Name = "CCoupledNewtonSolver"
+﻿Attribute VB_Name = "CCoupledNewtonSolver"
+Attribute VB_Base = "0{FCFB3D2A-A0FA-1068-A738-08002B3371B5}"
 Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
+Attribute VB_TemplateDerived = False
+Attribute VB_Customizable = False
 Option Explicit
 
 ' ==========================================================================
@@ -17,6 +16,15 @@ Option Explicit
 ' историями градиент напряжений определяется по двум продольным точкам.
 Implements ICoupledEquationSystem
 Implements ICoupledDifferenceObserver
+Implements ICoupledEquationAcceptance
+
+Private mHybridAbsoluteTolerance As Double, mHybridRelativeTolerance As Double
+Private mNearArcHybrid As CCoupledHybridSolver
+Private mNearArcIterationOffset As Long, mNearArcStrictSteps As Long
+
+Private mTestHybridGateCapture As Boolean, mTestHybridGateRecords As Collection
+Private mTestPrincipalEventRecords As Collection
+
 
 Private Const COMPONENT_COUNT As Long = 6
 Private Const GAUGE_COUNT As Long = 4
@@ -33,9 +41,9 @@ Private Const LOCAL_GRADIENT_DIFFERENCE_STEP As Double = 0.00000000025 ' Амп�
 Private Const GRADIENT_TANGENT_CHANGE_RATIO As Double = 0.1 ' Изменение касательной в долях опорного модуля для выбора линеаризации.
 Private Const YIELD_TRACE_ITERATIONS As Long = 3
 Private Const YIELD_DAMPING_STEPS As Long = 8
-Private Const YIELD_ROOT_TOLERANCE As Double = 0.000000000002 ' МПа в пробном критерии бетона.
-Private Const PRINCIPAL_EVENT_TOLERANCE As Double = 0.000000001 ' МПа: общая точка проверяется строже штатного равновесия.
-Private Const YIELD_EVENT_TOLERANCE As Double = 0.0000000001 ' МПа: численная доводка события без изменения силовой приёмки.
+Private Const YIELD_ROOT_TOLERANCE As Double = 0.0000001 ' МПа в пробном критерии бетона.
+Private Const PRINCIPAL_EVENT_TOLERANCE As Double = 0.000001 ' МПа: общая точка проверяется строже штатного равновесия.
+Private Const YIELD_EVENT_TOLERANCE As Double = 0.000001 ' МПа: численная доводка события без изменения силовой приёмки.
 Private Const YIELD_EVENT_HALF_ERROR As Double = 0.005 ' Относительный допуск согласованности состояний материального перехода.
 Private Const YIELD_EVENT_RADIUS As Double = 1# ' Исходящая CDP-проба ограничена предыдущим механическим шагом; точка события — четвертью.
 Private Const PRINCIPAL_EVENT_RADIUS As Double = 0.25 ' Радиус локальной доводки в долях предыдущего механического приращения.
@@ -46,21 +54,21 @@ Private Const HYBRID_AUXILIARY_SCALE As Double = 0.01 ' Масштаб множ�
 Private Const MATERIAL_RECOVERY_RESERVE As Long = 4 ' Часть общего бюджета для перехода после наблюдённого разностного пересечения.
 
 Private Type TYieldStation
-    Point As Long
-    Side As Long
-    PrincipalIndex As Long ' 0 — поверхность CDP; 1..3 — главные напряжения прогноза ASD от старшего к младшему.
+    point As Long
+    side As Long
+    principalIndex As Long ' 0 — поверхность CDP; 1..3 — главные напряжения прогноза ASD от старшего к младшему.
     FromValue As Double
     ToValue As Double
 End Type
 
 Private Type TSolveEffort
-    Iterations As Long
+    iterations As Long
     Evaluations As Long
-    GradientBuilds As Long
-    LocalGradientBuilds As Long
+    gradientBuilds As Long
+    localGradientBuilds As Long
     SteelBranchBuilds As Long
     SteelFieldTangents As Long
-    MaterialFailures As Long
+    materialFailures As Long
     LastFailedPoint As Long
     LastFailedSide As Long
     HybridSteps As Long
@@ -105,6 +113,7 @@ Private mArcLoadProjection As Double, mCurrentControlLambda As Double
 Private mWrongControlDirection As Boolean
 Private mHasRejectedDirection As Boolean, mRejectedDirection() As Double
 Private mAcceptedRevision As Long ' Ревизия всей принятой истории, включая восстановление и сброс.
+Private mCommittedFields As Collection, mReplayReuseCount As Long
 Private mTransitionFrom() As Double, mTransitionTo() As Double, mTransitionRevision As Long
 Private mHasTransitionSegment As Boolean, mPrincipalIncomingCandidate As Boolean
 Private mPrincipalTransition As CCoupledPrincipalTransition
@@ -119,13 +128,22 @@ Private mBaseEquations() As Double, mDirectionEquations() As Double
 Private mTrialLambda As Double
 Private mDegreeCount As Long, mPointCount As Long, mGaugeStart As Long
 Private mIterations As Long, mEvaluations As Long, mMaterialPoint As Long
+Private mTestProfileMatrixSeconds As Double, mTestProfileResidualSeconds As Double
+Private mTestProfileReplayAcceptedFieldsSeconds As Double, mTestProfileSolveCorrectionSeconds As Double
+Private mTestProfileTrialLambdaUncertaintySeconds As Double
+Private mTestProfileMatrices As Long, mTestProfileResiduals As Long, mTestProfileReplays As Long
+Private mTestTangentReused As Long, mTestTangentFallbacks As Long
+
 Private mMaterialFailures As Long, mLastFailedPoint As Long
 Private mGradientBuilds As Long
 Private mLocalGradientBuilds As Long
 Private mSteelBranchBuilds As Long, mSteelFieldTangents As Long
+Private mFieldPredictor As CCoupledFieldPredictor
+Private mWallBudget As CCoupledWallBudget
 Private mReferenceModulus As Double, mLastNorm As Double, mMinimumPivot As Double
 Private mFailureCode As ESolverFailureCode
 Private mHybridActive As Boolean, mHybridScalesReady As Boolean
+Private mNearArcAbsoluteTolerance As Double, mNearArcRelativeTolerance As Double, mNearArcRecoveryUsed As Boolean
 Private mEquationContext As Long
 Private mHybridOriginRevision As Long, mHybridSeed() As Double, mHybridScales() As Double
 Private mHybridSteps As Long, mHybridMatrices As Long, mHybridEvaluations As Long
@@ -150,7 +168,7 @@ Friend Sub Initialize(ByVal section As CCoupledElasticState, ByVal response As I
             Err.Raise 5, "CCoupledNewtonSolver", "Для секущего градиента требуются три независимые материальные истории."
     End If
     mDegreeCount = section.DegreeCount
-    mPointCount = section.PointCount
+    mPointCount = section.pointCount
     If mDegreeCount <= GAUGE_COUNT Or mPointCount < 1 Then _
         Err.Raise 5, "CCoupledNewtonSolver", "Геометрические операторы связанного сечения не подготовлены."
     mGaugeStart = mDegreeCount - GAUGE_COUNT + 1
@@ -171,13 +189,17 @@ Friend Sub Initialize(ByVal section As CCoupledElasticState, ByVal response As I
         End If
     End If
     mReferenceModulus = referenceModulus
+    Set mWallBudget = Nothing: Set mFieldPredictor = Nothing
+    mNearArcAbsoluteTolerance = 0#: mNearArcRelativeTolerance = 0#: mNearArcRecoveryUsed = False
     mHybridScalesReady = False: Erase mHybridScales
+    mReplayReuseCount = 0
     ResetHistory
 End Sub
 
 ' Начинает независимую траекторию. Принятое поле и история других LC здесь не используются.
 Friend Sub ResetHistory()
     mResponse.ClearHistory
+    Set mCommittedFields = New Collection
     If mUseSpatialHistory Then
         mPlusResponse.ClearHistory
         mMinusResponse.ClearHistory
@@ -198,17 +220,17 @@ End Sub
 ' к численному началу сечения; силы в Н, моменты в Н·мм.
 ' Само решение не публикует материальную историю.
 Friend Function TryStep(ByVal force As Double, ByVal mx As Double, ByVal my As Double, _
-        ByVal torque As Double, ByVal qx As Double, ByVal qy As Double, _
+        ByVal torque As Double, ByVal Qx As Double, ByVal Qy As Double, _
         ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, ByVal maxIterations As Long, _
         Optional ByRef initialField As Variant, Optional ByVal retainDirectProof As Boolean = False, _
         Optional ByRef fallbackField As Variant) As Boolean
     Dim load(1 To COMPONENT_COUNT) As Double
     load(1) = force: load(2) = mx: load(3) = my
-    load(4) = torque: load(5) = qx: load(6) = qy
+    load(4) = torque: load(5) = Qx: load(6) = Qy
     mControlActive = False
     mConsistentControl = False
     mArcLoadProjection = 0#
-    mSection.LoadEquations force, mx, my, torque, qx, qy, mExternal
+    mSection.LoadEquations force, mx, my, torque, Qx, Qy, mExternal
     TryStep = SolveStep(load, 0#, absoluteTolerance, relativeTolerance, maxIterations, _
         initialField:=initialField, retainDirectProof:=retainDirectProof)
     If Not TryStep Then TryStep = TrySubspaceForceRecovery(load, absoluteTolerance, relativeTolerance, maxIterations, _
@@ -227,7 +249,7 @@ Private Function TryAlternativeForceField(ByRef load() As Double, ByRef predicti
     Dim remaining As Long: remaining = maxIterations - mIterations
     If remaining < 1 Then Exit Function
     Dim beforeRetry As TSolveEffort, original As CResultMeta
-    ReadSolveEffort beforeRetry: Set original = mMeta.Clone
+    ReadSolveEffort beforeRetry: Set original = mMeta.clone
     TryAlternativeForceField = SolveStep(load, 0#, absoluteTolerance, relativeTolerance, remaining, _
         initialField:=prediction, retainDirectProof:=retainDirectProof)
     If Not TryAlternativeForceField Then TryAlternativeForceField = TrySubspaceForceRecovery(load, _
@@ -235,7 +257,7 @@ Private Function TryAlternativeForceField(ByRef load() As Double, ByRef predicti
     AddSolveEffort beforeRetry
     Dim details As String
     If TryAlternativeForceField Then details = "подтверждён межузловой прогноз" Else details = "межузловой прогноз не принят"
-    mMeta.DiagnosticDetails = DiagnosticSummary() & "; " & details & " | Исходная силовая проба: " & original.DiagnosticDetails
+    mMeta.diagnosticDetails = DiagnosticSummary() & "; " & details & " | Исходная силовая проба: " & original.diagnosticDetails
 End Function
 
 ' Сообщает, доступна ли согласованная касательная для пространственной истории материалов.
@@ -254,7 +276,7 @@ End Property
 ' После смены пространственной меры можно разрешить малую поправку CDP;
 ' полный разностный резерв включается явно после исчерпания деления шага.
 ' Оба резерва не применяются к псевдодуге и не меняют допуск принятия.
-' conditionHybridRecovery включает норму столбцов и свежую полную касательную только явно выбранного резерва.
+' conditionHybridRecovery включает нормирование столбцов явно выбранного резерва; касательная обновляется штатной гибридной схемой.
 ' allowRefinedRestart разрешает повтор исходного прогноза для подтверждённой исходящей материальной меры.
 ' allowGuideRecovery проверяет вычисляемый прогноз до полного разностного резерва; владелец учитывает guideProbes в общем бюджете.
 Friend Function TryDeformationStep(ByRef baseLoad() As Double, ByRef direction() As Double, _
@@ -267,7 +289,21 @@ Friend Function TryDeformationStep(ByRef baseLoad() As Double, ByRef direction()
         Optional ByVal conditionHybridRecovery As Boolean = False, Optional ByVal referenceLambda As Double = 0#, _
         Optional ByVal allowRefinedRestart As Boolean = False, Optional ByVal allowGuideRecovery As Boolean = False, _
         Optional ByVal guideReferenceLambda As Double = 0#, Optional ByRef guideProbes As Long = 0, _
-        Optional ByRef guideReturnSucceeded As Boolean = False) As Boolean
+        Optional ByRef guideReturnSucceeded As Boolean = False, Optional ByVal recoveryAbsoluteTolerance As Double = 0#, _
+        Optional ByVal recoveryRelativeTolerance As Double = 0#) As Boolean
+    On Error GoTo Failed
+    mNearArcAbsoluteTolerance = 0#: mNearArcRelativeTolerance = 0#: mNearArcRecoveryUsed = False
+    If recoveryAbsoluteTolerance <> recoveryAbsoluteTolerance Or recoveryRelativeTolerance <> recoveryRelativeTolerance Or _
+            recoveryAbsoluteTolerance < 0# Or recoveryRelativeTolerance < 0# Then _
+        Err.Raise 5, "CCoupledNewtonSolver", "Дополнительный допуск пространственной пробы должен быть определённым и неотрицательным."
+    If recoveryAbsoluteTolerance > 0# Or recoveryRelativeTolerance > 0# Then
+        If recoveryAbsoluteTolerance < absoluteTolerance Or recoveryRelativeTolerance < relativeTolerance Then _
+            Err.Raise 5, "CCoupledNewtonSolver", "Дополнительная приёмка не может ужесточать исходный допуск."
+        If Not mUseSpatialHistory Or Not HasPrincipalBoundaries Or loadProjection <> 0# Or recoverYieldControl Or _
+                recoverSameControl Or allowGuideRecovery Or allowRefinedRestart Or referenceLambda <> 0# Then _
+            Err.Raise 5, "CCoupledNewtonSolver", "Дополнительная приёмка предназначена только для прямой пространственной меры ASD."
+        mNearArcAbsoluteTolerance = recoveryAbsoluteTolerance: mNearArcRelativeTolerance = recoveryRelativeTolerance
+    End If
     guideProbes = 0: guideReturnSucceeded = False
     If LBound(baseLoad) <> 1 Or UBound(baseLoad) <> COMPONENT_COUNT Or _
             LBound(direction) <> 1 Or UBound(direction) <> COMPONENT_COUNT Or _
@@ -296,7 +332,14 @@ Friend Function TryDeformationStep(ByRef baseLoad() As Double, ByRef direction()
         allowHybridRecovery:=allowHybridRecovery, conditionHybridRecovery:=conditionHybridRecovery, referenceLambda:=referenceLambda, _
         allowRefinedRestart:=allowRefinedRestart, allowGuideRecovery:=allowGuideRecovery, guideReferenceLambda:=guideReferenceLambda, _
         guideProbes:=guideProbes, guideReturnSucceeded:=guideReturnSucceeded)
-    If TryDeformationStep Then trialLambda = mTrialLambda
+    If TryDeformationStep Then trialLambda = mTrialLambda Else mNearArcRecoveryUsed = False
+    mNearArcAbsoluteTolerance = 0#: mNearArcRelativeTolerance = 0#
+    Exit Function
+Failed:
+    Dim nearFailureNumber As Long, nearFailureSource As String, nearFailureDescription As String
+    nearFailureNumber = Err.number: nearFailureSource = Err.source: nearFailureDescription = Err.description
+    mNearArcAbsoluteTolerance = 0#: mNearArcRelativeTolerance = 0#: mNearArcRecoveryUsed = False
+    Err.Raise nearFailureNumber, nearFailureSource, nearFailureDescription
 End Function
 
 ' Готовит неизменную и масштабируемую части одной траектории для линейной либо материальной меры.
@@ -328,7 +371,7 @@ Friend Function TryRecoverDeformationByGuide(ByRef prediction As Variant, ByVal 
     Dim revision As Long: revision = mAcceptedRevision
     Dim initialEffort As TSolveEffort, guideEffort As TSolveEffort
     ReadSolveEffort initialEffort
-    Dim originalMeta As CResultMeta: Set originalMeta = mMeta.Clone
+    Dim originalMeta As CResultMeta: Set originalMeta = mMeta.clone
     Dim base() As Double, direction() As Double, external() As Double, residual() As Double, resultants() As Double, matrix() As Double
     base = mBaseLoad: direction = mLoadDirection
     external = mExternal: residual = mResidual: resultants = mTrialResultants: matrix = mMatrix
@@ -351,7 +394,7 @@ Friend Function TryRecoverDeformationByGuide(ByRef prediction As Variant, ByVal 
     For i = 1 To mGaugeStart - 1: seed(i) = mAccepted(i) + 2# * (prediction(i) - mAccepted(i)): Next i
     guideTarget = origin + 2# * (originalTarget - origin) ' Удвоение задаёт численную направляющую точку, а не новый физический предел.
     factor = acceptedLambda + 2# * (predictionLambda - acceptedLambda)
-    guideBudget = (maxIterations - initialEffort.Iterations) \ 2 ' Не более половины остатка отводится непринятой направляющей точке; оставшиеся поправки сохраняются для возврата.
+    guideBudget = (maxIterations - initialEffort.iterations) \ 2 ' Не более половины остатка отводится непринятой направляющей точке; оставшиеся поправки сохраняются для возврата.
     label = "направляющее равновесие": extraProbes = 1
     solved = TryDeformationStep(base, direction, originalProjection, guideTarget, factor, guideFactor, _
         absoluteTolerance, relativeTolerance, guideBudget, consistentControl:=True, initialField:=seed, _
@@ -359,28 +402,28 @@ Friend Function TryRecoverDeformationByGuide(ByRef prediction As Variant, ByVal 
     If Not solved Then GoTo RejectGuide
     If mRecoveredControlReady Or guideFactor <= 0# Then label = "неподходящее направляющее равновесие": GoTo RejectGuide
     If mAcceptedRevision <> revision Then Err.Raise 5, "CCoupledNewtonSolver", "Направляющая проба изменила принятую историю."
-    If maxIterations - initialEffort.Iterations - mIterations < 1 Then label = "недостаточно итераций для возврата": GoTo RejectGuide
-    CopyTrial field, actual
-    ReadSolveEffort guideEffort: guideIterations = guideEffort.Iterations
+    If maxIterations - initialEffort.iterations - mIterations < 1 Then label = "недостаточно итераций для возврата": GoTo RejectGuide
+    copyTrial field, actual
+    ReadSolveEffort guideEffort: guideIterations = guideEffort.iterations
     DiscardStep
     seed = mAccepted
     For i = 1 To mGaugeStart - 1: seed(i) = mAccepted(i) + 0.5 * (field(i) - mAccepted(i)): Next i
     factor = acceptedLambda + 0.5 * (guideFactor - acceptedLambda) ' Интерполяция вычисленного корня сохраняет исходную цель линейной меры и множители связей.
     label = "возврат к исходной цели": extraProbes = 2
     solved = TryDeformationStep(base, direction, originalProjection, originalTarget, factor, returnedFactor, _
-        absoluteTolerance, relativeTolerance, maxIterations - initialEffort.Iterations - guideEffort.Iterations, _
+        absoluteTolerance, relativeTolerance, maxIterations - initialEffort.iterations - guideEffort.iterations, _
         consistentControl:=True, initialField:=seed, allowSmallCorrection:=True, allowHybridRecovery:=True, _
         conditionHybridRecovery:=True, referenceLambda:=acceptedLambda, allowRefinedRestart:=True)
     If Not solved Then GoTo RejectGuide
     If mRecoveredControlReady Or returnedFactor <= 0# Then label = "возврат не подтвердил исходную положительную траекторию": GoTo RejectGuide
     If mAcceptedRevision <> revision Then Err.Raise 5, "CCoupledNewtonSolver", "Возврат к исходной цели изменил принятую историю."
-    phaseDetails = mMeta.DiagnosticDetails
+    phaseDetails = mMeta.diagnosticDetails
     trialLambda = returnedFactor
     TryRecoverDeformationByGuide = True
     GoTo CountGuide
 
 RejectGuide:
-    phaseDetails = mMeta.DiagnosticDetails
+    phaseDetails = mMeta.diagnosticDetails
     DiscardStep
     mControlProjection = originalProjection: mTargetControl = originalTarget: mArcLoadProjection = 0#
     mCurrentControlLambda = originalFactor
@@ -405,18 +448,18 @@ CountGuide:
     If extraProbes > 0 Then AddSolveEffort initialEffort
     mYieldRecoveryTried = triedYield Or mYieldRecoveryTried
     mSameControlRecoveryTried = triedSame Or mSameControlRecoveryTried
-    mMeta.DiagnosticDetails = DiagnosticSummary() & "; направляющих проб и возвратов: " & CStr(extraProbes) & _
-        "; итерации исходной / направляющей / возврата: " & CStr(initialEffort.Iterations) & " / " & _
+    mMeta.diagnosticDetails = DiagnosticSummary() & "; направляющих проб и возвратов: " & CStr(extraProbes) & _
+        "; итерации исходной / направляющей / возврата: " & CStr(initialEffort.iterations) & " / " & _
         CStr(guideIterations) & " / " & CStr(returnIterations) & "; общий лимит: " & CStr(maxIterations) & _
-        "; последняя проба: " & label & " | Исходный отказ: " & originalMeta.DiagnosticDetails
-    If Len(phaseDetails) > 0 Then mMeta.DiagnosticDetails = mMeta.DiagnosticDetails & " | Проверка: " & phaseDetails
+        "; последняя проба: " & label & " | Исходный отказ: " & originalMeta.diagnosticDetails
+    If Len(phaseDetails) > 0 Then mMeta.diagnosticDetails = mMeta.diagnosticDetails & " | Проверка: " & phaseDetails
     If errorNumber <> 0 Then
         On Error GoTo 0
         Err.Raise errorNumber, errorSource, errorText
     End If
     Exit Function
 InterruptedGuide:
-    errorNumber = Err.Number: errorSource = Err.Source: errorText = Err.Description
+    errorNumber = Err.number: errorSource = Err.source: errorText = Err.description
     Resume RejectGuide
 End Function
 
@@ -441,7 +484,7 @@ Friend Function TryRecoverDeformationByArc(ByVal fields As Collection, ByVal tra
     Dim originalResultants() As Double, resultants() As Double, matrix() As Double, field() As Double
     Dim originalFactor As Double, norm As Double, pivot As Double, failureCode As ESolverFailureCode
     Dim materialPoint As Long, lastPoint As Long, lastSide As Long
-    Set originalMeta = mMeta.Clone
+    Set originalMeta = mMeta.clone
     originalProjection = mControlProjection: originalTarget = mTargetControl
     base = mBaseLoad: direction = mLoadDirection
     external = mExternal: residual = mResidual: originalResultants = mTrialResultants: matrix = mMatrix
@@ -462,7 +505,7 @@ Friend Function TryRecoverDeformationByArc(ByVal fields As Collection, ByVal tra
     solved = TryDeformationStep(base, direction, projection, target, factor, guideFactor, _
         absoluteTolerance, relativeTolerance, maxIterations - initialIterations, initialField:=seed, loadProjection:=loadProjection)
     If Not solved Then GoTo RejectArc
-    CopyTrial field, resultants
+    copyTrial field, resultants
     If Not ArcFieldIsLocal(coefficients, projection, loadProjection, loadMetric, radius, field, acceptedLambda, guideFactor) Then
         label = label & " вне локальной окрестности"
         GoTo RejectArc
@@ -481,18 +524,18 @@ Friend Function TryRecoverDeformationByArc(ByVal fields As Collection, ByVal tra
     solved = TryDeformationStep(base, direction, originalProjection, originalTarget, guideFactor, factor, _
         absoluteTolerance, relativeTolerance, maxIterations - initialIterations - guideIterations, initialField:=seed)
     If Not solved Then GoTo RejectArc
-    CopyTrial field, resultants
+    copyTrial field, resultants
     If Not ArcFieldIsLocal(coefficients, projection, loadProjection, loadMetric, radius, field, acceptedLambda, factor) Then
         label = label & " вне локальной окрестности"
         GoTo RejectArc
     End If
-    phaseDetails = mMeta.DiagnosticDetails
+    phaseDetails = mMeta.diagnosticDetails
     trialLambda = factor
     TryRecoverDeformationByArc = True
     GoTo CountArc
 
 RejectArc:
-    phaseDetails = mMeta.DiagnosticDetails
+    phaseDetails = mMeta.diagnosticDetails
     DiscardStep
     mControlProjection = originalProjection: mTargetControl = originalTarget: mArcLoadProjection = 0#
     mCurrentControlLambda = originalFactor
@@ -515,18 +558,18 @@ CountArc:
     mMaterialFailures = materialFailures + mMaterialFailures
     mGradientBuilds = gradientBuilds + mGradientBuilds
     mLocalGradientBuilds = localGradientBuilds + mLocalGradientBuilds
-    mMeta.DiagnosticDetails = DiagnosticSummary() & "; проверено вспомогательных проб: " & CStr(extraProbes) & _
+    mMeta.diagnosticDetails = DiagnosticSummary() & "; проверено вспомогательных проб: " & CStr(extraProbes) & _
         "; итерации исходной пробы / дуги / повтора: " & CStr(initialIterations) & " / " & _
         CStr(arcIterations) & " / " & CStr(fixedIterations) & "; общий лимит: " & CStr(maxIterations) & _
-        "; последняя проба: " & label & " | Исходный отказ: " & originalMeta.DiagnosticDetails
-    If Len(phaseDetails) > 0 Then mMeta.DiagnosticDetails = mMeta.DiagnosticDetails & " | Проверка: " & phaseDetails
+        "; последняя проба: " & label & " | Исходный отказ: " & originalMeta.diagnosticDetails
+    If Len(phaseDetails) > 0 Then mMeta.diagnosticDetails = mMeta.diagnosticDetails & " | Проверка: " & phaseDetails
     If errorNumber <> 0 Then
         On Error GoTo 0
         Err.Raise errorNumber, errorSource, errorText
     End If
     Exit Function
 InterruptedArc:
-    errorNumber = Err.Number: errorSource = Err.Source: errorText = Err.Description
+    errorNumber = Err.number: errorSource = Err.source: errorText = Err.description
     Resume RejectArc
 End Function
 
@@ -537,10 +580,10 @@ Private Function PrepareArcMeasure(ByVal fields As Collection, ByVal trace As CC
         ByRef predicted() As Double, ByRef target As Double, ByRef loadProjection As Double, _
         ByRef loadMetric As Double, ByRef radius As Double, ByRef predictedLambda As Double) As Boolean
     If fields Is Nothing Or trace Is Nothing Then Exit Function
-    If fields.Count < 4 Or trace.Count <> fields.Count Then Exit Function
+    If fields.count < 4 Or trace.count <> fields.count Then Exit Function
     Dim factor(1 To 4) As Double, fraction As Double, i As Long, index As Long
     For i = 1 To 4
-        trace.ReadPoint fields.Count - 4 + i, fraction, factor(i)
+        trace.ReadPoint fields.count - 4 + i, fraction, factor(i)
         If fraction <> 1# Or factor(i) <= 0# Then Exit Function
         If i > 1 Then
             If factor(i) <= factor(i - 1) Then Exit Function
@@ -551,14 +594,14 @@ Private Function PrepareArcMeasure(ByVal fields As Collection, ByVal trace As CC
     Dim old() As Double, field() As Double, movement() As Double, physicalSquare As Double
     Dim slopes(1 To 3) As Double, lambdaMove As Double, fixedMove As Double, fixedDistance As Double
     ReDim movement(1 To mDegreeCount)
-    field = fields.Item(fields.Count)
+    field = fields.item(fields.count)
     If LBound(field) <> 1 Or UBound(field) <> mDegreeCount Then Exit Function
     For i = 1 To mDegreeCount
         If field(i) <> mAccepted(i) Then Exit Function
     Next i
     mSection.CopySpatialStrainCoefficients SPATIAL_HALF_STEP, coefficients
     For index = 1 To 3
-        old = fields.Item(fields.Count - 4 + index): field = fields.Item(fields.Count - 3 + index)
+        old = fields.item(fields.count - 4 + index): field = fields.item(fields.count - 3 + index)
         If LBound(old) <> 1 Or UBound(old) <> mDegreeCount Then Exit Function
         If LBound(field) <> 1 Or UBound(field) <> mDegreeCount Then Exit Function
         For i = 1 To mGaugeStart - 1: movement(i) = field(i) - old(i): Next i
@@ -604,7 +647,7 @@ Private Function ArcPhysicalSquare(ByRef coefficients() As Double, ByRef movemen
     If project Then ReDim projection(1 To mDegreeCount)
     For point = 1 To mPointCount
         first = 9 * (point - 1)
-        mSection.Point point, x, y, area
+        mSection.point point, x, y, area
         areaSum = areaSum + 3# * area
         For row = 1 To 9
             value = 0#
@@ -865,7 +908,7 @@ Private Function TrySubspaceForceRecovery(ByRef load() As Double, _
     If mFieldSubspace Is Nothing Then Exit Function
 
     Dim original As CResultMeta, beforeRetry As TSolveEffort
-    Set original = mMeta.Clone
+    Set original = mMeta.clone
     Dim external() As Double, residual() As Double, matrix() As Double, resultants() As Double
     Dim originalNorm As Double, originalPivot As Double
     Dim originalCode As ESolverFailureCode, originalPoint As Long, originalLastPoint As Long, originalSide As Long
@@ -889,12 +932,12 @@ Private Function TrySubspaceForceRecovery(ByRef load() As Double, _
             maxIterations - mIterations, initialField:=initial, retainDirectProof:=retainDirectProof)
         AddSolveEffort beforeRetry
         If TrySubspaceForceRecovery Then
-            mMeta.DiagnosticDetails = DiagnosticSummary() & "; подтверждён квадратичный прогноз; " & details & _
-                " | Исходная численная проба: " & original.DiagnosticDetails
+            mMeta.diagnosticDetails = DiagnosticSummary() & "; подтверждён квадратичный прогноз; " & details & _
+                " | Исходная численная проба: " & original.diagnosticDetails
             GoTo Finished
         End If
         If mMeta.InternalStatus <> rsNumericalFailure Then
-            mMeta.DiagnosticDetails = mMeta.DiagnosticDetails & " | После квадратичного прогноза; " & details
+            mMeta.diagnosticDetails = mMeta.diagnosticDetails & " | После квадратичного прогноза; " & details
             GoTo Finished
         End If
         details = details & "; полная система не подтвердила прогноз"
@@ -906,14 +949,14 @@ RestoreFailure:
     mLastNorm = originalNorm: mMinimumPivot = originalPivot
     mFailureCode = originalCode: mMaterialPoint = originalPoint
     If mLastFailedPoint = 0 Then mLastFailedPoint = originalLastPoint: mLastFailedSide = originalSide
-    mMeta.DiagnosticDetails = DiagnosticSummary() & "; квадратичный прогноз не принят; " & details & _
-        " | Исходная численная проба: " & original.DiagnosticDetails
+    mMeta.diagnosticDetails = DiagnosticSummary() & "; квадратичный прогноз не принят; " & details & _
+        " | Исходная численная проба: " & original.diagnosticDetails
 Finished:
     mSubspaceRecoveryActive = False
     Exit Function
 
 RecoveryFailed:
-    failureNumber = Err.Number: failureSource = Err.Source: failureDescription = Err.Description
+    failureNumber = Err.number: failureSource = Err.source: failureDescription = Err.description
     If failureNumber = 6 Or failureNumber = 11 Then
         If Not predictionCharged Then mIterations = mIterations + auxiliaryIterations
         details = "не удалось вычислить конечный квадратичный прогноз: " & failureDescription
@@ -935,7 +978,7 @@ Private Function BuildSubspaceForcePrediction(ByRef seed() As Double, ByRef load
         details = "не подготовлены координаты прогноза": Exit Function
     End If
     Dim count As Long, i As Long
-    count = mFieldSubspace.Count
+    count = mFieldSubspace.count
     Dim norm As Double, trialNorm As Double, tolerance As Double
     Dim fraction As Double, accepted As Boolean, trialCoordinates() As Double, candidate() As Double
     Dim system As New CCoupledLinearSystem
@@ -992,25 +1035,25 @@ End Function
 
 ' Сохраняет затраты исходной пробы и прогноза перед полным повторным решением.
 Private Sub ReadSolveEffort(ByRef effort As TSolveEffort)
-    effort.Iterations = mIterations: effort.Evaluations = mEvaluations
-    effort.GradientBuilds = mGradientBuilds: effort.LocalGradientBuilds = mLocalGradientBuilds
+    effort.iterations = mIterations: effort.Evaluations = mEvaluations
+    effort.gradientBuilds = mGradientBuilds: effort.localGradientBuilds = mLocalGradientBuilds
     effort.SteelBranchBuilds = mSteelBranchBuilds: effort.SteelFieldTangents = mSteelFieldTangents
-    effort.MaterialFailures = mMaterialFailures
+    effort.materialFailures = mMaterialFailures
     effort.LastFailedPoint = mLastFailedPoint: effort.LastFailedSide = mLastFailedSide
     effort.HybridSteps = mHybridSteps: effort.HybridMatrices = mHybridMatrices: effort.HybridEvaluations = mHybridEvaluations
 End Sub
 
 ' Добавляет предыдущие затраты после повторного решения; счётчики не скрывают вспомогательную работу.
 Private Sub AddSolveEffort(ByRef effort As TSolveEffort)
-    mIterations = mIterations + effort.Iterations: mEvaluations = mEvaluations + effort.Evaluations
-    mGradientBuilds = mGradientBuilds + effort.GradientBuilds
-    mLocalGradientBuilds = mLocalGradientBuilds + effort.LocalGradientBuilds
+    mIterations = mIterations + effort.iterations: mEvaluations = mEvaluations + effort.Evaluations
+    mGradientBuilds = mGradientBuilds + effort.gradientBuilds
+    mLocalGradientBuilds = mLocalGradientBuilds + effort.localGradientBuilds
     mSteelBranchBuilds = mSteelBranchBuilds + effort.SteelBranchBuilds
     mSteelFieldTangents = mSteelFieldTangents + effort.SteelFieldTangents
     mHybridSteps = mHybridSteps + effort.HybridSteps: mHybridMatrices = mHybridMatrices + effort.HybridMatrices
     mHybridEvaluations = mHybridEvaluations + effort.HybridEvaluations
-    mMaterialFailures = mMaterialFailures + effort.MaterialFailures
-    If mLastFailedPoint = 0 And effort.MaterialFailures > 0 Then
+    mMaterialFailures = mMaterialFailures + effort.materialFailures
+    If mLastFailedPoint = 0 And effort.materialFailures > 0 Then
         mLastFailedPoint = effort.LastFailedPoint: mLastFailedSide = effort.LastFailedSide
     End If
 End Sub
@@ -1074,13 +1117,38 @@ Private Function SolveStep(ByRef load() As Double, ByVal initialLambda As Double
             Exit Function
         End If
     End If
+    If IsMissing(initialField) And Not mFieldPredictor Is Nothing Then
+        Dim warmField() As Double, warmLambda As Double, hasWarm As Boolean
+        If mControlActive Then
+            hasWarm = mFieldPredictor.TryControl(mControlProjection, mTargetControl, mArcLoadProjection, current, warmField, warmLambda)
+            If hasWarm Then
+                currentLambda = warmLambda: candidateLambda = warmLambda
+                SetControlledLoad currentLambda, load
+                tolerance = EquilibriumTolerance(absoluteTolerance, relativeTolerance)
+            End If
+        Else
+            hasWarm = mFieldPredictor.TryForce(load, current, warmField)
+        End If
+        If hasWarm Then current = warmField ' Меняется только штатное начальное приближение; явные прогнозы переходов и материальные состояния сохраняются.
+    End If
+    Dim reuseTangentNext As Boolean, usedRetainedTangent As Boolean
+    Dim retainedTangent() As Double
     Dim controlPrediction As Variant
     If mControlActive Then controlPrediction = current ' Первоначальный прогноз сохраняется отдельно от неудачных поправок того же шага.
     Do
+        If reuseTangentNext Then
+            reuseTangentNext = False: usedRetainedTangent = True
+            If mControlActive Then SetControlledLoad currentLambda, load
+            built = Evaluate(current, False) ' Напряжения и невязка каждый раз вычисляются от той же принятой материальной истории.
+            mMatrix = retainedTangent: mTestTangentReused = mTestTangentReused + 1
+            GoTo TangentReady
+        End If
 RecomputeTangent:
+        usedRetainedTangent = False
         If mControlActive Then SetControlledLoad currentLambda, load
         built = Evaluate(current, True, useGradientTangent, Not (mConsistentControl Or mRefinedControlTangent), _
             mConsistentControl, mRefinedControlTangent)
+TangentReady:
         If Not built And (mConsistentControl Or mRefinedControlTangent) And mFailureCode = sfcNumericalFailure Then
             built = Evaluate(current, True, useGradientTangent, recordTrial:=False) ' Например, при вырождении односторонних разностей в другой точке.
         End If
@@ -1130,12 +1198,16 @@ RecomputeTangent:
         End If
         If mIterations >= maxIterations Then Exit Do
         If Not SolveCorrection(current, correction) Then
+            If usedRetainedTangent And mIterations + 1 < maxIterations Then
+                mTestTangentFallbacks = mTestTangentFallbacks + 1: mIterations = mIterations + 1
+                GoTo RecomputeTangent ' Неудачная повторная касательная не подменяет свежую матрицу или численный отказ.
+            End If
             mMinimumPivot = mSystem.MinimumPivot
             If Not mUseSpatialHistory And Not useGradientTangent And mSection.HasAxialGradient(current) Then
                 useGradientTangent = True
                 GoTo RecomputeTangent
             End If
-            RecordFailure mSystem.FailureCode, "Касательная связанного сечения вырождена или не решается с заданной точностью."
+            RecordFailure mSystem.failureCode, "Касательная связанного сечения вырождена или не решается с заданной точностью."
             Exit Function
         End If
         mMinimumPivot = mSystem.MinimumPivot
@@ -1175,6 +1247,10 @@ RecomputeTangent:
             fraction = fraction * 0.5
         Loop
         If Not accepted Then
+            If usedRetainedTangent And mIterations + 1 < maxIterations Then
+                mTestTangentFallbacks = mTestTangentFallbacks + 1: mIterations = mIterations + 1
+                GoTo RecomputeTangent ' После неудачного демпфирования сначала повторяется обычный Ньютон в том же поле.
+            End If
             If useSteelCorrection And mSteelBranchBuilds > 0 And Not useConcreteFieldTangent And _
                     mSteelFieldTangents < MAX_STEEL_FIELD_TANGENTS Then
                 useConcreteFieldTangent = True ' Та же точка и та же принятая история, другой бетонный градиент.
@@ -1205,7 +1281,7 @@ RecomputeTangent:
                         absoluteTolerance, relativeTolerance, candidateLambda) Then
                     mIterations = mIterations + 1
                     PublishCandidate candidateLambda
-                    mMeta.DiagnosticDetails = mMeta.DiagnosticDetails & "; поправка с ограниченным приращением деформации"
+                    mMeta.diagnosticDetails = mMeta.diagnosticDetails & "; поправка с ограниченным приращением деформации"
                     SolveStep = True
                     Exit Function
                 End If
@@ -1217,20 +1293,20 @@ RecomputeTangent:
                 For i = 1 To COMPONENT_COUNT: load(i) = rejectedLoad(i): Next i
             End If
             RecordFailure sfcNumericalFailure, "Уменьшение поправки не снизило невязку связанного сечения."
-            Dim details As String, mismatch As String
-            details = mMeta.DiagnosticDetails
+            Dim details As String, Mismatch As String
+            details = mMeta.diagnosticDetails
             If hasValidTrial Then
                 details = details & "; невязка перед демпфированием, МПа: " & CStr(norm) & _
                     "; лучшая невязка проб, МПа: " & CStr(bestTrialNorm)
                 If governingRow > 0 Then
-                    mismatch = DirectionMismatchDetails(governingRow, baseEquation, _
+                    Mismatch = DirectionMismatchDetails(governingRow, baseEquation, _
                         (trialEquation - baseEquation) / trialFraction, correction)
-                    details = details & mismatch
+                    details = details & Mismatch
                 End If
             Else
                 details = details & "; ни одна уменьшенная поправка не дала материального отклика"
             End If
-            mMeta.DiagnosticDetails = details
+            mMeta.diagnosticDetails = details
             If hasValidTrial And mControlActive And mUseSpatialHistory Then ' Максимум невязки может перейти в другую строку при верном знаке исходной.
                 ReDim mRejectedDirection(1 To mDegreeCount)
                 For i = 1 To mGaugeStart - 1: mRejectedDirection(i) = correction(i): Next i
@@ -1239,9 +1315,9 @@ RecomputeTangent:
                 For i = 1 To mGaugeStart - 1: mTransitionTo(i) = current(i) + correction(i): Next i
                 mTransitionRevision = mAcceptedRevision: mHasTransitionSegment = True
             End If
-            If Len(mismatch) > 0 And mUseSpatialHistory Then
+            If Len(Mismatch) > 0 And mUseSpatialHistory Then
                 If Not mConsistentControl And Not mRefinedControlTangent And SupportsHybridRecovery And mIterations + 1 < maxIterations Then
-                    mRefinedControlTangent = True: mRefinedControlReason = mismatch
+                    mRefinedControlTangent = True: mRefinedControlReason = Mismatch
                     mIterations = mIterations + 1 ' Отклонённая поправка расходует общий бюджет перед уточнением матрицы той же пробы.
                     GoTo RecomputeTangent
                 End If
@@ -1252,7 +1328,7 @@ RecomputeTangent:
                 RestartRefinedControlPrediction controlPrediction, initialLambda, details, current, currentLambda
                 GoTo RecomputeTangent
             End If
-            If Len(mismatch) > 0 And mUseSpatialHistory Then
+            If Len(Mismatch) > 0 And mUseSpatialHistory Then
                 mWrongControlDirection = True
                 If recoverYieldControl Then
                     Dim recoveryIterationLimit As Long
@@ -1289,6 +1365,10 @@ RecomputeTangent:
             SolveStep = True
             Exit Function
         End If
+        reuseTangentNext = mControlActive And mUseSpatialHistory And HasPrincipalBoundaries And _
+            Not usedRetainedTangent And fraction = 1# And candidateNorm <= 0.5 * norm And _
+            Not useSteelCorrection And mIterations < maxIterations
+        If reuseTangentNext Then retainedTangent = mMatrix ' Только одна дополнительная поправка; следующая обязательно пересобирает матрицу.
         useConcreteFieldTangent = False
         current = mCandidate
         currentLambda = candidateLambda
@@ -1299,8 +1379,8 @@ RecomputeTangent:
 
 EvaluationFailed:
     Dim number As Long, source As String, description As String
-    number = Err.Number: source = Err.Source: description = Err.Description
-    If number = 18 Then Err.Raise number, source, description ' Стандартная отмена Excel передаётся внешнему владельцу.
+    number = Err.number: source = Err.source: description = Err.description
+    If number = 18 Or number = vbObjectError + 1874 Then Err.Raise number, source, description ' Стандартная отмена Excel передаётся внешнему владельцу.
     If number = 6 Or number = 11 Then
         RecordFailure sfcNumericalFailure, "Не удалось вычислить конечную поправку поля. " & description
     Else
@@ -1323,18 +1403,19 @@ End Sub
 ' Проверяет явно запрошенный гибридный резерв после численного отказа демпфирования пространственного CDP.
 ' Каждая dogleg-поправка расходует остаток maxIterations; все разностные чтения входят в mEvaluations.
 ' Для спектральных границ ASD и псевдодуги сохраняются их собственные правила продолжения.
-' При conditionRecovery используется диагональная метрика полной матрицы и её обновление после принятой поправки.
-' Гибридная норма проверяется на заданном абсолютном допуске; публикация поля отдельно проверяет полное равновесие и однозначность.
+' При conditionRecovery численные координаты нормируются по столбцам полной матрицы; её обновления выполняет общая гибридная схема.
+' Гибридная норма проверяется на полном силовом допуске; публикация поля отдельно проверяет все усилия, связи и однозначность при фактически найденном lambda.
 Private Function TryHybridControlledField(ByRef current() As Double, ByVal initialLambda As Double, ByRef load() As Double, _
         ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, ByVal maxIterations As Long, _
         Optional ByVal conditionRecovery As Boolean = False, Optional ByRef prediction As Variant, Optional ByVal predictionLambda As Double = 0#, _
         Optional ByVal referenceLambda As Double = 0#) As Boolean
+    Set mNearArcHybrid = Nothing: mNearArcIterationOffset = 0: mNearArcStrictSteps = 0
     If Not mControlActive Or mArcLoadProjection <> 0# Or Not SupportsHybridRecovery Then Exit Function
     If mCandidateReady Or mHybridActive Or mMeta.InternalStatus <> rsNumericalFailure Then Exit Function
     If mMeta.ResultCode <> rcNumericalFailure And mMeta.ResultCode <> rcSingularTangent Then Exit Function
     Dim remaining As Long: remaining = maxIterations - mIterations
     If remaining < 2 Then Exit Function ' Отклонённая поправка Ньютона и хотя бы одна новая поправка делят общий лимит.
-    Dim original As CResultMeta: Set original = mMeta.Clone
+    Dim original As CResultMeta: Set original = mMeta.clone
     Dim external() As Double, residual() As Double, matrix() As Double, resultants() As Double
     Dim originalNorm As Double, originalLambda As Double, originalCode As ESolverFailureCode, originalPoint As Long
     external = mExternal: residual = mResidual: matrix = mMatrix: resultants = mTrialResultants
@@ -1346,8 +1427,18 @@ Private Function TryHybridControlledField(ByRef current() As Double, ByVal initi
     mIterations = mIterations + 1: remaining = remaining - 1 ' Учитывается уже вычисленная, но отвергнутая поправка Ньютона.
     Dim size As Long: size = mDegreeCount + 1
     ReDim mHybridSeed(1 To size)
-    For i = 1 To mDegreeCount: mHybridSeed(i) = current(i): Next i
-    mHybridSeed(size) = initialLambda: mHybridOriginRevision = mAcceptedRevision
+    Dim startField() As Double, startLambda As Double, trustOrigin As String
+    startField = current: startLambda = initialLambda: trustOrigin = "последняя проба Ньютона"
+    If HasASDGradientControl() And Not mEnvelopeControl And Not IsMissing(prediction) Then
+        If IsArray(prediction) And predictionLambda > 0# Then
+            If LBound(prediction) = 1 And UBound(prediction) = mDegreeCount Then
+                startField = prediction: startLambda = predictionLambda: trustOrigin = "исходный прогноз поля"
+            End If
+        End If
+    End If
+    For i = 1 To mDegreeCount: mHybridSeed(i) = startField(i): Next i
+    mHybridSeed(size) = startLambda: mHybridOriginRevision = mAcceptedRevision
+    original.diagnosticDetails = original.diagnosticDetails & " | Начальное поле доверительного резерва: " & trustOrigin
     Dim coordinates() As Double, solution() As Double, field() As Double
     ReDim coordinates(1 To size): ReDim field(1 To mDegreeCount)
     Dim hybrid As New CCoupledHybridSolver, equations As ICoupledEquationSystem
@@ -1360,47 +1451,53 @@ Private Function TryHybridControlledField(ByRef current() As Double, ByVal initi
     End If
     ordinarySteps = remaining - reserved: ordinaryCalls = functionLimit - reserved * (2 * size + 2)
     ActivateHybridContext
-    Dim converged As Boolean
+    Dim hybridTolerance As Double: hybridTolerance = EquilibriumTolerance(absoluteTolerance, relativeTolerance)
+    Dim Converged As Boolean
     Dim observer As ICoupledDifferenceObserver
     If reserved > 0 Then Set observer = Me
-    Dim mappedControl As CCoupledConstraintEquations
     If HasASDGradientControl() Then
-        Dim linearControl As New CCoupledLinearConstraint, linearGradient() As Double
-        ReDim linearGradient(1 To size)
-        For i = 1 To mGaugeStart - 1: linearGradient(i) = mControlProjection(i) * mHybridScales(i) * mReferenceModulus: Next i
-        linearControl.Initialize linearGradient, ControlResidual(current)
-        Set mappedControl = New CCoupledConstraintEquations
-        mappedControl.Initialize Me, linearControl, coordinates, 0.000000000001, 2
-        Set equations = mappedControl
-        converged = hybrid.TrySolveLeastSquaresTrust(equations, coordinates, ordinaryCalls, ordinarySteps, _
-            absoluteTolerance, solution, relativeDifferenceStep:=HYBRID_DIFFERENCE_STEP, initialRadius:=0.2)
+        mHybridAbsoluteTolerance = absoluteTolerance: mHybridRelativeTolerance = relativeTolerance
+        If mNearArcAbsoluteTolerance > 0# Or mNearArcRelativeTolerance > 0# Then
+            Set mNearArcHybrid = hybrid: mNearArcIterationOffset = mIterations
+            mNearArcStrictSteps = maxIterations \ 2 ' Первая половина общего бюджета сохраняет строгую приёмку; физические допуски не меняются.
+        End If
+        Dim acceptance As ICoupledEquationAcceptance: Set acceptance = Me
+        Dim firstHybridSteps As Long, firstHybridCalls As Long, firstHybridMatrices As Long
+        Converged = hybrid.TrySolveLeastSquaresTrust(equations, coordinates, ordinaryCalls, ordinarySteps, _
+            hybridTolerance, solution, relativeDifferenceStep:=0#, initialRadius:=0.2, acceptance:=acceptance, restartOnRejectedAcceptance:=True)
+        If Not Converged And hybrid.StopCode = 6 And ordinarySteps - hybrid.steps >= 2 And ordinaryCalls - hybrid.FunctionCalls >= 2 Then
+            firstHybridSteps = hybrid.steps: firstHybridCalls = hybrid.FunctionCalls: firstHybridMatrices = hybrid.JacobianCalls
+            If Not mNearArcHybrid Is Nothing Then mNearArcIterationOffset = mIterations + firstHybridSteps
+            original.diagnosticDetails = original.diagnosticDetails & " | Повтор исходного прогноза с радиусом 1 после неполной силовой приёмки; первый радиус 0.2; поправок " & _
+                CStr(firstHybridSteps) & "; чтений функции " & CStr(firstHybridCalls)
+            If mAcceptedRevision <> mHybridOriginRevision Then Err.Raise 5, "CCoupledNewtonSolver", "Принятая история изменилась перед повтором доверительного решения."
+            ReDim coordinates(1 To size) ' Нулевые нормированные координаты возвращают тот же исходный прогноз; найденное частичное поле не используется как новый старт.
+            Converged = hybrid.TrySolveLeastSquaresTrust(equations, coordinates, ordinaryCalls - firstHybridCalls, ordinarySteps - firstHybridSteps, _
+                hybridTolerance, solution, relativeDifferenceStep:=0#, initialRadius:=1#, acceptance:=acceptance)
+        End If ' Управляющее уравнение сохраняется в полной системе; его фактическая невязка проверяется при публикации поля.
     Else
-    converged = hybrid.TrySolve(equations, coordinates, ordinaryCalls, ordinarySteps, absoluteTolerance, _
+    Converged = hybrid.TrySolve(equations, coordinates, ordinaryCalls, ordinarySteps, hybridTolerance, _
         0.00000000001, 0.2, solution, relativeDifferenceStep:=HYBRID_DIFFERENCE_STEP, _
-        automaticScaling:=conditionRecovery, freshJacobian:=conditionRecovery, captureDifferenceBracket:=(reserved > 0), _
+        automaticScaling:=conditionRecovery, freshJacobian:=False, captureDifferenceBracket:=(reserved > 0), _
         differenceObserver:=observer, completeNewtonLineSearch:=(reserved > 0))
     End If
+    Set mNearArcHybrid = Nothing: mNearArcIterationOffset = 0: mNearArcStrictSteps = 0
     mHybridActive = False
-    mIterations = mIterations + hybrid.Steps
-    mHybridSteps = mHybridSteps + hybrid.Steps: mHybridMatrices = mHybridMatrices + hybrid.JacobianCalls
-    mHybridEvaluations = mHybridEvaluations + hybrid.FunctionCalls
-    original.DiagnosticDetails = original.DiagnosticDetails & " | Гибридный резерв: код остановки " & CStr(hybrid.StopCode) & _
-        "; принятых поправок " & CStr(hybrid.AcceptedSteps) & "; лучшая невязка " & CStr(hybrid.BestResidual)
-    If Len(hybrid.ArithmeticDiagnostic) > 0 Then original.DiagnosticDetails = original.DiagnosticDetails & " | " & hybrid.ArithmeticDiagnostic
+    mIterations = mIterations + firstHybridSteps + hybrid.steps
+    mHybridSteps = mHybridSteps + firstHybridSteps + hybrid.steps: mHybridMatrices = mHybridMatrices + firstHybridMatrices + hybrid.JacobianCalls
+    mHybridEvaluations = mHybridEvaluations + firstHybridCalls + hybrid.FunctionCalls
+    original.diagnosticDetails = original.diagnosticDetails & " | Гибридный резерв: код остановки " & CStr(hybrid.StopCode) & _
+        "; принятых поправок " & CStr(hybrid.acceptedSteps) & "; лучшая невязка " & CStr(hybrid.BestResidual)
+    If Len(hybrid.ArithmeticDiagnostic) > 0 Then original.diagnosticDetails = original.diagnosticDetails & " | " & hybrid.ArithmeticDiagnostic
     If mFailureCode <> sfcNone And mFailureCode <> sfcNumericalFailure And mFailureCode <> sfcSingularTangent Then
         RecordFailure mFailureCode, "Материальная проба глобальной касательной не может быть исправлена уменьшением поправки."
         Exit Function
     End If
     If Not hybrid.HasBestPoint Then GoTo RestoreFailure
-    If Not mappedControl Is Nothing Then
-        Dim mappedCoordinates() As Double
-        If Not mappedControl.TryMap(solution, mappedCoordinates) Then GoTo RestoreFailure
-        solution = mappedCoordinates
-    End If
     For i = 1 To mDegreeCount: field(i) = mHybridSeed(i) + mHybridScales(i) * solution(i): Next i
-    Dim lambda As Double: lambda = mHybridSeed(size) + mHybridScales(size) * solution(size)
+    Dim Lambda As Double: Lambda = mHybridSeed(size) + mHybridScales(size) * solution(size)
     If mAcceptedRevision <> mHybridOriginRevision Then Err.Raise 5, "CCoupledNewtonSolver", "Принятая история изменилась во время гибридного решения."
-    SetControlledLoad lambda, load
+    SetControlledLoad Lambda, load
     If Not Evaluate(field, False) Then
         If mFailureCode <> sfcNumericalFailure And mFailureCode <> sfcSingularTangent Then
             RecordFailure mFailureCode, "Не удалось записать материальную пробу итогового гибридного поля."
@@ -1410,19 +1507,25 @@ Private Function TryHybridControlledField(ByRef current() As Double, ByVal initi
     End If
     Dim tolerance As Double: tolerance = EquilibriumTolerance(absoluteTolerance, relativeTolerance)
     Dim unresolved As Boolean
-    If referenceLambda > 0# Then unresolved = (lambda <= referenceLambda + 8# * relativeTolerance * (1# + Abs(referenceLambda)))
-    If EquilibriumNorm(load, field) > tolerance Or Not GaugesVerified(tolerance) Or unresolved Then
-        If unresolved Then original.DiagnosticDetails = original.DiagnosticDetails & "; пробный множитель не даёт различимого приращения от принятого lambda: " & CStr(referenceLambda)
+    If referenceLambda > 0# Then unresolved = (Lambda <= referenceLambda + 8# * relativeTolerance * (1# + Abs(referenceLambda)))
+    Dim testGateNorm As Double: testGateNorm = EquilibriumNorm(load, field)
+    TestRememberHybridGate hybrid, field, load, Lambda, hybridTolerance, tolerance, testGateNorm
+    If testGateNorm > tolerance Or Not GaugesVerified(tolerance) Or unresolved Then
+        If TryPublishNearArcCandidate(field, Lambda, load, unresolved, testGateNorm, original.diagnosticDetails) Then
+            TryHybridControlledField = True
+            Exit Function
+        End If
+        If unresolved Then original.diagnosticDetails = original.diagnosticDetails & "; пробный множитель не даёт различимого приращения от принятого lambda: " & CStr(referenceLambda)
         If referenceLambda > 0# And Not IsMissing(prediction) Then
             If Not IsEmpty(prediction) Then
                 Dim materialDetails As String
                 If TryDifferenceMaterialField(hybrid, prediction, predictionLambda, load, absoluteTolerance, relativeTolerance, _
-                        maxIterations, functionLimit - hybrid.FunctionCalls - 1, referenceLambda, materialDetails) Then
-                    mMeta.DiagnosticDetails = mMeta.DiagnosticDetails & " | Исходная численная проба: " & original.DiagnosticDetails
+                        maxIterations, functionLimit - firstHybridCalls - hybrid.FunctionCalls - 1, referenceLambda, materialDetails) Then
+                    mMeta.diagnosticDetails = mMeta.diagnosticDetails & " | Исходная численная проба: " & original.diagnosticDetails
                     TryHybridControlledField = True
                     Exit Function
                 End If
-                If Len(materialDetails) > 0 Then original.DiagnosticDetails = original.DiagnosticDetails & " | " & materialDetails
+                If Len(materialDetails) > 0 Then original.diagnosticDetails = original.diagnosticDetails & " | " & materialDetails
                 If mFailureCode <> sfcNone And mFailureCode <> sfcNumericalFailure And mFailureCode <> sfcSingularTangent Then
                     RecordFailure mFailureCode, "Материальная проба разностного перехода не дала допустимого отклика."
                     Exit Function
@@ -1431,22 +1534,24 @@ Private Function TryHybridControlledField(ByRef current() As Double, ByVal initi
         End If
         GoTo RestoreFailure
     End If
-    mCandidate = field: PublishCandidate lambda
-    mMeta.DiagnosticDetails = mMeta.DiagnosticDetails & "; равновесие подтверждено после гибридного резерва" & _
-        " | Исходная численная проба: " & original.DiagnosticDetails
+    mCandidate = field: PublishCandidate Lambda
+    mMeta.diagnosticDetails = mMeta.diagnosticDetails & "; равновесие подтверждено после гибридного резерва" & _
+        " | Исходная численная проба: " & original.diagnosticDetails
     TryHybridControlledField = True
     Exit Function
 RestoreFailure:
+    Set mNearArcHybrid = Nothing: mNearArcIterationOffset = 0: mNearArcStrictSteps = 0
     mHybridActive = False: mCandidateReady = False: Set mMeta = original
     mExternal = external: mResidual = residual: mMatrix = matrix: mTrialResultants = resultants
     mLastNorm = originalNorm: mCurrentControlLambda = originalLambda: mFailureCode = originalCode: mMaterialPoint = originalPoint
     For i = 1 To COMPONENT_COUNT: load(i) = originalLoad(i): Next i
-    If mHybridEvaluations > 0 Then mMeta.DiagnosticDetails = DiagnosticSummary() & _
-        "; гибридный резерв не подтвердил равновесие | Исходная численная проба: " & original.DiagnosticDetails
+    If mHybridEvaluations > 0 Then mMeta.diagnosticDetails = DiagnosticSummary() & _
+        "; гибридный резерв не подтвердил равновесие | Исходная численная проба: " & original.diagnosticDetails
     Exit Function
 Failed:
     Dim errorNumber As Long, errorSource As String, errorDescription As String
-    errorNumber = Err.Number: errorSource = Err.Source: errorDescription = Err.Description
+    errorNumber = Err.number: errorSource = Err.source: errorDescription = Err.description
+    Set mNearArcHybrid = Nothing: mNearArcIterationOffset = 0: mNearArcStrictSteps = 0
     mHybridActive = False
     If errorNumber = 6 Or errorNumber = 11 Then Resume RestoreFailure
     Err.Raise errorNumber, errorSource, errorDescription
@@ -1481,7 +1586,7 @@ Private Function TryDifferenceMaterialField(ByVal observed As CCoupledHybridSolv
     If Not FirstYieldCrossing(first, last, station) Then Exit Function
     Dim target As Double
     If Not PredictedMaterialLevel(station, seed, target) Then Exit Function
-    details = "Разностный переход: точка " & CStr(station.Point) & "; станция " & CStr(station.Side) & "; столбец " & CStr(column) & _
+    details = "Разностный переход: точка " & CStr(station.point) & "; станция " & CStr(station.side) & "; столбец " & CStr(column) & _
         "; уровень, МПа: " & CStr(target) & "; осталось поправок: " & CStr(remaining)
     Dim originalProjection() As Double, originalTarget As Double, originalConsistent As Boolean
     originalProjection = mControlProjection: originalTarget = mTargetControl: originalConsistent = mConsistentControl
@@ -1491,7 +1596,7 @@ Private Function TryDifferenceMaterialField(ByVal observed As CCoupledHybridSolv
     For i = 1 To mDegreeCount: mHybridSeed(i) = seed(i): Next i
     mHybridSeed(size) = predictionLambda: mHybridOriginRevision = mAcceptedRevision
     ActivateHybridContext
-    Dim scalar As ICoupledScalarConstraint: Set scalar = CreateMaterialConstraint(station.Point, station.Side, station.PrincipalIndex, target)
+    Dim scalar As ICoupledScalarConstraint: Set scalar = CreateMaterialConstraint(station.point, station.side, station.principalIndex, target)
     If scalar Is Nothing Then GoTo Restore
     Dim zero() As Double, gradient() As Double, value As Double, largest As Double
     ReDim zero(1 To size)
@@ -1504,38 +1609,38 @@ Private Function TryDifferenceMaterialField(ByVal observed As CCoupledHybridSolv
     Dim solver As New CCoupledHybridSolver, solution() As Double, mapped() As Double, solved As Boolean
     solved = solver.TrySolve(equations, zero, functionBudget - 2, remaining, absoluteTolerance, 0.00000000001, 0.2, solution, _
         relativeDifferenceStep:=HYBRID_DIFFERENCE_STEP, automaticScaling:=True, freshJacobian:=True)
-    mIterations = mIterations + solver.Steps
-    mHybridSteps = mHybridSteps + solver.Steps: mHybridMatrices = mHybridMatrices + solver.JacobianCalls
+    mIterations = mIterations + solver.steps
+    mHybridSteps = mHybridSteps + solver.steps: mHybridMatrices = mHybridMatrices + solver.JacobianCalls
     mHybridEvaluations = mHybridEvaluations + solver.FunctionCalls
-    details = details & "; использовано поправок: " & CStr(solver.Steps) & "; чтений: " & CStr(solver.FunctionCalls) & _
+    details = details & "; использовано поправок: " & CStr(solver.steps) & "; чтений: " & CStr(solver.FunctionCalls) & _
         "; лучшая невязка, МПа: " & CStr(solver.BestResidual)
     If Not solver.HasBestPoint Then GoTo Restore
     If Not projected.TryMap(solution, mapped) Then GoTo Restore
     If Not scalar.TryEvaluate(mapped, True, value, gradient) Then GoTo Restore
-    Dim field() As Double, projection() As Double, lambda As Double, coordinate As Double
+    Dim field() As Double, projection() As Double, Lambda As Double, coordinate As Double
     ReDim field(1 To mDegreeCount): ReDim projection(1 To mDegreeCount)
     For i = 1 To mDegreeCount: field(i) = mHybridSeed(i) + mHybridScales(i) * mapped(i): Next i
-    lambda = mHybridSeed(size) + mHybridScales(size) * mapped(size)
+    Lambda = mHybridSeed(size) + mHybridScales(size) * mapped(size)
     For i = 1 To mGaugeStart - 1
         projection(i) = gradient(i) / (mHybridScales(i) * mReferenceModulus)
         coordinate = coordinate + projection(i) * field(i)
     Next i
     mHybridActive = False: mControlProjection = projection: mTargetControl = coordinate
-    mConsistentControl = (station.PrincipalIndex = 0)
-    SetControlledLoad lambda, load
+    mConsistentControl = (station.principalIndex = 0)
+    SetControlledLoad Lambda, load
     If Not Evaluate(field, False) Then GoTo Restore
     Dim tolerance As Double: tolerance = EquilibriumTolerance(absoluteTolerance, relativeTolerance)
     If EquilibriumNorm(load, field) > tolerance Or Not GaugesVerified(tolerance) Then GoTo Restore
-    mCandidate = field: PublishCandidate lambda
+    mCandidate = field: PublishCandidate Lambda
     Dim uncertainty As Double
     If Not TrialLambdaUncertainty(absoluteTolerance, relativeTolerance, uncertainty) Then GoTo Restore
     If referenceLambda > 0# Then
-        If lambda <= referenceLambda + 8# * relativeTolerance * (1# + Abs(referenceLambda)) + uncertainty Then GoTo Restore
+        If Lambda <= referenceLambda + 8# * relativeTolerance * (1# + Abs(referenceLambda)) + uncertainty Then GoTo Restore
     End If
     mRecoveredProjection = projection: mRecoveredControlReady = True: mRecoveredControlUncertainty = uncertainty
     mYieldRecoveryTried = True
-    mMeta.DiagnosticDetails = DiagnosticSummary() & "; равновесие восстановлено по разностному материальному переходу; точка: " & _
-        CStr(station.Point) & "; станция: " & CStr(station.Side) & "; материальная координата, МПа: " & CStr(target)
+    mMeta.diagnosticDetails = DiagnosticSummary() & "; равновесие восстановлено по разностному материальному переходу; точка: " & _
+        CStr(station.point) & "; станция: " & CStr(station.side) & "; материальная координата, МПа: " & CStr(target)
     TryDifferenceMaterialField = True
     Exit Function
 Restore:
@@ -1545,7 +1650,7 @@ Restore:
     If errorNumber <> 0 Then Err.Raise errorNumber, errorSource, errorText
     Exit Function
 Failed:
-    errorNumber = Err.Number: errorSource = Err.Source: errorText = Err.Description
+    errorNumber = Err.number: errorSource = Err.source: errorText = Err.description
     Resume Restore
 End Function
 
@@ -1575,9 +1680,9 @@ End Function
 ' Это численная мера шага; она не меняет диаграммы, направление силовой траектории или критерии предельного состояния.
 Private Function PredictedMaterialLevel(ByRef selected As TYieldStation, ByRef prediction() As Double, ByRef target As Double) As Boolean
     Dim strain(1 To COMPONENT_COUNT) As Double, unused(1 To COMPONENT_COUNT) As Double, before As Double, after As Double
-    YieldStrain selected.Point, selected.Side, mAccepted, strain
+    YieldStrain selected.point, selected.side, mAccepted, strain
     If Not ReadTransitionValue(selected, strain, before, unused, False) Then Exit Function
-    YieldStrain selected.Point, selected.Side, prediction, strain
+    YieldStrain selected.point, selected.side, prediction, strain
     If Not ReadTransitionValue(selected, strain, after, unused, False) Then Exit Function
     Dim direction As Double: direction = Sgn(after - before)
     If direction = 0# Then Exit Function
@@ -1585,7 +1690,7 @@ Private Function PredictedMaterialLevel(ByRef selected As TYieldStation, ByRef p
     acceptedValue = before
     For point = 1 To mSection.ConcretePointCount
         For side = -1 To 1
-            probe.Point = point: probe.Side = side: probe.PrincipalIndex = selected.PrincipalIndex
+            probe.point = point: probe.side = side: probe.principalIndex = selected.principalIndex
             YieldStrain point, side, mAccepted, strain
             If Not ReadTransitionValue(probe, strain, before, unused, False) Then Exit Function
             YieldStrain point, side, prediction, strain
@@ -1653,11 +1758,11 @@ Private Function ReadEquationSystem(ByRef coordinates() As Double, ByVal withJac
     Dim size As Long: size = mDegreeCount + 1
     If LBound(coordinates) <> 1 Or UBound(coordinates) <> size Then _
         Err.Raise 5, "CCoupledNewtonSolver", "Размер гибридной координаты не совпадает с системой равновесия."
-    Dim field() As Double, load(1 To COMPONENT_COUNT) As Double, lambda As Double, i As Long, j As Long
+    Dim field() As Double, load(1 To COMPONENT_COUNT) As Double, Lambda As Double, i As Long, j As Long
     ReDim field(1 To mDegreeCount): ReDim residual(1 To size)
     For i = 1 To mDegreeCount: field(i) = mHybridSeed(i) + mHybridScales(i) * coordinates(i): Next i
-    lambda = mHybridSeed(size) + mHybridScales(size) * coordinates(size)
-    SetControlledLoad lambda, load
+    Lambda = mHybridSeed(size) + mHybridScales(size) * coordinates(size)
+    SetControlledLoad Lambda, load
     If Not Evaluate(field, withJacobian, recordTrial:=False, consistentBranch:=refinedBranch, refinedBranch:=refinedBranch) Then Exit Function
     For i = 1 To mDegreeCount
         residual(i) = mResidual(i)
@@ -1776,13 +1881,13 @@ Private Sub PrepareAcceptedEnvelopeSegment()
 End Sub
 
 ' Даёт исходный уровень H и его разрешение при фактической принятой нагрузке; материала и истории не меняет.
-Friend Function TryEnvelopeControlState(ByRef baseLoad() As Double, ByRef direction() As Double, ByVal lambda As Double, _
+Friend Function TryEnvelopeControlState(ByRef baseLoad() As Double, ByRef direction() As Double, ByVal Lambda As Double, _
         ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, ByRef value As Double, ByRef resolution As Double) As Boolean
     If mCandidateReady Or mHybridActive Then Err.Raise 5, "CCoupledNewtonSolver", "Перед чтением материального управления завершите предыдущую пробу."
     If Not PrepareEnvelopeCoordinate() Then Exit Function
     ConfigureControlledLoad baseLoad, direction
     Dim load(1 To COMPONENT_COUNT) As Double
-    SetControlledLoad lambda, load
+    SetControlledLoad Lambda, load
     If Not mEnvelope.TryBufferedCoordinate(True, value) Then Exit Function
     resolution = EquilibriumTolerance(absoluteTolerance, relativeTolerance) / mEnvelope.RowScale
     TryEnvelopeControlState = True
@@ -1797,7 +1902,7 @@ End Property
 ' При увеличенном шаге соседний уровень может дать новый прогноз; его решение не принимается в историю.
 ' Все способы, соседний уровень и итоговая проверка расходуют общий бюджет итераций и вызовов.
 Private Function SolveEnvelopeTarget(ByRef seed() As Double, ByVal seedLambda As Double, ByVal target As Double, _
-        ByVal tolerance As Double, ByVal remaining As Long, ByRef field() As Double, ByRef lambda As Double, _
+        ByVal tolerance As Double, ByVal remaining As Long, ByRef field() As Double, ByRef Lambda As Double, _
         Optional ByVal ownOnly As Boolean = False, Optional ByVal maximumFunctionCalls As Long = 0, Optional ByVal originLambda As Double = -1#) As Boolean
     If remaining < 1 Or Not PrepareHybridScales() Then Exit Function
     If originLambda < 0# Then Err.Raise 5, "CCoupledNewtonSolver", "Для H-прогноза требуется множитель принятого исходного состояния."
@@ -1844,10 +1949,10 @@ Private Function SolveEnvelopeTarget(ByRef seed() As Double, ByVal seedLambda As
             solved = solver.TrySolveLeastSquaresTrust(equations, startCoordinates, functionBudget, budget, _
                 tolerance, solution, relativeDifferenceStep:=HYBRID_DIFFERENCE_STEP)
         End If
-        usedSteps = usedSteps + solver.Steps: calls = solver.FunctionCalls
+        usedSteps = usedSteps + solver.steps: calls = solver.FunctionCalls
         If pass = 1 Then calls = calls + solver.JacobianCalls ' В доверительном методе эти физические чтения уже включены в FunctionCalls.
         usedCalls = usedCalls + calls
-        mIterations = mIterations + solver.Steps: mHybridSteps = mHybridSteps + solver.Steps
+        mIterations = mIterations + solver.steps: mHybridSteps = mHybridSteps + solver.steps
         mHybridMatrices = mHybridMatrices + solver.JacobianCalls: mHybridEvaluations = mHybridEvaluations + calls
         If solver.HasBestPoint Then mLastNorm = solver.BestResidual
         mEnvelopeDetails = mEnvelopeDetails & "; цель H " & CStr(target) & " МПа, " & method & ", остановка " & CStr(solver.StopCode) & _
@@ -1858,16 +1963,16 @@ Private Function SolveEnvelopeTarget(ByRef seed() As Double, ByVal seedLambda As
                 maximum = 0#
                 For i = 1 To size: maximum = GeomMax(maximum, Abs(residual(i))): Next i
                 If maximum <= tolerance Then
-                    ReadEquationField solution, field, lambda
+                    ReadEquationField solution, field, Lambda
                     Dim load(1 To COMPONENT_COUNT) As Double, forceNorm As Double
-                    SetControlledLoad lambda, load
+                    SetControlledLoad Lambda, load
                     forceNorm = mSection.ResultantResidualNorm(mTrialResultants, load)
                     If forceNorm > tolerance Then
                         mEnvelopeDetails = mEnvelopeDetails & "; силовые интегралы требуют уточнения: " & CStr(forceNorm) & " МПа"
                         solved = TryEnvelopeResultantCorrection(equations, solution, tolerance, remaining, maximumCalls, usedSteps, usedCalls)
                     End If
                     If solved Then
-                        ReadEquationField solution, field, lambda
+                        ReadEquationField solution, field, Lambda
                         SolveEnvelopeTarget = True
                         Exit For
                     End If
@@ -1879,24 +1984,24 @@ Private Function SolveEnvelopeTarget(ByRef seed() As Double, ByVal seedLambda As
     Exit Function
 Failed:
     Dim number As Long, source As String, reason As String
-    number = Err.Number: source = Err.Source: reason = Err.Description
+    number = Err.number: source = Err.source: reason = Err.description
     mHybridActive = False
     If number <> 6 And number <> 11 Then Err.Raise number, source, reason
 End Function
 
 ' Открывает контекст начальной пробы Ньютона в прогнозном поле; нулевые поправки сохраняют исходный маршрут Newton.
 ' Силовое согласование множителя является только начальным приближением и входит в общий бюджет чтений.
-Private Sub PrepareEnvelopeNewtonSeed(ByRef seed() As Double, ByVal lambda As Double)
+Private Sub PrepareEnvelopeNewtonSeed(ByRef seed() As Double, ByVal Lambda As Double)
     ReDim mHybridSeed(1 To mDegreeCount + 1)
     Dim i As Long
     For i = 1 To mDegreeCount: mHybridSeed(i) = seed(i): Next i
-    mHybridSeed(mDegreeCount + 1) = BalancedEnvelopeSeed(seed, lambda)
+    mHybridSeed(mDegreeCount + 1) = BalancedEnvelopeSeed(seed, Lambda)
     mHybridOriginRevision = mAcceptedRevision: ActivateHybridContext
 End Sub
 
 ' Открывает читающий H-контекст от принятого поля и его множителя; прогноз задаёт начальную нормированную поправку.
 ' Преобразование координат сохраняет физический прогноз и не вычисляет материал.
-Private Sub PrepareEnvelopeEquationSeed(ByRef prediction() As Double, ByVal lambda As Double, _
+Private Sub PrepareEnvelopeEquationSeed(ByRef prediction() As Double, ByVal Lambda As Double, _
         ByVal originLambda As Double, ByRef startCoordinates() As Double)
     ReDim mHybridSeed(1 To mDegreeCount + 1): ReDim startCoordinates(1 To mDegreeCount + 1)
     Dim i As Long
@@ -1905,7 +2010,7 @@ Private Sub PrepareEnvelopeEquationSeed(ByRef prediction() As Double, ByVal lamb
         startCoordinates(i) = (prediction(i) - mAccepted(i)) / mHybridScales(i)
     Next i
     mHybridSeed(mDegreeCount + 1) = originLambda
-    startCoordinates(mDegreeCount + 1) = (lambda - originLambda) / mHybridScales(mDegreeCount + 1)
+    startCoordinates(mDegreeCount + 1) = (Lambda - originLambda) / mHybridScales(mDegreeCount + 1)
     mHybridOriginRevision = mAcceptedRevision: ActivateHybridContext
 End Sub
 
@@ -1972,7 +2077,7 @@ End Function
 ' Общий бюджет итераций делится между двумя размерами; итоговое поле заново заполняет все материальные буферы.
 Friend Function TryEnvelopeStep(ByRef baseLoad() As Double, ByRef direction() As Double, ByRef previous() As Double, _
         ByVal acceptedLambda As Double, ByRef seed() As Double, ByVal seedLambda As Double, ByVal target As Double, _
-        ByRef lambda As Double, ByRef projection() As Double, ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, _
+        ByRef Lambda As Double, ByRef projection() As Double, ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, _
         ByVal maxIterations As Long, ByRef probes As Long, Optional ByVal retainEnvelopeControl As Boolean = False) As Boolean
     probes = 0
     If mCandidateReady Or mHybridActive Then Err.Raise 5, "CCoupledNewtonSolver", "Не завершена предыдущая проба материального управления."
@@ -2038,18 +2143,18 @@ Friend Function TryEnvelopeStep(ByRef baseLoad() As Double, ByRef direction() As
         Next i
         projection = mControlProjection: mEnvelopeTarget = target: mEnvelopeControl = True
     End If
-    lambda = fullLambda
-    mMeta.DiagnosticDetails = DiagnosticSummary() & " | Материальное продолжение" & mEnvelopeDetails
+    Lambda = fullLambda
+    mMeta.diagnosticDetails = DiagnosticSummary() & " | Материальное продолжение" & mEnvelopeDetails
     TryEnvelopeStep = True
     Exit Function
 Unsuccessful:
     mHybridActive = False: mCandidateReady = False: mEnvelopeHalfConfirmed = False
     RecordFailure sfcNumericalFailure, "Не подтверждено равновесие с ростом материальной координаты."
-    mMeta.DiagnosticDetails = mMeta.DiagnosticDetails & " | Материальное продолжение" & mEnvelopeDetails
+    mMeta.diagnosticDetails = mMeta.diagnosticDetails & " | Материальное продолжение" & mEnvelopeDetails
     Exit Function
 Failed:
     Dim number As Long, source As String, reason As String
-    number = Err.Number: source = Err.Source: reason = Err.Description
+    number = Err.number: source = Err.source: reason = Err.description
     mHybridActive = False: mCandidateReady = False: mEnvelopeHalfConfirmed = False
     If number <> 6 And number <> 11 Then Err.Raise number, source, reason
     Resume Unsuccessful
@@ -2110,8 +2215,8 @@ RestoreProbe:
     Exit Function
 
 ProbeFailed:
-    If Err.Number <> 6 And Err.Number <> 11 Then
-        failureNumber = Err.Number: failureSource = Err.Source: failureDescription = Err.Description
+    If Err.number <> 6 And Err.number <> 11 Then
+        failureNumber = Err.number: failureSource = Err.source: failureDescription = Err.description
     End If
     Resume RestoreProbe
 End Function
@@ -2144,13 +2249,13 @@ End Function
 
 ' Использует равновесие у перехода только как первое приближение той же
 ' пробы. Контроль и история исходные, промежуточное поле не принимается.
-Private Function TrySameControlSeed(ByRef field() As Double, ByRef lambda As Double, ByRef correction() As Double, _
+Private Function TrySameControlSeed(ByRef field() As Double, ByRef Lambda As Double, ByRef correction() As Double, _
         ByVal fraction As Double, ByVal tolerance As Double, ByVal absoluteTolerance As Double, _
         ByVal relativeTolerance As Double, ByVal iterationLimit As Long) As Boolean
     Dim originalProjection() As Double, originalTarget As Double
     originalProjection = mControlProjection: originalTarget = mTargetControl
-    If Not RecoverYieldStep(field, lambda, correction, fraction, tolerance, absoluteTolerance, relativeTolerance, iterationLimit) Then Exit Function
-    field = mCandidate: lambda = mTrialLambda
+    If Not RecoverYieldStep(field, Lambda, correction, fraction, tolerance, absoluteTolerance, relativeTolerance, iterationLimit) Then Exit Function
+    field = mCandidate: Lambda = mTrialLambda
     mControlProjection = originalProjection: mTargetControl = originalTarget
     DiscardStep
     mRecoveredControlReady = False: mRecoveredControlUncertainty = 0#: Erase mRecoveredProjection
@@ -2159,7 +2264,7 @@ End Function
 
 ' Ищет соседнюю траекторию только после наблюдаемой смены ветви на
 ' отклонённой поправке. Принятые буферы материала остаются исходными.
-Private Function RecoverYieldStep(ByRef field() As Double, ByVal lambda As Double, ByRef correction() As Double, _
+Private Function RecoverYieldStep(ByRef field() As Double, ByVal Lambda As Double, ByRef correction() As Double, _
         ByVal fraction As Double, ByVal tolerance As Double, ByVal absoluteTolerance As Double, _
         ByVal relativeTolerance As Double, Optional ByVal iterationLimit As Long = 0) As Boolean
     If Not (TypeOf mResponse Is CCoupledReinforcedResponse And TypeOf mPlusResponse Is CCoupledReinforcedResponse And _
@@ -2177,7 +2282,7 @@ Private Function RecoverYieldStep(ByRef field() As Double, ByVal lambda As Doubl
     Dim errorNumber As Long, errorSource As String, errorText As String
     On Error GoTo Failed
     mControlActive = False
-    If TraceYieldCrossing(station, field, ends, lambda, lambda + fraction * correction(mDegreeCount + 1), _
+    If TraceYieldCrossing(station, field, ends, Lambda, Lambda + fraction * correction(mDegreeCount + 1), _
             tolerance, absoluteTolerance, relativeTolerance, True, result, trialLambda, newProjection, iterationLimit) Then
         Dim load(1 To COMPONENT_COUNT) As Double, coordinate As Double, trialTolerance As Double
         For i = 1 To mGaugeStart - 1: coordinate = coordinate + newProjection(i) * result(i): Next i
@@ -2189,13 +2294,13 @@ Private Function RecoverYieldStep(ByRef field() As Double, ByVal lambda As Doubl
             If EquilibriumNorm(load, result) <= trialTolerance And GaugesVerified(trialTolerance) Then
                 mRecoveredProjection = newProjection: mRecoveredControlReady = True
                 mCandidate = result
-                mConsistentControl = (station.PrincipalIndex = 0)
+                mConsistentControl = (station.principalIndex = 0)
                 PublishCandidate trialLambda
-                If station.PrincipalIndex = 0 Then
-                    mMeta.DiagnosticDetails = mMeta.DiagnosticDetails & "; равновесие восстановлено после смены ветви бетона"
+                If station.principalIndex = 0 Then
+                    mMeta.diagnosticDetails = mMeta.diagnosticDetails & "; равновесие восстановлено после смены ветви бетона"
                 Else
-                    mMeta.DiagnosticDetails = mMeta.DiagnosticDetails & "; равновесие восстановлено у знаковой границы ASD; точка: " & _
-                        CStr(station.Point) & "; станция: " & CStr(station.Side) & "; главное напряжение: " & CStr(station.PrincipalIndex)
+                    mMeta.diagnosticDetails = mMeta.diagnosticDetails & "; равновесие восстановлено у знаковой границы ASD; точка: " & _
+                        CStr(station.point) & "; станция: " & CStr(station.side) & "; главное напряжение: " & CStr(station.principalIndex)
                 End If
                 RecoverYieldStep = True
                 Exit Function
@@ -2209,7 +2314,7 @@ Restore:
     If errorNumber <> 0 Then Err.Raise errorNumber, errorSource, errorText
     Exit Function
 Failed:
-    errorNumber = Err.Number: errorSource = Err.Source: errorText = Err.Description
+    errorNumber = Err.number: errorSource = Err.source: errorText = Err.description
     Resume Restore
 End Function
 
@@ -2257,7 +2362,7 @@ Private Function ReadYieldCrossing(ByVal point As Long, ByVal side As Long, ByRe
         If leftSteps > 1 Or rightSteps > 1 Or leftPlastic = rightPlastic Then Exit Function
         If leftPlastic <> (leftF > 0#) Or rightPlastic <> (rightF > 0#) Then Exit Function
     End If
-    station.Point = point: station.Side = side: station.PrincipalIndex = principalIndex
+    station.point = point: station.side = side: station.principalIndex = principalIndex
     station.FromValue = leftF: station.ToValue = rightF
     ReadYieldCrossing = True
 End Function
@@ -2265,11 +2370,11 @@ End Function
 ' Читает координату и производную именно выбранной материальной границы без изменения принятой истории.
 Private Function ReadTransitionValue(ByRef station As TYieldStation, ByRef strain() As Double, ByRef value As Double, _
         ByRef gradient() As Double, Optional ByVal needGradient As Boolean = True) As Boolean
-    Dim response As CCoupledReinforcedResponse: Set response = YieldResponse(station.Side)
-    If station.PrincipalIndex > 0 Then
-        ReadTransitionValue = response.TryReadPrincipalBoundary(station.Point, strain, station.PrincipalIndex, value, gradient, needGradient)
+    Dim response As CCoupledReinforcedResponse: Set response = YieldResponse(station.side)
+    If station.principalIndex > 0 Then
+        ReadTransitionValue = response.TryReadPrincipalBoundary(station.point, strain, station.principalIndex, value, gradient, needGradient)
     Else
-        ReadTransitionValue = response.TryReadTrialYield(station.Point, strain, value, gradient, needGradient)
+        ReadTransitionValue = response.TryReadTrialYield(station.point, strain, value, gradient, needGradient)
     End If
 End Function
 
@@ -2294,11 +2399,11 @@ End Sub
 ' Делит фактический отрезок до заданной материальной координаты, лежащей между концами.
 Private Function LocateYieldCoordinate(ByRef station As TYieldStation, ByRef field() As Double, _
         ByRef ends() As Double, ByVal target As Double, ByRef fraction As Double) As Boolean
-    Dim response As CCoupledReinforcedResponse: Set response = YieldResponse(station.Side)
+    Dim response As CCoupledReinforcedResponse: Set response = YieldResponse(station.side)
     Dim leftStrain(1 To COMPONENT_COUNT) As Double, rightStrain(1 To COMPONENT_COUNT) As Double
     Dim strain(1 To COMPONENT_COUNT) As Double, unused(1 To COMPONENT_COUNT) As Double
-    YieldStrain station.Point, station.Side, field, leftStrain
-    YieldStrain station.Point, station.Side, ends, rightStrain
+    YieldStrain station.point, station.side, field, leftStrain
+    YieldStrain station.point, station.side, ends, rightStrain
     Dim low As Double, high As Double, value As Double, j As Long, i As Long
     high = 1#
     For j = 1 To 40
@@ -2318,19 +2423,19 @@ End Function
 Private Function TraceYieldCrossing(ByRef station As TYieldStation, ByRef field() As Double, ByRef ends() As Double, _
         ByVal fromLambda As Double, ByVal toLambda As Double, ByVal tolerance As Double, _
         ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, ByVal allowSuccessor As Boolean, _
-        ByRef result() As Double, ByRef lambda As Double, ByRef projection() As Double, _
+        ByRef result() As Double, ByRef Lambda As Double, ByRef projection() As Double, _
         Optional ByVal iterationLimit As Long = 0) As Boolean
     Dim target As Double, fraction As Double, trial As Long, i As Long, anchor() As Double
     target = Sgn(station.FromValue) * GeomMin(0.125 * tolerance, _
         0.25 * GeomMin(Abs(station.FromValue), Abs(station.ToValue)))
-    If station.PrincipalIndex > 0 Then target = -target ' Повтор принятого состояния перед нулём не заменяет переход на соседнюю спектральную ветвь.
+    If station.principalIndex > 0 Then target = -target ' Повтор принятого состояния перед нулём не заменяет переход на соседнюю спектральную ветвь.
     ReDim anchor(1 To mDegreeCount)
     For trial = 1 To 2
         If iterationLimit > 0 And mIterations >= iterationLimit Then Exit Function
         If LocateYieldCoordinate(station, field, ends, target, fraction) Then
             For i = 1 To mDegreeCount: anchor(i) = field(i) + fraction * (ends(i) - field(i)): Next i
             If FollowYieldCoordinate(station, anchor, fromLambda + fraction * (toLambda - fromLambda), _
-                    target, absoluteTolerance, relativeTolerance, allowSuccessor, result, lambda, projection, iterationLimit) Then
+                    target, absoluteTolerance, relativeTolerance, allowSuccessor, result, Lambda, projection, iterationLimit) Then
                 TraceYieldCrossing = True
                 Exit Function
             End If
@@ -2343,7 +2448,7 @@ End Function
 ' части одной факторизации задают поправку и направление её точного удержания.
 ' Следующая станция допускается по фактической ошибке текущего шага.
 Private Function FollowYieldCoordinate(ByRef station As TYieldStation, ByRef startField() As Double, _
-        ByVal lambda As Double, ByVal target As Double, ByVal absoluteTolerance As Double, _
+        ByVal Lambda As Double, ByVal target As Double, ByVal absoluteTolerance As Double, _
         ByVal relativeTolerance As Double, ByVal allowSuccessor As Boolean, _
         ByRef result() As Double, ByRef resultLambda As Double, ByRef projection() As Double, _
         Optional ByVal iterationLimit As Long = 0) As Boolean
@@ -2360,17 +2465,17 @@ Private Function FollowYieldCoordinate(ByRef station As TYieldStation, ByRef sta
             If mIterations >= iterationLimit Then Exit Function
             mIterations = mIterations + 1 ' Направляющая итерация расходует общий остаток, даже при отказе.
         End If
-        SetControlledLoad lambda, load
-        If Not Evaluate(field, True, recordTrial:=False, consistentBranch:=(station.PrincipalIndex = 0)) Then Exit Function
+        SetControlledLoad Lambda, load
+        If Not Evaluate(field, True, recordTrial:=False, consistentBranch:=(station.principalIndex = 0)) Then Exit Function
         baseNorm = EquilibriumNorm(load, field)
         row = LargestEquilibriumResidualRow(): baseRow = mResidual(row)
         If Not YieldDirections(station, field, target, value, eventRow, correction, nullDirection) Then Exit Function
         baseNorm = GeomMax(baseNorm, Abs(value - target))
-        YieldStrain station.Point, station.Side, nullDirection, strainRate
+        YieldStrain station.point, station.side, nullDirection, strainRate
         fraction = 1#: accepted = False
         For damping = 0 To YIELD_DAMPING_STEPS
             If ProjectYieldTrial(station, target, field, correction, nullDirection, strainRate, fraction, trial, beta) Then
-                trialLambda = lambda + fraction * correction(mDegreeCount + 1) + beta * nullDirection(mDegreeCount + 1)
+                trialLambda = Lambda + fraction * correction(mDegreeCount + 1) + beta * nullDirection(mDegreeCount + 1)
                 SetControlledLoad trialLambda, load
                 If Evaluate(trial, False, recordTrial:=False) Then
                     norm = EquilibriumNorm(load, trial)
@@ -2387,11 +2492,11 @@ Private Function FollowYieldCoordinate(ByRef station As TYieldStation, ByRef sta
                     End If
                     If accepted Then Exit For
                     If allowSuccessor And Not previousTrySuccessor And damping = 0 Then
-                        expected = -mDirectionEquations(row) * (trialLambda - lambda)
+                        expected = -mDirectionEquations(row) * (trialLambda - Lambda)
                         For i = 1 To mDegreeCount: expected = expected + mMatrix(i, row) * (trial(i) - field(i)): Next i
                         If FindYieldDeparture(station, field, trial, row, mResidual(row) - baseRow - expected, nextStation) Then
                             previousTrySuccessor = True
-                            If TraceYieldCrossing(nextStation, field, trial, lambda, trialLambda, trialTolerance, _
+                            If TraceYieldCrossing(nextStation, field, trial, Lambda, trialLambda, trialTolerance, _
                                     absoluteTolerance, relativeTolerance, False, result, resultLambda, projection, iterationLimit) Then
                                 FollowYieldCoordinate = True
                                 Exit Function
@@ -2404,7 +2509,7 @@ Private Function FollowYieldCoordinate(ByRef station As TYieldStation, ByRef sta
             fraction = fraction * 0.5
         Next damping
         If Not accepted Then Exit Function
-        field = trial: lambda = trialLambda
+        field = trial: Lambda = trialLambda
         If iterationLimit = 0 Then mIterations = mIterations + 1
     Next iteration
 End Function
@@ -2413,17 +2518,20 @@ End Function
 ' Четыре уравнения однозначности и столбец нагрузки сохраняются.
 Private Function YieldDirections(ByRef station As TYieldStation, ByRef field() As Double, ByVal target As Double, _
         ByRef value As Double, ByRef eventRow() As Double, ByRef correction() As Double, ByRef nullDirection() As Double) As Boolean
-    Dim response As CCoupledReinforcedResponse: Set response = YieldResponse(station.Side)
+    Dim response As CCoupledReinforcedResponse: Set response = YieldResponse(station.side)
     Dim strain(1 To COMPONENT_COUNT) As Double, gradient(1 To COMPONENT_COUNT) As Double
-    YieldStrain station.Point, station.Side, field, strain
-    If Not ReadTransitionValue(station, strain, value, gradient) Then Exit Function
+    YieldStrain station.point, station.side, field, strain
+    If Not ReadTransitionValue(station, strain, value, gradient) Then
+        RecordPrincipalDirectionFailure station, field, "Не определён градиент выбранного главного напряжения"
+        Exit Function
+    End If
     Dim size As Long, i As Long, j As Long, basis() As Double, augmented() As Double
     size = mDegreeCount + 1
     BuildControlledMatrix augmented, size
     ReDim basis(1 To mDegreeCount), correction(1 To size), nullDirection(1 To size), eventRow(1 To size)
     For i = 1 To mGaugeStart - 1
         basis(i) = 1#
-        YieldStrain station.Point, station.Side, basis, strain
+        YieldStrain station.point, station.side, basis, strain
         For j = 1 To COMPONENT_COUNT: eventRow(i) = eventRow(i) + gradient(j) * strain(j): Next j
         basis(i) = 0#
         augmented(i, size) = eventRow(i)
@@ -2431,9 +2539,30 @@ Private Function YieldDirections(ByRef station As TYieldStation, ByRef field() A
     For i = 1 To mDegreeCount: correction(i) = -mResidual(i): Next i
     correction(size) = target - value
     nullDirection(size) = 1#
-    If Not mSystem.Solve(augmented, correction, size) Then Exit Function
+    If Not mSystem.Solve(augmented, correction, size) Then
+        RecordPrincipalDirectionFailure station, field, "Не решается расширенная линейная система; код " & CStr(mSystem.failureCode) & "; ведущий элемент " & CStr(mSystem.MinimumPivot)
+        Exit Function
+    End If
     YieldDirections = mSystem.SolveFactored(nullDirection)
+    If Not YieldDirections Then RecordPrincipalDirectionFailure station, field, "Не решается направление по факторам расширенной системы; код " & CStr(mSystem.failureCode)
 End Function
+' Сохраняет причину отказа спектрального направления без изменения материала и численных решений.
+' Три значения читаются от той же принятой истории без записи проб; сообщение ограничено последним отказом ASD.
+Private Sub RecordPrincipalDirectionFailure(ByRef station As TYieldStation, ByRef field() As Double, ByVal reason As String)
+    If station.principalIndex = 0 Then Exit Sub
+    Dim strain(1 To COMPONENT_COUNT) As Double, gradient(1 To COMPONENT_COUNT) As Double
+    Dim candidate As TYieldStation, principal As Long, value As Double, values As String
+    candidate = station
+    YieldStrain station.point, station.side, field, strain
+    For principal = 1 To 3
+        candidate.principalIndex = principal
+        If ReadTransitionValue(candidate, strain, value, gradient, False) Then values = values & "; s" & CStr(principal) & "=" & CStr(value)
+    Next principal
+    mMaterialEventDetails = "ASD: " & reason & "; точка " & CStr(station.point) & "; станция " & CStr(station.side) & _
+        "; главный индекс " & CStr(station.principalIndex) & values
+End Sub
+
+
 
 ' Удерживает фактическую материальную координату на каждой доле поправки. Скалярная
 ' доводка вдоль нулевого направления сохраняет линейные силовые строки.
@@ -2441,13 +2570,13 @@ Private Function ProjectYieldTrial(ByRef station As TYieldStation, ByVal target 
         ByRef correction() As Double, ByRef nullDirection() As Double, ByRef strainRate() As Double, _
         ByVal fraction As Double, ByRef trial() As Double, ByRef beta As Double) As Boolean
     Const MAX_NULL_SHIFT As Double = 0.002 ' МПа по координате Ftrial, а не масштаб нагрузки.
-    Dim response As CCoupledReinforcedResponse: Set response = YieldResponse(station.Side)
+    Dim response As CCoupledReinforcedResponse: Set response = YieldResponse(station.side)
     Dim strain(1 To COMPONENT_COUNT) As Double, gradient(1 To COMPONENT_COUNT) As Double
     Dim i As Long, iteration As Long, slope As Double, value As Double
     beta = 0#
     For iteration = 1 To 7
         For i = 1 To mDegreeCount: trial(i) = field(i) + fraction * correction(i) + beta * nullDirection(i): Next i
-        YieldStrain station.Point, station.Side, trial, strain
+        YieldStrain station.point, station.side, trial, strain
         If Not ReadTransitionValue(station, strain, value, gradient) Then Exit Function
         If Abs(value - target) <= YIELD_ROOT_TOLERANCE Then
             ProjectYieldTrial = True
@@ -2464,17 +2593,17 @@ End Function
 ' Выбирает станцию, на которой фактический переход объясняет рост
 ' определяющего уравнения. Станции без пересечения не меняют координату.
 Private Function FindYieldDeparture(ByRef held As TYieldStation, ByRef field() As Double, ByRef trial() As Double, _
-        ByVal row As Long, ByVal mismatch As Double, ByRef selected As TYieldStation) As Boolean
-    If mismatch = 0# Then Exit Function
+        ByVal row As Long, ByVal Mismatch As Double, ByRef selected As TYieldStation) As Boolean
+    If Mismatch = 0# Then Exit Function
     Dim point As Long, side As Long, principalIndex As Long, crossing As TYieldStation
     Dim departure As Double, largest As Double
     For point = 1 To mPointCount
         For side = -1 To 1
             For principalIndex = 0 To 3
-                If point <> held.Point Or side <> held.Side Or principalIndex <> held.PrincipalIndex Then
+                If point <> held.point Or side <> held.side Or principalIndex <> held.principalIndex Then
                     If ReadYieldCrossing(point, side, field, trial, crossing, principalIndex) Then
                         If YieldPointDeviation(crossing, field, trial, row, departure) Then
-                            If Sgn(departure) = Sgn(mismatch) And Abs(departure) > largest Then
+                            If Sgn(departure) = Sgn(Mismatch) And Abs(departure) > largest Then
                                 largest = Abs(departure): selected = crossing
                                 FindYieldDeparture = True
                             End If
@@ -2490,57 +2619,71 @@ End Function
 ' сборка. Для стержня используется уже собранный отклик стали и бетона.
 Private Function YieldPointDeviation(ByRef station As TYieldStation, ByRef field() As Double, _
         ByRef trial() As Double, ByVal row As Long, ByRef departure As Double) As Boolean
-    Dim response As ICoupledPointResponse: Set response = YieldResponse(station.Side)
+    Dim response As ICoupledPointResponse: Set response = YieldResponse(station.side)
     Dim beforeStrain(1 To COMPONENT_COUNT) As Double, afterStrain(1 To COMPONENT_COUNT) As Double
     Dim beforeStress(1 To COMPONENT_COUNT) As Double, afterStress(1 To COMPONENT_COUNT) As Double
     Dim tangent(1 To COMPONENT_COUNT, 1 To COMPONENT_COUNT) As Double
-    YieldStrain station.Point, station.Side, field, beforeStrain
-    YieldStrain station.Point, station.Side, trial, afterStrain
-    If response.EvaluatePoint(station.Point, beforeStrain, beforeStress, tangent, ctmFullBranchConsistent, False) <> sfcNone Then Exit Function
-    If response.EvaluatePoint(station.Point, afterStrain, afterStress, tangent, ctmStressOnly, False) <> sfcNone Then Exit Function
+    YieldStrain station.point, station.side, field, beforeStrain
+    YieldStrain station.point, station.side, trial, afterStrain
+    If response.EvaluatePoint(station.point, beforeStrain, beforeStress, tangent, ctmFullBranchConsistent, False) <> sfcNone Then Exit Function
+    If response.EvaluatePoint(station.point, afterStrain, afterStress, tangent, ctmStressOnly, False) <> sfcNone Then Exit Function
     Dim center(1 To COMPONENT_COUNT) As Double, gradient(1 To COMPONENT_COUNT) As Double
     Dim resultants(1 To COMPONENT_COUNT) As Double, residual() As Double, unused() As Double
     Dim j As Long, i As Long, value As Double
     For i = 1 To COMPONENT_COUNT
         value = afterStress(i) - beforeStress(i)
         For j = 1 To COMPONENT_COUNT: value = value - tangent(i, j) * (afterStrain(j) - beforeStrain(j)): Next j
-        If station.Side = 0 Then center(i) = value Else gradient(i) = station.Side * value / (2# * SPATIAL_HALF_STEP)
+        If station.side = 0 Then center(i) = value Else gradient(i) = station.side * value / (2# * SPATIAL_HALF_STEP)
     Next i
     ReDim residual(1 To mDegreeCount)
-    mSection.AddSpatialPointEquilibrium station.Point, center, mTangent, gradient, mGradientTangent, _
+    mSection.AddSpatialPointEquilibrium station.point, center, mTangent, gradient, mGradientTangent, _
         mSlopeTangent, residual, unused, False, resultants
     departure = residual(row)
     YieldPointDeviation = True
 End Function
 
 ' Публикует только пробное поле, чья невязка проверена по всей системе.
-Private Sub PublishCandidate(ByVal lambda As Double)
-    mTrialLambda = lambda
+Private Sub PublishCandidate(ByVal Lambda As Double)
+    mTrialLambda = Lambda
     mCandidateReady = True
     mMeta.SetResult rsSuccess, rcNone, rkDirectState
-    mMeta.DiagnosticDetails = DiagnosticSummary()
+    mMeta.diagnosticDetails = DiagnosticSummary()
 End Sub
 
 ' Обновляет шесть внешних усилий и их заранее нормированные уравнения.
-Private Sub SetControlledLoad(ByVal lambda As Double, ByRef load() As Double)
-    mCurrentControlLambda = lambda
+Private Sub SetControlledLoad(ByVal Lambda As Double, ByRef load() As Double)
+    mCurrentControlLambda = Lambda
     Dim i As Long
     For i = 1 To COMPONENT_COUNT
-        load(i) = mBaseLoad(i) + lambda * mLoadDirection(i)
+        load(i) = mBaseLoad(i) + Lambda * mLoadDirection(i)
     Next i
     For i = 1 To mDegreeCount
-        mExternal(i) = mBaseEquations(i) + lambda * mDirectionEquations(i)
+        mExternal(i) = mBaseEquations(i) + Lambda * mDirectionEquations(i)
     Next i
 End Sub
 
 ' Решает поправку Ньютона. При управлении деформацией добавляет столбец
 ' производной нагрузки по lambda и строку выбранной меры деформации.
 Private Function SolveCorrection(ByRef field() As Double, ByRef correction() As Double) As Boolean
+    Dim started As Double: started = Timer
+    On Error GoTo Failed
+    SolveCorrection = SolveCorrectionCore(field, correction)
+    mTestProfileSolveCorrectionSeconds = mTestProfileSolveCorrectionSeconds + PerformanceElapsedSeconds(started)
+    Exit Function
+Failed:
+    Dim number As Long, origin As String, reason As String
+    number = Err.number: origin = Err.source: reason = Err.description
+    mTestProfileSolveCorrectionSeconds = mTestProfileSolveCorrectionSeconds + PerformanceElapsedSeconds(started)
+    Err.Raise number, origin, reason
+End Function
+
+' Решает линейную поправку текущего равновесия без изменения принятой материальной истории.
+Private Function SolveCorrectionCore(ByRef field() As Double, ByRef correction() As Double) As Boolean
     Dim i As Long
     If Not mControlActive Then
         correction = mResidual
         For i = 1 To mDegreeCount: correction(i) = -correction(i): Next i
-        SolveCorrection = mSystem.Solve(mMatrix, correction, mDegreeCount)
+        SolveCorrectionCore = mSystem.Solve(mMatrix, correction, mDegreeCount)
         Exit Function
     End If
 
@@ -2550,7 +2693,7 @@ Private Function SolveCorrection(ByRef field() As Double, ByRef correction() As 
     BuildControlledMatrix augmented, size
     For i = 1 To mDegreeCount: correction(i) = -mResidual(i): Next i
     correction(size) = -ControlResidual(field)
-    SolveCorrection = mSystem.Solve(augmented, correction, size)
+    SolveCorrectionCore = mSystem.Solve(augmented, correction, size)
 End Function
 
 ' Пересматривает ветви стали без изменения принятой истории и базовой матрицы.
@@ -2569,7 +2712,7 @@ End Sub
 ' Завершает близкую к равновесию пространственную пробу при том же
 ' управлении. Малая поправка нужна там, где демпфирование Ньютона
 ' не уменьшает действительный остаток после возврата материалов.
-Private Function TrySmallStrainEquilibrium(ByRef field() As Double, ByVal lambda As Double, _
+Private Function TrySmallStrainEquilibrium(ByRef field() As Double, ByVal Lambda As Double, _
         ByRef load() As Double, ByVal norm As Double, ByVal tolerance As Double, _
         ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, _
         ByRef trialLambda As Double) As Boolean
@@ -2578,7 +2721,7 @@ Private Function TrySmallStrainEquilibrium(ByRef field() As Double, ByVal lambda
     Dim optimizer As New CCoupledStepOptimizer, i As Long, row As Long, fraction As Double, radius As Double
     Dim trialTolerance As Double
     On Error GoTo UnavailableCorrection
-    SetControlledLoad lambda, load
+    SetControlledLoad Lambda, load
     If Not Evaluate(field, True, recordTrial:=False, refinedBranch:=True) Then Exit Function
     If Not BuildSmallStrainSystem(field, load, tolerance, force, forceResidual, equality, equalityResidual, scales) Then Exit Function
     mSection.CopySpatialStrainCoefficients SPATIAL_HALF_STEP, strain
@@ -2600,7 +2743,7 @@ Private Function TrySmallStrainEquilibrium(ByRef field() As Double, ByVal lambda
         For i = 1 To mDegreeCount
             trial(i) = field(i) + fraction * correction(i)
         Next i
-        trialLambda = lambda + fraction * correction(mDegreeCount + 1)
+        trialLambda = Lambda + fraction * correction(mDegreeCount + 1)
         SetControlledLoad trialLambda, load
         trialTolerance = EquilibriumTolerance(absoluteTolerance, relativeTolerance)
         If Evaluate(trial, False, recordTrial:=False) Then
@@ -2623,7 +2766,7 @@ Private Function TrySmallStrainEquilibrium(ByRef field() As Double, ByVal lambda
     Exit Function
 
 UnavailableCorrection:
-    If Err.Number <> 6 And Err.Number <> 7 And Err.Number <> 11 Then Err.Raise Err.Number, Err.Source, Err.Description
+    If Err.number <> 6 And Err.number <> 7 And Err.number <> 11 Then Err.Raise Err.number, Err.source, Err.description
 End Function
 
 ' Приводит касательную и правую часть к общей шкале координат.
@@ -2729,13 +2872,28 @@ End Sub
 ' Ошибка повторной сборки исключает принятие пробы.
 Friend Function TrialLambdaUncertainty(ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, _
         ByRef uncertainty As Double) As Boolean
+    Dim started As Double: started = Timer
+    On Error GoTo Failed
+    TrialLambdaUncertainty = TrialLambdaUncertaintyCore(absoluteTolerance, relativeTolerance, uncertainty)
+    mTestProfileTrialLambdaUncertaintySeconds = mTestProfileTrialLambdaUncertaintySeconds + PerformanceElapsedSeconds(started)
+    Exit Function
+Failed:
+    Dim number As Long, origin As String, reason As String
+    number = Err.number: origin = Err.source: reason = Err.description
+    mTestProfileTrialLambdaUncertaintySeconds = mTestProfileTrialLambdaUncertaintySeconds + PerformanceElapsedSeconds(started)
+    Err.Raise number, origin, reason
+End Function
+
+' Оценивает чувствительность множителя к невязке сопряжённой управляемой системы.
+Private Function TrialLambdaUncertaintyCore(ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, _
+        ByRef uncertainty As Double) As Boolean
     RequireCandidate
     If Not mControlActive Then Exit Function
     If Not Evaluate(mCandidate, True, True, recordTrial:=Not mUseSpatialHistory, _
             consistentBranch:=mConsistentControl, refinedBranch:=(mEnvelopeControl Or mRefinedControlTangent)) Then
         If mEnvelopeControl Then
-            TrialLambdaUncertainty = TryEnvelopeDifferenceUncertainty(absoluteTolerance, relativeTolerance, uncertainty)
-            If TrialLambdaUncertainty Then Exit Function
+            TrialLambdaUncertaintyCore = TryEnvelopeDifferenceUncertainty(absoluteTolerance, relativeTolerance, uncertainty)
+            If TrialLambdaUncertaintyCore Then Exit Function
         End If
         mCandidateReady = False
         Exit Function
@@ -2756,7 +2914,7 @@ Friend Function TrialLambdaUncertainty(ByVal absoluteTolerance As Double, ByVal 
     weights(size) = 1#
     Dim adjoint As New CCoupledLinearSystem
     If Not adjoint.Solve(matrix, weights, size) Then
-        If mEnvelopeControl Then TrialLambdaUncertainty = TryEnvelopeDifferenceUncertainty(absoluteTolerance, relativeTolerance, uncertainty)
+        If mEnvelopeControl Then TrialLambdaUncertaintyCore = TryEnvelopeDifferenceUncertainty(absoluteTolerance, relativeTolerance, uncertainty)
         Exit Function
     End If
     Dim norm As Double, residual As Double
@@ -2775,8 +2933,8 @@ Friend Function TrialLambdaUncertainty(ByVal absoluteTolerance As Double, ByVal 
     If residual > norm Then norm = residual
     uncertainty = 0#
     For i = 1 To size: uncertainty = uncertainty + Abs(weights(i)): Next i
-    uncertainty = uncertainty * norm + 2E-12 * (1# + Abs(mTrialLambda))
-    TrialLambdaUncertainty = True
+    uncertainty = uncertainty * norm + 0.000000000002 * (1# + Abs(mTrialLambda))
+    TrialLambdaUncertaintyCore = True
 End Function
 
 ' Оценивает ту же погрешность через разности полной системы H, когда локальная касательная или её сопряжённое решение недоступны.
@@ -2813,16 +2971,16 @@ Private Function TryEnvelopeDifferenceUncertainty(ByVal absoluteTolerance As Dou
     If Not adjoint.Solve(matrix, weights, size) Then GoTo Finished
     uncertainty = 0#
     For i = 1 To size: uncertainty = uncertainty + Abs(weights(i)): Next i
-    uncertainty = uncertainty * tolerance + 2E-12 * (1# + Abs(mTrialLambda))
+    uncertainty = uncertainty * tolerance + 0.000000000002 * (1# + Abs(mTrialLambda))
     mEnvelopeDetails = mEnvelopeDetails & "; погрешность lambda по полной разностной касательной"
-    mMeta.DiagnosticDetails = DiagnosticSummary() & " | Материальное продолжение" & mEnvelopeDetails
+    mMeta.diagnosticDetails = DiagnosticSummary() & " | Материальное продолжение" & mEnvelopeDetails
     TryEnvelopeDifferenceUncertainty = True
 Finished:
     mHybridActive = False
     Exit Function
 Failed:
     Dim number As Long, source As String, reason As String
-    number = Err.Number: source = Err.Source: reason = Err.Description
+    number = Err.number: source = Err.source: reason = Err.description
     mHybridActive = False
     If number <> 6 And number <> 11 Then Err.Raise number, source, reason
 End Function
@@ -2844,24 +3002,25 @@ Friend Sub AcceptStep()
     RequireCandidate
     Dim keepTransition As Boolean
     If mPrincipalIncomingCandidate Then
-        If Not mPrincipalTransition Is Nothing Then keepTransition = mPrincipalTransition.MatchesOrigin(mAcceptedRevision, mAccepted)
+        If Not mPrincipalTransition Is Nothing Then keepTransition = mPrincipalTransition.matchesOrigin(mAcceptedRevision, mAccepted)
     End If
     Dim completed As CCoupledPrincipalTransition
     If mPrincipalOutgoingCandidate Then
         If Not mPrincipalTransition Is Nothing Then
-            If mPrincipalTransition.MatchesIncoming(mAcceptedRevision, mAccepted) Then Set completed = mPrincipalTransition
+            If mPrincipalTransition.matchesIncoming(mAcceptedRevision, mAccepted) Then Set completed = mPrincipalTransition
         End If
     End If
     Dim acceptedField() As Double: acceptedField = mCandidate
     PrepareAcceptedEnvelopeSegment
     AcceptMaterialTrials
     mAccepted = acceptedField
+    RememberAcceptedHistory acceptedField
     mAcceptedRevision = mAcceptedRevision + 1
     mCandidateReady = False
     mHasRejectedDirection = False: Erase mRejectedDirection
     mHasTransitionSegment = False: mPrincipalIncomingCandidate = False
     If keepTransition Then
-        If Not mPrincipalTransition.MatchesIncoming(mAcceptedRevision, mAccepted) Then Set mPrincipalTransition = Nothing
+        If Not mPrincipalTransition.matchesIncoming(mAcceptedRevision, mAccepted) Then Set mPrincipalTransition = Nothing
     Else
         Set mPrincipalTransition = Nothing
     End If
@@ -2874,12 +3033,12 @@ Friend Sub DiscardStep()
     mPrincipalIncomingCandidate = False
     mPrincipalOutgoingCandidate = False
     If Not mPrincipalTransition Is Nothing Then
-        If Not mPrincipalTransition.MatchesIncoming(mAcceptedRevision, mAccepted) Then Set mPrincipalTransition = Nothing
+        If Not mPrincipalTransition.matchesIncoming(mAcceptedRevision, mAccepted) Then Set mPrincipalTransition = Nothing
     End If
 End Sub
 
 ' Передаёт независимые копии равновесного пробного поля и шести интегралов напряжений.
-Friend Sub CopyTrial(ByRef field() As Double, ByRef resultants() As Double)
+Friend Sub copyTrial(ByRef field() As Double, ByRef resultants() As Double)
     RequireCandidate
     field = mCandidate
     resultants = mTrialResultants
@@ -2892,8 +3051,8 @@ End Sub
 
 ' Возвращает ревизию принятого состояния; пробные вычисления её не изменяют.
 ' Восстановление истории создаёт новые ревизии, даже если итоговые координаты совпали.
-Friend Property Get AcceptedRevision() As Long
-    AcceptedRevision = mAcceptedRevision
+Friend Property Get acceptedRevision() As Long
+    acceptedRevision = mAcceptedRevision
 End Property
 
 ' Возвращает число поправок последней пробы; адаптация следующего численного шага не изменяет критерии её приёмки.
@@ -2905,8 +3064,23 @@ End Property
 ' и история вычисляются по той же последовательности без поиска НДС.
 ' Вызывающий передаёт поля этой секции с начала той же траектории.
 Friend Function ReplayAcceptedFields(ByVal history As Collection, ByVal lastField As Long) As Boolean
+    Dim started As Double: started = Timer
+    On Error GoTo Failed
+    ReplayAcceptedFields = ReplayAcceptedFieldsCore(history, lastField)
+    mTestProfileReplayAcceptedFieldsSeconds = mTestProfileReplayAcceptedFieldsSeconds + PerformanceElapsedSeconds(started)
+    mTestProfileReplays = mTestProfileReplays + 1
+    Exit Function
+Failed:
+    Dim number As Long, origin As String, reason As String
+    number = Err.number: origin = Err.source: reason = Err.description
+    mTestProfileReplayAcceptedFieldsSeconds = mTestProfileReplayAcceptedFieldsSeconds + PerformanceElapsedSeconds(started)
+    Err.Raise number, origin, reason
+End Function
+
+' Восстанавливает материальную историю по принятому префиксу полей с проверкой каждой ступени.
+Private Function ReplayAcceptedFieldsCore(ByVal history As Collection, ByVal lastField As Long) As Boolean
     If history Is Nothing Then Err.Raise 5, "CCoupledNewtonSolver", "Для восстановления не сохранена история полей."
-    If lastField < 0 Or lastField > history.Count Then _
+    If lastField < 0 Or lastField > history.count Then _
         Err.Raise 5, "CCoupledNewtonSolver", "Точка восстановления вне сохранённой истории полей."
     ResetHistory
     Dim index As Long, point As Long, field() As Double, failedSide As Long
@@ -2922,9 +3096,10 @@ Friend Function ReplayAcceptedFields(ByVal history As Collection, ByVal lastFiel
         PrepareAcceptedEnvelopeSegment
         AcceptMaterialTrials
         mAccepted = field
+        RememberAcceptedHistory field
         mAcceptedRevision = mAcceptedRevision + 1
     Next index
-    ReplayAcceptedFields = True
+    ReplayAcceptedFieldsCore = True
 End Function
 
 ' Продвигает материальные буферы после успешной пробы всех точек.
@@ -2939,7 +3114,7 @@ End Sub
 
 ' Возвращает независимый статус последнего шага.
 Friend Property Get ResultMeta() As CResultMeta
-    Set ResultMeta = mMeta.Clone
+    Set ResultMeta = mMeta.clone
 End Property
 
 ' Считает отклик всех точек от фиксированной принятой истории.
@@ -2948,9 +3123,38 @@ End Property
 Private Function Evaluate(ByRef field() As Double, ByVal withMatrix As Boolean, _
         Optional ByVal useGradientTangent As Boolean = False, Optional ByVal recordTrial As Boolean = True, _
         Optional ByVal consistentBranch As Boolean = False, Optional ByVal refinedBranch As Boolean = False) As Boolean
+    Dim started As Double: started = Timer
+    On Error GoTo Failed
+    Evaluate = EvaluateCore(field, withMatrix, useGradientTangent, recordTrial, consistentBranch, refinedBranch)
+    If withMatrix Then
+        mTestProfileMatrixSeconds = mTestProfileMatrixSeconds + PerformanceElapsedSeconds(started)
+        mTestProfileMatrices = mTestProfileMatrices + 1
+    Else
+        mTestProfileResidualSeconds = mTestProfileResidualSeconds + PerformanceElapsedSeconds(started)
+        mTestProfileResiduals = mTestProfileResiduals + 1
+    End If
+    Exit Function
+Failed:
+    Dim number As Long, origin As String, reason As String
+    number = Err.number: origin = Err.source: reason = Err.description
+    If withMatrix Then
+        mTestProfileMatrixSeconds = mTestProfileMatrixSeconds + PerformanceElapsedSeconds(started)
+        mTestProfileMatrices = mTestProfileMatrices + 1
+    Else
+        mTestProfileResidualSeconds = mTestProfileResidualSeconds + PerformanceElapsedSeconds(started)
+        mTestProfileResiduals = mTestProfileResiduals + 1
+    End If
+    Err.Raise number, origin, reason
+End Function
+
+' Собирает невязку, шесть усилий и запрошенную касательную при неизменной принятой истории.
+Private Function EvaluateCore(ByRef field() As Double, ByVal withMatrix As Boolean, _
+        Optional ByVal useGradientTangent As Boolean = False, Optional ByVal recordTrial As Boolean = True, _
+        Optional ByVal consistentBranch As Boolean = False, Optional ByVal refinedBranch As Boolean = False) As Boolean
     mEvaluations = mEvaluations + 1
     mSection.StartEquations field, mExternal, mResidual, mMatrix, withMatrix
-    Dim point As Long, useAxialGradient As Boolean, tangentMode As ECoupledTangentMode
+    Dim point As Long, useAxialGradient As Boolean, tangentMode As ECoupledTangentMode, responseMode As ECoupledTangentMode
+    Dim pointX As Double, pointY As Double, pointArea As Double
     If Not mUseSpatialHistory Then useAxialGradient = mSection.HasAxialGradient(field)
     tangentMode = ctmFull
     If withMatrix And consistentBranch Then tangentMode = ctmFullBranchConsistent
@@ -2965,12 +3169,16 @@ Private Function Evaluate(ByRef field() As Double, ByVal withMatrix As Boolean, 
     For point = 1 To mPointCount
         mMaterialPoint = point
         mSection.PointStrain point, field, mPointStrain
-        If useGradientTangent Then TakeGradientProbes point, field, differenceScale, plusOk, minusOk
-        mFailureCode = EvaluatePointResponses(point, field, tangentMode, recordTrial, failedSide)
+        mSection.point point, pointX, pointY, pointArea
+        responseMode = tangentMode
+        If pointArea = 0# Then responseMode = ctmStressOnly ' Граничная история проверяет материал без вклада в силовые уравнения.
+        If useGradientTangent And pointArea <> 0# Then TakeGradientProbes point, field, differenceScale, plusOk, minusOk
+        mFailureCode = EvaluatePointResponses(point, field, responseMode, recordTrial, failedSide)
         If mFailureCode <> sfcNone Then
             mMaterialFailures = mMaterialFailures + 1: mLastFailedPoint = point: mLastFailedSide = failedSide
             Exit Function
         End If
+        If pointArea <> 0# Then
         If mUseSpatialHistory Then
             BuildSpatialGradient withMatrix
             mSection.AddSpatialPointEquilibrium point, mStress, mTangent, mSpatialGradient, mGradientTangent, _
@@ -2991,9 +3199,10 @@ Private Function Evaluate(ByRef field() As Double, ByVal withMatrix As Boolean, 
                 AddGradientDerivative point, differenceScale, plusOk, minusOk
             End If
         End If
+        End If
     Next point
     mMaterialPoint = 0
-    Evaluate = True
+    EvaluateCore = True
 End Function
 
 ' Получает центральный отклик и отклики продольных точек при необходимости.
@@ -3002,6 +3211,9 @@ End Function
 Private Function EvaluatePointResponses(ByVal point As Long, ByRef field() As Double, _
         ByVal tangentMode As ECoupledTangentMode, ByVal recordTrial As Boolean, _
         ByRef failedSide As Long) As ESolverFailureCode
+    If point Mod 32 = 1 Then
+        If Not mWallBudget Is Nothing Then mWallBudget.RequireAvailable
+    End If
     failedSide = 0
     EvaluatePointResponses = mResponse.EvaluatePoint(point, mPointStrain, mStress, mTangent, tangentMode, recordTrial)
     If EvaluatePointResponses <> sfcNone Or Not mUseSpatialHistory Then Exit Function
@@ -3152,7 +3364,7 @@ End Function
 Friend Function VerifyDirectSteelTrial(ByRef load() As Double, ByVal reinforcement As CCoupledReinforcedResponse, _
         ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, ByVal maxIterations As Long, _
         ByRef details As String, ByRef unresolved As ECoupledSteelUncertainty) As Boolean
-    Const CHECK_TOLERANCE As Double = 1E-12 ' МПа или относительный масштаб повторной проверки равновесия.
+    Const CHECK_TOLERANCE As Double = 0.00001 ' МПа или относительный масштаб повторной проверки равновесия.
     RequireCandidate
     unresolved = csuNone: details = vbNullString
     If mControlActive Then Err.Raise 5, , "Проверка стали требует силовой пробы."
@@ -3178,7 +3390,7 @@ Friend Function VerifyDirectSteelTrial(ByRef load() As Double, ByVal reinforceme
     strictRelative = GeomMin(relativeTolerance, CHECK_TOLERANCE)
     If Not TryStep(load(1), load(2), load(3), load(4), load(5), load(6), strictAbsolute, strictRelative, maxIterations, seed) Then
         If mMeta.InternalStatus <> rsNumericalFailure Then Exit Function
-        details = "Уточнение стороны предела: " & mMeta.ResultComment
+        details = "Уточнение стороны предела: " & mMeta.resultComment
         VerifyDirectSteelTrial = RestoreDirectForceField(original, load, absoluteTolerance, relativeTolerance)
         Exit Function
     End If
@@ -3348,11 +3560,11 @@ Private Sub RequireCandidate()
 End Sub
 
 ' Формирует общий статус численного отказа, сохраняя диагностический контекст.
-Private Sub RecordFailure(ByVal code As ESolverFailureCode, ByVal reason As String)
-    mMeta.SetSolverFailure code, rkDirectState, reason, (mEvaluations > 0)
-    mMeta.DiagnosticDetails = DiagnosticSummary()
+Private Sub RecordFailure(ByVal Code As ESolverFailureCode, ByVal reason As String)
+    mMeta.SetSolverFailure Code, rkDirectState, reason, (mEvaluations > 0)
+    mMeta.diagnosticDetails = DiagnosticSummary()
     If Len(mSameControlInitialFailure) > 0 Then _
-        mMeta.DiagnosticDetails = mMeta.DiagnosticDetails & " | До восстанавливающей пробы: " & mSameControlInitialFailure
+        mMeta.diagnosticDetails = mMeta.diagnosticDetails & " | До восстанавливающей пробы: " & mSameControlInitialFailure
 End Sub
 
 ' Возвращает параметры последней итерации, необходимые для проверки отказа.
@@ -3363,7 +3575,7 @@ Private Function DiagnosticSummary() As String
     If mMaterialFailures > 0 Then DiagnosticSummary = DiagnosticSummary & "; отказов материала: " & CStr(mMaterialFailures) & _
         "; последняя точка отказа: " & CStr(mLastFailedPoint)
     If mLastFailedSide <> 0 Then DiagnosticSummary = DiagnosticSummary & _
-        "; продольное положение последней точки отказа: " & Format$(mLastFailedSide * SPATIAL_HALF_STEP, "+0.000;-0.000") & " z/L"
+        "; продольное положение последней точки отказа: " & format$(mLastFailedSide * SPATIAL_HALF_STEP, "+0.000;-0.000") & " z/L"
     If mGradientBuilds > 0 Then DiagnosticSummary = DiagnosticSummary & "; уточнений касательной: " & CStr(mGradientBuilds)
     If mSameControlRecoveryTried Then DiagnosticSummary = DiagnosticSummary & "; проверен переход для исходной меры"
     If mLocalGradientBuilds > 0 Then DiagnosticSummary = DiagnosticSummary & _
@@ -3395,14 +3607,14 @@ Friend Function TryPreparePrincipalTransition(ByRef baseLoad() As Double, ByRef 
     If Not SelectPrincipalTransitionStation(previous, station, _
             PrincipalCandidateTolerance(currentLambda, absoluteTolerance, relativeTolerance)) Then Exit Function
     Dim strain(1 To COMPONENT_COUNT) As Double, unused(1 To COMPONENT_COUNT) As Double, value As Double
-    YieldStrain station.Point, station.Side, mAccepted, strain
+    YieldStrain station.point, station.side, mAccepted, strain
     If Not ReadTransitionValue(station, strain, value, unused, False) Then Exit Function
     If value = 0# Or Sgn(value) <> Sgn(station.FromValue) Then Exit Function
     Dim reference As Double: reference = SpatialFieldDistance(previous, mAccepted)
     If reference <= 0# Then Exit Function
     Dim originalMeta As CResultMeta, originalProjection() As Double, originalTarget As Double, originalLambda As Double
     Dim originalDirection() As Double, hadDirection As Boolean, segmentFrom() As Double, segmentTo() As Double
-    Set originalMeta = mMeta.Clone
+    Set originalMeta = mMeta.clone
     originalProjection = mControlProjection: originalTarget = mTargetControl: originalLambda = mCurrentControlLambda
     hadDirection = mHasRejectedDirection
     If hadDirection Then originalDirection = mRejectedDirection
@@ -3413,7 +3625,7 @@ Friend Function TryPreparePrincipalTransition(ByRef baseLoad() As Double, ByRef 
     mControlActive = False: mArcLoadProjection = 0#: mConsistentControl = False
     Dim load(1 To COMPONENT_COUNT) As Double, gap As Double, tolerance As Double, radius As Double
     SetControlledLoad currentLambda, load
-    If station.PrincipalIndex = 0 Then
+    If station.principalIndex = 0 Then
         gap = 3# * EquilibriumTolerance(absoluteTolerance, relativeTolerance) ' Материальное приращение отличимо от силового допуска; два размера проверяются независимо.
         tolerance = GeomMin(YIELD_EVENT_TOLERANCE, 0.125 * gap)
     Else
@@ -3425,33 +3637,35 @@ Friend Function TryPreparePrincipalTransition(ByRef baseLoad() As Double, ByRef 
     Dim face() As Double, incoming() As Double, faceLambda As Double
     On Error GoTo Failed
     Dim faceSeed() As Double: faceSeed = mAccepted
-    If station.PrincipalIndex = 0 Then
+    If station.principalIndex = 0 Then
         If Not YieldEventPrediction(previous, station, faceSeed) Then GoTo Unsuccessful
     End If
     If Not FollowPrincipalCoordinate(station, faceSeed, currentLambda, 0#, tolerance, maxIterations, _
-            mAccepted, radius, face, faceLambda, projection) Then GoTo Unsuccessful
+            mAccepted, radius, face, faceLambda, projection, absoluteTolerance, relativeTolerance) Then GoTo Unsuccessful
     If Not PrincipalSteelWithinLimits(face) Then GoTo Unsuccessful
     Dim advance As Double, oldIncrement As Double
     If Not SpatialIncrementAdvances(previous, mAccepted, face, advance, oldIncrement) Then GoTo Unsuccessful
-    If station.PrincipalIndex = 0 Then
+    If station.principalIndex = 0 Then
         incoming = face: trialLambda = faceLambda ' Начало пластичности принимается до решения исходящей ветви с новой историей.
     Else
         If Not FollowPrincipalCoordinate(station, face, faceLambda, Sgn(value) * gap, tolerance, maxIterations, _
-                mAccepted, radius, incoming, trialLambda, projection) Then GoTo Unsuccessful
+                mAccepted, radius, incoming, trialLambda, projection, absoluteTolerance, relativeTolerance) Then GoTo Unsuccessful
     End If
     If Not SpatialIncrementAdvances(previous, mAccepted, incoming, advance, oldIncrement) Then GoTo Unsuccessful
     Dim designVerified As Boolean
     If Not VerifyPrincipalDesignLoad(station, mAccepted, currentLambda, incoming, trialLambda, radius, _
             absoluteTolerance, relativeTolerance, maxIterations, designVerified) Then GoTo Unsuccessful
     Dim prepared As New CCoupledPrincipalTransition
-    prepared.Initialize mAcceptedRevision, station.Point, station.Side, station.PrincipalIndex, Sgn(value), gap, _
+    prepared.Initialize mAcceptedRevision, station.point, station.side, station.principalIndex, Sgn(value), gap, _
         reference, faceLambda, trialLambda, mAccepted, face, incoming
-    If Not PublishPrincipalCandidate(incoming, trialLambda, projection, tolerance) Then GoTo Unsuccessful
+    Dim publishTolerance As Double: publishTolerance = tolerance
+    If station.principalIndex > 0 Then publishTolerance = PrincipalCandidateTolerance(trialLambda, absoluteTolerance, relativeTolerance)
+    If Not PublishPrincipalCandidate(incoming, trialLambda, projection, publishTolerance) Then GoTo Unsuccessful
     Set mPrincipalTransition = prepared: Set transition = prepared
     mPrincipalBaseLoad = baseLoad: mPrincipalLoadDirection = direction
     mPrincipalIncomingCandidate = True: mPrincipalDesignVerified = designVerified
-    mMeta.DiagnosticDetails = mMeta.DiagnosticDetails & "; подтверждено входящее материальное событие; точка: " & _
-        CStr(station.Point) & "; станция: " & CStr(station.Side) & "; координата (0 — CDP, 1..3 — ASD): " & CStr(station.PrincipalIndex)
+    mMeta.diagnosticDetails = mMeta.diagnosticDetails & "; подтверждено входящее материальное событие; точка: " & _
+        CStr(station.point) & "; станция: " & CStr(station.side) & "; координата (0 — CDP, 1..3 — ASD): " & CStr(station.principalIndex)
     TryPreparePrincipalTransition = True
     Exit Function
 Unsuccessful:
@@ -3463,11 +3677,11 @@ Unsuccessful:
     mTransitionFrom = segmentFrom: mTransitionTo = segmentTo: mTransitionRevision = mAcceptedRevision
     mHasTransitionSegment = True: Set mPrincipalTransition = Nothing: mPrincipalIncomingCandidate = False
     Set mMeta = originalMeta
-    mMeta.DiagnosticDetails = "Не подтверждено входящее равновесие материального события; " & failureDetails & _
-        " | Исходная проба: " & originalMeta.DiagnosticDetails
+    mMeta.diagnosticDetails = "Не подтверждено входящее равновесие материального события; " & failureDetails & _
+        " | Исходная проба: " & originalMeta.diagnosticDetails
     Exit Function
 Failed:
-    If Err.Number <> 6 And Err.Number <> 11 Then Err.Raise Err.Number, Err.Source, Err.Description
+    If Err.number <> 6 And Err.number <> 11 Then Err.Raise Err.number, Err.source, Err.description
     Resume Unsuccessful
 End Function
 
@@ -3480,42 +3694,42 @@ Friend Function TryCompletePrincipalTransition(ByVal transition As CCoupledPrinc
         Optional ByVal absoluteTolerance As Double = 0.0000005, Optional ByVal relativeTolerance As Double = 0.0000005) As Boolean
     If transition Is Nothing Or mPrincipalTransition Is Nothing Then Exit Function
     If Not (transition Is mPrincipalTransition) Then Exit Function
-    If Not transition.MatchesIncoming(mAcceptedRevision, mAccepted) Or maxIterations < 2 Then Exit Function
+    If Not transition.matchesIncoming(mAcceptedRevision, mAccepted) Or maxIterations < 2 Then Exit Function
     If Not SamePrincipalLoadPath(baseLoad, direction, mPrincipalBaseLoad, mPrincipalLoadDirection) Then Exit Function
     Dim incoming() As Double, incomingLambda As Double
     transition.CopyIncoming incoming, incomingLambda
     If currentLambda <> incomingLambda Then Exit Function
     Dim station As TYieldStation
-    station.Point = transition.Point: station.Side = transition.Side: station.PrincipalIndex = transition.PrincipalIndex
+    station.point = transition.point: station.side = transition.side: station.principalIndex = transition.principalIndex
     ConfigureControlledLoad baseLoad, direction
     ResetSolveState
     mControlActive = False: mArcLoadProjection = 0#: mConsistentControl = False
     Dim tolerance As Double, radius As Double, face() As Double, faceLambda As Double, outgoing() As Double
     tolerance = GeomMin(PRINCIPAL_EVENT_TOLERANCE, 0.125 * transition.PrincipalGap)
-    If station.PrincipalIndex = 0 Then tolerance = GeomMin(tolerance, YIELD_EVENT_TOLERANCE)
-    radius = PRINCIPAL_EVENT_RADIUS * transition.ReferenceIncrement
-    If station.PrincipalIndex = 0 Then radius = YIELD_EVENT_RADIUS * transition.ReferenceIncrement
+    If station.principalIndex = 0 Then tolerance = GeomMin(tolerance, YIELD_EVENT_TOLERANCE)
+    radius = PRINCIPAL_EVENT_RADIUS * transition.referenceIncrement
+    If station.principalIndex = 0 Then radius = YIELD_EVENT_RADIUS * transition.referenceIncrement
     On Error GoTo Failed
     If Not FollowPrincipalCoordinate(station, mAccepted, currentLambda, 0#, tolerance, maxIterations, _
-            mAccepted, radius, face, faceLambda, projection) Then GoTo Unsuccessful
+            mAccepted, radius, face, faceLambda, projection, absoluteTolerance, relativeTolerance) Then GoTo Unsuccessful
     If Not PrincipalSteelWithinLimits(face) Then GoTo Unsuccessful
     Dim originalFace() As Double, originalLambda As Double
     transition.CopyFace originalFace, originalLambda
     If SpatialFieldDistance(originalFace, face) > radius Then GoTo Unsuccessful
     Dim outgoingSeed() As Double, origin() As Double, seedDegree As Long
     outgoingSeed = face
-    If station.PrincipalIndex = 0 Then
+    If station.principalIndex = 0 Then
         transition.CopyOrigin origin
         For seedDegree = 1 To mGaugeStart - 1: outgoingSeed(seedDegree) = face(seedDegree) + face(seedDegree) - origin(seedDegree): Next seedDegree
     End If
-    If Not FollowPrincipalCoordinate(station, outgoingSeed, faceLambda, -transition.IncomingSign * transition.PrincipalGap, _
-            tolerance, maxIterations, mAccepted, radius, outgoing, trialLambda, projection) Then GoTo Unsuccessful
-    If station.PrincipalIndex = 0 Then
+    If Not FollowPrincipalCoordinate(station, outgoingSeed, faceLambda, -transition.incomingSign * transition.PrincipalGap, _
+            tolerance, maxIterations, mAccepted, radius, outgoing, trialLambda, projection, absoluteTolerance, relativeTolerance) Then GoTo Unsuccessful
+    If station.principalIndex = 0 Then
         Dim halfField() As Double, halfLambda As Double, halfSeed() As Double, doubled() As Double, stepLength As Double, i As Long
         halfSeed = face
         For i = 1 To mDegreeCount: halfSeed(i) = 0.5 * (face(i) + outgoing(i)): Next i ' Прогноз половинного шага отдельно подтверждается нелинейными уравнениями от той же истории.
-        If Not FollowPrincipalCoordinate(station, halfSeed, 0.5 * (faceLambda + trialLambda), -0.5 * transition.IncomingSign * transition.PrincipalGap, _
-                tolerance, maxIterations, mAccepted, radius, halfField, halfLambda, projection) Then GoTo Unsuccessful
+        If Not FollowPrincipalCoordinate(station, halfSeed, 0.5 * (faceLambda + trialLambda), -0.5 * transition.incomingSign * transition.PrincipalGap, _
+                tolerance, maxIterations, mAccepted, radius, halfField, halfLambda, projection, absoluteTolerance, relativeTolerance) Then GoTo Unsuccessful
         stepLength = SpatialFieldDistance(face, outgoing)
         If stepLength <= 0# Then GoTo Unsuccessful
         doubled = halfField
@@ -3529,8 +3743,8 @@ Friend Function TryCompletePrincipalTransition(ByVal transition As CCoupledPrinc
         If repeatRequired Then
             Dim confirmed() As Double, confirmedLambda As Double, predictedLambda As Double
             predictedLambda = 2# * halfLambda - faceLambda ' Половинное равновесие задаёт прогноз того же полного материального уровня.
-            If Not FollowPrincipalCoordinate(station, doubled, predictedLambda, -transition.IncomingSign * transition.PrincipalGap, _
-                    tolerance, maxIterations, mAccepted, radius, confirmed, confirmedLambda, projection) Then GoTo Unsuccessful
+            If Not FollowPrincipalCoordinate(station, doubled, predictedLambda, -transition.incomingSign * transition.PrincipalGap, _
+                    tolerance, maxIterations, mAccepted, radius, confirmed, confirmedLambda, projection, absoluteTolerance, relativeTolerance) Then GoTo Unsuccessful
             If SpatialFieldDistance(confirmed, outgoing) > YIELD_EVENT_HALF_ERROR * stepLength Then GoTo Unsuccessful
             If Abs(trialLambda - faceLambda) > 0.000000000001 * (1# + Abs(faceLambda)) Then
                 If Abs(confirmedLambda - trialLambda) > YIELD_EVENT_HALF_ERROR * Abs(trialLambda - faceLambda) Then GoTo Unsuccessful
@@ -3541,10 +3755,12 @@ Friend Function TryCompletePrincipalTransition(ByVal transition As CCoupledPrinc
     Dim designVerified As Boolean
     If Not VerifyPrincipalDesignLoad(station, mAccepted, currentLambda, outgoing, trialLambda, radius, _
             absoluteTolerance, relativeTolerance, maxIterations, designVerified) Then GoTo Unsuccessful
-    If Not PublishPrincipalCandidate(outgoing, trialLambda, projection, tolerance) Then GoTo Unsuccessful
+    Dim publishTolerance As Double: publishTolerance = tolerance
+    If station.principalIndex > 0 Then publishTolerance = PrincipalCandidateTolerance(trialLambda, absoluteTolerance, relativeTolerance)
+    If Not PublishPrincipalCandidate(outgoing, trialLambda, projection, publishTolerance) Then GoTo Unsuccessful
     mPrincipalDesignVerified = designVerified: mPrincipalOutgoingCandidate = True
-    mMeta.DiagnosticDetails = mMeta.DiagnosticDetails & "; подтверждена исходящая сторона материального события; точка: " & _
-        CStr(station.Point) & "; станция: " & CStr(station.Side) & "; координата (0 — CDP, 1..3 — ASD): " & CStr(station.PrincipalIndex)
+    mMeta.diagnosticDetails = mMeta.diagnosticDetails & "; подтверждена исходящая сторона материального события; точка: " & _
+        CStr(station.point) & "; станция: " & CStr(station.side) & "; координата (0 — CDP, 1..3 — ASD): " & CStr(station.principalIndex)
     TryCompletePrincipalTransition = True
     Exit Function
 Unsuccessful:
@@ -3552,7 +3768,7 @@ Unsuccessful:
     RecordFailure sfcNumericalFailure, "Не подтверждено локальное равновесие исходящей стороны материального перехода."
     Exit Function
 Failed:
-    If Err.Number <> 6 And Err.Number <> 11 Then Err.Raise Err.Number, Err.Source, Err.Description
+    If Err.number <> 6 And Err.number <> 11 Then Err.Raise Err.number, Err.source, Err.description
     Resume Unsuccessful
 End Function
 
@@ -3581,9 +3797,9 @@ Private Function VerifyPrincipalDesignLoad(ByRef station As TYieldStation, ByRef
     Dim effort As TSolveEffort: ReadSolveEffort effort
     Dim strain(1 To COMPONENT_COUNT) As Double, unused(1 To COMPONENT_COUNT) As Double
     Dim firstValue As Double, lastValue As Double, value As Double, field() As Double, actual() As Double
-    YieldStrain station.Point, station.Side, first, strain
+    YieldStrain station.point, station.side, first, strain
     If Not ReadTransitionValue(station, strain, firstValue, unused, False) Then Exit Function
-    YieldStrain station.Point, station.Side, last, strain
+    YieldStrain station.point, station.side, last, strain
     If Not ReadTransitionValue(station, strain, lastValue, unused, False) Then Exit Function
     Dim load(1 To COMPONENT_COUNT) As Double, i As Long, predicted() As Double, initial As Variant, ratio As Double
     predicted = first
@@ -3592,8 +3808,8 @@ Private Function VerifyPrincipalDesignLoad(ByRef station As TYieldStation, ByRef
     For i = 1 To COMPONENT_COUNT: load(i) = mBaseLoad(i) + mLoadDirection(i): Next i
     initial = predicted
     If TryStep(load(1), load(2), load(3), load(4), load(5), load(6), absoluteTolerance, relativeTolerance, remaining, initialField:=initial) Then
-        CopyTrial field, actual
-        YieldStrain station.Point, station.Side, field, strain
+        copyTrial field, actual
+        YieldStrain station.point, station.side, field, strain
         If ReadTransitionValue(station, strain, value, unused, False) Then
             verified = (value >= GeomMin(firstValue, lastValue) - YIELD_ROOT_TOLERANCE And _
                 value <= GeomMax(firstValue, lastValue) + YIELD_ROOT_TOLERANCE And SpatialFieldDistance(first, field) <= radius)
@@ -3609,13 +3825,15 @@ Private Function VerifyPrincipalDesignLoad(ByRef station As TYieldStation, ByRef
 End Function
 
 ' Решает G=0 при заданной материальной координате в общем бюджете итераций.
-' ASD использует расширенный Ньютон, CDP — имеющееся нелинейное исключение координаты с полной разностной касательной.
+' ASD использует расширенный Ньютон с резервом нелинейного исключения; CDP использует это исключение непосредственно.
+' Силы и связи ASD проверяются по допускам равновесия; координата события имеет отдельную точность.
 ' Читающие пробы и поиск доли не принимают историю; радиус исключает скачок к удалённому равновесию.
 Private Function FollowPrincipalCoordinate(ByRef station As TYieldStation, ByRef initial() As Double, _
         ByVal initialLambda As Double, ByVal target As Double, ByVal tolerance As Double, ByVal maxIterations As Long, _
         ByRef anchor() As Double, ByVal radius As Double, ByRef result() As Double, _
-        ByRef resultLambda As Double, ByRef projection() As Double) As Boolean
-    If station.PrincipalIndex = 0 Then
+        ByRef resultLambda As Double, ByRef projection() As Double, _
+        Optional ByVal forceAbsoluteTolerance As Double = 0#, Optional ByVal forceRelativeTolerance As Double = 0#) As Boolean
+    If station.principalIndex = 0 Then
         FollowPrincipalCoordinate = FollowYieldEventCoordinate(station, initial, initialLambda, target, tolerance, _
             maxIterations, anchor, radius, result, resultLambda, projection)
         Exit Function
@@ -3624,6 +3842,8 @@ Private Function FollowPrincipalCoordinate(ByRef station As TYieldStation, ByRef
     Dim load(1 To COMPONENT_COUNT) As Double, strain(1 To COMPONENT_COUNT) As Double, gradient(1 To COMPONENT_COUNT) As Double
     Dim value As Double, baseNorm As Double, trialNorm As Double, fraction As Double, trialLambda As Double
     Dim damping As Long, i As Long, accepted As Boolean
+    Dim forceTolerance As Double, trialForceTolerance As Double, forceNorm As Double, baseMerit As Double, trialMerit As Double
+    Dim positiveTrials As Long, insideTrials As Long, minimumDistance As Double, probeDistance As Double, eventError As Double
     field = initial: resultLambda = initialLambda
     Do While mIterations < maxIterations
         mIterations = mIterations + 1
@@ -3631,8 +3851,14 @@ Private Function FollowPrincipalCoordinate(ByRef station As TYieldStation, ByRef
         If Not Evaluate(field, True, recordTrial:=False) Then Exit Function
         If Not YieldDirections(station, field, target, value, eventRow, correction, nullDirection) Then Exit Function
         mMinimumPivot = mSystem.MinimumPivot
-        baseNorm = GeomMax(EquilibriumNorm(load, field), Abs(value - target))
-        If baseNorm <= tolerance And GaugesVerified(tolerance) Then
+        forceTolerance = tolerance
+        If forceAbsoluteTolerance > 0# Or forceRelativeTolerance > 0# Then _
+            forceTolerance = EquilibriumTolerance(forceAbsoluteTolerance, forceRelativeTolerance)
+        forceNorm = EquilibriumNorm(load, field): eventError = Abs(value - target)
+        baseNorm = GeomMax(forceNorm, eventError)
+        baseMerit = GeomMax(forceNorm / forceTolerance, eventError / tolerance) ' Обе части сравниваются со своими назначенными точностями.
+        TestRememberPrincipalEvent station, field, anchor, 0, target, resultLambda, value, tolerance, forceTolerance, forceNorm, radius
+        If baseMerit <= 1# And GaugesVerified(forceTolerance) Then
             If SpatialFieldDistance(anchor, field) > radius Or resultLambda <= 0# Then Exit Function
             ReDim projection(1 To mDegreeCount)
             For i = 1 To mGaugeStart - 1: projection(i) = eventRow(i) / mReferenceModulus: Next i
@@ -3640,18 +3866,28 @@ Private Function FollowPrincipalCoordinate(ByRef station As TYieldStation, ByRef
             Exit Function
         End If
         fraction = 1#: accepted = False
+        positiveTrials = 0: insideTrials = 0: minimumDistance = 1E+300: eventError = Abs(value - target)
         For damping = 0 To 16
             trial = field
             For i = 1 To mDegreeCount: trial(i) = field(i) + fraction * correction(i): Next i
             trialLambda = resultLambda + fraction * correction(mDegreeCount + 1)
-            If trialLambda > 0# And SpatialFieldDistance(anchor, trial) <= radius Then
+            probeDistance = SpatialFieldDistance(anchor, trial)
+            If trialLambda > 0# Then positiveTrials = positiveTrials + 1
+            If probeDistance <= radius Then insideTrials = insideTrials + 1
+            minimumDistance = GeomMin(minimumDistance, probeDistance)
+            If trialLambda > 0# And probeDistance <= radius Then
                 SetControlledLoad trialLambda, load
                 If Evaluate(trial, False, recordTrial:=False) Then
-                    YieldStrain station.Point, station.Side, trial, strain
+                    YieldStrain station.point, station.side, trial, strain
                     If ReadTransitionValue(station, strain, value, gradient, False) Then
-                        trialNorm = GeomMax(EquilibriumNorm(load, trial), Abs(value - target))
-                        If GaugesVerified(tolerance) Then
-                            accepted = (trialNorm <= tolerance Or trialNorm < baseNorm * (1# - MIN_PROGRESS * fraction))
+                        trialForceTolerance = tolerance
+                        If forceAbsoluteTolerance > 0# Or forceRelativeTolerance > 0# Then _
+                            trialForceTolerance = EquilibriumTolerance(forceAbsoluteTolerance, forceRelativeTolerance)
+                        forceNorm = EquilibriumNorm(load, trial)
+                        trialNorm = GeomMax(forceNorm, Abs(value - target))
+                        trialMerit = GeomMax(forceNorm / trialForceTolerance, Abs(value - target) / tolerance)
+                        If GaugesVerified(trialForceTolerance) Then
+                            accepted = (trialMerit <= 1# Or trialMerit < baseMerit * (1# - MIN_PROGRESS * fraction))
                             If accepted Then Exit For
                         End If
                     End If
@@ -3659,7 +3895,38 @@ Private Function FollowPrincipalCoordinate(ByRef station As TYieldStation, ByRef
             End If
             fraction = fraction * 0.5
         Next damping
-        If Not accepted Then Exit Function
+        If accepted And trialMerit > 1# And fraction < MIN_FRACTION Then
+            If trialMerit >= baseMerit * (1# - MIN_PROGRESS) And maxIterations - mIterations >= 2 Then _
+                accepted = False ' Микрошаг без минимального относительного снижения передаётся резерву в остатке общего бюджета.
+        End If
+        If Not accepted Then
+            If station.principalIndex > 0 Then mMaterialEventDetails = "ASD: демпфирование события; точка " & CStr(station.point) & _
+                "; станция " & CStr(station.side) & "; главный индекс " & CStr(station.principalIndex) & _
+                "; исходная норма, МПа " & CStr(baseNorm) & "; ошибка координаты, МПа " & CStr(eventError) & _
+                "; силовой допуск, МПа " & CStr(forceTolerance) & "; допуск события, МПа " & CStr(tolerance) & _
+                "; радиус " & CStr(radius) & "; ближайшая проба " & CStr(minimumDistance) & _
+                "; положительных lambda " & CStr(positiveTrials) & "; внутри радиуса " & CStr(insideTrials) & _
+                "; поправка lambda " & CStr(correction(mDegreeCount + 1))
+            If maxIterations - mIterations >= 2 Then
+                If FollowYieldEventCoordinate(station, field, resultLambda, target, forceTolerance, maxIterations, _
+                        anchor, radius, result, resultLambda, projection) Then
+                    SetControlledLoad resultLambda, load
+                    If Evaluate(result, False, recordTrial:=False) Then
+                        YieldStrain station.point, station.side, result, strain
+                        If ReadTransitionValue(station, strain, value, gradient, False) Then
+                            trialForceTolerance = tolerance
+                            If forceAbsoluteTolerance > 0# Or forceRelativeTolerance > 0# Then _
+                                trialForceTolerance = EquilibriumTolerance(forceAbsoluteTolerance, forceRelativeTolerance)
+                            If Abs(value - target) <= tolerance And EquilibriumNorm(load, result) <= trialForceTolerance And _
+                                    GaugesVerified(trialForceTolerance) And resultLambda > 0# Then
+                                FollowPrincipalCoordinate = (SpatialFieldDistance(anchor, result) <= radius)
+                            End If
+                        End If
+                    End If
+                End If
+            End If
+            Exit Function
+        End If
         field = trial: resultLambda = trialLambda
     Loop
 End Function
@@ -3672,15 +3939,15 @@ Private Function PrincipalSteelWithinLimits(ByRef field() As Double) As Boolean
 End Function
 
 ' Заполняет все пробные материальные буферы подтверждённого поля и возвращает обычный контракт кандидата.
-Private Function PublishPrincipalCandidate(ByRef field() As Double, ByVal lambda As Double, _
+Private Function PublishPrincipalCandidate(ByRef field() As Double, ByVal Lambda As Double, _
         ByRef projection() As Double, ByVal tolerance As Double) As Boolean
     mControlProjection = projection: mTargetControl = 0#: mControlActive = True
     Dim i As Long, load(1 To COMPONENT_COUNT) As Double
     For i = 1 To mGaugeStart - 1: mTargetControl = mTargetControl + projection(i) * field(i): Next i
-    SetControlledLoad lambda, load
+    SetControlledLoad Lambda, load
     If Not Evaluate(field, False) Then Exit Function
     If EquilibriumNorm(load, field) > tolerance Or Not GaugesVerified(tolerance) Then Exit Function
-    mCandidate = field: PublishCandidate lambda
+    mCandidate = field: PublishCandidate Lambda
     PublishPrincipalCandidate = True
 End Function
 
@@ -3714,8 +3981,12 @@ Private Function SelectPrincipalTransitionStation(ByRef previous() As Double, By
         SelectPrincipalTransitionStation = SelectYieldEventStation(previous, station)
         Exit Function
     End If
-    If FirstYieldCrossing(mAccepted, mTransitionFrom, station) Then SelectPrincipalTransitionStation = True: Exit Function
-    If FirstYieldCrossing(mAccepted, mTransitionTo, station) Then SelectPrincipalTransitionStation = True: Exit Function
+    If FirstYieldCrossing(mAccepted, mTransitionFrom, station) Then
+        If PrincipalStationApproachesSecant(previous, station) Then SelectPrincipalTransitionStation = True: Exit Function
+    End If
+    If FirstYieldCrossing(mAccepted, mTransitionTo, station) Then
+        If PrincipalStationApproachesSecant(previous, station) Then SelectPrincipalTransitionStation = True: Exit Function
+    End If
     Dim movement() As Double, point As Long, side As Long, principal As Long, i As Long
     ReDim movement(1 To mDegreeCount)
     For i = 1 To mGaugeStart - 1: movement(i) = mAccepted(i) - previous(i): Next i
@@ -3727,7 +3998,7 @@ Private Function SelectPrincipalTransitionStation(ByRef previous() As Double, By
             YieldStrain point, side, mAccepted, strain
             YieldStrain point, side, movement, rateStrain
             For principal = 1 To 3
-                candidate.Point = point: candidate.Side = side: candidate.PrincipalIndex = principal
+                candidate.point = point: candidate.side = side: candidate.principalIndex = principal
                 If ReadTransitionValue(candidate, strain, value, gradient) Then
                     rate = 0#
                     For i = 1 To COMPONENT_COUNT: rate = rate + gradient(i) * rateStrain(i): Next i
@@ -3746,11 +4017,11 @@ Private Function SelectPrincipalTransitionStation(ByRef previous() As Double, By
 End Function
 
 ' Определяет масштаб выбора границы от принятого множителя и исходной траектории без изменения внешних уравнений пробы.
-Private Function PrincipalCandidateTolerance(ByVal lambda As Double, ByVal absoluteTolerance As Double, _
+Private Function PrincipalCandidateTolerance(ByVal Lambda As Double, ByVal absoluteTolerance As Double, _
         ByVal relativeTolerance As Double) As Double
     Dim loadScale As Double, value As Double, i As Long
     For i = 1 To mGaugeStart - 1
-        value = Abs(mBaseEquations(i) + lambda * mDirectionEquations(i))
+        value = Abs(mBaseEquations(i) + Lambda * mDirectionEquations(i))
         If value > loadScale Then loadScale = value
     Next i
     PrincipalCandidateTolerance = absoluteTolerance + relativeTolerance * loadScale
@@ -3769,7 +4040,7 @@ Private Function NearestPrincipalStation(ByRef previous() As Double, ByRef stati
         For side = -1 To 1
             YieldStrain point, side, mAccepted, strain
             For principal = 1 To 3
-                candidate.Point = point: candidate.Side = side: candidate.PrincipalIndex = principal
+                candidate.point = point: candidate.side = side: candidate.principalIndex = principal
                 If ReadTransitionValue(candidate, strain, value, gradient) Then
                     If Abs(value) > 16# * YIELD_ROOT_TOLERANCE And Abs(value) < nearest Then
                         candidate.FromValue = value: candidate.ToValue = -value
@@ -3781,22 +4052,27 @@ Private Function NearestPrincipalStation(ByRef previous() As Double, ByRef stati
     Next point
 End Function
 
-' Находит касательную исходящей ветви после принятия её истории; знак задаёт дальнейшее удаление от выбранной границы.
+' Находит касательную исходящей ASD-ветви с отдельной точностью события и необязательными исходными силовыми допусками.
+' Нулевые силовые аргументы сохраняют фиксированный строгий допуск; ориентацию задаёт механическое приращение от исходного поля перехода.
+' Знак изменения одной главной координаты материала не задаёт направление всей механической ветви.
 ' Разрешение одноразового перехода нельзя переносить на другую ревизию или на другой экземпляр контекста.
-Friend Function TryPrincipalDepartureControl(ByVal transition As CCoupledPrincipalTransition, ByVal lambda As Double, _
+Friend Function TryPrincipalDepartureControl(ByVal transition As CCoupledPrincipalTransition, ByVal Lambda As Double, _
         ByRef movement() As Double, ByRef lambdaDirection As Double, ByRef projection() As Double, _
         ByRef coordinate As Double, Optional ByRef linearizationField As Variant, _
-        Optional ByRef linearizationLambda As Double = 0#, Optional ByVal maxIterations As Long = 32) As Boolean
+        Optional ByRef linearizationLambda As Double = 0#, Optional ByVal maxIterations As Long = 32, _
+        Optional ByVal forceAbsoluteTolerance As Double = 0#, Optional ByVal forceRelativeTolerance As Double = 0#) As Boolean
+    If forceAbsoluteTolerance < 0# Or forceRelativeTolerance < 0# Then _
+        Err.Raise 5, "CCoupledNewtonSolver", "Допуски силового равновесия выхода должны быть неотрицательными."
     If transition Is Nothing Or mPrincipalDeparture Is Nothing Then Exit Function
-    If Not (transition Is mPrincipalDeparture) Or mDepartureRevision <> mAcceptedRevision Or lambda <> mTrialLambda Then Exit Function
-    If transition.PrincipalIndex = 0 Then
-        TryPrincipalDepartureControl = TryYieldEventDeparture(transition, lambda, movement, lambdaDirection, projection, _
+    If Not (transition Is mPrincipalDeparture) Or mDepartureRevision <> mAcceptedRevision Or Lambda <> mTrialLambda Then Exit Function
+    If transition.principalIndex = 0 Then
+        TryPrincipalDepartureControl = TryYieldEventDeparture(transition, Lambda, movement, lambdaDirection, projection, _
             coordinate, linearizationField, linearizationLambda, maxIterations)
         Exit Function
     End If
     Dim station As TYieldStation, strain(1 To COMPONENT_COUNT) As Double, gradient(1 To COMPONENT_COUNT) As Double
-    station.Point = transition.Point: station.Side = transition.Side: station.PrincipalIndex = transition.PrincipalIndex
-    YieldStrain station.Point, station.Side, mAccepted, strain
+    station.point = transition.point: station.side = transition.side: station.principalIndex = transition.principalIndex
+    YieldStrain station.point, station.side, mAccepted, strain
     Dim value As Double
     If Not ReadTransitionValue(station, strain, value, gradient, False) Then Exit Function
     Dim load(1 To COMPONENT_COUNT) As Double, wasControlled As Boolean
@@ -3806,23 +4082,35 @@ Friend Function TryPrincipalDepartureControl(ByVal transition As CCoupledPrincip
     Dim probe() As Double, probeLambda As Double, target As Double
     Dim departureGap As Double
     departureGap = GeomMax(transition.PrincipalGap, mReferenceModulus * (2# ^ (-26))) ' sqrt машинного epsilon отделяет производную от округления почти совпавших историй.
-    target = value - transition.IncomingSign * departureGap
-    If Not FollowPrincipalCoordinate(station, mAccepted, lambda, target, tolerance, maxIterations, mAccepted, _
-            PRINCIPAL_EVENT_RADIUS * transition.ReferenceIncrement, probe, probeLambda, projection) Then GoTo Finished
+    target = value - transition.incomingSign * departureGap
+    If Not FollowPrincipalCoordinate(station, mAccepted, Lambda, target, tolerance, maxIterations, mAccepted, _
+            PRINCIPAL_EVENT_RADIUS * transition.referenceIncrement, probe, probeLambda, projection, _
+            forceAbsoluteTolerance, forceRelativeTolerance) Then GoTo Finished
     SetControlledLoad probeLambda, load
     If Not Evaluate(probe, True, recordTrial:=False) Then GoTo Finished
-    If EquilibriumNorm(load, probe) > tolerance Or Not GaugesVerified(tolerance) Then GoTo Finished
+    Dim forceTolerance As Double: forceTolerance = tolerance
+    If forceAbsoluteTolerance > 0# Or forceRelativeTolerance > 0# Then _
+        forceTolerance = EquilibriumTolerance(forceAbsoluteTolerance, forceRelativeTolerance)
+    If EquilibriumNorm(load, probe) > forceTolerance Or Not GaugesVerified(forceTolerance) Then GoTo Finished
     Dim correction() As Double, nullDirection() As Double, row() As Double, prior() As Double, length As Double, i As Long
     If Not YieldDirections(station, probe, target, value, row, correction, nullDirection) Then GoTo Finished
     ReDim movement(1 To mDegreeCount)
     prior = mAccepted
     For i = 1 To mDegreeCount
-        movement(i) = -transition.IncomingSign * nullDirection(i)
+        movement(i) = -transition.incomingSign * nullDirection(i)
         prior(i) = mAccepted(i) - movement(i)
     Next i
     If Not SelectSpatialDirectionControl(prior, mAccepted, movement, projection, coordinate, length) Then GoTo Finished
     For i = 1 To mDegreeCount: movement(i) = movement(i) / length: Next i
-    lambdaDirection = -transition.IncomingSign * nullDirection(mDegreeCount + 1) / length
+    lambdaDirection = -transition.incomingSign * nullDirection(mDegreeCount + 1) / length
+    Dim mechanicalOrigin() As Double, alignment As Double
+    transition.CopyOrigin mechanicalOrigin
+    For i = 1 To mGaugeStart - 1: alignment = alignment + projection(i) * (mAccepted(i) - mechanicalOrigin(i)): Next i
+    If alignment = 0# Then GoTo Finished
+    If alignment < 0# Then
+        For i = 1 To mDegreeCount: movement(i) = -movement(i): projection(i) = -projection(i): Next i
+        lambdaDirection = -lambdaDirection: coordinate = -coordinate
+    End If
     If Not IsMissing(linearizationField) Then linearizationField = probe
     linearizationLambda = probeLambda
     TryPrincipalDepartureControl = True
@@ -3831,7 +4119,7 @@ Finished:
     Exit Function
 Failed:
     Dim number As Long, source As String, reason As String
-    number = Err.Number: source = Err.Source: reason = Err.Description
+    number = Err.number: source = Err.source: reason = Err.description
     mControlActive = wasControlled
     If number <> 6 And number <> 11 Then Err.Raise number, source, reason
 End Function
@@ -3869,7 +4157,7 @@ Private Function YieldEventPrediction(ByRef previous() As Double, ByRef station 
     YieldEventPrediction = True
 End Function
 
-' Решает силовые уравнения на поверхности CDP имеющимся адаптером и полной разностной касательной.
+' Решает материальные уравнения общим адаптером: полный Ньютон CDP, доверительный резерв с полной силовой приёмкой ASD.
 ' Безразмерная строка исключённой координаты не подменяет отдельные проверки сил, связей и материального уровня.
 Private Function FollowYieldEventCoordinate(ByRef station As TYieldStation, ByRef initial() As Double, _
         ByVal initialLambda As Double, ByVal target As Double, ByVal tolerance As Double, ByVal maxIterations As Long, _
@@ -3884,28 +4172,54 @@ Private Function FollowYieldEventCoordinate(ByRef station As TYieldStation, ByRe
     mHybridSeed(size) = initialLambda: mHybridOriginRevision = mAcceptedRevision
     ActivateHybridContext
     On Error GoTo Failed
-    Dim scalar As ICoupledScalarConstraint: Set scalar = CreateMaterialConstraint(station.Point, station.Side, 0, target)
+    Dim scalar As ICoupledScalarConstraint: Set scalar = CreateMaterialConstraint(station.point, station.side, station.principalIndex, target)
     If scalar Is Nothing Then GoTo Finished
     Dim zero() As Double: ReDim zero(1 To size)
     Dim projected As New CCoupledConstraintEquations, equations As ICoupledEquationSystem
-    projected.Initialize Me, scalar, zero, YIELD_ROOT_TOLERANCE, 16
+    Dim forceAcceptance As ICoupledEquationAcceptance, mappedAcceptance As ICoupledEquationAcceptance
+    If station.principalIndex > 0 Then
+        mHybridAbsoluteTolerance = tolerance: mHybridRelativeTolerance = 0#
+        Set forceAcceptance = Me
+    End If
+    projected.Initialize Me, scalar, zero, YIELD_ROOT_TOLERANCE, 16, forceAcceptance
+    If station.principalIndex > 0 Then Set mappedAcceptance = projected
     Set equations = projected
     Dim solver As New CCoupledHybridSolver, solution() As Double, mapped() As Double, solved As Boolean
     Dim functionBudget As Long: functionBudget = CLng((2# * size + 1#) * (remaining + 1#) + remaining)
-    Dim start() As Double, differenceStep As Double, attempt As Long
+    Dim start() As Double, differenceStep As Double, attempt As Long, materialLabel As String
+    materialLabel = "CDP"
+    If station.principalIndex > 0 Then materialLabel = "ASD"
     start = zero: differenceStep = HYBRID_DIFFERENCE_STEP
+    Dim attemptFunctions As Long, trustRemaining As Long, trustFunctionBudget As Long
+    Dim completeForce As Boolean, checkResidual() As Double, checkMatrix() As Double
     For attempt = 0 To 1
         solved = solver.TrySolve(equations, start, functionBudget, remaining, tolerance, 0.00000000001, 0.2, solution, _
-            relativeDifferenceStep:=differenceStep, automaticScaling:=True, freshJacobian:=True, completeNewtonLineSearch:=True)
-        mIterations = mIterations + solver.Steps
-        mHybridSteps = mHybridSteps + solver.Steps: mHybridMatrices = mHybridMatrices + solver.JacobianCalls
+            relativeDifferenceStep:=differenceStep, automaticScaling:=True, freshJacobian:=(station.principalIndex = 0), completeNewtonLineSearch:=(station.principalIndex = 0))
+        mIterations = mIterations + solver.steps
+        mHybridSteps = mHybridSteps + solver.steps: mHybridMatrices = mHybridMatrices + solver.JacobianCalls
         mHybridEvaluations = mHybridEvaluations + solver.FunctionCalls
-        mMaterialEventDetails = mMaterialEventDetails & "; CDP точка " & CStr(station.Point) & ", станция " & CStr(station.Side) & _
+        attemptFunctions = solver.FunctionCalls
+        If station.principalIndex > 0 And solver.HasBestPoint And functionBudget > attemptFunctions Then
+            completeForce = False: attemptFunctions = attemptFunctions + 1: mHybridEvaluations = mHybridEvaluations + 1
+            If equations.TryEvaluate(solution, False, checkResidual, checkMatrix) Then _
+                completeForce = mappedAcceptance.IsConverged(solution) And Abs(solution(projected.pivot)) <= tolerance
+            trustRemaining = maxIterations - mIterations: trustFunctionBudget = functionBudget - attemptFunctions
+            If Not completeForce And trustRemaining > 0 And trustFunctionBudget > 0 Then
+                start = solution
+                solved = solver.TrySolveLeastSquaresTrust(equations, start, trustFunctionBudget, trustRemaining, tolerance, solution, _
+                    relativeDifferenceStep:=differenceStep, initialRadius:=0.2, acceptance:=mappedAcceptance)
+                mIterations = mIterations + solver.steps
+                mHybridSteps = mHybridSteps + solver.steps: mHybridMatrices = mHybridMatrices + solver.JacobianCalls
+                mHybridEvaluations = mHybridEvaluations + solver.FunctionCalls: attemptFunctions = attemptFunctions + solver.FunctionCalls
+                mMaterialEventDetails = mMaterialEventDetails & "; ASD: доверительная доводка полного силового баланса"
+            End If
+        End If
+        mMaterialEventDetails = mMaterialEventDetails & "; " & materialLabel & " точка " & CStr(station.point) & ", станция " & CStr(station.side) & _
             ", цель " & CStr(target) & " МПа, шаг производных " & CStr(differenceStep) & ", остановка " & CStr(solver.StopCode) & _
             ", невязка " & CStr(solver.BestResidual) & " МПа"
         If solved Or Not solver.HasBestPoint Or attempt = 1 Then Exit For
         If solver.StopCode <> 3 And solver.StopCode <> 5 Then Exit For
-        remaining = remaining - solver.Steps: functionBudget = functionBudget - solver.FunctionCalls
+        remaining = maxIterations - mIterations: functionBudget = functionBudget - attemptFunctions
         If remaining < 1 Or functionBudget < 1 Then Exit For
         start = solution: differenceStep = 0.1 * differenceStep ' После застоя уточняется только разностная матрица от той же истории; остаток общего бюджета сохраняется.
     Next attempt
@@ -3913,7 +4227,7 @@ Private Function FollowYieldEventCoordinate(ByRef station As TYieldStation, ByRe
     If Not projected.TryMap(solution, mapped) Then GoTo Finished
     Dim value As Double, gradient() As Double
     If Not scalar.TryEvaluate(mapped, True, value, gradient) Then GoTo Finished
-    If Abs(value) > YIELD_ROOT_TOLERANCE Or Abs(solution(projected.Pivot)) > tolerance Then GoTo Finished
+    If Abs(value) > YIELD_ROOT_TOLERANCE Or Abs(solution(projected.pivot)) > tolerance Then GoTo Finished
     ReDim result(1 To mDegreeCount): ReDim projection(1 To mDegreeCount)
     For i = 1 To mDegreeCount: result(i) = mHybridSeed(i) + mHybridScales(i) * mapped(i): Next i
     resultLambda = mHybridSeed(size) + mHybridScales(size) * mapped(size)
@@ -3923,6 +4237,8 @@ Private Function FollowYieldEventCoordinate(ByRef station As TYieldStation, ByRe
     SetControlledLoad resultLambda, load
     If resultLambda <= 0# Or SpatialFieldDistance(anchor, result) > radius Then GoTo Finished
     If Not Evaluate(result, False, recordTrial:=False) Then GoTo Finished
+    TestRememberPrincipalEvent station, result, anchor, 2, target, resultLambda, target + value, _
+        YIELD_ROOT_TOLERANCE, tolerance, EquilibriumNorm(load, result), radius
     If EquilibriumNorm(load, result) > tolerance Or Not GaugesVerified(tolerance) Then GoTo Finished
     FollowYieldEventCoordinate = True
 Finished:
@@ -3930,19 +4246,19 @@ Finished:
     Exit Function
 Failed:
     Dim number As Long, source As String, reason As String
-    number = Err.Number: source = Err.Source: reason = Err.Description
+    number = Err.number: source = Err.source: reason = Err.description
     mHybridActive = False
     If number <> 6 And number <> 11 Then Err.Raise number, source, reason
 End Function
 
 ' После принятия исходящего поля решает ещё одну локальную пробу от новой истории и берёт её секущую как ориентир.
 ' Ориентир привязан к принятой ревизии вызывающим контроллером и не является дополнительным принятым состоянием.
-Private Function TryYieldEventDeparture(ByVal transition As CCoupledPrincipalTransition, ByVal lambda As Double, _
+Private Function TryYieldEventDeparture(ByVal transition As CCoupledPrincipalTransition, ByVal Lambda As Double, _
         ByRef movement() As Double, ByRef lambdaDirection As Double, ByRef projection() As Double, ByRef coordinate As Double, _
         ByRef linearizationField As Variant, ByRef linearizationLambda As Double, ByVal maxIterations As Long) As Boolean
-    Dim station As TYieldStation: station.Point = transition.Point: station.Side = transition.Side
+    Dim station As TYieldStation: station.point = transition.point: station.side = transition.side
     Dim strain(1 To COMPONENT_COUNT) As Double, unused(1 To COMPONENT_COUNT) As Double, value As Double
-    YieldStrain station.Point, station.Side, mAccepted, strain
+    YieldStrain station.point, station.side, mAccepted, strain
     If Not ReadTransitionValue(station, strain, value, unused, False) Then Exit Function
     Dim wasControlled As Boolean: wasControlled = mControlActive
     mControlActive = False
@@ -3952,8 +4268,8 @@ Private Function TryYieldEventDeparture(ByVal transition As CCoupledPrincipalTra
     transition.CopyIncoming incoming, incomingLambda
     seed = mAccepted
     For degree = 1 To mDegreeCount: seed(degree) = mAccepted(degree) + mAccepted(degree) - incoming(degree): Next degree
-    If Not FollowYieldEventCoordinate(station, seed, 2# * lambda - incomingLambda, value - transition.IncomingSign * transition.PrincipalGap, _
-            tolerance, maxIterations, mAccepted, YIELD_EVENT_RADIUS * transition.ReferenceIncrement, _
+    If Not FollowYieldEventCoordinate(station, seed, 2# * Lambda - incomingLambda, value - transition.incomingSign * transition.PrincipalGap, _
+            tolerance, maxIterations, mAccepted, YIELD_EVENT_RADIUS * transition.referenceIncrement, _
             probe, probeLambda, projection) Then GoTo Finished
     Dim i As Long, length As Double, probeCoordinate As Double
     ReDim movement(1 To mDegreeCount)
@@ -3964,7 +4280,7 @@ Private Function TryYieldEventDeparture(ByVal transition As CCoupledPrincipalTra
         movement(i) = movement(i) / length
         coordinate = coordinate + projection(i) * mAccepted(i)
     Next i
-    lambdaDirection = (probeLambda - lambda) / length
+    lambdaDirection = (probeLambda - Lambda) / length
     linearizationField = probe: linearizationLambda = probeLambda
     TryYieldEventDeparture = True
 Finished:
@@ -3972,7 +4288,7 @@ Finished:
     Exit Function
 Failed:
     Dim number As Long, source As String, reason As String
-    number = Err.Number: source = Err.Source: reason = Err.Description
+    number = Err.number: source = Err.source: reason = Err.description
     mControlActive = wasControlled
     If number <> 6 And number <> 11 Then Err.Raise number, source, reason
 End Function
@@ -3984,14 +4300,14 @@ Private Function TryEnvelopeResultantCorrection(ByVal equations As ICoupledEquat
         ByVal tolerance As Double, ByVal maximumSteps As Long, ByVal maximumCalls As Long, _
         ByRef usedSteps As Long, ByRef usedCalls As Long) As Boolean
     If usedSteps >= maximumSteps Or maximumCalls - usedCalls < 2 Then Exit Function
-    Dim matrix() As Double, residual() As Double, field() As Double, load(1 To COMPONENT_COUNT) As Double, lambda As Double
+    Dim matrix() As Double, residual() As Double, field() As Double, load(1 To COMPONENT_COUNT) As Double, Lambda As Double
     Dim force() As Double, forceResidual() As Double, equality() As Double, equalityResidual() As Double, scales() As Double
     Dim physicalStrain() As Double, strain() As Double, correction() As Double, trial() As Double, unused() As Double
     Dim size As Long, i As Long, row As Long, norm As Double, maximum As Double, fraction As Double
     size = mDegreeCount + 1
     usedCalls = usedCalls + 1: mHybridEvaluations = mHybridEvaluations + 1: mHybridMatrices = mHybridMatrices + 1
     If Not equations.TryEvaluate(coordinates, True, residual, matrix) Then Exit Function
-    ReadEquationField coordinates, field, lambda: SetControlledLoad lambda, load
+    ReadEquationField coordinates, field, Lambda: SetControlledLoad Lambda, load
     For i = 1 To size: norm = GeomMax(norm, Abs(residual(i))): Next i
     norm = GeomMax(norm, mSection.ResultantResidualNorm(mTrialResultants, load))
     If norm > SMALL_STRAIN_MAX_NORM * tolerance Then Exit Function
@@ -4013,7 +4329,7 @@ Private Function TryEnvelopeResultantCorrection(ByVal equations As ICoupledEquat
         For i = 1 To size: trial(i) = coordinates(i) + fraction * correction(i) / scales(i): Next i
         usedCalls = usedCalls + 1: mHybridEvaluations = mHybridEvaluations + 1
         If equations.TryEvaluate(trial, False, residual, unused) Then
-            ReadEquationField trial, field, lambda: SetControlledLoad lambda, load
+            ReadEquationField trial, field, Lambda: SetControlledLoad Lambda, load
             maximum = mSection.ResultantResidualNorm(mTrialResultants, load)
             For i = 1 To size: maximum = GeomMax(maximum, Abs(residual(i))): Next i
             mLastNorm = maximum
@@ -4027,14 +4343,56 @@ Private Function TryEnvelopeResultantCorrection(ByVal equations As ICoupledEquat
     Loop
 End Function
 
-' Выбирает точное линейное отображение только для одной канонической кривизны или закручивания ASD.
-' Осевая, материальная и смешанная проекции сохраняют полный исходный резерв, включая пробы материального перехода.
+
+' Выбирает растущую осевую деформацию фактически пластически нагружаемого стержня ASD.
+' Проверяет три независимые станции; проекция использует фактическое направление стержня и не принимает материальную историю.
+Friend Function SelectPlasticSteelControl(ByRef projection() As Double, ByRef coordinate As Double, _
+        ByRef spacing As Double, ByRef name As String) As Boolean
+    If Not HasPrincipalBoundaries Or Not mCandidateReady Then Exit Function
+    If Not TypeOf mResponse Is CCoupledReinforcedResponse Or Not TypeOf mPlusResponse Is CCoupledReinforcedResponse Or _
+            Not TypeOf mMinusResponse Is CCoupledReinforcedResponse Then Exit Function
+    Dim response(-1 To 1) As CCoupledReinforcedResponse
+    Set response(0) = mResponse: Set response(1) = mPlusResponse: Set response(-1) = mMinusResponse
+    Dim point As Long, side As Long, component As Long, degree As Long, Branch As Long
+    Dim strain(1 To 6) As Double, gradient(1 To 6) As Double, station(1 To 6) As Double
+    Dim axialStrain As Double, axialStress As Double, axialTangent As Double, change As Double
+    Dim candidate() As Double, best As Double, chosenPoint As Long, chosenSide As Long, orientation As Double
+    For point = mSection.ConcretePointCount + 1 To mSection.pointCount
+        mSection.PointStrain point, mCandidate, strain
+        mSection.AxialGradientAtPoint point, mCandidate, gradient
+        For side = -1 To 1
+            For component = 1 To 6: station(component) = strain(component) + side * SPATIAL_HALF_STEP * gradient(component): Next component
+            Branch = response(side).ReadSteelBranch(point, station, axialStrain, axialStress, axialTangent)
+            If Branch <> 0 Then
+                mSection.CopySteelStrainProjection point, candidate, side * SPATIAL_HALF_STEP
+                change = 0#
+                For degree = 1 To UBound(candidate): change = change + candidate(degree) * (mCandidate(degree) - mAccepted(degree)): Next degree
+                If change * Branch > 0# And Abs(change) > best Then
+                    best = Abs(change): chosenPoint = point: chosenSide = side: orientation = Sgn(change)
+                End If
+            End If
+        Next side
+    Next point
+    If chosenPoint = 0 Then Exit Function
+    mSection.CopySteelStrainProjection chosenPoint, candidate, chosenSide * SPATIAL_HALF_STEP
+    ReDim projection(1 To mDegreeCount)
+    coordinate = 0#: spacing = best
+    For degree = 1 To UBound(candidate)
+        projection(degree) = orientation * candidate(degree)
+        coordinate = coordinate + projection(degree) * mCandidate(degree)
+    Next degree
+    name = "деформация пластически нагружаемой стали; точка " & CStr(chosenPoint) & "; станция " & CStr(chosenSide)
+    SelectPlasticSteelControl = (coordinate + 0.5 * spacing > coordinate)
+End Function
+
+' Выбирает существующее точное линейное отображение ASD для любой ненулевой фиксированной проекции.
+' Та же связь деформации, включая выбранную сталь на продольной станции, исключается до QR-резерва; физический остаток проверяется полностью.
 Private Function HasASDGradientControl() As Boolean
     If Not HasPrincipalBoundaries Or Not mControlActive Then Exit Function
     Dim degree As Long, selected As Long
     For degree = 1 To mGaugeStart - 1
         If mControlProjection(degree) <> 0# Then
-            If degree < 2 Or degree > 4 Or selected <> 0 Then Exit Function
+
             selected = degree
         End If
     Next degree
@@ -4051,4 +4409,383 @@ Friend Function InitialVariableIncrement(ByRef direction() As Double, ByVal requ
     mSection.LoadEquations direction(1), direction(2), direction(3), direction(4), direction(5), direction(6), external
     For degree = 1 To mGaugeStart - 1: largest = GeomMax(largest, Abs(external(degree))): Next degree
     If largest > 0# Then InitialVariableIncrement = GeomMin(requested, mReferenceModulus * HYBRID_STRAIN_SCALE / largest)
+End Function
+
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Восстанавливает только исходную матрицу материального события на явно заданном принятом поле; историю не меняет.
+Friend Function TestPreparePrincipalDirection(ByVal point As Long, ByVal side As Long, ByVal principal As Long, _
+        ByVal Lambda As Double, ByRef field() As Double, ByRef info() As Double, ByRef correction() As Double, _
+        ByRef matrix() As Double, ByRef residual() As Double, ByRef eventRow() As Double) As Boolean
+    ResetSolveState
+    mControlActive = False: mArcLoadProjection = 0#: mConsistentControl = False
+    ReDim mControlProjection(1 To mDegreeCount)
+    Dim base(1 To 6) As Double, direction(1 To 6) As Double, load(1 To 6) As Double
+    direction(3) = 1000000#: ConfigureControlledLoad base, direction: SetControlledLoad Lambda, load
+    If Not Evaluate(field, True, recordTrial:=False) Then Exit Function
+    Dim station As TYieldStation, value As Double, unused() As Double
+    station.point = point: station.side = side: station.principalIndex = principal
+    If Not YieldDirections(station, field, 0#, value, eventRow, correction, unused) Then Exit Function
+    ReDim info(1 To 6)
+    info(1) = value: info(2) = Lambda: info(3) = EquilibriumNorm(load, field)
+    info(4) = mSystem.MinimumPivot: info(5) = PRINCIPAL_EVENT_TOLERANCE: info(6) = mAcceptedRevision
+    matrix = mMatrix: residual = mResidual: TestPreparePrincipalDirection = True
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Читает силовую невязку и все три станции от неизменной принятой истории; поле не принимается.
+Friend Function TestReadPrincipalProbe(ByVal point As Long, ByVal side As Long, ByVal principal As Long, _
+        ByRef field() As Double, ByVal Lambda As Double, ByRef origin() As Double, ByRef info() As Double, _
+        ByRef residual() As Double, ByRef net() As Double) As Boolean
+    Dim load(1 To 6) As Double: SetControlledLoad Lambda, load
+    If Not Evaluate(field, False, recordTrial:=False) Then Exit Function
+    residual = mResidual
+    Dim station As TYieldStation, strain(1 To 6) As Double, gradient(1 To 6) As Double, value As Double
+    station.point = point: station.side = side: station.principalIndex = principal
+    YieldStrain point, side, field, strain
+    If Not ReadTransitionValue(station, strain, value, gradient, False) Then Exit Function
+    ReDim info(1 To 5)
+    info(1) = Lambda: info(2) = value: info(3) = EquilibriumNorm(load, field)
+    info(4) = SpatialFieldDistance(origin, field)
+    Dim degree As Long
+    For degree = mGaugeStart To mDegreeCount: info(5) = GeomMax(info(5), Abs(mResidual(degree) * mReferenceModulus)): Next degree
+    ReDim net(1 To 3 * mPointCount * 6)
+    Dim response As ICoupledPointResponse, position As Long, item As Long, component As Long, cursor As Long
+    Dim stress(1 To 6) As Double, tangent(1 To 6, 1 To 6) As Double
+    For position = -1 To 1
+        Set response = YieldResponse(position)
+        For item = 1 To mPointCount
+            YieldStrain item, position, field, strain
+            If response.EvaluatePoint(item, strain, stress, tangent, ctmStressOnly, False) <> sfcNone Then Exit Function
+            For component = 1 To 6: cursor = cursor + 1: net(cursor) = stress(component): Next component
+        Next item
+    Next position
+    TestReadPrincipalProbe = True
+End Function
+
+
+
+
+
+
+
+
+' Сохраняет независимую копию поля только после принятия всех материальных станций.
+Private Sub RememberAcceptedHistory(ByRef field() As Double)
+    Dim saved() As Double: saved = field
+    mCommittedFields.Add saved
+End Sub
+
+' Проверяет все поля и длину текущего принятого пути в пределах одной подготовки решателя.
+' Initialize и ResetHistory очищают разрешение; совпадения только конечного поля недостаточно.
+Friend Function MatchesAcceptedHistory(ByVal history As Collection, ByVal lastField As Long) As Boolean
+    On Error GoTo Mismatch
+    If history Is Nothing Then Exit Function
+    If mCommittedFields Is Nothing Then Exit Function
+    If lastField < 0 Or lastField > history.count Then Exit Function
+    If lastField <> mCommittedFields.count Then Exit Function
+    Dim index As Long, degree As Long, expected() As Double, saved() As Double
+    For index = 1 To lastField
+        expected = history(index): saved = mCommittedFields(index)
+        If LBound(expected) <> 1 Or UBound(expected) <> mDegreeCount Then Exit Function
+        For degree = 1 To mDegreeCount
+            If expected(degree) <> saved(degree) Then Exit Function
+        Next degree
+    Next index
+    MatchesAcceptedHistory = True
+    Exit Function
+Mismatch:
+    Err.Clear ' Непригодный путь проверяется штатным полным восстановлением с его исходной диагностикой.
+End Function
+
+' Готовит материал для вывода: уже принятый точный путь не обновляется повторно.
+' Метод не заменяет ReplayAcceptedFields при продолжении ветви; подготовленные операторы и модели неизменны в пределах вызова расчёта.
+Friend Function EnsureAcceptedFields(ByVal history As Collection, ByVal lastField As Long) As Boolean
+    If MatchesAcceptedHistory(history, lastField) Then
+        DiscardStep
+        mReplayReuseCount = mReplayReuseCount + 1
+        EnsureAcceptedFields = True
+    Else
+        EnsureAcceptedFields = ReplayAcceptedFields(history, lastField)
+    End If
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Возвращает число исключённых повторов пути без изменения рабочей диагностики.
+Friend Property Get TestAcceptedReplayReuseCount() As Long
+    TestAcceptedReplayReuseCount = mReplayReuseCount
+End Property
+
+
+
+
+' Подключает общий срок всей операции без изменения ньютоновских допусков или состояния материалов.
+Friend Sub SetWallBudget(ByVal budget As CCoupledWallBudget)
+    Set mWallBudget = budget
+End Sub
+
+
+
+
+
+
+' Подключает подсказки только при точном совпадении координат поля; принятые материалы не меняет.
+Friend Sub SetFieldPredictor(ByVal predictor As CCoupledFieldPredictor)
+    Set mFieldPredictor = Nothing
+    If predictor Is Nothing Then Exit Sub
+    If predictor.IsCompatible(mSection) Then Set mFieldPredictor = predictor
+End Sub
+
+
+
+
+
+
+
+
+
+
+
+
+' На трёх продольных станциях находит наибольшие отношения деформаций к активным ограничениям.
+' Возвращает точку и вид определяющего ограничения и отдельно наибольшее использование стали.
+Friend Sub ReadSpatialMaterialUtilization(ByRef material As Double, ByRef steel As Double, ByRef criticalPoint As Long, ByRef criticalKind As Long)
+    RequireCandidate
+    Dim station As Long, response As CCoupledReinforcedResponse
+    material = 0#: steel = 0#: criticalPoint = 0: criticalKind = 0
+    For station = -1 To 1
+        Select Case station
+            Case -1: Set response = mMinusResponse
+            Case 0: Set response = mResponse
+            Case 1: Set response = mPlusResponse
+        End Select
+        If response.TrialMaterialUtilization > material Then
+            material = response.TrialMaterialUtilization: criticalPoint = response.TrialMaterialPoint: criticalKind = CLng(response.TrialMaterialKind)
+        End If
+        steel = GeomMax(steel, response.TrialSteelUtilization)
+    Next station
+End Sub
+
+
+
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Включает накопление независимых копий лучших полей гибридного резерва для одной замороженной пробы.
+Friend Sub TestBeginHybridGateCapture()
+    mTestHybridGateCapture = True: Set mTestHybridGateRecords = New Collection
+End Sub
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Возвращает копии диагностических пакетов; материал и численные координаты решателя не изменяются.
+Friend Function TestCopyHybridGateRecords() As Collection
+    Dim result As New Collection, item As Variant
+    If mTestHybridGateRecords Is Nothing Then Err.Raise 5, "TestCopyHybridGateRecords", "Захват гибридной пробы не был включён."
+    For Each item In mTestHybridGateRecords: result.Add item: Next item
+    Set TestCopyHybridGateRecords = result
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Сохраняет уже вычисленную лучшую пробу до восстановления отказа, без новых вызовов материала или принятия истории.
+Private Sub TestRememberHybridGate(ByVal hybrid As CCoupledHybridSolver, ByRef field() As Double, ByRef load() As Double, _
+        ByVal Lambda As Double, ByVal hybridTolerance As Double, ByVal physicalTolerance As Double, ByVal physicalNorm As Double)
+    If Not mTestHybridGateCapture Then Exit Sub
+    Dim gauge As Double, degree As Long
+    For degree = mGaugeStart To mDegreeCount: gauge = GeomMax(gauge, Abs(mResidual(degree)) * mReferenceModulus): Next degree
+    Dim item(0 To 4) As Variant
+    item(0) = Array(Lambda, hybrid.BestResidual, hybridTolerance, physicalTolerance, physicalNorm, _
+        mSection.ResultantResidualNorm(mTrialResultants, load), Abs(ControlResidual(field)), gauge, mAcceptedRevision, _
+        hybrid.StopCode, hybrid.steps, hybrid.FunctionCalls)
+    item(1) = field: item(2) = mResidual: item(3) = mTrialResultants: item(4) = load
+    mTestHybridGateRecords.Add item
+End Sub
+
+
+
+
+' Проверяет все уравнения, шесть усилий, управляющую меру и связи непосредственно по последнему читающему отклику этой точки.
+' Чтение поля не пересчитывает и не принимает материалы; текущий допуск использует фактически найденную нагрузку.
+Private Function ICoupledEquationAcceptance_IsConverged(ByRef coordinates() As Double) As Boolean
+    Dim field() As Double, Lambda As Double, load(1 To COMPONENT_COUNT) As Double, component As Long
+    ReadEquationField coordinates, field, Lambda
+    For component = 1 To COMPONENT_COUNT: load(component) = mBaseLoad(component) + Lambda * mLoadDirection(component): Next component
+    Dim tolerance As Double: tolerance = EquilibriumTolerance(mHybridAbsoluteTolerance, mHybridRelativeTolerance)
+    If Not mNearArcHybrid Is Nothing Then
+        If mNearArcIterationOffset + mNearArcHybrid.steps >= mNearArcStrictSteps Then _
+            tolerance = EquilibriumTolerance(mNearArcAbsoluteTolerance, mNearArcRelativeTolerance)
+    End If
+    ICoupledEquationAcceptance_IsConverged = (EquilibriumNorm(load, field) <= tolerance And GaugesVerified(tolerance))
+End Function
+
+
+
+
+
+' Передаёт причину прерывания без изменения текущего бюджета или принятых материалов.
+Friend Property Get WallTimeExpired() As Boolean
+    If Not mWallBudget Is Nothing Then WallTimeExpired = mWallBudget.IsExpired
+End Property
+
+' Передаёт фактический срок текущей расчётной операции для диагностики остановки.
+Friend Property Get WallTimeLimitSeconds() As Double
+    If Not mWallBudget Is Nothing Then WallTimeLimitSeconds = mWallBudget.MaximumSeconds
+End Property
+
+
+
+
+
+
+' Считает время операции с переходом через полночь; значение используется только в диагностике.
+Private Function PerformanceElapsedSeconds(ByVal started As Double) As Double
+    PerformanceElapsedSeconds = CDbl(Timer) - started
+    If PerformanceElapsedSeconds < 0# Then PerformanceElapsedSeconds = PerformanceElapsedSeconds + 86400#
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Возвращает накопленные длительности этой секции; пересекающиеся категории нельзя складывать в общее время.
+Friend Property Get TestPerformanceDetails() As String
+    TestPerformanceDetails = "TEST_PROFILE: matrix_s=" & CStr(mTestProfileMatrixSeconds) & "; matrix_calls=" & CStr(mTestProfileMatrices) & _
+        "; residual_s=" & CStr(mTestProfileResidualSeconds) & "; residual_calls=" & CStr(mTestProfileResiduals) & _
+        "; replay_s=" & CStr(mTestProfileReplayAcceptedFieldsSeconds) & "; replay_calls=" & CStr(mTestProfileReplays) & _
+        "; correction_s=" & CStr(mTestProfileSolveCorrectionSeconds) & "; uncertainty_s=" & CStr(mTestProfileTrialLambdaUncertaintySeconds) & _
+        "; tangent_reused=" & CStr(mTestTangentReused) & "; tangent_fallbacks=" & CStr(mTestTangentFallbacks)
+End Property
+
+
+
+
+
+' Проверяет уже пересчитанный лучший кандидат после отказа строгой приёмки; новой материальной истории не создаёт.
+' Дополнительный допуск задаётся вызывающим пространственным контроллером и действует только внутри текущей пробы.
+Private Function TryPublishNearArcCandidate(ByRef field() As Double, ByVal Lambda As Double, _
+        ByRef load() As Double, ByVal unresolved As Boolean, ByVal ResidualNorm As Double, ByVal details As String) As Boolean
+    If mNearArcAbsoluteTolerance = 0# And mNearArcRelativeTolerance = 0# Then Exit Function
+    If unresolved Or Lambda <= 0# Or Not HasASDGradientControl() Then Exit Function
+    If mAcceptedRevision <> mHybridOriginRevision Then Exit Function
+    Dim tolerance As Double: tolerance = EquilibriumTolerance(mNearArcAbsoluteTolerance, mNearArcRelativeTolerance)
+    If ResidualNorm > tolerance Or Not GaugesVerified(tolerance) Then Exit Function
+    mCandidate = field: PublishCandidate Lambda
+    mNearArcRecoveryUsed = True
+    mMeta.diagnosticDetails = mMeta.diagnosticDetails & "; близкая пространственная проба принята после строгого численного отказа" & _
+        "; фактическая невязка, МПа: " & CStr(ResidualNorm) & "; дополнительный допуск, МПа: " & CStr(tolerance) & _
+        " | Исходная численная проба: " & details
+    TryPublishNearArcCandidate = True
+End Function
+
+' Показывает применение дополнительной приёмки в последней управляемой пробе; новая проба сбрасывает признак.
+Friend Property Get NearArcRecoveryUsed() As Boolean
+    NearArcRecoveryUsed = mNearArcRecoveryUsed
+End Property
+
+
+
+
+
+
+
+
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Читает фактическую личность выхода и текущие счётчики без материальной пробы и изменения владельца.
+Friend Function TestPrincipalDepartureDiagnostic(ByVal transition As CCoupledPrincipalTransition, ByVal Lambda As Double) As String
+    Dim ownerMatches As Boolean
+    If Not transition Is Nothing And Not mPrincipalDeparture Is Nothing Then ownerMatches = (transition Is mPrincipalDeparture)
+    TestPrincipalDepartureDiagnostic = "owner_matches=" & CStr(ownerMatches) & "; revision_matches=" & _
+        CStr(mDepartureRevision = mAcceptedRevision) & "; lambda_matches=" & CStr(Lambda = mTrialLambda) & vbCrLf & DiagnosticSummary()
+End Function
+
+
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Включает запись непринятых материальных итераций; расчётные значения и история не изменяются.
+Friend Sub TestBeginPrincipalEventCapture()
+    Set mTestPrincipalEventRecords = New Collection
+End Sub
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Возвращает независимые записи состояний, скопированные в момент наблюдения.
+Friend Function TestCopyPrincipalEventCapture() As Collection
+    Set TestCopyPrincipalEventCapture = mTestPrincipalEventRecords
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Сохраняет уже вычисленные величины без дополнительных материальных проб и принятия состояния.
+Private Sub TestRememberPrincipalEvent(ByRef station As TYieldStation, ByRef field() As Double, _
+        ByRef anchor() As Double, ByVal stage As Long, ByVal target As Double, ByVal Lambda As Double, _
+        ByVal value As Double, ByVal eventTolerance As Double, ByVal forceTolerance As Double, _
+        ByVal forceNorm As Double, ByVal radius As Double)
+    If mTestPrincipalEventRecords Is Nothing Then Exit Sub
+    Dim saved() As Double, origin() As Double, packet As Variant
+    saved = field: origin = anchor
+    packet = Array(stage, station.point, station.side, station.principalIndex, target, Lambda, value, _
+        eventTolerance, forceTolerance, forceNorm, mIterations, mEvaluations, radius, mAcceptedRevision, mDegreeCount)
+    mTestPrincipalEventRecords.Add Array(packet, saved, origin)
+End Sub
+
+
+
+
+
+
+
+' Проверяет направление изменения выбранного главного напряжения по фактической принятой секущей.
+' Пересечение на обратной численной поправке не получает приоритет перед границами впереди механической ветви.
+Private Function PrincipalStationApproachesSecant(ByRef previous() As Double, ByRef station As TYieldStation) As Boolean
+    Dim movement() As Double, degree As Long
+    ReDim movement(1 To mDegreeCount)
+    For degree = 1 To mGaugeStart - 1: movement(degree) = mAccepted(degree) - previous(degree): Next degree
+    Dim strain(1 To COMPONENT_COUNT) As Double, increment(1 To COMPONENT_COUNT) As Double
+    Dim gradient(1 To COMPONENT_COUNT) As Double, value As Double, rate As Double
+    YieldStrain station.point, station.side, mAccepted, strain
+    YieldStrain station.point, station.side, movement, increment
+    If Not ReadTransitionValue(station, strain, value, gradient) Then Exit Function
+    For degree = 1 To COMPONENT_COUNT: rate = rate + gradient(degree) * increment(degree): Next degree
+    PrincipalStationApproachesSecant = (value * rate < 0#)
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Копирует уже собранную управляемую систему и точный принятый префикс без новых материальных проб или принятия поля.
+Friend Sub TestCopyControlledLinearization(ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, _
+        ByRef packet As Variant, ByRef projection() As Double, ByRef field() As Double, _
+        ByRef flatMatrix() As Double, ByRef residual() As Double, ByRef prefix() As Double)
+    RequireCandidate
+    If Not mControlActive Then Err.Raise 5, "TestCopyControlledLinearization", "Для снимка нужен активный деформационный контроль."
+    Dim matrix() As Double, size As Long, col As Long, row As Long, index As Long, count As Long
+    size = mDegreeCount + 1: BuildControlledMatrix matrix, size
+    ReDim flatMatrix(1 To size * size): ReDim residual(1 To size)
+    For col = 1 To size
+        For row = 1 To size
+            index = index + 1: flatMatrix(index) = matrix(col, row) ' В матрице VBA первый индекс является столбцом.
+        Next row
+    Next col
+    For row = 1 To mDegreeCount: residual(row) = mResidual(row): Next row
+    residual(size) = ControlResidual(mCandidate)
+    projection = mControlProjection: field = mCandidate
+    count = mCommittedFields.Count
+    ReDim prefix(1 To count * mDegreeCount)
+    Dim accepted() As Double
+    index = 0
+    For col = 1 To count
+        accepted = mCommittedFields(col)
+        For row = 1 To mDegreeCount
+            index = index + 1: prefix(index) = accepted(row)
+        Next row
+    Next col
+    packet = Array(mDegreeCount, mGaugeStart, mReferenceModulus, mTrialLambda, _
+        EquilibriumTolerance(absoluteTolerance, relativeTolerance), residual(size), mAcceptedRevision, _
+        mArcLoadProjection, mTargetControl, absoluteTolerance, relativeTolerance, _
+        Abs(CLng(mConsistentControl)), Abs(CLng(mRefinedControlTangent)), Abs(CLng(mEnvelopeControl)), count)
+End Sub
+
+' Подтверждает локальное равновесие пространственной пробы с допуском 0.000001 МПа по уравнениям и шести усилиям.
+' Проверяет условие управления, кинематические связи и допустимость материалов на трёх станциях.
+Friend Function SpatialPeakStrictState(ByRef baseLoad() As Double, ByRef direction() As Double, ByVal factor As Double, _
+        ByRef row() As Double, ByVal target As Double) As Boolean
+    RequireCandidate
+    Dim load(1 To 6) As Double, i As Long, value As Double, material As Double, steel As Double, critical As Long, kind As Long
+    For i = 1 To 6: load(i) = baseLoad(i) + factor * direction(i): Next i
+    For i = 1 To mGaugeStart - 1: value = value + row(i) * mCandidate(i): Next i
+    ReadSpatialMaterialUtilization material, steel, critical, kind
+    SpatialPeakStrictState = EquilibriumNorm(load, mCandidate) <= 0.000001 And GaugesVerified(0.000001) And _
+        Abs(value - target) * mReferenceModulus <= 0.000001 And material <= 1# And steel <= 1#
 End Function

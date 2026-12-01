@@ -11,11 +11,11 @@ Option Explicit
 
 ' Подключает чистый решатель после успешной адресной проверки ввода.
 ' Настройки энергии и длины заданы в фиксированных Н/мм и мм.
-Public Sub ConfigureWorkbookCoupledAnalysis(ByVal workbook As Object, ByVal section As CSectionModel, _
+Public Sub ConfigureWorkbookCoupledAnalysis(ByVal Workbook As Object, ByVal section As CSectionModel, _
         ByVal settings As CSystemSettingsReader, ByVal units As CUnitSystem, _
         ByVal provider As CMaterialModelProvider, ByVal batch As CBatchSectionCalculator)
     On Error GoTo Failed
-    settings.LoadCoupledSettings workbook
+    settings.LoadCoupledSettings Workbook
     Dim concreteLaw As String: concreteLaw = UCase$(Trim$(settings.GetString("Coupled.ConcreteLaw", "CDP")))
     If concreteLaw <> "CDP" And concreteLaw <> "ASD" Then CalibrationError settings, "Coupled.ConcreteLaw", "Выберите CDP или ASD."
     Dim poisson As Double, gt As Double, gc As Double, length As Double, yieldRatio As Double, peak As Double
@@ -30,16 +30,16 @@ Public Sub ConfigureWorkbookCoupledAnalysis(ByVal workbook As Object, ByVal sect
 
     Dim steelClass As String, layout As CTransverseRebarLayout, supplementary As Object
     steelClass = settings.GetString("Coupled.SteelClass")
-    If Len(steelClass) = 0 And section.SourceType = "AutoCADImport" Then
+    If Len(steelClass) = 0 And section.sourceType = "AutoCADImport" Then
         Dim bar As Long
-        For bar = 1 To section.RebarCount
+        For bar = 1 To section.rebarCount
             If Len(section.RebarSteelClassForMaterial(bar, steelClass)) = 0 Then _
                 CalibrationError settings, "Coupled.SteelClass", "Укажите основной класс продольной арматуры, импортированной из AutoCAD."
         Next bar
     End If
-    Set layout = ReadSavedSectionTransverse(workbook, section, units, steelClass)
+    Set layout = ReadSavedSectionTransverse(Workbook, section, units, steelClass)
     ValidateConcreteMaterial section
-    Set supplementary = ReadSupplementarySteel(workbook, section, layout, steelClass, provider.PlateauSlopeFactor)
+    Set supplementary = ReadSupplementarySteel(Workbook, section, layout, steelClass, provider.plateauSlopeFactor)
 
     Dim limits As CCoupledASDStrainLimits
     Set limits = ReadWorkbookASDStrainLimits(settings, concreteLaw)
@@ -47,40 +47,40 @@ Public Sub ConfigureWorkbookCoupledAnalysis(ByVal workbook As Object, ByVal sect
     Dim analysis As New CCoupledSectionAnalysis
     analysis.Initialize section, layout, provider, poisson, gt, gc, length, yieldRatio, peak, steelClass, _
         settings.GetRequiredLong("Solver.MaxIterations"), supplementary, concreteLaw:=concreteLaw, concreteLimits:=limits
-    batch.ConfigureCoupledAnalysis analysis
+    batch.ConfigureCoupledAnalysis analysis, settingsSnapshot:=settings
     Exit Sub
 Failed:
-    If Err.Number = 18 Then Err.Raise Err.Number, Err.Source, Err.Description ' Отмена прерывает запуск, ошибка ввода относится к сочетанию.
-    Dim reason As String: reason = Err.Description
+    If Err.number = 18 Then Err.Raise Err.number, Err.source, Err.description ' Отмена прерывает запуск, ошибка ввода относится к сочетанию.
+    Dim reason As String: reason = Err.description
     batch.ConfigureCoupledAnalysis Nothing, reason
 End Sub
 
 ' Находит Transverse по источнику уже сохранённого сечения. Для AutoCAD
 ' координаты ветвей читаются в осях импортированной модели (МСК).
-Private Function ReadSavedSectionTransverse(ByVal workbook As Object, ByVal section As CSectionModel, _
+Private Function ReadSavedSectionTransverse(ByVal Workbook As Object, ByVal section As CSectionModel, _
         ByVal units As CUnitSystem, ByVal steelClass As String) As CTransverseRebarLayout
     Const AUTOCAD_TABLE As String = "rngAutoCADTransverseRebar"
     Dim tables As Variant, imported As Boolean
-    imported = (StrComp(section.SourceType, "AutoCADImport", vbTextCompare) = 0)
+    imported = (StrComp(section.sourceType, "AutoCADImport", vbTextCompare) = 0)
     If imported Then
         tables = Array(AUTOCAD_TABLE)
     Else
-        If Len(section.RecipeType) = 0 Then _
+        If Len(section.recipeType) = 0 Then _
             Err.Raise vbObjectError + 4194, "ReadSavedSectionTransverse", _
                 "В сохранённой геометрии отсутствует тип рецепта (rngNDMSectionProperties). Нажмите «Сформировать сечение»."
         Dim registry As New CSectionTypeRegistry
-        tables = registry.RecipeTableNames(section.RecipeType)
+        tables = registry.RecipeTableNames(section.recipeType)
     End If
     Dim reader As New CSectionInputSnapshotReader, context As CSectionRecipeContext
-    Set context = reader.Capture(workbook, tables, units)
+    Set context = reader.capture(Workbook, tables, units)
     Dim sectionInput As CSectionInputReader, layout As CTransverseRebarLayout, name As Variant
     For Each name In tables
-        Set sectionInput = context.Reader(CStr(name))
+        Set sectionInput = context.reader(CStr(name))
         Set layout = sectionInput.ReadTransverseLayout(section, steelClass)
         If layout.IsSpecified Then Set ReadSavedSectionTransverse = layout: Exit Function
     Next name
     Dim address As String: address = Join(tables, ", ")
-    If imported Then address = AUTOCAD_TABLE & ", " & sectionInput.SourceReference("Transverse", "Group1", "kind")
+    If imported Then address = AUTOCAD_TABLE & ", " & sectionInput.sourceReference("Transverse", "Group1", "kind")
     Err.Raise vbObjectError + 4194, "ReadSavedSectionTransverse", _
         "В блоке Transverse на листе «Сечения» укажите поперечную арматуру или выберите «Нет» (" & address & ")."
 End Function
@@ -89,40 +89,40 @@ End Function
 Private Sub ValidateConcreteMaterial(ByVal section As CSectionModel)
     Dim i As Long, firstConcrete As Long
     firstConcrete = section.ConcreteMaterialID(1)
-    For i = 2 To section.ConcreteCount
+    For i = 2 To section.concreteCount
         If section.ConcreteMaterialID(i) <> firstConcrete Then _
             Err.Raise vbObjectError + 4194, "ValidateConcreteMaterial", _
-                "Для связанного расчёта задана одна калибровка бетона, а в сохранённом сечении несколько ID материалов (rngNDMSectionGeometry, элемент " & section.ConcreteID(i) & ")."
+                "Для связанного расчёта задана одна калибровка бетона, а в сохранённом сечении несколько ID материалов (rngNDMSectionGeometry, элемент " & section.concreteId(i) & ")."
     Next i
 End Sub
 
 ' Читает дополнительные классы, фактически указанные в геометрии.
 ' Строка хранится как готовая модель или адресная ошибка её набора ULS/SLS.
-Private Function ReadSupplementarySteel(ByVal workbook As Object, ByVal section As CSectionModel, _
+Private Function ReadSupplementarySteel(ByVal Workbook As Object, ByVal section As CSectionModel, _
         ByVal layout As CTransverseRebarLayout, ByVal primaryClass As String, ByVal slopeFactor As Double) As Object
     Dim needed As Object: Set needed = CreateObject("Scripting.Dictionary"): needed.CompareMode = vbTextCompare
     Dim i As Long, grade As String
-    For i = 1 To section.RebarCount
+    For i = 1 To section.rebarCount
         grade = section.RebarSteelClassForMaterial(i, primaryClass)
         If StrComp(grade, primaryClass, vbTextCompare) <> 0 Then needed(grade) = True
     Next i
-    For i = 1 To layout.Count
-        grade = layout.SteelClass(i)
+    For i = 1 To layout.count
+        grade = layout.steelClass(i)
         If StrComp(grade, primaryClass, vbTextCompare) <> 0 Then needed(grade) = True
     Next i
-    If needed.Count = 0 Then Exit Function
+    If needed.count = 0 Then Exit Function
 
     Dim table As Object
     On Error Resume Next
-    Set table = workbook.Names.Item("rngCoupledSteelClasses").RefersToRange
-    Dim wasCancelled As Boolean: wasCancelled = (Err.Number = 18)
+    Set table = Workbook.names.item("rngCoupledSteelClasses").RefersToRange
+    Dim wasCancelled As Boolean: wasCancelled = (Err.number = 18)
     On Error GoTo 0
     If wasCancelled Then Err.Raise 18, "ReadSupplementarySteel"
     If table Is Nothing Then Err.Raise vbObjectError + 4194, "ReadSupplementarySteel", _
         "На Config отсутствует таблица дополнительных классов арматуры rngCoupledSteelClasses."
-    If table.Areas.Count <> 1 Or table.Columns.Count <> 7 Or table.Rows.Count < 2 Then _
+    If table.areas.count <> 1 Or table.columns.count <> 7 Or table.rows.count < 2 Then _
         SteelInputError table, 1, 1, "Восстановите таблицу классов из семи столбцов."
-    Dim values As Variant: values = table.Value2
+    Dim values As Variant: values = table.value2
     Dim epsilon As String: epsilon = ChrW$(&H3B5) ' Греческая буква отсутствует в штатной кодовой странице исходников VBA.
     Dim headers As Variant: headers = Array("Класс стали", "Набор", "Es, МПа", "Rs, МПа", "Rsc, МПа", epsilon & "s2", epsilon & "sc2")
     For i = 1 To 7
@@ -188,13 +188,13 @@ Private Function ReadSteelModel(ByRef data As Variant, ByVal table As Object, By
     Set ReadSteelModel = model
     Exit Function
 Failed:
-    If Err.Number = 18 Then Err.Raise Err.Number, Err.Source, Err.Description
-    inputError = Err.Description
+    If Err.number = 18 Then Err.Raise Err.number, Err.source, Err.description
+    inputError = Err.description
 End Function
 
 ' Возвращает адрес фактической ячейки строки класса для диагностики.
 Private Function SteelInputMessage(ByVal table As Object, ByVal row As Long, ByVal column As Long, ByVal reason As String) As String
-    SteelInputMessage = reason & " " & table.Worksheet.Name & "!" & table.Cells(row, column).Address(False, False) & " (rngCoupledSteelClasses)."
+    SteelInputMessage = reason & " " & table.Worksheet.name & "!" & table.cells(row, column).address(False, False) & " (rngCoupledSteelClasses)."
 End Function
 
 ' Возвращает ошибку ключа, структуры или числового значения каталога.
@@ -241,9 +241,13 @@ Public Function ReadWorkbookASDStrainLimits(ByVal settings As CSystemSettingsRea
     Exit Function
 InvalidLimit:
     Dim number As Long, source As String, description As String
-    number = Err.Number: source = Err.Source: description = Err.Description
+    number = Err.number: source = Err.source: description = Err.description
     If number = 18 Then Err.Raise number, source, description ' Отмена не преобразуется в ошибку ввода.
     If InStr(1, description, "rngCoupledMaterialSettings", vbTextCompare) = 0 Then _
         description = description & " Таблица rngCoupledMaterialSettings."
     Err.Raise number, source, description
 End Function
+
+
+
+

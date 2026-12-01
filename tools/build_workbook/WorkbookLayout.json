@@ -256,10 +256,10 @@
                   },
                   {
                       "Name":  "rngSystemSettings",
-                      "RefersTo":  "=Config!$A$3:$E$154",
+                      "RefersTo":  "=Config!$A$3:$E$162",
                       "Sheet":  "Config",
-                      "Address":  "$A$3:$E$154",
-                      "Rows":  152,
+                      "Address":  "$A$3:$E$162",
+                      "Rows":  160,
                       "Columns":  5
                   },
                   {
@@ -4200,6 +4200,96 @@
                                         "Row":  1897,
                                         "Height":  16.5,
                                         "Hidden":  false
+                                    },
+                                    {
+                                        "Row":  1908,
+                                        "Height":  21,
+                                        "Hidden":  false
+                                    },
+                                    {
+                                        "Row":  1909,
+                                        "Height":  30,
+                                        "Hidden":  false
+                                    },
+                                    {
+                                        "Row":  1910,
+                                        "Height":  30,
+                                        "Hidden":  false
+                                    },
+                                    {
+                                        "Row":  1911,
+                                        "Height":  30,
+                                        "Hidden":  false
+                                    },
+                                    {
+                                        "Row":  1912,
+                                        "Height":  30,
+                                        "Hidden":  false
+                                    },
+                                    {
+                                        "Row":  1913,
+                                        "Height":  30,
+                                        "Hidden":  false
+                                    },
+                                    {
+                                        "Row":  1914,
+                                        "Height":  30,
+                                        "Hidden":  false
+                                    },
+                                    {
+                                        "Row":  1915,
+                                        "Height":  30,
+                                        "Hidden":  false
+                                    },
+                                    {
+                                        "Row":  1916,
+                                        "Height":  30,
+                                        "Hidden":  false
+                                    },
+                                    {
+                                        "Row":  1917,
+                                        "Height":  30,
+                                        "Hidden":  false
+                                    },
+                                    {
+                                        "Row":  1918,
+                                        "Height":  30,
+                                        "Hidden":  false
+                                    },
+                                    {
+                                        "Row":  1919,
+                                        "Height":  30,
+                                        "Hidden":  false
+                                    },
+                                    {
+                                        "Row":  1920,
+                                        "Height":  30,
+                                        "Hidden":  false
+                                    },
+                                    {
+                                        "Row":  1921,
+                                        "Height":  30,
+                                        "Hidden":  false
+                                    },
+                                    {
+                                        "Row":  1922,
+                                        "Height":  30,
+                                        "Hidden":  false
+                                    },
+                                    {
+                                        "Row":  1923,
+                                        "Height":  30,
+                                        "Hidden":  false
+                                    },
+                                    {
+                                        "Row":  1924,
+                                        "Height":  30,
+                                        "Hidden":  false
+                                    },
+                                    {
+                                        "Row":  1925,
+                                        "Height":  30,
+                                        "Hidden":  false
                                     }
                                 ],
                        "Objects":  [
@@ -5179,7 +5269,7 @@
                        "Tables":  [
 
                                   ],
-                       "PrintArea":  ""
+                       "PrintArea":  "$A$1:$F$1925"
                    },
                    {
                        "Name":  "Расчет",
@@ -5752,8 +5842,8 @@
                            "LinkSize":  12
                        },
     "Provenance":  {
-                       "Workbook":  "RC_Section_NDM.xlsm",
-                       "SHA256":  "1E6443C2CFDD0058FE5EA559D1D45A8E94CC5199A3ADE69149A06CD4265D8559",
-                       "Captured":  "2026-11-27T10:55:18"
+                       "Workbook":  "Diagnostic.xlsm",
+                       "SHA256":  "F7DA64F6799D49E841ED2C24BB63891DFBB42AD0319C9AA43A8E292320F18985",
+                       "Captured":  "2026-11-29T23:21:12"
                    }
 }

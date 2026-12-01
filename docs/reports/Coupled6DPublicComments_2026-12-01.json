@@ -1,0 +1,584 @@
+﻿{
+  "source_sha": "1E6443C2CFDD0058FE5EA559D1D45A8E94CC5199A3ADE69149A06CD4265D8559",
+  "checked_sha": "EC378595C04E49A3EA57F2516BE9FA8C07B5FE461D06C7458F0B226FEFC616DF",
+  "finite_sha": "5B529CCE61C56D44F7FCD5C2792CC8B910A576B7E41B387CDFA49DBEF4DF35DD",
+  "original_components": 260,
+  "checked_components": 282,
+  "new_working_components": [
+    "CCoupledAdaptiveQuadrature",
+    "CCoupledConcreteStateSnapshot",
+    "CCoupledFieldPredictor",
+    "CCoupledGaussianRule",
+    "CCoupledHistoryIntegrand",
+    "CCoupledIntegrationContextCache",
+    "CCoupledIntegrationError",
+    "CCoupledIntegrationGuide",
+    "CCoupledProgressGuard",
+    "CCoupledQuadratureProgress",
+    "CCoupledSearchAccuracy",
+    "CCoupledWallBudget",
+    "ICoupledEquationAcceptance"
+  ],
+  "excluded_lab_modules": [
+    "CCoupledAutoProgressTest",
+    "CCoupledMaterialProgressTest",
+    "modTestASDFixtureOperators",
+    "modTestCapacityDiagnostics",
+    "modTestCoupledIntegrationModes",
+    "modTestCoupledWorkbookNumerics",
+    "modTestIntegrationContextCache",
+    "modTestPeakDropAccuracy",
+    "modTestSelectableMaterialCore"
+  ],
+  "origins": {
+    "CBatchSectionCalculator": "1930",
+    "CCapacityResult": "1930",
+    "CCoupledASDFlow": "1930",
+    "CCoupledASDTangent": "1930",
+    "CCoupledAdaptiveQuadrature": "1930",
+    "CCoupledConcreteResponse": "1930",
+    "CCoupledConcreteReturn": "1930",
+    "CCoupledConcreteStateSnapshot": "1930",
+    "CCoupledConstraintEquations": "1930",
+    "CCoupledDeformationContinuation": "Gate1946ASDValidatedPeak_20261201",
+    "CCoupledDiscretization": "1930",
+    "CCoupledElasticState": "1930",
+    "CCoupledFieldPredictor": "1930",
+    "CCoupledFieldSnapshot": "1930",
+    "CCoupledHistoryIntegrand": "1930",
+    "CCoupledHybridSolver": "1930",
+    "CCoupledIntegrationContextCache": "1930",
+    "CCoupledIntegrationError": "1930",
+    "CCoupledIntegrationGuide": "1930",
+    "CCoupledLoadContinuation": "Gate1932ASDPeakLinearization_20261130",
+    "CCoupledNewtonSolver": "Gate1941ASDSpatialPeakCold_20261201",
+    "CCoupledProgressGuard": "1930",
+    "CCoupledQuadratureProgress": "1930",
+    "CCoupledSearchAccuracy": "Gate1932ASDPeakLinearization_20261130",
+    "CCoupledSectionAnalysis": "Gate1932ASDPeakLinearization_20261130",
+    "CCoupledSectionQuadrature": "1930",
+    "CCoupledStepOptimizer": "1930",
+    "CCoupledWallBudget": "1930",
+    "CCrackFormationCalculator": "1930+1945",
+    "CDiscreteForceIntegrator": "1930",
+    "CLoadMultiplierSearch": "1930+1945",
+    "CLoadPathMath": "1930",
+    "CSectionGeometryQuery": "1930",
+    "CSectionLoadState": "1930",
+    "CSectionStateResult": "1930",
+    "CStabilityCalculator": "1930",
+    "CSystemSettingsReader": "1930",
+    "CUltimateStrainSearch": "1930+1945",
+    "ICoupledEquationAcceptance": "1930",
+    "modAutoCADStressExport": "1930",
+    "modCoupledWorkbookInput": "1930",
+    "CStrengthResult": "Gate1946ASDValidatedPeak_20261201",
+    "CCoupledGaussianRule": "working",
+    "modGeometryTypes": "working+1945",
+    "CPolygonSpec": "working+1945"
+  },
+  "destinations": {
+    "CBatchSectionCalculator": "src\\Batch\\CBatchSectionCalculator.cls",
+    "CCapacityResult": "src\\Solver\\CCapacityResult.cls",
+    "CCoupledASDFlow": "src\\Materials\\CCoupledASDFlow.cls",
+    "CCoupledASDTangent": "src\\Materials\\CCoupledASDTangent.cls",
+    "CCoupledAdaptiveQuadrature": "src\\Solver\\CCoupledAdaptiveQuadrature.cls",
+    "CCoupledConcreteResponse": "src\\Materials\\CCoupledConcreteResponse.cls",
+    "CCoupledConcreteReturn": "src\\Materials\\CCoupledConcreteReturn.cls",
+    "CCoupledConcreteStateSnapshot": "src\\Materials\\CCoupledConcreteStateSnapshot.cls",
+    "CCoupledConstraintEquations": "src\\Solver\\CCoupledConstraintEquations.cls",
+    "CCoupledDeformationContinuation": "src\\Solver\\CCoupledDeformationContinuation.cls",
+    "CCoupledDiscretization": "src\\Solver\\CCoupledDiscretization.cls",
+    "CCoupledElasticState": "src\\Solver\\CCoupledElasticState.cls",
+    "CCoupledFieldPredictor": "src\\Solver\\CCoupledFieldPredictor.cls",
+    "CCoupledFieldSnapshot": "src\\Solver\\CCoupledFieldSnapshot.cls",
+    "CCoupledHistoryIntegrand": "src\\Solver\\CCoupledHistoryIntegrand.cls",
+    "CCoupledHybridSolver": "src\\Solver\\CCoupledHybridSolver.cls",
+    "CCoupledIntegrationContextCache": "src\\Solver\\CCoupledIntegrationContextCache.cls",
+    "CCoupledIntegrationError": "src\\Solver\\CCoupledIntegrationError.cls",
+    "CCoupledIntegrationGuide": "src\\Solver\\CCoupledIntegrationGuide.cls",
+    "CCoupledLoadContinuation": "src\\Solver\\CCoupledLoadContinuation.cls",
+    "CCoupledNewtonSolver": "src\\Solver\\CCoupledNewtonSolver.cls",
+    "CCoupledProgressGuard": "src\\Solver\\CCoupledProgressGuard.cls",
+    "CCoupledQuadratureProgress": "src\\Solver\\CCoupledQuadratureProgress.cls",
+    "CCoupledSearchAccuracy": "src\\Solver\\CCoupledSearchAccuracy.cls",
+    "CCoupledSectionAnalysis": "src\\Solver\\CCoupledSectionAnalysis.cls",
+    "CCoupledSectionQuadrature": "src\\Solver\\CCoupledSectionQuadrature.cls",
+    "CCoupledStepOptimizer": "src\\Solver\\CCoupledStepOptimizer.cls",
+    "CCoupledWallBudget": "src\\Solver\\CCoupledWallBudget.cls",
+    "CCrackFormationCalculator": "src\\Crack\\CCrackFormationCalculator.cls",
+    "CDiscreteForceIntegrator": "src\\Solver\\CDiscreteForceIntegrator.cls",
+    "CLoadMultiplierSearch": "src\\Solver\\CLoadMultiplierSearch.cls",
+    "CLoadPathMath": "src\\Common\\CLoadPathMath.cls",
+    "CSectionGeometryQuery": "src\\Section\\CSectionGeometryQuery.cls",
+    "CSectionLoadState": "src\\Common\\CSectionLoadState.cls",
+    "CSectionStateResult": "src\\Batch\\CSectionStateResult.cls",
+    "CStabilityCalculator": "src\\Stability\\CStabilityCalculator.cls",
+    "CSystemSettingsReader": "src\\Excel\\CSystemSettingsReader.cls",
+    "CUltimateStrainSearch": "src\\Solver\\CUltimateStrainSearch.cls",
+    "ICoupledEquationAcceptance": "src\\Interfaces\\ICoupledEquationAcceptance.cls",
+    "modAutoCADStressExport": "src\\Excel\\modAutoCADStressExport.bas",
+    "modCoupledWorkbookInput": "src\\Excel\\modCoupledWorkbookInput.bas",
+    "CStrengthResult": "src\\Batch\\CStrengthResult.cls",
+    "CCoupledGaussianRule": "src\\Solver\\CCoupledGaussianRule.cls",
+    "modGeometryTypes": "src\\Common\\modGeometryTypes.bas",
+    "CPolygonSpec": "src\\Geometry\\CPolygonSpec.cls"
+  },
+  "compiled_source_sha": "52A59BE7FA53CEC4B186165743C3126EB7DE48CCA0FCD46A71E46DF9ADFB608C",
+  "actual_components": 273,
+  "staged_components": 45,
+  "saved_workbook_sha": "B784F692D837E6432E9CBBC9EEBCF236B168A7E35ED48D1F9462A0C3EDA979B9",
+  "data_schema": {
+    "rngSystemSettings": "Config!$A$3:$E$162",
+    "layout_matches": true,
+    "worksheet_defaults": [
+      "Coupled.BoundaryPointTarget",
+      "Capacity.StopAfterFirstPeak",
+      "Capacity.PeakDropPercent",
+      "Capacity.CoupledRelativeTolerancePercent",
+      "Coupled.IntegrationMode",
+      "Coupled.ForcePointTarget"
+    ],
+    "duplicate_keys": [],
+    "catalog_defaults": [
+      "Coupled.BoundaryPointTarget",
+      "Capacity.StopAfterFirstPeak",
+      "Capacity.PeakDropPercent",
+      "Capacity.CoupledRelativeTolerancePercent",
+      "Coupled.IntegrationMode",
+      "Coupled.ForcePointTarget"
+    ],
+    "help_targets": {
+      "Coupled.BoundaryPointTarget": "A1909",
+      "Capacity.StopAfterFirstPeak": "A1912",
+      "Capacity.PeakDropPercent": "A1915",
+      "Capacity.CoupledRelativeTolerancePercent": "A1917",
+      "Coupled.IntegrationMode": "A1920",
+      "Coupled.ForcePointTarget": "A1923"
+    },
+    "validation": {
+      "B158": {
+        "formula1": "\"Yes,No\"",
+        "direct_list": true,
+        "catalog_matches": true
+      },
+      "B161": {
+        "formula1": "\"User,Auto\"",
+        "direct_list": true,
+        "catalog_matches": true
+      }
+    }
+  },
+  "source_sheet_counts": {
+    "Config": 1830,
+    "Сечения": 999,
+    "Справка": 1693,
+    "Расчет": 936,
+    "Results": 48
+  },
+  "additional_sheet_cells": {
+    "Config": 31,
+    "Сечения": 0,
+    "Справка": 18,
+    "Расчет": 0,
+    "Results": 0
+  },
+  "existing_cells_and_formulas_equal": true,
+  "existing_validations_equal": true,
+  "existing_names_equal_except_settings_and_new_help_print_area": true,
+  "no_external_links": true,
+  "migration_owner_confirmed_absent": true,
+  "owner_pid": 26916,
+  "all_273_saved_component_sources_equal": true,
+  "transfer_manifest": {
+    "src/Batch/CBatchSectionCalculator.cls": {
+      "original_sha": "266C831CDDB27AB44BE9534F99327B319C8013EF6EA33AA31DD9AB88E921E09A",
+      "staged_sha": "C988E7EBC07CFA387F203E303A69E92F715D57F3018D63C04FC2570D6B3B6A34",
+      "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1947ASDPublicIntegration_20261201\\src\\Batch\\CBatchSectionCalculator.cls"
+    },
+    "src/Solver/CCapacityResult.cls": {
+      "original_sha": "E086AD60D0312C9183A3CB3C47DF554E76C7BAFD78F931F0BB5068919C2B9D3C",
+      "staged_sha": "422D28DD4898CDD0BB2202AD77A791EE833F77BE76551720281DDF2FF88EF4DC",
+      "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1947ASDPublicIntegration_20261201\\src\\Solver\\CCapacityResult.cls"
+    },
+    "src/Materials/CCoupledASDFlow.cls": {
+      "original_sha": "9105A2E3B613B874D8CC908CA081DC2002CAE5726C587D88FD55119AAC8655AB",
+      "staged_sha": "F7AD864B25D16BF90FA5609C14BAC163C758F3A74FC4A61F9665E0587B3CE2EF",
+      "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1947ASDPublicIntegration_20261201\\src\\Materials\\CCoupledASDFlow.cls"
+    },
+    "src/Materials/CCoupledASDTangent.cls": {
+      "original_sha": "59EDE93E893E810B014FF3298078CCE549BE82EA51E05FF6BBF47115F4E5041D",
+      "staged_sha": "1F4AFB761FB2C845BD27A3B729582D1C7C1ADE29FA45FF05FA42D501DACA7EAC",
+      "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1947ASDPublicIntegration_20261201\\src\\Materials\\CCoupledASDTangent.cls"
+    },
+    "src/Solver/CCoupledAdaptiveQuadrature.cls": {
+      "original_sha": null,
+      "staged_sha": "C92B10251E6A5FE9DF727D4C899BC6795FFDFE276272D4EA0F80240C401CAB3B",
+      "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1947ASDPublicIntegration_20261201\\src\\Solver\\CCoupledAdaptiveQuadrature.cls"
+    },
+    "src/Materials/CCoupledConcreteResponse.cls": {
+      "original_sha": "7ACDB7395709588CB2A7206EDEC970C4B0CC4B0DC8742BEA850B4CBE6FB60015",
+      "staged_sha": "CBF579AE9DD7D49CE3A616E4D34B9A40C19135B774E610F3FACA42B4379599B1",
+      "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1947ASDPublicIntegration_20261201\\src\\Materials\\CCoupledConcreteResponse.cls"
+    },
+    "src/Materials/CCoupledConcreteReturn.cls": {
+      "original_sha": "30635ADED7F00539613DDDA4949168AF0262B08D99B5ABFD6E353D7582FB019A",
+      "staged_sha": "B735A993595AA0E53758152382512377CDDEEEAF1A451FE42B751C18EB4AB209",
+      "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1947ASDPublicIntegration_20261201\\src\\Materials\\CCoupledConcreteReturn.cls"
+    },
+    "src/Materials/CCoupledConcreteStateSnapshot.cls": {
+      "original_sha": null,
+      "staged_sha": "BD2478BF7EE7F62E44928ACF0CA5DFFE5AF6C25A4ECC5056DC3B8656953DC923",
+      "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1947ASDPublicIntegration_20261201\\src\\Materials\\CCoupledConcreteStateSnapshot.cls"
+    },
+    "src/Solver/CCoupledConstraintEquations.cls": {
+      "original_sha": "B7DA8032A7AB2F04FBCD7430B0149998B776AF4F8294A24D0D5A940122878F88",
+      "staged_sha": "38E20F0666D71FED4DB325F7792B7BF188AE3F571C11873536E73FEF1741CC43",
+      "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1947ASDPublicIntegration_20261201\\src\\Solver\\CCoupledConstraintEquations.cls"
+    },
+    "src/Solver/CCoupledDeformationContinuation.cls": {
+      "original_sha": "A37C4F006ACF80AB7391CA9A7930D5A102BB20F79987CAF17D3E376BB806E054",
+      "staged_sha": "4A431462DA954F310B1E05E6AA4ED117197372B5BAADB36046BB7D686BB9D3A1",
+      "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Rev1947ASDPublicComments_20261201\\src\\Solver\\CCoupledDeformationContinuation.cls"
+    },
+    "src/Solver/CCoupledDiscretization.cls": {
+      "original_sha": "0CFEB2C5243F6AC768BA4B9132EEFD86548095DAB32DE655B54205A25388B613",
+      "staged_sha": "CD2263D1419C9054065908FEF4036BD4B5716453554B4F384E2B7A7C69213ABA",
+      "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1947ASDPublicIntegration_20261201\\src\\Solver\\CCoupledDiscretization.cls"
+    },
+    "src/Solver/CCoupledElasticState.cls": {
+      "original_sha": "38EDAABE4CA4C6CE061E19F768F5927FD22F19FB729F122F001C21701A7940F9",
+      "staged_sha": "574E5C43880D4B505224756D1BA2F96B28B558DA274427966B5BCF5371ED912E",
+      "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1947ASDPublicIntegration_20261201\\src\\Solver\\CCoupledElasticState.cls"
+    },
+    "src/Solver/CCoupledFieldPredictor.cls": {
+      "original_sha": null,
+      "staged_sha": "2FA4BEAA491D649E507363D0BF015F1334367F0F266A3D066878D1FD50F29ECB",
+      "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1947ASDPublicIntegration_20261201\\src\\Solver\\CCoupledFieldPredictor.cls"
+    },
+    "src/Solver/CCoupledFieldSnapshot.cls": {
+      "original_sha": "3B1DC4C41D0EE7AAAACC82AB70B53F4387D1E59F0767B9695FB81C5B19EEB252",
+      "staged_sha": "43F87CE7A9A7B1AF680907960286F9560E0778A40C4624D19A3453F534159F3D",
+      "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1947ASDPublicIntegration_20261201\\src\\Solver\\CCoupledFieldSnapshot.cls"
+    },
+    "src/Solver/CCoupledHistoryIntegrand.cls": {
+      "original_sha": null,
+      "staged_sha": "BE99EB289027EF9282813FFF31D906AF9313606FC8BD918B79EF75F6CB58070D",
+      "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1947ASDPublicIntegration_20261201\\src\\Solver\\CCoupledHistoryIntegrand.cls"
+    },
+    "src/Solver/CCoupledHybridSolver.cls": {
+      "original_sha": "27E95669C39EB438079C39A383459A7C10A91E131E0E5901ED5C84296AD71AD2",
+      "staged_sha": "90F1CC381FA99ECE4A56A109182BEF81F7D8798EBA175EFD0A7DA0D4EA0AFEBE",
+      "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1947ASDPublicIntegration_20261201\\src\\Solver\\CCoupledHybridSolver.cls"
+    },
+    "src/Solver/CCoupledIntegrationContextCache.cls": {
+      "original_sha": null,
+      "staged_sha": "A57AB0AD353C9470DC5B9E263942B643E45C31AF44A4512B5E5D11B93351AB80",
+      "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1947ASDPublicIntegration_20261201\\src\\Solver\\CCoupledIntegrationContextCache.cls"
+    },
+    "src/Solver/CCoupledIntegrationError.cls": {
+      "original_sha": "884C4E5DE93043BB52C8DBE93E546316876C16761FE024E35266BBADA211CFBD",
+      "staged_sha": "7A29F11B99C674389DDEA1C8F3C108CD82D41575252A0103181D57EFF66C19E8",
+      "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1947ASDPublicIntegration_20261201\\src\\Solver\\CCoupledIntegrationError.cls"
+    },
+    "src/Solver/CCoupledIntegrationGuide.cls": {
+      "original_sha": null,
+      "staged_sha": "69FF67060F8A717F5BC98CCB8EA0B51032FBBEF544A814F21B2F9C2A22D0E5D9",
+      "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1947ASDPublicIntegration_20261201\\src\\Solver\\CCoupledIntegrationGuide.cls"
+    },
+    "src/Solver/CCoupledLoadContinuation.cls": {
+      "original_sha": "8E14C84F13D759C08476274FF5427480A47EC9B1467602C65518EF4D358B0195",
+      "staged_sha": "C8E8FDF6CB8A7D02A9B77321E13F00AA6B0F88EA3A4114303D602B65C250D0AB",
+      "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1947ASDPublicIntegration_20261201\\src\\Solver\\CCoupledLoadContinuation.cls"
+    },
+    "src/Solver/CCoupledNewtonSolver.cls": {
+      "original_sha": "A88466FC9CA96788E453D3958213A84D5D3CC41920F0DD36053A18F4EDFDCC8F",
+      "staged_sha": "FE94549CB96D9DEE5ACCB43736C4469751F3FABBA8D89641C0A13B8BE1660E46",
+      "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Rev1947ASDPublicComments_20261201\\src\\Solver\\CCoupledNewtonSolver.cls"
+    },
+    "src/Solver/CCoupledProgressGuard.cls": {
+      "original_sha": null,
+      "staged_sha": "6C0057854CC7767A76542EB485587F233806F3E0629AB50FB892883FD3A8694F",
+      "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1947ASDPublicIntegration_20261201\\src\\Solver\\CCoupledProgressGuard.cls"
+    },
+    "src/Solver/CCoupledQuadratureProgress.cls": {
+      "original_sha": null,
+      "staged_sha": "2C6DDA85A4F16B9F72F4255BF8F2881C6845440D02A12BB90B5F5F9422FC7B5E",
+      "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1947ASDPublicIntegration_20261201\\src\\Solver\\CCoupledQuadratureProgress.cls"
+    },
+    "src/Solver/CCoupledSearchAccuracy.cls": {
+      "original_sha": null,
+      "staged_sha": "70B0842E0CE5D204A4800552750923761E0EA8D1A0DE48DCFB0406465A3C5D61",
+      "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1947ASDPublicIntegration_20261201\\src\\Solver\\CCoupledSearchAccuracy.cls"
+    },
+    "src/Solver/CCoupledSectionAnalysis.cls": {
+      "original_sha": "024D07B4724D268DFDDF96E362051083CFF0CA38B47CA3FF0993EE286A4B3DCA",
+      "staged_sha": "056AE0B538096074142DF769BA0FC01FA51AA4A1FA831868FB53D0D2FA81AED3",
+      "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1947ASDPublicIntegration_20261201\\src\\Solver\\CCoupledSectionAnalysis.cls"
+    },
+    "src/Solver/CCoupledSectionQuadrature.cls": {
+      "original_sha": "4D5F506AD7BBB58516424EBC7D3EF25C04848254C8A2CFD8EAB30FA93C3FF239",
+      "staged_sha": "8E0E1D48AD9B183F00CD3BC1DC3A03E6B2FCD2218B28F0BFB1AE7F1A3A8E1B8F",
+      "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1947ASDPublicIntegration_20261201\\src\\Solver\\CCoupledSectionQuadrature.cls"
+    },
+    "src/Solver/CCoupledStepOptimizer.cls": {
+      "original_sha": "6ECD9131582471AE16781E74B1F08740142C72B6403101766A503D0D0561DA61",
+      "staged_sha": "2610AE4C49AA674EBB4AAB359D130F510EE69691C3D1B35F319531FE42F756DE",
+      "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1947ASDPublicIntegration_20261201\\src\\Solver\\CCoupledStepOptimizer.cls"
+    },
+    "src/Solver/CCoupledWallBudget.cls": {
+      "original_sha": null,
+      "staged_sha": "B99C0C7B89928399E69EBD54F3D1E9475ACA17656037C00B0252E13346F0C0DB",
+      "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1947ASDPublicIntegration_20261201\\src\\Solver\\CCoupledWallBudget.cls"
+    },
+    "src/Crack/CCrackFormationCalculator.cls": {
+      "original_sha": "18E4654F3017AB3004008C416279D42DF2AD90CF7E1BF16EB14F60EF195636C1",
+      "staged_sha": "EE0531B18FA178D7EFAA09E4EFC887C56F68EA531567082A6CFBF3CCA47E9CAF",
+      "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1947ASDPublicIntegration_20261201\\src\\Crack\\CCrackFormationCalculator.cls"
+    },
+    "src/Solver/CDiscreteForceIntegrator.cls": {
+      "original_sha": "38B4415C734B9D0B3A57FFDDCEE4AF676004BF79BF05F64293F46582EE1AE83D",
+      "staged_sha": "48F871878A48C8EF3AA4356392C1C9CD6766F22BF0D70FE2FDAD0955B9DCD891",
+      "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1947ASDPublicIntegration_20261201\\src\\Solver\\CDiscreteForceIntegrator.cls"
+    },
+    "src/Solver/CLoadMultiplierSearch.cls": {
+      "original_sha": "5D5C4B8F44875592F561BB0D2225AEF8965354C61A764664C4AA5ABDA5FEC949",
+      "staged_sha": "FA466E3FCC85596575C7D0067649ECCA8575636DB5FFD610EB6CC30E45F429F2",
+      "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1947ASDPublicIntegration_20261201\\src\\Solver\\CLoadMultiplierSearch.cls"
+    },
+    "src/Common/CLoadPathMath.cls": {
+      "original_sha": "9C4352A7CDD0174B7DF9884A923E447CB60DA73CE66F976703A34FFA2892DB2A",
+      "staged_sha": "3240B1660AD7D20A435DFB0BEF5D3875A3FA6AA20320CF4A43F0B6AC232319D4",
+      "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1947ASDPublicIntegration_20261201\\src\\Common\\CLoadPathMath.cls"
+    },
+    "src/Section/CSectionGeometryQuery.cls": {
+      "original_sha": "CB9EC90A2881C716349A4A2601575D6DF5031D509E2D06A2ED7AFF0CEF7268BF",
+      "staged_sha": "E11D277F4CB6D426BD4C0CDF526945BC06D1A0D6A4D11AC42BFE80128C85C9A4",
+      "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1947ASDPublicIntegration_20261201\\src\\Section\\CSectionGeometryQuery.cls"
+    },
+    "src/Common/CSectionLoadState.cls": {
+      "original_sha": "399E92883BC8A875A046F1653844EEEE6A84BB03BCBFE35B180D84B571D9F470",
+      "staged_sha": "0B8DC54E9F5BCB22DEB93F7D4ADBC5557328950F6A7D1DCFECBDD7CA71791D68",
+      "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1947ASDPublicIntegration_20261201\\src\\Common\\CSectionLoadState.cls"
+    },
+    "src/Batch/CSectionStateResult.cls": {
+      "original_sha": "8AA65B7AA8F12B6706D0ED6BD6B7EE240EF97380B053BB6DC4E3197D298562F6",
+      "staged_sha": "8A6E691B90A616AD3627B70F07B7DC73494812E872E5B91A1C97F72CE99B6EB9",
+      "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1947ASDPublicIntegration_20261201\\src\\Batch\\CSectionStateResult.cls"
+    },
+    "src/Stability/CStabilityCalculator.cls": {
+      "original_sha": "B97D1D8B537BFFD8922A1DABE4EABFF3F74394417FB4387EB4CFBD37949A2A4E",
+      "staged_sha": "45D5D8317D793B88F4A77CE91419AE96177EA33A47F26250F09BAA36C7A5A137",
+      "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1947ASDPublicIntegration_20261201\\src\\Stability\\CStabilityCalculator.cls"
+    },
+    "src/Excel/CSystemSettingsReader.cls": {
+      "original_sha": "B0AAD92C290092BA90581B52B596B654ED1E347E71666182D3B749E6C325DCE3",
+      "staged_sha": "27575976AD3453776E489462318BE10F1B460C3CA4640081E14CC7729E5F61B6",
+      "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1947ASDPublicIntegration_20261201\\src\\Excel\\CSystemSettingsReader.cls"
+    },
+    "src/Solver/CUltimateStrainSearch.cls": {
+      "original_sha": "A9800F33350BDB73AEC8F97ABDF45B2BD54902D2A57BD3DC8B5B16C1A31A2733",
+      "staged_sha": "C7700D50E8DE8D828696201C2F9627857B6513D1292000DE60B984CB22E08B0C",
+      "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1947ASDPublicIntegration_20261201\\src\\Solver\\CUltimateStrainSearch.cls"
+    },
+    "src/Interfaces/ICoupledEquationAcceptance.cls": {
+      "original_sha": "2F9E82547F05C1C1D28E41CA1F671652C8280BE58DA81B70188851530E0E269D",
+      "staged_sha": "76374C50144C29BE33051081C3DF904B82A4FEED4264F2362FB4955C2DE3E43D",
+      "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1947ASDPublicIntegration_20261201\\src\\Interfaces\\ICoupledEquationAcceptance.cls"
+    },
+    "src/Excel/modAutoCADStressExport.bas": {
+      "original_sha": "260C61D8E197F007F29FF0FA36555E96515E520F4E7DA5B5128D8E8564A9AF07",
+      "staged_sha": "BDF177684605191A0AFE8E0CF7676B740D7CA498FDB50137E175DC8E0C82546B",
+      "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1947ASDPublicIntegration_20261201\\src\\Excel\\modAutoCADStressExport.bas"
+    },
+    "src/Excel/modCoupledWorkbookInput.bas": {
+      "original_sha": "54D158509185D2EB28660C0EE4A718D12680A9A38BB482DDDE0880CA266F1FAC",
+      "staged_sha": "52F3B34830B85FFD52978D48CF8EC05A0EC986107260B6A7969925903DAA3557",
+      "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1947ASDPublicIntegration_20261201\\src\\Excel\\modCoupledWorkbookInput.bas"
+    },
+    "src/Batch/CStrengthResult.cls": {
+      "original_sha": "2FD5D3ED9FBE2628974164776D9583C1D760E8D01E128ECFE15E1FD904A929EA",
+      "staged_sha": "F3227CDACFFBF5B4771D4B0A30444530387E77D23906EB6F1DB4597C3239E96D",
+      "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1947ASDPublicIntegration_20261201\\src\\Batch\\CStrengthResult.cls"
+    },
+    "src/Solver/CCoupledGaussianRule.cls": {
+      "original_sha": "B9C54CAED18CC0586B27390862598565BD513FD15D24BB0B857C24B99E63FCEB",
+      "staged_sha": "B9C54CAED18CC0586B27390862598565BD513FD15D24BB0B857C24B99E63FCEB",
+      "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1947ASDPublicIntegration_20261201\\src\\Solver\\CCoupledGaussianRule.cls"
+    },
+    "src/Common/modGeometryTypes.bas": {
+      "original_sha": "C647FE73F84D55421859826E83234D0DD508A287A0E88E5DB19F692E4D4E8390",
+      "staged_sha": "BD0CCD95D7D4646AE078014B162F80EAD3590F0B07361770E5F73E61A7201A0D",
+      "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1947ASDPublicIntegration_20261201\\src\\Common\\modGeometryTypes.bas"
+    },
+    "src/Geometry/CPolygonSpec.cls": {
+      "original_sha": "DBE2CEC2D9A456F01A39FBA31149A80F44D84A3FF4179EE7B4AB434BA1C79564",
+      "staged_sha": "1526ECFADD62681A1D5EDE7920525E38896DB46FD3F71707AABA3565B360A462",
+      "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1947ASDPublicIntegration_20261201\\src\\Geometry\\CPolygonSpec.cls"
+    },
+    "tools/build_workbook/SettingsCatalog.ps1": {
+      "original_sha": "5E1692F53F0469DC3BF29C9A3C1A261BC0C1801CFE2180EAC652838B3B10CD84",
+      "staged_sha": "EF38786D78DE7D0A43CE84FE82DCF88BB67FDF5C1A160CE1620DB54C1A501993",
+      "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1947ASDPublicIntegration_20261201\\tools\\build_workbook\\SettingsCatalog.ps1"
+    },
+    "tools/build_workbook/WorkbookLayout.json": {
+      "original_sha": "1369EFE2DF829994501DC4F5E62DE7608E8BBE1F0EEC74992C593B2BF8AFE35D",
+      "staged_sha": "5FF288FD85CADE241A0804F9D93F6FD0F041F4C5B38BEC8B8AA408B7A44DFD70",
+      "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1947ASDPublicIntegration_20261201\\tools\\build_workbook\\WorkbookLayout.json"
+    },
+    "workbook/output/RC_Section_NDM.xlsm": {
+      "original_sha": "1E6443C2CFDD0058FE5EA559D1D45A8E94CC5199A3ADE69149A06CD4265D8559",
+      "staged_sha": "B784F692D837E6432E9CBBC9EEBCF236B168A7E35ED48D1F9462A0C3EDA979B9",
+      "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Rev1947ASDPublicComments_20261201\\workbook\\output\\RC_Section_NDM.xlsm"
+    },
+    "workbook/output/VBA_All_Code.txt": {
+      "original_sha": "00A1EA20420C1D01CFADB2CB9C090C1D5FC2F00239109987C0DCD5FBF63827A2",
+      "staged_sha": "26C14B3C8D48B748AECDF9AD62FE2D57577D9994AF41EC118E077FA675DB266C",
+      "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Rev1947ASDPublicComments_20261201\\workbook\\output\\VBA_All_Code.txt"
+    }
+  },
+  "dump_identical_to_all_273_saved_component_sources": true,
+  "dump_sha": "26C14B3C8D48B748AECDF9AD62FE2D57577D9994AF41EC118E077FA675DB266C",
+  "backups": {
+    "RC_Section_NDM.xlsm": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1947ASDPublicIntegration_20261201\\Before\\RC_Section_NDM.xlsm",
+    "VBA_All_Code.txt": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1947ASDPublicIntegration_20261201\\Before\\VBA_All_Code.txt"
+  },
+  "dropdowns": {
+    "rows": [
+      {
+        "Row": 158,
+        "Saved": "No",
+        "Api": [
+          {
+            "Value": "Yes",
+            "Accepted": true
+          },
+          {
+            "Value": "No",
+            "Accepted": true
+          },
+          {
+            "Value": "Yes,No",
+            "Accepted": false
+          },
+          {
+            "Value": "Yes;No",
+            "Accepted": false
+          },
+          {
+            "Value": "__unexpected__",
+            "Accepted": false
+          }
+        ],
+        "MenuSelections": [
+          {
+            "AccessibleItems": [],
+            "PopupClass": "EXCEL:",
+            "Selected": "Yes",
+            "ReadBack": "Yes",
+            "Validation": true
+          },
+          {
+            "AccessibleItems": [],
+            "PopupClass": "EXCEL:",
+            "Selected": "No",
+            "ReadBack": "No",
+            "Validation": true
+          }
+        ],
+        "Restored": true
+      },
+      {
+        "Row": 161,
+        "Saved": "User",
+        "Api": [
+          {
+            "Value": "User",
+            "Accepted": true
+          },
+          {
+            "Value": "Auto",
+            "Accepted": true
+          },
+          {
+            "Value": "User,Auto",
+            "Accepted": false
+          },
+          {
+            "Value": "User;Auto",
+            "Accepted": false
+          },
+          {
+            "Value": "__unexpected__",
+            "Accepted": false
+          }
+        ],
+        "MenuSelections": [
+          {
+            "AccessibleItems": [],
+            "PopupClass": "EXCEL:",
+            "Selected": "User",
+            "ReadBack": "User",
+            "Validation": true
+          },
+          {
+            "AccessibleItems": [],
+            "PopupClass": "EXCEL:",
+            "Selected": "Auto",
+            "ReadBack": "Auto",
+            "Validation": true
+          }
+        ],
+        "Restored": true
+      }
+    ],
+    "owner_absent": true,
+    "visually_checked_popup_items": [
+      [
+        "Yes",
+        "No"
+      ],
+      [
+        "User",
+        "Auto"
+      ]
+    ]
+  },
+  "ordinary_run": {
+    "button_seconds": 82.7227329,
+    "reserve": 3.5125798522075233,
+    "summary_and_forces_equal_1946": true,
+    "reported_comment": "Сочетание 1: Первый пик: спад 5.30% (порог 5%). Исходная строка сочетания: Config!H71:Q71.",
+    "rows": 208,
+    "field_samples_equal_except_timestamps": true,
+    "read_only_reopen": true,
+    "closed": {
+      "PID": 73836,
+      "Ticks": "639317089709957355",
+      "Absent": true,
+      "CheckedUTC": "2026-12-01T08:09:26.9059802+00:00"
+    },
+    "output": "D:\\CodexScratch\\RC_Section_NDM_TQ\\UserDemo1947_NMTQ_20261201\\Trial01\\RC_Section_NDM_NMTQ_Demo.xlsm"
+  },
+  "source_compile_elapsed_files_s": 46.96707057952881,
+  "output_file": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Rev1947ASDPublicComments_20261201\\workbook\\output\\RC_Section_NDM.xlsm",
+  "dump_file": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Rev1947ASDPublicComments_20261201\\workbook\\output\\VBA_All_Code.txt",
+  "equivalence": {
+    "parent_sha": "756478DA29A01AC3CB04D0AEBD4629988035090DA6C8461438E4F40663231805",
+    "sha": "B784F692D837E6432E9CBBC9EEBCF236B168A7E35ED48D1F9462A0C3EDA979B9",
+    "all_273_executable_lines_identical": true,
+    "other_271_entire_component_sources_identical": true,
+    "all_sheet_values_formulas_defined_names_links_and_input_validations_identical": true,
+    "closed_after_compile": true
+  },
+  "origin_evidence_1947": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1947ASDPublicIntegration_20261201\\DeliveryManifest.json",
+  "native_dropdowns_and_button_run_on_1947": true,
+  "actual_dump_273_component_bodies_equal": true,
+  "final_native_dropdowns": {
+    "checked_directly": true,
+    "restored": true,
+    "excel_closed": true,
+    "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Rev1947ASDPublicComments_20261201\\Native\\DropdownsTrial02.json",
+    "sha": "60864431FD0982EFDD278893C2C74C1A918E35A93E4E12CA9BC6E95EDE165576"
+  }
+}

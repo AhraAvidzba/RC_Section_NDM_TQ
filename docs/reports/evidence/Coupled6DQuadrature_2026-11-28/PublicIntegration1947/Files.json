@@ -1,0 +1,1030 @@
+{
+  "files": [
+    {
+      "path": "workspace/docs/regression/Coupled6D/PublicIntegration1947Native_20261201.zip",
+      "sha256": "FD8DB446DCDA1769F2ECC69F6577297CF6C7C9FDAB63AB7D148503D7BA957D1A",
+      "bytes": 51921,
+      "entry": "Payload/FD8DB446DCDA1769F2ECC69F6577297CF6C7C9FDAB63AB7D148503D7BA957D1A",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "workspace/docs/reports/Coupled6DPublicCommentsButton_2026-12-01.json",
+      "sha256": "14C580F673A1498C35339D2D9E8E71F466E0EE51EC246B2A6DF17891E97E2BF9",
+      "bytes": 1545,
+      "entry": "Rev1947/OrdinaryRun/ButtonSummary.json",
+      "container": "directory"
+    },
+    {
+      "path": "workspace/tmp/material-consistency/Inspect-TestASDSourceMerge.py",
+      "sha256": "0DC9FA99E2CD2632F3637DBE92A7C5C902FC99EEE543A7123564FBB68276D7B2",
+      "bytes": 5545,
+      "entry": "Payload/0DC9FA99E2CD2632F3637DBE92A7C5C902FC99EEE543A7123564FBB68276D7B2",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "workspace/tmp/material-consistency/Inspect-TestResolutionVBA.py",
+      "sha256": "244CD6C9B7579D122D1F0EE461935C5ACFD9647A243617909A980769C09D0875",
+      "bytes": 3302,
+      "entry": "Payload/244CD6C9B7579D122D1F0EE461935C5ACFD9647A243617909A980769C09D0875",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "workspace/tmp/material-consistency/TestUserNMTQ1941.ps1",
+      "sha256": "9B88013E8F515352F3171ACB0D474E1F83196D915DB602ED91C9F7487B8D5E85",
+      "bytes": 13096,
+      "entry": "Payload/9B88013E8F515352F3171ACB0D474E1F83196D915DB602ED91C9F7487B8D5E85",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "workspace/tools/diagnostics/Check-UserNMTDemoFields.py",
+      "sha256": "42DD24C280692F6E23E0BBACC968F5356A50A5CD4014C6714C064E31739BBFF2",
+      "bytes": 6340,
+      "entry": "Payload/42DD24C280692F6E23E0BBACC968F5356A50A5CD4014C6714C064E31739BBFF2",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "workspace/tools/diagnostics/Stage-CoupledPublicComments.py",
+      "sha256": "45FB0B2F6A2E7B8B0C82FEA1F01DD063C5BB0CCB1A24D952C990ECBB4D0E6F85",
+      "bytes": 12339,
+      "entry": "Payload/45FB0B2F6A2E7B8B0C82FEA1F01DD063C5BB0CCB1A24D952C990ECBB4D0E6F85",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "workspace/tools/diagnostics/Stage-CoupledPublicIntegration.py",
+      "sha256": "31E126347880B40DDE9D1F16AFA21A25B7E74ADD84A18FCFF6615368912477C7",
+      "bytes": 17650,
+      "entry": "Payload/31E126347880B40DDE9D1F16AFA21A25B7E74ADD84A18FCFF6615368912477C7",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "workspace/tools/diagnostics/Test-CoupledPublicDropdowns.ps1",
+      "sha256": "333CD5B8DDA0EFBCE7D316F60934B8AA4D27CB2C6E7994146ED5C0938F84A5F9",
+      "bytes": 15311,
+      "entry": "Payload/333CD5B8DDA0EFBCE7D316F60934B8AA4D27CB2C6E7994146ED5C0938F84A5F9",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "workspace/tools/diagnostics/Test-CoupledSettingsParity.py",
+      "sha256": "439E588E56F39C2AB561B3F4ECC1309D99B5DE66F4F511D751F2DA4B6C3A76E5",
+      "bytes": 18212,
+      "entry": "Payload/439E588E56F39C2AB561B3F4ECC1309D99B5DE66F4F511D751F2DA4B6C3A76E5",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "workspace/tools/diagnostics/Update-CoupledPublicSettingsCopy.ps1",
+      "sha256": "97F3DAB13E8209073941EECF90F7FA025C87210E104D209432920A9CCF365FE3",
+      "bytes": 4975,
+      "entry": "Payload/97F3DAB13E8209073941EECF90F7FA025C87210E104D209432920A9CCF365FE3",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/Compile-TestASDAutoRuntime.ps1",
+      "sha256": "E70D1AFF30A2ABD425BED93DAFBE1C069489071CA6EC34AF9A69C8356C31BD2C",
+      "bytes": 2880,
+      "entry": "Payload/E70D1AFF30A2ABD425BED93DAFBE1C069489071CA6EC34AF9A69C8356C31BD2C",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/CompileVariableOrder.log",
+      "sha256": "CFD83EF6720FA998CC7463F5F459C05FC42C2F35DF3F9CF7F8D02F0E7291677B",
+      "bytes": 294,
+      "entry": "Payload/CFD83EF6720FA998CC7463F5F459C05FC42C2F35DF3F9CF7F8D02F0E7291677B",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/CompileVariableOrderClosure.json",
+      "sha256": "CA7CBC57CA7BF15875491EDF980E291883CF9210A341E07A3DBB21C765F74F4A",
+      "bytes": 86,
+      "entry": "Payload/CA7CBC57CA7BF15875491EDF980E291883CF9210A341E07A3DBB21C765F74F4A",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/DeliveryManifest.json",
+      "sha256": "8127DC541E7A327FA2849952522BD23C5378E32C381C0D3836674A30698DCC05",
+      "bytes": 29863,
+      "entry": "Gate1947/DeliveryManifest.json",
+      "container": "directory"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/docs/regression/CodeUpdate.json",
+      "sha256": "343DEF91A29C5EDAF0246F8C25F247891BD9E8E4425DA5FE66FAA9BC93F2EAAA",
+      "bytes": 1843,
+      "entry": "Payload/343DEF91A29C5EDAF0246F8C25F247891BD9E8E4425DA5FE66FAA9BC93F2EAAA",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/Guard-IsolatedOffice.ps1",
+      "sha256": "5A846968B42B1DE44221B8565D499A081F928997CCB087F87C8E02D5323CD04F",
+      "bytes": 4531,
+      "entry": "Payload/5A846968B42B1DE44221B8565D499A081F928997CCB087F87C8E02D5323CD04F",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/Native/DropdownsTrial01.json",
+      "sha256": "A964E129A46781F86BFF5ABD59EFF1969F1A59FAE17A262CABCBE82ED4CED9CE",
+      "bytes": 1629,
+      "entry": "Payload/A964E129A46781F86BFF5ABD59EFF1969F1A59FAE17A262CABCBE82ED4CED9CE",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/Native/DropdownsTrial02.json",
+      "sha256": "1D8B38F113D7D058BF9B848F52DA80FF978B70422A55E77A223641DB3DE750EA",
+      "bytes": 2999,
+      "entry": "Payload/1D8B38F113D7D058BF9B848F52DA80FF978B70422A55E77A223641DB3DE750EA",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/Native/DropdownsTrial03.json",
+      "sha256": "1C991FE62EC5BF4B5F9A1C24D86BEACDB0A35113B66E71D20A67B5CDC2FD222C",
+      "bytes": 2984,
+      "entry": "Payload/1C991FE62EC5BF4B5F9A1C24D86BEACDB0A35113B66E71D20A67B5CDC2FD222C",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/Native/DropdownsTrial04.json",
+      "sha256": "D314428F623EC55EFF320E6E7494A53808354A8B774393D7F16A3C54A32AD80F",
+      "bytes": 3300,
+      "entry": "Payload/D314428F623EC55EFF320E6E7494A53808354A8B774393D7F16A3C54A32AD80F",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/Native/DropdownsTrial05.json",
+      "sha256": "0DFA3DD4A9C5D66E8030105BE2E4CEF50857A349EEA5E737978B470D196C4CB7",
+      "bytes": 3297,
+      "entry": "Payload/0DFA3DD4A9C5D66E8030105BE2E4CEF50857A349EEA5E737978B470D196C4CB7",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/Native/DropdownsTrial05.png",
+      "sha256": "65A0AAE7CE39474830EA9D0993C89C37A0CD2875506627D6D58DDA12D1B278E6",
+      "bytes": 61333,
+      "entry": "Payload/65A0AAE7CE39474830EA9D0993C89C37A0CD2875506627D6D58DDA12D1B278E6",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/Native/DropdownsTrial06.json",
+      "sha256": "FE93487DAE792AFC1109F3D333D671680CB4CF7D28F2A21F4CA1A24A228B0317",
+      "bytes": 3687,
+      "entry": "Payload/FE93487DAE792AFC1109F3D333D671680CB4CF7D28F2A21F4CA1A24A228B0317",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/Native/DropdownsTrial06.png",
+      "sha256": "396DCE3BB726D29890C4BDBC5C6DD92785F4C737CC833F11DA90F8864E257903",
+      "bytes": 61238,
+      "entry": "Payload/396DCE3BB726D29890C4BDBC5C6DD92785F4C737CC833F11DA90F8864E257903",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/Native/DropdownsTrial07.json",
+      "sha256": "ECD452AC4C40AE3108686B8BFD9F7D8A902FF08D8C14C57D0F35484A590EBAE1",
+      "bytes": 12917,
+      "entry": "UI/DropdownsTrial07.json",
+      "container": "directory"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/Native/DropdownsTrial07_158_No.png",
+      "sha256": "C2CA6E2089DD6C25C72B0B281353A69B13F3B82064F684823F52888586A76390",
+      "bytes": 475,
+      "entry": "UI/DropdownsTrial07_158_No.png",
+      "container": "directory"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/Native/DropdownsTrial07_158_Yes.png",
+      "sha256": "AC579D5602253C3E58562CB8950A65698F59DB8A66A634B8CB6CACD9B8C810DF",
+      "bytes": 468,
+      "entry": "UI/DropdownsTrial07_158_Yes.png",
+      "container": "directory"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/Native/DropdownsTrial07_161_Auto.png",
+      "sha256": "26CF4A174C6539F66B14B8B8E15F54F1C3670B3D9DBCF9A4D343A03B8A18A399",
+      "bytes": 527,
+      "entry": "UI/DropdownsTrial07_161_Auto.png",
+      "container": "directory"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/Native/DropdownsTrial07_161_User.png",
+      "sha256": "7A4A1C42F2600139213EC8D1FAFCD706C74E1953194303C72CF2487066A24C7B",
+      "bytes": 525,
+      "entry": "UI/DropdownsTrial07_161_User.png",
+      "container": "directory"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/Native/DumpClosure.json",
+      "sha256": "99351DB2A549A91AD78316E73473BD3C4C8083942EFFF5F26099378194A37CA1",
+      "bytes": 75,
+      "entry": "Payload/99351DB2A549A91AD78316E73473BD3C4C8083942EFFF5F26099378194A37CA1",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/ParentCodeUpdate.json",
+      "sha256": "21CE702494C45D5E1BAF9688884D128C1B4EFA7F03A99ADBEC399B17D2635EF9",
+      "bytes": 97,
+      "entry": "Payload/21CE702494C45D5E1BAF9688884D128C1B4EFA7F03A99ADBEC399B17D2635EF9",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/Preparation.json",
+      "sha256": "2A82D133EA63642A7A4740B47516FCE7D074D308AF0148A0F324F2BF647D1396",
+      "bytes": 11991,
+      "entry": "Payload/2A82D133EA63642A7A4740B47516FCE7D074D308AF0148A0F324F2BF647D1396",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/Run.ndjson",
+      "sha256": "C34E3C2E99848AD26AB5A32F7D53CD6069E2F42421F50F606E1667043C31C9D3",
+      "bytes": 279,
+      "entry": "Payload/C34E3C2E99848AD26AB5A32F7D53CD6069E2F42421F50F606E1667043C31C9D3",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/SettingsMigrationClosure.json",
+      "sha256": "AA0D8DAA3E6AD23C2A7A03B11B7E354323CD13ADB8F555845BAC3910200ABB9E",
+      "bytes": 175,
+      "entry": "Payload/AA0D8DAA3E6AD23C2A7A03B11B7E354323CD13ADB8F555845BAC3910200ABB9E",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/src/Batch/CBatchSectionCalculator.cls",
+      "sha256": "C988E7EBC07CFA387F203E303A69E92F715D57F3018D63C04FC2570D6B3B6A34",
+      "bytes": 170532,
+      "entry": "Payload/C988E7EBC07CFA387F203E303A69E92F715D57F3018D63C04FC2570D6B3B6A34",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/src/Batch/CSectionStateResult.cls",
+      "sha256": "8A6E691B90A616AD3627B70F07B7DC73494812E872E5B91A1C97F72CE99B6EB9",
+      "bytes": 48435,
+      "entry": "Payload/8A6E691B90A616AD3627B70F07B7DC73494812E872E5B91A1C97F72CE99B6EB9",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/src/Batch/CStrengthResult.cls",
+      "sha256": "F3227CDACFFBF5B4771D4B0A30444530387E77D23906EB6F1DB4597C3239E96D",
+      "bytes": 9242,
+      "entry": "Payload/F3227CDACFFBF5B4771D4B0A30444530387E77D23906EB6F1DB4597C3239E96D",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/src/Common/CLoadPathMath.cls",
+      "sha256": "3240B1660AD7D20A435DFB0BEF5D3875A3FA6AA20320CF4A43F0B6AC232319D4",
+      "bytes": 21695,
+      "entry": "Payload/3240B1660AD7D20A435DFB0BEF5D3875A3FA6AA20320CF4A43F0B6AC232319D4",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/src/Common/CSectionLoadState.cls",
+      "sha256": "0B8DC54E9F5BCB22DEB93F7D4ADBC5557328950F6A7D1DCFECBDD7CA71791D68",
+      "bytes": 13193,
+      "entry": "Payload/0B8DC54E9F5BCB22DEB93F7D4ADBC5557328950F6A7D1DCFECBDD7CA71791D68",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/src/Common/modGeometryTypes.bas",
+      "sha256": "BD0CCD95D7D4646AE078014B162F80EAD3590F0B07361770E5F73E61A7201A0D",
+      "bytes": 11374,
+      "entry": "Payload/BD0CCD95D7D4646AE078014B162F80EAD3590F0B07361770E5F73E61A7201A0D",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/src/Crack/CCrackFormationCalculator.cls",
+      "sha256": "EE0531B18FA178D7EFAA09E4EFC887C56F68EA531567082A6CFBF3CCA47E9CAF",
+      "bytes": 142169,
+      "entry": "Payload/EE0531B18FA178D7EFAA09E4EFC887C56F68EA531567082A6CFBF3CCA47E9CAF",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/src/Excel/CSystemSettingsReader.cls",
+      "sha256": "27575976AD3453776E489462318BE10F1B460C3CA4640081E14CC7729E5F61B6",
+      "bytes": 65620,
+      "entry": "Payload/27575976AD3453776E489462318BE10F1B460C3CA4640081E14CC7729E5F61B6",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/src/Excel/modAutoCADStressExport.bas",
+      "sha256": "BDF177684605191A0AFE8E0CF7676B740D7CA498FDB50137E175DC8E0C82546B",
+      "bytes": 159027,
+      "entry": "Payload/BDF177684605191A0AFE8E0CF7676B740D7CA498FDB50137E175DC8E0C82546B",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/src/Excel/modCoupledWorkbookInput.bas",
+      "sha256": "52F3B34830B85FFD52978D48CF8EC05A0EC986107260B6A7969925903DAA3557",
+      "bytes": 17440,
+      "entry": "Payload/52F3B34830B85FFD52978D48CF8EC05A0EC986107260B6A7969925903DAA3557",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/src/Geometry/CPolygonSpec.cls",
+      "sha256": "1526ECFADD62681A1D5EDE7920525E38896DB46FD3F71707AABA3565B360A462",
+      "bytes": 11062,
+      "entry": "Payload/1526ECFADD62681A1D5EDE7920525E38896DB46FD3F71707AABA3565B360A462",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/src/Interfaces/ICoupledEquationAcceptance.cls",
+      "sha256": "76374C50144C29BE33051081C3DF904B82A4FEED4264F2362FB4955C2DE3E43D",
+      "bytes": 1159,
+      "entry": "Payload/76374C50144C29BE33051081C3DF904B82A4FEED4264F2362FB4955C2DE3E43D",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/src/Materials/CCoupledASDFlow.cls",
+      "sha256": "F7AD864B25D16BF90FA5609C14BAC163C758F3A74FC4A61F9665E0587B3CE2EF",
+      "bytes": 17145,
+      "entry": "Payload/F7AD864B25D16BF90FA5609C14BAC163C758F3A74FC4A61F9665E0587B3CE2EF",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/src/Materials/CCoupledASDTangent.cls",
+      "sha256": "1F4AFB761FB2C845BD27A3B729582D1C7C1ADE29FA45FF05FA42D501DACA7EAC",
+      "bytes": 21643,
+      "entry": "Payload/1F4AFB761FB2C845BD27A3B729582D1C7C1ADE29FA45FF05FA42D501DACA7EAC",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/src/Materials/CCoupledConcreteResponse.cls",
+      "sha256": "CBF579AE9DD7D49CE3A616E4D34B9A40C19135B774E610F3FACA42B4379599B1",
+      "bytes": 70301,
+      "entry": "Payload/CBF579AE9DD7D49CE3A616E4D34B9A40C19135B774E610F3FACA42B4379599B1",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/src/Materials/CCoupledConcreteReturn.cls",
+      "sha256": "B735A993595AA0E53758152382512377CDDEEEAF1A451FE42B751C18EB4AB209",
+      "bytes": 19229,
+      "entry": "Payload/B735A993595AA0E53758152382512377CDDEEEAF1A451FE42B751C18EB4AB209",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/src/Materials/CCoupledConcreteStateSnapshot.cls",
+      "sha256": "BD2478BF7EE7F62E44928ACF0CA5DFFE5AF6C25A4ECC5056DC3B8656953DC923",
+      "bytes": 3479,
+      "entry": "Payload/BD2478BF7EE7F62E44928ACF0CA5DFFE5AF6C25A4ECC5056DC3B8656953DC923",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/src/Section/CSectionGeometryQuery.cls",
+      "sha256": "E11D277F4CB6D426BD4C0CDF526945BC06D1A0D6A4D11AC42BFE80128C85C9A4",
+      "bytes": 165536,
+      "entry": "Payload/E11D277F4CB6D426BD4C0CDF526945BC06D1A0D6A4D11AC42BFE80128C85C9A4",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/src/Solver/CCapacityResult.cls",
+      "sha256": "422D28DD4898CDD0BB2202AD77A791EE833F77BE76551720281DDF2FF88EF4DC",
+      "bytes": 43414,
+      "entry": "Payload/422D28DD4898CDD0BB2202AD77A791EE833F77BE76551720281DDF2FF88EF4DC",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/src/Solver/CCoupledAdaptiveQuadrature.cls",
+      "sha256": "C92B10251E6A5FE9DF727D4C899BC6795FFDFE276272D4EA0F80240C401CAB3B",
+      "bytes": 26734,
+      "entry": "Payload/C92B10251E6A5FE9DF727D4C899BC6795FFDFE276272D4EA0F80240C401CAB3B",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/src/Solver/CCoupledConstraintEquations.cls",
+      "sha256": "38E20F0666D71FED4DB325F7792B7BF188AE3F571C11873536E73FEF1741CC43",
+      "bytes": 10194,
+      "entry": "Payload/38E20F0666D71FED4DB325F7792B7BF188AE3F571C11873536E73FEF1741CC43",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/src/Solver/CCoupledDeformationContinuation.cls",
+      "sha256": "84A5A48A952AC390F7A6E6C980D755550E4024940AFB21979735B054610F1462",
+      "bytes": 231445,
+      "entry": "Payload/84A5A48A952AC390F7A6E6C980D755550E4024940AFB21979735B054610F1462",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/src/Solver/CCoupledDiscretization.cls",
+      "sha256": "CD2263D1419C9054065908FEF4036BD4B5716453554B4F384E2B7A7C69213ABA",
+      "bytes": 7238,
+      "entry": "Payload/CD2263D1419C9054065908FEF4036BD4B5716453554B4F384E2B7A7C69213ABA",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/src/Solver/CCoupledElasticState.cls",
+      "sha256": "574E5C43880D4B505224756D1BA2F96B28B558DA274427966B5BCF5371ED912E",
+      "bytes": 68343,
+      "entry": "Payload/574E5C43880D4B505224756D1BA2F96B28B558DA274427966B5BCF5371ED912E",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/src/Solver/CCoupledFieldPredictor.cls",
+      "sha256": "2FA4BEAA491D649E507363D0BF015F1334367F0F266A3D066878D1FD50F29ECB",
+      "bytes": 10957,
+      "entry": "Payload/2FA4BEAA491D649E507363D0BF015F1334367F0F266A3D066878D1FD50F29ECB",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/src/Solver/CCoupledFieldSnapshot.cls",
+      "sha256": "43F87CE7A9A7B1AF680907960286F9560E0778A40C4624D19A3453F534159F3D",
+      "bytes": 7397,
+      "entry": "Payload/43F87CE7A9A7B1AF680907960286F9560E0778A40C4624D19A3453F534159F3D",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/src/Solver/CCoupledGaussianRule.cls",
+      "sha256": "B9C54CAED18CC0586B27390862598565BD513FD15D24BB0B857C24B99E63FCEB",
+      "bytes": 6484,
+      "entry": "Payload/B9C54CAED18CC0586B27390862598565BD513FD15D24BB0B857C24B99E63FCEB",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/src/Solver/CCoupledHistoryIntegrand.cls",
+      "sha256": "BE99EB289027EF9282813FFF31D906AF9313606FC8BD918B79EF75F6CB58070D",
+      "bytes": 13625,
+      "entry": "Payload/BE99EB289027EF9282813FFF31D906AF9313606FC8BD918B79EF75F6CB58070D",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/src/Solver/CCoupledHybridSolver.cls",
+      "sha256": "90F1CC381FA99ECE4A56A109182BEF81F7D8798EBA175EFD0A7DA0D4EA0AFEBE",
+      "bytes": 43088,
+      "entry": "Payload/90F1CC381FA99ECE4A56A109182BEF81F7D8798EBA175EFD0A7DA0D4EA0AFEBE",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/src/Solver/CCoupledIntegrationContextCache.cls",
+      "sha256": "A57AB0AD353C9470DC5B9E263942B643E45C31AF44A4512B5E5D11B93351AB80",
+      "bytes": 8834,
+      "entry": "Payload/A57AB0AD353C9470DC5B9E263942B643E45C31AF44A4512B5E5D11B93351AB80",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/src/Solver/CCoupledIntegrationError.cls",
+      "sha256": "7A29F11B99C674389DDEA1C8F3C108CD82D41575252A0103181D57EFF66C19E8",
+      "bytes": 9168,
+      "entry": "Payload/7A29F11B99C674389DDEA1C8F3C108CD82D41575252A0103181D57EFF66C19E8",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/src/Solver/CCoupledIntegrationGuide.cls",
+      "sha256": "69FF67060F8A717F5BC98CCB8EA0B51032FBBEF544A814F21B2F9C2A22D0E5D9",
+      "bytes": 11383,
+      "entry": "Payload/69FF67060F8A717F5BC98CCB8EA0B51032FBBEF544A814F21B2F9C2A22D0E5D9",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/src/Solver/CCoupledLoadContinuation.cls",
+      "sha256": "C8E8FDF6CB8A7D02A9B77321E13F00AA6B0F88EA3A4114303D602B65C250D0AB",
+      "bytes": 50955,
+      "entry": "Payload/C8E8FDF6CB8A7D02A9B77321E13F00AA6B0F88EA3A4114303D602B65C250D0AB",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/src/Solver/CCoupledNewtonSolver.cls",
+      "sha256": "314BF1A076E3AE8CD3612D2673898DA16C39DF7B2394E322F0FFE3A36CC05808",
+      "bytes": 334856,
+      "entry": "Payload/314BF1A076E3AE8CD3612D2673898DA16C39DF7B2394E322F0FFE3A36CC05808",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/src/Solver/CCoupledProgressGuard.cls",
+      "sha256": "6C0057854CC7767A76542EB485587F233806F3E0629AB50FB892883FD3A8694F",
+      "bytes": 5886,
+      "entry": "Payload/6C0057854CC7767A76542EB485587F233806F3E0629AB50FB892883FD3A8694F",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/src/Solver/CCoupledQuadratureProgress.cls",
+      "sha256": "2C6DDA85A4F16B9F72F4255BF8F2881C6845440D02A12BB90B5F5F9422FC7B5E",
+      "bytes": 11680,
+      "entry": "Payload/2C6DDA85A4F16B9F72F4255BF8F2881C6845440D02A12BB90B5F5F9422FC7B5E",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/src/Solver/CCoupledSearchAccuracy.cls",
+      "sha256": "70B0842E0CE5D204A4800552750923761E0EA8D1A0DE48DCFB0406465A3C5D61",
+      "bytes": 14737,
+      "entry": "Payload/70B0842E0CE5D204A4800552750923761E0EA8D1A0DE48DCFB0406465A3C5D61",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/src/Solver/CCoupledSectionAnalysis.cls",
+      "sha256": "056AE0B538096074142DF769BA0FC01FA51AA4A1FA831868FB53D0D2FA81AED3",
+      "bytes": 97876,
+      "entry": "Payload/056AE0B538096074142DF769BA0FC01FA51AA4A1FA831868FB53D0D2FA81AED3",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/src/Solver/CCoupledSectionQuadrature.cls",
+      "sha256": "8E0E1D48AD9B183F00CD3BC1DC3A03E6B2FCD2218B28F0BFB1AE7F1A3A8E1B8F",
+      "bytes": 35808,
+      "entry": "Payload/8E0E1D48AD9B183F00CD3BC1DC3A03E6B2FCD2218B28F0BFB1AE7F1A3A8E1B8F",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/src/Solver/CCoupledStepOptimizer.cls",
+      "sha256": "2610AE4C49AA674EBB4AAB359D130F510EE69691C3D1B35F319531FE42F756DE",
+      "bytes": 19158,
+      "entry": "Payload/2610AE4C49AA674EBB4AAB359D130F510EE69691C3D1B35F319531FE42F756DE",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/src/Solver/CCoupledWallBudget.cls",
+      "sha256": "B99C0C7B89928399E69EBD54F3D1E9475ACA17656037C00B0252E13346F0C0DB",
+      "bytes": 3135,
+      "entry": "Payload/B99C0C7B89928399E69EBD54F3D1E9475ACA17656037C00B0252E13346F0C0DB",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/src/Solver/CDiscreteForceIntegrator.cls",
+      "sha256": "48F871878A48C8EF3AA4356392C1C9CD6766F22BF0D70FE2FDAD0955B9DCD891",
+      "bytes": 9791,
+      "entry": "Payload/48F871878A48C8EF3AA4356392C1C9CD6766F22BF0D70FE2FDAD0955B9DCD891",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/src/Solver/CLoadMultiplierSearch.cls",
+      "sha256": "FA466E3FCC85596575C7D0067649ECCA8575636DB5FFD610EB6CC30E45F429F2",
+      "bytes": 48047,
+      "entry": "Payload/FA466E3FCC85596575C7D0067649ECCA8575636DB5FFD610EB6CC30E45F429F2",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/src/Solver/CUltimateStrainSearch.cls",
+      "sha256": "C7700D50E8DE8D828696201C2F9627857B6513D1292000DE60B984CB22E08B0C",
+      "bytes": 66350,
+      "entry": "Payload/C7700D50E8DE8D828696201C2F9627857B6513D1292000DE60B984CB22E08B0C",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/src/Stability/CStabilityCalculator.cls",
+      "sha256": "45D5D8317D793B88F4A77CE91419AE96177EA33A47F26250F09BAA36C7A5A137",
+      "bytes": 105224,
+      "entry": "Payload/45D5D8317D793B88F4A77CE91419AE96177EA33A47F26250F09BAA36C7A5A137",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/tools/build_workbook/SettingsCatalog.ps1",
+      "sha256": "EF38786D78DE7D0A43CE84FE82DCF88BB67FDF5C1A160CE1620DB54C1A501993",
+      "bytes": 411036,
+      "entry": "Payload/EF38786D78DE7D0A43CE84FE82DCF88BB67FDF5C1A160CE1620DB54C1A501993",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/tools/build_workbook/WorkbookLayout.json",
+      "sha256": "5FF288FD85CADE241A0804F9D93F6FD0F041F4C5B38BEC8B8AA408B7A44DFD70",
+      "bytes": 300433,
+      "entry": "Payload/5FF288FD85CADE241A0804F9D93F6FD0F041F4C5B38BEC8B8AA408B7A44DFD70",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Gate1947ASDPublicIntegration_20261201/workbook/output/RC_Section_NDM.xlsm",
+      "sha256": "756478DA29A01AC3CB04D0AEBD4629988035090DA6C8461438E4F40663231805",
+      "bytes": 14337443,
+      "entry": "Payload/756478DA29A01AC3CB04D0AEBD4629988035090DA6C8461438E4F40663231805",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Rev1947ASDPublicComments_20261201/Compile-TestASDAutoRuntime.ps1",
+      "sha256": "7524C6D9FF9D0A8114796EE8E296FBFDD059BBCBD4F68993026085AFFF290C16",
+      "bytes": 1828,
+      "entry": "Payload/7524C6D9FF9D0A8114796EE8E296FBFDD059BBCBD4F68993026085AFFF290C16",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Rev1947ASDPublicComments_20261201/CompileVariableOrder.log",
+      "sha256": "1A3F7C3E0CF491F00243C460D8408A89E7C15E751C4360367F50B99E12C5C227",
+      "bytes": 293,
+      "entry": "Payload/1A3F7C3E0CF491F00243C460D8408A89E7C15E751C4360367F50B99E12C5C227",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Rev1947ASDPublicComments_20261201/CompileVariableOrderClosure.json",
+      "sha256": "0093E3B97F8E371B36ACDD842C4E385EC3493821144EFA96189A08C76EDA218A",
+      "bytes": 86,
+      "entry": "Payload/0093E3B97F8E371B36ACDD842C4E385EC3493821144EFA96189A08C76EDA218A",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Rev1947ASDPublicComments_20261201/DeliveryManifest.json",
+      "sha256": "394AFC6E8481A496E4C4087D4BB16CC1CA611E66CA365A2FD19DA1442C9B1A4D",
+      "bytes": 30814,
+      "entry": "Rev1947/DeliveryManifest.json",
+      "container": "directory"
+    },
+    {
+      "path": "scratch/Rev1947ASDPublicComments_20261201/docs/regression/CodeUpdate.json",
+      "sha256": "9AE25A244D9D53C6C27D69E35B70DB36693518D1EE4C7070D8422FACD622F564",
+      "bytes": 529,
+      "entry": "Payload/9AE25A244D9D53C6C27D69E35B70DB36693518D1EE4C7070D8422FACD622F564",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Rev1947ASDPublicComments_20261201/Equivalence.json",
+      "sha256": "819FCAC45D835551A1CAB34FC944EA513FC58667BA4503BBB5A0479D7A13A681",
+      "bytes": 398,
+      "entry": "Rev1947/Equivalence.json",
+      "container": "directory"
+    },
+    {
+      "path": "scratch/Rev1947ASDPublicComments_20261201/ExactEditorCase/Compile-TestASDAutoRuntime.ps1",
+      "sha256": "7524C6D9FF9D0A8114796EE8E296FBFDD059BBCBD4F68993026085AFFF290C16",
+      "bytes": 1828,
+      "entry": "Payload/7524C6D9FF9D0A8114796EE8E296FBFDD059BBCBD4F68993026085AFFF290C16",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Rev1947ASDPublicComments_20261201/ExactEditorCase/CompileVariableOrder.log",
+      "sha256": "CEB48024D6F2CFA6E20BA13DCC4FE4EDE9BD7C41B99C288E339C9B0356F705FC",
+      "bytes": 293,
+      "entry": "Payload/CEB48024D6F2CFA6E20BA13DCC4FE4EDE9BD7C41B99C288E339C9B0356F705FC",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Rev1947ASDPublicComments_20261201/ExactEditorCase/CompileVariableOrderClosure.json",
+      "sha256": "2E58BD57EB7FA99A0C91651F7FF06E1EE57527A31E7789FCE87A9F71B45DE4A6",
+      "bytes": 86,
+      "entry": "Payload/2E58BD57EB7FA99A0C91651F7FF06E1EE57527A31E7789FCE87A9F71B45DE4A6",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Rev1947ASDPublicComments_20261201/ExactEditorCase/docs/regression/CodeUpdate.json",
+      "sha256": "B3FE7780CE5AE4E874B42F2E343165A6CBD31F099964AF48DA6F52C01862D7F9",
+      "bytes": 546,
+      "entry": "Payload/B3FE7780CE5AE4E874B42F2E343165A6CBD31F099964AF48DA6F52C01862D7F9",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Rev1947ASDPublicComments_20261201/ExactEditorCase/Guard-IsolatedOffice.ps1",
+      "sha256": "5A846968B42B1DE44221B8565D499A081F928997CCB087F87C8E02D5323CD04F",
+      "bytes": 4531,
+      "entry": "Payload/5A846968B42B1DE44221B8565D499A081F928997CCB087F87C8E02D5323CD04F",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Rev1947ASDPublicComments_20261201/ExactEditorCase/ParentCodeUpdate.json",
+      "sha256": "B4B6E58FF04467C5589989663A1A515CCFE0372A9086AF02A38DCCD4D5AF5864",
+      "bytes": 97,
+      "entry": "Payload/B4B6E58FF04467C5589989663A1A515CCFE0372A9086AF02A38DCCD4D5AF5864",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Rev1947ASDPublicComments_20261201/ExactEditorCase/Preparation.json",
+      "sha256": "93A706A56B90D9F2EE999CF3B0B5DB776C3E61CCA59D93D47D78FECC51E7FFC5",
+      "bytes": 267,
+      "entry": "Payload/93A706A56B90D9F2EE999CF3B0B5DB776C3E61CCA59D93D47D78FECC51E7FFC5",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Rev1947ASDPublicComments_20261201/ExactEditorCase/Run.ndjson",
+      "sha256": "9107D1F2CD7811A8A901794AC7260E3573BA314E634F23D7463E3ADACDA31864",
+      "bytes": 200,
+      "entry": "Payload/9107D1F2CD7811A8A901794AC7260E3573BA314E634F23D7463E3ADACDA31864",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Rev1947ASDPublicComments_20261201/ExactEditorCase/src/Solver/CCoupledDeformationContinuation.cls",
+      "sha256": "4A431462DA954F310B1E05E6AA4ED117197372B5BAADB36046BB7D686BB9D3A1",
+      "bytes": 232713,
+      "entry": "Payload/4A431462DA954F310B1E05E6AA4ED117197372B5BAADB36046BB7D686BB9D3A1",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Rev1947ASDPublicComments_20261201/ExactEditorCase/src/Solver/CCoupledNewtonSolver.cls",
+      "sha256": "0C8EC2F4D855E48B850DA45C1A947ED1CAD047722A46B82E0D0F68F06F85618C",
+      "bytes": 335157,
+      "entry": "Payload/0C8EC2F4D855E48B850DA45C1A947ED1CAD047722A46B82E0D0F68F06F85618C",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Rev1947ASDPublicComments_20261201/Guard-IsolatedOffice.ps1",
+      "sha256": "5A846968B42B1DE44221B8565D499A081F928997CCB087F87C8E02D5323CD04F",
+      "bytes": 4531,
+      "entry": "Payload/5A846968B42B1DE44221B8565D499A081F928997CCB087F87C8E02D5323CD04F",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Rev1947ASDPublicComments_20261201/Native/DropdownsTrial01.json",
+      "sha256": "57A3626462167C49B0EC61D978D6DC0A2F4CAD400EE889776358ECB311BF7EF4",
+      "bytes": 12984,
+      "entry": "Rev1947/UI/DropdownsTrial01.json",
+      "container": "directory"
+    },
+    {
+      "path": "scratch/Rev1947ASDPublicComments_20261201/Native/DropdownsTrial01_158_No.png",
+      "sha256": "C2CA6E2089DD6C25C72B0B281353A69B13F3B82064F684823F52888586A76390",
+      "bytes": 475,
+      "entry": "Rev1947/UI/DropdownsTrial01_158_No.png",
+      "container": "directory"
+    },
+    {
+      "path": "scratch/Rev1947ASDPublicComments_20261201/Native/DropdownsTrial01_158_Yes.png",
+      "sha256": "AC579D5602253C3E58562CB8950A65698F59DB8A66A634B8CB6CACD9B8C810DF",
+      "bytes": 468,
+      "entry": "Rev1947/UI/DropdownsTrial01_158_Yes.png",
+      "container": "directory"
+    },
+    {
+      "path": "scratch/Rev1947ASDPublicComments_20261201/Native/DropdownsTrial01_161_Auto.png",
+      "sha256": "26CF4A174C6539F66B14B8B8E15F54F1C3670B3D9DBCF9A4D343A03B8A18A399",
+      "bytes": 527,
+      "entry": "Rev1947/UI/DropdownsTrial01_161_Auto.png",
+      "container": "directory"
+    },
+    {
+      "path": "scratch/Rev1947ASDPublicComments_20261201/Native/DropdownsTrial01_161_User.png",
+      "sha256": "7A4A1C42F2600139213EC8D1FAFCD706C74E1953194303C72CF2487066A24C7B",
+      "bytes": 525,
+      "entry": "Rev1947/UI/DropdownsTrial01_161_User.png",
+      "container": "directory"
+    },
+    {
+      "path": "scratch/Rev1947ASDPublicComments_20261201/Native/DropdownsTrial02.json",
+      "sha256": "60864431FD0982EFDD278893C2C74C1A918E35A93E4E12CA9BC6E95EDE165576",
+      "bytes": 12909,
+      "entry": "Rev1947/UI/DropdownsTrial02.json",
+      "container": "directory"
+    },
+    {
+      "path": "scratch/Rev1947ASDPublicComments_20261201/Native/DropdownsTrial02_158_No.png",
+      "sha256": "C2CA6E2089DD6C25C72B0B281353A69B13F3B82064F684823F52888586A76390",
+      "bytes": 475,
+      "entry": "Rev1947/UI/DropdownsTrial02_158_No.png",
+      "container": "directory"
+    },
+    {
+      "path": "scratch/Rev1947ASDPublicComments_20261201/Native/DropdownsTrial02_158_Yes.png",
+      "sha256": "AC579D5602253C3E58562CB8950A65698F59DB8A66A634B8CB6CACD9B8C810DF",
+      "bytes": 468,
+      "entry": "Rev1947/UI/DropdownsTrial02_158_Yes.png",
+      "container": "directory"
+    },
+    {
+      "path": "scratch/Rev1947ASDPublicComments_20261201/Native/DropdownsTrial02_161_Auto.png",
+      "sha256": "26CF4A174C6539F66B14B8B8E15F54F1C3670B3D9DBCF9A4D343A03B8A18A399",
+      "bytes": 527,
+      "entry": "Rev1947/UI/DropdownsTrial02_161_Auto.png",
+      "container": "directory"
+    },
+    {
+      "path": "scratch/Rev1947ASDPublicComments_20261201/Native/DropdownsTrial02_161_User.png",
+      "sha256": "7A4A1C42F2600139213EC8D1FAFCD706C74E1953194303C72CF2487066A24C7B",
+      "bytes": 525,
+      "entry": "Rev1947/UI/DropdownsTrial02_161_User.png",
+      "container": "directory"
+    },
+    {
+      "path": "scratch/Rev1947ASDPublicComments_20261201/ParentCodeUpdate.json",
+      "sha256": "B4B6E58FF04467C5589989663A1A515CCFE0372A9086AF02A38DCCD4D5AF5864",
+      "bytes": 97,
+      "entry": "Payload/B4B6E58FF04467C5589989663A1A515CCFE0372A9086AF02A38DCCD4D5AF5864",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Rev1947ASDPublicComments_20261201/Preparation.json",
+      "sha256": "836AD50EEB2919B33B9E111B711187ECFA57EA799C7E6C900836B051B97A905A",
+      "bytes": 267,
+      "entry": "Payload/836AD50EEB2919B33B9E111B711187ECFA57EA799C7E6C900836B051B97A905A",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Rev1947ASDPublicComments_20261201/Run.ndjson",
+      "sha256": "1BFDCD635B920858D0EA1804B65D9780DE50907E1F6D93825E24959BC48B0535",
+      "bytes": 198,
+      "entry": "Payload/1BFDCD635B920858D0EA1804B65D9780DE50907E1F6D93825E24959BC48B0535",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Rev1947ASDPublicComments_20261201/src/Solver/CCoupledDeformationContinuation.cls",
+      "sha256": "4A431462DA954F310B1E05E6AA4ED117197372B5BAADB36046BB7D686BB9D3A1",
+      "bytes": 232713,
+      "entry": "Payload/4A431462DA954F310B1E05E6AA4ED117197372B5BAADB36046BB7D686BB9D3A1",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/Rev1947ASDPublicComments_20261201/src/Solver/CCoupledNewtonSolver.cls",
+      "sha256": "FE94549CB96D9DEE5ACCB43736C4469751F3FABBA8D89641C0A13B8BE1660E46",
+      "bytes": 335157,
+      "entry": "Payload/FE94549CB96D9DEE5ACCB43736C4469751F3FABBA8D89641C0A13B8BE1660E46",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/UserDemo1947_NMTQ_20261201/Run.ps1",
+      "sha256": "6D026429103B4F79E326EFB97937705B22BA68830C887612F7ABBD3A37E6ADA9",
+      "bytes": 13282,
+      "entry": "Payload/6D026429103B4F79E326EFB97937705B22BA68830C887612F7ABBD3A37E6ADA9",
+      "container": "Sources.zip"
+    },
+    {
+      "path": "scratch/UserDemo1947_NMTQ_20261201/Trial01/Button.json",
+      "sha256": "43CDDECF2ABD1715DDE1D5DF6045771F209A97F9E98223D2A65A20255F8B127A",
+      "bytes": 325,
+      "entry": "OrdinaryRun/Button.json",
+      "container": "directory"
+    },
+    {
+      "path": "scratch/UserDemo1947_NMTQ_20261201/Trial01/Click.json",
+      "sha256": "6ECA5A151265BB7437AAFD37A49B3CC0F563B0B640E63FD6DEDA70A6634A2FC7",
+      "bytes": 286,
+      "entry": "OrdinaryRun/Click.json",
+      "container": "directory"
+    },
+    {
+      "path": "scratch/UserDemo1947_NMTQ_20261201/Trial01/Closure.json",
+      "sha256": "5D060C387F21BD9FEF3EDBACBE2181B134DB7C089F409271064250CF0DA485F6",
+      "bytes": 129,
+      "entry": "OrdinaryRun/Closure.json",
+      "container": "directory"
+    },
+    {
+      "path": "scratch/UserDemo1947_NMTQ_20261201/Trial01/Geometry.txt",
+      "sha256": "D33D47B20B868C36B7A02E4DBA303A034EEBD9A59C80C7636FBA8CCD17259416",
+      "bytes": 353,
+      "entry": "OrdinaryRun/Geometry.txt",
+      "container": "directory"
+    },
+    {
+      "path": "scratch/UserDemo1947_NMTQ_20261201/Trial01/Input.json",
+      "sha256": "D146181E6DF77A21CD922791A6252D8086B10D02FC0B6FF3449451ACF8387F06",
+      "bytes": 9680,
+      "entry": "OrdinaryRun/Input.json",
+      "container": "directory"
+    },
+    {
+      "path": "scratch/UserDemo1947_NMTQ_20261201/Trial01/InputsReadBack.json",
+      "sha256": "EE1EDAB4F80F445EA343BC3DE57AF806BE5299D2478833B9F77F4A798A873210",
+      "bytes": 4805,
+      "entry": "OrdinaryRun/InputsReadBack.json",
+      "container": "directory"
+    },
+    {
+      "path": "scratch/UserDemo1947_NMTQ_20261201/Trial01/Owner.json",
+      "sha256": "DC7B832AF1804F58AD497503D4E9CA52E7194F1FB4A509C90928C86BF5091DCB",
+      "bytes": 65,
+      "entry": "OrdinaryRun/Owner.json",
+      "container": "directory"
+    },
+    {
+      "path": "scratch/UserDemo1947_NMTQ_20261201/Trial01/RC_Section_NDM_execution_report.txt",
+      "sha256": "DEDDBC5DA2EF808E7627072F7847E382D43FC4BB63A84901F4D51F069429C18E",
+      "bytes": 25914,
+      "entry": "OrdinaryRun/RC_Section_NDM_execution_report.txt",
+      "container": "directory"
+    },
+    {
+      "path": "scratch/UserDemo1947_NMTQ_20261201/Trial01/Reopened.json",
+      "sha256": "48C07D495E0E16D5008BFA53C509D0AB316D536E370D1FB91A2558DE68579345",
+      "bytes": 8952,
+      "entry": "OrdinaryRun/Reopened.json",
+      "container": "directory"
+    },
+    {
+      "path": "scratch/UserDemo1947_NMTQ_20261201/Trial02/Button.json",
+      "sha256": "43CDDECF2ABD1715DDE1D5DF6045771F209A97F9E98223D2A65A20255F8B127A",
+      "bytes": 325,
+      "entry": "Rev1947/OrdinaryRun/Button.json",
+      "container": "directory"
+    },
+    {
+      "path": "scratch/UserDemo1947_NMTQ_20261201/Trial02/Click.json",
+      "sha256": "2B16EB15DF660216348FD8E42FD6ADC804F01B313DC4B53031F21BEA743F280D",
+      "bytes": 286,
+      "entry": "Rev1947/OrdinaryRun/Click.json",
+      "container": "directory"
+    },
+    {
+      "path": "scratch/UserDemo1947_NMTQ_20261201/Trial02/Closure.json",
+      "sha256": "7E37824452EA4B2D7D5FE7C1CAED6C5DF4A9A98C26AA161C4D10C91A4DCC7EAE",
+      "bytes": 129,
+      "entry": "Rev1947/OrdinaryRun/Closure.json",
+      "container": "directory"
+    },
+    {
+      "path": "scratch/UserDemo1947_NMTQ_20261201/Trial02/Geometry.txt",
+      "sha256": "6C8591600EA89E530AA6DA91E70AC6DAA8F03709562C7F788FE8ADB5C4F5BB41",
+      "bytes": 353,
+      "entry": "Rev1947/OrdinaryRun/Geometry.txt",
+      "container": "directory"
+    },
+    {
+      "path": "scratch/UserDemo1947_NMTQ_20261201/Trial02/Input.json",
+      "sha256": "FB64B5A37298262183F486163E29BB5EDA6C6A688BC941F449943A98F6E52086",
+      "bytes": 9676,
+      "entry": "Rev1947/OrdinaryRun/Input.json",
+      "container": "directory"
+    },
+    {
+      "path": "scratch/UserDemo1947_NMTQ_20261201/Trial02/InputsReadBack.json",
+      "sha256": "EE1EDAB4F80F445EA343BC3DE57AF806BE5299D2478833B9F77F4A798A873210",
+      "bytes": 4805,
+      "entry": "Rev1947/OrdinaryRun/InputsReadBack.json",
+      "container": "directory"
+    },
+    {
+      "path": "scratch/UserDemo1947_NMTQ_20261201/Trial02/Owner.json",
+      "sha256": "C9C3DF06070480D173F521498A17D6E47F6261F7DE77FBE77532429623E048DC",
+      "bytes": 65,
+      "entry": "Rev1947/OrdinaryRun/Owner.json",
+      "container": "directory"
+    },
+    {
+      "path": "scratch/UserDemo1947_NMTQ_20261201/Trial02/RC_Section_NDM_execution_report.txt",
+      "sha256": "FB1E9D97823BD3DFCFA6DCF7D361EB8ADB5FF975F389FFFE177DB5B6267E4E90",
+      "bytes": 25930,
+      "entry": "Rev1947/OrdinaryRun/RC_Section_NDM_execution_report.txt",
+      "container": "directory"
+    },
+    {
+      "path": "scratch/UserDemo1947_NMTQ_20261201/Trial02/Reopened.json",
+      "sha256": "C7C0DF3B7004B6007CB329AA5D3FB5A18A945F95A858EA3377D571EE24C87C7E",
+      "bytes": 8952,
+      "entry": "Rev1947/OrdinaryRun/Reopened.json",
+      "container": "directory"
+    }
+  ],
+  "generated": [
+    {
+      "file": "OrdinaryRun/All208Fields.json",
+      "sha256": "9CCF57C37E1A6F3D7811BCEA45457EDD0A3D171E9A2EE03AA34102412C5B062B",
+      "bytes": 52727
+    },
+    {
+      "file": "Rev1947/OrdinaryRun/All208Fields.json",
+      "sha256": "CB0F459ED67D7A8BE16AC0BE81906C5ABD76804C8EF6D13F74B1BC4ACBBC5BA9",
+      "bytes": 52727
+    },
+    {
+      "file": "Reproduce.py",
+      "sha256": "B6F5B6C2255A1864C5AF41375AE437CD8B4D870D15F338EB1905EDF7031AA7CB",
+      "bytes": 14720
+    }
+  ],
+  "archive": {
+    "file": "Sources.zip",
+    "sha256": "B6954B2D7470FA51A7FD166D91738E95A13DFBAFFD0CCD4D11F2868009529FE3",
+    "bytes": 15061137,
+    "crc32": "86DE3397"
+  },
+  "external_final_repository_artifacts": {
+    "workbook/output/RC_Section_NDM.xlsm": {
+      "sha256": "B784F692D837E6432E9CBBC9EEBCF236B168A7E35ED48D1F9462A0C3EDA979B9",
+      "bytes": 14430413,
+      "staged": "scratch/Rev1947ASDPublicComments_20261201/workbook/output/RC_Section_NDM.xlsm",
+      "repository": "workbook/output/RC_Section_NDM.xlsm"
+    },
+    "workbook/output/VBA_All_Code.txt": {
+      "sha256": "26C14B3C8D48B748AECDF9AD62FE2D57577D9994AF41EC118E077FA675DB266C",
+      "bytes": 11958400,
+      "staged": "scratch/Rev1947ASDPublicComments_20261201/workbook/output/VBA_All_Code.txt",
+      "repository": "workbook/output/VBA_All_Code.txt"
+    }
+  },
+  "parent_manifests_SHA256": {
+    "ValidatedPeakAndDispatch": "3551D7B625183D0C1656A535EAC833020B32E011E0243B385766CAF7FC5367E0",
+    "BaseDirections1946": "59BF4D42E3DEEE4399E6FC4915D0B78C2247A210BD860FD0B5BB35ADA0F6B895"
+  },
+  "scope": {
+    "original_native_test_book_sha256": "756478DA29A01AC3CB04D0AEBD4629988035090DA6C8461438E4F40663231805",
+    "original_dump_validated_sha256": "8887D81124CE6914097EB36434F21C97309FC760FA3E0289E19B107099C6B13A",
+    "original_dump_component_count": 273,
+    "ordinary_run_saved_book_sha256": "7F781492D00A8F00A57D43EDD7FDCCAD2A6FAD61662425452E2CF6D361EDAC88",
+    "ordinary_source_book_sha256": "756478DA29A01AC3CB04D0AEBD4629988035090DA6C8461438E4F40663231805",
+    "ordinary_button_seconds": 82.7227329,
+    "ordinary_peak": 3.5125798522075233,
+    "field_header_anchor": "Results!$DW$156",
+    "field_range": "Results!$DW$157:$EF$364",
+    "field_rows": 208,
+    "compared_field_values": 1040,
+    "field_payload_excluding_RunID_sha256": "C6300533F91ED5CA2024EBB7D5503A6EE7D44BBBEA95439E86B499E7E4563412",
+    "native_dropdown_rows": [
+      158,
+      161
+    ],
+    "gate_popup_screenshots": 4,
+    "rev_popup_screenshots": 8,
+    "rev_closed_UI_passed": [
+      "DropdownsTrial02.json"
+    ],
+    "rev_closed_UI_negative": [
+      "DropdownsTrial01.json"
+    ],
+    "rev_compiled_sha256": "B784F692D837E6432E9CBBC9EEBCF236B168A7E35ED48D1F9462A0C3EDA979B9",
+    "rev_dump_sha256": "26C14B3C8D48B748AECDF9AD62FE2D57577D9994AF41EC118E077FA675DB266C",
+    "transfer_paths": 49,
+    "executable_components_equal": 273,
+    "native_UI_confirmed_on": [
+      "Gate1947",
+      "Rev1947"
+    ],
+    "ordinary_field_run_executed_on": [
+      "Gate1947",
+      "Rev1947"
+    ],
+    "final_revision_check": "Native compilation, 273 component executable equivalence, equal worksheet data and validations, native dump.",
+    "rev_ordinary_seconds": 91.1954485,
+    "rev_ordinary_saved_book_sha256": "E4D59FE60D3099FEAD47874C60C6D5B595F952BE9B098E57E7D20FC201DA6CA2",
+    "rev_ordinary_peak": 3.5125798522075233,
+    "rev_ordinary_source_book_sha256": "B784F692D837E6432E9CBBC9EEBCF236B168A7E35ED48D1F9462A0C3EDA979B9",
+    "all_49_final_repository_artifacts_equal_staged_sha256": true,
+    "rev_fields_identical_208_to_reference": true
+  },
+  "canonical_final_sources": "Rev1947/DeliveryManifest.json",
+  "initial_ui_and_run_sources": "Gate1947/DeliveryManifest.json"
+}

@@ -1,4 +1,4 @@
-VERSION 1.0 CLASS
+﻿VERSION 1.0 CLASS
 BEGIN
   MultiUse = -1  'True
 END
@@ -63,7 +63,7 @@ Private mSnapshotConcrete As CMaterialDiagram ' Неизменяемая фак�
 Private mSnapshotSteel As CMaterialDiagram ' Неизменяемая фактическая диаграмма арматуры.
 Private mCoupledFields As CCoupledFieldSnapshot ' Напряжения по принятой пространственной истории и поле деформаций.
 Private mCoupledTarget() As Double, mCoupledResultants() As Double ' N, Mx, My, T, Qx, Qy в центре бетонной сетки, Н и Н·мм.
-Private mCoupledResidualArea As Double, mCoupledResidualLength As Double ' Масштабы интегральной проверки: мм² и мм.
+Private mCoupledResidualArea As Double, mCoupledResidualLength As Double ' Масштабы интегральной проверки: мм2 и мм.
 Private mCoupledMaterialCurves As CCoupledMaterialSnapshot ' Одноосные точки фактически применённых законов.
 Private mCoupledTransverseMeta As CResultMeta
 Private mCoupledTransverseControl As String ' Группа и точка наибольшего использования поперечной арматуры.

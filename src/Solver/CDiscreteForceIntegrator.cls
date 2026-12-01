@@ -1,4 +1,4 @@
-VERSION 1.0 CLASS
+﻿VERSION 1.0 CLASS
 BEGIN
   MultiUse = -1
 END
@@ -38,7 +38,7 @@ Private mOrder() As Long, mStack() As Long ' Индексы исходных в�
 Private mNodes() As TForceNode, mNodeCount As Long ' Пространственное дерево и фактическое число узлов.
 Private mRevision As Long, mOriginX As Double, mOriginY As Double ' Точная идентичность ревизии и численного центра.
 Private Const LEAF_CAPACITY As Long = 24 ' Малый неоднородный лист выгоднее обойти напрямую.
-Private Const ROUNDING_GUARD As Double = 3.552713678800501E-15 ' 16 машинных epsilon для консервативной границы аффинного поля.
+Private Const ROUNDING_GUARD As Double = 16# * 2# ^ (-52) ' 16 машинных epsilon для консервативной границы аффинного поля.
 
 ' Проверяет точные параметры подготовки; округлённых ключей нет.
 Public Function Matches(ByVal revision As Long, ByVal originX As Double, ByVal originY As Double) As Boolean

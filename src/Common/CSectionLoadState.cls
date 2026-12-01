@@ -1,4 +1,4 @@
-VERSION 1.0 CLASS
+﻿VERSION 1.0 CLASS
 BEGIN
   MultiUse = -1  'True
 END
@@ -50,7 +50,7 @@ Friend Sub SetSpatialComponents(ByVal torque As Double, ByVal qx As Double, ByVa
 End Sub
 
 ' Возвращает полный винт относительно выбранного начала сечения.
-' Вектор от нового начала к точке исходной нагрузки задаёт добавку r×F.
+' Вектор от нового начала к точке исходной нагрузки задаёт добавку rxF.
 ' Рабочий знак My противоположен физической компоненте момента вокруг Y.
 Friend Sub LoadAboutPoint(ByVal pointX As Double, ByVal pointY As Double, ByRef components() As Double)
     ReDim components(1 To 6)

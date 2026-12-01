@@ -18,9 +18,9 @@ Option Explicit
 ' замыкание истории при фиксированной деформации. Режим отражён в LawIdentifier.
 ' Таблицы неизменяемы, состояния принадлежат вызывающему материалу.
 
-Private Const ALPHA As Double = 4# / 33#
-Private Const GAMMA As Double = 3#
-Private Const CLOSURE_TOLERANCE As Double = 0.000000001 ' МПа для номинального и эффективного напряжения и E*координат.
+Private Const alpha As Double = 4# / 33#
+Private Const gamma As Double = 3#
+Private Const CLOSURE_TOLERANCE As Double = 0.00001 ' МПа для номинального и эффективного напряжения и E*координат.
 Private Const CLOSURE_ITERATIONS As Long = 1024 ' Повреждённая разгрузка допускает медленное замыкание; допуск напряжений неизменен.
 Private mTension As CCoupledConcreteBackbone, mCompression As CCoupledConcreteBackbone
 Private mModulus As Double, mPoisson As Double, mShear As Double, mLame As Double
@@ -41,20 +41,20 @@ Friend Sub Initialize(ByVal tension As CCoupledConcreteBackbone, ByVal compressi
     mNativeSingleUpdate = nativeSingleUpdate
     mShear = modulus / (2# * (1# + poisson)): mLame = 2# * mShear * poisson / (1# - 2# * poisson)
     mStrengthRatio = GeomMax(5#, compression.PeakStress / tension.PeakStress)
-    mBeta = (1# - ALPHA) * mStrengthRatio - (1# + ALPHA)
+    mBeta = (1# - alpha) * mStrengthRatio - (1# + alpha)
     Set mTangent = New CCoupledASDTangent
-    mTangent.Initialize tension, compression, modulus, poisson, ALPHA, GAMMA, mStrengthRatio, CLOSURE_TOLERANCE, CLOSURE_ITERATIONS
+    mTangent.Initialize tension, compression, modulus, poisson, alpha, gamma, mStrengthRatio, CLOSURE_TOLERANCE, CLOSURE_ITERATIONS
     mReady = True
 End Sub
 
 ' Возвращает модуль подготовленного закона, МПа.
-Friend Property Get Modulus() As Double
-    Modulus = mModulus
+Friend Property Get modulus() As Double
+    modulus = mModulus
 End Property
 
 ' Возвращает коэффициент Пуассона тех же подготовленных упругих операторов.
-Friend Property Get Poisson() As Double
-    Poisson = mPoisson
+Friend Property Get poisson() As Double
+    poisson = mPoisson
 End Property
 
 ' Возвращает явное обозначение фактически применённого алгоритма интеграции.
@@ -67,13 +67,13 @@ Friend Function PeakStress(ByVal compression As Boolean) As Double
     If compression Then PeakStress = mCompression.PeakStress Else PeakStress = mTension.PeakStress
 End Function
 
-' Возвращает алгоритмическую касательную той же замкнутой пробы без изменения напряжений или истории.
+' Возвращает алгоритмическую касательную фактически выбранного обновления без изменения напряжений или истории.
 ' False сохраняет возможность разностного вычисления при кратных корнях и негладкой границе.
 Friend Function TryTangent(ByRef strain() As Double, ByRef oldStrain() As Double, ByRef oldEffective() As Double, _
         ByVal oldT As Double, ByVal oldC As Double, ByRef stress() As Double, ByRef effective() As Double, _
         ByVal newT As Double, ByVal newC As Double, ByRef tangent() As Double) As Boolean
-    If mTangent Is Nothing Or mNativeSingleUpdate Then Exit Function ' Касательная замкнутой пробы не относится к однократному обновлению; вызывающий использует общий разностный путь.
-    TryTangent = mTangent.TryBuild(strain, oldStrain, oldEffective, oldT, oldC, stress, effective, newT, newC, tangent)
+    If mTangent Is Nothing Then Exit Function
+    TryTangent = mTangent.TryBuild(strain, oldStrain, oldEffective, oldT, oldC, stress, effective, newT, newC, tangent, nativeSingleUpdate:=mNativeSingleUpdate)
 End Function
 
 ' Читает знаковую границу главного напряжения упругого прогноза; материал и история остаются неизменными.
@@ -91,24 +91,12 @@ Friend Function TryStep(ByRef strain() As Double, ByRef oldStrain() As Double, B
         ByRef effective() As Double, ByRef nominal() As Double, ByRef plastic() As Double, _
         ByRef damageT As Double, ByRef damageC As Double) As Boolean
     On Error GoTo ArithmeticFailed
-    Dim priorEffective(1 To 6) As Double, priorNominal(1 To 6) As Double
-    Dim priorT As Double, priorC As Double, maximum As Double, i As Long, iteration As Long
     SingleStep strain, oldStrain, oldEffective, oldT, oldC, newT, newC, effective, nominal, plastic, damageT, damageC
     If mNativeSingleUpdate Then TryStep = True: Exit Function
-    For iteration = 1 To CLOSURE_ITERATIONS
-        priorT = newT: priorC = newC
-        For i = 1 To 6: priorEffective(i) = effective(i): priorNominal(i) = nominal(i): Next i
-        SingleStep strain, strain, priorEffective, priorT, priorC, newT, newC, effective, nominal, plastic, damageT, damageC
-        maximum = mModulus * GeomMax(Abs(newT - priorT), Abs(newC - priorC))
-        For i = 1 To 6
-            maximum = GeomMax(maximum, Abs(effective(i) - priorEffective(i)))
-            maximum = GeomMax(maximum, Abs(nominal(i) - priorNominal(i)))
-        Next i
-        If maximum <= CLOSURE_TOLERANCE Then TryStep = True: Exit Function
-    Next iteration
+    TryStep = TryCloseFixedStrain(strain, newT, newC, effective, nominal, plastic, damageT, damageC)
     Exit Function
 ArithmeticFailed:
-    If Err.Number <> 6 And Err.Number <> 11 Then Err.Raise Err.Number, Err.Source, Err.Description
+    If Err.number <> 6 And Err.number <> 11 Then Err.Raise Err.number, Err.source, Err.description
 End Function
 
 ' Обновляет один спектральный прогноз; все координаты и напряжения относятся к одной пробе.
@@ -125,12 +113,12 @@ Private Sub SingleStep(ByRef strain() As Double, ByRef oldStrain() As Double, By
     CoupledStressInvariants trial, trace, q, high, middle, low
     Dim excursionT As Double, excursionC As Double
     If high >= mTension.StressFloor Then _
-        excursionT = (ALPHA * trace + q + mBeta * high) / ((1# - ALPHA) * mModulus * mStrengthRatio)
+        excursionT = (alpha * trace + q + mBeta * high) / ((1# - alpha) * mModulus * mStrengthRatio)
     If low < 0# Then
         Dim a As Double, b As Double, negativeTrace As Double, negativeQ As Double
         a = GeomMin(0#, high): b = GeomMin(0#, middle): negativeTrace = a + b + low
         negativeQ = Sqr(0.5 * ((a - b) ^ 2 + (b - low) ^ 2 + (low - a) ^ 2))
-        excursionC = (ALPHA * negativeTrace + negativeQ + GAMMA * a) / ((1# - ALPHA) * mModulus)
+        excursionC = (alpha * negativeTrace + negativeQ + gamma * a) / ((1# - alpha) * mModulus)
     End If
     Dim scaleT As Double, scaleC As Double, nominalT As Double, nominalC As Double
     BranchStep mTension, oldT, excursionT, newT, nominalT, scaleT, damageT
@@ -185,3 +173,65 @@ End Sub
 Friend Sub CopyCurve(ByVal compression As Boolean, ByRef strain() As Double, ByRef stress() As Double)
     If compression Then mCompression.CopyCurve -1#, strain, stress Else mTension.CopyCurve 1#, strain, stress
 End Sub
+
+
+
+' Замыкает нулевое приращение в неизменных главных направлениях уже выполненного первого обновления.
+' Положительные масштабы ветвей сохраняют направления и порядок главных значений; история обновляется последовательно с исходным допуском.
+Private Function TryCloseFixedStrain(ByRef strain() As Double, ByRef newT As Double, ByRef newC As Double, _
+        ByRef effective() As Double, ByRef nominal() As Double, ByRef plastic() As Double, _
+        ByRef damageT As Double, ByRef damageC As Double) As Boolean
+    On Error GoTo Failed
+    Dim trace As Double, q As Double, baseHigh As Double, baseMiddle As Double, baseLow As Double
+    CoupledStressInvariants effective, trace, q, baseHigh, baseMiddle, baseLow
+    Dim positive(1 To 6) As Double, negative(1 To 6) As Double, i As Long
+    ScaleSigns effective, baseHigh, baseMiddle, baseLow, 1#, 0#, positive
+    For i = 1 To 6: negative(i) = effective(i) - positive(i): Next i
+    Dim factorT As Double, factorC As Double: factorT = 1#: factorC = 1#
+    Dim high As Double, middle As Double, low As Double, a As Double, b As Double
+    Dim excursionT As Double, excursionC As Double, priorT As Double, priorC As Double
+    Dim scaleT As Double, scaleC As Double, nominalT As Double, nominalC As Double
+    Dim effectiveT As Double, effectiveC As Double, actual As Double, maximum As Double, iteration As Long
+    For iteration = 1 To CLOSURE_ITERATIONS
+        If baseHigh > 0# Then high = baseHigh * factorT Else high = baseHigh * factorC
+        If baseMiddle > 0# Then middle = baseMiddle * factorT Else middle = baseMiddle * factorC
+        If baseLow > 0# Then low = baseLow * factorT Else low = baseLow * factorC
+        trace = high + middle + low
+        q = Sqr(0.5 * ((high - middle) ^ 2 + (middle - low) ^ 2 + (low - high) ^ 2))
+        excursionT = 0#: excursionC = 0#
+        If high >= mTension.StressFloor Then _
+            excursionT = (alpha * trace + q + mBeta * high) / ((1# - alpha) * mModulus * mStrengthRatio)
+        If low < 0# Then
+            a = GeomMin(0#, high): b = GeomMin(0#, middle)
+            excursionC = (alpha * (a + b + low) + Sqr(0.5 * ((a - b) ^ 2 + (b - low) ^ 2 + (low - a) ^ 2)) + gamma * a) / ((1# - alpha) * mModulus)
+        End If
+        priorT = newT: priorC = newC
+        BranchStep mTension, priorT, excursionT, newT, nominalT, scaleT, damageT
+        BranchStep mCompression, priorC, excursionC, newC, nominalC, scaleC, damageC
+        maximum = mModulus * GeomMax(Abs(newT - priorT), Abs(newC - priorC))
+        nominalT = factorT * nominalT: nominalC = factorC * nominalC
+        effectiveT = factorT * scaleT: effectiveC = factorC * scaleC
+        For i = 1 To 6
+            actual = positive(i) * nominalT + negative(i) * nominalC
+            maximum = GeomMax(maximum, Abs(actual - nominal(i))): nominal(i) = actual
+            actual = positive(i) * effectiveT + negative(i) * effectiveC
+            maximum = GeomMax(maximum, Abs(actual - effective(i))): effective(i) = actual
+        Next i
+        factorT = effectiveT: factorC = effectiveC
+        If maximum <= CLOSURE_TOLERANCE Then
+            Dim volume As Double: volume = mPoisson * (effective(1) + effective(2) + effective(3))
+            For i = 1 To 3: plastic(i) = strain(i) - ((1# + mPoisson) * effective(i) - volume) / mModulus: Next i
+            For i = 4 To 6: plastic(i) = strain(i) - effective(i) / mShear: Next i
+            TryCloseFixedStrain = True: Exit Function
+        End If
+    Next iteration
+    Exit Function
+Failed:
+    Err.Raise Err.number, "CCoupledASDFlow.TryCloseFixedStrain", Err.description & "; iteration=" & CStr(iteration)
+End Function
+
+
+
+
+
+

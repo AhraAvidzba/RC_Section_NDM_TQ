@@ -1,4 +1,4 @@
-VERSION 1.0 CLASS
+﻿VERSION 1.0 CLASS
 BEGIN
   MultiUse = -1  'True
 END
@@ -1919,7 +1919,7 @@ Private Sub ArcSegmentMoments(ByRef edge As TRegionEdge, ByVal originX As Double
         transverseI = -1# / 2016# + square * transverseI
         transverseI = 1# / 240# + square * transverseI
         transverseI = theta * square * square * transverseI
-        radialI = 175907# / 1017080064000000#
+        radialI = 175907# / 1.017080064E+15
         radialI = -2711# / 302702400000# + square * radialI
         radialI = 173# / 517440000# + square * radialI
         radialI = -1# / 126000# + square * radialI

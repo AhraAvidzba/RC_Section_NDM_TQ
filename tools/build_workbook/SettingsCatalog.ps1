@@ -165,6 +165,14 @@ function Get-SystemSettingsCatalog {
             @("Plot.Color.ConcreteTension", "0,155,85", "RGB", "Цвет максимального растяжения бетона при Plot.LegendMode=Separate; неработающий растянутый бетон остается серым."),
             @("Plot.RebarScale", "1", "-", "Множитель диаметров всех стержней на схеме Excel. Формула делит наибольший габарит сечения на 1000 мм и принимает не меньше 1. Для ручного масштаба введите положительное число."),
             @("Plot.CrackInteractionContourEnabled", "Yes", "-", "Показывать на схеме Excel контур области взаимодействия бетона и арматуры, принятой при расчёте ширины раскрытия нормальных трещин для выбранного сочетания. Контур доступен для PreCrackState, PostCrackState и CrackedState.")
+        )},
+        @{ Name = "CoupledNumericalSettings"; Title = "[Связанный расчёт: численные настройки]"; Rows = @(
+            @("Coupled.BoundaryPointTarget", "64", "шт", "Цель числа контрольных точек по наружным контурам и отверстиям: 4–100000. Обязательные углы и точки дуг сохраняются; фактическое число может быть больше. Силовой вес равен нулю."),
+            @("Capacity.StopAfterFirstPeak", "No", "-", "Только связанный поиск: Yes завершает его по подтверждённому спаду после первого пика либо по предельной деформации. No продолжает до материального критерия; несходимость не означает разрушения."),
+            @("Capacity.PeakDropPercent", "5", "%", "Только при StopAfterFirstPeak=Yes: требуемый спад множителя нагрузки от подтверждённого пика, больше 0 и меньше 100. Возвращается пик, а не сниженная нагрузка."),
+            @("Capacity.CoupledRelativeTolerancePercent", "2", "%", "Точность нагрузки связанного поиска: 0 — абсолютный Capacity.ToleranceLambda; положительный процент — от найденного предела. Вблизи заданной нагрузки решение о прохождении уточняется автоматически."),
+            @("Coupled.IntegrationMode", "User", "-", "User фиксирует силовую квадратуру по ручной цели. Auto подбирает её по деформированию и не читает ручную цель. Точки не перестраиваются внутри итераций Ньютона."),
+            @("Coupled.ForcePointTarget", "225", "шт", "Только User: номинальная цель силовых точек, целое 25–100000. Полные интервалы используют Гаусс5 с округлением вверх; например25,100,225. Контуры могут изменить фактическое число; оно записывается в диагностике.")
         )}
     )
 }
@@ -2301,6 +2309,7 @@ function Add-CoupledAnalysisGuide {
     $row = Add-GuideParagraph $Sheet $StartRow "Режим вычисляет прочность сечения при совместном действии продольной силы N, изгибающих моментов Mx и My, крутящего момента T и поперечных сил Qx и Qy." -Emphasis
     $row = Add-GuideTitle $Sheet $row "1. Ввод и запуск" 13
     $row = Add-CoupledConcreteLawGuide $Sheet $row
+    $row = Add-CoupledNumericalGuide $Sheet $row
     $row = Add-GuideParagraph $Sheet $row "Сформируйте сечение. Добавьте в таблицу сочетаний на Config одну строку для всех усилий, выберите профиль и заполните T, Qx, Qy в единицах INPUT. Пустая ячейка соответствует нулю. Связанный режим включается, когда хотя бы одно из трёх усилий ненулевое и профиль запрашивает НДС прочности или поиск несущей способности."
     $row = Add-GuideParagraph $Sheet $row "Знаки N, Mx, My заданы настройками Sign.N.User, Sign.Mx.User и Sign.My.User. Положительные Qx и Qy направлены вдоль +X и +Y, положительный T действует вокруг продольной оси +Z по правилу правой руки. Все усилия задаются в одной точке. Load.ReferenceOffsetX и Load.ReferenceOffsetY отсчитываются от центра бетона без арматуры. Программа учитывает моменты от переноса сил к расчётному центру."
     $row = Add-GuideParagraph $Sheet $row "На листе «Сечения» заполните блок Transverse выбранного типа. Для импорта используйте блок «AutoCAD — поперечное армирование импортированного сечения». Одна строка описывает группу одинаковых хомутов или ветвей. Для «Контура» задайте диаметр, шаг и защитный слой. Если подходящих контуров несколько, укажите нужный. Для «Ветви» введите диаметр, шаг и координаты оси в формате «x1; y1; x2; y2» в единицах длины INPUT."
@@ -3777,6 +3786,8 @@ function Apply-SystemSettingsLayout {
         "General.ExecutionReportEnabled" = @("Yes", "No")
         "General.NonCriticalMessagesEnabled" = @("Yes", "No")
         "General.ReformatResultsEnabled" = @("Yes", "No")
+        "Capacity.StopAfterFirstPeak" = @("Yes", "No")
+        "Coupled.IntegrationMode" = @("User", "Auto")
         "Results.SnapshotStorage" = @("Excel", "File")
         "Output.CombinationMode" = @("Worst", "User")
         "General.WorstCombinationCriterion" = @("StrengthStrain", "StrengthCapacity", "Cracks", "Stability")
@@ -4130,4 +4141,42 @@ function Add-CoupledSteelClassesTable {
     $table.Rows.Item(1).Interior.Color = $script:ConfigTableHeaderColor
     $table.WrapText = $false
     Set-WorkbookNameByBounds $Workbook 'rngCoupledSteelClasses' $Sheet 134 8 142 14
+}
+
+# Возвращает смысл четырёх численных настроек без изменения физических диаграмм или критериев материалов.
+function Get-CoupledNumericalGuideEntries {
+    @(
+        @{Key='Coupled.BoundaryPointTarget';Text='Coupled.BoundaryPointTarget задаёт общую цель числа контрольных точек по наружным контурам и отверстиям: целое число от 4 до 100000. Обязательные углы и важные точки дуг сохраняются, поэтому фактическое число может быть больше цели. Силовой вес этих точек равен нулю: они проверяют деформации, не добавляя усилия и жёсткость. Силовая квадратура выбирается отдельно. Меньшее число контрольных точек удешевляет проверку, но не гарантирует ускорения всего поиска.'},
+        @{Key='Capacity.StopAfterFirstPeak';Text='Capacity.StopAfterFirstPeak = No оставляет полный поиск до активного материального ограничения. Yes завершает поиск по первому из двух событий: подтверждённый спад после первого пика либо достижение активного ограничения деформаций. При остановке по спаду возвращается нагрузка пика. Быстрый режим ограничен 120 с, полный — 240 с. Истечение времени или численная несходимость сохраняют неподтверждённый результат и сами по себе не доказывают разрушения.'},
+        @{Key='Capacity.PeakDropPercent';Text='Capacity.PeakDropPercent задаёт спад множителя нагрузки от подтверждённого первого пика в процентах: больше 0 и меньше 100. Начальное значение — 5%. Проверка учитывает численную неопределённость найденных нагрузок. При StopAfterFirstPeak = No это поле не используется: его значение не влияет на поиск и не требует заполнения.'},
+        @{Key='Capacity.CoupledRelativeTolerancePercent';Text='Capacity.CoupledRelativeTolerancePercent задаёт относительную точность нагрузки в связанном поиске. Например, 2 означает 2% от нагрузки найденного предела. Значение 0 использует абсолютный Capacity.ToleranceLambda. Вблизи исходного сочетания при множителе 1 программа уточняет решение о прохождении. Эта настройка не ослабляет равновесие и не меняет физические пределы материалов. Для плоского NM и прямого НДС она не используется.'},
+        @{Key='Coupled.IntegrationMode';Text='Coupled.IntegrationMode выбирает силовую квадратуру связанного расчёта. User использует фиксированный план по Coupled.ForcePointTarget; решение не запускает автоматические перестроения. Auto подбирает план по принятым состояниям, проверяет конечную историю и при необходимости повторяет расчёт с новой материальной историей. В Auto ручная цель не читается. Режим и фактическое число силовых точек сохраняются в диагностике. Плоский NM эти два поля не использует.'},
+        @{Key='Coupled.ForcePointTarget';Text='Coupled.ForcePointTarget используется только при IntegrationMode=User: целая номинальная цель от25до100000, например25,100или225. Составное правило Гаусса использует пять узлов по каждой оси подынтервала, поэтому неподходящая цель округляется вверх: для одного полного интервала50даёт100точек. Контуры, отверстия и число интервалов базиса могут изменить фактическое число. Это число относится к силовому интегралу бетона; точки арматуры и нулевые контрольные точки границы считаются отдельно. При Auto значение не влияет на расчёт и не требует заполнения.'}
+    )
+}
+
+# Добавляет собственные абзацы и точные ссылки колонки «Справка» для численных настроек общего реестра.
+function Add-CoupledNumericalGuide {
+    param([object]$Sheet,[int]$StartRow,[string[]]$Keys=@())
+    $inputs=$Sheet.Parent.Names.Item('rngSystemSettings').RefersToRange
+    $row=$StartRow
+    foreach($entry in @(Get-CoupledNumericalGuideEntries)){
+        if($Keys.Count -gt 0 -and $entry.Key -cnotin $Keys){continue}
+        $paragraph=$row
+        $row=Add-GuideParagraph $Sheet $row $entry.Text
+        $body=$Sheet.Range($Sheet.Cells.Item($paragraph,1),$Sheet.Cells.Item($row-1,6))
+        $body.Font.Name='Arial';$body.Font.Size=10;$body.Font.Color=0
+        $body.Interior.Pattern=-4142;$body.HorizontalAlignment=-4131
+        $body.EntireRow.RowHeight=30
+        $found=0
+        for($index=2;$index -le $inputs.Rows.Count;$index++){
+            if([string]$inputs.Cells.Item($index,1).Value2 -ceq $entry.Key){$found=$index;break}
+        }
+        if($found -eq 0){throw ('Missing numerical guide key: '+$entry.Key)}
+        $link=$inputs.Cells.Item($found,5)
+        $link.Hyperlinks.Delete()
+        $inputs.Worksheet.Hyperlinks.Add($link,'',("'"+$Sheet.Name.Replace("'","''")+"'!A"+$paragraph),$entry.Key,'Подробнее')|Out-Null
+        $link.Font.Name='Arial';$link.Font.Size=10;$link.WrapText=$false
+    }
+    return $row
 }

@@ -1,4 +1,4 @@
-VERSION 1.0 CLASS
+﻿VERSION 1.0 CLASS
 BEGIN
   MultiUse = -1  'True
 END
@@ -32,35 +32,35 @@ Private mCount As Long ' Количество загруженных ключе�
 ' Загружает настройки расчёта и вывода из именованных таблиц Config
 ' в общие массивы ключей, значений и адресов. Таблицы материалов
 ' разворачивает в ключи Concrete.* и Steel.* без обращения ядра к Excel.
-Public Sub LoadFromWorkbook(ByVal workbook As Object)
+Public Sub LoadFromWorkbook(ByVal Workbook As Object)
     Clear
-    AppendRequiredNamedSettingsRange workbook, "rngUnitSettings", "Единицы измерения"
-    AppendRequiredNamedSettingsRange workbook, "rngSignConventionSettings", "Система знаков"
+    AppendRequiredNamedSettingsRange Workbook, "rngUnitSettings", "Единицы измерения"
+    AppendRequiredNamedSettingsRange Workbook, "rngSignConventionSettings", "Система знаков"
     ValidateWorkbookUnitAndSignKeys
-    AppendRequiredNamedSettingsRange workbook, "rngSystemSettings", "Системные настройки"
-    AppendNamedSettingsRangeIfExists workbook, "rngConcreteMaterialParameters"
-    AppendNamedSettingsRangeIfExists workbook, "rngSteelMaterialParameters"
-    AppendRequiredNamedSettingsRange workbook, "rngPlotAnnotationSettings", "Подписи и размеры схемы"
+    AppendRequiredNamedSettingsRange Workbook, "rngSystemSettings", "Системные настройки"
+    AppendNamedSettingsRangeIfExists Workbook, "rngConcreteMaterialParameters"
+    AppendNamedSettingsRangeIfExists Workbook, "rngSteelMaterialParameters"
+    AppendRequiredNamedSettingsRange Workbook, "rngPlotAnnotationSettings", "Подписи и размеры схемы"
     ValidateDiagramExtensionSetting True
 End Sub
 
 ' Дополняет текущий снимок только при наличии сочетаний со сдвигом или кручением.
 ' Повреждённая таблица не влияет на расчёт сочетаний с N, Mx и My.
-Friend Sub LoadCoupledSettings(ByVal workbook As Object)
-    AppendRequiredNamedSettingsRange workbook, "rngCoupledMaterialSettings", "Калибровка связанного расчёта"
+Friend Sub LoadCoupledSettings(ByVal Workbook As Object)
+    AppendRequiredNamedSettingsRange Workbook, "rngCoupledMaterialSettings", "Калибровка связанного расчёта"
 End Sub
 
 ' Различает поврежденное имя обязательной таблицы и ошибку ее значения.
 ' При утрате имени дает действие для восстановления книги вместо COM-ошибки 1004.
-Private Sub AppendRequiredNamedSettingsRange(ByVal workbook As Object, ByVal rangeName As String, ByVal caption As String)
+Private Sub AppendRequiredNamedSettingsRange(ByVal Workbook As Object, ByVal rangeName As String, ByVal caption As String)
     Dim settingsRange As Object
     On Error GoTo MissingRange
-    Set settingsRange = workbook.Names.Item(rangeName).RefersToRange
+    Set settingsRange = Workbook.names.item(rangeName).RefersToRange
     On Error GoTo 0
     AppendSettingsRange settingsRange, rangeName
     Exit Sub
 MissingRange:
-    If Err.Number = 18 Then Err.Raise Err.Number, Err.Source, Err.Description
+    If Err.number = 18 Then Err.Raise Err.number, Err.source, Err.description
     Err.Raise vbObjectError + 4316, "CSystemSettingsReader.LoadFromWorkbook", _
         "На листе Config недоступна обязательная таблица """ & caption & """ (имя " & rangeName & _
         "). Восстановите таблицу и ссылку на нее в диспетчере имен Excel или используйте исправный шаблон книги."
@@ -86,10 +86,10 @@ End Sub
 ' Подключает необязательную таблицу, если её имя есть в книге.
 ' Таблица может отсутствовать до запроса её данных расчётом,
 ' но существующее повреждённое имя не скрывается как отсутствие ввода.
-Private Sub AppendNamedSettingsRangeIfExists(ByVal workbook As Object, ByVal rangeName As String)
+Private Sub AppendNamedSettingsRangeIfExists(ByVal Workbook As Object, ByVal rangeName As String)
     On Error GoTo MissingName
     Dim nameObject As Object
-    Set nameObject = workbook.Names.Item(rangeName)
+    Set nameObject = Workbook.names.item(rangeName)
     On Error GoTo BrokenRange
     Dim settingsRange As Object
     Set settingsRange = nameObject.RefersToRange
@@ -97,11 +97,11 @@ Private Sub AppendNamedSettingsRangeIfExists(ByVal workbook As Object, ByVal ran
     AppendSettingsRange settingsRange, rangeName
     Exit Sub
 MissingName:
-    If Err.Number = 18 Then Err.Raise Err.Number, Err.Source, Err.Description
+    If Err.number = 18 Then Err.Raise Err.number, Err.source, Err.description
     On Error GoTo 0
     Exit Sub
 BrokenRange:
-    If Err.Number = 18 Then Err.Raise Err.Number, Err.Source, Err.Description
+    If Err.number = 18 Then Err.Raise Err.number, Err.source, Err.description
     Err.Raise vbObjectError + 4316, "CSystemSettingsReader.LoadFromWorkbook", _
         "Таблица параметров материала (именованный диапазон " & rangeName & ") недоступна. " & _
         "Восстановите ссылку на один непрерывный прямоугольный диапазон со всей таблицей " & _
@@ -150,19 +150,19 @@ End Function
 Private Sub AppendSettingsRange(ByVal settingsRange As Object, Optional ByVal rangeName As String = vbNullString)
     If settingsRange Is Nothing Then Err.Raise vbObjectError + 4316, "CSystemSettingsReader", _
         "Таблица настроек Config не передана."
-    mLoadingSheet = CStr(settingsRange.Worksheet.Name)
-    mLoadingRow = settingsRange.Row
-    mLoadingColumn = settingsRange.Column
+    mLoadingSheet = CStr(settingsRange.Worksheet.name)
+    mLoadingRow = settingsRange.row
+    mLoadingColumn = settingsRange.column
     Dim tableDescription As String
     tableDescription = "Таблица настроек"
     If Len(rangeName) > 0 Then tableDescription = tableDescription & " " & rangeName
-    If settingsRange.Areas.Count <> 1 Then Err.Raise vbObjectError + 4316, "CSystemSettingsReader", _
+    If settingsRange.areas.count <> 1 Then Err.Raise vbObjectError + 4316, "CSystemSettingsReader", _
         tableDescription & " (" & InputCellLocation(1, 1) & _
         ") содержит несколько отдельных областей. Восстановите ссылку на один непрерывный " & _
         "прямоугольный диапазон со всей таблицей в диспетчере имен Excel; " & _
         "заголовок и все строки данных должны находиться в этой области."
     Dim data As Variant
-    data = settingsRange.Value2
+    data = settingsRange.value2
     If Not IsArray(data) Then Err.Raise vbObjectError + 4316, "CSystemSettingsReader", _
         "Таблица настроек (" & InputCellLocation(1, 1) & ") имеет неполную структуру. " & _
         "Восстановите заголовок, строки данных, минимум три столбца и ссылку на таблицу в диспетчере имен Excel."
@@ -226,7 +226,7 @@ Private Sub AppendSettingsRange(ByVal settingsRange As Object, Optional ByVal ra
     For rowIndex = 2 To UBound(data, 1) ' Обычные таблицы читаются как ключ/значение. Строки с заголовками секций в квадратных скобках пропускаются.
         Dim keyValue As String
         keyValue = ConfigCellText(data(rowIndex, 1), "ключ настройки", rowIndex, vbNullString, False, 1)
-        If Len(keyValue) > 0 And Left$(keyValue, 1) <> "[" Then
+        If Len(keyValue) > 0 And left$(keyValue, 1) <> "[" Then
             Dim sourceValue As String
             If columnCount >= 6 Then
                 sourceValue = ConfigCellText(data(rowIndex, 6), "комментарий", rowIndex, keyValue, True)
@@ -235,7 +235,10 @@ Private Sub AppendSettingsRange(ByVal settingsRange As Object, Optional ByVal ra
             Else
                 sourceValue = vbNullString
             End If
-            If Left$(keyValue, 5) = "Plot." Or Left$(keyValue, 7) = "Output." Or keyValue = "Mesh.StepX" Or keyValue = "Mesh.StepY" Then ' Preview не выбирает сочетание; Worst не читает ID. Ручные шаги не являются входом Auto. Ошибка выдаётся при запросе активного поля.
+            If left$(keyValue, 5) = "Plot." Or left$(keyValue, 7) = "Output." Or keyValue = "Mesh.StepX" Or keyValue = "Mesh.StepY" Or _
+                    keyValue = "Coupled.IntegrationMode" Or keyValue = "Coupled.ForcePointTarget" Or _
+                    keyValue = "Coupled.BoundaryPointTarget" Or keyValue = "Capacity.StopAfterFirstPeak" Or _
+                    keyValue = "Capacity.PeakDropPercent" Or keyValue = "Capacity.CoupledRelativeTolerancePercent" Then ' Preview не выбирает сочетание; Worst не читает ID. Ручные шаги не являются входом Auto. Ошибка выдаётся при запросе активного поля.
                 AppendDeferredInputValue data, keyValue, rowIndex, 2, sourceValue
             Else
                 AppendSetting keyValue, _
@@ -254,7 +257,7 @@ Private Sub AppendCoupledMaterialSettings(ByRef data As Variant)
     For row = 2 To UBound(data, 1)
         key = ConfigCellText(data(row, 1), "ключ связанного расчёта", row, vbNullString, False, 1)
         If Len(key) > 0 Then
-            If StrComp(Left$(key, 8), "Coupled.", vbTextCompare) <> 0 Or HasKey(key) Then _
+            If StrComp(left$(key, 8), "Coupled.", vbTextCompare) <> 0 Or HasKey(key) Then _
                 Err.Raise vbObjectError + 4316, "CSystemSettingsReader", _
                     "Проверьте ключ " & key & " в таблице rngCoupledMaterialSettings (" & InputCellLocation(row, 1) & "). Требуется уникальный ключ Coupled.*."
             AppendDeferredInputValue data, key, row, 2, vbNullString
@@ -316,7 +319,7 @@ Private Sub AppendConcreteMaterialParameters(ByRef data As Variant)
     For rowIndex = 2 To UBound(data, 1)
         Dim rowKey As String
         rowKey = ConfigCellText(data(rowIndex, 1), "параметр бетона", rowIndex, vbNullString, False, 1)
-        If Len(rowKey) = 0 Then GoTo NextRow
+        If Len(rowKey) = 0 Then GoTo nextRow
 
         Dim compressionValue As String
         Dim tensionValue As String
@@ -351,7 +354,7 @@ Private Sub AppendConcreteMaterialParameters(ByRef data As Variant)
             Case Else
                 If Len(compressionValue) > 0 Then AppendSetting rowKey, compressionValue, compressionValue, commentValue, rowIndex, 2
         End Select
-NextRow:
+nextRow:
     Next rowIndex
 End Sub
 
@@ -371,7 +374,7 @@ Private Sub AppendSteelMaterialParameters(ByRef data As Variant)
     For rowIndex = 2 To UBound(data, 1)
         Dim rowKey As String
         rowKey = ConfigCellText(data(rowIndex, 1), "параметр арматуры", rowIndex, vbNullString, False, 1)
-        If Len(rowKey) = 0 Then GoTo NextRow
+        If Len(rowKey) = 0 Then GoTo nextRow
 
         Dim compressionValue As String
         Dim tensionValue As String
@@ -399,7 +402,7 @@ Private Sub AppendSteelMaterialParameters(ByRef data As Variant)
             Case Else
                 If Len(compressionValue) > 0 Then AppendSetting rowKey, compressionValue, compressionValue, commentValue, rowIndex, 2
         End Select
-NextRow:
+nextRow:
     Next rowIndex
 End Sub
 
@@ -437,7 +440,7 @@ Private Sub AppendPlotAnnotationSettings(ByRef data As Variant)
     For rowIndex = 2 To UBound(data, 1)
         Dim settingName As String
         settingName = ConfigCellText(data(rowIndex, 1), "параметр аннотации", rowIndex, vbNullString, False, 1)
-        If Len(settingName) > 0 And Left$(settingName, 1) <> "[" Then
+        If Len(settingName) > 0 And left$(settingName, 1) <> "[" Then
             If settingName = "ContourLineWeight" Then
                 AppendDeferredInputValue data, "Plot.ContourLineWeight", rowIndex, 2, _
                     ConfigCellText(data(rowIndex, 5), "комментарий", rowIndex, "Plot.ContourLineWeight", True, 5)
@@ -536,6 +539,7 @@ End Sub
 
 ' Возвращает сообщение о формуле с ошибкой по фактическому адресу настройки.
 Private Function DeferredInputError(ByVal key As String, ByVal location As String, ByVal value As Variant) As String
+    location = NumericalInputLocation(key, location)
     DeferredInputError = "Настройка " & key & " (" & location & _
         ") содержит ошибку Excel в колонке ""значение"". " & InputDiagnosticValueLine(value) & " " & _
         "Исправьте формулу или введите допустимое значение вместо ошибки Excel."
@@ -543,26 +547,26 @@ End Function
 
 ' Пересчитывает только формулу указанной настройки после записи её зависимостей.
 ' Книги без имени и ячейки с константой используют уже прочитанное значение.
-Public Sub RefreshNamedFormulaValue(ByVal workbook As Object, ByVal key As String, ByVal rangeName As String)
+Public Sub RefreshNamedFormulaValue(ByVal Workbook As Object, ByVal key As String, ByVal rangeName As String)
     Dim index As Long, nameObject As Object, cell As Object, value As Variant, location As String
     index = FindKey(key)
     If index = 0 Then Exit Sub
 
     On Error Resume Next
-    Set nameObject = workbook.Names.Item(rangeName)
+    Set nameObject = Workbook.names.item(rangeName)
     On Error GoTo 0
     If nameObject Is Nothing Then Exit Sub
 
     On Error GoTo InvalidRange
     Set cell = nameObject.RefersToRange
     If cell.CountLarge <> 1 Then GoTo InvalidRange
-    location = "лист " & cell.Worksheet.Name & ", ячейка " & cell.Address(False, False)
+    location = "лист " & cell.Worksheet.name & ", ячейка " & cell.address(False, False)
     If StrComp(mLocations(index), location, vbTextCompare) <> 0 Then GoTo InvalidRange
     On Error GoTo 0
     If Not cell.HasFormula Then Exit Sub
 
     cell.Calculate
-    value = cell.Value2
+    value = cell.value2
     mValues(index) = vbNullString
     mValueHasError(index) = IsError(value)
     If mValueHasError(index) Then
@@ -601,6 +605,7 @@ Private Sub AppendSetting(ByVal keyValue As String, ByVal settingValue As String
     mDefaults(mCount) = defaultValue
     mSources(mCount) = sourceValue
     If valueRow > 0 And valueColumn > 0 Then mLocations(mCount) = InputCellLocation(valueRow, valueColumn)
+    mLocations(mCount) = NumericalInputLocation(keyValue, mLocations(mCount))
 End Sub
 
 ' Фиксирует фактический адрес значения, а не предполагаемую позицию Config.
@@ -625,7 +630,7 @@ End Function
 Public Function InputErrorMessage(ByVal key As String, ByVal reason As String, ByVal correction As String) As String
     Dim index As Long, location As String
     index = FindKey(key)
-    location = InputLocation(key)
+    location = inputLocation(key)
     InputErrorMessage = "Настройка " & key & " (" & location & "): " & reason
     If index > 0 Then
         If Len(mValues(index)) > 0 Then
@@ -639,11 +644,11 @@ End Function
 
 ' Возвращает сохранённое место задания настройки как строку. Расчётный класс
 ' может сохранить эту ссылку для последующей ошибки, не сохраняя объекты Excel.
-Public Function InputLocation(ByVal key As String) As String
+Public Function inputLocation(ByVal key As String) As String
     Dim index As Long
     index = FindKey(key)
-    If index > 0 Then InputLocation = mLocations(index)
-    If Len(InputLocation) = 0 Then InputLocation = InputSettingsSection(key)
+    If index > 0 Then inputLocation = mLocations(index)
+    If Len(inputLocation) = 0 Then inputLocation = InputSettingsSection(key)
 End Function
 
 ' Называет видимую таблицу для утраченной строки. Это навигация по Config,
@@ -651,25 +656,29 @@ End Function
 Private Function InputSettingsSection(ByVal key As String) As String
     Dim sectionName As String
     Select Case True
-        Case Left$(key, 9) = "Concrete.": sectionName = "параметры бетона"
-        Case Left$(key, 6) = "Steel.": sectionName = "параметры арматуры"
-        Case Left$(key, 8) = "Coupled.": sectionName = "калибровка связанного расчёта (rngCoupledMaterialSettings)"
-        Case Left$(key, 6) = "Units.": sectionName = "единицы измерения, столбцы INPUT/OUTPUT"
-        Case Left$(key, 5) = "Sign.": sectionName = "система знаков, столбец USER"
-        Case Left$(key, 10) = "SLS.Crack.": sectionName = "настройки расчета трещин"
-        Case Left$(key, 10) = "Stability.": sectionName = "настройки устойчивости"
-        Case Left$(key, 7) = "Solver.": sectionName = "настройки решателя"
-        Case Left$(key, 9) = "Capacity.": sectionName = "настройки несущей способности"
-        Case Left$(key, 15) = "AutoCAD.Import.": sectionName = "импорт геометрии из AutoCAD"
-        Case Left$(key, 7) = "Output.": sectionName = "Нагрузки, сочетания и диаграммы материалов"
-        Case Left$(key, 5) = "Plot.": sectionName = "оформление Excel-схемы"
+        Case key = "Coupled.IntegrationMode", key = "Coupled.ForcePointTarget", _
+                key = "Coupled.BoundaryPointTarget", key = "Capacity.StopAfterFirstPeak", _
+                key = "Capacity.PeakDropPercent", key = "Capacity.CoupledRelativeTolerancePercent"
+            sectionName = "численные настройки связанного расчёта (rngSystemSettings)"
+        Case left$(key, 9) = "Concrete.": sectionName = "параметры бетона"
+        Case left$(key, 6) = "Steel.": sectionName = "параметры арматуры"
+        Case left$(key, 8) = "Coupled.": sectionName = "калибровка связанного расчёта (rngCoupledMaterialSettings)"
+        Case left$(key, 6) = "Units.": sectionName = "единицы измерения, столбцы INPUT/OUTPUT"
+        Case left$(key, 5) = "Sign.": sectionName = "система знаков, столбец USER"
+        Case left$(key, 10) = "SLS.Crack.": sectionName = "настройки расчета трещин"
+        Case left$(key, 10) = "Stability.": sectionName = "настройки устойчивости"
+        Case left$(key, 7) = "Solver.": sectionName = "настройки решателя"
+        Case left$(key, 9) = "Capacity.": sectionName = "настройки несущей способности"
+        Case left$(key, 15) = "AutoCAD.Import.": sectionName = "импорт геометрии из AutoCAD"
+        Case left$(key, 7) = "Output.": sectionName = "Нагрузки, сочетания и диаграммы материалов"
+        Case left$(key, 5) = "Plot.": sectionName = "оформление Excel-схемы"
         Case key = "Load.ReferenceOffsetX", key = "Load.ReferenceOffsetY", _
                 key = "Calculation.ZeroMomentPerDepth", key = "General.WorstCombinationCriterion", _
                 key = "General.PlateauSlopeFactor", key = "General.DiagramExtension"
             sectionName = "Нагрузки, сочетания и диаграммы материалов"
-        Case Left$(key, 9) = "Geometry.": sectionName = "Геометрия"
-        Case Left$(key, 5) = "Mesh.": sectionName = "Сетка геометрии"
-        Case Left$(key, 8) = "General.": sectionName = "Общие"
+        Case left$(key, 9) = "Geometry.": sectionName = "Геометрия"
+        Case left$(key, 5) = "Mesh.": sectionName = "Сетка геометрии"
+        Case left$(key, 8) = "General.": sectionName = "Общие"
         Case Else: sectionName = "таблица исходных настроек"
     End Select
     InputSettingsSection = "лист Config, раздел """ & sectionName & """"
@@ -877,7 +886,7 @@ Public Function GetRequiredRgbColor(ByVal key As String) As Long
     Dim index As Long, value As Double
     textValue = GetRequiredString(key)
     On Error GoTo InvalidColor
-    parts = Split(Replace$(textValue, ";", ","), ",")
+    parts = split(Replace$(textValue, ";", ","), ",")
     If UBound(parts) <> 2 Then GoTo InvalidColor
     For index = 0 To 2
         If Len(Trim$(CStr(parts(index)))) = 0 Then GoTo InvalidColor
@@ -952,5 +961,38 @@ Public Function KeyAt(ByVal index As Long) As String
     If index < 1 Or index > mCount Then Err.Raise vbObjectError + 4300, "CSystemSettingsReader", "Индекс настройки вне допустимого диапазона." & " Запрошен номер " & CStr(index) & "; доступно элементов: " & CStr(mCount) & "."
     KeyAt = mKeys(index)
 End Function
+
+
+' Добавляет имя общей таблицы к новым численным параметрам; адрес уже вычислен по её фактической привязке.
+' Остальные настройки и механизм проверки ссылок на отдельные именованные ячейки сохраняют свой формат адреса.
+Private Function NumericalInputLocation(ByVal key As String, ByVal location As String) As String
+    Select Case key
+        Case "Coupled.IntegrationMode", "Coupled.ForcePointTarget", _
+                "Coupled.BoundaryPointTarget", "Capacity.StopAfterFirstPeak", _
+                "Capacity.PeakDropPercent", "Capacity.CoupledRelativeTolerancePercent"
+            NumericalInputLocation = "rngSystemSettings, " & location
+        Case Else
+            NumericalInputLocation = location
+    End Select
+End Function
+
+
+
+
+' Читает только активные параметры силовой квадратуры связанного расчёта.
+' Auto не обращается к ручной цели; плоский NM этот метод не вызывает.
+Public Sub ReadCoupledIntegration(ByRef useAutomatic As Boolean, ByRef userForcePointTarget As Long)
+    useAutomatic = False: userForcePointTarget = 0
+    Dim mode As String
+    mode = GetRequiredChoice("Coupled.IntegrationMode", Array("User", "Auto"))
+    useAutomatic = (StrComp(mode, "Auto", vbTextCompare) = 0)
+    If useAutomatic Then Exit Sub
+    userForcePointTarget = GetRequiredLong("Coupled.ForcePointTarget")
+    If userForcePointTarget < 25 Or userForcePointTarget > 100000 Then
+        Err.Raise vbObjectError + 4194, "CSystemSettingsReader", _
+            InputErrorMessage("Coupled.ForcePointTarget", "Целевое число силовых точек вне допустимого диапазона.", _
+                "Введите целое число от 25 до 100000; например, 25, 100 или 225.")
+    End If
+End Sub
 
 

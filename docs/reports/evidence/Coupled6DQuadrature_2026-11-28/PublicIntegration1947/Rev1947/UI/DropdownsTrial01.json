@@ -1,0 +1,279 @@
+﻿{
+    "SourceSHA256":  "B784F692D837E6432E9CBBC9EEBCF236B168A7E35ED48D1F9462A0C3EDA979B9",
+    "Rows":  [
+                 {
+                     "Row":  158,
+                     "Saved":  "No",
+                     "Api":  [
+                                 {
+                                     "Value":  "Yes",
+                                     "Accepted":  true
+                                 },
+                                 {
+                                     "Value":  "No",
+                                     "Accepted":  true
+                                 },
+                                 {
+                                     "Value":  "Yes,No",
+                                     "Accepted":  false
+                                 },
+                                 {
+                                     "Value":  "Yes;No",
+                                     "Accepted":  false
+                                 },
+                                 {
+                                     "Value":  "__unexpected__",
+                                     "Accepted":  false
+                                 }
+                             ],
+                     "MenuSelections":  [
+                                            {
+                                                "AccessibleItems":  [
+
+                                                                    ],
+                                                "PopupClass":  "EXCEL:",
+                                                "Selected":  "Yes",
+                                                "ReadBack":  "Yes",
+                                                "Validation":  true
+                                            },
+                                            {
+                                                "AccessibleItems":  [
+
+                                                                    ],
+                                                "PopupClass":  "EXCEL:",
+                                                "Selected":  "No",
+                                                "ReadBack":  "No",
+                                                "Validation":  true
+                                            }
+                                        ],
+                     "Restored":  true
+                 },
+                 {
+                     "Row":  161,
+                     "Saved":  "User",
+                     "Api":  [
+                                 {
+                                     "Value":  "User",
+                                     "Accepted":  true
+                                 },
+                                 {
+                                     "Value":  "Auto",
+                                     "Accepted":  true
+                                 },
+                                 {
+                                     "Value":  "User,Auto",
+                                     "Accepted":  false
+                                 },
+                                 {
+                                     "Value":  "User;Auto",
+                                     "Accepted":  false
+                                 },
+                                 {
+                                     "Value":  "__unexpected__",
+                                     "Accepted":  false
+                                 }
+                             ],
+                     "MenuSelections":  [
+                                            {
+                                                "AccessibleItems":  [
+
+                                                                    ],
+                                                "PopupClass":  "EXCEL:",
+                                                "Selected":  "User",
+                                                "ReadBack":  "User",
+                                                "Validation":  true
+                                            },
+                                            {
+                                                "AccessibleItems":  [
+
+                                                                    ],
+                                                "PopupClass":  "EXCEL:",
+                                                "Selected":  "Auto",
+                                                "ReadBack":  "User",
+                                                "Validation":  true
+                                            }
+                                        ],
+                     "Restored":  true
+                 }
+             ],
+    "Events":  [
+                   {
+                       "SheetWindows":  [
+                                            {
+                                                "H":  2568880,
+                                                "C":  "XLMAIN",
+                                                "X":  80,
+                                                "Y":  80,
+                                                "R":  1180,
+                                                "B":  900
+                                            },
+                                            {
+                                                "H":  869666,
+                                                "C":  "EXCEL7",
+                                                "X":  81,
+                                                "Y":  384,
+                                                "R":  1179,
+                                                "B":  877
+                                            }
+                                        ],
+                       "X":  151,
+                       "Y":  -374,
+                       "CellLeft":  182.25,
+                       "CellTop":  2355,
+                       "Width":  98.25,
+                       "CellAddress":  "$B$158",
+                       "View":  "$B$158:$K$180"
+                   },
+                   {
+                       "Row":  158,
+                       "X":  244,
+                       "Y":  407,
+                       "New":  [
+                                   {
+                                       "H":  798696,
+                                       "C":  "EXCEL:",
+                                       "X":  106,
+                                       "Y":  423,
+                                       "R":  255,
+                                       "B":  451
+                                   }
+                               ],
+                       "Focus":  869666
+                   },
+                   {
+                       "SheetWindows":  [
+                                            {
+                                                "H":  2568880,
+                                                "C":  "XLMAIN",
+                                                "X":  80,
+                                                "Y":  80,
+                                                "R":  1180,
+                                                "B":  900
+                                            },
+                                            {
+                                                "H":  869666,
+                                                "C":  "EXCEL7",
+                                                "X":  81,
+                                                "Y":  384,
+                                                "R":  1179,
+                                                "B":  877
+                                            }
+                                        ],
+                       "X":  151,
+                       "Y":  -374,
+                       "CellLeft":  182.25,
+                       "CellTop":  2355,
+                       "Width":  98.25,
+                       "CellAddress":  "$B$158",
+                       "View":  "$B$158:$K$180"
+                   },
+                   {
+                       "Row":  158,
+                       "X":  244,
+                       "Y":  407,
+                       "New":  [
+                                   {
+                                       "H":  1063978,
+                                       "C":  "EXCEL:",
+                                       "X":  106,
+                                       "Y":  423,
+                                       "R":  255,
+                                       "B":  451
+                                   }
+                               ],
+                       "Focus":  869666
+                   },
+                   {
+                       "SheetWindows":  [
+                                            {
+                                                "H":  2568880,
+                                                "C":  "XLMAIN",
+                                                "X":  80,
+                                                "Y":  80,
+                                                "R":  1180,
+                                                "B":  900
+                                            },
+                                            {
+                                                "H":  869666,
+                                                "C":  "EXCEL7",
+                                                "X":  81,
+                                                "Y":  384,
+                                                "R":  1179,
+                                                "B":  877
+                                            }
+                                        ],
+                       "X":  151,
+                       "Y":  -388,
+                       "CellLeft":  182.25,
+                       "CellTop":  2400,
+                       "Width":  98.25,
+                       "CellAddress":  "$B$161",
+                       "View":  "$B$161:$K$183"
+                   },
+                   {
+                       "Row":  161,
+                       "X":  244,
+                       "Y":  407,
+                       "New":  [
+                                   {
+                                       "H":  5186046,
+                                       "C":  "EXCEL:",
+                                       "X":  106,
+                                       "Y":  423,
+                                       "R":  255,
+                                       "B":  451
+                                   }
+                               ],
+                       "Focus":  869666
+                   },
+                   {
+                       "SheetWindows":  [
+                                            {
+                                                "H":  2568880,
+                                                "C":  "XLMAIN",
+                                                "X":  80,
+                                                "Y":  80,
+                                                "R":  1180,
+                                                "B":  900
+                                            },
+                                            {
+                                                "H":  869666,
+                                                "C":  "EXCEL7",
+                                                "X":  81,
+                                                "Y":  384,
+                                                "R":  1179,
+                                                "B":  877
+                                            }
+                                        ],
+                       "X":  151,
+                       "Y":  -388,
+                       "CellLeft":  182.25,
+                       "CellTop":  2400,
+                       "Width":  98.25,
+                       "CellAddress":  "$B$161",
+                       "View":  "$B$161:$K$183"
+                   },
+                   {
+                       "Row":  161,
+                       "X":  244,
+                       "Y":  407,
+                       "New":  [
+                                   {
+                                       "H":  2901286,
+                                       "C":  "EXCEL:",
+                                       "X":  106,
+                                       "Y":  423,
+                                       "R":  255,
+                                       "B":  451
+                                   }
+                               ],
+                       "Focus":  869666
+                   }
+               ],
+    "Passed":  false,
+    "PID":  80528,
+    "StartTicks":  "639317100295434448",
+    "Error":  "Выбранное значение не принято.",
+    "OwnerAbsent":  true,
+    "BookUnchanged":  true
+}

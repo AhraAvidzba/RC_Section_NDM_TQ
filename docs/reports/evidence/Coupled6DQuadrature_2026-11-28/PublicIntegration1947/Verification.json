@@ -1,0 +1,51 @@
+{
+  "manifest_sha256": "93C69E23F69A4E4D1D2CBE07BD8B58048B4B919704E8AA9A18DA37AF44149412",
+  "source_paths": 134,
+  "archived_source_files": 92,
+  "complete_field_table_sha256": "9CCF57C37E1A6F3D7811BCEA45457EDD0A3D171E9A2EE03AA34102412C5B062B",
+  "stats": {
+    "original_native_test_book_sha256": "756478DA29A01AC3CB04D0AEBD4629988035090DA6C8461438E4F40663231805",
+    "original_dump_validated_sha256": "8887D81124CE6914097EB36434F21C97309FC760FA3E0289E19B107099C6B13A",
+    "original_dump_component_count": 273,
+    "ordinary_run_saved_book_sha256": "7F781492D00A8F00A57D43EDD7FDCCAD2A6FAD61662425452E2CF6D361EDAC88",
+    "ordinary_source_book_sha256": "756478DA29A01AC3CB04D0AEBD4629988035090DA6C8461438E4F40663231805",
+    "ordinary_button_seconds": 82.7227329,
+    "ordinary_peak": 3.5125798522075233,
+    "field_header_anchor": "Results!$DW$156",
+    "field_range": "Results!$DW$157:$EF$364",
+    "field_rows": 208,
+    "compared_field_values": 1040,
+    "field_payload_excluding_RunID_sha256": "C6300533F91ED5CA2024EBB7D5503A6EE7D44BBBEA95439E86B499E7E4563412",
+    "native_dropdown_rows": [
+      158,
+      161
+    ],
+    "gate_popup_screenshots": 4,
+    "rev_popup_screenshots": 8,
+    "rev_closed_UI_passed": [
+      "DropdownsTrial02.json"
+    ],
+    "rev_closed_UI_negative": [
+      "DropdownsTrial01.json"
+    ],
+    "rev_compiled_sha256": "B784F692D837E6432E9CBBC9EEBCF236B168A7E35ED48D1F9462A0C3EDA979B9",
+    "rev_dump_sha256": "26C14B3C8D48B748AECDF9AD62FE2D57577D9994AF41EC118E077FA675DB266C",
+    "transfer_paths": 49,
+    "executable_components_equal": 273,
+    "native_UI_confirmed_on": [
+      "Gate1947",
+      "Rev1947"
+    ],
+    "ordinary_field_run_executed_on": [
+      "Gate1947",
+      "Rev1947"
+    ],
+    "final_revision_check": "Native compilation, 273 component executable equivalence, equal worksheet data and validations, native dump.",
+    "rev_ordinary_seconds": 91.1954485,
+    "rev_ordinary_saved_book_sha256": "E4D59FE60D3099FEAD47874C60C6D5B595F952BE9B098E57E7D20FC201DA6CA2",
+    "rev_ordinary_peak": 3.5125798522075233,
+    "rev_ordinary_source_book_sha256": "B784F692D837E6432E9CBBC9EEBCF236B168A7E35ED48D1F9462A0C3EDA979B9",
+    "all_49_final_repository_artifacts_equal_staged_sha256": true,
+    "rev_fields_identical_208_to_reference": true
+  }
+}

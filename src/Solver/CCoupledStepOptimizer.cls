@@ -1,4 +1,4 @@
-VERSION 1.0 CLASS
+﻿VERSION 1.0 CLASS
 BEGIN
   MultiUse = -1  'True
 END
@@ -20,7 +20,7 @@ Private Const MAX_STRAIN_ROWS As Long = 256
 Private Const STRAIN_BATCH As Long = 24
 Private Const MAX_LINEAR_SOLVES As Long = 280
 Private Const MAX_BACKTRACK As Long = 30
-Private Const DECREMENT_TOLERANCE As Double = 0.000000000002
+Private Const DECREMENT_TOLERANCE As Double = 0.00000001
 Private Const INITIAL_BARRIER As Double = 0.02
 Private Const MIN_FORCE_BARRIER As Double = 0.0000002
 Private Const MIN_STRAIN_BARRIER As Double = 0.00002
@@ -66,7 +66,7 @@ Friend Function TryMinimizeStrain(ByRef force() As Double, ByRef forceResidual()
     Exit Function
 
 ArithmeticFailure:
-    If Err.Number <> 6 And Err.Number <> 11 Then Err.Raise Err.Number, Err.Source, Err.Description
+    If Err.number <> 6 And Err.number <> 11 Then Err.Raise Err.number, Err.source, Err.description
     Erase correction
 End Function
 
@@ -139,7 +139,7 @@ Private Function FindForceInterior(ByRef state() As Double, ByVal cap As Double)
     state(mSize + 1) = 1# + value
     barrier = INITIAL_BARRIER
     Do
-        If Not Center(state, barrier) Then Exit Function
+        If Not center(state, barrier) Then Exit Function
         If state(mSize + 1) < cap Then
             FindForceInterior = True
             Exit Function
@@ -163,7 +163,7 @@ Private Function MinimizeMaterialStrain(ByRef strain() As Double, ByRef state() 
     barrier = INITIAL_BARRIER
     Do
         Do
-            If Not Center(state, barrier) Then Exit Function
+            If Not center(state, barrier) Then Exit Function
             peak = ScanStrain(strain, state, values)
             If peak <= state(mSize + 1) * (1# + ROUNDING_GAP) Then Exit Do
             If Not AddStrainRows(strain, values, selected, state(mSize + 1)) Then Exit Function
@@ -199,7 +199,7 @@ End Function
 
 ' Центрирует текущую систему неравенств при фиксированном барьере.
 ' Только уменьшение барьерной функции внутри области даёт новую точку.
-Private Function Center(ByRef state() As Double, ByVal barrier As Double) As Boolean
+Private Function center(ByRef state() As Double, ByVal barrier As Double) As Boolean
     Dim epigraph As Long, count As Long, attempt As Long, i As Long
     Dim matrix() As Double, correction() As Double, trial() As Double, gradient() As Double
     Dim before As Double, after As Double, derivative As Double, fraction As Double, accepted As Boolean
@@ -214,7 +214,7 @@ Private Function Center(ByRef state() As Double, ByVal barrier As Double) As Boo
             derivative = derivative + gradient(i) * correction(i)
         Next i
         If -derivative <= DECREMENT_TOLERANCE Then
-            Center = True
+            center = True
             Exit Function
         End If
         fraction = 1#: accepted = False
@@ -397,3 +397,9 @@ End Property
 Friend Property Get LinearSolveCount() As Long
     LinearSolveCount = mLinearSolveCount
 End Property
+
+
+
+
+
+

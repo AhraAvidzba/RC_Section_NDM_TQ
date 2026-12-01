@@ -1,4 +1,4 @@
-VERSION 1.0 CLASS
+﻿VERSION 1.0 CLASS
 BEGIN
   MultiUse = -1  'True
 END
@@ -786,9 +786,7 @@ End Sub
 
 ' Проверяет, что число конечно и пригодно для дальнейшей арифметики.
 Private Function IsFiniteNumber(ByVal value As Double) As Boolean
-    If value <> value Then Exit Function
-    If Abs(value) > 1.797693134862315E+308 Then Exit Function
-    IsFiniteNumber = True
+    IsFiniteNumber = IsFiniteDouble(value)
 End Function
 
 ' Середина неотрицательных lambda-границ без переполнения их суммы.

@@ -1,4 +1,4 @@
-VERSION 1.0 CLASS
+﻿VERSION 1.0 CLASS
 BEGIN
   MultiUse = -1  'True
 END
@@ -57,7 +57,7 @@ End Function
 Private Function IsZeroMomentAboutPoint(ByVal n As Double, ByVal moment As Double, ByVal coordinate As Double) As Boolean
     Dim transfer As Double, roundoff As Double
     transfer = n * coordinate
-    roundoff = 0.000000001 + 0.00000000000000177635683940025 * (Abs(moment) + Abs(transfer)) ' Восемь машинных epsilon Double для произведения и разности моментов.
+    roundoff = 0.000000001 + (8# * 2# ^ (-52)) * (Abs(moment) + Abs(transfer)) ' Восемь машинных epsilon Double для произведения и разности моментов.
     IsZeroMomentAboutPoint = Abs(moment - transfer) <= roundoff
 End Function
 

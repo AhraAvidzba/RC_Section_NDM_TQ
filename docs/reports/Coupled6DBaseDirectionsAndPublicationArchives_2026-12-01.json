@@ -1,0 +1,341 @@
+{
+  "BaseDirections1946": {
+    "directory": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/BaseDirections1946",
+    "manifest": {
+      "path": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/BaseDirections1946/Files.json",
+      "sha256": "59BF4D42E3DEEE4399E6FC4915D0B78C2247A210BD860FD0B5BB35ADA0F6B895",
+      "bytes": 742947
+    },
+    "verification": {
+      "path": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/BaseDirections1946/Verification.json",
+      "sha256": "C9F51C7E317CB0F1504217F83E9154B7A522280E2389D56E724869ACFA3120A8",
+      "bytes": 1057
+    },
+    "archives": [
+      {
+        "path": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/BaseDirections1946/RawArchive.zip",
+        "sha256": "EDF0B0944E03BF67E26BDD4A56C4B7785DB9433BF55187ABBBD45D937EA8241B",
+        "bytes": 148581
+      }
+    ],
+    "builder": {
+      "path": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/BaseDirections1946/Reproduce.py",
+      "sha256": "086425C5145010970817D472D765A18BD00240C1EE3731085CA2DCAEA8623A5D",
+      "bytes": 4462
+    },
+    "coverage": {
+      "batch_seconds": 737.216574,
+      "book_sha256": "EC378595C04E49A3EA57F2516BE9FA8C07B5FE461D06C7458F0B226FEFC616DF",
+      "cases": [
+        "TPositive",
+        "TNegative",
+        "NM",
+        "NCompression",
+        "NTension",
+        "MxPositive",
+        "MxNegative",
+        "MyPositive",
+        "MyNegative"
+      ],
+      "primary_material_and_six_force_proofs": 9,
+      "results_sha256": "F27B95A31113A7E2DAC6E2B68AD3AD4E787445FD7CE276069F3CD588AD6961B2",
+      "selected_field_snapshots_and_primary_history_sha256_match": true,
+      "total_accepted_field_snapshots": 810
+    },
+    "references": 1639,
+    "inherited": 1529,
+    "direct_unique": 107,
+    "parent_manifests": {
+      "FusedDirections": "B5670BCD5FCF28AEE68FF2BC8770A917ECC0C25A78954636E92EE23EC2EAD5F9",
+      "ValidatedPeakAndDispatch": "3551D7B625183D0C1656A535EAC833020B32E011E0243B385766CAF7FC5367E0"
+    },
+    "case_entries": {
+      "TPositive": {
+        "plan": "scratch/Check1946ASDBaseDirections_20261201/Plan.json",
+        "source_directory": "scratch/Check1946ASDBaseDirections_20261201/TPositive/",
+        "accepted_snapshots": 56,
+        "primary": "Verify1892ASDAdaptiveDirection07_20261130",
+        "primary_proof_sha256": "E36127083A0171E5A01D980C7710FE26B168C666E537B97F1B01FA96158670AA"
+      },
+      "TNegative": {
+        "plan": "scratch/Check1946ASDBaseDirections_20261201/Plan.json",
+        "source_directory": "scratch/Check1946ASDBaseDirections_20261201/TNegative/",
+        "accepted_snapshots": 56,
+        "primary": "Verify1892ASDAdaptiveDirection08_20261130",
+        "primary_proof_sha256": "B818B8F645D5BFDC77A5B499C3539D2525D33E6599FA5EED86A5A3096E05F71C"
+      },
+      "NM": {
+        "plan": "scratch/Check1946ASDBaseDirections_20261201/Plan.json",
+        "source_directory": "scratch/Check1946ASDBaseDirections_20261201/NM/",
+        "accepted_snapshots": 24,
+        "primary": "Verify1892ASDAdaptiveDirection09_20261130",
+        "primary_proof_sha256": "6A9E789D96D4ED0EA04C211A826C437DB3DDAD1C69805FC97588F2AEE47916D2"
+      },
+      "NCompression": {
+        "plan": "scratch/Check1946ASDBaseDirections_20261201/Plan.json",
+        "source_directory": "scratch/Check1946ASDBaseDirections_20261201/NCompression/",
+        "accepted_snapshots": 49,
+        "primary": "Verify1896ASDPeakIntervalNCompression_20261130",
+        "primary_proof_sha256": "54336457893EC87C125D519A2EFA1E376231E32A83B2606A60532AD6931530E5"
+      },
+      "NTension": {
+        "plan": "scratch/Check1946ASDBaseDirections_20261201/Plan.json",
+        "source_directory": "scratch/Check1946ASDBaseDirections_20261201/NTension/",
+        "accepted_snapshots": 69,
+        "primary": "Verify1908ASDDesignAwareGroup01_20261130",
+        "primary_proof_sha256": "752EBD307CCFD43B11CA6412822740EF77B1924F28521BD03E8A790EC9099450"
+      },
+      "MxPositive": {
+        "plan": "scratch/Check1946ASDBaseDirections_20261201/Plan.json",
+        "source_directory": "scratch/Check1946ASDBaseDirections_20261201/MxPositive/",
+        "accepted_snapshots": 132,
+        "primary": "Verify1895ASDQualifiedPeakDeferralMx_20261130",
+        "primary_proof_sha256": "61A0EA96598E2995DD82578F487006D291CCD93E281B53B41879236389CFA2AD"
+      },
+      "MxNegative": {
+        "plan": "scratch/Check1946ASDBaseDirections_20261201/Plan.json",
+        "source_directory": "scratch/Check1946ASDBaseDirections_20261201/MxNegative/",
+        "accepted_snapshots": 132,
+        "primary": "Verify1914ASDConsolidatedGroup01_20261130",
+        "primary_proof_sha256": "D480DE8421031CF6E199E65B6FB8FDCECAC9DFA5A3619E05EC610656BC039E0E"
+      },
+      "MyPositive": {
+        "plan": "scratch/Check1946ASDBaseDirections_20261201/Plan.json",
+        "source_directory": "scratch/Check1946ASDBaseDirections_20261201/MyPositive/",
+        "accepted_snapshots": 146,
+        "primary": "Verify1895ASDQualifiedPeakDeferralMy_20261130",
+        "primary_proof_sha256": "C5823E3D2329BB5E062B0C981503A12E365D8C4E2F75CB05D5A2A807F428C047"
+      },
+      "MyNegative": {
+        "plan": "scratch/Check1946ASDBaseDirections_20261201/Plan.json",
+        "source_directory": "scratch/Check1946ASDBaseDirections_20261201/MyNegative/",
+        "accepted_snapshots": 146,
+        "primary": "Verify1899ASDCombinedPeakGroup01_20261130",
+        "primary_proof_sha256": "DD2E44782016F8BDF683FEACEF403A0D3D9C12548D87F48E00D8C122A26D6F1B"
+      }
+    }
+  },
+  "PublicIntegration1947": {
+    "directory": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/PublicIntegration1947",
+    "manifest": {
+      "path": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/PublicIntegration1947/Files.json",
+      "sha256": "93C69E23F69A4E4D1D2CBE07BD8B58048B4B919704E8AA9A18DA37AF44149412",
+      "bytes": 47027
+    },
+    "verification": {
+      "path": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/PublicIntegration1947/Verification.json",
+      "sha256": "DC133F7DE8E5E79F116B2B1E4F1A1D5BFC549C6CFEC11F40ABBFD8F8622FFC43",
+      "bytes": 2296
+    },
+    "archives": [
+      {
+        "path": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/PublicIntegration1947/Sources.zip",
+        "sha256": "B6954B2D7470FA51A7FD166D91738E95A13DFBAFFD0CCD4D11F2868009529FE3",
+        "bytes": 15061137
+      }
+    ],
+    "builder": {
+      "path": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/PublicIntegration1947/Reproduce.py",
+      "sha256": "B6F5B6C2255A1864C5AF41375AE437CD8B4D870D15F338EB1905EDF7031AA7CB",
+      "bytes": 14720
+    },
+    "coverage": {
+      "original_native_test_book_sha256": "756478DA29A01AC3CB04D0AEBD4629988035090DA6C8461438E4F40663231805",
+      "original_dump_validated_sha256": "8887D81124CE6914097EB36434F21C97309FC760FA3E0289E19B107099C6B13A",
+      "original_dump_component_count": 273,
+      "ordinary_run_saved_book_sha256": "7F781492D00A8F00A57D43EDD7FDCCAD2A6FAD61662425452E2CF6D361EDAC88",
+      "ordinary_source_book_sha256": "756478DA29A01AC3CB04D0AEBD4629988035090DA6C8461438E4F40663231805",
+      "ordinary_button_seconds": 82.7227329,
+      "ordinary_peak": 3.5125798522075233,
+      "field_header_anchor": "Results!$DW$156",
+      "field_range": "Results!$DW$157:$EF$364",
+      "field_rows": 208,
+      "compared_field_values": 1040,
+      "field_payload_excluding_RunID_sha256": "C6300533F91ED5CA2024EBB7D5503A6EE7D44BBBEA95439E86B499E7E4563412",
+      "native_dropdown_rows": [
+        158,
+        161
+      ],
+      "gate_popup_screenshots": 4,
+      "rev_popup_screenshots": 8,
+      "rev_closed_UI_passed": [
+        "DropdownsTrial02.json"
+      ],
+      "rev_closed_UI_negative": [
+        "DropdownsTrial01.json"
+      ],
+      "rev_compiled_sha256": "B784F692D837E6432E9CBBC9EEBCF236B168A7E35ED48D1F9462A0C3EDA979B9",
+      "rev_dump_sha256": "26C14B3C8D48B748AECDF9AD62FE2D57577D9994AF41EC118E077FA675DB266C",
+      "transfer_paths": 49,
+      "executable_components_equal": 273,
+      "native_UI_confirmed_on": [
+        "Gate1947",
+        "Rev1947"
+      ],
+      "ordinary_field_run_executed_on": [
+        "Gate1947",
+        "Rev1947"
+      ],
+      "final_revision_check": "Native compilation, 273 component executable equivalence, equal worksheet data and validations, native dump.",
+      "rev_ordinary_seconds": 91.1954485,
+      "rev_ordinary_saved_book_sha256": "E4D59FE60D3099FEAD47874C60C6D5B595F952BE9B098E57E7D20FC201DA6CA2",
+      "rev_ordinary_peak": 3.5125798522075233,
+      "rev_ordinary_source_book_sha256": "B784F692D837E6432E9CBBC9EEBCF236B168A7E35ED48D1F9462A0C3EDA979B9",
+      "all_49_final_repository_artifacts_equal_staged_sha256": true,
+      "rev_fields_identical_208_to_reference": true
+    },
+    "transfer_manifests": [
+      {
+        "path": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/PublicIntegration1947/Gate1947/DeliveryManifest.json",
+        "sha256": "8127DC541E7A327FA2849952522BD23C5378E32C381C0D3836674A30698DCC05",
+        "bytes": 29863
+      },
+      {
+        "path": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/PublicIntegration1947/Rev1947/DeliveryManifest.json",
+        "sha256": "394AFC6E8481A496E4C4087D4BB16CC1CA611E66CA365A2FD19DA1442C9B1A4D",
+        "bytes": 30814
+      }
+    ],
+    "native_dropdowns": {
+      "UI": {
+        "protocol": {
+          "path": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/PublicIntegration1947/UI/DropdownsTrial07.json",
+          "sha256": "ECD452AC4C40AE3108686B8BFD9F7D8A902FF08D8C14C57D0F35484A590EBAE1",
+          "bytes": 12917
+        },
+        "screenshots": [
+          {
+            "path": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/PublicIntegration1947/UI/DropdownsTrial07_158_No.png",
+            "sha256": "C2CA6E2089DD6C25C72B0B281353A69B13F3B82064F684823F52888586A76390",
+            "bytes": 475
+          },
+          {
+            "path": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/PublicIntegration1947/UI/DropdownsTrial07_158_Yes.png",
+            "sha256": "AC579D5602253C3E58562CB8950A65698F59DB8A66A634B8CB6CACD9B8C810DF",
+            "bytes": 468
+          },
+          {
+            "path": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/PublicIntegration1947/UI/DropdownsTrial07_161_Auto.png",
+            "sha256": "26CF4A174C6539F66B14B8B8E15F54F1C3670B3D9DBCF9A4D343A03B8A18A399",
+            "bytes": 527
+          },
+          {
+            "path": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/PublicIntegration1947/UI/DropdownsTrial07_161_User.png",
+            "sha256": "7A4A1C42F2600139213EC8D1FAFCD706C74E1953194303C72CF2487066A24C7B",
+            "bytes": 525
+          }
+        ]
+      },
+      "Rev1947/UI": {
+        "protocol": {
+          "path": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/PublicIntegration1947/Rev1947/UI/DropdownsTrial02.json",
+          "sha256": "60864431FD0982EFDD278893C2C74C1A918E35A93E4E12CA9BC6E95EDE165576",
+          "bytes": 12909
+        },
+        "screenshots": [
+          {
+            "path": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/PublicIntegration1947/Rev1947/UI/DropdownsTrial02_158_No.png",
+            "sha256": "C2CA6E2089DD6C25C72B0B281353A69B13F3B82064F684823F52888586A76390",
+            "bytes": 475
+          },
+          {
+            "path": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/PublicIntegration1947/Rev1947/UI/DropdownsTrial02_158_Yes.png",
+            "sha256": "AC579D5602253C3E58562CB8950A65698F59DB8A66A634B8CB6CACD9B8C810DF",
+            "bytes": 468
+          },
+          {
+            "path": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/PublicIntegration1947/Rev1947/UI/DropdownsTrial02_161_Auto.png",
+            "sha256": "26CF4A174C6539F66B14B8B8E15F54F1C3670B3D9DBCF9A4D343A03B8A18A399",
+            "bytes": 527
+          },
+          {
+            "path": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/PublicIntegration1947/Rev1947/UI/DropdownsTrial02_161_User.png",
+            "sha256": "7A4A1C42F2600139213EC8D1FAFCD706C74E1953194303C72CF2487066A24C7B",
+            "bytes": 525
+          }
+        ]
+      }
+    },
+    "native_button_runs": {
+      "OrdinaryRun": {
+        "fields": {
+          "path": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/PublicIntegration1947/OrdinaryRun/All208Fields.json",
+          "sha256": "9CCF57C37E1A6F3D7811BCEA45457EDD0A3D171E9A2EE03AA34102412C5B062B",
+          "bytes": 52727
+        },
+        "reopened": {
+          "path": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/PublicIntegration1947/OrdinaryRun/Reopened.json",
+          "sha256": "48C07D495E0E16D5008BFA53C509D0AB316D536E370D1FB91A2558DE68579345",
+          "bytes": 8952
+        },
+        "closure": {
+          "path": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/PublicIntegration1947/OrdinaryRun/Closure.json",
+          "sha256": "5D060C387F21BD9FEF3EDBACBE2181B134DB7C089F409271064250CF0DA485F6",
+          "bytes": 129
+        },
+        "actual_dispatch": {
+          "path": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/PublicIntegration1947/OrdinaryRun/Click.json",
+          "sha256": "6ECA5A151265BB7437AAFD37A49B3CC0F563B0B640E63FD6DEDA70A6634A2FC7",
+          "bytes": 286
+        },
+        "input": {
+          "path": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/PublicIntegration1947/OrdinaryRun/Input.json",
+          "sha256": "D146181E6DF77A21CD922791A6252D8086B10D02FC0B6FF3449451ACF8387F06",
+          "bytes": 9680
+        },
+        "actual_inputs": {
+          "path": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/PublicIntegration1947/OrdinaryRun/InputsReadBack.json",
+          "sha256": "EE1EDAB4F80F445EA343BC3DE57AF806BE5299D2478833B9F77F4A798A873210",
+          "bytes": 4805
+        }
+      },
+      "Rev1947/OrdinaryRun": {
+        "fields": {
+          "path": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/PublicIntegration1947/Rev1947/OrdinaryRun/All208Fields.json",
+          "sha256": "CB0F459ED67D7A8BE16AC0BE81906C5ABD76804C8EF6D13F74B1BC4ACBBC5BA9",
+          "bytes": 52727
+        },
+        "reopened": {
+          "path": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/PublicIntegration1947/Rev1947/OrdinaryRun/Reopened.json",
+          "sha256": "C7C0DF3B7004B6007CB329AA5D3FB5A18A945F95A858EA3377D571EE24C87C7E",
+          "bytes": 8952
+        },
+        "closure": {
+          "path": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/PublicIntegration1947/Rev1947/OrdinaryRun/Closure.json",
+          "sha256": "7E37824452EA4B2D7D5FE7C1CAED6C5DF4A9A98C26AA161C4D10C91A4DCC7EAE",
+          "bytes": 129
+        },
+        "actual_dispatch": {
+          "path": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/PublicIntegration1947/Rev1947/OrdinaryRun/Click.json",
+          "sha256": "2B16EB15DF660216348FD8E42FD6ADC804F01B313DC4B53031F21BEA743F280D",
+          "bytes": 286
+        },
+        "input": {
+          "path": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/PublicIntegration1947/Rev1947/OrdinaryRun/Input.json",
+          "sha256": "FB64B5A37298262183F486163E29BB5EDA6C6A688BC941F449943A98F6E52086",
+          "bytes": 9676
+        },
+        "actual_inputs": {
+          "path": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/PublicIntegration1947/Rev1947/OrdinaryRun/InputsReadBack.json",
+          "sha256": "EE1EDAB4F80F445EA343BC3DE57AF806BE5299D2478833B9F77F4A798A873210",
+          "bytes": 4805
+        }
+      }
+    },
+    "equivalent_code": {
+      "path": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/PublicIntegration1947/Rev1947/Equivalence.json",
+      "sha256": "819FCAC45D835551A1CAB34FC944EA513FC58667BA4503BBB5A0479D7A13A681",
+      "bytes": 398
+    },
+    "final_workbook": {
+      "path": "workbook/output/RC_Section_NDM.xlsm",
+      "sha256": "B784F692D837E6432E9CBBC9EEBCF236B168A7E35ED48D1F9462A0C3EDA979B9",
+      "bytes": 14430413
+    },
+    "final_native_dump": {
+      "path": "workbook/output/VBA_All_Code.txt",
+      "sha256": "26C14B3C8D48B748AECDF9AD62FE2D57577D9994AF41EC118E077FA675DB266C",
+      "bytes": 11958400
+    }
+  }
+}

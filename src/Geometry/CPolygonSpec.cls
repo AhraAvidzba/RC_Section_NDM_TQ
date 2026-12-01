@@ -1,4 +1,4 @@
-VERSION 1.0 CLASS
+﻿VERSION 1.0 CLASS
 BEGIN
   MultiUse = -1  'True
 END
@@ -25,13 +25,6 @@ Private Type TVertex
     OutgoingEdgeID As String ' Имя прямого участка от этой вершины к следующей между касаниями скруглений.
     CornerID As String ' Имя скругления этой вершины; сохраняется как привязка и при нулевом радиусе.
 End Type
-Private Type TDoubleValue
-    Value As Double ' Число Double для чтения его точного двоичного представления.
-End Type
-Private Type TDoubleWords
-    Low As Long ' Младшие 32 бита числа Double.
-    High As Long ' Старшие 32 бита числа Double.
-End Type
 Private mVertices() As TVertex ' Единственный массив полных записей в исходном порядке.
 Private mCount As Long ' Число добавленных вершин; первую вершину повторно в конце не добавляют.
 Private mCapacity As Long ' Внутренняя ёмкость массива, не ограниченная конкретным типом сечения.
@@ -50,7 +43,7 @@ Public Sub AddVertex(ByVal vertexID As String, ByVal x As Double, ByVal y As Dou
         Set mIDs = CreateObject("Scripting.Dictionary"): mIDs.CompareMode = vbBinaryCompare
     End If
     If mIDs.Exists(vertexID) Then SpecError "Повторное имя исходной вершины '" & vertexID & "'.", sourceReference
-    If Not Finite(x) Or Not Finite(y) Or Not Finite(filletRadius) Then _
+    If Not IsFiniteDouble(x) Or Not IsFiniteDouble(y) Or Not IsFiniteDouble(filletRadius) Then _
         SpecError "Координаты и радиус вершины '" & vertexID & "' должны быть конечными числами.", sourceReference
     If filletRadius < 0# Then SpecError "Радиус вершины '" & vertexID & "' не может быть отрицательным.", sourceReference
     If Len(Trim$(outgoingEdgeID)) = 0 Then outgoingEdgeID = "Edge." & vertexID
@@ -149,13 +142,6 @@ Private Sub RequireSealed()
     If Not mSealed Then SpecError "Перед использованием завершите описание вершин методом Seal."
 End Sub
 
-' Проверяет по битовому представлению IEEE754, что число конечно.
-' NaN и бесконечность отклоняются без арифметических операций и геометрических допусков.
-Private Function Finite(ByVal value As Double) As Boolean
-    Dim number As TDoubleValue, words As TDoubleWords
-    number.Value = value: LSet words = number ' LSet переносит те же 64 бита Double, не выполняя числового преобразования.
-    Finite = ((words.High And &H7FF00000) <> &H7FF00000) ' Все единицы в поле экспоненты IEEE754 означают NaN либо бесконечность.
-End Function
 ' Сообщает об ошибке ввода вершины с адресом именно того параметра, который добавлялся.
 Private Sub SpecError(ByVal reason As String, Optional ByVal sourceReference As String = "")
     If Len(sourceReference) > 0 Then reason = reason & " Источник: " & sourceReference

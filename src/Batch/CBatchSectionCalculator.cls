@@ -1,4 +1,4 @@
-VERSION 1.0 CLASS
+﻿VERSION 1.0 CLASS
 BEGIN
   MultiUse = -1  'True
 END
@@ -26,28 +26,33 @@ Private Const DEFAULT_ZERO_MOMENT_PER_DEPTH As Double = 4903.325 ' 0.5 tf*m/m в
 ' Исходные данные одной строки сочетаний хранятся отдельно от результатов.
 ' Это позволяет сохранить нагрузки пользователя независимо от расчётных усилий.
 Private Type TCombinationInput
-    CombinationID As String ' Номер сочетания из входной таблицы.
+    combinationID As String ' Номер сочетания из входной таблицы.
     SourceDataOffset As Long ' Смещение строки сочетания от начала входной таблицы.
-    SourceReference As String ' Фактический адрес исходной строки, переданный ридером без зависимости расчёта от Excel.
-    ProfileReference As String ' Адрес ячейки ProfileId для отсутствующего профиля.
-    LoadPathReference As String ' Адрес ячейки выбора пути для диагностики несущей способности.
-    N As Double ' Продольная сила во внутренних единицах, Н.
-    Mx As Double ' Момент Mx во внутренних единицах, Н*мм.
-    My As Double ' Момент My во внутренних единицах, Н*мм.
-    Torque As Double ' Крутящий момент в пользовательской точке, Н*мм.
-    Qx As Double ' Поперечная сила вдоль X, Н.
-    Qy As Double ' Поперечная сила вдоль Y, Н.
-    ProfileId As String ' Имя профиля, задающего нужные проверки и материалы.
-    LoadPath As String ' Способ изменения составляющих нагрузки при поиске предела.
-    Comment As String ' Пользовательское пояснение сочетания.
-    InputValid As Boolean ' Признак корректных исходных данных сочетания.
-    InputError As String ' Причина ошибки исходных данных сочетания.
+    sourceReference As String ' Фактический адрес исходной строки, переданный ридером без зависимости расчёта от Excel.
+    profileReference As String ' Адрес ячейки ProfileId для отсутствующего профиля.
+    loadPathReference As String ' Адрес ячейки выбора пути для диагностики несущей способности.
+    n As Double ' Продольная сила во внутренних единицах, Н.
+    mx As Double ' Момент Mx во внутренних единицах, Н*мм.
+    my As Double ' Момент My во внутренних единицах, Н*мм.
+    torque As Double ' Крутящий момент в пользовательской точке, Н*мм.
+    qx As Double ' Поперечная сила вдоль X, Н.
+    qy As Double ' Поперечная сила вдоль Y, Н.
+    profileID As String ' Имя профиля, задающего нужные проверки и материалы.
+    loadPath As String ' Способ изменения составляющих нагрузки при поиске предела.
+    comment As String ' Пользовательское пояснение сочетания.
+    inputValid As Boolean ' Признак корректных исходных данных сочетания.
+    inputError As String ' Причина ошибки исходных данных сочетания.
 End Type
 
 Private mSection As CSectionModel ' Одна расчётная модель сечения для всех сочетаний нагрузок.
 Private mMaterialProvider As CMaterialModelProvider ' Подготовка диаграмм материалов для прочности, образования трещины и НДС с трещинами.
 Private mCoupledAnalysis As CCoupledSectionAnalysis ' Общая численная подготовка для сочетаний с T или Q.
 Private mCoupledInputError As String ' Адресная ошибка калибровки относится только к связанным сочетаниям.
+Private mCoupledSettingsSnapshot As CSystemSettingsReader ' Готовый снимок Config; ядро не обращается к Excel.
+Private mCoupledNumericsReady As Boolean, mCoupledCapacityPolicyReady As Boolean
+Private mCoupledNumericsError As String, mCoupledCapacityPolicyError As String
+Private mCoupledCapacityRelativeTolerance As Double
+
 Private mProfiles As CCalculationProfileCatalog ' Каталог расчетных профилей PR1/PR2/... из Config.
 Private mStatusPolicy As CResultStatusPolicy ' Единый словарь пользовательских статусов и правил их агрегирования.
 Private mCount As Long ' Сколько сочетаний реально добавлено в пакет.
@@ -219,11 +224,15 @@ End Sub
 ' Все сочетания используют одну CSectionModel без повторного построения геометрии.
 Public Sub Initialize(ByVal section As CSectionModel, ByVal materialProvider As CMaterialModelProvider)
     If section Is Nothing Then Err.Raise vbObjectError + 3900, "CBatchSectionCalculator", "Модель сечения не передана."
-    If section.ConcreteCount <= 0 Then Err.Raise vbObjectError + 3901, "CBatchSectionCalculator", "В модели сечения нет бетонных элементов."
+    If section.concreteCount <= 0 Then Err.Raise vbObjectError + 3901, "CBatchSectionCalculator", "В модели сечения нет бетонных элементов."
     If materialProvider Is Nothing Then Err.Raise vbObjectError + 3902, "CBatchSectionCalculator", "Поставщик материалов не передан."
     Set mSection = section
     Set mMaterialProvider = materialProvider
     Set mCoupledAnalysis = Nothing: mCoupledInputError = vbNullString
+    Set mCoupledSettingsSnapshot = Nothing
+    mCoupledNumericsReady = False: mCoupledCapacityPolicyReady = False
+    mCoupledNumericsError = vbNullString: mCoupledCapacityPolicyError = vbNullString
+    mCoupledCapacityRelativeTolerance = 0#
     ClearTransformedReferenceCache
     mExecuting = False
     Set mCrackGeometryQuery = Nothing
@@ -234,8 +243,13 @@ End Sub
 
 ' Подключает связанный расчёт или поясняет отсутствующий ввод до решения.
 ' Сочетания с нулевыми T, Qx, Qy не пользуются этой подготовкой.
-Friend Sub ConfigureCoupledAnalysis(ByVal analysis As CCoupledSectionAnalysis, Optional ByVal inputError As String = vbNullString)
+Friend Sub ConfigureCoupledAnalysis(ByVal analysis As CCoupledSectionAnalysis, Optional ByVal inputError As String = vbNullString, _
+        Optional ByVal settingsSnapshot As CSystemSettingsReader = Nothing)
     Set mCoupledAnalysis = analysis: mCoupledInputError = inputError
+    Set mCoupledSettingsSnapshot = settingsSnapshot
+    mCoupledNumericsReady = False: mCoupledCapacityPolicyReady = False
+    mCoupledNumericsError = vbNullString: mCoupledCapacityPolicyError = vbNullString
+    mCoupledCapacityRelativeTolerance = 0#
 End Sub
 
 ' Передаёт общий ввод связанного расчёта для снимков фактически принятых состояний.
@@ -253,7 +267,7 @@ End Property
 Friend Function HasAnySpatialLoads() As Boolean
     Dim i As Long
     For i = 1 To mCount
-        If mInputs(i).InputValid And HasSpatialLoads(i) Then HasAnySpatialLoads = True: Exit Function
+        If mInputs(i).inputValid And HasSpatialLoads(i) Then HasAnySpatialLoads = True: Exit Function
     Next i
 End Function
 
@@ -283,7 +297,7 @@ Public Sub ApplySettings(ByVal settings As CSystemSettingsReader, Optional ByVal
     mSettingLocations.CompareMode = vbTextCompare
     For settingIndex = 1 To settings.KeyCount
         settingKey = settings.KeyAt(settingIndex)
-        mSettingLocations(settingKey) = settings.InputLocation(settingKey)
+        mSettingLocations(settingKey) = settings.inputLocation(settingKey)
     Next settingIndex
     Set mReportUnits = units
     Set mReport.UnitSystem = units
@@ -295,7 +309,7 @@ Public Sub ApplySettings(ByVal settings As CSystemSettingsReader, Optional ByVal
     Set formationOptions = New CCrackFormationCalculator
     mCrackFormationSolutionStrategy = formationOptions.NormalizeCrackFormationSolutionStrategy(mCrackFormationSolutionStrategy, settings) ' Владелец поиска проверяет стратегию до НДС и добавляет фактический адрес ошибочной настройки.
     mCrackToleranceLambda = settings.GetRequiredDouble("SLS.Crack.ToleranceLambda")
-    formationOptions.LambdaTolerance = mCrackToleranceLambda
+    formationOptions.lambdaTolerance = mCrackToleranceLambda
     formationOptions.ValidateSearchSettings settings
     mWorstCombinationCriterion = settings.GetRequiredChoice("General.WorstCombinationCriterion", _
         Array("StrengthStrain", "StrengthCapacity", "Cracks", "Stability"))
@@ -403,17 +417,17 @@ Public Sub ApplySettings(ByVal settings As CSystemSettingsReader, Optional ByVal
     Exit Sub
 
 InvalidSettings:
-    If Err.Number = 18 Then Err.Raise Err.Number, Err.Source, Err.Description ' Отмена завершает весь запуск.
+    If Err.number = 18 Then Err.Raise Err.number, Err.source, Err.description ' Отмена завершает весь запуск.
     mSettingsValid = False
-    If Err.Number = 6 And Len(conversionKey) > 0 Then
+    If Err.number = 6 And Len(conversionKey) > 0 Then
         mSettingsError = settings.InputErrorMessage(conversionKey, _
             "Значение слишком велико для пересчета в выбранных INPUT-единицах.", _
             "Введите меньшее по модулю число и проверьте INPUT-единицы на листе Config.")
-    ElseIf Err.Number = vbObjectError + 6010 Then
+    ElseIf Err.number = vbObjectError + 6010 Then
         mSettingsError = settings.InputErrorMessage("Calculation.ZeroMomentPerDepth", _
-            Err.Description, "Введите ноль для отключения фильтра или положительное число в INPUT-единицах момент/длина.")
+            Err.description, "Введите ноль для отключения фильтра или положительное число в INPUT-единицах момент/длина.")
     Else
-        mSettingsError = Err.Description
+        mSettingsError = Err.description
     End If
     ReportStep "Настройки расчета содержат ошибку: " & mSettingsError
 End Sub
@@ -526,24 +540,24 @@ End Sub
 ' Добавляет корректно прочитанное сочетание нагрузок.
 ' Усилия уже должны быть во внутренних единицах и в INTERNAL-системе знаков.
 Public Sub AddCombination(ByVal combinationID As String, ByVal nValue As Double, ByVal mxValue As Double, _
-        ByVal myValue As Double, ByVal profileId As String, ByVal comment As String, _
-        Optional ByVal loadPathText As String = vbNullString, Optional ByVal sourceDataOffset As Long = 0, _
+        ByVal myValue As Double, ByVal profileID As String, ByVal comment As String, _
+        Optional ByVal loadPathText As String = vbNullString, Optional ByVal SourceDataOffset As Long = 0, _
         Optional ByVal sourceReference As String = vbNullString, Optional ByVal profileReference As String = vbNullString, _
         Optional ByVal torque As Double = 0#, Optional ByVal qx As Double = 0#, Optional ByVal qy As Double = 0#, _
         Optional ByVal loadPathReference As String = vbNullString)
-    AddCombinationInternal combinationID, nValue, mxValue, myValue, profileId, comment, True, vbNullString, loadPathText, sourceDataOffset, sourceReference
-    mInputs(mCount).ProfileReference = profileReference
-    mInputs(mCount).LoadPathReference = loadPathReference
-    mInputs(mCount).Torque = torque: mInputs(mCount).Qx = qx: mInputs(mCount).Qy = qy
+    AddCombinationInternal combinationID, nValue, mxValue, myValue, profileID, comment, True, vbNullString, loadPathText, SourceDataOffset, sourceReference
+    mInputs(mCount).profileReference = profileReference
+    mInputs(mCount).loadPathReference = loadPathReference
+    mInputs(mCount).torque = torque: mInputs(mCount).qx = qx: mInputs(mCount).qy = qy
     If HasSpatialLoads(mCount) Then NormalizeCombinationMoments mCount
 End Sub
 
 ' Сохраняет сочетание с ошибкой ввода для вывода причины в отчёте.
 ' НДС по нему не решается; в таблице ставится InputErr.
-Public Sub AddInvalidCombination(ByVal combinationID As String, ByVal profileId As String, _
+Public Sub AddInvalidCombination(ByVal combinationID As String, ByVal profileID As String, _
         ByVal comment As String, ByVal reason As String, Optional ByVal loadPathText As String = vbNullString, _
-        Optional ByVal sourceDataOffset As Long = 0, Optional ByVal sourceReference As String = vbNullString)
-    AddCombinationInternal combinationID, 0#, 0#, 0#, profileId, comment, False, reason, loadPathText, sourceDataOffset, sourceReference
+        Optional ByVal SourceDataOffset As Long = 0, Optional ByVal sourceReference As String = vbNullString)
+    AddCombinationInternal combinationID, 0#, 0#, 0#, profileID, comment, False, reason, loadPathText, SourceDataOffset, sourceReference
 End Sub
 
 ' Единая точка добавления строки сочетания. Через нее проходят и корректные
@@ -551,23 +565,23 @@ End Sub
 ' сохранение комментариев и нормализацию малых моментов только для валидных
 ' нагрузок.
 Private Sub AddCombinationInternal(ByVal combinationID As String, ByVal nValue As Double, ByVal mxValue As Double, _
-        ByVal myValue As Double, ByVal profileId As String, ByVal comment As String, _
+        ByVal myValue As Double, ByVal profileID As String, ByVal comment As String, _
         ByVal inputValid As Boolean, ByVal inputError As String, ByVal loadPathText As String, _
-        ByVal sourceDataOffset As Long, ByVal sourceReference As String)
+        ByVal SourceDataOffset As Long, ByVal sourceReference As String)
     EnsureCombinationCapacity mCount + 1
     mCount = mCount + 1
     If Len(Trim$(combinationID)) = 0 Then combinationID = "ROW" & CStr(mCount)
-    mInputs(mCount).CombinationID = combinationID
-    mInputs(mCount).SourceDataOffset = sourceDataOffset
-    mInputs(mCount).SourceReference = sourceReference
-    mInputs(mCount).N = nValue
-    mInputs(mCount).Mx = mxValue
-    mInputs(mCount).My = myValue
-    mInputs(mCount).ProfileId = Trim$(profileId)
-    mInputs(mCount).LoadPath = Trim$(loadPathText)
-    mInputs(mCount).Comment = comment
-    mInputs(mCount).InputValid = inputValid
-    mInputs(mCount).InputError = inputError
+    mInputs(mCount).combinationID = combinationID
+    mInputs(mCount).SourceDataOffset = SourceDataOffset
+    mInputs(mCount).sourceReference = sourceReference
+    mInputs(mCount).n = nValue
+    mInputs(mCount).mx = mxValue
+    mInputs(mCount).my = myValue
+    mInputs(mCount).profileID = Trim$(profileID)
+    mInputs(mCount).loadPath = Trim$(loadPathText)
+    mInputs(mCount).comment = comment
+    mInputs(mCount).inputValid = inputValid
+    mInputs(mCount).inputError = inputError
     NormalizeCombinationMoments mCount
 End Sub
 
@@ -658,7 +672,7 @@ Public Sub ApplyLoadReference(ByVal referenceX As Double, ByVal referenceY As Do
 
     Dim i As Long
     For i = 1 To mCount
-        If mInputs(i).InputValid Then NormalizeCombinationMoments i
+        If mInputs(i).inputValid Then NormalizeCombinationMoments i
     Next i
 
 End Sub
@@ -705,15 +719,15 @@ Private Sub NormalizeCombinationMoments(ByVal index As Long)
     If index < 1 Or index > mCount Then Exit Sub
     Dim loadState As CSectionLoadState
     Set loadState = New CSectionLoadState
-    If mSettingsValid And mInputs(index).InputValid And Not HasSpatialLoads(index) Then
-        loadState.Initialize mInputs(index).N, mInputs(index).Mx, mInputs(index).My, _
+    If mSettingsValid And mInputs(index).inputValid And Not HasSpatialLoads(index) Then
+        loadState.Initialize mInputs(index).n, mInputs(index).mx, mInputs(index).my, _
             mLoadReferenceX, mLoadReferenceY, mMomentZeroFilter, mConcreteDepthForMx, mConcreteDepthForMy
     Else
-        loadState.Initialize mInputs(index).N, mInputs(index).Mx, mInputs(index).My, mLoadReferenceX, mLoadReferenceY
+        loadState.Initialize mInputs(index).n, mInputs(index).mx, mInputs(index).my, mLoadReferenceX, mLoadReferenceY
     End If
-    loadState.SetSpatialComponents mInputs(index).Torque, mInputs(index).Qx, mInputs(index).Qy
+    loadState.SetSpatialComponents mInputs(index).torque, mInputs(index).qx, mInputs(index).qy
     Set mWorkingLoads(index) = loadState
-    mWorkingPaths(index) = mInputs(index).LoadPath
+    mWorkingPaths(index) = mInputs(index).loadPath
 End Sub
 
 ' Применяет текущую настройку фильтра к уже загруженным сочетаниям. Метод
@@ -763,7 +777,7 @@ Public Sub Execute()
         ClearResultRow i
         stage = "RunCombination"
         RunCombination i
-        If mInputs(i).InputValid Then
+        If mInputs(i).inputValid Then
             stage = "SelectStrengthGoverning"
             If StrengthSafetyFactorForGoverning(i) > 0# Then
                 If mGoverningCombinationIndex = 0 Then
@@ -793,7 +807,7 @@ Public Sub Execute()
 
 Failed:
     Dim failureNumber As Long, failureText As String
-    failureNumber = Err.Number: failureText = Err.Description
+    failureNumber = Err.number: failureText = Err.description
     ReleaseRunPreparation
     Err.Raise failureNumber, "CBatchSectionCalculator.Execute", _
         stage & " LC=" & CStr(currentIndex) & ": " & failureText
@@ -822,12 +836,12 @@ End Sub
 ' проверки трещин используют собственные материальные модели выбранного профиля.
 Private Sub RunCombination(ByVal index As Long)
     On Error GoTo Failed
-    ReportSection "Сочетание " & CStr(index) & ": " & mInputs(index).CombinationID
-    ReportValue "Комментарий", mInputs(index).Comment
-    ReportValue "ID профиля", mInputs(index).ProfileId
-    If Not mInputs(index).InputValid Then
-        ReportStep "Решение НДС не запущено из-за ошибки исходных данных: " & mInputs(index).InputError
-        MarkInvalid index, mInputs(index).InputError
+    ReportSection "Сочетание " & CStr(index) & ": " & mInputs(index).combinationID
+    ReportValue "Комментарий", mInputs(index).comment
+    ReportValue "ID профиля", mInputs(index).profileID
+    If Not mInputs(index).inputValid Then
+        ReportStep "Решение НДС не запущено из-за ошибки исходных данных: " & mInputs(index).inputError
+        MarkInvalid index, mInputs(index).inputError
         Exit Sub
     End If
 
@@ -841,32 +855,32 @@ Private Sub RunCombination(ByVal index As Long)
     Set pathDescriptor = New CLoadPathDescriptor
     normalizedPath = pathDescriptor.NormalizeKey(mWorkingPaths(index))
     If Len(normalizedPath) = 0 Then
-        MarkInvalid index, "В сочетании " & mInputs(index).CombinationID & _
+        MarkInvalid index, "В сочетании " & mInputs(index).combinationID & _
             " исправьте LoadPath. " & pathDescriptor.LoadPathChoices
         Exit Sub
     End If
     mWorkingPaths(index) = normalizedPath
 
-    If Len(Trim$(mInputs(index).ProfileId)) = 0 Then
+    If Len(Trim$(mInputs(index).profileID)) = 0 Then
         ReportStep "Сочетание не рассчитано: ProfileId не задан."
         MarkInvalid index, "ProfileId должен быть назначен сочетанию."
         Exit Sub
     End If
 
     Dim profile As CCalculationProfile
-    If Not mProfiles.HasProfile(mInputs(index).ProfileId) Then
+    If Not mProfiles.HasProfile(mInputs(index).profileID) Then
         Dim missingProfile As String
-        missingProfile = "Расчетный профиль " & mInputs(index).ProfileId & _
+        missingProfile = "Расчетный профиль " & mInputs(index).profileID & _
             " не найден. Выберите ProfileId из таблицы расчетных профилей на листе Config."
-        If Len(mInputs(index).ProfileReference) > 0 Then missingProfile = InputDiagnosticText(missingProfile, _
-            mInputs(index).ProfileReference, "Параметр ProfileId", mInputs(index).ProfileId)
+        If Len(mInputs(index).profileReference) > 0 Then missingProfile = InputDiagnosticText(missingProfile, _
+            mInputs(index).profileReference, "Параметр ProfileId", mInputs(index).profileID)
         MarkInvalid index, missingProfile
         Exit Sub
     End If
-    Set profile = mProfiles.ProfileById(mInputs(index).ProfileId)
-    mResults(index).SetProfileId profile.ProfileId
-    ReportValue "Профиль", profile.ProfileId & " / " & profile.DisplayName
-    ReportValue "N", mReport.FormatForce(mWorkingLoads(index).N)
+    Set profile = mProfiles.ProfileById(mInputs(index).profileID)
+    mResults(index).SetProfileId profile.profileID
+    ReportValue "Профиль", profile.profileID & " / " & profile.DisplayName
+    ReportValue "N", mReport.FormatForce(mWorkingLoads(index).n)
     ReportValue "Mx расчетный", mReport.FormatMx(mWorkingLoads(index).InternalMx)
     ReportValue "My расчетный", mReport.FormatMy(mWorkingLoads(index).InternalMy)
 
@@ -898,7 +912,7 @@ Private Sub RunCombination(ByVal index As Long)
     ReportSection "Расчет по модели прочности"
     If profile.StrengthCapacityEnabled Then
         ReportStep "Запускается проверка несущей способности по профилю."
-        If Not capacitySkipped Then RunCapacity index, profile.StrengthSpec
+        If Not capacitySkipped Then RunCapacity index, profile.strengthSpec
     Else
         ReportStep "Проверка несущей способности не запрошена профилем."
         StoreNotCalculatedCapacity index
@@ -906,7 +920,7 @@ Private Sub RunCombination(ByVal index As Long)
 
     If profile.StrengthDirectStateEnabled Then
         ReportStep "Запускается прямое НДС по модели прочности профиля."
-        RunProfileState index, sstStrengthState, cpStrength, profile.StrengthSpec
+        RunProfileState index, sstStrengthState, cpStrength, profile.strengthSpec
     End If
 
     ReportSection "Расчет нормальных и продольных трещин"
@@ -923,7 +937,7 @@ FinalizeCombination:
 
 Failed:
     Dim failureNumber As Long, failureText As String, failureSource As String, failureMeta As CResultMeta
-    failureNumber = Err.Number: failureText = Err.Description: failureSource = Err.Source
+    failureNumber = Err.number: failureText = Err.description: failureSource = Err.source
     If failureNumber = 18 Then Err.Raise failureNumber, failureSource, failureText ' Execute освобождает подготовку всего пакета.
     ReportStep "Ошибка при расчете сочетания: " & failureText
     Set failureMeta = New CResultMeta
@@ -939,6 +953,9 @@ End Sub
 Private Sub RunCoupledCombination(ByVal index As Long, ByVal profile As CCalculationProfile, ByVal capacitySkipped As Boolean)
     Dim combined As CCombinationResult: Set combined = mResults(index)
     Dim capacityRequested As Boolean: capacityRequested = profile.StrengthCapacityEnabled And Not capacitySkipped
+    Dim preparationError As String, numericalReady As Boolean: numericalReady = True
+    If Not mCoupledAnalysis Is Nothing And (profile.StrengthDirectStateEnabled Or capacityRequested) Then _
+        numericalReady = TryConfigureCoupledNumerics(preparationError)
     Dim meta As CResultMeta, field() As Double, resultants() As Double, trace As CCoupledLoadTrace
     If profile.StabilityEnabled Then
         ReportSection "Продольный изгиб и устойчивость по N, Mx и My"
@@ -951,17 +968,18 @@ Private Sub RunCoupledCombination(ByVal index As Long, ByVal profile As CCalcula
     End If
 
     ReportSection "Связанное НДС по шести усилиям"
-    If mCoupledAnalysis Is Nothing And (profile.StrengthDirectStateEnabled Or capacityRequested) Then
+    If (mCoupledAnalysis Is Nothing Or Not numericalReady) And (profile.StrengthDirectStateEnabled Or capacityRequested) Then
         Dim reason As String: reason = mCoupledInputError
+        If Len(preparationError) > 0 Then reason = preparationError
         If Len(reason) = 0 Then reason = "Для ненулевых T, Qx или Qy заполните параметры связанного расчёта."
-        reason = reason & " " & mInputs(index).SourceReference
+        reason = reason & " " & mInputs(index).sourceReference
         combined.SetWorkflowMeta InvalidInputMeta(rkGeneric, reason)
         If profile.StrengthDirectStateEnabled Then combined.SetDirectStateMeta InvalidInputMeta(rkDirectState, reason)
         If capacityRequested Then StoreInvalidCapacity index, reason
         ReportStep reason
     ElseIf profile.StrengthDirectStateEnabled Then
         Dim acceptedState As CSectionStateResult
-        Set meta = mCoupledAnalysis.SolveTarget(mWorkingLoads(index), mWorkingPaths(index), profile.StrengthSpec, field, resultants, True, acceptedState, trace)
+        Set meta = mCoupledAnalysis.SolveTarget(mWorkingLoads(index), mWorkingPaths(index), profile.strengthSpec, field, resultants, True, acceptedState, trace)
         combined.StoreCoupledTrace False, trace
         If Not acceptedState Is Nothing Then
             combined.AddState acceptedState
@@ -970,25 +988,32 @@ Private Sub RunCoupledCombination(ByVal index As Long, ByVal profile As CCalcula
         End If
         combined.SetDirectStateMeta meta
         ReportStep meta.ResultComment
-        If Len(meta.DiagnosticDetails) > 0 Then ReportStep meta.DiagnosticDetails
+        If Len(meta.diagnosticDetails) > 0 Then ReportStep meta.diagnosticDetails
     End If
 
     If capacityRequested Then
-        If Not mCoupledAnalysis Is Nothing Then
-            ReportSection "Предельная нагрузка для связанного сечения"
-            Dim capacity As CCapacityResult
-            Set capacity = mCoupledAnalysis.SolveCapacity(mWorkingLoads(index), mWorkingPaths(index), profile.StrengthSpec, _
-                mCapacityInitialLambda, mCapacityMaxLambda, mCapacityToleranceLambda, mCapacitySolverMaxIterations, trace)
-            combined.StoreCoupledTrace True, trace
-            combined.StoreCapacityResult capacity
-            Set meta = capacity.ResultMeta
-            ReportStep meta.ResultComment
-            If Len(meta.DiagnosticDetails) > 0 Then ReportStep meta.DiagnosticDetails
-            If capacity.HasSteelLimitPoint And Not capacity.IsTransverseLimit Then _
-                ReportValue "Множитель предела продольной арматуры", FormatNumberInvariant(capacity.CoupledLimitLambda)
-            If capacity.PeakLambda > 0# Then
-                ReportValue "Множитель при максимуме", FormatNumberInvariant(capacity.PeakLambda)
-                ReportValue "Оценка погрешности множителя", FormatNumberInvariant(capacity.PeakAccuracy)
+        If Not mCoupledAnalysis Is Nothing And numericalReady Then
+            Dim capacityPolicyError As String
+            If Not TryConfigureCoupledCapacityPolicy(capacityPolicyError) Then
+                StoreInvalidCapacity index, capacityPolicyError
+                ReportStep capacityPolicyError
+            Else
+                ReportSection "Предельная нагрузка для связанного сечения"
+                Dim capacity As CCapacityResult
+                Set capacity = mCoupledAnalysis.SolveCapacity(mWorkingLoads(index), mWorkingPaths(index), profile.strengthSpec, _
+                    mCapacityInitialLambda, mCapacityMaxLambda, mCapacityToleranceLambda, mCapacitySolverMaxIterations, trace, _
+                        relativeLambdaTolerance:=mCoupledCapacityRelativeTolerance)
+                combined.StoreCoupledTrace True, trace
+                combined.StoreCapacityResult capacity
+                Set meta = capacity.ResultMeta
+                ReportStep meta.ResultComment
+                If Len(meta.diagnosticDetails) > 0 Then ReportStep meta.diagnosticDetails
+                If capacity.HasSteelLimitPoint And Not capacity.IsTransverseLimit Then _
+                    ReportValue "Множитель предела продольной арматуры", FormatNumberInvariant(capacity.CoupledLimitLambda)
+                If capacity.PeakLambda > 0# Then
+                    ReportValue "Множитель при максимуме", FormatNumberInvariant(capacity.PeakLambda)
+                    ReportValue "Оценка погрешности множителя", FormatNumberInvariant(capacity.PeakAccuracy)
+                End If
             End If
         End If
     ElseIf Not capacitySkipped Then
@@ -1001,7 +1026,7 @@ Private Sub RunCoupledCombination(ByVal index As Long, ByVal profile As CCalcula
         ReportSection "Проверки трещин по N, Mx и My"
         ReportStep CoupledCrackScope()
         RunCrackWidth index, profile
-        combined.CrackResult.SetScopeComment CoupledCrackScope()
+        combined.crackResult.SetScopeComment CoupledCrackScope()
     End If
 End Sub
 
@@ -1027,9 +1052,9 @@ Private Sub ReportCoupledTransverse(ByVal state As CSectionStateResult, ByVal ca
         ReportStep capacity.LimitState
         If capacity.HasSteelLimitPoint Then
             ReportValue "Коэффициент запаса хомута на выбранной траектории", FormatNumberInvariant(capacity.CoupledLimitLambda)
-            Dim limitState As CSectionStateResult: Set limitState = capacity.SteelLimitStateResult
-            If Not limitState Is Nothing Then
-                If limitState.CopyCoupledTransverseControl(control, utilization, stress, strain, strainLimit) Then
+            Dim LimitState As CSectionStateResult: Set LimitState = capacity.SteelLimitStateResult
+            If Not LimitState Is Nothing Then
+                If LimitState.CopyCoupledTransverseControl(control, utilization, stress, strain, strainLimit) Then
                     ReportValue "Контрольная точка при предельной нагрузке", control
                     ReportValue "Напряжение вдоль стержня при предельной нагрузке, МПа", FormatNumberInvariant(stress)
                     ReportValue "Деформация вдоль стержня при предельной нагрузке", FormatNumberInvariant(strain)
@@ -1058,7 +1083,7 @@ Private Sub RunStabilityFilter(ByVal index As Long, ByVal valueSet As EMaterialV
     On Error GoTo Failed
 
     Dim durationInputError As String
-    durationInputError = StabilityDurationInputError(mInputs(index).CombinationID)
+    durationInputError = StabilityDurationInputError(mInputs(index).combinationID)
     If Len(durationInputError) > 0 Then
         mResults(index).SetStabilityMeta InvalidInputMeta(rkStability, durationInputError), durationInputError
         ReportStep "Устойчивость не рассчитана: " & durationInputError
@@ -1072,7 +1097,7 @@ Private Sub RunStabilityFilter(ByVal index As Long, ByVal valueSet As EMaterialV
     Dim sustainedN As Double
     Dim sustainedMx As Double
     Dim sustainedMy As Double
-    StabilityDurationLoadForCombination mInputs(index).CombinationID, referenceX, referenceY, _
+    StabilityDurationLoadForCombination mInputs(index).combinationID, referenceX, referenceY, _
         sustainedN, sustainedMx, sustainedMy
 
     Dim stability As CStabilityCalculator
@@ -1090,7 +1115,7 @@ Private Sub RunStabilityFilter(ByVal index As Long, ByVal valueSet As EMaterialV
     referenceMy = loadState.MyAboutPoint(referenceX)
 
     stability.Calculate mSection, mMaterialProvider, valueSet, mStabilityCode, _
-        loadState.N, referenceMx, referenceMy, _
+        loadState.n, referenceMx, referenceMy, _
         sustainedN, sustainedMx, sustainedMy, _
         mStabilityElementLength, mStabilityMu1, mStabilityMu2, _
         mStabilitySystemType, mStabilityZeroSign1, mStabilityZeroSign2, _
@@ -1101,30 +1126,30 @@ Private Sub RunStabilityFilter(ByVal index As Long, ByVal valueSet As EMaterialV
         mStabilitySP63DeltaEMax, mStabilitySP35PhiP, _
         mStabilitySP35NOverNcrLimit, mStabilitySP35Table721, mMomentZeroFilter, mStabilitySP35TableInputError
 
-    Dim stabilityMeta As CResultMeta
-    Set stabilityMeta = stability.ResultMeta
-    mResults(index).StoreStabilityResult stabilityMeta, stability, referenceX, referenceY
-    If stability.InputValid And stability.Applicable And stability.CheckPassed Then _
+    Dim StabilityMeta As CResultMeta
+    Set StabilityMeta = stability.ResultMeta
+    mResults(index).StoreStabilityResult StabilityMeta, stability, referenceX, referenceY
+    If stability.inputValid And stability.applicable And stability.CheckPassed Then _
         ApplyStabilityDesignLoads index, stability, referenceX, referenceY
 
-    ReportValue "Статус устойчивости", mResults(index).StabilityResult.Status
+    ReportValue "Статус устойчивости", mResults(index).StabilityResult.status
     ReportMetaComment "Комментарий результата устойчивости", mResults(index).StabilityMeta
-    ReportValue "Нормативный блок", mReport.StabilityCodeDisplayName(stability.Code)
+    ReportValue "Нормативный блок", mReport.StabilityCodeDisplayName(stability.code)
     ReportValue "Материалы для устойчивости", MaterialValueSetToText(valueSet)
-    ReportValue "Расчетная ветвь", mReport.StabilityBranchDisplayName(stability.Branch)
+    ReportValue "Расчетная ветвь", mReport.StabilityBranchDisplayName(stability.branch)
     ReportValue "Контрольная сила устойчивости", mReport.FormatCompressionForce(stability.CriticalForce)
     ReportValue "Минимальный запас устойчивости", FormatNumberInvariant(stability.ReserveFactor)
     ReportValue "Итоговые N/Mx/My после фильтра", _
-        "N=" & mReport.FormatForce(mWorkingLoads(index).N) & "; " & _
+        "N=" & mReport.FormatForce(mWorkingLoads(index).n) & "; " & _
         "Mx=" & mReport.FormatMx(mWorkingLoads(index).InternalMx) & "; " & _
         "My=" & mReport.FormatMy(mWorkingLoads(index).InternalMy)
     If Not mReport Is Nothing Then mReport.ReportStabilityDetails mResults(index).StabilityResult
     Exit Sub
 
 Failed:
-    If Err.Number = 18 Then Err.Raise Err.Number, Err.Source, Err.Description
-    mResults(index).SetStabilityMeta InvalidInputMeta(rkStability, Err.Description), Err.Description
-    ReportStep "Устойчивость не рассчитана: " & Err.Description
+    If Err.number = 18 Then Err.Raise Err.number, Err.source, Err.description
+    mResults(index).SetStabilityMeta InvalidInputMeta(rkStability, Err.description), Err.description
+    ReportStep "Устойчивость не рассчитана: " & Err.description
 End Sub
 
 ' Возвращает ошибку первой сопоставленной строки длительных нагрузок.
@@ -1152,7 +1177,7 @@ Private Sub StabilityDurationLoadForCombination(ByVal combinationID As String, _
             Set loadState = New CSectionLoadState
             loadState.Initialize mStabilityLoadN(i), mStabilityLoadUserMx(i), mStabilityLoadUserMy(i), _
                 mLoadReferenceX, mLoadReferenceY, mMomentZeroFilter, mConcreteDepthForMx, mConcreteDepthForMy
-            nValue = loadState.N
+            nValue = loadState.n
             mxValue = loadState.MxAboutPoint(referenceY)
             myValue = loadState.MyAboutPoint(referenceX)
             Exit Sub
@@ -1168,18 +1193,18 @@ Private Sub ApplyStabilityDesignLoads(ByVal index As Long, ByVal stability As CS
         ByVal referenceX As Double, ByVal referenceY As Double)
     Dim loadState As CSectionLoadState
     Set loadState = New CSectionLoadState
-    loadState.InitializeFromPointMoments stability.DesignN, stability.DesignMx, stability.DesignMy, _
+    loadState.InitializeFromPointMoments stability.designN, stability.designMx, stability.designMy, _
         referenceX, referenceY, mLoadReferenceX, mLoadReferenceY, _
         mMomentZeroFilter, mConcreteDepthForMx, mConcreteDepthForMy
 
-    loadState.SetSpatialComponents mInputs(index).Torque, mInputs(index).Qx, mInputs(index).Qy
+    loadState.SetSpatialComponents mInputs(index).torque, mInputs(index).qx, mInputs(index).qy
     Set mWorkingLoads(index) = loadState
     Dim finalDesignMx As Double
     Dim finalDesignMy As Double
     finalDesignMx = loadState.MxAboutPoint(referenceY) ' В сводку идут отфильтрованные усилия, используемые последующими проверками; момент переносится к выбранному центру.
     finalDesignMy = loadState.MyAboutPoint(referenceX)
-    mResults(index).UpdateStabilityDesignLoads loadState.N, finalDesignMx, finalDesignMy, _
-        stability.PrincipalAngleRad
+    mResults(index).UpdateStabilityDesignLoads loadState.n, finalDesignMx, finalDesignMy, _
+        stability.principalAngleRad
 End Sub
 
 ' Возвращает объект нагрузки LC: он единолично переносит моменты между
@@ -1212,8 +1237,8 @@ Private Sub TransformedReferencePoint(ByVal valueSet As EMaterialValueSet, _
     props.EnsureTransformed mSection, _
         mMaterialProvider.ConcreteElasticModulusFromValueSet(valueSet), _
         mMaterialProvider.SteelElasticModulusFromValueSet(valueSet)
-    referenceX = props.CentroidX
-    referenceY = props.CentroidY
+    referenceX = props.centroidX
+    referenceY = props.centroidY
     mTransformedReferenceX(slot) = referenceX
     mTransformedReferenceY(slot) = referenceY
     mTransformedReferenceValid(slot) = True
@@ -1249,9 +1274,9 @@ End Function
 Private Sub CrackCentralReferencePoint(ByVal profile As CCalculationProfile, _
         ByRef referenceX As Double, ByRef referenceY As Double)
     Dim valueSet As EMaterialValueSet
-    valueSet = profile.CrackedStateSpec.ValueSet
-    If Not profile.CrackInitiationSpec Is Nothing Then
-        If profile.CrackInitiationSpec.IsComplete Then valueSet = profile.CrackInitiationSpec.ValueSet
+    valueSet = profile.crackedStateSpec.valueSet
+    If Not profile.crackInitiationSpec Is Nothing Then
+        If profile.crackInitiationSpec.IsComplete Then valueSet = profile.crackInitiationSpec.valueSet
     End If
     TransformedReferencePoint valueSet, referenceX, referenceY
 End Sub
@@ -1263,7 +1288,7 @@ End Sub
 Private Sub CrackReferencePointForCombination(ByVal index As Long, _
         ByRef referenceX As Double, ByRef referenceY As Double)
     Dim profile As CCalculationProfile
-    Set profile = mProfiles.ProfileById(mInputs(index).ProfileId)
+    Set profile = mProfiles.ProfileById(mInputs(index).profileID)
     CrackCentralReferencePoint profile, referenceX, referenceY
 End Sub
 
@@ -1273,9 +1298,9 @@ End Sub
 Private Sub StrengthReferencePointForCombination(ByVal index As Long, _
         ByRef referenceX As Double, ByRef referenceY As Double)
     Dim profile As CCalculationProfile
-    If Not mProfiles.HasProfile(mInputs(index).ProfileId) Then Exit Sub
-    Set profile = mProfiles.ProfileById(mInputs(index).ProfileId)
-    TransformedReferencePoint profile.StrengthSpec.ValueSet, referenceX, referenceY
+    If Not mProfiles.HasProfile(mInputs(index).profileID) Then Exit Sub
+    Set profile = mProfiles.ProfileById(mInputs(index).profileID)
+    TransformedReferencePoint profile.strengthSpec.valueSet, referenceX, referenceY
 End Sub
 
 ' Запускает поиск несущей способности для LC.
@@ -1294,7 +1319,7 @@ Private Sub RunCapacity(ByVal index As Long, ByVal strengthSpec As CMaterialMode
     Set loadPath = capacityCalculator.BuildLoadPath(mWorkingPaths(index), loadState)
     ReportValue "Путь нагрузки для несущей", IIf(loadPath.HasPath, loadPath.DisplayName, mWorkingPaths(index))
 
-    ReportValue "Стратегия поиска несущей", capacityCalculator.SolutionStrategy
+    ReportValue "Стратегия поиска несущей", capacityCalculator.solutionStrategy
 
     Dim strengthReferenceX As Double
     Dim strengthReferenceY As Double
@@ -1315,13 +1340,13 @@ Private Sub RunCapacity(ByVal index As Long, ByVal strengthSpec As CMaterialMode
     End If
 
     ReportStep capacityCalculator.SearchPlanReport(loadPath, capacityResult.PureAxialForMethod)
-    reportText = capacityResult.MethodChoiceReport(capacityCalculator.SolutionStrategy, loadPath)
+    reportText = capacityResult.MethodChoiceReport(capacityCalculator.solutionStrategy, loadPath)
     If Len(reportText) > 0 Then ReportStep reportText
 
-    ReportValue "Статус несущей способности", mResults(index).StrengthResult.Capacity.Status
-    ReportMetaComment "Комментарий результата несущей", mResults(index).CapacityMeta
-    ReportValue "Фактический метод несущей", mResults(index).StrengthResult.Capacity.SolutionMethod
-    ReportValue "lambda несущей", FormatNumberInvariant(mResults(index).StrengthResult.Capacity.LambdaCapacity)
+    ReportValue "Статус несущей способности", mResults(index).StrengthResult.capacity.status
+    ReportMetaComment "Комментарий результата несущей", mResults(index).capacityMeta
+    ReportValue "Фактический метод несущей", mResults(index).StrengthResult.capacity.SolutionMethod
+    ReportValue "lambda несущей", FormatNumberInvariant(mResults(index).StrengthResult.capacity.LambdaCapacity)
     ReportValue "Фактический путь несущей", mResults(index).CapacityPathDisplayName
     ReportBlock "Диагностика поиска несущей способности", capacityResult.DiagnosticLog
     reportText = capacityResult.LastSolverDiagnosticLog
@@ -1342,19 +1367,19 @@ Private Function RunProfileState(ByVal index As Long, ByVal stateType As ESectio
 
     Dim request As CStateRequest
     Set request = New CStateRequest
-    request.Initialize stateType, materialRole, spec, mWorkingLoads(index).N, mWorkingLoads(index).InternalMx, mWorkingLoads(index).InternalMy, _
+    request.Initialize stateType, materialRole, spec, mWorkingLoads(index).n, mWorkingLoads(index).InternalMx, mWorkingLoads(index).InternalMy, _
         effectiveDiagramExtension, effectiveDiagramExtension
 
     Dim provider As CStateProvider
     Set provider = CreateStateProvider(index)
 
-    Dim stateResult As CSectionStateResult
-    Set stateResult = provider.GetOrSolve(request)
+    Dim StateResult As CSectionStateResult
+    Set StateResult = provider.GetOrSolve(request)
 
     Dim runner As CStateSolutionRunner
     Set runner = provider.LastRunner
 
-    If stateResult Is Nothing Then
+    If StateResult Is Nothing Then
         If mergeIntoDirectStateStatus Then MergeDirectStateMeta index, _
             MissingStateMeta(runner, "Прямое НДС не получено: решатель не вернул расчетное состояние.")
         ReportStep "Прямое НДС " & SectionStateDisplayName(stateType) & " не вернуло расчетное состояние."
@@ -1364,36 +1389,36 @@ Private Function RunProfileState(ByVal index As Long, ByVal stateType As ESectio
 
     Dim service As CSectionSolver
     If Not runner Is Nothing Then Set service = runner.ResultSolver
-    If stateType = sstStrengthState Then mResults(index).StoreSectionStateResult stateResult, _
+    If stateType = sstStrengthState Then mResults(index).StoreSectionStateResult StateResult, _
         mMaterialProvider.ConcreteMaterialFromSpec(spec), mMaterialProvider.SteelMaterialFromSpec(spec)
 
-    ReportValue "НДС " & SectionStateDisplayName(stateType) & " сошлось", IIf(stateResult.Converged, "да", "нет")
+    ReportValue "НДС " & SectionStateDisplayName(stateType) & " сошлось", IIf(StateResult.converged, "да", "нет")
     If provider.LastStateWasReused Then
         ReportStep "Прямое НДС " & SectionStateDisplayName(stateType) & " взято из сохранённого результата без повторного решения равновесия."
     ElseIf Not runner Is Nothing Then
-        ReportValue "Итераций НДС", CStr(runner.Iterations)
+        ReportValue "Итераций НДС", CStr(runner.iterations)
         ReportBlock "Сценарий прямого StateSolution", runner.DiagnosticLog
         If Not service Is Nothing Then ReportBlock "Итерации прямого CSectionSolver", service.DiagnosticLog
     End If
 
-    If Not stateResult.Converged Then
-        If mergeIntoDirectStateStatus Then MergeDirectStateMeta index, stateResult.ResultMeta
-        ReportStep "Прямое НДС " & SectionStateDisplayName(stateType) & " не сошлось: " & stateResult.StopReason
+    If Not StateResult.converged Then
+        If mergeIntoDirectStateStatus Then MergeDirectStateMeta index, StateResult.ResultMeta
+        ReportStep "Прямое НДС " & SectionStateDisplayName(stateType) & " не сошлось: " & StateResult.StopReason
         Set RunProfileState = runner
         Exit Function
     End If
 
     Dim stateStatus As String
-    stateStatus = mStatusPolicy.ExternalStatus(stateResult.ResultMeta)
-    If stateResult.ExtensionUsed Or Not stateResult.WithinPhysicalRange Then
-        If mergeIntoDirectStateStatus Then MergeDirectStateMeta index, stateResult.ResultMeta
+    stateStatus = mStatusPolicy.ExternalStatus(StateResult.ResultMeta)
+    If StateResult.extensionUsed Or Not StateResult.withinPhysicalRange Then
+        If mergeIntoDirectStateStatus Then MergeDirectStateMeta index, StateResult.ResultMeta
         ReportStep "Прямое НДС " & SectionStateDisplayName(stateType) & " найдено, но вышло за физический диапазон диаграммы материала."
     Else
-        If mergeIntoDirectStateStatus Then MergeDirectStateMeta index, stateResult.ResultMeta
+        If mergeIntoDirectStateStatus Then MergeDirectStateMeta index, StateResult.ResultMeta
     End If
     ReportValue "Статус прямого НДС", stateStatus
-    ReportMetaComment "Комментарий результата НДС", stateResult.ResultMeta
-    ReportValue "Использовано продолжение диаграммы", IIf(stateResult.ExtensionUsed, "да", "нет")
+    ReportMetaComment "Комментарий результата НДС", StateResult.ResultMeta
+    ReportValue "Использовано продолжение диаграммы", IIf(StateResult.extensionUsed, "да", "нет")
     Set RunProfileState = runner
 End Function
 
@@ -1433,11 +1458,11 @@ Private Sub RunCrackWidth(ByVal index As Long, ByVal profile As CCalculationProf
     Set formationCalculator.StateProvider = CreateStateProvider(index)
     Dim formationResult As CCrackFormationResult
     Set formationResult = formationCalculator.CheckFormation(mSection, _
-        mMaterialProvider, profile.CrackedStateSpec, profile.CrackInitiationSpec, _
-        loadState.N, loadState.InternalMx, loadState.InternalMy, loadState, _
+        mMaterialProvider, profile.crackedStateSpec, profile.crackInitiationSpec, _
+        loadState.n, loadState.InternalMx, loadState.InternalMy, loadState, _
         crackReferenceX, crackReferenceY)
     crack.InitializeForFormation formationResult
-    If Not crack.Converged Then AppendCrackDiagnostic index, crack
+    If Not crack.converged Then AppendCrackDiagnostic index, crack
     If Not formationResult.PreCrackState Is Nothing Then mResults(index).AddState formationResult.PreCrackState
     If Not formationResult.PostCrackState Is Nothing Then mResults(index).AddState formationResult.PostCrackState
     ReportValue "Фактический путь образования трещины", formationResult.FormationMethod
@@ -1450,7 +1475,7 @@ Private Sub RunCrackWidth(ByVal index As Long, ByVal profile As CCalculationProf
 
     ReportStep "Запускается расчёт НДС с трещинами от полной нагрузки сочетания по выбранному профилю."
     Dim runner As CStateSolutionRunner
-    Set runner = RunProfileState(index, sstCrackedState, cpCrackedNDS, profile.CrackedStateSpec, True, False)
+    Set runner = RunProfileState(index, sstCrackedState, cpCrackedNDS, profile.crackedStateSpec, True, False)
     Dim currentCrackedState As CSectionStateResult
     Set currentCrackedState = mResults(index).StateRepository.FindState(sstCrackedState)
 
@@ -1465,13 +1490,13 @@ Private Sub RunCrackWidth(ByVal index As Long, ByVal profile As CCalculationProf
         Set crackWidthMetaOverride = New CResultMeta
         crackWidthMetaOverride.SetBlockedByDependency rkCrackWidth, "CurrentCrackedState", blockReason
         Set longitudinalResult = longitudinalCalculator.BlockedByDependency( _
-            "CurrentCrackedState", blockReason, mMaterialProvider.ConcreteParameters.RbMc2)
+            "CurrentCrackedState", blockReason, mMaterialProvider.concreteParameters.RbMc2)
         ReportStep "Расчет ширины и продольных трещин не продолжается: " & blockReason
         GoTo ReportCrackResult
     End If
 
     Set longitudinalResult = longitudinalCalculator.Calculate(currentCrackedState, _
-        mMaterialProvider.ConcreteParameters.RbMc2)
+        mMaterialProvider.concreteParameters.RbMc2)
     If Not mReport Is Nothing Then mReport.ReportLongitudinalCrackResult longitudinalResult
 
     If Not crack.CrackFormed Then
@@ -1481,9 +1506,9 @@ Private Sub RunCrackWidth(ByVal index As Long, ByVal profile As CCalculationProf
 
     ReportStep "Запускается расчет ширины раскрытия нормальных трещин."
     If mCrackGeometryQuery Is Nothing Then Set mCrackGeometryQuery = New CSectionGeometryQuery
-    crack.Calculate currentCrackedState, mSection, mMaterialProvider, profile.CrackedStateSpec, _
+    crack.Calculate currentCrackedState, mSection, mMaterialProvider, profile.crackedStateSpec, _
         formationResult, loadState, mCrackGeometryQuery
-    If Not crack.Converged Then AppendCrackDiagnostic index, crack
+    If Not crack.converged Then AppendCrackDiagnostic index, crack
 
 ReportCrackResult:
     StoreCrackAggregateSnapshot index, crack, formationResult, currentStateMeta, _
@@ -1493,19 +1518,19 @@ ReportCrackResult:
     ReportMetaComment "Комментарий равновесия CrackedState", mResults(index).CrackCurrentStateMeta
     ReportMetaComment "Комментарий ширины нормальных трещин", mResults(index).CrackWidthMeta
     ReportMetaComment "Комментарий продольных трещин", mResults(index).LongitudinalCrackMeta
-    ReportValue "Фактический путь образования трещины", mResults(index).CrackResult.Formation.FormationMethod
-    ReportValue "lambda образования трещины", FormatNumberInvariant(mResults(index).CrackResult.Formation.LambdaCrc)
-    If mResults(index).CrackResult.Formation.HasLimitPoint Then
-        ReportValue "Трещина образована", IIf(mResults(index).CrackResult.Formation.CrackFormed, "да", "нет")
+    ReportValue "Фактический путь образования трещины", mResults(index).crackResult.formation.FormationMethod
+    ReportValue "lambda образования трещины", FormatNumberInvariant(mResults(index).crackResult.formation.LambdaCrc)
+    If mResults(index).crackResult.formation.HasLimitPoint Then
+        ReportValue "Трещина образована", IIf(mResults(index).crackResult.formation.CrackFormed, "да", "нет")
     Else
         ReportValue "Трещина образована", "пороговая точка не определена; см. результат поиска"
     End If
-    ReportValue "a_crc", mReport.FormatLength(mResults(index).CrackResult.Width.CrackWidth)
-    ReportValue "psi_s", FormatNumberInvariant(mResults(index).CrackResult.Width.PsiS)
-    ReportValue "As", mReport.FormatArea(mResults(index).CrackResult.Width.AsTension)
-    ReportValue "Abt", mReport.FormatArea(mResults(index).CrackResult.Width.Abt)
-    ReportValue "ds_eq", mReport.FormatLength(mResults(index).CrackResult.Width.DsEquivalent)
-    ReportValue "ls", mReport.FormatLength(mResults(index).CrackResult.Width.CrackSpacing)
+    ReportValue "a_crc", mReport.FormatLength(mResults(index).crackResult.width.crackWidth)
+    ReportValue "psi_s", FormatNumberInvariant(mResults(index).crackResult.width.PsiS)
+    ReportValue "As", mReport.FormatArea(mResults(index).crackResult.width.AsTension)
+    ReportValue "Abt", mReport.FormatArea(mResults(index).crackResult.width.Abt)
+    ReportValue "ds_eq", mReport.FormatLength(mResults(index).crackResult.width.DsEquivalent)
+    ReportValue "ls", mReport.FormatLength(mResults(index).crackResult.width.CrackSpacing)
     ReportBlock "Диагностика расчета трещин", crack.DiagnosticLog
 End Sub
 
@@ -1519,9 +1544,9 @@ Private Sub StoreCrackAggregateSnapshot(ByVal index As Long, ByVal crack As CCra
     Dim widthResult As CCrackWidthResult
     Set widthResult = New CCrackWidthResult
     If widthMeta Is Nothing Then
-        widthResult.InitializeFromCalculator crack, crack.ResultMeta, mInputs(index).CombinationID
+        widthResult.InitializeFromCalculator crack, crack.ResultMeta, mInputs(index).combinationID
     Else
-        widthResult.InitializeFromCalculator crack, widthMeta, mInputs(index).CombinationID
+        widthResult.InitializeFromCalculator crack, widthMeta, mInputs(index).combinationID
     End If
 
     Dim crackResult As CCrackResult
@@ -1533,27 +1558,27 @@ End Sub
 ' Проверяет пригодность текущего НДС с трещинами для нормальных и продольных трещин.
 ' Если НДС непригодно, возвращает фактическую причину этого этапа,
 ' а зависимые формулы отдельно отмечаются как недоступные.
-Private Function CurrentCrackedStateReady(ByVal stateResult As CSectionStateResult, _
+Private Function CurrentCrackedStateReady(ByVal StateResult As CSectionStateResult, _
         ByVal runner As CStateSolutionRunner, ByRef currentStateMeta As CResultMeta, _
         ByRef blockReason As String) As Boolean
-    Set currentStateMeta = CurrentCrackedStateMeta(stateResult, runner, blockReason)
-    If stateResult Is Nothing Then Exit Function
-    If Not stateResult.Converged Then Exit Function
-    If stateResult.ExtensionUsed Or Not stateResult.WithinPhysicalRange Then Exit Function
+    Set currentStateMeta = CurrentCrackedStateMeta(StateResult, runner, blockReason)
+    If StateResult Is Nothing Then Exit Function
+    If Not StateResult.converged Then Exit Function
+    If StateResult.extensionUsed Or Not StateResult.withinPhysicalRange Then Exit Function
     CurrentCrackedStateReady = True
 End Function
 
 ' Возвращает статус текущего НДС с трещинами, даже если CStateProvider
 ' не создал объект состояния. Так сохраняется исходная причина неудачи
 ' без подмены её ошибкой формулы ширины трещины.
-Private Function CurrentCrackedStateMeta(ByVal stateResult As CSectionStateResult, _
+Private Function CurrentCrackedStateMeta(ByVal StateResult As CSectionStateResult, _
         ByVal runner As CStateSolutionRunner, ByRef blockReason As String) As CResultMeta
-    If Not stateResult Is Nothing Then
-        Set CurrentCrackedStateMeta = stateResult.ResultMeta
+    If Not StateResult Is Nothing Then
+        Set CurrentCrackedStateMeta = StateResult.ResultMeta
         blockReason = CurrentCrackedStateMeta.ResultComment
         If Len(Trim$(blockReason)) = 0 Then
-            If Not stateResult.Converged Then blockReason = "Для заданного сочетания не найдено равновесие сечения с трещинами."
-            If stateResult.ExtensionUsed Or Not stateResult.WithinPhysicalRange Then _
+            If Not StateResult.converged Then blockReason = "Для заданного сочетания не найдено равновесие сечения с трещинами."
+            If StateResult.extensionUsed Or Not StateResult.withinPhysicalRange Then _
                 blockReason = "НДС с трещинами найдено с выходом за физические пределы диаграмм материалов."
         End If
         Exit Function
@@ -1562,7 +1587,7 @@ Private Function CurrentCrackedStateMeta(ByVal stateResult As CSectionStateResul
     blockReason = "Текущее НДС для расчета трещин не получено: отсутствует расчетное состояние."
     If Not runner Is Nothing Then
         If Not runner.ResultSolver Is Nothing Then
-            If Not runner.ResultSolver.Converged Then
+            If Not runner.ResultSolver.converged Then
                 If Len(Trim$(runner.ResultSolver.StopReason)) > 0 Then blockReason = runner.ResultSolver.StopReason
             End If
         End If
@@ -1581,9 +1606,9 @@ Private Function MissingStateMeta(ByVal runner As CStateSolutionRunner, _
 
     If Not runner Is Nothing Then
         If Not runner.ResultSolver Is Nothing Then
-            If Not runner.ResultSolver.Converged Then
-                meta.SetSolverFailure runner.ResultSolver.FailureCode, rkDirectState, blockReason, _
-                    (runner.ResultSolver.Iterations > 0)
+            If Not runner.ResultSolver.converged Then
+                meta.SetSolverFailure runner.ResultSolver.failureCode, rkDirectState, blockReason, _
+                    (runner.ResultSolver.iterations > 0)
                 Set MissingStateMeta = meta
                 Exit Function
             End If
@@ -1601,7 +1626,7 @@ End Function
 Private Sub AppendCrackDiagnostic(ByVal index As Long, ByVal crack As CCrackWidthCalculator)
     If crack Is Nothing Then Exit Sub
 
-    mDiagnosticLog = mDiagnosticLog & "combination=" & mInputs(index).CombinationID & _
+    mDiagnosticLog = mDiagnosticLog & "combination=" & mInputs(index).combinationID & _
         "; crackStopReason=" & crack.StopReason & vbCrLf
     If Len(crack.DiagnosticLog) > 0 Then
         mDiagnosticLog = mDiagnosticLog & crack.DiagnosticLog
@@ -1621,10 +1646,10 @@ Private Function SkipUnscaledSpatialCapacity(ByVal index As Long, ByVal descript
     descriptor.InitializeFromLoadState mWorkingPaths(index), mWorkingLoads(index)
     Dim reason As String: reason = descriptor.MissingSpatialLoadReason
     If Len(reason) = 0 Then Exit Function
-    If Len(mInputs(index).LoadPathReference) > 0 Then _
-        reason = InputDiagnosticText(reason, mInputs(index).LoadPathReference, "Параметр LoadPath", mInputs(index).LoadPath)
+    If Len(mInputs(index).loadPathReference) > 0 Then _
+        reason = InputDiagnosticText(reason, mInputs(index).loadPathReference, "Параметр LoadPath", mInputs(index).loadPath)
     Dim capacity As New CCapacityResult
-    capacity.InitializeSkipped reason, descriptor.Key
+    capacity.InitializeSkipped reason, descriptor.key
     mResults(index).StoreCapacityResult capacity
     ReportStep reason
     SkipUnscaledSpatialCapacity = True
@@ -1671,15 +1696,15 @@ End Function
 ' Причина выводится в таблице, а остальные сочетания продолжают рассчитываться.
 Private Sub MarkInvalid(ByVal index As Long, ByVal reason As String)
     If Len(Trim$(reason)) = 0 Then reason = "Некорректное сочетание нагрузок."
-    mResults(index).SetProfileId mInputs(index).ProfileId
+    mResults(index).SetProfileId mInputs(index).profileID
     mResults(index).SetWorkflowMeta InvalidInputMeta(rkGeneric, reason)
-    If mProfiles.HasProfile(mInputs(index).ProfileId) Then ' Ошибка одной строки относится только к запрошенным проверкам. Неизвестный профиль не дает права выдумывать набор активных расчетов.
+    If mProfiles.HasProfile(mInputs(index).profileID) Then ' Ошибка одной строки относится только к запрошенным проверкам. Неизвестный профиль не дает права выдумывать набор активных расчетов.
         Dim profile As CCalculationProfile
-        Set profile = mProfiles.ProfileById(mInputs(index).ProfileId)
+        Set profile = mProfiles.ProfileById(mInputs(index).profileID)
         If profile.StrengthDirectStateEnabled Then mResults(index).SetDirectStateMeta InvalidInputMeta(rkDirectState, reason)
         If profile.StrengthCapacityEnabled Then StoreInvalidCapacity index, reason
         If profile.StabilityEnabled Then mResults(index).SetStabilityMeta InvalidInputMeta(rkStability, reason), reason
-        If profile.CrackWidthEnabled Then mResults(index).CrackResult.SetInputFailure reason
+        If profile.CrackWidthEnabled Then mResults(index).crackResult.SetInputFailure reason
     End If
     If Not mMaterialProvider Is Nothing Then
         mResults(index).SetDiagramExtensionEnabled mMaterialProvider.DiagramExtensionEnabled
@@ -1712,12 +1737,12 @@ End Function
 ' Передаёт CStateProvider прочитанные численные настройки НДС,
 ' которые применяются общим CStateSolutionRunner ко всем запрашиваемым состояниям.
 Private Sub ConfigureStateProvider(ByVal provider As CStateProvider)
-    provider.LoadSteps = mSolverLoadSteps
+    provider.loadSteps = mSolverLoadSteps
     provider.SolverMethod = mSolverMethod
-    provider.MaxIterations = mSolverMaxIterations
-    provider.ToleranceN = mSolverToleranceN
-    provider.ToleranceMx = mSolverToleranceMx
-    provider.ToleranceMy = mSolverToleranceMy
+    provider.maxIterations = mSolverMaxIterations
+    provider.toleranceN = mSolverToleranceN
+    provider.toleranceMx = mSolverToleranceMx
+    provider.toleranceMy = mSolverToleranceMy
     provider.SecantMaxRestarts = mSolverSecantMaxRestarts
     provider.DiagnosticsEnabled = DetailedDiagnosticsEnabled()
 End Sub
@@ -1734,15 +1759,15 @@ Private Sub ConfigureCrackCalculator(ByVal crack As CCrackWidthCalculator)
     crack.SP35InteractionRadiusMode = mCrackSP35RadiusMode
     crack.SP35RebarProfile = mCrackSP35RebarProfile
     crack.AllowableCrackWidth = mCrackAllowable
-    crack.PsiMode = mCrackPsiMode
-    crack.SigmaSCrcAveragingMode = mCrackSigmaSCrcAveragingMode
+    crack.psiMode = mCrackPsiMode
+    crack.sigmaSCrcAveragingMode = mCrackSigmaSCrcAveragingMode
     crack.Phi1 = mCrackPhi1
     crack.Phi2 = mCrackPhi2
-    crack.Phi3Mode = mCrackPhi3Mode
+    crack.phi3Mode = mCrackPhi3Mode
     crack.Phi3 = mCrackPhi3
     crack.PsiS = mCrackPsiS
     crack.TensionZoneMode = mCrackTensionZoneMode
-    crack.CoverMode = mCrackCoverDistanceMode
+    crack.coverMode = mCrackCoverDistanceMode
     crack.DiagnosticsEnabled = DetailedDiagnosticsEnabled()
 End Sub
 
@@ -1752,7 +1777,7 @@ End Sub
 Private Sub ConfigureCrackFormationCalculator(ByVal formation As CCrackFormationCalculator, ByVal normalPath As String)
     formation.CrackFormationPath = normalPath
     formation.CrackFormationSolutionStrategy = mCrackFormationSolutionStrategy
-    formation.LambdaTolerance = mCrackToleranceLambda
+    formation.lambdaTolerance = mCrackToleranceLambda
     formation.SolverLoadSteps = mSolverLoadSteps
     formation.SolverMethod = mSolverMethod
     formation.SolverMaxIterations = mSolverMaxIterations
@@ -1769,7 +1794,7 @@ End Sub
 ' смысл только тогда, когда пользователь включил txt-отчет выполнения.
 Private Function DetailedDiagnosticsEnabled() As Boolean
     If mReport Is Nothing Then Exit Function
-    DetailedDiagnosticsEnabled = mReport.Enabled
+    DetailedDiagnosticsEnabled = mReport.enabled
 End Function
 
 ' Проверяет готовность к запуску расчётов: модель сечения
@@ -1788,38 +1813,38 @@ Private Sub ClearResultRow(ByVal index As Long)
     mResults(index).Clear CAPACITY_PATH_NONE
     mResults(index).SetDirectStateMeta NotRequestedMeta(rkDirectState)
     mResults(index).SetStabilityMeta NotRequestedMeta(rkStability)
-    mResults(index).CrackResult.SetNotRequested
-    mResults(index).SetProfileId mInputs(index).ProfileId
+    mResults(index).crackResult.SetNotRequested
+    mResults(index).SetProfileId mInputs(index).profileID
 End Sub
 
 ' Добавляет строку в краткий журнал пакетного расчёта.
 ' Подробные итерации численного решения сохраняются отдельно.
 Private Sub AppendDiagnostic(ByVal index As Long)
-    mDiagnosticLog = mDiagnosticLog & "combination=" & mInputs(index).CombinationID & _
-        "; OverallStatus=" & mResults(index).Status & _
-        "; DirectStateStatus=" & mResults(index).StrengthResult.DirectState.Status & _
-        "; ExtensionUsed=" & CStr(mResults(index).ExtensionUsed) & _
-        "; CapacityStatus=" & mResults(index).StrengthResult.Capacity.Status & _
+    mDiagnosticLog = mDiagnosticLog & "combination=" & mInputs(index).combinationID & _
+        "; OverallStatus=" & mResults(index).status & _
+        "; DirectStateStatus=" & mResults(index).StrengthResult.DirectState.status & _
+        "; ExtensionUsed=" & CStr(mResults(index).extensionUsed) & _
+        "; CapacityStatus=" & mResults(index).StrengthResult.capacity.status & _
         "; CrackStatus=" & mResults(index).NormalCrackStatus & _
-        "; LongitudinalCrackStatus=" & mResults(index).CrackResult.Longitudinal.Status & _
-        "; LongitudinalCrackUtil=" & FormatNumberInvariant(mResults(index).CrackResult.Longitudinal.Utilization) & _
-        "; StabilityStatus=" & mResults(index).StabilityResult.Status & _
-        "; StabilityUtil=" & FormatNumberInvariant(mResults(index).StabilityResult.Utilization) & _
+        "; LongitudinalCrackStatus=" & mResults(index).crackResult.longitudinal.status & _
+        "; LongitudinalCrackUtil=" & FormatNumberInvariant(mResults(index).crackResult.longitudinal.utilization) & _
+        "; StabilityStatus=" & mResults(index).StabilityResult.status & _
+        "; StabilityUtil=" & FormatNumberInvariant(mResults(index).StabilityResult.utilization) & _
         "; governingUtil=" & FormatNumberInvariant(mResults(index).GoverningUtil) & vbCrLf
 End Sub
 
 ' Добавляет краткий итог сочетания в подробный отчёт выполнения.
 ' Основная сводка остаётся на Results; отчёт показывает ход расчёта.
 Private Sub ReportCombinationSummary(ByVal index As Long)
-    ReportValue "Итоговый статус", mResults(index).Status
-    ReportValue "Статус прямого НДС", mResults(index).StrengthResult.DirectState.Status
-    ReportValue "Использовано продолжение диаграммы", mReport.YesNoRu(mResults(index).ExtensionUsed)
-    ReportValue "Статус несущей способности", mResults(index).StrengthResult.Capacity.Status
+    ReportValue "Итоговый статус", mResults(index).status
+    ReportValue "Статус прямого НДС", mResults(index).StrengthResult.DirectState.status
+    ReportValue "Использовано продолжение диаграммы", mReport.YesNoRu(mResults(index).extensionUsed)
+    ReportValue "Статус несущей способности", mResults(index).StrengthResult.capacity.status
     ReportValue "Статус нормальных трещин", mResults(index).NormalCrackStatus
-    ReportValue "Статус продольных трещин", mResults(index).CrackResult.Longitudinal.Status
-    ReportValue "Использование по продольным трещинам", FormatNumberInvariant(mResults(index).CrackResult.Longitudinal.Utilization)
-    ReportValue "Статус устойчивости", mResults(index).StabilityResult.Status
-    ReportValue "Использование устойчивости", FormatNumberInvariant(mResults(index).StabilityResult.Utilization)
+    ReportValue "Статус продольных трещин", mResults(index).crackResult.longitudinal.status
+    ReportValue "Использование по продольным трещинам", FormatNumberInvariant(mResults(index).crackResult.longitudinal.utilization)
+    ReportValue "Статус устойчивости", mResults(index).StabilityResult.status
+    ReportValue "Использование устойчивости", FormatNumberInvariant(mResults(index).StabilityResult.utilization)
     ReportValue "Определяющее использование", FormatNumberInvariant(mResults(index).GoverningUtil)
     ReportMetaComment "Итоговый комментарий", mResults(index).OverallMeta
 End Sub
@@ -1827,7 +1852,7 @@ End Sub
 ' Добавляет заголовок раздела в текстовый отчёт выполнения, если он включён.
 Private Sub ReportSection(ByVal title As String)
     If mReport Is Nothing Then Exit Sub
-    If Not mReport.Enabled Then Exit Sub
+    If Not mReport.enabled Then Exit Sub
     mReport.AddSection title
 End Sub
 
@@ -1835,7 +1860,7 @@ End Sub
 ' какая проверка запускается сейчас.
 Private Sub ReportStep(ByVal text As String)
     If mReport Is Nothing Then Exit Sub
-    If Not mReport.Enabled Then Exit Sub
+    If Not mReport.enabled Then Exit Sub
     mReport.AddStep text
 End Sub
 
@@ -1843,7 +1868,7 @@ End Sub
 ' Вызывающему расчёту отдельно проверять эту настройку не требуется.
 Private Sub ReportValue(ByVal label As String, ByVal valueText As String)
     If mReport Is Nothing Then Exit Sub
-    If Not mReport.Enabled Then Exit Sub
+    If Not mReport.enabled Then Exit Sub
     mReport.AddValue label, valueText
 End Sub
 
@@ -1859,7 +1884,7 @@ End Sub
 ' преобразуя служебные записи решателя в понятный текст.
 Private Sub ReportBlock(ByVal title As String, ByVal body As String)
     If mReport Is Nothing Then Exit Sub
-    If Not mReport.Enabled Then Exit Sub
+    If Not mReport.enabled Then Exit Sub
     mReport.AddDiagnosticBlock title, body
 End Sub
 
@@ -1884,7 +1909,7 @@ End Function
 ' Для любого LoadPath множитель одинаково характеризует запас выбранной
 ' траектории: lambda*Mx, lambda*My, lambda*Mxy, lambda*N или lambda*NMxy.
 Private Function StrengthSafetyFactorForGoverning(ByVal index As Long) As Double
-    StrengthSafetyFactorForGoverning = mResults(index).StrengthResult.Capacity.ReserveFactor
+    StrengthSafetyFactorForGoverning = mResults(index).StrengthResult.capacity.ReserveFactor
 End Function
 
 ' Сравнивает только запасы по раскрытию трещин. Нулевой запас означает, что
@@ -1905,7 +1930,7 @@ End Function
 
 ' Возвращает запас по трещинам как величину, обратную использованию.
 Private Function CrackSafetyFactorForGoverning(ByVal index As Long) As Double
-    CrackSafetyFactorForGoverning = mResults(index).CrackResult.Width.ReserveFactor
+    CrackSafetyFactorForGoverning = mResults(index).crackResult.width.ReserveFactor
 End Function
 
 ' Выбирает сочетание Worst для верхней сводки по пользовательскому критерию.
@@ -1915,7 +1940,7 @@ Private Sub SelectWorstCombination()
     Dim i As Long
     mWorstCombinationIndex = 0
     For i = 1 To mCount
-        If mInputs(i).InputValid Then
+        If mInputs(i).inputValid Then
             If IsBetterWorstCandidate(i, mWorstCombinationIndex) Then mWorstCombinationIndex = i
         End If
     Next i
@@ -1924,7 +1949,7 @@ Private Sub SelectWorstCombination()
             mWorstCombinationIndex = mGoverningCombinationIndex
         Else
             For i = 1 To mCount
-                If mInputs(i).InputValid Then
+                If mInputs(i).inputValid Then
                     mWorstCombinationIndex = i
                     Exit For
                 End If
@@ -1952,17 +1977,17 @@ End Function
 
 ' Форматирует число с точкой как десятичным разделителем для диагностической строки.
 Private Function FormatNumberInvariant(ByVal value As Double) As String
-    FormatNumberInvariant = Replace$(Format$(value, "0.############"), ",", ".")
+    FormatNumberInvariant = Replace$(format$(value, "0.############"), ",", ".")
 End Function
 
 ' Сколько сочетаний реально добавлено в пакет.
-Public Property Get Count() As Long
-    Count = mCount
+Public Property Get count() As Long
+    count = mCount
 End Property
 
 ' Исходные данные LC, прочитанные из фактических строк rngLoadCombinations.
-Public Property Get CombinationID(ByVal index As Long) As String
-    CombinationID = mInputs(index).CombinationID
+Public Property Get combinationID(ByVal index As Long) As String
+    combinationID = mInputs(index).combinationID
 End Property
 
 ' Возвращает номер строки сочетания в данных rngLoadCombinations, начиная с 1.
@@ -1974,8 +1999,8 @@ End Property
 
 ' Возвращает сохранённое место задания нагрузок; адрес получает ридер исходной таблицы.
 ' Для программно заданного сочетания возвращается пустая строка, адрес не выдумывается.
-Public Property Get SourceReference(ByVal index As Long) As String
-    SourceReference = mInputs(index).SourceReference
+Public Property Get sourceReference(ByVal index As Long) As String
+    sourceReference = mInputs(index).sourceReference
 End Property
 
 ' Сопоставляет переданный расчётом ключ параметра с сохранённым местом его задания.
@@ -1990,7 +2015,7 @@ End Function
 Public Function SettingReferences(ByVal sourceKeys As String) As String
     Dim key As Variant, location As String
     If Len(sourceKeys) = 0 Then Exit Function
-    For Each key In Split(sourceKeys, ";")
+    For Each key In split(sourceKeys, ";")
         location = SettingLocation(Trim$(CStr(key)))
         If Len(location) > 0 Then
             If Len(SettingReferences) > 0 Then SettingReferences = SettingReferences & " "
@@ -2001,59 +2026,59 @@ End Function
 
 ' Исходные данные LC, прочитанные из фактических строк rngLoadCombinations.
 Public Property Get CombinationName(ByVal index As Long) As String
-    CombinationName = mInputs(index).Comment
+    CombinationName = mInputs(index).comment
 End Property
 
 ' Возвращает имя профиля из исходной строки до выполнения расчёта.
 ' Подготовка таблиц Results использует этот ввод, а не ещё пустые результаты.
 Public Property Get InputProfileId(ByVal index As Long) As String
-    InputProfileId = mInputs(index).ProfileId
+    InputProfileId = mInputs(index).profileID
 End Property
 
 ' Возвращает рабочую продольную силу текущего расчёта, Н; исходная строка сочетания сохраняется.
-Public Property Get N(ByVal index As Long) As Double
-    N = mWorkingLoads(index).N
+Public Property Get n(ByVal index As Long) As Double
+    n = mWorkingLoads(index).n
 End Property
 
 ' Показывает, что исходная строка усилий прочитана без ошибки ввода.
 ' Нулевые заглушки ошибочной строки не выдаются за заданные нагрузки.
 Public Property Get OriginalLoadsAvailable(ByVal index As Long) As Boolean
-    OriginalLoadsAvailable = mInputs(index).InputValid
+    OriginalLoadsAvailable = mInputs(index).inputValid
 End Property
 
 ' Возвращает заданную N до фильтров и продольного изгиба, во внутренних Н.
 Public Property Get OriginalN(ByVal index As Long) As Double
-    OriginalN = mInputs(index).N
+    OriginalN = mInputs(index).n
 End Property
 
 ' Возвращает заданный Mx в пользовательской точке до фильтров, Н*мм.
 Public Property Get OriginalMx(ByVal index As Long) As Double
-    OriginalMx = mInputs(index).Mx
+    OriginalMx = mInputs(index).mx
 End Property
 
 ' Возвращает заданный My в пользовательской точке до фильтров, Н*мм.
 Public Property Get OriginalMy(ByVal index As Long) As Double
-    OriginalMy = mInputs(index).My
+    OriginalMy = mInputs(index).my
 End Property
 
 ' Определяет, требуется ли связанное решение для фактически заданных усилий.
 Public Function HasSpatialLoads(ByVal index As Long) As Boolean
-    HasSpatialLoads = (mInputs(index).Torque <> 0# Or mInputs(index).Qx <> 0# Or mInputs(index).Qy <> 0#)
+    HasSpatialLoads = (mInputs(index).torque <> 0# Or mInputs(index).qx <> 0# Or mInputs(index).qy <> 0#)
 End Function
 
 ' Возвращает три новые компоненты из исходной строки во внутренних единицах.
 Public Sub OriginalSpatialLoads(ByVal index As Long, ByRef torque As Double, ByRef qx As Double, ByRef qy As Double)
-    torque = mInputs(index).Torque: qx = mInputs(index).Qx: qy = mInputs(index).Qy
+    torque = mInputs(index).torque: qx = mInputs(index).qx: qy = mInputs(index).qy
 End Sub
 
 ' Возвращает рабочий момент Mx относительно начала координат модели, Н*мм.
-Public Property Get Mx(ByVal index As Long) As Double
-    Mx = mWorkingLoads(index).InternalMx
+Public Property Get mx(ByVal index As Long) As Double
+    mx = mWorkingLoads(index).InternalMx
 End Property
 
 ' Возвращает рабочий момент My относительно начала координат модели, Н*мм.
-Public Property Get My(ByVal index As Long) As Double
-    My = mWorkingLoads(index).InternalMy
+Public Property Get my(ByVal index As Long) As Double
+    my = mWorkingLoads(index).InternalMy
 End Property
 
 ' Возвращает рабочий момент Mx в пользовательской точке приложения нагрузки, Н*мм.
@@ -2067,13 +2092,13 @@ Public Property Get UserMy(ByVal index As Long) As Double
 End Property
 
 ' X точки приложения нагрузки относительно расчетной модели, мм.
-Public Property Get LoadReferenceX() As Double
-    LoadReferenceX = mLoadReferenceX
+Public Property Get loadReferenceX() As Double
+    loadReferenceX = mLoadReferenceX
 End Property
 
 ' Y точки приложения нагрузки относительно расчетной модели, мм.
-Public Property Get LoadReferenceY() As Double
-    LoadReferenceY = mLoadReferenceY
+Public Property Get loadReferenceY() As Double
+    loadReferenceY = mLoadReferenceY
 End Property
 
 ' Смещение точки нагрузки от центра тяжести бетонного сечения по X, мм.
@@ -2129,7 +2154,7 @@ End Property
 ' Усилия трещин относятся к сохраненной нагрузке LC после устойчивости.
 ' Продольная сила не зависит от точки приведения.
 Public Property Get CrackReferenceN(ByVal index As Long) As Double
-    CrackReferenceN = LoadStateForCombination(index).N
+    CrackReferenceN = LoadStateForCombination(index).n
 End Property
 
 ' Переносит Mx в принятую для трещин точку; добавка определяется N и ее Y.
@@ -2150,7 +2175,7 @@ End Property
 
 ' Усилие N в принятой точке приложения для проверки трещинообразования, Н.
 Public Property Get CrackLoadPointN(ByVal index As Long) As Double
-    CrackLoadPointN = LoadStateForCombination(index).N
+    CrackLoadPointN = LoadStateForCombination(index).n
 End Property
 
 ' Усилие Mx в принятой точке приложения для проверки трещинообразования, Н·мм.
@@ -2208,18 +2233,18 @@ End Function
 ' Сначала берёт их из сохранённого НДС. Если состояния нет, использует профиль
 ' для вывода пределов в строках, где расчёт не запускался или завершился ошибкой.
 Private Function StrengthMaterialSpecForCombination(ByVal index As Long) As CMaterialModelSpec
-    Dim stateResult As CSectionStateResult
-    Set stateResult = mResults(index).StateRepository.FindState(sstStrengthState)
-    If stateResult Is Nothing Then Set stateResult = mResults(index).StateRepository.FindState(sstCapacityState)
-    If Not stateResult Is Nothing Then
-        Set StrengthMaterialSpecForCombination = stateResult.MaterialSpec
+    Dim StateResult As CSectionStateResult
+    Set StateResult = mResults(index).StateRepository.FindState(sstStrengthState)
+    If StateResult Is Nothing Then Set StateResult = mResults(index).StateRepository.FindState(sstCapacityState)
+    If Not StateResult Is Nothing Then
+        Set StrengthMaterialSpecForCombination = StateResult.materialSpec
         Exit Function
     End If
 
     Dim profile As CCalculationProfile
-    If mProfiles.HasProfile(mInputs(index).ProfileId) Then
-        Set profile = mProfiles.ProfileById(mInputs(index).ProfileId)
-        If Not profile Is Nothing Then Set StrengthMaterialSpecForCombination = profile.StrengthSpec
+    If mProfiles.HasProfile(mInputs(index).profileID) Then
+        Set profile = mProfiles.ProfileById(mInputs(index).profileID)
+        If Not profile Is Nothing Then Set StrengthMaterialSpecForCombination = profile.strengthSpec
     End If
 End Function
 
@@ -2231,12 +2256,12 @@ End Property
 
 ' Возвращает номер сочетания, определяющего результат проверки прочности.
 Public Property Get GoverningCombinationID() As String
-    If mGoverningCombinationIndex > 0 Then GoverningCombinationID = mInputs(mGoverningCombinationIndex).CombinationID
+    If mGoverningCombinationIndex > 0 Then GoverningCombinationID = mInputs(mGoverningCombinationIndex).combinationID
 End Property
 
 ' Возвращает имя определяющего сочетания для общей сводки пакетного расчёта.
 Public Property Get GoverningCombinationName() As String
-    If mGoverningCombinationIndex > 0 Then GoverningCombinationName = mInputs(mGoverningCombinationIndex).Comment
+    If mGoverningCombinationIndex > 0 Then GoverningCombinationName = mInputs(mGoverningCombinationIndex).comment
 End Property
 
 ' Возвращает данные сочетания с определяющим результатом проверки трещин.
@@ -2247,12 +2272,12 @@ End Property
 
 ' Индекс LC с минимальным запасом по раскрытию трещин.
 Public Property Get CrackGoverningCombinationID() As String
-    If mCrackGoverningCombinationIndex > 0 Then CrackGoverningCombinationID = mInputs(mCrackGoverningCombinationIndex).CombinationID
+    If mCrackGoverningCombinationIndex > 0 Then CrackGoverningCombinationID = mInputs(mCrackGoverningCombinationIndex).combinationID
 End Property
 
 ' Возвращает имя сочетания с минимальным запасом по раскрытию трещин.
 Public Property Get CrackGoverningCombinationName() As String
-    If mCrackGoverningCombinationIndex > 0 Then CrackGoverningCombinationName = mInputs(mCrackGoverningCombinationIndex).Comment
+    If mCrackGoverningCombinationIndex > 0 Then CrackGoverningCombinationName = mInputs(mCrackGoverningCombinationIndex).comment
 End Property
 
 ' Возвращает данные худшего сочетания по настроенному итоговому критерию.
@@ -2263,12 +2288,12 @@ End Property
 
 ' Возвращает номер сочетания Worst по выбранному критерию общей сводки.
 Public Property Get WorstCombinationID() As String
-    If mWorstCombinationIndex > 0 Then WorstCombinationID = mInputs(mWorstCombinationIndex).CombinationID
+    If mWorstCombinationIndex > 0 Then WorstCombinationID = mInputs(mWorstCombinationIndex).combinationID
 End Property
 
 ' Возвращает имя сочетания Worst по выбранному критерию общей сводки.
 Public Property Get WorstCombinationName() As String
-    If mWorstCombinationIndex > 0 Then WorstCombinationName = mInputs(mWorstCombinationIndex).Comment
+    If mWorstCombinationIndex > 0 Then WorstCombinationName = mInputs(mWorstCombinationIndex).comment
 End Property
 
 ' Возвращает критерий выбора определяющего сочетания: деформации, несущая способность, трещины
@@ -2333,29 +2358,29 @@ End Property
 ' профиль или геометрическая величина фактически остановила расчет.
 Private Function DetailedInvalidInputMessage(ByVal index As Long) As String
     Dim detail As String, references As String
-    detail = Trim$(mInputs(index).InputError)
+    detail = Trim$(mInputs(index).inputError)
     If Len(detail) = 0 Then detail = Trim$(mResults(index).OverallMeta.ResultComment) ' Берём готовое пояснение общего результата, включая трещины; машинный код предела и краткий статус его не заменяют.
-    If Len(detail) = 0 Then detail = Trim$(mResults(index).Status)
+    If Len(detail) = 0 Then detail = Trim$(mResults(index).status)
     If Len(detail) = 0 Then detail = mStatusPolicy.InputErr
 
     DetailedInvalidInputMessage = "CombinationID=" & DisplayCombinationID(index) & _
-        ": " & detail & " (статус " & mResults(index).Status & ")"
-    references = SettingReferences(mResults(index).OverallMeta.SourceKeys)
+        ": " & detail & " (статус " & mResults(index).status & ")"
+    references = SettingReferences(mResults(index).OverallMeta.sourceKeys)
     If Len(references) > 0 Then DetailedInvalidInputMessage = DetailedInvalidInputMessage & " " & references
-    If Len(mInputs(index).SourceReference) > 0 Then DetailedInvalidInputMessage = DetailedInvalidInputMessage & _
-        " Исходная строка сочетания: " & mInputs(index).SourceReference & "."
+    If Len(mInputs(index).sourceReference) > 0 Then DetailedInvalidInputMessage = DetailedInvalidInputMessage & _
+        " Исходная строка сочетания: " & mInputs(index).sourceReference & "."
 End Function
 
 ' Формирует устойчивое имя LC для сообщения об ошибке даже при неполной строке
 ' сочетания, когда пользователь мог оставить CombinationID пустым.
 Private Function DisplayCombinationID(ByVal index As Long) As String
-    DisplayCombinationID = Trim$(mInputs(index).CombinationID)
+    DisplayCombinationID = Trim$(mInputs(index).combinationID)
     If Len(DisplayCombinationID) = 0 Then DisplayCombinationID = "#" & CStr(index)
 End Function
 
 ' Читает сохраненную N прочностного LC; перенос точки не меняет силу.
 Public Property Get StrengthReferenceN(ByVal index As Long) As Double
-    StrengthReferenceN = LoadStateForCombination(index).N
+    StrengthReferenceN = LoadStateForCombination(index).n
 End Property
 
 ' Переносит Mx в принятую для прочности точку, сохраняя нагрузку после устойчивости.
@@ -2376,7 +2401,7 @@ End Property
 
 ' Усилие N в принятой точке приложения для проверки прочности, Н.
 Public Property Get StrengthLoadPointN(ByVal index As Long) As Double
-    StrengthLoadPointN = LoadStateForCombination(index).N
+    StrengthLoadPointN = LoadStateForCombination(index).n
 End Property
 
 ' Усилие Mx в принятой точке приложения для проверки прочности, Н·мм.
@@ -2392,26 +2417,26 @@ End Property
 ' Показывает, запрошено ли НДС прочности профилем сочетания.
 ' Если профиля нет, возвращает False; ошибку профиля обрабатывает общий запуск.
 Public Property Get StrengthDirectStateRequested(ByVal index As Long) As Boolean
-    If mProfiles.HasProfile(mInputs(index).ProfileId) Then _
-        StrengthDirectStateRequested = mProfiles.ProfileById(mInputs(index).ProfileId).StrengthDirectStateEnabled
+    If mProfiles.HasProfile(mInputs(index).profileID) Then _
+        StrengthDirectStateRequested = mProfiles.ProfileById(mInputs(index).profileID).StrengthDirectStateEnabled
 End Property
 
 ' Показывает, запрошена ли проверка несущей способности профилем данного сочетания.
 Public Property Get StrengthCapacityRequested(ByVal index As Long) As Boolean
-    If mProfiles.HasProfile(mInputs(index).ProfileId) Then _
-        StrengthCapacityRequested = mProfiles.ProfileById(mInputs(index).ProfileId).StrengthCapacityEnabled
+    If mProfiles.HasProfile(mInputs(index).profileID) Then _
+        StrengthCapacityRequested = mProfiles.ProfileById(mInputs(index).profileID).StrengthCapacityEnabled
 End Property
 
 ' Показывает, запрошен ли расчёт ширины раскрытия трещин профилем данного сочетания.
 Public Property Get CrackWidthRequested(ByVal index As Long) As Boolean
-    If mProfiles.HasProfile(mInputs(index).ProfileId) Then _
-        CrackWidthRequested = mProfiles.ProfileById(mInputs(index).ProfileId).CrackWidthEnabled
+    If mProfiles.HasProfile(mInputs(index).profileID) Then _
+        CrackWidthRequested = mProfiles.ProfileById(mInputs(index).profileID).CrackWidthEnabled
 End Property
 
 ' Показывает, запрошена ли проверка устойчивости профилем данного сочетания.
 Public Property Get StabilityRequested(ByVal index As Long) As Boolean
-    If mProfiles.HasProfile(mInputs(index).ProfileId) Then _
-        StabilityRequested = mProfiles.ProfileById(mInputs(index).ProfileId).StabilityEnabled
+    If mProfiles.HasProfile(mInputs(index).profileID) Then _
+        StabilityRequested = mProfiles.ProfileById(mInputs(index).profileID).StabilityEnabled
 End Property
 
 ' Считает сочетания, для которых сохранено хотя бы одно НДС.
@@ -2419,7 +2444,7 @@ End Property
 Public Property Get StateAvailableCount() As Long
     Dim i As Long
     For i = 1 To mCount
-        If mResults(i).StateRepository.StateCount > 0 Then StateAvailableCount = StateAvailableCount + 1
+        If mResults(i).StateRepository.stateCount > 0 Then StateAvailableCount = StateAvailableCount + 1
     Next i
 End Property
 
@@ -2464,8 +2489,71 @@ Public Function TestRepeatCrackCalculation(ByVal index As Long) As CCrackResult
     If index < 1 Or index > mCount Then Err.Raise vbObjectError + 4270, _
         "CBatchSectionCalculator", "Индекс тестового сочетания вне диапазона."
     Dim profile As CCalculationProfile
-    Set profile = mProfiles.ProfileById(mInputs(index).ProfileId)
-    Set TestRepeatCrackCalculation = mResults(index).CrackResult
+    Set profile = mProfiles.ProfileById(mInputs(index).profileID)
+    Set TestRepeatCrackCalculation = mResults(index).crackResult
     TestRepeatCrackCalculation.Freeze
     RunCrackWidth index, profile
 End Function
+
+
+
+
+' Читает общую численную подготовку только для фактически запрошенной пространственной прочности.
+' Переданный reader содержит готовый снимок Config; обращения к ячейкам внутри расчёта нет.
+Private Function TryConfigureCoupledNumerics(ByRef reason As String) As Boolean
+    If mCoupledNumericsReady Then
+        reason = mCoupledNumericsError: TryConfigureCoupledNumerics = (Len(reason) = 0)
+        Exit Function
+    End If
+    mCoupledNumericsReady = True
+    If mCoupledSettingsSnapshot Is Nothing Then TryConfigureCoupledNumerics = True: Exit Function
+    On Error GoTo Failed
+    Const BOUNDARY_KEY As String = "Coupled.BoundaryPointTarget"
+    Dim boundaryTarget As Long: boundaryTarget = mCoupledSettingsSnapshot.GetRequiredLong(BOUNDARY_KEY)
+    If boundaryTarget < 4 Or boundaryTarget > 100000 Then Err.Raise vbObjectError + 4194, "CBatchSectionCalculator", _
+        mCoupledSettingsSnapshot.InputErrorMessage(BOUNDARY_KEY, "Целевое число граничных точек вне допустимого диапазона.", "Введите целое число от 4 до 100000.")
+    Dim automaticIntegration As Boolean, userForcePointTarget As Long
+    mCoupledSettingsSnapshot.ReadCoupledIntegration automaticIntegration, userForcePointTarget
+    mCoupledAnalysis.ConfigureNumericalControl boundaryTarget, automaticIntegration, userForcePointTarget
+    TryConfigureCoupledNumerics = True
+    Exit Function
+Failed:
+    If Err.number = 18 Then Err.Raise Err.number, Err.source, Err.description
+    reason = Err.description: mCoupledNumericsError = reason
+End Function
+
+' Настраивает поиск один раз при фактическом запросе Capacity; ошибка не отменяет уже найденное прямое НДС.
+' При выключенной остановке по пику процент спада не запрашивается и не проверяется.
+Private Function TryConfigureCoupledCapacityPolicy(ByRef reason As String) As Boolean
+    If mCoupledCapacityPolicyReady Then
+        reason = mCoupledCapacityPolicyError: TryConfigureCoupledCapacityPolicy = (Len(reason) = 0)
+        Exit Function
+    End If
+    mCoupledCapacityPolicyReady = True
+    If mCoupledSettingsSnapshot Is Nothing Then TryConfigureCoupledCapacityPolicy = True: Exit Function
+    On Error GoTo Failed
+    Const STOP_KEY As String = "Capacity.StopAfterFirstPeak"
+    Const DROP_KEY As String = "Capacity.PeakDropPercent"
+    Const RELATIVE_KEY As String = "Capacity.CoupledRelativeTolerancePercent"
+    Dim stopAfterPeak As Boolean, dropPercent As Double, relativePercent As Double
+    stopAfterPeak = mCoupledSettingsSnapshot.GetRequiredBoolean(STOP_KEY)
+    If stopAfterPeak Then
+        dropPercent = mCoupledSettingsSnapshot.GetRequiredDouble(DROP_KEY)
+        If dropPercent <= 0# Or dropPercent >= 100# Then Err.Raise vbObjectError + 4194, "CBatchSectionCalculator", _
+            mCoupledSettingsSnapshot.InputErrorMessage(DROP_KEY, "Процент спада вне допустимого диапазона.", "Введите число больше 0 и меньше 100.")
+    End If
+    relativePercent = mCoupledSettingsSnapshot.GetRequiredDouble(RELATIVE_KEY)
+    If relativePercent < 0# Or relativePercent >= 100# Then Err.Raise vbObjectError + 4194, "CBatchSectionCalculator", _
+        mCoupledSettingsSnapshot.InputErrorMessage(RELATIVE_KEY, "Относительная точность поиска вне допустимого диапазона.", "Введите процент от 0 включительно до 100; ноль сохраняет абсолютный Capacity.ToleranceLambda.")
+    mCoupledCapacityRelativeTolerance = relativePercent / 100# ' Политика ядра получает долю единицы вместо пользовательского процента.
+    mCoupledAnalysis.ConfigureCapacityTermination stopAfterPeak, dropPercent
+    TryConfigureCoupledCapacityPolicy = True
+    Exit Function
+Failed:
+    If Err.number = 18 Then Err.Raise Err.number, Err.source, Err.description
+    reason = Err.description: mCoupledCapacityPolicyError = reason
+End Function
+
+
+
+

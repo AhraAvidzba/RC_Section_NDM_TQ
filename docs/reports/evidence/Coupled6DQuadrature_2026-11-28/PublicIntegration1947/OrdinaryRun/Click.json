@@ -1,0 +1,8 @@
+﻿{
+    "Owner":  73836,
+    "Input":  "Excel.Application.Run of exact OnAction of private btnRunSectionCalculation",
+    "OnAction":  "RunSectionCalculation",
+    "LiteralMouseClick":  false,
+    "NonCriticalMessagesDuringRun":  "No",
+    "NonCriticalMessagesSaved":  "Yes"
+}

@@ -1,4 +1,4 @@
-VERSION 1.0 CLASS
+﻿VERSION 1.0 CLASS
 BEGIN
   MultiUse = -1  'True
 END
@@ -12,7 +12,7 @@ Option Explicit
 ' ==========================================================================
 ' Упругое состояние сечения при шести усилиях
 ' ==========================================================================
-' Реализует слабое равновесие локальной модели Bairán для однородной
+' Реализует слабое равновесие локальной модели Bairan для однородной
 ' изотропной среды. Используется для верификации кинематики и границ.
 ' Арматура даёт направленный вклад с вычитанием объёма замещённого бетона.
 ' Прочность и история материала определяются отдельно.
@@ -35,7 +35,7 @@ Private mSteelClass() As String
 Private mTransverseGroup() As Long ' Номер группы в блоке Transverse, ноль у продольных стержней.
 Private mSupport() As Long
 Private mSectionDof() As Long
-Private mX() As Double, mY() As Double, mWeight() As Double
+Private mx() As Double, my() As Double, mWeight() As Double
 Private mFirstComponent(1 To LOCAL_DOF) As Long, mSecondComponent(1 To LOCAL_DOF) As Long
 Private mOperators() As Double ' Не более двух ненулевых коэффициентов B на локальную степень свободы.
 Private mShape() As Double ' Значение функции перемещений для правой части межволоконного равновесия.
@@ -44,15 +44,19 @@ Private mMatrix() As Double
 Private mSystem As CCoupledLinearSystem
 Private mLength As Double, mArea As Double
 Private mMeta As CResultMeta
+Private mIntegrationProbe As Boolean, mReferenceModulus As Double
 
 ' Подготавливает упругую систему и её геометрические операторы один раз.
 ' Координаты, обобщённые перемещения и силы нормированы по длине и площади.
 Public Sub PrepareModel(ByVal section As CSectionModel, ByVal modulus As Double, ByVal poisson As Double, _
         ByVal spansX As Long, ByVal spansY As Long, ByVal pointsPerSpan As Long, _
         Optional ByVal transverse As CTransverseRebarLayout = Nothing, _
-        Optional ByVal steelModulus As Double = 0#, Optional ByVal steelModels As Object = Nothing, _
-        Optional ByVal importedGrade As String = vbNullString, Optional ByVal useFullSpanGauss5 As Boolean = False)
+        Optional ByVal steelModulus As Double = 0#, Optional ByVal SteelModels As Object = Nothing, _
+        Optional ByVal importedGrade As String = vbNullString, Optional ByVal useFullSpanGauss5 As Boolean = False, _
+        Optional ByVal includeBoundaryPoints As Boolean = False, _
+        Optional ByVal integrationGuide As CCoupledIntegrationGuide = Nothing, Optional ByVal boundaryPointTarget As Long = 0)
     Set mMeta = New CResultMeta
+    mIntegrationProbe = False: mReferenceModulus = modulus
     mArea = 0#
     If modulus <= 0# Or poisson <= -1# Or poisson >= 0.5 Then
         Err.Raise vbObjectError + 1776, "CCoupledElasticState", _
@@ -60,18 +64,18 @@ Public Sub PrepareModel(ByVal section As CSectionModel, ByVal modulus As Double,
     End If
     Set mQuadrature = New CCoupledSectionQuadrature
     mQuadrature.Initialize section, spansX, spansY
-    mLength = mQuadrature.Frame.LengthScale
+    mLength = mQuadrature.frame.lengthScale
     CoupledElasticTensor modulus, poisson, mElastic
     Dim indices() As Long, dx() As Double, dy() As Double
-    mQuadrature.Prepare pointsPerSpan, mX, mY, mWeight, indices, mShape, dx, dy, useFullSpanGauss5
+    mQuadrature.Prepare pointsPerSpan, mx, my, mWeight, indices, mShape, dx, dy, useFullSpanGauss5, includeBoundaryPoints, integrationGuide, boundaryPointTarget
     mConcreteCount = UBound(mWeight)
     mPointCount = mConcreteCount
-    PrepareReinforcement section, transverse, steelModulus, steelModels, importedGrade, indices, dx, dy
+    PrepareReinforcement section, transverse, steelModulus, SteelModels, importedGrade, indices, dx, dy
     PrepareOperators indices, dx, dy
     Assemble
     Set mSystem = New CCoupledLinearSystem
-    If Not mSystem.Factor(mMatrix, mDof) Then
-        mMeta.SetSolverFailure mSystem.FailureCode, rkDirectState, _
+    If Not mSystem.factor(mMatrix, mDof) Then
+        mMeta.SetSolverFailure mSystem.failureCode, rkDirectState, _
             "Не удалось подготовить линейную систему связанного сечения.", True
     End If
 End Sub
@@ -82,6 +86,7 @@ Public Function Solve(ByVal n As Double, ByVal mx As Double, ByVal my As Double,
         ByVal torque As Double, ByVal qx As Double, ByVal qy As Double, _
         ByRef deformation() As Double, ByRef recovered() As Double, _
         ByRef pointStress() As Double, Optional ByRef solvedField As Variant) As Boolean
+    If mIntegrationProbe Then Err.Raise 5, "CCoupledElasticState", "Контрольная проекция интегрирования не решает НДС."
     mMeta.Clear
     Erase deformation: Erase recovered: Erase pointStress
     If Not IsMissing(solvedField) Then solvedField = Empty
@@ -89,7 +94,7 @@ Public Function Solve(ByVal n As Double, ByVal mx As Double, ByVal my As Double,
     LoadEquations n, mx, my, torque, qx, qy, rhs
     applied = rhs
     If Not mSystem.SolveFactored(rhs) Then
-        mMeta.SetSolverFailure mSystem.FailureCode, rkDirectState, _
+        mMeta.SetSolverFailure mSystem.failureCode, rkDirectState, _
             "Не удалось решить упругие уравнения связанного сечения. Проверьте разрешение базиса и геометрию.", True
         Exit Function
     End If
@@ -115,11 +120,11 @@ Public Function Solve(ByVal n As Double, ByVal mx As Double, ByVal my As Double,
     Solve = True
 End Function
 
-' Возвращает координаты точки в исходных осях и её вес, мм².
+' Возвращает координаты точки в исходных осях и её вес, мм?.
 ' После бетонных точек идут поправки замещения бетона объёмом арматуры.
-Friend Sub Point(ByVal index As Long, ByRef x As Double, ByRef y As Double, ByRef area As Double)
-    x = mX(index) * mLength + mQuadrature.Frame.OriginX
-    y = mY(index) * mLength + mQuadrature.Frame.OriginY
+Friend Sub point(ByVal index As Long, ByRef x As Double, ByRef y As Double, ByRef area As Double)
+    x = mx(index) * mLength + mQuadrature.frame.originX
+    y = my(index) * mLength + mQuadrature.frame.originY
     area = mWeight(index) * mArea
 End Sub
 
@@ -130,23 +135,23 @@ End Property
 
 ' Возвращает структурированную причину результата в общем формате проекта.
 Friend Property Get ResultMeta() As CResultMeta
-    Set ResultMeta = mMeta.Clone
+    Set ResultMeta = mMeta.clone
 End Property
 
 ' Добавляет точки продольных стержней из CSectionModel и точки хомутов.
 ' Вес каждой точки стали одновременно вычитает бетон в той же кинематике.
 Private Sub PrepareReinforcement(ByVal section As CSectionModel, ByVal transverse As CTransverseRebarLayout, _
-        ByVal steelModulus As Double, ByVal steelModels As Object, ByVal importedGrade As String, _
+        ByVal steelModulus As Double, ByVal SteelModels As Object, ByVal importedGrade As String, _
         ByRef indices() As Long, ByRef dx() As Double, ByRef dy() As Double)
     Erase mSteelModulus: Erase mSteelDirection: Erase mSteelClass: Erase mTransverseGroup
     Dim bars As New CTransverseRebarQuadrature
     If Not transverse Is Nothing Then bars.Prepare transverse, mQuadrature
     Dim last As Long, i As Long, point As Long, k As Long
-    last = mConcreteCount + section.RebarCount + bars.Count
+    last = mConcreteCount + section.rebarCount + bars.count
     If last = mConcreteCount Then Exit Sub
-    If steelModels Is Nothing And steelModulus <= 0# Then Err.Raise vbObjectError + 1779, "CCoupledElasticState", _
+    If SteelModels Is Nothing And steelModulus <= 0# Then Err.Raise vbObjectError + 1779, "CCoupledElasticState", _
         "Для упругой проверки армированного сечения задайте положительный модуль стали."
-    ReDim Preserve mX(1 To last): ReDim Preserve mY(1 To last): ReDim Preserve mWeight(1 To last)
+    ReDim Preserve mx(1 To last): ReDim Preserve my(1 To last): ReDim Preserve mWeight(1 To last)
     ReDim Preserve indices(1 To SHAPE_COUNT, 1 To last): ReDim Preserve mShape(1 To SHAPE_COUNT, 1 To last)
     ReDim Preserve dx(1 To SHAPE_COUNT, 1 To last): ReDim Preserve dy(1 To SHAPE_COUNT, 1 To last)
     ReDim mSteelModulus(mConcreteCount + 1 To last)
@@ -155,41 +160,41 @@ Private Sub PrepareReinforcement(ByVal section As CSectionModel, ByVal transvers
     ReDim mSteelDirection(1 To STRESS_COMPONENTS, mConcreteCount + 1 To last)
 
     Dim frame As CSectionNumericalFrame, region As CConcreteRegion, query As New CSectionGeometryQuery
-    Set frame = mQuadrature.Frame
-    Set region = mQuadrature.Region
+    Set frame = mQuadrature.frame
+    Set region = mQuadrature.region
     Dim x As Double, y As Double, area As Double, diameter As Double, gradeModel As CCoupledSteelModel
     Dim txx As Double, tyy As Double, txy As Double, group As Long
     Dim localIndices(1 To SHAPE_COUNT) As Long, localValues(1 To SHAPE_COUNT) As Double
     Dim localX(1 To SHAPE_COUNT) As Double, localY(1 To SHAPE_COUNT) As Double
     For point = mConcreteCount + 1 To last
         i = point - mConcreteCount
-        If i <= section.RebarCount Then
+        If i <= section.rebarCount Then
             section.RebarElementForSolver i, x, y, area
             diameter = section.RebarDiameter(i)
             If Not query.ContainsPoint(region, x, y, False) Or _
-                    query.BoundaryDistance(region, x, y) < diameter / 2# - GEOM_BOUNDARY_TOLERANCE Then
+                    query.boundaryDistance(region, x, y) < diameter / 2# - GEOM_BOUNDARY_TOLERANCE Then
                 Err.Raise vbObjectError + 1779, "CCoupledElasticState", _
                     "Продольный стержень " & section.RebarID(i) & " не помещается в области бетона."
             End If
-            x = x - frame.OriginX: y = y - frame.OriginY
+            x = x - frame.originX: y = y - frame.originY
             mSteelDirection(3, point) = 1#
             mSteelClass(point) = section.RebarSteelClassForMaterial(i, importedGrade)
         Else
-            bars.Point i - section.RebarCount, x, y, area, txx, tyy, txy, group
+            bars.point i - section.rebarCount, x, y, area, txx, tyy, txy, group
             mSteelDirection(1, point) = txx
             mSteelDirection(2, point) = tyy
             mSteelDirection(4, point) = txy
-            mSteelClass(point) = transverse.SteelClass(group)
+            mSteelClass(point) = transverse.steelClass(group)
             mTransverseGroup(point) = group
         End If
-        mX(point) = x: mY(point) = y: mWeight(point) = area
-        If steelModels Is Nothing Then
+        mx(point) = x: my(point) = y: mWeight(point) = area
+        If SteelModels Is Nothing Then
             mSteelModulus(point) = steelModulus
         Else
-            If Not steelModels.Exists(mSteelClass(point)) Then Err.Raise vbObjectError + 1779, "CCoupledElasticState", _
+            If Not SteelModels.Exists(mSteelClass(point)) Then Err.Raise vbObjectError + 1779, "CCoupledElasticState", _
                 "Для класса «" & mSteelClass(point) & "» не назначена модель арматуры."
-            Set gradeModel = steelModels.Item(mSteelClass(point))
-            mSteelModulus(point) = gradeModel.ElasticModulus
+            Set gradeModel = SteelModels.item(mSteelClass(point))
+            mSteelModulus(point) = gradeModel.elasticModulus
             If mSteelModulus(point) <= 0# Then Err.Raise vbObjectError + 1779, "CCoupledElasticState", _
                 "Для класса «" & mSteelClass(point) & "» не задан положительный модуль Es."
         End If
@@ -230,12 +235,14 @@ Private Sub PrepareOperators(ByRef indices() As Long, ByRef dx() As Double, ByRe
     Dim i As Long, k As Long, globalIndex As Long, active As Long
     For i = 1 To mPointCount
         If i <= mConcreteCount Then mArea = mArea + mWeight(i)
+        If mWeight(i) <> 0# Then ' Нулевой вес контролирует материал, но не создаёт неизвестных с нулевой жёсткостью.
         For k = 1 To SHAPE_COUNT
             globalIndex = indices(k, i)
             If mSupport(globalIndex) = 0 Then
                 If mShape(k, i) <> 0# Or dx(k, i) <> 0# Or dy(k, i) <> 0# Then mSupport(globalIndex) = -1
             End If
         Next k
+        End If
     Next i
     For globalIndex = 1 To UBound(mSupport)
         If mSupport(globalIndex) = -1 Then
@@ -247,10 +254,16 @@ Private Sub PrepareOperators(ByRef indices() As Long, ByRef dx() As Double, ByRe
     mGaugeBase = mGradientBase + PLANE_DOF
     mDof = mGaugeBase + GAUGES
 
+    BuildPointOperators indices, dx, dy
+End Sub
+
+' Раскрывает подготовленное отображение опор в локальные операторы без изменения базиса и площади нормирования.
+Private Sub BuildPointOperators(ByRef indices() As Long, ByRef dx() As Double, ByRef dy() As Double)
+    Dim i As Long, k As Long, globalIndex As Long
     ReDim mSectionDof(1 To LOCAL_DOF, 1 To mPointCount)
     ReDim mOperators(1 To 2, 1 To LOCAL_DOF, 1 To mPointCount)
     Dim u As Long, v As Long, w As Long
-    Dim gX As Double, gY As Double
+    Dim gx As Double, gy As Double
     For k = 1 To 3
         mFirstComponent(k) = 3: mSecondComponent(k) = 4 ' Продольная деформация. Второй коэффициент равен нулю.
     Next k
@@ -262,16 +275,16 @@ Private Sub PrepareOperators(ByRef indices() As Long, ByRef dx() As Double, ByRe
     Next u
     For i = 1 To mPointCount
         mWeight(i) = mWeight(i) / mArea
-        mX(i) = mX(i) / mLength
-        mY(i) = mY(i) / mLength
+        mx(i) = mx(i) / mLength
+        my(i) = my(i) / mLength
         For k = 1 To 4
             mSectionDof(k, i) = k
         Next k
         mOperators(1, 1, i) = 1#
-        mOperators(1, 2, i) = mY(i)
-        mOperators(1, 3, i) = mX(i)
-        mOperators(1, 4, i) = -mY(i)
-        mOperators(2, 4, i) = mX(i)
+        mOperators(1, 2, i) = my(i)
+        mOperators(1, 3, i) = mx(i)
+        mOperators(1, 4, i) = -my(i)
+        mOperators(2, 4, i) = mx(i)
         For k = 1 To SHAPE_COUNT
             globalIndex = mSupport(indices(k, i))
             If globalIndex > 0 Then
@@ -280,36 +293,25 @@ Private Sub PrepareOperators(ByRef indices() As Long, ByRef dx() As Double, ByRe
                 mSectionDof(u, i) = PLANE_DOF + 3 * globalIndex - 2
                 mSectionDof(v, i) = mSectionDof(u, i) + 1
                 mSectionDof(w, i) = mSectionDof(u, i) + 2
-                gX = dx(k, i) * mLength: gY = dy(k, i) * mLength
-                mOperators(1, u, i) = gX: mOperators(2, u, i) = gY
-                mOperators(1, v, i) = gY: mOperators(2, v, i) = gX
-                mOperators(1, w, i) = gX: mOperators(2, w, i) = gY
+                gx = dx(k, i) * mLength: gy = dy(k, i) * mLength
+                mOperators(1, u, i) = gx: mOperators(2, u, i) = gy
+                mOperators(1, v, i) = gy: mOperators(2, v, i) = gx
+                mOperators(1, w, i) = gx: mOperators(2, w, i) = gy
             End If
         Next k
     Next i
 End Sub
 
 ' Собирает интегралы B^T D B, уравнения производных усилий и четыре условия
-' ортогональности. Члены σ'zx, σ'zy, σ'zz берутся из D Bp d, где d = L dq/dz.
+' ортогональности. Члены ?'zx, ?'zy, ?'zz берутся из D Bp d, где d = L dq/dz.
 Private Sub Assemble()
     ReDim mMatrix(1 To mDof, 1 To mDof)
-    Dim point As Long, a As Long, degree As Long, axis As Long, shapeValue As Double
+    Dim point As Long
     Dim tangent(1 To STRESS_COMPONENTS, 1 To STRESS_COMPONENTS) As Double
     For point = 1 To mPointCount
         PointTangent point, tangent
         AddPointTangent point, tangent, mMatrix
-        If point <= mConcreteCount Then
-            For a = PLANE_DOF + 1 To UBound(mSectionDof, 1)
-                degree = mSectionDof(a, point)
-                If degree > 0 Then
-                    axis = (a - PLANE_DOF - 1) Mod 3 + 1
-                    shapeValue = mShape((a - PLANE_DOF - 1) \ 3 + 1, point) * mWeight(point)
-                    AddGauge degree, mGaugeBase + axis, shapeValue
-                    If axis = 1 Then AddGauge degree, mGaugeBase + 4, -mY(point) * shapeValue
-                    If axis = 2 Then AddGauge degree, mGaugeBase + 4, mX(point) * shapeValue
-                End If
-            Next a
-        End If
+        If point <= mConcreteCount Then AddPointGauges point
     Next point
 End Sub
 
@@ -329,7 +331,7 @@ Private Function EquilibriumVerified(ByRef solution() As Double, ByRef applied()
             residual = residual + term
             equationScale = equationScale + Abs(term)
         Next j
-        If Abs(residual) > 1E-10 * equationScale + 1E-13 Then Exit Function
+        If Abs(residual) > 0.0000000001 * equationScale + 0.0000000000001 Then Exit Function
     Next i
     EquilibriumVerified = True
 End Function
@@ -361,11 +363,11 @@ Friend Property Get DegreeCount() As Long
 End Property
 
 ' Возвращает число точек интегрирования бетона и поправок от стали.
-Friend Property Get PointCount() As Long
-    PointCount = mPointCount
+Friend Property Get pointCount() As Long
+    pointCount = mPointCount
 End Property
 
-' Возвращает число точек исходного бетона до поправок замещения.
+' Возвращает число материальных точек бетона, включая контроль границ с нулевым весом, до поправок замещения.
 Friend Property Get ConcretePointCount() As Long
     ConcretePointCount = mConcreteCount
 End Property
@@ -431,9 +433,9 @@ End Function
 ' Из кинематики продольная производная ненулевая только в zz, xz и yz.
 Friend Sub AxialGradientAtPoint(ByVal point As Long, ByRef field() As Double, ByRef gradient() As Double)
     gradient(3) = field(mGradientBase + 1) + _
-        mY(point) * field(mGradientBase + 2) + mX(point) * field(mGradientBase + 3)
-    gradient(5) = -mY(point) * field(mGradientBase + 4)
-    gradient(6) = mX(point) * field(mGradientBase + 4)
+        my(point) * field(mGradientBase + 2) + mx(point) * field(mGradientBase + 3)
+    gradient(5) = -my(point) * field(mGradientBase + 4)
+    gradient(6) = mx(point) * field(mGradientBase + 4)
 End Sub
 
 ' Готовит линейные меры средних инженерных сдвигов по площади бетона.
@@ -454,7 +456,7 @@ Friend Sub MeanShearProjections(ByRef alongX() As Double, ByRef alongY() As Doub
 End Sub
 
 ' Деформации материальной точки от общих деформаций и внутренних полей.
-' Порядок εxx, εyy, εzz, γxy, γxz, γyz. Вызывающий переиспользует массив.
+' Порядок ?xx, ?yy, ?zz, ?xy, ?xz, ?yz. Вызывающий переиспользует массив.
 Friend Sub PointStrain(ByVal point As Long, ByRef field() As Double, ByRef strain() As Double)
     Dim localIndex As Long, degree As Long, j As Long, first As Long, second As Long, coefficient As Double
     For j = 1 To STRESS_COMPONENTS
@@ -472,7 +474,7 @@ Friend Sub PointStrain(ByVal point As Long, ByRef field() As Double, ByRef strai
 End Sub
 
 ' Возвращает оператор максимального приращения деформации по трём станциям.
-' Для точки идут εxx, εyy, γxy, затем пары −/+ для εzz, γxz и γyz.
+' Для точки идут ?xx, ?yy, ?xy, затем пары ?/+ для ?zz, ?xz и ?yz.
 ' Центральные значения трёх пар лежат между крайними; связи и lambda не входят в деформации.
 Friend Sub CopySpatialStrainCoefficients(ByVal axialHalfStep As Double, ByRef coefficients() As Double)
     Const ROWS_PER_POINT As Long = 9
@@ -529,7 +531,7 @@ Friend Sub KinematicsAt(ByVal x As Double, ByVal y As Double, ByRef field() As D
         ByRef strain() As Double, ByRef warping As Double)
     Dim indices(1 To SHAPE_COUNT) As Long, values(1 To SHAPE_COUNT) As Double
     Dim dx(1 To SHAPE_COUNT) As Double, dy(1 To SHAPE_COUNT) As Double
-    x = x - mQuadrature.Frame.OriginX: y = y - mQuadrature.Frame.OriginY
+    x = x - mQuadrature.frame.originX: y = y - mQuadrature.frame.originY
     mQuadrature.EvaluateShape x, y, indices, values, dx, dy
     strain(1) = 0#: strain(2) = 0#: strain(4) = 0#: warping = 0#
     strain(3) = field(1) + (field(2) * y + field(3) * x) / mLength
@@ -556,7 +558,7 @@ End Sub
 Friend Sub GeneralizedDeformation(ByRef field() As Double, ByRef epsilon0 As Double, ByRef kappaX As Double, _
         ByRef kappaY As Double, ByRef twist As Double)
     kappaX = field(2) / mLength: kappaY = field(3) / mLength: twist = field(4) / mLength
-    epsilon0 = mQuadrature.Frame.OriginalStrain(field(1), kappaX, kappaY)
+    epsilon0 = mQuadrature.frame.OriginalStrain(field(1), kappaX, kappaY)
 End Sub
 
 ' Возвращает класс материала конкретного продольного или поперечного стержня.
@@ -565,7 +567,7 @@ Friend Property Get SteelClassAt(ByVal point As Long) As String
 End Property
 
 ' Возвращает проекцию деформации на ось стержня. Точка находится после бетона.
-Friend Sub SteelProjection(ByVal point As Long, ByRef direction() As Double)
+Friend Sub steelProjection(ByVal point As Long, ByRef direction() As Double)
     Dim j As Long
     For j = 1 To STRESS_COMPONENTS
         direction(j) = mSteelDirection(j, point)
@@ -604,7 +606,7 @@ Friend Function TryWarpGaugeCorrection(ByRef residual() As Double, ByVal toleran
     Exit Function
 
 Unavailable:
-    If Err.Number <> 6 And Err.Number <> 11 Then Err.Raise Err.Number, Err.Source, Err.Description
+    If Err.number <> 6 And Err.number <> 11 Then Err.Raise Err.number, Err.source, Err.description
 End Function
 
 ' Готовит буфер нелинейных уравнений и добавляет четыре точных ограничения.
@@ -665,8 +667,7 @@ Friend Sub AddSpatialPointEquilibrium(ByVal point As Long, ByRef stress() As Dou
     Next j
     AccumulatePointEquilibrium point, stress, weightedGradient, residual, resultants
     If Not assembleMatrix Then Exit Sub
-    AddPointTangent point, centerTangent, linearized, includeGradientColumns:=False
-    AddPointGradientTangent point, strainTangent, linearized
+    AddSpatialCenterGradientTangent point, centerTangent, strainTangent, linearized
     AddPointGradientTangent point, slopeTangent, linearized, useGradientDofs:=True
 End Sub
 
@@ -744,7 +745,7 @@ Friend Sub AddPointGradientTangent(ByVal point As Long, ByRef stressGradientDeri
     Next a
 End Sub
 
-' Добавляет блок Bᵀ D B для напряжений центральной точки. При локальном
+' Добавляет блок B? D B для напряжений центральной точки. При локальном
 ' описании градиента Dg также заполняет производную этого члена по уклонам.
 Private Sub AddPointTangent(ByVal point As Long, ByRef tangent() As Double, ByRef linearized() As Double, _
         Optional ByVal includeGradientColumns As Boolean = True)
@@ -813,9 +814,9 @@ Private Sub AccumulateResultants(ByVal point As Long, ByRef stress() As Double, 
     area = mArea * mWeight(point)
     momentWeight = area * mLength
     resultants(1) = resultants(1) + area * stress(3)
-    resultants(2) = resultants(2) + momentWeight * stress(3) * mY(point)
-    resultants(3) = resultants(3) + momentWeight * stress(3) * mX(point)
-    resultants(4) = resultants(4) + momentWeight * (mX(point) * stress(6) - mY(point) * stress(5))
+    resultants(2) = resultants(2) + momentWeight * stress(3) * my(point)
+    resultants(3) = resultants(3) + momentWeight * stress(3) * mx(point)
+    resultants(4) = resultants(4) + momentWeight * (mx(point) * stress(6) - my(point) * stress(5))
     resultants(5) = resultants(5) + area * stress(5)
     resultants(6) = resultants(6) + area * stress(6)
 End Sub
@@ -825,7 +826,7 @@ Private Function ResultantsVerified(ByRef recovered() As Double, ByVal n As Doub
         ByVal my As Double, ByVal torque As Double, ByVal qx As Double, ByVal qy As Double) As Boolean
     Dim forceScale As Double, momentScale As Double
     forceScale = Abs(n) + Abs(qx) + Abs(qy) + (Abs(mx) + Abs(my) + Abs(torque)) / mLength
-    forceScale = 1E-8 * forceScale + 1E-7
+    forceScale = 0.00000001 * forceScale + 0.0000001
     momentScale = forceScale * mLength
     ResultantsVerified = Abs(recovered(1) - n) <= forceScale And Abs(recovered(2) - mx) <= momentScale And _
         Abs(recovered(3) - my) <= momentScale And Abs(recovered(4) - torque) <= momentScale And _
@@ -861,13 +862,13 @@ Friend Sub CopyResultantResidualProjection(ByRef projection() As Double)
         projection(warp, 5) = projection(warp, 5) - centerX
         projection(warp, 6) = projection(warp, 6) - centerY
     Next warp
-    projection(mGradientBase + 3, 5) = 1# ' Градиент My добавляет заданное Qx и компенсирует производную σzz.
+    projection(mGradientBase + 3, 5) = 1# ' Градиент My добавляет заданное Qx и компенсирует производную sigmazz.
     projection(mGradientBase + 2, 6) = 1# ' Для Qy используется градиент Mx.
     projection(mGradientBase + 1, 5) = -centerX ' Учитываем перенос линейного поля от начала к центру квадратуры.
     projection(mGradientBase + 1, 6) = -centerY
 End Sub
 
-' Возвращает площадь квадратуры бетона, мм², и характерное плечо, мм,
+' Возвращает площадь квадратуры бетона, мм?, и характерное плечо, мм,
 ' приводящие силовые и моментные невязки к одному масштабу МПа.
 Friend Sub CopyResultantResidualScales(ByRef area As Double, ByRef lengthScale As Double)
     area = mArea
@@ -911,7 +912,8 @@ End Function
 
 ' Возвращает линейный оператор продольной деформации стержня по координатам поля.
 ' Кинематические множители связей не входят в проекцию.
-Friend Sub CopySteelStrainProjection(ByVal point As Long, ByRef projection() As Double)
+Friend Sub CopySteelStrainProjection(ByVal point As Long, ByRef projection() As Double, _
+        Optional ByVal axialPosition As Double = 0#)
     ReDim projection(1 To mGaugeBase)
     Dim localIndex As Long, degree As Long
     For localIndex = 1 To LOCAL_DOF
@@ -922,4 +924,226 @@ Friend Sub CopySteelStrainProjection(ByVal point As Long, ByRef projection() As 
                 mSteelDirection(mSecondComponent(localIndex), point) * mOperators(2, localIndex, point)
         End If
     Next localIndex
+    projection(mGradientBase + 1) = projection(mGradientBase + 1) + axialPosition * mSteelDirection(3, point)
+    projection(mGradientBase + 2) = projection(mGradientBase + 2) + axialPosition * my(point) * mSteelDirection(3, point)
+    projection(mGradientBase + 3) = projection(mGradientBase + 3) + axialPosition * mx(point) * mSteelDirection(3, point)
+    projection(mGradientBase + 4) = projection(mGradientBase + 4) + axialPosition * _
+        (-my(point) * mSteelDirection(5, point) + mx(point) * mSteelDirection(6, point)) ' Та же продольная производная, что у AxialGradientAtPoint.
 End Sub
+
+
+
+
+
+
+
+
+' Добавляет только геометрические связи одной бетонной точки; используется основной и контрольной квадратурой.
+Private Sub AddPointGauges(ByVal point As Long)
+    Dim a As Long, degree As Long, axis As Long, shapeValue As Double
+    For a = PLANE_DOF + 1 To UBound(mSectionDof, 1)
+        degree = mSectionDof(a, point)
+        If degree > 0 Then
+            axis = (a - PLANE_DOF - 1) Mod 3 + 1
+            shapeValue = mShape((a - PLANE_DOF - 1) \ 3 + 1, point) * mWeight(point)
+            AddGauge degree, mGaugeBase + axis, shapeValue
+            If axis = 1 Then AddGauge degree, mGaugeBase + 4, -my(point) * shapeValue
+            If axis = 2 Then AddGauge degree, mGaugeBase + 4, mx(point) * shapeValue
+        End If
+    Next a
+End Sub
+
+' Создаёт численную проекцию заданных бетонных точек для контроля интегрирования.
+' Сохраняет начало, площадь нормирования и все активные функции исходного базиса; не решает новое НДС.
+Friend Function CreateIntegrationProbe(ByRef coordinates() As Double) As CCoupledElasticState
+    Dim prepared As New CCoupledElasticState
+    prepared.InitializeIntegrationProbe mQuadrature, mArea, mLength, mSupport, mDof, mGradientBase, mGaugeBase, mReferenceModulus, coordinates
+    Set CreateIntegrationProbe = prepared
+End Function
+
+' Отличает контрольную проекцию с выделенными материальными историями от подготовленного решателя.
+Friend Property Get IsIntegrationProbe() As Boolean
+    IsIntegrationProbe = mIntegrationProbe
+End Property
+
+' Готовит локальные операторы без поиска опор, изменения базиса и факторизации матрицы.
+' Координаты заданы в мм WCS, веса в мм2; непригодная точка требует исправления плана квадратуры.
+Friend Sub InitializeIntegrationProbe(ByVal sourceQuadrature As CCoupledSectionQuadrature, ByVal sourceArea As Double, _
+        ByVal sourceLength As Double, ByRef sourceSupport() As Long, ByVal sourceDof As Long, _
+        ByVal sourceGradientBase As Long, ByVal sourceGaugeBase As Long, ByVal sourceModulus As Double, ByRef coordinates() As Double)
+    If Not mQuadrature Is Nothing Then Err.Raise 5, "CCoupledElasticState", "Контрольная проекция подготавливается в новом экземпляре операторов."
+    If LBound(coordinates, 1) <> 1 Or LBound(coordinates, 2) <> 1 Or UBound(coordinates, 2) <> 3 Then _
+        Err.Raise 5, "CCoupledElasticState", "Передайте координаты X/Y и площадь каждой точки интегрирования."
+    Dim count As Long: count = UBound(coordinates, 1)
+    If count < 1 Or sourceArea <= 0# Then Err.Raise 5, "CCoupledElasticState", "Для контрольных точек подготовьте исходный базис сечения."
+    Set mMeta = New CResultMeta: Set mQuadrature = sourceQuadrature
+    mIntegrationProbe = True: mReferenceModulus = sourceModulus
+    mArea = sourceArea: mLength = sourceLength: mSupport = sourceSupport
+    mDof = sourceDof: mGradientBase = sourceGradientBase: mGaugeBase = sourceGaugeBase
+    mPointCount = count: mConcreteCount = count
+    ReDim mx(1 To count): ReDim my(1 To count): ReDim mWeight(1 To count)
+    ReDim mShape(1 To SHAPE_COUNT, 1 To count)
+    Dim indices() As Long, dx() As Double, dy() As Double
+    ReDim indices(1 To SHAPE_COUNT, 1 To count): ReDim dx(1 To SHAPE_COUNT, 1 To count): ReDim dy(1 To SHAPE_COUNT, 1 To count)
+    Dim point As Long, k As Long, component As Long, x As Double, y As Double
+    Dim localIndex(1 To SHAPE_COUNT) As Long, shape(1 To SHAPE_COUNT) As Double
+    Dim localX(1 To SHAPE_COUNT) As Double, localY(1 To SHAPE_COUNT) As Double
+    Dim query As New CSectionGeometryQuery
+    For point = 1 To count
+        For component = 1 To 3: RequireFiniteProbeValue coordinates(point, component): Next component
+        x = coordinates(point, 1): y = coordinates(point, 2)
+        If coordinates(point, 3) < 0# Then Err.Raise 5, "CCoupledElasticState", "Площадь контрольной точки не может быть отрицательной."
+        If Not query.ContainsPoint(mQuadrature.region, x, y) Then _
+            Err.Raise 5, "CCoupledElasticState", "Контрольная точка " & CStr(point) & " находится вне бетонной области. Проверьте контуры и отверстия."
+        mx(point) = x - mQuadrature.frame.originX: my(point) = y - mQuadrature.frame.originY
+        mWeight(point) = coordinates(point, 3)
+        mQuadrature.EvaluateShape mx(point), my(point), localIndex, shape, localX, localY
+        For k = 1 To SHAPE_COUNT
+            If mSupport(localIndex(k)) = 0 Then
+                If shape(k) <> 0# Or localX(k) <> 0# Or localY(k) <> 0# Then _
+                    Err.Raise 5, "CCoupledElasticState", "Уточнение требует новых функций базиса. Повторите подготовку сечения и расчёт из ненагруженного состояния."
+            End If
+            indices(k, point) = localIndex(k): mShape(k, point) = shape(k)
+            dx(k, point) = localX(k): dy(k, point) = localY(k)
+        Next k
+    Next point
+    BuildPointOperators indices, dx, dy
+    ReDim mMatrix(1 To mDof, 1 To mDof)
+    For point = 1 To count: AddPointGauges point: Next point
+End Sub
+
+' Приводит интегралы уравнений и шесть усилий к МПа с исходными площадью, плечом и модулем.
+' Множители четырёх геометрических связей используют тот же масштаб E, что контроль основного решателя.
+Friend Sub CopyNormalizedIntegrationValues(ByRef equations() As Double, ByRef resultants() As Double, ByRef values() As Double)
+    If Not mIntegrationProbe Then Err.Raise 5, "CCoupledElasticState", "Нормирование интегранта требует подготовленной контрольной проекции."
+    If LBound(equations) <> 1 Or UBound(equations) <> mDof Or LBound(resultants) <> 1 Or UBound(resultants) <> 6 Then _
+        Err.Raise 5, "CCoupledElasticState", "Размер интегралов не совпадает с подготовленным базисом."
+    ReDim values(1 To mDof + 6)
+    Dim row As Long, normalizingScale As Double
+    For row = 1 To mDof
+        values(row) = equations(row)
+        If row > mGaugeBase Then values(row) = values(row) * mReferenceModulus
+    Next row
+    For row = 1 To 6
+        normalizingScale = mArea
+        If row >= 2 And row <= 4 Then normalizingScale = normalizingScale * mLength
+        values(mDof + row) = resultants(row) / normalizingScale
+    Next row
+End Sub
+
+' Отсекает неконечные значения до подготовки геометрических операторов.
+Private Sub RequireFiniteProbeValue(ByVal value As Double)
+    Dim zero As Double
+    If value <> value Then Err.Raise 5, "CCoupledElasticState", "Контрольная квадратура содержит неопределённое значение."
+    zero = value - value
+    If zero <> 0# Then Err.Raise 5, "CCoupledElasticState", "Контрольная квадратура содержит неконечное значение."
+End Sub
+
+
+
+' Возвращает исходное разбиение габарита по узлам сплайнов для автоматического контроля квадратуры.
+Friend Sub CopyIntegrationCells(ByRef bounds() As Double)
+    If mQuadrature Is Nothing Then Err.Raise 5, "CCoupledElasticState", "Подготовьте базис связанного расчёта."
+    mQuadrature.CopyIntegrationCells bounds
+End Sub
+
+' Создаёт отдельные точки материала на части сечения без изменения исходной сетки и активных неизвестных.
+' Пустое пересечение с бетоном возвращает Nothing; веса и контуры готовит общий построитель конечной квадратуры.
+Friend Function CreateCellIntegrationProbe(ByVal minX As Double, ByVal minY As Double, ByVal maxX As Double, ByVal maxY As Double, _
+        ByVal orderX As Long, ByVal orderY As Long) As CCoupledElasticState
+    If mQuadrature Is Nothing Then Err.Raise 5, "CCoupledElasticState", "Подготовьте базис связанного расчёта."
+    Dim coordinates() As Double, count As Long
+    mQuadrature.PrepareIntegrationCell minX, minY, maxX, maxY, orderX, orderY, coordinates, count
+    If count = 0 Then Exit Function
+    Set CreateCellIntegrationProbe = CreateIntegrationProbe(coordinates)
+End Function
+
+
+
+' Возвращает точные координаты поля: численный масштаб, узловые интервалы и отображение всех опор.
+' Число и веса точек, включая их суммарную площадь нормирования уравнений, в сигнатуру координат не входят.
+Friend Sub CopyFieldCoordinateSignature(ByRef signature() As Double)
+    Dim bounds() As Double, cell As Long, component As Long, node As Long, index As Long
+    mQuadrature.CopyIntegrationCells bounds
+    ReDim signature(1 To 10 + 4 * UBound(bounds, 1) + UBound(mSupport))
+    signature(1) = mDof: signature(2) = mGradientBase: signature(3) = mGaugeBase
+    signature(4) = PLANE_DOF: signature(5) = mLength
+    signature(6) = mQuadrature.frame.originX: signature(7) = mQuadrature.frame.originY
+    signature(8) = mReferenceModulus: signature(9) = UBound(mSupport): signature(10) = UBound(bounds, 1)
+    index = 10
+    For cell = 1 To UBound(bounds, 1)
+        For component = 1 To 4
+            index = index + 1: signature(index) = bounds(cell, component)
+        Next component
+    Next cell
+    For node = 1 To UBound(mSupport)
+        index = index + 1: signature(index) = mSupport(node)
+    Next node
+End Sub
+
+
+' Собирает центральный вклад и производную продольного градиента одним проходом локальных строк.
+' Ненулевые локальные степени имеют разные глобальные индексы. В каждой ячейке сохраняется порядок: центральное приращение, затем градиентное.
+' Производная по четырём продольным уклонам добавляется вызывающим прежним отдельным проходом.
+Private Sub AddSpatialCenterGradientTangent(ByVal point As Long, ByRef centerTangent() As Double, _
+        ByRef strainTangent() As Double, ByRef linearized() As Double)
+    Dim center(1 To STRESS_COMPONENTS, 1 To LOCAL_DOF) As Double
+    Dim gradient(1 To STRESS_COMPONENTS, 1 To LOCAL_DOF) As Double
+    WeightTangentColumns point, centerTangent, center
+    WeightTangentColumns point, strainTangent, gradient
+    Dim a As Long, b As Long, row As Long, col As Long, gradientRow As Long, first As Long, second As Long, traction As Long
+    Dim coeffFirst As Double, coeffSecond As Double, shapeValue As Double, value As Double
+    For a = 1 To LOCAL_DOF
+        row = mSectionDof(a, point)
+        If row > 0 Then
+            first = mFirstComponent(a): second = mSecondComponent(a)
+            coeffFirst = mOperators(1, a, point): coeffSecond = mOperators(2, a, point)
+            If a <= PLANE_DOF Then
+                gradientRow = mGradientBase + a
+                For b = 1 To LOCAL_DOF
+                    col = mSectionDof(b, point)
+                    If col > 0 Then
+                        value = coeffFirst * center(first, b) + coeffSecond * center(second, b)
+                        linearized(col, row) = linearized(col, row) + value
+                        value = coeffFirst * gradient(first, b) + coeffSecond * gradient(second, b)
+                        linearized(col, gradientRow) = linearized(col, gradientRow) + value
+                    End If
+                Next b
+            Else
+                traction = TractionComponent(a)
+                shapeValue = mShape((a - PLANE_DOF - 1) \ 3 + 1, point)
+                For b = 1 To LOCAL_DOF
+                    col = mSectionDof(b, point)
+                    If col > 0 Then
+                        value = coeffFirst * center(first, b) + coeffSecond * center(second, b)
+                        linearized(col, row) = linearized(col, row) + value
+                        linearized(col, row) = linearized(col, row) - shapeValue * gradient(traction, b)
+                    End If
+                Next b
+            End If
+        End If
+    Next a
+End Sub
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Проверяет взаимнооднозначность положительных индексов локальных степеней и отделение их от строк продольных уклонов.
+Friend Function TestLocalDegreesUnique() As Boolean
+    If mPointCount < 1 Then Exit Function
+    Dim point As Long, first As Long, second As Long, degree As Long
+    For point = 1 To mPointCount
+        For first = 1 To LOCAL_DOF
+            degree = mSectionDof(first, point)
+            If degree < 0 Or degree > mGradientBase Then Exit Function
+            If degree > 0 Then
+                For second = 1 To first - 1
+                    If degree = mSectionDof(second, point) Then Exit Function
+                Next second
+            End If
+        Next first
+    Next point
+    TestLocalDegreesUnique = True
+End Function
+
+
+
+
