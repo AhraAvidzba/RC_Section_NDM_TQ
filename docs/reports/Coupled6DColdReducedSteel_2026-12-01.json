@@ -1,0 +1,224 @@
+{
+  "workbook_sha256": "A76A10FAC996BB1DC0B54B47391BD451E87EF751D5925CE4DD976B78910B9F99",
+  "identical_inputs": {
+    "BoundaryPointTarget.bin": "4EA17A26EC94ACAADF3D92F4B12493432DD3ABF35680341A90BCB933A458C7FC",
+    "CapacityLoad.bin": "B6B314AF86F4D9FA127718D6A830EB6FED55BCA90781EBE8E5F9144672AAC36D",
+    "CapacityRelativeTolerance.bin": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+    "CapacitySettings.bin": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+    "CaptureArcProbe.flag": "85A39AB345D672FF8CA9B9C6876F3ADCACF45EE7C1E2DBD2408FD338BD55E07E",
+    "CaptureDetails.flag": "D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF",
+    "CapturePeakProbe.flag": "85A39AB345D672FF8CA9B9C6876F3ADCACF45EE7C1E2DBD2408FD338BD55E07E",
+    "CaptureProgress.flag": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+    "DiagnosticQuadrature.bin": "62DB235A66EE4B7E539A316DC49E1F7D668FF00400DCFD3D91631DE482C38AC1",
+    "LimitStopPolicy.bin": "5E795FBA63A2997272209DB8995AE9BCB6AB6EC8EA872ACE31DE6E43D88AA6D3",
+    "MaterialContract.json": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+    "PhysicalLimits.bin": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+    "SteelContract.json": "87F37C3031DBA9B9826FAEEB13C97571B1293F8C4A3BC1BE37F322AB35410EF9"
+  },
+  "accepted": 24,
+  "same_lambda_prefix": 24,
+  "capacity": {
+    "elapsed": 73.14453125,
+    "has_ultimate": 0.0,
+    "lambda_capacity": 0.0,
+    "has_steel_limit": 0.0,
+    "coupled_limit_lambda": 0.0,
+    "peak_lambda": 0.0,
+    "peak_accuracy": 0.0,
+    "has_lower_bound": 1.0,
+    "lower_bound": 3.5125798522071254,
+    "Mx_ultimate": 0.0
+  },
+  "timing": {
+    "macro_s": 73.1875,
+    "analysis_s": 0.015625,
+    "operator_export_s": 0.80859375,
+    "SolveCapacity_s": 72.1953125,
+    "output_s": 0.140625,
+    "section_points": 309.0,
+    "concrete_points": 289.0,
+    "degrees": 60.0
+  },
+  "last_lambda": 2.2978886539688457,
+  "status": "Status=NumFail; LimitState=NumFail на нисходящей ветви: предел деформаций не достигнут.; Method=CoupledContinuation",
+  "result_comment": "Comment=NumFail на нисходящей ветви: предел деформаций не достигнут.",
+  "milestones": {
+    "R08": {
+      "first_peak_verified_s": 59.42578125,
+      "first_descending_lambda_le_1.5": {
+        "approx_seconds": 234.59014015000002,
+        "lambda_value": 1.4553218623789572,
+        "state": 37
+      }
+    },
+    "R09": {
+      "first_peak_verified_s": 60.0625
+    }
+  },
+  "independent_postpeak": [
+    {
+      "state": 18,
+      "probe": 29,
+      "load_factor": 3.1986164052482415,
+      "actual_forces": [
+        -1599308.2026256565,
+        -159930820.26243204,
+        47979246.07895,
+        15993082.026153933,
+        319861.6405199731,
+        -255889.31241781605
+      ],
+      "errors_MPa": [
+        3.204824330286897e-09,
+        4.0657581468206416e-16,
+        3.234017640352251e-11,
+        2.439454888092385e-15
+      ],
+      "steel_use": 0.0657042912039847,
+      "concrete_use": 0.4353364057369415,
+      "step": 3.6165152770612e-05
+    },
+    {
+      "state": 19,
+      "probe": 30,
+      "load_factor": 3.043126317379682,
+      "actual_forces": [
+        -1521563.1587727945,
+        -152156315.86442757,
+        45646894.761126995,
+        15215631.574921565,
+        304312.63158197084,
+        -243450.10537613687
+      ],
+      "errors_MPa": [
+        1.8630067807320688e-09,
+        1.0164395367051604e-15,
+        1.0399823077023035e-09,
+        4.065758146820642e-15
+      ],
+      "steel_use": 0.06349375659366913,
+      "concrete_use": 0.4353364057369415,
+      "step": 5.07038924513202e-05
+    },
+    {
+      "state": 20,
+      "probe": 31,
+      "load_factor": 2.8641315257273154,
+      "actual_forces": [
+        -1432065.762694223,
+        -143206576.30532235,
+        42961972.89392937,
+        14320657.668926992,
+        286413.15281868994,
+        -229130.52198743742
+      ],
+      "errors_MPa": [
+        2.0651120674619605e-09,
+        9.147955830346444e-16,
+        1.6397226136177787e-09,
+        0.0
+      ],
+      "steel_use": 0.06088298973827258,
+      "concrete_use": 0.4353364057369415,
+      "step": 6.96940977104885e-05
+    },
+    {
+      "state": 21,
+      "probe": 32,
+      "load_factor": 2.6708539875703203,
+      "actual_forces": [
+        -1335426.9937837315,
+        -133542699.37872915,
+        40062809.81368583,
+        13354269.937982257,
+        267085.3987578992,
+        -213668.3190055422
+      ],
+      "errors_MPa": [
+        2.442862658252193e-09,
+        1.0164395367051604e-15,
+        9.524325529734299e-12,
+        8.131516293641283e-16
+      ],
+      "steel_use": 0.058005150893862205,
+      "concrete_use": 0.4353364057369415,
+      "step": 9.59014859231685e-05
+    },
+    {
+      "state": 22,
+      "probe": 33,
+      "load_factor": 2.5114802444995243,
+      "actual_forces": [
+        -1255740.1219853447,
+        -125574012.21139966,
+        37672203.69015791,
+        12557401.262172215,
+        251148.0249594166,
+        -200918.41988561925
+      ],
+      "errors_MPa": [
+        4.2730184408174e-09,
+        1.5246593050577406e-15,
+        3.396427685705326e-09,
+        3.2526065174565133e-15
+      ],
+      "steel_use": 0.05567083817026172,
+      "concrete_use": 0.4353364057369415,
+      "step": 0.000130355723970755
+    },
+    {
+      "state": 23,
+      "probe": 34,
+      "load_factor": 2.382735516270947,
+      "actual_forces": [
+        -1191367.7581439293,
+        -119136775.8117566,
+        35741032.745367594,
+        11913677.578815788,
+        238273.55161180283,
+        -190618.84130536474
+      ],
+      "errors_MPa": [
+        7.157954846070144e-09,
+        7.115076756936123e-16,
+        1.0194586745152877e-10,
+        1.6263032587282567e-14
+      ],
+      "steel_use": 0.05390083401600648,
+      "concrete_use": 0.4353364057369415,
+      "step": 0.000177904026021994
+    },
+    {
+      "state": 24,
+      "probe": 35,
+      "load_factor": 2.2978886539688457,
+      "actual_forces": [
+        -1148944.3269818537,
+        -114894432.69851997,
+        34468329.809950925,
+        11489443.27098802,
+        229788.8653988373,
+        -183831.09231375396
+      ],
+      "errors_MPa": [
+        5.197104105305727e-10,
+        1.6263032587282567e-15,
+        2.906051862606575e-11,
+        1.6263032587282567e-14
+      ],
+      "steel_use": 0.058712678883611695,
+      "concrete_use": 0.4353364057369415,
+      "step": 0.00010638405137572
+    }
+  ],
+  "accepted_partial_steps": [
+    {
+      "state": 24,
+      "fraction": 0.5,
+      "actual_step": 0.00010638405137572
+    }
+  ],
+  "archive_sha256": "B1EDABCF1D8301458EA1EB566F03981A3B51ECBEDE899FACE8D1757F6C2867CF",
+  "steel_control_states": [],
+  "solver_stop_detail": "Subscript out of range"
+}

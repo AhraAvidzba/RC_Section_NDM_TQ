@@ -25,7 +25,7 @@ write=lambda p,d:p.write_text(json.dumps(d,ensure_ascii=False,indent=2)+'\n',enc
 common=run_path(str(here/'Test-CoupledSpatialContinuation.py'))
 
 
-def install_projected_solver(snippet, use_tangent=False, test_half_step=False):
+def install_projected_solver(snippet, use_tangent=False, test_half_step=False, steel_control=False, reduced_steel=False):
     """Добавляет резерв на фиксированной истории только в опытную сборку R04 и выше."""
     signature='Optional ByVal guideOnly As Boolean = False) As Boolean'
     assert snippet.count(signature)==1
@@ -69,7 +69,73 @@ def install_projected_solver(snippet, use_tangent=False, test_half_step=False):
         End If
     End If\n'''+anchor)
         bridge+='\n'+(here/'NativeProjectedTangentSeed.vba').read_text('utf-8')
+    if steel_control:
+        snippet=snippet.replace('Optional ByRef reached As Double = 0#) As Boolean',
+                                'Optional ByRef reached As Double = 0#, Optional ByVal quickSteel As Boolean = False) As Boolean')
+        anchor='    If Not guideOnly Then\n        If GuidedRoot(equations, initial, found, 0.00000002, 65, log, ordinaryCalls) Then'
+        assert snippet.count(anchor)==1
+        snippet=snippet.replace(anchor,'''    Dim initialCalls As Long: initialCalls = 65
+    If quickSteel Then initialCalls = 32
+    If Not guideOnly Then
+        If GuidedRoot(equations, initial, found, 0.00000002, initialCalls, log, ordinaryCalls) Then''')
+        snippet=snippet.replace('    If WallTimeExpired Then GoTo Clean','    If quickSteel Or WallTimeExpired Then GoTo Clean',1)
+        snippet+='\n'+(here/'NativePostpeakSteelControl.vba').read_text('utf-8')
+    if reduced_steel:
+        anchor='If GuidedRoot(equations, initial, found, 0.00000002, initialCalls, log, ordinaryCalls) Then'
+        assert snippet.count(anchor)==1
+        snippet=snippet.replace(anchor,'''Dim strictRoot As Boolean
+        If quickSteel Then
+            strictRoot = TryReducedSteelRoot(equations, initial, initialCalls, found, log, ordinaryCalls)
+        Else
+            strictRoot = GuidedRoot(equations, initial, found, 0.00000002, initialCalls, log, ordinaryCalls)
+        End If
+        If strictRoot Then''')
+        snippet+='\n'+(here/'NativeReducedSteelRoot.vba').read_text('utf-8')
     return snippet+'\n'+bridge
+
+
+def install_postpeak_steel(controller):
+    """Сохраняет выбранную проекцию при локализации, оставляя длину шага и контроль ориентации в метрике поля."""
+    updates=[
+        ('    Set mCurrentFields = fields: Set mTrace = trace: Set mLimitTrace = Nothing\n    a = fields(fields.Count - 1)',
+         '''    Dim bar As Long, barStation As Long, steelHalf As Boolean, skipSteel As Boolean, controlled As Boolean
+    Dim fixedRow() As Double, fixedCoordinate As Double, fixedBar As Long, fixedStation As Long
+    Set mCurrentFields = fields: Set mTrace = trace: Set mLimitTrace = Nothing
+    a = fields(fields.Count - 1)'''),
+        ('        ds = stepSize: target = value + ds: seed = b',
+         '''        bar = 0: barStation = 0: controlled = False
+        If haveHigh Then
+            row = fixedRow: value = fixedCoordinate: bar = fixedBar: barStation = fixedStation
+        ElseIf Not skipSteel Then
+            controlled = mSolver.SelectPostpeakSteelControl(fields, tensorSpacing, row, value, bar, barStation)
+        End If
+        ds = stepSize
+        If controlled And steelHalf Then ds = 0.5 * stepSize
+        target = value + ds: seed = b'''),
+        ('fields, oldFactor, fa, Not haveHigh, reached)','fields, oldFactor, fa, Not haveHigh, reached, controlled)'),
+        ('        mProbeDetails = "Число принятых полей " & fields.Count',
+         '''        If bar > 0 Then log = "bar=" & bar & ",station=" & barStation & " " & log
+        mProbeDetails = "Число принятых полей " & fields.Count'''),
+        ('            stepSize = ds * 0.5\n            If stepSize < tensorSpacing / 64# Then Exit Do',
+         '''            If controlled Then
+                If steelHalf Then skipSteel = True
+                steelHalf = Not steelHalf
+            Else
+                stepSize = ds * 0.5
+                If stepSize < tensorSpacing / 64# Then Exit Do
+            End If'''),
+        ('                Dim uncertainty As Double\n                If Not mSolver.TrialLambdaUncertainty',
+         '''                If Not haveHigh Then
+                    fixedRow = row: fixedCoordinate = value: fixedBar = bar: fixedStation = barStation
+                End If
+                Dim uncertainty As Double
+                If Not mSolver.TrialLambdaUncertainty'''),
+        ('                a = b: b = x: fa = fb: fb = lambda',
+         '                steelHalf = False: skipSteel = False\n                a = b: b = x: fa = fb: fb = lambda')]
+    for anchor,replacement in updates:
+        assert controller.count(anchor)==1,anchor
+        controller=controller.replace(anchor,replacement)
+    return controller
 
 
 def install_projected_call(body, diagnostic, allow_partial=False):
@@ -138,7 +204,8 @@ def staged(lab):
         snippet=snippet.replace('usedGuide = True: guide = accepted','usedGuide = True\n    guide = accepted')
         snippet=run_path(str(here/'Test-NativeResidualGuideArc.py'))['install'](snippet)
     if int(lab.name[-2:])>=4:
-        snippet=install_projected_solver(snippet,use_tangent=int(lab.name[-2:])>=5,test_half_step=int(lab.name[-2:])>=7)
+        revision=int(lab.name[-2:])
+        snippet=install_projected_solver(snippet,use_tangent=revision>=5,test_half_step=revision>=7,steel_control=revision>=8,reduced_steel=revision>=9)
     raw+='\n'+snippet
     (lab/'src'/f'{name}.cls').write_text(raw,encoding='utf-8-sig')
     fn=test[test.index('Public Function TestRunExactArcTask'):test.index('    Dim initial As Variant, revision As Long, started As Double')]
@@ -177,6 +244,8 @@ def staged(lab):
     control+='\n'+(here/'NativeGuidedBranchController.vba').read_text('utf-8')
     if int(lab.name[-2:])>=4:
         control=install_projected_call(control,False,allow_partial=int(lab.name[-2:])>=6)
+    if int(lab.name[-2:])>=8:
+        control=install_postpeak_steel(control)
     (lab/'src'/f'{controller}.cls').write_text(control,encoding='utf-8-sig')
     parent={'WorkbookSHA256':sha(before)}
     write(lab/'ParentCodeUpdate.json',parent)
@@ -185,6 +254,10 @@ def staged(lab):
     g='$protected=@{}; foreach($p in @(Get-Process Excel -ErrorAction SilentlyContinue)){$protected[$p.Id]=$p.StartTime.ToUniversalTime().Ticks}\n'+g
     (lab/'Guard-IsolatedOffice.ps1').write_text(g,encoding='utf-8-sig')
     modules=[controller,name,testname]
+    if int(lab.name[-2:])>=9:
+        affine='CAffineControlEquations'
+        shutil.copyfile(here/(affine+'.cls'),lab/'src'/(affine+'.cls'))
+        modules.append(affine)
     if int(lab.name[-2:])>=6:
         section='CCoupledSectionAnalysis'
         analysis=(repo/'src/Solver'/f'{section}.cls').read_text('utf-8-sig')

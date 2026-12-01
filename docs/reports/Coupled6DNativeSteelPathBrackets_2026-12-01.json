@@ -1,0 +1,89 @@
+{
+  "cold_fields": 50,
+  "independent_tail": true,
+  "history_sha256": "5AEFF8F9002C636F581BDBE6167820A7BF5AD1AB063F158709E80B2394C95116",
+  "workbook_sha256": "A76A10FAC996BB1DC0B54B47391BD451E87EF751D5925CE4DD976B78910B9F99",
+  "paths": {
+    "6": {
+      "replayed_new_fields": 21,
+      "history": 71,
+      "reference_panel": "Coupled6DCold50SteelControlReducedPath06_2026-12-01.json",
+      "maximum_replayed_residual_MPa": 1.9877294255010725e-11,
+      "endpoints": {
+        "Lower": {
+          "lambda_value": 0.8984286088963944,
+          "independent_lambda": 0.8984286064310295,
+          "strain": 0.01998,
+          "steel_point": 5,
+          "station": -1,
+          "concrete_use": 0.44689812065100054,
+          "steel_use": 0.999,
+          "maximum_residual_MPa": 6.921643730395388e-09,
+          "seconds": 2.92578125,
+          "linearized_lambda_uncertainty": 9.264177982329636e-05,
+          "adjoint_backward_error": 4.868875265528469e-15,
+          "independent_lambda_difference": 2.465364912218604e-09
+        },
+        "Upper": {
+          "lambda_value": 0.8985221667765381,
+          "independent_lambda": 0.8985221637571358,
+          "strain": 0.020020000000000003,
+          "steel_point": 5,
+          "station": -1,
+          "concrete_use": 0.4473728093400787,
+          "steel_use": 1.0010000000000001,
+          "maximum_residual_MPa": 8.639364716678255e-09,
+          "seconds": 3.4140625,
+          "linearized_lambda_uncertainty": 9.274921056482866e-05,
+          "adjoint_backward_error": 1.7977363598778742e-15,
+          "independent_lambda_difference": 3.0194022837548573e-09
+        }
+      },
+      "lambda_interval": 9.355788014364652e-05,
+      "interval_with_linearized_errors": 0.00027894887053177156,
+      "permitted_interval": 0.017970443335530762,
+      "resolved_within_load_tolerance": true
+    },
+    "3": {
+      "replayed_new_fields": 38,
+      "history": 88,
+      "reference_panel": "Coupled6DCold50SteelControlReducedPath03_2026-12-01.json",
+      "maximum_replayed_residual_MPa": 4.164357747526992e-11,
+      "endpoints": {
+        "Lower": {
+          "lambda_value": 0.8982671771849008,
+          "independent_lambda": 0.8982671708495562,
+          "strain": 0.01998,
+          "steel_point": 5,
+          "station": -1,
+          "concrete_use": 0.447130042633723,
+          "steel_use": 0.999,
+          "maximum_residual_MPa": 1.6582909835657736e-08,
+          "seconds": 3.84375,
+          "linearized_lambda_uncertainty": 9.302993977370167e-05,
+          "adjoint_backward_error": 2.280366935721869e-15,
+          "independent_lambda_difference": 6.335344582275582e-09
+        },
+        "Upper": {
+          "lambda_value": 0.8983431348938256,
+          "independent_lambda": 0.8983431267947785,
+          "strain": 0.020020000000000003,
+          "steel_point": 5,
+          "station": -1,
+          "concrete_use": 0.44760582376170893,
+          "steel_use": 1.0010000000000001,
+          "maximum_residual_MPa": 2.0781458200265975e-08,
+          "seconds": 4.5546875,
+          "linearized_lambda_uncertainty": 9.306774237054645e-05,
+          "adjoint_backward_error": 4.3582940371372626e-15,
+          "independent_lambda_difference": 8.099047099641155e-09
+        }
+      },
+      "lambda_interval": 7.595770892476761e-05,
+      "interval_with_linearized_errors": 0.00026205539106901574,
+      "permitted_interval": 0.01796686269787651,
+      "resolved_within_load_tolerance": true
+    }
+  },
+  "archive_sha256": "55B3BC4042FE7AB50C5B04B4DA042E0D84363076D0D5A58BE6AC1E6B7E0A3D8E"
+}

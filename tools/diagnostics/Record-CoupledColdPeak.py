@@ -42,7 +42,10 @@ def TestRecord():
         ('cold29_tangent','Cold29TangentSeed'), ('native_neighbor','NativeTangentNeighbor'),
         ('tangent_path_29','Cold29TangentSeedTangentPath'),('tangent_path_30','H30PredictorsTangentPath'),
         ('partial_cold','ColdPartialProjection'),('midpoint_cold','ColdMidpointSecant'),
-        ('h40_tensor','Cold40Predictors'),('h40_steel','Cold40SteelControl'),('steel_native','NativeSteelControl'))}
+        ('h40_tensor','Cold40Predictors'),('h40_steel','Cold40SteelControl'),('steel_native','NativeSteelControl'),
+        ('steel_auto','ColdAutomaticSteel'),('steel_reduced_error','ColdReducedSteel'),('steel_physical_row','ColdReducedSteelPhysicalRow'),
+        ('steel_full06','Cold50SteelControlPath06'),('steel_reduced03','Cold50SteelControlReducedPath03'),
+        ('steel_reduced06','Cold50SteelControlReducedPath06'),('steel_brackets','NativeSteelPathBrackets'))}
     proof = {key: TestData(path) for key, path in sources.items()}
     archive = EVIDENCE / 'Files.json'
     archive_check = EVIDENCE / 'Verification.json'
@@ -211,6 +214,34 @@ def TestRecord():
     assert steel_native['archive_sha256']==TestDigest(sources['steel_native'].with_suffix('.zip'))
     assert len(steel_native['runs'])==2 and all(r['strict_local'] and r['dense_concrete_locations']==1701 and
                                              max(r['independent_errors_MPa'])<1.e-6 for r in steel_native['runs'])
+    comparison = {}
+    for key in ('steel_auto','steel_reduced_error','steel_physical_row'):
+        run = proof[key]
+        assert run['archive_sha256']==TestDigest(sources[key].with_suffix('.zip'))
+        assert len(run['independent_postpeak'])==run['accepted']-17
+        comparison[key] = dict(accepted=run['accepted'],last_lambda=run['last_lambda'],
+                               seconds=run['timing']['SolveCapacity_s'],steel_steps=len(run['steel_control_states']),
+                               steel_use=run['independent_postpeak'][-1]['steel_use'], outcome=run['result_comment'])
+    assert 'Subscript out of range' in proof['steel_reduced_error']['solver_stop_detail']
+    assert comparison['steel_physical_row']['steel_steps']>0
+    steel_paths = proof['steel_brackets']
+    assert steel_paths['archive_sha256']==TestDigest(sources['steel_brackets'].with_suffix('.zip'))
+    assert steel_paths['cold_fields']==50 and steel_paths['independent_tail']
+    for key in ('steel_full06','steel_reduced03','steel_reduced06'):
+        item = proof[key]
+        assert item['fields_sha256'].upper()==TestDigest(sources[key].with_suffix('.npz')) and item['history']==50
+    assert proof['steel_full06']['trajectory']['stop']=='no_local_equilibrium_in_probes'
+    for percent in ('3','6'):
+        item = steel_paths['paths'][percent]
+        assert proof['steel_reduced0'+percent]['trajectory']['stop']=='solved_material_crossing'
+        assert item['resolved_within_load_tolerance'] and item['maximum_replayed_residual_MPa']<1.e-6
+        endpoints = item['endpoints']
+        assert endpoints['Lower']['steel_use']<1<endpoints['Upper']['steel_use']
+        for end in endpoints.values():
+            assert end['steel_point']==5 and end['station']==-1 and end['maximum_residual_MPa']<=1.e-6
+            assert end['concrete_use']<1 and abs(end['independent_lambda_difference'])<item['permitted_interval']
+    steel_comparison = dict(cold_runs=comparison, started_after_native_fields=steel_paths['cold_fields'],
+                            verified_material_crossings=steel_paths['paths'])
     for key in ('tangent_path_29','tangent_path_30'):
         assert proof[key]['fields_sha256'].upper()==TestDigest(sources[key].with_suffix('.npz'))
     regression_index = MERGED_EVIDENCE.parent / 'BaseDirections1946/Verification.json'
@@ -324,7 +355,8 @@ def TestRecord():
                           cold_R07_accepted=midpoint['accepted'],cold_R07_last_lambda=midpoint['last_lambda'],
                           cold_R07_steel_use=midpoint['independent_postpeak'][-1]['steel_use'],cold_R07_outcome=midpoint['result_comment'],
                           h40_steel_control_split_lambda=proof['h40_steel']['subdivision']['updated_end']['lambda_value'],
-                          h40_native_steel_control_split_lambda=steel_native['runs'][-1]['lambda_value'])),
+                          h40_native_steel_control_split_lambda=steel_native['runs'][-1]['lambda_value'],
+                          steel_continuation=steel_comparison)),
                   references={p.relative_to(ROOT).as_posix():TestDigest(p) for p in [*sources.values(),archive,archive_check,merged_archive,merged_check,regression_index,automatic_manifest,native_guided_manifest,cold_full_manifest,native_h30_trial]},
                   closures=closures)
     if official:
@@ -353,9 +385,9 @@ def TestRecord():
         state.update(checkpoint_utc=stamp, NMTQ_cold_first_peak_Dec01=record, active_jobs=active,
                      goal_status='active', host_goal_status_last_observed='active', whole_goal_completed=False,
                      current_goal_turn_classification='progress', previous_goal_turn_classification='progress',
-                     current_goal_turn_evidence='The public workbook reproduced the six-force first peak and 208 result rows. Native VBA obtained strict equilibrium on both sides of the hoop strain limit from its own predictors on one 83-field history. Automatic material completion from zero in VBA is open.',
+                     current_goal_turn_evidence='Two independent postpeak step sizes from the same 50 cold native fields reached the hoop strain limit. VBA solved both sides of both crossings from secants of the accepted histories. The full cold material path in the working workbook is open.',
                      next_actions=([] if rebuilt else ['Verify a native fresh build and its working VBA, settings and layout.']) +
-                                  ['Use the verified native steel-strain steps to test automatic coordinate selection and re-selection after the peak in a complete cold run. Check orientation in the field metric, all active limits, strain localization and preceding load peaks.',
+                                  ['Compare affordable steel-strain advances with the spatial fallback at the first costly cold postpeak state. Reuse the two independently replayed crossings as material controls and check the whole native cold path under its existing time limit.',
                                    'Continue full material completion, ASD then CDP, arbitrary section/reinforcement, LoadPath and experiments. Verify remaining regressions and accepted source/build/workbook/dump.'],
                      production_kernel_live=dict(phase='VERIFIED_WORKING_SOURCE_BOOK_AND_DUMP' if official else 'QX_QY_AND_ALL6_PEAKS_CONFIRMED_IN_ONE_CANDIDATE',
                                                  current_verified_cases_terminal=True, all_workers_terminal=False,

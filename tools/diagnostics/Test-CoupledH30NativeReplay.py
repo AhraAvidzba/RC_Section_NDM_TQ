@@ -346,6 +346,12 @@ def verify_partial_cold(lab,previous=5):
     files.extend(native/n for n in ('MainCapacity.txt','MainCapacity.bin','MainTiming.bin','Probe.txt.ProcessClosure.json',history['file']))
     extra={}
     report_name='ColdPartialProjection'
+    if previous in (7,8,9):
+        report_name={7:'ColdAutomaticSteel',8:'ColdReducedSteel',9:'ColdReducedSteelPhysicalRow'}[previous]
+        extra['steel_control_states']=[s['state'] for s in states if 'steel_control_point' in s]
+        reason=re.search(r'Причина остановки: ([^|\r\n]+)', '\n'.join(messages))
+        if reason:
+            extra['solver_stop_detail']=reason[1].strip()
     if previous==6:
         import numpy as np
         extra['frozen_probe'],probe_files=verify_midpoint_probe(lab)
@@ -425,11 +431,29 @@ def verify_accepted_fields(case,filename):
             if i>=17:
                 # В журнале контроллера хранится цель конкретной удачной пробы при этой длине истории.
                 log=(native/f'MainCapacityHistory.bin.Progress.{i:06}.txt').read_text('utf-8-sig')
-                matches=re.findall(r'Число принятых полей (\d+); проба (\d+); шаг ([\d.E+\-]+); lambda ([\d.E+\-]+)',log)
-                step,probe=next((float(step),int(probe)) for h,probe,step,lam in matches if int(h)==i and abs(float(lam)-factor)<1.e-10)
+                matches=re.finditer(r'Число принятых полей (\d+); проба (\d+); шаг ([\d.E+\-]+); lambda ([\d.E+\-]+); (?:bar=(\d+),station=(-?\d+) )?',log)
+                match=next(m for m in matches if int(m[1])==i and abs(float(m[4])-factor)<1.e-10)
+                step,probe=float(match[3]),int(match[2])
                 a,b=points[i-2][1],points[i-1][1]
                 last=(b-a)[:56]
-                row=np.r_[metric@last/np.sqrt(last@metric@last),np.zeros(4)]
+                spacing=np.sqrt(last@metric@last)
+                spatial=np.r_[metric@last/spacing,np.zeros(4)]
+                row=spatial
+                control={}
+                if match[5]:
+                    j=int(match[5])-290
+                    station=int(match[6])+1
+                    assert 0<=j<20 and 0<=station<3
+                    bar_rows=np.einsum('spcd,pc->spd',ctx.op[:,289:],ctx.axis[289:])
+                    raw=bar_rows[station,j]
+                    old=bar_rows@b
+                    prev_use=abs(old)/np.where(old>=0,*limits)
+                    assert abs(prev_use[station,j]-prev_use.max())<1.e-10
+                    change=raw@(b-a)
+                    assert (raw@b)*change>0 and (raw@b)*(raw@(a-points[i-3][1]))>0
+                    row=raw*(spacing/change)
+                    control=dict(steel_control_point=j+1,steel_station=station-1,previous_steel_strain=float(raw@b),
+                                 requested_steel_strain=float(raw@b+step*change/spacing),actual_steel_strain=float(raw@x))
                 target=float(row@b+step)
                 res,err,forces,_=ctx.EvaluateTest(x,factor,history[1],load,row,target,0.)
                 steel=np.einsum('spcd,d,pc->sp',ctx.op[:,289:],x,ctx.axis[289:])
@@ -437,8 +461,8 @@ def verify_accepted_fields(case,filename):
                 uc=float(trial[-1][:,1].max()/.0035)
                 rms=float(np.sqrt((x-b)[:56]@metric@(x-b)[:56]))
                 assert max(abs(res))<1.e-6 and max(err)<1.e-6 and max(us,uc)<=1
-                assert 0<row@(x-b) and rms<=3*min(row@(x-b),step)
-                result.append(dict(state=i+1,probe=probe,load_factor=factor,actual_forces=forces.tolist(),errors_MPa=err.tolist(),steel_use=us,concrete_use=uc,step=step))
+                assert 0<spatial@(x-b) and rms<=3*min(spatial@(x-b),step)
+                result.append(dict(state=i+1,probe=probe,load_factor=factor,actual_forces=forces.tolist(),errors_MPa=err.tolist(),steel_use=us,concrete_use=uc,step=step,**control))
             model.commit(trial)
             ctx.ResponseTest(x,True)
     finally:
@@ -460,6 +484,15 @@ if __name__=='__main__':
     elif sys.argv[1:]==['--midpoint']:
         sys.path[:0]=[str(SCRATCH/p) for p in ('CoupledEvidencePython','OpenSeesCoupled/Lib/site-packages')]
         verify_partial_cold(SCRATCH/'NativeGuidedFull1946_20261201_R07',previous=6)
+    elif sys.argv[1:]==['--physical-steel-row']:
+        sys.path[:0]=[str(SCRATCH/p) for p in ('CoupledEvidencePython','OpenSeesCoupled/Lib/site-packages')]
+        verify_partial_cold(SCRATCH/'NativeGuidedFull1946_20261201_R10',previous=9)
+    elif sys.argv[1:]==['--reduced-steel']:
+        sys.path[:0]=[str(SCRATCH/p) for p in ('CoupledEvidencePython','OpenSeesCoupled/Lib/site-packages')]
+        verify_partial_cold(SCRATCH/'NativeGuidedFull1946_20261201_R09',previous=8)
+    elif sys.argv[1:]==['--auto-steel']:
+        sys.path[:0]=[str(SCRATCH/p) for p in ('CoupledEvidencePython','OpenSeesCoupled/Lib/site-packages')]
+        verify_partial_cold(SCRATCH/'NativeGuidedFull1946_20261201_R08',previous=7)
     elif len(sys.argv)>1:
         try:
             verify()

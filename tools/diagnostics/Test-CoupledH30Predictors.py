@@ -20,7 +20,7 @@ HELPERS = ROOT / 'tmp/material-consistency'
 REPORT = ROOT / 'docs/reports/Coupled6DH30Predictors_2026-12-01.json'
 
 
-def study(started, cold_tail=False, tangent_path=False, partial_tail=False, steel_control=False):
+def study(started, cold_tail=False, tangent_path=False, partial_tail=False, steel_control=False, tail50=False, eliminate=False, strain_path=0.):
     """Проверяет прогнозы на одной принятой истории с неизменными геометрией, проекцией и диаграммами."""
     import numpy as np
     from scipy.optimize import root
@@ -36,12 +36,22 @@ def study(started, cold_tail=False, tangent_path=False, partial_tail=False, stee
         out=REPORT.with_name('Coupled6DCold40Predictors_2026-12-01.json')
     if steel_control:
         out=REPORT.with_name('Coupled6DCold40SteelControl_2026-12-01.json')
+    if tail50:
+        expected_count=50
+        case=SCRATCH/'NativeGuidedFull1946_20261201_R07/Cold'
+        out=out.with_name(out.name.replace('Cold40','Cold50'))
+    if eliminate:
+        out=out.with_name(out.name.replace('_2026','Reduced_2026'))
+    if strain_path:
+        out=out.with_name(out.name.replace('_2026',f'Path{int(100*strain_path):02}_2026'))
     if tangent_path:
         out=out.with_name(out.stem.replace('_2026','TangentPath_2026')+out.suffix)
     inp = case / 'Input'
     proof = REPORT.with_name('Coupled6DColdFrozenProjection_2026-12-01.zip' if cold_tail else 'Coupled6DH30NativeArcTrial_2026-12-01.zip')
     if partial_tail:
         proof=REPORT.with_name('Coupled6DColdPartialProjection_2026-12-01.zip')
+    if tail50:
+        proof=REPORT.with_name('Coupled6DColdMidpointSecant_2026-12-01.zip')
     with ZipFile(proof) as archive:
         for path in inp.iterdir():
             assert archive.read(case.name+'/Input/' + path.name) == path.read_bytes()
@@ -123,6 +133,7 @@ def study(started, cold_tail=False, tangent_path=False, partial_tail=False, stee
     incoming = c-b
     commits = 0
     subdivision = None
+    trajectory=None
 
     def correct(fraction,seed,method):
         target = origin + fraction*step
@@ -144,8 +155,27 @@ def study(started, cold_tail=False, tangent_path=False, partial_tail=False, stee
             jac[-1,:56] = 30000*row[:56]
             return jac*scales
         tick = time.monotonic()
-        sol = root(F,seed/scales,jac=J,method='hybr',options=dict(xtol=1.e-10,maxfev=90,factor=.1))
-        x = sol.x*scales
+        start=seed/scales
+        options=dict(xtol=1.e-10,maxfev=90,factor=.1)
+        if eliminate:
+            w=np.r_[row,0.]*scales
+            pivot=int(np.argmax(abs(w)))
+            keep=np.arange(len(w))!=pivot
+            multipliers=w[keep]/w[pivot]
+            start[pivot]+=(target-row@seed[:60])/w[pivot]
+            def lift(y):
+                q=start.copy()
+                q[keep]=y
+                q[pivot]-=multipliers@(y-start[keep])
+                return q
+            def reduced_jacobian(y):
+                full=J(lift(y))[:-1]
+                return full[:,keep]-np.outer(full[:,pivot],multipliers)
+            sol=root(lambda y:F(lift(y))[:-1],start[keep],jac=reduced_jacobian,method='hybr',options=options)
+            x=lift(sol.x)*scales
+        else:
+            sol=root(F,start,jac=J,method='hybr',options=options)
+            x=sol.x*scales
         res,err,forces,_ = ctx.EvaluateTest(x[:60],x[-1],base,load,row,target,0.)
         delta = (x-anchor)[:56]
         rms = float(np.sqrt(delta @ metric @ delta))
@@ -167,6 +197,9 @@ def study(started, cold_tail=False, tangent_path=False, partial_tail=False, stee
             measure = concrete.evaluate(x[:60])[-1]
             rec['steel_use'] = float(np.max(abs(eps)/np.where(eps>=0,*steel_limits)))
             rec['concrete_use'] = float(measure[:,1].max()/clim)
+            if strain_path:
+                loc=np.unravel_index((abs(eps)/np.where(eps>=0,*steel_limits)).argmax(),eps.shape)
+                rec.update(steel_station=int(loc[0])-1,steel_point=int(loc[1])+1)
             rec['admissible'] = bool(local and max(rec['steel_use'],rec['concrete_use'])<=1)
             if rec['admissible']:
                 solved[fraction] = x.copy()
@@ -187,11 +220,70 @@ def study(started, cold_tail=False, tangent_path=False, partial_tail=False, stee
 
     status = 'completed'
     try:
+        if strain_path:
+            trajectory=dict(accepted=[],stop='accepted_step_budget',maximum_use_increment=strain_path,
+                            starting_lambda=float(c[-1]),prior_peak=float(history[:,-1].max()))
+            previous,current=b,c
+            for _ in range(70):
+                axial=bar_rows@current[:60]
+                limits=np.where(axial>=0,*steel_limits)
+                uses=abs(axial)/limits
+                station,bar=np.unravel_index(uses.argmax(),uses.shape)
+                row=bar_rows[station,bar]*np.sign(axial[station,bar])
+                origin=float(row@current[:60])
+                incoming=current-previous
+                prior=float(row@incoming[:60])
+                if prior<=1.e-12*origin:
+                    trajectory['stop']='controlling_steel_not_advancing'
+                    break
+                anchor=current
+                hard=limits[station,bar]
+                step=min(1.6*prior,strain_path*hard,.999*hard-origin)
+                if step<=0:
+                    trajectory['stop']='material_near_without_bracket'
+                    break
+                solved.clear()
+                strict_roots.clear()
+                accepted=None
+                for fraction in (1.,.5,.25,.125):
+                    seed=current+incoming*(fraction*step/prior)
+                    rec=correct(fraction,seed,'steel_secant')
+                    if rec['admissible']:
+                        accepted=solved[fraction]
+                        break
+                if accepted is None:
+                    trajectory['stop']='no_local_equilibrium_in_probes'
+                    break
+                if rec['lambda_value']>trajectory['prior_peak']:
+                    trajectory['stop']='rebound_exceeds_prior_peak'
+                    break
+                index=len(attempts)
+                if rec['steel_use']>=.99:
+                    high_fraction=(1.001*hard-origin)/step
+                    guess=current+(accepted-current)*high_fraction/fraction
+                    high=correct(high_fraction,guess,'material_upper_same_history')
+                    same_bar=(rec['steel_point']==high.get('steel_point') and rec['steel_station']==high.get('steel_station'))
+                    if (high['strict'] and high['oriented'] and high['lambda_value']>0 and same_bar and
+                            high['steel_use']>1>=rec['steel_use'] and high['concrete_use']<=1):
+                        trajectory['bracket']=dict(lower_trial=index,upper_trial=len(attempts),
+                            lambda_interval=abs(high['lambda_value']-rec['lambda_value']))
+                        trajectory['stop']='solved_material_crossing'
+                        break
+                concrete.commit(concrete.evaluate(accepted[:60]))
+                ctx.ResponseTest(accepted[:60],True)
+                trajectory['accepted'].append(index)
+                previous,current=current,accepted
+                commits+=1
+            trajectory.update(commits=commits,last_lambda=float(current[-1]))
         sizes=(1.,.0625,.03125,.015625,.0078125,.00390625,.001953125) if cold_tail else (1.,.5,.25,.125,.0625,.03125,.015625,1.35,1.75,2.,.75)
         if partial_tail:
             sizes=(1.,.5,.25,.75,.125,.0625,.03125,.015625)
         if tangent_path:
             sizes=(1.,.0625,.03125,.015625,.0078125,.00390625,.001953125)
+        if strain_path:
+            sizes=()
+            strict_roots.clear()
+            solved.clear()
         for fraction in sizes:
             h = fraction*step
             if not tangent_path or fraction==1.:
@@ -284,25 +376,39 @@ def study(started, cold_tail=False, tangent_path=False, partial_tail=False, stee
                   fields_sha256=hashlib.sha256(out.with_suffix('.npz').read_bytes()).hexdigest(),
                   elapsed=time.monotonic()-started,status=status,step=float(step),strict_tolerance_MPa=1.e-6,
                   material_locations=dict(concrete=1701,steel=60),attempts=attempts)
+    if eliminate:
+        report['eliminated_linear_coordinate']=True
     if steel_control:
         report['steel_control']=control
+    if trajectory is not None:
+        if status=='time_limit':
+            trajectory.update(stop='time_limit',commits=commits,last_lambda=float(current[-1]))
+        report['trajectory']=trajectory
     out.write_text(json.dumps(report,indent=2,allow_nan=False)+'\n',encoding='utf-8')
 
 
 if __name__ == '__main__':
     if sys.argv[1:2]==['--worker']:
-        partial='--partial-tail' in sys.argv or '--steel-control' in sys.argv
-        study(float(sys.argv[2]),'--cold-next' in sys.argv or partial,'--tangent-path' in sys.argv,partial,'--steel-control' in sys.argv)
+        partial=any(s in sys.argv for s in ('--partial-tail','--steel-control','--tail50'))
+        study(float(sys.argv[2]),'--cold-next' in sys.argv or partial,'--tangent-path' in sys.argv,partial,
+              '--steel-control' in sys.argv,'--tail50' in sys.argv,'--eliminate' in sys.argv,
+              float(sys.argv[sys.argv.index('--strain-path')+1]) if '--strain-path' in sys.argv else 0.)
     else:
         common = run_path(str(HERE/'Test-CoupledSpatialContinuation.py'))
         assert common['has_reserve'](common['memory']())
         env = dict(os.environ,PYTHONPATH=os.pathsep.join(str(SCRATCH/p) for p in ('CoupledEvidencePython','OpenSeesCoupled/Lib/site-packages')),
                    OPENBLAS_NUM_THREADS='1',OMP_NUM_THREADS='1',PYTHONDONTWRITEBYTECODE='1')
         name='Coupled6DCold29TangentSeed_2026-12-01' if '--cold-next' in sys.argv else REPORT.stem
-        if '--partial-tail' in sys.argv:
+        if '--partial-tail' in sys.argv or '--tail50' in sys.argv:
             name='Coupled6DCold40Predictors_2026-12-01'
         if '--steel-control' in sys.argv:
             name='Coupled6DCold40SteelControl_2026-12-01'
+        if '--tail50' in sys.argv:
+            name=name.replace('Cold40','Cold50')
+        if '--eliminate' in sys.argv:
+            name=name.replace('_2026','Reduced_2026')
+        if '--strain-path' in sys.argv:
+            name=name.replace('_2026',f"Path{int(100*float(sys.argv[sys.argv.index('--strain-path')+1])):02}_2026")
         if '--tangent-path' in sys.argv:
             name=name.replace('_2026','TangentPath_2026')
         with REPORT.with_name(name+'.error.log').open('wb') as err:
