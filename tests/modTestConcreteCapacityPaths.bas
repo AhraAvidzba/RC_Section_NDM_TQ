@@ -13,9 +13,11 @@ Public Function TestRunConcreteCapacityPath(ByVal folder As String) As String
     Dim order As Long, pathCode As Long, diameter As Double, spacing As Double
     channel = FreeFile
     Open folder & "\Input.bin" For Binary Access Read As #channel
-    If LOF(channel) <> 72 Then Err.Raise 5, , "Неверная запись контрольного сочетания."
+    Dim configuredDrop As Double, refX As Double, refY As Double
+    If LOF(channel) <> 96 Then Err.Raise 5, , "Неверная запись контрольного сочетания."
     For i = 1 To 6: Get #channel, , components(i): Next i
     Get #channel, , pathCode: Get #channel, , order: Get #channel, , diameter: Get #channel, , spacing
+    Get #channel, , configuredDrop: Get #channel, , refX: Get #channel, , refY
     Close #channel: channel = 0
 
     Dim geometry As CGeometryRegion, mesh As New CFiberMeshBuilder, builder As New CSectionModelBuilder, section As CSectionModel
@@ -30,24 +32,31 @@ Public Function TestRunConcreteCapacityPath(ByVal folder As String) As String
 
     Dim c As New CConcreteMaterialParameters, s As New CSteelMaterialParameters, provider As New CMaterialModelProvider
     c.Initialize 30#, 3#, 30#, 3#, 30000#, 30000#, RbMc2:=15#
-    s.Initialize 350#, 400#, 350#, 400#, 200000#, 200000#, 0.018, 0.025
+    Dim limits As New CCoupledASDStrainLimits, supplied As Boolean, dropPercent As Double
+    supplied = Len(Dir$(folder & "\Limits.bin")) > 0
+    If supplied Then
+        TestReadCapacityLimits folder, s, limits, configuredDrop, dropPercent
+    Else
+        s.Initialize 350#, 400#, 350#, 400#, 200000#, 200000#, 0.018, 0.025
+        limits.Initialize 0.0035, 0#, False
+    End If
     provider.TestInitializeFromParameters c, s, "ThreeLine", "UseDiagram", "TwoLine", DiagramExtensionEnabled:=False, plateauSlopeFactor:=0.0005
     Dim hoop As New CCoupledSteelModel, grades As Object, supplementary As Object
     hoop.Initialize 200000#, 240#, 240#, 100#, 100#, 0.02, 0.02
     Set grades = CreateObject("Scripting.Dictionary"): grades.Add "A240", hoop
     Set supplementary = CreateObject("Scripting.Dictionary"): supplementary.Add "ULS(I)", grades
-    Dim quadrature As New CCoupledDiscretization, limits As New CCoupledASDStrainLimits
+    Dim quadrature As New CCoupledDiscretization
     quadrature.Initialize 1, 1, order, True, True, boundaryPointTarget:=64
-    limits.Initialize 0.0035, 0#, False
     Dim analysis As New CCoupledSectionAnalysis, spec As New CMaterialModelSpec
     analysis.Initialize section, layout, provider, 0.2, 0.12, 80#, 125#, 16# / 30#, 0.002, "A400", 30, supplementary, discretization:=quadrature, concreteLaw:="ASD", concreteLimits:=limits
     analysis.ConfigureNumericalControl 64, False
-    analysis.ConfigureCapacityTermination False, 0#, 240#
+    analysis.ConfigureCapacityTermination dropPercent > 0#, dropPercent, 240#
     spec.Initialize "ULS(I)", "ThreeLine", "UseDiagram", "TwoLine"
 
     Dim loads As New CSectionLoadState, paths As Variant, capacity As CCapacityResult
-    loads.Initialize components(1), components(2), components(3), 0#, 0#: loads.SetSpatialComponents components(4), components(5), components(6)
-    paths = Array("", "N", "Mx", "My", "T", "Qx", "Qy", "All6")
+    loads.Initialize components(1), components(2), components(3), refX, refY
+    loads.SetSpatialComponents components(4), components(5), components(6)
+    paths = Array("", "N", "Mx", "My", "T", "Qx", "Qy", "All6", "Mxy", "NMxy")
     Dim started As Double, seconds As Double: started = Timer
     Dim observer As New CConcreteCapacityHistoryTest
     Set capacity = analysis.SolveCapacity(loads, ChrW$(&H3BB) & "*" & paths(pathCode), spec, 1#, 100#, 0.1, 30, progress:=observer, relativeLambdaTolerance:=0.02)
@@ -64,11 +73,21 @@ Public Function TestRunConcreteCapacityPath(ByVal folder As String) As String
     For i = 1 To 6: Put #channel, , target(i): Next i
     For i = 1 To 6: Put #channel, , actual(i): Next i
     Dim fields As Collection, material As Double, longitudinal As Double, transverse As Double, kind As Long, previousMaximum As Double
-    Set fields = observer.TestMaterialPath(capacity.PeakLambda > 0#)
-    If Not fields Is Nothing Then TestReplayMaterialPath analysis, spec, fields, material, longitudinal, transverse, kind, previousMaximum
-    values = Array(material, longitudinal, transverse, kind, previousMaximum)
+    Dim terminalLambda As Double
+    Set fields = observer.TestMaterialPath(capacity.PeakLambda > 0#, terminalLambda)
+    Dim signedBarStrain As Double
+    If Not fields Is Nothing Then TestReplayMaterialPath analysis, spec, fields, material, longitudinal, transverse, kind, previousMaximum, signedBarStrain
+    values = Array(material, longitudinal, transverse, kind, previousMaximum, terminalLambda, _
+                   capacity.NUltimate, capacity.MxUltimate, capacity.MyUltimate, capacity.TUltimate, capacity.QxUltimate, capacity.QyUltimate, dropPercent)
     For i = LBound(values) To UBound(values): number = CDbl(values(i)): Put #channel, , number: Next i
     Close #channel: channel = 0
+    If supplied Then
+        If Not fields Is Nothing Then TestWriteCapacityFields folder, fields
+        channel = FreeFile: Open folder & "\ReadBack.bin" For Binary Access Write As #channel
+        values = Array(s.TwoLineEsc2, s.TwoLineEs2, limits.LimitStrain(True), signedBarStrain, s.RscULS, s.RsULS, s.Es)
+        For i = LBound(values) To UBound(values): number = CDbl(values(i)): Put #channel, , number: Next i
+        Close #channel: channel = 0
+    End If
     Dim output As Object: Set output = CreateObject("Scripting.FileSystemObject").CreateTextFile(folder & "\Status.txt", True, True)
     output.WriteLine capacity.Status: output.WriteLine capacity.ResultMeta.resultComment: output.WriteLine capacity.DiagnosticLog
     output.Close
@@ -82,9 +101,116 @@ Failed:
 End Function
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Сохраняет полную историю допустимых полей для независимого интегрирования напряжений по шести усилиям.
+Private Sub TestWriteCapacityFields(ByVal folder As String, ByVal fields As Collection)
+    Dim channel As Integer, field() As Double, i As Long, j As Long
+    channel = FreeFile: Open folder & "\History.bin" For Binary Access Write As #channel
+    For i = 1 To fields.Count
+        field = fields(i)
+        If i = 1 Then Put #channel, , CLng(UBound(field))
+        For j = 1 To UBound(field): Put #channel, , field(j): Next j
+    Next i
+    Close #channel
+End Sub
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Сверяет сохранённый список Excel и чтение порогов при ручном пересчёте.
+Public Function TestRunCapacityCriteriaConfig() As String
+    On Error GoTo Failed
+    Dim table As Object, pathCell As Object, criteria As Object, prefix As String, path As Variant
+    Set table = ThisWorkbook.Names("rngLoadCombinations").RefersToRange
+    Set pathCell = table.Cells(2, 6)
+    Set criteria = ThisWorkbook.Names("rngCapacityCriteria").RefersToRange
+    prefix = ChrW$(&H3BB) & "*"
+    If pathCell.Value2 <> prefix & "All6" Then Err.Raise 5, , "В книге не сохранён LoadPath по умолчанию."
+    Dim paths As Variant, list As String, separator As String
+    paths = Array("All6", "Mx", "My", "Mxy", "N", "NMxy", "T", "Qx", "Qy")
+    list = pathCell.Validation.Formula1
+    If InStr(list, ";") > 0 Then separator = ";" Else separator = ","
+    If UBound(Split(list, separator)) <> UBound(paths) Then Err.Raise 5, , "Неверное число пунктов LoadPath: " & list
+    For Each path In paths
+        pathCell.Value2 = prefix & path
+        If Not pathCell.Validation.Value Then Err.Raise 5, , "Excel отклонил вариант " & path
+    Next path
+    pathCell.Value2 = "Auto"
+    If pathCell.Validation.Value Then Err.Raise 5, , "Excel разрешил Auto в списке LoadPath."
+    Dim descriptor As New CLoadPathDescriptor
+    If descriptor.CombinationKey("Auto") <> "LambdaAll6" Or descriptor.CombinationKey("") <> "LambdaAll6" Then _
+        Err.Raise 5, , "Пустая ячейка и сохранённый Auto должны означать All6."
+    Dim originalCalculation As Long, reader As New CSystemSettingsReader
+    originalCalculation = Application.Calculation
+    Application.Calculation = xlCalculationManual
+    criteria.Cells(2, 2).Value2 = 0.012
+    criteria.Cells(2, 3).Value2 = 0.019
+    criteria.Cells(5, 2).Value2 = 0.0034
+    criteria.Cells(5, 3).ClearContents
+    criteria.Cells(6, 2).Value2 = 7#
+    reader.LoadFromWorkbook ThisWorkbook: reader.LoadCoupledSettings ThisWorkbook
+    If reader.GetRequiredDouble("Steel.TwoLine.Esc2") <> 0.012 Or reader.GetRequiredDouble("Steel.TwoLine.Es2") <> 0.019 Then _
+        Err.Raise 5, , "Не прочитаны отдельные пределы стали с общей таблицы."
+    If reader.GetRequiredDouble("Coupled.ASDCompressionLimit") <> 0.0034 Then Err.Raise 5, , "Не прочитан предел сжатия ASD."
+    If Not reader.GetRequiredBoolean("Capacity.StopAfterFirstPeak") Or reader.GetRequiredDouble("Capacity.PeakDropPercent") <> 7# Then _
+        Err.Raise 5, , "Введённый процент спада не включил остановку по пику."
+    criteria.Cells(6, 2).ClearContents
+    reader.LoadFromWorkbook ThisWorkbook: reader.LoadCoupledSettings ThisWorkbook
+    If reader.GetRequiredBoolean("Capacity.StopAfterFirstPeak") Then Err.Raise 5, , "Пустой процент включил остановку по пику."
+    Application.Calculation = originalCalculation
+    TestRunCapacityCriteriaConfig = "VALIDATION_FORMULA1=" & list & vbCrLf & "TOTAL_CONFIG_CAPACITY_CRITERIA: passed=1; failed=0"
+    Exit Function
+Failed:
+    Dim reason As String: reason = Err.Description
+    If originalCalculation <> 0 Then Application.Calculation = originalCalculation
+    TestRunCapacityCriteriaConfig = "RUNTIME ERROR: " & reason
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Меняет три ввода на Config изолированной копии. Диаграммы далее строятся штатным reader.
+Private Sub TestReadCapacityLimits(ByVal folder As String, ByVal steel As CSteelMaterialParameters, ByRef limits As CCoupledASDStrainLimits, _
+        ByVal configuredDrop As Double, ByRef dropPercent As Double)
+    Dim f As Integer, sc As Double, st As Double, bc As Double
+    f = FreeFile: Open folder & "\Limits.bin" For Binary Access Read As #f
+    Get #f, , sc: Get #f, , st: Get #f, , bc: Close #f
+    Dim table As Object, row As Object, settings As New CSystemSettingsReader
+    Dim criteria As Object
+    On Error Resume Next
+    Set criteria = ThisWorkbook.Names("rngCapacityCriteria").RefersToRange
+    On Error GoTo 0
+    If Not criteria Is Nothing Then
+        criteria.Cells(2, 2).Value2 = sc
+        criteria.Cells(2, 3).Value2 = st
+        criteria.Cells(5, 2).Value2 = bc
+        criteria.Cells(5, 3).ClearContents
+        If configuredDrop > 0# Then
+            criteria.Cells(6, 2).Value2 = configuredDrop
+        Else
+            criteria.Cells(6, 2).ClearContents
+        End If
+        GoTo LoadSettings
+    End If
+    Set table = ThisWorkbook.Names("rngSteelMaterialParameters").RefersToRange
+    For Each row In table.Rows
+        If row.Cells(1, 1).Value2 = "Steel.TwoLine.Es2" Then row.Cells(1, 2).Value2 = sc: row.Cells(1, 3).Value2 = st
+    Next row
+    Set table = ThisWorkbook.Names("rngCoupledMaterialSettings").RefersToRange
+    For Each row In table.Rows
+        If row.Cells(1, 1).Value2 = "Coupled.ASDCompressionLimit" Then row.Cells(1, 2).Value2 = bc
+        If row.Cells(1, 1).Value2 = "Coupled.ASDTensionLimit" Then row.Cells(1, 2).ClearContents
+    Next row
+    If configuredDrop > 0# Then Err.Raise 5, , "В тестовой книге отсутствует блок критериев."
+LoadSettings:
+    settings.LoadFromWorkbook ThisWorkbook: settings.LoadCoupledSettings ThisWorkbook
+    Dim units As New CUnitSystem: units.LoadFromSettings settings
+    steel.LoadFromSettings settings, units
+    Set limits = ReadWorkbookASDStrainLimits(settings, "ASD")
+    If Not criteria Is Nothing Then
+        If settings.GetRequiredBoolean("Capacity.StopAfterFirstPeak") Then dropPercent = settings.GetRequiredDouble("Capacity.PeakDropPercent")
+    End If
+End Sub
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Повторяет материальные приращения в каждой точке трёх станций, включая граничные точки с нулевой площадью.
 Private Sub TestReplayMaterialPath(ByVal analysis As CCoupledSectionAnalysis, ByVal spec As CMaterialModelSpec, ByVal fields As Collection, _
-        ByRef material As Double, ByRef longitudinal As Double, ByRef transverse As Double, ByRef kind As Long, ByRef previousMaximum As Double)
+        ByRef material As Double, ByRef longitudinal As Double, ByRef transverse As Double, ByRef kind As Long, ByRef previousMaximum As Double, ByRef signedBarStrain As Double)
     Dim solver As CCoupledNewtonSolver, response As CCoupledReinforcedResponse, operators As CCoupledElasticState
     analysis.TestPreparedFrozenSolver spec, solver, response, operators
     Dim model As ICoupledPointResponse: Set model = response
@@ -107,6 +233,12 @@ Private Sub TestReplayMaterialPath(ByVal analysis As CCoupledSectionAnalysis, By
         Next stepIndex
         If response.AcceptedMaterialUtilization > material Then
             material = response.AcceptedMaterialUtilization: kind = response.AcceptedMaterialKind
+            If kind = cplSteel Then
+                Dim projection() As Double
+                operators.CopySteelStrainProjection response.AcceptedMaterialPoint, projection, station * 0.001
+                signedBarStrain = 0#
+                For j = 1 To UBound(projection): signedBarStrain = signedBarStrain + projection(j) * field(j): Next j
+            End If
         End If
         longitudinal = GeomMax(longitudinal, response.AcceptedLongitudinalUtilization)
         transverse = GeomMax(transverse, response.AcceptedTransverseSteelUtilization)

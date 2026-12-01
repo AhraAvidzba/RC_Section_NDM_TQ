@@ -138,7 +138,7 @@ Private Sub AddRow(ByRef data As Variant, ByVal batch As CBatchSectionCalculator
     End If
     Dim pathDescriptor As CLoadPathDescriptor
     Set pathDescriptor = New CLoadPathDescriptor
-    If Len(pathDescriptor.NormalizeKey(loadPathText)) = 0 Then _
+    If Len(pathDescriptor.CombinationKey(loadPathText)) = 0 Then _
         AppendError errorText, hasError, pathLocation & ". " & pathDescriptor.LoadPathChoices & " " & InputDiagnosticValueLine(loadPathText)
 
     If Len(Trim$(combinationID)) = 0 Then AppendError errorText, hasError, CellLocation(source, rowIndex, 1, "CombinationID") & " не заполнен"

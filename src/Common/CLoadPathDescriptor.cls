@@ -117,12 +117,18 @@ Public Function NormalizeKey(ByVal rawPath As String) As String
     End Select
 End Function
 
+' Нормализует пользовательский LoadPath. Сохранённое значение Auto и пустая ячейка означают пропорциональное изменение всех усилий.
+Friend Function CombinationKey(ByVal rawPath As String) As String
+    CombinationKey = NormalizeKey(rawPath)
+    If CombinationKey = KEY_AUTO Then CombinationKey = KEY_ALL6
+End Function
+
 ' Возвращает понятный список выбора для диагностики ввода из книги и API.
 Friend Property Get LoadPathChoices() As String
     Dim multiplier As String: multiplier = ChrW$(&H3BB) & "*"
-    LoadPathChoices = "Выберите Auto, " & multiplier & "Mx, " & multiplier & "My, " & multiplier & "Mxy, " & _
+    LoadPathChoices = "Выберите " & multiplier & "Mx, " & multiplier & "My, " & multiplier & "Mxy, " & _
         multiplier & "N, " & multiplier & "NMxy, " & multiplier & "T, " & multiplier & "Qx, " & multiplier & "Qy или " & _
-        multiplier & "All6. Пустое значение означает Auto."
+        multiplier & "All6. Пустое значение означает " & multiplier & "All6."
 End Property
 
 ' Отличает пути с одной масштабируемой пространственной составляющей.

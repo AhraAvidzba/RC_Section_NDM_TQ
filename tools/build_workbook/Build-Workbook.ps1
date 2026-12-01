@@ -293,17 +293,8 @@ function Add-MainInputBlock {
     $profileRange.Validation.InCellDropdown = $true
 
     $lambda = [char]0x03BB
-    $capacityLoadPathOptions = @("Auto", "$lambda*Mx", "$lambda*My", "$lambda*Mxy", "$lambda*N", "$lambda*NMxy")
-    for ($i = 0; $i -lt $capacityLoadPathOptions.Count; $i++) {
-        $Sheet.Cells.Item($i + 1, $capacityLoadPathListColumn).Value2 = $capacityLoadPathOptions[$i]
-    }
-    $capacityLoadPathListAddress = '=$BA$1:$BA$' + $capacityLoadPathOptions.Count
-    $capacityLoadPathRange = $Sheet.Range($Sheet.Cells.Item(41, 6), $Sheet.Cells.Item(70, 6))
-    $capacityLoadPathRange.Validation.Delete()
-    $capacityLoadPathRange.Validation.Add(3, 1, 1, $capacityLoadPathListAddress)
-    $capacityLoadPathRange.Validation.IgnoreBlank = $true
-    $capacityLoadPathRange.Validation.InCellDropdown = $true
-    $capacityLoadPathRange.Value2 = "Auto"
+    $capacityLoadPathRange = $Sheet.Range($Sheet.Cells.Item(41,6),$Sheet.Cells.Item(70,6))
+    Set-CapacityPathChoices $Sheet $capacityLoadPathRange
     $Sheet.Columns.Item($profileListColumn).Hidden = $true
     $Sheet.Columns.Item($capacityLoadPathListColumn).Hidden = $true
 }

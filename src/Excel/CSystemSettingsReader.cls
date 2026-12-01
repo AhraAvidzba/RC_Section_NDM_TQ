@@ -41,6 +41,7 @@ Public Sub LoadFromWorkbook(ByVal Workbook As Object)
     AppendNamedSettingsRangeIfExists Workbook, "rngConcreteMaterialParameters"
     AppendNamedSettingsRangeIfExists Workbook, "rngSteelMaterialParameters"
     AppendRequiredNamedSettingsRange Workbook, "rngPlotAnnotationSettings", "Подписи и размеры схемы"
+    ReadCapacityCriteria Workbook, False
     ValidateDiagramExtensionSetting True
 End Sub
 
@@ -48,6 +49,43 @@ End Sub
 ' Повреждённая таблица не влияет на расчёт сочетаний с N, Mx и My.
 Friend Sub LoadCoupledSettings(ByVal Workbook As Object)
     AppendRequiredNamedSettingsRange Workbook, "rngCoupledMaterialSettings", "Калибровка связанного расчёта"
+    ReadCapacityCriteria Workbook, True
+End Sub
+
+' Читает единый пользовательский блок напрямую, в том числе при ручном пересчёте Excel.
+' Книги без этого диапазона передают значения из таблиц материалов и системных настроек.
+Private Sub ReadCapacityCriteria(ByVal workbook As Object, ByVal coupledOnly As Boolean)
+    Dim table As Object
+    On Error Resume Next
+    Set table = workbook.Names.Item("rngCapacityCriteria").RefersToRange
+    On Error GoTo 0
+    If table Is Nothing Then Exit Sub
+    If table.Rows.Count <> 6 Or table.Columns.Count <> 7 Then Err.Raise 5, "CSystemSettingsReader", "Восстановите шесть строк таблицы rngCapacityCriteria на Config."
+    Dim keys As Variant, row As Long, col As Long, index As Long, value As Variant, data As Variant
+    data = table.Value2
+    keys = Array(Array("Steel.TwoLine.Esc2", "Steel.TwoLine.Es2"), Array("Steel.ThreeLine.Esc2", "Steel.ThreeLine.Es2"), _
+                 Array("Concrete.Eb2", "Concrete.Ebt2"), Array("Coupled.ASDCompressionLimit", "Coupled.ASDTensionLimit"), _
+                 Array("Capacity.PeakDropPercent", "Capacity.StopAfterFirstPeak"))
+    Dim first As Long, last As Long, key As String, sourceColumn As Long
+    If coupledOnly Then first = 5: last = 6 Else first = 2: last = 4
+    For row = first To last
+        For col = 2 To 3
+            key = keys(row - 2)(col - 2): index = FindKey(key)
+            If index > 0 Then
+                sourceColumn = col: If row = 6 Then sourceColumn = 2
+                value = data(row, sourceColumn)
+                mLocations(index) = "лист Config, ячейка " & table.Cells(row, sourceColumn).Address(False, False)
+                mValueHasError(index) = IsError(value): mValueErrors(index) = vbNullString
+                If IsError(value) Then
+                    mValues(index) = vbNullString: mValueErrors(index) = "Ошибка Excel в таблице критериев несущей способности."
+                ElseIf key = "Capacity.StopAfterFirstPeak" Then
+                    If Len(Trim$(CStr(value))) > 0 Then mValues(index) = "Yes" Else mValues(index) = "No"
+                Else
+                    mValues(index) = Trim$(CStr(value))
+                End If
+            End If
+        Next col
+    Next row
 End Sub
 
 ' Различает поврежденное имя обязательной таблицы и ошибку ее значения.

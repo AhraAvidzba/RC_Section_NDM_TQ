@@ -10,6 +10,19 @@
     "NQy":     {"loads":[-1000000,0,0,0,0,-50000], "path":7, "order":10, "baseline":4.979674793430261, "material":2, "peak":true},
     "All6":    {"loads":[-500000,-50000000,15000000,5000000,100000,-80000], "path":7, "order":15, "baseline":null, "material":2},
     "All6Q50": {"loads":[-500000,-50000000,15000000,5000000,50000,-40000], "path":7, "order":15, "baseline":5.25139, "material":2, "peak":false},
-    "All6Hoop":{"loads":[-500000,-50000000,15000000,5000000,100000,-80000], "path":7, "order":15, "spacing_mm":150, "baseline":3.51258, "material":1, "peak":true}
+    "All6Hoop":{"loads":[-500000,-50000000,15000000,5000000,100000,-80000], "path":7, "order":15, "spacing_mm":150, "baseline":3.51258, "material":1, "peak":true},
+    "ConfigSteelCompression":{"loads":[-1000000,0,0,0,0,0], "path":1, "order":5, "limits":[0.0021,0.025,0.0035], "bar_sign":-1, "baseline":5.02053582, "material":1, "peak":false},
+    "ConfigSteelTension":{"loads":[200000,0,0,0,0,0], "path":1, "order":5, "limits":[0.018,0.003,0.0035], "bar_sign":1, "baseline":2.32583746, "material":1, "peak":true},
+    "ConfigConcreteCompression":{"loads":[-500000,-50000000,15000000,5000000,0,0], "path":7, "order":5, "limits":[0.018,0.025,0.001], "baseline":2.98666379, "material":2, "peak":false, "drop_percent":5},
+    "ConfigPeakDrop":{"loads":[200000,0,0,0,0,0], "path":1, "order":5, "limits":[0.018,0.025,0.0035], "baseline":2.32583746, "peak":true, "drop_percent":5, "stop":"drop"},
+    "PathN":   {"loads":[-100000,-8000000,3000000,1000000,12000,-9000], "path":1, "order":5, "reference_mm":[15,-20], "limits":[0.018,0.025,0.001], "baseline":25.25275781187344, "material":2, "peak":false},
+    "PathMx":  {"loads":[-100000,-8000000,3000000,1000000,12000,-9000], "path":2, "order":5, "reference_mm":[15,-20], "limits":[0.018,0.025,0.001], "baseline":null},
+    "PathMy":  {"loads":[-100000,-8000000,3000000,1000000,12000,-9000], "path":3, "order":5, "reference_mm":[15,-20], "limits":[0.018,0.025,0.001], "baseline":null},
+    "PathT":   {"loads":[-100000,-8000000,3000000,1000000,12000,-9000], "path":4, "order":5, "reference_mm":[15,-20], "limits":[0.018,0.025,0.001], "baseline":53.34011329052878, "material":2, "peak":true},
+    "PathQx":  {"loads":[-100000,-8000000,3000000,1000000,12000,-9000], "path":5, "order":5, "reference_mm":[15,-20], "limits":[0.018,0.025,0.001], "baseline":null},
+    "PathQy":  {"loads":[-100000,-8000000,3000000,1000000,12000,-9000], "path":6, "order":5, "reference_mm":[15,-20], "limits":[0.018,0.025,0.001], "baseline":null},
+    "PathAll6":{"loads":[-100000,-8000000,3000000,1000000,12000,-9000], "path":7, "order":5, "reference_mm":[15,-20], "limits":[0.018,0.025,0.001], "baseline":19.639919223269036, "material":2, "peak":false},
+    "PathMxy": {"loads":[-100000,-8000000,3000000,1000000,12000,-9000], "path":8, "order":5, "reference_mm":[15,-20], "limits":[0.018,0.025,0.001], "baseline":11.823164581613034, "material":2, "peak":false},
+    "PathNMxy":{"loads":[-100000,-8000000,3000000,1000000,12000,-9000], "path":9, "order":5, "reference_mm":[15,-20], "limits":[0.018,0.025,0.001], "baseline":20.10130571697952, "material":2, "peak":false}
   }
 }

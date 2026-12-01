@@ -15,6 +15,7 @@ from uuid import uuid4
 ROOT = Path(__file__).resolve().parents[2]
 CATALOG = ROOT/'tests/fixtures/ConcreteCapacityPaths.json'
 MODULES = ('CConcreteCapacityHistoryTest.cls','modTestConcreteCapacityPaths.bas')
+SCALED = {1:(0,), 2:(1,), 3:(2,), 4:(3,), 5:(4,), 6:(5,), 7:tuple(range(6)), 8:(1,2), 9:(0,1,2)}
 
 
 def digest(path):
@@ -67,23 +68,50 @@ def evaluate(record,case,tolerance):
         check(abs(record['lambda']/expected-1)<=tolerance,'Предельная нагрузка вышла за эталонный диапазон.')
     if 'peak' in case:
         check((record['peak']>0)==case['peak'],'Изменился определяющий механизм несущей способности.')
+    drop=case.get('drop_percent',0)
     if record['peak']>0:
         check(abs(record['peak']-record['lambda'])<=1.e-10,'Возвращённая нагрузка отличается от подтверждённого пика.')
+    if drop:
+        check(record['readback_drop_percent']==drop,'Процент спада не прочитан с Config.')
+    if case.get('stop')=='drop':
+        check(record['terminal_lambda']>0 and 100*(1-record['terminal_lambda']/record['lambda'])>=drop,
+              'Нет принятой точки с заданным падением нагрузки.')
+        check(0<record['material_use']<.99 and 'Первый пик: спад' in record['comment'],
+              'Остановка по спаду не подтверждена до достижения пределов материала.')
+    elif 'material' in case:
+        if not record['peak']:
+            check(record['material_flag'] and record['limit_kind']==case['material'],'Материальный предел не указан в результате.')
+        check(record['terminal_kind']==case['material'] and .99<=record['material_use']<=1.000000001,
+              'В принятой истории не подтверждена требуемая предельная деформация.')
     else:
-        check(record['material_flag'] and record['limit_kind']==case['material'],'Материальный предел не указан в результате.')
-    check(record['terminal_kind']==case['material'] and .99<=record['material_use']<=1.000000001,
-          'В принятой истории не подтверждена требуемая предельная деформация.')
+        check(record['peak']>0 or record['material_flag'],'Причина подтверждения предела отсутствует.')
+        check(.99<=record['material_use']<=1.000000001,'Принятая история не дошла до предельной деформации.')
     check(record['prior_max_use']<=1.000000001,'Принятая история содержит более раннее превышение предела материала.')
-    check(max(record['longitudinal_use'],record['hoop_use'])<1. if case['material']==2 else record['hoop_use']>=.99,
-          'Использование арматуры не соответствует ожидаемому механизму.')
+    if 'limits' in case:
+        check(record['readback']==case['limits'],'Прочитанные пределы расходятся со значениями на Config.')
+    if 'bar_sign' in case:
+        compression,tension,_=case['limits']
+        usage=case['bar_sign']*record['signed_bar_strain']/(tension if case['bar_sign']>0 else compression)
+        check(.99<=usage<=1.000000001 and abs(usage-record['longitudinal_use'])<1.e-8 and record['hoop_use']<.99,
+              'Ветвь и деформация продольной арматуры не подтверждены повтором.')
+    elif 'material' in case:
+        check(max(record['longitudinal_use'],record['hoop_use'])<1. if case['material']==2 else record['hoop_use']>=.99,
+              'Использование арматуры не соответствует ожидаемому механизму.')
     area,length=record['area'],record['length']
     if area<=0 or length<=0:
         failures.append('Нет НДС с интегральными усилиями для предельной нагрузки.')
         return failures
     scales=[area,area*length,area*length,area*length,area,area]
-    target=[n*record['lambda'] for n in case['loads']]
+    selected=SCALED[case['path']]
+    target=[n*record['lambda'] if i in selected else n for i,n in enumerate(case['loads'])]
+    check(all(abs(a-b)<=1.e-8*max(1.,abs(a)) for a,b in zip(target,record['load_point'],strict=True)),
+          'Предельные усилия в точке приложения не соответствуют выбранному пути.')
+    x,y=case.get('reference_mm',(0,0))
+    target[1]+=y*target[0]
+    target[2]+=x*target[0]
+    target[3]+=x*target[5]-y*target[4]
     check(all(abs(a-b)<=1.e-8*max(1.,abs(a)) for a,b in zip(target,record['target'],strict=True)),
-          'Траектория возвращённой нагрузки не соответствует заданной.')
+          'Траектория в осях расчёта не соответствует переносу усилий.')
     errors=[abs(a-b)/s for a,b,s in zip(record['actual'],target,scales,strict=True)]
     record['max_resultant_residual_MPa']=max(errors)
     allowed=.0001+.001*max(abs(v)/s for v,s in zip(target,scales,strict=True))
@@ -96,20 +124,26 @@ def evaluate(record,case,tolerance):
 def run_case(work,book,key,case,tolerance):
     folder=work/key
     folder.mkdir()
-    (folder/'Input.bin').write_bytes(struct.pack('<6dii2d',*case['loads'],case['path'],case['order'],8.,case.get('spacing_mm',37.5)))
+    (folder/'Input.bin').write_bytes(struct.pack('<6dii5d',*case['loads'],case['path'],case['order'],8.,case.get('spacing_mm',37.5),
+                                                case.get('drop_percent',0),*case.get('reference_mm',(0,0))))
+    if 'limits' in case:
+        (folder/'Limits.bin').write_bytes(struct.pack('<3d',*case['limits']))
     run_ps(work/'tools/build_workbook/Run-Audit03Watchdog.ps1',[
         '-SourceWorkbook',book,'-ReportPath',f'{key}/Probe.txt','-Macro','modTestConcreteCapacityPaths.TestRunConcreteCapacityPath',
         '-MacroArgument1',folder,'-TimeoutSeconds','290'],work,folder/'Runner.log')
     if not json.loads((folder/'Probe.txt.ProcessClosure.json').read_bytes())['Passed']:
         raise RuntimeError('Не подтверждено завершение тестового процесса Excel.')
-    values=struct.unpack('<25d',(folder/'Result.bin').read_bytes())
+    values=struct.unpack('<33d',(folder/'Result.bin').read_bytes())
     if not all(map(math.isfinite,values)):
         raise ValueError('Неконечное число в результате VBA.')
     status=(folder/'Status.txt').read_text('utf-16').splitlines()
     record=dict(zip(('has_ultimate','lambda','peak','limit_kind','material_flag','seconds','area','length'),values[:8]))
     record.update(status=status[0],comment=status[1],target=values[8:14],actual=values[14:20],
                   material_use=values[20],longitudinal_use=values[21],hoop_use=values[22],terminal_kind=values[23],
-                  prior_max_use=values[24])
+                  prior_max_use=values[24],terminal_lambda=values[25],load_point=values[26:32],readback_drop_percent=values[32])
+    if 'limits' in case:
+        compression,tension,concrete,bar,rsc,rs,es=struct.unpack('<7d',(folder/'ReadBack.bin').read_bytes())
+        record.update(readback=[compression,tension,concrete],signed_bar_strain=bar,steel_MPa=[rsc,rs,es])
     record['failures']=evaluate(record,case,tolerance)
     return record
 
@@ -120,6 +154,7 @@ def main():
     parser.add_argument('--workbook',type=Path,default=ROOT/'workbook/output/RC_Section_NDM.xlsm')
     parser.add_argument('--scratch',type=Path,default=Path('D:/CodexScratch/RC_Section_NDM_TQ/CapacityRegression'))
     parser.add_argument('--case',dest='cases',nargs='+',choices=catalog['cases'])
+    parser.add_argument('--config-only',action='store_true',help='Проверить настройки и список LoadPath в сохранённой книге.')
     args=parser.parse_args()
     source=args.workbook.resolve(strict=True)
     args.scratch.mkdir(parents=True,exist_ok=True)
@@ -129,6 +164,16 @@ def main():
                  validation_script_sha256=digest(Path(__file__)),module_sha256={n:digest(ROOT/'tests'/n) for n in MODULES},cases={})
     book=prepare(work,source)
     results['instrumented_sha256']=digest(book)
+    if args.config_only:
+        run_ps(work/'tools/build_workbook/Run-Audit03Watchdog.ps1',[
+            '-SourceWorkbook',book,'-ReportPath','Config.txt','-Macro','modTestConcreteCapacityPaths.TestRunCapacityCriteriaConfig',
+            '-TimeoutSeconds','75'],work,work/'ConfigRunner.log')
+        report=work/'Config.txt'
+        if not json.loads(report.with_suffix('.txt.ProcessClosure.json').read_bytes())['Passed']:
+            raise RuntimeError('Не подтверждено завершение процесса проверки Config.')
+        print(report,flush=True)
+        if not args.cases:
+            return 0
     for key in dict.fromkeys(args.cases or catalog['cases']):
         try:
             record=run_case(work,book,key,catalog['cases'][key],catalog['relative_capacity_tolerance'])

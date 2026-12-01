@@ -51,10 +51,18 @@
                   },
                   {
                       "Name":  "rngCoupledSteelClasses",
-                      "RefersTo":  "=Config!$H$134:$N$142",
+                      "RefersTo":  "=Config!$H$153:$N$161",
                       "Sheet":  "Config",
-                      "Address":  "$H$134:$N$142",
+                      "Address":  "$H$153:$N$161",
                       "Rows":  9,
+                      "Columns":  7
+                  },
+                  {
+                      "Name":  "rngCapacityCriteria",
+                      "RefersTo":  "=Config!$H$145:$N$150",
+                      "Sheet":  "Config",
+                      "Address":  "$H$145:$N$150",
+                      "Rows":  6,
                       "Columns":  7
                   },
                   {

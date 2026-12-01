@@ -81,6 +81,7 @@ docs/reports/evidence/Coupled6DASDPhysicalDirections_2026-11-27/** -text whitesp
 # Численные протоколы и входы регрессии сверяются по исходным байтам.
 /docs/reports/Coupled6DConcrete*_2026-12-01.json -text whitespace=cr-at-eol
 /docs/reports/Coupled6DRecoveredPeaksMy*_2026-12-01.json -text whitespace=cr-at-eol
+/docs/reports/Coupled6DConfiguredLimits_2026-12-01.json -text whitespace=cr-at-eol
 /tests/modTestConcreteCapacityPaths.bas text eol=lf
 /tests/CConcreteCapacityHistoryTest.cls text eol=lf
 /tests/fixtures/ConcreteCapacityPaths.json text eol=lf

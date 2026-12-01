@@ -717,7 +717,7 @@ End Function
 Private Function BuildPath(ByVal loads As CSectionLoadState, ByVal loadPath As String, _
         Optional ByRef noDirectionReason As String = vbNullString) As CLoadPathVector
     Dim descriptor As New CLoadPathDescriptor
-    loadPath = descriptor.NormalizeKey(loadPath)
+    loadPath = descriptor.CombinationKey(loadPath)
     If Len(loadPath) = 0 Then Err.Raise 5, "CCoupledSectionAnalysis", descriptor.LoadPathChoices
     If descriptor.IsSingleSpatialKey(loadPath) Then
         descriptor.InitializeFromLoadState loadPath, loads
@@ -728,7 +728,7 @@ Private Function BuildPath(ByVal loads As CSectionLoadState, ByVal loadPath As S
 
     Dim target() As Double, result As New CLoadPathVector
     loads.LoadAboutPoint mCenterX, mCenterY, target
-    If loadPath = "Auto" Or loadPath = "LambdaAll6" Then
+    If loadPath = "LambdaAll6" Then
         result.Initialize 0#, target(1), 0#, target(2), 0#, target(3), 0#, target(4), 0#, target(5), 0#, target(6)
     Else
         Dim mxOffset As Double, mxBase As Double, myOffset As Double, myBase As Double

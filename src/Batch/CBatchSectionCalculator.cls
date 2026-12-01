@@ -853,7 +853,7 @@ Private Sub RunCombination(ByVal index As Long)
 
     Dim pathDescriptor As CLoadPathDescriptor, normalizedPath As String
     Set pathDescriptor = New CLoadPathDescriptor
-    normalizedPath = pathDescriptor.NormalizeKey(mWorkingPaths(index))
+    normalizedPath = pathDescriptor.CombinationKey(mWorkingPaths(index))
     If Len(normalizedPath) = 0 Then
         MarkInvalid index, "В сочетании " & mInputs(index).combinationID & _
             " исправьте LoadPath. " & pathDescriptor.LoadPathChoices

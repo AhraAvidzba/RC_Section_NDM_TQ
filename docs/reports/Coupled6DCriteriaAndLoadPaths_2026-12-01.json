@@ -1,0 +1,1406 @@
+{
+  "workbook_sha256": "70956d39d913ebfdbc2e662c50b180bf260951168c636f7e3a4be833b1b6f85f",
+  "cases": {
+    "PathN": {
+      "has_ultimate": 1.0,
+      "lambda": 25.25175081224424,
+      "peak": 0.0,
+      "limit_kind": 2.0,
+      "material_flag": 1.0,
+      "seconds": 2.625,
+      "area": 150000.0,
+      "length": 262.39283526803854,
+      "status": "OK",
+      "comment": "Предел деформации бетона при сжатии.",
+      "target": [
+        -2525175.081224424,
+        42503501.62448848,
+        -34877626.21836636,
+        1105000.0,
+        12000.0,
+        -9000.0
+      ],
+      "actual": [
+        -2525206.4412648333,
+        42358923.67779955,
+        -34935325.35584041,
+        1103576.0511135482,
+        11992.482298482028,
+        -9001.30056380974
+      ],
+      "material_use": 0.9944571360432721,
+      "longitudinal_use": 0.0499399109373924,
+      "hoop_use": 0.008644243661797606,
+      "terminal_kind": 2.0,
+      "prior_max_use": 0.9750267710043674,
+      "terminal_lambda": 25.25175081224424,
+      "load_point": [
+        -2525175.081224424,
+        -7999999.999999996,
+        2999999.9999999953,
+        1000000.0,
+        12000.0,
+        -9000.0
+      ],
+      "readback_drop_percent": 0.0,
+      "readback": [
+        0.018,
+        0.025,
+        0.001
+      ],
+      "signed_bar_strain": 0.0,
+      "steel_MPa": [
+        350.0,
+        350.0,
+        200000.0
+      ],
+      "max_resultant_residual_MPa": 0.0036733204888827987,
+      "failures": [
+        "Физические проверки прошли. Для численной регрессии требуется независимый эталон нагрузки."
+      ]
+    },
+    "PathMx": {
+      "has_ultimate": 0.0,
+      "lambda": 0.0,
+      "peak": 0.0,
+      "limit_kind": 0.0,
+      "material_flag": 0.0,
+      "seconds": 64.0390625,
+      "area": 0.0,
+      "length": 0.0,
+      "status": "NumFail",
+      "comment": "NumFail после пика: предел деформаций не достигнут.",
+      "target": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "actual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material_use": 0.641798555550215,
+      "longitudinal_use": 0.07000097722629832,
+      "hoop_use": 0.0056720816569522355,
+      "terminal_kind": 2.0,
+      "prior_max_use": 0.6400444243804062,
+      "terminal_lambda": 14.701570613619015,
+      "load_point": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "readback_drop_percent": 0.0,
+      "readback": [
+        0.018,
+        0.025,
+        0.001
+      ],
+      "signed_bar_strain": 0.0,
+      "steel_MPa": [
+        350.0,
+        350.0,
+        200000.0
+      ],
+      "failures": [
+        "Запрошенный предел не подтверждён."
+      ]
+    },
+    "PathMy": {
+      "has_ultimate": 0.0,
+      "lambda": 0.0,
+      "peak": 0.0,
+      "limit_kind": 0.0,
+      "material_flag": 0.0,
+      "seconds": 126.609375,
+      "area": 0.0,
+      "length": 0.0,
+      "status": "NumFail",
+      "comment": "NumFail после пика: предел деформаций не достигнут.",
+      "target": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "actual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material_use": 0.7173879803968669,
+      "longitudinal_use": 0.06999995604982688,
+      "hoop_use": 0.013811507187664227,
+      "terminal_kind": 2.0,
+      "prior_max_use": 0.7173479094124906,
+      "terminal_lambda": 22.00146966881618,
+      "load_point": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "readback_drop_percent": 0.0,
+      "readback": [
+        0.018,
+        0.025,
+        0.001
+      ],
+      "signed_bar_strain": 0.0,
+      "steel_MPa": [
+        350.0,
+        350.0,
+        200000.0
+      ],
+      "failures": [
+        "Запрошенный предел не подтверждён."
+      ]
+    },
+    "PathMxy": {
+      "has_ultimate": 1.0,
+      "lambda": 11.826673611402716,
+      "peak": 0.0,
+      "limit_kind": 2.0,
+      "material_flag": 1.0,
+      "seconds": 10.78125,
+      "area": 150000.0,
+      "length": 262.39283526803854,
+      "status": "OK",
+      "comment": "Предел деформации бетона при сжатии.",
+      "target": [
+        -100000.0,
+        -92613388.89122173,
+        33980020.834208146,
+        1105000.0,
+        12000.0,
+        -9000.0
+      ],
+      "actual": [
+        -99905.60425012419,
+        -92647579.55744594,
+        33976902.08728779,
+        1102412.794072089,
+        11952.649029818938,
+        -8792.10812325267
+      ],
+      "material_use": 0.9961979096212801,
+      "longitudinal_use": 0.06942954246365211,
+      "hoop_use": 0.007140338769273445,
+      "terminal_kind": 2.0,
+      "prior_max_use": 0.9897582426641968,
+      "terminal_lambda": 11.826673611402716,
+      "load_point": [
+        -100000.0,
+        -94613388.89122173,
+        35480020.834208146,
+        1000000.0,
+        12000.0,
+        -9000.0
+      ],
+      "readback_drop_percent": 0.0,
+      "readback": [
+        0.018,
+        0.025,
+        0.001
+      ],
+      "signed_bar_strain": 0.0,
+      "steel_MPa": [
+        350.0,
+        350.0,
+        200000.0
+      ],
+      "max_resultant_residual_MPa": 0.0013859458449821977,
+      "failures": [
+        "Физические проверки прошли. Для численной регрессии требуется независимый эталон нагрузки."
+      ]
+    },
+    "PathNMxy": {
+      "has_ultimate": 1.0,
+      "lambda": 20.10026873593926,
+      "peak": 0.0,
+      "limit_kind": 2.0,
+      "material_flag": 1.0,
+      "seconds": 2.828125,
+      "area": 150000.0,
+      "length": 262.39283526803854,
+      "status": "OK",
+      "comment": "Предел деформации бетона при сжатии.",
+      "target": [
+        -2010026.873593926,
+        -120601612.41563556,
+        30150403.10390889,
+        1105000.0,
+        12000.0,
+        -9000.0
+      ],
+      "actual": [
+        -2010188.252865764,
+        -120622545.70969418,
+        30159397.815896273,
+        1104906.7795053949,
+        11989.843246671471,
+        -8981.283166080448
+      ],
+      "material_use": 0.999581306393699,
+      "longitudinal_use": 0.04917237901495787,
+      "hoop_use": 0.008611138396871774,
+      "terminal_kind": 2.0,
+      "prior_max_use": 0.9845622287513757,
+      "terminal_lambda": 20.10026873593926,
+      "load_point": [
+        -2010026.873593926,
+        -160802149.88751408,
+        60300806.20781778,
+        1000000.0,
+        12000.0,
+        -9000.0
+      ],
+      "readback_drop_percent": 0.0,
+      "readback": [
+        0.018,
+        0.025,
+        0.001
+      ],
+      "signed_bar_strain": 0.0,
+      "steel_MPa": [
+        350.0,
+        350.0,
+        200000.0
+      ],
+      "max_resultant_residual_MPa": 0.0010758618122541036,
+      "failures": [
+        "Физические проверки прошли. Для численной регрессии требуется независимый эталон нагрузки."
+      ]
+    },
+    "PathAll6": {
+      "has_ultimate": 1.0,
+      "lambda": 19.64210063115219,
+      "peak": 0.0,
+      "limit_kind": 2.0,
+      "material_flag": 1.0,
+      "seconds": 2.7109375,
+      "area": 150000.0,
+      "length": 262.39283526803854,
+      "status": "OK",
+      "comment": "Предел деформации бетона при сжатии.",
+      "target": [
+        -1964210.063115219,
+        -117852603.78691314,
+        29463150.946728285,
+        21704521.197423168,
+        235705.20757382628,
+        -176778.9056803697
+      ],
+      "actual": [
+        -1964262.3261491817,
+        -117862735.09962584,
+        29466172.394998,
+        21697716.95130567,
+        235685.83887963556,
+        -176788.16975597639
+      ],
+      "material_use": 0.994875744194996,
+      "longitudinal_use": 0.04845905954559766,
+      "hoop_use": 0.00850740012885119,
+      "terminal_kind": 2.0,
+      "prior_max_use": 0.9868741638304079,
+      "terminal_lambda": 19.64210063115219,
+      "load_point": [
+        -1964210.063115219,
+        -157136805.04921752,
+        58926301.89345657,
+        19642100.631152187,
+        235705.20757382628,
+        -176778.9056803697
+      ],
+      "readback_drop_percent": 0.0,
+      "readback": [
+        0.018,
+        0.025,
+        0.001
+      ],
+      "signed_bar_strain": 0.0,
+      "steel_MPa": [
+        350.0,
+        350.0,
+        200000.0
+      ],
+      "max_resultant_residual_MPa": 0.00034842022641872367,
+      "failures": [
+        "Физические проверки прошли. Для численной регрессии требуется независимый эталон нагрузки."
+      ]
+    },
+    "PathT": {
+      "has_ultimate": 1.0,
+      "lambda": 53.34012772239768,
+      "peak": 53.34012772239768,
+      "limit_kind": 0.0,
+      "material_flag": 0.0,
+      "seconds": 13.859375,
+      "area": 150000.0,
+      "length": 262.39283526803854,
+      "status": "OK",
+      "comment": "Пик ветви; предел деформации бетона при сжатии.",
+      "target": [
+        -100000.0,
+        -6000000.0,
+        1500000.0,
+        53445127.722397685,
+        12000.0,
+        -9000.0
+      ],
+      "actual": [
+        -99999.98908631082,
+        -5999994.593970727,
+        1499999.4503494252,
+        53445128.51373878,
+        11999.960329353602,
+        -8999.987414936912
+      ],
+      "material_use": 0.9994592951177116,
+      "longitudinal_use": 0.025638613110868774,
+      "hoop_use": 0.03811862543325555,
+      "terminal_kind": 2.0,
+      "prior_max_use": 0.9830695514459857,
+      "terminal_lambda": 36.05427421257819,
+      "load_point": [
+        -100000.0,
+        -8000000.0,
+        3000000.0,
+        53340127.722397685,
+        12000.0,
+        -9000.0
+      ],
+      "readback_drop_percent": 0.0,
+      "readback": [
+        0.018,
+        0.025,
+        0.001
+      ],
+      "signed_bar_strain": 0.0,
+      "steel_MPa": [
+        350.0,
+        350.0,
+        200000.0
+      ],
+      "max_resultant_residual_MPa": 2.6447097598672067e-07,
+      "failures": [
+        "Физические проверки прошли. Для численной регрессии требуется независимый эталон нагрузки."
+      ]
+    },
+    "PathQx": {
+      "has_ultimate": 0.0,
+      "lambda": 0.0,
+      "peak": 0.0,
+      "limit_kind": 0.0,
+      "material_flag": 0.0,
+      "seconds": 59.015625,
+      "area": 0.0,
+      "length": 0.0,
+      "status": "NumFail",
+      "comment": "NumFail после пика: предел деформаций не достигнут.",
+      "target": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "actual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material_use": 0.1833584726290744,
+      "longitudinal_use": 0.0038711052384403574,
+      "hoop_use": 0.011106750812543751,
+      "terminal_kind": 2.0,
+      "prior_max_use": 0.1833584726290744,
+      "terminal_lambda": 22.845354331529048,
+      "load_point": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "readback_drop_percent": 0.0,
+      "readback": [
+        0.018,
+        0.025,
+        0.001
+      ],
+      "signed_bar_strain": 0.0,
+      "steel_MPa": [
+        350.0,
+        350.0,
+        200000.0
+      ],
+      "failures": [
+        "Запрошенный предел не подтверждён."
+      ]
+    },
+    "PathQy": {
+      "has_ultimate": 0.0,
+      "lambda": 0.0,
+      "peak": 0.0,
+      "limit_kind": 0.0,
+      "material_flag": 0.0,
+      "seconds": 110.0546875,
+      "area": 0.0,
+      "length": 0.0,
+      "status": "NumFail",
+      "comment": "Нагрузка <= 0 на нисходящей ветви: предел деформаций не достигнут.",
+      "target": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "actual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material_use": 0.18434145313542039,
+      "longitudinal_use": 0.003625247729265361,
+      "hoop_use": 0.012754459029108727,
+      "terminal_kind": 2.0,
+      "prior_max_use": 0.18434145313542039,
+      "terminal_lambda": 1.7981181433266489,
+      "load_point": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "readback_drop_percent": 0.0,
+      "readback": [
+        0.018,
+        0.025,
+        0.001
+      ],
+      "signed_bar_strain": 0.0,
+      "steel_MPa": [
+        350.0,
+        350.0,
+        200000.0
+      ],
+      "failures": [
+        "Запрошенный предел не подтверждён."
+      ]
+    },
+    "ConfigSteelCompression": {
+      "has_ultimate": 1.0,
+      "lambda": 5.020536120229517,
+      "peak": 0.0,
+      "limit_kind": 1.0,
+      "material_flag": 1.0,
+      "seconds": 1.765625,
+      "area": 150000.0,
+      "length": 262.39283526803854,
+      "status": "OK",
+      "comment": "Предел деформации продольной арматуры.",
+      "target": [
+        -5020536.120229517,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "actual": [
+        -5020536.448984992,
+        -2.6806446840055287e-08,
+        -9.214733154294663e-08,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material_use": 0.9961457060415917,
+      "longitudinal_use": 0.9961457060415917,
+      "hoop_use": 0.019595892080279412,
+      "terminal_kind": 1.0,
+      "prior_max_use": 0.9729795268361053,
+      "terminal_lambda": 5.020536120229517,
+      "load_point": [
+        -5020536.120229517,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "readback_drop_percent": 0.0,
+      "readback": [
+        0.0021,
+        0.025,
+        0.0035
+      ],
+      "signed_bar_strain": -0.0020919059826873423,
+      "steel_MPa": [
+        350.0,
+        350.0,
+        200000.0
+      ],
+      "max_resultant_residual_MPa": 2.1917031643291313e-06,
+      "failures": []
+    },
+    "ConfigSteelTension": {
+      "has_ultimate": 1.0,
+      "lambda": 2.3258374584633614,
+      "peak": 2.3258374584633614,
+      "limit_kind": 0.0,
+      "material_flag": 0.0,
+      "seconds": 8.578125,
+      "area": 150000.0,
+      "length": 262.39283526803854,
+      "status": "OK",
+      "comment": "Пик ветви; предел деформации продольной арматуры.",
+      "target": [
+        465167.4916926723,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "actual": [
+        465167.49167856073,
+        -2.261014486748536e-09,
+        2.8205526803048997e-09,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material_use": 0.9926854502501339,
+      "longitudinal_use": 0.9926854502501339,
+      "hoop_use": 2.5686169557258134e-05,
+      "terminal_kind": 1.0,
+      "prior_max_use": 0.9838023840664459,
+      "terminal_lambda": 2.2010455867017304,
+      "load_point": [
+        465167.4916926723,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "readback_drop_percent": 0.0,
+      "readback": [
+        0.018,
+        0.003,
+        0.0035
+      ],
+      "signed_bar_strain": 0.0029780563507504016,
+      "steel_MPa": [
+        350.0,
+        350.0,
+        200000.0
+      ],
+      "max_resultant_residual_MPa": 9.407716182370981e-11,
+      "failures": []
+    },
+    "ConfigConcreteCompression": {
+      "has_ultimate": 1.0,
+      "lambda": 2.9846349798941016,
+      "peak": 0.0,
+      "limit_kind": 2.0,
+      "material_flag": 1.0,
+      "seconds": 1.6875,
+      "area": 150000.0,
+      "length": 262.39283526803854,
+      "status": "OK",
+      "comment": "Предел деформации бетона при сжатии.",
+      "target": [
+        -1492317.4899470508,
+        -149231748.99470508,
+        44769524.698411524,
+        14923174.899470508,
+        0.0,
+        0.0
+      ],
+      "actual": [
+        -1493368.093153178,
+        -149354443.92546007,
+        44796794.59876039,
+        14921670.504498366,
+        -47.30624489527555,
+        -36.94148619140352
+      ],
+      "material_use": 0.9959431411594526,
+      "longitudinal_use": 0.04740811757270561,
+      "hoop_use": 0.008342436047768515,
+      "terminal_kind": 2.0,
+      "prior_max_use": 0.9469046895761419,
+      "terminal_lambda": 2.9846349798941016,
+      "load_point": [
+        -1492317.4899470508,
+        -149231748.99470508,
+        44769524.698411524,
+        14923174.899470508,
+        0.0,
+        0.0
+      ],
+      "readback_drop_percent": 5.0,
+      "readback": [
+        0.018,
+        0.025,
+        0.001
+      ],
+      "signed_bar_strain": 0.0,
+      "steel_MPa": [
+        350.0,
+        350.0,
+        200000.0
+      ],
+      "max_resultant_residual_MPa": 0.007004021374181223,
+      "failures": []
+    },
+    "ConfigPeakDrop": {
+      "has_ultimate": 1.0,
+      "lambda": 2.3258374584633614,
+      "peak": 2.3258374584633614,
+      "limit_kind": 0.0,
+      "material_flag": 0.0,
+      "seconds": 5.03125,
+      "area": 150000.0,
+      "length": 262.39283526803854,
+      "status": "OK",
+      "comment": "Первый пик: спад 7.15% (порог 5%).",
+      "target": [
+        465167.4916926723,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "actual": [
+        465167.49167856073,
+        -2.261014486748536e-09,
+        2.8205526803048997e-09,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material_use": 0.005285325502807386,
+      "longitudinal_use": 0.005285325502807386,
+      "hoop_use": 0.0012575795698276425,
+      "terminal_kind": 1.0,
+      "prior_max_use": 0.004958855429217865,
+      "terminal_lambda": 2.1595908860515007,
+      "load_point": [
+        465167.4916926723,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "readback_drop_percent": 5.0,
+      "readback": [
+        0.018,
+        0.025,
+        0.0035
+      ],
+      "signed_bar_strain": 0.00013213313757018464,
+      "steel_MPa": [
+        350.0,
+        350.0,
+        200000.0
+      ],
+      "max_resultant_residual_MPa": 9.407716182370981e-11,
+      "failures": []
+    }
+  },
+  "independent": {
+    "PathMxy": {
+      "peak": {
+        "factor": 11.823164581613034,
+        "normalized_residual_MPa": 3.98361899023314e-14,
+        "field_correction_over_step": 0.33095842509080503,
+        "resultants_N_Nmm": [
+          -100000.00000000028,
+          -92585316.65290427,
+          33969493.74483914,
+          1105000.0000000035,
+          12000.000000000062,
+          -9000.000000000004
+        ],
+        "independent_start_agreement_over_step": 3.6059287578766806e-12,
+        "concrete_compression": 0.9956604715582781,
+        "bar_compression": 0.03516051301280793,
+        "bar_tension": 0.06940667709808956,
+        "hoop": 0.007156812138254561
+      },
+      "terminal": {
+        "factor": 11.823164581613034,
+        "normalized_residual_MPa": 3.98361899023314e-14,
+        "field_correction_over_step": 0.33095842509080503,
+        "resultants_N_Nmm": [
+          -100000.00000000028,
+          -92585316.65290427,
+          33969493.74483914,
+          1105000.0000000035,
+          12000.000000000062,
+          -9000.000000000004
+        ],
+        "independent_start_agreement_over_step": 3.6059287578766806e-12,
+        "concrete_compression": 0.9956604715582781,
+        "bar_compression": 0.03516051301280793,
+        "bar_tension": 0.06940667709808956,
+        "hoop": 0.007156812138254561
+      },
+      "peak_index": 30,
+      "states": 30,
+      "mechanism": "concrete_compression",
+      "loads_N_Nmm": [
+        -100000,
+        -8000000,
+        3000000,
+        1000000,
+        12000,
+        -9000
+      ],
+      "configured_limits": [
+        0.018,
+        0.025,
+        0.001
+      ],
+      "vba_lambda": 11.826673611402716,
+      "vba_comment": "Предел деформации бетона при сжатии.",
+      "vba_seconds": 10.78125,
+      "vba_signed_strain": 0.0
+    },
+    "PathNMxy": {
+      "peak": {
+        "factor": 20.10130571697952,
+        "normalized_residual_MPa": 2.396138842897244e-13,
+        "field_correction_over_step": 0.005035212815182553,
+        "resultants_N_Nmm": [
+          -2010130.5716979548,
+          -120607834.30187722,
+          30151958.575469352,
+          1105000.0000000014,
+          12000.00000000002,
+          -9000.00000000001
+        ],
+        "concrete_compression": 0.9996419020553852,
+        "bar_compression": 0.049171569658284904,
+        "bar_tension": 0.0,
+        "hoop": 0.008612298850310118
+      },
+      "terminal": {
+        "factor": 20.10130571697952,
+        "normalized_residual_MPa": 2.396138842897244e-13,
+        "field_correction_over_step": 0.005035212815182553,
+        "resultants_N_Nmm": [
+          -2010130.5716979548,
+          -120607834.30187722,
+          30151958.575469352,
+          1105000.0000000014,
+          12000.00000000002,
+          -9000.00000000001
+        ],
+        "concrete_compression": 0.9996419020553852,
+        "bar_compression": 0.049171569658284904,
+        "bar_tension": 0.0,
+        "hoop": 0.008612298850310118
+      },
+      "peak_index": 26,
+      "states": 26,
+      "mechanism": "concrete_compression",
+      "loads_N_Nmm": [
+        -100000,
+        -8000000,
+        3000000,
+        1000000,
+        12000,
+        -9000
+      ],
+      "configured_limits": [
+        0.018,
+        0.025,
+        0.001
+      ],
+      "vba_lambda": 20.10026873593926,
+      "vba_comment": "Предел деформации бетона при сжатии.",
+      "vba_seconds": 2.828125,
+      "vba_signed_strain": 0.0
+    },
+    "PathN": {
+      "peak": {
+        "factor": 25.25275781187344,
+        "normalized_residual_MPa": 9.490325192373916e-14,
+        "field_correction_over_step": 0.05464326686624651,
+        "resultants_N_Nmm": [
+          -2525275.781187346,
+          42505515.62374688,
+          -34879136.71781023,
+          1105000.0000000014,
+          12000.000000000018,
+          -9000.000000000002
+        ],
+        "concrete_compression": 0.9945977184463362,
+        "bar_compression": 0.04995274269065659,
+        "bar_tension": 0.0,
+        "hoop": 0.0086455130855538
+      },
+      "terminal": {
+        "factor": 25.25275781187344,
+        "normalized_residual_MPa": 9.490325192373916e-14,
+        "field_correction_over_step": 0.05464326686624651,
+        "resultants_N_Nmm": [
+          -2525275.781187346,
+          42505515.62374688,
+          -34879136.71781023,
+          1105000.0000000014,
+          12000.000000000018,
+          -9000.000000000002
+        ],
+        "concrete_compression": 0.9945977184463362,
+        "bar_compression": 0.04995274269065659,
+        "bar_tension": 0.0,
+        "hoop": 0.0086455130855538
+      },
+      "peak_index": 25,
+      "states": 25,
+      "mechanism": "concrete_compression",
+      "loads_N_Nmm": [
+        -100000,
+        -8000000,
+        3000000,
+        1000000,
+        12000,
+        -9000
+      ],
+      "configured_limits": [
+        0.018,
+        0.025,
+        0.001
+      ],
+      "vba_lambda": 25.25175081224424,
+      "vba_comment": "Предел деформации бетона при сжатии.",
+      "vba_seconds": 2.625,
+      "vba_signed_strain": 0.0
+    },
+    "PathAll6": {
+      "peak": {
+        "factor": 19.639919223269036,
+        "normalized_residual_MPa": 1.0371044301127341e-13,
+        "field_correction_over_step": 0.11963077542538587,
+        "resultants_N_Nmm": [
+          -1963991.9223269066,
+          -117839515.33961421,
+          29459878.834903605,
+          21702110.74171231,
+          235679.0306792286,
+          -176759.27300942142
+        ],
+        "concrete_compression": 0.9946038586663799,
+        "bar_compression": 0.04844370160665357,
+        "bar_tension": 0.0,
+        "hoop": 0.008505867121572868
+      },
+      "terminal": {
+        "factor": 19.639919223269036,
+        "normalized_residual_MPa": 1.0371044301127341e-13,
+        "field_correction_over_step": 0.11963077542538587,
+        "resultants_N_Nmm": [
+          -1963991.9223269066,
+          -117839515.33961421,
+          29459878.834903605,
+          21702110.74171231,
+          235679.0306792286,
+          -176759.27300942142
+        ],
+        "concrete_compression": 0.9946038586663799,
+        "bar_compression": 0.04844370160665357,
+        "bar_tension": 0.0,
+        "hoop": 0.008505867121572868
+      },
+      "peak_index": 22,
+      "states": 22,
+      "mechanism": "concrete_compression",
+      "loads_N_Nmm": [
+        -100000,
+        -8000000,
+        3000000,
+        1000000,
+        12000,
+        -9000
+      ],
+      "configured_limits": [
+        0.018,
+        0.025,
+        0.001
+      ],
+      "vba_lambda": 19.64210063115219,
+      "vba_comment": "Предел деформации бетона при сжатии.",
+      "vba_seconds": 2.7109375,
+      "vba_signed_strain": 0.0
+    },
+    "PathT": {
+      "peak": {
+        "factor": 53.34011329052878,
+        "normalized_residual_MPa": 6.577065145762714e-14,
+        "field_correction_over_step": 3.2248025863333463e-06,
+        "resultants_N_Nmm": [
+          -100000.00000000015,
+          -6000000.000000019,
+          1500000.0000000142,
+          53445113.290528856,
+          12000.00000000004,
+          -9000.000000000044
+        ],
+        "concrete_compression": 0.2781534323294136,
+        "bar_compression": 0.0006276750339268872,
+        "bar_tension": 0.0015326750556776565,
+        "hoop": 0.0037330093877004397
+      },
+      "terminal": {
+        "factor": 36.0538188483313,
+        "normalized_residual_MPa": 6.346211398186238e-14,
+        "field_correction_over_step": 0.0014000227553558743,
+        "resultants_N_Nmm": [
+          -100000.00000000023,
+          -6000000.000000018,
+          1499999.9999999916,
+          36158818.84833127,
+          11999.99999999988,
+          -8999.99999999998
+        ],
+        "concrete_compression": 0.9994402524698882,
+        "bar_compression": 0.0,
+        "bar_tension": 0.025639122969972807,
+        "hoop": 0.038120103477998844
+      },
+      "peak_index": 29,
+      "states": 44,
+      "mechanism": "concrete_compression",
+      "loads_N_Nmm": [
+        -100000,
+        -8000000,
+        3000000,
+        1000000,
+        12000,
+        -9000
+      ],
+      "configured_limits": [
+        0.018,
+        0.025,
+        0.001
+      ],
+      "vba_lambda": 53.34012772239768,
+      "vba_comment": "Пик ветви; предел деформации бетона при сжатии.",
+      "vba_seconds": 13.859375,
+      "vba_signed_strain": 0.0
+    },
+    "ConfigSteelCompression": {
+      "peak": {
+        "factor": 5.020535818828933,
+        "normalized_residual_MPa": 3.104408582051597e-14,
+        "field_correction_over_step": 4.574697904491161e-06,
+        "resultants_N_Nmm": [
+          -5020535.818828938,
+          -1.792795956134796e-08,
+          5.675246939063072e-08,
+          1.828379850922266e-24,
+          -6.787278697478094e-27,
+          -2.941872517737192e-27
+        ],
+        "concrete_compression": 0.5922485971906809,
+        "bar_compression": 0.9961456945170797,
+        "bar_tension": 0.0,
+        "hoop": 0.01959589050515814
+      },
+      "terminal": {
+        "factor": 5.020535818828933,
+        "normalized_residual_MPa": 3.104408582051597e-14,
+        "field_correction_over_step": 4.574697904491161e-06,
+        "resultants_N_Nmm": [
+          -5020535.818828938,
+          -1.792795956134796e-08,
+          5.675246939063072e-08,
+          1.828379850922266e-24,
+          -6.787278697478094e-27,
+          -2.941872517737192e-27
+        ],
+        "concrete_compression": 0.5922485971906809,
+        "bar_compression": 0.9961456945170797,
+        "bar_tension": 0.0,
+        "hoop": 0.01959589050515814
+      },
+      "peak_index": 17,
+      "states": 17,
+      "mechanism": "bar_compression",
+      "loads_N_Nmm": [
+        -1000000,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "configured_limits": [
+        0.0021,
+        0.025,
+        0.0035
+      ],
+      "vba_lambda": 5.020536120229517,
+      "vba_comment": "Предел деформации продольной арматуры.",
+      "vba_seconds": 1.765625,
+      "vba_signed_strain": -0.0020919059826873423
+    },
+    "ConfigSteelTension": {
+      "peak": {
+        "factor": 2.3258374583801986,
+        "normalized_residual_MPa": 3.4924596548080465e-15,
+        "field_correction_over_step": 1.40336037181405e-08,
+        "resultants_N_Nmm": [
+          465167.4916760402,
+          -3.761670086532831e-09,
+          -1.6007106751203537e-09,
+          8.259696314414209e-18,
+          2.754668143073882e-21,
+          2.3933039735251903e-21
+        ],
+        "concrete_compression": 0.00014216141005674084,
+        "bar_compression": 0.0,
+        "bar_tension": 0.03358229200658929,
+        "hoop": 0.000972639054501237
+      },
+      "terminal": {
+        "factor": 2.200054373514859,
+        "normalized_residual_MPa": 6.093536863343941e-07,
+        "field_correction_over_step": 0.022513408297856606,
+        "resultants_N_Nmm": [
+          440010.8747012067,
+          -1.949549620228197e-05,
+          -7.500594379816761e-06,
+          -0.002738949302867846,
+          -2.0114058947061967e-06,
+          -1.0157386731093961e-05
+        ],
+        "concrete_compression": 0.0033057268793827946,
+        "bar_compression": 0.0,
+        "bar_tension": 0.9926826806638671,
+        "hoop": 2.068664496693556e-06
+      },
+      "peak_index": 13,
+      "states": 44,
+      "mechanism": "bar_tension",
+      "loads_N_Nmm": [
+        200000,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "configured_limits": [
+        0.018,
+        0.003,
+        0.0035
+      ],
+      "vba_lambda": 2.3258374584633614,
+      "vba_comment": "Пик ветви; предел деформации продольной арматуры.",
+      "vba_seconds": 8.578125,
+      "vba_signed_strain": 0.0029780563507504016
+    },
+    "ConfigConcreteCompression": {
+      "peak": {
+        "factor": 2.986663791160711,
+        "normalized_residual_MPa": 1.3969838619232186e-14,
+        "field_correction_over_step": 0.005385571722509458,
+        "resultants_N_Nmm": [
+          -1493331.8955803574,
+          -149333189.55803555,
+          44799956.86741074,
+          14933318.955803573,
+          1.2732925824820995e-11,
+          1.1141310096718371e-11
+        ],
+        "concrete_compression": 0.9959938130856486,
+        "bar_compression": 0.04740732583727157,
+        "bar_tension": 0.007172395721053261,
+        "hoop": 0.00834300772628487
+      },
+      "terminal": {
+        "factor": 2.986663791160711,
+        "normalized_residual_MPa": 1.3969838619232186e-14,
+        "field_correction_over_step": 0.005385571722509458,
+        "resultants_N_Nmm": [
+          -1493331.8955803574,
+          -149333189.55803555,
+          44799956.86741074,
+          14933318.955803573,
+          1.2732925824820995e-11,
+          1.1141310096718371e-11
+        ],
+        "concrete_compression": 0.9959938130856486,
+        "bar_compression": 0.04740732583727157,
+        "bar_tension": 0.007172395721053261,
+        "hoop": 0.00834300772628487
+      },
+      "peak_index": 12,
+      "states": 12,
+      "mechanism": "concrete_compression",
+      "loads_N_Nmm": [
+        -500000,
+        -50000000,
+        15000000,
+        5000000,
+        0,
+        0
+      ],
+      "configured_limits": [
+        0.018,
+        0.025,
+        0.001
+      ],
+      "vba_lambda": 2.9846349798941016,
+      "vba_comment": "Предел деформации бетона при сжатии.",
+      "vba_seconds": 1.6875,
+      "vba_signed_strain": 0.0
+    },
+    "ConfigPeakDrop": {
+      "peak": {
+        "factor": 2.3258374583801986,
+        "normalized_residual_MPa": 3.4924596548080465e-15,
+        "field_correction_over_step": 1.40336037181405e-08,
+        "resultants_N_Nmm": [
+          465167.4916760402,
+          -3.761670086532831e-09,
+          -1.6007106751203537e-09,
+          8.259696314414209e-18,
+          2.754668143073882e-21,
+          2.3933039735251903e-21
+        ],
+        "concrete_compression": 0.00014216141005674084,
+        "bar_compression": 0.0,
+        "bar_tension": 0.004029875040790715,
+        "hoop": 0.000972639054501237
+      },
+      "terminal": {
+        "factor": 2.1590812335538923,
+        "normalized_residual_MPa": 3.104408582051597e-15,
+        "field_correction_over_step": 0.0029330455492184602,
+        "resultants_N_Nmm": [
+          431816.2467107789,
+          6.26459950581193e-09,
+          -1.1641532182693481e-09,
+          -7.0911519077536895e-25,
+          -3.451691602765729e-26,
+          -1.885297175511854e-26
+        ],
+        "concrete_compression": 0.00023751175533822123,
+        "bar_compression": 0.0,
+        "bar_tension": 0.005285238198978833,
+        "hoop": 0.001258147507093683
+      },
+      "peak_index": 13,
+      "states": 20,
+      "mechanism": "peak_drop",
+      "loads_N_Nmm": [
+        200000,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "configured_limits": [
+        0.018,
+        0.025,
+        0.0035
+      ],
+      "vba_lambda": 2.3258374584633614,
+      "vba_comment": "Первый пик: спад 7.15% (порог 5%).",
+      "vba_seconds": 5.03125,
+      "vba_signed_strain": 0.00013213313757018464
+    }
+  },
+  "failures_after_reference": {
+    "PathN": [],
+    "PathMx": [
+      "Запрошенный предел не подтверждён."
+    ],
+    "PathMy": [
+      "Запрошенный предел не подтверждён."
+    ],
+    "PathMxy": [],
+    "PathNMxy": [],
+    "PathAll6": [],
+    "PathT": [],
+    "PathQx": [
+      "Запрошенный предел не подтверждён."
+    ],
+    "PathQy": [
+      "Запрошенный предел не подтверждён."
+    ],
+    "ConfigSteelCompression": [],
+    "ConfigSteelTension": [],
+    "ConfigConcreteCompression": [],
+    "ConfigPeakDrop": []
+  },
+  "alternate": {
+    "workbook": "D:\\CodexScratch\\RC_Section_NDM_TQ\\CriteriaLoadPathController_20261201\\docs\\regression\\Diagnostic.xlsm",
+    "workbook_sha256": "9ef4fc962cc035f1a1ebace5f751341496713f39f1b9f021e5d1fefcf82b6eff",
+    "catalog_sha256": "724e7312bdc2f59f612563b32de9cc2e9b93c487e84f436c12e27373839e8f40",
+    "validation_script_sha256": "f31233ace06c60dbcbb069dd19c9526c43dfbdd4ac241bc502667a3095cccd26",
+    "module_sha256": {
+      "CConcreteCapacityHistoryTest.cls": "55aede3f7227dbc91e79d6ddb94e8f9befd532dfd1826b48fdc89de363ffa6d2",
+      "modTestConcreteCapacityPaths.bas": "602954ff38750f2d76205a20c9c8f8fe65aad728ec49d211982fd36f80600d35"
+    },
+    "cases": {
+      "PathMx": {
+        "has_ultimate": 0.0,
+        "lambda": 0.0,
+        "peak": 0.0,
+        "limit_kind": 0.0,
+        "material_flag": 0.0,
+        "seconds": 118.078125,
+        "area": 0.0,
+        "length": 0.0,
+        "status": "NumFail",
+        "comment": "NumFail после пика: предел деформаций не достигнут.",
+        "target": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "actual": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "material_use": 0.6410991811595267,
+        "longitudinal_use": 0.07000138383668593,
+        "hoop_use": 0.00593070625714999,
+        "terminal_kind": 2.0,
+        "prior_max_use": 0.6410991811595267,
+        "terminal_lambda": 14.688888497481203,
+        "load_point": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "readback_drop_percent": 0.0,
+        "readback": [
+          0.018,
+          0.025,
+          0.001
+        ],
+        "signed_bar_strain": 0.0,
+        "steel_MPa": [
+          350.0,
+          350.0,
+          200000.0
+        ],
+        "failures": [
+          "Запрошенный предел не подтверждён."
+        ]
+      },
+      "PathQx": {
+        "has_ultimate": 0.0,
+        "lambda": 0.0,
+        "peak": 0.0,
+        "limit_kind": 0.0,
+        "material_flag": 0.0,
+        "seconds": 50.7109375,
+        "area": 0.0,
+        "length": 0.0,
+        "status": "NumFail",
+        "comment": "NumFail после пика: предел деформаций не достигнут.",
+        "target": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "actual": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "material_use": 0.18335847271372366,
+        "longitudinal_use": 0.003871105245341135,
+        "hoop_use": 0.011106750949279131,
+        "terminal_kind": 2.0,
+        "prior_max_use": 0.18335847271372366,
+        "terminal_lambda": 22.84535424591308,
+        "load_point": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "readback_drop_percent": 0.0,
+        "readback": [
+          0.018,
+          0.025,
+          0.001
+        ],
+        "signed_bar_strain": 0.0,
+        "steel_MPa": [
+          350.0,
+          350.0,
+          200000.0
+        ],
+        "failures": [
+          "Запрошенный предел не подтверждён."
+        ]
+      }
+    },
+    "instrumented_sha256": "62197d8b7d76384a3938899e53c4ada879e2495c994fe15b783d7ab803a21273"
+  },
+  "archive_sha256": "81774F58D7882BF9C194226AF1F373C1FCADC698331050C54E0257C4A054A741"
+}

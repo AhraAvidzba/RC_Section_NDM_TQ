@@ -47,6 +47,18 @@ Public Function CaptureCalculationInputStamp(ByVal workbook As Object, ByVal sou
     DigestColumns digest, workbook, "rngSignConventionSettings", Array(1, 2)
     DigestColumns digest, workbook, "rngConcreteMaterialParameters", Array(1, 2, 3), False, "Concrete.Rb.mc2"
     DigestColumns digest, workbook, "rngSteelMaterialParameters", Array(1, 2, 3)
+    Dim criteria As Object, criterionData As Variant, criterionRow As Long, criterionLast As Long
+    On Error Resume Next
+    Set criteria = workbook.Names.Item("rngCapacityCriteria").RefersToRange
+    On Error GoTo Failed
+    If Not criteria Is Nothing Then
+        criterionData = criteria.Value2: criterionLast = 4
+        If hasSpatial Then criterionLast = 6
+        For criterionRow = 2 To criterionLast
+            DigestCell digest, criterionData(criterionRow, 2)
+            If criterionRow < 6 Then DigestCell digest, criterionData(criterionRow, 3)
+        Next criterionRow
+    End If
     DigestLoadRows digest, workbook, "rngLoadCombinations"
     DigestProfiles digest, workbook
     If hasStability Then

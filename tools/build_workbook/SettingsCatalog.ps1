@@ -368,6 +368,20 @@ function Get-ConfigValidationListAddress {
 # Возвращает фактические таблицы форматирования внутри именованных диапазонов.
 # Составная геометрия содержит несколько таблиц с разными колонками: правило
 # общего комментария не должно затрагивать расположенные ниже числа и selectors.
+function Set-CapacityPathChoices {
+    param([object]$Sheet, [object]$Range)
+    $prefix = [string][char]0x03BB + '*'
+    $choices = @('All6','Mx','My','Mxy','N','NMxy','T','Qx','Qy') | ForEach-Object { $prefix + $_ }
+    $Range.Validation.Delete()
+    $Range.Validation.Add(3,1,1,(Get-ConfigValidationListAddress $Sheet $choices))
+    $Range.Validation.IgnoreBlank = $true
+    $Range.Validation.InCellDropdown = $true
+    $Range.Validation.ShowError = $true
+    foreach($cell in $Range.Cells) {
+        if (-not $cell.HasFormula -and ([string]::IsNullOrWhiteSpace([string]$cell.Value2) -or ([string]$cell.Value2).Trim() -eq 'Auto')) { $cell.Value2 = $choices[0] }
+    }
+}
+
 function Get-ConfigFormattingTables {
     param([object]$Workbook)
     foreach($name in @(Get-ConfigNamedRangeNames)){
@@ -1627,8 +1641,8 @@ function Add-CapacityMethodologyGuide {
     $row = Add-GuideParagraph $Sheet $StartRow "Несущая способность определяется достижением предельной деформации бетона или арматуры на выбранной траектории нагружения. Множитель λ = 1 соответствует заданному сочетанию. Критерии деформаций — СП 63, пп. 8.1.20, 8.1.29–8.1.30; траектория поиска задаётся программой."
     $row = Add-GuideTitle $Sheet $row "1. Расчетный профиль и путь нагружения" 13
     $row = Add-GuideParagraph $Sheet $row "Расчет включается в профиле настройкой Calculation.Strength.Capacity = Yes. Используется модель прочности MaterialModel.Strength.*, общая с прямым расчетом НДС."
-    $row = Add-GuideParagraph $Sheet $row "LoadPath задаёт, какие усилия меняются. Можно выбрать N, Mx, My, T, Qx, Qy, оба изгибающих момента, N с обоими моментами или все шесть усилий (λ*All6). Пустое поле означает Auto."
-    $row = Add-GuideParagraph $Sheet $row "В Auto при кручении или поперечной силе пропорционально меняются все шесть усилий. При N + M без них Auto пробует моментный путь, λ*N и λ*NMxy. Найденный предел с λ < 1 завершает поиск."
+    $row = Add-GuideParagraph $Sheet $row "LoadPath задаёт, какие усилия меняются. Можно выбрать N, Mx, My, T, Qx, Qy, оба изгибающих момента, N с обоими моментами или все шесть усилий (λ*All6). По умолчанию выбран λ*All6."
+    $row = Add-GuideParagraph $Sheet $row "При λ*All6 все заданные усилия растут пропорционально. При явном пути меняются только выбранные компоненты в точке приложения нагрузки."
     $row = Add-GuideFormula $Sheet $row "SF_capacity = λ_ult"
     $row = Add-GuideParagraph $Sheet $row "SF_capacity - коэффициент запаса по несущей способности; λ_ult - найденный предельный множитель. При λ_ult ≥ 1 заданная нагрузка проходит проверку, при λ_ult < 1 - не проходит."
     $row = Add-GuideCompositeFormula $Sheet $row @(
@@ -1690,7 +1704,7 @@ function Add-SP63CrackWidthMethodologyGuide {
 
     $row = Add-GuideTitle $Sheet $row "2. Трещинообразование и применимость расчета" 13
     $row = Add-GuideParagraph $Sheet $row "Проверка трещинообразования предшествует расчету ширины. Текущее НДС для раскрытия определяется при заданном сочетании без учета растянутого бетона. СП 63, пп. 8.2.14–8.2.16."
-    $row = Add-GuideParagraph $Sheet $row "Путь поиска задается столбцом LoadPath в таблице сочетаний на Config; пустое значение означает Auto. Численный способ выбирается настройкой Config SLS.Crack.InitiationSolutionStrategy. Допуск уточнения λ методом LoadMultiplier задается отдельно в SLS.Crack.ToleranceLambda. Отдельного пути только для трещин нет."
+    $row = Add-GuideParagraph $Sheet $row "Путь поиска задается столбцом LoadPath в таблице сочетаний на Config; пустое значение означает λ*All6. Численный способ выбирается настройкой Config SLS.Crack.InitiationSolutionStrategy. Допуск уточнения λ методом LoadMultiplier задается отдельно в SLS.Crack.ToleranceLambda. Отдельного пути только для трещин нет."
     $row = Add-GuideFormula $Sheet $row "λ_crc ≤ 1: трещина образуется;    λ_crc > 1: трещина еще не образуется"
     $row = Add-GuideParagraph $Sheet $row "λ_crc - найденный множитель выбранной части нагрузки в момент образования трещины. λ = 1 соответствует текущему сочетанию. Нормальная трещина может быть также достоверно исключена без найденной пороговой точки; тогда выводится NotCracked."
     $row = Add-GuideParagraph $Sheet $row "Подтвержденный NotCracked исключает расчет ширины: статус проверки N/A, численная ячейка a_crc остается пустой. Это не расчетная ширина, равная нулю. Проверка продольных трещин при этом сохраняется." -Emphasis
@@ -1898,7 +1912,7 @@ function Add-SP35CrackWidthMethodologyGuide {
     $row = Add-GuideTitle $Sheet $row "2. Исходные данные и применимость" 13
     $row = Add-GuideParagraph $Sheet $row "На Config задаются SLS.Crack.Code = SP35 и Calculation.Crack.Width = Yes в профиле, назначенном сочетанию."
     $row = Add-GuideParagraph $Sheet $row "Допустимая ширина задается настройкой SLS.Crack.Allowable в INPUT Length по требованиям проекта. Автоматическое назначение допуска не предусмотрено."
-    $row = Add-GuideParagraph $Sheet $row "Проверка трещинообразования использует общий LoadPath сочетания; пустое значение принимается как Auto. Способ поиска задается SLS.Crack.InitiationSolutionStrategy, допуск λ для LoadMultiplier - SLS.Crack.ToleranceLambda. Подробные правила приведены в справке соответствующих настроек."
+    $row = Add-GuideParagraph $Sheet $row "Проверка трещинообразования использует общий LoadPath сочетания; пустое значение принимается как λ*All6. Способ поиска задается SLS.Crack.InitiationSolutionStrategy, допуск λ для LoadMultiplier - SLS.Crack.ToleranceLambda. Подробные правила приведены в справке соответствующих настроек."
     $row = Add-GuideParagraph $Sheet $row "При увеличении нагрузки проверяется первый достигнутый предел: образование трещины, сжатие бетона, растяжение или сжатие арматуры. Если другой предел наступает раньше трещины, он не становится точкой трещинообразования. При подтвержденном допустимом НДС исходного сочетания без трещины выводится NotCracked."
     $row = Add-GuideParagraph $Sheet $row "Подтвержденный NotCracked исключает расчет ширины: статус N/A, численная ячейка пустая. При Cracked раскрытие определяется по напряжениям текущего сочетания."
     $row = Add-GuideParagraph $Sheet $row "Неудача поиска трещинообразования не блокирует расчет ширины при найденном физически допустимом текущем НДС; причина сохраняется в комментарии. Отсутствие или физическая недопустимость текущего НДС блокирует и ширину, и продольные трещины." -Emphasis
@@ -2327,7 +2341,7 @@ function Add-CoupledAnalysisGuide {
     $row = Add-GuideTitle $Sheet $row "2. Траектория и вывод" 13
     $row = Add-GuideParagraph $Sheet $row "Множитель λ задаёт положение на выбранной траектории. При λ = 1 проверяется заданное сочетание."
     $row = Add-GuideFormula $Sheet $row "F(λ) = F_0 + λ·F_1"
-    $row = Add-GuideParagraph $Sheet $row "В Auto, при пустом LoadPath и в λ*All6 от нуля меняются все шесть усилий. При λ*T, λ*Qx, λ*Qy меняется выбранное усилие, при λ*NMxy — N, Mx и My. Остальные усилия заданы на постоянной части. Поиск требует ненулевой масштабируемой компоненты."
+    $row = Add-GuideParagraph $Sheet $row "При пустом LoadPath и в λ*All6 от нуля меняются все шесть усилий. При λ*T, λ*Qx, λ*Qy меняется выбранное усилие, при λ*NMxy — N, Mx и My. Остальные усилия заданы на постоянной части. Поиск требует ненулевой масштабируемой компоненты."
     $row = Add-GuideParagraph $Sheet $row "Найдённый предельный множитель показывает запас по этой траектории. OK означает подтверждённую проверку, FAIL — подтверждённое превышение критерия. NumFail означает неопределённый результат численного поиска. При нём может быть показан достигнутый множитель равновесия. InputErr указывает на исходные данные и сопровождается причиной и адресом."
     $row = Add-GuideParagraph $Sheet $row "На Results в таблице «Характеристики сечения и сочетаний» поля Equilibrium показывают заданные и восстановленные усилия в центре бетонной сетки. Абсолютная невязка записана в единицах усилия. Приведённую невязку получают делением абсолютной на площадь бетона, а для момента также на характерное плечо. Она выводится в единицах напряжения OUTPUT. В режиме File эти сведения входят в снимок."
     $row = Add-GuideParagraph $Sheet $row "На Results откройте подраздел «Хомуты и поперечные ветви» в подробной таблице прочности. Группа «При заданных усилиях» показывает класс стали, точку наибольшего использования, напряжение вдоль ветви и знаковые деформации. Использование равно |ε / εlim|, где ε — деформация в контрольной точке, εlim — предел для этого класса стали и знака деформации."
@@ -2698,16 +2712,8 @@ function Add-LoadCombinationsTable {
     $Sheet.Cells.Item($HeaderRow + 1, $StartColumn + 4).Value2 = $defaultProfileName
 
     $lambda = [char]0x03BB
-    $capacityLoadPathOptions = @("Auto", "$lambda*Mx", "$lambda*My", "$lambda*Mxy", "$lambda*N", "$lambda*NMxy",
-        "$lambda*T", "$lambda*Qx", "$lambda*Qy", "$lambda*All6")
-    $capacityLoadPathListAddress = Get-ConfigValidationListAddress $Sheet $capacityLoadPathOptions
-    $capacityLoadPathRange = $Sheet.Range($Sheet.Cells.Item($HeaderRow + 1, $StartColumn + 5), $Sheet.Cells.Item($HeaderRow + 30, $StartColumn + 5))
-    $capacityLoadPathRange.Validation.Delete()
-    $capacityLoadPathRange.Validation.Add(3, 1, 1, $capacityLoadPathListAddress)
-    $capacityLoadPathRange.Validation.IgnoreBlank = $true
-    $capacityLoadPathRange.Validation.InCellDropdown = $true
-    $capacityLoadPathRange.Validation.ShowError = $true
-    $capacityLoadPathRange.Value2 = "Auto"
+    $capacityLoadPathRange = $Sheet.Cells.Item(($HeaderRow + 1),($StartColumn + 5)).Resize(30,1)
+    Set-CapacityPathChoices $Sheet $capacityLoadPathRange
 
     Set-WorkbookNameByBounds $Workbook "rngLoadCombinations" $Sheet $HeaderRow $StartColumn ($HeaderRow + 30) ($StartColumn + 9)
 }
@@ -3912,7 +3918,80 @@ function Apply-SystemSettingsLayout {
     # Results!V157:W160 хранит четыре границы сечения и единицы сохранённого снимка.
     $rebarScaleCell.Formula = '=IFERROR(IF(COUNT(Results!$V$157:$V$160)=4,MAX(1,MAX(Results!$V$158-Results!$V$157,Results!$V$160-Results!$V$159)*CHOOSE(MATCH(Results!$W$157,{"mm","cm","m"},0),1,10,1000)/1000),1),1)'
 
+    Add-CapacityCriteriaTable $Workbook $Sheet
     return @{ Settings = $settingsRange }
+}
+
+# Собирает единый ввод остановки и сохраняет ссылки таблиц диаграмм на его ячейки.
+function Add-CapacityCriteriaTable {
+    param([object]$Workbook, [object]$Sheet)
+    $existing = $null
+    try { $existing = $Workbook.Names.Item('rngCapacityCriteria').RefersToRange } catch {}
+    if ($existing) { return }
+    $area = $Sheet.Range('H144:N161')
+    if ($Sheet.Application.WorksheetFunction.CountA($area) -gt 0) { throw 'Config!H144:N161 уже содержит данные. Проверьте расположение таблицы критериев.' }
+    $gradeTable = $Workbook.Names.Item('rngCoupledSteelClasses').RefersToRange
+    $gradeTable.Offset(-1,0).Resize(10,7).Cut($Sheet.Range('H152')) | Out-Null
+    Set-WorkbookNameByBounds $Workbook 'rngCoupledSteelClasses' $Sheet 153 8 161 14
+    $title = $Sheet.Range('H144:N144')
+    $title.Merge() | Out-Null
+    $title.Cells.Item(1,1).Value2 = 'Критерии предельной несущей способности'
+    $title.Font.Bold = $true
+    $title.Interior.Color = 15921906
+    $labels = @('Материал или критерий','Арматура (TwoLine)','Арматура (ThreeLine)','Бетон (плоская НДМ)','Бетон (ASD)','Спад от пика, %')
+    for ($i=0; $i -lt $labels.Count; $i++) { $Sheet.Cells.Item((145+$i),8).Value2 = $labels[$i] }
+    $Sheet.Range('I145').Value2 = 'Сжатие'
+    $Sheet.Range('J145').Value2 = 'Растяжение'
+    $Sheet.Range('K145').Value2 = 'Применение'
+    $notes = @('Основной класс стали в расчёте с TwoLine.','Основной класс стали в плоской НДМ.','Предельные деформации диаграммы плоской НДМ.','Эквивалентные деформации. Предел растяжения необязателен.','Больше 0 и меньше 100. Пусто — поиск до предельной деформации.')
+    for ($i=0; $i -lt $notes.Count; $i++) {
+        $r=146+$i
+        $note=$Sheet.Range("K${r}:N${r}")
+        $note.Merge() | Out-Null
+        $note.Cells.Item(1,1).Value2=$notes[$i]
+    }
+    $Sheet.Range('H145:N145').Interior.Color=14277081
+    $Sheet.Range('H145:N145').Font.Bold=$true
+    $Sheet.Range('H144:N150').Borders.LineStyle=1
+    $Sheet.Range('H144:N150').WrapText=$false
+    foreach ($address in @('I146:J149','I150')) {
+        $inputRange = $Sheet.Range($address)
+        $inputRange.Interior.Color = 15135487
+        $inputRange.HorizontalAlignment = -4108
+    }
+    $rows=@(
+        @('rngSteelMaterialParameters','Steel.TwoLine.Es2',2,'I146'),
+        @('rngSteelMaterialParameters','Steel.TwoLine.Es2',3,'J146'),
+        @('rngSteelMaterialParameters','Steel.ThreeLine.Es2',2,'I147'),
+        @('rngSteelMaterialParameters','Steel.ThreeLine.Es2',3,'J147'),
+        @('rngConcreteMaterialParameters','Concrete.TwoThreeLine.Eb2',2,'I148'),
+        @('rngConcreteMaterialParameters','Concrete.TwoThreeLine.Eb2',3,'J148'),
+        @('rngCoupledMaterialSettings','Coupled.ASDCompressionLimit',2,'I149'),
+        @('rngCoupledMaterialSettings','Coupled.ASDTensionLimit',2,'J149'),
+        @('rngSystemSettings','Capacity.PeakDropPercent',2,'I150'),
+        @('rngSystemSettings','Capacity.StopAfterFirstPeak',2,'I150')
+    )
+    foreach($map in $rows) {
+        $table=$Workbook.Names.Item($map[0]).RefersToRange
+        $idx=$Sheet.Application.WorksheetFunction.Match([string]$map[1],$table.Columns.Item(1),0)
+        $old=$table.Cells.Item([int]$idx,[int]$map[2]); $new=$Sheet.Range($map[3])
+        $ref=$new.Address()
+        if ($map[1] -eq 'Capacity.StopAfterFirstPeak') {
+            $old.Validation.Delete()
+            $old.Formula='=IF('+ $ref +'="","No","Yes")'
+        } else {
+            $val=$old.Value2
+            if ($val -is [double]) {
+                $Sheet.Cells.Item([int]$new.Row,[int]$new.Column).Value2 = [double]$val
+            } elseif ($null -ne $val -and [string]$val -ne '') {
+                $new.Value2 = [string]$val
+            }
+            $old.Formula='=IF('+ $ref +'="","",'+$ref+')'
+        }
+        $old.Interior.Pattern=-4142
+    }
+    Set-WorkbookNameByBounds $Workbook 'rngCapacityCriteria' $Sheet 145 8 150 14
+    $Sheet.Range('H151').Value2='Пределы отдельных классов арматуры приведены ниже.'
 }
 
 # Назначает списки только применимым полям аннотаций; содержимое служебных ячеек не определяет применимость.

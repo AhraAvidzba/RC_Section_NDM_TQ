@@ -14,15 +14,27 @@ Implements ICoupledContinuationProgress
 ' ДЛЯ ТЕСТОВ. Сохраняет принятую ветвь до материала и снимок возвращённого пика
 ' ==========================================================================
 Private mLast As Collection, mBeforeReturn As Collection, mLongest As Collection
+Private mLastLambda As Double, mBeforeReturnLambda As Double, mLongestLambda As Double
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 Private Sub ICoupledContinuationProgress_Report(ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, ByVal meta As CResultMeta)
+    Dim fraction As Double, factor As Double
+    If Not trace Is Nothing Then
+        If trace.Count >= fields.Count And fields.Count > 0 Then trace.ReadPoint fields.Count, fraction, factor
+    End If
     If Not mLast Is Nothing Then
-        If fields.Count < mLast.Count Then Set mBeforeReturn = mLast
+        If fields.Count < mLast.Count Then
+            Set mBeforeReturn = mLast
+            mBeforeReturnLambda = mLastLambda
+        End If
     End If
     Set mLast = fields
+    mLastLambda = factor
     If mLongest Is Nothing Then Set mLongest = fields
-    If fields.Count >= mLongest.Count Then Set mLongest = fields
+    If fields.Count >= mLongest.Count Then
+        Set mLongest = fields
+        mLongestLambda = factor
+    End If
 End Sub
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
@@ -41,15 +53,18 @@ Private Function TestExtendsReturned(ByVal branch As Collection) As Boolean
 End Function
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
-Friend Function TestMaterialPath(ByVal returnedPeak As Boolean) As Collection
+Friend Function TestMaterialPath(ByVal returnedPeak As Boolean, ByRef terminalLambda As Double) As Collection
     If mLast Is Nothing Then Exit Function
     If returnedPeak Then
         If TestExtendsReturned(mBeforeReturn) Then
             Set TestMaterialPath = mBeforeReturn
+            terminalLambda = mBeforeReturnLambda
         ElseIf TestExtendsReturned(mLongest) Then
             Set TestMaterialPath = mLongest
+            terminalLambda = mLongestLambda
         End If
     Else
         Set TestMaterialPath = mLast
+        terminalLambda = mLastLambda
     End If
 End Function

@@ -1,0 +1,175 @@
+{
+  "workbook_sha256": "b784f692d837e6432e9cbbc9eebcf236b168a7e35ed48d1f9462a0c3eda979b9",
+  "operator_reference": "Coupled6DConcreteRefinedN_2026-12-01.zip",
+  "archive_sha256": "81A6407A2972D160082F7359C5FCF46495F3D33825A538E4A49E2F5A39205491",
+  "cases": {
+    "ConfigSteelCompression": {
+      "peak": {
+        "factor": 5.020535818828933,
+        "normalized_residual_MPa": 3.104408582051597e-14,
+        "field_correction_over_step": 4.574697904491161e-06,
+        "resultants_N_Nmm": [
+          -5020535.818828938,
+          -1.792795956134796e-08,
+          5.675246939063072e-08,
+          1.828379850922266e-24,
+          -6.787278697478094e-27,
+          -2.941872517737192e-27
+        ],
+        "concrete_compression": 0.5922485971906809,
+        "bar_compression": 0.9961456945170797,
+        "bar_tension": 0.0,
+        "hoop": 0.01959589050515814
+      },
+      "terminal": {
+        "factor": 5.020535818828933,
+        "normalized_residual_MPa": 3.104408582051597e-14,
+        "field_correction_over_step": 4.574697904491161e-06,
+        "resultants_N_Nmm": [
+          -5020535.818828938,
+          -1.792795956134796e-08,
+          5.675246939063072e-08,
+          1.828379850922266e-24,
+          -6.787278697478094e-27,
+          -2.941872517737192e-27
+        ],
+        "concrete_compression": 0.5922485971906809,
+        "bar_compression": 0.9961456945170797,
+        "bar_tension": 0.0,
+        "hoop": 0.01959589050515814
+      },
+      "peak_index": 17,
+      "states": 17,
+      "mechanism": "bar_compression",
+      "loads_N_Nmm": [
+        -1000000,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "configured_limits": [
+        0.0021,
+        0.025,
+        0.0035
+      ],
+      "vba_lambda": 5.020536120229517,
+      "vba_comment": "Предел деформации продольной арматуры.",
+      "vba_seconds": 1.6171875,
+      "vba_signed_strain": -0.0020919059826873423
+    },
+    "ConfigConcreteCompression": {
+      "peak": {
+        "factor": 2.986663791160711,
+        "normalized_residual_MPa": 1.3969838619232186e-14,
+        "field_correction_over_step": 0.005385571722509458,
+        "resultants_N_Nmm": [
+          -1493331.8955803574,
+          -149333189.55803555,
+          44799956.86741074,
+          14933318.955803573,
+          1.2732925824820995e-11,
+          1.1141310096718371e-11
+        ],
+        "concrete_compression": 0.9959938130856486,
+        "bar_compression": 0.04740732583727157,
+        "bar_tension": 0.007172395721053261,
+        "hoop": 0.00834300772628487
+      },
+      "terminal": {
+        "factor": 2.986663791160711,
+        "normalized_residual_MPa": 1.3969838619232186e-14,
+        "field_correction_over_step": 0.005385571722509458,
+        "resultants_N_Nmm": [
+          -1493331.8955803574,
+          -149333189.55803555,
+          44799956.86741074,
+          14933318.955803573,
+          1.2732925824820995e-11,
+          1.1141310096718371e-11
+        ],
+        "concrete_compression": 0.9959938130856486,
+        "bar_compression": 0.04740732583727157,
+        "bar_tension": 0.007172395721053261,
+        "hoop": 0.00834300772628487
+      },
+      "peak_index": 12,
+      "states": 12,
+      "mechanism": "concrete_compression",
+      "loads_N_Nmm": [
+        -500000,
+        -50000000,
+        15000000,
+        5000000,
+        0,
+        0
+      ],
+      "configured_limits": [
+        0.018,
+        0.025,
+        0.001
+      ],
+      "vba_lambda": 2.9846349798941016,
+      "vba_comment": "Предел деформации бетона при сжатии.",
+      "vba_seconds": 1.6796875,
+      "vba_signed_strain": 0.0
+    },
+    "ConfigSteelTension": {
+      "peak": {
+        "factor": 2.3258374583801986,
+        "normalized_residual_MPa": 3.4924596548080465e-15,
+        "field_correction_over_step": 1.40336037181405e-08,
+        "resultants_N_Nmm": [
+          465167.4916760402,
+          -3.761670086532831e-09,
+          -1.6007106751203537e-09,
+          8.259696314414209e-18,
+          2.754668143073882e-21,
+          2.3933039735251903e-21
+        ],
+        "concrete_compression": 0.00014216141005674084,
+        "bar_compression": 0.0,
+        "bar_tension": 0.03358229200658929,
+        "hoop": 0.000972639054501237
+      },
+      "terminal": {
+        "factor": 2.200054373514859,
+        "normalized_residual_MPa": 6.093536863343941e-07,
+        "field_correction_over_step": 0.022513408297856606,
+        "resultants_N_Nmm": [
+          440010.8747012067,
+          -1.949549620228197e-05,
+          -7.500594379816761e-06,
+          -0.002738949302867846,
+          -2.0114058947061967e-06,
+          -1.0157386731093961e-05
+        ],
+        "concrete_compression": 0.0033057268793827946,
+        "bar_compression": 0.0,
+        "bar_tension": 0.9926826806638671,
+        "hoop": 2.068664496693556e-06
+      },
+      "peak_index": 13,
+      "states": 44,
+      "mechanism": "bar_tension",
+      "loads_N_Nmm": [
+        200000,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "configured_limits": [
+        0.018,
+        0.003,
+        0.0035
+      ],
+      "vba_lambda": 2.3258374584633614,
+      "vba_comment": "Пик ветви; предел деформации продольной арматуры.",
+      "vba_seconds": 7.75,
+      "vba_signed_strain": 0.0029780563507504016
+    }
+  }
+}
