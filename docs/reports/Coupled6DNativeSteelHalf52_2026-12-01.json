@@ -1,0 +1,30 @@
+{
+  "workbook_sha256": "7D95B3582996564CB30E7756FFB2DC7ED4FEB80120E5490C225B9A146DB87841",
+  "history_sha256": "F4B253A86068E935029E3B3980666DC0897890A75E7A296291050D563CF2C856",
+  "independent_panel_sha256": "C17979055EF71C3A56F46F0BF064063950D36AC9A221E7066DE9D1FE32AA999B",
+  "trials": {
+    "32": {
+      "solved": false,
+      "residual": 0.000621179833603958,
+      "calls": 32,
+      "jacobians": 3,
+      "stop_code": 2
+    },
+    "80": {
+      "solved": true,
+      "residual": 6.49695887020019e-09,
+      "calls": 62,
+      "jacobians": 5,
+      "stop_code": 1,
+      "lambda_value": 1.1109009495208033,
+      "reference_lambda": 1.1109009441801452,
+      "steel_use": 0.2263416377638109,
+      "maximum_residual_MPa": 6.496958870200187e-09,
+      "seconds": 5.72265625
+    }
+  },
+  "steel_point": 5,
+  "station": -1,
+  "target_strain": 0.004526832755276218,
+  "archive_sha256": "0678BB29B5DC5809D461017D4C4B136E60827EC4AF9BBE010629D3CF1C17D887"
+}

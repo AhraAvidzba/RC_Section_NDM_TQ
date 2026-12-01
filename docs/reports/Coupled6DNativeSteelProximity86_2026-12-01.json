@@ -1,0 +1,38 @@
+{
+  "cold_fields": 66,
+  "independent_tail": true,
+  "history_sha256": "728F558BD821D7E1302E0604BD59C862C0CDA4FB64B68EDC5AC955AC54D86515",
+  "workbook_sha256": "04BE9372646D8CB00AFC44F0301C1E04F400E60E195AD958D3B1F429BE597AFF",
+  "paths": {
+    "3": {
+      "replayed_new_fields": 20,
+      "history": 86,
+      "reference_panel": "Coupled6DCold66SteelStepReducedPath03InterpolatedProximity_2026-12-01.json",
+      "maximum_replayed_residual_MPa": 1.0775183870159744e-10,
+      "endpoints": {
+        "Proximity": {
+          "lambda_value": 0.8738940918667106,
+          "independent_lambda": 0.8738940915960429,
+          "strain": 0.01992646966722432,
+          "steel_point": 5,
+          "station": -1,
+          "concrete_use": 0.4660102813817191,
+          "steel_use": 0.996323483361216,
+          "maximum_residual_MPa": 8.439085159850368e-09,
+          "seconds": 5.125,
+          "linearized_lambda_uncertainty": 8.671850778909776e-05,
+          "adjoint_backward_error": 2.978848041404445e-15,
+          "independent_lambda_difference": 2.7066771046690974e-10
+        }
+      },
+      "previous_steel_use": 0.9663234833612161,
+      "previous_lambda": 0.8715394217444179,
+      "native_lambda_uncertainty": 8.67224676307437e-05,
+      "estimated_remaining_lambda": 0.00028856612944855976,
+      "permitted_lambda_change": 0.017477881837334213,
+      "peak_earlier_on_this_history": 3.5125798522071254,
+      "one_sided_criterion_verified": true
+    }
+  },
+  "archive_sha256": "291BF3CBB123E151768C642223871ABE2B9FA83BA2329B09541D2EF83A8CCBB4"
+}

@@ -347,23 +347,23 @@ def verify_partial_cold(lab,previous=5):
     files.extend(native/n for n in ('MainCapacity.txt','MainCapacity.bin','MainTiming.bin','Probe.txt.ProcessClosure.json',history['file']))
     extra={}
     report_name='ColdPartialProjection'
-    if previous in (7,8,9,10,11):
+    if previous in (7,8,9,10,11,12,13):
         report_name={7:'ColdAutomaticSteel',8:'ColdReducedSteel',9:'ColdReducedSteelPhysicalRow',
-                     10:'ColdSoftMode',11:'ColdSteelInterpolation'}[previous]
+                     10:'ColdSoftMode',11:'ColdSteelInterpolation',12:'ColdMaterialPacing',13:'ColdExtendedHalfStep'}[previous]
         extra['steel_control_states']=[s['state'] for s in states if 'steel_control_point' in s]
         reason=re.search(r'Причина остановки: ([^|\r\n]+)', '\n'.join(messages))
         if reason:
             extra['solver_stop_detail']=reason[1].strip()
-    if previous in (10,11):
+    if previous>=10:
         extra['mode_corrected_states']=[]
-        if previous==11:
+        if previous>=11:
             extra['interpolated_steel_states']=[]
         for state,path in zip(states,progress_files,strict=True):
             anchor=f"Число принятых полей {state['state']-1}; проба {state['probe']};"
             body=path.read_text('utf-8-sig').split(anchor,1)[1].split('|',1)[0]
             if re.search(r'modeProbe=\d+ \[s=1,[^\]]+code=1\] physical=',body):
                 extra['mode_corrected_states'].append(state['state'])
-            if previous==11 and re.search(r'steelInterior\s+reduced \[s=1,[^\]]+code=1\] physical=',body):
+            if previous>=11 and re.search(r'steelInterior\s+reduced \[s=1,[^\]]+code=1\] physical=',body):
                 extra['interpolated_steel_states'].append(state['state'])
         def transition(folder, count):
             files=[folder/'Cold/Native'/f'MainCapacityHistory.bin.Progress.{i:06}.txt' for i in (count-1,count)]
@@ -377,7 +377,35 @@ def verify_partial_cold(lab,previous=5):
             return dict(lambda_value=float(matched[1]),wall_seconds=(files[1].stat().st_mtime_ns-files[0].stat().st_mtime_ns)*1.e-9,
                         logged_corrector_function_calls=sum(int(f) for f,j in calls), logged_corrector_jacobian_calls=sum(int(j) for f,j in calls))
         extra['transition_after_32']={folder.name[-3:]:transition(folder,32) for folder in (baseline_lab,lab)}
-    if previous==11:
+    if previous>=12:
+        paced=[s for s in states if 'planned_steel_use_increment' in s]
+        assert paced and extra['interpolated_steel_states'][0]<paced[0]['state']
+        extra['paced_states']=[s['state'] for s in paced]
+    if previous==13:
+        import numpy as np
+        panel=REPORT.with_name('Coupled6DCold52SteelStepReducedPath03InterpolatedProximity_2026-12-01.json')
+        reference=json.loads(panel.read_bytes())
+        assert digest(panel.with_suffix('.npz'))==reference['fields_sha256'].upper()
+        assert digest(REPORT.with_name('Coupled6DColdMaterialPacing_2026-12-01.zip'))==reference['source_sha256'].upper()
+        packet=run_path(str(ROOT/'tmp/material-consistency/TestFixedProjectionVBA.py'))['TestReadPacket']
+        sequence=packet(native/history['file'],b'NDMMAINHIST00003')
+        compared=[]
+        with np.load(panel.with_suffix('.npz')) as recorded:
+            count=reference['history']
+            z=np.array([np.r_[x,lam[-1]] for lam,x in zip(sequence[4::2],sequence[5::2],strict=True)])
+            np.testing.assert_array_equal(z[:count],recorded['history'])
+            for idx,attempt in enumerate(reference['trajectory']['accepted'],count):
+                if idx>=len(z):
+                    break
+                expected=recorded[f'{attempt}_field']
+                field=float(max(abs(z[idx,:60]-expected[:60])))
+                difference=float(abs(z[idx,-1]-expected[-1]))
+                assert field<1.e-6 and difference<1.e-6
+                compared.append(dict(state=idx+1,independent_attempt=attempt,absolute_lambda_difference=difference,
+                                     maximum_coordinate_difference=field))
+        assert compared
+        extra['independent_continuation_after_52']=compared
+    if previous>=11:
         extra['control_cases'],control_files=verify_capacity_controls(lab,compare_diagnostic=False)
         files.extend(control_files)
     if previous==6:
@@ -412,6 +440,11 @@ def verify_partial_cold(lab,previous=5):
         start=native/'MainCapacityHistory.bin.Progress.000016.txt'
         timer=float(re.search(r'starting full spatial tail after ([\d.]+) s',start.read_text('utf-8-sig'))[1])
         clocks={'first_peak_verified_s':timer}
+        if previous==13:
+            for count in (45,52,53,60,66,80):
+                if count<=run['longest_accepted']['count']:
+                    progress=native/f'MainCapacityHistory.bin.Progress.{count-1:06}.txt'
+                    clocks[f'state_{count}_s']=timer+(progress.stat().st_mtime_ns-start.stat().st_mtime_ns)*1.e-9
         for threshold in (1.5,1.2,1.0):
             for j,factor in enumerate(run['longest_accepted']['lambdas'][17:],17):
                 if factor<=threshold:
@@ -482,6 +515,18 @@ def verify_accepted_fields(case,filename):
                     row=raw*(spacing/change)
                     control=dict(steel_control_point=j+1,steel_station=station-1,previous_steel_strain=float(raw@b),
                                  requested_steel_strain=float(raw@b+step*change/spacing),actual_steel_strain=float(raw@x))
+                    pace=re.match(r'pace use=([\d.E+\-]+),du=([\d.E+\-]+)',log[match.end():])
+                    if pace:
+                        hard=np.where(old>=0,*limits)[station,j]
+                        previous_use=float(prev_use[station,j])
+                        du=change*np.sign(raw@b)/hard
+                        np.testing.assert_allclose([previous_use,du],list(map(float,pace.groups())),atol=1.e-12,rtol=0.)
+                        # Для этой серии в Config локализация деформаций равна 1%.
+                        cap=.999 if previous_use<.99 else 1.001
+                        planned=min(1.6*du,.03,cap-previous_use)
+                        ratio=(step/spacing)*du/planned
+                        assert min(abs(ratio-1),abs(ratio-.5))<1.e-8
+                        control.update(planned_steel_use_increment=float(planned),step_fraction=float(ratio))
                 target=float(row@b+step)
                 res,err,forces,_=ctx.EvaluateTest(x,factor,history[1],load,row,target,0.)
                 steel=np.einsum('spcd,d,pc->sp',ctx.op[:,289:],x,ctx.axis[289:])
@@ -512,6 +557,12 @@ if __name__=='__main__':
     elif sys.argv[1:]==['--midpoint']:
         sys.path[:0]=[str(SCRATCH/p) for p in ('CoupledEvidencePython','OpenSeesCoupled/Lib/site-packages')]
         verify_partial_cold(SCRATCH/'NativeGuidedFull1946_20261201_R07',previous=6)
+    elif sys.argv[1:]==['--extended-half-step']:
+        sys.path[:0]=[str(SCRATCH/p) for p in ('CoupledEvidencePython','OpenSeesCoupled/Lib/site-packages')]
+        verify_partial_cold(SCRATCH/'NativeGuidedFull1946_20261201_R14',previous=13)
+    elif sys.argv[1:]==['--material-pacing']:
+        sys.path[:0]=[str(SCRATCH/p) for p in ('CoupledEvidencePython','OpenSeesCoupled/Lib/site-packages')]
+        verify_partial_cold(SCRATCH/'NativeGuidedFull1946_20261201_R13',previous=12)
     elif sys.argv[1:]==['--steel-interpolation']:
         sys.path[:0]=[str(SCRATCH/p) for p in ('CoupledEvidencePython','OpenSeesCoupled/Lib/site-packages')]
         verify_partial_cold(SCRATCH/'NativeGuidedFull1946_20261201_R12',previous=11)

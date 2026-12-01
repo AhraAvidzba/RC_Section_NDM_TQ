@@ -1,7 +1,8 @@
 ' Выбирает стальную точку с наибольшим принятым использованием её собственного предела.
 ' Рост проверяется на двух последовательных приращениях. Проекция нормируется на длину последней секущей поля.
 Friend Function SelectPostpeakSteelControl(ByVal fields As Collection, ByVal tensorSpacing As Double, _
-        ByRef row() As Double, ByRef coordinate As Double, ByRef bar As Long, ByRef station As Long) As Boolean
+        ByRef row() As Double, ByRef coordinate As Double, ByRef bar As Long, ByRef station As Long, _
+        Optional ByRef utilization As Double, Optional ByRef utilizationChange As Double) As Boolean
     If fields.Count < 3 Or tensorSpacing <= 0# Or Not mUseSpatialHistory Then Exit Function
     Dim response As CCoupledReinforcedResponse, side As Long, selected As Long, chosenSide As Long, highest As Double
     For side = -1 To 1
@@ -29,5 +30,6 @@ Friend Function SelectPostpeakSteelControl(ByVal fields As Collection, ByVal ten
     rowFactor = tensorSpacing / change
     For i = 1 To UBound(raw): raw(i) = rowFactor * raw(i): Next i
     row = raw: coordinate = rowFactor * strain: bar = selected: station = chosenSide
+    utilization = highest: utilizationChange = highest * change / strain
     SelectPostpeakSteelControl = True
 End Function

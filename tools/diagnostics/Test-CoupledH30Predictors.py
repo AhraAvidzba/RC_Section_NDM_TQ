@@ -18,7 +18,8 @@ SCRATCH = Path('D:/CodexScratch/RC_Section_NDM_TQ')
 CASE = SCRATCH / 'NativeGuidedFull1946_20261201_R03/H30'
 HELPERS = ROOT / 'tmp/material-consistency'
 REPORT = ROOT / 'docs/reports/Coupled6DH30Predictors_2026-12-01.json'
-FROZEN_RUNS = {32: ('R10','ColdReducedSteelPhysicalRow'), 46: ('R11','ColdSoftMode'), 66: ('R12','ColdSteelInterpolation')}
+FROZEN_RUNS = {32: ('R10','ColdReducedSteelPhysicalRow'), 46: ('R11','ColdSoftMode'),
+               52: ('R13','ColdMaterialPacing'), 66: ('R12','ColdSteelInterpolation')}
 
 
 def study(started, cold_tail=False, tangent_path=False, partial_tail=False, steel_control=False, tail50=False, eliminate=False, strain_path=0., probe=0, soft_mode=False, check_half=False, strain_rate=False, outer_guess=False, proximity=False):
@@ -151,19 +152,20 @@ def study(started, cold_tail=False, tangent_path=False, partial_tail=False, stee
         assert steel_spacing>0 and spacing>0
         control=dict(station=int(station)-1,point_after_concrete=int(bar)+1,grade='A400' if ctx.long[bar] else 'A240',
                      initial_strain=float(strain[station,bar]),initial_use=float(uses[station,bar]),tensor_step=step,
-                     previous_increment=steel_spacing)
+                     previous_increment=steel_spacing,preceding_increment=float(steel_row@(b-a)[:60]))
         # При замене управляющего уравнения сохраняем тот же начальный секущий прогноз поля и множителя.
         step=step*steel_spacing/spacing
         row=steel_row
     origin = row @ c[:60]
     h1 = row @ (c-b)[:60]
     h0 = row @ (b-a)[:60]
-    assert h1 > 0 and h0 > 0
+    assert h1 > 0 and (strain_path or h0 > 0)
     velocity = (c-b)/h1
     if not cold_tail:
         assert abs(origin+step-task[0])<1.e-14 and np.max(abs(c[:60]+step*velocity[:60]-native_seed))<1.e-12
     # Вторая разделённая разность использует фактические неравномерные интервалы в той же проекции.
-    curvature = (velocity-(b-a)/h0)/(h0+h1)
+    if not strain_path:
+        curvature = (velocity-(b-a)/h0)/(h0+h1)
     attempts, solved, fields, strict_roots = [],{},{},{}
     anchor = c
     incoming = c-b

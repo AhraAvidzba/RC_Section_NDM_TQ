@@ -4053,6 +4053,24 @@
         "independent_H29_lambda": 1.528667529732639,
         "steel_continuation": {
           "cold_predictors": {
+            "extended_half": {
+              "accepted": 60,
+              "has_ultimate": false,
+              "last_lambda": 1.0190752489317385,
+              "lower_bound": 3.5125798522071254,
+              "outcome": "Comment=Лимит 240 с на нисходящей ветви: предел деформаций не достигнут.",
+              "seconds": 240.01953125,
+              "steel_use": 0.3535416377638115
+            },
+            "material_pacing": {
+              "accepted": 52,
+              "has_ultimate": false,
+              "last_lambda": 1.1283618171642185,
+              "lower_bound": 3.5125798522071254,
+              "outcome": "Comment=Лимит 240 с после пика: предел деформаций не достигнут.",
+              "seconds": 240.0546875,
+              "steel_use": 0.2113416377638109
+            },
             "mode": {
               "accepted": 46,
               "has_ultimate": false,
@@ -4096,6 +4114,59 @@
               "seconds": 72.1953125,
               "steel_steps": 0,
               "steel_use": 0.058712678883611695
+            }
+          },
+          "configured_controls_extended_half": {
+            "NMTFull": {
+              "baseline_lambda": 5.199923554681378,
+              "capacity_lambda": 5.199923554681378,
+              "inputs": {
+                "AutomaticBudget.bin": "FE07AF48283F7070CDFBEC4001D34620109A484D525300D440C32170E9029711",
+                "AutomaticIntegration.flag": "FE096A06D67909206CCB28FE0AF9157FBC4A4F22E4B174EF3FAEABEAA80852C8",
+                "BoundaryPointTarget.bin": "4EA17A26EC94ACAADF3D92F4B12493432DD3ABF35680341A90BCB933A458C7FC",
+                "CapacityLoad.bin": "F531FC116C7125BFFD7D2E51B575348CD7BDF4E9D0A25EC4E0EB9BC6860F1A44",
+                "CapacityRelativeTolerance.bin": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+                "CapacitySettings.bin": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+                "CaptureProgress.flag": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+                "DiagnosticQuadrature.bin": "68D6862E1D350C0648C86FB9CC6498729E4EA4652DEB0DC7BABC2A4FC54EF249",
+                "ForcePointTarget.bin": "D1291F59AC76676C9B41DF930A7C44D6301A05BA37134701EB922465C0045895",
+                "IntegrationMode.txt": "1DC013505D99BE4A6A82E7E91FF750FFC838DE36F8B8B65E8985BED70E3E1EC9",
+                "LimitStopPolicy.bin": "5E795FBA63A2997272209DB8995AE9BCB6AB6EC8EA872ACE31DE6E43D88AA6D3",
+                "MaterialContract.json": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+                "PhysicalLimits.bin": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+                "SteelContract.json": "87F37C3031DBA9B9826FAEEB13C97571B1293F8C4A3BC1BE37F322AB35410EF9",
+                "WorkbookIntegration.flag": "87E89ABB4C1C551FE08D355D097F18B8DE78EDCA5F556997085681662FCE8EED"
+              },
+              "macro_seconds": 3.53125,
+              "matched_history_rows": 20,
+              "points": 25,
+              "result_comment": "Comment=Предел деформации бетона при сжатии.",
+              "solver_seconds": 3.01953125
+            },
+            "NMTQFirstPeak": {
+              "baseline_lambda": 3.5125798522071254,
+              "capacity_lambda": 3.5125798522071254,
+              "inputs": {
+                "BoundaryPointTarget.bin": "4EA17A26EC94ACAADF3D92F4B12493432DD3ABF35680341A90BCB933A458C7FC",
+                "CapacityLoad.bin": "B6B314AF86F4D9FA127718D6A830EB6FED55BCA90781EBE8E5F9144672AAC36D",
+                "CapacityRelativeTolerance.bin": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+                "CapacitySettings.bin": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+                "CaptureArcProbe.flag": "85A39AB345D672FF8CA9B9C6876F3ADCACF45EE7C1E2DBD2408FD338BD55E07E",
+                "CaptureDetails.flag": "D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF",
+                "CapturePeakProbe.flag": "85A39AB345D672FF8CA9B9C6876F3ADCACF45EE7C1E2DBD2408FD338BD55E07E",
+                "CaptureProgress.flag": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+                "DiagnosticQuadrature.bin": "62DB235A66EE4B7E539A316DC49E1F7D668FF00400DCFD3D91631DE482C38AC1",
+                "FirstPeak.flag": "85A39AB345D672FF8CA9B9C6876F3ADCACF45EE7C1E2DBD2408FD338BD55E07E",
+                "LimitStopPolicy.bin": "02E6A955B5D2A5AD60628CF66D30B620A121EB8DEB71CB491A469173C0A969FF",
+                "MaterialContract.json": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+                "PhysicalLimits.bin": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+                "SteelContract.json": "87F37C3031DBA9B9826FAEEB13C97571B1293F8C4A3BC1BE37F322AB35410EF9"
+              },
+              "macro_seconds": 57.85546875,
+              "matched_history_rows": 15,
+              "points": 225,
+              "result_comment": "Comment=Первый пик: спад 5.30% (порог 5%).",
+              "solver_seconds": 56.78515625
             }
           },
           "configured_regressions": {
@@ -4175,10 +4246,41 @@
             "updated_end_local": true,
             "updated_lambda": 1.1738059519264459
           },
+          "frozen_half_step_after_52": {
+            "32": {
+              "calls": 32,
+              "jacobians": 3,
+              "residual": 0.000621179833603958,
+              "solved": false,
+              "stop_code": 2
+            },
+            "80": {
+              "calls": 62,
+              "jacobians": 5,
+              "lambda_value": 1.1109009495208033,
+              "maximum_residual_MPa": 6.496958870200187e-09,
+              "reference_lambda": 1.1109009441801452,
+              "residual": 6.49695887020019e-09,
+              "seconds": 5.72265625,
+              "solved": true,
+              "steel_use": 0.2263416377638109,
+              "stop_code": 1
+            }
+          },
           "independent_material_after_46": {
             "lambda_interval": 0.00024151836903441026,
             "lower_trial": 29,
             "upper_trial": 30
+          },
+          "independent_material_after_52": {
+            "adjoint_backward": 2.8371467894772157e-15,
+            "estimated_remaining_lambda": 9.916439095720991e-05,
+            "lambda_uncertainty": 8.188674088844274e-05,
+            "lambda_value": 0.8895131224979894,
+            "lower_trial": 42,
+            "permitted_lambda_change": 0.01779026244995979,
+            "previous_trial": 41,
+            "strain_use": 0.9989999999999999
           },
           "independent_material_after_66": {
             "adjoint_backward": 3.268001823903151e-15,
@@ -4189,6 +4291,85 @@
             "permitted_lambda_change": 0.01747788183192086,
             "previous_trial": 23,
             "strain_use": 0.9963234833612161
+          },
+          "matched_cold_continuation": [
+            {
+              "absolute_lambda_difference": 5.340441422418962e-09,
+              "independent_attempt": 2,
+              "maximum_coordinate_difference": 5.6404605153215215e-09,
+              "state": 53
+            },
+            {
+              "absolute_lambda_difference": 1.8254637801362605e-09,
+              "independent_attempt": 3,
+              "maximum_coordinate_difference": 2.1914483561147335e-09,
+              "state": 54
+            },
+            {
+              "absolute_lambda_difference": 2.2116190212528863e-08,
+              "independent_attempt": 4,
+              "maximum_coordinate_difference": 1.3057040643138507e-08,
+              "state": 55
+            },
+            {
+              "absolute_lambda_difference": 3.821439831241946e-08,
+              "independent_attempt": 6,
+              "maximum_coordinate_difference": 1.9468988962656475e-08,
+              "state": 56
+            },
+            {
+              "absolute_lambda_difference": 2.7240158351204968e-08,
+              "independent_attempt": 8,
+              "maximum_coordinate_difference": 8.58443560680655e-09,
+              "state": 57
+            },
+            {
+              "absolute_lambda_difference": 2.4042158708326156e-08,
+              "independent_attempt": 9,
+              "maximum_coordinate_difference": 1.729630920085934e-08,
+              "state": 58
+            },
+            {
+              "absolute_lambda_difference": 2.7820410419820973e-09,
+              "independent_attempt": 11,
+              "maximum_coordinate_difference": 5.238469985915928e-09,
+              "state": 59
+            },
+            {
+              "absolute_lambda_difference": 1.3617146965572147e-08,
+              "independent_attempt": 13,
+              "maximum_coordinate_difference": 4.033007122705712e-09,
+              "state": 60
+            }
+          ],
+          "native_material_proximity_after_hybrid_history": {
+            "endpoints": {
+              "Proximity": {
+                "adjoint_backward_error": 2.978848041404445e-15,
+                "concrete_use": 0.4660102813817191,
+                "independent_lambda": 0.8738940915960429,
+                "independent_lambda_difference": 2.7066771046690974e-10,
+                "lambda_value": 0.8738940918667106,
+                "linearized_lambda_uncertainty": 8.671850778909776e-05,
+                "maximum_residual_MPa": 8.439085159850368e-09,
+                "seconds": 5.125,
+                "station": -1,
+                "steel_point": 5,
+                "steel_use": 0.996323483361216,
+                "strain": 0.01992646966722432
+              }
+            },
+            "estimated_remaining_lambda": 0.00028856612944855976,
+            "history": 86,
+            "maximum_replayed_residual_MPa": 1.0775183870159744e-10,
+            "native_lambda_uncertainty": 8.67224676307437e-05,
+            "one_sided_criterion_verified": true,
+            "peak_earlier_on_this_history": 3.5125798522071254,
+            "permitted_lambda_change": 0.017477881837334213,
+            "previous_lambda": 0.8715394217444179,
+            "previous_steel_use": 0.9663234833612161,
+            "reference_panel": "Coupled6DCold66SteelStepReducedPath03InterpolatedProximity_2026-12-01.json",
+            "replayed_new_fields": 20
           },
           "started_after_native_fields": 50,
           "verified_material_crossings": {
@@ -4370,9 +4551,12 @@
       "docs/reports/Coupled6DCold50SteelControlPath06_2026-12-01.json": "85B1BB1E09ECFDAA0F9EB9185ADA5D8D4280E8961AE1EB1382C9CECE0FD3D3FF",
       "docs/reports/Coupled6DCold50SteelControlReducedPath03_2026-12-01.json": "CA3C8A5F368C5511F20E89E239F704E724299601389930FD5C9C691F9FF226ED",
       "docs/reports/Coupled6DCold50SteelControlReducedPath06_2026-12-01.json": "7B848566F556922819FA7B8C6C4885732F0A042CDFB5140727B3F25682FFAF57",
+      "docs/reports/Coupled6DCold52SteelStepReducedPath03InterpolatedProximity_2026-12-01.json": "C17979055EF71C3A56F46F0BF064063950D36AC9A221E7066DE9D1FE32AA999B",
       "docs/reports/Coupled6DCold66SteelStepReducedPath03InterpolatedProximity_2026-12-01.json": "4D38DFD6A7B677CF61D309373EF7D3B0415583CE43148AD22EB58F3C14950430",
       "docs/reports/Coupled6DColdAutomaticSteel_2026-12-01.json": "51C330FDB408A2BAE46B10BF064B70BD638CA920445DF507F943DC8BE5B62CFC",
+      "docs/reports/Coupled6DColdExtendedHalfStep_2026-12-01.json": "B061F1587398E592DB8743B12A40B231484D436EA559E4B4031D4D0F5159F624",
       "docs/reports/Coupled6DColdFrozenProjection_2026-12-01.json": "E951421013CFB4199BB0796844EF0C2AEDC89AF7D6B531CA7719C7A08DFB2451",
+      "docs/reports/Coupled6DColdMaterialPacing_2026-12-01.json": "480C2A30D8ABB9631C6F94AACD2432933CA0494E71A3DFB97713A1EDFC34D682",
       "docs/reports/Coupled6DColdMidpointSecant_2026-12-01.json": "FCD2AA44C552E4BDA1100791CE49DE60527A99BD04927E6B055BCCC8F7A74763",
       "docs/reports/Coupled6DColdPartialProjection_2026-12-01.json": "4EE7D5F463D69B80629453F19DFC27041E7EF7D68075F98E86B52DE1BC990382",
       "docs/reports/Coupled6DColdPeakBoundary_2026-12-01.json": "E82B79E09235BB5AA77B516A1C7D3AC95A458847584EF704562D982EA8BFB3E1",
@@ -4403,7 +4587,9 @@
       "docs/reports/Coupled6DNativeNumberChecks_2026-12-01.json": "008226F6BB9FF3F6E6B95F97BA1929770D30E71F126AF57587F6F932442EAA75",
       "docs/reports/Coupled6DNativeSpatialBoundaryVerified_2026-12-01.json": "006679963CF6BFAD639FA46CB5182CF03549782978339DD66AF36D8F8E370685",
       "docs/reports/Coupled6DNativeSteelControl_2026-12-01.json": "004C9383FFA5EAD50F8656E1F27993480ACEB94FD5998DD4D44D89F3D951E455",
+      "docs/reports/Coupled6DNativeSteelHalf52_2026-12-01.json": "43AFBD74CD0FC8ABE6CFDBBFE26883908CFBB6A03220097F1EF9B232D0BB138C",
       "docs/reports/Coupled6DNativeSteelPathBrackets_2026-12-01.json": "4E957568AC9663982C8D637C7B3A29A0693981DA50C87666FB290E07BF416A65",
+      "docs/reports/Coupled6DNativeSteelProximity86_2026-12-01.json": "D1D516EB51E4F11D4D3FA8263CFBEAFC17065EF388D73FA995CC6C31AE98ACD4",
       "docs/reports/Coupled6DNativeTangentNeighbor_2026-12-01.json": "7354DDD70329E006C6965769BC032CCBFB70F9AEEBBEE41F36DB58A5914BF5A8",
       "docs/reports/Coupled6DNearPureShear_2026-12-01.json": "21535F23E928E15901EA383286A56488425B602C354817F9FB969DCEFCAEB9CA",
       "docs/reports/Coupled6DPeakDispatchMixed100_2026-12-01.json": "DFE89622CBA21EBB227237776756DB85435E7C65895659A5715F0F9CB984C7D2",
@@ -41252,7 +41438,7 @@
     "root": "D:/CodexScratch/RC_Section_NDM_TQ/Probe1763ASDCapacityDiagnosticsTimeout_20261130",
     "terminal": true
   },
-  "checkpoint_utc": "2026-12-01T11:54:28.960563+00:00",
+  "checkpoint_utc": "2026-12-01T12:29:23.879975+00:00",
   "clean_ASD_promotion_plan": {
     "classes": [
       "CCoupledSectionAnalysis",
@@ -48291,7 +48477,7 @@
     "whole_goal_completed": false
   },
   "current_goal_turn_classification": "progress",
-  "current_goal_turn_evidence": "At the same 32-field history the private VBA soft-direction predictor recovered the externally verified physical root. The following difficult state was independently solved using a steel-strain predictor from beyond the target and verified with a genuine material substep. Cold candidate results and configured controls are recorded separately.",
+  "current_goal_turn_evidence": "The VBA steel half-step at H52 matched independent equilibrium after 62 residual calls. On a separate hybrid history VBA reproduced an admissible hoop strain of 0.01992647 and passed the one-sided localization check. Timed cold runs and configured regressions are recorded separately.",
   "current_load_stage": "1162 separated event/force criteria negative:77 states bitexact1161,independently verified.1163 gradient/linear-system diagnostic: same77 fields, no diagnostic tag,so inspect line-search radius/lambda admissibility.1164 running: nine selection tests passed;retain stronger first lower bound with its exact fields and trace;more event damping diagnostics.",
   "current_reduced_integration": {
     "no_live_workers": true,

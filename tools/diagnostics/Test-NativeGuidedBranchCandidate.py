@@ -25,7 +25,7 @@ write=lambda p,d:p.write_text(json.dumps(d,ensure_ascii=False,indent=2)+'\n',enc
 common=run_path(str(here/'Test-CoupledSpatialContinuation.py'))
 
 
-def install_projected_solver(snippet, use_tangent=False, test_half_step=False, steel_control=False, reduced_steel=False, steel_interpolation=False, soft_mode=False):
+def install_projected_solver(snippet, use_tangent=False, test_half_step=False, steel_control=False, reduced_steel=False, steel_interpolation=False, soft_mode=False, material_pacing=False, extended_half=False):
     """Добавляет резерв на фиксированной истории только в опытную сборку R04 и выше."""
     signature='Optional ByVal guideOnly As Boolean = False) As Boolean'
     assert snippet.count(signature)==1
@@ -122,6 +122,23 @@ def install_projected_solver(snippet, use_tangent=False, test_half_step=False, s
                 If strictRoot Then usedGuide = True
             End If''')
         snippet+='\n'+(here/'NativeSteelStepInterpolation.vba').read_text('utf-8')
+    if material_pacing:
+        marker='Optional ByVal interpolateSteel As Boolean = False) As Boolean'
+        assert snippet.count(marker)==1
+        snippet=snippet.replace(marker,marker.replace(') As Boolean',', _\n        Optional ByRef interpolated As Boolean) As Boolean'))
+        marker='    ordinaryCalls = 0:'
+        assert snippet.count(marker)==1
+        snippet=snippet.replace(marker,'    interpolated = False\n'+marker)
+        marker='If strictRoot Then usedGuide = True'
+        assert snippet.count(marker)==1
+        snippet=snippet.replace(marker,'If strictRoot Then usedGuide = True: interpolated = True')
+    if extended_half:
+        marker='Optional ByRef interpolated As Boolean) As Boolean'
+        assert snippet.count(marker)==1
+        snippet=snippet.replace(marker,marker.replace(') As Boolean',', Optional ByVal extendedHalf As Boolean = False) As Boolean'))
+        marker='    If quickSteel Then initialCalls = 32'
+        assert snippet.count(marker)==1
+        snippet=snippet.replace(marker,marker+'\n    If quickSteel And extendedHalf Then initialCalls = 80')
     return snippet+'\n'+bridge
 
 
@@ -167,6 +184,24 @@ def install_postpeak_steel(controller):
         assert controller.count(anchor)==1,anchor
         controller=controller.replace(anchor,replacement)
     return controller
+
+
+def install_material_pacing(controller):
+    edits=[
+        ('    Dim fixedRow() As Double, fixedCoordinate','    Dim materialPacing As Boolean, interpolated As Boolean, steelUse As Double, steelIncrement As Double, proposed As Double\n    Dim fixedRow() As Double, fixedCoordinate'),
+        ('tensorSpacing, row, value, bar, barStation)','tensorSpacing, row, value, bar, barStation, steelUse, steelIncrement)'),
+        ('        If controlled And steelHalf Then ds = 0.5 * stepSize','''        If controlled And materialPacing Then
+            proposed = PostpeakMaterialStep(tensorSpacing, steelUse, steelIncrement)
+            If proposed > 0# Then ds = proposed
+        End If
+        If controlled And steelHalf Then ds = 0.5 * ds'''),
+        ('controlled And steelHalf And Not haveHigh)','controlled And steelHalf And Not haveHigh, interpolated)'),
+        ('        If bar > 0 Then log =','        If materialPacing And controlled Then log = "pace use=" & steelUse & ",du=" & steelIncrement & " " & log\n        If bar > 0 Then log ='),
+        ('                steelHalf = False: skipSteel = False','                If interpolated Then materialPacing = True\n                steelHalf = False: skipSteel = False')]
+    for marker,replacement in edits:
+        assert controller.count(marker)==1,marker
+        controller=controller.replace(marker,replacement)
+    return controller+'\n'+(here/'NativeMaterialStep.vba').read_text('utf-8')
 
 
 def install_projected_call(body, diagnostic, allow_partial=False):
@@ -234,9 +269,9 @@ def staged(lab):
     if includes_arc:
         snippet=snippet.replace('usedGuide = True: guide = accepted','usedGuide = True\n    guide = accepted')
         snippet=run_path(str(here/'Test-NativeResidualGuideArc.py'))['install'](snippet)
-    if int(lab.name[-2:])>=4:
-        revision=int(lab.name[-2:])
-        snippet=install_projected_solver(snippet,use_tangent=revision>=5,test_half_step=revision>=7,steel_control=revision>=8,reduced_steel=revision>=9,soft_mode=revision>=11,steel_interpolation=revision>=12)
+    revision=int(lab.name[-2:])
+    if revision>=4:
+        snippet=install_projected_solver(snippet,use_tangent=revision>=5,test_half_step=revision>=7,steel_control=revision>=8,reduced_steel=revision>=9,soft_mode=revision>=11,steel_interpolation=revision>=12,material_pacing=revision>=13,extended_half=revision>=14)
     raw+='\n'+snippet
     (lab/'src'/f'{name}.cls').write_text(raw,encoding='utf-8-sig')
     fn=test[test.index('Public Function TestRunExactArcTask'):test.index('    Dim initial As Variant, revision As Long, started As Double')]
@@ -258,6 +293,22 @@ def staged(lab):
         marker='Or Len(Dir$(folder & "\\Input\\InteriorStep.flag")) > 0), reached)'
         assert fn.count(marker)==1
         fn=fn.replace(marker,marker[:-1]+', False, Len(Dir$(folder & "\\Input\\ModeProbe.flag")) > 0)')
+    if int(lab.name[-2:])>=13:
+        marker=', False, Len(Dir$(folder & "\\Input\\ModeProbe.flag"))'
+        assert fn.count(marker)==1
+        fn=fn.replace(marker,', Len(Dir$(folder & "\\Input\\SteelProbe.flag")) > 0, Len(Dir$(folder & "\\Input\\ModeProbe.flag"))')
+        marker='            strict = True'
+        assert fn.count(marker)==1
+        fn=fn.replace(marker,'''            If Len(Dir$(folder & "\\Input\\MeasureResolution.flag")) > 0 Then
+                Dim loadUncertainty As Double
+                If Not solver.TrialLambdaUncertainty(0.000001, 0#, loadUncertainty) Then Err.Raise 5, , "Не определена чувствительность множителя к невязке."
+                log = log & " lambdaUncertainty=" & CStr(loadUncertainty)
+            End If
+'''+marker)
+    if revision>=14:
+        marker='Len(Dir$(folder & "\\Input\\ModeProbe.flag")) > 0)'
+        assert fn.count(marker)==1
+        fn=fn.replace(marker,marker[:-1]+', extendedHalf:=Len(Dir$(folder & "\\Input\\ExtendedHalf.flag")) > 0)')
     assert 'Dim revision As Long, log As String' in fn
     (lab/'tests'/f'{testname}.bas').write_text(test+'\n'+fn,encoding='utf-8-sig')
     controller='CCoupledDeformationContinuation'
@@ -289,6 +340,12 @@ def staged(lab):
         marker='reached, controlled, skipSteel And Not haveHigh)'
         assert control.count(marker)==1
         control=control.replace(marker,marker[:-1]+', controlled And steelHalf And Not haveHigh)')
+    if int(lab.name[-2:])>=13:
+        control=install_material_pacing(control)
+    if revision>=14:
+        marker='controlled And steelHalf And Not haveHigh, interpolated)'
+        assert control.count(marker)==1
+        control=control.replace(marker,marker[:-1]+', materialPacing And controlled And steelHalf And Not haveHigh)')
     (lab/'src'/f'{controller}.cls').write_text(control,encoding='utf-8-sig')
     parent={'WorkbookSHA256':sha(before)}
     write(lab/'ParentCodeUpdate.json',parent)

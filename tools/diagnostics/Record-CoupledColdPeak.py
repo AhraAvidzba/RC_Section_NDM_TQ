@@ -49,7 +49,9 @@ def TestRecord():
         ('cold_mode','ColdSoftMode'),('native_mode','NativeModeStep'),('cold_interpolation','ColdSteelInterpolation'),
         ('mixed32','Cold32MixedArc'),('mode32','Cold32TensorModeStep'),('split32','Cold32TensorModeResolutionStep'),
         ('split46','Cold46SteelResolutionStepReduced'),('tensor46','Cold46TensorModeResolutionStep'),
-        ('path46','Cold46SteelStepReducedPath06Interpolated'),('path66','Cold66SteelStepReducedPath03InterpolatedProximity'))}
+        ('path46','Cold46SteelStepReducedPath06Interpolated'),('path66','Cold66SteelStepReducedPath03InterpolatedProximity'),
+        ('pacing','ColdMaterialPacing'),('path52','Cold52SteelStepReducedPath03InterpolatedProximity'),
+        ('native_proximity','NativeSteelProximity86'),('native_half','NativeSteelHalf52'),('extended_half','ColdExtendedHalfStep'))}
     proof = {key: TestData(path) for key, path in sources.items()}
     archive = EVIDENCE / 'Files.json'
     archive_check = EVIDENCE / 'Verification.json'
@@ -247,9 +249,9 @@ def TestRecord():
     steel_comparison = dict(cold_runs=comparison, started_after_native_fields=steel_paths['cold_fields'],
                             verified_material_crossings=steel_paths['paths'])
     mode,mode_step,interpolation=(proof[k] for k in ('cold_mode','native_mode','cold_interpolation'))
-    for key in ('cold_mode','native_mode','cold_interpolation'):
+    for key in ('cold_mode','native_mode','cold_interpolation','pacing','native_proximity','native_half','extended_half'):
         assert proof[key]['archive_sha256']==TestDigest(sources[key].with_suffix('.zip'))
-    for key in ('mixed32','mode32','split32','split46','tensor46','path46','path66'):
+    for key in ('mixed32','mode32','split32','split46','tensor46','path46','path66','path52'):
         assert proof[key]['fields_sha256'].upper()==TestDigest(sources[key].with_suffix('.npz'))
     assert mode_step['direct_mode_success'] and mode_step['strict_oriented_solution']
     assert max(mode_step['independent_errors_MPa'])<1.e-6 and abs(mode_step['lambda_difference_vs_external'])<1.e-7
@@ -260,7 +262,8 @@ def TestRecord():
     assert all(proof[k]['subdivision']['updated_end_local'] for k in ('split32','split46','tensor46'))
     assert len(proof['mixed32']['trials'])==28 and not any(t['usable'] for t in proof['mixed32']['trials'])
     cold_predictors={}
-    for key,run in (('mode',mode),('steel_interpolation',interpolation)):
+    for key,run in (('mode',mode),('steel_interpolation',interpolation),('material_pacing',proof['pacing']),
+                    ('extended_half',proof['extended_half'])):
         assert len(run['independent_postpeak'])==run['accepted']-17
         cold_predictors[key]=dict(accepted=run['accepted'],last_lambda=run['last_lambda'],steel_use=run['independent_postpeak'][-1]['steel_use'],
                                   seconds=run['timing']['SolveCapacity_s'],outcome=run['result_comment'],
@@ -277,6 +280,21 @@ def TestRecord():
     assert close['estimated_remaining_lambda']<close['permitted_lambda_change'] and close['adjoint_backward']<1.e-9
     assert 45 in interpolation['interpolated_steel_states'] and interpolation['accepted']==proof['path66']['history']
     steel_comparison.update(independent_material_after_46=p46['bracket'],independent_material_after_66=close)
+    paced,tail52=proof['pacing'],proof['path52']['trajectory']
+    assert paced['same_lambda_prefix']==45 and paced['paced_states'] and paced['accepted']==proof['path52']['history']
+    assert tail52['stop']=='solved_admissible_material_proximity' and tail52['commits']==len(tail52['accepted'])
+    probes=proof['native_half']['trials']
+    assert not probes['32']['solved'] and probes['80']['solved'] and 32<probes['80']['calls']<=80
+    assert abs(probes['80']['lambda_value']-probes['80']['reference_lambda'])<1.e-7 and probes['80']['maximum_residual_MPa']<=1.e-6
+    proximity=proof['native_proximity']['paths']['3']
+    endpoint=proximity['endpoints']['Proximity']
+    assert proximity['one_sided_criterion_verified'] and endpoint['maximum_residual_MPa']<=1.e-6
+    assert .99<=endpoint['steel_use']<=1 and abs(endpoint['independent_lambda_difference'])<1.e-7
+    assert proximity['estimated_remaining_lambda']+proximity['native_lambda_uncertainty']<proximity['permitted_lambda_change']
+    steel_comparison.update(native_material_proximity_after_hybrid_history=proximity,
+                            frozen_half_step_after_52=probes,independent_material_after_52=tail52['proximity'],
+                            matched_cold_continuation=proof['extended_half']['independent_continuation_after_52'],
+                            configured_controls_extended_half=proof['extended_half']['control_cases'])
     for key in ('tangent_path_29','tangent_path_30'):
         assert proof[key]['fields_sha256'].upper()==TestDigest(sources[key].with_suffix('.npz'))
     regression_index = MERGED_EVIDENCE.parent / 'BaseDirections1946/Verification.json'
@@ -420,7 +438,7 @@ def TestRecord():
         state.update(checkpoint_utc=stamp, NMTQ_cold_first_peak_Dec01=record, active_jobs=active,
                      goal_status='active', host_goal_status_last_observed='active', whole_goal_completed=False,
                      current_goal_turn_classification='progress', previous_goal_turn_classification='progress',
-                     current_goal_turn_evidence='At the same 32-field history the private VBA soft-direction predictor recovered the externally verified physical root. The following difficult state was independently solved using a steel-strain predictor from beyond the target and verified with a genuine material substep. Cold candidate results and configured controls are recorded separately.',
+                     current_goal_turn_evidence='The VBA steel half-step at H52 matched independent equilibrium after 62 residual calls. On a separate hybrid history VBA reproduced an admissible hoop strain of 0.01992647 and passed the one-sided localization check. Timed cold runs and configured regressions are recorded separately.',
                      next_actions=([] if rebuilt else ['Verify a native fresh build and its working VBA, settings and layout.']) +
                                   ['Use the final independently replayed cold history to isolate the next costly postpeak transition. Preserve the observed material-step sensitivity and the previously localized hoop limit as independent checks. Verify complete cold material continuation and the preceding peak before transfer to the working workbook.',
                                    'Continue full material completion, ASD then CDP, arbitrary section/reinforcement, LoadPath and experiments. Verify remaining regressions and accepted source/build/workbook/dump.'],

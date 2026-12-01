@@ -1,7 +1,9 @@
 """ДЛЯ ТЕСТОВ. Два независимых нативных пересечения предела хомута на сохранённых физических историях."""
 import json
 import os
+import re
 import struct
+import sys
 from pathlib import Path
 from runpy import run_path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
@@ -19,11 +21,13 @@ digest = driver['sha']
 output = reports / 'Coupled6DNativeSteelPathBrackets_2026-12-01.json'
 
 
-def verify_path(percent, prefix, files):
-    source = reports / f'Coupled6DCold50SteelControlReducedPath{percent:02}_2026-12-01.json'
+def verify_path(percent, prefix, files, proximity=False):
+    source = reports / ('Coupled6DCold66SteelStepReducedPath03InterpolatedProximity_2026-12-01.json'
+                        if proximity else f'Coupled6DCold50SteelControlReducedPath{percent:02}_2026-12-01.json')
     panel = json.loads(source.read_bytes())
     track = panel['trajectory']
-    assert track['stop'] == 'solved_material_crossing' and digest(source.with_suffix('.npz')) == panel['fields_sha256'].upper()
+    assert track['stop'] == ('solved_admissible_material_proximity' if proximity else 'solved_material_crossing')
+    assert digest(source.with_suffix('.npz')) == panel['fields_sha256'].upper()
     initial = np.array([np.r_[x, f[-1]] for x, f in zip(prefix[5::2], prefix[4::2], strict=True)])
     with np.load(source.with_suffix('.npz')) as archive:
         np.testing.assert_array_equal(initial, archive['history'])
@@ -84,7 +88,14 @@ def verify_path(percent, prefix, files):
         result = dict(replayed_new_fields=len(states), history=count, reference_panel=source.name,
                       maximum_replayed_residual_MPa=max_error, endpoints={})
         tangent = run_path(str(helpers/'Native-TestASDForceContext.py'))['TestNativeJacobian']
-        for label, usage in [('Lower', .999), ('Upper', 1.001)]:
+        endpoints=[('Lower', .999), ('Upper', 1.001)]
+        if proximity:
+            hard=active_limits[station,bar]
+            use=float(abs(strain[station,bar])/hard)
+            increment=float(signed@chord/hard)
+            assert .0<use<.99 and increment>0.
+            endpoints=[('Proximity',use+min(1.6*increment,.03,.999-use))]
+        for label, usage in endpoints:
             role = f'H{count}Bar{label}'
             folder = lab/role
             target = usage*active_limits[station,bar]*row_scale
@@ -96,6 +107,8 @@ def verify_path(percent, prefix, files):
             inputs.update({'ShortProbe.flag':b'', 'Single.flag':b'',
                           'SelectedHistory.bin':pack(b'NDMMAINHIST00003', fields),
                           'ExactArcTask.bin':pack(b'NDMEXACTTASK0001', [[target,predicted,1.,30.,origin,prior,target-origin,1.],row,seed,current,previous])})
+            if proximity:
+                inputs.update({'SteelProbe.flag':b'', 'MeasureResolution.flag':b''})
             if not folder.exists():
                 inp = folder/'Input'
                 inp.mkdir(parents=True)
@@ -136,12 +149,27 @@ def verify_path(percent, prefix, files):
             relative_error = np.max(abs(matrix.T@adjoint-rhs)/np.maximum(abs(matrix).T@abs(adjoint)+abs(rhs),np.finfo(float).tiny))
             assert relative_error<1.e-9
             uncertainty = float(1.e-6*np.sum(abs(adjoint)) + 2.e-12*(1.+abs(info[0])))
-            ref = panel['attempts'][track['bracket'][label.lower()+'_trial']-1]
+            ref_index=track['proximity']['lower_trial'] if proximity else track['bracket'][label.lower()+'_trial']
+            ref = panel['attempts'][ref_index-1]
             result['endpoints'][label] = dict(lambda_value=info[0], independent_lambda=ref['lambda_value'],
                 strain=float(strain[station,bar]), steel_point=int(bar)+1, station=int(station)-1,
                 concrete_use=cc, steel_use=uses.max(), maximum_residual_MPa=worst, seconds=info[-1],
                 linearized_lambda_uncertainty=uncertainty, adjoint_backward_error=relative_error,
                 independent_lambda_difference=info[0]-ref['lambda_value'])
+            if proximity:
+                assert .99<=usage<=1. and abs(info[0]-ref['lambda_value'])<1.e-6
+                assert (step['steel_point'],step['steel_station'])==(int(bar)+1,int(station)-1)
+                assert np.isclose(use,step['steel_use'],rtol=0.,atol=1.e-10) and cc<usage and step['concrete_use']<use
+                log=(native/'Guided.log').read_text('utf-8-sig')
+                measured=float(re.search(r'lambdaUncertainty=([\d.E+\-]+)',log)[1])
+                estimate=abs(info[0]-fields[-2][-1])*(1.-uses.max())/(uses.max()-use)
+                allowed=load_tolerance*info[0]
+                assert measured>0 and estimate+max(measured,uncertainty)<=allowed<abs(1.-info[0])
+                assert info[0]+estimate+max(measured,uncertainty)<track['prior_peak']
+                result.update(previous_steel_use=use,previous_lambda=fields[-2][-1],native_lambda_uncertainty=measured,
+                              estimated_remaining_lambda=estimate,permitted_lambda_change=allowed,
+                              peak_earlier_on_this_history=track['prior_peak'],one_sided_criterion_verified=True)
+                return result
         low, high = result['endpoints'].values()
         result['lambda_interval'] = abs(high['lambda_value']-low['lambda_value'])
         worst_width = result['lambda_interval'] + low['linearized_lambda_uncertainty'] + high['linearized_lambda_uncertainty']
@@ -155,9 +183,17 @@ def verify_path(percent, prefix, files):
 
 
 if __name__ == '__main__':
-    parent = lab.with_name('NativeGuidedFull1946_20261201_R07')
-    history = parent/'Cold/Native/MainCapacityHistory.bin.Accepted.000050.bin'
-    with ZipFile(reports/'Coupled6DColdMidpointSecant_2026-12-01.zip') as archive:
+    if sys.argv[1:] not in ([],['--proximity']):
+        raise SystemExit('Use --proximity for the single-sided H86 experiment.')
+    proximity=bool(sys.argv[1:])
+    if proximity:
+        lab=lab.with_name('NativeGuidedFull1946_20261201_R13')
+        output=reports/'Coupled6DNativeSteelProximity86_2026-12-01.json'
+    size=66 if proximity else 50
+    parent = lab.with_name('NativeGuidedFull1946_20261201_R12' if proximity else 'NativeGuidedFull1946_20261201_R07')
+    history = parent/'Cold/Native'/f'MainCapacityHistory.bin.Accepted.{size:06}.bin'
+    proven='ColdSteelInterpolation' if proximity else 'ColdMidpointSecant'
+    with ZipFile(reports/f'Coupled6D{proven}_2026-12-01.zip') as archive:
         assert archive.read(history.relative_to(parent).as_posix())==history.read_bytes()
         for p in (lab/'Cold/Input').iterdir():
             assert archive.read('Cold/Input/'+p.name)==p.read_bytes()
@@ -166,10 +202,11 @@ if __name__ == '__main__':
     assert digest(lab/driver['book'])==json.loads(compilation.read_text('utf-8-sig'))['WorkbookSHA256']
     prefix = read(history, b'NDMMAINHIST00003')
     files = [compilation]
-    record = dict(cold_fields=50, independent_tail=True, history_sha256=digest(history),
+    assert int(prefix[3][0])==size
+    record = dict(cold_fields=size, independent_tail=True, history_sha256=digest(history),
                   workbook_sha256=digest(lab/driver['book']), paths={})
-    for percent in (6,3):
-        record['paths'][str(percent)] = verify_path(percent, prefix, files)
+    for percent in ((3,) if proximity else (6,3)):
+        record['paths'][str(percent)] = verify_path(percent, prefix, files, proximity)
     with ZipFile(output.with_suffix('.zip'), 'w') as archive:
         for p in sorted(files):
             archive.writestr(ZipInfo(p.relative_to(lab).as_posix()),p.read_bytes(),compress_type=ZIP_DEFLATED)
