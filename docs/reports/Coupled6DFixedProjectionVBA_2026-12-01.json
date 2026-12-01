@@ -1,0 +1,709 @@
+{
+  "scope": "Шаги TestRunExactArcTask на явно воспроизведённых историях; seed, целевая проекция и число принятых полей указаны отдельно.",
+  "root": "D:\\CodexScratch\\RC_Section_NDM_TQ\\ReplayFixedProjectionVBA_20261201",
+  "preparation": {
+    "source_book_sha256": "0BBDE87751F6D3ED7F2362874BAF93BDC707D0FD23A46DDB117948B36572BD2D",
+    "operators_sha256": "838882D12A9B47FC64A78A0C787E078746855C7E7F5347673D5A3DC1A50CF15D",
+    "history_sha256": "17663fd8e4c5b252f12b6103d63dc4b2b698780d0569355f2838df15d6cacdbd",
+    "prefix_from_gate": 12,
+    "two_external_fields_sha256": "8CC0C027EF9DEA7BB75C46B0695A126A2ADADE3993E1D76467D27E6FA0378529",
+    "history_length": 14,
+    "target": 0.00035383697479852885,
+    "load_projection": 0.0,
+    "original_absolute_relative_tolerances": [
+      0.0001,
+      0.001
+    ],
+    "case_records": {
+      "OriginalMaterial": {
+        "seed_path": "C:\\Users\\avidzba\\Desktop\\программы\\В_РАБОТЕ!\\RC_Section_NDM_TQ\\docs\\reports\\Coupled6DOriginalPrefixSeed_2026-12-01.npz",
+        "seed_sha256": "931C976955100FE59FE2AFCF17BAA4913019C26EEC6B013D3AF79898DD427BB1",
+        "seed_key": "probe03_state",
+        "seed_lambda": 2.8330587403967504
+      },
+      "SpatialPredictor": {
+        "seed_path": "C:\\Users\\avidzba\\Desktop\\программы\\В_РАБОТЕ!\\RC_Section_NDM_TQ\\docs\\reports\\Coupled6DSpatialOriginalTarget_2026-12-01.npz",
+        "seed_sha256": "04B0ED1D2373C2F7CB78646816377C223ED76352AB180B815C651A5F8E653379",
+        "seed_key": "probe06_state",
+        "seed_lambda": 2.9871857955734864
+      }
+    },
+    "not_a_cold_search": true
+  },
+  "source_book_unchanged": true,
+  "api": [
+    "CCoupledSectionAnalysis.TestPreparedFrozenSolver",
+    "CCoupledNewtonSolver.ReplayAcceptedFields",
+    "CCoupledNewtonSolver.TryDeformationStep",
+    "CCoupledNewtonSolver.CopyTrial",
+    "CCoupledNewtonSolver.SpatialIncrementAdvances",
+    "CCoupledReinforcedResponse.TrialMaterialUtilization",
+    "CCoupledNewtonSolver.DiscardStep"
+  ],
+  "material_model": "ASD; 225 силовых + 64 контрольных бетонных точек; 20 точек стали; три станции.",
+  "native_exported_operator_hash_matches_all": true,
+  "initial_spatial_seed_errors_on_original_history_MPa": [
+    0.028413063317968223,
+    2.0328790734103208e-16,
+    0.028413063317973494,
+    4.87890977618477e-15
+  ],
+  "cases": [
+    {
+      "case": "OriginalMaterial",
+      "seed_origin": "probe03_state",
+      "history_size": 14,
+      "target": 0.00035383697479852885,
+      "absolute_relative_tolerances": [
+        0.0001,
+        0.001
+      ],
+      "seed_lambda": 2.8330587403967504,
+      "vba_lambda": 2.8330587403967504,
+      "solved": true,
+      "macro_valid": false,
+      "native_residual_MPa": 2.95750919522726e-10,
+      "native_residual_below_external_1e_6_MPa": true,
+      "iterations": 0,
+      "trial_evaluations": 1,
+      "corrector_seconds": 0.23828125,
+      "harness_seconds": 13.237863599999999,
+      "material_use": 0.4328175204569791,
+      "revision_before_after": [
+        16.0,
+        16.0
+      ],
+      "signed_spatial_advance": 0.00015637046173577355,
+      "projection_advance": 2.505927532787353e-05,
+      "coordinate_error": 0.0,
+      "physical_distance": 0.00023822123742504083,
+      "distance_over_coordinate_advance": 9.506309911526708,
+      "conditions": {
+        "positive_spatial_direction": true,
+        "positive_coordinate_advance": true,
+        "distance_le_three_coordinate_advances": false,
+        "material_admissible": true
+      },
+      "resultants_N_Nmm": [
+        -1416529.370197972,
+        -141652937.01997116,
+        42495881.10602076,
+        14165293.70194066,
+        283305.87404012465,
+        -226644.6992304404
+      ],
+      "target_resultants_N_Nmm": [
+        -1416529.3701983753,
+        -141652937.01983753,
+        42495881.10595126,
+        14165293.701983752,
+        283305.87403967505,
+        -226644.69923174003
+      ],
+      "difference_N_Nmm": [
+        4.032626748085022e-07,
+        -0.00013363361358642578,
+        6.950646638870239e-05,
+        -4.309229552745819e-05,
+        4.4959597289562225e-07,
+        1.2996315490454435e-06
+      ],
+      "returned_seed_bitwise": true,
+      "packet_sha256": "C586DBF6AF28E1DD466FF7C19EDD91B39CD85774293D46FE1DFAE3CE8B8C6A86",
+      "initial_free_RAM_MiB": 17652,
+      "initial_free_commit_GiB": 17.306243896484375,
+      "owned_PID": 75272,
+      "owned_ticks": "639317037378074164",
+      "final_owner_state": "Absent",
+      "replay_shoulder_comparable_observations": {
+        "solved_by_native_kernel": true,
+        "specified_projection_coordinate": 0.00035383697479852885,
+        "requested_coordinate_advances": true,
+        "actual_coordinate_advances": true,
+        "material_within_limit": true,
+        "lambda_below_configured_maximum": true,
+        "lambda_positive_if_keepRight": true,
+        "matches_original_shoulder_projection": true
+      }
+    },
+    {
+      "case": "SpatialPredictor",
+      "seed_origin": "probe06_state",
+      "history_size": 14,
+      "target": 0.00035383697479852885,
+      "absolute_relative_tolerances": [
+        0.0001,
+        0.001
+      ],
+      "seed_lambda": 2.9871857955734864,
+      "vba_lambda": 3.0033266310168547,
+      "solved": true,
+      "macro_valid": false,
+      "native_residual_MPa": 0.00419029594138791,
+      "native_residual_below_external_1e_6_MPa": false,
+      "iterations": 8,
+      "trial_evaluations": 54,
+      "corrector_seconds": 3.5859375,
+      "harness_seconds": 17.4933342,
+      "material_use": 0.4328175204569791,
+      "revision_before_after": [
+        16.0,
+        16.0
+      ],
+      "signed_spatial_advance": 0.00012448414478355592,
+      "projection_advance": 2.5058102577051402e-05,
+      "coordinate_error": 1.172750822126499e-09,
+      "physical_distance": 0.00017573055075877238,
+      "distance_over_coordinate_advance": 7.012923273756136,
+      "conditions": {
+        "positive_spatial_direction": true,
+        "positive_coordinate_advance": true,
+        "distance_le_three_coordinate_advances": false,
+        "material_admissible": true
+      },
+      "resultants_N_Nmm": [
+        -1501734.6447254932,
+        -150175399.17860138,
+        45051987.14348316,
+        15034179.092072112,
+        300720.3881137548,
+        -240441.51272475324
+      ],
+      "target_resultants_N_Nmm": [
+        -1501663.3155084273,
+        -150166331.55084273,
+        45049899.465252824,
+        15016633.155084273,
+        300332.66310168547,
+        -240266.13048134837
+      ],
+      "difference_N_Nmm": [
+        -71.3292170658242,
+        -9067.627758651972,
+        2087.6782303377986,
+        17545.93698783964,
+        387.7250120693352,
+        -175.3822434048634
+      ],
+      "returned_seed_bitwise": false,
+      "packet_sha256": "06C3C9C9C8DC66E44B57191B39BC055716CA28D86904A0F33B8FD2E8D7487693",
+      "initial_free_RAM_MiB": 17660,
+      "initial_free_commit_GiB": 17.343116760253906,
+      "owned_PID": 65244,
+      "owned_ticks": "639317037513156737",
+      "final_owner_state": "Absent",
+      "replay_shoulder_comparable_observations": {
+        "solved_by_native_kernel": true,
+        "specified_projection_coordinate": 0.0003538358020477068,
+        "requested_coordinate_advances": true,
+        "actual_coordinate_advances": true,
+        "material_within_limit": true,
+        "lambda_below_configured_maximum": true,
+        "lambda_positive_if_keepRight": true,
+        "matches_original_shoulder_projection": true
+      }
+    },
+    {
+      "case": "Spatial03",
+      "seed_origin": "external_equilibrium_field",
+      "history_size": 14,
+      "target": 0.00022116552469690217,
+      "absolute_relative_tolerances": [
+        0.0001,
+        0.001
+      ],
+      "seed_lambda": 3.365075683111276,
+      "vba_lambda": 3.365075683111276,
+      "solved": true,
+      "macro_valid": true,
+      "native_residual_MPa": 2.4506374696653e-10,
+      "native_residual_below_external_1e_6_MPa": true,
+      "iterations": 0,
+      "trial_evaluations": 1,
+      "corrector_seconds": 0.2890625,
+      "harness_seconds": 14.977746999999999,
+      "material_use": 0.4328175204569791,
+      "revision_before_after": [
+        16.0,
+        16.0
+      ],
+      "signed_spatial_advance": 4.143588701723153e-05,
+      "projection_advance": 4.1435887017231515e-05,
+      "coordinate_error": 1.0842021724855044e-19,
+      "physical_distance": 4.9926501192307745e-05,
+      "distance_over_coordinate_advance": 1.2049096757973428,
+      "conditions": {
+        "positive_spatial_direction": true,
+        "positive_coordinate_advance": true,
+        "distance_le_three_coordinate_advances": true,
+        "material_admissible": true
+      },
+      "resultants_N_Nmm": [
+        -1682537.8415557009,
+        -168253784.15557152,
+        50476135.24662101,
+        16825378.415453043,
+        336507.5683112062,
+        -269206.05464917736
+      ],
+      "target_resultants_N_Nmm": [
+        -1682537.841555638,
+        -168253784.1555638,
+        50476135.24666914,
+        16825378.41555638,
+        336507.5683111276,
+        -269206.0546489021
+      ],
+      "difference_N_Nmm": [
+        -6.28642737865448e-08,
+        -7.718801498413086e-06,
+        -4.813075065612793e-05,
+        -0.00010333582758903503,
+        7.8580342233181e-08,
+        -2.7526402845978737e-07
+      ],
+      "returned_seed_bitwise": true,
+      "packet_sha256": "06344E9E498D8767FD4BB8E76A411AA34F9DDE8EAFF9722EF3CC57059B6AD29C",
+      "initial_free_RAM_MiB": 17788,
+      "initial_free_commit_GiB": 17.13092041015625,
+      "owned_PID": 70796,
+      "owned_ticks": "639317038916565478",
+      "final_owner_state": "Absent",
+      "replay_shoulder_comparable_observations": {
+        "solved_by_native_kernel": true,
+        "specified_projection_coordinate": 0.00022116552469690222,
+        "requested_coordinate_advances": true,
+        "actual_coordinate_advances": true,
+        "material_within_limit": true,
+        "lambda_below_configured_maximum": true,
+        "lambda_positive_if_keepRight": true,
+        "matches_original_shoulder_projection": false
+      }
+    },
+    {
+      "case": "Spatial04",
+      "seed_origin": "external_equilibrium_field",
+      "history_size": 15,
+      "target": -8.671138070249514e-05,
+      "absolute_relative_tolerances": [
+        0.0001,
+        0.001
+      ],
+      "seed_lambda": 3.1898479114070777,
+      "vba_lambda": 3.1898479114070777,
+      "solved": true,
+      "macro_valid": true,
+      "native_residual_MPa": 7.13740620386319e-10,
+      "native_residual_below_external_1e_6_MPa": true,
+      "iterations": 0,
+      "trial_evaluations": 1,
+      "corrector_seconds": 0.421875,
+      "harness_seconds": 13.9665273,
+      "material_use": 0.4328175204569791,
+      "revision_before_after": [
+        17.0,
+        17.0
+      ],
+      "signed_spatial_advance": 4.9926501192307826e-05,
+      "projection_advance": 4.99265011923078e-05,
+      "coordinate_error": 1.3552527156068805e-20,
+      "physical_distance": 5.211087916615373e-05,
+      "distance_over_coordinate_advance": 1.0437518736879259,
+      "conditions": {
+        "positive_spatial_direction": true,
+        "positive_coordinate_advance": true,
+        "distance_le_three_coordinate_advances": true,
+        "material_admissible": true
+      },
+      "resultants_N_Nmm": [
+        -1594923.955702926,
+        -159492395.5704658,
+        47847718.67111559,
+        15949239.556612352,
+        318984.79114006,
+        -255187.8329147032
+      ],
+      "target_resultants_N_Nmm": [
+        -1594923.9557035388,
+        -159492395.5703539,
+        47847718.67110617,
+        15949239.557035388,
+        318984.7911407078,
+        -255187.83291256623
+      ],
+      "difference_N_Nmm": [
+        6.128102540969849e-07,
+        -0.0001119077205657959,
+        9.424984455108643e-06,
+        -0.00042303651571273804,
+        -6.477930583059788e-07,
+        -2.136977855116129e-06
+      ],
+      "returned_seed_bitwise": true,
+      "packet_sha256": "0C1B847039AC03500AF9562C1348C4AAFF24BDC9E2299C13841A3B839C843512",
+      "initial_free_RAM_MiB": 17623,
+      "initial_free_commit_GiB": 17.163280487060547,
+      "owned_PID": 65760,
+      "owned_ticks": "639317039073732306",
+      "final_owner_state": "Absent",
+      "replay_shoulder_comparable_observations": {
+        "solved_by_native_kernel": true,
+        "specified_projection_coordinate": -8.671138070249513e-05,
+        "requested_coordinate_advances": true,
+        "actual_coordinate_advances": true,
+        "material_within_limit": true,
+        "lambda_below_configured_maximum": true,
+        "lambda_positive_if_keepRight": true,
+        "matches_original_shoulder_projection": false
+      }
+    },
+    {
+      "case": "Spatial05",
+      "seed_origin": "external_equilibrium_field",
+      "history_size": 16,
+      "target": -0.0001393489714649818,
+      "absolute_relative_tolerances": [
+        0.0001,
+        0.001
+      ],
+      "seed_lambda": 3.038886819322555,
+      "vba_lambda": 3.038886819322555,
+      "solved": true,
+      "macro_valid": true,
+      "native_residual_MPa": 2.70710801540154e-10,
+      "native_residual_below_external_1e_6_MPa": true,
+      "iterations": 0,
+      "trial_evaluations": 1,
+      "corrector_seconds": 0.50390625,
+      "harness_seconds": 18.789509799999998,
+      "material_use": 0.4328175204569791,
+      "revision_before_after": [
+        18.0,
+        18.0
+      ],
+      "signed_spatial_advance": 5.2110879166153744e-05,
+      "projection_advance": 5.211087916615382e-05,
+      "coordinate_error": 2.710505431213761e-20,
+      "physical_distance": 5.316879355862306e-05,
+      "distance_over_coordinate_advance": 1.020301219426679,
+      "conditions": {
+        "positive_spatial_direction": true,
+        "positive_coordinate_advance": true,
+        "distance_le_three_coordinate_advances": true,
+        "material_admissible": true
+      },
+      "resultants_N_Nmm": [
+        -1519443.4096611678,
+        -151944340.96615177,
+        45583302.28978268,
+        15194434.096635977,
+        303888.6819332069,
+        -243110.94554542346
+      ],
+      "target_resultants_N_Nmm": [
+        -1519443.4096612774,
+        -151944340.96612775,
+        45583302.28983832,
+        15194434.096612774,
+        303888.6819322555,
+        -243110.9455458044
+      ],
+      "difference_N_Nmm": [
+        1.096632331609726e-07,
+        -2.4020671844482422e-05,
+        -5.564093589782715e-05,
+        2.3202970623970032e-05,
+        9.514042176306248e-07,
+        3.8094003684818745e-07
+      ],
+      "returned_seed_bitwise": true,
+      "packet_sha256": "5FCE72F3CD47DFCBB8ABBE6754B5B2E296F7884F3BA3286D0E0678AABD309857",
+      "initial_free_RAM_MiB": 17680,
+      "initial_free_commit_GiB": 17.198497772216797,
+      "owned_PID": 73840,
+      "owned_ticks": "639317039227155174",
+      "final_owner_state": "Absent",
+      "replay_shoulder_comparable_observations": {
+        "solved_by_native_kernel": true,
+        "specified_projection_coordinate": -0.0001393489714649818,
+        "requested_coordinate_advances": true,
+        "actual_coordinate_advances": true,
+        "material_within_limit": true,
+        "lambda_below_configured_maximum": true,
+        "lambda_positive_if_keepRight": true,
+        "matches_original_shoulder_projection": false
+      }
+    },
+    {
+      "case": "LocalTarget",
+      "seed_origin": "interpolation_of_external_bracket",
+      "history_size": 17,
+      "target": 0.00035383697479852885,
+      "absolute_relative_tolerances": [
+        0.0001,
+        0.001
+      ],
+      "seed_lambda": 2.9919735891599393,
+      "vba_lambda": 2.9919735891599393,
+      "solved": true,
+      "macro_valid": false,
+      "native_residual_MPa": 0.00465819847491363,
+      "native_residual_below_external_1e_6_MPa": false,
+      "iterations": 0,
+      "trial_evaluations": 1,
+      "corrector_seconds": 0.4765625,
+      "harness_seconds": 15.3139734,
+      "material_use": 0.4328175204569791,
+      "revision_before_after": [
+        19.0,
+        19.0
+      ],
+      "signed_spatial_advance": 1.8477037655922708e-05,
+      "projection_advance": 2.83947369220897e-06,
+      "coordinate_error": 5.421010862427522e-20,
+      "physical_distance": 1.888482939398146e-05,
+      "distance_over_coordinate_advance": 6.650820342445221,
+      "conditions": {
+        "positive_spatial_direction": true,
+        "positive_coordinate_advance": true,
+        "distance_le_three_coordinate_advances": false,
+        "material_admissible": true
+      },
+      "resultants_N_Nmm": [
+        -1496332.9465925496,
+        -149544272.87463075,
+        44855501.538053595,
+        14940301.092876034,
+        299059.73613944906,
+        -239296.7490628433
+      ],
+      "target_resultants_N_Nmm": [
+        -1495986.7945799697,
+        -149598679.45799696,
+        44879603.83739909,
+        14959867.945799697,
+        299197.35891599394,
+        -239357.88713279515
+      ],
+      "difference_N_Nmm": [
+        -346.15201257984154,
+        54406.58336621523,
+        -24102.299345493317,
+        -19566.852923663333,
+        -137.6227765448857,
+        61.13806995184859
+      ],
+      "returned_seed_bitwise": true,
+      "packet_sha256": "29F6D0C79C8CC80BA6B4EFCB7E8CD9017F1391F3DB921AB9ADF959C4CD129EB7",
+      "initial_free_RAM_MiB": 13904,
+      "initial_free_commit_GiB": 16.505290985107422,
+      "owned_PID": 68244,
+      "owned_ticks": "639317039415189279",
+      "final_owner_state": "Absent",
+      "replay_shoulder_comparable_observations": {
+        "solved_by_native_kernel": true,
+        "specified_projection_coordinate": 0.00035383697479852885,
+        "requested_coordinate_advances": true,
+        "actual_coordinate_advances": true,
+        "material_within_limit": true,
+        "lambda_below_configured_maximum": true,
+        "lambda_positive_if_keepRight": true,
+        "matches_original_shoulder_projection": true
+      },
+      "same_history_independent_solution": {
+        "lambda_external": 2.9871857955734864,
+        "lambda_difference": 0.004787793586452871,
+        "max_abs_field_difference": 0.006054102190554245
+      }
+    },
+    {
+      "case": "LocalTargetExact",
+      "seed_origin": "external_equilibrium_field",
+      "history_size": 17,
+      "target": 0.00035383697479852885,
+      "absolute_relative_tolerances": [
+        0.0001,
+        0.001
+      ],
+      "seed_lambda": 2.9871857955734864,
+      "vba_lambda": 2.9871857955734864,
+      "solved": true,
+      "macro_valid": false,
+      "native_residual_MPa": 1.96374883910423e-10,
+      "native_residual_below_external_1e_6_MPa": true,
+      "iterations": 0,
+      "trial_evaluations": 1,
+      "corrector_seconds": 0.5390625,
+      "harness_seconds": 19.69841,
+      "material_use": 0.4328175204569791,
+      "revision_before_after": [
+        19.0,
+        19.0
+      ],
+      "signed_spatial_advance": 1.8344226952615127e-05,
+      "projection_advance": 2.8394736922090786e-06,
+      "coordinate_error": 5.421010862427522e-20,
+      "physical_distance": 1.8624293515680453e-05,
+      "distance_over_coordinate_advance": 6.559065353125692,
+      "conditions": {
+        "positive_spatial_direction": true,
+        "positive_coordinate_advance": true,
+        "distance_le_three_coordinate_advances": false,
+        "material_admissible": true
+      },
+      "resultants_N_Nmm": [
+        -1493592.897786667,
+        -149359289.77874,
+        44807786.933559954,
+        14935928.977819815,
+        298718.5795574302,
+        -238974.86364550464
+      ],
+      "target_resultants_N_Nmm": [
+        -1493592.8977867432,
+        -149359289.77867433,
+        44807786.933602296,
+        14935928.977867432,
+        298718.5795573486,
+        -238974.8636458789
+      ],
+      "difference_N_Nmm": [
+        7.613562047481537e-08,
+        -6.565451622009277e-05,
+        -4.2341649532318115e-05,
+        -4.7616660594940186e-05,
+        8.154893293976784e-08,
+        3.7427525967359543e-07
+      ],
+      "returned_seed_bitwise": true,
+      "packet_sha256": "921612F2BE333A83E8E1FBB44CB387811FB9A10CBF8DDB356D706FD422720408",
+      "initial_free_RAM_MiB": 14354,
+      "initial_free_commit_GiB": 16.882091522216797,
+      "owned_PID": 74420,
+      "owned_ticks": "639317040419348074",
+      "final_owner_state": "Absent",
+      "replay_shoulder_comparable_observations": {
+        "solved_by_native_kernel": true,
+        "specified_projection_coordinate": 0.00035383697479852896,
+        "requested_coordinate_advances": true,
+        "actual_coordinate_advances": true,
+        "material_within_limit": true,
+        "lambda_below_configured_maximum": true,
+        "lambda_positive_if_keepRight": true,
+        "matches_original_shoulder_projection": true
+      },
+      "same_history_independent_solution": {
+        "lambda_external": 2.9871857955734864,
+        "lambda_difference": 0.0,
+        "max_abs_field_difference": 0.0
+      }
+    },
+    {
+      "case": "LocalTargetTight",
+      "seed_origin": "interpolation_of_external_bracket",
+      "history_size": 17,
+      "target": 0.00035383697479852885,
+      "absolute_relative_tolerances": [
+        1e-10,
+        1e-10
+      ],
+      "seed_lambda": 2.9919735891599393,
+      "vba_lambda": 2.9871858086733982,
+      "solved": true,
+      "macro_valid": false,
+      "native_residual_MPa": 1.00778175382695e-09,
+      "native_residual_below_external_1e_6_MPa": true,
+      "iterations": 4,
+      "trial_evaluations": 8,
+      "corrector_seconds": 0.90234375,
+      "harness_seconds": 18.2232804,
+      "material_use": 0.4328175204569791,
+      "revision_before_after": [
+        19.0,
+        19.0
+      ],
+      "signed_spatial_advance": 1.8344223558539982e-05,
+      "projection_advance": 2.83947369220897e-06,
+      "coordinate_error": 5.421010862427522e-20,
+      "physical_distance": 1.8624290118618968e-05,
+      "distance_over_coordinate_advance": 6.559064156755822,
+      "conditions": {
+        "positive_spatial_direction": true,
+        "positive_coordinate_advance": true,
+        "distance_le_three_coordinate_advances": false,
+        "material_admissible": true
+      },
+      "resultants_N_Nmm": [
+        -1493592.9043233679,
+        -149359290.4384161,
+        44807787.12776041,
+        14935929.02975505,
+        298718.5807959915,
+        -238974.864726974
+      ],
+      "target_resultants_N_Nmm": [
+        -1493592.904336699,
+        -149359290.43366992,
+        44807787.13010097,
+        14935929.043366991,
+        298718.5808673398,
+        -238974.86469387184
+      ],
+      "difference_N_Nmm": [
+        1.3331184163689613e-05,
+        -0.004746168851852417,
+        -0.002340562641620636,
+        -0.013611940667033195,
+        -7.134827319532633e-05,
+        -3.3102143788710237e-05
+      ],
+      "returned_seed_bitwise": false,
+      "packet_sha256": "FFF62F5BCB6F061A21E987F3AA553E35F624124D84ECEF6E647A2F36690B287D",
+      "initial_free_RAM_MiB": 14235,
+      "initial_free_commit_GiB": 16.672683715820312,
+      "owned_PID": 75320,
+      "owned_ticks": "639317040636105671",
+      "final_owner_state": "Absent",
+      "replay_shoulder_comparable_observations": {
+        "solved_by_native_kernel": true,
+        "specified_projection_coordinate": 0.0003538369747985288,
+        "requested_coordinate_advances": true,
+        "actual_coordinate_advances": true,
+        "material_within_limit": true,
+        "lambda_below_configured_maximum": true,
+        "lambda_positive_if_keepRight": true,
+        "matches_original_shoulder_projection": true
+      },
+      "same_history_independent_solution": {
+        "lambda_external": 2.9871857955734864,
+        "lambda_difference": 1.309991182196768e-08,
+        "max_abs_field_difference": 7.566771431655184e-09
+      }
+    }
+  ],
+  "dense_boundary_checked": false,
+  "cold_search_performed": false,
+  "capacity_confirmed": false,
+  "replay_shoulders": {
+    "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1932ASDPeakLinearization_20261130\\src\\CCoupledDeformationContinuation.cls",
+    "call_sequence_lines": [
+      1786,
+      1787,
+      1788,
+      1792,
+      1798,
+      1806
+    ],
+    "maximum_lambda": 100.0,
+    "capacity_settings_input": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1932ASDPeakLinearization_20261130\\NMTQFirstPeak\\Input\\CapacitySettings.bin",
+    "observed": "Успех TryDeformationStep, строгое продвижение фактической проекции, использование материала и предел множителя рассчитаны для каждой пробы. Строгая невязка 1e-6 МПа выводится отдельно.",
+    "arc_scope": "TestRunExactArcTask:532 проверяет distance <= 3 * actualAdvance для любого переданного направления. В рабочем продолжении строка 407 применяет это только при mUsesPostPeakSpatialArc и дополнительных условиях. ReplayShoulders после пробы выполняет UpdateTrialCoordinate. Отрицательный macro_valid относится к дополнительной дуговой проверке стенда и не устанавливает исход ReplayShoulders.",
+    "not_executed": [
+      "ProbeShoulderWithPrediction с прогнозом самого рабочего контроллера",
+      "TrialLambdaUncertainty на каждом плече",
+      "AcceptStep из ReplayShoulders и проверка перекрытия интервалов соседних проб, внешних концов и максимума"
+    ]
+  },
+  "startup_attempts_before_excel": 2,
+  "startup_failure": "Первые две загрузки каталога были прерваны до создания Excel из-за недостающих файлов стенда; журналы сохранены."
+}

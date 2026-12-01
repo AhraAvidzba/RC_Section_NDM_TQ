@@ -1,0 +1,179 @@
+{
+  "records": [
+    {
+      "kind": "anchor",
+      "calls": 18,
+      "lambda_value": 3.449620327965346,
+      "original_coordinate": 0.0003287776994706554,
+      "goal_gap": -2.5059275327873475e-05,
+      "errors_MPa": [
+        6.261774952720511e-13,
+        2.0328790734103208e-16,
+        6.984919309616093e-14,
+        1.6263032587282567e-15
+      ],
+      "strict": true,
+      "numerical_guide_accepted": true,
+      "steel_utilization": 0.06861081065875888,
+      "compression_utilization": 0.43314303798093845,
+      "local_geometry": true,
+      "correction_length": 1.0068406932983191e-05,
+      "ratio_to_incoming": 0.24298760465285008,
+      "signed_correction": 3.91455420065295e-06
+    },
+    {
+      "kind": "spatial",
+      "calls": 18,
+      "lambda_value": 3.413281016766137,
+      "original_coordinate": 0.0003385691328405093,
+      "goal_gap": -1.526784195801954e-05,
+      "errors_MPa": [
+        4.1140962164787354e-13,
+        2.0328790734103208e-16,
+        2.6387472947438572e-14,
+        8.131516293641283e-16
+      ],
+      "strict": true,
+      "numerical_guide_accepted": true,
+      "steel_utilization": 0.06831948435948991,
+      "compression_utilization": 0.43314303798093845,
+      "local_geometry": true,
+      "signed_tensor_advance": 2.6933326561200473e-05,
+      "tensor_distance": 2.9504162551071206e-05,
+      "requested_advance": 2.6933326561200425e-05,
+      "turn_cosine": 0.9128653122954885
+    },
+    {
+      "kind": "spatial",
+      "calls": 16,
+      "lambda_value": 3.3076557819866546,
+      "original_coordinate": 0.00033964750648577774,
+      "goal_gap": -1.418946831275111e-05,
+      "errors_MPa": [
+        1.5380880163257116e-12,
+        2.541098841762901e-16,
+        1.6468887527783722e-12,
+        1.4230153513872246e-15
+      ],
+      "strict": true,
+      "numerical_guide_accepted": true,
+      "steel_utilization": 0.06683613309968826,
+      "compression_utilization": 0.43314303798093845,
+      "local_geometry": true,
+      "signed_tensor_advance": 2.693332656120041e-05,
+      "tensor_distance": 3.245323954807719e-05,
+      "requested_advance": 2.6933326561200425e-05,
+      "turn_cosine": 0.8299118034518737
+    },
+    {
+      "kind": "spatial",
+      "calls": 14,
+      "lambda_value": 3.2243903855478204,
+      "original_coordinate": 0.0003393257299742153,
+      "goal_gap": -1.451124482431353e-05,
+      "errors_MPa": [
+        2.2641038349702214e-12,
+        2.0328790734103208e-16,
+        1.024454832077027e-12,
+        1.6263032587282567e-15
+      ],
+      "strict": true,
+      "numerical_guide_accepted": true,
+      "steel_utilization": 0.06561482292874447,
+      "compression_utilization": 0.43314303798093845,
+      "local_geometry": true,
+      "signed_tensor_advance": 2.6933326561200483e-05,
+      "tensor_distance": 2.7378968032473416e-05,
+      "requested_advance": 2.6933326561200425e-05,
+      "turn_cosine": 0.9837232188319015
+    },
+    {
+      "kind": "spatial",
+      "calls": 43,
+      "lambda_value": 3.1438750868257097,
+      "original_coordinate": 0.0003401623981182978,
+      "goal_gap": -1.3674576680231052e-05,
+      "errors_MPa": [
+        1.60230444364029e-13,
+        1.0164395367051604e-16,
+        6.208817164103194e-15,
+        2.439454888092385e-15
+      ],
+      "strict": true,
+      "numerical_guide_accepted": true,
+      "steel_utilization": 0.06442759051721367,
+      "compression_utilization": 0.43314303798093845,
+      "local_geometry": true,
+      "signed_tensor_advance": 2.6933326561200435e-05,
+      "tensor_distance": 2.710541634519525e-05,
+      "requested_advance": 2.6933326561200425e-05,
+      "turn_cosine": 0.9936510923941104
+    },
+    {
+      "kind": "spatial",
+      "calls": 28,
+      "lambda_value": 3.0780357567507215,
+      "original_coordinate": 0.00034234831144351705,
+      "goal_gap": -1.1488663355011799e-05,
+      "errors_MPa": [
+        3.6964290135721445e-13,
+        3.049318610115481e-16,
+        5.300354498393279e-15,
+        8.131516293641283e-16
+      ],
+      "strict": true,
+      "numerical_guide_accepted": true,
+      "steel_utilization": 0.0634640731142614,
+      "compression_utilization": 0.43314303798093845,
+      "local_geometry": true,
+      "signed_tensor_advance": 2.6933326561200466e-05,
+      "tensor_distance": 2.759491997821843e-05,
+      "requested_advance": 2.6933326561200425e-05,
+      "turn_cosine": 0.976024811177558
+    }
+  ],
+  "status": "spatial",
+  "method": "fixed_material_history",
+  "commits_after_prefix14": 0,
+  "initial_history_length": 14,
+  "strict_MPa": 1e-06,
+  "goal": 0.00035383697479852885,
+  "fraction": 0.65,
+  "target_case": "case03",
+  "dense_boundary_verified": false,
+  "capacity_confirmed": false,
+  "input_sha256": {
+    "operators": "838882d12a9b47fc64a78a0c787e078746855c7e7f5347673d5a3dc1a50cf15d",
+    "snapshots": "efed76d9c6973ebef2dc324ff906310c776e8c7a2e97f05392cc752143390637",
+    "strict12": "8cc0c027ef9dea7bb75c46b0695a126a2adade3993e1d76467d27e6fa0378529",
+    "concrete": "e9ed408e341ba8fd758319fdd963669f4c90c2ec28086d6dad2e648a9a86d970",
+    "steel": "87f37c3031dba9b9826faeeb13c97571b1293f8c4a3bc1be37f322ab35410ef9",
+    "load": "b6b314af86f4d9fa127718d6a830eb6fed55bca90781ebe8e5f9144672aac36d"
+  },
+  "incoming_tensor_length": 4.143588701723142e-05,
+  "postcommit_at_same_field_errors_MPa": [
+    0.015268065525027115,
+    4.0657581468206416e-16,
+    0.01145502864507959,
+    0.0
+  ],
+  "postcommit_at_same_field_resultants": [
+    -1751336.951988359,
+    -174810788.68674526,
+    52503956.272058874,
+    17273703.321008828,
+    348267.3303882497,
+    -279515.6402538447
+  ],
+  "parent_sha256": "834ea3e63064a5bd4f2290b72fe26fd9233b9ee9fca6bb3bf62993efa0784c2f",
+  "process": {
+    "elapsed_s": 59.01600000000326,
+    "reason": "process_deadline",
+    "exit_code": 1,
+    "minimum_system_reserve": {
+      "physical_MiB": 13557.0859375,
+      "free_commit_GiB": 15.59402084350586
+    },
+    "hard_limit_s": 60
+  }
+}

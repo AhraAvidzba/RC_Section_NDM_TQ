@@ -1,0 +1,122 @@
+{
+  "trajectory": "Coupled6DPeakSubdivision4_2026-12-01.json",
+  "trajectory_sha256": "b5390b9ca08cf342f660ef25b7a91f32b8c20a75eff30bdcfefaef1860c631d3",
+  "fields_sha256": "5b286bb02b1e90207b5f6d82e3d9c0586014b3e7b718239dc75aea8441d0bf59",
+  "initial_prefix": 12,
+  "strict_bound_MPa": 1e-06,
+  "dense_concrete_points": 567,
+  "dense_boundary_points": 342,
+  "dense_operator_sha256": "EE175B7094ADC8646C63CCACA32AC377C33922393BE82A0F36E79F2436B4ED49",
+  "checked_states": 5,
+  "records": [
+    {
+      "step": 1,
+      "factor": 3.470495784807852,
+      "coordinate": 0.00029870656907720705,
+      "force_errors_MPa": [
+        2.6353642250225018e-11,
+        2.0328790734103208e-16,
+        3.84946664174398e-13,
+        0.0
+      ],
+      "l1_lambda_sensitivity": 13.313652184206113,
+      "lambda_uncertainty": 1.3313661125197683e-05,
+      "lower": 3.470482471146727,
+      "upper": 3.4705090984689773,
+      "adjoint_backward": 8.666398435517977e-15,
+      "steel_use": 0.06718005215178528
+    },
+    {
+      "step": 2,
+      "factor": 3.4936221489895085,
+      "coordinate": 0.0003087302792083565,
+      "force_errors_MPa": [
+        4.813975281771354e-12,
+        4.0657581468206416e-16,
+        1.0865430037180589e-14,
+        1.6263032587282567e-15
+      ],
+      "l1_lambda_sensitivity": 18.159541127749506,
+      "lambda_uncertainty": 1.8159550114993804e-05,
+      "lower": 3.4936039894393933,
+      "upper": 3.4936403085396237,
+      "adjoint_backward": 4.0044814320954154e-15,
+      "steel_use": 0.06833795760044478
+    },
+    {
+      "step": 3,
+      "factor": 3.5068229051080886,
+      "coordinate": 0.0003187539893395059,
+      "force_errors_MPa": [
+        8.568671694495628e-11,
+        1.0164395367051604e-16,
+        7.145067162209083e-13,
+        1.6263032587282567e-15
+      ],
+      "l1_lambda_sensitivity": 81.56236992980917,
+      "lambda_uncertainty": 8.156237894345497e-05,
+      "lower": 3.506741342729145,
+      "upper": 3.506904467487032,
+      "adjoint_backward": 1.878165489141987e-15,
+      "steel_use": 0.06914041056982105
+    },
+    {
+      "step": 4,
+      "factor": 3.504324212821531,
+      "coordinate": 0.0003287776994706553,
+      "force_errors_MPa": [
+        1.5305712253166348e-10,
+        2.0328790734103208e-16,
+        4.644195238749189e-12,
+        1.6263032587282567e-15
+      ],
+      "l1_lambda_sensitivity": 24.97378753211422,
+      "lambda_uncertainty": 2.4973796540762642e-05,
+      "lower": 3.50429923902499,
+      "upper": 3.504349186618072,
+      "adjoint_backward": 9.975345853878175e-16,
+      "steel_use": 0.06945085457126002
+    },
+    {
+      "step": 5,
+      "factor": 3.439218023050737,
+      "coordinate": 0.00034130733713459206,
+      "force_errors_MPa": [
+        1.2125560023288143e-12,
+        5.082197683525802e-17,
+        5.044663945833845e-15,
+        1.6263032587282567e-15
+      ],
+      "l1_lambda_sensitivity": 216.7259364696619,
+      "lambda_uncertainty": 0.00021672594534809792,
+      "lower": 3.439001297105389,
+      "upper": 3.4394347489960855,
+      "adjoint_backward": 2.732099887624286e-16,
+      "steel_use": 0.06883160670406227
+    }
+  ],
+  "peak_step": 3,
+  "sampled_peak": 3.5068229051080886,
+  "separated_internal_peaks_1based": [
+    3
+  ],
+  "first_separated_peak_is_sample_max": true,
+  "earliest_5percent_drop_step": null,
+  "endpoint_drop_lower_fraction": 0.01919348681721637,
+  "endpoint_steel_history_max": 0.06945085457126002,
+  "endpoint_Xc_history_max": 0.0015205411552831145,
+  "endpoint_dense_compression_use": 0.43444033008088984,
+  "compression_limit": 0.0035,
+  "uncertainty_type": "local first-order bound for specified residual norm",
+  "verified_peak_scope": "sampled trajectory from recorded prefix; discretization and cold workbook are separate",
+  "global_capacity_confirmed": false,
+  "process": {
+    "exit_code": 0,
+    "wall_s": 16.04579879999801,
+    "hard_limit_s": 120,
+    "memory_at_start": {
+      "physical_available_bytes": 14188306432,
+      "commit_available_bytes": 17250258944
+    }
+  }
+}

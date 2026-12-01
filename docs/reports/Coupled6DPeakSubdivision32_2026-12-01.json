@@ -1,0 +1,58 @@
+{
+  "status": "unresolved_step",
+  "divisions_per_shoulder": 32,
+  "records": [
+    {
+      "step": 1,
+      "target": 0.0002899358227124513,
+      "factor": 3.428018124896707,
+      "errors_MPa": [
+        9.235279208041902e-12,
+        2.0328790734103208e-16,
+        9.244928757349655e-12,
+        0.0
+      ],
+      "resultants_N_Nmm": [
+        -1714009.0624469668,
+        -171400906.24456984,
+        51420271.873455375,
+        17140090.624503516,
+        342801.8124895255,
+        -274241.4499915779
+      ],
+      "signed_secant_cosine": -0.05849847361110655,
+      "max_steel_use": 0.0657410102727262,
+      "tensor_step": 5.3864951866559475e-06,
+      "solver_calls": 21,
+      "accepted_for_history": false,
+      "seconds": 0.4432290999975521
+    }
+  ],
+  "input_sha256": {
+    "history": "82a1fb5057a52e604fcfb7a0c5074abd77602191a1919a412ef9cef40ece48f3",
+    "operators": "838882d12a9b47fc64a78a0c787e078746855c7e7f5347673d5a3dc1a50cf15d",
+    "shoulders": "efed76d9c6973ebef2dc324ff906310c776e8c7a2e97f05392cc752143390637",
+    "concrete": "e9ed408e341ba8fd758319fdd963669f4c90c2ec28086d6dad2e648a9a86d970",
+    "steel": "87f37c3031dba9b9826faeeb13c97571b1293f8c4a3bc1be37f322ab35410ef9",
+    "limits": "140bdb4886255d5df4cd94bed05defee424d1d684add0582bbb59fbb4dbad1ba",
+    "load": "b6b314af86f4d9fa127718d6a830eb6fed55bca90781ebe8e5f9144672aac36d"
+  },
+  "initial_prefix": 12,
+  "coordinate_left": 0.00028868285894605763,
+  "coordinate_middle": 0.0003287776994706553,
+  "coordinate_right": 0.0003788962501264023,
+  "original_left_lambda": 3.4449910883430555,
+  "source_predictor": "two preceding accepted states",
+  "strict_tolerance_MPa": 1e-06,
+  "global_capacity_confirmed": false,
+  "endpoint_compression_verified": false,
+  "process": {
+    "exit_code": 0,
+    "wall_s": 1.9846667000092566,
+    "hard_limit_s": 120,
+    "memory_at_start": {
+      "physical_MiB": 13854.31640625,
+      "free_commit_GiB": 16.51416778564453
+    }
+  }
+}

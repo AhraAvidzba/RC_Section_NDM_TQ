@@ -1,0 +1,113 @@
+{
+  "status": "unresolved_step",
+  "divisions_per_shoulder": 2,
+  "records": [
+    {
+      "step": 1,
+      "target": 0.0003087302792083565,
+      "factor": 3.5040941874467757,
+      "errors_MPa": [
+        1.9451107391432743e-12,
+        2.0328790734103208e-16,
+        4.6566128730773953e-14,
+        4.87890977618477e-15
+      ],
+      "resultants_N_Nmm": [
+        -1752047.093723381,
+        -175204709.37233967,
+        52561412.81170211,
+        17520470.937232442,
+        350409.41874467116,
+        -280327.53499573714
+      ],
+      "signed_secant_cosine": 0.9051170778014863,
+      "max_steel_use": 0.0686548419092904,
+      "tensor_step": 3.7094789996888796e-05,
+      "solver_calls": 32,
+      "accepted_for_history": true,
+      "seconds": 0.7566490000026533
+    },
+    {
+      "step": 2,
+      "target": 0.0003287776994706553,
+      "factor": 3.5039347503149236,
+      "errors_MPa": [
+        7.85440993928549e-12,
+        1.5246593050577406e-16,
+        7.295360167821253e-14,
+        0.0
+      ],
+      "resultants_N_Nmm": [
+        -1751967.3751574508,
+        -175196737.5157453,
+        52559021.25472426,
+        17519673.75157486,
+        350393.475031492,
+        -280314.7800251926
+      ],
+      "signed_secant_cosine": 0.7529417608327144,
+      "max_steel_use": 0.06942383448562775,
+      "tensor_step": 4.039756227607e-05,
+      "solver_calls": 32,
+      "accepted_for_history": true,
+      "seconds": 0.7240641000098549
+    },
+    {
+      "step": 3,
+      "target": 0.00035383697479852885,
+      "factor": 3.480384163115373,
+      "errors_MPa": [
+        0.005063711385622727,
+        0.0016064079938344765,
+        0.006671048133727167,
+        0.00046342936815357925
+      ],
+      "resultants_N_Nmm": [
+        -1740299.740089307,
+        -173955446.31395072,
+        52147618.463675156,
+        17403510.344030656,
+        347230.7228298961,
+        -277430.07582917076
+      ],
+      "signed_secant_cosine": 0.937534175313675,
+      "max_steel_use": 0.06963008345062978,
+      "tensor_step": 5.2225739848884585e-05,
+      "solver_calls": 65,
+      "accepted_for_history": false,
+      "seconds": 1.819212799993693
+    }
+  ],
+  "input_sha256": {
+    "history": "82a1fb5057a52e604fcfb7a0c5074abd77602191a1919a412ef9cef40ece48f3",
+    "operators": "838882d12a9b47fc64a78a0c787e078746855c7e7f5347673d5a3dc1a50cf15d",
+    "shoulders": "efed76d9c6973ebef2dc324ff906310c776e8c7a2e97f05392cc752143390637",
+    "concrete": "e9ed408e341ba8fd758319fdd963669f4c90c2ec28086d6dad2e648a9a86d970",
+    "steel": "87f37c3031dba9b9826faeeb13c97571b1293f8c4a3bc1be37f322ab35410ef9",
+    "limits": "140bdb4886255d5df4cd94bed05defee424d1d684add0582bbb59fbb4dbad1ba",
+    "load": "b6b314af86f4d9fa127718d6a830eb6fed55bca90781ebe8e5f9144672aac36d"
+  },
+  "initial_prefix": 12,
+  "coordinate_left": 0.00028868285894605763,
+  "coordinate_middle": 0.0003287776994706553,
+  "coordinate_right": 0.0003788962501264023,
+  "original_left_lambda": 3.4449910883430555,
+  "source_predictor": "two preceding accepted states",
+  "strict_tolerance_MPa": 1e-06,
+  "global_capacity_confirmed": false,
+  "endpoint_compression_verified": true,
+  "observed_peak": 3.5040941874467757,
+  "peak_index_relative_to_left": 1,
+  "latest_drop_fraction": 4.550024152411315e-05,
+  "last_verified_coordinate": 0.0003287776994706553,
+  "endpoint_maximum_compression_use": 0.43391618078813987,
+  "process": {
+    "exit_code": 0,
+    "wall_s": 12.046805299993139,
+    "hard_limit_s": 120,
+    "memory_at_start": {
+      "physical_MiB": 16431.3125,
+      "free_commit_GiB": 15.122211456298828
+    }
+  }
+}

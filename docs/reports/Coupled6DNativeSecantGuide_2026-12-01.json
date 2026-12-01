@@ -1,0 +1,492 @@
+{
+  "initial_frozen_fields": 12,
+  "initial_external_fields": 2,
+  "original_projection_target": 0.00035383697479852885,
+  "predicted_from": "last_two_accepted_states",
+  "strict_MPa": 1e-06,
+  "diagnostic_abs_rel": [
+    1e-10,
+    1e-10
+  ],
+  "operator_sha256": "838882D12A9B47FC64A78A0C787E078746855C7E7F5347673D5A3DC1A50CF15D",
+  "initial_lambda": [
+    3.5033032773169466,
+    3.4998558468501164
+  ],
+  "source_sha256": "0BBDE87751F6D3ED7F2362874BAF93BDC707D0FD23A46DDB117948B36572BD2D",
+  "solver_budget_s": 120,
+  "maximum_attempts": 12,
+  "spatial_step_fractions": [
+    1,
+    0.5,
+    0.25,
+    0.125
+  ],
+  "records": [
+    {
+      "index": 1,
+      "kind": "spatial",
+      "history_length": 14,
+      "seed_lambda": 3.4964084163832863,
+      "vba_lambda": null,
+      "solved": false,
+      "strict_equilibrium": false,
+      "macro_arc_valid": false,
+      "native_residual_MPa": 0.107872914075971,
+      "resultants_error_MPa": null,
+      "coordinate_error": null,
+      "iterations": 30,
+      "trial_evaluations": 69,
+      "solver_seconds": 9.1953125,
+      "harness_seconds": 24.312999999994645,
+      "material_utilization": null,
+      "oriented_advance": 0.0,
+      "measured_distance": 0.0,
+      "projection_advance": 0.0,
+      "predicted_increment": 4.143588701723141e-05,
+      "actual_resultants": null,
+      "target_resultants": null,
+      "identity": {
+        "Valid": true,
+        "PID": 49924,
+        "Ticks": 639317043475589726,
+        "Reason": "Primary TEST_EXCEL_PROCESS"
+      },
+      "owner_state": "Absent",
+      "reserve": {
+        "physical_MiB": 17282.47265625,
+        "free_commit_GiB": 16.66460418701172
+      },
+      "watchdog_seconds": 80,
+      "packet_sha256": "D9524FA45A4DAA693D521ADBA36B516C4092A282F38A52D9027DF60CCCDB2212",
+      "original_coordinate": null,
+      "fraction": 1.0,
+      "accepted_by_test": false
+    },
+    {
+      "index": 2,
+      "kind": "spatial",
+      "history_length": 14,
+      "seed_lambda": 3.4981321316167016,
+      "vba_lambda": 3.4524098486283985,
+      "solved": true,
+      "strict_equilibrium": true,
+      "macro_arc_valid": true,
+      "native_residual_MPa": 6.05585677090903e-13,
+      "resultants_error_MPa": 1.2184803684552513e-13,
+      "coordinate_error": 0.0,
+      "iterations": 10,
+      "trial_evaluations": 24,
+      "solver_seconds": 3.00390625,
+      "harness_seconds": 17.360000000000582,
+      "material_utilization": 0.4328175204569791,
+      "oriented_advance": 2.0717943508615768e-05,
+      "measured_distance": 2.387460895974628e-05,
+      "projection_advance": 2.0717943508615676e-05,
+      "predicted_increment": 2.0717943508615676e-05,
+      "actual_resultants": [
+        -1726204.9243142065,
+        -172620492.431418,
+        51786147.72942512,
+        17262049.243145756,
+        345240.98486285814,
+        -276192.78789027047
+      ],
+      "target_resultants": [
+        -1726204.9243141992,
+        -172620492.43141994,
+        51786147.729425974,
+        17262049.243141994,
+        345240.98486283986,
+        -276192.78789027187
+      ],
+      "identity": {
+        "Valid": true,
+        "PID": 63256,
+        "Ticks": 639317043716041527,
+        "Reason": "Primary TEST_EXCEL_PROCESS"
+      },
+      "owner_state": "Absent",
+      "reserve": {
+        "physical_MiB": 17140.76953125,
+        "free_commit_GiB": 16.622486114501953
+      },
+      "watchdog_seconds": 80,
+      "packet_sha256": "E7A0E51E9FED9A05A54A46BC049F29DC762EE70657C19B033D0E038359EEB273",
+      "original_coordinate": 0.0003368779355875477,
+      "fraction": 0.5,
+      "accepted_by_test": true
+    },
+    {
+      "index": 3,
+      "kind": "spatial",
+      "history_length": 15,
+      "seed_lambda": 3.4049638504066806,
+      "vba_lambda": 3.370562824567377,
+      "solved": true,
+      "strict_equilibrium": true,
+      "macro_arc_valid": true,
+      "native_residual_MPa": 3.89176592428125e-13,
+      "resultants_error_MPa": 2.4369607369105026e-13,
+      "coordinate_error": 6.776263578034403e-21,
+      "iterations": 6,
+      "trial_evaluations": 13,
+      "solver_seconds": 1.59375,
+      "harness_seconds": 17.625,
+      "material_utilization": 0.4328175204569791,
+      "oriented_advance": 2.3874608959746224e-05,
+      "measured_distance": 2.584793943235117e-05,
+      "projection_advance": 2.3874608959746322e-05,
+      "predicted_increment": 2.3874608959746316e-05,
+      "actual_resultants": [
+        -1685281.4122836976,
+        -168528141.22836936,
+        50558442.36851151,
+        16852814.12283227,
+        337056.28245672624,
+        -269645.0259653536
+      ],
+      "target_resultants": [
+        -1685281.4122836886,
+        -168528141.22836885,
+        50558442.368510656,
+        16852814.122836884,
+        337056.2824567377,
+        -269645.02596539014
+      ],
+      "identity": {
+        "Valid": true,
+        "PID": 65756,
+        "Ticks": 639317043894812043,
+        "Reason": "Primary TEST_EXCEL_PROCESS"
+      },
+      "owner_state": "Absent",
+      "reserve": {
+        "physical_MiB": 17185.30859375,
+        "free_commit_GiB": 16.472789764404297
+      },
+      "watchdog_seconds": 80,
+      "packet_sha256": "D4A0648190E87CAF115DB63A1A6573CB039980527F4664800B33E7309D9683C1",
+      "original_coordinate": 0.00034332966469710657,
+      "fraction": 1.0,
+      "accepted_by_test": true
+    },
+    {
+      "index": 4,
+      "kind": "spatial",
+      "history_length": 16,
+      "seed_lambda": 3.2887158005063557,
+      "vba_lambda": 3.2824312771764594,
+      "solved": true,
+      "strict_equilibrium": true,
+      "macro_arc_valid": true,
+      "native_residual_MPa": 1.50743566934564e-13,
+      "resultants_error_MPa": 9.313225746154787e-15,
+      "coordinate_error": 0.0,
+      "iterations": 5,
+      "trial_evaluations": 10,
+      "solver_seconds": 1.55078125,
+      "harness_seconds": 18.703999999997905,
+      "material_utilization": 0.4328175204569791,
+      "oriented_advance": 2.584793943235121e-05,
+      "measured_distance": 2.602885071664325e-05,
+      "projection_advance": 2.5847939432351204e-05,
+      "predicted_increment": 2.5847939432351204e-05,
+      "actual_resultants": [
+        -1641215.6385882283,
+        -164121563.858823,
+        49236469.15764691,
+        16412156.385882257,
+        328243.12771764566,
+        -262594.50217411685
+      ],
+      "target_resultants": [
+        -1641215.6385882297,
+        -164121563.85882297,
+        49236469.157646894,
+        16412156.385882298,
+        328243.12771764596,
+        -262594.50217411673
+      ],
+      "identity": {
+        "Valid": true,
+        "PID": 76448,
+        "Ticks": 639317044079314464,
+        "Reason": "Primary TEST_EXCEL_PROCESS"
+      },
+      "owner_state": "Absent",
+      "reserve": {
+        "physical_MiB": 17105.41796875,
+        "free_commit_GiB": 16.442298889160156
+      },
+      "watchdog_seconds": 80,
+      "packet_sha256": "7D86F37BAFA295587449704ECD1CB6DFE790E9773505D3E1A8B17704EC199FF6",
+      "original_coordinate": 0.0003489644303658016,
+      "fraction": 1.0,
+      "accepted_by_test": true
+    },
+    {
+      "index": 5,
+      "kind": "spatial",
+      "history_length": 17,
+      "seed_lambda": 3.1942997297855418,
+      "vba_lambda": 3.1889162795053334,
+      "solved": true,
+      "strict_equilibrium": true,
+      "macro_arc_valid": true,
+      "native_residual_MPa": 8.55838165093881e-12,
+      "resultants_error_MPa": 4.080745081106822e-12,
+      "coordinate_error": 0.0,
+      "iterations": 8,
+      "trial_evaluations": 19,
+      "solver_seconds": 2.6796875,
+      "harness_seconds": 19.796999999991385,
+      "material_utilization": 0.4328175204569791,
+      "oriented_advance": 2.6028850716643285e-05,
+      "measured_distance": 2.7595910632810328e-05,
+      "projection_advance": 2.602885071664325e-05,
+      "predicted_increment": 2.602885071664325e-05,
+      "actual_resultants": [
+        -1594458.1397529687,
+        -159445813.9752168,
+        47833744.19257378,
+        15944581.397460753,
+        318891.62795021234,
+        -255113.30235981455
+      ],
+      "target_resultants": [
+        -1594458.1397526667,
+        -159445813.97526667,
+        47833744.19258,
+        15944581.397526667,
+        318891.62795053335,
+        -255113.30236042666
+      ],
+      "identity": {
+        "Valid": true,
+        "PID": 73276,
+        "Ticks": 639317044263796498,
+        "Reason": "Primary TEST_EXCEL_PROCESS"
+      },
+      "owner_state": "Absent",
+      "reserve": {
+        "physical_MiB": 13462.99609375,
+        "free_commit_GiB": 15.893013000488281
+      },
+      "watchdog_seconds": 80,
+      "packet_sha256": "D7A8006E289EA94A70829E3ABDF37D00D4F41C83E0508E78AAE5DA5A400840B4",
+      "original_coordinate": 0.0003514247144452722,
+      "fraction": 1.0,
+      "accepted_by_test": true
+    },
+    {
+      "index": 6,
+      "kind": "spatial",
+      "history_length": 18,
+      "seed_lambda": 3.0954012818342074,
+      "vba_lambda": 3.101319905083377,
+      "solved": true,
+      "strict_equilibrium": true,
+      "macro_arc_valid": true,
+      "native_residual_MPa": 4.37421855735507e-11,
+      "resultants_error_MPa": 1.659189971784751e-11,
+      "coordinate_error": 0.0,
+      "iterations": 6,
+      "trial_evaluations": 12,
+      "solver_seconds": 1.7421875,
+      "harness_seconds": 17.422000000005937,
+      "material_utilization": 0.4328175204569791,
+      "oriented_advance": 2.759591063281029e-05,
+      "measured_distance": 2.7886340293785585e-05,
+      "projection_advance": 2.7595910632810338e-05,
+      "predicted_increment": 2.7595910632810338e-05,
+      "actual_resultants": [
+        -1550659.9525435837,
+        -155065995.25371313,
+        46519798.57628699,
+        15506599.525831573,
+        310131.99051082646,
+        -248105.59240568255
+      ],
+      "target_resultants": [
+        -1550659.9525416885,
+        -155065995.25416884,
+        46519798.57625065,
+        15506599.525416885,
+        310131.9905083377,
+        -248105.59240667016
+      ],
+      "identity": {
+        "Valid": true,
+        "PID": 69728,
+        "Ticks": 639317044450911044,
+        "Reason": "Primary TEST_EXCEL_PROCESS"
+      },
+      "owner_state": "Absent",
+      "reserve": {
+        "physical_MiB": 16906.93359375,
+        "free_commit_GiB": 16.218284606933594
+      },
+      "watchdog_seconds": 80,
+      "packet_sha256": "5A47E0DDA3DC472720D4061158FF219C92A293DBCF9640650A9F2A8783F9E9DF",
+      "original_coordinate": 0.00035285891704661546,
+      "fraction": 1.0,
+      "accepted_by_test": true
+    },
+    {
+      "index": 7,
+      "kind": "spatial",
+      "history_length": 19,
+      "seed_lambda": 3.0137235306614203,
+      "vba_lambda": 3.0246372251726075,
+      "solved": true,
+      "strict_equilibrium": true,
+      "macro_arc_valid": true,
+      "native_residual_MPa": 1.08788174713585e-13,
+      "resultants_error_MPa": 3.785967498852342e-15,
+      "coordinate_error": 0.0,
+      "iterations": 5,
+      "trial_evaluations": 10,
+      "solver_seconds": 2.421875,
+      "harness_seconds": 28.577999999994063,
+      "material_utilization": 0.4328175204569791,
+      "oriented_advance": 2.788634029378564e-05,
+      "measured_distance": 2.8491641373547756e-05,
+      "projection_advance": 2.7886340293785606e-05,
+      "predicted_increment": 2.7886340293785606e-05,
+      "actual_resultants": [
+        -1512318.612586304,
+        -151231861.2586305,
+        45369558.37758918,
+        15123186.12586303,
+        302463.7225172611,
+        -241970.97801380846
+      ],
+      "target_resultants": [
+        -1512318.6125863038,
+        -151231861.25863037,
+        45369558.377589114,
+        15123186.125863038,
+        302463.72251726076,
+        -241970.9780138086
+      ],
+      "identity": {
+        "Valid": true,
+        "PID": 68940,
+        "Ticks": 639317044644658577,
+        "Reason": "Primary TEST_EXCEL_PROCESS"
+      },
+      "owner_state": "Absent",
+      "reserve": {
+        "physical_MiB": 13205.33203125,
+        "free_commit_GiB": 15.743217468261719
+      },
+      "watchdog_seconds": 80,
+      "packet_sha256": "B2D961297E7DDD0A4386713ADB55E942450B28AE20FC21886629B0B782FAF3A7",
+      "original_coordinate": 0.00035627959978262573,
+      "fraction": 1.0,
+      "accepted_by_test": true
+    },
+    {
+      "index": 8,
+      "kind": "original",
+      "history_length": 19,
+      "seed_lambda": 3.0793944313366657,
+      "vba_lambda": 3.0725685227472304,
+      "solved": true,
+      "strict_equilibrium": true,
+      "macro_arc_valid": false,
+      "native_residual_MPa": 8.23706637077488e-10,
+      "resultants_error_MPa": 1.881582041581472e-11,
+      "coordinate_error": 0.0,
+      "iterations": 4,
+      "trial_evaluations": 8,
+      "solver_seconds": 2.26171875,
+      "harness_seconds": 22.76600000000326,
+      "material_utilization": 0.4328175204569791,
+      "oriented_advance": 9.394060212208914e-06,
+      "measured_distance": 9.522698426976211e-06,
+      "projection_advance": 9.780577519134435e-07,
+      "predicted_increment": 9.780577519134435e-07,
+      "actual_resultants": [
+        -1536284.2613707928,
+        -153628426.13788828,
+        46088527.8415026,
+        15362842.613359826,
+        307256.852273825,
+        -245805.48182058355
+      ],
+      "target_resultants": [
+        -1536284.2613736151,
+        -153628426.13736153,
+        46088527.84120846,
+        15362842.613736153,
+        307256.85227472306,
+        -245805.48181977842
+      ],
+      "identity": {
+        "Valid": true,
+        "PID": 21180,
+        "Ticks": 639317044919737932,
+        "Reason": "Primary TEST_EXCEL_PROCESS"
+      },
+      "owner_state": "Absent",
+      "reserve": {
+        "physical_MiB": 13332.09375,
+        "free_commit_GiB": 15.849891662597656
+      },
+      "watchdog_seconds": 80,
+      "packet_sha256": "9472048541A19CCBF5CC276FE42C47711338C5832D0AF524512EE032B0548C8E",
+      "original_coordinate": 0.00035383697479852885,
+      "fraction": null,
+      "bracket_distances_left_right_width": [
+        9.522698426976224e-06,
+        1.9018196036548444e-05,
+        2.8491641373547753e-05
+      ],
+      "accepted_by_test": true
+    }
+  ],
+  "scope": "Один существующий VBA-корректор на отдельной частной копии и реконструкция материальной истории для каждого шага. Только первые 12+2 поля заданы.",
+  "external_future_fields_used": false,
+  "capacity_confirmed": false,
+  "dense_boundary_checked": false,
+  "total_solver_seconds": 24.44921875,
+  "bracket": {
+    "coordinates": [
+      0.00035285891704661546,
+      0.00035627959978262573
+    ],
+    "lambdas": [
+      3.101319905083377,
+      3.0246372251726075
+    ],
+    "left_history": 19
+  },
+  "status": "strict_original_target",
+  "native_directory": "D:\\CodexScratch\\RC_Section_NDM_TQ\\NativeSecantGuide_20261201",
+  "driver_sha256": "5f381a4e58a4fe48417b33074dfe895f30e6607137502bd671d8fd0b09a97df0",
+  "input_prefix_and_every_seed_reconstructed": true,
+  "accepted_attempts": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "pure_vba_solver_all_attempts": true,
+  "office_identity_and_closure_verified_every_attempt": true,
+  "source_unchanged": true,
+  "exact_calls": [
+    "ReplayAcceptedFields",
+    "TryDeformationStep",
+    "CopyTrial",
+    "SpatialIncrementAdvances",
+    "TrialMaterialUtilization",
+    "DiscardStep"
+  ],
+  "shoulder_uncertainties_evaluated": false,
+  "original_target_locality": "Для старой проекции локальность измеряется двумя расстояниями до концов собственной скобки в тензорной метрике. Отдельно записан результат дополнительной проверки дугового макроса."
+}

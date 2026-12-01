@@ -1,0 +1,102 @@
+' ДЛЯ ТЕСТОВ. Все численные направляющие решаются на одной принятой истории.
+Friend Function TryFrozenHistoryGuide(ByRef baseLoad() As Double, ByRef direction() As Double, _
+        ByRef original() As Double, ByVal goal As Double, ByRef previous() As Double, _
+        ByVal previousLambda As Double, ByVal acceptedLambda As Double, ByVal maximumLambda As Double, _
+        ByVal absTol As Double, ByVal relTol As Double, ByVal iterationLimit As Long, _
+        ByVal probeBudget As Long, ByRef probes As Long, ByRef resultLambda As Double, ByRef trace As String) As Boolean
+    If Not mUseSpatialHistory Or Not HasPrincipalBoundaries Or probeBudget < 3 Then Exit Function
+    Dim revision As Long: revision = acceptedRevision
+    Dim nominal As Double: nominal = SpatialFieldDistance(previous, mAccepted)
+    If nominal <= 0# Then Exit Function
+    Dim current() As Double, reference() As Double, candidate() As Double, move() As Double, spatial() As Double
+    Dim predicted() As Double, seed As Variant, actual() As Double, i As Long
+    Dim coordinate As Double: coordinate = FrozenGuideCoordinate(original, mAccepted)
+    If goal <= coordinate Then Exit Function
+    Dim strict As Double: strict = 0.000001
+    Dim currentLambda As Double, referenceLambda As Double, predictedLambda As Double, foundLambda As Double
+    seed = mAccepted
+    If Not FrozenGuideProbe(baseLoad, direction, original, coordinate, acceptedLambda, seed, maximumLambda, _
+        absTol, relTol, strict, iterationLimit, probeBudget, probes, revision, currentLambda, trace) Then GoTo Failed
+    copyTrial current, actual
+    If SpatialFieldDistance(current, mAccepted) > 3# * nominal Then GoTo Failed
+    trace = trace & "; anchor=" & CStr(currentLambda)
+    DiscardStep
+    reference = current
+    For i = 1 To mDegreeCount: reference(i) = current(i) - (mAccepted(i) - previous(i)): Next i
+    referenceLambda = currentLambda - (acceptedLambda - previousLambda)
+    Dim distance As Double, advance As Double, origin As Double, spacing As Double, fraction As Double
+    Dim delta As Double: delta = 0.65 * nominal
+    Dim nextCoordinate As Double, oldCoordinate As Double, lambdaSeed As Double
+    Do While probes + 1 < probeBudget And Not WallTimeExpired
+        move = current
+        For i = 1 To mDegreeCount: move(i) = current(i) - reference(i): Next i
+        If Not SelectSpatialDirectionControl(reference, current, move, spatial, origin, spacing) Then GoTo Failed
+        fraction = delta / spacing
+        predicted = current
+        For i = 1 To mDegreeCount: predicted(i) = current(i) + fraction * move(i): Next i
+        seed = predicted: predictedLambda = currentLambda + fraction * (currentLambda - referenceLambda)
+        If FrozenGuideProbe(baseLoad, direction, spatial, origin + delta, predictedLambda, seed, maximumLambda, _
+                absTol, relTol, strict, iterationLimit, probeBudget, probes, revision, foundLambda, trace) Then
+            copyTrial candidate, actual
+            distance = SpatialFieldDistance(current, candidate)
+            advance = FrozenGuideCoordinate(spatial, candidate) - origin
+            If advance > 0# And distance <= 3# * delta Then
+                oldCoordinate = FrozenGuideCoordinate(original, current)
+                nextCoordinate = FrozenGuideCoordinate(original, candidate)
+                trace = trace & "; guide=" & CStr(foundLambda) & ",u=" & CStr(nextCoordinate) & ",cos=" & CStr(advance / distance)
+                DiscardStep
+                If oldCoordinate <= goal And nextCoordinate >= goal And nextCoordinate > oldCoordinate Then
+                    fraction = (goal - oldCoordinate) / (nextCoordinate - oldCoordinate)
+                    For i = 1 To mDegreeCount: predicted(i) = current(i) + fraction * (candidate(i) - current(i)): Next i
+                    seed = predicted: lambdaSeed = currentLambda + fraction * (foundLambda - currentLambda)
+                    If Not FrozenGuideProbe(baseLoad, direction, original, goal, lambdaSeed, seed, maximumLambda, _
+                        absTol, relTol, strict, iterationLimit, probeBudget, probes, revision, resultLambda, trace) Then GoTo Failed
+                    copyTrial predicted, actual
+                    If FrozenGuideCoordinate(original, predicted) <= coordinate Then GoTo Failed
+                    If SpatialFieldDistance(current, predicted) > distance Or SpatialFieldDistance(candidate, predicted) > distance Then GoTo Failed
+                    If Not SpatialIncrementAdvances(previous, mAccepted, predicted, advance, spacing) Then GoTo Failed
+                    trace = trace & "; endpoint=" & CStr(resultLambda) & ",committed advance=" & CStr(advance)
+                    TryFrozenHistoryGuide = True: Exit Function
+                End If
+                reference = current: referenceLambda = currentLambda
+                current = candidate: currentLambda = foundLambda
+                delta = GeomMin(1.35 * delta, 0.65 * nominal)
+                GoTo NextGuide
+            End If
+        End If
+        DiscardStep
+        delta = 0.5 * delta
+        If delta < nominal / 64# Then GoTo Failed
+NextGuide:
+    Loop
+Failed:
+    DiscardStep
+End Function
+
+' Проверяет отдельно уравнения, связи, шесть интегралов и три материальные станции каждой пробы.
+Private Function FrozenGuideProbe(ByRef baseLoad() As Double, ByRef direction() As Double, ByRef row() As Double, _
+        ByVal coordinate As Double, ByVal initialLambda As Double, ByRef seed As Variant, ByVal maximumLambda As Double, _
+        ByVal absTol As Double, ByVal relTol As Double, ByVal bound As Double, ByVal iterationLimit As Long, _
+        ByVal probeBudget As Long, ByRef probes As Long, ByVal revision As Long, ByRef factor As Double, ByRef trace As String) As Boolean
+    If WallTimeExpired Or probes >= probeBudget Then Exit Function
+    probes = probes + 1
+    Dim solved As Boolean
+    solved = TryDeformationStep(baseLoad, direction, row, coordinate, initialLambda, factor, GeomMin(absTol, bound / 10#), _
+        GeomMin(relTol, bound / 100#), iterationLimit, initialField:=seed, allowHybridRecovery:=True, conditionHybridRecovery:=True)
+    If acceptedRevision <> revision Then Err.Raise 5, "FrozenGuide", "Изменилась принятая ревизия."
+    trace = trace & " | probe=" & CStr(probes) & ",ok=" & CStr(solved) & ",iterations=" & CStr(IterationCount)
+    If Not solved Then trace = trace & ",error=" & ResultMeta.diagnosticDetails: Exit Function
+    Dim load(1 To 6) As Double, i As Long, material As Double, steel As Double, critical As Long, kind As Long
+    Dim residual As Double
+    For i = 1 To 6: load(i) = baseLoad(i) + factor * direction(i): Next i
+    residual = EquilibriumNorm(load, mCandidate)
+    TestSpatialMaterialUtilization material, steel, critical, kind
+    trace = trace & ",norm=" & CStr(residual) & ",material=" & CStr(material) & ",steel=" & CStr(steel)
+    FrozenGuideProbe = factor > 0# And factor <= maximumLambda And residual <= bound And GaugesVerified(bound) And _
+        Abs(FrozenGuideCoordinate(row, mCandidate) - coordinate) * mReferenceModulus <= bound And material <= 1# And steel <= 1#
+End Function
+
+Private Function FrozenGuideCoordinate(ByRef row() As Double, ByRef field() As Double) As Double
+    Dim i As Long
+    For i = 1 To mGaugeStart - 1: FrozenGuideCoordinate = FrozenGuideCoordinate + row(i) * field(i): Next i
+End Function

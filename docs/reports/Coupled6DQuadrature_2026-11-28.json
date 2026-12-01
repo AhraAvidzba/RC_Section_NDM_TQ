@@ -9868,6 +9868,149 @@
     "source_book_SHA256": "B335F3475EE6E0EC97D6E65B7DD919826064C9C271C5859A510C4D1AEF5E92A0",
     "summary_SHA256": "96453ADB4F9CC25524A9842D545608FA31701E37AF9B778B022FF3549915ADBB"
   },
+  "NMTQ_research_Dec01": {
+    "archive_manifest_sha256": {
+      "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/FrozenGuideAndPeakSubdivision/Files.json": "6BF58FF8F3EB6673D58149B3C7841A1F7443AD1D0388C9E78B7223888B30C736",
+      "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/MaterialPartitionAndSpatialContinuation/Files.json": "6A8657D8795C7D43DCB970B5E2A22AB65C172536FD2DDCD4F671668971B6CA68",
+      "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/PeakLinearizationAudit/Files.json": "4D8861AC9A4D47C2F58D35B958A5D5DF6DBE2BF9368EC785992123F6A45D1B55"
+    },
+    "closures": {
+      "FullIncoming": {
+        "root": "D:\\CodexScratch\\RC_Section_NDM_TQ\\NativeSpatialPeak12_20261201\\FullIncoming",
+        "run_sha256": "B301699AE3B988EDAD9A4A1CAC128A14BC9738C791217379AD9031E5F6C13001",
+        "status": "observed_first_maximum_and_drop"
+      },
+      "HalfIncoming": {
+        "root": "D:\\CodexScratch\\RC_Section_NDM_TQ\\NativeSpatialPeak12_20261201\\HalfIncoming",
+        "run_sha256": "05E7B5563CCC50650FFE548D96B3CCB8BE30BB1A327B3751AC686E244E9D7099",
+        "status": "observed_first_maximum_and_drop"
+      },
+      "cold1939": {
+        "cases": [
+          {
+            "name": "NMTQFirstPeak",
+            "wrapper_s": 135.3950755,
+            "wrapper_status": "OK"
+          }
+        ],
+        "closure": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1939ASDFrozenGuide_20261201\\ColdExperiment\\ProcessClosure.json",
+        "sha256": "7F30C070D6075FB2648BA6F0D0EAD8FDF18C50105F90924FB56F8B27562E073E",
+        "started": true,
+        "terminal_at_snapshot": true
+      },
+      "gate1932": {
+        "cases": [
+          {
+            "name": "Policy",
+            "wrapper_s": 11.294726899999999,
+            "wrapper_status": "OK"
+          },
+          {
+            "name": "NativeNumbers",
+            "wrapper_s": 11.0346283,
+            "wrapper_status": "OK"
+          },
+          {
+            "name": "NMTFull",
+            "wrapper_s": 14.1061815,
+            "wrapper_status": "OK"
+          },
+          {
+            "name": "NMTQFirstPeak",
+            "wrapper_s": 133.4838054,
+            "wrapper_status": "OK"
+          }
+        ],
+        "closure": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1932ASDPeakLinearization_20261130\\ProcessClosure.json",
+        "sha256": "4B53DAF6693BFA41677B95F8C98847E9E8CE28551065AE0D35909C9C03724592",
+        "started": true,
+        "terminal_at_snapshot": true
+      },
+      "gate1938": {
+        "cases": [
+          {
+            "name": "NMTFull",
+            "wrapper_s": 17.4371367,
+            "wrapper_status": "OK"
+          },
+          {
+            "name": "NMTQFirstPeak",
+            "wrapper_s": 136.3486657,
+            "wrapper_status": "OK"
+          }
+        ],
+        "closure": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1938ASDAdaptiveShoulder_20261201\\ProcessClosure.json",
+        "sha256": "C846E5FD1FA49FF40FC2AD259434495D3BCFAFF9ED07BA197D22B9DC4513CF45",
+        "started": true,
+        "terminal_at_snapshot": true
+      },
+      "gate1939": {
+        "cases": [
+          {
+            "name": "Exact",
+            "wrapper_s": 51.9469025,
+            "wrapper_status": "OK"
+          }
+        ],
+        "closure": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1939ASDFrozenGuide_20261201\\ProcessClosure.json",
+        "sha256": "9705B6A25257D2B8015E3D96097ED8A4BF55C6DBADFF9230D081344D9037B736",
+        "started": true,
+        "terminal_at_snapshot": true
+      },
+      "gate1940": {
+        "cases": [
+          {
+            "name": "Focused8",
+            "wrapper_s": 29.8698661,
+            "wrapper_status": "OK"
+          },
+          {
+            "name": "NMTFull",
+            "wrapper_s": 17.739274899999998,
+            "wrapper_status": "OK"
+          },
+          {
+            "name": "NMTQFirstPeak",
+            "wrapper_s": 135.36631939999998,
+            "wrapper_status": "OK"
+          }
+        ],
+        "closure": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1940ASDShoulderSubdivision_20261201\\ProcessClosure.json",
+        "sha256": "EB12DA854759D1E103C686C7896B8851F163EC54535297D7AB6A7AFF615CE411",
+        "started": true,
+        "terminal_at_snapshot": true
+      },
+      "gate1941": {
+        "started": false
+      }
+    },
+    "evidence_files": {
+      "docs/reports/Coupled6DContinuationBoundary_2026-12-01.json": "32BB27D60A9A4F0CA3AFD2540DF7CDCACAAA7D73287280AD23366418BDE16E1F",
+      "docs/reports/Coupled6DFrozenContinuationPart4_2026-12-01.json": "038042AC037342F6CE721669B8039C723074FB1F2702415C9DAA2FCACCB7CDA2",
+      "docs/reports/Coupled6DFrozenGuideCold_2026-12-01.json": "820C483F3BB50CBF57DA8ADE2C5876346FF2457A8B07AEAF86AB50A900FA45F7",
+      "docs/reports/Coupled6DFrozenGuideVBA_2026-12-01.json": "0C5583583FB824AE716DA73A004379BB0AFBC8FA6104E5AE4EF32A21026098FE",
+      "docs/reports/Coupled6DNativeSecantGuide_2026-12-01.json": "7A4E3A6B66B4B9A32206B91657A62C71C899ABEF9DB1A9536B3DE6FC5A74E766",
+      "docs/reports/Coupled6DPartitionComparison_2026-12-01.json": "77A08CB356E3D0386EDB862D016E03CF7FEA5CF0C74759B24DD082C3CC483E8A",
+      "docs/reports/Coupled6DSampledPeak4_2026-12-01.json": "0D9CBB4BB3D1DC0FCB65B163E74712B51D6E2AF2DF578CAD1D9B129EAA3497F4",
+      "docs/reports/Coupled6DSampledPeak8_2026-12-01.json": "778406552FE3C0598652422CF145E5866EB00CA61B8A384FA49991C187F3998C",
+      "docs/reports/Coupled6DSettingsParity_2026-12-01.json": "BAD08E5B3D0F6E29BA14D9F21669D66BDD11DDDE16AC7F437DE4C71D0415A042"
+    },
+    "full_scope_complete": false,
+    "histories": {
+      "fixed14_independent": 2.833058740384894,
+      "fixed14_native_VBA": 2.833059509037155,
+      "spatial_new_commits_VBA": 3.0725685227472304
+    },
+    "initial_prefix": 12,
+    "model_scope": "sectional_kinematics_and_native_ASD_material",
+    "report": "docs/reports/Coupled6DNMTQPeakStability_2026-12-01.md",
+    "sampled_strict_peaks": {
+      "cold_capacity_by_these_tests": false,
+      "eight": 3.499478635511616,
+      "eight_lower_drop": 0.05301655995028355,
+      "four": 3.5068229051080886
+    }
+  },
   "OldTorsionDenseBoundaryAudit": {
     "Hpost1500_test_benchmark_only": true,
     "T225_with_boundary_passed_selected_dense_material_check": true,
@@ -40618,7 +40761,7 @@
     "root": "D:/CodexScratch/RC_Section_NDM_TQ/Probe1763ASDCapacityDiagnosticsTimeout_20261130",
     "terminal": true
   },
-  "checkpoint_utc": "2026-11-30T19:45:06.878021+00:00",
+  "checkpoint_utc": "2026-12-01T07:01:30.496351+00:00",
   "clean_kernel_parity_archive": {
     "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/CleanParity/Files.json",
     "manifest_SHA256": "12972EBFAA4315486585D92950F3D160FAD9432AC5E60A18E75B77E744A87D6B",
@@ -41553,6 +41696,7 @@
     "terminal_at_snapshot": true
   },
   "current_goal_turn_classification": "progress",
+  "current_goal_turn_evidence": "Native VBA restored an exact target on the original incremental material map. Independent strict sampled peaks on two partitions agreed within 0.21%; dense boundary replay and adjoint of the eight-subinterval path resolved a 5.30% decline. See dated report for actual cold results and limitations.",
   "deferred_local_peak": {
     "Mx_capacity_change_percent": 0.026043497205363586,
     "Mx_diagnostic_time_reduction_percent": 40.0066035659256,
@@ -74915,13 +75059,10 @@
     "terminal": true
   },
   "next_actions": [
-    "CURRENT allnumeric/native/compilerhandlesTERMINAL/reaped:1924cases91992,1925primary28671,1927cases58926,1928primary47414,1929compile29623(owned24360ticks639316638997465231),1930compile65637(owned32472ticks639316642177991935),1930sourcecheck58895,1930cases56099.1931zero-group ledgerclosed. No relaunch terminalcases. FusedNMTQAndMergearchiveallSHA/CRCverified. Mainbook/dump/src untouched. Goalactive.",
-    "NUMERICALNEXT fixNMTQpeakconfirmation withoutrelaxingforce/physicalgates.225forceall6new300x500fixtureN=-500kN,Mx=-50kNm,My15kNm,T5kNm,Qx100kN,Qy-80kN,pathAll6.1924fast120/full240NUMFAIL;25/69returnedstates,max3.518509647775942,lastfast1.64395/full1.27985,maxsteel.146155/.148673,maxcompression.436117.1925primaryall94stateevaluationsPASS60eq/6forces/3stations/342dense. PrimaryscopeRETURNEDpaths,notallcancelledattempts.100force1927onlyDiagnosticQuadraturechanged:bothNUMFAILtime/firstboundaryretained,14/14returnedhistorybitsidentical,max3.5539610724821236(+1.008percentobservedmax,NOTcertifiedpeak);1928primaryall28stateevaluationsPASS.122totalincludesrepeatedprefixes,not122distinct. Reducingpointsdoesnotfixstability orjustifydefault.",
-    "Peak225logs:ReplayShouldersleftprefix12,coordinates.0002886828589/.0003287776995/.0003788962501;resolvedlambda3.503354/3.518510/3.509960/2.590931 uncertainties.602384/1.019647/5.367941/.861023.Onlyone0.1forceprecisionretry thenfailedthirdshoulder. Fullcontinues69lowstrainstates,verifiedpeakabsent andpostpeakarcguardrequiresverifiedlocalpeak; investigatecontrolparameterization/arc-basedpeakverification ratherthanendlessforce/steprefining. NeedshortStopSearchcommentcontext afterunverifieddecline:passedPeakcurrentlyonlylocal/verified;CurrentBranchDescendinguseslastsingleincrement. Preserveunconfirmedphysicalstatus.",
-    "PROPOSEDworking-sourcecandidate1930B335F3475EE6E0EC97D6E65B7DD919826064C9C271C5859A510C4D1AEF5E92A0:41mergedworkingcomponents/12currentpreserved/241othercomponents+5sheetspreserved. SourceMergeCandidate.json mapsfuture srcpaths.5NewtonruntimeTestProfilecores renamed+4runtimewrappertestheadingsremoved(noarithmeticalchange).ColdNMT3.273s/lambda5.199923554681378,Ncomp6.742s/lambda4.933851557556392,T+18.797s/lambda4.958101560869915:allInput/operators/fullselectedhistories/non-timecapacitypacketsEXACTold1922/primary;1931ledger0freshgroups,nofreshmaterialrunclaimed. Otherdirections/Q/notgloballyqualifiedon1930 yet. 1920all10+Q references preserved.",
-    "1930representationfixes:1929compiledbutSTRICTsourceverificationFAILED15 (preservedsourceMismatchdiffs,NO SourceProof;do notadopt).VBE15digitdecimalrounding/redundantdecimalDouble#removal/commentGreekloss.1930rewrites8/16/32machineepsilonswith2^(-52) matchingdocumentedguards,finiteDoubleguardwith(2-2^(-52))*2^1023,geometrydenominatornativeexactexponent,4redundantdecimal#removed,unsupportedcommentsASCIIformula(userquotedstringsunchanged).Constitutive/force/physical/searchcontrolsunchanged;formerroundedguardeffectnotclaimedbitidentical. Needtargetednativebinarybit/range tests beforepublicadoption,thenremainingcoldregressionsand source/build/mainbook/dump promotionpreservinguserdataandConfig/layout. Cannotcopyentireprivatebookoverpublic;preparecurrentpubliccopyandimportmappedworkingclasses+syncsettings/build/dump. Fullacceptancestillseparatelyauthorized.",
-    "MERGEreview1926:3bothchangedclassesmethod/declarationoverlapsresolvedwithoutmanualconflictingmath;keep2currentmethodtexts(includingUnicodecomments);2existingnewcontractsfromsrc;12srcmodifiedcomponentspreserved;comment-onlymodSectionRecipeApiGuide equalityprovedafterattributesonly. Earlierunparsedwarningresolved. AuthoritativeStage/Verify/RuntimeHeaders/NativeSafehelpersarchived. FailedStage1927 formatmistake originalStageAtFailure+NoExcelproof preserved;actualDiagnosticQuadratureformat3Int32,NOT2Doubles. AvoidstartingdependentRunnerafterfailedprep.",
-    "IMPORTANTmatrixconventionreview NOBUG:CCoupledLinearSystem usesCOLUMN FIRST index;TrialLambdaUncertainty matrix(j,i)*E scalesROWi beforetranspose correctly. Do NOTswapindices thinkingrow-first. Allscientificmaterialgraphsuserrequested remainvalid1920calibrationASD andsavedPDF/CSV4fb413f. FullgoalactiveASDthenCDP/all6/allLoadPaths/eccentricity/arbitrarygeometry/universalspatialsteel/BsplinesConfig/actualdiagramscriteriaResultsCAD/flatNMcracksstability/primaryliteratureexperimentsindependentstructural-solid/synchronizedsource-build-mainbook-dump/fullseparatelyauthorizedacceptance/10sworkflow. Mainmergeonlyuseragreement,no pausewithoutnewrequest,noagentswithoutfreshdelegation;allnumeric/compiler/nativejobssequentialRAM6500MiB/commit8.5GiB/Dfree4GiB."
+    "Use the numerical peak near lambda 3.50 as a reference for the cold ASD NMTQ 225-point fast search. Check strict material history, six forces, both shoulders, drop bounds, and that reported fields and forces belong to the peak. A timeout is NumFail.",
+    "When a native experiment is active, read its recorded closure and stage before rerunning. Preserve and compare all new source, timing, history and independent evidence. Do not copy a reference field or a preselected discretization count into the normal solver.",
+    "Continue ASD first, then CDP, arbitrary section/rebar and LoadPath, known experiments and independent structural-solid comparisons. Promote validated working components together with build settings, workbook, dump and user data, then run the separately authorized full acceptance. The 10 s end-to-end remains a goal.",
+    "The user authorizes parallel Excel tests and subagents with adequate combined RAM, commit and disk reserve, and requests an active goal until a new explicit pause."
   ],
   "next_checks": [
     "Control material-history step accuracy before the torsion peak; strict lambda tolerance retained",
@@ -76728,6 +76869,14 @@
     "root": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1599ASDPeakEndpointNameFix_20261129",
     "status": "TERMINAL",
     "superseded_by_checkpoint": "material_proximity_checkpoint"
+  },
+  "peak_linearization_live": {
+    "authoritative_closure": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1932ASDPeakLinearization_20261130\\ProcessClosure.json",
+    "no_relaunch_from_snapshot": true,
+    "phase": "PEAK_LINEARIZATION_CASES",
+    "root": "D:/CodexScratch/RC_Section_NDM_TQ/Gate1932ASDPeakLinearization_20261130",
+    "session_id": 31866,
+    "terminal_at_snapshot": true
   },
   "pending_material_strain_accuracy_experiment": {
     "implemented_private_book": "2674306A48257CFCF8056DB575F6412970D85C0340640627259E80CDD0F4DCEC",
@@ -103239,7 +103388,7 @@
   "production_kernel_live": {
     "all_workers_terminal": true,
     "no_production_adoption": true,
-    "phase": "NMTQ_UNCONFIRMED_NATIVE_SAFE_SOURCE_MERGE_VERIFIED"
+    "phase": "EXACT_NMTQ_RESTART_AND_STRICT_PEAK_VALIDATION"
   },
   "production_merge_live": {
     "authoritative_closure": "D:/CodexScratch/RC_Section_NDM_TQ/Gate1930ASDNativeSafeMerge_20261130/ProcessClosure.json",
