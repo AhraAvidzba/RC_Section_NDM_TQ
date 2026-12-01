@@ -1,0 +1,159 @@
+﻿{
+  "summary": [
+    {
+      "resolution": 1,
+      "accepted_states": 6,
+      "peak": {
+        "index": 2,
+        "lambda_value": 3.5107086492846205,
+        "coordinate": 7.58610080970201e-05,
+        "uncertainty": 3.4569957287410177e-05,
+        "archived_name": "r1_p020",
+        "arc_bracket": [
+          4.9559388924116834e-05,
+          9.879634900808928e-05
+        ],
+        "end_lambda": 3.159687916817818,
+        "conservative_drop": 0.09995797624360447
+      }
+    },
+    {
+      "resolution": 2,
+      "accepted_states": 5,
+      "peak": {
+        "index": 2,
+        "lambda_value": 3.5125798522071254,
+        "coordinate": 6.961139734723642e-05,
+        "uncertainty": 5.809809551831115e-05,
+        "archived_name": "r2_p027",
+        "arc_bracket": [
+          4.9559388924116834e-05,
+          0.0001068041534282928
+        ],
+        "end_lambda": 3.326487482560654,
+        "conservative_drop": 0.05293662493057849
+      }
+    }
+  ],
+  "arc_bracket_signed_overlap": 4.923696008397245e-05,
+  "records": {
+    "0": [
+      {
+        "name": "r0_p017",
+        "prefix_count": 12,
+        "lambda_value": 3.472697082670762,
+        "load_uncertainty": 1.71580109910534e-05,
+        "tensor_distance": 1.9452969713418352e-05,
+        "tensor_advance": 1.7205481482135092e-05,
+        "strict_augmented_residual_MPa": 4.840147238299048e-10,
+        "ds_requested": 1.7205481482135197e-05,
+        "arc_length_from_anchor": 1.9452969713418352e-05
+      }
+    ],
+    "1": [
+      {
+        "name": "r1_p018",
+        "prefix_count": 13,
+        "lambda_value": 3.508358142587079,
+        "load_uncertainty": 3.551897767499801e-05,
+        "tensor_distance": 3.010641921069848e-05,
+        "tensor_advance": 2.9179454570127795e-05,
+        "strict_augmented_residual_MPa": 1.0264560115322594e-12,
+        "ds_requested": 2.9179454570127528e-05,
+        "arc_length_from_anchor": 4.9559388924116834e-05
+      },
+      {
+        "name": "r1_p020",
+        "prefix_count": 14,
+        "lambda_value": 3.5107086492846205,
+        "load_uncertainty": 3.4569957287410177e-05,
+        "tensor_distance": 2.6301619172903258e-05,
+        "tensor_advance": 2.2579814408023813e-05,
+        "strict_augmented_residual_MPa": 4.528215831526406e-13,
+        "ds_requested": 2.257981440802386e-05,
+        "arc_length_from_anchor": 7.58610080970201e-05
+      },
+      {
+        "name": "r1_p022",
+        "prefix_count": 15,
+        "lambda_value": 3.4612475362597848,
+        "load_uncertainty": 8.808780740437482e-05,
+        "tensor_distance": 2.293534091106918e-05,
+        "tensor_advance": 1.9726214379677378e-05,
+        "strict_augmented_residual_MPa": 3.317339025005195e-12,
+        "ds_requested": 1.9726214379677442e-05,
+        "arc_length_from_anchor": 9.879634900808928e-05
+      },
+      {
+        "name": "r1_p023",
+        "prefix_count": 16,
+        "lambda_value": 3.3519099150110736,
+        "load_uncertainty": 0.00011872848043972096,
+        "tensor_distance": 3.617021263100292e-05,
+        "tensor_advance": 3.440301136660382e-05,
+        "strict_augmented_residual_MPa": 2.458363334610441e-10,
+        "ds_requested": 3.4403011366603773e-05,
+        "arc_length_from_anchor": 0.0001349665616390922
+      },
+      {
+        "name": "r1_p024",
+        "prefix_count": 17,
+        "lambda_value": 3.159687916817818,
+        "load_uncertainty": 6.628628907551405e-05,
+        "tensor_distance": 5.846481449930329e-05,
+        "tensor_advance": 5.425531894650425e-05,
+        "strict_augmented_residual_MPa": 3.3540943460141914e-13,
+        "ds_requested": 5.425531894650438e-05,
+        "arc_length_from_anchor": 0.00019343137613839548
+      }
+    ],
+    "2": [
+      {
+        "name": "r2_p025",
+        "prefix_count": 13,
+        "lambda_value": 3.508358142587079,
+        "load_uncertainty": 3.551897767499801e-05,
+        "tensor_distance": 3.010641921069848e-05,
+        "tensor_advance": 2.9179454570127795e-05,
+        "strict_augmented_residual_MPa": 1.0264560115322594e-12,
+        "ds_requested": 2.9179454570127528e-05,
+        "arc_length_from_anchor": 4.9559388924116834e-05
+      },
+      {
+        "name": "r2_p027",
+        "prefix_count": 14,
+        "lambda_value": 3.5125798522071254,
+        "load_uncertainty": 5.809809551831115e-05,
+        "tensor_distance": 2.0052008423119587e-05,
+        "tensor_advance": 1.7205481482135207e-05,
+        "strict_augmented_residual_MPa": 1.3887568734425627e-12,
+        "ds_requested": 1.7205481482135197e-05,
+        "arc_length_from_anchor": 6.961139734723642e-05
+      },
+      {
+        "name": "r2_p028",
+        "prefix_count": 15,
+        "lambda_value": 3.4458031580515076,
+        "load_uncertainty": 7.878968614183185e-05,
+        "tensor_distance": 3.7192756081056385e-05,
+        "tensor_advance": 3.007801263467937e-05,
+        "strict_augmented_residual_MPa": 5.6572709732950754e-11,
+        "ds_requested": 3.007801263467938e-05,
+        "arc_length_from_anchor": 0.0001068041534282928
+      },
+      {
+        "name": "r2_p029",
+        "prefix_count": 16,
+        "lambda_value": 3.326487482560654,
+        "load_uncertainty": 9.322489304934533e-05,
+        "tensor_distance": 3.616515277061201e-05,
+        "tensor_advance": 3.4410962964270367e-05,
+        "strict_augmented_residual_MPa": 8.577912575938925e-11,
+        "ds_requested": 3.4410962964270394e-05,
+        "arc_length_from_anchor": 0.0001429693061989048
+      }
+    ]
+  },
+  "matched_current_control_uncertainty": true,
+  "source_capture_sha": "5CBECA7D369ABBCA161367B84AAFD9F37420F61B5F164F3E480612F5A3CDD4FE"
+}

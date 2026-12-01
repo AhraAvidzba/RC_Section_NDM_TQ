@@ -1,0 +1,311 @@
+{
+  "initial_frozen_count": 11,
+  "native_source_sha256": "0BBDE87751F6D3ED7F2362874BAF93BDC707D0FD23A46DDB117948B36572BD2D",
+  "operator_sha256": "838882D12A9B47FC64A78A0C787E078746855C7E7F5347673D5A3DC1A50CF15D",
+  "original_abs_rel": [
+    0.0001,
+    0.001
+  ],
+  "diagnostic_abs_rel": [
+    1e-10,
+    1e-10
+  ],
+  "strict_MPa": 1e-06,
+  "original_lambdas": [
+    3.4449910883430555,
+    3.518509647775942,
+    2.6196860319678956
+  ],
+  "target_provenance": {
+    "input_trace": "MainCapacity.bin stores offset=1 and lambda, no deformation coordinate",
+    "start_left_from_first_refined_half_plus_middle": 0.00028868285894605763,
+    "middle_right_from_binary_refined_endpoints": [
+      0.0003287776994706553,
+      0.0003788962501264023
+    ],
+    "as_printed_in_ReplayShoulders": [
+      0.000288682858946058,
+      0.000328777699470655,
+      0.000378896250126402
+    ],
+    "coarse_achieved_by_projection": [
+      0.00028868285894605763,
+      0.0003287776994706554,
+      0.0003788962501264023
+    ],
+    "requested_original_cold_Newton_targets_individually_recorded": false
+  },
+  "expected_branch": "Ориентированный шаг, ограничение материала, строгие уравнения; сопоставление действительного RMS-хода с расстоянием до грубого поля.",
+  "reserve": "Одна дополнительная проба той же цели и истории с секущей прогноза по двум последним принятым состояниям.",
+  "records": [
+    {
+      "index": 1,
+      "kind": "State12coarse",
+      "history_length": 11,
+      "seed_lambda": 3.4449910883430555,
+      "vba_lambda": 3.4445246882047544,
+      "solved": true,
+      "strict_equilibrium": true,
+      "macro_arc_valid": true,
+      "native_residual_MPa": 2.16514680533367e-11,
+      "resultants_error_MPa": 1.38146181901296e-13,
+      "coordinate_error": 0.0,
+      "iterations": 4,
+      "trial_evaluations": 8,
+      "solver_seconds": 0.7421875,
+      "harness_seconds": 16.297000000005937,
+      "material_utilization": 0.4095903039408477,
+      "oriented_advance": 6.683211535488268e-05,
+      "measured_distance": 6.885781280368091e-05,
+      "projection_advance": 3.207587241967817e-05,
+      "predicted_increment": 3.207587241967817e-05,
+      "actual_resultants": [
+        -1722262.34410237,
+        -172226234.41023406,
+        51667870.32306919,
+        17222623.441024236,
+        344452.46882046293,
+        -275561.97505635966
+      ],
+      "target_resultants": [
+        -1722262.3441023773,
+        -172226234.41023773,
+        51667870.323071316,
+        17222623.44102377,
+        344452.46882047545,
+        -275561.9750563804
+      ],
+      "identity": {
+        "Valid": true,
+        "PID": 77248,
+        "Ticks": 639317055634787529,
+        "Reason": "Primary TEST_EXCEL_PROCESS"
+      },
+      "owner_state": "Absent",
+      "reserve": {
+        "physical_MiB": 16917.515625,
+        "free_commit_GiB": 15.631999969482422
+      },
+      "watchdog_seconds": 80,
+      "packet_sha256": "26EECE25B7F233DABBCC84DA2CA2DFB97ED8D8F18F818D70FFBD586F7BA2E869",
+      "original_index": 12,
+      "folder": "01_State12coarse",
+      "seed_method": "coarse",
+      "source_lambda": 3.4449910883430555,
+      "original_coordinate": 0.00028868285894605763,
+      "requested_coordinate": 0.00028868285894605763,
+      "coarse_distance_from_corrected_previous": 6.882192592854076e-05,
+      "accepted_for_replay": true,
+      "RMS_difference_from_coarse": 7.937921618186389e-07,
+      "maximum_abs_field_difference_from_coarse": 0.011096179598052203,
+      "lambda_difference_from_coarse": -0.00046640013830101523,
+      "probe_log_sha256": "E34F469F1F424B77280360C9EC59439AB43D03D9B8F0BC2287A03B0E100A862B"
+    },
+    {
+      "index": 2,
+      "kind": "State13coarse",
+      "history_length": 12,
+      "seed_lambda": 3.518509647775942,
+      "vba_lambda": null,
+      "solved": false,
+      "strict_equilibrium": false,
+      "macro_arc_valid": false,
+      "native_residual_MPa": 0.00357569067606932,
+      "resultants_error_MPa": null,
+      "coordinate_error": null,
+      "iterations": 30,
+      "trial_evaluations": 107,
+      "solver_seconds": 10.03125,
+      "harness_seconds": 29.952999999994063,
+      "material_utilization": null,
+      "oriented_advance": 0.0,
+      "measured_distance": 0.0,
+      "projection_advance": 0.0,
+      "predicted_increment": 4.009484052459769e-05,
+      "actual_resultants": null,
+      "target_resultants": null,
+      "identity": {
+        "Valid": true,
+        "PID": 73356,
+        "Ticks": 639317055799459551,
+        "Reason": "Primary TEST_EXCEL_PROCESS"
+      },
+      "owner_state": "Absent",
+      "reserve": {
+        "physical_MiB": 16872.46484375,
+        "free_commit_GiB": 15.559982299804688
+      },
+      "watchdog_seconds": 80,
+      "packet_sha256": "489C68D6A613A5B9A3EF11E3285D9963E736B0DE540FA8D2470E4A0AA1DADA95",
+      "original_index": 13,
+      "folder": "02_State13coarse",
+      "seed_method": "coarse",
+      "source_lambda": 3.518509647775942,
+      "original_coordinate": 0.0003287776994706554,
+      "requested_coordinate": 0.0003287776994706553,
+      "coarse_distance_from_corrected_previous": 7.262692132895693e-05,
+      "accepted_for_replay": false,
+      "RMS_difference_from_coarse": null,
+      "maximum_abs_field_difference_from_coarse": null,
+      "lambda_difference_from_coarse": null,
+      "probe_log_sha256": "4EC9D7D93B742D134B8756F9A5156702622AF680B9F4611F8CE6337B2EA4920F",
+      "missing_endpoint": "VBA сохранил поданный seed, историю, целевую проекцию и достигнутый скалярный остаток. Поле последней неуспешной итерации и его шесть усилий макрос не выдаёт."
+    },
+    {
+      "index": 3,
+      "kind": "State13secant",
+      "history_length": 12,
+      "seed_lambda": 3.652661511327467,
+      "vba_lambda": null,
+      "solved": false,
+      "strict_equilibrium": false,
+      "macro_arc_valid": false,
+      "native_residual_MPa": 0.0579140918241541,
+      "resultants_error_MPa": null,
+      "coordinate_error": null,
+      "iterations": 30,
+      "trial_evaluations": 73,
+      "solver_seconds": 9.98046875,
+      "harness_seconds": 25.640999999988708,
+      "material_utilization": null,
+      "oriented_advance": 0.0,
+      "measured_distance": 0.0,
+      "projection_advance": 0.0,
+      "predicted_increment": 4.009484052459769e-05,
+      "actual_resultants": null,
+      "target_resultants": null,
+      "identity": {
+        "Valid": true,
+        "PID": 67480,
+        "Ticks": 639317056097731695,
+        "Reason": "Primary TEST_EXCEL_PROCESS"
+      },
+      "owner_state": "Absent",
+      "reserve": {
+        "physical_MiB": 16760.8671875,
+        "free_commit_GiB": 15.52423095703125
+      },
+      "watchdog_seconds": 80,
+      "packet_sha256": "ED3EFFC4549B98F5E7FA7354C5860BEA6332942CBA8EABA127B05B2E4AFBF4A5",
+      "original_index": 13,
+      "folder": "03_State13secant",
+      "seed_method": "secant",
+      "source_lambda": 3.518509647775942,
+      "original_coordinate": 0.0003287776994706554,
+      "requested_coordinate": 0.0003287776994706553,
+      "coarse_distance_from_corrected_previous": 7.262692132895693e-05,
+      "accepted_for_replay": false,
+      "RMS_difference_from_coarse": null,
+      "maximum_abs_field_difference_from_coarse": null,
+      "lambda_difference_from_coarse": null,
+      "probe_log_sha256": "14D4284E6AAA4212F305C10F182567CE2CC255B091EC4E865779DE25A0A47983",
+      "missing_endpoint": "VBA сохранил поданный seed, историю, целевую проекцию и достигнутый скалярный остаток. Поле последней неуспешной итерации и его шесть усилий макрос не выдаёт."
+    }
+  ],
+  "rebuilt_history": [
+    {
+      "index": 12,
+      "case": "01_State12coarse",
+      "lambda_value": 3.4445246882047544
+    }
+  ],
+  "cold_search": false,
+  "capacity_confirmed": false,
+  "wall_seconds": 72.34399999999732,
+  "solver_seconds": 20.75390625,
+  "status": "unresolved_state_13",
+  "private_source_unchanged": true,
+  "independent": [
+    {
+      "folder": "01_State12coarse",
+      "seed_errors_MPa": [
+        0.009443454503267557,
+        6.098637220230962e-16,
+        0.00010817941590988393,
+        0.0
+      ],
+      "seed_resultants_N_Nmm": [
+        -1722511.7710839142,
+        -172247415.08465564,
+        51673460.410955675,
+        17223501.951738063,
+        344494.4198279053,
+        -275609.7670160141
+      ],
+      "history_and_predictor_reconstructed": true,
+      "input_history_sha256": "7A085925A96FE0F99EEC2A7B5F57A0780E71F473FF72E7E6A9D2E0EA68694505",
+      "task_sha256": "D7C32BB69461D0847C31F02A969303477A3499730F1973C934945C203DB2FDF1",
+      "packet_sha256": "26EECE25B7F233DABBCC84DA2CA2DFB97ED8D8F18F818D70FFBD586F7BA2E869",
+      "accepted": true,
+      "lambda_value": 3.4445246882047544,
+      "independent_errors_MPa": [
+        1.1702177345630088e-10,
+        2.0328790734103208e-16,
+        4.241010174155237e-12,
+        1.6263032587282567e-15
+      ],
+      "independent_strict": true,
+      "resultants_independent_minus_VBA": [
+        2.521555870771408e-07,
+        2.8699636459350586e-05,
+        -2.286583185195923e-05,
+        0.00015156716108322144,
+        -6.236368790268898e-07,
+        -7.334165275096893e-09
+      ],
+      "adjoint_L1_per_MPa": 16.428048912534024,
+      "first_order_radius_at_1e_6_MPa": 1.6428057801583397e-05,
+      "local_interval": [
+        3.4445082601469528,
+        3.444541116262556
+      ]
+    },
+    {
+      "folder": "02_State13coarse",
+      "seed_errors_MPa": [
+        0.006823626197052762,
+        2.541098841762901e-16,
+        0.0021278632045669183,
+        1.6263032587282567e-15
+      ],
+      "seed_resultants_N_Nmm": [
+        -1759089.4163968435,
+        -175951225.52600276,
+        52782909.42342434,
+        17576497.964261144,
+        351531.78529690916,
+        -281332.734308399
+      ],
+      "history_and_predictor_reconstructed": true,
+      "input_history_sha256": "2A287C20168C51020114AA446A55C769E5C8B907699979A511A54994C349042C",
+      "task_sha256": "A6B797C4D8D44FF542A6F6D837F18C8521791556D29AF10C915AB1204D902EDC",
+      "packet_sha256": "489C68D6A613A5B9A3EF11E3285D9963E736B0DE540FA8D2470E4A0AA1DADA95"
+    },
+    {
+      "folder": "03_State13secant",
+      "seed_errors_MPa": [
+        0.1561547844769644,
+        6.098637220230962e-16,
+        0.03000429836063803,
+        3.2526065174565133e-15
+      ],
+      "seed_resultants_N_Nmm": [
+        -1821830.110909638,
+        -182448313.72331768,
+        54860293.07452518,
+        17979784.850755364,
+        361745.74623838684,
+        -289049.8970279297
+      ],
+      "history_and_predictor_reconstructed": true,
+      "input_history_sha256": "2A287C20168C51020114AA446A55C769E5C8B907699979A511A54994C349042C",
+      "task_sha256": "E08B74B8971E592E568D6172EAC5568437D065627C1509AC2D4B921D6B314158",
+      "packet_sha256": "ED3EFFC4549B98F5E7FA7354C5860BEA6332942CBA8EABA127B05B2E4AFBF4A5"
+    }
+  ],
+  "all_new_accepted_independently_strict": true,
+  "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\NativeCoarsePeakReplay_20261201",
+  "driver_sha256": "A788B7E22BAE12FCFA393385694AFB440F103669202BC4DD4DDD94DF4B5F75A4",
+  "cold_applicability": "Исправленная точка №12 пригодна как строгая исходная опора для дальнейшего пространственного продолжения. Обе попытки №13 на новой истории остановились выше допуска. Точка №14 зависит от принятия №13 и пропущена. Широкая скобка отсутствует, поэтому адресный повтор в испытанном виде не обеспечивает первый уровень холодного подтверждения. Сопоставление высоты с Full и независимым восьмичастным проходом невозможно.",
+  "uncertainty_method": "Нативный ASDConcrete3D, независимая сталь, Jᵀz=eλ. Линеаризованный радиус ||z||₁·1e−6+2e−12·(1+|λ|) для каждой решённой пробы."
+}

@@ -1,0 +1,47 @@
+{
+  "verified": false,
+  "source_capture_sha256": "5CBECA7D369ABBCA161367B84AAFD9F37420F61B5F164F3E480612F5A3CDD4FE",
+  "fields_sha256": "E8A2CD8C31A78D575B8E3DFA68BBCEC099E5F8BF8FF852A62513B7198C9217A5",
+  "results": [
+    {
+      "resolution": "1",
+      "endpoint": "peak",
+      "exit_code": null,
+      "wall_s": 90.02483489998849,
+      "maximum_audit_s": 90,
+      "free_ram_bytes": 15252750336,
+      "free_commit_bytes": 15240736768
+    },
+    {
+      "resolution": "1",
+      "endpoint": "drop",
+      "exit_code": null,
+      "wall_s": 90.02865209999436,
+      "maximum_audit_s": 90,
+      "free_ram_bytes": 15254650880,
+      "free_commit_bytes": 15240736768
+    },
+    {
+      "resolution": "2",
+      "endpoint": "peak",
+      "exit_code": null,
+      "wall_s": 90.01975610000954,
+      "maximum_audit_s": 90,
+      "free_ram_bytes": 15301066752,
+      "free_commit_bytes": 16107401216
+    },
+    {
+      "resolution": "2",
+      "endpoint": "drop",
+      "exit_code": null,
+      "wall_s": 90.03075049999461,
+      "maximum_audit_s": 90,
+      "free_ram_bytes": 15381745664,
+      "free_commit_bytes": 16234123264
+    }
+  ],
+  "native_material": "OpenSees 3.8.0 ASDConcrete3D",
+  "section_fields": "VBA cold path",
+  "first_peak_mode": true,
+  "material_limit_reached": false
+}

@@ -1,0 +1,285 @@
+﻿{
+  "workbook_sha256": "C3035BF083DA9ADBA547770D782D5D23ACEBEA3E4754209B462B751BC66B835F",
+  "cases": {
+    "Qx225FirstPeak": {
+      "archive": "Probe1698ASDFixedFirstPeak_20261129",
+      "macro": "modTestSelectableMaterialCore.TestRunASDSpatialMainCapacity",
+      "inputs": {
+        "BoundaryPointTarget.bin": "4EA17A26EC94ACAADF3D92F4B12493432DD3ABF35680341A90BCB933A458C7FC",
+        "CapacityLoad.bin": "3E07D9D37019F49D6D5CD11F073A7B827780FE5DFA03E745EEE60E1303F9B1AA",
+        "CapacityRelativeTolerance.bin": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+        "CapacitySettings.bin": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+        "CaptureDetails.flag": "D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF",
+        "CaptureProgress.flag": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+        "DiagnosticQuadrature.bin": "62DB235A66EE4B7E539A316DC49E1F7D668FF00400DCFD3D91631DE482C38AC1",
+        "LimitStopPolicy.bin": "2A5AC0914DFA7F591BD95921A3D54CE39E62517D171A15C393769EC85433C343",
+        "MaterialContract.json": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+        "PhysicalLimits.bin": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA"
+      },
+      "whole_search_first_peak": true,
+      "watchdog_s": 145,
+      "closure": {
+        "Case": "Qx225FirstPeak",
+        "Kind": "FixedFirstPeak",
+        "Status": "OK",
+        "HarnessSeconds": 115.63175659999999,
+        "MaximumSeconds": 145,
+        "HarnessFailure": null,
+        "OwnExcelAbsent": true
+      },
+      "historical": {
+        "has_ultimate": true,
+        "lambda_capacity": 3.31797634043973,
+        "peak_lambda": 3.31797634043973,
+        "peak_accuracy": 0.029357986488800808,
+        "values_except_elapsed": [
+          1.0,
+          3.31797634043973,
+          0.0,
+          0.0,
+          3.31797634043973,
+          0.029357986488800808,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "macro_seconds": 58.8828125,
+        "solver_seconds": 58.1015625,
+        "status": "Status=OK; LimitState=Первый максимум нагрузки, подтверждённый спадом lambda на 5%; Method=CoupledDeformationControl",
+        "comment": "Comment=Первый пик: спад 6.98% (порог 5%)."
+      },
+      "now": {
+        "has_ultimate": false,
+        "lambda_capacity": 0.0,
+        "peak_lambda": 0.0,
+        "peak_accuracy": 0.0,
+        "values_except_elapsed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          3.3867115929930116,
+          0.0
+        ],
+        "macro_seconds": 93.03125,
+        "solver_seconds": 89.765625,
+        "status": "Status=NumFail; LimitState=NumFail: пик не подтверждён.; Method=CoupledContinuation",
+        "comment": "Comment=NumFail: пик не подтверждён."
+      },
+      "relative_lambda_change": null,
+      "parent_1932": {
+        "has_ultimate": true,
+        "lambda_capacity": 3.2961235077102495,
+        "peak_lambda": 3.2961235077102495,
+        "peak_accuracy": 0.06531789007405976,
+        "values_except_elapsed": [
+          1.0,
+          3.2961235077102495,
+          0.0,
+          0.0,
+          3.2961235077102495,
+          0.06531789007405976,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "macro_seconds": 40.0078125,
+        "solver_seconds": 38.73828125,
+        "status": "Status=OK; LimitState=Первый максимум нагрузки, подтверждённый спадом lambda на 5%; Method=CoupledDeformationControl",
+        "comment": "Comment=Первый пик: спад 6.37% (порог 5%)."
+      },
+      "parent_closure": {
+        "Case": "Qx225FirstPeak",
+        "Kind": "FixedFirstPeak",
+        "Status": "OK",
+        "HarnessSeconds": 53.3059764,
+        "MaximumSeconds": 145,
+        "HarnessFailure": null,
+        "OwnExcelAbsent": true
+      }
+    },
+    "QyFirstPeak225": {
+      "archive": "Gate1900ASDBoundedPeakCompletion_20261130",
+      "macro": "modTestCoupledIntegrationModes.RunTestConfiguredIntegrationCapacity",
+      "inputs": {
+        "BoundaryPointTarget.bin": "4EA17A26EC94ACAADF3D92F4B12493432DD3ABF35680341A90BCB933A458C7FC",
+        "CapacityLoad.bin": "61537A92C2A6146289C7E92ECF5F277A54EB13982C4CC71AFAF613A045E2E8DF",
+        "CapacityRelativeTolerance.bin": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+        "CapacitySettings.bin": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+        "CaptureDetails.flag": "D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF",
+        "CaptureProgress.flag": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+        "DiagnosticQuadrature.bin": "62DB235A66EE4B7E539A316DC49E1F7D668FF00400DCFD3D91631DE482C38AC1",
+        "FirstPeak.flag": "85A39AB345D672FF8CA9B9C6876F3ADCACF45EE7C1E2DBD2408FD338BD55E07E",
+        "ForcePointTarget.bin": "FE1D4D992CAF29B1F9433B4AFBA093F30948C423D522D817BB5AE3ABB34C6204",
+        "IntegrationMode.txt": "1DC013505D99BE4A6A82E7E91FF750FFC838DE36F8B8B65E8985BED70E3E1EC9",
+        "LimitStopPolicy.bin": "02E6A955B5D2A5AD60628CF66D30B620A121EB8DEB71CB491A469173C0A969FF",
+        "MaterialContract.json": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+        "PhysicalLimits.bin": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+        "SteelContract.json": "87F37C3031DBA9B9826FAEEB13C97571B1293F8C4A3BC1BE37F322AB35410EF9",
+        "WorkbookIntegration.flag": "87E89ABB4C1C551FE08D355D097F18B8DE78EDCA5F556997085681662FCE8EED"
+      },
+      "whole_search_first_peak": true,
+      "watchdog_s": 145,
+      "closure": {
+        "Case": "QyFirstPeak225",
+        "Kind": "BoundedVerifiedPeakCompletion",
+        "Status": "OK",
+        "HarnessSeconds": 51.110029999999995,
+        "MaximumSeconds": 145,
+        "HarnessFailure": null,
+        "OwnExcelAbsent": true
+      },
+      "historical": {
+        "has_ultimate": true,
+        "lambda_capacity": 3.395842768201495,
+        "peak_lambda": 3.395842768201495,
+        "peak_accuracy": 0.030830830128073323,
+        "values_except_elapsed": [
+          1.0,
+          3.395842768201495,
+          0.0,
+          0.0,
+          3.395842768201495,
+          0.030830830128073323,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "macro_seconds": 32.328125,
+        "solver_seconds": 31.4921875,
+        "status": "Status=OK; LimitState=Первый максимум нагрузки, подтверждённый спадом lambda на 5%; Method=CoupledDeformationControl",
+        "comment": "Comment=Первый пик: спад 6.90% (порог 5%)."
+      },
+      "now": {
+        "has_ultimate": false,
+        "lambda_capacity": 0.0,
+        "peak_lambda": 0.0,
+        "peak_accuracy": 0.0,
+        "values_except_elapsed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          3.4596737898734133,
+          0.0
+        ],
+        "macro_seconds": 35.15625,
+        "solver_seconds": 33.7265625,
+        "status": "Status=NumFail; LimitState=NumFail: пик не подтверждён.; Method=CoupledContinuation",
+        "comment": "Comment=NumFail: пик не подтверждён."
+      },
+      "relative_lambda_change": null,
+      "parent_1932": {
+        "has_ultimate": true,
+        "lambda_capacity": 3.395842768201495,
+        "peak_lambda": 3.395842768201495,
+        "peak_accuracy": 0.030830830128073323,
+        "values_except_elapsed": [
+          1.0,
+          3.395842768201495,
+          0.0,
+          0.0,
+          3.395842768201495,
+          0.030830830128073323,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "macro_seconds": 26.984375,
+        "solver_seconds": 26.2109375,
+        "status": "Status=OK; LimitState=Первый максимум нагрузки, подтверждённый спадом lambda на 5%; Method=CoupledDeformationControl",
+        "comment": "Comment=Первый пик: спад 6.90% (порог 5%)."
+      },
+      "parent_closure": {
+        "Case": "QyFirstPeak225",
+        "Kind": "BoundedVerifiedPeakCompletion",
+        "Status": "OK",
+        "HarnessSeconds": 40.8455216,
+        "MaximumSeconds": 145,
+        "HarnessFailure": null,
+        "OwnExcelAbsent": true
+      }
+    },
+    "TPositive": {
+      "archive": "Gate1930ASDNativeSafeMerge_20261130",
+      "macro": "modTestCoupledIntegrationModes.RunTestConfiguredIntegrationCapacity",
+      "inputs": {
+        "AutomaticBudget.bin": "FE07AF48283F7070CDFBEC4001D34620109A484D525300D440C32170E9029711",
+        "AutomaticIntegration.flag": "FE096A06D67909206CCB28FE0AF9157FBC4A4F22E4B174EF3FAEABEAA80852C8",
+        "BoundaryPointTarget.bin": "4EA17A26EC94ACAADF3D92F4B12493432DD3ABF35680341A90BCB933A458C7FC",
+        "CapacityLoad.bin": "EB354C21362C5F1D18CD1E5417A3ADA1DFFCF643530A68D657878A7B6432D40E",
+        "CapacityRelativeTolerance.bin": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+        "CapacitySettings.bin": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+        "CaptureProgress.flag": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+        "DiagnosticQuadrature.bin": "68D6862E1D350C0648C86FB9CC6498729E4EA4652DEB0DC7BABC2A4FC54EF249",
+        "ForcePointTarget.bin": "7B5630C0BE27A2A10810A74548A0B293FBCB89D3BF49FBE96EC2F67137970878",
+        "IntegrationMode.txt": "1DC013505D99BE4A6A82E7E91FF750FFC838DE36F8B8B65E8985BED70E3E1EC9",
+        "LimitStopPolicy.bin": "5E795FBA63A2997272209DB8995AE9BCB6AB6EC8EA872ACE31DE6E43D88AA6D3",
+        "MaterialContract.json": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+        "PhysicalLimits.bin": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+        "SteelContract.json": "87F37C3031DBA9B9826FAEEB13C97571B1293F8C4A3BC1BE37F322AB35410EF9",
+        "WorkbookIntegration.flag": "87E89ABB4C1C551FE08D355D097F18B8DE78EDCA5F556997085681662FCE8EED"
+      },
+      "whole_search_first_peak": false,
+      "watchdog_s": 120,
+      "closure": {
+        "Case": "TPositive",
+        "Kind": "MergedWorkingSourcesColdParity",
+        "Status": "OK",
+        "HarnessSeconds": 33.2604179,
+        "MaximumSeconds": 120,
+        "HarnessFailure": null,
+        "OwnExcelAbsent": true
+      },
+      "historical": {
+        "has_ultimate": true,
+        "lambda_capacity": 4.958101560869915,
+        "peak_lambda": 4.958101560869915,
+        "peak_accuracy": 0.0955901690546483,
+        "values_except_elapsed": [
+          1.0,
+          4.958101560869915,
+          0.0,
+          0.0,
+          4.958101560869915,
+          0.0955901690546483,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "macro_seconds": 18.796875,
+        "solver_seconds": 18.2578125,
+        "status": "Status=OK; LimitState=Максимум нагрузки на прослеженной ветви; Method=CoupledDeformationControl",
+        "comment": "Comment=Пик ветви; предел деформации бетона при сжатии."
+      },
+      "now": {
+        "has_ultimate": true,
+        "lambda_capacity": 4.958101560869915,
+        "peak_lambda": 4.958101560869915,
+        "peak_accuracy": 0.0955901690546483,
+        "values_except_elapsed": [
+          1.0,
+          4.958101560869915,
+          0.0,
+          0.0,
+          4.958101560869915,
+          0.0955901690546483,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "macro_seconds": 20.046875,
+        "solver_seconds": 19.52734375,
+        "status": "Status=OK; LimitState=Максимум нагрузки на прослеженной ветви; Method=CoupledDeformationControl",
+        "comment": "Comment=Пик ветви; предел деформации бетона при сжатии."
+      },
+      "relative_lambda_change": 0.0
+    }
+  }
+}

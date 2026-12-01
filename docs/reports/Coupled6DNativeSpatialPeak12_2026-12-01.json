@@ -1,0 +1,2282 @@
+{
+  "restart_from_same_cold_prefix": true,
+  "independently_generated_states_after_field12": true,
+  "passes": [
+    {
+      "name": "FullIncoming",
+      "initial_prefix": 12,
+      "prefix_fields_and_lambdas_sha256": "6e98795cb3f78a624a8a0cf7d62662197d17d22b9349d74a032648d1a7754db3",
+      "incoming_lambda": [
+        3.2780152297065843,
+        3.4449910883430555
+      ],
+      "initial_step_fraction": 1.0,
+      "incoming_RMS_distance": 6.882192592854076e-05,
+      "nominal_RMS_step": 6.882192592854076e-05,
+      "strict_MPa": 1e-06,
+      "diagnostic_abs_rel": [
+        1e-10,
+        1e-10
+      ],
+      "budget_solver_seconds": 120,
+      "source_workbook_sha256": "0BBDE87751F6D3ED7F2362874BAF93BDC707D0FD23A46DDB117948B36572BD2D",
+      "operators_sha256": "838882D12A9B47FC64A78A0C787E078746855C7E7F5347673D5A3DC1A50CF15D",
+      "records": [
+        {
+          "index": 1,
+          "kind": "spatial",
+          "history_length": 12,
+          "seed_lambda": 3.6119669469795266,
+          "vba_lambda": null,
+          "solved": false,
+          "strict_equilibrium": false,
+          "macro_arc_valid": false,
+          "native_residual_MPa": 0.0141519233337941,
+          "resultants_error_MPa": null,
+          "coordinate_error": null,
+          "iterations": 30,
+          "trial_evaluations": 75,
+          "solver_seconds": 10.06640625,
+          "harness_seconds": 24.593999999997322,
+          "material_utilization": null,
+          "oriented_advance": 0.0,
+          "measured_distance": 0.0,
+          "projection_advance": 0.0,
+          "predicted_increment": 6.882192592854081e-05,
+          "actual_resultants": null,
+          "target_resultants": null,
+          "identity": {
+            "Valid": true,
+            "PID": 68024,
+            "Ticks": 639317047430885179,
+            "Reason": "Primary TEST_EXCEL_PROCESS"
+          },
+          "owner_state": "Absent",
+          "reserve": {
+            "physical_MiB": 17565.58984375,
+            "free_commit_GiB": 17.072444915771484
+          },
+          "watchdog_seconds": 80,
+          "packet_sha256": "2B1A2741313F86B0C8CE46DD76648A0945DFE1A9792B19EAB1DF2A2BE0522829",
+          "secant_ratio": 1.0,
+          "retry_fraction": 1.0,
+          "RMS_step_requested": 6.882192592854076e-05,
+          "accepted_by_test": false
+        },
+        {
+          "index": 2,
+          "kind": "spatial",
+          "history_length": 12,
+          "seed_lambda": 3.528479017661291,
+          "vba_lambda": 3.5056852386969326,
+          "solved": true,
+          "strict_equilibrium": true,
+          "macro_arc_valid": true,
+          "native_residual_MPa": 9.18119638475268e-13,
+          "resultants_error_MPa": 3.0287739990818738e-15,
+          "coordinate_error": 1.0842021724855044e-19,
+          "iterations": 8,
+          "trial_evaluations": 17,
+          "solver_seconds": 2.12109375,
+          "harness_seconds": 16.25,
+          "material_utilization": 0.428829941064991,
+          "oriented_advance": 3.4410962964270434e-05,
+          "measured_distance": 3.799216652528148e-05,
+          "projection_advance": 3.4410962964270624e-05,
+          "predicted_increment": 3.4410962964270516e-05,
+          "actual_resultants": [
+            -1752842.6193484664,
+            -175284261.93484652,
+            52585278.58045399,
+            17528426.193484668,
+            350568.52386969357,
+            -280454.81909575424
+          ],
+          "target_resultants": [
+            -1752842.6193484664,
+            -175284261.93484664,
+            52585278.58045399,
+            17528426.193484664,
+            350568.5238696933,
+            -280454.8190957546
+          ],
+          "identity": {
+            "Valid": true,
+            "PID": 64608,
+            "Ticks": 639317047676480254,
+            "Reason": "Primary TEST_EXCEL_PROCESS"
+          },
+          "owner_state": "Absent",
+          "reserve": {
+            "physical_MiB": 17454.1015625,
+            "free_commit_GiB": 17.026710510253906
+          },
+          "watchdog_seconds": 80,
+          "packet_sha256": "BAB3D95139697AFFA95793010F0BC33F368F756EEC07C6DEB042DAFCD5322819",
+          "secant_ratio": 0.5,
+          "retry_fraction": 0.5,
+          "RMS_step_requested": 3.441096296427038e-05,
+          "accepted_by_test": true
+        },
+        {
+          "index": 3,
+          "kind": "spatial",
+          "history_length": 13,
+          "seed_lambda": 3.596726464227748,
+          "vba_lambda": null,
+          "solved": false,
+          "strict_equilibrium": false,
+          "macro_arc_valid": false,
+          "native_residual_MPa": 0.118145355542633,
+          "resultants_error_MPa": null,
+          "coordinate_error": null,
+          "iterations": 30,
+          "trial_evaluations": 68,
+          "solver_seconds": 13.6484375,
+          "harness_seconds": 29.781000000002678,
+          "material_utilization": null,
+          "oriented_advance": 0.0,
+          "measured_distance": 0.0,
+          "projection_advance": 0.0,
+          "predicted_increment": 5.698824978792223e-05,
+          "actual_resultants": null,
+          "target_resultants": null,
+          "identity": {
+            "Valid": true,
+            "PID": 75672,
+            "Ticks": 639317047839543384,
+            "Reason": "Primary TEST_EXCEL_PROCESS"
+          },
+          "owner_state": "Absent",
+          "reserve": {
+            "physical_MiB": 17599.0078125,
+            "free_commit_GiB": 17.26457977294922
+          },
+          "watchdog_seconds": 80,
+          "packet_sha256": "FF20E8D86DC82E1F04B0347C95D65FC6A26D7891BDA3964D89545A2106AEAB72",
+          "secant_ratio": 1.5,
+          "retry_fraction": 1.0,
+          "RMS_step_requested": 5.698824978792226e-05,
+          "accepted_by_test": false
+        },
+        {
+          "index": 4,
+          "kind": "spatial",
+          "history_length": 13,
+          "seed_lambda": 3.5512058514623406,
+          "vba_lambda": null,
+          "solved": false,
+          "strict_equilibrium": false,
+          "macro_arc_valid": false,
+          "native_residual_MPa": 0.0153283299239669,
+          "resultants_error_MPa": null,
+          "coordinate_error": null,
+          "iterations": 30,
+          "trial_evaluations": 82,
+          "solver_seconds": 11.3828125,
+          "harness_seconds": 28.375,
+          "material_utilization": null,
+          "oriented_advance": 0.0,
+          "measured_distance": 0.0,
+          "projection_advance": 0.0,
+          "predicted_increment": 2.849412489396117e-05,
+          "actual_resultants": null,
+          "target_resultants": null,
+          "identity": {
+            "Valid": true,
+            "PID": 34380,
+            "Ticks": 639317048142791896,
+            "Reason": "Primary TEST_EXCEL_PROCESS"
+          },
+          "owner_state": "Absent",
+          "reserve": {
+            "physical_MiB": 16932.84765625,
+            "free_commit_GiB": 16.361328125
+          },
+          "watchdog_seconds": 80,
+          "packet_sha256": "99E436EC2E3524A5B8468425D77BA5D361A9A0CEA323FA04E0D64ACD9CA3DA02",
+          "secant_ratio": 0.75,
+          "retry_fraction": 0.5,
+          "RMS_step_requested": 2.849412489396113e-05,
+          "accepted_by_test": false
+        },
+        {
+          "index": 5,
+          "kind": "spatial",
+          "history_length": 13,
+          "seed_lambda": 3.5284455450796366,
+          "vba_lambda": 3.506471929105475,
+          "solved": true,
+          "strict_equilibrium": true,
+          "macro_arc_valid": true,
+          "native_residual_MPa": 1.59654783967941e-11,
+          "resultants_error_MPa": 9.931779156128568e-12,
+          "coordinate_error": 3.2526065174565133e-19,
+          "iterations": 6,
+          "trial_evaluations": 12,
+          "solver_seconds": 1.421875,
+          "harness_seconds": 16.218999999997322,
+          "material_utilization": 0.4318635761322567,
+          "oriented_advance": 1.4247062446980424e-05,
+          "measured_distance": 1.7984981689782398e-05,
+          "projection_advance": 1.4247062446980205e-05,
+          "predicted_increment": 1.424706244698053e-05,
+          "actual_resultants": [
+            -1753235.964554054,
+            -175323596.4549865,
+            52597078.93667567,
+            17532359.64524333,
+            350647.1929090577,
+            -280517.7543288833
+          ],
+          "target_resultants": [
+            -1753235.9645527375,
+            -175323596.45527375,
+            52597078.936582126,
+            17532359.645527374,
+            350647.1929105475,
+            -280517.754328438
+          ],
+          "identity": {
+            "Valid": true,
+            "PID": 77780,
+            "Ticks": 639317048422652122,
+            "Reason": "Primary TEST_EXCEL_PROCESS"
+          },
+          "owner_state": "Absent",
+          "reserve": {
+            "physical_MiB": 17369.125,
+            "free_commit_GiB": 16.98563003540039
+          },
+          "watchdog_seconds": 80,
+          "packet_sha256": "32B2ADBC267351BF720E051DD1B961A3545B5D99C1BD8CDFC8C7DAFFC12DE31D",
+          "secant_ratio": 0.375,
+          "retry_fraction": 0.25,
+          "RMS_step_requested": 1.4247062446980564e-05,
+          "accepted_by_test": true
+        },
+        {
+          "index": 6,
+          "kind": "spatial",
+          "history_length": 14,
+          "seed_lambda": 3.507651964718289,
+          "vba_lambda": 3.4986969136495385,
+          "solved": true,
+          "strict_equilibrium": true,
+          "macro_arc_valid": true,
+          "native_residual_MPa": 6.11642030426407e-13,
+          "resultants_error_MPa": 7.76102145512899e-15,
+          "coordinate_error": 5.421010862427522e-20,
+          "iterations": 8,
+          "trial_evaluations": 18,
+          "solver_seconds": 2.79296875,
+          "harness_seconds": 26.0,
+          "material_utilization": 0.43386852008372406,
+          "oriented_advance": 2.6977472534673607e-05,
+          "measured_distance": 2.8970752696201474e-05,
+          "projection_advance": 2.697747253467355e-05,
+          "predicted_increment": 2.6977472534673604e-05,
+          "actual_resultants": [
+            -1749348.456824768,
+            -174934845.68247688,
+            52480453.70474309,
+            17493484.568247676,
+            349869.69136495376,
+            -279895.75309196295
+          ],
+          "target_resultants": [
+            -1749348.4568247693,
+            -174934845.68247694,
+            52480453.70474308,
+            17493484.56824769,
+            349869.6913649539,
+            -279895.75309196307
+          ],
+          "identity": {
+            "Valid": true,
+            "PID": 16872,
+            "Ticks": 639317048616359182,
+            "Reason": "Primary TEST_EXCEL_PROCESS"
+          },
+          "owner_state": "Absent",
+          "reserve": {
+            "physical_MiB": 13559.05078125,
+            "free_commit_GiB": 16.26203155517578
+          },
+          "watchdog_seconds": 80,
+          "packet_sha256": "EA78F8FFF7ECF78411B706F2B0ADB92019B71023F78F5FF3BEA446C91E9349EC",
+          "secant_ratio": 1.5,
+          "retry_fraction": 1.0,
+          "RMS_step_requested": 2.6977472534673607e-05,
+          "accepted_by_test": true
+        },
+        {
+          "index": 7,
+          "kind": "spatial",
+          "history_length": 15,
+          "seed_lambda": 3.4870343904656336,
+          "vba_lambda": null,
+          "solved": false,
+          "strict_equilibrium": false,
+          "macro_arc_valid": false,
+          "native_residual_MPa": 0.0600377989957109,
+          "resultants_error_MPa": null,
+          "coordinate_error": null,
+          "iterations": 30,
+          "trial_evaluations": 77,
+          "solver_seconds": 10.08203125,
+          "harness_seconds": 28.687000000005355,
+          "material_utilization": null,
+          "oriented_advance": 0.0,
+          "measured_distance": 0.0,
+          "projection_advance": 0.0,
+          "predicted_increment": 4.3456129044302166e-05,
+          "actual_resultants": null,
+          "target_resultants": null,
+          "identity": {
+            "Valid": true,
+            "PID": 72412,
+            "Ticks": 639317048849192113,
+            "Reason": "Primary TEST_EXCEL_PROCESS"
+          },
+          "owner_state": "Absent",
+          "reserve": {
+            "physical_MiB": 13689.76171875,
+            "free_commit_GiB": 16.345237731933594
+          },
+          "watchdog_seconds": 78,
+          "packet_sha256": "9B8FCB0C9A9BD9F42A9F4CBD8CBB937B9E35FAF97170762CBD0BA73215B589A5",
+          "secant_ratio": 1.5,
+          "retry_fraction": 1.0,
+          "RMS_step_requested": 4.345612904430217e-05,
+          "accepted_by_test": false
+        },
+        {
+          "index": 8,
+          "kind": "spatial",
+          "history_length": 15,
+          "seed_lambda": 3.492865652057586,
+          "vba_lambda": 3.435188527812708,
+          "solved": true,
+          "strict_equilibrium": true,
+          "macro_arc_valid": true,
+          "native_residual_MPa": 5.8306982289244e-12,
+          "resultants_error_MPa": 1.7788261175155644e-12,
+          "coordinate_error": 8.131516293641283e-20,
+          "iterations": 6,
+          "trial_evaluations": 14,
+          "solver_seconds": 1.85546875,
+          "harness_seconds": 18.812000000005355,
+          "material_utilization": 0.43386852008372406,
+          "oriented_advance": 2.1728064522151086e-05,
+          "measured_distance": 2.4909583695311738e-05,
+          "projection_advance": 2.1728064522151178e-05,
+          "predicted_increment": 2.1728064522151097e-05,
+          "actual_resultants": [
+            -1717594.2639065494,
+            -171759426.39062738,
+            51527827.91718599,
+            17175942.639017332,
+            343518.8527810432,
+            -274815.0822247498
+          ],
+          "target_resultants": [
+            -1717594.2639063539,
+            -171759426.3906354,
+            51527827.91719062,
+            17175942.63906354,
+            343518.8527812708,
+            -274815.0822250166
+          ],
+          "identity": {
+            "Valid": true,
+            "PID": 73764,
+            "Ticks": 639317049144723553,
+            "Reason": "Primary TEST_EXCEL_PROCESS"
+          },
+          "owner_state": "Absent",
+          "reserve": {
+            "physical_MiB": 17114.0390625,
+            "free_commit_GiB": 16.518573760986328
+          },
+          "watchdog_seconds": 68,
+          "packet_sha256": "B678643D75EA8682C455CD2DC854E095D68A398BE453D430ED2432D96CEDE43C",
+          "secant_ratio": 0.75,
+          "retry_fraction": 0.5,
+          "RMS_step_requested": 2.1728064522151086e-05,
+          "accepted_by_test": true
+        },
+        {
+          "index": 9,
+          "kind": "spatial",
+          "history_length": 16,
+          "seed_lambda": 3.339925949057462,
+          "vba_lambda": 3.306501973768921,
+          "solved": true,
+          "strict_equilibrium": true,
+          "macro_arc_valid": true,
+          "native_residual_MPa": 2.5513087736212e-13,
+          "resultants_error_MPa": 5.549130340417227e-14,
+          "coordinate_error": 0.0,
+          "iterations": 5,
+          "trial_evaluations": 10,
+          "solver_seconds": 1.19140625,
+          "harness_seconds": 16.546000000002095,
+          "material_utilization": 0.43386852008372406,
+          "oriented_advance": 3.7364375542967624e-05,
+          "measured_distance": 3.9211914187031686e-05,
+          "projection_advance": 3.7364375542967644e-05,
+          "predicted_increment": 3.7364375542967644e-05,
+          "actual_resultants": [
+            -1653250.9868844615,
+            -165325098.68844613,
+            49597529.60653372,
+            16532509.868842525,
+            330650.1973768856,
+            -264520.157901522
+          ],
+          "target_resultants": [
+            -1653250.9868844606,
+            -165325098.68844604,
+            49597529.60653382,
+            16532509.868844604,
+            330650.1973768921,
+            -264520.1579015137
+          ],
+          "identity": {
+            "Valid": true,
+            "PID": 19620,
+            "Ticks": 639317049324825844,
+            "Reason": "Primary TEST_EXCEL_PROCESS"
+          },
+          "owner_state": "Absent",
+          "reserve": {
+            "physical_MiB": 17074.90234375,
+            "free_commit_GiB": 16.413822174072266
+          },
+          "watchdog_seconds": 66,
+          "packet_sha256": "82BDDA39C8D027438AC05790941341AB523432EA4E4730652FB1148ADAAB4239",
+          "secant_ratio": 1.5,
+          "retry_fraction": 1.0,
+          "RMS_step_requested": 3.736437554296762e-05,
+          "accepted_by_test": true
+        }
+      ],
+      "states": [
+        {
+          "index": 0,
+          "lambda_value": 3.4449910883430555,
+          "source": "prefix12",
+          "target_resultants": [
+            -1722495.5441715277,
+            -172249554.41715276,
+            51674866.32514583,
+            17224955.441715278,
+            344499.10883430555,
+            -275599.2870674444
+          ]
+        },
+        {
+          "index": 2,
+          "lambda_value": 3.5056852386969326,
+          "actual_resultants": [
+            -1752842.6193484664,
+            -175284261.93484652,
+            52585278.58045399,
+            17528426.193484668,
+            350568.52386969357,
+            -280454.81909575424
+          ],
+          "target_resultants": [
+            -1752842.6193484664,
+            -175284261.93484664,
+            52585278.58045399,
+            17528426.193484664,
+            350568.5238696933,
+            -280454.8190957546
+          ],
+          "material_use": 0.428829941064991
+        },
+        {
+          "index": 5,
+          "lambda_value": 3.506471929105475,
+          "actual_resultants": [
+            -1753235.964554054,
+            -175323596.4549865,
+            52597078.93667567,
+            17532359.64524333,
+            350647.1929090577,
+            -280517.7543288833
+          ],
+          "target_resultants": [
+            -1753235.9645527375,
+            -175323596.45527375,
+            52597078.936582126,
+            17532359.645527374,
+            350647.1929105475,
+            -280517.754328438
+          ],
+          "material_use": 0.4318635761322567
+        },
+        {
+          "index": 6,
+          "lambda_value": 3.4986969136495385,
+          "actual_resultants": [
+            -1749348.456824768,
+            -174934845.68247688,
+            52480453.70474309,
+            17493484.568247676,
+            349869.69136495376,
+            -279895.75309196295
+          ],
+          "target_resultants": [
+            -1749348.4568247693,
+            -174934845.68247694,
+            52480453.70474308,
+            17493484.56824769,
+            349869.6913649539,
+            -279895.75309196307
+          ],
+          "material_use": 0.43386852008372406
+        },
+        {
+          "index": 8,
+          "lambda_value": 3.435188527812708,
+          "actual_resultants": [
+            -1717594.2639065494,
+            -171759426.39062738,
+            51527827.91718599,
+            17175942.639017332,
+            343518.8527810432,
+            -274815.0822247498
+          ],
+          "target_resultants": [
+            -1717594.2639063539,
+            -171759426.3906354,
+            51527827.91719062,
+            17175942.63906354,
+            343518.8527812708,
+            -274815.0822250166
+          ],
+          "material_use": 0.43386852008372406
+        },
+        {
+          "index": 9,
+          "lambda_value": 3.306501973768921,
+          "actual_resultants": [
+            -1653250.9868844615,
+            -165325098.68844613,
+            49597529.60653372,
+            16532509.868842525,
+            330650.1973768856,
+            -264520.157901522
+          ],
+          "target_resultants": [
+            -1653250.9868844606,
+            -165325098.68844604,
+            49597529.60653382,
+            16532509.868844604,
+            330650.1973768921,
+            -264520.1579015137
+          ],
+          "material_use": 0.43386852008372406
+        }
+      ],
+      "drop_fraction": 0.05,
+      "cold_public_search": false,
+      "physical_limit_confirmed": false,
+      "source_after_field12_used": false,
+      "solver_seconds": 54.5625,
+      "wall_seconds": 205.96799999999348,
+      "first_maximum": {
+        "left": {
+          "index": 2,
+          "lambda_value": 3.5056852386969326,
+          "actual_resultants": [
+            -1752842.6193484664,
+            -175284261.93484652,
+            52585278.58045399,
+            17528426.193484668,
+            350568.52386969357,
+            -280454.81909575424
+          ],
+          "target_resultants": [
+            -1752842.6193484664,
+            -175284261.93484664,
+            52585278.58045399,
+            17528426.193484664,
+            350568.5238696933,
+            -280454.8190957546
+          ],
+          "material_use": 0.428829941064991
+        },
+        "top": {
+          "index": 5,
+          "lambda_value": 3.506471929105475,
+          "actual_resultants": [
+            -1753235.964554054,
+            -175323596.4549865,
+            52597078.93667567,
+            17532359.64524333,
+            350647.1929090577,
+            -280517.7543288833
+          ],
+          "target_resultants": [
+            -1753235.9645527375,
+            -175323596.45527375,
+            52597078.936582126,
+            17532359.645527374,
+            350647.1929105475,
+            -280517.754328438
+          ],
+          "material_use": 0.4318635761322567
+        },
+        "right": {
+          "index": 6,
+          "lambda_value": 3.4986969136495385,
+          "actual_resultants": [
+            -1749348.456824768,
+            -174934845.68247688,
+            52480453.70474309,
+            17493484.568247676,
+            349869.69136495376,
+            -279895.75309196295
+          ],
+          "target_resultants": [
+            -1749348.4568247693,
+            -174934845.68247694,
+            52480453.70474308,
+            17493484.56824769,
+            349869.6913649539,
+            -279895.75309196307
+          ],
+          "material_use": 0.43386852008372406
+        }
+      },
+      "drop": {
+        "first_endpoint": {
+          "index": 9,
+          "lambda_value": 3.306501973768921,
+          "actual_resultants": [
+            -1653250.9868844615,
+            -165325098.68844613,
+            49597529.60653372,
+            16532509.868842525,
+            330650.1973768856,
+            -264520.157901522
+          ],
+          "target_resultants": [
+            -1653250.9868844606,
+            -165325098.68844604,
+            49597529.60653382,
+            16532509.868844604,
+            330650.1973768921,
+            -264520.1579015137
+          ],
+          "material_use": 0.43386852008372406
+        },
+        "actual_fraction": 0.05702881967390161
+      },
+      "status": "observed_first_maximum_and_drop",
+      "private_source_unchanged": true,
+      "independent": {
+        "name": "FullIncoming",
+        "strict_tolerance_MPa": 1e-06,
+        "source_native_sha256": "838882D12A9B47FC64A78A0C787E078746855C7E7F5347673D5A3DC1A50CF15D",
+        "method": "Для каждой исходной VBA-точки независимо восстановлен принятый путь. Нативная касательная ASDConcrete3D и билинейная сталь образуют 61 уравнение, включая проекцию. Jᵀz=eλ, радиус первого порядка ||z||₁·1e−6+2e−12·(1+|λ|). Радиус не охватывает погрешность дискретизации пути.",
+        "initial_prefix": 12,
+        "initial_field12": {
+          "lambda_value": 3.4449910883430555,
+          "fixed_load_errors_MPa": [
+            0.009443454503267557,
+            6.098637220230962e-16,
+            0.00010817941590988393
+          ],
+          "actual_resultants_N_Nmm": [
+            -1722511.7710839142,
+            -172247415.08465564,
+            51673460.410955675,
+            17223501.951738063,
+            344494.4198279053,
+            -275609.7670160141
+          ],
+          "explicit_original_control_uncertainty_evaluated": false
+        },
+        "results": [
+          {
+            "index": 2,
+            "lambda_value": 3.5056852386969326,
+            "scaled_errors_MPa": [
+              1.3066182966321727e-10,
+              2.0328790734103208e-16,
+              3.5323076764292354e-12,
+              3.2526065174565133e-15
+            ],
+            "independently_strict": true,
+            "actual_minus_VBA_N_Nmm": [
+              1.9418075680732727e-07,
+              2.2709369659423828e-05,
+              -3.8743019104003906e-07,
+              0.00013902410864830017,
+              -3.4319236874580383e-07,
+              -4.10713255405426e-07
+            ],
+            "adjoint_L1_per_MPa": 16.420490113317832,
+            "adjoint_backward_error": 8.321155523197439e-18,
+            "lambda_radius_at_test_tolerance": 1.642049912468831e-05,
+            "lambda_radius_at_actual_residual": 2.1545426526502717e-09,
+            "local_interval_at_test_tolerance": [
+              3.5056688181978077,
+              3.5057016591960575
+            ]
+          },
+          {
+            "index": 5,
+            "lambda_value": 3.506471929105475,
+            "scaled_errors_MPa": [
+              5.998827291435775e-10,
+              1.5246593050577406e-16,
+              1.114948342243831e-11,
+              3.2526065174565133e-15
+            ],
+            "independently_strict": true,
+            "actual_minus_VBA_N_Nmm": [
+              1.1990778148174286e-07,
+              1.0281801223754883e-05,
+              2.905726432800293e-05,
+              0.00010062754154205322,
+              -1.8265563994646072e-07,
+              -4.42960299551487e-08
+            ],
+            "adjoint_L1_per_MPa": 20.80785557218797,
+            "adjoint_backward_error": 7.601316368294127e-18,
+            "lambda_radius_at_test_tolerance": 2.080786458513183e-05,
+            "lambda_radius_at_actual_residual": 1.2491286132127727e-08,
+            "local_interval_at_test_tolerance": [
+              3.50645112124089,
+              3.5064927369700603
+            ]
+          },
+          {
+            "index": 6,
+            "lambda_value": 3.4986969136495385,
+            "scaled_errors_MPa": [
+              5.286871593588932e-10,
+              8.131516293641283e-16,
+              2.251860375205677e-12,
+              1.6263032587282567e-15
+            ],
+            "independently_strict": true,
+            "actual_minus_VBA_N_Nmm": [
+              -2.4354085326194763e-07,
+              2.9325485229492188e-05,
+              4.023313522338867e-05,
+              -6.732344627380371e-05,
+              -2.450542524456978e-07,
+              -3.378954716026783e-07
+            ],
+            "adjoint_L1_per_MPa": 56.95512234146345,
+            "adjoint_backward_error": 4.303778967062056e-18,
+            "lambda_radius_at_test_tolerance": 5.6955131338857276e-05,
+            "lambda_radius_at_actual_residual": 3.012043923547384e-08,
+            "local_interval_at_test_tolerance": [
+              3.4986399585181998,
+              3.4987538687808772
+            ]
+          },
+          {
+            "index": 8,
+            "lambda_value": 3.435188527812708,
+            "scaled_errors_MPa": [
+              3.3859370114543846e-10,
+              6.098637220230962e-16,
+              6.2099813173214634e-12,
+              1.6263032587282567e-15
+            ],
+            "independently_strict": true,
+            "actual_minus_VBA_N_Nmm": [
+              -3.327149897813797e-07,
+              1.9878149032592773e-05,
+              7.903575897216797e-05,
+              0.00011528655886650085,
+              -6.492482498288155e-07,
+              6.646732799708843e-07
+            ],
+            "adjoint_L1_per_MPa": 131.41265486136717,
+            "adjoint_backward_error": 5.534647536796089e-18,
+            "lambda_radius_at_test_tolerance": 0.00013141266373174423,
+            "lambda_radius_at_actual_residual": 4.450436756391403e-08,
+            "local_interval_at_test_tolerance": [
+              3.435057115148976,
+              3.4353199404764396
+            ]
+          },
+          {
+            "index": 9,
+            "lambda_value": 3.306501973768921,
+            "scaled_errors_MPa": [
+              3.7439378810719126e-10,
+              6.098637220230962e-16,
+              3.311627854903541e-12,
+              2.032879073410321e-15
+            ],
+            "independently_strict": true,
+            "actual_minus_VBA_N_Nmm": [
+              6.193295121192932e-08,
+              -3.889203071594238e-05,
+              0.00010488927364349365,
+              0.00010525621473789215,
+              -4.0815211832523346e-07,
+              5.050678737461567e-07
+            ],
+            "adjoint_L1_per_MPa": 82.75718997852006,
+            "adjoint_backward_error": 4.051492277883699e-18,
+            "lambda_radius_at_test_tolerance": 8.2757198591524e-05,
+            "lambda_radius_at_actual_residual": 3.099239085311215e-08,
+            "local_interval_at_test_tolerance": [
+              3.3064192165703292,
+              3.3065847309675127
+            ]
+          }
+        ],
+        "all_native_states_independently_strict": true,
+        "local_peak_above_both_adjacent_intervals": true,
+        "drop_5pct_with_local_uncertainty": true,
+        "seconds": 0.9060000000026776
+      },
+      "input_and_output_hashes": {
+        "1": {
+          "history": "011E95D73F4732E9D469071CB5D53B0557653EE15EED2C7B0125EA87A514FFFF",
+          "task": "215EB6D9AD18B156BDADF5920ED68A58B0AAAA243B1CAC1356CAA7EDD84B882E",
+          "native_packet": "2B1A2741313F86B0C8CE46DD76648A0945DFE1A9792B19EAB1DF2A2BE0522829"
+        },
+        "2": {
+          "history": "011E95D73F4732E9D469071CB5D53B0557653EE15EED2C7B0125EA87A514FFFF",
+          "task": "CC4FB527E32C775BBE5BD577E5943A9A220BF789D6D246ECE6E06099CEE5E2EF",
+          "native_packet": "BAB3D95139697AFFA95793010F0BC33F368F756EEC07C6DEB042DAFCD5322819"
+        },
+        "3": {
+          "history": "023A6D9E89BC64FAE0E75DFE47DF70C59D5862F4204D00572F442CFA10BDE562",
+          "task": "5E4638C8DE673F60AA78D35AE59FA10F69251AAA17D7671B35C8223CC82864BE",
+          "native_packet": "FF20E8D86DC82E1F04B0347C95D65FC6A26D7891BDA3964D89545A2106AEAB72"
+        },
+        "4": {
+          "history": "023A6D9E89BC64FAE0E75DFE47DF70C59D5862F4204D00572F442CFA10BDE562",
+          "task": "42FF1C284F3D91FECD43C4FCCCC90A9B313CC602491CF21E0B9CDA2A41DD0A7D",
+          "native_packet": "99E436EC2E3524A5B8468425D77BA5D361A9A0CEA323FA04E0D64ACD9CA3DA02"
+        },
+        "5": {
+          "history": "023A6D9E89BC64FAE0E75DFE47DF70C59D5862F4204D00572F442CFA10BDE562",
+          "task": "8DD3C6B98AF2BB3914D772D8137A946AB0293C168584C5DDD4F503F7F725AB1C",
+          "native_packet": "32B2ADBC267351BF720E051DD1B961A3545B5D99C1BD8CDFC8C7DAFFC12DE31D"
+        },
+        "6": {
+          "history": "72761F7F43CDE308245B9D76A650AA951F475140C8B00275057F3732E4C37849",
+          "task": "BB98C20679A87093F24126CA0E3E970800E660FA44570C8BBFF13280E54D8BC0",
+          "native_packet": "EA78F8FFF7ECF78411B706F2B0ADB92019B71023F78F5FF3BEA446C91E9349EC"
+        },
+        "7": {
+          "history": "565C7FB57297746F1C04D7623F1FAA0B6A88404E3AEA2D1BBA34C96698BAB14C",
+          "task": "F45FB9D28BF6F9646B54127BADE07A10E2289FE6A2BCE331A9298D0EC3A00B47",
+          "native_packet": "9B8FCB0C9A9BD9F42A9F4CBD8CBB937B9E35FAF97170762CBD0BA73215B589A5"
+        },
+        "8": {
+          "history": "565C7FB57297746F1C04D7623F1FAA0B6A88404E3AEA2D1BBA34C96698BAB14C",
+          "task": "5804D0343D0398FE3C64393C43EBFB2E850D3CB84FFCB237C8FE2CFFF4689238",
+          "native_packet": "B678643D75EA8682C455CD2DC854E095D68A398BE453D430ED2432D96CEDE43C"
+        },
+        "9": {
+          "history": "7C14EB8EE9740CED37E63FF7461EB3AF2C211FB43BBC2F035128785C792C0A07",
+          "task": "A0AFB3B1B2AEB28CA3E7CCA557D6A4BB09E2346D89E6C74E87B13FB7860DAA0E",
+          "native_packet": "82BDDA39C8D027438AC05790941341AB523432EA4E4730652FB1148ADAAB4239"
+        }
+      },
+      "all_predictions_and_material_prefixes_reconstructed": true
+    },
+    {
+      "name": "HalfIncoming",
+      "initial_prefix": 12,
+      "prefix_fields_and_lambdas_sha256": "6e98795cb3f78a624a8a0cf7d62662197d17d22b9349d74a032648d1a7754db3",
+      "incoming_lambda": [
+        3.2780152297065843,
+        3.4449910883430555
+      ],
+      "initial_step_fraction": 0.5,
+      "incoming_RMS_distance": 6.882192592854076e-05,
+      "nominal_RMS_step": 3.441096296427038e-05,
+      "strict_MPa": 1e-06,
+      "diagnostic_abs_rel": [
+        1e-10,
+        1e-10
+      ],
+      "budget_solver_seconds": 120,
+      "source_workbook_sha256": "0BBDE87751F6D3ED7F2362874BAF93BDC707D0FD23A46DDB117948B36572BD2D",
+      "operators_sha256": "838882D12A9B47FC64A78A0C787E078746855C7E7F5347673D5A3DC1A50CF15D",
+      "records": [
+        {
+          "index": 1,
+          "kind": "spatial",
+          "history_length": 12,
+          "seed_lambda": 3.528479017661291,
+          "vba_lambda": 3.5056852386969326,
+          "solved": true,
+          "strict_equilibrium": true,
+          "macro_arc_valid": true,
+          "native_residual_MPa": 9.18119638475268e-13,
+          "resultants_error_MPa": 3.0287739990818738e-15,
+          "coordinate_error": 1.0842021724855044e-19,
+          "iterations": 8,
+          "trial_evaluations": 17,
+          "solver_seconds": 2.21484375,
+          "harness_seconds": 17.60899999999674,
+          "material_utilization": 0.428829941064991,
+          "oriented_advance": 3.4410962964270434e-05,
+          "measured_distance": 3.799216652528148e-05,
+          "projection_advance": 3.4410962964270624e-05,
+          "predicted_increment": 3.4410962964270516e-05,
+          "actual_resultants": [
+            -1752842.6193484664,
+            -175284261.93484652,
+            52585278.58045399,
+            17528426.193484668,
+            350568.52386969357,
+            -280454.81909575424
+          ],
+          "target_resultants": [
+            -1752842.6193484664,
+            -175284261.93484664,
+            52585278.58045399,
+            17528426.193484664,
+            350568.5238696933,
+            -280454.8190957546
+          ],
+          "identity": {
+            "Valid": true,
+            "PID": 68156,
+            "Ticks": 639317049499418016,
+            "Reason": "Primary TEST_EXCEL_PROCESS"
+          },
+          "owner_state": "Absent",
+          "reserve": {
+            "physical_MiB": 13897.09375,
+            "free_commit_GiB": 16.525646209716797
+          },
+          "watchdog_seconds": 80,
+          "packet_sha256": "86EDDF81341A001A2578DFB469954350D6394CFD3F8F256D99F9503307A5D999",
+          "secant_ratio": 0.5,
+          "retry_fraction": 1.0,
+          "RMS_step_requested": 3.441096296427038e-05,
+          "accepted_by_test": true
+        },
+        {
+          "index": 2,
+          "kind": "spatial",
+          "history_length": 13,
+          "seed_lambda": 3.5606582594796596,
+          "vba_lambda": null,
+          "solved": false,
+          "strict_equilibrium": false,
+          "macro_arc_valid": false,
+          "native_residual_MPa": 0.00779883757824337,
+          "resultants_error_MPa": null,
+          "coordinate_error": null,
+          "iterations": 30,
+          "trial_evaluations": 80,
+          "solver_seconds": 12.1484375,
+          "harness_seconds": 27.01600000000326,
+          "material_utilization": null,
+          "oriented_advance": 0.0,
+          "measured_distance": 0.0,
+          "projection_advance": 0.0,
+          "predicted_increment": 3.441096296427041e-05,
+          "actual_resultants": null,
+          "target_resultants": null,
+          "identity": {
+            "Valid": true,
+            "PID": 72712,
+            "Ticks": 639317049670994995,
+            "Reason": "Primary TEST_EXCEL_PROCESS"
+          },
+          "owner_state": "Absent",
+          "reserve": {
+            "physical_MiB": 17088.81640625,
+            "free_commit_GiB": 16.422027587890625
+          },
+          "watchdog_seconds": 80,
+          "packet_sha256": "32D7E84D78522C5C6C7033B184332B17309DE23BDFB2227C7549A671ED24EF06",
+          "secant_ratio": 0.9057383695497321,
+          "retry_fraction": 1.0,
+          "RMS_step_requested": 3.441096296427038e-05,
+          "accepted_by_test": false
+        },
+        {
+          "index": 3,
+          "kind": "spatial",
+          "history_length": 13,
+          "seed_lambda": 3.533171749088296,
+          "vba_lambda": null,
+          "solved": false,
+          "strict_equilibrium": false,
+          "macro_arc_valid": false,
+          "native_residual_MPa": 0.0308195917919981,
+          "resultants_error_MPa": null,
+          "coordinate_error": null,
+          "iterations": 30,
+          "trial_evaluations": 82,
+          "solver_seconds": 11.23046875,
+          "harness_seconds": 28.0,
+          "material_utilization": null,
+          "oriented_advance": 0.0,
+          "measured_distance": 0.0,
+          "projection_advance": 0.0,
+          "predicted_increment": 1.720548148213515e-05,
+          "actual_resultants": null,
+          "target_resultants": null,
+          "identity": {
+            "Valid": true,
+            "PID": 71600,
+            "Ticks": 639317049948034052,
+            "Reason": "Primary TEST_EXCEL_PROCESS"
+          },
+          "owner_state": "Absent",
+          "reserve": {
+            "physical_MiB": 13661.0859375,
+            "free_commit_GiB": 15.894031524658203
+          },
+          "watchdog_seconds": 80,
+          "packet_sha256": "523595CD0B37092C0186D31828903811AB96C35D7028FD73BA3E4727299CC53B",
+          "secant_ratio": 0.45286918477486604,
+          "retry_fraction": 0.5,
+          "RMS_step_requested": 1.720548148213519e-05,
+          "accepted_by_test": false
+        },
+        {
+          "index": 4,
+          "kind": "spatial",
+          "history_length": 13,
+          "seed_lambda": 3.5194284938926144,
+          "vba_lambda": 3.50123351677181,
+          "solved": true,
+          "strict_equilibrium": true,
+          "macro_arc_valid": true,
+          "native_residual_MPa": 3.69896713085793e-13,
+          "resultants_error_MPa": 1.2417634328206383e-14,
+          "coordinate_error": 1.0842021724855044e-19,
+          "iterations": 6,
+          "trial_evaluations": 12,
+          "solver_seconds": 1.87890625,
+          "harness_seconds": 21.843999999997322,
+          "material_utilization": 0.42999034062837027,
+          "oriented_advance": 8.602740741067517e-06,
+          "measured_distance": 1.2248146772984708e-05,
+          "projection_advance": 8.602740741067683e-06,
+          "predicted_increment": 8.602740741067575e-06,
+          "actual_resultants": [
+            -1750616.758385903,
+            -175061675.83859047,
+            52518502.75157717,
+            17506167.583859023,
+            350123.3516771812,
+            -280098.68134174496
+          ],
+          "target_resultants": [
+            -1750616.7583859048,
+            -175061675.8385905,
+            52518502.75157715,
+            17506167.58385905,
+            350123.35167718097,
+            -280098.6813417448
+          ],
+          "identity": {
+            "Valid": true,
+            "PID": 22652,
+            "Ticks": 639317050223608049,
+            "Reason": "Primary TEST_EXCEL_PROCESS"
+          },
+          "owner_state": "Absent",
+          "reserve": {
+            "physical_MiB": 16940.27734375,
+            "free_commit_GiB": 15.810737609863281
+          },
+          "watchdog_seconds": 80,
+          "packet_sha256": "8BA77927B442F31DD003BED1AAF5F6DEDE75A96DE417F98A77812A4C0231030A",
+          "secant_ratio": 0.22643459238743302,
+          "retry_fraction": 0.25,
+          "RMS_step_requested": 8.602740741067595e-06,
+          "accepted_by_test": true
+        },
+        {
+          "index": 5,
+          "kind": "spatial",
+          "history_length": 14,
+          "seed_lambda": 3.4945559338841257,
+          "vba_lambda": null,
+          "solved": false,
+          "strict_equilibrium": false,
+          "macro_arc_valid": false,
+          "native_residual_MPa": 0.00106900639670367,
+          "resultants_error_MPa": null,
+          "coordinate_error": null,
+          "iterations": 30,
+          "trial_evaluations": 107,
+          "solver_seconds": 11.6875,
+          "harness_seconds": 29.469000000011874,
+          "material_utilization": null,
+          "oriented_advance": 0.0,
+          "measured_distance": 0.0,
+          "projection_advance": 0.0,
+          "predicted_increment": 1.8372220159477054e-05,
+          "actual_resultants": null,
+          "target_resultants": null,
+          "identity": {
+            "Valid": true,
+            "PID": 72872,
+            "Ticks": 639317050441882272,
+            "Reason": "Primary TEST_EXCEL_PROCESS"
+          },
+          "owner_state": "Absent",
+          "reserve": {
+            "physical_MiB": 16951.859375,
+            "free_commit_GiB": 15.810802459716797
+          },
+          "watchdog_seconds": 80,
+          "packet_sha256": "3B23CAB40D644ABF005BDA32E8168C563515867AE085CCBF9DA00BF0B572C6B1",
+          "secant_ratio": 1.5,
+          "retry_fraction": 1.0,
+          "RMS_step_requested": 1.8372220159477068e-05,
+          "accepted_by_test": false
+        },
+        {
+          "index": 6,
+          "kind": "spatial",
+          "history_length": 14,
+          "seed_lambda": 3.497894725327968,
+          "vba_lambda": 3.4951787161740917,
+          "solved": true,
+          "strict_equilibrium": true,
+          "macro_arc_valid": true,
+          "native_residual_MPa": 7.84403137062129e-11,
+          "resultants_error_MPa": 6.845220923423769e-13,
+          "coordinate_error": 2.710505431213761e-20,
+          "iterations": 7,
+          "trial_evaluations": 14,
+          "solver_seconds": 1.609375,
+          "harness_seconds": 16.781000000002678,
+          "material_utilization": 0.4303930245891638,
+          "oriented_advance": 9.18611007973858e-06,
+          "measured_distance": 9.247810643300717e-06,
+          "projection_advance": 9.186110079738568e-06,
+          "predicted_increment": 9.18611007973854e-06,
+          "actual_resultants": [
+            -1747589.3580871485,
+            -174758935.80868846,
+            52427680.74259888,
+            17475893.580855206,
+            349517.8716173341,
+            -279614.2972939696
+          ],
+          "target_resultants": [
+            -1747589.3580870458,
+            -174758935.80870458,
+            52427680.74261138,
+            17475893.580870457,
+            349517.87161740917,
+            -279614.29729392735
+          ],
+          "identity": {
+            "Valid": true,
+            "PID": 35576,
+            "Ticks": 639317050736988101,
+            "Reason": "Primary TEST_EXCEL_PROCESS"
+          },
+          "owner_state": "Absent",
+          "reserve": {
+            "physical_MiB": 16881.09375,
+            "free_commit_GiB": 15.875843048095703
+          },
+          "watchdog_seconds": 80,
+          "packet_sha256": "21121A86DEC09443E8791CD0BB3AEFBB40E4F33F251FF97837FDD99CC267AC66",
+          "secant_ratio": 0.75,
+          "retry_fraction": 0.5,
+          "RMS_step_requested": 9.186110079738534e-06,
+          "accepted_by_test": true
+        },
+        {
+          "index": 7,
+          "kind": "spatial",
+          "history_length": 15,
+          "seed_lambda": 3.4860965152775147,
+          "vba_lambda": 3.499437912095049,
+          "solved": true,
+          "strict_equilibrium": true,
+          "macro_arc_valid": true,
+          "native_residual_MPa": 9.08638661106428e-10,
+          "resultants_error_MPa": 9.086386611064277e-10,
+          "coordinate_error": 2.710505431213761e-20,
+          "iterations": 8,
+          "trial_evaluations": 21,
+          "solver_seconds": 1.890625,
+          "harness_seconds": 17.51600000000326,
+          "material_utilization": 0.433008612547127,
+          "oriented_advance": 1.3871715964951042e-05,
+          "measured_distance": 1.5759395432359003e-05,
+          "projection_advance": 1.3871715964951012e-05,
+          "predicted_increment": 1.3871715964951039e-05,
+          "actual_resultants": [
+            -1749718.955911229,
+            -174971895.59858602,
+            52491568.67395764,
+            17497189.55985581,
+            349943.79118152015,
+            -279955.03293552104
+          ],
+          "target_resultants": [
+            -1749718.9560475247,
+            -174971895.60475245,
+            52491568.681425735,
+            17497189.560475245,
+            349943.79120950494,
+            -279955.03296760394
+          ],
+          "identity": {
+            "Valid": true,
+            "PID": 16864,
+            "Ticks": 639317050906530762,
+            "Reason": "Primary TEST_EXCEL_PROCESS"
+          },
+          "owner_state": "Absent",
+          "reserve": {
+            "physical_MiB": 17054.5859375,
+            "free_commit_GiB": 15.986202239990234
+          },
+          "watchdog_seconds": 79,
+          "packet_sha256": "405487C079479A144BA21A97A3D126AB6B17886E7EE3BF1CF865534BD6CF555F",
+          "secant_ratio": 1.5,
+          "retry_fraction": 1.0,
+          "RMS_step_requested": 1.3871715964951066e-05,
+          "accepted_by_test": true
+        },
+        {
+          "index": 8,
+          "kind": "spatial",
+          "history_length": 16,
+          "seed_lambda": 3.505826705976485,
+          "vba_lambda": null,
+          "solved": false,
+          "strict_equilibrium": false,
+          "macro_arc_valid": false,
+          "native_residual_MPa": 0.008292312364264,
+          "resultants_error_MPa": null,
+          "coordinate_error": null,
+          "iterations": 30,
+          "trial_evaluations": 73,
+          "solver_seconds": 11.4765625,
+          "harness_seconds": 27.796999999991385,
+          "material_utilization": null,
+          "oriented_advance": 0.0,
+          "measured_distance": 0.0,
+          "projection_advance": 0.0,
+          "predicted_increment": 2.363909314853852e-05,
+          "actual_resultants": null,
+          "target_resultants": null,
+          "identity": {
+            "Valid": true,
+            "PID": 63320,
+            "Ticks": 639317051086875902,
+            "Reason": "Primary TEST_EXCEL_PROCESS"
+          },
+          "owner_state": "Absent",
+          "reserve": {
+            "physical_MiB": 17023.265625,
+            "free_commit_GiB": 16.137619018554688
+          },
+          "watchdog_seconds": 77,
+          "packet_sha256": "69C3758763CB075404591591CB2513365BF9AAC1A0FA0DC9CA4CC97261E9AA4B",
+          "secant_ratio": 1.5,
+          "retry_fraction": 1.0,
+          "RMS_step_requested": 2.3639093148538513e-05,
+          "accepted_by_test": false
+        },
+        {
+          "index": 9,
+          "kind": "spatial",
+          "history_length": 16,
+          "seed_lambda": 3.5026323090357674,
+          "vba_lambda": null,
+          "solved": false,
+          "strict_equilibrium": false,
+          "macro_arc_valid": false,
+          "native_residual_MPa": 0.00026482529419837,
+          "resultants_error_MPa": null,
+          "coordinate_error": null,
+          "iterations": 30,
+          "trial_evaluations": 94,
+          "solver_seconds": 11.2734375,
+          "harness_seconds": 27.89100000000326,
+          "material_utilization": null,
+          "oriented_advance": 0.0,
+          "measured_distance": 0.0,
+          "projection_advance": 0.0,
+          "predicted_increment": 1.1819546574269233e-05,
+          "actual_resultants": null,
+          "target_resultants": null,
+          "identity": {
+            "Valid": true,
+            "PID": 68780,
+            "Ticks": 639317051359140826,
+            "Reason": "Primary TEST_EXCEL_PROCESS"
+          },
+          "owner_state": "Absent",
+          "reserve": {
+            "physical_MiB": 16895.8359375,
+            "free_commit_GiB": 15.977054595947266
+          },
+          "watchdog_seconds": 65,
+          "packet_sha256": "ACF6FC9B369E17B5A921B4FF07D5AB571A4AC4A4D507F5E11229DF7FF123E57C",
+          "secant_ratio": 0.75,
+          "retry_fraction": 0.5,
+          "RMS_step_requested": 1.1819546574269256e-05,
+          "accepted_by_test": false
+        },
+        {
+          "index": 10,
+          "kind": "spatial",
+          "history_length": 16,
+          "seed_lambda": 3.5010351105654083,
+          "vba_lambda": 3.472935738691798,
+          "solved": true,
+          "strict_equilibrium": true,
+          "macro_arc_valid": true,
+          "native_residual_MPa": 2.30267588525492e-10,
+          "resultants_error_MPa": 5.162631471951803e-12,
+          "coordinate_error": 1.0842021724855044e-19,
+          "iterations": 7,
+          "trial_evaluations": 16,
+          "solver_seconds": 2.06640625,
+          "harness_seconds": 18.531000000002678,
+          "material_utilization": 0.433008612547127,
+          "oriented_advance": 5.909773287134632e-06,
+          "measured_distance": 8.195636542659542e-06,
+          "projection_advance": 5.909773287134535e-06,
+          "predicted_increment": 5.9097732871346434e-06,
+          "actual_resultants": [
+            -1736467.8693466734,
+            -173646786.93450087,
+            52094036.08028869,
+            17364678.693425726,
+            347293.5738685378,
+            -277834.8590946711
+          ],
+          "target_resultants": [
+            -1736467.869345899,
+            -173646786.9345899,
+            52094036.08037697,
+            17364678.69345899,
+            347293.5738691798,
+            -277834.85909534385
+          ],
+          "identity": {
+            "Valid": true,
+            "PID": 70316,
+            "Ticks": 639317051637327272,
+            "Reason": "Primary TEST_EXCEL_PROCESS"
+          },
+          "owner_state": "Absent",
+          "reserve": {
+            "physical_MiB": 16970.0859375,
+            "free_commit_GiB": 16.028331756591797
+          },
+          "watchdog_seconds": 54,
+          "packet_sha256": "59DBD6FBE53240BF4AE1184C5B210E2B1533E9EF8BEDE784532A2CB599F7DA34",
+          "secant_ratio": 0.375,
+          "retry_fraction": 0.25,
+          "RMS_step_requested": 5.909773287134628e-06,
+          "accepted_by_test": true
+        },
+        {
+          "index": 11,
+          "kind": "spatial",
+          "history_length": 17,
+          "seed_lambda": 3.4331824785869216,
+          "vba_lambda": 3.462948462567924,
+          "solved": true,
+          "strict_equilibrium": true,
+          "macro_arc_valid": true,
+          "native_residual_MPa": 8.19153874816662e-10,
+          "resultants_error_MPa": 2.4506395372251676e-10,
+          "coordinate_error": 0.0,
+          "iterations": 7,
+          "trial_evaluations": 17,
+          "solver_seconds": 1.97265625,
+          "harness_seconds": 16.514999999999418,
+          "material_utilization": 0.433008612547127,
+          "oriented_advance": 1.2293454813989226e-05,
+          "measured_distance": 1.4823732361042941e-05,
+          "projection_advance": 1.2293454813989258e-05,
+          "predicted_increment": 1.2293454813989258e-05,
+          "actual_resultants": [
+            -1731474.2313057142,
+            -173147423.12594333,
+            51944226.93631669,
+            17314742.30825976,
+            346294.8462200328,
+            -277035.87700662075
+          ],
+          "target_resultants": [
+            -1731474.231283962,
+            -173147423.12839618,
+            51944226.93851886,
+            17314742.31283962,
+            346294.84625679237,
+            -277035.8770054339
+          ],
+          "identity": {
+            "Valid": true,
+            "PID": 73836,
+            "Ticks": 639317051822889195,
+            "Reason": "Primary TEST_EXCEL_PROCESS"
+          },
+          "owner_state": "Absent",
+          "reserve": {
+            "physical_MiB": 17184.00390625,
+            "free_commit_GiB": 16.234066009521484
+          },
+          "watchdog_seconds": 52,
+          "packet_sha256": "1E1D24F39794D5E0A10BCE58188838335E4E875F5297EC87143AD0BF263C881C",
+          "secant_ratio": 1.5,
+          "retry_fraction": 1.0,
+          "RMS_step_requested": 1.229345481398931e-05,
+          "accepted_by_test": true
+        },
+        {
+          "index": 12,
+          "kind": "spatial",
+          "history_length": 18,
+          "seed_lambda": 3.4479675483821124,
+          "vba_lambda": 3.413478783302394,
+          "solved": true,
+          "strict_equilibrium": true,
+          "macro_arc_valid": true,
+          "native_residual_MPa": 4.49378162719477e-11,
+          "resultants_error_MPa": 1.4317144329349203e-11,
+          "coordinate_error": 1.3552527156068805e-20,
+          "iterations": 4,
+          "trial_evaluations": 8,
+          "solver_seconds": 1.28125,
+          "harness_seconds": 16.436999999990803,
+          "material_utilization": 0.433008612547127,
+          "oriented_advance": 2.2235598541564432e-05,
+          "measured_distance": 2.3312997354395004e-05,
+          "projection_advance": 2.2235598541564436e-05,
+          "predicted_increment": 2.2235598541564422e-05,
+          "actual_resultants": [
+            -1706739.3916502364,
+            -170673939.16533443,
+            51202181.74965027,
+            17067393.91603612,
+            341347.8783280918,
+            -273078.30266467755
+          ],
+          "target_resultants": [
+            -1706739.391651197,
+            -170673939.1651197,
+            51202181.74953591,
+            17067393.91651197,
+            341347.8783302394,
+            -273078.3026641915
+          ],
+          "identity": {
+            "Valid": true,
+            "PID": 61992,
+            "Ticks": 639317051990644278,
+            "Reason": "Primary TEST_EXCEL_PROCESS"
+          },
+          "owner_state": "Absent",
+          "reserve": {
+            "physical_MiB": 17157.44921875,
+            "free_commit_GiB": 16.200435638427734
+          },
+          "watchdog_seconds": 50,
+          "packet_sha256": "22F74DBCFC98547FBE78BAB218FDBA8684FDD5E0CEF55C43E15CA2CD662CB098",
+          "secant_ratio": 1.5,
+          "retry_fraction": 1.0,
+          "RMS_step_requested": 2.2235598541564415e-05,
+          "accepted_by_test": true
+        },
+        {
+          "index": 13,
+          "kind": "spatial",
+          "history_length": 19,
+          "seed_lambda": 3.340459459567106,
+          "vba_lambda": 3.2978894229712123,
+          "solved": true,
+          "strict_equilibrium": true,
+          "macro_arc_valid": true,
+          "native_residual_MPa": 1.59871309983808e-11,
+          "resultants_error_MPa": 1.6286503523588183e-12,
+          "coordinate_error": 3.7269449679189215e-20,
+          "iterations": 14,
+          "trial_evaluations": 55,
+          "solver_seconds": 5.01953125,
+          "harness_seconds": 23.39100000000326,
+          "material_utilization": 0.433008612547127,
+          "oriented_advance": 3.441096296427036e-05,
+          "measured_distance": 3.5623872840209744e-05,
+          "projection_advance": 3.4410962964270434e-05,
+          "predicted_increment": 3.4410962964270394e-05,
+          "actual_resultants": [
+            -1648944.7114856548,
+            -164894471.14855802,
+            49468341.344567366,
+            16489447.114798801,
+            329788.9422968769,
+            -263831.15383759805
+          ],
+          "target_resultants": [
+            -1648944.7114856062,
+            -164894471.1485606,
+            49468341.344568186,
+            16489447.114856062,
+            329788.9422971212,
+            -263831.153837697
+          ],
+          "identity": {
+            "Valid": true,
+            "PID": 13736,
+            "Ticks": 639317052175414588,
+            "Reason": "Primary TEST_EXCEL_PROCESS"
+          },
+          "owner_state": "Absent",
+          "reserve": {
+            "physical_MiB": 16690.47265625,
+            "free_commit_GiB": 15.290771484375
+          },
+          "watchdog_seconds": 49,
+          "packet_sha256": "2B347C05A6C9D2159A122363AF9532393F60A1F27327F2200DBE24A4E7084955",
+          "secant_ratio": 1.4760419881308473,
+          "retry_fraction": 1.0,
+          "RMS_step_requested": 3.441096296427038e-05,
+          "accepted_by_test": true
+        }
+      ],
+      "states": [
+        {
+          "index": 0,
+          "lambda_value": 3.4449910883430555,
+          "source": "prefix12",
+          "target_resultants": [
+            -1722495.5441715277,
+            -172249554.41715276,
+            51674866.32514583,
+            17224955.441715278,
+            344499.10883430555,
+            -275599.2870674444
+          ]
+        },
+        {
+          "index": 1,
+          "lambda_value": 3.5056852386969326,
+          "actual_resultants": [
+            -1752842.6193484664,
+            -175284261.93484652,
+            52585278.58045399,
+            17528426.193484668,
+            350568.52386969357,
+            -280454.81909575424
+          ],
+          "target_resultants": [
+            -1752842.6193484664,
+            -175284261.93484664,
+            52585278.58045399,
+            17528426.193484664,
+            350568.5238696933,
+            -280454.8190957546
+          ],
+          "material_use": 0.428829941064991
+        },
+        {
+          "index": 4,
+          "lambda_value": 3.50123351677181,
+          "actual_resultants": [
+            -1750616.758385903,
+            -175061675.83859047,
+            52518502.75157717,
+            17506167.583859023,
+            350123.3516771812,
+            -280098.68134174496
+          ],
+          "target_resultants": [
+            -1750616.7583859048,
+            -175061675.8385905,
+            52518502.75157715,
+            17506167.58385905,
+            350123.35167718097,
+            -280098.6813417448
+          ],
+          "material_use": 0.42999034062837027
+        },
+        {
+          "index": 6,
+          "lambda_value": 3.4951787161740917,
+          "actual_resultants": [
+            -1747589.3580871485,
+            -174758935.80868846,
+            52427680.74259888,
+            17475893.580855206,
+            349517.8716173341,
+            -279614.2972939696
+          ],
+          "target_resultants": [
+            -1747589.3580870458,
+            -174758935.80870458,
+            52427680.74261138,
+            17475893.580870457,
+            349517.87161740917,
+            -279614.29729392735
+          ],
+          "material_use": 0.4303930245891638
+        },
+        {
+          "index": 7,
+          "lambda_value": 3.499437912095049,
+          "actual_resultants": [
+            -1749718.955911229,
+            -174971895.59858602,
+            52491568.67395764,
+            17497189.55985581,
+            349943.79118152015,
+            -279955.03293552104
+          ],
+          "target_resultants": [
+            -1749718.9560475247,
+            -174971895.60475245,
+            52491568.681425735,
+            17497189.560475245,
+            349943.79120950494,
+            -279955.03296760394
+          ],
+          "material_use": 0.433008612547127
+        },
+        {
+          "index": 10,
+          "lambda_value": 3.472935738691798,
+          "actual_resultants": [
+            -1736467.8693466734,
+            -173646786.93450087,
+            52094036.08028869,
+            17364678.693425726,
+            347293.5738685378,
+            -277834.8590946711
+          ],
+          "target_resultants": [
+            -1736467.869345899,
+            -173646786.9345899,
+            52094036.08037697,
+            17364678.69345899,
+            347293.5738691798,
+            -277834.85909534385
+          ],
+          "material_use": 0.433008612547127
+        },
+        {
+          "index": 11,
+          "lambda_value": 3.462948462567924,
+          "actual_resultants": [
+            -1731474.2313057142,
+            -173147423.12594333,
+            51944226.93631669,
+            17314742.30825976,
+            346294.8462200328,
+            -277035.87700662075
+          ],
+          "target_resultants": [
+            -1731474.231283962,
+            -173147423.12839618,
+            51944226.93851886,
+            17314742.31283962,
+            346294.84625679237,
+            -277035.8770054339
+          ],
+          "material_use": 0.433008612547127
+        },
+        {
+          "index": 12,
+          "lambda_value": 3.413478783302394,
+          "actual_resultants": [
+            -1706739.3916502364,
+            -170673939.16533443,
+            51202181.74965027,
+            17067393.91603612,
+            341347.8783280918,
+            -273078.30266467755
+          ],
+          "target_resultants": [
+            -1706739.391651197,
+            -170673939.1651197,
+            51202181.74953591,
+            17067393.91651197,
+            341347.8783302394,
+            -273078.3026641915
+          ],
+          "material_use": 0.433008612547127
+        },
+        {
+          "index": 13,
+          "lambda_value": 3.2978894229712123,
+          "actual_resultants": [
+            -1648944.7114856548,
+            -164894471.14855802,
+            49468341.344567366,
+            16489447.114798801,
+            329788.9422968769,
+            -263831.15383759805
+          ],
+          "target_resultants": [
+            -1648944.7114856062,
+            -164894471.1485606,
+            49468341.344568186,
+            16489447.114856062,
+            329788.9422971212,
+            -263831.153837697
+          ],
+          "material_use": 0.433008612547127
+        }
+      ],
+      "drop_fraction": 0.05,
+      "cold_public_search": false,
+      "physical_limit_confirmed": false,
+      "source_after_field12_used": false,
+      "solver_seconds": 75.75,
+      "wall_seconds": 289.6560000000027,
+      "first_maximum": {
+        "left": {
+          "index": 0,
+          "lambda_value": 3.4449910883430555,
+          "source": "prefix12",
+          "target_resultants": [
+            -1722495.5441715277,
+            -172249554.41715276,
+            51674866.32514583,
+            17224955.441715278,
+            344499.10883430555,
+            -275599.2870674444
+          ]
+        },
+        "top": {
+          "index": 1,
+          "lambda_value": 3.5056852386969326,
+          "actual_resultants": [
+            -1752842.6193484664,
+            -175284261.93484652,
+            52585278.58045399,
+            17528426.193484668,
+            350568.52386969357,
+            -280454.81909575424
+          ],
+          "target_resultants": [
+            -1752842.6193484664,
+            -175284261.93484664,
+            52585278.58045399,
+            17528426.193484664,
+            350568.5238696933,
+            -280454.8190957546
+          ],
+          "material_use": 0.428829941064991
+        },
+        "right": {
+          "index": 4,
+          "lambda_value": 3.50123351677181,
+          "actual_resultants": [
+            -1750616.758385903,
+            -175061675.83859047,
+            52518502.75157717,
+            17506167.583859023,
+            350123.3516771812,
+            -280098.68134174496
+          ],
+          "target_resultants": [
+            -1750616.7583859048,
+            -175061675.8385905,
+            52518502.75157715,
+            17506167.58385905,
+            350123.35167718097,
+            -280098.6813417448
+          ],
+          "material_use": 0.42999034062837027
+        }
+      },
+      "drop": {
+        "first_endpoint": {
+          "index": 13,
+          "lambda_value": 3.2978894229712123,
+          "actual_resultants": [
+            -1648944.7114856548,
+            -164894471.14855802,
+            49468341.344567366,
+            16489447.114798801,
+            329788.9422968769,
+            -263831.15383759805
+          ],
+          "target_resultants": [
+            -1648944.7114856062,
+            -164894471.1485606,
+            49468341.344568186,
+            16489447.114856062,
+            329788.9422971212,
+            -263831.153837697
+          ],
+          "material_use": 0.433008612547127
+        },
+        "actual_fraction": 0.059273951189912966
+      },
+      "status": "observed_first_maximum_and_drop",
+      "private_source_unchanged": true,
+      "independent": {
+        "name": "HalfIncoming",
+        "strict_tolerance_MPa": 1e-06,
+        "source_native_sha256": "838882D12A9B47FC64A78A0C787E078746855C7E7F5347673D5A3DC1A50CF15D",
+        "method": "Для каждой исходной VBA-точки независимо восстановлен принятый путь. Нативная касательная ASDConcrete3D и билинейная сталь образуют 61 уравнение, включая проекцию. Jᵀz=eλ, радиус первого порядка ||z||₁·1e−6+2e−12·(1+|λ|). Радиус не охватывает погрешность дискретизации пути.",
+        "initial_prefix": 12,
+        "initial_field12": {
+          "lambda_value": 3.4449910883430555,
+          "fixed_load_errors_MPa": [
+            0.009443454503267557,
+            6.098637220230962e-16,
+            0.00010817941590988393
+          ],
+          "actual_resultants_N_Nmm": [
+            -1722511.7710839142,
+            -172247415.08465564,
+            51673460.410955675,
+            17223501.951738063,
+            344494.4198279053,
+            -275609.7670160141
+          ],
+          "attained_coordinate": 0.00028868285894605763,
+          "original_requested_coordinate_archived": false,
+          "saved_shear_projection_matches_pre12_reconstruction": true,
+          "original_abs_rel": [
+            0.0001,
+            0.001
+          ],
+          "equilibrium_tolerance_MPa": 0.01158330362781019,
+          "adjoint_L1_per_MPa": 14.063275683705344,
+          "lambda_radius_excluding_unrecorded_control_residual": 0.13280590409487034,
+          "lambda_radius_at_full_cold_tolerance": 0.16289919225484892,
+          "local_interval_at_cold_tolerance": [
+            3.2820918960882066,
+            3.6078902805979043
+          ]
+        },
+        "results": [
+          {
+            "index": -1,
+            "committed_into_main_path": false,
+            "lambda_value": 3.4726970826707464,
+            "scaled_errors_MPa": [
+              5.269895630988231e-10,
+              4.0657581468206416e-16,
+              3.136073549588523e-11,
+              3.2526065174565133e-15
+            ],
+            "independently_strict": true,
+            "actual_minus_VBA_N_Nmm": [
+              -3.888271749019623e-08,
+              6.264448165893555e-05,
+              -5.839020013809204e-05,
+              0.00026436150074005127,
+              -3.5029370337724686e-07,
+              4.922039806842804e-07
+            ],
+            "adjoint_L1_per_MPa": 17.158030085601727,
+            "adjoint_backward_error": 6.3488246748430024e-18,
+            "lambda_radius_at_test_tolerance": 1.715803903099589e-05,
+            "lambda_radius_at_actual_residual": 9.051048172613057e-09,
+            "local_interval_at_test_tolerance": [
+              3.4726799246317155,
+              3.4727142407097773
+            ]
+          },
+          {
+            "index": 1,
+            "committed_into_main_path": true,
+            "lambda_value": 3.5056852386969326,
+            "scaled_errors_MPa": [
+              1.3066182966321727e-10,
+              2.0328790734103208e-16,
+              3.5323076764292354e-12,
+              3.2526065174565133e-15
+            ],
+            "independently_strict": true,
+            "actual_minus_VBA_N_Nmm": [
+              1.9418075680732727e-07,
+              2.2709369659423828e-05,
+              -3.8743019104003906e-07,
+              0.00013902410864830017,
+              -3.4319236874580383e-07,
+              -4.10713255405426e-07
+            ],
+            "adjoint_L1_per_MPa": 16.420490113317832,
+            "adjoint_backward_error": 8.321155523197439e-18,
+            "lambda_radius_at_test_tolerance": 1.642049912468831e-05,
+            "lambda_radius_at_actual_residual": 2.1545426526502717e-09,
+            "local_interval_at_test_tolerance": [
+              3.5056688181978077,
+              3.5057016591960575
+            ]
+          },
+          {
+            "index": 4,
+            "committed_into_main_path": true,
+            "lambda_value": 3.50123351677181,
+            "scaled_errors_MPa": [
+              1.0905561122123014e-10,
+              2.0328790734103208e-16,
+              2.620457404330649e-12,
+              0.0
+            ],
+            "independently_strict": true,
+            "actual_minus_VBA_N_Nmm": [
+              1.1525116860866547e-07,
+              1.71661376953125e-05,
+              1.977384090423584e-05,
+              0.00010316446423530579,
+              -2.234010025858879e-07,
+              -2.5657936930656433e-07
+            ],
+            "adjoint_L1_per_MPa": 19.506651763502788,
+            "adjoint_backward_error": 8.343012497389476e-18,
+            "lambda_radius_at_test_tolerance": 1.950666076596982e-05,
+            "lambda_radius_at_actual_residual": 2.136312297982027e-09,
+            "local_interval_at_test_tolerance": [
+              3.501214010111044,
+              3.5012530234325756
+            ]
+          },
+          {
+            "index": 6,
+            "committed_into_main_path": true,
+            "lambda_value": 3.4951787161740917,
+            "scaled_errors_MPa": [
+              2.8623068574606253e-10,
+              4.0657581468206416e-16,
+              1.6414560377597819e-12,
+              8.131516293641283e-16
+            ],
+            "independently_strict": true,
+            "actual_minus_VBA_N_Nmm": [
+              5.2619725465774536e-08,
+              1.531839370727539e-05,
+              3.749877214431763e-05,
+              7.653981447219849e-05,
+              -1.7113052308559418e-07,
+              -3.550667315721512e-09
+            ],
+            "adjoint_L1_per_MPa": 135.97286915811117,
+            "adjoint_backward_error": 1.1527847699121366e-17,
+            "lambda_radius_at_test_tolerance": 0.0001359728781484686,
+            "lambda_radius_at_actual_residual": 3.892859793941814e-08,
+            "local_interval_at_test_tolerance": [
+              3.495042743295943,
+              3.49531468905224
+            ]
+          },
+          {
+            "index": 7,
+            "committed_into_main_path": true,
+            "lambda_value": 3.499437912095049,
+            "scaled_errors_MPa": [
+              9.799377937791745e-10,
+              3.049318610115481e-16,
+              9.086277956763909e-10,
+              1.6263032587282567e-15
+            ],
+            "independently_strict": true,
+            "actual_minus_VBA_N_Nmm": [
+              -1.6298145055770874e-09,
+              1.1473894119262695e-05,
+              4.5008957386016846e-05,
+              6.194040179252625e-05,
+              1.1478550732135773e-07,
+              4.307948984205723e-07
+            ],
+            "adjoint_L1_per_MPa": 26.674946583298972,
+            "adjoint_backward_error": 3.521302809717758e-18,
+            "lambda_radius_at_test_tolerance": 2.6674955582174792e-05,
+            "lambda_radius_at_actual_residual": 2.6148787179839514e-08,
+            "local_interval_at_test_tolerance": [
+              3.499411237139467,
+              3.4994645870506313
+            ]
+          },
+          {
+            "index": 10,
+            "committed_into_main_path": true,
+            "lambda_value": 3.472935738691798,
+            "scaled_errors_MPa": [
+              4.929588017085415e-10,
+              6.098637220230962e-16,
+              6.744327644507094e-12,
+              3.2526065174565133e-15
+            ],
+            "independently_strict": true,
+            "actual_minus_VBA_N_Nmm": [
+              -2.0978040993213654e-07,
+              2.2649765014648438e-06,
+              6.993114948272705e-05,
+              -2.5469809770584106e-05,
+              -1.1222437024116516e-07,
+              3.3888500183820724e-07
+            ],
+            "adjoint_L1_per_MPa": 95.26633555592565,
+            "adjoint_backward_error": 4.77116019099887e-18,
+            "lambda_radius_at_test_tolerance": 9.526634450179713e-05,
+            "lambda_radius_at_actual_residual": 4.697132449029031e-08,
+            "local_interval_at_test_tolerance": [
+              3.472840472347296,
+              3.4730310050363
+            ]
+          },
+          {
+            "index": 11,
+            "committed_into_main_path": true,
+            "lambda_value": 3.462948462567924,
+            "scaled_errors_MPa": [
+              8.085645208932846e-10,
+              4.0657581468206416e-16,
+              2.475777485718331e-10,
+              8.131516293641283e-16
+            ],
+            "independently_strict": true,
+            "actual_minus_VBA_N_Nmm": [
+              -5.704350769519806e-07,
+              1.1295080184936523e-05,
+              9.193271398544312e-05,
+              -9.539350867271423e-05,
+              -3.7706922739744186e-07,
+              5.738693289458752e-07
+            ],
+            "adjoint_L1_per_MPa": 73.887964153704,
+            "adjoint_backward_error": 1.1296992790903799e-18,
+            "lambda_radius_at_test_tolerance": 7.388797307960092e-05,
+            "lambda_radius_at_actual_residual": 5.9752112232645e-08,
+            "local_interval_at_test_tolerance": [
+              3.4628745745948444,
+              3.4630223505410034
+            ]
+          },
+          {
+            "index": 12,
+            "committed_into_main_path": true,
+            "lambda_value": 3.413478783302394,
+            "scaled_errors_MPa": [
+              2.1016791573128663e-10,
+              1.0164395367051604e-15,
+              1.5480521445473044e-11,
+              8.131516293641283e-16
+            ],
+            "independently_strict": true,
+            "actual_minus_VBA_N_Nmm": [
+              -6.76838681101799e-07,
+              1.9878149032592773e-05,
+              8.471310138702393e-05,
+              8.270889520645142e-05,
+              -1.745065674185753e-07,
+              1.644075382500887e-06
+            ],
+            "adjoint_L1_per_MPa": 93.11367004910774,
+            "adjoint_backward_error": 2.722514574351556e-18,
+            "lambda_radius_at_test_tolerance": 9.311367887606531e-05,
+            "lambda_radius_at_actual_residual": 1.9578332917878308e-08,
+            "local_interval_at_test_tolerance": [
+              3.413385669623518,
+              3.4135718969812703
+            ]
+          },
+          {
+            "index": 13,
+            "committed_into_main_path": true,
+            "lambda_value": 3.2978894229712123,
+            "scaled_errors_MPa": [
+              5.684954383329902e-10,
+              3.5575383784680614e-16,
+              8.735805749893193e-12,
+              4.0657581468206416e-16
+            ],
+            "independently_strict": true,
+            "actual_minus_VBA_N_Nmm": [
+              -5.683396011590958e-07,
+              -3.534555435180664e-05,
+              0.00014634430408477783,
+              0.00010666437447071075,
+              -7.165363058447838e-07,
+              1.2114178389310837e-06
+            ],
+            "adjoint_L1_per_MPa": 95.13445364811594,
+            "adjoint_backward_error": 5.3100588555020045e-18,
+            "lambda_radius_at_test_tolerance": 9.513446224389477e-05,
+            "lambda_radius_at_actual_residual": 5.409209870610115e-08,
+            "local_interval_at_test_tolerance": [
+              3.2977942885089684,
+              3.2979845574334563
+            ]
+          }
+        ],
+        "all_native_states_independently_strict": true,
+        "local_peak_above_both_adjacent_intervals": null,
+        "peak_above_uncommitted_left_and_committed_right_intervals": true,
+        "input12_cold_tolerance_interval_overlaps_peak": true,
+        "drop_5pct_with_local_uncertainty": true,
+        "seconds": 0.8899999999994179
+      },
+      "input_and_output_hashes": {
+        "1": {
+          "history": "011E95D73F4732E9D469071CB5D53B0557653EE15EED2C7B0125EA87A514FFFF",
+          "task": "E077C702AE296BD3FA3D112F05E044F9BBC7A791BB731E187444EE6C4FAA6B76",
+          "native_packet": "86EDDF81341A001A2578DFB469954350D6394CFD3F8F256D99F9503307A5D999"
+        },
+        "2": {
+          "history": "023A6D9E89BC64FAE0E75DFE47DF70C59D5862F4204D00572F442CFA10BDE562",
+          "task": "3A0F4095E74CEE1086D3BE570FC907D5AC130D049CE8D4CB10AD96208D284B15",
+          "native_packet": "32D7E84D78522C5C6C7033B184332B17309DE23BDFB2227C7549A671ED24EF06"
+        },
+        "3": {
+          "history": "023A6D9E89BC64FAE0E75DFE47DF70C59D5862F4204D00572F442CFA10BDE562",
+          "task": "3091E4574081F2A0B675B2D93EF5D9B01B78D36351785AE00EAE1C87B226AAC4",
+          "native_packet": "523595CD0B37092C0186D31828903811AB96C35D7028FD73BA3E4727299CC53B"
+        },
+        "4": {
+          "history": "023A6D9E89BC64FAE0E75DFE47DF70C59D5862F4204D00572F442CFA10BDE562",
+          "task": "F483A90D1FA39056AFEBD54AFE6DFA359704BB064666008366547E335DECA43F",
+          "native_packet": "8BA77927B442F31DD003BED1AAF5F6DEDE75A96DE417F98A77812A4C0231030A"
+        },
+        "5": {
+          "history": "D8A2E2D8983A6074858E9E67231AA7F41335671245116F714C7C1ECD3AA757C6",
+          "task": "26FEE4BDBC838BB3CF41C1F1E7A567631A16D0C8645900A437CD7EA9108A36BB",
+          "native_packet": "3B23CAB40D644ABF005BDA32E8168C563515867AE085CCBF9DA00BF0B572C6B1"
+        },
+        "6": {
+          "history": "D8A2E2D8983A6074858E9E67231AA7F41335671245116F714C7C1ECD3AA757C6",
+          "task": "EE987CCB7C36423706648237C749CCE8411E6D031922327216728E81034A3149",
+          "native_packet": "21121A86DEC09443E8791CD0BB3AEFBB40E4F33F251FF97837FDD99CC267AC66"
+        },
+        "7": {
+          "history": "2BAA0BC17E4CD64AC147F5EB688FAD3CB050F97606B4586D827A2A1E27F697BE",
+          "task": "231A85EF1A229B2AF2D7092826E83B2C99D81BE785AE459EA691BBB30846AA32",
+          "native_packet": "405487C079479A144BA21A97A3D126AB6B17886E7EE3BF1CF865534BD6CF555F"
+        },
+        "8": {
+          "history": "D673D4D4F5706FC21D23A2EB29E95A61D70374C4CD8112AE386D3543160310B2",
+          "task": "09E33F11D4CB800899CE30D92279E5BEB51C0A7091A4678975ED00926A132F71",
+          "native_packet": "69C3758763CB075404591591CB2513365BF9AAC1A0FA0DC9CA4CC97261E9AA4B"
+        },
+        "9": {
+          "history": "D673D4D4F5706FC21D23A2EB29E95A61D70374C4CD8112AE386D3543160310B2",
+          "task": "244D4097CDF3D043BF4806AEB6E88C2E911C5B148626A0886D75D728E61A4279",
+          "native_packet": "ACF6FC9B369E17B5A921B4FF07D5AB571A4AC4A4D507F5E11229DF7FF123E57C"
+        },
+        "10": {
+          "history": "D673D4D4F5706FC21D23A2EB29E95A61D70374C4CD8112AE386D3543160310B2",
+          "task": "2BDCBADFCABF3D6601D50B4DC3A8625D793B4935BD05DF17B80E0DFA62533F05",
+          "native_packet": "59DBD6FBE53240BF4AE1184C5B210E2B1533E9EF8BEDE784532A2CB599F7DA34"
+        },
+        "11": {
+          "history": "815BBBBEC8CFFB0C035DC066AA655B1DBBA6A2B003F1B834300CF027957C33B4",
+          "task": "976C066E54608EE2D5D8E1D2D9E4A4A28ED2CD17596B309C8E9DCA9EC455DA29",
+          "native_packet": "1E1D24F39794D5E0A10BCE58188838335E4E875F5297EC87143AD0BF263C881C"
+        },
+        "12": {
+          "history": "505782A4C05C3671E741377E6E01803D0545A035C58048D0285643B0C869C2ED",
+          "task": "9D0E157357131CBA6B44CA5D91E543EDB0C0E9295976A185D0A173EBEE394014",
+          "native_packet": "22F74DBCFC98547FBE78BAB218FDBA8684FDD5E0CEF55C43E15CA2CD662CB098"
+        },
+        "13": {
+          "history": "EE583679EA96D579EB1232CF5CF3D5B471DFD2C4D95FEE819F94D7F72F53F42C",
+          "task": "F6384844F630DAE74D4E178917F85DABBD70BD2487F14426D1674F549355BC18",
+          "native_packet": "2B347C05A6C9D2159A122363AF9532393F60A1F27327F2200DBE24A4E7084955"
+        }
+      },
+      "additional_uncommitted_left_witness": {
+        "index": 1,
+        "kind": "leftcheck",
+        "history_length": 12,
+        "seed_lambda": 3.4867350530021732,
+        "vba_lambda": 3.4726970826707464,
+        "solved": true,
+        "strict_equilibrium": true,
+        "macro_arc_valid": true,
+        "native_residual_MPa": 4.82279858246231e-10,
+        "resultants_error_MPa": 3.049615770578385e-11,
+        "coordinate_error": 3.2526065174565133e-19,
+        "iterations": 5,
+        "trial_evaluations": 10,
+        "solver_seconds": 1.21875,
+        "harness_seconds": 18.485000000000582,
+        "material_utilization": 0.41891547126153744,
+        "oriented_advance": 1.720548148213518e-05,
+        "measured_distance": 1.945296971341682e-05,
+        "projection_advance": 1.7205481482134933e-05,
+        "predicted_increment": 1.7205481482135258e-05,
+        "actual_resultants": [
+          -1736348.5413399476,
+          -173634854.13269204,
+          52090456.23974446,
+          17363485.4125565,
+          347269.70826272084,
+          -277815.76661076443
+        ],
+        "target_resultants": [
+          -1736348.5413353732,
+          -173634854.13353732,
+          52090456.24006119,
+          17363485.413353734,
+          347269.70826707466,
+          -277815.76661365974
+        ],
+        "identity": {
+          "Valid": true,
+          "PID": 74472,
+          "Ticks": 639317052731286403,
+          "Reason": "Primary TEST_EXCEL_PROCESS"
+        },
+        "owner_state": "Absent",
+        "reserve": {
+          "physical_MiB": 15323.0078125,
+          "free_commit_GiB": 15.656436920166016
+        },
+        "watchdog_seconds": 44,
+        "packet_sha256": "B756355584C5022414F086E1D7EBF84CCE7F00C32C82DCF012BACD2514F5F440",
+        "relative_position_in_first_step": 0.5,
+        "accepted_by_test": true,
+        "committed_into_path": false,
+        "first_step_comparison": 3.5056852386969326,
+        "antecedent": 12,
+        "run_plus_probe_solver_seconds": 76.96875,
+        "native_packet_sha256": "B756355584C5022414F086E1D7EBF84CCE7F00C32C82DCF012BACD2514F5F440",
+        "history_sha256": "011E95D73F4732E9D469071CB5D53B0557653EE15EED2C7B0125EA87A514FFFF",
+        "task_sha256": "2662529A8F954B26B2D6A618840087DBEA742EB050D78AA5F2BC36B00876A883"
+      },
+      "left_neighbor_limitation": "Левая контрольная проба независимо решена на префиксе 12. Она не входила в принятую последовательность HalfIncoming. Линеаризованный интервал исходной точки №12 при холодном допуске перекрывает максимум.",
+      "all_predictions_and_material_prefixes_reconstructed": true
+    }
+  ],
+  "root": "D:\\CodexScratch\\RC_Section_NDM_TQ\\NativeSpatialPeak12_20261201",
+  "driver_sha256": "1B03A2937407B1AA9D982FC1956F620B8DCC7E0C6CE3916F2E504E1820AEFD0A",
+  "raw_cold_history_sha256": "82A1FB5057A52E604FCFB7A0C5074ABD77602191A1919A412EF9CEF40ECE48F3",
+  "peak_status": "Наблюдаемые максимумы по принятым состояниям. Полный холодный поиск, рабочий ReplayShoulders и контроль разрешения вершины здесь не запускались.",
+  "dense_boundary_checked": false,
+  "production_capacity_verified": false,
+  "peak_comparison": {
+    "full_lambda": 3.506471929105475,
+    "half_lambda": 3.5056852386969326,
+    "relative_difference_using_half": 0.00022440417635295908,
+    "common_bitwise_initial_new_states": 1,
+    "first_accepted_step_fractions": [
+      0.5,
+      0.5
+    ],
+    "both_reached_5pct": true,
+    "both_5pct_with_independent_local_uncertainty": true,
+    "both_peaks_above_adjacent_local_intervals": null
+  }
+}

@@ -1,0 +1,141 @@
+' ДЛЯ ТЕСТОВ. Два продолжения от общего проверенного состояния с отдельными историями материала.
+Private Function VerifySpatialFirstPeak(ByVal history As Collection, ByRef anchor As TBranchPoint) As Boolean
+    If anchor.historyIndex < 2 Or mTrace Is Nothing Or mSolver.WallTimeExpired Then Exit Function
+    Dim a() As Double, b() As Double, lambdaA As Double, fraction As Double
+    a = history(anchor.historyIndex - 1): b = history(anchor.historyIndex)
+    mTrace.ReadPoint anchor.historyIndex - 1, fraction, lambdaA
+    If fraction <> 1# Then Exit Function
+    Dim incoming As Double: incoming = mSolver.SpatialFieldDistance(a, b)
+    If incoming <= 0# Then Exit Function
+    Dim common As New Collection, commonTrace As CCoupledLoadTrace, i As Long
+    For i = 1 To anchor.historyIndex: common.Add history(i): Next i
+    Set commonTrace = mTrace.CopyPrefix(anchor.historyIndex)
+    If Not mSolver.ReplayAcceptedFields(common, common.count) Then Exit Function
+    Dim witness As TBranchPoint, commonField() As Double, stepSize As Double
+    stepSize = 0.25 * incoming
+    Do
+        If SpatialPeakTrial(a, b, lambdaA, anchor.Lambda, stepSize, witness, commonField) Then Exit Do
+        stepSize = stepSize * 0.5
+        If stepSize < incoming / 128# Or mSolver.WallTimeExpired Or mProbeCount >= mProbeBudget Then Exit Function
+    Loop
+    mSolver.AcceptStep: common.Add commonField: commonTrace.Add 1#, witness.Lambda
+    witness.historyIndex = common.count
+    Dim amplitude As Double, fineAmplitude As Double, rough As TBranchPoint, peak As TBranchPoint, tail As TBranchPoint
+    Dim fields As Collection, trace As CCoupledLoadTrace, firstAfter() As Double, roughFirst() As Double
+    Dim oldBest As Double: oldBest = mBestLambda
+    If Not SpatialPeakPass(common, commonTrace, witness, incoming, False, rough, tail, amplitude, fields, trace, roughFirst) Then Exit Function
+    mPeakVerificationDetails = mPeakVerificationDetails & " | coarse peak=" & CStr(rough.Lambda)
+    If Not mSolver.ReplayAcceptedFields(common, common.count) Then Exit Function
+    If Not SpatialPeakPass(common, commonTrace, witness, incoming * 0.5, True, peak, tail, fineAmplitude, fields, trace, firstAfter) Then Exit Function
+    If mSolver.SpatialFieldDistance(roughFirst, firstAfter) <= incoming * 0.000000001 Then
+        If amplitude = fineAmplitude And rough.historyIndex = peak.historyIndex And rough.Lambda = peak.Lambda Then Exit Function
+    End If
+    Dim uncertainty As Double, accuracy As Double
+    uncertainty = rough.uncertainty + peak.uncertainty
+    accuracy = GeomMax(fineAmplitude + peak.uncertainty, Abs(peak.Lambda - rough.Lambda) + uncertainty)
+    accuracy = GeomMax(accuracy, oldBest - peak.Lambda)
+    accuracy = GeomMax(accuracy, PrefixMaximumLambda(anchor.historyIndex) - peak.Lambda)
+    If Not mSearchAccuracy.HasVerifiedPeakDrop(peak.Lambda, accuracy, peak.uncertainty, tail.Lambda, tail.uncertainty) Then Exit Function
+    Dim design As Long: design = mDesignHistoryIndex
+    If design > anchor.historyIndex Then design = 0
+    If design = 0 And peak.Lambda >= 1# Then
+        Dim designLeft As Long: designLeft = RefinedDesignLeftIndex(trace)
+        If designLeft = 0 Then Exit Function
+        If Not VerifyRefinedDesign(fields, designLeft, design) Then Exit Function
+        If design = 0 Then Exit Function
+    End If
+    If mUnverifiedDecline Then Exit Function
+    Set mLimitTrace = trace
+    RetainVerifiedPeak anchor.historyIndex, peak, accuracy, fields, design
+    mBestLambda = GeomMax(PrefixMaximumLambda(anchor.historyIndex), peak.Lambda)
+    mPeakVerificationDetails = mPeakVerificationDetails & " | spatial resolutions peak=" & CStr(rough.Lambda) & "," & CStr(peak.Lambda) & _
+        "; accuracy=" & CStr(accuracy) & "; fall end=" & CStr(tail.Lambda)
+    VerifySpatialFirstPeak = TryCompleteFirstPeak(fields, tail)
+End Function
+
+' Каждая принимаемая точка имеет ограниченную длину и положительное продвижение вдоль предыдущей секущей.
+Private Function SpatialPeakTrial(ByRef older() As Double, ByRef current() As Double, ByVal olderLambda As Double, _
+        ByVal currentLambda As Double, ByVal requested As Double, ByRef point As TBranchPoint, ByRef field() As Double, _
+        Optional ByVal resolution As Long = 0) As Boolean
+    If mProbeCount >= mProbeBudget Or mSolver.WallTimeExpired Then Exit Function
+    Dim move() As Double, row() As Double, coordinate As Double, spacing As Double, i As Long
+    move = current
+    For i = 1 To UBound(move): move(i) = current(i) - older(i): Next i
+    If Not mSolver.SelectSpatialDirectionControl(older, current, move, row, coordinate, spacing) Then Exit Function
+    Dim ratio As Double: ratio = requested / spacing
+    Dim prediction() As Double, startingLambda As Double, seed As Variant
+    prediction = current
+    For i = 1 To UBound(move): prediction(i) = current(i) + ratio * move(i): Next i
+    seed = prediction: startingLambda = currentLambda + ratio * (currentLambda - olderLambda)
+    mProbeCount = mProbeCount + 1: mShoulderProbes = mShoulderProbes + 1
+    Dim solved As Boolean
+    solved = mSolver.TryDeformationStep(mOffset, mDirection, row, coordinate + requested, startingLambda, point.Lambda, _
+        GeomMin(mAbsTol, 0.0000000001), GeomMin(mRelTol, 0.0000000001), CLng(GeomMin(mMaxIterations, 12)), initialField:=seed)
+    If solved Then
+        Dim actual() As Double, distance As Double, advance As Double, reference As Double
+        If point.Lambda <= 0# Or point.Lambda > mMaximumLambda Then GoTo Failed
+        If Not mSolver.SpatialPeakStrictState(mOffset, mDirection, point.Lambda, row, coordinate + requested) Then GoTo Failed
+        mSolver.copyTrial field, actual
+        If Not mSolver.SpatialIncrementAdvances(older, current, field, advance, reference) Then GoTo Failed
+        distance = mSolver.SpatialFieldDistance(current, field)
+        If distance > 3# * requested Then GoTo Failed
+        If Not mSolver.TrialLambdaUncertainty(0.000001, 0#, point.uncertainty) Then GoTo Failed
+        point.coordinate = CoordinateOf(field)
+        If mTestCapturePeak And Not mTestArcProbeRecords Is Nothing Then
+            Dim info As Variant, projection() As Double, saved() As Double, matrix() As Double, residual() As Double, prefix() As Double
+            mSolver.TestCopyControlledLinearization 0.000001, 0#, info, projection, saved, matrix, residual, prefix
+            Dim packet As Variant
+            packet = Array(mTestArcProbeGroup, 51, resolution, mProbeCount, point.Lambda, point.uncertainty, _
+                distance, advance, requested, actual(1), actual(2), actual(3), actual(4), actual(5), actual(6))
+            mTestArcProbeRecords.Add Array(packet, projection, saved, matrix, residual, info, prefix)
+        End If
+        mPeakVerificationDetails = mPeakVerificationDetails & " | spatial=" & CStr(point.Lambda) & ",sigma=" & CStr(point.uncertainty) & _
+            ",ds=" & CStr(distance) & ",cos=" & CStr(advance / distance)
+        SpatialPeakTrial = True: Exit Function
+    End If
+Failed:
+    mSolver.DiscardStep
+End Function
+
+Private Function SpatialPeakPass(ByVal common As Collection, ByVal commonTrace As CCoupledLoadTrace, ByRef witness As TBranchPoint, _
+        ByVal nominal As Double, ByVal fine As Boolean, ByRef peak As TBranchPoint, ByRef tail As TBranchPoint, ByRef sampling As Double, _
+        ByRef fields As Collection, ByRef trace As CCoupledLoadTrace, ByRef firstAfter() As Double) As Boolean
+    Set fields = New Collection
+    Dim item As Variant
+    For Each item In common: fields.Add item: Next item
+    Set trace = commonTrace.CopyPrefix(commonTrace.count)
+    Dim older() As Double, current() As Double, field() As Double, previous As TBranchPoint, present As TBranchPoint, following As TBranchPoint
+    older = fields(fields.count - 1): current = fields(fields.count): present = witness
+    Dim fraction As Double: trace.ReadPoint fields.count - 1, fraction, previous.Lambda
+    Dim attempts As Long, stepSize As Double, retry As Double: retry = 1#
+    Dim found As Boolean, haveTwo As Boolean
+    If fine Then mPeakVerificationDetails = mPeakVerificationDetails & " | fine resolution" Else mPeakVerificationDetails = mPeakVerificationDetails & " | coarse resolution"
+    Do While Not mSolver.WallTimeExpired And mProbeCount + 1 < mProbeBudget
+        stepSize = retry * GeomMin(nominal, 1.5 * mSolver.SpatialFieldDistance(older, current))
+        If SpatialPeakTrial(older, current, previous.Lambda, present.Lambda, stepSize, following, field, 1 + Abs(CLng(fine))) Then
+            mSolver.AcceptStep: fields.Add field: trace.Add 1#, following.Lambda
+            following.historyIndex = fields.count
+            If Not haveTwo Then firstAfter = field
+            If haveTwo And Not found Then
+                If present.Lambda - present.uncertainty > previous.Lambda + previous.uncertainty And _
+                        present.Lambda - present.uncertainty > following.Lambda + following.uncertainty Then
+                    found = True: peak = present
+                    sampling = GeomMax(present.Lambda - previous.Lambda + previous.uncertainty, present.Lambda - following.Lambda + following.uncertainty)
+                ElseIf present.Lambda >= previous.Lambda And present.Lambda > following.Lambda Then
+                    Exit Function
+                End If
+            End If
+            If found Then
+                If following.Lambda - following.uncertainty > peak.Lambda + peak.uncertainty Then Exit Function
+                If mSearchAccuracy.HasRequiredPeakDrop(peak.Lambda, peak.uncertainty, following.Lambda, following.uncertainty) Then
+                    tail = following: SpatialPeakPass = True: Exit Function
+                End If
+            End If
+            If Not haveTwo And following.Lambda + following.uncertainty < present.Lambda - present.uncertainty Then Exit Function
+            haveTwo = True: older = current: current = field: previous = present: present = following: retry = 1#
+        Else
+            retry = 0.5 * retry
+            If retry < 0.015625 Then Exit Function
+        End If
+    Loop
+End Function

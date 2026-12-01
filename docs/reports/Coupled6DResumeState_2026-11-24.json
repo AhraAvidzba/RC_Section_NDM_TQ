@@ -3806,6 +3806,90 @@
     "source_book_SHA256": "B335F3475EE6E0EC97D6E65B7DD919826064C9C271C5859A510C4D1AEF5E92A0",
     "summary_SHA256": "96453ADB4F9CC25524A9842D545608FA31701E37AF9B778B022FF3549915ADBB"
   },
+  "NMTQ_cold_first_peak_Dec01": {
+    "case": "300x500_all_six_ASD_FirstPeak225",
+    "closures": {
+      "cold": {
+        "completed": [
+          "NMTQFirstPeak",
+          "NMTFull"
+        ],
+        "path": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1941ASDSpatialPeakCold_20261201\\ProcessClosure.json",
+        "sha256": "4850150210006BAE85A65B17AAF6D15A650AB7FA8880CF4FB2B854846C4EE924"
+      },
+      "qxqy_current": {
+        "completed": [
+          "Qx225FirstPeak",
+          "QyFirstPeak225",
+          "TPositive"
+        ],
+        "path": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Check1941ASDSpatialPeakControlCases_20261201\\ProcessClosure.json",
+        "sha256": "EBD9E812B9E44B9E98AD3CFA156AB6FFE18115255E3454584A7E9B69BD3D673C"
+      },
+      "qxqy_parent": {
+        "completed": [
+          "Qx225FirstPeak",
+          "QyFirstPeak225"
+        ],
+        "path": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Check1932ASDSpatialPeakControlCases_20261201\\ProcessClosure.json",
+        "sha256": "04E01B7DB5D253501841DDB1CA5D329EA11CC6299E09386881FCA3710D76F28C"
+      },
+      "scalar": {
+        "completed": [
+          "Focused8",
+          "NMTFull",
+          "NMTQFirstPeak"
+        ],
+        "path": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1940ASDShoulderSubdivision_20261201\\ProcessClosure.json",
+        "sha256": "EB12DA854759D1E103C686C7896B8851F163EC54535297D7AB6A7AFF615CE411"
+      },
+      "strict_scalar": {
+        "completed": [
+          "Strict8"
+        ],
+        "path": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Replay1942ASDResolvedShoulders_20261201\\ProcessClosure.json",
+        "sha256": "FA135C83D522B8D4ACA7E28B3025FFCD2911FBAA14F9032C2E15E2AFF1325BBA"
+      }
+    },
+    "coarse_lambda": 3.5107086492846205,
+    "compiled_workbook_SHA256": "C3035BF083DA9ADBA547770D782D5D23ACEBEA3E4754209B462B751BC66B835F",
+    "conservative_drop": 0.05293662493057849,
+    "dense342_endpoints": 4,
+    "design_lambda": 1.0,
+    "full_capacity_confirmed": false,
+    "isolated_shear_regression_in_this_build": true,
+    "macro_s": 66.21484375,
+    "modeled_material_rupture_confirmed": false,
+    "normal_entry_s": 74.0524997,
+    "peak_lambda": 3.5125798522071254,
+    "public_workbook_promoted": false,
+    "references": {
+      "docs/reports/Coupled6DColdPeakBoundary_2026-12-01.json": "E82B79E09235BB5AA77B516A1C7D3AC95A458847584EF704562D982EA8BFB3E1",
+      "docs/reports/Coupled6DColdPeakEndpointBoundary_2026-12-01.json": "D5ECE0A6509AAA503DC56D8474EA620702FE28EE01137606C62F802CFE63BBD4",
+      "docs/reports/Coupled6DNativeSpatialBoundaryVerified_2026-12-01.json": "006679963CF6BFAD639FA46CB5182CF03549782978339DD66AF36D8F8E370685",
+      "docs/reports/Coupled6DSpatialPeakColdFields_2026-12-01.json": "98836985D43672C112F4DD446B1F16805813375CA3483FBF0ADD2A53E622AE39",
+      "docs/reports/Coupled6DSpatialPeakColdIndependent_2026-12-01.json": "5E86615573989777FF0D2B08C29BAED385A4CB206E0634D44D1D897820122E31",
+      "docs/reports/Coupled6DSpatialPeakCold_2026-12-01.json": "ADDD91931181BF6132F81FCD9E311E2163A36138B0FDBC9A6C37ED5874542448",
+      "docs/reports/Coupled6DSpatialPeakControlCases_2026-12-01.json": "BD4534E77C43081A40B526503956CF6F1B02FF8ED2CF0C11F9EC0E8E74EB5266",
+      "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/SpatialPeakColdAndScalarVerification/Files.json": "379308823137BCFDADB895BF5ABBBD7697D6A700E5E5268DA359915BBCBB4071",
+      "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/SpatialPeakColdAndScalarVerification/Verification.json": "178A9B5A0D450E12BEF6DDC577D166108E4CF20233445A30AB389AD9D79E671D"
+    },
+    "report": "docs/reports/Coupled6DColdNMTQFirstPeak_2026-12-01.md",
+    "six_integrals_N_Nmm": [
+      -1756289.9261036152,
+      -175628992.6103614,
+      52688697.78311517,
+      17562899.26103143,
+      351257.9852207975,
+      -281006.3881765187
+    ],
+    "solver_s": 65.00390625,
+    "strict_states": 10,
+    "user_reopen_proof": {
+      "path": "D:\\CodexScratch\\RC_Section_NDM_TQ\\UserDemo1941_NMTQ_20261201\\Trial05\\Reopened.json",
+      "sha256": "D58E8B53806BD87A17A833645C9F3CD6404C49BAD248B83AE5ACD51A36462F0C"
+    }
+  },
   "NMTQ_research_Dec01": {
     "archive_manifest_sha256": {
       "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/FrozenGuideAndPeakSubdivision/Files.json": "6BF58FF8F3EB6673D58149B3C7841A1F7443AD1D0388C9E78B7223888B30C736",
@@ -21993,7 +22077,23 @@
   "active_cold_exec_session": null,
   "active_cold_source_root": null,
   "active_exec_session": null,
-  "active_jobs": [],
+  "active_jobs": [
+    {
+      "phase": "spatial_peak_neighborhood",
+      "root": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1943ASDPeakNeighborhood_20261201",
+      "watch": "read stage and process closure before running new cases"
+    },
+    {
+      "phase": "first_peak_mechanism_selection",
+      "root": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1944ASDPeakDispatch_20261201",
+      "watch": "read stage and process closure before running new cases"
+    },
+    {
+      "phase": "user_book_result_comment_and_CAD",
+      "root": "D:\\CodexScratch\\RC_Section_NDM_TQ\\UserDemo1941_NMTQ_20261201",
+      "watch": "read stage and process closure before running new cases"
+    }
+  ],
   "actual_H_derivative748": {
     "accepted_tensor_output_exact_verified744": true,
     "assembled": {
@@ -40606,7 +40706,7 @@
     "root": "D:/CodexScratch/RC_Section_NDM_TQ/Probe1763ASDCapacityDiagnosticsTimeout_20261130",
     "terminal": true
   },
-  "checkpoint_utc": "2026-12-01T07:01:30.496351+00:00",
+  "checkpoint_utc": "2026-12-01T07:29:04.448343+00:00",
   "clean_ASD_promotion_plan": {
     "classes": [
       "CCoupledSectionAnalysis",
@@ -47645,7 +47745,7 @@
     "whole_goal_completed": false
   },
   "current_goal_turn_classification": "progress",
-  "current_goal_turn_evidence": "Native VBA restored an exact target on the original incremental material map. Independent strict sampled peaks on two partitions agreed within 0.21%; dense boundary replay and adjoint of the eight-subinterval path resolved a 5.30% decline. See dated report for actual cold results and limitations.",
+  "current_goal_turn_evidence": "First cold Excel All6 peak 3.512579852 confirmed by two turn neighborhoods and a conservative 5.29366% decline. Ten native constitutive replays, four endpoints on 342 boundary points and the normal button macro agree. Pure-shear regression in this build requires restored continuation selector.",
   "current_load_stage": "1162 separated event/force criteria negative:77 states bitexact1161,independently verified.1163 gradient/linear-system diagnostic: same77 fields, no diagnostic tag,so inspect line-search radius/lambda admissibility.1164 running: nine selection tests passed;retain stronger first lower bound with its exact fields and trace;more event damping diagnostics.",
   "current_reduced_integration": {
     "no_live_workers": true,
@@ -121928,10 +122028,9 @@
   },
   "next_action": "Mx/My initial comparison15e4059 followed by exact frozen/cold budget study:1194 direct61 trust with FD strain1e-8 and local60 budget finds admissible forward root from raw captured field, no externalsolutionseed,24.289s; all nativegates+advance+steel/C limits verified. BUT cold1195 Case02(capacitybudget30)82states286.961s NumFail, correctedCase12(capacityinput60)80states378.414s NumFail; same maxlambda1.0862371835083255, last epsilon0.00632626 for60 vs.00650011 for30. First test had raised analysis.Initialize NDS limit only; separate CapacitySettings.bin fourth entry audited30->60 forCase12. N/My cold controls nativeverified; Myhistorybyteexact1186, Nphysicalbracketsoverlap. No new numerical variant promoted; acceptedprivate1186, publicbook/source/dump unchanged. Original mappedtrust60stillstalls and analyticbranch1196didnotimprove, donotrepeatblindly. Next inspect numerical precision of the true tangent at spectraltransition and first Newton corrections. Native centralJ atstrain1e-9 differs scaledFrobenius2.77e-5 and up6.12%inacolumn; with condition1.58e10 recordedNewtondirection has nativeJlinear defect8.29e-6 vsown7.4e-11. Need localize strain/stress tensor reconstruction and branch selection, not further increasebudgets. Existing modCoupledConcreteTensor has trig roots plusStablePrincipal Jacobi fallback nearrepeatedroots; inspect actual private component before new precisionexperiment; do not assume missingJacobi or derivative uniqueness on nonsmoothpoint. Native13state committed-vs-newzero changes occurbefore/afteryield inbothaxes, no evidence ofVBA-onlytransferbug; do notsubstitutecommittedstress orrestorezero-stepconstitutivebypass. Preservematerialsforcause; workingsteelcontractConfig/oraux<=1% byeachgrade/sign stillpending; horizontalplateaustudydeferred. Full pureVBA sixforce originalscope,reverseMx/T,Q/NMTQ/CDP,source-build-book-dump sync,physical/normative/experimental/mesh/performance/nativeExcelacceptance remains active.",
   "next_actions": [
-    "Use the numerical peak near lambda 3.50 as a reference for the cold ASD NMTQ 225-point fast search. Check strict material history, six forces, both shoulders, drop bounds, and that reported fields and forces belong to the peak. A timeout is NumFail.",
-    "When a native experiment is active, read its recorded closure and stage before rerunning. Preserve and compare all new source, timing, history and independent evidence. Do not copy a reference field or a preselected discretization count into the normal solver.",
-    "Continue ASD first, then CDP, arbitrary section/rebar and LoadPath, known experiments and independent structural-solid comparisons. Promote validated working components together with build settings, workbook, dump and user data, then run the separately authorized full acceptance. The 10 s end-to-end remains a goal.",
-    "The user authorizes parallel Excel tests and subagents with adequate combined RAM, commit and disk reserve, and requests an active goal until a new explicit pause."
+    "Keep the working Qx/Qy scalar confirmation and the mixed spatial continuation under the same wall and material constraints. Confirm interval overlap inside the controller and recheck isolated shear plus All6 in the resulting workbook.",
+    "Verify the short first-peak comment and the saved actual 3D AutoCAD fields in the user-facing test book. Preserve the active project, public workbook data, inputs and existing procedures on promotion.",
+    "Continue full material completion, ASD then CDP, arbitrary section/reinforcement, LoadPath and experiments. Verify remaining regressions and accepted source/build/workbook/dump."
   ],
   "next_solver_integration": {
     "action": "Try original saved projection/target from auxiliary root only as initialField, on unchanged accepted history; keep same material and final physical/force/gauge checks.",
@@ -150852,9 +150951,10 @@
     "working_code_contains_new_LM_candidate": false
   },
   "production_kernel_live": {
-    "all_workers_terminal": true,
+    "all_workers_terminal": false,
+    "current_verified_cases_terminal": true,
     "no_production_adoption": true,
-    "phase": "EXACT_NMTQ_RESTART_AND_STRICT_PEAK_VALIDATION"
+    "phase": "COLD_ALL6_FIRST_PEAK_CERTIFIED_WITH_SHEAR_REGRESSION"
   },
   "production_merge_live": {
     "authoritative_closure": "D:/CodexScratch/RC_Section_NDM_TQ/Gate1930ASDNativeSafeMerge_20261130/ProcessClosure.json",

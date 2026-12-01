@@ -1,0 +1,156 @@
+{
+  "verified": false,
+  "paths": [
+    {
+      "path": "FullIncoming",
+      "endpoint": "peak",
+      "exit_code": 1,
+      "wall_s": 0.24882209999486804,
+      "maximum_s": 60,
+      "memory_before": {
+        "physical_available_bytes": 14116511744,
+        "commit_available_bytes": 17060651008
+      },
+      "error": "Traceback (most recent call last):\n  File \"C:\\Users\\avidzba\\Desktop\\\u043f\u0440\u043e\u0433\u0440\u0430\u043c\u043c\u044b\\\u0412_\u0420\u0410\u0411\u041e\u0422\u0415!\\RC_Section_NDM_TQ\\tools\\diagnostics\\Test-CoupledSpatialPeakBoundary.py\", line 100, in TestMain\n    TestInspect(args)\n  File \"C:\\Users\\avidzba\\Desktop\\\u043f\u0440\u043e\u0433\u0440\u0430\u043c\u043c\u044b\\\u0412_\u0420\u0410\u0411\u041e\u0422\u0415!\\RC_Section_NDM_TQ\\tools\\diagnostics\\Test-CoupledSpatialPeakBoundary.py\", line 28, in TestInspect\n    checks={p['index']:p for p in primary['results'] if p['committed_into_main_path']}\n                                                        ~^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nKeyError: 'committed_into_main_path'\n"
+    },
+    {
+      "path": "FullIncoming",
+      "endpoint": "drop",
+      "exit_code": 1,
+      "wall_s": 0.2520000000076834,
+      "maximum_s": 60,
+      "memory_before": {
+        "physical_available_bytes": 14116421632,
+        "commit_available_bytes": 17060651008
+      },
+      "error": "Traceback (most recent call last):\n  File \"C:\\Users\\avidzba\\Desktop\\\u043f\u0440\u043e\u0433\u0440\u0430\u043c\u043c\u044b\\\u0412_\u0420\u0410\u0411\u041e\u0422\u0415!\\RC_Section_NDM_TQ\\tools\\diagnostics\\Test-CoupledSpatialPeakBoundary.py\", line 100, in TestMain\n    TestInspect(args)\n  File \"C:\\Users\\avidzba\\Desktop\\\u043f\u0440\u043e\u0433\u0440\u0430\u043c\u043c\u044b\\\u0412_\u0420\u0410\u0411\u041e\u0422\u0415!\\RC_Section_NDM_TQ\\tools\\diagnostics\\Test-CoupledSpatialPeakBoundary.py\", line 28, in TestInspect\n    checks={p['index']:p for p in primary['results'] if p['committed_into_main_path']}\n                                                        ~^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nKeyError: 'committed_into_main_path'\n"
+    },
+    {
+      "path": "HalfIncoming",
+      "endpoint": "peak",
+      "exit_code": 0,
+      "wall_s": 14.241902699999628,
+      "maximum_s": 60,
+      "memory_before": {
+        "physical_available_bytes": 14060552192,
+        "commit_available_bytes": 17070059520
+      },
+      "target_index": 1,
+      "factor": 3.5056852386969326,
+      "accepted_fields_after_prefix": 1,
+      "records": [
+        {
+          "index": 1,
+          "factor": 3.5056852386969326,
+          "packet_sha256": "86EDDF81341A001A2578DFB469954350D6394CFD3F8F256D99F9503307A5D999",
+          "max_error_MPa": 1.3066182966321727e-10,
+          "steel_use": 0.06872436973277969
+        }
+      ],
+      "governing_point": 461,
+      "governing_station": 1,
+      "governing_xy_mm": [
+        -150.0,
+        250.0
+      ],
+      "endpoint_maximum_Xc": 0.0015020478751606096,
+      "endpoint_concrete_compression_use": 0.42915653576017415,
+      "endpoint_boundary_only_use": 0.42915653576017415,
+      "endpoint_max_steel_use": 0.06872436973277969,
+      "checked_concrete_station_pairs": 1701,
+      "admissible": true,
+      "dense_operator_sha256": "EE175B7094ADC8646C63CCACA32AC377C33922393BE82A0F36E79F2436B4ED49",
+      "run_sha256": "05e7b5563ccc50650ffe548d96b3ccb8be30bb1a327b3751ac686e244e9d7099"
+    },
+    {
+      "path": "HalfIncoming",
+      "endpoint": "drop",
+      "exit_code": 0,
+      "wall_s": 14.733596300007775,
+      "maximum_s": 60,
+      "memory_before": {
+        "physical_available_bytes": 14065799168,
+        "commit_available_bytes": 17076473856
+      },
+      "target_index": 13,
+      "factor": 3.2978894229712123,
+      "accepted_fields_after_prefix": 8,
+      "records": [
+        {
+          "index": 1,
+          "factor": 3.5056852386969326,
+          "packet_sha256": "86EDDF81341A001A2578DFB469954350D6394CFD3F8F256D99F9503307A5D999",
+          "max_error_MPa": 1.3066182966321727e-10,
+          "steel_use": 0.06872436973277969
+        },
+        {
+          "index": 4,
+          "factor": 3.50123351677181,
+          "packet_sha256": "8BA77927B442F31DD003BED1AAF5F6DEDE75A96DE417F98A77812A4C0231030A",
+          "max_error_MPa": 1.0905561122123014e-10,
+          "steel_use": 0.06886002011296345
+        },
+        {
+          "index": 6,
+          "factor": 3.4951787161740917,
+          "packet_sha256": "21121A86DEC09443E8791CD0BB3AEFBB40E4F33F251FF97837FDD99CC267AC66",
+          "max_error_MPa": 2.8623068574606253e-10,
+          "steel_use": 0.06889204295997413
+        },
+        {
+          "index": 7,
+          "factor": 3.499437912095049,
+          "packet_sha256": "405487C079479A144BA21A97A3D126AB6B17886E7EE3BF1CF865534BD6CF555F",
+          "max_error_MPa": 9.799377937791745e-10,
+          "steel_use": 0.06926902312247381
+        },
+        {
+          "index": 10,
+          "factor": 3.472935738691798,
+          "packet_sha256": "59DBD6FBE53240BF4AE1184C5B210E2B1533E9EF8BEDE784532A2CB599F7DA34",
+          "max_error_MPa": 4.929588017085415e-10,
+          "steel_use": 0.0689504502993446
+        },
+        {
+          "index": 11,
+          "factor": 3.462948462567924,
+          "packet_sha256": "1E1D24F39794D5E0A10BCE58188838335E4E875F5297EC87143AD0BF263C881C",
+          "max_error_MPa": 8.085645208932846e-10,
+          "steel_use": 0.06897311436798313
+        },
+        {
+          "index": 12,
+          "factor": 3.413478783302394,
+          "packet_sha256": "22F74DBCFC98547FBE78BAB218FDBA8684FDD5E0CEF55C43E15CA2CD662CB098",
+          "max_error_MPa": 2.1016791573128663e-10,
+          "steel_use": 0.06846176256962479
+        },
+        {
+          "index": 13,
+          "factor": 3.2978894229712123,
+          "packet_sha256": "2B347C05A6C9D2159A122363AF9532393F60A1F27327F2200DBE24A4E7084955",
+          "max_error_MPa": 5.684954383329902e-10,
+          "steel_use": 0.06697321638848434
+        }
+      ],
+      "governing_point": 461,
+      "governing_station": 1,
+      "governing_xy_mm": [
+        -150.0,
+        250.0
+      ],
+      "endpoint_maximum_Xc": 0.0015166844532026541,
+      "endpoint_concrete_compression_use": 0.43333841520075833,
+      "endpoint_boundary_only_use": 0.43333841520075833,
+      "endpoint_max_steel_use": 0.06697321638848434,
+      "checked_concrete_station_pairs": 1701,
+      "admissible": true,
+      "dense_operator_sha256": "EE175B7094ADC8646C63CCACA32AC377C33922393BE82A0F36E79F2436B4ED49",
+      "run_sha256": "05e7b5563ccc50650ffe548d96b3ccb8be30bb1a327b3751ac686e244e9d7099"
+    }
+  ],
+  "force_points": 225,
+  "boundary_points": 342,
+  "steel_points": 20,
+  "global_capacity_confirmed": false
+}

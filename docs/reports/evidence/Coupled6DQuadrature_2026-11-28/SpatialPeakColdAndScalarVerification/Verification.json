@@ -1,0 +1,32 @@
+{
+  "cold_first_peak": {
+    "capture_sha256": "5CBECA7D369ABBCA161367B84AAFD9F37420F61B5F164F3E480612F5A3CDD4FE",
+    "full_product_acceptance": false,
+    "gate1941_book_sha256": "C3035BF083DA9ADBA547770D782D5D23ACEBEA3E4754209B462B751BC66B835F",
+    "passes": [
+      {
+        "lower_drop": 0.09995797625846459,
+        "mesh": "1",
+        "peak": 3.5107086492846205
+      },
+      {
+        "lower_drop": 0.05293662488650808,
+        "mesh": "2",
+        "peak": 3.5125798522071254
+      }
+    ],
+    "peak_lambda": 3.5125798522071254,
+    "sparse_report_sha256": "2C0ECA4A143EE80F83247AAC62EDF6467E91EC434C33347248FA07F5CB5B5331",
+    "verified_sparse_states": 10
+  },
+  "included_terminal_excel_runners": 33,
+  "manifest_sha256": "379308823137BCFDADB895BF5ABBBD7697D6A700E5E5268DA359915BBCBB4071",
+  "payload_verification": {
+    "all_direct_and_inherited_sizes_SHA256_and_CRC32_match": true,
+    "direct_zip_files": 2,
+    "distinct_payloads": 1011,
+    "source_references": 2599,
+    "zip_files_read": 14
+  },
+  "total_new_zip_bytes": 63311397
+}
