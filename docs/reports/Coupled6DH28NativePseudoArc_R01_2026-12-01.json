@@ -1,0 +1,103 @@
+{
+  "workbook_sha256": "A78B5E21F937619F7183A4A8E604117D2B3FA24402747C222967EC219DDF64E5",
+  "source_workbook_sha256": "E0825CF3D57247FF6C1EBBB7E50C1301CF83E3FA13B8802B603C30FD8F6BDC6D",
+  "single_trial": true,
+  "history_length": 28,
+  "extra_accepted_fields": 0,
+  "external_solution_input": false,
+  "native_diagnostic": "probe=1 revision=30 accepted=0 ds=4.55783748235589E-04 lambda=1.43567657235326 strict=True oriented=True material=0.435336405736941 steel=0.117644380851854 elapsed=42.48046875 [s=1,r=6.42258850001175E-03,f=41,j=11,code=4] defect=8.86395538019995E-03 [s=0.25,r=2.502109655697E-09,f=36,j=3,code=1] [s=1,r=1.42495101773542E-02,f=32,j=8,code=4] [s=0.5,r=3.16857504878771E-03,f=32,j=7,code=4] [s=0.375,r=9.24695538895016E-04,f=40,j=8,code=2] [s=0.3125,r=4.10527964230121E-04,f=40,j=9,code=2] [s=0.28125,r=1.88936952589957E-06,f=40,j=8,code=2] [s=0.265625,r=8.3540802789492E-09,f=7,j=1,code=1] [s=0.28125,r=3.37621357178286E-06,f=40,j=9,code=2] [s=0.2734375,r=1.16273326890618E-11,f=4,j=1,code=1] arcBegin=0.265625,0.2734375 arc(s=0.27602232706898,t=1.60423330634664E-03,dsda=1.52869254275156E-03,g=5.79787048535635E-09) arc(s=0.279056378810014,t=1.17785286555831E-03,dsda=1.32816138011126E-03,g=2.35358066200234E-10) arc(s=0.280863207744143,t=9.6626716878202E-04,dsda=5.82980631126947E-04,g=1.67450062758269E-09) arc(s=0.280011136155308,t=2.54810672898356E-04,dsda=-2.02954139237719E-04,g=6.54419024175999E-10) [s=1,r=4.25572631437355E-09,f=36,j=4,code=1] physical=4.25572631437355E-09\n",
+  "compile": {
+    "returncode": 0,
+    "wall_s": 46.01600000000326,
+    "initial_memory": {
+      "physical_MiB": 13992.296875,
+      "free_commit_GiB": 10.376945495605469
+    }
+  },
+  "native": {
+    "returncode": 0,
+    "wall_s": 55.95299999999406,
+    "initial_memory": {
+      "physical_MiB": 13881.22265625,
+      "free_commit_GiB": 12.333187103271484
+    }
+  },
+  "closure": {
+    "Stage": "AFTER_CHILD_EXIT",
+    "Passed": true,
+    "ChildHasExited": true,
+    "ChildExitCode": 0,
+    "Closure": {
+      "Passed": true,
+      "Identity": {
+        "Valid": true,
+        "PID": 80940,
+        "Ticks": 639317141696150609,
+        "Reason": "Primary TEST_EXCEL_PROCESS"
+      },
+      "FinalState": {
+        "State": "Absent",
+        "PID": 80940,
+        "StartTicksUTC": "639317141696150609",
+        "Reason": "Explicit NoProcessFoundForGivenId",
+        "ObservedUTC": "2026-12-01T09:30:21.6780000+00:00"
+      },
+      "Observations": [
+        {
+          "State": "Absent",
+          "PID": 80940,
+          "StartTicksUTC": "639317141696150609",
+          "Reason": "Explicit NoProcessFoundForGivenId",
+          "ObservedUTC": "2026-12-01T09:30:21.6780000+00:00"
+        }
+      ],
+      "GraceMilliseconds": 3000,
+      "OrdinaryPathKilledAnything": false
+    },
+    "RunnerCleanupValid": true,
+    "RunnerCleanup": {
+      "Stage": "CLOSE_QUIT_REQUESTS_CHILD_NOT_EXITED",
+      "OwnerVerified": true,
+      "PID": 80940,
+      "StartTicksUTC": "639317141696150609",
+      "CloseRequested": false,
+      "CloseSucceeded": false,
+      "QuitRequested": true,
+      "QuitSucceeded": true,
+      "Errors": [],
+      "Failed": false,
+      "FinalExitNotAsserted": true,
+      "FinalClosureAuthority": "Run-Audit03Watchdog after actual child exit",
+      "ObservedUTC": "2026-12-01T09:30:20.5432859+00:00"
+    },
+    "RunnerCleanupReadError": null,
+    "OrdinaryPathKilledAnything": false
+  },
+  "strict": true,
+  "local": true,
+  "lambda_value": 1.4356765723532596,
+  "distance": 0.000909115716634062,
+  "advance": 0.0004557837482355887,
+  "cosine": 0.5013484421137239,
+  "six_forces_N_Nmm": [
+    -717838.2860845653,
+    -71783828.6412091,
+    21535148.567339838,
+    7178382.835345779,
+    143567.65691604352,
+    -114854.12595340512
+  ],
+  "errors_MPa": {
+    "weak": 4.255726314373546e-09,
+    "gauge": 1.4868406074518162e-15,
+    "six_forces": 2.128549579841396e-09,
+    "projection": 0.0
+  },
+  "material_utilization": 0.43533640573694077,
+  "steel_utilization": 0.11764438085185372,
+  "invariant_revision": 30,
+  "verified": true,
+  "archive_sha256": "4B262B633CC7D179528F911B830AE2F743984EA6D44FD0FB8B3F666EB699EADF",
+  "archive": "Coupled6DH28NativePseudoArc_R01_2026-12-01.zip",
+  "lab": "D:\\CodexScratch\\RC_Section_NDM_TQ\\NativeH28ResidualArc_20261201_R01"
+}

@@ -76,3 +76,5 @@ docs/reports/evidence/Coupled6DASDPhysicalDirections_2026-11-27/** -text whitesp
 /docs/regression/Coupled6D/UserDemo_NMTQ_1946_20261201/Reproduce/Executed-Gate1946CAD.ps1 -text whitespace=-blank-at-eol,cr-at-eol
 /docs/reports/evidence/Coupled6DQuadrature_2026-11-28/BaseDirections1946/Reproduce.py -text whitespace=-blank-at-eof,cr-at-eol
 /docs/reports/evidence/Coupled6DQuadrature_2026-11-28/PublicIntegration1947/Reproduce.py -text whitespace=-blank-at-eof,cr-at-eol
+# В отчёте о разбиении шага сохранена контрольная сумма исполненного исходника.
+/tools/diagnostics/Test-CoupledH28StepResolution.py -text whitespace=-blank-at-eof,cr-at-eol

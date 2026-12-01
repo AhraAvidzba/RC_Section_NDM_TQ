@@ -1,0 +1,390 @@
+{
+  "source_SHA256": {
+    "docs\\reports\\Coupled6DH28Projection_2026-12-01.json": "59F6804B458392A3538465A31795AAEAAAD8F27AB3B71A9738801BA40410DF1B",
+    "docs\\reports\\Coupled6DH28Projection_2026-12-01.npz": "11DF94F26D4B97F34055D62288088F812B7E36242301FE9BF1EFEF707B253CF0",
+    "docs\\reports\\Coupled6DH28ArcMaterialTangent_2026-12-01.json": "EDD21E2CD0C5DDD46D83934AAC269FBFAADBA8438682E58D77A879ED94A1049C",
+    "docs\\reports\\Coupled6DH28ArcMaterialTangent_2026-12-01.npz": "0014417E985732506196BE005CC6D9EA7660EF13FA740783298EE3F027D63A7E",
+    "tools\\diagnostics\\Test-CoupledH28StepResolution.py": "45378BAA2AE188DAE32281E9C70F9BA304F014410F7EAC8D5EFEA7177F8E2998",
+    "dense_operators": "EE175B7094ADC8646C63CCACA32AC377C33922393BE82A0F36E79F2436B4ED49"
+  },
+  "H28_lambda": 1.7459023614976934,
+  "ds": 0.00045578374823558907,
+  "row_at_H28": 0.0017939280001062435,
+  "incoming_RMS": 0.00045578374823558826,
+  "load_direction": [
+    -500000.0,
+    -50000000.0,
+    15000000.0,
+    5000000.0,
+    100000.0,
+    -80000.0
+  ],
+  "history_count": 28,
+  "extra_commits": 1,
+  "commit_ids": [
+    2
+  ],
+  "attempts": [
+    {
+      "id": 1,
+      "history": 28,
+      "method": "reintegrated original physical endpoint",
+      "target_fraction": 1.0,
+      "delta_projection": 0.0004557837482355891,
+      "lambda_value": 1.435676572504563,
+      "strict": true,
+      "locally_oriented": true,
+      "admissible": true,
+      "signed_projection": 0.0004557837482355887,
+      "RMS": 0.0009091157213168667,
+      "angle_to_original_projection_deg": 59.910747787496625,
+      "angle_to_incoming_segment_deg": 59.910747787496625,
+      "angle_to_known_full_chord_deg": 0.0,
+      "errors_MPa": [
+        5.267452056131883e-13,
+        2.439454888092385e-15,
+        3.104408582051597e-14,
+        1.3010426069826053e-14
+      ],
+      "max_abs_full_residual_MPa": 5.267452056131883e-13,
+      "forces": [
+        -717838.2862522821,
+        -71783828.6252276,
+        21535148.587568745,
+        7178382.862523485,
+        143567.65725046096,
+        -114854.1258003643
+      ],
+      "target_forces": [
+        -717838.2862522815,
+        -71783828.62522815,
+        21535148.587568447,
+        7178382.862522815,
+        143567.6572504563,
+        -114854.12580036504
+      ],
+      "material": {
+        "Xt": 0.00794527242782678,
+        "Xc": 0.0015236774200792953,
+        "compression_use": 0.4353364057369415,
+        "maximum_point_1based": 461,
+        "maximum_station": 1,
+        "steel_use": 0.11764438094900295,
+        "steel_grade": "A240",
+        "steel_station": -1,
+        "steel_point_1based": 8,
+        "steel_epsilon": 0.002352887618980059,
+        "sparse_dominant_native_minus_vector_max_abs": 1.0737938316296436e-14
+      },
+      "function_calls": 0,
+      "jacobian_calls": 0,
+      "solver_code": 0,
+      "seconds": 0.0
+    },
+    {
+      "id": 2,
+      "history": 28,
+      "method": "linear interpolation on full chord",
+      "target_fraction": 0.5,
+      "delta_projection": 0.00022789187411779445,
+      "lambda_value": 1.4978103734811417,
+      "strict": true,
+      "locally_oriented": true,
+      "admissible": true,
+      "signed_projection": 0.00022789187411779418,
+      "RMS": 0.0005341644747504965,
+      "angle_to_original_projection_deg": 64.74596690009321,
+      "angle_to_incoming_segment_deg": 64.74596690009321,
+      "angle_to_known_full_chord_deg": 10.749350982205348,
+      "errors_MPa": [
+        5.091818351503352e-13,
+        8.131516293641283e-16,
+        1.5289212266604115e-13,
+        0.0
+      ],
+      "max_abs_full_residual_MPa": 5.091818351503352e-13,
+      "forces": [
+        -748905.186740564,
+        -74890518.67405769,
+        22467155.60221771,
+        7489051.867411017,
+        149781.0373481352,
+        -119824.8298784684
+      ],
+      "target_forces": [
+        -748905.1867405708,
+        -74890518.67405708,
+        22467155.602217127,
+        7489051.867405708,
+        149781.03734811416,
+        -119824.82987849133
+      ],
+      "material": {
+        "Xt": 0.00794527242782678,
+        "Xc": 0.0015236774200792953,
+        "compression_use": 0.4353364057369415,
+        "maximum_point_1based": 461,
+        "maximum_station": 1,
+        "steel_use": 0.1145790073563703,
+        "steel_grade": "A240",
+        "steel_station": -1,
+        "steel_point_1based": 8,
+        "steel_epsilon": 0.0022915801471274063,
+        "sparse_dominant_native_minus_vector_max_abs": 1.0737938316296436e-14
+      },
+      "function_calls": 28,
+      "jacobian_calls": 3,
+      "solver_code": 1,
+      "seconds": 0.35899999999674037
+    },
+    {
+      "id": 3,
+      "history": 28,
+      "method": "frozen H28 interpolation between neighboring known fields",
+      "target_fraction": 0.25,
+      "delta_projection": 0.00011394593705889734,
+      "lambda_value": 1.529472238920944,
+      "strict": true,
+      "locally_oriented": true,
+      "admissible": true,
+      "signed_projection": 0.00011394593705889748,
+      "RMS": 0.000310086170825575,
+      "angle_to_original_projection_deg": 68.44061373118211,
+      "angle_to_incoming_segment_deg": 68.44061373118211,
+      "angle_to_known_full_chord_deg": 16.2788042878838,
+      "errors_MPa": [
+        2.612808580604309e-11,
+        8.131516293641283e-16,
+        1.243587272862594e-11,
+        1.3010426069826053e-14
+      ],
+      "max_abs_full_residual_MPa": 2.612808580604309e-11,
+      "forces": [
+        -764736.1194602104,
+        -76473611.94605342,
+        22942083.58410751,
+        7647361.195036994,
+        152947.2238939598,
+        -122357.77911192045
+      ],
+      "target_forces": [
+        -764736.119460472,
+        -76473611.9460472,
+        22942083.583814163,
+        7647361.19460472,
+        152947.22389209442,
+        -122357.77911367553
+      ],
+      "material": {
+        "Xt": 0.00794527242782678,
+        "Xc": 0.0015236774200792953,
+        "compression_use": 0.4353364057369415,
+        "maximum_point_1based": 461,
+        "maximum_station": 1,
+        "steel_use": 0.1139389314228894,
+        "steel_grade": "A240",
+        "steel_station": -1,
+        "steel_point_1based": 8,
+        "steel_epsilon": 0.002278778628457788,
+        "sparse_dominant_native_minus_vector_max_abs": 1.0737938316296436e-14
+      },
+      "function_calls": 41,
+      "jacobian_calls": 3,
+      "solver_code": 1,
+      "seconds": 0.5619999999908032
+    },
+    {
+      "id": 4,
+      "history": 28,
+      "method": "frozen H28 interpolation between neighboring known fields",
+      "target_fraction": 0.75,
+      "delta_projection": 0.0003418378111766918,
+      "lambda_value": 1.4714878198310768,
+      "strict": true,
+      "locally_oriented": true,
+      "admissible": true,
+      "signed_projection": 0.0003418378111766925,
+      "RMS": 0.0007169856814916266,
+      "angle_to_original_projection_deg": 61.525292955621495,
+      "angle_to_incoming_segment_deg": 61.525292955621495,
+      "angle_to_known_full_chord_deg": 5.1525813463615995,
+      "errors_MPa": [
+        3.364671692304699e-11,
+        1.6263032587282567e-15,
+        3.948225639760497e-12,
+        2.6020852139652106e-14
+      ],
+      "max_abs_full_residual_MPa": 3.364671692304699e-11,
+      "forces": [
+        -735743.9099150379,
+        -73574390.9915596,
+        22072317.297468685,
+        7357439.099293111,
+        147148.78198251544,
+        -117719.02558702549
+      ],
+      "target_forces": [
+        -735743.9099155384,
+        -73574390.99155384,
+        22072317.29746615,
+        7357439.099155384,
+        147148.78198310768,
+        -117719.02558648614
+      ],
+      "material": {
+        "Xt": 0.00794527242782678,
+        "Xc": 0.0015236774200792953,
+        "compression_use": 0.4353364057369415,
+        "maximum_point_1based": 461,
+        "maximum_station": 1,
+        "steel_use": 0.11589869633426453,
+        "steel_grade": "A240",
+        "steel_station": -1,
+        "steel_point_1based": 8,
+        "steel_epsilon": 0.0023179739266852907,
+        "sparse_dominant_native_minus_vector_max_abs": 1.0737938316296436e-14
+      },
+      "function_calls": 14,
+      "jacobian_calls": 1,
+      "solver_code": 1,
+      "seconds": 0.1870000000053551
+    },
+    {
+      "id": 5,
+      "history": 29,
+      "method": "previous full physical root on the updated history",
+      "target_fraction": 1.0,
+      "delta_projection": 0.00022789187411779467,
+      "lambda_value": 1.451544850018732,
+      "strict": true,
+      "locally_oriented": true,
+      "admissible": true,
+      "signed_projection": 0.0002278918741177947,
+      "RMS": 0.00040718359368412994,
+      "angle_to_original_projection_deg": 55.966438101769164,
+      "angle_to_incoming_segment_deg": 22.75852070450452,
+      "angle_to_known_full_chord_deg": 12.199673061311875,
+      "errors_MPa": [
+        4.166045404431409e-12,
+        8.131516293641283e-16,
+        1.2442857647935557e-12,
+        1.3010426069826053e-14
+      ],
+      "max_abs_full_residual_MPa": 4.166045404431409e-12,
+      "forces": [
+        -725772.4250092057,
+        -72577242.50096253,
+        21773172.75027339,
+        7257724.250058602,
+        145154.48500168655,
+        -116123.58800146246
+      ],
+      "target_forces": [
+        -725772.425009366,
+        -72577242.5009366,
+        21773172.75028098,
+        7257724.25009366,
+        145154.4850018732,
+        -116123.58800149856
+      ],
+      "material": {
+        "Xt": 0.00794527242782678,
+        "Xc": 0.0015236774200792953,
+        "compression_use": 0.4353364057369415,
+        "maximum_point_1based": 461,
+        "maximum_station": 1,
+        "steel_use": 0.11768462880811163,
+        "steel_grade": "A240",
+        "steel_station": -1,
+        "steel_point_1based": 8,
+        "steel_epsilon": 0.0023536925761622326,
+        "sparse_dominant_native_minus_vector_max_abs": 1.0737938316296436e-14
+      },
+      "function_calls": 17,
+      "jacobian_calls": 1,
+      "solver_code": 1,
+      "seconds": 0.25
+    }
+  ],
+  "force_order": [
+    "N",
+    "Mx",
+    "My",
+    "T",
+    "Qx",
+    "Qy"
+  ],
+  "material_coverage": {
+    "sparse_concrete_per_station": 289,
+    "dense_strength_points": 225,
+    "dense_boundary_points": 342,
+    "stations": [
+      -1,
+      0,
+      1
+    ],
+    "steel_per_station": 20,
+    "compression_limit": 0.0035,
+    "steel_grades": {
+      "A240": {
+        "compression_limit": 0.02,
+        "compression_stress_gain_fraction": 0.007833333333333335,
+        "compression_ultimate_stress_MPa": 241.88,
+        "compression_yield_MPa": 240.0,
+        "tension_limit": 0.02,
+        "tension_stress_gain_fraction": 0.007833333333333335,
+        "tension_ultimate_stress_MPa": 241.88,
+        "tension_yield_MPa": 240.0
+      },
+      "A400": {
+        "compression_limit": 0.018,
+        "compression_stress_gain_fraction": 0.004642857142857142,
+        "compression_ultimate_stress_MPa": 351.625,
+        "compression_yield_MPa": 350.0,
+        "tension_limit": 0.025,
+        "tension_stress_gain_fraction": 0.00575,
+        "tension_ultimate_stress_MPa": 402.29999999999995,
+        "tension_yield_MPa": 400.0
+      }
+    }
+  },
+  "groups": [
+    "weak_56",
+    "gauges_4",
+    "six_resultants",
+    "projection"
+  ],
+  "projection_fixed_for_both_segments": true,
+  "budget_s": 120,
+  "status": "two_step_endpoint_reached",
+  "worker_s": 3.5310000000026776,
+  "comparison": {
+    "one_step_trial": 1,
+    "midpoint_trial": 2,
+    "two_step_trial": 5,
+    "lambda_difference": 0.01586827751416897,
+    "lambda_relative_difference": 0.01105282193641043,
+    "field_difference_RMS": 3.054385866005574e-05,
+    "RMS_relative_to_full_chord": 0.03359732753913059,
+    "increment_1_RMS": 0.0005341644747504965,
+    "increment_2_RMS": 0.00040718359368412994,
+    "midpoint_to_end_turn_deg": 22.758520704504534,
+    "one_step_angle_deg": 59.910747787496625,
+    "first_increment_angle_deg": 64.74596690009321,
+    "whole_chord_angle_difference_deg": 1.695642583105896,
+    "material_difference": {
+      "Xt": 0.0,
+      "Xc": 0.0,
+      "compression_use": 0.0,
+      "steel_use": 4.024785910868023e-05
+    },
+    "max_pairwise_material_measure_differences": [
+      6.871006905180381e-05,
+      1.4098350291013169e-05
+    ]
+  },
+  "complete_wall_s": 3.610000000000582,
+  "worker_pid": 78080,
+  "worker_exit": 0,
+  "within_120s": true
+}

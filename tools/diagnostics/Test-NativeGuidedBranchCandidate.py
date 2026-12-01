@@ -1,0 +1,285 @@
+"""Подготавливает и запускает только изолированную VBA-книгу с направляющим прогнозом физической ветви."""
+from argparse import ArgumentParser
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+from runpy import run_path
+import shutil
+import subprocess
+import time
+from zipfile import ZipFile
+
+here=Path(__file__).resolve().parent
+repo=here.parents[1]
+scratch=Path('D:/CodexScratch/RC_Section_NDM_TQ')
+gate=scratch/'Gate1946ASDValidatedPeak_20261201'
+ancestor=scratch/'Gate1941ASDSpatialPeakCold_20261201'
+book=Path('docs/regression/Diagnostic.xlsm')
+inp=gate/'NMTQFirstPeak/Input'
+helpers=repo/'tmp/material-consistency'
+packets=run_path(str(helpers/'TestFixedProjectionVBA.py'))
+sha=packets['TestHash']
+write=lambda p,d:p.write_text(json.dumps(d,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+common=run_path(str(here/'Test-CoupledSpatialContinuation.py'))
+
+
+def staged(lab):
+    import numpy as np
+    before=gate/book
+    assert sha(before)=='EC378595C04E49A3EA57F2516BE9FA8C07B5FE461D06C7458F0B226FEFC616DF'
+    assert not lab.exists()
+    lab.mkdir()
+    for sub in ('src','tests','Temp','docs/regression','workbook/output','tools/build_workbook'):
+        (lab/sub).mkdir(parents=True,exist_ok=True)
+    shutil.copyfile(before,lab/book)
+    shutil.copyfile(gate/'workbook/output/RC_Section_NDM.xlsm',lab/'workbook/output/RC_Section_NDM.xlsm')
+    for f in (gate/'tools/build_workbook').iterdir():
+        if f.is_file():shutil.copyfile(f,lab/'tools/build_workbook'/f.name)
+    name='CCoupledNewtonSolver'
+    raw=(ancestor/'src'/f'{name}.cls').read_text('utf-8-sig')
+    testname='modTestSelectableMaterialCore'
+    test=(gate/'tests'/f'{testname}.bas').read_text('utf-8-sig')
+    decoder,body,read=run_path(str(helpers/'Inspect-TestResolutionVBA.py'))['TestHelpers'](repo)
+    canonical=run_path(str(helpers/'Inspect-TestASDSourceMerge.py'))['TestCanonicalVBANumbers']
+    with ZipFile(before) as zipfile:components=read(decoder['TestContainer'](zipfile.read('xl/vbaProject.bin')))[1]
+    for component,source in ((name,raw),(testname,test)):
+        assert canonical(body(source,component)[0])==canonical(body(components[component],component)[0]),component
+    anchor='Private mMatrix() As Double, mExternal() As Double, mResidual() As Double'
+    assert raw.count(anchor)==1
+    raw=raw.replace(anchor,anchor+'\nPrivate mResidualGuideScale As Double, mResidualGuideOrigin() As Double')
+    anchor='ICoupledEquationSystem_TryEvaluate = ReadEquationSystem(coordinates, withJacobian, residual, jacobian, False)'
+    assert raw.count(anchor)==1
+    raw=raw.replace(anchor,anchor+'''
+    If ICoupledEquationSystem_TryEvaluate And mResidualGuideScale <> 0# Then
+        Dim i As Long
+        For i = 1 To UBound(residual): residual(i) = residual(i) - mResidualGuideScale * mResidualGuideOrigin(i): Next i
+    End If''')
+    snippet=(here/'NativeGuidedBranchSolver.vba').read_text('utf-8')
+    includes_arc=int(lab.name[-2:])>=3
+    if includes_arc:
+        snippet=snippet.replace('usedGuide = True: guide = accepted','usedGuide = True\n    guide = accepted')
+        snippet=run_path(str(here/'Test-NativeResidualGuideArc.py'))['install'](snippet)
+    raw+='\n'+snippet
+    (lab/'src'/f'{name}.cls').write_text(raw,encoding='utf-8-sig')
+    fn=test[test.index('Public Function TestRunExactArcTask'):test.index('    Dim initial As Variant, revision As Long, started As Double')]
+    fn=fn[fn.index('    On Error GoTo Failed'):]
+    fn='Public Function TestRunNativeGuided(ByVal folder As String) As String\n'+fn
+    fn=fn.replace('    Dim section As CSectionModel','    Dim started As Double, budget As New CCoupledWallBudget\n    started = Timer: budget.Initialize 240#\n    Dim section As CSectionModel')
+    fn=fn.replace('    If Not solver.ReplayAcceptedFields','    solver.SetWallBudget budget\n    If Not solver.ReplayAcceptedFields')
+    if includes_arc:
+        fn=fn.replace('started = Timer: budget.Initialize 240#','started = Timer\n    If Len(Dir$(folder & "\\Input\\ShortProbe.flag")) > 0 Then budget.Initialize 95# Else budget.Initialize 240#')
+    fn+= (here/'NativeGuidedBranchProbe.vba').read_text('utf-8').split('    Dim revision As Long',1)[1]
+    fn=fn.replace('    requested = task(1) - task(5)\n, log As String','    requested = task(1) - task(5)\n    Dim revision As Long, log As String')
+    assert 'Dim revision As Long, log As String' in fn
+    (lab/'tests'/f'{testname}.bas').write_text(test+'\n'+fn,encoding='utf-8-sig')
+    controller='CCoupledDeformationContinuation'
+    control=(gate/'src'/f'{controller}.cls').read_text('utf-8-sig')
+    assert canonical(body(control,controller)[0])==canonical(body(components[controller],controller)[0])
+    replacements=[
+        ('Private mVerifiedPeak As TBranchPoint','Private mGuidedTailMaterialComplete As Boolean, mGuidedTailStarted As Boolean\nPrivate mVerifiedPeak As TBranchPoint'),
+        ('mVerifiedPeakAccuracy = 0#: mVerifiedPeakDesignIndex = 0','mGuidedTailMaterialComplete = False: mGuidedTailStarted = False\n    mVerifiedPeakAccuracy = 0#: mVerifiedPeakDesignIndex = 0'),
+        ('If keepRight And mSearchAccuracy.StopAfterFirstPeak And mSolver.HasPrincipalBoundaries','If keepRight And mSolver.HasPrincipalBoundaries'),
+        ('If UsesCombinedSpatialLoads() Then\n            Dim installed','If UsesCombinedSpatialLoads() Or Not mSearchAccuracy.StopAfterFirstPeak Then\n            Dim installed'),
+        ('If mSearchAccuracy.HasRequiredPeakDrop(peak.Lambda, peak.uncertainty, following.Lambda, following.uncertainty) Then','If SpatialVerificationShoulder(peak.Lambda, peak.uncertainty, following.Lambda, following.uncertainty) Then'),
+        ('If Not mSearchAccuracy.HasVerifiedPeakDrop(peak.Lambda, accuracy, peak.uncertainty, tail.Lambda, tail.uncertainty) Then Exit Function','If accuracy > mSearchAccuracy.PeakTolerance(peak.Lambda) Then Exit Function\n    If Not SpatialVerificationShoulder(peak.Lambda, peak.uncertainty, tail.Lambda, tail.uncertainty) Then Exit Function'),
+        ('VerifySpatialFirstPeak = TryCompleteFirstPeak(fields, tail)','If mSearchAccuracy.StopAfterFirstPeak Then\n        VerifySpatialFirstPeak = TryCompleteFirstPeak(fields, tail)\n    Else\n        mGuidedTailStarted = True\n        mDesignHistoryIndex = design\n        mGuidedTailMaterialComplete = FollowVerifiedSpatialTail(fields, trace)\n        VerifySpatialFirstPeak = mGuidedTailMaterialComplete\n    End If'),
+        ('If mFirstPeakDropReached Then Exit Sub','If mFirstPeakDropReached Or mGuidedTailMaterialComplete Then Exit Sub'),
+        ('If mSpatialPeakAttempted Then\n                    StopSearch','If mGuidedTailStarted Then\n                    StopSearch "Продолжение после подтверждённого пика не завершено. " & mProbeDetails\n                    Exit Sub\n                End If\n                If mSpatialPeakAttempted Then\n                    StopSearch')]
+    for old,new in replacements:
+        assert control.count(old)==1,old
+        control=control.replace(old,new)
+    control+='\n'+(here/'NativeGuidedBranchController.vba').read_text('utf-8')
+    (lab/'src'/f'{controller}.cls').write_text(control,encoding='utf-8-sig')
+    parent={'WorkbookSHA256':sha(before)}
+    write(lab/'ParentCodeUpdate.json',parent)
+    g=(gate/'Guard-IsolatedOffice.ps1').read_text('utf-8-sig')
+    g=g[g.index('\n')+1:]
+    g='$protected=@{}; foreach($p in @(Get-Process Excel -ErrorAction SilentlyContinue)){$protected[$p.Id]=$p.StartTime.ToUniversalTime().Ticks}\n'+g
+    (lab/'Guard-IsolatedOffice.ps1').write_text(g,encoding='utf-8-sig')
+    comp=(gate/'Compile-TestASDAutoRuntime.ps1').read_text('utf-8-sig').replace("@('CCoupledDeformationContinuation','CStrengthResult')","@('CCoupledDeformationContinuation','CCoupledNewtonSolver','modTestSelectableMaterialCore')")
+    (lab/'Compile.ps1').write_text(comp,encoding='utf-8-sig')
+    files=list((lab/'src').iterdir())+list((lab/'tests').iterdir())+[lab/'Compile.ps1',lab/'Guard-IsolatedOffice.ps1']
+    write(lab/'Preparation.json',{'inputs':{str(f.relative_to(lab)):sha(f) for f in files}})
+    src=repo/'docs/reports/Coupled6DAutonomousAfterColdPeak17_2026-12-01.npz'
+    header,offset,direction=packets['TestReadPacket'](gate/'NMTQFirstPeak/Native/MainCapacityHistory.bin',b'NDMMAINHIST00003')[:3]
+    metric=run_path(str(helpers/'TestNativeSecantGuide.py'))['TestGuideMetric']()
+    with np.load(src) as z:
+        for label,count in [('H23',23),('H23Guide',23),('H17',17)]:
+            path=lab/label/'Input';path.mkdir(parents=True);(path.parent/'Native').mkdir()
+            for f in inp.iterdir():
+                if f.is_file():shutil.copyfile(f,path/f.name)
+            states=z['history_states'][:count]
+            vec=[header,offset,direction,[count]]
+            for st in states:vec.extend(([1.,st[-1]],st[:60]))
+            (path/'SelectedHistory.bin').write_bytes(packets['TestPack'](b'NDMMAINHIST00003',vec))
+            a,b=states[-2:];sec=b-a
+            length=float(np.sqrt(sec[:56]@metric@sec[:56]));row=np.r_[metric@sec[:56]/length,np.zeros(4)]
+            current=sum(float(i) for i in row*b[:60]);prev=sum(float(i) for i in row*a[:60])
+            if count==23:
+                # Сохраняется лишь поставленная проба и обычный экстраполированный вход, без будущего корня/направляющей.
+                row=z['trial007_row'];seed=z['trial007_seed']
+                current=sum(float(i) for i in row*b[:60]);prev=sum(float(i) for i in row*a[:60])
+                rr=json.loads(src.with_suffix('.json').read_bytes())['physical_trials'][6]
+                goal=rr['target']
+                (path/'Single.flag').touch()
+                if label=='H23Guide':(path/'ForceGuide.flag').touch()
+            else:
+                seed=b+sec;goal=current+length
+            task=[goal,seed[-1],1.,30.,current,prev,goal-current,1.]
+            (path/'ExactArcTask.bin').write_bytes(packets['TestPack'](b'NDMEXACTTASK0001',[task,row,seed[:60],b[:60],a[:60]]))
+    path=lab/'Cold/Input';path.mkdir(parents=True);(path.parent/'Native').mkdir()
+    for f in inp.iterdir():
+        if f.name not in ('FirstPeak.flag','LimitStopPolicy.bin'):
+            shutil.copyfile(f,path/f.name)
+    import struct
+    policy=gate/'NMTFull/Input/LimitStopPolicy.bin'
+    assert struct.unpack('<i3d',policy.read_bytes())==(3,0.,0.,240.)
+    shutil.copyfile(policy,path/policy.name)
+    if includes_arc:
+        reference=scratch/'NativeGuidedFull1946_20261201_R02'
+        evidence=json.loads((reference/'NativeEvidence.json').read_bytes())['runs']['H17']
+        trials=[t for t in evidence['trials'] if t['strict'] and t['local'] and t['material']<=1.]
+        old=packets['TestReadPacket'](reference/'H17/Input/SelectedHistory.bin',b'NDMMAINHIST00003')
+        states=[np.r_[field,lamb[-1]] for lamb,field in zip(old[4::2],old[5::2])]
+        for t in trials:
+            assert t['prior_new_accepts']==len(states)-17
+            info,field,*_=packets['TestReadPacket'](reference/'H17/Native'/t['file'],b'NDMGUIDEPOINT001')
+            states.append(np.r_[field,info[0]])
+        assert len(states)==30
+        path=lab/'H30/Input';path.mkdir(parents=True);(path.parent/'Native').mkdir()
+        for f in inp.iterdir():
+            if f.is_file():shutil.copyfile(f,path/f.name)
+        vec=list(old[:3])+[[len(states)]]
+        for st in states:vec.extend(([1.,st[-1]],st[:60]))
+        (path/'SelectedHistory.bin').write_bytes(packets['TestPack'](b'NDMMAINHIST00003',vec))
+        norm=lambda x:float(np.sqrt(x[:56]@metric@x[:56]))
+        a,b=states[-2:];sec=b-a;spacing=norm(sec);row=np.r_[metric@sec[:56]/spacing,np.zeros(4)]
+        latest=next(line for line in evidence['Guided.log'].splitlines() if line.startswith('probe='+str(int(Path(trials[-1]['file']).stem[5:]))+' '))
+        calls=int(re.search(r',f=(\d+),j=',latest).group(1))
+        growth=1.35 if 'defect=' not in latest and calls<=30 and info[5]>.8*info[4] else 1.
+        ds=min(max(norm(states[16]-states[15]),.25*norm(b)),spacing*growth)
+        seed=b+ds/spacing*sec
+        now=float(row@b[:60]);prev=float(row@a[:60]);target=now+ds
+        (path/'ExactArcTask.bin').write_bytes(packets['TestPack'](b'NDMEXACTTASK0001',[[target,seed[-1],1.,30.,now,prev,ds,1.],row,seed[:60],b[:60],a[:60]]))
+        (path/'Single.flag').touch();(path/'ShortProbe.flag').touch()
+        write(path.parent/'Predictor.json',dict(prefix_count=len(states),source=str(reference),last_accepted_file=trials[-1]['file'],
+            ordinary_calls=calls,growth=growth,spacing=spacing,requested=ds,target=target,seed_lambda=seed[-1]))
+
+
+def run(lab,role):
+    assert common['has_reserve'](common['memory']())
+    env=dict(os.environ,TEMP=str(lab/'Temp'),TMP=str(lab/'Temp'),
+             PSModulePath=str(Path(os.environ['SystemRoot'])/'System32/WindowsPowerShell/v1.0/Modules'))
+    if role=='compile':
+        command=['powershell.exe','-NoProfile','-ExecutionPolicy','Bypass','-File',str(lab/'Compile.ps1')]
+    else:
+        assert json.loads((lab/'docs/regression/CodeUpdate.json').read_text('utf-8-sig'))['Compiled']
+        command=['powershell.exe','-NoProfile','-ExecutionPolicy','Bypass','-File',str(lab/'tools/build_workbook/Run-Audit03Watchdog.ps1'),
+                 '-SourceWorkbook',str(lab/book),'-ReportPath',role+'/Native/Probe.txt','-Macro',
+                 'modTestSelectableMaterialCore.'+('TestRunASDSpatialMainCapacity' if role=='Cold' else 'TestRunNativeGuided'),
+                 '-MacroArgument1',str(lab/role),'-TimeoutSeconds','270' if role in ('Cold','H17') else ('118' if role=='H30' else '105')]
+    began=time.monotonic()
+    with (lab/(role+'.console')).open('wb') as stream:
+        proc=subprocess.Popen(command,cwd=lab,env=env,stdout=stream,stderr=subprocess.STDOUT,creationflags=subprocess.CREATE_NO_WINDOW)
+        proc.wait()
+    write(lab/(role+'-closure.json'),dict(exit_code=proc.returncode,wall_s=time.monotonic()-began))
+    if proc.returncode:raise RuntimeError('See '+str(lab/(role+'.console')))
+
+
+def audit(lab):
+    """Пересчитывает четыре группы невязок из нативных полей, добавляет фактический итог холодной ветви."""
+    import numpy as np
+    data={}
+    report=dict(workbook_sha256=sha(lab/book), input_workbook_sha256=sha(gate/book), runs={})
+    for role in ('H23','H17','H30','Cold'):
+        path=lab/role/'Native'
+        if not (lab/(role+'-closure.json')).exists():
+            continue
+        record=dict(process=json.loads((lab/(role+'-closure.json')).read_bytes()))
+        report['runs'][role]=record
+        closure=path/'Probe.txt.ProcessClosure.json'
+        if closure.exists():
+            s=json.loads(closure.read_text('utf-8-sig'))
+            record['pid_closure']={k:v for k,v in s.items() if isinstance(v,(bool,str,int)) and not k.endswith('Path')}
+        if role=='Cold':
+            import struct
+            timing=path/'MainTiming.bin'
+            if timing.exists():
+                count,*values=struct.unpack('<i8d',timing.read_bytes())
+                assert count==8
+                record['timing']=dict(zip(('macro_s','analysis_s','operator_export_s','SolveCapacity_s','output_s','section_points','concrete_points','degrees'),values))
+            capacity=path/'MainCapacity.bin'
+            if capacity.exists():
+                vectors=packets['TestReadPacket'](capacity,b'NDMMAINCAP000001')
+                record['capacity']=dict(zip(('elapsed','has_ultimate','lambda_capacity','has_steel_limit','coupled_limit_lambda','peak_lambda','peak_accuracy','has_lower_bound','lower_bound','Mx_ultimate'),vectors[0]))
+                record['lambda_trace']=[v[-1] for v in vectors[2:]]
+            record['explicit_inputs']={f.name:sha(f) for f in (path.parent/'Input').iterdir()}
+            for f in (path/'MainCapacity.txt',path/'Probe.txt'):
+                if f.exists():
+                    record[f.name]=f.read_text('utf-8-sig',errors='replace')[-16000:]
+            checkpoints=sorted(path.glob('MainCapacityHistory.bin.Progress.*.txt'))
+            record['progress_count']=len(checkpoints)
+            if checkpoints:
+                record['last_progress']=checkpoints[-1].read_text('utf-8-sig',errors='replace')[-12000:]
+            snapshots=sorted(path.glob('MainCapacityHistory.bin.Accepted.*.bin'))
+            best=None
+            for f in snapshots:
+                packet=packets['TestReadPacket'](f,b'NDMMAINHIST00003')
+                if best is None or packet[3][0]>=best[0]:
+                    best=(packet[3][0],f,packet)
+            if best:
+                count,f,packet=best
+                states=np.asarray([np.r_[field,lamb[-1]] for lamb,field in zip(packet[4::2],packet[5::2])])
+                data['Cold_longest_accepted_states']=states
+                record['longest_accepted']=dict(count=int(count),file=f.name,sha256=sha(f),lambdas=states[:,-1].tolist())
+                frozen=data.get('H17_initial_states')
+                if frozen is not None and len(states)>=len(frozen):
+                    delta=abs(states[:len(frozen)]-frozen)
+                    record['cold_H17_against_diagnostic_prefix']=dict(maximum_field_difference=delta[:,:60].max(),maximum_lambda_difference=delta[:,60].max(),
+                        identical=bool(np.array_equal(states[:len(frozen)],frozen)))
+                    native=report['runs']['H17']['trials']
+                    diffs=[]
+                    for trial in native:
+                        index=len(frozen)+trial['prior_new_accepts']
+                        if index<len(states) and trial['local'] and trial['material']<=1.:
+                            tag='H17_'+Path(trial['file']).stem+'_state'
+                            diffs.append(abs(data[tag]-states[index]))
+                    if diffs:
+                        d=np.array(diffs)
+                        record['cold_vs_restart_new_fields']=dict(count=len(diffs),maximum_field_difference=d[:,:60].max(),maximum_lambda_difference=d[:,60].max())
+            continue
+        initial=packets['TestReadPacket'](path.parent/'Input/SelectedHistory.bin',b'NDMMAINHIST00003')
+        header,offset,direction=initial[:3]
+        data[role+'_initial_states']=np.asarray([np.r_[field,lamb[-1]] for lamb,field in zip(initial[4::2],initial[5::2])])
+        record.update(input_states_count=int(initial[3][0]),trials=[])
+        for f in sorted(path.glob('Field*.bin')):
+            info,field,forces,row,res,seed=packets['TestReadPacket'](f,b'NDMGUIDEPOINT001')
+            factor,target,ds,spacing,distance,advance,material,steel,critical,kind,revision,count,sec=info
+            groups=[max(abs(res[:56])),max(abs(res[56:60]))*30000.,
+                    abs(row@field-target)*30000.,max(abs(forces-offset-factor*direction)/(header[3]*np.array([1.,header[4],header[4],header[4],1.,1.])))]
+            tag=role+'_'+f.stem
+            data[tag+'_state']=np.r_[field,factor]
+            for name,arr in [('forces',forces),('projection',row),('residual',res),('seed',seed),('metadata',info)]:
+                data[tag+'_'+name]=arr
+            record['trials'].append(dict(file=f.name,sha256=sha(f),lambda_value=factor,weak_gauge_projection_force_MPa=groups,
+                strict=bool(max(groups)<=1e-6),local=bool(advance>0 and distance<=3*min(advance,ds)),material=material,steel=steel,
+                station_point_id=int(critical),kind=int(kind),revision=int(revision),prior_new_accepts=int(count),elapsed=sec))
+        for name in ('GuidedSummary.txt','GuidedError.txt','Guided.log'):
+            if (path/name).exists():
+                record[name]=(path/name).read_text('utf-8-sig' if name.endswith('.txt') else 'cp1251',errors='replace')
+    np.savez_compressed(lab/'NativeEvidence.npz',**data)
+    report['numpy_sha256']=sha(lab/'NativeEvidence.npz')
+    write(lab/'NativeEvidence.json',report)
+
+
+if __name__=='__main__':
+    parser=ArgumentParser()
+    parser.add_argument('role',choices=['stage','compile','H23','H23Guide','H17','H30','Cold','audit'])
+    parser.add_argument('--revision',type=int,default=1)
+    args=parser.parse_args()
+    lab=scratch/f'NativeGuidedFull1946_20261201_R{args.revision:02}'
+    if args.role=='stage':staged(lab)
+    elif args.role=='audit':audit(lab)
+    else:run(lab,args.role)
