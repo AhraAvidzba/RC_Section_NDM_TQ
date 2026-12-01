@@ -1,0 +1,126 @@
+{
+  "method": "Predictor tangent of [dF/dq,F(x0)], normal-plane corrector in scaled (q,s).",
+  "reference": "literature/Coupled6D/Rheinboldt-Burkardt-1983-Locally-Parameterized-Continuation.pdf, pp. 218-221",
+  "source_sha256": "59F6804B458392A3538465A31795AAEAAAD8F27AB3B71A9738801BA40410DF1B",
+  "source_npz_sha256": "11DF94F26D4B97F34055D62288088F812B7E36242301FE9BF1EFEF707B253CF0",
+  "original_full_target": 0.0022497117483418327,
+  "physical_history_count": 28,
+  "number_of_trial_commits": 0,
+  "initial_parameters": [
+    0.25,
+    0.2734375
+  ],
+  "initial_chord_scaled_length": 0.10987688062338434,
+  "initial_observed_ds_per_da": 0.21330692923777778,
+  "setup_s": 1.437000000005355,
+  "followed": [
+    {
+      "start_s": 0.2734375,
+      "end_s": 0.2789019770046326,
+      "arclength": 0.03855709716987972,
+      "tangent_ds_da": 0.15839611007958082,
+      "observed_ds_da": 0.14172428439196327,
+      "smallest_augmented_singular": 0.00687536378560484,
+      "G_max_MPa": 5.387021937471731e-13,
+      "normal_plane_residual": 1.8157675883700986e-16,
+      "correction_over_step": 0.07223046420933363,
+      "angular_continuity": 0.9821400198462972,
+      "nullspace_error": 2.8762259907761864e-12
+    },
+    {
+      "start_s": 0.2789019770046326,
+      "end_s": 0.28087954407822197,
+      "arclength": 0.09151830148808227,
+      "tangent_ds_da": 0.10101775155560488,
+      "observed_ds_da": 0.03733991889058476,
+      "smallest_augmented_singular": 0.006732025910604622,
+      "G_max_MPa": 1.6697282662417323e-13,
+      "normal_plane_residual": 9.763240563231967e-17,
+      "correction_over_step": 0.20158723638070006,
+      "angular_continuity": 0.9822679445622128,
+      "nullspace_error": 1.768545379587927e-12
+    },
+    {
+      "start_s": 0.28087954407822197,
+      "end_s": 0.27933055922738753,
+      "arclength": 0.14360104178024496,
+      "tangent_ds_da": -0.01025569806386449,
+      "observed_ds_da": -0.02974084777692701,
+      "smallest_augmented_singular": 0.00678039182315028,
+      "G_max_MPa": 1.3102060126939097e-13,
+      "normal_plane_residual": 4.2160217916635545e-17,
+      "correction_over_step": 0.08001094605342232,
+      "angular_continuity": 0.9420006701343896,
+      "nullspace_error": 2.8043165645950897e-12
+    }
+  ],
+  "rejected": [],
+  "physical_checks": [
+    {
+      "seed": "guide root",
+      "s": 0.2789019770046326,
+      "lambda_value": 1.3751346095520298,
+      "errors_MPa": [
+        0.010513561052581513,
+        0.0011244612451652154,
+        0.0037205884739611177,
+        0.0025480832806625345
+      ],
+      "forces_N_Nmm": [
+        -687655.2585888873,
+        -68777946.53412665,
+        20594056.77487417,
+        6729234.683977913,
+        137822.31349522827,
+        -109967.65941928004
+      ],
+      "distance": 0.0006773905300922149,
+      "signed_advance": 0.0004556988121262342,
+      "cosine": 0.6727268715495606,
+      "strict_equilibrium": false,
+      "local": true,
+      "seconds": 0.7339999999967404,
+      "function_calls": 46,
+      "jacobian_calls": 8
+    },
+    {
+      "seed": "guide root",
+      "s": 0.27933055922738753,
+      "lambda_value": 1.435676572504563,
+      "errors_MPa": [
+        5.267452056131883e-13,
+        2.439454888092385e-15,
+        3.104408582051597e-14,
+        1.3010426069826053e-14
+      ],
+      "forces_N_Nmm": [
+        -717838.2862522821,
+        -71783828.6252276,
+        21535148.587568745,
+        7178382.862523485,
+        143567.65725046096,
+        -114854.1258003643
+      ],
+      "distance": 0.0009091157213168667,
+      "signed_advance": 0.0004557837482355887,
+      "cosine": 0.5013484395313059,
+      "strict_equilibrium": true,
+      "local": true,
+      "seconds": 0.8909999999887077,
+      "function_calls": 60,
+      "jacobian_calls": 7,
+      "steel_use": 0.11764438094900295,
+      "sampled_concrete_compression_use": 0.43533640573689447
+    }
+  ],
+  "guide_jacobian": "Assembled OpenSees material tangent and exact load, gauge and control equations",
+  "status": "strict_local_material_admissible_physical_root",
+  "elapsed_s": 13.264999999999418,
+  "physical_equation_evaluations": 151,
+  "travelled_scaled_arclength": 0.14360104178024496,
+  "min_followed_s": 0.25,
+  "max_followed_s": 0.28087954407822197,
+  "measured_negative_segments": 1,
+  "measured_positive_segments": 2,
+  "closed_wall_s": 13.343000000008033
+}

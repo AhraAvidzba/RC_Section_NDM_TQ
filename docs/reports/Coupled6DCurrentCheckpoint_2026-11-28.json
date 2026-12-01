@@ -214,6 +214,20 @@
     "merged_normal_entry_s": 87.5424802,
     "merged_saved_demo_sha256": "0D1231F627E011EF8C9AA96EDF6FF8D59ACCF3CA5349E85D645FB2E1E768EB46",
     "modeled_material_rupture_confirmed": false,
+    "native_guided_postpeak": {
+      "accepted_fields": 28,
+      "cold_search": false,
+      "independent_next_point": {
+        "alternative_observations": 494,
+        "dense_material_locations": 1701,
+        "factor": 1.435676572504563,
+        "observations": 151,
+        "physically_committed": false
+      },
+      "last_lambda": 1.7459023614976934,
+      "native_stop": "time_limit_exception",
+      "starting_fields": 17
+    },
     "near_pure_Qx": {
       "fixed_Mx_Nmm": 50.0,
       "lambda_value": 3.3160134942835446,
@@ -301,6 +315,10 @@
       "docs/reports/Coupled6DFullBranchDenseRestart_2026-12-01.json": "19BFBEB9540EC9222565B8D9532B626285741657504B8180497469D8A9D17E24",
       "docs/reports/Coupled6DFullBranchFromColdTail_2026-12-01.json": "A7192B680820D7942834C4D88A09756B81BF0D686C40A0705D451746578599B4",
       "docs/reports/Coupled6DFullBranchGuided36_2026-12-01.json": "3AE6664905F9A4AAECC3EC37ADDD5E35D4C488C40940C4B2E337B25808AFFF59",
+      "docs/reports/Coupled6DH28ArcBoundary_2026-12-01.json": "D2DB24B5F48D5A0AF4FE1576E153085DEDE8D345588213E3662374C14A3418A0",
+      "docs/reports/Coupled6DH28ArcMaterialTangent_2026-12-01.json": "EDD21E2CD0C5DDD46D83934AAC269FBFAADBA8438682E58D77A879ED94A1049C",
+      "docs/reports/Coupled6DH28Projection_2026-12-01.json": "59F6804B458392A3538465A31795AAEAAAD8F27AB3B71A9738801BA40410DF1B",
+      "docs/reports/Coupled6DH28PseudoArc_2026-12-01.json": "7F2A54BB0B8FBFAD7018706C92F920A3A9EE6593B1A6387D84CEC728B0FEED58",
       "docs/reports/Coupled6DH83NativeStrictCorrection_2026-12-01.json": "350D04C146B69F88A16B08F51FC36DE6C04508A7065E18F51A8A6055178BC2B3",
       "docs/reports/Coupled6DNativeMaterialBracket83_2026-12-01.json": "FA89995BB2DAC8C2C7582EA0900C9C16A1D1D2E5F1201DA4AD3547B39D92F8BC",
       "docs/reports/Coupled6DNativeNumberChecks_2026-12-01.json": "008226F6BB9FF3F6E6B95F97BA1929770D30E71F126AF57587F6F932442EAA75",
@@ -326,6 +344,7 @@
       "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/AutonomousAfterColdPeak17/Files.json": "EAB6452F1152F3C064B67D38E8A26830A5CF4948C7A116C1FCCD4EFC8232E4BD",
       "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/BaseDirections1946/Verification.json": "C9F51C7E317CB0F1504217F83E9154B7A522280E2389D56E724869ACFA3120A8",
       "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/FrozenHistoryResidualGuide/Files.json": "F1279ECB9CC48F40DFAD4A0E518425718DAACA6C19E9C6890E45256DAF1D841E",
+      "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/NativeGuidedH17H23Independent/Files.json": "2C93AAB132372D5F8D0AC5E62DDF8CBD04E1A2387D0E880EBC9C858C0BCC72BB",
       "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/PositiveBranchMaterial83/Files.json": "92BB0C49B372FCFA7C407D9CD42D0489630CBB25113CF3B3B0DFEAEC98744248",
       "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/SpatialPeakColdAndScalarVerification/Files.json": "379308823137BCFDADB895BF5ABBBD7697D6A700E5E5268DA359915BBCBB4071",
       "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/SpatialPeakColdAndScalarVerification/Verification.json": "178A9B5A0D450E12BEF6DDC577D166108E4CF20233445A30AB389AD9D79E671D",
@@ -31243,7 +31262,7 @@
     "root": "D:/CodexScratch/RC_Section_NDM_TQ/Probe1763ASDCapacityDiagnosticsTimeout_20261130",
     "terminal": true
   },
-  "checkpoint_utc": "2026-12-01T09:13:35.068835+00:00",
+  "checkpoint_utc": "2026-12-01T09:28:44.025844+00:00",
   "clean_kernel_parity_archive": {
     "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/CleanParity/Files.json",
     "manifest_SHA256": "12972EBFAA4315486585D92950F3D160FAD9432AC5E60A18E75B77E744A87D6B",

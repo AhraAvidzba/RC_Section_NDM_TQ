@@ -1,0 +1,125 @@
+{
+  "method": "Predictor tangent of [dF/dq,F(x0)], normal-plane corrector in scaled (q,s).",
+  "reference": "literature/Coupled6D/Rheinboldt-Burkardt-1983-Locally-Parameterized-Continuation.pdf, pp. 218-221",
+  "source_sha256": "59F6804B458392A3538465A31795AAEAAAD8F27AB3B71A9738801BA40410DF1B",
+  "source_npz_sha256": "11DF94F26D4B97F34055D62288088F812B7E36242301FE9BF1EFEF707B253CF0",
+  "original_full_target": 0.0022497117483418327,
+  "physical_history_count": 28,
+  "number_of_trial_commits": 0,
+  "initial_parameters": [
+    0.25,
+    0.2734375
+  ],
+  "initial_chord_scaled_length": 0.10987688062338434,
+  "initial_observed_ds_per_da": 0.21330692923777778,
+  "setup_s": 1.562000000005355,
+  "followed": [
+    {
+      "start_s": 0.2734375,
+      "end_s": 0.27890197855180693,
+      "arclength": 0.03855711235758654,
+      "tangent_ds_da": 0.15839820067344507,
+      "observed_ds_da": 0.1417242686933668,
+      "smallest_augmented_singular": 0.006875367679037803,
+      "G_max_MPa": 4.767880697458676e-13,
+      "normal_plane_residual": 1.6169520149905692e-16,
+      "correction_over_step": 0.07223594585554341,
+      "angular_continuity": 0.9821411454285366,
+      "nullspace_error": 3.6051416029986988e-12
+    },
+    {
+      "start_s": 0.27890197855180693,
+      "end_s": 0.2808795431933907,
+      "arclength": 0.09151838696953998,
+      "tangent_ds_da": 0.10102005256358497,
+      "observed_ds_da": 0.037339823410092815,
+      "smallest_augmented_singular": 0.00673203679240913,
+      "G_max_MPa": 1.566513845724371e-13,
+      "normal_plane_residual": 2.366813342535856e-16,
+      "correction_over_step": 0.20159408792037672,
+      "angular_continuity": 0.98226797677927,
+      "nullspace_error": 9.492536964805787e-13
+    },
+    {
+      "start_s": 0.2808795431933907,
+      "end_s": 0.27933055786287775,
+      "arclength": 0.14360105879373078,
+      "tangent_ds_da": -0.010273592535575582,
+      "observed_ds_da": -0.029740896084242303,
+      "smallest_augmented_singular": 0.006780289305567118,
+      "G_max_MPa": 4.070160007640933e-14,
+      "normal_plane_residual": 1.2593685859776937e-17,
+      "correction_over_step": 0.07999440892061839,
+      "angular_continuity": 0.9419837622340442,
+      "nullspace_error": 2.3962689492755247e-12
+    }
+  ],
+  "rejected": [],
+  "physical_checks": [
+    {
+      "seed": "guide root",
+      "s": 0.27890197855180693,
+      "lambda_value": 1.375200161114711,
+      "errors_MPa": [
+        0.010430648109631555,
+        0.0012960327860844305,
+        0.0035190186724154754,
+        0.0013489702033273737
+      ],
+      "forces_N_Nmm": [
+        -687691.5487662166,
+        -68781344.19333275,
+        20602271.23813191,
+        6737496.012551116,
+        137792.6739081737,
+        -109996.88417151681
+      ],
+      "distance": 0.0006770473504964753,
+      "signed_advance": 0.0004558287139090332,
+      "cosine": 0.6732597263319565,
+      "strict_equilibrium": false,
+      "local": true,
+      "seconds": 0.8280000000086147,
+      "function_calls": 46,
+      "jacobian_calls": 8
+    },
+    {
+      "seed": "guide root",
+      "s": 0.27933055786287775,
+      "lambda_value": 1.4356765725048484,
+      "errors_MPa": [
+        2.9962301086386423e-13,
+        2.439454888092385e-15,
+        1.6298145055770882e-14,
+        1.3010426069826053e-14
+      ],
+      "forces_N_Nmm": [
+        -717838.2862524218,
+        -71783828.62524238,
+        21535148.587572686,
+        7178382.8625244945,
+        143567.6572504869,
+        -114854.1258003879
+      ],
+      "distance": 0.0009091157213170282,
+      "signed_advance": 0.0004557837482355893,
+      "cosine": 0.5013484395312175,
+      "strict_equilibrium": true,
+      "local": true,
+      "seconds": 1.0939999999973224,
+      "function_calls": 60,
+      "jacobian_calls": 7,
+      "steel_use": 0.11764438094900236,
+      "sampled_concrete_compression_use": 0.43533640573689447
+    }
+  ],
+  "status": "strict_local_material_admissible_physical_root",
+  "elapsed_s": 23.0,
+  "physical_equation_evaluations": 494,
+  "travelled_scaled_arclength": 0.14360105879373078,
+  "min_followed_s": 0.25,
+  "max_followed_s": 0.2808795431933907,
+  "measured_negative_segments": 1,
+  "measured_positive_segments": 2,
+  "closed_wall_s": 23.077999999994063
+}

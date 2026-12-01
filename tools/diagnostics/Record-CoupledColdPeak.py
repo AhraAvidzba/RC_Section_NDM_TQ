@@ -35,7 +35,8 @@ def TestRecord():
         ('zero_increment', 'ZeroIncrementLocality'), ('fixed_guide', 'FixedHistoryLocalGuide'),
         ('trial_36', 'ResidualHomotopy35'), ('to_55', 'FullBranchGuided36'), ('material_83', 'PositiveBranchMaterial83'),
         ('automatic_postpeak', 'AutonomousAfterColdPeak17'), ('native_material', 'NativeMaterialBracket83'),
-        ('native_correction', 'H83NativeStrictCorrection'))}
+        ('native_correction', 'H83NativeStrictCorrection'), ('frozen_step', 'H28Projection'),
+        ('pseudo_arc', 'H28PseudoArc'), ('arc_tangent', 'H28ArcMaterialTangent'), ('arc_boundary', 'H28ArcBoundary'))}
     proof = {key: TestData(path) for key, path in sources.items()}
     archive = EVIDENCE / 'Files.json'
     archive_check = EVIDENCE / 'Verification.json'
@@ -132,6 +133,21 @@ def TestRecord():
     assert own_low['strict'] and own_high['strict'] and own_low['governing_steel_point'] == own_high['governing_steel_point']
     assert own_low['governing_tensile_strain'] < lower['limit'] < own_high['governing_tensile_strain']
     assert TestDigest(ROOT / correction['packet']) == correction['packet_sha256']
+    native_guided_manifest = MERGED_EVIDENCE.parent / 'NativeGuidedH17H23Independent/Files.json'
+    native_guided = TestData(native_guided_manifest)
+    assert native_guided['zip']['sha256'] == TestDigest(native_guided_manifest.with_name('Proof.zip'))
+    warm = native_guided['audit']['H17']
+    fixed_step, arc, tangent, boundary = (proof[k] for k in ('frozen_step','pseudo_arc','arc_tangent','arc_boundary'))
+    assert warm['terminal']['stop'] == 'time_limit_exception' and warm['resulting_accepted'] == fixed_step['history_length']
+    assert warm['final_physical_lambda'] == fixed_step['source_lambda'] and fixed_step['status'] == 'unresolved'
+    for guide in (arc,tangent):
+        assert guide['physical_history_count'] == 28 and guide['number_of_trial_commits'] == 0
+        assert guide['measured_negative_segments'] > 0 and guide['source_sha256'] == TestDigest(sources['frozen_step'])
+        assert guide['physical_checks'][-1]['strict_equilibrium'] and guide['physical_checks'][-1]['local']
+    assert abs(arc['physical_checks'][-1]['lambda_value'] - tangent['physical_checks'][-1]['lambda_value']) < 1.e-10
+    assert boundary['concrete_locations'] == 1701 and boundary['dense_material_verified'] and boundary['trial_commits'] == 0
+    for key, name in (('low','pseudo_arc'),('high','arc_tangent')):
+        assert boundary['alternatives'][key]['fields_sha256'] == TestDigest(sources[name].with_suffix('.npz'))
     regression_index = MERGED_EVIDENCE.parent / 'BaseDirections1946/Verification.json'
     assert TestDigest(regression_index) == 'C9F51C7E317CB0F1504217F83E9154B7A522280E2389D56E724869ACFA3120A8'
     closures = {}
@@ -224,7 +240,12 @@ def TestRecord():
                                                 automatically_reached_same_material=True, material_limit_confirmed=automatic['material_limit_confirmed'])),
                   additional_regressions={k:dict(factor=v['lambda_value'], status=v['status'], solver_seconds=v['solver_seconds'],
                                                  previous_seconds=v['previous_solver_seconds']) for k,v in directions['cases'].items()},
-                  references={p.relative_to(ROOT).as_posix():TestDigest(p) for p in [*sources.values(),archive,archive_check,merged_archive,merged_check,regression_index,automatic_manifest]},
+                  native_guided_postpeak=dict(starting_fields=warm['prefix'], accepted_fields=warm['resulting_accepted'],
+                      last_lambda=warm['final_physical_lambda'], native_stop=warm['terminal']['stop'], cold_search=False,
+                      independent_next_point=dict(factor=tangent['physical_checks'][-1]['lambda_value'],
+                          observations=tangent['physical_equation_evaluations'], alternative_observations=arc['physical_equation_evaluations'],
+                          dense_material_locations=boundary['concrete_locations'], physically_committed=False)),
+                  references={p.relative_to(ROOT).as_posix():TestDigest(p) for p in [*sources.values(),archive,archive_check,merged_archive,merged_check,regression_index,automatic_manifest,native_guided_manifest]},
                   closures=closures)
     if official:
         record['published_workbook'] = dict(workbook_SHA256=official['workbook_SHA256'], dump_SHA256=official['dump_SHA256'],

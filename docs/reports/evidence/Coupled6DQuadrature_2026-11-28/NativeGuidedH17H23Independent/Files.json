@@ -1,0 +1,936 @@
+{
+  "files": [
+    {
+      "path": "audit/Archive-NativeGuided-R01.py",
+      "bytes": 7894,
+      "sha256": "B367D6692070131669118F646BFABB8E732FB90F22E6C3B5ED70CEF544BD9575",
+      "crc32": "B889AC11",
+      "archive": "Proof.zip",
+      "entry": "audit/Archive-NativeGuided-R01.py"
+    },
+    {
+      "path": "audit/NativeGuidedScientific-R01-H17.json",
+      "bytes": 52978,
+      "sha256": "B9B802730682D4C324882B01DA2F940EFF1B82EEEC7C2A619FAB9A34D9C5ED4F",
+      "crc32": "D993B220",
+      "archive": "Proof.zip",
+      "entry": "audit/NativeGuidedScientific-R01-H17.json"
+    },
+    {
+      "path": "audit/NativeGuidedScientific-R01-H23.json",
+      "bytes": 6410,
+      "sha256": "41BB2B1502B09BEF6C227AA7E8439846576D539ADB876A784F25A8B4C41ACD65",
+      "crc32": "1B5C47E0",
+      "archive": "Proof.zip",
+      "entry": "audit/NativeGuidedScientific-R01-H23.json"
+    },
+    {
+      "path": "audit/NativeGuidedScientific-R01.py",
+      "bytes": 13843,
+      "sha256": "EEE70BF75C8EB6B16C84BE4AC4773701341AE385FFD34D5FEA527641312D69C2",
+      "crc32": "EC86427F",
+      "archive": "Proof.zip",
+      "entry": "audit/NativeGuidedScientific-R01.py"
+    },
+    {
+      "path": "workspace/docs/reports/Coupled6DAutonomousAfterColdPeak17_2026-12-01.npz",
+      "bytes": 436584,
+      "sha256": "A45CF90EC83EC03774431691D9420F8320D265BCD95DE731CE7D77CB3C3D6E6C",
+      "crc32": "3F7B95A6",
+      "archive": "../AutonomousAfterColdPeak17/Proof.zip",
+      "entry": "Payload/A45CF90EC83EC03774431691D9420F8320D265BCD95DE731CE7D77CB3C3D6E6C"
+    },
+    {
+      "path": "workspace/tmp/material-consistency/Check-TestHardHalfSteps.py",
+      "bytes": 13067,
+      "sha256": "3910C8B6BFE3EB39F2956CBFC052584D3A7BAB2205CD2C475B55E67F0EDC8EF2",
+      "crc32": "79CA9D55",
+      "archive": "../FusedKernel/RawArchive.zip",
+      "entry": "Payload/3910C8B6BFE3EB39F2956CBFC052584D3A7BAB2205CD2C475B55E67F0EDC8EF2"
+    },
+    {
+      "path": "workspace/tmp/material-consistency/Frozen-TestASDNativeContext.py",
+      "bytes": 4985,
+      "sha256": "73AA6C1B10002E90A257533F52C80FD881776590993CB07ED17CF45E835C2A56",
+      "crc32": "B99D57C2",
+      "archive": "../FusedKernel/RawArchive.zip",
+      "entry": "Payload/73AA6C1B10002E90A257533F52C80FD881776590993CB07ED17CF45E835C2A56"
+    },
+    {
+      "path": "workspace/tmp/material-consistency/Frozen-TestASDVariablePointContext.py",
+      "bytes": 3268,
+      "sha256": "5C71EF13C41822421A85D86988BAC231F277C852F1798D51907978C2584F8A3A",
+      "crc32": "921EF49C",
+      "archive": "../FusedKernel/RawArchive.zip",
+      "entry": "Payload/5C71EF13C41822421A85D86988BAC231F277C852F1798D51907978C2584F8A3A"
+    },
+    {
+      "path": "workspace/tmp/material-consistency/TestFixedProjectionVBA.py",
+      "bytes": 6125,
+      "sha256": "7C86EA2EA421AAF2A5CAE66BEC22CDA79BEBA858FD521AD160FA996F7929BBA5",
+      "crc32": "0704F008",
+      "archive": "../FrozenGuideAndPeakSubdivision/RawArchive.zip",
+      "entry": "Payload/7C86EA2EA421AAF2A5CAE66BEC22CDA79BEBA858FD521AD160FA996F7929BBA5"
+    },
+    {
+      "path": "workspace/tools/diagnostics/Test-CoupledDenseASDMeasures.py",
+      "bytes": 2823,
+      "sha256": "447697A782EDA32D537CA43D2C142EB9F30CA69361679FA77E1E38CA0F08DED3",
+      "crc32": "C06CBB9A",
+      "archive": "../FrozenHistoryResidualGuide/Proof.zip",
+      "entry": "Payload/447697A782EDA32D537CA43D2C142EB9F30CA69361679FA77E1E38CA0F08DED3"
+    },
+    {
+      "path": "workspace/tools/diagnostics/Test-CoupledDenseASDSpeed.py",
+      "bytes": 5342,
+      "sha256": "43072B9609A93ADC7D6F094A9362AF3EBE64DEA5ACD3791267A0F75C39954ECE",
+      "crc32": "00FD1FD5",
+      "archive": "../FrozenHistoryResidualGuide/Proof.zip",
+      "entry": "Payload/43072B9609A93ADC7D6F094A9362AF3EBE64DEA5ACD3791267A0F75C39954ECE"
+    },
+    {
+      "path": "workspace/tools/diagnostics/Test-CoupledFullBranchFromPeak.py",
+      "bytes": 14007,
+      "sha256": "B627AAC0795E67C47AF5E11FADC821B611E9F51144F7A825399FD4C01E91DBF2",
+      "crc32": "EB3880DE",
+      "archive": "../FrozenHistoryResidualGuide/Proof.zip",
+      "entry": "Payload/B627AAC0795E67C47AF5E11FADC821B611E9F51144F7A825399FD4C01E91DBF2"
+    },
+    {
+      "path": "scratch/Gate1946ASDValidatedPeak_20261201/NMTQFirstPeak/Input/CapacityLoad.bin",
+      "bytes": 56,
+      "sha256": "B6B314AF86F4D9FA127718D6A830EB6FED55BCA90781EBE8E5F9144672AAC36D",
+      "crc32": "EE906555",
+      "archive": "../FusedNMTQAndMerge/RawArchive.zip",
+      "entry": "Payload/B6B314AF86F4D9FA127718D6A830EB6FED55BCA90781EBE8E5F9144672AAC36D"
+    },
+    {
+      "path": "scratch/Gate1946ASDValidatedPeak_20261201/NMTQFirstPeak/Input/MaterialContract.json",
+      "bytes": 35644,
+      "sha256": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+      "crc32": "B0D23EC9",
+      "archive": "../IterationAdaptiveArc/RawArchive.zip",
+      "entry": "Payload/E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970"
+    },
+    {
+      "path": "scratch/Gate1946ASDValidatedPeak_20261201/NMTQFirstPeak/Input/PhysicalLimits.bin",
+      "bytes": 24,
+      "sha256": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+      "crc32": "F9B1D5B3",
+      "archive": "../IterationAdaptiveArc/RawArchive.zip",
+      "entry": "Payload/140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA"
+    },
+    {
+      "path": "scratch/Gate1946ASDValidatedPeak_20261201/NMTQFirstPeak/Input/SteelContract.json",
+      "bytes": 1006,
+      "sha256": "87F37C3031DBA9B9826FAEEB13C97571B1293F8C4A3BC1BE37F322AB35410EF9",
+      "crc32": "63A5F2CF",
+      "archive": "../IterationAdaptiveArc/RawArchive.zip",
+      "entry": "Payload/87F37C3031DBA9B9826FAEEB13C97571B1293F8C4A3BC1BE37F322AB35410EF9"
+    },
+    {
+      "path": "scratch/Gate1946ASDValidatedPeak_20261201/NMTQFirstPeak/Native/ArcControllerCapture.bin",
+      "bytes": 384468,
+      "sha256": "5CBECA7D369ABBCA161367B84AAFD9F37420F61B5F164F3E480612F5A3CDD4FE",
+      "crc32": "CB3A3D62",
+      "archive": "../SpatialPeakColdAndScalarVerification/RawArchive.zip",
+      "entry": "Payload/5CBECA7D369ABBCA161367B84AAFD9F37420F61B5F164F3E480612F5A3CDD4FE"
+    },
+    {
+      "path": "scratch/Gate1946ASDValidatedPeak_20261201/NMTQFirstPeak/Native/MainCapacity.Operators.csv",
+      "bytes": 2344667,
+      "sha256": "838882D12A9B47FC64A78A0C787E078746855C7E7F5347673D5A3DC1A50CF15D",
+      "crc32": "EE92A4F8",
+      "archive": "../ConsolidatedDirections/RawArchive.zip",
+      "entry": "Payload/838882D12A9B47FC64A78A0C787E078746855C7E7F5347673D5A3DC1A50CF15D"
+    },
+    {
+      "path": "scratch/Gate1946ASDValidatedPeak_20261201/NMTQFirstPeak/Native/MainCapacityHistory.bin",
+      "bytes": 7760,
+      "sha256": "152F0CB474CD1C988E0F347F03CFD11012CD87B25C80E87DBD1F2AC2C0CF9560",
+      "crc32": "9CED528F",
+      "archive": "../SpatialPeakColdAndScalarVerification/RawArchive.zip",
+      "entry": "Payload/152F0CB474CD1C988E0F347F03CFD11012CD87B25C80E87DBD1F2AC2C0CF9560"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/compile-closure.json",
+      "bytes": 56,
+      "sha256": "DE76B6A35E1A78AF02B3516C0FCDEF65AF87DE17740FE7B1039C2C617FB45F72",
+      "crc32": "F5A93BBA",
+      "archive": "Proof.zip",
+      "entry": "Payload/DE76B6A35E1A78AF02B3516C0FCDEF65AF87DE17740FE7B1039C2C617FB45F72"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/compile.console",
+      "bytes": 293,
+      "sha256": "73992A26128742704C6DEA2C824BDBC59CD2E43072901C2A2B8A68741C38F4C3",
+      "crc32": "3A227413",
+      "archive": "Proof.zip",
+      "entry": "Payload/73992A26128742704C6DEA2C824BDBC59CD2E43072901C2A2B8A68741C38F4C3"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/Compile.ps1",
+      "bytes": 1826,
+      "sha256": "0B2CE23CF77A03767C94CFBBC382D39D64D76801DC6087EDE69B6CF610773DF9",
+      "crc32": "C2339FDC",
+      "archive": "Proof.zip",
+      "entry": "Payload/0B2CE23CF77A03767C94CFBBC382D39D64D76801DC6087EDE69B6CF610773DF9"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/CompileVariableOrder.log",
+      "bytes": 588,
+      "sha256": "555F49F9172F8E6FEEB253ED053C150282AE33236B8E831F30F97EF5C414385D",
+      "crc32": "76F02A12",
+      "archive": "Proof.zip",
+      "entry": "Payload/555F49F9172F8E6FEEB253ED053C150282AE33236B8E831F30F97EF5C414385D"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/CompileVariableOrderClosure.json",
+      "bytes": 98,
+      "sha256": "305DFD831DF12521DC23FF718C271EB7150F7F04B105C57E618A6FA3278A8A35",
+      "crc32": "8D06FA2B",
+      "archive": "Proof.zip",
+      "entry": "Payload/305DFD831DF12521DC23FF718C271EB7150F7F04B105C57E618A6FA3278A8A35"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/docs/regression/CodeUpdate.json",
+      "bytes": 658,
+      "sha256": "5232E9E787DF62A2CD2DED82934582D7A4CF287DFA6A505AF2F7150882E940A5",
+      "crc32": "02D84F41",
+      "archive": "Proof.zip",
+      "entry": "Payload/5232E9E787DF62A2CD2DED82934582D7A4CF287DFA6A505AF2F7150882E940A5"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/Guard-IsolatedOffice.ps1",
+      "bytes": 4500,
+      "sha256": "B643C723ADDBDED1598A5A75F933C0102E569B04EF0D58318CD13ECBA4F843F6",
+      "crc32": "35AFA296",
+      "archive": "Proof.zip",
+      "entry": "Payload/B643C723ADDBDED1598A5A75F933C0102E569B04EF0D58318CD13ECBA4F843F6"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H17/Input/BoundaryPointTarget.bin",
+      "bytes": 8,
+      "sha256": "4EA17A26EC94ACAADF3D92F4B12493432DD3ABF35680341A90BCB933A458C7FC",
+      "crc32": "329C87CA",
+      "archive": "../IterationAdaptiveArc/RawArchive.zip",
+      "entry": "Payload/4EA17A26EC94ACAADF3D92F4B12493432DD3ABF35680341A90BCB933A458C7FC"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H17/Input/CapacityLoad.bin",
+      "bytes": 56,
+      "sha256": "B6B314AF86F4D9FA127718D6A830EB6FED55BCA90781EBE8E5F9144672AAC36D",
+      "crc32": "EE906555",
+      "archive": "../FusedNMTQAndMerge/RawArchive.zip",
+      "entry": "Payload/B6B314AF86F4D9FA127718D6A830EB6FED55BCA90781EBE8E5F9144672AAC36D"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H17/Input/CapacityRelativeTolerance.bin",
+      "bytes": 12,
+      "sha256": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+      "crc32": "DFF0E224",
+      "archive": "../IterationAdaptiveArc/RawArchive.zip",
+      "entry": "Payload/879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H17/Input/CapacitySettings.bin",
+      "bytes": 36,
+      "sha256": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+      "crc32": "D7B8CF14",
+      "archive": "../IterationAdaptiveArc/RawArchive.zip",
+      "entry": "Payload/5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H17/Input/CaptureArcProbe.flag",
+      "bytes": 3,
+      "sha256": "85A39AB345D672FF8CA9B9C6876F3ADCACF45EE7C1E2DBD2408FD338BD55E07E",
+      "crc32": "4DAA7349",
+      "archive": "../FusedNMTQAndMerge/RawArchive.zip",
+      "entry": "Payload/85A39AB345D672FF8CA9B9C6876F3ADCACF45EE7C1E2DBD2408FD338BD55E07E"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H17/Input/CaptureDetails.flag",
+      "bytes": 24,
+      "sha256": "D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF",
+      "crc32": "2B64B82C",
+      "archive": "../FusedNMTQAndMerge/RawArchive.zip",
+      "entry": "Payload/D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H17/Input/CapturePeakProbe.flag",
+      "bytes": 3,
+      "sha256": "85A39AB345D672FF8CA9B9C6876F3ADCACF45EE7C1E2DBD2408FD338BD55E07E",
+      "crc32": "4DAA7349",
+      "archive": "../FusedNMTQAndMerge/RawArchive.zip",
+      "entry": "Payload/85A39AB345D672FF8CA9B9C6876F3ADCACF45EE7C1E2DBD2408FD338BD55E07E"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H17/Input/CaptureProgress.flag",
+      "bytes": 24,
+      "sha256": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+      "crc32": "081FA567",
+      "archive": "../IterationAdaptiveArc/RawArchive.zip",
+      "entry": "Payload/4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H17/Input/DiagnosticQuadrature.bin",
+      "bytes": 12,
+      "sha256": "62DB235A66EE4B7E539A316DC49E1F7D668FF00400DCFD3D91631DE482C38AC1",
+      "crc32": "F6722D39",
+      "archive": "../FusedNMTQAndMerge/RawArchive.zip",
+      "entry": "Payload/62DB235A66EE4B7E539A316DC49E1F7D668FF00400DCFD3D91631DE482C38AC1"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H17/Input/ExactArcTask.bin",
+      "bytes": 2020,
+      "sha256": "18FC3ADBE14BDC5C52374A49E78110B782A426392DD81C03D82A7571FE2E2356",
+      "crc32": "A335344F",
+      "archive": "Proof.zip",
+      "entry": "Payload/18FC3ADBE14BDC5C52374A49E78110B782A426392DD81C03D82A7571FE2E2356"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H17/Input/FirstPeak.flag",
+      "bytes": 3,
+      "sha256": "85A39AB345D672FF8CA9B9C6876F3ADCACF45EE7C1E2DBD2408FD338BD55E07E",
+      "crc32": "4DAA7349",
+      "archive": "../FusedNMTQAndMerge/RawArchive.zip",
+      "entry": "Payload/85A39AB345D672FF8CA9B9C6876F3ADCACF45EE7C1E2DBD2408FD338BD55E07E"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H17/Input/LimitStopPolicy.bin",
+      "bytes": 28,
+      "sha256": "02E6A955B5D2A5AD60628CF66D30B620A121EB8DEB71CB491A469173C0A969FF",
+      "crc32": "B8EE898A",
+      "archive": "../FusedNMTQAndMerge/RawArchive.zip",
+      "entry": "Payload/02E6A955B5D2A5AD60628CF66D30B620A121EB8DEB71CB491A469173C0A969FF"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H17/Input/MaterialContract.json",
+      "bytes": 35644,
+      "sha256": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+      "crc32": "B0D23EC9",
+      "archive": "../IterationAdaptiveArc/RawArchive.zip",
+      "entry": "Payload/E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H17/Input/PhysicalLimits.bin",
+      "bytes": 24,
+      "sha256": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+      "crc32": "F9B1D5B3",
+      "archive": "../IterationAdaptiveArc/RawArchive.zip",
+      "entry": "Payload/140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H17/Input/SelectedHistory.bin",
+      "bytes": 8768,
+      "sha256": "FC001B53BE499D1627EDD9AC494E53C62803B6B25A7521DD354AAF6ADDBF92BA",
+      "crc32": "99A57739",
+      "archive": "Proof.zip",
+      "entry": "Payload/FC001B53BE499D1627EDD9AC494E53C62803B6B25A7521DD354AAF6ADDBF92BA"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H17/Input/SteelContract.json",
+      "bytes": 1006,
+      "sha256": "87F37C3031DBA9B9826FAEEB13C97571B1293F8C4A3BC1BE37F322AB35410EF9",
+      "crc32": "63A5F2CF",
+      "archive": "../IterationAdaptiveArc/RawArchive.zip",
+      "entry": "Payload/87F37C3031DBA9B9826FAEEB13C97571B1293F8C4A3BC1BE37F322AB35410EF9"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H17/Native/Field001.bin",
+      "bytes": 2120,
+      "sha256": "F7C4A140D05555EDD698A7E12A4A14CFEB8BFF1F49443BBE5717140C1650B292",
+      "crc32": "1E55C5C7",
+      "archive": "Proof.zip",
+      "entry": "Payload/F7C4A140D05555EDD698A7E12A4A14CFEB8BFF1F49443BBE5717140C1650B292"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H17/Native/Field002.bin",
+      "bytes": 2120,
+      "sha256": "A482B8A77AFDADB0BA5179749CAE3053ED0C368076112E36E2F9952AEA0A1E2F",
+      "crc32": "D259FDA3",
+      "archive": "Proof.zip",
+      "entry": "Payload/A482B8A77AFDADB0BA5179749CAE3053ED0C368076112E36E2F9952AEA0A1E2F"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H17/Native/Field003.bin",
+      "bytes": 2120,
+      "sha256": "5180C23E210DF6A76B607C3A263648C744F404A25FCA816993F74FE19F8515BE",
+      "crc32": "4D309819",
+      "archive": "Proof.zip",
+      "entry": "Payload/5180C23E210DF6A76B607C3A263648C744F404A25FCA816993F74FE19F8515BE"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H17/Native/Field004.bin",
+      "bytes": 2120,
+      "sha256": "C4EF2E565F2552FC8D25CD4E7A74663B4E3ABA6A58C9F4E2A4E983769FE7400E",
+      "crc32": "4CEF437A",
+      "archive": "Proof.zip",
+      "entry": "Payload/C4EF2E565F2552FC8D25CD4E7A74663B4E3ABA6A58C9F4E2A4E983769FE7400E"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H17/Native/Field005.bin",
+      "bytes": 2120,
+      "sha256": "D9E3167691DF763F87C13114BD3189C86CBFD852310A128CB94CDA28DF2A16E5",
+      "crc32": "E5AF903F",
+      "archive": "Proof.zip",
+      "entry": "Payload/D9E3167691DF763F87C13114BD3189C86CBFD852310A128CB94CDA28DF2A16E5"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H17/Native/Field006.bin",
+      "bytes": 2120,
+      "sha256": "4514C417F0762BCF808B1C35C9AB64E16364FD9DFE93BFD5170D729B121BDE90",
+      "crc32": "F516C6AE",
+      "archive": "Proof.zip",
+      "entry": "Payload/4514C417F0762BCF808B1C35C9AB64E16364FD9DFE93BFD5170D729B121BDE90"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H17/Native/Field007.bin",
+      "bytes": 2120,
+      "sha256": "6FBA4CD428339D3A39DE3776B996E359D108ACAF5A4DC05AB0157DE8F812BA57",
+      "crc32": "214917F9",
+      "archive": "Proof.zip",
+      "entry": "Payload/6FBA4CD428339D3A39DE3776B996E359D108ACAF5A4DC05AB0157DE8F812BA57"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H17/Native/Field008.bin",
+      "bytes": 2120,
+      "sha256": "9F2D0701525D87A11F793F94117F819A95B5C0D24799DA07F3E677807DEE16F7",
+      "crc32": "7EB214AF",
+      "archive": "Proof.zip",
+      "entry": "Payload/9F2D0701525D87A11F793F94117F819A95B5C0D24799DA07F3E677807DEE16F7"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H17/Native/Field009.bin",
+      "bytes": 2120,
+      "sha256": "C9EE74D0DC7B64B39A2ABEA7C2F70858144B1D1872F80E9335917A60EB91FECD",
+      "crc32": "5BC86561",
+      "archive": "Proof.zip",
+      "entry": "Payload/C9EE74D0DC7B64B39A2ABEA7C2F70858144B1D1872F80E9335917A60EB91FECD"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H17/Native/Field010.bin",
+      "bytes": 2120,
+      "sha256": "15D49CB1B488E575F161DC24E6AC4949F208F210D665556F99DE8DEFD0E93211",
+      "crc32": "487727E0",
+      "archive": "Proof.zip",
+      "entry": "Payload/15D49CB1B488E575F161DC24E6AC4949F208F210D665556F99DE8DEFD0E93211"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H17/Native/Field011.bin",
+      "bytes": 2120,
+      "sha256": "7904AB4963558A3E6FB8BFDD0F879470C0893E7F0BB13195DD8B62010C5F7BF3",
+      "crc32": "C67CED25",
+      "archive": "Proof.zip",
+      "entry": "Payload/7904AB4963558A3E6FB8BFDD0F879470C0893E7F0BB13195DD8B62010C5F7BF3"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H17/Native/Guided.log",
+      "bytes": 6468,
+      "sha256": "707758B041786F7B949EB605EE78F54E6064443810BF45FDCD0BED268953907B",
+      "crc32": "F6946B23",
+      "archive": "Proof.zip",
+      "entry": "Payload/707758B041786F7B949EB605EE78F54E6064443810BF45FDCD0BED268953907B"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H17/Native/GuidedError.txt",
+      "bytes": 415,
+      "sha256": "CA58F590AC612C01E1E26922B0203D9DEF4F9E42D7F0FEFE2DBD378AD966CB5D",
+      "crc32": "1A9A6DA1",
+      "archive": "Proof.zip",
+      "entry": "Payload/CA58F590AC612C01E1E26922B0203D9DEF4F9E42D7F0FEFE2DBD378AD966CB5D"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H17/Native/MainCapacity.Operators.csv",
+      "bytes": 2344667,
+      "sha256": "838882D12A9B47FC64A78A0C787E078746855C7E7F5347673D5A3DC1A50CF15D",
+      "crc32": "EE92A4F8",
+      "archive": "../ConsolidatedDirections/RawArchive.zip",
+      "entry": "Payload/838882D12A9B47FC64A78A0C787E078746855C7E7F5347673D5A3DC1A50CF15D"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H17/Native/Probe.txt",
+      "bytes": 1432,
+      "sha256": "CB0CA89F2B27A13B7538A7363E042AF5F604B71F42C51DB0429A79A973CBA931",
+      "crc32": "17A75ED3",
+      "archive": "Proof.zip",
+      "entry": "Payload/CB0CA89F2B27A13B7538A7363E042AF5F604B71F42C51DB0429A79A973CBA931"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H17/Native/Probe.txt.memory.json",
+      "bytes": 320,
+      "sha256": "EA4A10E8CDD1E55DD77600167A6DF5BE1ED82AAFD6D228AA37805F92A787D9C5",
+      "crc32": "7AF1F12A",
+      "archive": "Proof.zip",
+      "entry": "Payload/EA4A10E8CDD1E55DD77600167A6DF5BE1ED82AAFD6D228AA37805F92A787D9C5"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H17/Native/Probe.txt.Ownership.json",
+      "bytes": 259,
+      "sha256": "CC7E0F7DFCE7C37DB1E6969F68BD47D78747CF2B7F975AAC98982E233E06426F",
+      "crc32": "754140EE",
+      "archive": "Proof.zip",
+      "entry": "Payload/CC7E0F7DFCE7C37DB1E6969F68BD47D78747CF2B7F975AAC98982E233E06426F"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H17/Native/Probe.txt.ProcessClosure.json",
+      "bytes": 5077,
+      "sha256": "B08DC924E409994A546FE305FCB902C0A2510AAA2B7DD06B0E4999FEE4368DF5",
+      "crc32": "B60C3D33",
+      "archive": "Proof.zip",
+      "entry": "Payload/B08DC924E409994A546FE305FCB902C0A2510AAA2B7DD06B0E4999FEE4368DF5"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H17/Native/Probe.txt.RunnerCleanup.json",
+      "bytes": 510,
+      "sha256": "44682D3278D257FBB934CAF4491F36D8D163BA37B5A3DAD2EDE306DD20272883",
+      "crc32": "51B56DA6",
+      "archive": "Proof.zip",
+      "entry": "Payload/44682D3278D257FBB934CAF4491F36D8D163BA37B5A3DAD2EDE306DD20272883"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H17/Native/Probe.txt.stderr.log",
+      "bytes": 0,
+      "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+      "crc32": "00000000",
+      "archive": "../WorkbookNumerics/RawArchive002.zip",
+      "entry": "Payload/E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H17/Native/Probe.txt.stdout.log",
+      "bytes": 583,
+      "sha256": "75D61F87C6DE2F42A08B5860FC704FE034E4E8EA9DD82DF81D63356CCA9FB7FB",
+      "crc32": "7147A171",
+      "archive": "Proof.zip",
+      "entry": "Payload/75D61F87C6DE2F42A08B5860FC704FE034E4E8EA9DD82DF81D63356CCA9FB7FB"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H17-closure.json",
+      "bytes": 57,
+      "sha256": "0C90B5B7B37AD8A71EAFD403F961A5EE51831E5761BD65CE9206BB33B8E5562F",
+      "crc32": "417F3D71",
+      "archive": "Proof.zip",
+      "entry": "Payload/0C90B5B7B37AD8A71EAFD403F961A5EE51831E5761BD65CE9206BB33B8E5562F"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H17.console",
+      "bytes": 125,
+      "sha256": "348ECE26AD43B749D8764AC796B8BD757CCA3E1950A6F85A11AA73021AE102AB",
+      "crc32": "0AB1FB4C",
+      "archive": "Proof.zip",
+      "entry": "Payload/348ECE26AD43B749D8764AC796B8BD757CCA3E1950A6F85A11AA73021AE102AB"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H23/Input/BoundaryPointTarget.bin",
+      "bytes": 8,
+      "sha256": "4EA17A26EC94ACAADF3D92F4B12493432DD3ABF35680341A90BCB933A458C7FC",
+      "crc32": "329C87CA",
+      "archive": "../IterationAdaptiveArc/RawArchive.zip",
+      "entry": "Payload/4EA17A26EC94ACAADF3D92F4B12493432DD3ABF35680341A90BCB933A458C7FC"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H23/Input/CapacityLoad.bin",
+      "bytes": 56,
+      "sha256": "B6B314AF86F4D9FA127718D6A830EB6FED55BCA90781EBE8E5F9144672AAC36D",
+      "crc32": "EE906555",
+      "archive": "../FusedNMTQAndMerge/RawArchive.zip",
+      "entry": "Payload/B6B314AF86F4D9FA127718D6A830EB6FED55BCA90781EBE8E5F9144672AAC36D"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H23/Input/CapacityRelativeTolerance.bin",
+      "bytes": 12,
+      "sha256": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+      "crc32": "DFF0E224",
+      "archive": "../IterationAdaptiveArc/RawArchive.zip",
+      "entry": "Payload/879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H23/Input/CapacitySettings.bin",
+      "bytes": 36,
+      "sha256": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+      "crc32": "D7B8CF14",
+      "archive": "../IterationAdaptiveArc/RawArchive.zip",
+      "entry": "Payload/5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H23/Input/CaptureArcProbe.flag",
+      "bytes": 3,
+      "sha256": "85A39AB345D672FF8CA9B9C6876F3ADCACF45EE7C1E2DBD2408FD338BD55E07E",
+      "crc32": "4DAA7349",
+      "archive": "../FusedNMTQAndMerge/RawArchive.zip",
+      "entry": "Payload/85A39AB345D672FF8CA9B9C6876F3ADCACF45EE7C1E2DBD2408FD338BD55E07E"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H23/Input/CaptureDetails.flag",
+      "bytes": 24,
+      "sha256": "D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF",
+      "crc32": "2B64B82C",
+      "archive": "../FusedNMTQAndMerge/RawArchive.zip",
+      "entry": "Payload/D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H23/Input/CapturePeakProbe.flag",
+      "bytes": 3,
+      "sha256": "85A39AB345D672FF8CA9B9C6876F3ADCACF45EE7C1E2DBD2408FD338BD55E07E",
+      "crc32": "4DAA7349",
+      "archive": "../FusedNMTQAndMerge/RawArchive.zip",
+      "entry": "Payload/85A39AB345D672FF8CA9B9C6876F3ADCACF45EE7C1E2DBD2408FD338BD55E07E"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H23/Input/CaptureProgress.flag",
+      "bytes": 24,
+      "sha256": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+      "crc32": "081FA567",
+      "archive": "../IterationAdaptiveArc/RawArchive.zip",
+      "entry": "Payload/4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H23/Input/DiagnosticQuadrature.bin",
+      "bytes": 12,
+      "sha256": "62DB235A66EE4B7E539A316DC49E1F7D668FF00400DCFD3D91631DE482C38AC1",
+      "crc32": "F6722D39",
+      "archive": "../FusedNMTQAndMerge/RawArchive.zip",
+      "entry": "Payload/62DB235A66EE4B7E539A316DC49E1F7D668FF00400DCFD3D91631DE482C38AC1"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H23/Input/ExactArcTask.bin",
+      "bytes": 2020,
+      "sha256": "0039DC671D9DA824412A864097606FE38709849877F31AF9053F89844C208E1A",
+      "crc32": "D8093075",
+      "archive": "Proof.zip",
+      "entry": "Payload/0039DC671D9DA824412A864097606FE38709849877F31AF9053F89844C208E1A"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H23/Input/FirstPeak.flag",
+      "bytes": 3,
+      "sha256": "85A39AB345D672FF8CA9B9C6876F3ADCACF45EE7C1E2DBD2408FD338BD55E07E",
+      "crc32": "4DAA7349",
+      "archive": "../FusedNMTQAndMerge/RawArchive.zip",
+      "entry": "Payload/85A39AB345D672FF8CA9B9C6876F3ADCACF45EE7C1E2DBD2408FD338BD55E07E"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H23/Input/LimitStopPolicy.bin",
+      "bytes": 28,
+      "sha256": "02E6A955B5D2A5AD60628CF66D30B620A121EB8DEB71CB491A469173C0A969FF",
+      "crc32": "B8EE898A",
+      "archive": "../FusedNMTQAndMerge/RawArchive.zip",
+      "entry": "Payload/02E6A955B5D2A5AD60628CF66D30B620A121EB8DEB71CB491A469173C0A969FF"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H23/Input/MaterialContract.json",
+      "bytes": 35644,
+      "sha256": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+      "crc32": "B0D23EC9",
+      "archive": "../IterationAdaptiveArc/RawArchive.zip",
+      "entry": "Payload/E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H23/Input/PhysicalLimits.bin",
+      "bytes": 24,
+      "sha256": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+      "crc32": "F9B1D5B3",
+      "archive": "../IterationAdaptiveArc/RawArchive.zip",
+      "entry": "Payload/140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H23/Input/SelectedHistory.bin",
+      "bytes": 11792,
+      "sha256": "AA344224A70A84F4E1CFC9BECBFEDE686178D9270632FF276C3E7DF78C85F308",
+      "crc32": "4B350AC3",
+      "archive": "Proof.zip",
+      "entry": "Payload/AA344224A70A84F4E1CFC9BECBFEDE686178D9270632FF276C3E7DF78C85F308"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H23/Input/Single.flag",
+      "bytes": 0,
+      "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+      "crc32": "00000000",
+      "archive": "../WorkbookNumerics/RawArchive002.zip",
+      "entry": "Payload/E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H23/Input/SteelContract.json",
+      "bytes": 1006,
+      "sha256": "87F37C3031DBA9B9826FAEEB13C97571B1293F8C4A3BC1BE37F322AB35410EF9",
+      "crc32": "63A5F2CF",
+      "archive": "../IterationAdaptiveArc/RawArchive.zip",
+      "entry": "Payload/87F37C3031DBA9B9826FAEEB13C97571B1293F8C4A3BC1BE37F322AB35410EF9"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H23/Native/Field001.bin",
+      "bytes": 2120,
+      "sha256": "86E43CD5727E771514D4EA47CA99D8EFA14FA5004AA5EB949BAA99A471BC0B94",
+      "crc32": "54D3DCDE",
+      "archive": "Proof.zip",
+      "entry": "Payload/86E43CD5727E771514D4EA47CA99D8EFA14FA5004AA5EB949BAA99A471BC0B94"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H23/Native/Guided.log",
+      "bytes": 373,
+      "sha256": "F2DFB3845EF75B3EDFB01657026978A2B2F95CE59D07E767CD43DC36F22B080F",
+      "crc32": "5DFDFB5A",
+      "archive": "Proof.zip",
+      "entry": "Payload/F2DFB3845EF75B3EDFB01657026978A2B2F95CE59D07E767CD43DC36F22B080F"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H23/Native/GuidedSummary.txt",
+      "bytes": 143,
+      "sha256": "7C0BA3AD2974EEEE5553DB54ADE12139C5D67383C922E12D7B2AA29703EC42C0",
+      "crc32": "E6081AB3",
+      "archive": "Proof.zip",
+      "entry": "Payload/7C0BA3AD2974EEEE5553DB54ADE12139C5D67383C922E12D7B2AA29703EC42C0"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H23/Native/MainCapacity.Operators.csv",
+      "bytes": 2344667,
+      "sha256": "838882D12A9B47FC64A78A0C787E078746855C7E7F5347673D5A3DC1A50CF15D",
+      "crc32": "EE92A4F8",
+      "archive": "../ConsolidatedDirections/RawArchive.zip",
+      "entry": "Payload/838882D12A9B47FC64A78A0C787E078746855C7E7F5347673D5A3DC1A50CF15D"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H23/Native/Probe.txt",
+      "bytes": 1287,
+      "sha256": "2F37CC1E609325B99F025AD474835E61ACC0B082CCAF57FE94CC50081897E855",
+      "crc32": "8CDBC37C",
+      "archive": "Proof.zip",
+      "entry": "Payload/2F37CC1E609325B99F025AD474835E61ACC0B082CCAF57FE94CC50081897E855"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H23/Native/Probe.txt.memory.json",
+      "bytes": 320,
+      "sha256": "EDCD9B7944FD34B4E61312B25CE51334E97E03E0D09554CDC8C83D8F8E2DA8EE",
+      "crc32": "F40BFD8A",
+      "archive": "Proof.zip",
+      "entry": "Payload/EDCD9B7944FD34B4E61312B25CE51334E97E03E0D09554CDC8C83D8F8E2DA8EE"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H23/Native/Probe.txt.Ownership.json",
+      "bytes": 259,
+      "sha256": "5663556EAC2D9A6371B9F8F9ADCFB3C60FA9CCFB455E7E208D112E4E5E9B7CBB",
+      "crc32": "3B18A726",
+      "archive": "Proof.zip",
+      "entry": "Payload/5663556EAC2D9A6371B9F8F9ADCFB3C60FA9CCFB455E7E208D112E4E5E9B7CBB"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H23/Native/Probe.txt.ProcessClosure.json",
+      "bytes": 4100,
+      "sha256": "513E5B7569D5CD82D4B13F251E91E4FF83732FF0B8731ABCF793B70B1BAA2E74",
+      "crc32": "7AB60E89",
+      "archive": "Proof.zip",
+      "entry": "Payload/513E5B7569D5CD82D4B13F251E91E4FF83732FF0B8731ABCF793B70B1BAA2E74"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H23/Native/Probe.txt.RunnerCleanup.json",
+      "bytes": 511,
+      "sha256": "F8E44809C5591E52D6CF72C37413D315909DFF37C883BBB3F4D315959CCC7A30",
+      "crc32": "731E7FB9",
+      "archive": "Proof.zip",
+      "entry": "Payload/F8E44809C5591E52D6CF72C37413D315909DFF37C883BBB3F4D315959CCC7A30"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H23/Native/Probe.txt.stderr.log",
+      "bytes": 0,
+      "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+      "crc32": "00000000",
+      "archive": "../WorkbookNumerics/RawArchive002.zip",
+      "entry": "Payload/E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H23/Native/Probe.txt.stdout.log",
+      "bytes": 510,
+      "sha256": "E6ECC75AB15987C8A969264BAB42AC64832E0408A987738A93B59BD808C38757",
+      "crc32": "8CE23D6C",
+      "archive": "Proof.zip",
+      "entry": "Payload/E6ECC75AB15987C8A969264BAB42AC64832E0408A987738A93B59BD808C38757"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H23-closure.json",
+      "bytes": 57,
+      "sha256": "2BFCFCB746913B8C8E1CD93DF7012D4233929218B5AFCEBCD8A47A38D8B40BE8",
+      "crc32": "B527E5AB",
+      "archive": "Proof.zip",
+      "entry": "Payload/2BFCFCB746913B8C8E1CD93DF7012D4233929218B5AFCEBCD8A47A38D8B40BE8"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/H23.console",
+      "bytes": 125,
+      "sha256": "466529C0A113310CAAA78D607A35AA53167DF463F76AF7CE1F924C4A9FDD6B40",
+      "crc32": "4ADD546B",
+      "archive": "Proof.zip",
+      "entry": "Payload/466529C0A113310CAAA78D607A35AA53167DF463F76AF7CE1F924C4A9FDD6B40"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/NativeEvidence.json",
+      "bytes": 16917,
+      "sha256": "6BC360D9EC961A13C6D5F926CAF78B0C10338B36B2C99E2593FB3F629598F1F5",
+      "crc32": "7990FA6A",
+      "archive": "Proof.zip",
+      "entry": "Payload/6BC360D9EC961A13C6D5F926CAF78B0C10338B36B2C99E2593FB3F629598F1F5"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/NativeEvidence.npz",
+      "bytes": 59304,
+      "sha256": "6E88D9C71DDF79B8461C3DCE59544DE1EAFABC4A237AB61BB223867F015813CD",
+      "crc32": "88730DE3",
+      "archive": "Proof.zip",
+      "entry": "Payload/6E88D9C71DDF79B8461C3DCE59544DE1EAFABC4A237AB61BB223867F015813CD"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/ParentCodeUpdate.json",
+      "bytes": 94,
+      "sha256": "2BA285A7AEC3E3FD26D87367E3A9C6DDD11D2AAAD07EB4DB480D2A0E486FAB10",
+      "crc32": "CAE4BC5C",
+      "archive": "Proof.zip",
+      "entry": "Payload/2BA285A7AEC3E3FD26D87367E3A9C6DDD11D2AAAD07EB4DB480D2A0E486FAB10"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/Preparation.json",
+      "bytes": 437,
+      "sha256": "579BEA0D9E5EBBDE745733FFD2D9F48EED5980F61437D9E2392C742104C11A7D",
+      "crc32": "1E1F510B",
+      "archive": "Proof.zip",
+      "entry": "Payload/579BEA0D9E5EBBDE745733FFD2D9F48EED5980F61437D9E2392C742104C11A7D"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/Run.ndjson",
+      "bytes": 198,
+      "sha256": "1881D80EFFA4FB51B4D87502C891C56A98AAB60F877261597FD681E8998EE2DD",
+      "crc32": "49E2CB78",
+      "archive": "Proof.zip",
+      "entry": "Payload/1881D80EFFA4FB51B4D87502C891C56A98AAB60F877261597FD681E8998EE2DD"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/src/CCoupledNewtonSolver.cls",
+      "bytes": 340754,
+      "sha256": "899A8EAC0CCED2143A7BCD860325AD82F509F9ECA7BB261171AC7601CA6065E4",
+      "crc32": "3335537C",
+      "archive": "Proof.zip",
+      "entry": "Payload/899A8EAC0CCED2143A7BCD860325AD82F509F9ECA7BB261171AC7601CA6065E4"
+    },
+    {
+      "path": "scratch/NativeGuidedFull1946_20261201_R01/tests/modTestSelectableMaterialCore.bas",
+      "bytes": 127944,
+      "sha256": "49A0FE68AEE3163CF9E27BE488BB4566AD1DD53744F1D5A8B864D8A024CC5F1B",
+      "crc32": "BACB19C7",
+      "archive": "Proof.zip",
+      "entry": "Payload/49A0FE68AEE3163CF9E27BE488BB4566AD1DD53744F1D5A8B864D8A024CC5F1B"
+    },
+    {
+      "path": "scratch/Verify1925ASDFusedNMTQGroup01_20261130/Native/MainCapacity.Operators.csv",
+      "bytes": 3545559,
+      "sha256": "EE175B7094ADC8646C63CCACA32AC377C33922393BE82A0F36E79F2436B4ED49",
+      "crc32": "7E7D9E55",
+      "archive": "../FusedNMTQAndMerge/RawArchive.zip",
+      "entry": "Payload/EE175B7094ADC8646C63CCACA32AC377C33922393BE82A0F36E79F2436B4ED49"
+    }
+  ],
+  "zip": {
+    "bytes": 233143,
+    "sha256": "9F73E1197F7AF5D658F94414A389B796773C8E58E5FA92ADD2D6B3F3E01DE2C2",
+    "crc32": "93DC016E"
+  },
+  "parent_manifest_sha256": {
+    "AutonomousAfterColdPeak17": "EAB6452F1152F3C064B67D38E8A26830A5CF4948C7A116C1FCCD4EFC8232E4BD",
+    "FrozenHistoryResidualGuide": "F1279ECB9CC48F40DFAD4A0E518425718DAACA6C19E9C6890E45256DAF1D841E"
+  },
+  "runtime": {
+    "C:\\Users\\avidzba\\AppData\\Local\\Programs\\Python\\Python312\\python.exe": {
+      "bytes": 104952,
+      "sha256": "4D6F5F81A4BCA11191C4C7C6B43632694D0A4CE74E068619D8FDC161D469859A"
+    },
+    "D:\\CodexScratch\\RC_Section_NDM_TQ\\OpenSeesCoupled\\Lib\\site-packages\\openseespywin\\opensees.pyd": {
+      "bytes": 17206272,
+      "sha256": "25BA42E1672526137D765D9C3631D1403E091F54F5AFCDB9242F9243C63C3A96"
+    }
+  },
+  "audit": {
+    "H17": {
+      "prefix": 17,
+      "prefix_source": "two cold VBA packets",
+      "complete_probes": 15,
+      "interrupted_probe": 16,
+      "physical_fields": 11,
+      "accepted_new": 11,
+      "resulting_accepted": 28,
+      "rejected_without_saved_field": [
+        12,
+        13,
+        14,
+        15
+      ],
+      "final_physical_lambda": 1.7459023614976934,
+      "guided_physical_probes": [
+        7,
+        11
+      ],
+      "homotopy_subunit_trials_in_completed_logs": 44,
+      "homotopy_subunit_trials_in_terminal_error": 2,
+      "max_independent_residual_MPa": 7.157961902945573e-09,
+      "max_independent_six_error_MPa": 3.3964280737563987e-09,
+      "max_independent_steel_use": 0.115200718958819,
+      "max_dense_compression_use": 0.4353364057369415,
+      "max_direct_native_vs_vector_at_governing_Xt_Xc": 1.0737938316296436e-14,
+      "terminal": {
+        "stop": "time_limit_exception",
+        "accepted": "11",
+        "sequence": "16",
+        "stage": " [s=1,r=3.52537059405344E-04,f=65,j=5,code=2] defect=8.86395538019995E-03 [s=0.25,r=5.86807759068303E-10,f=7,j=1,code=1] [s=1,r=4.32595328802676E-04,f=65,j=8,code=2] [s=0.5,r=2.91642875864875E-10,f=6,j=1,code=1]",
+        "message": "-2147219630: Достигнут предел времени операции. Физический предел сечения этим не подтверждается."
+      },
+      "excel_pid": 72304,
+      "excel_start_ticks": 639317129249317446,
+      "process_closure": "Absent",
+      "exit_code": 1,
+      "wall_s": 256.96800000000803
+    },
+    "H23": {
+      "prefix": 23,
+      "prefix_source": "two cold VBA packets plus six committed fields from the independently archived H17-H57 continuation",
+      "complete_probes": 1,
+      "interrupted_probe": null,
+      "physical_fields": 1,
+      "accepted_new": 0,
+      "resulting_accepted": 23,
+      "rejected_without_saved_field": [],
+      "final_physical_lambda": 2.2473942735999093,
+      "guided_physical_probes": [
+        1
+      ],
+      "homotopy_subunit_trials_in_completed_logs": 1,
+      "homotopy_subunit_trials_in_terminal_error": 0,
+      "max_independent_residual_MPa": 7.204324914411586e-09,
+      "max_independent_six_error_MPa": 2.8050077768663583e-11,
+      "max_independent_steel_use": 0.06632576839906093,
+      "max_dense_compression_use": 0.4353364057369415,
+      "max_direct_native_vs_vector_at_governing_Xt_Xc": 1.0728397337178563e-14,
+      "terminal": {
+        "stop": "single",
+        "accepted": "0",
+        "last": "2.38273550993396",
+        "max": "3.51257985220713",
+        "material_event": "False",
+        "low_lambda": "0",
+        "high_lambda": "0",
+        "seconds": "11.55078125"
+      },
+      "excel_pid": 79332,
+      "excel_start_ticks": 639317128329870396,
+      "process_closure": "Absent",
+      "exit_code": 0,
+      "wall_s": 29.203000000008615
+    }
+  },
+  "xlsm_sha256": "E0825CF3D57247FF6C1EBBB7E50C1301CF83E3FA13B8802B603C30FD8F6BDC6D",
+  "xlsm_size": 15533133,
+  "xlsm_source": "scratch/NativeGuidedFull1946_20261201_R01/docs/regression/Diagnostic.xlsm",
+  "frozen_VBA_modules": {
+    "src\\CCoupledNewtonSolver.cls": "899A8EAC0CCED2143A7BCD860325AD82F509F9ECA7BB261171AC7601CA6065E4",
+    "tests\\modTestSelectableMaterialCore.bas": "49A0FE68AEE3163CF9E27BE488BB4566AD1DD53744F1D5A8B864D8A024CC5F1B",
+    "Compile.ps1": "0B2CE23CF77A03767C94CFBBC382D39D64D76801DC6087EDE69B6CF610773DF9",
+    "Guard-IsolatedOffice.ps1": "B643C723ADDBDED1598A5A75F933C0102E569B04EF0D58318CD13ECBA4F843F6"
+  },
+  "instructions": "Restore sources using path, archive and entry. Run audit/NativeGuidedScientific-R01.py from repository root with H17 closed or H23 closed, Python 3.12 and PYTHONPATH pointing to CoupledEvidencePython and OpenSeesCoupled/Lib/site-packages. Use one BLAS thread and suppress OpenSees console output. Scientific files are written to the verifier folder. For payload integrity use audit/Archive-NativeGuided-R01.py verify.",
+  "time_scope": "The H17 numerical time budget is 240 s. The recorded wall time includes watchdog startup and process closure. The terminal VBA exception proves the stop and does not establish a material limit.",
+  "archive_volumes_verified": 10
+}
