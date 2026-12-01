@@ -31,7 +31,10 @@ def TestRecord():
         ('native_numbers', 'NativeNumberChecks'), ('user_and_cad', 'UserDemo1941NMTQ'),
         ('merged_user_and_cad', 'UserDemo1946NMTQ'), ('near_shear', 'NearPureShear'),
         ('full_tail', 'FullBranchFromColdTail'), ('restart', 'FullBranchDenseRestart'),
-        ('measures', 'DenseASDMeasures26'), ('directions', 'BaseDirections1946'))}
+        ('measures', 'DenseASDMeasures26'), ('directions', 'BaseDirections1946'),
+        ('zero_increment', 'ZeroIncrementLocality'), ('fixed_guide', 'FixedHistoryLocalGuide'),
+        ('trial_36', 'ResidualHomotopy35'), ('to_55', 'FullBranchGuided36'), ('material_83', 'PositiveBranchMaterial83'),
+        ('automatic_postpeak', 'AutonomousAfterColdPeak17'), ('native_material', 'NativeMaterialBracket83'))}
     proof = {key: TestData(path) for key, path in sources.items()}
     archive = EVIDENCE / 'Files.json'
     archive_check = EVIDENCE / 'Verification.json'
@@ -90,6 +93,36 @@ def TestRecord():
     assert restart['native_end_verified'] and not restart['standard_workbook_full_run']
     assert measures['certified'] and measures['num_values'] == 88452
     assert directions['all_reference_statuses_and_limits_match'] and directions['all_primary_inputs_selected_histories_and_operators_byte_equal']
+    trial, path55 = proof['trial_36'], proof['to_55']
+    assert trial['strict'] and trial['local'] and trial['native_end_verified'] and trial['artificial_states_committed'] == 0
+    assert not trial['physical_trial_committed'] and trial['working_history_length'] == 35
+    assert path55['native_end_verified'] and path55['artificial_commits'] == 0 and not path55['material_limit_confirmed']
+    assert path55['summary']['accepted_including_anchor'] == 20 and path55['summary']['physical_history_count'] == 55
+    assert len(path55['summary']['equilibrium_replay']['verified_trials']) == 20 and not path55['summary']['exceeded_cold_peak']
+    assert all(TestDigest(REPORTS / entry['archive']) == entry['archive_sha256'] for entry in (trial, path55))
+    material = proof['material_83']
+    bounds = material['summary']
+    lower, upper = [bounds[k] for k in ('material_admissible', 'material_exceeded')]
+    assert material['material_limit_confirmed'] and material['native_end_verified'] and material['artificial_commits'] == 0
+    assert lower['history_length'] == upper['history_length'] == bounds['physical_history_count'] == 83
+    assert lower['steel_grade'] == upper['steel_grade'] == 'A240' and lower['steel_strain'] < lower['limit'] == upper['limit'] < upper['steel_strain']
+    assert lower['steel_use'] >= .99 and bounds['bracket_load_difference'] < bounds['permitted_load_difference']
+    assert not bounds['global_peak_exceeded'] and material['archive_sha256'] == TestDigest(sources['material_83'].with_suffix('.npz'))
+    automatic = proof['automatic_postpeak']
+    assert automatic['starting_fields'] == 17 and automatic['material_limit_confirmed'] and automatic['native_end_verified']
+    assert automatic['artificial_commits'] == 0 and automatic['postcompletion_reference_comparison']['reference_opened_only_after_native_run_and_process_closure']
+    assert automatic['archive_sha256'] == TestDigest(sources['automatic_postpeak'].with_suffix('.npz'))
+    automatic_manifest = MERGED_EVIDENCE.parent / 'AutonomousAfterColdPeak17/Files.json'
+    assert TestData(automatic_manifest)['zip']['sha256'] == TestDigest(automatic_manifest.with_name('Proof.zip'))
+    native = proof['native_material']
+    assert native['observer_only_edit'] and native['history_length'] == 83 and not native['cold_search']
+    assert native['independent_report_sha256'] == TestDigest(sources['material_83'])
+    assert native['certified_both_sides']['Witness'] and native['closures']['AllOwnExcelAbsent']
+    assert native['raw_archive_sha256'] == TestDigest(ROOT / native['raw_archive'])
+    for role, reference in (('Admissible', lower), ('Exceeded', upper)):
+        observed = native['cases'][role + 'Witness']
+        assert observed['verified'] and observed['native_lambda'] == reference['lambda_value']
+        assert abs(observed['tensile_strain'] - reference['steel_strain']) < 1.e-12
     regression_index = MERGED_EVIDENCE.parent / 'BaseDirections1946/Verification.json'
     assert TestDigest(regression_index) == 'C9F51C7E317CB0F1504217F83E9154B7A522280E2389D56E724869ACFA3120A8'
     closures = {}
@@ -107,8 +140,38 @@ def TestRecord():
     user_closure = BASE / 'UserDemo1946_NMTQ_20261201/Trial01/Closure.json'
     assert TestData(user_closure)['absent']
     closures['normal_entry_1946'] = dict(path=str(user_closure), sha256=TestDigest(user_closure))
-    active = [dict(phase='working_components_and_Settings_in_public_workbook_copy',
-                   root=str(BASE / 'Gate1947ASDPublicIntegration_20261201'))]
+    receipt = REPORTS / 'Coupled6DWorkingWorkbook_2026-12-01.json'
+    rebuild = REPORTS / 'Coupled6DWorkingRebuild_2026-12-01.json'
+    official = TestData(receipt) if receipt.is_file() else None
+    rebuilt = TestData(rebuild) if rebuild.is_file() else None
+    active = []
+    if official:
+        transfer = TestData(ROOT / official['source_verification'])
+        staged = {name: entry['staged_sha'] for name, entry in transfer['transfer_manifest'].items()}
+        assert staged == official['working_files']
+        changed_since_publication = {name: TestDigest(ROOT / name) for name, value in staged.items() if TestDigest(ROOT / name) != value}
+        assert all(name.startswith('tools/build_workbook/') for name in changed_since_publication)
+        assert transfer['equivalence']['all_273_executable_lines_identical']
+        assert transfer['dump_sha'] == official['dump_SHA256'] and transfer['saved_workbook_sha'] == official['workbook_SHA256']
+        button_path = REPORTS / 'Coupled6DPublicCommentsButton_2026-12-01.json'
+        button = TestData(button_path)
+        assert button['final_book'] == official['workbook_SHA256'] and button['spatial_rows'] == 208
+        assert button['read_only_reopen'] and button['equivalent_1947_summary'] and button['field_samples_equal_except_timestamps']
+        if rebuilt:
+            assert rebuilt['passed'] and rebuilt['published_sha256'] == official['workbook_SHA256']
+            assert all(rebuilt['build_files_SHA256'].get(k) == v for k,v in changed_since_publication.items())
+            rebuilt_native = TestData(REPORTS / 'Coupled6DWorkingRebuildNative_2026-12-01.json')
+            rebuilt_button = rebuilt_native['ordinary_run']
+            assert rebuilt_native['status'] == 'PASS' and rebuilt_button['copied_from_sha256'] == rebuilt['rebuilt_sha256']
+            assert rebuilt_button['closure']['Absent'] and rebuilt_button['all_summary_cells_equal'] and rebuilt_button['read_only_reopen']
+            assert rebuilt_button['fields_rows_equal'] == 208 and rebuilt_button['equilibrium_values_and_units_equal'] == 48
+            assert rebuilt_button['lambda_peak'] == transfer['ordinary_run']['reserve']
+        else:
+            active.append(dict(phase='fresh_workbook_build_from_working_sources',
+                               root='docs/regression/Coupled6D/WorkingRebuild_20261201'))
+    else:
+        active.append(dict(phase='working_components_and_Settings_in_public_workbook_copy',
+                           root=str(BASE / 'Gate1947ASDPublicIntegration_20261201')))
     record = dict(report='docs/reports/Coupled6DColdNMTQFirstPeak_2026-12-01.md',
                   compiled_workbook_SHA256=proof['cold']['code'], case='300x500_all_six_ASD_FirstPeak225',
                   peak_lambda=case['lambda_capacity'], coarse_lambda=proof['fields']['summary'][0]['peak']['lambda_value'],
@@ -118,7 +181,7 @@ def TestRecord():
                   design_lambda=sparse['design_point']['lambda_value'], solver_s=case['solver_seconds'],
                   macro_s=case['macro_seconds'], normal_entry_s=user['ButtonSeconds'],
                   user_reopen_proof=dict(path=str(user_run), sha256=TestDigest(user_run)),
-                  isolated_shear_regression_in_1941=True, recovered_in_1944=True, public_workbook_promoted=False,
+                  isolated_shear_regression_in_1941=True, recovered_in_1944=True, public_workbook_promoted=bool(official),
                   recovered_Qx=proof['shear_sparse']['Qx225FirstPeak']['lambda_value'],
                   recovered_Qy=proof['shear_sparse']['QyFirstPeak225']['lambda_value'],
                   dense_checked_material_location_steps=59535, downloadable_demo_sha256=TestDigest(public_test),
@@ -130,11 +193,44 @@ def TestRecord():
                                     same_path=near['path'], lambda_value=near['perturbed']['lambda_capacity']),
                   postpeak_independent=dict(accepted_new=tail['new_committed'], last_lambda=tail['last_certified']['lambda_value'],
                                             restart_accepted=restart['accepted_new'], after_restart=restart['last_certified']['lambda_value'],
-                                            material_limit_confirmed=restart['material_limit_confirmed'], cold_workbook_run=tail['full_workbook_cold_run']),
+                                            trial_36_factor=trial['final_lambda'], final_count=path55['summary']['physical_history_count'],
+                                            final_lambda=path55['summary']['final_lambda'], later_growth=path55['summary']['rebound_fraction'],
+                                            artificial_states_committed=path55['artificial_commits'],
+                                            material_limit_confirmed=material['material_limit_confirmed'], cold_workbook_run=tail['full_workbook_cold_run'],
+                                            final_material_history_count=bounds['physical_history_count'], controlling_steel_grade=lower['steel_grade'],
+                                            admissible_strain=lower['steel_strain'], exceeded_strain=upper['steel_strain'], strain_limit=lower['limit'],
+                                            admissible_factor=lower['lambda_value'], exceeded_factor=upper['lambda_value'],
+                                            native_VBA_on_frozen_83_fields=dict(both_external_witnesses_in_equilibrium=True,
+                                                material_point=native['cases']['AdmissibleWitness']['global_steel_point'],
+                                                lower_from_ordinary_secant=native['cases']['AdmissibleSecant']['verified'],
+                                                upper_from_ordinary_secant=native['cases']['ExceededSecant']['native_solved'],
+                                                cold_search=native['cold_search']),
+                                            automatic_from_17_fields=dict(accepted_after_start=automatic['summary']['own_committed_fields'],
+                                                solver_s=automatic['elapsed_solver_s'], full_experiment_s=automatic['closure']['wall_s'],
+                                                automatically_reached_same_material=True, material_limit_confirmed=automatic['material_limit_confirmed'])),
                   additional_regressions={k:dict(factor=v['lambda_value'], status=v['status'], solver_seconds=v['solver_seconds'],
                                                  previous_seconds=v['previous_solver_seconds']) for k,v in directions['cases'].items()},
-                  references={p.relative_to(ROOT).as_posix():TestDigest(p) for p in [*sources.values(),archive,archive_check,merged_archive,merged_check,regression_index]},
+                  references={p.relative_to(ROOT).as_posix():TestDigest(p) for p in [*sources.values(),archive,archive_check,merged_archive,merged_check,regression_index,automatic_manifest]},
                   closures=closures)
+    if official:
+        record['published_workbook'] = dict(workbook_SHA256=official['workbook_SHA256'], dump_SHA256=official['dump_SHA256'],
+                                           normal_entry_s=button['seconds'], previous_revision_normal_entry_s=transfer['ordinary_run']['button_seconds'],
+                                           normal_entry_lambda=transfer['ordinary_run']['reserve'],
+                                           verified_working_files_at_publication=len(staged), build_changes_since_release=changed_since_publication,
+                                           verified_build_from_working_files=bool(rebuilt), full_product_acceptance=False)
+        if rebuilt:
+            record['published_workbook']['fresh_build'] = dict(workbook_SHA256=rebuilt['rebuilt_sha256'],
+                working_modules=rebuilt['working_module_count'], elapsed_build_s=rebuilt['build_seconds'],
+                normal_entry_s=rebuilt_button['button_s'], normal_entry_lambda=rebuilt_button['lambda_peak'],
+                spatial_rows=rebuilt_button['fields_rows_equal'], equilibrium_values_and_units=rebuilt_button['equilibrium_values_and_units_equal'])
+        for path in (receipt, ROOT / official['source_verification'], button_path, rebuild,
+                     REPORTS / 'Coupled6DWorkingRebuildNative_2026-12-01.json',
+                     REPORTS / 'Coupled6DBaseDirectionsAndPublicationArchives_2026-12-01.json',
+                     MERGED_EVIDENCE.parent / 'WorkingRebuild1947/Files.json',
+                     MERGED_EVIDENCE.parent / 'PositiveBranchMaterial83/Files.json',
+                     MERGED_EVIDENCE.parent / 'FrozenHistoryResidualGuide/Files.json'):
+            if path.is_file():
+                record['references'][path.relative_to(ROOT).as_posix()] = TestDigest(path)
     stamp = datetime.now(timezone.utc).isoformat()
     for name in ('Coupled6DCurrentCheckpoint_2026-11-28.json', 'Coupled6DQuadrature_2026-11-28.json', 'Coupled6DResumeState_2026-11-24.json'):
         path = REPORTS / name
@@ -142,13 +238,13 @@ def TestRecord():
         state.update(checkpoint_utc=stamp, NMTQ_cold_first_peak_Dec01=record, active_jobs=active,
                      goal_status='active', host_goal_status_last_observed='active', whole_goal_completed=False,
                      current_goal_turn_classification='progress', previous_goal_turn_classification='progress',
-                     current_goal_turn_evidence='One saved VBA build passed Qx/Qy/All6 first-peak and full NMT. Its normal Excel entry, saved fields and three native DWGs were independently inspected. Combined full material capacity and the All6 100-point first peak remain open.',
-                     next_actions=['Diagnose why the last strict postpeak solutions leave the local deformation path. Test zero-increment material consistency and the outgoing tangent under the same accepted history.',
-                                   'Transfer the tested working components, finite-number errors and result comments with their dependencies to the normal working workbook. Verify source, retained user data and a fresh rebuild.',
+                     current_goal_turn_evidence='The public workbook reproduced the six-force first peak and 208 result rows. Native VBA verified both independent hoop-strain witnesses on the same 83-field history. Automatic material completion from zero in VBA is open.',
+                     next_actions=([] if rebuilt else ['Verify a native fresh build and its working VBA, settings and layout.']) +
+                                  ['Test the native guided continuation from an unassisted cold first peak through the hoop-strain limit, followed by a full run from zero within the authorized time.',
                                    'Continue full material completion, ASD then CDP, arbitrary section/reinforcement, LoadPath and experiments. Verify remaining regressions and accepted source/build/workbook/dump.'],
-                     production_kernel_live=dict(phase='QX_QY_AND_ALL6_PEAKS_CONFIRMED_IN_ONE_CANDIDATE',
+                     production_kernel_live=dict(phase='VERIFIED_WORKING_SOURCE_BOOK_AND_DUMP' if official else 'QX_QY_AND_ALL6_PEAKS_CONFIRMED_IN_ONE_CANDIDATE',
                                                  current_verified_cases_terminal=True, all_workers_terminal=False,
-                                                 no_production_adoption=True))
+                                                 no_production_adoption=not bool(official)))
         temporary = path.with_suffix('.writing.json')
         with temporary.open('w', encoding='utf-8', newline='\n') as out:
             json.dump(state, out, ensure_ascii=False, indent=2, sort_keys=True)

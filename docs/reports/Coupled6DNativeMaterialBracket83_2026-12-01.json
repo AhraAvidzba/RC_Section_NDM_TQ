@@ -1,0 +1,258 @@
+﻿{
+  "case": "NMTQ225, ASD, lambda*All6",
+  "public_source_evidence": "Coupled6DPublicComments_2026-12-01.json",
+  "tested_workbook_sha256": "A27895DD22700EBA4B063DBB8A50C051199333574A72B6591464E6DB5AD02DB0",
+  "observer_only_edit": true,
+  "history_length": 83,
+  "cold_search": false,
+  "six_force_scales": [
+    149999.9999999999,
+    39358925.29020578,
+    39358925.29020578,
+    39358925.29020578,
+    149999.9999999999,
+    149999.9999999999
+  ],
+  "cases": {
+    "AdmissibleWitness": {
+      "closed": true,
+      "status": "OK",
+      "external_witness_used": true,
+      "harness_seconds": 16.7321231,
+      "native_solved": true,
+      "native_lambda": 0.8816468905026504,
+      "solver_seconds": 0.4140625,
+      "iterations": 0,
+      "invariant_history_revision": 85,
+      "target": 0.028105505979179612,
+      "native_forces": [
+        -440823.445252982,
+        -44082344.524770856,
+        13224703.357615052,
+        4408234.4530951185,
+        88164.68905030254,
+        -70531.75123469393
+      ],
+      "prescribed_forces": [
+        -440823.4452513252,
+        -44082344.52513252,
+        13224703.357539756,
+        4408234.452513252,
+        88164.68905026505,
+        -70531.75124021203
+      ],
+      "errors_MPa": {
+        "weak": 7.978957485498504e-10,
+        "gauges": 5.771788381709209e-14,
+        "resultants": 3.678733871007961e-11,
+        "control": 6.640720094630251e-14
+      },
+      "strict_equilibrium": true,
+      "global_steel_point": 294,
+      "material_kind": 1,
+      "governing_station": -1,
+      "all_station_strains": [
+        0.01983887870144268,
+        0.01983887870144268,
+        0.01983887870144268
+      ],
+      "tensile_strain": 0.01983887870144268,
+      "equally_governing_stations": [
+        -1,
+        0,
+        1
+      ],
+      "material_use": 0.9919439350721341,
+      "steel_use": 0.9919439350721341,
+      "numerical_locality": true,
+      "lambda_difference_vs_reference": 0.0,
+      "strain_difference_vs_reference": -6.938893903907228e-18,
+      "same_material_side": true,
+      "external_strain": 0.019838878701442686,
+      "comparison_lambda_tolerance": 0.01763293781005301,
+      "verified": true
+    },
+    "AdmissibleSecant": {
+      "closed": true,
+      "status": "OK",
+      "external_witness_used": false,
+      "harness_seconds": 15.279241899999999,
+      "native_solved": true,
+      "native_lambda": 0.8818524981296291,
+      "solver_seconds": 0.32421875,
+      "iterations": 1,
+      "invariant_history_revision": 85,
+      "target": 0.028105505979179612,
+      "native_forces": [
+        -440926.3578162387,
+        -44092625.8439214,
+        13227796.339457192,
+        4409259.576958146,
+        88185.23984470083,
+        -70548.1625604358
+      ],
+      "prescribed_forces": [
+        -440926.24906481453,
+        -44092624.90648145,
+        13227787.471944436,
+        4409262.490648146,
+        88185.24981296291,
+        -70548.19985037032
+      ],
+      "errors_MPa": {
+        "weak": 7.250094903827405e-07,
+        "gauges": 1.5466159872373482e-14,
+        "resultants": 7.250094945387298e-07,
+        "control": 2.2204864993681515e-13
+      },
+      "strict_equilibrium": true,
+      "global_steel_point": 294,
+      "material_kind": 1,
+      "governing_station": -1,
+      "all_station_strains": [
+        0.01984098807711002,
+        0.01984098807711002,
+        0.01984098807711002
+      ],
+      "tensile_strain": 0.01984098807711002,
+      "equally_governing_stations": [
+        -1,
+        0,
+        1
+      ],
+      "material_use": 0.9920494038555008,
+      "steel_use": 0.9920494038555008,
+      "numerical_locality": true,
+      "lambda_difference_vs_reference": 0.00020560762697863222,
+      "strain_difference_vs_reference": 2.1093756673341846e-06,
+      "same_material_side": true,
+      "external_strain": 0.019838878701442686,
+      "comparison_lambda_tolerance": 0.01763293781005301,
+      "verified": true
+    },
+    "ExceededWitness": {
+      "closed": true,
+      "status": "OK",
+      "external_witness_used": true,
+      "harness_seconds": 16.1389365,
+      "native_solved": true,
+      "native_lambda": 0.881175820789948,
+      "solver_seconds": 0.51171875,
+      "iterations": 0,
+      "invariant_history_revision": 85,
+      "target": 0.028442564372172963,
+      "native_forces": [
+        -440587.91039517825,
+        -44058791.03910459,
+        13217637.311876358,
+        4405879.104699452,
+        88117.58207980965,
+        -70494.06565901877
+      ],
+      "prescribed_forces": [
+        -440587.91039497405,
+        -44058791.039497405,
+        13217637.311849222,
+        4405879.1039497405,
+        88117.5820789948,
+        -70494.06566319584
+      ],
+      "errors_MPa": {
+        "weak": 6.933953828245693e-10,
+        "gauges": 5.2858826375608596e-14,
+        "resultants": 2.784712705761196e-11,
+        "control": 1.4166318589621892e-13
+      },
+      "strict_equilibrium": true,
+      "global_steel_point": 294,
+      "material_kind": 1,
+      "governing_station": -1,
+      "all_station_strains": [
+        0.02007814961400344,
+        0.02007814961400344,
+        0.02007814961400344
+      ],
+      "tensile_strain": 0.02007814961400344,
+      "equally_governing_stations": [
+        -1,
+        0,
+        1
+      ],
+      "material_use": 1.003907480700172,
+      "steel_use": 1.003907480700172,
+      "numerical_locality": true,
+      "lambda_difference_vs_reference": 0.0,
+      "strain_difference_vs_reference": -6.938893903907228e-18,
+      "same_material_side": true,
+      "external_strain": 0.020078149614003445,
+      "comparison_lambda_tolerance": 0.01763293781005301,
+      "verified": true
+    },
+    "ExceededSecant": {
+      "closed": true,
+      "status": "OK",
+      "external_witness_used": false,
+      "harness_seconds": 23.0814843,
+      "native_solved": false,
+      "native_lambda": null,
+      "solver_seconds": 8.18359375,
+      "iterations": 30,
+      "invariant_history_revision": 85,
+      "target": 0.028442564372172963,
+      "native_stop_details": "Итерации: 30; пробы: 72; невязка, МПа: 5.10709164405755E-03; мин. ведущий элемент: 1.32704280593056E-02; пространственная касательная уточнена; уравнение 56 (продольный градиент T); действие касательной, МПа: 4.9331300273234E-03; фактическое изменение на единицу доли поправки, МПа: -2.22655838365182E-02; гибридных поправок: 26; глобальных касательных: 13; разностных и прочих гибридных проб: 40; гибридный резерв не подтвердил равновесие | Исходная численная проба: Итерации: 3; пробы: 31; невязка, МПа: 5.10709164405755E-03; мин. ведущий элемент: 1.32704280593056E-02; пространственная касательная уточнена; уравнение 56 (продольный градиент T); действие касательной, МПа: 4.9331300273234E-03; фактическое изменение на единицу доли поправки, МПа: -2.22655838365182E-02; невязка перед демпфированием, МПа: 4.93313002732344E-03; лучшая невязка проб, МПа: 5.10709164405755E-03; уравнение 56 (продольный градиент T); действие касательной, МПа: 4.9331300273234E-03; фактическое изменение на единицу доли поправки, МПа: -2.22670869419658E-02 | Начальное поле доверительного резерва: исходный прогноз поля | Гибридный резерв: код остановки 2; принятых поправок 13; лучшая невязка 4.78017282634037E-04"
+    }
+  },
+  "certified_both_sides": {
+    "Witness": true,
+    "Secant": false
+  },
+  "source_peak": 3.5125798522071254,
+  "independent_event": "Coupled6DPositiveBranchMaterial83_2026-12-01.json",
+  "independent_report_sha256": "9E05EC31825DD49AFE97387A309F34B0EB85D1A6F66434C525569DB851CA2566",
+  "independent_archive_sha256": "7103C9304699AEA0B76DE39EAC04BDF5AC6913D379F8390627A4CBB0599C5E9E",
+  "closures": {
+    "Stage": "TERMINAL",
+    "Completed": [
+      {
+        "Case": "AdmissibleWitness",
+        "Kind": "FixedPhysicalHistory",
+        "Status": "OK",
+        "HarnessSeconds": 16.7321231,
+        "MaximumSeconds": 120,
+        "HarnessFailure": null,
+        "OwnExcelAbsent": true
+      },
+      {
+        "Case": "AdmissibleSecant",
+        "Kind": "FixedPhysicalHistory",
+        "Status": "OK",
+        "HarnessSeconds": 15.279241899999999,
+        "MaximumSeconds": 120,
+        "HarnessFailure": null,
+        "OwnExcelAbsent": true
+      },
+      {
+        "Case": "ExceededWitness",
+        "Kind": "FixedPhysicalHistory",
+        "Status": "OK",
+        "HarnessSeconds": 16.1389365,
+        "MaximumSeconds": 120,
+        "HarnessFailure": null,
+        "OwnExcelAbsent": true
+      },
+      {
+        "Case": "ExceededSecant",
+        "Kind": "FixedPhysicalHistory",
+        "Status": "OK",
+        "HarnessSeconds": 23.0814843,
+        "MaximumSeconds": 120,
+        "HarnessFailure": null,
+        "OwnExcelAbsent": true
+      }
+    ],
+    "AllOwnExcelAbsent": true,
+    "NoFullProductAcceptance": true
+  },
+  "raw_archive": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/NativeMaterialBracket83/Probes.zip",
+  "raw_archive_sha256": "81C6C84F4A995136AF9C8344988A422DE93E012859E501F7B4BF06F7C10EDADD"
+}

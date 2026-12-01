@@ -10079,37 +10079,102 @@
     "peak_lambda": 3.5125798522071254,
     "postpeak_independent": {
       "accepted_new": 9,
+      "admissible_factor": 0.8816468905026504,
+      "admissible_strain": 0.019838878701442686,
       "after_restart": 1.7779442042305185,
+      "artificial_states_committed": 0,
+      "automatic_from_17_fields": {
+        "accepted_after_start": 40,
+        "automatically_reached_same_material": true,
+        "full_experiment_s": 90.71899999999732,
+        "material_limit_confirmed": true,
+        "solver_s": 78.84399999999732
+      },
       "cold_workbook_run": false,
+      "controlling_steel_grade": "A240",
+      "exceeded_factor": 0.881175820789948,
+      "exceeded_strain": 0.020078149614003445,
+      "final_count": 55,
+      "final_lambda": 1.1360199711923367,
+      "final_material_history_count": 83,
       "last_lambda": 2.1265046378426744,
-      "material_limit_confirmed": false,
-      "restart_accepted": 6
+      "later_growth": 0.018577544879153418,
+      "material_limit_confirmed": true,
+      "native_VBA_on_frozen_83_fields": {
+        "both_external_witnesses_in_equilibrium": true,
+        "cold_search": false,
+        "lower_from_ordinary_secant": true,
+        "material_point": 294,
+        "upper_from_ordinary_secant": false
+      },
+      "restart_accepted": 6,
+      "strain_limit": 0.02,
+      "trial_36_factor": 1.490315984685559
     },
-    "public_workbook_promoted": false,
+    "public_workbook_promoted": true,
+    "published_workbook": {
+      "build_changes_since_release": {
+        "tools/build_workbook/SettingsCatalog.ps1": "28FEC98844C7D8B327BAB4D514D370ED6C2EF7B85518FCF48DF8DE49BC272F56",
+        "tools/build_workbook/WorkbookLayout.json": "F0B8E00AE12516BD4E63D55CC0D1A2F90F95742FA3B921273552694BAEF9485D"
+      },
+      "dump_SHA256": "26C14B3C8D48B748AECDF9AD62FE2D57577D9994AF41EC118E077FA675DB266C",
+      "fresh_build": {
+        "elapsed_build_s": 334.7865734,
+        "equilibrium_values_and_units": 48,
+        "normal_entry_lambda": 3.5125798522075233,
+        "normal_entry_s": 69.48580369999999,
+        "spatial_rows": 208,
+        "workbook_SHA256": "1A15C33EDC101F432784194A457532D790D3D501B786A960AA90A97D8E4BACFB",
+        "working_modules": 192
+      },
+      "full_product_acceptance": false,
+      "normal_entry_lambda": 3.5125798522075233,
+      "normal_entry_s": 91.1954485,
+      "previous_revision_normal_entry_s": 82.7227329,
+      "verified_build_from_working_files": true,
+      "verified_working_files_at_publication": 49,
+      "workbook_SHA256": "B784F692D837E6432E9CBBC9EEBCF236B168A7E35ED48D1F9462A0C3EDA979B9"
+    },
     "recovered_Qx": 3.2961235077102495,
     "recovered_Qy": 3.395842768201495,
     "recovered_in_1944": true,
     "references": {
+      "docs/reports/Coupled6DAutonomousAfterColdPeak17_2026-12-01.json": "B7ECFC2B4FF72D785D91A4E1E88C8B2E61BAED2816F4F1FA23EB14723DBD9A95",
       "docs/reports/Coupled6DBaseDirections1946_2026-12-01.json": "F27B95A31113A7E2DAC6E2B68AD3AD4E787445FD7CE276069F3CD588AD6961B2",
+      "docs/reports/Coupled6DBaseDirectionsAndPublicationArchives_2026-12-01.json": "542067470E9BE839073740362CDAE7CC75A4A8655E6543A0B4B83BC70821FC24",
       "docs/reports/Coupled6DColdPeakBoundary_2026-12-01.json": "E82B79E09235BB5AA77B516A1C7D3AC95A458847584EF704562D982EA8BFB3E1",
       "docs/reports/Coupled6DColdPeakCompleteMaterialHistory_2026-12-01.json": "508A6A310DD3D2986D5EF17B023DF1DEC2DB855B103D59CA210A6D84CABEF4A0",
       "docs/reports/Coupled6DColdPeakEndpointBoundary_2026-12-01.json": "D5ECE0A6509AAA503DC56D8474EA620702FE28EE01137606C62F802CFE63BBD4",
       "docs/reports/Coupled6DDenseASDMeasures26_2026-12-01.json": "DEB294D8627C91FF4C2663BAD6D01F7C54965B9E647C9C0EF649D14D69CE9346",
+      "docs/reports/Coupled6DFixedHistoryLocalGuide_2026-12-01.json": "9279484E1B10C0F60BCFF9B1A70320D22C804A4250BE6BD50DACFCD1B5447492",
       "docs/reports/Coupled6DFullBranchDenseRestart_2026-12-01.json": "19BFBEB9540EC9222565B8D9532B626285741657504B8180497469D8A9D17E24",
       "docs/reports/Coupled6DFullBranchFromColdTail_2026-12-01.json": "A7192B680820D7942834C4D88A09756B81BF0D686C40A0705D451746578599B4",
+      "docs/reports/Coupled6DFullBranchGuided36_2026-12-01.json": "3AE6664905F9A4AAECC3EC37ADDD5E35D4C488C40940C4B2E337B25808AFFF59",
+      "docs/reports/Coupled6DNativeMaterialBracket83_2026-12-01.json": "FA89995BB2DAC8C2C7582EA0900C9C16A1D1D2E5F1201DA4AD3547B39D92F8BC",
       "docs/reports/Coupled6DNativeNumberChecks_2026-12-01.json": "008226F6BB9FF3F6E6B95F97BA1929770D30E71F126AF57587F6F932442EAA75",
       "docs/reports/Coupled6DNativeSpatialBoundaryVerified_2026-12-01.json": "006679963CF6BFAD639FA46CB5182CF03549782978339DD66AF36D8F8E370685",
       "docs/reports/Coupled6DNearPureShear_2026-12-01.json": "21535F23E928E15901EA383286A56488425B602C354817F9FB969DCEFCAEB9CA",
       "docs/reports/Coupled6DPeakDispatchMixed100_2026-12-01.json": "DFE89622CBA21EBB227237776756DB85435E7C65895659A5715F0F9CB984C7D2",
       "docs/reports/Coupled6DPeakDispatchSparse_2026-12-01.json": "D2A88DA6BA6D71E9A0C9B1AAC871468676E5BB72F1C7F32E035E07FEA79F4F64",
       "docs/reports/Coupled6DPeakDispatch_2026-12-01.json": "DE3D1F6E7C13C57682ECEA351236E039F88E83956CEC6606CC6C71A1A3274083",
+      "docs/reports/Coupled6DPositiveBranchMaterial83_2026-12-01.json": "9E05EC31825DD49AFE97387A309F34B0EB85D1A6F66434C525569DB851CA2566",
+      "docs/reports/Coupled6DPublicCommentsButton_2026-12-01.json": "14C580F673A1498C35339D2D9E8E71F466E0EE51EC246B2A6DF17891E97E2BF9",
+      "docs/reports/Coupled6DPublicComments_2026-12-01.json": "394AFC6E8481A496E4C4087D4BB16CC1CA611E66CA365A2FD19DA1442C9B1A4D",
+      "docs/reports/Coupled6DResidualHomotopy35_2026-12-01.json": "925B319EBE8D0E34C8846C1B785A1C61850CC52724BFE0EE89C06F7B0967C77C",
       "docs/reports/Coupled6DSpatialPeakColdFields_2026-12-01.json": "98836985D43672C112F4DD446B1F16805813375CA3483FBF0ADD2A53E622AE39",
       "docs/reports/Coupled6DSpatialPeakColdIndependent_2026-12-01.json": "5E86615573989777FF0D2B08C29BAED385A4CB206E0634D44D1D897820122E31",
       "docs/reports/Coupled6DSpatialPeakCold_2026-12-01.json": "ADDD91931181BF6132F81FCD9E311E2163A36138B0FDBC9A6C37ED5874542448",
       "docs/reports/Coupled6DSpatialPeakControlCases_2026-12-01.json": "BD4534E77C43081A40B526503956CF6F1B02FF8ED2CF0C11F9EC0E8E74EB5266",
       "docs/reports/Coupled6DUserDemo1941NMTQ_2026-12-01.json": "5E449BA9EC197D8FF6498554B2AFF0CC6F99D3CF53B1618F487FAC044BAD4CF9",
       "docs/reports/Coupled6DUserDemo1946NMTQ_2026-12-01.json": "FED901C39B5AF8DABCA350FDF0D1A69ACDA449A319F9FCBA6D40AC0F72F5DD27",
+      "docs/reports/Coupled6DWorkingRebuildNative_2026-12-01.json": "D9B9CF04CD2B6724E7B0F5A9C914EB8C0239C45139730CE86EB0F8826FDD2BC8",
+      "docs/reports/Coupled6DWorkingRebuild_2026-12-01.json": "2D0B579DE3D5729CC53E03E1D9E5151ABE3ECE7FBA6064A6F91182F7ECF64617",
+      "docs/reports/Coupled6DWorkingWorkbook_2026-12-01.json": "BF89032B933251EDBE179A6FD2F7D0E7271430D313CB3614F0DA332EC6903D59",
+      "docs/reports/Coupled6DZeroIncrementLocality_2026-12-01.json": "BA9C90C4A20B38DA77030432327D740F6279652A10C40544800EF7299F65F6C3",
+      "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/AutonomousAfterColdPeak17/Files.json": "EAB6452F1152F3C064B67D38E8A26830A5CF4948C7A116C1FCCD4EFC8232E4BD",
       "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/BaseDirections1946/Verification.json": "C9F51C7E317CB0F1504217F83E9154B7A522280E2389D56E724869ACFA3120A8",
+      "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/FrozenHistoryResidualGuide/Files.json": "F1279ECB9CC48F40DFAD4A0E518425718DAACA6C19E9C6890E45256DAF1D841E",
+      "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/PositiveBranchMaterial83/Files.json": "92BB0C49B372FCFA7C407D9CD42D0489630CBB25113CF3B3B0DFEAEC98744248",
       "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/SpatialPeakColdAndScalarVerification/Files.json": "379308823137BCFDADB895BF5ABBBD7697D6A700E5E5268DA359915BBCBB4071",
       "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/SpatialPeakColdAndScalarVerification/Verification.json": "178A9B5A0D450E12BEF6DDC577D166108E4CF20233445A30AB389AD9D79E671D",
       "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/ValidatedPeakAndDispatch/Files.json": "3551D7B625183D0C1656A535EAC833020B32E011E0243B385766CAF7FC5367E0",
@@ -28384,12 +28449,7 @@
     "numerical_failure_is_not_physical_failure": true,
     "user_authorized_relaxing_excessively_strict_numerical_tolerances": true
   },
-  "active_jobs": [
-    {
-      "phase": "working_components_and_Settings_in_public_workbook_copy",
-      "root": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1947ASDPublicIntegration_20261201"
-    }
-  ],
+  "active_jobs": [],
   "adaptive_directions_live": {
     "all_VBA_and_primary_workers_terminal": true,
     "do_not_relaunch": true,
@@ -41030,7 +41090,7 @@
     "root": "D:/CodexScratch/RC_Section_NDM_TQ/Probe1763ASDCapacityDiagnosticsTimeout_20261130",
     "terminal": true
   },
-  "checkpoint_utc": "2026-12-01T08:18:37.830691+00:00",
+  "checkpoint_utc": "2026-12-01T09:06:46.417390+00:00",
   "clean_kernel_parity_archive": {
     "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/CleanParity/Files.json",
     "manifest_SHA256": "12972EBFAA4315486585D92950F3D160FAD9432AC5E60A18E75B77E744A87D6B",
@@ -41965,7 +42025,7 @@
     "terminal_at_snapshot": true
   },
   "current_goal_turn_classification": "progress",
-  "current_goal_turn_evidence": "One saved VBA build passed Qx/Qy/All6 first-peak and full NMT. Its normal Excel entry, saved fields and three native DWGs were independently inspected. Combined full material capacity and the All6 100-point first peak remain open.",
+  "current_goal_turn_evidence": "The public workbook reproduced the six-force first peak and 208 result rows. Native VBA verified both independent hoop-strain witnesses on the same 83-field history. Automatic material completion from zero in VBA is open.",
   "deferred_local_peak": {
     "Mx_capacity_change_percent": 0.026043497205363586,
     "Mx_diagnostic_time_reduction_percent": 40.0066035659256,
@@ -75328,8 +75388,7 @@
     "terminal": true
   },
   "next_actions": [
-    "Diagnose why the last strict postpeak solutions leave the local deformation path. Test zero-increment material consistency and the outgoing tangent under the same accepted history.",
-    "Transfer the tested working components, finite-number errors and result comments with their dependencies to the normal working workbook. Verify source, retained user data and a fresh rebuild.",
+    "Test the native guided continuation from an unassisted cold first peak through the hoop-strain limit, followed by a full run from zero within the authorized time.",
     "Continue full material completion, ASD then CDP, arbitrary section/reinforcement, LoadPath and experiments. Verify remaining regressions and accepted source/build/workbook/dump."
   ],
   "next_checks": [
@@ -103656,8 +103715,8 @@
   "production_kernel_live": {
     "all_workers_terminal": false,
     "current_verified_cases_terminal": true,
-    "no_production_adoption": true,
-    "phase": "QX_QY_AND_ALL6_PEAKS_CONFIRMED_IN_ONE_CANDIDATE"
+    "no_production_adoption": false,
+    "phase": "VERIFIED_WORKING_SOURCE_BOOK_AND_DUMP"
   },
   "production_merge_live": {
     "authoritative_closure": "D:/CodexScratch/RC_Section_NDM_TQ/Gate1930ASDNativeSafeMerge_20261130/ProcessClosure.json",

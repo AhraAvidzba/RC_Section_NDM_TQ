@@ -1,0 +1,591 @@
+{
+  "audit": {
+    "static_driver_audit": {
+      "prefix_data_opened": [
+        "scratch/Gate1946ASDValidatedPeak_20261201/NMTQFirstPeak/Native/ArcControllerCapture.bin",
+        "scratch/Gate1946ASDValidatedPeak_20261201/NMTQFirstPeak/Native/MainCapacityHistory.bin"
+      ],
+      "observed_imports": [
+        "workspace/tmp/material-consistency/TestFixedProjectionVBA.py",
+        "workspace/tools/diagnostics/Test-CoupledAutonomousAfterPeak.py",
+        "workspace/tools/diagnostics/Test-CoupledDenseASDSpeed.py",
+        "workspace/tools/diagnostics/Test-CoupledFullBranchDenseRestart.py",
+        "workspace/tools/diagnostics/Test-CoupledFullBranchFromPeak.py",
+        "workspace/tools/diagnostics/Test-CoupledFullBranchGuided36.py",
+        "workspace/tools/diagnostics/Test-CoupledPositiveBranchResume.py"
+      ],
+      "primary_file_call_sites": [
+        [
+          12,
+          "run_path(str(here / 'Test-CoupledPositiveBranchResume.py'))"
+        ],
+        [
+          22,
+          "run_path(str(h['tools'] / 'TestFixedProjectionVBA.py'))"
+        ],
+        [
+          23,
+          "packet(case / 'Native/ArcControllerCapture.bin', b'NDMARCCTRL000001')"
+        ],
+        [
+          24,
+          "packet(case / 'Native/MainCapacityHistory.bin', b'NDMMAINHIST00003')"
+        ],
+        [
+          40,
+          "read(dense / 'DenseOperatorSelection.json')"
+        ],
+        [
+          42,
+          "h['sha'](case / 'Native/MainCapacity.Operators.csv')"
+        ],
+        [
+          42,
+          "h['sha'](source)"
+        ],
+        [
+          43,
+          "run_path(str(h['tools'] / 'Check-TestHardHalfSteps.py'))"
+        ],
+        [
+          55,
+          "read(lab / 'Plan.json')"
+        ],
+        [
+          61,
+          "run_path(str(here / 'Test-CoupledDenseASDMeasures.py'))"
+        ],
+        [
+          62,
+          "read(case / 'Input/MaterialContract.json')"
+        ],
+        [
+          64,
+          "run_path(str(h['tools'] / 'Native-TestASDForceContext.py'))"
+        ],
+        [
+          66,
+          "(case / 'Input/CapacityLoad.bin').read_bytes()"
+        ],
+        [
+          67,
+          "(case / 'Input/PhysicalLimits.bin').read_bytes()"
+        ],
+        [
+          91,
+          "h['sha'](case / 'Native/ArcControllerCapture.bin')"
+        ],
+        [
+          249,
+          "run_path(str(here / 'Test-CoupledSpatialContinuation.py'))"
+        ],
+        [
+          269,
+          "read(lab / 'Run.json')"
+        ],
+        [
+          270,
+          "read(lab / f'Native{i}.json')"
+        ],
+        [
+          289,
+          "np.load(lab / 'Operators.npy')"
+        ]
+      ],
+      "source_review": "solve reads its own Plan, cold captures, section contracts and checked sparse/dense operators. new_context receives the cold case and creates fresh materials. Replay reads this run's Selected, Trials and Run. Dense workers replace the benchmark archive callback with this run's Operators.npy. Prior helper main routines are guarded. H83 occurs only in the post-completion comparison in the enriched JSON. Import and cold-prefix reads traced here. Remaining worker inputs checked from source, without a historical OS-level file trace."
+    },
+    "source_cold_fields": 17,
+    "new_accepts": 40,
+    "accepted_total": 57,
+    "actual_trials": 76,
+    "artificial_trials": 76,
+    "independent_numbering": true,
+    "artificial_commits": 0,
+    "accepted_by_corrector": {
+      "secant": 35,
+      "homotopy_seed": 5
+    },
+    "exact_seed_to_actual_trial_pairs": [
+      [
+        1,
+        8
+      ],
+      [
+        45,
+        39
+      ],
+      [
+        46,
+        50
+      ],
+      [
+        52,
+        58
+      ],
+      [
+        76,
+        67
+      ]
+    ],
+    "start_lambda": 3.326487482560654,
+    "last_committed_lambda": 0.86804136190242,
+    "cold_peak": {
+      "field_1based": 15,
+      "lambda_value": 3.5125798522071254,
+      "external_six": [
+        -1756289.9261035628,
+        -175628992.61035627,
+        52688697.78310688,
+        17562899.26103563,
+        351257.98522071255,
+        -281006.38817657
+      ]
+    },
+    "maximum_new_accepted_lambda": 3.198616405538078,
+    "load_path": "All6",
+    "external_direction": [
+      -500000.0,
+      -50000000.0,
+      15000000.0,
+      5000000.0,
+      100000.0,
+      -80000.0
+    ],
+    "witnesses": [
+      {
+        "trial": 76,
+        "history_before": 57,
+        "committed": false,
+        "lambda_value": 0.8695123502543496,
+        "coordinate": 0.02839110980390446,
+        "strain": 0.01985373983138733,
+        "steel_use": 0.9926869915693665,
+        "concrete_use": 0.44394658383839036,
+        "target_forces": [
+          -434756.1751271748,
+          -43475617.51271748,
+          13042685.253815243,
+          4347561.751271748,
+          86951.23502543496,
+          -69560.98802034797
+        ],
+        "signed_actual_forces": [
+          -434756.1751270373,
+          -43475617.51269495,
+          13042685.253822723,
+          4347561.751266886,
+          86951.2350255519,
+          -69560.98802048442
+        ],
+        "max_normalized_residual_MPa": 2.4968534184655056e-12
+      },
+      {
+        "trial": 75,
+        "history_before": 57,
+        "committed": false,
+        "lambda_value": 0.8768550963732873,
+        "coordinate": 0.029214093073462913,
+        "strain": 0.020469402013965566,
+        "steel_use": 1.0234701006982783,
+        "concrete_use": 0.4509993220094065,
+        "target_forces": [
+          -438427.54818664363,
+          -43842754.818664365,
+          13152826.44559931,
+          4384275.481866436,
+          87685.50963732872,
+          -70148.40770986298
+        ],
+        "signed_actual_forces": [
+          -438427.5481864691,
+          -43842754.81865113,
+          13152826.445595067,
+          4384275.481869796,
+          87685.5096372749,
+          -70148.40770986467
+        ],
+        "max_normalized_residual_MPa": 6.136377864174314e-12
+      }
+    ],
+    "material_grade": "A240",
+    "tensile_limit": 0.02,
+    "steel_point_1based": 5,
+    "station": -1,
+    "load_gap": 0.007342746118937704,
+    "load_tolerance": 0.01739024700508699,
+    "physical_replay": {
+      "verified_trials": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        8,
+        9,
+        10,
+        16,
+        17,
+        18,
+        19,
+        37,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        58,
+        59,
+        60,
+        61,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        76,
+        75
+      ],
+      "seconds": 1.7660000000032596
+    },
+    "max_replayed_error_MPa": 5.086436209288808e-11,
+    "native_dense_readback": {
+      "points": 1701,
+      "history_fields": 57,
+      "ranges_zero_based_inclusive": [
+        [
+          0,
+          425
+        ],
+        [
+          426,
+          850
+        ],
+        [
+          851,
+          1275
+        ],
+        [
+          1276,
+          1700
+        ]
+      ],
+      "maximum_reported_native_scalar_error": 3.3806047154347207e-13,
+      "native_SetStrain_inferred_from_worker_and_coverage": 100359,
+      "native_CommitState_inferred_from_worker_and_coverage": 96957,
+      "comparisons": [
+        "end",
+        "high",
+        "low"
+      ]
+    },
+    "solver_s": 78.84399999999732,
+    "wall_s": 90.71899999999732,
+    "own_pids": [
+      13012,
+      62432,
+      81992,
+      65724,
+      69844
+    ],
+    "exit_codes": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "scope": "External continuation with 17 supplied previously solved cold VBA fields. Standalone audit of dynamic numbering, arrays, residuals, orientation, load vector, materials and completed replay logs. Timings cover continuation and validation from this prefix."
+  },
+  "parent_manifest_sha256": "F1279ECB9CC48F40DFAD4A0E518425718DAACA6C19E9C6890E45256DAF1D841E",
+  "parent_manifest": "../FrozenHistoryResidualGuide/Files.json",
+  "files": [
+    {
+      "path": "workspace/docs/reports/Coupled6DAutonomousAfterColdPeak17_2026-12-01.json",
+      "sha256": "B7ECFC2B4FF72D785D91A4E1E88C8B2E61BAED2816F4F1FA23EB14723DBD9A95",
+      "bytes": 111740,
+      "archive": "Proof.zip",
+      "entry": "Payload/B7ECFC2B4FF72D785D91A4E1E88C8B2E61BAED2816F4F1FA23EB14723DBD9A95"
+    },
+    {
+      "path": "workspace/docs/reports/Coupled6DAutonomousAfterColdPeak17_2026-12-01.npz",
+      "sha256": "A45CF90EC83EC03774431691D9420F8320D265BCD95DE731CE7D77CB3C3D6E6C",
+      "bytes": 436584,
+      "archive": "Proof.zip",
+      "entry": "Payload/A45CF90EC83EC03774431691D9420F8320D265BCD95DE731CE7D77CB3C3D6E6C"
+    },
+    {
+      "path": "workspace/tmp/material-consistency/Check-TestHardHalfSteps.py",
+      "sha256": "3910C8B6BFE3EB39F2956CBFC052584D3A7BAB2205CD2C475B55E67F0EDC8EF2",
+      "bytes": 13067,
+      "archive": "../FusedKernel/RawArchive.zip",
+      "entry": "Payload/3910C8B6BFE3EB39F2956CBFC052584D3A7BAB2205CD2C475B55E67F0EDC8EF2"
+    },
+    {
+      "path": "workspace/tmp/material-consistency/Frozen-TestASDNativeContext.py",
+      "sha256": "73AA6C1B10002E90A257533F52C80FD881776590993CB07ED17CF45E835C2A56",
+      "bytes": 4985,
+      "archive": "../FusedKernel/RawArchive.zip",
+      "entry": "Payload/73AA6C1B10002E90A257533F52C80FD881776590993CB07ED17CF45E835C2A56"
+    },
+    {
+      "path": "workspace/tmp/material-consistency/Frozen-TestASDVariablePointContext.py",
+      "sha256": "5C71EF13C41822421A85D86988BAC231F277C852F1798D51907978C2584F8A3A",
+      "bytes": 3268,
+      "archive": "../FusedKernel/RawArchive.zip",
+      "entry": "Payload/5C71EF13C41822421A85D86988BAC231F277C852F1798D51907978C2584F8A3A"
+    },
+    {
+      "path": "workspace/tmp/material-consistency/Native-TestASDForceContext.py",
+      "sha256": "049936EB52B56D1913A39A223DB063863C7284D5CC525C1571BDEAE03ED506F8",
+      "bytes": 3620,
+      "archive": "../PeakLinearizationAudit/RawArchive.zip",
+      "entry": "Payload/049936EB52B56D1913A39A223DB063863C7284D5CC525C1571BDEAE03ED506F8"
+    },
+    {
+      "path": "workspace/tmp/material-consistency/TestFixedProjectionVBA.py",
+      "sha256": "7C86EA2EA421AAF2A5CAE66BEC22CDA79BEBA858FD521AD160FA996F7929BBA5",
+      "bytes": 6125,
+      "archive": "../FrozenGuideAndPeakSubdivision/RawArchive.zip",
+      "entry": "Payload/7C86EA2EA421AAF2A5CAE66BEC22CDA79BEBA858FD521AD160FA996F7929BBA5"
+    },
+    {
+      "path": "workspace/tools/diagnostics/Test-CoupledAutonomousAfterPeak.py",
+      "sha256": "E6A27C11C987965DCC3C5C687E1FE17A9CD9399E4F91EFBE6CB2F87AB90A5046",
+      "bytes": 15245,
+      "archive": "Proof.zip",
+      "entry": "Payload/E6A27C11C987965DCC3C5C687E1FE17A9CD9399E4F91EFBE6CB2F87AB90A5046"
+    },
+    {
+      "path": "workspace/tools/diagnostics/Test-CoupledDenseASDMeasures.py",
+      "sha256": "447697A782EDA32D537CA43D2C142EB9F30CA69361679FA77E1E38CA0F08DED3",
+      "bytes": 2823,
+      "archive": "../FrozenHistoryResidualGuide/Proof.zip",
+      "entry": "Payload/447697A782EDA32D537CA43D2C142EB9F30CA69361679FA77E1E38CA0F08DED3"
+    },
+    {
+      "path": "workspace/tools/diagnostics/Test-CoupledDenseASDSpeed.py",
+      "sha256": "43072B9609A93ADC7D6F094A9362AF3EBE64DEA5ACD3791267A0F75C39954ECE",
+      "bytes": 5342,
+      "archive": "../FrozenHistoryResidualGuide/Proof.zip",
+      "entry": "Payload/43072B9609A93ADC7D6F094A9362AF3EBE64DEA5ACD3791267A0F75C39954ECE"
+    },
+    {
+      "path": "workspace/tools/diagnostics/Test-CoupledFullBranchDenseRestart.py",
+      "sha256": "FDDAD22CAAA4BCD72FF534ACC2ACED5DE080CC52F6FF0070C8D8D261CC038974",
+      "bytes": 13192,
+      "archive": "../FrozenHistoryResidualGuide/Proof.zip",
+      "entry": "Payload/FDDAD22CAAA4BCD72FF534ACC2ACED5DE080CC52F6FF0070C8D8D261CC038974"
+    },
+    {
+      "path": "workspace/tools/diagnostics/Test-CoupledFullBranchFromPeak.py",
+      "sha256": "B627AAC0795E67C47AF5E11FADC821B611E9F51144F7A825399FD4C01E91DBF2",
+      "bytes": 14007,
+      "archive": "../FrozenHistoryResidualGuide/Proof.zip",
+      "entry": "Payload/B627AAC0795E67C47AF5E11FADC821B611E9F51144F7A825399FD4C01E91DBF2"
+    },
+    {
+      "path": "workspace/tools/diagnostics/Test-CoupledFullBranchGuided36.py",
+      "sha256": "727DC613407CA11C3FC0C2B195C05BAC136B100FFE5FBBDB3C61C2A1DBD14148",
+      "bytes": 15012,
+      "archive": "../FrozenHistoryResidualGuide/Proof.zip",
+      "entry": "Payload/727DC613407CA11C3FC0C2B195C05BAC136B100FFE5FBBDB3C61C2A1DBD14148"
+    },
+    {
+      "path": "workspace/tools/diagnostics/Test-CoupledPositiveBranchResume.py",
+      "sha256": "57070D57B597A93A92ED3DBAD6EDCF8930FC7F9C9BB065A43BA37182E4C6DE73",
+      "bytes": 15100,
+      "archive": "../PositiveBranchMaterial83/Proof.zip",
+      "entry": "Payload/57070D57B597A93A92ED3DBAD6EDCF8930FC7F9C9BB065A43BA37182E4C6DE73"
+    },
+    {
+      "path": "workspace/tools/diagnostics/Test-CoupledSpatialContinuation.py",
+      "sha256": "607565951C191572C63B584EB604E4C319ECD3E4813F0A92513DB94F87715629",
+      "bytes": 18863,
+      "archive": "../MaterialPartitionAndSpatialContinuation/RawArchive.zip",
+      "entry": "Payload/607565951C191572C63B584EB604E4C319ECD3E4813F0A92513DB94F87715629"
+    },
+    {
+      "path": "scratch/AutonomousFullNMTQAfterColdPeak17_20261201/Closure.json",
+      "sha256": "CABE60E61710293F73A7806EF7FD98575E9B3A3B304B96CB7AD60624741C04FE",
+      "bytes": 177,
+      "archive": "Proof.zip",
+      "entry": "Payload/CABE60E61710293F73A7806EF7FD98575E9B3A3B304B96CB7AD60624741C04FE"
+    },
+    {
+      "path": "scratch/AutonomousFullNMTQAfterColdPeak17_20261201/ColdPrefix.npz",
+      "sha256": "C449BDD0D01B5CEFE76D92326B21B8DE4664CDBF6C3576F6C1BD4D5930D96BE4",
+      "bytes": 9900,
+      "archive": "Proof.zip",
+      "entry": "Payload/C449BDD0D01B5CEFE76D92326B21B8DE4664CDBF6C3576F6C1BD4D5930D96BE4"
+    },
+    {
+      "path": "scratch/AutonomousFullNMTQAfterColdPeak17_20261201/Equilibrium.json",
+      "sha256": "5DB3687CB465DF32FC1733B5040943645619DF7089431DBCC9194DFD6CB4EB6F",
+      "bytes": 436,
+      "archive": "Proof.zip",
+      "entry": "Payload/5DB3687CB465DF32FC1733B5040943645619DF7089431DBCC9194DFD6CB4EB6F"
+    },
+    {
+      "path": "scratch/AutonomousFullNMTQAfterColdPeak17_20261201/Native0.json",
+      "sha256": "02417637FBB279CD0C4A50A520AFFEB1AD34CB8B13DEAC519802E12FD3F5936D",
+      "bytes": 635,
+      "archive": "Proof.zip",
+      "entry": "Payload/02417637FBB279CD0C4A50A520AFFEB1AD34CB8B13DEAC519802E12FD3F5936D"
+    },
+    {
+      "path": "scratch/AutonomousFullNMTQAfterColdPeak17_20261201/Native1.json",
+      "sha256": "69CC0551BDB7074FF22D2DAF4EF8303BB8B15E73EAD22C376BDB8CA6A2B974EC",
+      "bytes": 645,
+      "archive": "Proof.zip",
+      "entry": "Payload/69CC0551BDB7074FF22D2DAF4EF8303BB8B15E73EAD22C376BDB8CA6A2B974EC"
+    },
+    {
+      "path": "scratch/AutonomousFullNMTQAfterColdPeak17_20261201/Native2.json",
+      "sha256": "89D256E0567D101186A627ABF6AC28EF39E8230CDB52137BD95BE783A81429F4",
+      "bytes": 650,
+      "archive": "Proof.zip",
+      "entry": "Payload/89D256E0567D101186A627ABF6AC28EF39E8230CDB52137BD95BE783A81429F4"
+    },
+    {
+      "path": "scratch/AutonomousFullNMTQAfterColdPeak17_20261201/Native3.json",
+      "sha256": "68EE8B54E2365950D63D8B40AF8544BE9CE4B48D66E25BADC8D5421109B6754D",
+      "bytes": 649,
+      "archive": "Proof.zip",
+      "entry": "Payload/68EE8B54E2365950D63D8B40AF8544BE9CE4B48D66E25BADC8D5421109B6754D"
+    },
+    {
+      "path": "scratch/AutonomousFullNMTQAfterColdPeak17_20261201/Operators.npy",
+      "sha256": "B50DBD44929AE033A1F4BA41A30AF1EA613F4B842FC04A37A26A8A18FE0AED6B",
+      "bytes": 4899008,
+      "archive": "Proof.zip",
+      "entry": "Payload/B50DBD44929AE033A1F4BA41A30AF1EA613F4B842FC04A37A26A8A18FE0AED6B"
+    },
+    {
+      "path": "scratch/AutonomousFullNMTQAfterColdPeak17_20261201/Plan.json",
+      "sha256": "9C35269408653775D8DD36F9F2F2DCADA1D9A159978102B4904E60B575CF1CFC",
+      "bytes": 255,
+      "archive": "Proof.zip",
+      "entry": "Payload/9C35269408653775D8DD36F9F2F2DCADA1D9A159978102B4904E60B575CF1CFC"
+    },
+    {
+      "path": "scratch/AutonomousFullNMTQAfterColdPeak17_20261201/Run.json",
+      "sha256": "4B7592D34EC938038E12E43C30F7E7AA7E08E0246C7BFAC6FE0A6225DD7D3363",
+      "bytes": 94890,
+      "archive": "Proof.zip",
+      "entry": "Payload/4B7592D34EC938038E12E43C30F7E7AA7E08E0246C7BFAC6FE0A6225DD7D3363"
+    },
+    {
+      "path": "scratch/AutonomousFullNMTQAfterColdPeak17_20261201/Selected.npz",
+      "sha256": "89C1B6DA87B2765F4A5384768A088343B6DCD9EBE05C5DD901C0D55CDB36A572",
+      "bytes": 105837,
+      "archive": "Proof.zip",
+      "entry": "Payload/89C1B6DA87B2765F4A5384768A088343B6DCD9EBE05C5DD901C0D55CDB36A572"
+    },
+    {
+      "path": "scratch/AutonomousFullNMTQAfterColdPeak17_20261201/Trials.npz",
+      "sha256": "6B78C55C9FA7A52BDCC64B7597AE4B388C06AC72A8052D061F2E49B7D495170F",
+      "bytes": 297217,
+      "archive": "Proof.zip",
+      "entry": "Payload/6B78C55C9FA7A52BDCC64B7597AE4B388C06AC72A8052D061F2E49B7D495170F"
+    },
+    {
+      "path": "scratch/Gate1946ASDValidatedPeak_20261201/NMTQFirstPeak/Input/CapacityLoad.bin",
+      "sha256": "B6B314AF86F4D9FA127718D6A830EB6FED55BCA90781EBE8E5F9144672AAC36D",
+      "bytes": 56,
+      "archive": "../FusedNMTQAndMerge/RawArchive.zip",
+      "entry": "Payload/B6B314AF86F4D9FA127718D6A830EB6FED55BCA90781EBE8E5F9144672AAC36D"
+    },
+    {
+      "path": "scratch/Gate1946ASDValidatedPeak_20261201/NMTQFirstPeak/Input/MaterialContract.json",
+      "sha256": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+      "bytes": 35644,
+      "archive": "../IterationAdaptiveArc/RawArchive.zip",
+      "entry": "Payload/E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970"
+    },
+    {
+      "path": "scratch/Gate1946ASDValidatedPeak_20261201/NMTQFirstPeak/Input/PhysicalLimits.bin",
+      "sha256": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+      "bytes": 24,
+      "archive": "../IterationAdaptiveArc/RawArchive.zip",
+      "entry": "Payload/140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA"
+    },
+    {
+      "path": "scratch/Gate1946ASDValidatedPeak_20261201/NMTQFirstPeak/Input/SteelContract.json",
+      "sha256": "87F37C3031DBA9B9826FAEEB13C97571B1293F8C4A3BC1BE37F322AB35410EF9",
+      "bytes": 1006,
+      "archive": "../IterationAdaptiveArc/RawArchive.zip",
+      "entry": "Payload/87F37C3031DBA9B9826FAEEB13C97571B1293F8C4A3BC1BE37F322AB35410EF9"
+    },
+    {
+      "path": "scratch/Gate1946ASDValidatedPeak_20261201/NMTQFirstPeak/Native/ArcControllerCapture.bin",
+      "sha256": "5CBECA7D369ABBCA161367B84AAFD9F37420F61B5F164F3E480612F5A3CDD4FE",
+      "bytes": 384468,
+      "archive": "../SpatialPeakColdAndScalarVerification/RawArchive.zip",
+      "entry": "Payload/5CBECA7D369ABBCA161367B84AAFD9F37420F61B5F164F3E480612F5A3CDD4FE"
+    },
+    {
+      "path": "scratch/Gate1946ASDValidatedPeak_20261201/NMTQFirstPeak/Native/MainCapacity.Operators.csv",
+      "sha256": "838882D12A9B47FC64A78A0C787E078746855C7E7F5347673D5A3DC1A50CF15D",
+      "bytes": 2344667,
+      "archive": "../ConsolidatedDirections/RawArchive.zip",
+      "entry": "Payload/838882D12A9B47FC64A78A0C787E078746855C7E7F5347673D5A3DC1A50CF15D"
+    },
+    {
+      "path": "scratch/Gate1946ASDValidatedPeak_20261201/NMTQFirstPeak/Native/MainCapacityHistory.bin",
+      "sha256": "152F0CB474CD1C988E0F347F03CFD11012CD87B25C80E87DBD1F2AC2C0CF9560",
+      "bytes": 7760,
+      "archive": "../SpatialPeakColdAndScalarVerification/RawArchive.zip",
+      "entry": "Payload/152F0CB474CD1C988E0F347F03CFD11012CD87B25C80E87DBD1F2AC2C0CF9560"
+    },
+    {
+      "path": "scratch/Gate1946ASDValidatedPeak_20261201/tests/modTestSelectableMaterialCore.bas",
+      "sha256": "B3A2420B8E0AAB00DFA5850B43D7C6926401137EBEE76702ABA1C9467FCCB47E",
+      "bytes": 115194,
+      "archive": "../ValidatedPeakAndDispatch/RawArchive.zip",
+      "entry": "Payload/B3A2420B8E0AAB00DFA5850B43D7C6926401137EBEE76702ABA1C9467FCCB47E"
+    },
+    {
+      "path": "scratch/Verify1925ASDFusedNMTQGroup01_20261130/DenseOperatorSelection.json",
+      "sha256": "086FFD028FB20975150D4A9D98E6C323AA6D4CAABEB149286B473B9F1091E45E",
+      "bytes": 572,
+      "archive": "../FusedNMTQAndMerge/RawArchive.zip",
+      "entry": "Payload/086FFD028FB20975150D4A9D98E6C323AA6D4CAABEB149286B473B9F1091E45E"
+    },
+    {
+      "path": "scratch/Verify1925ASDFusedNMTQGroup01_20261130/Native/MainCapacity.Operators.csv",
+      "sha256": "EE175B7094ADC8646C63CCACA32AC377C33922393BE82A0F36E79F2436B4ED49",
+      "bytes": 3545559,
+      "archive": "../FusedNMTQAndMerge/RawArchive.zip",
+      "entry": "Payload/EE175B7094ADC8646C63CCACA32AC377C33922393BE82A0F36E79F2436B4ED49"
+    },
+    {
+      "path": "verifier/Reproduce.py",
+      "sha256": "B118EA5C3557B534E4A5F9EED2C9997FD25EAA5F437FD25FFF658A79B8F15804",
+      "bytes": 17782,
+      "archive": "Proof.zip",
+      "entry": "Reproduce.py"
+    }
+  ],
+  "zip": {
+    "bytes": 1011750,
+    "sha256": "84CC15674DD8E2F1FA7C2CC1BF60B8A0C84CB146ABB0D3D1C31E07E5354583E9",
+    "crc32": "F12983D0"
+  },
+  "storage_parent_manifest": "../PositiveBranchMaterial83/Files.json",
+  "storage_parent_manifest_sha256": "92BB0C49B372FCFA7C407D9CD42D0489630CBB25113CF3B3B0DFEAEC98744248",
+  "instructions": "From original repository root with its archive junction, run extracted Reproduce.py verify (block integrity) or audit (saved numerical evidence, no native solver). Source numerical driver and raw outputs are indexed. Runtime and initial branch dependencies are pinned in FrozenHistoryResidualGuide.",
+  "verified_zip_files": 12
+}
