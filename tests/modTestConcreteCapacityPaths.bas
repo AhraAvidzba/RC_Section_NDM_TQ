@@ -87,8 +87,8 @@ Public Function TestRunConcreteCapacityPath(ByVal folder As String) As String
                    capacity.NUltimate, capacity.MxUltimate, capacity.MyUltimate, capacity.TUltimate, capacity.QxUltimate, capacity.QyUltimate, dropPercent)
     For i = LBound(values) To UBound(values): number = CDbl(values(i)): Put #channel, , number: Next i
     Close #channel: channel = 0
+    If Not fields Is Nothing Then TestWriteCapacityFields folder, fields
     If supplied Then
-        If Not fields Is Nothing Then TestWriteCapacityFields folder, fields
         channel = FreeFile: Open folder & "\ReadBack.bin" For Binary Access Write As #channel
         values = Array(s.TwoLineEsc2, s.TwoLineEs2, limits.LimitStrain(True), signedBarStrain, s.RscULS, s.RsULS, s.Es)
         For i = LBound(values) To UBound(values): number = CDbl(values(i)): Put #channel, , number: Next i

@@ -20,6 +20,8 @@ Option Explicit
 Private mStrain() As Double, mNominal() As Double, mEffective() As Double
 Private mCount As Long, mFloor As Double, mSearchTolerance As Double, mPeak As Double
 Private mReady As Boolean
+' Кэш принадлежит неизменяемой ветви и не зависит от принятия или отката истории материала.
+Private mCachedInterval As Long
 
 ' Копирует и проверяет полный набор точек один раз, не читая Excel или файлы.
 ' Нулевая первая точка обязательна; эффективное напряжение не ниже номинального.
@@ -90,11 +92,20 @@ End Sub
 Private Sub EvaluateCurve(ByVal coordinate As Double, ByRef nominal As Double, ByRef effective As Double, _
         ByRef nominalSlope As Double, ByRef effectiveSlope As Double, ByVal needSlopes As Boolean)
     Dim left As Long, right As Long, middle As Long, fraction As Double, width As Double
+    ' Проверка исходных границ сохраняет допуск поиска и экстраполяцию крайних отрезков.
+    right = mCachedInterval
+    If right >= 2 Then
+        If right = 2 Or coordinate > mStrain(right - 1) + mSearchTolerance Then
+            If right = mCount Or coordinate <= mStrain(right) + mSearchTolerance Then GoTo FoundInterval
+        End If
+    End If
     left = 2: right = mCount
     Do While left < right
         middle = (left + right) \ 2
         If coordinate <= mStrain(middle) + mSearchTolerance Then right = middle Else left = middle + 1
     Loop
+    mCachedInterval = right
+FoundInterval:
     width = mStrain(right) - mStrain(right - 1)
     If coordinate <= mStrain(right) + mSearchTolerance Then
         fraction = (coordinate - mStrain(right - 1)) / width
