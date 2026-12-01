@@ -1,0 +1,192 @@
+﻿{
+  "proof": {
+    "parent_sha": "C3035BF083DA9ADBA547770D782D5D23ACEBEA3E4754209B462B751BC66B835F",
+    "module": "CCoupledDeformationContinuation",
+    "workbook_sha256": "1E33F565EB51D5A9438C0816131E4AA161F317CFD07C7787A3DCAD7C12DF55B6",
+    "modules": 282
+  },
+  "closure": [
+    {
+      "Case": "Qx225FirstPeak",
+      "Kind": "FixedFirstPeak",
+      "Status": "OK",
+      "HarnessSeconds": 43.070356499999995,
+      "MaximumSeconds": 145,
+      "HarnessFailure": null,
+      "OwnExcelAbsent": true
+    },
+    {
+      "Case": "QyFirstPeak225",
+      "Kind": "BoundedVerifiedPeakCompletion",
+      "Status": "OK",
+      "HarnessSeconds": 45.1819047,
+      "MaximumSeconds": 145,
+      "HarnessFailure": null,
+      "OwnExcelAbsent": true
+    },
+    {
+      "Case": "NMTQFirstPeak",
+      "Kind": "PeakMatrixAndCommentDiagnostics",
+      "Status": "OK",
+      "HarnessSeconds": 119.9680561,
+      "MaximumSeconds": 145,
+      "HarnessFailure": null,
+      "OwnExcelAbsent": true
+    }
+  ],
+  "cases": {
+    "Qx225FirstPeak": {
+      "capacity": {
+        "has_ultimate": true,
+        "lambda_capacity": 3.2961235077102495,
+        "peak_lambda": 3.2961235077102495,
+        "peak_accuracy": 0.06531789007405976,
+        "values_except_elapsed": [
+          1.0,
+          3.2961235077102495,
+          0.0,
+          0.0,
+          3.2961235077102495,
+          0.06531789007405976,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "macro_seconds": 29.83203125,
+        "solver_seconds": 29.0,
+        "status": "Status=OK; LimitState=Первый максимум нагрузки, подтверждённый спадом lambda на 5%; Method=CoupledDeformationControl",
+        "comment": "Comment=Первый пик: спад 6.37% (порог 5%)."
+      },
+      "reference_root": "Check1932ASDSpatialPeakControlCases_20261201",
+      "reference": {
+        "has_ultimate": true,
+        "lambda_capacity": 3.2961235077102495,
+        "peak_lambda": 3.2961235077102495,
+        "peak_accuracy": 0.06531789007405976,
+        "values_except_elapsed": [
+          1.0,
+          3.2961235077102495,
+          0.0,
+          0.0,
+          3.2961235077102495,
+          0.06531789007405976,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "macro_seconds": 40.0078125,
+        "solver_seconds": 38.73828125,
+        "status": "Status=OK; LimitState=Первый максимум нагрузки, подтверждённый спадом lambda на 5%; Method=CoupledDeformationControl",
+        "comment": "Comment=Первый пик: спад 6.37% (порог 5%)."
+      },
+      "numeric_equal": true,
+      "reported_history_and_fields_bit_equal": true,
+      "six_reported_loads_bit_equal": true,
+      "scalar": true,
+      "spatial": false,
+      "fell_back": false
+    },
+    "QyFirstPeak225": {
+      "capacity": {
+        "has_ultimate": true,
+        "lambda_capacity": 3.395842768201495,
+        "peak_lambda": 3.395842768201495,
+        "peak_accuracy": 0.030830830128073323,
+        "values_except_elapsed": [
+          1.0,
+          3.395842768201495,
+          0.0,
+          0.0,
+          3.395842768201495,
+          0.030830830128073323,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "macro_seconds": 31.703125,
+        "solver_seconds": 30.5546875,
+        "status": "Status=OK; LimitState=Первый максимум нагрузки, подтверждённый спадом lambda на 5%; Method=CoupledDeformationControl",
+        "comment": "Comment=Первый пик: спад 6.90% (порог 5%)."
+      },
+      "reference_root": "Check1932ASDSpatialPeakControlCases_20261201",
+      "reference": {
+        "has_ultimate": true,
+        "lambda_capacity": 3.395842768201495,
+        "peak_lambda": 3.395842768201495,
+        "peak_accuracy": 0.030830830128073323,
+        "values_except_elapsed": [
+          1.0,
+          3.395842768201495,
+          0.0,
+          0.0,
+          3.395842768201495,
+          0.030830830128073323,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "macro_seconds": 26.984375,
+        "solver_seconds": 26.2109375,
+        "status": "Status=OK; LimitState=Первый максимум нагрузки, подтверждённый спадом lambda на 5%; Method=CoupledDeformationControl",
+        "comment": "Comment=Первый пик: спад 6.90% (порог 5%)."
+      },
+      "numeric_equal": true,
+      "reported_history_and_fields_bit_equal": true,
+      "six_reported_loads_bit_equal": true,
+      "scalar": true,
+      "spatial": false,
+      "fell_back": false
+    },
+    "NMTQFirstPeak": {
+      "capacity": {
+        "has_ultimate": true,
+        "lambda_capacity": 3.5125798522071254,
+        "peak_lambda": 3.5125798522071254,
+        "peak_accuracy": 0.06691358193727796,
+        "values_except_elapsed": [
+          1.0,
+          3.5125798522071254,
+          0.0,
+          0.0,
+          3.5125798522071254,
+          0.06691358193727796,
+          0.0,
+          0.0,
+          -175628992.61035627
+        ],
+        "macro_seconds": 97.66015625,
+        "solver_seconds": 96.3828125,
+        "status": "Status=OK; LimitState=Первый максимум нагрузки, подтверждённый спадом lambda на 5%; Method=CoupledDeformationControl",
+        "comment": "Comment=Первый пик: спад 5.30% (порог 5%)."
+      },
+      "reference_root": "Gate1941ASDSpatialPeakCold_20261201",
+      "reference": {
+        "has_ultimate": true,
+        "lambda_capacity": 3.5125798522071254,
+        "peak_lambda": 3.5125798522071254,
+        "peak_accuracy": 0.06691358193727796,
+        "values_except_elapsed": [
+          1.0,
+          3.5125798522071254,
+          0.0,
+          0.0,
+          3.5125798522071254,
+          0.06691358193727796,
+          0.0,
+          0.0,
+          -175628992.61035627
+        ],
+        "macro_seconds": 66.21484375,
+        "solver_seconds": 65.00390625,
+        "status": "Status=OK; LimitState=Первый максимум нагрузки, подтверждённый спадом lambda на 5%; Method=CoupledDeformationControl",
+        "comment": "Comment=Первый пик: спад 5.30% (порог 5%)."
+      },
+      "numeric_equal": true,
+      "reported_history_and_fields_bit_equal": true,
+      "six_reported_loads_bit_equal": true,
+      "scalar": false,
+      "spatial": true,
+      "fell_back": false
+    }
+  }
+}

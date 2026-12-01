@@ -1,0 +1,165 @@
+﻿{
+  "source_workbook_sha": "C3035BF083DA9ADBA547770D782D5D23ACEBEA3E4754209B462B751BC66B835F",
+  "saved_workbook_sha256": "A9BE15DF222F5FF4D73DCC39CC43AA57A92B97A51636311E778930439F1ACCF1",
+  "button": {
+    "Owner": 29316,
+    "Input": "Excel.Application.Run of exact OnAction of private btnRunSectionCalculation",
+    "OnAction": "RunSectionCalculation",
+    "LiteralMouseClick": false,
+    "NonCriticalMessagesDuringRun": "No",
+    "NonCriticalMessagesSaved": "Yes"
+  },
+  "native_button_seconds": 127.70121599999999,
+  "own_process_read_only_reopen": true,
+  "geometry": {
+    "concrete_cells": 100,
+    "cell_area_mm2": 1500,
+    "size_mm": [
+      300,
+      500
+    ],
+    "mesh_step_mm": [
+      30,
+      50
+    ],
+    "coordinate_shift_from_workbook_origin_to_cold_fixture": [
+      -150,
+      -250
+    ],
+    "bars_relative_to_centroid_mm": [
+      [
+        -102.0,
+        -201.99999999999997
+      ],
+      [
+        -102.0,
+        202.0
+      ],
+      [
+        102.0,
+        -202.0
+      ],
+      [
+        102.0,
+        202.0
+      ]
+    ],
+    "bar_area_mm2": 314.1592653589793,
+    "longitudinal_steel": "Rebar alias defined by A400 E, tensile/compressive yield and limit formulas",
+    "hoop": "A240 Ø8 every 150 mm, cover 30 mm"
+  },
+  "config": {
+    "path": "λ*All6",
+    "force_points": 225,
+    "boundary_target": 64,
+    "first_peak_drop_percent": 5,
+    "as_saved": "Yes",
+    "force_unit": "tf",
+    "moment_unit": "tf*m",
+    "positive_N": "Tension"
+  },
+  "internal_loads": [
+    -500000.0,
+    -50000000.0,
+    15000000.0,
+    5000000.0,
+    100000.0,
+    -80000.0
+  ],
+  "summary_status": {
+    "D13": "OK",
+    "F13": "OK",
+    "G13": "OK"
+  },
+  "summary_comment": {
+    "C13": "Сочетание 1: Первый пик: спад 5.30% (порог 5%). Исходная строка сочетания: Config!H71:Q71."
+  },
+  "criterion": {
+    "AI49": "Первый максимум нагрузки, подтверждённый спадом lambda на 5%"
+  },
+  "actual_lambda": 3.5125798522075233,
+  "fixture_lambda": 3.5125798522071254,
+  "peak_loads_reported_user_units": [
+    -179.09173123378133,
+    -17.909173123378135,
+    5.372751937013439,
+    1.7909173123378135,
+    35.81834624675626,
+    -28.654676997405012
+  ],
+  "peak_cells": "AM49:AR49",
+  "input_spatial_cells": "V254:V256",
+  "confirmed_drop_percent": 5.29788296569563,
+  "peak_state_scope": "FirstPeak 5%, selected LoadPath and this rectangle; no conclusion on full material exhaustion.",
+  "field_rows": 208,
+  "maximum_absolute_warp_mm": 0.11565852687843413,
+  "default_state": "StrengthState",
+  "CAD_button_binding": [
+    "ExportSectionStressToAutoCAD"
+  ],
+  "protection": [
+    false,
+    false,
+    false,
+    false
+  ],
+  "code_change": {
+    "Module": "CStrengthResult",
+    "Method": "ResultMeta",
+    "ModifiedOnlyExpectedLines": true,
+    "Compiled": true,
+    "RepoSourceSHA": "2FD5D3ED9FBE2628974164776D9583C1D760E8D01E128ECFE15E1FD904A929EA",
+    "OriginalModuleSHA": "05B70862394CB96EC9F429E9EFA7017912DEB011F263E9FA6DA5F23D92D20254",
+    "UpdatedModuleSHA": "B1A23E816279E2B5DA70CC095972883AEFD93CFB0D7778757CBC4B07C236EA92"
+  },
+  "path": "D:\\CodexScratch\\RC_Section_NDM_TQ\\UserDemo1941_NMTQ_20261201\\Ready\\RC_Section_NDM_NMTQ_Demo.xlsm",
+  "cad": [
+    {
+      "State": "StrengthState",
+      "Quantity": "Strain",
+      "Added": 322,
+      "Solids": 104,
+      "Regions": 105,
+      "ZMin": -175,
+      "ZMax": 38.631925112827574,
+      "ExportSeconds": 2.4994855,
+      "Drawing": "D:\\CodexScratch\\RC_Section_NDM_TQ\\UserDemo1941_NMTQ_20261201\\CAD02\\NMTQ_StrengthState_Strain.dwg",
+      "Saved": true,
+      "dwg_sha256": "7E0FF4594D5E3830C9BC86161C8BC827A9F7114D69CC3C008DBA2E4DB4BD7569"
+    },
+    {
+      "State": "StrengthState",
+      "Quantity": "Warping",
+      "Added": 322,
+      "Solids": 104,
+      "Regions": 105,
+      "ZMin": -175,
+      "ZMax": 145.25383782258461,
+      "ExportSeconds": 2.5045707999999998,
+      "Drawing": "D:\\CodexScratch\\RC_Section_NDM_TQ\\UserDemo1941_NMTQ_20261201\\CAD02\\NMTQ_StrengthState_Warping.dwg",
+      "Saved": true,
+      "dwg_sha256": "2D0B7552D70B764B1268993138E0F30332CAB7DEBA399E58BB703EDD00A7C8EB",
+      "all_104_signed_heights_match": true,
+      "expected_height": "175 mm * w / max(abs(w)) for displayed state",
+      "max_height_error_mm": 1.4210854715202004e-14,
+      "max_abs_physical_w_mm": 0.020591883474096486
+    },
+    {
+      "State": "CapacityState",
+      "Quantity": "Warping",
+      "Added": 322,
+      "Solids": 104,
+      "Regions": 105,
+      "ZMin": -175,
+      "ZMax": 103.29233289239565,
+      "ExportSeconds": 2.1983158,
+      "Drawing": "D:\\CodexScratch\\RC_Section_NDM_TQ\\UserDemo1941_NMTQ_20261201\\CAD02\\NMTQ_CapacityState_Warping.dwg",
+      "Saved": true,
+      "dwg_sha256": "EF9B3DEC24AAF63D7EB72BF2465931E564A642BBC870D13F68CDEA5CAF77B052",
+      "all_104_signed_heights_match": true,
+      "expected_height": "175 mm * w / max(abs(w)) for displayed state",
+      "max_height_error_mm": 2.842170943040401e-14,
+      "max_abs_physical_w_mm": 0.11565852687843413
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+﻿{
+  "compiled": "1E33F565EB51D5A9438C0816131E4AA161F317CFD07C7787A3DCAD7C12DF55B6",
+  "original": "Probe1927ASDFusedNMTQ100_20261130",
+  "inputs": {
+    "BoundaryPointTarget.bin": "4EA17A26EC94ACAADF3D92F4B12493432DD3ABF35680341A90BCB933A458C7FC",
+    "CapacityLoad.bin": "B6B314AF86F4D9FA127718D6A830EB6FED55BCA90781EBE8E5F9144672AAC36D",
+    "CapacityRelativeTolerance.bin": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+    "CapacitySettings.bin": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+    "CaptureArcProbe.flag": "85A39AB345D672FF8CA9B9C6876F3ADCACF45EE7C1E2DBD2408FD338BD55E07E",
+    "CaptureDetails.flag": "D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF",
+    "CaptureProgress.flag": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+    "DiagnosticQuadrature.bin": "777A5D7F898DE9D1FC3DD5BA8F5137BE7B15BC0A06A84548B5396D41236343C6",
+    "FirstPeak.flag": "85A39AB345D672FF8CA9B9C6876F3ADCACF45EE7C1E2DBD2408FD338BD55E07E",
+    "LimitStopPolicy.bin": "02E6A955B5D2A5AD60628CF66D30B620A121EB8DEB71CB491A469173C0A969FF",
+    "MaterialContract.json": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+    "PhysicalLimits.bin": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+    "SteelContract.json": "87F37C3031DBA9B9826FAEEB13C97571B1293F8C4A3BC1BE37F322AB35410EF9"
+  },
+  "original_result": {
+    "has_ultimate": false,
+    "lambda_capacity": 0.0,
+    "peak_lambda": 0.0,
+    "peak_accuracy": 0.0,
+    "values_except_elapsed": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      3.5539610724821236,
+      0.0
+    ],
+    "macro_seconds": 120.5546875,
+    "solver_seconds": 120.0390625,
+    "status": "Status=NumFail; LimitState=NumFail: пик не подтверждён.; Method=CoupledContinuation",
+    "comment": "Comment=Лимит 120 с: пик не подтверждён; сохранена граница первой попытки."
+  },
+  "result": {
+    "has_ultimate": false,
+    "lambda_capacity": 0.0,
+    "peak_lambda": 0.0,
+    "peak_accuracy": 0.0,
+    "values_except_elapsed": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      3.5539610724821236,
+      0.0
+    ],
+    "macro_seconds": 120.9609375,
+    "solver_seconds": 120.01953125,
+    "status": "Status=NumFail; LimitState=NumFail: пик не подтверждён.; Method=CoupledContinuation",
+    "comment": "Comment=Лимит 120 с: пик не подтверждён; сохранена граница первой попытки."
+  },
+  "closure": [
+    {
+      "Case": "NMTQFirstPeak",
+      "Kind": "ControlledNMTQForce100Versus225",
+      "Status": "OK",
+      "HarnessSeconds": 137.2461014,
+      "MaximumSeconds": 145,
+      "HarnessFailure": null,
+      "OwnExcelAbsent": true
+    }
+  ],
+  "observed": {
+    "spatial": true,
+    "scalar": true,
+    "restored_before_scalar": true
+  }
+}

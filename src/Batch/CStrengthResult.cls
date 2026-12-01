@@ -104,7 +104,9 @@ Public Property Get ResultMeta() As CResultMeta
         comment = "Прочность: " & direct.ResultComment ' При общей ошибке ввода ни НДС, ни несущая способность не рассчитывались. Общее пояснение относится ко всему блоку, а статусы отдельных проверок сохраняются.
     Else
         direct.AppendCommentTo comment
-        capacity.AppendCommentTo comment
+        Dim includePeakComment As Boolean
+        If Not mCapacity Is Nothing Then includePeakComment = (capacity.InternalStatus = rsSuccess And mCapacity.PeakLambda > 0#)
+        capacity.AppendCommentTo comment, includePeakComment
     End If
     Set ResultMeta = mPolicy.WorstResultMeta(rkGeneric, direct, capacity)
     If ResultMeta.InternalStatus = rsNumericalFailure Then

@@ -1,0 +1,177 @@
+{
+  "confirmed": true,
+  "original": {
+    "verified": false,
+    "book_sha256": "C3035BF083DA9ADBA547770D782D5D23ACEBEA3E4754209B462B751BC66B835F",
+    "source_and_private_copy_preserved": true,
+    "own_excel_closed": true,
+    "checks": 25,
+    "native_cases": [
+      "1,1,1,0",
+      "2,1,1,0",
+      "3,1,1,1",
+      "4,1,1,1",
+      "5,1,1,1",
+      "6,1,1,1",
+      "7,1,1,0",
+      "8,0,0,0",
+      "9,0,0,0",
+      "10,6,6,6",
+      "moment,-1,0,1",
+      "moment,-1,15,1",
+      "moment,-1,16,1",
+      "moment,-1,17,0",
+      "moment,-1,18,0",
+      "moment,1,0,1",
+      "moment,1,15,1",
+      "moment,1,16,1",
+      "moment,1,17,0",
+      "moment,1,18,0",
+      "length,-540,0",
+      "length,-500,1",
+      "length,0,1",
+      "length,511,1",
+      "length,512,0"
+    ],
+    "differences": [
+      {
+        "InputObject": "10,6,6,6",
+        "SideIndicator": "=>"
+      },
+      {
+        "InputObject": "10,0,0,0",
+        "SideIndicator": "<="
+      }
+    ],
+    "binary64_constants": [
+      {
+        "native_hex": "3CB0000000000000",
+        "expected_hex": "3CB0000000000000",
+        "equal": true
+      },
+      {
+        "native_hex": "3CF0000000000000",
+        "expected_hex": "3CF0000000000000",
+        "equal": true
+      },
+      {
+        "native_hex": "3D00000000000000",
+        "expected_hex": "3D00000000000000",
+        "equal": true
+      },
+      {
+        "native_hex": "7FEFFFFFFFFFFFFF",
+        "expected_hex": "7FEFFFFFFFFFFFFF",
+        "equal": true
+      }
+    ],
+    "input_sha256": "89A48CADAD7F8AF3ACF33BEF9360BD56C87D34D8B94703BB6A515B3FCDFA8299"
+  },
+  "corrected": {
+    "verified": true,
+    "book_sha256": "5B529CCE61C56D44F7FCD5C2792CC8B910A576B7E41B387CDFA49DBEF4DF35DD",
+    "source_and_private_copy_preserved": true,
+    "own_excel_closed": true,
+    "checks": 25,
+    "native_cases": [
+      "1,1,1,0,1",
+      "2,1,1,0,1",
+      "3,1,1,1,1",
+      "4,1,1,1,1",
+      "5,1,1,1,1",
+      "6,1,1,1,1",
+      "7,1,1,0,1",
+      "8,0,0,0,0",
+      "9,0,0,0,0",
+      "10,0,0,0,0",
+      "moment,-1,0,1",
+      "moment,-1,15,1",
+      "moment,-1,16,1",
+      "moment,-1,17,0",
+      "moment,-1,18,0",
+      "moment,1,0,1",
+      "moment,1,15,1",
+      "moment,1,16,1",
+      "moment,1,17,0",
+      "moment,1,18,0",
+      "length,-540,0",
+      "length,-500,1",
+      "length,0,1",
+      "length,511,1",
+      "length,512,0"
+    ],
+    "differences": [],
+    "binary64_constants": [
+      {
+        "native_hex": "3CB0000000000000",
+        "expected_hex": "3CB0000000000000",
+        "equal": true
+      },
+      {
+        "native_hex": "3CF0000000000000",
+        "expected_hex": "3CF0000000000000",
+        "equal": true
+      },
+      {
+        "native_hex": "3D00000000000000",
+        "expected_hex": "3D00000000000000",
+        "equal": true
+      },
+      {
+        "native_hex": "7FEFFFFFFFFFFFFF",
+        "expected_hex": "7FEFFFFFFFFFFFFF",
+        "equal": true
+      }
+    ],
+    "polygon_regression_passed": true,
+    "input_sha256": "89A48CADAD7F8AF3ACF33BEF9360BD56C87D34D8B94703BB6A515B3FCDFA8299"
+  },
+  "compiled": {
+    "workbook_SHA256": "5B529CCE61C56D44F7FCD5C2792CC8B910A576B7E41B387CDFA49DBEF4DF35DD",
+    "all_components": 282,
+    "edited": [
+      "modGeometryTypes",
+      "CPolygonSpec",
+      "CLoadMultiplierSearch",
+      "CUltimateStrainSearch",
+      "CCrackFormationCalculator"
+    ],
+    "all_other_components_preserved": true,
+    "literal_strings_checked": true
+  },
+  "source_guard": "CPolygonSpec finite binary64 exponent predicate",
+  "softening_or_force_tolerances_changed": false,
+  "polygon_checks": 52,
+  "before_workbook_in": "SpatialPeakColdAndScalarVerification/Files.json",
+  "archive": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/FiniteInputAndRoundoff/Proof.zip",
+  "archive_SHA256": "44DF6D2047DBF2FA9A72743046B01799C4DDE3D639E25929B2B5D23DAF896171",
+  "files": {
+    "source/CCrackFormationCalculator.cls": "300C216797F81EEABEB472EBCD18352B39BFC5D7C48F07ACC80CEC52448E2F3E",
+    "source/CLoadMultiplierSearch.cls": "E75C10CDB9A282933E795FA8BACD234C01EA000F76EACF18401FB44F4F0A3758",
+    "source/CPolygonSpec.cls": "CE203E9719514F01C3DE097574E77934DC355ACF4BFB7EB7C10217CCE3FC96CB",
+    "source/CUltimateStrainSearch.cls": "4308D4696B3ABB72837F88F3864EA19BA838F2F66D9422852A1BD01BC0B83474",
+    "source/modGeometryTypes.bas": "E53BE804CBDF720F85902A934D4AEB65B09F4018F81354C81B747A9FB755B5FE",
+    "before/Closure.json": "6B95C622DE3CA78A3C567D7343197136BF4690E4F739E24C43DE5E54D2A0F07F",
+    "before/Inputs.bin": "89A48CADAD7F8AF3ACF33BEF9360BD56C87D34D8B94703BB6A515B3FCDFA8299",
+    "before/MachineBounds.json": "D987C9BDE02B7B2D33A47B081B7AA6D5F33EDE8681A982002C31FD7F424A7373",
+    "before/NativeBounds.bin": "A0D5DF0BDB435EB6C9B16F8A56FA3E81544F45F9852FD67CAAEAEAF4DE4C5A34",
+    "before/NativeCases.csv": "3ECA7F9FE9513CCD758A7B9D9014F4C4693F867362D1B339A78630FC530910D8",
+    "before/Test-CoupledMachineBounds.bas.txt": "A6F053FCADC4CCBA9D477B2AEB9D43CAB01F28DA34A34C03BEB16801DC5C4367",
+    "before/Test-CoupledMachineBounds.ps1": "EF8CB4A7486EED931521D0A2A61396052AFF49A4B28AF5E4078930B10B8BA8C0",
+    "after/Closure.json": "07B4D6AB4C6455F3D05708287A5AE07D33DDFA4C3F7E6B80513397759A7EB350",
+    "after/Inputs.bin": "89A48CADAD7F8AF3ACF33BEF9360BD56C87D34D8B94703BB6A515B3FCDFA8299",
+    "after/MachineBounds.json": "E55813B64ED0C9FE4598279602E2990503B18ED0080FDCC92AA0340AF0EFBF4C",
+    "after/NativeBounds.bin": "A0D5DF0BDB435EB6C9B16F8A56FA3E81544F45F9852FD67CAAEAEAF4DE4C5A34",
+    "after/NativeCases.csv": "63517F72DC629D5944A952026B4EF6B004CC75F99070A8A64EE22CCBC2031C0A",
+    "after/PolygonRegression.txt": "7C341E8B1A36C093B64C777A2434358C5564B7FDA0D9B963D3664E855AC6915B",
+    "after/Test-CoupledMachineBounds.bas.txt": "7C2BA428A1F08766576F4B4FDCCFEFA4346497E383A91BE8BEAE22AA433AEBB7",
+    "after/Test-CoupledMachineBounds.ps1": "5257C063B890AB5451395C5CEEE0BB829583E11EB6C0A00A906318865D554954",
+    "build/CompileVariableOrder.log": "482FAC426F2BFDB2C208E2F6CE0584E0FDA6643D260C4FBD671AAB2A68462E4B",
+    "build/CompileVariableOrderClosure.json": "1C86A93484A8D810641AF624561EB2A7A69CF9E9B6E37286B31306ECBF1B4C1D",
+    "build/SourceProof.json": "CDEAA62E9A0202815BC3B8E00293CABEBE2F7CB9DDAA8A4639D23F9DE07F530D",
+    "build/Preparation.json": "E46F05837BDFF0153F00AA5D9E6128303C3231AA0A9110127667B75D091F76B8",
+    "build/CodeUpdate.json": "0FEC2DB35FC07884F7739F2B48998F53A7B2AEFE1F5C1128DF4D19BE130CA746",
+    "build/Diagnostic.xlsm": "5B529CCE61C56D44F7FCD5C2792CC8B910A576B7E41B387CDFA49DBEF4DF35DD",
+    "build/Prepare-CoupledFiniteInputs.py": "0FF1CF9774EE6EBAA5FD0005C27C268F1595E617A5A6507EE2473A53D9257CA2"
+  }
+}

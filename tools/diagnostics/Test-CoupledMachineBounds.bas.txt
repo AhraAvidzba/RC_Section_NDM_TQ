@@ -1,0 +1,98 @@
+Option Explicit
+
+' ============================ ДЛЯ ТЕСТОВ ============================
+' Проверяет машинные границы арифметики в частной копии собранной книги.
+' ====================================================================
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Возвращает код ошибки, если фильтр конечных чисел прерывает вычисление.
+Private Function TestFiniteSearch(ByVal loadSearch As CLoadMultiplierSearch, ByVal strainSearch As CUltimateStrainSearch, _
+        ByVal value As Double, ByVal byLoad As Boolean) As Long
+    On Error GoTo Failed
+    If byLoad Then
+        TestFiniteSearch = Abs(CLng(loadSearch.TestMachineFinite(value)))
+    Else
+        TestFiniteSearch = Abs(CLng(strainSearch.TestMachineFinite(value)))
+    End If
+    Exit Function
+Failed:
+    TestFiniteSearch = Err.Number
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Различает штатное отклонение параметра и неожиданную ошибку VBA.
+Private Function TestFiniteInput(ByVal material As CCrackFormationCalculator, ByVal value As Double) As Long
+    On Error GoTo Failed
+    material.LambdaTolerance = value
+    material.ValidateSearchSettings
+    TestFiniteInput = 1
+    Exit Function
+Failed:
+    If Err.Number <> vbObjectError + 3740 Then TestFiniteInput = Err.Number
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Проверяет общий разбор числового значения Excel и сохранение точного конечного Double.
+Private Function TestStrictInput(ByVal value As Double) As Long
+    On Error GoTo Failed
+    Dim parsed As Double
+    If TryReadStrictDouble(value, parsed) Then
+        If value = parsed Then TestStrictInput = 1 Else TestStrictInput = -1
+    ElseIf parsed <> 0# Then
+        TestStrictInput = -1
+    End If
+    Exit Function
+Failed:
+    TestStrictInput = Err.Number
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Проверяет положительный представимый квадрат и диагностируемое переполнение или обнуление.
+Private Function TestLength(ByVal calculator As CStabilityCalculator, ByVal exponent As Long) As Long
+    On Error GoTo Failed
+    calculator.TestMachineLength 2# ^ exponent
+    TestLength = 1
+    Exit Function
+Failed:
+    If InStr(1, Err.Description, "Stability", vbTextCompare) = 0 Then TestLength = Err.Number
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Исходные двоичные образцы загружаются напрямую, включая предшественника максимума Double.
+Public Function TestRunMachineBounds(ByVal folder As String) As String
+    Dim hybrid As New CCoupledHybridSolver, affine As New CDiscreteForceIntegrator
+    Dim surface As New CCoupledConcreteReturn, capacity As New CLoadMultiplierSearch
+    Dim strain As New CUltimateStrainSearch, formation As New CCrackFormationCalculator
+    Dim stable As New CStabilityCalculator, path As New CLoadPathMath
+    Dim value As Double, channel As Integer, i As Long, rows As String
+    channel = FreeFile
+    Open folder & "\NativeBounds.bin" For Binary Access Write As #channel
+    value = hybrid.TestMachineConstant: Put #channel, , value
+    value = affine.TestMachineConstant: Put #channel, , value
+    value = surface.TestMachineConstant: Put #channel, , value
+    value = (2# - 2# ^ (-52)) * 2# ^ 1023: Put #channel, , value
+    Close #channel
+    channel = FreeFile
+    Open folder & "\Inputs.bin" For Binary Access Read As #channel
+    For i = 1 To LOF(channel) \ 8
+        Get #channel, , value
+        rows = rows & CStr(i) & "," & CStr(TestFiniteSearch(capacity, strain, value, True)) & "," & _
+            CStr(TestFiniteSearch(capacity, strain, value, False)) & "," & CStr(TestFiniteInput(formation, value)) & "," & _
+            CStr(TestStrictInput(value)) & vbLf
+    Next i
+    Close #channel
+    Dim n As Double, spacing As Double, stepCount As Variant, sign As Variant
+    n = 2# ^ 40: spacing = 2# ^ (-12)
+    For Each sign In Array(-1#, 1#)
+        For Each stepCount In Array(0, 15, 16, 17, 18)
+            value = sign * (n + CDbl(stepCount) * spacing)
+            rows = rows & "moment," & CStr(sign) & "," & CStr(stepCount) & "," & _
+                CStr(Abs(CLng(path.IsPureAxialLoadPath(0#, sign * n, 0#, value, 0#, 0#, 0#, 1#)))) & vbLf
+        Next stepCount
+    Next sign
+    Dim exponent As Variant
+    For Each exponent In Array(-540, -500, 0, 511, 512)
+        rows = rows & "length," & CStr(exponent) & "," & CStr(TestLength(stable, CLng(exponent))) & vbLf
+    Next exponent
+    TestRunMachineBounds = rows
+End Function

@@ -1,0 +1,184 @@
+﻿{
+  "Qx225FirstPeak": {
+    "lambda_value": 3.2961235077102495,
+    "depth": 13,
+    "concrete_points_per_station": 289,
+    "steel_points_per_station": 20,
+    "steel_tangent_MPa": 100,
+    "errors_MPa": [
+      1.4122591129872575e-05,
+      6.098637220230962e-16,
+      7.251632152280464e-06,
+      0.0
+    ],
+    "resultants": [
+      0.6034084901615415,
+      4.5377873902907595e-08,
+      1.9599610823206604e-10,
+      5.3641088015865535e-08,
+      329611.2630262021,
+      1.233502189279534e-10
+    ],
+    "target": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      329612.35077102494,
+      0.0
+    ],
+    "compression": 0.039039196548361466,
+    "steel": 0.0013281539772033257,
+    "within_1e_6_MPa": false,
+    "material_admissible": true,
+    "signed_resultant_residual_N_Nmm": [
+      0.6034084901615415,
+      4.5377873902907595e-08,
+      1.9599610823206604e-10,
+      5.3641088015865535e-08,
+      -1.087744822842069,
+      1.233502189279534e-10
+    ],
+    "signed_resultant_residual_MPa": [
+      4.022723267743612e-06,
+      1.1529246179442708e-15,
+      4.979711889664793e-18,
+      1.3628697333667742e-15,
+      -7.251632152280464e-06,
+      8.223347928530231e-16
+    ],
+    "resultant_scales_mm2_mm3": [
+      149999.9999999999,
+      39358925.29020578,
+      39358925.29020578,
+      39358925.29020578,
+      149999.9999999999,
+      149999.9999999999
+    ],
+    "external_equation_scale_MPa": 2.197415671806834,
+    "absolute_MPa": 0.0001,
+    "relative_factor": 0.001,
+    "base_tolerance_MPa": 0.002297415671806834,
+    "last_logged_scalar_refinement_factor": 0.0210111445888584,
+    "last_scalar_refinement_tolerance_MPa": 4.8271332861042636e-05,
+    "residual_within_scalar_refinement": true,
+    "reference_modulus_MPa": 30000.0,
+    "bracket_coordinate_lambda_uncertainty": [
+      [
+        0.000239413317890762,
+        3.28588400306463,
+        0.00130891888503978
+      ],
+      [
+        0.000250694573055253,
+        3.29612350771025,
+        0.001228694539653
+      ],
+      [
+        0.000258528778030594,
+        3.24566572822218,
+        0.00121861536009424
+      ]
+    ],
+    "neighbor_load_separations": [
+      0.007701891220926491,
+      0.04801046958832203
+    ],
+    "postpeak_lambda": 3.08626375728305,
+    "postpeak_load_uncertainty": 0.0326901100582644,
+    "conservative_drop": 0.05339804631273759,
+    "accuracy_lambda": 0.0653178900740598,
+    "allowed_lambda_accuracy": 0.06592247015420499
+  },
+  "QyFirstPeak225": {
+    "lambda_value": 3.395842768201495,
+    "depth": 13,
+    "concrete_points_per_station": 289,
+    "steel_points_per_station": 20,
+    "steel_tangent_MPa": 100,
+    "errors_MPa": [
+      7.74072203166642e-06,
+      1.9058241313221758e-17,
+      6.868189099865659e-07,
+      0.0
+    ],
+    "resultants": [
+      -0.10103202235017505,
+      1.4911165635567158e-09,
+      1.5272689779521897e-08,
+      9.224095265381038e-08,
+      -4.990315716213445e-09,
+      339584.379842986
+    ],
+    "target": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      339584.2768201495
+    ],
+    "compression": 0.0380199431049585,
+    "steel": 0.0009051551117644894,
+    "within_1e_6_MPa": false,
+    "material_admissible": true,
+    "signed_resultant_residual_N_Nmm": [
+      -0.10103202235017505,
+      1.4911165635567158e-09,
+      1.5272689779521897e-08,
+      9.224095265381038e-08,
+      -4.990315716213445e-09,
+      0.10302283649798483
+    ],
+    "signed_resultant_residual_MPa": [
+      -6.735468156678341e-07,
+      3.788509347148691e-17,
+      3.880362501494016e-16,
+      2.343584129233426e-15,
+      -3.3268771441422985e-14,
+      6.868189099865659e-07
+    ],
+    "resultant_scales_mm2_mm3": [
+      149999.9999999999,
+      39358925.29020578,
+      39358925.29020578,
+      39358925.29020578,
+      149999.9999999999,
+      149999.9999999999
+    ],
+    "external_equation_scale_MPa": 2.2638951788009978,
+    "absolute_MPa": 0.0001,
+    "relative_factor": 0.001,
+    "base_tolerance_MPa": 0.002363895178800998,
+    "last_logged_scalar_refinement_factor": 0.01,
+    "last_scalar_refinement_tolerance_MPa": 2.3638951788009978e-05,
+    "residual_within_scalar_refinement": true,
+    "reference_modulus_MPa": 30000.0,
+    "bracket_coordinate_lambda_uncertainty": [
+      [
+        0.000237614359873097,
+        3.37163681238988,
+        0.000856478079445792
+      ],
+      [
+        0.000243867368976434,
+        3.39584276820149,
+        0.000935807585208359
+      ],
+      [
+        0.000250120378079771,
+        3.36784159675101,
+        0.000938991066126255
+      ]
+    ],
+    "neighbor_load_separations": [
+      0.022413670146961037,
+      0.02612637279915066
+    ],
+    "postpeak_lambda": 3.161533393586,
+    "postpeak_load_uncertainty": 0.033292267148688,
+    "conservative_drop": 0.058935724072178175,
+    "accuracy_lambda": 0.0308308301280733,
+    "allowed_lambda_accuracy": 0.0679168553640299
+  }
+}
