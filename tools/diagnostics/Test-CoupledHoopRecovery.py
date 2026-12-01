@@ -30,19 +30,27 @@ def build():
     assert source.count(gate) == source.count(declaration) == 1
     assert 'If mBestLambda > mVerifiedPeak.Lambda + mVerifiedPeakAccuracy Then Exit Function' in source
     source = source.replace(gate, follow).replace(declaration, declaration + '\n    Dim recoveredAbovePeak As Boolean')
+    build_controller(workspace, parent, source)
+
+
+def build_controller(workspace, parent, source, class_name=component):
+    book = fixture['book']
+    sha = driver['sha']
+    assert sha(parent/book) == json.loads((parent/'docs/regression/CodeUpdate.json').read_text('utf-8-sig'))['WorkbookSHA256']
     workspace.mkdir()
     for sub in ('src', 'tests', 'Temp', 'docs/regression', 'workbook/output'):
         (workspace/sub).mkdir(parents=True)
     for rel in (book, Path('workbook/output/RC_Section_NDM.xlsm'), Path('Guard-IsolatedOffice.ps1')):
         shutil.copyfile(parent/rel, workspace/rel)
     shutil.copytree(parent/'tools', workspace/'tools')
-    target = workspace/'src'/(component + '.cls')
+    target = workspace/'src'/(class_name + '.cls')
     target.write_text(source, encoding='utf-8-sig', newline='\r\n')
     script = (parent/'Compile.ps1').read_text('utf-8-sig')
-    modules = "-ModuleNames @('modTestSelectableMaterialCore')"
-    assert script.count(modules) == 1
+    import re
+    script,count = re.subn(r"-ModuleNames @\('[^']+'\)",f"-ModuleNames @('{class_name}')",script)
+    assert count == 1
     compiler = workspace/'Compile.ps1'
-    compiler.write_text(script.replace(modules, f"-ModuleNames @('{component}')"), encoding='utf-8-sig')
+    compiler.write_text(script, encoding='utf-8-sig')
     driver['write'](workspace/'Preparation.json', {'inputs': {p.relative_to(workspace).as_posix(): sha(p)
                          for p in (target, compiler, workspace/'Guard-IsolatedOffice.ps1')}})
     driver['write'](workspace/'ParentCodeUpdate.json', {'WorkbookSHA256': sha(parent/book)})

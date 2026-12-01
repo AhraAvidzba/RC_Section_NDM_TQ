@@ -10681,6 +10681,16 @@
             "reopened_capacity": 5.251385623977115,
             "reopened_comment": "Сочетание 1: Предел деформации бетона при сжатии. Исходная строка сочетания: Config!H71:Q71."
           },
+          "latest_full_shear_test": {
+            "has_ultimate": false,
+            "max_lambda": 4.311357455543889,
+            "seconds": 240.0234375,
+            "states": 60,
+            "status": [
+              "Status=NumFail; LimitState=Лимит 240 с после пика: предел деформаций не достигнут.; Method=CoupledContinuation",
+              "Comment=Лимит 240 с после пика: предел деформаций не достигнут."
+            ]
+          },
           "matched_cold_continuation": [
             {
               "absolute_lambda_difference": 5.340441422418962e-09,
@@ -11035,8 +11045,11 @@
       "docs/reports/Coupled6DPeakDispatchSparse_2026-12-01.json": "D2A88DA6BA6D71E9A0C9B1AAC871468676E5BB72F1C7F32E035E07FEA79F4F64",
       "docs/reports/Coupled6DPeakDispatch_2026-12-01.json": "DE3D1F6E7C13C57682ECEA351236E039F88E83956CEC6606CC6C71A1A3274083",
       "docs/reports/Coupled6DPositiveBranchMaterial83_2026-12-01.json": "9E05EC31825DD49AFE97387A309F34B0EB85D1A6F66434C525569DB851CA2566",
+      "docs/reports/Coupled6DPrincipalProductD8S37.5_2026-12-01.json": "BFCC28DB0B3979EFC2BE1069E9BB641964575CA66AF00EA0B8C7EDB59038D95B",
       "docs/reports/Coupled6DPublicCommentsButton_2026-12-01.json": "14C580F673A1498C35339D2D9E8E71F466E0EE51EC246B2A6DF17891E97E2BF9",
       "docs/reports/Coupled6DPublicComments_2026-12-01.json": "394AFC6E8481A496E4C4087D4BB16CC1CA611E66CA365A2FD19DA1442C9B1A4D",
+      "docs/reports/Coupled6DRecoveryPacingControl_2026-12-01.json": "9C12B5BAC0A7D9CDC197D602383A6C30582CC2112469B43BF13F935F1AF36F02",
+      "docs/reports/Coupled6DRecoveryPacingD8S37.5_2026-12-01.json": "25F882731164A42E5B6B7584E660EB600C5A6F802B818870D665B52B309120E7",
       "docs/reports/Coupled6DResidualHomotopy35_2026-12-01.json": "925B319EBE8D0E34C8846C1B785A1C61850CC52724BFE0EE89C06F7B0967C77C",
       "docs/reports/Coupled6DSpatialPeakColdFields_2026-12-01.json": "98836985D43672C112F4DD446B1F16805813375CA3483FBF0ADD2A53E622AE39",
       "docs/reports/Coupled6DSpatialPeakColdIndependent_2026-12-01.json": "5E86615573989777FF0D2B08C29BAED385A4CB206E0634D44D1D897820122E31",
@@ -41970,7 +41983,7 @@
     "root": "D:/CodexScratch/RC_Section_NDM_TQ/Probe1763ASDCapacityDiagnosticsTimeout_20261130",
     "terminal": true
   },
-  "checkpoint_utc": "2026-12-01T14:29:35.152603+00:00",
+  "checkpoint_utc": "2026-12-01T14:51:23.352188+00:00",
   "clean_kernel_parity_archive": {
     "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/CleanParity/Files.json",
     "manifest_SHA256": "12972EBFAA4315486585D92950F3D160FAD9432AC5E60A18E75B77E744A87D6B",
@@ -42905,7 +42918,7 @@
     "terminal_at_snapshot": true
   },
   "current_goal_turn_classification": "progress",
-  "current_goal_turn_evidence": "With the stronger hoop and design Qx/Qy of +50/-40 kN the ordinary workbook gave concrete compression at 5.25139 in 57.66 s. Independent continuation to the exact compression limit gave 5.26242. At +100/-80 kN the revised test workbook advanced from 3.58277 to 4.25839 in the original 240 s, and the independent continuation reached 4.33837. Full-shear material capacity is still unconfirmed.",
+  "current_goal_turn_evidence": "Tested full-shear continuation paced by the governing material and an equivalent spectral tangent assembly. The last cold test accepted 60 states and reached lambda 4.311357. Its material-limit flag was False. The native material suite passed 274 checks; independent reduced equilibrium and all source/test hashes are archived.",
   "deferred_local_peak": {
     "Mx_capacity_change_percent": 0.026043497205363586,
     "Mx_diagnostic_time_reduction_percent": 40.0066035659256,
@@ -62660,7 +62673,7 @@
     },
     "whole_goal_completed": false
   },
-  "goal_status": "active",
+  "goal_status": "paused",
   "guided_integration": {
     "all_saved_states_checked_at_all3_stations_with_native_ASD_and_independent_steel": true,
     "all_started_processes_terminal": true,
@@ -76268,7 +76281,7 @@
     "terminal": true
   },
   "next_actions": [
-    "Complete material-controlled continuation beyond the verified recovery to 4.25839 for the 8 mm hoop at 37.5 mm spacing and original shear. Preserve the verified compression and hoop limits, validate other sections and perform the complete source/build/dump transfer before promoting the new full-search algorithm.",
+    "Resume from the full-shear cold tests and independent endpoint attempts in Coupled6DRecoveryPacingControl_2026-12-01.json. Check the equilibrium path and terminal material before promoting any change. Preserve the confirmed hoop and concrete limits, validate other sections and complete the source/build/dump transfer.",
     "Continue full material completion, ASD then CDP, arbitrary section/reinforcement, LoadPath and experiments. Verify remaining regressions and accepted source/build/workbook/dump."
   ],
   "next_checks": [

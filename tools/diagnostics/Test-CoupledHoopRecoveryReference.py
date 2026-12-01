@@ -15,7 +15,7 @@ fixture = run_path(str(here/'Test-CoupledHoopMaterial.py'))
 driver = fixture['driver']
 
 
-def continue_branch(recovered=False, concrete_control=False):
+def continue_branch(recovered=False, concrete_control=False, tangent_chart=False):
     out = driver['scratch']/'HoopRecovery_20261201'
     case = fixture['case_path'](8, 37.5, 1,out if recovered else fixture['lab'])
     evidence = json.loads((case/'NativeEvidence.json').read_bytes())['runs']['Cold']['longest_accepted']
@@ -45,6 +45,11 @@ def continue_branch(recovered=False, concrete_control=False):
     concrete_limit = unpack('<iddi',(case/'Cold/Input/PhysicalLimits.bin').read_bytes())[1]
     records, accepted = [], []
     name = 'ReferenceConcrete' if concrete_control else ('ReferenceRecovered' if recovered else 'Reference')
+    if tangent_chart:
+        name += 'Tangent'
+        tangent = run_path(str(driver['helpers']/'Native-TestASDForceContext.py'))['TestNativeJacobian']
+        scales = np.r_[.001/np.max(abs(ctx.op),axis=(0,1,2))[:56],np.ones(5)]
+        load_column = -(ctx.L@loads)*np.r_[np.ones(56),np.full(4,30000.)]
     report = dict(initial_history_sha256=evidence['sha256'], initial_history_length=len(fields), trials=records)
     zero = history[1]
     began = time.monotonic()
@@ -72,7 +77,26 @@ def continue_branch(recovered=False, concrete_control=False):
             last = delta[:56]
             spacing = np.sqrt(last@metric@last)
             row = np.r_[metric@last/spacing,np.zeros(4)]
+            incoming_row = row.copy()
             step = spacing*fraction
+            velocity = delta/spacing
+            tangent_cos = None
+            if tangent_chart:
+                # После коммита отдельная оценка в направлении секущей задаёт сторону касательной.
+                forecast = b+0.25*fraction*delta
+                ctx.ResponseTest(forecast[:-1])
+                system = np.zeros((61,61))
+                system[:60,:60] = tangent(ctx,forecast[:-1])
+                system[:60,-1] = load_column
+                system[-1,:60] = row
+                rhs = np.zeros(61)
+                rhs[-1] = 1.
+                v = scales*np.linalg.solve(system*scales,rhs)
+                v /= np.sqrt(v[:56]@metric@v[:56])
+                tangent_cos = float(incoming_row@v[:60])
+                if tangent_cos>1./3:
+                    velocity = v
+                    row = np.r_[metric@v[:56],np.zeros(4)]
             target = row@b[:-1]+step
             endpoint = upper is not None
             if concrete_control:
@@ -90,11 +114,34 @@ def continue_branch(recovered=False, concrete_control=False):
                 elif endpoint:
                     equations[-1] = (material(z[:-1])[1].max()-1)*concrete_limit*30000
                 return equations
-            seed = b+(step/spacing)*delta
+            seed = b+step*velocity
             if endpoint and not concrete_control:
                 ratio = (1-previous_use)/(upper_use-previous_use)
                 seed = b+ratio*(upper-b)
-            sol = root(residual,seed,method='hybr',options={'maxfev':300,'xtol':1.e-9})
+            if tangent_chart:
+                def jacobian(q):
+                    z = q*scales
+                    ctx.ResponseTest(z[:-1])
+                    jac = np.zeros((61,61))
+                    jac[:60,:60]=tangent(ctx,z[:-1])
+                    jac[:60,-1]=load_column
+                    jac[-1,:60]=30000*row
+                    if endpoint or concrete_control:
+                        # Дифференцируется только уравнение активного ограничения, материал не фиксируется.
+                        for k in range(56):
+                            h = 1.e-6*scales[k]
+                            plus, minus = z[:-1].copy(),z[:-1].copy()
+                            plus[k]+=h
+                            minus[k]-=h
+                            top,bot=material(plus)[1],material(minus)[1]
+                            up,low=(top[0],bot[0]) if concrete_control else (top.max(),bot.max())
+                            jac[-1,k]=30000*concrete_limit*(up-low)/(2*h)
+                    return jac*scales
+                sol=root(lambda q:residual(q*scales),seed/scales,jac=jacobian,method='hybr',
+                         options={'maxfev':95,'xtol':1.e-10,'factor':.15})
+                sol.x=sol.x*scales
+            else:
+                sol = root(residual,seed,method='hybr',options={'maxfev':300,'xtol':1.e-9})
             z = sol.x
             trial, use = material(z[:-1])
             _,err,forces,_ = ctx.EvaluateTest(z[:-1],z[-1],zero,loads,row,target,0.)
@@ -102,6 +149,8 @@ def continue_branch(recovered=False, concrete_control=False):
             distance = np.sqrt(dx@metric@dx)
             advance = row[:56]@dx
             good = max(err[:3]) <= 1.e-6 and advance>0 and distance<=3*min(advance,step)
+            if tangent_chart:
+                good = good and incoming_row[:56]@dx>=distance/3
             if concrete_control:
                 good = good and abs(use[0]-goal)<1.e-7 and max(use[1:])<1.
             elif endpoint:
@@ -112,6 +161,9 @@ def continue_branch(recovered=False, concrete_control=False):
                           equilibrium_MPa=err[:3].tolist(),control_MPa=float(residual(z)[-1]),
                           endpoint=bool(endpoint),local=bool(good),calls=sol.nfev,advance=advance,distance=distance)
             records.append(record)
+            if tangent_chart:
+                record.update(tangent_cos=tangent_cos,step=step,previous_spacing=spacing,
+                              incoming_advance=incoming_row[:56]@dx,jacobians=sol.njev)
             if good and (endpoint or use.max()<=1):
                 index = int(np.argmax(trial[2][:,1]))
                 station,point = divmod(index,count)
@@ -152,5 +204,6 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--recovered', action='store_true')
     parser.add_argument('--concrete-control', action='store_true')
+    parser.add_argument('--tangent-chart', action='store_true')
     args = parser.parse_args()
-    continue_branch(args.recovered, args.concrete_control)
+    continue_branch(args.recovered, args.concrete_control, args.tangent_chart)

@@ -21,7 +21,7 @@ def TestDigest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest().upper()
 
 
-def TestRecord():
+def TestRecord(pause_at_checkpoint=False):
     sources = {key: REPORTS / ('Coupled6D' + name + '_2026-12-01.json') for key, name in (
         ('cold', 'SpatialPeakCold'), ('fields', 'SpatialPeakColdFields'), ('sparse', 'SpatialPeakColdIndependent'),
         ('dense_final', 'ColdPeakEndpointBoundary'), ('dense_all_attempt', 'ColdPeakBoundary'),
@@ -58,7 +58,9 @@ def TestRecord():
         ('concrete_first','HoopMaterialD8S37.5Q0.1'),('concrete_cad','ConcreteFirstCAD'),
         ('light_low','HoopMaterialD8S150Q0.1'),('light_mid','HoopMaterialD8S150Q0.5'),
         ('strong_mid','HoopMaterialD8S37.5Q0.5'),('heavy_full','HoopMaterialD12S50'),
-        ('recovered_full','HoopRecoveryD8S37.5'),('recovery_controls','HoopRecoveryControl'))}
+        ('recovered_full','HoopRecoveryD8S37.5'),('recovery_controls','HoopRecoveryControl'),
+        ('paced_recovery','RecoveryPacingD8S37.5'),('product_recovery','PrincipalProductD8S37.5'),
+        ('pacing_control','RecoveryPacingControl'))}
     proof = {key: TestData(path) for key, path in sources.items()}
     archive = EVIDENCE / 'Files.json'
     archive_check = EVIDENCE / 'Verification.json'
@@ -319,7 +321,8 @@ def TestRecord():
                             cold_full_controls=full['control_cases'])
     assert TestDigest(sources['material_demo'].with_suffix('.zip'))==proof['material_demo']['evidence_sha256']
     for key in ('hoop_books','strong_shear','concrete_first','concrete_cad','light_low','light_mid',
-                'strong_mid','heavy_full','recovered_full','recovery_controls'):
+                'strong_mid','heavy_full','recovered_full','recovery_controls','paced_recovery',
+                'product_recovery','pacing_control'):
         assert TestDigest(sources[key].with_suffix('.zip'))==proof[key]['archive_sha256']
     concrete=proof['concrete_first']['states'][-1]['exact_material_control']
     normal=proof['hoop_books']['cases']['Hoop8Step37p5Q0p1Corrected']
@@ -338,6 +341,12 @@ def TestRecord():
     assert TestDigest(Path(recovery['ready_workbook']))==recovery['ready_sha256']
     assert not proof['recovered_full']['capacity']['has_ultimate']
     assert recovery['cold_after']>recovery['cold_before'] and recovery['last_native_lambda']>4
+    experiment=proof['pacing_control']
+    product=experiment['cold_runs']['product']
+    assert product['states']==len(proof['product_recovery']['states'])
+    assert product['source_sha256']==TestDigest(sources['product_recovery'])
+    assert all(v['max_error_MPa']<1.e-8 and v['components']>0 for v in experiment['material_checks'].values())
+    steel_comparison['latest_full_shear_test']={k:product[k] for k in ('states','max_lambda','has_ultimate','status','seconds')}
     steel_comparison.update(cold_full_ordinary_workbook=proof['material_demo']['button_seconds'],
                             concrete_governed=normal,concrete_limit_independent=concrete,
                             stronger_hoop_original_load_unconfirmed=proof['recovered_full']['capacity'],
@@ -483,11 +492,11 @@ def TestRecord():
         path = REPORTS / name
         state = TestData(path)
         state.update(checkpoint_utc=stamp, NMTQ_cold_first_peak_Dec01=record, active_jobs=active,
-                     goal_status='active', host_goal_status_last_observed='active', whole_goal_completed=False,
+                     goal_status='paused' if pause_at_checkpoint else 'active', host_goal_status_last_observed='active', whole_goal_completed=False,
                      current_goal_turn_classification='progress', previous_goal_turn_classification='progress',
-                     current_goal_turn_evidence='With the stronger hoop and design Qx/Qy of +50/-40 kN the ordinary workbook gave concrete compression at 5.25139 in 57.66 s. Independent continuation to the exact compression limit gave 5.26242. At +100/-80 kN the revised test workbook advanced from 3.58277 to 4.25839 in the original 240 s, and the independent continuation reached 4.33837. Full-shear material capacity is still unconfirmed.',
+                     current_goal_turn_evidence=f"Tested full-shear continuation paced by the governing material and an equivalent spectral tangent assembly. The last cold test accepted {product['states']} states and reached lambda {product['max_lambda']:.6f}. Its material-limit flag was {product['has_ultimate']}. The native material suite passed 274 checks; independent reduced equilibrium and all source/test hashes are archived.",
                      next_actions=([] if rebuilt else ['Verify a native fresh build and its working VBA, settings and layout.']) +
-                                  ['Complete material-controlled continuation beyond the verified recovery to 4.25839 for the 8 mm hoop at 37.5 mm spacing and original shear. Preserve the verified compression and hoop limits, validate other sections and perform the complete source/build/dump transfer before promoting the new full-search algorithm.',
+                                  ['Resume from the full-shear cold tests and independent endpoint attempts in Coupled6DRecoveryPacingControl_2026-12-01.json. Check the equilibrium path and terminal material before promoting any change. Preserve the confirmed hoop and concrete limits, validate other sections and complete the source/build/dump transfer.',
                                    'Continue full material completion, ASD then CDP, arbitrary section/reinforcement, LoadPath and experiments. Verify remaining regressions and accepted source/build/workbook/dump.'],
                      production_kernel_live=dict(phase='VERIFIED_WORKING_SOURCE_BOOK_AND_DUMP' if official else 'QX_QY_AND_ALL6_PEAKS_CONFIRMED_IN_ONE_CANDIDATE',
                                                  current_verified_cases_terminal=True, all_workers_terminal=False,
@@ -502,4 +511,7 @@ def TestRecord():
 
 
 if __name__ == '__main__':
-    TestRecord()
+    import argparse
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--pause-at-checkpoint',action='store_true')
+    TestRecord(parser.parse_args().pause_at_checkpoint)

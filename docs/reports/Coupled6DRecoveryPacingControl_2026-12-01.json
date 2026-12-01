@@ -1,0 +1,307 @@
+{
+  "cold_runs": {
+    "original": {
+      "states": 41,
+      "last": {
+        "state": 41,
+        "lambda_value": 4.258388444143405,
+        "Xc": 0.0030925750603594438,
+        "concrete_use": 0.8835928743884125,
+        "concrete_point": 270,
+        "station": 1,
+        "concrete_point_xy_mm": [
+          -150.0,
+          250.0
+        ],
+        "longitudinal_use": 0.1477282277222849,
+        "hoop_use": 0.13782724382075018,
+        "maximum_hoop_strain": 0.0027565448764150036,
+        "six_forces_N_Nmm": [
+          -2129194.2223395947,
+          -212919422.2967292,
+          63875826.674418986,
+          21291942.221738316,
+          425838.84393500513,
+          -340671.07630941365
+        ],
+        "normalized_errors_MPa": [
+          2.665170112381432e-09,
+          1.463672932855431e-14,
+          5.186275035763783e-09
+        ],
+        "native_opensees_Xc": 0.0030925750603581926
+      },
+      "status": [
+        "Status=NumFail; LimitState=Лимит 240 с после пика: предел деформаций не достигнут.; Method=CoupledContinuation",
+        "Comment=Лимит 240 с после пика: предел деформаций не достигнут."
+      ],
+      "has_ultimate": false,
+      "seconds": 240.03515625,
+      "max_lambda": 4.258388444143405,
+      "matrix_seconds": 141.24609375,
+      "matrix_calls": 499,
+      "source_sha256": "A8186121CA8645FFFC495946197948B0E3573C25BA533E465406E0020C465B1F"
+    },
+    "paced": {
+      "states": 57,
+      "last": {
+        "state": 57,
+        "lambda_value": 4.3089531608936715,
+        "Xc": 0.0032657192538157534,
+        "concrete_use": 0.933062643947358,
+        "concrete_point": 270,
+        "station": 1,
+        "concrete_point_xy_mm": [
+          -150.0,
+          250.0
+        ],
+        "longitudinal_use": 0.1579975790618899,
+        "hoop_use": 0.1569679433191844,
+        "maximum_hoop_strain": 0.003139358866383688,
+        "six_forces_N_Nmm": [
+          -2154476.5804574518,
+          -215447658.04455873,
+          64634297.41361163,
+          21544765.80100495,
+          430895.3161001857,
+          -344716.25282714417
+        ],
+        "normalized_errors_MPa": [
+          6.74614340084867e-10,
+          1.5043305143236374e-14,
+          2.956638733545941e-10
+        ],
+        "native_opensees_Xc": 0.0032657192538060806
+      },
+      "status": [
+        "Status=NumFail; LimitState=Лимит 240 с после пика: предел деформаций не достигнут.; Method=CoupledContinuation",
+        "Comment=Лимит 240 с после пика: предел деформаций не достигнут."
+      ],
+      "has_ultimate": false,
+      "seconds": 240.03125,
+      "max_lambda": 4.3089531608936715,
+      "matrix_seconds": 140.02734375,
+      "matrix_calls": 491,
+      "source_sha256": "25F882731164A42E5B6B7584E660EB600C5A6F802B818870D665B52B309120E7"
+    },
+    "product": {
+      "states": 60,
+      "last": {
+        "state": 60,
+        "lambda_value": 4.305928549107641,
+        "Xc": 0.0032698732912639574,
+        "concrete_use": 0.9342495117897021,
+        "concrete_point": 270,
+        "station": 1,
+        "concrete_point_xy_mm": [
+          -150.0,
+          250.0
+        ],
+        "longitudinal_use": 0.1585562056005545,
+        "hoop_use": 0.15823289239574706,
+        "maximum_hoop_strain": 0.0031646578479149414,
+        "six_forces_N_Nmm": [
+          -2152964.2745892517,
+          -215296427.4588991,
+          64588928.24186005,
+          21529642.741822127,
+          430592.85492563207,
+          -344474.2838752734
+        ],
+        "normalized_errors_MPa": [
+          1.9711009829545545e-09,
+          1.3518645838178633e-14,
+          3.555855558564268e-10
+        ],
+        "native_opensees_Xc": 0.003269873291257817
+      },
+      "status": [
+        "Status=NumFail; LimitState=Лимит 240 с после пика: предел деформаций не достигнут.; Method=CoupledContinuation",
+        "Comment=Лимит 240 с после пика: предел деформаций не достигнут."
+      ],
+      "has_ultimate": false,
+      "seconds": 240.0234375,
+      "max_lambda": 4.311357455543889,
+      "matrix_seconds": 134.60546875,
+      "matrix_calls": 536,
+      "source_sha256": "BFCC28DB0B3979EFC2BE1069E9BB641964575CA66AF00EA0B8C7EDB59038D95B"
+    }
+  },
+  "material_checks": {
+    "default.Tangent.csv": {
+      "components": 1584,
+      "max_error_MPa": 1.0186340659856796e-10,
+      "reference_sha256": "324C5FD508573D6B7F945FD1E710C1FF344552836AF5C5F64822036BB295EDF4"
+    },
+    "ndm_uniaxial.Tangent.csv": {
+      "components": 1584,
+      "max_error_MPa": 1.0186340659856796e-10,
+      "reference_sha256": "26169998985D4D1E0AB75113AC7374CE559A6E0DD039254746BD0A13A01A2A6C"
+    }
+  },
+  "material_roots": {
+    "H41_1": {
+      "steps": 1,
+      "accepted": 0,
+      "completed": false,
+      "last": null,
+      "final_trial_residuals": [
+        0.03418932187080653,
+        8.131516293641283e-15,
+        0.046320152292548086
+      ]
+    },
+    "H41_2": {
+      "steps": 2,
+      "accepted": 1,
+      "completed": false,
+      "last": {
+        "method": "hybr",
+        "status": 1,
+        "goal": 0.9417964371942062,
+        "lambda_value": 4.36907583831695,
+        "native_Xc": 0.0032962875301787357,
+        "concrete_use": 0.9417964371939245,
+        "hoop_use": 0.15530368753820253,
+        "longitudinal_use": 0.15986384383035906,
+        "normalized_errors_MPa": [
+          9.72111280361787e-13,
+          4.87890977618477e-15,
+          1.094144607168327e-13
+        ],
+        "control_MPa": 1.951563910473908e-13,
+        "distance": 0.0005905391477530274,
+        "incoming_distance": 0.0011533766967106289,
+        "advance": 0.0005593310129500272,
+        "local": true,
+        "accepted": true,
+        "forces_N_Nmm": [
+          -2184537.919158485,
+          -218453791.91584945,
+          65536137.57475855,
+          21845379.191583972,
+          436907.5838316877,
+          -349526.0670653556
+        ],
+        "station": 1,
+        "point": 270
+      },
+      "final_trial_residuals": [
+        0.04058487908698756,
+        3.2526065174565133e-15,
+        0.04945590011061211
+      ]
+    },
+    "H41_4": {
+      "steps": 4,
+      "accepted": 1,
+      "completed": false,
+      "last": {
+        "method": "hybr",
+        "status": 1,
+        "goal": 0.9126946557913094,
+        "lambda_value": 4.30116398218092,
+        "native_Xc": 0.003194431295268345,
+        "concrete_use": 0.9126946557909558,
+        "hoop_use": 0.14610015064368417,
+        "longitudinal_use": 0.15313731614545537,
+        "normalized_errors_MPa": [
+          1.0870470322499326e-11,
+          8.131516293641283e-15,
+          5.184362332026167e-13
+        ],
+        "control_MPa": -3.903127820947816e-14,
+        "distance": 0.00033599531021953405,
+        "incoming_distance": 0.0011533766967106289,
+        "advance": 0.00033510951884149195,
+        "local": true,
+        "accepted": true,
+        "forces_N_Nmm": [
+          -2150581.991090538,
+          -215058199.10905394,
+          64517459.732715935,
+          21505819.910905577,
+          430116.39821810747,
+          -344093.1185744868
+        ],
+        "station": 1,
+        "point": 270
+      },
+      "final_trial_residuals": [
+        0.003891833110976947,
+        9.75781955236954e-15,
+        0.0019031304983329039
+      ]
+    },
+    "H41_8": {
+      "steps": 8,
+      "accepted": 3,
+      "completed": false,
+      "last": {
+        "method": "hybr",
+        "status": 1,
+        "goal": 0.9272455464927578,
+        "lambda_value": 4.320631564281235,
+        "native_Xc": 0.0032453594127231818,
+        "concrete_use": 0.9272455464923376,
+        "hoop_use": 0.15051297497941096,
+        "longitudinal_use": 0.15593932107836356,
+        "normalized_errors_MPa": [
+          4.511946372076636e-13,
+          3.4558944247975454e-15,
+          1.3581787546475736e-14
+        ],
+        "control_MPa": -3.903127820947816e-14,
+        "distance": 0.0001547881775208746,
+        "incoming_distance": 0.00021553520974475923,
+        "advance": 0.0001535633448556706,
+        "local": true,
+        "accepted": true,
+        "forces_N_Nmm": [
+          -2160315.782140616,
+          -216031578.21406138,
+          64809473.464218065,
+          21603157.821406126,
+          432063.15642812336,
+          -345650.52514249674
+        ],
+        "station": 1,
+        "point": 270
+      },
+      "final_trial_residuals": [
+        0.005157916433415621,
+        4.87890977618477e-15,
+        0.0014686787539499354
+      ]
+    },
+    "paced_1": {
+      "steps": 1,
+      "accepted": 0,
+      "completed": false,
+      "last": null,
+      "final_trial_residuals": [
+        0.0007539278395554683,
+        4.87890977618477e-15,
+        0.0006418755108964012
+      ]
+    },
+    "paced_4": {
+      "steps": 4,
+      "accepted": 0,
+      "completed": false,
+      "last": null,
+      "final_trial_residuals": [
+        0.023983835850847027,
+        8.131516293641283e-15,
+        0.031464505563228565
+      ]
+    }
+  },
+  "tangent_chart": {
+    "accepted": 25,
+    "trials": 45,
+    "maximum_lambda": 4.349505839073906,
+    "maximum_concrete_use": 0.9408708682471075
+  },
+  "archive_sha256": "51B2B01B4F87F4B316D0893FF520F789273811D693D09BC34624AD232EFFAFC3"
+}
