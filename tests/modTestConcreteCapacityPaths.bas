@@ -87,7 +87,10 @@ Public Function TestRunConcreteCapacityPath(ByVal folder As String) As String
                    capacity.NUltimate, capacity.MxUltimate, capacity.MyUltimate, capacity.TUltimate, capacity.QxUltimate, capacity.QyUltimate, dropPercent)
     For i = LBound(values) To UBound(values): number = CDbl(values(i)): Put #channel, , number: Next i
     Close #channel: channel = 0
-    If Not fields Is Nothing Then TestWriteCapacityFields folder, fields
+    If Not fields Is Nothing Then
+        TestWriteCapacityFields folder, fields
+        TestWriteCapacityLoadTrace folder, observer.TestMaterialLoadTrace(capacity.PeakLambda > 0#)
+    End If
     If supplied Then
         channel = FreeFile: Open folder & "\ReadBack.bin" For Binary Access Write As #channel
         values = Array(s.TwoLineEsc2, s.TwoLineEs2, limits.LimitStrain(True), signedBarStrain, s.RscULS, s.RsULS, s.Es)
@@ -205,6 +208,10 @@ Private Function TestRunFrozenLoad(ByVal folder As String, ByVal solver As CCoup
         ByVal trajectory As CLoadPathVector, ByVal history As Collection, _
         ByVal previousLambda As Double, ByVal currentLambda As Double) As String
     On Error GoTo Failed
+    If Len(Dir$(folder & "\ForceControlGuide.flag")) > 0 Then
+        TestRunFrozenLoad = TestRunForceGuidedControl(folder, solver, trajectory, history, previousLambda, currentLambda)
+        Exit Function
+    End If
     If Len(Dir$(folder & "\FrozenSeries.flag")) > 0 Then
         TestRunFrozenLoad = TestRunFrozenLoadSeries(folder, solver, trajectory, history, previousLambda, currentLambda)
         Exit Function
@@ -290,6 +297,89 @@ Failed:
     TestRunFrozenLoad = "RUNTIME ERROR: " & Err.Description
     On Error Resume Next
     If channel <> 0 Then Close #channel
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Проверяет силовой прогноз и два деформационных полушага. В историю принимается только решённая допустимая середина.
+' Полный шаг начинается с этой середины; силовая направляющая проба материал не принимает и пределом не считается.
+Private Function TestRunForceGuidedControl(ByVal folder As String, ByVal solver As CCoupledNewtonSolver, _
+        ByVal trajectory As CLoadPathVector, ByVal history As Collection, _
+        ByVal previousLambda As Double, ByVal currentLambda As Double) As String
+    On Error GoTo Failed
+    Dim channel As Integer, factor As Double, i As Long, width As Long
+    channel = FreeFile: Open folder & "\FrozenLoad.bin" For Binary Access Read As #channel
+    If LOF(channel) <> 8 Then Err.Raise 5, , "Неверная запись множителя силовой направляющей пробы."
+    Get #channel, , factor: Close #channel: channel = 0
+    Dim previous() As Double, anchor() As Double, prediction() As Double, offset() As Double, direction() As Double
+    Dim seed As Variant, fallback As Variant, load(1 To 6) As Double, ratio As Double
+    previous = history(history.Count - 1): anchor = history(history.Count): width = UBound(anchor)
+    prediction = anchor
+    If currentLambda = previousLambda Then Err.Raise 5, , "Не различается исходная силовая секущая."
+    ratio = (factor - currentLambda) / (currentLambda - previousLambda)
+    For i = 1 To width: prediction(i) = anchor(i) + ratio * (anchor(i) - previous(i)): Next i
+    trajectory.Components offset, direction
+    For i = 1 To 6: load(i) = offset(i) + factor * direction(i): Next i
+    seed = prediction: fallback = anchor
+    Dim budget As New CCoupledWallBudget: budget.Initialize 120#: solver.SetWallBudget budget
+    Dim solved As Boolean, field() As Double, guide() As Double, actual() As Double
+    Dim material As Double, steel As Double, point As Long, kind As Long, report As Object
+    Dim values As Variant, item As Variant, value As Double, phase As Long, lambdaValue As Double, guideLambda As Double
+    Dim movement() As Double, projection() As Double, coordinate As Double, spacing As Double, increment As Double
+    Set report = CreateObject("Scripting.FileSystemObject").CreateTextFile(folder & "\ForceControlStatus.txt", True, True)
+    solved = solver.TryStep(load(1), load(2), load(3), load(4), load(5), load(6), _
+        0.0001, 0.001, 80, initialField:=seed, fallbackField:=fallback)
+    For phase = 0 To 2
+        If phase > 0 Then
+            solved = solver.TryDeformationStep(offset, direction, projection, coordinate + phase * increment / 2#, _
+                lambdaValue, factor, 0.0001, 0.001, 30, initialField:=seed, allowHybridRecovery:=True)
+            lambdaValue = factor
+        End If
+        report.WriteLine "Фаза: " & CStr(phase) & "; решено: " & CStr(solved) & "; lambda: " & CStr(factor)
+        report.WriteLine solver.ResultMeta.diagnosticDetails
+        channel = FreeFile: Open folder & "\ForceControl" & CStr(phase) & ".bin" For Binary Access Write As #channel
+        material = 0#: steel = 0#: point = 0: kind = 0
+        If solved Then
+            solver.copyTrial field, actual
+            solver.ReadSpatialMaterialUtilization material, steel, point, kind
+        End If
+        values = Array(Abs(CLng(solved)), factor, budget.ElapsedSeconds, material, steel, point, kind, solver.IterationCount)
+        For Each item In values: value = CDbl(item): Put #channel, , value: Next item
+        If solved Then
+            For i = 1 To 6: Put #channel, , actual(i): Next i
+            For i = 1 To width: Put #channel, , field(i): Next i
+        End If
+        Close #channel: channel = 0
+        If Not solved Or material > 1# Or factor <= 0# Then Exit For
+        If phase = 0 Then
+            guide = field: guideLambda = factor
+            movement = guide
+            For i = 1 To width: movement(i) = guide(i) - anchor(i): Next i
+            If Len(Dir$(folder & "\UseOldProjection.flag")) > 0 Then
+                For i = 1 To width: movement(i) = anchor(i) - previous(i): Next i
+            End If
+            If Not solver.SelectSpatialDirectionControl(previous, anchor, movement, projection, coordinate, spacing) Then _
+                Err.Raise 5, , "Не определена мера силового направляющего поля."
+            For i = 1 To width: increment = increment + projection(i) * (guide(i) - anchor(i)): Next i
+            If increment <= 0# Then Err.Raise 5, , "Направляющая проба не продвигается по выбранной мере."
+            report.WriteLine "Приращение меры: " & CStr(increment) & "; исходный шаг: " & CStr(spacing)
+            prediction = anchor
+            For i = 1 To width: prediction(i) = anchor(i) + (guide(i) - anchor(i)) / 2#: Next i
+            seed = prediction: lambdaValue = (currentLambda + factor) / 2#
+            solver.DiscardStep
+        ElseIf phase = 1 Then
+            solver.AcceptStep: history.Add field
+            seed = guide: lambdaValue = guideLambda
+        End If
+    Next phase
+    report.WriteLine "Предел несущей способности этой пробой не подтверждается."
+    report.Close
+    TestRunForceGuidedControl = "TOTAL_CONCRETE_CAPACITY_EXECUTION: passed=1; failed=0"
+    Exit Function
+Failed:
+    TestRunForceGuidedControl = "RUNTIME ERROR: " & Err.Description
+    On Error Resume Next
+    If channel <> 0 Then Close #channel
+    If Not report Is Nothing Then report.Close
 End Function
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
@@ -407,6 +497,20 @@ Private Sub TestArcPrincipalEvent(ByVal folder As String, ByVal solver As CCoupl
         report.WriteLine "Записано проб события: " & CStr(records.Count)
     End If
     report.Close
+End Sub
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Сохраняет параметры каждого принятого состояния для независимой проверки всех шести усилий.
+Private Sub TestWriteCapacityLoadTrace(ByVal folder As String, ByVal trace As CCoupledLoadTrace)
+    If trace Is Nothing Then Exit Sub
+    Dim channel As Integer, i As Long, fraction As Double, factor As Double
+    channel = FreeFile: Open folder & "\LoadTrace.bin" For Binary Access Write As #channel
+    Put #channel, , CLng(trace.Count)
+    For i = 1 To trace.Count
+        trace.ReadPoint i, fraction, factor
+        Put #channel, , fraction: Put #channel, , factor
+    Next i
+    Close #channel
 End Sub
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------

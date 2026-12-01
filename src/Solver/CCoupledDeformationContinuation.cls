@@ -136,6 +136,7 @@ Private mEnvelopeResolution As Double
 Private mEnvelopeDepartures As Long, mEnvelopeDepartureRevision As Long
 Private mDepartureRecoveryRevision As Long, mDepartureRecoveryProbes As Long, mDepartureRecoveredPoints As Long ' Отдельный резерв не повторяется на той же принятой истории и расходует общий бюджет.
 Private mGuideRecoveryProbes As Long, mGuideRecoverySolutions As Long ' Численные направляющие пробы и успешные возвраты; материал принимает общий путь контроллера.
+Private mForceGuideRevision As Long, mForceGuideProbes As Long, mForceGuideReturns As Long
 
 ' Начинает деформационный участок после двух принятых силовых точек.
 ' Выбор меры производится по их фактической разности. История первых
@@ -205,6 +206,7 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
     mLocalPeak = 0#: mLocalPeakAccuracy = 0#
     mFollowingLocalPeak = False: mRecoveredPeaks = 0
     mGuideRecoveryProbes = 0: mGuideRecoverySolutions = 0
+    mForceGuideRevision = -1: mForceGuideProbes = 0: mForceGuideReturns = 0
     mReusedRightPoints = 0
     mShoulderFieldPredictions = 0: mShoulderPredictionFallbacks = 0
     mShoulderProbes = 0: mPeakShouldersUnresolved = False: mPeakVerificationDetails = vbNullString
@@ -284,9 +286,11 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
     Dim widerArcRequested As Boolean, widerArcStep As Double
     Dim testRawProbe As Long, testEmptySeed As Variant, testInitialSeed As Variant, testInitialLambda As Double
     Dim spatialRadiusSolved As Boolean
+    Dim forceGuideRecovered As Boolean
     If Not reinforcement Is Nothing Then reinforced = reinforcement.HasSteel
     For attempt = 1 To mProbeBudget
         hybridRecovery = False: envelopeRecovered = False: departureRecovered = False: spatialRadiusSolved = False
+        forceGuideRecovered = False
         widerArcRequested = False: widerArcStep = 0#
         If mUsesPostPeakSpatialArc Then
             If Not RefreshPostPeakSpatialArc(history, left, current, nominal, increment, minimum) Then
@@ -311,7 +315,9 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
                 Dim crossedArcCorner As Boolean
                 If lastProbeFailed And Not unresolvedMaterial And Not mSolver.WallTimeExpired Then _
                     crossedArcCorner = TryCrossPrincipalCorner(history, left, current, nominal, increment, minimum, enteredArcCorner)
-                If Not crossedArcCorner Then
+                If Not crossedArcCorner And Not enteredArcCorner And Not unresolvedMaterial Then _
+                    forceGuideRecovered = TryForceGuidedSpatialStep(history, left, current, trial, nominal, increment, minimum)
+                If Not crossedArcCorner And Not forceGuideRecovered Then
                     If enteredArcCorner Then
                         StopSearch "Пространственный резерв не подтвердил продолжение после материального перехода."
                     Else
@@ -346,7 +352,10 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
                     If Not TryChangeStalledFieldControl(history, left, current, nominal, increment, minimum) Then
                         If mSolver.HasPrincipalBoundaries Then
                             If Not TryStartPostPeakSpatialArc(history, left, current, nominal, increment, minimum, _
-                                    "исчерпаны штатные пространственные меры") Then Exit For
+                                    "исчерпаны штатные пространственные меры") Then
+                                forceGuideRecovered = TryForceGuidedSpatialStep(history, left, current, trial, nominal, increment, minimum)
+                                If Not forceGuideRecovered Then Exit For
+                            End If
                             lastProbeFailed = False: lastNoProgress = False: lastLoadUnresolved = False: smoothSteps = 0
                         Else
                             Dim enteredMaterialReserve As Boolean
@@ -368,7 +377,7 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
             End If
         End If
         Dim seed As Variant, seedLambda As Double
-        If envelopeRecovered Or departureRecovered Then
+        If envelopeRecovered Or departureRecovered Or forceGuideRecovered Then
             targetCoordinate = trial.coordinate: probed = True
         Else
             targetCoordinate = current.coordinate + increment
@@ -2310,12 +2319,79 @@ Private Function details() As String
         "; принято дуговых полей: " & CStr(mPostPeakArcPoints) & "; масштаб силового допуска дуги: " & CStr(POST_PEAK_ARC_EQUILIBRIUM_SCALE)
     If mSpatialRadiusProbes > 0 Then details = details & "; проб с заданной длиной дуги: " & CStr(mSpatialRadiusProbes) & _
         "; принято: " & CStr(mSpatialRadiusPoints)
+    If mForceGuideProbes > 0 Then details = details & "; конечных силовых и деформационных проб: " & CStr(mForceGuideProbes) & _
+        "; возвращено деформационных кандидатов: " & CStr(mForceGuideReturns)
     If mPostPeakArcTried Then details = details & "; пространственный резерв запрошен: " & CStr(mPostPeakArcTried) & _
         "; индекс начала резерва: " & CStr(mPostPeakArcStartIndex) & "; причина включения: " & mPostPeakArcReason
     If Len(mPeakVerificationDetails) > 0 Then details = details & " | Проверка максимума: " & mPeakVerificationDetails & "; последняя проба плеча: " & mProbeDetails
     If Len(mMaterialEventDetails) > 0 Then details = details & " | " & mMaterialEventDetails
     If Len(mProbeDetails) > 0 Then details = details & " | Последняя неудачная проба: " & mProbeDetails
     If Len(mMaterialProximityDetails) > 0 Then details = details & " | " & mMaterialProximityDetails
+End Function
+
+' Восстанавливает конечный деформационный шаг после исчерпания малых пространственных проб.
+' Силовое поле задаёт прогноз конечной деформационной цели на последней принятой секущей.
+' Проба заново проверяется деформационным решателем от той же истории; направление,
+' локальность, материал, принятие и пик проверяет общий цикл.
+Private Function TryForceGuidedSpatialStep(ByVal history As Collection, ByRef left As TBranchPoint, ByRef current As TBranchPoint, _
+        ByRef trial As TBranchPoint, ByRef nominal As Double, ByRef increment As Double, ByRef minimum As Double) As Boolean
+    If Not mPostPeakArcTried Or Not mSolver.HasPrincipalBoundaries Or mUsesEnvelopeControl Or mUsesYieldControl Then Exit Function
+    If mSearchAccuracy.StopAfterFirstPeak Or mSolver.WallTimeExpired Then Exit Function
+    If mForceGuideRevision = mSolver.acceptedRevision Or mProbeCount + 2 > mProbeBudget Then Exit Function
+    If mTrace Is Nothing Or history.count < 2 Or current.historyIndex <> history.count Then Exit Function
+    Dim fraction As Double, previousLambda As Double, currentLambda As Double
+    mTrace.ReadPoint history.count - 1, fraction, previousLambda
+    If fraction <> 1# Then Exit Function
+    mTrace.ReadPoint history.count, fraction, currentLambda
+    If fraction <> 1# Or currentLambda <> current.Lambda Or currentLambda <= previousLambda Then Exit Function
+    mForceGuideRevision = mSolver.acceptedRevision
+    Dim targetLambda As Double, loadStep As Double
+    loadStep = GeomMax(LoadResolution(currentLambda), 0.5 * mSearchAccuracy.PeakTolerance(currentLambda)) ' Конечный масштаб определяется точностью нагрузки, а не физическими пределами материалов.
+    targetLambda = GeomMin(mMaximumLambda, currentLambda + loadStep)
+    If targetLambda <= currentLambda Then Exit Function
+    Dim previous() As Double, anchor() As Double, prediction() As Double, guide() As Double, actual() As Double
+    Dim movement() As Double, projection() As Double, coordinate As Double, spacing As Double
+    Dim load(1 To COMPONENT_COUNT) As Double, ratio As Double, degree As Long, seed As Variant, fallback As Variant
+    previous = history(history.count - 1): anchor = history(history.count): prediction = anchor
+    movement = anchor
+    For degree = 1 To UBound(anchor): movement(degree) = anchor(degree) - previous(degree): Next degree
+    If Not mSolver.SelectSpatialDirectionControl(previous, anchor, movement, projection, coordinate, spacing) Then Exit Function
+    ratio = (targetLambda - currentLambda) / (currentLambda - previousLambda)
+    For degree = 1 To UBound(anchor): prediction(degree) = anchor(degree) + ratio * (anchor(degree) - previous(degree)): Next degree
+    For degree = 1 To COMPONENT_COUNT: load(degree) = mOffset(degree) + targetLambda * mDirection(degree): Next degree
+    seed = prediction: fallback = anchor
+    mProbeCount = mProbeCount + 1: mForceGuideProbes = mForceGuideProbes + 1: NotifyProgress
+    If Not mSolver.TryStep(load(1), load(2), load(3), load(4), load(5), load(6), mAbsTol, mRelTol, mMaxIterations, _
+            initialField:=seed, fallbackField:=fallback) Then GoTo Failed
+    If BeyondMaterialLimit() Then GoTo Failed ' Не обходить уже наблюдавшееся материальное ограничение силовым прогнозом.
+    mSolver.copyTrial guide, actual
+    Dim advance As Double
+    For degree = 1 To UBound(anchor): advance = advance + projection(degree) * (guide(degree) - anchor(degree)): Next degree
+    If advance <= 0# Then GoTo Failed
+    If mSolver.SpatialFieldDistance(anchor, guide) > 3# * advance Then GoTo Failed
+    trial.coordinate = coordinate + advance: trial.uncertainty = 0#
+    seed = guide
+    mSolver.DiscardStep ' Направляющая проба не меняет принятую историю; деформационная цель считается от той же исходной точки.
+    If mSolver.WallTimeExpired Then Exit Function
+    mProbeCount = mProbeCount + 1: mForceGuideProbes = mForceGuideProbes + 1: NotifyProgress
+    If Not mSolver.TryDeformationStep(mOffset, mDirection, projection, trial.coordinate, _
+            targetLambda, trial.Lambda, mAbsTol, mRelTol, mMaxIterations, _
+            initialField:=seed, allowHybridRecovery:=True) Then GoTo Failed
+    mProjection = projection: current.coordinate = coordinate
+    left.coordinate = coordinate - spacing: left.historyIndex = history.count - 1: left.Lambda = previousLambda
+    left.uncertainty = LoadResolution(previousLambda)
+    If Not mUsesPostPeakSpatialArc Then mFieldControlChanges = mFieldControlChanges + 1
+    mUsesPostPeakSpatialArc = True: mUsesFieldControl = True: mUsesTransverseControl = False: mBranchTangentControl = False
+    mControlName = "пространственная мера после конечного силового прогноза"
+    mPostPeakArcRevision = mSolver.acceptedRevision
+    increment = trial.coordinate - current.coordinate
+    nominal = increment: minimum = nominal * MIN_STEP_RATIO * MIN_STEP_RATIO
+    mForceGuideReturns = mForceGuideReturns + 1
+    TryForceGuidedSpatialStep = True
+    Exit Function
+Failed:
+    mProbeDetails = "Конечный силовой прогноз не вернул допустимую деформационную пробу. " & mSolver.ResultMeta.diagnosticDetails
+    mSolver.DiscardStep
 End Function
 
 ' Проходит локальную материальную границу двумя отдельными принятыми состояниями.
@@ -2648,7 +2724,8 @@ End Function
 ' Проекция обновляется только с принятой ревизией; пластическая или материальная мера имеет приоритет.
 Private Function RefreshPostPeakSpatialArc(ByVal history As Collection, ByRef left As TBranchPoint, ByRef current As TBranchPoint, _
         ByRef nominal As Double, ByRef increment As Double, ByRef minimum As Double) As Boolean
-    If Not mSolver.HasPrincipalBoundaries Or mUsesEnvelopeControl Or mUsesYieldControl Or mSteelControlSelected Then
+    If Not mSolver.HasPrincipalBoundaries Or mUsesEnvelopeControl Or mUsesYieldControl Or _
+            (mSteelControlSelected And Not mUsesPostPeakSpatialArc) Then
         mUsesPostPeakSpatialArc = False
         Exit Function
     End If

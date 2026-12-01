@@ -15,6 +15,7 @@ Implements ICoupledContinuationProgress
 ' ==========================================================================
 Private mLast As Collection, mBeforeReturn As Collection, mLongest As Collection
 Private mLastLambda As Double, mBeforeReturnLambda As Double, mLongestLambda As Double
+Private mLastTrace As CCoupledLoadTrace, mBeforeReturnTrace As CCoupledLoadTrace, mLongestTrace As CCoupledLoadTrace
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 Private Sub ICoupledContinuationProgress_Report(ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, ByVal meta As CResultMeta)
@@ -26,14 +27,18 @@ Private Sub ICoupledContinuationProgress_Report(ByVal fields As Collection, ByVa
         If fields.Count < mLast.Count Then
             Set mBeforeReturn = mLast
             mBeforeReturnLambda = mLastLambda
+            Set mBeforeReturnTrace = mLastTrace
         End If
     End If
     Set mLast = fields
     mLastLambda = factor
+    Set mLastTrace = Nothing
+    If Not trace Is Nothing Then Set mLastTrace = trace.CopyPrefix(fields.Count)
     If mLongest Is Nothing Then Set mLongest = fields
     If fields.Count >= mLongest.Count Then
         Set mLongest = fields
         mLongestLambda = factor
+        Set mLongestTrace = mLastTrace
     End If
 End Sub
 
@@ -50,6 +55,21 @@ Private Function TestExtendsReturned(ByVal branch As Collection) As Boolean
         Next j
     Next i
     TestExtendsReturned = True
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Возвращает параметры того же пути, что TestMaterialPath; доля постоянной нагрузки сохраняется явно.
+Friend Function TestMaterialLoadTrace(ByVal returnedPeak As Boolean) As CCoupledLoadTrace
+    If mLast Is Nothing Then Exit Function
+    If returnedPeak Then
+        If TestExtendsReturned(mBeforeReturn) Then
+            Set TestMaterialLoadTrace = mBeforeReturnTrace
+        ElseIf TestExtendsReturned(mLongest) Then
+            Set TestMaterialLoadTrace = mLongestTrace
+        End If
+    Else
+        Set TestMaterialLoadTrace = mLastTrace
+    End If
 End Function
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
