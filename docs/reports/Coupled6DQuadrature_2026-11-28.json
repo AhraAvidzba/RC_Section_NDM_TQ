@@ -10098,8 +10098,12 @@
         "cold_R04_last_lambda": 1.7938287271355458,
         "cold_R04_material_event": false,
         "cold_R04_stop": "time_limit_after_peak",
+        "cold_R05_accepted": 35,
+        "cold_R05_last_lambda": 1.1295137138103726,
+        "cold_R05_outcome": "Status=NumFail; LimitState=Лимит 240 с на нисходящей ветви: предел деформаций не достигнут.; Method=CoupledContinuation",
         "frozen_H30_native_lambda": 1.5157707595840502,
-        "independent_H29_lambda": 1.528667529732639
+        "independent_H29_lambda": 1.528667529732639,
+        "verified_native_H29_lambda": 1.5286675264220446
       },
       "starting_fields": 17
     },
@@ -10182,6 +10186,7 @@
       "docs/reports/Coupled6DAutonomousAfterColdPeak17_2026-12-01.json": "B7ECFC2B4FF72D785D91A4E1E88C8B2E61BAED2816F4F1FA23EB14723DBD9A95",
       "docs/reports/Coupled6DBaseDirections1946_2026-12-01.json": "F27B95A31113A7E2DAC6E2B68AD3AD4E787445FD7CE276069F3CD588AD6961B2",
       "docs/reports/Coupled6DBaseDirectionsAndPublicationArchives_2026-12-01.json": "542067470E9BE839073740362CDAE7CC75A4A8655E6543A0B4B83BC70821FC24",
+      "docs/reports/Coupled6DCold29TangentSeedTangentPath_2026-12-01.json": "B20D34020FD874167A4186A3FF91B6CDECCEDB2BFE34271E55E74F9110388634",
       "docs/reports/Coupled6DCold29TangentSeed_2026-12-01.json": "5EFE5AB0B58DF7880843D8EA6BF229821308BED25804B16CA1429D023D09D7E6",
       "docs/reports/Coupled6DColdFrozenProjection_2026-12-01.json": "E951421013CFB4199BB0796844EF0C2AEDC89AF7D6B531CA7719C7A08DFB2451",
       "docs/reports/Coupled6DColdPeakBoundary_2026-12-01.json": "E82B79E09235BB5AA77B516A1C7D3AC95A458847584EF704562D982EA8BFB3E1",
@@ -10200,11 +10205,13 @@
       "docs/reports/Coupled6DH28StepResolution_2026-12-01.json": "D4B79EFE76D96000C6C9F010ED6EE2C1050FA7D4EDCB499B81C982073638C2BF",
       "docs/reports/Coupled6DH30NativeArcTrial_2026-12-01.zip": "9FB294391DB2D3E3AFFAAED322A365DF30C60B7E76E4E66E0AE2902BFE88A22A",
       "docs/reports/Coupled6DH30NativeReplay_2026-12-01.json": "0AD803259603304DF371F564D0517150B3957F23CCF51506ABBA8F4B73561876",
+      "docs/reports/Coupled6DH30PredictorsTangentPath_2026-12-01.json": "3EB7459976E4078BEA3F2179280193EE2AAF7A45F3AEF347D8FE24070A0C9195",
       "docs/reports/Coupled6DH30Predictors_2026-12-01.json": "82274D28FE095F64B1CAEABB6054C52750CD20524563BC36EEAC5D62AB58F5A4",
       "docs/reports/Coupled6DH83NativeStrictCorrection_2026-12-01.json": "350D04C146B69F88A16B08F51FC36DE6C04508A7065E18F51A8A6055178BC2B3",
       "docs/reports/Coupled6DNativeMaterialBracket83_2026-12-01.json": "FA89995BB2DAC8C2C7582EA0900C9C16A1D1D2E5F1201DA4AD3547B39D92F8BC",
       "docs/reports/Coupled6DNativeNumberChecks_2026-12-01.json": "008226F6BB9FF3F6E6B95F97BA1929770D30E71F126AF57587F6F932442EAA75",
       "docs/reports/Coupled6DNativeSpatialBoundaryVerified_2026-12-01.json": "006679963CF6BFAD639FA46CB5182CF03549782978339DD66AF36D8F8E370685",
+      "docs/reports/Coupled6DNativeTangentNeighbor_2026-12-01.json": "7354DDD70329E006C6965769BC032CCBFB70F9AEEBBEE41F36DB58A5914BF5A8",
       "docs/reports/Coupled6DNearPureShear_2026-12-01.json": "21535F23E928E15901EA383286A56488425B602C354817F9FB969DCEFCAEB9CA",
       "docs/reports/Coupled6DPeakDispatchMixed100_2026-12-01.json": "DFE89622CBA21EBB227237776756DB85435E7C65895659A5715F0F9CB984C7D2",
       "docs/reports/Coupled6DPeakDispatchSparse_2026-12-01.json": "D2A88DA6BA6D71E9A0C9B1AAC871468676E5BB72F1C7F32E035E07FEA79F4F64",
@@ -41145,7 +41152,7 @@
     "root": "D:/CodexScratch/RC_Section_NDM_TQ/Probe1763ASDCapacityDiagnosticsTimeout_20261130",
     "terminal": true
   },
-  "checkpoint_utc": "2026-12-01T10:05:17.577925+00:00",
+  "checkpoint_utc": "2026-12-01T10:18:20.948013+00:00",
   "clean_kernel_parity_archive": {
     "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/CleanParity/Files.json",
     "manifest_SHA256": "12972EBFAA4315486585D92950F3D160FAD9432AC5E60A18E75B77E744A87D6B",
@@ -75443,7 +75450,7 @@
     "terminal": true
   },
   "next_actions": [
-    "Test the native guided continuation from an unassisted cold first peak through the hoop-strain limit, followed by a full run from zero within the authorized time.",
+    "Use the native cold R05 trace and independently replayed postpeak steps to test accepting a fully equilibrated intermediate projected step at its actual coordinate. Compare wall time and physical results, and verify any material completion in a full cold run.",
     "Continue full material completion, ASD then CDP, arbitrary section/reinforcement, LoadPath and experiments. Verify remaining regressions and accepted source/build/workbook/dump."
   ],
   "next_checks": [

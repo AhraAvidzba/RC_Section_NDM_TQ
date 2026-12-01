@@ -39,7 +39,8 @@ def TestRecord():
         ('pseudo_arc', 'H28PseudoArc'), ('arc_tangent', 'H28ArcMaterialTangent'), ('arc_boundary', 'H28ArcBoundary'),
         ('native_arc', 'H28NativePseudoArc_R01'), ('step_division', 'H28StepResolution'),
         ('projected_native', 'H30NativeReplay'), ('projected_panel','H30Predictors'), ('projected_cold','ColdFrozenProjection'),
-        ('cold29_tangent','Cold29TangentSeed'))}
+        ('cold29_tangent','Cold29TangentSeed'), ('native_neighbor','NativeTangentNeighbor'),
+        ('tangent_path_29','Cold29TangentSeedTangentPath'),('tangent_path_30','H30PredictorsTangentPath'))}
     proof = {key: TestData(path) for key, path in sources.items()}
     archive = EVIDENCE / 'Files.json'
     archive_check = EVIDENCE / 'Verification.json'
@@ -185,6 +186,14 @@ def TestRecord():
         data=proof[key]
         assert data['fields_sha256'].upper()==TestDigest(sources[key].with_suffix('.npz'))
         assert data['predictor_commits']==0 and data['subdivision_commits']==1 and data['subdivision']['positive_local_end']
+    neighbor=proof['native_neighbor']
+    assert neighbor['verified'] and neighbor['history_sha256']==projected_cold['last_history_sha256']
+    assert max(neighbor['normalized_errors_MPa'])<1.e-6 and abs(neighbor['native_lambda']-neighbor['external_lambda'])<1.e-7
+    assert neighbor['archive_sha256']==TestDigest(sources['native_neighbor'].with_suffix('.zip'))
+    assert neighbor['local_trial_commits']==0 and neighbor['cold']['independent_postpeak']
+    assert len(neighbor['cold']['independent_postpeak'])==neighbor['cold']['accepted']-17
+    for key in ('tangent_path_29','tangent_path_30'):
+        assert proof[key]['fields_sha256'].upper()==TestDigest(sources[key].with_suffix('.npz'))
     regression_index = MERGED_EVIDENCE.parent / 'BaseDirections1946/Verification.json'
     assert TestDigest(regression_index) == 'C9F51C7E317CB0F1504217F83E9154B7A522280E2389D56E724869ACFA3120A8'
     closures = {}
@@ -288,7 +297,9 @@ def TestRecord():
                           termination=cold_full['stop'], material_limit_confirmed=cold_full['material_limit_confirmed']),
                       projected_continuation=dict(frozen_H30_native_lambda=projected['native_lambda'],cold_R04_accepted=projected_cold['accepted'],
                           cold_R04_last_lambda=projected_cold['last_lambda'],cold_R04_stop=projected_cold['stop'],cold_R04_material_event=projected_cold['material_event'],
-                          independent_H29_lambda=proof['cold29_tangent']['subdivision']['original_lambda'])),
+                          independent_H29_lambda=proof['cold29_tangent']['subdivision']['original_lambda'],
+                          verified_native_H29_lambda=neighbor['native_lambda'],cold_R05_accepted=neighbor['cold']['accepted'],
+                          cold_R05_last_lambda=neighbor['cold']['last_lambda'],cold_R05_outcome=neighbor['cold']['first_line'])),
                   references={p.relative_to(ROOT).as_posix():TestDigest(p) for p in [*sources.values(),archive,archive_check,merged_archive,merged_check,regression_index,automatic_manifest,native_guided_manifest,cold_full_manifest,native_h30_trial]},
                   closures=closures)
     if official:
@@ -319,7 +330,7 @@ def TestRecord():
                      current_goal_turn_classification='progress', previous_goal_turn_classification='progress',
                      current_goal_turn_evidence='The public workbook reproduced the six-force first peak and 208 result rows. Native VBA obtained strict equilibrium on both sides of the hoop strain limit from its own predictors on one 83-field history. Automatic material completion from zero in VBA is open.',
                      next_actions=([] if rebuilt else ['Verify a native fresh build and its working VBA, settings and layout.']) +
-                                  ['Test the native guided continuation from an unassisted cold first peak through the hoop-strain limit, followed by a full run from zero within the authorized time.',
+                                  ['Use the native cold R05 trace and independently replayed postpeak steps to test accepting a fully equilibrated intermediate projected step at its actual coordinate. Compare wall time and physical results, and verify any material completion in a full cold run.',
                                    'Continue full material completion, ASD then CDP, arbitrary section/reinforcement, LoadPath and experiments. Verify remaining regressions and accepted source/build/workbook/dump.'],
                      production_kernel_live=dict(phase='VERIFIED_WORKING_SOURCE_BOOK_AND_DUMP' if official else 'QX_QY_AND_ALL6_PEAKS_CONFIRMED_IN_ONE_CANDIDATE',
                                                  current_verified_cases_terminal=True, all_workers_terminal=False,

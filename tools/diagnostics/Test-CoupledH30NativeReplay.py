@@ -3,6 +3,7 @@ import hashlib
 import concurrent.futures
 import json
 import os
+import re
 from pathlib import Path
 from runpy import run_path
 import subprocess
@@ -178,11 +179,122 @@ def verify_cold():
     output.write_text(json.dumps(record,indent=2)+'\n',encoding='utf-8')
 
 
+def verify_tangent(lab):
+    """Сверяет нативный шаг от места остановки R04; холодный запуск записывает отдельно, если он завершён."""
+    import numpy as np
+    packet=run_path(str(ROOT/'tmp/material-consistency/TestFixedProjectionVBA.py'))['TestReadPacket']
+    read=lambda p:json.loads(p.read_bytes())
+    case=lab/('H29Corrected' if (lab/'H29Corrected').is_dir() else 'H29')
+    proof=REPORT.with_name('Coupled6DColdFrozenProjection_2026-12-01.json')
+    source=REPORT.with_name('Coupled6DCold29TangentSeed_2026-12-01.json')
+    archive_record=read(proof)
+    certificate=read(source)
+    history=case/'Input/SelectedHistory.bin'
+    assert digest(history)==archive_record['last_history_sha256']
+    book=lab/'docs/regression/Diagnostic.xlsm'
+    assert digest(book)==read(lab/'docs/regression/CodeUpdate.json')['WorkbookSHA256']
+    native=case/'Native'
+    assert read(native/'Probe.txt.ProcessClosure.json')['Passed']
+    info,x,forces,row,weak,seed=packet(native/'Field001.bin',b'NDMGUIDEPOINT001')
+    header,fixed,direction=packet(history,b'NDMMAINHIST00003')[:3]
+    original=certificate['subdivision']['original_lambda']
+    k=next(i for i,t in enumerate(certificate['attempts'],1) if t['history']==29 and t['fraction']==1 and t['admissible'])
+    with np.load(source.with_suffix('.npz')) as fields:
+        assert np.allclose(fields[str(k)+'_field'][:60],x,rtol=0,atol=1.e-6)
+        assert np.max(abs(fields['row']-row))<1.e-12
+    errors=[max(abs(weak[:56])),30000*max(abs(weak[56:60])),30000*abs(row@x-info[1]),
+            max(abs(forces-fixed-info[0]*direction)/(header[3]*np.array([1,header[4],header[4],header[4],1,1])))]
+    assert max(errors)<=1.e-6 and abs(info[0]-original)<1.e-7 and info[4]<=3*min(info[5],info[2]) and info[5]>0
+    assert info[11]==0 and max(info[6:8])<1 and ' tangent' in (native/'Guided.log').read_text('cp1251')
+    output=REPORT.with_name('Coupled6DNativeTangentNeighbor_2026-12-01.json')
+    files=[lab/'docs/regression/CodeUpdate.json',lab/'Preparation.json',*(lab/'src').glob('*.cls'),*(lab/'tests').glob('*.bas'),
+           *(case/'Input').iterdir(),native/'Field001.bin',native/'Guided.log',native/'GuidedSummary.txt',native/'Probe.txt.ProcessClosure.json']
+    if (lab/'H29/Native/GuidedError.txt').exists():
+        files.extend([lab/'H29/Native/GuidedError.txt',lab/'H29/Input/ExactArcTask.bin'])
+    record=dict(verified=True,book_sha256=digest(book),history_length=29,history_sha256=digest(history),local_trial_commits=0,
+                native_lambda=float(info[0]),external_lambda=original,normalized_errors_MPa=list(map(float,errors)),material_compression_use=float(info[6]),
+                steel_use=float(info[7]),probe_seconds=float(info[-1]),probe_wall_seconds=read(lab/(case.name+'-closure.json'))['wall_s'],
+                original_input_error_preserved=case.name=='H29Corrected',split_relative_lambda=certificate['subdivision']['relative_lambda'])
+    if (lab/'Cold-closure.json').exists():
+        cold=read(lab/'NativeEvidence.json')['runs']['Cold']
+        state=cold['longest_accepted']
+        assert cold['pid_closure']['Passed'] and not {'SelectedHistory.bin','ExactArcTask.bin','FirstPeak.flag'}.intersection(cold['explicit_inputs'])
+        messages=(lab/'Cold/Native/MainCapacity.txt').read_text('utf-8-sig').splitlines()
+        record['cold']=dict(accepted=state['count'],last_lambda=state['lambdas'][-1],status=cold['capacity'],timing=cold['timing'],
+                            first_line=messages[0],result_comment=messages[1])
+        record['cold']['independent_postpeak']=verify_accepted_fields(lab/'Cold',state['file'])
+        files.extend([lab/'NativeEvidence.json',lab/'Cold-closure.json',*(lab/'Cold/Input').iterdir()])
+        files.extend(lab/'Cold/Native'/n for n in ('MainCapacity.txt','MainCapacity.bin','MainTiming.bin','Probe.txt.ProcessClosure.json',state['file'],'MainCapacityHistory.bin.Progress.txt'))
+        files.extend(lab/'Cold/Native'/f'MainCapacityHistory.bin.Progress.{i:06}.txt' for i in range(17,state['count']))
+    zipped=output.with_suffix('.zip')
+    with ZipFile(zipped,'w') as archive:
+        for path in sorted(files):
+            archive.writestr(ZipInfo(path.relative_to(lab).as_posix()),path.read_bytes(),compress_type=ZIP_DEFLATED)
+    with ZipFile(zipped) as archive:
+        assert archive.testzip() is None and all(archive.read(p.relative_to(lab).as_posix())==p.read_bytes() for p in files)
+    record['archive_sha256']=digest(zipped)
+    output.write_text(json.dumps(record,indent=2,ensure_ascii=False)+'\n',encoding='utf-8')
+
+
+def verify_accepted_fields(case,filename):
+    """Воспроизводит материал каждого принятого шага и независимо собирает нагрузки на записанных проекциях."""
+    import numpy as np
+    helpers=ROOT/'tmp/material-consistency'
+    packet=run_path(str(helpers/'TestFixedProjectionVBA.py'))['TestReadPacket']
+    native=case/'Native'
+    with ZipFile(ROOT/'docs/reports/evidence/Coupled6DQuadrature_2026-11-28/NativeGuidedColdR02/Proof.zip') as archive:
+        assert archive.read('Cold/Native/MainCapacity.Operators.csv')==(native/'MainCapacity.Operators.csv').read_bytes()
+    history=packet(native/filename,b'NDMMAINHIST00003')
+    load=history[2]
+    points=[(fac[-1],x) for fac,x in zip(history[4::2],history[5::2],strict=True)]
+    ctx=run_path(str(helpers/'Frozen-TestASDVariablePointContext.py'))['TestVariablePointContext'](case,289,native/'MainCapacity.Operators.csv')
+    ctx.TestForcePointCount=289
+    ctx.ops.logFile(os.devnull,'-noEcho')
+    bench=run_path(str(HERE/'Test-CoupledDenseASDSpeed.py'))
+    dense_ops,_=bench['archive']()
+    model=run_path(str(HERE/'Test-CoupledDenseASDMeasures.py'))['DenseASDMeasures'](dense_ops,
+        json.loads((case/'Input/MaterialContract.json').read_bytes()),json.loads((bench['lab']/'Adjusted.json').read_bytes()))
+    weights=np.sqrt(ctx.weights[:,None]/(3*ctx.weights.sum())*[1,1,1,.5,.5,.5])
+    weighted=(ctx.op[:,:,:,:56]*weights[None,:,:,None]).reshape(-1,56)
+    metric=weighted.T@weighted
+    grades=ctx.test_steel_contract['grades']
+    limits=[np.where(ctx.long,grades['A400'][side+'_limit'],grades['A240'][side+'_limit']) for side in ('tension','compression')]
+    result=[]
+    try:
+        for i,(factor,x) in enumerate(points):
+            trial=model.evaluate(x)
+            if i>=17:
+                # В журнале контроллера хранится цель конкретной удачной пробы при этой длине истории.
+                log=(native/f'MainCapacityHistory.bin.Progress.{i:06}.txt').read_text('utf-8-sig')
+                matches=re.findall(r'Число принятых полей (\d+); проба (\d+); шаг ([\d.E+\-]+); lambda ([\d.E+\-]+)',log)
+                step,probe=next((float(step),int(probe)) for h,probe,step,lam in matches if int(h)==i and abs(float(lam)-factor)<1.e-10)
+                a,b=points[i-2][1],points[i-1][1]
+                last=(b-a)[:56]
+                row=np.r_[metric@last/np.sqrt(last@metric@last),np.zeros(4)]
+                target=float(row@b+step)
+                res,err,forces,_=ctx.EvaluateTest(x,factor,history[1],load,row,target,0.)
+                steel=np.einsum('spcd,d,pc->sp',ctx.op[:,289:],x,ctx.axis[289:])
+                us=float(np.max(abs(steel)/np.where(steel>=0,*limits)))
+                uc=float(trial[-1][:,1].max()/.0035)
+                rms=float(np.sqrt((x-b)[:56]@metric@(x-b)[:56]))
+                assert max(abs(res))<1.e-6 and max(err)<1.e-6 and max(us,uc)<=1
+                assert 0<row@(x-b) and rms<=3*min(row@(x-b),step)
+                result.append(dict(state=i+1,probe=probe,load_factor=factor,actual_forces=forces.tolist(),errors_MPa=err.tolist(),steel_use=us,concrete_use=uc,step=step))
+            model.commit(trial)
+            ctx.ResponseTest(x,True)
+    finally:
+        ctx.CloseTest()
+    return result
+
+
 if __name__=='__main__':
     if sys.argv[1:2]==['--block']:
         direct_block(Path(sys.argv[2]),int(sys.argv[3]))
     elif sys.argv[1:]==['--cold']:
         verify_cold()
+    elif sys.argv[1:]==['--tangent']:
+        sys.path[:0]=[str(SCRATCH/p) for p in ('CoupledEvidencePython','OpenSeesCoupled/Lib/site-packages')]
+        verify_tangent(SCRATCH/'NativeGuidedFull1946_20261201_R05')
     elif len(sys.argv)>1:
         try:
             verify()

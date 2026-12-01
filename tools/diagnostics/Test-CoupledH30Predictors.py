@@ -20,7 +20,7 @@ HELPERS = ROOT / 'tmp/material-consistency'
 REPORT = ROOT / 'docs/reports/Coupled6DH30Predictors_2026-12-01.json'
 
 
-def study(started, cold_tail=False):
+def study(started, cold_tail=False, tangent_path=False):
     """Проверяет прогнозы на одной принятой истории с неизменными геометрией, проекцией и диаграммами."""
     import numpy as np
     from scipy.optimize import root
@@ -29,6 +29,8 @@ def study(started, cold_tail=False):
     read = lambda path: json.loads(path.read_bytes())
     case = SCRATCH/'NativeGuidedFull1946_20261201_R04/Cold' if cold_tail else CASE
     out = REPORT.with_name('Coupled6DCold29TangentSeed_2026-12-01.json') if cold_tail else REPORT
+    if tangent_path:
+        out=out.with_name(out.stem.replace('_2026','TangentPath_2026')+out.suffix)
     inp = case / 'Input'
     proof = REPORT.with_name('Coupled6DColdFrozenProjection_2026-12-01.zip' if cold_tail else 'Coupled6DH30NativeArcTrial_2026-12-01.zip')
     with ZipFile(proof) as archive:
@@ -141,36 +143,61 @@ def study(started, cold_tail=False):
         fields.update({index+'_'+k:v.copy() for k,v in dict(field=x,seed=seed,forces=forces,residual=res).items()})
         attempts.append(rec)
         return rec
+    def tangent_from(fraction):
+        x0=strict_roots[fraction]
+        ctx.EvaluateTest(x0[:60],x0[-1],base,load,row,origin+fraction*step,0.)
+        jac=np.zeros((61,61))
+        jac[:60,:60]=tangent(ctx,x0[:60])
+        jac[:60,-1]=column
+        jac[-1,:56]=30000*row[:56]
+        rhs=np.zeros(61)
+        rhs[-1]=30000*step
+        return scales*np.linalg.solve(jac*scales,rhs)
+
     status = 'completed'
     try:
         sizes=(1.,.0625,.03125,.015625,.0078125,.00390625,.001953125) if cold_tail else (1.,.5,.25,.125,.0625,.03125,.015625,1.35,1.75,2.,.75)
+        if tangent_path:
+            sizes=(1.,.0625,.03125,.015625,.0078125,.00390625,.001953125)
         for fraction in sizes:
             h = fraction*step
-            correct(fraction,c+h*velocity,'secant')
-            if fraction not in solved:
+            if not tangent_path or fraction==1.:
+                correct(fraction,c+h*velocity,'secant')
+            if fraction not in solved and (not tangent_path or fraction!=1.):
                 correct(fraction,c+h*velocity+h*(h+h1)*curvature,'quadratic')
-        if cold_tail and strict_roots and 1. not in solved:
+            if tangent_path and fraction in strict_roots:
+                break
+        if tangent_path and strict_roots and 1. not in solved:
+            f=max(strict_roots)
+            increment=f
+            for _ in range(32):
+                to=min(1.,f+increment)
+                guess=strict_roots[f]+(to-f)*tangent_from(f)
+                trial=correct(to,guess,'tangent_continuation')
+                if trial['strict'] and trial['lambda_value']>0:
+                    f=to
+                    if to==1.:
+                        break
+                    increment*=1.6
+                else:
+                    increment*=.5
+                    if increment<1/2048:
+                        break
+        if cold_tail and not tangent_path and strict_roots and 1. not in solved:
             # Вторая точка следует касательной физических уравнений в уже решённой пробе этой же истории.
             f = max(k for k in strict_roots if k<1.)
             x0 = strict_roots[f]
-            ctx.EvaluateTest(x0[:60],x0[-1],base,load,row,origin+f*step,0.)
-            jac=np.zeros((61,61))
-            jac[:60,:60]=tangent(ctx,x0[:60])
-            jac[:60,-1]=column
-            jac[-1,:56]=30000*row[:56]
-            rhs=np.zeros(61)
-            rhs[-1]=30000*step
-            slope=scales*np.linalg.solve(jac*scales,rhs)
+            slope=tangent_from(f)
             for increment in (f,.5*f,.25*f,.125*f):
                 if correct(f+increment,x0+increment*slope,'tangent_from_strict_root')['strict']:
                     break
         # Успешный соседний корень задаёт направление прогноза без коммита промежуточного поля.
-        if solved and 1. not in solved:
+        if not tangent_path and solved and 1. not in solved:
             f = min(solved,key=lambda value:abs(1-value))
             correct(1.,c+(solved[f]-c)/f,'through_root_'+str(f))
         # Корни вне конуса сохраняются только как пробные прогнозы на той же истории.
         pair = sorted(f for f in strict_roots if f<1.)[-2:]
-        if len(pair)==2 and 1. not in solved:
+        if not tangent_path and len(pair)==2 and 1. not in solved:
             left,right = pair
             increment = right-left
             for _ in range(32):
@@ -219,13 +246,15 @@ def study(started, cold_tail=False):
 
 if __name__ == '__main__':
     if sys.argv[1:2]==['--worker']:
-        study(float(sys.argv[2]),'--cold-next' in sys.argv)
+        study(float(sys.argv[2]),'--cold-next' in sys.argv,'--tangent-path' in sys.argv)
     else:
         common = run_path(str(HERE/'Test-CoupledSpatialContinuation.py'))
         assert common['has_reserve'](common['memory']())
         env = dict(os.environ,PYTHONPATH=os.pathsep.join(str(SCRATCH/p) for p in ('CoupledEvidencePython','OpenSeesCoupled/Lib/site-packages')),
                    OPENBLAS_NUM_THREADS='1',OMP_NUM_THREADS='1',PYTHONDONTWRITEBYTECODE='1')
         name='Coupled6DCold29TangentSeed_2026-12-01' if '--cold-next' in sys.argv else REPORT.stem
+        if '--tangent-path' in sys.argv:
+            name=name.replace('_2026','TangentPath_2026')
         with REPORT.with_name(name+'.error.log').open('wb') as err:
             subprocess.run([sys.executable,'-B',__file__,'--worker',str(time.monotonic()),*sys.argv[1:]],env=env,stdout=subprocess.DEVNULL,stderr=err,
                            timeout=119,check=True)
