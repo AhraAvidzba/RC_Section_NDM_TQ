@@ -1,0 +1,143 @@
+{
+  "equal_inputs": {
+    "BoundaryPointTarget.bin": "4EA17A26EC94ACAADF3D92F4B12493432DD3ABF35680341A90BCB933A458C7FC",
+    "CapacityLoad.bin": "B6B314AF86F4D9FA127718D6A830EB6FED55BCA90781EBE8E5F9144672AAC36D",
+    "CapacityRelativeTolerance.bin": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+    "CapacitySettings.bin": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+    "CaptureArcProbe.flag": "85A39AB345D672FF8CA9B9C6876F3ADCACF45EE7C1E2DBD2408FD338BD55E07E",
+    "CaptureDetails.flag": "D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF",
+    "CapturePeakProbe.flag": "85A39AB345D672FF8CA9B9C6876F3ADCACF45EE7C1E2DBD2408FD338BD55E07E",
+    "CaptureProgress.flag": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+    "DiagnosticQuadrature.bin": "62DB235A66EE4B7E539A316DC49E1F7D668FF00400DCFD3D91631DE482C38AC1",
+    "HoopDimensions.bin": "B81263028F01A9561F83D9BFB70D700F4ED81E1D26E1E6BA4E625D5CE1E7B6C0",
+    "LimitStopPolicy.bin": "5E795FBA63A2997272209DB8995AE9BCB6AB6EC8EA872ACE31DE6E43D88AA6D3",
+    "MaterialContract.json": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+    "PhysicalLimits.bin": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+    "SteelContract.json": "87F37C3031DBA9B9826FAEEB13C97571B1293F8C4A3BC1BE37F322AB35410EF9"
+  },
+  "cold_before": 32,
+  "cold_after": 41,
+  "last_native_lambda": 4.258388444143405,
+  "references": {
+    "Reference": {
+      "start": 32,
+      "accepted": 13,
+      "termination": "unresolved",
+      "last": {
+        "lambda_value": 3.6799117378498485,
+        "concrete_use": 0.5970071292183646,
+        "longitudinal_use": 0.09724676464557001,
+        "hoop_use": 0.05654448697694624,
+        "equilibrium_MPa": [
+          2.377209540327385e-12,
+          1.2197274440461925e-15,
+          1.6375755270322172e-13
+        ],
+        "control_MPa": 0.0,
+        "endpoint": false,
+        "local": true,
+        "calls": 134,
+        "advance": 5.8112669051595025e-06,
+        "distance": 5.838976682187581e-06,
+        "accepted": true,
+        "native_Xc": 0.0020895249522642186,
+        "critical_concrete_xy_mm": [
+          -150.0,
+          250.0
+        ],
+        "station": 1,
+        "forces_N_Nmm": [
+          -1839955.8689249386,
+          -183995586.89249578,
+          55198676.067748636,
+          18399558.689248197,
+          367991.1737849741,
+          -294392.9390279633
+        ]
+      },
+      "maximum_accepted_lambda": 3.694817745323359
+    },
+    "ReferenceRecovered": {
+      "start": 41,
+      "accepted": 2,
+      "termination": "unresolved",
+      "last": {
+        "lambda_value": 4.338365788525925,
+        "concrete_use": 0.933075380425336,
+        "longitudinal_use": 0.15754867448016616,
+        "hoop_use": 0.153159312051331,
+        "equilibrium_MPa": [
+          3.4416913763379853e-13,
+          9.75781955236954e-15,
+          2.017865578333538e-14
+        ],
+        "control_MPa": -5.204170427930421e-14,
+        "endpoint": false,
+        "local": true,
+        "calls": 204,
+        "advance": 0.0002889881974805184,
+        "distance": 0.000294579738793241,
+        "accepted": true,
+        "native_Xc": 0.0032657638314872233,
+        "critical_concrete_xy_mm": [
+          -150.0,
+          250.0
+        ],
+        "station": 1,
+        "forces_N_Nmm": [
+          -2169182.894262961,
+          -216918289.42629644,
+          65075486.82788877,
+          21691828.942629732,
+          433836.5788525924,
+          -347069.263082077
+        ]
+      },
+      "maximum_accepted_lambda": 4.338365788525925
+    },
+    "ReferenceConcrete": {
+      "start": 41,
+      "accepted": 3,
+      "termination": "unresolved",
+      "last": {
+        "lambda_value": 4.325608266325317,
+        "concrete_use": 0.9299801439929141,
+        "longitudinal_use": 0.15629347644981603,
+        "hoop_use": 0.15058655905042645,
+        "equilibrium_MPa": [
+          3.5733165558438085e-11,
+          1.6263032587282567e-15,
+          3.1168262163798034e-12
+        ],
+        "control_MPa": 3.903127820947816e-13,
+        "endpoint": false,
+        "local": true,
+        "calls": 135,
+        "advance": 1.3570666943969968e-05,
+        "distance": 1.3615379514364612e-05,
+        "accepted": true,
+        "native_Xc": 0.0032549305039741455,
+        "critical_concrete_xy_mm": [
+          -150.0,
+          250.0
+        ],
+        "station": 1,
+        "forces_N_Nmm": [
+          -2162804.133163126,
+          -216280413.31634182,
+          64884123.99493911,
+          21628041.33162511,
+          432560.82663251116,
+          -346048.66130602744
+        ]
+      },
+      "maximum_accepted_lambda": 4.325608266325317
+    }
+  },
+  "ready_workbook": "D:\\CodexScratch\\RC_Section_NDM_TQ\\UserFullMaterial1948_NMTQ_20261201MaterialComment\\Ready\\RC_Section_NDM_ConcreteLimit_Q50_Demo.xlsm",
+  "ready_sha256": "8A493646EACBEDD32CC9C37627A8C70E5C423810243D619518765660D59F6AD3",
+  "button_seconds": 57.6564577,
+  "reopened_capacity": 5.251385623977115,
+  "reopened_comment": "Сочетание 1: Предел деформации бетона при сжатии. Исходная строка сочетания: Config!H71:Q71.",
+  "archive_sha256": "ED0F6BBB401A83BD4FB77C5D63D5A131AF8974916E774F3017ADFE986549C158"
+}

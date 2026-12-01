@@ -10538,6 +10538,149 @@
             "previous_trial": 23,
             "strain_use": 0.9963234833612161
           },
+          "later_rise_check": {
+            "archive_sha256": "ED0F6BBB401A83BD4FB77C5D63D5A131AF8974916E774F3017ADFE986549C158",
+            "button_seconds": 57.6564577,
+            "cold_after": 41,
+            "cold_before": 32,
+            "equal_inputs": {
+              "BoundaryPointTarget.bin": "4EA17A26EC94ACAADF3D92F4B12493432DD3ABF35680341A90BCB933A458C7FC",
+              "CapacityLoad.bin": "B6B314AF86F4D9FA127718D6A830EB6FED55BCA90781EBE8E5F9144672AAC36D",
+              "CapacityRelativeTolerance.bin": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+              "CapacitySettings.bin": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+              "CaptureArcProbe.flag": "85A39AB345D672FF8CA9B9C6876F3ADCACF45EE7C1E2DBD2408FD338BD55E07E",
+              "CaptureDetails.flag": "D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF",
+              "CapturePeakProbe.flag": "85A39AB345D672FF8CA9B9C6876F3ADCACF45EE7C1E2DBD2408FD338BD55E07E",
+              "CaptureProgress.flag": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+              "DiagnosticQuadrature.bin": "62DB235A66EE4B7E539A316DC49E1F7D668FF00400DCFD3D91631DE482C38AC1",
+              "HoopDimensions.bin": "B81263028F01A9561F83D9BFB70D700F4ED81E1D26E1E6BA4E625D5CE1E7B6C0",
+              "LimitStopPolicy.bin": "5E795FBA63A2997272209DB8995AE9BCB6AB6EC8EA872ACE31DE6E43D88AA6D3",
+              "MaterialContract.json": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+              "PhysicalLimits.bin": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+              "SteelContract.json": "87F37C3031DBA9B9826FAEEB13C97571B1293F8C4A3BC1BE37F322AB35410EF9"
+            },
+            "last_native_lambda": 4.258388444143405,
+            "ready_sha256": "8A493646EACBEDD32CC9C37627A8C70E5C423810243D619518765660D59F6AD3",
+            "ready_workbook": "D:\\CodexScratch\\RC_Section_NDM_TQ\\UserFullMaterial1948_NMTQ_20261201MaterialComment\\Ready\\RC_Section_NDM_ConcreteLimit_Q50_Demo.xlsm",
+            "references": {
+              "Reference": {
+                "accepted": 13,
+                "last": {
+                  "accepted": true,
+                  "advance": 5.8112669051595025e-06,
+                  "calls": 134,
+                  "concrete_use": 0.5970071292183646,
+                  "control_MPa": 0.0,
+                  "critical_concrete_xy_mm": [
+                    -150.0,
+                    250.0
+                  ],
+                  "distance": 5.838976682187581e-06,
+                  "endpoint": false,
+                  "equilibrium_MPa": [
+                    2.377209540327385e-12,
+                    1.2197274440461925e-15,
+                    1.6375755270322172e-13
+                  ],
+                  "forces_N_Nmm": [
+                    -1839955.8689249386,
+                    -183995586.89249578,
+                    55198676.067748636,
+                    18399558.689248197,
+                    367991.1737849741,
+                    -294392.9390279633
+                  ],
+                  "hoop_use": 0.05654448697694624,
+                  "lambda_value": 3.6799117378498485,
+                  "local": true,
+                  "longitudinal_use": 0.09724676464557001,
+                  "native_Xc": 0.0020895249522642186,
+                  "station": 1
+                },
+                "maximum_accepted_lambda": 3.694817745323359,
+                "start": 32,
+                "termination": "unresolved"
+              },
+              "ReferenceConcrete": {
+                "accepted": 3,
+                "last": {
+                  "accepted": true,
+                  "advance": 1.3570666943969968e-05,
+                  "calls": 135,
+                  "concrete_use": 0.9299801439929141,
+                  "control_MPa": 3.903127820947816e-13,
+                  "critical_concrete_xy_mm": [
+                    -150.0,
+                    250.0
+                  ],
+                  "distance": 1.3615379514364612e-05,
+                  "endpoint": false,
+                  "equilibrium_MPa": [
+                    3.5733165558438085e-11,
+                    1.6263032587282567e-15,
+                    3.1168262163798034e-12
+                  ],
+                  "forces_N_Nmm": [
+                    -2162804.133163126,
+                    -216280413.31634182,
+                    64884123.99493911,
+                    21628041.33162511,
+                    432560.82663251116,
+                    -346048.66130602744
+                  ],
+                  "hoop_use": 0.15058655905042645,
+                  "lambda_value": 4.325608266325317,
+                  "local": true,
+                  "longitudinal_use": 0.15629347644981603,
+                  "native_Xc": 0.0032549305039741455,
+                  "station": 1
+                },
+                "maximum_accepted_lambda": 4.325608266325317,
+                "start": 41,
+                "termination": "unresolved"
+              },
+              "ReferenceRecovered": {
+                "accepted": 2,
+                "last": {
+                  "accepted": true,
+                  "advance": 0.0002889881974805184,
+                  "calls": 204,
+                  "concrete_use": 0.933075380425336,
+                  "control_MPa": -5.204170427930421e-14,
+                  "critical_concrete_xy_mm": [
+                    -150.0,
+                    250.0
+                  ],
+                  "distance": 0.000294579738793241,
+                  "endpoint": false,
+                  "equilibrium_MPa": [
+                    3.4416913763379853e-13,
+                    9.75781955236954e-15,
+                    2.017865578333538e-14
+                  ],
+                  "forces_N_Nmm": [
+                    -2169182.894262961,
+                    -216918289.42629644,
+                    65075486.82788877,
+                    21691828.942629732,
+                    433836.5788525924,
+                    -347069.263082077
+                  ],
+                  "hoop_use": 0.153159312051331,
+                  "lambda_value": 4.338365788525925,
+                  "local": true,
+                  "longitudinal_use": 0.15754867448016616,
+                  "native_Xc": 0.0032657638314872233,
+                  "station": 1
+                },
+                "maximum_accepted_lambda": 4.338365788525925,
+                "start": 41,
+                "termination": "unresolved"
+              }
+            },
+            "reopened_capacity": 5.251385623977115,
+            "reopened_comment": "Сочетание 1: Предел деформации бетона при сжатии. Исходная строка сочетания: Config!H71:Q71."
+          },
           "matched_cold_continuation": [
             {
               "absolute_lambda_difference": 5.340441422418962e-09,
@@ -10588,6 +10731,27 @@
               "state": 60
             }
           ],
+          "matched_shear_concrete": {
+            "calls": 143,
+            "hoop_use": 0.03868463468819737,
+            "lambda_value": 5.262418831892131,
+            "longitudinal_use": 0.17168371238190822,
+            "native_opensees_Xc": 0.0034999999999882235,
+            "normalized_errors_MPa": [
+              1.7628355372667492e-12,
+              8.131516293641283e-16,
+              1.2417634328206388e-14
+            ],
+            "relative_lambda_difference": 0.002101008896247869,
+            "six_forces_N_Nmm": [
+              -2631209.415946064,
+              -263120941.59460664,
+              78936282.47838189,
+              26312094.159460634,
+              263120.9415946065,
+              -210496.75327568507
+            ]
+          },
           "native_material_proximity_after_hybrid_history": {
             "endpoints": {
               "Proximity": {
@@ -10621,12 +10785,12 @@
           "stronger_hoop_original_load_unconfirmed": {
             "Mx_ultimate": 0.0,
             "coupled_limit_lambda": 0.0,
-            "elapsed": 241.32421875,
+            "elapsed": 241.16796875,
             "has_lower_bound": 1.0,
             "has_steel_limit": 0.0,
             "has_ultimate": 0.0,
             "lambda_capacity": 0.0,
-            "lower_bound": 3.5827710195697797,
+            "lower_bound": 4.258388444143405,
             "peak_accuracy": 0.0,
             "peak_lambda": 0.0
           },
@@ -10848,9 +11012,15 @@
       "docs/reports/Coupled6DH30PredictorsTangentPath_2026-12-01.json": "3EB7459976E4078BEA3F2179280193EE2AAF7A45F3AEF347D8FE24070A0C9195",
       "docs/reports/Coupled6DH30Predictors_2026-12-01.json": "82274D28FE095F64B1CAEABB6054C52750CD20524563BC36EEAC5D62AB58F5A4",
       "docs/reports/Coupled6DH83NativeStrictCorrection_2026-12-01.json": "350D04C146B69F88A16B08F51FC36DE6C04508A7065E18F51A8A6055178BC2B3",
+      "docs/reports/Coupled6DHoopMaterialD12S50_2026-12-01.json": "6D23395F88C9AE9EC76A02832CCD44921C7B247BAA3E5A181B96017C9049D48E",
+      "docs/reports/Coupled6DHoopMaterialD8S150Q0.1_2026-12-01.json": "F77D304925EA8FD162D80979F0484DD5BF7AAF73DB97CB919FB66C1428D5AC69",
+      "docs/reports/Coupled6DHoopMaterialD8S150Q0.5_2026-12-01.json": "25B70549477753198B26191C8FFB6BC5E2E7AE0C7592D81B18C584BE89C11AB4",
       "docs/reports/Coupled6DHoopMaterialD8S37.5Q0.1_2026-12-01.json": "4B9D9AA5810D6533AD2156D8429E297772121051B67B16EB976AC56F0611B03E",
+      "docs/reports/Coupled6DHoopMaterialD8S37.5Q0.5_2026-12-01.json": "3237EAA90A480409CCF4EC55D3B643126A5EC266E22AE96AFD63E0D36DAE93C7",
       "docs/reports/Coupled6DHoopMaterialD8S37.5_2026-12-01.json": "5B90ACCFBC16C60A953AF3893CBA1FFEF288BB121CC0B194FD738B6BFE5E3022",
       "docs/reports/Coupled6DHoopMaterialWorkbooks_2026-12-01.json": "1FAEF53CB8C03152C82B98F4945A8D801F5D26A5442706D59EC2F67496D5B469",
+      "docs/reports/Coupled6DHoopRecoveryControl_2026-12-01.json": "FF5E63F93693E2C98B38BB42665DE0E9D11E38D2B390CBA2F9BD2510A6F33920",
+      "docs/reports/Coupled6DHoopRecoveryD8S37.5_2026-12-01.json": "A8186121CA8645FFFC495946197948B0E3573C25BA533E465406E0020C465B1F",
       "docs/reports/Coupled6DNativeMaterialBracket83_2026-12-01.json": "FA89995BB2DAC8C2C7582EA0900C9C16A1D1D2E5F1201DA4AD3547B39D92F8BC",
       "docs/reports/Coupled6DNativeModeStep_2026-12-01.json": "5712A30A2DE5AF003A4132BE1771113203AC8B085D316C1F9183C796B5BDE27F",
       "docs/reports/Coupled6DNativeNumberChecks_2026-12-01.json": "008226F6BB9FF3F6E6B95F97BA1929770D30E71F126AF57587F6F932442EAA75",
@@ -41800,7 +41970,7 @@
     "root": "D:/CodexScratch/RC_Section_NDM_TQ/Probe1763ASDCapacityDiagnosticsTimeout_20261130",
     "terminal": true
   },
-  "checkpoint_utc": "2026-12-01T14:03:52.495933+00:00",
+  "checkpoint_utc": "2026-12-01T14:29:35.152603+00:00",
   "clean_kernel_parity_archive": {
     "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/CleanParity/Files.json",
     "manifest_SHA256": "12972EBFAA4315486585D92950F3D160FAD9432AC5E60A18E75B77E744A87D6B",
@@ -42735,7 +42905,7 @@
     "terminal_at_snapshot": true
   },
   "current_goal_turn_classification": "progress",
-  "current_goal_turn_evidence": "The ordinary all-six workbook returned the earlier peak 3.51258 and reached hoop strain 0.01998. With the stronger hoop and reduced shear the workbook returned a concrete compression limit at 5.36230. Independent exact material control gave 5.36902. Full searches with stronger hoops at the original shear remain unconfirmed.",
+  "current_goal_turn_evidence": "With the stronger hoop and design Qx/Qy of +50/-40 kN the ordinary workbook gave concrete compression at 5.25139 in 57.66 s. Independent continuation to the exact compression limit gave 5.26242. At +100/-80 kN the revised test workbook advanced from 3.58277 to 4.25839 in the original 240 s, and the independent continuation reached 4.33837. Full-shear material capacity is still unconfirmed.",
   "deferred_local_peak": {
     "Mx_capacity_change_percent": 0.026043497205363586,
     "Mx_diagnostic_time_reduction_percent": 40.0066035659256,
@@ -76098,7 +76268,7 @@
     "terminal": true
   },
   "next_actions": [
-    "Resolve the later rise above the first verified peak for the 8 mm hoop at 37.5 mm spacing and original shear. Preserve the verified compression and hoop limits, validate other sections and perform the complete source/build/dump transfer before promoting the new full-search algorithm.",
+    "Complete material-controlled continuation beyond the verified recovery to 4.25839 for the 8 mm hoop at 37.5 mm spacing and original shear. Preserve the verified compression and hoop limits, validate other sections and perform the complete source/build/dump transfer before promoting the new full-search algorithm.",
     "Continue full material completion, ASD then CDP, arbitrary section/reinforcement, LoadPath and experiments. Verify remaining regressions and accepted source/build/workbook/dump."
   ],
   "next_checks": [

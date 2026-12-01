@@ -55,7 +55,10 @@ def TestRecord():
         ('warm_complete','CompleteNativeTail52'),('early_midpoint','ColdEarlyMidpoint'),('cold_hoop','ColdEarlySteelPacing'),
         ('sparse_derivative','ColdSparseSpectralTangent'),('early_steel_only','Cold24SteelStepReducedPath03InterpolatedProximityEarly'),
         ('material_demo','FullMaterialDemo'),('hoop_books','HoopMaterialWorkbooks'),('strong_shear','HoopMaterialD8S37.5'),
-        ('concrete_first','HoopMaterialD8S37.5Q0.1'),('concrete_cad','ConcreteFirstCAD'))}
+        ('concrete_first','HoopMaterialD8S37.5Q0.1'),('concrete_cad','ConcreteFirstCAD'),
+        ('light_low','HoopMaterialD8S150Q0.1'),('light_mid','HoopMaterialD8S150Q0.5'),
+        ('strong_mid','HoopMaterialD8S37.5Q0.5'),('heavy_full','HoopMaterialD12S50'),
+        ('recovered_full','HoopRecoveryD8S37.5'),('recovery_controls','HoopRecoveryControl'))}
     proof = {key: TestData(path) for key, path in sources.items()}
     archive = EVIDENCE / 'Files.json'
     archive_check = EVIDENCE / 'Verification.json'
@@ -315,7 +318,8 @@ def TestRecord():
                             cold_full_seconds=[r['timing']['SolveCapacity_s'] for r in (repeated,full)],
                             cold_full_controls=full['control_cases'])
     assert TestDigest(sources['material_demo'].with_suffix('.zip'))==proof['material_demo']['evidence_sha256']
-    for key in ('hoop_books','strong_shear','concrete_first','concrete_cad'):
+    for key in ('hoop_books','strong_shear','concrete_first','concrete_cad','light_low','light_mid',
+                'strong_mid','heavy_full','recovered_full','recovery_controls'):
         assert TestDigest(sources[key].with_suffix('.zip'))==proof[key]['archive_sha256']
     concrete=proof['concrete_first']['states'][-1]['exact_material_control']
     normal=proof['hoop_books']['cases']['Hoop8Step37p5Q0p1Corrected']
@@ -324,9 +328,20 @@ def TestRecord():
     assert all(d['reopened_solids']==104 and d['max_height_error_mm']<1.e-5 for d in proof['concrete_cad']['drawings'])
     assert abs(concrete['relative_lambda_difference'])<.002 and max(concrete['normalized_errors_MPa'])<1.e-6
     assert not proof['strong_shear']['capacity']['has_ultimate']
+    matched=proof['strong_mid']['states'][-1]
+    recovery=proof['recovery_controls']
+    assert proof['strong_mid']['source_forces_N_Nmm']==proof['light_mid']['source_forces_N_Nmm']
+    assert proof['concrete_first']['source_forces_N_Nmm']==proof['light_low']['source_forces_N_Nmm']
+    assert .99<=matched['concrete_use']<=1 and max(matched['longitudinal_use'],matched['hoop_use'])<1
+    assert abs(matched['exact_material_control']['relative_lambda_difference'])<.01
+    assert max(matched['exact_material_control']['normalized_errors_MPa'])<1.e-6
+    assert TestDigest(Path(recovery['ready_workbook']))==recovery['ready_sha256']
+    assert not proof['recovered_full']['capacity']['has_ultimate']
+    assert recovery['cold_after']>recovery['cold_before'] and recovery['last_native_lambda']>4
     steel_comparison.update(cold_full_ordinary_workbook=proof['material_demo']['button_seconds'],
                             concrete_governed=normal,concrete_limit_independent=concrete,
-                            stronger_hoop_original_load_unconfirmed=proof['strong_shear']['capacity'])
+                            stronger_hoop_original_load_unconfirmed=proof['recovered_full']['capacity'],
+                            matched_shear_concrete=matched['exact_material_control'],later_rise_check=recovery)
     for key in ('tangent_path_29','tangent_path_30'):
         assert proof[key]['fields_sha256'].upper()==TestDigest(sources[key].with_suffix('.npz'))
     regression_index = MERGED_EVIDENCE.parent / 'BaseDirections1946/Verification.json'
@@ -470,9 +485,9 @@ def TestRecord():
         state.update(checkpoint_utc=stamp, NMTQ_cold_first_peak_Dec01=record, active_jobs=active,
                      goal_status='active', host_goal_status_last_observed='active', whole_goal_completed=False,
                      current_goal_turn_classification='progress', previous_goal_turn_classification='progress',
-                     current_goal_turn_evidence='The ordinary all-six workbook returned the earlier peak 3.51258 and reached hoop strain 0.01998. With the stronger hoop and reduced shear the workbook returned a concrete compression limit at 5.36230. Independent exact material control gave 5.36902. Full searches with stronger hoops at the original shear remain unconfirmed.',
+                     current_goal_turn_evidence='With the stronger hoop and design Qx/Qy of +50/-40 kN the ordinary workbook gave concrete compression at 5.25139 in 57.66 s. Independent continuation to the exact compression limit gave 5.26242. At +100/-80 kN the revised test workbook advanced from 3.58277 to 4.25839 in the original 240 s, and the independent continuation reached 4.33837. Full-shear material capacity is still unconfirmed.',
                      next_actions=([] if rebuilt else ['Verify a native fresh build and its working VBA, settings and layout.']) +
-                                  ['Resolve the later rise above the first verified peak for the 8 mm hoop at 37.5 mm spacing and original shear. Preserve the verified compression and hoop limits, validate other sections and perform the complete source/build/dump transfer before promoting the new full-search algorithm.',
+                                  ['Complete material-controlled continuation beyond the verified recovery to 4.25839 for the 8 mm hoop at 37.5 mm spacing and original shear. Preserve the verified compression and hoop limits, validate other sections and perform the complete source/build/dump transfer before promoting the new full-search algorithm.',
                                    'Continue full material completion, ASD then CDP, arbitrary section/reinforcement, LoadPath and experiments. Verify remaining regressions and accepted source/build/workbook/dump.'],
                      production_kernel_live=dict(phase='VERIFIED_WORKING_SOURCE_BOOK_AND_DUMP' if official else 'QX_QY_AND_ALL6_PEAKS_CONFIRMED_IN_ONE_CANDIDATE',
                                                  current_verified_cases_terminal=True, all_workers_terminal=False,
