@@ -79,12 +79,14 @@ def measures(ctx, x, limits):
                 bar_tension=max(0.,axial.max())/ten,hoop=np.max(abs(eps[:,~ctx.long]))/.02)
 
 
-def verify(group,selected):
-    reference = REPORTS/'Coupled6DConcreteRefinedN_2026-12-01.zip'
-    assert hashlib.sha256(reference.read_bytes()).hexdigest().upper()==json.loads(reference.with_suffix('.json').read_bytes())['archive_sha256']
-    config = json.loads((ROOT/'tests/fixtures/ConcreteCapacityPaths.json').read_bytes())['cases']
+def verify(group,selected,accepted_only=False):
     source_results = (group/'Results.json').read_bytes()
     results = json.loads(source_results)
+    operators = {5:'Coupled6DConcreteRefinedN',10:'Coupled6DConcreteReplayNQx',15:'Coupled6DConcreteRefinedMyPlus'}
+    order=results.get('force_quadrature_order') or 5
+    reference = REPORTS/f'{operators[order]}_2026-12-01.zip'
+    assert hashlib.sha256(reference.read_bytes()).hexdigest().upper()==json.loads(reference.with_suffix('.json').read_bytes())['archive_sha256']
+    config = json.loads((ROOT/'tests/fixtures/ConcreteCapacityPaths.json').read_bytes())['cases']
     verified = {}
     with ZipFile(reference) as archive:
         for path in ('Cold/Input/MaterialContract.json','Cold/Input/SteelContract.json','Cold/Native/MainCapacity.Operators.csv','Cold/Native/MainCapacityHistory.bin'):
@@ -96,7 +98,12 @@ def verify(group,selected):
     for key,v in results['cases'].items():
         if selected and key not in selected:
             continue
-        case=config[key]; loads=np.array(case['loads'],float); limits=case['limits']
+        case=dict(config[key]); loads=np.array(case['loads'],float); limits=case['limits']
+        assert (results.get('force_quadrature_order') or case['order'])==order
+        if results.get('drop_percent') is not None:
+            case['drop_percent']=results['drop_percent']
+            if v['comment'].startswith('Первый пик: спад'):
+                case['stop']='drop'
         x,y = case.get('reference_mm',(0,0))
         def at_center(values):
             n,mx,my,t,qx,qy=values
@@ -105,7 +112,9 @@ def verify(group,selected):
         mask[list(masks[case['path']])]=True
         offset=at_center(np.where(mask,0.,loads))
         loads=at_center(np.where(mask,loads,0.))
-        assert v['has_ultimate'] and v['readback']==limits
+        assert bool(v['has_ultimate'])!=accepted_only and v['readback']==limits
+        if accepted_only:
+            assert .99<=v['material_use']<=1.000000001
         data=(group/key/'History.bin').read_bytes()
         width,=struct.unpack_from('<i',data); assert width==60
         fields=np.frombuffer(data[4:],'<f8').reshape(-1,width)
@@ -128,7 +137,7 @@ def verify(group,selected):
             ctx.TestForcePointCount=n;ctx.fy_c[:,ctx.long]=sc;ctx.fy_t[:,ctx.long]=st
             ctx.ops.logFile(os.devnull,'-noEcho')
             for j,field in enumerate(fields):
-                if j==peak or j==len(fields)-1:
+                if (j==peak and not accepted_only) or j==len(fields)-1:
                     prior=fields[j-1] if j else np.zeros(60)
                     x,row=correct_witness(ctx,field,prior,state_rows[j]['factor'],loads,offset)
                     row.update(measures(ctx,x,limits));corrected[j]=row
@@ -137,7 +146,10 @@ def verify(group,selected):
             ctx.CloseTest()
         quantity={-1:'bar_compression',1:'bar_tension',0:'concrete_compression'}[case.get('bar_sign',0)]
         terminal=corrected[len(fields)-1]
-        assert abs(corrected[peak]['factor']/v['lambda']-1)<.02
+        if accepted_only:
+            assert abs(terminal['factor']/v['terminal_lambda']-1)<.02
+        else:
+            assert abs(corrected[peak]['factor']/v['lambda']-1)<.02
         if case.get('stop')=='drop':
             assert 100*(1-terminal['factor']/corrected[peak]['factor'])>=case['drop_percent']
             assert max(terminal[x] for x in ('bar_compression','bar_tension','concrete_compression','hoop'))<.99
@@ -147,7 +159,8 @@ def verify(group,selected):
                 quantity=max(('bar_compression','bar_tension','concrete_compression','hoop'),key=terminal.get)
             assert .99<=terminal[quantity]<=1.000000001
             assert max(terminal[x] for x in ('bar_compression','bar_tension','concrete_compression','hoop') if x!=quantity)<1
-        verified[key]=dict(peak=corrected[peak],terminal=terminal,peak_index=peak+1,states=len(fields),
+        verified[key]=dict(peak=corrected.get(peak),terminal=terminal,peak_index=peak+1,states=len(fields),
+                           largest_observed_factor=state_rows[peak]['factor'],vba_confirmed_capacity=bool(v['has_ultimate']),
                            mechanism=quantity,loads_N_Nmm=case['loads'],configured_limits=limits,vba_lambda=v['lambda'],
                            vba_comment=v['comment'],vba_seconds=v['seconds'],vba_signed_strain=v['signed_bar_strain'])
     if not verified or (selected and set(verified)!=set(selected)):
@@ -163,12 +176,13 @@ def verify(group,selected):
     result=dict(workbook_sha256=results['workbook_sha256'],operator_reference=reference.name,
                 archive_sha256=hashlib.sha256(output.read_bytes()).hexdigest().upper(),cases=verified)
     output.with_suffix('.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
-    print({k:(r['peak']['factor'],r['mechanism']) for k,r in verified.items()})
+    print({k:((r['peak'] or r['terminal'])['factor'],r['mechanism']) for k,r in verified.items()})
 
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('group',type=Path)
     parser.add_argument('--case',dest='cases',nargs='+')
+    parser.add_argument('--accepted-only',action='store_true',help='Проверить конечное материальное состояние при неподтверждённом максимуме.')
     options=parser.parse_args()
-    verify(options.group,options.cases)
+    verify(options.group,options.cases,options.accepted_only)

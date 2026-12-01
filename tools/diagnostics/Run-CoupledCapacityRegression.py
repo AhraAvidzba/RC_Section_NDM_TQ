@@ -33,7 +33,7 @@ def run_ps(script,args,cwd,log):
         raise RuntimeError(f'Код {result.returncode} при выполнении {script.name}. Протокол {log}')
 
 
-def prepare(work,source):
+def prepare(work,source,deformation_controller=None):
     for folder in ('Temp','src','tests','docs/regression','workbook/output'):
         (work/folder).mkdir(parents=True,exist_ok=True)
     shutil.copytree(ROOT/'tools/build_workbook',work/'tools/build_workbook',
@@ -43,9 +43,15 @@ def prepare(work,source):
     shutil.copyfile(source,work/'workbook/output/RC_Section_NDM.xlsm')
     for name in MODULES:
         shutil.copyfile(ROOT/'tests'/name,work/'tests'/name)
+    modules=[Path(name).stem for name in MODULES]
+    if deformation_controller is not None:
+        component='CCoupledDeformationContinuation'
+        shutil.copyfile(deformation_controller,work/'src'/(component+'.cls'))
+        modules.append(component)
     compile_script=work/'Compile.ps1'
-    compile_script.write_text("""$ErrorActionPreference='Stop'
-& './tools/build_workbook/Update-PrivateWorkbookCode.ps1' -WorkbookPath 'docs/regression/Test.xlsm' -ModuleNames @('CConcreteCapacityHistoryTest','modTestConcreteCapacityPaths')
+    names=','.join(f"'{name}'" for name in modules)
+    compile_script.write_text(f"""$ErrorActionPreference='Stop'
+& './tools/build_workbook/Update-PrivateWorkbookCode.ps1' -WorkbookPath 'docs/regression/Test.xlsm' -ModuleNames @({names})
 """,encoding='utf-8-sig')
     run_ps(compile_script,[],work,work/'Compile.log')
     update=json.loads((book.parent/'CodeUpdate.json').read_bytes())
@@ -73,7 +79,8 @@ def evaluate(record,case,tolerance):
         check(abs(record['peak']-record['lambda'])<=1.e-10,'Возвращённая нагрузка отличается от подтверждённого пика.')
     if drop:
         check(record['readback_drop_percent']==drop,'Процент спада не прочитан с Config.')
-    if case.get('stop')=='drop':
+    stop=case.get('stop')
+    if stop=='drop' or (stop=='either' and record['comment'].startswith('Первый пик: спад')):
         check(record['terminal_lambda']>0 and 100*(1-record['terminal_lambda']/record['lambda'])>=drop,
               'Нет принятой точки с заданным падением нагрузки.')
         check(0<record['material_use']<.99 and 'Первый пик: спад' in record['comment'],
@@ -155,14 +162,24 @@ def main():
     parser.add_argument('--scratch',type=Path,default=Path('D:/CodexScratch/RC_Section_NDM_TQ/CapacityRegression'))
     parser.add_argument('--case',dest='cases',nargs='+',choices=catalog['cases'])
     parser.add_argument('--config-only',action='store_true',help='Проверить настройки и список LoadPath в сохранённой книге.')
+    parser.add_argument('--order',type=int,choices=(5,10,15),help='Проверочный порядок квадратуры для явно выбранных случаев.')
+    parser.add_argument('--deformation-controller',type=Path,help='Класс для сравнительного опыта в изолированной копии книги.')
+    parser.add_argument('--drop-percent',type=float,help='Порог спада для проверки двух конкурирующих критериев остановки.')
     args=parser.parse_args()
+    if args.drop_percent is not None and not 0<args.drop_percent<100:
+        parser.error('--drop-percent должен быть больше 0 и меньше 100.')
+    if (args.order or args.deformation_controller or args.drop_percent) and not args.cases:
+        parser.error('Для сравнительного опыта явно перечислите --case.')
     source=args.workbook.resolve(strict=True)
     args.scratch.mkdir(parents=True,exist_ok=True)
     work=(args.scratch/(datetime.now().strftime('%Y%m%d-%H%M%S-')+uuid4().hex[:8])).resolve()
     work.mkdir()
     results=dict(workbook=str(source),workbook_sha256=digest(source),catalog_sha256=digest(CATALOG),
-                 validation_script_sha256=digest(Path(__file__)),module_sha256={n:digest(ROOT/'tests'/n) for n in MODULES},cases={})
-    book=prepare(work,source)
+                 validation_script_sha256=digest(Path(__file__)),module_sha256={n:digest(ROOT/'tests'/n) for n in MODULES},
+                 force_quadrature_order=args.order,drop_percent=args.drop_percent,cases={})
+    book=prepare(work,source,args.deformation_controller)
+    if args.deformation_controller:
+        results['deformation_controller_sha256']=digest(work/'src/CCoupledDeformationContinuation.cls')
     results['instrumented_sha256']=digest(book)
     if args.config_only:
         run_ps(work/'tools/build_workbook/Run-Audit03Watchdog.ps1',[
@@ -175,8 +192,17 @@ def main():
         if not args.cases:
             return 0
     for key in dict.fromkeys(args.cases or catalog['cases']):
+        case=dict(catalog['cases'][key])
+        if args.order is not None:
+            case['order']=args.order
+        if args.drop_percent is not None:
+            if 'limits' not in case:
+                parser.error('Для опыта со спадом выберите случай с пределами материалов из Config.')
+            # Эталон полного режима не описывает более раннюю остановку на спаде.
+            case.update(drop_percent=args.drop_percent,stop='either',baseline=None)
+            case.pop('peak',None)
         try:
-            record=run_case(work,book,key,catalog['cases'][key],catalog['relative_capacity_tolerance'])
+            record=run_case(work,book,key,case,catalog['relative_capacity_tolerance'])
         except (OSError,ValueError,RuntimeError,struct.error) as error:
             record={'failures':[str(error)]}
         results['cases'][key]=record

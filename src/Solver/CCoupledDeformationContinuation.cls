@@ -1296,10 +1296,19 @@ End Function
 
 ' Передаёт наблюдателю только независимые копии принятого пути, без пробных состояний и ввода-вывода ядра.
 ' Полный снимок сохраняет смысл после замены хвоста при уточнении локального максимума.
-Private Sub NotifyProgress()
+Private Sub NotifyProgress(Optional ByVal verifiedTail As Collection = Nothing, Optional ByVal tailTrace As CCoupledLoadTrace = Nothing)
     If mObserver Is Nothing Then Exit Sub
     Dim fields As Collection, trace As CCoupledLoadTrace, sourceTrace As CCoupledLoadTrace, meta As CResultMeta
-    Set fields = AcceptedFields: Set sourceTrace = SavedTrace
+    If verifiedTail Is Nothing Then
+        Set fields = AcceptedFields: Set sourceTrace = SavedTrace
+    Else
+        If tailTrace Is Nothing Then Exit Sub
+        If tailTrace.count <> verifiedTail.count Then Exit Sub
+        Set fields = New Collection
+        Dim i As Long, field() As Double
+        For i = 1 To verifiedTail.count: field = verifiedTail(i): fields.Add field: Next i
+        Set sourceTrace = tailTrace
+    End If
     If fields Is Nothing Or sourceTrace Is Nothing Then Exit Sub
     Set trace = sourceTrace.CopyPrefix(sourceTrace.count)
     Set meta = mMeta.clone: meta.diagnosticDetails = details()
@@ -2654,7 +2663,8 @@ End Function
 
 ' Завершает быстрый режим после заданного спада от проверенного максимума, сохраняя в результате сам пик.
 ' Допустимая нисходящая точка подтверждает спад; ограничения материалов проверяет общий механизм.
-Private Function TryCompleteFirstPeak(ByVal history As Collection, ByRef current As TBranchPoint) As Boolean
+Private Function TryCompleteFirstPeak(ByVal history As Collection, ByRef current As TBranchPoint, _
+        Optional ByVal verifiedTailTrace As CCoupledLoadTrace = Nothing) As Boolean
     If Not mSearchAccuracy.StopAfterFirstPeak Then Exit Function
     If mVerifiedPeakFields Is Nothing Then Exit Function
     Dim followingUncertainty As Double
@@ -2672,6 +2682,10 @@ Private Function TryCompleteFirstPeak(ByVal history As Collection, ByRef current
         "; погрешность равновесия пика: " & CStr(peakPointUncertainty) & _
         "; погрешность следующего равновесия: " & CStr(followingUncertainty) & _
         "; конечный допустимый lambda: " & CStr(followingFactor) & "; предельная деформация материала для этого критерия не обязательна."
+    ' Передаёт фактическое поле, подтвердившее спад. При пространственном
+    ' уточнении хвост отличается от исходной истории до проверки плеч.
+    If verifiedTailTrace Is Nothing Then Set verifiedTailTrace = mTrace
+    NotifyProgress history, verifiedTailTrace
     TryCompleteFirstPeak = True
 End Function
 
@@ -2892,7 +2906,7 @@ Private Function VerifySpatialFirstPeak(ByVal history As Collection, ByRef ancho
     mBestLambda = GeomMax(PrefixMaximumLambda(anchor.historyIndex), peak.Lambda)
     mPeakVerificationDetails = mPeakVerificationDetails & " | spatial resolutions peak=" & CStr(rough.Lambda) & "," & CStr(peak.Lambda) & _
         "; accuracy=" & CStr(accuracy) & "; fall end=" & CStr(tail.Lambda)
-    VerifySpatialFirstPeak = TryCompleteFirstPeak(fields, tail)
+    VerifySpatialFirstPeak = TryCompleteFirstPeak(fields, tail, trace)
 End Function
 
 ' Каждая принимаемая точка имеет ограниченную длину и положительное продвижение вдоль предыдущей секущей.

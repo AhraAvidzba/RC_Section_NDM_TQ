@@ -23,6 +23,10 @@
     "PathQy":  {"loads":[-100000,-8000000,3000000,1000000,12000,-9000], "path":6, "order":5, "reference_mm":[15,-20], "limits":[0.018,0.025,0.001], "baseline":null},
     "PathAll6":{"loads":[-100000,-8000000,3000000,1000000,12000,-9000], "path":7, "order":5, "reference_mm":[15,-20], "limits":[0.018,0.025,0.001], "baseline":19.639919223269036, "material":2, "peak":false},
     "PathMxy": {"loads":[-100000,-8000000,3000000,1000000,12000,-9000], "path":8, "order":5, "reference_mm":[15,-20], "limits":[0.018,0.025,0.001], "baseline":11.823164581613034, "material":2, "peak":false},
-    "PathNMxy":{"loads":[-100000,-8000000,3000000,1000000,12000,-9000], "path":9, "order":5, "reference_mm":[15,-20], "limits":[0.018,0.025,0.001], "baseline":20.10130571697952, "material":2, "peak":false}
+    "PathNMxy":{"loads":[-100000,-8000000,3000000,1000000,12000,-9000], "path":9, "order":5, "reference_mm":[15,-20], "limits":[0.018,0.025,0.001], "baseline":20.10130571697952, "material":2, "peak":false},
+    "PathMxPeak":{"loads":[-100000,-8000000,3000000,1000000,12000,-9000], "path":2, "order":5, "reference_mm":[15,-20], "limits":[0.018,0.025,0.001], "drop_percent":5, "stop":"drop", "peak":true, "baseline":10.764616734744136},
+    "PathMyPeak":{"loads":[-100000,-8000000,3000000,1000000,12000,-9000], "path":3, "order":5, "reference_mm":[15,-20], "limits":[0.018,0.025,0.001], "drop_percent":5, "stop":"drop", "peak":true, "baseline":16.003101984254126},
+    "PathQxPeak":{"loads":[-100000,-8000000,3000000,1000000,12000,-9000], "path":5, "order":5, "reference_mm":[15,-20], "limits":[0.018,0.025,0.001], "drop_percent":5, "stop":"drop", "peak":true, "baseline":27.86637872250306},
+    "PathQyPeak":{"loads":[-100000,-8000000,3000000,1000000,12000,-9000], "path":6, "order":5, "reference_mm":[15,-20], "limits":[0.018,0.025,0.001], "drop_percent":5, "stop":"drop", "peak":true, "baseline":40.11674050765597}
   }
 }
