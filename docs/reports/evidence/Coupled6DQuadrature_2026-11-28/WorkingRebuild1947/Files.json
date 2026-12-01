@@ -1,0 +1,368 @@
+{
+  "archive": "WorkingRebuild1947",
+  "files": [
+    {
+      "entry": "workspace/docs/regression/Coupled6D/WorkingRebuild_20261201/Build.log",
+      "bytes": 713,
+      "sha256": "5123C63DCD86448B027ED52BC8BA5A33691B0A3813D2EB8B18CEEA3788A8417C",
+      "crc32": "3B828522",
+      "path": "workspace/docs/regression/Coupled6D/WorkingRebuild_20261201/Build.log"
+    },
+    {
+      "entry": "workspace/docs/regression/Coupled6D/WorkingRebuild_20261201/BuildFailed_20261201_112700.json",
+      "bytes": 701,
+      "sha256": "7A764F09183E87C93D65C3BE0E299DDCD69067ED1036A2168DE548B7596AFA01",
+      "crc32": "F68AAFC3",
+      "path": "workspace/docs/regression/Coupled6D/WorkingRebuild_20261201/BuildFailed_20261201_112700.json"
+    },
+    {
+      "entry": "workspace/docs/regression/Coupled6D/WorkingRebuild_20261201/BuildOwnership.json",
+      "bytes": 341,
+      "sha256": "10CA8A0B60A921C039F85C7988DF167CECB557E3246E154C3CDD1A2AD8864318",
+      "crc32": "4542253E",
+      "path": "workspace/docs/regression/Coupled6D/WorkingRebuild_20261201/BuildOwnership.json"
+    },
+    {
+      "entry": "workspace/docs/regression/Coupled6D/WorkingRebuild_20261201/Completed.json",
+      "bytes": 101,
+      "sha256": "B395AC257BB1F90D4ECB81C8887567A8DD790EEFBDDF8CE4CAFE3B69075F42AF",
+      "crc32": "4573ED5B",
+      "path": "workspace/docs/regression/Coupled6D/WorkingRebuild_20261201/Completed.json"
+    },
+    {
+      "entry": "workspace/docs/regression/Coupled6D/WorkingRebuild_20261201/Resources.json",
+      "bytes": 162,
+      "sha256": "C313F5B4A9AB44D23E30E648BDAE52493518CED325C002F491C21556BF634606",
+      "crc32": "B24FF4E3",
+      "path": "workspace/docs/regression/Coupled6D/WorkingRebuild_20261201/Resources.json"
+    },
+    {
+      "entry": "workspace/docs/regression/Coupled6D/WorkingRebuild_20261201/Retry01/Build.log",
+      "bytes": 731,
+      "sha256": "C3ABD9A32EA803212A870F0288A344E3222F61ED802FE69249AB82EED47C218B",
+      "crc32": "17ADF3C4",
+      "path": "workspace/docs/regression/Coupled6D/WorkingRebuild_20261201/Retry01/Build.log"
+    },
+    {
+      "entry": "workspace/docs/regression/Coupled6D/WorkingRebuild_20261201/Retry01/BuildFailed_20261201_113926.json",
+      "bytes": 691,
+      "sha256": "3D6583C2BFCFD8D238E28CE689B6A383517177C6FA1B895F5517E055B11B6F32",
+      "crc32": "0B0EB398",
+      "path": "workspace/docs/regression/Coupled6D/WorkingRebuild_20261201/Retry01/BuildFailed_20261201_113926.json"
+    },
+    {
+      "entry": "workspace/docs/regression/Coupled6D/WorkingRebuild_20261201/Retry01/BuildOwnership.json",
+      "bytes": 350,
+      "sha256": "354B6E59A341FCA95355C12B860FCE5B9EE366870B31E7EBCFB1F7BB68A81E52",
+      "crc32": "55D037DF",
+      "path": "workspace/docs/regression/Coupled6D/WorkingRebuild_20261201/Retry01/BuildOwnership.json"
+    },
+    {
+      "entry": "workspace/docs/regression/Coupled6D/WorkingRebuild_20261201/Retry01/Completed.json",
+      "bytes": 100,
+      "sha256": "8EBDD780415770FA69CBB5B91473841290E864AE9EEB26FE5B30F86A495F8260",
+      "crc32": "9C6780A2",
+      "path": "workspace/docs/regression/Coupled6D/WorkingRebuild_20261201/Retry01/Completed.json"
+    },
+    {
+      "entry": "workspace/docs/regression/Coupled6D/WorkingRebuild_20261201/Retry01/PublicReadOnlyGuideAndFilter.json",
+      "bytes": 3946,
+      "sha256": "C7DE8D1F9419F02E6B82FE7B1473299300C068442AF18BA0F5B3ED756D3CB92A",
+      "crc32": "96728276",
+      "path": "workspace/docs/regression/Coupled6D/WorkingRebuild_20261201/Retry01/PublicReadOnlyGuideAndFilter.json"
+    },
+    {
+      "entry": "workspace/docs/regression/Coupled6D/WorkingRebuild_20261201/Retry01/PublicReadOnlyNoteAnchors.json",
+      "bytes": 4560,
+      "sha256": "5FD25D64F78B0C3425DA5C92CD79922A8187A846F25FFE84B3163BAB91874344",
+      "crc32": "CAC2ECB1",
+      "path": "workspace/docs/regression/Coupled6D/WorkingRebuild_20261201/Retry01/PublicReadOnlyNoteAnchors.json"
+    },
+    {
+      "entry": "workspace/docs/regression/Coupled6D/WorkingRebuild_20261201/Retry01/Resources.json",
+      "bytes": 161,
+      "sha256": "F30465285B30E9FFE4066160DB84D9BB897E8697B0F5535F6FB948A68E286104",
+      "crc32": "212CA44A",
+      "path": "workspace/docs/regression/Coupled6D/WorkingRebuild_20261201/Retry01/Resources.json"
+    },
+    {
+      "entry": "workspace/docs/regression/Coupled6D/WorkingRebuild_20261201/Retry02/Build.log",
+      "bytes": 198,
+      "sha256": "C51F460B680BDCD13EC76DEC3E403E60F55228C78538553C5133E072E4939D1C",
+      "crc32": "59A7F290",
+      "path": "workspace/docs/regression/Coupled6D/WorkingRebuild_20261201/Retry02/Build.log"
+    },
+    {
+      "entry": "workspace/docs/regression/Coupled6D/WorkingRebuild_20261201/Retry02/BuildOwnership.json",
+      "bytes": 350,
+      "sha256": "2D2002FAF44150E88A408C34A9489C6579044E9F2D568375A74DDA299A8346B0",
+      "crc32": "55DC10D0",
+      "path": "workspace/docs/regression/Coupled6D/WorkingRebuild_20261201/Retry02/BuildOwnership.json"
+    },
+    {
+      "entry": "workspace/docs/regression/Coupled6D/WorkingRebuild_20261201/Retry02/Completed.json",
+      "bytes": 101,
+      "sha256": "6C4DB0D353613E37128D75B23C826A67D0642E6F3606331273571CE1A095CF2C",
+      "crc32": "F5F256B3",
+      "path": "workspace/docs/regression/Coupled6D/WorkingRebuild_20261201/Retry02/Completed.json"
+    },
+    {
+      "entry": "workspace/docs/regression/Coupled6D/WorkingRebuild_20261201/Retry02/NativeGuideAndFilter.json",
+      "bytes": 4560,
+      "sha256": "D64DB9AF15B9E79B89D3B601CA625090BFA33192611DD370B610EE957B2B7B78",
+      "crc32": "FFB5E7AA",
+      "path": "workspace/docs/regression/Coupled6D/WorkingRebuild_20261201/Retry02/NativeGuideAndFilter.json"
+    },
+    {
+      "entry": "workspace/docs/regression/Coupled6D/WorkingRebuild_20261201/Retry02/Resources.json",
+      "bytes": 256,
+      "sha256": "BBBDAEA92ED4DB3FD02EFEC26B7E5304F4F33934967A9B8773DAD2F07CF2483D",
+      "crc32": "4C41E74E",
+      "path": "workspace/docs/regression/Coupled6D/WorkingRebuild_20261201/Retry02/Resources.json"
+    },
+    {
+      "entry": "workspace/docs/reports/Coupled6DWorkingRebuild_2026-12-01.json",
+      "bytes": 2939,
+      "sha256": "2D0B579DE3D5729CC53E03E1D9E5151ABE3ECE7FBA6064A6F91182F7ECF64617",
+      "crc32": "1FF28E61",
+      "path": "workspace/docs/reports/Coupled6DWorkingRebuild_2026-12-01.json"
+    },
+    {
+      "entry": "workspace/docs/reports/Coupled6DWorkingRebuildNative_2026-12-01.json",
+      "bytes": 12721,
+      "sha256": "D9B9CF04CD2B6724E7B0F5A9C914EB8C0239C45139730CE86EB0F8826FDD2BC8",
+      "crc32": "B9A0603B",
+      "path": "workspace/docs/reports/Coupled6DWorkingRebuildNative_2026-12-01.json"
+    },
+    {
+      "entry": "workspace/tools/diagnostics/Test-RebuiltCoupledHelp.ps1",
+      "bytes": 6422,
+      "sha256": "E1DFA4BCF33A47E115FD4AD83002D432691E0762481EEA1677F11CED04BE7B28",
+      "crc32": "13158321",
+      "path": "workspace/tools/diagnostics/Test-RebuiltCoupledHelp.ps1"
+    },
+    {
+      "entry": "scratch/UserDemo1947_NMTQ_20261201/Run.ps1",
+      "bytes": 13282,
+      "sha256": "6D026429103B4F79E326EFB97937705B22BA68830C887612F7ABBD3A37E6ADA9",
+      "crc32": "A114F478",
+      "path": "scratch/UserDemo1947_NMTQ_20261201/Run.ps1"
+    },
+    {
+      "entry": "scratch/UserDemo1947_NMTQ_20261201/Trial03/Button.json",
+      "bytes": 325,
+      "sha256": "43CDDECF2ABD1715DDE1D5DF6045771F209A97F9E98223D2A65A20255F8B127A",
+      "crc32": "54660CD9",
+      "path": "scratch/UserDemo1947_NMTQ_20261201/Trial03/Button.json"
+    },
+    {
+      "entry": "scratch/UserDemo1947_NMTQ_20261201/Trial03/Click.json",
+      "bytes": 286,
+      "sha256": "26C95716C5C4E1545282CB4552B776B2FD3E2AA1986B25CE340E600483DA896A",
+      "crc32": "B5729EEC",
+      "path": "scratch/UserDemo1947_NMTQ_20261201/Trial03/Click.json"
+    },
+    {
+      "entry": "scratch/UserDemo1947_NMTQ_20261201/Trial03/Closure.json",
+      "bytes": 161,
+      "sha256": "5EAFE78CB0ED13993FDAD843FBA4187C1622E992D0D5EDFB1BCDD7F14ABAC376",
+      "crc32": "F3F9C6A3",
+      "path": "scratch/UserDemo1947_NMTQ_20261201/Trial03/Closure.json"
+    },
+    {
+      "entry": "scratch/UserDemo1947_NMTQ_20261201/Trial03/Console.log",
+      "bytes": 0,
+      "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+      "crc32": "00000000",
+      "path": "scratch/UserDemo1947_NMTQ_20261201/Trial03/Console.log"
+    },
+    {
+      "entry": "scratch/UserDemo1947_NMTQ_20261201/Trial03/Errors.log",
+      "bytes": 459,
+      "sha256": "9FE877AFB43D05B4273AE865EA77EBCDFAAF04CAFF283E2D782189F086B353E5",
+      "crc32": "AEDADFFB",
+      "path": "scratch/UserDemo1947_NMTQ_20261201/Trial03/Errors.log"
+    },
+    {
+      "entry": "scratch/UserDemo1947_NMTQ_20261201/Trial03/Geometry.txt",
+      "bytes": 353,
+      "sha256": "C60BF463A18B3576399E6E4F08F53AFCCF6D8631CC06E81A411C096BFFA05B52",
+      "crc32": "5D5E75F6",
+      "path": "scratch/UserDemo1947_NMTQ_20261201/Trial03/Geometry.txt"
+    },
+    {
+      "entry": "scratch/UserDemo1947_NMTQ_20261201/Trial03/Input.json",
+      "bytes": 9795,
+      "sha256": "254FC0A648071E4C6DF0260ECD0C8112F360093B49C7C9447B4B57077F39D28E",
+      "crc32": "C6FB996A",
+      "path": "scratch/UserDemo1947_NMTQ_20261201/Trial03/Input.json"
+    },
+    {
+      "entry": "scratch/UserDemo1947_NMTQ_20261201/Trial03/InputsReadBack.json",
+      "bytes": 4805,
+      "sha256": "EE1EDAB4F80F445EA343BC3DE57AF806BE5299D2478833B9F77F4A798A873210",
+      "crc32": "878FA31C",
+      "path": "scratch/UserDemo1947_NMTQ_20261201/Trial03/InputsReadBack.json"
+    },
+    {
+      "entry": "scratch/UserDemo1947_NMTQ_20261201/Trial03/NativeConsole.log",
+      "bytes": 78,
+      "sha256": "AFC584E023887981D5935B3215A9C91EF192BCB1727D03390AB227385A31B582",
+      "crc32": "0279A8E4",
+      "path": "scratch/UserDemo1947_NMTQ_20261201/Trial03/NativeConsole.log"
+    },
+    {
+      "entry": "scratch/UserDemo1947_NMTQ_20261201/Trial03/NativeErrors.log",
+      "bytes": 0,
+      "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+      "crc32": "00000000",
+      "path": "scratch/UserDemo1947_NMTQ_20261201/Trial03/NativeErrors.log"
+    },
+    {
+      "entry": "scratch/UserDemo1947_NMTQ_20261201/Trial03/Owner.json",
+      "bytes": 65,
+      "sha256": "D8FB6708933F446D68B2E6193A138B8755DDC10D2C81042FBEAEFAB55FA5CD9B",
+      "crc32": "97364E98",
+      "path": "scratch/UserDemo1947_NMTQ_20261201/Trial03/Owner.json"
+    },
+    {
+      "entry": "scratch/UserDemo1947_NMTQ_20261201/Trial03/RC_Section_NDM_execution_report.txt",
+      "bytes": 25928,
+      "sha256": "402EA773A774AE89DDFA75FDEF749CB162A703A9B5D4C1C66B4A7EE1F0300903",
+      "crc32": "68C6CBE3",
+      "path": "scratch/UserDemo1947_NMTQ_20261201/Trial03/RC_Section_NDM_execution_report.txt"
+    },
+    {
+      "entry": "scratch/UserDemo1947_NMTQ_20261201/Trial03/Reopened.json",
+      "bytes": 8960,
+      "sha256": "7CC776765388FE6E08F81AA9B15132929DA68A52EBFF5ABF17694672455E073A",
+      "crc32": "BF9D9562",
+      "path": "scratch/UserDemo1947_NMTQ_20261201/Trial03/Reopened.json"
+    },
+    {
+      "entry": "extracts/Trial03-rngNDMCoupledFields.json",
+      "bytes": 52521,
+      "sha256": "16C8C9B7E25EC4A0A59E512EF8052AF275A14F6283CE0CA0C6AB6B36AFAA7D92",
+      "crc32": "32E5C50F"
+    },
+    {
+      "entry": "Verify.py",
+      "bytes": 10868,
+      "sha256": "9040BD915579724E102293382EF481F219507584C172DD467D2FAE65C539EA31",
+      "crc32": "61EAEF5B"
+    }
+  ],
+  "zip": {
+    "bytes": 53227,
+    "sha256": "1A8115C15F429B60CF83E46D709162D674865BB0631434D8F5EBCE39093613A0",
+    "crc32": "5B21589B"
+  },
+  "audit": {
+    "build_attempts": [
+      {
+        "attempt": "initial",
+        "exit": 1,
+        "elapsed_s": 130.7998602,
+        "excel_pid": 77068,
+        "finished_utc": "2026-12-01T08:27:00.6792018+00:00",
+        "reason": "Новая настройка требует описания справки: Coupled.BoundaryPointTarget"
+      },
+      {
+        "attempt": "Retry01",
+        "exit": 1,
+        "elapsed_s": 219.336189,
+        "excel_pid": 78160,
+        "finished_utc": "2026-12-01T08:39:29.3298886+00:00",
+        "reason": "В сборке отсутствует именованный диапазон Расчет!_FilterDatabase"
+      },
+      {
+        "attempt": "Retry02",
+        "exit": 0,
+        "elapsed_s": 334.7865734,
+        "excel_pid": 64920,
+        "finished_utc": "2026-12-01T08:52:22.5227933+00:00"
+      }
+    ],
+    "native_guide": {
+      "excel_pid": 63256,
+      "closed": true,
+      "catalog": 164,
+      "general": 158,
+      "dedicated": 6,
+      "components": 278
+    },
+    "trial": {
+      "action": "RunSectionCalculation",
+      "literal_mouse_click": false,
+      "excel_pid": 63052,
+      "start_ticks": "639317121725003810",
+      "closed": true,
+      "seconds": 69.48580369999999,
+      "wall_record_s": 117.3069909,
+      "input_cells": 153,
+      "applied_internal_forces": [
+        -500000.0,
+        -50000000.0,
+        15000000.0,
+        5000000.0,
+        100000.0,
+        -80000.0
+      ],
+      "lambda_peak": 3.5125798522075233,
+      "status": "OK",
+      "native_error_log_bytes": 0,
+      "prior_driver_start_error": "Original Errors.log records Get-FileHash command lookup failure; NativeConsole.log, Reopened.json and Closure.json document the completed invocation.",
+      "spatial_range": "Results!DW156:EF364",
+      "rows": 208,
+      "counts": {
+        "StrengthState": 104,
+        "CapacityState": 104
+      },
+      "identical_non_runid_cells": 1872,
+      "comparison": "Direct read of saved Trial03, Trial02 and 1946 Trial01 worksheet XML. All numeric cell lexemes and decoded text in nine columns matched exactly."
+    },
+    "workbook_fingerprints": {
+      "rebuilt_source": {
+        "path": "workspace/docs/regression/Coupled6D/WorkingRebuild_20261201/Retry02/RC_Section_NDM.xlsm",
+        "resolved_absolute_path": "D:\\CodexScratch\\RC_Section_NDM_TQ\\WorkspaceData_20261119\\Regression\\Coupled6D\\WorkingRebuild_20261201\\Retry02\\RC_Section_NDM.xlsm",
+        "size": 14701123,
+        "sha256": "1A15C33EDC101F432784194A457532D790D3D501B786A960AA90A97D8E4BACFB"
+      },
+      "saved_trial03": {
+        "path": "scratch/UserDemo1947_NMTQ_20261201/Trial03/RC_Section_NDM_NMTQ_Demo.xlsm",
+        "resolved_absolute_path": "D:\\CodexScratch\\RC_Section_NDM_TQ\\UserDemo1947_NMTQ_20261201\\Trial03\\RC_Section_NDM_NMTQ_Demo.xlsm",
+        "size": 15585814,
+        "sha256": "55DEC0BF3D272792CE1F7153A6AF830292505BCA41048C15D2496DB8038F3F0A"
+      },
+      "published_and_1946_trial_comparators": [
+        {
+          "path": "scratch/UserDemo1947_NMTQ_20261201/Trial02/RC_Section_NDM_NMTQ_Demo.xlsm",
+          "resolved_absolute_path": "D:\\CodexScratch\\RC_Section_NDM_TQ\\UserDemo1947_NMTQ_20261201\\Trial02\\RC_Section_NDM_NMTQ_Demo.xlsm",
+          "size": 15501916,
+          "sha256": "E4D59FE60D3099FEAD47874C60C6D5B595F952BE9B098E57E7D20FC201DA6CA2"
+        },
+        {
+          "path": "scratch/UserDemo1946_NMTQ_20261201/Trial01/RC_Section_NDM_NMTQ_Demo.xlsm",
+          "resolved_absolute_path": "D:\\CodexScratch\\RC_Section_NDM_TQ\\UserDemo1946_NMTQ_20261201\\Trial01\\RC_Section_NDM_NMTQ_Demo.xlsm",
+          "size": 15723863,
+          "sha256": "0D1231F627E011EF8C9AA96EDF6FF8D59ACCF3CA5349E85D645FB2E1E768EB46"
+        }
+      ]
+    },
+    "comparison_readback_sha256": [
+      {
+        "path": "scratch/UserDemo1947_NMTQ_20261201/Trial02/InputsReadBack.json",
+        "sha256": "EE1EDAB4F80F445EA343BC3DE57AF806BE5299D2478833B9F77F4A798A873210"
+      },
+      {
+        "path": "scratch/UserDemo1946_NMTQ_20261201/Trial01/InputsReadBack.json",
+        "sha256": "EE1EDAB4F80F445EA343BC3DE57AF806BE5299D2478833B9F77F4A798A873210"
+      }
+    ]
+  },
+  "prior_publication": {
+    "path": "../PublicIntegration1947/Files.json",
+    "sha256": "93C69E23F69A4E4D1D2CBE07BD8B58048B4B919704E8AA9A18DA37AF44149412"
+  },
+  "verification": "From project root, run extracted Verify.py verify to check ZIP members or compare-sources to compare original file bytes. The separately generated table preserves all saved Trial03 cells including RunID."
+}

@@ -10102,10 +10102,16 @@
       "material_limit_confirmed": true,
       "native_VBA_on_frozen_83_fields": {
         "both_external_witnesses_in_equilibrium": true,
+        "bracket_relative_percent": 0.07673064507809046,
         "cold_search": false,
+        "lower_and_upper_from_own_fields": true,
         "lower_from_ordinary_secant": true,
+        "lower_lambda": 0.8818524981296291,
+        "lower_tensile_strain": 0.01984098807711002,
         "material_point": 294,
-        "upper_from_ordinary_secant": false
+        "upper_from_ordinary_secant": false,
+        "upper_lambda": 0.881175847019177,
+        "upper_tensile_strain": 0.020078149536583708
       },
       "restart_accepted": 6,
       "strain_limit": 0.02,
@@ -10150,6 +10156,7 @@
       "docs/reports/Coupled6DFullBranchDenseRestart_2026-12-01.json": "19BFBEB9540EC9222565B8D9532B626285741657504B8180497469D8A9D17E24",
       "docs/reports/Coupled6DFullBranchFromColdTail_2026-12-01.json": "A7192B680820D7942834C4D88A09756B81BF0D686C40A0705D451746578599B4",
       "docs/reports/Coupled6DFullBranchGuided36_2026-12-01.json": "3AE6664905F9A4AAECC3EC37ADDD5E35D4C488C40940C4B2E337B25808AFFF59",
+      "docs/reports/Coupled6DH83NativeStrictCorrection_2026-12-01.json": "350D04C146B69F88A16B08F51FC36DE6C04508A7065E18F51A8A6055178BC2B3",
       "docs/reports/Coupled6DNativeMaterialBracket83_2026-12-01.json": "FA89995BB2DAC8C2C7582EA0900C9C16A1D1D2E5F1201DA4AD3547B39D92F8BC",
       "docs/reports/Coupled6DNativeNumberChecks_2026-12-01.json": "008226F6BB9FF3F6E6B95F97BA1929770D30E71F126AF57587F6F932442EAA75",
       "docs/reports/Coupled6DNativeSpatialBoundaryVerified_2026-12-01.json": "006679963CF6BFAD639FA46CB5182CF03549782978339DD66AF36D8F8E370685",
@@ -10178,7 +10185,8 @@
       "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/SpatialPeakColdAndScalarVerification/Files.json": "379308823137BCFDADB895BF5ABBBD7697D6A700E5E5268DA359915BBCBB4071",
       "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/SpatialPeakColdAndScalarVerification/Verification.json": "178A9B5A0D450E12BEF6DDC577D166108E4CF20233445A30AB389AD9D79E671D",
       "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/ValidatedPeakAndDispatch/Files.json": "3551D7B625183D0C1656A535EAC833020B32E011E0243B385766CAF7FC5367E0",
-      "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/ValidatedPeakAndDispatch/Verification.json": "A20F65DC8C07941AA2A8487ECAE8CE2108E3BF88221BA784B654D227C35CBDAD"
+      "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/ValidatedPeakAndDispatch/Verification.json": "A20F65DC8C07941AA2A8487ECAE8CE2108E3BF88221BA784B654D227C35CBDAD",
+      "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/WorkingRebuild1947/Files.json": "24F769D8C544E6D6A2DEFCF6AA12DE82A6675A3B60C3C90C91C3EBA7CBF8A87E"
     },
     "report": "docs/reports/Coupled6DColdNMTQFirstPeak_2026-12-01.md",
     "six_integrals_N_Nmm": [
@@ -41090,7 +41098,7 @@
     "root": "D:/CodexScratch/RC_Section_NDM_TQ/Probe1763ASDCapacityDiagnosticsTimeout_20261130",
     "terminal": true
   },
-  "checkpoint_utc": "2026-12-01T09:06:46.417390+00:00",
+  "checkpoint_utc": "2026-12-01T09:13:35.068835+00:00",
   "clean_kernel_parity_archive": {
     "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/CleanParity/Files.json",
     "manifest_SHA256": "12972EBFAA4315486585D92950F3D160FAD9432AC5E60A18E75B77E744A87D6B",
@@ -42025,7 +42033,7 @@
     "terminal_at_snapshot": true
   },
   "current_goal_turn_classification": "progress",
-  "current_goal_turn_evidence": "The public workbook reproduced the six-force first peak and 208 result rows. Native VBA verified both independent hoop-strain witnesses on the same 83-field history. Automatic material completion from zero in VBA is open.",
+  "current_goal_turn_evidence": "The public workbook reproduced the six-force first peak and 208 result rows. Native VBA obtained strict equilibrium on both sides of the hoop strain limit from its own predictors on one 83-field history. Automatic material completion from zero in VBA is open.",
   "deferred_local_peak": {
     "Mx_capacity_change_percent": 0.026043497205363586,
     "Mx_diagnostic_time_reduction_percent": 40.0066035659256,

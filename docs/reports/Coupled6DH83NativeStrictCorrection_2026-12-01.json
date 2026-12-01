@@ -1,0 +1,239 @@
+﻿{
+  "status": "STRICT_NATIVE_BRACKET",
+  "experiment_seconds": 18.953000000008615,
+  "closure": {
+    "Case": "RefineOwnUpperPositiveTolerance",
+    "Kind": "FixedPhysicalHistory",
+    "Status": "OK",
+    "HarnessSeconds": 16.6287904,
+    "MaximumSeconds": 42,
+    "HarnessFailure": null,
+    "OwnExcelAbsent": true
+  },
+  "prior_experiment_seconds": 99.60899999999674,
+  "original_report": "Coupled6DH83NativeSecantTransport_2026-12-01.json",
+  "original_report_sha256": "7DA7F37B9623ECFE1590C57D729566DC9AD6CF85ADAB1FBF96D15CF178CF0783",
+  "workbook_sha256": "A27895DD22700EBA4B063DBB8A50C051199333574A72B6591464E6DB5AD02DB0",
+  "original_strict_lower": {
+    "folder": "AdmissibleSecant",
+    "solved": true,
+    "valid_including_material": true,
+    "solver_seconds": 0.32421875,
+    "iterations": 1,
+    "revision": 85,
+    "target": 0.028105505979179612,
+    "field_packet_sha256": "44C77CEC591153FEA10996E1E2A790F2077E3D180E495D2CAB52369EFDB60667",
+    "seed_lambda": 0.881353386096149,
+    "lambda_value": 0.8818524981296291,
+    "projection_reached": 0.028105505979179622,
+    "strict": true,
+    "six_forces_N_Nmm": [
+      -440926.3578162387,
+      -44092625.8439214,
+      13227796.339457192,
+      4409259.576958146,
+      88185.23984470083,
+      -70548.1625604358
+    ],
+    "prescribed_N_Nmm": [
+      -440926.24906481453,
+      -44092624.90648145,
+      13227787.471944436,
+      4409262.490648146,
+      88185.24981296291,
+      -70548.19985037032
+    ],
+    "errors_MPa": {
+      "weak": 7.250094903827405e-07,
+      "gauges": 1.5466159872373482e-14,
+      "resultants": 7.250094945387298e-07,
+      "control": 2.2204864993681515e-13
+    },
+    "distance": 0.0003370600502391961,
+    "signed_progress": 0.00033705839299336,
+    "actual_advance": 0.00033705839299335086,
+    "projection_error": 0.0,
+    "relative_projection_error": 0.0,
+    "locality": true,
+    "governing_steel_point": 294,
+    "kind": 1,
+    "station_strains": [
+      0.01984098807711002,
+      0.01984098807711002,
+      0.01984098807711002
+    ],
+    "governing_tensile_strain": 0.01984098807711002,
+    "global_material_use": 0.9920494038555008,
+    "steel_use": 0.9920494038555008,
+    "material_packet_sha256": "7E1148A34603F1EE49174B0D102E41A522EE37483ECC7A316315C83A0762CCC5"
+  },
+  "own_standard_upper": {
+    "folder": "Transport01",
+    "solved": true,
+    "valid_including_material": false,
+    "solver_seconds": 2.05078125,
+    "iterations": 6,
+    "revision": 85,
+    "target": 0.028442564372172963,
+    "field_packet_sha256": "951D70D0A44D052369DBDC7794D29DA5C05BE0216F13F0410DD68A1ADC531AA7",
+    "seed_lambda": 0.8803407229349879,
+    "lambda_value": 0.8811732207637216,
+    "projection_reached": 0.028442564372172963,
+    "strict": false,
+    "six_forces_N_Nmm": [
+      -440578.73594875843,
+      -44057550.61425796,
+      13217079.430078581,
+      4406399.586642936,
+      88113.80506554243,
+      -70495.33634529001
+    ],
+    "prescribed_N_Nmm": [
+      -440586.6103818608,
+      -44058661.03818608,
+      13217598.311455823,
+      4405866.103818608,
+      88117.32207637216,
+      -70493.85766109773
+    ],
+    "errors_MPa": {
+      "weak": 5.2496220678445807e-05,
+      "gauges": 8.940697456065157e-15,
+      "resultants": 5.2496220682514865e-05,
+      "control": 8.807438029030838e-14
+    },
+    "distance": 0.0006747017175737786,
+    "signed_progress": 0.0006741167859867013,
+    "actual_advance": 0.0006741167859867052,
+    "projection_error": 3.469446951953614e-18,
+    "relative_projection_error": 5.1466556301151886e-15,
+    "locality": true,
+    "governing_steel_point": 294,
+    "kind": 1,
+    "station_strains": [
+      0.020078162584100338,
+      0.020078162584100338,
+      0.020078162584100338
+    ],
+    "governing_tensile_strain": 0.020078162584100338,
+    "global_material_use": 1.003908129205017,
+    "steel_use": 1.003908129205017,
+    "material_packet_sha256": "27849D216BA7C6F4E8F52809707229FA53C788EBC395C24CC1CCD176DC62CBF5",
+    "closure": {
+      "Case": "Transport01",
+      "Kind": "FixedPhysicalHistory",
+      "Status": "OK",
+      "HarnessSeconds": 19.9573611,
+      "MaximumSeconds": 34,
+      "HarnessFailure": null,
+      "OwnExcelAbsent": true
+    },
+    "predictor_source_coordinates": [
+      0.02776844758618626,
+      0.028105505979179622
+    ]
+  },
+  "own_refined_upper": {
+    "folder": "RefineOwnUpperPositiveTolerance",
+    "solved": true,
+    "valid_including_material": false,
+    "solver_seconds": 0.3359375,
+    "iterations": 1,
+    "revision": 85,
+    "target": 0.028442564372172963,
+    "field_packet_sha256": "661AA66055ACBA5B16F9B5ED4EADA3C0FEEBF042F7FA6289D508620050632655",
+    "seed_lambda": 0.8811732207637216,
+    "lambda_value": 0.881175847019177,
+    "projection_reached": 0.02844256437217296,
+    "strict": true,
+    "six_forces_N_Nmm": [
+      -440587.9311228602,
+      -44058793.06001846,
+      13217638.126011452,
+      4405878.581257583,
+      88117.58838561269,
+      -70494.06253714369
+    ],
+    "prescribed_N_Nmm": [
+      -440587.92350958847,
+      -44058792.35095885,
+      13217637.705287654,
+      4405879.235095885,
+      88117.5847019177,
+      -70494.06776153416
+    ],
+    "errors_MPa": {
+      "weak": 5.075514304670034e-08,
+      "gauges": 2.4209326598160976e-14,
+      "resultants": 5.07551447177927e-08,
+      "control": 3.394399721762779e-13
+    },
+    "distance": 0.0006747045461929524,
+    "signed_progress": 0.0006741167859866979,
+    "actual_advance": 0.0006741167859866948,
+    "projection_error": 6.938893903907228e-18,
+    "relative_projection_error": 1.0293311260230377e-14,
+    "locality": true,
+    "governing_steel_point": 294,
+    "kind": 1,
+    "station_strains": [
+      0.020078149536583708,
+      0.020078149536583708,
+      0.020078149536583708
+    ],
+    "governing_tensile_strain": 0.020078149536583708,
+    "global_material_use": 1.0039074768291856,
+    "steel_use": 1.0039074768291856,
+    "material_packet_sha256": "984EDA595CD573EB70555B6A2F5A8A565BF30982773BFC6A4433D27819162763"
+  },
+  "original_unsolved_upper": {
+    "iterations": 30,
+    "solver_seconds": 8.18359375
+  },
+  "changed_metadata": {
+    "header_7_8_before": [
+      0.0001,
+      0.001
+    ],
+    "header_7_8_after": [
+      5e-07,
+      1e-12
+    ],
+    "solver_multiplier_before": 0.1,
+    "solver_multiplier_after": 1.0
+  },
+  "physical_history_83_fields_and_83_factors_equal": true,
+  "fixture_and_material_unchanged": true,
+  "intermediate_material_commits": 0,
+  "seed_field_and_factor_from_own_upper_verified": true,
+  "unchanged_projection": true,
+  "cold_search": false,
+  "units": "Forces N, moments N mm, residuals MPa, strains dimensionless",
+  "localization": {
+    "lambda_span": 0.00067665111045212,
+    "relative_percent": 0.07673064507809046,
+    "configured_relative_percent": 2.0,
+    "within_configured_span": true,
+    "strain_span": 0.00023716145947368789,
+    "coordinate_span": 0.000337058392993337,
+    "lower_steel_gap": 0.00015901192288998028,
+    "upper_steel_excess": 7.81495365837076e-05
+  },
+  "posthoc_comparison": {
+    "lambda_change_from_own_standard": 2.6262554553291295e-06,
+    "strain_change_from_own_standard": -1.304751662961623e-08,
+    "lambda_difference_from_independently_seeded_upper": 2.622922889994328e-08,
+    "strain_difference_from_independently_seeded_upper": -7.741973034880445e-11
+  },
+  "invalid_zero_relative_attempt": {
+    "report": "Coupled6DH83NativeStrictUpper_2026-12-01.json",
+    "sha256": "19693851372A497EBC60B7A93301292455FC98B8880363126DAB6BBD98E3C6B5",
+    "solver_iterations": 0,
+    "seconds": 19.14100000000326,
+    "reason": "SolveStep requires both tolerances positive"
+  },
+  "refinement_runs_seconds_including_closures": 38.094000000011874,
+  "packet": "docs\\reports\\Coupled6DH83NativeStrictCorrection_2026-12-01.zip",
+  "packet_sha256": "C18896BCAFF07858EC713B4A6202EDAF5B2E249573221588A273D60F79ECC98B",
+  "refinement_wall_interval_s_from_first_input_folder_to_final_closure": 90.63230872154236
+}

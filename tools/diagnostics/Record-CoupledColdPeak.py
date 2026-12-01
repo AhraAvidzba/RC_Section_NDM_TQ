@@ -34,7 +34,8 @@ def TestRecord():
         ('measures', 'DenseASDMeasures26'), ('directions', 'BaseDirections1946'),
         ('zero_increment', 'ZeroIncrementLocality'), ('fixed_guide', 'FixedHistoryLocalGuide'),
         ('trial_36', 'ResidualHomotopy35'), ('to_55', 'FullBranchGuided36'), ('material_83', 'PositiveBranchMaterial83'),
-        ('automatic_postpeak', 'AutonomousAfterColdPeak17'), ('native_material', 'NativeMaterialBracket83'))}
+        ('automatic_postpeak', 'AutonomousAfterColdPeak17'), ('native_material', 'NativeMaterialBracket83'),
+        ('native_correction', 'H83NativeStrictCorrection'))}
     proof = {key: TestData(path) for key, path in sources.items()}
     archive = EVIDENCE / 'Files.json'
     archive_check = EVIDENCE / 'Verification.json'
@@ -123,6 +124,14 @@ def TestRecord():
         observed = native['cases'][role + 'Witness']
         assert observed['verified'] and observed['native_lambda'] == reference['lambda_value']
         assert abs(observed['tensile_strain'] - reference['steel_strain']) < 1.e-12
+    correction = proof['native_correction']
+    assert correction['status'] == 'STRICT_NATIVE_BRACKET' and correction['physical_history_83_fields_and_83_factors_equal']
+    assert correction['intermediate_material_commits'] == 0 and correction['seed_field_and_factor_from_own_upper_verified']
+    assert not correction['cold_search'] and correction['unchanged_projection'] and correction['localization']['within_configured_span']
+    own_low, own_high = correction['original_strict_lower'], correction['own_refined_upper']
+    assert own_low['strict'] and own_high['strict'] and own_low['governing_steel_point'] == own_high['governing_steel_point']
+    assert own_low['governing_tensile_strain'] < lower['limit'] < own_high['governing_tensile_strain']
+    assert TestDigest(ROOT / correction['packet']) == correction['packet_sha256']
     regression_index = MERGED_EVIDENCE.parent / 'BaseDirections1946/Verification.json'
     assert TestDigest(regression_index) == 'C9F51C7E317CB0F1504217F83E9154B7A522280E2389D56E724869ACFA3120A8'
     closures = {}
@@ -204,6 +213,11 @@ def TestRecord():
                                                 material_point=native['cases']['AdmissibleWitness']['global_steel_point'],
                                                 lower_from_ordinary_secant=native['cases']['AdmissibleSecant']['verified'],
                                                 upper_from_ordinary_secant=native['cases']['ExceededSecant']['native_solved'],
+                                                lower_and_upper_from_own_fields=True,
+                                                lower_lambda=own_low['lambda_value'], upper_lambda=own_high['lambda_value'],
+                                                lower_tensile_strain=own_low['governing_tensile_strain'],
+                                                upper_tensile_strain=own_high['governing_tensile_strain'],
+                                                bracket_relative_percent=correction['localization']['relative_percent'],
                                                 cold_search=native['cold_search']),
                                             automatic_from_17_fields=dict(accepted_after_start=automatic['summary']['own_committed_fields'],
                                                 solver_s=automatic['elapsed_solver_s'], full_experiment_s=automatic['closure']['wall_s'],
@@ -238,7 +252,7 @@ def TestRecord():
         state.update(checkpoint_utc=stamp, NMTQ_cold_first_peak_Dec01=record, active_jobs=active,
                      goal_status='active', host_goal_status_last_observed='active', whole_goal_completed=False,
                      current_goal_turn_classification='progress', previous_goal_turn_classification='progress',
-                     current_goal_turn_evidence='The public workbook reproduced the six-force first peak and 208 result rows. Native VBA verified both independent hoop-strain witnesses on the same 83-field history. Automatic material completion from zero in VBA is open.',
+                     current_goal_turn_evidence='The public workbook reproduced the six-force first peak and 208 result rows. Native VBA obtained strict equilibrium on both sides of the hoop strain limit from its own predictors on one 83-field history. Automatic material completion from zero in VBA is open.',
                      next_actions=([] if rebuilt else ['Verify a native fresh build and its working VBA, settings and layout.']) +
                                   ['Test the native guided continuation from an unassisted cold first peak through the hoop-strain limit, followed by a full run from zero within the authorized time.',
                                    'Continue full material completion, ASD then CDP, arbitrary section/reinforcement, LoadPath and experiments. Verify remaining regressions and accepted source/build/workbook/dump.'],
