@@ -69,15 +69,18 @@ def physical_metric(replay):
     return measure,np.array([area,area*length,area*length,area*length,area,area])
 
 
-def run_case(work,book,name,seed_mode,case,metric,force_scales,reference_state):
+def run_case(work,book,name,seed_mode,case,metric,force_scales,reference_state,probe_transition=False):
     fields,factors,witness_field,witness = reference_state
     radius = witness['arc_radius']
     folder = work/name
     folder.mkdir()
+    if probe_transition:
+        (folder/'ProbeTransition.flag').touch()
     (folder/'Input.bin').write_bytes(struct.pack('<6dii5d',*case['loads'],case['path'],10,8.,37.5,0.,*case['reference_mm']))
     (folder/'Limits.bin').write_bytes(struct.pack('<3d',*case['limits']))
     use_witness = seed_mode=='witness'
-    packet = struct.pack('<iiidddd',fields.shape[1],len(fields),use_witness,radius,*factors,witness_field[-1])
+    expected_lambda = witness_field[-1] if witness_field is not None else 0.
+    packet = struct.pack('<iiidddd',fields.shape[1],len(fields),use_witness,radius,*factors,expected_lambda)
     packet += fields.astype('<f8',copy=False).tobytes()
     if use_witness:
         packet += witness_field[:-1].astype('<f8',copy=False).tobytes()
@@ -89,10 +92,13 @@ def run_case(work,book,name,seed_mode,case,metric,force_scales,reference_state):
     native = np.fromfile(folder/'ArcResult.bin',dtype='<f8')
     assert np.isfinite(native).all()
     record = dict(zip(OUTPUT_NAMES,native[:len(OUTPUT_NAMES)],strict=True))
-    record.update(expected_lambda=witness_field[-1],expected_radius=radius,seed=seed_mode,
-                  prefix_fields=len(fields),
-                  expected_material=max(witness[k] for k in ('concrete_compression','bar_compression','bar_tension','hoop')))
+    record.update(expected_lambda=expected_lambda,expected_radius=radius,seed=seed_mode,prefix_fields=len(fields))
+    if witness_field is not None:
+        record['expected_material']=max(witness[k] for k in ('concrete_compression','bar_compression','bar_tension','hoop'))
     record['details']=(folder/'ArcStatus.txt').read_text('utf-16').splitlines()
+    event = folder/'TransitionStatus.txt'
+    if event.is_file():
+        record['transition'] = event.read_text('utf-16').splitlines()
     record['failures']=[]
     if not record['solved']:
         record['failures'].append('VBA не решил дуговое равновесие.')
@@ -110,19 +116,23 @@ def run_case(work,book,name,seed_mode,case,metric,force_scales,reference_state):
     target[3]+=x*target[5]-y*target[4]
     record.update(radius_independent=independent_radius,resultants_N_Nmm=forces.tolist(),
                   force_residual_MPa=max(abs((forces-target)/force_scales)),
-                  gradient_difference=max(abs(projection-independent_row)),
-                  distance_from_witness=np.linalg.norm(metric@(field-witness_field[:-1])))
+                  gradient_difference=max(abs(projection-independent_row)))
     checks = [
         (abs(record['radius']-radius)<=1.e-10 and abs(independent_radius-radius)<=1.e-10,'Длина дуги не совпала.'),
         (record['advance']>=.2*radius,'Решение развернулось против принятой ветви.'),
         (abs(record['control_residual'])<=1.e-6 and record['weak_residual']<=1.e-6 and record['force_residual_MPa']<=1.e-6,
          'Полная система равновесия не прошла строгую проверку.'),
         (record['gradient_difference']<=1.e-8,'Касательная уравнения дуги расходится с независимой.'),
-        (0.<=record['material']<=1. and abs(record['material']-record['expected_material'])<=1.e-6,
-         'Контроль материала не совпал.'),
-        (record['has_uncertainty'] and abs(record['lambda']-witness_field[-1])<=1.e-4
-         and record['distance_from_witness']<=.05*radius,'Вычислена другая ветвь или не оценена погрешность.')
+        (0.<=record['material']<=1.,'Достигнуто недопустимое состояние материала.'),
+        (record['has_uncertainty'],'Не оценена чувствительность множителя нагрузки.')
     ]
+    if witness_field is not None:
+        record['distance_from_witness']=np.linalg.norm(metric@(field-witness_field[:-1]))
+        checks.extend((
+            (abs(record['material']-record['expected_material'])<=1.e-6,'Контроль материала не совпал.'),
+            (abs(record['lambda']-expected_lambda)<=1.e-4 and record['distance_from_witness']<=.05*radius,
+             'Вычисленная ветвь расходится с независимым продолжением.')
+        ))
     record['failures']=[message for check,message in checks if not check]
     return record
 
@@ -135,6 +145,7 @@ def main():
     parser.add_argument('--subdivisions',type=int,nargs='+',choices=(32,64),default=(64,))
     parser.add_argument('--seed',nargs='+',choices=('secant','witness'),default=('secant','witness'))
     parser.add_argument('--follow',action='store_true',help='Последовательно рассчитывать шаги от полей VBA, проверяя указанные начальные приближения.')
+    parser.add_argument('--probe-transition',action='store_true',help='Проверять материальную границу после неудачной дуговой пробы.')
     args = parser.parse_args()
     if args.follow and args.subdivisions not in ((64,),[64]):
         parser.error('Для последовательности подготовлен эталон на 64 подшагах.')
@@ -150,7 +161,7 @@ def main():
 
     def save_case(name,mode,fields,factors,witness_field,witness):
         state = (fields,factors,witness_field,witness)
-        record = run_case(work,book,name,mode,case,metric,force_scales,state)
+        record = run_case(work,book,name,mode,case,metric,force_scales,state,args.probe_transition)
         results['cases'][name]=record
         print(name,'FAIL' if record['failures'] else 'PASS',record['lambda'],record['failures'],flush=True)
         write_results()

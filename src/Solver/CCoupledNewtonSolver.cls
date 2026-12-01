@@ -3705,7 +3705,12 @@ Friend Function TryPreparePrincipalTransition(ByRef baseLoad() As Double, ByRef 
         tolerance = GeomMin(YIELD_EVENT_TOLERANCE, 0.125 * gap)
     Else
         gap = GeomMin(0.25 * Abs(value), 0.125 * EquilibriumTolerance(absoluteTolerance, relativeTolerance))
-        If gap <= 16# * YIELD_ROOT_TOLERANCE Then GoTo Unsuccessful
+        ' Точность силовой невязки не должна совмещать входящую сторону с нулевой материальной координатой.
+        If gap <= 16# * YIELD_ROOT_TOLERANCE Then gap = GeomMin(0.25 * Abs(value), 32# * YIELD_ROOT_TOLERANCE)
+        If gap <= 16# * YIELD_ROOT_TOLERANCE Then
+            mMaterialEventDetails = "Недостаточно различимый зазор входящей стороны ASD: " & CStr(gap) & " МПа."
+            GoTo Unsuccessful
+        End If
         tolerance = GeomMin(PRINCIPAL_EVENT_TOLERANCE, 0.125 * gap)
     End If
     radius = PRINCIPAL_EVENT_RADIUS * reference
@@ -3784,12 +3789,17 @@ Friend Function TryCompletePrincipalTransition(ByVal transition As CCoupledPrinc
     If station.principalIndex = 0 Then tolerance = GeomMin(tolerance, YIELD_EVENT_TOLERANCE)
     radius = PRINCIPAL_EVENT_RADIUS * transition.referenceIncrement
     If station.principalIndex = 0 Then radius = YIELD_EVENT_RADIUS * transition.referenceIncrement
-    On Error GoTo Failed
-    If Not FollowPrincipalCoordinate(station, mAccepted, currentLambda, 0#, tolerance, maxIterations, _
-            mAccepted, radius, face, faceLambda, projection, absoluteTolerance, relativeTolerance) Then GoTo Unsuccessful
-    If Not PrincipalSteelWithinLimits(face) Then GoTo Unsuccessful
     Dim originalFace() As Double, originalLambda As Double
     transition.CopyFace originalFace, originalLambda
+    Dim faceSeed() As Double, faceSeedLambda As Double
+    faceSeed = mAccepted: faceSeedLambda = currentLambda
+    If station.principalIndex > 0 Then
+        faceSeed = originalFace: faceSeedLambda = originalLambda ' Старт с найденной границы, и равновесие заново проверяется с принятой историей.
+    End If
+    On Error GoTo Failed
+    If Not FollowPrincipalCoordinate(station, faceSeed, faceSeedLambda, 0#, tolerance, maxIterations, _
+            mAccepted, radius, face, faceLambda, projection, absoluteTolerance, relativeTolerance) Then GoTo Unsuccessful
+    If Not PrincipalSteelWithinLimits(face) Then GoTo Unsuccessful
     If SpatialFieldDistance(originalFace, face) > radius Then GoTo Unsuccessful
     Dim outgoingSeed() As Double, origin() As Double, seedDegree As Long
     outgoingSeed = face
@@ -4156,7 +4166,7 @@ Friend Function TryPrincipalDepartureControl(ByVal transition As CCoupledPrincip
     Dim tolerance As Double: tolerance = GeomMin(PRINCIPAL_EVENT_TOLERANCE, 0.125 * transition.PrincipalGap)
     Dim probe() As Double, probeLambda As Double, target As Double
     Dim departureGap As Double
-    departureGap = GeomMax(transition.PrincipalGap, mReferenceModulus * (2# ^ (-26))) ' sqrt машинного epsilon отделяет производную от округления почти совпавших историй.
+    departureGap = transition.PrincipalGap ' Та же различимая ступень сохраняет локальную сторону перехода; допуск координаты не превышает восьмой части ступени.
     target = value - transition.incomingSign * departureGap
     If Not FollowPrincipalCoordinate(station, mAccepted, Lambda, target, tolerance, maxIterations, mAccepted, _
             PRINCIPAL_EVENT_RADIUS * transition.referenceIncrement, probe, probeLambda, projection, _

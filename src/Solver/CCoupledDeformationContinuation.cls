@@ -307,10 +307,20 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
         If increment < minimum Then
             If mUsesPostPeakSpatialArc Then
                 TestRecordArcProbe 5, history, left, current, trial, nominal, increment, minimum, current.coordinate + increment, current.Lambda, testEmptySeed, rejection:=10
-                StopSearch "Пространственный резерв исчерпал различимый шаг до подтверждения материального предела."
-                Exit Sub
-            End If
-            If mUsesEnvelopeControl Then
+                Dim enteredArcCorner As Boolean
+                Dim crossedArcCorner As Boolean
+                If lastProbeFailed And Not unresolvedMaterial And Not mSolver.WallTimeExpired Then _
+                    crossedArcCorner = TryCrossPrincipalCorner(history, left, current, nominal, increment, minimum, enteredArcCorner)
+                If Not crossedArcCorner Then
+                    If enteredArcCorner Then
+                        StopSearch "Пространственный резерв не подтвердил продолжение после материального перехода."
+                    Else
+                        StopSearch "Пространственный резерв исчерпал различимый шаг до подтверждения материального предела."
+                    End If
+                    Exit Sub
+                End If
+                lastProbeFailed = False: lastNoProgress = False: lastLoadUnresolved = False: smoothSteps = 0
+            ElseIf mUsesEnvelopeControl Then
                 If unresolvedMaterial Then Exit For ' Наблюдавшееся пересечение предела материала нельзя обходить сменой численной координаты.
                 If Not TryLeaveEnvelopeControl(history, left, current, nominal, increment, minimum) Then
                     StopSearch "Материальное продолжение потребовало шаг ниже различимого масштаба до подтверждения предела."
@@ -2358,6 +2368,7 @@ Private Function TryCrossPrincipalCorner(ByVal history As Collection, ByRef left
         oldCoordinate = -oldCoordinate: newCoordinate = -newCoordinate
     End If
     mProjection = projection: current.coordinate = oldCoordinate: point.coordinate = newCoordinate
+    mUsesPostPeakSpatialArc = False ' Подтверждённая входящая сторона начинает отдельный материальный переход.
     mUsesYieldControl = True: mBranchTangentControl = False
     mUsesTransverseControl = False: mUsesFieldControl = False
     mControlName = "входящая мера материального перехода"

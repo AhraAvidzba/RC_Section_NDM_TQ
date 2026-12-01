@@ -155,6 +155,8 @@ Private Function TestRunSpatialArc(ByVal folder As String, ByVal analysis As CCo
     Dim details As Object
     Set details = CreateObject("Scripting.FileSystemObject").CreateTextFile(folder & "\ArcStatus.txt", True, True)
     details.WriteLine solver.ResultMeta.resultComment: details.WriteLine solver.ResultMeta.diagnosticDetails: details.Close
+    If Not solved And Len(Dir$(folder & "\ProbeTransition.flag")) > 0 Then _
+        TestArcPrincipalEvent folder, solver, offset, direction, previous, currentLambda
     Dim advance As Double, actualRadius As Double, material As Double, steel As Double, uncertainty As Double
     Dim criticalPoint As Long, criticalKind As Long, forces() As Double, jacobian() As Double, residual() As Double, prefix() As Double
     Dim info As Variant, controlResidual As Double, maximumResidual As Double, certified As Boolean
@@ -191,6 +193,59 @@ Failed:
     If channel <> 0 Then Close #channel
     TestRunSpatialArc = "RUNTIME ERROR: " & reason
 End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Проверяет, даёт ли отклонённая дуговая поправка разрешимый переход через материальную границу.
+Private Sub TestArcPrincipalEvent(ByVal folder As String, ByVal solver As CCoupledNewtonSolver, _
+        ByRef offset() As Double, ByRef direction() As Double, ByRef previous() As Double, ByVal currentLambda As Double)
+    Dim report As Object
+    Set report = CreateObject("Scripting.FileSystemObject").CreateTextFile(folder & "\TransitionStatus.txt", True, True)
+    Dim canPrepare As Boolean
+    canPrepare = solver.CanPreparePrincipalTransition(previous, currentLambda, 0.000000001, 0.0000000001)
+    report.WriteLine "Отклонённый сегмент: " & CStr(solver.HasPrincipalTransitionSegment)
+    report.WriteLine "Распознана материальная граница: " & CStr(canPrepare)
+    If canPrepare Then
+        Dim transition As CCoupledPrincipalTransition, factor As Double, projection() As Double, incoming As Boolean, outgoing As Boolean
+        solver.TestBeginPrincipalEventCapture
+        incoming = solver.TryPreparePrincipalTransition(offset, direction, previous, currentLambda, 0.000000001, 0.0000000001, _
+            60, transition, factor, projection)
+        report.WriteLine "Решена входящая сторона: " & CStr(incoming)
+        report.WriteLine solver.ResultMeta.diagnosticDetails
+        If incoming Then
+            Dim material As Double, steel As Double, point As Long, kind As Long
+            solver.ReadSpatialMaterialUtilization material, steel, point, kind
+            report.WriteLine "Входящий lambda: " & CStr(factor) & "; использование материалов: " & CStr(material)
+            report.WriteLine "Точка события: " & CStr(transition.point) & "; станция: " & CStr(transition.side) & _
+                "; главное напряжение: " & CStr(transition.principalIndex)
+            If factor > 0# And material <= 1# Then
+                solver.AcceptStep
+                outgoing = solver.TryCompletePrincipalTransition(transition, offset, direction, factor, 60, _
+                    currentLambda, projection, 0.000000001, 0.0000000001)
+                report.WriteLine "Решена исходящая сторона: " & CStr(outgoing)
+                report.WriteLine solver.ResultMeta.diagnosticDetails
+                If outgoing Then
+                    solver.ReadSpatialMaterialUtilization material, steel, point, kind
+                    report.WriteLine "Исходящий lambda: " & CStr(currentLambda) & "; использование материалов: " & CStr(material)
+                    If currentLambda > 0# And material <= 1# Then
+                        Dim departure As Boolean, departureDirection() As Double, departureLambda As Double, coordinate As Double
+                        Dim seed As Variant, seedLambda As Double
+                        solver.AcceptStep
+                        departure = solver.TryPrincipalDepartureControl(transition, currentLambda, departureDirection, _
+                            departureLambda, projection, coordinate, linearizationField:=seed, linearizationLambda:=seedLambda, _
+                            maxIterations:=60, forceAbsoluteTolerance:=0.000000001, forceRelativeTolerance:=0.0000000001)
+                        report.WriteLine "Проверено направление выхода: " & CStr(departure)
+                        report.WriteLine solver.TestPrincipalDepartureDiagnostic(transition, currentLambda)
+                    Else
+                        solver.DiscardStep
+                    End If
+                End If
+            End If
+        End If
+        Dim records As Collection: Set records = solver.TestCopyPrincipalEventCapture()
+        report.WriteLine "Записано проб события: " & CStr(records.Count)
+    End If
+    report.Close
+End Sub
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Сохраняет полную историю допустимых полей для независимого интегрирования напряжений по шести усилиям.
