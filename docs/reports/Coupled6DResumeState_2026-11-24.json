@@ -4031,6 +4031,14 @@
       },
       "last_lambda": 1.7459023614976934,
       "native_stop": "time_limit_exception",
+      "projected_continuation": {
+        "cold_R04_accepted": 29,
+        "cold_R04_last_lambda": 1.7938287271355458,
+        "cold_R04_material_event": false,
+        "cold_R04_stop": "time_limit_after_peak",
+        "frozen_H30_native_lambda": 1.5157707595840502,
+        "independent_H29_lambda": 1.528667529732639
+      },
       "starting_fields": 17
     },
     "near_pure_Qx": {
@@ -4112,6 +4120,8 @@
       "docs/reports/Coupled6DAutonomousAfterColdPeak17_2026-12-01.json": "B7ECFC2B4FF72D785D91A4E1E88C8B2E61BAED2816F4F1FA23EB14723DBD9A95",
       "docs/reports/Coupled6DBaseDirections1946_2026-12-01.json": "F27B95A31113A7E2DAC6E2B68AD3AD4E787445FD7CE276069F3CD588AD6961B2",
       "docs/reports/Coupled6DBaseDirectionsAndPublicationArchives_2026-12-01.json": "542067470E9BE839073740362CDAE7CC75A4A8655E6543A0B4B83BC70821FC24",
+      "docs/reports/Coupled6DCold29TangentSeed_2026-12-01.json": "5EFE5AB0B58DF7880843D8EA6BF229821308BED25804B16CA1429D023D09D7E6",
+      "docs/reports/Coupled6DColdFrozenProjection_2026-12-01.json": "E951421013CFB4199BB0796844EF0C2AEDC89AF7D6B531CA7719C7A08DFB2451",
       "docs/reports/Coupled6DColdPeakBoundary_2026-12-01.json": "E82B79E09235BB5AA77B516A1C7D3AC95A458847584EF704562D982EA8BFB3E1",
       "docs/reports/Coupled6DColdPeakCompleteMaterialHistory_2026-12-01.json": "508A6A310DD3D2986D5EF17B023DF1DEC2DB855B103D59CA210A6D84CABEF4A0",
       "docs/reports/Coupled6DColdPeakEndpointBoundary_2026-12-01.json": "D5ECE0A6509AAA503DC56D8474EA620702FE28EE01137606C62F802CFE63BBD4",
@@ -4127,6 +4137,8 @@
       "docs/reports/Coupled6DH28PseudoArc_2026-12-01.json": "7F2A54BB0B8FBFAD7018706C92F920A3A9EE6593B1A6387D84CEC728B0FEED58",
       "docs/reports/Coupled6DH28StepResolution_2026-12-01.json": "D4B79EFE76D96000C6C9F010ED6EE2C1050FA7D4EDCB499B81C982073638C2BF",
       "docs/reports/Coupled6DH30NativeArcTrial_2026-12-01.zip": "9FB294391DB2D3E3AFFAAED322A365DF30C60B7E76E4E66E0AE2902BFE88A22A",
+      "docs/reports/Coupled6DH30NativeReplay_2026-12-01.json": "0AD803259603304DF371F564D0517150B3957F23CCF51506ABBA8F4B73561876",
+      "docs/reports/Coupled6DH30Predictors_2026-12-01.json": "82274D28FE095F64B1CAEABB6054C52750CD20524563BC36EEAC5D62AB58F5A4",
       "docs/reports/Coupled6DH83NativeStrictCorrection_2026-12-01.json": "350D04C146B69F88A16B08F51FC36DE6C04508A7065E18F51A8A6055178BC2B3",
       "docs/reports/Coupled6DNativeMaterialBracket83_2026-12-01.json": "FA89995BB2DAC8C2C7582EA0900C9C16A1D1D2E5F1201DA4AD3547B39D92F8BC",
       "docs/reports/Coupled6DNativeNumberChecks_2026-12-01.json": "008226F6BB9FF3F6E6B95F97BA1929770D30E71F126AF57587F6F932442EAA75",
@@ -40978,7 +40990,7 @@
     "root": "D:/CodexScratch/RC_Section_NDM_TQ/Probe1763ASDCapacityDiagnosticsTimeout_20261130",
     "terminal": true
   },
-  "checkpoint_utc": "2026-12-01T09:38:15.688588+00:00",
+  "checkpoint_utc": "2026-12-01T10:05:17.577925+00:00",
   "clean_ASD_promotion_plan": {
     "classes": [
       "CCoupledSectionAnalysis",

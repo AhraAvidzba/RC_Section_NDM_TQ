@@ -1,0 +1,32 @@
+{
+  "verified": true,
+  "book_sha256": "79D8CED8E15ED47D0038FA421CE662893543114E31B54BD05F3F32EBF65439CD",
+  "inputs_equal_to_R03": true,
+  "history": 30,
+  "native_lambda": 1.5157707595840502,
+  "independent_lambda": 1.5157707625776318,
+  "native_errors_MPa": [
+    9.316279779892386e-10,
+    1.6493815978184861e-15,
+    2.6020852139652106e-14,
+    7.900847898175321e-10
+  ],
+  "native_steel_use": 0.11232591265607877,
+  "native_concrete_use": 0.43533640573694077,
+  "native_probe_s": 30.234375,
+  "native_wall_s": 43.625,
+  "cold_search": false,
+  "physical_commits_during_probe": 0,
+  "dense_locations": 1701,
+  "material_fields_checked": 5,
+  "accepted_fields_replayed": 30,
+  "material_max_abs_error_Xt_Xc": [
+    1.0649033738152625e-13,
+    6.078812583507065e-14
+  ],
+  "split_lambda": 1.5172506843276785,
+  "split_relative_change": 0.0009763493178414874,
+  "panel_sha256": "82274D28FE095F64B1CAEABB6054C52750CD20524563BC36EEAC5D62AB58F5A4",
+  "raw_sha256": "86B6A9AB53831314E1A81733B73A636D96362C62BE9BC4B1075B4E49E7BC3687",
+  "verification_wall_s": 21.812000000005355
+}

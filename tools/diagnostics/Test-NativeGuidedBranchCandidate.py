@@ -25,6 +25,45 @@ write=lambda p,d:p.write_text(json.dumps(d,ensure_ascii=False,indent=2)+'\n',enc
 common=run_path(str(here/'Test-CoupledSpatialContinuation.py'))
 
 
+def install_projected_solver(snippet):
+    """Добавляет резерв на фиксированной истории только в опытную сборку R04 и выше."""
+    signature='Optional ByVal guideOnly As Boolean = False) As Boolean'
+    assert snippet.count(signature)==1
+    snippet=snippet.replace(signature,'Optional ByVal guideOnly As Boolean = False, Optional ByVal past As Collection, _\n        Optional ByVal olderLambda As Double = 0#, Optional ByVal prevLambda As Double = 0#) As Boolean')
+    anchor='    If WallTimeExpired Then GoTo Clean'
+    assert snippet.count(anchor)==1
+    snippet=snippet.replace(anchor,anchor+'''
+    If Not past Is Nothing Then
+        If TryFrozenProjectionBridge(equations, past, olderLambda, prevLambda, accepted, found, log) Then
+            If ConfirmGuidedPhysicalRoot(found, factor, log) Then usedGuide = True: TryGuidedSpatialPoint = True: GoTo Clean
+        End If
+    End If''')
+    return snippet+'\n'+(here/'NativeFrozenProjectionBridge.vba').read_text('utf-8')
+
+
+def install_projected_call(body, diagnostic):
+    """Передаёт три последние физические точки и соответствующие множители из одной принятой истории."""
+    if diagnostic:
+        anchor='        solved = solver.TryGuidedSpatialPoint('
+        declarations='''        Dim oldFactor As Double
+        If count > 2 Then oldFactor = factors(count - 2)
+'''
+        old_end='ordinaryCalls, usedGuide, useGuideOnly)'
+        new_end='ordinaryCalls, usedGuide, useGuideOnly, history, oldFactor, prevFactor)'
+        commit='                solver.AcceptStep: acceptedCount = acceptedCount + 1'
+        assert body.count(commit)==1
+        body=body.replace(commit,commit+'\n                history.Add fieldOut: count = count + 1: ReDim Preserve factors(1 To count): factors(count) = factor')
+    else:
+        anchor='        solved = mSolver.TryGuidedSpatialPoint('
+        declarations='''        Dim oldFactor As Double
+        If fields.Count > 2 Then trace.ReadPoint fields.Count - 2, fraction, oldFactor
+'''
+        old_end='ordinaryCalls, usedGuide)'
+        new_end='ordinaryCalls, usedGuide, False, fields, oldFactor, fa)'
+    assert body.count(anchor)==1 and body.count(old_end)==1
+    return body.replace(anchor,declarations+anchor).replace(old_end,new_end)
+
+
 def staged(lab):
     import numpy as np
     before=gate/book
@@ -61,6 +100,8 @@ def staged(lab):
     if includes_arc:
         snippet=snippet.replace('usedGuide = True: guide = accepted','usedGuide = True\n    guide = accepted')
         snippet=run_path(str(here/'Test-NativeResidualGuideArc.py'))['install'](snippet)
+    if int(lab.name[-2:])>=4:
+        snippet=install_projected_solver(snippet)
     raw+='\n'+snippet
     (lab/'src'/f'{name}.cls').write_text(raw,encoding='utf-8-sig')
     fn=test[test.index('Public Function TestRunExactArcTask'):test.index('    Dim initial As Variant, revision As Long, started As Double')]
@@ -72,6 +113,8 @@ def staged(lab):
         fn=fn.replace('started = Timer: budget.Initialize 240#','started = Timer\n    If Len(Dir$(folder & "\\Input\\ShortProbe.flag")) > 0 Then budget.Initialize 95# Else budget.Initialize 240#')
     fn+= (here/'NativeGuidedBranchProbe.vba').read_text('utf-8').split('    Dim revision As Long',1)[1]
     fn=fn.replace('    requested = task(1) - task(5)\n, log As String','    requested = task(1) - task(5)\n    Dim revision As Long, log As String')
+    if int(lab.name[-2:])>=4:
+        fn=install_projected_call(fn,True)
     assert 'Dim revision As Long, log As String' in fn
     (lab/'tests'/f'{testname}.bas').write_text(test+'\n'+fn,encoding='utf-8-sig')
     controller='CCoupledDeformationContinuation'
@@ -91,6 +134,8 @@ def staged(lab):
         assert control.count(old)==1,old
         control=control.replace(old,new)
     control+='\n'+(here/'NativeGuidedBranchController.vba').read_text('utf-8')
+    if int(lab.name[-2:])>=4:
+        control=install_projected_call(control,False)
     (lab/'src'/f'{controller}.cls').write_text(control,encoding='utf-8-sig')
     parent={'WorkbookSHA256':sha(before)}
     write(lab/'ParentCodeUpdate.json',parent)

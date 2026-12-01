@@ -1,0 +1,29 @@
+{
+  "from_zero": true,
+  "input_hashes_match_R02": true,
+  "first_peak_option": false,
+  "accepted": 29,
+  "last_lambda": 1.7938287271355458,
+  "status": "NumFail",
+  "stop": "time_limit_after_peak",
+  "material_event": false,
+  "lower_bound": 3.5125798522071254,
+  "timing": {
+    "macro_s": 241.16015625,
+    "analysis_s": 0.01171875,
+    "operator_export_s": 0.9453125,
+    "SolveCapacity_s": 240.04296875,
+    "output_s": 0.13671875,
+    "section_points": 309.0,
+    "concrete_points": 289.0,
+    "degrees": 60.0
+  },
+  "first_materially_different_field": 27,
+  "corresponding_lambda": {
+    "R02": 2.040835433642453,
+    "R04": 2.0122471360310064
+  },
+  "previous_states_max_abs_delta": 2.0659292054858724e-09,
+  "raw_sha256": "35F9E535C54B15FDCDE1247556201359FFCD6F952F40570E3B6ACE9E54E7DE4F",
+  "last_history_sha256": "3B2619B8A1F62B7C4106C305E377CE371B252521E8D0EFA3D004A00CFECED143"
+}

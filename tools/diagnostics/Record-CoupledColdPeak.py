@@ -37,7 +37,9 @@ def TestRecord():
         ('automatic_postpeak', 'AutonomousAfterColdPeak17'), ('native_material', 'NativeMaterialBracket83'),
         ('native_correction', 'H83NativeStrictCorrection'), ('frozen_step', 'H28Projection'),
         ('pseudo_arc', 'H28PseudoArc'), ('arc_tangent', 'H28ArcMaterialTangent'), ('arc_boundary', 'H28ArcBoundary'),
-        ('native_arc', 'H28NativePseudoArc_R01'), ('step_division', 'H28StepResolution'))}
+        ('native_arc', 'H28NativePseudoArc_R01'), ('step_division', 'H28StepResolution'),
+        ('projected_native', 'H30NativeReplay'), ('projected_panel','H30Predictors'), ('projected_cold','ColdFrozenProjection'),
+        ('cold29_tangent','Cold29TangentSeed'))}
     proof = {key: TestData(path) for key, path in sources.items()}
     archive = EVIDENCE / 'Files.json'
     archive_check = EVIDENCE / 'Verification.json'
@@ -171,6 +173,18 @@ def TestRecord():
     assert abs(cold_full['peak_lower_bound'] - case['lambda_capacity']) < 1.e-8
     native_h30_trial = REPORTS / 'Coupled6DH30NativeArcTrial_2026-12-01.zip'
     assert TestDigest(native_h30_trial) == '9FB294391DB2D3E3AFFAAED322A365DF30C60B7E76E4E66E0AE2902BFE88A22A'
+    projected=proof['projected_native']
+    assert projected['verified'] and projected['physical_commits_during_probe']==0 and projected['inputs_equal_to_R03']
+    assert projected['dense_locations']==1701 and max(projected['material_max_abs_error_Xt_Xc'])<1.e-10
+    assert projected['panel_sha256']==TestDigest(sources['projected_panel'])
+    projected_cold=proof['projected_cold']
+    assert projected_cold['from_zero'] and projected_cold['status']=='NumFail' and not projected_cold['material_event']
+    for key in ('projected_native','projected_cold'):
+        assert proof[key]['raw_sha256']==TestDigest(sources[key].with_suffix('.zip'))
+    for key in ('projected_panel','cold29_tangent'):
+        data=proof[key]
+        assert data['fields_sha256'].upper()==TestDigest(sources[key].with_suffix('.npz'))
+        assert data['predictor_commits']==0 and data['subdivision_commits']==1 and data['subdivision']['positive_local_end']
     regression_index = MERGED_EVIDENCE.parent / 'BaseDirections1946/Verification.json'
     assert TestDigest(regression_index) == 'C9F51C7E317CB0F1504217F83E9154B7A522280E2389D56E724869ACFA3120A8'
     closures = {}
@@ -271,7 +285,10 @@ def TestRecord():
                           own_VBA_lambda=native_arc['lambda_value'], field_subdivision_relative_lambda_difference=subdivision['comparison']['lambda_relative_difference']),
                       full_run_from_zero=dict(accepted=cold_full['accepted'], max_lambda=cold_full['peak_lower_bound'], last_lambda=cold_full['last_lambda'],
                           solve_seconds=cold_full['solver_seconds'], macro_seconds=cold_full['macro_seconds'], status=cold_full['status'],
-                          termination=cold_full['stop'], material_limit_confirmed=cold_full['material_limit_confirmed'])),
+                          termination=cold_full['stop'], material_limit_confirmed=cold_full['material_limit_confirmed']),
+                      projected_continuation=dict(frozen_H30_native_lambda=projected['native_lambda'],cold_R04_accepted=projected_cold['accepted'],
+                          cold_R04_last_lambda=projected_cold['last_lambda'],cold_R04_stop=projected_cold['stop'],cold_R04_material_event=projected_cold['material_event'],
+                          independent_H29_lambda=proof['cold29_tangent']['subdivision']['original_lambda'])),
                   references={p.relative_to(ROOT).as_posix():TestDigest(p) for p in [*sources.values(),archive,archive_check,merged_archive,merged_check,regression_index,automatic_manifest,native_guided_manifest,cold_full_manifest,native_h30_trial]},
                   closures=closures)
     if official:
