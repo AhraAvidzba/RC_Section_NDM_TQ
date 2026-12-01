@@ -133,6 +133,10 @@ Private Function TestRunSpatialArc(ByVal folder As String, ByVal analysis As CCo
     End If
     Close #channel: channel = 0
     If Not solver.ReplayAcceptedFields(history, history.Count) Then Err.Raise 5, , "Не восстановлена история дуговой пробы."
+    If Len(Dir$(folder & "\FrozenLoad.bin")) > 0 Then
+        TestRunSpatialArc = TestRunFrozenLoad(folder, solver, trajectory, history, previousLambda, currentLambda)
+        Exit Function
+    End If
     Dim offset() As Double, direction() As Double, projection() As Double, movement() As Double
     Dim coordinate As Double, spacing As Double, initialLambda As Double, factor As Double, started As Double, seconds As Double
     anchor = history(count): previous = history(count - 1): movement = anchor
@@ -192,6 +196,155 @@ Failed:
     On Error Resume Next
     If channel <> 0 Then Close #channel
     TestRunSpatialArc = "RUNTIME ERROR: " & reason
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Проверяет силовое равновесие от восстановленной истории с собственным секущим прогнозом и резервным принятым полем.
+' Проба не принимает историю и не объявляет найденную нагрузку предельной.
+Private Function TestRunFrozenLoad(ByVal folder As String, ByVal solver As CCoupledNewtonSolver, _
+        ByVal trajectory As CLoadPathVector, ByVal history As Collection, _
+        ByVal previousLambda As Double, ByVal currentLambda As Double) As String
+    On Error GoTo Failed
+    If Len(Dir$(folder & "\FrozenSeries.flag")) > 0 Then
+        TestRunFrozenLoad = TestRunFrozenLoadSeries(folder, solver, trajectory, history, previousLambda, currentLambda)
+        Exit Function
+    End If
+    Dim channel As Integer, factor As Double, i As Long, width As Long
+    channel = FreeFile: Open folder & "\FrozenLoad.bin" For Binary Access Read As #channel
+    If LOF(channel) <> 8 Then Err.Raise 5, , "Неверная запись множителя силовой пробы."
+    Get #channel, , factor: Close #channel: channel = 0
+    Dim previous() As Double, anchor() As Double, prediction() As Double, seed As Variant, fallback As Variant
+    Dim offset() As Double, direction() As Double, load(1 To 6) As Double, ratio As Double
+    anchor = history(history.Count): previous = history(history.Count - 1): prediction = anchor
+    width = UBound(anchor)
+    If currentLambda <> previousLambda Then
+        ratio = (factor - currentLambda) / (currentLambda - previousLambda)
+        For i = 1 To width: prediction(i) = anchor(i) + ratio * (anchor(i) - previous(i)): Next i
+    End If
+    trajectory.Components offset, direction
+    For i = 1 To 6: load(i) = offset(i) + factor * direction(i): Next i
+    seed = prediction: fallback = anchor
+    Dim absoluteTolerance As Double, relativeTolerance As Double
+    absoluteTolerance = 0.000001: relativeTolerance = 0.0000000001
+    If Len(Dir$(folder & "\FrozenTolerance.bin")) > 0 Then
+        channel = FreeFile: Open folder & "\FrozenTolerance.bin" For Binary Access Read As #channel
+        If LOF(channel) <> 16 Then Err.Raise 5, , "Неверная запись допусков силовой пробы."
+        Get #channel, , absoluteTolerance: Get #channel, , relativeTolerance: Close #channel: channel = 0
+    End If
+    Dim started As Double, seconds As Double, solved As Boolean
+    started = Timer
+    solved = solver.TryStep(load(1), load(2), load(3), load(4), load(5), load(6), _
+        absoluteTolerance, relativeTolerance, 80, initialField:=seed, fallbackField:=fallback)
+    Dim guideControl As Boolean: guideControl = Len(Dir$(folder & "\FrozenGuide.flag")) > 0
+    If solved And (Len(Dir$(folder & "\FrozenPolish.flag")) > 0 Or guideControl) Then
+        Dim coarse() As Double, coarseForces() As Double, coarseIterations As Long, coarseReport As Object
+        solver.copyTrial coarse, coarseForces: coarseIterations = solver.IterationCount
+        Set coarseReport = CreateObject("Scripting.FileSystemObject").CreateTextFile(folder & "\CoarseSeedOnly.txt", True, True)
+        coarseReport.WriteLine "Промежуточный прогноз без принятия истории; итерации: " & CStr(coarseIterations)
+        coarseReport.WriteLine solver.ResultMeta.diagnosticDetails: coarseReport.Close
+        solver.DiscardStep: seed = coarse
+        solved = False
+        If coarseIterations < 80 Then
+            If guideControl Then
+                Dim movement() As Double, projection() As Double, coordinate As Double, spacing As Double, coarseFactor As Double
+                movement = coarse
+                For i = 1 To width: movement(i) = coarse(i) - anchor(i): Next i
+                If Not solver.SelectSpatialDirectionControl(anchor, coarse, movement, projection, coordinate, spacing) Then _
+                    Err.Raise 5, , "Не определено направление по собственному силовому прогнозу."
+                coarseFactor = factor
+                solved = solver.TryDeformationStep(offset, direction, projection, coordinate, coarseFactor, factor, _
+                    0.000001, 0.0000000001, 80 - coarseIterations, initialField:=seed, allowHybridRecovery:=True)
+            Else
+                solved = solver.TryStep(load(1), load(2), load(3), load(4), load(5), load(6), _
+                    0.000001, 0.0000000001, 80 - coarseIterations, initialField:=seed, fallbackField:=fallback)
+            End If
+        End If
+    End If
+    seconds = Timer - started: If seconds < 0# Then seconds = seconds + 86400#
+    Dim field() As Double, actual() As Double, material As Double, steel As Double, point As Long, kind As Long
+    If solved Then
+        solver.copyTrial field, actual
+        solver.ReadSpatialMaterialUtilization material, steel, point, kind
+    End If
+    Dim values As Variant, item As Variant, value As Double, report As Object
+    values = Array(Abs(CLng(solved)), factor, seconds, material, steel, point, kind, solver.IterationCount)
+    channel = FreeFile: Open folder & "\FrozenLoadResult.bin" For Binary Access Write As #channel
+    For Each item In values: value = CDbl(item): Put #channel, , value: Next item
+    If solved Then
+        For i = 1 To 6: Put #channel, , actual(i): Next i
+        For i = 1 To width: Put #channel, , field(i): Next i
+    End If
+    Close #channel: channel = 0
+    Set report = CreateObject("Scripting.FileSystemObject").CreateTextFile(folder & "\FrozenLoadStatus.txt", True, True)
+    report.WriteLine solver.ResultMeta.resultComment: report.WriteLine solver.ResultMeta.diagnosticDetails: report.Close
+    TestRunFrozenLoad = "TOTAL_CONCRETE_CAPACITY_EXECUTION: passed=1; failed=0"
+    Exit Function
+Failed:
+    TestRunFrozenLoad = "RUNTIME ERROR: " & Err.Description
+    On Error Resume Next
+    If channel <> 0 Then Close #channel
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Продолжает исходную историю собственными силовыми пробами; численный отказ уменьшает только следующий прирост нагрузки.
+' Сохраняет каждое принятое поле. Материальная близость здесь не подтверждает определяющий пик полного пути.
+Private Function TestRunFrozenLoadSeries(ByVal folder As String, ByVal solver As CCoupledNewtonSolver, _
+        ByVal trajectory As CLoadPathVector, ByVal history As Collection, _
+        ByVal previousLambda As Double, ByVal currentLambda As Double) As String
+    On Error GoTo Failed
+    Dim channel As Integer, initialTarget As Double, increment As Double, target As Double
+    channel = FreeFile: Open folder & "\FrozenLoad.bin" For Binary Access Read As #channel
+    Get #channel, , initialTarget: Close #channel: channel = 0
+    increment = initialTarget - currentLambda
+    If increment <= 0# Then Err.Raise 5, , "Для тестовой силовой серии задайте положительный прирост lambda."
+    Dim budget As New CCoupledWallBudget
+    budget.Initialize 180#: solver.SetWallBudget budget
+    Dim stepIndex As Long, attempt As Long, accepted As Long, child As String, execution As String, reason As String
+    Dim solved As Double, material As Double, steel As Double, point As Long, kind As Long, passed As Boolean
+    Dim field() As Double, actual() As Double, unused As Double, report As Object
+    For stepIndex = 1 To 12
+        passed = False
+        For attempt = 1 To 4
+            If budget.IsExpired Then reason = "Время; предел не подтверждён.": Exit For
+            child = folder & "\Step" & Format$(stepIndex, "00") & "-" & CStr(attempt)
+            MkDir child
+            target = currentLambda + increment
+            channel = FreeFile: Open child & "\FrozenLoad.bin" For Binary Access Write As #channel
+            Put #channel, , target: Close #channel: channel = 0
+            execution = TestRunFrozenLoad(child, solver, trajectory, history, previousLambda, currentLambda)
+            If execution <> "TOTAL_CONCRETE_CAPACITY_EXECUTION: passed=1; failed=0" Then
+                If budget.IsExpired Then reason = "Время; предел не подтверждён.": Exit For
+                Err.Raise 5, , execution
+            End If
+            channel = FreeFile: Open child & "\FrozenLoadResult.bin" For Binary Access Read As #channel
+            Get #channel, , solved: Get #channel, , unused: Get #channel, , unused: Get #channel, , material
+            Close #channel: channel = 0
+            If solved <> 0# And material <= 1# Then
+                solver.copyTrial field, actual
+                solver.ReadSpatialMaterialUtilization material, steel, point, kind
+                solver.AcceptStep: history.Add field
+                previousLambda = currentLambda: currentLambda = target
+                channel = FreeFile: Open child & "\Accepted.flag" For Output As #channel
+                Print #channel, "Accepted": Close #channel: channel = 0
+                accepted = accepted + 1: passed = True
+                If material >= 0.99 Then reason = "Материальная близость; определяющий пик ещё не проверен."
+                increment = increment * 1.25
+                Exit For
+            End If
+            increment = increment * 0.5
+        Next attempt
+        If Not passed Or Len(reason) > 0 Then Exit For
+    Next stepIndex
+    If Len(reason) = 0 Then reason = "Пробная серия завершена; предел не подтверждён."
+    Set report = CreateObject("Scripting.FileSystemObject").CreateTextFile(folder & "\SeriesStatus.txt", True, True)
+    report.WriteLine "Принято: " & CStr(accepted) & "; lambda: " & CStr(currentLambda) & "; время, с: " & CStr(budget.ElapsedSeconds)
+    report.WriteLine reason: report.Close
+    TestRunFrozenLoadSeries = "TOTAL_CONCRETE_CAPACITY_EXECUTION: passed=1; failed=0"
+    Exit Function
+Failed:
+    TestRunFrozenLoadSeries = "RUNTIME ERROR: " & Err.Description
+    On Error Resume Next
+    If channel <> 0 Then Close #channel
 End Function
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
