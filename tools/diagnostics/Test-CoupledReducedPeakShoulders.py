@@ -53,7 +53,8 @@ class ReducedEquilibrium:
         if self.last_q is not None and np.array_equal(self.last_q,q):
             return self.last_error
         field=np.r_[self.origin+self.basis@q,np.zeros(4)]
-        weak=self.ctx.EvaluateTest(field,0.,self.offset,self.direction,self.zero,0.,0.)[0][:56]
+        residual,_,_,self.last_stress=self.ctx.EvaluateTest(field,0.,self.offset,self.direction,self.zero,0.,0.)
+        weak=residual[:56]
         self.state=np.r_[field[:56],self.recover@(-weak)]
         self.last_q=q.copy()
         self.last_error=np.r_[self.project@weak,30000*(self.projection@field[:56]-self.target)]
@@ -63,6 +64,56 @@ class ReducedEquilibrium:
         self.residual(q)
         tangent=self.tangent(self.ctx,self.state[:60])
         return np.vstack((self.project@tangent[:56,:56]@self.basis,30000*self.projection@self.basis))
+
+    def difference_matrix(self,q,step):
+        baseline = self.residual(q)
+        perturbed = q.copy()
+        matrix = np.empty((len(baseline),len(q)))
+        for column in range(len(q)):
+            perturbed[column] = q[column]+step
+            matrix[:,column] = (self.residual(perturbed)-baseline)/step
+            perturbed[column] = q[column]
+        self.residual(q)
+        return matrix
+
+    def tangent_evidence(self,q):
+        matrix = self.matrix(q)
+        _,singular,rows = np.linalg.svd(matrix,full_matrices=False)
+        baseline = self.residual(q)
+        stress = self.last_stress
+        volume = self.ctx.weights > 0
+        data = []
+        for direction in (rows[-1], rows[0]):
+            predicted = matrix@direction
+            steps = []
+            for step in (1.e-3,1.e-4,1.e-5,1.e-6):
+                forward = (self.residual(q+step*direction)-baseline)/step
+                forward_stress = self.last_stress
+                backward = (baseline-self.residual(q-step*direction))/step
+                stress_gap = (forward_stress+self.last_stress-2*stress)/step
+                point_gap = np.linalg.norm(stress_gap,axis=2) * volume
+                station,point = np.unravel_index(point_gap.argmax(),point_gap.shape)
+                steps.append(dict(step=step,predicted_norm=float(np.linalg.norm(predicted)),
+                    forward_norm=float(np.linalg.norm(forward)),backward_norm=float(np.linalg.norm(backward)),
+                    forward_error=float(np.linalg.norm(forward-predicted)),
+                    backward_error=float(np.linalg.norm(backward-predicted)),
+                    one_sided_gap=float(np.linalg.norm(forward-backward)),
+                    largest_stress_slope_gap=dict(station=int(station)-1,point=int(point)+1,
+                        x_mm=float(self.ctx.x[point]),y_mm=float(self.ctx.y[point]),
+                        material='concrete' if point<self.ctx.TestForcePointCount else 'steel',
+                        slope_gap=float(point_gap[station,point]))))
+            data.append(steps)
+        self.residual(q)
+        return dict(relative_smallest_singular_value=float(singular[-1]/singular[0]),
+                    smallest_mode=data[0],largest_mode=data[1])
+
+    def weak_direction(self,q):
+        # Проекция слабого сингулярного направления оставляет сдвиг
+        # в плоскости заданной меры деформации.
+        _,_,rows = np.linalg.svd(self.matrix(q),full_matrices=False)
+        normal = self.projection@self.basis
+        direction = rows[-1]
+        return direction-normal*((direction@normal)/(normal@normal))
 
 
 def recorded_shoulders(ctx,history,peak,offset,direction,limits):
@@ -87,7 +138,7 @@ def recorded_shoulders(ctx,history,peak,offset,direction,limits):
     return rows
 
 
-def verify(group,key,resolution,recorded_history):
+def verify(group,key,resolution,recorded_history,assembled_step,weak_mode_restart,right_resolution,rotate_control,refine_right):
     source=json.loads((group/f'OpenSeesCapacityEvidence-{key}.json').read_bytes())['cases'][key]
     assert not source['vba_confirmed_capacity'] and source['peak'] is None
     result=json.loads((group/'Results.json').read_bytes())['cases'][key]
@@ -138,42 +189,80 @@ def verify(group,key,resolution,recorded_history):
     arc=samples[:,:56]@row
     assert np.all(np.diff(arc)>0),arc
     solver=ReducedEquilibrium(ctx,offset,direction,row)
+    if assembled_step is None:
+        jacobian = solver.matrix
+    else:
+        def jacobian(q):
+            return solver.difference_matrix(q,assembled_step)
     time_start=monotonic()
     attempts=[]
     fields=[]
     accepted=[]
+    failure_tangent=None
     last=samples[0]
+    previous=last
     complete=True
     try:
         for field in history[:left+1]:
             ctx.ResponseTest(field,True)
-        for side in range(2):
-            for step in range(1,resolution+1):
-                fraction=step/resolution
-                prediction=(1-fraction)*samples[side]+fraction*samples[side+1]
-                coordinate=prediction[:56]@row
-                increment=(arc[side+1]-arc[side])/resolution
+        for side,parts in enumerate((resolution,right_resolution)):
+            position=0.
+            spacing=1./parts
+            minimum=spacing/8. if side and refine_right else spacing
+            while position<1.:
+                fraction=min(1.,position+spacing)
+                reference_prediction=(1-fraction)*samples[side]+fraction*samples[side+1]
+                increment=(arc[side+1]-arc[side])*(fraction-position)
+                if side and rotate_control:
+                    secant=last-previous
+                    secant=secant/norm(secant)
+                    solver.projection=operators.T@(operators@secant[:56])
+                    prediction=last+increment*secant
+                else:
+                    prediction=reference_prediction
+                coordinate=prediction[:56]@solver.projection
                 solver.restart(last,coordinate)
                 guess=solver.seed(prediction)
                 fits=[]
-                for method in ('hybr','trf','restarted-hybr'):
+                methods = ['hybr','trf','restarted-hybr']
+                if weak_mode_restart:
+                    methods.extend((fraction,sign) for fraction in (.125,.5,1.) for sign in (-1,1))
+                retry_origin = None
+                for method in methods:
                     if monotonic()-time_start>100:
                         break
+                    if isinstance(method,tuple):
+                        if retry_origin is None:
+                            retry_origin = guess.copy()
+                            weak = solver.weak_direction(retry_origin)
+                            weak_motion = norm(solver.basis@weak)
+                            if weak_motion <= np.finfo(float).eps:
+                                break
+                            weak = weak * (increment / weak_motion)
+                        shift_fraction,sign = method
+                        seed = retry_origin+sign*shift_fraction*weak
+                        label = f'weak-mode-{sign*shift_fraction:g}'
+                    else:
+                        seed = guess
+                        label = method
                     if method=='trf':
-                        solution=least_squares(solver.residual,guess,jac=solver.matrix,x_scale='jac',
+                        solution=least_squares(solver.residual,guess,jac=jacobian,x_scale='jac',
                                                max_nfev=70,ftol=1.e-12,gtol=1.e-12,xtol=1.e-12)
                     else:
-                        solution=root(solver.residual,guess,jac=solver.matrix,method='hybr',options={'maxfev':110,'xtol':1.e-10})
+                        solution=root(solver.residual,seed,jac=jacobian,method='hybr',options={'maxfev':110,'xtol':1.e-10})
                     error=solver.residual(solution.x)
                     guess=solution.x
                     state=solver.state.copy()
-                    _,residual,forces,_=ctx.EvaluateTest(state[:60],state[-1],offset,direction,np.r_[row,np.zeros(4)],coordinate,0.)
+                    _,residual,forces,_=ctx.EvaluateTest(state[:60],state[-1],offset,direction,
+                                                        np.r_[solver.projection,np.zeros(4)],coordinate,0.)
                     motion=norm(state[:60]-last)
                     gap=norm(state[:60]-prediction)
+                    reference_gap=norm(state[:60]-reference_prediction)
                     # Локальная окрестность определяется общими плечами и продвижением по координате.
-                    local=motion<=3*increment and gap<=.5*span
-                    entry=dict(side=side+1,part=fraction,method=method,lambda_value=state[-1],
-                               tensor_step=motion,tensor_gap=gap,control_increment=increment,local=bool(local),
+                    local=motion<=3*increment and reference_gap<=.5*span
+                    entry=dict(side=side+1,part=fraction,method=label,lambda_value=state[-1],
+                               tensor_step=motion,tensor_gap=gap,reference_gap=reference_gap,
+                               control_increment=increment,local=bool(local),
                                normalized_residual_MPa=max(residual),reduced_residual_MPa=max(abs(error)),
                                resultants_N_Nmm=forces.tolist())
                     fits.append(entry)
@@ -184,23 +273,40 @@ def verify(group,key,resolution,recorded_history):
                             accepted.append(entry)
                             fields.append(state)
                             ctx.ResponseTest(state[:60],True)
+                            previous=last
                             last=state[:60]
+                            position=fraction
                             break
                 attempts.append(fits)
-                if len(accepted)!=side*resolution+step:
+                if position<fraction:
+                    if spacing>minimum and monotonic()-time_start<100:
+                        spacing*=.5
+                        continue
+                    failure_tangent=solver.tangent_evidence(guess)
                     complete=False
                     break
             if not complete:
                 break
     finally:
         ctx.CloseTest()
-    out=group/key/f'ReducedShoulders{resolution}.json'
+    suffix = '' if assembled_step is None else f'-assembled-{assembled_step:g}'
+    if weak_mode_restart:
+        suffix += '-weak-mode'
+    if right_resolution!=resolution:
+        suffix += f'-right{right_resolution}'
+    if rotate_control:
+        suffix += '-rotated'
+    if refine_right:
+        suffix += '-refined'
+    out=group/key/f'ReducedShoulders{resolution}{suffix}.json'
     packet=out.with_suffix('.npz')
     np.savez_compressed(packet,states=np.asarray(fields))
     summary=dict(path=key,source_history_sha256=hashlib.sha256(data).hexdigest().upper(),
                  fields_sha256=hashlib.sha256(packet.read_bytes()).hexdigest().upper(),
-                 source_peak_index=peak+1,subdivisions=resolution,complete=complete,
-                 seconds=monotonic()-time_start,accepted=accepted,attempts=attempts)
+                 source_peak_index=peak+1,subdivisions=resolution,right_subdivisions=right_resolution,complete=complete,
+                 seconds=monotonic()-time_start,assembled_difference_step=assembled_step,weak_mode_restart=weak_mode_restart,
+                 rotated_right_control=rotate_control,refined_right=refine_right,
+                 accepted=accepted,attempts=attempts,failure_tangent=failure_tangent)
     out.write_text(json.dumps(summary,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     print(key,resolution,complete,[row['lambda_value'] for row in accepted],flush=True)
 
@@ -211,10 +317,20 @@ if __name__=='__main__':
     parser.add_argument('key')
     parser.add_argument('resolution',type=int,choices=(1,2,4,8),nargs='?')
     parser.add_argument('--recorded-history',action='store_true',help='Проверить три сохранённых поля без изменения их истории.')
+    parser.add_argument('--assembled-step',type=float,help='Шаг разности по собранной невязке в нормированных переменных.')
+    parser.add_argument('--weak-mode-restart',action='store_true',help='Повторить непринятый шаг с двух сторон вдоль слабого сингулярного направления.')
+    parser.add_argument('--right-resolution',type=int,choices=(1,2,4,8,16),
+                        help='Отдельное число подшагов правого плеча.')
+    parser.add_argument('--rotate-control',action='store_true',help='Обновлять проекцию правого плеча по последнему принятому приращению.')
+    parser.add_argument('--refine-right',action='store_true',help='Делить непринятый правый шаг до восьми раз по длине.')
     parser.add_argument('--worker',action='store_true',help=argparse.SUPPRESS)
     args=parser.parse_args()
     if args.recorded_history == (args.resolution is not None):
         parser.error('Выберите число подшагов или повтор сохранённой истории.')
+    if args.assembled_step is not None and (args.recorded_history or not 1.e-8 <= args.assembled_step <= 1.e-2):
+        parser.error('Для разностной касательной задайте подшаги и приращение от 1e-8 до 1e-2.')
+    if args.recorded_history and (args.weak_mode_restart or args.right_resolution or args.rotate_control or args.refine_right):
+        parser.error('Уточнение направления и правого плеча доступно только при делении плеч.')
     if not args.worker:
         try:
             answer=subprocess.run([sys.executable,'-B',__file__,*sys.argv[1:],'--worker'],
@@ -222,4 +338,5 @@ if __name__=='__main__':
         except subprocess.TimeoutExpired:
             raise SystemExit('Достигнут лимит независимой проверки 135 с.') from None
         raise SystemExit(answer.returncode)
-    verify(args.group,args.key,args.resolution,args.recorded_history)
+    verify(args.group,args.key,args.resolution,args.recorded_history,args.assembled_step,args.weak_mode_restart,
+           args.right_resolution or args.resolution,args.rotate_control,args.refine_right)
