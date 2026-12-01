@@ -51,7 +51,11 @@ def TestRecord():
         ('split46','Cold46SteelResolutionStepReduced'),('tensor46','Cold46TensorModeResolutionStep'),
         ('path46','Cold46SteelStepReducedPath06Interpolated'),('path66','Cold66SteelStepReducedPath03InterpolatedProximity'),
         ('pacing','ColdMaterialPacing'),('path52','Cold52SteelStepReducedPath03InterpolatedProximity'),
-        ('native_proximity','NativeSteelProximity86'),('native_half','NativeSteelHalf52'),('extended_half','ColdExtendedHalfStep'))}
+        ('native_proximity','NativeSteelProximity86'),('native_half','NativeSteelHalf52'),('extended_half','ColdExtendedHalfStep'),
+        ('warm_complete','CompleteNativeTail52'),('early_midpoint','ColdEarlyMidpoint'),('cold_hoop','ColdEarlySteelPacing'),
+        ('sparse_derivative','ColdSparseSpectralTangent'),('early_steel_only','Cold24SteelStepReducedPath03InterpolatedProximityEarly'),
+        ('material_demo','FullMaterialDemo'),('hoop_books','HoopMaterialWorkbooks'),('strong_shear','HoopMaterialD8S37.5'),
+        ('concrete_first','HoopMaterialD8S37.5Q0.1'),('concrete_cad','ConcreteFirstCAD'))}
     proof = {key: TestData(path) for key, path in sources.items()}
     archive = EVIDENCE / 'Files.json'
     archive_check = EVIDENCE / 'Verification.json'
@@ -295,6 +299,34 @@ def TestRecord():
                             frozen_half_step_after_52=probes,independent_material_after_52=tail52['proximity'],
                             matched_cold_continuation=proof['extended_half']['independent_continuation_after_52'],
                             configured_controls_extended_half=proof['extended_half']['control_cases'])
+    for key in ('warm_complete','early_midpoint','cold_hoop','sparse_derivative'):
+        assert proof[key]['archive_sha256'].upper()==TestDigest(sources[key].with_suffix('.zip'))
+    assert proof['early_steel_only']['fields_sha256'].upper()==TestDigest(sources['early_steel_only'].with_suffix('.npz'))
+    full=proof['sparse_derivative']
+    repeated=proof['cold_hoop']
+    assert full['identical_inputs']==repeated['identical_inputs'] and full['cold_repetition']['compared_states']==72
+    for result in (full,repeated):
+        assert result['capacity']['has_ultimate'] and result['timing']['SolveCapacity_s']<240
+        assert .99<=result['material_completion']['terminal_steel_use']<=1
+        assert result['material_completion']['remaining_lambda_estimate']<result['material_completion']['permitted_lambda_change']
+    steel_comparison.update(warm_replayed_native_states=proof['warm_complete']['total_native_states'],
+                            cold_full_accepted=full['accepted'],cold_full_peak=full['capacity']['peak_lambda'],
+                            cold_full_terminal=full['material_completion'],cold_full_repeat=full['cold_repetition'],
+                            cold_full_seconds=[r['timing']['SolveCapacity_s'] for r in (repeated,full)],
+                            cold_full_controls=full['control_cases'])
+    assert TestDigest(sources['material_demo'].with_suffix('.zip'))==proof['material_demo']['evidence_sha256']
+    for key in ('hoop_books','strong_shear','concrete_first','concrete_cad'):
+        assert TestDigest(sources[key].with_suffix('.zip'))==proof[key]['archive_sha256']
+    concrete=proof['concrete_first']['states'][-1]['exact_material_control']
+    normal=proof['hoop_books']['cases']['Hoop8Step37p5Q0p1Corrected']
+    assert 'Предел деформации бетона при сжатии.' in normal['comment']
+    assert proof['concrete_cad']['workbook_sha256']==normal['saved_sha']
+    assert all(d['reopened_solids']==104 and d['max_height_error_mm']<1.e-5 for d in proof['concrete_cad']['drawings'])
+    assert abs(concrete['relative_lambda_difference'])<.002 and max(concrete['normalized_errors_MPa'])<1.e-6
+    assert not proof['strong_shear']['capacity']['has_ultimate']
+    steel_comparison.update(cold_full_ordinary_workbook=proof['material_demo']['button_seconds'],
+                            concrete_governed=normal,concrete_limit_independent=concrete,
+                            stronger_hoop_original_load_unconfirmed=proof['strong_shear']['capacity'])
     for key in ('tangent_path_29','tangent_path_30'):
         assert proof[key]['fields_sha256'].upper()==TestDigest(sources[key].with_suffix('.npz'))
     regression_index = MERGED_EVIDENCE.parent / 'BaseDirections1946/Verification.json'
@@ -438,9 +470,9 @@ def TestRecord():
         state.update(checkpoint_utc=stamp, NMTQ_cold_first_peak_Dec01=record, active_jobs=active,
                      goal_status='active', host_goal_status_last_observed='active', whole_goal_completed=False,
                      current_goal_turn_classification='progress', previous_goal_turn_classification='progress',
-                     current_goal_turn_evidence='The VBA steel half-step at H52 matched independent equilibrium after 62 residual calls. On a separate hybrid history VBA reproduced an admissible hoop strain of 0.01992647 and passed the one-sided localization check. Timed cold runs and configured regressions are recorded separately.',
+                     current_goal_turn_evidence='The ordinary all-six workbook returned the earlier peak 3.51258 and reached hoop strain 0.01998. With the stronger hoop and reduced shear the workbook returned a concrete compression limit at 5.36230. Independent exact material control gave 5.36902. Full searches with stronger hoops at the original shear remain unconfirmed.',
                      next_actions=([] if rebuilt else ['Verify a native fresh build and its working VBA, settings and layout.']) +
-                                  ['Use the final independently replayed cold history to isolate the next costly postpeak transition. Preserve the observed material-step sensitivity and the previously localized hoop limit as independent checks. Verify complete cold material continuation and the preceding peak before transfer to the working workbook.',
+                                  ['Resolve the later rise above the first verified peak for the 8 mm hoop at 37.5 mm spacing and original shear. Preserve the verified compression and hoop limits, validate other sections and perform the complete source/build/dump transfer before promoting the new full-search algorithm.',
                                    'Continue full material completion, ASD then CDP, arbitrary section/reinforcement, LoadPath and experiments. Verify remaining regressions and accepted source/build/workbook/dump.'],
                      production_kernel_live=dict(phase='VERIFIED_WORKING_SOURCE_BOOK_AND_DUMP' if official else 'QX_QY_AND_ALL6_PEAKS_CONFIRMED_IN_ONE_CANDIDATE',
                                                  current_verified_cases_terminal=True, all_workers_terminal=False,

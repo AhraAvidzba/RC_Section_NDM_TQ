@@ -1,0 +1,55 @@
+{
+  "cases": {
+    "Hoop16": {
+      "changed_inputs": {
+        "Сечения!C71": 16
+      },
+      "status": "NumFail",
+      "lambda_capacity": null,
+      "comment": "Сочетание 1: Несущая способность: Лимит 240 с после спада: предел деформаций не достигнут. Эта проверка не получила подтверждённого численного результата; сам статус NumFail не доказывает физическое невыполнение. Проверьте исходные данные и диагностику расчёта. Исходная строка сочетания: Config!H71:Q71.",
+      "saved_sha": "2132DBDE56601D6E2D2BD5D7FF3B7CDE3E346094B938AE4C0E9052F2041525D9"
+    },
+    "Hoop8Step37p5": {
+      "changed_inputs": {
+        "Сечения!D71": 37.5
+      },
+      "status": "NumFail",
+      "lambda_capacity": null,
+      "comment": "Сочетание 1: Несущая способность: Лимит 240 с: предел деформаций не достигнут; сохранена граница первой попытки. Эта проверка не получила подтверждённого численного результата; сам статус NumFail не доказывает физическое невыполнение. Проверьте исходные данные и диагностику расчёта. Исходная строка сочетания: Config!H71:Q71.",
+      "saved_sha": "A4B810006329DDF6D4D81E7205C0EEED72B0F0D27883078D7F4CFF9D5D1BF09A"
+    },
+    "Hoop8Step37p5Q0p1": {
+      "changed_inputs": {
+        "Config!N71": "N = −500 кН, Mx = −50, My = +15, T = +5 кН·м, Qx = 10, Qy = -8 кН.",
+        "Config!P71": 1.0197162129779282,
+        "Config!Q71": -0.8157729703823426,
+        "Сечения!D71": 37.5
+      },
+      "status": "OK",
+      "lambda_capacity": 5.362300340026038,
+      "comment": null,
+      "button_seconds": 17.379963999999998,
+      "saved_sha": "D324DFE735A0E35743BD30DDC1E3EC3B7E968FF999EC79A8AB8F20199170E3C4",
+      "spatial_rows": 208,
+      "saved_workbook": "D:\\CodexScratch\\RC_Section_NDM_TQ\\UserFullMaterial1948_NMTQ_20261201\\Hoop8Step37p5Q0p1\\Trial01\\RC_Section_NDM_NMTQ_Demo.xlsm",
+      "quantity": "Warping"
+    },
+    "Hoop8Step37p5Q0p1Corrected": {
+      "changed_inputs": {
+        "Config!N71": "N = −500 кН, Mx = −50, My = +15, T = +5 кН·м, Qx = 10, Qy = -8 кН.",
+        "Config!P71": 1.0197162129779282,
+        "Config!Q71": -0.8157729703823426,
+        "Сечения!D71": 37.5
+      },
+      "status": "OK",
+      "lambda_capacity": 5.362300340026038,
+      "comment": "Сочетание 1: Предел деформации бетона при сжатии. Исходная строка сочетания: Config!H71:Q71.",
+      "button_seconds": 15.828719099999999,
+      "saved_sha": "51D2A5321061C747E44FFEB8148A5D07F2320E82E46E009F309906C1BB385290",
+      "spatial_rows": 208,
+      "saved_workbook": "D:\\CodexScratch\\RC_Section_NDM_TQ\\UserFullMaterial1948_NMTQ_20261201MaterialComment\\Ready\\RC_Section_NDM_ConcreteLimit_Demo.xlsm",
+      "quantity": "Warping"
+    }
+  },
+  "archive_sha256": "0B77EE1D6C8ADB339BA62D5E6566E2E26E90B29F4809D89AE858248897C56B51"
+}

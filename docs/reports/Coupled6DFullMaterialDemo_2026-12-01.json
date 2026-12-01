@@ -1,0 +1,84 @@
+{
+  "workbook": "D:\\CodexScratch\\RC_Section_NDM_TQ\\UserFullMaterial1948_NMTQ_20261201\\Ready\\RC_Section_NDM_NMTQ_Demo.xlsm",
+  "workbook_sha256": "08868FB63828BC5866562ADF99B147ECB4D976DE7DB06734B3449B8D5E0C9A1A",
+  "compiled": "F18279481A54A98124F66DE4F14A2DAB460A44BBC48B71E462BC04CB51180B5D",
+  "original_public_workbook_sha256": "B784F692D837E6432E9CBBC9EEBCF236B168A7E35ED48D1F9462A0C3EDA979B9",
+  "all_saved_modules_identical_to_compiled": 274,
+  "working_classes": [
+    "CCoupledNewtonSolver",
+    "CCoupledDeformationContinuation",
+    "CCoupledSectionAnalysis",
+    "CAffineControlEquations",
+    "CCoupledASDTangent"
+  ],
+  "macro": "RunSectionCalculation",
+  "button_seconds": 208.2375764,
+  "lambda_peak": 3.5125798522074976,
+  "result_comment": "Сочетание 1: Пик ветви; предел деформации хомута. Исходная строка сочетания: Config!H71:Q71.",
+  "status": "OK",
+  "materials_stop_policy": "Full",
+  "spatial_rows": 208,
+  "selected_state": "StrengthState",
+  "selected_quantity": "Warping",
+  "max_abs_saved_warp_mm": 0.11565852687843119,
+  "read_only_reopen": true,
+  "drawings": [
+    {
+      "State": "StrengthState",
+      "Quantity": "Strain",
+      "Added": 322,
+      "Solids": 104,
+      "Regions": 105,
+      "ZMin": -175,
+      "ZMax": 38.63192511276553,
+      "ExportSeconds": 1.9893376999999999,
+      "Drawing": "D:\\CodexScratch\\RC_Section_NDM_TQ\\UserFullMaterial1948_NMTQ_20261201\\CAD02\\NMTQ_StrengthState_Strain.dwg",
+      "Saved": true,
+      "sha256": "2447AC755FA4E69FF1E58A3AB9A518210E24A662CD5320112A16027DEEA49A28"
+    },
+    {
+      "State": "StrengthState",
+      "Quantity": "Warping",
+      "Added": 322,
+      "Solids": 104,
+      "Regions": 105,
+      "ZMin": -175,
+      "ZMax": 145.25383782790104,
+      "ExportSeconds": 1.317856,
+      "Drawing": "D:\\CodexScratch\\RC_Section_NDM_TQ\\UserFullMaterial1948_NMTQ_20261201\\CAD02\\NMTQ_StrengthState_Warping.dwg",
+      "Saved": true,
+      "sha256": "56F79624F0809A85B21DA7DD445B7C4A0F852996123906733F09EF1AD919F3A2"
+    },
+    {
+      "State": "CapacityState",
+      "Quantity": "Warping",
+      "Added": 322,
+      "Solids": 104,
+      "Regions": 105,
+      "ZMin": -175,
+      "ZMax": 103.29233289241787,
+      "ExportSeconds": 1.2523579,
+      "Drawing": "D:\\CodexScratch\\RC_Section_NDM_TQ\\UserFullMaterial1948_NMTQ_20261201\\CAD02\\NMTQ_CapacityState_Warping.dwg",
+      "Saved": true,
+      "sha256": "7F1A79B4C7A1DA9F3F99F1CF81520916369F75FA5A9B50BBBD280CB968E8C681"
+    }
+  ],
+  "closed_owners": [
+    {
+      "pid": 62224,
+      "start_ticks": 639317277337516689,
+      "closed": true
+    },
+    {
+      "pid": 11220,
+      "start_ticks": 639317280116324098,
+      "closed": true
+    },
+    {
+      "pid": 64668,
+      "start_ticks": 639317280085952763,
+      "closed": true
+    }
+  ],
+  "evidence_sha256": "0D8F5942FC6F6BA6E3C00C3152F5AA9F47AA9859429285A2C65169E6A902B62F"
+}

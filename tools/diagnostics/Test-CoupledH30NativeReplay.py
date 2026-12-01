@@ -269,16 +269,18 @@ def verify_midpoint_probe(lab):
                 concrete_use=info[6],external_steel_use=ref['steel_use'],native_seconds=info[-1],trial_commits=int(info[11])),files
 
 
-def verify_capacity_controls(lab,compare_diagnostic=True):
+def verify_capacity_controls(lab,compare_diagnostic=True,roles=('NMTFull','NMTQFirstPeak'),reference_root=None):
     """Сверяет исходные данные, состояния результата и множители двух штатных расчётных режимов."""
     import numpy as np
     import struct
     packet=run_path(str(ROOT/'tmp/material-consistency/TestFixedProjectionVBA.py'))['TestReadPacket']
     outcomes={}
     files=[]
-    for role in ('NMTFull','NMTQFirstPeak'):
+    if reference_root is None:
+        reference_root=SCRATCH/'Gate1946ASDValidatedPeak_20261201'
+    for role in roles:
         case=lab/(role+'Configured')
-        gate=SCRATCH/'Gate1946ASDValidatedPeak_20261201'/role
+        gate=reference_root/role
         inputs={p.name:digest(p) for p in (case/'Input').iterdir()}
         assert inputs=={p.name:digest(p) for p in (gate/'Input').iterdir()}
         native=case/'Native'
@@ -287,9 +289,19 @@ def verify_capacity_controls(lab,compare_diagnostic=True):
         assert json.loads((native/'Probe.txt.ProcessClosure.json').read_text('utf-8-sig'))['Passed']
         actual=packet(native/'MainCapacity.bin',b'NDMMAINCAP000001')
         expected=packet(gate/'Native/MainCapacity.bin',b'NDMMAINCAP000001')
-        assert actual[0][1]==expected[0][1]==1 and len(actual)==len(expected)
-        for result,reference in zip([actual[0][1:],*actual[1:]], [expected[0][1:],*expected[1:]],strict=True):
-            np.testing.assert_allclose(result,reference,atol=1.e-8,rtol=1.e-10)
+        assert actual[0][1]==expected[0][1]==1
+        if role=='TPositive':
+            # В полном режиме контроль плеча изменяет саму дискретизацию области пика.
+            diff=abs(actual[0][2]-expected[0][2])
+            assert actual[0][2]==actual[0][5] and expected[0][2]==expected[0][5]
+            assert diff<min(actual[0][6],expected[0][6],.02*abs(expected[0][2]))
+            factor=actual[0][2]
+            forces=struct.unpack('<i8d',(native/'MaterialLimit.bin').read_bytes())[3:]
+            load=struct.unpack('<i6di',(case/'Input/CapacityLoad.bin').read_bytes())[1:7]
+            np.testing.assert_allclose(forces,np.multiply(factor,load),rtol=1.e-10,atol=1.e-5)
+        else:
+            for result,reference in zip([actual[0][1:],*actual[1:]], [expected[0][1:],*expected[1:]],strict=True):
+                np.testing.assert_allclose(result,reference,atol=1.e-8,rtol=1.e-10)
         t=struct.unpack('<i8d',(native/'MainTiming.bin').read_bytes())
         assert t[0]==8
         control_log=(native/'MainCapacity.txt').read_text('utf-8-sig')
@@ -297,7 +309,13 @@ def verify_capacity_controls(lab,compare_diagnostic=True):
         points=int(re.search(quadrature,control_log)[1])
         assert points==int(re.search(quadrature,(gate/'Native/MainCapacity.txt').read_text('utf-8-sig'))[1])
         outcomes[role]=dict(inputs=inputs,result_comment=log[1],capacity_lambda=actual[0][2],baseline_lambda=expected[0][2],points=points,
-                            solver_seconds=t[4],macro_seconds=t[1],matched_history_rows=len(actual)-2)
+                            solver_seconds=t[4],macro_seconds=t[1])
+        if role=='TPositive':
+            outcomes[role].update(relative_peak_difference=diff/abs(expected[0][2]),new_history_rows=len(actual)-2,
+                                  old_history_rows=len(expected)-2,peak_error_estimate=actual[0][6],baseline_error_estimate=expected[0][6])
+            files.append(native/'MaterialLimit.bin')
+        else:
+            outcomes[role]['matched_history_rows']=len(actual)-2
         if compare_diagnostic:
             direct=lab/role/'Native'
             first=packet(direct/'MainCapacity.bin',b'NDMMAINCAP000001')
@@ -317,7 +335,7 @@ def verify_partial_cold(lab,previous=5):
     baseline_lab=lab.with_name(f'NativeGuidedFull1946_20261201_R{previous:02}')
     baseline=json.loads((baseline_lab/'NativeEvidence.json').read_bytes())['runs']['Cold']
     assert data['explicit_inputs']==baseline['explicit_inputs']
-    assert not {'SelectedHistory.bin','ExactArcTask.bin','FirstPeak.flag'}.intersection(data['explicit_inputs'])
+    assert not {'SelectedHistory.bin','ExactArcTask.bin','FirstPeak.flag','PastAccepted.bin','PastStep.bin'}.intersection(data['explicit_inputs'])
     assert data['pid_closure']['Passed'] and data['process']['exit_code']==0
     case=lab/'Cold'
     native=case/'Native'
@@ -347,9 +365,63 @@ def verify_partial_cold(lab,previous=5):
     files.extend(native/n for n in ('MainCapacity.txt','MainCapacity.bin','MainTiming.bin','Probe.txt.ProcessClosure.json',history['file']))
     extra={}
     report_name='ColdPartialProjection'
-    if previous in (7,8,9,10,11,12,13):
+    revision=int(lab.name[-2:])
+    if revision in (17,18):
+        import struct
+        import numpy as np
+        packet=run_path(str(ROOT/'tmp/material-consistency/TestFixedProjectionVBA.py'))['TestReadPacket']
+        sequence=packet(native/history['file'],b'NDMMAINHIST00003')
+        output_forces=struct.unpack('<i8d',(native/'MaterialLimit.bin').read_bytes())
+        peak=data['capacity']['peak_lambda']
+        assert output_forces[0]==8 and peak==data['capacity']['lambda_capacity']==max(history['lambdas'])
+        np.testing.assert_allclose(output_forces[3:],sequence[1]+peak*sequence[2],rtol=1.e-10,atol=1.e-5)
+        end=states[-1]
+        assert messages[0].startswith('Status=OK;') and 'предел деформации хомута' in messages[1]
+        assert end['load_factor']<peak and end['concrete_use']<1 and .99<=end['steel_use']<=1
+        assert abs(end['actual_steel_strain']-end['steel_use']*.020)<1.e-10
+        detail='\n'.join(messages)
+        estimate=float(re.search(r'секущая оценка неопределённости lambda=([\d.E+\-]+)',detail)[1])
+        allowed=float(re.search(r'допуск lambda=([\d.E+\-]+)',detail)[1])
+        assert 0<=estimate<allowed
+        extra['material_completion']=dict(peak_resultants_N_Nmm=list(output_forces[3:]),terminal_lambda=end['load_factor'],
+            terminal_hoop_strain=end['actual_steel_strain'],terminal_steel_use=end['steel_use'],terminal_station=end['steel_station'],
+            remaining_lambda_estimate=estimate,permitted_lambda_change=allowed)
+        files.extend([native/'MaterialLimit.bin',native/'MainCapacityHistory.bin'])
+        tangent=lab/'MaterialTangent'
+        probe=tangent/'Native/Probe.txt'
+        assert 'TOTAL_COUPLED_ASD_TANGENT: passed=274; failed=0' in probe.read_text('utf-8-sig')
+        files.extend([*tangent.glob('*.csv'),probe,tangent/'Native/Probe.txt.ProcessClosure.json'])
+        assert json.loads(files[-1].read_text('utf-8-sig'))['Passed']
+        if revision==18:
+            old=packet(baseline_lab/'Cold/Native'/baseline['longest_accepted']['file'],b'NDMMAINHIST00003')
+            assert len(old)==len(sequence) and prefix==history['count']==baseline['longest_accepted']['count']
+            differences=[float(np.max(abs(a-b))) for a,b in zip(sequence[5::2],old[5::2],strict=True)]
+            factor_gap=max(abs(a-b) for a,b in zip(history['lambdas'],baseline['longest_accepted']['lambdas'],strict=True))
+            assert max(differences)<1.e-9 and factor_gap<1.e-8
+            material_rows={}
+            for path in sorted(tangent.glob('*.csv')):
+                earlier=baseline_lab/'MaterialTangent'/path.name
+                if not path.name.endswith('.Tangent.csv'):
+                    assert path.read_bytes()==earlier.read_bytes()
+                    continue
+                max_error=0.
+                count=0
+                for a,b in zip(path.read_bytes().splitlines(),earlier.read_bytes().splitlines(),strict=True):
+                    if not a.startswith(b'TANGENT;'):
+                        assert a==b
+                        continue
+                    x,y=a.split(b';'),b.split(b';')
+                    assert x[:5]==y[:5] and len(x)==len(y)==11
+                    count+=1
+                    max_error=max(max_error,*[abs(float(m)-float(n)) for m,n in zip(x[5:],y[5:],strict=True)])
+                assert count>0 and max_error<1.e-8
+                material_rows[path.name]=dict(tangent_columns=count,max_absolute_component_difference_MPa=max_error)
+            extra['cold_repetition']=dict(compared_states=len(differences),max_absolute_coordinate_difference=max(differences),
+                max_absolute_lambda_difference=factor_gap,material_checks=material_rows)
+    if previous in (7,8,9,10,11,12,13,14,17):
         report_name={7:'ColdAutomaticSteel',8:'ColdReducedSteel',9:'ColdReducedSteelPhysicalRow',
-                     10:'ColdSoftMode',11:'ColdSteelInterpolation',12:'ColdMaterialPacing',13:'ColdExtendedHalfStep'}[previous]
+                     10:'ColdSoftMode',11:'ColdSteelInterpolation',12:'ColdMaterialPacing',13:'ColdExtendedHalfStep',
+                     14:'ColdEarlyMidpoint' if revision==16 else 'ColdEarlySteelPacing',17:'ColdSparseSpectralTangent'}[previous]
         extra['steel_control_states']=[s['state'] for s in states if 'steel_control_point' in s]
         reason=re.search(r'Причина остановки: ([^|\r\n]+)', '\n'.join(messages))
         if reason:
@@ -379,7 +451,8 @@ def verify_partial_cold(lab,previous=5):
         extra['transition_after_32']={folder.name[-3:]:transition(folder,32) for folder in (baseline_lab,lab)}
     if previous>=12:
         paced=[s for s in states if 'planned_steel_use_increment' in s]
-        assert paced and extra['interpolated_steel_states'][0]<paced[0]['state']
+        if revision in (13,14):
+            assert paced and extra['interpolated_steel_states'][0]<paced[0]['state']
         extra['paced_states']=[s['state'] for s in paced]
     if previous==13:
         import numpy as np
@@ -408,6 +481,10 @@ def verify_partial_cold(lab,previous=5):
     if previous>=11:
         extra['control_cases'],control_files=verify_capacity_controls(lab,compare_diagnostic=False)
         files.extend(control_files)
+        if revision==18:
+            more,control_files=verify_capacity_controls(lab,False,('TPositive','NM'),SCRATCH/'Check1946ASDBaseDirections_20261201')
+            extra['control_cases'].update(more)
+            files.extend(control_files)
     if previous==6:
         import numpy as np
         extra['frozen_probe'],probe_files=verify_midpoint_probe(lab)
@@ -440,8 +517,8 @@ def verify_partial_cold(lab,previous=5):
         start=native/'MainCapacityHistory.bin.Progress.000016.txt'
         timer=float(re.search(r'starting full spatial tail after ([\d.]+) s',start.read_text('utf-8-sig'))[1])
         clocks={'first_peak_verified_s':timer}
-        if previous==13:
-            for count in (45,52,53,60,66,80):
+        if previous>=13:
+            for count in (29,33,45,52,53,60,66,80):
                 if count<=run['longest_accepted']['count']:
                     progress=native/f'MainCapacityHistory.bin.Progress.{count-1:06}.txt'
                     clocks[f'state_{count}_s']=timer+(progress.stat().st_mtime_ns-start.stat().st_mtime_ns)*1.e-9
@@ -462,7 +539,7 @@ def verify_partial_cold(lab,previous=5):
     print(output.name,record['accepted'],record['last_lambda'],record['result_comment'])
 
 
-def verify_accepted_fields(case,filename):
+def verify_accepted_fields(case,filename,first_new=17,progress_files=None):
     """Воспроизводит материал каждого принятого шага и независимо собирает нагрузки на записанных проекциях."""
     import numpy as np
     helpers=ROOT/'tmp/material-consistency'
@@ -489,9 +566,10 @@ def verify_accepted_fields(case,filename):
     try:
         for i,(factor,x) in enumerate(points):
             trial=model.evaluate(x)
-            if i>=17:
+            if i>=first_new:
                 # В журнале контроллера хранится цель конкретной удачной пробы при этой длине истории.
-                log=(native/f'MainCapacityHistory.bin.Progress.{i:06}.txt').read_text('utf-8-sig')
+                progress=native/f'MainCapacityHistory.bin.Progress.{i:06}.txt' if progress_files is None else progress_files[i]
+                log=progress.read_text('utf-8-sig')
                 matches=re.finditer(r'Число принятых полей (\d+); проба (\d+); шаг ([\d.E+\-]+); lambda ([\d.E+\-]+); (?:bar=(\d+),station=(-?\d+) )?',log)
                 match=next(m for m in matches if int(m[1])==i and abs(float(m[4])-factor)<1.e-10)
                 step,probe=float(match[3]),int(match[2])
@@ -557,6 +635,10 @@ if __name__=='__main__':
     elif sys.argv[1:]==['--midpoint']:
         sys.path[:0]=[str(SCRATCH/p) for p in ('CoupledEvidencePython','OpenSeesCoupled/Lib/site-packages')]
         verify_partial_cold(SCRATCH/'NativeGuidedFull1946_20261201_R07',previous=6)
+    elif sys.argv[1:] in (['--early-midpoint'],['--early-steel-pacing'],['--sparse-spectral-tangent']):
+        sys.path[:0]=[str(SCRATCH/p) for p in ('CoupledEvidencePython','OpenSeesCoupled/Lib/site-packages')]
+        rev={'--early-midpoint':'R16','--early-steel-pacing':'R17','--sparse-spectral-tangent':'R18'}[sys.argv[1]]
+        verify_partial_cold(SCRATCH/('NativeGuidedFull1946_20261201_'+rev),previous=17 if rev=='R18' else 14)
     elif sys.argv[1:]==['--extended-half-step']:
         sys.path[:0]=[str(SCRATCH/p) for p in ('CoupledEvidencePython','OpenSeesCoupled/Lib/site-packages')]
         verify_partial_cold(SCRATCH/'NativeGuidedFull1946_20261201_R14',previous=13)

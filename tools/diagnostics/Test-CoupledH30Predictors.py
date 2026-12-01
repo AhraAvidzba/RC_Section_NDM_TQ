@@ -18,11 +18,11 @@ SCRATCH = Path('D:/CodexScratch/RC_Section_NDM_TQ')
 CASE = SCRATCH / 'NativeGuidedFull1946_20261201_R03/H30'
 HELPERS = ROOT / 'tmp/material-consistency'
 REPORT = ROOT / 'docs/reports/Coupled6DH30Predictors_2026-12-01.json'
-FROZEN_RUNS = {32: ('R10','ColdReducedSteelPhysicalRow'), 46: ('R11','ColdSoftMode'),
+FROZEN_RUNS = {24: ('R14','ColdExtendedHalfStep'), 32: ('R10','ColdReducedSteelPhysicalRow'), 46: ('R11','ColdSoftMode'),
                52: ('R13','ColdMaterialPacing'), 66: ('R12','ColdSteelInterpolation')}
 
 
-def study(started, cold_tail=False, tangent_path=False, partial_tail=False, steel_control=False, tail50=False, eliminate=False, strain_path=0., probe=0, soft_mode=False, check_half=False, strain_rate=False, outer_guess=False, proximity=False):
+def study(started, cold_tail=False, tangent_path=False, partial_tail=False, steel_control=False, tail50=False, eliminate=False, strain_path=0., probe=0, soft_mode=False, check_half=False, strain_rate=False, outer_guess=False, proximity=False, early_pacing=False):
     """Проверяет прогнозы на одной принятой истории с неизменными геометрией, проекцией и диаграммами."""
     import numpy as np
     from scipy.optimize import root
@@ -61,6 +61,8 @@ def study(started, cold_tail=False, tangent_path=False, partial_tail=False, stee
         out=out.with_name(out.name.replace('_2026','Interpolated_2026'))
     if proximity:
         out=out.with_name(out.name.replace('_2026','Proximity_2026'))
+    if early_pacing:
+        out=out.with_name(out.name.replace('_2026','Early_2026'))
     if tangent_path:
         out=out.with_name(out.stem.replace('_2026','TangentPath_2026')+out.suffix)
     inp = case / 'Input'
@@ -78,7 +80,12 @@ def study(started, cold_tail=False, tangent_path=False, partial_tail=False, stee
             snapshot=next(n for n in archive.namelist() if '/MainCapacityHistory.bin.Accepted.' in n)
             path=case.parent/snapshot
             assert path.read_bytes()==archive.read(snapshot)
-            if probe==32:
+            if early_pacing:
+                # Последний фактический шаг доступен в момент прогноза. Его размер не ограничивает новую цель по стали.
+                idx=expected_count-1
+                progress=archive.read(f'Cold/Native/MainCapacityHistory.bin.Progress.{idx:06}.txt').decode('utf-8-sig')
+                step=float(re.search(rf'Число принятых полей {idx}; проба \d+; шаг ([\d.E+\-]+);',progress)[1])
+            elif probe==32:
                 progress=archive.read(f'Cold/Native/MainCapacityHistory.bin.Progress.{expected_count:06}.txt').decode('utf-8-sig')
                 step=float(re.search(rf'Число принятых полей {expected_count}; проба \d+; шаг ([\d.E+\-]+);',progress)[1])
             else:
@@ -278,7 +285,7 @@ def study(started, cold_tail=False, tangent_path=False, partial_tail=False, stee
                 anchor=current
                 hard=limits[station,bar]
                 step=min(1.6*prior,strain_path*hard,.999*hard-origin)
-                if probe and not commits:
+                if probe and not commits and not early_pacing:
                     step=min(native_first_step,strain_path*hard,.999*hard-origin)
                 if step<=0:
                     trajectory['stop']='material_near_without_bracket'
@@ -543,7 +550,8 @@ if __name__ == '__main__':
               '--steel-control' in sys.argv,'--tail50' in sys.argv,'--eliminate' in sys.argv,
               float(sys.argv[sys.argv.index('--strain-path')+1]) if '--strain-path' in sys.argv else 0.,
               probe,
-              '--soft-mode' in sys.argv,'--check-half' in sys.argv,'--strain-rate' in sys.argv,'--outer-guess' in sys.argv,'--proximity' in sys.argv)
+              '--soft-mode' in sys.argv,'--check-half' in sys.argv,'--strain-rate' in sys.argv,'--outer-guess' in sys.argv,'--proximity' in sys.argv,
+              '--early-pacing' in sys.argv)
     else:
         common = run_path(str(HERE/'Test-CoupledSpatialContinuation.py'))
         assert common['has_reserve'](common['memory']())
@@ -566,6 +574,8 @@ if __name__ == '__main__':
             name=name.replace('_2026','Interpolated_2026')
         if '--proximity' in sys.argv:
             name=name.replace('_2026','Proximity_2026')
+        if '--early-pacing' in sys.argv:
+            name=name.replace('_2026','Early_2026')
         if '--tangent-path' in sys.argv:
             name=name.replace('_2026','TangentPath_2026')
         with REPORT.with_name(name+'.error.log').open('wb') as err:

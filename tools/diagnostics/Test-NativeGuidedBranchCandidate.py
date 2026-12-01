@@ -25,7 +25,7 @@ write=lambda p,d:p.write_text(json.dumps(d,ensure_ascii=False,indent=2)+'\n',enc
 common=run_path(str(here/'Test-CoupledSpatialContinuation.py'))
 
 
-def install_projected_solver(snippet, use_tangent=False, test_half_step=False, steel_control=False, reduced_steel=False, steel_interpolation=False, soft_mode=False, material_pacing=False, extended_half=False):
+def install_projected_solver(snippet, use_tangent=False, test_half_step=False, steel_control=False, reduced_steel=False, steel_interpolation=False, soft_mode=False, material_pacing=False, extended_half=False, early_midpoint=False):
     """Добавляет резерв на фиксированной истории только в опытную сборку R04 и выше."""
     signature='Optional ByVal guideOnly As Boolean = False) As Boolean'
     assert snippet.count(signature)==1
@@ -139,6 +139,32 @@ def install_projected_solver(snippet, use_tangent=False, test_half_step=False, s
         marker='    If quickSteel Then initialCalls = 32'
         assert snippet.count(marker)==1
         snippet=snippet.replace(marker,marker+'\n    If quickSteel And extendedHalf Then initialCalls = 80')
+    if early_midpoint:
+        marker='ByVal allowPartial As Boolean, ByRef reached As Double) As Boolean'
+        assert bridge.count(marker)==1
+        bridge=bridge.replace(marker,'ByVal allowPartial As Boolean, ByRef reached As Double, _\n        Optional ByVal midpointOnly As Boolean, Optional ByVal skipMidpoint As Boolean) As Boolean')
+        marker='    If allowPartial Then\n        h = 0.5 * fullStep'
+        assert bridge.count(marker)==1
+        bridge=bridge.replace(marker,marker.replace('If allowPartial Then','If allowPartial And Not skipMidpoint Then'))
+        marker='    s = 1# / 16#'
+        bridge=bridge.replace(marker,'    If midpointOnly Then GoTo Restore\n'+marker)
+        marker='            If Not strictRoot And tryMode And hasBest Then'
+        assert snippet.count(marker)==1
+        snippet=snippet.replace(marker,'''            Dim triedMidpoint As Boolean, halfControl As Double, halfRoot() As Double
+            If Not strictRoot And tryMode And allowPartial And Not WallTimeExpired Then
+                triedMidpoint = True
+                If TryFrozenProjectionBridge(equations, past, olderLambda, prevLambda, accepted, halfRoot, log, True, halfControl, midpointOnly:=True) Then
+                    mTargetControl = halfControl: ActivateHybridContext
+                    If ConfirmGuidedPhysicalRoot(halfRoot, factor, log) Then
+                        reached = halfControl: usedGuide = True: TryGuidedSpatialPoint = True: GoTo Clean
+                    End If
+                    mTargetControl = target: ActivateHybridContext
+                End If
+            End If
+'''+marker)
+        marker='found, log, allowPartial, probeControl)'
+        assert snippet.count(marker)==1
+        snippet=snippet.replace(marker,marker[:-1]+', skipMidpoint:=triedMidpoint)')
     return snippet+'\n'+bridge
 
 
@@ -271,7 +297,7 @@ def staged(lab):
         snippet=run_path(str(here/'Test-NativeResidualGuideArc.py'))['install'](snippet)
     revision=int(lab.name[-2:])
     if revision>=4:
-        snippet=install_projected_solver(snippet,use_tangent=revision>=5,test_half_step=revision>=7,steel_control=revision>=8,reduced_steel=revision>=9,soft_mode=revision>=11,steel_interpolation=revision>=12,material_pacing=revision>=13,extended_half=revision>=14)
+        snippet=install_projected_solver(snippet,use_tangent=revision>=5,test_half_step=revision>=7,steel_control=revision>=8,reduced_steel=revision>=9,soft_mode=revision>=11,steel_interpolation=revision>=12,material_pacing=revision>=13,extended_half=revision>=14,early_midpoint=revision==16)
     raw+='\n'+snippet
     (lab/'src'/f'{name}.cls').write_text(raw,encoding='utf-8-sig')
     fn=test[test.index('Public Function TestRunExactArcTask'):test.index('    Dim initial As Variant, revision As Long, started As Double')]
@@ -310,6 +336,8 @@ def staged(lab):
         assert fn.count(marker)==1
         fn=fn.replace(marker,marker[:-1]+', extendedHalf:=Len(Dir$(folder & "\\Input\\ExtendedHalf.flag")) > 0)')
     assert 'Dim revision As Long, log As String' in fn
+    if revision==15:
+        fn+='\n'+(here/'NativeGuidedTailReplay.vba').read_text('utf-8')
     (lab/'tests'/f'{testname}.bas').write_text(test+'\n'+fn,encoding='utf-8-sig')
     controller='CCoupledDeformationContinuation'
     control=(gate/'src'/f'{controller}.cls').read_text('utf-8-sig')
@@ -346,6 +374,26 @@ def staged(lab):
         marker='controlled And steelHalf And Not haveHigh, interpolated)'
         assert control.count(marker)==1
         control=control.replace(marker,marker[:-1]+', materialPacing And controlled And steelHalf And Not haveHigh)')
+    if revision in (17,18):
+        marker='    incoming = mSolver.SpatialFieldDistance(a, b): stepSize = incoming'
+        assert control.count(marker)==1
+        control=control.replace(marker,marker+'\n    materialPacing = True')
+    if revision==15:
+        marker='    incoming = mSolver.SpatialFieldDistance(a, b): stepSize = incoming'
+        assert control.count(marker)==1
+        control=control.replace(marker,marker+'''
+    Dim previousCalls As Long
+    If modTestSelectableMaterialCore.TestRestoreGuidedTail(mSolver, fields, trace, mOffset, mDirection, mProbeCount, previousCalls) Then
+        Dim older() As Double: older = fields(fields.Count - 2)
+        a = fields(fields.Count - 1): b = fields(fields.Count)
+        trace.ReadPoint fields.Count - 1, fraction, fa: trace.ReadPoint fields.Count, fraction, fb
+        distance = mSolver.SpatialFieldDistance(a, b): q = 1#
+        If Not mSolver.SpatialIncrementAdvances(older, a, b, actualAdvance, reference) Then Err.Raise 5, , "Последнее архивное приращение изменило направление."
+        If previousCalls <= 30 And actualAdvance > 0.8 * distance Then q = 1.35
+        stepSize = GeomMin(GeomMax(incoming, 0.25 * mSolver.SpatialFieldDistance(zero, b)), distance * q)
+        materialPacing = True
+        mPeakVerificationDetails = mPeakVerificationDetails & " | TEST verified native history replay, H=" & fields.Count
+    End If''')
     (lab/'src'/f'{controller}.cls').write_text(control,encoding='utf-8-sig')
     parent={'WorkbookSHA256':sha(before)}
     write(lab/'ParentCodeUpdate.json',parent)
@@ -354,6 +402,30 @@ def staged(lab):
     g='$protected=@{}; foreach($p in @(Get-Process Excel -ErrorAction SilentlyContinue)){$protected[$p.Id]=$p.StartTime.ToUniversalTime().Ticks}\n'+g
     (lab/'Guard-IsolatedOffice.ps1').write_text(g,encoding='utf-8-sig')
     modules=[controller,name,testname]
+    if revision==18:
+        tangent='CCoupledASDTangent'
+        original=(repo/'src/Materials'/f'{tangent}.cls').read_text('utf-8-sig')
+        assert canonical(body(original,tangent)[0])==canonical(body(components[tangent],tangent)[0])
+        original=original[:original.index("' Собирает полную двойную сумму")]
+        marker='Private mElastic(1 To 3, 1 To 3, 1 To 6) As Double'
+        assert original.count(marker)==1
+        original=original.replace(marker,marker+'\nPrivate mElasticRow(1 To 3, 1 To 6) As Long')
+        marker='    mReady = True'
+        assert original.count(marker)==1
+        original=original.replace(marker,'''    Dim column As Long
+    For column = 1 To 6
+        For j = 1 To 3
+            For i = 1 To 3
+                If mElastic(i, j, column) <> 0# Then
+                    If mElasticRow(j, column) <> 0 Then Err.Raise 5, "CCoupledASDTangent", "Неверная структура изотропного упругого тензора."
+                    mElasticRow(j, column) = i
+                End If
+            Next i
+        Next j
+    Next column
+'''+marker)
+        (lab/'src'/f'{tangent}.cls').write_text(original+(here/'NativeSparseSpectralTangent.vba').read_text('utf-8'),encoding='utf-8-sig')
+        modules.append(tangent)
     if int(lab.name[-2:])>=9:
         affine='CAffineControlEquations'
         shutil.copyfile(here/(affine+'.cls'),lab/'src'/(affine+'.cls'))
@@ -471,29 +543,40 @@ def prepare_cold_interruption(lab,metric,case_name='H29',count=29,proof='ColdFro
 
 def run(lab,role):
     assert common['has_reserve'](common['memory']())
-    controls={'NMTFull','NMTQFirstPeak'}
+    controls={'NMTFull','NMTQFirstPeak','TPositive','NM'}
     baseline=role.removesuffix('Configured')
+    reference=scratch/'Check1946ASDBaseDirections_20261201' if baseline in ('TPositive','NM') else gate
     if baseline in controls:
         path=lab/role
         path.mkdir()
         (path/'Native').mkdir()
-        shutil.copytree(gate/baseline/'Input',path/'Input')
+        shutil.copytree(reference/baseline/'Input',path/'Input')
+    if role=='MaterialTangent':
+        path=lab/role
+        path.mkdir()
+        (path/'Native').mkdir()
+        data=scratch/'AnalyticASDTangent0220261118/Data'
+        for n in ('History.csv','default.csv','ndm_uniaxial.csv'):
+            shutil.copyfile(data/n,path/n)
     env=dict(os.environ,TEMP=str(lab/'Temp'),TMP=str(lab/'Temp'),
              PSModulePath=str(Path(os.environ['SystemRoot'])/'System32/WindowsPowerShell/v1.0/Modules'))
     if role=='compile':
         command=['powershell.exe','-NoProfile','-ExecutionPolicy','Bypass','-File',str(lab/'Compile.ps1')]
     else:
         assert json.loads((lab/'docs/regression/CodeUpdate.json').read_text('utf-8-sig'))['Compiled']
-        capacity_case=role=='Cold' or baseline in controls
+        capacity_case=role in ('Cold','TailFrom52') or baseline in controls
         macro='modTestSelectableMaterialCore.'+('TestRunASDSpatialMainCapacity' if capacity_case else 'TestRunNativeGuided')
-        watchdog={'Cold':270,'H17':270,'NMTFull':270,'NMTQFirstPeak':150,'H30':118,'H40':118}.get(role,105)
+        watchdog={'Cold':270,'TailFrom52':270,'H17':270,'NMTFull':270,'NMTQFirstPeak':150,'H30':118,'H40':118}.get(role,105)
         if role.endswith('Configured'):
-            plan=json.loads((gate/'Plan.json').read_text('utf-8-sig'))
+            plan=json.loads((reference/'Plan.json').read_text('utf-8-sig'))
             control=next(case for case in plan['cases'] if case['folder']==baseline)
             macro=control['macro']
             watchdog=control['maximum_seconds']
         if role.startswith('H29'):
             watchdog=118
+        if role=='MaterialTangent':
+            macro='modTestCoupledASDTangent.RunTestCoupledASDTangent'
+            watchdog=165
         command=['powershell.exe','-NoProfile','-ExecutionPolicy','Bypass','-File',str(lab/'tools/build_workbook/Run-Audit03Watchdog.ps1'),
                  '-SourceWorkbook',str(lab/book),'-ReportPath',role+'/Native/Probe.txt','-Macro',
                  macro,'-MacroArgument1',str(lab/role),'-TimeoutSeconds',str(watchdog)]
@@ -594,7 +677,8 @@ def audit(lab):
 if __name__=='__main__':
     parser=ArgumentParser()
     parser.add_argument('role',choices=['stage','compile','H23','H23Guide','H17','H30','H29','H40','Cold','audit',
-                                        'NMTFull','NMTQFirstPeak','NMTFullConfigured','NMTQFirstPeakConfigured'])
+                                        'NMTFull','NMTQFirstPeak','NMTFullConfigured','NMTQFirstPeakConfigured',
+                                        'TPositiveConfigured','NMConfigured','MaterialTangent'])
     parser.add_argument('--revision',type=int,default=1)
     args=parser.parse_args()
     lab=scratch/f'NativeGuidedFull1946_20261201_R{args.revision:02}'

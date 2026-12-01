@@ -1,0 +1,54 @@
+{
+  "workbook_sha256": "51D2A5321061C747E44FFEB8148A5D07F2320E82E46E009F309906C1BB385290",
+  "drawings": [
+    {
+      "State": "StrengthState",
+      "Quantity": "Strain",
+      "Added": 322,
+      "ZMin": -175,
+      "ZMax": 38.776071443196884,
+      "ExportSeconds": 1.2957436,
+      "Drawing": "D:\\CodexScratch\\RC_Section_NDM_TQ\\UserFullMaterial1948_NMTQ_20261201MaterialComment\\CAD03\\NMTQ_StrengthState_Strain.dwg",
+      "Saved": true,
+      "live_solids": 101,
+      "live_regions": 102,
+      "sha256": "C099F3A70964D191F0D20A6C7E086927B7E35B72AB2B80827501E25AF905DF16",
+      "reopened_solids": 104,
+      "reopened_regions": 105,
+      "max_height_error_mm": 2.842170943040401e-14
+    },
+    {
+      "State": "StrengthState",
+      "Quantity": "Warping",
+      "Added": 322,
+      "ZMin": -175,
+      "ZMax": 97.3092194143927,
+      "ExportSeconds": 1.1472814999999998,
+      "Drawing": "D:\\CodexScratch\\RC_Section_NDM_TQ\\UserFullMaterial1948_NMTQ_20261201MaterialComment\\CAD03\\NMTQ_StrengthState_Warping.dwg",
+      "Saved": true,
+      "live_solids": 104,
+      "live_regions": 105,
+      "sha256": "C92CF3A343F5BE1C6F0B4978BDBD81DEE0FD3C0C0689806C5D215CD29B25A1BE",
+      "reopened_solids": 104,
+      "reopened_regions": 105,
+      "max_height_error_mm": 2.842170943040401e-14
+    },
+    {
+      "State": "CapacityState",
+      "Quantity": "Warping",
+      "Added": 322,
+      "ZMin": -108.19108047136936,
+      "ZMax": 175,
+      "ExportSeconds": 1.1926561,
+      "Drawing": "D:\\CodexScratch\\RC_Section_NDM_TQ\\UserFullMaterial1948_NMTQ_20261201MaterialComment\\CAD03\\NMTQ_CapacityState_Warping.dwg",
+      "Saved": true,
+      "live_solids": 104,
+      "live_regions": 105,
+      "sha256": "AEC872DD2D8210B670B411501C1063EBB97A3C99B406967DD33BEEEB6A631F0D",
+      "reopened_solids": 104,
+      "reopened_regions": 105,
+      "max_height_error_mm": 1.4210854715202004e-14
+    }
+  ],
+  "archive_sha256": "AE37CA6417F8D9502C56EA3A9966059110193C59F96618A8F2F7185DAFD213AE"
+}
