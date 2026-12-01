@@ -224,6 +224,13 @@ Private Function TestRunFrozenLoad(ByVal folder As String, ByVal solver As CCoup
     trajectory.Components offset, direction
     For i = 1 To 6: load(i) = offset(i) + factor * direction(i): Next i
     seed = prediction: fallback = anchor
+    If Len(Dir$(folder & "\FrozenSeed.bin")) > 0 Then
+        channel = FreeFile: Open folder & "\FrozenSeed.bin" For Binary Access Read As #channel
+        If LOF(channel) <> 8 * width Then Err.Raise 5, , "Неверная размерность внешнего прогноза силовой пробы."
+        For i = 1 To width: Get #channel, , prediction(i): Next i
+        Close #channel: channel = 0
+        seed = prediction ' Прогноз не меняет принятую историю и проходит обычное решение равновесия.
+    End If
     Dim absoluteTolerance As Double, relativeTolerance As Double
     absoluteTolerance = 0.000001: relativeTolerance = 0.0000000001
     If Len(Dir$(folder & "\FrozenTolerance.bin")) > 0 Then
@@ -308,6 +315,8 @@ Private Function TestRunFrozenLoadSeries(ByVal folder As String, ByVal solver As
             If budget.IsExpired Then reason = "Время; предел не подтверждён.": Exit For
             child = folder & "\Step" & Format$(stepIndex, "00") & "-" & CStr(attempt)
             MkDir child
+            If Len(Dir$(folder & "\FrozenTolerance.bin")) > 0 Then _
+                FileCopy folder & "\FrozenTolerance.bin", child & "\FrozenTolerance.bin"
             target = currentLambda + increment
             channel = FreeFile: Open child & "\FrozenLoad.bin" For Binary Access Write As #channel
             Put #channel, , target: Close #channel: channel = 0

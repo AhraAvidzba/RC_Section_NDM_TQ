@@ -48,6 +48,7 @@ Private Const YIELD_EVENT_HALF_ERROR As Double = 0.005 ' Относительн�
 Private Const YIELD_EVENT_RADIUS As Double = 1# ' Исходящая CDP-проба ограничена предыдущим механическим шагом; точка события — четвертью.
 Private Const PRINCIPAL_EVENT_RADIUS As Double = 0.25 ' Радиус локальной доводки в долях предыдущего механического приращения.
 Private Const SUBSPACE_ITERATIONS As Long = 8 ' Прогноз расходует общий бюджет шага, оставляя итерацию полной системе.
+Private Const FORCE_TRUST_ITERATIONS As Long = 12 ' Короткий резерв фиксированной нагрузки не расходует весь бюджет на затухающее уменьшение невязки.
 Private Const HYBRID_DIFFERENCE_STEP As Double = 0.000001 ' Относительный шаг производной полной системы в подготовленных координатах.
 Private Const HYBRID_STRAIN_SCALE As Double = 0.00001 ' Единичное перемещение численной координаты ограничено этой компонентой деформации.
 Private Const HYBRID_AUXILIARY_SCALE As Double = 0.01 ' Масштаб множителей связей и lambda, без изменения их уравнений.
@@ -145,6 +146,7 @@ Private mWallBudget As CCoupledWallBudget
 Private mReferenceModulus As Double, mLastNorm As Double, mMinimumPivot As Double
 Private mFailureCode As ESolverFailureCode
 Private mHybridActive As Boolean, mHybridScalesReady As Boolean
+Private mFixedForceEquations As Boolean ' Читающий доверительный контекст без дополнительной неизвестной lambda и управляющей строки.
 Private mNearArcAbsoluteTolerance As Double, mNearArcRelativeTolerance As Double, mNearArcRecoveryUsed As Boolean
 Private mEquationContext As Long
 Private mHybridOriginRevision As Long, mHybridSeed() As Double, mHybridScales() As Double
@@ -201,6 +203,7 @@ End Sub
 
 ' Начинает независимую траекторию. Принятое поле и история других LC здесь не используются.
 Friend Sub ResetHistory()
+    mFixedForceEquations = False: mHybridActive = False
     mResponse.ClearHistory
     Set mCommittedFields = New Collection
     If mUseSpatialHistory Then
@@ -240,6 +243,8 @@ Friend Function TryStep(ByVal force As Double, ByVal mx As Double, ByVal my As D
         initialField:=initialField, retainDirectProof:=retainDirectProof)
     If Not TryStep And Not IsMissing(fallbackField) Then TryStep = TryAlternativeForceField(load, fallbackField, _
         absoluteTolerance, relativeTolerance, maxIterations, retainDirectProof)
+    If Not TryStep Then TryStep = TryForceTrustRecovery(load, absoluteTolerance, relativeTolerance, maxIterations, _
+        initialField:=initialField, retainDirectProof:=retainDirectProof)
 End Function
 
 ' Повторяет неудачную силовую пробу с независимым прогнозом только за оставшиеся итерации.
@@ -261,6 +266,78 @@ Private Function TryAlternativeForceField(ByRef load() As Double, ByRef predicti
     Dim details As String
     If TryAlternativeForceField Then details = "подтверждён межузловой прогноз" Else details = "межузловой прогноз не принят"
     mMeta.diagnosticDetails = DiagnosticSummary() & "; " & details & " | Исходная силовая проба: " & original.diagnosticDetails
+End Function
+
+' Повторяет неудачную силовую пробу существующим QR-алгоритмом доверительной области.
+' Все шесть нагрузок, материал и его принятая история неизменны; резерв входит в общий бюджет и не принимает материал.
+Private Function TryForceTrustRecovery(ByRef load() As Double, ByVal absoluteTolerance As Double, _
+        ByVal relativeTolerance As Double, ByVal maxIterations As Long, Optional ByRef initialField As Variant, _
+        Optional ByVal retainDirectProof As Boolean = False) As Boolean
+    If mControlActive Or mCandidateReady Or mHybridActive Or Not SupportsHybridRecovery Then Exit Function
+    If mMeta.InternalStatus <> rsNumericalFailure Then Exit Function
+    If mMeta.ResultCode <> rcNumericalFailure And mMeta.ResultCode <> rcSingularTangent Then Exit Function
+    Dim remaining As Long: remaining = GeomMin(FORCE_TRUST_ITERATIONS, maxIterations - mIterations)
+    If remaining < 1 Then Exit Function
+    Dim seed() As Double
+    If IsMissing(initialField) Then seed = mAccepted Else seed = initialField
+    If LBound(seed) <> 1 Or UBound(seed) <> mDegreeCount Then Exit Function
+    If Not PrepareHybridScales() Then Exit Function
+    Dim original As CResultMeta: Set original = mMeta.clone
+    Dim effort As TSolveEffort: ReadSolveEffort effort
+    Dim oldResidual() As Double, oldMatrix() As Double, oldForces() As Double
+    oldResidual = mResidual: oldMatrix = mMatrix: oldForces = mTrialResultants
+    Dim oldNorm As Double, oldPivot As Double, oldCode As ESolverFailureCode, oldPoint As Long
+    oldNorm = mLastNorm: oldPivot = mMinimumPivot: oldCode = mFailureCode
+    oldPoint = mMaterialPoint
+    Dim hybrid As New CCoupledHybridSolver, equations As ICoupledEquationSystem, acceptance As ICoupledEquationAcceptance
+    Dim coordinates() As Double, solution() As Double, field() As Double, factor As Double, i As Long, solved As Boolean
+    Dim number As Long, origin As String, reason As String, details As String
+    On Error GoTo Failed
+    Set mNearArcHybrid = Nothing
+    ReDim mBaseLoad(1 To COMPONENT_COUNT): ReDim mLoadDirection(1 To COMPONENT_COUNT)
+    For i = 1 To COMPONENT_COUNT: mBaseLoad(i) = load(i): Next i
+    mHybridSeed = seed: mHybridOriginRevision = mAcceptedRevision
+    mHybridAbsoluteTolerance = absoluteTolerance: mHybridRelativeTolerance = relativeTolerance
+    mFixedForceEquations = True: ActivateHybridContext
+    Set equations = Me: Set acceptance = Me
+    ReDim coordinates(1 To mDegreeCount)
+    solved = hybrid.TrySolveLeastSquaresTrust(equations, coordinates, (2 * mDegreeCount + 2) * (remaining + 1), _
+        remaining, EquilibriumTolerance(absoluteTolerance, relativeTolerance), solution, relativeDifferenceStep:=0#, acceptance:=acceptance)
+    If solved And hybrid.HasBestPoint Then
+        ReadEquationField solution, field, factor
+        If Evaluate(field, retainDirectProof) Then
+            If EquilibriumNorm(load, field) <= EquilibriumTolerance(absoluteTolerance, relativeTolerance) And _
+                    GaugesVerified(EquilibriumTolerance(absoluteTolerance, relativeTolerance)) Then
+                mCandidate = field: PublishCandidate 0#
+                mDirectProofMatrix = retainDirectProof
+                TryForceTrustRecovery = True
+            End If
+        End If
+    End If
+Finished:
+    On Error GoTo 0
+    mIterations = effort.iterations + hybrid.steps: mHybridSteps = effort.HybridSteps + hybrid.steps
+    mHybridMatrices = effort.HybridMatrices + hybrid.JacobianCalls
+    mHybridEvaluations = effort.HybridEvaluations + hybrid.FunctionCalls
+    details = "; силовой доверительный резерв: поправок " & CStr(hybrid.steps) & "; код " & CStr(hybrid.StopCode) & _
+        "; лучшая невязка, МПа: " & CStr(hybrid.BestResidual)
+    mFixedForceEquations = False: mHybridActive = False
+    If Not TryForceTrustRecovery Then
+        Set mMeta = original
+        mResidual = oldResidual: mMatrix = oldMatrix: mTrialResultants = oldForces
+        mLastNorm = oldNorm: mMinimumPivot = oldPivot: mFailureCode = oldCode: mMaterialPoint = oldPoint
+        mCandidateReady = False
+    End If
+    If TryForceTrustRecovery Then
+        mMeta.diagnosticDetails = DiagnosticSummary() & details & " | Исходная силовая проба: " & original.diagnosticDetails
+    Else
+        mMeta.diagnosticDetails = original.diagnosticDetails & details
+    End If
+    If number <> 0 Then Err.Raise number, origin, reason
+    Exit Function
+Failed:
+    number = Err.number: origin = Err.source: reason = Err.description
+    Resume Finished
 End Function
 
 ' Сообщает, доступна ли согласованная касательная для пространственной истории материалов.
@@ -1124,6 +1201,7 @@ End Sub
 
 ' Очищает только пробные данные и затраты одного решения, сохраняя принятую материальную историю.
 Private Sub ResetSolveState()
+    mFixedForceEquations = False
     mDirectProofMatrix = False: mMeta.Clear: mCandidateReady = False
     mYieldRecoveryTried = False: mSameControlRecoveryTried = False: mWrongControlDirection = False
     mSameControlInitialFailure = vbNullString
@@ -1820,21 +1898,28 @@ Private Function ReadEquationSystem(ByRef coordinates() As Double, ByVal withJac
     If Not mHybridActive Or mAcceptedRevision <> mHybridOriginRevision Then _
         Err.Raise 5, "CCoupledNewtonSolver", "Нет действующего неизменённого контекста гибридной пробы."
     Dim size As Long: size = mDegreeCount + 1
+    If mFixedForceEquations Then size = mDegreeCount
     If LBound(coordinates) <> 1 Or UBound(coordinates) <> size Then _
         Err.Raise 5, "CCoupledNewtonSolver", "Размер гибридной координаты не совпадает с системой равновесия."
     Dim field() As Double, load(1 To COMPONENT_COUNT) As Double, Lambda As Double, i As Long, j As Long
     ReDim field(1 To mDegreeCount): ReDim residual(1 To size)
     For i = 1 To mDegreeCount: field(i) = mHybridSeed(i) + mHybridScales(i) * coordinates(i): Next i
-    Lambda = mHybridSeed(size) + mHybridScales(size) * coordinates(size)
-    SetControlledLoad Lambda, load
+    If Not mFixedForceEquations Then
+        Lambda = mHybridSeed(size) + mHybridScales(size) * coordinates(size)
+        SetControlledLoad Lambda, load
+    End If
     If Not Evaluate(field, withJacobian, recordTrial:=False, consistentBranch:=refinedBranch, refinedBranch:=refinedBranch) Then Exit Function
     For i = 1 To mDegreeCount
         residual(i) = mResidual(i)
         If i >= mGaugeStart Then residual(i) = residual(i) * mReferenceModulus
     Next i
-    residual(size) = ControlResidual(field)
+    If Not mFixedForceEquations Then residual(size) = ControlResidual(field)
     If withJacobian Then
-        BuildControlledMatrix jacobian, size, field
+        If mFixedForceEquations Then
+            jacobian = mMatrix
+        Else
+            BuildControlledMatrix jacobian, size, field
+        End If
         For j = 1 To size
             For i = 1 To size
                 jacobian(j, i) = jacobian(j, i) * mHybridScales(j)
@@ -1864,12 +1949,16 @@ End Function
 ' Отображает действующие нормированные координаты в физическое поле; закрытая или чужая история запрещена.
 Friend Sub ReadEquationField(ByRef coordinates() As Double, ByRef field() As Double, ByRef factor As Double)
     If EquationContext = 0 Then Err.Raise 5, "CCoupledNewtonSolver", "Нет действующего контекста отображения поля."
-    If LBound(coordinates) <> 1 Or UBound(coordinates) <> mDegreeCount + 1 Then _
+    Dim size As Long: size = mDegreeCount + 1
+    If mFixedForceEquations Then size = mDegreeCount
+    If LBound(coordinates) <> 1 Or UBound(coordinates) <> size Then _
         Err.Raise 5, "CCoupledNewtonSolver", "Размер нормированной координаты не совпадает с решателем."
     ReDim field(1 To mDegreeCount)
     Dim i As Long
     For i = 1 To mDegreeCount: field(i) = mHybridSeed(i) + mHybridScales(i) * coordinates(i): Next i
-    factor = mHybridSeed(mDegreeCount + 1) + mHybridScales(mDegreeCount + 1) * coordinates(mDegreeCount + 1)
+    factor = 0#
+    If Not mFixedForceEquations Then _
+        factor = mHybridSeed(mDegreeCount + 1) + mHybridScales(mDegreeCount + 1) * coordinates(mDegreeCount + 1)
 End Sub
 
 ' Передаёт масштаб одной нормированной координаты только из действующего неизменённого контекста.
