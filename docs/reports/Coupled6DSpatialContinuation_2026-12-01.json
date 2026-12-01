@@ -1,0 +1,15 @@
+{
+  "records": [],
+  "status": "starting",
+  "capacity_confirmed": false,
+  "process": {
+    "exit_code": 1,
+    "elapsed_s": 59.03100000000268,
+    "reason": "process_deadline",
+    "minimum_system_reserve": {
+      "physical_MiB": 13950.47265625,
+      "free_commit_GiB": 16.354236602783203
+    },
+    "hard_limit_s": 60
+  }
+}

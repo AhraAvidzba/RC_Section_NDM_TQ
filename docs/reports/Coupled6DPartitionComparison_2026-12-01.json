@@ -1,0 +1,752 @@
+{
+  "primary_model": "ASDConcrete3D OpenSees 3.8.0",
+  "monotone_working_steel_tangent_MPa": 100,
+  "source_input_sha256": {
+    "Input\\BoundaryPointTarget.bin": "4EA17A26EC94ACAADF3D92F4B12493432DD3ABF35680341A90BCB933A458C7FC",
+    "Input\\CapacityLoad.bin": "B6B314AF86F4D9FA127718D6A830EB6FED55BCA90781EBE8E5F9144672AAC36D",
+    "Input\\CapacityRelativeTolerance.bin": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+    "Input\\CapacitySettings.bin": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+    "Input\\CaptureArcProbe.flag": "85A39AB345D672FF8CA9B9C6876F3ADCACF45EE7C1E2DBD2408FD338BD55E07E",
+    "Input\\CaptureDetails.flag": "D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF",
+    "Input\\CapturePeakProbe.flag": "85A39AB345D672FF8CA9B9C6876F3ADCACF45EE7C1E2DBD2408FD338BD55E07E",
+    "Input\\CaptureProgress.flag": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+    "Input\\DiagnosticQuadrature.bin": "62DB235A66EE4B7E539A316DC49E1F7D668FF00400DCFD3D91631DE482C38AC1",
+    "Input\\FirstPeak.flag": "85A39AB345D672FF8CA9B9C6876F3ADCACF45EE7C1E2DBD2408FD338BD55E07E",
+    "Input\\LimitStopPolicy.bin": "02E6A955B5D2A5AD60628CF66D30B620A121EB8DEB71CB491A469173C0A969FF",
+    "Input\\MaterialContract.json": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+    "Input\\PhysicalLimits.bin": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+    "Input\\SteelContract.json": "87F37C3031DBA9B9826FAEEB13C97571B1293F8C4A3BC1BE37F322AB35410EF9",
+    "Native\\PeakSnapshots.npz": "EFED76D9C6973EBEF2DC324FF906310C776E8C7A2E97F05392CC752143390637",
+    "Native\\SourceOperators.csv": "838882D12A9B47FC64A78A0C787E078746855C7E7F5347673D5A3DC1A50CF15D"
+  },
+  "point_tests": {
+    "elastic": {
+      "strain": [
+        2e-06,
+        4e-07,
+        -3.6e-06,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "repeated_trial_exact": true,
+      "records": [
+        [
+          0.03999999999987057,
+          -3.469434808889282e-18,
+          -0.09999965,
+          0.0,
+          0.0,
+          0.0,
+          1.6093906527468548e-06,
+          3.333321666666666e-06
+        ],
+        [
+          0.03999999999987057,
+          -3.469434808889282e-18,
+          -0.09999965,
+          0.0,
+          0.0,
+          0.0,
+          1.6093906527468548e-06,
+          3.333321666666666e-06
+        ],
+        [
+          0.03999999999987057,
+          -3.469434808889282e-18,
+          -0.09999965,
+          0.0,
+          0.0,
+          0.0,
+          1.6093906527468548e-06,
+          3.333321666666666e-06
+        ],
+        [
+          0.03999999999987057,
+          -3.469434808889282e-18,
+          -0.09999965,
+          0.0,
+          0.0,
+          0.0,
+          1.6093906527468548e-06,
+          3.333321666666666e-06
+        ]
+      ],
+      "columns": [
+        "sigma_xx",
+        "sigma_yy",
+        "sigma_zz",
+        "tau_xy",
+        "tau_yz",
+        "tau_xz",
+        "Xt",
+        "Xc"
+      ]
+    },
+    "mixed": {
+      "strain": [
+        0.0002,
+        4e-05,
+        -0.00036,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "repeated_trial_exact": true,
+      "records": [
+        [
+          2.0548431742195694,
+          0.0,
+          -9.999999650000001,
+          0.0,
+          0.0,
+          0.0,
+          0.00016093906527520107,
+          0.0003333333216666667
+        ],
+        [
+          1.7622240388741335,
+          0.0,
+          -9.999999650000001,
+          0.0,
+          0.0,
+          0.0,
+          0.00017318028273419865,
+          0.0003333333216666667
+        ],
+        [
+          1.6824613288458214,
+          0.0,
+          -9.999999650000001,
+          0.0,
+          0.0,
+          0.0,
+          0.00017674895716271807,
+          0.0003333333216666667
+        ],
+        [
+          1.6576978439529957,
+          0.0,
+          -9.999999650000001,
+          0.0,
+          0.0,
+          0.0,
+          0.00017787905228020055,
+          0.0003333333216666667
+        ]
+      ],
+      "columns": [
+        "sigma_xx",
+        "sigma_yy",
+        "sigma_zz",
+        "tau_xy",
+        "tau_yz",
+        "tau_xz",
+        "Xt",
+        "Xc"
+      ]
+    }
+  },
+  "workers": [
+    {
+      "label": "captured_third",
+      "mode": "direct",
+      "count": 0,
+      "seconds": 17.33903650000866,
+      "worker_pid": 70708,
+      "exit_code": 0,
+      "maximum_seconds": 60,
+      "memory_before": {
+        "physical_available_bytes": 14532075520,
+        "commit_available_bytes": 17677897728
+      },
+      "path": "captured_third_direct_0.npz",
+      "sha256": "98c7d499876fb7e2f701bc1c9b5d0e5066acc3523a830758ddb0cefdb64faef3"
+    },
+    {
+      "label": "captured_third",
+      "mode": "split",
+      "count": 2,
+      "seconds": 5.304066199998488,
+      "worker_pid": 70040,
+      "exit_code": 0,
+      "maximum_seconds": 60,
+      "memory_before": {
+        "physical_available_bytes": 14894538752,
+        "commit_available_bytes": 18164817920
+      },
+      "path": "captured_third_split_2.npz",
+      "sha256": "1e5ec13d26c0520fdb8f7bf0991ebd7d11de0803abf2cba4d979a5b8ef0bc3b3"
+    },
+    {
+      "label": "captured_third",
+      "mode": "split",
+      "count": 4,
+      "seconds": 5.320386899998994,
+      "worker_pid": 66476,
+      "exit_code": 0,
+      "maximum_seconds": 60,
+      "memory_before": {
+        "physical_available_bytes": 14818275328,
+        "commit_available_bytes": 18068111360
+      },
+      "path": "captured_third_split_4.npz",
+      "sha256": "d051b0d745e3b4f159427afbdd077a2fbcc907a7fe8400f3cc6fd0d31e247b68"
+    },
+    {
+      "label": "captured_third",
+      "mode": "split",
+      "count": 8,
+      "seconds": 5.129180899995845,
+      "worker_pid": 68816,
+      "exit_code": 0,
+      "maximum_seconds": 60,
+      "memory_before": {
+        "physical_available_bytes": 14407327744,
+        "commit_available_bytes": 17677914112
+      },
+      "path": "captured_third_split_8.npz",
+      "sha256": "8c4862b159e1e90a52139936e1e146d5732d1a1c785de911c33400d656b2827e"
+    },
+    {
+      "label": "captured_third",
+      "mode": "zero",
+      "count": 1,
+      "seconds": 5.625161399992066,
+      "worker_pid": 68432,
+      "exit_code": 0,
+      "maximum_seconds": 60,
+      "memory_before": {
+        "physical_available_bytes": 14446329856,
+        "commit_available_bytes": 17538723840
+      },
+      "path": "captured_third_zero_1.npz",
+      "sha256": "9b3812684cd6e26237f90ac88585130dca183c05c370d2ad997d305840c6238c"
+    },
+    {
+      "label": "captured_third",
+      "mode": "zero",
+      "count": 2,
+      "seconds": 4.858000000007451,
+      "worker_pid": 69124,
+      "exit_code": 0,
+      "maximum_seconds": 60,
+      "memory_before": {
+        "physical_available_bytes": 14442213376,
+        "commit_available_bytes": 17735471104
+      },
+      "path": "captured_third_zero_2.npz",
+      "sha256": "908afb7defcc4b0343aee03adea9591a4e9bdc6bee36359c0d8299ff4c83be05"
+    },
+    {
+      "label": "captured_third",
+      "mode": "zero",
+      "count": 3,
+      "seconds": 5.19929210000555,
+      "worker_pid": 72096,
+      "exit_code": 0,
+      "maximum_seconds": 60,
+      "memory_before": {
+        "physical_available_bytes": 14649917440,
+        "commit_available_bytes": 17986002944
+      },
+      "path": "captured_third_zero_3.npz",
+      "sha256": "87e6ac921eb024420934ed4ab4e137e399761e0b9b515693cf7e57b86060782c"
+    },
+    {
+      "label": "strict_second",
+      "mode": "direct",
+      "count": 0,
+      "seconds": 14.516078499989817,
+      "worker_pid": 66800,
+      "exit_code": 0,
+      "maximum_seconds": 60,
+      "memory_before": {
+        "physical_available_bytes": 18502369280,
+        "commit_available_bytes": 18542956544
+      },
+      "path": "strict_second_direct_0.npz",
+      "sha256": "b932a9b23805ad1d64391fe90778e256cf46238444b975e616b326d7748996cf"
+    },
+    {
+      "label": "strict_second",
+      "mode": "split",
+      "count": 2,
+      "seconds": 4.6127464000019245,
+      "worker_pid": 63600,
+      "exit_code": 0,
+      "maximum_seconds": 60,
+      "memory_before": {
+        "physical_available_bytes": 14842417152,
+        "commit_available_bytes": 18161852416
+      },
+      "path": "strict_second_split_2.npz",
+      "sha256": "84ce82bcf86cd25be747f38443bb27f8597bc14fcc934638ad4f45a00fb1d37d"
+    },
+    {
+      "label": "strict_second",
+      "mode": "split",
+      "count": 4,
+      "seconds": 4.847273499995936,
+      "worker_pid": 70932,
+      "exit_code": 0,
+      "maximum_seconds": 60,
+      "memory_before": {
+        "physical_available_bytes": 14784966656,
+        "commit_available_bytes": 18132762624
+      },
+      "path": "strict_second_split_4.npz",
+      "sha256": "7e318aed8f1488f43e7832e35879703c36cd794aa0c05dd98dd7ad2ba36e7a85"
+    },
+    {
+      "label": "strict_second",
+      "mode": "split",
+      "count": 8,
+      "seconds": 4.8500114000053145,
+      "worker_pid": 63216,
+      "exit_code": 0,
+      "maximum_seconds": 60,
+      "memory_before": {
+        "physical_available_bytes": 14582550528,
+        "commit_available_bytes": 17924321280
+      },
+      "path": "strict_second_split_8.npz",
+      "sha256": "f7dfa63c6f3ffe65883105920501bf3386e416dfe3a037361aa525e43cd42122"
+    },
+    {
+      "label": "strict_second",
+      "mode": "zero",
+      "count": 1,
+      "seconds": 3.9014173000032315,
+      "worker_pid": 60752,
+      "exit_code": 0,
+      "maximum_seconds": 60,
+      "memory_before": {
+        "physical_available_bytes": 18500976640,
+        "commit_available_bytes": 18542956544
+      },
+      "path": "strict_second_zero_1.npz",
+      "sha256": "90ad90294a4b4ecff15b16d13a5f1852888eeb1b4d6655993923f10b6f1df63e"
+    },
+    {
+      "label": "strict_second",
+      "mode": "zero",
+      "count": 2,
+      "seconds": 4.273088300004019,
+      "worker_pid": 19132,
+      "exit_code": 0,
+      "maximum_seconds": 60,
+      "memory_before": {
+        "physical_available_bytes": 17042460672,
+        "commit_available_bytes": 18331623424
+      },
+      "path": "strict_second_zero_2.npz",
+      "sha256": "f105529a0a0a41956fe5b37e41e1d5892eb249b70d21c1bff6de42ed3c9720e8"
+    },
+    {
+      "label": "strict_second",
+      "mode": "zero",
+      "count": 3,
+      "seconds": 4.4219506999943405,
+      "worker_pid": 65976,
+      "exit_code": 0,
+      "maximum_seconds": 60,
+      "memory_before": {
+        "physical_available_bytes": 14839414784,
+        "commit_available_bytes": 18083131392
+      },
+      "path": "strict_second_zero_3.npz",
+      "sha256": "d681fa4310714795ae85991b409cb4c1cbf49a0fbd1e8c17b7f60439246795a1"
+    }
+  ],
+  "section_tests": [
+    {
+      "case": "strict_second",
+      "prefix_length": 13,
+      "original_factor": 3.4998558468501164,
+      "original_errors_MPa": [
+        2.921015534486371e-12,
+        4.0657581468206416e-16,
+        2.607703208923341e-13,
+        0.0
+      ],
+      "ordinary_MPa_bound_at_recorded_VBA_shoulder": 0.011828365492586477,
+      "repeated_trial_exact": true,
+      "original_resultants_kN_kNm": [
+        -1749.9279234250191,
+        -174.99279234250523,
+        52.49783770275074,
+        17.499279234250128,
+        349.985584685005,
+        -279.9884677480007
+      ],
+      "unchanged_field_commits": [
+        {
+          "max_weak_change_MPa": 0.01526806552794813,
+          "max_gauge_change_MPa": 0.0,
+          "control_change_MPa": 0.0,
+          "force_changes_kN_kNm": [
+            -1.4090285633399617,
+            0.18200365575996041,
+            0.006118569308131933,
+            -0.22557591324130072,
+            -1.7182542967553018,
+            0.47282749415602304
+          ],
+          "max_force_change_scaled_MPa": 0.011455028645035352,
+          "max_point_net_stress_change_MPa": 0.11964177870824111,
+          "max_point_station": -1,
+          "max_point_index_1based": 51,
+          "max_point_component": "xx",
+          "max_concrete_Xt_change": 7.3027885486952185e-06,
+          "max_concrete_Xc_change": 5.421010862427522e-19,
+          "resulting_four_errors_MPa": [
+            0.015268065525027115,
+            4.0657581468206416e-16,
+            0.01145502864507959,
+            0.0
+          ],
+          "count": 1
+        },
+        {
+          "max_weak_change_MPa": 0.019447629505386303,
+          "max_gauge_change_MPa": 0.0,
+          "control_change_MPa": 0.0,
+          "force_changes_kN_kNm": [
+            -1.6979872828782536,
+            0.20927669662186504,
+            0.012484206775456667,
+            -0.2754304886225611,
+            -2.1175862996545036,
+            0.7083393561456469
+          ],
+          "max_force_change_scaled_MPa": 0.0141172419976967,
+          "max_point_net_stress_change_MPa": 0.15207496354391736,
+          "max_point_station": -1,
+          "max_point_index_1based": 51,
+          "max_point_component": "xx",
+          "max_concrete_Xt_change": 1.289930448449003e-05,
+          "max_concrete_Xc_change": 8.673617379884035e-19,
+          "resulting_four_errors_MPa": [
+            0.01944762950246529,
+            4.0657581468206416e-16,
+            0.014117241997740938,
+            0.0
+          ],
+          "count": 2
+        },
+        {
+          "max_weak_change_MPa": 0.021130279160635687,
+          "max_gauge_change_MPa": 0.0,
+          "control_change_MPa": 0.0,
+          "force_changes_kN_kNm": [
+            -1.786297942065401,
+            0.21423367504346372,
+            0.016072165589168668,
+            -0.2924867891747877,
+            -2.248510883292882,
+            0.836966622421809
+          ],
+          "max_force_change_scaled_MPa": 0.014990072555285887,
+          "max_point_net_stress_change_MPa": 0.16155442875442638,
+          "max_point_station": -1,
+          "max_point_index_1based": 51,
+          "max_point_component": "xx",
+          "max_concrete_Xt_change": 1.7257715215192125e-05,
+          "max_concrete_Xc_change": 8.673617379884035e-19,
+          "resulting_four_errors_MPa": [
+            0.021130279157714673,
+            4.0657581468206416e-16,
+            0.014990072555330126,
+            0.0
+          ],
+          "count": 3
+        }
+      ],
+      "straight_field_subdivision": [
+        {
+          "max_weak_change_MPa": 0.01006453282755808,
+          "max_gauge_change_MPa": 0.0,
+          "control_change_MPa": 0.0,
+          "force_changes_kN_kNm": [
+            -1.0830934388290625,
+            0.16099378167545794,
+            -0.022677005016855895,
+            -0.12854322774202376,
+            -0.8267555013286765,
+            0.0346228389077005
+          ],
+          "max_force_change_scaled_MPa": 0.007220622925527088,
+          "max_point_net_stress_change_MPa": 0.0639540135947918,
+          "max_point_station": -1,
+          "max_point_index_1based": 52,
+          "max_point_component": "xx",
+          "max_concrete_Xt_change": 5.956944236758737e-06,
+          "max_concrete_Xc_change": 6.901216238528027e-07,
+          "resulting_four_errors_MPa": [
+            0.010064532824637065,
+            4.0657581468206416e-16,
+            0.007220622925266317,
+            0.0
+          ],
+          "count": 2
+        },
+        {
+          "max_weak_change_MPa": 0.02684983184717389,
+          "max_gauge_change_MPa": 0.0,
+          "control_change_MPa": 0.0,
+          "force_changes_kN_kNm": [
+            -1.8984494857967364,
+            0.27736036248022317,
+            -0.035590054251655935,
+            -0.23204258317116275,
+            -1.4997747699700994,
+            0.17603471489722142
+          ],
+          "max_force_change_scaled_MPa": 0.012656329905311584,
+          "max_point_net_stress_change_MPa": 0.11482266036258748,
+          "max_point_station": -1,
+          "max_point_index_1based": 277,
+          "max_point_component": "yy",
+          "max_concrete_Xt_change": 1.4553853576178808e-05,
+          "max_concrete_Xc_change": 1.5046398534482926e-06,
+          "resulting_four_errors_MPa": [
+            0.026849831844252877,
+            4.0657581468206416e-16,
+            0.012656329905050815,
+            0.0
+          ],
+          "count": 4
+        },
+        {
+          "max_weak_change_MPa": 0.031362386740961104,
+          "max_gauge_change_MPa": 0.0,
+          "control_change_MPa": 0.0,
+          "force_changes_kN_kNm": [
+            -2.4019608735840303,
+            0.3480005671569109,
+            -0.04233257677336037,
+            -0.29778281803054363,
+            -1.9171585935759359,
+            0.2970648538568057
+          ],
+          "max_force_change_scaled_MPa": 0.01601307249056021,
+          "max_point_net_stress_change_MPa": 0.17489433533290322,
+          "max_point_station": -1,
+          "max_point_index_1based": 277,
+          "max_point_component": "yy",
+          "max_concrete_Xt_change": 2.42827839369261e-05,
+          "max_concrete_Xc_change": 2.117177436868367e-06,
+          "resulting_four_errors_MPa": [
+            0.031362386738040086,
+            4.0657581468206416e-16,
+            0.01601307249029944,
+            0.0
+          ],
+          "count": 8
+        }
+      ]
+    },
+    {
+      "case": "captured_third",
+      "prefix_length": 14,
+      "original_factor": 3.509960059398322,
+      "original_errors_MPa": [
+        0.00546846438800197,
+        0.0009068521974770192,
+        0.004297007910961598,
+        8.211183611143372e-05
+      ],
+      "ordinary_MPa_bound_at_recorded_VBA_shoulder": 0.011799866864661076,
+      "repeated_trial_exact": true,
+      "original_resultants_kN_kNm": [
+        -1755.049802181818,
+        -175.48224574376977,
+        52.61734996234261,
+        17.523417656500346,
+        350.35145475318797,
+        -280.2032162142765
+      ],
+      "unchanged_field_commits": [
+        {
+          "max_weak_change_MPa": 0.014641567621256532,
+          "max_gauge_change_MPa": 0.0,
+          "control_change_MPa": 0.0,
+          "force_changes_kN_kNm": [
+            -1.7770848713340237,
+            0.20674711738878487,
+            0.019032092418648304,
+            -0.28805757331091164,
+            -2.377557894976344,
+            0.8297862894820283
+          ],
+          "max_force_change_scaled_MPa": 0.015850385966508968,
+          "max_point_net_stress_change_MPa": 0.17016250372948694,
+          "max_point_station": -1,
+          "max_point_index_1based": 50,
+          "max_point_component": "xx",
+          "max_concrete_Xt_change": 1.0235532442670072e-05,
+          "max_concrete_Xc_change": 6.505213034913027e-19,
+          "resulting_four_errors_MPa": [
+            0.018778043515757993,
+            0.0009068521974770192,
+            0.020147393877470568,
+            8.211183611143372e-05
+          ],
+          "count": 1
+        },
+        {
+          "max_weak_change_MPa": 0.01875887540756399,
+          "max_gauge_change_MPa": 0.0,
+          "control_change_MPa": 0.0,
+          "force_changes_kN_kNm": [
+            -2.180319432490505,
+            0.24002820385462045,
+            0.02965426770026982,
+            -0.3561149425387755,
+            -2.97471803547116,
+            1.1985510334889404
+          ],
+          "max_force_change_scaled_MPa": 0.019831453569807745,
+          "max_point_net_stress_change_MPa": 0.21605452147698045,
+          "max_point_station": -1,
+          "max_point_index_1based": 50,
+          "max_point_component": "xx",
+          "max_concrete_Xt_change": 1.3385544899020309e-05,
+          "max_concrete_Xc_change": 6.505213034913027e-19,
+          "resulting_four_errors_MPa": [
+            0.02289535130206545,
+            0.0009068521974770192,
+            0.02412846148076934,
+            8.211183611143372e-05
+          ],
+          "count": 2
+        },
+        {
+          "max_weak_change_MPa": 0.020389800347792315,
+          "max_gauge_change_MPa": 0.0,
+          "control_change_MPa": 0.0,
+          "force_changes_kN_kNm": [
+            -2.313785795988515,
+            0.24664956292378903,
+            0.035186302444070575,
+            -0.3804016062198505,
+            -3.1825139423323563,
+            1.3925265571965137
+          ],
+          "max_force_change_scaled_MPa": 0.021216759615549054,
+          "max_point_net_stress_change_MPa": 0.22988979087520778,
+          "max_point_station": -1,
+          "max_point_index_1based": 50,
+          "max_point_component": "xx",
+          "max_concrete_Xt_change": 1.8456939921366895e-05,
+          "max_concrete_Xc_change": 6.505213034913027e-19,
+          "resulting_four_errors_MPa": [
+            0.024526276242293775,
+            0.0009068521974770192,
+            0.02551376752651065,
+            8.211183611143372e-05
+          ],
+          "count": 3
+        }
+      ],
+      "straight_field_subdivision": [
+        {
+          "max_weak_change_MPa": 0.00866848895965478,
+          "max_gauge_change_MPa": 0.0,
+          "control_change_MPa": 0.0,
+          "force_changes_kN_kNm": [
+            -1.1648361939997411,
+            0.16106718162474037,
+            -0.0016417852959930896,
+            -0.16278611871451884,
+            -1.2063275008252823,
+            0.21637932204478422
+          ],
+          "max_force_change_scaled_MPa": 0.00804218333883522,
+          "max_point_net_stress_change_MPa": 0.08679987549489065,
+          "max_point_station": -1,
+          "max_point_index_1based": 50,
+          "max_point_component": "xx",
+          "max_concrete_Xt_change": 6.6818610385527125e-06,
+          "max_concrete_Xc_change": 1.4736263211142053e-06,
+          "resulting_four_errors_MPa": [
+            0.01280496485415624,
+            0.0009068521974770192,
+            0.012339191249796818,
+            8.211183611143372e-05
+          ],
+          "count": 2
+        },
+        {
+          "max_weak_change_MPa": 0.01750023876032699,
+          "max_gauge_change_MPa": 0.0,
+          "control_change_MPa": 0.0,
+          "force_changes_kN_kNm": [
+            -2.107446447048336,
+            0.28372807016414403,
+            0.003691457554638386,
+            -0.30351589146757124,
+            -2.2500785129308936,
+            0.5419673873536521
+          ],
+          "max_force_change_scaled_MPa": 0.015000523419539297,
+          "max_point_net_stress_change_MPa": 0.15957892284240893,
+          "max_point_station": -1,
+          "max_point_index_1based": 50,
+          "max_point_component": "xx",
+          "max_concrete_Xt_change": 1.5463263337886068e-05,
+          "max_concrete_Xc_change": 1.9405873338177013e-06,
+          "resulting_four_errors_MPa": [
+            0.021636714654828453,
+            0.0009068521974770192,
+            0.019297531330500897,
+            8.211183611143372e-05
+          ],
+          "count": 4
+        },
+        {
+          "max_weak_change_MPa": 0.023589719517202387,
+          "max_gauge_change_MPa": 0.0,
+          "control_change_MPa": 0.0,
+          "force_changes_kN_kNm": [
+            -2.7253735608123244,
+            0.36120594090372327,
+            0.009794896449074149,
+            -0.3996621232517958,
+            -2.947103572323336,
+            0.8266900848111254
+          ],
+          "max_force_change_scaled_MPa": 0.019647357148822254,
+          "max_point_net_stress_change_MPa": 0.20716939869883744,
+          "max_point_station": -1,
+          "max_point_index_1based": 50,
+          "max_point_component": "xx",
+          "max_concrete_Xt_change": 2.9393032901701174e-05,
+          "max_concrete_Xc_change": 2.305434011805762e-06,
+          "resulting_four_errors_MPa": [
+            0.027726195411703847,
+            0.0009068521974770192,
+            0.02394436505978385,
+            8.211183611143372e-05
+          ],
+          "count": 8
+        }
+      ]
+    }
+  ],
+  "component_order": [
+    "N",
+    "Mx",
+    "My",
+    "T",
+    "Qx",
+    "Qy"
+  ],
+  "concrete_points": 289,
+  "steel_points": 20,
+  "intermediate_fields": "Prescribed kinematics along the chord. Intermediate equilibrium was not imposed.",
+  "capacity_confirmed": false,
+  "status": "completed",
+  "seconds": 47.39699200000905
+}

@@ -1,0 +1,382 @@
+{
+  "status": "verified",
+  "strict_tolerance_MPa": 1e-06,
+  "paths": [
+    {
+      "report": "Coupled6DSpatialContinuation_2026-12-01e.json",
+      "exit_code": 0,
+      "report_sha256": "c76d498a9fc17942c71fb0bd28c78ac37c34d68b192956c5c777f7d78ca24d6c",
+      "fields_sha256": "8a1607233a13d47fa259231febec68fbb403f6aa8f96a7f3a5169e52dc98ac05",
+      "dense_operator_sha256": "ee175b7094adc8646c63ccaca32ac377c33922393be82a0f36e79f2436b4ed49",
+      "concrete_points": 567,
+      "boundary_points": 342,
+      "force_points": 225,
+      "endpoint_coordinate_pairs": 1701,
+      "prefix_commits": 12,
+      "successful_equilibrium_and_material_checks": true,
+      "rows": [
+        {
+          "origin": "restored",
+          "lambda_value": 3.5033032773169466,
+          "errors_MPa": [
+            8.280800090770812e-13,
+            2.0328790734103208e-16,
+            1.7074247201283782e-14,
+            0.0
+          ],
+          "maximum_steel_utilization": 0.06862841089847253,
+          "actual_resultants_N_Nmm": [
+            -1751651.6386584707,
+            -175165163.86584735,
+            52549549.15975408,
+            17516516.38658479,
+            350330.32773169456,
+            -280264.2621853556
+          ]
+        },
+        {
+          "origin": "restored",
+          "lambda_value": 3.4998558468501164,
+          "errors_MPa": [
+            2.921015534486371e-12,
+            4.0657581468206416e-16,
+            2.5921811660130835e-13,
+            0.0
+          ],
+          "maximum_steel_utilization": 0.0693109990286171,
+          "actual_resultants_N_Nmm": [
+            -1749927.9234250193,
+            -174992792.34250516,
+            52497837.70275074,
+            17499279.23425013,
+            349985.58468500513,
+            -279988.46774800075
+          ]
+        },
+        {
+          "origin": "spatial",
+          "lambda_value": 3.365075683111276,
+          "errors_MPa": [
+            3.410605131648481e-13,
+            7.623296525288703e-17,
+            1.0865430037180589e-14,
+            8.131516293641283e-16
+          ],
+          "maximum_steel_utilization": 0.0676638659723672,
+          "actual_resultants_N_Nmm": [
+            -1682537.8415556364,
+            -168253784.15556395,
+            50476135.24666904,
+            16825378.41555631,
+            336507.5683111275,
+            -269206.05464890227
+          ]
+        },
+        {
+          "origin": "spatial",
+          "lambda_value": 3.1898479114070777,
+          "errors_MPa": [
+            2.1551705732536508e-13,
+            2.0328790734103208e-16,
+            1.2417634328206388e-14,
+            4.0657581468206416e-16
+          ],
+          "maximum_steel_utilization": 0.0652627018862141,
+          "actual_resultants_N_Nmm": [
+            -1594923.955703537,
+            -159492395.57035398,
+            47847718.67110613,
+            15949239.557035346,
+            318984.79114070756,
+            -255187.8329125662
+          ]
+        },
+        {
+          "origin": "spatial",
+          "lambda_value": 3.038886819322555,
+          "errors_MPa": [
+            8.579784777605626e-12,
+            4.0657581468206416e-16,
+            6.822713961203897e-12,
+            2.439454888092385e-15
+          ],
+          "maximum_steel_utilization": 0.06313555121483691,
+          "actual_resultants_N_Nmm": [
+            -1519443.4096608667,
+            -151944340.96613944,
+            45583302.289826274,
+            15194434.096724242,
+            303888.6819332789,
+            -243110.9455460537
+          ]
+        },
+        {
+          "origin": "spatial",
+          "lambda_value": 2.903891161678011,
+          "errors_MPa": [
+            1.4678574111401388e-12,
+            2.0328790734103208e-16,
+            9.914704908927288e-13,
+            2.0328790734103208e-16
+          ],
+          "maximum_steel_utilization": 0.06119235553356106,
+          "actual_resultants_N_Nmm": [
+            -1451945.5808390668,
+            -145194558.0838939,
+            43558367.42517231,
+            14519455.808364704,
+            290389.1161676524,
+            -232311.292934293
+          ]
+        }
+      ],
+      "endpoint_compression_utilization": 0.43314303798093845,
+      "endpoint_dense_boundary_utilization": 0.43314303798093845,
+      "endpoint_force_point_utilization": 0.42427756747873546,
+      "endpoint_maximum_Xt": 0.0024149685966762782,
+      "governing_compression_xy_mm": [
+        -150.0,
+        250.0
+      ],
+      "governing_station": 1,
+      "governing_point_1based": 461,
+      "elapsed_s": 16.737038499995833,
+      "memory_before": {
+        "physical_available_bytes": 14867095552,
+        "commit_available_bytes": 17638989824
+      }
+    },
+    {
+      "report": "Coupled6DSpatialOriginalTarget_2026-12-01.json",
+      "exit_code": 0,
+      "report_sha256": "f93050547805ba5b2e7775065592a31d4c5dee545196f04c8c6e09ec19ffcc0a",
+      "fields_sha256": "04b0ed1d2373c2f7cb78646816377c223ed76352ab180b815c651a5f8e653379",
+      "dense_operator_sha256": "ee175b7094adc8646c63ccaca32ac377c33922393be82a0f36e79f2436b4ed49",
+      "concrete_points": 567,
+      "boundary_points": 342,
+      "force_points": 225,
+      "endpoint_coordinate_pairs": 1701,
+      "prefix_commits": 12,
+      "successful_equilibrium_and_material_checks": true,
+      "rows": [
+        {
+          "origin": "restored",
+          "lambda_value": 3.5033032773169466,
+          "errors_MPa": [
+            8.280800090770812e-13,
+            2.0328790734103208e-16,
+            1.7074247201283782e-14,
+            0.0
+          ],
+          "maximum_steel_utilization": 0.06862841089847253,
+          "actual_resultants_N_Nmm": [
+            -1751651.6386584707,
+            -175165163.86584735,
+            52549549.15975408,
+            17516516.38658479,
+            350330.32773169456,
+            -280264.2621853556
+          ]
+        },
+        {
+          "origin": "restored",
+          "lambda_value": 3.4998558468501164,
+          "errors_MPa": [
+            2.921015534486371e-12,
+            4.0657581468206416e-16,
+            2.5921811660130835e-13,
+            0.0
+          ],
+          "maximum_steel_utilization": 0.0693109990286171,
+          "actual_resultants_N_Nmm": [
+            -1749927.9234250193,
+            -174992792.34250516,
+            52497837.70275074,
+            17499279.23425013,
+            349985.58468500513,
+            -279988.46774800075
+          ]
+        },
+        {
+          "origin": "spatial",
+          "lambda_value": 3.365075683111276,
+          "errors_MPa": [
+            3.410605131648481e-13,
+            7.623296525288703e-17,
+            1.0865430037180589e-14,
+            8.131516293641283e-16
+          ],
+          "maximum_steel_utilization": 0.0676638659723672,
+          "actual_resultants_N_Nmm": [
+            -1682537.8415556364,
+            -168253784.15556395,
+            50476135.24666904,
+            16825378.41555631,
+            336507.5683111275,
+            -269206.05464890227
+          ]
+        },
+        {
+          "origin": "spatial",
+          "lambda_value": 3.1898479114070777,
+          "errors_MPa": [
+            2.1551705732536508e-13,
+            2.0328790734103208e-16,
+            1.2417634328206388e-14,
+            4.0657581468206416e-16
+          ],
+          "maximum_steel_utilization": 0.0652627018862141,
+          "actual_resultants_N_Nmm": [
+            -1594923.955703537,
+            -159492395.57035398,
+            47847718.67110613,
+            15949239.557035346,
+            318984.79114070756,
+            -255187.8329125662
+          ]
+        },
+        {
+          "origin": "spatial",
+          "lambda_value": 3.038886819322555,
+          "errors_MPa": [
+            8.579784777605626e-12,
+            4.0657581468206416e-16,
+            6.822713961203897e-12,
+            2.439454888092385e-15
+          ],
+          "maximum_steel_utilization": 0.06313555121483691,
+          "actual_resultants_N_Nmm": [
+            -1519443.4096608667,
+            -151944340.96613944,
+            45583302.289826274,
+            15194434.096724242,
+            303888.6819332789,
+            -243110.9455460537
+          ]
+        },
+        {
+          "origin": "original_target",
+          "lambda_value": 2.9871857955734864,
+          "errors_MPa": [
+            3.97958315606628e-12,
+            2.0328790734103208e-16,
+            1.8471231063207e-12,
+            4.87890977618477e-15
+          ],
+          "maximum_steel_utilization": 0.06240568940538918,
+          "actual_resultants_N_Nmm": [
+            -1493592.8977865274,
+            -149359289.77871954,
+            44807786.93358238,
+            14935928.977916721,
+            298718.5795576257,
+            -238974.8636458044
+          ]
+        }
+      ],
+      "endpoint_compression_utilization": 0.43314303798093845,
+      "endpoint_dense_boundary_utilization": 0.43314303798093845,
+      "endpoint_force_point_utilization": 0.42427756747873546,
+      "endpoint_maximum_Xt": 0.002142609842848168,
+      "governing_compression_xy_mm": [
+        -150.0,
+        250.0
+      ],
+      "governing_station": 1,
+      "governing_point_1based": 461,
+      "elapsed_s": 16.066096900001867,
+      "memory_before": {
+        "physical_available_bytes": 18452910080,
+        "commit_available_bytes": 18217771008
+      }
+    },
+    {
+      "report": "Coupled6DOriginalPrefixSeed_2026-12-01.json",
+      "exit_code": 0,
+      "report_sha256": "203d542f0ed35472989818be8b0559b5c738eaca57a1bd04001e379add9fa3a2",
+      "fields_sha256": "931c976955100fe59fe2afcf17baa4913019c26eec6b013d3af79898dd427bb1",
+      "dense_operator_sha256": "ee175b7094adc8646c63ccaca32ac377c33922393be82a0f36e79f2436b4ed49",
+      "concrete_points": 567,
+      "boundary_points": 342,
+      "force_points": 225,
+      "endpoint_coordinate_pairs": 1701,
+      "prefix_commits": 12,
+      "successful_equilibrium_and_material_checks": true,
+      "rows": [
+        {
+          "origin": "restored",
+          "lambda_value": 3.5033032773169466,
+          "errors_MPa": [
+            8.280800090770812e-13,
+            2.0328790734103208e-16,
+            1.7074247201283782e-14,
+            0.0
+          ],
+          "maximum_steel_utilization": 0.06862841089847253,
+          "actual_resultants_N_Nmm": [
+            -1751651.6386584707,
+            -175165163.86584735,
+            52549549.15975408,
+            17516516.38658479,
+            350330.32773169456,
+            -280264.2621853556
+          ]
+        },
+        {
+          "origin": "restored",
+          "lambda_value": 3.4998558468501164,
+          "errors_MPa": [
+            2.921015534486371e-12,
+            4.0657581468206416e-16,
+            2.5921811660130835e-13,
+            0.0
+          ],
+          "maximum_steel_utilization": 0.0693109990286171,
+          "actual_resultants_N_Nmm": [
+            -1749927.9234250193,
+            -174992792.34250516,
+            52497837.70275074,
+            17499279.23425013,
+            349985.58468500513,
+            -279988.46774800075
+          ]
+        },
+        {
+          "origin": "fixed_prefix_target",
+          "lambda_value": 2.8330587403967504,
+          "errors_MPa": [
+            7.403480606349433e-12,
+            1.0164395367051604e-16,
+            7.445535932977999e-12,
+            1.6263032587282567e-15
+          ],
+          "maximum_steel_utilization": 0.059826373830131625,
+          "actual_resultants_N_Nmm": [
+            -1416529.3701978647,
+            -141652937.01992226,
+            42495881.1060223,
+            14165293.702134885,
+            283305.87403993146,
+            -226644.6992306232
+          ]
+        }
+      ],
+      "endpoint_compression_utilization": 0.43314303798093845,
+      "endpoint_dense_boundary_utilization": 0.43314303798093845,
+      "endpoint_force_point_utilization": 0.42427756747873546,
+      "endpoint_maximum_Xt": 0.0027654361949917116,
+      "governing_compression_xy_mm": [
+        -150.0,
+        250.0
+      ],
+      "governing_station": 1,
+      "governing_point_1based": 461,
+      "elapsed_s": 15.291848699998809,
+      "memory_before": {
+        "physical_available_bytes": 18481291264,
+        "commit_available_bytes": 18155225088
+      }
+    }
+  ],
+  "capacity_confirmed": false
+}

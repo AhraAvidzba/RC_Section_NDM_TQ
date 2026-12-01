@@ -1,0 +1,239 @@
+{
+  "audit_date": "2026-12-01",
+  "algorithm": "SHA-256",
+  "source_root": "D:\\CodexScratch\\RC_Section_NDM_TQ",
+  "run_evidence_sha256": {
+    "Gate1932ASDPeakLinearization_20261130": {
+      "NMTFull/Case.json": "CF6D839511205B41A51B3FB3FBBA4AE177BB7D5B562AAE9B7C1A544AC45FDEC8",
+      "NMTFull/Native/BoundedProbe.txt": "249777CB0DD93D948B77B351F6D40700EA952FC9CF44157E1F2ADBB88DEA2AF7",
+      "NMTFull/Native/MainCapacity.txt": "B9B59DF8C8CC5A36AEFAF5471B480D3C907199B649CDF448E0F2BD793A9618B1",
+      "NMTQFirstPeak/Case.json": "8C6F63A67354335010F2C70756170C77715F108C480800AA9CDD4DA233D67B65",
+      "NMTQFirstPeak/Native/ArcControllerCapture.bin": "5A19407534286ADC9EE3E92E8DB47D488C43C21A619D7E7180DC8D78BDBAAF95",
+      "NMTQFirstPeak/Native/BoundedProbe.txt": "604F440DE2C6EFFDF452BB6C9579048A1561A1F2163216AA7F82F83F5023EFC8",
+      "NMTQFirstPeak/Native/MainCapacity.Operators.csv": "838882D12A9B47FC64A78A0C787E078746855C7E7F5347673D5A3DC1A50CF15D",
+      "NMTQFirstPeak/Native/MainCapacity.txt": "29059712C6E76859221F36D5E23405B93170835F93E8E5507B3D785F8883E191",
+      "Native/NativeNumbersVerification.json": "25E2DDD6879FA815A07ACC1EE0FBCB68E1E28F02F6BF64A4BE97932C0498DD64",
+      "Native/PeakSnapshots.npz": "EFED76D9C6973EBEF2DC324FF906310C776E8C7A2E97F05392CC752143390637",
+      "Native/SourcePreservationProof.json": "EEF44E7B0B48012FE7C47E9AB44190EA835605058E767CBF18A8B4AD9F3BF064",
+      "NativeNumbers/Native/BoundedProbe.txt": "E3BD4106509AADF40A4EEF5AE5DC8EDB092D2BADB802999B8C3FBBFCA3C13F70",
+      "NativeNumbers/Native/NativeNumericalConstants.bin": "22FB2D5DB3925E5730578EF4F9A7EE7ADC22E2E9D794DAB6F20066809092601F",
+      "Plan.json": "17016B16B9A80838A9C6D3D86D4D8F153C8214E74FFD54050EF0FC9CDA369B24",
+      "Policy/Native/BoundedProbe.txt": "81E32B20CD0295FF88A80B5CAA77415B3F0EBDA945977705EDD18F274F3BFB5A",
+      "Preparation.json": "1AC3B08BAFAFF8EFC4B0F6A6D177781CC050A2EF4A09159CE2E4C978622844B8",
+      "ProcessClosure.json": "4B53DAF6693BFA41677B95F8C98847E9E8CE28551065AE0D35909C9C03724592",
+      "Run.ndjson": "2F524F19EAF89A91CFBD17B85A1F08AB8C6765024901D6615FC88C5076B6BE03",
+      "SourceProof.json": "4654CD63EE29C7B250A07373212418712800633A79C6D96A73D23BDC87764F0F",
+      "docs/regression/Diagnostic.xlsm": "0BBDE87751F6D3ED7F2362874BAF93BDC707D0FD23A46DDB117948B36572BD2D"
+    },
+    "Verify1933ASDNativePeakTangent_20261130": {
+      "Native/Case01.OpenSeesTangent.npy": "B79741782BA5BE40AB85279A477B79F56B1485728F54369480CA8E09C8494494",
+      "Native/Case03.Finite1e-08.npy": "B0AEA3166C833B840E86729FBFBE1565A837ADE4FC1EE58A8EDC47A96A002596",
+      "Native/Case03.Finite5e-09.npy": "B7F7F6261E77AAFF3987BE243582A41EFB169E6B69E861756BB51299BC9EB7B3",
+      "Native/Case03.OpenSeesTangent.npy": "4B29233F0C96E975D8B740443D933D7008C19EE91AE22339971976296BE22F1B",
+      "Native/PeakSnapshots.npz": "EFED76D9C6973EBEF2DC324FF906310C776E8C7A2E97F05392CC752143390637",
+      "Native/PeakTangentVerification.json": "5427061AEF593272624777B9D72330FDF64A220939518B39A964D88F185CF13E",
+      "Native/SourceOperators.csv": "838882D12A9B47FC64A78A0C787E078746855C7E7F5347673D5A3DC1A50CF15D",
+      "Preparation.json": "213FDE9C50C6951133166997510477371B911F9268FBF965A7D8D0AD68BDF872",
+      "ProcessClosure.json": "3AA95CEDBC265E93FB0BC304B6A40E972FF267BF3BF18B8F15F51256A30C1731"
+    },
+    "Solve1934ASDStrictPeakNative_20261130": {
+      "Native/PeakSnapshots.npz": "EFED76D9C6973EBEF2DC324FF906310C776E8C7A2E97F05392CC752143390637",
+      "Native/Results.json": "EAA954CF32DEFB667990812A648A5D0A94CF78B44F4281E3D72A1B3A773094A6",
+      "Native/Solutions.npz": "8CC0C027EF9DEA7BB75C46B0695A126A2ADADE3993E1D76467D27E6FA0378529",
+      "Native/SourceOperators.csv": "838882D12A9B47FC64A78A0C787E078746855C7E7F5347673D5A3DC1A50CF15D",
+      "Preparation.json": "0D0CDA0DD7935E2CC4D5F262E91B8AC3EF5E7A958A8432753F438EBB711CCE1E",
+      "ProcessClosure.json": "1CD052FB2CB14EE61D7F0E9E8DD77779A6225BA50B1B93C29D8DDE468E864A3F"
+    }
+  },
+  "runs": {
+    "Gate1932ASDPeakLinearization_20261130": {
+      "process_closure_file_mtime_utc": "2026-11-30T19:57:37.589962+00:00",
+      "cases": {
+        "Policy": {
+          "harness_status": "OK",
+          "harness_seconds": 11.294726899999999,
+          "harness_limit_seconds": 45
+        },
+        "NativeNumbers": {
+          "harness_status": "OK",
+          "harness_seconds": 11.0346283,
+          "harness_limit_seconds": 30
+        },
+        "NMTFull": {
+          "harness_status": "OK",
+          "harness_seconds": 14.1061815,
+          "harness_limit_seconds": 265,
+          "source_case": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1930ASDNativeSafeMerge_20261130\\NMTFull",
+          "capacity_seconds": 3.046875,
+          "capacity_status": "OK",
+          "returned_lambda": 5.19992355468138,
+          "strain_limit_ratio_logged": 0.998049495856164
+        },
+        "NMTQFirstPeak": {
+          "harness_status": "OK",
+          "harness_seconds": 133.4838054,
+          "harness_limit_seconds": 145,
+          "source_case": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Probe1924ASDFusedNMTQ_20261130\\NMTQFirstPeak",
+          "capacity_seconds": 120.8671875,
+          "capacity_status": "NumFail",
+          "returned_lambda": 0.0,
+          "search_limit_seconds": 120,
+          "peak_confirmed": false,
+          "largest_admissible_lambda_logged": 3.51850964777594
+        }
+      },
+      "source_workbook": "docs/regression/Diagnostic.xlsm",
+      "source_workbook_sha256": "0BBDE87751F6D3ED7F2362874BAF93BDC707D0FD23A46DDB117948B36572BD2D",
+      "first_recorded_phase_start_utc": "2026-11-30T19:52:34.6252781+00:00",
+      "policy_assertions_passed": 16,
+      "bit_exact_doubles": 7,
+      "own_excel_absent": true
+    },
+    "Verify1933ASDNativePeakTangent_20261130": {
+      "process_closure_file_mtime_utc": "2026-11-30T20:00:37.202036+00:00",
+      "process_duration_seconds": 3.291003099999216,
+      "process_budget_seconds": 60,
+      "exit_code": 0,
+      "timed_out": false,
+      "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1932ASDPeakLinearization_20261130",
+      "material_version": "3.8.0",
+      "cases": [
+        {
+          "index": 1,
+          "accepted_prefix": 12,
+          "original_lambda": 3.5033543587654243,
+          "relative_frobenius_difference": 1.1291747658593395e-06,
+          "max_independent_residual_difference_MPa": 1.2491411897908034e-10,
+          "vba_uncertainty": 0.6023844293472814,
+          "native_uncertainty": 0.6023837514775449,
+          "finite_difference_steps": []
+        },
+        {
+          "index": 3,
+          "accepted_prefix": 14,
+          "original_lambda": 3.509960059398322,
+          "relative_frobenius_difference": 4.0420578850872885e-07,
+          "max_independent_residual_difference_MPa": 1.9409298127048835e-10,
+          "vba_uncertainty": 5.367940789382147,
+          "native_uncertainty": 5.367932292431332,
+          "finite_difference_steps": [
+            1e-08,
+            5e-09
+          ]
+        }
+      ]
+    },
+    "Solve1934ASDStrictPeakNative_20261130": {
+      "process_closure_file_mtime_utc": "2026-11-30T20:08:27.768830+00:00",
+      "process_duration_seconds": 31.572492799998145,
+      "process_budget_seconds": 60,
+      "exit_code": 0,
+      "timed_out": false,
+      "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1932ASDPeakLinearization_20261130",
+      "worker_path": "C:\\Users\\avidzba\\Desktop\\программы\\В_РАБОТЕ!\\RC_Section_NDM_TQ\\tmp\\material-consistency\\Worker-TestStrictPeakNative.py",
+      "worker_sha256": "C54F9E83DEC023F82A77C2C2C60477700AD143E5EE2C1328A58A46B8574BAEAF",
+      "initial_prefix": 12,
+      "attempted_shoulders": 3,
+      "planned_shoulders": 4,
+      "strictly_accepted_shoulders": [
+        1,
+        2
+      ],
+      "steps": [
+        {
+          "calls": 11,
+          "dense342_boundary_still_unchecked": true,
+          "desired_bound_MPa": 1e-06,
+          "errors_MPa": [
+            8.280800090770812e-13,
+            2.0328790734103208e-16,
+            1.862645149230958e-14,
+            0.0
+          ],
+          "index": 1,
+          "lambda_value": 3.5033032773169466,
+          "matrix_calls": 2,
+          "maximum_compression_utilization": 0.42849430013097634,
+          "maximum_steel_utilization": 0.06862841089847253,
+          "native_original_lambda": 3.5033543587654243,
+          "ordinary_material_admissible": true,
+          "seconds": 3.1886120999988634,
+          "solver_message": "The solution converged.",
+          "solver_success": true,
+          "strict_equilibrium": true,
+          "largest_reported_error_MPa": 8.280800090770812e-13
+        },
+        {
+          "calls": 22,
+          "dense342_boundary_still_unchecked": true,
+          "desired_bound_MPa": 1e-06,
+          "errors_MPa": [
+            2.921015534486371e-12,
+            4.0657581468206416e-16,
+            2.607703208923341e-13,
+            0.0
+          ],
+          "index": 2,
+          "lambda_value": 3.4998558468501164,
+          "matrix_calls": 2,
+          "maximum_compression_utilization": 0.43314303798093845,
+          "maximum_steel_utilization": 0.0693109990286171,
+          "native_original_lambda": 3.518509647775942,
+          "ordinary_material_admissible": true,
+          "seconds": 9.33596120000584,
+          "solver_message": "The solution converged.",
+          "solver_success": true,
+          "strict_equilibrium": true,
+          "largest_reported_error_MPa": 2.921015534486371e-12
+        },
+        {
+          "calls": 59,
+          "dense342_boundary_still_unchecked": true,
+          "desired_bound_MPa": 1e-06,
+          "errors_MPa": [
+            0.00492060284242779,
+            0.0005729692112517031,
+            0.004920602842429184,
+            0.0005938885026904881
+          ],
+          "index": 3,
+          "lambda_value": 3.463409517102607,
+          "matrix_calls": 10,
+          "maximum_compression_utilization": 0.43471844070238647,
+          "maximum_steel_utilization": 0.06934203739118809,
+          "native_original_lambda": 3.509960059398322,
+          "ordinary_material_admissible": true,
+          "seconds": 16.004389000001538,
+          "solver_message": "The iteration is not making good progress, as measured by the \n improvement from the last five Jacobian evaluations.",
+          "solver_success": false,
+          "strict_equilibrium": false,
+          "largest_reported_error_MPa": 0.004920602842429184
+        }
+      ]
+    }
+  },
+  "verified_checks": {
+    "input_pin_counts_gate": {
+      "Policy": 0,
+      "NativeNumbers": 0,
+      "NMTFull": 15,
+      "NMTQFirstPeak": 14
+    },
+    "input_pin_counts_native": {
+      "Verify1933ASDNativePeakTangent_20261130": 16,
+      "Solve1934ASDStrictPeakNative_20261130": 16
+    },
+    "snapshots_operators_and_copies_match_gate": true
+  },
+  "scope": {
+    "method": "read_only_archive_audit",
+    "new_native_or_Excel_runs": 0,
+    "frozen_point_verification_only_1933": true,
+    "sequential_local_refinement_only_1934": true,
+    "fourth_shoulder_attempted": false,
+    "dense342_boundary_checked_in_strict_run": false,
+    "NMTQ_peak_confirmed": false,
+    "NMTQ_global_limit_confirmed": false,
+    "production_acceptance": false
+  }
+}

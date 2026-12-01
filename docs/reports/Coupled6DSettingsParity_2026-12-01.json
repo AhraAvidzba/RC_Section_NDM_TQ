@@ -1,0 +1,193 @@
+{
+  "scope": "Сопоставление сохранённых файлов перед переносом. Архивные численные проверки не выполнялись повторно.",
+  "preparation_checks_match": true,
+  "workbooks": {
+    "public": {
+      "path": "C:\\Users\\avidzba\\Desktop\\программы\\В_РАБОТЕ!\\RC_Section_NDM_TQ\\workbook\\output\\RC_Section_NDM.xlsm",
+      "sha256": "1e6443c2cfdd0058fe5ea559d1d45a8e94cc5199a3ade69149a06cd4265d8559"
+    },
+    "gate1932": {
+      "path": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1932ASDPeakLinearization_20261130\\docs\\regression\\Diagnostic.xlsm",
+      "sha256": "0bbde87751f6d3ed7f2362874baf93bdc707d0fd23a46ddb117948b36572bd2d"
+    }
+  },
+  "preservation": {
+    "original_nonempty_cells": {
+      "Config": 1830,
+      "Сечения": 999,
+      "Справка": 1693,
+      "Расчет": 936,
+      "Results": 48
+    },
+    "changed_or_lost": {
+      "Config": [],
+      "Сечения": [],
+      "Справка": [],
+      "Расчет": [],
+      "Results": []
+    },
+    "additional_cell_counts": {
+      "Config": 31,
+      "Сечения": 0,
+      "Справка": 18,
+      "Расчет": 0,
+      "Results": 0
+    },
+    "unexpected_additions": {
+      "Config": [],
+      "Сечения": [],
+      "Справка": [],
+      "Расчет": [],
+      "Results": []
+    },
+    "existing_config_links_changed": [],
+    "existing_input_validations_changed": {
+      "Config": [],
+      "Сечения": []
+    },
+    "defined_name_differences": {
+      "/rngSystemSettings": [
+        "Config!$A$3:$E$154",
+        "Config!$A$3:$E$162"
+      ],
+      "2/_xlnm.Print_Area": [
+        null,
+        "Справка!$A$1:$F$1925"
+      ],
+      "3/_FilterDatabase": [
+        null,
+        "Расчет!$F$13:$H$16"
+      ],
+      "3/_xlnm._FilterDatabase": [
+        "Расчет!$F$13:$H$16",
+        null
+      ]
+    }
+  },
+  "public_schema": {
+    "rngSystemSettings": "Config!$A$3:$E$154",
+    "layout_matches": true,
+    "worksheet_defaults": [],
+    "duplicate_keys": [],
+    "catalog_defaults": [],
+    "help_targets": {},
+    "validation": {
+      "B158": {
+        "formula1": null,
+        "direct_list": false,
+        "catalog_matches": false
+      },
+      "B161": {
+        "formula1": null,
+        "direct_list": false,
+        "catalog_matches": false
+      }
+    }
+  },
+  "gate1932_schema": {
+    "rngSystemSettings": "Config!$A$3:$E$162",
+    "layout_matches": true,
+    "worksheet_defaults": [
+      "Coupled.BoundaryPointTarget",
+      "Capacity.StopAfterFirstPeak",
+      "Capacity.PeakDropPercent",
+      "Capacity.CoupledRelativeTolerancePercent",
+      "Coupled.IntegrationMode",
+      "Coupled.ForcePointTarget"
+    ],
+    "duplicate_keys": [],
+    "catalog_defaults": [
+      "Coupled.BoundaryPointTarget",
+      "Capacity.StopAfterFirstPeak",
+      "Capacity.PeakDropPercent",
+      "Capacity.CoupledRelativeTolerancePercent",
+      "Coupled.IntegrationMode",
+      "Coupled.ForcePointTarget"
+    ],
+    "help_targets": {
+      "Coupled.BoundaryPointTarget": "A1909",
+      "Capacity.StopAfterFirstPeak": "A1912",
+      "Capacity.PeakDropPercent": "A1915",
+      "Capacity.CoupledRelativeTolerancePercent": "A1917",
+      "Coupled.IntegrationMode": "A1920",
+      "Coupled.ForcePointTarget": "A1923"
+    },
+    "validation": {
+      "B158": {
+        "formula1": "\"Yes,No\"",
+        "direct_list": true,
+        "catalog_matches": true
+      },
+      "B161": {
+        "formula1": "\"User,Auto\"",
+        "direct_list": true,
+        "catalog_matches": true
+      }
+    }
+  },
+  "current_repository_source": {
+    "six_values_deferred": false,
+    "auto_skips_manual_target": false,
+    "user_checks_25_to_100000": false,
+    "stop_no_skips_drop": false,
+    "peak_drop_open_interval": false,
+    "relative_percent_to_fraction": false,
+    "boundary_checks_4_to_100000": false,
+    "boundary_to_both_quadratures": false
+  },
+  "archive_source": {
+    "files": [
+      "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1743ASDIntegrationMode_20261129\\src\\CSystemSettingsReader.cls",
+      "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1743ASDIntegrationMode_20261129\\src\\CBatchSectionCalculator.cls",
+      "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1932ASDPeakLinearization_20261130\\src\\CCoupledSectionAnalysis.cls"
+    ],
+    "checks": {
+      "six_values_deferred": true,
+      "auto_skips_manual_target": true,
+      "user_checks_25_to_100000": true,
+      "stop_no_skips_drop": true,
+      "peak_drop_open_interval": true,
+      "relative_percent_to_fraction": true,
+      "boundary_checks_4_to_100000": true,
+      "boundary_to_both_quadratures": true
+    }
+  },
+  "historical_native_suites": {
+    "integration": {
+      "log": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1743ASDIntegrationMode_20261129\\Unit\\Native\\BoundedProbe.txt",
+      "passed": 46,
+      "source_sha256": "A5A1BFDD4E38554380A376534297EE8534FCCD806298BEA8571FB612A291A69E",
+      "verified_log_entries": [
+        "PASS: Auto не читает ошибочное ручное значение",
+        "PASS: Активная ошибка ручной цели отклоняется до решения"
+      ]
+    },
+    "first_peak": {
+      "log": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1932ASDPeakLinearization_20261130\\Policy\\Native\\BoundedProbe.txt",
+      "passed": 16,
+      "source_sha256": "0BBDE87751F6D3ED7F2362874BAF93BDC707D0FD23A46DDB117948B36572BD2D",
+      "verified_log_entries": []
+    },
+    "boundary": {
+      "log": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Feature1658ASDBoundaryTarget_20261129\\Unit\\BoundaryPointTarget.txt",
+      "passed": 19,
+      "source_sha256": "55DE3A18C8755909795A2771BCD63F97E77745CA5BB103CA07E4D828D1A3811B",
+      "verified_log_entries": [
+        "PASS boundary target keeps exact force coordinates and weights 64",
+        "PASS outer corners with opening retained",
+        "PASS opening cardinal points retained",
+        "PASS mandatory geometry may exceed requested count"
+      ]
+    }
+  },
+  "dropdown_ui": {
+    "source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1743ASDIntegrationMode_20261129\\Native\\NativeUIUnverified.json",
+    "archived_User_Auto_selection_verified": false,
+    "gate1932_reports_pending": true,
+    "public_test_run": false
+  },
+  "pending": [
+    "Нативный выбор каждого Yes/No и User/Auto в сохранённой и повторно открытой рабочей книге, принятие выбранного и отказ при склеенном или постороннем значении.",
+    "Штатный запуск с пользовательскими данными и проверка применимых и пропускаемых полей в поставляемой книге."
+  ]
+}

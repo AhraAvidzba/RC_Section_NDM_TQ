@@ -1,0 +1,32 @@
+Timeout (0:00:12)!
+Thread 0x00011c60 (most recent call first):
+  File "C:\Users\avidzba\Desktop\\u043f\u0440\u043e\u0433\u0440\u0430\u043c\u043c\u044b\\u0412_\u0420\u0410\u0411\u041e\u0422\u0415!\RC_Section_NDM_TQ\tools\diagnostics\Test-CoupledMaterialPartition.py", line 72 in TestReadSection
+  File "C:\Users\avidzba\Desktop\\u043f\u0440\u043e\u0433\u0440\u0430\u043c\u043c\u044b\\u0412_\u0420\u0410\u0411\u041e\u0422\u0415!\RC_Section_NDM_TQ\tools\diagnostics\Test-CoupledMaterialPartition.py", line 117 in TestRead
+  File "C:\Users\avidzba\Desktop\\u043f\u0440\u043e\u0433\u0440\u0430\u043c\u043c\u044b\\u0412_\u0420\u0410\u0411\u041e\u0422\u0415!\RC_Section_NDM_TQ\tools\diagnostics\Test-CoupledMaterialPartition.py", line 121 in TestSectionCase
+  File "C:\Users\avidzba\Desktop\\u043f\u0440\u043e\u0433\u0440\u0430\u043c\u043c\u044b\\u0412_\u0420\u0410\u0411\u041e\u0422\u0415!\RC_Section_NDM_TQ\tools\diagnostics\Test-CoupledMaterialPartition.py", line 187 in TestExperiment
+  File "C:\Users\avidzba\Desktop\\u043f\u0440\u043e\u0433\u0440\u0430\u043c\u043c\u044b\\u0412_\u0420\u0410\u0411\u041e\u0422\u0415!\RC_Section_NDM_TQ\tools\diagnostics\Test-CoupledMaterialPartition.py", line 206 in TestMain
+  File "C:\Users\avidzba\Desktop\\u043f\u0440\u043e\u0433\u0440\u0430\u043c\u043c\u044b\\u0412_\u0420\u0410\u0411\u041e\u0422\u0415!\RC_Section_NDM_TQ\tools\diagnostics\Test-CoupledMaterialPartition.py", line 244 in <module>
+Timeout (0:00:12)!
+Thread 0x00011c60 (most recent call first):
+  File "C:\Users\avidzba\Desktop\\u043f\u0440\u043e\u0433\u0440\u0430\u043c\u043c\u044b\\u0412_\u0420\u0410\u0411\u041e\u0422\u0415!\RC_Section_NDM_TQ\tools\diagnostics\Test-CoupledMaterialPartition.py", line 72 in TestReadSection
+  File "C:\Users\avidzba\Desktop\\u043f\u0440\u043e\u0433\u0440\u0430\u043c\u043c\u044b\\u0412_\u0420\u0410\u0411\u041e\u0422\u0415!\RC_Section_NDM_TQ\tools\diagnostics\Test-CoupledMaterialPartition.py", line 117 in TestRead
+  File "C:\Users\avidzba\Desktop\\u043f\u0440\u043e\u0433\u0440\u0430\u043c\u043c\u044b\\u0412_\u0420\u0410\u0411\u041e\u0422\u0415!\RC_Section_NDM_TQ\tools\diagnostics\Test-CoupledMaterialPartition.py", line 129 in TestSectionCase
+  File "C:\Users\avidzba\Desktop\\u043f\u0440\u043e\u0433\u0440\u0430\u043c\u043c\u044b\\u0412_\u0420\u0410\u0411\u041e\u0422\u0415!\RC_Section_NDM_TQ\tools\diagnostics\Test-CoupledMaterialPartition.py", line 187 in TestExperiment
+  File "C:\Users\avidzba\Desktop\\u043f\u0440\u043e\u0433\u0440\u0430\u043c\u043c\u044b\\u0412_\u0420\u0410\u0411\u041e\u0422\u0415!\RC_Section_NDM_TQ\tools\diagnostics\Test-CoupledMaterialPartition.py", line 206 in TestMain
+  File "C:\Users\avidzba\Desktop\\u043f\u0440\u043e\u0433\u0440\u0430\u043c\u043c\u044b\\u0412_\u0420\u0410\u0411\u041e\u0422\u0415!\RC_Section_NDM_TQ\tools\diagnostics\Test-CoupledMaterialPartition.py", line 244 in <module>
+Timeout (0:00:12)!
+Thread 0x00011c60 (most recent call first):
+  File "C:\Users\avidzba\Desktop\\u043f\u0440\u043e\u0433\u0440\u0430\u043c\u043c\u044b\\u0412_\u0420\u0410\u0411\u041e\u0422\u0415!\RC_Section_NDM_TQ\tools\diagnostics\Test-CoupledMaterialPartition.py", line 72 in TestReadSection
+  File "C:\Users\avidzba\Desktop\\u043f\u0440\u043e\u0433\u0440\u0430\u043c\u043c\u044b\\u0412_\u0420\u0410\u0411\u041e\u0422\u0415!\RC_Section_NDM_TQ\tools\diagnostics\Test-CoupledMaterialPartition.py", line 117 in TestRead
+  File "C:\Users\avidzba\Desktop\\u043f\u0440\u043e\u0433\u0440\u0430\u043c\u043c\u044b\\u0412_\u0420\u0410\u0411\u041e\u0422\u0415!\RC_Section_NDM_TQ\tools\diagnostics\Test-CoupledMaterialPartition.py", line 129 in TestSectionCase
+  File "C:\Users\avidzba\Desktop\\u043f\u0440\u043e\u0433\u0440\u0430\u043c\u043c\u044b\\u0412_\u0420\u0410\u0411\u041e\u0422\u0415!\RC_Section_NDM_TQ\tools\diagnostics\Test-CoupledMaterialPartition.py", line 187 in TestExperiment
+  File "C:\Users\avidzba\Desktop\\u043f\u0440\u043e\u0433\u0440\u0430\u043c\u043c\u044b\\u0412_\u0420\u0410\u0411\u041e\u0422\u0415!\RC_Section_NDM_TQ\tools\diagnostics\Test-CoupledMaterialPartition.py", line 206 in TestMain
+  File "C:\Users\avidzba\Desktop\\u043f\u0440\u043e\u0433\u0440\u0430\u043c\u043c\u044b\\u0412_\u0420\u0410\u0411\u041e\u0422\u0415!\RC_Section_NDM_TQ\tools\diagnostics\Test-CoupledMaterialPartition.py", line 244 in <module>
+Timeout (0:00:12)!
+Thread 0x00011c60 (most recent call first):
+  File "C:\Users\avidzba\Desktop\\u043f\u0440\u043e\u0433\u0440\u0430\u043c\u043c\u044b\\u0412_\u0420\u0410\u0411\u041e\u0422\u0415!\RC_Section_NDM_TQ\tools\diagnostics\Test-CoupledMaterialPartition.py", line 72 in TestReadSection
+  File "C:\Users\avidzba\Desktop\\u043f\u0440\u043e\u0433\u0440\u0430\u043c\u043c\u044b\\u0412_\u0420\u0410\u0411\u041e\u0422\u0415!\RC_Section_NDM_TQ\tools\diagnostics\Test-CoupledMaterialPartition.py", line 117 in TestRead
+  File "C:\Users\avidzba\Desktop\\u043f\u0440\u043e\u0433\u0440\u0430\u043c\u043c\u044b\\u0412_\u0420\u0410\u0411\u041e\u0422\u0415!\RC_Section_NDM_TQ\tools\diagnostics\Test-CoupledMaterialPartition.py", line 129 in TestSectionCase
+  File "C:\Users\avidzba\Desktop\\u043f\u0440\u043e\u0433\u0440\u0430\u043c\u043c\u044b\\u0412_\u0420\u0410\u0411\u041e\u0422\u0415!\RC_Section_NDM_TQ\tools\diagnostics\Test-CoupledMaterialPartition.py", line 187 in TestExperiment
+  File "C:\Users\avidzba\Desktop\\u043f\u0440\u043e\u0433\u0440\u0430\u043c\u043c\u044b\\u0412_\u0420\u0410\u0411\u041e\u0422\u0415!\RC_Section_NDM_TQ\tools\diagnostics\Test-CoupledMaterialPartition.py", line 206 in TestMain
+  File "C:\Users\avidzba\Desktop\\u043f\u0440\u043e\u0433\u0440\u0430\u043c\u043c\u044b\\u0412_\u0420\u0410\u0411\u041e\u0422\u0415!\RC_Section_NDM_TQ\tools\diagnostics\Test-CoupledMaterialPartition.py", line 244 in <module>

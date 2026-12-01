@@ -1,0 +1,111 @@
+{
+  "case": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Solve1934ASDStrictPeakNative_20261130",
+  "input_sha256": {
+    "Native\\SourceOperators.csv": "838882d12a9b47fc64a78a0c787e078746855c7e7f5347673d5a3dc1a50cf15d",
+    "Native\\PeakSnapshots.npz": "efed76d9c6973ebef2dc324ff906310c776e8c7a2e97f05392cc752143390637",
+    "Native\\Solutions.npz": "8cc0c027ef9dea7bb75c46b0695a126a2adade3993e1d76467d27e6fa0378529",
+    "Input\\MaterialContract.json": "e9ed408e341ba8fd758319fdd963669f4c90c2ec28086d6dad2e648a9a86d970",
+    "Input\\SteelContract.json": "87f37c3031dba9b9826faeeb13c97571b1293f8c4a3bc1be37f322ab35410ef9",
+    "Input\\CapacityLoad.bin": "b6b314af86f4d9fa127718d6a830eb6fed55bca90781ebe8e5f9144672aac36d"
+  },
+  "original_target": 0.00035383697479852885,
+  "strict_tolerance_MPa": 1e-06,
+  "initial_prefix": 12,
+  "concrete_points": 289,
+  "steel_points": 20,
+  "stations": 3,
+  "steel_Et_MPa": 100,
+  "dense_boundary_verified": false,
+  "capacity_confirmed": false,
+  "records": [
+    {
+      "origin": "restored",
+      "lambda_value": 3.5033032773169466,
+      "original_coordinate": 0.0003087302792083565,
+      "original_coordinate_gap": -4.5106695590172374e-05,
+      "errors_MPa": [
+        8.280800090770812e-13,
+        2.0328790734103208e-16,
+        1.862645149230958e-14,
+        0.0
+      ],
+      "steel_utilization": 0.06862841089847253,
+      "compression_utilization": 0.42849430013097634,
+      "strict_equilibrium": true,
+      "material_admissible": true,
+      "material_limits_source": "1934 native record"
+    },
+    {
+      "origin": "restored",
+      "lambda_value": 3.4998558468501164,
+      "original_coordinate": 0.0003287776994706553,
+      "original_coordinate_gap": -2.505927532787353e-05,
+      "errors_MPa": [
+        2.921015534486371e-12,
+        4.0657581468206416e-16,
+        2.607703208923341e-13,
+        0.0
+      ],
+      "steel_utilization": 0.0693109990286171,
+      "compression_utilization": 0.43314303798093845,
+      "strict_equilibrium": true,
+      "material_admissible": true,
+      "material_limits_source": "1934 native record"
+    },
+    {
+      "origin": "fixed_prefix_target",
+      "lambda_value": 2.8330587403967504,
+      "original_coordinate": 0.0003538369747985289,
+      "original_coordinate_gap": 5.421010862427522e-20,
+      "errors_MPa": [
+        7.403480606349433e-12,
+        1.0164395367051604e-16,
+        7.445535932977999e-12,
+        1.6263032587282567e-15
+      ],
+      "steel_utilization": 0.059826373830131625,
+      "compression_utilization": 0.43314303798093845,
+      "strict_equilibrium": true,
+      "material_admissible": true,
+      "calls": 30,
+      "actual_resultants_N_Nmm": [
+        -1416529.3701978645,
+        -141652937.0199223,
+        42495881.1060223,
+        14165293.702134887,
+        283305.8740399315,
+        -226644.6992306232
+      ],
+      "target_resultants_N_Nmm": [
+        -1416529.3701983753,
+        -141652937.01983753,
+        42495881.10595126,
+        14165293.701983752,
+        283305.87403967505,
+        -226644.69923174003
+      ],
+      "accepted": true
+    }
+  ],
+  "target_bracket": null,
+  "status": "strict_original_prefix_target",
+  "fixed_history_length": 14,
+  "seed_source_sha256": "f93050547805ba5b2e7775065592a31d4c5dee545196f04c8c6e09ec19ffcc0a",
+  "seed_lambda": 2.9871857955734864,
+  "seed_errors_on_original_history_MPa": [
+    0.028413063317968223,
+    2.0328790734103208e-16,
+    0.028413063317973494,
+    4.87890977618477e-15
+  ],
+  "process": {
+    "exit_code": 0,
+    "elapsed_s": 5.39100000000326,
+    "reason": "worker_finished",
+    "minimum_system_reserve": {
+      "physical_MiB": 13987.84765625,
+      "free_commit_GiB": 16.76410675048828
+    },
+    "hard_limit_s": 60
+  }
+}

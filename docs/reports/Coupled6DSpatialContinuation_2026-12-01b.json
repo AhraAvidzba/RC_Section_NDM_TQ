@@ -1,0 +1,16 @@
+{
+  "records": [],
+  "status": "restoring_field_12",
+  "seconds": 0.9219999999913853,
+  "capacity_confirmed": false,
+  "process": {
+    "exit_code": 1,
+    "elapsed_s": 59.046999999991385,
+    "reason": "process_deadline",
+    "minimum_system_reserve": {
+      "physical_MiB": 13891.94921875,
+      "free_commit_GiB": 16.01351547241211
+    },
+    "hard_limit_s": 60
+  }
+}

@@ -1,0 +1,112 @@
+{
+  "case": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Solve1934ASDStrictPeakNative_20261130",
+  "input_sha256": {
+    "Native\\SourceOperators.csv": "838882d12a9b47fc64a78a0c787e078746855c7e7f5347673d5a3dc1a50cf15d",
+    "Native\\PeakSnapshots.npz": "efed76d9c6973ebef2dc324ff906310c776e8c7a2e97f05392cc752143390637",
+    "Native\\Solutions.npz": "8cc0c027ef9dea7bb75c46b0695a126a2adade3993e1d76467d27e6fa0378529",
+    "Input\\MaterialContract.json": "e9ed408e341ba8fd758319fdd963669f4c90c2ec28086d6dad2e648a9a86d970",
+    "Input\\SteelContract.json": "87f37c3031dba9b9826faeeb13c97571b1293f8c4a3bc1be37f322ab35410ef9",
+    "Input\\CapacityLoad.bin": "b6b314af86f4d9fa127718d6a830eb6fed55bca90781ebe8e5f9144672aac36d"
+  },
+  "original_target": 0.00035383697479852885,
+  "strict_tolerance_MPa": 1e-06,
+  "initial_prefix": 12,
+  "concrete_points": 289,
+  "steel_points": 20,
+  "stations": 3,
+  "steel_Et_MPa": 100,
+  "dense_boundary_verified": false,
+  "capacity_confirmed": false,
+  "records": [
+    {
+      "origin": "restored",
+      "lambda_value": 3.5033032773169466,
+      "original_coordinate": 0.0003087302792083565,
+      "original_coordinate_gap": -4.5106695590172374e-05,
+      "errors_MPa": [
+        8.280800090770812e-13,
+        2.0328790734103208e-16,
+        1.862645149230958e-14,
+        0.0
+      ],
+      "steel_utilization": 0.06862841089847253,
+      "compression_utilization": 0.42849430013097634,
+      "strict_equilibrium": true,
+      "material_admissible": true
+    },
+    {
+      "origin": "restored",
+      "lambda_value": 3.4998558468501164,
+      "original_coordinate": 0.0003287776994706553,
+      "original_coordinate_gap": -2.505927532787353e-05,
+      "errors_MPa": [
+        2.921015534486371e-12,
+        4.0657581468206416e-16,
+        2.607703208923341e-13,
+        0.0
+      ],
+      "steel_utilization": 0.0693109990286171,
+      "compression_utilization": 0.43314303798093845,
+      "strict_equilibrium": true,
+      "material_admissible": true
+    },
+    {
+      "origin": "spatial",
+      "lambda_value": 3.365075683111276,
+      "original_coordinate": 0.000339918565149003,
+      "original_coordinate_gap": -1.391840964952586e-05,
+      "errors_MPa": [
+        3.410605131648481e-13,
+        7.623296525288703e-17,
+        1.0865430037180589e-14,
+        8.131516293641283e-16
+      ],
+      "steel_utilization": 0.0676638659723672,
+      "compression_utilization": 0.43314303798093845,
+      "strict_equilibrium": true,
+      "material_admissible": true,
+      "attempt": 1,
+      "calls": 25,
+      "oriented_advance": 4.1435887017231495e-05,
+      "tensor_distance": 4.992650119230778e-05,
+      "requested_advance": 4.143588701723143e-05,
+      "previous_secant_multiplier": 1.0,
+      "accepted": true
+    },
+    {
+      "origin": "spatial",
+      "lambda_value": 3.1898479114070777,
+      "original_coordinate": 0.0003459115443813492,
+      "original_coordinate_gap": -7.925430417179643e-06,
+      "errors_MPa": [
+        2.1551705732536508e-13,
+        2.0328790734103208e-16,
+        1.2417634328206388e-14,
+        4.0657581468206416e-16
+      ],
+      "steel_utilization": 0.0652627018862141,
+      "compression_utilization": 0.43314303798093845,
+      "strict_equilibrium": true,
+      "material_admissible": true,
+      "attempt": 2,
+      "calls": 26,
+      "oriented_advance": 4.992650119230781e-05,
+      "tensor_distance": 5.211087916615383e-05,
+      "requested_advance": 4.9926501192307785e-05,
+      "previous_secant_multiplier": 1.0,
+      "accepted": true
+    }
+  ],
+  "target_bracket": null,
+  "status": "time_budget",
+  "process": {
+    "exit_code": 0,
+    "elapsed_s": 54.85899999999674,
+    "reason": "worker_finished",
+    "minimum_system_reserve": {
+      "physical_MiB": 13862.359375,
+      "free_commit_GiB": 16.679080963134766
+    },
+    "hard_limit_s": 60
+  }
+}

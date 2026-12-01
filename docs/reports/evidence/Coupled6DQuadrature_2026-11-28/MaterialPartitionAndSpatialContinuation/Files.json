@@ -1,0 +1,733 @@
+{
+  "all_direct_and_inherited_payload_SHA256_and_ZIP_CRC_verified": true,
+  "archive_created_no_solver_runs": true,
+  "archived_tool_versions": "at collection",
+  "archives": [
+    {
+      "bytes": 945359,
+      "crc32": "BD4F5E53",
+      "objects": [
+        "024D07B4724D268DFDDF96E362051083CFF0CA38B47CA3FF0993EE286A4B3DCA",
+        "04B0ED1D2373C2F7CB78646816377C223ED76352AB180B815C651A5F8E653379",
+        "1369EFE2DF829994501DC4F5E62DE7608E8BBE1F0EEC74992C593B2BF8AFE35D",
+        "1E5EC13D26C0520FDB8F7BF0991EBD7D11DE0803ABF2CBA4D979A5B8EF0BC3B3",
+        "203D542F0ED35472989818BE8B0559B5C738EACA57A1BD04001E379ADD9FA3A2",
+        "205E866A1811228E507394A2A041FC92BF6AF0661EC51DFFE7F4551A313ACCBC",
+        "266C831CDDB27AB44BE9534F99327B319C8013EF6EA33AA31DD9AB88E921E09A",
+        "2979D0DAF88BEA22A85D189AC3ED6FB6701703176EC43F8FF2A3DA5944FB4C78",
+        "2C6A9237C3916C970DAAC8DFFB7EA9201AC4ADC87C20F550EFEDD2DAF786A831",
+        "330251D3BBE5C430022197AE89541EA602A6526B9CDF2EBB4EF89CA178A467E0",
+        "439E588E56F39C2AB561B3F4ECC1309D99B5DE66F4F511D751F2DA4B6C3A76E5",
+        "4BA427D20A7F188E6C9E6B5AE96E11BEE5C6144ED2D554C4A913EC473D9571C8",
+        "607565951C191572C63B584EB604E4C319ECD3E4813F0A92513DB94F87715629",
+        "77A08CB356E3D0386EDB862D016E03CF7FEA5CF0C74759B24DD082C3CC483E8A",
+        "7E318AED8F1488F43E7832E35879703C36CD794AA0C05DD98DD7AD2BA36E7A85",
+        "84CE82BCF86CD25BE747F38443BB27F8597BC14FCC934638AD4F45A00FB1D37D",
+        "87E6AC921EB024420934ED4AB4E137E399761E0B9B515693CF7E57B86060782C",
+        "8A1607233A13D47FA259231FEBEC68FBB403F6AA8F96A7F3A5169E52DC98AC05",
+        "8C4862B159E1E90A52139936E1E146D5732D1A1C785DE911C33400D656B2827E",
+        "8DEF8D71701D75E57E8712200CD9BCAA33515623A6102974A9DCB5C5856C2F5C",
+        "908AFB7DEFCC4B0343AEE03ADEA9591A4E9BDC6BEE36359C0D8299FF4C83BE05",
+        "90AD90294A4B4ECFF15B16D13A5F1852888EEB1B4D6655993923F10B6F1DF63E",
+        "931C976955100FE59FE2AFCF17BAA4913019C26EEC6B013D3AF79898DD427BB1",
+        "98C7D499876FB7E2F701BC1C9B5D0E5066ACC3523A830758DDB0CEFDB64FAEF3",
+        "9B3812684CD6E26237F90AC88585130DCA183C05C370D2AD997D305840C6238C",
+        "9F8FCDD2AD68C1D4EC9DB3B9B56DB9CA26F5DAE26881A100A6EC26491EC41565",
+        "B0AAD92C290092BA90581B52B596B654ED1E347E71666182D3B749E6C325DCE3",
+        "B932A9B23805AD1D64391FE90778E256CF46238444B975E616B326D7748996CF",
+        "BAD08E5B3D0F6E29BA14D9F21669D66BDD11DDDE16AC7F437DE4C71D0415A042",
+        "C76D498A9FC17942C71FB0BD28C78AC37C34D68B192956C5C777F7D78CA24D6C",
+        "D051B0D745E3B4F159427AFBDD077A2FBCC907A7FE8400F3CC6FD0D31E247B68",
+        "D1467029C12DE716716B555A34C3DA6A244E00DA44C27D19D191A51A2ACF66F6",
+        "D681FA4310714795AE85991B409CB4C1CBF49A0FBD1E8C17B7F60439246795A1",
+        "E3FFC6841E4743C6C72245CB8F73F9A27A9BB59C9911CC4B8DE62454BE2D2697",
+        "EB42A2689234BEB6D326663A9AC02577FC02A378BE538D951A593AE65433F160",
+        "F105529A0A0A41956FE5B37E41E1D5892EB249B70D21C1BFF6DE42ED3C9720E8",
+        "F7DFA63C6F3FFE65883105920501BF3386E416DFE3A037361AA525E43CD42122",
+        "F93050547805BA5B2E7775065592A31D4C5DEE545196F04C8C6E09EC19FFCC0A",
+        "FDDFAFB6C84AA09873123BE35B44FAEB9FED1174021D349177E0263441846F1A"
+      ],
+      "path": "RawArchive.zip",
+      "sha256": "984AB649E4F1CEB44410EC0A9E3AF5D20D13B1FA3BD3EE79717348D92AE2FD25"
+    }
+  ],
+  "capacity_confirmed": false,
+  "created_utc": "2026-12-01T06:40:07.579028+00:00",
+  "file_references": 77,
+  "files": [
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 4978,
+      "entry": "Payload/2C6A9237C3916C970DAAC8DFFB7EA9201AC4ADC87C20F550EFEDD2DAF786A831",
+      "inherited": false,
+      "path": "workspace/docs/reports/Coupled6DMaterialPartition_2026-12-01.json",
+      "sha256": "2C6A9237C3916C970DAAC8DFFB7EA9201AC4ADC87C20F550EFEDD2DAF786A831"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 5728,
+      "entry": "Payload/2979D0DAF88BEA22A85D189AC3ED6FB6701703176EC43F8FF2A3DA5944FB4C78",
+      "inherited": false,
+      "path": "workspace/docs/reports/Coupled6DMaterialPartition_2026-12-01.stack.txt",
+      "sha256": "2979D0DAF88BEA22A85D189AC3ED6FB6701703176EC43F8FF2A3DA5944FB4C78"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 3841,
+      "entry": "Payload/203D542F0ED35472989818BE8B0559B5C738EACA57A1BD04001E379ADD9FA3A2",
+      "inherited": false,
+      "path": "workspace/docs/reports/Coupled6DOriginalPrefixSeed_2026-12-01.json",
+      "sha256": "203D542F0ED35472989818BE8B0559B5C738EACA57A1BD04001E379ADD9FA3A2"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 2938,
+      "entry": "Payload/931C976955100FE59FE2AFCF17BAA4913019C26EEC6B013D3AF79898DD427BB1",
+      "inherited": false,
+      "path": "workspace/docs/reports/Coupled6DOriginalPrefixSeed_2026-12-01.npz",
+      "sha256": "931C976955100FE59FE2AFCF17BAA4913019C26EEC6B013D3AF79898DD427BB1"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 24659,
+      "entry": "Payload/77A08CB356E3D0386EDB862D016E03CF7FEA5CF0C74759B24DD082C3CC483E8A",
+      "inherited": false,
+      "path": "workspace/docs/reports/Coupled6DPartitionComparison_2026-12-01.json",
+      "sha256": "77A08CB356E3D0386EDB862D016E03CF7FEA5CF0C74759B24DD082C3CC483E8A"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 8831,
+      "entry": "Payload/8DEF8D71701D75E57E8712200CD9BCAA33515623A6102974A9DCB5C5856C2F5C",
+      "inherited": false,
+      "path": "workspace/docs/reports/Coupled6DPeakControl_2026-12-01.json",
+      "sha256": "8DEF8D71701D75E57E8712200CD9BCAA33515623A6102974A9DCB5C5856C2F5C"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 7067,
+      "entry": "Payload/BAD08E5B3D0F6E29BA14D9F21669D66BDD11DDDE16AC7F437DE4C71D0415A042",
+      "inherited": false,
+      "path": "workspace/docs/reports/Coupled6DSettingsParity_2026-12-01.json",
+      "sha256": "BAD08E5B3D0F6E29BA14D9F21669D66BDD11DDDE16AC7F437DE4C71D0415A042"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 344,
+      "entry": "Payload/D1467029C12DE716716B555A34C3DA6A244E00DA44C27D19D191A51A2ACF66F6",
+      "inherited": false,
+      "path": "workspace/docs/reports/Coupled6DSpatialContinuation_2026-12-01.json",
+      "sha256": "D1467029C12DE716716B555A34C3DA6A244E00DA44C27D19D191A51A2ACF66F6"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 388,
+      "entry": "Payload/4BA427D20A7F188E6C9E6B5AE96E11BEE5C6144ED2D554C4A913EC473D9571C8",
+      "inherited": false,
+      "path": "workspace/docs/reports/Coupled6DSpatialContinuation_2026-12-01b.json",
+      "sha256": "4BA427D20A7F188E6C9E6B5AE96E11BEE5C6144ED2D554C4A913EC473D9571C8"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 4616,
+      "entry": "Payload/330251D3BBE5C430022197AE89541EA602A6526B9CDF2EBB4EF89CA178A467E0",
+      "inherited": false,
+      "path": "workspace/docs/reports/Coupled6DSpatialContinuation_2026-12-01c.json",
+      "sha256": "330251D3BBE5C430022197AE89541EA602A6526B9CDF2EBB4EF89CA178A467E0"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 3945,
+      "entry": "Payload/205E866A1811228E507394A2A041FC92BF6AF0661EC51DFFE7F4551A313ACCBC",
+      "inherited": false,
+      "path": "workspace/docs/reports/Coupled6DSpatialContinuation_2026-12-01d.json",
+      "sha256": "205E866A1811228E507394A2A041FC92BF6AF0661EC51DFFE7F4551A313ACCBC"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 5269,
+      "entry": "Payload/9F8FCDD2AD68C1D4EC9DB3B9B56DB9CA26F5DAE26881A100A6EC26491EC41565",
+      "inherited": false,
+      "path": "workspace/docs/reports/Coupled6DSpatialContinuation_2026-12-01d.npz",
+      "sha256": "9F8FCDD2AD68C1D4EC9DB3B9B56DB9CA26F5DAE26881A100A6EC26491EC41565"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 5985,
+      "entry": "Payload/C76D498A9FC17942C71FB0BD28C78AC37C34D68B192956C5C777F7D78CA24D6C",
+      "inherited": false,
+      "path": "workspace/docs/reports/Coupled6DSpatialContinuation_2026-12-01e.json",
+      "sha256": "C76D498A9FC17942C71FB0BD28C78AC37C34D68B192956C5C777F7D78CA24D6C"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 8569,
+      "entry": "Payload/8A1607233A13D47FA259231FEBEC68FBB403F6AA8F96A7F3A5169E52DC98AC05",
+      "inherited": false,
+      "path": "workspace/docs/reports/Coupled6DSpatialContinuation_2026-12-01e.npz",
+      "sha256": "8A1607233A13D47FA259231FEBEC68FBB403F6AA8F96A7F3A5169E52DC98AC05"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 5965,
+      "entry": "Payload/F93050547805BA5B2E7775065592A31D4C5DEE545196F04C8C6E09EC19FFCC0A",
+      "inherited": false,
+      "path": "workspace/docs/reports/Coupled6DSpatialOriginalTarget_2026-12-01.json",
+      "sha256": "F93050547805BA5B2E7775065592A31D4C5DEE545196F04C8C6E09EC19FFCC0A"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 7891,
+      "entry": "Payload/04B0ED1D2373C2F7CB78646816377C223ED76352AB180B815C651A5F8E653379",
+      "inherited": false,
+      "path": "workspace/docs/reports/Coupled6DSpatialOriginalTarget_2026-12-01.npz",
+      "sha256": "04B0ED1D2373C2F7CB78646816377C223ED76352AB180B815C651A5F8E653379"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 164381,
+      "entry": "Payload/266C831CDDB27AB44BE9534F99327B319C8013EF6EA33AA31DD9AB88E921E09A",
+      "inherited": false,
+      "path": "workspace/src/Batch/CBatchSectionCalculator.cls",
+      "sha256": "266C831CDDB27AB44BE9534F99327B319C8013EF6EA33AA31DD9AB88E921E09A"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 62679,
+      "entry": "Payload/B0AAD92C290092BA90581B52B596B654ED1E347E71666182D3B749E6C325DCE3",
+      "inherited": false,
+      "path": "workspace/src/Excel/CSystemSettingsReader.cls",
+      "sha256": "B0AAD92C290092BA90581B52B596B654ED1E347E71666182D3B749E6C325DCE3"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 51374,
+      "entry": "Payload/024D07B4724D268DFDDF96E362051083CFF0CA38B47CA3FF0993EE286A4B3DCA",
+      "inherited": false,
+      "path": "workspace/src/Solver/CCoupledSectionAnalysis.cls",
+      "sha256": "024D07B4724D268DFDDF96E362051083CFF0CA38B47CA3FF0993EE286A4B3DCA"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 9535,
+      "entry": "Payload/EB42A2689234BEB6D326663A9AC02577FC02A378BE538D951A593AE65433F160",
+      "inherited": false,
+      "path": "workspace/tmp/material-consistency/Archive-TestMaterialPartitionAndSpatial.py",
+      "sha256": "EB42A2689234BEB6D326663A9AC02577FC02A378BE538D951A593AE65433F160"
+    },
+    {
+      "archive": "../FusedKernel/RawArchive.zip",
+      "bytes": 13067,
+      "entry": "Payload/3910C8B6BFE3EB39F2956CBFC052584D3A7BAB2205CD2C475B55E67F0EDC8EF2",
+      "inherited": true,
+      "path": "workspace/tmp/material-consistency/Check-TestHardHalfSteps.py",
+      "sha256": "3910C8B6BFE3EB39F2956CBFC052584D3A7BAB2205CD2C475B55E67F0EDC8EF2",
+      "source_manifest": "PeakLinearizationAudit"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 58487,
+      "entry": "Payload/98C7D499876FB7E2F701BC1C9B5D0E5066ACC3523A830758DDB0CEFDB64FAEF3",
+      "inherited": false,
+      "path": "workspace/tmp/material-consistency/Coupled6DPartitionComparison_2026-12-01_snapshots/captured_third_direct_0.npz",
+      "sha256": "98C7D499876FB7E2F701BC1C9B5D0E5066ACC3523A830758DDB0CEFDB64FAEF3"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 58467,
+      "entry": "Payload/1E5EC13D26C0520FDB8F7BF0991EBD7D11DE0803ABF2CBA4D979A5B8EF0BC3B3",
+      "inherited": false,
+      "path": "workspace/tmp/material-consistency/Coupled6DPartitionComparison_2026-12-01_snapshots/captured_third_split_2.npz",
+      "sha256": "1E5EC13D26C0520FDB8F7BF0991EBD7D11DE0803ABF2CBA4D979A5B8EF0BC3B3"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 58441,
+      "entry": "Payload/D051B0D745E3B4F159427AFBDD077A2FBCC907A7FE8400F3CC6FD0D31E247B68",
+      "inherited": false,
+      "path": "workspace/tmp/material-consistency/Coupled6DPartitionComparison_2026-12-01_snapshots/captured_third_split_4.npz",
+      "sha256": "D051B0D745E3B4F159427AFBDD077A2FBCC907A7FE8400F3CC6FD0D31E247B68"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 58467,
+      "entry": "Payload/8C4862B159E1E90A52139936E1E146D5732D1A1C785DE911C33400D656B2827E",
+      "inherited": false,
+      "path": "workspace/tmp/material-consistency/Coupled6DPartitionComparison_2026-12-01_snapshots/captured_third_split_8.npz",
+      "sha256": "8C4862B159E1E90A52139936E1E146D5732D1A1C785DE911C33400D656B2827E"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 58471,
+      "entry": "Payload/9B3812684CD6E26237F90AC88585130DCA183C05C370D2AD997D305840C6238C",
+      "inherited": false,
+      "path": "workspace/tmp/material-consistency/Coupled6DPartitionComparison_2026-12-01_snapshots/captured_third_zero_1.npz",
+      "sha256": "9B3812684CD6E26237F90AC88585130DCA183C05C370D2AD997D305840C6238C"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 58465,
+      "entry": "Payload/908AFB7DEFCC4B0343AEE03ADEA9591A4E9BDC6BEE36359C0D8299FF4C83BE05",
+      "inherited": false,
+      "path": "workspace/tmp/material-consistency/Coupled6DPartitionComparison_2026-12-01_snapshots/captured_third_zero_2.npz",
+      "sha256": "908AFB7DEFCC4B0343AEE03ADEA9591A4E9BDC6BEE36359C0D8299FF4C83BE05"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 58461,
+      "entry": "Payload/87E6AC921EB024420934ED4AB4E137E399761E0B9B515693CF7E57B86060782C",
+      "inherited": false,
+      "path": "workspace/tmp/material-consistency/Coupled6DPartitionComparison_2026-12-01_snapshots/captured_third_zero_3.npz",
+      "sha256": "87E6AC921EB024420934ED4AB4E137E399761E0B9B515693CF7E57B86060782C"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 58174,
+      "entry": "Payload/B932A9B23805AD1D64391FE90778E256CF46238444B975E616B326D7748996CF",
+      "inherited": false,
+      "path": "workspace/tmp/material-consistency/Coupled6DPartitionComparison_2026-12-01_snapshots/strict_second_direct_0.npz",
+      "sha256": "B932A9B23805AD1D64391FE90778E256CF46238444B975E616B326D7748996CF"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 58387,
+      "entry": "Payload/84CE82BCF86CD25BE747F38443BB27F8597BC14FCC934638AD4F45A00FB1D37D",
+      "inherited": false,
+      "path": "workspace/tmp/material-consistency/Coupled6DPartitionComparison_2026-12-01_snapshots/strict_second_split_2.npz",
+      "sha256": "84CE82BCF86CD25BE747F38443BB27F8597BC14FCC934638AD4F45A00FB1D37D"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 58394,
+      "entry": "Payload/7E318AED8F1488F43E7832E35879703C36CD794AA0C05DD98DD7AD2BA36E7A85",
+      "inherited": false,
+      "path": "workspace/tmp/material-consistency/Coupled6DPartitionComparison_2026-12-01_snapshots/strict_second_split_4.npz",
+      "sha256": "7E318AED8F1488F43E7832E35879703C36CD794AA0C05DD98DD7AD2BA36E7A85"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 58411,
+      "entry": "Payload/F7DFA63C6F3FFE65883105920501BF3386E416DFE3A037361AA525E43CD42122",
+      "inherited": false,
+      "path": "workspace/tmp/material-consistency/Coupled6DPartitionComparison_2026-12-01_snapshots/strict_second_split_8.npz",
+      "sha256": "F7DFA63C6F3FFE65883105920501BF3386E416DFE3A037361AA525E43CD42122"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 58413,
+      "entry": "Payload/90AD90294A4B4ECFF15B16D13A5F1852888EEB1B4D6655993923F10B6F1DF63E",
+      "inherited": false,
+      "path": "workspace/tmp/material-consistency/Coupled6DPartitionComparison_2026-12-01_snapshots/strict_second_zero_1.npz",
+      "sha256": "90AD90294A4B4ECFF15B16D13A5F1852888EEB1B4D6655993923F10B6F1DF63E"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 58431,
+      "entry": "Payload/F105529A0A0A41956FE5B37E41E1D5892EB249B70D21C1BFF6DE42ED3C9720E8",
+      "inherited": false,
+      "path": "workspace/tmp/material-consistency/Coupled6DPartitionComparison_2026-12-01_snapshots/strict_second_zero_2.npz",
+      "sha256": "F105529A0A0A41956FE5B37E41E1D5892EB249B70D21C1BFF6DE42ED3C9720E8"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 58427,
+      "entry": "Payload/D681FA4310714795AE85991B409CB4C1CBF49A0FBD1E8C17B7F60439246795A1",
+      "inherited": false,
+      "path": "workspace/tmp/material-consistency/Coupled6DPartitionComparison_2026-12-01_snapshots/strict_second_zero_3.npz",
+      "sha256": "D681FA4310714795AE85991B409CB4C1CBF49A0FBD1E8C17B7F60439246795A1"
+    },
+    {
+      "archive": "../FusedKernel/RawArchive.zip",
+      "bytes": 4985,
+      "entry": "Payload/73AA6C1B10002E90A257533F52C80FD881776590993CB07ED17CF45E835C2A56",
+      "inherited": true,
+      "path": "workspace/tmp/material-consistency/Frozen-TestASDNativeContext.py",
+      "sha256": "73AA6C1B10002E90A257533F52C80FD881776590993CB07ED17CF45E835C2A56",
+      "source_manifest": "PeakLinearizationAudit"
+    },
+    {
+      "archive": "../FusedKernel/RawArchive.zip",
+      "bytes": 3268,
+      "entry": "Payload/5C71EF13C41822421A85D86988BAC231F277C852F1798D51907978C2584F8A3A",
+      "inherited": true,
+      "path": "workspace/tmp/material-consistency/Frozen-TestASDVariablePointContext.py",
+      "sha256": "5C71EF13C41822421A85D86988BAC231F277C852F1798D51907978C2584F8A3A",
+      "source_manifest": "PeakLinearizationAudit"
+    },
+    {
+      "archive": "../PeakLinearizationAudit/RawArchive.zip",
+      "bytes": 3620,
+      "entry": "Payload/049936EB52B56D1913A39A223DB063863C7284D5CC525C1571BDEAE03ED506F8",
+      "inherited": true,
+      "path": "workspace/tmp/material-consistency/Native-TestASDForceContext.py",
+      "sha256": "049936EB52B56D1913A39A223DB063863C7284D5CC525C1571BDEAE03ED506F8",
+      "source_manifest": "PeakLinearizationAudit"
+    },
+    {
+      "archive": "../GaugeVBA/RawArchive.zip",
+      "bytes": 397540,
+      "entry": "sha256/5E1692F53F0469DC3BF29C9A3C1A261BC0C1801CFE2180EAC652838B3B10CD84",
+      "inherited": true,
+      "path": "workspace/tools/build_workbook/SettingsCatalog.ps1",
+      "sha256": "5E1692F53F0469DC3BF29C9A3C1A261BC0C1801CFE2180EAC652838B3B10CD84",
+      "source_manifest": "BoundaryTarget"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 295961,
+      "entry": "Payload/1369EFE2DF829994501DC4F5E62DE7608E8BBE1F0EEC74992C593B2BF8AFE35D",
+      "inherited": false,
+      "path": "workspace/tools/build_workbook/WorkbookLayout.json",
+      "sha256": "1369EFE2DF829994501DC4F5E62DE7608E8BBE1F0EEC74992C593B2BF8AFE35D"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 15252,
+      "entry": "Payload/E3FFC6841E4743C6C72245CB8F73F9A27A9BB59C9911CC4B8DE62454BE2D2697",
+      "inherited": false,
+      "path": "workspace/tools/diagnostics/Test-CoupledMaterialPartition.py",
+      "sha256": "E3FFC6841E4743C6C72245CB8F73F9A27A9BB59C9911CC4B8DE62454BE2D2697"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 8742,
+      "entry": "Payload/FDDFAFB6C84AA09873123BE35B44FAEB9FED1174021D349177E0263441846F1A",
+      "inherited": false,
+      "path": "workspace/tools/diagnostics/Test-CoupledPeakControl.py",
+      "sha256": "FDDFAFB6C84AA09873123BE35B44FAEB9FED1174021D349177E0263441846F1A"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 18212,
+      "entry": "Payload/439E588E56F39C2AB561B3F4ECC1309D99B5DE66F4F511D751F2DA4B6C3A76E5",
+      "inherited": false,
+      "path": "workspace/tools/diagnostics/Test-CoupledSettingsParity.py",
+      "sha256": "439E588E56F39C2AB561B3F4ECC1309D99B5DE66F4F511D751F2DA4B6C3A76E5"
+    },
+    {
+      "archive": "RawArchive.zip",
+      "bytes": 18863,
+      "entry": "Payload/607565951C191572C63B584EB604E4C319ECD3E4813F0A92513DB94F87715629",
+      "inherited": false,
+      "path": "workspace/tools/diagnostics/Test-CoupledSpatialContinuation.py",
+      "sha256": "607565951C191572C63B584EB604E4C319ECD3E4813F0A92513DB94F87715629"
+    },
+    {
+      "archive": "../PostPeakKernel/RawArchive.zip",
+      "bytes": 14358520,
+      "entry": "sha256/1E6443C2CFDD0058FE5EA559D1D45A8E94CC5199A3ADE69149A06CD4265D8559",
+      "inherited": true,
+      "path": "workspace/workbook/output/RC_Section_NDM.xlsm",
+      "sha256": "1E6443C2CFDD0058FE5EA559D1D45A8E94CC5199A3ADE69149A06CD4265D8559",
+      "source_manifest": "PostPeakKernel"
+    },
+    {
+      "archive": "../BoundaryTarget/RawArchive.zip",
+      "bytes": 15537762,
+      "entry": "sha256/55DE3A18C8755909795A2771BCD63F97E77745CA5BB103CA07E4D828D1A3811B",
+      "inherited": true,
+      "path": "scratch/Feature1658ASDBoundaryTarget_20261129/docs/regression/Diagnostic.xlsm",
+      "sha256": "55DE3A18C8755909795A2771BCD63F97E77745CA5BB103CA07E4D828D1A3811B",
+      "source_manifest": "BoundaryTarget"
+    },
+    {
+      "archive": "../BoundaryTarget/RawArchive.zip",
+      "bytes": 2156,
+      "entry": "sha256/3AAD03B604628E378E831B62448610CEA11909B6A69F62DC58822414C7A9307D",
+      "inherited": true,
+      "path": "scratch/Feature1658ASDBoundaryTarget_20261129/Unit/BoundaryPointTarget.txt",
+      "sha256": "3AAD03B604628E378E831B62448610CEA11909B6A69F62DC58822414C7A9307D",
+      "source_manifest": "BoundaryTarget"
+    },
+    {
+      "archive": "../IntegrationModes/RawArchive.zip",
+      "bytes": 15339214,
+      "entry": "Payload/A5A1BFDD4E38554380A376534297EE8534FCCD806298BEA8571FB612A291A69E",
+      "inherited": true,
+      "path": "scratch/Gate1743ASDIntegrationMode_20261129/docs/regression/Diagnostic.xlsm",
+      "sha256": "A5A1BFDD4E38554380A376534297EE8534FCCD806298BEA8571FB612A291A69E",
+      "source_manifest": "IntegrationModes"
+    },
+    {
+      "archive": "../IntegrationModes/RawArchive.zip",
+      "bytes": 376,
+      "entry": "Payload/B22F84A544249599DC5B5D44208B1A2F4F13CBF8AD9B797F3D533D16D3D10D39",
+      "inherited": true,
+      "path": "scratch/Gate1743ASDIntegrationMode_20261129/Native/NativeUIUnverified.json",
+      "sha256": "B22F84A544249599DC5B5D44208B1A2F4F13CBF8AD9B797F3D533D16D3D10D39",
+      "source_manifest": "IntegrationModes"
+    },
+    {
+      "archive": "../IntegrationModes/RawArchive.zip",
+      "bytes": 170609,
+      "entry": "Payload/43CFC9F9EEAC326111C4668B46C99F7F1201349BE5D80ACDE88A9ABEAB6695A7",
+      "inherited": true,
+      "path": "scratch/Gate1743ASDIntegrationMode_20261129/src/CBatchSectionCalculator.cls",
+      "sha256": "43CFC9F9EEAC326111C4668B46C99F7F1201349BE5D80ACDE88A9ABEAB6695A7",
+      "source_manifest": "IntegrationModes"
+    },
+    {
+      "archive": "../IntegrationModes/RawArchive.zip",
+      "bytes": 65697,
+      "entry": "Payload/E2436A958761583EB046D9738142E3CBE80FCD0898F165567B05C1B88CA5F0FE",
+      "inherited": true,
+      "path": "scratch/Gate1743ASDIntegrationMode_20261129/src/CSystemSettingsReader.cls",
+      "sha256": "E2436A958761583EB046D9738142E3CBE80FCD0898F165567B05C1B88CA5F0FE",
+      "source_manifest": "IntegrationModes"
+    },
+    {
+      "archive": "../IntegrationModes/RawArchive002.zip",
+      "bytes": 6570,
+      "entry": "Payload/24FB7210517F9C3D69F310ABF2416FEB1C3B6F37FF70C973339F9B0D723D050F",
+      "inherited": true,
+      "path": "scratch/Gate1743ASDIntegrationMode_20261129/Unit/Native/BoundedProbe.txt",
+      "sha256": "24FB7210517F9C3D69F310ABF2416FEB1C3B6F37FF70C973339F9B0D723D050F",
+      "source_manifest": "IntegrationModes"
+    },
+    {
+      "archive": "../PeakLinearizationAudit/RawArchive.zip",
+      "bytes": 15482651,
+      "entry": "Payload/0BBDE87751F6D3ED7F2362874BAF93BDC707D0FD23A46DDB117948B36572BD2D",
+      "inherited": true,
+      "path": "scratch/Gate1932ASDPeakLinearization_20261130/docs/regression/Diagnostic.xlsm",
+      "sha256": "0BBDE87751F6D3ED7F2362874BAF93BDC707D0FD23A46DDB117948B36572BD2D",
+      "source_manifest": "PeakLinearizationAudit"
+    },
+    {
+      "archive": "../PeakLinearizationAudit/RawArchive.zip",
+      "bytes": 1298,
+      "entry": "Payload/81E32B20CD0295FF88A80B5CAA77415B3F0EBDA945977705EDD18F274F3BFB5A",
+      "inherited": true,
+      "path": "scratch/Gate1932ASDPeakLinearization_20261130/Policy/Native/BoundedProbe.txt",
+      "sha256": "81E32B20CD0295FF88A80B5CAA77415B3F0EBDA945977705EDD18F274F3BFB5A",
+      "source_manifest": "PeakLinearizationAudit"
+    },
+    {
+      "archive": "../PeakLinearizationAudit/RawArchive.zip",
+      "bytes": 669,
+      "entry": "Payload/4654CD63EE29C7B250A07373212418712800633A79C6D96A73D23BDC87764F0F",
+      "inherited": true,
+      "path": "scratch/Gate1932ASDPeakLinearization_20261130/SourceProof.json",
+      "sha256": "4654CD63EE29C7B250A07373212418712800633A79C6D96A73D23BDC87764F0F",
+      "source_manifest": "PeakLinearizationAudit"
+    },
+    {
+      "archive": "../PeakLinearizationAudit/RawArchive.zip",
+      "bytes": 97876,
+      "entry": "Payload/056AE0B538096074142DF769BA0FC01FA51AA4A1FA831868FB53D0D2FA81AED3",
+      "inherited": true,
+      "path": "scratch/Gate1932ASDPeakLinearization_20261130/src/CCoupledSectionAnalysis.cls",
+      "sha256": "056AE0B538096074142DF769BA0FC01FA51AA4A1FA831868FB53D0D2FA81AED3",
+      "source_manifest": "PeakLinearizationAudit"
+    },
+    {
+      "archive": "../IntegrationModes/RawArchive002.zip",
+      "bytes": 411036,
+      "entry": "Payload/EF38786D78DE7D0A43CE84FE82DCF88BB67FDF5C1A160CE1620DB54C1A501993",
+      "inherited": true,
+      "path": "scratch/Gate1932ASDPeakLinearization_20261130/tools/build_workbook/SettingsCatalog.ps1",
+      "sha256": "EF38786D78DE7D0A43CE84FE82DCF88BB67FDF5C1A160CE1620DB54C1A501993",
+      "source_manifest": "PeakLinearizationAudit"
+    },
+    {
+      "archive": "../IntegrationModes/RawArchive002.zip",
+      "bytes": 300433,
+      "entry": "Payload/5FF288FD85CADE241A0804F9D93F6FD0F041F4C5B38BEC8B8AA408B7A44DFD70",
+      "inherited": true,
+      "path": "scratch/Gate1932ASDPeakLinearization_20261130/tools/build_workbook/WorkbookLayout.json",
+      "sha256": "5FF288FD85CADE241A0804F9D93F6FD0F041F4C5B38BEC8B8AA408B7A44DFD70",
+      "source_manifest": "PeakLinearizationAudit"
+    },
+    {
+      "archive": "../IterationAdaptiveArc/RawArchive.zip",
+      "bytes": 8,
+      "entry": "Payload/4EA17A26EC94ACAADF3D92F4B12493432DD3ABF35680341A90BCB933A458C7FC",
+      "inherited": true,
+      "path": "scratch/Solve1934ASDStrictPeakNative_20261130/Input/BoundaryPointTarget.bin",
+      "sha256": "4EA17A26EC94ACAADF3D92F4B12493432DD3ABF35680341A90BCB933A458C7FC",
+      "source_manifest": "PeakLinearizationAudit"
+    },
+    {
+      "archive": "../FusedNMTQAndMerge/RawArchive.zip",
+      "bytes": 56,
+      "entry": "Payload/B6B314AF86F4D9FA127718D6A830EB6FED55BCA90781EBE8E5F9144672AAC36D",
+      "inherited": true,
+      "path": "scratch/Solve1934ASDStrictPeakNative_20261130/Input/CapacityLoad.bin",
+      "sha256": "B6B314AF86F4D9FA127718D6A830EB6FED55BCA90781EBE8E5F9144672AAC36D",
+      "source_manifest": "PeakLinearizationAudit"
+    },
+    {
+      "archive": "../IterationAdaptiveArc/RawArchive.zip",
+      "bytes": 12,
+      "entry": "Payload/879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+      "inherited": true,
+      "path": "scratch/Solve1934ASDStrictPeakNative_20261130/Input/CapacityRelativeTolerance.bin",
+      "sha256": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+      "source_manifest": "PeakLinearizationAudit"
+    },
+    {
+      "archive": "../IterationAdaptiveArc/RawArchive.zip",
+      "bytes": 36,
+      "entry": "Payload/5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+      "inherited": true,
+      "path": "scratch/Solve1934ASDStrictPeakNative_20261130/Input/CapacitySettings.bin",
+      "sha256": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+      "source_manifest": "PeakLinearizationAudit"
+    },
+    {
+      "archive": "../FusedNMTQAndMerge/RawArchive.zip",
+      "bytes": 3,
+      "entry": "Payload/85A39AB345D672FF8CA9B9C6876F3ADCACF45EE7C1E2DBD2408FD338BD55E07E",
+      "inherited": true,
+      "path": "scratch/Solve1934ASDStrictPeakNative_20261130/Input/CaptureArcProbe.flag",
+      "sha256": "85A39AB345D672FF8CA9B9C6876F3ADCACF45EE7C1E2DBD2408FD338BD55E07E",
+      "source_manifest": "PeakLinearizationAudit"
+    },
+    {
+      "archive": "../FusedNMTQAndMerge/RawArchive.zip",
+      "bytes": 24,
+      "entry": "Payload/D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF",
+      "inherited": true,
+      "path": "scratch/Solve1934ASDStrictPeakNative_20261130/Input/CaptureDetails.flag",
+      "sha256": "D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF",
+      "source_manifest": "PeakLinearizationAudit"
+    },
+    {
+      "archive": "../FusedNMTQAndMerge/RawArchive.zip",
+      "bytes": 3,
+      "entry": "Payload/85A39AB345D672FF8CA9B9C6876F3ADCACF45EE7C1E2DBD2408FD338BD55E07E",
+      "inherited": true,
+      "path": "scratch/Solve1934ASDStrictPeakNative_20261130/Input/CapturePeakProbe.flag",
+      "sha256": "85A39AB345D672FF8CA9B9C6876F3ADCACF45EE7C1E2DBD2408FD338BD55E07E",
+      "source_manifest": "PeakLinearizationAudit"
+    },
+    {
+      "archive": "../IterationAdaptiveArc/RawArchive.zip",
+      "bytes": 24,
+      "entry": "Payload/4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+      "inherited": true,
+      "path": "scratch/Solve1934ASDStrictPeakNative_20261130/Input/CaptureProgress.flag",
+      "sha256": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+      "source_manifest": "PeakLinearizationAudit"
+    },
+    {
+      "archive": "../FusedNMTQAndMerge/RawArchive.zip",
+      "bytes": 12,
+      "entry": "Payload/62DB235A66EE4B7E539A316DC49E1F7D668FF00400DCFD3D91631DE482C38AC1",
+      "inherited": true,
+      "path": "scratch/Solve1934ASDStrictPeakNative_20261130/Input/DiagnosticQuadrature.bin",
+      "sha256": "62DB235A66EE4B7E539A316DC49E1F7D668FF00400DCFD3D91631DE482C38AC1",
+      "source_manifest": "PeakLinearizationAudit"
+    },
+    {
+      "archive": "../FusedNMTQAndMerge/RawArchive.zip",
+      "bytes": 3,
+      "entry": "Payload/85A39AB345D672FF8CA9B9C6876F3ADCACF45EE7C1E2DBD2408FD338BD55E07E",
+      "inherited": true,
+      "path": "scratch/Solve1934ASDStrictPeakNative_20261130/Input/FirstPeak.flag",
+      "sha256": "85A39AB345D672FF8CA9B9C6876F3ADCACF45EE7C1E2DBD2408FD338BD55E07E",
+      "source_manifest": "PeakLinearizationAudit"
+    },
+    {
+      "archive": "../FusedNMTQAndMerge/RawArchive.zip",
+      "bytes": 28,
+      "entry": "Payload/02E6A955B5D2A5AD60628CF66D30B620A121EB8DEB71CB491A469173C0A969FF",
+      "inherited": true,
+      "path": "scratch/Solve1934ASDStrictPeakNative_20261130/Input/LimitStopPolicy.bin",
+      "sha256": "02E6A955B5D2A5AD60628CF66D30B620A121EB8DEB71CB491A469173C0A969FF",
+      "source_manifest": "PeakLinearizationAudit"
+    },
+    {
+      "archive": "../IterationAdaptiveArc/RawArchive.zip",
+      "bytes": 35644,
+      "entry": "Payload/E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+      "inherited": true,
+      "path": "scratch/Solve1934ASDStrictPeakNative_20261130/Input/MaterialContract.json",
+      "sha256": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+      "source_manifest": "PeakLinearizationAudit"
+    },
+    {
+      "archive": "../IterationAdaptiveArc/RawArchive.zip",
+      "bytes": 24,
+      "entry": "Payload/140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+      "inherited": true,
+      "path": "scratch/Solve1934ASDStrictPeakNative_20261130/Input/PhysicalLimits.bin",
+      "sha256": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+      "source_manifest": "PeakLinearizationAudit"
+    },
+    {
+      "archive": "../IterationAdaptiveArc/RawArchive.zip",
+      "bytes": 1006,
+      "entry": "Payload/87F37C3031DBA9B9826FAEEB13C97571B1293F8C4A3BC1BE37F322AB35410EF9",
+      "inherited": true,
+      "path": "scratch/Solve1934ASDStrictPeakNative_20261130/Input/SteelContract.json",
+      "sha256": "87F37C3031DBA9B9826FAEEB13C97571B1293F8C4A3BC1BE37F322AB35410EF9",
+      "source_manifest": "PeakLinearizationAudit"
+    },
+    {
+      "archive": "../PeakLinearizationAudit/RawArchive.zip",
+      "bytes": 237418,
+      "entry": "Payload/EFED76D9C6973EBEF2DC324FF906310C776E8C7A2E97F05392CC752143390637",
+      "inherited": true,
+      "path": "scratch/Solve1934ASDStrictPeakNative_20261130/Native/PeakSnapshots.npz",
+      "sha256": "EFED76D9C6973EBEF2DC324FF906310C776E8C7A2E97F05392CC752143390637",
+      "source_manifest": "PeakLinearizationAudit"
+    },
+    {
+      "archive": "../PeakLinearizationAudit/RawArchive.zip",
+      "bytes": 2592,
+      "entry": "Payload/EAA954CF32DEFB667990812A648A5D0A94CF78B44F4281E3D72A1B3A773094A6",
+      "inherited": true,
+      "path": "scratch/Solve1934ASDStrictPeakNative_20261130/Native/Results.json",
+      "sha256": "EAA954CF32DEFB667990812A648A5D0A94CF78B44F4281E3D72A1B3A773094A6",
+      "source_manifest": "PeakLinearizationAudit"
+    },
+    {
+      "archive": "../PeakLinearizationAudit/RawArchive.zip",
+      "bytes": 3040,
+      "entry": "Payload/8CC0C027EF9DEA7BB75C46B0695A126A2ADADE3993E1D76467D27E6FA0378529",
+      "inherited": true,
+      "path": "scratch/Solve1934ASDStrictPeakNative_20261130/Native/Solutions.npz",
+      "sha256": "8CC0C027EF9DEA7BB75C46B0695A126A2ADADE3993E1D76467D27E6FA0378529",
+      "source_manifest": "PeakLinearizationAudit"
+    },
+    {
+      "archive": "../ConsolidatedDirections/RawArchive.zip",
+      "bytes": 2344667,
+      "entry": "Payload/838882D12A9B47FC64A78A0C787E078746855C7E7F5347673D5A3DC1A50CF15D",
+      "inherited": true,
+      "path": "scratch/Solve1934ASDStrictPeakNative_20261130/Native/SourceOperators.csv",
+      "sha256": "838882D12A9B47FC64A78A0C787E078746855C7E7F5347673D5A3DC1A50CF15D",
+      "source_manifest": "PeakLinearizationAudit"
+    },
+    {
+      "archive": "../PeakLinearizationAudit/RawArchive.zip",
+      "bytes": 2337,
+      "entry": "Payload/0D0CDA0DD7935E2CC4D5F262E91B8AC3EF5E7A958A8432753F438EBB711CCE1E",
+      "inherited": true,
+      "path": "scratch/Solve1934ASDStrictPeakNative_20261130/Preparation.json",
+      "sha256": "0D0CDA0DD7935E2CC4D5F262E91B8AC3EF5E7A958A8432753F438EBB711CCE1E",
+      "source_manifest": "PeakLinearizationAudit"
+    }
+  ],
+  "inherited_file_references": 38,
+  "linked_spatial_reports": 4,
+  "parent_manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/PeakLinearizationAudit/Files.json",
+  "parent_manifest_SHA256": "4D8861AC9A4D47C2F58D35B958A5D5DF6DBE2BF9368EC785992123F6A45D1B55",
+  "receipt_verified_material_snapshots": 14,
+  "required_python_packages": [
+    "numpy",
+    "scipy",
+    "openpyxl",
+    "openseespy/openseespywin with OpenSees 3.8.0 and NDTest"
+  ],
+  "scope": "File integrity and available inputs. Early failed executions have retained reports and a timeout stack. Runtime binaries and earlier unpinned script revisions are outside this archive.",
+  "unique_new_payloads": 39,
+  "verified_source_manifests_SHA256": {
+    "BoundaryTarget": "4BDBDB58981F63704F9B34AC545618A3F74398A9F4C7ECA2A134ADA6774EE5BD",
+    "IntegrationModes": "B1C08B8BA15259E28F8F0225785CCC198AC0D09F6A9B9D039AFA5B14E74964C7",
+    "PeakLinearizationAudit": "4D8861AC9A4D47C2F58D35B958A5D5DF6DBE2BF9368EC785992123F6A45D1B55",
+    "PostPeakKernel": "DFFFE6B904A4038E72A055008C5F35BAEE13E954E328B6A422FE003C79086935"
+  },
+  "whole_goal_completed": false
+}

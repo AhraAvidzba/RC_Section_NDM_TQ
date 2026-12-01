@@ -1,0 +1,172 @@
+{
+  "primary_model": "ASDConcrete3D OpenSees 3.8.0",
+  "monotone_working_steel_tangent_MPa": 100,
+  "source_input_sha256": {
+    "Input\\BoundaryPointTarget.bin": "4EA17A26EC94ACAADF3D92F4B12493432DD3ABF35680341A90BCB933A458C7FC",
+    "Input\\CapacityLoad.bin": "B6B314AF86F4D9FA127718D6A830EB6FED55BCA90781EBE8E5F9144672AAC36D",
+    "Input\\CapacityRelativeTolerance.bin": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+    "Input\\CapacitySettings.bin": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+    "Input\\CaptureArcProbe.flag": "85A39AB345D672FF8CA9B9C6876F3ADCACF45EE7C1E2DBD2408FD338BD55E07E",
+    "Input\\CaptureDetails.flag": "D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF",
+    "Input\\CapturePeakProbe.flag": "85A39AB345D672FF8CA9B9C6876F3ADCACF45EE7C1E2DBD2408FD338BD55E07E",
+    "Input\\CaptureProgress.flag": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+    "Input\\DiagnosticQuadrature.bin": "62DB235A66EE4B7E539A316DC49E1F7D668FF00400DCFD3D91631DE482C38AC1",
+    "Input\\FirstPeak.flag": "85A39AB345D672FF8CA9B9C6876F3ADCACF45EE7C1E2DBD2408FD338BD55E07E",
+    "Input\\LimitStopPolicy.bin": "02E6A955B5D2A5AD60628CF66D30B620A121EB8DEB71CB491A469173C0A969FF",
+    "Input\\MaterialContract.json": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+    "Input\\PhysicalLimits.bin": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+    "Input\\SteelContract.json": "87F37C3031DBA9B9826FAEEB13C97571B1293F8C4A3BC1BE37F322AB35410EF9",
+    "Native\\PeakSnapshots.npz": "EFED76D9C6973EBEF2DC324FF906310C776E8C7A2E97F05392CC752143390637",
+    "Native\\SourceOperators.csv": "838882D12A9B47FC64A78A0C787E078746855C7E7F5347673D5A3DC1A50CF15D"
+  },
+  "point_tests": {
+    "elastic": {
+      "strain": [
+        2e-06,
+        4e-07,
+        -3.6e-06,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "repeated_trial_exact": true,
+      "records": [
+        [
+          0.03999999999987057,
+          -3.469434808889282e-18,
+          -0.09999965,
+          0.0,
+          0.0,
+          0.0,
+          1.6093906527468548e-06,
+          3.333321666666666e-06
+        ],
+        [
+          0.03999999999987057,
+          -3.469434808889282e-18,
+          -0.09999965,
+          0.0,
+          0.0,
+          0.0,
+          1.6093906527468548e-06,
+          3.333321666666666e-06
+        ],
+        [
+          0.03999999999987057,
+          -3.469434808889282e-18,
+          -0.09999965,
+          0.0,
+          0.0,
+          0.0,
+          1.6093906527468548e-06,
+          3.333321666666666e-06
+        ],
+        [
+          0.03999999999987057,
+          -3.469434808889282e-18,
+          -0.09999965,
+          0.0,
+          0.0,
+          0.0,
+          1.6093906527468548e-06,
+          3.333321666666666e-06
+        ]
+      ],
+      "columns": [
+        "sigma_xx",
+        "sigma_yy",
+        "sigma_zz",
+        "tau_xy",
+        "tau_yz",
+        "tau_xz",
+        "Xt",
+        "Xc"
+      ]
+    },
+    "mixed": {
+      "strain": [
+        0.0002,
+        4e-05,
+        -0.00036,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "repeated_trial_exact": true,
+      "records": [
+        [
+          2.0548431742195694,
+          0.0,
+          -9.999999650000001,
+          0.0,
+          0.0,
+          0.0,
+          0.00016093906527520107,
+          0.0003333333216666667
+        ],
+        [
+          1.7622240388741335,
+          0.0,
+          -9.999999650000001,
+          0.0,
+          0.0,
+          0.0,
+          0.00017318028273419865,
+          0.0003333333216666667
+        ],
+        [
+          1.6824613288458214,
+          0.0,
+          -9.999999650000001,
+          0.0,
+          0.0,
+          0.0,
+          0.00017674895716271807,
+          0.0003333333216666667
+        ],
+        [
+          1.6576978439529957,
+          0.0,
+          -9.999999650000001,
+          0.0,
+          0.0,
+          0.0,
+          0.00017787905228020055,
+          0.0003333333216666667
+        ]
+      ],
+      "columns": [
+        "sigma_xx",
+        "sigma_yy",
+        "sigma_zz",
+        "tau_xy",
+        "tau_yz",
+        "tau_xz",
+        "Xt",
+        "Xc"
+      ]
+    }
+  },
+  "section_tests": [],
+  "component_order": [
+    "N",
+    "Mx",
+    "My",
+    "T",
+    "Qx",
+    "Qy"
+  ],
+  "concrete_points": 289,
+  "steel_points": 20,
+  "intermediate_fields": "Prescribed kinematics along the chord. Intermediate section equilibrium was not imposed.",
+  "capacity_confirmed": false,
+  "status": "section_strict_second",
+  "process_end": "timeout",
+  "maximum_seconds": 60,
+  "seconds": 60.02768270000524,
+  "worker_pid": 71412,
+  "memory_before": {
+    "physical_available_bytes": 15302586368,
+    "commit_available_bytes": 18468061184
+  }
+}

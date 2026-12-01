@@ -1,0 +1,232 @@
+{
+  "operator_sha256": "838882d12a9b47fc64a78a0c787e078746855c7e7f5347673d5a3dc1a50cf15d",
+  "snapshot_sha256": "efed76d9c6973ebef2dc324ff906310c776e8c7a2e97f05392cc752143390637",
+  "positive_weight_points": 245,
+  "zero_weight_points": 64,
+  "records": [
+    {
+      "controls": {
+        "original": {
+          "signed_metric_cosine": 0.2230825021827998,
+          "row_dual_norm": 1.4142776741286862,
+          "lambda_linear_uncertainty": 0.6023844293472814,
+          "signed_linear_lambda_correction": -0.00013163088947452437
+        },
+        "committed_secant": {
+          "signed_metric_cosine": 0.1810760361510143,
+          "row_dual_norm": 0.9999999999999997,
+          "lambda_linear_uncertainty": 0.843710113836144
+        },
+        "current_increment": {
+          "signed_metric_cosine": 0.5417782072803478,
+          "row_dual_norm": 1.0000000000000007,
+          "lambda_linear_uncertainty": 0.5493151641095912
+        },
+        "frozen_tangent": {
+          "signed_metric_cosine": 0.9999999999999999,
+          "row_dual_norm": 0.9999999999999996,
+          "lambda_linear_uncertainty": 0.44398190068594634
+        }
+      },
+      "equilibrium_full_row_rank": 60,
+      "equilibrated_condition": 915.5632841896338,
+      "tangent_backward_error": 1.1211671118288992e-15,
+      "old_control_oriented_dlambda_per_RMS_1e_5": -0.0052764485175495895,
+      "previous_step_RMS": 6.882192592854073e-05,
+      "candidate_step_RMS": 3.679386491786715e-05,
+      "frozen_history_length": 12,
+      "id": "case01",
+      "factor": 3.5033543587654243,
+      "replay": 1,
+      "shoulder": 1,
+      "position": 1
+    },
+    {
+      "controls": {
+        "original": {
+          "signed_metric_cosine": 0.21463295317485787,
+          "row_dual_norm": 1.4142776741286862,
+          "lambda_linear_uncertainty": 1.0196474129320332,
+          "signed_linear_lambda_correction": -0.017595874849869516
+        },
+        "committed_secant": {
+          "signed_metric_cosine": 0.42457365903995464,
+          "row_dual_norm": 1.0000000000000007,
+          "lambda_linear_uncertainty": 1.086490928538268
+        },
+        "current_increment": {
+          "signed_metric_cosine": 0.8527111929542097,
+          "row_dual_norm": 1.0000000000000002,
+          "lambda_linear_uncertainty": 0.7725007913391951
+        },
+        "frozen_tangent": {
+          "signed_metric_cosine": 1.0000000000000002,
+          "row_dual_norm": 1.0,
+          "lambda_linear_uncertainty": 0.6594106338851309
+        }
+      },
+      "equilibrium_full_row_rank": 60,
+      "equilibrated_condition": 1372.5298464546695,
+      "tangent_backward_error": 9.493134552626962e-16,
+      "old_control_oriented_dlambda_per_RMS_1e_5": -0.006968576635875706,
+      "previous_step_RMS": 3.679386491786715e-05,
+      "candidate_step_RMS": 3.961529607567346e-05,
+      "frozen_history_length": 13,
+      "id": "case02",
+      "factor": 3.518509647775942,
+      "replay": 1,
+      "shoulder": 1,
+      "position": 2
+    },
+    {
+      "controls": {
+        "original": {
+          "signed_metric_cosine": 0.09416630011672353,
+          "row_dual_norm": 1.4142776741286862,
+          "lambda_linear_uncertainty": 5.367940789382147,
+          "signed_linear_lambda_correction": -0.26558059103231446
+        },
+        "committed_secant": {
+          "signed_metric_cosine": 0.5237359489730115,
+          "row_dual_norm": 1.0000000000000002,
+          "lambda_linear_uncertainty": 2.512155199834884
+        },
+        "current_increment": {
+          "signed_metric_cosine": 0.6031316845156451,
+          "row_dual_norm": 1.0000000000000004,
+          "lambda_linear_uncertainty": 1.9231389626357425
+        },
+        "frozen_tangent": {
+          "signed_metric_cosine": 1.0000000000000007,
+          "row_dual_norm": 0.9999999999999994,
+          "lambda_linear_uncertainty": 0.6590068944016768
+        }
+      },
+      "equilibrium_full_row_rank": 60,
+      "equilibrated_condition": 2243.0103210045368,
+      "tangent_backward_error": 8.660903713401679e-16,
+      "old_control_oriented_dlambda_per_RMS_1e_5": -0.023501031469898605,
+      "previous_step_RMS": 3.961529607567346e-05,
+      "candidate_step_RMS": 4.719380222055232e-05,
+      "frozen_history_length": 14,
+      "id": "case03",
+      "factor": 3.509960059398322,
+      "replay": 1,
+      "shoulder": 2,
+      "position": 1
+    },
+    {
+      "controls": {
+        "original": {
+          "signed_metric_cosine": 0.1984019644700229,
+          "row_dual_norm": 1.4142776741286862,
+          "lambda_linear_uncertainty": 0.8610233627141427,
+          "signed_linear_lambda_correction": -0.0050099350893669185
+        },
+        "committed_secant": {
+          "signed_metric_cosine": 0.5279143272450062,
+          "row_dual_norm": 1.0000000000000004,
+          "lambda_linear_uncertainty": 0.7056273182054555
+        },
+        "current_increment": {
+          "signed_metric_cosine": 0.9437883355748593,
+          "row_dual_norm": 0.9999999999999998,
+          "lambda_linear_uncertainty": 0.5545371479224559
+        },
+        "frozen_tangent": {
+          "signed_metric_cosine": 1.0000000000000004,
+          "row_dual_norm": 0.9999999999999993,
+          "lambda_linear_uncertainty": 0.59322814512354
+        }
+      },
+      "equilibrium_full_row_rank": 60,
+      "equilibrated_condition": 564.7990117546794,
+      "tangent_backward_error": 2.3680769301524886e-15,
+      "old_control_oriented_dlambda_per_RMS_1e_5": -0.010845848207541612,
+      "previous_step_RMS": 4.719380222055232e-05,
+      "candidate_step_RMS": 0.00031111417596836117,
+      "frozen_history_length": 15,
+      "id": "case04",
+      "factor": 2.5909310972866013,
+      "replay": 1,
+      "shoulder": 2,
+      "position": 2
+    },
+    {
+      "controls": {
+        "original": {
+          "signed_metric_cosine": 0.28500192710124145,
+          "row_dual_norm": 1.4142776741286862,
+          "lambda_linear_uncertainty": 0.04707859536395496,
+          "signed_linear_lambda_correction": -0.00023026792954554393
+        },
+        "committed_secant": {
+          "signed_metric_cosine": 0.3765317544946355,
+          "row_dual_norm": 0.9999999999999997,
+          "lambda_linear_uncertainty": 0.04720669887895918
+        },
+        "current_increment": {
+          "signed_metric_cosine": 0.7004131040299167,
+          "row_dual_norm": 1.0,
+          "lambda_linear_uncertainty": 0.047004511377008715
+        },
+        "frozen_tangent": {
+          "signed_metric_cosine": 0.9999999999999998,
+          "row_dual_norm": 1.0000000000000004,
+          "lambda_linear_uncertainty": 0.04688529802504326
+        }
+      },
+      "equilibrium_full_row_rank": 60,
+      "equilibrated_condition": 922.7427999482003,
+      "tangent_backward_error": 7.626207633328241e-16,
+      "old_control_oriented_dlambda_per_RMS_1e_5": -9.0405285312364e-05,
+      "previous_step_RMS": 6.882192592854073e-05,
+      "candidate_step_RMS": 3.6913684008940814e-05,
+      "frozen_history_length": 12,
+      "id": "case05",
+      "factor": 3.5035344591434043,
+      "replay": 2,
+      "shoulder": 1,
+      "position": 1
+    },
+    {
+      "controls": {
+        "original": {
+          "signed_metric_cosine": 0.11006997830644268,
+          "row_dual_norm": 1.4142776741286862,
+          "lambda_linear_uncertainty": 0.20862339307470823,
+          "signed_linear_lambda_correction": -0.0002119319836330342
+        },
+        "committed_secant": {
+          "signed_metric_cosine": 0.28583185696837665,
+          "row_dual_norm": 1.0,
+          "lambda_linear_uncertainty": 0.16472874314583608
+        },
+        "current_increment": {
+          "signed_metric_cosine": -0.2998690225044984,
+          "row_dual_norm": 1.0000000000000016,
+          "lambda_linear_uncertainty": 0.217556285758025
+        },
+        "frozen_tangent": {
+          "signed_metric_cosine": 1.0000000000000007,
+          "row_dual_norm": 0.9999999999999992,
+          "lambda_linear_uncertainty": 0.026786341037151534
+        }
+      },
+      "equilibrium_full_row_rank": 60,
+      "equilibrated_condition": 1215.7312784562894,
+      "tangent_backward_error": 1.1151287550305379e-15,
+      "old_control_oriented_dlambda_per_RMS_1e_5": 0.02087291757346719,
+      "previous_step_RMS": 3.6913684008940814e-05,
+      "candidate_step_RMS": 4.14757064828337e-05,
+      "frozen_history_length": 13,
+      "id": "case06",
+      "factor": 3.4999803869156234,
+      "replay": 2,
+      "shoulder": 1,
+      "position": 2
+    }
+  ],
+  "test_scope": "Frozen incremental tangent and alternative control rows at identical fields",
+  "capacity_confirmed": false
+}
