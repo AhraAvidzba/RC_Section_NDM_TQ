@@ -57,6 +57,12 @@ Public Function TestRunConcreteCapacityPath(ByVal folder As String) As String
     loads.Initialize components(1), components(2), components(3), refX, refY
     loads.SetSpatialComponents components(4), components(5), components(6)
     paths = Array("", "N", "Mx", "My", "T", "Qx", "Qy", "All6", "Mxy", "NMxy")
+    If Len(Dir$(folder & "\SpatialArc.bin")) > 0 Then
+        Dim trajectory As CLoadPathVector
+        Set trajectory = analysis.TestCenteredLoadPath(loads, ChrW$(&H3BB) & "*" & paths(pathCode))
+        TestRunConcreteCapacityPath = TestRunSpatialArc(folder, analysis, spec, trajectory)
+        Exit Function
+    End If
     Dim started As Double, seconds As Double: started = Timer
     Dim observer As New CConcreteCapacityHistoryTest
     Set capacity = analysis.SolveCapacity(loads, ChrW$(&H3BB) & "*" & paths(pathCode), spec, 1#, 100#, 0.1, 30, progress:=observer, relativeLambdaTolerance:=0.02)
@@ -98,6 +104,92 @@ Failed:
     On Error Resume Next
     If channel <> 0 Then Close #channel
     TestRunConcreteCapacityPath = "RUNTIME ERROR: " & reason
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Проверяет один дуговой шаг на точно воспроизведённой материальной истории.
+Private Function TestRunSpatialArc(ByVal folder As String, ByVal analysis As CCoupledSectionAnalysis, _
+        ByVal spec As CMaterialModelSpec, ByVal trajectory As CLoadPathVector) As String
+    On Error GoTo Failed
+    Dim solver As CCoupledNewtonSolver, response As CCoupledReinforcedResponse, operators As CCoupledElasticState
+    analysis.TestPreparedFrozenSolver spec, solver, response, operators
+    Dim channel As Integer, width As Long, count As Long, i As Long, j As Long, hasSeed As Long
+    Dim radius As Double, previousLambda As Double, currentLambda As Double, expectedLambda As Double
+    Dim history As New Collection, field() As Double, anchor() As Double, previous() As Double, seed As Variant
+    channel = FreeFile
+    Open folder & "\SpatialArc.bin" For Binary Access Read As #channel
+    Get #channel, , width: Get #channel, , count: Get #channel, , hasSeed
+    Get #channel, , radius: Get #channel, , previousLambda: Get #channel, , currentLambda: Get #channel, , expectedLambda
+    If width <> operators.DegreeCount Or count < 2 Or (hasSeed <> 0 And hasSeed <> 1) Or _
+            LOF(channel) <> 44 + 8 * width * (count + hasSeed) Then Err.Raise 5, , "Неверная запись дуговой пробы."
+    ReDim field(1 To width)
+    For i = 1 To count
+        For j = 1 To width: Get #channel, , field(j): Next j
+        history.Add field
+    Next i
+    If hasSeed <> 0 Then
+        For j = 1 To width: Get #channel, , field(j): Next j
+        seed = field
+    End If
+    Close #channel: channel = 0
+    If Not solver.ReplayAcceptedFields(history, history.Count) Then Err.Raise 5, , "Не восстановлена история дуговой пробы."
+    Dim offset() As Double, direction() As Double, projection() As Double, movement() As Double
+    Dim coordinate As Double, spacing As Double, initialLambda As Double, factor As Double, started As Double, seconds As Double
+    anchor = history(count): previous = history(count - 1): movement = anchor
+    For i = 1 To width: movement(i) = anchor(i) - previous(i): Next i
+    If Not solver.SelectSpatialDirectionControl(previous, anchor, movement, projection, coordinate, spacing) Then _
+        Err.Raise 5, , "Не определено исходное направление дуговой пробы."
+    If hasSeed <> 0 Then
+        initialLambda = expectedLambda
+    Else
+        For i = 1 To width: field(i) = anchor(i) + radius / spacing * movement(i): Next i
+        seed = field
+        initialLambda = currentLambda + radius / spacing * (currentLambda - previousLambda)
+    End If
+    trajectory.Components offset, direction
+    Dim solved As Boolean
+    started = Timer
+    solved = solver.TryDeformationStep(offset, direction, projection, coordinate + radius, initialLambda, factor, _
+        0.0000000001, 0.0000000001, 40, initialField:=seed, allowHybridRecovery:=True, spatialArcRadius:=radius)
+    seconds = Timer - started: If seconds < 0# Then seconds = seconds + 86400#
+    Dim details As Object
+    Set details = CreateObject("Scripting.FileSystemObject").CreateTextFile(folder & "\ArcStatus.txt", True, True)
+    details.WriteLine solver.ResultMeta.resultComment: details.WriteLine solver.ResultMeta.diagnosticDetails: details.Close
+    Dim advance As Double, actualRadius As Double, material As Double, steel As Double, uncertainty As Double
+    Dim criticalPoint As Long, criticalKind As Long, forces() As Double, jacobian() As Double, residual() As Double, prefix() As Double
+    Dim info As Variant, controlResidual As Double, maximumResidual As Double, certified As Boolean
+    If solved Then
+        solver.copyTrial field, forces
+        actualRadius = solver.SpatialFieldDistance(anchor, field)
+        Call solver.SpatialIncrementAdvances(previous, anchor, field, advance, spacing)
+        solver.ReadSpatialMaterialUtilization material, steel, criticalPoint, criticalKind
+        certified = solver.TrialLambdaUncertainty(0.000001, 0#, uncertainty)
+        solver.TestCopyControlledLinearization 0.000001, 0#, info, projection, field, jacobian, residual, prefix
+        controlResidual = residual(width + 1)
+        For i = 1 To width
+            Dim equation As Double: equation = Abs(residual(i))
+            If i > solver.PhysicalDegreeCount Then equation = equation * CDbl(info(2))
+            maximumResidual = GeomMax(equation, maximumResidual)
+        Next i
+    End If
+    Dim values As Variant, item As Variant, value As Double
+    values = Array(Abs(CLng(solved)), factor, actualRadius, advance, material, steel, controlResidual, _
+                   maximumResidual, seconds, Abs(CLng(certified)), uncertainty, initialLambda)
+    channel = FreeFile: Open folder & "\ArcResult.bin" For Binary Access Write As #channel
+    For Each item In values: value = CDbl(item): Put #channel, , value: Next item
+    If solved Then
+        For i = 1 To UBound(forces): Put #channel, , forces(i): Next i
+        For i = 1 To width: Put #channel, , field(i): Next i
+        For i = 1 To width: Put #channel, , projection(i): Next i
+    End If
+    Close #channel: channel = 0
+    TestRunSpatialArc = "TOTAL_CONCRETE_CAPACITY_EXECUTION: passed=1; failed=0"
+    Exit Function
+Failed:
+    Dim reason As String: reason = Err.Description
+    On Error Resume Next
+    If channel <> 0 Then Close #channel
+    TestRunSpatialArc = "RUNTIME ERROR: " & reason
 End Function
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------

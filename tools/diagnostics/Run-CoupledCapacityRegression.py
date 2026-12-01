@@ -33,7 +33,7 @@ def run_ps(script,args,cwd,log):
         raise RuntimeError(f'Код {result.returncode} при выполнении {script.name}. Протокол {log}')
 
 
-def prepare(work,source,deformation_controller=None):
+def prepare(work,source,deformation_controller=None,newton_solver=None,test_modules_dir=None):
     for folder in ('Temp','src','tests','docs/regression','workbook/output'):
         (work/folder).mkdir(parents=True,exist_ok=True)
     shutil.copytree(ROOT/'tools/build_workbook',work/'tools/build_workbook',
@@ -41,8 +41,9 @@ def prepare(work,source,deformation_controller=None):
     book=work/'docs/regression/Test.xlsm'
     shutil.copyfile(source,book)
     shutil.copyfile(source,work/'workbook/output/RC_Section_NDM.xlsm')
+    test_modules_dir = test_modules_dir or ROOT/'tests'
     for name in MODULES:
-        shutil.copyfile(ROOT/'tests'/name,work/'tests'/name)
+        shutil.copyfile(test_modules_dir/name,work/'tests'/name)
     modules=[Path(name).stem for name in MODULES]
     if deformation_controller is not None:
         components={'CCoupledDeformationContinuation':deformation_controller,
@@ -50,6 +51,9 @@ def prepare(work,source,deformation_controller=None):
         for component,path in components.items():
             shutil.copyfile(path,work/'src'/(component+'.cls'))
             modules.append(component)
+    if newton_solver is not None:
+        shutil.copyfile(newton_solver,work/'src/CCoupledNewtonSolver.cls')
+        modules.append('CCoupledNewtonSolver')
     compile_script=work/'Compile.ps1'
     names=','.join(f"'{name}'" for name in modules)
     compile_script.write_text(f"""$ErrorActionPreference='Stop'

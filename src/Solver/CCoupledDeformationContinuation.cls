@@ -109,6 +109,7 @@ Private mSteelControlSelected As Boolean, mSteelControlProjection() As Double ' 
 Private mUsesPostPeakSpatialArc As Boolean, mPostPeakArcRevision As Long
 Private mPostPeakArcTried As Boolean, mPostPeakArcStartIndex As Long, mPostPeakArcReason As String
 Private mPostPeakArcProjections As Long, mPostPeakArcPoints As Long
+Private mSpatialRadiusProbes As Long, mSpatialRadiusPoints As Long
 Private Const POST_PEAK_ARC_EQUILIBRIUM_SCALE As Double = 0.1
 Private Const POST_PEAK_NEAR_EQUILIBRIUM_SCALE As Double = 1#
 Private mNearArcProbes As Long
@@ -190,6 +191,7 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
     mUsesPostPeakSpatialArc = False: mPostPeakArcRevision = -1
     mPostPeakArcTried = False: mPostPeakArcStartIndex = 0: mPostPeakArcReason = vbNullString
     mPostPeakArcProjections = 0: mPostPeakArcPoints = 0: mNearArcProbes = 0
+    mSpatialRadiusProbes = 0: mSpatialRadiusPoints = 0
     mArcLocalityRecoveryRevision = -1: mArcLocalityRecoveryRequests = 0
     mLastFieldControlRevision = -1
     mLastHybridRevision = -1: Erase mLastHybridProjection
@@ -281,9 +283,10 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
     Dim arcFields As Collection
     Dim widerArcRequested As Boolean, widerArcStep As Double
     Dim testRawProbe As Long, testEmptySeed As Variant, testInitialSeed As Variant, testInitialLambda As Double
+    Dim spatialRadiusSolved As Boolean
     If Not reinforcement Is Nothing Then reinforced = reinforcement.HasSteel
     For attempt = 1 To mProbeBudget
-        hybridRecovery = False: envelopeRecovered = False: departureRecovered = False
+        hybridRecovery = False: envelopeRecovered = False: departureRecovered = False: spatialRadiusSolved = False
         widerArcRequested = False: widerArcStep = 0#
         If mUsesPostPeakSpatialArc Then
             If Not RefreshPostPeakSpatialArc(history, left, current, nominal, increment, minimum) Then
@@ -370,6 +373,14 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
                 TestRecordArcProbe 0, history, left, current, trial, nominal, increment, minimum, trial.coordinate, seedLambda, seed
                 probed = probe(trial, seedLambda, allowMaterialRecovery, _
                     arcFields:=arcFields, initialField:=seed, allowHybridRecovery:=hybridRecovery, acceptedLambda:=current.Lambda)
+                If Not probed And mUsesPostPeakSpatialArc And Not unresolvedMaterial And _
+                        mProbeCount < mProbeBudget And Not mSolver.WallTimeExpired Then
+                    trial.coordinate = targetCoordinate
+                    mSpatialRadiusProbes = mSpatialRadiusProbes + 1
+                    probed = probe(trial, seedLambda, initialField:=seed, allowHybridRecovery:=True, _
+                        acceptedLambda:=current.Lambda, spatialArcRadius:=increment)
+                    spatialRadiusSolved = probed
+                End If
             Else
                 testInitialSeed = Empty: testInitialLambda = current.Lambda
                 TestRecordArcProbe 0, history, left, current, trial, nominal, increment, minimum, trial.coordinate, current.Lambda, testEmptySeed
@@ -496,6 +507,7 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
             If Not mReinforcement Is Nothing Then previousMaterialUse = mReinforcement.AcceptedMaterialUtilization
             AcceptPoint history, trial
             If mUsesPostPeakSpatialArc Then mPostPeakArcPoints = mPostPeakArcPoints + 1
+            If spatialRadiusSolved Then mSpatialRadiusPoints = mSpatialRadiusPoints + 1
             If hybridRecovery Then mHybridRecoveredPoints = mHybridRecoveredPoints + 1
             If designAtTrial And trial.Lambda >= 1# Then mDesignHistoryIndex = trial.historyIndex
             unresolvedMaterial = False
@@ -1185,11 +1197,12 @@ Private Function probe(ByRef point As TBranchPoint, ByVal initialLambda As Doubl
         Optional ByVal recoverYieldControl As Boolean = False, Optional ByVal keepYieldControl As Boolean = False, _
         Optional ByVal arcFields As Collection = Nothing, Optional ByRef initialField As Variant, _
         Optional ByVal allowHybridRecovery As Boolean = False, Optional ByVal acceptedLambda As Double = 0#, _
-        Optional ByVal robustDeparture As Boolean = False, Optional ByVal equilibriumScale As Double = 1#) As Boolean
+        Optional ByVal robustDeparture As Boolean = False, Optional ByVal equilibriumScale As Double = 1#, _
+        Optional ByVal spatialArcRadius As Double = 0#) As Boolean
     ' Уточнение максимума и пространственная постпиковая дуга используют назначенную силовую точность без изменения материала или конечного критерия.
     If equilibriumScale <= 0# Or equilibriumScale > 1# Then Exit Function
     Dim recoveryAbs As Double, recoveryRel As Double
-    If mUsesPostPeakSpatialArc And Not mSearchAccuracy.StopAfterFirstPeak And equilibriumScale = 1# Then
+    If mUsesPostPeakSpatialArc And Not mSearchAccuracy.StopAfterFirstPeak And equilibriumScale = 1# And spatialArcRadius = 0# Then
         recoveryAbs = mAbsTol * POST_PEAK_NEAR_EQUILIBRIUM_SCALE: recoveryRel = mRelTol * POST_PEAK_NEAR_EQUILIBRIUM_SCALE
     End If
     If mUsesPostPeakSpatialArc Then equilibriumScale = GeomMin(equilibriumScale, POST_PEAK_ARC_EQUILIBRIUM_SCALE)
@@ -1229,7 +1242,7 @@ Private Function probe(ByRef point As TBranchPoint, ByVal initialLambda As Doubl
         conditionHybridRecovery:=(robustDeparture Or geometricASD Or (mSolver.HasPrincipalBoundaries And keepYieldControl And allowHybridRecovery)), referenceLambda:=recoveryReference, _
         allowRefinedRestart:=(IsMaterialGrowthControl() Or robustDeparture), allowGuideRecovery:=allowGuide, _
         guideReferenceLambda:=acceptedLambda, guideProbes:=guideProbes, guideReturnSucceeded:=guideReturned, _
-        recoveryAbsoluteTolerance:=recoveryAbs, recoveryRelativeTolerance:=recoveryRel)
+        recoveryAbsoluteTolerance:=recoveryAbs, recoveryRelativeTolerance:=recoveryRel, spatialArcRadius:=spatialArcRadius)
     If solved And mSolver.NearArcRecoveryUsed Then mNearArcProbes = mNearArcProbes + 1
     mProbeCount = mProbeCount + guideProbes: mGuideRecoveryProbes = mGuideRecoveryProbes + guideProbes
     If guideReturned Then mGuideRecoverySolutions = mGuideRecoverySolutions + 1
@@ -2285,6 +2298,8 @@ Private Function details() As String
     If mNearArcProbes > 0 Then details = details & "; численно восстановлено близких пространственных проб: " & CStr(mNearArcProbes)
     If mPostPeakArcProjections > 0 Then details = details & "; проекций пространственной постпиковой дуги: " & CStr(mPostPeakArcProjections) & _
         "; принято дуговых полей: " & CStr(mPostPeakArcPoints) & "; масштаб силового допуска дуги: " & CStr(POST_PEAK_ARC_EQUILIBRIUM_SCALE)
+    If mSpatialRadiusProbes > 0 Then details = details & "; проб с заданной длиной дуги: " & CStr(mSpatialRadiusProbes) & _
+        "; принято: " & CStr(mSpatialRadiusPoints)
     If mPostPeakArcTried Then details = details & "; пространственный резерв запрошен: " & CStr(mPostPeakArcTried) & _
         "; индекс начала резерва: " & CStr(mPostPeakArcStartIndex) & "; причина включения: " & mPostPeakArcReason
     If Len(mPeakVerificationDetails) > 0 Then details = details & " | Проверка максимума: " & mPeakVerificationDetails & "; последняя проба плеча: " & mProbeDetails

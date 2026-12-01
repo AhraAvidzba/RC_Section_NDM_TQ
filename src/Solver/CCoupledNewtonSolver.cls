@@ -109,6 +109,8 @@ Private mConsistentControl As Boolean
 Private mRefinedControlTangent As Boolean, mRefinedControlReason As String
 Private mControlActive As Boolean
 Private mControlProjection() As Double, mTargetControl As Double
+Private mSpatialArcRadius As Double, mSpatialArcMetric() As Double
+Private mSpatialArcMetricReady As Boolean
 Private mArcLoadProjection As Double, mCurrentControlLambda As Double
 Private mWrongControlDirection As Boolean
 Private mHasRejectedDirection As Boolean, mRejectedDirection() As Double
@@ -192,6 +194,7 @@ Friend Sub Initialize(ByVal section As CCoupledElasticState, ByVal response As I
     Set mWallBudget = Nothing: Set mFieldPredictor = Nothing
     mNearArcAbsoluteTolerance = 0#: mNearArcRelativeTolerance = 0#: mNearArcRecoveryUsed = False
     mHybridScalesReady = False: Erase mHybridScales
+    mSpatialArcRadius = 0#: mSpatialArcMetricReady = False: Erase mSpatialArcMetric
     mReplayReuseCount = 0
     ResetHistory
 End Sub
@@ -290,8 +293,10 @@ Friend Function TryDeformationStep(ByRef baseLoad() As Double, ByRef direction()
         Optional ByVal allowRefinedRestart As Boolean = False, Optional ByVal allowGuideRecovery As Boolean = False, _
         Optional ByVal guideReferenceLambda As Double = 0#, Optional ByRef guideProbes As Long = 0, _
         Optional ByRef guideReturnSucceeded As Boolean = False, Optional ByVal recoveryAbsoluteTolerance As Double = 0#, _
-        Optional ByVal recoveryRelativeTolerance As Double = 0#) As Boolean
+        Optional ByVal recoveryRelativeTolerance As Double = 0#, _
+        Optional ByVal spatialArcRadius As Double = 0#) As Boolean
     On Error GoTo Failed
+    mSpatialArcRadius = 0#
     mNearArcAbsoluteTolerance = 0#: mNearArcRelativeTolerance = 0#: mNearArcRecoveryUsed = False
     If recoveryAbsoluteTolerance <> recoveryAbsoluteTolerance Or recoveryRelativeTolerance <> recoveryRelativeTolerance Or _
             recoveryAbsoluteTolerance < 0# Or recoveryRelativeTolerance < 0# Then _
@@ -320,6 +325,16 @@ Friend Function TryDeformationStep(ByRef baseLoad() As Double, ByRef direction()
         Err.Raise 5, "CCoupledNewtonSolver", "Для управления деформацией задайте ненулевую нагрузку и меру деформации."
     If loadProjection <> 0# And (recoverYieldControl Or recoverSameControl) Then _
         Err.Raise 5, "CCoupledNewtonSolver", "Псевдодуга не использует восстановление со сменой ветви."
+    If Not IsFiniteDouble(spatialArcRadius) Or spatialArcRadius < 0# Then _
+        Err.Raise 5, "CCoupledNewtonSolver", "Радиус пространственного шага должен быть конечным и неотрицательным."
+    If spatialArcRadius > 0# Then
+        If Not mUseSpatialHistory Or IsMissing(initialField) Or loadProjection <> 0# Or _
+                recoverYieldControl Or recoverSameControl Or allowGuideRecovery Or allowRefinedRestart Or _
+                recoveryAbsoluteTolerance > 0# Or recoveryRelativeTolerance > 0# Then _
+            Err.Raise 5, "CCoupledNewtonSolver", "Дуговой шаг требует принятой пространственной истории и явного прогноза поля."
+        PrepareSpatialArcMetric
+        mSpatialArcRadius = spatialArcRadius
+    End If
     ConfigureControlledLoad baseLoad, direction
     mArcLoadProjection = loadProjection
     mControlProjection = controlProjection: mTargetControl = targetControl
@@ -332,12 +347,15 @@ Friend Function TryDeformationStep(ByRef baseLoad() As Double, ByRef direction()
         allowHybridRecovery:=allowHybridRecovery, conditionHybridRecovery:=conditionHybridRecovery, referenceLambda:=referenceLambda, _
         allowRefinedRestart:=allowRefinedRestart, allowGuideRecovery:=allowGuideRecovery, guideReferenceLambda:=guideReferenceLambda, _
         guideProbes:=guideProbes, guideReturnSucceeded:=guideReturnSucceeded)
+    If TryDeformationStep And mSpatialArcRadius > 0# Then TryDeformationStep = RetainSpatialArcLinearization()
     If TryDeformationStep Then trialLambda = mTrialLambda Else mNearArcRecoveryUsed = False
+    mSpatialArcRadius = 0#
     mNearArcAbsoluteTolerance = 0#: mNearArcRelativeTolerance = 0#
     Exit Function
 Failed:
     Dim nearFailureNumber As Long, nearFailureSource As String, nearFailureDescription As String
     nearFailureNumber = Err.number: nearFailureSource = Err.source: nearFailureDescription = Err.description
+    mSpatialArcRadius = 0#
     mNearArcAbsoluteTolerance = 0#: mNearArcRelativeTolerance = 0#: mNearArcRecoveryUsed = False
     Err.Raise nearFailureNumber, nearFailureSource, nearFailureDescription
 End Function
@@ -677,6 +695,52 @@ Private Function ArcPhysicalSquare(ByRef coefficients() As Double, ByRef movemen
     ArcPhysicalSquare = ArcPhysicalSquare / areaSum
     If Not project Then Exit Function
     For i = 1 To mGaugeStart - 1: projection(i) = projection(i) / areaSum: Next i
+End Function
+
+' Готовит тензорную метрику того же поля, что используется для проверки пространственного смещения.
+Private Sub PrepareSpatialArcMetric()
+    If mSpatialArcMetricReady Then Exit Sub
+    Dim coefficients() As Double, basis() As Double, column() As Double, square As Double
+    Dim dofs As Long: dofs = mGaugeStart - 1
+    ReDim mSpatialArcMetric(1 To dofs, 1 To dofs), basis(1 To mDegreeCount)
+    mSection.CopySpatialStrainCoefficients SPATIAL_HALF_STEP, coefficients
+    Dim i As Long, j As Long
+    For i = 1 To dofs
+        basis(i) = 1#
+        square = ArcPhysicalSquare(coefficients, basis, column, True)
+        For j = 1 To dofs: mSpatialArcMetric(i, j) = column(j): Next j
+        basis(i) = 0#
+    Next i
+    mSpatialArcMetricReady = True
+End Sub
+
+' Возвращает квадрат длины и при необходимости производную нормированной невязки (d^T G d - r^2) / (2r).
+Private Function SpatialArcSquare(ByRef field() As Double, ByRef row() As Double, Optional ByVal project As Boolean = False) As Double
+    Dim dofs As Long: dofs = mGaugeStart - 1
+    Dim movement() As Double, i As Long, j As Long, value As Double
+    ReDim movement(1 To dofs)
+    If project Then ReDim row(1 To mDegreeCount)
+    For i = 1 To dofs: movement(i) = field(i) - mAccepted(i): Next i
+    For i = 1 To dofs
+        value = 0#
+        For j = 1 To dofs: value = value + mSpatialArcMetric(j, i) * movement(j): Next j
+        SpatialArcSquare = SpatialArcSquare + movement(i) * value
+        If project Then row(i) = value / mSpatialArcRadius
+    Next i
+End Function
+
+' После пробы сохраняет касательную и ту же невязку в уже найденной точке для оценки неопределённости lambda.
+Private Function RetainSpatialArcLinearization() As Boolean
+    Dim square As Double, i As Long
+    square = SpatialArcSquare(mCandidate, mControlProjection, True)
+    If square <= 0# Or Abs(Sqr(GeomMax(0#, square)) - mSpatialArcRadius) > 0.01 * mSpatialArcRadius Then
+        DiscardStep
+        RecordFailure sfcNumericalFailure, "Сошедшееся поле не подтвердило требуемую длину дугового шага."
+        Exit Function
+    End If
+    mTargetControl = (mSpatialArcRadius * mSpatialArcRadius - square) / (2# * mSpatialArcRadius)
+    For i = 1 To mGaugeStart - 1: mTargetControl = mTargetControl + mControlProjection(i) * mCandidate(i): Next i
+    RetainSpatialArcLinearization = True
 End Function
 
 ' Проверяет положительный ход в малой окрестности принятого поля.
@@ -1770,7 +1834,7 @@ Private Function ReadEquationSystem(ByRef coordinates() As Double, ByVal withJac
     Next i
     residual(size) = ControlResidual(field)
     If withJacobian Then
-        BuildControlledMatrix jacobian, size
+        BuildControlledMatrix jacobian, size, field
         For j = 1 To size
             For i = 1 To size
                 jacobian(j, i) = jacobian(j, i) * mHybridScales(j)
@@ -2527,7 +2591,7 @@ Private Function YieldDirections(ByRef station As TYieldStation, ByRef field() A
     End If
     Dim size As Long, i As Long, j As Long, basis() As Double, augmented() As Double
     size = mDegreeCount + 1
-    BuildControlledMatrix augmented, size
+    BuildControlledMatrix augmented, size, field
     ReDim basis(1 To mDegreeCount), correction(1 To size), nullDirection(1 To size), eventRow(1 To size)
     For i = 1 To mGaugeStart - 1
         basis(i) = 1#
@@ -2690,7 +2754,7 @@ Private Function SolveCorrectionCore(ByRef field() As Double, ByRef correction()
     Dim augmented() As Double, size As Long
     size = mDegreeCount + 1
     ReDim correction(1 To size)
-    BuildControlledMatrix augmented, size
+    BuildControlledMatrix augmented, size, field
     For i = 1 To mDegreeCount: correction(i) = -mResidual(i): Next i
     correction(size) = -ControlResidual(field)
     SolveCorrectionCore = mSystem.Solve(augmented, correction, size)
@@ -2778,7 +2842,7 @@ Private Function BuildSmallStrainSystem(ByRef field() As Double, ByRef load() As
     Dim matrix() As Double, residual() As Double
     Dim size As Long, i As Long, j As Long
     size = mDegreeCount + 1
-    BuildControlledMatrix matrix, size
+    BuildControlledMatrix matrix, size, field
     ReDim residual(1 To size), scales(1 To size)
     For i = 1 To mDegreeCount
         residual(i) = mResidual(i)
@@ -2856,7 +2920,7 @@ Private Function PrepareSmallStrainSystem(ByRef matrix() As Double, ByRef residu
 End Function
 
 ' Добавляет неизвестный множитель и уравнение управления деформацией.
-Private Sub BuildControlledMatrix(ByRef augmented() As Double, ByVal size As Long)
+Private Sub BuildControlledMatrix(ByRef augmented() As Double, ByVal size As Long, ByRef field() As Double)
     Dim i As Long, j As Long
     ReDim augmented(1 To size, 1 To size)
     For i = 1 To mDegreeCount
@@ -2864,6 +2928,11 @@ Private Sub BuildControlledMatrix(ByRef augmented() As Double, ByVal size As Lon
         augmented(size, i) = -mDirectionEquations(i)
         If i < mGaugeStart Then augmented(i, size) = mControlProjection(i) * mReferenceModulus
     Next i
+    If mSpatialArcRadius > 0# Then
+        Dim row() As Double, square As Double
+        square = SpatialArcSquare(field, row, True)
+        For i = 1 To mGaugeStart - 1: augmented(i, size) = row(i) * mReferenceModulus: Next i
+    End If
     If mArcLoadProjection <> 0# Then augmented(size, size) = mArcLoadProjection * mReferenceModulus
 End Sub
 
@@ -2900,7 +2969,7 @@ Private Function TrialLambdaUncertaintyCore(ByVal absoluteTolerance As Double, B
     End If
     Dim matrix() As Double, weights() As Double, i As Long, j As Long, size As Long
     size = mDegreeCount + 1
-    BuildControlledMatrix matrix, size
+    BuildControlledMatrix matrix, size, mCandidate
     For i = mGaugeStart To mDegreeCount
         For j = 1 To size: matrix(j, i) = matrix(j, i) * mReferenceModulus: Next j
     Next i
@@ -2988,6 +3057,12 @@ End Function
 ' Приводит невязку контролируемой деформации к масштабу силовых уравнений.
 Private Function ControlResidual(ByRef field() As Double) As Double
     Dim i As Long, value As Double
+    If mSpatialArcRadius > 0# Then
+        Dim unused() As Double
+        value = (SpatialArcSquare(field, unused) - mSpatialArcRadius * mSpatialArcRadius) / (2# * mSpatialArcRadius)
+        ControlResidual = value * mReferenceModulus
+        Exit Function
+    End If
     value = -mTargetControl
     If mArcLoadProjection <> 0# Then value = value + mArcLoadProjection * mCurrentControlLambda
     For i = 1 To mGaugeStart - 1
@@ -4751,7 +4826,7 @@ Friend Sub TestCopyControlledLinearization(ByVal absoluteTolerance As Double, By
     RequireCandidate
     If Not mControlActive Then Err.Raise 5, "TestCopyControlledLinearization", "Для снимка нужен активный деформационный контроль."
     Dim matrix() As Double, size As Long, col As Long, row As Long, index As Long, count As Long
-    size = mDegreeCount + 1: BuildControlledMatrix matrix, size
+    size = mDegreeCount + 1: BuildControlledMatrix matrix, size, mCandidate
     ReDim flatMatrix(1 To size * size): ReDim residual(1 To size)
     For col = 1 To size
         For row = 1 To size
