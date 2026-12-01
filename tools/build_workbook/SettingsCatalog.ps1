@@ -517,7 +517,7 @@ function Apply-ConfigUserInputAlignment {
 # Параметр Comment сохраняет интерфейс сборочных инструментов; текст не дублируется в комментариях ячеек.
 function Get-SettingInstructionLines {
     param([string]$Key, [string]$Comment)
-    $entry = @(Get-SettingsInstructionCatalog | Where-Object { $_.Key -ceq $Key })
+    $entry = @(Get-SettingsInstructionCatalog -IncludeDedicatedSections | Where-Object { $_.Key -ceq $Key })
     if ($entry.Count -ne 1) { throw "Нет единственного описания настройки справки: $Key" }
     return @($entry[0].Lines)
 }
@@ -525,6 +525,7 @@ function Get-SettingInstructionLines {
 # Читает полные описания, проверяя покрытие всех действующих настроек сборки.
 # Нормативные ссылки разрешаются из общего каталога, без второй редактируемой копии текста.
 function Get-SettingsInstructionCatalog {
+    param([switch]$IncludeDedicatedSections)
     $definitions = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'HelpSettingsDescriptions.json') -Raw -Encoding UTF8 | ConvertFrom-Json
     $references = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'NormativeHelpReferences.json') -Raw -Encoding UTF8 | ConvertFrom-Json
     $expected = @('Units','SignConvention','LoadCombinations','StabilityLoads','SP35Table721',
@@ -556,6 +557,14 @@ function Get-SettingsInstructionCatalog {
         if ($definition.PSObject.Properties['Tables']) { $item['Tables']=@($definition.Tables) }
         $items.Add($item) | Out-Null
     }
+    # Численные настройки печатаются отдельными абзацами, но входят в ту же проверку полноты и уникальности.
+    $dedicated = foreach ($definition in (Get-CoupledNumericalGuideEntries)) {
+        $key=[string]$definition.Key
+        if ($seen.ContainsKey($key) -or $expected -cnotcontains $key) { throw "Повторный или неизвестный блок справки: $key" }
+        if ([string]::IsNullOrWhiteSpace($definition.Text)) { throw "Неполное описание справки: $key" }
+        $seen[$key]=$true
+        @{Key=$key;Title=$key;Lines=@([string]$definition.Text)}
+    }
     foreach ($key in $expected) { if (-not $seen.ContainsKey($key)) { throw "Новая настройка требует описания справки: $key" } }
     foreach ($reference in $references.PSObject.Properties) {
         $entry=@($items | Where-Object { $_.Key -ceq $reference.Name })
@@ -565,6 +574,7 @@ function Get-SettingsInstructionCatalog {
         if ($item.ContainsKey('RelatedKey') -and -not $seen.ContainsKey($item.RelatedKey)) { throw "Потеряна связанная справка: $($item.Key)" }
     }
     $items
+    if ($IncludeDedicatedSections) { $dedicated }
 }
 
 # Добавляет строку-заголовок в user guide на листе "Справка".
@@ -2309,7 +2319,6 @@ function Add-CoupledAnalysisGuide {
     $row = Add-GuideParagraph $Sheet $StartRow "Режим вычисляет прочность сечения при совместном действии продольной силы N, изгибающих моментов Mx и My, крутящего момента T и поперечных сил Qx и Qy." -Emphasis
     $row = Add-GuideTitle $Sheet $row "1. Ввод и запуск" 13
     $row = Add-CoupledConcreteLawGuide $Sheet $row
-    $row = Add-CoupledNumericalGuide $Sheet $row
     $row = Add-GuideParagraph $Sheet $row "Сформируйте сечение. Добавьте в таблицу сочетаний на Config одну строку для всех усилий, выберите профиль и заполните T, Qx, Qy в единицах INPUT. Пустая ячейка соответствует нулю. Связанный режим включается, когда хотя бы одно из трёх усилий ненулевое и профиль запрашивает НДС прочности или поиск несущей способности."
     $row = Add-GuideParagraph $Sheet $row "Знаки N, Mx, My заданы настройками Sign.N.User, Sign.Mx.User и Sign.My.User. Положительные Qx и Qy направлены вдоль +X и +Y, положительный T действует вокруг продольной оси +Z по правилу правой руки. Все усилия задаются в одной точке. Load.ReferenceOffsetX и Load.ReferenceOffsetY отсчитываются от центра бетона без арматуры. Программа учитывает моменты от переноса сил к расчётному центру."
     $row = Add-GuideParagraph $Sheet $row "На листе «Сечения» заполните блок Transverse выбранного типа. Для импорта используйте блок «AutoCAD — поперечное армирование импортированного сечения». Одна строка описывает группу одинаковых хомутов или ветвей. Для «Контура» задайте диаметр, шаг и защитный слой. Если подходящих контуров несколько, укажите нужный. Для «Ветви» введите диаметр, шаг и координаты оси в формате «x1; y1; x2; y2» в единицах длины INPUT."
@@ -4143,7 +4152,7 @@ function Add-CoupledSteelClassesTable {
     Set-WorkbookNameByBounds $Workbook 'rngCoupledSteelClasses' $Sheet 134 8 142 14
 }
 
-# Возвращает смысл четырёх численных настроек без изменения физических диаграмм или критериев материалов.
+# Возвращает пояснения для численных настроек связанного расчёта в порядке строк Config.
 function Get-CoupledNumericalGuideEntries {
     @(
         @{Key='Coupled.BoundaryPointTarget';Text='Coupled.BoundaryPointTarget задаёт общую цель числа контрольных точек по наружным контурам и отверстиям: целое число от 4 до 100000. Обязательные углы и важные точки дуг сохраняются, поэтому фактическое число может быть больше цели. Силовой вес этих точек равен нулю: они проверяют деформации, не добавляя усилия и жёсткость. Силовая квадратура выбирается отдельно. Меньшее число контрольных точек удешевляет проверку, но не гарантирует ускорения всего поиска.'},

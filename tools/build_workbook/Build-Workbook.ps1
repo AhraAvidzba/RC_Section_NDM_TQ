@@ -646,6 +646,12 @@ try {
     $excel.Run("'" + $workbook.Name + "'!modSectionIllustrations.SwitchSectionPicture")
     Fit-SettingsInstructionRows $instructions
     Set-HelpSectionOrderAndOutline $workbook -Expanded | Out-Null
+    # Численные настройки занимают собственный блок после текста и рисунков основных разделов.
+    $guideEnd = Get-HelpContentLastRow $instructions
+    foreach ($shape in $instructions.Shapes) { $guideEnd = [Math]::Max($guideEnd, [int]$shape.BottomRightCell.Row) }
+    $guideRow = Add-GuideTitle $instructions ($guideEnd + 3) 'Численные настройки связанного расчёта' 13
+    $guideRow = Add-CoupledNumericalGuide $instructions $guideRow
+    $instructions.PageSetup.PrintArea = $instructions.Range($instructions.Cells.Item(1,1),$instructions.Cells.Item($guideRow-1,6)).Address()
     if (-not (Test-BuildExcelIdentity $excel $ownedExcelProcessId $ownedExcelStartTicks)) {
         throw 'Excel process identity changed before saving the new workbook.'
     }

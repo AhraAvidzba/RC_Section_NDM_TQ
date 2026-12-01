@@ -1,0 +1,77 @@
+{
+  "published_sha256": "B784F692D837E6432E9CBBC9EEBCF236B168A7E35ED48D1F9462A0C3EDA979B9",
+  "rebuilt_sha256": "1A15C33EDC101F432784194A457532D790D3D501B786A960AA90A97D8E4BACFB",
+  "working_module_count": 192,
+  "protected_and_test_components_in_fresh": 278,
+  "protected_and_test_components_in_published": 273,
+  "missing_or_different_working_components": [],
+  "different_working_components_vs_published": [],
+  "mismatching_source_lines": {},
+  "extra_working_components_in_fresh_and_callers_in_published": {
+    "CCoupledGaugeEquations": [],
+    "CCoupledNullSpace": []
+  },
+  "all_published_changes_match": true,
+  "build_files_SHA256": {
+    "tools/build_workbook/Build-Workbook.ps1": "2DE034638FC4648C169459729676AA85DF1CCB23D15785D66434BCFD053DF004",
+    "tools/build_workbook/SettingsCatalog.ps1": "28FEC98844C7D8B327BAB4D514D370ED6C2EF7B85518FCF48DF8DE49BC272F56",
+    "tools/build_workbook/WorkbookLayout.json": "F0B8E00AE12516BD4E63D55CC0D1A2F90F95742FA3B921273552694BAEF9485D",
+    "tools/build_workbook/WorkbookLayout.ps1": "FC54FDCD05C062827C8249301CDE7B482B740CEEDA193BEA573AB88911977EB3",
+    "tools/build_workbook/CalculationPresentation.zip": "ADD040256DF72EE8451F87C5FBE6DD2F6EEA517EF59D7186C1E4D37E374D550F"
+  },
+  "build_seconds": 334.7865734,
+  "build_excel_pid": 64920,
+  "build_completed_UTC": "2026-12-01T08:52:22.5227933+00:00",
+  "sheet_order": [
+    "Config",
+    "Сечения",
+    "Справка",
+    "Расчет",
+    "Results"
+  ],
+  "settings": {
+    "rngSystemSettings": "Config!$A$3:$E$162",
+    "layout_matches": true,
+    "worksheet_defaults": [
+      "Coupled.BoundaryPointTarget",
+      "Capacity.StopAfterFirstPeak",
+      "Capacity.PeakDropPercent",
+      "Capacity.CoupledRelativeTolerancePercent",
+      "Coupled.IntegrationMode",
+      "Coupled.ForcePointTarget"
+    ],
+    "duplicate_keys": [],
+    "catalog_defaults": [
+      "Coupled.BoundaryPointTarget",
+      "Capacity.StopAfterFirstPeak",
+      "Capacity.PeakDropPercent",
+      "Capacity.CoupledRelativeTolerancePercent",
+      "Coupled.IntegrationMode",
+      "Coupled.ForcePointTarget"
+    ],
+    "help_targets": {
+      "Coupled.BoundaryPointTarget": "A1909",
+      "Capacity.StopAfterFirstPeak": "A1912",
+      "Capacity.PeakDropPercent": "A1915",
+      "Capacity.CoupledRelativeTolerancePercent": "A1917",
+      "Coupled.IntegrationMode": "A1920",
+      "Coupled.ForcePointTarget": "A1923"
+    },
+    "validation": {
+      "B158": {
+        "formula1": "\"Yes,No\"",
+        "direct_list": true,
+        "catalog_matches": true
+      },
+      "B161": {
+        "formula1": "\"User,Auto\"",
+        "direct_list": true,
+        "catalog_matches": true
+      }
+    }
+  },
+  "same_settings_and_layout": true,
+  "build_log_sha256": "C51F460B680BDCD13EC76DEC3E403E60F55228C78538553C5133E072E4939D1C",
+  "build_process_records": [],
+  "passed": true
+}

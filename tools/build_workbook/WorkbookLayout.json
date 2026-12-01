@@ -2,18 +2,6 @@
     "Schema":  1,
     "Names":  [
                   {
-                      "Name":  "Расчет!_FilterDatabase",
-                      "RefersTo":  "=Расчет!$F$13:$H$16",
-                      "Sheet":  "Расчет",
-                      "Address":  "$F$13:$H$16",
-                      "Rows":  4,
-                      "Columns":  3
-                  },
-                  {
-                      "Name":  "_xlfn.IFERROR",
-                      "RefersTo":  "=#NAME?"
-                  },
-                  {
                       "Name":  "rngAutoCADTransverseRebar",
                       "RefersTo":  "=Сечения!$A$167:$K$173",
                       "Sheet":  "Сечения",
@@ -375,6 +363,7 @@
                                        },
                                        {
                                            "Name":  "Comment 4",
+                                           "CommentCell":  "$Q$70",
                                            "Type":  4,
                                            "ChartType":  null,
                                            "Left":  1126.5,
@@ -387,6 +376,7 @@
                                        },
                                        {
                                            "Name":  "Comment 5",
+                                           "CommentCell":  "$P$70",
                                            "Type":  4,
                                            "ChartType":  null,
                                            "Left":  1091.25,
@@ -399,6 +389,7 @@
                                        },
                                        {
                                            "Name":  "Comment 6",
+                                           "CommentCell":  "$O$70",
                                            "Type":  4,
                                            "ChartType":  null,
                                            "Left":  1046.25,

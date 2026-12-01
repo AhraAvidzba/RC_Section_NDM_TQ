@@ -56,7 +56,9 @@ function Get-WorkbookLayoutSnapshot {
     param([object]$Workbook,[hashtable]$XmlSheets)
     $names=@();$sheets=@()
     foreach($name in $Workbook.Names){
-        if($name.Name -match '(^|!)Print_Area$|_xlnm\.'){continue}
+        # Область печати хранится в параметрах листа, локальные имена фильтра — в оформлении
+        # листа, а _xlfn обозначает функцию Excel. Эти объекты не являются перемещаемыми таблицами.
+        if($name.Name -match '(^|!)Print_Area$|(^|!)_xlnm\.|!_FilterDatabase$|^_xlfn\.'){continue}
         $range=$null;try{$range=$name.RefersToRange}catch{}
         $record=[ordered]@{Name=[string]$name.Name;RefersTo=[string]$name.RefersTo}
         if($range){$record.Sheet=[string]$range.Worksheet.Name;$record.Address=$range.Address();$record.Rows=[int]$range.Rows.Count;$record.Columns=[int]$range.Columns.Count}
@@ -83,10 +85,14 @@ function Get-WorkbookLayoutSnapshot {
             $height=if($row.HasAttribute('ht')){[double]::Parse([string]$row.ht,[Globalization.CultureInfo]::InvariantCulture)}else{[double]$sheet.StandardHeight}
             if($height -ne [double]$sheet.StandardHeight -or $row.hidden -eq '1'){$rows+=,[ordered]@{Row=[int]$row.r;Height=$height;Hidden=($row.hidden -eq '1')}}
         }
+        $commentCells=@{}
+        foreach($comment in $sheet.Comments){$commentCells[[string]$comment.Shape.Name]=$comment.Parent.Address()}
         foreach($shape in $sheet.Shapes){
             if($sheet.Name -eq 'Справка' -and $shape.Type -eq 13 -and $shape.Height -le 0){throw ('Рисунок справки имеет нулевую высоту: '+$shape.Name)}
             $chartType=$null;if($shape.Type -eq 3){$chartType=[int]$sheet.ChartObjects($shape.Name).Chart.ChartType}
-            $objects+=,[ordered]@{Name=[string]$shape.Name;Type=[int]$shape.Type;ChartType=$chartType;Left=[double]$shape.Left;Top=[double]$shape.Top;Width=[double]$shape.Width;Height=[double]$shape.Height;Placement=[int]$shape.Placement;Visible=[int]$shape.Visible;LockAspectRatio=[int]$shape.LockAspectRatio}
+            $record=[ordered]@{Name=[string]$shape.Name;Type=[int]$shape.Type;ChartType=$chartType;Left=[double]$shape.Left;Top=[double]$shape.Top;Width=[double]$shape.Width;Height=[double]$shape.Height;Placement=[int]$shape.Placement;Visible=[int]$shape.Visible;LockAspectRatio=[int]$shape.LockAspectRatio}
+            if($shape.Type -eq 4){$record.CommentCell=$commentCells[[string]$shape.Name]}
+            $objects+=,$record
         }
         foreach($table in $sheet.ListObjects){$tables+=,[ordered]@{Name=[string]$table.Name;Address=$table.Range.Address()}}
         $sheets+=,[ordered]@{Name=[string]$sheet.Name;Visible=[int]$sheet.Visible;StandardWidth=[double]$sheet.StandardWidth;StandardHeight=[double]$sheet.StandardHeight;Columns=$columns;Rows=$rows;Objects=$objects;Tables=$tables;PrintArea=[string]$XmlSheets['__PrintAreas'][[string]$sheet.Name]}
@@ -177,7 +183,10 @@ function Apply-WorkbookLayout {
         $sheet.PageSetup.PrintArea=[string]$item.PrintArea
         foreach($object in $item.Objects){
             if($item.Name -eq 'Справка'){continue} # Формулы привязаны к смысловым строкам действующего генератора.
-            $shape=$null;try{$shape=$sheet.Shapes.Item($object.Name)}catch{}
+            # Автоматическое имя примечания присваивает Excel. Его постоянная привязка — ячейка листа.
+            $shape=$null
+            if($object.Type -eq 4 -and $object.CommentCell){$shape=$sheet.Range($object.CommentCell).Comment.Shape}
+            else{try{$shape=$sheet.Shapes.Item($object.Name)}catch{}}
             if($null -eq $shape -and $object.Type -eq 3){
                 # Новый шаблон не содержит старых результатов; создаём пустой контейнер схемы.
                 $chart=$sheet.ChartObjects().Add($object.Left,$object.Top,$object.Width,$object.Height);$chart.Name=[string]$object.Name;$chart.Chart.ChartType=[int]$object.ChartType;$shape=$sheet.Shapes.Item($object.Name)

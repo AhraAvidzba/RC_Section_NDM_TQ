@@ -1,0 +1,356 @@
+{
+  "status": "PASS",
+  "baseline_commit": "82e2d10",
+  "purpose": "Полная штатная пересборка из опубликованных исходников, проверка справки и независимый повтор обычного NMTQ на копии.",
+  "published_artifacts": {
+    "workbook": "workbook\\output\\RC_Section_NDM.xlsm",
+    "workbook_sha256": "B784F692D837E6432E9CBBC9EEBCF236B168A7E35ED48D1F9462A0C3EDA979B9",
+    "vba_dump_sha256": "26C14B3C8D48B748AECDF9AD62FE2D57577D9994AF41EC118E077FA675DB266C",
+    "archived_delivery_manifest": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Rev1947ASDPublicComments_20261201\\DeliveryManifest.json",
+    "archive_sha256": "394AFC6E8481A496E4C4087D4BB16CC1CA611E66CA365A2FD19DA1442C9B1A4D"
+  },
+  "source_changes": {
+    "tools/build_workbook/Build-Workbook.ps1": {
+      "published_before_sha256": "127F879DF4AC4F2B137ED061D0DC3BDF06F3D55DC38971AE62CCB2C526E6AF2C",
+      "after_sha256": "2DE034638FC4648C169459729676AA85DF1CCB23D15785D66434BCFD053DF004"
+    },
+    "tools/build_workbook/SettingsCatalog.ps1": {
+      "published_before_sha256": "EF38786D78DE7D0A43CE84FE82DCF88BB67FDF5C1A160CE1620DB54C1A501993",
+      "after_sha256": "28FEC98844C7D8B327BAB4D514D370ED6C2EF7B85518FCF48DF8DE49BC272F56"
+    },
+    "tools/build_workbook/WorkbookLayout.ps1": {
+      "published_before_sha256": "F4570718DA46A2C8063F47C830F60CA2B058CF2FDB92194320619E41EB0F4FF8",
+      "after_sha256": "FC54FDCD05C062827C8249301CDE7B482B740CEEDA193BEA573AB88911977EB3"
+    },
+    "tools/build_workbook/WorkbookLayout.json": {
+      "published_before_sha256": "5FF288FD85CADE241A0804F9D93F6FD0F041F4C5B38BEC8B8AA408B7A44DFD70",
+      "after_sha256": "F0B8E00AE12516BD4E63D55CC0D1A2F90F95742FA3B921273552694BAEF9485D"
+    },
+    "tools/build_workbook/CalculationPresentation.zip": {
+      "published_before_sha256": "3C608AF197807C974193D3C4A428B10279CDEB40E5D0CE62F23A9D497386A048",
+      "after_sha256": "ADD040256DF72EE8451F87C5FBE6DD2F6EEA517EF59D7186C1E4D37E374D550F"
+    }
+  },
+  "native_test_source": {
+    "path": "tools/diagnostics/Test-RebuiltCoupledHelp.ps1",
+    "sha256": "E1DFA4BCF33A47E115FD4AD83002D432691E0762481EEA1677F11CED04BE7B28"
+  },
+  "coverage": {
+    "catalog": 164,
+    "general": 158,
+    "dedicated": 6,
+    "unique": true,
+    "negative_cases_rejected": [
+      "missing dedicated key",
+      "repeated dedicated key",
+      "same key in both sources",
+      "unknown key",
+      "blank description"
+    ]
+  },
+  "layout": {
+    "application_names_still_mandatory": true,
+    "filter_anchor_owner": "Оформление расчетного листа, names в CalculationPresentation.zip/manifest.json. Локальная ссылка сохраняется в итоговом имени Excel.",
+    "filter_state": [
+      {
+        "Name": "Расчет!_FilterDatabase",
+        "Address": "$F$13:$H$16",
+        "Sheet": "Расчет",
+        "Visible": false
+      }
+    ],
+    "active_auto_filter": false,
+    "filter_mode": false,
+    "active_filter_range": null,
+    "function_names": "Служебное _xlfn.IFERROR исключено из списка переносимых таблиц.",
+    "comment_anchors": [
+      {
+        "Name": "Comment 6",
+        "Cell": "$O$70"
+      },
+      {
+        "Name": "Comment 5",
+        "Cell": "$P$70"
+      },
+      {
+        "Name": "Comment 4",
+        "Cell": "$Q$70"
+      }
+    ],
+    "presentation_template_parts_equal_except_manifest": true,
+    "sole_template_manifest_value_change": [
+      "Config!$A$3:$E$154",
+      "Config!$A$3:$E$162"
+    ]
+  },
+  "build": {
+    "args": "powershell -NoProfile -ExecutionPolicy Bypass -File tools/build_workbook/Build-Workbook.ps1 -OutputPath docs/regression/Coupled6D/WorkingRebuild_20261201/Retry02/RC_Section_NDM.xlsm -FormulaImageDirectory docs/regression/Coupled6D/WorkingRebuild_20261201/Retry02/FormulaImages -UseFormattedLayout",
+    "artifacts": "docs\\regression\\Coupled6D\\WorkingRebuild_20261201\\Retry02",
+    "workbook_sha256": "1A15C33EDC101F432784194A457532D790D3D501B786A960AA90A97D8E4BACFB",
+    "bytes": 14701123,
+    "compile_check": "Excel VBE Compile 578 checked disabled before SaveAs; reopened read-only after presentation processing.",
+    "components": 278,
+    "formula_png": 81,
+    "ownership": {
+      "Status": "BUILDING",
+      "PID": 64920,
+      "StartTicksUTC": "639317116109261425",
+      "OutputPath": "C:\\Users\\avidzba\\Desktop\\программы\\В_РАБОТЕ!\\RC_Section_NDM_TQ\\docs\\regression\\Coupled6D\\WorkingRebuild_20261201\\Retry02\\RC_Section_NDM.xlsm",
+      "StartedUTC": "2026-12-01T08:46:51.7605814+00:00"
+    },
+    "completed": {
+      "Elapsed": 334.7865734,
+      "Exit": 0,
+      "FinishedUTC": "2026-12-01T08:52:22.5227933+00:00"
+    },
+    "owned_excel_absent_after_completion": true,
+    "resources": {
+      "AvailableMiB": 16585,
+      "CommitHeadroomGiB": 12.542842864990234,
+      "StartedUTC": "2026-12-01T08:46:47.6624113+00:00",
+      "ProtectedExistingExcel": [
+        {
+          "Id": 74348,
+          "StartTime": "2026-12-01T11:46:47.4777895+03:00"
+        }
+      ]
+    },
+    "previous_failures": [
+      {
+        "attempt": "initial",
+        "fault": "Missing coverage of dedicated numerical guide",
+        "elapsed_s": 130.7998602
+      },
+      {
+        "attempt": "Retry01",
+        "fault": "System-local filter name misclassified as movable range",
+        "elapsed_s": 219.336189
+      }
+    ]
+  },
+  "native_guide": {
+    "proof": "docs\\regression\\Coupled6D\\WorkingRebuild_20261201\\Retry02\\NativeGuideAndFilter.json",
+    "reference": "docs\\regression\\Coupled6D\\WorkingRebuild_20261201\\Retry01\\PublicReadOnlyNoteAnchors.json",
+    "read_only": true,
+    "own_pid": 63256,
+    "closed": true,
+    "source_unchanged": true,
+    "all_nonempty_help_values_formula_cells_equal": 1711,
+    "all_config_link_locations_equal": 162,
+    "title": "Справка!A1908",
+    "schema": {
+      "rngSystemSettings": "Config!$A$3:$E$162",
+      "layout_matches": true,
+      "worksheet_defaults": [
+        "Coupled.BoundaryPointTarget",
+        "Capacity.StopAfterFirstPeak",
+        "Capacity.PeakDropPercent",
+        "Capacity.CoupledRelativeTolerancePercent",
+        "Coupled.IntegrationMode",
+        "Coupled.ForcePointTarget"
+      ],
+      "duplicate_keys": [],
+      "catalog_defaults": [
+        "Coupled.BoundaryPointTarget",
+        "Capacity.StopAfterFirstPeak",
+        "Capacity.PeakDropPercent",
+        "Capacity.CoupledRelativeTolerancePercent",
+        "Coupled.IntegrationMode",
+        "Coupled.ForcePointTarget"
+      ],
+      "help_targets": {
+        "Coupled.BoundaryPointTarget": "A1909",
+        "Capacity.StopAfterFirstPeak": "A1912",
+        "Capacity.PeakDropPercent": "A1915",
+        "Capacity.CoupledRelativeTolerancePercent": "A1917",
+        "Coupled.IntegrationMode": "A1920",
+        "Coupled.ForcePointTarget": "A1923"
+      },
+      "validation": {
+        "B158": {
+          "formula1": "\"Yes,No\"",
+          "direct_list": true,
+          "catalog_matches": true
+        },
+        "B161": {
+          "formula1": "\"User,Auto\"",
+          "direct_list": true,
+          "catalog_matches": true
+        }
+      }
+    },
+    "print_area_ooxml": "Справка!$A$1:$F$1925",
+    "native_page_setup_print_area": null,
+    "headers": [
+      "",
+      "",
+      ""
+    ],
+    "footers": [
+      "",
+      "",
+      ""
+    ],
+    "native_links": [
+      {
+        "Key": "Coupled.BoundaryPointTarget",
+        "Config": "E157",
+        "Target": "'Справка'!A1909",
+        "TextRows": 3,
+        "ExactText": true
+      },
+      {
+        "Key": "Capacity.StopAfterFirstPeak",
+        "Config": "E158",
+        "Target": "'Справка'!A1912",
+        "TextRows": 3,
+        "ExactText": true
+      },
+      {
+        "Key": "Capacity.PeakDropPercent",
+        "Config": "E159",
+        "Target": "'Справка'!A1915",
+        "TextRows": 2,
+        "ExactText": true
+      },
+      {
+        "Key": "Capacity.CoupledRelativeTolerancePercent",
+        "Config": "E160",
+        "Target": "'Справка'!A1917",
+        "TextRows": 3,
+        "ExactText": true
+      },
+      {
+        "Key": "Coupled.IntegrationMode",
+        "Config": "E161",
+        "Target": "'Справка'!A1920",
+        "TextRows": 3,
+        "ExactText": true
+      },
+      {
+        "Key": "Coupled.ForcePointTarget",
+        "Config": "E162",
+        "Target": "'Справка'!A1923",
+        "TextRows": 3,
+        "ExactText": true
+      }
+    ]
+  },
+  "ordinary_run": {
+    "trial": "D:\\CodexScratch\\RC_Section_NDM_TQ\\UserDemo1947_NMTQ_20261201\\Trial03",
+    "control": "D:\\CodexScratch\\RC_Section_NDM_TQ\\UserDemo1946_NMTQ_20261201\\Trial01",
+    "published_run": "D:\\CodexScratch\\RC_Section_NDM_TQ\\UserDemo1947_NMTQ_20261201\\Trial02",
+    "copied_from_sha256": "1A15C33EDC101F432784194A457532D790D3D501B786A960AA90A97D8E4BACFB",
+    "saved_demo_sha256": "55DEC0BF3D272792CE1F7153A6AF830292505BCA41048C15D2496DB8038F3F0A",
+    "entry": {
+      "Owner": 63052,
+      "Input": "Excel.Application.Run of exact OnAction of private btnRunSectionCalculation",
+      "OnAction": "RunSectionCalculation",
+      "LiteralMouseClick": false,
+      "NonCriticalMessagesDuringRun": "No",
+      "NonCriticalMessagesSaved": "Yes"
+    },
+    "initial_driver_launch": "Windows PowerShell module path corrected before any Excel process or calculation started.",
+    "file_sha256": "6D026429103B4F79E326EFB97937705B22BA68830C887612F7ABBD3A37E6ADA9",
+    "input_cells_read_back_equal": 153,
+    "section": "300 x 500 mm",
+    "applied_internal_N_Nmm": [
+      -500000.0,
+      -50000000.0,
+      15000000.0,
+      5000000.0,
+      100000.0,
+      -80000.0
+    ],
+    "result_comment": "Сочетание 1: Первый пик: спад 5.30% (порог 5%). Исходная строка сочетания: Config!H71:Q71.",
+    "lambda_peak": 3.5125798522075233,
+    "all_summary_cells_equal": true,
+    "fields_rows_equal": 208,
+    "fields_by_state": {
+      "StrengthState": 104,
+      "CapacityState": 104
+    },
+    "comparison_columns": [
+      "LoadCase",
+      "ProfileId",
+      "StateType",
+      "ElementID",
+      "TauXZ, MPa",
+      "TauYZ, MPa",
+      "GammaXZ",
+      "GammaYZ",
+      "Warping, mm"
+    ],
+    "cells_compared": 1872,
+    "runid_difference": "Only RunID (timestamp of this run) excluded. Header and all nine load/profiling/element/state/physical columns compared from each saved XLSM.",
+    "equal_field_matrix_sha256": "89912DB8B25EE026CD0607A62096CA88655C2CA80F80BFAB88792265BF1AD266",
+    "maximum_absolute_warping_mm": 0.11565852687843413,
+    "equilibrium_values_and_units_equal": 48,
+    "peak_restored_forces": {
+      "N": {
+        "value": -179.09173123378682,
+        "unit": "tf"
+      },
+      "Mx": {
+        "value": -17.90917312337865,
+        "unit": "tf*m"
+      },
+      "My": {
+        "value": 5.372751937014286,
+        "unit": "tf*m"
+      },
+      "T": {
+        "value": 1.7909173123373827,
+        "unit": "tf*m"
+      },
+      "Qx": {
+        "value": 35.818346246764925,
+        "unit": "tf"
+      },
+      "Qy": {
+        "value": -28.654676997399747,
+        "unit": "tf"
+      }
+    },
+    "peak_target_forces": {
+      "N": {
+        "value": -179.09173123378133,
+        "unit": "tf"
+      },
+      "Mx": {
+        "value": -17.909173123378135,
+        "unit": "tf*m"
+      },
+      "My": {
+        "value": 5.372751937013439,
+        "unit": "tf*m"
+      },
+      "T": {
+        "value": 1.7909173123378135,
+        "unit": "tf*m"
+      },
+      "Qx": {
+        "value": 35.81834624675626,
+        "unit": "tf"
+      },
+      "Qy": {
+        "value": -28.654676997405012,
+        "unit": "tf"
+      }
+    },
+    "button_s": 69.48580369999999,
+    "control1946_button_s": 87.5424802,
+    "published_button_s": 91.1954485,
+    "batch_s": 64.98828125,
+    "native_time_before_final_report_s": 67.8984375,
+    "scope": "One fast first-peak NMTQ in the normal Excel calculation with its 120 s solver budget, not the full project suite.",
+    "read_only_reopen": true,
+    "closure": {
+      "PID": 63052,
+      "Ticks": "639317121725003810",
+      "Absent": true,
+      "CheckedUTC": "2026-12-01T08:58:08.5788934+00:00",
+      "TotalSeconds": 117.3069909
+    }
+  }
+}
