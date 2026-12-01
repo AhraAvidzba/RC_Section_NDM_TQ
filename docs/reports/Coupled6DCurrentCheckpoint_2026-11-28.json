@@ -33,6 +33,20 @@
         "path": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1944ASDPeakDispatch_20261201\\ProcessClosure.json",
         "sha256": "562BA98A28AC606A1173C22E353F649EE9C557C64BE32A41094F846830D503F8"
       },
+      "merged_numerics": {
+        "completed": [
+          "Qx225FirstPeak",
+          "QyFirstPeak225",
+          "NMTQFirstPeak",
+          "NMTFull"
+        ],
+        "path": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1946ASDValidatedPeak_20261201\\ProcessClosure.json",
+        "sha256": "79BF660323E6D279D61B9F5B86FE51D5C21F2A6F368151C883162B668473380B"
+      },
+      "normal_entry_1946": {
+        "path": "D:\\CodexScratch\\RC_Section_NDM_TQ\\UserDemo1946_NMTQ_20261201\\Trial01\\Closure.json",
+        "sha256": "5FBF68EB121E6B6C6943E6F5ED5D92679A347FBAAD4F8F940EC69833E2C72B3D"
+      },
       "qxqy_current": {
         "completed": [
           "Qx225FirstPeak",
@@ -85,6 +99,64 @@
     "full_capacity_confirmed": false,
     "isolated_shear_regression_in_1941": true,
     "macro_s": 66.21484375,
+    "merged_cases": {
+      "NMTFull": {
+        "harness_seconds": 18.0115622,
+        "lambda_value": 5.199923554681378,
+        "reported_six_N_Nmm": [
+          -2599961.777340689,
+          -259996177.7340689,
+          77998853.32022068,
+          25999617.773406893,
+          0.0,
+          0.0
+        ],
+        "seconds": 3.23828125
+      },
+      "NMTQFirstPeak": {
+        "harness_seconds": 94.7745394,
+        "lambda_value": 3.5125798522071254,
+        "reported_six_N_Nmm": [
+          -1756289.9261035628,
+          -175628992.61035627,
+          52688697.78310688,
+          17562899.26103563,
+          351257.98522071255,
+          -281006.38817657
+        ],
+        "seconds": 78.4296875
+      },
+      "Qx225FirstPeak": {
+        "harness_seconds": 71.0667358,
+        "lambda_value": 3.2961235077102495,
+        "reported_six_N_Nmm": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          329612.35077102494,
+          0.0
+        ],
+        "seconds": 55.4921875
+      },
+      "QyFirstPeak225": {
+        "harness_seconds": 57.682539,
+        "lambda_value": 3.395842768201495,
+        "reported_six_N_Nmm": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          339584.2768201495
+        ],
+        "seconds": 40.76953125
+      }
+    },
+    "merged_compiled_SHA256": "EC378595C04E49A3EA57F2516BE9FA8C07B5FE461D06C7458F0B226FEFC616DF",
+    "merged_demo": "docs/regression/Coupled6D/UserDemo_NMTQ_1946_20261201/RC_Section_NDM_NMTQ_Demo.xlsm",
+    "merged_normal_entry_s": 87.5424802,
+    "merged_saved_demo_sha256": "0D1231F627E011EF8C9AA96EDF6FF8D59ACCF3CA5349E85D645FB2E1E768EB46",
     "modeled_material_rupture_confirmed": false,
     "normal_entry_s": 74.0524997,
     "peak_lambda": 3.5125798522071254,
@@ -105,9 +177,12 @@
       "docs/reports/Coupled6DSpatialPeakColdIndependent_2026-12-01.json": "5E86615573989777FF0D2B08C29BAED385A4CB206E0634D44D1D897820122E31",
       "docs/reports/Coupled6DSpatialPeakCold_2026-12-01.json": "ADDD91931181BF6132F81FCD9E311E2163A36138B0FDBC9A6C37ED5874542448",
       "docs/reports/Coupled6DSpatialPeakControlCases_2026-12-01.json": "BD4534E77C43081A40B526503956CF6F1B02FF8ED2CF0C11F9EC0E8E74EB5266",
-      "docs/reports/Coupled6DUserDemo1941NMTQ_2026-12-01.json": "0695E9296282FFF2A1E9BA556B0FA038A90FEB96A2DBDF0FADE4322CE1E93D77",
+      "docs/reports/Coupled6DUserDemo1941NMTQ_2026-12-01.json": "5E449BA9EC197D8FF6498554B2AFF0CC6F99D3CF53B1618F487FAC044BAD4CF9",
+      "docs/reports/Coupled6DUserDemo1946NMTQ_2026-12-01.json": "FED901C39B5AF8DABCA350FDF0D1A69ACDA449A319F9FCBA6D40AC0F72F5DD27",
       "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/SpatialPeakColdAndScalarVerification/Files.json": "379308823137BCFDADB895BF5ABBBD7697D6A700E5E5268DA359915BBCBB4071",
-      "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/SpatialPeakColdAndScalarVerification/Verification.json": "178A9B5A0D450E12BEF6DDC577D166108E4CF20233445A30AB389AD9D79E671D"
+      "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/SpatialPeakColdAndScalarVerification/Verification.json": "178A9B5A0D450E12BEF6DDC577D166108E4CF20233445A30AB389AD9D79E671D",
+      "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/ValidatedPeakAndDispatch/Files.json": "3551D7B625183D0C1656A535EAC833020B32E011E0243B385766CAF7FC5367E0",
+      "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/ValidatedPeakAndDispatch/Verification.json": "A20F65DC8C07941AA2A8487ECAE8CE2108E3BF88221BA784B654D227C35CBDAD"
     },
     "report": "docs/reports/Coupled6DColdNMTQFirstPeak_2026-12-01.md",
     "six_integrals_N_Nmm": [
@@ -123,7 +198,8 @@
     "user_reopen_proof": {
       "path": "D:\\CodexScratch\\RC_Section_NDM_TQ\\UserDemo1941_NMTQ_20261201\\Trial05\\Reopened.json",
       "sha256": "D58E8B53806BD87A17A833645C9F3CD6404C49BAD248B83AE5ACD51A36462F0C"
-    }
+    },
+    "verified_combined_report": "docs/reports/Coupled6DValidatedPeak_2026-12-01.md"
   },
   "NMTQ_research_Dec01": {
     "archive_manifest_sha256": {
@@ -18311,18 +18387,8 @@
   },
   "active_jobs": [
     {
-      "phase": "merged_spatial_neighborhood_and_mechanism_selection",
-      "root": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1946ASDValidatedPeak_20261201",
-      "watch": "read stage and process closure before running new cases"
-    },
-    {
-      "phase": "user_book_unified_controller",
-      "root": "D:\\CodexScratch\\RC_Section_NDM_TQ\\UserDemo1946_NMTQ_20261201",
-      "watch": "read stage and process closure before running new cases"
-    },
-    {
-      "phase": "verified_source_integration_into_copy_of_public_workbook",
-      "watch": "read source merge proof and protected user data comparison before promotion"
+      "phase": "working_components_and_Settings_in_public_workbook_copy",
+      "root": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1947ASDPublicIntegration_20261201"
     }
   ],
   "adaptive_directions_live": {
@@ -31033,7 +31099,7 @@
     "root": "D:/CodexScratch/RC_Section_NDM_TQ/Probe1763ASDCapacityDiagnosticsTimeout_20261130",
     "terminal": true
   },
-  "checkpoint_utc": "2026-12-01T07:45:22.120508+00:00",
+  "checkpoint_utc": "2026-12-01T07:55:58.334792+00:00",
   "clean_kernel_parity_archive": {
     "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/CleanParity/Files.json",
     "manifest_SHA256": "12972EBFAA4315486585D92950F3D160FAD9432AC5E60A18E75B77E744A87D6B",
@@ -34705,7 +34771,7 @@
     "terminal_at_snapshot": true
   },
   "current_goal_turn_classification": "progress",
-  "current_goal_turn_evidence": "One VBA candidate restored all three Qx/Qy/All6 peaks. Strict field verification includes 59535 material location/step pairs on a dense concrete boundary. Native Excel and real CAD produced verified 3D solids from the saved test book. The 100-force-point comparison remains unresolved.",
+  "current_goal_turn_evidence": "One saved VBA build passed Qx/Qy/All6 first-peak and full NMT. Its normal Excel entry, saved fields and three native DWGs were independently inspected. Combined full material capacity and the All6 100-point first peak remain open.",
   "current_reduced_integration": {
     "no_live_workers": true,
     "roots": [
@@ -70562,7 +70628,7 @@
     }
   ],
   "next_actions": [
-    "Complete verification of the merged 1943 and 1944 controls in one user-facing workbook. Preserve identical history, physical limits, user-specified accuracy, stop reason and measured wall time.",
+    "Repeat previously confirmed single directions and NM using the original input data and report both solver and elapsed time.",
     "Transfer the tested working components, finite-number errors and result comments with their dependencies to a verified copy of the current public workbook, keeping all user data and Excel/CAD routes. Run native regression before publishing production changes.",
     "Continue full material completion, ASD then CDP, arbitrary section/reinforcement, LoadPath and experiments. Verify remaining regressions and accepted source/build/workbook/dump."
   ],

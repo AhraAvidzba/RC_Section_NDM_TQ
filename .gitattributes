@@ -70,3 +70,6 @@ docs/reports/evidence/Coupled6DASDPhysicalDirections_2026-11-27/** -text whitesp
 # Первичные страницы методов продолжения и поиска поворота сохраняются без правки исходных пробелов и переводов строк.
 /literature/Coupled6D/PETScContinuation/** -text -diff
 /literature/Coupled6D/FoldTracking/** -text -diff
+# Сценарии и результаты выполненного примера сохраняют байты, по которым сверяли SHA-256.
+/docs/regression/Coupled6D/UserDemo_NMTQ_1946_20261201/** -text whitespace=cr-at-eol
+/docs/regression/Coupled6D/UserDemo_NMTQ_1946_20261201/Reproduce/Executed-Gate1946CAD.ps1 -text whitespace=-blank-at-eol,cr-at-eol

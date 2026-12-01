@@ -1,0 +1,81 @@
+{
+  "included_terminal_runner_closures": 18,
+  "manifest_sha256": "3551D7B625183D0C1656A535EAC833020B32E011E0243B385766CAF7FC5367E0",
+  "payload_verification": {
+    "all_direct_and_inherited_sizes_SHA256_and_CRC32_match": true,
+    "direct_zip_files": 2,
+    "distinct_payloads": 1261,
+    "source_references": 3742,
+    "zip_files_read": 16
+  },
+  "total_new_zip_bytes": 62797950,
+  "validated_cases": {
+    "cases": {
+      "NMTFull": {
+        "harness_seconds": 18.0115622,
+        "lambda_value": 5.199923554681378,
+        "reported_six_N_Nmm": [
+          -2599961.777340689,
+          -259996177.7340689,
+          77998853.32022068,
+          25999617.773406893,
+          0.0,
+          0.0
+        ],
+        "seconds": 3.23828125
+      },
+      "NMTQFirstPeak": {
+        "harness_seconds": 94.7745394,
+        "lambda_value": 3.5125798522071254,
+        "reported_six_N_Nmm": [
+          -1756289.9261035628,
+          -175628992.61035627,
+          52688697.78310688,
+          17562899.26103563,
+          351257.98522071255,
+          -281006.38817657
+        ],
+        "seconds": 78.4296875
+      },
+      "Qx225FirstPeak": {
+        "harness_seconds": 71.0667358,
+        "lambda_value": 3.2961235077102495,
+        "reported_six_N_Nmm": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          329612.35077102494,
+          0.0
+        ],
+        "seconds": 55.4921875
+      },
+      "QyFirstPeak225": {
+        "harness_seconds": 57.682539,
+        "lambda_value": 3.395842768201495,
+        "reported_six_N_Nmm": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          339584.2768201495
+        ],
+        "seconds": 40.76953125
+      }
+    },
+    "demo_compiled_SHA256": "EC378595C04E49A3EA57F2516BE9FA8C07B5FE461D06C7458F0B226FEFC616DF",
+    "demo_saved_SHA256": "0D1231F627E011EF8C9AA96EDF6FF8D59ACCF3CA5349E85D645FB2E1E768EB46",
+    "existing_repository_VBA_decoder_packages": {
+      "docs/regression/Coupled6D/HardShearCoarseGrowthWorkbookRelease20261117.zip": {
+        "bytes": 59492,
+        "sha256": "6931A477A1D64FD38EE5134197B54646A68A7E28C475DBA969D7807883336D63"
+      },
+      "docs/regression/Coupled6D/KrylovFallbackNative20261117.zip": {
+        "bytes": 33337449,
+        "sha256": "C31C5EFABADD5CB81A790C4E5432DBCCDBAE587D3A4639D666881ACCA2BDD633"
+      }
+    },
+    "result_SHA256": "49B2C62190760159870C36FA0A81C5AC6676E382393AA760BB666B88BC6DA993"
+  }
+}

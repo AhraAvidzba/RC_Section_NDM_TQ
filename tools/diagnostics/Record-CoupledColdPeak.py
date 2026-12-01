@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[2]
 REPORTS = ROOT / 'docs/reports'
 BASE = Path('D:/CodexScratch/RC_Section_NDM_TQ')
 EVIDENCE = REPORTS / 'evidence/Coupled6DQuadrature_2026-11-28/SpatialPeakColdAndScalarVerification'
+MERGED_EVIDENCE = EVIDENCE.parent / 'ValidatedPeakAndDispatch'
 
 
 def TestData(path):
@@ -27,7 +28,8 @@ def TestRecord():
         ('local_dense', 'NativeSpatialBoundaryVerified'), ('regression', 'SpatialPeakControlCases'),
         ('all_material_steps', 'ColdPeakCompleteMaterialHistory'), ('dispatch', 'PeakDispatch'),
         ('shear_sparse', 'PeakDispatchSparse'), ('mixed100', 'PeakDispatchMixed100'),
-        ('native_numbers', 'NativeNumberChecks'), ('user_and_cad', 'UserDemo1941NMTQ'))}
+        ('native_numbers', 'NativeNumberChecks'), ('user_and_cad', 'UserDemo1941NMTQ'),
+        ('merged_user_and_cad', 'UserDemo1946NMTQ'))}
     proof = {key: TestData(path) for key, path in sources.items()}
     archive = EVIDENCE / 'Files.json'
     archive_check = EVIDENCE / 'Verification.json'
@@ -58,26 +60,41 @@ def TestRecord():
     user_run = BASE / 'UserDemo1941_NMTQ_20261201/Trial05/Reopened.json'
     user = TestData(user_run)
     assert user['SpatialRows'] == 208 and user['MaxAbsWarp'] > 0. and user['ButtonSeconds'] < 120.
+    merged_archive = MERGED_EVIDENCE / 'Files.json'
+    merged_check = MERGED_EVIDENCE / 'Verification.json'
+    merged_run = TestData(merged_check)
+    assert TestDigest(merged_archive) == merged_run['manifest_sha256'] == '3551D7B625183D0C1656A535EAC833020B32E011E0243B385766CAF7FC5367E0'
+    assert TestDigest(merged_check) == 'A20F65DC8C07941AA2A8487ECAE8CE2108E3BF88221BA784B654D227C35CBDAD'
+    assert merged_run['payload_verification']['all_direct_and_inherited_sizes_SHA256_and_CRC32_match']
+    merged_cases = merged_run['validated_cases']
+    merged_user = proof['merged_user_and_cad']
+    demo = ROOT / 'docs/regression/Coupled6D/UserDemo_NMTQ_1946_20261201'
+    assert merged_user['source_workbook_sha'] == merged_cases['demo_compiled_SHA256']
+    assert TestDigest(demo / public_test.name) == merged_user['saved_workbook_sha256'] == merged_cases['demo_saved_SHA256']
+    assert merged_user['field_rows'] == 208 and abs(merged_user['actual_lambda'] - peak['lambda_value']) < 1.e-10
+    assert len(merged_user['cad']) == 3
+    for drawing in merged_user['cad']:
+        assert drawing['Saved'] and drawing['Solids'] == 104
+        assert TestDigest(demo / 'CAD' / Path(drawing['Drawing']).name) == drawing['dwg_sha256']
+        if drawing['Quantity'] == 'Warping':
+            assert drawing['all_104_signed_heights_match'] and drawing['max_height_error_mm'] < 1.e-12
     closures = {}
     for label, folder in (('cold', 'Gate1941ASDSpatialPeakCold_20261201'), ('scalar', 'Gate1940ASDShoulderSubdivision_20261201'),
                           ('strict_scalar', 'Replay1942ASDResolvedShoulders_20261201'),
                           ('spatial_neighborhood', 'Gate1943ASDPeakNeighborhood_20261201'),
                           ('mechanism_selection', 'Gate1944ASDPeakDispatch_20261201'),
+                          ('merged_numerics', 'Gate1946ASDValidatedPeak_20261201'),
                           ('qxqy_current', 'Check1941ASDSpatialPeakControlCases_20261201'),
                           ('qxqy_parent', 'Check1932ASDSpatialPeakControlCases_20261201')):
         path = BASE / folder / 'ProcessClosure.json'
         data = TestData(path)
         assert data['Stage'] == 'TERMINAL' and data['AllOwnExcelAbsent']
         closures[label] = dict(path=str(path), sha256=TestDigest(path), completed=[r['Case'] for r in data['Completed']])
-    active = [dict(phase=phase, root=str(BASE / folder), watch='read stage and process closure before running new cases') for phase, folder in (
-        ('merged_spatial_neighborhood_and_mechanism_selection', 'Gate1946ASDValidatedPeak_20261201'),
-        ('user_book_unified_controller', 'UserDemo1946_NMTQ_20261201'))]
-    merged = BASE / 'Gate1946ASDValidatedPeak_20261201/ProcessClosure.json'
-    if merged.is_file() and TestData(merged)['AllOwnExcelAbsent']:
-        active = [j for j in active if j['phase'] != 'merged_spatial_neighborhood_and_mechanism_selection']
-        closures['merged_numerics'] = dict(path=str(merged), sha256=TestDigest(merged), completed=[r['Case'] for r in TestData(merged)['Completed']])
-    active.append(dict(phase='verified_source_integration_into_copy_of_public_workbook',
-                       watch='read source merge proof and protected user data comparison before promotion'))
+    user_closure = BASE / 'UserDemo1946_NMTQ_20261201/Trial01/Closure.json'
+    assert TestData(user_closure)['absent']
+    closures['normal_entry_1946'] = dict(path=str(user_closure), sha256=TestDigest(user_closure))
+    active = [dict(phase='working_components_and_Settings_in_public_workbook_copy',
+                   root=str(BASE / 'Gate1947ASDPublicIntegration_20261201'))]
     record = dict(report='docs/reports/Coupled6DColdNMTQFirstPeak_2026-12-01.md',
                   compiled_workbook_SHA256=proof['cold']['code'], case='300x500_all_six_ASD_FirstPeak225',
                   peak_lambda=case['lambda_capacity'], coarse_lambda=proof['fields']['summary'][0]['peak']['lambda_value'],
@@ -91,7 +108,11 @@ def TestRecord():
                   recovered_Qx=proof['shear_sparse']['Qx225FirstPeak']['lambda_value'],
                   recovered_Qy=proof['shear_sparse']['QyFirstPeak225']['lambda_value'],
                   dense_checked_material_location_steps=59535, downloadable_demo_sha256=TestDigest(public_test),
-                  references={p.relative_to(ROOT).as_posix():TestDigest(p) for p in [*sources.values(),archive,archive_check]},
+                  verified_combined_report='docs/reports/Coupled6DValidatedPeak_2026-12-01.md',
+                  merged_cases=merged_cases['cases'], merged_compiled_SHA256=merged_user['source_workbook_sha'],
+                  merged_saved_demo_sha256=merged_user['saved_workbook_sha256'],
+                  merged_normal_entry_s=merged_user['native_button_seconds'], merged_demo=(demo / public_test.name).relative_to(ROOT).as_posix(),
+                  references={p.relative_to(ROOT).as_posix():TestDigest(p) for p in [*sources.values(),archive,archive_check,merged_archive,merged_check]},
                   closures=closures)
     stamp = datetime.now(timezone.utc).isoformat()
     for name in ('Coupled6DCurrentCheckpoint_2026-11-28.json', 'Coupled6DQuadrature_2026-11-28.json', 'Coupled6DResumeState_2026-11-24.json'):
@@ -100,8 +121,8 @@ def TestRecord():
         state.update(checkpoint_utc=stamp, NMTQ_cold_first_peak_Dec01=record, active_jobs=active,
                      goal_status='active', host_goal_status_last_observed='active', whole_goal_completed=False,
                      current_goal_turn_classification='progress', previous_goal_turn_classification='progress',
-                     current_goal_turn_evidence='One VBA candidate restored all three Qx/Qy/All6 peaks. Strict field verification includes 59535 material location/step pairs on a dense concrete boundary. Native Excel and real CAD produced verified 3D solids from the saved test book. The 100-force-point comparison remains unresolved.',
-                     next_actions=['Complete verification of the merged 1943 and 1944 controls in one user-facing workbook. Preserve identical history, physical limits, user-specified accuracy, stop reason and measured wall time.',
+                     current_goal_turn_evidence='One saved VBA build passed Qx/Qy/All6 first-peak and full NMT. Its normal Excel entry, saved fields and three native DWGs were independently inspected. Combined full material capacity and the All6 100-point first peak remain open.',
+                     next_actions=['Repeat previously confirmed single directions and NM using the original input data and report both solver and elapsed time.',
                                    'Transfer the tested working components, finite-number errors and result comments with their dependencies to a verified copy of the current public workbook, keeping all user data and Excel/CAD routes. Run native regression before publishing production changes.',
                                    'Continue full material completion, ASD then CDP, arbitrary section/reinforcement, LoadPath and experiments. Verify remaining regressions and accepted source/build/workbook/dump.'],
                      production_kernel_live=dict(phase='QX_QY_AND_ALL6_PEAKS_CONFIRMED_IN_ONE_CANDIDATE',

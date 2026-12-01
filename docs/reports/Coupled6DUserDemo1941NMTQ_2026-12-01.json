@@ -161,5 +161,21 @@
       "max_height_error_mm": 2.842170943040401e-14,
       "max_abs_physical_w_mm": 0.11565852687843413
     }
-  ]
+  ],
+  "initial_1941_CAD_attempt_ownership": {
+    "before_CAD_console": "2026-12-01T10:36:49+03:00",
+    "failed_before_new_document": "2026-12-01T10:37:09+03:00",
+    "failed_excel_pid": 65904,
+    "candidate_CAD_pid": 46228,
+    "candidate_CAD_start_utc_ticks": "639317074152964719",
+    "candidate_start": "2026-12-01T10:36:55.296471+03:00",
+    "command_line": "\"C:\\Program Files\\Autodesk\\AutoCAD 2023\\acad.exe\" /Automation -Embedding",
+    "parent": "svchost.exe PID 1112; system process creation 2026-11-30T10:08:38.926156+03:00",
+    "failed_attempt_prior_pid_list": "Kept in PowerShell memory only. Neither initial list nor HWND/owner PID was persisted before the refusal.",
+    "subsequent_protected_CAD_PIDs": [
+      16308,
+      46228
+    ],
+    "conclusion": "The time and automation command line are consistent with a COM launch. Unique ownership and absence of user work were not established. No connection to its documents, commands, or termination."
+  }
 }
