@@ -1,0 +1,15 @@
+{
+  "relative_capacity_tolerance": 0.02,
+  "cases": {
+    "N":       {"loads":[-1000000,0,0,0,0,0], "path":1, "order":5, "baseline":5.023911015704495, "material":2, "peak":true},
+    "NM":      {"loads":[-500000,-50000000,15000000,0,0,0], "path":7, "order":5, "baseline":5.412678344902302, "material":2, "peak":false},
+    "NMT":     {"loads":[-500000,-50000000,15000000,5000000,0,0], "path":7, "order":5, "baseline":5.37050259840467, "material":2, "peak":false},
+    "MyPlus":  {"loads":[0,0,100000000,0,0,0], "path":3, "order":15, "baseline":null, "material":2},
+    "MyMinus": {"loads":[0,0,-100000000,0,0,0], "path":3, "order":15, "baseline":null, "material":2},
+    "NQx":     {"loads":[-1000000,0,0,0,50000,0], "path":7, "order":10, "baseline":4.949964526189494, "material":2, "peak":true},
+    "NQy":     {"loads":[-1000000,0,0,0,0,-50000], "path":7, "order":10, "baseline":4.979674793430261, "material":2, "peak":true},
+    "All6":    {"loads":[-500000,-50000000,15000000,5000000,100000,-80000], "path":7, "order":15, "baseline":null, "material":2},
+    "All6Q50": {"loads":[-500000,-50000000,15000000,5000000,50000,-40000], "path":7, "order":15, "baseline":5.25139, "material":2, "peak":false},
+    "All6Hoop":{"loads":[-500000,-50000000,15000000,5000000,100000,-80000], "path":7, "order":15, "spacing_mm":150, "baseline":3.51258, "material":1, "peak":true}
+  }
+}

@@ -541,7 +541,7 @@ def prepare_cold_interruption(lab,metric,case_name='H29',count=29,proof='ColdFro
     (path/'ShortProbe.flag').touch()
 
 
-def run(lab,role):
+def run(lab,role,*,test_macro=None):
     assert common['has_reserve'](common['memory']())
     controls={'NMTFull','NMTQFirstPeak','TPositive','NM'}
     baseline=role.removesuffix('Configured')
@@ -577,6 +577,8 @@ def run(lab,role):
         if role=='MaterialTangent':
             macro='modTestCoupledASDTangent.RunTestCoupledASDTangent'
             watchdog=165
+        if test_macro:
+            macro=test_macro
         command=['powershell.exe','-NoProfile','-ExecutionPolicy','Bypass','-File',str(lab/'tools/build_workbook/Run-Audit03Watchdog.ps1'),
                  '-SourceWorkbook',str(lab/book),'-ReportPath',role+'/Native/Probe.txt','-Macro',
                  macro,'-MacroArgument1',str(lab/role),'-TimeoutSeconds',str(watchdog)]

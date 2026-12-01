@@ -60,7 +60,8 @@ def TestRecord(pause_at_checkpoint=False):
         ('strong_mid','HoopMaterialD8S37.5Q0.5'),('heavy_full','HoopMaterialD12S50'),
         ('recovered_full','HoopRecoveryD8S37.5'),('recovery_controls','HoopRecoveryControl'),
         ('paced_recovery','RecoveryPacingD8S37.5'),('product_recovery','PrincipalProductD8S37.5'),
-        ('pacing_control','RecoveryPacingControl'))}
+        ('pacing_control','RecoveryPacingControl'),('endpoint_parity','ConcreteEndpointParity'),
+        ('direction_suite','ConcreteRegression'))}
     proof = {key: TestData(path) for key, path in sources.items()}
     archive = EVIDENCE / 'Files.json'
     archive_check = EVIDENCE / 'Verification.json'
@@ -347,6 +348,19 @@ def TestRecord(pause_at_checkpoint=False):
     assert product['source_sha256']==TestDigest(sources['product_recovery'])
     assert all(v['max_error_MPa']<1.e-8 and v['components']>0 for v in experiment['material_checks'].values())
     steel_comparison['latest_full_shear_test']={k:product[k] for k in ('states','max_lambda','has_ultimate','status','seconds')}
+    parity=proof['endpoint_parity']
+    assert TestDigest(sources['endpoint_parity'].with_suffix('.zip'))==parity['archive_sha256']
+    assert not parity['cold_search'] and parity['load_difference_fraction']<.001
+    witness=parity['native_checks']['MaterialRoot2ModalStep2Witness']
+    assert witness['field_parity'] and max(witness['normalized_errors_MPa'])<1.e-6
+    suite=proof['direction_suite']
+    assert TestDigest(sources['direction_suite'].with_suffix('.zip'))==suite['archive_sha256']
+    for ref,expected in suite['reports'].items():
+        assert TestDigest(REPORTS/ref)==expected
+    assert suite['cases']['N']['peak']>5 and not suite['cases']['N']['failures']
+    steel_comparison['full_shear_independent_concrete_endpoint']=dict(lambda_value=witness['native_lambda'],
+        material_use=witness['native_material_use'],cold_search=False,step_difference_fraction=parity['load_difference_fraction'])
+    steel_comparison['concrete_regression']={k:dict(factor=v['lambda'],passed=not v['failures']) for k,v in suite['cases'].items()}
     steel_comparison.update(cold_full_ordinary_workbook=proof['material_demo']['button_seconds'],
                             concrete_governed=normal,concrete_limit_independent=concrete,
                             stronger_hoop_original_load_unconfirmed=proof['recovered_full']['capacity'],
@@ -494,9 +508,9 @@ def TestRecord(pause_at_checkpoint=False):
         state.update(checkpoint_utc=stamp, NMTQ_cold_first_peak_Dec01=record, active_jobs=active,
                      goal_status='paused' if pause_at_checkpoint else 'active', host_goal_status_last_observed='active', whole_goal_completed=False,
                      current_goal_turn_classification='progress', previous_goal_turn_classification='progress',
-                     current_goal_turn_evidence=f"Tested full-shear continuation paced by the governing material and an equivalent spectral tangent assembly. The last cold test accepted {product['states']} states and reached lambda {product['max_lambda']:.6f}. Its material-limit flag was {product['has_ultimate']}. The native material suite passed 274 checks; independent reduced equilibrium and all source/test hashes are archived.",
+                     current_goal_turn_evidence=f"Checked the full-shear concrete endpoint in Excel from two accepted histories. Independent material-controlled continuation reached lambda {witness['native_lambda']:.6f}. The portable full-search regression checked {len(suite['cases'])} load cases. Cold axial compression now has a confirmed peak followed by the concrete strain limit. Unresolved directions remain failing regressions.",
                      next_actions=([] if rebuilt else ['Verify a native fresh build and its working VBA, settings and layout.']) +
-                                  ['Resume from the full-shear cold tests and independent endpoint attempts in Coupled6DRecoveryPacingControl_2026-12-01.json. Check the equilibrium path and terminal material before promoting any change. Preserve the confirmed hoop and concrete limits, validate other sections and complete the source/build/dump transfer.',
+                                  ['Resolve the remaining red cases from Coupled6DConcreteRegression_2026-12-01.json, including later peaks in My and compression with shear. Use the independent high-shear endpoint as a cross-check for cold VBA. Keep six-force equilibrium, material checks and accepted-history evidence. Do not promote until regressions pass.',
                                    'Continue full material completion, ASD then CDP, arbitrary section/reinforcement, LoadPath and experiments. Verify remaining regressions and accepted source/build/workbook/dump.'],
                      production_kernel_live=dict(phase='VERIFIED_WORKING_SOURCE_BOOK_AND_DUMP' if official else 'QX_QY_AND_ALL6_PEAKS_CONFIRMED_IN_ONE_CANDIDATE',
                                                  current_verified_cases_terminal=True, all_workers_terminal=False,

@@ -4300,6 +4300,48 @@
               -42952.137138224076
             ]
           },
+          "concrete_regression": {
+            "All6": {
+              "factor": 0.0,
+              "passed": false
+            },
+            "All6Hoop": {
+              "factor": 3.512579852208228,
+              "passed": true
+            },
+            "All6Q50": {
+              "factor": 5.251385623976481,
+              "passed": true
+            },
+            "MyMinus": {
+              "factor": 0.0,
+              "passed": false
+            },
+            "MyPlus": {
+              "factor": 0.0,
+              "passed": false
+            },
+            "N": {
+              "factor": 5.023911015704495,
+              "passed": true
+            },
+            "NM": {
+              "factor": 5.412678344902302,
+              "passed": true
+            },
+            "NMT": {
+              "factor": 5.37050259840467,
+              "passed": true
+            },
+            "NQx": {
+              "factor": 4.949964526189494,
+              "passed": true
+            },
+            "NQy": {
+              "factor": 4.979674793430261,
+              "passed": true
+            }
+          },
           "configured_controls_extended_half": {
             "NMTFull": {
               "baseline_lambda": 5.199923554681378,
@@ -4450,6 +4492,12 @@
               "steel_use": 0.2263416377638109,
               "stop_code": 1
             }
+          },
+          "full_shear_independent_concrete_endpoint": {
+            "cold_search": false,
+            "lambda_value": 4.50653964097129,
+            "material_use": 0.9999999999999981,
+            "step_difference_fraction": 0.00015326299221030126
           },
           "independent_material_after_46": {
             "lambda_interval": 0.00024151836903441026,
@@ -4942,7 +4990,9 @@
       "docs/reports/Coupled6DColdSparseSpectralTangent_2026-12-01.json": "DDE00F91861538B90C13712307EFB9D6E179FEA7AF5A9834F1215AC30045DA23",
       "docs/reports/Coupled6DColdSteelInterpolation_2026-12-01.json": "B36E2D1D45431D70EC94934CEAB40103398E8733358289B1EF6CB1AB3D075935",
       "docs/reports/Coupled6DCompleteNativeTail52_2026-12-01.json": "83BBD57DBCAC6A87ABC2C7A1985A78CFF2FD0C151FFD78C757372298B73592FA",
+      "docs/reports/Coupled6DConcreteEndpointParity_2026-12-01.json": "9C3FFD3717816691AC1FDB66BF60DC582192B58006EBC544A250AE2B02089A68",
       "docs/reports/Coupled6DConcreteFirstCAD_2026-12-01.json": "9F94FBB8A1F2C842E5BF8A1FBB4C60CAE4635FA3E0C1D242B871B8633DED37EF",
+      "docs/reports/Coupled6DConcreteRegression_2026-12-01.json": "7D35B30E2311F678A729E0713DB6BF814A1015F99310AD171F3C8104476A0BD1",
       "docs/reports/Coupled6DDenseASDMeasures26_2026-12-01.json": "DEB294D8627C91FF4C2663BAD6D01F7C54965B9E647C9C0EF649D14D69CE9346",
       "docs/reports/Coupled6DFixedHistoryLocalGuide_2026-12-01.json": "9279484E1B10C0F60BCFF9B1A70320D22C804A4250BE6BD50DACFCD1B5447492",
       "docs/reports/Coupled6DFullBranchDenseRestart_2026-12-01.json": "19BFBEB9540EC9222565B8D9532B626285741657504B8180497469D8A9D17E24",
@@ -41828,7 +41878,7 @@
     "root": "D:/CodexScratch/RC_Section_NDM_TQ/Probe1763ASDCapacityDiagnosticsTimeout_20261130",
     "terminal": true
   },
-  "checkpoint_utc": "2026-12-01T14:51:23.352188+00:00",
+  "checkpoint_utc": "2026-12-01T15:57:05.631245+00:00",
   "clean_ASD_promotion_plan": {
     "classes": [
       "CCoupledSectionAnalysis",
@@ -48867,7 +48917,7 @@
     "whole_goal_completed": false
   },
   "current_goal_turn_classification": "progress",
-  "current_goal_turn_evidence": "Tested full-shear continuation paced by the governing material and an equivalent spectral tangent assembly. The last cold test accepted 60 states and reached lambda 4.311357. Its material-limit flag was False. The native material suite passed 274 checks; independent reduced equilibrium and all source/test hashes are archived.",
+  "current_goal_turn_evidence": "Checked the full-shear concrete endpoint in Excel from two accepted histories. Independent material-controlled continuation reached lambda 4.506540. The portable full-search regression checked 10 load cases. Cold axial compression now has a confirmed peak followed by the concrete strain limit. Unresolved directions remain failing regressions.",
   "current_load_stage": "1162 separated event/force criteria negative:77 states bitexact1161,independently verified.1163 gradient/linear-system diagnostic: same77 fields, no diagnostic tag,so inspect line-search radius/lambda admissibility.1164 running: nine selection tests passed;retain stronger first lower bound with its exact fields and trace;more event damping diagnostics.",
   "current_reduced_integration": {
     "no_live_workers": true,
@@ -74150,7 +74200,7 @@
     "independent raw replay and detailed reporting for side-governing limit;core aggregate and native localization implemented"
   ],
   "goal_pause_tool_pending": false,
-  "goal_status": "paused",
+  "goal_status": "active",
   "goal_tool_pause_after_git_checkpoint_requested": false,
   "guide_half_confirmation756": {
     "accepted_coordinate": 0.00011677014367737244,
@@ -123150,7 +123200,7 @@
   },
   "next_action": "Mx/My initial comparison15e4059 followed by exact frozen/cold budget study:1194 direct61 trust with FD strain1e-8 and local60 budget finds admissible forward root from raw captured field, no externalsolutionseed,24.289s; all nativegates+advance+steel/C limits verified. BUT cold1195 Case02(capacitybudget30)82states286.961s NumFail, correctedCase12(capacityinput60)80states378.414s NumFail; same maxlambda1.0862371835083255, last epsilon0.00632626 for60 vs.00650011 for30. First test had raised analysis.Initialize NDS limit only; separate CapacitySettings.bin fourth entry audited30->60 forCase12. N/My cold controls nativeverified; Myhistorybyteexact1186, Nphysicalbracketsoverlap. No new numerical variant promoted; acceptedprivate1186, publicbook/source/dump unchanged. Original mappedtrust60stillstalls and analyticbranch1196didnotimprove, donotrepeatblindly. Next inspect numerical precision of the true tangent at spectraltransition and first Newton corrections. Native centralJ atstrain1e-9 differs scaledFrobenius2.77e-5 and up6.12%inacolumn; with condition1.58e10 recordedNewtondirection has nativeJlinear defect8.29e-6 vsown7.4e-11. Need localize strain/stress tensor reconstruction and branch selection, not further increasebudgets. Existing modCoupledConcreteTensor has trig roots plusStablePrincipal Jacobi fallback nearrepeatedroots; inspect actual private component before new precisionexperiment; do not assume missingJacobi or derivative uniqueness on nonsmoothpoint. Native13state committed-vs-newzero changes occurbefore/afteryield inbothaxes, no evidence ofVBA-onlytransferbug; do notsubstitutecommittedstress orrestorezero-stepconstitutivebypass. Preservematerialsforcause; workingsteelcontractConfig/oraux<=1% byeachgrade/sign stillpending; horizontalplateaustudydeferred. Full pureVBA sixforce originalscope,reverseMx/T,Q/NMTQ/CDP,source-build-book-dump sync,physical/normative/experimental/mesh/performance/nativeExcelacceptance remains active.",
   "next_actions": [
-    "Resume from the full-shear cold tests and independent endpoint attempts in Coupled6DRecoveryPacingControl_2026-12-01.json. Check the equilibrium path and terminal material before promoting any change. Preserve the confirmed hoop and concrete limits, validate other sections and complete the source/build/dump transfer.",
+    "Resolve the remaining red cases from Coupled6DConcreteRegression_2026-12-01.json, including later peaks in My and compression with shear. Use the independent high-shear endpoint as a cross-check for cold VBA. Keep six-force equilibrium, material checks and accepted-history evidence. Do not promote until regressions pass.",
     "Continue full material completion, ASD then CDP, arbitrary section/reinforcement, LoadPath and experiments. Verify remaining regressions and accepted source/build/workbook/dump."
   ],
   "next_solver_integration": {

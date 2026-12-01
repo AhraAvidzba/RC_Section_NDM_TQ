@@ -43,7 +43,8 @@ def build_controller(workspace, parent, source, class_name=component):
     for rel in (book, Path('workbook/output/RC_Section_NDM.xlsm'), Path('Guard-IsolatedOffice.ps1')):
         shutil.copyfile(parent/rel, workspace/rel)
     shutil.copytree(parent/'tools', workspace/'tools')
-    target = workspace/'src'/(class_name + '.cls')
+    target = (workspace/'tests'/(class_name + '.bas') if class_name.startswith('modTest')
+              else workspace/'src'/(class_name + '.cls'))
     target.write_text(source, encoding='utf-8-sig', newline='\r\n')
     script = (parent/'Compile.ps1').read_text('utf-8-sig')
     import re

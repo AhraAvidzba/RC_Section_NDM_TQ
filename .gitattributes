@@ -78,3 +78,10 @@ docs/reports/evidence/Coupled6DASDPhysicalDirections_2026-11-27/** -text whitesp
 /docs/reports/evidence/Coupled6DQuadrature_2026-11-28/PublicIntegration1947/Reproduce.py -text whitespace=-blank-at-eof,cr-at-eol
 # В отчёте о разбиении шага сохранена контрольная сумма исполненного исходника.
 /tools/diagnostics/Test-CoupledH28StepResolution.py -text whitespace=-blank-at-eof,cr-at-eol
+# Численные протоколы и входы регрессии сверяются по исходным байтам.
+/docs/reports/Coupled6DConcrete*_2026-12-01.json -text whitespace=cr-at-eol
+/docs/reports/Coupled6DRecoveredPeaksMy*_2026-12-01.json -text whitespace=cr-at-eol
+/tests/modTestConcreteCapacityPaths.bas text eol=lf
+/tests/CConcreteCapacityHistoryTest.cls text eol=lf
+/tests/fixtures/ConcreteCapacityPaths.json text eol=lf
+/tools/diagnostics/Run-CoupledCapacityRegression.py text eol=lf

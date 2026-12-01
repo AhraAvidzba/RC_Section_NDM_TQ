@@ -1,0 +1,448 @@
+{
+  "cold_search": false,
+  "history": "Coupled6DRecoveryPacingD8S37.5_2026-12-01.json",
+  "numerical": {
+    "H57/MaterialRoot1Modal": {
+      "completed": true,
+      "accepted": 1,
+      "trials": 5,
+      "wall_s": 5.5,
+      "last": {
+        "method": "modal-hybr",
+        "status": 1,
+        "goal": 1.0,
+        "lambda_value": 4.505849061061744,
+        "native_Xc": 0.003499999999986977,
+        "concrete_use": 0.9999999999962791,
+        "hoop_use": 0.16574532813842668,
+        "longitudinal_use": 0.16847951256977617,
+        "normalized_errors_MPa": [
+          4.353756938302311e-13,
+          3.2526065174565133e-15,
+          1.0554989178975429e-13
+        ],
+        "control_MPa": -1.3010426069826053e-14,
+        "distance": 0.00029605838001039775,
+        "incoming_distance": 0.0002429523978816945,
+        "advance": 0.00019834813202936608,
+        "local": true,
+        "accepted": true,
+        "forces_N_Nmm": [
+          -2252924.530530856,
+          -225292453.05308533,
+          67587735.91592586,
+          22529245.305308625,
+          450584.9061061735,
+          -360467.9248849385
+        ],
+        "station": 1,
+        "point": 270,
+        "mode": 1,
+        "signed_spacing": 0.125,
+        "singular_value": 5.4410578358686256e-05,
+        "largest_singular_value": 19121.06525218903
+      }
+    },
+    "H57/MaterialRoot2Modal": {
+      "completed": true,
+      "accepted": 2,
+      "trials": 5,
+      "wall_s": 4.266000000000076,
+      "last": {
+        "method": "hybr",
+        "status": 1,
+        "goal": 1.0,
+        "lambda_value": 4.50653964097129,
+        "native_Xc": 0.003499999999986906,
+        "concrete_use": 0.9999999999962588,
+        "hoop_use": 0.16574097145868014,
+        "longitudinal_use": 0.16849498878456182,
+        "normalized_errors_MPa": [
+          2.771484430841298e-12,
+          6.5052130349130266e-15,
+          3.6011139551798523e-13
+        ],
+        "control_MPa": -2.6020852139652106e-14,
+        "distance": 8.121312649415557e-05,
+        "incoming_distance": 0.00024317782323481416,
+        "advance": 5.593782712469059e-05,
+        "local": true,
+        "accepted": true,
+        "forces_N_Nmm": [
+          -2253269.820485699,
+          -225326982.0485703,
+          67598094.61457093,
+          22532698.204856962,
+          450653.96409713954,
+          -360523.17127771163
+        ],
+        "station": 1,
+        "point": 270
+      }
+    },
+    "H57/MaterialRoot2ModalTarget0.999": {
+      "completed": false,
+      "accepted": 0,
+      "trials": 15,
+      "wall_s": 14.469000000000051,
+      "last": null
+    },
+    "H57/MaterialRoot2ModalTarget0.999Guided": {
+      "completed": true,
+      "accepted": 2,
+      "trials": 7,
+      "wall_s": 5.2029999999999745,
+      "last": {
+        "method": "coarse-increment",
+        "status": 1,
+        "goal": 0.999,
+        "lambda_value": 4.504762262370417,
+        "native_Xc": 0.0034964999999868886,
+        "concrete_use": 0.9989999999962539,
+        "hoop_use": 0.1656213810842866,
+        "longitudinal_use": 0.16835413992946405,
+        "normalized_errors_MPa": [
+          1.4416679655626652e-13,
+          4.87890977618477e-15,
+          1.862645149230958e-14
+        ],
+        "control_MPa": -1.3010426069826053e-14,
+        "distance": 7.823125533976306e-05,
+        "incoming_distance": 0.0002435406810176717,
+        "advance": 5.295046376667508e-05,
+        "local": true,
+        "accepted": true,
+        "forces_N_Nmm": [
+          -2252381.1311852057,
+          -225238113.11852074,
+          67571433.93555616,
+          22523811.311851993,
+          450476.2262370409,
+          -360380.9809896328
+        ],
+        "station": 1,
+        "point": 270
+      }
+    },
+    "H57/MaterialRoot4Modal": {
+      "completed": false,
+      "accepted": 0,
+      "trials": 15,
+      "wall_s": 15.655999999999949,
+      "last": null
+    },
+    "H57/MaterialRoot4ModalGuided": {
+      "completed": false,
+      "accepted": 2,
+      "trials": 20,
+      "wall_s": 22.2349999999999,
+      "last": {
+        "method": "coarse-field",
+        "status": 1,
+        "goal": 0.9665313219736791,
+        "lambda_value": 4.415304216692206,
+        "native_Xc": 0.003382859626893926,
+        "concrete_use": 0.966531321969693,
+        "hoop_use": 0.16494710646136992,
+        "longitudinal_use": 0.16358131154343014,
+        "normalized_errors_MPa": [
+          5.870859354217828e-13,
+          3.4558944247975454e-15,
+          9.274420638879145e-14
+        ],
+        "control_MPa": 1.3010426069826053e-14,
+        "distance": 0.00016816475517800818,
+        "incoming_distance": 0.00011105262336900048,
+        "advance": 0.00011219814178491104,
+        "local": true,
+        "accepted": true,
+        "forces_N_Nmm": [
+          -2207652.1083460944,
+          -220765210.83460957,
+          66229563.25038194,
+          22076521.08346162,
+          441530.42166922806,
+          -353224.33733536256
+        ],
+        "station": 1,
+        "point": 270
+      }
+    },
+    "H57/MaterialRoot8Modal": {
+      "completed": false,
+      "accepted": 4,
+      "trials": 29,
+      "wall_s": 33.093999999999824,
+      "last": {
+        "method": "hybr",
+        "status": 1,
+        "goal": 0.9665313219736791,
+        "lambda_value": 4.415948323490575,
+        "native_Xc": 0.0033828596268938036,
+        "concrete_use": 0.9665313219696582,
+        "hoop_use": 0.16633799725200138,
+        "longitudinal_use": 0.16393772433195872,
+        "normalized_errors_MPa": [
+          4.3141792221979003e-13,
+          5.692061405548898e-15,
+          1.5522042910257985e-14
+        ],
+        "control_MPa": -3.903127820947816e-14,
+        "distance": 1.9072981008662382e-05,
+        "incoming_distance": 3.9392907210261705e-05,
+        "advance": 1.51646870221736e-05,
+        "local": true,
+        "accepted": true,
+        "forces_N_Nmm": [
+          -2207974.161745285,
+          -220797416.17452902,
+          66239224.85235856,
+          22079741.617452778,
+          441594.83234905655,
+          -353275.86587924574
+        ],
+        "station": 1,
+        "point": 270
+      }
+    },
+    "H57/MaterialRoot8ModalGuided": {
+      "completed": false,
+      "accepted": 4,
+      "trials": 26,
+      "wall_s": 28.546999999999798,
+      "last": {
+        "method": "coarse-increment",
+        "status": 1,
+        "goal": 0.9665313219736791,
+        "lambda_value": 4.41601624115316,
+        "native_Xc": 0.0033828596268938088,
+        "concrete_use": 0.9665313219696596,
+        "hoop_use": 0.16623495609766506,
+        "longitudinal_use": 0.1639329426431119,
+        "normalized_errors_MPa": [
+          1.5587531265737198e-13,
+          6.5052130349130266e-15,
+          2.7939677238464372e-14
+        ],
+        "control_MPa": 3.903127820947816e-14,
+        "distance": 1.8356834826076637e-05,
+        "incoming_distance": 3.9392907210426585e-05,
+        "advance": 1.3927792133555726e-05,
+        "local": true,
+        "accepted": true,
+        "forces_N_Nmm": [
+          -2208008.120576584,
+          -220800812.05765876,
+          66240243.61729741,
+          22080081.20576589,
+          441601.624115317,
+          -353281.2992922531
+        ],
+        "station": 1,
+        "point": 270
+      }
+    },
+    "H60/MaterialRoot1Modal": {
+      "completed": false,
+      "accepted": 0,
+      "trials": 15,
+      "wall_s": 14.25,
+      "last": null
+    },
+    "H60/MaterialRoot2Modal": {
+      "completed": false,
+      "accepted": 0,
+      "trials": 15,
+      "wall_s": 13.047000000000025,
+      "last": null
+    },
+    "H60/MaterialRoot2ModalGuided": {
+      "completed": false,
+      "accepted": 1,
+      "trials": 18,
+      "wall_s": 20.25,
+      "last": {
+        "method": "coarse-increment",
+        "status": 1,
+        "goal": 0.967124755894851,
+        "lambda_value": 4.4106419534856975,
+        "native_Xc": 0.0033849366456220253,
+        "concrete_use": 0.9671247558920072,
+        "hoop_use": 0.16540930167955217,
+        "longitudinal_use": 0.16349074746999875,
+        "normalized_errors_MPa": [
+          1.0427353425157548e-12,
+          5.692061405548898e-15,
+          4.035731156667076e-14
+        ],
+        "control_MPa": -1.3010426069826053e-14,
+        "distance": 0.00023773923737797502,
+        "incoming_distance": 0.00015166901123148878,
+        "advance": 0.0001345522625087419,
+        "local": true,
+        "accepted": true,
+        "forces_N_Nmm": [
+          -2205320.9767428427,
+          -220532097.67428416,
+          66159629.30228529,
+          22053209.76742856,
+          441064.19534856814,
+          -352851.3562788519
+        ],
+        "station": 1,
+        "point": 270
+      }
+    }
+  },
+  "native_checks": {
+    "MaterialRoot1ModalStep1Secant": {
+      "role": "MaterialRoot1ModalStep1Secant",
+      "external_seed": false,
+      "known_projection_target": true,
+      "start_count": 57,
+      "native_solved": false,
+      "native_valid": false,
+      "external_lambda": 4.505849061061744,
+      "external_use": 0.9999999999962791,
+      "external_hoop_use": 0.16574532813842668,
+      "external_longitudinal_use": 0.16847951256977617,
+      "external_Xc": 0.003499999999986977,
+      "solver_seconds": 10.6015625,
+      "iterations": 30
+    },
+    "MaterialRoot1ModalStep1Witness": {
+      "role": "MaterialRoot1ModalStep1Witness",
+      "external_seed": true,
+      "known_projection_target": true,
+      "start_count": 57,
+      "native_solved": true,
+      "native_valid": true,
+      "external_lambda": 4.505849061061744,
+      "external_use": 0.9999999999962791,
+      "external_hoop_use": 0.16574532813842668,
+      "external_longitudinal_use": 0.16847951256977617,
+      "external_Xc": 0.003499999999986977,
+      "solver_seconds": 0.2578125,
+      "iterations": 0,
+      "native_lambda": 4.505849061061744,
+      "native_material_use": 0.9999999999999983,
+      "native_steel_use": 0.16847951256977614,
+      "concrete_point": 270,
+      "kind": 2,
+      "station": 1,
+      "normalized_errors_MPa": [
+        5.153719343647944e-10,
+        1.621970486679704e-14,
+        2.79684706280629e-10,
+        8.863290581466917e-15
+      ],
+      "forces_N_Nmm": [
+        -2252924.5305186734,
+        -225292453.05301183,
+        67587735.91571835,
+        22529245.308464702,
+        450584.90609606483,
+        -360467.9249268922
+      ],
+      "control_distance": 0.00029605838001039807,
+      "incoming_advance": 0.0001983481320293663,
+      "max_field_difference": 0.0,
+      "field_parity": true
+    },
+    "MaterialRoot2ModalStep1Witness": {
+      "role": "MaterialRoot2ModalStep1Witness",
+      "external_seed": true,
+      "known_projection_target": true,
+      "start_count": 57,
+      "native_solved": true,
+      "native_valid": true,
+      "external_lambda": 4.413382351415856,
+      "external_use": 0.9665313219695999,
+      "external_hoop_use": 0.163992788377552,
+      "external_longitudinal_use": 0.16303348188355635,
+      "external_Xc": 0.0033828596268935997,
+      "solver_seconds": 0.203125,
+      "iterations": 0,
+      "native_lambda": 4.413382351415856,
+      "native_material_use": 0.9665313219736775,
+      "native_steel_use": 0.16399278837755188,
+      "concrete_point": 270,
+      "kind": 2,
+      "station": 1,
+      "normalized_errors_MPa": [
+        4.539319252744074e-09,
+        1.6160644171060753e-14,
+        2.7138972654938714e-10,
+        1.3174605271483655e-14
+      ],
+      "forces_N_Nmm": [
+        -2206691.1756937345,
+        -220669117.57111982,
+        66200735.27112239,
+        22066911.76126181,
+        441338.2351318217,
+        -353070.58815397695
+      ],
+      "control_distance": 0.00024317782323481421,
+      "incoming_advance": 0.00014848400219320105,
+      "max_field_difference": 0.0,
+      "field_parity": true
+    },
+    "MaterialRoot2ModalStep2Secant": {
+      "role": "MaterialRoot2ModalStep2Secant",
+      "external_seed": false,
+      "known_projection_target": true,
+      "start_count": 58,
+      "native_solved": false,
+      "native_valid": false,
+      "external_lambda": 4.50653964097129,
+      "external_use": 0.9999999999962588,
+      "external_hoop_use": 0.16574097145868014,
+      "external_longitudinal_use": 0.16849498878456182,
+      "external_Xc": 0.003499999999986906,
+      "solver_seconds": 7.7109375,
+      "iterations": 30
+    },
+    "MaterialRoot2ModalStep2Witness": {
+      "role": "MaterialRoot2ModalStep2Witness",
+      "external_seed": true,
+      "known_projection_target": true,
+      "start_count": 58,
+      "native_solved": true,
+      "native_valid": true,
+      "external_lambda": 4.50653964097129,
+      "external_use": 0.9999999999962588,
+      "external_hoop_use": 0.16574097145868014,
+      "external_longitudinal_use": 0.16849498878456182,
+      "external_Xc": 0.003499999999986906,
+      "solver_seconds": 0.2109375,
+      "iterations": 0,
+      "native_lambda": 4.50653964097129,
+      "native_material_use": 0.9999999999999981,
+      "native_steel_use": 0.16849498878456184,
+      "concrete_point": 270,
+      "kind": 2,
+      "station": 1,
+      "normalized_errors_MPa": [
+        4.3086118700630394e-10,
+        1.6457486205681532e-14,
+        2.6593256431321317e-10,
+        1.634393060817179e-14
+      ],
+      "forces_N_Nmm": [
+        -2253269.8204747825,
+        -225326982.0487472,
+        67598094.61432925,
+        22532698.207756497,
+        450653.9640881438,
+        -360523.17131759314
+      ],
+      "control_distance": 8.121312649415563e-05,
+      "incoming_advance": 5.593782712469061e-05,
+      "max_field_difference": 0.0,
+      "field_parity": true
+    }
+  },
+  "load_difference_fraction": 0.00015326299221030126,
+  "archive_sha256": "DF2ACE2F3954FE95DB4B943FAFE2E03A6E631F2612437AD697E2E041D23EDDE1"
+}

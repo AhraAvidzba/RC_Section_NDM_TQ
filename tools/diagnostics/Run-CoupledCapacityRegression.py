@@ -1,0 +1,147 @@
+"""Холодный регрессионный набор для указанной книги Excel. Код возврата 1 означает хотя бы один неуспех."""
+import argparse
+from datetime import datetime
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import shutil
+import struct
+import subprocess
+from uuid import uuid4
+
+
+ROOT = Path(__file__).resolve().parents[2]
+CATALOG = ROOT/'tests/fixtures/ConcreteCapacityPaths.json'
+MODULES = ('CConcreteCapacityHistoryTest.cls','modTestConcreteCapacityPaths.bas')
+
+
+def digest(path):
+    with path.open('rb') as stream:
+        return hashlib.file_digest(stream,'sha256').hexdigest()
+
+
+def run_ps(script,args,cwd,log):
+    env=dict(os.environ,TEMP=str(cwd/'Temp'),TMP=str(cwd/'Temp'),
+             PSModulePath=str(Path(os.environ['SystemRoot'])/'System32/WindowsPowerShell/v1.0/Modules'))
+    with log.open('wb') as stream:
+        result=subprocess.run(['powershell.exe','-NoProfile','-ExecutionPolicy','Bypass','-File',str(script),*map(str,args)],
+                              cwd=cwd,env=env,stdout=stream,stderr=subprocess.STDOUT,creationflags=subprocess.CREATE_NO_WINDOW)
+    if result.returncode:
+        raise RuntimeError(f'Код {result.returncode} при выполнении {script.name}. Протокол {log}')
+
+
+def prepare(work,source):
+    for folder in ('Temp','src','tests','docs/regression','workbook/output'):
+        (work/folder).mkdir(parents=True,exist_ok=True)
+    shutil.copytree(ROOT/'tools/build_workbook',work/'tools/build_workbook',
+                    ignore=shutil.ignore_patterns('__pycache__','*.xlsm'))
+    book=work/'docs/regression/Test.xlsm'
+    shutil.copyfile(source,book)
+    shutil.copyfile(source,work/'workbook/output/RC_Section_NDM.xlsm')
+    for name in MODULES:
+        shutil.copyfile(ROOT/'tests'/name,work/'tests'/name)
+    compile_script=work/'Compile.ps1'
+    compile_script.write_text("""$ErrorActionPreference='Stop'
+& './tools/build_workbook/Update-PrivateWorkbookCode.ps1' -WorkbookPath 'docs/regression/Test.xlsm' -ModuleNames @('CConcreteCapacityHistoryTest','modTestConcreteCapacityPaths')
+""",encoding='utf-8-sig')
+    run_ps(compile_script,[],work,work/'Compile.log')
+    update=json.loads((book.parent/'CodeUpdate.json').read_bytes())
+    if not update['Compiled'] or update['WorkbookSHA256'].lower()!=digest(book):
+        raise RuntimeError('Контрольная копия не прошла проверку компиляции.')
+    return book
+
+
+def evaluate(record,case,tolerance):
+    failures=[]
+    def check(ok,message):
+        if not ok:
+            failures.append(message)
+    check(record['has_ultimate'] and record['lambda']>0 and record['status'] in ('OK','FAIL'),
+          'Запрошенный предел не подтверждён.')
+    if not record['has_ultimate']:
+        return failures
+    expected=case['baseline']
+    if expected is not None:
+        check(abs(record['lambda']/expected-1)<=tolerance,'Предельная нагрузка вышла за эталонный диапазон.')
+    if 'peak' in case:
+        check((record['peak']>0)==case['peak'],'Изменился определяющий механизм несущей способности.')
+    if record['peak']>0:
+        check(abs(record['peak']-record['lambda'])<=1.e-10,'Возвращённая нагрузка отличается от подтверждённого пика.')
+    else:
+        check(record['material_flag'] and record['limit_kind']==case['material'],'Материальный предел не указан в результате.')
+    check(record['terminal_kind']==case['material'] and .99<=record['material_use']<=1.000000001,
+          'В принятой истории не подтверждена требуемая предельная деформация.')
+    check(record['prior_max_use']<=1.000000001,'Принятая история содержит более раннее превышение предела материала.')
+    check(max(record['longitudinal_use'],record['hoop_use'])<1. if case['material']==2 else record['hoop_use']>=.99,
+          'Использование арматуры не соответствует ожидаемому механизму.')
+    area,length=record['area'],record['length']
+    if area<=0 or length<=0:
+        failures.append('Нет НДС с интегральными усилиями для предельной нагрузки.')
+        return failures
+    scales=[area,area*length,area*length,area*length,area,area]
+    target=[n*record['lambda'] for n in case['loads']]
+    check(all(abs(a-b)<=1.e-8*max(1.,abs(a)) for a,b in zip(target,record['target'],strict=True)),
+          'Траектория возвращённой нагрузки не соответствует заданной.')
+    errors=[abs(a-b)/s for a,b,s in zip(record['actual'],target,scales,strict=True)]
+    record['max_resultant_residual_MPa']=max(errors)
+    allowed=.0001+.001*max(abs(v)/s for v,s in zip(target,scales,strict=True))
+    check(max(errors)<=allowed,'Расхождение интегральных усилий превышает силовой допуск.')
+    if expected is None and not failures:
+        failures.append('Физические проверки прошли. Для численной регрессии требуется независимый эталон нагрузки.')
+    return failures
+
+
+def run_case(work,book,key,case,tolerance):
+    folder=work/key
+    folder.mkdir()
+    (folder/'Input.bin').write_bytes(struct.pack('<6dii2d',*case['loads'],case['path'],case['order'],8.,case.get('spacing_mm',37.5)))
+    run_ps(work/'tools/build_workbook/Run-Audit03Watchdog.ps1',[
+        '-SourceWorkbook',book,'-ReportPath',f'{key}/Probe.txt','-Macro','modTestConcreteCapacityPaths.TestRunConcreteCapacityPath',
+        '-MacroArgument1',folder,'-TimeoutSeconds','290'],work,folder/'Runner.log')
+    if not json.loads((folder/'Probe.txt.ProcessClosure.json').read_bytes())['Passed']:
+        raise RuntimeError('Не подтверждено завершение тестового процесса Excel.')
+    values=struct.unpack('<25d',(folder/'Result.bin').read_bytes())
+    if not all(map(math.isfinite,values)):
+        raise ValueError('Неконечное число в результате VBA.')
+    status=(folder/'Status.txt').read_text('utf-16').splitlines()
+    record=dict(zip(('has_ultimate','lambda','peak','limit_kind','material_flag','seconds','area','length'),values[:8]))
+    record.update(status=status[0],comment=status[1],target=values[8:14],actual=values[14:20],
+                  material_use=values[20],longitudinal_use=values[21],hoop_use=values[22],terminal_kind=values[23],
+                  prior_max_use=values[24])
+    record['failures']=evaluate(record,case,tolerance)
+    return record
+
+
+def main():
+    catalog=json.loads(CATALOG.read_bytes())
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--workbook',type=Path,default=ROOT/'workbook/output/RC_Section_NDM.xlsm')
+    parser.add_argument('--scratch',type=Path,default=Path('D:/CodexScratch/RC_Section_NDM_TQ/CapacityRegression'))
+    parser.add_argument('--case',dest='cases',nargs='+',choices=catalog['cases'])
+    args=parser.parse_args()
+    source=args.workbook.resolve(strict=True)
+    args.scratch.mkdir(parents=True,exist_ok=True)
+    work=(args.scratch/(datetime.now().strftime('%Y%m%d-%H%M%S-')+uuid4().hex[:8])).resolve()
+    work.mkdir()
+    results=dict(workbook=str(source),workbook_sha256=digest(source),catalog_sha256=digest(CATALOG),
+                 validation_script_sha256=digest(Path(__file__)),module_sha256={n:digest(ROOT/'tests'/n) for n in MODULES},cases={})
+    book=prepare(work,source)
+    results['instrumented_sha256']=digest(book)
+    for key in dict.fromkeys(args.cases or catalog['cases']):
+        try:
+            record=run_case(work,book,key,catalog['cases'][key],catalog['relative_capacity_tolerance'])
+        except (OSError,ValueError,RuntimeError,struct.error) as error:
+            record={'failures':[str(error)]}
+        results['cases'][key]=record
+        print(key,'FAIL' if record['failures'] else 'PASS',record.get('lambda'),record['failures'],flush=True)
+        (work/'Results.json').write_text(json.dumps(results,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+    if results['workbook_sha256']!=digest(source):
+        raise RuntimeError('Исходная книга изменилась во время проверки.')
+    print(work/'Results.json')
+    return int(any(r['failures'] for r in results['cases'].values()))
+
+
+if __name__=='__main__':
+    raise SystemExit(main())

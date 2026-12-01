@@ -19,15 +19,20 @@ driver=fixture['driver']
 
 
 class MaterialRoot:
-    def __init__(self, case):
+    def __init__(self, case, *, history_file=None, prefix=None):
         native=case/'Cold/Native'
         history=json.loads((case/'NativeEvidence.json').read_bytes())['runs']['Cold']['longest_accepted']
         path=native/history['file']
         assert driver['sha'](path)==history['sha256']
-        self.digest=history['sha256']
+        if history_file is not None:
+            path=native/history_file
+        self.digest=driver['sha'](path)
         packet=driver['packets']['TestReadPacket'](path,b'NDMMAINHIST00003')
         self.count=int(packet[0][2])
         self.states=[np.r_[x,lam[1]] for x,lam in zip(packet[5::2],packet[4::2],strict=True)]
+        if prefix is not None:
+            assert 2<=prefix<=len(self.states)
+            self.states=self.states[:prefix]
         self.base,self.direction=packet[1:3]
         api=driver['helpers']
         ctx=run_path(str(api/'Frozen-TestASDVariablePointContext.py'))['TestVariablePointContext'](
@@ -59,6 +64,7 @@ class MaterialRoot:
         self.metric=weighted.T@weighted
         self.origin=np.zeros(56)
         self.last_q=None
+        self.linear_control=None
         self.calls=0
         self.matrices=0
 
@@ -78,7 +84,12 @@ class MaterialRoot:
         trial=self.dense.evaluate(field)
         values=trial[2][:,1]
         self.point=int(np.argmax(values))
-        self.res=np.r_[self.left@equations,30000*(values[self.point]-self.goal*self.limit)]
+        if self.linear_control is None:
+            control=values[self.point]-self.goal*self.limit
+        else:
+            row,target=self.linear_control
+            control=row@field[:56]-target
+        self.res=np.r_[self.left@equations,30000*control]
         self.last_q=q.copy()
         self.calls+=1
         return self.res
@@ -86,6 +97,9 @@ class MaterialRoot:
     def matrix(self,q):
         self.evaluate(q)
         tangent=self.tangent(self.ctx,self.state[:60])
+        weak=self.left@tangent[:56,:56]@self.basis
+        if self.linear_control is not None:
+            return np.vstack((weak,30000*self.linear_control[0]@self.basis))
         idx=self.point
         local=copy(self.dense)
         local.op=np.eye(6)[None,:,:]
@@ -97,9 +111,23 @@ class MaterialRoot:
         derivative=np.array([(local.evaluate(epsilon+d)[2][0,1]-local.evaluate(epsilon-d)[2][0,1])/(2*h)
                              for d in h*np.eye(6)])
         self.matrices+=1
-        return np.vstack((self.left@tangent[:56,:56]@self.basis,30000*derivative@B[:,:56]@self.basis))
+        return np.vstack((weak,30000*derivative@B[:,:56]@self.basis))
 
-    def search(self,goal):
+    def modal_seeds(self, best, spacing):
+        """Пробует соседние стороны почти вырожденной касательной без коммита материала."""
+        _, singular, vectors = np.linalg.svd(self.matrix(best), full_matrices=False)
+        for mode in (-1, -2):
+            vector = vectors[mode]
+            physical = self.basis @ vector
+            length = np.sqrt(physical @ self.metric @ physical)
+            for fraction in (.125, .5, 1.):
+                for sign in (-1, 1):
+                    offset = sign * fraction * spacing
+                    yield (best + vector * (offset / length),
+                           dict(mode=int(-mode), signed_spacing=sign*fraction,
+                                singular_value=singular[mode], largest_singular_value=singular[0]))
+
+    def search(self,goal,modal=False,guide=None):
         a,b=self.states[-2:]
         self.goal=goal
         self.last_q=None
@@ -112,12 +140,24 @@ class MaterialRoot:
         rows=[]
         best=seed
         least=np.inf
-        for method in ('hybr','trf','hybr-from-best'):
+        def starts():
+            if guide is not None:
+                # Интерполяция даёт только прогноз. Каждая проба использует фактически принятую историю.
+                for label, field in guide:
+                    yield label, np.linalg.lstsq(self.basis,field[:56]-self.origin,rcond=None)[0], {}
+            for method in ('hybr','trf','hybr-from-best'):
+                yield method, best, {}
+            if modal:
+                # Все модальные прогнозы строятся вокруг одного минимума исходной невязки.
+                for candidate, details in self.modal_seeds(best.copy(), ds):
+                    yield 'modal-hybr', candidate, details
+
+        for method, start, details in starts():
             if method=='trf':
-                sol=least_squares(self.evaluate,best,jac=self.matrix,x_scale='jac',max_nfev=100,
+                sol=least_squares(self.evaluate,start,jac=self.matrix,x_scale='jac',max_nfev=100,
                                   ftol=1.e-12,gtol=1.e-12,xtol=1.e-12)
             else:
-                sol=root(self.evaluate,best,jac=self.matrix,method='hybr',options={'xtol':1.e-10,'maxfev':100})
+                sol=root(self.evaluate,start,jac=self.matrix,method='hybr',options={'xtol':1.e-10,'maxfev':100})
             residual=self.evaluate(sol.x)
             if np.linalg.norm(residual)<least:
                 best,least=sol.x,np.linalg.norm(residual)
@@ -141,7 +181,7 @@ class MaterialRoot:
                              concrete_use=use,hoop_use=steel[:,~ctx.long].max(),longitudinal_use=steel[:,ctx.long].max(),
                              normalized_errors_MPa=err[:3].tolist(),control_MPa=float(residual[-1]),distance=distance,
                              incoming_distance=ds,advance=advance,local=bool(local),accepted=good,
-                             forces_N_Nmm=force.tolist(),station=int(station)-1,point=int(point)+1))
+                             forces_N_Nmm=force.tolist(),station=int(station)-1,point=int(point)+1,**details))
             if good:
                 self.commit(z)
                 self.states.append(z)
@@ -150,31 +190,67 @@ class MaterialRoot:
         return rows,False
 
 
-def run(steps,paced=False):
-    out=driver['scratch']/('HoopRecoveryPacing_20261201' if paced else 'HoopRecovery_20261201')
+def run(steps,paced=False,product=False,modal=False,target=1.,coarse=False):
+    folder = 'HoopRecoveryProduct_20261201' if product else ('HoopRecoveryPacing_20261201' if paced else 'HoopRecovery_20261201')
+    out=driver['scratch']/folder
     case=fixture['case_path'](8,37.5,1,out)
     instance=MaterialRoot(case)
     initial=len(instance.states)
-    record=dict(prefix=initial,history_sha256=instance.digest,steps=steps,trials=[])
+    record=dict(prefix=initial,history_sha256=instance.digest,steps=steps,target=target,trials=[])
     start=time.monotonic()
     try:
-        for goal in np.linspace(instance.uses[-1],1.,steps+1)[1:]:
-            attempts,accepted=instance.search(float(goal))
+        if not instance.uses[-1] < target <= 1.:
+            raise ValueError('Цель должна быть выше достигнутой деформации и не выше её предела.')
+        if coarse:
+            path=driver['scratch']/'HoopRecoveryPacing_20261201'
+            reference=json.loads((path/'MaterialRoot2Modal.json').read_bytes())
+            fields_file=path/'MaterialRoot2ModalFields.npz'
+            assert reference['completed'] and reference['fields_sha256']==driver['sha'](fields_file)
+            report=driver['repo']/'docs/reports/Coupled6DRecoveryPacingD8S37.5_2026-12-01.json'
+            history=json.loads(report.read_bytes())
+            packet=fixture['case_path'](8,37.5,1,path)/'Cold/Native'/history['history_file']
+            assert driver['sha'](packet)==reference['history_sha256']
+            previous=driver['packets']['TestReadPacket'](packet,b'NDMMAINHIST00003')
+            ratios=[history['states'][-1]['concrete_use']]+[r['goal'] for r in reference['trials'] if r['accepted']]
+            with np.load(fields_file,allow_pickle=False) as data:
+                fields=np.vstack((np.r_[previous[-1],previous[-2][1]],data['states']))
+            def interpolate(use):
+                j=int(np.clip(np.searchsorted(ratios,use),1,len(ratios)-1))
+                f=(use-ratios[j-1])/(ratios[j]-ratios[j-1])
+                return fields[j-1]+f*(fields[j]-fields[j-1])
+            record['predictor_fields_sha256']=reference['fields_sha256']
+        for goal in np.linspace(instance.uses[-1],target,steps+1)[1:]:
+            guide=None
+            if coarse:
+                predicted=interpolate(goal)
+                guide=[('coarse-increment',instance.states[-1]+predicted-interpolate(instance.uses[-1])),
+                       ('coarse-field',predicted)]
+            attempts,accepted=instance.search(float(goal),modal,guide)
             record['trials'].extend(attempts)
             if not accepted:
                 break
     finally:
         instance.ctx.CloseTest()
-        packet=out/f'MaterialRoot{steps}Fields.npz'
+        name=f'MaterialRoot{steps}' + ('Modal' if modal else '')
+        if target != 1.:
+            name += 'Target' + str(target)
+        if coarse:
+            name += 'Guided'
+        packet=out/(name+'Fields.npz')
         np.savez_compressed(packet,states=np.array(instance.states[initial:]))
         record.update(wall_s=time.monotonic()-start,calls=instance.calls,matrices=instance.matrices,
                       fields_sha256=driver['sha'](packet),completed=len(instance.states)==initial+steps)
-        driver['write'](out/f'MaterialRoot{steps}.json',record)
+        driver['write'](out/(name+'.json'),record)
 
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('steps',type=int,choices=(1,2,4,8))
-    parser.add_argument('--paced',action='store_true')
+    source=parser.add_mutually_exclusive_group()
+    source.add_argument('--paced',action='store_true')
+    source.add_argument('--product',action='store_true')
+    parser.add_argument('--modal',action='store_true')
+    parser.add_argument('--target',type=float,default=1.)
+    parser.add_argument('--coarse',action='store_true')
     args=parser.parse_args()
-    run(args.steps,args.paced)
+    run(args.steps,args.paced,args.product,args.modal,args.target,args.coarse)
