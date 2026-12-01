@@ -1,0 +1,174 @@
+﻿{
+  "source_sha": "EC378595C04E49A3EA57F2516BE9FA8C07B5FE461D06C7458F0B226FEFC616DF",
+  "plan_SHA256": "309E3D2C9747B8A438F144908E7E2E82DFA70B9815CDB85CBDAF1AD1A14A3D0C",
+  "perturbed_inputs": {
+    "BoundaryPointTarget.bin": "4EA17A26EC94ACAADF3D92F4B12493432DD3ABF35680341A90BCB933A458C7FC",
+    "CapacityLoad.bin": "950AA4F5524912394B0A473BEB81CB661362B7D129D5FDAD2F0A8209DD2E891C",
+    "CapacityRelativeTolerance.bin": "879DC8BAD0D038C9654568FFFF527D886E9D3109184FEBF130A99A22D7B8A33B",
+    "CapacitySettings.bin": "5B9977229FE53936F16D1A682C8F6EC59881172367704FEBC169037AC69DC739",
+    "CaptureDetails.flag": "D4AB90DE8B15C1A1B93D6E34312BC7F5DCB0761FAC3BCD3DD89BA993C9AE99AF",
+    "CaptureProgress.flag": "4D5F5AF96E01E0F9E0BD16596F9C21393DBF49A5249B4BFA2B412C7E3796ADD5",
+    "DiagnosticQuadrature.bin": "62DB235A66EE4B7E539A316DC49E1F7D668FF00400DCFD3D91631DE482C38AC1",
+    "LimitStopPolicy.bin": "2A5AC0914DFA7F591BD95921A3D54CE39E62517D171A15C393769EC85433C343",
+    "MaterialContract.json": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+    "PhysicalLimits.bin": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA"
+  },
+  "fixed_Mx_Nmm": 50.0,
+  "Mx_over_Qx_h": 1e-06,
+  "path": "λ*Qx",
+  "reference": {
+    "has_ultimate": true,
+    "lambda_capacity": 3.2961235077102495,
+    "peak_lambda": 3.2961235077102495,
+    "peak_accuracy": 0.06531789007405976,
+    "values_except_elapsed": [
+      1.0,
+      3.2961235077102495,
+      0.0,
+      0.0,
+      3.2961235077102495,
+      0.06531789007405976,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "macro_seconds": 56.65234375,
+    "solver_seconds": 55.4921875,
+    "status": "Status=OK; LimitState=Первый максимум нагрузки, подтверждённый спадом lambda на 5%; Method=CoupledDeformationControl",
+    "comment": "Comment=Первый пик: спад 6.37% (порог 5%)."
+  },
+  "perturbed": {
+    "has_ultimate": true,
+    "lambda_capacity": 3.3160134942835446,
+    "peak_lambda": 3.3160134942835446,
+    "peak_accuracy": 0.051936780713081894,
+    "values_except_elapsed": [
+      1.0,
+      3.3160134942835446,
+      0.0,
+      0.0,
+      3.3160134942835446,
+      0.051936780713081894,
+      0.0,
+      0.0,
+      50.0
+    ],
+    "macro_seconds": 61.69140625,
+    "solver_seconds": 60.46875,
+    "status": "Status=OK; LimitState=Первый максимум нагрузки, подтверждённый спадом lambda на 5%; Method=CoupledDeformationControl",
+    "comment": "Comment=Первый пик: спад 6.71% (порог 5%)."
+  },
+  "closure": {
+    "Stage": "TERMINAL",
+    "Completed": [
+      {
+        "Case": "QxWithSmallFixedMx",
+        "Kind": "FixedFirstPeak",
+        "Status": "OK",
+        "HarnessSeconds": 132.48349439999998,
+        "MaximumSeconds": 145,
+        "HarnessFailure": null,
+        "OwnExcelAbsent": true
+      }
+    ],
+    "AllOwnExcelAbsent": true,
+    "NoFullProductAcceptance": true
+  },
+  "spatial_attempt": true,
+  "scalar_attempt": true,
+  "restored_before_scalar": true,
+  "independent": {
+    "lambda_value": 3.3160134942835446,
+    "depth": 17,
+    "concrete_points_per_station": 289,
+    "steel_points_per_station": 20,
+    "steel_tangent_MPa": 100,
+    "errors_MPa": [
+      3.1980092088268464e-05,
+      2.0328790734103208e-16,
+      2.9446609093574825e-05,
+      0.0
+    ],
+    "resultants": [
+      2.690533195460219,
+      53.4969438937178,
+      9.927134669851512e-10,
+      -12.654315776382646,
+      331605.7664197185,
+      -1.6697754290362354e-10
+    ],
+    "target": [
+      0.0,
+      50.0,
+      0.0,
+      0.0,
+      331601.3494283545,
+      0.0
+    ],
+    "compression": 0.039039066319963456,
+    "steel": 0.0011138090851213545,
+    "within_1e_6_MPa": false,
+    "material_admissible": true,
+    "signed_resultant_residual_N_Nmm": [
+      2.690533195460219,
+      3.4969438937177983,
+      9.927134669851512e-10,
+      -12.654315776382646,
+      4.416991364036221,
+      -1.6697754290362354e-10
+    ],
+    "signed_resultant_residual_MPa": [
+      1.7936887969734803e-05,
+      8.884754519930937e-08,
+      2.5222067413313792e-17,
+      -3.2151070394017066e-07,
+      2.9446609093574825e-05,
+      -1.113183619357491e-15
+    ],
+    "resultant_scales_mm2_mm3": [
+      149999.9999999999,
+      39358925.29020578,
+      39358925.29020578,
+      39358925.29020578,
+      149999.9999999999,
+      149999.9999999999
+    ],
+    "external_equation_scale_MPa": 2.2106756628556976,
+    "absolute_MPa": 0.0001,
+    "relative_factor": 0.001,
+    "base_tolerance_MPa": 0.0023106756628556973,
+    "last_logged_scalar_refinement_factor": 0.1,
+    "last_scalar_refinement_tolerance_MPa": 0.00023106756628556974,
+    "residual_within_scalar_refinement": true,
+    "reference_modulus_MPa": 30000.0,
+    "bracket_coordinate_lambda_uncertainty": [
+      [
+        0.000237235741573861,
+        3.2837976590117,
+        0.00588333876930078
+      ],
+      [
+        0.000245069954607671,
+        3.31601349428354,
+        0.00575497056918175
+      ],
+      [
+        0.00025290416764148,
+        3.2815863028152,
+        0.00581950592519265
+      ]
+    ],
+    "neighbor_load_separations": [
+      0.02057752593336173,
+      0.02285271497397012
+    ],
+    "postpeak_lambda": 3.09364966034883,
+    "postpeak_load_uncertainty": 0.0327491972827906,
+    "conservative_drop": 0.05554238883929763,
+    "accuracy_lambda": 0.0519367807130819,
+    "allowed_lambda_accuracy": 0.0663202698856709
+  },
+  "raw_archive": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/NearPureShear/Native.zip",
+  "raw_SHA256": "CE2E7179D59D6BF5E36AFF6573939F17EFDECD20EAC17751D542BD5C05BF2679",
+  "relative_peak_change": 0.006034357185575434
+}

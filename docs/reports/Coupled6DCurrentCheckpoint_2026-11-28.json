@@ -158,8 +158,20 @@
     "merged_normal_entry_s": 87.5424802,
     "merged_saved_demo_sha256": "0D1231F627E011EF8C9AA96EDF6FF8D59ACCF3CA5349E85D645FB2E1E768EB46",
     "modeled_material_rupture_confirmed": false,
+    "near_pure_Qx": {
+      "fixed_Mx_Nmm": 50.0,
+      "lambda_value": 3.3160134942835446,
+      "relative_change": 0.006034357185575434,
+      "same_path": "λ*Qx"
+    },
     "normal_entry_s": 74.0524997,
     "peak_lambda": 3.5125798522071254,
+    "postpeak_independent": {
+      "accepted_new": 9,
+      "cold_workbook_run": false,
+      "last_lambda": 2.1265046378426744,
+      "material_limit_confirmed": false
+    },
     "public_workbook_promoted": false,
     "recovered_Qx": 3.2961235077102495,
     "recovered_Qy": 3.395842768201495,
@@ -168,8 +180,10 @@
       "docs/reports/Coupled6DColdPeakBoundary_2026-12-01.json": "E82B79E09235BB5AA77B516A1C7D3AC95A458847584EF704562D982EA8BFB3E1",
       "docs/reports/Coupled6DColdPeakCompleteMaterialHistory_2026-12-01.json": "508A6A310DD3D2986D5EF17B023DF1DEC2DB855B103D59CA210A6D84CABEF4A0",
       "docs/reports/Coupled6DColdPeakEndpointBoundary_2026-12-01.json": "D5ECE0A6509AAA503DC56D8474EA620702FE28EE01137606C62F802CFE63BBD4",
+      "docs/reports/Coupled6DFullBranchFromColdTail_2026-12-01.json": "A7192B680820D7942834C4D88A09756B81BF0D686C40A0705D451746578599B4",
       "docs/reports/Coupled6DNativeNumberChecks_2026-12-01.json": "008226F6BB9FF3F6E6B95F97BA1929770D30E71F126AF57587F6F932442EAA75",
       "docs/reports/Coupled6DNativeSpatialBoundaryVerified_2026-12-01.json": "006679963CF6BFAD639FA46CB5182CF03549782978339DD66AF36D8F8E370685",
+      "docs/reports/Coupled6DNearPureShear_2026-12-01.json": "21535F23E928E15901EA383286A56488425B602C354817F9FB969DCEFCAEB9CA",
       "docs/reports/Coupled6DPeakDispatchMixed100_2026-12-01.json": "DFE89622CBA21EBB227237776756DB85435E7C65895659A5715F0F9CB984C7D2",
       "docs/reports/Coupled6DPeakDispatchSparse_2026-12-01.json": "D2A88DA6BA6D71E9A0C9B1AAC871468676E5BB72F1C7F32E035E07FEA79F4F64",
       "docs/reports/Coupled6DPeakDispatch_2026-12-01.json": "DE3D1F6E7C13C57682ECEA351236E039F88E83956CEC6606CC6C71A1A3274083",
@@ -31099,7 +31113,7 @@
     "root": "D:/CodexScratch/RC_Section_NDM_TQ/Probe1763ASDCapacityDiagnosticsTimeout_20261130",
     "terminal": true
   },
-  "checkpoint_utc": "2026-12-01T07:55:58.334792+00:00",
+  "checkpoint_utc": "2026-12-01T08:09:42.380914+00:00",
   "clean_kernel_parity_archive": {
     "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/CleanParity/Files.json",
     "manifest_SHA256": "12972EBFAA4315486585D92950F3D160FAD9432AC5E60A18E75B77E744A87D6B",

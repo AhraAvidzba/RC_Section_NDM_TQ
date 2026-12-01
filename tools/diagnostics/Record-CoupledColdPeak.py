@@ -29,7 +29,8 @@ def TestRecord():
         ('all_material_steps', 'ColdPeakCompleteMaterialHistory'), ('dispatch', 'PeakDispatch'),
         ('shear_sparse', 'PeakDispatchSparse'), ('mixed100', 'PeakDispatchMixed100'),
         ('native_numbers', 'NativeNumberChecks'), ('user_and_cad', 'UserDemo1941NMTQ'),
-        ('merged_user_and_cad', 'UserDemo1946NMTQ'))}
+        ('merged_user_and_cad', 'UserDemo1946NMTQ'), ('near_shear', 'NearPureShear'),
+        ('full_tail', 'FullBranchFromColdTail'))}
     proof = {key: TestData(path) for key, path in sources.items()}
     archive = EVIDENCE / 'Files.json'
     archive_check = EVIDENCE / 'Verification.json'
@@ -78,6 +79,12 @@ def TestRecord():
         assert TestDigest(demo / 'CAD' / Path(drawing['Drawing']).name) == drawing['dwg_sha256']
         if drawing['Quantity'] == 'Warping':
             assert drawing['all_104_signed_heights_match'] and drawing['max_height_error_mm'] < 1.e-12
+    near = proof['near_shear']
+    assert near['restored_before_scalar'] and near['independent']['residual_within_scalar_refinement']
+    assert TestDigest(ROOT / near['raw_archive']) == near['raw_SHA256']
+    tail = proof['full_tail']
+    assert tail['new_dense_location_checks_accepted'] == 1701 * tail['new_committed']
+    assert not tail['full_workbook_cold_run'] and not tail['material_confirmed']
     closures = {}
     for label, folder in (('cold', 'Gate1941ASDSpatialPeakCold_20261201'), ('scalar', 'Gate1940ASDShoulderSubdivision_20261201'),
                           ('strict_scalar', 'Replay1942ASDResolvedShoulders_20261201'),
@@ -112,6 +119,10 @@ def TestRecord():
                   merged_cases=merged_cases['cases'], merged_compiled_SHA256=merged_user['source_workbook_sha'],
                   merged_saved_demo_sha256=merged_user['saved_workbook_sha256'],
                   merged_normal_entry_s=merged_user['native_button_seconds'], merged_demo=(demo / public_test.name).relative_to(ROOT).as_posix(),
+                  near_pure_Qx=dict(fixed_Mx_Nmm=near['fixed_Mx_Nmm'], relative_change=near['relative_peak_change'],
+                                    same_path=near['path'], lambda_value=near['perturbed']['lambda_capacity']),
+                  postpeak_independent=dict(accepted_new=tail['new_committed'], last_lambda=tail['last_certified']['lambda_value'],
+                                            material_limit_confirmed=tail['material_confirmed'], cold_workbook_run=tail['full_workbook_cold_run']),
                   references={p.relative_to(ROOT).as_posix():TestDigest(p) for p in [*sources.values(),archive,archive_check,merged_archive,merged_check]},
                   closures=closures)
     stamp = datetime.now(timezone.utc).isoformat()

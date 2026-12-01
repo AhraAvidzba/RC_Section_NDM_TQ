@@ -92,11 +92,11 @@ def report():
           dict(workbook_sha256=BOOK_SHA, cases=table))
 
 
-def sparse_point(folder):
+def sparse_point(folder, case_root=None, out_path=None):
     """Из исходной истории возвращённого пика проверяет его собственную силовую точку в OpenSeesPy."""
     import numpy as np
     work=ROOT/"tmp/material-consistency"
-    case=BASE/"Gate1944ASDPeakDispatch_20261201"/folder
+    case=(BASE/"Gate1944ASDPeakDispatch_20261201" if case_root is None else case_root)/folder
     packet=run_path(str(work/"TestFixedProjectionVBA.py"))["TestReadPacket"]
     create=run_path(str(work/"Frozen-TestASDVariablePointContext.py"))["TestVariablePointContext"]
     hist=packet(case/"Native/MainCapacityHistory.bin",b"NDMMAINHIST00003")
@@ -148,7 +148,7 @@ def sparse_point(folder):
         separations=[lam-peak_error-n[1]-n[2] for n in (left,right)]
         assert min(separations)>0 and drop>=.05 and accuracy<=allowed_lambda
         delta=actual-load
-        out=ROOT/"docs/reports/Coupled6DPeakDispatchSparse_2026-12-01.json"
+        out=ROOT/"docs/reports/Coupled6DPeakDispatchSparse_2026-12-01.json" if out_path is None else out_path
         data=json.loads(out.read_bytes()) if out.exists() else {}
         data[folder]=dict(lambda_value=lam,depth=len(fields)-1,concrete_points_per_station=points,
             steel_points_per_station=20,steel_tangent_MPa=100,errors_MPa=errors.tolist(),

@@ -1,0 +1,671 @@
+{
+  "status": "time_budget",
+  "source_case": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1946ASDValidatedPeak_20261201\\NMTQFirstPeak",
+  "source_capture_sha256": "5CBECA7D369ABBCA161367B84AAFD9F37420F61B5F164F3E480612F5A3CDD4FE",
+  "operators_sha256": "838882D12A9B47FC64A78A0C787E078746855C7E7F5347673D5A3DC1A50CF15D",
+  "dense_operator_sha256": "EE175B7094ADC8646C63CCACA32AC377C33922393BE82A0F36E79F2436B4ED49",
+  "material_sha256": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+  "steel_sha256": "87F37C3031DBA9B9826FAEEB13C97571B1293F8C4A3BC1BE37F322AB35410EF9",
+  "forced_path": "λ*All6",
+  "initial_lambda": 3.326487482560654,
+  "prefix_count": 17,
+  "initial_secant_length": 3.616515277061204e-05,
+  "given_lambda_peak": 3.5125798522071254,
+  "records": [
+    {
+      "trial": 1,
+      "from_trial": 0,
+      "step": 3.616515277061204e-05,
+      "lambda_value": 3.198616405538078,
+      "resultants": [
+        -1599308.2027690276,
+        -159930820.2769047,
+        47979246.08307147,
+        15993082.02769055,
+        319861.6405538176,
+        -255889.31244305405
+      ],
+      "errors_MPa": [
+        4.801931855619168e-12,
+        2.0328790734103208e-16,
+        7.605801026026412e-14,
+        8.131516293641283e-16
+      ],
+      "max_abs_60_MPa": 4.801931855619168e-12,
+      "projection_error_MPa": 8.131516293641283e-16,
+      "advance": 3.6165152770612076e-05,
+      "distance": 3.755843884398961e-05,
+      "cosine": 0.9629035147290074,
+      "equilibrium": true,
+      "local": true,
+      "calls": 16,
+      "accepted": true,
+      "concrete": {
+        "Xt": 0.0014874121129381745,
+        "Xc": 0.0015236774200791307,
+        "point": 460,
+        "station": 1,
+        "peak_tensile_measure": 0.0014874121129381745,
+        "use": 0.43533640573689447,
+        "xy_mm": [
+          -150.0,
+          250.0
+        ]
+      },
+      "steel": {
+        "use": 0.0657042912096615,
+        "grade": "A400",
+        "strain": -0.0011826772417739067,
+        "station": 1,
+        "point": 0
+      },
+      "material_use": 0.43533640573689447,
+      "dense_location_checks": 1701,
+      "lambda_increased": false
+    },
+    {
+      "trial": 2,
+      "from_trial": 1,
+      "step": 5.070389243938598e-05,
+      "lambda_value": 3.04312631763466,
+      "resultants": [
+        -1521563.1588173048,
+        -152156315.88173392,
+        45646894.76451901,
+        15215631.588175155,
+        304312.63176351995,
+        -243450.10541080934
+      ],
+      "errors_MPa": [
+        1.7539303343028223e-12,
+        6.098637220230962e-16,
+        3.5972334444522876e-13,
+        1.6263032587282567e-15
+      ],
+      "max_abs_60_MPa": 1.7539303343028223e-12,
+      "projection_error_MPa": 1.6263032587282567e-15,
+      "advance": 5.0703892439385906e-05,
+      "distance": 5.162525752597575e-05,
+      "cosine": 0.982152823428992,
+      "equilibrium": true,
+      "local": true,
+      "calls": 15,
+      "accepted": true,
+      "concrete": {
+        "Xt": 0.0018739702449271484,
+        "Xc": 0.0015236774200791307,
+        "point": 460,
+        "station": 1,
+        "peak_tensile_measure": 0.0018739702449271484,
+        "use": 0.43533640573689447,
+        "xy_mm": [
+          -150.0,
+          250.0
+        ]
+      },
+      "steel": {
+        "use": 0.06349375659932818,
+        "grade": "A400",
+        "strain": -0.0011428876187879072,
+        "station": 1,
+        "point": 0
+      },
+      "material_use": 0.43533640573689447,
+      "dense_location_checks": 1701,
+      "lambda_increased": false
+    },
+    {
+      "trial": 3,
+      "from_trial": 2,
+      "step": 6.969409766006728e-05,
+      "lambda_value": 2.8641315292763716,
+      "resultants": [
+        -1432065.764638151,
+        -143206576.46382004,
+        42961972.93914376,
+        14320657.646380948,
+        286413.15292767616,
+        -229130.52234213403
+      ],
+      "errors_MPa": [
+        8.390997315380067e-13,
+        1.5246593050577406e-16,
+        2.5999421874682123e-13,
+        8.131516293641283e-16
+      ],
+      "max_abs_60_MPa": 8.390997315380067e-13,
+      "projection_error_MPa": 8.131516293641283e-16,
+      "advance": 6.969409766006728e-05,
+      "distance": 7.103813751675096e-05,
+      "cosine": 0.9810800240030679,
+      "equilibrium": true,
+      "local": true,
+      "calls": 13,
+      "accepted": true,
+      "concrete": {
+        "Xt": 0.002410257143130964,
+        "Xc": 0.0015236774200791307,
+        "point": 460,
+        "station": 1,
+        "peak_tensile_measure": 0.002410257143130964,
+        "use": 0.43533640573689447,
+        "xy_mm": [
+          -150.0,
+          250.0
+        ]
+      },
+      "steel": {
+        "use": 0.06088298978859037,
+        "grade": "A400",
+        "strain": -0.0010958938161946266,
+        "station": 1,
+        "point": 0
+      },
+      "material_use": 0.43533640573689447,
+      "dense_location_checks": 1701,
+      "lambda_increased": false
+    },
+    {
+      "trial": 4,
+      "from_trial": 3,
+      "step": 9.59014856476138e-05,
+      "lambda_value": 2.6708539874327886,
+      "resultants": [
+        -1335426.993716394,
+        -133542699.37163933,
+        40062809.81149166,
+        13354269.937163722,
+        267085.39874327846,
+        -213668.31899462373
+      ],
+      "errors_MPa": [
+        3.932566728856446e-12,
+        4.0657581468206416e-16,
+        5.631626654542859e-15,
+        4.0657581468206416e-16
+      ],
+      "max_abs_60_MPa": 3.932566728856446e-12,
+      "projection_error_MPa": 4.0657581468206416e-16,
+      "advance": 9.590148564761377e-05,
+      "distance": 9.655979530240818e-05,
+      "cosine": 0.9931823627760115,
+      "equilibrium": true,
+      "local": true,
+      "calls": 22,
+      "accepted": true,
+      "concrete": {
+        "Xt": 0.0031283021536372643,
+        "Xc": 0.0015236774200791307,
+        "point": 460,
+        "station": 1,
+        "peak_tensile_measure": 0.0031283021536372643,
+        "use": 0.43533640573689447,
+        "xy_mm": [
+          -150.0,
+          250.0
+        ]
+      },
+      "steel": {
+        "use": 0.05800515088946103,
+        "grade": "A400",
+        "strain": -0.0010440927160102985,
+        "station": 1,
+        "point": 0
+      },
+      "material_use": 0.43533640573689447,
+      "dense_location_checks": 1701,
+      "lambda_increased": false
+    },
+    {
+      "trial": 5,
+      "from_trial": 4,
+      "step": 0.00013035572365825105,
+      "lambda_value": 2.5114802509684178,
+      "resultants": [
+        -1255740.1254843394,
+        -125574012.5484096,
+        37672203.76452309,
+        12557401.254791213,
+        251148.0250965159,
+        -200918.42007788736
+      ],
+      "errors_MPa": [
+        6.379476807927276e-12,
+        2.0328790734103208e-16,
+        2.7596252039074914e-12,
+        4.87890977618477e-15
+      ],
+      "max_abs_60_MPa": 6.379476807927276e-12,
+      "projection_error_MPa": 4.87890977618477e-15,
+      "advance": 0.000130355723658251,
+      "distance": 0.00013178075985384574,
+      "cosine": 0.989186310678621,
+      "equilibrium": true,
+      "local": true,
+      "calls": 10,
+      "accepted": true,
+      "concrete": {
+        "Xt": 0.004086210285592566,
+        "Xc": 0.0015236774200791307,
+        "point": 460,
+        "station": 1,
+        "peak_tensile_measure": 0.004086210285592566,
+        "use": 0.43533640573689447,
+        "xy_mm": [
+          -150.0,
+          250.0
+        ]
+      },
+      "steel": {
+        "use": 0.05567083824974357,
+        "grade": "A400",
+        "strain": -0.0010020750884953843,
+        "station": 1,
+        "point": 0
+      },
+      "material_use": 0.43533640573689447,
+      "dense_location_checks": 1701,
+      "lambda_increased": false
+    },
+    {
+      "trial": 6,
+      "from_trial": 5,
+      "step": 0.00017790402580269177,
+      "lambda_value": 2.3827355099339598,
+      "resultants": [
+        -1191367.754966977,
+        -119136775.4966987,
+        35741032.64900906,
+        11913677.549670525,
+        238273.55099340025,
+        -190618.84079471574
+      ],
+      "errors_MPa": [
+        1.5364403542841854e-12,
+        6.098637220230962e-16,
+        2.852175384759905e-14,
+        0.0
+      ],
+      "max_abs_60_MPa": 1.5364403542841854e-12,
+      "projection_error_MPa": 0.0,
+      "advance": 0.00017790402580269187,
+      "distance": 0.00018265656057277722,
+      "cosine": 0.9739810343784955,
+      "equilibrium": true,
+      "local": true,
+      "calls": 18,
+      "accepted": true,
+      "concrete": {
+        "Xt": 0.0053239304002764614,
+        "Xc": 0.0015236774200791307,
+        "point": 460,
+        "station": 1,
+        "peak_tensile_measure": 0.0053239304002764614,
+        "use": 0.43533640573689447,
+        "xy_mm": [
+          -150.0,
+          250.0
+        ]
+      },
+      "steel": {
+        "use": 0.05390083390072483,
+        "grade": "A400",
+        "strain": -0.0009702150102130468,
+        "station": 1,
+        "point": 0
+      },
+      "material_use": 0.43533640573689447,
+      "dense_location_checks": 1701,
+      "lambda_increased": false
+    },
+    {
+      "trial": 7,
+      "from_trial": 6,
+      "step": 0.00024658635677324926,
+      "lambda_value": 2.2361154740042313,
+      "resultants": [
+        -1118057.7370021134,
+        -111805773.70021206,
+        33541732.110063653,
+        11180577.370020969,
+        223611.54740042228,
+        -178889.23792033846
+      ],
+      "errors_MPa": [
+        3.9976561557603096e-13,
+        4.0657581468206416e-16,
+        1.5522042910257985e-14,
+        3.2526065174565133e-15
+      ],
+      "max_abs_60_MPa": 3.9976561557603096e-13,
+      "projection_error_MPa": 3.2526065174565133e-15,
+      "advance": 0.00024658635677324905,
+      "distance": 0.00025058414795486894,
+      "cosine": 0.9840461129953842,
+      "equilibrium": true,
+      "local": true,
+      "calls": 33,
+      "accepted": true,
+      "concrete": {
+        "Xt": 0.006649733497680509,
+        "Xc": 0.0015236774200791307,
+        "point": 460,
+        "station": 1,
+        "peak_tensile_measure": 0.006649733497680509,
+        "use": 0.43533640573689447,
+        "xy_mm": [
+          -150.0,
+          250.0
+        ]
+      },
+      "steel": {
+        "use": 0.06857485322409529,
+        "grade": "A240",
+        "strain": 0.0013714970644819059,
+        "station": -1,
+        "point": 7
+      },
+      "material_use": 0.43533640573689447,
+      "dense_location_checks": 1701,
+      "lambda_increased": false
+    },
+    {
+      "trial": 8,
+      "from_trial": 7,
+      "step": 0.00028932122216489633,
+      "lambda_value": 2.1354865011416813,
+      "resultants": [
+        -1067638.743653849,
+        -106830071.00800866,
+        32083098.28462051,
+        10668835.465758529,
+        213999.78525015703,
+        -171027.83468211303
+      ],
+      "errors_MPa": [
+        0.003911196731144095,
+        0.00016804977889150119,
+        0.0030075675732593923,
+        0.00026847461209907053
+      ],
+      "max_abs_60_MPa": 0.003911196731144095,
+      "projection_error_MPa": 0.00026847461209907053,
+      "advance": 0.0002893122730111601,
+      "distance": 0.0002906437044712909,
+      "cosine": 0.9954190252888744,
+      "equilibrium": false,
+      "local": true,
+      "calls": 42,
+      "accepted": false
+    },
+    {
+      "trial": 9,
+      "from_trial": 7,
+      "step": 0.00014466061108244817,
+      "lambda_value": 2.2016456292047284,
+      "resultants": [
+        -1100822.814602363,
+        -110082281.46023647,
+        33024684.43807091,
+        11008228.146023627,
+        220164.5629204727,
+        -176131.6503363784
+      ],
+      "errors_MPa": [
+        3.0162016547569115e-13,
+        2.0328790734103208e-16,
+        7.761021455128993e-15,
+        0.0
+      ],
+      "max_abs_60_MPa": 3.0162016547569115e-13,
+      "projection_error_MPa": 0.0,
+      "advance": 0.00014466061108244836,
+      "distance": 0.00014984291273137845,
+      "cosine": 0.9654151033608086,
+      "equilibrium": true,
+      "local": true,
+      "calls": 80,
+      "accepted": true,
+      "concrete": {
+        "Xt": 0.007278304517480416,
+        "Xc": 0.0015236774200791307,
+        "point": 460,
+        "station": 1,
+        "peak_tensile_measure": 0.007278304517480416,
+        "use": 0.43533640573689447,
+        "xy_mm": [
+          -150.0,
+          250.0
+        ]
+      },
+      "steel": {
+        "use": 0.07480759165610038,
+        "grade": "A240",
+        "strain": 0.0014961518331220076,
+        "station": -1,
+        "point": 7
+      },
+      "material_use": 0.43533640573689447,
+      "dense_location_checks": 1701,
+      "lambda_increased": false
+    },
+    {
+      "trial": 10,
+      "from_trial": 9,
+      "step": 0.00014984291273137845,
+      "lambda_value": 2.1265046378426744,
+      "resultants": [
+        -1063252.3189213362,
+        -106325231.8921338,
+        31897569.567640044,
+        10632523.189213369,
+        212650.4637842672,
+        -170120.37102741393
+      ],
+      "errors_MPa": [
+        3.4794389591752406e-13,
+        4.0657581468206416e-16,
+        6.208817164103194e-15,
+        6.5052130349130266e-15
+      ],
+      "max_abs_60_MPa": 3.4794389591752406e-13,
+      "projection_error_MPa": 6.5052130349130266e-15,
+      "advance": 0.0001498429127313785,
+      "distance": 0.000153178082852546,
+      "cosine": 0.9782268451265445,
+      "equilibrium": true,
+      "local": true,
+      "calls": 20,
+      "accepted": true,
+      "concrete": {
+        "Xt": 0.007656325712066716,
+        "Xc": 0.0015236774200791307,
+        "point": 460,
+        "station": 1,
+        "peak_tensile_measure": 0.007656325712066716,
+        "use": 0.43533640573689447,
+        "xy_mm": [
+          -150.0,
+          250.0
+        ]
+      },
+      "steel": {
+        "use": 0.07983266614406713,
+        "grade": "A240",
+        "strain": 0.0015966533228813425,
+        "station": -1,
+        "point": 7
+      },
+      "material_use": 0.43533640573689447,
+      "dense_location_checks": 1701,
+      "lambda_increased": false
+    },
+    {
+      "trial": 11,
+      "from_trial": 10,
+      "step": 0.0002067904118509371,
+      "lambda_value": 2.062165708205652,
+      "resultants": [
+        -1031082.8541027829,
+        -103108285.41028456,
+        30932485.623091824,
+        10310828.541035313,
+        206216.5708206345,
+        -164973.25665636465
+      ],
+      "errors_MPa": [
+        1.5797328722921833e-12,
+        6.098637220230962e-16,
+        5.83434787889322e-13,
+        6.5052130349130266e-15
+      ],
+      "max_abs_60_MPa": 1.5797328722921833e-12,
+      "projection_error_MPa": 6.5052130349130266e-15,
+      "advance": 0.00020679041185093727,
+      "distance": 0.00020846904527610676,
+      "cosine": 0.9919478048985824,
+      "equilibrium": true,
+      "local": true,
+      "calls": 15,
+      "accepted": false
+    }
+  ],
+  "material_confirmed": false,
+  "anchor": {
+    "concrete": {
+      "Xt": 0.001246423576780298,
+      "Xc": 0.0015236774200791307,
+      "point": 460,
+      "station": 1,
+      "peak_tensile_measure": 0.001246423576780298,
+      "use": 0.43533640573689447,
+      "xy_mm": [
+        -150.0,
+        250.0
+      ]
+    },
+    "steel": {
+      "use": 0.06745494477206387,
+      "grade": "A400",
+      "strain": -0.0012141890058971496,
+      "station": 1,
+      "point": 0
+    },
+    "errors_MPa": [
+      3.7188951885428617e-10,
+      4.0657581468206416e-16,
+      7.248910454412305e-11,
+      3.5575383784680614e-16
+    ],
+    "resultants": [
+      -1663243.7412830982,
+      -166324374.12776434,
+      49897312.23824179,
+      16632437.410567679,
+      332648.748245192,
+      -266118.99860355747
+    ],
+    "material_log_checked_location_steps": 28917
+  },
+  "elapsed_seconds": 231.03199999999197,
+  "last_certified": {
+    "trial": 10,
+    "from_trial": 9,
+    "step": 0.00014984291273137845,
+    "lambda_value": 2.1265046378426744,
+    "resultants": [
+      -1063252.3189213362,
+      -106325231.8921338,
+      31897569.567640044,
+      10632523.189213369,
+      212650.4637842672,
+      -170120.37102741393
+    ],
+    "errors_MPa": [
+      3.4794389591752406e-13,
+      4.0657581468206416e-16,
+      6.208817164103194e-15,
+      6.5052130349130266e-15
+    ],
+    "max_abs_60_MPa": 3.4794389591752406e-13,
+    "projection_error_MPa": 6.5052130349130266e-15,
+    "advance": 0.0001498429127313785,
+    "distance": 0.000153178082852546,
+    "cosine": 0.9782268451265445,
+    "equilibrium": true,
+    "local": true,
+    "calls": 20,
+    "accepted": true,
+    "concrete": {
+      "Xt": 0.007656325712066716,
+      "Xc": 0.0015236774200791307,
+      "point": 460,
+      "station": 1,
+      "peak_tensile_measure": 0.007656325712066716,
+      "use": 0.43533640573689447,
+      "xy_mm": [
+        -150.0,
+        250.0
+      ]
+    },
+    "steel": {
+      "use": 0.07983266614406713,
+      "grade": "A240",
+      "strain": 0.0015966533228813425,
+      "station": -1,
+      "point": 7
+    },
+    "material_use": 0.43533640573689447,
+    "dense_location_checks": 1701,
+    "lambda_increased": false
+  },
+  "new_committed": 9,
+  "certified_prefix_with_new_fields": 26,
+  "new_dense_location_checks_accepted": 15309,
+  "max_new_certified_equilibrium_error_MPa": 6.379476807927276e-12,
+  "peak_reexceeded_among_new_certified": false,
+  "local_load_rebounds": [],
+  "dense_probe_file_ack_timing": {
+    "completed": 9,
+    "sum_seconds": 195.99680829048157,
+    "per_probe_seconds": [
+      6.110379695892334,
+      10.570923805236816,
+      14.210391521453857,
+      16.919499158859253,
+      21.48808193206787,
+      22.897350788116455,
+      33.18348479270935,
+      31.67001461982727,
+      38.94668197631836
+    ],
+    "pending_sequence_numbers": [
+      19
+    ]
+  },
+  "solver": "OpenSees 3.8.0 ASDConcrete3D, independent bilinear steel, saved finite-section operators; SciPy Powell hybrid with assembled native material tangent",
+  "real_material_gate": "Every reported accepted new step completed 567 concrete locations at each of three material stations, Xt and Xc, and all 20 steel points at each station. Xc limit 0.0035. Concrete tensile limit disabled.",
+  "extra_state_semantics": "A trial with no concrete/steel audit or no commit is not part of the accepted extension.",
+  "closure": {
+    "reason": "completed",
+    "wall_s": 231.68799999999464,
+    "exit_codes": [
+      0,
+      1,
+      1,
+      1
+    ],
+    "pids": [
+      82300,
+      82308,
+      82328,
+      82368
+    ]
+  },
+  "evidence_directory": "D:\\CodexScratch\\RC_Section_NDM_TQ\\FullNMTQFromColdSpatialTail_20261201",
+  "source_sha256": "B627AAC0795E67C47AF5E11FADC821B611E9F51144F7A825399FD4C01E91DBF2",
+  "one_path": true,
+  "full_workbook_cold_run": false,
+  "physical_outcome": "First material boundary has not been established. A descending branch with residual positive load and admissible fields does not establish material failure.",
+  "trial_archive_sha256": "44B6955D63551171ABCA9563F9FE05B663DEE8F07A49F880AC21C2F395680CAA"
+}
