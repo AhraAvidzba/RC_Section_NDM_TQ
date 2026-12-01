@@ -1,0 +1,460 @@
+{
+  "status": "zero_probe_unresolved",
+  "records": [
+    {
+      "trial": 1,
+      "role": "zero_probe",
+      "from_trial": 0,
+      "lambda_value": 1.7664105713168705,
+      "advance_requested": 0.0,
+      "advance": -2.1027860362785159e-19,
+      "distance": 2.9366763399653042e-05,
+      "cos": -7.160428296648311e-15,
+      "strict": true,
+      "local": false,
+      "errors_MPa": [
+        7.216449660063518e-14,
+        2.0328790734103208e-16,
+        2.3283064365386977e-15,
+        6.5052130349130266e-15
+      ],
+      "forces": [
+        -883205.285658435,
+        -88320528.56584355,
+        26496158.569753036,
+        8832052.856584333,
+        176641.0571316869,
+        -141312.84570534976
+      ],
+      "calls": 2,
+      "accepted": false
+    },
+    {
+      "trial": 2,
+      "role": "fixed_history_projection",
+      "from_trial": 0,
+      "lambda_value": 1.7660066009607018,
+      "advance_requested": 8.669747597021808e-06,
+      "advance": 8.66974759702213e-06,
+      "distance": 3.8754810996986996e-05,
+      "cos": 0.22370764748913785,
+      "strict": true,
+      "local": false,
+      "errors_MPa": [
+        3.204103649068202e-13,
+        2.032879073410321e-15,
+        4.656612873077395e-15,
+        1.3010426069826053e-14
+      ],
+      "forces": [
+        -883003.3004803503,
+        -88300330.04803514,
+        26490099.01441049,
+        8830033.004803482,
+        176600.6600960702,
+        -141280.52807685634
+      ],
+      "calls": 11,
+      "accepted": false
+    },
+    {
+      "trial": 3,
+      "role": "fixed_history_projection",
+      "from_trial": 0,
+      "lambda_value": 1.7591372002746994,
+      "advance_requested": 1.7339495194043615e-05,
+      "advance": 1.7339495194043707e-05,
+      "distance": 5.369990212496868e-05,
+      "cos": 0.3228962159687329,
+      "strict": true,
+      "local": false,
+      "errors_MPa": [
+        7.485414740306118e-13,
+        4.0657581468206416e-16,
+        2.2177118808031095e-13,
+        0.0
+      ],
+      "forces": [
+        -879568.6001373752,
+        -87956860.01373197,
+        26387058.004117627,
+        8795686.001377013,
+        175913.72002745167,
+        -140730.97602194268
+      ],
+      "calls": 12,
+      "accepted": false
+    },
+    {
+      "trial": 4,
+      "role": "fixed_history_projection",
+      "from_trial": 0,
+      "lambda_value": 1.7464519880301712,
+      "advance_requested": 2.6009242791065425e-05,
+      "advance": 2.6009242791065364e-05,
+      "distance": 7.075872722674147e-05,
+      "cos": 0.3675764645641595,
+      "strict": true,
+      "local": true,
+      "errors_MPa": [
+        5.003191329115697e-13,
+        8.131516293641283e-16,
+        5.646143108606342e-14,
+        0.0
+      ],
+      "forces": [
+        -873225.9940150785,
+        -87322599.40150887,
+        26196779.82045337,
+        8732259.940149752,
+        174645.19880300865,
+        -139716.15904242187
+      ],
+      "calls": 11,
+      "accepted": true,
+      "material_use": 0.4353364057369415,
+      "Xt": 0.008048752207070284,
+      "Xc": 0.0015236774200792953,
+      "concrete_use": 0.4353364057369415,
+      "steel_use": 0.10759738631289775,
+      "steel_grade": "A240",
+      "steel_strain": 0.0021519477262579552,
+      "lambda_rebounded": false
+    },
+    {
+      "trial": 5,
+      "role": "ordinary",
+      "from_trial": 4,
+      "lambda_value": 1.6290648530994458,
+      "advance_requested": 7.075872722674147e-05,
+      "advance": 7.075872722674131e-05,
+      "distance": 7.645773678552681e-05,
+      "cos": 0.9254619637150402,
+      "strict": true,
+      "local": true,
+      "errors_MPa": [
+        2.403667965960644e-11,
+        1.6263032587282567e-15,
+        5.3162996967633593e-14,
+        3.2526065174565133e-15
+      ],
+      "forces": [
+        -814532.4265497201,
+        -81453242.65497273,
+        24435972.79649195,
+        8145324.265498073,
+        162906.48530994361,
+        -130325.18824794769
+      ],
+      "calls": 24,
+      "accepted": true,
+      "material_use": 0.4353364057369415,
+      "Xt": 0.008048752207070284,
+      "Xc": 0.0015236774200792953,
+      "concrete_use": 0.4353364057369415,
+      "steel_use": 0.10738099502951994,
+      "steel_grade": "A240",
+      "steel_strain": 0.0021476199005903986,
+      "lambda_rebounded": false
+    },
+    {
+      "trial": 6,
+      "role": "ordinary",
+      "from_trial": 5,
+      "lambda_value": 1.5534475492334927,
+      "advance_requested": 7.645773678552681e-05,
+      "advance": 7.645773678552688e-05,
+      "distance": 7.75555588228449e-05,
+      "cos": 0.9858447021208924,
+      "strict": true,
+      "local": true,
+      "errors_MPa": [
+        6.712939394897671e-12,
+        1.0164395367051604e-15,
+        1.4987502557535975e-12,
+        0.0
+      ],
+      "forces": [
+        -776723.7746167686,
+        -77672377.46165454,
+        23301713.238518268,
+        7767237.746168925,
+        155344.75492325803,
+        -124275.8039384546
+      ],
+      "calls": 20,
+      "accepted": true,
+      "material_use": 0.4353364057369415,
+      "Xt": 0.008048752207070284,
+      "Xc": 0.0015236774200792953,
+      "concrete_use": 0.4353364057369415,
+      "steel_use": 0.10738516059354611,
+      "steel_grade": "A240",
+      "steel_strain": 0.0021477032118709222,
+      "lambda_rebounded": false
+    },
+    {
+      "trial": 7,
+      "role": "ordinary",
+      "from_trial": 6,
+      "lambda_value": 1.5039817513040241,
+      "advance_requested": 7.75555588228449e-05,
+      "advance": 7.756949592340093e-05,
+      "distance": 7.800735687590781e-05,
+      "cos": 0.9943869274637336,
+      "strict": false,
+      "local": true,
+      "errors_MPa": [
+        0.0036434390266683672,
+        0.0004505372154385269,
+        0.002347872161556153,
+        0.00041811301668311096
+      ],
+      "forces": [
+        -752044.0742217738,
+        -75163049.37044811,
+        22563148.47548887,
+        7535978.558422778,
+        150571.2443014522,
+        -119966.35928008851
+      ],
+      "calls": 64,
+      "accepted": false
+    },
+    {
+      "trial": 8,
+      "role": "ordinary",
+      "from_trial": 6,
+      "lambda_value": 1.5077120351561464,
+      "advance_requested": 3.877777941142245e-05,
+      "advance": 3.8790429716040244e-05,
+      "distance": 3.886990537156302e-05,
+      "cos": 0.997955342191779,
+      "strict": false,
+      "local": true,
+      "errors_MPa": [
+        0.0029835869642138094,
+        0.0003159446019073537,
+        0.002278500865661427,
+        0.00037950913853233674
+      ],
+      "forces": [
+        -754099.2337877057,
+        -75300467.09863088,
+        22552176.294722214,
+        7448880.830435495,
+        150593.29676520958,
+        -120354.44153472234
+      ],
+      "calls": 51,
+      "accepted": false
+    },
+    {
+      "trial": 9,
+      "role": "zero_probe",
+      "from_trial": 6,
+      "lambda_value": 1.5219578995889165,
+      "advance_requested": 0.0,
+      "advance": 2.1360827793160944e-09,
+      "distance": 6.2522473988927035e-06,
+      "cos": 0.00034165039273628277,
+      "strict": false,
+      "local": false,
+      "errors_MPa": [
+        0.001894715392346466,
+        0.00012415549733850342,
+        0.0033241154133951466,
+        6.408248337899138e-05
+      ],
+      "forces": [
+        -760995.7918328483,
+        -76095904.1991311,
+        22847459.821913518,
+        7572653.668833252,
+        151790.5917575364,
+        -121258.01465510405
+      ],
+      "calls": 52,
+      "accepted": false
+    }
+  ],
+  "starting_committed_history": 32,
+  "initial_lambda": 1.7779442042305185,
+  "source_design": "fixed material history for all guide trials; accept a positive equilibrium at requested incoming projection only when distance <=3*advance and cos>=1/3 and dense concrete and steel are admissible",
+  "dense_locations": 1701,
+  "no_guide_trial_committed": true,
+  "material_limit_confirmed": false,
+  "native_end_verified": true,
+  "elapsed_solver_s": 5.782000000006519,
+  "accepted_trials": [
+    4,
+    5,
+    6
+  ],
+  "native_endpoint_audit": [
+    {
+      "count": 426,
+      "errors": {
+        "end": [
+          9.085700941602326e-14,
+          7.16000067395306e-14
+        ]
+      },
+      "maxima": {
+        "end": [
+          0.00804602880803565,
+          0.0014901456111127544
+        ]
+      },
+      "seconds": 1.1410000000032596,
+      "history_length": 35,
+      "start_point": 0,
+      "end_point": 425
+    },
+    {
+      "count": 425,
+      "errors": {
+        "end": [
+          6.702884775000584e-14,
+          7.251087208968998e-14
+        ]
+      },
+      "maxima": {
+        "end": [
+          0.007561971470466686,
+          0.0015213531218863233
+        ]
+      },
+      "seconds": 1.1410000000032596,
+      "history_length": 35,
+      "start_point": 426,
+      "end_point": 850
+    },
+    {
+      "count": 425,
+      "errors": {
+        "end": [
+          9.084573371342941e-14,
+          5.154714545832495e-14
+        ]
+      },
+      "maxima": {
+        "end": [
+          0.008047390510740311,
+          0.001522518001865259
+        ]
+      },
+      "seconds": 1.2029999999940628,
+      "history_length": 35,
+      "start_point": 851,
+      "end_point": 1275
+    },
+    {
+      "count": 425,
+      "errors": {
+        "end": [
+          9.086047886297521e-14,
+          7.34291913297852e-14
+        ]
+      },
+      "maxima": {
+        "end": [
+          0.008048752207081506,
+          0.0015236774200791307
+        ]
+      },
+      "seconds": 1.1720000000059372,
+      "history_length": 35,
+      "start_point": 1276,
+      "end_point": 1700
+    }
+  ],
+  "scope": "Независимый restart на 32 принятых полях полного режима NMTQ225. Поиск по исходной входящей проекции с фиксированной историей, затем обычные пространственные секущие.",
+  "error_order": [
+    "weak",
+    "constraint",
+    "six_resultants",
+    "projection"
+  ],
+  "force_order_units": [
+    "N_N",
+    "Mx_Nmm",
+    "My_Nmm",
+    "T_Nmm",
+    "Qx_N",
+    "Qy_N"
+  ],
+  "previous_history": {
+    "file": "docs/reports/Coupled6DFullBranchDenseRestart_2026-12-01.npz",
+    "sha256": "754497B309806914E67DA0901E3CBF037A30F4AA007D998D2ADED46576AE1B6E"
+  },
+  "zero_plane": {
+    "file": "docs/reports/Coupled6DZeroIncrementLocality_2026-12-01.npz",
+    "sha256": "BABAFFAAB60D6F8AC497F97BE2589CE48606EE720B8EFD381F267651ABA7B0C5"
+  },
+  "source_selected_sha": "0D2293BD2CE29933A6DD53BE5688A30E50CB8FB993E9FCF078468052956ECD57",
+  "scripts": [
+    {
+      "file": "tools/diagnostics/Test-CoupledFixedHistoryGuide.py",
+      "sha256": "805EF3B3DA729445D88D2E8AABF5F47526BBB6CBA19B1D672E9BD88576252386"
+    },
+    {
+      "file": "tools/diagnostics/Test-CoupledFullBranchDenseRestart.py",
+      "sha256": "FDDAD22CAAA4BCD72FF534ACC2ACED5DE080CC52F6FF0070C8D8D261CC038974"
+    },
+    {
+      "file": "tools/diagnostics/Test-CoupledDenseASDMeasures.py",
+      "sha256": "447697A782EDA32D537CA43D2C142EB9F30CA69361679FA77E1E38CA0F08DED3"
+    }
+  ],
+  "raw_source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\FullNMTQFixedHistoryLocalGuide_20261201",
+  "closure": {
+    "reason": "completed",
+    "wall_s": 7.578000000008615,
+    "pids": [
+      80068,
+      69184,
+      74476,
+      80404,
+      66608
+    ],
+    "exit_codes": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "archive": {
+    "file": "docs/reports/Coupled6DFixedHistoryLocalGuide_2026-12-01.npz",
+    "sha256": "90DDE0123F08CD06A671C2F08D5A863B2446CA7FDBAF0C708BB8E320F21BF41D"
+  },
+  "native_replay_timing": {
+    "states": 35,
+    "concrete_positions": 1701,
+    "native_SetStrain": 59535,
+    "native_CommitState": 59535,
+    "native_equivalentTotalStrain": 1701,
+    "response_states_1based": [
+      35
+    ],
+    "group_elapsed_seconds": [
+      1.1410000000032596,
+      1.1410000000032596,
+      1.2029999999940628,
+      1.1720000000059372
+    ],
+    "approx_parallel_measured_interval_seconds": 1.203,
+    "timing_basis": "Параллельное время оценено по mtime файлов групп и их внутренним секундомерам. Подготовка тегов исключена из замера групп. Полный процесс и все четыре дочерних проверки входят в closure.wall_s."
+  },
+  "interpretation": {
+    "verified_field_count": 35,
+    "new_states": 3,
+    "dense_constitutive_checks_on_three_accepted_states": 5103,
+    "individual_steel_position_checks_on_three_accepted_states": 180,
+    "lambda_rebound_on_new_accepts": false,
+    "material_limit_confirmed": false,
+    "stop": "Две пространственные пробы и вспомогательная проба с нулевой проекцией после поля 35 не достигли допуска 1e-6 МПа. Причина остановки численная."
+  }
+}

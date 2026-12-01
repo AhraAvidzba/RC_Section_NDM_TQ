@@ -1,0 +1,643 @@
+{
+  "start_lambda": 1.7779442042305185,
+  "incoming_spatial_RMS": 6.935798077617446e-05,
+  "accepted_history_length": 32,
+  "source_archive_sha": "44BE2D0F0960FF146C03DBAB1E8D7A8F8717454105537AB9264A9F0F04E82D25",
+  "before_commit": {
+    "errors_MPa": [
+      1.9356586646035456e-13,
+      6.098637220230962e-16,
+      2.2715804993114053e-15,
+      1.951563910473908e-14
+    ],
+    "max_abs_residual_MPa": 1.9356586646035456e-13,
+    "forces": [
+      -888972.102115259,
+      -88897210.211526,
+      26669163.063457727,
+      8889721.021152584,
+      177794.42042305163,
+      -142235.53633844154
+    ],
+    "singular_max": 29328.047778283053,
+    "singular_min": 0.013816922498411719,
+    "condition": 2122617.9550225,
+    "numerical_rank": 61
+  },
+  "max_native_stress_change_at_commit_MPa": 0.0,
+  "max_composite_stress_change_at_commit_MPa": 0.0,
+  "zero_increment_after_commit": {
+    "errors_MPa": [
+      0.005617223518435729,
+      6.098637220230962e-16,
+      0.0064878527534914165,
+      0.0
+    ],
+    "max_abs_residual_MPa": 0.005617223518435729,
+    "forces": [
+      -889573.0173764318,
+      -88898469.42836356,
+      26688637.419036992,
+      8847601.731388658,
+      176883.31190882507,
+      -141262.35842541777
+    ],
+    "singular_max": 29809.147029688105,
+    "singular_min": 0.018834492540120595,
+    "condition": 1582689.1521600422,
+    "numerical_rank": 61
+  },
+  "zero_increment_post_stress_change_by_station_MPa": [
+    0.1313099349811293,
+    0.13130630786587505,
+    0.1313026664061031
+  ],
+  "max_steel_axial_constitutive_change_MPa": 2.842170943040401e-14,
+  "zero_increment_weak_delta_groups": [
+    {
+      "group": "concrete",
+      "max_weak_change_MPa": 0.005626203644233997,
+      "governing_row": 38
+    },
+    {
+      "group": "steel_replacing_concrete",
+      "max_weak_change_MPa": 2.412136078461708e-05,
+      "governing_row": 30
+    }
+  ],
+  "force_jump_N_Nmm": [
+    -600.9152611728059,
+    -1259.21683755517,
+    19474.355579264462,
+    -42119.2897639256,
+    -911.1085142265656,
+    973.1779130237701
+  ],
+  "repeat_zero_trial_identical_without_commit": true,
+  "analytic_right_tangent_per_unit_projected_RMS": {
+    "rms": 1.0522754550289515,
+    "projection": 0.9999999999999999,
+    "cosine": 0.9503215106091082,
+    "delta_lambda": 7.50923784082637
+  },
+  "initial_linear_zero_projection_correction": {
+    "rms": 1.2667286127493627e-05,
+    "projection": 1.4534309404091982e-21,
+    "cosine": 1.1473893664204906e-16,
+    "delta_lambda": -0.017187278384116683
+  },
+  "incoming_finite_differences": [
+    {
+      "fraction_of_incoming": 0.1,
+      "errors_MPa": [
+        0.01400224721481914,
+        8.131516293641283e-16,
+        0.005556094911734305,
+        1.3010426069826053e-14
+      ],
+      "max_delta_from_zero_MPa": 0.014108807272475491,
+      "relative_tangent_difference": 0.028606925411814105
+    },
+    {
+      "fraction_of_incoming": 0.01,
+      "errors_MPa": [
+        0.0054861821142273,
+        1.6263032587282567e-15,
+        0.006392492031526445,
+        6.5052130349130266e-15
+      ],
+      "max_delta_from_zero_MPa": 0.00142357573706948,
+      "relative_tangent_difference": 0.02349716292344211
+    },
+    {
+      "fraction_of_incoming": 0.001,
+      "errors_MPa": [
+        0.00560405038366682,
+        8.131516293641283e-16,
+        0.0064782965740381076,
+        0.0
+      ],
+      "max_delta_from_zero_MPa": 0.0001425669960092298,
+      "relative_tangent_difference": 0.023777282271657558
+    },
+    {
+      "fraction_of_incoming": 0.0001,
+      "errors_MPa": [
+        0.005615905811308011,
+        8.131516293641283e-16,
+        0.006486896920214255,
+        0.0
+      ],
+      "max_delta_from_zero_MPa": 1.4287758063356209e-05,
+      "relative_tangent_difference": 0.022880326279790347
+    },
+    {
+      "fraction_of_incoming": 1e-05,
+      "errors_MPa": [
+        0.005617091757394457,
+        1.2197274440461925e-15,
+        0.006487757167732929,
+        6.5052130349130266e-15
+      ],
+      "max_delta_from_zero_MPa": 1.4379011197269802e-06,
+      "relative_tangent_difference": 0.023637442362742733
+    },
+    {
+      "fraction_of_incoming": 1e-06,
+      "errors_MPa": [
+        0.005617210340766135,
+        1.6263032587282567e-15,
+        0.006487843194891469,
+        0.0
+      ],
+      "max_delta_from_zero_MPa": 1.427762723511545e-07,
+      "relative_tangent_difference": 0.022887777002514
+    }
+  ],
+  "roots": {
+    "same_plane_from_current": {
+      "errors_MPa": [
+        4.150330253083201e-12,
+        4.0657581468206416e-16,
+        1.342850737273694e-12,
+        6.5052130349130266e-15
+      ],
+      "max_abs_residual_MPa": 4.150330253083201e-12,
+      "forces": [
+        -883205.2856552172,
+        -88320528.56553033,
+        26496158.569659963,
+        8832052.85650459,
+        176641.05713088764,
+        -141312.84570504067
+      ],
+      "singular_max": 29973.631234921162,
+      "singular_min": 0.009412747436582727,
+      "condition": 3184365.8227170077,
+      "numerical_rank": 61,
+      "rms": 2.9366763393440475e-05,
+      "projection": -6.478375017628236e-20,
+      "cosine": -2.2060228193466096e-15,
+      "delta_lambda": -0.011533632920027959,
+      "strict": true
+    },
+    "same_plane_from_last_rejected": {
+      "errors_MPa": [
+        9.009683834225717e-13,
+        8.131516293641283e-16,
+        1.9286138315995545e-13,
+        6.5052130349130266e-15
+      ],
+      "max_abs_residual_MPa": 9.009683834225717e-13,
+      "forces": [
+        -883205.2856585749,
+        -88320528.56585714,
+        26496158.569755256,
+        8832052.856584076,
+        176641.05713170633,
+        -141312.84570539946
+      ],
+      "singular_max": 29973.631238499962,
+      "singular_min": 0.009412755560418274,
+      "condition": 3184363.0747772255,
+      "numerical_rank": 61,
+      "rms": 2.9366763399773615e-05,
+      "projection": -9.924774889496265e-20,
+      "cosine": -3.379594391928385e-15,
+      "delta_lambda": -0.011533632913386604,
+      "strict": true
+    },
+    "fixed_lambda_from_current": {
+      "errors_MPa": [
+        0.0012788070369847693,
+        0.00014279777090888996,
+        0.0027905893233670714,
+        0.005610444504557371
+      ],
+      "max_abs_residual_MPa": 0.005610444504557371,
+      "forces": [
+        -888905.7566683893,
+        -88908996.36671078,
+        26676737.13790771,
+        8879876.570243284,
+        177573.66783732382,
+        -141816.94793993642
+      ],
+      "singular_max": 29945.327131542486,
+      "singular_min": 0.011470247991935927,
+      "condition": 2610695.701836205,
+      "numerical_rank": 61,
+      "rms": 2.3132739755720905e-05,
+      "projection": 1.87014816818713e-07,
+      "cosine": 0.008084421421481768,
+      "delta_lambda": 0.0,
+      "strict": false
+    }
+  },
+  "old_small_steps": [
+    {
+      "trial": 13,
+      "requested": 8.669747597021808e-06,
+      "from_origin": {
+        "rms": 3.875481099707057e-05,
+        "projection": 8.669747597021676e-06,
+        "cosine": 0.22370764748864372,
+        "delta_lambda": -0.011937603269911667
+      },
+      "from_zero_plane_found_root": {
+        "rms": 1.2941799498004477e-05,
+        "projection": 8.669747597021774e-06,
+        "cosine": 0.6699027904395042,
+        "delta_lambda": -0.00040397035652506297
+      }
+    },
+    {
+      "trial": 14,
+      "requested": 4.334873798510904e-06,
+      "from_origin": {
+        "rms": 3.337511209205058e-05,
+        "projection": 4.334873798510787e-06,
+        "cosine": 0.12988342290971017,
+        "delta_lambda": -0.011855983172847306
+      },
+      "from_zero_plane_found_root": {
+        "rms": 6.162147015856427e-06,
+        "projection": 4.3348737985108894e-06,
+        "cosine": 0.7034680911306398,
+        "delta_lambda": -0.00032235025946070195
+      }
+    },
+    {
+      "trial": 15,
+      "requested": 2.167436899255452e-06,
+      "from_origin": {
+        "rms": 3.10930217940773e-05,
+        "projection": 2.1674368992553647e-06,
+        "cosine": 0.06970814588591145,
+        "delta_lambda": -0.01160653731965966
+      },
+      "from_zero_plane_found_root": {
+        "rms": 2.9470931548112323e-06,
+        "projection": 2.1674368992554617e-06,
+        "cosine": 0.7354490629917977,
+        "delta_lambda": -7.29044062730555e-05
+      }
+    }
+  ],
+  "scope": "Один повтор ASDConcrete3D на совпадающих деформациях по принятии 32-го поля в независимом продолжении NMTQ225. Оператор и физические силы остаются прежними. Общая уникальность найденного корня не исследована.",
+  "error_order": [
+    "weak",
+    "constraint",
+    "six_resultants",
+    "projection"
+  ],
+  "force_order_units": [
+    "N_N",
+    "Mx_Nmm",
+    "My_Nmm",
+    "T_Nmm",
+    "Qx_N",
+    "Qy_N"
+  ],
+  "material_mechanism": {
+    "before_commit": [
+      {
+        "name": "max_force_concrete_nominal",
+        "station": -1,
+        "point_index_one_based": 177,
+        "xy_mm": [
+          73.0765344947158,
+          121.79422415786
+        ],
+        "trial_effective_eigenvalues_MPa": [
+          -8.726950058411553,
+          -0.45112442492789745,
+          3.177620932791068
+        ],
+        "prior_Xt_Xc": [
+          0.00011789988188308718,
+          0.0005984587891491827
+        ],
+        "native_Xt_Xc": [
+          0.00014763420280467212,
+          0.0005984587891491826
+        ],
+        "computed_Xt_Xc": [
+          0.00014763420280465653,
+          0.0005984587891491827
+        ],
+        "positive_negative_effective_scales": [
+          0.770806054170159,
+          1.0
+        ],
+        "positive_negative_nominal_scales": [
+          0.6642165865803088,
+          0.9884384015365988
+        ],
+        "native_stress_MPa": [
+          0.9149678586508038,
+          -0.21900131568188594,
+          -7.657299285040631,
+          -0.5873619252356038,
+          2.9926599026386063,
+          -0.6859283808229473
+        ],
+        "reconstructed_stress_error_MPa": 3.039816176553245e-10
+      },
+      {
+        "name": "max_working_boundary_nominal",
+        "station": 1,
+        "point_index_one_based": 279,
+        "xy_mm": [
+          -150.0,
+          25.0
+        ],
+        "trial_effective_eigenvalues_MPa": [
+          -10.816676346681025,
+          0.013472209750760711,
+          3.1841968061761636
+        ],
+        "prior_Xt_Xc": [
+          0.00027818024603301243,
+          0.0009602021543234624
+        ],
+        "native_Xt_Xc": [
+          0.0003155065308068465,
+          0.0009602021543233353
+        ],
+        "computed_Xt_Xc": [
+          0.0003155065308086206,
+          0.0009602021543234624
+        ],
+        "positive_negative_effective_scales": [
+          0.7281927138959632,
+          1.0
+        ],
+        "positive_negative_nominal_scales": [
+          0.37145167696610165,
+          0.9284077974878409
+        ],
+        "native_stress_MPa": [
+          0.02052300768504548,
+          0.1549708475399294,
+          -9.030001000013916,
+          0.08791619514496186,
+          -0.20809014790447122,
+          -3.207731830468279
+        ],
+        "reconstructed_stress_error_MPa": 1.4380363566601773e-10
+      },
+      {
+        "name": "max_force_point_weak_row",
+        "station": -1,
+        "point_index_one_based": 178,
+        "xy_mm": [
+          100.0,
+          121.79422415786
+        ],
+        "trial_effective_eigenvalues_MPa": [
+          -7.957302094123474,
+          -0.35979842580011834,
+          3.744322172779266
+        ],
+        "prior_Xt_Xc": [
+          0.0001652582475268834,
+          0.0005166642192223106
+        ],
+        "native_Xt_Xc": [
+          0.0002110481771681348,
+          0.0005166642192223103
+        ],
+        "computed_Xt_Xc": [
+          0.00021104817716813496,
+          0.0005166642192223106
+        ],
+        "positive_negative_effective_scales": [
+          0.685918432405257,
+          1.0
+        ],
+        "positive_negative_nominal_scales": [
+          0.48483282362581376,
+          1.0
+        ],
+        "native_stress_MPa": [
+          0.5316426683466148,
+          -0.04101310594051538,
+          -6.9923597907363355,
+          -0.5600538627574325,
+          2.7291468142699276,
+          -1.0105577789316904
+        ],
+        "reconstructed_stress_error_MPa": 3.6415315207705135e-14
+      }
+    ],
+    "after_zero_trial": [
+      {
+        "name": "max_force_concrete_nominal",
+        "station": -1,
+        "point_index_one_based": 177,
+        "xy_mm": [
+          73.0765344947158,
+          121.79422415786
+        ],
+        "trial_effective_eigenvalues_MPa": [
+          -8.726950058411553,
+          -0.4511244249278994,
+          2.449329452853187
+        ],
+        "prior_Xt_Xc": [
+          0.00014763420280465653,
+          0.0005984587891491827
+        ],
+        "native_Xt_Xc": [
+          0.00015387054759102815,
+          0.0005984587891491826
+        ],
+        "computed_Xt_Xc": [
+          0.00015387054759100793,
+          0.0005984587891491827
+        ],
+        "positive_negative_effective_scales": [
+          0.9412974458139245,
+          1.0
+        ],
+        "positive_negative_nominal_scales": [
+          0.7956845161255224,
+          0.9884384015365988
+        ],
+        "native_stress_MPa": [
+          0.7836579236696745,
+          -0.23504660884247794,
+          -7.671679065798149,
+          -0.5414608751204867,
+          2.9492063863676234,
+          -0.6707386541025808
+        ],
+        "reconstructed_stress_error_MPa": 3.0388336291764517e-10,
+        "change_Xt_Xc": [
+          6.236344786356027e-06,
+          0.0
+        ],
+        "change_nominal_stress_MPa": [
+          -0.1313099349811293,
+          -0.016045293160592,
+          -0.014379780757518112,
+          0.04590105011511714,
+          -0.04345351627098282,
+          0.015189726720366448
+        ]
+      },
+      {
+        "name": "max_working_boundary_nominal",
+        "station": 1,
+        "point_index_one_based": 279,
+        "xy_mm": [
+          -150.0,
+          25.0
+        ],
+        "trial_effective_eigenvalues_MPa": [
+          -10.816676346681028,
+          0.009810364980582062,
+          2.3187089138682775
+        ],
+        "prior_Xt_Xc": [
+          0.0003155065308086206,
+          0.0009602021543234624
+        ],
+        "native_Xt_Xc": [
+          0.00032510654806271,
+          0.0009602021543233353
+        ],
+        "computed_Xt_Xc": [
+          0.00032510654806446775,
+          0.0009602021543234624
+        ],
+        "positive_negative_effective_scales": [
+          0.9124086154709524,
+          1.0
+        ],
+        "positive_negative_nominal_scales": [
+          0.4515604699951277,
+          0.9284077974878409
+        ],
+        "native_stress_MPa": [
+          0.01783058564565946,
+          0.03353677508874453,
+          -9.042186763923764,
+          0.07191522792727459,
+          -0.20301094699539254,
+          -3.1692643879748537
+        ],
+        "reconstructed_stress_error_MPa": 1.418944961528723e-10,
+        "change_Xt_Xc": [
+          9.600017255863476e-06,
+          0.0
+        ],
+        "change_nominal_stress_MPa": [
+          -0.002692422039386022,
+          -0.12143407245118487,
+          -0.012185763909847935,
+          -0.016000967217687276,
+          0.005079200909078679,
+          0.03846744249342526
+        ]
+      },
+      {
+        "name": "max_force_point_weak_row",
+        "station": -1,
+        "point_index_one_based": 178,
+        "xy_mm": [
+          100.0,
+          121.79422415786
+        ],
+        "trial_effective_eigenvalues_MPa": [
+          -7.957302094123471,
+          -0.35979842580011945,
+          2.5682995951730008
+        ],
+        "prior_Xt_Xc": [
+          0.00021104817716813496,
+          0.0005166642192223106
+        ],
+        "native_Xt_Xc": [
+          0.00021878426853459817,
+          0.0005166642192223103
+        ],
+        "computed_Xt_Xc": [
+          0.0002187842685345984,
+          0.0005166642192223106
+        ],
+        "positive_negative_effective_scales": [
+          0.9281940594990662,
+          1.0
+        ],
+        "positive_negative_nominal_scales": [
+          0.6405610725533167,
+          1.0
+        ],
+        "native_stress_MPa": [
+          0.4088930142076139,
+          -0.0719099950293609,
+          -7.008930795779536,
+          -0.4984699163945461,
+          2.6840459812644446,
+          -0.9879305275539727
+        ],
+        "reconstructed_stress_error_MPa": 2.842170943040401e-14,
+        "change_Xt_Xc": [
+          7.736091366463381e-06,
+          0.0
+        ],
+        "change_nominal_stress_MPa": [
+          -0.12274965413900085,
+          -0.030896889088845525,
+          -0.016571005043200415,
+          0.061583946362886444,
+          -0.045100833005482954,
+          0.022627251377717705
+        ]
+      }
+    ],
+    "governing_weak_row": 38,
+    "governing_post_minus_pre_MPa": -0.005617223518441655,
+    "max_point_weak_change_MPa": -0.0008321781194478364,
+    "material": "OpenSees 3.8.0 ASDConcrete3D. Native tabulated Xt/Xc and six nominal stresses; trial effective principal stresses reconstructed from validated constitutive update and checked by reproducing the returned nominal stresses."
+  },
+  "diagnostic_closure": {
+    "pid": 22444,
+    "exit_code": 0,
+    "wall_s": 4.562000000005355
+  },
+  "material_mechanism_closure": {
+    "seconds": 1.110000000000582,
+    "exit_code": 0
+  },
+  "source_constitutive": {
+    "file": "D:/CodexScratch/RC_Section_NDM_TQ/WorkspaceData_20261119/Tmp/material-consistency/ASD-v3.8.0.cpp",
+    "sha256": "210EADE9C167DA38FB5A7894570C64BA0CA35D9D9307A9818FDE485435EBEA31",
+    "lines": "2322–2459"
+  },
+  "input_field_archive": {
+    "file": "docs/reports/Coupled6DFullBranchDenseRestart_2026-12-01.npz",
+    "sha256": "754497B309806914E67DA0901E3CBF037A30F4AA007D998D2ADED46576AE1B6E"
+  },
+  "scripts": [
+    {
+      "file": "tools/diagnostics/Test-CoupledZeroIncrementLocality.py",
+      "sha256": "9298B83CF90A4BEF910109244DF20F888B15F6808B68A288341B0EDE725EA0BA"
+    },
+    {
+      "file": "tools/diagnostics/Test-CoupledZeroIncrementMaterial.py",
+      "sha256": "319F2C9CC5A7541FAFEE601513EB575CE78A1A8EC6EF54F01D16BF7F90073BA1"
+    },
+    {
+      "file": "tools/diagnostics/Test-CoupledDenseASDMeasures.py",
+      "sha256": "447697A782EDA32D537CA43D2C142EB9F30CA69361679FA77E1E38CA0F08DED3"
+    }
+  ],
+  "raw_source": "D:\\CodexScratch\\RC_Section_NDM_TQ\\FullNMTQZeroIncrementLocality_20261201",
+  "archive": {
+    "file": "docs/reports/Coupled6DZeroIncrementLocality_2026-12-01.npz",
+    "sha256": "BABAFFAAB60D6F8AC497F97BE2589CE48606EE720B8EFD381F267651ABA7B0C5"
+  }
+}

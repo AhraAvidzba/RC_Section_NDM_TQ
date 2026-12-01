@@ -1,0 +1,472 @@
+{
+  "status": "strict_oriented_admissible_physical_trial",
+  "working_history_length": 35,
+  "artificial_states_committed": 0,
+  "physical_trial_committed": false,
+  "source_sha256": "90DDE0123F08CD06A671C2F08D5A863B2446CA7FDBAF0C708BB8E320F21BF41D",
+  "incoming_length": 7.75555588228449e-05,
+  "advance": 3.877777941142245e-05,
+  "original_trial8_target": 0.0007554996836542674,
+  "start_lambda": 1.5534475492334927,
+  "initial_post_commit_errors_MPa": [
+    0.005661211853807348,
+    1.0164395367051604e-15,
+    0.0057083604809998875,
+    0.0
+  ],
+  "control": 0.0007554996836542674,
+  "homotopy_stop": "minimum_arclength_after_failed_corrector",
+  "homotopy_max_followed_s": 0.5940035770915625,
+  "arclength_progress": 0.6143043429390871,
+  "homotopy_parameter_reversals": 0,
+  "trials": [
+    {
+      "trial": 1,
+      "s": 0.10003808502120279,
+      "step": 0.10341583987394243,
+      "homotopy_error": 2.0199312600159558e-13,
+      "predictor_correction": 0.0023810150469333415,
+      "followed": true,
+      "calls": 8,
+      "ds_per_arclength": 0.9669698580207211,
+      "smallest_singular": 0.023592705883597093
+    },
+    {
+      "trial": 2,
+      "s": 0.23517640176115623,
+      "step": 0.1396113838298223,
+      "homotopy_error": 1.0544473280638123e-13,
+      "predictor_correction": 0.003969172429637704,
+      "followed": true,
+      "calls": 27,
+      "ds_per_arclength": 0.9672669927667701,
+      "smallest_singular": 0.02277953065011589
+    },
+    {
+      "trial": 3,
+      "s": 0.427991553505074,
+      "step": 0.18847536817026012,
+      "homotopy_error": 9.169822832912761e-14,
+      "predictor_correction": 0.0656181049547524,
+      "followed": true,
+      "calls": 12,
+      "ds_per_arclength": 0.8951560244598046,
+      "smallest_singular": 0.005189148764939518
+    },
+    {
+      "trial": 4,
+      "s": 0.610330698743982,
+      "step": 0.18847536817026012,
+      "homotopy_error": 3.728440238656315e-05,
+      "predictor_correction": 0.0006127203614356842,
+      "followed": false,
+      "calls": 61,
+      "ds_per_arclength": 0.96735509950454,
+      "smallest_singular": 0.021017948605170752
+    },
+    {
+      "trial": 5,
+      "s": 0.519169657834771,
+      "step": 0.09423768408513006,
+      "homotopy_error": 4.4281912121510447e-13,
+      "predictor_correction": 0.0008794419288997067,
+      "followed": true,
+      "calls": 9,
+      "ds_per_arclength": 0.96735509950454,
+      "smallest_singular": 0.021017948605170752
+    },
+    {
+      "trial": 6,
+      "s": 0.6421157740000235,
+      "step": 0.1272208735149256,
+      "homotopy_error": 0.0006786861330362027,
+      "predictor_correction": 0.003995118791679925,
+      "followed": false,
+      "calls": 72,
+      "ds_per_arclength": 0.9673262607577189,
+      "smallest_singular": 0.020700154899808764
+    },
+    {
+      "trial": 7,
+      "s": 0.5806915422044089,
+      "step": 0.0636104367574628,
+      "homotopy_error": 1.9428198199528124e-13,
+      "predictor_correction": 0.000228048076542653,
+      "followed": true,
+      "calls": 7,
+      "ds_per_arclength": 0.9673262607577189,
+      "smallest_singular": 0.020700154899808764
+    },
+    {
+      "trial": 8,
+      "s": 0.6636345997648471,
+      "step": 0.08587408962257477,
+      "homotopy_error": 0.0009457233122012461,
+      "predictor_correction": 0.005566763952271082,
+      "followed": false,
+      "calls": 48,
+      "ds_per_arclength": 0.967024236197912,
+      "smallest_singular": 0.020414383819529182
+    },
+    {
+      "trial": 9,
+      "s": 0.6221536287240556,
+      "step": 0.042937044811287385,
+      "homotopy_error": 0.0003754786644860722,
+      "predictor_correction": 0.0023422763362873265,
+      "followed": false,
+      "calls": 70,
+      "ds_per_arclength": 0.967024236197912,
+      "smallest_singular": 0.020414383819529182
+    },
+    {
+      "trial": 10,
+      "s": 0.6014370903536976,
+      "step": 0.021468522405643693,
+      "homotopy_error": 0.00011511033827838488,
+      "predictor_correction": 0.0006821290822311727,
+      "followed": false,
+      "calls": 52,
+      "ds_per_arclength": 0.967024236197912,
+      "smallest_singular": 0.020414383819529182
+    },
+    {
+      "trial": 11,
+      "s": 0.5910705456316621,
+      "step": 0.010734261202821846,
+      "homotopy_error": 3.003749050704829e-13,
+      "predictor_correction": 0.00014661468180122278,
+      "followed": true,
+      "calls": 6,
+      "ds_per_arclength": 0.967024236197912,
+      "smallest_singular": 0.020414383819529182
+    },
+    {
+      "trial": 12,
+      "s": 0.6050706170275946,
+      "step": 0.014491252623809493,
+      "homotopy_error": 0.00016715863231481345,
+      "predictor_correction": 0.0011194361547167005,
+      "followed": false,
+      "calls": 59,
+      "ds_per_arclength": 0.9665457058416917,
+      "smallest_singular": 0.020613657949184433
+    },
+    {
+      "trial": 13,
+      "s": 0.5980689681777837,
+      "step": 0.007245626311904747,
+      "homotopy_error": 6.509008293923216e-05,
+      "predictor_correction": 0.0004358117934231695,
+      "followed": false,
+      "calls": 57,
+      "ds_per_arclength": 0.9665457058416917,
+      "smallest_singular": 0.020613657949184433
+    },
+    {
+      "trial": 14,
+      "s": 0.5945722681867113,
+      "step": 0.0036228131559523733,
+      "homotopy_error": 4.124004356289407e-06,
+      "predictor_correction": 3.367030921257872e-05,
+      "followed": false,
+      "calls": 67,
+      "ds_per_arclength": 0.9665457058416917,
+      "smallest_singular": 0.020613657949184433
+    },
+    {
+      "trial": 15,
+      "s": 0.5928214703515834,
+      "step": 0.0018114065779761867,
+      "homotopy_error": 4.017201068323706e-13,
+      "predictor_correction": 2.447404642102213e-06,
+      "followed": true,
+      "calls": 5,
+      "ds_per_arclength": 0.9665457058416917,
+      "smallest_singular": 0.020613657949184433
+    },
+    {
+      "trial": 16,
+      "s": 0.5951844006507857,
+      "step": 0.002445398880267852,
+      "homotopy_error": 1.4328859340835174e-05,
+      "predictor_correction": 9.562565127417106e-05,
+      "followed": false,
+      "calls": 58,
+      "ds_per_arclength": 0.9668425988044539,
+      "smallest_singular": 0.020664542551142733
+    },
+    {
+      "trial": 17,
+      "s": 0.5940035770915625,
+      "step": 0.001222699440133926,
+      "homotopy_error": 1.0844932807688168e-13,
+      "predictor_correction": 4.512146101207747e-06,
+      "followed": true,
+      "calls": 5,
+      "ds_per_arclength": 0.9668425988044539,
+      "smallest_singular": 0.020664542551142733
+    },
+    {
+      "trial": 18,
+      "s": 0.5955973086724777,
+      "step": 0.0016506442441808003,
+      "homotopy_error": 2.065516424934249e-05,
+      "predictor_correction": 0.00012834878706790442,
+      "followed": false,
+      "calls": 60,
+      "ds_per_arclength": 0.9667850910409129,
+      "smallest_singular": 0.020674895567227847
+    },
+    {
+      "trial": 19,
+      "s": 0.5948007399791647,
+      "step": 0.0008253221220904002,
+      "homotopy_error": 7.603027515979473e-06,
+      "predictor_correction": 4.763600108919279e-05,
+      "followed": false,
+      "calls": 70,
+      "ds_per_arclength": 0.9667850910409129,
+      "smallest_singular": 0.020674895567227847
+    },
+    {
+      "trial": 20,
+      "s": 0.5944024098419206,
+      "step": 0.0004126610610452001,
+      "homotopy_error": 1.1362604663299252e-06,
+      "predictor_correction": 6.951216391078922e-06,
+      "followed": false,
+      "calls": 72,
+      "ds_per_arclength": 0.9667850910409129,
+      "smallest_singular": 0.020674895567227847
+    }
+  ],
+  "final_lambda": 1.490315984685559,
+  "physical_errors_MPa": [
+    2.6856294965682537e-13,
+    1.0164395367051604e-15,
+    2.832772831122082e-14,
+    3.2526065174565133e-15
+  ],
+  "physical_max_abs_residual_MPa": 2.6856294965682537e-13,
+  "actual_forces": [
+    -745157.9923427784,
+    -74515799.23427807,
+    22354739.770283114,
+    7451579.923427673,
+    149031.59846856014,
+    -119225.27877484831
+  ],
+  "target_forces": [
+    -745157.9923427794,
+    -74515799.23427795,
+    22354739.770283382,
+    7451579.923427795,
+    149031.5984685559,
+    -119225.27877484472
+  ],
+  "strict": true,
+  "local": true,
+  "cosine": 0.9345603708667479,
+  "distance": 4.1493070560501605e-05,
+  "actual_advance": 3.877777941142252e-05,
+  "final_concrete_use": 0.4353364057369415,
+  "final_steel_use": 0.1076585000548212,
+  "final_Xt_Xc": [
+    0.008048752207070284,
+    0.0015236774200792953
+  ],
+  "physical_lambda_rebound": false,
+  "uncorrected_native_repeat_identical": true,
+  "elapsed_solver_s": 14.578000000008615,
+  "n_physical_calls": 928,
+  "material_limit_confirmed": false,
+  "native_endpoint_audit": [
+    {
+      "count": 426,
+      "errors": {
+        "end": [
+          9.085700941602326e-14,
+          7.16000067395306e-14
+        ],
+        "low": [
+          9.085700941602326e-14,
+          7.114499419279274e-14
+        ]
+      },
+      "maxima": {
+        "end": [
+          0.00804602880803565,
+          0.0014901456111127544
+        ],
+        "low": [
+          0.00804602880803565,
+          0.0014901456111127544
+        ]
+      },
+      "seconds": 4.235000000000582,
+      "history_length": 35,
+      "start_point": 0,
+      "end_point": 425
+    },
+    {
+      "count": 425,
+      "errors": {
+        "end": [
+          6.702884775000584e-14,
+          7.251087208968998e-14
+        ],
+        "low": [
+          6.702884775000584e-14,
+          7.237258210258946e-14
+        ]
+      },
+      "maxima": {
+        "end": [
+          0.007561971470466686,
+          0.0015213531218863233
+        ],
+        "low": [
+          0.007561971470466686,
+          0.0015213531218863233
+        ]
+      },
+      "seconds": 4.2189999999973224,
+      "history_length": 35,
+      "start_point": 426,
+      "end_point": 850
+    },
+    {
+      "count": 425,
+      "errors": {
+        "end": [
+          9.084573371342941e-14,
+          5.154714545832495e-14
+        ],
+        "low": [
+          9.084573371342941e-14,
+          5.4100021446186475e-14
+        ]
+      },
+      "maxima": {
+        "end": [
+          0.008047390510740311,
+          0.001522518001865259
+        ],
+        "low": [
+          0.008047390510740311,
+          0.001522518001865259
+        ]
+      },
+      "seconds": 4.172000000005937,
+      "history_length": 35,
+      "start_point": 851,
+      "end_point": 1275
+    },
+    {
+      "count": 425,
+      "errors": {
+        "end": [
+          9.086047886297521e-14,
+          7.34291913297852e-14
+        ],
+        "low": [
+          9.086047886297521e-14,
+          7.363960786641033e-14
+        ]
+      },
+      "maxima": {
+        "end": [
+          0.008048752207081506,
+          0.0015236774200791307
+        ],
+        "low": [
+          0.008048752207081506,
+          0.0015236774200791307
+        ]
+      },
+      "seconds": 4.23399999999674,
+      "history_length": 35,
+      "start_point": 1276,
+      "end_point": 1700
+    }
+  ],
+  "native_end_verified": true,
+  "physical_system": "G(x,s)[:60]=F(x;H35)[:60]-(1-s)*F(x35;H35)[:60]. Coordinate C(x)=C(x35)+s*0.5*incoming_RMS; lambda scales all six resultants.",
+  "raw_evidence": "D:\\CodexScratch\\RC_Section_NDM_TQ\\FullNMTQResidualHomotopy35_20261201",
+  "source_state": "docs\\reports\\Coupled6DFixedHistoryLocalGuide_2026-12-01.npz",
+  "reproducer": "tools\\diagnostics\\Test-CoupledResidualHomotopy35.py",
+  "reproducer_sha256": "A44C93F5A2D222FE0C3AFE5591C1378CD7DC6BE5576893E99D7F403AEDB9ED77",
+  "archive": "Coupled6DResidualHomotopy35_2026-12-01.npz",
+  "archive_sha256": "DD7654E8DCD88F4D551102D1E945A49A7C02AFB6AB6F6493C881CE0510C32DA7",
+  "closure": {
+    "reason": "completed",
+    "wall_s": 19.485000000000582,
+    "pids": [
+      81356,
+      76084,
+      74204,
+      66780,
+      80296
+    ],
+    "exit_codes": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "search_plan": {
+    "begin": 91476.593,
+    "end": 91716.593,
+    "solver_soft_stop": 91659.593,
+    "hard_s": 240,
+    "max_probes": 160,
+    "full_native_endpoint_audit_groups": 4,
+    "force_point_count": 225,
+    "boundary_count": 342,
+    "starting_length": 35,
+    "physical_target_count": 1,
+    "step_relative_to_incoming": 0.5,
+    "intermediate_commit": false
+  },
+  "same_half_step_trial": {
+    "id": 8,
+    "original_weak_error_MPa": 0.0029835869642138094,
+    "original_resultant_error_MPa": 0.002278500865661427,
+    "bit_identical_row_and_target": true
+  },
+  "force_order_units": [
+    "N_N",
+    "Mx_Nmm",
+    "My_Nmm",
+    "T_Nmm",
+    "Qx_N",
+    "Qy_N"
+  ],
+  "error_order": [
+    "weak",
+    "constraint",
+    "six_resultants",
+    "projection"
+  ],
+  "interpretation": "Вспомогательная ветвь остановилась при s<1. Начальное приближение из неё позволило обычному Ньютону непосредственно при s=1 найти допустимый корень. Численный опыт с одной целью и одним фиксированным материальным префиксом. Полная физическая траектория между состояниями и материальный предел в данном опыте не установлены.",
+  "native_readback": {
+    "history_fields_replayed": 35,
+    "native_SetStrain": 61236,
+    "native_CommitState": 59535,
+    "native_equivalentTotalStrain": 3402,
+    "returned_fields": {
+      "end": "previously accepted field 35",
+      "low": "uncommitted physical trial at s=1"
+    },
+    "maximum_native_scalar_disagreement": 9.086047886297521e-14,
+    "group_wall_seconds": [
+      4.235000000000582,
+      4.2189999999973224,
+      4.172000000005937,
+      4.23399999999674
+    ]
+  }
+}

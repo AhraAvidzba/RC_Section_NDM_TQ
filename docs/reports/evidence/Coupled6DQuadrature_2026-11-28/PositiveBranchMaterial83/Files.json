@@ -1,0 +1,404 @@
+{
+  "audit": {
+    "accepted_prefix": 55,
+    "newly_committed": 28,
+    "accepted_total": 83,
+    "all_83_saved_fields_matched_to_lambda_by_exact_field_bytes": true,
+    "input_reference_disambiguation": "The source path names the H55 JSON report. The source_sha256 in the numerical worker is for its NPZ field archive.",
+    "history_steel_strain_count": 4980,
+    "history_max_steel_use": 0.979782361289544,
+    "path_input_index": 7,
+    "load_path": "lambda*All6",
+    "direction_N_Nmm": [
+      -500000.0,
+      -50000000.0,
+      15000000.0,
+      5000000.0,
+      100000.0,
+      -80000.0
+    ],
+    "stop_reason": "independently_certified_positive_material_event",
+    "witnesses": [
+      {
+        "trial": 31,
+        "history_before": 83,
+        "committed": false,
+        "lambda_value": 0.8816468905026504,
+        "coordinate": 0.028105505979179612,
+        "strain": 0.019838878701442682,
+        "steel_use": 0.9919439350721341,
+        "concrete_use": 0.4753122838602894,
+        "target_forces": [
+          -440823.4452513252,
+          -44082344.52513252,
+          13224703.357539756,
+          4408234.452513252,
+          88164.68905026505,
+          -70531.75124021203
+        ],
+        "signed_actual_forces": [
+          -440823.44525211275,
+          -44082344.52525289,
+          13224703.357584476,
+          4408234.452442936,
+          88164.68905062837,
+          -70531.7512398732
+        ],
+        "max_normalized_residual_MPa": 2.12697259436255e-11
+      },
+      {
+        "trial": 30,
+        "history_before": 83,
+        "committed": false,
+        "lambda_value": 0.881175820789948,
+        "coordinate": 0.028442564372172963,
+        "strain": 0.020078149614003442,
+        "steel_use": 1.003907480700172,
+        "concrete_use": 0.4770660732865962,
+        "target_forces": [
+          -440587.91039497405,
+          -44058791.039497405,
+          13217637.311849222,
+          4405879.1039497405,
+          88117.5820789948,
+          -70494.06566319584
+        ],
+        "signed_actual_forces": [
+          -440587.9103949866,
+          -44058791.039499834,
+          13217637.311850986,
+          4405879.103943845,
+          88117.58207902085,
+          -70494.06566322825
+        ],
+        "max_normalized_residual_MPa": 1.0132650469542315e-12
+      }
+    ],
+    "material_grade": "A240",
+    "tensile_limit": 0.02,
+    "steel_point_1based": 5,
+    "operator_point_1based": 294,
+    "station": -1,
+    "station_offset_mm": -0.001,
+    "coordinates_mm": [
+      -99.8918121449101,
+      -216.0
+    ],
+    "steel_axis": [
+      1.0,
+      1.50080552717434e-32,
+      0.0,
+      -1.225073682345e-16,
+      0.0,
+      0.0
+    ],
+    "exact_shared_control_row": true,
+    "load_difference": 0.00047106971270238773,
+    "allowed_difference": 0.01763293781005301,
+    "retained_peak": {
+      "field_1based": 15,
+      "lambda_value": 3.5125798522071254,
+      "external_resultants": [
+        -1756289.9261035628,
+        -175628992.61035627,
+        52688697.78310688,
+        17562899.26103563,
+        351257.98522071255,
+        -281006.38817657
+      ],
+      "integrated_native_resultants": [
+        -1756289.9261036152,
+        -175628992.6103614,
+        52688697.78311517,
+        17562899.26103143,
+        351257.9852207975,
+        -281006.3881765187
+      ],
+      "source": "r2_p027",
+      "later_exceeded": false
+    },
+    "raw_native_material_check": {
+      "points": 1701,
+      "history_fields": 83,
+      "ranges_zero_based_inclusive": [
+        [
+          0,
+          425
+        ],
+        [
+          426,
+          850
+        ],
+        [
+          851,
+          1275
+        ],
+        [
+          1276,
+          1700
+        ]
+      ],
+      "maximum_reported_native_scalar_error": 3.160388617473586e-13,
+      "native_SetStrain_inferred_from_worker_and_coverage": 144585,
+      "native_CommitState_inferred_from_worker_and_coverage": 141183,
+      "comparisons": [
+        "end",
+        "high",
+        "low"
+      ]
+    },
+    "all_30_equilibrium_replays": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      29,
+      31,
+      30
+    ],
+    "max_accepted_norm_MPa": 5.3356582769680666e-11,
+    "run_wall_seconds": 32.546999999991385,
+    "scope": "Native OpenSees branch data and uncommitted witnesses on one frozen H83 history. Saved-program readback and algebraic checks, without a new workbook or solver run."
+  },
+  "parent_manifest_sha256": "F1279ECB9CC48F40DFAD4A0E518425718DAACA6C19E9C6890E45256DAF1D841E",
+  "parent_manifest": "../FrozenHistoryResidualGuide/Files.json",
+  "files": [
+    {
+      "path": "workspace/docs/reports/Coupled6DFixedHistoryLocalGuide_2026-12-01.npz",
+      "sha256": "90DDE0123F08CD06A671C2F08D5A863B2446CA7FDBAF0C708BB8E320F21BF41D",
+      "bytes": 73063,
+      "archive": "../FrozenHistoryResidualGuide/Proof.zip",
+      "entry": "Payload/90DDE0123F08CD06A671C2F08D5A863B2446CA7FDBAF0C708BB8E320F21BF41D"
+    },
+    {
+      "path": "workspace/docs/reports/Coupled6DFullBranchDenseRestart_2026-12-01.npz",
+      "sha256": "754497B309806914E67DA0901E3CBF037A30F4AA007D998D2ADED46576AE1B6E",
+      "bytes": 91811,
+      "archive": "../FrozenHistoryResidualGuide/Proof.zip",
+      "entry": "Payload/754497B309806914E67DA0901E3CBF037A30F4AA007D998D2ADED46576AE1B6E"
+    },
+    {
+      "path": "workspace/docs/reports/Coupled6DFullBranchFromColdTail_2026-12-01.npz",
+      "sha256": "44B6955D63551171ABCA9563F9FE05B663DEE8F07A49F880AC21C2F395680CAA",
+      "bytes": 36146,
+      "archive": "../FrozenHistoryResidualGuide/Proof.zip",
+      "entry": "Payload/44B6955D63551171ABCA9563F9FE05B663DEE8F07A49F880AC21C2F395680CAA"
+    },
+    {
+      "path": "workspace/docs/reports/Coupled6DFullBranchGuided36_2026-12-01.json",
+      "sha256": "3AE6664905F9A4AAECC3EC37ADDD5E35D4C488C40940C4B2E337B25808AFFF59",
+      "bytes": 42519,
+      "archive": "../FrozenHistoryResidualGuide/Proof.zip",
+      "entry": "Payload/3AE6664905F9A4AAECC3EC37ADDD5E35D4C488C40940C4B2E337B25808AFFF59"
+    },
+    {
+      "path": "workspace/docs/reports/Coupled6DFullBranchGuided36_2026-12-01.npz",
+      "sha256": "D4B6B9BB5356206DBEF91963A9FA70746A92E83A40A82CF0B3C62EB6BFF826DA",
+      "bytes": 160089,
+      "archive": "../FrozenHistoryResidualGuide/Proof.zip",
+      "entry": "Payload/D4B6B9BB5356206DBEF91963A9FA70746A92E83A40A82CF0B3C62EB6BFF826DA"
+    },
+    {
+      "path": "workspace/docs/reports/Coupled6DPositiveBranchMaterial83_2026-12-01.json",
+      "sha256": "9E05EC31825DD49AFE97387A309F34B0EB85D1A6F66434C525569DB851CA2566",
+      "bytes": 47735,
+      "archive": "Proof.zip",
+      "entry": "Payload/9E05EC31825DD49AFE97387A309F34B0EB85D1A6F66434C525569DB851CA2566"
+    },
+    {
+      "path": "workspace/docs/reports/Coupled6DPositiveBranchMaterial83_2026-12-01.npz",
+      "sha256": "7103C9304699AEA0B76DE39EAC04BDF5AC6913D379F8390627A4CBB0599C5E9E",
+      "bytes": 278557,
+      "archive": "Proof.zip",
+      "entry": "Payload/7103C9304699AEA0B76DE39EAC04BDF5AC6913D379F8390627A4CBB0599C5E9E"
+    },
+    {
+      "path": "workspace/docs/reports/Coupled6DSpatialPeakColdFields_2026-12-01.npz",
+      "sha256": "E8A2CD8C31A78D575B8E3DFA68BBCEC099E5F8BF8FF852A62513B7198C9217A5",
+      "bytes": 94222,
+      "archive": "../SpatialPeakColdAndScalarVerification/RawArchive.zip",
+      "entry": "Payload/E8A2CD8C31A78D575B8E3DFA68BBCEC099E5F8BF8FF852A62513B7198C9217A5"
+    },
+    {
+      "path": "workspace/docs/reports/Coupled6DSpatialPeakColdIndependent_2026-12-01.json",
+      "sha256": "5E86615573989777FF0D2B08C29BAED385A4CB206E0634D44D1D897820122E31",
+      "bytes": 11292,
+      "archive": "../ValidatedPeakAndDispatch/RawArchive.zip",
+      "entry": "Payload/5E86615573989777FF0D2B08C29BAED385A4CB206E0634D44D1D897820122E31"
+    },
+    {
+      "path": "workspace/tmp/material-consistency/Check-TestHardHalfSteps.py",
+      "sha256": "3910C8B6BFE3EB39F2956CBFC052584D3A7BAB2205CD2C475B55E67F0EDC8EF2",
+      "bytes": 13067,
+      "archive": "../FusedKernel/RawArchive.zip",
+      "entry": "Payload/3910C8B6BFE3EB39F2956CBFC052584D3A7BAB2205CD2C475B55E67F0EDC8EF2"
+    },
+    {
+      "path": "workspace/tmp/material-consistency/TestFixedProjectionVBA.py",
+      "sha256": "7C86EA2EA421AAF2A5CAE66BEC22CDA79BEBA858FD521AD160FA996F7929BBA5",
+      "bytes": 6125,
+      "archive": "../FrozenGuideAndPeakSubdivision/RawArchive.zip",
+      "entry": "Payload/7C86EA2EA421AAF2A5CAE66BEC22CDA79BEBA858FD521AD160FA996F7929BBA5"
+    },
+    {
+      "path": "workspace/tools/diagnostics/Test-CoupledPositiveBranchResume.py",
+      "sha256": "57070D57B597A93A92ED3DBAD6EDCF8930FC7F9C9BB065A43BA37182E4C6DE73",
+      "bytes": 15100,
+      "archive": "Proof.zip",
+      "entry": "Payload/57070D57B597A93A92ED3DBAD6EDCF8930FC7F9C9BB065A43BA37182E4C6DE73"
+    },
+    {
+      "path": "scratch/Gate1946ASDValidatedPeak_20261201/NMTQFirstPeak/Input/CapacityLoad.bin",
+      "sha256": "B6B314AF86F4D9FA127718D6A830EB6FED55BCA90781EBE8E5F9144672AAC36D",
+      "bytes": 56,
+      "archive": "../FusedNMTQAndMerge/RawArchive.zip",
+      "entry": "Payload/B6B314AF86F4D9FA127718D6A830EB6FED55BCA90781EBE8E5F9144672AAC36D"
+    },
+    {
+      "path": "scratch/Gate1946ASDValidatedPeak_20261201/NMTQFirstPeak/Input/PhysicalLimits.bin",
+      "sha256": "140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA",
+      "bytes": 24,
+      "archive": "../IterationAdaptiveArc/RawArchive.zip",
+      "entry": "Payload/140BDB4886255D5DF4CD94BED05DEFEE424D1D684ADD0582BBB59FBB4DBAD1BA"
+    },
+    {
+      "path": "scratch/Gate1946ASDValidatedPeak_20261201/NMTQFirstPeak/Input/SteelContract.json",
+      "sha256": "87F37C3031DBA9B9826FAEEB13C97571B1293F8C4A3BC1BE37F322AB35410EF9",
+      "bytes": 1006,
+      "archive": "../IterationAdaptiveArc/RawArchive.zip",
+      "entry": "Payload/87F37C3031DBA9B9826FAEEB13C97571B1293F8C4A3BC1BE37F322AB35410EF9"
+    },
+    {
+      "path": "scratch/Gate1946ASDValidatedPeak_20261201/NMTQFirstPeak/Native/MainCapacity.Operators.csv",
+      "sha256": "838882D12A9B47FC64A78A0C787E078746855C7E7F5347673D5A3DC1A50CF15D",
+      "bytes": 2344667,
+      "archive": "../ConsolidatedDirections/RawArchive.zip",
+      "entry": "Payload/838882D12A9B47FC64A78A0C787E078746855C7E7F5347673D5A3DC1A50CF15D"
+    },
+    {
+      "path": "scratch/Gate1946ASDValidatedPeak_20261201/NMTQFirstPeak/Native/MainCapacityHistory.bin",
+      "sha256": "152F0CB474CD1C988E0F347F03CFD11012CD87B25C80E87DBD1F2AC2C0CF9560",
+      "bytes": 7760,
+      "archive": "../SpatialPeakColdAndScalarVerification/RawArchive.zip",
+      "entry": "Payload/152F0CB474CD1C988E0F347F03CFD11012CD87B25C80E87DBD1F2AC2C0CF9560"
+    },
+    {
+      "path": "scratch/Gate1946ASDValidatedPeak_20261201/tests/modTestSelectableMaterialCore.bas",
+      "sha256": "B3A2420B8E0AAB00DFA5850B43D7C6926401137EBEE76702ABA1C9467FCCB47E",
+      "bytes": 115194,
+      "archive": "../ValidatedPeakAndDispatch/RawArchive.zip",
+      "entry": "Payload/B3A2420B8E0AAB00DFA5850B43D7C6926401137EBEE76702ABA1C9467FCCB47E"
+    },
+    {
+      "path": "scratch/PositiveResume_Coupled6DFullBranchGuided36_2026-12-01/Closure.json",
+      "sha256": "AF6E8185983604459002FF4B3A49DB335F65808D8FAD232A4A6C5F65057BE249",
+      "bytes": 204,
+      "archive": "Proof.zip",
+      "entry": "Payload/AF6E8185983604459002FF4B3A49DB335F65808D8FAD232A4A6C5F65057BE249"
+    },
+    {
+      "path": "scratch/PositiveResume_Coupled6DFullBranchGuided36_2026-12-01/Equilibrium.json",
+      "sha256": "66FA0BC6FC628850200F0CAF140264BB15BE2DA83D37977B80CB6B8DC5EFAB05",
+      "bytes": 326,
+      "archive": "Proof.zip",
+      "entry": "Payload/66FA0BC6FC628850200F0CAF140264BB15BE2DA83D37977B80CB6B8DC5EFAB05"
+    },
+    {
+      "path": "scratch/PositiveResume_Coupled6DFullBranchGuided36_2026-12-01/Native0.json",
+      "sha256": "082DE0F3E2B1CDB8B841522D366433EB7B27ABD8D048C7885B0874CE6E8071EC",
+      "bytes": 643,
+      "archive": "Proof.zip",
+      "entry": "Payload/082DE0F3E2B1CDB8B841522D366433EB7B27ABD8D048C7885B0874CE6E8071EC"
+    },
+    {
+      "path": "scratch/PositiveResume_Coupled6DFullBranchGuided36_2026-12-01/Native1.json",
+      "sha256": "981ADD29947F615319E6D1550BA973F3DD3955720D02A087696B88B6CE8F5C81",
+      "bytes": 646,
+      "archive": "Proof.zip",
+      "entry": "Payload/981ADD29947F615319E6D1550BA973F3DD3955720D02A087696B88B6CE8F5C81"
+    },
+    {
+      "path": "scratch/PositiveResume_Coupled6DFullBranchGuided36_2026-12-01/Native2.json",
+      "sha256": "E8FECF5413BC2C5E79A7B9253481CB5DD1716879FA456428346D617A99A7E9FB",
+      "bytes": 648,
+      "archive": "Proof.zip",
+      "entry": "Payload/E8FECF5413BC2C5E79A7B9253481CB5DD1716879FA456428346D617A99A7E9FB"
+    },
+    {
+      "path": "scratch/PositiveResume_Coupled6DFullBranchGuided36_2026-12-01/Native3.json",
+      "sha256": "D34CE8C97189166A7C619D64DA925492A4312D780958AB7B49190ADADE983517",
+      "bytes": 648,
+      "archive": "Proof.zip",
+      "entry": "Payload/D34CE8C97189166A7C619D64DA925492A4312D780958AB7B49190ADADE983517"
+    },
+    {
+      "path": "scratch/PositiveResume_Coupled6DFullBranchGuided36_2026-12-01/Plan.json",
+      "sha256": "5C1A20F492F724DDC58F8F6FBD99F5DB977EBE20876DB16E6013CE3C95D05CC0",
+      "bytes": 425,
+      "archive": "Proof.zip",
+      "entry": "Payload/5C1A20F492F724DDC58F8F6FBD99F5DB977EBE20876DB16E6013CE3C95D05CC0"
+    },
+    {
+      "path": "scratch/PositiveResume_Coupled6DFullBranchGuided36_2026-12-01/Run.json",
+      "sha256": "BEEB76B3E27B9EB1EC8EBB36E9C81A85E44EC352A203CABB0916FA7B82541850",
+      "bytes": 38663,
+      "archive": "Proof.zip",
+      "entry": "Payload/BEEB76B3E27B9EB1EC8EBB36E9C81A85E44EC352A203CABB0916FA7B82541850"
+    },
+    {
+      "path": "scratch/PositiveResume_Coupled6DFullBranchGuided36_2026-12-01/Selected.npz",
+      "sha256": "117F93194985CB36034D77BE7F4B3831E288E8A9A9CE6340C61869D55E389BFA",
+      "bytes": 117822,
+      "archive": "Proof.zip",
+      "entry": "Payload/117F93194985CB36034D77BE7F4B3831E288E8A9A9CE6340C61869D55E389BFA"
+    },
+    {
+      "path": "scratch/PositiveResume_Coupled6DFullBranchGuided36_2026-12-01/Trials.npz",
+      "sha256": "53CAC85BFE03A2459CD989E708C13C8058E8BF6FCCAF5B0FE889530F49440058",
+      "bytes": 96243,
+      "archive": "Proof.zip",
+      "entry": "Payload/53CAC85BFE03A2459CD989E708C13C8058E8BF6FCCAF5B0FE889530F49440058"
+    },
+    {
+      "path": "verifier/Reproduce.py",
+      "sha256": "02E3AD385EDF75022DA6EE759718775240AD001B7CF4B1A88892BA56E3DA139E",
+      "bytes": 13915,
+      "archive": "Proof.zip",
+      "entry": "Reproduce.py"
+    }
+  ],
+  "zip": {
+    "bytes": 455949,
+    "sha256": "326821D3816058577B3EFE35447EE69E6E202F99B7A331541341D83C7AB1A144",
+    "crc32": "C9C8F56B"
+  },
+  "external_workbook_reference": {
+    "path": "D:\\CodexScratch\\RC_Section_NDM_TQ\\Gate1946ASDValidatedPeak_20261201\\docs\\regression\\Diagnostic.xlsm",
+    "sha256": "EC378595C04E49A3EA57F2516BE9FA8C07B5FE461D06C7458F0B226FEFC616DF"
+  },
+  "instructions": "From original repository root with its archive junction, run extracted Reproduce.py verify (block integrity) or audit (saved numerical evidence, no native solver). Source numerical driver and raw outputs are indexed. Runtime and initial branch dependencies are pinned in FrozenHistoryResidualGuide.",
+  "verified_zip_files": 9
+}
