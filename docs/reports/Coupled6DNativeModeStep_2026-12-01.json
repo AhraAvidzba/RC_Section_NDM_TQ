@@ -1,0 +1,36 @@
+{
+  "workbook_sha256": "6F159FD885D8BEDC6E2C9CE14F33D6F644BF9813B41D5E6E3C137D79BFAF0AF4",
+  "inputs_from_past_fields": 32,
+  "reference_history_sha256": "24EBF119B3EC7A494CF78A8A0BD7B3999B073A31D40E47A785B8C7007FAA4926",
+  "requested_RMS": 0.000106244898014089,
+  "solver_log": "probe=1 revision=34 accepted=0 ds=1.06244898014089E-04 lambda=1.61197791288341 strict=True oriented=True material=0.435336405736941 steel=0.103528968603347 elapsed=7.625 [s=1,r=2.80470030330793E-03,f=52,j=10,code=4] modeIterations=3 modeProbe=1 [s=1,r=1.65477496863551E-09,f=21,j=1,code=1] physical=1.65477496863551E-09",
+  "direct_mode_success": true,
+  "strict_oriented_solution": true,
+  "lambda_value": 1.6119779128834093,
+  "maximum_errors_MPa": [
+    1.6547749686355098e-09,
+    2.1016177823134774e-15,
+    0.0,
+    5.136910495500325e-10
+  ],
+  "steel_use": 0.10352896860334711,
+  "seconds": 7.625,
+  "reference_lambda": 1.6119779140274493,
+  "lambda_difference_vs_external": -1.144039973866029e-09,
+  "field_RMS_difference_vs_external": 5.211718067396283e-12,
+  "independent_errors_MPa": [
+    2.6213055283785987e-09,
+    3.2526065174565133e-15,
+    5.091694685661532e-10,
+    0.0
+  ],
+  "independent_forces": [
+    -805988.956513001,
+    -80598895.6241301,
+    24179668.689907216,
+    8059889.567936692,
+    161197.7913259669,
+    -128958.23299933769
+  ],
+  "archive_sha256": "2D6434A38C23E35DBEB7E1AA7D9C6CEF3C001ABDBF4966F0D543ABE31B3366AA"
+}

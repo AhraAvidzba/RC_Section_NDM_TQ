@@ -25,7 +25,7 @@ write=lambda p,d:p.write_text(json.dumps(d,ensure_ascii=False,indent=2)+'\n',enc
 common=run_path(str(here/'Test-CoupledSpatialContinuation.py'))
 
 
-def install_projected_solver(snippet, use_tangent=False, test_half_step=False, steel_control=False, reduced_steel=False):
+def install_projected_solver(snippet, use_tangent=False, test_half_step=False, steel_control=False, reduced_steel=False, steel_interpolation=False, soft_mode=False):
     """Добавляет резерв на фиксированной истории только в опытную сборку R04 и выше."""
     signature='Optional ByVal guideOnly As Boolean = False) As Boolean'
     assert snippet.count(signature)==1
@@ -91,6 +91,37 @@ def install_projected_solver(snippet, use_tangent=False, test_half_step=False, s
         End If
         If strictRoot Then''')
         snippet+='\n'+(here/'NativeReducedSteelRoot.vba').read_text('utf-8')
+    if soft_mode:
+        changes=[
+            ('Optional ByVal quickSteel As Boolean = False) As Boolean',
+             'Optional ByVal quickSteel As Boolean = False, Optional ByVal tryMode As Boolean = False) As Boolean'),
+            ('Optional ByRef usedCalls As Long) As Boolean',
+             'Optional ByRef usedCalls As Long, Optional ByRef hasBest As Boolean) As Boolean'),
+            ('    usedCalls = solver.FunctionCalls','    hasBest = solver.HasBestPoint: usedCalls = solver.FunctionCalls'),
+            ('Dim strictRoot As Boolean','Dim strictRoot As Boolean, hasBest As Boolean, modeRoot() As Double'),
+            ('strictRoot = GuidedRoot(equations, initial, found, 0.00000002, initialCalls, log, ordinaryCalls)',
+             '''strictRoot = GuidedRoot(equations, initial, found, 0.00000002, initialCalls, log, ordinaryCalls, hasBest)
+            If Not strictRoot And tryMode And hasBest Then
+                If TrySoftModeProbe(equations, found, past, acceptedFactor, modeRoot, log) Then
+                    found = modeRoot: strictRoot = True: usedGuide = True
+                End If
+            End If''')]
+        for marker,replacement in changes:
+            assert snippet.count(marker)==1,marker
+            snippet=snippet.replace(marker,replacement)
+        snippet+='\n'+(here/'NativeSoftModeProbe.vba').read_text('utf-8')
+    if steel_interpolation:
+        marker='Optional ByVal tryMode As Boolean = False) As Boolean'
+        assert snippet.count(marker)==1
+        snippet=snippet.replace(marker,marker.replace(') As Boolean',', Optional ByVal interpolateSteel As Boolean = False) As Boolean'))
+        marker='strictRoot = TryReducedSteelRoot(equations, initial, initialCalls, found, log, ordinaryCalls)'
+        assert snippet.count(marker)==1
+        snippet=snippet.replace(marker,marker+'''
+            If Not strictRoot And interpolateSteel Then
+                strictRoot = TrySteelStepInterpolation(equations, accepted, initial, past, found, reached, log)
+                If strictRoot Then usedGuide = True
+            End If''')
+        snippet+='\n'+(here/'NativeSteelStepInterpolation.vba').read_text('utf-8')
     return snippet+'\n'+bridge
 
 
@@ -205,7 +236,7 @@ def staged(lab):
         snippet=run_path(str(here/'Test-NativeResidualGuideArc.py'))['install'](snippet)
     if int(lab.name[-2:])>=4:
         revision=int(lab.name[-2:])
-        snippet=install_projected_solver(snippet,use_tangent=revision>=5,test_half_step=revision>=7,steel_control=revision>=8,reduced_steel=revision>=9)
+        snippet=install_projected_solver(snippet,use_tangent=revision>=5,test_half_step=revision>=7,steel_control=revision>=8,reduced_steel=revision>=9,soft_mode=revision>=11,steel_interpolation=revision>=12)
     raw+='\n'+snippet
     (lab/'src'/f'{name}.cls').write_text(raw,encoding='utf-8-sig')
     fn=test[test.index('Public Function TestRunExactArcTask'):test.index('    Dim initial As Variant, revision As Long, started As Double')]
@@ -223,6 +254,10 @@ def staged(lab):
         anchor='Not (haveHigh Or firstOnly), reached)'
         assert fn.count(anchor)==1
         fn=fn.replace(anchor,'Not haveHigh And (Not firstOnly Or Len(Dir$(folder & "\\Input\\InteriorStep.flag")) > 0), reached)')
+    if int(lab.name[-2:])>=11:
+        marker='Or Len(Dir$(folder & "\\Input\\InteriorStep.flag")) > 0), reached)'
+        assert fn.count(marker)==1
+        fn=fn.replace(marker,marker[:-1]+', False, Len(Dir$(folder & "\\Input\\ModeProbe.flag")) > 0)')
     assert 'Dim revision As Long, log As String' in fn
     (lab/'tests'/f'{testname}.bas').write_text(test+'\n'+fn,encoding='utf-8-sig')
     controller='CCoupledDeformationContinuation'
@@ -246,6 +281,14 @@ def staged(lab):
         control=install_projected_call(control,False,allow_partial=int(lab.name[-2:])>=6)
     if int(lab.name[-2:])>=8:
         control=install_postpeak_steel(control)
+    if int(lab.name[-2:])>=11:
+        marker='Not haveHigh, reached, controlled)'
+        assert control.count(marker)==1
+        control=control.replace(marker,'Not haveHigh, reached, controlled, skipSteel And Not haveHigh)')
+    if int(lab.name[-2:])>=12:
+        marker='reached, controlled, skipSteel And Not haveHigh)'
+        assert control.count(marker)==1
+        control=control.replace(marker,marker[:-1]+', controlled And steelHalf And Not haveHigh)')
     (lab/'src'/f'{controller}.cls').write_text(control,encoding='utf-8-sig')
     parent={'WorkbookSHA256':sha(before)}
     write(lab/'ParentCodeUpdate.json',parent)

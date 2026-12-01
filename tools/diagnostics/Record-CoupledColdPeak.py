@@ -45,7 +45,11 @@ def TestRecord():
         ('h40_tensor','Cold40Predictors'),('h40_steel','Cold40SteelControl'),('steel_native','NativeSteelControl'),
         ('steel_auto','ColdAutomaticSteel'),('steel_reduced_error','ColdReducedSteel'),('steel_physical_row','ColdReducedSteelPhysicalRow'),
         ('steel_full06','Cold50SteelControlPath06'),('steel_reduced03','Cold50SteelControlReducedPath03'),
-        ('steel_reduced06','Cold50SteelControlReducedPath06'),('steel_brackets','NativeSteelPathBrackets'))}
+        ('steel_reduced06','Cold50SteelControlReducedPath06'),('steel_brackets','NativeSteelPathBrackets'),
+        ('cold_mode','ColdSoftMode'),('native_mode','NativeModeStep'),('cold_interpolation','ColdSteelInterpolation'),
+        ('mixed32','Cold32MixedArc'),('mode32','Cold32TensorModeStep'),('split32','Cold32TensorModeResolutionStep'),
+        ('split46','Cold46SteelResolutionStepReduced'),('tensor46','Cold46TensorModeResolutionStep'),
+        ('path46','Cold46SteelStepReducedPath06Interpolated'),('path66','Cold66SteelStepReducedPath03InterpolatedProximity'))}
     proof = {key: TestData(path) for key, path in sources.items()}
     archive = EVIDENCE / 'Files.json'
     archive_check = EVIDENCE / 'Verification.json'
@@ -242,6 +246,37 @@ def TestRecord():
             assert end['concrete_use']<1 and abs(end['independent_lambda_difference'])<item['permitted_interval']
     steel_comparison = dict(cold_runs=comparison, started_after_native_fields=steel_paths['cold_fields'],
                             verified_material_crossings=steel_paths['paths'])
+    mode,mode_step,interpolation=(proof[k] for k in ('cold_mode','native_mode','cold_interpolation'))
+    for key in ('cold_mode','native_mode','cold_interpolation'):
+        assert proof[key]['archive_sha256']==TestDigest(sources[key].with_suffix('.zip'))
+    for key in ('mixed32','mode32','split32','split46','tensor46','path46','path66'):
+        assert proof[key]['fields_sha256'].upper()==TestDigest(sources[key].with_suffix('.npz'))
+    assert mode_step['direct_mode_success'] and mode_step['strict_oriented_solution']
+    assert max(mode_step['independent_errors_MPa'])<1.e-6 and abs(mode_step['lambda_difference_vs_external'])<1.e-7
+    transitions=mode['transition_after_32']
+    assert 33 in mode['mode_corrected_states'] and mode['same_lambda_prefix']>=33
+    assert abs(transitions['R10']['lambda_value']-transitions['R11']['lambda_value'])<1.e-7
+    assert transitions['R11']['logged_corrector_function_calls']<transitions['R10']['logged_corrector_function_calls']
+    assert all(proof[k]['subdivision']['updated_end_local'] for k in ('split32','split46','tensor46'))
+    assert len(proof['mixed32']['trials'])==28 and not any(t['usable'] for t in proof['mixed32']['trials'])
+    cold_predictors={}
+    for key,run in (('mode',mode),('steel_interpolation',interpolation)):
+        assert len(run['independent_postpeak'])==run['accepted']-17
+        cold_predictors[key]=dict(accepted=run['accepted'],last_lambda=run['last_lambda'],steel_use=run['independent_postpeak'][-1]['steel_use'],
+                                  seconds=run['timing']['SolveCapacity_s'],outcome=run['result_comment'],
+                                  lower_bound=run['capacity']['lower_bound'],has_ultimate=bool(run['capacity']['has_ultimate']))
+    for role,points in (('NMTFull',25),('NMTQFirstPeak',225)):
+        assert interpolation['control_cases'][role]['points']==points and interpolation['control_cases'][role]['matched_history_rows']>0
+    steel_comparison.update(cold_predictors=cold_predictors,frozen_32=transitions,
+                            frozen_46_steel_subdivision=proof['split46']['subdivision'],
+                            configured_regressions=interpolation['control_cases'])
+    p46,p66=proof['path46']['trajectory'],proof['path66']['trajectory']
+    assert p46['stop']=='solved_material_crossing' and p46['commits']>0
+    close=p66['proximity']
+    assert p66['stop']=='solved_admissible_material_proximity' and .99<=close['strain_use']<=1.
+    assert close['estimated_remaining_lambda']<close['permitted_lambda_change'] and close['adjoint_backward']<1.e-9
+    assert 45 in interpolation['interpolated_steel_states'] and interpolation['accepted']==proof['path66']['history']
+    steel_comparison.update(independent_material_after_46=p46['bracket'],independent_material_after_66=close)
     for key in ('tangent_path_29','tangent_path_30'):
         assert proof[key]['fields_sha256'].upper()==TestDigest(sources[key].with_suffix('.npz'))
     regression_index = MERGED_EVIDENCE.parent / 'BaseDirections1946/Verification.json'
@@ -385,9 +420,9 @@ def TestRecord():
         state.update(checkpoint_utc=stamp, NMTQ_cold_first_peak_Dec01=record, active_jobs=active,
                      goal_status='active', host_goal_status_last_observed='active', whole_goal_completed=False,
                      current_goal_turn_classification='progress', previous_goal_turn_classification='progress',
-                     current_goal_turn_evidence='Two independent postpeak step sizes from the same 50 cold native fields reached the hoop strain limit. VBA solved both sides of both crossings from secants of the accepted histories. The full cold material path in the working workbook is open.',
+                     current_goal_turn_evidence='At the same 32-field history the private VBA soft-direction predictor recovered the externally verified physical root. The following difficult state was independently solved using a steel-strain predictor from beyond the target and verified with a genuine material substep. Cold candidate results and configured controls are recorded separately.',
                      next_actions=([] if rebuilt else ['Verify a native fresh build and its working VBA, settings and layout.']) +
-                                  ['Compare affordable steel-strain advances with the spatial fallback at the first costly cold postpeak state. Reuse the two independently replayed crossings as material controls and check the whole native cold path under its existing time limit.',
+                                  ['Use the final independently replayed cold history to isolate the next costly postpeak transition. Preserve the observed material-step sensitivity and the previously localized hoop limit as independent checks. Verify complete cold material continuation and the preceding peak before transfer to the working workbook.',
                                    'Continue full material completion, ASD then CDP, arbitrary section/reinforcement, LoadPath and experiments. Verify remaining regressions and accepted source/build/workbook/dump.'],
                      production_kernel_live=dict(phase='VERIFIED_WORKING_SOURCE_BOOK_AND_DUMP' if official else 'QX_QY_AND_ALL6_PEAKS_CONFIRMED_IN_ONE_CANDIDATE',
                                                  current_verified_cases_terminal=True, all_workers_terminal=False,

@@ -269,7 +269,7 @@ def verify_midpoint_probe(lab):
                 concrete_use=info[6],external_steel_use=ref['steel_use'],native_seconds=info[-1],trial_commits=int(info[11])),files
 
 
-def verify_capacity_controls(lab):
+def verify_capacity_controls(lab,compare_diagnostic=True):
     """Сверяет исходные данные, состояния результата и множители двух штатных расчётных режимов."""
     import numpy as np
     import struct
@@ -292,17 +292,18 @@ def verify_capacity_controls(lab):
             np.testing.assert_allclose(result,reference,atol=1.e-8,rtol=1.e-10)
         t=struct.unpack('<i8d',(native/'MainTiming.bin').read_bytes())
         assert t[0]==8
-        direct=lab/role/'Native'
-        first=packet(direct/'MainCapacity.bin',b'NDMMAINCAP000001')
-        direct_log=(direct/'MainCapacity.txt').read_text('utf-8-sig')
         control_log=(native/'MainCapacity.txt').read_text('utf-8-sig')
         quadrature=r'фактически силовых точек (\d+)'
         points=int(re.search(quadrature,control_log)[1])
         assert points==int(re.search(quadrature,(gate/'Native/MainCapacity.txt').read_text('utf-8-sig'))[1])
         outcomes[role]=dict(inputs=inputs,result_comment=log[1],capacity_lambda=actual[0][2],baseline_lambda=expected[0][2],points=points,
-                            initial_direct_call=dict(lambda_value=first[0][2],points=int(re.search(quadrature,direct_log)[1])),
                             solver_seconds=t[4],macro_seconds=t[1],matched_history_rows=len(actual)-2)
-        files.extend(direct/n for n in ('MainCapacity.txt','MainCapacity.bin','MainTiming.bin','Probe.txt.ProcessClosure.json'))
+        if compare_diagnostic:
+            direct=lab/role/'Native'
+            first=packet(direct/'MainCapacity.bin',b'NDMMAINCAP000001')
+            direct_log=(direct/'MainCapacity.txt').read_text('utf-8-sig')
+            outcomes[role]['initial_direct_call']=dict(lambda_value=first[0][2],points=int(re.search(quadrature,direct_log)[1]))
+            files.extend(direct/n for n in ('MainCapacity.txt','MainCapacity.bin','MainTiming.bin','Probe.txt.ProcessClosure.json'))
         files.extend((case/'Input').iterdir())
         files.extend(native/n for n in ('MainCapacity.txt','MainCapacity.bin','MainTiming.bin','Probe.txt.ProcessClosure.json'))
     return outcomes,files
@@ -346,12 +347,39 @@ def verify_partial_cold(lab,previous=5):
     files.extend(native/n for n in ('MainCapacity.txt','MainCapacity.bin','MainTiming.bin','Probe.txt.ProcessClosure.json',history['file']))
     extra={}
     report_name='ColdPartialProjection'
-    if previous in (7,8,9):
-        report_name={7:'ColdAutomaticSteel',8:'ColdReducedSteel',9:'ColdReducedSteelPhysicalRow'}[previous]
+    if previous in (7,8,9,10,11):
+        report_name={7:'ColdAutomaticSteel',8:'ColdReducedSteel',9:'ColdReducedSteelPhysicalRow',
+                     10:'ColdSoftMode',11:'ColdSteelInterpolation'}[previous]
         extra['steel_control_states']=[s['state'] for s in states if 'steel_control_point' in s]
         reason=re.search(r'Причина остановки: ([^|\r\n]+)', '\n'.join(messages))
         if reason:
             extra['solver_stop_detail']=reason[1].strip()
+    if previous in (10,11):
+        extra['mode_corrected_states']=[]
+        if previous==11:
+            extra['interpolated_steel_states']=[]
+        for state,path in zip(states,progress_files,strict=True):
+            anchor=f"Число принятых полей {state['state']-1}; проба {state['probe']};"
+            body=path.read_text('utf-8-sig').split(anchor,1)[1].split('|',1)[0]
+            if re.search(r'modeProbe=\d+ \[s=1,[^\]]+code=1\] physical=',body):
+                extra['mode_corrected_states'].append(state['state'])
+            if previous==11 and re.search(r'steelInterior\s+reduced \[s=1,[^\]]+code=1\] physical=',body):
+                extra['interpolated_steel_states'].append(state['state'])
+        def transition(folder, count):
+            files=[folder/'Cold/Native'/f'MainCapacityHistory.bin.Progress.{i:06}.txt' for i in (count-1,count)]
+            if not all(p.is_file() for p in files):
+                return None
+            log=files[-1].read_text('utf-8-sig')
+            matched=re.search(rf'Число принятых полей {count}; проба \d+; шаг [\d.E+\-]+; lambda ([\d.E+\-]+); ([^|]+)',log)
+            if not matched:
+                return None
+            calls=re.findall(r'\[s=[^\]]+?,f=(\d+),j=(\d+),code=',matched[2])
+            return dict(lambda_value=float(matched[1]),wall_seconds=(files[1].stat().st_mtime_ns-files[0].stat().st_mtime_ns)*1.e-9,
+                        logged_corrector_function_calls=sum(int(f) for f,j in calls), logged_corrector_jacobian_calls=sum(int(j) for f,j in calls))
+        extra['transition_after_32']={folder.name[-3:]:transition(folder,32) for folder in (baseline_lab,lab)}
+    if previous==11:
+        extra['control_cases'],control_files=verify_capacity_controls(lab,compare_diagnostic=False)
+        files.extend(control_files)
     if previous==6:
         import numpy as np
         extra['frozen_probe'],probe_files=verify_midpoint_probe(lab)
@@ -484,6 +512,12 @@ if __name__=='__main__':
     elif sys.argv[1:]==['--midpoint']:
         sys.path[:0]=[str(SCRATCH/p) for p in ('CoupledEvidencePython','OpenSeesCoupled/Lib/site-packages')]
         verify_partial_cold(SCRATCH/'NativeGuidedFull1946_20261201_R07',previous=6)
+    elif sys.argv[1:]==['--steel-interpolation']:
+        sys.path[:0]=[str(SCRATCH/p) for p in ('CoupledEvidencePython','OpenSeesCoupled/Lib/site-packages')]
+        verify_partial_cold(SCRATCH/'NativeGuidedFull1946_20261201_R12',previous=11)
+    elif sys.argv[1:]==['--soft-mode']:
+        sys.path[:0]=[str(SCRATCH/p) for p in ('CoupledEvidencePython','OpenSeesCoupled/Lib/site-packages')]
+        verify_partial_cold(SCRATCH/'NativeGuidedFull1946_20261201_R11',previous=10)
     elif sys.argv[1:]==['--physical-steel-row']:
         sys.path[:0]=[str(SCRATCH/p) for p in ('CoupledEvidencePython','OpenSeesCoupled/Lib/site-packages')]
         verify_partial_cold(SCRATCH/'NativeGuidedFull1946_20261201_R10',previous=9)
