@@ -20,7 +20,7 @@ HELPERS = ROOT / 'tmp/material-consistency'
 REPORT = ROOT / 'docs/reports/Coupled6DH30Predictors_2026-12-01.json'
 
 
-def study(started, cold_tail=False, tangent_path=False):
+def study(started, cold_tail=False, tangent_path=False, partial_tail=False, steel_control=False):
     """Проверяет прогнозы на одной принятой истории с неизменными геометрией, проекцией и диаграммами."""
     import numpy as np
     from scipy.optimize import root
@@ -29,10 +29,19 @@ def study(started, cold_tail=False, tangent_path=False):
     read = lambda path: json.loads(path.read_bytes())
     case = SCRATCH/'NativeGuidedFull1946_20261201_R04/Cold' if cold_tail else CASE
     out = REPORT.with_name('Coupled6DCold29TangentSeed_2026-12-01.json') if cold_tail else REPORT
+    expected_count=29
+    if partial_tail:
+        expected_count=40
+        case=SCRATCH/'NativeGuidedFull1946_20261201_R06/Cold'
+        out=REPORT.with_name('Coupled6DCold40Predictors_2026-12-01.json')
+    if steel_control:
+        out=REPORT.with_name('Coupled6DCold40SteelControl_2026-12-01.json')
     if tangent_path:
         out=out.with_name(out.stem.replace('_2026','TangentPath_2026')+out.suffix)
     inp = case / 'Input'
     proof = REPORT.with_name('Coupled6DColdFrozenProjection_2026-12-01.zip' if cold_tail else 'Coupled6DH30NativeArcTrial_2026-12-01.zip')
+    if partial_tail:
+        proof=REPORT.with_name('Coupled6DColdPartialProjection_2026-12-01.zip')
     with ZipFile(proof) as archive:
         for path in inp.iterdir():
             assert archive.read(case.name+'/Input/' + path.name) == path.read_bytes()
@@ -41,13 +50,13 @@ def study(started, cold_tail=False, tangent_path=False):
             path=case.parent/snapshot
             assert path.read_bytes()==archive.read(snapshot)
             native_log=archive.read('Cold/Native/MainCapacity.txt').decode('utf-8-sig')
-            step=float(re.search(r'от H=29, lambda=[\d.E+\-]+, шаг=([\d.E+\-]+?)\. Таймер',native_log)[1])
+            step=float(re.search(rf'от H={expected_count}, lambda=[\d.E+\-]+, шаг=([\d.E+\-]+?)\. Таймер',native_log)[1])
         else:
             path=inp/'SelectedHistory.bin'
     prefix = packet(path, b'NDMMAINHIST00003')
     history = np.array([np.r_[x, fac[-1]] for fac,x in zip(prefix[4::2],prefix[5::2],strict=True)])
     if cold_tail:
-        assert history.shape==(29,61)
+        assert history.shape==(expected_count,61)
     else:
         task, row, native_seed, current, previous = packet(inp / 'ExactArcTask.bin', b'NDMEXACTTASK0001')
         assert history.shape == (30,61) and np.array_equal(history[-1,:60],current) and np.array_equal(history[-2,:60],previous)
@@ -83,6 +92,23 @@ def study(started, cold_tail=False, tangent_path=False):
     if cold_tail:
         chord=(c-b)[:56]
         row=np.r_[metric@chord/np.sqrt(chord@metric@chord),np.zeros(4)]
+    control={}
+    if steel_control:
+        bars=ctx.axis[289:]
+        bar_rows=np.einsum('pc,spcd->spd',bars,ctx.op[:,289:])
+        strain=bar_rows@c[:60]
+        uses=abs(strain)/np.where(strain>=0,*steel_limits)
+        station,bar=np.unravel_index(uses.argmax(),uses.shape)
+        steel_row=bar_rows[station,bar]*np.sign(strain[station,bar])
+        spacing=float(row@(c-b)[:60])
+        steel_spacing=float(steel_row@(c-b)[:60])
+        assert steel_spacing>0 and spacing>0
+        control=dict(station=int(station)-1,point_after_concrete=int(bar)+1,grade='A400' if ctx.long[bar] else 'A240',
+                     initial_strain=float(strain[station,bar]),initial_use=float(uses[station,bar]),tensor_step=step,
+                     previous_increment=steel_spacing)
+        # При замене управляющего уравнения сохраняем тот же начальный секущий прогноз поля и множителя.
+        step=step*steel_spacing/spacing
+        row=steel_row
     origin = row @ c[:60]
     h1 = row @ (c-b)[:60]
     h0 = row @ (b-a)[:60]
@@ -127,6 +153,11 @@ def study(started, cold_tail=False, tangent_path=False):
         strict = max(max(abs(res)),max(err))<=1.e-6
         requested = target - row @ anchor[:60]
         local = advance>0 and rms<=3*min(advance,requested) and delta @ metric @ incoming[:56]>0
+        if steel_control:
+            length=float(np.sqrt(incoming[:56]@metric@incoming[:56]))
+            spatial_advance=float(delta@metric@incoming[:56]/length)
+            expected_distance=requested*length/float(row@incoming[:60])
+            local=advance>0 and spatial_advance>0 and rms<=3*min(spatial_advance,expected_distance)
         rec = dict(history=len(history)+commits,method=method,fraction=fraction,lambda_value=float(x[-1]),strict=bool(strict),
                    oriented=bool(local),distance=rms,advance=advance,errors_MPa=err.tolist(),calls=int(sol.nfev),
                    jacobians=int(sol.njev),seconds=time.monotonic()-tick,status=int(sol.status),admissible=False)
@@ -157,6 +188,8 @@ def study(started, cold_tail=False, tangent_path=False):
     status = 'completed'
     try:
         sizes=(1.,.0625,.03125,.015625,.0078125,.00390625,.001953125) if cold_tail else (1.,.5,.25,.125,.0625,.03125,.015625,1.35,1.75,2.,.75)
+        if partial_tail:
+            sizes=(1.,.5,.25,.75,.125,.0625,.03125,.015625)
         if tangent_path:
             sizes=(1.,.0625,.03125,.015625,.0078125,.00390625,.001953125)
         for fraction in sizes:
@@ -225,9 +258,19 @@ def study(started, cold_tail=False, tangent_path=False):
                 commits=1
                 anchor=mid
                 incoming=mid-c
+                strict_roots.clear()
+                solved.clear()
                 end=correct(1.,original_end,'end_after_actual_midpoint_commit')
                 subdivision=dict(midpoint_lambda=float(mid[-1]),original_lambda=float(original_end[-1]),
                                  updated_end=end,positive_local_end=end['admissible'])
+                if partial_tail and not end['admissible']:
+                    end=correct(1.,mid+incoming,'recomputed_secant_after_midpoint_commit')
+                    if not end['admissible']:
+                        neighbor=correct(.75,mid+.5*incoming,'neighbor_after_midpoint_commit')
+                        if neighbor['admissible']:
+                            guess=solved[.75]+.25*tangent_from(.75)
+                            end=correct(1.,guess,'physical_tangent_after_midpoint_commit')
+                    subdivision.update(recomputed_end=end,positive_local_end=end['admissible'])
                 if end['admissible']:
                     delta=solved[1.]-original_end
                     subdivision.update(relative_lambda=float((solved[1.][-1]-original_end[-1])/original_end[-1]),
@@ -241,18 +284,25 @@ def study(started, cold_tail=False, tangent_path=False):
                   fields_sha256=hashlib.sha256(out.with_suffix('.npz').read_bytes()).hexdigest(),
                   elapsed=time.monotonic()-started,status=status,step=float(step),strict_tolerance_MPa=1.e-6,
                   material_locations=dict(concrete=1701,steel=60),attempts=attempts)
+    if steel_control:
+        report['steel_control']=control
     out.write_text(json.dumps(report,indent=2,allow_nan=False)+'\n',encoding='utf-8')
 
 
 if __name__ == '__main__':
     if sys.argv[1:2]==['--worker']:
-        study(float(sys.argv[2]),'--cold-next' in sys.argv,'--tangent-path' in sys.argv)
+        partial='--partial-tail' in sys.argv or '--steel-control' in sys.argv
+        study(float(sys.argv[2]),'--cold-next' in sys.argv or partial,'--tangent-path' in sys.argv,partial,'--steel-control' in sys.argv)
     else:
         common = run_path(str(HERE/'Test-CoupledSpatialContinuation.py'))
         assert common['has_reserve'](common['memory']())
         env = dict(os.environ,PYTHONPATH=os.pathsep.join(str(SCRATCH/p) for p in ('CoupledEvidencePython','OpenSeesCoupled/Lib/site-packages')),
                    OPENBLAS_NUM_THREADS='1',OMP_NUM_THREADS='1',PYTHONDONTWRITEBYTECODE='1')
         name='Coupled6DCold29TangentSeed_2026-12-01' if '--cold-next' in sys.argv else REPORT.stem
+        if '--partial-tail' in sys.argv:
+            name='Coupled6DCold40Predictors_2026-12-01'
+        if '--steel-control' in sys.argv:
+            name='Coupled6DCold40SteelControl_2026-12-01'
         if '--tangent-path' in sys.argv:
             name=name.replace('_2026','TangentPath_2026')
         with REPORT.with_name(name+'.error.log').open('wb') as err:

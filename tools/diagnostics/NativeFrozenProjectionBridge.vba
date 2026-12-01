@@ -55,13 +55,9 @@ Private Function TryFrozenProjectionBridge(ByVal equations As ICoupledEquationSy
             If s = 1# Then found = trial: TryFrozenProjectionBridge = True: Exit For
             ' После обычного деления шага можно продолжать с его середины, если поле проходит тот же контроль ориентации.
             If allowPartial And s >= 0.5 Then
-                Dim field() As Double, factor As Double, advance As Double, reference As Double
-                ReadEquationField trial, field, factor
-                If SpatialIncrementAdvances(b, c, field, advance, reference) Then
-                    If SpatialFieldDistance(c, field) <= 3# * GeomMin(advance, s * fullStep) Then
-                        reached = mTargetControl: found = trial: TryFrozenProjectionBridge = True
-                        log = log & " partial=" & CStr(s): Exit For
-                    End If
+                If IsLocalProjectedTrial(b, c, trial, s * fullStep) Then
+                    reached = mTargetControl: found = trial: TryFrozenProjectionBridge = True
+                    log = log & " partial=" & CStr(s): Exit For
                 End If
             End If
             left = right: leftS = rightS: right = trial: rightS = s
@@ -81,12 +77,23 @@ Failed:
     Err.Raise number, "TryFrozenProjectionBridge", description
 End Function
 
+' Определяет ориентацию физического равновесия относительно двух последних принятых полей.
+Private Function IsLocalProjectedTrial(ByRef previous() As Double, ByRef current() As Double, _
+        ByRef trial() As Double, ByVal stepSize As Double) As Boolean
+    Dim field() As Double, factor As Double, advance As Double, reference As Double
+    ReadEquationField trial, field, factor
+    If SpatialIncrementAdvances(previous, current, field, advance, reference) Then
+        IsLocalProjectedTrial = SpatialFieldDistance(current, field) <= 3# * GeomMin(advance, stepSize)
+    End If
+End Function
+
 ' Проверяет исходные уравнения на промежуточной проекции. Пробное поле используется только в прогнозе.
 Private Function TryFrozenProjectionProbe(ByVal equations As ICoupledEquationSystem, ByVal control As Double, _
-        ByVal fraction As Double, ByRef guess() As Double, ByRef trial() As Double, ByRef log As String) As Boolean
+        ByVal fraction As Double, ByRef guess() As Double, ByRef trial() As Double, ByRef log As String, _
+        Optional ByVal maximumCalls As Long = 90) As Boolean
     mTargetControl = control: ActivateHybridContext
     log = log & " proj=" & CStr(fraction)
-    If Not GuidedRoot(equations, guess, trial, 0.00000002, 90, log) Then Exit Function
+    If Not GuidedRoot(equations, guess, trial, 0.00000002, maximumCalls, log) Then Exit Function
     Dim residual() As Double, jacobian() As Double, i As Long
     If Not equations.TryEvaluate(trial, False, residual, jacobian) Then Exit Function
     For i = LBound(residual) To UBound(residual): If Abs(residual(i)) > 0.000001 Then Exit Function

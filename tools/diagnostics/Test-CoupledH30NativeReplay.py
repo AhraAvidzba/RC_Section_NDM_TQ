@@ -236,10 +236,84 @@ def verify_tangent(lab):
     output.write_text(json.dumps(record,indent=2,ensure_ascii=False)+'\n',encoding='utf-8')
 
 
-def verify_partial_cold(lab):
+def verify_midpoint_probe(lab):
+    """Сверяет нативную пробу от H40 с независимым корнем на фактически принятой координате."""
+    import numpy as np
+    packet=run_path(str(ROOT/'tmp/material-consistency/TestFixedProjectionVBA.py'))['TestReadPacket']
+    case=lab/'H40'
+    native=case/'Native'
+    path=REPORT.with_name('Coupled6DCold40Predictors_2026-12-01.json')
+    proof=json.loads(path.read_bytes())
+    history=case/'Input/SelectedHistory.bin'
+    with ZipFile(REPORT.with_name('Coupled6DColdPartialProjection_2026-12-01.zip')) as archive:
+        original=next(n for n in archive.namelist() if '/MainCapacityHistory.bin.Accepted.' in n)
+        assert archive.read(original)==history.read_bytes()
+    assert json.loads((native/'Probe.txt.ProcessClosure.json').read_text('utf-8-sig'))['Passed']
+    info,x,forces,row,weak,seed=packet(native/'Field001.bin',b'NDMGUIDEPOINT001')
+    task,projection,*_=packet(case/'Input/ExactArcTask.bin',b'NDMEXACTTASK0001')
+    header,fixed,direction=packet(history,b'NDMMAINHIST00003')[:3]
+    fraction=(info[1]-task[4])/task[6]
+    assert np.array_equal(row,projection) and abs(fraction-.5)<1.e-10 and info[11]==0
+    assert info[4]<=3*min(info[5],info[2]) and info[5]>0 and max(info[6:8])<=1
+    k,ref=next((k,a) for k,a in enumerate(proof['attempts'],1) if a['method']=='secant' and a['fraction']==.5 and a['admissible'])
+    with np.load(path.with_suffix('.npz')) as archive:
+        ext=archive[str(k)+'_field']
+        max_field_diff=float(np.max(abs(ext[:60]-x)))
+    errors=[max(abs(weak[:56])),30000*max(abs(weak[56:60])),30000*abs(row@x-info[1]),
+            max(abs(forces-fixed-info[0]*direction)/(header[3]*np.array([1,header[4],header[4],header[4],1,1])))]
+    assert max(errors)<1.e-6 and abs(info[0]-ext[-1])<1.e-7 and max_field_diff<1.e-6
+    assert 'midpoint proj=0.5' in (native/'Guided.log').read_text('cp1251')
+    files=[*case.joinpath('Input').iterdir(),*(native/n for n in ('Guided.log','GuidedSummary.txt','Field001.bin','Probe.txt.ProcessClosure.json'))]
+    return dict(history=40,history_sha256=digest(history),actual_fraction=fraction,external_lambda=ref['lambda_value'],
+                native_lambda=info[0],maximum_field_difference=max_field_diff,errors_MPa=errors,steel_use=info[7],
+                concrete_use=info[6],external_steel_use=ref['steel_use'],native_seconds=info[-1],trial_commits=int(info[11])),files
+
+
+def verify_capacity_controls(lab):
+    """Сверяет исходные данные, состояния результата и множители двух штатных расчётных режимов."""
+    import numpy as np
+    import struct
+    packet=run_path(str(ROOT/'tmp/material-consistency/TestFixedProjectionVBA.py'))['TestReadPacket']
+    outcomes={}
+    files=[]
+    for role in ('NMTFull','NMTQFirstPeak'):
+        case=lab/(role+'Configured')
+        gate=SCRATCH/'Gate1946ASDValidatedPeak_20261201'/role
+        inputs={p.name:digest(p) for p in (case/'Input').iterdir()}
+        assert inputs=={p.name:digest(p) for p in (gate/'Input').iterdir()}
+        native=case/'Native'
+        log=(native/'MainCapacity.txt').read_text('utf-8-sig').splitlines()[:2]
+        assert log==(gate/'Native/MainCapacity.txt').read_text('utf-8-sig').splitlines()[:2]
+        assert json.loads((native/'Probe.txt.ProcessClosure.json').read_text('utf-8-sig'))['Passed']
+        actual=packet(native/'MainCapacity.bin',b'NDMMAINCAP000001')
+        expected=packet(gate/'Native/MainCapacity.bin',b'NDMMAINCAP000001')
+        assert actual[0][1]==expected[0][1]==1 and len(actual)==len(expected)
+        for result,reference in zip([actual[0][1:],*actual[1:]], [expected[0][1:],*expected[1:]],strict=True):
+            np.testing.assert_allclose(result,reference,atol=1.e-8,rtol=1.e-10)
+        t=struct.unpack('<i8d',(native/'MainTiming.bin').read_bytes())
+        assert t[0]==8
+        direct=lab/role/'Native'
+        first=packet(direct/'MainCapacity.bin',b'NDMMAINCAP000001')
+        direct_log=(direct/'MainCapacity.txt').read_text('utf-8-sig')
+        control_log=(native/'MainCapacity.txt').read_text('utf-8-sig')
+        quadrature=r'фактически силовых точек (\d+)'
+        points=int(re.search(quadrature,control_log)[1])
+        assert points==int(re.search(quadrature,(gate/'Native/MainCapacity.txt').read_text('utf-8-sig'))[1])
+        outcomes[role]=dict(inputs=inputs,result_comment=log[1],capacity_lambda=actual[0][2],baseline_lambda=expected[0][2],points=points,
+                            initial_direct_call=dict(lambda_value=first[0][2],points=int(re.search(quadrature,direct_log)[1])),
+                            solver_seconds=t[4],macro_seconds=t[1],matched_history_rows=len(actual)-2)
+        files.extend(direct/n for n in ('MainCapacity.txt','MainCapacity.bin','MainTiming.bin','Probe.txt.ProcessClosure.json'))
+        files.extend((case/'Input').iterdir())
+        files.extend(native/n for n in ('MainCapacity.txt','MainCapacity.bin','MainTiming.bin','Probe.txt.ProcessClosure.json'))
+    return outcomes,files
+
+
+def verify_partial_cold(lab,previous=5):
     """Сопоставляет два холодных запуска на одинаковых входах и повторяет принятые шаги на фактической проекции."""
     data=json.loads((lab/'NativeEvidence.json').read_bytes())['runs']['Cold']
-    baseline_lab=lab.with_name('NativeGuidedFull1946_20261201_R05')
+    compilation=json.loads((lab/'docs/regression/CodeUpdate.json').read_text('utf-8-sig'))
+    assert compilation['Compiled'] and digest(lab/'docs/regression/Diagnostic.xlsm')==compilation['WorkbookSHA256']
+    baseline_lab=lab.with_name(f'NativeGuidedFull1946_20261201_R{previous:02}')
     baseline=json.loads((baseline_lab/'NativeEvidence.json').read_bytes())['runs']['Cold']
     assert data['explicit_inputs']==baseline['explicit_inputs']
     assert not {'SelectedHistory.bin','ExactArcTask.bin','FirstPeak.flag'}.intersection(data['explicit_inputs'])
@@ -270,7 +344,29 @@ def verify_partial_cold(lab):
     files=[lab/'NativeEvidence.json',lab/'Preparation.json',lab/'docs/regression/CodeUpdate.json',lab/'Cold-closure.json',
            *(lab/'src').glob('*.cls'),*(lab/'tests').glob('*.bas'),*(case/'Input').iterdir(),*progress_files]
     files.extend(native/n for n in ('MainCapacity.txt','MainCapacity.bin','MainTiming.bin','Probe.txt.ProcessClosure.json',history['file']))
-    output=REPORT.with_name('Coupled6DColdPartialProjection_2026-12-01.json')
+    extra={}
+    report_name='ColdPartialProjection'
+    if previous==6:
+        import numpy as np
+        extra['frozen_probe'],probe_files=verify_midpoint_probe(lab)
+        files.extend(probe_files)
+        extra['control_cases'],control_files=verify_capacity_controls(lab)
+        files.extend(control_files)
+        tensor_report=REPORT.with_name('Coupled6DCold40Predictors_2026-12-01.json')
+        steel_report=REPORT.with_name('Coupled6DCold40SteelControl_2026-12-01.json')
+        steel=json.loads(steel_report.read_bytes())
+        tensor=json.loads(tensor_report.read_bytes())
+        assert steel['source_sha256']==tensor['source_sha256']
+        with np.load(tensor_report.with_suffix('.npz')) as t,np.load(steel_report.with_suffix('.npz')) as s:
+            assert np.array_equal(t['history'],s['history'])
+            seed_difference=float(np.max(abs(t['1_seed']-s['1_seed'])))
+            assert seed_difference<1.e-12
+        extra['control_comparison']=dict(same_history=True,full_secant_seed_max_difference=seed_difference,
+                                         tensor_local_end_after_subdivision=tensor['subdivision']['positive_local_end'],
+                                         steel_local_end_after_subdivision=steel['subdivision']['positive_local_end'],
+                                         steel_relative_lambda_after_subdivision=steel['subdivision']['relative_lambda'])
+        report_name='ColdMidpointSecant'
+    output=REPORT.with_name(f'Coupled6D{report_name}_2026-12-01.json')
     with ZipFile(output.with_suffix('.zip'),'w') as archive:
         for path in sorted(files):
             archive.writestr(ZipInfo(path.relative_to(lab).as_posix()),path.read_bytes(),compress_type=ZIP_DEFLATED)
@@ -293,8 +389,8 @@ def verify_partial_cold(lab):
     record=dict(workbook_sha256=digest(lab/'docs/regression/Diagnostic.xlsm'),identical_inputs=data['explicit_inputs'],
                 accepted=history['count'],same_lambda_prefix=prefix,capacity=data['capacity'],timing=data['timing'],
                 last_lambda=history['lambdas'][-1],status=messages[0],result_comment=messages[1],
-                milestones=dict(R05=milestone_times(baseline_lab,baseline),R06=milestone_times(lab,data)),
-                independent_postpeak=states,accepted_partial_steps=fractions,archive_sha256=digest(output.with_suffix('.zip')))
+                milestones={baseline_lab.name[-3:]:milestone_times(baseline_lab,baseline),lab.name[-3:]:milestone_times(lab,data)},
+                independent_postpeak=states,accepted_partial_steps=fractions,archive_sha256=digest(output.with_suffix('.zip')),**extra)
     output.write_text(json.dumps(record,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     print(output.name,record['accepted'],record['last_lambda'],record['result_comment'])
 
@@ -361,6 +457,9 @@ if __name__=='__main__':
     elif sys.argv[1:]==['--partial']:
         sys.path[:0]=[str(SCRATCH/p) for p in ('CoupledEvidencePython','OpenSeesCoupled/Lib/site-packages')]
         verify_partial_cold(SCRATCH/'NativeGuidedFull1946_20261201_R06')
+    elif sys.argv[1:]==['--midpoint']:
+        sys.path[:0]=[str(SCRATCH/p) for p in ('CoupledEvidencePython','OpenSeesCoupled/Lib/site-packages')]
+        verify_partial_cold(SCRATCH/'NativeGuidedFull1946_20261201_R07',previous=6)
     elif len(sys.argv)>1:
         try:
             verify()

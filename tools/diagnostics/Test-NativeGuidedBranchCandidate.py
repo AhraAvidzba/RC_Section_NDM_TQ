@@ -25,7 +25,7 @@ write=lambda p,d:p.write_text(json.dumps(d,ensure_ascii=False,indent=2)+'\n',enc
 common=run_path(str(here/'Test-CoupledSpatialContinuation.py'))
 
 
-def install_projected_solver(snippet, use_tangent=False):
+def install_projected_solver(snippet, use_tangent=False, test_half_step=False):
     """Добавляет резерв на фиксированной истории только в опытную сборку R04 и выше."""
     signature='Optional ByVal guideOnly As Boolean = False) As Boolean'
     assert snippet.count(signature)==1
@@ -45,6 +45,21 @@ def install_projected_solver(snippet, use_tangent=False):
         End If
     End If''')
     bridge=(here/'NativeFrozenProjectionBridge.vba').read_text('utf-8')
+    if test_half_step:
+        anchor='    s = 1# / 16#'
+        assert bridge.count(anchor)==1
+        bridge=bridge.replace(anchor,'''    If allowPartial Then
+        h = 0.5 * fullStep
+        For i = 1 To n: guess(i) = accepted(i) + h * velocity(i): Next i
+        log = log & " midpoint"
+        If TryFrozenProjectionProbe(equations, origin + h, 0.5, guess, trial, log, 32) Then
+            If IsLocalProjectedTrial(b, c, trial, h) Then
+                reached = origin + h: found = trial: TryFrozenProjectionBridge = True
+                log = log & " partial=0.5": GoTo Restore
+            End If
+        End If
+    End If
+'''+anchor)
     if use_tangent:
         anchor='    If leftS <= 0# Then GoTo Restore'
         assert bridge.count(anchor)==1
@@ -123,7 +138,7 @@ def staged(lab):
         snippet=snippet.replace('usedGuide = True: guide = accepted','usedGuide = True\n    guide = accepted')
         snippet=run_path(str(here/'Test-NativeResidualGuideArc.py'))['install'](snippet)
     if int(lab.name[-2:])>=4:
-        snippet=install_projected_solver(snippet,use_tangent=int(lab.name[-2:])>=5)
+        snippet=install_projected_solver(snippet,use_tangent=int(lab.name[-2:])>=5,test_half_step=int(lab.name[-2:])>=7)
     raw+='\n'+snippet
     (lab/'src'/f'{name}.cls').write_text(raw,encoding='utf-8-sig')
     fn=test[test.index('Public Function TestRunExactArcTask'):test.index('    Dim initial As Variant, revision As Long, started As Double')]
@@ -137,6 +152,10 @@ def staged(lab):
     fn=fn.replace('    requested = task(1) - task(5)\n, log As String','    requested = task(1) - task(5)\n    Dim revision As Long, log As String')
     if int(lab.name[-2:])>=4:
         fn=install_projected_call(fn,True,allow_partial=int(lab.name[-2:])>=6)
+    if int(lab.name[-2:])>=7:
+        anchor='Not (haveHigh Or firstOnly), reached)'
+        assert fn.count(anchor)==1
+        fn=fn.replace(anchor,'Not haveHigh And (Not firstOnly Or Len(Dir$(folder & "\\Input\\InteriorStep.flag")) > 0), reached)')
     assert 'Dim revision As Long, log As String' in fn
     (lab/'tests'/f'{testname}.bas').write_text(test+'\n'+fn,encoding='utf-8-sig')
     controller='CCoupledDeformationContinuation'
@@ -245,23 +264,26 @@ def staged(lab):
             ordinary_calls=calls,growth=growth,spacing=spacing,requested=ds,target=target,seed_lambda=seed[-1]))
     if int(lab.name[-2:])>=5:
         prepare_cold_interruption(lab,metric)
+    if int(lab.name[-2:])>=7:
+        prepare_cold_interruption(lab,metric,case_name='H40',count=40,proof='ColdPartialProjection')
+        (lab/'H40/Input/InteriorStep.flag').touch()
 
 
-def prepare_cold_interruption(lab,metric,case_name='H29'):
-    """Воспроизводит проекцию остановки R04 из последней пары полей и записанного размера шага."""
+def prepare_cold_interruption(lab,metric,case_name='H29',count=29,proof='ColdFrozenProjection'):
+    """Воспроизводит проекцию остановки из последней пары принятых полей и записанного размера шага."""
     import numpy as np
     folder=lab/case_name
     (folder/'Native').mkdir(parents=True)
     shutil.copytree(lab/'Cold/Input',folder/'Input')
     path=folder/'Input'
-    archive=repo/'docs/reports/Coupled6DColdFrozenProjection_2026-12-01.zip'
+    archive=repo/f'docs/reports/Coupled6D{proof}_2026-12-01.zip'
     with ZipFile(archive) as z:
         name=next(s for s in z.namelist() if '/MainCapacityHistory.bin.Accepted.' in s)
         (path/'SelectedHistory.bin').write_bytes(z.read(name))
         log=z.read('Cold/Native/MainCapacity.txt').decode('utf-8-sig')
-    ds=float(re.search(r'от H=29, lambda=[\d.E+\-]+, шаг=([\d.E+\-]+?)\. Таймер',log)[1])
+    ds=float(re.search(rf'от H={count}, lambda=[\d.E+\-]+, шаг=([\d.E+\-]+?)\. Таймер',log)[1])
     hist=packets['TestReadPacket'](path/'SelectedHistory.bin',b'NDMMAINHIST00003')
-    assert hist[3][0]==29
+    assert hist[3][0]==count
     a,b=hist[-3],hist[-1]
     move=b-a
     length=float(np.sqrt(move[:56]@metric@move[:56]))
@@ -276,16 +298,32 @@ def prepare_cold_interruption(lab,metric,case_name='H29'):
 
 def run(lab,role):
     assert common['has_reserve'](common['memory']())
+    controls={'NMTFull','NMTQFirstPeak'}
+    baseline=role.removesuffix('Configured')
+    if baseline in controls:
+        path=lab/role
+        path.mkdir()
+        (path/'Native').mkdir()
+        shutil.copytree(gate/baseline/'Input',path/'Input')
     env=dict(os.environ,TEMP=str(lab/'Temp'),TMP=str(lab/'Temp'),
              PSModulePath=str(Path(os.environ['SystemRoot'])/'System32/WindowsPowerShell/v1.0/Modules'))
     if role=='compile':
         command=['powershell.exe','-NoProfile','-ExecutionPolicy','Bypass','-File',str(lab/'Compile.ps1')]
     else:
         assert json.loads((lab/'docs/regression/CodeUpdate.json').read_text('utf-8-sig'))['Compiled']
+        capacity_case=role=='Cold' or baseline in controls
+        macro='modTestSelectableMaterialCore.'+('TestRunASDSpatialMainCapacity' if capacity_case else 'TestRunNativeGuided')
+        watchdog={'Cold':270,'H17':270,'NMTFull':270,'NMTQFirstPeak':150,'H30':118,'H40':118}.get(role,105)
+        if role.endswith('Configured'):
+            plan=json.loads((gate/'Plan.json').read_text('utf-8-sig'))
+            control=next(case for case in plan['cases'] if case['folder']==baseline)
+            macro=control['macro']
+            watchdog=control['maximum_seconds']
+        if role.startswith('H29'):
+            watchdog=118
         command=['powershell.exe','-NoProfile','-ExecutionPolicy','Bypass','-File',str(lab/'tools/build_workbook/Run-Audit03Watchdog.ps1'),
                  '-SourceWorkbook',str(lab/book),'-ReportPath',role+'/Native/Probe.txt','-Macro',
-                 'modTestSelectableMaterialCore.'+('TestRunASDSpatialMainCapacity' if role=='Cold' else 'TestRunNativeGuided'),
-                 '-MacroArgument1',str(lab/role),'-TimeoutSeconds','270' if role in ('Cold','H17') else ('118' if role.startswith('H29') or role=='H30' else '105')]
+                 macro,'-MacroArgument1',str(lab/role),'-TimeoutSeconds',str(watchdog)]
     began=time.monotonic()
     with (lab/(role+'.console')).open('wb') as stream:
         proc=subprocess.Popen(command,cwd=lab,env=env,stdout=stream,stderr=subprocess.STDOUT,creationflags=subprocess.CREATE_NO_WINDOW)
@@ -299,7 +337,7 @@ def audit(lab):
     import numpy as np
     data={}
     report=dict(workbook_sha256=sha(lab/book), input_workbook_sha256=sha(gate/book), runs={})
-    for role in ('H23','H17','H30',*(p.name for p in sorted(lab.glob('H29*')) if p.is_dir()),'Cold'):
+    for role in ('H23','H17','H30','H40',*(p.name for p in sorted(lab.glob('H29*')) if p.is_dir()),'Cold'):
         path=lab/role/'Native'
         if not (lab/(role+'-closure.json')).exists():
             continue
@@ -382,7 +420,8 @@ def audit(lab):
 
 if __name__=='__main__':
     parser=ArgumentParser()
-    parser.add_argument('role',choices=['stage','compile','H23','H23Guide','H17','H30','H29','Cold','audit'])
+    parser.add_argument('role',choices=['stage','compile','H23','H23Guide','H17','H30','H29','H40','Cold','audit',
+                                        'NMTFull','NMTQFirstPeak','NMTFullConfigured','NMTQFirstPeakConfigured'])
     parser.add_argument('--revision',type=int,default=1)
     args=parser.parse_args()
     lab=scratch/f'NativeGuidedFull1946_20261201_R{args.revision:02}'

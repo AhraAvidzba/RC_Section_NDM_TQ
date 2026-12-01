@@ -41,7 +41,8 @@ def TestRecord():
         ('projected_native', 'H30NativeReplay'), ('projected_panel','H30Predictors'), ('projected_cold','ColdFrozenProjection'),
         ('cold29_tangent','Cold29TangentSeed'), ('native_neighbor','NativeTangentNeighbor'),
         ('tangent_path_29','Cold29TangentSeedTangentPath'),('tangent_path_30','H30PredictorsTangentPath'),
-        ('partial_cold','ColdPartialProjection'))}
+        ('partial_cold','ColdPartialProjection'),('midpoint_cold','ColdMidpointSecant'),
+        ('h40_tensor','Cold40Predictors'),('h40_steel','Cold40SteelControl'),('steel_native','NativeSteelControl'))}
     proof = {key: TestData(path) for key, path in sources.items()}
     archive = EVIDENCE / 'Files.json'
     archive_check = EVIDENCE / 'Verification.json'
@@ -196,6 +197,20 @@ def TestRecord():
     partial=proof['partial_cold']
     assert partial['archive_sha256']==TestDigest(sources['partial_cold'].with_suffix('.zip'))
     assert len(partial['independent_postpeak'])==partial['accepted']-17 and partial['accepted_partial_steps']
+    midpoint=proof['midpoint_cold']
+    assert midpoint['archive_sha256']==TestDigest(sources['midpoint_cold'].with_suffix('.zip'))
+    assert len(midpoint['independent_postpeak'])==midpoint['accepted']-17
+    for role,points in (('NMTFull',25),('NMTQFirstPeak',225)):
+        control=midpoint['control_cases'][role]
+        assert control['matched_history_rows']>0 and control['points']==points
+    assert midpoint['frozen_probe']['history']==40 and midpoint['frozen_probe']['trial_commits']==0
+    for key in ('h40_tensor','h40_steel'):
+        assert proof[key]['fields_sha256'].upper()==TestDigest(sources[key].with_suffix('.npz'))
+        assert proof[key]['subdivision_commits']==1 and proof[key]['history']==40
+    steel_native=proof['steel_native']
+    assert steel_native['archive_sha256']==TestDigest(sources['steel_native'].with_suffix('.zip'))
+    assert len(steel_native['runs'])==2 and all(r['strict_local'] and r['dense_concrete_locations']==1701 and
+                                             max(r['independent_errors_MPa'])<1.e-6 for r in steel_native['runs'])
     for key in ('tangent_path_29','tangent_path_30'):
         assert proof[key]['fields_sha256'].upper()==TestDigest(sources[key].with_suffix('.npz'))
     regression_index = MERGED_EVIDENCE.parent / 'BaseDirections1946/Verification.json'
@@ -305,7 +320,11 @@ def TestRecord():
                           verified_native_H29_lambda=neighbor['native_lambda'],cold_R05_accepted=neighbor['cold']['accepted'],
                           cold_R05_last_lambda=neighbor['cold']['last_lambda'],cold_R05_outcome=neighbor['cold']['first_line'],
                           cold_R06_accepted=partial['accepted'],cold_R06_last_lambda=partial['last_lambda'],
-                          cold_R06_partial_steps=len(partial['accepted_partial_steps']),cold_R06_outcome=partial['result_comment'])),
+                          cold_R06_partial_steps=len(partial['accepted_partial_steps']),cold_R06_outcome=partial['result_comment'],
+                          cold_R07_accepted=midpoint['accepted'],cold_R07_last_lambda=midpoint['last_lambda'],
+                          cold_R07_steel_use=midpoint['independent_postpeak'][-1]['steel_use'],cold_R07_outcome=midpoint['result_comment'],
+                          h40_steel_control_split_lambda=proof['h40_steel']['subdivision']['updated_end']['lambda_value'],
+                          h40_native_steel_control_split_lambda=steel_native['runs'][-1]['lambda_value'])),
                   references={p.relative_to(ROOT).as_posix():TestDigest(p) for p in [*sources.values(),archive,archive_check,merged_archive,merged_check,regression_index,automatic_manifest,native_guided_manifest,cold_full_manifest,native_h30_trial]},
                   closures=closures)
     if official:
@@ -336,7 +355,7 @@ def TestRecord():
                      current_goal_turn_classification='progress', previous_goal_turn_classification='progress',
                      current_goal_turn_evidence='The public workbook reproduced the six-force first peak and 208 result rows. Native VBA obtained strict equilibrium on both sides of the hoop strain limit from its own predictors on one 83-field history. Automatic material completion from zero in VBA is open.',
                      next_actions=([] if rebuilt else ['Verify a native fresh build and its working VBA, settings and layout.']) +
-                                  ['Compare the final cold interruption against a restart on the exact accepted history and verify any recovered material limit independently.',
+                                  ['Use the verified native steel-strain steps to test automatic coordinate selection and re-selection after the peak in a complete cold run. Check orientation in the field metric, all active limits, strain localization and preceding load peaks.',
                                    'Continue full material completion, ASD then CDP, arbitrary section/reinforcement, LoadPath and experiments. Verify remaining regressions and accepted source/build/workbook/dump.'],
                      production_kernel_live=dict(phase='VERIFIED_WORKING_SOURCE_BOOK_AND_DUMP' if official else 'QX_QY_AND_ALL6_PEAKS_CONFIRMED_IN_ONE_CANDIDATE',
                                                  current_verified_cases_terminal=True, all_workers_terminal=False,

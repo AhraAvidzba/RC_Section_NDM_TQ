@@ -4043,7 +4043,13 @@
         "cold_R06_last_lambda": 1.1423300973057533,
         "cold_R06_outcome": "Comment=Лимит 240 с после пика: предел деформаций не достигнут.",
         "cold_R06_partial_steps": 4,
+        "cold_R07_accepted": 50,
+        "cold_R07_last_lambda": 1.1199939927313838,
+        "cold_R07_outcome": "Comment=Лимит 240 с после пика: предел деформаций не достигнут.",
+        "cold_R07_steel_use": 0.226553553975576,
         "frozen_H30_native_lambda": 1.5157707595840502,
+        "h40_native_steel_control_split_lambda": 1.159475821818862,
+        "h40_steel_control_split_lambda": 1.1594946753008013,
         "independent_H29_lambda": 1.528667529732639,
         "verified_native_H29_lambda": 1.5286675264220446
       },
@@ -4130,7 +4136,10 @@
       "docs/reports/Coupled6DBaseDirectionsAndPublicationArchives_2026-12-01.json": "542067470E9BE839073740362CDAE7CC75A4A8655E6543A0B4B83BC70821FC24",
       "docs/reports/Coupled6DCold29TangentSeedTangentPath_2026-12-01.json": "B20D34020FD874167A4186A3FF91B6CDECCEDB2BFE34271E55E74F9110388634",
       "docs/reports/Coupled6DCold29TangentSeed_2026-12-01.json": "5EFE5AB0B58DF7880843D8EA6BF229821308BED25804B16CA1429D023D09D7E6",
+      "docs/reports/Coupled6DCold40Predictors_2026-12-01.json": "D1E47A5C1B9D824F70DB47861F04CB241A2DEA4A10201494B385CDC24085C987",
+      "docs/reports/Coupled6DCold40SteelControl_2026-12-01.json": "2AB616D84A0EE736232FA0B848B45C27F139982D8114A87F3B77A15008E3C776",
       "docs/reports/Coupled6DColdFrozenProjection_2026-12-01.json": "E951421013CFB4199BB0796844EF0C2AEDC89AF7D6B531CA7719C7A08DFB2451",
+      "docs/reports/Coupled6DColdMidpointSecant_2026-12-01.json": "FCD2AA44C552E4BDA1100791CE49DE60527A99BD04927E6B055BCCC8F7A74763",
       "docs/reports/Coupled6DColdPartialProjection_2026-12-01.json": "4EE7D5F463D69B80629453F19DFC27041E7EF7D68075F98E86B52DE1BC990382",
       "docs/reports/Coupled6DColdPeakBoundary_2026-12-01.json": "E82B79E09235BB5AA77B516A1C7D3AC95A458847584EF704562D982EA8BFB3E1",
       "docs/reports/Coupled6DColdPeakCompleteMaterialHistory_2026-12-01.json": "508A6A310DD3D2986D5EF17B023DF1DEC2DB855B103D59CA210A6D84CABEF4A0",
@@ -4154,6 +4163,7 @@
       "docs/reports/Coupled6DNativeMaterialBracket83_2026-12-01.json": "FA89995BB2DAC8C2C7582EA0900C9C16A1D1D2E5F1201DA4AD3547B39D92F8BC",
       "docs/reports/Coupled6DNativeNumberChecks_2026-12-01.json": "008226F6BB9FF3F6E6B95F97BA1929770D30E71F126AF57587F6F932442EAA75",
       "docs/reports/Coupled6DNativeSpatialBoundaryVerified_2026-12-01.json": "006679963CF6BFAD639FA46CB5182CF03549782978339DD66AF36D8F8E370685",
+      "docs/reports/Coupled6DNativeSteelControl_2026-12-01.json": "004C9383FFA5EAD50F8656E1F27993480ACEB94FD5998DD4D44D89F3D951E455",
       "docs/reports/Coupled6DNativeTangentNeighbor_2026-12-01.json": "7354DDD70329E006C6965769BC032CCBFB70F9AEEBBEE41F36DB58A5914BF5A8",
       "docs/reports/Coupled6DNearPureShear_2026-12-01.json": "21535F23E928E15901EA383286A56488425B602C354817F9FB969DCEFCAEB9CA",
       "docs/reports/Coupled6DPeakDispatchMixed100_2026-12-01.json": "DFE89622CBA21EBB227237776756DB85435E7C65895659A5715F0F9CB984C7D2",
@@ -41002,7 +41012,7 @@
     "root": "D:/CodexScratch/RC_Section_NDM_TQ/Probe1763ASDCapacityDiagnosticsTimeout_20261130",
     "terminal": true
   },
-  "checkpoint_utc": "2026-12-01T10:30:08.170293+00:00",
+  "checkpoint_utc": "2026-12-01T10:49:51.012335+00:00",
   "clean_ASD_promotion_plan": {
     "classes": [
       "CCoupledSectionAnalysis",
@@ -122324,7 +122334,7 @@
   },
   "next_action": "Mx/My initial comparison15e4059 followed by exact frozen/cold budget study:1194 direct61 trust with FD strain1e-8 and local60 budget finds admissible forward root from raw captured field, no externalsolutionseed,24.289s; all nativegates+advance+steel/C limits verified. BUT cold1195 Case02(capacitybudget30)82states286.961s NumFail, correctedCase12(capacityinput60)80states378.414s NumFail; same maxlambda1.0862371835083255, last epsilon0.00632626 for60 vs.00650011 for30. First test had raised analysis.Initialize NDS limit only; separate CapacitySettings.bin fourth entry audited30->60 forCase12. N/My cold controls nativeverified; Myhistorybyteexact1186, Nphysicalbracketsoverlap. No new numerical variant promoted; acceptedprivate1186, publicbook/source/dump unchanged. Original mappedtrust60stillstalls and analyticbranch1196didnotimprove, donotrepeatblindly. Next inspect numerical precision of the true tangent at spectraltransition and first Newton corrections. Native centralJ atstrain1e-9 differs scaledFrobenius2.77e-5 and up6.12%inacolumn; with condition1.58e10 recordedNewtondirection has nativeJlinear defect8.29e-6 vsown7.4e-11. Need localize strain/stress tensor reconstruction and branch selection, not further increasebudgets. Existing modCoupledConcreteTensor has trig roots plusStablePrincipal Jacobi fallback nearrepeatedroots; inspect actual private component before new precisionexperiment; do not assume missingJacobi or derivative uniqueness on nonsmoothpoint. Native13state committed-vs-newzero changes occurbefore/afteryield inbothaxes, no evidence ofVBA-onlytransferbug; do notsubstitutecommittedstress orrestorezero-stepconstitutivebypass. Preservematerialsforcause; workingsteelcontractConfig/oraux<=1% byeachgrade/sign stillpending; horizontalplateaustudydeferred. Full pureVBA sixforce originalscope,reverseMx/T,Q/NMTQ/CDP,source-build-book-dump sync,physical/normative/experimental/mesh/performance/nativeExcelacceptance remains active.",
   "next_actions": [
-    "Compare the final cold interruption against a restart on the exact accepted history and verify any recovered material limit independently.",
+    "Use the verified native steel-strain steps to test automatic coordinate selection and re-selection after the peak in a complete cold run. Check orientation in the field metric, all active limits, strain localization and preceding load peaks.",
     "Continue full material completion, ASD then CDP, arbitrary section/reinforcement, LoadPath and experiments. Verify remaining regressions and accepted source/build/workbook/dump."
   ],
   "next_solver_integration": {

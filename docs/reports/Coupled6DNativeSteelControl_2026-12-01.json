@@ -1,0 +1,81 @@
+{
+  "source_sha256": "D94366DF1A9648E4C2E55BFF089F216FF37B8A3087FBAC1DDD0B1F49191FBCE3",
+  "station": -1,
+  "steel_point": 5,
+  "initial_strain": 0.004149876738580695,
+  "initial_use": 0.20749383692903475,
+  "steel_increment": 0.0010820341404588144,
+  "runs": [
+    {
+      "history": 40,
+      "requested_strain": 0.004690893808810103,
+      "strict_local": true,
+      "wall_seconds": 17.64100000000326,
+      "lambda_value": 1.1426252932529601,
+      "errors_MPa": [
+        8.413016117092553e-11,
+        6.8557060040639955e-15,
+        0.0,
+        1.2207407659540575e-11
+      ],
+      "steel_use": 0.2345446904405051,
+      "concrete_use": 0.43533640573694077,
+      "seconds": 3.0859375,
+      "native_oriented": true,
+      "external_lambda": 1.1426252938324604,
+      "lambda_difference": -5.795002255837289e-10,
+      "independent_errors_MPa": [
+        2.0411976622836114e-10,
+        2.8358663074073975e-14,
+        3.136413094277185e-11,
+        0.0
+      ],
+      "independent_concrete_use": 0.4353364057369415,
+      "independent_actual_forces": [
+        -571312.6466218589,
+        -57131264.663602464,
+        17139379.39796077,
+        5713126.4655548,
+        114262.52932059139,
+        -91410.02346230768
+      ],
+      "dense_concrete_locations": 1701
+    },
+    {
+      "history": 41,
+      "requested_strain": 0.005231910879039511,
+      "strict_local": true,
+      "wall_seconds": 18.35899999999674,
+      "lambda_value": 1.159475821818862,
+      "errors_MPa": [
+        2.2351822719091086e-09,
+        6.790094037876289e-15,
+        0.0,
+        7.740888293177375e-10
+      ],
+      "steel_use": 0.2615955439519754,
+      "concrete_use": 0.43533640573694077,
+      "seconds": 4.6328125,
+      "native_oriented": true,
+      "external_lambda": 1.1594946753008013,
+      "lambda_difference": -1.8853481939196115e-05,
+      "independent_errors_MPa": [
+        2.5482144406716034e-09,
+        2.8155375166732943e-14,
+        7.81295773386256e-10,
+        0.0
+      ],
+      "independent_concrete_use": 0.4353364057369415,
+      "independent_actual_forces": [
+        -579737.9109873923,
+        -57973791.08576351,
+        17392137.33131735,
+        5797379.078343349,
+        115947.58219999282,
+        -92758.06572122034
+      ],
+      "dense_concrete_locations": 1701
+    }
+  ],
+  "archive_sha256": "618A4D0BD501EF8EC7D1D234D44A54115171E2388AF851A4C3C61CD1CA3D1514"
+}
