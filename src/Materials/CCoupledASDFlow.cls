@@ -132,12 +132,18 @@ End Sub
 
 ' Продвигает необратимую координату и вычисляет номинальное и эффективное масштабирование знаковой части.
 Private Sub BranchStep(ByVal branch As CCoupledConcreteBackbone, ByVal previous As Double, ByVal excursion As Double, _
-        ByRef current As Double, ByRef nominalScale As Double, ByRef effectiveScale As Double, ByRef damage As Double)
+        ByRef current As Double, ByRef nominalScale As Double, ByRef effectiveScale As Double, ByRef damage As Double, _
+        Optional ByVal priorEffective As Double = -1#, Optional ByRef currentEffective As Double = 0#)
     Dim nominal As Double, effective As Double, priorPlastic As Double, denominator As Double
-    branch.Stresses previous, nominal, effective
+    If priorEffective < 0# Then
+        branch.Stresses previous, nominal, effective
+    Else
+        effective = priorEffective ' Кэш допустим только для точной координаты предыдущего обновления этой же ветви.
+    End If
     priorPlastic = previous - effective / mModulus
     current = GeomMax(previous, excursion + priorPlastic)
     branch.Stresses current, nominal, effective
+    currentEffective = effective
     denominator = mModulus * (current - priorPlastic)
     nominalScale = nominal / denominator: effectiveScale = effective / denominator
     damage = 1# - nominal / effective
@@ -192,6 +198,9 @@ Private Function TryCloseFixedStrain(ByRef strain() As Double, ByRef newT As Dou
     Dim excursionT As Double, excursionC As Double, priorT As Double, priorC As Double
     Dim scaleT As Double, scaleC As Double, nominalT As Double, nominalC As Double
     Dim effectiveT As Double, effectiveC As Double, actual As Double, maximum As Double, iteration As Long
+    Dim cachedEffectiveT As Double, cachedEffectiveC As Double
+    mTension.Stresses newT, nominalT, cachedEffectiveT
+    mCompression.Stresses newC, nominalC, cachedEffectiveC
     For iteration = 1 To CLOSURE_ITERATIONS
         If baseHigh > 0# Then high = baseHigh * factorT Else high = baseHigh * factorC
         If baseMiddle > 0# Then middle = baseMiddle * factorT Else middle = baseMiddle * factorC
@@ -206,8 +215,8 @@ Private Function TryCloseFixedStrain(ByRef strain() As Double, ByRef newT As Dou
             excursionC = (alpha * (a + b + low) + Sqr(0.5 * ((a - b) ^ 2 + (b - low) ^ 2 + (low - a) ^ 2)) + gamma * a) / ((1# - alpha) * mModulus)
         End If
         priorT = newT: priorC = newC
-        BranchStep mTension, priorT, excursionT, newT, nominalT, scaleT, damageT
-        BranchStep mCompression, priorC, excursionC, newC, nominalC, scaleC, damageC
+        BranchStep mTension, priorT, excursionT, newT, nominalT, scaleT, damageT, cachedEffectiveT, cachedEffectiveT
+        BranchStep mCompression, priorC, excursionC, newC, nominalC, scaleC, damageC, cachedEffectiveC, cachedEffectiveC
         maximum = mModulus * GeomMax(Abs(newT - priorT), Abs(newC - priorC))
         nominalT = factorT * nominalT: nominalC = factorC * nominalC
         effectiveT = factorT * scaleT: effectiveC = factorC * scaleC
