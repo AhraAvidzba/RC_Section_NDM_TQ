@@ -30,7 +30,8 @@ def TestRecord():
         ('shear_sparse', 'PeakDispatchSparse'), ('mixed100', 'PeakDispatchMixed100'),
         ('native_numbers', 'NativeNumberChecks'), ('user_and_cad', 'UserDemo1941NMTQ'),
         ('merged_user_and_cad', 'UserDemo1946NMTQ'), ('near_shear', 'NearPureShear'),
-        ('full_tail', 'FullBranchFromColdTail'))}
+        ('full_tail', 'FullBranchFromColdTail'), ('restart', 'FullBranchDenseRestart'),
+        ('measures', 'DenseASDMeasures26'), ('directions', 'BaseDirections1946'))}
     proof = {key: TestData(path) for key, path in sources.items()}
     archive = EVIDENCE / 'Files.json'
     archive_check = EVIDENCE / 'Verification.json'
@@ -85,6 +86,12 @@ def TestRecord():
     tail = proof['full_tail']
     assert tail['new_dense_location_checks_accepted'] == 1701 * tail['new_committed']
     assert not tail['full_workbook_cold_run'] and not tail['material_confirmed']
+    restart, measures, directions = proof['restart'], proof['measures'], proof['directions']
+    assert restart['native_end_verified'] and not restart['standard_workbook_full_run']
+    assert measures['certified'] and measures['num_values'] == 88452
+    assert directions['all_reference_statuses_and_limits_match'] and directions['all_primary_inputs_selected_histories_and_operators_byte_equal']
+    regression_index = MERGED_EVIDENCE.parent / 'BaseDirections1946/Verification.json'
+    assert TestDigest(regression_index) == 'C9F51C7E317CB0F1504217F83E9154B7A522280E2389D56E724869ACFA3120A8'
     closures = {}
     for label, folder in (('cold', 'Gate1941ASDSpatialPeakCold_20261201'), ('scalar', 'Gate1940ASDShoulderSubdivision_20261201'),
                           ('strict_scalar', 'Replay1942ASDResolvedShoulders_20261201'),
@@ -122,8 +129,11 @@ def TestRecord():
                   near_pure_Qx=dict(fixed_Mx_Nmm=near['fixed_Mx_Nmm'], relative_change=near['relative_peak_change'],
                                     same_path=near['path'], lambda_value=near['perturbed']['lambda_capacity']),
                   postpeak_independent=dict(accepted_new=tail['new_committed'], last_lambda=tail['last_certified']['lambda_value'],
-                                            material_limit_confirmed=tail['material_confirmed'], cold_workbook_run=tail['full_workbook_cold_run']),
-                  references={p.relative_to(ROOT).as_posix():TestDigest(p) for p in [*sources.values(),archive,archive_check,merged_archive,merged_check]},
+                                            restart_accepted=restart['accepted_new'], after_restart=restart['last_certified']['lambda_value'],
+                                            material_limit_confirmed=restart['material_limit_confirmed'], cold_workbook_run=tail['full_workbook_cold_run']),
+                  additional_regressions={k:dict(factor=v['lambda_value'], status=v['status'], solver_seconds=v['solver_seconds'],
+                                                 previous_seconds=v['previous_solver_seconds']) for k,v in directions['cases'].items()},
+                  references={p.relative_to(ROOT).as_posix():TestDigest(p) for p in [*sources.values(),archive,archive_check,merged_archive,merged_check,regression_index]},
                   closures=closures)
     stamp = datetime.now(timezone.utc).isoformat()
     for name in ('Coupled6DCurrentCheckpoint_2026-11-28.json', 'Coupled6DQuadrature_2026-11-28.json', 'Coupled6DResumeState_2026-11-24.json'):
@@ -133,8 +143,8 @@ def TestRecord():
                      goal_status='active', host_goal_status_last_observed='active', whole_goal_completed=False,
                      current_goal_turn_classification='progress', previous_goal_turn_classification='progress',
                      current_goal_turn_evidence='One saved VBA build passed Qx/Qy/All6 first-peak and full NMT. Its normal Excel entry, saved fields and three native DWGs were independently inspected. Combined full material capacity and the All6 100-point first peak remain open.',
-                     next_actions=['Repeat previously confirmed single directions and NM using the original input data and report both solver and elapsed time.',
-                                   'Transfer the tested working components, finite-number errors and result comments with their dependencies to a verified copy of the current public workbook, keeping all user data and Excel/CAD routes. Run native regression before publishing production changes.',
+                     next_actions=['Diagnose why the last strict postpeak solutions leave the local deformation path. Test zero-increment material consistency and the outgoing tangent under the same accepted history.',
+                                   'Transfer the tested working components, finite-number errors and result comments with their dependencies to the normal working workbook. Verify source, retained user data and a fresh rebuild.',
                                    'Continue full material completion, ASD then CDP, arbitrary section/reinforcement, LoadPath and experiments. Verify remaining regressions and accepted source/build/workbook/dump.'],
                      production_kernel_live=dict(phase='QX_QY_AND_ALL6_PEAKS_CONFIRMED_IN_ONE_CANDIDATE',
                                                  current_verified_cases_terminal=True, all_workers_terminal=False,

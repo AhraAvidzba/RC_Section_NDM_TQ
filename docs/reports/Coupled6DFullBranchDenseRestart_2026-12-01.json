@@ -1,0 +1,716 @@
+{
+  "status": "minimum_step_without_strict_oriented_solution",
+  "records": [
+    {
+      "trial": 1,
+      "from_trial": 0,
+      "lambda_value": 2.0785079915503766,
+      "step": 0.000153178082852546,
+      "distance": 0.00015412693643429784,
+      "advance": 0.00015317808285254583,
+      "cos": 0.9938436875233908,
+      "calls": 14,
+      "elapsed_s": 1.625,
+      "errors_MPa": [
+        7.772902655724112e-12,
+        4.0657581468206416e-16,
+        3.3232693870862343e-12,
+        0.0
+      ],
+      "forces": [
+        -1039253.9957756868,
+        -103925399.5774669,
+        31177619.87318722,
+        10392539.95768155,
+        207850.79915504617,
+        -166280.63932430203
+      ],
+      "strict": true,
+      "local": true,
+      "accepted": true,
+      "material_use": 0.4353364057369415,
+      "Xt": 0.007934282990385682,
+      "Xc": 0.0015236774200792953,
+      "concrete_use": 0.4353364057369415,
+      "governing_concrete_station": 1,
+      "governing_concrete_point": 460,
+      "steel_use": 0.08448236016734598,
+      "steel_strain": 0.0016896472033469197,
+      "steel_grade": "A240",
+      "steel_station": -1,
+      "steel_point": 7,
+      "checked_concrete_locations": 1701,
+      "lambda_increased": false
+    },
+    {
+      "trial": 2,
+      "from_trial": 1,
+      "lambda_value": 2.003249331186693,
+      "step": 0.0002080713641863021,
+      "distance": 0.00021029269234869595,
+      "advance": 0.00020807136891488816,
+      "cos": 0.9894369917993893,
+      "calls": 66,
+      "elapsed_s": 2.562000000005355,
+      "errors_MPa": [
+        0.0005637124409050981,
+        7.19647513939593e-05,
+        0.0006595764287582525,
+        1.4185758687515482e-07
+      ],
+      "forces": [
+        -1001620.9144486042,
+        -100164880.64700614,
+        30050858.017390735,
+        10008517.500661515,
+        200306.26800060133,
+        -160161.0100306217
+      ],
+      "strict": false,
+      "local": true,
+      "accepted": false
+    },
+    {
+      "trial": 3,
+      "from_trial": 1,
+      "lambda_value": 2.0238245021040515,
+      "step": 0.00010403568209315105,
+      "distance": 0.00010520430308874128,
+      "advance": 0.00010403568209315102,
+      "cos": 0.988891889768002,
+      "calls": 11,
+      "elapsed_s": 2.7180000000080327,
+      "errors_MPa": [
+        5.579980921766037e-13,
+        4.0657581468206416e-16,
+        7.411775489648187e-14,
+        6.5052130349130266e-15
+      ],
+      "forces": [
+        -1011912.2510520204,
+        -101191225.10520218,
+        30357367.531560797,
+        10119122.51052264,
+        202382.45021041628,
+        -161905.96016831844
+      ],
+      "strict": true,
+      "local": true,
+      "accepted": true,
+      "material_use": 0.4353364057369415,
+      "Xt": 0.008021622882048872,
+      "Xc": 0.0015236774200792953,
+      "concrete_use": 0.4353364057369415,
+      "governing_concrete_station": 1,
+      "governing_concrete_point": 460,
+      "steel_use": 0.08737889459000264,
+      "steel_strain": 0.0017475778918000528,
+      "steel_grade": "A240",
+      "steel_station": -1,
+      "steel_point": 7,
+      "checked_concrete_locations": 1701,
+      "lambda_increased": false
+    },
+    {
+      "trial": 4,
+      "from_trial": 3,
+      "lambda_value": 1.9663819459645968,
+      "step": 0.00014202580916980074,
+      "distance": 0.0001435078862644127,
+      "advance": 0.0001420258091698004,
+      "cos": 0.9896725041864138,
+      "calls": 18,
+      "elapsed_s": 3.0,
+      "errors_MPa": [
+        6.6866648394496575e-12,
+        4.0657581468206416e-16,
+        2.4059166510899876e-14,
+        6.5052130349130266e-15
+      ],
+      "forces": [
+        -983190.972982302,
+        -98319097.2982294,
+        29495729.189468443,
+        9831909.729822945,
+        196638.1945964611,
+        -157310.5556771687
+      ],
+      "strict": true,
+      "local": true,
+      "accepted": true,
+      "material_use": 0.4353364057369415,
+      "Xt": 0.008048752207070284,
+      "Xc": 0.0015236774200792953,
+      "concrete_use": 0.4353364057369415,
+      "governing_concrete_station": 1,
+      "governing_concrete_point": 460,
+      "steel_use": 0.09188757584765014,
+      "steel_strain": 0.0018377515169530029,
+      "steel_grade": "A240",
+      "steel_station": -1,
+      "steel_point": 7,
+      "checked_concrete_locations": 1701,
+      "lambda_increased": false
+    },
+    {
+      "trial": 5,
+      "from_trial": 4,
+      "lambda_value": 1.908951720610179,
+      "step": 0.00019373564645695717,
+      "distance": 0.00019468043314645872,
+      "advance": 0.00019373564645695706,
+      "cos": 0.9951469869147512,
+      "calls": 48,
+      "elapsed_s": 3.8280000000086147,
+      "errors_MPa": [
+        1.4871361520701898e-13,
+        8.131516293641283e-16,
+        3.104408582051597e-15,
+        6.5052130349130266e-15
+      ],
+      "forces": [
+        -954475.860305089,
+        -95447586.03050892,
+        28634275.809152603,
+        9544758.603050875,
+        190895.17206101806,
+        -152716.13764881468
+      ],
+      "strict": true,
+      "local": true,
+      "accepted": true,
+      "material_use": 0.4353364057369415,
+      "Xt": 0.008048752207070284,
+      "Xc": 0.0015236774200792953,
+      "concrete_use": 0.4353364057369415,
+      "governing_concrete_station": 1,
+      "governing_concrete_point": 460,
+      "steel_use": 0.09847253811922911,
+      "steel_strain": 0.0019694507623845823,
+      "steel_grade": "A240",
+      "steel_station": -1,
+      "steel_point": 7,
+      "checked_concrete_locations": 1701,
+      "lambda_increased": false
+    },
+    {
+      "trial": 6,
+      "from_trial": 5,
+      "lambda_value": 1.8270901348606816,
+      "step": 0.00019468043314645872,
+      "distance": 0.0002013928110853139,
+      "advance": 0.0001946804331464589,
+      "cos": 0.9666702207358757,
+      "calls": 30,
+      "elapsed_s": 4.264999999999418,
+      "errors_MPa": [
+        1.2766412926801252e-11,
+        1.2197274440461925e-15,
+        6.243741760651274e-12,
+        0.0
+      ],
+      "forces": [
+        -913545.0674312774,
+        -91354506.74284154,
+        27406352.02281704,
+        9135450.67434549,
+        182709.01348632073,
+        -146167.2107886601
+      ],
+      "strict": true,
+      "local": true,
+      "accepted": true,
+      "material_use": 0.4353364057369415,
+      "Xt": 0.008048752207070284,
+      "Xc": 0.0015236774200792953,
+      "concrete_use": 0.4353364057369415,
+      "governing_concrete_station": 1,
+      "governing_concrete_point": 460,
+      "steel_use": 0.10657303032858835,
+      "steel_strain": 0.002131460606571767,
+      "steel_grade": "A240",
+      "steel_station": -1,
+      "steel_point": 7,
+      "checked_concrete_locations": 1701,
+      "lambda_increased": false
+    },
+    {
+      "trial": 7,
+      "from_trial": 6,
+      "lambda_value": 1.71912429502827,
+      "step": 0.00027188029496517377,
+      "distance": 0.00027368646212223017,
+      "advance": 0.0002718780371959861,
+      "cos": 0.9933923478997788,
+      "calls": 70,
+      "elapsed_s": 5.312000000005355,
+      "errors_MPa": [
+        0.003921464855064256,
+        0.0003591359275799974,
+        0.001987540422737096,
+        6.773307563911687e-05
+      ],
+      "forces": [
+        -859373.3568560276,
+        -86034442.20642327,
+        25843010.901713736,
+        8536101.851505876,
+        171876.5036378065,
+        -137527.4945226923
+      ],
+      "strict": false,
+      "local": true,
+      "accepted": false
+    },
+    {
+      "trial": 8,
+      "from_trial": 6,
+      "lambda_value": 1.762665222061913,
+      "step": 0.00013594014748258688,
+      "distance": 0.00013822428806824504,
+      "advance": 0.00013593545102617111,
+      "cos": 0.9834411370529623,
+      "calls": 55,
+      "elapsed_s": 6.25,
+      "errors_MPa": [
+        0.0009442374836629019,
+        0.00025274518356018633,
+        0.0009402382906988113,
+        0.0001408936924616501
+      ],
+      "forces": [
+        -881316.6667551806,
+        -88123776.56542891,
+        26420589.304221272,
+        8795635.490335809,
+        176220.4665193262,
+        -140872.1820213482
+      ],
+      "strict": false,
+      "local": true,
+      "accepted": false
+    },
+    {
+      "trial": 9,
+      "from_trial": 6,
+      "lambda_value": 1.7779442042305185,
+      "step": 6.797007374129344e-05,
+      "distance": 6.935798077617446e-05,
+      "advance": 6.797007374129364e-05,
+      "cos": 0.9799892237439879,
+      "calls": 38,
+      "elapsed_s": 6.75,
+      "errors_MPa": [
+        1.9356586646035456e-13,
+        6.098637220230962e-16,
+        2.2715804993114053e-15,
+        1.951563910473908e-14
+      ],
+      "forces": [
+        -888972.102115259,
+        -88897210.211526,
+        26669163.063457727,
+        8889721.021152584,
+        177794.42042305163,
+        -142235.53633844154
+      ],
+      "strict": true,
+      "local": true,
+      "accepted": true,
+      "material_use": 0.4353364057369415,
+      "Xt": 0.008048752207070284,
+      "Xc": 0.0015236774200792953,
+      "concrete_use": 0.4353364057369415,
+      "governing_concrete_station": 1,
+      "governing_concrete_point": 460,
+      "steel_use": 0.10902805553626553,
+      "steel_strain": 0.0021805611107253106,
+      "steel_grade": "A240",
+      "steel_station": -1,
+      "steel_point": 7,
+      "checked_concrete_locations": 1701,
+      "lambda_increased": false
+    },
+    {
+      "trial": 10,
+      "from_trial": 9,
+      "lambda_value": 1.7284233514054537,
+      "step": 6.935798077617446e-05,
+      "distance": 7.081148911440787e-05,
+      "advance": 6.936319523219848e-05,
+      "cos": 0.9795471907126622,
+      "calls": 64,
+      "elapsed_s": 7.625,
+      "errors_MPa": [
+        0.0022790797339408975,
+        0.0002342100517630771,
+        0.0016239457967400094,
+        0.00015643368072920313
+      ],
+      "forces": [
+        -864213.1144238944,
+        -86387144.1147035,
+        25920015.17642074,
+        8623159.744439332,
+        173085.92701005636,
+        -138420.61300274887
+      ],
+      "strict": false,
+      "local": true,
+      "accepted": false
+    },
+    {
+      "trial": 11,
+      "from_trial": 9,
+      "lambda_value": 1.7557061284873925,
+      "step": 3.467899038808723e-05,
+      "distance": 4.201613140115223e-05,
+      "advance": 3.4679993360542265e-05,
+      "cos": 0.8253971083018656,
+      "calls": 94,
+      "elapsed_s": 8.968000000008033,
+      "errors_MPa": [
+        0.0007501747278586268,
+        8.009848615044078e-05,
+        0.0010594467568981545,
+        3.008917365265873e-05
+      ],
+      "forces": [
+        -877863.3949991876,
+        -87778776.56943291,
+        26331326.80856444,
+        8759088.056785394,
+        175476.99058053596,
+        -140297.57326545668
+      ],
+      "strict": false,
+      "local": true,
+      "accepted": false
+    },
+    {
+      "trial": 12,
+      "from_trial": 9,
+      "lambda_value": 1.7629477949303511,
+      "step": 1.7339495194043615e-05,
+      "distance": 4.8656295102455875e-05,
+      "advance": 1.733897405674112e-05,
+      "cos": 0.35635623345818523,
+      "calls": 95,
+      "elapsed_s": 10.109000000011292,
+      "errors_MPa": [
+        0.00028694732579209736,
+        3.874087744858536e-05,
+        0.0005133573897576816,
+        1.5634119070965374e-05
+      ],
+      "forces": [
+        -881464.2716256346,
+        -88153537.63740158,
+        26449391.534585785,
+        8816890.307612516,
+        176327.99292715976,
+        -140958.81998596445
+      ],
+      "strict": false,
+      "local": true,
+      "accepted": false
+    },
+    {
+      "trial": 13,
+      "from_trial": 9,
+      "lambda_value": 1.7660066009606068,
+      "step": 8.669747597021808e-06,
+      "distance": 3.875481099707057e-05,
+      "advance": 8.669747597021676e-06,
+      "cos": 0.22370764748864372,
+      "calls": 24,
+      "elapsed_s": 10.422000000005937,
+      "errors_MPa": [
+        3.488320743372242e-13,
+        8.131516293641283e-16,
+        1.5522042910257985e-15,
+        0.0
+      ],
+      "forces": [
+        -883003.3004803031,
+        -88300330.04803039,
+        26490099.01440908,
+        8830033.00480302,
+        176600.66009606066,
+        -141280.52807684863
+      ],
+      "strict": true,
+      "local": false,
+      "accepted": false
+    },
+    {
+      "trial": 14,
+      "from_trial": 9,
+      "lambda_value": 1.7660882210576712,
+      "step": 4.334873798510904e-06,
+      "distance": 3.337511209205058e-05,
+      "advance": 4.334873798510787e-06,
+      "cos": 0.12988342290971017,
+      "calls": 24,
+      "elapsed_s": 10.718000000008033,
+      "errors_MPa": [
+        4.3456840265242245e-12,
+        8.131516293641283e-16,
+        6.024492904543881e-13,
+        6.5052130349130266e-15
+      ],
+      "forces": [
+        -883044.1105287804,
+        -88304411.05289042,
+        26491323.31587331,
+        8830441.105285734,
+        176608.82210585749,
+        -141287.05768468214
+      ],
+      "strict": true,
+      "local": false,
+      "accepted": false
+    },
+    {
+      "trial": 15,
+      "from_trial": 9,
+      "lambda_value": 1.7663376669108588,
+      "step": 2.167436899255452e-06,
+      "distance": 3.10930217940773e-05,
+      "advance": 2.1674368992553647e-06,
+      "cos": 0.06970814588591145,
+      "calls": 19,
+      "elapsed_s": 10.953000000008615,
+      "errors_MPa": [
+        9.343879836531954e-13,
+        8.131516293641283e-16,
+        2.9317585819237825e-13,
+        6.5052130349130266e-15
+      ],
+      "forces": [
+        -883168.8334554178,
+        -88316883.34554648,
+        26495065.00366241,
+        8831688.334542755,
+        176633.76669108402,
+        -141307.01335290849
+      ],
+      "strict": true,
+      "local": false,
+      "accepted": false
+    }
+  ],
+  "initial_lambda": 2.1265046378426744,
+  "incoming_step": 0.000153178082852546,
+  "full_native_equilibrium_anchor": [
+    3.4794389591752406e-13,
+    4.0657581468206416e-16,
+    6.208817164103194e-15,
+    6.5052130349130266e-15
+  ],
+  "checkpoint_archive_sha": "44B6955D63551171ABCA9563F9FE05B663DEE8F07A49F880AC21C2F395680CAA",
+  "benchmark_sha": "4AC7CAB66B7A229157D17AED562562130DD1F4D10BD16D36DBE02E8ED74FEC90",
+  "measure_model_sha": "447697A782EDA32D537CA43D2C142EB9F30CA69361679FA77E1E38CA0F08DED3",
+  "start_prefix": 26,
+  "initial_Xt_Xc": [
+    0.00765632571205596,
+    0.0015236774200792953
+  ],
+  "global_cold_peak": 3.5125798522071254,
+  "material_limit_confirmed": false,
+  "native_end_verified": true,
+  "last_committed_trial": 9,
+  "elapsed_s": 10.953000000008615,
+  "native_endpoint_audit": [
+    {
+      "count": 426,
+      "errors": {
+        "end": [
+          9.085700941602326e-14,
+          7.457940786204792e-14
+        ]
+      },
+      "maxima": {
+        "end": [
+          0.00804602880803565,
+          0.0014901456111127544
+        ]
+      },
+      "seconds": 1.0310000000026776,
+      "history_length": 32,
+      "start_point": 0,
+      "end_point": 425
+    },
+    {
+      "count": 425,
+      "errors": {
+        "end": [
+          6.702884775000584e-14,
+          7.558173921798361e-14
+        ]
+      },
+      "maxima": {
+        "end": [
+          0.007561971470466686,
+          0.0015213531218863233
+        ]
+      },
+      "seconds": 1.0929999999934807,
+      "history_length": 32,
+      "start_point": 426,
+      "end_point": 850
+    },
+    {
+      "count": 425,
+      "errors": {
+        "end": [
+          9.084573371342941e-14,
+          3.739274379499155e-14
+        ]
+      },
+      "maxima": {
+        "end": [
+          0.008047390510740311,
+          0.001522518001865259
+        ]
+      },
+      "seconds": 1.0779999999940628,
+      "history_length": 32,
+      "start_point": 851,
+      "end_point": 1275
+    },
+    {
+      "count": 425,
+      "errors": {
+        "end": [
+          9.086047886297521e-14,
+          7.65924324831746e-14
+        ]
+      },
+      "maxima": {
+        "end": [
+          0.008048752207081506,
+          0.0015236774200791307
+        ]
+      },
+      "seconds": 1.0310000000026776,
+      "history_length": 32,
+      "start_point": 1276,
+      "end_point": 1700
+    }
+  ],
+  "closure": {
+    "reason": "completed",
+    "wall_s": 12.609000000011292,
+    "pids": [
+      79624,
+      64940,
+      73700,
+      68408,
+      76812
+    ],
+    "exit_codes": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "start_lambda": 2.1265046378426744,
+  "accepted_new": 6,
+  "certified_including_prefix": 32,
+  "last_certified": {
+    "trial": 9,
+    "from_trial": 6,
+    "lambda_value": 1.7779442042305185,
+    "step": 6.797007374129344e-05,
+    "distance": 6.935798077617446e-05,
+    "advance": 6.797007374129364e-05,
+    "cos": 0.9799892237439879,
+    "calls": 38,
+    "elapsed_s": 6.75,
+    "errors_MPa": [
+      1.9356586646035456e-13,
+      6.098637220230962e-16,
+      2.2715804993114053e-15,
+      1.951563910473908e-14
+    ],
+    "forces": [
+      -888972.102115259,
+      -88897210.211526,
+      26669163.063457727,
+      8889721.021152584,
+      177794.42042305163,
+      -142235.53633844154
+    ],
+    "strict": true,
+    "local": true,
+    "accepted": true,
+    "material_use": 0.4353364057369415,
+    "Xt": 0.008048752207070284,
+    "Xc": 0.0015236774200792953,
+    "concrete_use": 0.4353364057369415,
+    "governing_concrete_station": 1,
+    "governing_concrete_point": 460,
+    "steel_use": 0.10902805553626553,
+    "steel_strain": 0.0021805611107253106,
+    "steel_grade": "A240",
+    "steel_station": -1,
+    "steel_point": 7,
+    "checked_concrete_locations": 1701,
+    "lambda_increased": false
+  },
+  "new_dense_checks_before_commit": 10206,
+  "native_measures_max_error": [
+    9.086047886297521e-14,
+    7.65924324831746e-14
+  ],
+  "native_endpoint_Xt_Xc": [
+    0.008048752207081506,
+    0.0015236774200791307
+  ],
+  "observed_lambda_rebounds": [],
+  "previous_peak_exceeded": false,
+  "archive_sha256": "754497B309806914E67DA0901E3CBF037A30F4AA007D998D2ADED46576AE1B6E",
+  "operator_digest": "838882D12A9B47FC64A78A0C787E078746855C7E7F5347673D5A3DC1A50CF15D",
+  "driver_sha": "FDDAD22CAAA4BCD72FF534ACC2ACED5DE080CC52F6FF0070C8D8D261CC038974",
+  "benchmark_report_sha": "DEB294D8627C91FF4C2663BAD6D01F7C54965B9E647C9C0EF649D14D69CE9346",
+  "evidence_path": "D:\\CodexScratch\\RC_Section_NDM_TQ\\FullNMTQCertifiedDenseRestart_20261201",
+  "standard_workbook_full_run": false,
+  "terminal_trials": [
+    {
+      "trial": 13,
+      "lambda_value": 1.7660066009606068,
+      "step": 8.669747597021808e-06,
+      "distance": 3.875481099707057e-05,
+      "distance_to_requested_advance": 4.470119869508478,
+      "orientation_cosine": 0.22370764748864372,
+      "maximum_equilibrium_error_MPa": 3.488320743372242e-13,
+      "strict": true,
+      "local": false
+    },
+    {
+      "trial": 14,
+      "lambda_value": 1.7660882210576712,
+      "step": 4.334873798510904e-06,
+      "distance": 3.337511209205058e-05,
+      "distance_to_requested_advance": 7.699211936346439,
+      "orientation_cosine": 0.12988342290971017,
+      "maximum_equilibrium_error_MPa": 4.3456840265242245e-12,
+      "strict": true,
+      "local": false
+    },
+    {
+      "trial": 15,
+      "lambda_value": 1.7663376669108588,
+      "step": 2.167436899255452e-06,
+      "distance": 3.10930217940773e-05,
+      "distance_to_requested_advance": 14.345525724305162,
+      "orientation_cosine": 0.06970814588591145,
+      "maximum_equilibrium_error_MPa": 9.343879836531954e-13,
+      "strict": true,
+      "local": false
+    }
+  ]
+}

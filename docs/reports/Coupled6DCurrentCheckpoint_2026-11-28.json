@@ -14,6 +14,62 @@
     "summary_SHA256": "96453ADB4F9CC25524A9842D545608FA31701E37AF9B778B022FF3549915ADBB"
   },
   "NMTQ_cold_first_peak_Dec01": {
+    "additional_regressions": {
+      "MxNegative": {
+        "factor": 1.1165672130327693,
+        "previous_seconds": 86.0234375,
+        "solver_seconds": 110.03125,
+        "status": "Status=OK; LimitState=Максимум нагрузки на прослеженной ветви; Method=CoupledDeformationControl"
+      },
+      "MxPositive": {
+        "factor": 1.1165672130327684,
+        "previous_seconds": 88.65625,
+        "solver_seconds": 109.828125,
+        "status": "Status=OK; LimitState=Максимум нагрузки на прослеженной ветви; Method=CoupledDeformationControl"
+      },
+      "MyNegative": {
+        "factor": 0.6568994221509468,
+        "previous_seconds": 116.375,
+        "solver_seconds": 126.2109375,
+        "status": "Status=FAIL; LimitState=Достигнута предельная деформация бетона при сжатии. Бетонная точка квадратуры 251, x = 150.00 мм, y = 75.00 мм. Предел эквивалентной полной деформации: 0.0035; Method=CoupledContinuation"
+      },
+      "MyPositive": {
+        "factor": 0.656899422150946,
+        "previous_seconds": 113.3671875,
+        "solver_seconds": 121.53125,
+        "status": "Status=FAIL; LimitState=Достигнута предельная деформация бетона при сжатии. Бетонная точка квадратуры 277, x = -150.00 мм, y = 75.00 мм. Предел эквивалентной полной деформации: 0.0035; Method=CoupledContinuation"
+      },
+      "NCompression": {
+        "factor": 4.933851557556392,
+        "previous_seconds": 6.140625,
+        "solver_seconds": 10.04296875,
+        "status": "Status=OK; LimitState=Максимум нагрузки на прослеженной ветви; Method=CoupledDeformationControl"
+      },
+      "NM": {
+        "factor": 5.227479422949765,
+        "previous_seconds": 2.65625,
+        "solver_seconds": 7.18359375,
+        "status": "Status=OK; LimitState=Материальное ограничение локализовано по допустимой точке с заданной точностью деформации.; Method=CoupledContinuation"
+      },
+      "NTension": {
+        "factor": 1.0110902177562369,
+        "previous_seconds": 14.7421875,
+        "solver_seconds": 32.67578125,
+        "status": "Status=OK; LimitState=Материальное ограничение локализовано по допустимой точке с заданной точностью деформации.; Method=CoupledContinuation"
+      },
+      "TNegative": {
+        "factor": 4.958101560869915,
+        "previous_seconds": 18.296875,
+        "solver_seconds": 32.75,
+        "status": "Status=OK; LimitState=Максимум нагрузки на прослеженной ветви; Method=CoupledDeformationControl"
+      },
+      "TPositive": {
+        "factor": 4.958101560869915,
+        "previous_seconds": 17.1015625,
+        "solver_seconds": 32.66796875,
+        "status": "Status=OK; LimitState=Максимум нагрузки на прослеженной ветви; Method=CoupledDeformationControl"
+      }
+    },
     "case": "300x500_all_six_ASD_FirstPeak225",
     "closures": {
       "cold": {
@@ -168,18 +224,23 @@
     "peak_lambda": 3.5125798522071254,
     "postpeak_independent": {
       "accepted_new": 9,
+      "after_restart": 1.7779442042305185,
       "cold_workbook_run": false,
       "last_lambda": 2.1265046378426744,
-      "material_limit_confirmed": false
+      "material_limit_confirmed": false,
+      "restart_accepted": 6
     },
     "public_workbook_promoted": false,
     "recovered_Qx": 3.2961235077102495,
     "recovered_Qy": 3.395842768201495,
     "recovered_in_1944": true,
     "references": {
+      "docs/reports/Coupled6DBaseDirections1946_2026-12-01.json": "F27B95A31113A7E2DAC6E2B68AD3AD4E787445FD7CE276069F3CD588AD6961B2",
       "docs/reports/Coupled6DColdPeakBoundary_2026-12-01.json": "E82B79E09235BB5AA77B516A1C7D3AC95A458847584EF704562D982EA8BFB3E1",
       "docs/reports/Coupled6DColdPeakCompleteMaterialHistory_2026-12-01.json": "508A6A310DD3D2986D5EF17B023DF1DEC2DB855B103D59CA210A6D84CABEF4A0",
       "docs/reports/Coupled6DColdPeakEndpointBoundary_2026-12-01.json": "D5ECE0A6509AAA503DC56D8474EA620702FE28EE01137606C62F802CFE63BBD4",
+      "docs/reports/Coupled6DDenseASDMeasures26_2026-12-01.json": "DEB294D8627C91FF4C2663BAD6D01F7C54965B9E647C9C0EF649D14D69CE9346",
+      "docs/reports/Coupled6DFullBranchDenseRestart_2026-12-01.json": "19BFBEB9540EC9222565B8D9532B626285741657504B8180497469D8A9D17E24",
       "docs/reports/Coupled6DFullBranchFromColdTail_2026-12-01.json": "A7192B680820D7942834C4D88A09756B81BF0D686C40A0705D451746578599B4",
       "docs/reports/Coupled6DNativeNumberChecks_2026-12-01.json": "008226F6BB9FF3F6E6B95F97BA1929770D30E71F126AF57587F6F932442EAA75",
       "docs/reports/Coupled6DNativeSpatialBoundaryVerified_2026-12-01.json": "006679963CF6BFAD639FA46CB5182CF03549782978339DD66AF36D8F8E370685",
@@ -193,6 +254,7 @@
       "docs/reports/Coupled6DSpatialPeakControlCases_2026-12-01.json": "BD4534E77C43081A40B526503956CF6F1B02FF8ED2CF0C11F9EC0E8E74EB5266",
       "docs/reports/Coupled6DUserDemo1941NMTQ_2026-12-01.json": "5E449BA9EC197D8FF6498554B2AFF0CC6F99D3CF53B1618F487FAC044BAD4CF9",
       "docs/reports/Coupled6DUserDemo1946NMTQ_2026-12-01.json": "FED901C39B5AF8DABCA350FDF0D1A69ACDA449A319F9FCBA6D40AC0F72F5DD27",
+      "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/BaseDirections1946/Verification.json": "C9F51C7E317CB0F1504217F83E9154B7A522280E2389D56E724869ACFA3120A8",
       "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/SpatialPeakColdAndScalarVerification/Files.json": "379308823137BCFDADB895BF5ABBBD7697D6A700E5E5268DA359915BBCBB4071",
       "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/SpatialPeakColdAndScalarVerification/Verification.json": "178A9B5A0D450E12BEF6DDC577D166108E4CF20233445A30AB389AD9D79E671D",
       "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/ValidatedPeakAndDispatch/Files.json": "3551D7B625183D0C1656A535EAC833020B32E011E0243B385766CAF7FC5367E0",
@@ -31113,7 +31175,7 @@
     "root": "D:/CodexScratch/RC_Section_NDM_TQ/Probe1763ASDCapacityDiagnosticsTimeout_20261130",
     "terminal": true
   },
-  "checkpoint_utc": "2026-12-01T08:09:42.380914+00:00",
+  "checkpoint_utc": "2026-12-01T08:18:37.830691+00:00",
   "clean_kernel_parity_archive": {
     "manifest": "docs/reports/evidence/Coupled6DQuadrature_2026-11-28/CleanParity/Files.json",
     "manifest_SHA256": "12972EBFAA4315486585D92950F3D160FAD9432AC5E60A18E75B77E744A87D6B",
@@ -70642,8 +70704,8 @@
     }
   ],
   "next_actions": [
-    "Repeat previously confirmed single directions and NM using the original input data and report both solver and elapsed time.",
-    "Transfer the tested working components, finite-number errors and result comments with their dependencies to a verified copy of the current public workbook, keeping all user data and Excel/CAD routes. Run native regression before publishing production changes.",
+    "Diagnose why the last strict postpeak solutions leave the local deformation path. Test zero-increment material consistency and the outgoing tangent under the same accepted history.",
+    "Transfer the tested working components, finite-number errors and result comments with their dependencies to the normal working workbook. Verify source, retained user data and a fresh rebuild.",
     "Continue full material completion, ASD then CDP, arbitrary section/reinforcement, LoadPath and experiments. Verify remaining regressions and accepted source/build/workbook/dump."
   ],
   "old_torsion_dense_boundary_audit": {

@@ -1,0 +1,31 @@
+{
+  "certified": true,
+  "positions": 1701,
+  "histories": 26,
+  "max_abs_error_Xt_Xc": [
+    7.465469215039988e-14,
+    4.1425088186108905e-14
+  ],
+  "worst": {
+    "step": 26,
+    "location": 860,
+    "component": 0,
+    "native": 0.006787722772931284,
+    "vector": 0.006787722772856629
+  },
+  "real_native_wall_s": 78.70501399999193,
+  "vector_26_full_fields_s": 0.18508140000631101,
+  "material_sha256": "E9ED408E341BA8FD758319FDD963669F4C90C2EC28086D6DAD2E648A9A86D970",
+  "capture_digest": "E4016B8978A2517157BC2E74CF8DFFA116FC908C9C050AF096AB1FB4EF5CADEE",
+  "archive_sha256": "542276B5B5792D55DE9A38F68CCE4A0C290D847563154745C82E9ABD19B0E3A5",
+  "num_values": 88452,
+  "native_to_vector_speedup": 425.24540011750616,
+  "vector_ms_per_field": 7.1185153848581155,
+  "primary_native_source_sha256": "210EADE9C167DA38FB5A7894570C64BA0CA35D9D9307A9818FDE485435EBEA31",
+  "adjusted_backbone_export_sha256": "58B945E0889E20FC0B83B6610E67AA529DDD159ED87B710962ED568A977915CA",
+  "dense_model_sha256": "447697A782EDA32D537CA43D2C142EB9F30CA69361679FA77E1E38CA0F08DED3",
+  "model_contract": "3D isotropic ASDConcrete3D, rate-independent, implicit native single update, cdf 0, eta 0, no directional crack planes; history in effective stress, total strain, equivalent tension and compression. Six adjusted hardening curves queried from the active native material.",
+  "cause": "The original diagnostic repeated NDTest GetResponse, which registers and formats a new NdMaterialOutput for each material. The recorded cost per completed 1701-position probe increased from 6.11 to 38.95 s in long-lived workers. The timing does not isolate a particular allocation mechanism.",
+  "input_ground_truth": "17 archived cold fields followed by precisely nine accepted fields from the first restart.",
+  "benchmark_path": "D:\\CodexScratch\\RC_Section_NDM_TQ\\FullNMTQDenseASDResponseBenchmark_20261201"
+}

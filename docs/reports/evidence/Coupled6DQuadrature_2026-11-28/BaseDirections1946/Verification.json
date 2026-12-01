@@ -1,0 +1,32 @@
+{
+  "base_directions": {
+    "batch_seconds": 737.216574,
+    "book_sha256": "EC378595C04E49A3EA57F2516BE9FA8C07B5FE461D06C7458F0B226FEFC616DF",
+    "cases": [
+      "TPositive",
+      "TNegative",
+      "NM",
+      "NCompression",
+      "NTension",
+      "MxPositive",
+      "MxNegative",
+      "MyPositive",
+      "MyNegative"
+    ],
+    "primary_material_and_six_force_proofs": 9,
+    "results_sha256": "F27B95A31113A7E2DAC6E2B68AD3AD4E787445FD7CE276069F3CD588AD6961B2",
+    "selected_field_snapshots_and_primary_history_sha256_match": true,
+    "total_accepted_field_snapshots": 810
+  },
+  "builder_sha256": "086425C5145010970817D472D765A18BD00240C1EE3731085CA2DCAEA8623A5D",
+  "included_terminal_excel_runners": 9,
+  "manifest_sha256": "59BF4D42E3DEEE4399E6FC4915D0B78C2247A210BD860FD0B5BB35ADA0F6B895",
+  "payload_verification": {
+    "all_direct_and_inherited_sizes_SHA256_and_CRC32_match": true,
+    "direct_zip_files": 1,
+    "distinct_payloads": 1018,
+    "source_references": 1639,
+    "zip_files_read": 12
+  },
+  "total_new_zip_bytes": 148581
+}
