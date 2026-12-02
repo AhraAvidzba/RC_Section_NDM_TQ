@@ -37,7 +37,7 @@ Public Function TestRunOpenIssuesReproduction() As String
         values(1, 2) = CDbl(item(1)) * CDbl(factor) / units.InputForceToInternal(1#)
         values(1, 3) = CDbl(item(2)) * CDbl(factor) / units.InputMomentMxToInternal(1#)
         values(1, 4) = CDbl(item(3)) * CDbl(factor) / units.InputMomentMyToInternal(1#)
-        values(1, 5) = "PR3": values(1, 6) = "Auto"
+        values(1, 5) = "PR3": TestWriteComponentMask values, 1, 63
         loads.Offset(1, 0).Resize(loads.Rows.Count - 1, loads.Columns.Count).Value2 = values
         Set mFocusedBatch = Nothing
         Dim message As String

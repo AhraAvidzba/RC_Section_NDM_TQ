@@ -279,41 +279,12 @@ function Add-InputValidationList {
     $Cell.Validation.Add(3, 1, 1, $List)
 }
 
-# Создаёт таблицу сочетаний с заголовками единиц и независимыми списками профилей и LoadPath; вспомогательные столбцы скрывает.
+# Строит блок ввода тем же способом, что и на Config.
 function Add-MainInputBlock {
     param([object]$Sheet)
-
     Add-BlockHeader $Sheet 1 "Сочетания нагрузок"
-
-    Add-SectionTitle $Sheet 38 1 18 "Сочетания нагрузок"
-    $loadHeaders = @("CombinationID", "N", "Mx", "My", "ProfileId", "LoadPath", "Comment")
-    for ($i = 0; $i -lt $loadHeaders.Count; $i++) {
-        Set-Cell $Sheet 40 ($i + 1) $loadHeaders[$i] -Bold -InteriorColor 14277081 | Out-Null
-    }
-    $Sheet.Cells.Item(40, 2).Formula = "=`"N, `"&INDEX(rngUnitSettings,MATCH(`"Force`",INDEX(rngUnitSettings,,1),0),2)"
-    $Sheet.Cells.Item(40, 3).Formula = "=`"Mx, `"&INDEX(rngUnitSettings,MATCH(`"Moment`",INDEX(rngUnitSettings,,1),0),2)"
-    $Sheet.Cells.Item(40, 4).Formula = "=`"My, `"&INDEX(rngUnitSettings,MATCH(`"Moment`",INDEX(rngUnitSettings,,1),0),2)"
-    $loadRange = $Sheet.Range($Sheet.Cells.Item(40, 1), $Sheet.Cells.Item(70, 7))
-    Set-Border $loadRange
-
-    $profileListColumn = 52
-    $capacityLoadPathListColumn = 53
-    $profileOptions = @("PR1", "PR2", "PR3", "PR4")
-    for ($i = 0; $i -lt $profileOptions.Count; $i++) {
-        $Sheet.Cells.Item($i + 1, $profileListColumn).Value2 = $profileOptions[$i]
-    }
-    $profileListAddress = '=$AZ$1:$AZ$' + $profileOptions.Count
-    $profileRange = $Sheet.Range($Sheet.Cells.Item(41, 5), $Sheet.Cells.Item(70, 5))
-    $profileRange.Validation.Delete()
-    $profileRange.Validation.Add(3, 1, 1, $profileListAddress)
-    $profileRange.Validation.IgnoreBlank = $false
-    $profileRange.Validation.InCellDropdown = $true
-
-    $lambda = [char]0x03BB
-    $capacityLoadPathRange = $Sheet.Range($Sheet.Cells.Item(41,6),$Sheet.Cells.Item(70,6))
-    Set-CapacityPathChoices $Sheet $capacityLoadPathRange
-    $Sheet.Columns.Item($profileListColumn).Hidden = $true
-    $Sheet.Columns.Item($capacityLoadPathListColumn).Hidden = $true
+    Add-LoadCombinationsTable $Sheet.Parent $Sheet 40 1
+    Add-LoadProfileValidation $Sheet.Parent $Sheet
 }
 
 # Центрирует подпись внутри Shape-кнопки. Используем TextFrame для

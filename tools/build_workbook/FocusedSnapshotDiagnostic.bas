@@ -24,7 +24,7 @@ Public Function TestRunFocusedSnapshotDiagnostic() As String
         If CStr(item(0)) = "My-1" Then
             values(1, 1) = "My-1": values(1, 2) = 0#: values(1, 3) = 0#
             values(1, 4) = CDbl(item(3)) / units.InputMomentMyToInternal(1#)
-            values(1, 5) = "PR3": values(1, 6) = "Auto"
+            values(1, 5) = "PR3": TestWriteComponentMask values, 1, 63
         End If
     Next item
     loadRange.Offset(1, 0).Resize(loadRange.Rows.Count - 1, loadRange.Columns.Count).Value2 = values

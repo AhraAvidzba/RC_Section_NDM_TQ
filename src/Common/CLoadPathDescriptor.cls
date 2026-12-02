@@ -36,9 +36,7 @@ Private mErrorMessage As String ' Человекочитаемая причин�
 Private mHasPath As Boolean ' True, если путь удалось выбрать явно или по умолчанию.
 Private mHasScaledLoad As Boolean ' True, если выбранный путь содержит ненулевую масштабируемую компоненту.
 Private mForceOnly As Boolean ' True для lambda*N и lambda*NMxy без пользовательских Mx/My.
-Private mScalesN As Boolean ' Масштабируется ли продольная сила N.
-Private mScalesMx As Boolean ' Масштабируется ли пользовательский Mx.
-Private mScalesMy As Boolean ' Масштабируется ли пользовательский My.
+Private mMask As Long ' Биты 1, 2, 4, 8, 16, 32 выбирают N, Mx, My, T, Qx, Qy в пользовательской точке.
 
 Private mPath As CLoadPathVector ' Постоянная и масштабируемая части усилий для зависимости Offset + lambda*Base.
 
@@ -59,210 +57,194 @@ Public Sub InitializeFromLoadState(ByVal rawPath As String, ByVal loadState As C
     Clear
     mRawText = Trim$(rawPath)
 
-    Dim normalizedUserMx As Double
-    Dim normalizedUserMy As Double
-    normalizedUserMx = loadState.LoadPointMx
-    normalizedUserMy = loadState.LoadPointMy
-
     mKey = NormalizeKey(mRawText)
-
     If Len(mKey) = 0 Then
-        If Len(mRawText) > 0 Then
-            mValid = False
-            mErrorMessage = LoadPathChoices
-        Else
-            mKey = KEY_NONE
-        End If
+        mValid = False
+        mErrorMessage = LoadPathChoices
         Exit Sub
     End If
 
-    mHasPath = (mKey <> KEY_NONE)
-    If mKey = KEY_AUTO Then mHasPath = (loadState.N <> 0# Or normalizedUserMx <> 0# Or normalizedUserMy <> 0#)
+    mMask = ComponentMaskForKey(mKey)
+    If mKey = KEY_AUTO Then mMask = 7 ' Внутренний Auto подбирает плоскую траекторию. Явные флаги обрабатываются отдельно.
+    mHasPath = True
+    If mKey = KEY_AUTO Then mHasPath = (loadState.N <> 0# Or loadState.LoadPointMx <> 0# Or loadState.LoadPointMy <> 0#)
     If Not mHasPath Then Exit Sub
 
-    BuildFlags loadState, normalizedUserMx, normalizedUserMy
-    BuildOffsetBase loadState, normalizedUserMx, normalizedUserMy
+    Dim loaded As Long: loaded = LoadedComponents(loadState)
+    mHasScaledLoad = (mMask And loaded) <> 0
+    mForceOnly = mKey <> KEY_AUTO And ScalesN And (loaded And 6) = 0 And (mMask And loaded And 56) = 0
+    Set mPath = SpatialVectorAboutPoint(loadState, 0#, 0#)
 End Sub
 
-' Нормализует общий выбор пути без выбора физической траектории Auto.
-' Пустой ввод разрешен и означает Auto; неизвестное значение возвращает
-' пустой ключ для адресной ошибки вызывающего Excel-слоя.
-Public Function NormalizeKey(ByVal rawPath As String) As String
-    Dim value As String
-    value = LCase$(Trim$(rawPath))
-    value = Replace$(value, " ", vbNullString)
-    value = Replace$(value, ChrW$(&H3BB), "lambda")
+' Выделяет ненулевые усилия в точке приложения после общего фильтра Mx и My.
+Private Function LoadedComponents(ByVal loadState As CSectionLoadState) As Long
+    Dim bits As Long
+    If loadState.N <> 0# Then bits = bits Or 1
+    If loadState.LoadPointMx <> 0# Then bits = bits Or 2
+    If loadState.LoadPointMy <> 0# Then bits = bits Or 4
+    If loadState.LoadPointTorque <> 0# Then bits = bits Or 8
+    If loadState.Qx <> 0# Then bits = bits Or 16
+    If loadState.Qy <> 0# Then bits = bits Or 32
+    LoadedComponents = bits
+End Function
 
-    Select Case value
-        Case "lambda*mx", "lambdamx", "mx"
-            NormalizeKey = KEY_MX
-        Case "lambda*my", "lambdamy", "my"
-            NormalizeKey = KEY_MY
-        Case "lambda*mxy", "lambdamxy", "mxy"
-            NormalizeKey = KEY_MXY
-        Case "lambda*n", "lambdan", "nload", "n"
-            NormalizeKey = KEY_N
-        Case "lambda*nmxy", "lambdanmxy", "nmxy", "all"
-            NormalizeKey = KEY_NMXY
-        Case "lambda*t", "lambdat"
-            NormalizeKey = KEY_T
-        Case "lambda*qx", "lambdaqx"
-            NormalizeKey = KEY_QX
-        Case "lambda*qy", "lambdaqy"
-            NormalizeKey = KEY_QY
-        Case "lambda*all6", "lambdaall6", "all6"
-            NormalizeKey = KEY_ALL6
-        Case "auto", vbNullString
-            NormalizeKey = KEY_AUTO
+' Строит постоянный ключ для результатов и снимков из флагов в порядке N, Mx, My, T, Qx, Qy.
+Public Function KeyForComponentMask(ByVal componentMask As Long) As String
+    Select Case componentMask
+        Case 1: KeyForComponentMask = KEY_N
+        Case 2: KeyForComponentMask = KEY_MX
+        Case 4: KeyForComponentMask = KEY_MY
+        Case 6: KeyForComponentMask = KEY_MXY
+        Case 7: KeyForComponentMask = KEY_NMXY
+        Case 8: KeyForComponentMask = KEY_T
+        Case 16: KeyForComponentMask = KEY_QX
+        Case 32: KeyForComponentMask = KEY_QY
+        Case 63: KeyForComponentMask = KEY_ALL6
+        Case 1 To 63
+            Dim labels As Variant, index As Long, components As String
+            labels = Array("N", "Mx", "My", "T", "Qx", "Qy")
+            For index = 0 To 5
+                If (componentMask And CLng(2 ^ index)) <> 0 Then components = components & "+" & labels(index)
+            Next index
+            KeyForComponentMask = "Lambda(" & Mid$(components, 2) & ")"
+        Case Else
+            Err.Raise vbObjectError + 3822, "CLoadPathDescriptor", "Отметьте хотя бы одно из шести усилий для масштабирования."
     End Select
 End Function
 
-' Нормализует пользовательский LoadPath. Сохранённое значение Auto и пустая ячейка означают пропорциональное изменение всех усилий.
-Friend Function CombinationKey(ByVal rawPath As String) As String
-    CombinationKey = NormalizeKey(rawPath)
-    If CombinationKey = KEY_AUTO Then CombinationKey = KEY_ALL6
+' Распознаёт сохранённый ключ или его отображаемое имя. Пустое поле старого формата и Auto выбирают все шесть усилий.
+Public Function ComponentMaskForKey(ByVal rawPath As String) As Long
+    Dim value As String
+    value = LCase$(Replace$(Trim$(rawPath), " ", vbNullString))
+    value = Replace$(value, ChrW$(&H3BB), "lambda")
+    If value = "auto" Or Len(value) = 0 Then ComponentMaskForKey = 63: Exit Function
+    If Left$(value, 6) = "lambda" Then
+        value = Mid$(value, 7)
+        If Left$(value, 1) = "*" Then value = Mid$(value, 2)
+        If Len(value) = 0 Then Exit Function
+    End If
+    Select Case value
+        Case "nload", "n": ComponentMaskForKey = 1
+        Case "mx": ComponentMaskForKey = 2
+        Case "my": ComponentMaskForKey = 4
+        Case "mxy": ComponentMaskForKey = 6
+        Case "nmxy", "all": ComponentMaskForKey = 7
+        Case "t": ComponentMaskForKey = 8
+        Case "qx": ComponentMaskForKey = 16
+        Case "qy": ComponentMaskForKey = 32
+        Case "all6": ComponentMaskForKey = 63
+        Case Else
+            If Left$(value, 1) <> "(" Or Right$(value, 1) <> ")" Then Exit Function
+            Dim tokens As Variant, token As Variant, componentBit As Long, bits As Long
+            tokens = Split(Mid$(value, 2, Len(value) - 2), "+")
+            For Each token In tokens
+                Select Case token
+                    Case "n": componentBit = 1
+                    Case "mx": componentBit = 2
+                    Case "my": componentBit = 4
+                    Case "t": componentBit = 8
+                    Case "qx": componentBit = 16
+                    Case "qy": componentBit = 32
+                    Case Else: Exit Function
+                End Select
+                If (bits And componentBit) <> 0 Then Exit Function
+                bits = bits Or componentBit
+            Next token
+            ComponentMaskForKey = bits
+    End Select
 End Function
 
-' Возвращает понятный список выбора для диагностики ввода из книги и API.
+' Сохраняет внутренний Auto плоского поиска и нормализует любой явный набор компонент.
+Public Function NormalizeKey(ByVal rawPath As String) As String
+    If Len(Trim$(rawPath)) = 0 Or StrComp(Trim$(rawPath), KEY_AUTO, vbTextCompare) = 0 Then
+        NormalizeKey = KEY_AUTO
+    Else
+        Dim bits As Long: bits = ComponentMaskForKey(rawPath)
+        If bits <> 0 Then NormalizeKey = KeyForComponentMask(bits)
+    End If
+End Function
+
+' Возвращает явный ключ пути для пользовательского сочетания.
+Friend Function CombinationKey(ByVal rawPath As String) As String
+    Dim bits As Long: bits = ComponentMaskForKey(rawPath)
+    If bits <> 0 Then CombinationKey = KeyForComponentMask(bits)
+End Function
+
+' Возвращает правило ввода флагов для диагностики.
 Friend Property Get LoadPathChoices() As String
-    Dim multiplier As String: multiplier = ChrW$(&H3BB) & "*"
-    LoadPathChoices = "Выберите " & multiplier & "Mx, " & multiplier & "My, " & multiplier & "Mxy, " & _
-        multiplier & "N, " & multiplier & "NMxy, " & multiplier & "T, " & multiplier & "Qx, " & multiplier & "Qy или " & _
-        multiplier & "All6. Пустое значение означает " & multiplier & "All6."
+    LoadPathChoices = "Укажите 1 в столбцах масштабируемых усилий N, Mx, My, T, Qx, Qy."
 End Property
 
-' Отличает пути с одной масштабируемой пространственной составляющей.
-Friend Function IsSingleSpatialKey(ByVal normalizedKey As String) As Boolean
-    IsSingleSpatialKey = (normalizedKey = KEY_T Or normalizedKey = KEY_QX Or normalizedKey = KEY_QY)
+' Выделяет пути, меняющие исключительно пространственные составляющие.
+Friend Function IsSpatialOnlyKey(ByVal normalizedKey As String) As Boolean
+    Dim bits As Long: bits = ComponentMaskForKey(normalizedKey)
+    IsSpatialOnlyKey = bits <> 0 And (bits And 7) = 0
 End Function
 
-' Оставляет явные плоские пути. При выборе T или Q нормальные трещины
-' используют Auto по N/Mx/My. All6 сохраняет пропорцию N/Mx/My, если она
-' задана. Для чисто пространственной нагрузки Auto определяет нулевую проекцию.
+' Для нормальных трещин остаются выбранные N, Mx и My. Чисто пространственный путь использует внутренний плоский Auto.
 Friend Function NormalCrackKey(ByVal rawPath As String, ByVal loadState As CSectionLoadState) As String
     NormalCrackKey = NormalizeKey(rawPath)
-    If IsSingleSpatialKey(NormalCrackKey) Then
+    If Len(NormalCrackKey) = 0 Or NormalCrackKey = KEY_AUTO Then Exit Function
+    Dim bits As Long, planar As Long
+    bits = ComponentMaskForKey(NormalCrackKey)
+    planar = bits And 7
+    If planar = 0 Then
         NormalCrackKey = KEY_AUTO
-    ElseIf NormalCrackKey = KEY_ALL6 Then
-        NormalCrackKey = KEY_NMXY
-        If Not loadState Is Nothing Then
-            If loadState.HasSpatialComponents And loadState.N = 0# And _
-                    loadState.LoadPointMx = 0# And loadState.LoadPointMy = 0# Then NormalCrackKey = KEY_AUTO
+    Else
+        NormalCrackKey = KeyForComponentMask(planar)
+        If (bits And 56) <> 0 And Not loadState Is Nothing Then
+            Dim effective As Long: effective = bits And LoadedComponents(loadState)
+            If (effective And 7) = 0 And (effective And 56) <> 0 Then NormalCrackKey = KEY_AUTO ' При фактически переменных только T/Q плоский поиск использует N и M исходного сочетания.
         End If
     End If
 End Function
 
-' Описывает неприменимость поиска при нулевой выбранной составляющей.
+' Сообщает о выбранной нулевой пространственной нагрузке в точке приложения.
 Friend Property Get MissingSpatialLoadReason() As String
-    If IsSingleSpatialKey(mKey) And Not mHasScaledLoad Then _
-        MissingSpatialLoadReason = "Поиск предела по " & DisplayName & " не выполняется: выбранное усилие в точке приложения равно нулю."
+    If (mMask And 7) = 0 And mHasPath And Not mHasScaledLoad Then _
+        MissingSpatialLoadReason = "Поиск предела по " & DisplayName & " не выполняется: каждое выбранное усилие в точке приложения равно нулю."
 End Property
 
-' Определяет, какие компоненты нагрузки будут масштабироваться. Ненулевая
-' компонента сохраняется независимо от величины нужного lambda; дополнительный
-' порог здесь не применяется. Нулевые компоненты дают нулевую часть Base
-' в той же общей формуле нагрузки.
-Private Sub BuildFlags(ByVal loadState As CSectionLoadState, ByVal userMxValue As Double, ByVal userMyValue As Double)
-    Dim nValue As Double: nValue = loadState.N
-    Select Case mKey
-        Case KEY_MX
-            mScalesMx = True
-            mHasScaledLoad = (userMxValue <> 0#)
-        Case KEY_MY
-            mScalesMy = True
-            mHasScaledLoad = (userMyValue <> 0#)
-        Case KEY_MXY
-            mScalesMx = True
-            mScalesMy = True
-            mHasScaledLoad = HasMomentVector(userMxValue, userMyValue)
-        Case KEY_N
-            mScalesN = True
-            mHasScaledLoad = (nValue <> 0#)
-        Case KEY_NMXY
-            mScalesN = True
-            mScalesMx = True
-            mScalesMy = True
-            mHasScaledLoad = (nValue <> 0# Or HasMomentVector(userMxValue, userMyValue))
-        Case KEY_T
-            mHasScaledLoad = (loadState.LoadPointTorque <> 0#)
-        Case KEY_QX
-            mHasScaledLoad = (loadState.Qx <> 0#)
-        Case KEY_QY
-            mHasScaledLoad = (loadState.Qy <> 0#)
-        Case KEY_ALL6
-            mScalesN = True: mScalesMx = True: mScalesMy = True
-            mHasScaledLoad = (nValue <> 0# Or HasMomentVector(userMxValue, userMyValue) Or loadState.HasSpatialComponents)
-        Case KEY_AUTO
-            mHasScaledLoad = (nValue <> 0# Or userMxValue <> 0# Or userMyValue <> 0#)
-    End Select
-
-    mForceOnly = (mKey = KEY_N Or mKey = KEY_NMXY)
-    If mKey = KEY_ALL6 Then mForceOnly = Not loadState.HasSpatialComponents
-    mForceOnly = mForceOnly And Not HasMomentVector(userMxValue, userMyValue)
-End Sub
-
-' Строит постоянную и масштабируемую части нагрузки.
-' Момент от смещения точки приложения N остается связанным с N: если N
-' масштабируется, этот момент масштабируется вместе с ней; если масштабируются
-' только Mx/My, момент от N остается в Offset.
-Private Sub BuildOffsetBase(ByVal loadState As CSectionLoadState, ByVal userMxValue As Double, _
-        ByVal userMyValue As Double)
-    Dim nValue As Double
-    Dim mxFromN As Double
-    Dim myFromN As Double
-    nValue = loadState.N
-    mxFromN = loadState.AxialMxAboutPoint(0#) ' Момент от эксцентриситета N относительно исходного начала модели, Н*мм.
-    myFromN = loadState.AxialMyAboutPoint(0#) ' Вторая компонента того же переноса N; остаётся связанной с масштабированием силы.
-
-    Select Case mKey
-        Case KEY_MX
-            mPath.Initialize nValue, 0#, mxFromN, userMxValue, loadState.InternalMy, 0#
-        Case KEY_MY
-            mPath.Initialize nValue, 0#, loadState.InternalMx, 0#, myFromN, userMyValue
-        Case KEY_MXY
-            mPath.Initialize nValue, 0#, mxFromN, userMxValue, myFromN, userMyValue
-        Case KEY_N
-            mPath.Initialize 0#, nValue, userMxValue, mxFromN, userMyValue, myFromN
-        Case KEY_NMXY, KEY_AUTO
-            mPath.Initialize 0#, nValue, 0#, loadState.InternalMx, 0#, loadState.InternalMy
-        Case KEY_T, KEY_QX, KEY_QY, KEY_ALL6
-            Set mPath = SpatialVectorAboutPoint(loadState, 0#, 0#)
-    End Select
-End Sub
-
-' Разделяет силы в пользовательской точке и переносит Offset и Base
-' по отдельности. Поэтому выбор Q меняет кручение от эксцентриситета Q.
+' Делит нагрузки в заданной пользователем точке и отдельно переносит две части к центру интегрирования.
 Friend Function SpatialVectorAboutPoint(ByVal loadState As CSectionLoadState, _
         ByVal pointX As Double, ByVal pointY As Double) As CLoadPathVector
-    Dim result As New CLoadPathVector, target() As Double
-    loadState.LoadAboutPoint pointX, pointY, target
-    If mKey = KEY_ALL6 Then
-        result.Initialize 0#, target(1), 0#, target(2), 0#, target(3), 0#, target(4), 0#, target(5), 0#, target(6)
-    Else
-        Dim torqueOffset As Double, qxOffset As Double, qyOffset As Double
-        Dim torqueBase As Double, qxBase As Double, qyBase As Double
-        torqueOffset = loadState.LoadPointTorque: qxOffset = target(5): qyOffset = target(6)
-        Select Case mKey
-            Case KEY_T
-                torqueBase = torqueOffset: torqueOffset = 0#
-            Case KEY_QX
-                qxBase = qxOffset: qxOffset = 0#
-            Case KEY_QY
-                qyBase = qyOffset: qyOffset = 0#
-            Case Else
-                Err.Raise 5, "CLoadPathDescriptor", "Передайте явную пространственную траекторию усилий."
-        End Select
-        torqueOffset = loadState.TranslateLoadPointTorque(torqueOffset, qxOffset, qyOffset, pointX, pointY)
-        torqueBase = loadState.TranslateLoadPointTorque(torqueBase, qxBase, qyBase, pointX, pointY)
-        result.Initialize target(1), 0#, target(2), 0#, target(3), 0#, torqueOffset, torqueBase, qxOffset, qxBase, qyOffset, qyBase
-    End If
+    Dim total() As Double, result As New CLoadPathVector
+    loadState.LoadAboutPoint pointX, pointY, total
+    Dim offset(1 To 6) As Double, direction(1 To 6) As Double
+    SplitComponent ScalesN, loadState.N, offset(1), direction(1)
+    SplitBending ScalesMx, loadState.LoadPointMx, loadState.AxialMxAboutPoint(pointY), total(2), offset(2), direction(2)
+    SplitBending ScalesMy, loadState.LoadPointMy, loadState.AxialMyAboutPoint(pointX), total(3), offset(3), direction(3)
+    SplitComponent ((mMask And 8) <> 0), loadState.LoadPointTorque, offset(4), direction(4)
+    SplitComponent ((mMask And 16) <> 0), loadState.Qx, offset(5), direction(5)
+    SplitComponent ((mMask And 32) <> 0), loadState.Qy, offset(6), direction(6)
+    offset(4) = loadState.TranslateLoadPointTorque(offset(4), offset(5), offset(6), pointX, pointY)
+    direction(4) = loadState.TranslateLoadPointTorque(direction(4), direction(5), direction(6), pointX, pointY)
+    result.Initialize offset(1), direction(1), offset(2), direction(2), offset(3), direction(3), _
+        offset(4), direction(4), offset(5), direction(5), offset(6), direction(6)
     Set SpatialVectorAboutPoint = result
 End Function
 
-' Проверяет наличие ненулевого пользовательского вектора момента после общего фильтра малых моментов.
-Private Function HasMomentVector(ByVal mxValue As Double, ByVal myValue As Double) As Boolean
-    HasMomentVector = (mxValue <> 0# Or myValue <> 0#)
-End Function
+' Получает постоянную и переменную части отдельного усилия в точке приложения.
+Private Sub SplitComponent(ByVal selected As Boolean, ByVal value As Double, ByRef offset As Double, ByRef direction As Double)
+    If selected Then
+        direction = value
+    Else
+        offset = value
+    End If
+End Sub
+
+' Сохраняет связь эксцентрического момента с N и общий фильтр малых моментов.
+Private Sub SplitBending(ByVal scaleMoment As Boolean, ByVal momentAtLoadPoint As Double, _
+        ByVal eccentricMoment As Double, ByVal totalMoment As Double, ByRef offset As Double, ByRef direction As Double)
+    If totalMoment <> momentAtLoadPoint + eccentricMoment Then eccentricMoment = totalMoment - momentAtLoadPoint ' Фильтр малых моментов нелинеен. При раздельном выборе весь остаток переноса относится к N, чтобы при lambda=1 получить усилие прямого расчёта.
+    If ScalesN = scaleMoment Then
+        SplitComponent scaleMoment, totalMoment, offset, direction
+    ElseIf ScalesN Then
+        offset = momentAtLoadPoint: direction = eccentricMoment
+    Else
+        offset = eccentricMoment: direction = momentAtLoadPoint
+    End If
+End Sub
 
 ' Сбрасывает разобранный путь перед чтением новой строки сочетания нагрузок.
 Private Sub Clear()
@@ -273,37 +255,18 @@ Private Sub Clear()
     mHasPath = False
     mHasScaledLoad = False
     mForceOnly = False
-    mScalesN = False
-    mScalesMx = False
-    mScalesMy = False
+    mMask = 0
     Set mPath = New CLoadPathVector
 End Sub
 
 ' Возвращает название способа изменения нагрузки в виде, принятом на Results.
 ' Используется для вывода и не меняет расчётную зависимость усилий.
 Public Function DisplayNameForKey(ByVal loadPathKey As String) As String
-    Select Case loadPathKey
-        Case KEY_MX
-            DisplayNameForKey = ChrW$(&H3BB) & "*Mx"
-        Case KEY_MY
-            DisplayNameForKey = ChrW$(&H3BB) & "*My"
-        Case KEY_MXY
-            DisplayNameForKey = ChrW$(&H3BB) & "*Mxy"
-        Case KEY_N
-            DisplayNameForKey = ChrW$(&H3BB) & "*N"
-        Case KEY_NMXY
-            DisplayNameForKey = ChrW$(&H3BB) & "*NMxy"
-        Case KEY_T
-            DisplayNameForKey = ChrW$(&H3BB) & "*T"
-        Case KEY_QX
-            DisplayNameForKey = ChrW$(&H3BB) & "*Qx"
-        Case KEY_QY
-            DisplayNameForKey = ChrW$(&H3BB) & "*Qy"
-        Case KEY_ALL6
-            DisplayNameForKey = ChrW$(&H3BB) & "*All6"
-        Case Else
-            DisplayNameForKey = loadPathKey
-    End Select
+    If Left$(loadPathKey, 6) = "Lambda" Then
+        DisplayNameForKey = ChrW$(&H3BB) & "*" & Mid$(loadPathKey, 7)
+    Else
+        DisplayNameForKey = loadPathKey
+    End If
 End Function
 
 ' Нормализованный внутренний ключ lambda-траектории.
@@ -343,17 +306,17 @@ End Property
 
 ' Масштабируется ли продольная сила N.
 Public Property Get ScalesN() As Boolean
-    ScalesN = mScalesN
+    ScalesN = (mMask And 1) <> 0
 End Property
 
 ' Масштабируется ли пользовательский Mx.
 Public Property Get ScalesMx() As Boolean
-    ScalesMx = mScalesMx
+    ScalesMx = (mMask And 2) <> 0
 End Property
 
 ' Масштабируется ли пользовательский My.
 Public Property Get ScalesMy() As Boolean
-    ScalesMy = mScalesMy
+    ScalesMy = (mMask And 4) <> 0
 End Property
 
 ' Возвращает постоянную часть продольной силы в N = NOffset + lambda*NBase, Н.

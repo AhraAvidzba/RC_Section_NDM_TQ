@@ -662,7 +662,7 @@ Private Sub TestPrepareSavedOffsetCalculationLoad()
     values(1, 2) = -111000# / units.InputForceToInternal(1#)
     values(1, 3) = 6000000# / units.InputMomentMxToInternal(1#)
     values(1, 4) = 3000000# / units.InputMomentMyToInternal(1#)
-    values(1, 5) = "PR1": values(1, 6) = "Auto"
+    values(1, 5) = "PR1": TestWriteComponentMask values, 1, 63
     values(1, 7) = "ДЛЯ ТЕСТОВ: сохранённые смещения, собственное сочетание"
     loads.Offset(1, 0).Resize(UBound(values, 1), UBound(values, 2)).Value2 = values
 End Sub

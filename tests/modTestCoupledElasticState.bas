@@ -3176,12 +3176,13 @@ Public Function RunTestCoupledWorkbookInput() As String
     TestInputCell(profiles, "Visualization.State", 2, pr4).Value2 = "StrengthState"
     TestInputCell(profiles, "Visualization.Quantity", 2, pr4).Value2 = "TauXZ"
 
-    Dim firstCase(1 To 2, 1 To 10) As Variant
+    Dim firstCase(1 To 2, 1 To 15) As Variant
     firstCase(1, 1) = "Spatial": firstCase(1, 2) = -0.05: firstCase(1, 3) = 0.001: firstCase(1, 4) = -0.002
-    firstCase(1, 5) = "PR4": firstCase(1, 8) = 0.001: firstCase(1, 9) = 0.002: firstCase(1, 10) = -0.003
+    firstCase(1, 5) = "PR4": firstCase(1, 7) = 0.001: firstCase(1, 8) = 0.002: firstCase(1, 9) = -0.003
     firstCase(2, 1) = "Plane": firstCase(2, 2) = 0.05: firstCase(2, 5) = "PR4"
     loads.Offset(1, 0).Resize(loads.Rows.Count - 1, loads.Columns.Count).ClearContents
-    loads.Cells(2, 1).Resize(2, 10).Value2 = firstCase
+    TestWriteComponentMask firstCase, 1, 63: TestWriteComponentMask firstCase, 2, 63
+    loads.Cells(2, 1).Resize(2, 15).Value2 = firstCase
 
     Dim unitSettings As New CSystemSettingsReader, units As New CUnitSystem
     unitSettings.LoadFromWorkbook book: units.LoadFromSettings unitSettings
@@ -4072,16 +4073,17 @@ Private Function TestPrepareCoupledTimingBook(ByVal book As Object, ByVal calcul
     If calculation = "Capacity" Then TestInputCell(profiles, "Visualization.State", 2, pr4).Value2 = "CapacityState"
 
     Dim loads As Object: Set loads = book.Names.Item("rngLoadCombinations").RefersToRange
-    Dim data(1 To 1, 1 To 10) As Variant
+    Dim data(1 To 1, 1 To 15) As Variant
     data(1, 1) = "HardShear": data(1, 5) = "PR4"
     data(1, 2) = forces(0) / units.InputForceToInternal(1#)
     data(1, 3) = forces(1) / units.InputMomentMxToInternal(1#)
     data(1, 4) = forces(2) / units.InputMomentMyToInternal(1#)
-    data(1, 8) = forces(3) / units.InputTorqueToInternal(1#)
-    data(1, 9) = forces(4) / units.InputShearToInternal(1#)
-    data(1, 10) = forces(5) / units.InputShearToInternal(1#)
+    data(1, 7) = forces(3) / units.InputTorqueToInternal(1#)
+    data(1, 8) = forces(4) / units.InputShearToInternal(1#)
+    data(1, 9) = forces(5) / units.InputShearToInternal(1#)
     loads.Offset(1, 0).Resize(loads.Rows.Count - 1, loads.Columns.Count).ClearContents
-    loads.Cells(2, 1).Resize(1, 10).Value2 = data
+    TestWriteComponentMask data, 1, 63
+    loads.Cells(2, 1).Resize(1, 15).Value2 = data
 
     Dim geometry As Object: Set geometry = book.Names.Item("rngRectanglesGeometry").RefersToRange
     Dim group As Object: Set group = TestInputCell(geometry, "Group1")

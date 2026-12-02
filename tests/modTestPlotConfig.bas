@@ -962,7 +962,7 @@ Private Sub TestAudit03AutoPlotContracts(ByRef stats As TUiTestStats)
     Set loads = fixture.Names.Item("rngLoadCombinations").RefersToRange
     loads.Offset(1, 0).Resize(loads.Rows.Count - 1, loads.Columns.Count).ClearContents
     loads.Cells(2, 1).Value2 = "NO_STATE": loads.Cells(2, 2).Value2 = 1#: loads.Cells(2, 3).Value2 = 0#: loads.Cells(2, 4).Value2 = 0#
-    loads.Cells(2, 5).Value2 = "PR1": loads.Cells(2, 6).Value2 = "Auto"
+    loads.Cells(2, 5).Value2 = "PR1": TestSetWorksheetLoadMask loads, 2, 63
     Set durationLoads = fixture.Names.Item("rngStabilityDurationLoads").RefersToRange ' Устойчивость требует строку с тем же номером сочетания; нули задают отсутствие дополнительной нагрузки.
     durationLoads.Offset(1, 0).Resize(durationLoads.Rows.Count - 1, durationLoads.Columns.Count).ClearContents
     durationLoads.Cells(2, 1).Value2 = loads.Cells(2, 1).Value2

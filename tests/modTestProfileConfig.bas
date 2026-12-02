@@ -1121,7 +1121,7 @@ Private Sub TestAddDurationRecoveryLoad(ByVal loads As Object, ByVal duration As
     Dim data As Variant
     data = loads.Value2
     data(3, 1) = "DURATION_RECOVERY": data(3, 2) = -50000#
-    data(3, 3) = 1000000#: data(3, 4) = 2000000#: data(3, 5) = "PR1": data(3, 6) = "Auto"
+    data(3, 3) = 1000000#: data(3, 4) = 2000000#: data(3, 5) = "PR1": TestWriteComponentMask data, 3, 63
     loads.Value2 = data
     data = duration.Value2
     Dim row As Long
@@ -1236,7 +1236,9 @@ Private Sub TestSetLoad(ByVal source As Object, ByVal profile As Long, ByVal n A
         For column = 1 To UBound(data, 2): data(row, column) = vbNullString: Next column
     Next row
     data(2, 1) = "PROFILE_CONFIG": data(2, 2) = n: data(2, 3) = mx: data(2, 4) = my
-    data(2, 5) = "PR" & CStr(profile): data(2, 6) = path: data(2, 7) = "Проверка полей профиля."
+    Dim descriptor As New CLoadPathDescriptor
+    data(2, 5) = "PR" & CStr(profile): data(2, 6) = "Проверка полей профиля."
+    TestWriteComponentMask data, 2, descriptor.ComponentMaskForKey(path)
     source.Value2 = data
 End Sub
 

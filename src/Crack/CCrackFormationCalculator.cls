@@ -26,7 +26,6 @@ Private Const NEAR_ZERO_STRAIN As Double = 0.000000000001 ' Численный �
 Private Const NEAR_ZERO_FORCE As Double = 0.000001 ' Численный ноль для отличия центрального растяжения от нулевой нагрузки.
 Private Const CRACK_PATH_AUTO As String = "Auto" ' Общий поиск выбирает порядок изменения ненулевых компонентов нагрузки.
 Private Const CRACK_PATH_N As String = "LambdaN" ' Масштабируются N и связанные с ней моменты от эксцентриситета; заданные моменты постоянны.
-Private Const CRACK_PATH_NMXY As String = "LambdaNMxy" ' При поиске трещинообразования масштабируется весь вектор N/Mx/My.
 Private Const STRATEGY_AUTO As String = "Auto" ' Сначала UltimateStrain, при численной неудаче LoadMultiplier.
 Private Const STRATEGY_ULTIMATE_STRAIN As String = "UltimateStrain" ' Прямой поиск плоскости по eps_bt,ult без одномерной скобки.
 Private Const STRATEGY_LOAD_MULTIPLIER As String = "LoadMultiplier" ' Одномерный поиск lambda через серию обычных solve.
@@ -282,9 +281,8 @@ Private Sub CheckFormationCore(ByVal section As CSectionModel, _
     Dim paths As Variant, coordinator As CLimitSearchCoordinator
     Set coordinator = New CLimitSearchCoordinator
     paths = coordinator.LoadPathKeys(mCrackFormationPath, loadStateForClassification)
-    If IsCentralTensionState(loadStateForClassification, centralReferenceX, centralReferenceY) And _
-            UBound(paths) = LBound(paths) And _
-            (CStr(paths(LBound(paths))) = CRACK_PATH_N Or CStr(paths(LBound(paths))) = CRACK_PATH_NMXY) Then
+    If UBound(paths) = LBound(paths) And IsCentralTensionPath(CStr(paths(LBound(paths))), loadStateForClassification, _
+            centralReferenceX, centralReferenceY) Then
         mCrackFormationPath = CStr(paths(LBound(paths)))
         CheckCentralTensionFormation section, materialProvider, targetN, targetMx, targetMy, loadStateForClassification
     Else
@@ -559,7 +557,7 @@ Public Function LimitSearchAcceptFormationInitialPoint(ByVal targetN As Double, 
     End If
     If Not LimitSearchCrackFormationHasScaledLoad(targetN, momentMxAtReference, momentMyAtReference) Then
         SetFormationInvalidInput "Для пути " & CrackFormationPathDisplayName() & _
-            " в колонке LoadPath сочетания соответствующая нагрузка должна быть ненулевой."
+            " хотя бы одно отмеченное усилие сочетания должно быть ненулевым."
         Exit Function
     End If
     If IsNonTensileForcePath(targetN) Then
@@ -1022,7 +1020,7 @@ Private Function TryMarkConstantPartFormationFallback(ByVal section As CSectionM
         TryMarkConstantPartFormationFallback = True
     ElseIf loadPath.NBase = 0# And loadPath.MxBase = 0# And loadPath.MyBase = 0# Then
         SetFormationInvalidInput "Для пути " & CrackFormationPathDisplayName() & _
-            " в колонке LoadPath сочетания соответствующая нагрузка должна быть ненулевой."
+            " хотя бы одно отмеченное усилие сочетания должно быть ненулевым."
         TryMarkConstantPartFormationFallback = True
     End If
 End Function
@@ -1691,11 +1689,11 @@ End Sub
 ' Эксцентрическая N сюда не попадает: ее масштабируемый момент может вызвать
 ' трещину, поэтому такой путь обязан пройти обычный поиск равновесия.
 Private Function IsNonTensileForcePath(ByVal targetN As Double) As Boolean
-    If mCrackFormationPath <> CRACK_PATH_N And mCrackFormationPath <> CRACK_PATH_NMXY Then Exit Function
     If targetN >= 0# Then Exit Function
     If mActiveSearchLoadPath Is Nothing Then
         IsNonTensileForcePath = (mCrackFormationPath = CRACK_PATH_N)
     Else
+        If Not mActiveSearchLoadPath.ScalesN Then Exit Function
         IsNonTensileForcePath = _
             Abs(mActiveSearchLoadPath.MxBase - targetN * mSearchReferenceY) <= MaxDouble(mSolverToleranceMx, 1#) And _
             Abs(mActiveSearchLoadPath.MyBase - targetN * mSearchReferenceX) <= MaxDouble(mSolverToleranceMy, 1#)
@@ -1763,11 +1761,17 @@ End Sub
 ' Эксцентриситет нагрузки и фильтр малых моментов учитывает CSectionLoadState.
 ' Выбор этой проверки зависит от заданных усилий и расчётной точки,
 ' а не от кривизн начального приближения или найденного НДС.
-Private Function IsCentralTensionState(ByVal loadStateForClassification As CSectionLoadState, _
+Private Function IsCentralTensionPath(ByVal pathKey As String, ByVal loads As CSectionLoadState, _
         ByVal centralReferenceX As Double, ByVal centralReferenceY As Double) As Boolean
-    IsCentralTensionState = loadStateForClassification.IsCentralTensionAbout( _
-        centralReferenceX, centralReferenceY, NEAR_ZERO_FORCE, _
-        MaxDouble(mSolverToleranceMx, 1#), MaxDouble(mSolverToleranceMy, 1#))
+    If Not loads.IsCentralTensionAbout(centralReferenceX, centralReferenceY, NEAR_ZERO_FORCE, _
+            MaxDouble(mSolverToleranceMx, 1#), MaxDouble(mSolverToleranceMy, 1#)) Then Exit Function
+    Dim descriptor As New CLoadPathDescriptor, path As CLoadPathVector
+    descriptor.InitializeFromLoadState pathKey, loads
+    If Not descriptor.ScalesN Then Exit Function
+    Set path = descriptor.SpatialVectorAboutPoint(loads, centralReferenceX, centralReferenceY)
+    IsCentralTensionPath = Abs(path.MxOffset) <= MaxDouble(mSolverToleranceMx, 1#) And _
+        Abs(path.MyOffset) <= MaxDouble(mSolverToleranceMy, 1#) And _
+        Abs(path.MxBase) <= MaxDouble(mSolverToleranceMx, 1#) And Abs(path.MyBase) <= MaxDouble(mSolverToleranceMy, 1#)
 End Function
 
 ' Возвращает N в найденной общей N+M точке трещинообразования. Для пути

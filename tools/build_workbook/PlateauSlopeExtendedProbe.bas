@@ -51,7 +51,7 @@ Public Function TestRunPlateauBatch15() As String
         values(i, 2) = CDbl(item(1)) / units.InputForceToInternal(1#)
         values(i, 3) = CDbl(item(2)) / units.InputMomentMxToInternal(1#)
         values(i, 4) = CDbl(item(3)) / units.InputMomentMyToInternal(1#)
-        values(i, 5) = "PR3": values(i, 6) = "Auto"
+        values(i, 5) = "PR3": TestWriteComponentMask values, i, 63
     Next item
     loadRange.Offset(1, 0).Resize(loadRange.Rows.Count - 1, loadRange.Columns.Count).Value2 = values
     Set mFocusedBatch = Nothing: Set mFocusedSection = Nothing

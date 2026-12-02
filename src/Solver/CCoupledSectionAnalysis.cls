@@ -728,56 +728,16 @@ Private Function SupplementarySteelModel(ByVal available As Object, ByVal grade 
         "Для класса «" & grade & "» (" & mSteelReferences(grade) & ") заполните строку " & key & " в rngCoupledSteelClasses на Config."
 End Function
 
-' Auto и All6 пропорционально наращивают шесть усилий. Явные пути T/Q
-' сохраняют остальные усилия в точке приложения при любом множителе.
-' Моменты переносятся к тому же центру, который использует интегрирование.
+' Собирает Offset и Base по флагам в точке приложения и приводит обе части к центру интегрирования.
 Private Function BuildPath(ByVal loads As CSectionLoadState, ByVal loadPath As String, _
         Optional ByRef noDirectionReason As String = vbNullString) As CLoadPathVector
     Dim descriptor As New CLoadPathDescriptor
     loadPath = descriptor.CombinationKey(loadPath)
     If Len(loadPath) = 0 Then Err.Raise 5, "CCoupledSectionAnalysis", descriptor.LoadPathChoices
-    If descriptor.IsSingleSpatialKey(loadPath) Then
-        descriptor.InitializeFromLoadState loadPath, loads
-        noDirectionReason = descriptor.MissingSpatialLoadReason
-        Set BuildPath = descriptor.SpatialVectorAboutPoint(loads, mCenterX, mCenterY)
-        Exit Function
-    End If
-
-    Dim target() As Double, result As New CLoadPathVector
-    loads.LoadAboutPoint mCenterX, mCenterY, target
-    If loadPath = "LambdaAll6" Then
-        result.Initialize 0#, target(1), 0#, target(2), 0#, target(3), 0#, target(4), 0#, target(5), 0#, target(6)
-    Else
-        Dim mxOffset As Double, mxBase As Double, myOffset As Double, myBase As Double
-        descriptor.InitializeFromLoadState loadPath, loads
-        SplitBendingAtCenter descriptor.ScalesN, descriptor.ScalesMx, loads.LoadPointMx, _
-            loads.AxialMxAboutPoint(mCenterY), target(2), mxOffset, mxBase
-        SplitBendingAtCenter descriptor.ScalesN, descriptor.ScalesMy, loads.LoadPointMy, _
-            loads.AxialMyAboutPoint(mCenterX), target(3), myOffset, myBase
-        result.Initialize descriptor.nOffset, descriptor.nBase, mxOffset, mxBase, _
-            myOffset, myBase, target(4), 0#, target(5), 0#, target(6), 0#
-    End If
-    Set BuildPath = result
+    descriptor.InitializeFromLoadState loadPath, loads
+    noDirectionReason = descriptor.MissingSpatialLoadReason
+    Set BuildPath = descriptor.SpatialVectorAboutPoint(loads, mCenterX, mCenterY)
 End Function
-
-' Разделяет момент в центре на изменяемую и постоянную части по признакам
-' масштабирования N и заданного момента. При одинаковых признаках используется
-' весь перенесённый момент, другая часть остаётся точно нулевой.
-Private Sub SplitBendingAtCenter(ByVal scaleN As Boolean, ByVal scaleMoment As Boolean, _
-        ByVal momentAtLoadPoint As Double, ByVal eccentricMoment As Double, ByVal totalMoment As Double, _
-        ByRef offset As Double, ByRef direction As Double)
-    If scaleN = scaleMoment Then
-        If scaleN Then
-            offset = 0#: direction = totalMoment
-        Else
-            offset = totalMoment: direction = 0#
-        End If
-    ElseIf scaleN Then
-        offset = momentAtLoadPoint: direction = eccentricMoment
-    Else
-        offset = eccentricMoment: direction = momentAtLoadPoint
-    End If
-End Sub
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Передаёт фактическую траекторию ядра для сверки её шести усилий без решения НДС.

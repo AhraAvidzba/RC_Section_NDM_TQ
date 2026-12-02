@@ -84,7 +84,7 @@ Public Function TestRunFocusedSpecialCase(ByVal caseName As String) As String
     ReDim values(1 To loadRange.Rows.Count - 1, 1 To loadRange.Columns.Count)
     values(1, 1) = caseName: values(1, 2) = n / units.InputForceToInternal(1#)
     values(1, 3) = mx / units.InputMomentMxToInternal(1#): values(1, 4) = my / units.InputMomentMyToInternal(1#)
-    values(1, 5) = "PR3": values(1, 6) = "Auto"
+    values(1, 5) = "PR3": TestWriteComponentMask values, 1, 63
     loadRange.Offset(1, 0).Resize(loadRange.Rows.Count - 1, loadRange.Columns.Count).Value2 = values
     If caseName = "Stability" Then
         ' Совпадающий номер обязателен; нулевые постоянные нагрузки допустимы.

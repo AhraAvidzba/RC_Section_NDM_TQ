@@ -83,10 +83,10 @@ Private Sub TestRunSpatialRecipe(ByVal book As Workbook, ByVal recipe As String,
     loads.Cells(2, 3).Value2 = target(1) / units.InputMomentMxToInternal(1#)
     loads.Cells(2, 4).Value2 = target(2) / units.InputMomentMyToInternal(1#)
     loads.Cells(2, 5).Value2 = CHECK_PROFILE
-    loads.Cells(2, 6).Value2 = "Auto"
-    loads.Cells(2, 8).Value2 = target(3) / units.InputTorqueToInternal(1#)
-    loads.Cells(2, 9).Value2 = target(4) / units.InputShearToInternal(1#)
-    loads.Cells(2, 10).Value2 = target(5) / units.InputShearToInternal(1#)
+    TestSetWorksheetLoadMask loads, 2, 63
+    loads.Cells(2, 7).Value2 = target(3) / units.InputTorqueToInternal(1#)
+    loads.Cells(2, 8).Value2 = target(4) / units.InputShearToInternal(1#)
+    loads.Cells(2, 9).Value2 = target(5) / units.InputShearToInternal(1#)
 
     Dim geometry As Range, scheme As Range
     Set geometry = book.Names("rng" & recipe & "Geometry").RefersToRange

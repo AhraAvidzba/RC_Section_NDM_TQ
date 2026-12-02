@@ -1606,11 +1606,12 @@ Public Function RunRealAutoCADCoupledTransverseTests(ByVal ownedApplication As O
     FindNativeCoupledInputTestCell(profiles, "Visualization.Quantity", 2, pr4).Value2 = "TauXZ"
     FindNativeCoupledInputTestCell(profiles, "Visualization.StressPrecision", 2, pr4).Value2 = 10
     FindNativeCoupledInputTestCell(profiles, "Visualization.StrainPrecision", 2, pr4).Value2 = 10
-    Dim loads(1 To 1, 1 To 10) As Variant
+    Dim loads(1 To 1, 1 To 15) As Variant
     loads(1, 1) = "NativeSpatial": loads(1, 2) = 0.05: loads(1, 3) = 0.001: loads(1, 4) = -0.002: loads(1, 5) = "PR4"
-    loads(1, 8) = 0.005: loads(1, 9) = 0.002: loads(1, 10) = -0.003
+    loads(1, 7) = 0.005: loads(1, 8) = 0.002: loads(1, 9) = -0.003
+    TestWriteComponentMask loads, 1, 63
     inputLoads.Offset(1, 0).Resize(inputLoads.Rows.Count - 1, inputLoads.Columns.Count).ClearContents
-    inputLoads.Cells(2, 1).Resize(1, 10).Value2 = loads
+    inputLoads.Cells(2, 1).Resize(1, 15).Value2 = loads
     Dim message As String: message = RunSectionCalculationForWorkbook(ThisWorkbook)
     TestCheck "native.coupled.strength; " & message, ReadLoadCasePropertyText(ThisWorkbook, "NativeSpatial", "DirectStateStatus") = "OK"
     TestCheck "native.coupled.hoop", ReadLoadCasePropertyText(ThisWorkbook, "NativeSpatial", "Coupled.Transverse.Status") = "OK" And _

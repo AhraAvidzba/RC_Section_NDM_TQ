@@ -19,7 +19,27 @@ End Type
 Private Const FORCE_FACTOR As Double = 9806.65 ' Независимый эталон tf -> N.
 Private Const MOMENT_FACTOR As Double = 9806650# ' Независимый эталон tf*m -> N*mm.
 Private Const ROW_COUNT As Long = 30 ' Поадресная приемка штатного шаблона, не ограничение runtime.
+Private Const COMMENT_COLUMN As Long = 6
+Private Const FIRST_FLAG_COLUMN As Long = 10
+Private Const LAST_FLAG_COLUMN As Long = 15
 Private mDiagnosticRun As Boolean ' Только отдельный диагностический entrypoint включает подробные solver logs.
+
+' Заполняет шесть признаков в тестовой матрице независимо от разбора ключа решателем.
+Public Sub TestWriteComponentMask(ByRef data As Variant, ByVal row As Long, ByVal mask As Long, _
+        Optional ByVal firstColumn As Long = FIRST_FLAG_COLUMN)
+    Dim component As Long
+    For component = 0 To 5
+        If (mask And CLng(2 ^ component)) <> 0 Then data(row, firstColumn + component) = 1 Else data(row, firstColumn + component) = 0
+    Next component
+End Sub
+
+' Записывает одну тестовую траекторию в видимые ячейки Config.
+Public Sub TestSetWorksheetLoadMask(ByVal loads As Object, ByVal row As Long, ByVal mask As Long)
+    Dim flags As Variant
+    ReDim flags(1 To 1, 1 To 6)
+    TestWriteComponentMask flags, 1, mask, 1
+    loads.Cells(row, FIRST_FLAG_COLUMN).Resize(1, 6).Value2 = flags
+End Sub
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Проверяет отключение строки пустым ID, точные нули и неизменность исходных усилий.
@@ -47,7 +67,7 @@ Private Sub TestLoadActivationRows(ByRef stats As TLoadTableStats)
     TestCheck stats, "loadActivation.allDisabled.count", batch.Count = 0 And batch.SolverCallCount = 0
     For row = 2 To UBound(data, 1): TestCheck stats, "loadActivation.allDisabled.keepsRow." & CStr(row), CDbl(source.Cells(row, 2).Value2) = CDbl(row): Next row
     For testCase = 0 To 2
-        data = blank: data(2, 2) = 42#: data(2, 3) = CVErr(xlErrNA): data(2, 5) = CVErr(xlErrValue): data(2, 6) = "unknown"
+        data = blank: data(2, 2) = 42#: data(2, 3) = CVErr(xlErrNA): data(2, 5) = CVErr(xlErrValue): data(2, FIRST_FLAG_COLUMN) = "unknown"
         If testCase = 1 Then data(2, 1) = "   "
         source.Value2 = data
         If testCase = 2 Then source.Cells(2, 1).Formula = "="""""
@@ -56,18 +76,18 @@ Private Sub TestLoadActivationRows(ByRef stats As TLoadTableStats)
         TestCheck stats, "loadActivation.keepsLoads." & CStr(testCase), CDbl(source.Cells(2, 2).Value2) = 42# And IsError(source.Cells(2, 3).Value2)
         If testCase = 2 Then TestCheck stats, "loadActivation.keepsFormula", CStr(source.Cells(2, 1).Formula) = "="""""
     Next testCase
-    data = blank: data(2, 1) = "ZERO": data(2, 2) = 0#: data(2, 3) = -0#: data(2, 5) = CVErr(xlErrNA): data(2, 6) = "unknown"
+    data = blank: data(2, 1) = "ZERO": data(2, 2) = 0#: data(2, 3) = -0#: data(2, 5) = CVErr(xlErrNA): data(2, FIRST_FLAG_COLUMN) = "unknown"
     source.Value2 = data: Set batch = New CBatchSectionCalculator: reader.LoadFromWorkbook ThisWorkbook, batch
     TestCheck stats, "loadActivation.zeroNoValidation", batch.Count = 0 And batch.SolverCallCount = 0
-    data = blank: data(2, 1) = "ACTIVE_A": data(2, 2) = -1#: data(2, 5) = "PR1"
+    data = blank: data(2, 1) = "ACTIVE_A": data(2, 2) = -1#: data(2, 5) = "PR1": TestWriteComponentMask data, 2, 63
     data(3, 2) = 100#: data(3, 5) = "PR1"
     data(4, 1) = "ZERO": data(4, 5) = "PR1"
-    data(5, 1) = "ACTIVE_B": data(5, 3) = 2#: data(5, 5) = "PR1"
+    data(5, 1) = "ACTIVE_B": data(5, 3) = 2#: data(5, 5) = "PR1": TestWriteComponentMask data, 5, 63
     source.Value2 = data: Set batch = New CBatchSectionCalculator: reader.LoadFromWorkbook ThisWorkbook, batch
     TestCheck stats, "loadActivation.sparse.count", batch.Count = 2
     TestCheck stats, "loadActivation.sparse.first", batch.CombinationID(1) = "ACTIVE_A" And batch.SourceDataOffset(1) = 1
     TestCheck stats, "loadActivation.sparse.last", batch.CombinationID(2) = "ACTIVE_B" And batch.SourceDataOffset(2) = 4
-    data = blank: data(2, 1) = 0#: data(2, 2) = 0.000000000000000001: data(2, 5) = "PR1"
+    data = blank: data(2, 1) = 0#: data(2, 2) = 0.000000000000000001: data(2, 5) = "PR1": TestWriteComponentMask data, 2, 63
     source.Value2 = data: Set batch = New CBatchSectionCalculator: reader.LoadFromWorkbook ThisWorkbook, batch
     TestCheck stats, "loadActivation.numericZeroID", batch.Count = 1 And batch.CombinationID(1) = "0"
     TestCheck stats, "loadActivation.nonzeroNotDiscarded", batch.N(1) <> 0#
@@ -147,7 +167,7 @@ Public Function RunAudit03ProfileFailureScopeTests(Optional ByRef passed As Long
             Next row
             data(2, 1) = "PROFILE_SCOPE": data(2, 2) = CVErr(xlErrNA)
             data(2, 3) = 0#: data(2, 4) = 0#: data(2, 5) = "PR" & CStr(profile)
-            data(2, 6) = "Auto": data(2, 7) = "Проверка области ошибки входа"
+            TestWriteComponentMask data, 2, 63: data(2, COMMENT_COLUMN) = "Проверка области ошибки входа"
             loads.Value2 = data
             Set batch = TestReadAndExecute(section, provider, profiles, settings, units)
             Set result = batch.ResultAt(1): Set retained = result
@@ -317,8 +337,8 @@ Public Function RunAudit03LoadTableTests(Optional ByRef passed As Long = 0, _
     Set signRange = ThisWorkbook.Names.Item("rngSignConventionSettings").RefersToRange
     savedLoads = loads.Formula: savedSystem = system.Formula: savedProfiles = profilesRange.Formula
     savedUnits = unitRange.Formula: savedSigns = signRange.Formula
-    If loads.Rows.Count <> ROW_COUNT + 1 Or loads.Columns.Count <> 7 Then _
-        Err.Raise vbObjectError + 4499, "RunAudit03LoadTableTests", "Адресный fixture требует штатные 30 строк и семь колонок."
+    If loads.Rows.Count <> ROW_COUNT + 1 Or loads.Columns.Count <> LAST_FLAG_COLUMN Then _
+        Err.Raise vbObjectError + 4499, "RunAudit03LoadTableTests", "Адресный fixture требует штатные 30 строк и 15 колонок."
 
     TestSetSetting system, "Calculation.ZeroMomentPerDepth", "0"
     If mDiagnosticRun Then TestSetSetting system, "General.ExecutionReportEnabled", "Yes"
@@ -338,7 +358,7 @@ Public Function RunAudit03LoadTableTests(Optional ByRef passed As Long = 0, _
     Set profiles = New CCalculationProfileCatalog
     profiles.LoadFromWorkbook ThisWorkbook
     TestBuildPhysicalFixture section, provider, settings.GetBoolean("General.DiagramExtension", False)
-    TestLogLine stats, "LOAD_TABLE_CONFIG: addresses=210; effectiveExtension=" & CStr(provider.DiagramExtensionEnabled)
+    TestLogLine stats, "LOAD_TABLE_CONFIG: addresses=450; effectiveExtension=" & CStr(provider.DiagramExtensionEnabled)
     TestLoadActivationRows stats
     baseline = TestBaselineRows(loads)
 
@@ -351,7 +371,7 @@ Public Function RunAudit03LoadTableTests(Optional ByRef passed As Long = 0, _
 
     ' Пустая составляющая нагрузки означает ноль. Комментарий и траектория имеют
     ' отдельные правила чтения; их отсутствие не делает ненулевую строку свободной.
-    For Each path In Array(2, 3, 4, 6, 7)
+    For Each path In Array(2, 3, 4, COMMENT_COLUMN, FIRST_FLAG_COLUMN)
         column = CLng(path): data = baseline
         TestLogLine stats, "RUN: loadTable.blank." & CStr(column)
         For row = 2 To ROW_COUNT + 1
@@ -372,11 +392,12 @@ Public Function RunAudit03LoadTableTests(Optional ByRef passed As Long = 0, _
     TestConfigureProfiles profilesRange, True
     Set profiles = New CCalculationProfileCatalog
     profiles.LoadFromWorkbook ThisWorkbook
-    For Each path In Array("Auto", "LambdaMx", "LambdaMy", "LambdaMxy", "LambdaN", "LambdaNMxy")
+    Dim descriptor As CLoadPathDescriptor: Set descriptor = New CLoadPathDescriptor
+    For Each path In Array("LambdaAll6", "LambdaMx", "LambdaMy", "LambdaMxy", "LambdaN", "LambdaNMxy")
         TestLogLine stats, "RUN: loadTable.path." & CStr(path)
         data = baseline
         For row = 2 To ROW_COUNT + 1
-            data(row, 6) = CStr(path)
+            TestWriteComponentMask data, row, descriptor.ComponentMaskForKey(CStr(path))
         Next row
         loads.Value2 = data
         Set batch = TestReadAndExecute(section, provider, profiles, settings, units)
@@ -412,8 +433,9 @@ Private Function TestBaselineRows(ByVal source As Object) As Variant
         data(slot + 1, 3) = 0.02 + CDbl(slot) / 1000#
         data(slot + 1, 4) = -0.01 - CDbl(slot) / 2000#
         data(slot + 1, 5) = "PR" & CStr((slot - 1) Mod 4 + 1)
-        data(slot + 1, 6) = "Auto"
-        data(slot + 1, 7) = "Комментарий строки " & CStr(slot) & "; проверка порядка"
+        data(slot + 1, 7) = Empty: data(slot + 1, 8) = Empty: data(slot + 1, 9) = Empty
+        TestWriteComponentMask data, slot + 1, 63
+        data(slot + 1, COMMENT_COLUMN) = "Комментарий строки " & CStr(slot) & "; проверка порядка"
     Next slot
     TestBaselineRows = data
 End Function
@@ -494,7 +516,7 @@ Private Sub TestCheckValidRows(ByRef stats As TLoadTableStats, ByVal source As O
         If blankColumn = 3 Then mx = 0#
         If blankColumn = 4 Then my = 0#
         expectedComment = "Комментарий строки " & CStr(originalSlot) & "; проверка порядка"
-        If blankColumn = 7 Then expectedComment = vbNullString
+        If blankColumn = COMMENT_COLUMN Then expectedComment = vbNullString
         TestCheck stats, prefix & ".CombinationID", batch.CombinationID(slot) = "ATL" & Format$(originalSlot, "00")
         TestCheck stats, prefix & ".sourceSlot", batch.SourceDataOffset(slot) = slot
         TestCheckClose stats, prefix & ".N", batch.N(slot), n, 0.00000001
@@ -526,10 +548,10 @@ Private Sub TestCheckInvalidRows(ByRef stats As TLoadTableStats, ByVal source As
         ByVal profiles As CCalculationProfileCatalog, ByVal settings As CSystemSettingsReader, ByVal units As CUnitSystem)
     Dim column As Long, caseIndex As Long, slot As Long, data As Variant, batch As CBatchSectionCalculator
     Dim writer As CBatchResultWriter, summary As Object, prefix As String, reason As String, address As String
-    For column = 1 To 7
+    For column = 1 To UBound(baseline, 2)
         For caseIndex = 1 To 3
-            If caseIndex = 3 And (column < 2 Or column > 4) Then Exit For
-            If caseIndex = 2 And column = 7 Then Exit For
+            If caseIndex = 3 And Not ((column >= 2 And column <= 4) Or (column >= 7 And column <= 9)) Then Exit For
+            If caseIndex = 2 And column = COMMENT_COLUMN Then Exit For
             If caseIndex = 2 And column = 1 Then Exit For ' Пустой ID отключает строку; этот контракт проверяет RunLoadActivationTests.
             data = baseline
             For slot = 1 To ROW_COUNT
@@ -581,7 +603,7 @@ Private Sub TestCheckSparseAndReverse(ByRef stats As TLoadTableStats, ByVal sour
         If slot Mod 3 = 0 Then
             data(slot + 1, 2) = 0#: data(slot + 1, 3) = 0#: data(slot + 1, 4) = 0#
         ElseIf slot Mod 3 = 1 Then
-            For column = 1 To 7
+            For column = 1 To UBound(baseline, 2)
                 data(slot + 1, column) = vbNullString
             Next column
         End If
@@ -603,7 +625,7 @@ Private Sub TestCheckSparseAndReverse(ByRef stats As TLoadTableStats, ByVal sour
     Next slot
     data = baseline
     For slot = 1 To ROW_COUNT
-        For column = 1 To 7
+        For column = 1 To UBound(baseline, 2)
             data(slot + 1, column) = baseline(ROW_COUNT + 2 - slot, column)
         Next column
     Next slot
@@ -614,7 +636,7 @@ End Sub
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Проверяет фактически найденные Capacity и Formation точки по независимому
-' разложению усилий. Auto ожидает первый допустимый Mxy-путь этого fixture;
+' разложению усилий с учётом плоской проекции All6.
 ' фиксированный путь не должен незаметно подменяться другим.
 Private Sub TestCheckActivePaths(ByRef stats As TLoadTableStats, ByVal source As Object, _
         ByVal batch As CBatchSectionCalculator, ByVal units As CUnitSystem, ByVal requested As String)
@@ -622,7 +644,7 @@ Private Sub TestCheckActivePaths(ByRef stats As TLoadTableStats, ByVal source As
     Dim writer As CBatchResultWriter, solves As Long, expected As String, descriptor As CLoadPathDescriptor
     Set descriptor = New CLoadPathDescriptor
     expected = requested
-    If expected = "Auto" Then expected = "LambdaMxy"
+    If expected = "LambdaAll6" Then expected = "LambdaNMxy"
     Set writer = New CBatchResultWriter
     solves = batch.SolverCallCount
     writer.WriteSummary ThisWorkbook, batch, units
@@ -632,7 +654,7 @@ Private Sub TestCheckActivePaths(ByRef stats As TLoadTableStats, ByVal source As
         stats.Cases = stats.Cases + 1
         prefix = "loadTable.Slot" & CStr(slot) & ".LoadPath." & requested
         actual = descriptor.NormalizeKey(batch.ResultAt(slot).StrengthResult.Capacity.PathResolved)
-        TestCheck stats, prefix & ".capacityPath", actual = expected
+        TestCheck stats, prefix & ".capacityPath", actual = requested
         TestCheck stats, prefix & ".capacityStatus", batch.ResultAt(slot).CapacityMeta.InternalStatus = rsSuccess
         Set point = batch.ResultAt(slot).StrengthResult.Capacity.StateResult
         lambda = batch.ResultAt(slot).StrengthResult.Capacity.LambdaCapacity
@@ -672,7 +694,7 @@ Private Sub TestCheckPathPoint(ByRef stats As TLoadTableStats, ByVal prefix As S
         Case "LambdaMy": my = lambda * my
         Case "LambdaMxy": mx = lambda * mx: my = lambda * my
         Case "LambdaN": n = lambda * n
-        Case "LambdaNMxy": n = lambda * n: mx = lambda * mx: my = lambda * my
+        Case "LambdaNMxy", "LambdaAll6": n = lambda * n: mx = lambda * mx: my = lambda * my
         Case Else: TestCheck stats, prefix & ".knownPath", False: Exit Sub
     End Select
     TestCheck stats, prefix & ".converged", point.Converged

@@ -892,7 +892,7 @@ Private Sub RunCombination(ByVal index As Long)
     End If
 
     Dim capacitySkipped As Boolean
-    If profile.StrengthCapacityEnabled And pathDescriptor.IsSingleSpatialKey(normalizedPath) Then _
+    If profile.StrengthCapacityEnabled And pathDescriptor.IsSpatialOnlyKey(normalizedPath) Then _
         capacitySkipped = SkipUnscaledSpatialCapacity(index, pathDescriptor)
     If HasSpatialLoads(index) Then
         RunCoupledCombination index, profile, capacitySkipped
@@ -2033,6 +2033,11 @@ End Property
 ' Подготовка таблиц Results использует этот ввод, а не ещё пустые результаты.
 Public Property Get InputProfileId(ByVal index As Long) As String
     InputProfileId = mInputs(index).profileID
+End Property
+
+' Возвращает путь из исходной строки до выполнения расчёта.
+Friend Property Get InputLoadPath(ByVal index As Long) As String
+    InputLoadPath = mInputs(index).loadPath
 End Property
 
 ' Возвращает рабочую продольную силу текущего расчёта, Н; исходная строка сочетания сохраняется.

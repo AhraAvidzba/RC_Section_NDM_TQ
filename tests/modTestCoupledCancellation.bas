@@ -57,7 +57,8 @@ Public Function RunTestCoupledCancellation(ByVal storage As String) As String
         loads.Cells(2, 2).Value2 = 0.9 * CDbl(loads.Cells(2, 2).Value2)
         loads.Cells(3, 1).Value2 = "TEST_SPATIAL_CANCEL_SECOND"
         loads.Cells(3, 5).Value2 = loads.Cells(2, 5).Value2
-        loads.Cells(3, 8).Value2 = 0.001 ' Ненулевой T включает пространственный маршрут подготовки и второго сочетания.
+        TestSetWorksheetLoadMask loads, 3, 63
+        loads.Cells(3, 7).Value2 = 0.001 ' Ненулевой T включает пространственный маршрут подготовки и второго сочетания.
         book.Application.EnableCancelKey = xlInterrupt
         appState = TestCancellationAppState(book.Application)
         number = TestInvokeCancelledCalculation(book, description)
@@ -129,8 +130,8 @@ Public Function RunTestResultFreshness(ByVal storage As String) As String
     UpdateSectionResultsForWorkbook book
     TestCancellationRequire Len(summary.FreshnessNotice(book)) = 0, storage & " | выбор схемы и Worst не меняет актуальность", checks, report
 
-    Dim previousQx As Variant: previousQx = loads.Cells(2, 9).Value2
-    loads.Cells(2, 9).Value2 = 0.001 ' Qx меняется при неизменной исходной геометрии.
+    Dim previousQx As Variant: previousQx = loads.Cells(2, 8).Value2
+    loads.Cells(2, 8).Value2 = 0.001 ' Qx меняется при неизменной исходной геометрии.
     TestCancellationRequire InStr(1, summary.FreshnessNotice(book), "Исходные данные изменены", vbBinaryCompare) = 1, _
         storage & " | SheetChange обнаруживает изменение Qx", checks, report
     UpdateSectionResultsForWorkbook book
@@ -138,15 +139,22 @@ Public Function RunTestResultFreshness(ByVal storage As String) As String
         SnapshotMatricesEqual(geometry, ReadPhysicalResultTable(book, "rngNDMSectionGeometry")), _
         storage & " | ручное обновление сохраняет отметку и RunID", checks, report
     If storage = "File" Then TestCancellationRequire checksum.FileSHA256(path) = hash, storage & " | .ndm не изменён", checks, report
-    loads.Cells(2, 9).Value2 = previousQx
+    loads.Cells(2, 8).Value2 = previousQx
     TestCancellationRequire Len(summary.FreshnessNotice(book)) = 0, storage & " | восстановление исходного Qx", checks, report
+    Dim flag As Range: Set flag = loads.Cells(2, 14)
+    Dim previousFlag As Variant: previousFlag = flag.Formula
+    If flag.Value2 = 1 Then flag.Value2 = 0 Else flag.Value2 = 1
+    TestCancellationRequire InStr(1, summary.FreshnessNotice(book), "Исходные данные изменены", vbBinaryCompare) = 1, _
+        storage & " | смена признака масштабирования Qx требует пересчёта", checks, report
+    flag.Formula = previousFlag
+    TestCancellationRequire Len(summary.FreshnessNotice(book)) = 0, storage & " | восстановление исходного пути", checks, report
 
     book.Application.EnableEvents = False
-    loads.Cells(2, 9).Value2 = 0.001
+    loads.Cells(2, 8).Value2 = 0.001
     RefreshVisibleResultFreshness book ' Та же проверка, которую вызывает Workbook_SheetActivate.
     TestCancellationRequire InStr(1, summary.FreshnessNotice(book), "Исходные данные изменены", vbBinaryCompare) = 1, _
         storage & " | сверка замечает ввод без события редактирования", checks, report
-    loads.Cells(2, 9).Value2 = previousQx
+    loads.Cells(2, 8).Value2 = previousQx
     book.Application.EnableEvents = True
 
     loads.Cells(3, 1).Value2 = "TEST_FRESH_BASE"

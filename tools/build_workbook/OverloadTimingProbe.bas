@@ -32,7 +32,8 @@ Public Function TestRunOverloadTimingCase(ByVal specification As String) As Stri
     values(1, 2) = Val(CStr(parts(2))) / units.InputForceToInternal(1#)
     values(1, 3) = Val(CStr(parts(3))) / units.InputMomentMxToInternal(1#)
     values(1, 4) = Val(CStr(parts(4))) / units.InputMomentMyToInternal(1#)
-    values(1, 5) = "PR3": values(1, 6) = CStr(parts(5))
+    Dim descriptor As New CLoadPathDescriptor
+    values(1, 5) = "PR3": TestWriteComponentMask values, 1, descriptor.ComponentMaskForKey(CStr(parts(5)))
     loads.Offset(1, 0).Resize(loads.Rows.Count - 1, loads.Columns.Count).Value2 = values
     Set mFocusedBatch = Nothing: Set mFocusedSection = Nothing
     started = Timer

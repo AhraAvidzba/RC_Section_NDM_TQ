@@ -115,7 +115,7 @@ Private Function ExecuteLoadPaths(ByVal request As CLimitSearchRequest) As CLimi
         request.Problem.BeginLoadPath request
         If Not request.SelectedLoadPath.HasScaledLoad Then
             request.Problem.SetFailure sfcInvalidInput, "Для пути " & request.SelectedLoadPath.DisplayName & _
-                " в колонке LoadPath сочетания соответствующая нагрузка должна быть ненулевой."
+                " хотя бы одно отмеченное усилие сочетания должно быть ненулевым."
             Set result = request.Problem.BuildResult(request, False)
             Exit For
         End If

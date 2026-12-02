@@ -40,10 +40,12 @@ Public Sub LoadFromRange(ByVal source As Object, ByVal batch As CBatchSectionCal
     torqueColumn = SpatialLoadColumn(data, source, "T")
     qxColumn = SpatialLoadColumn(data, source, "Qx")
     qyColumn = SpatialLoadColumn(data, source, "Qy")
+    Dim flagColumns(0 To 5) As Long, hasFlags As Boolean
+    hasFlags = FindPathColumns(data, source, flagColumns)
 
     Dim rowIndex As Long
     For rowIndex = 2 To UBound(data, 1) ' Пустой номер отключает строку, сохраняя введённые нагрузки и её исходное место.
-        If Not IsBlankCell(data(rowIndex, 1)) Then AddRow data, batch, rowIndex, units, source, torqueColumn, qxColumn, qyColumn
+        If Not IsBlankCell(data(rowIndex, 1)) Then AddRow data, batch, rowIndex, units, source, torqueColumn, qxColumn, qyColumn, hasFlags, flagColumns
     Next rowIndex
 End Sub
 
@@ -98,7 +100,7 @@ End Sub
 ' остальные сочетания продолжают считаться.
 Private Sub AddRow(ByRef data As Variant, ByVal batch As CBatchSectionCalculator, ByVal rowIndex As Long, _
         ByVal units As CUnitSystem, ByVal source As Object, _
-        ByVal torqueColumn As Long, ByVal qxColumn As Long, ByVal qyColumn As Long)
+        ByVal torqueColumn As Long, ByVal qxColumn As Long, ByVal qyColumn As Long, ByVal hasFlags As Boolean, ByRef flagColumns() As Long)
     Dim combinationID As String
     Dim profileId As String
     Dim loadPathText As String
@@ -106,7 +108,7 @@ Private Sub AddRow(ByRef data As Variant, ByVal batch As CBatchSectionCalculator
     Dim errorText As String, hasError As Boolean
     Dim pathLocation As String, pathReference As String
     pathLocation = "LoadPath"
-    If UBound(data, 2) >= 6 Then
+    If Not hasFlags And UBound(data, 2) >= 6 Then
         pathLocation = CellLocation(source, rowIndex, 6, "LoadPath")
         pathReference = source.Worksheet.Name & "!" & source.Cells(rowIndex, 6).Address(False, False)
     End If
@@ -126,7 +128,12 @@ Private Sub AddRow(ByRef data As Variant, ByVal batch As CBatchSectionCalculator
         End If
     End If
     profileId = ReadCellText(data(rowIndex, 5), CellLocation(source, rowIndex, 5, "ProfileId"), errorText, hasError)
-    If UBound(data, 2) >= 7 Then
+    Dim pathDescriptor As New CLoadPathDescriptor
+    If hasFlags Then
+        pathReference = source.Worksheet.Name & "!" & source.Cells(rowIndex, flagColumns(0)).Address(False, False)
+        loadPathText = ReadComponentPath(data, source, rowIndex, flagColumns, pathDescriptor, errorText, hasError)
+        comment = ReadCellText(data(rowIndex, 6), CellLocation(source, rowIndex, 6, "Комментарий"), errorText, hasError)
+    ElseIf UBound(data, 2) >= 7 Then
         loadPathText = ReadCellText(data(rowIndex, 6), pathLocation, errorText, hasError)
         comment = ReadCellText(data(rowIndex, 7), CellLocation(source, rowIndex, 7, "Комментарий"), errorText, hasError)
     ElseIf UBound(data, 2) = 6 Then
@@ -136,9 +143,7 @@ Private Sub AddRow(ByRef data As Variant, ByVal batch As CBatchSectionCalculator
             comment = ReadCellText(data(rowIndex, 6), CellLocation(source, rowIndex, 6, "Комментарий"), errorText, hasError)
         End If
     End If
-    Dim pathDescriptor As CLoadPathDescriptor
-    Set pathDescriptor = New CLoadPathDescriptor
-    If Len(pathDescriptor.CombinationKey(loadPathText)) = 0 Then _
+    If Not hasFlags And Len(pathDescriptor.CombinationKey(loadPathText)) = 0 Then _
         AppendError errorText, hasError, pathLocation & ". " & pathDescriptor.LoadPathChoices & " " & InputDiagnosticValueLine(loadPathText)
 
     If Len(Trim$(combinationID)) = 0 Then AppendError errorText, hasError, CellLocation(source, rowIndex, 1, "CombinationID") & " не заполнен"
@@ -153,11 +158,61 @@ Private Sub AddRow(ByRef data As Variant, ByVal batch As CBatchSectionCalculator
     End If
 End Sub
 
-' Ищет заголовки пространственных компонент после семи колонок основной таблицы.
+' Определяет формат один раз на таблицу. Все шесть флагов обязательны в формате с отдельными столбцами.
+Private Function FindPathColumns(ByRef data As Variant, ByVal source As Object, ByRef columns() As Long) As Boolean
+    Dim names As Variant: names = Array("N", "Mx", "My", "T", "Qx", "Qy")
+    Dim component As Long, found As Long
+    For component = 0 To 5
+        columns(component) = SpatialLoadColumn(data, source, ChrW$(&H3BB) & names(component))
+        If columns(component) > 0 Then found = found + 1
+    Next component
+    If found = 0 Then
+        If UBound(data, 2) < 7 Then Exit Function
+        If StrComp(SafeText(data(1, 6)), "Comment", vbTextCompare) <> 0 Then Exit Function
+    End If
+    If found <> 6 Or StrComp(SafeText(data(1, 6)), "Comment", vbTextCompare) <> 0 Then _
+        Err.Raise vbObjectError + 3959, "CLoadCombinationReader", source.Worksheet.Name & "!" & source.Address(False, False) & _
+            ": для таблицы с флагами нужны столбец Comment после ProfileId и шесть заголовков усилий с префиксом " & ChrW$(&H3BB) & "."
+    FindPathColumns = True
+End Function
+
+' Единица отмечает масштабируемую нагрузку. Ноль и пустая ячейка сохраняют заданную нагрузку.
+Private Function ReadComponentPath(ByRef data As Variant, ByVal source As Object, ByVal row As Long, ByRef columns() As Long, _
+        ByVal descriptor As CLoadPathDescriptor, ByRef errorText As String, ByRef hasError As Boolean) As String
+    Dim component As Long, value As Variant, mask As Long, invalid As Boolean
+    For component = 0 To 5
+        value = data(row, columns(component))
+        If Not IsBlankCell(value) Then
+            Select Case VarType(value)
+                Case vbDouble, vbInteger, vbLong, vbSingle, vbByte, vbCurrency
+                    If value = 1 Then
+                        mask = mask Or CLng(2 ^ component)
+                    ElseIf value <> 0 Then
+                        invalid = True
+                    End If
+                Case Else
+                    invalid = True
+            End Select
+            If invalid Then
+                AppendError errorText, hasError, CellLocation(source, row, columns(component), SafeText(data(1, columns(component)))) & _
+                    ". Введите число 1, число 0 или оставьте ячейку пустой. " & InputDiagnosticValueLine(value)
+                Exit Function
+            End If
+        End If
+    Next component
+    If mask = 0 Then
+        AppendError errorText, hasError, CellLocation(source, row, columns(0), ChrW$(&H3BB) & "N") & _
+            ". Для выбора пути поставьте 1 хотя бы в одном из шести столбцов пути."
+    Else
+        ReadComponentPath = descriptor.KeyForComponentMask(mask)
+    End If
+End Function
+
+' Ищет заголовки дополнительных столбцов после профиля.
 ' Отсутствующий столбец соответствует нулю, дубль делает схему неоднозначной.
 Private Function SpatialLoadColumn(ByRef data As Variant, ByVal source As Object, ByVal name As String) As Long
     Dim column As Long
-    For column = 8 To UBound(data, 2)
+    For column = 6 To UBound(data, 2)
         If StrComp(ResultHeaderBase(SafeText(data(1, column))), name, vbTextCompare) = 0 Then
             If SpatialLoadColumn <> 0 Then Err.Raise vbObjectError + 3958, "CLoadCombinationReader", _
                 "Повторный заголовок нагрузки " & CellLocation(source, 1, column, name & " (rngLoadCombinations)") & "."

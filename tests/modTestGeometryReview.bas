@@ -717,6 +717,7 @@ Private Sub TestCheckRoundedWorkbookRun(ByVal label As String, ByVal units As CU
     loads.Offset(1, 0).Resize(loads.Rows.Count - 1, loads.Columns.Count).ClearContents
     loads.Cells(2, 1).Value2 = label: loads.Cells(2, 2).Value2 = -2# * properties.Area / units.InputForceToInternal(1#)
     loads.Cells(2, 3).Value2 = 0#: loads.Cells(2, 4).Value2 = 0#: loads.Cells(2, 5).Value2 = "PR1"
+    TestSetWorksheetLoadMask loads, 2, 63
     message = TestFixtureRunSectionWorkflow(ThisWorkbook, False)
     TestCheck label & ".workbook.run", InStr(1, message, "ошиб", vbTextCompare) = 0 And InStr(1, message, "InputErr", vbTextCompare) = 0
     TestCheck label & ".workbook.state", SnapshotAnchoredExtent(ThisWorkbook.Names("rngNDMElementResults").RefersToRange, False) > 1

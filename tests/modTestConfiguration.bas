@@ -585,7 +585,11 @@ Public Function RunAudit03UniversalLoadPathTests(Optional ByRef passed As Long =
             End If
             Set descriptor = New CLoadPathDescriptor
             If CStr(path) = "Auto" Or Len(CStr(path)) = 0 Then
-                TestCheck stats, prefix & ".autoFirst", actualPath = "LambdaMxy" Or actualPath = TestLambdaPath("Mxy")
+                If CStr(profileId) = "PR1" Then
+                    TestCheck stats, prefix & ".defaultStrength", descriptor.NormalizeKey(actualPath) = "LambdaAll6"
+                Else
+                    TestCheck stats, prefix & ".defaultFormation", descriptor.NormalizeKey(actualPath) = "LambdaNMxy"
+                End If
             Else
                 TestCheck stats, prefix & ".fixed", descriptor.NormalizeKey(actualPath) = CStr(path)
             End If
@@ -710,10 +714,10 @@ Private Sub TestCheckUniversalPathReader(ByRef stats As TConfigTestStats, ByVal 
         Else
             TestCheck stats, prefix & ".valid", batch.ResultAt(i).Status <> "InputErr" And batch.ResultAt(i).Status <> "CalcErr"
             If i <= 5 Then
-                TestCheck stats, prefix & ".autoPath", batch.ResultAt(i).StrengthResult.Capacity.PathResolved = "LambdaMxy"
+                TestCheck stats, prefix & ".defaultStrength", batch.ResultAt(i).StrengthResult.Capacity.PathResolved = "LambdaAll6"
                 TestCheck stats, prefix & ".point", batch.ResultAt(i).StrengthResult.Capacity.SearchResult.HasLimitPoint
             Else
-                TestCheck stats, prefix & ".autoPath", batch.ResultAt(i).CrackResult.Formation.FormationMethod = TestLambdaPath("Mxy")
+                TestCheck stats, prefix & ".defaultFormation", batch.ResultAt(i).CrackResult.Formation.FormationMethod = TestLambdaPath("NMxy")
                 TestCheck stats, prefix & ".point", batch.ResultAt(i).CrackResult.Formation.HasLimitPoint
             End If
         End If

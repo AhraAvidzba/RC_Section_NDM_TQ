@@ -83,11 +83,11 @@
                   },
                   {
                       "Name":  "rngLoadCombinations",
-                      "RefersTo":  "=Config!$H$70:$Q$100",
+                      "RefersTo":  "=Config!$H$70:$V$100",
                       "Sheet":  "Config",
-                      "Address":  "$H$70:$Q$100",
+                      "Address":  "$H$70:$V$100",
                       "Rows":  31,
-                      "Columns":  10
+                      "Columns":  15
                   },
                   {
                       "Name":  "rngNDMCoupledFields",
@@ -220,9 +220,9 @@
                   },
                   {
                       "Name":  "rngStabilityDurationLoads",
-                      "RefersTo":  "=Config!$S$70:$V$100",
+                      "RefersTo":  "=Config!$X$83:$AA$113",
                       "Sheet":  "Config",
-                      "Address":  "$S$70:$V$100",
+                      "Address":  "$X$83:$AA$113",
                       "Rows":  31,
                       "Columns":  4
                   },
@@ -371,7 +371,7 @@
                                        },
                                        {
                                            "Name":  "Comment 4",
-                                           "CommentCell":  "$Q$70",
+                                           "CommentCell":  "$P$70",
                                            "Type":  4,
                                            "ChartType":  null,
                                            "Left":  1126.5,
@@ -384,7 +384,7 @@
                                        },
                                        {
                                            "Name":  "Comment 5",
-                                           "CommentCell":  "$P$70",
+                                           "CommentCell":  "$O$70",
                                            "Type":  4,
                                            "ChartType":  null,
                                            "Left":  1091.25,
@@ -397,7 +397,7 @@
                                        },
                                        {
                                            "Name":  "Comment 6",
-                                           "CommentCell":  "$O$70",
+                                           "CommentCell":  "$N$70",
                                            "Type":  4,
                                            "ChartType":  null,
                                            "Left":  1046.25,

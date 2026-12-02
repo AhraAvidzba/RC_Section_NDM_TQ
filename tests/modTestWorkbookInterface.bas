@@ -346,10 +346,7 @@ Private Sub TestLoadCombinationsOnConfig(ByRef stats As TUiTestStats)
     TestAssertTrue stats, "ui.loads.layout.defaultRows30", loads.Rows.Count = 31
     TestAssertTrue stats, "ui.loads.layout.title", _
         InStr(1, CStr(loads.Worksheet.Cells.Item(loads.Row - 1, loads.Column).Value2), "Сочетания нагрузок", vbTextCompare) > 0
-    Dim pathOptions As Variant
-    pathOptions = TestLoadPathOptions()
-    TestAssertTrue stats, "ui.loads.layout.capacityPathValidation", _
-        TestLoadCombinationValidationHasOptions(6, pathOptions)
+    TestAssertTrue stats, "ui.loads.layout.componentFlags", TestLoadFlagValidation()
 End Sub
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
@@ -1344,8 +1341,8 @@ Private Sub TestAutoCADCalculationMessageUsesSavedGeometry(ByRef stats As TUiTes
     loads.Cells.Item(2, 3).Value2 = -1000000#
     loads.Cells.Item(2, 4).Value2 = -750000#
     loads.Cells.Item(2, 5).Value2 = "PR1"
-    loads.Cells.Item(2, 6).Value2 = ChrW$(&H3BB) & "*Mxy"
-    loads.Cells.Item(2, 7).Value2 = "saved geometry"
+    TestSetWorksheetLoadMask loads, 2, 6
+    loads.Cells.Item(2, 6).Value2 = "saved geometry"
 
     Dim message As String
     message = TestFixtureRunSectionWorkflow(ThisWorkbook, False)
@@ -1545,8 +1542,8 @@ Private Sub TestThirtyCombinationsWithFiveStatesWriteSnapshot(ByRef stats As TUi
         loads.Cells.Item(rowIndex + 1, 3).Value2 = 50#
         loads.Cells.Item(rowIndex + 1, 4).ClearContents
         loads.Cells.Item(rowIndex + 1, 5).Value2 = "PR3"
-        loads.Cells.Item(rowIndex + 1, 6).Value2 = ChrW$(&H3BB) & "*Mx"
-        loads.Cells.Item(rowIndex + 1, 7).Value2 = "full snapshot " & CStr(rowIndex)
+        TestSetWorksheetLoadMask loads, rowIndex + 1, 2
+        loads.Cells.Item(rowIndex + 1, 6).Value2 = "full snapshot " & CStr(rowIndex)
     Next rowIndex
 
     Dim message As String
@@ -1729,8 +1726,8 @@ Private Sub TestLargeSnapshotPlotStress(ByRef stats As TUiTestStats)
         loads.Cells.Item(rowIndex + 1, 3).Value2 = 50#
         loads.Cells.Item(rowIndex + 1, 4).ClearContents
         loads.Cells.Item(rowIndex + 1, 5).Value2 = "PR3"
-        loads.Cells.Item(rowIndex + 1, 6).Value2 = ChrW$(&H3BB) & "*Mx"
-        loads.Cells.Item(rowIndex + 1, 7).Value2 = "large snapshot " & CStr(rowIndex)
+        TestSetWorksheetLoadMask loads, rowIndex + 1, 2
+        loads.Cells.Item(rowIndex + 1, 6).Value2 = "large snapshot " & CStr(rowIndex)
     Next rowIndex
 
     Dim message As String
@@ -1879,7 +1876,7 @@ Private Sub TestRectanglesPureBendingUltimateStrainWorkbookPath(ByRef stats As T
     Dim loads As Object
     Set loads = ThisWorkbook.Names.Item("rngLoadCombinations").RefersToRange
     loads.Cells.Item(2, 2).Value2 = 0#
-    loads.Cells.Item(2, 7).Value2 = "pure bending ultimate regression"
+    loads.Cells.Item(2, 6).Value2 = "pure bending ultimate regression"
 
     Dim message As String
     message = TestFixtureRunSectionWorkflow(ThisWorkbook, False)
@@ -1920,7 +1917,7 @@ Private Sub TestRectanglesPureBendingDirectStateWorkbookPath(ByRef stats As TUiT
     Dim loads As Object
     Set loads = ThisWorkbook.Names.Item("rngLoadCombinations").RefersToRange
     loads.Cells.Item(2, 2).Value2 = 0#
-    loads.Cells.Item(2, 7).Value2 = "pure bending direct regression"
+    loads.Cells.Item(2, 6).Value2 = "pure bending direct regression"
 
     Dim message As String
     message = TestFixtureRunSectionWorkflow(ThisWorkbook, False)
@@ -2078,16 +2075,16 @@ Private Sub TestGoverningCombinationWritesDetailedResults(ByRef stats As TUiTest
     loads.Cells.Item(2, 3).Value2 = -1000000#
     loads.Cells.Item(2, 4).Value2 = 0#
     loads.Cells.Item(2, 5).Value2 = "PR1"
-    loads.Cells.Item(2, 6).Value2 = ChrW$(&H3BB) & "*Mxy"
-    loads.Cells.Item(2, 7).Value2 = "less severe"
+    TestSetWorksheetLoadMask loads, 2, 6
+    loads.Cells.Item(2, 6).Value2 = "less severe"
 
     loads.Cells.Item(3, 1).Value2 = "LC_GOV"
     loads.Cells.Item(3, 2).Value2 = -100000#
     loads.Cells.Item(3, 3).Value2 = -8000000#
     loads.Cells.Item(3, 4).Value2 = 0#
     loads.Cells.Item(3, 5).Value2 = "PR1"
-    loads.Cells.Item(3, 6).Value2 = ChrW$(&H3BB) & "*Mxy"
-    loads.Cells.Item(3, 7).Value2 = "governing"
+    TestSetWorksheetLoadMask loads, 3, 6
+    loads.Cells.Item(3, 6).Value2 = "governing"
 
     Dim message As String
     message = TestFixtureRunSectionWorkflow(ThisWorkbook, False)
@@ -2381,7 +2378,7 @@ Private Sub TestCapacitySearchMethodValidation(ByRef stats As TUiTestStats)
         TestSystemSettingValidationHasOptions("Capacity.SearchMethod", Array("Bisection", "Brent", "Secant"))
     TestAssertTrue stats, "ui.validation.crackCoverDistanceMode", _
         TestSystemSettingValidationHasOptions("SLS.Crack.CoverDistanceMode", Array("NearestContour", "GlobalExtreme"))
-    TestAssertTrue stats, "ui.validation.universalLoadPath", TestUniversalLoadPathValidationHasOptions()
+    TestAssertTrue stats, "ui.validation.universalLoadPath", TestLoadFlagValidation()
     TestAssertTrue stats, "ui.validation.autocadLabelMode", _
         TestSystemSettingValidationHasOptions("AutoCAD.Export.LabelMode", Array("ValuesOnly", "NamesAndValues"))
     TestAssertTrue stats, "ui.validation.autocadNeutralLine", _
@@ -3376,27 +3373,21 @@ Private Function TestSystemSettingValidationHasOptions(ByVal key As String, ByVa
 End Function
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
-' проверяет реальный общий dropdown сочетания, включая Auto.
-' Пустой ввод разрешен; удаленная отдельная настройка Formation не используется.
-Private Function TestUniversalLoadPathValidationHasOptions() As Boolean
+' Проверяет заголовки всех признаков масштабирования и целочисленный ввод.
+Private Function TestLoadFlagValidation() As Boolean
     On Error GoTo Failed
-    Dim loads As Object, cell As Object
+    Dim loads As Object, cell As Object, component As Long, names As Variant
     Set loads = ThisWorkbook.Names.Item("rngLoadCombinations").RefersToRange
-    If CStr(loads.Cells(1, 6).Value2) <> "LoadPath" Then Exit Function
-    Set cell = loads.Cells(2, 6)
-    If cell.Validation.Type <> xlValidateList Or Not cell.Validation.IgnoreBlank Then Exit Function
-    Dim expected As Variant
-    expected = TestLoadPathOptions()
-    TestUniversalLoadPathValidationHasOptions = TestValidationCellHasOptions(cell, expected)
+    If loads.Columns.Count <> 15 Then Exit Function
+    names = Array("N", "Mx", "My", "T", "Qx", "Qy")
+    For component = 0 To 5
+        If CStr(loads.Cells(1, 10 + component).Value2) <> ChrW$(&H3BB) & names(component) Then Exit Function
+        Set cell = loads.Cells(2, 10 + component)
+        If cell.Validation.Type <> xlValidateWholeNumber Or Not cell.Validation.IgnoreBlank Then Exit Function
+        If Not cell.Validation.ShowError Or cell.Validation.AlertStyle <> xlValidAlertStop Then Exit Function
+    Next component
+    TestLoadFlagValidation = True
 Failed:
-End Function
-
-' -------------------- ДЛЯ ТЕСТОВ --------------------
-' Задаёт ожидаемый порядок LoadPath в сохранённой книге.
-Private Function TestLoadPathOptions() As Variant
-    Dim lambda As String: lambda = ChrW$(&H3BB)
-    TestLoadPathOptions = Array("Auto", lambda & "*Mx", lambda & "*My", lambda & "*Mxy", lambda & "*N", _
-        lambda & "*NMxy", lambda & "*T", lambda & "*Qx", lambda & "*Qy", lambda & "*All6")
 End Function
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
@@ -3622,18 +3613,6 @@ Failed:
 End Function
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
-' Сверяет dropdown первой строки LC с полным допустимым набором вариантов.
-' Проверяется actual validation ячейки, а не текст каталога сборки.
-Private Function TestLoadCombinationValidationHasOptions(ByVal valueColumn As Long, ByVal expectedOptions As Variant) As Boolean
-    On Error GoTo Failed
-
-    Dim loads As Object
-    Set loads = ThisWorkbook.Names.Item("rngLoadCombinations").RefersToRange
-    TestLoadCombinationValidationHasOptions = TestValidationCellHasOptions(loads.Cells.Item(2, valueColumn), expectedOptions)
-    Exit Function
-Failed:
-End Function
-
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' ProfileId ссылается непосредственно на горизонтальную строку имён профилей.
 ' Смена имени видна в списке без служебной копии, формулы и обновления VBA.
@@ -3764,8 +3743,8 @@ Private Sub TestPrepareCircleInput()
     loads.Cells.Item(2, 3).Value2 = -4000000#
     loads.Cells.Item(2, 4).Value2 = -3000000#
     loads.Cells.Item(2, 5).Value2 = "PR2"
-    loads.Cells.Item(2, 6).Value2 = ChrW$(&H3BB) & "*Mxy"
-    loads.Cells.Item(2, 7).Value2 = "ui test"
+    TestSetWorksheetLoadMask loads, 2, 6
+    loads.Cells.Item(2, 6).Value2 = "ui test"
 End Sub
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
@@ -3844,8 +3823,8 @@ Private Sub TestPrepareRectanglesInput()
     loads.Cells.Item(2, 3).Value2 = -1500000#
     loads.Cells.Item(2, 4).Value2 = -1000000#
     loads.Cells.Item(2, 5).Value2 = "PR2"
-    loads.Cells.Item(2, 6).Value2 = ChrW$(&H3BB) & "*Mxy"
-    loads.Cells.Item(2, 7).Value2 = "rectangles ui test"
+    TestSetWorksheetLoadMask loads, 2, 6
+    loads.Cells.Item(2, 6).Value2 = "rectangles ui test"
 End Sub
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
@@ -3901,8 +3880,8 @@ Private Sub TestPrepareUserRectanglesMomentUltimateInput()
     loads.Cells.Item(2, 3).Value2 = 50#
     loads.Cells.Item(2, 4).ClearContents
     loads.Cells.Item(2, 5).Value2 = "PR1"
-    loads.Cells.Item(2, 6).Value2 = ChrW$(&H3BB) & "*Mx"
-    loads.Cells.Item(2, 7).Value2 = "moment ultimate regression"
+    TestSetWorksheetLoadMask loads, 2, 2
+    loads.Cells.Item(2, 6).Value2 = "moment ultimate regression"
 End Sub
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
@@ -3955,16 +3934,16 @@ Private Sub TestPrepareUserRectanglesAxialTensionInput()
     loads.Cells.Item(2, 3).ClearContents
     loads.Cells.Item(2, 4).ClearContents
     loads.Cells.Item(2, 5).Value2 = "PR2"
-    loads.Cells.Item(2, 6).Value2 = ChrW$(&H3BB) & "*N"
-    loads.Cells.Item(2, 7).Value2 = "inside physical range"
+    TestSetWorksheetLoadMask loads, 2, 1
+    loads.Cells.Item(2, 6).Value2 = "inside physical range"
 
     loads.Cells.Item(3, 1).Value2 = "LC_OVER"
     loads.Cells.Item(3, 2).Value2 = -900#
     loads.Cells.Item(3, 3).ClearContents
     loads.Cells.Item(3, 4).ClearContents
     loads.Cells.Item(3, 5).Value2 = "PR2"
-    loads.Cells.Item(3, 6).Value2 = ChrW$(&H3BB) & "*N"
-    loads.Cells.Item(3, 7).Value2 = "uses extension"
+    TestSetWorksheetLoadMask loads, 3, 1
+    loads.Cells.Item(3, 6).Value2 = "uses extension"
 End Sub
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
@@ -5875,7 +5854,7 @@ Private Sub TestAudit03UnitSignEquivalence(ByRef stats As TUiTestStats, Optional
                     loads.Cells(i + 2, 3).Value2 = CDbl(mxValues(i)) / CDbl(momentFactors(momentIndex)) * signMx
                     loads.Cells(i + 2, 4).Value2 = CDbl(myValues(i)) / CDbl(momentFactors(momentIndex)) * signMy
                     loads.Cells(i + 2, 5).Value2 = IIf(i < 2, "PR1", "PR2")
-                    loads.Cells(i + 2, 6).Value2 = ChrW$(&H3BB) & "*NMxy"
+                    TestSetWorksheetLoadMask loads, i + 2, 7
                 Next i
                 Set settings = New CSystemSettingsReader: settings.LoadFromWorkbook ThisWorkbook
                 Set units = New CUnitSystem: units.LoadFromSettings settings
@@ -6265,7 +6244,7 @@ Private Sub TestAudit03InputUnitConsumers(ByRef stats As TUiTestStats)
             loads.Cells(i + 2, 4).Value2 = loads.Cells(i + 2, 4).Value2 / 10#
         End If
         loads.Cells(i + 2, 5).Value2 = IIf(i < 2, "PR1", "PR2")
-        loads.Cells(i + 2, 6).Value2 = ChrW$(&H3BB) & "*NMxy"
+        TestSetWorksheetLoadMask loads, i + 2, 7
     Next i
     Set prepared = New Collection
     For Each name In rangeNames
@@ -6824,7 +6803,7 @@ Private Sub TestAudit03ImportedSnapshotUnitChanges(ByRef stats As TUiTestStats)
             loads.Cells(2, 2).Value2 = -100000# / forceFactor * signN
             loads.Cells(2, 3).Value2 = 1000000# / momentFactor * signMx
             loads.Cells(2, 4).Value2 = -750000# / momentFactor * signMy
-            loads.Cells(2, 5).Value2 = "PR1": loads.Cells(2, 6).Value2 = ChrW$(&H3BB) & "*Mxy"
+            loads.Cells(2, 5).Value2 = "PR1": TestSetWorksheetLoadMask loads, 2, 6
             message = TestFixtureRunSectionWorkflow(ThisWorkbook, False)
             TestAppendLine stats, "IMPORTED_CALCULATION_MESSAGE: " & prefix & "|" & message
             TestAssertTrue stats, prefix & ".run", TestCompletedCalculationMessage(message, 1)
@@ -7100,6 +7079,7 @@ Private Sub TestAudit03SettingErrorMessages(ByRef stats As TUiTestStats)
     loads.Offset(1, 0).Resize(loads.Rows.Count - 1, loads.Columns.Count).ClearContents
     loads.Cells(2, 1).Value2 = "INPUT_MESSAGE": loads.Cells(2, 2).Value2 = 1#
     loads.Cells(2, 3).Value2 = 0#: loads.Cells(2, 4).Value2 = 0#: loads.Cells(2, 5).Value2 = "PR2"
+    TestSetWorksheetLoadMask loads, 2, 63
     text = TestFixtureRunSectionWorkflow(ThisWorkbook)
     For row = 2 To systemRange.Rows.Count
         If CStr(systemRange.Cells(row, 1).Value2) = "SLS.Crack.Allowable" Then Set cell = systemRange.Cells(row, 2): Exit For
@@ -8077,42 +8057,39 @@ Public Function RunConfigPresentationTests() As String
 End Function
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
-' Проверяет нативное принятие каждого пункта LoadPath в изолированной книге.
-' Восстанавливает текущий ввод и отклоняет целую строку списка и чужой путь.
-Public Function RunTestLoadPathDropdown() As String
+' Проверяет штатное ограничение 0/1 по двум крайним строкам каждой компоненты.
+Public Function RunTestLoadPathFlags() As String
+    Dim loads As Object, cell As Object, saved As Variant
+    Dim stats As TUiTestStats, row As Variant, column As Long, invalid As Variant, prefix As String
     On Error GoTo Failed
-    Dim loads As Object: Set loads = ThisWorkbook.Names.Item("rngLoadCombinations").RefersToRange
-    Dim stats As TUiTestStats, row As Variant, expected As Variant, item As Variant
-    Dim cell As Object, saved As Variant, formula As String, prefix As String
-    expected = TestLoadPathOptions()
+    Set loads = ThisWorkbook.Names.Item("rngLoadCombinations").RefersToRange
+    TestAssertTrue stats, "ui.loadFlags.headersAndRules", TestLoadFlagValidation()
     For Each row In Array(2, loads.Rows.Count)
-        Set cell = loads.Cells(CLng(row), 6)
-        saved = cell.Formula
-        formula = CStr(cell.Validation.Formula1)
-        prefix = "LoadPath." & cell.Address(False, False)
-        TestAssertTrue stats, prefix & ".inline", Len(formula) > 0 And Left$(formula, 1) <> "="
-        TestAssertTrue stats, prefix & ".separateItems", TestValidationCellHasOptions(cell, expected)
-        TestAssertTrue stats, prefix & ".stopValidation", cell.Validation.InCellDropdown And _
-            cell.Validation.ShowError And cell.Validation.AlertStyle = xlValidAlertStop
-        For Each item In expected
-            cell.Value2 = CStr(item)
-            TestAssertTrue stats, prefix & ".accepts." & CStr(item), cell.Validation.Value
-        Next item
-        cell.ClearContents
-        TestAssertTrue stats, prefix & ".acceptsBlank", cell.Validation.Value
-        cell.Value2 = formula
-        TestAssertTrue stats, prefix & ".rejectsJoinedList", Not cell.Validation.Value
-        cell.Value2 = "lambda*Qz"
-        TestAssertTrue stats, prefix & ".rejectsUnknown", Not cell.Validation.Value
-        cell.Formula = saved
-        Set cell = Nothing
+        For column = 10 To 15
+            Set cell = loads.Cells(CLng(row), column)
+            saved = cell.Formula
+            prefix = "ui.loadFlags." & cell.Address(False, False)
+            cell.Value2 = 1: TestAssertTrue stats, prefix & ".scaled", cell.Validation.Value
+            cell.Value2 = 0: TestAssertTrue stats, prefix & ".fixed", cell.Validation.Value
+            cell.ClearContents: TestAssertTrue stats, prefix & ".blank", cell.Validation.Value
+            For Each invalid In Array(2, -1, 0.5, "invalid")
+                cell.Value2 = invalid
+                TestAssertTrue stats, prefix & ".rejects." & CStr(invalid), Not cell.Validation.Value
+            Next invalid
+            cell.Formula = saved: Set cell = Nothing
+        Next column
     Next row
-    RunTestLoadPathDropdown = stats.Report & "TOTAL_LOAD_PATH_DROPDOWN: passed=" & stats.Passed & "; failed=" & stats.Failed
+    RunTestLoadPathFlags = stats.Report & "TOTAL_LOAD_FLAGS: passed=" & stats.Passed & "; failed=" & stats.Failed
     Exit Function
 Failed:
-    RunTestLoadPathDropdown = stats.Report & "RUNTIME ERROR: " & Err.Description
+    RunTestLoadPathFlags = stats.Report & "RUNTIME ERROR: " & Err.Description
     On Error Resume Next
     If Not cell Is Nothing Then cell.Formula = saved
+End Function
+
+' Публичный вход диагностических макросов для проверки интерфейса выбора траектории.
+Public Function RunTestLoadPathDropdown() As String
+    RunTestLoadPathDropdown = RunTestLoadPathFlags()
 End Function
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
@@ -8224,9 +8201,6 @@ Private Sub TestConfigDropdownMeaning(ByRef stats As TUiTestStats)
                 key = CStr(table.Cells(row, 1).Value2)
                 If CStr(name) = "rngCalculationProfiles" Then key = CStr(table.Cells(row, 2).Value2)
                 expected = TestExpectedConfigDropdownOptions(key)
-                If CStr(name) = "rngLoadCombinations" Then
-                    If column = 6 Then expected = Join(TestLoadPathOptions(), "|")
-                End If
                 If InStr(1, CStr(name), "Geometry", vbTextCompare) > 0 And Len(expected) = 0 Then
                     For headerRow = row - 1 To 1 Step -1
                         key = LCase$(CStr(table.Cells(headerRow, column).Value2))
@@ -9509,7 +9483,7 @@ Private Sub TestNoActiveLoadsPreserveResults(ByRef stats As TUiTestStats)
                 loads.Cells(2, 1).ClearContents
             Else
                 loads.Cells(2, 1).Value2 = "ZERO": loads.Cells(2, 2).Resize(1, 3).Value2 = 0#
-                loads.Cells(2, 5).Value2 = CVErr(xlErrNA): loads.Cells(2, 6).Value2 = "unknown"
+                loads.Cells(2, 5).Value2 = CVErr(xlErrNA): loads.Cells(2, 10).Value2 = "unknown"
             End If
             message = RunSectionCalculationForWorkbook(ThisWorkbook)
             TestAssertTrue stats, "loadActivation." & CStr(mode) & ".message." & testCase, InStr(1, message, "Расчёт не запускался", vbBinaryCompare) > 0

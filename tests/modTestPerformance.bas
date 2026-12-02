@@ -545,6 +545,8 @@ NextProfileColumn:
     Set duration = ThisWorkbook.Names.Item("rngStabilityDurationLoads").RefersToRange
     ReDim durations(1 To duration.Rows.Count - 1, 1 To duration.Columns.Count)
     Dim i As Long, j As Long, n As Double, mx As Double, my As Double, paths As Variant
+    Dim component As Long, masks As Variant
+    masks = Array(63, 2, 4, 6, 1, 7)
     paths = Array("Auto", "lambda*Mx", "lambda*My", "lambda*Mxy", "lambda*N", "lambda*NMxy")
     For i = 1 To count
         j = i
@@ -568,8 +570,15 @@ NextProfileColumn:
         values(i, 4) = my / units.InputMomentMyToInternal(1#)
         values(i, 5) = "PR1"
         If stability And j Mod 5 = 0 Then values(i, 5) = "PR2"
-        values(i, 6) = paths((j - 1) Mod 6)
-        values(i, 7) = "Различное сочетание " & CStr(j)
+        If UBound(values, 2) = 15 Then
+            values(i, 6) = "Различное сочетание " & CStr(j)
+            For component = 0 To 5
+                values(i, 10 + component) = Abs(CLng((masks((j - 1) Mod 6) And CLng(2 ^ component)) <> 0))
+            Next component
+        Else
+            values(i, 6) = paths((j - 1) Mod 6)
+            values(i, 7) = "Различное сочетание " & CStr(j)
+        End If
         If family = "MIXED" And j = 8 Then values(i, 2) = "invalid"
         If i <= UBound(durations, 1) Then
             durations(i, 1) = values(i, 1)

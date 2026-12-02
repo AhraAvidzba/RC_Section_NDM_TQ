@@ -1,4 +1,4 @@
-﻿Attribute VB_Name = "modTestCrackWidth"
+Attribute VB_Name = "modTestCrackWidth"
 Option Explicit
 
 ' ==========================================================================
@@ -2164,3 +2164,167 @@ Private Sub TestCrackStopReasonContract(ByRef stats As TCrackTestStats)
     TestAssertTrue stats, "crack.stopReason.unset", calculator.ResultMeta.InternalStatus = rsNumericalFailure And calculator.ResultMeta.ResultCode = rcNumericalFailure
     TestAssertTrue stats, "crack.stopReason.noNewSolve", SectionEquilibriumSolveCount() = solves
 End Sub
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Проверяет проекцию шести флагов в плоском расчёте образования трещин на прямоугольнике основной матрицы.
+Public Function TestComponentPathCrackProjection() As String
+    Dim stats As TCrackTestStats
+    Dim section As CSectionModel: Set section = TestComponentPathRectangle()
+    Dim loads As New CSectionLoadState, calculator As New CCrackFormationCalculator, provider As CMaterialModelProvider
+    Set provider = TestMaterialProvider()
+    calculator.SolverLoadSteps = 8: calculator.SolverMaxIterations = 100
+    calculator.SolverToleranceN = 5#: calculator.SolverToleranceMx = 5000#: calculator.SolverToleranceMy = 5000#
+    Dim mask As Variant, descriptor As New CLoadPathDescriptor, result As CCrackFormationResult, label As String
+    Dim lambda As Double, n As Double, mx As Double, my As Double, expectedMx As Double, expectedMy As Double
+    For Each mask In Array(11, 37)
+        If mask = 11 Then
+            loads.Initialize -20000#, -90000000#, 400000#, 0#, 0#
+        Else
+            loads.Initialize -20000#, 400000#, -90000000#, 0#, 0#
+        End If
+        loads.SetSpatialComponents 5000000#, 6000#, -10000#
+        label = descriptor.KeyForComponentMask(CLng(mask))
+        calculator.CrackFormationPath = label
+        Set result = calculator.CheckFormation(section, provider, TestCrackedStateSpec(), TestCrackInitiationSpec(), _
+            loads.N, loads.InternalMx, loads.InternalMy, loads, 0#, 0#)
+        TestAssertTrue stats, label & ".formation", result.Converged And result.HasLimitPoint And result.CrackFormed
+        lambda = result.LambdaCrc
+        calculator.PointLoads n, mx, my
+        expectedMx = loads.LoadPointMx: expectedMy = loads.LoadPointMy
+        If (mask And 2) <> 0 Then expectedMx = lambda * expectedMx
+        If (mask And 4) <> 0 Then expectedMy = lambda * expectedMy
+        TestAssertClose stats, label & ".N", n, lambda * loads.N, 5#
+        TestAssertClose stats, label & ".Mx", mx, expectedMx, 5000#
+        TestAssertClose stats, label & ".My", my, expectedMy, 5000#
+        calculator.CrackFormationPath = descriptor.KeyForComponentMask(CLng(mask) And 7)
+        Set result = calculator.CheckFormation(section, provider, TestCrackedStateSpec(), TestCrackInitiationSpec(), _
+            loads.N, loads.InternalMx, loads.InternalMy, loads, 0#, 0#)
+        TestAssertTrue stats, label & ".planar", result.Converged And result.HasLimitPoint
+        TestAssertClose stats, label & ".lambda", result.LambdaCrc, lambda, 0.000000001
+        TestAppendLine stats, label & "; formation: " & result.FormationMethod & "; lambda_crc=" & CStr(lambda)
+    Next mask
+    For Each mask In Array(8, 16, 32, 24)
+        loads.Initialize 0#, 0#, 0#, 0#, 0#
+        loads.SetSpatialComponents 5000000#, 6000#, -10000#
+        calculator.CrackFormationPath = descriptor.KeyForComponentMask(CLng(mask))
+        Set result = calculator.CheckFormation(section, provider, TestCrackedStateSpec(), TestCrackInitiationSpec(), _
+            0#, 0#, 0#, loads, 0#, 0#)
+        TestAssertTrue stats, "spatial." & CStr(mask), result.ConfirmedNotCracked And Not result.HasLimitPoint
+    Next mask
+    loads.Initialize 100000#, 0#, 0#, 0#, 0#
+    For Each mask In Array(3, 5)
+        calculator.CrackFormationPath = descriptor.KeyForComponentMask(CLng(mask))
+        Set result = calculator.CheckFormation(section, provider, TestCrackedStateSpec(), TestCrackInitiationSpec(), _
+            loads.N, 0#, 0#, loads, 0#, 0#)
+        TestAssertTrue stats, "central." & CStr(mask), result.CentralTensionBranch And result.Converged
+    Next mask
+    ' При lambda=1 заданные Mx и эксцентриситет N взаимно компенсируются. Постоянный Mx сохраняется при прочих lambda.
+    loads.Initialize 100000#, -500000#, 0#, 0#, 5#
+    calculator.CrackFormationPath = descriptor.KeyForComponentMask(5)
+    Set result = calculator.CheckFormation(section, provider, TestCrackedStateSpec(), TestCrackInitiationSpec(), _
+        loads.N, loads.InternalMx, loads.InternalMy, loads, 0#, 0#)
+    TestAssertTrue stats, "fixedMx.pathIsNotCentral", Not result.CentralTensionBranch
+    ' При N=0 пути N+T и T имеют одну эффективную переменную нагрузку. Отдельная плоская проверка использует заданный Mx.
+    loads.Initialize 0#, 90000000#, 0#, 0#, 0#: loads.SetSpatialComponents 5000000#, 0#, 0#
+    Dim referenceLambda As Double
+    For Each mask In Array(8, 9)
+        calculator.CrackFormationPath = descriptor.KeyForComponentMask(CLng(mask))
+        Set result = calculator.CheckFormation(section, provider, TestCrackedStateSpec(), TestCrackInitiationSpec(), _
+            0#, loads.InternalMx, 0#, loads, 0#, 0#)
+        TestAssertTrue stats, "effectiveT." & CStr(mask), result.Converged And result.HasLimitPoint
+        If mask = 8 Then referenceLambda = result.LambdaCrc
+        TestAssertClose stats, "effectiveT.lambda." & CStr(mask), result.LambdaCrc, referenceLambda, 0.000000001
+        TestAppendLine stats, descriptor.DisplayNameForKey(descriptor.KeyForComponentMask(CLng(mask))) & _
+            " N=0; formation: " & result.FormationMethod & "; lambda_crc=" & CStr(result.LambdaCrc)
+    Next mask
+    ' При явно выбранной нулевой N постоянный Mx не задаёт направление роста. Плоский путь сохраняет InputErr.
+    calculator.CrackFormationPath = "LambdaN"
+    Set result = calculator.CheckFormation(section, provider, TestCrackedStateSpec(), TestCrackInitiationSpec(), _
+        0#, loads.InternalMx, 0#, loads, 0#, 0#)
+    TestAssertTrue stats, "explicitN.noDirection", result.ResultMeta.InternalStatus = rsInvalidInput And Not result.HasLimitPoint
+    Dim filter As New CMomentZeroFilter, vector As CLoadPathVector, target() As Double, direct() As Double
+    filter.Initialize 1#
+    loads.Initialize 10#, 120#, -120#, 8#, -5#, filter, 100#, 100#
+    loads.LoadAboutPoint 0#, 0#, direct
+    For Each mask In Array(3, 5)
+        descriptor.InitializeFromLoadState descriptor.KeyForComponentMask(CLng(mask)), loads
+        Set vector = descriptor.SpatialVectorAboutPoint(loads, 0#, 0#)
+        vector.TargetSix 1#, target
+        TestAssertClose stats, "filtered." & CStr(mask) & ".Mx", target(2), direct(2), 0#
+        TestAssertClose stats, "filtered." & CStr(mask) & ".My", target(3), direct(3), 0#
+    Next mask
+    TestAppendLine stats, "TOTAL_COMPONENT_CRACK_PATHS: passed=" & CStr(stats.Passed) & "; failed=" & CStr(stats.Failed)
+    TestComponentPathCrackProjection = stats.Report
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Собирает прямоугольник основной матрицы флагов с четырьмя продольными Ø20.
+Private Function TestComponentPathRectangle() As CSectionModel
+    Dim section As CSectionModel, geometry As CGeometryRegion, mesh As New CFiberMeshBuilder, builder As New CSectionModelBuilder
+    Set geometry = TestFixtureBox(300#, 500#): mesh.BuildMesh geometry, 30#, 50#, cellGeometry:="Contour"
+    Set section = builder.BuildFromGenerated(mesh, Nothing): geometry.BuildContours section.contours
+    Dim x As Variant, y As Variant
+    For Each x In Array(-102#, 102#)
+        For Each y In Array(-202#, 202#)
+            section.AddRebarElement CDbl(x), CDbl(y), 20#, GEOM_PI * 100#, "A400"
+        Next y
+    Next x
+    Set TestComponentPathRectangle = section
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Проверяет вывод результата и восстановление старого и составного имени из файла NDMSNP06.
+Public Function TestComponentSnapshot(ByVal folder As String) As String
+    On Error GoTo Failed
+    Dim stage As String: stage = "профиль"
+    Dim writer As New CStrengthSummaryWriter, batch As New CBatchSectionCalculator, snapshot As New CCalculationSnapshot
+    Dim codec As New CCalculationSnapshotStore, file As New CIndexedSnapshotFile, descriptor As New CLoadPathDescriptor
+    Dim names As Variant, i As Long, item As CCombinationResult, capacity As CCapacityResult
+    Dim profiles As New CCalculationProfileCatalog: profiles.LoadFromWorkbook ThisWorkbook
+    Dim section As CSectionModel, materials As CMaterialModelProvider, units As New CUnitSystem
+    Set section = TestComponentPathRectangle(): Set materials = TestMaterialProvider()
+    units.InitializeDefaults
+    batch.Initialize section, materials
+    Set batch.ProfileCatalog = profiles
+    If Not profiles.ProfileById("PR1").StrengthCapacityEnabled Then Err.Raise 5, , "Для теста требуется PR1 с включенным поиском предела."
+    names = Array("LambdaMx", "Lambda(N+T+Qy)")
+    For i = 0 To UBound(names)
+        batch.AddCombination "Mask" & CStr(i + 1), -10000#, 1000000#, 2000000#, "PR1", "check", CStr(names(i)), i + 1
+        Set capacity = New CCapacityResult: capacity.InitializeSkipped "Проверка отображения", CStr(names(i))
+        Set item = New CCombinationResult: item.StoreCapacityResult capacity
+        batch.TestStoreResultForPresentation i + 1, item
+    Next i
+    stage = "таблица Results"
+    Dim summary As New CBatchResultWriter, ndm As New CNDMResultsWriter
+    Set summary.CaptureSnapshot = snapshot
+    summary.WriteSummary ThisWorkbook, batch, units, section, False
+    Set ndm.CaptureSnapshot = snapshot
+    ndm.WriteResults ThisWorkbook, section, PrepareSectionSnapshot(section, materials), batch, units, False, False
+    snapshot.AddTable "Calculation.Profiles", ThisWorkbook.Names.Item("rngCalculationProfiles").RefersToRange.Value2
+    snapshot.Validate
+    stage = "запись файла"
+    file.WriteFile folder & "\ComponentPaths.ndm", snapshot, codec
+    stage = "чтение каталога"
+    If Not file.OpenRead(folder & "\ComponentPaths.ndm", codec) Then Err.Raise 5, , "format"
+    Dim rows As Variant, headers As Variant, col As Long
+    stage = "чтение таблиц"
+    headers = file.Table("Strength.Headers"): rows = file.Table("Strength.Data")
+    For col = 1 To UBound(headers, 2)
+        If CStr(headers(UBound(headers, 1), col)) = "LoadPath" Then Exit For
+    Next col
+    If col > UBound(headers, 2) Then Err.Raise 5, , "header"
+    Dim restored As CCalculationSnapshot: Set restored = file.LoadAll()
+    file.CloseFile
+    stage = "восстановление Results"
+    writer.RestoreSummary ThisWorkbook, restored, False
+    stage = "сверка листа"
+    Dim anchor As Object: Set anchor = ThisWorkbook.Names.Item("rngStrengthSummaryAnchor").RefersToRange
+    For i = 0 To UBound(names)
+        Dim expected As String: expected = descriptor.DisplayNameForKey(CStr(names(i)))
+        If CStr(rows(i+1, col)) <> expected Then Err.Raise 5, , "file: " & i & " " & CStr(rows(i+1, col))
+        If CStr(anchor.Cells(i+1, col).Value2) <> expected Then Err.Raise 5, , "sheet: " & i
+    Next i
+    TestComponentSnapshot = "PASS Results / Strength.Data / NDMSNP06: " & CStr(rows(1, col)) & ", " & CStr(rows(2, col))
+    Exit Function
+Failed:
+    TestComponentSnapshot = "FAIL " & stage & ": " & CStr(Err.Number) & "; " & Err.Source & "; " & Err.Description
+End Function

@@ -48,6 +48,7 @@ Public Function TestRunFocusedAcceptanceCases(ByVal shapeName As String, ByVal g
     Dim stats As TBatchTestStats, oldSystem As Variant, oldProfiles As Variant, oldLoads As Variant
     Dim systemRange As Object, profileRange As Object, loadRange As Object
     Dim settings As CSystemSettingsReader, units As CUnitSystem, section As CSectionModel
+    Dim descriptor As New CLoadPathDescriptor
     Dim cases As Collection, item As Variant, values() As Variant, path As String
     Dim start As Double, elapsed As Double, message As String, completed As Long, maxSeconds As Double
     Dim report As String, result As CCombinationResult, meta As Variant, prefix As String
@@ -95,7 +96,7 @@ Public Function TestRunFocusedAcceptanceCases(ByVal shapeName As String, ByVal g
         values(1, 2) = CDbl(item(1)) / units.InputForceToInternal(1#)
         values(1, 3) = CDbl(item(2)) / units.InputMomentMxToInternal(1#)
         values(1, 4) = CDbl(item(3)) / units.InputMomentMyToInternal(1#)
-        values(1, 5) = "PR3": values(1, 6) = path
+        values(1, 5) = "PR3": TestWriteComponentMask values, 1, descriptor.ComponentMaskForKey(path)
         loadRange.Offset(1, 0).Resize(loadRange.Rows.Count - 1, loadRange.Columns.Count).Value2 = values
         Set mFocusedBatch = Nothing: Set mFocusedSection = Nothing
         ResetSectionEquilibriumSolveCount

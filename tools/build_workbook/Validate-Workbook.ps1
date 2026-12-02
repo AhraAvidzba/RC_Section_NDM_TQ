@@ -423,8 +423,8 @@ try {
     }
     $force = $inputUnits["Force"]
     $moment = $inputUnits["Moment"]
-    $expectedLoadHeaders = @("CombinationID", "N, $force", "Mx, $moment", "My, $moment", "ProfileId", "LoadPath",
-        "Comment", "T, $moment", "Qx, $force", "Qy, $force")
+    $expectedLoadHeaders = @("CombinationID", "N, $force", "Mx, $moment", "My, $moment", "ProfileId", "Comment",
+        "T, $moment", "Qx, $force", "Qy, $force", "λN", "λMx", "λMy", "λT", "λQx", "λQy")
     $actualLoadHeaders = @()
     for ($i = 1; $i -le [Math]::Min($loads.Columns.Count, $expectedLoadHeaders.Count); $i++) {
         $actualLoadHeaders += [string]$loads.Cells.Item(1, $i).Value2

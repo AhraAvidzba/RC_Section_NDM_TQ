@@ -152,7 +152,7 @@ Public Function Calculate(ByVal section As CSectionModel, _
         Exit Function
     End If
 
-    If loadPath.IsSingleSpatialKey(loadPath.Key) Then
+    If loadPath.IsSpatialOnlyKey(loadPath.Key) Then
         If Not loadPath.HasScaledLoad Then
             result.InitializeSkipped loadPath.MissingSpatialLoadReason, loadPath.Key
         Else
@@ -161,7 +161,7 @@ Public Function Calculate(ByVal section As CSectionModel, _
         Set Calculate = result
         Exit Function
     End If
-    If loadPath.Key = "LambdaAll6" Then
+    If (loadPath.ComponentMaskForKey(loadPath.Key) And 56) <> 0 Then
         If loadState.HasSpatialComponents Then
             result.InitializeInvalidInput "Для " & loadPath.DisplayName & " с ненулевыми T или Q требуется связанный расчёт по шести усилиям.", loadPath.Key
             Set Calculate = result
