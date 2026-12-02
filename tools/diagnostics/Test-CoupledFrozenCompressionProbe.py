@@ -21,23 +21,30 @@ def TestMain():
     """Повторяет реальные принятые поля, затем проверяет два собственных старта TRF; новое поле в VBA не импортируется."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--run', type=Path, required=True)
+    parser.add_argument('--case', choices=('PathMx', 'PathMy', 'PathQx', 'PathQy'), default='PathMx')
     parser.add_argument('--seconds', type=float, default=25.)
     parser.add_argument('--vba', action='store_true')
     parser.add_argument('--series', action='store_true')
     parser.add_argument('--material-step', type=float, default=.01)
+    parser.add_argument('--seed', choices=('secant', 'accepted'), default='secant')
+    parser.add_argument('--drive-difference-factor', type=int, choices=(1, 10, 100), default=1)
     args = parser.parse_args()
     assert not args.series or args.vba
+    assert args.drive_difference_factor == 1 or args.vba
     assert 0. < args.seconds <= 60.
     assert 0. < args.material_step <= .1
     folder = BASE/(datetime.now().strftime('%Y%m%d-%H%M%S-')+'FrozenCompressionProbe-'+uuid4().hex[:8])
     folder.mkdir()
     (folder/'TestSource.py').write_bytes(Path(__file__).read_bytes())
-    source = args.run/'PathMx'
+    source = args.run/args.case
     print(folder, flush=True)
     fixture = folder/'Fixture'
     fixture.mkdir()
     with ZipFile(ROOT/'tests/fixtures/CoupledASDRawCompressionMx_20261202.zip') as archive:
-        assert (source/'Input.bin').read_bytes() == archive.read('Warm58/Input.bin')
+        case = json.loads((ROOT/'tests/fixtures/ConcreteCapacityPaths.json').read_bytes())['cases'][args.case]
+        expected = struct.pack('<6dii5d', *case['loads'], case['path'], case['order'], 8., case.get('spacing_mm', 37.5),
+                               case.get('drop_percent', 0.), *case.get('reference_mm', (0., 0.)))
+        assert (source/'Input.bin').read_bytes() == expected
         assert (source/'Limits.bin').read_bytes() == archive.read('Warm58/Limits.bin')
         for name in archive.namelist():
             if name.startswith('Full/Fixture/'):
@@ -47,6 +54,7 @@ def TestMain():
         (folder/'ControlSource.py').write_bytes(archive.read('Full/ControlSource.py'))
     api = run_path(str(folder/'ControlSource.py'))
     model = api['TestFrozenASDReference'](fixture)
+    run_path(str(ROOT/'tools/diagnostics/Test-CoupledVBARawCompression.py'))['TestApplyInputPath'](model, source)
     raw = (source/'History.bin').read_bytes()
     assert int.from_bytes(raw[:4], 'little') == 60
     fields = np.frombuffer(raw, '<f8', offset=4).reshape(-1, 60).copy()
@@ -66,7 +74,7 @@ def TestMain():
         ratio = step/(measure-previous_measure)
         prediction[:60] += ratio*(anchor-fields[-2])
         prediction[60] += ratio*(factor-trace[-2, 1])
-    proof = dict(source_run=str(args.run), prefix=len(fields), point=point+1, station=station-1,
+    proof = dict(source_run=str(args.run), case=args.case, offset=model.offset.tolist(), direction=model.direction.tolist(), prefix=len(fields), point=point+1, station=station-1,
                  initial_lambda=factor, initial_use=measure/.001, target=measure+step,
                  input_sha256={name: hashlib.sha256((source/name).read_bytes()).hexdigest()
                                for name in ('Input.bin', 'Limits.bin', 'History.bin', 'LoadTrace.bin')},
@@ -93,19 +101,40 @@ def TestMain():
             shutil.copyfile(source/name, case/name)
         (case/'SpatialArc.bin').write_bytes(struct.pack('<iiidddd', 60, len(fields), 1, 1.e-6, float(trace[-2, 1]), factor, float(prediction[60]))+
                                            fields.astype('<f8').tobytes()+prediction[:60].astype('<f8').tobytes())
+        if args.seed == 'accepted':
+            (case/'SpatialArc.bin').write_bytes(struct.pack('<iiidddd', 60, len(fields), 1, 1.e-6, float(trace[-2, 1]), factor, factor)+
+                                               fields.astype('<f8').tobytes()+anchor.astype('<f8').tobytes())
         (case/'ASDStrainControl.bin').write_bytes(struct.pack('<iid', point+1, station-1, measure+step))
         if args.material_step == .01:
             (case/'ASDStrainAutomatic.flag').touch()
         if args.series:
             (case/'ASDStrainSeries.flag').touch()
-        expected = dict(fixed_prefix_count=len(fields), lambda_value=None, initial_field='own secant from actual cold VBA states')
+        expected = dict(fixed_prefix_count=len(fields), lambda_value=None,
+                        initial_field='own accepted field followed by own secants' if args.series else 'own '+args.seed+' from actual cold VBA states')
         (case/'Expected.json').write_text(json.dumps(expected, indent=2)+'\n', encoding='utf-8')
-        shutil.copytree(ROOT/'tools/build_workbook', folder/'tools/build_workbook', ignore=shutil.ignore_patterns('__pycache__', '*.xlsm'))
-        (folder/'Temp').mkdir()
-        (folder/'docs/regression').mkdir(parents=True)
-        book = folder/'docs/regression/Test.xlsm'
-        shutil.copyfile(args.run/'docs/regression/Test.xlsm', book)
         api_run = run_path(str(ROOT/'tools/diagnostics/Run-CoupledCapacityRegression.py'))
+        if args.drive_difference_factor != 1:
+            patches = folder/'Patches'
+            patches.mkdir()
+            newton = ROOT/'src/Solver/CCoupledNewtonSolver.cls'
+            text = newton.read_text('utf-8')
+            start = text.index('Friend Function TryASDCompressionDriveStep(')
+            finish = text.index('\nEnd Function', start)
+            part = text[start:finish]
+            token = 'relativeDifferenceStep:=HYBRID_DIFFERENCE_STEP'
+            assert part.count(token) == 1
+            part = part.replace(token, f'relativeDifferenceStep:={args.drive_difference_factor}# * HYBRID_DIFFERENCE_STEP')
+            newton = patches/'CCoupledNewtonSolver.cls'
+            newton.write_text(text[:start]+part+text[finish:], encoding='utf-8')
+            book = api_run['prepare'](folder, args.run/'docs/regression/Test.xlsm', newton_solver=newton)
+            proof['drive_difference_factor'] = args.drive_difference_factor
+            proof['newton_sha256'] = hashlib.sha256(newton.read_bytes()).hexdigest()
+        else:
+            shutil.copytree(ROOT/'tools/build_workbook', folder/'tools/build_workbook', ignore=shutil.ignore_patterns('__pycache__', '*.xlsm'))
+            (folder/'Temp').mkdir()
+            (folder/'docs/regression').mkdir(parents=True)
+            book = folder/'docs/regression/Test.xlsm'
+            shutil.copyfile(args.run/'docs/regression/Test.xlsm', book)
         api_run['run_ps'](folder/'tools/build_workbook/Run-Audit03Watchdog.ps1', ['-SourceWorkbook', book,
             '-ReportPath', f'{case.name}/Probe.txt', '-Macro', 'modTestConcreteCapacityPaths.TestRunConcreteCapacityPath',
             '-MacroArgument1', case, '-TimeoutSeconds', '290' if args.series else '170'], folder, case/'Runner.log')
@@ -114,7 +143,7 @@ def TestMain():
         row = dict(solved=bool(values[0]), lambda_value=float(values[1]), seconds=float(values[7] if args.series else values[2]))
         if not args.series:
             row['iterations'] = int(values[7])
-        row['mode'] = 'own accepted field followed by own secants' if args.series else 'own secant from actual cold VBA states'
+        row['mode'] = 'own accepted field followed by own secants' if args.series else 'own '+args.seed+' from actual cold VBA states'
         if row['solved'] or args.series:
             reader = run_path(str(ROOT/'tools/diagnostics/Test-CoupledVBARawCompression.py'))
             row['independent'] = reader['TestVerifySeries' if args.series else 'TestVerifyWarm'](folder)

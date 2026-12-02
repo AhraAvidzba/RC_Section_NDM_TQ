@@ -32,6 +32,25 @@ def TestControl(folder):
     return struct.unpack('<iid', (folder/'ASDStrainControl.bin').read_bytes())
 
 
+def TestApplyInputPath(model, folder):
+    """Восстанавливает все шесть компонент контрольного пути и перенос к центру из фактической записи входа."""
+    values = struct.unpack('<6dii5d', (folder/'Input.bin').read_bytes())
+    assert values[7] == 5 and values[8] == 8. and values[9] == 37.5
+    components = np.array(values[:6])
+    masks = {1:(0,), 2:(1,), 3:(2,), 4:(3,), 5:(4,), 6:(5,), 7:tuple(range(6)), 8:(1, 2), 9:(0, 1, 2)}
+    selected = np.zeros(6, bool)
+    selected[list(masks[values[6]])] = True
+
+    def TestAtCenter(load):
+        """Переносит полный силовой винт с пользовательским эксцентриситетом без округления."""
+        n, mx, my, torsion, qx, qy = load
+        x, y = values[-2:]
+        return np.array([n, mx+y*n, my+x*n, torsion+x*qy-y*qx, qx, qy])
+
+    model.offset = TestAtCenter(np.where(selected, 0., components))
+    model.direction = TestAtCenter(np.where(selected, components, 0.))
+
+
 def TestSelection(model, folder):
     """Проверяет автоматический выбор по всему независимому массиву принятого сжатия, включая нулевые силовые веса."""
     selected = folder/'ASDStrainSelectedControl.bin'
@@ -52,6 +71,7 @@ def TestVerifyWarm(work):
     reference = run_path(str(code))
     model = reference['TestFrozenASDReference'](fixture_folder)
     folder = TestCaseFolder(work)
+    TestApplyInputPath(model, folder)
     prefix = json.loads((folder/'Expected.json').read_bytes())['fixed_prefix_count']
     if (work/'FrozenFields.npy').is_file():
         model.fields = np.load(work/'FrozenFields.npy')
@@ -92,6 +112,7 @@ def TestVerifySeries(work):
     reference = run_path(str(work/'ResearchControlSource.py'))
     model = reference['TestFrozenASDReference'](work/'Fixture')
     folder = TestCaseFolder(work)
+    TestApplyInputPath(model, folder)
     prefix = json.loads((folder/'Expected.json').read_bytes())['fixed_prefix_count']
     if (work/'FrozenFields.npy').is_file():
         model.fields = np.load(work/'FrozenFields.npy')

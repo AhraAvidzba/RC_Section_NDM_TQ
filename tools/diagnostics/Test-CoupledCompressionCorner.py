@@ -1,6 +1,7 @@
 """ДЛЯ ТЕСТОВ: независимая проверка материального поворота двумя полушагами и настоящим ASDConcrete3D."""
 import argparse
 from datetime import datetime
+import hashlib
 import json
 from pathlib import Path
 from runpy import run_path
@@ -14,10 +15,11 @@ BASE = Path('D:/CodexScratch/RC_Section_NDM_TQ/NativeSpatialArc')
 
 
 def TestMain():
-    """Использует только собственный сохранённый кандидат; промежуточный материальный путь проверяет независимый решатель и OpenSees."""
+    """Проверяет сохранённый кандидат и оба полушага; явный исследовательский кандидат не импортируется в VBA."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--run', type=Path, required=True)
     parser.add_argument('--index', type=int, required=True)
+    parser.add_argument('--candidate', type=Path)
     args = parser.parse_args()
     folder = BASE/(datetime.now().strftime('%Y%m%d-%H%M%S-')+'CompressionCorner-'+uuid4().hex[:8])
     folder.mkdir()
@@ -32,12 +34,18 @@ def TestMain():
         code = args.run/'ControlSource.py'
     api = run_path(str(code))
     model = api['TestFrozenASDReference'](args.run/'Fixture')
+    reader['TestApplyInputPath'](model, source)
     if (args.run/'FrozenFields.npy').is_file():
         model.fields = np.load(args.run/'FrozenFields.npy')
         model.trace = np.load(args.run/'FrozenTrace.npy')
     model.TestReset(prefix)
     native = api['TestCreateNativeContext'](model, prefix, folder)
-    if (source/'VBAAccepted.npy').is_file():
+    if args.candidate:
+        candidate = np.load(args.candidate)
+        assert candidate.shape == (61,) and np.isfinite(candidate).all()
+        states = np.array([candidate])
+        records = [dict(target=reader['TestControl'](source)[2])]
+    elif (source/'VBAAccepted.npy').is_file():
         verification = json.loads((source/'IndependentSeriesVerification.json').read_bytes())
         states = np.load(source/'VBAAccepted.npy')
         records = [row for row in verification['records'] if row['accepted']]
@@ -65,6 +73,12 @@ def TestMain():
 
     proof = dict(source_run=str(args.run), prefix=prefix, index=args.index, point=point, station=side,
                  start=measure, target=target, passed=False, cold_vba_limit_certified=False)
+    if args.candidate:
+        _, errors, _, _ = native.EvaluateTest(coarse[:60], coarse[60], model.offset, model.direction, np.zeros(60), 0., 0.)
+        _, _, tolerance, cuse, suse, _ = model.TestEvaluate(coarse[:60], coarse[60])
+        control_error = 30000.*(model.TestRawCompression(coarse[:60])[side+1, point-1]-target)
+        assert max(errors) <= tolerance and max(cuse, suse) <= 1. and abs(control_error) <= .0001
+        proof.update(candidate_origin='independent research, not imported into VBA', candidate_sha256=hashlib.sha256(args.candidate.read_bytes()).hexdigest())
     half_target = measure+.5*(target-measure)
     middle, half = api['TestSolveRawControl'](model, anchor, factor, side+1, point-1, half_target, 25.,
                                             initial=.5*(np.r_[anchor, factor]+coarse))
