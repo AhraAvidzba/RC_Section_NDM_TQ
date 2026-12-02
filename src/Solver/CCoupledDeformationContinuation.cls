@@ -236,7 +236,7 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
     mProbeDetails = vbNullString
     Set mMeta = New CResultMeta
     If Not mReinforcement Is Nothing Then
-        If mReinforcement.HasConcreteLimits And mReinforcement.AcceptedMaterialUtilization > 1# Then
+        If mReinforcement.HasConcreteLimits And mSolver.GoverningMaterialUse(True) > 1# Then
             mBestLambda = -1#: mBestBeforeCurrent = -1#
             mMeta.SetSolverFailure sfcInvalidInput, rkCapacity, "Исходная история нарушает явно заданные ограничения материала.", False
             Exit Sub
@@ -290,7 +290,7 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
     Set mProgressGuard = New CCoupledProgressGuard
     mProgressGuard.Initialize mSolver, mLambdaTolerance
     Dim initialMaterialUse As Double
-    If Not mReinforcement Is Nothing Then initialMaterialUse = mReinforcement.AcceptedMaterialUtilization
+    If Not mReinforcement Is Nothing Then initialMaterialUse = mSolver.GoverningMaterialUse(True)
     Dim initialObservation As Boolean
     initialObservation = mProgressGuard.Observe(current.Lambda, initialMaterialUse, field, current.historyIndex, mFieldControlChanges)
 
@@ -306,6 +306,7 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
     Dim spatialRadiusSolved As Boolean
     Dim forceGuideRecovered As Boolean
     Dim zeroProbeIndex As Long
+    Dim initialHistoryIndex As Long: initialHistoryIndex = current.historyIndex
     If Not reinforcement Is Nothing Then reinforced = reinforcement.HasSteel
     For attempt = 1 To mProbeBudget
         hybridRecovery = False: envelopeRecovered = False: departureRecovered = False: spatialRadiusSolved = False
@@ -328,10 +329,13 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
             StopSearch "Остатка общего бюджета недостаточно для следующего материального шага с обязательной проверкой поворота."
             Exit Sub
         End If
-        If attempt > STEP_LIMIT And mLocalPeak = 0# And mUnverifiedDips = 0 And Not mUsesEnvelopeControl And _
-                mEnvelopeDepartures = 0 And mDepartureRecoveredPoints = 0 Then ' Принятый материальный переход завершает начальный участок; общий бюджет проб продолжает действовать.
-            StopSearch "Достигнут лимит начального участка деформационного продолжения до обнаружения спада нагрузки."
-            Exit Sub
+        If attempt > 1 And (attempt - 1) Mod STEP_LIMIT = 0 Then
+            If current.historyIndex = initialHistoryIndex And mLocalPeak = 0# And mUnverifiedDips = 0 And Not mUsesEnvelopeControl And _
+                    mEnvelopeDepartures = 0 And mDepartureRecoveredPoints = 0 Then
+                StopSearch "На начальном участке за " & CStr(STEP_LIMIT) & " попыток не принято новое равновесное состояние."
+                Exit Sub
+            End If
+            initialHistoryIndex = current.historyIndex
         End If
         If increment < minimum Then
             If mUsesPostPeakSpatialArc Then
@@ -566,7 +570,7 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
                     (Not mFollowingLocalPeak Or mSolver.HasPrincipalBoundaries) Then _
                 selectSteel = mSolver.SelectPlasticSteelControl(steelProjection, steelCoordinate, steelSpacing, steelName)
             Dim previousMaterialUse As Double
-            If Not mReinforcement Is Nothing Then previousMaterialUse = mReinforcement.AcceptedMaterialUtilization
+            If Not mReinforcement Is Nothing Then previousMaterialUse = mSolver.GoverningMaterialUse(True)
             AcceptPoint history, trial
             If mUsesPostPeakSpatialArc Then mPostPeakArcPoints = mPostPeakArcPoints + 1
             If spatialRadiusSolved Then mSpatialRadiusPoints = mSpatialRadiusPoints + 1
@@ -2221,10 +2225,9 @@ Private Function RefineMaterialCrossing(ByRef eventState As TMaterialCrossing, B
     ' Два решённых поля задают только прогноз; равновесие и материал проверяются от текущей принятой истории.
     low = eventState.Admissible: high = eventState.Exceeded
     If low.Lambda <= 0# Or high.coordinate <= low.coordinate Then Exit Function
-    eventState.AdmissibleRatio = mReinforcement.AcceptedMaterialUtilization
+    eventState.AdmissibleRatio = mSolver.GoverningMaterialUse(True)
     If eventState.AdmissibleRatio > 1# Or Not ReadMaterialTrialBound(high) Then Exit Function
-    eventState.ExceededRatio = mReinforcement.TrialMaterialUtilization
-    eventState.criticalPoint = mReinforcement.TrialMaterialPoint: eventState.criticalKind = mReinforcement.TrialMaterialKind
+    eventState.ExceededRatio = mSolver.GoverningMaterialUse(False, eventState.criticalPoint, eventState.criticalKind)
     If eventState.ExceededRatio <= 1# Or eventState.criticalPoint = 0 Then Exit Function
     If useFieldPrediction Then
         mSolver.CopyAccepted lowField: mSolver.copyTrial highField, probeResultants
@@ -2261,11 +2264,12 @@ Private Function RefineMaterialCrossing(ByRef eventState As TMaterialCrossing, B
             Exit Function
         End If
         If Not ReadMaterialTrialBound(point) Then Exit Function
-        ratio = mReinforcement.TrialMaterialUtilization
+        Dim candidatePoint As Long, candidateKind As ECoupledPhysicalLimitKind
+        ratio = mSolver.GoverningMaterialUse(False, candidatePoint, candidateKind)
         If ratio > 1# Then
             high = point: eventState.ExceededRatio = ratio
             If useFieldPrediction Then mSolver.copyTrial highField, probeResultants
-            eventState.criticalPoint = mReinforcement.TrialMaterialPoint: eventState.criticalKind = mReinforcement.TrialMaterialKind
+            eventState.criticalPoint = candidatePoint: eventState.criticalKind = candidateKind
         Else
             previousLow = low: previousRatio = eventState.AdmissibleRatio
             low = point: eventState.AdmissibleRatio = ratio
@@ -2278,8 +2282,7 @@ Private Function RefineMaterialCrossing(ByRef eventState As TMaterialCrossing, B
                 eventState.Admissible = low: eventState.Exceeded = low
                 eventState.AdmissibleRatio = ratio: eventState.ExceededRatio = 0#
                 eventState.NumericallyLocalized = True
-                eventState.criticalPoint = mReinforcement.AcceptedMaterialPoint
-                eventState.criticalKind = mReinforcement.AcceptedMaterialKind
+                eventState.criticalPoint = candidatePoint: eventState.criticalKind = candidateKind
                 mMaterialProximityReached = True
                 RefineMaterialCrossing = True
                 Exit Function ' Допустимый подшаг завершён; повторно решать запредельное плечо не требуется.
@@ -2293,8 +2296,7 @@ Private Function RefineMaterialCrossing(ByRef eventState As TMaterialCrossing, B
             End If
             If Not UpdateTrialCoordinate(high, low.coordinate) Then Exit Function
             If Not ReadMaterialTrialBound(high) Then Exit Function
-            eventState.ExceededRatio = mReinforcement.TrialMaterialUtilization
-            eventState.criticalPoint = mReinforcement.TrialMaterialPoint: eventState.criticalKind = mReinforcement.TrialMaterialKind
+            eventState.ExceededRatio = mSolver.GoverningMaterialUse(False, eventState.criticalPoint, eventState.criticalKind)
             If eventState.ExceededRatio <= 1# Then Exit Function
             If useFieldPrediction Then mSolver.copyTrial highField, probeResultants
         End If
@@ -2316,7 +2318,7 @@ End Function
 
 ' Определяет превышение по пробной точке до фиксации истории.
 Private Function BeyondMaterialLimit() As Boolean
-    If Not mReinforcement Is Nothing Then BeyondMaterialLimit = (mReinforcement.TrialMaterialUtilization > 1#)
+    If Not mReinforcement Is Nothing Then BeyondMaterialLimit = (mSolver.GoverningMaterialUse(False) > 1#)
 End Function
 
 ' Считывает выбранную физическую меру из поля.
@@ -2389,7 +2391,7 @@ End Function
 ' Принимает решённую границу ветви и проверяет штатные критерии материала и спада на этом шаге.
 Private Sub FinishZeroLoadPoint(ByVal history As Collection, ByRef previous As TBranchPoint, ByRef point As TBranchPoint)
     Dim previousUse As Double
-    If Not mReinforcement Is Nothing Then previousUse = mReinforcement.AcceptedMaterialUtilization
+    If Not mReinforcement Is Nothing Then previousUse = mSolver.GoverningMaterialUse(True)
     AcceptPoint history, point
     If TryCompleteNearMaterial(history, previous, point, previousUse) Then Exit Sub
     If TryCompleteFirstPeak(history, point) Then Exit Sub
@@ -2418,7 +2420,7 @@ Private Sub StopSearch(ByVal reason As String, Optional ByVal stopCause As Strin
         passedPeak = True
         verifiedPeak = (mVerifiedPeakAccuracy <= mSearchAccuracy.PeakTolerance(mVerifiedPeak.Lambda))
     End If
-    If Not mReinforcement Is Nothing Then nearMaterial = mSearchAccuracy.IsMaterialStrainLocalized(mReinforcement.AcceptedMaterialUtilization)
+    If Not mReinforcement Is Nothing Then nearMaterial = mSearchAccuracy.IsMaterialStrainLocalized(mSolver.GoverningMaterialUse(True))
     If mRefinesGoverningPeak Then materialAwaitingPeak = True
     Dim comment As String
     comment = mSearchAccuracy.UnfinishedComment(stopCause, passedPeak, CurrentBranchDescending(), verifiedPeak, _
@@ -2613,7 +2615,7 @@ Private Function FollowASDCompression(ByVal history As Collection, ByRef left As
     anchor = history(current.historyIndex): previous = anchor
     previousMeasure = measure: previousFactor = current.Lambda: step = initialStep
     mCompressionControlDetails = mCompressionControlDetails & "; начальный шаг " & CStr(initialStep) & "; верхний шаг " & CStr(COMPRESSION_STEP_LIMIT_FACTOR * nominal)
-    previousUse = mReinforcement.AcceptedMaterialUtilization
+    previousUse = mSolver.GoverningMaterialUse(True)
     mControlName = "текущая эквивалентная деформация сжатия ASD"
     Do While mProbeCount < mProbeBudget
         If mSolver.WallTimeExpired Then
@@ -3063,7 +3065,7 @@ End Property
 Private Function ExplorationStagnates(ByRef current As TBranchPoint) As Boolean
     Dim field() As Double, materialUse As Double
     mSolver.CopyAccepted field
-    If Not mReinforcement Is Nothing Then materialUse = mReinforcement.AcceptedMaterialUtilization
+    If Not mReinforcement Is Nothing Then materialUse = mSolver.GoverningMaterialUse(True)
     ExplorationStagnates = mProgressGuard.Observe(current.Lambda, materialUse, field, current.historyIndex, mFieldControlChanges)
     If ExplorationStagnates Then mProbeDetails = mProgressGuard.details
 End Function
@@ -3109,12 +3111,13 @@ Private Function TryCompleteNearMaterial(ByVal history As Collection, ByRef prev
         ByRef current As TBranchPoint, ByVal previousUtilization As Double, Optional ByVal spatialUtilization As Double = -1#, _
         Optional ByVal spatialPoint As Long = 0, Optional ByVal spatialKind As Long = 0) As Boolean
     If mReinforcement Is Nothing Or mSearchAccuracy Is Nothing Then Exit Function
-    Dim utilization As Double: utilization = mReinforcement.AcceptedMaterialUtilization
-    If spatialUtilization >= 0# Then utilization = spatialUtilization
+    Dim utilization As Double, criticalPoint As Long, criticalKind As ECoupledPhysicalLimitKind
+    If spatialUtilization >= 0# Then
+        utilization = spatialUtilization: criticalPoint = spatialPoint: criticalKind = spatialKind
+    Else
+        utilization = mSolver.GoverningMaterialUse(True, criticalPoint, criticalKind)
+    End If
     If Not mSearchAccuracy.IsMaterialStrainLocalized(utilization) Then Exit Function
-    Dim criticalPoint As Long, criticalKind As ECoupledPhysicalLimitKind
-    criticalPoint = mReinforcement.AcceptedMaterialPoint: criticalKind = mReinforcement.AcceptedMaterialKind
-    If spatialUtilization >= 0# Then criticalPoint = spatialPoint: criticalKind = spatialKind
     If criticalPoint = 0 Then Exit Function
     Dim estimate As Double, tolerance As Double
     If Not TryEstimateMaterialProximity(previous, current, previousUtilization, utilization, estimate) Then Exit Function
@@ -3384,7 +3387,7 @@ Private Sub TestRecordArcProbe(ByVal phase As Long, ByVal history As Collection,
     If rawSolved = 1 Then trialLambda = trial.Lambda: trialCoordinate = trial.coordinate
     If copyTrial Then
         mSolver.copyTrial field, actual
-        If Not mReinforcement Is Nothing Then materialUse = mReinforcement.TrialMaterialUtilization
+        If Not mReinforcement Is Nothing Then materialUse = mSolver.GoverningMaterialUse(False)
     End If
     Dim packet As Variant
     packet = Array(mTestArcProbeGroup, phase, mProbeCount, mSolver.acceptedRevision, history.count, _
@@ -3566,7 +3569,8 @@ Private Function SpatialPeakPass(ByVal common As Collection, ByVal commonTrace A
     Dim fraction As Double: trace.ReadPoint fields.count - 1, fraction, previous.Lambda
     Dim attempts As Long, stepSize As Double, retry As Double: retry = 1#
     Dim travelled As Double, distanceToPeak As Double, acceptedStep As Double
-    Dim found As Boolean, haveTwo As Boolean
+    Dim found As Boolean, haveTwo As Boolean, extensionUsed As Boolean
+    Dim guaranteedDrop As Double, predictedLoad As Double
     If fine Then mPeakVerificationDetails = mPeakVerificationDetails & " | fine resolution" Else mPeakVerificationDetails = mPeakVerificationDetails & " | coarse resolution"
     Do While Not mSolver.WallTimeExpired And mProbeCount + 1 < mProbeBudget
         stepSize = retry * GeomMin(nominal, 1.5 * mSolver.SpatialFieldDistance(older, current))
@@ -3590,8 +3594,15 @@ Private Function SpatialPeakPass(ByVal common As Collection, ByVal commonTrace A
                 End If
                 ' Две сетки шагов проверяют окрестность вершины. Для более далёкого спада продолжается обычная ветвь после проверки плеч.
                 If travelled + acceptedStep - distanceToPeak > 2# * GeomMax(nominal, distanceToPeak) Then
-                    mPeakVerificationDetails = mPeakVerificationDetails & " | Заданный спад лежит вне проверенного правого плеча."
-                    Exit Function
+                    guaranteedDrop = present.Lambda - present.uncertainty - following.Lambda - following.uncertainty
+                    predictedLoad = GeomMax(0#, following.Lambda - guaranteedDrop)
+                    If extensionUsed Or guaranteedDrop <= 0# Or _
+                            Not mSearchAccuracy.HasRequiredPeakDrop(peak.Lambda, peak.uncertainty, predictedLoad, following.uncertainty) Then
+                        mPeakVerificationDetails = mPeakVerificationDetails & " | Заданный спад лежит вне проверенного правого плеча."
+                        Exit Function
+                    End If
+                    extensionUsed = True
+                    mPeakVerificationDetails = mPeakVerificationDetails & " | Следующий шаг может подтвердить заданный спад."
                 End If
             End If
             If Not haveTwo And following.Lambda + following.uncertainty < present.Lambda - present.uncertainty Then Exit Function

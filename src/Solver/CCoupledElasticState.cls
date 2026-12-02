@@ -418,6 +418,16 @@ Friend Sub LoadEquations(ByVal force As Double, ByVal mx As Double, ByVal my As 
     external(mGradientBase + 3) = qx / mArea
 End Sub
 
+
+' Вычисляет тензор в точке сечения на продольной станции z/L.
+Friend Sub PointStrainAtStation(ByVal point As Long, ByRef field() As Double, ByVal position As Double, ByRef strain() As Double)
+    PointStrain point, field, strain
+    If position = 0# Then Exit Sub
+    Dim slope(1 To 6) As Double, i As Long
+    AxialGradientAtPoint point, field, slope
+    For i = 1 To 6: strain(i) = strain(i) + position * slope(i): Next i
+End Sub
+
 ' Проверяет, нужны ли касательные столбцы для продольного градиента напряжений.
 Friend Function HasAxialGradient(ByRef field() As Double) As Boolean
     Dim i As Long

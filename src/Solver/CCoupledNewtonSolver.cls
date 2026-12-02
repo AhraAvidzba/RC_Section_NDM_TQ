@@ -2297,8 +2297,7 @@ Friend Function TryEnvelopeStep(ByRef baseLoad() As Double, ByRef direction() As
         SetControlledLoad halfLambda, load
         If Not Evaluate(half, False) Then GoTo Unsuccessful
         If EquilibriumNorm(load, half) > EquilibriumTolerance(absoluteTolerance, relativeTolerance) Or Not GaugesVerified(tolerance) Then GoTo Unsuccessful
-        Dim response As CCoupledReinforcedResponse: Set response = mResponse
-        If response.TrialSteelUtilization > 1# Then GoTo Unsuccessful ' Меньший материальный шаг должен локализовать пересечение арматуры до принятия дальнего поля.
+        If Not AllTrialSteelWithinLimits() Then GoTo Unsuccessful ' Меньший материальный шаг должен локализовать пересечение арматуры до принятия дальнего поля.
         length = SpatialFieldDistance(mAccepted, full)
         If length <= 0# Then GoTo Unsuccessful
         doubled = mAccepted
@@ -2630,11 +2629,7 @@ End Function
 
 ' Вычисляет деформацию или её направленное приращение на станции z/L.
 Private Sub YieldStrain(ByVal point As Long, ByVal side As Long, ByRef field() As Double, ByRef strain() As Double)
-    mSection.PointStrain point, field, strain
-    If side = 0 Then Exit Sub
-    Dim slope(1 To COMPONENT_COUNT) As Double, i As Long
-    mSection.AxialGradientAtPoint point, field, slope
-    For i = 1 To COMPONENT_COUNT: strain(i) = strain(i) + side * SPATIAL_HALF_STEP * slope(i): Next i
+    mSection.PointStrainAtStation point, field, side * SPATIAL_HALF_STEP, strain
 End Sub
 
 ' Делит фактический отрезок до заданной материальной координаты, лежащей между концами.
@@ -3866,6 +3861,8 @@ Friend Function VerifyDirectSteelTrial(ByRef load() As Double, ByVal reinforceme
     If Not reinforcement.HasSteel Then VerifyDirectSteelTrial = True: Exit Function
 
     Dim original() As Double, correction() As Double, point As Long
+    Dim position As Double, limit As Double, halfStep As Double
+    If mUseSpatialHistory Then halfStep = SPATIAL_HALF_STEP
     original = mCandidate
     If Not ReadDirectScreen(original, correction) Then
         unresolved = reinforcement.PresentSteelCriteria
@@ -3873,7 +3870,7 @@ Friend Function VerifyDirectSteelTrial(ByRef load() As Double, ByVal reinforceme
         VerifyDirectSteelTrial = True
         Exit Function
     End If
-    If Not reinforcement.SteelBoundaryWithinCorrection(mSection, original, correction, point, unresolved) Then
+    If Not reinforcement.SteelBoundaryWithinCorrection(mSection, original, correction, point, unresolved, halfStep, position, limit) Then
         VerifyDirectSteelTrial = True
         Exit Function
     End If
@@ -3898,7 +3895,7 @@ Friend Function VerifyDirectSteelTrial(ByRef load() As Double, ByVal reinforceme
     Dim polished() As Double, refinedCorrection() As Double, refinedUncertainty As ECoupledSteelUncertainty
     polished = mCandidate
     If ReadDirectCorrection(polished, refinedCorrection) Then
-        If Not reinforcement.SteelBoundaryWithinCorrection(mSection, polished, refinedCorrection, point, refinedUncertainty) Then
+        If Not reinforcement.SteelBoundaryWithinCorrection(mSection, polished, refinedCorrection, point, refinedUncertainty, halfStep, position, limit) Then
             unresolved = csuNone
             details = "Сторона предела стали подтверждена уточнённым силовым равновесием."
             VerifyDirectSteelTrial = True
@@ -3916,7 +3913,7 @@ Friend Function VerifyDirectSteelTrial(ByRef load() As Double, ByVal reinforceme
     ' Напряжения для публикации всегда остаются на подтверждённом силовом поле.
     Dim boundary() As Double: boundary = polished
     If point > 0 Then
-        If reinforcement.ProjectSteelBoundary(mSection, point, boundary) Then
+        If reinforcement.ProjectSteelBoundary(mSection, point, boundary, position, limit) Then
             If WithinDirectCorrection(original, correction, boundary) Then
                 If CheckDirectBoundaryField(boundary, load, strictAbsolute, strictRelative) Then _
                     details = "Невязка поля на границе стали, МПа: " & CStr(mLastNorm) & "."
@@ -4318,8 +4315,7 @@ Private Function VerifyPrincipalDesignLoad(ByRef station As TYieldStation, ByRef
         If ReadTransitionValue(station, strain, value, unused, False) Then
             verified = (value >= GeomMin(firstValue, lastValue) - YIELD_ROOT_TOLERANCE And _
                 value <= GeomMax(firstValue, lastValue) + YIELD_ROOT_TOLERANCE And SpatialFieldDistance(first, field) <= radius)
-            Dim response As CCoupledReinforcedResponse: Set response = mResponse
-            If response.TrialSteelUtilization > 1# Then verified = False
+            If Not AllTrialSteelWithinLimits() Then verified = False
             If verified Then mPrincipalDesignField = field: mPrincipalDesignResultants = actual
         End If
     End If
@@ -4436,11 +4432,18 @@ Private Function FollowPrincipalCoordinate(ByRef station As TYieldStation, ByRef
     Loop
 End Function
 
+
+' Проверяет знаковые деформации стали во всех пробных материальных буферах.
+Private Function AllTrialSteelWithinLimits() As Boolean
+    Dim steel As Double
+    Call GoverningMaterialUse(False, steel:=steel)
+    AllTrialSteelWithinLimits = (steel <= 1#)
+End Function
+
 ' Проверяет арматуру в общей непринятой точке до перехода на другую сторону; пробные буферы следующего поля заполняются заново.
 Private Function PrincipalSteelWithinLimits(ByRef field() As Double) As Boolean
     If Not Evaluate(field, False) Then Exit Function
-    Dim response As CCoupledReinforcedResponse: Set response = mResponse
-    PrincipalSteelWithinLimits = (response.TrialSteelUtilization <= 1#)
+    PrincipalSteelWithinLimits = AllTrialSteelWithinLimits()
 End Function
 
 ' Заполняет все пробные материальные буферы подтверждённого поля и возвращает обычный контракт кандидата.
@@ -5056,19 +5059,69 @@ End Sub
 ' Возвращает точку и вид определяющего ограничения и отдельно наибольшее использование стали.
 Friend Sub ReadSpatialMaterialUtilization(ByRef material As Double, ByRef steel As Double, ByRef criticalPoint As Long, ByRef criticalKind As Long)
     RequireCandidate
-    Dim station As Long, response As CCoupledReinforcedResponse
-    material = 0#: steel = 0#: criticalPoint = 0: criticalKind = 0
-    For station = -1 To 1
-        Select Case station
-            Case -1: Set response = mMinusResponse
-            Case 0: Set response = mResponse
-            Case 1: Set response = mPlusResponse
-        End Select
-        If response.TrialMaterialUtilization > material Then
-            material = response.TrialMaterialUtilization: criticalPoint = response.TrialMaterialPoint: criticalKind = CLng(response.TrialMaterialKind)
+    Dim kind As ECoupledPhysicalLimitKind
+    material = GoverningMaterialUse(False, criticalPoint, kind, steel)
+    criticalKind = CLng(kind)
+End Sub
+
+' Возвращает максимальное использование физического ограничения по всем станциям, участвующим в равновесии.
+' Принятая история и пробная история читаются независимо. Для одномерной истории учитывается центральная станция.
+Friend Function GoverningMaterialUse(ByVal accepted As Boolean, Optional ByRef criticalPoint As Long, _
+        Optional ByRef criticalKind As ECoupledPhysicalLimitKind, Optional ByRef steel As Double, _
+        Optional ByRef criticalStation As Long) As Double
+    Dim extent As Long, station As Long, response As CCoupledReinforcedResponse, ratio As Double
+    If mUseSpatialHistory Then extent = 1
+    criticalPoint = 0: criticalKind = 0: steel = 0#: criticalStation = 0
+    For station = -extent To extent
+        Set response = YieldResponse(station)
+        If accepted Then
+            ratio = response.AcceptedMaterialUtilization
+            steel = GeomMax(steel, response.AcceptedSteelUtilization)
+        Else
+            ratio = response.TrialMaterialUtilization
+            steel = GeomMax(steel, response.TrialSteelUtilization)
         End If
-        steel = GeomMax(steel, response.TrialSteelUtilization)
+        If ratio > GoverningMaterialUse Then
+            GoverningMaterialUse = ratio: criticalStation = station
+            If accepted Then
+                criticalPoint = response.AcceptedMaterialPoint: criticalKind = response.AcceptedMaterialKind
+            Else
+                criticalPoint = response.TrialMaterialPoint: criticalKind = response.TrialMaterialKind
+            End If
+        End If
     Next station
+End Function
+
+' Максимум выбранной группы стали. При указании конкретного стержня сравниваются его три значения.
+Friend Function AcceptedSteelControl(ByVal transverse As Boolean, ByRef point As Long, ByRef side As Long, _
+        Optional ByVal requiredPoint As Long = 0) As Double
+    Dim extent As Long, station As Long, candidate As Long, utilization As Double, strain As Double, limit As Double
+    Dim response As CCoupledReinforcedResponse
+    If mUseSpatialHistory Then extent = 1
+    point = 0: side = 0
+    For station = -extent To extent
+        Set response = YieldResponse(station)
+        If requiredPoint <> 0 Then
+            candidate = requiredPoint
+            response.ReadSteelStrain mSection, candidate, mAccepted, strain, limit, station * SPATIAL_HALF_STEP
+            utilization = strain / limit
+        ElseIf transverse Then
+            candidate = response.AcceptedTransverseCriticalPoint: utilization = response.AcceptedTransverseSteelUtilization
+        Else
+            candidate = response.AcceptedLongitudinalPoint: utilization = response.AcceptedLongitudinalUtilization
+        End If
+        If candidate <> 0 And (point = 0 Or utilization > AcceptedSteelControl Or (utilization = AcceptedSteelControl And station = 0)) Then
+            point = candidate: side = station: AcceptedSteelControl = utilization
+        End If
+    Next station
+End Function
+
+' Считывает деформацию, знаковый предел и фактическое напряжение из истории одной станции.
+Friend Sub ReadAcceptedSteelAt(ByVal point As Long, ByVal side As Long, ByRef strain As Double, _
+        ByRef limit As Double, ByRef stress As Double)
+    Dim response As CCoupledReinforcedResponse: Set response = YieldResponse(side)
+    response.ReadSteelStrain mSection, point, mAccepted, strain, limit, side * SPATIAL_HALF_STEP
+    stress = response.AcceptedSteelStress(point)
 End Sub
 
 

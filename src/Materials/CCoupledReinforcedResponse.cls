@@ -402,56 +402,65 @@ End Sub
 ' Ищет знаковый предел внутри линейной оценки поправки поля. Оценка
 ' применяется только для запуска уточнения на той же материальной истории.
 Friend Function SteelBoundaryWithinCorrection(ByVal operators As CCoupledElasticState, ByRef field() As Double, _
-        ByRef correction() As Double, ByRef governingPoint As Long, ByRef unresolved As ECoupledSteelUncertainty) As Boolean
+        ByRef correction() As Double, ByRef governingPoint As Long, ByRef unresolved As ECoupledSteelUncertainty, _
+        Optional ByVal halfStep As Double = 0#, Optional ByRef governingPosition As Double, Optional ByRef governingLimit As Double) As Boolean
     Const ROUNDING_STEP As Double = 2.22044604925031E-16
     Dim point As Long, degree As Long, strain As Double, limit As Double, otherLimit As Double, margin As Double
-    Dim projection() As Double, movement As Double, arithmeticScale As Double
+    Dim side As Long, extent As Long, position As Double, projection() As Double, movement As Double, arithmeticScale As Double
     Dim family As Long, best(0 To 1) As Double, candidates(0 To 1) As Long, exceeded(0 To 1) As Boolean
-    governingPoint = 0
+    Dim positions(0 To 1) As Double, limits(0 To 1) As Double
+    If halfStep <> 0# Then
+        If operators.HasAxialGradient(field) Or operators.HasAxialGradient(correction) Then extent = 1
+    End If
+    governingPoint = 0: governingPosition = 0#: governingLimit = 0#
     For point = mFirstSteel To mLastSteel
         family = 0
         If point >= mFirstTransverse Then family = 1
-        ReadSteelStrain operators, point, field, strain, limit
-        operators.CopySteelStrainProjection point, projection
-        movement = 0#: arithmeticScale = Abs(limit)
-        For degree = 1 To UBound(projection)
-            movement = movement + Abs(projection(degree) * correction(degree))
-            arithmeticScale = arithmeticScale + Abs(projection(degree) * field(degree))
-        Next degree
-        otherLimit = mSteel(point).SignedStrainLimit(-limit)
-        margin = Abs(strain - limit)
-        If Abs(strain - otherLimit) < margin Then
-            limit = otherLimit: margin = Abs(strain - limit)
-            arithmeticScale = arithmeticScale + Abs(limit)
-        End If
-        ' Две геометрические компоненты на координату и шесть проекций оси.
-        If margin <= movement + (4# * UBound(projection) + 12#) * ROUNDING_STEP * arithmeticScale Then
-            margin = margin / Abs(limit)
-            If candidates(family) = 0 Or margin < best(family) Then
-                candidates(family) = point: best(family) = margin
+        For side = -extent To extent
+            position = side * halfStep
+            ReadSteelStrain operators, point, field, strain, limit, position
+            operators.CopySteelStrainProjection point, projection, position
+            movement = 0#: arithmeticScale = Abs(limit)
+            For degree = 1 To UBound(projection)
+                movement = movement + Abs(projection(degree) * correction(degree))
+                arithmeticScale = arithmeticScale + Abs(projection(degree) * field(degree))
+            Next degree
+            otherLimit = mSteel(point).SignedStrainLimit(-limit)
+            margin = Abs(strain - limit)
+            If Abs(strain - otherLimit) < margin Then
+                limit = otherLimit: margin = Abs(strain - limit)
+                arithmeticScale = arithmeticScale + Abs(limit)
             End If
-        ElseIf mSteel(point).StrainUtilization(strain) > 1# Then
-            exceeded(family) = True ' Дополнительная точка не меняет уже подтверждённый статус этой группы.
-        End If
+            If margin <= movement + (4# * UBound(projection) + 12#) * ROUNDING_STEP * arithmeticScale Then
+                margin = margin / Abs(limit)
+                If candidates(family) = 0 Or margin < best(family) Then
+                    candidates(family) = point: best(family) = margin
+                    positions(family) = position: limits(family) = limit
+                End If
+            ElseIf mSteel(point).StrainUtilization(strain) > 1# Then
+                exceeded(family) = True ' Достоверное превышение на любой станции определяет статус группы.
+            End If
+        Next side
     Next point
     unresolved = csuNone
-    If Not exceeded(0) And candidates(0) <> 0 Then
-        unresolved = csuLongitudinal: governingPoint = candidates(0)
-    End If
-    If Not exceeded(1) And candidates(1) <> 0 Then
-        unresolved = unresolved Or csuTransverse
-        If governingPoint = 0 Then governingPoint = candidates(1)
-    End If
+    For family = 0 To 1
+        If Not exceeded(family) And candidates(family) <> 0 Then
+            If family = 0 Then unresolved = csuLongitudinal Else unresolved = unresolved Or csuTransverse
+            If governingPoint = 0 Then
+                governingPoint = candidates(family): governingPosition = positions(family): governingLimit = limits(family)
+            End If
+        End If
+    Next family
     SteelBoundaryWithinCorrection = (governingPoint <> 0)
 End Function
 
-' Меняет одну координату поля по наиболее чувствительному коэффициенту
-' проекции. Полученное поле требует отдельной проверки равновесия и стали.
+' Проецирует поле на выбранный знаковый предел той же материальной станции.
 Friend Function ProjectSteelBoundary(ByVal operators As CCoupledElasticState, ByVal point As Long, _
-        ByRef field() As Double) As Boolean
+        ByRef field() As Double, Optional ByVal position As Double = 0#, Optional ByVal targetLimit As Double = 0#) As Boolean
     Dim strain As Double, limit As Double, projection() As Double
-    ReadSteelStrain operators, point, field, strain, limit
-    operators.CopySteelStrainProjection point, projection
+    ReadSteelStrain operators, point, field, strain, limit, position
+    If targetLimit = 0# Then targetLimit = limit
+    operators.CopySteelStrainProjection point, projection, position
     Dim i As Long, chosen As Long, maximum As Double
     For i = 1 To UBound(projection)
         If Abs(projection(i)) > maximum Then
@@ -459,17 +468,16 @@ Friend Function ProjectSteelBoundary(ByVal operators As CCoupledElasticState, By
         End If
     Next i
     If chosen = 0 Then Exit Function
-    field(chosen) = field(chosen) + (limit - strain) / projection(chosen)
-    ReadSteelStrain operators, point, field, strain, limit
-    ProjectSteelBoundary = (strain = limit)
+    field(chosen) = field(chosen) + (targetLimit - strain) / projection(chosen)
+    ReadSteelStrain operators, point, field, strain, limit, position
+    ProjectSteelBoundary = (strain = targetLimit)
 End Function
 
-' Считывает деформацию и предел её знака тем же порядком вычислений,
-' который используется для материальной точки стали.
-Private Sub ReadSteelStrain(ByVal operators As CCoupledElasticState, ByVal point As Long, _
-        ByRef field() As Double, ByRef strain As Double, ByRef limit As Double)
+' Проекция текущего поля на ось реального стержня в координате z/L.
+Friend Sub ReadSteelStrain(ByVal operators As CCoupledElasticState, ByVal point As Long, _
+        ByRef field() As Double, ByRef strain As Double, ByRef limit As Double, Optional ByVal position As Double = 0#)
     Dim tensor(1 To COMPONENT_COUNT) As Double, i As Long
-    operators.PointStrain point, field, tensor
+    operators.PointStrainAtStation point, field, position, tensor
     strain = 0#
     For i = 1 To COMPONENT_COUNT
         strain = strain + mDirection(i, point) * tensor(i)

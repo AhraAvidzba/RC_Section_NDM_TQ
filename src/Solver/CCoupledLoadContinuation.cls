@@ -530,8 +530,7 @@ End Function
 Private Function SolveAndAccept(ByVal parameter As Double, ByVal offsetStage As Boolean) As Boolean
     If Not TryEquilibrium(parameter, offsetStage) Then Exit Function
     If Not mReinforcement Is Nothing Then
-        If mReinforcement.TrialMaterialUtilization > 1# Then
-            mSolver.DiscardStep
+        If mSolver.GoverningMaterialUse(False) > 1# Then
             RefineMaterialLimit parameter, offsetStage
             Exit Function
         End If
@@ -599,9 +598,9 @@ Private Sub RefineMaterialLimit(ByVal high As Double, ByVal offsetStage As Boole
     keepFields = (Not offsetStage And Not mAcceptedFields Is Nothing)
     low = mLambda
     If offsetStage Then low = mOffsetFraction
-    lowRatio = mReinforcement.AcceptedMaterialUtilization
-    highRatio = mReinforcement.TrialMaterialUtilization
-    limitPoint = mReinforcement.TrialMaterialPoint: limitKind = mReinforcement.TrialMaterialKind
+    lowRatio = mSolver.GoverningMaterialUse(True)
+    highRatio = mSolver.GoverningMaterialUse(False, limitPoint, limitKind)
+    mSolver.DiscardStep
     If mSearchAccuracy Is Nothing Then
         tolerance = mLimitTolerance
         If Not offsetStage And high >= 0.95 And low <= 1.05 Then tolerance = LowerOf(tolerance, 0.0001)
@@ -621,10 +620,11 @@ Private Sub RefineMaterialLimit(ByVal high As Double, ByVal offsetStage As Boole
             Exit Sub
         End If
         If Not TryEquilibrium(candidate, offsetStage) Then Exit Sub
-        ratio = mReinforcement.TrialMaterialUtilization
+        Dim candidatePoint As Long, candidateKind As ECoupledPhysicalLimitKind
+        ratio = mSolver.GoverningMaterialUse(False, candidatePoint, candidateKind)
         If ratio > 1# Then
             high = candidate: highRatio = ratio
-            limitPoint = mReinforcement.TrialMaterialPoint: limitKind = mReinforcement.TrialMaterialKind
+            limitPoint = candidatePoint: limitKind = candidateKind
         Else
             low = candidate: lowRatio = ratio
             If keepFields Then mSolver.copyTrial finalField, finalResultants

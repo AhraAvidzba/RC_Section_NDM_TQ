@@ -148,10 +148,11 @@ Private Function SolveTargetFixed(ByVal loads As CSectionLoadState, ByVal loadPa
         Set meta = continuation.ResultMeta
         Dim uncertain As ECoupledSteelUncertainty: uncertain = continuation.DirectSteelUncertainty
         Dim longitudinalMeta As CResultMeta, hoopMeta As CResultMeta
-        Set longitudinalMeta = DirectSteelCriterion(response.AcceptedLongitudinalUtilization, _
-            response.AcceptedLongitudinalPoint, (uncertain And csuLongitudinal) <> 0, rcPhysicalLimitExceeded)
-        Set hoopMeta = DirectSteelCriterion(response.AcceptedTransverseSteelUtilization, _
-            response.AcceptedTransverseCriticalPoint, (uncertain And csuTransverse) <> 0, rcTransverseStrainExceeded)
+        Dim point As Long, side As Long, utilization As Double
+        utilization = solver.AcceptedSteelControl(False, point, side)
+        Set longitudinalMeta = DirectSteelCriterion(utilization, point, (uncertain And csuLongitudinal) <> 0, rcPhysicalLimitExceeded, side)
+        utilization = solver.AcceptedSteelControl(True, point, side)
+        Set hoopMeta = DirectSteelCriterion(utilization, point, (uncertain And csuTransverse) <> 0, rcTransverseStrainExceeded, side)
         If hoopMeta.InternalStatus = rsCheckFailed Then
             meta.SetResult rsCheckFailed, hoopMeta.ResultCode, rkDirectState, hoopMeta.resultComment, meta.diagnosticDetails
         ElseIf longitudinalMeta.InternalStatus = rsCheckFailed Then
@@ -166,7 +167,7 @@ Private Function SolveTargetFixed(ByVal loads As CSectionLoadState, ByVal loadPa
         If captureFields Then
             Dim target() As Double, warning As String
             path.TargetSix 1#, target
-            Set acceptedState = CaptureAcceptedState(sstStrengthState, spec, continuation.AcceptedFields, _
+            Set acceptedState = CaptureAcceptedState(solver, sstStrengthState, spec, continuation.AcceptedFields, _
                 concrete, response, models, target, resultants, fc, ft, meta, warning, transverseMeta:=hoopMeta)
             If Len(warning) > 0 Then AppendStateWarning meta, warning
         End If
@@ -417,7 +418,7 @@ Private Sub SaveCapacityFields(ByVal capacity As CCapacityResult, ByVal solver A
             stateComment = "Подтверждено равновесие на пределе арматуры."
         End If
         stateMeta.SetResult rsSuccess, rcNone, rkCapacity, stateComment, capacityMeta.diagnosticDetails
-        Set state = CaptureAcceptedState(sstCapacityState, spec, history, concrete, reinforcement, models, _
+        Set state = CaptureAcceptedState(solver, sstCapacityState, spec, history, concrete, reinforcement, models, _
             target, actual, fc, ft, stateMeta, warning, governingTransversePoint)
     End If
     capacity.AttachCoupledState state, warning
@@ -546,8 +547,8 @@ Private Sub InitializeConcrete(ByVal concrete As CCoupledConcreteResponse, ByVal
     End If
 End Sub
 
-' Подключает центральную и две боковые истории. Боковые точки участвуют
-' в градиенте напряжений, пределы и выходные данные определяются по центру.
+' Подключает три материальные истории для градиента напряжений и контроля предельных деформаций.
+' Распределение напряжений и деформаций по самому сечению выводится в его центральной плоскости.
 Private Function CreateNewtonSolver(ByVal response As CCoupledReinforcedResponse, ByVal fc As Double, ByVal ft As Double, _
         ByVal models As Object) As CCoupledNewtonSolver
     Dim plusConcrete As New CCoupledConcreteResponse, minusConcrete As New CCoupledConcreteResponse
@@ -580,7 +581,7 @@ End Function
 
 ' Сохраняет осевое и пространственное поля принятой траектории. Отказ
 ' отдельной точки вывода сохраняет подтверждённое интегральное равновесие.
-Private Function CaptureAcceptedState(ByVal stateType As ESectionStateType, ByVal spec As CMaterialModelSpec, _
+Private Function CaptureAcceptedState(ByVal solver As CCoupledNewtonSolver, ByVal stateType As ESectionStateType, ByVal spec As CMaterialModelSpec, _
         ByVal history As Collection, ByVal concrete As CCoupledConcreteResponse, ByVal reinforcement As CCoupledReinforcedResponse, _
         ByVal models As Object, ByRef target() As Double, ByRef resultants() As Double, ByVal fc As Double, ByVal ft As Double, _
         ByVal meta As CResultMeta, ByRef warning As String, Optional ByVal governingTransversePoint As Long = 0, _
@@ -596,33 +597,28 @@ Private Function CaptureAcceptedState(ByVal stateType As ESectionStateType, ByVa
     Dim residualArea As Double, residualLength As Double
     mOperators.CopyResultantResidualScales residualArea, residualLength
     state.InitializeFromCoupled stateType, mSection, spec, target, resultants, eps0, kx, ky, Twist, fields, fieldMeta, _
-        (reinforcement.AcceptedMaterialUtilization <= 1# And meta.ResultCode <> rcCoupledSteelLimitUnresolved), residualArea, residualLength
+        (solver.GoverningMaterialUse(True) <= 1# And meta.ResultCode <> rcCoupledSteelLimitUnresolved), residualArea, residualLength
     state.SetCoupledMaterialCurves CalibrationCurves(spec, concrete, models)
-    SetTransverseControl state, reinforcement, models, field, governingTransversePoint, transverseMeta
+    SetTransverseControl state, solver, governingTransversePoint, transverseMeta
     Set CaptureAcceptedState = state
 End Function
 
 ' Считывает напряжение и вычисляет проекцию деформации для одной точки
 ' принятого поля. При пределе использует точку, определившую арматурный критерий.
-Private Sub SetTransverseControl(ByVal state As CSectionStateResult, ByVal reinforcement As CCoupledReinforcedResponse, _
-        ByVal models As Object, ByRef field() As Double, ByVal point As Long, ByVal criterion As CResultMeta)
-    If point = 0 Then point = reinforcement.AcceptedTransverseCriticalPoint
+Private Sub SetTransverseControl(ByVal state As CSectionStateResult, ByVal solver As CCoupledNewtonSolver, _
+        ByVal requiredPoint As Long, ByVal criterion As CResultMeta)
+    Dim point As Long, side As Long, utilization As Double
+    utilization = solver.AcceptedSteelControl(True, point, side, requiredPoint)
     If point = 0 Then Exit Sub
-    Dim tensor(1 To 6) As Double, direction(1 To 6) As Double, strain As Double, strainLimit As Double, i As Long
-    mOperators.PointStrain point, field, tensor
-    mOperators.steelProjection point, direction
-    For i = 1 To 6
-        strain = strain + tensor(i) * direction(i) ' Тензорная проекция на ось стержня.
-    Next i
-    Dim steel As CCoupledSteelModel: Set steel = models.item(mOperators.SteelClassAt(point))
-    strainLimit = steel.SignedStrainLimit(strain)
-    state.SetCoupledTransverseControl SteelControlDescription(point), _
-        steel.StrainUtilization(strain), reinforcement.AcceptedSteelStress(point), strain, strainLimit, criterion
+    Dim strain As Double, limit As Double, stress As Double
+    solver.ReadAcceptedSteelAt point, side, strain, limit, stress
+    state.SetCoupledTransverseControl SteelControlDescription(point) & ", станция " & CStr(side), _
+        utilization, stress, strain, limit, criterion
 End Sub
 
 ' Определяет результат одной группы стали независимо от результата другой группы.
 Private Function DirectSteelCriterion(ByVal utilization As Double, ByVal point As Long, ByVal unresolved As Boolean, _
-        ByVal failureCode As EResultCode) As CResultMeta
+        ByVal failureCode As EResultCode, ByVal side As Long) As CResultMeta
     Dim meta As New CResultMeta
     If point = 0 Then
         meta.SetNotApplicable rkDirectState
@@ -631,7 +627,7 @@ Private Function DirectSteelCriterion(ByVal utilization As Double, ByVal point A
             "Сторона предела деформации этой группы стали численно не различима."
     ElseIf utilization > 1# Then
         meta.SetResult rsCheckFailed, failureCode, rkDirectState, _
-            SteelLimitComment(point) & ". Использование по деформации " & format$(utilization, "0.000") & "."
+            SteelLimitComment(point) & ", станция " & CStr(side) & ". Использование по деформации " & format$(utilization, "0.000") & "."
     Else
         meta.SetResult rsSuccess, rcNone, rkDirectState
     End If
