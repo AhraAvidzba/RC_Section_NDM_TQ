@@ -84,6 +84,30 @@ Friend Function TryReadPrincipalBoundary(ByRef strain() As Double, ByRef oldStra
     TryReadPrincipalBoundary = mTangent.TryReadPrincipalBoundary(strain, oldStrain, oldEffective, principalIndex, value, gradient, needGradient)
 End Function
 
+' Читает текущую меру сжатия однократного ASD до необратимого максимума; история и диаграммы не изменяются.
+' При кратных главных значениях градиент читается разностями той же координаты, без повторного обновления материала.
+Friend Function TryReadCompressionDrive(ByRef strain() As Double, ByRef oldStrain() As Double, _
+        ByRef oldEffective() As Double, ByVal oldC As Double, ByRef value As Double, _
+        ByRef gradient() As Double, Optional ByVal needGradient As Boolean = True) As Boolean
+    If mTangent Is Nothing Or Not mNativeSingleUpdate Then Exit Function
+    If mTangent.TryReadCompressionDrive(strain, oldStrain, oldEffective, oldC, value, gradient, needGradient) Then
+        TryReadCompressionDrive = True: Exit Function
+    End If
+    If Not needGradient Then Exit Function
+    Dim perturbed(1 To 6) As Double, component As Long, i As Long, plus As Double, minus As Double, step As Double
+    For i = 1 To 6: perturbed(i) = strain(i): Next i
+    For component = 1 To 6
+        step = 0.000001 * GeomMax(0.001, Abs(strain(component)))
+        perturbed(component) = strain(component) + step
+        If Not mTangent.TryReadCompressionDrive(perturbed, oldStrain, oldEffective, oldC, plus, gradient, False) Then Exit Function
+        perturbed(component) = strain(component) - step
+        If Not mTangent.TryReadCompressionDrive(perturbed, oldStrain, oldEffective, oldC, minus, gradient, False) Then Exit Function
+        gradient(component) = (plus - minus) / (2# * step)
+        perturbed(component) = strain(component)
+    Next component
+    TryReadCompressionDrive = True
+End Function
+
 ' Выполняет выбранное при подготовке обновление от принятого состояния без его изменения.
 ' Отказ означает численную неудачу материала, а не физическое разрушение.
 Friend Function TryStep(ByRef strain() As Double, ByRef oldStrain() As Double, ByRef oldEffective() As Double, _

@@ -103,6 +103,7 @@ Private mDirectProofMatrix As Boolean ' Матрица собрана непос
 Private mCandidateReady As Boolean
 Private mYieldRecoveryTried As Boolean, mSameControlRecoveryTried As Boolean
 Private mRecoveredControlReady As Boolean
+Private mScalarControl As ICoupledScalarConstraint ' Действующая нелинейная строка управления только в неизменном гибридном контексте.
 Private mSameControlInitialFailure As String
 Private mRecoveredProjection() As Double
 Private mRecoveredControlUncertainty As Double
@@ -203,6 +204,7 @@ End Sub
 
 ' Начинает независимую траекторию. Принятое поле и история других LC здесь не используются.
 Friend Sub ResetHistory()
+    Set mScalarControl = Nothing
     mFixedForceEquations = False: mHybridActive = False
     mResponse.ClearHistory
     Set mCommittedFields = New Collection
@@ -1201,6 +1203,7 @@ End Sub
 
 ' Очищает только пробные данные и затраты одного решения, сохраняя принятую материальную историю.
 Private Sub ResetSolveState()
+    Set mScalarControl = Nothing
     mFixedForceEquations = False
     mDirectProofMatrix = False: mMeta.Clear: mCandidateReady = False
     mYieldRecoveryTried = False: mSameControlRecoveryTried = False: mWrongControlDirection = False
@@ -1914,6 +1917,12 @@ Private Function ReadEquationSystem(ByRef coordinates() As Double, ByVal withJac
         If i >= mGaugeStart Then residual(i) = residual(i) * mReferenceModulus
     Next i
     If Not mFixedForceEquations Then residual(size) = ControlResidual(field)
+    Dim scalarValue As Double, scalarGradient() As Double
+    If Not mScalarControl Is Nothing Then
+        If WallTimeExpired Then Exit Function
+        If Not mScalarControl.TryEvaluate(coordinates, withJacobian, scalarValue, scalarGradient) Then Exit Function
+        residual(size) = scalarValue
+    End If
     If withJacobian Then
         If mFixedForceEquations Then
             jacobian = mMatrix
@@ -1926,6 +1935,9 @@ Private Function ReadEquationSystem(ByRef coordinates() As Double, ByVal withJac
                 If i >= mGaugeStart And i <= mDegreeCount Then jacobian(j, i) = jacobian(j, i) * mReferenceModulus
             Next i
         Next j
+        If Not mScalarControl Is Nothing Then
+            For j = 1 To size: jacobian(j, size) = scalarGradient(j): Next j
+        End If
     End If
     ReadEquationSystem = True
 End Function
@@ -2311,6 +2323,43 @@ Failed:
     mHybridActive = False: mCandidateReady = False: mEnvelopeHalfConfirmed = False
     If number <> 6 And number <> 11 Then Err.Raise number, source, reason
     Resume Unsuccessful
+End Function
+
+' Выбирает одну из трёх материальных станций без изменения её истории.
+Private Function ReinforcedResponseAtStation(ByVal side As Long) As CCoupledReinforcedResponse
+    Dim selected As ICoupledPointResponse
+    Select Case side
+        Case -1: Set selected = mMinusResponse
+        Case 0: Set selected = mResponse
+        Case 1: Set selected = mPlusResponse
+        Case Else: Err.Raise 5, "CCoupledNewtonSolver", "Станция материальной координаты должна быть центральной, левой или правой."
+    End Select
+    If TypeOf selected Is CCoupledReinforcedResponse Then Set ReinforcedResponseAtStation = selected
+End Function
+
+' Читает необратимую координату принятого ASD-состояния для собственного секущего прогноза.
+Friend Function TryReadAcceptedASDCompression(ByVal point As Long, ByVal side As Long, ByRef value As Double) As Boolean
+    Dim response As CCoupledReinforcedResponse: Set response = ReinforcedResponseAtStation(side)
+    If response Is Nothing Then Exit Function
+    TryReadAcceptedASDCompression = response.TryReadAcceptedASDCompression(point, value)
+End Function
+
+' Читает текущую координату сжатия и производную по шести локальным инженерным деформациям от принятой истории.
+Friend Function TryReadASDCompressionDriveAtStation(ByVal point As Long, ByVal side As Long, ByRef strain() As Double, _
+        ByRef value As Double, ByRef gradient() As Double, Optional ByVal needGradient As Boolean = True) As Boolean
+    Dim response As CCoupledReinforcedResponse: Set response = ReinforcedResponseAtStation(side)
+    If response Is Nothing Then Exit Function
+    TryReadASDCompressionDriveAtStation = response.TryReadASDCompressionDrive(point, strain, value, gradient, needGradient)
+End Function
+
+' Готовит текущую полную меру сжатия ASD в действующем контексте; цель задаётся деформацией, строка масштабируется модулем бетона.
+Private Function CreateASDCompressionConstraint(ByVal point As Long, ByVal side As Long, ByVal target As Double) As ICoupledScalarConstraint
+    Dim response As CCoupledReinforcedResponse: Set response = ReinforcedResponseAtStation(side)
+    If response Is Nothing Then Exit Function
+    Dim constraint As New CCoupledMaterialConstraint
+    constraint.InitializeCompressionDrive Me, mSection, response, point, side * SPATIAL_HALF_STEP, _
+        mHybridSeed, mHybridScales, target, mReferenceModulus
+    Set CreateASDCompressionConstraint = constraint
 End Function
 
 ' Готовит координату явно выбранной материальной границы; автоматический выбор события выполняется вызывающим алгоритмом.
@@ -2802,6 +2851,89 @@ Private Sub PublishCandidate(ByVal Lambda As Double)
     mMeta.SetResult rsSuccess, rcNone, rkDirectState
     mMeta.diagnosticDetails = DiagnosticSummary()
 End Sub
+
+' Решает полные уравнения равновесия и текущую меру сжатия ASD общим доверительным QR-корректором.
+' История не принимается; ограничения материала и направление продолжения проверяет владелец поиска.
+Friend Function TryASDCompressionDriveStep(ByRef baseLoad() As Double, ByRef direction() As Double, _
+        ByVal point As Long, ByVal side As Long, ByVal targetStrain As Double, ByVal initialLambda As Double, _
+        ByRef trialLambda As Double, ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, _
+        ByVal maxIterations As Long, Optional ByRef initialField As Variant) As Boolean
+    If mHybridActive Then Err.Raise 5, "CCoupledNewtonSolver", "Нельзя начать материальный шаг внутри действующей гибридной пробы."
+    ResetSolveState
+    On Error GoTo Failed
+    If absoluteTolerance <= 0# Or relativeTolerance <= 0# Or maxIterations < 1 Or targetStrain <= 0# Then
+        RecordFailure sfcInvalidConfiguration, "Для материального шага задайте положительные допуски, цель и лимит итераций."
+        Exit Function
+    End If
+    If Not mUseSpatialHistory Or Not HasPrincipalBoundaries Then
+        RecordFailure sfcInvalidConfiguration, "Текущая мера сжатия требует пространственного ASD-отклика."
+        Exit Function
+    End If
+    If LBound(baseLoad) <> 1 Or UBound(baseLoad) <> COMPONENT_COUNT Or LBound(direction) <> 1 Or UBound(direction) <> COMPONENT_COUNT Then _
+        Err.Raise 5, "CCoupledNewtonSolver", "Размер нагрузочной траектории не совпадает с материальным шагом."
+    Dim hasDirection As Boolean, i As Long, size As Long, field() As Double, load(1 To COMPONENT_COUNT) As Double
+    For i = 1 To COMPONENT_COUNT
+        If direction(i) <> 0# Then hasDirection = True
+    Next i
+    If Not hasDirection Then Err.Raise 5, "CCoupledNewtonSolver", "Для материального шага нужна ненулевая переменная часть нагрузки."
+    ConfigureControlledLoad baseLoad, direction
+    mControlActive = True: mConsistentControl = False: mArcLoadProjection = 0#: mSpatialArcRadius = 0#
+    mNearArcAbsoluteTolerance = 0#: mNearArcRelativeTolerance = 0#: Set mNearArcHybrid = Nothing
+    ReDim mControlProjection(1 To mDegreeCount): mTargetControl = 0#
+    If Not PrepareHybridScales() Then GoTo Unsuccessful
+    field = mAccepted
+    If Not IsMissing(initialField) Then field = initialField
+    If LBound(field) <> 1 Or UBound(field) <> mDegreeCount Then Err.Raise 5, "CCoupledNewtonSolver", "Размер прогноза материального шага не совпадает с полем."
+    size = mDegreeCount + 1: ReDim mHybridSeed(1 To size)
+    For i = 1 To mDegreeCount: mHybridSeed(i) = field(i): Next i
+    mHybridSeed(size) = initialLambda: mHybridOriginRevision = mAcceptedRevision
+    mHybridAbsoluteTolerance = absoluteTolerance: mHybridRelativeTolerance = relativeTolerance
+    ActivateHybridContext
+    Set mScalarControl = CreateASDCompressionConstraint(point, side, targetStrain)
+    If mScalarControl Is Nothing Then GoTo Unsuccessful
+    Dim zero() As Double, solution() As Double, gradient() As Double, value As Double, solved As Boolean
+    ReDim zero(1 To size)
+    If Not mScalarControl.TryEvaluate(zero, False, value, gradient) Then
+        RecordFailure sfcInvalidConfiguration, "Материал не поддерживает текущую меру сжатия однократного ASD."
+        GoTo Finished
+    End If
+    Dim corrector As New CCoupledHybridSolver, equations As ICoupledEquationSystem, acceptance As ICoupledEquationAcceptance
+    Set equations = Me: Set acceptance = Me
+    solved = corrector.TrySolveLeastSquaresTrust(equations, zero, CLng((2# * size + 1#) * (maxIterations + 1#) + maxIterations), _
+        maxIterations, absoluteTolerance, solution, relativeDifferenceStep:=HYBRID_DIFFERENCE_STEP, initialRadius:=1#, acceptance:=acceptance)
+    mIterations = mIterations + corrector.steps
+    mHybridSteps = mHybridSteps + corrector.steps: mHybridMatrices = mHybridMatrices + corrector.JacobianCalls
+    mHybridEvaluations = mHybridEvaluations + corrector.FunctionCalls
+    If Not corrector.HasBestPoint Then GoTo Unsuccessful
+    ReadEquationField solution, field, trialLambda
+    If trialLambda <= 0# Then GoTo Unsuccessful
+    If Not mScalarControl.TryEvaluate(solution, True, value, gradient) Then GoTo Unsuccessful
+    If Abs(value) > absoluteTolerance Then GoTo Unsuccessful
+    SetControlledLoad trialLambda, load
+    If Not Evaluate(field, False) Then GoTo Unsuccessful
+    Dim tolerance As Double: tolerance = EquilibriumTolerance(absoluteTolerance, relativeTolerance)
+    If EquilibriumNorm(load, field) > tolerance Or Not GaugesVerified(tolerance) Then GoTo Unsuccessful
+    For i = 1 To mDegreeCount
+        mControlProjection(i) = gradient(i) / (mHybridScales(i) * mReferenceModulus)
+        mTargetControl = mTargetControl + mControlProjection(i) * field(i)
+    Next i
+    mCandidate = field: PublishCandidate trialLambda
+    mMeta.diagnosticDetails = mMeta.diagnosticDetails & "; текущая мера сжатия ASD; точка: " & CStr(point) & _
+        "; станция: " & CStr(side) & "; цель деформации: " & CStr(targetStrain) & "; остаток, МПа: " & CStr(value)
+    TryASDCompressionDriveStep = True
+    GoTo Finished
+Unsuccessful:
+    RecordFailure sfcNumericalFailure, "Не подтверждено равновесие при заданной текущей мере сжатия ASD."
+Finished:
+    Set mScalarControl = Nothing: mHybridActive = False
+    Exit Function
+Failed:
+    Dim number As Long, origin As String, description As String
+    number = Err.number: origin = Err.source: description = Err.description
+    Set mScalarControl = Nothing: mHybridActive = False: mCandidateReady = False
+    If number <> 6 And number <> 11 Then Err.Raise number, origin, description
+    RecordFailure sfcNumericalFailure, "Численная ошибка материального шага ASD. " & description
+End Function
 
 ' Обновляет шесть внешних усилий и их заранее нормированные уравнения.
 Private Sub SetControlledLoad(ByVal Lambda As Double, ByRef load() As Double)
@@ -4788,6 +4920,12 @@ Private Function ICoupledEquationAcceptance_IsConverged(ByRef coordinates() As D
             tolerance = EquilibriumTolerance(mNearArcAbsoluteTolerance, mNearArcRelativeTolerance)
     End If
     ICoupledEquationAcceptance_IsConverged = (EquilibriumNorm(load, field) <= tolerance And GaugesVerified(tolerance))
+    If ICoupledEquationAcceptance_IsConverged And Not mScalarControl Is Nothing Then
+        Dim scalarValue As Double, unused() As Double
+        ICoupledEquationAcceptance_IsConverged = mScalarControl.TryEvaluate(coordinates, False, scalarValue, unused)
+        If ICoupledEquationAcceptance_IsConverged Then _
+            ICoupledEquationAcceptance_IsConverged = (Abs(scalarValue) <= mHybridAbsoluteTolerance)
+    End If
 End Function
 
 

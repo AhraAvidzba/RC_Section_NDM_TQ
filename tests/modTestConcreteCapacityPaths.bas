@@ -136,6 +136,14 @@ Private Function TestRunSpatialArc(ByVal folder As String, ByVal analysis As CCo
     End If
     Close #channel: channel = 0
     If Not solver.ReplayAcceptedFields(history, history.Count) Then Err.Raise 5, , "Не восстановлена история дуговой пробы."
+    If Len(Dir$(folder & "\ASDStrainControl.bin")) > 0 Then
+        If hasSeed <> 0 Then
+            TestRunSpatialArc = TestRunASDCompressionDrive(folder, solver, operators, trajectory, currentLambda, initialField:=seed, seedLambda:=expectedLambda)
+        Else
+            TestRunSpatialArc = TestRunASDCompressionDrive(folder, solver, operators, trajectory, currentLambda)
+        End If
+        Exit Function
+    End If
     If Len(Dir$(folder & "\FrozenLoad.bin")) > 0 Then
         TestRunSpatialArc = TestRunFrozenLoad(folder, solver, trajectory, history, previousLambda, currentLambda)
         Exit Function
@@ -298,6 +306,203 @@ Failed:
     On Error Resume Next
     If channel <> 0 Then Close #channel
 End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Проверяет новую материальную координату и собственный корректор от точно восстановленной истории без внешнего начального поля.
+Private Function TestRunASDCompressionDrive(ByVal folder As String, ByVal solver As CCoupledNewtonSolver, _
+        ByVal operators As CCoupledElasticState, ByVal trajectory As CLoadPathVector, ByVal currentLambda As Double, _
+        Optional ByRef initialField As Variant, Optional ByVal seedLambda As Double = 0#) As String
+    On Error GoTo Failed
+    Dim channel As Integer, point As Long, side As Long, target As Double, factor As Double, i As Long
+    channel = FreeFile: Open folder & "\ASDStrainControl.bin" For Binary Access Read As #channel
+    If LOF(channel) <> 16 Then Err.Raise 5, , "Неверная запись текущей меры сжатия ASD."
+    Get #channel, , point: Get #channel, , side: Get #channel, , target: Close #channel: channel = 0
+    TestReadASDCompressionGradients folder, solver, operators, point
+    If Len(Dir$(folder & "\ASDStrainSeries.flag")) > 0 Then
+        TestRunASDCompressionDrive = TestRunASDCompressionSeries(folder, solver, trajectory, point, side, target, currentLambda)
+        Exit Function
+    End If
+    Dim offset() As Double, direction() As Double, field() As Double, actual() As Double
+    trajectory.Components offset, direction
+    Dim budget As New CCoupledWallBudget: budget.Initialize 120#: solver.SetWallBudget budget
+    Dim absoluteTolerance As Double, relativeTolerance As Double
+    absoluteTolerance = 0.0001: relativeTolerance = 0.001
+    If Len(Dir$(folder & "\ASDStrainTolerance.bin")) > 0 Then
+        channel = FreeFile: Open folder & "\ASDStrainTolerance.bin" For Binary Access Read As #channel
+        If LOF(channel) <> 16 Then Err.Raise 5, , "Неверная запись точности материального шага."
+        Get #channel, , absoluteTolerance: Get #channel, , relativeTolerance: Close #channel: channel = 0
+    End If
+    If seedLambda <= 0# Then seedLambda = currentLambda
+    Dim solved As Boolean
+    If IsMissing(initialField) Then
+        solved = solver.TryASDCompressionDriveStep(offset, direction, point, side, target, seedLambda, factor, absoluteTolerance, relativeTolerance, 30)
+    Else
+        solved = solver.TryASDCompressionDriveStep(offset, direction, point, side, target, seedLambda, factor, absoluteTolerance, relativeTolerance, 30, initialField:=initialField)
+    End If
+    Dim material As Double, steel As Double, critical As Long, kind As Long
+    If solved Then
+        solver.copyTrial field, actual
+        solver.ReadSpatialMaterialUtilization material, steel, critical, kind
+    End If
+    Dim values As Variant, item As Variant, value As Double, report As Object
+    values = Array(Abs(CLng(solved)), factor, budget.ElapsedSeconds, material, steel, critical, kind, solver.IterationCount)
+    channel = FreeFile: Open folder & "\ASDStrainResult.bin" For Binary Access Write As #channel
+    For Each item In values: value = CDbl(item): Put #channel, , value: Next item
+    If solved Then
+        For i = 1 To 6: Put #channel, , actual(i): Next i
+        For i = 1 To UBound(field): Put #channel, , field(i): Next i
+    End If
+    Close #channel: channel = 0
+    If solved Then
+        Dim uncertainty As Double, estimated As Boolean
+        estimated = solver.TrialLambdaUncertainty(absoluteTolerance, relativeTolerance, uncertainty)
+        channel = FreeFile: Open folder & "\ASDStrainUncertainty.bin" For Binary Access Write As #channel
+        value = CDbl(Abs(CLng(estimated))): Put #channel, , value: Put #channel, , uncertainty
+        Close #channel: channel = 0
+    End If
+    Set report = CreateObject("Scripting.FileSystemObject").CreateTextFile(folder & "\ASDStrainStatus.txt", True, True)
+    report.WriteLine solver.ResultMeta.resultComment: report.WriteLine solver.ResultMeta.diagnosticDetails: report.Close
+    TestRunASDCompressionDrive = "TOTAL_CONCRETE_CAPACITY_EXECUTION: passed=1; failed=0"
+    Exit Function
+Failed:
+    TestRunASDCompressionDrive = "RUNTIME ERROR: " & Err.Description
+    On Error Resume Next
+    If channel <> 0 Then Close #channel
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Проходит материальный участок собственными шагами VBA; только равновесные допустимые поля принимаются в историю.
+Private Function TestRunASDCompressionSeries(ByVal folder As String, ByVal solver As CCoupledNewtonSolver, _
+        ByVal trajectory As CLoadPathVector, ByVal point As Long, ByVal side As Long, ByVal firstTarget As Double, _
+        ByVal currentLambda As Double) As String
+    On Error GoTo Failed
+    Dim budget As New CCoupledWallBudget: budget.Initialize 240#: solver.SetWallBudget budget
+    Dim offset() As Double, direction() As Double, anchor() As Double, previous() As Double, prediction() As Double
+    Dim field() As Double, actual() As Double, history As New Collection, seed As Variant
+    trajectory.Components offset, direction: solver.CopyAccepted anchor: previous = anchor
+    Dim measure As Double, previousMeasure As Double, previousLambda As Double, target As Double, nominal As Double, step As Double
+    If Not solver.TryReadAcceptedASDCompression(point, side, measure) Then Err.Raise 5, , "Не прочитана принятая мера сжатия ASD."
+    nominal = firstTarget - measure: step = nominal: previousMeasure = measure: previousLambda = currentLambda
+    If nominal <= 0# Then Err.Raise 5, , "Цель материального продолжения должна превышать принятую координату."
+    Dim attempt As Long, degree As Long, factor As Double, initialLambda As Double, ratio As Double, solved As Boolean
+    Dim material As Double, steel As Double, critical As Long, kind As Long, maximumLambda As Double, reached As Boolean
+    Dim reason As String, packet As String, channel As Integer, item As Variant, value As Double
+    maximumLambda = currentLambda
+    channel = FreeFile: Open folder & "\ASDStrainTargets.bin" For Binary Access Write As #channel
+    For attempt = 1 To 128
+        If solver.WallTimeExpired Then reason = "Время": Exit For
+        target = measure + step: Put #channel, , target
+        prediction = anchor: initialLambda = currentLambda
+        If measure > previousMeasure Then
+            ratio = step / (measure - previousMeasure)
+            For degree = 1 To UBound(anchor): prediction(degree) = anchor(degree) + ratio * (anchor(degree) - previous(degree)): Next degree
+            initialLambda = currentLambda + ratio * (currentLambda - previousLambda)
+        End If
+        seed = prediction
+        solved = solver.TryASDCompressionDriveStep(offset, direction, point, side, target, initialLambda, factor, 0.0001, 0.001, 30, initialField:=seed)
+        packet = folder & "\ASDStrainStep_" & Format$(attempt, "0000") & ".bin"
+        TestWriteASDDrivePacket packet, solver, solved, factor, budget.ElapsedSeconds
+        If solved Then
+            solver.ReadSpatialMaterialUtilization material, steel, critical, kind
+            If material > 1# Then
+                solver.DiscardStep: step = step * 0.5
+            ElseIf factor > 100# Then
+                reason = "Граница поиска": solver.DiscardStep: Exit For
+            Else
+                solver.copyTrial field, actual
+                previous = anchor: previousLambda = currentLambda: previousMeasure = measure
+                solver.AcceptStep: history.Add field
+                anchor = field: currentLambda = factor: maximumLambda = GeomMax(maximumLambda, factor)
+                If Not solver.TryReadAcceptedASDCompression(point, side, measure) Then Err.Raise 5, , "Не прочитана новая принятая координата ASD."
+                If material >= 0.99 Then reached = True: reason = "Материальная окрестность": Exit For
+                step = GeomMin(nominal, step * 1.25)
+            End If
+        Else
+            step = step * 0.5
+        End If
+        If step < nominal / 16# Then reason = "Исчерпан конечный шаг": Exit For
+    Next attempt
+    Close #channel: channel = 0
+    If Len(reason) = 0 Then reason = "Бюджет проб"
+    If history.Count > 0 Then TestWriteCapacityFields folder, history
+    channel = FreeFile: Open folder & "\ASDStrainSeries.bin" For Binary Access Write As #channel
+    For Each item In Array(Abs(CLng(reached)), currentLambda, maximumLambda, material, steel, critical, kind, budget.ElapsedSeconds, history.Count, attempt)
+        value = CDbl(item): Put #channel, , value
+    Next item
+    Close #channel: channel = 0
+    Dim report As Object: Set report = CreateObject("Scripting.FileSystemObject").CreateTextFile(folder & "\ASDStrainSeriesStatus.txt", True, True)
+    report.WriteLine reason: report.WriteLine solver.ResultMeta.diagnosticDetails: report.Close
+    TestRunASDCompressionSeries = "TOTAL_CONCRETE_CAPACITY_EXECUTION: passed=1; failed=0"
+    Exit Function
+Failed:
+    TestRunASDCompressionSeries = "RUNTIME ERROR: " & Err.Description
+    On Error Resume Next
+    If channel <> 0 Then Close #channel
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Сохраняет фактическую пробу общего корректировщика, включая отклонённую, без принятия материала.
+Private Sub TestWriteASDDrivePacket(ByVal file As String, ByVal solver As CCoupledNewtonSolver, _
+        ByVal solved As Boolean, ByVal factor As Double, ByVal seconds As Double)
+    Dim channel As Integer, field() As Double, actual() As Double, material As Double, steel As Double, critical As Long, kind As Long
+    If solved Then
+        solver.copyTrial field, actual: solver.ReadSpatialMaterialUtilization material, steel, critical, kind
+    End If
+    Dim item As Variant, value As Double, i As Long
+    channel = FreeFile: Open file For Binary Access Write As #channel
+    For Each item In Array(Abs(CLng(solved)), factor, seconds, material, steel, critical, kind, solver.IterationCount)
+        value = CDbl(item): Put #channel, , value
+    Next item
+    If solved Then
+        For i = 1 To 6: Put #channel, , actual(i): Next i
+        For i = 1 To UBound(field): Put #channel, , field(i): Next i
+    End If
+    Close #channel
+    Dim report As Object: Set report = CreateObject("Scripting.FileSystemObject").CreateTextFile(Left$(file, Len(file) - 4) & ".txt", True, True)
+    report.WriteLine solver.ResultMeta.resultComment: report.WriteLine solver.ResultMeta.diagnosticDetails: report.Close
+End Sub
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Сверяет производные по независимым разностям на силовых и граничных точках всех трёх станций; принятая история должна сохраниться.
+Private Sub TestReadASDCompressionGradients(ByVal folder As String, ByVal solver As CCoupledNewtonSolver, _
+        ByVal operators As CCoupledElasticState, ByVal controlPoint As Long)
+    Dim before() As Double, after() As Double, strain(1 To 6) As Double, slope(1 To 6) As Double
+    Dim trial(1 To 6) As Double, gradient(1 To 6) As Double, numeric(1 To 6) As Double
+    Dim revision As Long, point As Variant, side As Long, component As Long, i As Long, channel As Integer
+    Dim value As Double, plus As Double, minus As Double, step As Double, error As Double, maximum As Double
+    solver.CopyAccepted before: revision = solver.AcceptedRevision
+    channel = FreeFile: Open folder & "\ASDStrainGradients.bin" For Binary Access Write As #channel
+    For Each point In Array(1, 14, 25, controlPoint, operators.ConcretePointCount)
+        operators.PointStrain CLng(point), before, strain: operators.AxialGradientAtPoint CLng(point), before, slope
+        For side = -1 To 1
+            For i = 1 To 6: trial(i) = strain(i) + side * 0.001 * slope(i): Next i
+            If Not solver.TryReadASDCompressionDriveAtStation(CLng(point), side, trial, value, gradient) Then Err.Raise 5, , "Не прочитана текущая мера сжатия ASD."
+            maximum = 0#
+            For component = 1 To 6
+                step = 0.0000005 * GeomMax(0.001, Abs(trial(component)))
+                trial(component) = trial(component) + step
+                If Not solver.TryReadASDCompressionDriveAtStation(CLng(point), side, trial, plus, gradient, False) Then Err.Raise 5, , "Не прочитана положительная разностная проба ASD."
+                trial(component) = trial(component) - 2# * step
+                If Not solver.TryReadASDCompressionDriveAtStation(CLng(point), side, trial, minus, gradient, False) Then Err.Raise 5, , "Не прочитана отрицательная разностная проба ASD."
+                trial(component) = trial(component) + step
+                numeric(component) = (plus - minus) / (2# * step)
+                error = Abs(gradient(component) - numeric(component)) / GeomMax(1#, Abs(numeric(component)))
+                maximum = GeomMax(maximum, error)
+            Next component
+            Put #channel, , CDbl(point): Put #channel, , CDbl(side): Put #channel, , value
+            For component = 1 To 6: Put #channel, , gradient(component): Next component
+            For component = 1 To 6: Put #channel, , numeric(component): Next component
+            Put #channel, , maximum
+            If maximum > 0.00005 Then Close #channel: Err.Raise 5, , "Градиент текущей меры сжатия ASD не совпал с независимой разностью."
+        Next side
+    Next point
+    Close #channel
+    solver.CopyAccepted after
+    If solver.AcceptedRevision <> revision Then Err.Raise 5, , "Чтение координаты ASD изменило ревизию принятой истории."
+    For i = 1 To UBound(before)
+        If before(i) <> after(i) Then Err.Raise 5, , "Чтение координаты ASD изменило принятое поле."
+    Next i
+End Sub
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Проверяет силовой прогноз и два деформационных полушага. В историю принимается только решённая допустимая середина.

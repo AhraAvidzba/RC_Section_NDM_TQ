@@ -99,6 +99,39 @@ Friend Function TryReadPrincipalBoundary(ByRef strain() As Double, ByRef oldStra
     TryReadPrincipalBoundary = True
 End Function
 
+' Читает текущую полную меру сжатия до необратимого максимума и её производную от неизменной истории.
+' Координата предназначена для численного управления; ограничение разрушения и обновление материала здесь не выполняются.
+Friend Function TryReadCompressionDrive(ByRef strain() As Double, ByRef oldStrain() As Double, _
+        ByRef oldEffective() As Double, ByVal oldC As Double, ByRef value As Double, _
+        ByRef gradient() As Double, Optional ByVal needGradient As Boolean = True) As Boolean
+    If Not mReady Then Exit Function
+    Dim trial(1 To 6) As Double, volume As Double, i As Long, j As Long, column As Long, a As Long, b As Long
+    volume = mLame * ((strain(1) - oldStrain(1)) + (strain(2) - oldStrain(2)) + (strain(3) - oldStrain(3)))
+    For i = 1 To 3: trial(i) = oldEffective(i) + 2# * mG * (strain(i) - oldStrain(i)) + volume: Next i
+    For i = 4 To 6: trial(i) = oldEffective(i) + mG * (strain(i) - oldStrain(i)): Next i
+    Dim trace As Double, q As Double, values(1 To 3) As Double, identity(1 To 3, 1 To 3) As Double
+    Dim equivalent As Double, principalGradient(1 To 3) As Double, nominal As Double, effective As Double
+    CoupledStressInvariants trial, trace, q, values(1), values(2), values(3)
+    For i = 1 To 3: identity(i, i) = 1#: Next i
+    EquivalentCoordinate values, identity, True, equivalent, principalGradient
+    mCompression.Stresses oldC, nominal, effective
+    value = equivalent + oldC - effective / mModulus
+    If Not needGradient Then TryReadCompressionDrive = True: Exit Function
+    Dim projectors(1 To 3, 1 To 3, 1 To 3) As Double
+    If Not PrepareProjectors(trial, values, projectors) Then Exit Function
+    For column = 1 To 6
+        gradient(column) = 0#
+        For i = 1 To 3
+            For a = 1 To 3
+                For b = 1 To 3
+                    gradient(column) = gradient(column) + principalGradient(i) * projectors(a, b, i) * mElastic(a, b, column)
+                Next b
+            Next a
+        Next i
+    Next column
+    TryReadCompressionDrive = True
+End Function
+
 ' Строит производную по инженерным деформациям при согласовании с фактическим однократным или замкнутым шагом.
 ' Отказ не означает отказ материала: вызывающий слой может собрать его разностную касательную.
 Friend Function TryBuild(ByRef strain() As Double, ByRef oldStrain() As Double, ByRef oldEffective() As Double, _

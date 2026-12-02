@@ -44,6 +44,7 @@ def TestMain():
     calculations = []
     strict_tolerance = .0001
     strict_passed = max(max(errors), abs(residual[-1])) <= strict_tolerance
+    observed_norm = max(strict_tolerance, max(errors), abs(residual[-1]))
     for step in (1.e-6, 5.e-7):
         columns = []
         for degree in range(60):
@@ -59,18 +60,22 @@ def TestMain():
                    adjoint_residual=float(max(abs(matrix.T@adjoint-unit))),
                    stock_lambda_uncertainty=stock_tolerance*float(sum(abs(adjoint))),
                    strict_lambda_uncertainty=strict_tolerance*float(sum(abs(adjoint))),
+                   actual_residual_lambda_uncertainty=observed_norm*float(sum(abs(adjoint))),
                    estimated_actual_correction=float(abs(adjoint@residual)))
         calculations.append(row)
     current, previous = rows[-1], rows[-2]
     remainder = (1-use)*abs(current['lambda_value']-previous['lambda_value'])/(current['concrete_use']-previous['concrete_use'])
     requested = .02*factor
     estimate = remainder+max(row['strict_lambda_uncertainty'] for row in calculations)
+    actual_estimate = remainder+max(row['actual_residual_lambda_uncertainty'] for row in calculations)
     result = dict(lambda_value=factor, concrete_use=use, steel_use=steel_use, errors_MPa=errors.tolist(),
                   control_error_MPa=float(residual[-1]), strict_tolerance_MPa=strict_tolerance, strict_equilibrium_passed=bool(strict_passed),
                   remaining_lambda_secant=float(remainder), requested_lambda_tolerance=requested,
                   combined_estimate=float(estimate), calculations=calculations,
                   material_neighborhood_passed=bool(.99 <= use <= 1. and steel_use <= 1.),
                   load_precision_check_passed=bool(strict_passed and estimate <= requested),
+                  actual_residual_norm_MPa=float(observed_norm), actual_residual_combined_estimate=float(actual_estimate),
+                  actual_residual_load_precision_check_passed=bool(max(errors) <= stock_tolerance and abs(residual[-1]) <= .0001 and actual_estimate <= requested),
                   cold_vba_limit_certified=False, physical_limit_certified=False)
     (folder/'TerminalAccuracy.json').write_text(json.dumps(result, indent=2)+'\n', encoding='utf-8')
     print(json.dumps(result, indent=2), flush=True)

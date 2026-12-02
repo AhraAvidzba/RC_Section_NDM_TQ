@@ -100,6 +100,20 @@ Friend Sub Initialize(ByVal operators As CCoupledElasticState, ByVal concrete As
     End If
 End Sub
 
+' Читает бетонную координату управления через тот же материал, который проверяет физические ограничения.
+Friend Function TryReadAcceptedASDCompression(ByVal point As Long, ByRef value As Double) As Boolean
+    If mCriterionConcrete Is Nothing Then Exit Function
+    Dim tension As Double
+    TryReadAcceptedASDCompression = mCriterionConcrete.TryReadAcceptedASDStrains(point, tension, value)
+End Function
+
+' Читает текущую, ещё не ограниченную прежним максимумом координату; принятая история не меняется.
+Friend Function TryReadASDCompressionDrive(ByVal point As Long, ByRef strain() As Double, ByRef value As Double, _
+        ByRef gradient() As Double, Optional ByVal needGradient As Boolean = True) As Boolean
+    If mCriterionConcrete Is Nothing Then Exit Function
+    TryReadASDCompressionDrive = mCriterionConcrete.TryReadASDCompressionDrive(point, strain, value, gradient, needGradient)
+End Function
+
 ' Показывает, задан ли полный явный контракт ограничений ASD для бетонной составляющей.
 Friend Property Get HasConcreteLimits() As Boolean
     HasConcreteLimits = Not mConcreteLimits Is Nothing

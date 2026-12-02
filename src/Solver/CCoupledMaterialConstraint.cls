@@ -21,6 +21,16 @@ Private mOwner As CCoupledNewtonSolver, mSection As CCoupledElasticState
 Private mResponse As CCoupledReinforcedResponse
 Private mPoint As Long, mPrincipal As Long, mCount As Long, mRevision As Long, mContext As Long
 Private mStation As Double, mTarget As Double, mSeed() As Double, mScales() As Double, mBasis() As Double
+Private mCompressionDrive As Boolean, mDriveScale As Double
+
+' Готовит текущую полную меру сжатия ASD в единицах напряжения; неизменный контекст и геометрия общие с другими координатами.
+Friend Sub InitializeCompressionDrive(ByVal owner As CCoupledNewtonSolver, ByVal section As CCoupledElasticState, _
+        ByVal response As CCoupledReinforcedResponse, ByVal point As Long, ByVal station As Double, _
+        ByRef seed() As Double, ByRef scales() As Double, ByVal target As Double, ByVal modulus As Double)
+    If modulus <= 0# Or target <= 0# Then Err.Raise 5, "CCoupledMaterialConstraint", "Задайте положительные модуль и цель текущей меры сжатия ASD."
+    Initialize owner, section, response, point, station, 0, seed, scales, target
+    mCompressionDrive = True: mDriveScale = modulus
+End Sub
 
 ' Готовит независимые копии масштабов и геометрические производные один раз на действующий контекст решателя.
 Friend Sub Initialize(ByVal owner As CCoupledNewtonSolver, ByVal section As CCoupledElasticState, _
@@ -66,17 +76,21 @@ Private Function ICoupledScalarConstraint_TryEvaluate(ByRef coordinates() As Dou
     For degree = 1 To mCount - 1: field(degree) = mSeed(degree) + mScales(degree) * coordinates(degree): Next degree
     mSection.PointStrain mPoint, field, strain: mSection.AxialGradientAtPoint mPoint, field, slope
     For component = 1 To 6: strain(component) = strain(component) + mStation * slope(component): Next component
-    If mPrincipal = 0 Then
+    If mCompressionDrive Then
+        read = mResponse.TryReadASDCompressionDrive(mPoint, strain, value, materialGradient, withGradient)
+    ElseIf mPrincipal = 0 Then
         read = mResponse.TryReadTrialYield(mPoint, strain, value, materialGradient, withGradient)
     Else
         read = mResponse.TryReadPrincipalBoundary(mPoint, strain, mPrincipal, value, materialGradient, withGradient)
     End If
     If Not read Then Exit Function
     value = value - mTarget
+    If mCompressionDrive Then value = value * mDriveScale
     If withGradient Then
         ReDim gradient(1 To mCount)
         For degree = 1 To mCount - 1
             For component = 1 To 6: gradient(degree) = gradient(degree) + materialGradient(component) * mBasis(degree, component): Next component
+            If mCompressionDrive Then gradient(degree) = gradient(degree) * mDriveScale
         Next degree
     End If
     ICoupledScalarConstraint_TryEvaluate = True

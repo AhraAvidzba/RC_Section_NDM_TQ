@@ -200,6 +200,20 @@ Friend Function TryReadASDStrains(ByVal point As Long, ByRef strain() As Double,
     TryReadASDStrains = True
 End Function
 
+' Читает текущую меру сжатия ASD для численного управления от принятой истории без изменения буферов.
+' Эта мера предшествует необратимому максимуму и сама по себе не является критерием разрушения.
+Friend Function TryReadASDCompressionDrive(ByVal point As Long, ByRef strain() As Double, ByRef value As Double, _
+        ByRef gradient() As Double, Optional ByVal needGradient As Boolean = True) As Boolean
+    If mASDFlow Is Nothing Then Exit Function
+    If point < 1 Or point > mPointCount Then InvalidInput "Точка текущей меры сжатия ASD находится вне подготовленного материала."
+    Dim prior(1 To 6) As Double, effective(1 To 6) As Double, i As Long
+    For i = 1 To 6
+        prior(i) = mHistory(point, mCommitted).strain(i): effective(i) = mHistory(point, mCommitted).effective(i)
+    Next i
+    TryReadASDCompressionDrive = mASDFlow.TryReadCompressionDrive(strain, prior, effective, _
+        mHistory(point, mCommitted).compression, value, gradient, needGradient)
+End Function
+
 ' Читает координату огибающих в МПа из принятого либо полностью подготовленного пробного буфера.
 ' Пробный буфер допустим только после успешного расчёта всего кандидата; координата не является критерием разрушения.
 Friend Function TryReadBufferedEnvelope(ByVal point As Long, ByVal accepted As Boolean, ByRef value As Double) As Boolean
