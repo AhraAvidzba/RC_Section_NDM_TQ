@@ -12,7 +12,8 @@ Option Explicit
 ' ==========================================================================
 ' Точное исключение линейных связей и их множителей из управляемого равновесия
 ' ==========================================================================
-' Порядок исходной системы: физические координаты, множители, координата нагрузки.
+' Порядок исходной системы: физические координаты, множители, необязательная свободная координата нагрузки.
+' При линейном управлении нагрузку можно включить в исключаемые множители.
 ' Материал и принятая история принадлежат исходному ICoupledEquationSystem.
 ' Поддерживаются постоянные связи полного ранга с нулевым блоком множителей;
 ' управление не зависит от множителей, служебные строки не зависят от нагрузки.
@@ -23,20 +24,23 @@ Implements ICoupledEquationAcceptance
 Private mEquations As ICoupledEquationSystem
 Private mAcceptance As ICoupledEquationAcceptance
 Private mRight As CCoupledNullSpace, mLeft As CCoupledNullSpace
+Private mFree As Long, mKeepLoad As Boolean
 Private mFullCount As Long, mPhysical As Long, mGauges As Long, mReduced As Long
 Private mOrigin() As Double, mRightBasis() As Double, mLeftBasis() As Double, mCoupling() As Double
 
 ' Подготавливает отображения по одной читающей матрице; повторная подготовка и непригодная структура отклоняются явно.
-Friend Function Prepare(ByVal equations As ICoupledEquationSystem, ByRef origin() As Double, ByVal gaugeCount As Long) As Boolean
+Friend Function Prepare(ByVal equations As ICoupledEquationSystem, ByRef origin() As Double, ByVal gaugeCount As Long, _
+        Optional ByVal retainLoadCoordinate As Boolean = True) As Boolean
     If Not mEquations Is Nothing Then Err.Raise 5, "CCoupledGaugeEquations", "Контекст сокращённых уравнений уже подготовлен."
     If equations Is Nothing Or gaugeCount < 1 Then _
         Err.Raise 5, "CCoupledGaugeEquations", "Не заданы исходная система или число служебных связей."
-    If LBound(origin) <> 1 Or UBound(origin) <= 2 * gaugeCount + 1 Then _
+    Dim retained As Long: If retainLoadCoordinate Then retained = 1
+    If LBound(origin) <> 1 Or UBound(origin) <= 2 * gaugeCount + retained Then _
         Err.Raise 5, "CCoupledGaugeEquations", "Недостаточно физических координат для исключения служебных связей."
     Dim residual() As Double, matrix() As Double
     If Not equations.TryEvaluate(origin, True, residual, matrix) Then Exit Function
-    mFullCount = UBound(origin): mGauges = gaugeCount: mPhysical = mFullCount - mGauges - 1
-    mReduced = mPhysical - mGauges + 1
+    mFullCount = UBound(origin): mGauges = gaugeCount: mPhysical = mFullCount - mGauges - retained
+    mFree = mPhysical - mGauges: mReduced = mFree + retained: mKeepLoad = retainLoadCoordinate
     ValidateResponse residual, matrix, True
     Dim constraints() As Double, rightHandSide() As Double, correction() As Double
     Dim i As Long, j As Long
@@ -46,7 +50,9 @@ Friend Function Prepare(ByVal equations As ICoupledEquationSystem, ByRef origin(
         For i = 1 To mGauges
             If matrix(mPhysical + i, mPhysical + j) <> 0# Then Exit Function
         Next i
-        If matrix(mFullCount, mPhysical + j) <> 0# Or matrix(mPhysical + j, mFullCount) <> 0# Then Exit Function
+        If mKeepLoad Then
+            If matrix(mFullCount, mPhysical + j) <> 0# Or matrix(mPhysical + j, mFullCount) <> 0# Then Exit Function
+        End If
         rightHandSide(j) = -residual(mPhysical + j)
         For i = 1 To mPhysical
             constraints(j, i) = matrix(i, mPhysical + j)
@@ -66,7 +72,7 @@ Friend Function Prepare(ByVal equations As ICoupledEquationSystem, ByRef origin(
     Prepare = True
 End Function
 
-' Возвращает число сокращённых координат вместе с координатой нагрузки.
+' Возвращает число независимых координат после точного исключения связей.
 Friend Property Get Count() As Long
     If Not mEquations Is Nothing Then Count = mReduced
 End Property
@@ -96,32 +102,32 @@ Private Function ICoupledEquationSystem_TryEvaluate(ByRef coordinates() As Doubl
     ValidateResponse original, matrix, withJacobian
     ReDim residual(1 To mReduced)
     Dim i As Long, j As Long, row As Long, column As Long, value As Double
-    For i = 1 To mReduced - 1
+    For i = 1 To mFree
         For row = 1 To mPhysical: residual(i) = residual(i) + mLeftBasis(i, row) * original(row): Next row
     Next i
-    residual(mReduced) = original(mFullCount)
+    If mKeepLoad Then residual(mReduced) = original(mFullCount)
     If withJacobian Then
         Dim intermediate() As Double
         ReDim intermediate(1 To mReduced, 1 To mPhysical): ReDim jacobian(1 To mReduced, 1 To mReduced)
         For column = 1 To mPhysical
-            For j = 1 To mReduced - 1
+            For j = 1 To mFree
                 value = mRightBasis(j, column)
                 If value <> 0# Then
                     For row = 1 To mPhysical
                         intermediate(j, row) = intermediate(j, row) + matrix(column, row) * value
                     Next row
-                    jacobian(j, mReduced) = jacobian(j, mReduced) + matrix(column, mFullCount) * value
+                    If mKeepLoad Then jacobian(j, mReduced) = jacobian(j, mReduced) + matrix(column, mFullCount) * value
                 End If
             Next j
         Next column
         For row = 1 To mPhysical
-            intermediate(mReduced, row) = matrix(mFullCount, row)
-            For i = 1 To mReduced - 1
+            If mKeepLoad Then intermediate(mReduced, row) = matrix(mFullCount, row)
+            For i = 1 To mFree
                 value = mLeftBasis(i, row)
                 For j = 1 To mReduced: jacobian(j, i) = jacobian(j, i) + value * intermediate(j, row): Next j
             Next i
         Next row
-        jacobian(mReduced, mReduced) = matrix(mFullCount, mFullCount)
+        If mKeepLoad Then jacobian(mReduced, mReduced) = matrix(mFullCount, mFullCount)
     End If
     ICoupledEquationSystem_TryEvaluate = True
 End Function
@@ -143,10 +149,10 @@ Private Sub MapPhysical(ByRef coordinates() As Double, ByRef full() As Double)
         Err.Raise 5, "CCoupledGaugeEquations", "Размер сокращённой координаты не совпадает с подготовленной системой."
     full = mOrigin
     Dim i As Long, j As Long
-    For j = 1 To mReduced - 1
+    For j = 1 To mFree
         For i = 1 To mPhysical: full(i) = full(i) + mRightBasis(j, i) * coordinates(j): Next i
     Next j
-    full(mFullCount) = mOrigin(mFullCount) + coordinates(mReduced)
+    If mKeepLoad Then full(mFullCount) = mOrigin(mFullCount) + coordinates(mReduced)
 End Sub
 
 ' Проверяет контракт размеров исходного отклика; неверный массив является ошибкой кода, а не отказом прочности.

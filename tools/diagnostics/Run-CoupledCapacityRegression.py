@@ -33,7 +33,7 @@ def run_ps(script,args,cwd,log):
         raise RuntimeError(f'Код {result.returncode} при выполнении {script.name}. Протокол {log}')
 
 
-def prepare(work,source,deformation_controller=None,newton_solver=None,test_modules_dir=None):
+def prepare(work,source,deformation_controller=None,newton_solver=None,test_modules_dir=None, extra_components=()):
     for folder in ('Temp','src','tests','docs/regression','workbook/output'):
         (work/folder).mkdir(parents=True,exist_ok=True)
     shutil.copytree(ROOT/'tools/build_workbook',work/'tools/build_workbook',
@@ -54,6 +54,9 @@ def prepare(work,source,deformation_controller=None,newton_solver=None,test_modu
     if newton_solver is not None:
         shutil.copyfile(newton_solver,work/'src/CCoupledNewtonSolver.cls')
         modules.append('CCoupledNewtonSolver')
+    for path in extra_components:
+        shutil.copyfile(path,work/'src'/path.name)
+        modules.append(path.stem)
     compile_script=work/'Compile.ps1'
     names=','.join(f"'{name}'" for name in modules)
     compile_script.write_text(f"""$ErrorActionPreference='Stop'

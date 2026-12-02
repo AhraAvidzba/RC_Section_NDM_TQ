@@ -21,7 +21,7 @@ def TestReplace(code, old, new):
     return code.replace(old, new)
 
 
-def TestBuild(work, recover):
+def TestBuild(work, recover, reduced=False, continue_shear=False):
     """Сохраняет штатную политику до подтверждения пика; отдельный ограниченный резерв запускается после численного отказа."""
     controller = ROOT/'src/Solver/CCoupledDeformationContinuation.cls'
     source = ROOT/'src/Solver/CCoupledNewtonSolver.cls'
@@ -30,9 +30,22 @@ def TestBuild(work, recover):
     check = '                If Not mSearchAccuracy.StopAfterFirstPeak Then\n                    Dim triedArcBeforePeak'
     continuation = TestReplace(continuation, check, check.replace('StopAfterFirstPeak Then',
                                'StopAfterFirstPeak And Not mUsesTransverseControl Then'))
-    if recover:
+    if continue_shear:
+        if not reduced:
+            raise ValueError('Удержание сдвига проверяется с точным исключением двух координат.')
+        # На гладком участке разрешаем тот же относительный рост, что для других геометрических мер.
+        # После отказа проверяем разрешимые деления шага; штатный резерв включается до исчерпания разрешения.
+        switch = 'If lastProbeFailed And Not unresolvedMaterial And Not mUsesPostPeakSpatialArc And Not mSolver.WallTimeExpired Then'
+        continuation = TestReplace(continuation, switch, switch.replace(' Then',
+            ' And _\n                    (Not mUsesTransverseControl Or increment <= 2# * minimum) Then'))
+        ceiling = 'If mUsesTransverseControl Then stepCeiling = TRANSVERSE_STEP_RATIO * nominal'
+        continuation = TestReplace(continuation, ceiling, ceiling + """
+            If mUsesTransverseControl And mFollowingLocalPeak And smoothSteps >= 2 Then _
+                stepCeiling = GeomMax(stepCeiling, 0.25 * Abs(current.coordinate))""")
+    if recover or reduced:
         # Выбор действует только внутри новой пробы. Материальная координата, псевдодуга и быстрый режим сохраняют свои уравнения.
-        dogleg = LOCAL['TestSolverVariant'](work, 'DoglegLarge').read_text(encoding='utf-8')
+        variant = 'ReducedDogleg' if reduced else 'DoglegLarge'
+        dogleg = LOCAL['TestSolverVariant'](work, variant).read_text(encoding='utf-8')
         begin = code.index('        Converged = hybrid.TrySolveLeastSquaresTrust(equations, coordinates, ordinaryCalls, ordinarySteps,')
         end = code.index('    Else\n    Converged = hybrid.TrySolve(equations, coordinates, ordinaryCalls', begin)
         change = dogleg[begin:dogleg.index('    Else\n    Converged = hybrid.TrySolve(equations, coordinates, ordinaryCalls', begin)]
@@ -58,7 +71,19 @@ Failed:
 End Function
 """
         marker = '    If solved And mSolver.NearArcRecoveryUsed Then'
-        continuation = TestReplace(continuation, marker, """    If Not solved And mUsesTransverseControl And mFollowingLocalPeak And Not mSearchAccuracy.StopAfterFirstPeak Then
+        if reduced:
+            first = '    solved = mSolver.TryDeformationStep(mOffset, mDirection, mProjection, point.coordinate, initialLambda, _'
+            continuation = TestReplace(continuation, first, """    If mUsesTransverseControl And mFollowingLocalPeak And Not mUsesPostPeakSpatialArc And _
+            Not robustDeparture And IsArray(initialField) And Not mSearchAccuracy.StopAfterFirstPeak Then
+        mTestDoglegCalls = mTestDoglegCalls + 1
+        solved = mSolver.TestTryPostPeakDogleg(mOffset, mDirection, mProjection, point.coordinate, initialLambda, point.Lambda, _
+            probeAbs, probeRel, mMaxIterations, initialField)
+        If solved Then mTestDoglegSolved = mTestDoglegSolved + 1
+    Else
+""" + first)
+            continuation = TestReplace(continuation, marker, '    End If\n' + marker)
+        else:
+            continuation = TestReplace(continuation, marker, """    If Not solved And mUsesTransverseControl And mFollowingLocalPeak And Not mSearchAccuracy.StopAfterFirstPeak Then
         If mSolver.ResultMeta.InternalStatus = rsNumericalFailure And IsArray(initialField) And Not mSolver.WallTimeExpired Then
             If mProbeCount + guideProbes + 3 <= mProbeBudget Then
                 mProbeCount = mProbeCount + 3: mTestDoglegCalls = mTestDoglegCalls + 1
@@ -120,6 +145,8 @@ def TestMain():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--case', choices=('PathQx','PathQy'))
     parser.add_argument('--recover', action='store_true')
+    parser.add_argument('--reduced', action='store_true', help='Исключать средний сдвиг и множитель нагрузки в постпиковой пробе.')
+    parser.add_argument('--continue-shear', action='store_true', help='Проверить деление шага сдвига до штатного разрешения перед сменой координаты.')
     parser.add_argument('--replay',type=Path,help='Повторить независимую проверку всех принятых полей из архива опыта.')
     args = parser.parse_args()
     if not args.replay and not args.case:
@@ -147,13 +174,18 @@ def TestMain():
         print(case, 'replayed', audit['number'], 'states', flush=True)
         return
     assert API['digest'](source) == cert['WorkbookSHA256'].lower()
-    controller, solver = TestBuild(work, args.recover)
+    controller, solver = TestBuild(work, args.recover, args.reduced, args.continue_shear)
     LOCAL['MEMORY']()
-    book = API['prepare'](work,source,deformation_controller=controller,newton_solver=solver)
+    components = [ROOT/'src/Common/modResultStatus.bas', ROOT/'src/Common/CResultStatusPolicy.cls',
+                  ROOT/'src/Solver/CCapacityResult.cls', ROOT/'src/Solver/CCoupledQuadratureProgress.cls',
+                  ROOT/'src/Solver/CCoupledSectionAnalysis.cls']
+    if args.reduced:
+        components.append(ROOT/'src/Solver/CCoupledGaugeEquations.cls')
+    book = API['prepare'](work,source,deformation_controller=controller,newton_solver=solver,extra_components=components)
     catalog = json.loads((ROOT/'tests/fixtures/ConcreteCapacityPaths.json').read_bytes())
     LOCAL['MEMORY']()
     record = API['run_case'](work,book,args.case,catalog['cases'][args.case],catalog['relative_capacity_tolerance'])
-    proof = dict(case=args.case, extra_recovery=args.recover, source_hash=API['digest'](source),
+    proof = dict(case=args.case, extra_recovery=args.recover, reduced=args.reduced, continue_shear=args.continue_shear, source_hash=API['digest'](source),
                  solver_hash=API['digest'](solver), controller_hash=API['digest'](controller), workbook_hash=API['digest'](book))
     proof.update(TestAudit(work,args.case,record))
     (work/'Proof.json').write_text(json.dumps(proof,indent=2,ensure_ascii=False)+'\n',encoding='utf-8')

@@ -187,6 +187,18 @@ def TestSolverVariant(work, variant):
             solution = mapped
         End If
 """
+    elif variant == 'ReducedDogleg':
+        change = """        Dim reduced As New CCoupledGaugeEquations, freeCoordinates() As Double, mapped() As Double
+        If Not reduced.Prepare(equations, coordinates, 1, retainLoadCoordinate:=False) Then GoTo RestoreFailure
+        ReDim freeCoordinates(1 To reduced.Count)
+        Set equations = reduced
+        Converged = hybrid.TrySolve(equations, freeCoordinates, ordinaryCalls, ordinarySteps, _
+            GeomMin(hybridTolerance, absoluteTolerance), 0.0000000001, 100#, solution, automaticScaling:=True)
+        If hybrid.HasBestPoint Then
+            If Not reduced.TryMap(solution, mapped) Then GoTo RestoreFailure
+            solution = mapped
+        End If
+"""
     else:
         radius = '0.2' if variant == 'DoglegSmall' else '100#'
         change = f"""        Converged = hybrid.TrySolve(equations, coordinates, ordinaryCalls, ordinarySteps, _
@@ -201,7 +213,7 @@ def TestMain():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--cases', nargs='+', choices=('PathQx-4','PathQx-8','PathQy-4','PathQy-8'),
                         default=['PathQx-4','PathQx-8','PathQy-4','PathQy-8'])
-    parser.add_argument('--variant', choices=('Trust','DoglegSmall','DoglegLarge','ProjectedTrust'), default='Trust')
+    parser.add_argument('--variant', choices=('Trust','DoglegSmall','DoglegLarge','ProjectedTrust','ReducedDogleg'), default='Trust')
     parser.add_argument('--replay', type=Path, help='Повтор независимой сверки сохранённых протоколов Excel.')
     args = parser.parse_args()
     work = args.replay or BASE/(datetime.now().strftime('%Y%m%d-%H%M%S-')+'ShearCorrector-'+uuid4().hex[:8])
@@ -220,7 +232,8 @@ def TestMain():
     if not args.replay:
         assert REGRESSION['digest'](source) == book_proof['WorkbookSHA256'].lower()
         solver = TestSolverVariant(work, args.variant)
-        book = REGRESSION['prepare'](work, source, newton_solver=solver)
+        extra = (ROOT/'src/Solver/CCoupledGaugeEquations.cls',) if args.variant == 'ReducedDogleg' else ()
+        book = REGRESSION['prepare'](work, source, newton_solver=solver, extra_components=extra)
         proof = dict(variant=args.variant, solver_sha256=REGRESSION['digest'](solver),
                      source_sha256=REGRESSION['digest'](source), compiled_sha256=REGRESSION['digest'](book), cases={})
     else:
