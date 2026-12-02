@@ -57,7 +57,7 @@ if (Test-Path -LiteralPath $taskReport) { throw 'Отчёт ограниченн
 $taskOriginalTemp=$env:TEMP; $taskOriginalTmp=$env:TMP
 Push-Location -LiteralPath $taskCase
 try {
-    . (Join-Path $taskBookRoot 'Guard-IsolatedOffice.ps1')
+    . (Join-Path $PSScriptRoot 'Guard-IsolatedOffice.ps1')
     Assert-IsolatedOfficeReady ('BoundedSingleCase'+$Kind)
     $env:TEMP=(Resolve-Path -LiteralPath (Join-Path $taskBookRoot 'Temp')).Path; $env:TMP=$env:TEMP
     [ordered]@{Macro=$Macro;Kind=$Kind;MaximumWallSeconds=$taskMaximumSeconds;CapacityExceptionReason=$CapacityExceptionReason;AutomaticBudgetIncreaseAllowed=$false;BookSHA256=$taskCompiled.WorkbookSHA256;UTC=[DateTimeOffset]::UtcNow.ToString('o');NoPhysicalVerdictFromProcessExit=$true} |

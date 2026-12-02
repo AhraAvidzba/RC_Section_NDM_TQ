@@ -22,7 +22,8 @@ def build():
     lab.mkdir(exist_ok=False)
     for sub in ('src','tests','Temp','docs/regression','workbook/output'):
         (lab/sub).mkdir(parents=True)
-    for p in (book,Path('workbook/output/RC_Section_NDM.xlsm'),Path('Guard-IsolatedOffice.ps1')):
+    shutil.copyfile(Path(__file__).with_name('Guard-IsolatedOffice.ps1'), lab / 'Guard-IsolatedOffice.ps1')
+    for p in (book, Path('workbook/output/RC_Section_NDM.xlsm')):
         shutil.copyfile(base/p,lab/p)
     shutil.copytree(base/'tools',lab/'tools')
     name='modTestSelectableMaterialCore'

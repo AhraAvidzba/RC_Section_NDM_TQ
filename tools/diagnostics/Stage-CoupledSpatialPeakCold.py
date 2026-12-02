@@ -93,8 +93,8 @@ def stage(write):
     for name,text in changed.items():
         shutil.copyfile(PARENT/name,LAB/"Before"/Path(name).name)
         (LAB/name).write_text(text,encoding="utf-8-sig",newline="\r\n")
-    for name in ["Guard-IsolatedOffice.ps1","Run-TestASDCleanParityCases.ps1"]:
-        shutil.copyfile(PARENT/name,LAB/name)
+    shutil.copyfile(Path(__file__).with_name('Guard-IsolatedOffice.ps1'), LAB / 'Guard-IsolatedOffice.ps1')
+    shutil.copyfile(PARENT / "Run-TestASDCleanParityCases.ps1", LAB / "Run-TestASDCleanParityCases.ps1")
     shutil.copytree(PARENT/"tools",LAB/"tools",ignore=shutil.ignore_patterns("__pycache__"))
     plan=json.loads((PARENT/"Plan.json").read_bytes())
     records={c["folder"]:c for c in plan["cases"]}

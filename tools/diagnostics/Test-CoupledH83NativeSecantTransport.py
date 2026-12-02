@@ -43,7 +43,8 @@ def stage():
         (LAB / sub).mkdir(parents=True)
     shutil.copyfile(OLD / BOOK, LAB / BOOK)
     shutil.copytree(OLD / 'tools', LAB / 'tools', ignore=shutil.ignore_patterns('__pycache__'))
-    for name in ('Guard-IsolatedOffice.ps1', 'Run-TestASDCleanParityCases.ps1', 'Preparation.json', 'Plan.json'):
+    shutil.copyfile(Path(__file__).with_name('Guard-IsolatedOffice.ps1'), LAB / 'Guard-IsolatedOffice.ps1')
+    for name in ('Run-TestASDCleanParityCases.ps1', 'Preparation.json', 'Plan.json'):
         shutil.copyfile(OLD / name, LAB / ('Source' + name if name.endswith('.json') else name))
     assert sha(LAB / BOOK) == plan['source_book_sha256']
     return plan
@@ -95,11 +96,9 @@ def probe(name, task, row, seed, current, previous, runtime, original_digest, hi
     save(folder / 'Plan.json', plan)
     ps = Path(os.environ['SystemRoot']) / 'System32/WindowsPowerShell/v1.0/powershell.exe'
     env = dict(os.environ, PSModulePath=str(ps.parent / 'Modules'))
-    guard = ("$m=Get-CimInstance Win32_PerfFormattedData_PerfOS_Memory;"
-             "if($m.AvailableMBytes -lt 7012 -or ($m.CommitLimit-$m.CommittedBytes)/1GB -lt 9.5){throw 'Memory reserve'};"
-             "& './Run-TestASDCleanParityCases.ps1' -TestRoot (Get-Location).Path")
+    command = "& './Run-TestASDCleanParityCases.ps1' -TestRoot (Get-Location).Path"
     with (folder / 'Console.log').open('xb') as log:
-        subprocess.run([str(ps), '-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', guard], cwd=LAB,
+        subprocess.run([str(ps), '-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', command], cwd=LAB,
                        env=env, stdout=log, stderr=subprocess.STDOUT, creationflags=subprocess.CREATE_NO_WINDOW, check=True)
     closure = read(LAB / 'ProcessClosure.json')
     assert closure['AllOwnExcelAbsent'] and len(closure['Completed']) == 1

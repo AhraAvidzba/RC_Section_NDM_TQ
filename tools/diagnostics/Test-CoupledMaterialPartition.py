@@ -16,7 +16,7 @@ import traceback
 
 
 def TestFreeMemory():
-    """Проверяет доступную RAM и общий остаток commit с резервом второго небольшого процесса."""
+    """Сохраняет доступные счётчики памяти для журнала запуска."""
     sizes = ("CommitTotal", "CommitLimit", "CommitPeak", "PhysicalTotal", "PhysicalAvailable",
              "SystemCache", "KernelTotal", "KernelPaged", "KernelNonpaged", "PageSize")
     class TestPerformance(ctypes.Structure):
@@ -25,11 +25,9 @@ def TestFreeMemory():
     memory = TestPerformance()
     memory.cb = ctypes.sizeof(memory)
     if not ctypes.windll.psapi.GetPerformanceInfo(ctypes.byref(memory), memory.cb):
-        raise OSError("Не удалось получить общие показатели памяти")
+        return {}
     ram = memory.PhysicalAvailable * memory.PageSize
     headroom = (memory.CommitLimit - memory.CommitTotal) * memory.PageSize
-    if ram < 7012 * 1024**2 or headroom < 9.5 * 1024**3:
-        raise MemoryError("Недостаточно памяти с учётом второго проверочного процесса")
     return dict(physical_available_bytes=ram, commit_available_bytes=headroom)
 
 

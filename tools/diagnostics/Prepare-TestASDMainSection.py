@@ -67,7 +67,7 @@ def TestPrepare(args):
     for directory in ['docs/regression', 'Temp']:
         (root / directory).mkdir(parents=True, exist_ok=True)
     shutil.copytree(template / 'tools', root / 'tools')
-    shutil.copyfile(template / 'Guard-IsolatedOffice.ps1', root / 'Guard-IsolatedOffice.ps1')
+    shutil.copyfile(Path(__file__).with_name('Guard-IsolatedOffice.ps1'), root / 'Guard-IsolatedOffice.ps1')
     shutil.copyfile(book, root / 'docs/regression/Diagnostic.xlsm')
     shutil.copytree(source / 'Input', case / 'Input')
     (case / 'Native').mkdir()

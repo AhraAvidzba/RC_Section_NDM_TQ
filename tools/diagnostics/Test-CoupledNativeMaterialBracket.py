@@ -74,8 +74,8 @@ def stage():
     shutil.copyfile(SOURCE / BOOK, LAB / BOOK)
     shutil.copyfile(SOURCE / BOOK, LAB / 'workbook/output/RC_Section_NDM.xlsm')
     shutil.copytree(SOURCE / 'tools', LAB / 'tools', ignore=shutil.ignore_patterns('__pycache__'))
-    for name in ('Guard-IsolatedOffice.ps1', 'Run-TestASDCleanParityCases.ps1'):
-        shutil.copyfile(SOURCE / name, LAB / name)
+    shutil.copyfile(Path(__file__).with_name('Guard-IsolatedOffice.ps1'), LAB / 'Guard-IsolatedOffice.ps1')
+    shutil.copyfile(SOURCE / 'Run-TestASDCleanParityCases.ps1', LAB / 'Run-TestASDCleanParityCases.ps1')
     # Читающий наблюдатель выводит фактические показатели всех трёх станций до сброса решённой пробы.
     mod_path = Path('tests') / (MODULE + '.bas')
     module = (SOURCE / mod_path).read_text('utf-8-sig')

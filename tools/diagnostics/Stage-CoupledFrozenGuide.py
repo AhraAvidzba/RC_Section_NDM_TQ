@@ -102,8 +102,8 @@ def stage(write):
     for rel,value in components.items():
         value.encode("cp1251")
         (LAB/rel).write_text(value,encoding="utf-8-sig",newline="\r\n")
-    for filename in ["Guard-IsolatedOffice.ps1","Run-TestASDCleanParityCases.ps1"]:
-        shutil.copyfile(PARENT/filename,LAB/filename)
+    shutil.copyfile(Path(__file__).with_name('Guard-IsolatedOffice.ps1'), LAB / 'Guard-IsolatedOffice.ps1')
+    shutil.copyfile(PARENT / "Run-TestASDCleanParityCases.ps1", LAB / "Run-TestASDCleanParityCases.ps1")
     compiler=(PARENT/"Compile-TestASDAutoRuntime.ps1").read_text("utf-8-sig")
     compiler,n=re.subn(r"-ModuleNames @\([^\n]*?\)","-ModuleNames @('CCoupledNewtonSolver','modTestSelectableMaterialCore')",compiler)
     assert n==1

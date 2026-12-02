@@ -132,7 +132,7 @@ def stage():
         target=LAB/paths[name]
         target.parent.mkdir(parents=True,exist_ok=True)
         target.write_text(t,encoding="utf-8-sig",newline="\r\n")
-    shutil.copyfile(CHECKED/"Guard-IsolatedOffice.ps1",LAB/"Guard-IsolatedOffice.ps1")
+    shutil.copyfile(Path(__file__).with_name('Guard-IsolatedOffice.ps1'), LAB/"Guard-IsolatedOffice.ps1")
     shutil.copytree(CHECKED/"tools",LAB/"tools",ignore=shutil.ignore_patterns("__pycache__"))
     compiler=(CHECKED/"Compile-TestASDAutoRuntime.ps1").read_text("utf-8-sig")
     names="-ModuleNames @("+",".join("'"+k+"'" for k in sorted(texts))+")"

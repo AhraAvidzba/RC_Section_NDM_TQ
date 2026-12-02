@@ -45,8 +45,8 @@ def stage():
     (LAB / 'Temp').mkdir()
     (LAB / CASE / 'Native').mkdir(parents=True)
     shutil.copyfile(SOURCE / BOOK, LAB / BOOK)
-    for name in ('Run-TestASDCleanParityCases.ps1', 'Guard-IsolatedOffice.ps1'):
-        shutil.copyfile(SOURCE / name, LAB / name)
+    shutil.copyfile(Path(__file__).with_name('Guard-IsolatedOffice.ps1'), LAB / 'Guard-IsolatedOffice.ps1')
+    shutil.copyfile(SOURCE / 'Run-TestASDCleanParityCases.ps1', LAB / 'Run-TestASDCleanParityCases.ps1')
     shutil.copytree(SOURCE / 'tools', LAB / 'tools', ignore=shutil.ignore_patterns('__pycache__'))
     target = LAB / CASE / 'Input'
     shutil.copytree(src_inputs, target)

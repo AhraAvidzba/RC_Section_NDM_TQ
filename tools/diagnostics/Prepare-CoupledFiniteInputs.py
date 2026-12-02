@@ -81,7 +81,7 @@ def TestStage():
         (DEST / 'src' / names[name]).write_text(value, encoding='utf-8-sig', newline='\r\n')
     for target in (BOOK, Path('workbook/output/RC_Section_NDM.xlsm')):
         shutil.copyfile(PARENT / BOOK, DEST / target)
-    shutil.copyfile(PARENT / 'Guard-IsolatedOffice.ps1', DEST / 'Guard-IsolatedOffice.ps1')
+    shutil.copyfile(Path(__file__).with_name('Guard-IsolatedOffice.ps1'), DEST / 'Guard-IsolatedOffice.ps1')
     shutil.copytree(PARENT / 'tools', DEST / 'tools', ignore=shutil.ignore_patterns('__pycache__'))
     compiler = (PARENT / 'Compile-TestASDAutoRuntime.ps1').read_text('utf-8-sig')
     clause = '-ModuleNames @(' + ','.join(repr(n) for n in NAMES) + ')'

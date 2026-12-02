@@ -10,8 +10,6 @@ $hash=(Get-FileHash -LiteralPath $path).Hash
 Add-Type -TypeDefinition 'using System;using System.Runtime.InteropServices;public static class SectionsValidationWindow{[DllImport("user32.dll")]public static extern uint GetWindowThreadProcessId(IntPtr h,out uint p);}'
 $app=$null;$book=$null;$owned=0;$ticks=0;$defaults=0;$options=0;$preserved=0;$units=New-Object 'System.Collections.Generic.List[object]';$tables=@();$snapshots=@{}
 try{
- $memory=Get-CimInstance Win32_PerfFormattedData_PerfOS_Memory
- if($memory.AvailableMBytes-lt8192-or($memory.CommitLimit-$memory.CommittedBytes)-lt14GB){throw 'Insufficient memory reserve.'}
  $existing=@([Diagnostics.Process]::GetProcessesByName('EXCEL')|ForEach-Object Id)
  $app=New-Object -ComObject Excel.Application
  $app.Visible=$false;$app.DisplayAlerts=$false;$app.EnableEvents=$false;$app.AutomationSecurity=3

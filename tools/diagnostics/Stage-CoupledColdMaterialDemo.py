@@ -82,7 +82,7 @@ def stage():
     for book in (PUBLIC, PRIVATE):
         shutil.copyfile(ROOT/PUBLIC, LAB/book)
     shutil.copytree(REFERENCE/'tools/build_workbook', LAB/'tools/build_workbook')
-    shutil.copyfile(REFERENCE/'Guard-IsolatedOffice.ps1', LAB/'Guard-IsolatedOffice.ps1')
+    shutil.copyfile(Path(__file__).with_name('Guard-IsolatedOffice.ps1'), LAB/'Guard-IsolatedOffice.ps1')
     compiler = (REFERENCE/'Compile.ps1').read_text('utf-8-sig')
     assert compiler.count(",'modTestSelectableMaterialCore'") == 1
     additional=",'CStrengthResult'" if 'CStrengthResult' in MODULES else ''

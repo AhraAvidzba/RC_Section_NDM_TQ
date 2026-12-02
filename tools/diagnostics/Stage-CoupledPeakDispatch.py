@@ -78,8 +78,8 @@ def stage():
         shutil.copyfile(PARENT/BOOK,LAB/path)
     shutil.copyfile(PARENT/MODULE,LAB/"Before"/MODULE.name)
     (LAB/MODULE).write_text(text,encoding="utf-8-sig",newline="\r\n")
-    for name in ("Run-TestASDCleanParityCases.ps1","Guard-IsolatedOffice.ps1"):
-        shutil.copyfile(PARENT/name,LAB/name)
+    shutil.copyfile(Path(__file__).with_name('Guard-IsolatedOffice.ps1'), LAB / 'Guard-IsolatedOffice.ps1')
+    shutil.copyfile(PARENT / "Run-TestASDCleanParityCases.ps1", LAB / "Run-TestASDCleanParityCases.ps1")
     shutil.copytree(PARENT/"tools",LAB/"tools",ignore=shutil.ignore_patterns("__pycache__"))
     name="Compile-TestASDAutoRuntime.ps1"
     compiler=(PARENT/name).read_text("utf-8-sig")

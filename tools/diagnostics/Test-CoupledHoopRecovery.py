@@ -40,8 +40,9 @@ def build_controller(workspace, parent, source, class_name=component):
     workspace.mkdir()
     for sub in ('src', 'tests', 'Temp', 'docs/regression', 'workbook/output'):
         (workspace/sub).mkdir(parents=True)
-    for rel in (book, Path('workbook/output/RC_Section_NDM.xlsm'), Path('Guard-IsolatedOffice.ps1')):
-        shutil.copyfile(parent/rel, workspace/rel)
+    shutil.copyfile(Path(__file__).with_name('Guard-IsolatedOffice.ps1'), workspace / 'Guard-IsolatedOffice.ps1')
+    for rel in (book, Path('workbook/output/RC_Section_NDM.xlsm')):
+        shutil.copyfile(parent/rel,workspace/rel)
     shutil.copytree(parent/'tools', workspace/'tools')
     target = (workspace/'tests'/(class_name + '.bas') if class_name.startswith('modTest')
               else workspace/'src'/(class_name + '.cls'))

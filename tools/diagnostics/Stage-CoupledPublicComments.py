@@ -79,7 +79,7 @@ def stage(preserve_editor_case=False):
                         lambda m:"Radius" if m[0].lower()=="radius" else m[0],code,flags=re.I)
         target.parent.mkdir(parents=True,exist_ok=True)
         target.write_text(code,encoding="utf-8-sig",newline="\r\n")
-    shutil.copyfile(ORIGINAL/"Guard-IsolatedOffice.ps1",target_lab/"Guard-IsolatedOffice.ps1")
+    shutil.copyfile(Path(__file__).with_name('Guard-IsolatedOffice.ps1'), target_lab/"Guard-IsolatedOffice.ps1")
     shutil.copytree(ORIGINAL/"tools",target_lab/"tools",ignore=shutil.ignore_patterns("__pycache__"))
     src=(ORIGINAL/"Compile-TestASDAutoRuntime.ps1").read_text("utf-8-sig")
     compiler,n=re.subn(r"-ModuleNames @\([^\n]*?\)","-ModuleNames @('CCoupledDeformationContinuation','CCoupledNewtonSolver')",src)

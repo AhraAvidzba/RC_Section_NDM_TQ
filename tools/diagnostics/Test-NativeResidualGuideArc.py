@@ -54,8 +54,8 @@ def stage(lab):
     shutil.copyfile(SOURCE/BOOK,lab/BOOK)
     shutil.copyfile(SOURCE/'workbook/output/RC_Section_NDM.xlsm',lab/'workbook/output/RC_Section_NDM.xlsm')
     shutil.copytree(SOURCE/'tools',lab/'tools')
-    for name in ('Compile.ps1','Guard-IsolatedOffice.ps1'):
-        shutil.copyfile(SOURCE/name,lab/name)
+    shutil.copyfile(Path(__file__).with_name('Guard-IsolatedOffice.ps1'), lab / 'Guard-IsolatedOffice.ps1')
+    shutil.copyfile(SOURCE / 'Compile.ps1', lab / 'Compile.ps1')
     (lab/SRC).write_text(install((SOURCE/SRC).read_text('utf-8-sig')),encoding='utf-8-sig')
     raw=(SOURCE/TEST).read_text('utf-8-sig')
     before='started = Timer: budget.Initialize 240#'

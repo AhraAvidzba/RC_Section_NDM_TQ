@@ -397,10 +397,7 @@ def staged(lab):
     (lab/'src'/f'{controller}.cls').write_text(control,encoding='utf-8-sig')
     parent={'WorkbookSHA256':sha(before)}
     write(lab/'ParentCodeUpdate.json',parent)
-    g=(gate/'Guard-IsolatedOffice.ps1').read_text('utf-8-sig')
-    g=g[g.index('\n')+1:]
-    g='$protected=@{}; foreach($p in @(Get-Process Excel -ErrorAction SilentlyContinue)){$protected[$p.Id]=$p.StartTime.ToUniversalTime().Ticks}\n'+g
-    (lab/'Guard-IsolatedOffice.ps1').write_text(g,encoding='utf-8-sig')
+    shutil.copyfile(Path(__file__).with_name('Guard-IsolatedOffice.ps1'), lab/'Guard-IsolatedOffice.ps1')
     modules=[controller,name,testname]
     if revision==18:
         tangent='CCoupledASDTangent'

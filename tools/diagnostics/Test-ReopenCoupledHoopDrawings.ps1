@@ -3,8 +3,6 @@ $ErrorActionPreference='Stop'
 $root='D:/CodexScratch/RC_Section_NDM_TQ/UserFullMaterial1948_NMTQ_20261201MaterialComment'
 $proof=Join-Path $root 'Native/CAD03'
 $cases=Get-Content (Join-Path $proof 'CADAcceptance.json') -Raw -Encoding utf8|ConvertFrom-Json
-$mem=Get-CimInstance Win32_PerfFormattedData_PerfOS_Memory
-if($mem.AvailableMBytes -lt 7012 -or ($mem.CommitLimit-$mem.CommittedBytes)/1GB -lt 9.5){throw 'Insufficient reserve for private AutoCAD'}
 Add-Type -TypeDefinition 'using System;using System.Runtime.InteropServices;public class HoopDWGOwner{[DllImport("user32.dll")]public static extern uint GetWindowThreadProcessId(IntPtr h,out uint p);}'
 function Read-Cad([scriptblock]$Action){
     for($i=0;$i -lt 80;$i++){try{return ,(& $Action)}catch{

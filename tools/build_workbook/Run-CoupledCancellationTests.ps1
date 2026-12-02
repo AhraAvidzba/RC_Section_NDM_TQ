@@ -20,10 +20,6 @@ $source = (Resolve-Path -LiteralPath $SourceWorkbook).Path
 $sourceHash = (Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash
 $target = Join-Path $directory 'Cancellation.xlsm'
 Copy-Item -LiteralPath $source -Destination $target
-$memory = Get-CimInstance Win32_PerfFormattedData_PerfOS_Memory
-if ($memory.AvailableMBytes -lt 4096 -or ([double]$memory.CommitLimit-[double]$memory.CommittedBytes) -lt 8GB) {
-    throw 'Недостаточно свободной памяти для запуска Excel.'
-}
 
 # Добавляет проверку в единственную подтверждённую строку модуля.
 function Add-TestCancellationTrigger([object]$Project, [string]$Name, [string]$Anchor, [string]$Code, [bool]$After = $false) {

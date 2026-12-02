@@ -5,10 +5,8 @@ $resolved=(Resolve-Path -LiteralPath $DemoRoot).Path
 if($resolved -notmatch '^D:\\CodexScratch\\RC_Section_NDM_TQ\\UserDemo1881_NMT_20261130$'){throw 'Unexpected demo root'}
 Set-Location -LiteralPath $resolved
 $env:TEMP=Join-Path $resolved 'Temp';$env:TMP=$env:TEMP
-. './Guard-IsolatedOffice.ps1'
+. (Join-Path $PSScriptRoot 'Guard-IsolatedOffice.ps1')
 Assert-IsolatedOfficeReady 'UserDemoSavedReopenAndCAD'
-$memory=Get-CimInstance Win32_PerfFormattedData_PerfOS_Memory
-if(($memory.CommitLimit-$memory.CommittedBytes)/1GB -lt 8.5){throw 'Insufficient commit reserve'}
 $source=Join-Path $resolved 'Prepared\RC_Section_NDM_NMT_Demo.xlsm'
 $sourceHash=(Get-FileHash -LiteralPath $source).Hash
 $temporary=Join-Path $resolved 'Native\VerifySavedDemo.xlsm'
@@ -116,8 +114,6 @@ try{
         $maximumWarping=[Math]::Max($maximumWarping,[Math]::Abs($warpValue))
     }
     if($maximumWarping -le 0){throw 'Torsional example has no saved warping'}
-    $memory=Get-CimInstance Win32_PerfFormattedData_PerfOS_Memory
-    if($memory.AvailableMBytes -lt 6500 -or ($memory.CommitLimit-$memory.CommittedBytes)/1GB -lt 8.5){throw 'Insufficient reserve before own AutoCAD'}
     $acad=New-Object -ComObject AutoCAD.Application.24.2
     [uint32]$cadOwner=0
     $cadHandle=Invoke-DemoCAD {$acad.HWND}

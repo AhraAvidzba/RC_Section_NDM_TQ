@@ -54,8 +54,8 @@ def stage(baseline=False):
     for directory in ("docs/regression", "Temp"):
         (lab / directory).mkdir(parents=True)
     shutil.copyfile(workbook, lab / BOOK)
-    for name in ("Run-TestASDCleanParityCases.ps1", "Guard-IsolatedOffice.ps1"):
-        shutil.copyfile(SOURCE / name, lab / name)
+    shutil.copyfile(Path(__file__).with_name('Guard-IsolatedOffice.ps1'), lab / 'Guard-IsolatedOffice.ps1')
+    shutil.copyfile(SOURCE / "Run-TestASDCleanParityCases.ps1", lab / "Run-TestASDCleanParityCases.ps1")
     shutil.copytree(SOURCE / "tools", lab / "tools", ignore=shutil.ignore_patterns("__pycache__"))
     for case, archived in settings:
         root = lab / case["folder"]

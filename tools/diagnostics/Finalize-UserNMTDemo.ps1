@@ -4,10 +4,8 @@ $ErrorActionPreference='Stop'
 $resolved=(Resolve-Path -LiteralPath $DemoRoot).Path
 if($resolved -notmatch '^D:\\CodexScratch\\RC_Section_NDM_TQ\\UserDemo1881_NMT_20261130$'){throw 'Unexpected demo root'}
 Set-Location -LiteralPath $resolved
-. './Guard-IsolatedOffice.ps1'
+. (Join-Path $PSScriptRoot 'Guard-IsolatedOffice.ps1')
 Assert-IsolatedOfficeReady 'UserDemoFinalFileReopen'
-$memory=Get-CimInstance Win32_PerfFormattedData_PerfOS_Memory
-if(($memory.CommitLimit-$memory.CommittedBytes)/1GB -lt 8.5){throw 'Insufficient commit reserve'}
 if(Test-Path -LiteralPath 'Native/FinalFileVerification.json'){throw 'Do not repeat terminal finalisation'}
 $path=Join-Path $resolved 'Ready\RC_Section_NDM_NMT_Demo.xlsm'
 $before=(Get-FileHash -LiteralPath $path).Hash

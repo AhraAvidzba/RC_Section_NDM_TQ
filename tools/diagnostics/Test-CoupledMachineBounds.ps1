@@ -11,10 +11,6 @@ $scratch = [IO.Path]::GetFullPath('D:\CodexScratch\RC_Section_NDM_TQ') + '\'
 if (!$folder.StartsWith($scratch, [StringComparison]::OrdinalIgnoreCase) -or (Test-Path -LiteralPath $folder)) {
     throw 'Для этого опыта нужна отдельная новая папка проекта на D.'
 }
-$memory = Get-CimInstance Win32_PerfFormattedData_PerfOS_Memory
-if ($memory.AvailableMBytes -lt 7000 -or ($memory.CommitLimit-$memory.CommittedBytes)/1GB -lt 9.5) {
-    throw 'Недостаточно свободной памяти для ещё одного Excel.'
-}
 $null = [IO.Directory]::CreateDirectory($folder)
 $bookPath = Join-Path $folder 'BoundsCopy.xlsm'
 $rawPath = Join-Path $folder 'Inputs.bin'
