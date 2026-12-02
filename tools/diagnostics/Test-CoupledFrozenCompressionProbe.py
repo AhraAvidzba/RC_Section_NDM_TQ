@@ -122,8 +122,14 @@ def TestMain():
             finish = text.index('\nEnd Function', start)
             part = text[start:finish]
             token = 'relativeDifferenceStep:=HYBRID_DIFFERENCE_STEP'
-            assert part.count(token) == 1
-            part = part.replace(token, f'relativeDifferenceStep:={args.drive_difference_factor}# * HYBRID_DIFFERENCE_STEP')
+            if part.count(token) == 1:
+                part = part.replace(token, f'relativeDifferenceStep:={args.drive_difference_factor}# * HYBRID_DIFFERENCE_STEP')
+            else:
+                initial = 'phaseSteps = remainingSteps: differenceStep = HYBRID_DIFFERENCE_STEP'
+                fallback = 'If phase = 2 Then differenceStep = HYBRID_DIFFERENCE_STEP * (0.001 / HYBRID_STRAIN_SCALE)'
+                assert part.count(initial) == 1 and part.count(fallback) == 1
+                part = part.replace(initial, f'phaseSteps = remainingSteps: differenceStep = {args.drive_difference_factor}# * HYBRID_DIFFERENCE_STEP')
+                part = part.replace(fallback, f'If phase = 2 Then differenceStep = {args.drive_difference_factor}# * HYBRID_DIFFERENCE_STEP')
             newton = patches/'CCoupledNewtonSolver.cls'
             newton.write_text(text[:start]+part+text[finish:], encoding='utf-8')
             book = api_run['prepare'](folder, args.run/'docs/regression/Test.xlsm', newton_solver=newton)

@@ -2917,11 +2917,20 @@ Friend Function TryASDCompressionDriveStep(ByRef baseLoad() As Double, ByRef dir
     End If
     Dim corrector As New CCoupledHybridSolver, equations As ICoupledEquationSystem, acceptance As ICoupledEquationAcceptance
     Set equations = Me: Set acceptance = Me
-    solved = corrector.TrySolveLeastSquaresTrust(equations, zero, CLng((2# * size + 1#) * (maxIterations + 1#) + maxIterations), _
-        maxIterations, absoluteTolerance, solution, relativeDifferenceStep:=HYBRID_DIFFERENCE_STEP, initialRadius:=1#, acceptance:=acceptance)
-    mIterations = mIterations + corrector.steps
-    mHybridSteps = mHybridSteps + corrector.steps: mHybridMatrices = mHybridMatrices + corrector.JacobianCalls
-    mHybridEvaluations = mHybridEvaluations + corrector.FunctionCalls
+    Dim remainingSteps As Long, remainingCalls As Long, phase As Long, phaseSteps As Long, differenceStep As Double
+    remainingSteps = maxIterations: remainingCalls = CLng((2# * size + 1#) * (maxIterations + 1#) + maxIterations)
+    For phase = 1 To 2
+        phaseSteps = remainingSteps: differenceStep = HYBRID_DIFFERENCE_STEP
+        If phase = 1 And maxIterations >= 20 Then phaseSteps = maxIterations \ 2 ' Короткая исходная касательная оставляет часть общего бюджета для проверки физического масштаба разности.
+        If phase = 2 Then differenceStep = HYBRID_DIFFERENCE_STEP * (0.001 / HYBRID_STRAIN_SCALE) ' Численный опорный масштаб 10^-3 не является пределом материала.
+        solved = corrector.TrySolveLeastSquaresTrust(equations, zero, remainingCalls, phaseSteps, absoluteTolerance, solution, _
+            relativeDifferenceStep:=differenceStep, initialRadius:=1#, acceptance:=acceptance)
+        mIterations = mIterations + corrector.steps
+        mHybridSteps = mHybridSteps + corrector.steps: mHybridMatrices = mHybridMatrices + corrector.JacobianCalls
+        mHybridEvaluations = mHybridEvaluations + corrector.FunctionCalls
+        remainingSteps = remainingSteps - corrector.steps: remainingCalls = remainingCalls - corrector.FunctionCalls
+        If phase = 2 Or solved Or maxIterations < 20 Or remainingSteps < 1 Or remainingCalls < 1 Or WallTimeExpired Then Exit For
+    Next phase
     If Not corrector.HasBestPoint Then GoTo Unsuccessful
     ReadEquationField solution, field, trialLambda
     If trialLambda <= 0# Then GoTo Unsuccessful
@@ -2937,7 +2946,8 @@ Friend Function TryASDCompressionDriveStep(ByRef baseLoad() As Double, ByRef dir
     Next i
     mCandidate = field: PublishCandidate trialLambda
     mMeta.diagnosticDetails = mMeta.diagnosticDetails & "; текущая мера сжатия ASD; точка: " & CStr(point) & _
-        "; станция: " & CStr(side) & "; цель деформации: " & CStr(targetStrain) & "; остаток, МПа: " & CStr(value)
+        "; станция: " & CStr(side) & "; цель деформации: " & CStr(targetStrain) & "; остаток, МПа: " & CStr(value) & _
+        "; фаз касательной: " & CStr(phase) & "; шаг разности: " & CStr(differenceStep)
     TryASDCompressionDriveStep = True
     GoTo Finished
 Unsuccessful:

@@ -1,0 +1,34 @@
+{
+  "schema": "NDM-Test-MyQuarterTransitionEvidence-1",
+  "archive": "Coupled6DMyQuarterTransition_2026-12-02.zip",
+  "archive_sha256": "bc710e28f9179f2a917b3f0002cc10581095dd33e0191e3d6db3d972706a22dc",
+  "archive_bytes": 6397618,
+  "archive_entries": 531,
+  "staged_evidence": "D:\\CodexScratch\\RC_Section_NDM_TQ\\NativeSpatialArc\\20261202-074143-MyQuarterEvidence-e47ea9c0",
+  "cold_my_limit_certified": false,
+  "cold_mx_limit_certified": true,
+  "full_acceptance_passed": false,
+  "user_workbook_updated": false,
+  "replay": {
+    "verified_hashes": 530,
+    "verified_own_excel_closures": 20,
+    "regression_exact": [
+      "NM",
+      "NMT",
+      "PathT",
+      "PathMxPeak",
+      "ConfigSteelCompression",
+      "ConfigSteelTension",
+      "PathMx"
+    ],
+    "my_prefix_exact": 75,
+    "my_native_states": 80,
+    "quarter_native_states": 4,
+    "final_source_compiled": true,
+    "next_small_step_native_verified": true,
+    "cold_mx_limit_certified": true,
+    "cold_my_limit_certified": false,
+    "full_acceptance_passed": false
+  },
+  "replay_folder": "D:\\CodexScratch\\RC_Section_NDM_TQ\\NativeSpatialArc\\20261202-074206-MyQuarterUnpacked-49b72961"
+}

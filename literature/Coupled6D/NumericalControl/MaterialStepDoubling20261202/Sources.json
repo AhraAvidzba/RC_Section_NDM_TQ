@@ -1,0 +1,31 @@
+[
+  {
+    "file": "Abbo1997_FiniteElementAlgorithms_2005Edition.pdf",
+    "url": "https://www.newcastle.edu.au/__data/assets/pdf_file/0016/23425/AJAbbo-PhD-Thesis.pdf",
+    "error": "HTTP Error 403: Forbidden"
+  },
+  {
+    "file": "Stuttgart_AdaptivePathFollowing.html",
+    "url": "https://www.ibb.uni-stuttgart.de/en/research/completed/path-following/",
+    "resolved_url": "https://www.ibb.uni-stuttgart.de/en/research/completed/path-following/",
+    "sha256": "f48130cf7c72daf571a7e75cf6f8606f78a019dcc56be249209841859eebfad3",
+    "bytes": 73401,
+    "retrieved": "2026-12-02"
+  },
+  {
+    "file": "Pohl2014_Repository.html",
+    "url": "https://doi.org/10.18419/opus-561",
+    "resolved_url": "https://elib.uni-stuttgart.de/handle/11682/578",
+    "sha256": "e281662b3c56f3dea35fdbaaa07fa3f41d8f68561ef62ac0968382fd8b785329",
+    "bytes": 2270,
+    "retrieved": "2026-12-02",
+    "content_status": "access challenge page; full thesis not obtained or used"
+  },
+  {
+    "file": "BelloraVescovini2019_Continuation.pdf",
+    "url": "https://mdpi-res.com/d_attachment/mca/mca-24-00094/article_deploy/mca-24-00094.pdf",
+    "sha256": "bec0f5491ffbde51b81368929e9591ef8f1ada0b5722d54c867b89cab675e055",
+    "bytes": 3166292,
+    "retrieved": "2026-12-02"
+  }
+]
