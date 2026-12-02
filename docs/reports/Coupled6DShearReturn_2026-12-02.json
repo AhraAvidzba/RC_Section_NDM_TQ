@@ -1,0 +1,337 @@
+{
+  "solver_commit": "82d4107",
+  "reference_checkpoint": "38c3e48",
+  "cases": {
+    "PathQx": {
+      "accepted_excel_states": 44,
+      "solver_seconds": 53.2421875,
+      "status": "NumFail",
+      "comment": "Нагрузка <= 0 на нисходящей ветви: предел деформаций не достигнут.",
+      "peak_lambda": 27.8664414868264,
+      "peak_index": 26,
+      "last_positive_lambda": 1.7961895740074334,
+      "terminal_compression_use": 0.18355729616415914,
+      "zero_one_step": {
+        "factor": 0.0,
+        "accepted": true,
+        "max_error_MPa": 6.038453504580987e-11,
+        "correction_over_prediction": 0.0653035317668452,
+        "calls": 11,
+        "resultant_N_Nmm": [
+          -100000.00000030431,
+          -6000000.000055423,
+          1500000.0000007204,
+          865000.0000143632,
+          -3.695995474117808e-07,
+          -9000.000002039766
+        ],
+        "tolerance_MPa": 0.000766666666666667,
+        "compression_use": 0.18355729616415914,
+        "bar_use": 0.0032524676591481733,
+        "hoop_use": 0.009490775376768385,
+        "signed_mean_shear": 0.0001553548553099457,
+        "max_stress_difference_MPa": 1.4104517918195336e-09,
+        "max_steel_plastic_increment": 0.0,
+        "max_material_increment_force_points": [
+          0.0,
+          0.0
+        ],
+        "max_material_increment_boundary": [
+          0.0,
+          0.0
+        ]
+      },
+      "zero_four_steps": {
+        "factor": 0.0,
+        "accepted": true,
+        "max_error_MPa": 6.038231546712236e-11,
+        "correction_over_prediction": 0.012001253558208911,
+        "calls": 21,
+        "resultant_N_Nmm": [
+          -100000.0000003042,
+          -6000000.000055435,
+          1500000.0000007218,
+          865000.0000143633,
+          -3.6964820537832566e-07,
+          -9000.000002039786
+        ],
+        "tolerance_MPa": 0.000766666666666667,
+        "compression_use": 0.18355729616415914,
+        "bar_use": 0.003252467659148167,
+        "hoop_use": 0.009490775376768592,
+        "signed_mean_shear": 0.0001553548553099457,
+        "max_stress_difference_MPa": 1.4104518976376657e-09,
+        "max_steel_plastic_increment": 0.0,
+        "max_material_increment_force_points": [
+          0.0,
+          0.0
+        ],
+        "max_material_increment_boundary": [
+          0.0,
+          0.0
+        ]
+      },
+      "max_zero_field_coordinate_difference": 3.0281332996651145e-14,
+      "turn_pair": {
+        "parts": [
+          4,
+          8
+        ],
+        "coarse_step": 4,
+        "relative_field_distance": 0.02722035092399617,
+        "relative_load_difference": 0.005272113102457454
+      },
+      "turn_start": 36,
+      "departure_anchor": 37,
+      "extension_pairs": {
+        "1": {
+          "4": {
+            "factor": 22.90103037517527,
+            "mean_shear": 0.0003393722707309157
+          },
+          "8": {
+            "factor": 22.799343560273282,
+            "mean_shear": 0.00033937227073091577
+          },
+          "relative_load_difference": 0.0044402724784041725,
+          "relative_field_distance": 0.030370433825475916
+        },
+        "2": {
+          "4": {
+            "factor": 23.227186403082882,
+            "mean_shear": 0.0003436379897116516
+          },
+          "8": {
+            "factor": 23.130206312766777,
+            "mean_shear": 0.00034363798971165165
+          },
+          "relative_load_difference": 0.00417528359367858,
+          "relative_field_distance": 0.03094175611304434
+        },
+        "3": {
+          "4": {
+            "factor": 23.7123889958825,
+            "mean_shear": 0.00035003656818275553
+          },
+          "8": {
+            "factor": 23.613798169137652,
+            "mean_shear": 0.00035003656818275553
+          },
+          "relative_load_difference": 0.004157777049033973,
+          "relative_field_distance": 0.03190700400962741
+        },
+        "4": {
+          "4": {
+            "factor": 23.987968198056407,
+            "mean_shear": 0.0003596344358894113
+          },
+          "8": {
+            "factor": 23.870071506040425,
+            "mean_shear": 0.00035963443588941127
+          },
+          "relative_load_difference": 0.004914826092921598,
+          "relative_field_distance": 0.022134974946668006
+        },
+        "5": {
+          "4": {
+            "factor": 23.934641797171295,
+            "mean_shear": 0.00037403238425707565
+          },
+          "8": {
+            "factor": 23.752353932851754,
+            "mean_shear": 0.0003740312374493951
+          },
+          "relative_load_difference": 0.007616068202077053,
+          "relative_field_distance": 0.027078319345669677
+        },
+        "6": {
+          "8": {
+            "factor": 23.488573795127017,
+            "mean_shear": 0.00039562643978937055
+          }
+        },
+        "7": {
+          "8": {
+            "factor": 21.76162240812259,
+            "mean_shear": 0.00042801924329933394
+          }
+        },
+        "8": {
+          "8": {
+            "factor": 19.558037440783053,
+            "mean_shear": 0.0004766084485642788
+          }
+        },
+        "9": {
+          "8": {
+            "factor": 19.023981591145944,
+            "mean_shear": 0.0005494922564616962
+          }
+        }
+      },
+      "extended_states": {
+        "4": 10,
+        "8": 38
+      },
+      "last_extended": {
+        "4": {
+          "block": 5,
+          "index": 2,
+          "target": 0.00037403123744939504,
+          "accepted": true,
+          "factor": 23.934641797171295,
+          "max_error_MPa": 0.0007135735791935702,
+          "control_MPa": 3.440423041833722e-05,
+          "concrete_use": 0.2138318181519354,
+          "steel_use": 0.010067590060106242,
+          "calls": 123,
+          "resultant_N_Nmm": [
+            -100059.25641688475,
+            -5991077.567476481,
+            1490484.1672385063,
+            6588250.938651822,
+            287238.37394578144,
+            -8984.760093352745
+          ],
+          "tolerance_MPa": 0.0020147713437737047,
+          "compression_use": 0.2138318181519354,
+          "bar_use": 0.004146265301502112,
+          "hoop_use": 0.01006759006010624,
+          "signed_mean_shear": 0.00037403238425707565,
+          "max_stress_difference_MPa": 9.885848190407942e-10,
+          "max_steel_plastic_increment": 0.0,
+          "max_material_increment_force_points": [
+            1.7918682497513678e-05,
+            3.0370149978423285e-06
+          ],
+          "max_material_increment_boundary": [
+            1.4650707992304706e-05,
+            3.856370201043484e-06
+          ]
+        },
+        "8": {
+          "block": 10,
+          "index": 2,
+          "target": 0.0006041551123847595,
+          "accepted": true,
+          "factor": 18.875673098141924,
+          "max_error_MPa": 2.514107699802537e-09,
+          "control_MPa": 0.0,
+          "concrete_use": 0.2204099832004409,
+          "steel_use": 0.01726323491963108,
+          "calls": 86,
+          "resultant_N_Nmm": [
+            -99999.9999999393,
+            -5999999.9998530485,
+            1500000.0000720997,
+            5395161.543724345,
+            226508.07718274835,
+            -8999.999982054833
+          ],
+          "tolerance_MPa": 0.0016100538478513548,
+          "compression_use": 0.2204099832004409,
+          "bar_use": 0.004797539637936187,
+          "hoop_use": 0.017263234919631082,
+          "signed_mean_shear": 0.0006041551123847595,
+          "max_stress_difference_MPa": 7.512200306258876e-10,
+          "max_steel_plastic_increment": 0.0,
+          "max_material_increment_force_points": [
+            4.865868391596827e-05,
+            3.7616630769244156e-06
+          ],
+          "max_material_increment_boundary": [
+            4.0483827508077264e-05,
+            8.632196582072352e-06
+          ]
+        }
+      }
+    },
+    "PathQy": {
+      "accepted_excel_states": 70,
+      "solver_seconds": 109.744140625,
+      "status": "NumFail",
+      "comment": "Нагрузка <= 0 на нисходящей ветви: предел деформаций не достигнут.",
+      "peak_lambda": 40.11669827358983,
+      "peak_index": 27,
+      "last_positive_lambda": 1.888656225114877,
+      "terminal_compression_use": 0.18388127690618064,
+      "zero_one_step": {
+        "factor": 0.0,
+        "accepted": true,
+        "max_error_MPa": 6.118407523247188e-10,
+        "correction_over_prediction": 0.1750725339506978,
+        "calls": 102,
+        "resultant_N_Nmm": [
+          -100000.00000872687,
+          -6000000.000311524,
+          1500000.0002362155,
+          1240000.0015609753,
+          11999.999976648269,
+          8.104156279387098e-07
+        ],
+        "tolerance_MPa": 0.000766666666666667,
+        "compression_use": 0.18388127690618064,
+        "bar_use": 0.003673384768261577,
+        "hoop_use": 0.012744342969242319,
+        "signed_mean_shear": 0.0003611821850028798,
+        "max_stress_difference_MPa": 3.2544956105051703e-09,
+        "max_steel_plastic_increment": 0.0,
+        "max_material_increment_force_points": [
+          6.195088952324203e-07,
+          8.494718125860959e-07
+        ],
+        "max_material_increment_boundary": [
+          8.589858698773906e-07,
+          8.131692464670884e-07
+        ]
+      },
+      "zero_four_steps": {
+        "factor": 0.0,
+        "accepted": true,
+        "max_error_MPa": 6.128873425480588e-10,
+        "correction_over_prediction": 0.012734575182256593,
+        "calls": 20,
+        "resultant_N_Nmm": [
+          -100000.00000876392,
+          -6000000.000307301,
+          1500000.0002383795,
+          1240000.0016218582,
+          11999.999977346975,
+          7.400179242722515e-07
+        ],
+        "tolerance_MPa": 0.000766666666666667,
+        "compression_use": 0.18388127690618064,
+        "bar_use": 0.0036734896620620274,
+        "hoop_use": 0.012743833779318764,
+        "signed_mean_shear": 0.00036118175736488643,
+        "max_stress_difference_MPa": 3.5752526425514297e-09,
+        "max_steel_plastic_increment": 0.0,
+        "max_material_increment_force_points": [
+          6.935223693509693e-08,
+          1.865039212935765e-07
+        ],
+        "max_material_increment_boundary": [
+          1.1546829065958112e-07,
+          1.6925609728516095e-07
+        ]
+      },
+      "max_zero_field_coordinate_difference": 0.00012468946837425332,
+      "turn_pair": {
+        "parts": [
+          4,
+          8
+        ],
+        "coarse_step": 4,
+        "relative_field_distance": 0.8094460875998406,
+        "relative_load_difference": 0.06627943377979917
+      },
+      "turn_start": 48,
+      "departure_anchor": 49,
+      "extension_pairs": {},
+      "extended_states": {},
+      "last_extended": {}
+    }
+  },
+  "archive_sha256": "80930b6884b15d4a17ca3d808eb15c3b2df8e9411b17ab0d26d1c7ac1a4231da",
+  "diagnostic_sha256": "5bae4489c67974922e4a39e1cf099ecbee701acb45d86208ac6966625996ebc0"
+}
