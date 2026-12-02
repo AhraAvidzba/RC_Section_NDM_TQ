@@ -205,15 +205,56 @@ def audit_cold(case, out):
     print(case.name,check['count'],check['maximum_lambda'],check['final']['compression_use'],flush=True)
 
 
+def compare_cold(first, second, out):
+    """На одинаковых физических входах находит первое различие принятых полей и нагрузок."""
+    for folder in (first, second):
+        if not (folder/'Input.bin').is_file():
+            raise ValueError(f'Нет фактического задания нагрузки и сетки: {folder}')
+    for name in ('Input.bin', 'Limits.bin', 'ReferenceSteel.bin'):
+        left, right = first/name, second/name
+        if left.exists() != right.exists() or (left.exists() and left.read_bytes() != right.read_bytes()):
+            raise ValueError(f'Входные данные двух расчётов различны: {name}')
+    runs = []
+    for folder in (first, second):
+        readings = np.fromfile(folder/'ReadBack.bin', '<f8')
+        # Четвёртая величина — достигнутая деформация стержня, остальные — фактические входы книги.
+        if readings.size != 7:
+            raise ValueError(f'Неполный контроль материалов: {folder}')
+        fields = CONTROL['REPLAY']['TestColdFields'](folder)
+        if not fields:
+            raise ValueError(f'Нет принятых равновесий: {folder}')
+        runs.append((readings[[0, 1, 2, 4, 5, 6]], fields))
+    if not np.array_equal(runs[0][0], runs[1][0]):
+        raise ValueError('Фактически использованные пределы и материалы различаются.')
+    left, right = runs[0][1], runs[1][1]
+    common = 0
+    for a, b in zip(left, right):
+        if a[0].tobytes() != b[0].tobytes() or a[1:3] != b[1:3]:
+            break
+        common += 1
+    comparison = dict(counts=[len(left), len(right)], common_states=common,
+                      identical=common == len(left) == len(right),
+                      last_common_lambda=float(left[common-1][2]) if common else None,
+                      next_lambda=[float(rows[common][2]) if common < len(rows) else None for rows in (left, right)])
+    out.mkdir(parents=True, exist_ok=True)
+    (out/'Comparison.json').write_text(json.dumps(comparison, indent=2, allow_nan=False), encoding='utf-8')
+    print(comparison, flush=True)
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--workbook',type=Path)
     parser.add_argument('--out',type=Path,required=True)
     parser.add_argument('--audit-cold',type=Path,help='Проверить поля и результат холодного прогона без открытия Excel.')
+    parser.add_argument('--compare-cold', type=Path, nargs=2, metavar=('FIRST', 'SECOND'),
+                        help='Сравнить принятые истории двух холодных расчётов при одинаковых материальных и силовых входах.')
     parser.add_argument('--reference',type=Path,help='Каталог с полной историей Excel в Cold.')
     parser.add_argument('--step-case',type=Path,help='Входные данные одного шага из этого префикса.')
     args=parser.parse_args()
     work=args.out.resolve()
+    if args.compare_cold:
+        compare_cold(*args.compare_cold, work)
+        return
     if args.audit_cold:
         audit_cold(args.audit_cold,work)
         return

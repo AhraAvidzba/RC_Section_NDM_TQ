@@ -38,6 +38,7 @@ Private Const COMPONENT_COUNT As Long = 6
 Private Const STEP_LIMIT As Long = 32
 Private Const PROBE_LIMIT As Long = 96 ' Общий бюджет продолжения для закона без спектральных границ.
 Private Const ASD_PROBE_LIMIT As Long = 256 ' Бюджет ASD для прохождения посттрещинной ветви и локализации стали.
+Private mDeferPeakPrecision As Boolean, mGoverningPeakUnresolved As Boolean, mRefinesGoverningPeak As Boolean
 Private mProbeBudget As Long ' Неизменный на одну прослеживаемую ветвь бюджет выбранного закона.
 Private Const FIXED_YIELD_RECOVERY_LIMIT As Long = 4 ' Проверки перехода без смены меры за одно продолжение.
 Private Const YIELD_RECOVERY_LIMIT As Long = 4 ' Для CDP на весь участок, для знаковых границ ASD на одну ревизию принятой истории; общий бюджет проб сохраняется.
@@ -153,12 +154,16 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
         ByVal previousLambda As Double, ByVal currentLambda As Double, ByRef initialResultants() As Double, _
         ByVal maximumLambda As Double, ByVal LambdaTolerance As Double, ByVal maximumIterations As Long, _
         ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, Optional ByVal loadTrace As CCoupledLoadTrace = Nothing, _
-        Optional ByVal observer As ICoupledContinuationProgress = Nothing, Optional ByVal searchAccuracy As CCoupledSearchAccuracy = Nothing)
+        Optional ByVal observer As ICoupledContinuationProgress = Nothing, Optional ByVal searchAccuracy As CCoupledSearchAccuracy = Nothing, _
+        Optional ByVal deferPeakPrecision As Boolean = False, Optional ByVal remainingProbes As Long = -1)
     Set mSolver = solver: Set mReinforcement = reinforcement
     mProbeBudget = PROBE_LIMIT
     If Not mSolver Is Nothing Then
         If mSolver.HasPrincipalBoundaries Then mProbeBudget = ASD_PROBE_LIMIT
     End If
+    If remainingProbes >= 0 Then mProbeBudget = GeomMin(mProbeBudget, remainingProbes)
+    mRefinesGoverningPeak = (remainingProbes >= 0)
+    mDeferPeakPrecision = deferPeakPrecision: mGoverningPeakUnresolved = False
     Set mObserver = observer
     mOffset = offset: mDirection = direction
     mMaxIterations = maximumIterations: mMaximumLambda = maximumLambda
@@ -1191,8 +1196,35 @@ Private Sub CheckRecovery(ByVal Lambda As Double)
     mRecoveredPeaks = mRecoveredPeaks + 1
 End Sub
 
-' Возвращает максимальный подтверждённый множитель на пройденной
-' допустимой ветви, даже если общий предел остался неопределённым.
+' Остаток общего бюджета для уточнения пика, который действительно влияет на выдаваемую несущую.
+Friend Function RemainingGoverningPeakProbes() As Long
+    If mGoverningPeakUnresolved And mMeta.InternalStatus = rsNumericalFailure Then _
+        RemainingGoverningPeakProbes = GeomMax(0, mProbeBudget - mProbeCount)
+End Function
+
+' Принимает уточнение, если его предел согласуется и с нагрузками, уже выдержанными на исходной истории.
+Friend Function ResolvesGoverningPeak(ByVal earlierMaximum As Double) As Boolean
+    Dim factor As Double
+    If mHasPeak Then
+        factor = mPeak.Lambda
+    ElseIf mMaterialPoint > 0 Then
+        factor = mMaterialLow
+    Else
+        Exit Function
+    End If
+    If factor > 0# Then ResolvesGoverningPeak = (factor + mSearchAccuracy.PeakTolerance(factor) >= earlierMaximum)
+End Function
+
+' Сохраняет причину незавершённого уточнения и общий лимит времени на обе истории.
+Friend Sub RecordPeakRefinement(ByVal reason As String, Optional ByVal unfinished As Boolean = False)
+    If unfinished Then
+        StopSearch reason, materialAwaitingPeak:=True
+    Else
+        mMeta.diagnosticDetails = mMeta.diagnosticDetails & " | " & reason
+    End If
+End Sub
+
+' Максимальная равновесная допустимая нагрузка на этой истории, включая незавершённый поиск.
 Friend Property Get BestAdmissibleLambda() As Double
     BestAdmissibleLambda = mBestLambda
 End Property
@@ -1768,6 +1800,8 @@ Private Function VerifyPeak(ByVal history As Collection, ByRef left As TBranchPo
             If retainedMaximum - second.Lambda > accuracy Then accuracy = retainedMaximum - second.Lambda
             retainedLeft = checkedLeft: retainedRight = checkedRight: retainedPeak = second
             If mSearchAccuracy.IsRelative Then tolerance = mSearchAccuracy.PeakTolerance(second.Lambda)
+            ' Различимые восходящее и нисходящее плечи задают направление. Точность определяющей вершины проверяется при выдаче.
+            If mDeferPeakPrecision And mDesignHistoryIndex > 0 Then Exit For
             If accuracy <= tolerance Then Exit For
             If mProbeCount + 4 > mProbeBudget Then Exit For
             If first.uncertainty + second.uncertainty >= tolerance And Not mayTighten Then Exit For
@@ -2008,6 +2042,14 @@ Private Sub RetainVerifiedPeak(ByVal sharedPrefix As Long, ByRef point As TBranc
     Set mVerifiedPeakTrace = mLimitTrace.CopyPrefix(point.historyIndex)
 End Sub
 
+' Сравнивает верхнюю оценку отложенного пика с допустимой точностью выдачи текущей нагрузки.
+Private Function PriorPeakCanGovern(ByVal factor As Double) As Boolean
+    If Not mDeferPeakPrecision Or mVerifiedPeakFields Is Nothing Or factor <= 0# Then Exit Function
+    Dim tolerance As Double
+    tolerance = mSearchAccuracy.MaterialTolerance(factor, factor, verifiedDesignLoad:=(mDesignHistoryIndex > 0))
+    PriorPeakCanGovern = (mVerifiedPeak.Lambda + mVerifiedPeakAccuracy > factor + tolerance)
+End Function
+
 ' Возвращает максимум после локализованного первого материального предела на продолженной допустимой ветви.
 ' Непроверенный спад, больший поздний узел, недостаточная точность или невоспроизводимое поле сохраняют NumFail.
 Private Function CompleteVerifiedPeak(ByVal history As Collection, ByVal lastBeforeEvent As Long, ByVal eventUpper As Double) As Boolean
@@ -2016,7 +2058,10 @@ Private Function CompleteVerifiedPeak(ByVal history As Collection, ByVal lastBef
     If mUnverifiedDecline Or mVerifiedPeak.historyIndex > lastBeforeEvent Then Exit Function
     Dim tolerance As Double: tolerance = mLambdaTolerance
     If mSearchAccuracy.IsRelative Then tolerance = mSearchAccuracy.PeakTolerance(mVerifiedPeak.Lambda)
-    If mVerifiedPeakAccuracy > tolerance Then Exit Function
+    If mVerifiedPeakAccuracy > tolerance Then
+        mGoverningPeakUnresolved = mDeferPeakPrecision
+        Exit Function
+    End If
     If mBestLambda > mVerifiedPeak.Lambda + mVerifiedPeakAccuracy Then Exit Function
     Dim boundedPeakUpper As Double: boundedPeakUpper = mVerifiedPeak.Lambda + mVerifiedPeakAccuracy
     mPeakVerificationDetails = mPeakVerificationDetails & " | Завершение подтверждённого пика: lambda=" & CStr(mVerifiedPeak.Lambda) & _
@@ -2109,7 +2154,7 @@ Private Function ResolveMaterialCrossing(ByVal history As Collection, ByRef left
     Dim reason As String
     Dim materialAwaitingPeak As Boolean
     materialAwaitingPeak = (Not eventState.NumericallyLocalized And high <= low) Or _
-        mFollowingLocalPeak Or low + LoadResolution(low) < mBestLambda
+        mFollowingLocalPeak Or low + LoadResolution(low) < mBestLambda Or PriorPeakCanGovern(low)
     If materialAwaitingPeak Then
         reason = "Достигнута предельная деформация арматуры после максимума или снижения нагрузки. Определяющий предел требует проверки."
     ElseIf lowerBound <= 1# And upperBound >= 1# And (mDesignHistoryIndex = 0 Or low <= 1#) Then
@@ -2374,6 +2419,7 @@ Private Sub StopSearch(ByVal reason As String, Optional ByVal stopCause As Strin
         verifiedPeak = (mVerifiedPeakAccuracy <= mSearchAccuracy.PeakTolerance(mVerifiedPeak.Lambda))
     End If
     If Not mReinforcement Is Nothing Then nearMaterial = mSearchAccuracy.IsMaterialStrainLocalized(mReinforcement.AcceptedMaterialUtilization)
+    If mRefinesGoverningPeak Then materialAwaitingPeak = True
     Dim comment As String
     comment = mSearchAccuracy.UnfinishedComment(stopCause, passedPeak, CurrentBranchDescending(), verifiedPeak, _
         nearMaterial, mUnverifiedDips > 0, materialAwaitingPeak)
@@ -2467,7 +2513,7 @@ Private Function TryForceGuidedSpatialStep(ByVal history As Collection, ByRef le
     If fraction <> 1# Or currentLambda <> current.Lambda Or currentLambda <= previousLambda Then Exit Function
     mForceGuideRevision = mSolver.acceptedRevision
     Dim targetLambda As Double, loadStep As Double
-    loadStep = GeomMax(LoadResolution(currentLambda), 0.5 * mSearchAccuracy.PeakTolerance(currentLambda)) ' Конечный масштаб определяется точностью нагрузки, а не физическими пределами материалов.
+    loadStep = GeomMax(LoadResolution(currentLambda), currentLambda - previousLambda) ' Секущая использует последнее принятое приращение и разрешение силовых уравнений.
     targetLambda = GeomMin(mMaximumLambda, currentLambda + loadStep)
     If targetLambda <= currentLambda Then Exit Function
     Dim previous() As Double, anchor() As Double, prediction() As Double, guide() As Double, actual() As Double
@@ -3073,8 +3119,15 @@ Private Function TryCompleteNearMaterial(ByVal history As Collection, ByRef prev
     Dim estimate As Double, tolerance As Double
     If Not TryEstimateMaterialProximity(previous, current, previousUtilization, utilization, estimate) Then Exit Function
     If mDesignHistoryIndex = 0 And Abs(current.Lambda - 1#) <= estimate Then Exit Function
-    If current.Lambda + estimate < mBestLambda Then
-        If Not CompleteVerifiedPeak(history, current.historyIndex, current.Lambda + estimate) Then Exit Function
+    If current.Lambda + estimate < mBestLambda Or PriorPeakCanGovern(current.Lambda) Then
+        If Not CompleteVerifiedPeak(history, current.historyIndex, current.Lambda + estimate) Then
+            If mGoverningPeakUnresolved Then
+                mMaterialEventPoint = criticalPoint: mMaterialEventKind = criticalKind
+                StopSearch "Достигнута допустимая окрестность материального предела. Требуется уточнить ранний максимум.", materialAwaitingPeak:=True
+                TryCompleteNearMaterial = True
+            End If
+            Exit Function
+        End If
         mMeta.resultComment = "Подтверждён максимум допустимой ветви; конечное материальное ограничение локализовано с заданной точностью деформации."
         mMeta.diagnosticDetails = mMeta.diagnosticDetails & " | " & mMaterialProximityDetails
     Else
@@ -3149,7 +3202,7 @@ Private Function TryStartPostPeakSpatialArc(ByVal history As Collection, ByRef l
     If mPostPeakArcTried Or Not mSolver.HasPrincipalBoundaries Then Exit Function
     If mUsesEnvelopeControl Or mUsesYieldControl Or mSteelControlSelected Then Exit Function
     If Not mFollowingLocalPeak Or mLocalPeak <= 0# Then Exit Function
-    If mLocalPeakAccuracy > mSearchAccuracy.PeakTolerance(mLocalPeak) Then Exit Function
+    If Not mDeferPeakPrecision And mLocalPeakAccuracy > mSearchAccuracy.PeakTolerance(mLocalPeak) Then Exit Function
     If mProbeCount >= mProbeBudget Then Exit Function
     mPostPeakArcTried = True
     If Not RefreshPostPeakSpatialArc(history, left, current, nominal, increment, minimum) Then Exit Function
@@ -3169,7 +3222,7 @@ Private Function RefreshPostPeakSpatialArc(ByVal history As Collection, ByRef le
     If Not mUsesPostPeakSpatialArc Then
         If Not mPostPeakArcTried Then Exit Function
         If Not mFollowingLocalPeak Or mLocalPeak <= 0# Then Exit Function
-        If mLocalPeakAccuracy > mSearchAccuracy.PeakTolerance(mLocalPeak) Then Exit Function
+        If Not mDeferPeakPrecision And mLocalPeakAccuracy > mSearchAccuracy.PeakTolerance(mLocalPeak) Then Exit Function
     ElseIf mPostPeakArcRevision = mSolver.acceptedRevision Then
         RefreshPostPeakSpatialArc = True
         Exit Function
@@ -3245,7 +3298,7 @@ End Property
 
 ' Восстанавливает короткую причину после прерывания внешним общим бюджетом; принятая история не изменяется.
 Friend Sub RecordInterruptedSearch(ByVal interruptionDetails As String)
-    StopSearch interruptionDetails
+    StopSearch interruptionDetails, materialAwaitingPeak:=mGoverningPeakUnresolved
     ' Истёкший бюджет не позволяет повторно вызывать наблюдатель; внешний слой сохраняет уже принятые поля.
 End Sub
 

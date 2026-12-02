@@ -152,13 +152,61 @@ Friend Function ContinueByDeformation(ByVal maximumLambda As Double, _
         Optional ByVal progress As ICoupledContinuationProgress = Nothing) As CCoupledDeformationContinuation
     If mMeta.InternalStatus <> rsNumericalFailure Or mMeta.ResultCode = rcSearchBoundReached Then Exit Function
     If mHasMaterialLimit Or Not HasAcceptedVariableState Or SavedFieldCount < 2 Or PreviousAcceptedLambda >= mLambda Then Exit Function
+    Dim deferPrecision As Boolean, remaining As Long
+    If Not mSearchAccuracy Is Nothing Then _
+        deferPrecision = mSolver.HasPrincipalBoundaries And mSearchAccuracy.IsRelative And Not mSearchAccuracy.StopAfterFirstPeak
+    Dim seedFields As New Collection, field As Variant
+    If deferPrecision Then
+        For Each field In mAcceptedFields: seedFields.Add field: Next field
+    End If
+    Dim controlled As CCoupledDeformationContinuation
+    Set controlled = TraceCapacityBranch(mAcceptedFields, maximumLambda, progress, deferPrecision)
+    remaining = controlled.RemainingGoverningPeakProbes
+    If remaining > 0 Then
+        If mSolver.WallTimeExpired Then
+            controlled.RecordPeakRefinement "На уточнение определяющего пика исчерпан общий лимит времени.", True
+        ElseIf mSolver.ReplayAcceptedFields(seedFields, seedFields.count) And Not mSolver.WallTimeExpired Then
+            Dim refined As CCoupledDeformationContinuation
+            On Error GoTo InterruptedRefinement
+            Set refined = TraceCapacityBranch(seedFields, maximumLambda, progress, False, remaining)
+            On Error GoTo 0
+            If refined.ResolvesGoverningPeak(controlled.BestAdmissibleLambda) Then
+                Set controlled = refined
+                controlled.RecordPeakRefinement "Определяющий пик и конечное материальное состояние уточнены от общего исходного поля."
+            Else
+                Dim retryReason As String
+                retryReason = "Повтор от исходного состояния не подтвердил определяющий пик. " & refined.ResultMeta.resultComment
+                If refined.ResultMeta.InternalStatus = rsTimeOut Or refined.ResultMeta.InternalStatus = rsNumericalFailure Then
+                    If refined.BestAdmissibleLambda > controlled.BestAdmissibleLambda Then Set controlled = refined
+                End If
+                controlled.RecordPeakRefinement retryReason, True
+            End If
+        Else
+            controlled.RecordPeakRefinement "Не удалось восстановить исходное состояние для уточнения определяющего пика.", True
+        End If
+    End If
+    Set mActiveDeformation = controlled
+    controlled.ReportAcceptedProgress
+    Set ContinueByDeformation = controlled
+    Exit Function
+InterruptedRefinement:
+    Dim number As Long, origin As String, reason As String
+    number = Err.number: origin = Err.source: reason = Err.description
+    If controlled.BestAdmissibleLambda >= mActiveDeformation.BestAdmissibleLambda Then Set mActiveDeformation = controlled
+    Err.Raise number, origin, reason
+End Function
+
+' Каждый проход начинает свою историю с тех же силовых равновесий и использует общие часы решателя.
+Private Function TraceCapacityBranch(ByVal fields As Collection, ByVal maximumLambda As Double, _
+        ByVal progress As ICoupledContinuationProgress, ByVal deferPrecision As Boolean, _
+        Optional ByVal remaining As Long = -1) As CCoupledDeformationContinuation
     Dim controlled As New CCoupledDeformationContinuation
     If Not mTestArcProbeRecords Is Nothing Then controlled.TestSetArcProbeCapture mTestArcProbeRecords, mTestCapturePeak
     Set mActiveDeformation = controlled
-    controlled.trace mSolver, mReinforcement, mOffset, mDirection, mAcceptedFields, _
-        PreviousAcceptedLambda, mLambda, mResultants, maximumLambda, mLimitTolerance, mMaxIterations, mAbsoluteTolerance, mRelativeTolerance, mAcceptedTrace, progress, mSearchAccuracy
-    controlled.ReportAcceptedProgress
-    Set ContinueByDeformation = controlled
+    controlled.trace mSolver, mReinforcement, mOffset, mDirection, fields, _
+        PreviousAcceptedLambda, mLambda, mResultants, maximumLambda, mLimitTolerance, mMaxIterations, mAbsoluteTolerance, _
+        mRelativeTolerance, mAcceptedTrace, progress, mSearchAccuracy, deferPrecision, remaining
+    Set TraceCapacityBranch = controlled
 End Function
 
 ' Возвращает интервал материального события по равновесным пробам.
