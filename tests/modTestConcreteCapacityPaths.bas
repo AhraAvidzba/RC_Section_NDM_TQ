@@ -139,6 +139,11 @@ Private Function TestRunSpatialArc(ByVal folder As String, ByVal analysis As CCo
     End If
     Close #channel: channel = 0
     If Not solver.ReplayAcceptedFields(history, history.Count) Then Err.Raise 5, , "Не восстановлена история дуговой пробы."
+    If Len(Dir$(folder & "\MeanShearTargets.bin")) > 0 Then
+        If hasSeed <> 0 Then Err.Raise 5, , "Для проверки среднего сдвига начальное поле строит решатель."
+        TestRunSpatialArc = TestRunMeanShearTargets(folder, solver, trajectory, history, previousLambda, currentLambda)
+        Exit Function
+    End If
     If Len(Dir$(folder & "\ASDStrainControl.bin")) > 0 Then
         If hasSeed <> 0 Then
             TestRunSpatialArc = TestRunASDCompressionDrive(folder, solver, operators, trajectory, currentLambda, initialField:=seed, seedLambda:=expectedLambda)
@@ -479,6 +484,76 @@ Private Function TestRunASDCompressionSeries(ByVal folder As String, ByVal solve
     Exit Function
 Failed:
     TestRunASDCompressionSeries = "RUNTIME ERROR: " & Err.Description
+    On Error Resume Next
+    If channel <> 0 Then Close #channel
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Ведёт собственный прогноз поля по заданным уровням среднего сдвига от принятой предыстории.
+Private Function TestRunMeanShearTargets(ByVal folder As String, ByVal solver As CCoupledNewtonSolver, _
+        ByVal trajectory As CLoadPathVector, ByVal history As Collection, ByVal previousLambda As Double, _
+        ByVal currentLambda As Double) As String
+    On Error GoTo Failed
+    Dim channel As Integer, count As Long, i As Long, degree As Long, targets() As Double
+    Dim solveAbsolute As Double, solveRelative As Double, recoveryAbsolute As Double, recoveryRelative As Double
+    solveAbsolute = 0.0001: solveRelative = 0.001
+    channel = FreeFile: Open folder & "\MeanShearTargets.bin" For Binary Access Read As #channel
+    Get #channel, , count
+    If count < 1 Or count > 128 Then Err.Raise 5, , "Неверное число заданных уровней сдвига."
+    If LOF(channel) <> 4 + 8 * count And LOF(channel) <> 20 + 8 * count Then Err.Raise 5, , "Неверная длина записи уровней сдвига."
+    ReDim targets(1 To count)
+    For i = 1 To count: Get #channel, , targets(i): Next i
+    If LOF(channel) = 20 + 8 * count Then
+        recoveryAbsolute = solveAbsolute: recoveryRelative = solveRelative
+        Get #channel, , solveAbsolute: Get #channel, , solveRelative
+        If solveAbsolute <= 0# Or solveAbsolute > recoveryAbsolute Or solveRelative < 0# Or solveRelative > recoveryRelative Then _
+            Err.Raise 5, , "Допуски уточнения должны лежать в пределах штатной приёмки."
+    End If
+    Close #channel: channel = 0
+    Dim previous() As Double, anchor() As Double, prediction() As Double, projection() As Double, seed As Variant
+    Dim offset() As Double, direction() As Double, field() As Double, actual() As Double
+    Dim coordinate As Double, spacing As Double, controlName As String
+    previous = history(history.Count - 1): anchor = history(history.Count)
+    trajectory.Components offset, direction
+    If Not solver.SelectTransverseDeformationControl(previous, anchor, direction, projection, coordinate, spacing, controlName) Then _
+        Err.Raise 5, , "Не определено направление среднего сдвига."
+    Dim budget As New CCoupledWallBudget: budget.Initialize 90#: solver.SetWallBudget budget
+    Dim ratio As Double, initialLambda As Double, factor As Double, achieved As Double, solved As Boolean
+    Dim material As Double, steel As Double, point As Long, kind As Long, reason As String, accepted As Long
+    For i = 1 To count
+        If solver.WallTimeExpired Then reason = "TimeLimit": Exit For
+        If targets(i) <= coordinate Or spacing <= 0# Then Err.Raise 5, , "Цель сдвига должна возрастать вдоль выбранного направления."
+        ratio = (targets(i) - coordinate) / spacing: prediction = anchor
+        For degree = 1 To UBound(anchor)
+            prediction(degree) = anchor(degree) + ratio * (anchor(degree) - previous(degree))
+        Next degree
+        initialLambda = currentLambda + ratio * (currentLambda - previousLambda): seed = prediction
+        solved = solver.TryDeformationStep(offset, direction, projection, targets(i), initialLambda, factor, _
+                solveAbsolute, solveRelative, 30, initialField:=seed, allowHybridRecovery:=True, _
+                recoveryAbsoluteTolerance:=recoveryAbsolute, recoveryRelativeTolerance:=recoveryRelative)
+        TestWriteASDDrivePacket folder & "\MeanShearStep_" & Format$(i, "0000") & ".bin", solver, solved, factor, budget.ElapsedSeconds
+        If Not solved Then
+            If solver.WallTimeExpired Then reason = "TimeLimit" Else reason = "NumFail"
+            Exit For
+        End If
+        solver.copyTrial field, actual: achieved = 0#
+        For degree = 1 To UBound(field): achieved = achieved + projection(degree) * field(degree): Next degree
+        solver.ReadSpatialMaterialUtilization material, steel, point, kind
+        If Abs(achieved - targets(i)) * 30000# > 0.0001 Or achieved <= coordinate Then reason = "ShearResidual"
+        If factor <= 0# Then reason = "NonpositiveLoad"
+        If material > 1# Or steel > 1# Then reason = "MaterialLimit"
+        If Len(reason) > 0 Then solver.DiscardStep: Exit For
+        solver.AcceptStep: accepted = accepted + 1
+        spacing = achieved - coordinate: coordinate = achieved
+        previous = anchor: anchor = field: previousLambda = currentLambda: currentLambda = factor
+    Next i
+    If accepted = count Then reason = "AllTargets"
+    Dim report As Object: Set report = CreateObject("Scripting.FileSystemObject").CreateTextFile(folder & "\MeanShearStatus.txt", True, True)
+    report.WriteLine reason: report.WriteLine CStr(accepted): report.Close
+    TestRunMeanShearTargets = "TOTAL_CONCRETE_CAPACITY_EXECUTION: passed=1; failed=0"
+    Exit Function
+Failed:
+    TestRunMeanShearTargets = "RUNTIME ERROR: " & Err.Description
     On Error Resume Next
     If channel <> 0 Then Close #channel
 End Function
