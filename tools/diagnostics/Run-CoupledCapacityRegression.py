@@ -137,13 +137,19 @@ def evaluate(record,case,tolerance):
 def run_case(work,book,key,case,tolerance):
     folder=work/key
     folder.mkdir()
-    (folder/'Input.bin').write_bytes(struct.pack('<6dii5d',*case['loads'],case['path'],case['order'],8.,case.get('spacing_mm',37.5),
-                                                case.get('drop_percent',0),*case.get('reference_mm',(0,0))))
+    inputs=struct.pack('<6dii5d',*case['loads'],case['path'],case['order'],8.,case.get('spacing_mm',37.5),
+                       case.get('drop_percent',0),*case.get('reference_mm',(0,0)))
+    full_seconds=case.get('full_seconds',240)
+    if full_seconds != 240:
+        if not (key=='PureQx225' and case['order']==15 and case['path']==5 and not case.get('drop_percent') and full_seconds==300):
+            raise ValueError('Лимит 300 с согласован для полного контрольного Qx225.')
+        inputs+=struct.pack('<d',full_seconds)
+    (folder/'Input.bin').write_bytes(inputs)
     if 'limits' in case:
         (folder/'Limits.bin').write_bytes(struct.pack('<3d',*case['limits']))
     run_ps(work/'tools/build_workbook/Run-Audit03Watchdog.ps1',[
         '-SourceWorkbook',book,'-ReportPath',f'{key}/Probe.txt','-Macro','modTestConcreteCapacityPaths.TestRunConcreteCapacityPath',
-        '-MacroArgument1',folder,'-TimeoutSeconds','290'],work,folder/'Runner.log')
+        '-MacroArgument1',folder,'-TimeoutSeconds',str(full_seconds+50)],work,folder/'Runner.log')
     if not json.loads((folder/'Probe.txt.ProcessClosure.json').read_bytes())['Passed']:
         raise RuntimeError('Не подтверждено завершение тестового процесса Excel.')
     values=struct.unpack('<33d',(folder/'Result.bin').read_bytes())

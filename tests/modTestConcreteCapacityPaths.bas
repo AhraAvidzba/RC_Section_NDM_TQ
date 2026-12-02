@@ -13,11 +13,13 @@ Public Function TestRunConcreteCapacityPath(ByVal folder As String) As String
     Dim order As Long, pathCode As Long, diameter As Double, spacing As Double
     channel = FreeFile
     Open folder & "\Input.bin" For Binary Access Read As #channel
-    Dim configuredDrop As Double, refX As Double, refY As Double
-    If LOF(channel) <> 96 Then Err.Raise 5, , "Неверная запись контрольного сочетания."
+    Dim configuredDrop As Double, refX As Double, refY As Double, fullSeconds As Double
+    If LOF(channel) <> 96 And LOF(channel) <> 104 Then Err.Raise 5, , "Неверная запись контрольного сочетания."
     For i = 1 To 6: Get #channel, , components(i): Next i
     Get #channel, , pathCode: Get #channel, , order: Get #channel, , diameter: Get #channel, , spacing
     Get #channel, , configuredDrop: Get #channel, , refX: Get #channel, , refY
+    fullSeconds = 240#
+    If LOF(channel) = 104 Then Get #channel, , fullSeconds ' Расширенная тестовая запись задаёт срок до начала поиска.
     Close #channel: channel = 0
 
     Dim geometry As CGeometryRegion, mesh As New CFiberMeshBuilder, builder As New CSectionModelBuilder, section As CSectionModel
@@ -50,7 +52,7 @@ Public Function TestRunConcreteCapacityPath(ByVal folder As String) As String
     Dim analysis As New CCoupledSectionAnalysis, spec As New CMaterialModelSpec
     analysis.Initialize section, layout, provider, 0.2, 0.12, 80#, 125#, 16# / 30#, 0.002, "A400", 30, supplementary, discretization:=quadrature, concreteLaw:="ASD", concreteLimits:=limits
     analysis.ConfigureNumericalControl 64, False
-    analysis.ConfigureCapacityTermination dropPercent > 0#, dropPercent, 240#
+    analysis.ConfigureCapacityTermination dropPercent > 0#, dropPercent, fullSeconds
     spec.Initialize "ULS(I)", "ThreeLine", "UseDiagram", "TwoLine"
 
     Dim loads As New CSectionLoadState, paths As Variant, capacity As CCapacityResult
