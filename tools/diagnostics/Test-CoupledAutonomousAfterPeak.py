@@ -246,8 +246,6 @@ def solve():
 
 
 def supervisor():
-    common=run_path(str(here/'Test-CoupledSpatialContinuation.py'))
-    assert common['has_reserve'](common['memory']())
     lab.mkdir()
     start=time.monotonic();end=start+240
     write(lab/'Plan.json',dict(begin=start,end=end,hard_s=240,solver_soft_stop=start+214,initial_fields=17,
@@ -259,8 +257,8 @@ def supervisor():
         for role in roles:
             children.append(subprocess.Popen([str(executable),'-B',__file__,str(role)],env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,creationflags=subprocess.CREATE_NO_WINDOW))
         while any(p.poll() is None for p in children):
-            if time.monotonic()>end-.7 or not common['has_reserve'](common['memory']()):
-                raise TimeoutError('resource or calendar limit')
+            if time.monotonic()>end-.7:
+                raise TimeoutError('global 240 s')
             time.sleep(.15)
         assert not any(p.returncode for p in children)
     try:

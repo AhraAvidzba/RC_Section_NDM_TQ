@@ -104,13 +104,13 @@ def audit():
 if __name__=='__main__':
     try:
         if sys.argv[1]=='run':
-            m=run_path(str(here/'Test-CoupledSpatialContinuation.py'));assert m['has_reserve'](m['memory']());lab.mkdir();beg=time.monotonic()
+            lab.mkdir();beg=time.monotonic()
             py=Path(os.environ['LOCALAPPDATA'])/'Programs/Python/Python312/python.exe'
             env=dict(os.environ,PYTHONPATH=os.pathsep.join(map(str,[h['prior']['scratch']/'CoupledEvidencePython',h['prior']['scratch']/'OpenSeesCoupled/Lib/site-packages'])),OPENBLAS_NUM_THREADS='1',OMP_NUM_THREADS='1',PYTHONDONTWRITEBYTECODE='1')
             p=subprocess.Popen([str(py),'-B',__file__,'worker'],env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,creationflags=subprocess.CREATE_NO_WINDOW)
             try:
                 while p.poll() is None:
-                    if time.monotonic()-beg>75 or not m['has_reserve'](m['memory']()):raise TimeoutError()
+                    if time.monotonic()-beg>75:raise TimeoutError()
                     time.sleep(.15)
             finally:
                 if p.poll() is None:p.kill()

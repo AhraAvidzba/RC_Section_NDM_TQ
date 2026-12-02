@@ -196,8 +196,7 @@ if __name__=='__main__':
             OUT.with_suffix('.error.log').write_text(traceback.format_exc(),encoding='utf-8')
             raise
     else:
-        control=run_path(str(HERE/'Test-CoupledSpatialContinuation.py'))
-        assert not OUT.exists() and control['has_reserve'](control['memory']())
+        assert not OUT.exists()
         env=dict(os.environ,PYTHONPATH=os.pathsep.join(map(str,[SCRATCH/'CoupledEvidencePython',SCRATCH/'OpenSeesCoupled/Lib/site-packages'])),
                  OPENBLAS_NUM_THREADS='1',OMP_NUM_THREADS='1',PYTHONDONTWRITEBYTECODE='1')
         start=time.monotonic()

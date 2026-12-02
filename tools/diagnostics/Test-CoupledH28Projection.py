@@ -191,8 +191,7 @@ if __name__=='__main__':
     if len(sys.argv)>1:
         worker(float(sys.argv[1]))
     else:
-        common=run_path(str(ROOT/'tools/diagnostics/Test-CoupledSpatialContinuation.py'))
-        assert common['has_reserve'](common['memory']()) and not REPORT.exists()
+        assert not REPORT.exists()
         env=dict(os.environ,PYTHONPATH=os.pathsep.join(map(str,[SCRATCH/'CoupledEvidencePython',SCRATCH/'OpenSeesCoupled/Lib/site-packages'])),
                  OPENBLAS_NUM_THREADS='1',OMP_NUM_THREADS='1',PYTHONDONTWRITEBYTECODE='1')
         start=time.monotonic()

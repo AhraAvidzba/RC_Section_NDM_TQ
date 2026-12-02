@@ -155,7 +155,7 @@ def TestMain():
         except subprocess.TimeoutExpired:
             code = None
         result = dict(resolution=mode, endpoint=role, exit_code=code, wall_s=perf_counter()-start, maximum_audit_s=90,
-                      free_ram_bytes=reserve['physical_available_bytes'], free_commit_bytes=reserve['commit_available_bytes'])
+                      free_ram_bytes=reserve.get('physical_available_bytes'), free_commit_bytes=reserve.get('commit_available_bytes'))
         if code == 0:
             result.update(json.loads(output.read_bytes()))
         elif output.with_suffix('.log').exists():

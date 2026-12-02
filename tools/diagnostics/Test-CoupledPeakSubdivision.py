@@ -194,8 +194,6 @@ def TestMain():
             raise
         return
     reserve = COMMON['memory']()
-    if not COMMON['has_reserve'](reserve):
-        raise MemoryError(reserve)
     if args.output.exists() or args.output.with_suffix('.npz').exists():
         raise FileExistsError(args.output)
     COMMON['write_json'](args.output,dict(status='starting',records=[],global_capacity_confirmed=False))

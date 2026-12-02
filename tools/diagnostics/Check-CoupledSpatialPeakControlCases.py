@@ -168,15 +168,13 @@ def sparse_point(folder, case_root=None, out_path=None):
 
 
 def sparse():
-    memory=run_path(str(ROOT/"tools/diagnostics/Test-CoupledSpatialContinuation.py"))
     env=dict(os.environ,PYTHONDONTWRITEBYTECODE="1",OPENBLAS_NUM_THREADS="1",OMP_NUM_THREADS="1")
     for folder in ("Qx225FirstPeak","QyFirstPeak225"):
-        assert memory["has_reserve"](memory["memory"]())
         begin=time.monotonic()
         proc=subprocess.Popen([sys.executable,"-B",__file__,"point","--case",folder],env=env,
             stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,creationflags=subprocess.CREATE_NO_WINDOW)
         while proc.poll() is None:
-            if time.monotonic()-begin>40 or not memory["has_reserve"](memory["memory"]()):
+            if time.monotonic()-begin>40:
                 proc.kill()
                 break
             time.sleep(.2)

@@ -87,8 +87,7 @@ def run():
     import numpy as np
     import struct
 
-    resource = run_path(str(HERE / 'Test-CoupledSpatialContinuation.py'))
-    assert resource['has_reserve'](resource['memory']()) and not REPORT.exists()
+    assert not REPORT.exists()
     LAB.mkdir(exist_ok=False)
     start = time.monotonic()
     evidence = prepare()

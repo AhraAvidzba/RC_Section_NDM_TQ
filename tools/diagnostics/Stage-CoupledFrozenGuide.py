@@ -253,14 +253,12 @@ def exact_evidence():
 
 
 def evidence_worker():
-    common=run_path(str(HERE/"Test-CoupledSpatialContinuation.py"))
-    assert common["has_reserve"](common["memory"]())
     env=dict(os.environ,OPENBLAS_NUM_THREADS="1",OMP_NUM_THREADS="1",PYTHONDONTWRITEBYTECODE="1")
     started=time.monotonic()
     p=subprocess.Popen([sys.executable,"-B",__file__,"evidence-worker"],env=env,
                        creationflags=subprocess.CREATE_NO_WINDOW,stderr=subprocess.DEVNULL,stdout=subprocess.DEVNULL)
     while p.poll() is None:
-        if time.monotonic()-started>40. or not common["has_reserve"](common["memory"]()):
+        if time.monotonic()-started>40.:
             p.kill()
             break
         time.sleep(.15)

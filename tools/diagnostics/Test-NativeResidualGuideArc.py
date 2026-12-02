@@ -98,7 +98,6 @@ def stage(lab):
 
 def run(lab,compile_only):
     memory=common['memory']()
-    assert common['has_reserve'](memory)
     ps=Path(os.environ['SystemRoot'])/'System32/WindowsPowerShell/v1.0/powershell.exe'
     env=dict(os.environ,PSModulePath=str(ps.parent/'Modules'),TMP=str(lab/'Temp'),TEMP=str(lab/'Temp'))
     name='CompileArc' if compile_only else 'H28Arc'

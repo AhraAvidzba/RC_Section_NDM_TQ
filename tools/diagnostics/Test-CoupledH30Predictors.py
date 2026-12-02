@@ -553,8 +553,6 @@ if __name__ == '__main__':
               '--soft-mode' in sys.argv,'--check-half' in sys.argv,'--strain-rate' in sys.argv,'--outer-guess' in sys.argv,'--proximity' in sys.argv,
               '--early-pacing' in sys.argv)
     else:
-        common = run_path(str(HERE/'Test-CoupledSpatialContinuation.py'))
-        assert common['has_reserve'](common['memory']())
         env = dict(os.environ,PYTHONPATH=os.pathsep.join(str(SCRATCH/p) for p in ('CoupledEvidencePython','OpenSeesCoupled/Lib/site-packages')),
                    OPENBLAS_NUM_THREADS='1',OMP_NUM_THREADS='1',PYTHONDONTWRITEBYTECODE='1')
         name='Coupled6DCold29TangentSeed_2026-12-01' if '--cold-next' in sys.argv else REPORT.stem

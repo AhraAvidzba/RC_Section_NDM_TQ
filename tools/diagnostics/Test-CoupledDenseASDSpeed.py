@@ -63,8 +63,6 @@ def block(first,count):
     finally:ops.wipe()
 
 def execute(*args,timeout):
-    common=run_path(str(here/'Test-CoupledSpatialContinuation.py'))
-    assert common['has_reserve'](common['memory']())
     basepy=Path(os.environ['LOCALAPPDATA'])/'Programs/Python/Python312/python.exe'
     env=dict(os.environ,PYTHONPATH=os.pathsep.join(map(str,[base/'CoupledEvidencePython',base/'OpenSeesCoupled/Lib/site-packages'])),OPENBLAS_NUM_THREADS='1',OMP_NUM_THREADS='1',PYTHONDONTWRITEBYTECODE='1')
     p=subprocess.run([str(basepy),'-B',__file__,*map(str,args)],env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=timeout,creationflags=subprocess.CREATE_NO_WINDOW)

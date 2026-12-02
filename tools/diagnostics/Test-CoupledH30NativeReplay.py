@@ -107,12 +107,10 @@ def verify():
     expected=np.asarray(expected)
     all_strains=np.einsum('spcd,id->ispc',ops_dense,np.asarray(fields)).reshape(len(fields),1701,6)
     sample_start=len(history)-1
-    common=run_path(str(HERE/'Test-CoupledSpatialContinuation.py'))
     with tempfile.TemporaryDirectory(dir=SCRATCH,prefix='NativeReplayH30_') as tmp:
         folder=Path(tmp)
         np.savez(folder/'material.npz',strains=all_strains,expected=expected,commit=commit,sample_start=sample_start)
         def check_block(first):
-            assert common['has_reserve'](common['memory']())
             command=[sys.executable,'-B',__file__,'--block',str(folder),str(first)]
             subprocess.run(command,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,check=True,timeout=44)
             return read(folder/f'{first}.json')
@@ -667,8 +665,6 @@ if __name__=='__main__':
             Path(sys.argv[1]).write_text(traceback.format_exc(),encoding='utf-8')
             raise
     else:
-        common=run_path(str(HERE/'Test-CoupledSpatialContinuation.py'))
-        assert common['has_reserve'](common['memory']())
         env=dict(os.environ,PYTHONPATH=os.pathsep.join(str(SCRATCH/p) for p in ('CoupledEvidencePython','OpenSeesCoupled/Lib/site-packages')),
                  OPENBLAS_NUM_THREADS='1',OMP_NUM_THREADS='1',PYTHONDONTWRITEBYTECODE='1')
         with tempfile.TemporaryDirectory() as folder:

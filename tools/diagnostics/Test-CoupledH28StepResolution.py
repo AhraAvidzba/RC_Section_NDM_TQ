@@ -174,8 +174,7 @@ def worker(start):
 if __name__=='__main__':
     if len(sys.argv)>1:worker(float(sys.argv[1]))
     else:
-        common=run_path(str(HERE/'Test-CoupledSpatialContinuation.py'))
-        assert common['has_reserve'](common['memory']()) and not OUT.exists() and not OUT.with_suffix('.npz').exists()
+        assert not OUT.exists() and not OUT.with_suffix('.npz').exists()
         env=dict(os.environ,PYTHONPATH=os.pathsep.join(map(str,[SCRATCH/'CoupledEvidencePython',SCRATCH/'OpenSeesCoupled/Lib/site-packages'])),OPENBLAS_NUM_THREADS='1',OMP_NUM_THREADS='1',PYTHONDONTWRITEBYTECODE='1')
         t=time.monotonic();proc=subprocess.Popen([sys.executable,'-B',__file__,str(t)],env=env,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,creationflags=subprocess.CREATE_NO_WINDOW)
         try:

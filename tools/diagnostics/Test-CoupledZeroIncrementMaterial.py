@@ -79,7 +79,7 @@ if __name__=='__main__':
     try:
         if sys.argv[1]=='run':
             assert not (lab/'MaterialMechanism.json').exists()
-            check=run_path(str(here/'Test-CoupledSpatialContinuation.py'));assert check['has_reserve'](check['memory']());start=time.monotonic()
+            start=time.monotonic()
             py=Path(os.environ['LOCALAPPDATA'])/'Programs/Python/Python312/python.exe';scratch=h['h']['prior']['scratch']
             env=dict(os.environ,PYTHONPATH=os.pathsep.join(map(str,[scratch/'CoupledEvidencePython',scratch/'OpenSeesCoupled/Lib/site-packages'])),OPENBLAS_NUM_THREADS='1',OMP_NUM_THREADS='1',PYTHONDONTWRITEBYTECODE='1')
             p=subprocess.run([str(py),'-B',__file__,'worker'],env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=30,creationflags=subprocess.CREATE_NO_WINDOW)

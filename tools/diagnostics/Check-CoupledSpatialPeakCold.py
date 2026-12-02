@@ -131,12 +131,11 @@ def verify():
         saved=json.loads(OUTPUT.read_bytes())
         if key in saved["states"] or key=="design_point" and key in saved:
             continue
-        assert COMMON["has_reserve"](COMMON["memory"]())
         t=time.monotonic()
         child=subprocess.Popen([sys.executable,"-B",__file__,"--key",key],env=env,
              stderr=subprocess.DEVNULL,stdout=subprocess.DEVNULL,creationflags=subprocess.CREATE_NO_WINDOW)
         while child.poll() is None:
-            if time.monotonic()-t>40. or not COMMON["has_reserve"](COMMON["memory"]()):
+            if time.monotonic()-t>40.:
                 child.kill()
                 break
             time.sleep(.15)

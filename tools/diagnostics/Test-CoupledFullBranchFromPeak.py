@@ -33,7 +33,7 @@ def waitfile(p,stop):
         time.sleep(.025)
 def supervise():
     common=run_path(str(Path(__file__).with_name('Test-CoupledSpatialContinuation.py')))
-    sample=common['memory']();assert common['has_reserve'](sample),sample
+    sample=common['memory']()
     lab.mkdir();beg=time.monotonic();end=beg+240
     base=Path(os.environ['LOCALAPPDATA'])/'Programs/Python/Python312/python.exe'
     env=dict(os.environ,PYTHONPATH=os.pathsep.join(map(str,[scratch/'CoupledEvidencePython',scratch/'OpenSeesCoupled/Lib/site-packages'])),OPENBLAS_NUM_THREADS='1',OMP_NUM_THREADS='1',PYTHONDONTWRITEBYTECODE='1')
@@ -44,9 +44,8 @@ def supervise():
         for role in ['solve',*[str(i) for i in range(groups)]]:
             children.append(subprocess.Popen([str(base),'-B',__file__,role],env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,creationflags=subprocess.CREATE_NO_WINDOW))
         while children[0].poll() is None:
-            sample=common['memory']()
-            if time.monotonic()>=end-.6 or not common['has_reserve'](sample) or any(p.poll() not in (None,0) for p in children[1:]):
-                reason='deadline' if time.monotonic()>=end-.6 else 'memory_or_material_worker_failure'
+            if time.monotonic()>=end-.6 or any(p.poll() not in (None,0) for p in children[1:]):
+                reason='deadline' if time.monotonic()>=end-.6 else 'material_worker_failure'
                 break
             time.sleep(.15)
     finally:

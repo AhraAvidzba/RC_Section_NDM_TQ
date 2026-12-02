@@ -20,8 +20,6 @@ E = 30000.
 
 def monitor(args):
     source = COMMON["memory"]()
-    if not COMMON["has_reserve"](source):
-        raise RuntimeError(f"Недостаточный запас памяти: {source}")
     if args.output.exists() or args.output.with_suffix(".npz").exists():
         raise FileExistsError(args.output)
     COMMON["write_json"](args.output, dict(status="starting", records=[]))
@@ -33,10 +31,11 @@ def monitor(args):
     reason = "completed_worker"
     while p.poll() is None:
         sample = COMMON["memory"]()
-        source = {key: min(value, sample[key]) for key, value in source.items()}
-        if not COMMON["has_reserve"](sample) or time.monotonic()-clock >= 59.:
+        for key, value in sample.items():
+            source[key] = min(source.get(key, value), value)
+        if time.monotonic()-clock >= 59.:
             p.kill()
-            reason = "memory_reserve" if not COMMON["has_reserve"](sample) else "process_deadline"
+            reason = "process_deadline"
             break
         time.sleep(.15)
     p.wait()

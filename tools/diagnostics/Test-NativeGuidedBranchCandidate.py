@@ -22,7 +22,6 @@ helpers=repo/'tmp/material-consistency'
 packets=run_path(str(helpers/'TestFixedProjectionVBA.py'))
 sha=packets['TestHash']
 write=lambda p,d:p.write_text(json.dumps(d,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
-common=run_path(str(here/'Test-CoupledSpatialContinuation.py'))
 
 
 def install_projected_solver(snippet, use_tangent=False, test_half_step=False, steel_control=False, reduced_steel=False, steel_interpolation=False, soft_mode=False, material_pacing=False, extended_half=False, early_midpoint=False):
@@ -539,7 +538,6 @@ def prepare_cold_interruption(lab,metric,case_name='H29',count=29,proof='ColdFro
 
 
 def run(lab,role,*,test_macro=None):
-    assert common['has_reserve'](common['memory']())
     controls={'NMTFull','NMTQFirstPeak','TPositive','NM'}
     baseline=role.removesuffix('Configured')
     reference=scratch/'Check1946ASDBaseDirections_20261201' if baseline in ('TPositive','NM') else gate

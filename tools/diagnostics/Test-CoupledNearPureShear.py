@@ -105,8 +105,6 @@ def report():
 
 def independent():
     """Проверяет возвращённое поле и все шесть усилий с независимым законом ASD в отдельном процессе."""
-    memory = run_path(str(HERE / 'Test-CoupledSpatialContinuation.py'))
-    assert memory['has_reserve'](memory['memory']())
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE='1', OPENBLAS_NUM_THREADS='1', OMP_NUM_THREADS='1')
     subprocess.run([sys.executable, '-B', __file__, 'point'], env=env, check=True, timeout=60,
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW)

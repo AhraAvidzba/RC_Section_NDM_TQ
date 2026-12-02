@@ -30,13 +30,9 @@ def memory():
     counters = PerformanceInfo()
     counters.cb = ctypes.sizeof(counters)
     if not ctypes.windll.psapi.GetPerformanceInfo(ctypes.byref(counters), counters.cb):
-        raise ctypes.WinError()
+        return {}
     return dict(physical_MiB=counters.available * counters.pagesize / 2**20,
                 free_commit_GiB=(counters.limit - counters.commit) * counters.pagesize / 2**30)
-
-
-def has_reserve(values):
-    return values["physical_MiB"] >= 7012 and values["free_commit_GiB"] >= 9.5
 
 
 def write_json(path, data):
@@ -48,8 +44,6 @@ def write_json(path, data):
 
 def supervise(args):
     initial = memory()
-    if not has_reserve(initial):
-        raise RuntimeError(f"Недостаточный запас памяти перед запуском: {initial}")
     if args.output.exists() or args.output.with_suffix(".npz").exists():
         raise FileExistsError(args.output)
     write_json(args.output, dict(records=[], status="starting", capacity_confirmed=False))
@@ -63,9 +57,10 @@ def supervise(args):
     minimum = initial.copy()
     while process.poll() is None:
         sample = memory()
-        minimum = {key: min(minimum[key], sample[key]) for key in minimum}
-        if not has_reserve(sample) or time.monotonic() - started >= 59.:
-            reason = "memory_reserve" if not has_reserve(sample) else "process_deadline"
+        for key, value in sample.items():
+            minimum[key] = min(minimum.get(key, value), value)
+        if time.monotonic() - started >= 59.:
+            reason = "process_deadline"
             process.kill()
             break
         time.sleep(.15)

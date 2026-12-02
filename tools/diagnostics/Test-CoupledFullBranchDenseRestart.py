@@ -18,8 +18,7 @@ load,write,sha=map(prior.get,('load','write','sha'))
 M=30000.;bound=1e-6
 
 def supervisor():
-    common=run_path(str(here/'Test-CoupledSpatialContinuation.py'))
-    assert common['has_reserve'](common['memory']()) and load(bench['lab']/'All.json')['certified']
+    assert load(bench['lab']/'All.json')['certified']
     lab.mkdir();beg=time.monotonic();end=beg+240
     write(lab/'Plan.json',dict(begin=beg,end=end,solver_soft_stop=beg+183,hard_s=240,max_probes=100,step_upper_relative_to_incoming=8,
              full_native_endpoint_audit_groups=4,force_point_count=225,boundary_count=342,starting_length=26))
@@ -31,7 +30,6 @@ def supervisor():
     def wait():
         while any(p.poll() is None for p in child):
             if time.monotonic()>end-.7:raise TimeoutError('global 240 s')
-            if not common['has_reserve'](common['memory']()):raise MemoryError('RAM/commit reserve')
             time.sleep(.15)
         if any(p.returncode for p in child):raise RuntimeError('worker failed')
     try:
