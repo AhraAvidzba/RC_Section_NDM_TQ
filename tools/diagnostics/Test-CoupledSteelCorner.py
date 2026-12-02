@@ -36,6 +36,73 @@ def TestCompressionProjection(model,anchor):
     return gradient@operator
 
 
+class TestEquilibriumTangent:
+    """ДЛЯ ТЕСТОВ. Односторонняя касательная кривой равновесий при смене активных участков стали."""
+
+    def __init__(self, model, metric):
+        """Геометрическая метрика, связи и столбец нагрузки фиксированы на всём выбранном пути."""
+        self.model = model
+        self.metric = metric
+        scale = model.scale[:56]
+        free = scale[:, None] * null_space(model.g[56:, :56] * scale)
+        _, triangular = np.linalg.qr(metric[:, :56] @ free, mode='reduced')
+        self.basis = solve_triangular(triangular.T, free.T, lower=True).T
+        columns = np.column_stack((model.g[:56, 56:], -(model.L @ model.direction)[:56]))
+        self.left = null_space(columns.T).T
+        self.inverse = np.linalg.pinv(columns)
+        self.steel = np.einsum('spcd,pc->spd', model.op[:, model.nc:], model.axis[model.nc:])
+
+    def TestFractions(self, anchor, increment):
+        """Делит прогноз в местах первого достижения положительного или отрицательного порога любой стали."""
+        model = self.model
+        stress = model.E * (self.steel @ anchor - model.plastic) - model.back
+        change = model.E * (self.steel @ increment)
+        fractions = []
+        for boundary in (model.fyt, -model.fyc):
+            crossing = np.divide(boundary - stress, change, out=np.full_like(stress, np.inf), where=change != 0.)
+            fractions.extend(crossing[(crossing > 0.) & (crossing < 1.)])
+        knots = np.unique(np.r_[0., fractions, 1.])
+        return (knots[1:] + knots[:-1]) * .5
+
+    def TestPredict(self, prior, anchor, step):
+        """Сравнивает истинные невязки касательных прогнозов одинаковой физической длины без принятия истории."""
+        model = self.model
+        incoming = anchor - prior
+        incoming = incoming / np.linalg.norm(self.metric @ incoming)
+        incoming[56:] = 0.
+        directions = [incoming]
+        fractions = self.TestFractions(anchor, step * incoming)
+        for fraction in fractions:
+            trial = anchor + fraction * step * incoming
+            tangent = SHEAR['TestTangent'](model, trial)
+            reduced = self.left @ tangent[:56, :56] @ self.basis
+            _, values, right = np.linalg.svd(reduced, full_matrices=True)
+            if values[-1] <= values[0] * np.finfo(float).eps * max(reduced.shape):
+                continue
+            direction = np.r_[self.basis @ right[-1], np.zeros(4)]
+            if (self.metric @ direction) @ (self.metric @ incoming) < 0.:
+                direction = -direction
+            directions.append(direction)
+
+        scores = []
+        for direction in directions:
+            prediction = anchor + step * direction
+            prediction[56:] = 0.
+            raw = model.TestEvaluate(prediction, 0.)[0][:56]
+            extra = -self.inverse @ raw
+            prediction[56:] = extra[:4]
+            _, errors, tolerance, *_ = model.TestEvaluate(prediction, extra[-1])
+            scores.append(float(max(errors) / tolerance) if extra[-1] > 0. else float('inf'))
+        selected = int(np.argmin(scores))
+        if not np.isfinite(scores[selected]):
+            return None
+        direction = directions[selected]
+        projection = self.metric.T @ (self.metric @ direction)
+        return anchor - step * direction, projection, dict(
+            interval_midpoints=fractions.tolist(), residual_over_tolerance=[s if np.isfinite(s) else None for s in scores], selected=selected,
+            cosine=float((self.metric @ direction) @ (self.metric @ incoming)))
+
+
 class TestCorner:
     """Исключает связи, нагрузку и её реакции. Радиус поправки задан в средней тензорной норме трёх станций."""
 
@@ -88,10 +155,12 @@ class TestCorner:
         m, j = self.model,self.bar
         elastic = m.E*(self.stations@field-m.plastic[:,j])
         over = elastic-m.back[:,j]-m.fyt[0,j]
+        if mask is None:
+            return np.zeros(3), np.zeros(3), (over>0.) | (elastic-m.back[:,j]<-m.fyc[0,j])
         if np.any(elastic-m.back[:,j] <= -m.fyc[0,j]):
             raise ValueError('Проверка перехода в растяжении вышла на ветвь сжатия.')
         active = over>0.
-        selected = active if mask is None else mask
+        selected = mask
         ratio = m.E/(m.E+m.H)
         difference = ratio*(np.maximum(over,0.)-selected*over)
         modulus_change = ratio*m.E*(active.astype(float)-selected)
@@ -316,7 +385,7 @@ def TestMain():
     parser.add_argument('--explore',action='store_true',help='Искать также вне секущего прогноза для сравнения разбиений.')
     parser.add_argument('--follow',action='store_true',help='Сохранять историю после каждого решённого приращения.')
     parser.add_argument('--accuracy',type=float,default=1.,help='Доля штатного силового допуска для приёма проб.')
-    parser.add_argument('--control',choices=('bar','arc','curvature','gradient','compression'),default='bar')
+    parser.add_argument('--control',choices=('bar','arc','curvature','gradient','compression','tangent'),default='bar')
     parser.add_argument('--phase-bounds',action='store_true',help='Точно удерживать три станции на проверяемых участках стали.')
     parser.add_argument('--shear-resultants',action='store_true',help='Учитывать интегральные Qx и Qy также при вычислении поправки.')
     parser.add_argument('--chord-seed',action='store_true',help='При делении предсказывать поле интерполяцией исходной хорды.')
@@ -381,11 +450,28 @@ def TestMain():
                     old,factor=factor,accepted[-1]
             proof['resume']=dict(through=args.through,source_folder=args.resume.name,compression_use=checked['compression_use'])
         metric=TestMetric(model)
+        tangent=TestEquilibriumTangent(model,metric) if args.control=='tangent' else None
         step=args.steps[0]
         for index in range(len(args.steps) if args.max_step is None else 200):
             if args.max_step is None:
                 step=args.steps[index]
-            if args.control=='arc':
+            predictor_prior=prior
+            direction_test=None
+            if tangent is not None:
+                predictor=tangent.TestPredict(prior,anchor,step)
+                if predictor is None:
+                    proof['tests'].append(dict(step=step,attempts=[],rejection='NoPositiveLoadPredictor'))
+                    proof['seconds']=monotonic()-started
+                    retry = args.max_step is not None and step*.5>=args.steps[0]/64. and proof['seconds']<args.budget
+                    if not retry:
+                        proof['stop']='NoPositiveLoadPredictor'
+                    (args.out/'Proof.json').write_text(json.dumps(proof,indent=2),encoding='utf-8')
+                    if retry:
+                        step*=.5
+                        continue
+                    break
+                predictor_prior,row,direction_test=predictor
+            elif args.control=='arc':
                 previous=metric@(anchor-prior)
                 row=metric.T@(previous/np.linalg.norm(previous))
             elif args.control=='curvature':
@@ -396,14 +482,21 @@ def TestMain():
                 point=bar['point']-1
                 row=model.axis[point]@(model.op[2,point]-model.op[0,point])
             target=row@anchor+step
-            problem=TestCorner(model,prior,anchor,row,bar,target,args.shear_resultants)
+            problem=TestCorner(model,predictor_prior,anchor,row,bar,target,args.shear_resultants)
             probe=problem.prediction
-            raw,errors,tol,*_=model.TestEvaluate(probe,factor+step*(factor-old)/(row@(anchor-prior)))
+            if tangent is not None:
+                probe,probe_factor,_,_=problem.TestField(probe[:56],None)
+            else:
+                probe_factor=factor+step*(factor-old)/(row@(anchor-prior))
+            raw,errors,tol,*_=model.TestEvaluate(probe,probe_factor)
             entry=dict(step=step,target=float(target),radius=float(problem.radius),seed_gradient_MPa=raw[52:56].tolist(),
                        seed_residuals_MPa=errors.tolist(),seed_tolerance_MPa=tol,attempts=[])
             proof['tests'].append(entry)
+            if direction_test is not None:
+                entry['directions']=direction_test
             solution=None
-            for mask in [None,(False,False,True),(False,True,True),(True,True,True),(True,False,True)]:
+            masks=[None] if tangent is not None else [None,(False,False,True),(False,True,True),(True,True,True),(True,False,True)]
+            for mask in masks:
                 remaining=args.budget-(monotonic()-started)
                 if remaining<=0.:
                     break
