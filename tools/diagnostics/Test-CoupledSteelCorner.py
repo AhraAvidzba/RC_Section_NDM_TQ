@@ -280,11 +280,25 @@ class TestCorner:
                              best=best,calls=calls,seconds=monotonic()-started)
 
 
+def TestAcceptedFields(source,data):
+    """Читает последовательные точки и сверяет записанный множитель с журналом этой серии."""
+    if 'records' in data:
+        fields=np.load(source/'Accepted.npy')
+        for i,(trial,record) in enumerate(zip(fields,data['records'],strict=True)):
+            if trial.shape!=(61,) or trial[-1]!=record['factor']:
+                raise ValueError('Сохранённое поле не соответствует журналу продолжения.')
+            yield i,trial
+    elif data['follow']:
+        for i,entry in enumerate(data['tests']):
+            if 'verified' in entry:
+                yield i,np.load(source/f'Accepted{i}.npy')
+    else:
+        raise ValueError('Нужна последовательная история.')
+
+
 def TestSubdivide(source,out,case,count,seconds,accuracy,budget,shear_resultants,chord_seed):
     """Повторяет каждую найденную хорду мелкими шагами с собственной историей. Исходные поля служат прогнозом."""
     data=json.loads((source/'Proof.json').read_bytes())
-    if not data['follow']:
-        raise ValueError('Нужна последовательная история.')
     for name,digest in data['source'].items():
         assert hashlib.sha256((case/name).read_bytes()).hexdigest()==digest
     model=SHEAR['TestModel'](out,case)
@@ -305,10 +319,7 @@ def TestSubdivide(source,out,case,count,seconds,accuracy,budget,shear_resultants
         for field,(fraction,factor) in zip(fields,trace,strict=True):
             _,coords=record(ctx,model,field,factor,fraction*model.offset,model.direction,limits,np.zeros(60),coords)
         anchor=reference=fields[-1]
-        for i,entry in enumerate(data['tests']):
-            if 'verified' not in entry:
-                continue
-            trial=np.load(source/f'Accepted{i}.npy')
+        for i,trial in TestAcceptedFields(source,data):
             start=anchor if chord_seed else reference
             chord=trial[:60]-start
             length=float(np.linalg.norm(metric@chord))

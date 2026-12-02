@@ -298,3 +298,9 @@ HardShear достигнута дополнительная проверенна
 SHA-256 — `D1A4CD926AD4AE92D945850F2285634F56D084282BED7451B8BB98DD3E0C4893`.
 Испытанная векторная экстраполяция отклонена по расхождению внутренней истории.
 [Официальная документация](https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.fixed_point.html)
+
+Для опыта у начала текучести стали сохранена статья K. Lewandowski и соавторов *Multifield finite strain plasticity: Theory and numerics* (2023), разделы 3–5. Авторы решают равновесие и условия дополнительности пластического течения совместно. В контрольном расчёте НДМ две односторонние поверхности одноосной стали имеют собственные приращения на трёх станциях. Перед принятием поля выполняется исходный возврат на диаграмму. Файл `NumericalControl/Lewandowski-2023-Multifield-Plasticity.pdf` имеет SHA-256 `411788fb425b34145e8ddcedefb71b22afb0aae9ca8d05525ba77c260c96f988`. [Авторская публикация](https://strathprints.strath.ac.uk/85842/).
+
+```powershell
+curl.exe -fsSL "https://strathprints.strath.ac.uk/85842/1/Lewandowski_etal_CMAME_2023_Multifield_finite_strain_plasticity_theory_and_numerics.pdf" -o "literature/Coupled6D/NumericalControl/Lewandowski-2023-Multifield-Plasticity.pdf"
+```

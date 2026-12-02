@@ -141,6 +141,10 @@ Private Function TestRunSpatialArc(ByVal folder As String, ByVal analysis As CCo
     End If
     Close #channel: channel = 0
     If Not solver.ReplayAcceptedFields(history, history.Count) Then Err.Raise 5, , "Не восстановлена история дуговой пробы."
+    If Len(Dir$(folder & "\SpatialOrientation.bin")) > 0 Then
+        TestRunSpatialArc = TestCheckSpatialOrientation(folder, solver, history)
+        Exit Function
+    End If
     If Len(Dir$(folder & "\ShearLinearization.bin")) > 0 Then
         If hasSeed = 0 Then Err.Raise 5, , "Для независимой сверки касательной нужно контрольное поле."
         TestRunSpatialArc = TestCheckShearLinearization(folder, solver, operators, trajectory, history, previousLambda, currentLambda, seed, expectedLambda)
@@ -222,6 +226,40 @@ Failed:
     On Error Resume Next
     If channel <> 0 Then Close #channel
     TestRunSpatialArc = "RUNTIME ERROR: " & reason
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Сверяет длину шага и знак проекции с независимым интегрированием тензоров трёх станций.
+Private Function TestCheckSpatialOrientation(ByVal folder As String, ByVal solver As CCoupledNewtonSolver, ByVal history As Collection) As String
+    On Error GoTo Failed
+    Dim channel As Integer, results As Integer, count As Long, item As Long, degree As Long, revision As Long
+    Dim previous() As Double, anchor() As Double, field() As Double
+    previous = history(history.Count - 1): anchor = history(history.Count)
+    ReDim field(1 To UBound(anchor)): revision = solver.AcceptedRevision
+    channel = FreeFile: Open folder & "\SpatialOrientation.bin" For Binary Access Read As #channel
+    Get #channel, , count
+    If count <= 0 Or LOF(channel) <> 4 + 8# * count * (UBound(field) + 2) Then Err.Raise 5, , "Неверная запись проверки направления."
+    results = FreeFile: Open folder & "\SpatialOrientationResult.bin" For Binary Access Write As #results
+    Dim expected As Double, distance As Double, advance As Double, spacing As Double, length As Double, forward As Boolean
+    For item = 1 To count
+        Get #channel, , expected: Get #channel, , distance
+        For degree = 1 To UBound(field): Get #channel, , field(degree): Next degree
+        forward = solver.SpatialIncrementAdvances(previous, anchor, field, advance, spacing)
+        length = solver.SpatialFieldDistance(anchor, field)
+        If Abs(advance - expected) > 0.000000000001 Or Abs(length - distance) > 0.000000000001 Or forward <> (expected > 0#) Then _
+            Err.Raise 5, , "Не совпала тензорная проекция или длина шага в поле " & CStr(item) & "."
+        Put #results, , advance: Put #results, , length
+    Next item
+    Close #results: results = 0: Close #channel: channel = 0
+    If solver.AcceptedRevision <> revision Then Err.Raise 5, , "Проверка направления изменила историю материалов."
+    TestCheckSpatialOrientation = "TOTAL_CONCRETE_CAPACITY_EXECUTION: passed=1; failed=0"
+    Exit Function
+Failed:
+    Dim reason As String: reason = Err.Description
+    On Error Resume Next
+    If results <> 0 Then Close #results
+    If channel <> 0 Then Close #channel
+    TestCheckSpatialOrientation = "RUNTIME ERROR: " & reason
 End Function
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
