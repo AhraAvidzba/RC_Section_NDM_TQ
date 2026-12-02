@@ -125,7 +125,7 @@ Public Property Get OverallMeta() As CResultMeta
     Set crack = mCrackResult.ResultMeta
     Set stability = mStabilityResult.Meta
     Set OverallMeta = Policy.WorstResultMeta(rkGeneric, mWorkflowMeta, strength, crack, stability)
-    If strength.InternalStatus = rsCheckFailed And OverallMeta.InternalStatus = rsNumericalFailure Then
+    If strength.InternalStatus = rsCheckFailed And (OverallMeta.InternalStatus = rsNumericalFailure Or OverallMeta.InternalStatus = rsTimeOut) Then
         Dim coupledFailure As CResultMeta: Set coupledFailure = mStrengthResult.ConfirmedCoupledFailure
         If Not coupledFailure Is Nothing Then Set OverallMeta = coupledFailure
     End If
@@ -180,6 +180,11 @@ Public Property Get NumericalFailureMeta() As CResultMeta
     Set NumericalFailureMeta = FirstAttentionMeta(rsNumericalFailure)
 End Property
 
+' Возвращает остановку поиска по общему времени.
+Public Property Get TimeOutMeta() As CResultMeta
+    Set TimeOutMeta = FirstAttentionMeta(rsTimeOut)
+End Property
+
 ' Выбирает первый готовый источник внимания в устойчивом порядке этапов.
 ' Неизвестный машинный исход остаётся внутренней ошибкой; текст не классифицируется.
 Private Function FirstAttentionMeta(ByVal category As EResultInternalStatus) As CResultMeta
@@ -192,8 +197,8 @@ Private Function FirstAttentionMeta(ByVal category As EResultInternalStatus) As 
                 Select Case meta.InternalStatus
                     Case rsInvalidInput, rsInvalidConfiguration
                         matches = (category = rsInvalidInput)
-                    Case rsNumericalFailure
-                        matches = (category = rsNumericalFailure)
+                    Case rsNumericalFailure, rsTimeOut
+                        matches = (category = meta.InternalStatus)
                     Case Else
                         matches = (category = rsInternalError)
                 End Select

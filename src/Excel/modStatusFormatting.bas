@@ -20,6 +20,8 @@ Public Function StatusFillColor(ByVal statusText As String) As Long
             StatusFillColor = RGB(255, 190, 206)
         Case policy.BaseFail
             StatusFillColor = RGB(255, 190, 206)
+        Case policy.TimeOut
+            StatusFillColor = RGB(255, 217, 153)
         Case policy.NumFail
             StatusFillColor = RGB(255, 71, 71)
         Case policy.InputErr

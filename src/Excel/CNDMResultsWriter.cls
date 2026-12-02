@@ -942,7 +942,7 @@ Private Sub PutCoupledCapacityProperties(ByRef data() As Variant, ByRef row As L
     PutProperty data, row, runID, id, "Coupled.Capacity.ResultCode", ResultCodeToText(meta.ResultCode), "-", "Код результата поиска предела."
     PutProperty data, row, runID, id, "Coupled.Capacity.LimitState", capacity.LimitState, "-", "Определяющий механизм или причина остановки поиска."
     If capacity.HasConfirmedLowerBound Then _
-        PutProperty data, row, runID, id, "Coupled.Capacity.LowerLambda", capacity.ConfirmedLowerLambda, "-", "Наибольший подтверждённый множитель сохранённой ветви без превышения предельной деформации арматуры."
+        PutProperty data, row, runID, id, "Coupled.Capacity.LowerLambda", capacity.ConfirmedLowerLambda, "-", "Наибольший подтверждённый равновесный множитель выбранного пути в допустимой области материалов."
     If capacity.IsTransverseLimit Then
         PutProperty data, row, runID, id, "Coupled.Transverse.Limit.Status", capacity.TransverseLimitStatus, "-", "Статус по предельному множителю поперечной арматуры."
         If hasSteelLimit Then
@@ -950,7 +950,9 @@ Private Sub PutCoupledCapacityProperties(ByRef data() As Variant, ByRef row As L
             PutCoupledTransverseProperties data, row, runID, id, capacity.SteelLimitStateResult, units, "Coupled.Transverse.Limit."
         End If
     End If
-    If Not hasUltimate And Not hasSteelLimit Then Exit Sub
+    Dim vector() As Double, prefix As String, suffix As String, pointNote As String
+    Dim hasTimeOutLoad As Boolean: hasTimeOutLoad = capacity.CopyTimeOutLoad(vector)
+    If Not hasUltimate And Not hasSteelLimit And Not hasTimeOutLoad Then Exit Sub
     If capacity.PeakLambda > 0# Then
         PutProperty data, row, runID, id, "Coupled.Capacity.PeakLambda", capacity.PeakLambda, "-", "Множитель в первом подтверждённом максимуме."
         PutProperty data, row, runID, id, "Coupled.Capacity.PeakAccuracy", capacity.PeakAccuracy, "-", "Оценка погрешности по невязке и делению деформационного шага."
@@ -958,8 +960,9 @@ Private Sub PutCoupledCapacityProperties(ByRef data() As Variant, ByRef row As L
         PutProperty data, row, runID, id, "Coupled.Capacity.SteelLambda", capacity.CoupledLimitLambda, "-", "Множитель достижения предельной деформации арматуры."
     End If
 
-    Dim vector() As Double, prefix As String, suffix As String, pointNote As String
-    If hasUltimate Then
+    If hasTimeOutLoad Then
+        prefix = "Coupled.Capacity.Reached.": pointNote = " при наибольшем подтверждённом множителе до остановки по времени."
+    ElseIf hasUltimate Then
         ReDim vector(1 To 6)
         vector(1) = capacity.NUltimate: vector(2) = capacity.MxUltimate: vector(3) = capacity.MyUltimate
         vector(4) = capacity.TUltimate: vector(5) = capacity.QxUltimate: vector(6) = capacity.QyUltimate

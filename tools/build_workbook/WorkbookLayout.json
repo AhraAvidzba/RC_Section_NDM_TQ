@@ -59,10 +59,10 @@
                   },
                   {
                       "Name":  "rngCapacityCriteria",
-                      "RefersTo":  "=Config!$H$145:$N$150",
+                      "RefersTo":  "=Config!$H$145:$N$151",
                       "Sheet":  "Config",
-                      "Address":  "$H$145:$N$150",
-                      "Rows":  6,
+                      "Address":  "$H$145:$N$151",
+                      "Rows":  7,
                       "Columns":  7
                   },
                   {

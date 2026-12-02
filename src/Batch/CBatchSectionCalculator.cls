@@ -2546,7 +2546,7 @@ Private Function TryConfigureCoupledCapacityPolicy(ByRef reason As String) As Bo
     If relativePercent < 0# Or relativePercent >= 100# Then Err.Raise vbObjectError + 4194, "CBatchSectionCalculator", _
         mCoupledSettingsSnapshot.InputErrorMessage(RELATIVE_KEY, "Относительная точность поиска вне допустимого диапазона.", "Введите процент от 0 включительно до 100; ноль сохраняет абсолютный Capacity.ToleranceLambda.")
     mCoupledCapacityRelativeTolerance = relativePercent / 100# ' Политика ядра получает долю единицы вместо пользовательского процента.
-    mCoupledAnalysis.ConfigureCapacityTermination stopAfterPeak, dropPercent
+    mCoupledAnalysis.ConfigureCapacityTermination stopAfterPeak, dropPercent, mCoupledSettingsSnapshot.ReadCoupledCapacityTimeLimit()
     TryConfigureCoupledCapacityPolicy = True
     Exit Function
 Failed:

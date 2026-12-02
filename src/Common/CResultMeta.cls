@@ -151,7 +151,7 @@ End Function
 Public Sub AppendCommentTo(ByRef targetText As String, Optional ByVal prepared As Boolean = False)
     If Not prepared Then
         Select Case mInternalStatus
-            Case rsCheckFailed, rsNumericalFailure, rsInvalidInput, rsInvalidConfiguration, _
+            Case rsCheckFailed, rsTimeOut, rsNumericalFailure, rsInvalidInput, rsInvalidConfiguration, _
                     rsInternalError, rsBlockedByDependency, rsSuccessWithWarning
             Case Else
                 Exit Sub

@@ -167,6 +167,7 @@ End Function
 Public Function CalculationBatchMessage(ByVal batch As CBatchSectionCalculator, _
         Optional ByRef hasInputErrors As Boolean = False, Optional ByRef requiresAttention As Boolean = False) As String
     Dim index As Long, count As Long, firstError As String, meta As CResultMeta
+    Dim timeoutCount As Long, firstTimeout As String
     Dim internalCount As Long, numericalCount As Long, firstInternal As String, firstNumerical As String
     For index = 1 To batch.Count
         Set meta = batch.ResultAt(index).InputErrorMeta
@@ -179,6 +180,11 @@ Public Function CalculationBatchMessage(ByVal batch As CBatchSectionCalculator, 
             internalCount = internalCount + 1
             If Len(firstInternal) = 0 Then firstInternal = RequiredAttentionMessage(batch, index, meta)
         End If
+        Set meta = batch.ResultAt(index).TimeOutMeta
+        If Not meta Is Nothing Then
+            timeoutCount = timeoutCount + 1
+            If Len(firstTimeout) = 0 Then firstTimeout = RequiredAttentionMessage(batch, index, meta)
+        End If
         Set meta = batch.ResultAt(index).NumericalFailureMeta
         If Not meta Is Nothing Then
             numericalCount = numericalCount + 1
@@ -186,7 +192,7 @@ Public Function CalculationBatchMessage(ByVal batch As CBatchSectionCalculator, 
         End If
     Next index
     hasInputErrors = (count > 0)
-    requiresAttention = hasInputErrors Or internalCount > 0 Or numericalCount > 0
+    requiresAttention = hasInputErrors Or internalCount > 0 Or numericalCount > 0 Or timeoutCount > 0
     Dim text As String
     text = CalculationCompletionMessage(batch.Count, count, firstError, vbNullString)
     If internalCount > 0 Then
@@ -196,6 +202,9 @@ Public Function CalculationBatchMessage(ByVal batch As CBatchSectionCalculator, 
     If numericalCount > 0 Then
         text = WorkbookMessageParagraph(text, "Сочетаний с неподтверждённым численным результатом: " & CStr(numericalCount) & ".")
         text = WorkbookMessageParagraph(text, "Первая численная неудача:" & vbCrLf & firstNumerical)
+    End If
+    If timeoutCount > 0 Then
+        text = WorkbookMessageParagraph(text, "По времени остановлено поисков предела: " & CStr(timeoutCount) & "." & vbCrLf & firstTimeout)
     End If
     CalculationBatchMessage = WorkbookDialogText(text)
 End Function

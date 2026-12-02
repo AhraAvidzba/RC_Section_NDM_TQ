@@ -3927,7 +3927,10 @@ function Add-CapacityCriteriaTable {
     param([object]$Workbook, [object]$Sheet)
     $existing = $null
     try { $existing = $Workbook.Names.Item('rngCapacityCriteria').RefersToRange } catch {}
-    if ($existing) { return }
+    if ($existing) {
+        Add-CapacityTimeCriterion $Workbook $existing
+        return
+    }
     $area = $Sheet.Range('H144:N161')
     if ($Sheet.Application.WorksheetFunction.CountA($area) -gt 0) { throw 'Config!H144:N161 уже содержит данные. Проверьте расположение таблицы критериев.' }
     $gradeTable = $Workbook.Names.Item('rngCoupledSteelClasses').RefersToRange
@@ -3991,7 +3994,34 @@ function Add-CapacityCriteriaTable {
         $old.Interior.Pattern=-4142
     }
     Set-WorkbookNameByBounds $Workbook 'rngCapacityCriteria' $Sheet 145 8 150 14
-    $Sheet.Range('H151').Value2='Пределы отдельных классов арматуры приведены ниже.'
+    Add-CapacityTimeCriterion $Workbook ($Sheet.Range('H145:N150'))
+}
+
+# Дополняет шестистрочный блок, сохраняя введённые пределы и соседнюю таблицу классов.
+function Add-CapacityTimeCriterion {
+    param([object]$Workbook, [object]$Criteria)
+    if ($Criteria.Columns.Count -ne 7 -or $Criteria.Rows.Count -notin @(6,7)) {
+        throw 'Проверьте размер таблицы rngCapacityCriteria на Config.'
+    }
+    if ($Criteria.Rows.Count -eq 7) { return }
+    $sheet = $Criteria.Worksheet
+    $row = $Criteria.Rows.Item(6).Offset(1,0)
+    $label = $row.Cells.Item(1,1)
+    if ([string]$label.Value2 -notin @('','Пределы отдельных классов арматуры приведены ниже.') -or
+            $sheet.Application.WorksheetFunction.CountA($row.Cells.Item(1,2).Resize(1,6)) -gt 0) {
+        throw "Строка $($label.Row) под rngCapacityCriteria содержит данные. Освободите строку для лимита времени."
+    }
+    $label.Value2 = 'Время поиска, с'
+    $inputCell = $row.Cells.Item(1,2)
+    $sheet.Cells.Item([int]$inputCell.Row, [int]$inputCell.Column).Value2 = [double]240
+    $inputCell.Interior.Color = 15135487
+    $inputCell.HorizontalAlignment = -4108
+    $note = $row.Cells.Item(1,4).Resize(1,4)
+    $note.Merge() | Out-Null
+    $note.Cells.Item(1,1).Value2 = 'Больше 0 и меньше 86400 с. При заданном спаде действует ограничение 120 с.'
+    $row.Borders.LineStyle = 1
+    $row.WrapText = $false
+    Set-WorkbookNameByBounds $Workbook 'rngCapacityCriteria' $sheet $Criteria.Row $Criteria.Column $row.Row ($Criteria.Column + 6)
 }
 
 # Назначает списки только применимым полям аннотаций; содержимое служебных ячеек не определяет применимость.
@@ -4235,7 +4265,7 @@ function Add-CoupledSteelClassesTable {
 function Get-CoupledNumericalGuideEntries {
     @(
         @{Key='Coupled.BoundaryPointTarget';Text='Coupled.BoundaryPointTarget задаёт общую цель числа контрольных точек по наружным контурам и отверстиям: целое число от 4 до 100000. Обязательные углы и важные точки дуг сохраняются, поэтому фактическое число может быть больше цели. Силовой вес этих точек равен нулю: они проверяют деформации, не добавляя усилия и жёсткость. Силовая квадратура выбирается отдельно. Меньшее число контрольных точек удешевляет проверку, но не гарантирует ускорения всего поиска.'},
-        @{Key='Capacity.StopAfterFirstPeak';Text='Capacity.StopAfterFirstPeak = No оставляет полный поиск до активного материального ограничения. Yes завершает поиск по первому из двух событий: подтверждённый спад после первого пика либо достижение активного ограничения деформаций. При остановке по спаду возвращается нагрузка пика. Быстрый режим ограничен 120 с, полный — 240 с. Истечение времени или численная несходимость сохраняют неподтверждённый результат и сами по себе не доказывают разрушения.'},
+        @{Key='Capacity.StopAfterFirstPeak';Text='Пустой процент спада в таблице критериев оставляет поиск до предельной деформации. Заданный процент также разрешает остановку по подтверждённому спаду после первого пика с возвратом достигнутой пиковой нагрузки. Строка «Время поиска, с» задаёт лимит связанного поиска предела в секундах. Начальное значение 240 с, допустимы положительные значения меньше 86400 с. При заданном проценте спада действует меньшее из введённого времени и 120 с. При остановке по времени Results показывает TimeOut и наибольшую достигнутую равновесную нагрузку выбранного пути, если такое состояние найдено. Предельная несущая способность при этом остаётся неустановленной.'},
         @{Key='Capacity.PeakDropPercent';Text='Capacity.PeakDropPercent задаёт спад множителя нагрузки от подтверждённого первого пика в процентах: больше 0 и меньше 100. Начальное значение — 5%. Проверка учитывает численную неопределённость найденных нагрузок. При StopAfterFirstPeak = No это поле не используется: его значение не влияет на поиск и не требует заполнения.'},
         @{Key='Capacity.CoupledRelativeTolerancePercent';Text='Capacity.CoupledRelativeTolerancePercent задаёт относительную точность нагрузки в связанном поиске. Например, 2 означает 2% от нагрузки найденного предела. Значение 0 использует абсолютный Capacity.ToleranceLambda. Вблизи исходного сочетания при множителе 1 программа уточняет решение о прохождении. Эта настройка не ослабляет равновесие и не меняет физические пределы материалов. Для плоского NM и прямого НДС она не используется.'},
         @{Key='Coupled.IntegrationMode';Text='Coupled.IntegrationMode выбирает силовую квадратуру связанного расчёта. User использует фиксированный план по Coupled.ForcePointTarget; решение не запускает автоматические перестроения. Auto подбирает план по принятым состояниям, проверяет конечную историю и при необходимости повторяет расчёт с новой материальной историей. В Auto ручная цель не читается. Режим и фактическое число силовых точек сохраняются в диагностике. Плоский NM эти два поля не использует.'},

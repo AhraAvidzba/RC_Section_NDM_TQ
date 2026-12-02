@@ -2913,3 +2913,39 @@ Public Function RunExplicitInputOutcomeTests() As String
     TestExplicitInputOutcome stats
     RunExplicitInputOutcomeTests = stats.Report & "TOTAL EXPLICIT INPUT OUTCOME: passed=" & stats.Passed & "; failed=" & stats.Failed
 End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Проверяет время по фактической таблице Config, отложенные ошибки и восстановление исходного ввода.
+Public Function RunCapacityTimeConfigTests() As String
+    On Error GoTo Failed
+    Dim stats As TConfigTestStats, reader As New CSystemSettingsReader, criteria As Object, cell As Object
+    Dim value As Variant, saved As Variant, seconds As Double, code As Long, reason As String
+    Set criteria = ThisWorkbook.Names.Item("rngCapacityCriteria").RefersToRange
+    If criteria.Rows.Count = 6 Then
+        reader.LoadFromWorkbook ThisWorkbook: reader.LoadCoupledSettings ThisWorkbook
+        TestCheck stats, "capacity.time.sixRows", reader.ReadCoupledCapacityTimeLimit = 240#
+        GoTo Finished
+    End If
+    Set cell = criteria.Cells(7, 2): saved = cell.Formula
+    For Each value In Array(0.25, 240#, 86399.75)
+        cell.Value2 = value
+        reader.LoadFromWorkbook ThisWorkbook: reader.LoadCoupledSettings ThisWorkbook
+        TestCheck stats, "capacity.time.seconds." & CStr(value), reader.ReadCoupledCapacityTimeLimit = value
+    Next value
+    For Each value In Array(Empty, 0#, -1#, 86400#, "bad", CVErr(2015))
+        cell.Value2 = value
+        reader.LoadFromWorkbook ThisWorkbook: reader.LoadCoupledSettings ThisWorkbook
+        On Error Resume Next
+        seconds = reader.ReadCoupledCapacityTimeLimit()
+        code = Err.Number: reason = Err.Description: Err.Clear
+        On Error GoTo Failed
+        TestCheck stats, "capacity.time.deferredError." & code, code <> 0 And InStr(reason, "Capacity.TimeLimitSeconds") > 0 And _
+            InStr(reason, "Config") > 0 And InStr(reason, cell.Address(False, False)) > 0
+    Next value
+    GoTo Finished
+Failed:
+    TestCheck stats, "capacity.time.runtime." & Err.Description, False
+Finished:
+    If Not cell Is Nothing Then cell.Formula = saved
+    RunCapacityTimeConfigTests = stats.Report & "TOTAL CAPACITY TIME CONFIG: passed=" & stats.Passed & "; failed=" & stats.Failed
+End Function

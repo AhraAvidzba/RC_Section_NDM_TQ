@@ -60,7 +60,8 @@ Private Sub ReadCapacityCriteria(ByVal workbook As Object, ByVal coupledOnly As 
     Set table = workbook.Names.Item("rngCapacityCriteria").RefersToRange
     On Error GoTo 0
     If table Is Nothing Then Exit Sub
-    If table.Rows.Count <> 6 Or table.Columns.Count <> 7 Then Err.Raise 5, "CSystemSettingsReader", "Восстановите шесть строк таблицы rngCapacityCriteria на Config."
+    If (table.Rows.Count <> 6 And table.Rows.Count <> 7) Or table.Columns.Count <> 7 Then Err.Raise 5, "CSystemSettingsReader", _
+        "Проверьте размер таблицы rngCapacityCriteria на Config. Требуются семь столбцов и семь строк (шесть в формате без лимита времени)."
     Dim keys As Variant, row As Long, col As Long, index As Long, value As Variant, data As Variant
     data = table.Value2
     keys = Array(Array("Steel.TwoLine.Esc2", "Steel.TwoLine.Es2"), Array("Steel.ThreeLine.Esc2", "Steel.ThreeLine.Es2"), _
@@ -86,6 +87,10 @@ Private Sub ReadCapacityCriteria(ByVal workbook As Object, ByVal coupledOnly As 
             End If
         Next col
     Next row
+    If coupledOnly And UBound(data, 1) = 7 Then
+        mLoadingSheet = table.Worksheet.Name: mLoadingRow = table.Row: mLoadingColumn = table.Column
+        AppendDeferredInputValue data, "Capacity.TimeLimitSeconds", 7, 2
+    End If
 End Sub
 
 ' Различает поврежденное имя обязательной таблицы и ошибку ее значения.
@@ -694,6 +699,7 @@ End Function
 Private Function InputSettingsSection(ByVal key As String) As String
     Dim sectionName As String
     Select Case True
+        Case key = "Capacity.TimeLimitSeconds": sectionName = "критерии предельной несущей способности (rngCapacityCriteria)"
         Case key = "Coupled.IntegrationMode", key = "Coupled.ForcePointTarget", _
                 key = "Coupled.BoundaryPointTarget", key = "Capacity.StopAfterFirstPeak", _
                 key = "Capacity.PeakDropPercent", key = "Capacity.CoupledRelativeTolerancePercent"
@@ -1005,6 +1011,8 @@ End Function
 ' Остальные настройки и механизм проверки ссылок на отдельные именованные ячейки сохраняют свой формат адреса.
 Private Function NumericalInputLocation(ByVal key As String, ByVal location As String) As String
     Select Case key
+        Case "Capacity.TimeLimitSeconds"
+            NumericalInputLocation = "rngCapacityCriteria, " & location
         Case "Coupled.IntegrationMode", "Coupled.ForcePointTarget", _
                 "Coupled.BoundaryPointTarget", "Capacity.StopAfterFirstPeak", _
                 "Capacity.PeakDropPercent", "Capacity.CoupledRelativeTolerancePercent"
@@ -1032,5 +1040,14 @@ Public Sub ReadCoupledIntegration(ByRef useAutomatic As Boolean, ByRef userForce
                 "Введите целое число от 25 до 100000; например, 25, 100 или 225.")
     End If
 End Sub
+
+' Проверяет пользовательский лимит при включённом поиске. Для книг без строки времени принят лимит 240 с.
+Public Function ReadCoupledCapacityTimeLimit() As Double
+    Const KEY As String = "Capacity.TimeLimitSeconds"
+    Dim seconds As Double: seconds = GetDouble(KEY, 240#, False)
+    If seconds <= 0# Or seconds >= 86400# Then Err.Raise vbObjectError + 4194, "CSystemSettingsReader", _
+        InputErrorMessage(KEY, "Лимит времени поиска вне допустимого диапазона.", "Введите число секунд больше 0 и меньше 86400.")
+    ReadCoupledCapacityTimeLimit = seconds
+End Function
 
 

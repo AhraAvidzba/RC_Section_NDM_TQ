@@ -239,9 +239,10 @@ Friend Function KeepConfirmedCapacityAttempt(ByVal original As CCapacityResult, 
     If Not original.HasConfirmedLowerBound Then Exit Function
     Dim firstMeta As CResultMeta, secondMeta As CResultMeta
     Set firstMeta = original.ResultMeta: Set secondMeta = repeated.ResultMeta
-    If firstMeta.InternalStatus <> rsNumericalFailure Or secondMeta.InternalStatus <> rsNumericalFailure Then Exit Function
+    If firstMeta.InternalStatus <> rsNumericalFailure Then Exit Function
+    If secondMeta.InternalStatus <> rsNumericalFailure And secondMeta.InternalStatus <> rsTimeOut Then Exit Function
     If firstMeta.ResultCode <> rcNumericalFailure And firstMeta.ResultCode <> rcSingularTangent Then Exit Function
-    If secondMeta.ResultCode <> rcNumericalFailure And secondMeta.ResultCode <> rcSingularTangent Then Exit Function
+    If secondMeta.ResultCode <> rcNumericalFailure And secondMeta.ResultCode <> rcSingularTangent And secondMeta.ResultCode <> rcTimeLimitReached Then Exit Function
     If repeated.HasConfirmedLowerBound Then
         KeepConfirmedCapacityAttempt = (original.ConfirmedLowerLambda > repeated.ConfirmedLowerLambda)
     Else
@@ -260,6 +261,7 @@ Private Function SolveCapacityAttempt(ByVal loads As CSectionLoadState, ByVal lo
         Optional ByVal relativeLambdaTolerance As Double = 0#) As CCapacityResult
     Dim capacity As New CCapacityResult, meta As CResultMeta, reason As String
     Set SolveCapacityAttempt = capacity
+    Set mCapacityActiveBranch = Nothing
     Set acceptedTrace = Nothing: Set AcceptedFields = Nothing
     If initialLambda <= 0# Then reason = "Capacity.InitialLambda"
     If maximumLambda <= 0# Then reason = "Capacity.MaxLambda"
@@ -306,6 +308,7 @@ Private Function SolveCapacityAttempt(ByVal loads As CSectionLoadState, ByVal lo
     hasMaterial = Branch.CopyMaterialLimit(low, high, onOffset, criticalPoint, criticalKind)
     If hasMaterial And meta.InternalStatus = rsNumericalFailure Then
         meta.resultComment = meta.resultComment & " " & MaterialControlDescription(criticalPoint, criticalKind) & "."
+        If onOffset Then low = -1# ' Доля постоянной нагрузки ещё не задаёт точку выбранного пути.
         capacity.InitializeCoupledUnresolved meta, loadPath, low
         Exit Function
     End If
@@ -392,6 +395,7 @@ Private Sub SaveCapacityFields(ByVal capacity As CCapacityResult, ByVal solver A
         ByVal concrete As CCoupledConcreteResponse, ByVal models As Object, ByRef target() As Double, _
         ByRef actual() As Double, ByVal fc As Double, ByVal ft As Double, Optional ByVal governingTransversePoint As Long = 0)
     Dim warning As String, state As CSectionStateResult
+    On Error GoTo CaptureFailed
     If history Is Nothing Then
         warning = "История проверенной точки недоступна для вывода полей."
     ElseIf Not solver.EnsureAcceptedFields(history, history.count) Then
@@ -410,6 +414,12 @@ Private Sub SaveCapacityFields(ByVal capacity As CCapacityResult, ByVal solver A
             target, actual, fc, ft, stateMeta, warning, governingTransversePoint)
     End If
     capacity.AttachCoupledState state, warning
+    Exit Sub
+CaptureFailed:
+    Dim number As Long, origin As String, reason As String
+    number = Err.Number: origin = Err.Source: reason = Err.Description
+    If number <> vbObjectError + 1874 Or origin <> "CCoupledWallBudget" Then Err.Raise number, origin, reason
+    capacity.AttachCoupledState Nothing, "Время истекло при подготовке полей подтверждённой точки."
 End Sub
 
 ' Формулирует проверяемый механизм. Для поперечной арматуры группа и класс
@@ -1013,6 +1023,7 @@ Private Sub ApplyAutomaticGuide(ByVal guide As CCoupledIntegrationGuide)
     End If
     Dim prepared As New CCoupledDiscretization
     prepared.Initialize mDiscretization.spansX, mDiscretization.spansY, 5, True, mDiscretization.includeBoundaryPoints, guide, mDiscretization.boundaryPointTarget
+    Set mAutomaticObserver = Nothing: Set mCapacityActiveBranch = Nothing
     Set mDiscretization = prepared: Set mAutomaticGuide = guide
     Set mOperatorCache = CreateObject("Scripting.Dictionary")
 End Sub
@@ -1041,6 +1052,14 @@ Private Function TryAutomaticCapacityAttempt(ByVal loads As CSectionLoadState, B
         ByRef result As CCapacityResult, ByRef restart As Boolean, ByRef reason As String) As Boolean
     On Error GoTo Stopped
     Set result = SolveCapacityFixed(loads, loadPath, spec, initialLambda, maximumLambda, LambdaTolerance, maxIterations, trace, progress, relativeLambdaTolerance)
+    If result.ResultMeta.InternalStatus = rsTimeOut Then
+        Dim lower As Double: lower = -1#
+        If Not mAutomaticObserver Is Nothing And result.HasConfirmedLowerBound Then _
+            lower = mAutomaticObserver.VerifiedLowerLambda(result.ConfirmedLowerLambda)
+        result.InitializeCoupledUnresolved result.ResultMeta, loadPath, lower
+        TryAutomaticCapacityAttempt = True
+        Exit Function
+    End If
     If mAutomaticObserver Is Nothing Then
         TryAutomaticCapacityAttempt = True
         Exit Function
@@ -1234,17 +1253,30 @@ Private Function InterruptedCapacity(ByVal loadPath As String, ByVal interruptio
         Set acceptedInterruptionFields = interruptedControl.AcceptedFields
     Else
         Dim stopCause As String: stopCause = "NumFail"
+        Dim timedOut As Boolean
         If Not mCapacityBudget Is Nothing Then
-            If mCapacityBudget.IsExpired Then stopCause = "Лимит " & CStr(mCapacityBudget.MaximumSeconds) & " с"
+            timedOut = mCapacityBudget.IsExpired
+            If timedOut Then stopCause = "Лимит " & CStr(mCapacityBudget.MaximumSeconds) & " с"
         End If
         Set interruptedMeta = New CResultMeta
-        interruptedMeta.SetSolverFailure sfcNumericalFailure, rkCapacity, _
-            mCapacityPolicy.UnfinishedComment(stopCause, False, False, False), True
+        Dim comment As String: comment = mCapacityPolicy.UnfinishedComment(stopCause, False, False, False)
+        If timedOut Then
+            interruptedMeta.SetResult rsTimeOut, rcTimeLimitReached, rkCapacity, comment
+        Else
+            interruptedMeta.SetSolverFailure sfcNumericalFailure, rkCapacity, comment, True
+        End If
         interruptedMeta.diagnosticDetails = interruptionDetails
         If Not mCapacityActiveBranch Is Nothing Then
             Set interruptionTrace = mCapacityActiveBranch.SavedTrace
             If mCapacityActiveBranch.HasAcceptedVariableState Then lowerFactor = mCapacityActiveBranch.acceptedLambda
             Set acceptedInterruptionFields = mCapacityActiveBranch.AcceptedFields
+        End If
+    End If
+    If mAutomaticActive And interruptedMeta.InternalStatus = rsTimeOut Then
+        If mAutomaticObserver Is Nothing Then
+            lowerFactor = -1#
+        Else
+            lowerFactor = mAutomaticObserver.VerifiedLowerLambda(lowerFactor)
         End If
     End If
     interruptedResult.InitializeCoupledUnresolved interruptedMeta, loadPath, lowerFactor
@@ -1342,6 +1374,10 @@ Friend Function SolveCapacity(ByVal loads As CSectionLoadState, ByVal loadPath A
     Dim result As CCapacityResult
     Set result = SolveCapacityWithBudget(loads, loadPath, spec, initialLambda, maximumLambda, LambdaTolerance, maxIterations, _
         acceptedTrace, progress, relativeLambdaTolerance)
+    If result.ResultMeta.InternalStatus = rsTimeOut Then
+        Dim path As CLoadPathVector: Set path = BuildPath(loads, loadPath)
+        result.StoreTimeOutLoad path, loads, mCenterX, mCenterY
+    End If
     AppendCapacityIntegrationDetails result
     Set SolveCapacity = result
 End Function
@@ -1395,9 +1431,13 @@ Friend Function CompleteCapacityRetry(ByVal original As CCapacityResult, ByVal r
     keepFirst = KeepConfirmedCapacityAttempt(original, repeated)
     If keepFirst Then
         Set selected = original
+        If secondMeta.InternalStatus = rsTimeOut Then
+            selected.InitializeCoupledUnresolved secondMeta, original.PathResolved, original.ConfirmedLowerLambda
+            selected.AppendCoupledSearchDiagnostic firstMeta.diagnosticDetails
+        End If
         selected.AppendCoupledSearchDiagnostic retryDescription & "Сохранена большая подтверждённая нижняя граница первой попытки. Повтор: " & _
             secondMeta.resultComment & " | " & secondMeta.diagnosticDetails
-        If interrupted Then
+        If interrupted Or secondMeta.InternalStatus = rsTimeOut Then
             Dim comment As String: comment = secondMeta.resultComment
             If right$(comment, 1) = "." Then comment = left$(comment, Len(comment) - 1)
             selected.StoreCoupledStopComment comment & "; сохранена граница первой попытки."

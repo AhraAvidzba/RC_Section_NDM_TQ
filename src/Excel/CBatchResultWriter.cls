@@ -64,7 +64,7 @@ Private Const SUM_COL_DESIGN_MY As Long = 33 ' Рабочий My после пр
 
 Private Const STATUS_LEGEND_GAP_COLUMNS As Long = 1 ' Один пустой столбец между общей сводкой и расшифровкой статусов.
 Private Const STATUS_LEGEND_COLUMNS As Long = 2 ' Ширина правого словаря статусов: код и текстовая расшифровка.
-Private Const STATUS_LEGEND_ROWS As Long = 9 ' Заголовок, шапка и семь пользовательских статусов.
+Private Const STATUS_LEGEND_ROWS As Long = 10 ' Заголовок, шапка и восемь пользовательских статусов.
 
 Private Const DEFAULT_SUMMARY_ROWS As Long = 42 ' Штатная высота шаблона: 12 строк до данных и 30 строк LC.
 
@@ -894,6 +894,8 @@ Private Sub WriteStatusLegend(ByVal target As Object)
     data(8, 2) = "Внутренняя ошибка программы или несформированный результат."
     data(9, 1) = "N/A"
     data(9, 2) = "Проверка не применялась для данного сочетания."
+    data(10, 1) = "TimeOut"
+    data(10, 2) = "Время поиска истекло. Подтверждённая нагрузка указывается отдельно от предела."
     legend.Value2 = data
 
     MergeSummaryHeader legend, 1, 1, STATUS_LEGEND_COLUMNS

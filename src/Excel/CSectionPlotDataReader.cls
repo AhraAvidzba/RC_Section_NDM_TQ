@@ -760,7 +760,7 @@ Private Function SavedStateNeedsElementRows(ByVal workbook As Object, ByVal stat
     Select Case status
         Case "OK", "FAIL", "BaseFail": SavedStateNeedsElementRows = True
         Case "NumFail": SavedStateNeedsElementRows = SavedStateRetainsUnresolvedSteel(anchor, stateFields, stateType, status)
-        Case "InputErr", "CalcErr", "N/A": SavedStateNeedsElementRows = False
+        Case "TimeOut", "InputErr", "CalcErr", "N/A": SavedStateNeedsElementRows = False
     End Select
 End Function
 

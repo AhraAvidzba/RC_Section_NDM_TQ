@@ -109,7 +109,7 @@ Public Property Get ResultMeta() As CResultMeta
         capacity.AppendCommentTo comment, includePeakComment
     End If
     Set ResultMeta = mPolicy.WorstResultMeta(rkGeneric, direct, capacity)
-    If ResultMeta.InternalStatus = rsNumericalFailure Then
+    If ResultMeta.InternalStatus = rsNumericalFailure Or ResultMeta.InternalStatus = rsTimeOut Then
         Dim coupledFailure As CResultMeta: Set coupledFailure = ConfirmedCoupledFailure
         If Not coupledFailure Is Nothing Then Set ResultMeta = coupledFailure
     End If

@@ -36,6 +36,7 @@ Private mPureAxialForMethod As Boolean ' Признак выбора осево�
 Private mResultMeta As CResultMeta ' Статус, код причины и пояснение результата несущей способности.
 Private mCoupledSearch As Boolean, mIsTransverseLimit As Boolean
 Private mCoupledLimitKind As ECoupledPhysicalLimitKind
+Private mLowerLoadPoint() As Double, mHasTimeOutLoad As Boolean
 Private mCoupledLimitLambda As Double, mConfirmedLowerLambda As Double, mHasConfirmedLowerBound As Boolean
 Private mPeakLambda As Double, mPeakAccuracy As Double
 Private mTUltimate As Double, mQxUltimate As Double, mQyUltimate As Double
@@ -165,7 +166,7 @@ Friend Sub InitializeCoupledUnresolved(ByVal meta As CResultMeta, ByVal pathKey 
     mResultMeta.SetResult meta.internalStatus, meta.resultCode, rkCapacity, meta.ResultComment, _
         meta.diagnosticDetails, meta.Applies, meta.calculated
     mResultMeta.sourceKeys = meta.sourceKeys
-    If meta.internalStatus = rsNumericalFailure And lowerLambda >= 0# Then
+    If (meta.internalStatus = rsNumericalFailure Or meta.internalStatus = rsTimeOut) And lowerLambda >= 0# Then
         mHasConfirmedLowerBound = True: mConfirmedLowerLambda = lowerLambda
     End If
 End Sub
@@ -309,6 +310,7 @@ Private Sub ResetNumericSnapshot()
     mPureAxialForMethod = False
     mCoupledSearch = False: mIsTransverseLimit = False: mCoupledLimitKind = cplNone
     mCoupledLimitLambda = 0#: mConfirmedLowerLambda = 0#: mHasConfirmedLowerBound = False
+    Erase mLowerLoadPoint: mHasTimeOutLoad = False
     mPeakLambda = 0#: mPeakAccuracy = 0#
     mTUltimate = 0#: mQxUltimate = 0#: mQyUltimate = 0#
 End Sub
@@ -550,6 +552,28 @@ End Property
 Friend Property Get ConfirmedLowerLambda() As Double
     ConfirmedLowerLambda = mConfirmedLowerLambda
 End Property
+
+' Фиксирует нагрузку в пользовательской точке по фактически достигнутому множителю пути.
+Friend Sub StoreTimeOutLoad(ByVal path As CLoadPathVector, ByVal loads As CSectionLoadState, ByVal centerX As Double, ByVal centerY As Double)
+    AssertWritable
+    If mResultMeta.InternalStatus <> rsTimeOut Then Err.Raise 5, "CCapacityResult", "Для достигнутой нагрузки требуется остановка по времени."
+    If mHasConfirmedLowerBound Then
+        path.TargetSix mConfirmedLowerLambda, mLowerLoadPoint
+        loads.MoveResultantsToLoadPoint centerX, centerY, mLowerLoadPoint
+        mHasTimeOutLoad = True
+        mResultMeta.ResultComment = mResultMeta.ResultComment & " Достигнуто " & ChrW$(&H3BB) & " = " & Format$(mConfirmedLowerLambda, "0.######") & "."
+    Else
+        mResultMeta.ResultComment = mResultMeta.ResultComment & " Точка выбранного пути не подтверждена."
+    End If
+    mLimitState = mResultMeta.ResultComment
+End Sub
+
+' Копирует шесть усилий в подтверждённой равновесной точке при остановке по времени.
+Friend Function CopyTimeOutLoad(ByRef values() As Double) As Boolean
+    If Not mHasTimeOutLoad Then Exit Function
+    values = mLowerLoadPoint
+    CopyTimeOutLoad = True
+End Function
 
 ' Возвращает предельное кручение в пользовательской точке, Н·мм.
 Friend Property Get TUltimate() As Double

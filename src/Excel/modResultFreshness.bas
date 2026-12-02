@@ -53,7 +53,7 @@ Public Function CaptureCalculationInputStamp(ByVal workbook As Object, ByVal sou
     On Error GoTo Failed
     If Not criteria Is Nothing Then
         criterionData = criteria.Value2: criterionLast = 4
-        If hasSpatial Then criterionLast = 6
+        If hasSpatial Then criterionLast = UBound(criterionData, 1)
         For criterionRow = 2 To criterionLast
             DigestCell digest, criterionData(criterionRow, 2)
             If criterionRow < 6 Then DigestCell digest, criterionData(criterionRow, 3)
@@ -82,7 +82,7 @@ Public Function IncompleteCalculationCount(ByVal batch As CBatchSectionCalculato
     For row = 1 To batch.Count
         Set result = batch.ResultAt(row)
         If Not result.InputErrorMeta Is Nothing Or Not result.InternalErrorMeta Is Nothing Or _
-                Not result.NumericalFailureMeta Is Nothing Then IncompleteCalculationCount = IncompleteCalculationCount + 1
+                Not result.NumericalFailureMeta Is Nothing Or Not result.TimeOutMeta Is Nothing Then IncompleteCalculationCount = IncompleteCalculationCount + 1
     Next row
 End Function
 

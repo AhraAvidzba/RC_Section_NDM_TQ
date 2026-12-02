@@ -1,0 +1,25 @@
+﻿Проверка Config в Microsoft Excel, 02.12.2026
+
+В частную копию RC_Section_NDM_Criteria.xlsm от 01.12.2026 загружены CSystemSettingsReader и modTestConfiguration. При шести строках rngCapacityCriteria поиск прочитал 240 с по умолчанию. Сборщик Add-CapacityCriteriaTable расширил H145:N150 до H145:N151. Проверено совпадение формул и значений девяти прежних полей. После ввода 17,25 с повторный вызов сборщика сохранил это значение. Затем в I151 возвращено 240 с, книга сохранена, закрыта и открыта заново.
+
+При ручном пересчёте Excel макрос принял 0,25 с, 240 с и 86399,75 с. Пустое значение, 0, −1, 86400, текст и значение ошибки Excel допускают чтение общих настроек и вызывают адресную ошибку только при запросе лимита. Для каждого из шести случаев проверены ключ Capacity.TimeLimitSeconds и адрес Config!I151 в сообщении.
+
+Для повтора открыть тестовую копию xlsm с актуальными модулями и в Immediate Window VBA выполнить
+? modTestConfiguration.RunCapacityTimeConfigTests()
+Ожидается passed=9; failed=0 для семи строк или passed=1; failed=0 для исходных шести строк. Макрос восстанавливает значение ячейки. Семантика остановки решателя и выгрузка Results проверяются отдельными тестами.
+
+Вывод Excel и проверки миграции
+D:\CodexScratch\RC_Section_NDM_TQ\CapacityTimeConfig_20261202_105305\RC_Section_NDM_TimeConfig.xlsm
+OK: capacity.time.sixRows
+TOTAL CAPACITY TIME CONFIG: passed=1; failed=0
+MIGRATION=OK; INPUTS_PRESERVED=9; SECOND_BUILD_PRESERVED_TIME=17.25; REOPENED_DEFAULT=240
+OK: capacity.time.seconds.0.25
+OK: capacity.time.seconds.240
+OK: capacity.time.seconds.86399.75
+OK: capacity.time.deferredError.-2147217194
+OK: capacity.time.deferredError.-2147217310
+OK: capacity.time.deferredError.-2147217310
+OK: capacity.time.deferredError.-2147217310
+OK: capacity.time.deferredError.-2147217192
+OK: capacity.time.deferredError.-2147217195
+TOTAL CAPACITY TIME CONFIG: passed=9; failed=0

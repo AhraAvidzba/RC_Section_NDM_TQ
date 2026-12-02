@@ -582,7 +582,7 @@ End Sub
 ' по другому механизму сам по себе не задаёт отдельный результат для хомута.
 Private Function TransverseUnavailableStatus(ByVal meta As CResultMeta, ByVal policy As CResultStatusPolicy) As String
     Select Case meta.InternalStatus
-        Case rsNumericalFailure, rsInvalidInput, rsInvalidConfiguration, rsInternalError
+        Case rsTimeOut, rsNumericalFailure, rsInvalidInput, rsInvalidConfiguration, rsInternalError
             TransverseUnavailableStatus = policy.ExternalStatus(meta)
         Case Else
             TransverseUnavailableStatus = policy.NotApplicable

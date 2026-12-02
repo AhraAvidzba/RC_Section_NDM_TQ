@@ -21,6 +21,7 @@ Public Enum EResultInternalStatus
     rsInvalidConfiguration = 8   ' Некорректная настройка Config или несовместимые параметры расчетного профиля.
     rsSuccessWithWarning = 9     ' Результат получен дополнительным способом или с существенным предупреждением.
     rsInternalError = 10         ' Непредусмотренная внутренняя ошибка программы.
+    rsTimeOut = 11               ' Поиск остановлен по времени до подтверждения предела.
 End Enum
 
 Public Enum EResultCode
@@ -47,6 +48,7 @@ Public Enum EResultCode
     rcCoupledConcreteLimitUnresolved = 20 ' Подтверждён арматурный предел; бетонный механизм связанной ветви ещё не определён.
     rcTransverseStrainExceeded = 21   ' В связанном НДС превышен предел деформации поперечной арматуры.
     rcCoupledSteelLimitUnresolved = 22 ' Равновесие подтверждено, сторона предела стали не различима.
+    rcTimeLimitReached = 23          ' Исчерпан общий срок поиска предела по выбранному пути.
 End Enum
 
 ' Отдельные группы стали с неразрешённым знаком по предельной деформации.
@@ -98,6 +100,7 @@ Public Function ResultInternalStatusToText(ByVal value As EResultInternalStatus)
         Case rsInvalidInput: ResultInternalStatusToText = "rsInvalidInput"
         Case rsInvalidConfiguration: ResultInternalStatusToText = "rsInvalidConfiguration"
         Case rsSuccessWithWarning: ResultInternalStatusToText = "rsSuccessWithWarning"
+        Case rsTimeOut: ResultInternalStatusToText = "rsTimeOut"
         Case rsInternalError: ResultInternalStatusToText = "rsInternalError"
         Case Else: ResultInternalStatusToText = "rsInternalError"
     End Select
@@ -116,6 +119,7 @@ Public Function ResultCodeToText(ByVal value As EResultCode) As String
         Case rcInitialStateBeyondLimit: ResultCodeToText = "INITIAL_STATE_BEYOND_LIMIT"
         Case rcCriterionNotReached: ResultCodeToText = "CRITERION_NOT_REACHED"
         Case rcSearchBoundReached: ResultCodeToText = "SEARCH_BOUND_REACHED"
+        Case rcTimeLimitReached: ResultCodeToText = "TIME_LIMIT_REACHED"
         Case rcNumericalFailure: ResultCodeToText = "NUMERICAL_FAILURE"
         Case rcSingularTangent: ResultCodeToText = "SINGULAR_TANGENT"
         Case rcInvalidInput: ResultCodeToText = "INVALID_INPUT"

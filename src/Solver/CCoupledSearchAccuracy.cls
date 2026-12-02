@@ -37,11 +37,9 @@ Friend Sub Initialize(ByVal absoluteTolerance As Double, Optional ByVal relative
             Err.Raise 5, "CCoupledSearchAccuracy", "Процент спада после пика должен быть больше нуля и меньше100."
         mPeakDropFraction = requiredDropPercent / 100#
     End If
-    If Not stopAtFirstPeak Then
-        If Not IsFiniteNumber(fullBranchSeconds) Or fullBranchSeconds <= 0# Or fullBranchSeconds > 300# Then _
-            Err.Raise 5, "CCoupledSearchAccuracy", "Предел времени полного поиска должен быть положительным и не больше300с."
-        mFullBranchSeconds = fullBranchSeconds
-    End If
+    If Not IsFiniteNumber(fullBranchSeconds) Or fullBranchSeconds <= 0# Or fullBranchSeconds >= 86400# Then _
+        Err.Raise 5, "CCoupledSearchAccuracy", "Время поиска должно быть положительным и меньше суток."
+    mFullBranchSeconds = fullBranchSeconds
     mStopAfterFirstPeak = stopAtFirstPeak
     mMaterialStrainRelative = MaterialStrainRelativeTolerance
     mAbsolute = absoluteTolerance: mRelative = relativeTolerance: mInitialized = True
@@ -145,7 +143,8 @@ End Property
 ' Ограничивает общий новый поиск, включая уточнения и повторные попытки.
 Friend Property Get MaximumSearchSeconds() As Double
     RequireInitialized
-    If mStopAfterFirstPeak Then MaximumSearchSeconds = 120# Else MaximumSearchSeconds = mFullBranchSeconds
+    MaximumSearchSeconds = mFullBranchSeconds
+    If mStopAfterFirstPeak Then MaximumSearchSeconds = GeomMin(MaximumSearchSeconds, 120#)
 End Property
 
 ' Подтверждает заданный спад только при разделённых интервалах неопределённости пика и следующего равновесия.

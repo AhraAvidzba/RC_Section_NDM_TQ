@@ -2278,7 +2278,8 @@ End Sub
 Private Sub StopSearch(ByVal reason As String, Optional ByVal stopCause As String = "NumFail", _
         Optional ByVal materialAwaitingPeak As Boolean = False)
     If stopCause = "NumFail" And mProbeCount >= mProbeBudget Then stopCause = "Лимит проб"
-    If mSolver.WallTimeExpired Then stopCause = "Лимит " & CStr(mSolver.WallTimeLimitSeconds) & " с"
+    Dim timedOut As Boolean: timedOut = mSolver.WallTimeExpired
+    If timedOut Then stopCause = "Лимит " & CStr(mSolver.WallTimeLimitSeconds) & " с"
     Dim passedPeak As Boolean, verifiedPeak As Boolean, nearMaterial As Boolean
     passedPeak = (mLocalPeak > 0#)
     If Not mVerifiedPeakFields Is Nothing Then
@@ -2289,8 +2290,12 @@ Private Sub StopSearch(ByVal reason As String, Optional ByVal stopCause As Strin
     Dim comment As String
     comment = mSearchAccuracy.UnfinishedComment(stopCause, passedPeak, CurrentBranchDescending(), verifiedPeak, _
         nearMaterial, mUnverifiedDips > 0, materialAwaitingPeak)
-    mMeta.SetResult rsNumericalFailure, rcNumericalFailure, rkCapacity, comment, _
-        details() & " | Причина остановки: " & reason
+    Dim diagnostic As String: diagnostic = details() & " | Причина остановки: " & reason
+    If timedOut Then
+        mMeta.SetResult rsTimeOut, rcTimeLimitReached, rkCapacity, comment, diagnostic
+    Else
+        mMeta.SetResult rsNumericalFailure, rcNumericalFailure, rkCapacity, comment, diagnostic
+    End If
 End Sub
 
 ' Записывает выбранную управляемую величину и область проверенной ветви.

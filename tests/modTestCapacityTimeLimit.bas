@@ -1,0 +1,38 @@
+Attribute VB_Name = "modTestCapacityTimeLimit"
+Option Explicit
+
+' ==========================================================================
+' ДЛЯ ТЕСТОВ. Классификация срока, повтор с нулевой историей и чтение снимка
+' ==========================================================================
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Проверяет раннюю остановку, выбор большей подтверждённой нагрузки и совместимость статусов.
+Public Function TestCapacityTimeLimitContract() As String
+    On Error GoTo Failed
+    Dim policy As New CResultStatusPolicy, meta As New CResultMeta, analysis As New CCoupledSectionAnalysis
+    Dim first As New CCapacityResult, repeated As New CCapacityResult, selected As CCapacityResult
+    Dim parsed As String, retainedSteel As Boolean, field() As Double
+    meta.SetResult rsNumericalFailure, rcNumericalFailure, rkCapacity, "Обычная несходимость."
+    first.InitializeCoupledUnresolved meta, "LambdaQx", 2.5
+    If first.Status <> "NumFail" Then Err.Raise 5, , "Потерян статус численной несходимости."
+    meta.SetResult rsTimeOut, rcTimeLimitReached, rkCapacity, "Лимит 240 с после пика."
+    repeated.InitializeCoupledUnresolved meta, "LambdaQx"
+    If repeated.HasConfirmedLowerBound Or repeated.CopyTimeOutLoad(field) Then Err.Raise 5, , "Выдано невычисленное равновесие."
+    Set selected = analysis.CompleteCapacityRetry(first, repeated, "Проверка повтора. ", True)
+    If selected.Status <> "TimeOut" Or selected.ResultMeta.ResultCode <> rcTimeLimitReached Then Err.Raise 5, , "Потеряна причина остановки повтора."
+    If Not selected.HasConfirmedLowerBound Or selected.ConfirmedLowerLambda <> 2.5 Then Err.Raise 5, , "Потеряна большая граница первой попытки."
+    If selected.HasUltimatePoint Or selected.ReserveFactor <> 0# Or selected.LambdaCapacity <> 0# Then Err.Raise 5, , "Неподтверждённая несущая способность."
+    If policy.IsFinished(selected.Status) Or Not policy.MetaRequiresAttention(selected.ResultMeta) Then Err.Raise 5, , "Неверная интерпретация незавершённого расчёта."
+    If Not TryReadSnapshotStatus("timeout", parsed) Or parsed <> "TimeOut" Then Err.Raise 5, , "Статус не читается из снимка."
+    If Not TryReadSnapshotStateResultCode("TIME_LIMIT_REACHED", parsed, retainedSteel) Or retainedSteel Then Err.Raise 5, , "Код времени не читается из снимка."
+    If TryReadSnapshotStateResultCode("TIME_LIMIT_REACHED", "NumFail", retainedSteel) Then Err.Raise 5, , "Перепутаны коды времени и несходимости."
+    Dim normal As New CCoupledSearchAccuracy, fast As New CCoupledSearchAccuracy, shorter As New CCoupledSearchAccuracy
+    normal.Initialize 0.1: fast.Initialize 0.1, stopAtFirstPeak:=True
+    shorter.Initialize 0.1, stopAtFirstPeak:=True, fullBranchSeconds:=1.5
+    If normal.MaximumSearchSeconds <> 240# Or fast.MaximumSearchSeconds <> 120# Or shorter.MaximumSearchSeconds <> 1.5 Then _
+        Err.Raise 5, , "Неверен общий бюджет времени."
+    TestCapacityTimeLimitContract = "TOTAL CAPACITY TIME CONTRACT: passed=1; failed=0"
+    Exit Function
+Failed:
+    TestCapacityTimeLimitContract = "RUNTIME ERROR: " & Err.Description
+End Function

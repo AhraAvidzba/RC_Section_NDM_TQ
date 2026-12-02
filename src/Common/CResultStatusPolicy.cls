@@ -19,6 +19,7 @@ Option Explicit
 Private Const STATUS_OK As String = "OK" ' Проверка выполнена и прошла.
 Private Const STATUS_FAIL As String = "FAIL" ' Результат получен, но инженерная проверка не проходит.
 Private Const STATUS_BASEFAIL As String = "BaseFail" ' Постоянная часть пути не проходит критерий либо фиксированный путь физически его не достигает.
+Private Const STATUS_TIMEOUT As String = "TimeOut"
 Private Const STATUS_NUMFAIL As String = "NumFail" ' Равновесие или предельная точка не найдены численным методом.
 Private Const STATUS_INPUTERR As String = "InputErr" ' Ошибка пользовательских данных или Config.
 Private Const STATUS_CALCERR As String = "CalcErr" ' Внутренняя ошибка программы или отсутствие обязательного результата.
@@ -42,6 +43,11 @@ End Property
 ' Код численной неудачи; не означает доказанное физическое разрушение.
 Public Property Get NumFail() As String
     NumFail = STATUS_NUMFAIL
+End Property
+
+' Поиск предела исчерпал заданное время.
+Public Property Get TimeOut() As String
+    TimeOut = STATUS_TIMEOUT
 End Property
 
 ' Код ошибки исходных данных, требующей исправления ввода.
@@ -80,6 +86,8 @@ Public Function ExternalStatus(ByVal meta As CResultMeta) As String
             ExternalStatus = STATUS_OK
         Case rsCheckFailed
             ExternalStatus = STATUS_FAIL
+        Case rsTimeOut
+            ExternalStatus = STATUS_TIMEOUT
         Case rsNumericalFailure
             ExternalStatus = STATUS_NUMFAIL
         Case rsInvalidInput, rsInvalidConfiguration
@@ -113,7 +121,7 @@ Public Function MetaPriority(ByVal meta As CResultMeta) As Long
             MetaPriority = 1
         Case rsCheckFailed
             If IsBaseFailure(meta) Then MetaPriority = 3 Else MetaPriority = 2
-        Case rsNumericalFailure
+        Case rsTimeOut, rsNumericalFailure
             MetaPriority = 4
         Case rsInvalidInput, rsInvalidConfiguration
             MetaPriority = 5
@@ -161,6 +169,8 @@ Public Function ToUserStatus(ByVal statusText As String) As String
             ToUserStatus = STATUS_FAIL
         Case "BASEFAIL"
             ToUserStatus = STATUS_BASEFAIL
+        Case "TIMEOUT"
+            ToUserStatus = STATUS_TIMEOUT
         Case "NUMFAIL"
             ToUserStatus = STATUS_NUMFAIL
         Case "INPUTERR"
@@ -225,7 +235,7 @@ End Function
 Public Function IsFailedOverall(ByVal statusText As String) As Boolean
     statusText = ToUserStatus(statusText)
     IsFailedOverall = (statusText = STATUS_FAIL Or statusText = STATUS_BASEFAIL Or _
-        statusText = STATUS_NUMFAIL Or statusText = STATUS_INPUTERR Or statusText = STATUS_CALCERR)
+        statusText = STATUS_TIMEOUT Or statusText = STATUS_NUMFAIL Or statusText = STATUS_INPUTERR Or statusText = STATUS_CALCERR)
 End Function
 
 ' Распознаёт предусмотренные внешние обозначения численной несходимости.
@@ -249,7 +259,7 @@ Public Function StatusPriority(ByVal statusText As String) As Long
             StatusPriority = 6
         Case STATUS_INPUTERR
             StatusPriority = 5
-        Case STATUS_NUMFAIL
+        Case STATUS_TIMEOUT, STATUS_NUMFAIL
             StatusPriority = 4
         Case STATUS_BASEFAIL
             StatusPriority = 3

@@ -21,7 +21,7 @@ Private mSource As CCoupledElasticState, mMaterial As CCoupledConcreteResponse
 Private mGuide As CCoupledIntegrationGuide, mSuggested As CCoupledIntegrationGuide
 Private mBudget As CCoupledWallBudget, mExternal As ICoupledContinuationProgress
 Private mOffset() As Double, mDirection() As Double
-Private mFields As Collection, mTrace As CCoupledLoadTrace
+Private mFields As Collection, mTrace As CCoupledLoadTrace, mVerifiedTrace As CCoupledLoadTrace
 Private mLastAmplitude As Double, mChecks As Long, mRatio As Double, mReason As String
 Private mReady As Boolean, mWithin As Boolean, mPoints As Long
 Private mControlSeconds As Double
@@ -174,7 +174,19 @@ Private Sub CheckHistoryCore()
         Err.Raise vbObjectError + 1875, "CCoupledQuadratureProgress", "Требуется новая квадратура и повтор равновесия из ненагруженного состояния."
     If Not verified Then Err.Raise vbObjectError + 1876, "CCoupledQuadratureProgress", mReason
     mWithin = True
+    Set mVerifiedTrace = mTrace
 End Sub
+
+' Возвращает реально проверенную точку полностью приложенного пути в пределах допустимых состояний.
+Friend Function VerifiedLowerLambda(ByVal admissibleMaximum As Double) As Double
+    VerifiedLowerLambda = -1#
+    If mVerifiedTrace Is Nothing Then Exit Function
+    Dim i As Long, fraction As Double, factor As Double
+    For i = 1 To mVerifiedTrace.Count
+        mVerifiedTrace.ReadPoint i, fraction, factor
+        If fraction = 1# And factor <= admissibleMaximum Then VerifiedLowerLambda = GeomMax(factor, VerifiedLowerLambda)
+    Next i
+End Function
 
 
 

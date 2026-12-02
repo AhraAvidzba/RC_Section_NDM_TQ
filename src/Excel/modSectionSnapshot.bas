@@ -1262,7 +1262,7 @@ Public Function TryReadSnapshotBoolean(ByVal value As Variant, ByRef parsed As B
 InvalidValue:
 End Function
 
-' Проверяет семь внешних кодов сохранённого результата; неизвестная строка не становится CalcErr.
+' Проверяет внешние коды сохранённого результата; неизвестная строка не становится CalcErr.
 ' Возвращает каноническое написание; адрес и ошибку чтения добавляет вызывающий адаптер.
 Public Function TryReadSnapshotStatus(ByVal value As Variant, ByRef parsed As String) As Boolean
     parsed = vbNullString
@@ -1272,6 +1272,7 @@ Public Function TryReadSnapshotStatus(ByVal value As Variant, ByRef parsed As St
         Case "ok": parsed = "OK"
         Case "fail": parsed = "FAIL"
         Case "basefail": parsed = "BaseFail"
+        Case "timeout": parsed = "TimeOut"
         Case "numfail": parsed = "NumFail"
         Case "inputerr": parsed = "InputErr"
         Case "calcerr": parsed = "CalcErr"
@@ -1292,8 +1293,9 @@ Public Function TryReadSnapshotStateResultCode(ByVal value As Variant, ByVal sta
     If VarType(value) <> vbString Then Exit Function
     Dim codeText As String: codeText = UCase$(Trim$(CStr(value)))
     Dim code As EResultCode
-    For code = rcNone To rcCoupledSteelLimitUnresolved
+    For code = rcNone To rcTimeLimitReached
         If codeText = ResultCodeToText(code) Then
+            If (code = rcTimeLimitReached) <> (stateStatus = "TimeOut") Then Exit Function
             If code = rcCoupledSteelLimitUnresolved Then
                 If stateStatus <> "NumFail" Then Exit Function
                 retainedSteel = True
