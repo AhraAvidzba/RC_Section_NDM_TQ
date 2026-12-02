@@ -1,4 +1,4 @@
-"""Контроль сильного хомута при шести пропорциональных усилиях на 225 силовых точках."""
+"""Прослеживает сжатие ASD после фактической истории Excel при пропорциональном или смешанном нагружении."""
 import argparse
 import hashlib
 import json
@@ -78,6 +78,41 @@ def check_point(native, model, field, factor):
                 forces=actual.tolist(), residual_MPa=float(max(errors)), bound_MPa=float(bound), stress_difference_MPa=gap)
 
 
+def prepare_component_path(folder, cold, mask):
+    """Готовит независимую матрицу малого прямоугольника. Вектор усилий определяется шестью битами входа."""
+    data = struct.unpack('<6dii5d', (cold/'Input.bin').read_bytes())
+    catalog = json.loads((ROOT/'tests/fixtures/ConcreteCapacityPaths.json').read_bytes())['cases']['PathAll6']
+    assert tuple(catalog['loads']) == data[:6] and data[6:10] == (64+mask, 5, 8., 37.5)
+    assert data[-2:] == tuple(catalog['reference_mm']) and data[10] in (0., 5.)
+    assert json.loads((cold/'Probe.txt.ProcessClosure.json').read_bytes())['Passed']
+    fields = READ['TestReadMatrix'](cold/'History.bin', 60)
+    trace = READ['TestReadMatrix'](cold/'LoadTrace.bin', 2)
+    # У успешного расчёта проверяем последний шаг независимо, без использования конечного поля Excel.
+    result = struct.unpack('<33d', (cold/'Result.bin').read_bytes())
+    if result[0]:
+        if result[20] < .99:
+            raise ValueError('Конечное состояние задано спадом нагрузки, материальный шаг не определён.')
+        fields, trace = fields[:-1], trace[:-1]
+    assert len(fields) > 0 and trace[-1, 0] == 1.
+    fixture = folder/'Fixture'
+    with ZipFile(ROOT/'tests/fixtures/CoupledASDRawCompressionMx_20261202.zip') as archive:
+        for name in archive.namelist():
+            if name.startswith('Full/Fixture/') and not name.endswith('/'):
+                target = fixture/name.removeprefix('Full/Fixture/')
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(archive.read(name))
+    model = CONTROL['TestFrozenASDReference'](fixture, history=(fields, trace))
+    assert np.count_nonzero(model.coords[:model.nc, 2]) == 25
+    reader = run_path(str(TOOLS/'Test-CoupledVBARawCompression.py'))
+    reader['TestApplyInputPath'](model, cold)
+    reader['TestApplySteelReadback'](model, cold)
+    assert struct.unpack('<3d', (cold/'Limits.bin').read_bytes()) == (.018,.025,model.compression_limit)
+    model.state = model.kernel.InitialTest((3,len(model.coords)))
+    model.plastic = np.zeros((3,len(model.long)))
+    model.back = np.zeros_like(model.plastic)
+    return model
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--out', type=Path, required=True)
@@ -85,21 +120,27 @@ def main():
     parser.add_argument('--seconds', type=float, default=120.)
     parser.add_argument('--step', type=float, default=.000035)
     parser.add_argument('--replay-hoop', action='store_true', help='Проверить только сохранённую историю полного All6 с шагом хомута 150 мм.')
+    parser.add_argument('--mask', type=int, choices=range(1,64), metavar='1..63', help='Использовать вход и историю контрольной матрицы флагов с 25 силовыми точками.')
     args = parser.parse_args()
     if args.replay_hoop and args.cold is None:
         parser.error('Для проверки хомута требуется каталог фактических полей --cold.')
+    if args.mask and (args.cold is None or args.replay_hoop):
+        parser.error('Для выбранной маски нужен каталог --cold этой строки матрицы.')
     if not 0. < args.seconds <= 240. or not 0. < args.step <= .0035:
         parser.error('Для исследовательского продолжения требуются положительные время до 240 с и шаг до 0,0035.')
     args.out.mkdir(parents=True, exist_ok=False)
     archive_path = ARCHIVE.with_name('Coupled6DHoopMaterialD8S150Q0.5_2026-12-01.zip') if args.replay_hoop else ARCHIVE
-    model = prepare(args.out, args.cold, archive_path)
+    model = prepare_component_path(args.out,args.cold,args.mask) if args.mask else prepare(args.out, args.cold, archive_path)
     native = CONTROL['TestCreateNativeContext'](model, 0, args.out)
-    proof = dict(reference=archive_path.name, cold_source=str(args.cold) if args.cold else 'archived',
+    proof = dict(reference='CoupledASDRawCompressionMx_20261202.zip' if args.mask else archive_path.name,
+                 cold_source=str(args.cold) if args.cold else 'archived', component_mask=args.mask,
                  prefix=[], extension=[], attempts=[], material_reached=False, cold_vba_limit_confirmed=False)
     fields, factors = [], []
     try:
         assert np.array_equal(model.op, native.op) and np.array_equal(model.fyt, native.fy_t)
-        for field, (_, factor) in zip(model.fields, model.trace, strict=True):
+        offset = model.offset.copy()
+        for field, (fraction, factor) in zip(model.fields, model.trace, strict=True):
+            model.offset = fraction*offset
             proof['prefix'].append(check_point(native, model, field, factor))
             native.ResponseTest(field, True)
             model.TestResponse(field, True)

@@ -119,7 +119,10 @@ def evaluate(record,case,tolerance):
         failures.append('Нет НДС с интегральными усилиями для предельной нагрузки.')
         return failures
     scales=[area,area*length,area*length,area*length,area,area]
-    selected=SCALED[case['path']]
+    if 'component_mask' in case:
+        selected=[index for index in range(6) if case['component_mask'] & (1 << index)]
+    else:
+        selected=SCALED[case['path']]
     target=[n*record['lambda'] if i in selected else n for i,n in enumerate(case['loads'])]
     check(all(abs(a-b)<=1.e-8*max(1.,abs(a)) for a,b in zip(target,record['load_point'],strict=True)),
           'Предельные усилия в точке приложения не соответствуют выбранному пути.')
@@ -133,7 +136,7 @@ def evaluate(record,case,tolerance):
     record['max_resultant_residual_MPa']=max(errors)
     allowed=.0001+.001*max(abs(v)/s for v,s in zip(target,scales,strict=True))
     check(max(errors)<=allowed,'Расхождение интегральных усилий превышает силовой допуск.')
-    if expected is None and not failures:
+    if expected is None and not failures and 'component_mask' not in case:
         failures.append('Физические проверки прошли. Для численной регрессии требуется независимый эталон нагрузки.')
     return failures
 
@@ -155,8 +158,9 @@ def run_case(work,book,key,case,tolerance):
         (folder/'Limits.bin').write_bytes(struct.pack('<3d',*case['limits']))
     if 'reference_steel_MPa' in case:
         (folder/'ReferenceSteel.bin').write_bytes(struct.pack('<3d',*case['reference_steel_MPa']))
+    macro='modTestComponentLoadPaths.TestRunComponentCapacityPath' if 'component_mask' in case else 'modTestConcreteCapacityPaths.TestRunConcreteCapacityPath'
     run_ps(work/'tools/build_workbook/Run-Audit03Watchdog.ps1',[
-        '-SourceWorkbook',book,'-ReportPath',f'{key}/Probe.txt','-Macro','modTestConcreteCapacityPaths.TestRunConcreteCapacityPath',
+        '-SourceWorkbook',book,'-ReportPath',f'{key}/Probe.txt','-Macro',macro,
         '-MacroArgument1',folder,'-TimeoutSeconds',str(full_seconds+50)],work,folder/'Runner.log')
     if not json.loads((folder/'Probe.txt.ProcessClosure.json').read_bytes())['Passed']:
         raise RuntimeError('Не подтверждено завершение тестового процесса Excel.')
@@ -191,7 +195,7 @@ def main():
     parser.add_argument('--workbook',type=Path,default=ROOT/'workbook/output/RC_Section_NDM.xlsm')
     parser.add_argument('--scratch',type=Path,default=Path('D:/CodexScratch/RC_Section_NDM_TQ/CapacityRegression'))
     parser.add_argument('--case',dest='cases',nargs='+',choices=catalog['cases'])
-    parser.add_argument('--config-only',action='store_true',help='Проверить настройки и список LoadPath в сохранённой книге.')
+    parser.add_argument('--config-only',action='store_true',help='Проверить настройки и шесть признаков пути в сохранённой книге.')
     parser.add_argument('--order',type=int,choices=(5,10,15),help='Проверочный порядок квадратуры для явно выбранных случаев.')
     parser.add_argument('--deformation-controller',type=Path,help='Класс для сравнительного опыта в изолированной копии книги.')
     parser.add_argument('--drop-percent',type=float,help='Порог спада для проверки двух конкурирующих критериев остановки.')

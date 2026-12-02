@@ -39,7 +39,11 @@ def TestApplyInputPath(model, folder):
     components = np.array(values[:6])
     masks = {1:(0,), 2:(1,), 3:(2,), 4:(3,), 5:(4,), 6:(5,), 7:tuple(range(6)), 8:(1, 2), 9:(0, 1, 2)}
     selected = np.zeros(6, bool)
-    selected[list(masks[values[6]])] = True
+    path_code = values[6]
+    if 65 <= path_code <= 127:
+        selected = np.array([bool((path_code-64) & (1 << component)) for component in range(6)])
+    else:
+        selected[list(masks[path_code])] = True
 
     def TestAtCenter(load):
         """Переносит полный силовой винт с пользовательским эксцентриситетом без округления."""

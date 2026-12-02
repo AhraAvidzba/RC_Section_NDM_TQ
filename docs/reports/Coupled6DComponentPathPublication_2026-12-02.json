@@ -1,0 +1,123 @@
+{
+  "sourceSHA256": "b784f692d837e6432e9cbbc9eebcf236b168a7e35ed48d1f9462a0c3eda979b9",
+  "freshSHA256": "2f651f89590d25ca85c7f5f2c14b105277adcdb1f4e6ed325dfdd9485ef82f2f",
+  "publishedSHA256": "2fc28120d446e5332770d48d142a2b3027e6d8f1c45e591bd465be2ee1c05add",
+  "publishedExportSHA256": "2874e18f575498a3daa048bb99b35c0f81f3e8c22337681e3bd6d6c558ae0591",
+  "vbaComponentsMatchingFreshSourceText": 287,
+  "verifiedInputLedgerSHA256": "b77b72132742c671c5564db5fe8711aa338658aac14d9db82d6d4d664a72afed",
+  "cellsChangedFromFresh": [
+    {
+      "sheet": "Config",
+      "address": "I150",
+      "sourceSheet": "Config",
+      "sourceAddress": "B159",
+      "kind": "blank",
+      "value": null,
+      "copyValue": true,
+      "copyNote": false
+    }
+  ],
+  "remainingInputDifferences": 0,
+  "checked": {
+    "Сечения": 999,
+    "formulas": 896,
+    "Расчет": 934,
+    "Results": 48,
+    "rngLoadCombinations": 453,
+    "notes": 3,
+    "rngCapacityCriteria": 1,
+    "rngCalculationProfiles": 96,
+    "rngConcreteMaterialParameters": 13,
+    "rngCoupledMaterialSettings": 10,
+    "rngCoupledSteelClasses": 56,
+    "rngPlotAnnotationSettings": 23,
+    "rngPlotRebarScale": 1,
+    "rngSignConventionSettings": 3,
+    "rngSP35Table721": 114,
+    "rngStabilityDurationLoads": 120,
+    "rngSteelMaterialParameters": 10,
+    "rngSystemSettings": 119,
+    "rngUnitSettings": 12,
+    "otherConfig": 323
+  },
+  "sourceLegacyMasks": {
+    "63": 30
+  },
+  "sourcePriorPeakSettings": {
+    "enabled": "No",
+    "storedPercent": 5
+  },
+  "printAndFilterNamesMatchingFresh": [
+    [
+      "2",
+      "_xlnm.Print_Area",
+      "Справка!$A$1:$F$1926"
+    ],
+    [
+      "3",
+      "_xlnm.Print_Area",
+      "Расчет!$A$1:$AP$59"
+    ],
+    [
+      "3",
+      "_xlnm._FilterDatabase",
+      "Расчет!$F$13:$H$16"
+    ]
+  ],
+  "relocatedLegacyTitles": {
+    "S69": "X82",
+    "H133": "H152"
+  },
+  "nativeSeededCompatibility": {
+    "sourceSHA256": "3e08a34f4c28044afa056ce1e624cd3fff4cb3f4079e732fe343cf5165da5b3e",
+    "publishedSHA256": "b5171fdfae515236f6809eac59c97b252136fe053bd541993e6a614d87310633",
+    "changedCells": 48,
+    "remainingDifferences": 0,
+    "oldRouteTexts": [
+      "Auto",
+      "λ*All6",
+      "λ*N",
+      "λ*Mx",
+      "λ*My",
+      "λ*Mxy",
+      "λ*NMxy",
+      "λ*T",
+      "λ*Qx",
+      "λ*Qy",
+      null,
+      "=IF(1=1,\"λ*T\",\"λ*Qx\")"
+    ],
+    "observedMasks": [
+      63,
+      63,
+      1,
+      2,
+      4,
+      6,
+      7,
+      8,
+      16,
+      32,
+      63,
+      8
+    ],
+    "cachedTorque": 27.5,
+    "cachedQxFormulaResult": 13.75,
+    "observedSteelLimit": 0.021,
+    "observedPeakDropPercent": 7.5
+  },
+  "focusedWorkbookTests": {
+    "RunTestLoadPathFlags": {
+      "reportSHA256": "4e8f115f44f89a043a393d05191b7347438a89dafc08b4ef2ab8d91bc5145240",
+      "result": "TOTAL_LOAD_FLAGS: passed=85; failed=0"
+    },
+    "RunLoadActivationTests": {
+      "reportSHA256": "9fb86c2a26243e73dee2fa39e873b6ca9fcf38ea48db5f26007a8879c8995adf",
+      "result": "TOTAL LOAD ACTIVATION: passed=44; failed=0"
+    },
+    "RunAudit03UniversalLoadPathTests": {
+      "reportSHA256": "bb69cadbdcbe9ccf6b353288d241add9cdd50110479e97f43b6f3f08e0d38914",
+      "result": "TOTAL_AUDIT03_UNIVERSAL_PATH: passed=945; failed=0"
+    }
+  }
+}

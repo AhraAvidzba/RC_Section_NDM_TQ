@@ -20,22 +20,29 @@ def TestMain():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--run', type=Path, required=True)
     parser.add_argument('--audit-case', choices=('PathN', 'PathMx', 'PathMy', 'PathT', 'PathQx', 'PathQy', 'PathMxy', 'PathNMxy', 'PathAll6'))
+    parser.add_argument('--mask', type=int, choices=range(1,64), metavar='1..63',
+                        help='Независимо проверить историю строки с шестью признаками масштабирования.')
     parser.add_argument('--drop-percent', type=int, choices=range(1,100), metavar='1..99',
                         help='Проверить приёмку спада из папки с процентом после имени пути.')
     args = parser.parse_args()
-    if args.drop_percent and not args.audit_case:
-        parser.error('Для проверки спада требуется --audit-case.')
+    if args.mask and args.audit_case:
+        parser.error('Задайте один источник пути.')
+    audit = bool(args.mask or args.audit_case)
+    if args.drop_percent and not audit:
+        parser.error('Для проверки спада требуется --audit-case или --mask.')
     case_name = args.audit_case or 'PathMx'
     saved_case = case_name + (str(args.drop_percent) if args.drop_percent else '')
+    if args.mask:
+        saved_case = ('peak' if args.drop_percent else 'full')+f'-{args.mask:02d}'
     source = args.run/saved_case
-    output = args.run/('HistoryAudit-'+saved_case if args.audit_case else 'CompressionCertificate')
+    output = args.run/('HistoryAudit-'+saved_case if audit else 'CompressionCertificate')
     output.mkdir(exist_ok=True)
     fixture = output/'Fixture'
     fixture.mkdir(exist_ok=True)
     archive_path = ROOT/'tests/fixtures/CoupledASDRawCompressionMx_20261202.zip'
     with ZipFile(archive_path) as archive:
         assert (source/'Limits.bin').read_bytes() == archive.read('Warm58/Limits.bin')
-        if not args.audit_case:
+        if not audit:
             assert (source/'Input.bin').read_bytes() == archive.read('Warm58/Input.bin')
         for name in archive.namelist():
             if name.startswith('Full/Fixture/'):
@@ -52,18 +59,20 @@ def TestMain():
     trace = np.frombuffer(raw, '<f8', offset=4).reshape(-1, 2).copy()
     assert len(fields) == len(trace) >= 2 and trace[-1, 0] == 1.
     values = np.fromfile(source/'Result.bin', '<f8')
-    if not args.audit_case:
+    if not audit:
         assert values[0] == 1. and values[4] == 1. and values[3] == 2.
     api = run_path(str(control))
     model = api['TestFrozenASDReference'](fixture)
     reader = run_path(str(ROOT/'tools/diagnostics/Test-CoupledVBARawCompression.py'))
-    if not args.audit_case:
+    if not audit:
         _, _, _, _, rsc, rs, modulus = struct.unpack('<7d',(source/'ReadBack.bin').read_bytes())
         assert np.all(model.fyc[:,model.long]==rsc) and np.all(model.fyt[:,model.long]==rs) and model.E==modulus, 'Диаграмма продольной стали отличается от эталона Mx.'
     steel = reader['TestApplySteelReadback'](model, source)
-    if args.audit_case:
+    if audit:
+        if args.mask:
+            case_name = 'PathAll6'
         case = json.loads((ROOT/'tests/fixtures/ConcreteCapacityPaths.json').read_bytes())['cases'][case_name]
-        expected = struct.pack('<6dii5d', *case['loads'], case['path'], case['order'], 8., case.get('spacing_mm', 37.5),
+        expected = struct.pack('<6dii5d', *case['loads'], 64+args.mask if args.mask else case['path'], case['order'], 8., case.get('spacing_mm', 37.5),
                                args.drop_percent or case.get('drop_percent', 0.), *case.get('reference_mm', (0., 0.)))
         assert (source/'Input.bin').read_bytes() == expected and case['order'] == 5
         reader['TestApplyInputPath'](model, source)
@@ -103,8 +112,8 @@ def TestMain():
         native.CloseTest()
     error = float(np.max(abs(coordinates[:, :, 1]-final_trial[2][1, :, :model.nc])))
     assert error < 1.e-10
-    if args.audit_case:
-        proof = dict(case=case_name, states=len(fields), native_all_states_passed=True,
+    if audit:
+        proof = dict(case=saved_case if args.mask else case_name, states=len(fields), native_all_states_passed=True,
                      native_concrete_coordinates_checked=3*model.nc, maximum_coordinate_error=error,
                      terminal_lambda=float(trace[-1, 1]), concrete_use=records[-1]['concrete_use'],
                      steel_use=records[-1]['steel_use'], longitudinal_steel=steel, vba_has_ultimate=bool(values[0]),
@@ -116,6 +125,10 @@ def TestMain():
             assert actual_drop >= args.drop_percent
             proof['verified_peak_drop'] = dict(peak_lambda=float(values[2]),requested_percent=args.drop_percent,
                                                actual_percent=float(actual_drop))
+        if args.mask and values[0] and 'verified_peak_drop' not in proof:
+            assert .99 <= max(records[-1]['concrete_use'], records[-1]['steel_use']) <= 1.+1.e-9
+            assert np.any((trace[:,0] == 1.) & (trace[:,1] == values[1]))
+            proof['verified_material_usage'] = max(records[-1]['concrete_use'], records[-1]['steel_use'])
         (output/'Proof.json').write_text(json.dumps(proof, indent=2)+'\n', encoding='utf-8')
         print(json.dumps({key: value for key, value in proof.items() if key != 'records'}, indent=2), flush=True)
         return

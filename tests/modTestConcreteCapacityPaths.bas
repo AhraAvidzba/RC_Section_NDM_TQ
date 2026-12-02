@@ -7,7 +7,7 @@ Option Explicit
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Создаёт одно сечение с неизменными материалами. Нагрузка, хомут и квадратура заданы записью случая.
-Public Function TestRunConcreteCapacityPath(ByVal folder As String) As String
+Public Function TestRunConcreteCapacityPath(ByVal folder As String, Optional ByVal componentPath As String = vbNullString) As String
     On Error GoTo Failed
     Dim channel As Integer, i As Long, components(1 To 6) As Double
     Dim order As Long, pathCode As Long, diameter As Double, spacing As Double
@@ -58,10 +58,17 @@ Public Function TestRunConcreteCapacityPath(ByVal folder As String) As String
     Dim loads As New CSectionLoadState, paths As Variant, capacity As CCapacityResult
     loads.Initialize components(1), components(2), components(3), refX, refY
     loads.SetSpatialComponents components(4), components(5), components(6)
-    paths = Array("", "N", "Mx", "My", "T", "Qx", "Qy", "All6", "Mxy", "NMxy")
+    Dim path As String
+    If Len(componentPath) > 0 Then
+        path = componentPath
+    Else
+        paths = Array("", "N", "Mx", "My", "T", "Qx", "Qy", "All6", "Mxy", "NMxy")
+        If pathCode < 1 Or pathCode > UBound(paths) Then Err.Raise 5, , "Неизвестный код тестовой траектории."
+        path = ChrW$(&H3BB) & "*" & paths(pathCode)
+    End If
     If Len(Dir$(folder & "\SpatialArc.bin")) > 0 Then
         Dim trajectory As CLoadPathVector
-        Set trajectory = analysis.TestCenteredLoadPath(loads, ChrW$(&H3BB) & "*" & paths(pathCode))
+        Set trajectory = analysis.TestCenteredLoadPath(loads, path)
         TestRunConcreteCapacityPath = TestRunSpatialArc(folder, analysis, spec, trajectory)
         Exit Function
     End If
@@ -76,7 +83,7 @@ Public Function TestRunConcreteCapacityPath(ByVal folder As String) As String
         Get #channel, , lambdaAccuracy: Close #channel: channel = 0
     End If
     Dim returnedTrace As CCoupledLoadTrace
-    Set capacity = analysis.SolveCapacity(loads, ChrW$(&H3BB) & "*" & paths(pathCode), spec, 1#, 100#, 0.1, 30, returnedTrace, observer, lambdaAccuracy)
+    Set capacity = analysis.SolveCapacity(loads, path, spec, 1#, 100#, 0.1, 30, returnedTrace, observer, lambdaAccuracy)
     seconds = Timer - started: If seconds < 0# Then seconds = seconds + 86400#
     If capacity.ResultMeta.InternalStatus = rsTimeOut Then
         TestWriteCapacityLoadTrace folder, returnedTrace, "ConfirmedLoadTrace.bin"
@@ -1027,26 +1034,24 @@ Private Sub TestWriteCapacityFields(ByVal folder As String, ByVal fields As Coll
 End Sub
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
-' Сверяет сохранённый список Excel и чтение порогов при ручном пересчёте.
+' Сверяет шесть сохранённых признаков масштабирования и чтение порогов при ручном пересчёте.
 Public Function TestRunCapacityCriteriaConfig() As String
     On Error GoTo Failed
-    Dim table As Object, pathCell As Object, criteria As Object, prefix As String, path As Variant
+    Dim table As Object, pathCell As Object, criteria As Object, component As Long, previousValue As Variant
     Set table = ThisWorkbook.Names("rngLoadCombinations").RefersToRange
-    Set pathCell = table.Cells(2, 6)
     Set criteria = ThisWorkbook.Names("rngCapacityCriteria").RefersToRange
-    prefix = ChrW$(&H3BB) & "*"
-    If pathCell.Value2 <> prefix & "All6" Then Err.Raise 5, , "В книге не сохранён LoadPath по умолчанию."
-    Dim paths As Variant, list As String, separator As String
-    paths = Array("All6", "Mx", "My", "Mxy", "N", "NMxy", "T", "Qx", "Qy")
-    list = pathCell.Validation.Formula1
-    If InStr(list, ";") > 0 Then separator = ";" Else separator = ","
-    If UBound(Split(list, separator)) <> UBound(paths) Then Err.Raise 5, , "Неверное число пунктов LoadPath: " & list
-    For Each path In paths
-        pathCell.Value2 = prefix & path
-        If Not pathCell.Validation.Value Then Err.Raise 5, , "Excel отклонил вариант " & path
-    Next path
-    pathCell.Value2 = "Auto"
-    If pathCell.Validation.Value Then Err.Raise 5, , "Excel разрешил Auto в списке LoadPath."
+    If table.Columns.Count <> 15 Then Err.Raise 5, , "Отсутствуют шесть полей масштабирования."
+    For component = 1 To 6
+        Set pathCell = table.Cells(2, 9 + component)
+        previousValue = pathCell.Value2
+        pathCell.Value2 = 1
+        If Not pathCell.Validation.Value Then Err.Raise 5, , "Excel отклонил единицу в признаке масштабирования."
+        pathCell.Value2 = 0
+        If Not pathCell.Validation.Value Then Err.Raise 5, , "Excel отклонил ноль в признаке масштабирования."
+        pathCell.Value2 = 2
+        If pathCell.Validation.Value Then Err.Raise 5, , "Excel разрешил два в признаке масштабирования."
+        pathCell.Value2 = previousValue
+    Next component
     Dim descriptor As New CLoadPathDescriptor
     If descriptor.CombinationKey("Auto") <> "LambdaAll6" Or descriptor.CombinationKey("") <> "LambdaAll6" Then _
         Err.Raise 5, , "Пустая ячейка и сохранённый Auto должны означать All6."
@@ -1068,7 +1073,7 @@ Public Function TestRunCapacityCriteriaConfig() As String
     reader.LoadFromWorkbook ThisWorkbook: reader.LoadCoupledSettings ThisWorkbook
     If reader.GetRequiredBoolean("Capacity.StopAfterFirstPeak") Then Err.Raise 5, , "Пустой процент включил остановку по пику."
     Application.Calculation = originalCalculation
-    TestRunCapacityCriteriaConfig = "VALIDATION_FORMULA1=" & list & vbCrLf & "TOTAL_CONFIG_CAPACITY_CRITERIA: passed=1; failed=0"
+    TestRunCapacityCriteriaConfig = "TOTAL_CONFIG_CAPACITY_CRITERIA: passed=1; failed=0"
     Exit Function
 Failed:
     Dim reason As String: reason = Err.Description
