@@ -21,12 +21,15 @@ BASE = Path('D:/CodexScratch/RC_Section_NDM_TQ/NativeSpatialArc')
 class TestFrozenASDReference:
     """ДЛЯ ТЕСТОВ. Собирает те же 60 уравнений по сохранённым операторам и независимому векторному отклику."""
 
-    def __init__(self, folder):
+    def __init__(self, folder, *, concrete_count=None, compression_limit=.001, history=None):
         """Готовит геометрию, обе стали и неизменяемые таблицы один раз; внешний материал нужен только для проверки результата."""
         self.folder = folder
         with np.load(folder/'Scope.npz') as data:
             self.scope = {key: data[key] for key in data.files}
-        self.nc = int(self.scope['nc'])
+        self.nc = int(self.scope['nc']) if concrete_count is None else concrete_count
+        if self.nc <= 0 or not np.isfinite(compression_limit) or compression_limit <= 0.:
+            raise ValueError('Ожидаются положительные число бетонных точек и предельная деформация сжатия.')
+        self.compression_limit = compression_limit
         self.contract = json.loads((folder/'MaterialContract.json').read_bytes())
         self.dependencies = folder/'NativeAudit'
         self.g, self.L, self.w, self.v, self.coords, self.axis, B, slope = run_path(str(self.dependencies/'Check-TestHardHalfSteps.py'))['TestOperators'](folder/'Reference/Operators.csv', 60, self.nc+20)
@@ -52,12 +55,17 @@ class TestFrozenASDReference:
         self.offset = np.array([-100000., 2.e6, 1.5e6, 1.105e6, 12000., -9000.])
         self.direction = np.array([0., -8.e6, 0., 0., 0., 0.])
         self.scale = np.r_[.001/np.max(abs(self.op[..., :56]), axis=(0, 1, 2)), np.ones(5)]
-        raw = (folder/'History.bin').read_bytes()
-        assert struct.unpack_from('<i', raw)[0] == 60
-        self.fields = np.frombuffer(raw, '<f8', offset=4).reshape(-1, 60)
-        raw = (folder/'LoadTrace.bin').read_bytes()
-        self.trace = np.frombuffer(raw, '<f8', offset=4).reshape(-1, 2)
-        assert len(self.fields) == len(self.trace) == 58
+        if history is None:
+            raw = (folder/'History.bin').read_bytes()
+            assert struct.unpack_from('<i', raw)[0] == 60
+            self.fields = np.frombuffer(raw, '<f8', offset=4).reshape(-1, 60)
+            raw = (folder/'LoadTrace.bin').read_bytes()
+            self.trace = np.frombuffer(raw, '<f8', offset=4).reshape(-1, 2)
+            assert len(self.fields) == len(self.trace) == 58
+        else:
+            self.fields, self.trace = history
+            if self.fields.shape != (len(self.trace), 60) or self.trace.shape != (len(self.fields), 2) or not len(self.fields):
+                raise ValueError('Число состояний, нагрузок и размерность полей не согласованы.')
 
     def TestReset(self, count):
         """Повторяет заданный префикс с нулевой историей; не меняет законы и не пропускает состояния."""
@@ -113,7 +121,7 @@ class TestFrozenASDReference:
         residual = weak*np.r_[np.ones(56), np.full(4, 30000.)]
         errors = np.array([max(abs(residual[:56])), max(abs(residual[56:])), max(abs((forces-load)/self.force_scales))])
         tolerance = .0001+.001*max(abs((self.L@load)[:56]))
-        cuse = float(state[2][1, :, :self.nc].max())/.001
+        cuse = float(state[2][1, :, :self.nc].max())/self.compression_limit
         limits = np.where(self.long[None, :], np.where(eps >= 0., .025, .018), .02)
         suse = float(max((abs(eps)/limits).flat))
         result = residual, errors, tolerance, cuse, suse, state
