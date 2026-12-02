@@ -1911,7 +1911,8 @@ Private Function ReadEquationSystem(ByRef coordinates() As Double, ByVal withJac
         Lambda = mHybridSeed(size) + mHybridScales(size) * coordinates(size)
         SetControlledLoad Lambda, load
     End If
-    If Not Evaluate(field, withJacobian, recordTrial:=False, consistentBranch:=refinedBranch, refinedBranch:=refinedBranch) Then Exit Function
+    If Not Evaluate(field, withJacobian, recordTrial:=False, consistentBranch:=refinedBranch, refinedBranch:=refinedBranch, _
+            forceEquationsOnly:=HasPrincipalBoundaries) Then Exit Function ' Нулевой вес не входит в уравнения; управляющая граница читается отдельно, а публикация проверяет все точки.
     For i = 1 To mDegreeCount
         residual(i) = mResidual(i)
         If i >= mGaugeStart Then residual(i) = residual(i) * mReferenceModulus
@@ -3433,12 +3434,14 @@ End Property
 ' Считает отклик всех точек от фиксированной принятой истории.
 ' При демпфировании собирает только невязку и интегралы. Читающая проба
 ' касательной сохраняет материальные буферы ранее подтверждённого поля.
+' Силовая читающая проекция пропускает только нулевые веса; запись и публикация всегда используют полный набор.
 Private Function Evaluate(ByRef field() As Double, ByVal withMatrix As Boolean, _
         Optional ByVal useGradientTangent As Boolean = False, Optional ByVal recordTrial As Boolean = True, _
-        Optional ByVal consistentBranch As Boolean = False, Optional ByVal refinedBranch As Boolean = False) As Boolean
+        Optional ByVal consistentBranch As Boolean = False, Optional ByVal refinedBranch As Boolean = False, _
+        Optional ByVal forceEquationsOnly As Boolean = False) As Boolean
     Dim started As Double: started = Timer
     On Error GoTo Failed
-    Evaluate = EvaluateCore(field, withMatrix, useGradientTangent, recordTrial, consistentBranch, refinedBranch)
+    Evaluate = EvaluateCore(field, withMatrix, useGradientTangent, recordTrial, consistentBranch, refinedBranch, forceEquationsOnly)
     If withMatrix Then
         mTestProfileMatrixSeconds = mTestProfileMatrixSeconds + PerformanceElapsedSeconds(started)
         mTestProfileMatrices = mTestProfileMatrices + 1
@@ -3463,7 +3466,9 @@ End Function
 ' Собирает невязку, шесть усилий и запрошенную касательную при неизменной принятой истории.
 Private Function EvaluateCore(ByRef field() As Double, ByVal withMatrix As Boolean, _
         Optional ByVal useGradientTangent As Boolean = False, Optional ByVal recordTrial As Boolean = True, _
-        Optional ByVal consistentBranch As Boolean = False, Optional ByVal refinedBranch As Boolean = False) As Boolean
+        Optional ByVal consistentBranch As Boolean = False, Optional ByVal refinedBranch As Boolean = False, _
+        Optional ByVal forceEquationsOnly As Boolean = False) As Boolean
+    If forceEquationsOnly And recordTrial Then Err.Raise 5, "CCoupledNewtonSolver", "Силовая читающая проекция не может записывать неполную материальную историю."
     mEvaluations = mEvaluations + 1
     mSection.StartEquations field, mExternal, mResidual, mMatrix, withMatrix
     Dim point As Long, useAxialGradient As Boolean, tangentMode As ECoupledTangentMode, responseMode As ECoupledTangentMode
@@ -3481,8 +3486,9 @@ Private Function EvaluateCore(ByRef field() As Double, ByVal withMatrix As Boole
     ReDim mTrialResultants(1 To COMPONENT_COUNT)
     For point = 1 To mPointCount
         mMaterialPoint = point
-        mSection.PointStrain point, field, mPointStrain
         mSection.point point, pointX, pointY, pointArea
+        If forceEquationsOnly And pointArea = 0# Then GoTo NextEquationPoint ' Только читающие уравнения ASD: граничный отклик не имеет силового веса.
+        mSection.PointStrain point, field, mPointStrain
         responseMode = tangentMode
         If pointArea = 0# Then responseMode = ctmStressOnly ' Граничная история проверяет материал без вклада в силовые уравнения.
         If useGradientTangent And pointArea <> 0# Then TakeGradientProbes point, field, differenceScale, plusOk, minusOk
@@ -3513,9 +3519,35 @@ Private Function EvaluateCore(ByRef field() As Double, ByVal withMatrix As Boole
             End If
         End If
         End If
+NextEquationPoint:
     Next point
     mMaterialPoint = 0
     EvaluateCore = True
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Сверяет сборки при нулевой внешней нагрузке вне живого контекста; принятые поле и ревизия не должны измениться.
+Friend Function TestCompareForceEquationProjection(ByRef field() As Double, ByVal withMatrix As Boolean, ByRef maximumError As Double) As Boolean
+    If mHybridActive Then Err.Raise 5, "TestCompareForceEquationProjection", "Проверка сборок не изменяет внешний вектор действующего контекста."
+    ReDim mExternal(1 To mDegreeCount)
+    Dim revision As Long, accepted() As Double, residual() As Double, resultants() As Double, matrix() As Double, i As Long, j As Long
+    revision = mAcceptedRevision: accepted = mAccepted: maximumError = 0#
+    If Not Evaluate(field, withMatrix, recordTrial:=False) Then Exit Function
+    residual = mResidual: resultants = mTrialResultants
+    If withMatrix Then matrix = mMatrix
+    If Not Evaluate(field, withMatrix, recordTrial:=False, forceEquationsOnly:=True) Then Exit Function
+    For i = 1 To UBound(residual): maximumError = GeomMax(maximumError, Abs(residual(i) - mResidual(i))): Next i
+    For i = 1 To COMPONENT_COUNT: maximumError = GeomMax(maximumError, Abs(resultants(i) - mTrialResultants(i))): Next i
+    If withMatrix Then
+        For i = 1 To UBound(matrix, 1)
+            For j = 1 To UBound(matrix, 2): maximumError = GeomMax(maximumError, Abs(matrix(i, j) - mMatrix(i, j))): Next j
+        Next i
+    End If
+    If revision <> mAcceptedRevision Then Exit Function
+    For i = 1 To UBound(accepted)
+        If accepted(i) <> mAccepted(i) Then Exit Function
+    Next i
+    TestCompareForceEquationProjection = (maximumError = 0#)
 End Function
 
 ' Получает центральный отклик и отклики продольных точек при необходимости.

@@ -16,7 +16,7 @@
     "ConfigConcreteCompression":{"loads":[-500000,-50000000,15000000,5000000,0,0], "path":7, "order":5, "limits":[0.018,0.025,0.001], "baseline":2.98666379, "material":2, "peak":false, "drop_percent":5},
     "ConfigPeakDrop":{"loads":[200000,0,0,0,0,0], "path":1, "order":5, "limits":[0.018,0.025,0.0035], "baseline":2.32583746, "peak":true, "drop_percent":5, "stop":"drop"},
     "PathN":   {"loads":[-100000,-8000000,3000000,1000000,12000,-9000], "path":1, "order":5, "reference_mm":[15,-20], "limits":[0.018,0.025,0.001], "baseline":25.25275781187344, "material":2, "peak":false},
-    "PathMx":  {"loads":[-100000,-8000000,3000000,1000000,12000,-9000], "path":2, "order":5, "reference_mm":[15,-20], "limits":[0.018,0.025,0.001], "baseline":null},
+    "PathMx":  {"loads":[-100000,-8000000,3000000,1000000,12000,-9000], "path":2, "order":5, "reference_mm":[15,-20], "limits":[0.018,0.025,0.001], "baseline":15.478283354598274, "material":2, "peak":false, "baseline_evidence":"CoupledASDRawCompressionMx_20261202.zip: Full/Accepted.npy; independent raw-compression continuation, verified native ASD"},
     "PathMy":  {"loads":[-100000,-8000000,3000000,1000000,12000,-9000], "path":3, "order":5, "reference_mm":[15,-20], "limits":[0.018,0.025,0.001], "baseline":null},
     "PathT":   {"loads":[-100000,-8000000,3000000,1000000,12000,-9000], "path":4, "order":5, "reference_mm":[15,-20], "limits":[0.018,0.025,0.001], "baseline":53.34011329052878, "material":2, "peak":true},
     "PathQx":  {"loads":[-100000,-8000000,3000000,1000000,12000,-9000], "path":5, "order":5, "reference_mm":[15,-20], "limits":[0.018,0.025,0.001], "baseline":null},

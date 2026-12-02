@@ -1,0 +1,42 @@
+{
+  "schema": "NDM-Test-ColdCompressionEvidence-1",
+  "archive": "Coupled6DColdCompressionCertified_2026-12-02.zip",
+  "archive_sha256": "d38f769c60f436c9b53d36e7df9dff2c2daee7dae494e661b1fb7a461477b361",
+  "archive_bytes": 5422615,
+  "archive_entries": 691,
+  "verified_hashes": 690,
+  "verified_own_excel_closures": 13,
+  "replay": {
+    "verified_hashes": 690,
+    "cold_mx_states": 97,
+    "cold_repeat_exact": true,
+    "regression_exact": [
+      "NM",
+      "NMT",
+      "PathT",
+      "PathMxPeak",
+      "ConfigSteelCompression",
+      "ConfigSteelTension"
+    ],
+    "paired_projection_result_exact": true,
+    "cold_mx_limit_certified": true,
+    "my_limit_certified": false,
+    "full_acceptance_passed": false
+  },
+  "cold_mx_lambda": 15.469707573858063,
+  "cold_mx_use": 0.9949660351067876,
+  "cold_mx_seconds": [
+    219.671875,
+    219.591796875
+  ],
+  "reference_lambda": 15.478283354598274,
+  "reference_relative_difference": 0.0005540524452062323,
+  "combined_lambda_estimate": 0.060040453389369475,
+  "requested_lambda_tolerance": 0.30939415147716126,
+  "cold_mx_limit_certified": true,
+  "my_limit_certified": false,
+  "my_terminal_use": 0.7108749799575799,
+  "compiled_source_components": 9,
+  "user_workbook_updated": false,
+  "full_acceptance_passed": false
+}

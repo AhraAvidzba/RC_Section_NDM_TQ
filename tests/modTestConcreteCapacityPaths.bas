@@ -326,6 +326,7 @@ Private Function TestRunASDCompressionDrive(ByVal folder As String, ByVal solver
         Put #channel, , point: Put #channel, , side: Put #channel, , selectedValue: Put #channel, , selectedLimit: Put #channel, , target
         Close #channel: channel = 0
     End If
+    If Len(Dir$(folder & "\ASDForceProjectionTest.flag")) > 0 Then TestForceEquationProjection folder, solver
     TestReadASDCompressionGradients folder, solver, operators, point
     If Len(Dir$(folder & "\ASDStrainSeries.flag")) > 0 Then
         TestRunASDCompressionDrive = TestRunASDCompressionSeries(folder, solver, trajectory, point, side, target, currentLambda)
@@ -378,6 +379,29 @@ Failed:
     On Error Resume Next
     If channel <> 0 Then Close #channel
 End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Проверяет точное равенство силовых уравнений, интегралов и матриц в принятом поле и восьми независимых возмущениях.
+Private Sub TestForceEquationProjection(ByVal folder As String, ByVal solver As CCoupledNewtonSolver)
+    Dim anchor() As Double, field() As Double, maximum As Double, mode As Long, matrix As Long, degree As Long, channel As Integer, value As Double
+    solver.CopyAccepted anchor
+    channel = FreeFile: Open folder & "\ASDForceProjectionTest.bin" For Binary Access Write As #channel
+    For mode = 0 To 8
+        field = anchor
+        If mode > 0 Then
+            For degree = 1 To UBound(field)
+                field(degree) = anchor(degree) + 0.01 * GeomMax(Abs(anchor(degree)), 0.000001) * Sin(mode * 0.31 + degree * 0.73)
+            Next degree
+        End If
+        For matrix = 0 To 1
+            If Not solver.TestCompareForceEquationProjection(field, matrix = 1, maximum) Then
+                Close #channel: Err.Raise 5, "TestForceEquationProjection", "Силовая читающая проекция изменила уравнения, матрицу или принятую историю."
+            End If
+            value = mode: Put #channel, , value: value = matrix: Put #channel, , value: Put #channel, , maximum
+        Next matrix
+    Next mode
+    Close #channel
+End Sub
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Проходит материальный участок собственными шагами VBA; только равновесные допустимые поля принимаются в историю.

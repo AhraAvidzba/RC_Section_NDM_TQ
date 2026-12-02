@@ -171,6 +171,8 @@ def TestMain():
     parser.add_argument('--prefix', type=int, default=58)
     parser.add_argument('--automatic-control', action='store_true')
     parser.add_argument('--initial-step-fraction', type=float, default=1.)
+    parser.add_argument('--check-force-projection', action='store_true')
+    parser.add_argument('--full-reading-projection', action='store_true')
     args = parser.parse_args()
     work = BASE/'NativeSpatialArc'/(datetime.now().strftime('%Y%m%d-%H%M%S-')+'VBARawCompression-'+uuid4().hex[:8])
     work.mkdir()
@@ -186,9 +188,16 @@ def TestMain():
     (patches/'CCoupledMaterialConstraint.cls').write_bytes((ROOT/'src/Solver/CCoupledMaterialConstraint.cls').read_bytes())
     api = run_path(str(ROOT/'tools/diagnostics/Run-CoupledCapacityRegression.py'))
     api['prepare'].__globals__['MODULES'] = names+material_names+('CCoupledMaterialConstraint.cls',)
+    newton = ROOT/'src/Solver/CCoupledNewtonSolver.cls'
+    if args.full_reading_projection:
+        text = newton.read_text('utf-8')
+        token = 'forceEquationsOnly:=HasPrincipalBoundaries'
+        assert text.count(token) == 1
+        newton = patches/'CCoupledNewtonSolver.cls'
+        newton.write_text(text.replace(token, 'forceEquationsOnly:=False'), encoding='utf-8')
     book = api['prepare'](work, BASE/'CriteriaWorkbook_20261201/RC_Section_NDM_Criteria.xlsm',
         deformation_controller=ROOT/'src/Solver/CCoupledDeformationContinuation.cls',
-        newton_solver=ROOT/'src/Solver/CCoupledNewtonSolver.cls', test_modules_dir=patches)
+        newton_solver=newton, test_modules_dir=patches)
     assert 2 <= args.prefix <= 58
     folder = work/f'Warm{args.prefix}'
     folder.mkdir()
@@ -208,6 +217,8 @@ def TestMain():
         (folder/'Expected.json').write_text(json.dumps(expected, indent=2)+'\n', encoding='utf-8')
     if args.automatic_control:
         (folder/'ASDStrainAutomatic.flag').touch()
+    if args.check_force_projection:
+        (folder/'ASDForceProjectionTest.flag').touch()
     if args.series:
         (folder/'ASDStrainSeries.flag').touch()
         assert 1./16. <= args.initial_step_fraction <= 1.
@@ -246,12 +257,20 @@ def TestMain():
         '-MacroArgument1', folder, '-TimeoutSeconds', '290' if args.series else '170'], work, folder/'Runner.log')
     assert json.loads((folder/'Probe.txt.ProcessClosure.json').read_bytes())['Passed']
     gradients = np.fromfile(folder/'ASDStrainGradients.bin', '<f8').reshape(-1, 16)
+    projection_proof = None
+    if args.check_force_projection:
+        projection = np.fromfile(folder/'ASDForceProjectionTest.bin', '<f8').reshape(-1, 3)
+        assert projection.shape == (18, 3) and np.all(projection[:, 2] == 0.)
+        np.testing.assert_array_equal(projection[:, :2], np.array([(mode, matrix) for mode in range(9) for matrix in range(2)]))
+        projection_proof = dict(cases=len(projection), maximum_error=float(projection[:, 2].max()), exact=True)
     if args.series:
         data = np.fromfile(folder/'ASDStrainSeries.bin', '<f8')
         proof = dict(material_neighborhood_reached=bool(data[0]), terminal_lambda=float(data[1]), maximum_lambda=float(data[2]),
                      material_use=float(data[3]), seconds=float(data[7]), accepted_count=int(data[8]), attempts=int(data[9]),
                      maximum_gradient_error=float(max(gradients[:, -1])), cold_vba_limit_certified=False)
         proof['independent_verification'] = TestVerifySeries(work)
+        if projection_proof is not None:
+            proof['force_equation_projection'] = projection_proof
         (work/'Proof.json').write_text(json.dumps(proof, indent=2)+'\n', encoding='utf-8')
         summary = dict(proof)
         summary['independent_verification'] = {key: value for key, value in proof['independent_verification'].items() if key != 'records'}
@@ -263,6 +282,8 @@ def TestMain():
     proof = dict(solved=bool(data[0]), lambda_value=float(data[1]), seconds=float(data[2]), material_use=float(data[3]),
                  steel_use=float(data[4]), iterations=float(data[7]), gradient_count=len(gradients),
                  maximum_gradient_error=float(max(gradients[:, -1])), cold_vba_limit_certified=False)
+    if projection_proof is not None:
+        proof['force_equation_projection'] = projection_proof
     if proof['solved']:
         assert len(data) == 74
         expected = json.loads((folder/'Expected.json').read_bytes())

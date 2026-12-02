@@ -1,0 +1,167 @@
+"""ДЛЯ ТЕСТОВ: независимо проверяет холодный PathMx до явного ограничения сжатия ASD."""
+import argparse
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+from runpy import run_path
+import struct
+from zipfile import ZipFile
+
+import numpy as np
+
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def TestMain():
+    """Повторяет всю фактическую историю настоящим ASD, проверяет материал и локальную точность; эталон берётся из отдельного решения."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--run', type=Path, required=True)
+    parser.add_argument('--audit-case', choices=('PathMy', 'PathQx', 'PathQy'))
+    args = parser.parse_args()
+    case_name = args.audit_case or 'PathMx'
+    source = args.run/case_name
+    output = args.run/('HistoryAudit-'+case_name if args.audit_case else 'CompressionCertificate')
+    output.mkdir(exist_ok=True)
+    fixture = output/'Fixture'
+    fixture.mkdir(exist_ok=True)
+    archive_path = ROOT/'tests/fixtures/CoupledASDRawCompressionMx_20261202.zip'
+    with ZipFile(archive_path) as archive:
+        assert (source/'Limits.bin').read_bytes() == archive.read('Warm58/Limits.bin')
+        if not args.audit_case:
+            assert (source/'Input.bin').read_bytes() == archive.read('Warm58/Input.bin')
+        for name in archive.namelist():
+            if name.startswith('Full/Fixture/'):
+                path = fixture/name.removeprefix('Full/Fixture/')
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(archive.read(name))
+        control = output/'ControlSource.py'
+        control.write_bytes(archive.read('Full/ControlSource.py'))
+        reference_lambda = float(np.load(io.BytesIO(archive.read('Full/Accepted.npy')))[-1, 60])
+    raw = (source/'History.bin').read_bytes()
+    assert struct.unpack_from('<i', raw)[0] == 60
+    fields = np.frombuffer(raw, '<f8', offset=4).reshape(-1, 60).copy()
+    raw = (source/'LoadTrace.bin').read_bytes()
+    trace = np.frombuffer(raw, '<f8', offset=4).reshape(-1, 2).copy()
+    assert len(fields) == len(trace) >= 2 and trace[-1, 0] == 1.
+    values = np.fromfile(source/'Result.bin', '<f8')
+    if not args.audit_case:
+        assert values[0] == 1. and values[4] == 1. and values[3] == 2.
+    api = run_path(str(control))
+    model = api['TestFrozenASDReference'](fixture)
+    if args.audit_case:
+        case = json.loads((ROOT/'tests/fixtures/ConcreteCapacityPaths.json').read_bytes())['cases'][case_name]
+        expected = struct.pack('<6dii5d', *case['loads'], case['path'], case['order'], 8., case.get('spacing_mm', 37.5),
+                               case.get('drop_percent', 0.), *case.get('reference_mm', (0., 0.)))
+        assert (source/'Input.bin').read_bytes() == expected and case['order'] == 5
+        selected = np.zeros(6, bool)
+        selected[{'PathMy': 2, 'PathQx': 4, 'PathQy': 5}[case_name]] = True
+
+        def TestAtCenter(load):
+            """Переносит полный силовой винт того же контрольного случая к центру сечения."""
+            n, mx, my, torsion, qx, qy = load
+            x, y = case['reference_mm']
+            return np.array([n, mx+y*n, my+x*n, torsion+x*qy-y*qx, qx, qy])
+
+        load = np.array(case['loads'], float)
+        model.offset = TestAtCenter(np.where(selected, 0., load))
+        model.direction = TestAtCenter(np.where(selected, load, 0.))
+    model.fields, model.trace = fields, trace
+    model.state = model.kernel.InitialTest((3, len(model.coords)))
+    model.plastic = np.zeros((3, 20))
+    model.back = np.zeros((3, 20))
+    native = api['TestCreateNativeContext'](model, 0, output)
+    offset = model.offset.copy()
+    records = []
+    final_trial = None
+    for index, (field, (fraction, factor)) in enumerate(zip(fields, trace), 1):
+        model.offset = fraction*offset
+        _, errors, actual, _ = native.EvaluateTest(field, factor, model.offset, model.direction, np.zeros(60), 0., 0.)
+        _, np_errors, tolerance, cuse, suse, trial = model.TestEvaluate(field, factor)
+        row = dict(index=index, lambda_value=float(factor), offset_fraction=float(fraction), errors_MPa=errors.tolist(),
+                   numpy_errors_MPa=np_errors.tolist(), tolerance_MPa=float(tolerance), concrete_use=cuse, steel_use=suse,
+                   passed=bool(max(max(errors), max(np_errors)) <= tolerance and max(cuse, suse) <= 1.))
+        records.append(row)
+        assert row['passed'], row
+        if index < len(fields):
+            model.TestResponse(field, True)
+            native.ResponseTest(field, True)
+        else:
+            final_trial = trial
+    coordinates = np.empty((3, model.nc, 2))
+    saved = os.dup(2)
+    try:
+        with (output/'NativeReadback.log').open('wb') as log:
+            os.dup2(log.fileno(), 2)
+            for station in range(3):
+                for point in range(model.nc):
+                    coordinates[station, point] = native.ops.NDTest('GetResponse', int(station*len(model.coords)+point+1), 'equivalentTotalStrain')
+    finally:
+        os.dup2(saved, 2)
+        os.close(saved)
+        native.CloseTest()
+    error = float(np.max(abs(coordinates[:, :, 1]-final_trial[2][1, :, :model.nc])))
+    assert error < 1.e-10
+    if args.audit_case:
+        proof = dict(case=case_name, states=len(fields), native_all_states_passed=True,
+                     native_concrete_coordinates_checked=3*model.nc, maximum_coordinate_error=error,
+                     terminal_lambda=float(trace[-1, 1]), concrete_use=records[-1]['concrete_use'],
+                     steel_use=records[-1]['steel_use'], vba_has_ultimate=bool(values[0]),
+                     physical_limit_certified=False, records=records)
+        (output/'Proof.json').write_text(json.dumps(proof, indent=2)+'\n', encoding='utf-8')
+        print(json.dumps({key: value for key, value in proof.items() if key != 'records'}, indent=2), flush=True)
+        return
+    station, point = map(int, np.unravel_index(np.argmax(final_trial[2][1, :, :model.nc]), (3, model.nc)))
+    field, factor = fields[-1], float(trace[-1, 1])
+    target = float(model.TestRawCompression(field)[station, point])
+
+    def TestResidual(candidate):
+        """Дифференцирует тот же конечный шаг от неизменной предшествующей истории."""
+        residual, _, _, _, _, _ = model.TestEvaluate(candidate, factor)
+        return np.r_[residual, 30000.*(model.TestRawCompression(candidate)[station, point]-target)]
+
+    residual = TestResidual(field)
+    calculations = []
+    actual_norm = max(.0001, max(records[-1]['errors_MPa']), max(abs(residual)))
+    for step in (1.e-6, 5.e-7):
+        columns = []
+        for degree in range(60):
+            perturbation = np.zeros(60)
+            perturbation[degree] = step*model.scale[degree]
+            columns.append((TestResidual(field+perturbation)-TestResidual(field-perturbation))/(2.*step))
+        load_column = -(model.L@model.direction)*np.r_[np.ones(56), np.full(4, 30000.)]
+        matrix = np.column_stack((*columns, np.r_[load_column, 0.]))
+        unit = np.zeros(61)
+        unit[-1] = 1.
+        adjoint = np.linalg.solve(matrix.T, unit)
+        calculations.append(dict(difference_step=step, adjoint_residual=float(max(abs(matrix.T@adjoint-unit))),
+                                 lambda_uncertainty=actual_norm*float(sum(abs(adjoint)))))
+    use = records[-1]['concrete_use']
+    prior = records[-2]
+    assert use > prior['concrete_use']
+    remainder = (1.-use)*abs(factor-prior['lambda_value'])/(use-prior['concrete_use'])
+    combined = remainder+max(row['lambda_uncertainty'] for row in calculations)
+    requested = .02*factor
+    assert .99 <= use <= 1. and combined <= requested
+    assert factor == float(trace[:, 1].max()) and abs(factor-values[1]) < 1.e-10
+    assert abs(use-values[20]) < 1.e-10 and values[5] <= 240.
+    difference = abs(factor/reference_lambda-1.)
+    assert difference <= .02
+    proof = dict(schema='NDM-Test-ColdCompressionCertificate-1', cold_states=len(fields), native_all_states_passed=True,
+                 native_concrete_coordinates_checked=3*model.nc, maximum_coordinate_error=error,
+                 critical_point=point+1, critical_station=station-1, lambda_value=factor, concrete_use=use,
+                 steel_use=records[-1]['steel_use'], seconds=float(values[5]), remaining_lambda_estimate=float(remainder),
+                 actual_residual_norm_MPa=float(actual_norm), calculations=calculations, combined_lambda_estimate=float(combined),
+                 requested_lambda_tolerance=requested, independent_reference_lambda=reference_lambda,
+                 relative_difference_to_reference=difference, input_archive_sha256=hashlib.sha256(archive_path.read_bytes()).hexdigest(),
+                 input_sha256={name: hashlib.sha256((source/name).read_bytes()).hexdigest() for name in ('Input.bin', 'Limits.bin', 'History.bin', 'LoadTrace.bin', 'Result.bin')},
+                 cold_vba_limit_certified=True, full_acceptance_passed=False, records=records)
+    np.save(output/'NativeTerminalCoordinates.npy', coordinates)
+    (output/'Proof.json').write_text(json.dumps(proof, indent=2)+'\n', encoding='utf-8')
+    print(json.dumps({key: value for key, value in proof.items() if key != 'records'}, indent=2), flush=True)
+
+
+if __name__ == '__main__':
+    TestMain()
