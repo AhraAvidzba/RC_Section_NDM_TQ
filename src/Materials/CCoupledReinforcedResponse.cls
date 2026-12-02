@@ -107,6 +107,21 @@ Friend Function TryReadAcceptedASDCompression(ByVal point As Long, ByRef value A
     TryReadAcceptedASDCompression = mCriterionConcrete.TryReadAcceptedASDStrains(point, tension, value)
 End Function
 
+' Выбирает наибольшую принятую меру сжатия только среди бетонных точек; номер и геометрический тип не задаются заранее.
+Friend Function TrySelectASDCompressionPoint(ByRef point As Long, ByRef value As Double, ByRef limit As Double) As Boolean
+    point = 0: value = 0#: limit = 0#
+    If mCriterionConcrete Is Nothing Or mConcreteLimits Is Nothing Then Exit Function
+    If Not mCriterionConcrete.SupportsASDCompressionDrive Then Exit Function
+    Dim index As Long, tension As Double, compression As Double
+    For index = 1 To mFirstSteel - 1
+        If Not mCriterionConcrete.TryReadAcceptedASDStrains(index, tension, compression) Then Exit Function
+        If point = 0 Or compression > value Then point = index: value = compression
+    Next index
+    If point = 0 Then Exit Function
+    limit = mConcreteLimits.LimitStrain(True)
+    TrySelectASDCompressionPoint = (limit > 0#)
+End Function
+
 ' Читает текущую, ещё не ограниченную прежним максимумом координату; принятая история не меняется.
 Friend Function TryReadASDCompressionDrive(ByVal point As Long, ByRef strain() As Double, ByRef value As Double, _
         ByRef gradient() As Double, Optional ByVal needGradient As Boolean = True) As Boolean

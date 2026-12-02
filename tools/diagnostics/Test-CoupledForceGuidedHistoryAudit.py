@@ -16,6 +16,7 @@ def TestMain():
     """Проверяет исходный префикс, реальные доли постоянной нагрузки, равновесие и предельную меру; NumFail не становится пределом."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--folder', type=Path, required=True)
+    parser.add_argument('--exact-prefix', type=int, default=46)
     args = parser.parse_args()
     folder = args.folder
     if (folder/'Scope.npz').is_file():
@@ -47,9 +48,9 @@ def TestMain():
         raw = (folder/'LoadTrace.bin').read_bytes()
         count, = struct.unpack_from('<i', raw)
         trace = np.frombuffer(raw, '<f8', offset=4).reshape(count, 2)
-    assert count == len(fields) and count >= 46
-    np.testing.assert_array_equal(fields[:46], scope['history'][:46, 2:])
-    np.testing.assert_array_equal(trace[:46], scope['history'][:46, :2])
+    assert count == len(fields) and 2 <= args.exact_prefix <= min(count, len(scope['history']))
+    np.testing.assert_array_equal(fields[:args.exact_prefix], scope['history'][:args.exact_prefix, 2:])
+    np.testing.assert_array_equal(trace[:args.exact_prefix], scope['history'][:args.exact_prefix, :2])
     case = folder/'NativeIndependent'
     (case/'Native').mkdir(parents=True, exist_ok=True)
     (case/'Input').mkdir(exist_ok=True)
@@ -60,6 +61,10 @@ def TestMain():
     ctx.fy_c = np.where(ctx.long[None, :], scope['fyc'], 240.)
     ctx.H = 100./(1.-100./ctx.E)
     operators = np.array([scope['B']+side*.001*scope['slope'] for side in (-1, 0, 1)])
+    steel_axes = ctx.axis[ctx.TestForcePointCount:]
+    longitudinal = steel_axes[:, 2] == 1.
+    compression_limit, tension_limit, concrete_limit = map(float, np.fromfile(folder/'Limits.bin', '<f8'))
+    assert compression_limit > 0. and tension_limit > 0. and concrete_limit == .001
     prepared = {}
     for kind in ('T', 'C'):
         table = np.array([row[1:] for row in scope['values'] if row[0] == kind], float)
@@ -86,12 +91,17 @@ def TestMain():
         _, trial = kernel.SingleTest(operators@field, state)
         concrete_measure = trial[2][1, :, :scope['nc']]
         critical_station, critical_point = np.unravel_index(np.argmax(concrete_measure), concrete_measure.shape)
-        use = float(concrete_measure[critical_station, critical_point])/.001
+        use = float(concrete_measure[critical_station, critical_point])/concrete_limit
+        strains = operators@field
+        steel_strains = np.einsum('spc,pc->sp', strains[:, scope['nc']:], steel_axes)
+        steel_limits = np.where(longitudinal[None, :], np.where(steel_strains < 0., compression_limit, tension_limit), .02)
+        steel_use = np.abs(steel_strains)/steel_limits
         tolerance = .0001+.001*float(max(abs((ctx.L@(fraction*offset+factor*direction))[:56])))
         row = dict(index=index, offset_fraction=float(fraction), lambda_value=float(factor),
                    errors_MPa=errors.tolist(), tolerance_MPa=tolerance, concrete_use=use,
                    critical_concrete_point=int(critical_point)+1, critical_station=int(critical_station)-1,
-                   forces=actual.tolist(), passed=bool(max(errors) <= tolerance and use <= 1.))
+                   longitudinal_use=float(steel_use[:, longitudinal].max()), hoop_use=float(steel_use[:, ~longitudinal].max()),
+                   forces=actual.tolist(), passed=bool(max(errors) <= tolerance and use <= 1. and steel_use.max() <= 1.))
         if index > 46:
             movement = fields[index-2]-fields[index-3]
             tangent = scope['metric']@movement/np.sqrt(movement@scope['metric']@movement)
@@ -104,7 +114,9 @@ def TestMain():
         state = trial
     ctx.CloseTest()
     input_names = ('Input.bin', 'Limits.bin', 'SourceHistory.npy', 'SpatialArc.bin', 'ForceControl0.bin', 'ForceControl1.bin', 'ForceControl2.bin') if manual else ('Input.bin', 'Limits.bin', 'History.bin', 'LoadTrace.bin')
-    proof = dict(records=rows, passed=all(row['passed'] for row in rows), original_46_fields_and_loads_exact=True,
+    proof = dict(records=rows, passed=all(row['passed'] for row in rows), exact_prefix_count=args.exact_prefix,
+                 original_prefix_fields_and_loads_exact=True,
+                 original_46_fields_and_loads_exact=bool(count >= 46 and np.array_equal(fields[:46], scope['history'][:46, 2:]) and np.array_equal(trace[:46], scope['history'][:46, :2])),
                  physical_limit_certified=False, origin_archive_sha256=origin_sha,
                  input_sha256={name: hashlib.sha256((folder/name).read_bytes()).hexdigest()
                                for name in input_names})

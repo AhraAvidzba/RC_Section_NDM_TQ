@@ -137,6 +137,13 @@ Private mEnvelopeDepartures As Long, mEnvelopeDepartureRevision As Long
 Private mDepartureRecoveryRevision As Long, mDepartureRecoveryProbes As Long, mDepartureRecoveredPoints As Long ' Отдельный резерв не повторяется на той же принятой истории и расходует общий бюджет.
 Private mGuideRecoveryProbes As Long, mGuideRecoverySolutions As Long ' Численные направляющие пробы и успешные возвраты; материал принимает общий путь контроллера.
 Private mForceGuideRevision As Long, mForceGuideProbes As Long, mForceGuideReturns As Long
+Private mCompressionControlProbes As Long, mCompressionControlPoints As Long, mCompressionSmallAdvances As Long
+Private mCompressionLastUse As Double, mCompressionLastPoint As Long, mCompressionLastSide As Long
+Private mCompressionCorners As Long
+Private mCompressionFiniteRevision As Long, mCompressionFiniteProbes As Long, mCompressionFinitePoints As Long
+Private Const COMPRESSION_STEP_LIMIT_FACTOR As Double = 1# ' Штатный верхний шаг равен масштабу материальной локализации; укрупнение проверяется отдельным опытом.
+Private mCompressionLargeSteps As Long, mCompressionMaximumStep As Double
+Private mCompressionControlDetails As String
 
 ' Начинает деформационный участок после двух принятых силовых точек.
 ' Выбор меры производится по их фактической разности. История первых
@@ -207,6 +214,12 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
     mFollowingLocalPeak = False: mRecoveredPeaks = 0
     mGuideRecoveryProbes = 0: mGuideRecoverySolutions = 0
     mForceGuideRevision = -1: mForceGuideProbes = 0: mForceGuideReturns = 0
+    mCompressionControlProbes = 0: mCompressionControlPoints = 0: mCompressionSmallAdvances = 0
+    mCompressionLastUse = 0#: mCompressionLastPoint = 0: mCompressionLastSide = 0
+    mCompressionCorners = 0
+    mCompressionFiniteRevision = -1: mCompressionFiniteProbes = 0: mCompressionFinitePoints = 0
+    mCompressionLargeSteps = 0: mCompressionMaximumStep = 0#
+    mCompressionControlDetails = vbNullString
     mReusedRightPoints = 0
     mShoulderFieldPredictions = 0: mShoulderPredictionFallbacks = 0
     mShoulderProbes = 0: mPeakShouldersUnresolved = False: mPeakVerificationDetails = vbNullString
@@ -541,6 +554,7 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
             TestRecordArcProbe 3, history, left, current, trial, nominal, increment, minimum, targetCoordinate, testInitialLambda, testInitialSeed, rawSolved:=testRawProbe, retained:=1, smooth:=Abs(CLng(smoothTrial))
             If TryCompleteNearMaterial(history, left, current, previousMaterialUse) Then Exit Sub
             If TryCompleteFirstPeak(history, current) Then Exit Sub
+            If TryContinueASDCompression(history, left, current) Then Exit Sub
             If mFollowingLocalPeak Then CheckRecovery current.Lambda
             If mUnverifiedDecline And current.Lambda > mUnverifiedReference + LoadResolution(mUnverifiedReference) Then
                 mUnverifiedDecline = False: mRecoveredDips = mRecoveredDips + 1
@@ -1422,6 +1436,11 @@ Private Sub AcceptPoint(ByVal history As Collection, ByRef point As TBranchPoint
         End If
     End If
     mSolver.AcceptStep
+    AppendAcceptedPoint history, point, field
+End Sub
+
+' Фиксирует уже принятое решателем поле и его нагрузку; промежуточная точка проверенного поворота использует тот же журнал.
+Private Sub AppendAcceptedPoint(ByVal history As Collection, ByRef point As TBranchPoint, ByRef field() As Double)
     history.Add field
     If Not mTrace Is Nothing Then mTrace.Add 1#, point.Lambda
     point.historyIndex = history.count
@@ -2321,6 +2340,12 @@ Private Function details() As String
         "; принято: " & CStr(mSpatialRadiusPoints)
     If mForceGuideProbes > 0 Then details = details & "; конечных силовых и деформационных проб: " & CStr(mForceGuideProbes) & _
         "; возвращено деформационных кандидатов: " & CStr(mForceGuideReturns)
+    If mCompressionControlProbes > 0 Then details = details & "; проб текущей меры сжатия ASD: " & CStr(mCompressionControlProbes) & _
+        "; принято по ней: " & CStr(mCompressionControlPoints) & "; поворотов проверено полушагами: " & CStr(mCompressionCorners) & "; " & mCompressionControlDetails
+    If mCompressionFiniteProbes > 0 Then details = details & "; конечных материальных резервов: " & CStr(mCompressionFiniteProbes) & _
+        "; принято после них: " & CStr(mCompressionFinitePoints)
+    If mCompressionLargeSteps > 0 Then details = details & "; укрупнённых материальных ступеней с полушагами: " & CStr(mCompressionLargeSteps) & _
+        "; наибольшая полная ступень: " & CStr(mCompressionMaximumStep)
     If mPostPeakArcTried Then details = details & "; пространственный резерв запрошен: " & CStr(mPostPeakArcTried) & _
         "; индекс начала резерва: " & CStr(mPostPeakArcStartIndex) & "; причина включения: " & mPostPeakArcReason
     If Len(mPeakVerificationDetails) > 0 Then details = details & " | Проверка максимума: " & mPeakVerificationDetails & "; последняя проба плеча: " & mProbeDetails
@@ -2392,6 +2417,207 @@ Private Function TryForceGuidedSpatialStep(ByVal history As Collection, ByRef le
 Failed:
     mProbeDetails = "Конечный силовой прогноз не вернул допустимую деформационную пробу. " & mSolver.ResultMeta.diagnosticDetails
     mSolver.DiscardStep
+End Function
+
+' Переходит от остановившейся пространственной меры к фактически определяющему сжатию ASD.
+' Материальный застой выявляется относительно совместных точностей деформации и равновесия; новую параметризацию сначала проверяет пара полушагов.
+Private Function TryContinueASDCompression(ByVal history As Collection, ByRef left As TBranchPoint, ByRef current As TBranchPoint) As Boolean
+    If mSearchAccuracy.StopAfterFirstPeak Or Not mPostPeakArcTried Or mForceGuideReturns = 0 Then Exit Function
+    If mSolver.WallTimeExpired Or mReinforcement Is Nothing Then Exit Function
+    Dim point As Long, side As Long, measure As Double, limit As Double, usage As Double, resolution As Double
+    If Not mSolver.TrySelectASDCompressionControl(point, side, measure, limit) Then Exit Function
+    resolution = mSearchAccuracy.MaterialStrainRelativeTolerance
+    If resolution <= 0# Or measure <= 0# Then Exit Function
+    usage = measure / limit
+    If mCompressionLastPoint <> point Or mCompressionLastSide <> side Or usage < mCompressionLastUse Then
+        mCompressionSmallAdvances = 0
+    ElseIf usage - mCompressionLastUse <= resolution * mRelTol Then
+        mCompressionSmallAdvances = 1
+    Else
+        mCompressionSmallAdvances = 0
+    End If
+    mCompressionLastUse = usage: mCompressionLastPoint = point: mCompressionLastSide = side
+    If mCompressionSmallAdvances = 0 Then Exit Function
+    mCompressionControlDetails = "автоматически выбраны точка " & CStr(point) & ", станция " & CStr(side) & _
+        "; начало при использовании " & CStr(usage) & "; индекс принятой истории " & CStr(current.historyIndex)
+    Dim initialStep As Double
+    initialStep = resolution * limit ' Начальная проверка использует конечный численный масштаб, различимый на фоне силовой невязки.
+    Dim originalControlName As String: originalControlName = mControlName
+    TryContinueASDCompression = FollowASDCompression(history, left, current, point, side, measure, resolution * limit, initialStep)
+    If Not TryContinueASDCompression Then mControlName = originalControlName ' Непринятая смена координаты не завершает пригодное геометрическое продолжение.
+End Function
+
+' Продолжает ту же историю положительными материальными шагами; общие пределы и точность нагрузки сохраняются.
+' Первая ступень проверяется полушагами. Далее поправка к собственному прогнозу не должна превышать его длину; иначе снова требуется уточнение пары.
+' Неудачная проба не принимается. Исчерпание конечного шага или времени оставляет предел неподтверждённым.
+Private Function FollowASDCompression(ByVal history As Collection, ByRef left As TBranchPoint, ByRef current As TBranchPoint, _
+        ByVal point As Long, ByVal side As Long, ByVal measure As Double, ByVal nominal As Double, ByVal initialStep As Double) As Boolean
+    Dim anchor() As Double, previous() As Double, prediction() As Double, candidate() As Double, actual() As Double
+    Dim seed As Variant, previousMeasure As Double, previousFactor As Double, step As Double
+    Dim target As Double, factor As Double, ratio As Double, degree As Long, solved As Boolean
+    Dim material As Double, steel As Double, critical As Long, kind As Long, previousUse As Double
+    Dim predictedDistance As Double, trial As TBranchPoint, completed As Boolean, firstHistoryCount As Long, iterations As Long
+    Dim finiteProbe As Boolean, crossedMaterial As Boolean
+    Dim smoothAccepted As Long
+    firstHistoryCount = history.count
+    anchor = history(current.historyIndex): previous = anchor
+    previousMeasure = measure: previousFactor = current.Lambda: step = initialStep
+    mCompressionControlDetails = mCompressionControlDetails & "; начальный шаг " & CStr(initialStep) & "; верхний шаг " & CStr(COMPRESSION_STEP_LIMIT_FACTOR * nominal)
+    previousUse = mReinforcement.AcceptedMaterialUtilization
+    mControlName = "текущая эквивалентная деформация сжатия ASD"
+    Do While mProbeCount < mProbeBudget
+        If mSolver.WallTimeExpired Then
+            StopSearch "Время материального продолжения ASD истекло до подтверждения предела.", "Время"
+            FollowASDCompression = True: Exit Function
+        End If
+        If step < nominal / 16# Then
+            If history.count = firstHistoryCount Then
+                mSolver.DiscardStep: mProbeDetails = "Материальная координата не приняла нового состояния; сохранено геометрическое продолжение. " & mProbeDetails
+                Exit Function
+            End If
+            StopSearch "Материальное продолжение ASD исчерпало конечный шаг до подтверждения предела."
+            FollowASDCompression = True: Exit Function
+        End If
+        target = measure + step: factor = current.Lambda: prediction = anchor
+        crossedMaterial = False
+        If measure > previousMeasure Then
+            ratio = step / (measure - previousMeasure)
+            For degree = 1 To UBound(anchor): prediction(degree) = anchor(degree) + ratio * (anchor(degree) - previous(degree)): Next degree
+            factor = current.Lambda + ratio * (current.Lambda - previousFactor)
+        End If
+        seed = prediction: mProbeCount = mProbeCount + 1: mCompressionControlProbes = mCompressionControlProbes + 1
+        If step >= nominal Then mCompressionFiniteRevision = mSolver.acceptedRevision ' Не повторять тот же полный шаг после его отказа и последующего дробления от неизменной истории.
+        NotifyProgress
+        iterations = mMaxIterations
+        If history.count = firstHistoryCount Then iterations = GeomMin(10, mMaxIterations) ' Проверка альтернативной координаты ограничена до первого принятого состояния; допуски не меняются.
+        solved = mSolver.TryASDCompressionDriveStep(mOffset, mDirection, point, side, target, factor, trial.Lambda, _
+            mAbsTol, mRelTol, iterations, initialField:=seed)
+        If solved Then
+            mSolver.ReadSpatialMaterialUtilization material, steel, critical, kind
+            mSolver.copyTrial candidate, actual
+            predictedDistance = mSolver.SpatialFieldDistance(anchor, prediction)
+            solved = (history.count > firstHistoryCount And predictedDistance > 0# And step <= nominal)
+            If solved Then solved = (mSolver.SpatialFieldDistance(prediction, candidate) <= predictedDistance)
+            If Not solved Then mProbeDetails = "Материальный шаг ASD требует уточнения по двум полушагам: велика поправка к прогнозу либо не проверена смена координаты."
+            If Not solved And material <= 1# And trial.Lambda <= mMaximumLambda Then
+                solved = TryCompressionCorner(history, current, anchor, measure, previousUse, point, side, target, _
+                    candidate, trial.Lambda, material, steel, critical, kind, completed, crossedMaterial, iterations)
+                If completed Then
+                    If finiteProbe Then mCompressionFinitePoints = mCompressionFinitePoints + 1
+                    FollowASDCompression = True: Exit Function
+                End If
+            End If
+            If material > 1# Then solved = False: crossedMaterial = True
+        Else
+            mProbeDetails = mSolver.ResultMeta.diagnosticDetails
+        End If
+        If Not solved Then
+            mSolver.DiscardStep
+            smoothAccepted = 0
+            If history.count = firstHistoryCount Then
+                mProbeDetails = "Начальная полная материальная ступень не принята; сохранено геометрическое продолжение. " & mProbeDetails
+                Exit Function
+            End If
+            If history.count > firstHistoryCount And Not crossedMaterial And step < nominal And _
+                    mCompressionFiniteRevision <> mSolver.acceptedRevision And Not mSolver.WallTimeExpired Then
+                mCompressionFiniteRevision = mSolver.acceptedRevision: mCompressionFiniteProbes = mCompressionFiniteProbes + 1
+                step = nominal: finiteProbe = True ' Один конечный шаг от неизменной истории предшествует дальнейшему дроблению малого шага.
+            Else
+                step = step * 0.5: finiteProbe = False
+            End If
+        ElseIf trial.Lambda > mMaximumLambda Then
+            mSolver.DiscardStep: StopAtSearchBound: FollowASDCompression = True: Exit Function
+        Else
+            trial.uncertainty = LoadResolution(trial.Lambda)
+            If mSearchAccuracy.IsMaterialStrainLocalized(material) Then
+                If Not mSolver.TrialLambdaUncertainty(mAbsTol, 0#, trial.uncertainty) Then
+                    mSolver.DiscardStep: StopSearch "Не подтверждена точность нагрузки у материального ограничения ASD."
+                    FollowASDCompression = True: Exit Function
+                End If ' Фактический остаток не уменьшается; нижняя граница оценки равна исходному абсолютному допуску.
+            End If
+            trial.coordinate = CoordinateOf(candidate) ' Общие проверки прежнего максимума сохраняют геометрическую координату; материальная цель хранится отдельно.
+            previous = anchor: previousMeasure = measure: previousFactor = current.Lambda
+            AcceptPoint history, trial
+            mCompressionControlPoints = mCompressionControlPoints + 1
+            mCompressionMaximumStep = GeomMax(mCompressionMaximumStep, step)
+            If step > nominal Then mCompressionLargeSteps = mCompressionLargeSteps + 1
+            If finiteProbe Then mCompressionFinitePoints = mCompressionFinitePoints + 1
+            finiteProbe = False
+            anchor = candidate
+            left = current: current = trial
+            If Not mSolver.TryReadAcceptedASDCompression(point, side, measure) Then
+                StopSearch "Не прочитана принятая мера сжатия после материального шага ASD."
+                FollowASDCompression = True: Exit Function
+            End If
+            If TryCompleteNearMaterial(history, left, current, previousUse, material, critical, kind) Then FollowASDCompression = True: Exit Function
+            previousUse = material
+            If mSolver.IterationCount <= GeomMax(1, mMaxIterations \ 2) Then smoothAccepted = smoothAccepted + 1 Else smoothAccepted = 0
+            If smoothAccepted >= 2 Then
+                step = GeomMin(COMPRESSION_STEP_LIMIT_FACTOR * nominal, step * 1.5)
+            Else
+                step = GeomMin(nominal, step * 1.25)
+            End If
+        End If
+    Loop
+    StopSearch "Исчерпан общий бюджет проб до подтверждения материального предела ASD."
+    FollowASDCompression = True
+End Function
+
+' Проверяет поворот двумя равновесными полушагами от той же истории, не ослабляя уравнения или пределы.
+' Требуется сокращение первого перемещения до 75 % и согласование конечного поля до 25 % исходного шага; нагрузка проверяется исходной политикой точности.
+Private Function TryCompressionCorner(ByVal history As Collection, ByRef current As TBranchPoint, ByRef anchor() As Double, _
+        ByRef measure As Double, ByRef previousUse As Double, ByVal point As Long, ByVal side As Long, ByVal target As Double, _
+        ByRef candidate() As Double, ByRef factor As Double, ByRef material As Double, ByRef steel As Double, _
+        ByRef critical As Long, ByRef kind As Long, ByRef completed As Boolean, ByRef crossedMaterial As Boolean, _
+        Optional ByVal iterationBudget As Long = 0) As Boolean
+    If mProbeCount + 2 > mProbeBudget Or mSolver.WallTimeExpired Then Exit Function
+    If iterationBudget <= 0 Then iterationBudget = mMaxIterations
+    Dim coarse() As Double, coarseFactor As Double, distance As Double, halfTarget As Double, seed As Variant, prediction() As Double
+    Dim middle() As Double, middleActual() As Double, endpoint() As Double, endpointActual() As Double
+    Dim midMaterial As Double, midSteel As Double, midCritical As Long, midKind As Long, midMeasure As Double
+    Dim midpoint As TBranchPoint, oldPoint As TBranchPoint, degree As Long, restored As Boolean
+    coarse = candidate: coarseFactor = factor: distance = mSolver.SpatialFieldDistance(anchor, coarse)
+    If distance <= 0# Or target <= measure Then Exit Function
+    halfTarget = measure + 0.5 * (target - measure): prediction = anchor
+    For degree = 1 To UBound(anchor): prediction(degree) = 0.5 * (anchor(degree) + coarse(degree)): Next degree
+    seed = prediction: mSolver.DiscardStep
+    mProbeCount = mProbeCount + 1: mCompressionControlProbes = mCompressionControlProbes + 1
+    If Not mSolver.TryASDCompressionDriveStep(mOffset, mDirection, point, side, halfTarget, 0.5 * (current.Lambda + factor), _
+            midpoint.Lambda, mAbsTol, mRelTol, iterationBudget, initialField:=seed) Then GoTo Rejected
+    mSolver.ReadSpatialMaterialUtilization midMaterial, midSteel, midCritical, midKind
+    If midMaterial > 1# Then crossedMaterial = True: GoTo Rejected
+    mSolver.copyTrial middle, middleActual
+    If mSolver.SpatialFieldDistance(anchor, middle) > 0.75 * distance Then GoTo Rejected
+    midpoint.coordinate = CoordinateOf(middle): midpoint.uncertainty = LoadResolution(midpoint.Lambda)
+    If mSearchAccuracy.IsMaterialStrainLocalized(midMaterial) Then
+        If Not mSolver.TrialLambdaUncertainty(mAbsTol, 0#, midpoint.uncertainty) Then GoTo Rejected
+    End If
+    mSolver.AcceptStep
+    If Not mSolver.TryReadAcceptedASDCompression(point, side, midMeasure) Then GoTo Rejected
+    If midMeasure <= measure Then GoTo Rejected
+    seed = coarse: mProbeCount = mProbeCount + 1: mCompressionControlProbes = mCompressionControlProbes + 1
+    If Not mSolver.TryASDCompressionDriveStep(mOffset, mDirection, point, side, target, coarseFactor, factor, _
+            mAbsTol, mRelTol, iterationBudget, initialField:=seed) Then GoTo Rejected
+    mSolver.ReadSpatialMaterialUtilization material, steel, critical, kind
+    If material > 1# Then crossedMaterial = True: GoTo Rejected
+    If factor > mMaximumLambda Then GoTo Rejected
+    mSolver.copyTrial endpoint, endpointActual
+    If mSolver.SpatialFieldDistance(coarse, endpoint) > 0.25 * distance Then GoTo Rejected
+    If Abs(factor - coarseFactor) > mSearchAccuracy.MaterialTolerance(factor, coarseFactor, verifiedDesignLoad:=(mDesignHistoryIndex > 0)) Then GoTo Rejected
+    oldPoint = current: mCurrentResultants = middleActual
+    AppendAcceptedPoint history, midpoint, middle
+    mCompressionControlPoints = mCompressionControlPoints + 1: mCompressionCorners = mCompressionCorners + 1
+    current = midpoint: anchor = middle: measure = midMeasure: candidate = endpoint
+    If TryCompleteNearMaterial(history, oldPoint, current, previousUse, midMaterial, midCritical, midKind) Then
+        mSolver.DiscardStep: completed = True
+    End If
+    previousUse = midMaterial: TryCompressionCorner = True
+    Exit Function
+Rejected:
+    mProbeDetails = "Поворот материальной ветви ASD не подтверждён двумя равновесными полушагами. " & mSolver.ResultMeta.diagnosticDetails
+    mSolver.DiscardStep
+    restored = mSolver.ReplayAcceptedFields(history, history.count)
+    If Not restored Then Err.Raise 5, "CCoupledDeformationContinuation", "Не восстановлена принятая история после проверки поворота ASD."
 End Function
 
 ' Проходит локальную материальную границу двумя отдельными принятыми состояниями.
@@ -2626,12 +2852,15 @@ End Function
 ' Недопустимая точка не требуется; фактическое отношение и секущая оценка оставшегося приращения нагрузки сохраняются.
 ' Предшествующий максимум проходит общую проверку; близость материала не подтверждает непроверенный пик.
 Private Function TryCompleteNearMaterial(ByVal history As Collection, ByRef previous As TBranchPoint, _
-        ByRef current As TBranchPoint, ByVal previousUtilization As Double) As Boolean
+        ByRef current As TBranchPoint, ByVal previousUtilization As Double, Optional ByVal spatialUtilization As Double = -1#, _
+        Optional ByVal spatialPoint As Long = 0, Optional ByVal spatialKind As Long = 0) As Boolean
     If mReinforcement Is Nothing Or mSearchAccuracy Is Nothing Then Exit Function
     Dim utilization As Double: utilization = mReinforcement.AcceptedMaterialUtilization
+    If spatialUtilization >= 0# Then utilization = spatialUtilization
     If Not mSearchAccuracy.IsMaterialStrainLocalized(utilization) Then Exit Function
     Dim criticalPoint As Long, criticalKind As ECoupledPhysicalLimitKind
     criticalPoint = mReinforcement.AcceptedMaterialPoint: criticalKind = mReinforcement.AcceptedMaterialKind
+    If spatialUtilization >= 0# Then criticalPoint = spatialPoint: criticalKind = spatialKind
     If criticalPoint = 0 Then Exit Function
     Dim estimate As Double, tolerance As Double
     If Not TryEstimateMaterialProximity(previous, current, previousUtilization, utilization, estimate) Then Exit Function

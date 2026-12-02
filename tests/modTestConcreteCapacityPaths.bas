@@ -67,6 +67,7 @@ Public Function TestRunConcreteCapacityPath(ByVal folder As String) As String
     Dim observer As New CConcreteCapacityHistoryTest
     Set capacity = analysis.SolveCapacity(loads, ChrW$(&H3BB) & "*" & paths(pathCode), spec, 1#, 100#, 0.1, 30, progress:=observer, relativeLambdaTolerance:=0.02)
     seconds = Timer - started: If seconds < 0# Then seconds = seconds + 86400#
+    observer.TestWriteProgress folder
     Dim state As CSectionStateResult, target() As Double, actual() As Double, area As Double, length As Double
     ReDim target(1 To 6): ReDim actual(1 To 6)
     Set state = capacity.StateResult
@@ -317,6 +318,14 @@ Private Function TestRunASDCompressionDrive(ByVal folder As String, ByVal solver
     channel = FreeFile: Open folder & "\ASDStrainControl.bin" For Binary Access Read As #channel
     If LOF(channel) <> 16 Then Err.Raise 5, , "Неверная запись текущей меры сжатия ASD."
     Get #channel, , point: Get #channel, , side: Get #channel, , target: Close #channel: channel = 0
+    If Len(Dir$(folder & "\ASDStrainAutomatic.flag")) > 0 Then
+        Dim selectedValue As Double, selectedLimit As Double
+        If Not solver.TrySelectASDCompressionControl(point, side, selectedValue, selectedLimit) Then Err.Raise 5, , "Не выбрана бетонная мера сжатия ASD."
+        target = selectedValue + 0.01 * selectedLimit ' Материальный шаг соответствует проверяемой локализации 1 %, физический предел не меняется.
+        channel = FreeFile: Open folder & "\ASDStrainSelectedControl.bin" For Binary Access Write As #channel
+        Put #channel, , point: Put #channel, , side: Put #channel, , selectedValue: Put #channel, , selectedLimit: Put #channel, , target
+        Close #channel: channel = 0
+    End If
     TestReadASDCompressionGradients folder, solver, operators, point
     If Len(Dir$(folder & "\ASDStrainSeries.flag")) > 0 Then
         TestRunASDCompressionDrive = TestRunASDCompressionSeries(folder, solver, trajectory, point, side, target, currentLambda)
@@ -384,6 +393,14 @@ Private Function TestRunASDCompressionSeries(ByVal folder As String, ByVal solve
     If Not solver.TryReadAcceptedASDCompression(point, side, measure) Then Err.Raise 5, , "Не прочитана принятая мера сжатия ASD."
     nominal = firstTarget - measure: step = nominal: previousMeasure = measure: previousLambda = currentLambda
     If nominal <= 0# Then Err.Raise 5, , "Цель материального продолжения должна превышать принятую координату."
+    Dim initialFraction As Double, initialChannel As Integer
+    If Len(Dir$(folder & "\ASDStrainInitialStep.bin")) > 0 Then
+        initialChannel = FreeFile: Open folder & "\ASDStrainInitialStep.bin" For Binary Access Read As #initialChannel
+        If LOF(initialChannel) <> 8 Then Err.Raise 5, , "Неверная запись начального материального шага."
+        Get #initialChannel, , initialFraction: Close #initialChannel
+        If initialFraction < 0.0625 Or initialFraction > 1# Then Err.Raise 5, , "Доля начального материального шага должна быть от 1/16 до 1."
+        step = nominal * initialFraction
+    End If
     Dim attempt As Long, degree As Long, factor As Double, initialLambda As Double, ratio As Double, solved As Boolean
     Dim material As Double, steel As Double, critical As Long, kind As Long, maximumLambda As Double, reached As Boolean
     Dim reason As String, packet As String, channel As Integer, item As Variant, value As Double

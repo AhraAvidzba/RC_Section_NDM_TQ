@@ -200,8 +200,14 @@ Friend Function TryReadASDStrains(ByVal point As Long, ByRef strain() As Double,
     TryReadASDStrains = True
 End Function
 
-' Читает текущую меру сжатия ASD для численного управления от принятой истории без изменения буферов.
-' Эта мера предшествует необратимому максимуму и сама по себе не является критерием разрушения.
+' Показывает доступность текущей меры сжатия в подготовленном ASD-законе.
+Friend Property Get SupportsASDCompressionDrive() As Boolean
+    If mASDFlow Is Nothing Then Exit Property
+    SupportsASDCompressionDrive = mASDFlow.SupportsCompressionDrive
+End Property
+
+' Читает текущую меру сжатия до необратимого максимума, без изменения истории и буферов.
+' Эта численная координата сама по себе не является критерием разрушения.
 Friend Function TryReadASDCompressionDrive(ByVal point As Long, ByRef strain() As Double, ByRef value As Double, _
         ByRef gradient() As Double, Optional ByVal needGradient As Boolean = True) As Boolean
     If mASDFlow Is Nothing Then Exit Function

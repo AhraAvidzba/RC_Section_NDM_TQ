@@ -16,13 +16,47 @@ ROOT = Path(__file__).resolve().parents[2]
 BASE = Path('D:/CodexScratch/RC_Section_NDM_TQ')
 
 
-def TestVerifyWarm(work, prefix=58, case_name='Warm58'):
+def TestCaseFolder(work):
+    """Находит единственный явно сохранённый вход префикса, не предполагая номер состояния."""
+    paths = list(work.glob('Warm*/Expected.json'))
+    assert len(paths) == 1, paths
+    return paths[0].parent
+
+
+def TestControl(folder):
+    """Читает фактически выбранную VBA точку; при ручном тесте читает явный вход."""
+    selected = folder/'ASDStrainSelectedControl.bin'
+    if selected.is_file():
+        point, side, value, limit, target = struct.unpack('<ii3d', selected.read_bytes())
+        return point, side, target
+    return struct.unpack('<iid', (folder/'ASDStrainControl.bin').read_bytes())
+
+
+def TestSelection(model, folder):
+    """Проверяет автоматический выбор по всему независимому массиву принятого сжатия, включая нулевые силовые веса."""
+    selected = folder/'ASDStrainSelectedControl.bin'
+    if not selected.is_file():
+        return True
+    point, side, value, limit, target = struct.unpack('<ii3d', selected.read_bytes())
+    compression = model.state[2][1, :, :model.nc]
+    return bool(abs(value-float(compression.max())) < 1.e-10 and
+                abs(value-float(compression[side+1, point-1])) < 1.e-10 and
+                limit == .001 and abs(target-value-.01*limit) < 1.e-15)
+
+
+def TestVerifyWarm(work):
     """Проверяет величины новых читателей и поле VBA независимым NumPy и настоящим ASDConcrete3D от той же истории."""
     TestVerifyWarmFixture(work)
     fixture_folder = work/'Fixture'
     code = work/'ResearchControlSource.py'
     reference = run_path(str(code))
     model = reference['TestFrozenASDReference'](fixture_folder)
+    folder = TestCaseFolder(work)
+    prefix = json.loads((folder/'Expected.json').read_bytes())['fixed_prefix_count']
+    if (work/'FrozenFields.npy').is_file():
+        model.fields = np.load(work/'FrozenFields.npy')
+        model.trace = np.load(work/'FrozenTrace.npy')
+        prefix = len(model.fields)
     extra_path = work/'AdditionalHistory.npy'
     if extra_path.is_file():
         extra = np.load(extra_path)
@@ -30,19 +64,22 @@ def TestVerifyWarm(work, prefix=58, case_name='Warm58'):
         model.trace = np.vstack((model.trace, np.column_stack((np.ones(len(extra)), extra[:, 60]))))
         prefix += len(extra)
     model.TestReset(prefix)
-    folder = work/case_name
     gradients = np.fromfile(folder/'ASDStrainGradients.bin', '<f8').reshape(-1, 16)
     raw = model.TestRawCompression(model.anchor)
     maximum = max(abs(row[2]-raw[int(row[1])+1, int(row[0])-1]) for row in gradients)
     result = dict(maximum_coordinate_error=float(maximum), values_passed=bool(maximum <= 1.e-10))
+    result['automatic_selection_passed'] = TestSelection(model, folder)
+    result['values_passed'] = result['values_passed'] and result['automatic_selection_passed']
     data = np.fromfile(folder/'ASDStrainResult.bin', '<f8')
     if data[0] == 1.:
         field, factor = data[14:], data[1]
-        native = reference['TestVerifyNative'](model, prefix, field, factor, 2, 69, folder)
+        point, side, target = TestControl(folder)
+        native = reference['TestVerifyNative'](model, prefix, field, factor, side+1, point-1, folder)
+        result['control_error_MPa'] = float(30000.*(model.TestRawCompression(field)[side+1, point-1]-target))
         result['native'] = native
         result['material_use_error'] = abs(native['concrete_use']-data[3])
         result['force_packet_error_MPa'] = float(max(abs((np.array(native['forces'])-data[8:14])/model.force_scales)))
-        result['passed'] = bool(result['values_passed'] and native['passed'] and result['material_use_error'] < 1.e-10 and result['force_packet_error_MPa'] < 1.e-8)
+        result['passed'] = bool(result['values_passed'] and native['passed'] and abs(result['control_error_MPa']) <= .0001 and result['material_use_error'] < 1.e-10 and result['force_packet_error_MPa'] < 1.e-8)
     else:
         result['passed'] = False
     (folder/'IndependentVerification.json').write_text(json.dumps(result, indent=2)+'\n', encoding='utf-8')
@@ -54,9 +91,16 @@ def TestVerifySeries(work):
     TestVerifyWarmFixture(work)
     reference = run_path(str(work/'ResearchControlSource.py'))
     model = reference['TestFrozenASDReference'](work/'Fixture')
-    model.TestReset(58)
-    folder = work/'Warm58'
-    ctx = reference['TestCreateNativeContext'](model, 58, folder)
+    folder = TestCaseFolder(work)
+    prefix = json.loads((folder/'Expected.json').read_bytes())['fixed_prefix_count']
+    if (work/'FrozenFields.npy').is_file():
+        model.fields = np.load(work/'FrozenFields.npy')
+        model.trace = np.load(work/'FrozenTrace.npy')
+        prefix = len(model.fields)
+    model.TestReset(prefix)
+    assert TestSelection(model, folder), 'Автоматический выбор не совпал с независимым максимумом сжатия.'
+    ctx = reference['TestCreateNativeContext'](model, prefix, folder)
+    point, side, first_target = TestControl(folder)
     targets = np.fromfile(folder/'ASDStrainTargets.bin', '<f8')
     paths = sorted(folder.glob('ASDStrainStep_*.bin'))
     assert len(targets) == len(paths)
@@ -69,7 +113,7 @@ def TestVerifySeries(work):
             field, factor = data[14:], data[1]
             _, errors, forces, _ = ctx.EvaluateTest(field, factor, model.offset, model.direction, np.zeros(60), 0., 0.)
             _, _, tolerance, cuse, suse, _ = model.TestEvaluate(field, factor)
-            control = 30000.*(model.TestRawCompression(field)[2, 69]-target)
+            control = 30000.*(model.TestRawCompression(field)[side+1, point-1]-target)
             row.update(lambda_value=float(factor), native_errors_MPa=errors.tolist(), tolerance_MPa=float(tolerance),
                        control_error_MPa=float(control), concrete_use=cuse, steel_use=suse,
                        material_packet_error=float(abs(max(cuse, suse)-data[3])),
@@ -87,9 +131,9 @@ def TestVerifySeries(work):
     try:
         with (folder/'NativeSeriesReadback.log').open('wb') as log:
             os.dup2(log.fileno(), 2)
-            for side in range(3):
-                for point in range(model.nc):
-                    coordinates[side, point] = ctx.ops.NDTest('GetResponse', int(side*len(model.coords)+point+1), 'equivalentTotalStrain')
+            for station_index in range(3):
+                for point_index in range(model.nc):
+                    coordinates[station_index, point_index] = ctx.ops.NDTest('GetResponse', int(station_index*len(model.coords)+point_index+1), 'equivalentTotalStrain')
     finally:
         os.dup2(saved, 2)
         os.close(saved)
@@ -98,7 +142,8 @@ def TestVerifySeries(work):
     use = float(coordinates[:, :, 1].max())/.001
     result = dict(records=records, accepted_count=len(accepted), terminal_native_use=use,
                   terminal_coordinate_error=coordinate_error,
-                  passed=bool(coordinate_error < 1.e-10 and .99 <= use <= 1.), cold_vba_limit_certified=False)
+                  passed=bool(coordinate_error < 1.e-10 and .99 <= use <= 1.),
+                  initial_prefix=prefix, point=point, station=side, cold_vba_limit_certified=False)
     np.save(folder/'VBAAccepted.npy', np.array(accepted))
     np.save(folder/'NativeTerminalCoordinates.npy', coordinates)
     (folder/'IndependentSeriesVerification.json').write_text(json.dumps(result, indent=2)+'\n', encoding='utf-8')
@@ -123,6 +168,9 @@ def TestMain():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--series', action='store_true')
     parser.add_argument('--refine-from', type=Path)
+    parser.add_argument('--prefix', type=int, default=58)
+    parser.add_argument('--automatic-control', action='store_true')
+    parser.add_argument('--initial-step-fraction', type=float, default=1.)
     args = parser.parse_args()
     work = BASE/'NativeSpatialArc'/(datetime.now().strftime('%Y%m%d-%H%M%S-')+'VBARawCompression-'+uuid4().hex[:8])
     work.mkdir()
@@ -141,17 +189,36 @@ def TestMain():
     book = api['prepare'](work, BASE/'CriteriaWorkbook_20261201/RC_Section_NDM_Criteria.xlsm',
         deformation_controller=ROOT/'src/Solver/CCoupledDeformationContinuation.cls',
         newton_solver=ROOT/'src/Solver/CCoupledNewtonSolver.cls', test_modules_dir=patches)
-    folder = work/'Warm58'
+    assert 2 <= args.prefix <= 58
+    folder = work/f'Warm{args.prefix}'
     folder.mkdir()
     with ZipFile(ROOT/'tests/fixtures/CoupledASDRawCompressionMx_20261202.zip') as fixture:
         for name in fixture.namelist():
             if name.startswith('Warm58/'):
                 (folder/Path(name).name).write_bytes(fixture.read(name))
+    if args.prefix != 58:
+        with ZipFile(ROOT/'tests/fixtures/CoupledASDRawCompressionMx_20261202.zip') as archive:
+            raw = archive.read('Full/Fixture/History.bin')
+            fields = np.frombuffer(raw, '<f8', offset=4).reshape(-1, 60)[:args.prefix]
+            trace = np.frombuffer(archive.read('Full/Fixture/LoadTrace.bin'), '<f8', offset=4).reshape(-1, 2)[:args.prefix]
+        (folder/'SpatialArc.bin').write_bytes(struct.pack('<iiidddd', 60, args.prefix, 0, 1.e-6, trace[-2, 1], trace[-1, 1], trace[-1, 1])+fields.astype('<f8').tobytes())
+        expected = json.loads((folder/'Expected.json').read_bytes())
+        expected['fixed_prefix_count'] = args.prefix
+        expected['lambda_value'] = None
+        (folder/'Expected.json').write_text(json.dumps(expected, indent=2)+'\n', encoding='utf-8')
+    if args.automatic_control:
+        (folder/'ASDStrainAutomatic.flag').touch()
     if args.series:
         (folder/'ASDStrainSeries.flag').touch()
+        assert 1./16. <= args.initial_step_fraction <= 1.
+        if args.initial_step_fraction != 1.:
+            (folder/'ASDStrainInitialStep.bin').write_bytes(struct.pack('<d', args.initial_step_fraction))
+    else:
+        assert args.initial_step_fraction == 1.
     if args.refine_from:
         assert not args.series
-        source = args.refine_from/'Warm58'
+        assert args.prefix == 58 and not args.automatic_control
+        source = TestCaseFolder(args.refine_from)
         own = np.load(source/'VBAAccepted.npy')
         packet_paths = sorted(source.glob('ASDStrainStep_*.bin'))
         targets = np.fromfile(source/'ASDStrainTargets.bin', '<f8')
@@ -175,7 +242,7 @@ def TestMain():
         expected.update(lambda_value=float(own[-1, 60]), source_vba_run=str(args.refine_from), own_seed=True, frozen_history_count=len(before), compression_target=last_target)
         (folder/'Expected.json').write_text(json.dumps(expected, indent=2)+'\n', encoding='utf-8')
     api['run_ps'](work/'tools/build_workbook/Run-Audit03Watchdog.ps1', ['-SourceWorkbook', book,
-        '-ReportPath', 'Warm58/Probe.txt', '-Macro', 'modTestConcreteCapacityPaths.TestRunConcreteCapacityPath',
+        '-ReportPath', f'{folder.name}/Probe.txt', '-Macro', 'modTestConcreteCapacityPaths.TestRunConcreteCapacityPath',
         '-MacroArgument1', folder, '-TimeoutSeconds', '290' if args.series else '170'], work, folder/'Runner.log')
     assert json.loads((folder/'Probe.txt.ProcessClosure.json').read_bytes())['Passed']
     gradients = np.fromfile(folder/'ASDStrainGradients.bin', '<f8').reshape(-1, 16)
@@ -186,7 +253,9 @@ def TestMain():
                      maximum_gradient_error=float(max(gradients[:, -1])), cold_vba_limit_certified=False)
         proof['independent_verification'] = TestVerifySeries(work)
         (work/'Proof.json').write_text(json.dumps(proof, indent=2)+'\n', encoding='utf-8')
-        print(proof, flush=True)
+        summary = dict(proof)
+        summary['independent_verification'] = {key: value for key, value in proof['independent_verification'].items() if key != 'records'}
+        print(summary, flush=True)
         if not proof['material_neighborhood_reached'] or not proof['independent_verification']['passed']:
             raise SystemExit(1)
         return
@@ -197,7 +266,7 @@ def TestMain():
     if proof['solved']:
         assert len(data) == 74
         expected = json.loads((folder/'Expected.json').read_bytes())
-        proof['relative_lambda_difference'] = abs(data[1]/expected['lambda_value']-1.)
+        proof['relative_lambda_difference'] = abs(data[1]/expected['lambda_value']-1.) if expected['lambda_value'] else None
         np.save(folder/'VBAField.npy', np.r_[data[14:], data[1]])
         proof['independent_verification'] = TestVerifyWarm(work)
         if (folder/'ASDStrainUncertainty.bin').is_file():
@@ -206,7 +275,7 @@ def TestMain():
             proof['lambda_uncertainty'] = float(uncertainty[1])
     (work/'Proof.json').write_text(json.dumps(proof, indent=2)+'\n', encoding='utf-8')
     print(proof, flush=True)
-    if not proof['solved'] or proof['material_use'] > 1. or proof['maximum_gradient_error'] > 5.e-5 or proof['relative_lambda_difference'] > .02 or not proof['independent_verification']['passed']:
+    if not proof['solved'] or proof['material_use'] > 1. or proof['maximum_gradient_error'] > 5.e-5 or (proof['relative_lambda_difference'] is not None and proof['relative_lambda_difference'] > .02) or not proof['independent_verification']['passed']:
         raise SystemExit(1)
 
 

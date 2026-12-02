@@ -2344,6 +2344,23 @@ Friend Function TryReadAcceptedASDCompression(ByVal point As Long, ByVal side As
     TryReadAcceptedASDCompression = response.TryReadAcceptedASDCompression(point, value)
 End Function
 
+' Выбирает определяющую точку сжатия из всех трёх станций по относительному использованию явного ограничения.
+Friend Function TrySelectASDCompressionControl(ByRef point As Long, ByRef side As Long, ByRef value As Double, ByRef limit As Double) As Boolean
+    point = 0: side = 0: value = 0#: limit = 0#
+    If Not mUseSpatialHistory Then Exit Function
+    Dim station As Long, candidate As Long, measure As Double, bound As Double, usage As Double
+    Dim response As CCoupledReinforcedResponse
+    For station = -1 To 1
+        Set response = ReinforcedResponseAtStation(station)
+        If response Is Nothing Then Exit Function
+        If Not response.TrySelectASDCompressionPoint(candidate, measure, bound) Then Exit Function
+        If point = 0 Or measure / bound > usage Then
+            point = candidate: side = station: value = measure: limit = bound: usage = measure / bound
+        End If
+    Next station
+    TrySelectASDCompressionControl = (point > 0)
+End Function
+
 ' Читает текущую координату сжатия и производную по шести локальным инженерным деформациям от принятой истории.
 Friend Function TryReadASDCompressionDriveAtStation(ByVal point As Long, ByVal side As Long, ByRef strain() As Double, _
         ByRef value As Double, ByRef gradient() As Double, Optional ByVal needGradient As Boolean = True) As Boolean

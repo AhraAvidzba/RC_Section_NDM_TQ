@@ -16,9 +16,11 @@ Implements ICoupledContinuationProgress
 Private mLast As Collection, mBeforeReturn As Collection, mLongest As Collection
 Private mLastLambda As Double, mBeforeReturnLambda As Double, mLongestLambda As Double
 Private mLastTrace As CCoupledLoadTrace, mBeforeReturnTrace As CCoupledLoadTrace, mLongestTrace As CCoupledLoadTrace
+Private mProgressTest As Collection, mProgressStartedTest As Double
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 Private Sub ICoupledContinuationProgress_Report(ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, ByVal meta As CResultMeta)
+    If mProgressTest Is Nothing Then Set mProgressTest = New Collection: mProgressStartedTest = Timer
     Dim fraction As Double, factor As Double
     If Not trace Is Nothing Then
         If trace.Count >= fields.Count And fields.Count > 0 Then trace.ReadPoint fields.Count, fraction, factor
@@ -30,6 +32,9 @@ Private Sub ICoupledContinuationProgress_Report(ByVal fields As Collection, ByVa
             Set mBeforeReturnTrace = mLastTrace
         End If
     End If
+    Dim elapsed As Double: elapsed = Timer - mProgressStartedTest
+    If elapsed < 0# Then elapsed = elapsed + 86400#
+    mProgressTest.Add CStr(elapsed) & vbTab & CStr(fields.Count) & vbTab & CStr(factor) & vbTab & meta.diagnosticDetails
     Set mLast = fields
     mLastLambda = factor
     Set mLastTrace = Nothing
@@ -40,6 +45,17 @@ Private Sub ICoupledContinuationProgress_Report(ByVal fields As Collection, ByVa
         mLongestLambda = factor
         Set mLongestTrace = mLastTrace
     End If
+End Sub
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Выводит накопленные отметки после расчёта; ввод-вывод не попадает в горячие циклы решателя.
+Friend Sub TestWriteProgress(ByVal folder As String)
+    If mProgressTest Is Nothing Then Exit Sub
+    Dim report As Object, row As Variant
+    Set report = CreateObject("Scripting.FileSystemObject").CreateTextFile(folder & "\Progress.tsv", True, True)
+    report.WriteLine "seconds" & vbTab & "accepted_count" & vbTab & "lambda" & vbTab & "details"
+    For Each row In mProgressTest: report.WriteLine CStr(row): Next row
+    report.Close
 End Sub
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------

@@ -84,8 +84,13 @@ Friend Function TryReadPrincipalBoundary(ByRef strain() As Double, ByRef oldStra
     TryReadPrincipalBoundary = mTangent.TryReadPrincipalBoundary(strain, oldStrain, oldEffective, principalIndex, value, gradient, needGradient)
 End Function
 
-' Читает текущую меру сжатия однократного ASD до необратимого максимума; история и диаграммы не изменяются.
-' При кратных главных значениях градиент читается разностями той же координаты, без повторного обновления материала.
+' Показывает доступность текущей меры сжатия для однократного ASD-обновления.
+Friend Property Get SupportsCompressionDrive() As Boolean
+    SupportsCompressionDrive = mReady And mNativeSingleUpdate
+End Property
+
+' Читает текущую меру сжатия до необратимого максимума; история и диаграммы не меняются.
+' При кратных главных значениях градиент читается разностями без повторного обновления материала.
 Friend Function TryReadCompressionDrive(ByRef strain() As Double, ByRef oldStrain() As Double, _
         ByRef oldEffective() As Double, ByVal oldC As Double, ByRef value As Double, _
         ByRef gradient() As Double, Optional ByVal needGradient As Boolean = True) As Boolean
