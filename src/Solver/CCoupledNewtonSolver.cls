@@ -1249,6 +1249,8 @@ Private Function SolveStep(ByRef load() As Double, ByVal initialLambda As Double
     startedRefined = mRefinedControlTangent
     Dim useSteelCorrection As Boolean, useConcreteFieldTangent As Boolean, minimumFraction As Double
     useSteelCorrection = Not mControlActive And Not (mSteelCorrector Is Nothing)
+    Dim screenDamping As Boolean, evaluateFullTrial As Boolean
+    screenDamping = mControlActive And HasPrincipalBoundaries
     Dim currentLambda As Double, candidateLambda As Double
     currentLambda = initialLambda: candidateLambda = initialLambda
     If mControlActive Then SetControlledLoad currentLambda, load
@@ -1374,7 +1376,19 @@ TangentReady:
                 candidateLambda = currentLambda + fraction * correction(mDegreeCount + 1)
                 SetControlledLoad candidateLambda, load
             End If
-            If Evaluate(mCandidate, False) Then
+            evaluateFullTrial = True
+            If screenDamping And fraction * 0.5 >= minimumFraction Then
+                ' Граничные точки имеют нулевой вес. По силовым уравнениям можно отклонить
+                ' промежуточную поправку без записи материала. Подходящая и последняя пробы
+                ' проходят полную сборку: восстановление направления читает последнюю пробу.
+                If Evaluate(mCandidate, False, recordTrial:=False, forceEquationsOnly:=True) Then
+                    candidateTolerance = EquilibriumTolerance(absoluteTolerance, relativeTolerance)
+                    candidateNorm = EquilibriumNorm(load, mCandidate)
+                    evaluateFullTrial = (candidateNorm <= candidateTolerance Or candidateNorm < norm * (1# - MIN_PROGRESS * fraction))
+                End If
+            End If
+            If evaluateFullTrial Then built = Evaluate(mCandidate, False) Else built = True
+            If built Then
                 If mControlActive Then candidateTolerance = EquilibriumTolerance(absoluteTolerance, relativeTolerance)
                 candidateNorm = EquilibriumNorm(load, mCandidate)
                 If Not hasValidTrial Or candidateNorm < bestTrialNorm Then bestTrialNorm = candidateNorm

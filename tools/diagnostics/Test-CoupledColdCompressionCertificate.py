@@ -56,12 +56,16 @@ def TestMain():
         assert values[0] == 1. and values[4] == 1. and values[3] == 2.
     api = run_path(str(control))
     model = api['TestFrozenASDReference'](fixture)
+    reader = run_path(str(ROOT/'tools/diagnostics/Test-CoupledVBARawCompression.py'))
+    if not args.audit_case:
+        _, _, _, _, rsc, rs, modulus = struct.unpack('<7d',(source/'ReadBack.bin').read_bytes())
+        assert np.all(model.fyc[:,model.long]==rsc) and np.all(model.fyt[:,model.long]==rs) and model.E==modulus, 'Диаграмма продольной стали отличается от эталона Mx.'
+    steel = reader['TestApplySteelReadback'](model, source)
     if args.audit_case:
         case = json.loads((ROOT/'tests/fixtures/ConcreteCapacityPaths.json').read_bytes())['cases'][case_name]
         expected = struct.pack('<6dii5d', *case['loads'], case['path'], case['order'], 8., case.get('spacing_mm', 37.5),
                                args.drop_percent or case.get('drop_percent', 0.), *case.get('reference_mm', (0., 0.)))
         assert (source/'Input.bin').read_bytes() == expected and case['order'] == 5
-        reader = run_path(str(ROOT/'tools/diagnostics/Test-CoupledVBARawCompression.py'))
         reader['TestApplyInputPath'](model, source)
     model.fields, model.trace = fields, trace
     model.state = model.kernel.InitialTest((3, len(model.coords)))
@@ -103,8 +107,15 @@ def TestMain():
         proof = dict(case=case_name, states=len(fields), native_all_states_passed=True,
                      native_concrete_coordinates_checked=3*model.nc, maximum_coordinate_error=error,
                      terminal_lambda=float(trace[-1, 1]), concrete_use=records[-1]['concrete_use'],
-                     steel_use=records[-1]['steel_use'], vba_has_ultimate=bool(values[0]),
+                     steel_use=records[-1]['steel_use'], longitudinal_steel=steel, vba_has_ultimate=bool(values[0]),
                      physical_limit_certified=False, records=records)
+        if args.drop_percent and values[0] and values[2] > 0. and not values[4]:
+            assert values[32] == args.drop_percent and trace[-1,1] == values[25]
+            assert values[1] == values[2] and np.any((trace[:-1,0] == 1.) & (trace[:-1,1] == values[2]))
+            actual_drop = 100.*(1.-trace[-1,1]/values[2])
+            assert actual_drop >= args.drop_percent
+            proof['verified_peak_drop'] = dict(peak_lambda=float(values[2]),requested_percent=args.drop_percent,
+                                               actual_percent=float(actual_drop))
         (output/'Proof.json').write_text(json.dumps(proof, indent=2)+'\n', encoding='utf-8')
         print(json.dumps({key: value for key, value in proof.items() if key != 'records'}, indent=2), flush=True)
         return

@@ -1006,11 +1006,36 @@ Private Sub TestReadCapacityLimits(ByVal folder As String, ByVal steel As CSteel
 LoadSettings:
     settings.LoadFromWorkbook ThisWorkbook: settings.LoadCoupledSettings ThisWorkbook
     Dim units As New CUnitSystem: units.LoadFromSettings settings
+    If Len(Dir$(folder & "\ReferenceSteel.bin")) > 0 Then
+        TestSetReferenceSteel folder, units.InputStressToInternal(1#)
+        settings.LoadFromWorkbook ThisWorkbook: settings.LoadCoupledSettings ThisWorkbook
+    End If
     steel.LoadFromSettings settings, units
     Set limits = ReadWorkbookASDStrainLimits(settings, "ASD")
     If Not criteria Is Nothing Then
         If settings.GetRequiredBoolean("Capacity.StopAfterFirstPeak") Then dropPercent = settings.GetRequiredDouble("Capacity.PeakDropPercent")
     End If
+End Sub
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' В собственной копии задаёт диаграмму продольной стали из паспорта численного эталона.
+Private Sub TestSetReferenceSteel(ByVal folder As String, ByVal inputFactor As Double)
+    Dim channel As Integer, compression As Double, tension As Double, modulus As Double
+    channel = FreeFile: Open folder & "\ReferenceSteel.bin" For Binary Access Read As #channel
+    If LOF(channel) <> 24 Then Close #channel: Err.Raise 5, , "Неверная запись параметров эталонной стали."
+    Get #channel, , compression: Get #channel, , tension: Get #channel, , modulus: Close #channel
+    Dim row As Object, strengthsSet As Boolean, modulusSet As Boolean
+    For Each row In ThisWorkbook.Names("rngSteelMaterialParameters").RefersToRange.Rows
+        Select Case LCase$(Trim$(CStr(row.Cells(1, 1).Value2)))
+            Case "steel.r.uls(i)", "steel.r.i(uls)", "steel.r.uls"
+                row.Cells(1, 2).Value2 = compression / inputFactor: row.Cells(1, 3).Value2 = tension / inputFactor
+                strengthsSet = True
+            Case "steel.e"
+                row.Cells(1, 2).Value2 = modulus / inputFactor: row.Cells(1, 3).Value2 = modulus / inputFactor
+                modulusSet = True
+        End Select
+    Next row
+    If Not strengthsSet Or Not modulusSet Then Err.Raise 5, , "В тестовой книге не найдены параметры эталонной стали."
 End Sub
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------

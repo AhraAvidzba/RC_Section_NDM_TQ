@@ -4,6 +4,7 @@ param(
     [Parameter(Mandatory=$true)][string]$Folder,
     [Parameter(Mandatory=$true)][double]$Seconds,
     [switch]$Automatic,
+    [switch]$Sequential,
     [ValidateSet('Empty','Reached','Physical')][string]$Expected='Reached',
     [ValidateSet('Compression','Tension')][string]$AxialSign='Compression'
 )
@@ -14,7 +15,9 @@ $folderPath=[IO.Path]::GetFullPath($Folder)
 if (!$folderPath.StartsWith('D:\CodexScratch\RC_Section_NDM_TQ\',[StringComparison]::OrdinalIgnoreCase)) {throw 'Укажите отдельную папку проверки на диске D.'}
 New-Item -ItemType Directory -Path $folderPath -ErrorAction Stop | Out-Null
 $memory=Get-CimInstance Win32_PerfFormattedData_PerfOS_Memory
-if ($memory.AvailableMBytes -lt 7012 -or ($memory.CommitLimit-$memory.CommittedBytes)/1GB -lt 9.5) {throw 'Недостаточно свободной памяти для Excel.'}
+$requiredCommitGiB=9.5
+if ($Sequential) {$requiredCommitGiB=8} # Один тестовый Excel использует тот же резерв commit, что и последовательный Run-Audit03Watchdog.
+if ($memory.AvailableMBytes -lt 7012 -or ($memory.CommitLimit-$memory.CommittedBytes)/1GB -lt $requiredCommitGiB) {throw 'Недостаточно свободной памяти для Excel.'}
 $path=Join-Path $folderPath 'RC_Section_NDM_Test.xlsm'
 Copy-Item -LiteralPath $source -Destination $path
 Add-Type -AssemblyName System.IO.Compression.FileSystem

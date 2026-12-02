@@ -51,6 +51,17 @@ def TestApplyInputPath(model, folder):
     model.direction = TestAtCenter(np.where(selected, components, 0.))
 
 
+def TestApplySteelReadback(model, folder):
+    """Задаёт прочности продольной стали по фактическому чтению книги, сохраняя собственную диаграмму хомута."""
+    sc, st, bc, _, compression, tension, modulus = struct.unpack('<7d',(folder/'ReadBack.bin').read_bytes())
+    assert (sc, st, bc) == struct.unpack('<3d',(folder/'Limits.bin').read_bytes())
+    if modulus != model.E or not (np.isfinite(compression) and np.isfinite(tension) and min(compression,tension)>0.):
+        raise ValueError('Модуль или прочности продольной арматуры не согласованы с моделью контрольного сечения.')
+    model.fyc[:,model.long] = compression
+    model.fyt[:,model.long] = tension
+    return dict(compression_MPa=compression,tension_MPa=tension,modulus_MPa=modulus)
+
+
 def TestSelection(model, folder):
     """Проверяет автоматический выбор по всему независимому массиву принятого сжатия, включая нулевые силовые веса."""
     selected = folder/'ASDStrainSelectedControl.bin'
@@ -72,6 +83,8 @@ def TestVerifyWarm(work):
     model = reference['TestFrozenASDReference'](fixture_folder)
     folder = TestCaseFolder(work)
     TestApplyInputPath(model, folder)
+    if (folder/'ReadBack.bin').is_file():
+        TestApplySteelReadback(model, folder)
     prefix = json.loads((folder/'Expected.json').read_bytes())['fixed_prefix_count']
     if (work/'FrozenFields.npy').is_file():
         model.fields = np.load(work/'FrozenFields.npy')
@@ -113,6 +126,8 @@ def TestVerifySeries(work):
     model = reference['TestFrozenASDReference'](work/'Fixture')
     folder = TestCaseFolder(work)
     TestApplyInputPath(model, folder)
+    if (folder/'ReadBack.bin').is_file():
+        TestApplySteelReadback(model, folder)
     prefix = json.loads((folder/'Expected.json').read_bytes())['fixed_prefix_count']
     if (work/'FrozenFields.npy').is_file():
         model.fields = np.load(work/'FrozenFields.npy')

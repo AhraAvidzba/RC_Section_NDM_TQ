@@ -151,6 +151,8 @@ def run_case(work,book,key,case,tolerance):
     (folder/'Input.bin').write_bytes(inputs)
     if 'limits' in case:
         (folder/'Limits.bin').write_bytes(struct.pack('<3d',*case['limits']))
+    if 'reference_steel_MPa' in case:
+        (folder/'ReferenceSteel.bin').write_bytes(struct.pack('<3d',*case['reference_steel_MPa']))
     run_ps(work/'tools/build_workbook/Run-Audit03Watchdog.ps1',[
         '-SourceWorkbook',book,'-ReportPath',f'{key}/Probe.txt','-Macro','modTestConcreteCapacityPaths.TestRunConcreteCapacityPath',
         '-MacroArgument1',folder,'-TimeoutSeconds',str(full_seconds+50)],work,folder/'Runner.log')
@@ -175,6 +177,9 @@ def run_case(work,book,key,case,tolerance):
         compression,tension,concrete,bar,rsc,rs,es=struct.unpack('<7d',(folder/'ReadBack.bin').read_bytes())
         record.update(readback=[compression,tension,concrete],signed_bar_strain=bar,steel_MPa=[rsc,rs,es])
     record['failures']=evaluate(record,case,tolerance)
+    if 'reference_steel_MPa' in case:
+        if not all(math.isclose(a,b,rel_tol=1.e-12) for a,b in zip(record['steel_MPa'],case['reference_steel_MPa'],strict=True)):
+            record['failures'].append('Фактические прочности или модуль продольной стали отличаются от численного эталона.')
     return record
 
 

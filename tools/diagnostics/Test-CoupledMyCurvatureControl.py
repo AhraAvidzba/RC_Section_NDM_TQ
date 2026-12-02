@@ -4,6 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 from runpy import run_path
+import shutil
 from time import monotonic
 from zipfile import ZipFile
 
@@ -22,6 +23,17 @@ def TestProjection(model):
     plane = np.column_stack((x,y,np.ones_like(x)))
     fit = np.linalg.solve(plane.T@(weight[:,None]*plane),plane.T@(weight[:,None]*model.op[1,:model.nc,2]))
     return fit[0]*np.sqrt(weight@(x*x)/sum(weight))
+
+
+def TestBarProjection(model, field, limits):
+    """Фиксирует станцию продольного стержня с наибольшим использованием в исходном поле."""
+    bars = model.nc + np.flatnonzero(model.long)
+    operators = np.einsum('sbcd,bc->sbd',model.op[:,bars],model.axis[bars])
+    strain = operators@field
+    usage = abs(strain)/np.where(strain>=0.,limits[1],limits[0])
+    station, index = np.unravel_index(usage.argmax(),usage.shape)
+    return operators[station,index],dict(station=int(station)-1,point=int(bars[index])+1,
+                                         strain=float(strain[station,index]),use=float(usage[station,index]))
 
 
 def TestPredict(model, projection, target, secant, factor, previous_length, tangent, movement):
@@ -71,9 +83,12 @@ def main():
     """Повторяет собственный префикс VBA, контролирует траекторию и независимо проверяет каждый принятый шаг."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--folder',type=Path,required=True)
-    parser.add_argument('--step',type=float,help='Начальное абсолютное приращение нормированной кривизны.')
+    parser.add_argument('--step',type=float,help='Начальное приращение выбранной безразмерной меры.')
+    parser.add_argument('--measure',choices=('curvature','bar'),default='curvature',
+                        help='Нормированная кривизна или осевая деформация наиболее использованного продольного стержня.')
     parser.add_argument('--span',type=float,default=.0001)
     parser.add_argument('--prefix',type=int,default=80,help='Количество принятых состояний холодной истории для возобновления.')
+    parser.add_argument('--cold-case',type=Path,help='Каталог холодной проверки PathMy с записью полей, траектории и фактических материалов.')
     parser.add_argument('--seconds',type=float,default=170.)
     parser.add_argument('--tangent',action='store_true',help='Корректировать секущий прогноз касательной равновесия и кривизны.')
     parser.add_argument('--zero',action='store_true',help='Проверить окончание положительного пути при λ = 0, если оно в пределах последнего шага.')
@@ -85,6 +100,8 @@ def main():
     if args.replay:
         saved_proof = json.loads((work/'Results.json').read_bytes())
         args.prefix = saved_proof['prefix']
+        args.measure = saved_proof.get('measure','curvature')
+        args.metric = saved_proof.get('metric','tensor')
     elif args.step is None or not 0. < args.step <= args.span or not 20. <= args.seconds <= 240.:
         parser.error('Укажите положительный --step в пределах --span и бюджет 20–240 с.')
     work.mkdir(parents=True,exist_ok=args.replay)
@@ -94,17 +111,37 @@ def main():
     shear = reduced['LOCAL']['SHEAR']
     sha = hashlib.sha256(ARCHIVE.read_bytes()).hexdigest()
     assert sha==json.loads(ARCHIVE.with_suffix('.json').read_bytes())['archive_sha256']
-    with ZipFile(ARCHIVE) as archive:
-        for name in archive.namelist():
-            if name.startswith('Frozen/'):
-                archive.extract(name,work)
-    folder = work/'Frozen'
-    model = cap['TestFrozenASDReference'](folder/'Fixture')
-    reader['TestApplyInputPath'](model,reader['TestCaseFolder'](folder))
-    saved = np.load(folder/'FrozenFields.npy')
+    if args.cold_case or (args.replay and 'cold_files' in saved_proof):
+        source = work/'Cold'
+        names = ('Input.bin','Limits.bin','ReadBack.bin','History.bin','LoadTrace.bin')
+        if not args.replay:
+            source.mkdir()
+            for name in names:
+                shutil.copyfile(args.cold_case/name,source/name)
+        cold_files = {name:hashlib.sha256((source/name).read_bytes()).hexdigest() for name in names}
+        if args.replay:
+            assert cold_files == saved_proof['cold_files']
+        assert np.fromfile(source/'Input.bin','<i4',count=1,offset=48)[0] == 3
+        assert tuple(np.fromfile(source/'Limits.bin','<f8')) == (.018,.025,.001)
+        model = shear['TestModel'](work,source)
+        assert np.fromfile(source/'History.bin','<i4',count=1)[0] == 60
+        saved = np.fromfile(source/'History.bin','<f8',offset=4).reshape(-1,60)
+        saved_trace = np.fromfile(source/'LoadTrace.bin','<f8',offset=4).reshape(-1,2)
+        assert len(saved) == len(saved_trace) == np.fromfile(source/'LoadTrace.bin','<i4',count=1)[0]
+    else:
+        cold_files = None
+        with ZipFile(ARCHIVE) as archive:
+            for name in archive.namelist():
+                if name.startswith('Frozen/'):
+                    archive.extract(name,work)
+        folder = work/'Frozen'
+        model = cap['TestFrozenASDReference'](folder/'Fixture')
+        reader['TestApplyInputPath'](model,reader['TestCaseFolder'](folder))
+        saved = np.load(folder/'FrozenFields.npy')
+        saved_trace = np.load(folder/'FrozenTrace.npy')
     assert 5 <= args.prefix <= len(saved)
     fields = saved[:args.prefix]
-    trace = np.load(folder/'FrozenTrace.npy')[:args.prefix]
+    trace = saved_trace[:args.prefix]
     ctx = cap['TestCreateNativeContext'](model,0,work)
     model.fields, model.trace = fields,trace
     model.TestReset(0)
@@ -113,7 +150,12 @@ def main():
     started = monotonic()
     try:
         coord = np.zeros((3,model.nc,2))
-        projection = TestProjection(model)
+        limits = (.018,.025,.001)
+        bar = None
+        if args.measure == 'bar':
+            projection, bar = TestBarProjection(model,fields[-1],limits)
+        else:
+            projection = TestProjection(model)
         if args.metric == 'tensor':
             weight = model.coords[:,2]
             voigt = np.array([1.,1.,1.,.5,.5,.5])
@@ -126,7 +168,6 @@ def main():
             def movement(field):
                 """Воспроизводит сравнительный вариант с нормированием коэффициентов поля."""
                 return field/model.scale[:60]
-        limits = (.018,.025,.001)
         for field,(fraction,factor) in zip(fields,trace,strict=True):
             row,coord = shear['TestRecord'](ctx,model,field,factor,fraction*model.offset,model.direction,limits,projection,coord)
             repeated.append(row)
@@ -140,8 +181,12 @@ def main():
         sign = np.sign(start-projection@previous)
         assert sign != 0 and np.all(sign*np.diff(fields[-5:]@projection) > 0)
         proof = dict(source_sha256=sha,initial_step=args.step,span=args.span,prefix=len(fields),
-                     tangent=args.tangent,metric=args.metric,zero_checks=[],anchor_curvature_measure=float(start),direction=int(sign),prefix_tail=repeated[-7:],records=records,
+                     tangent=args.tangent,metric=args.metric,measure=args.measure,bar=bar,zero_checks=[],anchor_measure=float(start),direction=int(sign),prefix_tail=repeated[-7:],records=records,
                      cold_vba_limit_certified=False)
+        if bar is None:
+            proof['anchor_curvature_measure'] = float(start)
+        if cold_files is not None:
+            proof['cold_files'] = cold_files
         step = args.step
         covered = 0.
         reason = 'Исчерпано число шагов'
@@ -173,7 +218,7 @@ def main():
                     model,projection,target,secant,trial_factor,secant_length,shear['TestTangent'],movement)
             sub = work/f'Trial{i+1:03}'
             sub.mkdir()
-            name = 'Curvature'
+            name = 'Curvature' if bar is None else 'BarStrain'
             radius, h = .2,2.e-10
             row = reduced['TestSolve'](sub,name,model,ctx,model.scale[:60],projection,target,prediction,trial_factor,radius,h)
             row.update(target=target,requested=desired,accepted=False,tangent_correction_over_secant=predicted_correction)
@@ -182,7 +227,7 @@ def main():
                 local = np.linalg.norm(movement(field-prediction))/max(np.linalg.norm(movement(prediction-current)),1.e-20)
                 direction = np.dot(movement(field-current),movement(secant-current))
                 row['correction_over_prediction'] = float(local)
-                if local <= .75 and direction > 0.:
+                if local <= .75 and direction > 0. and row['factor'] >= 0.:
                     accepted,coord = shear['TestRecord'](ctx,model,field,row['factor'],model.offset,model.direction,limits,projection,coord)
                     row.update(accepted=True,verified=accepted)
                     previous,current = current,field
@@ -197,7 +242,7 @@ def main():
                     reason = 'Окрестность ограничения материала'
                     break
                 if covered >= args.span*(1.-1.e-12):
-                    reason = 'Достигнута контрольная кривизна'
+                    reason = 'Достигнуто заданное изменение управляющей деформации'
                     break
                 step = min(1.5*desired,args.step)
             else:

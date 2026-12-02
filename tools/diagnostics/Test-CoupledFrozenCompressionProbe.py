@@ -56,7 +56,9 @@ def TestMain():
         (folder/'ControlSource.py').write_bytes(archive.read('Full/ControlSource.py'))
     api = run_path(str(folder/'ControlSource.py'))
     model = api['TestFrozenASDReference'](fixture)
-    run_path(str(ROOT/'tools/diagnostics/Test-CoupledVBARawCompression.py'))['TestApplyInputPath'](model, source)
+    material_reader = run_path(str(ROOT/'tools/diagnostics/Test-CoupledVBARawCompression.py'))
+    material_reader['TestApplyInputPath'](model, source)
+    material_reader['TestApplySteelReadback'](model, source)
     raw = (source/'History.bin').read_bytes()
     assert int.from_bytes(raw[:4], 'little') == 60
     fields = np.frombuffer(raw, '<f8', offset=4).reshape(-1, 60).copy()
@@ -79,7 +81,7 @@ def TestMain():
     proof = dict(source_run=str(args.run), case=args.case, offset=model.offset.tolist(), direction=model.direction.tolist(), prefix=len(fields), point=point+1, station=station-1,
                  initial_lambda=factor, initial_use=measure/.001, target=measure+step,
                  input_sha256={name: hashlib.sha256((source/name).read_bytes()).hexdigest()
-                               for name in ('Input.bin', 'Limits.bin', 'History.bin', 'LoadTrace.bin')},
+                               for name in ('Input.bin', 'Limits.bin', 'ReadBack.bin', 'History.bin', 'LoadTrace.bin')},
                  records=[], cold_vba_limit_certified=False, physical_limit_certified=False)
     np.save(folder/'FrozenFields.npy', fields)
     np.save(folder/'FrozenTrace.npy', trace)
@@ -99,8 +101,10 @@ def TestMain():
     if args.vba:
         case = folder/f'Warm{len(fields)}'
         case.mkdir()
-        for name in ('Input.bin', 'Limits.bin'):
+        for name in ('Input.bin', 'Limits.bin', 'ReadBack.bin'):
             shutil.copyfile(source/name, case/name)
+        if (source/'ReferenceSteel.bin').exists():
+            shutil.copyfile(source/'ReferenceSteel.bin',case/'ReferenceSteel.bin')
         (case/'SpatialArc.bin').write_bytes(struct.pack('<iiidddd', 60, len(fields), 1, 1.e-6, float(trace[-2, 1]), factor, float(prediction[60]))+
                                            fields.astype('<f8').tobytes()+prediction[:60].astype('<f8').tobytes())
         if args.seed == 'accepted':

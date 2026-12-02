@@ -60,7 +60,10 @@ def TestModel(folder, source):
                     path.parent.mkdir(parents=True, exist_ok=True)
                     path.write_bytes(archive.read(name))
     model = run_path(str(TOOLS/'Test-CoupledASDStrainControl.py'))['TestFrozenASDReference'](fixture)
-    run_path(str(TOOLS/'Test-CoupledVBARawCompression.py'))['TestApplyInputPath'](model, source)
+    reader = run_path(str(TOOLS/'Test-CoupledVBARawCompression.py'))
+    reader['TestApplyInputPath'](model, source)
+    if (source/'ReadBack.bin').is_file():
+        reader['TestApplySteelReadback'](model, source)
     model.state = model.kernel.InitialTest((3,len(model.coords)))
     model.plastic = np.zeros((3,20))
     model.back = np.zeros((3,20))
