@@ -75,8 +75,15 @@ Public Function TestRunConcreteCapacityPath(ByVal folder As String) As String
         If LOF(channel) <> 8 Then Err.Raise 5, , "Для допуска нагрузки требуется одно значение Double."
         Get #channel, , lambdaAccuracy: Close #channel: channel = 0
     End If
-    Set capacity = analysis.SolveCapacity(loads, ChrW$(&H3BB) & "*" & paths(pathCode), spec, 1#, 100#, 0.1, 30, progress:=observer, relativeLambdaTolerance:=lambdaAccuracy)
+    Dim returnedTrace As CCoupledLoadTrace
+    Set capacity = analysis.SolveCapacity(loads, ChrW$(&H3BB) & "*" & paths(pathCode), spec, 1#, 100#, 0.1, 30, returnedTrace, observer, lambdaAccuracy)
     seconds = Timer - started: If seconds < 0# Then seconds = seconds + 86400#
+    If capacity.ResultMeta.InternalStatus = rsTimeOut Then
+        TestWriteCapacityLoadTrace folder, returnedTrace, "ConfirmedLoadTrace.bin"
+        Dim confirmed As Double: confirmed = capacity.ConfirmedLowerLambda
+        channel = FreeFile: Open folder & "\ConfirmedLower.bin" For Binary Access Write As #channel
+        Put #channel, , confirmed: Close #channel: channel = 0
+    End If
     If captureArc Then TestWriteArcProbes folder, analysis.TestCopyArcProbeRecords()
     observer.TestWriteProgress folder
     Dim state As CSectionStateResult, target() As Double, actual() As Double, area As Double, length As Double
@@ -993,10 +1000,11 @@ End Sub
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Сохраняет параметры каждого принятого состояния для независимой проверки всех шести усилий.
-Private Sub TestWriteCapacityLoadTrace(ByVal folder As String, ByVal trace As CCoupledLoadTrace)
+Private Sub TestWriteCapacityLoadTrace(ByVal folder As String, ByVal trace As CCoupledLoadTrace, _
+        Optional ByVal fileName As String = "LoadTrace.bin")
     If trace Is Nothing Then Exit Sub
     Dim channel As Integer, i As Long, fraction As Double, factor As Double
-    channel = FreeFile: Open folder & "\LoadTrace.bin" For Binary Access Write As #channel
+    channel = FreeFile: Open folder & "\" & fileName For Binary Access Write As #channel
     Put #channel, , CLng(trace.Count)
     For i = 1 To trace.Count
         trace.ReadPoint i, fraction, factor
