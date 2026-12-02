@@ -31,6 +31,8 @@
     "PathMxPeak":{"loads":[-100000,-8000000,3000000,1000000,12000,-9000], "path":2, "order":5, "reference_mm":[15,-20], "limits":[0.018,0.025,0.001], "drop_percent":5, "stop":"drop", "peak":true, "baseline":10.764616734744136},
     "PathMyPeak":{"loads":[-100000,-8000000,3000000,1000000,12000,-9000], "path":3, "order":5, "reference_mm":[15,-20], "limits":[0.018,0.025,0.001], "drop_percent":5, "stop":"drop", "peak":true, "baseline":16.003101984254126},
     "PathQxPeak":{"loads":[-100000,-8000000,3000000,1000000,12000,-9000], "path":5, "order":5, "reference_mm":[15,-20], "limits":[0.018,0.025,0.001], "drop_percent":5, "stop":"drop", "peak":true, "baseline":27.86637872250306},
-    "PathQyPeak":{"loads":[-100000,-8000000,3000000,1000000,12000,-9000], "path":6, "order":5, "reference_mm":[15,-20], "limits":[0.018,0.025,0.001], "drop_percent":5, "stop":"drop", "peak":true, "baseline":40.11674050765597}
+    "PathQyPeak":{"loads":[-100000,-8000000,3000000,1000000,12000,-9000], "path":6, "order":5, "reference_mm":[15,-20], "limits":[0.018,0.025,0.001], "drop_percent":5, "stop":"drop", "peak":true, "baseline":40.11674050765597},
+    "PathQx99":{"loads":[-100000,-8000000,3000000,1000000,12000,-9000], "path":5, "order":5, "reference_mm":[15,-20], "limits":[0.018,0.025,0.001], "drop_percent":99, "stop":"drop", "peak":true, "baseline":27.86637872250306},
+    "PathQy99":{"loads":[-100000,-8000000,3000000,1000000,12000,-9000], "path":6, "order":5, "reference_mm":[15,-20], "limits":[0.018,0.025,0.001], "drop_percent":99, "stop":"drop", "peak":true, "baseline":40.11674050765597}
   }
 }

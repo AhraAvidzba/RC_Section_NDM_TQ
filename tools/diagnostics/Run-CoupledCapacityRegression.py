@@ -90,7 +90,8 @@ def evaluate(record,case,tolerance):
         check(record['readback_drop_percent']==drop,'Процент спада не прочитан с Config.')
     stop=case.get('stop')
     if stop=='drop' or (stop=='either' and record['comment'].startswith('Первый пик: спад')):
-        check(record['terminal_lambda']>0 and 100*(1-record['terminal_lambda']/record['lambda'])>=drop,
+        check(record['terminal_equilibrium_recorded'] and record['terminal_lambda']>=0
+              and 100*(1-record['terminal_lambda']/record['lambda'])>=drop,
               'Нет принятой точки с заданным падением нагрузки.')
         check(0<record['material_use']<.99 and 'Первый пик: спад' in record['comment'],
               'Остановка по спаду не подтверждена до достижения пределов материала.')
@@ -163,6 +164,13 @@ def run_case(work,book,key,case,tolerance):
     record.update(status=status[0],comment=status[1],target=values[8:14],actual=values[14:20],
                   material_use=values[20],longitudinal_use=values[21],hoop_use=values[22],terminal_kind=values[23],
                   prior_max_use=values[24],terminal_lambda=values[25],load_point=values[26:32],readback_drop_percent=values[32])
+    trace_path=folder/'LoadTrace.bin'
+    record['terminal_equilibrium_recorded']=False
+    if trace_path.is_file():
+        data=trace_path.read_bytes()
+        count,=struct.unpack_from('<i',data)
+        if count>0 and len(data)==4+16*count:
+            record['terminal_equilibrium_recorded']=struct.unpack_from('<2d',data,len(data)-16)==(1.,record['terminal_lambda'])
     if 'limits' in case:
         compression,tension,concrete,bar,rsc,rs,es=struct.unpack('<7d',(folder/'ReadBack.bin').read_bytes())
         record.update(readback=[compression,tension,concrete],signed_bar_strain=bar,steel_MPa=[rsc,rs,es])

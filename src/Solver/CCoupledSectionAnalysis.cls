@@ -195,7 +195,7 @@ Private Function SolveCapacityFixed(ByVal loads As CSectionLoadState, ByVal load
     If Not result.HasConfirmedLowerBound Then Exit Function
     Dim meta As CResultMeta: Set meta = result.ResultMeta
     If meta.InternalStatus <> rsNumericalFailure Then Exit Function
-    If meta.ResultCode <> rcNumericalFailure And meta.ResultCode <> rcSingularTangent Then Exit Function
+    If Not CapacityRetryCode(meta.ResultCode) Then Exit Function
     Dim repeated As CCapacityResult, repeatedTrace As CCoupledLoadTrace, repeatedFields As Collection
     Dim retryInitial As Double, retryTolerance As Double
     retryInitial = initialLambda / 10#: retryTolerance = LambdaTolerance ' Повтор меняет начальный шаг при той же заданной точности.
@@ -231,7 +231,12 @@ FinishRetry:
 End Function
 
 
-' Сравнивает только подтверждённые нижние границы двух обычных численных отказов.
+' Разрешает независимую попытку при численной остановке или возврате одной ветви к нулевой переменной нагрузке.
+Private Function CapacityRetryCode(ByVal code As EResultCode) As Boolean
+    CapacityRetryCode = (code = rcNumericalFailure Or code = rcSingularTangent Or code = rcLoadPathReturnedToZero)
+End Function
+
+' Сравнивает подтверждённые нижние границы двух незавершённых попыток.
 ' Физический результат, неопределённый материальный предел и ошибки ввода повторной попытки не подменяются этим выбором.
 Friend Function KeepConfirmedCapacityAttempt(ByVal original As CCapacityResult, ByVal repeated As CCapacityResult) As Boolean
     If original Is Nothing Or repeated Is Nothing Then Err.Raise 5, "CCoupledSectionAnalysis", "Для сравнения передайте два результата поиска."
@@ -241,10 +246,12 @@ Friend Function KeepConfirmedCapacityAttempt(ByVal original As CCapacityResult, 
     Set firstMeta = original.ResultMeta: Set secondMeta = repeated.ResultMeta
     If firstMeta.InternalStatus <> rsNumericalFailure Then Exit Function
     If secondMeta.InternalStatus <> rsNumericalFailure And secondMeta.InternalStatus <> rsTimeOut Then Exit Function
-    If firstMeta.ResultCode <> rcNumericalFailure And firstMeta.ResultCode <> rcSingularTangent Then Exit Function
-    If secondMeta.ResultCode <> rcNumericalFailure And secondMeta.ResultCode <> rcSingularTangent And secondMeta.ResultCode <> rcTimeLimitReached Then Exit Function
+    If Not CapacityRetryCode(firstMeta.ResultCode) Then Exit Function
+    If Not CapacityRetryCode(secondMeta.ResultCode) And secondMeta.ResultCode <> rcTimeLimitReached Then Exit Function
     If repeated.HasConfirmedLowerBound Then
         KeepConfirmedCapacityAttempt = (original.ConfirmedLowerLambda > repeated.ConfirmedLowerLambda)
+        If original.ConfirmedLowerLambda = repeated.ConfirmedLowerLambda And firstMeta.ResultCode = rcLoadPathReturnedToZero Then _
+            KeepConfirmedCapacityAttempt = (secondMeta.InternalStatus = rsNumericalFailure And secondMeta.ResultCode <> rcLoadPathReturnedToZero)
     Else
         KeepConfirmedCapacityAttempt = True
     End If
@@ -1435,7 +1442,7 @@ Friend Function CompleteCapacityRetry(ByVal original As CCapacityResult, ByVal r
             selected.InitializeCoupledUnresolved secondMeta, original.PathResolved, original.ConfirmedLowerLambda
             selected.AppendCoupledSearchDiagnostic firstMeta.diagnosticDetails
         End If
-        selected.AppendCoupledSearchDiagnostic retryDescription & "Сохранена большая подтверждённая нижняя граница первой попытки. Повтор: " & _
+        selected.AppendCoupledSearchDiagnostic retryDescription & "Сохранена подтверждённая нижняя граница первой попытки. Повтор: " & _
             secondMeta.resultComment & " | " & secondMeta.diagnosticDetails
         If interrupted Or secondMeta.InternalStatus = rsTimeOut Then
             Dim comment As String: comment = secondMeta.resultComment

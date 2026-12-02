@@ -20,10 +20,15 @@ def TestMain():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--run', type=Path, required=True)
     parser.add_argument('--audit-case', choices=('PathN', 'PathMx', 'PathMy', 'PathT', 'PathQx', 'PathQy', 'PathMxy', 'PathNMxy', 'PathAll6'))
+    parser.add_argument('--drop-percent', type=int, choices=range(1,100), metavar='1..99',
+                        help='Проверить приёмку спада из папки с процентом после имени пути.')
     args = parser.parse_args()
+    if args.drop_percent and not args.audit_case:
+        parser.error('Для проверки спада требуется --audit-case.')
     case_name = args.audit_case or 'PathMx'
-    source = args.run/case_name
-    output = args.run/('HistoryAudit-'+case_name if args.audit_case else 'CompressionCertificate')
+    saved_case = case_name + (str(args.drop_percent) if args.drop_percent else '')
+    source = args.run/saved_case
+    output = args.run/('HistoryAudit-'+saved_case if args.audit_case else 'CompressionCertificate')
     output.mkdir(exist_ok=True)
     fixture = output/'Fixture'
     fixture.mkdir(exist_ok=True)
@@ -54,7 +59,7 @@ def TestMain():
     if args.audit_case:
         case = json.loads((ROOT/'tests/fixtures/ConcreteCapacityPaths.json').read_bytes())['cases'][case_name]
         expected = struct.pack('<6dii5d', *case['loads'], case['path'], case['order'], 8., case.get('spacing_mm', 37.5),
-                               case.get('drop_percent', 0.), *case.get('reference_mm', (0., 0.)))
+                               args.drop_percent or case.get('drop_percent', 0.), *case.get('reference_mm', (0., 0.)))
         assert (source/'Input.bin').read_bytes() == expected and case['order'] == 5
         reader = run_path(str(ROOT/'tools/diagnostics/Test-CoupledVBARawCompression.py'))
         reader['TestApplyInputPath'](model, source)

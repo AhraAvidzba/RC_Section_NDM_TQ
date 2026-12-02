@@ -49,6 +49,7 @@ Public Enum EResultCode
     rcTransverseStrainExceeded = 21   ' В связанном НДС превышен предел деформации поперечной арматуры.
     rcCoupledSteelLimitUnresolved = 22 ' Равновесие подтверждено, сторона предела стали не различима.
     rcTimeLimitReached = 23          ' Исчерпан общий срок поиска предела по выбранному пути.
+    rcLoadPathReturnedToZero = 24    ' После снижения нагрузки найдено равновесие при полностью приложенной постоянной части и нулевой переменной.
 End Enum
 
 ' Отдельные группы стали с неразрешённым знаком по предельной деформации.
@@ -120,6 +121,7 @@ Public Function ResultCodeToText(ByVal value As EResultCode) As String
         Case rcCriterionNotReached: ResultCodeToText = "CRITERION_NOT_REACHED"
         Case rcSearchBoundReached: ResultCodeToText = "SEARCH_BOUND_REACHED"
         Case rcTimeLimitReached: ResultCodeToText = "TIME_LIMIT_REACHED"
+        Case rcLoadPathReturnedToZero: ResultCodeToText = "LOAD_PATH_RETURNED_TO_ZERO"
         Case rcNumericalFailure: ResultCodeToText = "NUMERICAL_FAILURE"
         Case rcSingularTangent: ResultCodeToText = "SINGULAR_TANGENT"
         Case rcInvalidInput: ResultCodeToText = "INVALID_INPUT"

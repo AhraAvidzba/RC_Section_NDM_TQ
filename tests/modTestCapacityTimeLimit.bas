@@ -26,6 +26,18 @@ Public Function TestCapacityTimeLimitContract() As String
     If Not TryReadSnapshotStatus("timeout", parsed) Or parsed <> "TimeOut" Then Err.Raise 5, , "Статус не читается из снимка."
     If Not TryReadSnapshotStateResultCode("TIME_LIMIT_REACHED", parsed, retainedSteel) Or retainedSteel Then Err.Raise 5, , "Код времени не читается из снимка."
     If TryReadSnapshotStateResultCode("TIME_LIMIT_REACHED", "NumFail", retainedSteel) Then Err.Raise 5, , "Перепутаны коды времени и несходимости."
+    Dim zeroBoundary As New CCapacityResult, unresolved As New CCapacityResult
+    meta.SetResult rsNumericalFailure, rcNumericalFailure, rkCapacity, "Численная несходимость."
+    unresolved.InitializeCoupledUnresolved meta, "LambdaQx", 2.5
+    meta.SetResult rsNumericalFailure, rcLoadPathReturnedToZero, rkCapacity, "Достигнута граница пути."
+    zeroBoundary.InitializeCoupledUnresolved meta, "LambdaQx", 2.5
+    If Not analysis.KeepConfirmedCapacityAttempt(zeroBoundary, unresolved) Or analysis.KeepConfirmedCapacityAttempt(unresolved, zeroBoundary) Then _
+        Err.Raise 5, , "При равных нагрузках утрачено решённое граничное состояние."
+    If zeroBoundary.HasUltimatePoint Or zeroBoundary.Status <> "NumFail" Then Err.Raise 5, , "Граница пути ошибочно стала физическим пределом."
+    If Not TryReadSnapshotStateResultCode(ResultCodeToText(rcLoadPathReturnedToZero), "NumFail", retainedSteel) Or retainedSteel Then _
+        Err.Raise 5, , "Не читается причина остановки на границе пути."
+    If TryReadSnapshotStateResultCode(ResultCodeToText(rcLoadPathReturnedToZero), "OK", retainedSteel) Then _
+        Err.Raise 5, , "Несовместимый статус на границе пути."
     Dim normal As New CCoupledSearchAccuracy, fast As New CCoupledSearchAccuracy, shorter As New CCoupledSearchAccuracy
     normal.Initialize 0.1: fast.Initialize 0.1, stopAtFirstPeak:=True
     shorter.Initialize 0.1, stopAtFirstPeak:=True, fullBranchSeconds:=1.5

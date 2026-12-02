@@ -103,6 +103,8 @@ Public Function TestRunConcreteCapacityPath(ByVal folder As String) As String
     Dim output As Object: Set output = CreateObject("Scripting.FileSystemObject").CreateTextFile(folder & "\Status.txt", True, True)
     output.WriteLine capacity.Status: output.WriteLine capacity.ResultMeta.resultComment: output.WriteLine capacity.DiagnosticLog
     output.Close
+    Set output = CreateObject("Scripting.FileSystemObject").CreateTextFile(folder & "\ResultCode.txt", True, True)
+    output.WriteLine ResultCodeToText(capacity.ResultMeta.ResultCode): output.Close
     TestRunConcreteCapacityPath = "TOTAL_CONCRETE_CAPACITY_EXECUTION: passed=1; failed=0"
     Exit Function
 Failed:

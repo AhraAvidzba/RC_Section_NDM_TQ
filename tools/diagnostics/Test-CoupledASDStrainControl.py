@@ -123,7 +123,7 @@ class TestFound(Exception):
     """ДЛЯ ТЕСТОВ. Завершает оптимизацию только после отдельной проверки всех уравнений и управления."""
 
 
-def TestSolveRawControl(model, anchor, factor, station, point, target, seconds, initial=None):
+def TestSolveRawControl(model, anchor, factor, station, point, target, seconds, initial=None, physical_tangent=None):
     """Решает одну материальную цель общим неизменным откликом; ни одна внутренняя проба не принимается в историю."""
     started = monotonic()
     best, best_score = None, float('inf')
@@ -157,6 +157,11 @@ def TestSolveRawControl(model, anchor, factor, station, point, target, seconds, 
         """Разностная касательная относится к исходному материалу; точная нагрузочная колонка сохраняет выбранную траекторию."""
         nonlocal jacobians
         jacobians += 1
+        if physical_tangent is not None:
+            field = anchor + model.scale[:60]*q[:60]
+            matrix = physical_tangent(field)*model.scale[:60]
+            load = -(model.L@model.direction)*np.r_[np.ones(56), np.full(4, 30000.)]
+            return np.column_stack((matrix, np.r_[load, 0.]))
         columns = []
         h = 1.e-6
         for degree in range(60):

@@ -300,6 +300,7 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
     Dim testRawProbe As Long, testEmptySeed As Variant, testInitialSeed As Variant, testInitialLambda As Double
     Dim spatialRadiusSolved As Boolean
     Dim forceGuideRecovered As Boolean
+    Dim zeroProbeIndex As Long
     If Not reinforcement Is Nothing Then reinforced = reinforcement.HasSteel
     For attempt = 1 To mProbeBudget
         hybridRecovery = False: envelopeRecovered = False: departureRecovered = False: spatialRadiusSolved = False
@@ -309,6 +310,12 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
             If Not RefreshPostPeakSpatialArc(history, left, current, nominal, increment, minimum) Then
                 StopSearch "Не удалось обновить пространственный резерв по точной принятой истории."
                 Exit Sub
+            End If
+            If mFollowingLocalPeak And zeroProbeIndex <> current.historyIndex Then
+                If TryApproachZeroLoad(history, current, trial, increment, zeroProbeIndex) Then
+                    FinishZeroLoadPoint history, current, trial
+                    Exit Sub
+                End If
             End If
         End If
         If mProbeCount >= mProbeBudget Then Exit For
@@ -471,6 +478,21 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
                 End If
             End If
         End If
+        Dim atZero As Boolean: atZero = False
+        If probed And current.Lambda > 0# And trial.Lambda <= 0# Then
+            atZero = TryZeroLoadPoint(history, current, trial)
+            If Not atZero Then
+                If mSolver.WallTimeExpired Or increment <= minimum Or mProbeCount >= mProbeBudget Then
+                    StopSearch "Равновесие на границе выбранного пути не подтверждено.", "Не подтверждена точка " & ChrW$(&H3BB) & " = 0"
+                    Exit Sub
+                End If
+                probed = False: lastProbeFailed = False ' Уменьшаем собственный шаг от последнего принятого поля.
+            ElseIf BeyondMaterialLimit() Then
+                mSolver.DiscardStep
+                probed = False: atZero = False: unresolvedMaterial = True ' Пересечение материала ищется внутри положительной части шага.
+                lastProbeFailed = False
+            End If
+        End If
         TestRecordArcProbe 2, history, left, current, trial, nominal, increment, minimum, targetCoordinate, testInitialLambda, testInitialSeed, _
             rawSolved:=testRawProbe, retained:=Abs(CLng(probed)), smooth:=Abs(CLng(smoothTrial))
         If Not probed Then
@@ -506,6 +528,9 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
             mSolver.DiscardStep ' На прежнем размере можно пройти изменение наклона без экстраполяции ветви.
             smoothSteps = 0
             increment = increment * 0.5
+        ElseIf atZero Then
+            FinishZeroLoadPoint history, current, trial
+            Exit Sub
         ElseIf trial.Lambda > maximumLambda Then
             TestRecordArcProbe 4, history, left, current, trial, nominal, increment, minimum, targetCoordinate, testInitialLambda, testInitialSeed, rawSolved:=testRawProbe, retained:=0, rejection:=3
             StopAtSearchBound
@@ -522,12 +547,6 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
                 (mSolver.HasPrincipalBoundaries And Not mUsesEnvelopeControl And trial.Lambda >= current.Lambda) Or _
                 trial.Lambda > current.Lambda + LoadResolution(current.Lambda) Or _
                 (mUsesEnvelopeControl And trial.Lambda >= current.Lambda - LoadResolution(current.Lambda)) Then
-            If trial.Lambda <= 0# Then
-                TestRecordArcProbe 4, history, left, current, trial, nominal, increment, minimum, targetCoordinate, testInitialLambda, testInitialSeed, rawSolved:=testRawProbe, retained:=0, rejection:=5
-                mSolver.DiscardStep
-                StopSearch "После локального максимума множитель вышел из области положительной нагрузки.", "Нагрузка <= 0"
-                Exit Sub
-            End If
             designAtTrial = False
             If mDesignHistoryIndex = 0 And current.Lambda < 1# And trial.Lambda >= 1# And mProbeCount + 2 <= mProbeBudget Then
                 If Not RepeatDesignTrial(current, trial, targetCoordinate, designAtTrial, changedControl And mSolver.HasPrincipalBoundaries) Then Exit Sub
@@ -627,14 +646,12 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
                 If TryCompleteFirstPeak(history, current) Then Exit Sub
                 increment = nominal * 0.25
                 minimum = increment * MIN_STEP_RATIO
-                If Not mSearchAccuracy.StopAfterFirstPeak Then
-                    Dim triedArcBeforePeak As Boolean: triedArcBeforePeak = mPostPeakArcTried
-                    If TryStartPostPeakSpatialArc(history, left, current, nominal, increment, minimum, _
-                            "подтверждённый максимум ASD в полном поиске") Then
-                        lastProbeFailed = False: lastNoProgress = False: lastLoadUnresolved = False: smoothSteps = 0
-                    Else
-                        mPostPeakArcTried = triedArcBeforePeak ' Неприменимая ранняя проба не расходует резерв штатного продолжения.
-                    End If
+                Dim triedArcBeforePeak As Boolean: triedArcBeforePeak = mPostPeakArcTried
+                If TryStartPostPeakSpatialArc(history, left, current, nominal, increment, minimum, _
+                        "продолжение после подтверждённого максимума ASD") Then
+                    lastProbeFailed = False: lastNoProgress = False: lastLoadUnresolved = False: smoothSteps = 0
+                Else
+                    mPostPeakArcTried = triedArcBeforePeak ' Неприменимая ранняя проба не расходует резерв штатного продолжения.
                 End If
             Else
                 If mSpatialPeakAttempted Then
@@ -1238,7 +1255,7 @@ Private Function probe(ByRef point As TBranchPoint, ByVal initialLambda As Doubl
     ' Уточнение максимума и пространственная постпиковая дуга используют назначенную силовую точность без изменения материала или конечного критерия.
     If equilibriumScale <= 0# Or equilibriumScale > 1# Then Exit Function
     Dim recoveryAbs As Double, recoveryRel As Double
-    If mUsesPostPeakSpatialArc And Not mSearchAccuracy.StopAfterFirstPeak And equilibriumScale = 1# And spatialArcRadius = 0# Then
+    If mUsesPostPeakSpatialArc And equilibriumScale = 1# And spatialArcRadius = 0# Then
         recoveryAbs = mAbsTol * POST_PEAK_NEAR_EQUILIBRIUM_SCALE: recoveryRel = mRelTol * POST_PEAK_NEAR_EQUILIBRIUM_SCALE
     End If
     If mUsesPostPeakSpatialArc Then equilibriumScale = GeomMin(equilibriumScale, POST_PEAK_ARC_EQUILIBRIUM_SCALE)
@@ -2266,6 +2283,73 @@ Private Function LoadResolution(ByVal Lambda As Double) As Double
     LoadResolution = 8# * mRelTol * (1# + Abs(Lambda))
 End Function
 
+' Восстанавливает точное равновесие при полностью приложенной постоянной части пути.
+' Интерполяция с неположительной пробой задаёт только прогноз. Принятая история до проверки не изменяется.
+Private Function TryZeroLoadPoint(ByVal history As Collection, ByRef current As TBranchPoint, ByRef trial As TBranchPoint) As Boolean
+    Dim crossed() As Double, actual() As Double
+    mSolver.copyTrial crossed, actual
+    mSolver.DiscardStep
+    TryZeroLoadPoint = TryProjectedZeroLoad(history, current, trial, crossed, current.Lambda / (current.Lambda - trial.Lambda))
+End Function
+
+' При последовательном спаде решает граничное равновесие, если секущая до нуля укладывается в обычный пространственный шаг.
+Private Function TryApproachZeroLoad(ByVal history As Collection, ByRef current As TBranchPoint, ByRef trial As TBranchPoint, _
+        ByVal increment As Double, ByRef attemptedIndex As Long) As Boolean
+    If mTrace Is Nothing Or current.historyIndex < 3 Or current.Lambda <= 0# Then Exit Function
+    Dim fraction As Double, prior As Double, older As Double, gap As Double, previous() As Double
+    mTrace.ReadPoint current.historyIndex - 1, fraction, prior
+    If fraction <> 1# Then Exit Function
+    gap = prior - current.Lambda
+    If gap < current.Lambda Then Exit Function
+    mTrace.ReadPoint current.historyIndex - 2, fraction, older
+    If fraction <> 1# Or older <= prior Then Exit Function
+    previous = history(current.historyIndex - 1)
+    If Not TryProjectedZeroLoad(history, current, trial, previous, -current.Lambda / gap, increment, attemptedIndex) Then Exit Function
+    If BeyondMaterialLimit() Then
+        mSolver.DiscardStep
+    Else
+        TryApproachZeroLoad = True
+    End If
+End Function
+
+' Прогноз задаёт начальное поле. Проверяются точные шесть целевых усилий, пространственная близость и направление.
+Private Function TryProjectedZeroLoad(ByVal history As Collection, ByRef current As TBranchPoint, ByRef trial As TBranchPoint, _
+        ByRef reference() As Double, ByVal portion As Double, Optional ByVal maximumDistance As Double = 0#, _
+        Optional ByRef attemptedIndex As Long = 0) As Boolean
+    Dim anchor() As Double, prediction() As Double, field() As Double, actual() As Double
+    Dim distance As Double, i As Long, seed As Variant
+    If mProbeCount >= mProbeBudget Or mSolver.WallTimeExpired Then Exit Function
+    anchor = history(current.historyIndex): prediction = anchor
+    For i = 1 To UBound(anchor): prediction(i) = anchor(i) + portion * (reference(i) - anchor(i)): Next i
+    distance = mSolver.SpatialFieldDistance(anchor, prediction)
+    If distance <= 0# Then Exit Function
+    If maximumDistance > 0# And distance > maximumDistance Then Exit Function
+    attemptedIndex = current.historyIndex
+    seed = prediction: mProbeCount = mProbeCount + 1
+    If Not mSolver.TryStep(mOffset(1), mOffset(2), mOffset(3), mOffset(4), mOffset(5), mOffset(6), _
+            mAbsTol, mRelTol, mMaxIterations, initialField:=seed) Then GoTo Failed
+    mSolver.copyTrial field, actual
+    If mSolver.SpatialFieldDistance(prediction, field) > 0.25 * distance Then GoTo Failed
+    If Not UpdateTrialCoordinate(trial, current.coordinate) Then GoTo Failed
+    trial.Lambda = 0#: trial.uncertainty = LoadResolution(0#)
+    TryProjectedZeroLoad = True
+    Exit Function
+Failed:
+    mSolver.DiscardStep
+End Function
+
+' Принимает решённую границу ветви и проверяет штатные критерии материала и спада на этом шаге.
+Private Sub FinishZeroLoadPoint(ByVal history As Collection, ByRef previous As TBranchPoint, ByRef point As TBranchPoint)
+    Dim previousUse As Double
+    If Not mReinforcement Is Nothing Then previousUse = mReinforcement.AcceptedMaterialUtilization
+    AcceptPoint history, point
+    If TryCompleteNearMaterial(history, previous, point, previousUse) Then Exit Sub
+    If TryCompleteFirstPeak(history, point) Then Exit Sub
+    NotifyProgress history, mTrace
+    StopSearch "Решено равновесие при нулевой переменной нагрузке и полной постоянной части.", _
+        "Достигнуто " & ChrW$(&H3BB) & " = 0", unfinishedCode:=rcLoadPathReturnedToZero
+End Sub
+
 ' Отклоняет пробу за установленной пользователем границей множителя
 ' и сохраняет достигнутую допустимую нагрузку в диагностике.
 Private Sub StopAtSearchBound()
@@ -2276,7 +2360,7 @@ End Sub
 
 ' Сохраняет численную неопределённость и достигнутую допустимую нагрузку.
 Private Sub StopSearch(ByVal reason As String, Optional ByVal stopCause As String = "NumFail", _
-        Optional ByVal materialAwaitingPeak As Boolean = False)
+        Optional ByVal materialAwaitingPeak As Boolean = False, Optional ByVal unfinishedCode As EResultCode = rcNumericalFailure)
     If stopCause = "NumFail" And mProbeCount >= mProbeBudget Then stopCause = "Лимит проб"
     Dim timedOut As Boolean: timedOut = mSolver.WallTimeExpired
     If timedOut Then stopCause = "Лимит " & CStr(mSolver.WallTimeLimitSeconds) & " с"
@@ -2294,7 +2378,7 @@ Private Sub StopSearch(ByVal reason As String, Optional ByVal stopCause As Strin
     If timedOut Then
         mMeta.SetResult rsTimeOut, rcTimeLimitReached, rkCapacity, comment, diagnostic
     Else
-        mMeta.SetResult rsNumericalFailure, rcNumericalFailure, rkCapacity, comment, diagnostic
+        mMeta.SetResult rsNumericalFailure, unfinishedCode, rkCapacity, comment, diagnostic
     End If
 End Sub
 
@@ -3231,7 +3315,7 @@ Private Function TryExpandArcLocalityStep(ByVal history As Collection, ByRef cur
         ByVal currentStep As Double, ByVal minimum As Double, ByRef proposed As Double) As Boolean
     proposed = 0#
     If Not mUsesPostPeakSpatialArc Or Not mFollowingLocalPeak Then Exit Function
-    If mSearchAccuracy.StopAfterFirstPeak Or Not mSolver.HasPrincipalBoundaries Then Exit Function
+    If Not mSolver.HasPrincipalBoundaries Then Exit Function
     If mArcLocalityRecoveryRevision = mSolver.acceptedRevision Then Exit Function
     If mProbeCount >= mProbeBudget Or mSolver.WallTimeExpired Then Exit Function
     If history Is Nothing Then Exit Function
@@ -3393,17 +3477,19 @@ Private Function SpatialPeakPass(ByVal common As Collection, ByVal commonTrace A
     older = fields(fields.count - 1): current = fields(fields.count): present = witness
     Dim fraction As Double: trace.ReadPoint fields.count - 1, fraction, previous.Lambda
     Dim attempts As Long, stepSize As Double, retry As Double: retry = 1#
+    Dim travelled As Double, distanceToPeak As Double, acceptedStep As Double
     Dim found As Boolean, haveTwo As Boolean
     If fine Then mPeakVerificationDetails = mPeakVerificationDetails & " | fine resolution" Else mPeakVerificationDetails = mPeakVerificationDetails & " | coarse resolution"
     Do While Not mSolver.WallTimeExpired And mProbeCount + 1 < mProbeBudget
         stepSize = retry * GeomMin(nominal, 1.5 * mSolver.SpatialFieldDistance(older, current))
         If SpatialPeakTrial(older, current, previous.Lambda, present.Lambda, stepSize, following, field, 1 + Abs(CLng(fine))) Then
             mSolver.AcceptStep: fields.Add field: trace.Add 1#, following.Lambda
+            acceptedStep = mSolver.SpatialFieldDistance(current, field)
             following.historyIndex = fields.count
             If haveTwo And Not found Then
                 If present.Lambda - present.uncertainty > previous.Lambda + previous.uncertainty And _
                         present.Lambda - present.uncertainty > following.Lambda + following.uncertainty Then
-                    found = True: peak = present
+                    found = True: peak = present: distanceToPeak = travelled
                     sampling = GeomMax(present.Lambda - previous.Lambda + previous.uncertainty, present.Lambda - following.Lambda + following.uncertainty)
                 ElseIf present.Lambda >= previous.Lambda And present.Lambda > following.Lambda Then
                     Exit Function
@@ -3414,8 +3500,14 @@ Private Function SpatialPeakPass(ByVal common As Collection, ByVal commonTrace A
                 If mSearchAccuracy.HasRequiredPeakDrop(peak.Lambda, peak.uncertainty, following.Lambda, following.uncertainty) Then
                     tail = following: SpatialPeakPass = True: Exit Function
                 End If
+                ' Две сетки шагов проверяют окрестность вершины. Для более далёкого спада продолжается обычная ветвь после проверки плеч.
+                If travelled + acceptedStep - distanceToPeak > 2# * GeomMax(nominal, distanceToPeak) Then
+                    mPeakVerificationDetails = mPeakVerificationDetails & " | Заданный спад лежит вне проверенного правого плеча."
+                    Exit Function
+                End If
             End If
             If Not haveTwo And following.Lambda + following.uncertainty < present.Lambda - present.uncertainty Then Exit Function
+            travelled = travelled + acceptedStep
             haveTwo = True: older = current: current = field: previous = present: present = following: retry = 1#
         Else
             retry = 0.5 * retry

@@ -1293,9 +1293,10 @@ Public Function TryReadSnapshotStateResultCode(ByVal value As Variant, ByVal sta
     If VarType(value) <> vbString Then Exit Function
     Dim codeText As String: codeText = UCase$(Trim$(CStr(value)))
     Dim code As EResultCode
-    For code = rcNone To rcTimeLimitReached
+    For code = rcNone To rcLoadPathReturnedToZero
         If codeText = ResultCodeToText(code) Then
             If (code = rcTimeLimitReached) <> (stateStatus = "TimeOut") Then Exit Function
+            If code = rcLoadPathReturnedToZero And stateStatus <> "NumFail" Then Exit Function
             If code = rcCoupledSteelLimitUnresolved Then
                 If stateStatus <> "NumFail" Then Exit Function
                 retainedSteel = True

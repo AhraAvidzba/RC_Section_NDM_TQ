@@ -4,7 +4,8 @@ param(
     [Parameter(Mandatory=$true)][string]$Folder,
     [Parameter(Mandatory=$true)][double]$Seconds,
     [switch]$Automatic,
-    [ValidateSet('Empty','Reached','Physical')][string]$Expected='Reached'
+    [ValidateSet('Empty','Reached','Physical')][string]$Expected='Reached',
+    [ValidateSet('Compression','Tension')][string]$AxialSign='Compression'
 )
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
@@ -65,6 +66,7 @@ try {
             }
         }
     }
+    Put-Value $cfg.Range('I13') $AxialSign
     Put-Value $cfg.Range('B162') ([double]25)
     if ($Automatic) {Put-Value $cfg.Range('B161') 'Auto'}
     $criteria.Cells(6,2).ClearContents()
@@ -72,6 +74,8 @@ try {
     if ($Expected -eq 'Physical') {
         $cfg.Range('P71:Q71').ClearContents()
         Put-Value $cfg.Range('M71') (([char]955)+'*All6')
+        $action=if ($AxialSign -eq 'Compression') {'растяжение'} else {'сжатие'}
+        Put-Value $cfg.Range('N71') ("N — "+$action+" 500 кН, Mx = −50, My = +15, T = +5 кН·м.")
     } else {
         # Для отдельного пути должна успеть целиком приложиться постоянная нагрузка.
         $baseLoads=@{I71=-100;J71=-8;K71=3;O71=1;P71=12;Q71=-9}
@@ -98,10 +102,20 @@ try {
         $key=[string]$props[$i,3]
         if ($key -like 'Coupled.Capacity.*') {$states[$key]=$props[$i,4]}
     }
-    $result=[ordered]@{seconds=$Seconds;total_seconds=$watch.Elapsed.TotalSeconds;expected=$Expected;contract=$contract;comment=$row[1,2];overall=$row[1,3];capacity=$row[1,52];lambda=$row[1,38];properties=$states;notice=$notice}
+    if ($book.Worksheets.Item('Config').Range('I13').Value2 -cne $AxialSign) {throw 'Изменилось правило знака продольной силы.'}
+    $result=[ordered]@{seconds=$Seconds;total_seconds=$watch.Elapsed.TotalSeconds;expected=$Expected;axial_sign=$AxialSign;contract=$contract;comment=$row[1,2];overall=$row[1,3];capacity=$row[1,52];lambda=$row[1,38];properties=$states;notice=$notice}
     $result | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $folderPath 'Results.json') -Encoding UTF8
     if ($Expected -eq 'Physical') {
         if ($row[1,52] -notin 'OK','FAIL' -or [double]$row[1,38] -le 0) {throw "Материальный предел не подтверждён: $notice"}
+        if ($AxialSign -eq 'Compression') {
+            # Отрицательный ввод означает растяжение; эталон сохранён в CoupledCapacityTimeLimit_2026-12-02.zip.
+            $factor = [double]$row[1,38]
+            if ($row[1,52] -cne 'FAIL' -or [Math]::Abs($factor / 0.671861654170832 - 1) -gt 0.02) {
+                throw 'Смешанный путь с продольным растяжением вышел за пределы численной регрессии.'
+            }
+        } elseif ($row[1,52] -cne 'OK' -or [double]$row[1,38] -lt 1) {
+            throw 'В контрольном примере с продольным сжатием потеряно равновесие при заданной нагрузке.'
+        }
     } else {
         if ($row[1,52] -cne 'TimeOut' -or $states['Coupled.Capacity.ResultCode'] -cne 'TIME_LIMIT_REACHED') {throw "Неверная причина остановки: $notice"}
         foreach ($column in 38..44+51) {if ($null -ne $row[1,$column]) {throw "Ложное предельное значение в столбце $column."}}
