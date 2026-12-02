@@ -67,8 +67,11 @@ Public Function TestRunConcreteCapacityPath(ByVal folder As String) As String
     End If
     Dim started As Double, seconds As Double: started = Timer
     Dim observer As New CConcreteCapacityHistoryTest
+    Dim captureArc As Boolean: captureArc = Len(Dir$(folder & "\CaptureArc.flag")) > 0
+    If captureArc Then analysis.TestBeginArcProbeCapture
     Set capacity = analysis.SolveCapacity(loads, ChrW$(&H3BB) & "*" & paths(pathCode), spec, 1#, 100#, 0.1, 30, progress:=observer, relativeLambdaTolerance:=0.02)
     seconds = Timer - started: If seconds < 0# Then seconds = seconds + 86400#
+    If captureArc Then TestWriteArcProbes folder, analysis.TestCopyArcProbeRecords()
     observer.TestWriteProgress folder
     Dim state As CSectionStateResult, target() As Double, actual() As Double, area As Double, length As Double
     ReDim target(1 To 6): ReDim actual(1 To 6)
@@ -113,6 +116,33 @@ Failed:
     If channel <> 0 Then Close #channel
     TestRunConcreteCapacityPath = "RUNTIME ERROR: " & reason
 End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Пишет фактические пробы контроллера после завершения поиска. Массивы содержат значения Double.
+Private Sub TestWriteArcProbes(ByVal folder As String, ByVal probes As Collection)
+    On Error GoTo Failed
+    Dim channel As Integer, item As Variant, column As Long, i As Long, width As Long, count As Long
+    Dim vector As Variant, value As Double, version As Long: version = 1
+    channel = FreeFile: Open folder & "\ArcProbes.bin" For Binary Access Write As #channel
+    count = probes.Count: Put #channel, , version: Put #channel, , count
+    For Each item In probes
+        For column = 0 To 6
+            vector = item(column): width = UBound(vector) - LBound(vector) + 1
+            Put #channel, , width
+            For i = LBound(vector) To UBound(vector)
+                value = CDbl(vector(i)): Put #channel, , value
+            Next i
+        Next column
+    Next item
+    Close #channel
+    Exit Sub
+Failed:
+    Dim detail As String: detail = Err.Description
+    On Error Resume Next
+    If channel <> 0 Then Close #channel
+    On Error GoTo 0
+    Err.Raise 5, "TestWriteArcProbes", detail
+End Sub
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Проверяет один дуговой шаг на точно воспроизведённой материальной истории.
@@ -693,7 +723,8 @@ Private Sub TestReadASDCompressionGradients(ByVal folder As String, ByVal solver
     Dim before() As Double, after() As Double, strain(1 To 6) As Double, slope(1 To 6) As Double
     Dim trial(1 To 6) As Double, gradient(1 To 6) As Double, numeric(1 To 6) As Double
     Dim revision As Long, point As Variant, side As Long, component As Long, i As Long, channel As Integer
-    Dim value As Double, plus As Double, minus As Double, step As Double, error As Double, maximum As Double
+    Dim value As Double, step As Double, error As Double, maximum As Double
+    Dim previousSlope As Double, refined As Long
     solver.CopyAccepted before: revision = solver.AcceptedRevision
     channel = FreeFile: Open folder & "\ASDStrainGradients.bin" For Binary Access Write As #channel
     For Each point In Array(1, 14, 25, controlPoint, operators.ConcretePointCount)
@@ -704,12 +735,16 @@ Private Sub TestReadASDCompressionGradients(ByVal folder As String, ByVal solver
             maximum = 0#
             For component = 1 To 6
                 step = 0.0000005 * GeomMax(0.001, Abs(trial(component)))
-                trial(component) = trial(component) + step
-                If Not solver.TryReadASDCompressionDriveAtStation(CLng(point), side, trial, plus, gradient, False) Then Err.Raise 5, , "Не прочитана положительная разностная проба ASD."
-                trial(component) = trial(component) - 2# * step
-                If Not solver.TryReadASDCompressionDriveAtStation(CLng(point), side, trial, minus, gradient, False) Then Err.Raise 5, , "Не прочитана отрицательная разностная проба ASD."
-                trial(component) = trial(component) + step
-                numeric(component) = (plus - minus) / (2# * step)
+                previousSlope = TestCompressionDifference(solver, CLng(point), side, trial, component, step)
+                ' Около смены знака главного напряжения первая проба может пересекать две ветви.
+                ' Подбираем шаг по сходимости самих разностей, независимо от проверяемого градиента.
+                For refined = 1 To 6
+                    step = step / 4#
+                    numeric(component) = TestCompressionDifference(solver, CLng(point), side, trial, component, step)
+                    If Abs(previousSlope - numeric(component)) <= 0.00002 * GeomMax(1#, Abs(numeric(component))) Then Exit For
+                    previousSlope = numeric(component)
+                Next refined
+                If refined > 6 Then Close #channel: Err.Raise 5, , "Разностная проверка ASD не выделила локальную производную."
                 error = Abs(gradient(component) - numeric(component)) / GeomMax(1#, Abs(numeric(component)))
                 maximum = GeomMax(maximum, error)
             Next component
@@ -727,6 +762,20 @@ Private Sub TestReadASDCompressionGradients(ByVal folder As String, ByVal solver
         If before(i) <> after(i) Then Err.Raise 5, , "Чтение координаты ASD изменило принятое поле."
     Next i
 End Sub
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Читает симметричную разность одной компоненты при одной истории, точно возвращает исходную деформацию.
+Private Function TestCompressionDifference(ByVal solver As CCoupledNewtonSolver, ByVal point As Long, ByVal side As Long, _
+        ByRef trial() As Double, ByVal component As Long, ByVal step As Double) As Double
+    Dim center As Double, plus As Double, minus As Double, unused(1 To 6) As Double
+    center = trial(component)
+    trial(component) = center + step
+    If Not solver.TryReadASDCompressionDriveAtStation(point, side, trial, plus, unused, False) Then Err.Raise 5, , "Не прочитана положительная разностная проба ASD."
+    trial(component) = center - step
+    If Not solver.TryReadASDCompressionDriveAtStation(point, side, trial, minus, unused, False) Then Err.Raise 5, , "Не прочитана отрицательная разностная проба ASD."
+    trial(component) = center
+    TestCompressionDifference = (plus - minus) / (2# * step)
+End Function
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Проверяет силовой прогноз и два деформационных полушага. В историю принимается только решённая допустимая середина.
