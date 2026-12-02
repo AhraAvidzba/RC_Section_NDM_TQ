@@ -1,0 +1,75 @@
+{
+  "archive_sha256": "4f69b9317018fefd20da1c87e1040a31bdc0dfd92159047aca743582219bda2e",
+  "verified_entries": 133,
+  "paths": {
+    "PathN": {
+      "states": 25,
+      "lambda": 25.25175081224424,
+      "seconds": 2.666015625,
+      "native_xc_use": 0.9944571360432737,
+      "prior_independent_lambda": 25.25275781187344,
+      "relative_difference_percent": 0.003987681807682275
+    },
+    "PathMxy": {
+      "states": 30,
+      "lambda": 11.826673611402716,
+      "seconds": 10.458984375,
+      "native_xc_use": 0.9961979096212803,
+      "prior_independent_lambda": 11.823164581613034,
+      "relative_difference_percent": 0.029679277197414144
+    },
+    "PathNMxy": {
+      "states": 26,
+      "lambda": 20.10026873593926,
+      "seconds": 2.541015625,
+      "native_xc_use": 0.9995813063937006,
+      "prior_independent_lambda": 20.10130571697952,
+      "relative_difference_percent": 0.005158774533664534
+    },
+    "PathAll6": {
+      "states": 22,
+      "lambda": 19.64210063115219,
+      "seconds": 2.29296875,
+      "native_xc_use": 0.9948757441949971,
+      "prior_independent_lambda": 19.639919223269036,
+      "relative_difference_percent": 0.01110701046351803
+    }
+  },
+  "paired_micro": {
+    "Control": [
+      {
+        "solved": true,
+        "iterations": 22,
+        "seconds": 8.279296875
+      },
+      {
+        "solved": true,
+        "iterations": 5,
+        "seconds": 1.314453125
+      },
+      {
+        "solved": false,
+        "iterations": 30,
+        "seconds": 14.03515625
+      }
+    ],
+    "Recenter": [
+      {
+        "solved": false,
+        "iterations": 30,
+        "seconds": 11.19140625
+      },
+      {
+        "solved": true,
+        "iterations": 5,
+        "seconds": 1.447265625
+      },
+      {
+        "solved": false,
+        "iterations": 30,
+        "seconds": 11.552734375
+      }
+    ]
+  },
+  "solver_changed": false
+}
