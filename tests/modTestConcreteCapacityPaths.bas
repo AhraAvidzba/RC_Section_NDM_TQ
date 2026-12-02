@@ -431,11 +431,12 @@ Private Function TestRunASDCompressionDrive(ByVal folder As String, ByVal solver
         Get #channel, , absoluteTolerance: Get #channel, , relativeTolerance: Close #channel: channel = 0
     End If
     If seedLambda <= 0# Then seedLambda = currentLambda
-    Dim solved As Boolean
+    Dim solved As Boolean, minimizeMaximum As Boolean
+    minimizeMaximum = (Len(Dir$(folder & "\BoundedCompression.flag")) > 0)
     If IsMissing(initialField) Then
-        solved = solver.TryASDCompressionDriveStep(offset, direction, point, side, target, seedLambda, factor, absoluteTolerance, relativeTolerance, 30)
+        solved = solver.TryASDCompressionDriveStep(offset, direction, point, side, target, seedLambda, factor, absoluteTolerance, relativeTolerance, 30, minimizeMaximum:=minimizeMaximum)
     Else
-        solved = solver.TryASDCompressionDriveStep(offset, direction, point, side, target, seedLambda, factor, absoluteTolerance, relativeTolerance, 30, initialField:=initialField)
+        solved = solver.TryASDCompressionDriveStep(offset, direction, point, side, target, seedLambda, factor, absoluteTolerance, relativeTolerance, 30, initialField:=initialField, minimizeMaximum:=minimizeMaximum)
     End If
     Dim material As Double, steel As Double, critical As Long, kind As Long
     If solved Then

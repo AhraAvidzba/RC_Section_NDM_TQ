@@ -258,12 +258,12 @@ Private Function ICoupledPointResponse_EvaluatePoint(ByVal point As Long, ByRef 
     Dim failureStage As Long: failureStage = 1 ' Название этапа формируется только при фактическом отказе.
     Dim branchConsistent As Boolean
     branchConsistent = (tangentMode = ctmFullBranchConsistent Or tangentMode = ctmRefinedBranchConsistent)
-    If branchConsistent And recordTrial Then
+    If (branchConsistent Or tangentMode = ctmCenteredProbe) And recordTrial Then
         ICoupledPointResponse_EvaluatePoint = sfcInvalidConfiguration
         Exit Function
     End If
     cachedMode = ctmStressOnly
-    If Not branchConsistent Then sameTrial = MatchesNonlinearTrial(point, strain)
+    If Not branchConsistent And tangentMode <> ctmCenteredProbe Then sameTrial = MatchesNonlinearTrial(point, strain)
     If sameTrial Then
         updated = mHistory(point, mTrial)
         For i = 1 To N_COMPONENTS: stress(i) = updated.stress(i): Next i
@@ -273,7 +273,7 @@ Private Function ICoupledPointResponse_EvaluatePoint(ByVal point As Long, ByRef 
         If Not UpdateWithSubsteps(strain, mHistory(point, mCommitted), updated, stress, virginElastic, baseSubsteps) Then GoTo failure
     End If
     If tangentMode = ctmStressOnly Then GoTo StoreTrial
-    If virginElastic Then
+    If virginElastic And tangentMode <> ctmCenteredProbe Then
         For j = 1 To N_COMPONENTS
             If tangentMode <> ctmAxialGradient Or j = 3 Or j >= 5 Then
                 For i = 1 To N_COMPONENTS: tangent(i, j) = mElastic(i, j): Next i
@@ -345,7 +345,7 @@ Private Function NonlinearTangent(ByVal point As Long, ByRef strain() As Double,
     Dim branchConsistent As Boolean, basePlastic As Boolean, basePrincipalSign As Long, sideSubsteps As Long
     Dim atAcceptedPosition As Boolean, plusAdjacent As Boolean, minusAdjacent As Boolean
     branchConsistent = (mode = ctmFullBranchConsistent Or mode = ctmRefinedBranchConsistent)
-    If Not branchConsistent And Not mASDFlow Is Nothing And cachedMode <> ctmFull Then
+    If Not branchConsistent And mode <> ctmCenteredProbe And Not mASDFlow Is Nothing And cachedMode <> ctmFull Then
         If mode <> ctmAxialGradient Or cachedMode <> ctmAxialGradient Then
             If TryASDTangent(point, strain, stress, tangent, baseHistory) Then
                 If recordTrial Then
@@ -373,6 +373,7 @@ Private Function NonlinearTangent(ByVal point As Long, ByRef strain() As Double,
             Else
                 delta = STRAIN_PERTURBATION * (1# + Abs(strain(j)))
                 If mode = ctmRefinedBranchConsistent Then delta = delta / 64#
+                If mode = ctmCenteredProbe Then delta = STRAIN_PERTURBATION * 0.1
                 For attempt = 1 To 3
                     perturbed(j) = strain(j) + delta
                     plusOk = UpdateWithSubsteps(perturbed, mHistory(point, mCommitted), scratch, plus, unused, sideSubsteps)

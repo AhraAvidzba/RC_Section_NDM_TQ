@@ -195,13 +195,15 @@ def main():
     parser.add_argument('--order',type=int,choices=(5,10,15),help='Проверочный порядок квадратуры для явно выбранных случаев.')
     parser.add_argument('--deformation-controller',type=Path,help='Класс для сравнительного опыта в изолированной копии книги.')
     parser.add_argument('--drop-percent',type=float,help='Порог спада для проверки двух конкурирующих критериев остановки.')
-    parser.add_argument('--lambda-percent',type=float,help='Относительная точность предельной нагрузки в процентах, как на Config.')
+    parser.add_argument('--lambda-percent',type=float,help='Единая относительная точность нагрузки для выбранных случаев или всей матрицы, в процентах.')
     args=parser.parse_args()
     if args.drop_percent is not None and not 0<args.drop_percent<100:
         parser.error('--drop-percent должен быть больше 0 и меньше 100.')
     if args.lambda_percent is not None and not 0<=args.lambda_percent<100:
         parser.error('--lambda-percent должен быть от 0 включительно до 100.')
-    if (args.order or args.deformation_controller or args.drop_percent or args.lambda_percent is not None) and not args.cases:
+    if any('lambda_percent' in case for case in catalog['cases'].values()):
+        parser.error('Точность нагрузки задаётся для всей серии. Удалите индивидуальный lambda_percent из каталога случаев.')
+    if (args.order or args.deformation_controller or args.drop_percent) and not args.cases:
         parser.error('Для сравнительного опыта явно перечислите --case.')
     source=args.workbook.resolve(strict=True)
     args.scratch.mkdir(parents=True,exist_ok=True)

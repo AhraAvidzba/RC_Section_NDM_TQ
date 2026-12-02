@@ -46,17 +46,28 @@ try {
     Write-Output ('OWNED_EXCEL: id='+$ownedPid+'; utcStartTicks='+$ownedTicks)
     $book=$excel.Workbooks.Open($path,0,$false)
     if ($book.ReadOnly) {throw 'Private workbook is read-only.'}
+    $project=$book.VBProject
+    if ($null -eq $project) {
+        # При первичной загрузке большой частной книги VBE может ещё не вернуть проект.
+        for ($attempt=0; $attempt -lt 8 -and $null -eq $project; $attempt++) {
+            Start-Sleep -Milliseconds 250
+            $project=$book.VBProject
+        }
+    }
+    if ($null -eq $project) {throw 'Excel opened the private workbook but did not expose its VBA project.'}
+    $components=$project.VBComponents
+    if ($null -eq $components) {throw 'Excel did not expose the component collection of the private VBA project.'}
     $updated=@()
     $removed=@()
-    $componentNames=@($book.VBProject.VBComponents | ForEach-Object {$_.Name})
+    $componentNames=@($components | ForEach-Object {$_.Name})
     foreach ($name in $RetiredModules) {
         if ($name -notin $componentNames) {throw ('Retirement component not found: '+$name)}
-        $component=$book.VBProject.VBComponents.Item($name)
+        $component=$components.Item($name)
         if ($component.Type -notin 1,2) {throw ('Cannot retire a document/designer component: '+$name)}
-        $book.VBProject.VBComponents.Remove($component)
+        $components.Remove($component)
         $removed += $name
     }
-    $componentNames=@($book.VBProject.VBComponents | ForEach-Object {$_.Name})
+    $componentNames=@($components | ForEach-Object {$_.Name})
     foreach ($file in $sourceFiles) {
         if ($ModuleNames.Count -and $file.BaseName -notin $ModuleNames) {continue}
         $body=[regex]::Match([IO.File]::ReadAllText($file.FullName,[Text.Encoding]::UTF8),'(?ms)^Option Explicit.*').Value
@@ -105,9 +116,9 @@ End Function
 '@
         }
         if ($file.BaseName -in $componentNames) {
-            $component=$book.VBProject.VBComponents.Item($file.BaseName)
+            $component=$components.Item($file.BaseName)
         } else {
-            $component=$book.VBProject.VBComponents.Add($(if ($file.Extension -eq '.cls') {2} else {1}))
+            $component=$components.Add($(if ($file.Extension -eq '.cls') {2} else {1}))
             $component.Name=$file.BaseName
             $componentNames+=,$file.BaseName
         }
@@ -138,12 +149,13 @@ End Function
         $module.AddFromString(($events -split '\r?\n') -join "`r`n")
         $updated += $documentName
     }
-    $excel.VBE.ActiveVBProject=$book.VBProject
+    $excel.VBE.ActiveVBProject=$project
     $compile=$excel.VBE.CommandBars.FindControl(1,578)
     if ($null -eq $compile) {throw 'Compile command unavailable.'}
     if ($compile.Enabled) {$compile.Execute()}
     if ($compile.Enabled) {
         $pane=$excel.VBE.ActiveCodePane
+        if ($null -eq $pane) {throw 'Private VBA compilation did not finish. VBE has no active code pane.'}
         [int]$firstLine=0;[int]$firstColumn=0;[int]$lastLine=0;[int]$lastColumn=0
         $pane.GetSelection([ref]$firstLine,[ref]$firstColumn,[ref]$lastLine,[ref]$lastColumn)
         Write-Output ('COMPILE_LOCATION: module='+$pane.CodeModule.Parent.Name+'; line='+$firstLine+'; column='+$firstColumn)
@@ -156,6 +168,9 @@ End Function
     [ordered]@{Workbook=$path;WorkbookSHA256=(Get-FileHash -LiteralPath $path).Hash;ProductionSHA256=$productionHash;Compiled=$true;Modules=$updated;RetiredModules=$removed;EntryPointNames=$EntryPointNames;TraceGeometry=[bool]$TraceGeometry;ProductionChanged=$false} |
         ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path (Split-Path -Parent $path) 'CodeUpdate.json') -Encoding UTF8
     Write-Output ('PRIVATE_CODE_READY: modules='+$updated.Count+'; production unchanged=True')
+} catch {
+    Write-Output $_.ScriptStackTrace
+    throw
 } finally {
     if ($book) {$book.Close($false)}
     if ($excel) {$excel.Quit();[void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($excel)}

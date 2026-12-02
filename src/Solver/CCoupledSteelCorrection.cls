@@ -151,6 +151,40 @@ Private Sub ReadBranch(ByVal side As Long, ByVal point As Long, _
     station.Branch = mResponse(side).ReadSteelBranch(point, strain, station.AxialStrain, station.Stress, station.Tangent)
 End Sub
 
+' Уточняет только производную в численно неразличимом изломе стали.
+' Линейное по длине возмущение даёт противоположные направления на боковых станциях; в середине допустима упругая производная разгрузки.
+Friend Function OrientYieldTangent(ByRef field() As Double, ByVal orientation As Long, ByRef matrix() As Double) As Boolean
+    Dim point As Long, side As Long, i As Long, changed As Boolean
+    Dim strain(1 To 6) As Double, gradient(1 To 6) As Double, station(1 To 6) As Double
+    Dim direction(1 To 6) As Double, norm As Double, shift As Double
+    Dim base As TSteelStation, plus As TSteelStation, minus As TSteelStation
+    Dim slope(-1 To 1) As Double, intercept(-1 To 1) As Double, unused() As Double
+    ReDim unused(1 To mSection.DegreeCount)
+    For point = mFirstSteel To mPointCount
+        mSection.PointStrain point, field, strain: mSection.AxialGradientAtPoint point, field, gradient
+        mSection.SteelProjection point, direction
+        norm = 0#: changed = False
+        For i = 1 To 6: norm = norm + direction(i) ^ 2: Next i
+        For side = -1 To 1
+            For i = 1 To 6: station(i) = strain(i) + side * mHalfStep * gradient(i): Next i
+            ReadBranch side, point, station, base
+            shift = 0.00000000000001421 * GeomMax(0.001, Abs(base.AxialStrain)) / norm
+            For i = 1 To 6: station(i) = station(i) + shift * direction(i): Next i
+            ReadBranch side, point, station, plus
+            For i = 1 To 6: station(i) = strain(i) + side * mHalfStep * gradient(i) - shift * direction(i): Next i
+            ReadBranch side, point, station, minus
+            If plus.Tangent <> minus.Tangent Then OrientYieldTangent = True
+            Select Case side * orientation
+                Case 1: slope(side) = plus.Tangent - base.Tangent
+                Case -1: slope(side) = minus.Tangent - base.Tangent
+                Case Else: slope(side) = GeomMax(plus.Tangent, minus.Tangent) - base.Tangent
+            End Select
+            If slope(side) <> 0# Then changed = True
+        Next side
+        If changed Then AccumulateSteelLaw point, intercept, slope, unused, matrix
+    Next point
+End Function
+
 ' Дифференцирует бетонный остаток по полю с сохранением принятой истории.
 ' Связи входят в разностную матрицу, стальные участки добавляет Refine.
 Friend Function TryConcreteTangent(ByRef field() As Double, ByRef external() As Double, _

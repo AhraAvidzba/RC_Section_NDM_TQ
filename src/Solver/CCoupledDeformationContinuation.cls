@@ -377,7 +377,10 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
                             If Not TryStartPostPeakSpatialArc(history, left, current, nominal, increment, minimum, _
                                     "исчерпаны штатные пространственные меры") Then
                                 forceGuideRecovered = TryForceGuidedSpatialStep(history, left, current, trial, nominal, increment, minimum)
-                                If Not forceGuideRecovered Then Exit For
+                                If Not forceGuideRecovered Then
+                                    If TryContinueASDCompression(history, left, current, True, True) Then Exit Sub
+                                    Exit For
+                                End If
                             End If
                             lastProbeFailed = False: lastNoProgress = False: lastLoadUnresolved = False: smoothSteps = 0
                         Else
@@ -2515,7 +2518,7 @@ End Function
 ' Переходит от остановившейся пространственной меры к фактически определяющему сжатию ASD.
 ' Материальный застой выявляется относительно совместных точностей деформации и равновесия; новую параметризацию сначала проверяет пара полушагов.
 Private Function TryContinueASDCompression(ByVal history As Collection, ByRef left As TBranchPoint, ByRef current As TBranchPoint, _
-        Optional ByVal afterGeometricExhaustion As Boolean = False) As Boolean
+        Optional ByVal afterGeometricExhaustion As Boolean = False, Optional ByVal boundedRecovery As Boolean = False) As Boolean
     If mSearchAccuracy.StopAfterFirstPeak Or Not mPostPeakArcTried Then Exit Function
     If Not afterGeometricExhaustion And mForceGuideReturns = 0 Then Exit Function
     If mSolver.WallTimeExpired Or mReinforcement Is Nothing Then Exit Function
@@ -2537,8 +2540,12 @@ Private Function TryContinueASDCompression(ByVal history As Collection, ByRef le
         "; начало при использовании " & CStr(usage) & "; индекс принятой истории " & CStr(current.historyIndex)
     Dim initialStep As Double
     initialStep = resolution * limit ' Начальная проверка использует конечный численный масштаб, различимый на фоне силовой невязки.
+    If boundedRecovery Then initialStep = 0.5 * initialStep
     Dim originalControlName As String: originalControlName = mControlName
-    TryContinueASDCompression = FollowASDCompression(history, left, current, point, side, measure, resolution * limit, initialStep, afterGeometricExhaustion)
+    TryContinueASDCompression = FollowASDCompression(history, left, current, point, side, measure, resolution * limit, initialStep, afterGeometricExhaustion, boundedRecovery)
+    If afterGeometricExhaustion And Not boundedRecovery And Not TryContinueASDCompression And Not mSolver.WallTimeExpired Then
+        TryContinueASDCompression = FollowASDCompression(history, left, current, point, side, measure, resolution * limit, 0.5 * initialStep, True, True)
+    End If
     If Not TryContinueASDCompression Then mControlName = originalControlName ' Непринятая смена координаты не завершает пригодное геометрическое продолжение.
 End Function
 
@@ -2547,7 +2554,7 @@ End Function
 ' Неудачная проба не принимается. Исчерпание конечного шага или времени оставляет предел неподтверждённым.
 Private Function FollowASDCompression(ByVal history As Collection, ByRef left As TBranchPoint, ByRef current As TBranchPoint, _
         ByVal point As Long, ByVal side As Long, ByVal measure As Double, ByVal nominal As Double, ByVal initialStep As Double, _
-        Optional ByVal allowInitialReduction As Boolean = False) As Boolean
+        Optional ByVal allowInitialReduction As Boolean = False, Optional ByVal boundedRecovery As Boolean = False) As Boolean
     Dim anchor() As Double, previous() As Double, prediction() As Double, candidate() As Double, actual() As Double
     Dim seed As Variant, previousMeasure As Double, previousFactor As Double, step As Double
     Dim target As Double, factor As Double, ratio As Double, degree As Long, solved As Boolean
@@ -2555,6 +2562,7 @@ Private Function FollowASDCompression(ByVal history As Collection, ByRef left As
     Dim predictedDistance As Double, trial As TBranchPoint, completed As Boolean, firstHistoryCount As Long, iterations As Long
     Dim finiteProbe As Boolean, crossedMaterial As Boolean
     Dim smoothAccepted As Long
+    Dim limit As Double, lookupPoint As Long, lookupSide As Long
     firstHistoryCount = history.count
     anchor = history(current.historyIndex): previous = anchor
     previousMeasure = measure: previousFactor = current.Lambda: step = initialStep
@@ -2574,9 +2582,24 @@ Private Function FollowASDCompression(ByVal history As Collection, ByRef left As
             StopSearch "Материальное продолжение ASD исчерпало конечный шаг до подтверждения предела."
             FollowASDCompression = True: Exit Function
         End If
-        target = measure + step: factor = current.Lambda: prediction = anchor
+        If boundedRecovery Then
+            If Not mSolver.TrySelectASDCompressionControl(lookupPoint, lookupSide, measure, limit) Then
+                StopSearch "Не определена активная мера сжатия после принятого пространственного шага."
+                FollowASDCompression = True: Exit Function
+            End If
+            point = lookupPoint: side = lookupSide
+            ' Подходим с допустимой стороны, оставляя одну тысячную полосы локализации на округление управляющей строки.
+            target = GeomMin(measure + step, limit * (1# - 0.001 * mSearchAccuracy.MaterialStrainRelativeTolerance))
+            If target <= measure Then
+                StopSearch "Достигнута цель сжатия ASD без подтверждённой точности предельной нагрузки."
+                FollowASDCompression = True: Exit Function
+            End If
+        Else
+            target = measure + step
+        End If
+        factor = current.Lambda: prediction = anchor
         crossedMaterial = False
-        If measure > previousMeasure Then
+        If Not boundedRecovery And measure > previousMeasure Then
             ratio = step / (measure - previousMeasure)
             For degree = 1 To UBound(anchor): prediction(degree) = anchor(degree) + ratio * (anchor(degree) - previous(degree)): Next degree
             factor = current.Lambda + ratio * (current.Lambda - previousFactor)
@@ -2587,13 +2610,23 @@ Private Function FollowASDCompression(ByVal history As Collection, ByRef left As
         iterations = mMaxIterations
         If history.count = firstHistoryCount And Not allowInitialReduction Then iterations = GeomMin(10, mMaxIterations) ' До исчерпания геометрического резерва сохраняется короткая проба альтернативной координаты.
         solved = mSolver.TryASDCompressionDriveStep(mOffset, mDirection, point, side, target, factor, trial.Lambda, _
-            mAbsTol, mRelTol, iterations, initialField:=seed)
+            mAbsTol, mRelTol, iterations, initialField:=seed, minimizeMaximum:=boundedRecovery)
+        If Not solved And boundedRecovery And mSolver.MinimaxAtYieldCorner And mProbeCount < mProbeBudget And Not mSolver.WallTimeExpired Then
+            mSolver.DiscardStep
+            mProbeCount = mProbeCount + 1: mCompressionControlProbes = mCompressionControlProbes + 1
+            solved = mSolver.TryASDCompressionDriveStep(mOffset, mDirection, point, side, target, factor, trial.Lambda, _
+                mAbsTol, mRelTol, iterations, initialField:=seed, minimizeMaximum:=True, steelOrientation:=-1)
+        End If
         If solved Then
             mSolver.ReadSpatialMaterialUtilization material, steel, critical, kind
             mSolver.copyTrial candidate, actual
             predictedDistance = mSolver.SpatialFieldDistance(anchor, prediction)
             solved = (history.count > firstHistoryCount And predictedDistance > 0# And step <= nominal)
             If solved Then solved = (mSolver.SpatialFieldDistance(prediction, candidate) <= predictedDistance)
+            If boundedRecovery Then
+                ' Общее перемещение также должно укладываться в наибольшую допустимую линейную область по тензорной норме.
+                solved = (mSolver.SpatialFieldDistance(anchor, candidate) <= 8# * Sqr(mSolver.PhysicalDegreeCount) * (target - measure))
+            End If
             If Not solved Then mProbeDetails = "Материальный шаг ASD требует уточнения по двум полушагам: велика поправка к прогнозу либо не проверена смена координаты."
             If Not solved And material <= 1# And trial.Lambda <= mMaximumLambda Then
                 solved = TryCompressionCorner(history, current, anchor, measure, previousUse, point, side, target, _
@@ -2614,7 +2647,7 @@ Private Function FollowASDCompression(ByVal history As Collection, ByRef left As
                 mProbeDetails = "Начальная полная материальная ступень не принята; сохранено геометрическое продолжение. " & mProbeDetails
                 Exit Function
             End If
-            If history.count > firstHistoryCount And Not crossedMaterial And step < nominal And _
+            If Not boundedRecovery And history.count > firstHistoryCount And Not crossedMaterial And step < nominal And _
                     mCompressionFiniteRevision <> mSolver.acceptedRevision And Not mSolver.WallTimeExpired Then
                 mCompressionFiniteRevision = mSolver.acceptedRevision: mCompressionFiniteProbes = mCompressionFiniteProbes + 1
                 step = nominal: finiteProbe = True ' Один конечный шаг от неизменной истории предшествует дальнейшему дроблению малого шага.
@@ -2648,7 +2681,9 @@ Private Function FollowASDCompression(ByVal history As Collection, ByRef left As
             If TryCompleteNearMaterial(history, left, current, previousUse, material, critical, kind) Then FollowASDCompression = True: Exit Function
             previousUse = material
             If mSolver.IterationCount <= GeomMax(1, mMaxIterations \ 2) Then smoothAccepted = smoothAccepted + 1 Else smoothAccepted = 0
-            If smoothAccepted >= 2 Then
+            If boundedRecovery Then
+                step = GeomMin(2# * nominal, 1.6 * step)
+            ElseIf smoothAccepted >= 2 Then
                 step = GeomMin(COMPRESSION_STEP_LIMIT_FACTOR * nominal, step * 1.5)
             Else
                 step = GeomMin(nominal, step * 1.25)

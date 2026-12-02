@@ -113,6 +113,8 @@ Private mControlActive As Boolean
 Private mControlProjection() As Double, mTargetControl As Double
 Private mSpatialArcRadius As Double, mSpatialArcMetric() As Double
 Private mSpatialArcMetricReady As Boolean
+Private mMinimaxBasis As CCoupledMinimaxBasis
+Private mMinimaxAtCorner As Boolean
 Private mArcLoadProjection As Double, mCurrentControlLambda As Double
 Private mWrongControlDirection As Boolean
 Private mHasRejectedDirection As Boolean, mRejectedDirection() As Double
@@ -198,6 +200,7 @@ Friend Sub Initialize(ByVal section As CCoupledElasticState, ByVal response As I
     mNearArcAbsoluteTolerance = 0#: mNearArcRelativeTolerance = 0#: mNearArcRecoveryUsed = False
     mHybridScalesReady = False: Erase mHybridScales
     mSpatialArcRadius = 0#: mSpatialArcMetricReady = False: Erase mSpatialArcMetric
+    Set mMinimaxBasis = Nothing
     mReplayReuseCount = 0
     ResetHistory
 End Sub
@@ -1911,7 +1914,8 @@ End Function
 
 ' Собирает нормированные уравнения одного неизменного контекста; уточнённая ветвь применяется только к запрошенной касательной.
 Private Function ReadEquationSystem(ByRef coordinates() As Double, ByVal withJacobian As Boolean, _
-        ByRef residual() As Double, ByRef jacobian() As Double, ByVal refinedBranch As Boolean) As Boolean
+        ByRef residual() As Double, ByRef jacobian() As Double, ByVal refinedBranch As Boolean, Optional ByVal centeredProbe As Boolean = False, _
+        Optional ByVal steelOrientation As Long = 0) As Boolean
     If Not mHybridActive Or mAcceptedRevision <> mHybridOriginRevision Then _
         Err.Raise 5, "CCoupledNewtonSolver", "Нет действующего неизменённого контекста гибридной пробы."
     Dim size As Long: size = mDegreeCount + 1
@@ -1926,7 +1930,7 @@ Private Function ReadEquationSystem(ByRef coordinates() As Double, ByVal withJac
         SetControlledLoad Lambda, load
     End If
     If Not Evaluate(field, withJacobian, recordTrial:=False, consistentBranch:=refinedBranch, refinedBranch:=refinedBranch, _
-            forceEquationsOnly:=HasPrincipalBoundaries) Then Exit Function ' Нулевой вес не входит в уравнения; управляющая граница читается отдельно, а публикация проверяет все точки.
+            forceEquationsOnly:=HasPrincipalBoundaries, centeredProbe:=centeredProbe) Then Exit Function ' Нулевой вес не входит в уравнения; управляющая граница читается отдельно, а публикация проверяет все точки.
     For i = 1 To mDegreeCount
         residual(i) = mResidual(i)
         If i >= mGaugeStart Then residual(i) = residual(i) * mReferenceModulus
@@ -1939,6 +1943,9 @@ Private Function ReadEquationSystem(ByRef coordinates() As Double, ByVal withJac
         residual(size) = scalarValue
     End If
     If withJacobian Then
+        If steelOrientation <> 0 And Not mSteelCorrector Is Nothing Then
+            If mSteelCorrector.OrientYieldTangent(field, steelOrientation, mMatrix) Then mMinimaxAtCorner = True
+        End If
         If mFixedForceEquations Then
             jacobian = mMatrix
         Else
@@ -2884,14 +2891,16 @@ Private Sub PublishCandidate(ByVal Lambda As Double)
     mMeta.diagnosticDetails = DiagnosticSummary()
 End Sub
 
-' Решает полные уравнения равновесия и текущую меру сжатия ASD общим доверительным QR-корректором.
+' Решает полные уравнения равновесия и текущую меру сжатия ASD доверительным QR-корректором или ограниченной минимакс-поправкой.
 ' История не принимается; ограничения материала и направление продолжения проверяет владелец поиска.
 Friend Function TryASDCompressionDriveStep(ByRef baseLoad() As Double, ByRef direction() As Double, _
         ByVal point As Long, ByVal side As Long, ByVal targetStrain As Double, ByVal initialLambda As Double, _
         ByRef trialLambda As Double, ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, _
-        ByVal maxIterations As Long, Optional ByRef initialField As Variant) As Boolean
+        ByVal maxIterations As Long, Optional ByRef initialField As Variant, Optional ByVal minimizeMaximum As Boolean = False, _
+        Optional ByVal steelOrientation As Long = 1) As Boolean
     If mHybridActive Then Err.Raise 5, "CCoupledNewtonSolver", "Нельзя начать материальный шаг внутри действующей гибридной пробы."
     ResetSolveState
+    mMinimaxAtCorner = False
     On Error GoTo Failed
     If absoluteTolerance <= 0# Or relativeTolerance <= 0# Or maxIterations < 1 Or targetStrain <= 0# Then
         RecordFailure sfcInvalidConfiguration, "Для материального шага задайте положительные допуски, цель и лимит итераций."
@@ -2932,6 +2941,12 @@ Friend Function TryASDCompressionDriveStep(ByRef baseLoad() As Double, ByRef dir
     Dim corrector As New CCoupledHybridSolver, equations As ICoupledEquationSystem, acceptance As ICoupledEquationAcceptance
     Set equations = Me: Set acceptance = Me
     Dim remainingSteps As Long, remainingCalls As Long, phase As Long, phaseSteps As Long, differenceStep As Double
+    If minimizeMaximum Then
+        Dim acceptedMeasure As Double
+        If Not TryReadAcceptedASDCompression(point, side, acceptedMeasure) Then GoTo Unsuccessful
+        If Not TryBoundedCompressionStep(targetStrain - acceptedMeasure, maxIterations, solution, steelOrientation) Then GoTo Unsuccessful
+        GoTo CheckCompressionField
+    End If
     remainingSteps = maxIterations: remainingCalls = CLng((2# * size + 1#) * (maxIterations + 1#) + maxIterations)
     For phase = 1 To 2
         phaseSteps = remainingSteps: differenceStep = HYBRID_DIFFERENCE_STEP
@@ -2946,6 +2961,7 @@ Friend Function TryASDCompressionDriveStep(ByRef baseLoad() As Double, ByRef dir
         If phase = 2 Or solved Or maxIterations < 20 Or remainingSteps < 1 Or remainingCalls < 1 Or WallTimeExpired Then Exit For
     Next phase
     If Not corrector.HasBestPoint Then GoTo Unsuccessful
+CheckCompressionField:
     ReadEquationField solution, field, trialLambda
     If trialLambda <= 0# Then GoTo Unsuccessful
     If Not mScalarControl.TryEvaluate(solution, True, value, gradient) Then GoTo Unsuccessful
@@ -2960,8 +2976,12 @@ Friend Function TryASDCompressionDriveStep(ByRef baseLoad() As Double, ByRef dir
     Next i
     mCandidate = field: PublishCandidate trialLambda
     mMeta.diagnosticDetails = mMeta.diagnosticDetails & "; текущая мера сжатия ASD; точка: " & CStr(point) & _
-        "; станция: " & CStr(side) & "; цель деформации: " & CStr(targetStrain) & "; остаток, МПа: " & CStr(value) & _
-        "; фаз касательной: " & CStr(phase) & "; шаг разности: " & CStr(differenceStep)
+        "; станция: " & CStr(side) & "; цель деформации: " & CStr(targetStrain) & "; остаток, МПа: " & CStr(value)
+    If minimizeMaximum Then
+        mMeta.diagnosticDetails = mMeta.diagnosticDetails & "; ограниченная минимакс-поправка"
+    Else
+        mMeta.diagnosticDetails = mMeta.diagnosticDetails & "; фаз касательной: " & CStr(phase) & "; шаг разности: " & CStr(differenceStep)
+    End If
     TryASDCompressionDriveStep = True
     GoTo Finished
 Unsuccessful:
@@ -2976,6 +2996,111 @@ Failed:
     If number <> 6 And number <> 11 Then Err.Raise number, origin, description
     RecordFailure sfcNumericalFailure, "Численная ошибка материального шага ASD. " & description
 End Function
+
+' Показывает, различались ли односторонние касательные стали в пределах машинной точности на этой пробе.
+Friend Property Get MinimaxAtYieldCorner() As Boolean
+    MinimaxAtYieldCorner = mMinimaxAtCorner
+End Property
+
+' Минимизирует наибольшую нормированную невязку при ограничении шага в тензорной метрике сечения.
+' Каждая проба пересчитывает материал от одной принятой истории. Кандидат проверяется полными уравнениями вызывающей процедуры.
+Private Function TryBoundedCompressionStep(ByVal strainStep As Double, ByVal maxIterations As Long, ByRef solution() As Double, _
+        ByVal steelOrientation As Long) As Boolean
+    If strainStep <= 0# Then Exit Function
+    Dim physical As Long, size As Long, free As Long, i As Long, iteration As Long, cut As Long
+    physical = mGaugeStart - 1: size = mDegreeCount + 1: free = physical - GAUGE_COUNT
+    Dim tangent() As Double, residual() As Double, matrix() As Double, reduced() As Double, trialResidual() As Double
+    Dim widths() As Double, delta() As Double, correction() As Double, trial() As Double, projection() As Double
+    Dim area As Double, length As Double, score As Double, candidateScore As Double, forceTolerance As Double, controlTolerance As Double
+    Dim norm As Double, predicted As Double, candidateNorm As Double, ratio As Double, radius As Double, fraction As Double
+    Dim optimizer As New CCoupledMinimaxStep, advanced As Boolean, candidateLoad As Double
+    ReDim solution(1 To size), trial(1 To size), widths(1 To size - GAUGE_COUNT)
+    mSection.CopyResultantResidualProjection projection
+    mSection.CopyResultantResidualScales area, length
+    Dim load(1 To COMPONENT_COUNT) As Double
+    SetControlledLoad mHybridSeed(size), load
+    forceTolerance = EquilibriumTolerance(mHybridAbsoluteTolerance, mHybridRelativeTolerance)
+    controlTolerance = GeomMin(mHybridAbsoluteTolerance, 0.1 * strainStep * mReferenceModulus)
+    radius = 1#
+    For iteration = 1 To maxIterations
+        If WallTimeExpired Then Exit Function
+        If Not ReadMinimaxEquations(solution, True, forceTolerance, controlTolerance, area, residual, tangent, score, norm, steelOrientation) Then Exit Function
+        If score <= 0.97 Then TryBoundedCompressionStep = True: Exit Function
+        If mMinimaxBasis Is Nothing Then
+            PrepareSpatialArcMetric
+            Dim basis As New CCoupledMinimaxBasis
+            If Not basis.Prepare(physical, GAUGE_COUNT, tangent, mSpatialArcMetric, mHybridScales) Then Exit Function
+            Set mMinimaxBasis = basis
+        End If
+        BuildMinimaxMatrix tangent, projection, forceTolerance, controlTolerance, matrix
+        mMinimaxBasis.Reduce matrix, strainStep, reduced
+        For i = 1 To free: widths(i) = radius: Next i
+        For i = free + 1 To UBound(widths): widths(i) = -1#: Next i
+        If Not optimizer.TryMinimize(reduced, residual, widths, delta, predicted) Then Exit Function
+        mIterations = mIterations + 1
+        mMinimaxBasis.Expand delta, strainStep, correction
+        fraction = 1#: advanced = False
+        For cut = 0 To 4
+            If WallTimeExpired Then Exit Function
+            For i = 1 To size: trial(i) = solution(i) + fraction * correction(i): Next i
+            candidateLoad = mHybridSeed(size) + mHybridScales(size) * trial(size)
+            If candidateLoad > 0# Then
+                If Not ReadMinimaxEquations(trial, False, forceTolerance, controlTolerance, area, trialResidual, tangent, candidateScore, candidateNorm) Then Exit Function
+                If candidateScore <= 0.97 Or candidateNorm < norm - 0.000001 * GeomMax(norm, 1#) Then
+                    solution = trial: advanced = True
+                    If candidateScore <= 0.97 Then TryBoundedCompressionStep = True: Exit Function
+                    ratio = (norm - candidateNorm) / GeomMax(fraction * (norm - predicted), 0.00000000000001)
+                    If ratio > 0.65 And cut = 0 Then radius = GeomMin(8#, 1.7 * radius) Else radius = 0.8 * radius
+                    Exit For
+                End If
+            End If
+            fraction = fraction * 0.5
+        Next cut
+        If Not advanced Then radius = 0.3 * radius
+        If radius < 0.00001 Then Exit Function
+    Next iteration
+End Function
+
+' Нормирует слабые уравнения, интегралы Qx и Qy и меру сжатия. Приёмка учитывает все шесть интегральных усилий и кинематические связи.
+Private Function ReadMinimaxEquations(ByRef coordinates() As Double, ByVal withMatrix As Boolean, ByVal forceTolerance As Double, _
+        ByVal controlTolerance As Double, ByVal area As Double, ByRef residual() As Double, ByRef tangent() As Double, _
+        ByRef score As Double, ByRef norm As Double, Optional ByVal steelOrientation As Long = 0) As Boolean
+    Dim raw() As Double, load(1 To COMPONENT_COUNT) As Double, physical As Long, size As Long, i As Long, factor As Double, tolerance As Double
+    If Not ReadEquationSystem(coordinates, withMatrix, raw, tangent, True, centeredProbe:=True, steelOrientation:=steelOrientation) Then Exit Function
+    size = mDegreeCount + 1: physical = mGaugeStart - 1
+    factor = mHybridSeed(size) + mHybridScales(size) * coordinates(size)
+    For i = 1 To COMPONENT_COUNT: load(i) = mBaseLoad(i) + factor * mLoadDirection(i): Next i
+    tolerance = EquilibriumTolerance(mHybridAbsoluteTolerance, mHybridRelativeTolerance)
+    ReDim residual(1 To physical + 3): norm = 0#
+    score = mSection.ResultantResidualNorm(mTrialResultants, load) / tolerance
+    For i = 1 To physical
+        residual(i) = raw(i) / forceTolerance
+        score = GeomMax(score, Abs(raw(i)) / tolerance)
+    Next i
+    For i = mGaugeStart To mDegreeCount: score = GeomMax(score, Abs(raw(i)) / tolerance): Next i
+    residual(physical + 1) = (mTrialResultants(5) - load(5)) / (area * forceTolerance)
+    residual(physical + 2) = (mTrialResultants(6) - load(6)) / (area * forceTolerance)
+    residual(physical + 3) = raw(size) / controlTolerance
+    score = GeomMax(score, Abs(residual(physical + 3)))
+    For i = 1 To UBound(residual): norm = GeomMax(norm, Abs(residual(i))): Next i
+    ReadMinimaxEquations = True
+End Function
+
+' Строит касательную тех же нормированных уравнений; проекции интегралов используют фактическую квадратуру сечения.
+Private Sub BuildMinimaxMatrix(ByRef tangent() As Double, ByRef projection() As Double, ByVal forceTolerance As Double, _
+        ByVal controlTolerance As Double, ByRef matrix() As Double)
+    Dim physical As Long, size As Long, i As Long, j As Long, value As Double
+    physical = mGaugeStart - 1: size = mDegreeCount + 1
+    ReDim matrix(1 To size, 1 To physical + 3)
+    For j = 1 To size
+        For i = 1 To physical
+            value = tangent(j, i) / forceTolerance: matrix(j, i) = value
+            matrix(j, physical + 1) = matrix(j, physical + 1) + projection(i, 5) * value
+            matrix(j, physical + 2) = matrix(j, physical + 2) + projection(i, 6) * value
+        Next i
+        matrix(j, physical + 3) = tangent(j, size) / controlTolerance
+    Next j
+End Sub
 
 ' Обновляет шесть внешних усилий и их заранее нормированные уравнения.
 Private Sub SetControlledLoad(ByVal Lambda As Double, ByRef load() As Double)
@@ -3462,10 +3587,10 @@ End Property
 Private Function Evaluate(ByRef field() As Double, ByVal withMatrix As Boolean, _
         Optional ByVal useGradientTangent As Boolean = False, Optional ByVal recordTrial As Boolean = True, _
         Optional ByVal consistentBranch As Boolean = False, Optional ByVal refinedBranch As Boolean = False, _
-        Optional ByVal forceEquationsOnly As Boolean = False) As Boolean
+        Optional ByVal forceEquationsOnly As Boolean = False, Optional ByVal centeredProbe As Boolean = False) As Boolean
     Dim started As Double: started = Timer
     On Error GoTo Failed
-    Evaluate = EvaluateCore(field, withMatrix, useGradientTangent, recordTrial, consistentBranch, refinedBranch, forceEquationsOnly)
+    Evaluate = EvaluateCore(field, withMatrix, useGradientTangent, recordTrial, consistentBranch, refinedBranch, forceEquationsOnly, centeredProbe)
     If withMatrix Then
         mTestProfileMatrixSeconds = mTestProfileMatrixSeconds + PerformanceElapsedSeconds(started)
         mTestProfileMatrices = mTestProfileMatrices + 1
@@ -3491,7 +3616,7 @@ End Function
 Private Function EvaluateCore(ByRef field() As Double, ByVal withMatrix As Boolean, _
         Optional ByVal useGradientTangent As Boolean = False, Optional ByVal recordTrial As Boolean = True, _
         Optional ByVal consistentBranch As Boolean = False, Optional ByVal refinedBranch As Boolean = False, _
-        Optional ByVal forceEquationsOnly As Boolean = False) As Boolean
+        Optional ByVal forceEquationsOnly As Boolean = False, Optional ByVal centeredProbe As Boolean = False) As Boolean
     If forceEquationsOnly And recordTrial Then Err.Raise 5, "CCoupledNewtonSolver", "Силовая читающая проекция не может записывать неполную материальную историю."
     mEvaluations = mEvaluations + 1
     mSection.StartEquations field, mExternal, mResidual, mMatrix, withMatrix
@@ -3501,6 +3626,7 @@ Private Function EvaluateCore(ByRef field() As Double, ByVal withMatrix As Boole
     tangentMode = ctmFull
     If withMatrix And consistentBranch Then tangentMode = ctmFullBranchConsistent
     If withMatrix And refinedBranch Then tangentMode = ctmRefinedBranchConsistent
+    If withMatrix And centeredProbe Then tangentMode = ctmCenteredProbe
     If Not withMatrix Then
         If useAxialGradient Then tangentMode = ctmAxialGradient Else tangentMode = ctmStressOnly
     End If
