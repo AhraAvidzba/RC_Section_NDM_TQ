@@ -139,6 +139,11 @@ Private Function TestRunSpatialArc(ByVal folder As String, ByVal analysis As CCo
     End If
     Close #channel: channel = 0
     If Not solver.ReplayAcceptedFields(history, history.Count) Then Err.Raise 5, , "Не восстановлена история дуговой пробы."
+    If Len(Dir$(folder & "\ShearLinearization.bin")) > 0 Then
+        If hasSeed = 0 Then Err.Raise 5, , "Для независимой сверки касательной нужно контрольное поле."
+        TestRunSpatialArc = TestCheckShearLinearization(folder, solver, operators, trajectory, history, previousLambda, currentLambda, seed, expectedLambda)
+        Exit Function
+    End If
     If Len(Dir$(folder & "\MeanShearTargets.bin")) > 0 Then
         If hasSeed <> 0 Then Err.Raise 5, , "Для проверки среднего сдвига начальное поле строит решатель."
         TestRunSpatialArc = TestRunMeanShearTargets(folder, solver, trajectory, history, previousLambda, currentLambda)
@@ -484,6 +489,67 @@ Private Function TestRunASDCompressionSeries(ByVal folder As String, ByVal solve
     Exit Function
 Failed:
     TestRunASDCompressionSeries = "RUNTIME ERROR: " & Err.Description
+    On Error Resume Next
+    If channel <> 0 Then Close #channel
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Снимает матрицу и невязку в собственном прогнозе и в независимом поле от одной принятой истории.
+Private Function TestCheckShearLinearization(ByVal folder As String, ByVal solver As CCoupledNewtonSolver, _
+        ByVal operators As CCoupledElasticState, ByVal trajectory As CLoadPathVector, ByVal history As Collection, _
+        ByVal previousLambda As Double, ByVal currentLambda As Double, ByRef referenceField As Variant, _
+        ByVal referenceLambda As Double) As String
+    On Error GoTo Failed
+    Dim channel As Integer, target As Double
+    channel = FreeFile: Open folder & "\ShearLinearization.bin" For Binary Access Read As #channel
+    If LOF(channel) <> 8 Then Err.Raise 5, , "Неверная запись уровня среднего сдвига."
+    Get #channel, , target: Close #channel: channel = 0
+    Dim previous() As Double, anchor() As Double, field() As Double, offset() As Double, direction() As Double, projection() As Double
+    Dim coordinate As Double, spacing As Double, controlName As String, degree As Long, equation As Long, probe As Long
+    previous = history(history.Count - 1): anchor = history(history.Count): trajectory.Components offset, direction
+    If Not solver.SelectTransverseDeformationControl(previous, anchor, direction, projection, coordinate, spacing, controlName) Then _
+        Err.Raise 5, , "Не определено направление среднего сдвига."
+    Dim ratio As Double, factor As Double, load(1 To 6) As Double, external() As Double, residual() As Double, matrix() As Double
+    Dim revision As Long
+    ratio = (target - coordinate) / spacing: field = anchor
+    For degree = 1 To UBound(field): field(degree) = anchor(degree) + ratio * (anchor(degree) - previous(degree)): Next degree
+    factor = currentLambda + ratio * (currentLambda - previousLambda)
+    Dim ownSeed As Variant, initialLambda As Double, solved As Boolean, budget As CCoupledWallBudget, iterationLimit As Variant
+    ownSeed = field: initialLambda = factor
+    For Each iterationLimit In Array(30, 80)
+        Set budget = New CCoupledWallBudget: budget.Initialize 30#: solver.SetWallBudget budget
+        solved = solver.TryDeformationStep(offset, direction, projection, target, initialLambda, factor, 0.0001, 0.001, CLng(iterationLimit), _
+                initialField:=ownSeed, allowHybridRecovery:=True)
+        TestWriteASDDrivePacket folder & "\OwnTrial" & CStr(iterationLimit) & ".bin", solver, solved, factor, budget.ElapsedSeconds
+        solver.DiscardStep
+        If Not solver.ReplayAcceptedFields(history, history.Count) Then Err.Raise 5, , "Не восстановлена исходная история корректировщика."
+    Next iterationLimit
+    revision = solver.AcceptedRevision: factor = initialLambda
+    For probe = 1 To 2
+        If probe = 2 Then field = referenceField: factor = referenceLambda
+        For degree = 1 To 6: load(degree) = offset(degree) + factor * direction(degree): Next degree
+        operators.LoadEquations load(1), load(2), load(3), load(4), load(5), load(6), external
+        If Not solver.TestEquilibriumLinearization(field, True, False, residual, matrix) Then Err.Raise 5, , "Не собрана касательная контрольного поля."
+        channel = FreeFile: Open folder & "\ShearMatrix_" & CStr(probe) & ".bin" For Binary Access Write As #channel
+        Put #channel, , factor
+        For degree = 1 To UBound(field): Put #channel, , field(degree): Next degree
+        For degree = 1 To UBound(field): Put #channel, , projection(degree): Next degree
+        For equation = 1 To UBound(field)
+            residual(equation) = residual(equation) - external(equation): Put #channel, , residual(equation)
+            For degree = 1 To UBound(field): Put #channel, , matrix(degree, equation): Next degree
+        Next equation
+        Close #channel: channel = 0
+    Next probe
+    If solver.AcceptedRevision <> revision Then Err.Raise 5, , "Сверка касательной изменила историю материалов."
+    Set budget = New CCoupledWallBudget: budget.Initialize 30#: solver.SetWallBudget budget
+    solved = solver.TryDeformationStep(offset, direction, projection, target, referenceLambda, factor, 0.0001, 0.001, 30, _
+            initialField:=referenceField, allowHybridRecovery:=True)
+    TestWriteASDDrivePacket folder & "\ReferenceTrial.bin", solver, solved, factor, budget.ElapsedSeconds
+    If solved Then solver.DiscardStep
+    TestCheckShearLinearization = "TOTAL_CONCRETE_CAPACITY_EXECUTION: passed=1; failed=0"
+    Exit Function
+Failed:
+    TestCheckShearLinearization = "RUNTIME ERROR: " & Err.Description
     On Error Resume Next
     If channel <> 0 Then Close #channel
 End Function

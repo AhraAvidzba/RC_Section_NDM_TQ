@@ -94,10 +94,10 @@ def TestRecord(ctx, model, field, factor, offset, direction, limits, shear, prev
     return row, coordinates
 
 
-def TestTangent(model, field):
+def TestTangent(model, field, strain_step=2.e-10):
     """Дифференцирует отклик шести компонент внутри каждой материальной точки при одной неизменной предыстории."""
     strains = model.op@field
-    h = 2.e-10
+    h = strain_step
     columns = []
     for perturbation in np.eye(6)*h:
         plus = model.kernel.SingleTest(strains+perturbation,model.state)[0]
