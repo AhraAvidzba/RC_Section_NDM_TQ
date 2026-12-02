@@ -2,6 +2,8 @@
 workbook/output/VBA_All_Code.txt -text -diff
 # Каталог сборки хранит CRLF; проверка пробелов не считает перевод строки пробелом.
 tools/build_workbook/SettingsCatalog.ps1 whitespace=cr-at-eol
+tools/build_workbook/SectionRecipeGuide.ps1 whitespace=cr-at-eol
+tools/build_workbook/Build-Workbook.ps1 whitespace=cr-at-eol
 docs/ValidationPlan.md whitespace=cr-at-eol
 AGENTS.md whitespace=cr-at-eol
 # Нативные журналы сверяются по SHA256: сохраняем исходные переводы строк и пробелы.

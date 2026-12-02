@@ -71,7 +71,7 @@ function Add-WorkbookName {
 # Импортирует исходные VBA-модули в книгу, сохраняя воспроизводимость сборки.
 function Import-VbaSourceTree {
     param(
-        [object]$Workbook,
+        [object]$Components,
         [string]$RootPath
     )
 
@@ -97,7 +97,7 @@ function Import-VbaSourceTree {
                 ForEach-Object {
                     $sourcePath = $_.FullName
                     try {
-                        Add-VbaSourceFile $Workbook $sourcePath
+                        Add-VbaSourceFile $Components $sourcePath
                     }
                     catch {
                         throw "Failed to import VBA source '$sourcePath': $($_.Exception.Message)"
@@ -109,7 +109,7 @@ function Import-VbaSourceTree {
 
 # Добавляет обработчики событий книги, которые нельзя импортировать как обычный стандартный модуль.
 function Add-WorkbookEventHandlers {
-    param([object]$Workbook)
+    param([object]$Workbook,[object]$Components)
 
     $code = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'WorkbookHelpEvents.vba'),[Text.Encoding]::UTF8)
 
@@ -117,30 +117,29 @@ function Add-WorkbookEventHandlers {
     if ([string]::IsNullOrWhiteSpace($componentName)) {
         $componentName = "ThisWorkbook"
     }
-    $component = $Workbook.VBProject.VBComponents.Item($componentName)
+    $component = $Components.Item($componentName)
     if ($component.CodeModule.CountOfLines -gt 0) {
         $component.CodeModule.DeleteLines(1, $component.CodeModule.CountOfLines)
     }
     $component.CodeModule.AddFromString($code)
-    foreach ($document in $Workbook.VBProject.VBComponents) {
+    foreach ($document in $Components) {
         if ($document.Type -eq 100 -and $document.Name -ne $componentName -and $document.CodeModule.CountOfLines -eq 0) {
             $document.CodeModule.AddFromString("Option Explicit`r`n`r`n' Лист книги: отображение пользовательских данных и результатов.")
         }
     }
 }
 
-# Импортирует один VBA-файл в книгу. Формы .frm Excel принимает через Import,
-# а классы и стандартные модули сначала создаются с правильным типом компонента
-# и затем заполняются текстом из исходников.
+# Штатный файловый импорт VBE читает системную ANSI-кодировку. Для исходников,
+# которые она не сохраняет без потерь, передаём Unicode через прежний AddFromString.
 function Add-VbaSourceFile {
     param(
-        [object]$Workbook,
+        [object]$Components,
         [string]$Path
     )
 
     $extension = [System.IO.Path]::GetExtension($Path).ToLowerInvariant()
     if ($extension -eq ".frm") {
-        $Workbook.VBProject.VBComponents.Import($Path) | Out-Null
+        $Components.Import($Path) | Out-Null
         return
     }
 
@@ -157,12 +156,28 @@ function Add-VbaSourceFile {
         throw "VBA source has no Attribute VB_Name: $Path"
     }
 
-    $componentType = 1
-    if ($extension -eq ".cls") {
-        $componentType = 2
+    $componentType = if ($extension -eq '.cls') { 2 } else { 1 }
+    # У части исторических .cls отсутствует экспортный заголовок VERSION ... CLASS:
+    # VBE распознаёт такой файл как обычный модуль даже при расширении .cls.
+    $nativeHeader = $componentType -ne 2 -or $lines[0] -match '^VERSION\s+[\d.]+\s+CLASS\s*$'
+    $nativeSource = $lines -join "`r`n"
+    $bytes = $vbaFileEncoding.GetBytes($nativeSource)
+    if ($nativeHeader -and [string]::Equals($nativeSource, $vbaFileEncoding.GetString($bytes), [StringComparison]::Ordinal)) {
+        $tempPath = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString('N') + $extension)
+        try {
+            [IO.File]::WriteAllBytes($tempPath, $bytes)
+            $imported = $Components.Import($tempPath)
+            if ($null -eq $imported -or $imported.Name -cne $componentName -or $imported.Type -ne $componentType) {
+                throw "Excel не подтвердил импорт VBA-компонента $componentName."
+            }
+        } finally {
+            [IO.File]::Delete($tempPath)
+        }
+        return
     }
 
-    $component = $Workbook.VBProject.VBComponents.Add($componentType)
+    $component = $Components.Add($componentType)
+    if ($null -eq $component) { throw "Excel не вернул созданный компонент VBA: $componentName." }
     $component.Name = $componentName
 
     $bodyLines = New-Object System.Collections.Generic.List[string]
@@ -185,7 +200,9 @@ function Add-VbaSourceFile {
 
     $body = ($bodyLines -join "`r`n").Trim()
     if ($body.Length -gt 0) {
-        $component.CodeModule.AddFromString($body)
+        $module = $component.CodeModule
+        if ($null -eq $module) { throw "Excel не вернул модуль кода VBA: $componentName." }
+        $module.AddFromString($body)
     }
 }
 
@@ -450,6 +467,7 @@ using System;
 using System.Runtime.InteropServices;
 public static class NDMWorkbookBuildWindow {
     [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint processId);
+    [DllImport("kernel32.dll")] public static extern uint GetACP();
 }
 "@
 }
@@ -623,8 +641,14 @@ try {
 
     $system.PageSetup.PrintArea = ""
 
-    Import-VbaSourceTree $workbook $root
-    Add-WorkbookEventHandlers $workbook
+    # При импорте сотен модулей сохраняем ссылки на один проект и его коллекцию.
+    $vbaProject = $workbook.VBProject
+    if ($null -eq $vbaProject) { throw 'Excel не предоставил проект VBA новой книги.' }
+    $vbaComponents = $vbaProject.VBComponents
+    if ($null -eq $vbaComponents) { throw 'Excel не предоставил коллекцию компонентов проекта VBA.' }
+    $vbaFileEncoding = [Text.Encoding]::GetEncoding([int][NDMWorkbookBuildWindow]::GetACP())
+    Import-VbaSourceTree $vbaComponents $root
+    Add-WorkbookEventHandlers $workbook $vbaComponents
     # Начальная структура нового шаблона создаётся сборщиком, а не рабочим VBA.
     $excel.Run("'" + $workbook.Name + "'!modSectionRecipeSetup.UpdateSectionRecipeTypes")
 
@@ -648,7 +672,7 @@ try {
     }
     $excel.Calculation = -4105 # xlCalculationAutomatic: новый шаблон не должен сохранять случайный Manual служебного экземпляра; режим пользовательского Excel здесь не меняется.
     # Явная компиляция проверяет также методы, которые не требовались для построения шаблона.
-    $excel.VBE.ActiveVBProject = $workbook.VBProject
+    $excel.VBE.ActiveVBProject = $vbaProject
     $compileCommand = $excel.VBE.CommandBars.FindControl(1, 578)
     if ($null -eq $compileCommand) { throw 'Недоступна команда компиляции проекта VBA.' }
     if ($compileCommand.Enabled) { $compileCommand.Execute() }

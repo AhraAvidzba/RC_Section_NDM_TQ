@@ -2407,6 +2407,10 @@ function Add-SettingsInstructions {
         param($sheet, $startRow)
         Add-StabilityMethodologyGuide $sheet $startRow
     }
+    $row = Add-CollapsibleGuideSection $InstructionSheet $row "Справка по результатам расчета листа Results" {
+        param($sheet, $startRow)
+        Add-ResultsSheetGuide $sheet $startRow
+    }
     $row = Add-GuideTitle $InstructionSheet $row "Справка по настройкам Config и листа «Сечения»" 16
     $configSettingsBodyStartRow = $row
 
@@ -2528,10 +2532,6 @@ function Add-SettingsInstructions {
         }
     }
 
-    $row = Add-CollapsibleGuideSection $InstructionSheet $row "Справка по результатам расчета листа Results" {
-        param($sheet, $startRow)
-        Add-ResultsSheetGuide $sheet $startRow
-    }
     $row = Add-CollapsibleGuideSection $InstructionSheet $row "Совместный расчёт N, Mx, My, T, Qx, Qy" {
         param($sheet, $startRow)
         Add-CoupledAnalysisGuide $sheet $startRow

@@ -146,6 +146,13 @@ function Update-SectionRecipeGuide {
         }
         $bottom=Get-RecipeGuideContentBottom $sheet
         $start=$bottom+3
+        # При новой сборке Results уже стоит перед Config. Устанавливаем руководство
+        # сразу между ними: перенос через Cut/Insert зависит от общего буфера Excel.
+        if ($Install -and $rows.ContainsKey($script:HelpMainTitles[5]) -and $rows.ContainsKey($script:HelpConfigTitle) -and
+            [int]$rows[$script:HelpMainTitles[5]] -lt [int]$rows[$script:HelpConfigTitle]) {
+            $start=[int]$rows[$script:HelpConfigTitle]
+            Resize-HelpEmptyRows $Workbook $sheet $start $layout.rows.Count $true
+        }
         # Короткий блок повторно записывается в своё свободное место перед Config.
         if ($oldStart -gt 0) {
             $oldCount=$oldEnd-$oldStart+1
