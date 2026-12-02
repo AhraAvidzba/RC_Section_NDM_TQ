@@ -149,6 +149,8 @@ def run_case(work,book,key,case,tolerance):
             raise ValueError('Лимит 300 с согласован для полного контрольного Qx225.')
         inputs+=struct.pack('<d',full_seconds)
     (folder/'Input.bin').write_bytes(inputs)
+    if 'lambda_percent' in case:
+        (folder/'LambdaAccuracy.bin').write_bytes(struct.pack('<d',case['lambda_percent']/100.))
     if 'limits' in case:
         (folder/'Limits.bin').write_bytes(struct.pack('<3d',*case['limits']))
     if 'reference_steel_MPa' in case:
@@ -193,10 +195,13 @@ def main():
     parser.add_argument('--order',type=int,choices=(5,10,15),help='Проверочный порядок квадратуры для явно выбранных случаев.')
     parser.add_argument('--deformation-controller',type=Path,help='Класс для сравнительного опыта в изолированной копии книги.')
     parser.add_argument('--drop-percent',type=float,help='Порог спада для проверки двух конкурирующих критериев остановки.')
+    parser.add_argument('--lambda-percent',type=float,help='Относительная точность предельной нагрузки в процентах, как на Config.')
     args=parser.parse_args()
     if args.drop_percent is not None and not 0<args.drop_percent<100:
         parser.error('--drop-percent должен быть больше 0 и меньше 100.')
-    if (args.order or args.deformation_controller or args.drop_percent) and not args.cases:
+    if args.lambda_percent is not None and not 0<=args.lambda_percent<100:
+        parser.error('--lambda-percent должен быть от 0 включительно до 100.')
+    if (args.order or args.deformation_controller or args.drop_percent or args.lambda_percent is not None) and not args.cases:
         parser.error('Для сравнительного опыта явно перечислите --case.')
     source=args.workbook.resolve(strict=True)
     args.scratch.mkdir(parents=True,exist_ok=True)
@@ -204,7 +209,7 @@ def main():
     work.mkdir()
     results=dict(workbook=str(source),workbook_sha256=digest(source),catalog_sha256=digest(CATALOG),
                  validation_script_sha256=digest(Path(__file__)),module_sha256={n:digest(ROOT/'tests'/n) for n in MODULES},
-                 force_quadrature_order=args.order,drop_percent=args.drop_percent,cases={})
+                 force_quadrature_order=args.order,drop_percent=args.drop_percent,lambda_percent=args.lambda_percent,cases={})
     book=prepare(work,source,args.deformation_controller)
     if args.deformation_controller:
         results['deformation_controller_sha256']=digest(work/'src/CCoupledDeformationContinuation.cls')
@@ -222,6 +227,8 @@ def main():
             return 0
     for key in dict.fromkeys(args.cases or catalog['cases']):
         case=dict(catalog['cases'][key])
+        if args.lambda_percent is not None:
+            case['lambda_percent']=args.lambda_percent
         if args.order is not None:
             case['order']=args.order
         if args.drop_percent is not None:

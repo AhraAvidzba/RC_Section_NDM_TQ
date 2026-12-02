@@ -19,7 +19,7 @@ SHEAR = CORNER['SHEAR']
 
 def TestPrefix(reference, mode='end'):
     cold = REPLAY['TestColdFields'](reference/'Cold')
-    if mode=='cold94':
+    if mode in ('cold','cold94'):
         return cold
     rows = cold[:88]
     if mode=='cold88':
@@ -72,7 +72,7 @@ class TestMinimax:
         equations=np.vstack((derivative[:56],derivative[60:],gradient@self.operator))
         return np.column_stack((equations@self.chart,self.load_column))*self.weights[:,None]
 
-    def TestSolve(self, deadline, seed=None):
+    def TestSolve(self, deadline, seed=None, score_limit=.97):
         field, factor = self.field.copy(), self.factor
         if seed is not None:
             field,factor = seed
@@ -81,7 +81,7 @@ class TestMinimax:
         steps=[]
         while monotonic()<deadline and len(steps)<160:
             residual,info=self.TestEvaluate(field,factor)
-            if info['score']<=.97 and 0.<factor<100. and max(info['concrete'],info['steel'])<=1.:
+            if info['score']<=score_limit and 0.<factor<100. and max(info['concrete'],info['steel'])<=1.:
                 return (field,factor),info,steps
             matrix=self.TestJacobian(field)
             scale=np.maximum(1.,np.max(abs(matrix),axis=0))
@@ -105,7 +105,7 @@ class TestMinimax:
                 trial=field+shrink*dfield; load=factor+shrink*dx[-1]
                 trial_r,trial_info=self.TestEvaluate(trial,load)
                 actual=max(abs(trial_r))
-                if 0.<load<100. and (trial_info['score']<=.97 or actual<old-1.e-6*max(old,1.)):
+                if 0.<load<100. and (trial_info['score']<=score_limit or actual<old-1.e-6*max(old,1.)):
                     ratio=(old-actual)/max(shrink*gain,1.e-14)
                     radius=min(8.,radius*(1.7 if ratio>.65 and shrink==1. else .8))
                     field,factor=trial,load
@@ -118,7 +118,7 @@ class TestMinimax:
         return None,info,steps
 
 
-def TestTerminalSensitivity(model,field,factor,use,prior):
+def TestTerminalSensitivity(model,field,factor,use,prior,relative_accuracy=.02):
     """Локальный прогноз неопределённости λ в той же системе равновесия и предельного сжатия, что в проверке Mx."""
     state=model.TestResponse(field)[1][2]
     coord=state[1,:,:model.nc]
@@ -147,7 +147,7 @@ def TestTerminalSensitivity(model,field,factor,use,prior):
     combined=max(c['lambda_uncertainty'] for c in checks)+remainder
     return dict(point=int(point)+1,station=int(station)-1,raw=target,stored=float(coord[station,point]),norm_MPa=norm,
                 estimates=checks,remainder_lambda=remainder,combined_lambda_estimate=combined,
-                required_lambda_accuracy=.02*factor,local_accuracy_passed=bool(combined<=.02*factor))
+                required_lambda_accuracy=relative_accuracy*factor,local_accuracy_passed=bool(combined<=relative_accuracy*factor))
 
 
 def TestAudit(reference,out,run):
@@ -168,7 +168,7 @@ def TestAudit(reference,out,run):
         for i,(field,fraction,factor,expected) in enumerate(rows):
             if i==len(rows)-1:
                 use=float(model.TestResponse(field)[1][2][1,:,:model.nc].max()/limits[2])
-                terminal=TestTerminalSensitivity(model,field,factor,use,records[-1])
+                terminal=TestTerminalSensitivity(model,field,factor,use,records[-1],source.get('lambda_percent',2.)/100.)
             row,coords=SHEAR['TestRecord'](native,model,field,factor,model.offset*fraction,model.direction,limits,np.zeros(60),coords)
             if expected:
                 assert max(abs(row[key]-expected[key]) for key in ('factor','compression_use','bar_use','hoop_use'))<1.e-9
@@ -233,6 +233,12 @@ def TestExcelEndpoint(reference, out, run, case):
             proof.update(row=row, native_coordinate_error=float(native_error), excel_force_difference_MPa=float(error),
                          control_point=point, control_side=side, target=target, actual=float(actual),
                          excel_lambda_uncertainty=uncertainty, relative_lambda_uncertainty=uncertainty/factor)
+            end_packet=case/'ASDMaterialEndUncertainty.bin'
+            if end_packet.exists():
+                available,actual_uncertainty=np.fromfile(end_packet,'<f8')
+                assert available==1.
+                proof.update(material_end_lambda_uncertainty=actual_uncertainty,
+                             relative_material_end_lambda_uncertainty=actual_uncertainty/factor)
         finally:
             native.CloseTest()
     (out/'Audit.json').write_text(json.dumps(proof, indent=2), encoding='utf-8')
@@ -248,7 +254,11 @@ def TestMain():
     p.add_argument('--seed',choices=('anchor','secant'),default='anchor')
     p.add_argument('--stop-use',type=float,default=.99999)
     p.add_argument('--max-step',type=float)
-    p.add_argument('--prefix-mode',choices=('end','cold88','cold94'),default='end')
+    p.add_argument('--try-larger-start',action='store_true',
+                   help='После отказа первой ступени попробовать удвоенное приращение из того же состояния перед дроблением.')
+    p.add_argument('--lambda-percent',type=float,help='Оценивать точность λ на последнем шаге и при необходимости уточнять его от той же истории.')
+    p.add_argument('--prefix-mode',choices=('end','cold','cold88','cold94'),default='end',
+                   help='cold использует весь журнал самостоятельного запуска в Cold без добавления внешних полей.')
     p.add_argument('--audit',type=Path)
     p.add_argument('--excel-case',type=Path, help='Проверить последний шаг Excel на префиксе уточнения --audit.')
     args=p.parse_args()
@@ -264,6 +274,8 @@ def TestMain():
         p.error('Шаг, цель или бюджет вне допустимого диапазона.')
     if args.max_step is not None and (not np.isfinite(args.max_step) or args.max_step<args.step):
         p.error('Максимальный шаг должен быть конечным и не меньше начального шага.')
+    if args.lambda_percent is not None and not 0.<args.lambda_percent<100.:
+        p.error('Относительный допуск нагрузки должен лежать между 0 и 100%.')
     args.out.mkdir(parents=True,exist_ok=False)
     start=monotonic()
     case=args.reference/'Cold'
@@ -274,8 +286,12 @@ def TestMain():
     metric=CORNER['TestMetric'](model)
     basis=CORNER['TestEquilibriumTangent'](model,metric).basis
     fields=[]; factors=[]; records=[]
-    proof=dict(prefix=len(prefix),prefix_mode=args.prefix_mode,seed=args.seed,initial_step=args.step,stop_use=args.stop_use,max_step=args.max_step,attempts=[],records=records)
+    proof=dict(prefix=len(prefix),prefix_mode=args.prefix_mode,seed=args.seed,initial_step=args.step,stop_use=args.stop_use,max_step=args.max_step,
+               try_larger_start=args.try_larger_start,attempts=[],records=records)
     coords=np.zeros((3,model.nc,2))
+    if args.lambda_percent is not None:
+        proof['lambda_percent']=args.lambda_percent
+        proof['terminal_refinement']=[]
     try:
         for field,fraction,factor,expected in prefix:
             row,coords=SHEAR['TestRecord'](native,model,field,factor,model.offset*fraction,model.direction,limits,np.zeros(60),coords)
@@ -283,6 +299,7 @@ def TestMain():
             fields.append(field); factors.append(factor)
         proof['prefix_terminal']=row
         step=args.step
+        larger_start_tried=False
         while monotonic()<start+args.seconds and len(records)<120:
             anchor=fields[-1]
             current=float(model.state[2][1,:,:model.nc].max())
@@ -299,10 +316,33 @@ def TestMain():
             solution,best,steps=solver.TestSolve(min(start+args.seconds,monotonic()+14.),seed)
             proof['attempts'].append(dict(target=target,station=solver.point[0],point=solver.point[1],best=best,steps=steps))
             if solution is None:
+                if args.try_larger_start and not records and not larger_start_tried and step==args.step:
+                    larger_start_tried=True
+                    larger=min(2.*args.step,args.max_step or 8.*args.step,limits[2]*args.stop_use-current)
+                    if larger>step:
+                        step=larger
+                        continue
+                if not records and step>args.step:
+                    step=args.step
                 step*=.4
                 if step<args.step/512: break
                 continue
             field,factor=solution
+            if args.lambda_percent is not None and best['concrete']>=args.stop_use-2.e-6:
+                # Последняя цель ещё не принята. Повторный корректор меняет только допустимую невязку этой пробы.
+                prior=records[-1] if records else proof['prefix_terminal']
+                for retry in range(3):
+                    use=float(model.TestResponse(field)[1][2][1,:,:model.nc].max()/limits[2])
+                    error=TestTerminalSensitivity(model,field,factor,use,prior,args.lambda_percent/100.)
+                    proof['terminal_refinement'].append(error)
+                    if error['local_accuracy_passed'] or retry==2:
+                        break
+                    bound=min(.8*best['score'],.7*best['score']*error['required_lambda_accuracy']/error['combined_lambda_estimate'])
+                    polished,info,steps=solver.TestSolve(min(start+args.seconds,monotonic()+14.),(field,factor),bound)
+                    if polished is None:
+                        break
+                    field,factor=polished
+                    best=info
             row,coords=SHEAR['TestRecord'](native,model,field,factor,model.offset,model.direction,limits,np.zeros(60),coords)
             row['target']=target
             row['actual']=float(coords[solver.point][1])

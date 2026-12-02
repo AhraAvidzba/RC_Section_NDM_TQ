@@ -69,7 +69,13 @@ Public Function TestRunConcreteCapacityPath(ByVal folder As String) As String
     Dim observer As New CConcreteCapacityHistoryTest
     Dim captureArc As Boolean: captureArc = Len(Dir$(folder & "\CaptureArc.flag")) > 0
     If captureArc Then analysis.TestBeginArcProbeCapture
-    Set capacity = analysis.SolveCapacity(loads, ChrW$(&H3BB) & "*" & paths(pathCode), spec, 1#, 100#, 0.1, 30, progress:=observer, relativeLambdaTolerance:=0.02)
+    Dim lambdaAccuracy As Double: lambdaAccuracy = 0.02
+    If Len(Dir$(folder & "\LambdaAccuracy.bin")) > 0 Then
+        channel = FreeFile: Open folder & "\LambdaAccuracy.bin" For Binary Access Read As #channel
+        If LOF(channel) <> 8 Then Err.Raise 5, , "Для допуска нагрузки требуется одно значение Double."
+        Get #channel, , lambdaAccuracy: Close #channel: channel = 0
+    End If
+    Set capacity = analysis.SolveCapacity(loads, ChrW$(&H3BB) & "*" & paths(pathCode), spec, 1#, 100#, 0.1, 30, progress:=observer, relativeLambdaTolerance:=lambdaAccuracy)
     seconds = Timer - started: If seconds < 0# Then seconds = seconds + 86400#
     If captureArc Then TestWriteArcProbes folder, analysis.TestCopyArcProbeRecords()
     observer.TestWriteProgress folder
@@ -449,6 +455,11 @@ Private Function TestRunASDCompressionDrive(ByVal folder As String, ByVal solver
         Dim uncertainty As Double, estimated As Boolean
         estimated = solver.TrialLambdaUncertainty(absoluteTolerance, relativeTolerance, uncertainty)
         channel = FreeFile: Open folder & "\ASDStrainUncertainty.bin" For Binary Access Write As #channel
+        value = CDbl(Abs(CLng(estimated))): Put #channel, , value: Put #channel, , uncertainty
+        Close #channel: channel = 0
+        ' Штатное завершение по сжатию считает неопределённость от фактического остатка с абсолютным численным порогом.
+        estimated = solver.TrialLambdaUncertainty(absoluteTolerance, 0#, uncertainty)
+        channel = FreeFile: Open folder & "\ASDMaterialEndUncertainty.bin" For Binary Access Write As #channel
         value = CDbl(Abs(CLng(estimated))): Put #channel, , value: Put #channel, , uncertainty
         Close #channel: channel = 0
     End If
