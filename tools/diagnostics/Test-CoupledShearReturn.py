@@ -97,7 +97,7 @@ def TestRecord(ctx, model, field, factor, offset, direction, limits, shear, prev
     return row, coordinates
 
 
-def TestTangent(model, field, strain_step=2.e-10):
+def TestTangent(model, field, strain_step=2.e-10, shear_resultants=False):
     """Дифференцирует отклик шести компонент внутри каждой материальной точки при одной неизменной предыстории."""
     strains = model.op@field
     h = strain_step
@@ -115,6 +115,10 @@ def TestTangent(model, field, strain_step=2.e-10):
         return np.einsum('pci,pcd,pdj->ij',weight,tangent[station],model.op[station],optimize=True)
     matrix = model.g+project(model.w,1)+(project(model.v,2)-project(model.v,0))/.002
     matrix[56:] *= 30000.
+    if shear_resultants:
+        weights=model.coords[:,2]/model.area
+        shear=np.einsum('p,pcd,pdj->cj',weights,tangent[1,:,4:6],model.op[1],optimize=True)
+        return np.vstack((matrix,shear))
     return matrix
 
 

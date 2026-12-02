@@ -102,7 +102,7 @@ class TestFrozenASDReference:
         plastic = coordinates[1]-curve.value(coordinates[1], curve.effective)/self.kernel.E
         return excursion+plastic
 
-    def TestEvaluate(self, field, factor):
+    def TestEvaluate(self, field, factor, *, signed_forces=False):
         """Проверяет слабые уравнения, связи, все усилия и оба знака деформаций стали отдельно от управления."""
         net, state, eps = self.TestResponse(field)
         load = self.offset+factor*self.direction
@@ -116,7 +116,10 @@ class TestFrozenASDReference:
         cuse = float(state[2][1, :, :self.nc].max())/.001
         limits = np.where(self.long[None, :], np.where(eps >= 0., .025, .018), .02)
         suse = float(max((abs(eps)/limits).flat))
-        return residual, errors, tolerance, cuse, suse, state
+        result = residual, errors, tolerance, cuse, suse, state
+        if signed_forces:
+            return (*result, (forces-load)/self.force_scales)
+        return result
 
 
 class TestFound(Exception):

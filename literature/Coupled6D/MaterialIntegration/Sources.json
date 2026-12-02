@@ -35,6 +35,21 @@
     }
   ],
   "website_download_blocked_by_cloudflare": true,
+  "research_articles": [
+    {
+      "authors": [
+        "Martin Čermák",
+        "Stanislav Sysala",
+        "Jan Valdman"
+      ],
+      "title": "Efficient and flexible MATLAB implementation of 2D and 3D elastoplastic problems",
+      "version": "arXiv:1805.04155v2, 2018-09-06",
+      "file": "Cermak_Sysala_Valdman_Elastoplastic_2018.pdf",
+      "url": "https://arxiv.org/pdf/1805.04155",
+      "sha256": "F141D5D30E17845357DA7C98BE994368D8549E4A9F1623201EF3CDF5957155E1",
+      "bytes": 2326398
+    }
+  ],
   "material_or_normative_parameters_imported": false,
   "third_party_code_copied": false
 }
