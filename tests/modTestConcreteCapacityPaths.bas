@@ -782,7 +782,8 @@ Private Function TestRunFrozenLoadSeries(ByVal folder As String, ByVal solver As
     channel = FreeFile: Open folder & "\FrozenLoad.bin" For Binary Access Read As #channel
     Get #channel, , initialTarget: Close #channel: channel = 0
     increment = initialTarget - currentLambda
-    If increment <= 0# Then Err.Raise 5, , "Для тестовой силовой серии задайте положительный прирост lambda."
+    If increment = 0# Or initialTarget < 0# Then Err.Raise 5, , "Задайте отличающуюся неотрицательную цель силовой серии."
+    If increment < 0# And currentLambda >= previousLambda Then Err.Raise 5, , "Серия разгрузки требует двух состояний на нисходящей ветви."
     Dim budget As New CCoupledWallBudget
     budget.Initialize 180#: solver.SetWallBudget budget
     Dim stepIndex As Long, attempt As Long, accepted As Long, child As String, execution As String, reason As String
@@ -796,7 +797,7 @@ Private Function TestRunFrozenLoadSeries(ByVal folder As String, ByVal solver As
             MkDir child
             If Len(Dir$(folder & "\FrozenTolerance.bin")) > 0 Then _
                 FileCopy folder & "\FrozenTolerance.bin", child & "\FrozenTolerance.bin"
-            target = currentLambda + increment
+            target = GeomMax(0#, currentLambda + increment)
             channel = FreeFile: Open child & "\FrozenLoad.bin" For Binary Access Write As #channel
             Put #channel, , target: Close #channel: channel = 0
             execution = TestRunFrozenLoad(child, solver, trajectory, history, previousLambda, currentLambda)
@@ -816,6 +817,7 @@ Private Function TestRunFrozenLoadSeries(ByVal folder As String, ByVal solver As
                 Print #channel, "Accepted": Close #channel: channel = 0
                 accepted = accepted + 1: passed = True
                 If material >= 0.99 Then reason = "Материальная близость; определяющий пик ещё не проверен."
+                If target = 0# And Len(reason) = 0 Then reason = "Достигнута нулевая переменная нагрузка на выбранном пути."
                 increment = increment * 1.25
                 Exit For
             End If
