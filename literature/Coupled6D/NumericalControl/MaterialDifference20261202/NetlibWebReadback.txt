@@ -1,0 +1,620 @@
+ (https://netlib.org/minpack/fdjac2.f)
+citeturn1000view0 [wordlim: 200] Crawled: today; Content type: text/plain; Source: open({"ref_id":"https://netlib.org/minpack/fdjac2.f","lineno":null}); Total lines: 107
+L0: subroutine fdjac2(fcn,m,n,x,fvec,fjac,ldfjac,iflag,epsfcn,wa)
+L1:       integer m,n,ldfjac,iflag
+L2:       double precision epsfcn
+L3:       double precision x(n),fvec(m),fjac(ldfjac,n),wa(m)
+L4: c     **********
+L5: c
+L6: c     subroutine fdjac2
+L7: c
+L8: c     this subroutine computes a forward-difference approximation
+L9: c     to the m by n jacobian matrix associated with a specified
+L10: c     problem of m functions in n variables.
+L11: c
+L12: c     the subroutine statement is
+L13: c
+L14: c       subroutine fdjac2(fcn,m,n,x,fvec,fjac,ldfjac,iflag,epsfcn,wa)
+L15: c
+L16: c     where
+L17: c
+L18: c       fcn is the name of the user-supplied subroutine which
+L19: c         calculates the functions. fcn must be declared
+L20: c         in an external statement in the user calling
+L21: c         program, and should be written as follows.
+L22: c
+L23: c         subroutine fcn(m,n,x,fvec,iflag)
+L24: c         integer m,n,iflag
+L25: c         double precision x(n),fvec(m)
+L26: c         ----------
+L27: c         calculate the functions at x and
+L28: c         return this vector in fvec.
+L29: c         ----------
+L30: c         return
+L31: c         end
+L32: c
+L33: c         the value of iflag should not be changed by fcn unless
+L34: c         the user wants to terminate execution of fdjac2.
+L35: c         in this case set iflag to a negative integer.
+L36: c
+L37: c       m is a positive integer input variable set to the number
+L38: c         of functions.
+L39: c
+L40: c       n is a positive integer input variable set to the number
+L41: c         of variables. n must not exceed m.
+L42: c
+L43: c       x is an input array of length n.
+L44: c
+L45: c       fvec is an input array of length m which must contain the
+L46: c         functions evaluated at x.
+L47: c
+L48: c       fjac is an output m by n array which contains the
+L49: c         approximation to the jacobian matrix evaluated at x.
+L50: c
+L51: c       ldfjac is a positive integer input variable not less than m
+L52: c         which specifies the leading dimension of the array fjac.
+L53: c
+L54: c       iflag is an integer variable which can be used to terminate
+L55: c         the execution of fdjac2. see description of fcn.
+L56: c
+L57: c       epsfcn is an input variable used in determining a suitable
+L58: c         step length for the forward-difference approximation. this
+L59: c         approximation assumes that the relative errors in the
+L60: c         functions are of the order of epsfcn. if epsfcn is less
+L61: c         than the machine precision, it is assumed that the relative
+L62: c         errors in the functions are of the order of the machine
+L63: c         precision.
+L64: c
+L65: c       wa is a work array of length m.
+L66: c
+L67: c     subprograms called
+L68: c
+L69: c       user-supplied ...... fcn
+L70: c
+L71: c       minpack-supplied ... dpmpar
+L72: c
+L73: c       fortran-supplied ... dabs,dmax1,dsqrt
+L74: c
+L75: c     argonne national laboratory. minpack project. march 1980.
+L76: c     burton s. garbow, kenneth e. hillstrom, jorge j. more
+L77: c
+L78: c     **********
+L79:       integer i,j
+L80:       double precision eps,epsmch,h,temp,zero
+L81:       double precision dpmpar
+L82:       data zero /0.0d0/
+L83: c
+L84: c     epsmch is the machine precision.
+L85: c
+L86:       epsmch = dpmpar(1)
+L87: c
+L88:       eps = dsqrt(dmax1(epsfcn,epsmch))
+L89:       do 20 j = 1, n
+L90:          temp = x(j)
+L91:          h = eps*dabs(temp)
+L92:          if (h .eq. zero) h = eps
+L93:          x(j) = temp + h
+L94:          call fcn(m,n,x,wa,iflag)
+L95:          if (iflag .lt. 0) go to 30
+L96:          x(j) = temp
+L97:          do 10 i = 1, m
+L98:             fjac(i,j) = (wa(i) - fvec(i))/h
+L99:    10       continue
+L100:    20    continue
+L101:    30 continue
+L102:       return
+L103: c
+L104: c     last card of subroutine fdjac2.
+L105: c
+L106:       end
+--------------------------------------------------------------------------------
+ (https://netlib.org/minpack/disclaimer)
+citeturn1000view1 [wordlim: 200] Crawled: today; Content type: text/plain; Source: open({"ref_id":"https://netlib.org/minpack/disclaimer","lineno":null}); Total lines: 50
+L0: Minpack Copyright Notice (1999) University of Chicago.  All rights reserved
+L1: 
+L2: Redistribution and use in source and binary forms, with or
+L3: without modification, are permitted provided that the
+L4: following conditions are met:
+L5: 
+L6: 1. Redistributions of source code must retain the above
+L7: copyright notice, this list of conditions and the following
+L8: disclaimer.
+L9: 
+L10: 2. Redistributions in binary form must reproduce the above
+L11: copyright notice, this list of conditions and the following
+L12: disclaimer in the documentation and/or other materials
+L13: provided with the distribution.
+L14: 
+L15: 3. The end-user documentation included with the
+L16: redistribution, if any, must include the following
+L17: acknowledgment:
+L18: 
+L19:    "This product includes software developed by the
+L20:    University of Chicago, as Operator of Argonne National
+L21:    Laboratory.
+L22: 
+L23: Alternately, this acknowledgment may appear in the software
+L24: itself, if and wherever such third-party acknowledgments
+L25: normally appear.
+L26: 4. WARRANTY DISCLAIMER. THE SOFTWARE IS SUPPLIED "AS IS"
+L27: WITHOUT WARRANTY OF ANY KIND. THE COPYRIGHT HOLDER, THE
+L28: UNITED STATES, THE UNITED STATES DEPARTMENT OF ENERGY, AND
+L29: THEIR EMPLOYEES: (1) DISCLAIM ANY WARRANTIES, EXPRESS OR
+L30: IMPLIED, INCLUDING BUT NOT LIMITED TO ANY IMPLIED WARRANTIES
+L31: OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE
+L32: OR NON-INFRINGEMENT, (2) DO NOT ASSUME ANY LEGAL LIABILITY
+L33: OR RESPONSIBILITY FOR THE ACCURACY, COMPLETENESS, OR
+L34: USEFULNESS OF THE SOFTWARE, (3) DO NOT REPRESENT THAT USE OF
+L35: THE SOFTWARE WOULD NOT INFRINGE PRIVATELY OWNED RIGHTS, (4)
+L36: DO NOT WARRANT THAT THE SOFTWARE WILL FUNCTION
+L37: UNINTERRUPTED, THAT IT IS ERROR-FREE OR THAT ANY ERRORS WILL
+L38: BE CORRECTED.
+L39: 
+L40: 5. LIMITATION OF LIABILITY. IN NO EVENT WILL THE COPYRIGHT
+L41: HOLDER, THE UNITED STATES, THE UNITED STATES DEPARTMENT OF
+L42: ENERGY, OR THEIR EMPLOYEES: BE LIABLE FOR ANY INDIRECT,
+L43: INCIDENTAL, CONSEQUENTIAL, SPECIAL OR PUNITIVE DAMAGES OF
+L44: ANY KIND OR NATURE, INCLUDING BUT NOT LIMITED TO LOSS OF
+L45: PROFITS OR LOSS OF DATA, FOR ANY REASON WHATSOEVER, WHETHER
+L46: SUCH LIABILITY IS ASSERTED ON THE BASIS OF CONTRACT, TORT
+L47: (INCLUDING NEGLIGENCE OR STRICT LIABILITY), OR OTHERWISE,
+L48: EVEN IF ANY OF SAID PARTIES HAS BEEN WARNED OF THE
+L49: POSSIBILITY OF SUCH LOSS OR DAMAGES.
+
+
+ (https://netlib.org/minpack/lmdif.f)
+citeturn1001view0 [wordlim: 200] Crawled: today; Content type: text/plain; Source: open({"ref_id":"https://netlib.org/minpack/lmdif.f","lineno":null}); Total lines: 454
+L0: subroutine lmdif(fcn,m,n,x,fvec,ftol,xtol,gtol,maxfev,epsfcn,
+L1:      *                 diag,mode,factor,nprint,info,nfev,fjac,ldfjac,
+L2:      *                 ipvt,qtf,wa1,wa2,wa3,wa4)
+L3:       integer m,n,maxfev,mode,nprint,info,nfev,ldfjac
+L4:       integer ipvt(n)
+L5:       double precision ftol,xtol,gtol,epsfcn,factor
+L6:       double precision x(n),fvec(m),diag(n),fjac(ldfjac,n),qtf(n),
+L7:      *                 wa1(n),wa2(n),wa3(n),wa4(m)
+L8:       external fcn
+L9: c     **********
+L10: c
+L11: c     subroutine lmdif
+L12: c
+L13: c     the purpose of lmdif is to minimize the sum of the squares of
+L14: c     m nonlinear functions in n variables by a modification of
+L15: c     the levenberg-marquardt algorithm. the user must provide a
+L16: c     subroutine which calculates the functions. the jacobian is
+L17: c     then calculated by a forward-difference approximation.
+L18: c
+L19: c     the subroutine statement is
+L20: c
+L21: c       subroutine lmdif(fcn,m,n,x,fvec,ftol,xtol,gtol,maxfev,epsfcn,
+L22: c                        diag,mode,factor,nprint,info,nfev,fjac,
+L23: c                        ldfjac,ipvt,qtf,wa1,wa2,wa3,wa4)
+L24: c
+L25: c     where
+L26: c
+L27: c       fcn is the name of the user-supplied subroutine which
+L28: c         calculates the functions. fcn must be declared
+L29: c         in an external statement in the user calling
+L30: c         program, and should be written as follows.
+L31: c
+L32: c         subroutine fcn(m,n,x,fvec,iflag)
+L33: c         integer m,n,iflag
+L34: c         double precision x(n),fvec(m)
+L35: c         ----------
+L36: c         calculate the functions at x and
+L37: c         return this vector in fvec.
+L38: c         ----------
+L39: c         return
+L40: c         end
+L41: c
+L42: c         the value of iflag should not be changed by fcn unless
+L43: c         the user wants to terminate execution of lmdif.
+L44: c         in this case set iflag to a negative integer.
+L45: c
+L46: c       m is a positive integer input variable set to the number
+L47: c         of functions.
+L48: c
+L49: c       n is a positive integer input variable set to the number
+L50: c         of variables. n must not exceed m.
+L51: c
+L52: c       x is an array of length n. on input x must contain
+L53: c         an initial estimate of the solution vector. on output x
+L54: c         contains the final estimate of the solution vector.
+L55: c
+L56: c       fvec is an output array of length m which contains
+L57: c         the functions evaluated at the output x.
+L58: c
+L59: c       ftol is a nonnegative input variable. termination
+L60: c         occurs when both the actual and predicted relative
+L61: c         reductions in the sum of squares are at most ftol.
+L62: c         therefore, ftol measures the relative error desired
+L63: c         in the sum of squares.
+L64: c
+L65: c       xtol is a nonnegative input variable. termination
+L66: c         occurs when the relative error between two consecutive
+L67: c         iterates is at most xtol. therefore, xtol measures the
+L68: c         relative error desired in the approximate solution.
+L69: c
+L70: c       gtol is a nonnegative input variable. termination
+L71: c         occurs when the cosine of the angle between fvec and
+L72: c         any column of the jacobian is at most gtol in absolute
+L73: c         value. therefore, gtol measures the orthogonality
+L74: c         desired between the function vector and the columns
+L75: c         of the jacobian.
+L76: c
+L77: c       maxfev is a positive integer input variable. termination
+L78: c         occurs when the number of calls to fcn is at least
+L79: c         maxfev by the end of an iteration.
+L80: c
+L81: c       epsfcn is an input variable used in determining a suitable
+L82: c         step length for the forward-difference approximation. this
+L83: c         approximation assumes that the relative errors in the
+L84: c         functions are of the order of epsfcn. if epsfcn is less
+L85: c         than the machine precision, it is assumed that the relative
+L86: c         errors in the functions are of the order of the machine
+L87: c         precision.
+L88: c
+L89: c       diag is an array of length n. if mode = 1 (see
+L90: c         below), diag is internally set. if mode = 2, diag
+L91: c         must contain positive entries that serve as
+L92: c         multiplicative scale factors for the variables.
+L93: c
+L94: c       mode is an integer input variable. if mode = 1, the
+L95: c         variables will be scaled internally. if mode = 2,
+L96: c         the scaling is specified by the input diag. other
+L97: c         values of mode are equivalent to mode = 1.
+L98: c
+L99: c       factor is a positive input variable used in determining the
+L100: c         initial step bound. this bound is set to the product of
+L101: c         factor and the euclidean norm of diag*x if nonzero, or else
+L102: c         to factor itself. in most cases factor should lie in the
+L103: c         interval (.1,100.). 100. is a generally recommended value.
+L104: c
+L105: c       nprint is an integer input variable that enables controlled
+L106: c         printing of iterates if it is positive. in this case,
+L107: c         fcn is called with iflag = 0 at the beginning of the first
+L108: c         iteration and every nprint iterations thereafter and
+L109: c         immediately prior to return, with x and fvec available
+L110: c         for printing. if nprint is not positive, no special calls
+L111: c         of fcn with iflag = 0 are made.
+L112: c
+L113: c       info is an integer output variable. if the user has
+L114: c         terminated execution, info is set to the (negative)
+L115: c         value of iflag. see description of fcn. otherwise,
+L116: c         info is set as follows.
+L117: c
+L118: c         info = 0  improper input parameters.
+L119: c
+L120: c         info = 1  both actual and predicted relative reductions
+L121: c                   in the sum of squares are at most ftol.
+L122: c
+L123: c         info = 2  relative error between two consecutive iterates
+L124: c                   is at most xtol.
+L125: c
+L126: c         info = 3  conditions for info = 1 and info = 2 both hold.
+L127: c
+L128: c         info = 4  the cosine of the angle between fvec and any
+L129: c                   column of the jacobian is at most gtol in
+L130: c                   absolute value.
+L131: c
+L132: c         info = 5  number of calls to fcn has reached or
+L133: c                   exceeded maxfev.
+L134: c
+L135: c         info = 6  ftol is too small. no further reduction in
+L136: c                   the sum of squares is possible.
+L137: c
+L138: c         info = 7  xtol is too small. no further improvement in
+L139: c                   the approximate solution x is possible.
+L140: c
+L141: c         info = 8  gtol is too small. fvec is orthogonal to the
+L142: c                   columns of the jacobian to machine precision.
+L143: c
+L144: c       nfev is an integer output variable set to the number of
+L145: c         calls to fcn.
+L146: c
+L147: c       fjac is an output m by n array. the upper n by n submatrix
+L148: c         of fjac contains an upper triangular matrix r with
+L149: c         diagonal elements of nonincreasing magnitude such that
+L150: c
+L151: c                t     t           t
+L152: c               p *(jac *jac)*p = r *r,
+L153: c
+L154: c         where p is a permutation matrix and jac is the final
+L155: c         calculated jacobian. column j of p is column ipvt(j)
+L156: c         (see below) of the identity matrix. the lower trapezoidal
+L157: c         part of fjac contains information generated during
+L158: c         the computation of r.
+L159: c
+L160: c       ldfjac is a positive integer input variable not less than m
+L161: c         which specifies the leading dimension of the array fjac.
+L162: c
+L163: c       ipvt is an integer output array of length n. ipvt
+L164: c         defines a permutation matrix p such that jac*p = q*r,
+L165: c         where jac is the final calculated jacobian, q is
+L166: c         orthogonal (not stored), and r is upper triangular
+L167: c         with diagonal elements of nonincreasing magnitude.
+L168: c         column j of p is column ipvt(j) of the identity matrix.
+L169: c
+L170: c       qtf is an output array of length n which contains
+L171: c         the first n elements of the vector (q transpose)*fvec.
+L172: c
+L173: c       wa1, wa2, and wa3 are work arrays of length n.
+L174: c
+L175: c       wa4 is a work array of length m.
+L176: c
+L177: c     subprograms called
+L178: c
+L179: c       user-supplied ...... fcn
+L180: c
+L181: c       minpack-supplied ... dpmpar,enorm,fdjac2,lmpar,qrfac
+L182: c
+L183: c       fortran-supplied ... dabs,dmax1,dmin1,dsqrt,mod
+L184: c
+L185: c     argonne national laboratory. minpack project. march 1980.
+L186: c     burton s. garbow, kenneth e. hillstrom, jorge j. more
+L187: c
+L188: c     **********
+L189:       integer i,iflag,iter,j,l
+L190:       double precision actred,delta,dirder,epsmch,fnorm,fnorm1,gnorm,
+L191:      *                 one,par,pnorm,prered,p1,p5,p25,p75,p0001,ratio,
+L192:      *                 sum,temp,temp1,temp2,xnorm,zero
+L193:       double precision dpmpar,enorm
+L194:       data one,p1,p5,p25,p75,p0001,zero
+L195:      *     /1.0d0,1.0d-1,5.0d-1,2.5d-1,7.5d-1,1.0d-4,0.0d0/
+L196: c
+L197: c     epsmch is the machine precision.
+L198: c
+L199:       epsmch = dpmpar(1)
+L200: c
+L201:       info = 0
+L202:       iflag = 0
+L203:       nfev = 0
+L204: c
+L205: c     check the input parameters for errors.
+L206: c
+L207:       if (n .le. 0 .or. m .lt. n .or. ldfjac .lt. m
+L208:      *    .or. ftol .lt. zero .or. xtol .lt. zero .or. gtol .lt. zero
+L209:      *    .or. maxfev .le. 0 .or. factor .le. zero) go to 300
+L210:       if (mode .ne. 2) go to 20
+L211:       do 10 j = 1, n
+L212:          if (diag(j) .le. zero) go to 300
+L213:    10    continue
+L214:    20 continue
+L215: c
+L216: c     evaluate the function at the starting point
+L217: c     and calculate its norm.
+L218: c
+L219:       iflag = 1
+L220:       call fcn(m,n,x,fvec,iflag)
+L221:       nfev = 1
+L222:       if (iflag .lt. 0) go to 300
+L223:       fnorm = enorm(m,fvec)
+L224: c
+L225: c     initialize levenberg-marquardt parameter and iteration counter.
+L226: c
+L227:       par = zero
+L228:       iter = 1
+L229: c
+L230: c     beginning of the outer loop.
+L231: c
+L232:    30 continue
+L233: c
+L234: c        calculate the jacobian matrix.
+L235: c
+L236:          iflag = 2
+L237:          call fdjac2(fcn,m,n,x,fvec,fjac,ldfjac,iflag,epsfcn,wa4)
+L238:          nfev = nfev + n
+L239:          if (iflag .lt. 0) go to 300
+L240: c
+L241: c        if requested, call fcn to enable printing of iterates.
+L242: c
+L243:          if (nprint .le. 0) go to 40
+L244:          iflag = 0
+L245:          if (mod(iter-1,nprint) .eq. 0) call fcn(m,n,x,fvec,iflag)
+L246:          if (iflag .lt. 0) go to 300
+L247:    40    continue
+L248: c
+L249: c        compute the qr factorization of the jacobian.
+L250: c
+L251:          call qrfac(m,n,fjac,ldfjac,.true.,ipvt,n,wa1,wa2,wa3)
+L252: c
+L253: c        on the first iteration and if mode is 1, scale according
+L254: c        to the norms of the columns of the initial jacobian.
+L255: c
+L256:          if (iter .ne. 1) go to 80
+L257:          if (mode .eq. 2) go to 60
+L258:          do 50 j = 1, n
+L259:             diag(j) = wa2(j)
+L260:             if (wa2(j) .eq. zero) diag(j) = one
+L261:    50       continue
+L262:    60    continue
+L263: c
+L264: c        on the first iteration, calculate the norm of the scaled x
+L265: c        and initialize the step bound delta.
+L266: c
+L267:          do 70 j = 1, n
+L268:             wa3(j) = diag(j)*x(j)
+L269:    70       continue
+L270:          xnorm = enorm(n,wa3)
+L271:          delta = factor*xnorm
+L272:          if (delta .eq. zero) delta = factor
+L273:    80    continue
+L274: c
+L275: c        form (q transpose)*fvec and store the first n components in
+L276: c        qtf.
+L277: c
+L278:          do 90 i = 1, m
+L279:             wa4(i) = fvec(i)
+L280:    90       continue
+L281:          do 130 j = 1, n
+L282:             if (fjac(j,j) .eq. zero) go to 120
+L283:             sum = zero
+L284:             do 100 i = j, m
+L285:                sum = sum + fjac(i,j)*wa4(i)
+L286:   100          continue
+L287:             temp = -sum/fjac(j,j)
+L288:             do 110 i = j, m
+L289:                wa4(i) = wa4(i) + fjac(i,j)*temp
+L290:   110          continue
+L291:   120       continue
+L292:             fjac(j,j) = wa1(j)
+L293:             qtf(j) = wa4(j)
+L294:   130       continue
+L295: c
+L296: c        compute the norm of the scaled gradient.
+L297: c
+L298:          gnorm = zero
+L299:          if (fnorm .eq. zero) go to 170
+L300:          do 160 j = 1, n
+L301:             l = ipvt(j)
+L302:             if (wa2(l) .eq. zero) go to 150
+L303:             sum = zero
+L304:             do 140 i = 1, j
+L305:                sum = sum + fjac(i,j)*(qtf(i)/fnorm)
+L306:   140          continue
+L307:             gnorm = dmax1(gnorm,dabs(sum/wa2(l)))
+L308:   150       continue
+L309:   160       continue
+L310:   170    continue
+L311: c
+L312: c        test for convergence of the gradient norm.
+L313: c
+L314:          if (gnorm .le. gtol) info = 4
+L315:          if (info .ne. 0) go to 300
+L316: c
+L317: c        rescale if necessary.
+L318: c
+L319:          if (mode .eq. 2) go to 190
+L320:          do 180 j = 1, n
+L321:             diag(j) = dmax1(diag(j),wa2(j))
+L322:   180       continue
+L323:   190    continue
+L324: c
+L325: c        beginning of the inner loop.
+L326: c
+L327:   200    continue
+L328: c
+L329: c           determine the levenberg-marquardt parameter.
+L330: c
+L331:             call lmpar(n,fjac,ldfjac,ipvt,diag,qtf,delta,par,wa1,wa2,
+L332:      *                 wa3,wa4)
+L333: c
+L334: c           store the direction p and x + p. calculate the norm of p.
+L335: c
+L336:             do 210 j = 1, n
+L337:                wa1(j) = -wa1(j)
+L338:                wa2(j) = x(j) + wa1(j)
+L339:                wa3(j) = diag(j)*wa1(j)
+L340:   210          continue
+L341:             pnorm = enorm(n,wa3)
+L342: c
+L343: c           on the first iteration, adjust the initial step bound.
+L344: c
+L345:             if (iter .eq. 1) delta = dmin1(delta,pnorm)
+L346: c
+L347: c           evaluate the function at x + p and calculate its norm.
+L348: c
+L349:             iflag = 1
+L350:             call fcn(m,n,wa2,wa4,iflag)
+L351:             nfev = nfev + 1
+L352:             if (iflag .lt. 0) go to 300
+L353:             fnorm1 = enorm(m,wa4)
+L354: c
+L355: c           compute the scaled actual reduction.
+L356: c
+L357:             actred = -one
+L358:             if (p1*fnorm1 .lt. fnorm) actred = one - (fnorm1/fnorm)**2
+L359: c
+L360: c           compute the scaled predicted reduction and
+L361: c           the scaled directional derivative.
+L362: c
+L363:             do 230 j = 1, n
+L364:                wa3(j) = zero
+L365:                l = ipvt(j)
+L366:                temp = wa1(l)
+L367:                do 220 i = 1, j
+L368:                   wa3(i) = wa3(i) + fjac(i,j)*temp
+L369:   220             continue
+L370:   230          continue
+L371:             temp1 = enorm(n,wa3)/fnorm
+L372:             temp2 = (dsqrt(par)*pnorm)/fnorm
+L373:             prered = temp1**2 + temp2**2/p5
+L374:             dirder = -(temp1**2 + temp2**2)
+L375: c
+L376: c           compute the ratio of the actual to the predicted
+L377: c           reduction.
+L378: c
+L379:             ratio = zero
+L380:             if (prered .ne. zero) ratio = actred/prered
+L381: c
+L382: c           update the step bound.
+L383: c
+L384:             if (ratio .gt. p25) go to 240
+L385:                if (actred .ge. zero) temp = p5
+L386:                if (actred .lt. zero)
+L387:      *            temp = p5*dirder/(dirder + p5*actred)
+L388:                if (p1*fnorm1 .ge. fnorm .or. temp .lt. p1) temp = p1
+L389:                delta = temp*dmin1(delta,pnorm/p1)
+L390:                par = par/temp
+L391:                go to 260
+L392:   240       continue
+L393:                if (par .ne. zero .and. ratio .lt. p75) go to 250
+L394:                delta = pnorm/p5
+L395:                par = p5*par
+L396:   250          continue
+L397:   260       continue
+L398: c
+L399: c           test for successful iteration.
+L400: c
+L401:             if (ratio .lt. p0001) go to 290
+L402: c
+L403: c           successful iteration. update x, fvec, and their norms.
+L404: c
+L405:             do 270 j = 1, n
+L406:                x(j) = wa2(j)
+L407:                wa2(j) = diag(j)*x(j)
+L408:   270          continue
+L409:             do 280 i = 1, m
+L410:                fvec(i) = wa4(i)
+L411:   280          continue
+L412:             xnorm = enorm(n,wa2)
+L413:             fnorm = fnorm1
+L414:             iter = iter + 1
+L415:   290       continue
+L416: c
+L417: c           tests for convergence.
+L418: c
+L419:             if (dabs(actred) .le. ftol .and. prered .le. ftol
+L420:      *          .and. p5*ratio .le. one) info = 1
+L421:             if (delta .le. xtol*xnorm) info = 2
+L422:             if (dabs(actred) .le. ftol .and. prered .le. ftol
+L423:      *          .and. p5*ratio .le. one .and. info .eq. 2) info = 3
+L424:             if (info .ne. 0) go to 300
+L425: c
+L426: c           tests for termination and stringent tolerances.
+L427: c
+L428:             if (nfev .ge. maxfev) info = 5
+L429:             if (dabs(actred) .le. epsmch .and. prered .le. epsmch
+L430:      *          .and. p5*ratio .le. one) info = 6
+L431:             if (delta .le. epsmch*xnorm) info = 7
+L432:             if (gnorm .le. epsmch) info = 8
+L433:             if (info .ne. 0) go to 300
+L434: c
+L435: c           end of the inner loop. repeat if iteration unsuccessful.
+L436: c
+L437:             if (ratio .lt. p0001) go to 200
+L438: c
+L439: c        end of the outer loop.
+L440: c
+L441:          go to 30
+L442:   300 continue
+L443: c
+L444: c     termination, either normal or user imposed.
+L445: c
+L446:       if (iflag .lt. 0) info = iflag
+L447:       iflag = 0
+L448:       if (nprint .gt. 0) call fcn(m,n,x,fvec,iflag)
+L449:       return
+L450: c
+L451: c     last card of subroutine lmdif.
+L452: c
+L453:       end

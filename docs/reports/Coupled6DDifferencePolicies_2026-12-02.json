@@ -1,0 +1,30 @@
+{
+  "schema": "NDM-Test-DifferencePolicyEvidence-1",
+  "archive": "Coupled6DDifferencePolicies_2026-12-02.zip",
+  "archive_sha256": "9a242cd313f604c44b0d79e5ce8dabfaca0dbcc6a8a18e4dff81dd51b557ab05",
+  "archive_bytes": 5152600,
+  "archive_entries": 638,
+  "staged_evidence": "D:\\CodexScratch\\RC_Section_NDM_TQ\\NativeSpatialArc\\20261202-081048-DifferencePolicyEvidence-45f722f0",
+  "production_solver_changed": false,
+  "policy_accepted": false,
+  "full_acceptance_passed": false,
+  "replay": {
+    "verified_hashes": 637,
+    "own_closure_protocols": 21,
+    "native_micro_states": 3,
+    "exact_regressions": [
+      "NM",
+      "NMT",
+      "PathT",
+      "PathMxPeak",
+      "ConfigSteelCompression",
+      "ConfigSteelTension"
+    ],
+    "experimental_mx_states": 69,
+    "experimental_my_states": 78,
+    "production_solver_changed": false,
+    "policy_accepted": false,
+    "full_acceptance_passed": false
+  },
+  "replay_folder": "D:\\CodexScratch\\RC_Section_NDM_TQ\\NativeSpatialArc\\20261202-081308-DifferencePolicyFinalReplay-2a805f36"
+}

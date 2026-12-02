@@ -17,6 +17,7 @@ def TestMain():
     parser.add_argument('--cases', default='PathMx,NM,NMT,PathT,PathMxPeak')
     parser.add_argument('--workbook', type=Path, default=BASE/'CriteriaWorkbook_20261201/RC_Section_NDM_Criteria.xlsm')
     parser.add_argument('--material-step-factor', type=int, choices=(1, 2, 4), default=1)
+    parser.add_argument('--newton-solver', type=Path, default=ROOT/'src/Solver/CCoupledNewtonSolver.cls')
     args = parser.parse_args()
     work = BASE/'NativeSpatialArc'/(datetime.now().strftime('%Y%m%d-%H%M%S-')+'ForceGuidedContinuation-'+uuid4().hex[:8])
     work.mkdir()
@@ -40,10 +41,10 @@ def TestMain():
         controller.write_text(text.replace(token, f'Private Const COMPRESSION_STEP_LIMIT_FACTOR As Double = {args.material_step_factor}#'), encoding='utf-8')
     book = api['prepare'](work, args.workbook,
         deformation_controller=controller,
-        newton_solver=ROOT/'src/Solver/CCoupledNewtonSolver.cls', test_modules_dir=patches)
+        newton_solver=args.newton_solver, test_modules_dir=patches)
     catalog = json.loads((ROOT/'tests/fixtures/ConcreteCapacityPaths.json').read_bytes())
     proof = dict(source_book=str(args.workbook), source_book_sha256=api['digest'](args.workbook), material_step_factor=args.material_step_factor,
-                 controller_sha256=api['digest'](controller), cases={})
+                 controller_sha256=api['digest'](controller), newton_sha256=api['digest'](args.newton_solver), cases={})
     for key in args.cases.split(','):
         record = api['run_case'](work, book, key, catalog['cases'][key], catalog['relative_capacity_tolerance'])
         proof['cases'][key] = record

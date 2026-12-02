@@ -28,9 +28,11 @@ def TestMain():
     parser.add_argument('--material-step', type=float, default=.01)
     parser.add_argument('--seed', choices=('secant', 'accepted'), default='secant')
     parser.add_argument('--drive-difference-factor', type=int, choices=(1, 10, 100), default=1)
+    parser.add_argument('--newton-solver', type=Path, help='Явный частный исходник для сравнительной VBA-пробы; внешний результат в старт не передаётся.')
     args = parser.parse_args()
     assert not args.series or args.vba
     assert args.drive_difference_factor == 1 or args.vba
+    assert args.newton_solver is None or (args.vba and args.drive_difference_factor == 1)
     assert 0. < args.seconds <= 60.
     assert 0. < args.material_step <= .1
     folder = BASE/(datetime.now().strftime('%Y%m%d-%H%M%S-')+'FrozenCompressionProbe-'+uuid4().hex[:8])
@@ -113,16 +115,18 @@ def TestMain():
                         initial_field='own accepted field followed by own secants' if args.series else 'own '+args.seed+' from actual cold VBA states')
         (case/'Expected.json').write_text(json.dumps(expected, indent=2)+'\n', encoding='utf-8')
         api_run = run_path(str(ROOT/'tools/diagnostics/Run-CoupledCapacityRegression.py'))
-        if args.drive_difference_factor != 1:
+        if args.drive_difference_factor != 1 or args.newton_solver is not None:
             patches = folder/'Patches'
             patches.mkdir()
-            newton = ROOT/'src/Solver/CCoupledNewtonSolver.cls'
+            newton = args.newton_solver or ROOT/'src/Solver/CCoupledNewtonSolver.cls'
             text = newton.read_text('utf-8')
             start = text.index('Friend Function TryASDCompressionDriveStep(')
             finish = text.index('\nEnd Function', start)
             part = text[start:finish]
             token = 'relativeDifferenceStep:=HYBRID_DIFFERENCE_STEP'
-            if part.count(token) == 1:
+            if args.newton_solver is not None:
+                proof['explicit_newton_source'] = str(args.newton_solver.resolve(strict=True))
+            elif part.count(token) == 1:
                 part = part.replace(token, f'relativeDifferenceStep:={args.drive_difference_factor}# * HYBRID_DIFFERENCE_STEP')
             else:
                 initial = 'phaseSteps = remainingSteps: differenceStep = HYBRID_DIFFERENCE_STEP'

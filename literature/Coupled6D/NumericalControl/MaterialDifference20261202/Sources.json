@@ -1,0 +1,26 @@
+[
+  {
+    "file": "fdjac2.f",
+    "url": "https://www.netlib.org/minpack/fdjac2.f",
+    "error": "<urlopen error timed out>"
+  },
+  {
+    "file": "lmdif.f",
+    "url": "https://www.netlib.org/minpack/lmdif.f",
+    "error": "<urlopen error timed out>"
+  },
+  {
+    "file": "disclaimer",
+    "url": "https://www.netlib.org/minpack/disclaimer",
+    "error": "<urlopen error timed out>"
+  },
+  {
+    "file": "NetlibWebReadback.txt",
+    "transport": "web.run open; full returned text with source URLs and line numbers",
+    "retrieved": "2026-12-02",
+    "sha256": "376869840d826905d2e65198195519cb4e9310354718c883d4e7abbb56527b1d",
+    "bytes": 25188,
+    "fdjac2_final_line_present": true,
+    "lmdif_final_line_present": true
+  }
+]

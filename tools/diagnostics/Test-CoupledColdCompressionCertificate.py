@@ -19,7 +19,7 @@ def TestMain():
     """Повторяет всю фактическую историю настоящим ASD, проверяет материал и локальную точность; эталон берётся из отдельного решения."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--run', type=Path, required=True)
-    parser.add_argument('--audit-case', choices=('PathMy', 'PathQx', 'PathQy'))
+    parser.add_argument('--audit-case', choices=('PathMx', 'PathMy', 'PathQx', 'PathQy'))
     args = parser.parse_args()
     case_name = args.audit_case or 'PathMx'
     source = args.run/case_name
@@ -57,7 +57,7 @@ def TestMain():
                                case.get('drop_percent', 0.), *case.get('reference_mm', (0., 0.)))
         assert (source/'Input.bin').read_bytes() == expected and case['order'] == 5
         selected = np.zeros(6, bool)
-        selected[{'PathMy': 2, 'PathQx': 4, 'PathQy': 5}[case_name]] = True
+        selected[{'PathMx': 1, 'PathMy': 2, 'PathQx': 4, 'PathQy': 5}[case_name]] = True
 
         def TestAtCenter(load):
             """Переносит полный силовой винт того же контрольного случая к центру сечения."""
