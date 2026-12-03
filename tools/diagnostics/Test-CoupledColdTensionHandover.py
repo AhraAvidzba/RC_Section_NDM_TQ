@@ -16,16 +16,37 @@ REFERENCE = run_path(str(HERE/'Test-CoupledASDStrainControl.py'))
 READER = run_path(str(HERE/'Test-CoupledVBARawCompression.py'))
 
 
+def read_prefix(case, branch):
+    """Сверяет общий участок до уточнения с фактически принятыми равновесиями первого расчёта."""
+    initial = (case/'ColdPrefix.bin').read_bytes()
+    width, = struct.unpack_from('<i', initial)
+    if width != 60:
+        raise ValueError('Операторы контрольного сечения должны иметь 60 степеней свободы.')
+    original = np.frombuffer(initial, '<f8', offset=4).reshape(-1, width+2)
+    local = case/'FinePrefix.bin'
+    if branch.name != 'Fine' or not local.is_file():
+        return initial, original
+    packet = local.read_bytes()
+    if not packet.startswith(initial):
+        raise ValueError('При уточнении потеряна общая начальная история поля или нагрузки.')
+    prefix = np.frombuffer(packet, '<f8', offset=4).reshape(-1, width+2)
+    extension = prefix[len(original):]
+    coarse = np.fromfile(case/'Coarse/MeanTensionPath.bin', '<f8').reshape(-1, width+4)
+    expected = coarse[:len(extension)]
+    if (len(extension) > len(coarse) or np.any(extension[:, 0] != 1.) or
+            not np.array_equal(extension[:, 1], expected[:, 0]) or
+            not np.array_equal(extension[:, 2:], expected[:, 4:])):
+        raise ValueError('Общий участок перед вершиной отличается от принятых полей первого разбиения.')
+    return packet, prefix
+
+
 def verify(case, branch, fixture, readback, out):
     """Воспроизводит начальный участок и продолжение из нулевой истории, включая набор постоянных усилий."""
     for name in ('Input.bin', 'Limits.bin', 'ReferenceSteel.bin'):
         if (case/name).read_bytes() != (readback/name).read_bytes():
             raise ValueError(f'Чтение параметров книги относится к другому вводу {name}.')
-    prefix_packet = (case/'ColdPrefix.bin').read_bytes()
-    width, = struct.unpack_from('<i', prefix_packet)
-    if width != 60:
-        raise ValueError('Операторы контрольного сечения должны иметь 60 степеней свободы.')
-    prefix = np.frombuffer(prefix_packet, '<f8', offset=4).reshape(-1, width+2)
+    prefix_packet, prefix = read_prefix(case, branch)
+    width = prefix.shape[1]-2
     suffix = np.fromfile(branch/'MeanTensionPath.bin', '<f8').reshape(-1, width+4)
     if len(prefix) < 2 or prefix[-1, 0] != 1. or not len(suffix):
         raise ValueError('Отсутствует полный исходный участок или хотя бы одно равновесие продолжения.')
