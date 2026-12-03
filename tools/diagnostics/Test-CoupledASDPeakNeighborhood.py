@@ -24,6 +24,11 @@ def read_path(case, name):
 def compare(case, metric):
     coarse, ct, _ = read_path(case, 'Coarse')
     fine, ft, count = read_path(case, 'Fine')
+    return compare_fields(coarse, ct, fine, ft, count, metric)
+
+
+def compare_fields(coarse, ct, fine, ft, count, metric, indices=None):
+    """Проверяет вершины и совпадение полей на общей части двух принятых историй."""
     if not np.array_equal(coarse[:count], fine[:count]) or not np.array_equal(ct[:count], ft[:count]):
         raise ValueError('У разбиений различаются равновесные состояния или нагрузки общего начального участка.')
     if metric.shape != (coarse.shape[1], coarse.shape[1]) or not np.isfinite(metric).all():
@@ -35,9 +40,15 @@ def compare(case, metric):
         indices = np.flatnonzero(trace[:, 0] == 1.)
         return int(indices[np.argmax(trace[indices, 1])])
 
-    ci, fi = peak(ct), peak(ft)
-    result = dict(common_states=count, coarse_peak_index=ci+1, fine_peak_index=fi+1,
-                  coarse_lambda=float(ct[ci, 1]), fine_lambda=float(ft[fi, 1]), verified=False)
+    actual_c, actual_f = peak(ct), peak(ft)
+    ci, fi = indices if indices is not None else (actual_c, actual_f)
+    result = dict(common_states=count, coarse_peak_index=actual_c+1, fine_peak_index=actual_f+1,
+                  coarse_lambda=float(ct[actual_c, 1]), fine_lambda=float(ft[actual_f, 1]), verified=False)
+    if indices is not None:
+        if not (0 <= ci < len(coarse) and 0 <= fi < len(fine)):
+            raise ValueError('Номер сравниваемого состояния выходит за границы истории.')
+        result.update(coarse_witness_index=ci+1, fine_witness_index=fi+1,
+                      coarse_witness_lambda=float(ct[ci, 1]), fine_witness_lambda=float(ft[fi, 1]))
     if min(ci, fi) < count or ci+1 >= len(coarse) or fi+1 >= len(fine) or count < 2:
         return dict(result, reason='Нет двух плеч вершины после общего начального участка.')
 
@@ -52,11 +63,14 @@ def compare(case, metric):
 
     # В штатной проверке начало отсчёта длины находится за один шаг до последнего общего состояния.
     start = count-2
-    a, b = coarse[start:ci+2], fine[start:fi+2]
+    a = coarse[start:actual_c+2] if indices is None else coarse[start:]
+    b = fine[start:actual_f+2] if indices is None else fine[start:]
     ci -= start
     fi -= start
     s, t = arc(a), arc(b)
-    eps = 32.*np.finfo(float).eps*(max(ci, fi)+2)*max(s[-1], t[-1])
+    actual_c -= start
+    actual_f -= start
+    eps = 32.*np.finfo(float).eps*(max(actual_c, actual_f)+2)*max(s[actual_c+1], t[actual_f+1])
     overlap = min(s[ci+1], t[fi+1]) - max(s[ci-1], t[fi-1])
     direct = s[ci-1]+eps < t[fi] < s[ci+1]-eps and t[fi-1]+eps < s[ci] < t[fi+1]-eps
     distinct = bool(np.any(np.abs(s[ci-1:ci+2]-t[fi-1:fi+2]) > eps))
@@ -67,9 +81,14 @@ def compare(case, metric):
     i = j = 1
     max_ratio, min_cosine = 0., 1.
     corridor = orientation = True
-    while i <= ci and j <= fi:
+    end = min(s[actual_c+1], t[actual_f+1])
+    if indices is not None:
+        end = max(end, s[actual_c], t[actual_f])
+    if min(s[-1], t[-1]) < end:
+        return dict(result, reason='Общая траектория заканчивается до более позднего максимума.')
+    while max(s[i], t[j]) < end:
         end_s, end_t = s[i+1], t[j+1]
-        lo, hi = max(s[i], t[j]), min(end_s, end_t)
+        lo, hi = max(s[i], t[j]), min(end_s, end_t, end)
         ds, dt = end_s - s[i], end_t - t[j]
         if hi > lo+eps:
             limit = .5*min(ds, dt)
