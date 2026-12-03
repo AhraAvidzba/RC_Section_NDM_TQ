@@ -29,7 +29,7 @@ def TestRunPath(data, geometry, work, book, name, records, increments, parts):
     return TestVerifyPath(data, geometry, folder, records, increments, parts)
 
 
-def TestVerifyPath(data, geometry, folder, records, increments, parts):
+def TestVerifyPath(data, geometry, folder, records, increments, parts, *, autonomous_tail=False):
     """Повторяет фактические состояния VBA, в том числе при досрочном материальном завершении."""
     if not json.loads((folder/'Probe.txt.ProcessClosure.json').read_bytes())['Passed']:
         raise RuntimeError('Не подтверждено завершение процесса Excel.')
@@ -95,6 +95,12 @@ def TestVerifyPath(data, geometry, folder, records, increments, parts):
                   iterations=int(rows['iterations'].sum()),verified=len(errors),excel_closed=True,
                   largest_relative_residual=max((e[0] for e in errors),default=None),
                   largest_force_error_MPa=max((e[1] for e in errors),default=None),terminal=terminal)
+    if autonomous_tail:
+        result['planned_guided_states'] = result.pop('requested')
+        result.pop('all_requested_steps')
+        result['guided_endpoint_reached'] = len(rows) >= total
+        result['autonomous_states'] = max(0, len(rows) - total)
+        result['completed'] = terminal is not None
     if len(rows):
         result.update(last_lambda=float(rows[-1]['factor']),last_concrete=float(rows[-1]['concrete']),
                       max_lambda=float(max(rows['factor'])),last_steel=float(rows[-1]['steel']))
