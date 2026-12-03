@@ -5,6 +5,7 @@ import csv
 import hashlib
 import json
 from pathlib import Path
+import re
 from runpy import run_path
 import struct
 from time import monotonic
@@ -23,7 +24,38 @@ def save(path, data):
     temporary.replace(path)
 
 
-def run_mask(work, book, template, mask, mode):
+def discard_completed_fixture(work, book, case_folder):
+    """Освобождает копию завершённого прогона после сверки источника, владельца и пути."""
+    report = case_folder/'Probe.txt'
+    closure = json.loads(report.with_suffix('.txt.ProcessClosure.json').read_bytes())
+    owner = json.loads(report.with_suffix('.txt.Ownership.json').read_bytes())
+    identity = closure['Closure']['Identity']
+    if not (closure['Passed'] and closure['ChildHasExited'] and closure['ChildExitCode'] == 0
+            and closure['Closure']['FinalState']['State'] == 'Absent' and identity['Valid']
+            and owner['VerifiedNewOwner'] and owner['BeforeWorkbookOpen'] and owner['ProcessName'] == 'EXCEL'
+            and owner['PID'] == identity['PID'] and owner['StartTicksUTC'] == str(identity['Ticks'])):
+        raise ValueError('Не подтверждено завершение процесса временной книги.')
+    source_sha = REGRESSION['digest'](book)
+    if owner['SourceSHA256'].lower() != source_sha:
+        raise ValueError('Источник завершённой проверки не совпадает с диагностической книгой.')
+    fixtures = [Path(line.removeprefix('FIXTURE: ')) for line in report.read_text(encoding='utf-8-sig').splitlines()
+                if line.startswith('FIXTURE: ')]
+    if len(fixtures) != 1:
+        raise ValueError('Путь временной книги не определён однозначно.')
+    fixture = fixtures[0]
+    temp = work.resolve(strict=True)/'Temp'
+    if (fixture.parent.parent != temp or fixture.name != 'RC_Section_NDM.xlsm'
+            or not re.fullmatch(r'RC_NDM_ModeSuite_[0-9a-f]{32}', fixture.parent.name)
+            or not fixture.is_file() or fixture.resolve(strict=True) != fixture
+            or fixture == book.resolve(strict=True)):
+        raise ValueError('В протоколе указан путь за пределами каталога копий этой серии.')
+    info = dict(path=str(fixture), sha256=REGRESSION['digest'](fixture), bytes=fixture.stat().st_size,
+                source_sha256=source_sha)
+    fixture.unlink()
+    return info
+
+
+def run_mask(work, book, template, mask, mode, discard_fixture=False):
     name = '+'.join(label for i, label in enumerate(COMPONENTS) if mask & (1 << i))
     case = dict(template, path=64+mask, component_mask=mask, baseline=None,
                 lambda_percent=2., reference_steel_MPa=[350.,400.,200000.])
@@ -47,6 +79,12 @@ def run_mask(work, book, template, mask, mode):
         row.update(status='HarnessError', failures=[str(error)])
     row['wall_seconds'] = monotonic()-started
     save(work/(key+'.json'), row)
+    if discard_fixture and not row['failures']:
+        try:
+            row['discarded_fixture'] = discard_completed_fixture(work, book, work/key)
+        except (OSError, KeyError, ValueError) as error:
+            row['fixture_cleanup_note'] = str(error)
+        save(work/(key+'.json'), row)
     return row
 
 
@@ -147,6 +185,8 @@ def main():
     parser.add_argument('--compare', type=Path, help='Сравнить λ и время с проверенной матрицей того же режима в папке или архиве.')
     parser.add_argument('--prepared', action='store_true', help='Использовать уже инструментированную книгу из указанного каталога испытаний.')
     parser.add_argument('--resume', action='store_true', help='Продолжать с отсутствующих записей при точном совпадении контрольных сумм.')
+    parser.add_argument('--discard-passing-fixtures', action='store_true',
+                        help='Удалять временную копию после успешного расчёта и записи протоколов.')
     args = parser.parse_args()
     if args.workers < 1:
         parser.error('Число параллельных экземпляров должно быть положительным.')
@@ -166,6 +206,8 @@ def main():
                   regression_sha256=REGRESSION['digest'](ROOT/'tools/diagnostics/Run-CoupledCapacityRegression.py'),
                   mask_module_sha256=REGRESSION['digest'](MASK_MODULE), mode=args.mode,
                   components=COMPONENTS, workers=args.workers)
+    if args.discard_passing_fixtures:
+        config['discard_passing_fixtures'] = True
     if args.priority_csv is not None:
         config.update(priority_source_sha256=REGRESSION['digest'](args.priority_csv), order=order)
     if args.compare is not None:
@@ -206,7 +248,8 @@ def main():
             compare_record(row, reference[mask], catalog['relative_capacity_tolerance'])
             save(work/f'{args.mode}-{mask:02d}.json', row)
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
-        futures = {pool.submit(run_mask, work, book, template, mask, args.mode): mask for mask in order if mask not in rows}
+        futures = {pool.submit(run_mask, work, book, template, mask, args.mode, args.discard_passing_fixtures): mask
+                   for mask in order if mask not in rows}
         for future in as_completed(futures):
             mask = futures[future]
             row = future.result()
