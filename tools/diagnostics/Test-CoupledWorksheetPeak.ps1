@@ -1,0 +1,151 @@
+﻿# ДЛЯ ТЕСТОВ. Прямоугольник 300×500, путь My+Qx+Qy при шести ненулевых усилиях.
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory)][string]$Source,
+    [Parameter(Mandatory)][string]$Folder
+)
+$ErrorActionPreference = 'Stop'
+$Source = (Resolve-Path -LiteralPath $Source).Path
+if (Test-Path -LiteralPath $Folder) { throw "Для сохранения опыта укажите новый каталог: $Folder" }
+$Folder = [IO.Directory]::CreateDirectory($Folder).FullName
+$testBook=Join-Path $Folder 'Route.xlsm'
+Copy-Item -LiteralPath $Source -Destination $testBook
+$excel=New-Object -ComObject Excel.Application
+$excel.Visible=$false
+$excel.DisplayAlerts=$false
+$excel.EnableEvents=$false
+$excel.AutomationSecurity=1
+$book=$null
+try {
+ $book=$excel.Workbooks.Open($testBook,0,$false)
+ $config=$book.Worksheets.Item('Config')
+ $geometry=$book.Worksheets.Item('Сечения')
+ $config.Range('B8').Value2='Excel'
+ $config.Range('B5').Value2='Yes'
+ $config.Range('B25').Value2='Generated'
+ $config.Range('B26').Value2='Rectangles'
+ $config.Range('B31').Value2='User'
+ $config.Range('B32').Value2=30.0
+ $config.Range('B33').Value2=50.0
+ $config.Range('B21').Value2=0.0005
+ $config.Range('B22').Value2='No'
+ $config.Range('B39').Value2=30.0
+ $config.Range('B50').Value2=30.0
+ $config.Range('B54').Value2=100.0
+ $config.Range('B57').Value2=0.1
+ $config.Range('I27:I28').Value2=30.0
+ $config.Range('J27:J28').Value2=3.0
+ $config.Range('I29').Value2=15.0
+ $config.Range('I30:J30').Value2=30000.0
+ $config.Range('J19').Value2=400.0
+ $config.Range('I19').Value2=350.0
+ $config.Range('I146').Value2=0.018
+ $config.Range('J146').Value2=0.025
+ $config.Range('K6').Value2='kN'
+ $config.Range('K7').Value2='kN*m'
+ $config.Range('B133').Value2='Yes'
+ $config.Range('J45').Value2='No'
+ $config.Range('J44').Value2='No'
+ $config.Range('B13').Value2=15.0
+ $config.Range('B14').Value2=-20.0
+ $config.Range('B162').Value2=25.0
+ $config.Range('I130').Value2='ASD'
+ $config.Range('I124').Value2=0.12
+ $config.Range('I125').Value2=80.0
+ $config.Range('I126').Value2=125.0
+ $config.Range('I127').Value2=(16.0/30.0)
+ $config.Range('I128').Value2=0.002
+ $config.Range('I129').Value2='Rebar'
+ $config.Range('I149').Value2=0.001
+ $config.Range('I150').Value2=5.0
+ $config.Range('J51').Value2='UseDiagram'
+ $geometry.Range('B71').Value2='Контур'
+ $geometry.Range('C71').Value2=8.0
+ $geometry.Range('D71').Value2=37.5
+ $geometry.Range('E71').Value2=30.0
+ $geometry.Range('F71').Value2='A240'
+ $config.Range('H154').Value2='A240'
+ $config.Range('I154').Value2='ULS(I)'
+ $config.Range('J154').Value2=200000.0
+ $config.Range('K154:L154').Value2=240.0
+ $config.Range('M154:N154').Value2=0.02
+ $config.Range('I6').Value2='kN'
+ $config.Range('I7').Value2='kN*m'
+ $config.Range('I13').Value2='Tension'
+ $geometry.Range('C33').Value2=500.0
+ $geometry.Range('C34').Value2=300.0
+ $geometry.Range('C35:C38').Value2=0.0
+ [void]$geometry.Range('C45:G52').ClearContents()
+ [void]$geometry.Range('C58:J65').ClearContents()
+ foreach ($row in 45,46) {
+  $geometry.Range("C$row").Value2=48.0
+  $geometry.Range("D$row").Value2=20.0
+  $geometry.Range("E$row").Value2=2.0
+  $geometry.Range("F$row").Value2=48.0
+  $geometry.Range("G$row").Value2=48.0
+ }
+ $data=$config.Range('H71:V100')
+ [void]$data.ClearContents()
+ foreach ($row in 71) {
+  $config.Range("H$row").Value2="Coupled$row"
+  $config.Range("I$row").Value2=-100.0
+  $config.Range("J$row").Value2=-8.0
+  $config.Range("K$row").Value2=3.0
+  $config.Range("L$row").Value2='PR1'
+ }
+ $config.Range('N71').Value2=1.0
+ $config.Range('O71').Value2=12.0
+ $config.Range('P71').Value2=-9.0
+ $config.Range('S71').Value2=1.0
+ $config.Range('U71:V71').Value2=1.0
+ $excel.Calculate()
+ $form=$excel.Run("'Route.xlsm'!modWorkbookCalculation.FormSectionForWorkbook",$book)
+ [IO.File]::WriteAllText((Join-Path $Folder 'Formation.txt'),[string]$form)
+ $geometryMatrix=$book.Names.Item('rngNDMSectionGeometry').RefersToRange
+ $sample=$geometryMatrix.Cells.Item(1,1).Resize(130,20).Value2
+ $outline=@()
+ for($r=1;$r -le 130;$r++) {
+  $rowValues=@()
+  for($c=1;$c -le 20;$c++) {$rowValues+= $sample.GetValue($r,$c)}
+  $outline+= ,$rowValues
+ }
+ ConvertTo-Json -InputObject $outline -Depth 4 | Set-Content -LiteralPath (Join-Path $Folder 'GeometryReadback.json') -Encoding UTF8
+ $timer=[Diagnostics.Stopwatch]::StartNew()
+ $calc=$excel.Run("'Route.xlsm'!modWorkbookCalculation.RunSectionCalculationForWorkbook",$book,$false)
+ $timer.Stop()
+ $summary=$book.Names.Item('rngBatchSummary').RefersToRange.Cells.Item(1,1).Resize(14,32).Value2
+ $strength=$book.Names.Item('rngStrengthSummaryAnchor').RefersToRange.Cells.Item(1,1)
+ $fields=@()
+ for ($i=0; $i -lt 4; $i++) {
+  $vals=@()
+  for ($j=0; $j -lt 55; $j++) { $vals+= $strength.Offset($i-2,$j).Value2 }
+  $fields+= ,$vals
+ }
+ $results=@()
+ foreach ($row in 13) {
+  $line=@()
+  for ($col=1; $col -le 32; $col++) {$line+= $summary.GetValue($row,$col)}
+  $results+= ,$line
+ }
+ $proof=[ordered]@{source=(Get-FileHash $Source).Hash;duration=$timer.Elapsed.TotalSeconds;message=[string]$calc;batch=$results;strength=$fields}
+ $proof | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $Folder 'InputToResults.json') -Encoding UTF8
+ $results | ForEach-Object { Write-Output ($_ -join ' | ') }
+ $book.Save()
+ # Входные нагрузки заданы в точке приложения. На этом пути N, Mx и T фиксированы.
+ $row = $fields[2]
+ if ($results[0][6] -ne 'OK' -or $row[51] -ne 'OK') {throw "Предел не подтверждён. $($row[1])"}
+ if ($row[35] -ne 'λ*(My+Qx+Qy)' -or $row[36] -ne 'CoupledDeformationControl') {throw 'Неверный путь или метод связанного расчёта.'}
+ $factor = [double]$row[37]
+ if ([Math]::Abs($factor / 13.57608 - 1.0) -gt 0.02) {throw "Множитель отличается от контрольной вершины более чем на 2%: $factor"}
+ $expected = @(-100.0, -8.0, (3.0 * $factor), 1.0, (12.0 * $factor), (-9.0 * $factor))
+ for ($i = 0; $i -lt $expected.Count; $i++) {
+    if ($null -eq $row[38 + $i] -or [Math]::Abs([double]$row[38 + $i] - $expected[$i]) -gt 1.0e-9) {
+        throw "Предельная компонента $($i + 1) расходится с выбранной траекторией."
+    }
+ }
+ if ($row[34] -notlike '*5%*') {throw 'Таблица не указывает подтверждённый спад на 5%.'}
+} finally {
+ if ($book) {$book.Close($false)}
+ $excel.Quit()
+ [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($excel)
+}
