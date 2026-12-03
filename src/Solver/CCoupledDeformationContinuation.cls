@@ -4124,7 +4124,10 @@ End Function
 ' Проверяет спад после первого пика по средней деформации растянутого бетона ASD.
 Private Function TryMeanTensionPeak(ByVal history As Collection, ByRef current As TBranchPoint) As Boolean
     If Not mSearchAccuracy.StopAfterFirstPeak Or mSolver.WallTimeExpired Then Exit Function
-    If mTrace Is Nothing Or mUnverifiedDecline Or Not mVerifiedPeakFields Is Nothing Then Exit Function
+    If mTrace Is Nothing Or mUnverifiedDecline Then Exit Function
+    If Not mVerifiedPeakFields Is Nothing Then
+        If current.Lambda <= mVerifiedPeak.Lambda + mVerifiedPeakAccuracy + current.uncertainty Then Exit Function
+    End If
     Dim equation As CCoupledASDMeanTension: Set equation = mSolver.MeanTensionEquation
     If equation Is Nothing Or current.historyIndex <> history.Count Then Exit Function
     If history.Count < 4 Or mDesignHistoryIndex = 0 Or mDesignHistoryIndex > history.Count - 2 Then Exit Function
@@ -4152,7 +4155,8 @@ Private Function TryMeanTensionPeak(ByVal history As Collection, ByRef current A
     If mTensionValues(4) - mTensionValues(3) > previousIncrement / 2# Then Exit Function
     If mTensionLoads(2) <= 0# Or mTensionLoads(3) <= mTensionLoads(2) Then Exit Function
     If HasEarlierDrop(mTrace, history.Count - 2) Then Exit Function
-    If mTensionLoads(4) > mTensionLoads(3) And UsesPlasticSteelControl() Then
+    If mTensionLoads(4) > mTensionLoads(3) And UsesPlasticSteelControl() And _
+            mTensionValues(4) <= equation.CrackingCoordinate Then
         Dim fieldOne() As Double, fieldTwo() As Double, priorSteel As Double, lastSteel As Double
         fieldOne = history(history.Count - 2): fieldTwo = history(history.Count - 1)
         For i = 1 To UBound(field)
@@ -4196,14 +4200,17 @@ Private Function VerifyMeanTensionPeak(ByVal equation As CCoupledASDMeanTension,
     Dim absoluteTolerance As Double, relativeTolerance As Double, roughLower As Double
     Dim selecting As Boolean, fineShoulder As Boolean, startProbes As Long
     Dim displacedPeak As Boolean
+    Dim anchorFields As Collection, anchorTrace As CCoupledLoadTrace, refinedAnchor As Long
+    Dim triedFinePrefix As Boolean
+    Set anchorFields = history: Set anchorTrace = mTrace
     Dim mainCommon As Collection, mainCommonTrace As CCoupledLoadTrace, mainPrefixPeak As Double, anchorChanged As Boolean
     absoluteTolerance = mAbsTol * 0.1: relativeTolerance = mRelTol * 0.1
     selecting = True: startProbes = mProbeCount: initialPrefixPeak = PrefixMaximumLambda(anchor)
 StartMeshes:
     Set first = New CCoupledASDPeakPass: Set second = New CCoupledASDPeakPass: Set guide = New CCoupledASDPeakGuide
     Set coarse = New Collection: Set common = New Collection: Set fine = New Collection
-    Set commonTrace = mTrace.CopyPrefix(anchor): Set coarseTrace = commonTrace.CopyPrefix(anchor)
-    For i = 1 To anchor: common.Add history(i): coarse.Add history(i): Next i
+    Set commonTrace = anchorTrace.CopyPrefix(anchor): Set coarseTrace = commonTrace.CopyPrefix(anchor)
+    For i = 1 To anchor: common.Add anchorFields(i): coarse.Add anchorFields(i): Next i
     prefixPeak = initialPrefixPeak
     mPeakVerificationDetails = mPeakVerificationDetails & " | Средняя координата ASD, начало " & CStr(anchor)
     TrackAdmissiblePath coarse, coarseTrace
@@ -4255,7 +4262,19 @@ StartMeshes:
         reason = "уточнённое разбиение": GoTo Restore
     End If
     If HasEarlierDrop(coarseTrace, first.PeakIndex) Or HasEarlierDrop(fineTrace, second.PeakIndex) Then reason = "предшествующий спад": GoTo Restore
-    If Not CompareMeanTensionPeakNeighborhood(common, commonTrace, coarse, coarseTrace, first, fine, fineTrace, second, reason) Then GoTo Restore
+    If Not CompareMeanTensionPeakNeighborhood(common, commonTrace, coarse, coarseTrace, first, fine, fineTrace, second, reason, displacedPeak) Then
+        If Not triedFinePrefix And (displacedPeak Or reason = "field corridor") And Not mSolver.WallTimeExpired Then
+            refinedAnchor = PeakRefinementAnchor(fineTrace, common.Count, first, second, initialPrefixPeak)
+            If refinedAnchor > 0 Then
+                Set anchorFields = fine: Set anchorTrace = fineTrace: anchor = refinedAnchor
+                oldBest = GeomMax(oldBest, GeomMax(first.PeakFactor, second.PeakFactor))
+                triedFinePrefix = True: selecting = False: nominal = nominal / 8#
+                mPeakVerificationDetails = mPeakVerificationDetails & "; уточнение из восходящего состояния " & CStr(anchor)
+                GoTo StartMeshes
+            End If
+        End If
+        GoTo Restore
+    End If
     Dim peak As TBranchPoint, tail As TBranchPoint, fraction As Double, left As Double, right As Double
     Dim accuracy As Double, limitingDrop As Double, roughTail As Double
     peak.Lambda = second.PeakFactor: peak.uncertainty = second.PeakUncertainty: peak.historyIndex = second.PeakIndex
@@ -4268,6 +4287,10 @@ StartMeshes:
     coarseTrace.ReadPoint coarse.Count, fraction, roughTail
     If GeomMax(roughTail + first.TailUncertainty, tail.Lambda + tail.uncertainty) > limitingDrop Then reason = "общий спад": GoTo Restore
     If Not mSearchAccuracy.HasVerifiedPeakDrop(peak.Lambda, accuracy, peak.uncertainty, tail.Lambda, tail.uncertainty) Then reason = "точность пика": GoTo Restore
+    Dim savedPeak As TBranchPoint, savedAccuracy As Double, savedDesignIndex As Long
+    Dim savedPeakFields As Collection, savedPeakTrace As CCoupledLoadTrace
+    savedPeak = mVerifiedPeak: savedAccuracy = mVerifiedPeakAccuracy: savedDesignIndex = mVerifiedPeakDesignIndex
+    Set savedPeakFields = mVerifiedPeakFields: Set savedPeakTrace = mVerifiedPeakTrace
     mSpatialPeakAttempted = True: Set mLimitTrace = fineTrace
     RetainVerifiedPeak common.Count, peak, accuracy, fine, mDesignHistoryIndex
     If TryCompleteFirstPeak(fine, tail, fineTrace) Then
@@ -4276,7 +4299,8 @@ StartMeshes:
         VerifyMeanTensionPeak = True: Exit Function
     End If
     reason = "проверка усилий в точке пика"
-    Set mVerifiedPeakFields = Nothing: Set mVerifiedPeakTrace = Nothing: mVerifiedPeakAccuracy = 0#
+    Set mVerifiedPeakFields = savedPeakFields: Set mVerifiedPeakTrace = savedPeakTrace
+    mVerifiedPeak = savedPeak: mVerifiedPeakAccuracy = savedAccuracy: mVerifiedPeakDesignIndex = savedDesignIndex
     mSpatialPeakAttempted = originalSpatial: Set mLimitTrace = originalTrace
 Restore:
     mPeakVerificationDetails = mPeakVerificationDetails & "; остановка уточнения ASD: " & reason
@@ -4285,6 +4309,24 @@ Restore:
         StopSearch "Не удалось восстановить историю после уточнения растягивающей координаты ASD."
         VerifyMeanTensionPeak = True
     End If
+End Function
+
+ ' Уточнение начинается на принятой восходящей части при неразличимых усилиях двух фактических вершин.
+' Все более ранние поля сохраняются для восстановления истории материала.
+Private Function PeakRefinementAnchor(ByVal trace As CCoupledLoadTrace, ByVal commonCount As Long, _
+        ByVal first As CCoupledASDPeakPass, ByVal second As CCoupledASDPeakPass, ByRef prefixPeak As Double) As Long
+    If Abs(first.PeakFactor - second.PeakFactor) > GeomMin(first.PeakUncertainty, second.PeakUncertainty) Then Exit Function
+    Dim anchor As Long: anchor = second.PeakIndex - 1
+    If anchor <= commonCount Or anchor < 2 Then Exit Function
+    Dim fraction As Double, factor As Double, i As Long, best As Double, left As Double
+    For i = 1 To anchor - 1
+        trace.ReadPoint i, fraction, factor
+        If fraction = 1# Then best = GeomMax(best, factor)
+    Next i
+    trace.ReadPoint anchor - 1, fraction, left: If fraction <> 1# Then Exit Function
+    trace.ReadPoint anchor, fraction, factor: If fraction <> 1# Then Exit Function
+    If factor <= best Or factor <= left Or factor >= second.PeakFactor Then Exit Function
+    prefixPeak = factor: PeakRefinementAnchor = anchor
 End Function
 
  ' Сравнивает положения максимумов и поля двух независимо принятых проходов.
