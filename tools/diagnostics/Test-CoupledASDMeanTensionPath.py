@@ -63,13 +63,34 @@ def interpolate_guide(coordinate, coordinates, fields, loads):
     return fields[j-1]+share*(fields[j]-fields[j-1]), loads[j-1]+share*(loads[j]-loads[j-1])
 
 
+def select_rising_interval(model, weights, fields, loads, drop):
+    """Выбирает восходящий интервал с наибольшим принятым приростом средней координаты до наблюдаемой вершины."""
+    try:
+        _, peak, _ = SHOULDERS['drop_interval'](loads, drop)
+    except ValueError:
+        peak = int(loads[:, 1].argmax())
+    model.TestReset(1)
+    means = [mean_tension(model, weights, model.state)]
+    for field in fields[1:peak+1]:
+        _, state, _ = model.TestResponse(field, True)
+        means.append(mean_tension(model, weights, state))
+    increments = np.diff(means)
+    eligible = [i for i in range(1, len(increments))
+                if loads[i, 0] == loads[i+1, 0] == 1. and loads[i+1, 1] > loads[i, 1]
+                and increments[i-1] > 0. and increments[i] > 0.]
+    if not eligible:
+        raise ValueError('Нет восходящего интервала с растущей материальной координатой при полной постоянной нагрузке.')
+    index = max(eligible, key=lambda i: increments[i])
+    return index+1, float(increments[index])
+
+
 def run(case, fixture, out, start, step, count, project_equilibrium=False, bisections=0, guide=None,
-        retry_predictors=False):
+        retry_predictors=False, auto_divisions=None):
     """Начинает со строго заданной истории. Только допустимые равновесия продвигают материал."""
     fields, loads, drop = SHOULDERS['read_history'](case)
     limits = struct.unpack('<3d', (case/'Limits.bin').read_bytes())
-    if limits[:2] != (.018, .025) or not 1 < start <= len(fields) or loads[start-1, 0] != 1.:
-        raise ValueError('Нужны контрольные пределы стали и полный префикс постоянной нагрузки.')
+    if limits[:2] != (.018, .025):
+        raise ValueError('Нужны контрольные пределы стали для заданного прямоугольника.')
     model = REFERENCE['TestFrozenASDReference'](fixture, history=(fields, loads), compression_limit=limits[2])
     READER['TestApplyInputPath'](model, case)
     READER['TestApplySteelReadback'](model, case)
@@ -77,6 +98,13 @@ def run(case, fixture, out, start, step, count, project_equilibrium=False, bisec
     if not np.isfinite(weights).all() or np.any(weights < 0.) or weights.sum() <= 0.:
         raise ValueError('Квадратура должна иметь неотрицательные веса и положительную площадь бетона.')
     weights = weights/weights.sum()
+    if auto_divisions is not None:
+        if auto_divisions < 1 or start is not None or step is not None:
+            raise ValueError('Для автоматического выбора укажите только положительное число делений интервала.')
+        start, interval = select_rising_interval(model, weights, fields, loads, drop)
+        step = interval/auto_divisions
+    if not 1 < start <= len(fields) or loads[start-1, 0] != 1.:
+        raise ValueError('Нужен полный префикс постоянной нагрузки.')
     model.TestReset(start-1)
     previous_use = mean_tension(model, weights, model.state)
     current = fields[start-1].copy()
@@ -169,7 +197,7 @@ def run(case, fixture, out, start, step, count, project_equilibrium=False, bisec
         native.CloseTest()
     summary = dict(prefix_states=start, prefix_sha256=prefix_hash, initial_coordinate=initial, step=step, accepted=len(accepted),
                    bisections=bisections, guided=guide is not None, retry_predictors=retry_predictors,
-                   project_equilibrium=project_equilibrium,
+                   project_equilibrium=project_equilibrium, auto_divisions=auto_divisions,
                    peak=highest, terminal=factor, actual_drop_percent=100.*(1.-factor/highest),
                    capacity_certified=False, records=records)
     np.save(out/'Fields.npy', np.array(accepted).reshape(-1, 60))
@@ -181,8 +209,10 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ('case', 'fixture', 'out'):
         parser.add_argument('--'+key, type=Path, required=True)
-    parser.add_argument('--start', type=int, required=True, help='Номер последнего принятого состояния, начиная с 1.')
-    parser.add_argument('--step', type=float, required=True)
+    parser.add_argument('--start', type=int, help='Номер последнего принятого состояния, начиная с 1.')
+    parser.add_argument('--step', type=float)
+    parser.add_argument('--auto-divisions', type=int,
+                        help='Выбрать восходящий интервал по принятой истории и разделить его прирост на указанное число.')
     parser.add_argument('--count', type=int, default=128)
     parser.add_argument('--bisections', type=int, default=0, help='Допустимая глубина деления неудачного шага.')
     parser.add_argument('--guide', type=Path, help='Поля ранее решённого участка для начального приближения.')
@@ -191,8 +221,13 @@ if __name__ == '__main__':
     parser.add_argument('--project-equilibrium', action='store_true',
                         help='Использовать силовой допуск постпиковой дуги VBA. По умолчанию действует дополнительный потолок 10⁻⁶ МПа.')
     args = parser.parse_args()
-    if not np.isfinite(args.step) or args.step <= 0 or args.count < 1 or args.bisections < 0:
-        parser.error('Приращение и число шагов должны быть положительными.')
+    if args.auto_divisions is None:
+        if args.start is None or args.step is None or not np.isfinite(args.step) or args.step <= 0:
+            parser.error('Задайте --start и положительный --step либо --auto-divisions.')
+    elif args.start is not None or args.step is not None or args.auto_divisions < 1:
+        parser.error('--auto-divisions требует положительного числа делений и самостоятельно выбирает начало и шаг.')
+    if args.count < 1 or args.bisections < 0:
+        parser.error('Число шагов должно быть положительным, глубина дробления — неотрицательной.')
     args.out.mkdir(parents=True, exist_ok=False)
     run(args.case, args.fixture, args.out, args.start, args.step, args.count, args.project_equilibrium,
-        args.bisections, args.guide, args.retry_predictors)
+        args.bisections, args.guide, args.retry_predictors, args.auto_divisions)
