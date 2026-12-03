@@ -1,8 +1,9 @@
-﻿# ДЛЯ ТЕСТОВ. Прямоугольник 300×500, путь My+Qx+Qy при шести ненулевых усилиях.
+﻿# ДЛЯ ТЕСТОВ. Прямоугольник 300×500, шесть ненулевых усилий и выбранные признаки масштабирования.
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$Source,
-    [Parameter(Mandatory)][string]$Folder
+    [Parameter(Mandatory)][string]$Folder,
+    [ValidateRange(1,63)][int]$Mask = 52
 )
 $ErrorActionPreference = 'Stop'
 $Source = (Resolve-Path -LiteralPath $Source).Path
@@ -96,8 +97,14 @@ try {
  $config.Range('N71').Value2=1.0
  $config.Range('O71').Value2=12.0
  $config.Range('P71').Value2=-9.0
- $config.Range('S71').Value2=1.0
- $config.Range('U71:V71').Value2=1.0
+ $componentNames = @('N', 'Mx', 'My', 'T', 'Qx', 'Qy')
+ $selected = @()
+ for ($i = 0; $i -lt $componentNames.Count; $i++) {
+    if ($Mask -band (1 -shl $i)) {
+        $data.Cells.Item(1, 10 + $i).Value2 = 1.0
+        $selected += $componentNames[$i]
+    }
+ }
  $excel.Calculate()
  $form=$excel.Run("'Route.xlsm'!modWorkbookCalculation.FormSectionForWorkbook",$book)
  [IO.File]::WriteAllText((Join-Path $Folder 'Formation.txt'),[string]$form)
@@ -127,23 +134,34 @@ try {
   for ($col=1; $col -le 32; $col++) {$line+= $summary.GetValue($row,$col)}
   $results+= ,$line
  }
- $proof=[ordered]@{source=(Get-FileHash $Source).Hash;duration=$timer.Elapsed.TotalSeconds;message=[string]$calc;batch=$results;strength=$fields}
+ $proof=[ordered]@{source=(Get-FileHash $Source).Hash;mask=$Mask;duration=$timer.Elapsed.TotalSeconds;message=[string]$calc;batch=$results;strength=$fields}
  $proof | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $Folder 'InputToResults.json') -Encoding UTF8
  $results | ForEach-Object { Write-Output ($_ -join ' | ') }
  $book.Save()
- # Входные нагрузки заданы в точке приложения. На этом пути N, Mx и T фиксированы.
+ # На листе предельные усилия относятся к точке приложения и сохраняют заданные единицы.
  $row = $fields[2]
  if ($results[0][6] -ne 'OK' -or $row[51] -ne 'OK') {throw "Предел не подтверждён. $($row[1])"}
- if ($row[35] -ne 'λ*(My+Qx+Qy)' -or $row[36] -ne 'CoupledDeformationControl') {throw 'Неверный путь или метод связанного расчёта.'}
+ $pathName = if ($selected.Count -eq 1) { $selected[0] } else { '(' + ($selected -join '+') + ')' }
+ if ($Mask -eq 6) { $pathName = 'Mxy' }
+ if ($Mask -eq 7) { $pathName = 'NMxy' }
+ if ($Mask -eq 63) { $pathName = 'All6' }
+ if ($row[35] -cne ('λ*' + $pathName)) {throw "В Results выведен другой путь масштабирования: $($row[35])"}
+ if ($row[36] -cnotin @('CoupledContinuation', 'CoupledDeformationControl')) {throw "Ожидался связанный метод расчёта: $($row[36])"}
  $factor = [double]$row[37]
- if ([Math]::Abs($factor / 13.57608 - 1.0) -gt 0.02) {throw "Множитель отличается от контрольной вершины более чем на 2%: $factor"}
- $expected = @(-100.0, -8.0, (3.0 * $factor), 1.0, (12.0 * $factor), (-9.0 * $factor))
+ if ($factor -le 0 -or [double]::IsNaN($factor) -or [double]::IsInfinity($factor)) {throw 'Некорректный предельный множитель.'}
+ $reference = @{28 = 12.83224423; 52 = 13.57608; 54 = 8.29074757}
+ if ($reference.ContainsKey($Mask)) {
+    if ($row[36] -cne 'CoupledDeformationControl') {throw 'Ожидалось подтверждение вершины по ветви деформационного управления.'}
+    if ([Math]::Abs($factor / $reference[$Mask] - 1.0) -gt 0.02) {throw "Множитель отличается от контрольной вершины более чем на 2%: $factor"}
+    if ($row[34] -notlike '*5%*') {throw 'Таблица не указывает подтверждённый спад на 5%.'}
+ }
+ $expected = @(-100.0, -8.0, 3.0, 1.0, 12.0, -9.0)
  for ($i = 0; $i -lt $expected.Count; $i++) {
+    if ($Mask -band (1 -shl $i)) { $expected[$i] *= $factor }
     if ($null -eq $row[38 + $i] -or [Math]::Abs([double]$row[38 + $i] - $expected[$i]) -gt 1.0e-9) {
         throw "Предельная компонента $($i + 1) расходится с выбранной траекторией."
     }
  }
- if ($row[34] -notlike '*5%*') {throw 'Таблица не указывает подтверждённый спад на 5%.'}
 } finally {
  if ($book) {$book.Close($false)}
  $excel.Quit()
