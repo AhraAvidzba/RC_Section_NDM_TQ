@@ -494,3 +494,48 @@ Friend Property Get PresentSteelCriteria() As ECoupledSteelUncertainty
     If mFirstTransverse <= mLastSteel Then groups = groups Or csuTransverse
     PresentSteelCriteria = groups
 End Property
+
+' Переключает только бетон частной копии станции прогноза.
+Friend Sub EnableGuideIntegration()
+    If mCriterionConcrete Is Nothing Then Err.Raise 5, , "Требуется подготовленный спектральный бетон."
+    mCriterionConcrete.EnableGuideIntegration
+End Sub
+
+' Возвращает квадрат приращения и половину его градиента по инженерным компонентам деформации.
+Friend Function IrreversibleIncrementSquare(ByVal point As Long, ByRef strain() As Double, ByVal withGradient As Boolean, _
+        ByRef gradient() As Double) As Double
+    Dim i As Long
+    If withGradient Then
+        For i = 1 To 6: gradient(i) = 0#: Next i
+    End If
+    If point >= mFirstSteel Then
+        Dim axial As Double, stress As Double, tangent As Double, plastic As Double, backstress As Double, change As Double
+        ReadSteelTrial point, strain, axial, stress, tangent, plastic, backstress
+        change = plastic - mPlastic(point, mAcceptedBuffer)
+        IrreversibleIncrementSquare = change * change
+        If withGradient And change <> 0# Then
+            For i = 1 To 6
+                gradient(i) = change * (1# - tangent / mSteel(point).ElasticModulus) * mDirection(i, point)
+            Next i
+        End If
+        Exit Function
+    End If
+    Dim oldT As Double, oldC As Double, newT As Double, newC As Double, dT As Double, dC As Double
+    If Not mCriterionConcrete.TryReadAcceptedASDStrains(point, oldT, oldC) Then Err.Raise 5, , "Не прочитана исходная история."
+    If Not mCriterionConcrete.TryReadASDStrains(point, strain, newT, newC) Then Err.Raise 5, , "Не прочитана пробная история."
+    dT = newT - oldT: dC = newC - oldC
+    IrreversibleIncrementSquare = dT * dT + dC * dC
+    If Not withGradient Or IrreversibleIncrementSquare = 0# Then Exit Function
+    Dim plusT As Double, plusC As Double, minusT As Double, minusC As Double, middle As Double
+    Const H As Double = 0.0000000002
+    Dim trial(1 To 6) As Double
+    For i = 1 To 6: trial(i) = strain(i): Next i
+    For i = 1 To 6
+        middle = strain(i): trial(i) = middle + H
+        If Not mCriterionConcrete.TryReadASDStrains(point, trial, plusT, plusC) Then Err.Raise 5, , "Не вычислена положительная проба."
+        trial(i) = middle - H
+        If Not mCriterionConcrete.TryReadASDStrains(point, trial, minusT, minusC) Then Err.Raise 5, , "Не вычислена отрицательная проба."
+        trial(i) = middle
+        gradient(i) = (dT * (plusT - minusT) + dC * (plusC - minusC)) / (2# * H)
+    Next i
+End Function

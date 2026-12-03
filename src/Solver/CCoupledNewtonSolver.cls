@@ -5480,3 +5480,56 @@ Friend Function FindNextTensionActivation(ByRef predicted() As Double, ByRef poi
     Next i
     FindNextTensionActivation = point > 0 And Not tied
 End Function
+
+' Корректирует пробу на заданной плоскости или нелинейной материальной координате. Приёмка проверяет полное равновесие.
+Friend Function TryGuidedEquilibrium(ByRef base() As Double, ByRef direction() As Double, _
+        ByRef projection() As Double, ByVal coordinate As Double, ByVal guess As Double, _
+        ByRef factor As Double, ByRef prediction() As Double, ByVal increment As Double, ByVal absoluteTolerance As Double, _
+        ByVal relativeTolerance As Double, ByVal maxIterations As Long, Optional ByVal constraint As ICoupledFieldConstraint) As Boolean
+    If mHybridActive Then Err.Raise 5, , "Внутренняя проба уже активна."
+    ResetSolveState
+    On Error GoTo Failed
+    ConfigureControlledLoad base, direction
+    mControlActive = True: mConsistentControl = False: mArcLoadProjection = 0#: mSpatialArcRadius = 0#
+    mControlProjection = projection: mTargetControl = coordinate: Set mFieldConstraint = constraint
+    If Not PrepareHybridScales() Then GoTo Finished
+    Dim i As Long, field() As Double, solution() As Double, load(1 To 6) As Double
+    ReDim mHybridSeed(1 To mDegreeCount + 1)
+    For i = 1 To mDegreeCount: mHybridSeed(i) = prediction(i): Next i
+    mHybridSeed(mDegreeCount + 1) = guess: mHybridOriginRevision = mAcceptedRevision
+    mHybridAbsoluteTolerance = absoluteTolerance: mHybridRelativeTolerance = relativeTolerance
+    ActivateHybridContext
+    If Not TryBoundedCompressionStep(increment, maxIterations, solution, 0) Then GoTo Finished
+    ReadEquationField solution, field, factor
+    If factor <= 0# Or Abs(ControlResidual(field)) > mHybridAbsoluteTolerance Then GoTo Finished
+    SetControlledLoad factor, load
+    Dim tolerance As Double: tolerance = EquilibriumTolerance(mHybridAbsoluteTolerance, mHybridRelativeTolerance)
+    If Not Evaluate(field, False) Then GoTo Finished
+    If EquilibriumNorm(load, field) > tolerance Or Not GaugesVerified(tolerance) Then GoTo Finished
+    mCandidate = field: PublishCandidate factor
+    TryGuidedEquilibrium = True
+Finished:
+    mHybridActive = False: Set mFieldConstraint = Nothing
+    If Not TryGuidedEquilibrium Then RecordFailure sfcNumericalFailure, "Минимакс-поправка не подтвердила линейный шаг."
+    Exit Function
+Failed:
+    Dim number As Long, origin As String, problem As String
+    number = Err.Number: origin = Err.Source: problem = Err.Description
+    mHybridActive = False: Set mFieldConstraint = Nothing
+    Err.Raise number, origin, problem
+End Function
+
+' Создаёт материальную координату по тем же операторам и станциям, что и уравнения равновесия.
+Friend Function CreateMaterialArc() As CCoupledASDMaterialArc
+    Dim arc As New CCoupledASDMaterialArc
+    arc.Initialize mSection, ReinforcedResponseAtStation(-1), ReinforcedResponseAtStation(0), ReinforcedResponseAtStation(1), SPATIAL_HALF_STEP
+    Set CreateMaterialArc = arc
+End Function
+
+' Устанавливает два материальных подшага для всех станций отдельного прогнозирующего решателя.
+Friend Sub EnableGuideIntegration()
+    Dim side As Long, station As CCoupledReinforcedResponse
+    For side = -1 To 1
+        Set station = ReinforcedResponseAtStation(side): station.EnableGuideIntegration
+    Next side
+End Sub

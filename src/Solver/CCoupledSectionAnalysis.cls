@@ -245,6 +245,11 @@ FinishRetry:
         ReportAcceptedProgress progress, originalFields, acceptedTrace, result.ResultMeta
     End If
     Set SolveCapacityFixed = result
+    If Not mCapacityStopAfterPeak And result.ResultMeta.InternalStatus = rsNumericalFailure Then
+        If Not result.HasUltimatePoint And Not result.HasSteelLimitPoint And Not mCapacityBudget.IsExpired Then _
+            RecoverGuidedCapacity loads, loadPath, spec, maximumLambda, maxIterations, result, originalFields, acceptedTrace, progress
+    End If
+    Set SolveCapacityFixed = result
     KeepAutomaticHistory originalFields, acceptedTrace
 End Function
 
@@ -411,6 +416,9 @@ Private Function SolveCapacityAttempt(ByVal loads As CSectionLoadState, ByVal lo
             If criticalPoint > 0 Then meta.resultComment = meta.resultComment & " " & MaterialControlDescription(criticalPoint, criticalKind) & "."
         End If
         capacity.InitializeCoupledUnresolved meta, loadPath, low
+        If AcceptedFields Is Nothing And mCalibratedASD And Not mCapacityStopAfterPeak Then
+            If controlled Is Nothing Then Set AcceptedFields = Branch.AcceptedFields Else Set AcceptedFields = controlled.AcceptedFields
+        End If
         If Not mAutomaticActive Then ReportAcceptedProgress activeProgress, AcceptedFields, acceptedTrace, capacity.ResultMeta
     End If
 End Function
@@ -1450,6 +1458,76 @@ Friend Function TestCopyArcProbeRecords() As Collection
     Set TestCopyArcProbeRecords = result
 End Function
 
-
-
-
+' Продолжает численно прерванную ветвь полного поиска. Обе материальные истории используют тот же бюджет и ту же квадратуру.
+Private Sub RecoverGuidedCapacity(ByVal loads As CSectionLoadState, ByVal loadPath As String, ByVal spec As CMaterialModelSpec, _
+        ByVal maximum As Double, ByVal iterations As Long, ByRef result As CCapacityResult, ByRef fields As Collection, _
+        ByRef trace As CCoupledLoadTrace, ByVal progress As ICoupledContinuationProgress)
+    If fields Is Nothing Or trace Is Nothing Then Exit Sub
+    If Not result.HasConfirmedLowerBound Or mConcreteLimits Is Nothing Then Exit Sub
+    If Not CapacityRetryCode(result.ResultMeta.ResultCode) Then Exit Sub
+    Dim reason As String, path As CLoadPathVector
+    Set path = BuildPath(loads, loadPath, reason)
+    If Len(reason) > 0 Then Exit Sub
+    Dim predictorConcrete As New CCoupledConcreteResponse, predictorResponse As New CCoupledReinforcedResponse
+    Dim concrete As New CCoupledConcreteResponse, response As New CCoupledReinforcedResponse, fc As Double, ft As Double
+    Dim models As Object, meta As CResultMeta, predictor As CCoupledNewtonSolver, ordinary As CCoupledNewtonSolver
+    Set meta = PrepareResponse(spec, predictorConcrete, predictorResponse, fc, ft, models)
+    If meta.InternalStatus <> rsUnset Then Exit Sub
+    Set predictor = CreateNewtonSolver(predictorResponse, fc, ft, models)
+    Set meta = PrepareResponse(spec, concrete, response, fc, ft, models)
+    If meta.InternalStatus <> rsUnset Then Exit Sub
+    Set ordinary = CreateNewtonSolver(response, fc, ft, models)
+    Dim continuation As New CCoupledASDGuidedContinuation, expired As Boolean
+    On Error GoTo Interrupted
+    continuation.Follow path, fields, trace, predictor, ordinary, mCapacityPolicy, mCapacityBudget, maximum, iterations, STRESS_TOLERANCE, RELATIVE_TOLERANCE
+    On Error GoTo 0
+    GoTo Finish
+Interrupted:
+    Dim errorNumber As Long, origin As String, problem As String
+    errorNumber = Err.Number: origin = Err.Source: problem = Err.Description: Err.Clear
+    On Error GoTo 0
+    If errorNumber <> vbObjectError + 1874 Or origin <> "CCoupledWallBudget" Then Err.Raise errorNumber, origin, problem
+    expired = True
+Finish:
+    Dim factor As Double, actual() As Double, target() As Double, ultimate() As Double, design As Boolean, details As String
+    Dim lower As Double: lower = result.ConfirmedLowerLambda
+    Dim found As Boolean, point As Long: found = continuation.CopyLimit(factor, actual, design, point, details)
+    If found Then
+        If factor < lower Then found = False
+    End If
+    If found Then
+        Dim capacity As New CCapacityResult
+        path.TargetSix factor, target: ultimate = target
+        loads.MoveResultantsToLoadPoint mCenterX, mCenterY, ultimate
+        capacity.InitializeCoupledLimit factor, ultimate, loadPath, MaterialLimitComment(point, cplConcreteCompression), Nothing, _
+            details, False, cplConcreteCompression, response.HasConcreteLimits, design
+        If capacity.HasUltimatePoint Then
+            capacity.StoreCoupledStopComment ShortMaterialStop(point, cplConcreteCompression)
+            continuation.CopyAccepted fields, trace
+            SaveCapacityFields capacity, ordinary, spec, fields, response, concrete, models, target, actual, fc, ft
+            Set result = capacity
+            ReportAcceptedProgress AutomaticProgress(progress), fields, trace, result.ResultMeta
+            Exit Sub
+        End If
+    End If
+    Dim improved As Boolean: improved = (continuation.BestLambda > lower)
+    If improved Then lower = continuation.BestLambda: continuation.CopyAccepted fields, trace
+    expired = expired Or mCapacityBudget.IsExpired
+    If Not improved And Not expired Then Exit Sub
+    Dim stopReason As String, fraction As Double, last As Double, previous As Double, descending As Boolean
+    If trace.Count > 1 Then
+        trace.ReadPoint trace.Count - 1, fraction, previous: trace.ReadPoint trace.Count, fraction, last
+        descending = (fraction = 1# And last < previous And last < lower)
+    End If
+    Set meta = New CResultMeta
+    If expired Then
+        stopReason = "Лимит " & CStr(mCapacityBudget.MaximumSeconds) & " с"
+        meta.SetResult rsTimeOut, rcTimeLimitReached, rkCapacity, mCapacityPolicy.UnfinishedComment(stopReason, last < lower, descending, False)
+    Else
+        meta.SetSolverFailure sfcNumericalFailure, rkCapacity, mCapacityPolicy.UnfinishedComment("NumFail", last < lower, descending, False), True
+    End If
+    meta.diagnosticDetails = result.ResultMeta.diagnosticDetails & " | Продолжение ASD. Наибольшая подтверждённая нагрузка " & CStr(lower) & "."
+    Dim unfinished As New CCapacityResult
+    unfinished.InitializeCoupledUnresolved meta, loadPath, lower: Set result = unfinished
+    ReportAcceptedProgress AutomaticProgress(progress), fields, trace, meta
+End Sub

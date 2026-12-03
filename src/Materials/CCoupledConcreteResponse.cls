@@ -8,6 +8,7 @@ Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
 Option Explicit
+Private mGuideIntegration As Boolean
 
 ' ==========================================================================
 ' Пространственный бетон с пластичностью и раздельным повреждением
@@ -455,6 +456,7 @@ End Function
 ' У ASD нет деления материального приращения; отказ производной оставляет общий разностный путь.
 Private Function TryASDTangent(ByVal point As Long, ByRef strain() As Double, ByRef stress() As Double, _
         ByRef tangent() As Double, ByRef updated As TConcreteHistory) As Boolean
+    If mGuideIntegration Then Exit Function
     Dim priorStrain(1 To 6) As Double, priorEffective(1 To 6) As Double, effective(1 To 6) As Double, i As Long
     For i = 1 To 6
         priorStrain(i) = mHistory(point, mCommitted).strain(i)
@@ -619,6 +621,16 @@ Private Function UpdateWithSubsteps(ByRef strain() As Double, ByRef committed As
         virginElastic = committed.ElasticTangentExact
         UpdateWithSubsteps = True
         Exit Function
+    End If
+    If mGuideIntegration Then
+        Dim midpoint(1 To 6) As Double, halfway As TConcreteHistory, midStress(1 To 6) As Double
+        For i = 1 To 6: midpoint(i) = committed.strain(i) + 0.5 * (strain(i) - committed.strain(i)): Next i
+        If Not UpdateASDPoint(midpoint, committed, halfway, midStress) Then Exit Function
+        StoreStatePosition halfway, midpoint, midStress
+        If Not UpdateASDPoint(strain, halfway, updated, stress) Then Exit Function
+        StoreStatePosition updated, strain, stress
+        substeps = 2: virginElastic = False: updated.ElasticTangentExact = False
+        UpdateWithSubsteps = True: Exit Function
     End If
     If UpdatePoint(strain, committed, updated, stress, virginElastic) Then
         StoreStatePosition updated, strain, stress
@@ -1111,4 +1123,10 @@ Friend Sub RestoreAcceptedHistory(ByVal snapshot As CCoupledConcreteStateSnapsho
         End With
         mHistory(point, mTrial) = mHistory(point, mCommitted)
     Next point
+End Sub
+
+' Включает интегрирование в два подшага для отдельного экземпляра построения прогноза.
+Friend Sub EnableGuideIntegration()
+    If mASDFlow Is Nothing Then Err.Raise 5, , "Для прогноза требуется ASD."
+    mGuideIntegration = True: mTrialEpoch = mTrialEpoch + 1
 End Sub
