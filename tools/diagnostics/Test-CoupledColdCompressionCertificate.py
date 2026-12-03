@@ -15,6 +15,24 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[2]
 
 
+def verify_timeout_bound(source, trace):
+    """Сверяет нижнюю границу при фиксированной квадратуре с историей, прошедшей независимый повтор."""
+    status = (source/'Status.txt').read_text(encoding='utf-16').splitlines()[0]
+    if status != 'TimeOut':
+        raise ValueError(f'Проверка нижней границы требует TimeOut, получено {status!r}.')
+    saved = (source/'ConfirmedLoadTrace.bin').read_bytes()
+    if saved != (source/'LoadTrace.bin').read_bytes():
+        raise ValueError('Возвращённая траектория отличается от траектории независимо проверенных полей.')
+    if len(saved) != 4 + 16 * len(trace) or struct.unpack_from('<i', saved)[0] != len(trace):
+        raise ValueError('Число точек в заголовке возвращённой траектории расходится с фактическим.')
+    eligible = trace[trace[:, 0] == 1., 1]
+    lower, = struct.unpack('<d', (source/'ConfirmedLower.bin').read_bytes())
+    if not len(eligible) or not np.isfinite(lower) or lower != float(np.max(eligible)):
+        raise ValueError(f'Достигнутая λ = {lower} не совпадает с максимумом при полной постоянной нагрузке.')
+    return dict(lambda_reached=lower, states=len(trace), trace_sha256=hashlib.sha256(saved).hexdigest(),
+                fields_sha256=hashlib.sha256((source/'History.bin').read_bytes()).hexdigest())
+
+
 def TestMain():
     """Повторяет всю фактическую историю настоящим ASD, проверяет материал и локальную точность; эталон берётся из отдельного решения."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -24,9 +42,13 @@ def TestMain():
                         help='Независимо проверить историю строки с шестью признаками масштабирования.')
     parser.add_argument('--drop-percent', type=int, choices=range(1,100), metavar='1..99',
                         help='Проверить приёмку спада из папки с процентом после имени пути.')
+    parser.add_argument('--verify-returned-timeout', action='store_true',
+                        help='Для контрольного прямоугольника сверить возвращённую нижнюю границу с полями нативного повтора.')
     args = parser.parse_args()
     if args.mask and args.audit_case:
         parser.error('Задайте один источник пути.')
+    if args.verify_returned_timeout and not args.mask:
+        parser.error('Проверка возвращённой траектории требует --mask.')
     audit = bool(args.mask or args.audit_case)
     if args.drop_percent and not audit:
         parser.error('Для проверки спада требуется --audit-case или --mask.')
@@ -129,6 +151,10 @@ def TestMain():
             assert .99 <= max(records[-1]['concrete_use'], records[-1]['steel_use']) <= 1.+1.e-9
             assert np.any((trace[:,0] == 1.) & (trace[:,1] == values[1]))
             proof['verified_material_usage'] = max(records[-1]['concrete_use'], records[-1]['steel_use'])
+        if args.verify_returned_timeout:
+            if values[0]:
+                raise ValueError('У результата TimeOut не может быть установлен предельный множитель.')
+            proof['verified_timeout_bound'] = verify_timeout_bound(source, trace)
         (output/'Proof.json').write_text(json.dumps(proof, indent=2)+'\n', encoding='utf-8')
         print(json.dumps({key: value for key, value in proof.items() if key != 'records'}, indent=2), flush=True)
         return
