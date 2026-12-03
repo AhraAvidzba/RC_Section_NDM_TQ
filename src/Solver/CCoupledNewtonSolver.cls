@@ -1,4 +1,4 @@
-﻿Attribute VB_Name = "CCoupledNewtonSolver"
+Attribute VB_Name = "CCoupledNewtonSolver"
 Attribute VB_Base = "0{FCFB3D2A-A0FA-1068-A738-08002B3371B5}"
 Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
@@ -103,6 +103,7 @@ Private mDirectProofMatrix As Boolean ' Матрица собрана непос
 Private mCandidateReady As Boolean
 Private mYieldRecoveryTried As Boolean, mSameControlRecoveryTried As Boolean
 Private mRecoveredControlReady As Boolean
+Private mFieldConstraint As ICoupledFieldConstraint
 Private mScalarControl As ICoupledScalarConstraint ' Действующая нелинейная строка управления только в неизменном гибридном контексте.
 Private mSameControlInitialFailure As String
 Private mRecoveredProjection() As Double
@@ -112,6 +113,7 @@ Private mRefinedControlTangent As Boolean, mRefinedControlReason As String
 Private mControlActive As Boolean
 Private mControlProjection() As Double, mTargetControl As Double
 Private mSpatialArcRadius As Double, mSpatialArcMetric() As Double
+Private mTensionEquation As CCoupledASDMeanTension
 Private mSpatialArcMetricReady As Boolean
 Private mMinimaxBasis As CCoupledMinimaxBasis
 Private mMinimaxAtCorner As Boolean
@@ -179,7 +181,7 @@ Friend Sub Initialize(ByVal section As CCoupledElasticState, ByVal response As I
     If mDegreeCount <= GAUGE_COUNT Or mPointCount < 1 Then _
         Err.Raise 5, "CCoupledNewtonSolver", "Геометрические операторы связанного сечения не подготовлены."
     mGaugeStart = mDegreeCount - GAUGE_COUNT + 1
-    Set mSection = section: Set mResponse = response
+    Set mSection = section: Set mResponse = response: Set mTensionEquation = Nothing
     Set mEnvelope = Nothing
     Set mPlusResponse = plusSide: Set mMinusResponse = minusSide
     mUseSpatialHistory = Not (plusSide Is Nothing)
@@ -376,7 +378,7 @@ Friend Function TryDeformationStep(ByRef baseLoad() As Double, ByRef direction()
         Optional ByVal guideReferenceLambda As Double = 0#, Optional ByRef guideProbes As Long = 0, _
         Optional ByRef guideReturnSucceeded As Boolean = False, Optional ByVal recoveryAbsoluteTolerance As Double = 0#, _
         Optional ByVal recoveryRelativeTolerance As Double = 0#, _
-        Optional ByVal spatialArcRadius As Double = 0#, Optional ByVal assembledPowell As Boolean = False) As Boolean
+        Optional ByVal spatialArcRadius As Double = 0#, Optional ByVal assembledPowell As Boolean = False, Optional ByVal fieldConstraint As ICoupledFieldConstraint = Nothing) As Boolean
     On Error GoTo Failed
     mSpatialArcRadius = 0#
     mNearArcAbsoluteTolerance = 0#: mNearArcRelativeTolerance = 0#: mNearArcRecoveryUsed = False
@@ -423,12 +425,19 @@ Friend Function TryDeformationStep(ByRef baseLoad() As Double, ByRef direction()
     mControlActive = True
     mConsistentControl = consistentControl And mUseSpatialHistory
     Dim load(1 To COMPONENT_COUNT) As Double
+    If Not fieldConstraint Is Nothing Then
+        If spatialArcRadius <> 0# Or loadProjection <> 0# Or recoverYieldControl Or recoverSameControl Or allowGuideRecovery Or allowRefinedRestart Then _
+            Err.Raise 5, "CCoupledNewtonSolver", "Для нелинейной координаты требуется один способ управления шагом."
+    End If
+    Set mFieldConstraint = fieldConstraint
     TryDeformationStep = SolveStep(load, initialLambda, absoluteTolerance, relativeTolerance, maxIterations, _
         recoverYieldControl, initialField:=initialField, recoverSameControl:=recoverSameControl, _
         allowSmallCorrection:=(allowSmallCorrection And mUseSpatialHistory And Not HasPrincipalBoundaries And loadProjection = 0#), _
         allowHybridRecovery:=allowHybridRecovery, conditionHybridRecovery:=conditionHybridRecovery, referenceLambda:=referenceLambda, _
         allowRefinedRestart:=allowRefinedRestart, allowGuideRecovery:=allowGuideRecovery, guideReferenceLambda:=guideReferenceLambda, _
         guideProbes:=guideProbes, guideReturnSucceeded:=guideReturnSucceeded, assembledPowell:=assembledPowell)
+    If TryDeformationStep And Not mFieldConstraint Is Nothing Then RetainFieldConstraintLinearization
+    Set mFieldConstraint = Nothing
     If TryDeformationStep And mSpatialArcRadius > 0# Then TryDeformationStep = RetainSpatialArcLinearization()
     If TryDeformationStep Then trialLambda = mTrialLambda Else mNearArcRecoveryUsed = False
     mSpatialArcRadius = 0#
@@ -437,6 +446,7 @@ Friend Function TryDeformationStep(ByRef baseLoad() As Double, ByRef direction()
 Failed:
     Dim nearFailureNumber As Long, nearFailureSource As String, nearFailureDescription As String
     nearFailureNumber = Err.number: nearFailureSource = Err.source: nearFailureDescription = Err.description
+    Set mFieldConstraint = Nothing
     mSpatialArcRadius = 0#
     mNearArcAbsoluteTolerance = 0#: mNearArcRelativeTolerance = 0#: mNearArcRecoveryUsed = False
     Err.Raise nearFailureNumber, nearFailureSource, nearFailureDescription
@@ -824,6 +834,16 @@ Private Function RetainSpatialArcLinearization() As Boolean
     For i = 1 To mGaugeStart - 1: mTargetControl = mTargetControl + mControlProjection(i) * mCandidate(i): Next i
     RetainSpatialArcLinearization = True
 End Function
+
+
+' Сохраняет касательную и фактическую невязку в равновесной точке для оценки неопределённости множителя нагрузки.
+Private Sub RetainFieldConstraintLinearization()
+    Dim value As Double, i As Long
+    value = mFieldConstraint.Residual(mCandidate)
+    mFieldConstraint.CopyGradient mCandidate, mControlProjection
+    mTargetControl = -value
+    For i = 1 To mGaugeStart - 1: mTargetControl = mTargetControl + mControlProjection(i) * mCandidate(i): Next i
+End Sub
 
 ' Проверяет положительный ход в малой окрестности принятого поля.
 ' Равновесие, исходная мера и связи уже проверены штатным решателем.
@@ -3331,6 +3351,9 @@ Private Sub BuildControlledMatrix(ByRef augmented() As Double, ByVal size As Lon
         Dim row() As Double, square As Double
         square = SpatialArcSquare(field, row, True)
         For i = 1 To mGaugeStart - 1: augmented(i, size) = row(i) * mReferenceModulus: Next i
+    ElseIf Not mFieldConstraint Is Nothing Then
+        mFieldConstraint.CopyGradient field, row
+        For i = 1 To mGaugeStart - 1: augmented(i, size) = row(i) * mReferenceModulus: Next i
     End If
     If mArcLoadProjection <> 0# Then augmented(size, size) = mArcLoadProjection * mReferenceModulus
 End Sub
@@ -3456,6 +3479,10 @@ End Function
 ' Приводит невязку контролируемой деформации к масштабу силовых уравнений.
 Private Function ControlResidual(ByRef field() As Double) As Double
     Dim i As Long, value As Double
+    If Not mFieldConstraint Is Nothing Then
+        ControlResidual = mFieldConstraint.Residual(field) * mReferenceModulus
+        Exit Function
+    End If
     If mSpatialArcRadius > 0# Then
         Dim unused() As Double
         value = (SpatialArcSquare(field, unused) - mSpatialArcRadius * mSpatialArcRadius) / (2# * mSpatialArcRadius)
@@ -5368,4 +5395,26 @@ Friend Function SpatialPeakStrictState(ByRef baseLoad() As Double, ByRef directi
     ReadSpatialMaterialUtilization material, steel, critical, kind
     SpatialPeakStrictState = EquilibriumNorm(load, mCandidate) <= 0.000001 And GaugesVerified(0.000001) And _
         Abs(value - target) * mReferenceModulus <= 0.000001 And material <= 1# And steel <= 1#
+End Function
+
+' Подготавливает управляющее уравнение для растянутого бетона и определяет начало трещинообразования.
+Friend Sub PrepareMeanTensionEquation(ByVal concrete As CCoupledConcreteResponse, ByVal modulus As Double)
+    Set mTensionEquation = New CCoupledASDMeanTension
+    mTensionEquation.Initialize concrete, mSection
+    mTensionEquation.ReadCrackingCoordinate modulus
+End Sub
+
+' Предоставляет уравнение для управления поиском по средней деформации растянутого бетона ASD.
+Friend Property Get MeanTensionEquation() As CCoupledASDMeanTension
+    Set MeanTensionEquation = mTensionEquation
+End Property
+
+' Масштабирует строку эквивалентной деформации относительно невязки и физического шага целевой координаты.
+Friend Function MeanTensionRowScale(ByRef offset() As Double, ByRef direction() As Double, ByVal factor As Double, _
+        ByVal increment As Double, ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double) As Double
+    Dim load(1 To 6) As Double, external() As Double, maximum As Double, i As Long
+    For i = 1 To 6: load(i) = offset(i) + factor * direction(i): Next i
+    mSection.LoadEquations load(1), load(2), load(3), load(4), load(5), load(6), external
+    For i = 1 To UBound(external): maximum = GeomMax(maximum, Abs(external(i))): Next i
+    MeanTensionRowScale = GeomMax(1#, (absoluteTolerance + relativeTolerance * maximum) / (mReferenceModulus * 0.00025 * increment))
 End Function

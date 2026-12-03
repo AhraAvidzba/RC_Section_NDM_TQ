@@ -1,4 +1,4 @@
-﻿VERSION 1.0 CLASS
+VERSION 1.0 CLASS
 BEGIN
   MultiUse = -1  'True
 END
@@ -99,11 +99,10 @@ Friend Function TryReadPrincipalBoundary(ByRef strain() As Double, ByRef oldStra
     TryReadPrincipalBoundary = True
 End Function
 
-' Читает текущую полную меру сжатия до необратимого максимума и её производную от неизменной истории.
-' Координата предназначена для численного управления; ограничение разрушения и обновление материала здесь не выполняются.
-Friend Function TryReadCompressionDrive(ByRef strain() As Double, ByRef oldStrain() As Double, _
-        ByRef oldEffective() As Double, ByVal oldC As Double, ByRef value As Double, _
-        ByRef gradient() As Double, Optional ByVal needGradient As Boolean = True) As Boolean
+' Читает текущую движущую меру сжатия либо необратимую координату растяжения и её градиент.
+Friend Function TryReadCoordinateDrive(ByRef strain() As Double, ByRef oldStrain() As Double, _
+        ByRef oldEffective() As Double, ByVal priorCoordinate As Double, ByRef value As Double, _
+        ByRef gradient() As Double, Optional ByVal needGradient As Boolean = True, Optional ByVal compression As Boolean = True) As Boolean
     If Not mReady Then Exit Function
     Dim trial(1 To 6) As Double, volume As Double, i As Long, j As Long, column As Long, a As Long, b As Long
     volume = mLame * ((strain(1) - oldStrain(1)) + (strain(2) - oldStrain(2)) + (strain(3) - oldStrain(3)))
@@ -113,10 +112,24 @@ Friend Function TryReadCompressionDrive(ByRef strain() As Double, ByRef oldStrai
     Dim equivalent As Double, principalGradient(1 To 3) As Double, nominal As Double, effective As Double
     CoupledStressInvariants trial, trace, q, values(1), values(2), values(3)
     For i = 1 To 3: identity(i, i) = 1#: Next i
-    EquivalentCoordinate values, identity, True, equivalent, principalGradient
-    mCompression.Stresses oldC, nominal, effective
-    value = equivalent + oldC - effective / mModulus
-    If Not needGradient Then TryReadCompressionDrive = True: Exit Function
+    EquivalentCoordinate values, identity, compression, equivalent, principalGradient
+    If compression Then
+        mCompression.Stresses priorCoordinate, nominal, effective
+        value = equivalent + priorCoordinate - effective / mModulus
+    Else
+        mTension.Stresses priorCoordinate, nominal, effective
+        Dim drive As Double: drive = equivalent + (priorCoordinate - effective / mModulus)
+        value = GeomMax(priorCoordinate, drive)
+        If needGradient Then
+            ' В окрестности переключения максимума используется разностная производная фактического закона.
+            If Abs(drive - priorCoordinate) <= 0.000000001 Then Exit Function
+            If drive < priorCoordinate Then
+                For column = 1 To 6: gradient(column) = 0#: Next column
+                TryReadCoordinateDrive = True: Exit Function
+            End If
+        End If
+    End If
+    If Not needGradient Then TryReadCoordinateDrive = True: Exit Function
     Dim projectors(1 To 3, 1 To 3, 1 To 3) As Double
     If Not PrepareProjectors(trial, values, projectors) Then Exit Function
     For column = 1 To 6
@@ -129,7 +142,7 @@ Friend Function TryReadCompressionDrive(ByRef strain() As Double, ByRef oldStrai
             Next a
         Next i
     Next column
-    TryReadCompressionDrive = True
+    TryReadCoordinateDrive = True
 End Function
 
 ' Строит производную по инженерным деформациям при согласовании с фактическим однократным или замкнутым шагом.

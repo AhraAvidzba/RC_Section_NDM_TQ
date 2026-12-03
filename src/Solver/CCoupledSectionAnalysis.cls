@@ -1,4 +1,4 @@
-﻿Attribute VB_Name = "CCoupledSectionAnalysis"
+Attribute VB_Name = "CCoupledSectionAnalysis"
 Attribute VB_Base = "0{FCFB3D2A-A0FA-1068-A738-08002B3371B5}"
 Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
@@ -240,6 +240,7 @@ FinishRetry:
     Set result = CompleteCapacityRetry(result, repeated, retryDescription, retryInterrupted)
     If result Is repeated Then
         Set acceptedTrace = repeatedTrace: Set originalFields = repeatedFields
+        If retryInterrupted And Not mAutomaticActive Then ReportAcceptedProgress progress, repeatedFields, repeatedTrace, result.ResultMeta
     Else
         ReportAcceptedProgress progress, originalFields, acceptedTrace, result.ResultMeta
     End If
@@ -317,6 +318,7 @@ Private Function SolveCapacityAttempt(ByVal loads As CSectionLoadState, ByVal lo
     Dim activeProgress As ICoupledContinuationProgress: Set activeProgress = AutomaticProgress(progress)
     Dim solver As CCoupledNewtonSolver, Branch As New CCoupledLoadContinuation
     Set solver = CreateNewtonSolver(response, fc, ft, models)
+    If mCalibratedASD And accuracyPolicy.StopAfterFirstPeak Then solver.PrepareMeanTensionEquation concrete, mEb
     Branch.Initialize solver, path, INITIAL_STEPS, STEP_ATTEMPTS, maxIterations, STRESS_TOLERANCE, RELATIVE_TOLERANCE, True
     If Not mTestArcProbeRecords Is Nothing Then branch.TestSetArcProbeCapture mTestArcProbeRecords, mTestCapturePeak
     If mAutomaticActive Then Branch.SetProgressObserver activeProgress
@@ -409,6 +411,7 @@ Private Function SolveCapacityAttempt(ByVal loads As CSectionLoadState, ByVal lo
             If criticalPoint > 0 Then meta.resultComment = meta.resultComment & " " & MaterialControlDescription(criticalPoint, criticalKind) & "."
         End If
         capacity.InitializeCoupledUnresolved meta, loadPath, low
+        If Not mAutomaticActive Then ReportAcceptedProgress activeProgress, AcceptedFields, acceptedTrace, capacity.ResultMeta
     End If
 End Function
 
@@ -1226,10 +1229,8 @@ Private Function InterruptedCapacity(ByVal loadPath As String, ByVal interruptio
         Set interruptedMeta = interruptedControl.ResultMeta
         Set interruptionTrace = interruptedControl.SavedTrace
         lowerFactor = interruptedControl.BestAdmissibleLambda
-        Dim interruptedFields As Collection, interruptedActual() As Double
-        interruptedControl.CopyLimitState interruptedFields, interruptedActual
-        KeepAutomaticHistory interruptedFields, interruptionTrace
         Set acceptedInterruptionFields = interruptedControl.AcceptedFields
+        KeepAutomaticHistory acceptedInterruptionFields, interruptionTrace
     Else
         Dim stopCause As String: stopCause = "NumFail"
         Dim timedOut As Boolean
@@ -1294,7 +1295,10 @@ Failed:
         invalidCapacity.InitializeUnsupportedConfiguration capacityFailure
         Set SolveCapacityWithBudget = invalidCapacity
     Else
-        Set SolveCapacityWithBudget = InterruptedCapacity(loadPath, capacityFailure, acceptedTrace)
+        Dim interrupted As CCapacityResult, finalFields As Collection
+        Set interrupted = InterruptedCapacity(loadPath, capacityFailure, acceptedTrace, finalFields)
+        If Not mAutomaticActive Then ReportAcceptedProgress progress, finalFields, acceptedTrace, interrupted.ResultMeta
+        Set SolveCapacityWithBudget = interrupted
     End If
     Set mCapacityBudget = Nothing: Set mCapacityActiveBranch = Nothing: Set mCapacityPolicy = Nothing
 End Function

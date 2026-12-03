@@ -55,6 +55,9 @@ Private Const TRANSVERSE_STEP_RATIO As Double = 32# ' Ограничивает �
 Private Const POST_PEAK_SECANT_TOLERANCE As Double = 0.02 ' Допустимое отклонение приращений поля и множителя от секущей.
 
 Private mSolver As CCoupledNewtonSolver, mReinforcement As CCoupledReinforcedResponse
+Private mTensionSeen As Long, mTensionLastIndex As Long, mTensionLastField() As Double
+Private mTensionTried As Boolean, mTensionDistributedTried As Boolean
+Private mTensionValues(1 To 4) As Double, mTensionLoads(1 To 4) As Double
 Private mProgressGuard As CCoupledProgressGuard
 Private mOffset() As Double, mDirection() As Double, mProjection() As Double
 Private mAbsTol As Double, mRelTol As Double, mLambdaTolerance As Double
@@ -128,6 +131,9 @@ Private mFailedProbeTarget As Double, mFailedProbeCode As EResultCode
 Private mUnresolvedLoadRetries As Long
 Private mUnverifiedReference As Double, mUnverifiedDips As Long, mRecoveredDips As Long
 Private mObserver As ICoupledContinuationProgress
+Private mExplorationFields As Collection, mExplorationTraces As Collection, mExplorationOrigins As Collection
+Private mReachedFields As Collection, mReachedTrace As CCoupledLoadTrace, mReachedLambda As Double
+Private mReachedAfterPeak As Boolean, mReachedDescending As Boolean
 Private mSpatialPeakAttempted As Boolean
 Private mTestCapturePeak As Boolean, mTestPeakReplay As Long
 Private mTestArcProbeRecords As Collection, mTestArcProbeGroup As Long ' ДЛЯ ТЕСТОВ: приёмник численных значений без вмешательства в продолжение.
@@ -160,6 +166,10 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
         Optional ByVal deferPeakPrecision As Boolean = False, Optional ByVal remainingProbes As Long = -1, _
         Optional ByVal materialWitness As Variant)
     Set mSolver = solver: Set mReinforcement = reinforcement
+    Set mExplorationFields = Nothing: Set mExplorationTraces = Nothing: Set mExplorationOrigins = Nothing
+    Set mReachedFields = Nothing: Set mReachedTrace = Nothing: mReachedLambda = -1#
+    mReachedAfterPeak = False: mReachedDescending = False
+    mTensionSeen = 0: mTensionLastIndex = 0: mTensionTried = False: mTensionDistributedTried = False: Erase mTensionLastField
     mProbeBudget = PROBE_LIMIT
     If Not mSolver Is Nothing Then
         If mSolver.HasPrincipalBoundaries Then mProbeBudget = ASD_PROBE_LIMIT
@@ -314,6 +324,7 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
     Dim initialHistoryIndex As Long: initialHistoryIndex = current.historyIndex
     If Not reinforcement Is Nothing Then reinforced = reinforcement.HasSteel
     For attempt = 1 To mProbeBudget
+        If TryMeanTensionPeak(history, current) Then Exit Sub
         hybridRecovery = False: envelopeRecovered = False: departureRecovered = False: spatialRadiusSolved = False
         forceGuideRecovered = False
         widerArcRequested = False: widerArcStep = 0#
@@ -995,6 +1006,7 @@ End Sub
 Friend Property Get AcceptedFields() As Collection
     Dim source As Collection
     If mHasPeak Or mMaterialPoint > 0 Then Set source = mLimitFields Else Set source = mCurrentFields
+    If Not mReachedFields Is Nothing Then Set source = mReachedFields
     If source Is Nothing Then Exit Property
     Dim result As New Collection, i As Long, field() As Double
     For i = 1 To source.count: field = source(i): result.Add field: Next i
@@ -1294,12 +1306,13 @@ End Sub
 
 ' Максимальная равновесная допустимая нагрузка на этой истории, включая незавершённый поиск.
 Friend Property Get BestAdmissibleLambda() As Double
-    BestAdmissibleLambda = mBestLambda
+    If mReachedFields Is Nothing Then BestAdmissibleLambda = mBestLambda Else BestAdmissibleLambda = mReachedLambda
 End Property
 
 ' Возвращает историю выбранной ветви, исключая отменённые пробы плеч.
 Friend Property Get SavedTrace() As CCoupledLoadTrace
     If mHasPeak Or mMaterialPoint > 0 Then Set SavedTrace = mLimitTrace Else Set SavedTrace = mTrace
+    If Not mReachedTrace Is Nothing Then Set SavedTrace = mReachedTrace
 End Property
 
 ' Передаёт подтверждённый максимум: для железобетона только после физического завершения допустимой ветви.
@@ -2504,10 +2517,18 @@ Private Sub StopSearch(ByVal reason As String, Optional ByVal stopCause As Strin
     End If
     If Not mReinforcement Is Nothing Then nearMaterial = mSearchAccuracy.IsMaterialStrainLocalized(mSolver.GoverningMaterialUse(True))
     If mRefinesGoverningPeak Then materialAwaitingPeak = True
+    Dim descending As Boolean, rawDecline As Boolean
+    descending = CurrentBranchDescending(): rawDecline = (mUnverifiedDips > 0)
+    SelectReachedHistory
+    If Not mReachedTrace Is Nothing Then
+        passedPeak = mReachedAfterPeak: rawDecline = mReachedAfterPeak: descending = mReachedDescending
+        verifiedPeak = False: nearMaterial = False: materialAwaitingPeak = False
+    End If
     Dim comment As String
-    comment = mSearchAccuracy.UnfinishedComment(stopCause, passedPeak, CurrentBranchDescending(), verifiedPeak, _
-        nearMaterial, mUnverifiedDips > 0, materialAwaitingPeak)
+    comment = mSearchAccuracy.UnfinishedComment(stopCause, passedPeak, descending, verifiedPeak, _
+        nearMaterial, rawDecline, materialAwaitingPeak)
     Dim diagnostic As String: diagnostic = details() & " | Причина остановки: " & reason
+    If Not mReachedTrace Is Nothing Then diagnostic = diagnostic & " | Сохранена равновесная ветвь уточнения ASD, состояний: " & CStr(mReachedTrace.Count)
     If timedOut Then
         mMeta.SetResult rsTimeOut, rcTimeLimitReached, rkCapacity, comment, diagnostic
     Else
@@ -2517,7 +2538,7 @@ End Sub
 
 ' Записывает выбранную управляемую величину и область проверенной ветви.
 Private Function details() As String
-    details = "Мера деформации: " & mControlName & "; наибольший допустимый lambda: " & CStr(mBestLambda) & _
+    details = "Мера деформации: " & mControlName & "; наибольший допустимый lambda: " & CStr(BestAdmissibleLambda) & _
         "; равновесие при lambda = 1 подтверждено: " & CStr(mDesignHistoryIndex > 0) & "; проб: " & CStr(mProbeCount)
     If mUnverifiedDips > 0 Then details = details & "; неподтверждённых спадов: " & CStr(mUnverifiedDips) & _
         "; восстановлений после них: " & CStr(mRecoveredDips)
@@ -4083,3 +4104,172 @@ Private Function TraceStoredDrop(ByVal guide As Collection, ByVal guideTrace As 
         Next k
     Next i
 End Function
+
+' Проверяет спад после первого пика по средней деформации растянутого бетона ASD.
+Private Function TryMeanTensionPeak(ByVal history As Collection, ByRef current As TBranchPoint) As Boolean
+    If Not mSearchAccuracy.StopAfterFirstPeak Or mSolver.WallTimeExpired Then Exit Function
+    If mTrace Is Nothing Or mUnverifiedDecline Or Not mVerifiedPeakFields Is Nothing Then Exit Function
+    Dim equation As CCoupledASDMeanTension: Set equation = mSolver.MeanTensionEquation
+    If equation Is Nothing Or current.historyIndex <> history.Count Then Exit Function
+    If history.Count < 4 Or mDesignHistoryIndex = 0 Or mDesignHistoryIndex > history.Count - 2 Then Exit Function
+    Dim field() As Double, previous() As Double, fraction As Double, factor As Double, i As Long
+    field = history(history.Count)
+    If history.Count = mTensionLastIndex Then Exit Function
+    If history.Count <> mTensionLastIndex + 1 Then
+        mTensionSeen = 0
+    ElseIf mTensionSeen > 0 Then
+        previous = history(history.Count - 1)
+        For i = 1 To UBound(previous)
+            If previous(i) <> mTensionLastField(i) Then mTensionSeen = 0: Exit For
+        Next i
+    End If
+    mTensionLastIndex = history.Count: mTensionLastField = field
+    mTrace.ReadPoint history.Count, fraction, factor
+    If fraction <> 1# Then mTensionSeen = 0: Exit Function
+    Dim highest As Double
+    For i = 1 To 3: mTensionValues(i) = mTensionValues(i + 1): mTensionLoads(i) = mTensionLoads(i + 1): Next i
+    mTensionValues(4) = equation.AcceptedMean(highest): mTensionLoads(4) = factor
+    mTensionSeen = mTensionSeen + 1
+    If mTensionSeen < 4 Or highest <= equation.CrackingCoordinate Then Exit Function
+    Dim previousIncrement As Double: previousIncrement = mTensionValues(3) - mTensionValues(2)
+    If previousIncrement <= 0# Or mTensionValues(2) <= mTensionValues(1) Then Exit Function
+    If mTensionValues(4) - mTensionValues(3) > previousIncrement / 2# Then Exit Function
+    If mTensionLoads(2) <= 0# Or mTensionLoads(3) <= mTensionLoads(2) Then Exit Function
+    If HasEarlierDrop(mTrace, history.Count - 2) Then Exit Function
+    If mTensionLoads(4) > mTensionLoads(3) And UsesPlasticSteelControl() Then
+        Dim fieldOne() As Double, fieldTwo() As Double, priorSteel As Double, lastSteel As Double
+        fieldOne = history(history.Count - 2): fieldTwo = history(history.Count - 1)
+        For i = 1 To UBound(field)
+            priorSteel = priorSteel + mProjection(i) * (fieldTwo(i) - fieldOne(i))
+            lastSteel = lastSteel + mProjection(i) * (field(i) - fieldTwo(i))
+        Next i
+        If Sgn(priorSteel) * Sgn(lastSteel) > 0 Then Exit Function
+    End If
+    If mTensionTried Then
+        If mTensionDistributedTried Or mTensionValues(4) <= equation.CrackingCoordinate Then Exit Function
+        mTensionDistributedTried = True
+    Else
+        mTensionTried = True: mTensionDistributedTried = (mTensionValues(4) > equation.CrackingCoordinate)
+    End If
+    TryMeanTensionPeak = VerifyMeanTensionPeak(equation, history, history.Count - 2, previousIncrement / 4#)
+End Function
+
+' Исключает выдачу более позднего пика при уже достигнутом требуемом спаде на принятом префиксе.
+Private Function HasEarlierDrop(ByVal trace As CCoupledLoadTrace, ByVal last As Long) As Boolean
+    Dim i As Long, fraction As Double, factor As Double, maximum As Double
+    For i = 1 To last
+        trace.ReadPoint i, fraction, factor
+        If fraction = 1# Then
+            maximum = GeomMax(maximum, factor)
+            If maximum > 0# Then
+                If mSearchAccuracy.HasRequiredPeakDrop(maximum, 0#, factor, 0#) Then HasEarlierDrop = True: Exit Function
+            End If
+        End If
+    Next i
+End Function
+
+' Проходит спад на двух разбиениях с общим предшествующим участком и сверяет поля в тензорной метрике сечения.
+Private Function VerifyMeanTensionPeak(ByVal equation As CCoupledASDMeanTension, ByVal history As Collection, _
+        ByVal anchor As Long, ByVal nominal As Double) As Boolean
+    Dim first As New CCoupledASDPeakPass, second As New CCoupledASDPeakPass, guide As New CCoupledASDPeakGuide
+    Dim coarse As New Collection, common As New Collection, fine As New Collection
+    Dim coarseTrace As CCoupledLoadTrace, commonTrace As CCoupledLoadTrace, fineTrace As CCoupledLoadTrace
+    Dim i As Long, oldBest As Double, prefixPeak As Double, added As Long, reason As String
+    Dim originalTrace As CCoupledLoadTrace, originalSpatial As Boolean
+    Set originalTrace = mLimitTrace: originalSpatial = mSpatialPeakAttempted: oldBest = mBestLambda
+    Set commonTrace = mTrace.CopyPrefix(anchor): Set coarseTrace = commonTrace.CopyPrefix(anchor)
+    For i = 1 To anchor: common.Add history(i): coarse.Add history(i): Next i
+    prefixPeak = PrefixMaximumLambda(anchor)
+    mPeakVerificationDetails = mPeakVerificationDetails & " | Средняя координата ASD, начало " & CStr(anchor)
+    Dim absoluteTolerance As Double, relativeTolerance As Double
+    absoluteTolerance = mAbsTol * 0.1: relativeTolerance = mRelTol * 0.1
+    TrackAdmissiblePath coarse, coarseTrace
+    If Not first.Follow(mSolver, equation, mOffset, mDirection, coarse, coarseTrace, nominal, prefixPeak, mMaximumLambda, _
+            mSearchAccuracy, absoluteTolerance, relativeTolerance, mMaxIterations, mProbeCount, mProbeBudget, guide, False) Then
+        reason = "первое разбиение": GoTo Restore
+    End If
+    added = guide.RefineFromRisingShoulder(nominal, common, commonTrace, prefixPeak)
+    Set fineTrace = commonTrace.CopyPrefix(common.Count)
+    For i = 1 To common.Count: fine.Add common(i): Next i
+    Dim roughLower As Double: roughLower = first.PeakFactor - first.PeakUncertainty
+    TrackAdmissiblePath fine, fineTrace
+    If Not second.Follow(mSolver, equation, mOffset, mDirection, fine, fineTrace, nominal / 2#, prefixPeak, mMaximumLambda, _
+            mSearchAccuracy, absoluteTolerance, relativeTolerance, mMaxIterations, mProbeCount, mProbeBudget, guide, True, roughLower) Then
+        reason = "уточнённое разбиение": GoTo Restore
+    End If
+    If HasEarlierDrop(coarseTrace, first.PeakIndex) Or HasEarlierDrop(fineTrace, second.PeakIndex) Then reason = "предшествующий спад": GoTo Restore
+    If Not SameSpatialPeakNeighborhood(common, commonTrace, coarse, coarseTrace, first.PeakIndex, fine, fineTrace, second.PeakIndex, reason) Then
+        mPeakVerificationDetails = mPeakVerificationDetails & "; сравнение полей: " & reason
+        GoTo Restore
+    End If
+    Dim peak As TBranchPoint, tail As TBranchPoint, fraction As Double, left As Double, right As Double
+    Dim accuracy As Double, limitingDrop As Double, roughTail As Double
+    peak.Lambda = second.PeakFactor: peak.uncertainty = second.PeakUncertainty: peak.historyIndex = second.PeakIndex
+    tail.historyIndex = fine.Count: fineTrace.ReadPoint tail.historyIndex, fraction, tail.Lambda: tail.uncertainty = second.TailUncertainty
+    fineTrace.ReadPoint peak.historyIndex - 1, fraction, left: fineTrace.ReadPoint peak.historyIndex + 1, fraction, right
+    accuracy = GeomMax(peak.Lambda - GeomMin(left, right) + peak.uncertainty, _
+        Abs(first.PeakFactor - peak.Lambda) + first.PeakUncertainty + peak.uncertainty)
+    accuracy = GeomMax(accuracy, oldBest - peak.Lambda)
+    limitingDrop = (1# - mSearchAccuracy.PeakDropPercent / 100#) * GeomMin(roughLower, peak.Lambda - peak.uncertainty)
+    coarseTrace.ReadPoint coarse.Count, fraction, roughTail
+    If GeomMax(roughTail + first.TailUncertainty, tail.Lambda + tail.uncertainty) > limitingDrop Then reason = "общий спад": GoTo Restore
+    If Not mSearchAccuracy.HasVerifiedPeakDrop(peak.Lambda, accuracy, peak.uncertainty, tail.Lambda, tail.uncertainty) Then reason = "точность пика": GoTo Restore
+    mSpatialPeakAttempted = True: Set mLimitTrace = fineTrace
+    RetainVerifiedPeak common.Count, peak, accuracy, fine, mDesignHistoryIndex
+    If TryCompleteFirstPeak(fine, tail, fineTrace) Then
+        mMeta.diagnosticDetails = mMeta.diagnosticDetails & " | Пик по средней координате растяжения ASD; общий участок " & CStr(common.Count) & _
+            "; принятые максимумы " & CStr(first.PeakFactor) & " и " & CStr(peak.Lambda)
+        VerifyMeanTensionPeak = True: Exit Function
+    End If
+    reason = "проверка усилий в точке пика"
+    Set mVerifiedPeakFields = Nothing: Set mVerifiedPeakTrace = Nothing: mVerifiedPeakAccuracy = 0#
+    mSpatialPeakAttempted = originalSpatial: Set mLimitTrace = originalTrace
+Restore:
+    mPeakVerificationDetails = mPeakVerificationDetails & "; остановка уточнения ASD: " & reason
+    mSolver.DiscardStep
+    If Not mSolver.ReplayAcceptedFields(history, history.Count) Then
+        StopSearch "Не удалось восстановить историю после уточнения растягивающей координаты ASD."
+        VerifyMeanTensionPeak = True
+    End If
+End Function
+
+' Ссылки охватывают только равновесные принятые точки. Регистрируются до вызова, который может прервать общий бюджет.
+Private Sub TrackAdmissiblePath(ByVal fields As Collection, ByVal trace As CCoupledLoadTrace)
+    If mExplorationFields Is Nothing Then
+        Set mExplorationFields = New Collection: Set mExplorationTraces = New Collection: Set mExplorationOrigins = New Collection
+    End If
+    mExplorationFields.Add fields: mExplorationTraces.Add trace: mExplorationOrigins.Add fields.Count
+End Sub
+
+' При незавершённом поиске выбирает целую проверяемую историю до достигнутого усилия вместе с её фактическим хвостом.
+Private Sub SelectReachedHistory()
+    If mExplorationFields Is Nothing Then Exit Sub
+    If mHasPeak Or mMaterialPoint > 0 Then Exit Sub
+    Set mReachedFields = Nothing: Set mReachedTrace = Nothing: mReachedLambda = mBestLambda
+    Dim branch As Long, i As Long, first As Long, fields As Collection, trace As CCoupledLoadTrace
+    Dim fraction As Double, factor As Double, best As Double, previous As Double, maximum As Double
+    For branch = 1 To mExplorationFields.Count
+        Set fields = mExplorationFields(branch): Set trace = mExplorationTraces(branch): first = mExplorationOrigins(branch) + 1
+        If fields.Count = trace.Count And first <= trace.Count Then
+            best = -1#
+            For i = first To trace.Count
+                trace.ReadPoint i, fraction, factor
+                If fraction = 1# And factor > best Then best = factor
+            Next i
+            If best > mReachedLambda Then
+                Set mReachedFields = fields: Set mReachedTrace = trace: mReachedLambda = best
+            End If
+        End If
+    Next branch
+    If mReachedTrace Is Nothing Then Exit Sub
+    mReachedAfterPeak = False: mReachedDescending = False: previous = -1#: maximum = -1#
+    For i = 1 To mReachedTrace.Count
+        mReachedTrace.ReadPoint i, fraction, factor
+        If fraction = 1# Then
+            If factor < maximum - LoadResolution(maximum) Then mReachedAfterPeak = True
+            mReachedDescending = (previous >= 0# And factor < previous - LoadResolution(previous))
+            previous = factor: maximum = GeomMax(maximum, factor)
+        End If
+    Next i
+    mReachedLambda = maximum
+End Sub

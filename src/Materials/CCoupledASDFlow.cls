@@ -1,4 +1,4 @@
-﻿VERSION 1.0 CLASS
+VERSION 1.0 CLASS
 BEGIN
   MultiUse = -1  'True
 END
@@ -95,7 +95,7 @@ Friend Function TryReadCompressionDrive(ByRef strain() As Double, ByRef oldStrai
         ByRef oldEffective() As Double, ByVal oldC As Double, ByRef value As Double, _
         ByRef gradient() As Double, Optional ByVal needGradient As Boolean = True) As Boolean
     If mTangent Is Nothing Or Not mNativeSingleUpdate Then Exit Function
-    If mTangent.TryReadCompressionDrive(strain, oldStrain, oldEffective, oldC, value, gradient, needGradient) Then
+    If mTangent.TryReadCoordinateDrive(strain, oldStrain, oldEffective, oldC, value, gradient, needGradient) Then
         TryReadCompressionDrive = True: Exit Function
     End If
     If Not needGradient Then Exit Function
@@ -104,13 +104,21 @@ Friend Function TryReadCompressionDrive(ByRef strain() As Double, ByRef oldStrai
     For component = 1 To 6
         step = 0.000001 * GeomMax(0.001, Abs(strain(component)))
         perturbed(component) = strain(component) + step
-        If Not mTangent.TryReadCompressionDrive(perturbed, oldStrain, oldEffective, oldC, plus, gradient, False) Then Exit Function
+        If Not mTangent.TryReadCoordinateDrive(perturbed, oldStrain, oldEffective, oldC, plus, gradient, False) Then Exit Function
         perturbed(component) = strain(component) - step
-        If Not mTangent.TryReadCompressionDrive(perturbed, oldStrain, oldEffective, oldC, minus, gradient, False) Then Exit Function
+        If Not mTangent.TryReadCoordinateDrive(perturbed, oldStrain, oldEffective, oldC, minus, gradient, False) Then Exit Function
         gradient(component) = (plus - minus) / (2# * step)
         perturbed(component) = strain(component)
     Next component
     TryReadCompressionDrive = True
+End Function
+
+
+' Необратимая координата растяжения стандартного однократного обновления от принятого состояния.
+Friend Function TryReadTensionMeasure(ByRef strain() As Double, ByRef oldStrain() As Double, ByRef oldEffective() As Double, _
+        ByVal oldT As Double, ByRef value As Double, ByRef gradient() As Double, ByVal needGradient As Boolean) As Boolean
+    If mTangent Is Nothing Or Not mNativeSingleUpdate Then Exit Function
+    TryReadTensionMeasure = mTangent.TryReadCoordinateDrive(strain, oldStrain, oldEffective, oldT, value, gradient, needGradient, False)
 End Function
 
 ' Выполняет выбранное при подготовке обновление от принятого состояния без его изменения.

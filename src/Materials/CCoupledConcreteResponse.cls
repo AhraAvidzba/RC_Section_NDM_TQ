@@ -1,4 +1,4 @@
-﻿VERSION 1.0 CLASS
+VERSION 1.0 CLASS
 BEGIN
   MultiUse = -1  'True
 END
@@ -198,6 +198,35 @@ Friend Function TryReadASDStrains(ByVal point As Long, ByRef strain() As Double,
     If Not UpdateWithSubsteps(strain, mHistory(point, mCommitted), updated, stress, elastic, substeps) Then Exit Function
     tension = updated.tension: compression = updated.compression
     TryReadASDStrains = True
+End Function
+
+
+' Координата растяжения ASD и производная по шести инженерным деформациям на одной принятой истории.
+Friend Function TryReadASDTensionMeasure(ByVal point As Long, ByRef strain() As Double, ByRef value As Double, _
+        ByRef gradient() As Double, ByVal needGradient As Boolean) As Boolean
+    If mASDFlow Is Nothing Then Exit Function
+    If point < 1 Or point > mPointCount Then InvalidInput "Точка эквивалентной деформации находится вне подготовленного материала."
+    Dim prior(1 To 6) As Double, effective(1 To 6) As Double, i As Long
+    For i = 1 To 6
+        prior(i) = mHistory(point, mCommitted).strain(i): effective(i) = mHistory(point, mCommitted).effective(i)
+    Next i
+    If mASDFlow.TryReadTensionMeasure(strain, prior, effective, mHistory(point, mCommitted).tension, value, gradient, needGradient) Then
+        TryReadASDTensionMeasure = True: Exit Function
+    End If
+    Dim compression As Double, plus As Double, minus As Double, perturbed(1 To 6) As Double, component As Long
+    Const DIFFERENCE As Double = 0.0000000002
+    If Not TryReadASDStrains(point, strain, value, compression) Then Exit Function
+    If needGradient Then
+        For i = 1 To 6: perturbed(i) = strain(i): Next i
+        For component = 1 To 6
+            perturbed(component) = strain(component) + DIFFERENCE
+            If Not TryReadASDStrains(point, perturbed, plus, compression) Then Exit Function
+            perturbed(component) = strain(component) - DIFFERENCE
+            If Not TryReadASDStrains(point, perturbed, minus, compression) Then Exit Function
+            gradient(component) = (plus - minus) / (2# * DIFFERENCE): perturbed(component) = strain(component)
+        Next component
+    End If
+    TryReadASDTensionMeasure = True
 End Function
 
 ' Показывает доступность текущей меры сжатия в подготовленном ASD-законе.

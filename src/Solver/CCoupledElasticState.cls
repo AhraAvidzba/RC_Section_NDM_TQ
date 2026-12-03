@@ -1,4 +1,4 @@
-﻿VERSION 1.0 CLASS
+VERSION 1.0 CLASS
 BEGIN
   MultiUse = -1  'True
 END
@@ -479,6 +479,18 @@ Friend Sub PointStrain(ByVal point As Long, ByRef field() As Double, ByRef strai
             first = mFirstComponent(localIndex): second = mSecondComponent(localIndex)
             strain(first) = strain(first) + mOperators(1, localIndex, point) * coefficient
             strain(second) = strain(second) + mOperators(2, localIndex, point) * coefficient
+        End If
+    Next localIndex
+End Sub
+
+' Добавляет произведение транспонированного оператора B на вектор v для центральной станции по тем же ненулевым коэффициентам, что PointStrain.
+Friend Sub AddCentralStrainGradient(ByVal point As Long, ByRef localGradient() As Double, ByRef gradient() As Double)
+    Dim localIndex As Long, degree As Long
+    For localIndex = 1 To LOCAL_DOF
+        degree = mSectionDof(localIndex, point)
+        If degree > 0 Then
+            gradient(degree) = gradient(degree) + mOperators(1, localIndex, point) * localGradient(mFirstComponent(localIndex)) _
+                    + mOperators(2, localIndex, point) * localGradient(mSecondComponent(localIndex))
         End If
     Next localIndex
 End Sub
