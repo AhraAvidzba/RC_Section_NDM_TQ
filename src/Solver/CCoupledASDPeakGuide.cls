@@ -1,4 +1,4 @@
-VERSION 1.0 CLASS
+﻿VERSION 1.0 CLASS
 BEGIN
   MultiUse = -1  'True
 END
@@ -77,4 +77,10 @@ Friend Function RefineFromRisingShoulder(ByVal nominal As Double, ByVal history 
         prefixPeak = GeomMax(prefixPeak, mFactor(i))
     Next i
     RefineFromRisingShoulder = anchor - 1
+End Function
+
+' До возобновления первого прохода уточнение запрашивает ориентир только в построенной части.
+Friend Function CoversTarget(ByVal target As Double) As Boolean
+    If mCount < 2 Then Exit Function
+    CoversTarget = (target >= mCoordinate(1) And target <= mCoordinate(mCount))
 End Function

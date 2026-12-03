@@ -12,6 +12,23 @@ Option Explicit
 ' Одна ветвь равновесий при управлении средней эквивалентной деформацией растяжения ASD.
 Private mPeakIndex As Long, mPeak As Double, mPeakError As Double, mTailError As Double
 Private mHasLeading As Boolean, mLeadingFactor As Double, mLeadingError As Double
+Private mHasPeakError As Boolean, mHasTailError As Boolean
+Private mHeldFields As Collection, mHeldTrace As CCoupledLoadTrace
+Private mHeldCount As Long, mHeldLevel As Long
+Private mHeldNominal As Double, mStartValue As Double, mOldValue As Double, mValue As Double, mHeldTarget As Double
+
+' Остановиться можно только после принятого равновесия или перед новой пробой с тем же материальным состоянием.
+Friend Property Get CanResume() As Boolean
+    CanResume = (mHeldCount > 0)
+End Property
+
+' Хранит номер ступени и контрольные координаты. Материал восстанавливается по всему принятому префиксу.
+Private Sub Hold(ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, ByVal nominal As Double, _
+        ByVal level As Long, ByVal target As Double, ByVal oldValue As Double, ByVal value As Double)
+    Set mHeldFields = fields: Set mHeldTrace = trace
+    mHeldCount = fields.Count: mHeldLevel = level: mHeldTarget = target
+    mHeldNominal = nominal: mOldValue = oldValue: mValue = value
+End Sub
 
 ' Проверяет, различимы ли по нагрузке два максимума и непосредственно предшествующее равновесие этой ветви.
 Friend Function LeadingLoadUnresolved(ByVal other As CCoupledASDPeakPass) As Boolean
@@ -45,29 +62,53 @@ Friend Function Follow(ByVal solver As CCoupledNewtonSolver, ByVal equation As C
         ByVal nominal As Double, ByVal previousMaximum As Double, ByVal maximumFactor As Double, ByVal policy As CCoupledSearchAccuracy, _
         ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, ByVal iterations As Long, _
         ByRef probes As Long, ByVal probeLimit As Long, ByVal guide As CCoupledASDPeakGuide, ByVal refine As Boolean, _
-        Optional ByVal otherPeakLower As Double = 0#, Optional ByVal recorded As CCoupledASDPeakGuide = Nothing) As Boolean
+        Optional ByVal otherPeakLower As Double = 0#, Optional ByVal recorded As CCoupledASDPeakGuide = Nothing, Optional ByVal shoulderOnly As Boolean = False) As Boolean
     If nominal <= 0# Or fields.Count < 2 Or trace.Count <> fields.Count Then Exit Function
     Dim previous() As Double, anchor() As Double, field() As Double, gradient() As Double
     Dim oldValue As Double, value As Double, startValue As Double, factor As Double, previousFactor As Double, fraction As Double
     previous = fields(fields.Count - 1): anchor = fields(fields.Count)
     trace.ReadPoint fields.Count - 1, fraction, previousFactor: If fraction <> 1# Then Exit Function
     trace.ReadPoint fields.Count, fraction, factor: If fraction <> 1# Then Exit Function
-    If Not solver.ReplayAcceptedFields(fields, fields.Count - 1) Then Exit Function
-    oldValue = equation.Measure(previous, False, gradient)
-    If Not solver.ReplayAcceptedFields(fields, fields.Count) Then Exit Function
-    value = equation.Measure(anchor, False, gradient)
-    If value <= oldValue Then Exit Function
-    startValue = value: mPeakIndex = 0: mPeak = previousMaximum
-    If Not refine Then guide.AddPoint value, factor, anchor
-    If Not recorded Is Nothing Then recorded.AddPoint value, factor, anchor
+    Dim initialLevel As Long: initialLevel = 1
+    If CanResume Then
+        If Not (fields Is mHeldFields) Or Not (trace Is mHeldTrace) Or fields.Count <> mHeldCount Or nominal <> mHeldNominal Then _
+            Err.Raise 5, "CCoupledASDPeakPass", "Изменены поля или шаг возобновляемого прохода."
+        If Not solver.ReplayAcceptedFields(fields, fields.Count) Then Exit Function
+        oldValue = mOldValue: value = mValue: initialLevel = mHeldLevel
+        If mHasPeakError And mHasTailError Then
+            If policy.HasRequiredPeakDrop(mPeak, mPeakError, factor, mTailError) Then
+                If otherPeakLower <= 0# Or factor + mTailError <= (1# - policy.PeakDropPercent / 100#) * otherPeakLower Then
+                    Follow = True: Exit Function
+                End If
+            End If
+        End If
+    Else
+        If Not solver.ReplayAcceptedFields(fields, fields.Count - 1) Then Exit Function
+        oldValue = equation.Measure(previous, False, gradient)
+        If Not solver.ReplayAcceptedFields(fields, fields.Count) Then Exit Function
+        value = equation.Measure(anchor, False, gradient)
+        If value <= oldValue Then Exit Function
+        mStartValue = value: mPeakIndex = 0: mPeak = previousMaximum
+        If Not refine Then guide.AddPoint value, factor, anchor
+        If Not recorded Is Nothing Then recorded.AddPoint value, factor, anchor
+    End If
+    startValue = mStartValue
     Dim target As Double, nextLevel As Double, increment As Double, ratio As Double, trial As Double, nextValue As Double
     Dim prediction() As Double, estimate As Double, solved As Boolean, guided As Boolean, chord As Boolean
-    Dim i As Long, method As Long, reductions As Long, stepIndex As Long, havePeakError As Boolean, haveTailError As Boolean
+    Dim i As Long, method As Long, reductions As Long, stepIndex As Long
     Dim active As ICoupledFieldConstraint
-    For stepIndex = 1 To probeLimit
+    Dim belowShoulder As Boolean, shoulderError As Double
+    For stepIndex = initialLevel To probeLimit
         nextLevel = startValue + stepIndex * nominal: target = nextLevel
+        If mHeldCount > 0 Then target = mHeldTarget: mHeldCount = 0
         Do While target > value
             If solver.WallTimeExpired Or probes >= probeLimit Then Exit Function
+            If shoulderOnly And refine Then
+                If Not guide.CoversTarget(target) Then
+                    Hold fields, trace, nominal, stepIndex, target, oldValue, value
+                    Exit Function
+                End If
+            End If
             increment = target - value: ratio = increment / (value - oldValue)
             solved = False
             For method = 1 To 3
@@ -90,27 +131,37 @@ Friend Function Follow(ByVal solver As CCoupledNewtonSolver, ByVal equation As C
             Next method
             If solved Then
                 If trial >= mPeak Then
-                    mHasLeading = havePeakError And mPeakIndex = fields.Count
+                    mHasLeading = mHasPeakError And mPeakIndex = fields.Count
                     mLeadingFactor = mPeak: mLeadingError = mPeakError
-                    havePeakError = solver.TrialLambdaUncertainty(absoluteTolerance, relativeTolerance, mPeakError)
+                    mHasPeakError = solver.TrialLambdaUncertainty(absoluteTolerance, relativeTolerance, mPeakError)
                     mPeak = trial: mPeakIndex = fields.Count + 1
                 End If
-                haveTailError = False
-                If havePeakError And trial < mPeak Then
+                belowShoulder = False
+                If shoulderOnly And mHasPeakError And trial < mPeak - mPeakError And (refine Or fields.Count > mPeakIndex) Then
+                    If solver.TrialLambdaUncertainty(absoluteTolerance, relativeTolerance, shoulderError) Then _
+                        belowShoulder = (trial + shoulderError < mPeak - mPeakError)
+                End If
+                mHasTailError = False
+                If mHasPeakError And trial < mPeak Then
                     If policy.HasRequiredPeakDrop(mPeak, mPeakError, trial, 0#) Then _
-                        haveTailError = solver.TrialLambdaUncertainty(absoluteTolerance, relativeTolerance, mTailError)
+                        mHasTailError = solver.TrialLambdaUncertainty(absoluteTolerance, relativeTolerance, mTailError)
                 End If
                 solver.AcceptStep: fields.Add field: trace.Add 1#, trial
                 If Not refine Then guide.AddPoint nextValue, trial, field
                 If Not recorded Is Nothing Then recorded.AddPoint nextValue, trial, field
                 previous = anchor: anchor = field: previousFactor = factor: factor = trial
                 oldValue = value: value = nextValue: reductions = 0
-                If havePeakError And haveTailError Then
+                If mHasPeakError And mHasTailError Then
                     If policy.HasRequiredPeakDrop(mPeak, mPeakError, trial, mTailError) Then
                         If otherPeakLower <= 0# Or trial + mTailError <= (1# - policy.PeakDropPercent / 100#) * otherPeakLower Then
+                            If shoulderOnly Then HoldAfterStep fields, trace, nominal, stepIndex, target, nextLevel, oldValue, value
                             Follow = True: Exit Function
                         End If
                     End If
+                End If
+                If belowShoulder Then
+                    HoldAfterStep fields, trace, nominal, stepIndex, target, nextLevel, oldValue, value
+                    Follow = True: Exit Function
                 End If
                 If target = nextLevel Then Exit Do
                 target = nextLevel
@@ -122,6 +173,15 @@ Friend Function Follow(ByVal solver As CCoupledNewtonSolver, ByVal equation As C
         Loop
     Next stepIndex
 End Function
+
+ ' Возобновление продолжает исходную сетку, включая остаток ранее разделённой ступени.
+Private Sub HoldAfterStep(ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, ByVal nominal As Double, _
+        ByVal level As Long, ByVal target As Double, ByVal nextLevel As Double, ByVal oldValue As Double, ByVal value As Double)
+    If target = nextLevel Then
+        level = level + 1: nextLevel = mStartValue + level * nominal
+    End If
+    Hold fields, trace, nominal, level, nextLevel, oldValue, value
+End Sub
 
 ' Уточняет равновесное поле на заданном уровне деформации и проверяет допустимость пробного состояния.
 Private Function CorrectTarget(ByVal solver As CCoupledNewtonSolver, ByVal equation As CCoupledASDMeanTension, _

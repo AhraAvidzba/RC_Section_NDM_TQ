@@ -1,6 +1,6 @@
 ﻿VBA PROJECT EXPORT
 Workbook: RC_Section_NDM.xlsm
-Date: 2026-12-03 08:39:02
+Date: 2026-12-03 09:41:16
 ====================================================================================================
 COMPONENT: ЭтаКнига
 TYPE: 100
@@ -29567,7 +29567,7 @@ End Function
 ====================================================================================================
 COMPONENT: CCoupledDeformationContinuation
 TYPE: 2
-LINES: 4295
+LINES: 4341
 ====================================================================================================
 Option Explicit
 
@@ -33750,47 +33750,75 @@ End Function
 ' Проходит спад на двух разбиениях с общим предшествующим участком и сверяет поля в тензорной метрике сечения.
 Private Function VerifyMeanTensionPeak(ByVal equation As CCoupledASDMeanTension, ByVal history As Collection, _
         ByVal anchor As Long, ByVal nominal As Double) As Boolean
-    Dim first As New CCoupledASDPeakPass, second As New CCoupledASDPeakPass, guide As New CCoupledASDPeakGuide
-    Dim coarse As New Collection, common As New Collection, fine As New Collection
+    Dim first As CCoupledASDPeakPass, second As CCoupledASDPeakPass, guide As CCoupledASDPeakGuide
+    Dim coarse As Collection, common As Collection, fine As Collection
     Dim coarseTrace As CCoupledLoadTrace, commonTrace As CCoupledLoadTrace, fineTrace As CCoupledLoadTrace
-    Dim i As Long, oldBest As Double, prefixPeak As Double, added As Long, reason As String
+    Dim i As Long, oldBest As Double, prefixPeak As Double, initialPrefixPeak As Double, reason As String
     Dim originalTrace As CCoupledLoadTrace, originalSpatial As Boolean
     Set originalTrace = mLimitTrace: originalSpatial = mSpatialPeakAttempted: oldBest = mBestLambda
+    Dim absoluteTolerance As Double, relativeTolerance As Double, roughLower As Double
+    Dim selecting As Boolean, fineShoulder As Boolean, startProbes As Long
+    Dim displacedPeak As Boolean
+    Dim mainCommon As Collection, mainCommonTrace As CCoupledLoadTrace, mainPrefixPeak As Double, anchorChanged As Boolean
+    absoluteTolerance = mAbsTol * 0.1: relativeTolerance = mRelTol * 0.1
+    selecting = True: startProbes = mProbeCount: initialPrefixPeak = PrefixMaximumLambda(anchor)
+StartMeshes:
+    Set first = New CCoupledASDPeakPass: Set second = New CCoupledASDPeakPass: Set guide = New CCoupledASDPeakGuide
+    Set coarse = New Collection: Set common = New Collection: Set fine = New Collection
     Set commonTrace = mTrace.CopyPrefix(anchor): Set coarseTrace = commonTrace.CopyPrefix(anchor)
     For i = 1 To anchor: common.Add history(i): coarse.Add history(i): Next i
-    prefixPeak = PrefixMaximumLambda(anchor)
+    prefixPeak = initialPrefixPeak
     mPeakVerificationDetails = mPeakVerificationDetails & " | Средняя координата ASD, начало " & CStr(anchor)
-    Dim absoluteTolerance As Double, relativeTolerance As Double
-    absoluteTolerance = mAbsTol * 0.1: relativeTolerance = mRelTol * 0.1
     TrackAdmissiblePath coarse, coarseTrace
     If Not first.Follow(mSolver, equation, mOffset, mDirection, coarse, coarseTrace, nominal, prefixPeak, mMaximumLambda, _
-            mSearchAccuracy, absoluteTolerance, relativeTolerance, mMaxIterations, mProbeCount, mProbeBudget, guide, False) Then
+            mSearchAccuracy, absoluteTolerance, relativeTolerance, mMaxIterations, mProbeCount, mProbeBudget, guide, False, shoulderOnly:=selecting) Then
         reason = "первое разбиение": GoTo Restore
     End If
-    added = guide.RefineFromRisingShoulder(nominal, common, commonTrace, prefixPeak)
+    Call guide.RefineFromRisingShoulder(nominal, common, commonTrace, prefixPeak)
     Set fineTrace = commonTrace.CopyPrefix(common.count)
     For i = 1 To common.count: fine.Add common(i): Next i
-    Dim roughLower As Double: roughLower = first.PeakFactor - first.PeakUncertainty
+    roughLower = first.PeakFactor - first.PeakUncertainty
     TrackAdmissiblePath fine, fineTrace
+    If selecting Then
+        fineShoulder = second.Follow(mSolver, equation, mOffset, mDirection, fine, fineTrace, nominal / 2#, prefixPeak, mMaximumLambda, _
+            mSearchAccuracy, absoluteTolerance, relativeTolerance, mMaxIterations, mProbeCount, mProbeBudget, guide, True, roughLower, shoulderOnly:=True)
+        If fineShoulder Then
+            If Not CompareMeanTensionPeakNeighborhood(common, commonTrace, coarse, coarseTrace, first, fine, fineTrace, second, reason, displacedPeak) Then
+                If displacedPeak And (reason = "field corridor" Or reason = "orientation") Then
+                    mPeakVerificationDetails = mPeakVerificationDetails & "; смена разбиения после " & CStr(mProbeCount - startProbes) & " проб"
+                    selecting = False: nominal = nominal * 0.8
+                    mProbeCount = startProbes ' Другое разбиение имеет свой бюджет проб. Общий срок поиска продолжает действовать.
+                    GoTo StartMeshes
+                End If
+            End If
+        End If
+        If Not first.Follow(mSolver, equation, mOffset, mDirection, coarse, coarseTrace, nominal, initialPrefixPeak, mMaximumLambda, _
+                mSearchAccuracy, absoluteTolerance, relativeTolerance, mMaxIterations, mProbeCount, mProbeBudget, guide, False) Then
+            reason = "продолжение первого разбиения": GoTo Restore
+        End If
+        Set mainCommon = New Collection: Set mainCommonTrace = mTrace.CopyPrefix(anchor)
+        For i = 1 To anchor: mainCommon.Add history(i): Next i
+        mainPrefixPeak = initialPrefixPeak
+        Call guide.RefineFromRisingShoulder(nominal, mainCommon, mainCommonTrace, mainPrefixPeak)
+        anchorChanged = (mainCommon.count <> common.count)
+        If anchorChanged Then
+            mPeakVerificationDetails = mPeakVerificationDetails & "; общий префикс " & CStr(common.count) & " и " & CStr(mainCommon.count)
+            Set common = mainCommon: Set commonTrace = mainCommonTrace: prefixPeak = mainPrefixPeak
+        End If
+        If anchorChanged Or Not second.CanResume Then
+            Set second = New CCoupledASDPeakPass: Set fine = New Collection
+            Set fineTrace = commonTrace.CopyPrefix(common.count)
+            For i = 1 To common.count: fine.Add common(i): Next i
+            TrackAdmissiblePath fine, fineTrace
+        End If
+        roughLower = first.PeakFactor - first.PeakUncertainty
+    End If
     If Not second.Follow(mSolver, equation, mOffset, mDirection, fine, fineTrace, nominal / 2#, prefixPeak, mMaximumLambda, _
             mSearchAccuracy, absoluteTolerance, relativeTolerance, mMaxIterations, mProbeCount, mProbeBudget, guide, True, roughLower) Then
         reason = "уточнённое разбиение": GoTo Restore
     End If
     If HasEarlierDrop(coarseTrace, first.peakIndex) Or HasEarlierDrop(fineTrace, second.peakIndex) Then reason = "предшествующий спад": GoTo Restore
-    Dim matched As Boolean, eligible As Boolean
-    matched = SameSpatialPeakNeighborhood(common, commonTrace, coarse, coarseTrace, first.peakIndex, fine, fineTrace, second.peakIndex, reason)
-    If Not matched Then
-        eligible = (reason = "peak outside other bracket" Or reason = "peak fields")
-        If eligible And first.LeadingLoadUnresolved(second) Then _
-            matched = SameSpatialPeakNeighborhood(common, commonTrace, coarse, coarseTrace, first.peakIndex, fine, fineTrace, second.peakIndex, reason, leadingCoarse:=True)
-        If Not matched And eligible And second.LeadingLoadUnresolved(first) Then _
-            matched = SameSpatialPeakNeighborhood(common, commonTrace, coarse, coarseTrace, first.peakIndex, fine, fineTrace, second.peakIndex, reason, leadingFine:=True)
-        If Not matched Then
-            mPeakVerificationDetails = mPeakVerificationDetails & "; сравнение полей: " & reason
-            GoTo Restore
-        End If
-        mPeakVerificationDetails = mPeakVerificationDetails & "; подтверждена неразличимая по усилию окрестность вершины"
-    End If
+    If Not CompareMeanTensionPeakNeighborhood(common, commonTrace, coarse, coarseTrace, first, fine, fineTrace, second, reason) Then GoTo Restore
     Dim peak As TBranchPoint, tail As TBranchPoint, fraction As Double, left As Double, right As Double
     Dim accuracy As Double, limitingDrop As Double, roughTail As Double
     peak.Lambda = second.PeakFactor: peak.uncertainty = second.PeakUncertainty: peak.historyIndex = second.peakIndex
@@ -33820,6 +33848,24 @@ Restore:
         StopSearch "Не удалось восстановить историю после уточнения растягивающей координаты ASD."
         VerifyMeanTensionPeak = True
     End If
+End Function
+
+ ' Сравнивает положения максимумов и поля двух независимо принятых проходов.
+Private Function CompareMeanTensionPeakNeighborhood(ByVal common As Collection, ByVal commonTrace As CCoupledLoadTrace, _
+        ByVal coarse As Collection, ByVal coarseTrace As CCoupledLoadTrace, ByVal first As CCoupledASDPeakPass, _
+        ByVal fine As Collection, ByVal fineTrace As CCoupledLoadTrace, ByVal second As CCoupledASDPeakPass, ByRef reason As String, Optional ByRef displacedPeak As Boolean = False) As Boolean
+    Dim matched As Boolean, eligible As Boolean
+    matched = SameSpatialPeakNeighborhood(common, commonTrace, coarse, coarseTrace, first.peakIndex, fine, fineTrace, second.peakIndex, reason, peakOutsideBracket:=displacedPeak)
+    If Not matched Then
+        eligible = (reason = "peak outside other bracket" Or reason = "peak fields")
+        If eligible And first.LeadingLoadUnresolved(second) Then _
+            matched = SameSpatialPeakNeighborhood(common, commonTrace, coarse, coarseTrace, first.peakIndex, fine, fineTrace, second.peakIndex, reason, leadingCoarse:=True)
+        If Not matched And eligible And second.LeadingLoadUnresolved(first) Then _
+            matched = SameSpatialPeakNeighborhood(common, commonTrace, coarse, coarseTrace, first.peakIndex, fine, fineTrace, second.peakIndex, reason, leadingFine:=True)
+        If matched Then mPeakVerificationDetails = mPeakVerificationDetails & "; подтверждена неразличимая по усилию окрестность вершины"
+    End If
+    If Not matched Then mPeakVerificationDetails = mPeakVerificationDetails & "; сравнение полей: " & reason
+    CompareMeanTensionPeakNeighborhood = matched
 End Function
 
 ' Ссылки охватывают только равновесные принятые точки. Регистрируются до вызова, который может прервать общий бюджет.
@@ -39348,7 +39394,7 @@ Private Type TYieldStation
     point As Long
     side As Long
     principalIndex As Long ' 0 — поверхность CDP; 1..3 — главные напряжения прогноза ASD от старшего к младшему.
-    FromValue As Double
+    fromValue As Double
     ToValue As Double
 End Type
 
@@ -41917,7 +41963,7 @@ Private Function ReadYieldCrossing(ByVal point As Long, ByVal side As Long, ByRe
         If leftPlastic <> (leftF > 0#) Or rightPlastic <> (rightF > 0#) Then Exit Function
     End If
     station.point = point: station.side = side: station.principalIndex = principalIndex
-    station.FromValue = leftF: station.ToValue = rightF
+    station.fromValue = leftF: station.ToValue = rightF
     ReadYieldCrossing = True
 End Function
 
@@ -41964,7 +42010,7 @@ Private Function LocateYieldCoordinate(ByRef station As TYieldStation, ByRef fie
             LocateYieldCoordinate = True
             Exit Function
         End If
-        If (value < target) = (station.FromValue < target) Then low = fraction Else high = fraction
+        If (value < target) = (station.fromValue < target) Then low = fraction Else high = fraction
     Next j
 End Function
 
@@ -41976,8 +42022,8 @@ Private Function TraceYieldCrossing(ByRef station As TYieldStation, ByRef field(
         ByRef result() As Double, ByRef Lambda As Double, ByRef projection() As Double, _
         Optional ByVal iterationLimit As Long = 0) As Boolean
     Dim target As Double, fraction As Double, trial As Long, i As Long, anchor() As Double
-    target = Sgn(station.FromValue) * GeomMin(0.125 * tolerance, _
-        0.25 * GeomMin(Abs(station.FromValue), Abs(station.ToValue)))
+    target = Sgn(station.fromValue) * GeomMin(0.125 * tolerance, _
+        0.25 * GeomMin(Abs(station.fromValue), Abs(station.ToValue)))
     If station.principalIndex > 0 Then target = -target ' Повтор принятого состояния перед нулём не заменяет переход на соседнюю спектральную ветвь.
     ReDim anchor(1 To mDegreeCount)
     For trial = 1 To 2
@@ -43434,7 +43480,7 @@ Friend Function TryPreparePrincipalTransition(ByRef baseLoad() As Double, ByRef 
     Dim strain(1 To COMPONENT_COUNT) As Double, unused(1 To COMPONENT_COUNT) As Double, value As Double
     YieldStrain station.point, station.side, mAccepted, strain
     If Not ReadTransitionValue(station, strain, value, unused, False) Then Exit Function
-    If value = 0# Or Sgn(value) <> Sgn(station.FromValue) Then Exit Function
+    If value = 0# Or Sgn(value) <> Sgn(station.fromValue) Then Exit Function
     Dim reference As Double: reference = SpatialFieldDistance(previous, mAccepted)
     If reference <= 0# Then Exit Function
     Dim originalMeta As CResultMeta, originalProjection() As Double, originalTarget As Double, originalLambda As Double
@@ -43846,7 +43892,7 @@ Private Function SelectPrincipalTransitionStation(ByRef previous() As Double, By
                     If value * rate < 0# Then
                         fraction = -value / rate
                         If fraction <= nearest And Abs(value) > 16# * YIELD_ROOT_TOLERANCE Then
-                            candidate.FromValue = value: candidate.ToValue = -value
+                            candidate.fromValue = value: candidate.ToValue = -value
                             station = candidate: nearest = fraction: SelectPrincipalTransitionStation = True
                         End If
                     End If
@@ -43884,7 +43930,7 @@ Private Function NearestPrincipalStation(ByRef previous() As Double, ByRef stati
                 candidate.point = point: candidate.side = side: candidate.principalIndex = principal
                 If ReadTransitionValue(candidate, strain, value, gradient) Then
                     If Abs(value) > 16# * YIELD_ROOT_TOLERANCE And Abs(value) < nearest Then
-                        candidate.FromValue = value: candidate.ToValue = -value
+                        candidate.fromValue = value: candidate.ToValue = -value
                         station = candidate: nearest = Abs(value): NearestPrincipalStation = True
                     End If
                 End If
@@ -43975,7 +44021,7 @@ Private Function SelectYieldEventStation(ByRef previous() As Double, ByRef stati
     For point = 1 To mPointCount
         For side = -1 To 1
             If ReadYieldCrossing(point, side, mAccepted, ends, candidate) Then
-                If candidate.FromValue < -16# * YIELD_ROOT_TOLERANCE And candidate.ToValue > 0# Then
+                If candidate.fromValue < -16# * YIELD_ROOT_TOLERANCE And candidate.ToValue > 0# Then
                     If LocateYieldCoordinate(candidate, mAccepted, ends, 0#, fraction) Then
                         If Not SelectYieldEventStation Or fraction < nearest Then
                             station = candidate: nearest = fraction: SelectYieldEventStation = True
@@ -183524,7 +183570,7 @@ End Function
 ====================================================================================================
 COMPONENT: CCoupledASDPeakGuide
 TYPE: 2
-LINES: 73
+LINES: 79
 ====================================================================================================
 Option Explicit
 
@@ -183566,10 +183612,10 @@ Private Function TryInterpolate(ByVal value As Double, ByRef field() As Double, 
 End Function
 
 ' Переносит приращение интерполированного поля и нагрузки между двумя значениями управляющей деформации.
-Friend Function TryPredict(ByVal FromValue As Double, ByVal target As Double, ByRef anchor() As Double, _
+Friend Function TryPredict(ByVal fromValue As Double, ByVal target As Double, ByRef anchor() As Double, _
         ByVal anchorFactor As Double, ByRef prediction() As Double, ByRef trialFactor As Double) As Boolean
     Dim left() As Double, right() As Double, leftFactor As Double, rightFactor As Double, i As Long
-    If Not TryInterpolate(FromValue, left, leftFactor) Then Exit Function
+    If Not TryInterpolate(fromValue, left, leftFactor) Then Exit Function
     If Not TryInterpolate(target, right, rightFactor) Then Exit Function
     ReDim prediction(1 To mWidth)
     For i = 1 To mWidth: prediction(i) = anchor(i) + (right(i) - left(i)): Next i
@@ -183598,17 +183644,40 @@ Friend Function RefineFromRisingShoulder(ByVal nominal As Double, ByVal history 
     RefineFromRisingShoulder = anchor - 1
 End Function
 
+' До возобновления первого прохода уточнение запрашивает ориентир только в построенной части.
+Friend Function CoversTarget(ByVal target As Double) As Boolean
+    If mCount < 2 Then Exit Function
+    CoversTarget = (target >= mCoordinate(1) And target <= mCoordinate(mCount))
+End Function
+
 
 ====================================================================================================
 COMPONENT: CCoupledASDPeakPass
 TYPE: 2
-LINES: 150
+LINES: 210
 ====================================================================================================
 Option Explicit
 
 ' Одна ветвь равновесий при управлении средней эквивалентной деформацией растяжения ASD.
 Private mPeakIndex As Long, mPeak As Double, mPeakError As Double, mTailError As Double
 Private mHasLeading As Boolean, mLeadingFactor As Double, mLeadingError As Double
+Private mHasPeakError As Boolean, mHasTailError As Boolean
+Private mHeldFields As Collection, mHeldTrace As CCoupledLoadTrace
+Private mHeldCount As Long, mHeldLevel As Long
+Private mHeldNominal As Double, mStartValue As Double, mOldValue As Double, mValue As Double, mHeldTarget As Double
+
+' Остановиться можно только после принятого равновесия или перед новой пробой с тем же материальным состоянием.
+Friend Property Get CanResume() As Boolean
+    CanResume = (mHeldCount > 0)
+End Property
+
+' Хранит номер ступени и контрольные координаты. Материал восстанавливается по всему принятому префиксу.
+Private Sub Hold(ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, ByVal nominal As Double, _
+        ByVal level As Long, ByVal target As Double, ByVal oldValue As Double, ByVal value As Double)
+    Set mHeldFields = fields: Set mHeldTrace = trace
+    mHeldCount = fields.count: mHeldLevel = level: mHeldTarget = target
+    mHeldNominal = nominal: mOldValue = oldValue: mValue = value
+End Sub
 
 ' Проверяет, различимы ли по нагрузке два максимума и непосредственно предшествующее равновесие этой ветви.
 Friend Function LeadingLoadUnresolved(ByVal other As CCoupledASDPeakPass) As Boolean
@@ -183642,29 +183711,53 @@ Friend Function Follow(ByVal solver As CCoupledNewtonSolver, ByVal equation As C
         ByVal nominal As Double, ByVal previousMaximum As Double, ByVal maximumFactor As Double, ByVal policy As CCoupledSearchAccuracy, _
         ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, ByVal iterations As Long, _
         ByRef probes As Long, ByVal probeLimit As Long, ByVal guide As CCoupledASDPeakGuide, ByVal refine As Boolean, _
-        Optional ByVal otherPeakLower As Double = 0#, Optional ByVal recorded As CCoupledASDPeakGuide = Nothing) As Boolean
+        Optional ByVal otherPeakLower As Double = 0#, Optional ByVal recorded As CCoupledASDPeakGuide = Nothing, Optional ByVal shoulderOnly As Boolean = False) As Boolean
     If nominal <= 0# Or fields.count < 2 Or trace.count <> fields.count Then Exit Function
     Dim previous() As Double, anchor() As Double, field() As Double, gradient() As Double
     Dim oldValue As Double, value As Double, startValue As Double, factor As Double, previousFactor As Double, fraction As Double
     previous = fields(fields.count - 1): anchor = fields(fields.count)
     trace.ReadPoint fields.count - 1, fraction, previousFactor: If fraction <> 1# Then Exit Function
     trace.ReadPoint fields.count, fraction, factor: If fraction <> 1# Then Exit Function
-    If Not solver.ReplayAcceptedFields(fields, fields.count - 1) Then Exit Function
-    oldValue = equation.measure(previous, False, gradient)
-    If Not solver.ReplayAcceptedFields(fields, fields.count) Then Exit Function
-    value = equation.measure(anchor, False, gradient)
-    If value <= oldValue Then Exit Function
-    startValue = value: mPeakIndex = 0: mPeak = previousMaximum
-    If Not refine Then guide.AddPoint value, factor, anchor
-    If Not recorded Is Nothing Then recorded.AddPoint value, factor, anchor
+    Dim initialLevel As Long: initialLevel = 1
+    If CanResume Then
+        If Not (fields Is mHeldFields) Or Not (trace Is mHeldTrace) Or fields.count <> mHeldCount Or nominal <> mHeldNominal Then _
+            Err.Raise 5, "CCoupledASDPeakPass", "Изменены поля или шаг возобновляемого прохода."
+        If Not solver.ReplayAcceptedFields(fields, fields.count) Then Exit Function
+        oldValue = mOldValue: value = mValue: initialLevel = mHeldLevel
+        If mHasPeakError And mHasTailError Then
+            If policy.HasRequiredPeakDrop(mPeak, mPeakError, factor, mTailError) Then
+                If otherPeakLower <= 0# Or factor + mTailError <= (1# - policy.PeakDropPercent / 100#) * otherPeakLower Then
+                    Follow = True: Exit Function
+                End If
+            End If
+        End If
+    Else
+        If Not solver.ReplayAcceptedFields(fields, fields.count - 1) Then Exit Function
+        oldValue = equation.measure(previous, False, gradient)
+        If Not solver.ReplayAcceptedFields(fields, fields.count) Then Exit Function
+        value = equation.measure(anchor, False, gradient)
+        If value <= oldValue Then Exit Function
+        mStartValue = value: mPeakIndex = 0: mPeak = previousMaximum
+        If Not refine Then guide.AddPoint value, factor, anchor
+        If Not recorded Is Nothing Then recorded.AddPoint value, factor, anchor
+    End If
+    startValue = mStartValue
     Dim target As Double, nextLevel As Double, increment As Double, ratio As Double, trial As Double, nextValue As Double
     Dim prediction() As Double, estimate As Double, solved As Boolean, guided As Boolean, chord As Boolean
-    Dim i As Long, method As Long, reductions As Long, stepIndex As Long, havePeakError As Boolean, haveTailError As Boolean
+    Dim i As Long, method As Long, reductions As Long, stepIndex As Long
     Dim active As ICoupledFieldConstraint
-    For stepIndex = 1 To probeLimit
+    Dim belowShoulder As Boolean, shoulderError As Double
+    For stepIndex = initialLevel To probeLimit
         nextLevel = startValue + stepIndex * nominal: target = nextLevel
+        If mHeldCount > 0 Then target = mHeldTarget: mHeldCount = 0
         Do While target > value
             If solver.WallTimeExpired Or probes >= probeLimit Then Exit Function
+            If shoulderOnly And refine Then
+                If Not guide.CoversTarget(target) Then
+                    Hold fields, trace, nominal, stepIndex, target, oldValue, value
+                    Exit Function
+                End If
+            End If
             increment = target - value: ratio = increment / (value - oldValue)
             solved = False
             For method = 1 To 3
@@ -183687,27 +183780,37 @@ Friend Function Follow(ByVal solver As CCoupledNewtonSolver, ByVal equation As C
             Next method
             If solved Then
                 If trial >= mPeak Then
-                    mHasLeading = havePeakError And mPeakIndex = fields.count
+                    mHasLeading = mHasPeakError And mPeakIndex = fields.count
                     mLeadingFactor = mPeak: mLeadingError = mPeakError
-                    havePeakError = solver.TrialLambdaUncertainty(absoluteTolerance, relativeTolerance, mPeakError)
+                    mHasPeakError = solver.TrialLambdaUncertainty(absoluteTolerance, relativeTolerance, mPeakError)
                     mPeak = trial: mPeakIndex = fields.count + 1
                 End If
-                haveTailError = False
-                If havePeakError And trial < mPeak Then
+                belowShoulder = False
+                If shoulderOnly And mHasPeakError And trial < mPeak - mPeakError And (refine Or fields.count > mPeakIndex) Then
+                    If solver.TrialLambdaUncertainty(absoluteTolerance, relativeTolerance, shoulderError) Then _
+                        belowShoulder = (trial + shoulderError < mPeak - mPeakError)
+                End If
+                mHasTailError = False
+                If mHasPeakError And trial < mPeak Then
                     If policy.HasRequiredPeakDrop(mPeak, mPeakError, trial, 0#) Then _
-                        haveTailError = solver.TrialLambdaUncertainty(absoluteTolerance, relativeTolerance, mTailError)
+                        mHasTailError = solver.TrialLambdaUncertainty(absoluteTolerance, relativeTolerance, mTailError)
                 End If
                 solver.AcceptStep: fields.Add field: trace.Add 1#, trial
                 If Not refine Then guide.AddPoint nextValue, trial, field
                 If Not recorded Is Nothing Then recorded.AddPoint nextValue, trial, field
                 previous = anchor: anchor = field: previousFactor = factor: factor = trial
                 oldValue = value: value = nextValue: reductions = 0
-                If havePeakError And haveTailError Then
+                If mHasPeakError And mHasTailError Then
                     If policy.HasRequiredPeakDrop(mPeak, mPeakError, trial, mTailError) Then
                         If otherPeakLower <= 0# Or trial + mTailError <= (1# - policy.PeakDropPercent / 100#) * otherPeakLower Then
+                            If shoulderOnly Then HoldAfterStep fields, trace, nominal, stepIndex, target, nextLevel, oldValue, value
                             Follow = True: Exit Function
                         End If
                     End If
+                End If
+                If belowShoulder Then
+                    HoldAfterStep fields, trace, nominal, stepIndex, target, nextLevel, oldValue, value
+                    Follow = True: Exit Function
                 End If
                 If target = nextLevel Then Exit Do
                 target = nextLevel
@@ -183719,6 +183822,15 @@ Friend Function Follow(ByVal solver As CCoupledNewtonSolver, ByVal equation As C
         Loop
     Next stepIndex
 End Function
+
+ ' Возобновление продолжает исходную сетку, включая остаток ранее разделённой ступени.
+Private Sub HoldAfterStep(ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, ByVal nominal As Double, _
+        ByVal level As Long, ByVal target As Double, ByVal nextLevel As Double, ByVal oldValue As Double, ByVal value As Double)
+    If target = nextLevel Then
+        level = level + 1: nextLevel = mStartValue + level * nominal
+    End If
+    Hold fields, trace, nominal, level, nextLevel, oldValue, value
+End Sub
 
 ' Уточняет равновесное поле на заданном уровне деформации и проверяет допустимость пробного состояния.
 Private Function CorrectTarget(ByVal solver As CCoupledNewtonSolver, ByVal equation As CCoupledASDMeanTension, _

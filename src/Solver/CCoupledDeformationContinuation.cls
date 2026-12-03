@@ -4187,47 +4187,75 @@ End Function
 ' Проходит спад на двух разбиениях с общим предшествующим участком и сверяет поля в тензорной метрике сечения.
 Private Function VerifyMeanTensionPeak(ByVal equation As CCoupledASDMeanTension, ByVal history As Collection, _
         ByVal anchor As Long, ByVal nominal As Double) As Boolean
-    Dim first As New CCoupledASDPeakPass, second As New CCoupledASDPeakPass, guide As New CCoupledASDPeakGuide
-    Dim coarse As New Collection, common As New Collection, fine As New Collection
+    Dim first As CCoupledASDPeakPass, second As CCoupledASDPeakPass, guide As CCoupledASDPeakGuide
+    Dim coarse As Collection, common As Collection, fine As Collection
     Dim coarseTrace As CCoupledLoadTrace, commonTrace As CCoupledLoadTrace, fineTrace As CCoupledLoadTrace
-    Dim i As Long, oldBest As Double, prefixPeak As Double, added As Long, reason As String
+    Dim i As Long, oldBest As Double, prefixPeak As Double, initialPrefixPeak As Double, reason As String
     Dim originalTrace As CCoupledLoadTrace, originalSpatial As Boolean
     Set originalTrace = mLimitTrace: originalSpatial = mSpatialPeakAttempted: oldBest = mBestLambda
+    Dim absoluteTolerance As Double, relativeTolerance As Double, roughLower As Double
+    Dim selecting As Boolean, fineShoulder As Boolean, startProbes As Long
+    Dim displacedPeak As Boolean
+    Dim mainCommon As Collection, mainCommonTrace As CCoupledLoadTrace, mainPrefixPeak As Double, anchorChanged As Boolean
+    absoluteTolerance = mAbsTol * 0.1: relativeTolerance = mRelTol * 0.1
+    selecting = True: startProbes = mProbeCount: initialPrefixPeak = PrefixMaximumLambda(anchor)
+StartMeshes:
+    Set first = New CCoupledASDPeakPass: Set second = New CCoupledASDPeakPass: Set guide = New CCoupledASDPeakGuide
+    Set coarse = New Collection: Set common = New Collection: Set fine = New Collection
     Set commonTrace = mTrace.CopyPrefix(anchor): Set coarseTrace = commonTrace.CopyPrefix(anchor)
     For i = 1 To anchor: common.Add history(i): coarse.Add history(i): Next i
-    prefixPeak = PrefixMaximumLambda(anchor)
+    prefixPeak = initialPrefixPeak
     mPeakVerificationDetails = mPeakVerificationDetails & " | Средняя координата ASD, начало " & CStr(anchor)
-    Dim absoluteTolerance As Double, relativeTolerance As Double
-    absoluteTolerance = mAbsTol * 0.1: relativeTolerance = mRelTol * 0.1
     TrackAdmissiblePath coarse, coarseTrace
     If Not first.Follow(mSolver, equation, mOffset, mDirection, coarse, coarseTrace, nominal, prefixPeak, mMaximumLambda, _
-            mSearchAccuracy, absoluteTolerance, relativeTolerance, mMaxIterations, mProbeCount, mProbeBudget, guide, False) Then
+            mSearchAccuracy, absoluteTolerance, relativeTolerance, mMaxIterations, mProbeCount, mProbeBudget, guide, False, shoulderOnly:=selecting) Then
         reason = "первое разбиение": GoTo Restore
     End If
-    added = guide.RefineFromRisingShoulder(nominal, common, commonTrace, prefixPeak)
+    Call guide.RefineFromRisingShoulder(nominal, common, commonTrace, prefixPeak)
     Set fineTrace = commonTrace.CopyPrefix(common.Count)
     For i = 1 To common.Count: fine.Add common(i): Next i
-    Dim roughLower As Double: roughLower = first.PeakFactor - first.PeakUncertainty
+    roughLower = first.PeakFactor - first.PeakUncertainty
     TrackAdmissiblePath fine, fineTrace
+    If selecting Then
+        fineShoulder = second.Follow(mSolver, equation, mOffset, mDirection, fine, fineTrace, nominal / 2#, prefixPeak, mMaximumLambda, _
+            mSearchAccuracy, absoluteTolerance, relativeTolerance, mMaxIterations, mProbeCount, mProbeBudget, guide, True, roughLower, shoulderOnly:=True)
+        If fineShoulder Then
+            If Not CompareMeanTensionPeakNeighborhood(common, commonTrace, coarse, coarseTrace, first, fine, fineTrace, second, reason, displacedPeak) Then
+                If displacedPeak And (reason = "field corridor" Or reason = "orientation") Then
+                    mPeakVerificationDetails = mPeakVerificationDetails & "; смена разбиения после " & CStr(mProbeCount - startProbes) & " проб"
+                    selecting = False: nominal = nominal * 0.8
+                    mProbeCount = startProbes ' Другое разбиение имеет свой бюджет проб. Общий срок поиска продолжает действовать.
+                    GoTo StartMeshes
+                End If
+            End If
+        End If
+        If Not first.Follow(mSolver, equation, mOffset, mDirection, coarse, coarseTrace, nominal, initialPrefixPeak, mMaximumLambda, _
+                mSearchAccuracy, absoluteTolerance, relativeTolerance, mMaxIterations, mProbeCount, mProbeBudget, guide, False) Then
+            reason = "продолжение первого разбиения": GoTo Restore
+        End If
+        Set mainCommon = New Collection: Set mainCommonTrace = mTrace.CopyPrefix(anchor)
+        For i = 1 To anchor: mainCommon.Add history(i): Next i
+        mainPrefixPeak = initialPrefixPeak
+        Call guide.RefineFromRisingShoulder(nominal, mainCommon, mainCommonTrace, mainPrefixPeak)
+        anchorChanged = (mainCommon.Count <> common.Count)
+        If anchorChanged Then
+            mPeakVerificationDetails = mPeakVerificationDetails & "; общий префикс " & CStr(common.Count) & " и " & CStr(mainCommon.Count)
+            Set common = mainCommon: Set commonTrace = mainCommonTrace: prefixPeak = mainPrefixPeak
+        End If
+        If anchorChanged Or Not second.CanResume Then
+            Set second = New CCoupledASDPeakPass: Set fine = New Collection
+            Set fineTrace = commonTrace.CopyPrefix(common.Count)
+            For i = 1 To common.Count: fine.Add common(i): Next i
+            TrackAdmissiblePath fine, fineTrace
+        End If
+        roughLower = first.PeakFactor - first.PeakUncertainty
+    End If
     If Not second.Follow(mSolver, equation, mOffset, mDirection, fine, fineTrace, nominal / 2#, prefixPeak, mMaximumLambda, _
             mSearchAccuracy, absoluteTolerance, relativeTolerance, mMaxIterations, mProbeCount, mProbeBudget, guide, True, roughLower) Then
         reason = "уточнённое разбиение": GoTo Restore
     End If
     If HasEarlierDrop(coarseTrace, first.PeakIndex) Or HasEarlierDrop(fineTrace, second.PeakIndex) Then reason = "предшествующий спад": GoTo Restore
-    Dim matched As Boolean, eligible As Boolean
-    matched = SameSpatialPeakNeighborhood(common, commonTrace, coarse, coarseTrace, first.PeakIndex, fine, fineTrace, second.PeakIndex, reason)
-    If Not matched Then
-        eligible = (reason = "peak outside other bracket" Or reason = "peak fields")
-        If eligible And first.LeadingLoadUnresolved(second) Then _
-            matched = SameSpatialPeakNeighborhood(common, commonTrace, coarse, coarseTrace, first.PeakIndex, fine, fineTrace, second.PeakIndex, reason, leadingCoarse:=True)
-        If Not matched And eligible And second.LeadingLoadUnresolved(first) Then _
-            matched = SameSpatialPeakNeighborhood(common, commonTrace, coarse, coarseTrace, first.PeakIndex, fine, fineTrace, second.PeakIndex, reason, leadingFine:=True)
-        If Not matched Then
-            mPeakVerificationDetails = mPeakVerificationDetails & "; сравнение полей: " & reason
-            GoTo Restore
-        End If
-        mPeakVerificationDetails = mPeakVerificationDetails & "; подтверждена неразличимая по усилию окрестность вершины"
-    End If
+    If Not CompareMeanTensionPeakNeighborhood(common, commonTrace, coarse, coarseTrace, first, fine, fineTrace, second, reason) Then GoTo Restore
     Dim peak As TBranchPoint, tail As TBranchPoint, fraction As Double, left As Double, right As Double
     Dim accuracy As Double, limitingDrop As Double, roughTail As Double
     peak.Lambda = second.PeakFactor: peak.uncertainty = second.PeakUncertainty: peak.historyIndex = second.PeakIndex
@@ -4257,6 +4285,24 @@ Restore:
         StopSearch "Не удалось восстановить историю после уточнения растягивающей координаты ASD."
         VerifyMeanTensionPeak = True
     End If
+End Function
+
+ ' Сравнивает положения максимумов и поля двух независимо принятых проходов.
+Private Function CompareMeanTensionPeakNeighborhood(ByVal common As Collection, ByVal commonTrace As CCoupledLoadTrace, _
+        ByVal coarse As Collection, ByVal coarseTrace As CCoupledLoadTrace, ByVal first As CCoupledASDPeakPass, _
+        ByVal fine As Collection, ByVal fineTrace As CCoupledLoadTrace, ByVal second As CCoupledASDPeakPass, ByRef reason As String, Optional ByRef displacedPeak As Boolean = False) As Boolean
+    Dim matched As Boolean, eligible As Boolean
+    matched = SameSpatialPeakNeighborhood(common, commonTrace, coarse, coarseTrace, first.PeakIndex, fine, fineTrace, second.PeakIndex, reason, peakOutsideBracket:=displacedPeak)
+    If Not matched Then
+        eligible = (reason = "peak outside other bracket" Or reason = "peak fields")
+        If eligible And first.LeadingLoadUnresolved(second) Then _
+            matched = SameSpatialPeakNeighborhood(common, commonTrace, coarse, coarseTrace, first.PeakIndex, fine, fineTrace, second.PeakIndex, reason, leadingCoarse:=True)
+        If Not matched And eligible And second.LeadingLoadUnresolved(first) Then _
+            matched = SameSpatialPeakNeighborhood(common, commonTrace, coarse, coarseTrace, first.PeakIndex, fine, fineTrace, second.PeakIndex, reason, leadingFine:=True)
+        If matched Then mPeakVerificationDetails = mPeakVerificationDetails & "; подтверждена неразличимая по усилию окрестность вершины"
+    End If
+    If Not matched Then mPeakVerificationDetails = mPeakVerificationDetails & "; сравнение полей: " & reason
+    CompareMeanTensionPeakNeighborhood = matched
 End Function
 
 ' Ссылки охватывают только равновесные принятые точки. Регистрируются до вызова, который может прервать общий бюджет.
