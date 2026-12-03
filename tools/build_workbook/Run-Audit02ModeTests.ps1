@@ -117,7 +117,8 @@ function Get-ModeSettingCell {
     if ($null -eq $range) { throw "rngSystemSettings не ссылается на ячейки при чтении тестового режима $Key." }
     $data = $range.Value2
     $row = 0
-    for ($r = 2; $r -le $range.Rows.Count; $r++) {
+    $lastRow = $data.GetUpperBound(0)
+    for ($r = 2; $r -le $lastRow; $r++) {
         if ([string]$data[$r, 1] -eq $Key) {
             if ($row) { throw "В тестовой книге несколько строк $Key." }
             $row = $r
@@ -361,6 +362,11 @@ try {
         try{[void][Runtime.InteropServices.Marshal]::ReleaseComObject($workbook)}catch{$cleanupErrors.Add('workbook RCW release: '+$_.Exception.Message)}
         $workbook=$null
     }
+    # Ссылки постпроверки живут в области скрипта. После Close их можно освободить до выхода собственного Excel.
+    $candidate = $null
+    $liveBook = $null
+    $openBooks = $null
+    [GC]::Collect();[GC]::WaitForPendingFinalizers()
     if($excel){
         if($cleanupOwnerConfirmed){
             $cleanupQuitRequested=$true
