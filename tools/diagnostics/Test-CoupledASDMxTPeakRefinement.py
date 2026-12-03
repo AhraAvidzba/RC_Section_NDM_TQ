@@ -43,7 +43,7 @@ def verify_case(work, case, reference, label, session):
                 terminal_lambda=end if found else None, material_use=terminal["utilization"] if terminal else None, comment=cause)
 
 
-def run(output, excel=None):
+def run(output, excel=None, completed=None, corrected=False):
     work = output.resolve()
     work.mkdir(exist_ok=False)
     reference = work/"Reference"
@@ -55,11 +55,26 @@ def run(output, excel=None):
         COLD["extract"](package, evidence, "TestComponents/")
     with ZipFile(FIXTURES/"CoupledASDMxTPeakRefinement_20261203.zip") as package:
         COLD["extract"](package, evidence)
+    if corrected:
+        corrected_data = work/"Corrected"
+        with ZipFile(FIXTURES/"CoupledASDMxTResidualPeak_20261204.zip") as package:
+            COLD["extract"](package, corrected_data)
     results = {}
-    if excel:
-        component = "CCoupledASDGuidedContinuation.cls"
-        (evidence/"TestComponents"/component).write_bytes((evidence/"Four"/component).read_bytes())
+    if completed:
+        session = completed.resolve(strict=True)
+        cases = (session/"Coarse", session)
+    elif excel:
+        if corrected:
+            for file in (corrected_data/"Components").iterdir():
+                (evidence/"TestComponents"/file.name).write_bytes(file.read_bytes())
+            (evidence/"Four"/"TestModule.bas").write_bytes((corrected_data/"Components/modTestConcreteCapacityPaths.bas").read_bytes())
+        else:
+            component = "CCoupledASDGuidedContinuation.cls"
+            (evidence/"TestComponents"/component).write_bytes((evidence/"Four"/component).read_bytes())
         session = COLD["run_excel"](work, excel.resolve(strict=True), evidence, reference, "Four")
+        cases = (session/"Coarse", session)
+    elif corrected:
+        session = corrected_data/"Cold"
         cases = (session/"Coarse", session)
     else:
         session = evidence/"Four"
@@ -80,8 +95,11 @@ def run(output, excel=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True, help="Новый каталог результатов.")
-    parser.add_argument("--excel", type=Path, help="Книга для дополнительного повтора от ненагруженного сечения в Excel.")
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--excel", type=Path, help="Книга для дополнительного повтора от ненагруженного сечения в Excel.")
+    source.add_argument("--completed", type=Path, help="Каталог завершённого опыта Excel с обеими историями.")
+    parser.add_argument("--corrected", action="store_true", help="Проверить опыт с уменьшением невязки в вершине.")
     args = parser.parse_args()
-    report = run(args.out, args.excel)
+    report = run(args.out, args.excel, args.completed, args.corrected)
     print(json.dumps(report, indent=2, ensure_ascii=False), flush=True)
     raise SystemExit(0 if report["passed"] else 1)

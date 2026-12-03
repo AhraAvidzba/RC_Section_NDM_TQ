@@ -16,6 +16,12 @@ def single_cases():
     catalog = json.loads(REG["CATALOG"].read_bytes())
     cases = {key: catalog["cases"][key] for key in
              ("N", "ConfigSteelTension", "MyPlus", "MyMinus", "PureQx225", "PureQy225")}
+    # Поворот симметричного контрольного сечения на 180° меняет знак обеих поперечных сил.
+    for axis in ("x", "y"):
+        positive = cases[f"PureQ{axis}225"]
+        negative = dict(positive, loads=[-value for value in positive["loads"]])
+        negative.pop("full_seconds", None)
+        cases[f"PureQ{axis}Negative225"] = negative
     profile = json.loads((HERE/"CoupledMainSectionTestProfile.json").read_bytes())["cases"]
     previous = json.loads((HERE.parents[1]/"docs/reports/Coupled6DASDSingleLoads_2026-12-04.json").read_bytes())
     for key in ("Mx_positive", "T_positive", "Mx_negative", "T_negative"):

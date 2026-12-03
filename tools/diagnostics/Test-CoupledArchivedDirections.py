@@ -21,6 +21,7 @@ CASES = {
     'MyPlus': ('MyPlus', 'B862E792540207494C6F2B532B58CAD27A5E8983D2519D78746F60CD4FEEB1D1'),
     'MyMinus': ('MyMinus', '0B75DD1EF41CC67FF4FE41278B58BD7CAFDB512546AA4AE329C1EC6F3B70333C'),
 }
+MIRRORED = {'PureQxNegative225':'PureQx225', 'PureQyNegative225':'PureQy225'}
 
 
 def TestPayload(collection, digest):
@@ -124,7 +125,7 @@ def TestMain():
     """Сравнивает принятые состояния по порядку; последнее равновесие само по себе не подтверждает предел."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--run', type=Path, required=True)
-    parser.add_argument('--case', choices=CASES, required=True)
+    parser.add_argument('--case', choices=(*CASES, *MIRRORED), required=True)
     args = parser.parse_args()
     folder = args.run/args.case
     assert json.loads((folder/'Probe.txt.ProcessClosure.json').read_bytes())['Passed']
@@ -132,20 +133,24 @@ def TestMain():
     load = struct.unpack_from('<6dii5d', raw)
     refined = args.case if args.case in ('MyPlus', 'MyMinus') else None
     assert load[7:10] == (15, 8., 37.5 if refined else 150.) and load[10:] == (0., 0., 0.) and not (folder/'Limits.bin').exists()
-    assert load[6] == {'PureQx225': 5, 'PureQy225': 6}.get(args.case, 3)
+    reference_case = MIRRORED.get(args.case, args.case)
+    assert load[6] == {'PureQx225': 5, 'PureQy225': 6}.get(reference_case, 3)
     if args.case == 'PureQx225':
         assert struct.unpack('<d', raw[96:]) == (300.,)
     else:
         assert len(raw) == 96
-    collection, digest = CASES[args.case]
+    collection, digest = CASES[reference_case]
     reference = TestRefinedPayload(refined, 'MainCapacityHistory.bin', digest) if refined else TestPayload(collection, digest)
     header, offset, direction, old_trace, old_fields = TestReadReference(reference)
+    if args.case in MIRRORED:
+        direction = -direction
     assert np.array_equal(direction, load[:6]) and np.all(offset == 0.)
     fields = TestReadMatrix(folder/'History.bin', 60)
     trace = TestReadMatrix(folder/'LoadTrace.bin', 2)
     assert len(fields) == len(trace) > 0
     shared = 0
-    for i in range(min(len(fields), len(old_fields))):
+    comparable_count = 0 if args.case in MIRRORED else min(len(fields), len(old_fields))
+    for i in range(comparable_count):
         if fields[i].tobytes() != old_fields[i].tobytes() or trace[i].tobytes() != old_trace[i].tobytes():
             break
         shared += 1
@@ -157,12 +162,13 @@ def TestMain():
                        max(row['bar_use'], row['hoop_use']) <= 1. for row in records) and compression <= 1.
     peak = int(np.argmax(trace[:, 1]))
     proof = dict(case=args.case, reference_history=digest, vba_has_ultimate=bool(result[0]), vba_lambda=result[1],
-                 seconds=result[5], reference_count=len(old_fields), states=len(fields), exact_prefix=shared,
-                 first_different_state=shared+1 if shared < min(len(fields), len(old_fields)) else None,
+                 seconds=result[5], reference_count=len(old_fields), states=len(fields),
+                 exact_prefix=shared if comparable_count else None, reference_case=reference_case,
+                 first_different_state=shared+1 if shared < comparable_count else None,
                  native_states_passed=bool(valid_states), boundary_points=64 if refined else 342, concrete_use=compression,
                  terminal_hoop_use=records[-1]['hoop_use'], terminal_lambda=records[-1]['factor'],
                  peak_state=peak+1, highest_accepted_lambda=trace[peak, 1], records=records)
-    if shared < min(len(fields), len(old_fields)):
+    if shared < comparable_count:
         proof['first_difference'] = dict(reference_lambda=float(old_trace[shared, 1]),
                                         current_lambda=float(trace[shared, 1]),
                                         max_field_coordinate_difference=float(np.max(abs(old_fields[shared]-fields[shared]))))
@@ -180,7 +186,11 @@ def TestMain():
         assert np.allclose(result[26:32], result[1]*direction, rtol=1.e-12, atol=1.e-10)
         proof['native_termination'] = 'hoop' if shear else 'concrete'
     catalog = json.loads((ROOT/'tests/fixtures/ConcreteCapacityPaths.json').read_bytes())
-    case = catalog['cases'][args.case]
+    if args.case in MIRRORED:
+        single = run_path(str(ROOT/'tools/diagnostics/Test-CoupledSingleLoads.py'))
+        case = single['single_cases']()[0][args.case]
+    else:
+        case = catalog['cases'][args.case]
     source = args.run/'Proof.json'
     if not source.exists():
         source = args.run/'Results.json'
