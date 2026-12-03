@@ -1,4 +1,4 @@
-VERSION 1.0 CLASS
+﻿VERSION 1.0 CLASS
 BEGIN
   MultiUse = -1  'True
 END
@@ -11,6 +11,16 @@ Option Explicit
 
 ' Одна ветвь равновесий при управлении средней эквивалентной деформацией растяжения ASD.
 Private mPeakIndex As Long, mPeak As Double, mPeakError As Double, mTailError As Double
+Private mHasLeading As Boolean, mLeadingFactor As Double, mLeadingError As Double
+
+' Проверяет, различимы ли по нагрузке два максимума и непосредственно предшествующее равновесие этой ветви.
+Friend Function LeadingLoadUnresolved(ByVal other As CCoupledASDPeakPass) As Boolean
+    If Not mHasLeading Then Exit Function
+    Dim low As Double, high As Double, uncertainty As Double
+    low = GeomMin(mLeadingFactor, other.PeakFactor): high = GeomMax(mPeak, other.PeakFactor)
+    uncertainty = GeomMin(mLeadingError, GeomMin(mPeakError, other.PeakUncertainty))
+    LeadingLoadUnresolved = (high - low <= uncertainty)
+End Function
 
 ' Возвращает номер равновесного состояния с наибольшим множителем на пройденном участке.
 Friend Property Get PeakIndex() As Long
@@ -80,6 +90,8 @@ Friend Function Follow(ByVal solver As CCoupledNewtonSolver, ByVal equation As C
             Next method
             If solved Then
                 If trial >= mPeak Then
+                    mHasLeading = havePeakError And mPeakIndex = fields.Count
+                    mLeadingFactor = mPeak: mLeadingError = mPeakError
                     havePeakError = solver.TrialLambdaUncertainty(absoluteTolerance, relativeTolerance, mPeakError)
                     mPeak = trial: mPeakIndex = fields.Count + 1
                 End If

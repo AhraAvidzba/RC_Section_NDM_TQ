@@ -3844,40 +3844,56 @@ End Function
 Private Function SameSpatialPeakNeighborhood(ByVal common As Collection, ByVal baseTrace As CCoupledLoadTrace, _
         ByVal coarse As Collection, ByVal ct As CCoupledLoadTrace, ByVal ci As Long, _
         ByVal fine As Collection, ByVal ft As CCoupledLoadTrace, ByVal fi As Long, ByRef reason As String, _
-        Optional ByRef peakOutsideBracket As Boolean = False) As Boolean
+        Optional ByRef peakOutsideBracket As Boolean = False, Optional ByVal leadingCoarse As Boolean = False, _
+        Optional ByVal leadingFine As Boolean = False) As Boolean
     peakOutsideBracket = False
     reason = "prefix"
     If Not SamePeakPrefix(common, baseTrace, coarse, ct) Then Exit Function
     If Not SamePeakPrefix(common, baseTrace, fine, ft) Then Exit Function
     Dim s() As Double, t() As Double, anchor As Long: anchor = common.count - 1
     reason = "arc knots"
-    If Not PeakArcLengths(coarse, anchor, ci, s) Or Not PeakArcLengths(fine, anchor, fi, t) Then Exit Function
+    Dim c As Long, f As Long, lastC As Long, lastF As Long, compareLeading As Boolean
+    c = ci: f = fi: lastC = ci: lastF = fi: compareLeading = leadingCoarse Or leadingFine
+    If compareLeading Then
+        If leadingCoarse Then c = c - 1
+        If leadingFine Then f = f - 1
+        If c <= common.Count Or f <= common.Count Then Exit Function
+        lastC = coarse.Count - 1: lastF = fine.Count - 1
+    End If
+    If Not PeakArcLengths(coarse, anchor, lastC, s) Or Not PeakArcLengths(fine, anchor, lastF, t) Then Exit Function
     Dim eps As Double, extent As Double, overlap As Double, spacing As Double
     extent = GeomMax(s(ci + 1), t(fi + 1))
     eps = 32# * 2.22044604925031E-16 * (GeomMax(ci, fi) - anchor + 2#) * extent
-    overlap = GeomMin(s(ci + 1), t(fi + 1)) - GeomMax(s(ci - 1), t(fi - 1))
-    mPeakVerificationDetails = mPeakVerificationDetails & " | RMS brackets=" & CStr(s(ci - 1)) & "," & CStr(s(ci)) & "," & CStr(s(ci + 1)) & _
-        " / " & CStr(t(fi - 1)) & "," & CStr(t(fi)) & "," & CStr(t(fi + 1)) & "; overlap=" & CStr(overlap) & "; roundoff=" & CStr(eps)
+    overlap = GeomMin(s(c + 1), t(f + 1)) - GeomMax(s(c - 1), t(f - 1))
+    mPeakVerificationDetails = mPeakVerificationDetails & " | RMS brackets=" & CStr(s(c - 1)) & "," & CStr(s(c)) & "," & CStr(s(c + 1)) & _
+        " / " & CStr(t(f - 1)) & "," & CStr(t(f)) & "," & CStr(t(f + 1)) & "; overlap=" & CStr(overlap) & "; roundoff=" & CStr(eps)
     reason = "separate brackets"
     If overlap <= eps Then peakOutsideBracket = True: Exit Function
     reason = "peak outside other bracket"
-    If t(fi) <= s(ci - 1) + eps Or t(fi) >= s(ci + 1) - eps Or s(ci) <= t(fi - 1) + eps Or s(ci) >= t(fi + 1) - eps Then peakOutsideBracket = True: Exit Function
+    If t(f) <= s(c - 1) + eps Or t(f) >= s(c + 1) - eps Or s(c) <= t(f - 1) + eps Or s(c) >= t(f + 1) - eps Then peakOutsideBracket = True: Exit Function
     Dim i As Long, j As Long, different As Boolean
     For i = -1 To 1
-        If Abs(s(ci + i) - t(fi + i)) > eps Then different = True
+        If Abs(s(c + i) - t(f + i)) > eps Then different = True
     Next i
     reason = "indistinguishable grids"
     If Not different Then Exit Function
-    spacing = GeomMin(GeomMin(s(ci) - s(ci - 1), s(ci + 1) - s(ci)), GeomMin(t(fi) - t(fi - 1), t(fi + 1) - t(fi)))
+    spacing = GeomMin(GeomMin(s(c) - s(c - 1), s(c + 1) - s(c)), GeomMin(t(f) - t(f - 1), t(f + 1) - t(f)))
     Dim a() As Double, b() As Double, peakGap As Double
-    a = coarse(ci): b = fine(fi): peakGap = mSolver.SpatialFieldDistance(a, b)
+    a = coarse(c): b = fine(f): peakGap = mSolver.SpatialFieldDistance(a, b)
     mPeakVerificationDetails = mPeakVerificationDetails & "; peak field gap=" & CStr(peakGap) & "; peak resolution=" & CStr(spacing)
     reason = "peak fields"
     If peakGap + eps >= spacing Then Exit Function
     Dim lo As Double, hi As Double, nextS As Double, nextT As Double, maxRatio As Double, minCos As Double
     i = common.count: j = common.count: minCos = 1#
-    Do While i <= ci And j <= fi
-        lo = GeomMax(s(i), t(j)): nextS = s(i + 1): nextT = t(j + 1): hi = GeomMin(nextS, nextT)
+    Dim toArc As Double
+    toArc = GeomMin(s(ci + 1), t(fi + 1))
+    If compareLeading Then
+        toArc = GeomMax(toArc, GeomMax(s(ci), t(fi)))
+        If GeomMin(s(lastC + 1), t(lastF + 1)) < toArc Then reason = "incomplete peak corridor": Exit Function
+    End If
+    Do While i <= lastC And j <= lastF
+        lo = GeomMax(s(i), t(j)): nextS = s(i + 1): nextT = t(j + 1): hi = GeomMin(toArc, GeomMin(nextS, nextT))
+        If lo >= toArc Then Exit Do
         If hi > lo + eps Then
             If Not ComparePeakSegments(coarse, fine, s, t, i, j, lo, hi, eps, maxRatio, minCos, reason) Then Exit Function
         End If
@@ -4198,9 +4214,19 @@ Private Function VerifyMeanTensionPeak(ByVal equation As CCoupledASDMeanTension,
         reason = "уточнённое разбиение": GoTo Restore
     End If
     If HasEarlierDrop(coarseTrace, first.PeakIndex) Or HasEarlierDrop(fineTrace, second.PeakIndex) Then reason = "предшествующий спад": GoTo Restore
-    If Not SameSpatialPeakNeighborhood(common, commonTrace, coarse, coarseTrace, first.PeakIndex, fine, fineTrace, second.PeakIndex, reason) Then
-        mPeakVerificationDetails = mPeakVerificationDetails & "; сравнение полей: " & reason
-        GoTo Restore
+    Dim matched As Boolean, eligible As Boolean
+    matched = SameSpatialPeakNeighborhood(common, commonTrace, coarse, coarseTrace, first.PeakIndex, fine, fineTrace, second.PeakIndex, reason)
+    If Not matched Then
+        eligible = (reason = "peak outside other bracket" Or reason = "peak fields")
+        If eligible And first.LeadingLoadUnresolved(second) Then _
+            matched = SameSpatialPeakNeighborhood(common, commonTrace, coarse, coarseTrace, first.PeakIndex, fine, fineTrace, second.PeakIndex, reason, leadingCoarse:=True)
+        If Not matched And eligible And second.LeadingLoadUnresolved(first) Then _
+            matched = SameSpatialPeakNeighborhood(common, commonTrace, coarse, coarseTrace, first.PeakIndex, fine, fineTrace, second.PeakIndex, reason, leadingFine:=True)
+        If Not matched Then
+            mPeakVerificationDetails = mPeakVerificationDetails & "; сравнение полей: " & reason
+            GoTo Restore
+        End If
+        mPeakVerificationDetails = mPeakVerificationDetails & "; подтверждена неразличимая по усилию окрестность вершины"
     End If
     Dim peak As TBranchPoint, tail As TBranchPoint, fraction As Double, left As Double, right As Double
     Dim accuracy As Double, limitingDrop As Double, roughTail As Double
