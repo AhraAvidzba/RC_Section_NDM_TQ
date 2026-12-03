@@ -26,6 +26,11 @@ def TestRunPath(data, geometry, work, book, name, records, increments, parts):
     REG['run_ps'](work/'tools/build_workbook/Run-Audit03Watchdog.ps1', [
         '-SourceWorkbook',book,'-ReportPath',f'{name}/Probe.txt','-Macro','modTestComponentLoadPaths.TestRunComponentCapacityPath',
         '-MacroArgument1',folder,'-TimeoutSeconds','290'],work,folder/'Runner.log')
+    return TestVerifyPath(data, geometry, folder, records, increments, parts)
+
+
+def TestVerifyPath(data, geometry, folder, records, increments, parts):
+    """Повторяет фактические состояния VBA, в том числе при досрочном материальном завершении."""
     if not json.loads((folder/'Probe.txt.ProcessClosure.json').read_bytes())['Passed']:
         raise RuntimeError('Не подтверждено завершение процесса Excel.')
     dtype = [('fraction','<f8'),('factor','<f8'),('concrete','<f8'),('steel','<f8'),('iterations','<i4'),
@@ -43,6 +48,7 @@ def TestRunPath(data, geometry, work, book, name, records, increments, parts):
     offset = m.offset.copy()
     errors = []
     terminal = None
+    localized = folder/'TerminalFromGuide.bin'
     try:
         for i,row in enumerate(rows):
             field, factor = row['field'], row['factor']
@@ -57,7 +63,7 @@ def TestRunPath(data, geometry, work, book, name, records, increments, parts):
             if i<len(records):
                 if tuple(records[i,:2]) != (row['fraction'],factor):
                     raise ValueError(f'На шаге {i+1} изменилась заданная нагрузка.')
-            if not len(increments) and i == len(records)-1:
+            if (not len(increments) and i == len(records)-1) or (localized.is_file() and i == len(rows)-1):
                 if i < 1 or not .99<=cu<=1. or row['fraction']!=1.:
                     raise ValueError('Конечное равновесие не достигло границы расчётного сжатия бетона.')
                 prior = dict(factor=rows[i-1]['factor'],compression_use=rows[i-1]['concrete'])
@@ -69,6 +75,14 @@ def TestRunPath(data, geometry, work, book, name, records, increments, parts):
                 if not (terminal['local_accuracy_passed'] and abs(native_x-terminal['stored'])<1.e-10
                         and factor >= terminal['previous_peak']):
                     raise ValueError('Не подтверждена величина конечной нагрузки на проверяемом пути.')
+                if localized.is_file():
+                    point,station,lam,concrete,steel,uncertainty,remainder,allowance,peak=struct.unpack('<ii7d',localized.read_bytes())
+                    if not ((point,station)==(terminal['point'],terminal['station'])
+                            and max(abs(lam-factor),abs(concrete-cu),abs(steel-su),abs(peak-terminal['previous_peak']))<1.e-8
+                            and abs(remainder-terminal['remainder_lambda'])<1.e-7 and uncertainty>=0.
+                            and allowance==.02*lam and uncertainty+remainder<=allowance):
+                        raise ValueError('Запись локализации VBA расходится с фактически достигнутым состоянием.')
+                    terminal.update(vba_uncertainty=uncertainty,vba_remaining_lambda=remainder)
             errors.append((equilibrium,force_error))
             native.ResponseTest(field,True)
             m.TestResponse(field,True)
@@ -76,7 +90,8 @@ def TestRunPath(data, geometry, work, book, name, records, increments, parts):
         native.CloseTest()
     total = len(records)+len(increments)*parts
     result = dict(accepted=len(rows),requested=total,seeded_records=len(records),guide_increments=len(increments),
-                  parts_per_guide=parts,completed=len(rows)==total,seconds=float(status[1].replace(',','.')),
+                  parts_per_guide=parts,completed=(len(rows)==total or (localized.is_file() and terminal is not None)),
+                  all_requested_steps=len(rows)==total,seconds=float(status[1].replace(',','.')),
                   iterations=int(rows['iterations'].sum()),verified=len(errors),excel_closed=True,
                   largest_relative_residual=max((e[0] for e in errors),default=None),
                   largest_force_error_MPa=max((e[1] for e in errors),default=None),terminal=terminal)
@@ -84,7 +99,7 @@ def TestRunPath(data, geometry, work, book, name, records, increments, parts):
         result.update(last_lambda=float(rows[-1]['factor']),last_concrete=float(rows[-1]['concrete']),
                       max_lambda=float(max(rows['factor'])),last_steel=float(rows[-1]['steel']))
     (folder/'Verification.json').write_text(json.dumps(result,indent=2,allow_nan=False)+'\n',encoding='utf-8')
-    print(name,result,flush=True)
+    print(folder.name,result,flush=True)
     return result
 
 
