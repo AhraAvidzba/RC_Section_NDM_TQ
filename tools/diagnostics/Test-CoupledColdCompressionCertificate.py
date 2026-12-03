@@ -15,6 +15,28 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[2]
 
 
+def verify_terminal_compression(source, fixture, records, values, native_coordinates):
+    """Проверяет локальную точность предельной нагрузки на истории, возвращённой рабочим решателем."""
+    diagnostics = ROOT / 'tools/diagnostics'
+    reference = run_path(str(diagnostics/'Test-CoupledASDStepIntegration.py'))
+    model, fields, trace = reference['model_from_case'](source, fixture)
+    if not (values[0] == values[4] == 1 and values[3] == 2 and trace[-1, 0] == 1
+            and values[1] == trace[-1, 1] and np.max(trace[trace[:, 0] == 1, 1]) == values[1]):
+        raise ValueError('Ожидался конечный предел сжатия, не уступающий предыдущему максимуму.')
+    model.TestReset(len(fields) - 1)
+    use = records[-1]['concrete_use']
+    prior = dict(factor=trace[-2, 1], compression_use=records[-2]['concrete_use'])
+    if not 0.99 <= use <= 1 or use <= prior['compression_use']:
+        raise ValueError('Конечная точка должна приближаться к пределу сжатия с допустимой стороны.')
+    relative_accuracy, = struct.unpack('<d', (source/'LambdaAccuracy.bin').read_bytes())
+    check = run_path(str(diagnostics/'Test-CoupledMyMinimaxCompression.py'))['TestTerminalSensitivity']
+    result = check(model, fields[-1], values[1], use, prior, relative_accuracy)
+    result['native_x'] = float(native_coordinates[result['station'] + 1, result['point'] - 1, 1])
+    if not result['local_accuracy_passed'] or abs(result['native_x'] - result['stored']) > 1.e-10:
+        raise ValueError('Не удалось подтвердить точность предельной нагрузки и фактическую координату материала.')
+    return result
+
+
 def verify_timeout_bound(source, trace):
     """Сверяет нижнюю границу при фиксированной квадратуре с историей, прошедшей независимый повтор."""
     status = (source/'Status.txt').read_text(encoding='utf-16').splitlines()[0]
@@ -44,7 +66,11 @@ def TestMain():
                         help='Проверить приёмку спада из папки с процентом после имени пути.')
     parser.add_argument('--verify-returned-timeout', action='store_true',
                         help='Для контрольного прямоугольника сверить возвращённую нижнюю границу с полями нативного повтора.')
+    parser.add_argument('--verify-terminal-compression', action='store_true',
+                        help='Проверить погрешность конечной нагрузки по линеаризации равновесия и принятому пределу сжатия.')
     args = parser.parse_args()
+    if args.verify_terminal_compression and (not args.mask or args.drop_percent):
+        parser.error('Для проверки конечного сжатия укажите --mask в полном режиме.')
     if args.mask and args.audit_case:
         parser.error('Задайте один источник пути.')
     if args.verify_returned_timeout and not args.mask:
@@ -151,6 +177,9 @@ def TestMain():
             assert .99 <= max(records[-1]['concrete_use'], records[-1]['steel_use']) <= 1.+1.e-9
             assert np.any((trace[:,0] == 1.) & (trace[:,1] == values[1]))
             proof['verified_material_usage'] = max(records[-1]['concrete_use'], records[-1]['steel_use'])
+        if args.verify_terminal_compression:
+            proof['terminal_accuracy'] = verify_terminal_compression(source, fixture, records, values, coordinates)
+            proof['physical_limit_certified'] = True
         if args.verify_returned_timeout:
             if values[0]:
                 raise ValueError('У результата TimeOut не может быть установлен предельный множитель.')

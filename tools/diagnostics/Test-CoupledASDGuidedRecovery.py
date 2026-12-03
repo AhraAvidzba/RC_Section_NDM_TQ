@@ -1,5 +1,6 @@
 """ДЛЯ ТЕСТОВ. Сквозной поиск по шести отметкам в одной книге с общими часами и внешней проверкой фактической истории."""
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -25,21 +26,32 @@ SOURCE_FILES = {
     "modTestConcreteCapacityPaths.bas": "tests",
     "CConcreteCapacityHistoryTest.cls": "tests",
 }
+REFERENCE_REVISION = "311745f61304563043c9f23c978f65c04588cbc4"
 
 
-def TestPrepare(work, patch):
+def TestPrepare(work, patch, reference_hash):
     """Применяет испытательные изменения к частным копиям исходников, включая новый класс материальной координаты."""
     private = work / "PrivateSources"
     private.mkdir()
+    workbook = ROOT / "workbook/output/RC_Section_NDM.xlsm"
+    use_reference = hashlib.sha256(workbook.read_bytes()).hexdigest() != reference_hash
+    def reference_bytes(path):
+        return subprocess.check_output(["git", "show", f"{REFERENCE_REVISION}:{path.as_posix()}"], cwd=ROOT)
+    if use_reference:
+        workbook = work / "Reference.xlsm"
+        workbook.write_bytes(reference_bytes(Path("workbook/output/RC_Section_NDM.xlsm")))
+        if hashlib.sha256(workbook.read_bytes()).hexdigest() != reference_hash:
+            raise ValueError("Исходная книга исторического опыта отличается от описанной в архиве.")
     for name, folder in SOURCE_FILES.items():
-        path = ROOT / folder / name
-        (private / name).write_bytes(path.read_text(encoding="utf-8").encode("utf-8"))
+        path = Path(folder) / name
+        data = reference_bytes(path) if use_reference else (ROOT / path).read_bytes()
+        (private / name).write_bytes(data.replace(b"\r\n", b"\n"))
     for check in (["--check"], []):
         subprocess.run(["git", "apply", "--no-index", "--whitespace=nowarn", *check, str(patch)], cwd=private,
                        env={**os.environ, "GIT_CEILING_DIRECTORIES":str(work)}, check=True)
     extras = tuple(private / name for name in ("CCoupledConcreteResponse.cls", "CCoupledReinforcedResponse.cls",
                                                  "CTestASDMaterialArc.cls"))
-    return REG["prepare"](work, ROOT / "workbook/output/RC_Section_NDM.xlsm",
+    return REG["prepare"](work, workbook,
                           newton_solver=private / "CCoupledNewtonSolver.cls",
                           test_modules_dir=private, extra_components=(*extras, SUITE["MASK_MODULE"]))
 
@@ -131,6 +143,7 @@ if __name__ == "__main__":
         member = "TrialFirst.patch" if args.trial_first else "GuidedRecovery.patch"
         patch.write_bytes(source.read("Reproduction/"+member))
         expected = json.loads(source.read("Regression.json"))
-    workbook = TestPrepare(out, patch)
+        reference_hash = json.loads(source.read("Manifest.json"))["production_sha256"]
+    workbook = TestPrepare(out, patch, reference_hash)
     for selected in args.masks:
         TestRun(out, workbook, selected, args.geometry.resolve(strict=True), expected.get(str(selected)))

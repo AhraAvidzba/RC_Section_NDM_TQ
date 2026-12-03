@@ -3,7 +3,8 @@
 param(
     [Parameter(Mandatory)][string]$Source,
     [Parameter(Mandatory)][string]$Folder,
-    [ValidateRange(1,63)][int]$Mask = 52
+    [ValidateRange(1,63)][int]$Mask = 52,
+    [switch]$Full
 )
 $ErrorActionPreference = 'Stop'
 $Source = (Resolve-Path -LiteralPath $Source).Path
@@ -58,7 +59,7 @@ try {
  $config.Range('I128').Value2=0.002
  $config.Range('I129').Value2='Rebar'
  $config.Range('I149').Value2=0.001
- $config.Range('I150').Value2=5.0
+ if ($Full) { [void]$config.Range('I150').ClearContents() } else { $config.Range('I150').Value2=5.0 }
  $config.Range('J51').Value2='UseDiagram'
  $geometry.Range('B71').Value2='Контур'
  $geometry.Range('C71').Value2=8.0
@@ -134,7 +135,7 @@ try {
   for ($col=1; $col -le 32; $col++) {$line+= $summary.GetValue($row,$col)}
   $results+= ,$line
  }
- $proof=[ordered]@{source=(Get-FileHash $Source).Hash;mask=$Mask;duration=$timer.Elapsed.TotalSeconds;message=[string]$calc;batch=$results;strength=$fields}
+ $proof=[ordered]@{source=(Get-FileHash $Source).Hash;mask=$Mask;full=[bool]$Full;duration=$timer.Elapsed.TotalSeconds;message=[string]$calc;batch=$results;strength=$fields}
  $proof | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $Folder 'InputToResults.json') -Encoding UTF8
  $results | ForEach-Object { Write-Output ($_ -join ' | ') }
  $book.Save()
@@ -150,10 +151,14 @@ try {
  $factor = [double]$row[37]
  if ($factor -le 0 -or [double]::IsNaN($factor) -or [double]::IsInfinity($factor)) {throw 'Некорректный предельный множитель.'}
  $reference = @{28 = 12.83224423; 52 = 13.57608; 54 = 8.29074757}
- if ($reference.ContainsKey($Mask)) {
+ if (-not $Full -and $reference.ContainsKey($Mask)) {
     if ($row[36] -cne 'CoupledDeformationControl') {throw 'Ожидалось подтверждение вершины по ветви деформационного управления.'}
     if ([Math]::Abs($factor / $reference[$Mask] - 1.0) -gt 0.02) {throw "Множитель отличается от контрольной вершины более чем на 2%: $factor"}
     if ($row[34] -notlike '*5%*') {throw 'Таблица не указывает подтверждённый спад на 5%.'}
+ }
+ if ($Full -and $Mask -eq 50) {
+    if ($row[36] -cne 'CoupledContinuation' -or $row[34] -notlike '*бетона*сжати*') { throw "Для Mx+Qx+Qy ожидался предел сжатия бетона. $($row[34])" }
+    if ([Math]::Abs($factor / 12.19817715764196 - 1.0) -gt 0.02) { throw "Расхождение с независимо проверенной предельной нагрузкой превышает 2%: $factor" }
  }
  $expected = @(-100.0, -8.0, 3.0, 1.0, 12.0, -9.0)
  for ($i = 0; $i -lt $expected.Count; $i++) {
