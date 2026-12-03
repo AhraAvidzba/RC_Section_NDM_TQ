@@ -31,10 +31,20 @@ def verify(case, geometry, prefix, following, output, excel_case=None):
         raise ValueError("Для контрольного сечения требуется принятый префикс и массив приращённых состояний с λ и 60 координатами поля.")
     if not np.all(base_trace[prefix-3:prefix, 0] == 1.) or not np.isfinite(following).all() or len(following) == 0:
         raise ValueError("Для продолжения требуется полностью приложенная постоянная нагрузка и хотя бы одно конечное равновесие.")
-    model.fields = np.vstack((base_fields[:prefix], following[:, 1:]))
-    model.trace = np.vstack((base_trace[:prefix], np.c_[np.ones(len(following)), following[:, 0]]))
-    model.TestReset(0)
     relative_accuracy, = struct.unpack("<d", (case/"LambdaAccuracy.bin").read_bytes())
+    return verify_sequence(model, np.vstack((base_fields[:prefix], following[:, 1:])),
+                           np.vstack((base_trace[:prefix], np.c_[np.ones(len(following)), following[:, 0]])),
+                           relative_accuracy, prefix, output)
+
+
+def verify_sequence(model, fields, trace, relative_accuracy, prefix, output):
+    """Проверяет каждое принятое поле с нуля, включая этап приложения постоянной части нагрузки."""
+    if fields.ndim != 2 or not len(fields) or trace.shape != (len(fields), 2):
+        raise ValueError("Размеры полей и записей нагрузки не согласованы.")
+    if not np.isfinite(fields).all() or not np.isfinite(trace).all() or not 0 <= prefix < len(fields):
+        raise ValueError("Непригодная история или индекс начала проверки материального окончания.")
+    model.fields, model.trace = fields, trace
+    model.TestReset(0)
     offset = model.offset.copy()
     native = API["REPLAY"]["CONTROL"]["TestCreateNativeContext"](model, 0, output)
     terminal = None
@@ -48,7 +58,7 @@ def verify(case, geometry, prefix, following, output, excel_case=None):
             residual = float(max(*weak, *external, *abs(signed), *abs(actual_error))/tol)
             if residual > 1.+1.e-7 or max(concrete, steel) > 1. or np.max(abs(actual_error-signed)) > 1.e-7:
                 raise ValueError(f"В состоянии {index} не подтверждены равновесие или допустимость материала.")
-            if index > prefix and terminal is None and .99 <= concrete <= 1. and concrete > states[-1]["concrete"]:
+            if states and fraction == 1. and index > prefix and terminal is None and .99 <= concrete <= 1. and concrete > states[-1]["concrete"]:
                 prior = dict(factor=states[-1]["lambda"], compression_use=states[-1]["concrete"])
                 result = SENSITIVITY(model, field, factor, concrete, prior, relative_accuracy)
                 tag = (result["station"]+1)*len(model.coords) + result["point"]

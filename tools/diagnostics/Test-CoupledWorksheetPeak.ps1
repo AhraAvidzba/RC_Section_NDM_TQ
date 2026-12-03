@@ -4,7 +4,8 @@ param(
     [Parameter(Mandatory)][string]$Source,
     [Parameter(Mandatory)][string]$Folder,
     [ValidateRange(1,63)][int]$Mask = 52,
-    [switch]$Full
+    [switch]$Full,
+    [switch]$DirectSingles
 )
 $ErrorActionPreference = 'Stop'
 $Source = (Resolve-Path -LiteralPath $Source).Path
@@ -106,6 +107,20 @@ try {
         $selected += $componentNames[$i]
     }
  }
+ if ($DirectSingles) {
+    $config.Range('B13:B14').Value2=0.0
+    $config.Range('M51').Value2='UseDiagram'
+    [void]$data.ClearContents()
+    $values=@(-100.0,8.0,3.0,1.0,12.0,9.0)
+    $columns=@(2,3,4,7,8,9)
+    for ($i=0; $i -lt 6; $i++) {
+        $data.Cells.Item($i+1,1).Value2='Single'+$componentNames[$i]
+        $data.Cells.Item($i+1,5).Value2='PR4'
+        for ($j=0; $j -lt 6; $j++) { $data.Cells.Item($i+1,$columns[$j]).Value2=0.0 }
+        $data.Cells.Item($i+1,$columns[$i]).Value2=[double]$values[$i]
+        $data.Cells.Item($i+1,$i+10).Value2=1.0
+    }
+ }
  $excel.Calculate()
  $form=$excel.Run("'Route.xlsm'!modWorkbookCalculation.FormSectionForWorkbook",$book)
  [IO.File]::WriteAllText((Join-Path $Folder 'Formation.txt'),[string]$form)
@@ -121,24 +136,51 @@ try {
  $timer=[Diagnostics.Stopwatch]::StartNew()
  $calc=$excel.Run("'Route.xlsm'!modWorkbookCalculation.RunSectionCalculationForWorkbook",$book,$false)
  $timer.Stop()
- $summary=$book.Names.Item('rngBatchSummary').RefersToRange.Cells.Item(1,1).Resize(14,32).Value2
- $strength=$book.Names.Item('rngStrengthSummaryAnchor').RefersToRange.Cells.Item(1,1)
+ # Снимок хранит именно выведенные результаты. Повторное открытие проверяет сохранённые ячейки.
+ $book.Save()
+ $book.Close($false)
+ $book=$excel.Workbooks.Open($testBook,0,$true)
+ $summaryRange=$book.Names.Item('rngBatchSummary').RefersToRange.Cells.Item(1,1).Resize(18,32)
+ $strengthRange=$book.Names.Item('rngStrengthSummaryAnchor').RefersToRange.Cells.Item(1,1).Offset(-2,0).Resize(4,55)
+ $summary=$summaryRange.Value2
+ $strength=$strengthRange.Value2
+ if ($summary -isnot [Array] -or $summary.Rank -ne 2 -or $strength -isnot [Array] -or $strength.Rank -ne 2) {
+    throw "Не удалось прочитать таблицы сводки и прочности в сохранённой копии $testBook."
+ }
  $fields=@()
  for ($i=0; $i -lt 4; $i++) {
   $vals=@()
-  for ($j=0; $j -lt 55; $j++) { $vals+= $strength.Offset($i-2,$j).Value2 }
+  for ($j=0; $j -lt 55; $j++) { $vals+= $strength.GetValue($i+1,$j+1) }
   $fields+= ,$vals
  }
  $results=@()
- foreach ($row in 13) {
+ $outputRows=if ($DirectSingles) {13..18} else {13}
+ foreach ($row in $outputRows) {
   $line=@()
   for ($col=1; $col -le 32; $col++) {$line+= $summary.GetValue($row,$col)}
   $results+= ,$line
  }
- $proof=[ordered]@{source=(Get-FileHash $Source).Hash;mask=$Mask;full=[bool]$Full;duration=$timer.Elapsed.TotalSeconds;message=[string]$calc;batch=$results;strength=$fields}
+ $proof=[ordered]@{source=(Get-FileHash $Source).Hash;mask=$Mask;full=[bool]$Full;directSingles=[bool]$DirectSingles;duration=$timer.Elapsed.TotalSeconds;message=[string]$calc;batch=$results;strength=$fields}
+ if ($DirectSingles) {
+    $input=$book.Names.Item('rngLoadCombinations').RefersToRange.Cells.Item(2,1).Resize(6,15).Value2
+    $proof['loads']=@(for ($i=1; $i -le 6; $i++) { ,@(foreach($col in $columns){$input.GetValue($i,$col)}) })
+ }
  $proof | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $Folder 'InputToResults.json') -Encoding UTF8
  $results | ForEach-Object { Write-Output ($_ -join ' | ') }
- $book.Save()
+ if ($DirectSingles) {
+    for ($i=0; $i -lt 6; $i++) {
+        if ($results[$i][0] -cne ('Single'+$componentNames[$i]) -or $results[$i][5] -cne 'OK') {
+            throw "В сохранённой таблице нет подтверждённого НДС для $($componentNames[$i])."
+        }
+        for ($j=0; $j -lt 6; $j++) {
+            $expected=if ($j -eq $i) {$values[$i]} else {0.0}
+            if ($null -eq $proof.loads[$i][$j] -or $proof.loads[$i][$j] -ne $expected) {
+                throw "Сочетание $($componentNames[$i]) содержит неправильную компоненту $($componentNames[$j])."
+            }
+        }
+    }
+    return
+ }
  # На листе предельные усилия относятся к точке приложения и сохраняют заданные единицы.
  $row = $fields[2]
  if ($results[0][6] -ne 'OK' -or $row[51] -ne 'OK') {throw "Предел не подтверждён. $($row[1])"}
