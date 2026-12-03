@@ -188,8 +188,8 @@ Private Function SolveCapacityFixed(ByVal loads As CSectionLoadState, ByVal load
         Optional ByRef acceptedTrace As CCoupledLoadTrace = Nothing, _
         Optional ByVal progress As ICoupledContinuationProgress = Nothing, _
         Optional ByVal relativeLambdaTolerance As Double = 0#) As CCapacityResult
-    Dim result As CCapacityResult, originalFields As Collection
-    Set result = SolveCapacityAttempt(loads, loadPath, spec, initialLambda, maximumLambda, LambdaTolerance, maxIterations, acceptedTrace, progress, AcceptedFields:=originalFields, relativeLambdaTolerance:=relativeLambdaTolerance)
+    Dim result As CCapacityResult, originalFields As Collection, governingLower As Double
+    Set result = SolveCapacityAttempt(loads, loadPath, spec, initialLambda, maximumLambda, LambdaTolerance, maxIterations, acceptedTrace, progress, AcceptedFields:=originalFields, relativeLambdaTolerance:=relativeLambdaTolerance, governingLower:=governingLower)
     Set SolveCapacityFixed = result
     KeepAutomaticHistory originalFields, acceptedTrace
     If Not mCalibratedASD Or result.HasSteelLimitPoint Or result.HasUltimatePoint Then Exit Function
@@ -221,6 +221,22 @@ FinishRetry:
     Dim retryDescription As String
     retryDescription = "Независимый уточняющий повтор ASD с нулевой историей: начальный множитель уменьшен в 10 раз; допуск поиска lambda сохранён. " & _
         "Начальный шаг дополнительно ограничен масштабом внешних уравнений E·10^-5; диаграммы, силовые допуски, путь, максимальный lambda и лимит итераций одного равновесия сохраняются. "
+    If governingLower > 0# And repeated.HasUltimatePoint Then
+        Dim factor As Double: factor = repeated.LambdaCapacity
+        Dim policy As New CCoupledSearchAccuracy: policy.Initialize LambdaTolerance, relativeLambdaTolerance
+        If factor > 0# Then
+            Dim difference As Double: difference = GeomMax(0#, governingLower - factor) + repeated.PeakAccuracy
+            retryDescription = retryDescription & "Выдержанная нагрузка до повтора: " & CStr(governingLower) & _
+                "; совместная оценка отклонения пика: " & CStr(difference) & "; допуск: " & CStr(policy.PeakTolerance(factor)) & ". "
+            If difference > policy.PeakTolerance(factor) Then
+                result.AppendCoupledSearchDiagnostic "Независимый предел расходится с выдержанной нагрузкой первой ветви. Достигнуто " & _
+                    CStr(governingLower) & "; в повторе " & CStr(factor) & "; погрешность пика " & CStr(repeated.PeakAccuracy) & "."
+                result.StoreCoupledStopComment "NumFail: подтверждённые нагрузки двух попыток не согласуются с точностью поиска."
+                ReportAcceptedProgress progress, originalFields, acceptedTrace, result.ResultMeta
+                Exit Function
+            End If
+        End If
+    End If
     Set result = CompleteCapacityRetry(result, repeated, retryDescription, retryInterrupted)
     If result Is repeated Then
         Set acceptedTrace = repeatedTrace: Set originalFields = repeatedFields
@@ -266,7 +282,7 @@ Private Function SolveCapacityAttempt(ByVal loads As CSectionLoadState, ByVal lo
         Optional ByRef acceptedTrace As CCoupledLoadTrace = Nothing, _
         Optional ByVal progress As ICoupledContinuationProgress = Nothing, _
         Optional ByVal normalizeInitialStep As Boolean = False, Optional ByRef AcceptedFields As Collection = Nothing, _
-        Optional ByVal relativeLambdaTolerance As Double = 0#) As CCapacityResult
+        Optional ByVal relativeLambdaTolerance As Double = 0#, Optional ByRef governingLower As Double = 0#) As CCapacityResult
     Dim capacity As New CCapacityResult, meta As CResultMeta, reason As String
     Set SolveCapacityAttempt = capacity
     Set mCapacityActiveBranch = Nothing
@@ -321,7 +337,7 @@ Private Function SolveCapacityAttempt(ByVal loads As CSectionLoadState, ByVal lo
         Exit Function
     End If
     If Not hasMaterial Then
-        Set controlled = Branch.ContinueByDeformation(maximumLambda, activeProgress)
+        Set controlled = Branch.ContinueByDeformation(maximumLambda, activeProgress, mCalibratedASD And Not normalizeInitialStep, governingLower)
         If Not controlled Is Nothing Then
             Set acceptedTrace = controlled.SavedTrace
             If Not activeProgress Is Nothing Then Set AcceptedFields = controlled.AcceptedFields

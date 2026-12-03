@@ -149,7 +149,8 @@ End Sub
 ' Начинает деформационный поиск от конца подтверждённой силовой ветви
 ' после численного отказа. Техническая конечная граница уже является исходом.
 Friend Function ContinueByDeformation(ByVal maximumLambda As Double, _
-        Optional ByVal progress As ICoupledContinuationProgress = Nothing) As CCoupledDeformationContinuation
+        Optional ByVal progress As ICoupledContinuationProgress = Nothing, Optional ByVal independentStartAvailable As Boolean = False, _
+        Optional ByRef governingLower As Double = 0#) As CCoupledDeformationContinuation
     If mMeta.InternalStatus <> rsNumericalFailure Or mMeta.ResultCode = rcSearchBoundReached Then Exit Function
     If mHasMaterialLimit Or Not HasAcceptedVariableState Or SavedFieldCount < 2 Or PreviousAcceptedLambda >= mLambda Then Exit Function
     Dim deferPrecision As Boolean, remaining As Long
@@ -168,7 +169,11 @@ Friend Function ContinueByDeformation(ByVal maximumLambda As Double, _
         ElseIf mSolver.ReplayAcceptedFields(seedFields, seedFields.count) And Not mSolver.WallTimeExpired Then
             Dim refined As CCoupledDeformationContinuation
             On Error GoTo InterruptedRefinement
-            Set refined = TraceCapacityBranch(seedFields, maximumLambda, progress, False, remaining)
+            Dim witness As Variant
+            If independentStartAvailable Then witness = controlled.UnresolvedMaterialWitness()
+            If IsArray(witness) Then governingLower = controlled.BestAdmissibleLambda
+            Set refined = TraceCapacityBranch(seedFields, maximumLambda, progress, False, remaining, witness)
+            If IsArray(witness) Then governingLower = GeomMax(governingLower, refined.BestAdmissibleLambda)
             On Error GoTo 0
             If refined.ResolvesGoverningPeak(controlled.BestAdmissibleLambda) Then
                 Set controlled = refined
@@ -176,6 +181,7 @@ Friend Function ContinueByDeformation(ByVal maximumLambda As Double, _
             Else
                 Dim retryReason As String
                 retryReason = "Повтор от исходного состояния не подтвердил определяющий пик. " & refined.ResultMeta.resultComment
+                If Len(refined.IndependentStartReason) > 0 Then retryReason = retryReason & " " & refined.IndependentStartReason
                 If refined.ResultMeta.InternalStatus = rsTimeOut Or refined.ResultMeta.InternalStatus = rsNumericalFailure Then
                     If refined.BestAdmissibleLambda > controlled.BestAdmissibleLambda Then Set controlled = refined
                 End If
@@ -199,13 +205,13 @@ End Function
 ' Каждый проход начинает свою историю с тех же силовых равновесий и использует общие часы решателя.
 Private Function TraceCapacityBranch(ByVal fields As Collection, ByVal maximumLambda As Double, _
         ByVal progress As ICoupledContinuationProgress, ByVal deferPrecision As Boolean, _
-        Optional ByVal remaining As Long = -1) As CCoupledDeformationContinuation
+        Optional ByVal remaining As Long = -1, Optional ByVal witness As Variant) As CCoupledDeformationContinuation
     Dim controlled As New CCoupledDeformationContinuation
     If Not mTestArcProbeRecords Is Nothing Then controlled.TestSetArcProbeCapture mTestArcProbeRecords, mTestCapturePeak
     Set mActiveDeformation = controlled
     controlled.trace mSolver, mReinforcement, mOffset, mDirection, fields, _
         PreviousAcceptedLambda, mLambda, mResultants, maximumLambda, mLimitTolerance, mMaxIterations, mAbsoluteTolerance, _
-        mRelativeTolerance, mAcceptedTrace, progress, mSearchAccuracy, deferPrecision, remaining
+        mRelativeTolerance, mAcceptedTrace, progress, mSearchAccuracy, deferPrecision, remaining, witness
     Set TraceCapacityBranch = controlled
 End Function
 

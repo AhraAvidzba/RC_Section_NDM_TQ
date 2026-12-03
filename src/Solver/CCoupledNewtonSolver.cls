@@ -376,7 +376,7 @@ Friend Function TryDeformationStep(ByRef baseLoad() As Double, ByRef direction()
         Optional ByVal guideReferenceLambda As Double = 0#, Optional ByRef guideProbes As Long = 0, _
         Optional ByRef guideReturnSucceeded As Boolean = False, Optional ByVal recoveryAbsoluteTolerance As Double = 0#, _
         Optional ByVal recoveryRelativeTolerance As Double = 0#, _
-        Optional ByVal spatialArcRadius As Double = 0#) As Boolean
+        Optional ByVal spatialArcRadius As Double = 0#, Optional ByVal assembledPowell As Boolean = False) As Boolean
     On Error GoTo Failed
     mSpatialArcRadius = 0#
     mNearArcAbsoluteTolerance = 0#: mNearArcRelativeTolerance = 0#: mNearArcRecoveryUsed = False
@@ -428,7 +428,7 @@ Friend Function TryDeformationStep(ByRef baseLoad() As Double, ByRef direction()
         allowSmallCorrection:=(allowSmallCorrection And mUseSpatialHistory And Not HasPrincipalBoundaries And loadProjection = 0#), _
         allowHybridRecovery:=allowHybridRecovery, conditionHybridRecovery:=conditionHybridRecovery, referenceLambda:=referenceLambda, _
         allowRefinedRestart:=allowRefinedRestart, allowGuideRecovery:=allowGuideRecovery, guideReferenceLambda:=guideReferenceLambda, _
-        guideProbes:=guideProbes, guideReturnSucceeded:=guideReturnSucceeded)
+        guideProbes:=guideProbes, guideReturnSucceeded:=guideReturnSucceeded, assembledPowell:=assembledPowell)
     If TryDeformationStep And mSpatialArcRadius > 0# Then TryDeformationStep = RetainSpatialArcLinearization()
     If TryDeformationStep Then trialLambda = mTrialLambda Else mNearArcRecoveryUsed = False
     mSpatialArcRadius = 0#
@@ -1236,7 +1236,7 @@ Private Function SolveStep(ByRef load() As Double, ByVal initialLambda As Double
         Optional ByVal conditionHybridRecovery As Boolean = False, Optional ByVal referenceLambda As Double = 0#, _
         Optional ByVal allowRefinedRestart As Boolean = False, Optional ByVal allowGuideRecovery As Boolean = False, _
         Optional ByVal guideReferenceLambda As Double = 0#, Optional ByRef guideProbes As Long = 0, _
-        Optional ByRef guideReturnSucceeded As Boolean = False) As Boolean
+        Optional ByRef guideReturnSucceeded As Boolean = False, Optional ByVal assembledPowell As Boolean = False) As Boolean
     guideProbes = 0: guideReturnSucceeded = False
     ResetSolveState
     If absoluteTolerance <= 0# Or relativeTolerance <= 0# Or maxIterations < 1 Then
@@ -1518,7 +1518,7 @@ TangentReady:
                 guideReturnSucceeded = SolveStep
             End If
             If Not SolveStep And allowHybridRecovery Then SolveStep = TryHybridControlledField(current, currentLambda, load, _
-                absoluteTolerance, relativeTolerance, maxIterations, conditionHybridRecovery, controlPrediction, initialLambda, referenceLambda)
+                absoluteTolerance, relativeTolerance, maxIterations, conditionHybridRecovery, controlPrediction, initialLambda, referenceLambda, assembledPowell)
             Exit Function
         End If
         mIterations = mIterations + 1
@@ -1570,7 +1570,7 @@ End Sub
 Private Function TryHybridControlledField(ByRef current() As Double, ByVal initialLambda As Double, ByRef load() As Double, _
         ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, ByVal maxIterations As Long, _
         Optional ByVal conditionRecovery As Boolean = False, Optional ByRef prediction As Variant, Optional ByVal predictionLambda As Double = 0#, _
-        Optional ByVal referenceLambda As Double = 0#) As Boolean
+        Optional ByVal referenceLambda As Double = 0#, Optional ByVal assembledPowell As Boolean = False) As Boolean
     Set mNearArcHybrid = Nothing: mNearArcIterationOffset = 0: mNearArcStrictSteps = 0
     If Not mControlActive Or mArcLoadProjection <> 0# Or Not SupportsHybridRecovery Then Exit Function
     If mCandidateReady Or mHybridActive Or mMeta.InternalStatus <> rsNumericalFailure Then Exit Function
@@ -1617,7 +1617,11 @@ Private Function TryHybridControlledField(ByRef current() As Double, ByVal initi
     Dim Converged As Boolean
     Dim observer As ICoupledDifferenceObserver
     If reserved > 0 Then Set observer = Me
-    If HasASDGradientControl() Then
+    If assembledPowell And HasASDGradientControl() And conditionRecovery Then
+        ' Поворот у пика разрешается собранной касательной текущего ASD; масштаб столбцов определяется этой матрицей.
+        Converged = hybrid.TrySolve(equations, coordinates, ordinaryCalls, ordinarySteps, hybridTolerance, _
+            0.0000000001, 100#, solution, relativeDifferenceStep:=0#, automaticScaling:=True)
+    ElseIf HasASDGradientControl() Then
         mHybridAbsoluteTolerance = absoluteTolerance: mHybridRelativeTolerance = relativeTolerance
         If mNearArcAbsoluteTolerance > 0# Or mNearArcRelativeTolerance > 0# Then
             Set mNearArcHybrid = hybrid: mNearArcIterationOffset = mIterations
@@ -2892,7 +2896,7 @@ Friend Function TryASDCompressionDriveStep(ByRef baseLoad() As Double, ByRef dir
         ByVal point As Long, ByVal side As Long, ByVal targetStrain As Double, ByVal initialLambda As Double, _
         ByRef trialLambda As Double, ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, _
         ByVal maxIterations As Long, Optional ByRef initialField As Variant, Optional ByVal minimizeMaximum As Boolean = False, _
-        Optional ByVal steelOrientation As Long = 1) As Boolean
+        Optional ByVal steelOrientation As Long = 1, Optional ByVal checkSeed As Boolean = False) As Boolean
     If mHybridActive Then Err.Raise 5, "CCoupledNewtonSolver", "Нельзя начать материальный шаг внутри действующей гибридной пробы."
     ResetSolveState
     mMinimaxAtCorner = False
@@ -2925,6 +2929,12 @@ Friend Function TryASDCompressionDriveStep(ByRef baseLoad() As Double, ByRef dir
     mHybridSeed(size) = initialLambda: mHybridOriginRevision = mAcceptedRevision
     mHybridAbsoluteTolerance = absoluteTolerance: mHybridRelativeTolerance = relativeTolerance
     ActivateHybridContext
+    If checkSeed Then
+        Dim strain(1 To COMPONENT_COUNT) As Double, unused() As Double
+        YieldStrain point, side, field, strain
+        If Not TryReadASDCompressionDriveAtStation(point, side, strain, targetStrain, unused, False) Then GoTo Unsuccessful
+        If targetStrain <= 0# Then GoTo Unsuccessful
+    End If
     Set mScalarControl = CreateASDCompressionConstraint(point, side, targetStrain)
     If mScalarControl Is Nothing Then GoTo Unsuccessful
     Dim zero() As Double, solution() As Double, gradient() As Double, value As Double, solved As Boolean
@@ -2936,6 +2946,10 @@ Friend Function TryASDCompressionDriveStep(ByRef baseLoad() As Double, ByRef dir
     Dim corrector As New CCoupledHybridSolver, equations As ICoupledEquationSystem, acceptance As ICoupledEquationAcceptance
     Set equations = Me: Set acceptance = Me
     Dim remainingSteps As Long, remainingCalls As Long, phase As Long, phaseSteps As Long, differenceStep As Double
+    If checkSeed Then
+        solution = zero
+        GoTo CheckCompressionField
+    End If
     If minimizeMaximum Then
         Dim acceptedMeasure As Double
         If Not TryReadAcceptedASDCompression(point, side, acceptedMeasure) Then GoTo Unsuccessful
@@ -2972,7 +2986,9 @@ CheckCompressionField:
     mCandidate = field: PublishCandidate trialLambda
     mMeta.diagnosticDetails = mMeta.diagnosticDetails & "; текущая мера сжатия ASD; точка: " & CStr(point) & _
         "; станция: " & CStr(side) & "; цель деформации: " & CStr(targetStrain) & "; остаток, МПа: " & CStr(value)
-    If minimizeMaximum Then
+    If checkSeed Then
+        mMeta.diagnosticDetails = mMeta.diagnosticDetails & "; проверено поле внутри материального шага"
+    ElseIf minimizeMaximum Then
         mMeta.diagnosticDetails = mMeta.diagnosticDetails & "; ограниченная минимакс-поправка"
     Else
         mMeta.diagnosticDetails = mMeta.diagnosticDetails & "; фаз касательной: " & CStr(phase) & "; шаг разности: " & CStr(differenceStep)
