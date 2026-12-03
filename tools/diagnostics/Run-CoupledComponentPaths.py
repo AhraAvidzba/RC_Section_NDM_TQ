@@ -110,13 +110,23 @@ def scheduled_masks(priority_csv):
     if priority_csv is None:
         return list(range(1,64))
     with priority_csv.open(encoding='utf-8-sig', newline='') as stream:
-        prior = list(csv.DictReader(stream))
+        reader = csv.DictReader(stream)
+        columns = set(reader.fieldnames or ())
+        if not {'mask', 'seconds'} <= columns or not columns.intersection(('passed', 'status')):
+            raise ValueError('Для задания очереди нужны столбцы mask, seconds и passed или status.')
+        prior = list(reader)
     masks = [int(row['mask']) for row in prior]
     if sorted(masks) != list(range(1,64)):
         raise ValueError('Для задания очереди нужны все 63 различные маски предыдущего прогона.')
     def priority(row):
         mask = int(row['mask'])
-        difficult = row['passed'] == 'False' or mask in (16,32)
+        if 'passed' in columns:
+            if row['passed'] not in ('True', 'False'):
+                raise ValueError(f'Некорректный признак passed для маски {mask}.')
+            unconfirmed = row['passed'] == 'False'
+        else:
+            unconfirmed = row['status'] != 'OK'
+        difficult = unconfirmed or mask in (16,32)
         return not difficult, -float(row['seconds'] or 0.), mask
     return [int(row['mask']) for row in sorted(prior, key=priority)]
 
