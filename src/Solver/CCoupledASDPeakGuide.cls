@@ -1,4 +1,4 @@
-﻿VERSION 1.0 CLASS
+VERSION 1.0 CLASS
 BEGIN
   MultiUse = -1  'True
 END
@@ -83,4 +83,9 @@ End Function
 Friend Function CoversTarget(ByVal target As Double) As Boolean
     If mCount < 2 Then Exit Function
     CoversTarget = (target >= mCoordinate(1) And target <= mCoordinate(mCount))
+End Function
+
+' Использует само интерполированное поле только как начальное приближение для исходного равновесия.
+Friend Function TryPredictTarget(ByVal target As Double, ByRef prediction() As Double, ByRef factor As Double) As Boolean
+    TryPredictTarget = TryInterpolate(target, prediction, factor)
 End Function

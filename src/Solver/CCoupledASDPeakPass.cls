@@ -1,4 +1,4 @@
-﻿VERSION 1.0 CLASS
+VERSION 1.0 CLASS
 BEGIN
   MultiUse = -1  'True
 END
@@ -62,7 +62,9 @@ Friend Function Follow(ByVal solver As CCoupledNewtonSolver, ByVal equation As C
         ByVal nominal As Double, ByVal previousMaximum As Double, ByVal maximumFactor As Double, ByVal policy As CCoupledSearchAccuracy, _
         ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, ByVal iterations As Long, _
         ByRef probes As Long, ByVal probeLimit As Long, ByVal guide As CCoupledASDPeakGuide, ByVal refine As Boolean, _
-        Optional ByVal otherPeakLower As Double = 0#, Optional ByVal recorded As CCoupledASDPeakGuide = Nothing, Optional ByVal shoulderOnly As Boolean = False) As Boolean
+        Optional ByVal otherPeakLower As Double = 0#, Optional ByVal recorded As CCoupledASDPeakGuide = Nothing, Optional ByVal shoulderOnly As Boolean = False, _
+        Optional ByVal absoluteGuide As Boolean = False, Optional ByVal growTail As Boolean = False, _
+        Optional ByVal checkOvershoot As Boolean = False) As Boolean
     If nominal <= 0# Or fields.Count < 2 Or trace.Count <> fields.Count Then Exit Function
     Dim previous() As Double, anchor() As Double, field() As Double, gradient() As Double
     Dim oldValue As Double, value As Double, startValue As Double, factor As Double, previousFactor As Double, fraction As Double
@@ -84,9 +86,19 @@ Friend Function Follow(ByVal solver As CCoupledNewtonSolver, ByVal equation As C
         End If
     Else
         If Not solver.ReplayAcceptedFields(fields, fields.Count - 1) Then Exit Function
-        oldValue = equation.Measure(previous, False, gradient)
+        ' После точного восстановления читается принятая координата состояния.
+        Dim highest As Double
+        If absoluteGuide Then
+            oldValue = equation.AcceptedMean(highest)
+        Else
+            oldValue = equation.Measure(previous, False, gradient)
+        End If
         If Not solver.ReplayAcceptedFields(fields, fields.Count) Then Exit Function
-        value = equation.Measure(anchor, False, gradient)
+        If absoluteGuide Then
+            value = equation.AcceptedMean(highest)
+        Else
+            value = equation.Measure(anchor, False, gradient)
+        End If
         If value <= oldValue Then Exit Function
         mStartValue = value: mPeakIndex = 0: mPeak = previousMaximum
         If Not refine Then guide.AddPoint value, factor, anchor
@@ -98,8 +110,15 @@ Friend Function Follow(ByVal solver As CCoupledNewtonSolver, ByVal equation As C
     Dim i As Long, method As Long, reductions As Long, stepIndex As Long
     Dim active As ICoupledFieldConstraint
     Dim belowShoulder As Boolean, shoulderError As Double
+    Dim tailGrid As Boolean, tailStep As Double, falling As Long, signedAdvance As Double, referenceIncrement As Double
+    tailStep = nominal
     For stepIndex = initialLevel To probeLimit
-        nextLevel = startValue + stepIndex * nominal: target = nextLevel
+        If tailGrid Then
+            nextLevel = value + tailStep
+        Else
+            nextLevel = startValue + stepIndex * nominal
+        End If
+        target = nextLevel
         If mHeldCount > 0 Then target = mHeldTarget: mHeldCount = 0
         Do While target > value
             If solver.WallTimeExpired Or probes >= probeLimit Then Exit Function
@@ -113,7 +132,13 @@ Friend Function Follow(ByVal solver As CCoupledNewtonSolver, ByVal equation As C
             solved = False
             For method = 1 To 3
                 guided = False: chord = (method = 3)
-                If method = 1 And refine Then guided = guide.TryPredict(value, target, anchor, factor, prediction, estimate)
+                If method = 1 And refine Then
+                    If absoluteGuide Then
+                        guided = guide.TryPredictTarget(target, prediction, estimate)
+                    Else
+                        guided = guide.TryPredict(value, target, anchor, factor, prediction, estimate)
+                    End If
+                End If
                 If method = 2 And Not refine Then chord = True
                 If Not guided Then
                     prediction = anchor
@@ -121,7 +146,7 @@ Friend Function Follow(ByVal solver As CCoupledNewtonSolver, ByVal equation As C
                     estimate = factor + ratio * (factor - previousFactor)
                 End If
                 Set active = Nothing
-                If Not guided And Not chord Then Set active = equation
+                If (Not guided Or absoluteGuide) And Not chord Then Set active = equation
                 solved = CorrectTarget(solver, equation, active, offset, direction, prediction, estimate, target, increment, _
                     maximumFactor, absoluteTolerance, relativeTolerance, iterations, probes, probeLimit, guided, policy, field, trial, nextValue)
                 If solved Then Exit For
@@ -129,7 +154,23 @@ Friend Function Follow(ByVal solver As CCoupledNewtonSolver, ByVal equation As C
                 If solver.WallTimeExpired Or probes >= probeLimit Or chord Then Exit For
                 If Not guided And refine Then method = 2
             Next method
+            If solved And checkOvershoot And increment > nominal Then
+                solved = solver.SpatialIncrementAdvances(previous, anchor, field, signedAdvance, referenceIncrement)
+                If solved Then solved = (solver.SpatialFieldDistance(anchor, field) <= 2# * ratio * referenceIncrement)
+                If Not solved Then solver.DiscardStep
+            End If
             If solved Then
+                If growTail Then
+                    If trial < factor And mHasPeakError Then
+                        falling = falling + 1
+                        If falling >= 3 And mPeak - trial > GeomMax(2# * mPeakError, mPeak * policy.PeakDropPercent / 500#) Then
+                            tailGrid = True
+                            tailStep = GeomMin(4# * nominal, GeomMax(nominal, 2# * increment))
+                        End If
+                    Else
+                        falling = 0: tailStep = nominal
+                    End If
+                End If
                 If trial >= mPeak Then
                     mHasLeading = mHasPeakError And mPeakIndex = fields.Count
                     mLeadingFactor = mPeak: mLeadingError = mPeakError
