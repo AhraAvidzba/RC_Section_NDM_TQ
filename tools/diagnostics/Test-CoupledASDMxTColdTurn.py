@@ -28,7 +28,7 @@ def extract(package, work, prefix=""):
         destination.write_bytes(data)
 
 
-def run_excel(work, book, evidence, reference, resolution):
+def run_excel(work, book, evidence, reference, resolution, mask=10):
     private = work/"Components"
     private.mkdir()
     components = {}
@@ -52,13 +52,13 @@ def run_excel(work, book, evidence, reference, resolution):
             components[destination.stem] = destination
     (private/"modTestConcreteCapacityPaths.bas").write_bytes((evidence/resolution/"TestModule.bas").read_bytes())
     compiled = REG["prepare"](work,book,test_modules_dir=private,extra_components=tuple(components.values()))
-    case = work/"full-10"
+    case = work/f"full-{mask:02d}"
     case.mkdir()
     for name in ("Input.bin","Limits.bin","LambdaAccuracy.bin","ReferenceSteel.bin"):
         (case/name).write_bytes((reference/"Original"/name).read_bytes())
     (case/"TestColdTurn.flag").touch()
     REG["run_ps"](work/"tools/build_workbook/Run-Audit03Watchdog.ps1",
-                  ["-SourceWorkbook",compiled,"-ReportPath","full-10/Probe.txt",
+                  ["-SourceWorkbook",compiled,"-ReportPath",case.name+"/Probe.txt",
                    "-Macro","modTestComponentLoadPaths.TestRunComponentCapacityPath","-MacroArgument1",case,"-TimeoutSeconds",285],
                   work,case/"Run.log")
     closure = json.loads((case/"Probe.txt.ProcessClosure.json").read_bytes())
