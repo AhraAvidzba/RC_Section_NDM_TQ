@@ -66,6 +66,10 @@ Public Function TestRunConcreteCapacityPath(ByVal folder As String, Optional ByV
         If pathCode < 1 Or pathCode > UBound(paths) Then Err.Raise 5, , "Неизвестный код тестовой траектории."
         path = ChrW$(&H3BB) & "*" & paths(pathCode)
     End If
+    If Len(Dir$(folder & "\OrdinaryPath.bin")) > 0 Then
+        TestRunConcreteCapacityPath = TestRunOrdinaryPath(folder, analysis, spec, analysis.TestCenteredLoadPath(loads, path))
+        Exit Function
+    End If
     If Len(Dir$(folder & "\SpatialArc.bin")) > 0 Then
         Dim trajectory As CLoadPathVector
         Set trajectory = analysis.TestCenteredLoadPath(loads, path)
@@ -163,6 +167,75 @@ Failed:
     On Error GoTo 0
     Err.Raise 5, "TestWriteArcProbes", detail
 End Sub
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Проверяет каждое заданное равновесие штатным решателем. Направляющая содержит только приращения прогноза.
+Private Function TestRunOrdinaryPath(ByVal folder As String, ByVal analysis As CCoupledSectionAnalysis, _
+        ByVal spec As CMaterialModelSpec, ByVal trajectory As CLoadPathVector) As String
+    On Error GoTo Failed
+    Dim solver As CCoupledNewtonSolver, response As CCoupledReinforcedResponse, operators As CCoupledElasticState
+    analysis.TestPreparedFrozenSolver spec, solver, response, operators
+    Dim budget As New CCoupledWallBudget: budget.Initialize 240#: solver.SetWallBudget budget
+    Dim incoming As Integer, outgoing As Integer, width As Long, records As Long, guides As Long, parts As Long
+    incoming = FreeFile: Open folder & "\OrdinaryPath.bin" For Binary Access Read As #incoming
+    Get #incoming, , width: Get #incoming, , records: Get #incoming, , guides: Get #incoming, , parts
+    If width <> operators.DegreeCount Or records < 1 Or guides < 0 Or parts < 1 Then Err.Raise 5, , "Неверные размеры пути."
+    If LOF(incoming) <> 16# + 8# * ((width + 2#) * records + (width + 1#) * guides) Then Err.Raise 5, , "Неполная запись истории или направляющей."
+    outgoing = FreeFile: Open folder & "\OrdinaryStates.bin" For Binary Access Write As #outgoing
+    Dim i As Long, j As Long, k As Long, part As Long, subdivisions As Long, accepted As Long, iterations As Long, solved As Boolean
+    Dim fraction As Double, factor As Double, currentFactor As Double, guess As Double, increment As Double
+    Dim field() As Double, current() As Double, prediction() As Double, movement() As Double, seed As Variant
+    Dim offset() As Double, direction() As Double, load(1 To 6) As Double, forces() As Double, projection() As Double
+    Dim coordinate As Double, spacing As Double, concrete As Double, steel As Double, point As Long, kind As Long
+    trajectory.Components offset, direction
+    ReDim field(1 To width): ReDim movement(1 To width)
+    For i = 1 To records + guides
+        If i <= records Then
+            subdivisions = 1: Get #incoming, , fraction: Get #incoming, , factor
+            For j = 1 To width: Get #incoming, , field(j): Next j
+            For j = 1 To 6: load(j) = fraction * offset(j) + factor * direction(j): Next j
+        Else
+            subdivisions = parts: fraction = 1#: Get #incoming, , increment
+            For j = 1 To width: Get #incoming, , movement(j): Next j
+        End If
+        For part = 1 To subdivisions
+            If i <= records Then
+                seed = field
+                solved = solver.TryStep(load(1), load(2), load(3), load(4), load(5), load(6), 0.0001, 0.001, 30, initialField:=seed)
+            Else
+                prediction = current
+                For j = 1 To width: prediction(j) = current(j) + movement(j) / parts: Next j
+                If Not solver.SelectSpatialDirectionControl(current, prediction, movement, projection, coordinate, spacing) Then _
+                    Err.Raise 5, , "Нулевое направление приращения."
+                seed = prediction: guess = currentFactor + increment / parts
+                solved = solver.TryDeformationStep(offset, direction, projection, coordinate, guess, factor, _
+                    0.0001, 0.001, 30, initialField:=seed, allowHybridRecovery:=True)
+            End If
+            If Not solved Then Exit For
+            solver.copyTrial current, forces: solver.ReadSpatialMaterialUtilization concrete, steel, point, kind
+            If GeomMax(concrete, steel) > 1# Then Exit For
+            iterations = solver.IterationCount
+            Put #outgoing, , fraction: Put #outgoing, , factor: Put #outgoing, , concrete: Put #outgoing, , steel
+            Put #outgoing, , iterations
+            For k = 1 To 6: Put #outgoing, , forces(k): Next k
+            For k = 1 To width: Put #outgoing, , current(k): Next k
+            accepted = accepted + 1: currentFactor = factor: solver.AcceptStep
+        Next part
+        If Not solved Or GeomMax(concrete, steel) > 1# Then Exit For
+    Next i
+    Close #incoming: incoming = 0: Close #outgoing: outgoing = 0
+    Dim report As Object
+    Set report = CreateObject("Scripting.FileSystemObject").CreateTextFile(folder & "\OrdinaryStatus.txt", True, True)
+    report.WriteLine CStr(accepted): report.WriteLine CStr(budget.ElapsedSeconds)
+    report.WriteLine solver.ResultMeta.resultComment: report.WriteLine solver.ResultMeta.diagnosticDetails: report.Close
+    TestRunOrdinaryPath = "TOTAL_CONCRETE_CAPACITY_EXECUTION: passed=1; failed=0"
+    Exit Function
+Failed:
+    TestRunOrdinaryPath = "RUNTIME ERROR: " & Err.Description
+    On Error Resume Next
+    If incoming <> 0 Then Close #incoming
+    If outgoing <> 0 Then Close #outgoing
+End Function
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Проверяет один дуговой шаг на точно воспроизведённой материальной истории.
