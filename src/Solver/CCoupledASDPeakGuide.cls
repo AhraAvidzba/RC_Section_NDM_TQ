@@ -95,3 +95,15 @@ Friend Function IncomingStep(ByVal index As Long) As Double
     If index < 2 Or index > mCount Then Exit Function
     IncomingStep = mCoordinate(index) - mCoordinate(index - 1)
 End Function
+
+' Определяет фактическое расстояние между принятыми уровнями деформации в окрестности значения.
+Friend Function LocalStep(ByVal value As Double) As Double
+    If Not CoversTarget(value) Then Exit Function
+    Dim lo As Long, hi As Long, mid As Long
+    lo = 1: hi = mCount
+    Do While hi - lo > 1
+        mid = (lo + hi) \ 2
+        If mCoordinate(mid) <= value Then lo = mid Else hi = mid
+    Loop
+    LocalStep = mCoordinate(hi) - mCoordinate(lo)
+End Function

@@ -66,13 +66,16 @@ Friend Function Follow(ByVal solver As CCoupledNewtonSolver, ByVal equation As C
         Optional ByVal otherPeakLower As Double = 0#, Optional ByVal recorded As CCoupledASDPeakGuide = Nothing, Optional ByVal shoulderOnly As Boolean = False, _
         Optional ByVal absoluteGuide As Boolean = False, Optional ByVal growTail As Boolean = False, _
         Optional ByVal higherPeakUpper As Double = 0#, _
-        Optional ByVal checkOvershoot As Boolean = False, Optional ByVal recoveredPeakLower As Double = 0#, Optional ByVal earlierGuide As CCoupledASDPeakGuide = Nothing) As Boolean
+        Optional ByVal checkOvershoot As Boolean = False, Optional ByVal recoveredPeakLower As Double = 0#, Optional ByVal earlierGuide As CCoupledASDPeakGuide = Nothing, _
+        Optional ByVal useMatchedSpacing As Boolean = False) As Boolean
     If nominal <= 0# Or fields.Count < 2 Or trace.Count <> fields.Count Then Exit Function
     Dim previous() As Double, anchor() As Double, field() As Double, gradient() As Double
     Dim oldValue As Double, value As Double, startValue As Double, factor As Double, previousFactor As Double, fraction As Double
     previous = fields(fields.Count - 1): anchor = fields(fields.Count)
     trace.ReadPoint fields.Count - 1, fraction, previousFactor: If fraction <> 1# Then Exit Function
     trace.ReadPoint fields.Count, fraction, factor: If fraction <> 1# Then Exit Function
+    Dim matchedTail As Boolean
+    matchedTail = useMatchedSpacing And growTail And CanResume And Not (earlierGuide Is Nothing)
     Dim initialLevel As Long: initialLevel = 1
     If CanResume Then
         If Not (fields Is mHeldFields) Or Not (trace Is mHeldTrace) Or fields.Count <> mHeldCount Or nominal <> mHeldNominal Then _
@@ -168,8 +171,20 @@ Friend Function Follow(ByVal solver As CCoupledNewtonSolver, ByVal equation As C
                 If solved Then solved = (solver.SpatialFieldDistance(anchor, field) <= 2# * ratio * referenceIncrement)
                 If Not solved Then solver.DiscardStep
             End If
+            If solved And matchedTail And tailGrid And increment > nominal Then
+                If trial >= mPeak - 2# * mPeakError And factor < mPeak - 2# * mPeakError Then
+                    solved = False: solver.DiscardStep
+                End If
+            End If
             If solved Then
-                If growTail Then
+                If matchedTail And tailGrid And mHasPeakError And trial < mPeak - 2# * mPeakError Then
+                    ' Следующая ступень опирается на фактическое разбиение уже пройденного участка.
+                    ' Небольшой локальный подъём на спаде не требует заново локализовывать достигнутую вершину.
+                    Dim cap As Double
+                    cap = GeomMax(4# * nominal, guide.LocalStep(nextValue))
+                    cap = GeomMax(cap, earlierGuide.LocalStep(nextValue))
+                    tailStep = GeomMin(cap, GeomMax(nominal, 2# * increment))
+                ElseIf growTail Then
                     If trial < factor And mHasPeakError Then
                         falling = falling + 1
                         If falling >= 3 And mPeak - trial > GeomMax(2# * mPeakError, mPeak * policy.PeakDropPercent / 500#) Then

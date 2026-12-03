@@ -107,11 +107,12 @@ Friend Property Get CrackingCoordinate() As Double
 End Property
 
 ' Читает среднюю и наибольшую эквивалентные деформации растяжения из принятого состояния бетона.
-Friend Function AcceptedMean(ByRef highest As Double) As Double
+Friend Function AcceptedMean(ByRef highest As Double, Optional ByRef governingPoint As Long = 0) As Double
     Dim i As Long, tension As Double, compression As Double
-    highest = 0#
+    highest = 0#: governingPoint = 0
     For i = 1 To mCount
         If Not mConcrete.TryReadBufferedASDStrains(mPoint(i), True, tension, compression) Then InvalidResponse
-        AcceptedMean = AcceptedMean + mWeight(i) * tension: highest = GeomMax(highest, tension)
+        AcceptedMean = AcceptedMean + mWeight(i) * tension
+        If tension > highest Then highest = tension: governingPoint = mPoint(i)
     Next i
 End Function

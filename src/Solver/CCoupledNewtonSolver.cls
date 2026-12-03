@@ -78,6 +78,7 @@ Private Type TSolveEffort
 End Type
 
 Private mSection As CCoupledElasticState
+Private mFieldMetric As CCoupledSpatialMetric
 Private mResponse As ICoupledPointResponse
 Private mPlusResponse As ICoupledPointResponse, mMinusResponse As ICoupledPointResponse
 Private mUseSpatialHistory As Boolean
@@ -181,7 +182,7 @@ Friend Sub Initialize(ByVal section As CCoupledElasticState, ByVal response As I
     If mDegreeCount <= GAUGE_COUNT Or mPointCount < 1 Then _
         Err.Raise 5, "CCoupledNewtonSolver", "Геометрические операторы связанного сечения не подготовлены."
     mGaugeStart = mDegreeCount - GAUGE_COUNT + 1
-    Set mSection = section: Set mResponse = response: Set mTensionEquation = Nothing
+    Set mSection = section: Set mFieldMetric = Nothing: Set mResponse = response: Set mTensionEquation = Nothing
     Set mEnvelope = Nothing
     Set mPlusResponse = plusSide: Set mMinusResponse = minusSide
     mUseSpatialHistory = Not (plusSide Is Nothing)
@@ -584,9 +585,9 @@ Friend Function TryRecoverDeformationByArc(ByVal fields As Collection, ByVal tra
     If mMeta.InternalStatus <> rsNumericalFailure Or mMeta.ResultCode <> rcNumericalFailure Then Exit Function
     If maxIterations - mIterations <= 1 Then Exit Function
 
-    Dim coefficients() As Double, projection() As Double, predicted() As Double
+    Dim projection() As Double, predicted() As Double
     Dim target As Double, loadProjection As Double, loadMetric As Double, radius As Double, factor As Double
-    If Not PrepareArcMeasure(fields, trace, acceptedLambda, coefficients, projection, predicted, target, _
+    If Not PrepareArcMeasure(fields, trace, acceptedLambda, projection, predicted, target, _
             loadProjection, loadMetric, radius, factor) Then Exit Function
 
     Dim originalMeta As CResultMeta, originalProjection() As Double, originalTarget As Double
@@ -616,7 +617,7 @@ Friend Function TryRecoverDeformationByArc(ByVal fields As Collection, ByVal tra
         absoluteTolerance, relativeTolerance, maxIterations - initialIterations, initialField:=seed, loadProjection:=loadProjection)
     If Not solved Then GoTo RejectArc
     copyTrial field, resultants
-    If Not ArcFieldIsLocal(coefficients, projection, loadProjection, loadMetric, radius, field, acceptedLambda, guideFactor) Then
+    If Not ArcFieldIsLocal(projection, loadProjection, loadMetric, radius, field, acceptedLambda, guideFactor) Then
         label = label & " вне локальной окрестности"
         GoTo RejectArc
     End If
@@ -635,7 +636,7 @@ Friend Function TryRecoverDeformationByArc(ByVal fields As Collection, ByVal tra
         absoluteTolerance, relativeTolerance, maxIterations - initialIterations - guideIterations, initialField:=seed)
     If Not solved Then GoTo RejectArc
     copyTrial field, resultants
-    If Not ArcFieldIsLocal(coefficients, projection, loadProjection, loadMetric, radius, field, acceptedLambda, factor) Then
+    If Not ArcFieldIsLocal(projection, loadProjection, loadMetric, radius, field, acceptedLambda, factor) Then
         label = label & " вне локальной окрестности"
         GoTo RejectArc
     End If
@@ -686,7 +687,7 @@ End Function
 ' Строит нормаль к принятой секущей. Масштаб нагрузки берётся по медиане трёх
 ' секущих на полной постоянной нагрузке. Неполную или расходящуюся историю не использует.
 Private Function PrepareArcMeasure(ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, _
-        ByVal acceptedLambda As Double, ByRef coefficients() As Double, ByRef projection() As Double, _
+        ByVal acceptedLambda As Double, ByRef projection() As Double, _
         ByRef predicted() As Double, ByRef target As Double, ByRef loadProjection As Double, _
         ByRef loadMetric As Double, ByRef radius As Double, ByRef predictedLambda As Double) As Boolean
     If fields Is Nothing Or trace Is Nothing Then Exit Function
@@ -709,14 +710,13 @@ Private Function PrepareArcMeasure(ByVal fields As Collection, ByVal trace As CC
     For i = 1 To mDegreeCount
         If field(i) <> mAccepted(i) Then Exit Function
     Next i
-    mSection.CopySpatialStrainCoefficients SPATIAL_HALF_STEP, coefficients
     For index = 1 To 3
         old = fields.item(fields.count - 4 + index): field = fields.item(fields.count - 3 + index)
         If LBound(old) <> 1 Or UBound(old) <> mDegreeCount Then Exit Function
         If LBound(field) <> 1 Or UBound(field) <> mDegreeCount Then Exit Function
         For i = 1 To mGaugeStart - 1: movement(i) = field(i) - old(i): Next i
         lambdaMove = factor(index + 1) - factor(index)
-        physicalSquare = ArcPhysicalSquare(coefficients, movement, projection, index = 3)
+        physicalSquare = ArcPhysicalSquare(movement, projection, index = 3)
         If physicalSquare <= 0# Then Exit Function
         slopes(index) = Sqr(physicalSquare) / lambdaMove
     Next index
@@ -746,60 +746,27 @@ Private Function PrepareArcMeasure(ByVal fields As Collection, ByVal trace As CC
     PrepareArcMeasure = True
 End Function
 
-' Применяет физическую метрику к приращению поля. Девять строк оператора
-' хранят три неизменные по z/L компоненты и три пары концов. Середина
-' каждой пары равна среднему. Вес инженерного сдвига в тензорной норме равен 1/2.
-Private Function ArcPhysicalSquare(ByRef coefficients() As Double, ByRef movement() As Double, _
-        ByRef projection() As Double, Optional ByVal project As Boolean = False) As Double
-    Dim strain(1 To 9) As Double, dual(1 To 9) As Double
-    Dim point As Long, row As Long, first As Long, i As Long, x As Double, y As Double, area As Double
-    Dim areaSum As Double, value As Double, middle As Double, weight As Double
-    If project Then ReDim projection(1 To mDegreeCount)
-    For point = 1 To mPointCount
-        first = 9 * (point - 1)
-        mSection.point point, x, y, area
-        areaSum = areaSum + 3# * area
-        For row = 1 To 9
-            value = 0#
-            For i = 1 To mGaugeStart - 1
-                value = value + coefficients(i, first + row) * movement(i)
-            Next i
-            strain(row) = value
-        Next row
-        dual(1) = 3# * strain(1): dual(2) = 3# * strain(2): dual(3) = 1.5 * strain(3)
-        For row = 4 To 8 Step 2
-            weight = 0.5
-            If row = 4 Then weight = 1#
-            middle = 0.25 * (strain(row) + strain(row + 1))
-            dual(row) = weight * (strain(row) + middle)
-            dual(row + 1) = weight * (strain(row + 1) + middle)
-        Next row
-        For row = 1 To 9
-            value = area * dual(row)
-            ArcPhysicalSquare = ArcPhysicalSquare + strain(row) * value
-            If project Then
-                For i = 1 To mGaugeStart - 1
-                    projection(i) = projection(i) + coefficients(i, first + row) * value
-                Next i
-            End If
-        Next row
-    Next point
-    ArcPhysicalSquare = ArcPhysicalSquare / areaSum
-    If Not project Then Exit Function
-    For i = 1 To mGaugeStart - 1: projection(i) = projection(i) / areaSum: Next i
+' Геометрическая метрика одна для всех проб и принятых историй данного сечения.
+Private Function ArcPhysicalSquare(ByRef movement() As Double, ByRef projection() As Double, _
+        Optional ByVal project As Boolean = False) As Double
+    If mFieldMetric Is Nothing Then
+        Dim prepared As New CCoupledSpatialMetric
+        prepared.Initialize mSection, SPATIAL_HALF_STEP, mGaugeStart - 1
+        Set mFieldMetric = prepared
+    End If
+    ArcPhysicalSquare = mFieldMetric.Square(movement, projection, project)
 End Function
 
 ' Готовит тензорную метрику того же поля, что используется для проверки пространственного смещения.
 Private Sub PrepareSpatialArcMetric()
     If mSpatialArcMetricReady Then Exit Sub
-    Dim coefficients() As Double, basis() As Double, column() As Double, square As Double
+    Dim basis() As Double, column() As Double, square As Double
     Dim dofs As Long: dofs = mGaugeStart - 1
     ReDim mSpatialArcMetric(1 To dofs, 1 To dofs), basis(1 To mDegreeCount)
-    mSection.CopySpatialStrainCoefficients SPATIAL_HALF_STEP, coefficients
     Dim i As Long, j As Long
     For i = 1 To dofs
         basis(i) = 1#
-        square = ArcPhysicalSquare(coefficients, basis, column, True)
+        square = ArcPhysicalSquare(basis, column, True)
         For j = 1 To dofs: mSpatialArcMetric(i, j) = column(j): Next j
         basis(i) = 0#
     Next i
@@ -847,7 +814,7 @@ End Sub
 
 ' Проверяет положительный ход в малой окрестности принятого поля.
 ' Равновесие, исходная мера и связи уже проверены штатным решателем.
-Private Function ArcFieldIsLocal(ByRef coefficients() As Double, ByRef projection() As Double, ByVal loadProjection As Double, _
+Private Function ArcFieldIsLocal(ByRef projection() As Double, ByVal loadProjection As Double, _
         ByVal loadMetric As Double, ByVal radius As Double, ByRef field() As Double, ByVal acceptedLambda As Double, _
         ByVal factor As Double) As Boolean
     If factor <= 0# Then Exit Function
@@ -859,7 +826,7 @@ Private Function ArcFieldIsLocal(ByRef coefficients() As Double, ByRef projectio
         progress = progress + projection(i) * movement(i)
     Next i
     If progress <= 0# Then Exit Function
-    distanceSquare = ArcPhysicalSquare(coefficients, movement, unused) + loadMetric * (factor - acceptedLambda) ^ 2
+    distanceSquare = ArcPhysicalSquare(movement, unused) + loadMetric * (factor - acceptedLambda) ^ 2
     ArcFieldIsLocal = (distanceSquare <= 9# * radius ^ 2)
 End Function
 
@@ -979,11 +946,10 @@ Friend Function SelectSpatialDirectionControl(ByRef previous() As Double, ByRef 
     Dim i As Long, fieldScale As Double
     For i = 1 To mGaugeStart - 1: fieldScale = GeomMax(fieldScale, Abs(movement(i))): Next i
     If fieldScale = 0# Then Exit Function
-    Dim normalized() As Double, coefficients() As Double, square As Double, length As Double, change As Double
+    Dim normalized() As Double, square As Double, length As Double, change As Double
     ReDim normalized(1 To mDegreeCount)
     For i = 1 To mGaugeStart - 1: normalized(i) = movement(i) / fieldScale: Next i
-    mSection.CopySpatialStrainCoefficients SPATIAL_HALF_STEP, coefficients
-    square = ArcPhysicalSquare(coefficients, normalized, projection, True)
+    square = ArcPhysicalSquare(normalized, projection, True)
     If square <= 0# Then Exit Function
     length = Sqr(square)
     For i = 1 To mGaugeStart - 1
@@ -4512,11 +4478,10 @@ End Function
 
 ' Вычисляет механическое расстояние в общей тензорной метрике трёх станций без множителей связей.
 Friend Function SpatialFieldDistance(ByRef first() As Double, ByRef second() As Double) As Double
-    Dim movement() As Double, coefficients() As Double, unused() As Double, i As Long, square As Double
+    Dim movement() As Double, unused() As Double, i As Long, square As Double
     ReDim movement(1 To mDegreeCount)
     For i = 1 To mGaugeStart - 1: movement(i) = second(i) - first(i): Next i
-    mSection.CopySpatialStrainCoefficients SPATIAL_HALF_STEP, coefficients
-    square = ArcPhysicalSquare(coefficients, movement, unused)
+    square = ArcPhysicalSquare(movement, unused)
     If square > 0# Then SpatialFieldDistance = Sqr(square)
 End Function
 

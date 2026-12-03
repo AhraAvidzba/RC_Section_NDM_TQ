@@ -57,7 +57,8 @@ Private Const POST_PEAK_SECANT_TOLERANCE As Double = 0.02 ' Допустимое
 Private mSolver As CCoupledNewtonSolver, mReinforcement As CCoupledReinforcedResponse
 Private mTensionSeen As Long, mTensionLastIndex As Long, mTensionLastField() As Double
 Private mTensionTried As Boolean, mTensionDistributedTried As Boolean
-Private mTensionHighest As Double
+Private mTensionHighest(1 To 4) As Double, mTensionPoint(1 To 4) As Long
+Private mCrackPrefix As Collection, mCrackPrefixTrace As CCoupledLoadTrace, mCrackNominal As Double
 Private mTensionValues(1 To 4) As Double, mTensionLoads(1 To 4) As Double
 Private mProgressGuard As CCoupledProgressGuard
 Private mOffset() As Double, mDirection() As Double, mProjection() As Double
@@ -170,7 +171,8 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
     Set mExplorationFields = Nothing: Set mExplorationTraces = Nothing: Set mExplorationOrigins = Nothing
     Set mReachedFields = Nothing: Set mReachedTrace = Nothing: mReachedLambda = -1#
     mReachedAfterPeak = False: mReachedDescending = False
-    mTensionSeen = 0: mTensionLastIndex = 0: mTensionHighest = 0#: mTensionTried = False: mTensionDistributedTried = False: Erase mTensionLastField
+    Set mCrackPrefix = Nothing: Set mCrackPrefixTrace = Nothing: mCrackNominal = 0#
+    mTensionSeen = 0: mTensionLastIndex = 0: Erase mTensionHighest: Erase mTensionPoint: mTensionTried = False: mTensionDistributedTried = False: Erase mTensionLastField
     mProbeBudget = PROBE_LIMIT
     If Not mSolver Is Nothing Then
         If mSolver.HasPrincipalBoundaries Then mProbeBudget = ASD_PROBE_LIMIT
@@ -4133,7 +4135,11 @@ End Function
 ' Проверяет спад после первого пика по средней деформации растянутого бетона ASD.
 Private Function TryMeanTensionPeak(ByVal history As Collection, ByRef current As TBranchPoint) As Boolean
     If Not mSearchAccuracy.StopAfterFirstPeak Or mSolver.WallTimeExpired Then Exit Function
-    If mTrace Is Nothing Or mUnverifiedDecline Then Exit Function
+    If mTrace Is Nothing Then Exit Function
+    If Not mCrackPrefix Is Nothing Then
+        If TryDeferredCrackPeak(history, current) Then TryMeanTensionPeak = True: Exit Function
+    End If
+    If mUnverifiedDecline Then Exit Function
     If Not mVerifiedPeakFields Is Nothing Then
         If current.Lambda <= mVerifiedPeak.Lambda + mVerifiedPeakAccuracy + current.uncertainty Then Exit Function
     End If
@@ -4154,9 +4160,13 @@ Private Function TryMeanTensionPeak(ByVal history As Collection, ByRef current A
     mTensionLastIndex = history.Count: mTensionLastField = field
     mTrace.ReadPoint history.Count, fraction, factor
     If fraction <> 1# Then mTensionSeen = 0: Exit Function
-    Dim highest As Double, previousHighest As Double: previousHighest = mTensionHighest
-    For i = 1 To 3: mTensionValues(i) = mTensionValues(i + 1): mTensionLoads(i) = mTensionLoads(i + 1): Next i
-    mTensionValues(4) = equation.AcceptedMean(highest): mTensionLoads(4) = factor: mTensionHighest = highest
+    Dim highest As Double, previousHighest As Double: previousHighest = mTensionHighest(4)
+    For i = 1 To 3
+        mTensionValues(i) = mTensionValues(i + 1): mTensionLoads(i) = mTensionLoads(i + 1)
+        mTensionHighest(i) = mTensionHighest(i + 1): mTensionPoint(i) = mTensionPoint(i + 1)
+    Next i
+    mTensionValues(4) = equation.AcceptedMean(highest, mTensionPoint(4))
+    mTensionLoads(4) = factor: mTensionHighest(4) = highest
     mTensionSeen = mTensionSeen + 1
     If mTensionSeen < 4 Or highest <= equation.CrackingCoordinate Then Exit Function
     Dim previousIncrement As Double: previousIncrement = mTensionValues(3) - mTensionValues(2)
@@ -4169,7 +4179,14 @@ Private Function TryMeanTensionPeak(ByVal history As Collection, ByRef current A
             mTensionLoads(4) > mTensionLoads(3) Then
         Dim loadRatio As Double
         loadRatio = (mTensionLoads(4) - mTensionLoads(3)) / (mTensionLoads(3) - mTensionLoads(2))
-        crackingStep = IsCrackTransitionUnderresolved(history, field, loadRatio)
+        ' На одной материальной точке выход за вершину может превысить весь предыдущий шаг.
+        Dim overrun As Boolean, priorRise As Double
+        If mTensionPoint(4) = mTensionPoint(3) And mTensionPoint(3) = mTensionPoint(2) Then
+            priorRise = previousHighest - mTensionHighest(2)
+            If priorRise > 0# Then overrun = (highest - equation.CrackingCoordinate > _
+                    GeomMax(priorRise, equation.CrackingCoordinate - previousHighest))
+        End If
+        crackingStep = IsCrackTransitionUnderresolved(history, field, loadRatio, overrun)
     End If
     If Not crackingStep And currentIncrement > previousIncrement / 2# Then Exit Function
     If HasEarlierDrop(mTrace, history.Count - 2) Then Exit Function
@@ -4183,6 +4200,14 @@ Private Function TryMeanTensionPeak(ByVal history As Collection, ByRef current A
         Next i
         If Sgn(priorSteel) * Sgn(lastSteel) > 0 Then Exit Function
     End If
+    If crackingStep And overrun Then
+        ' Одиночная трещина запоминает свой докритический префикс. Обычная ветвь продолжает нагружение.
+        Set mCrackPrefix = New Collection
+        For i = 1 To history.Count - 1: mCrackPrefix.Add history.Item(i): Next i
+        Set mCrackPrefixTrace = mTrace.CopyPrefix(mCrackPrefix.Count)
+        mCrackNominal = GeomMin(previousIncrement / 2#, currentIncrement / 4#)
+        Exit Function
+    End If
     If mTensionTried Then
         If mTensionDistributedTried Or mTensionValues(4) <= equation.CrackingCoordinate Then Exit Function
         mTensionDistributedTried = True
@@ -4192,16 +4217,57 @@ Private Function TryMeanTensionPeak(ByVal history As Collection, ByRef current A
     If crackingStep Then
         mPeakVerificationDetails = mPeakVerificationDetails & " | Уточнение первого шага через вершину растяжения"
         TryMeanTensionPeak = VerifyMeanTensionPeak(equation, history, history.Count - 1, _
-            GeomMin(previousIncrement / 2#, currentIncrement / 4#), selectShoulder:=False)
+            GeomMin(previousIncrement / 2#, currentIncrement / 4#), selectShoulder:=False, localCracking:=overrun)
     Else
         TryMeanTensionPeak = VerifyMeanTensionPeak(equation, history, history.Count - 2, previousIncrement / 4#)
     End If
 End Function
 
 ' Проверяет ошибку секущего прогноза при первом переходе через вершину диаграммы растяжения.
+' Возвращается к известной истории трещинообразования при потере разрешения нагрузки после малого спада.
+Private Function TryDeferredCrackPeak(ByVal history As Collection, ByRef current As TBranchPoint) As Boolean
+    Dim last As Long, first As Long, fraction As Double, factor As Double, resolution As Double
+    last = history.Count: first = mCrackPrefix.Count
+    If last < first + 3 Or current.historyIndex <> last Or Not mVerifiedPeakFields Is Nothing Then Exit Function
+    resolution = LoadResolution(current.Lambda)
+    Dim i As Long, lower As Double, upper As Double
+    lower = current.Lambda: upper = current.Lambda
+    For i = last - 2 To last - 1
+        mTrace.ReadPoint i, fraction, factor
+        If fraction <> 1# Then Exit Function
+        lower = GeomMin(lower, factor): upper = GeomMax(upper, factor)
+    Next i
+    If upper - lower > resolution Then Exit Function
+    Dim maximum As Double, dipped As Boolean, recovered As Boolean
+    For i = first To last
+        mTrace.ReadPoint i, fraction, factor
+        If fraction <> 1# Then Exit Function
+        If maximum > 0# Then
+            If mSearchAccuracy.HasRequiredPeakDrop(maximum, 0#, factor, 0#) Then Exit Function
+        End If
+        If factor < maximum - LoadResolution(maximum) Then
+            dipped = True
+        ElseIf dipped Then
+            recovered = True
+        End If
+        maximum = GeomMax(factor, maximum)
+    Next i
+    If Not recovered Or current.Lambda < maximum - resolution Then Exit Function
+    Dim matched As Boolean: matched = SamePeakPrefix(mCrackPrefix, mCrackPrefixTrace, history, mTrace)
+    Set mCrackPrefix = Nothing: Set mCrackPrefixTrace = Nothing
+    If Not matched Then Exit Function
+    Dim equation As CCoupledASDMeanTension: Set equation = mSolver.MeanTensionEquation
+    Dim oldDecline As Boolean: oldDecline = mUnverifiedDecline
+    ' На двух новых разбиениях собственный спад и равновесие проверяются от общего префикса.
+    mUnverifiedDecline = False
+    mPeakVerificationDetails = mPeakVerificationDetails & " | Возврат к первому трещинообразованию после восстановления нагрузки, узел " & CStr(last)
+    TryDeferredCrackPeak = VerifyMeanTensionPeak(equation, history, first, mCrackNominal, selectShoulder:=False, localCracking:=True)
+    If Not TryDeferredCrackPeak Then mUnverifiedDecline = oldDecline
+End Function
+
 ' Раннее уточнение по скалярной мере допустимо, пока продольная проекция шага не меньше поперечной.
 Private Function IsCrackTransitionUnderresolved(ByVal history As Collection, ByRef field() As Double, _
-        ByVal loadRatio As Double) As Boolean
+        ByVal loadRatio As Double, ByRef localOverrun As Boolean) As Boolean
     Dim left() As Double, anchor() As Double, prediction() As Double, i As Long
     left = history(history.Count - 2): anchor = history(history.Count - 1): prediction = anchor
     For i = 1 To mSolver.PhysicalDegreeCount
@@ -4209,7 +4275,13 @@ Private Function IsCrackTransitionUnderresolved(ByVal history As Collection, ByR
     Next i
     Dim previousLength As Double: previousLength = mSolver.SpatialFieldDistance(left, anchor)
     If previousLength <= 0# Then Exit Function
-    If mSolver.SpatialFieldDistance(field, prediction) <= previousLength Then Exit Function
+    ' Различаем ошибку прогноза всего поля и скачок в отдельной трескающейся точке.
+    ' Во втором случае две сетки уточняются от общего восходящего состояния.
+    If mSolver.SpatialFieldDistance(field, prediction) > previousLength Then
+        localOverrun = False
+    ElseIf Not localOverrun Then
+        Exit Function
+    End If
     Dim currentLength As Double: currentLength = mSolver.SpatialFieldDistance(anchor, field)
     Dim combinedLength As Double: combinedLength = mSolver.SpatialFieldDistance(left, field)
     Dim alignment As Double ' Скалярное произведение двух шагов в тензорной метрике через нормы.
@@ -4233,7 +4305,8 @@ End Function
 
 ' Проходит спад на двух разбиениях с общим предшествующим участком и сверяет поля в тензорной метрике сечения.
 Private Function VerifyMeanTensionPeak(ByVal equation As CCoupledASDMeanTension, ByVal history As Collection, _
-        ByVal anchor As Long, ByVal nominal As Double, Optional ByVal selectShoulder As Boolean = True) As Boolean
+        ByVal anchor As Long, ByVal nominal As Double, Optional ByVal selectShoulder As Boolean = True, _
+        Optional ByVal localCracking As Boolean = False) As Boolean
     Dim first As CCoupledASDPeakPass, second As CCoupledASDPeakPass, guide As CCoupledASDPeakGuide
     Dim coarse As Collection, common As Collection, fine As Collection
     Dim coarseTrace As CCoupledLoadTrace, commonTrace As CCoupledLoadTrace, fineTrace As CCoupledLoadTrace
@@ -4252,7 +4325,7 @@ Private Function VerifyMeanTensionPeak(ByVal equation As CCoupledASDMeanTension,
     Dim mainCommon As Collection, mainCommonTrace As CCoupledLoadTrace, mainPrefixPeak As Double, anchorChanged As Boolean
     absoluteTolerance = mAbsTol * 0.1: relativeTolerance = mRelTol * 0.1
     selecting = selectShoulder: startProbes = mProbeCount: initialPrefixPeak = PrefixMaximumLambda(anchor)
-    Dim passFollowed As Boolean
+    Dim passFollowed As Boolean, shareRisingIncrement As Boolean
 StartMeshes:
     Set first = New CCoupledASDPeakPass: Set second = New CCoupledASDPeakPass: Set guide = New CCoupledASDPeakGuide
     Set fineGuide = Nothing: Set inputGuide = guide: Set outputGuide = Nothing
@@ -4279,6 +4352,18 @@ StartMeshes:
     If earlierGuide Is Nothing And inheritedGuide Is Nothing Then Set earlierGuide = guide
     ' Повторное локальное уточнение отсчитывается от уже выбранной общей истории.
     If selectShoulder Or Not triedFinePrefix Then Call guide.RefineFromRisingShoulder(nominal, common, commonTrace, prefixPeak)
+    If shareRisingIncrement Then
+        shareRisingIncrement = False
+        Dim sharedIndex As Long, sharedFraction As Double, sharedFactor As Double
+        sharedIndex = common.Count + 1
+        If first.PeakIndex >= sharedIndex + 2 Then
+            coarseTrace.ReadPoint sharedIndex, sharedFraction, sharedFactor
+            If sharedFraction = 1# And sharedFactor > prefixPeak And sharedFactor < first.PeakFactor Then
+                common.Add coarse(sharedIndex): commonTrace.Add 1#, sharedFactor: prefixPeak = sharedFactor
+                mPeakVerificationDetails = mPeakVerificationDetails & "; общий восходящий полушаг " & CStr(sharedIndex)
+            End If
+        End If
+    End If
     Set fineTrace = commonTrace.CopyPrefix(common.Count)
     For i = 1 To common.Count: fine.Add common(i): Next i
     roughLower = first.PeakFactor - first.PeakUncertainty
@@ -4326,9 +4411,11 @@ FollowFine:
     earlyUpper = 0#
     If Not triedRecoveredShoulder And Not selectShoulder Then earlyUpper = first.PeakFactor + first.PeakUncertainty
     earlyUpper = GeomMax(earlyUpper, timingUpper)
+    Dim shoulderLower As Double: shoulderLower = recoveredLower
+    If localCracking And Not triedFinePrefix Then shoulderLower = GeomMax(shoulderLower, roughLower)
     passFollowed = second.Follow(mSolver, equation, mOffset, mDirection, fine, fineTrace, nominal / 2#, prefixPeak, mMaximumLambda, _
             mSearchAccuracy, absoluteTolerance, relativeTolerance, mMaxIterations, mProbeCount, mProbeBudget, inputFineGuide, True, roughLower, _
-            recorded:=fineGuide, absoluteGuide:=Not (inheritedGuide Is Nothing), growTail:=(triedFinePrefix And Not selectShoulder), higherPeakUpper:=earlyUpper, recoveredPeakLower:=recoveredLower, checkOvershoot:=Not selectShoulder)
+            recorded:=fineGuide, absoluteGuide:=Not (inheritedGuide Is Nothing), growTail:=(triedFinePrefix And Not selectShoulder), higherPeakUpper:=earlyUpper, recoveredPeakLower:=shoulderLower, checkOvershoot:=Not selectShoulder)
     If Not passFollowed Then
         reason = "уточнённое разбиение": GoTo Restore
     End If
@@ -4337,16 +4424,21 @@ FollowFine:
             If first.CanResume Then
                 If Not first.Follow(mSolver, equation, mOffset, mDirection, coarse, coarseTrace, nominal, prefixPeak, mMaximumLambda, _
                         mSearchAccuracy, absoluteTolerance, relativeTolerance, mMaxIterations, mProbeCount, mProbeBudget, inputGuide, _
-                        True, recorded:=outputGuide, absoluteGuide:=True, growTail:=True, checkOvershoot:=True, earlierGuide:=earlierGuide) Then
+                        True, recorded:=outputGuide, absoluteGuide:=True, growTail:=True, checkOvershoot:=True, earlierGuide:=earlierGuide, _
+                        useMatchedSpacing:=(localCracking And triedRecoveredShoulder)) Then
                     reason = "возобновление крупного разбиения": GoTo Restore
                 End If
                 roughLower = first.PeakFactor - first.PeakUncertainty
             End If
             If second.CanResume Then
+                ' Обе вершины сверены. Продлённое крупное разбиение задаёт прогноз на спаде,
+                ' а уточнённая ветвь уравновешивает свои поля и сохраняет собственную историю бетона.
+                If localCracking And triedRecoveredShoulder And Not (outputGuide Is Nothing) Then Set inputFineGuide = outputGuide
                 If Not second.Follow(mSolver, equation, mOffset, mDirection, fine, fineTrace, nominal / 2#, prefixPeak, mMaximumLambda, _
                         mSearchAccuracy, absoluteTolerance, relativeTolerance, mMaxIterations, mProbeCount, mProbeBudget, inputFineGuide, _
                         True, roughLower, recorded:=fineGuide, absoluteGuide:=Not (inheritedGuide Is Nothing), _
-                        growTail:=Not selectShoulder, checkOvershoot:=Not selectShoulder, earlierGuide:=earlierGuide) Then
+                        growTail:=Not selectShoulder, checkOvershoot:=Not selectShoulder, earlierGuide:=earlierGuide, _
+                        useMatchedSpacing:=(localCracking And triedRecoveredShoulder)) Then
                     reason = "возобновление спада": GoTo Restore
                 End If
             End If
@@ -4354,6 +4446,25 @@ FollowFine:
     End If
     If HasEarlierDrop(coarseTrace, first.PeakIndex) Or HasEarlierDrop(fineTrace, second.PeakIndex) Then reason = "предшествующий спад": GoTo Restore
     If Not CompareMeanTensionPeakNeighborhood(common, commonTrace, coarse, coarseTrace, first, fine, fineTrace, second, reason, displacedPeak) Then
+        ' При частичном перекрытии интервалов обе ветви уточняются от принятого восходящего плеча.
+        If localCracking And Not triedFinePrefix And displacedPeak And Not (fineGuide Is Nothing) Then
+            Dim separation As Double, incomingStep As Double
+            separation = Abs(first.PeakFactor - second.PeakFactor)
+            If separation > GeomMin(first.PeakUncertainty, second.PeakUncertainty) And _
+                    separation <= first.PeakUncertainty + second.PeakUncertainty Then
+                refinedAnchor = PeakRecoveredShoulder(fineTrace, second, fineGuide, common.Count, initialPrefixPeak, incomingStep)
+                If refinedAnchor > 0 Then
+                    Set anchorFields = fine: Set anchorTrace = fineTrace: anchor = refinedAnchor
+                    Set inheritedGuide = fineGuide: nominal = incomingStep / 2#
+                    shareRisingIncrement = True
+                    oldBest = GeomMax(oldBest, GeomMax(first.PeakFactor, second.PeakFactor))
+                    recoveredLower = second.PeakFactor - second.PeakUncertainty
+                    triedFinePrefix = True: triedRecoveredShoulder = True: selecting = False
+                    mPeakVerificationDetails = mPeakVerificationDetails & "; уточнение пересекающихся интервалов, узел " & CStr(anchor)
+                    GoTo StartMeshes
+                End If
+            End If
+        End If
         If Not triedFinePrefix And (displacedPeak Or reason = "field corridor") And Not mSolver.WallTimeExpired Then
             refinedAnchor = PeakRefinementAnchor(fineTrace, common.Count, first, second, initialPrefixPeak)
             If refinedAnchor > 0 Then
