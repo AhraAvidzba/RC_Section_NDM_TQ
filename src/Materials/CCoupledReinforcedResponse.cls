@@ -124,9 +124,9 @@ End Function
 
 ' Читает текущую, ещё не ограниченную прежним максимумом координату; принятая история не меняется.
 Friend Function TryReadASDCompressionDrive(ByVal point As Long, ByRef strain() As Double, ByRef value As Double, _
-        ByRef gradient() As Double, Optional ByVal needGradient As Boolean = True) As Boolean
+        ByRef gradient() As Double, Optional ByVal needGradient As Boolean = True, Optional ByVal tensionActivation As Boolean = False) As Boolean
     If mCriterionConcrete Is Nothing Then Exit Function
-    TryReadASDCompressionDrive = mCriterionConcrete.TryReadASDCompressionDrive(point, strain, value, gradient, needGradient)
+    TryReadASDCompressionDrive = mCriterionConcrete.TryReadASDCompressionDrive(point, strain, value, gradient, needGradient, tensionActivation)
 End Function
 
 ' Показывает, задан ли полный явный контракт ограничений ASD для бетонной составляющей.

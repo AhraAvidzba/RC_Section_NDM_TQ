@@ -2415,12 +2415,12 @@ Friend Function TryReadASDCompressionDriveAtStation(ByVal point As Long, ByVal s
 End Function
 
 ' Готовит текущую полную меру сжатия ASD в действующем контексте; цель задаётся деформацией, строка масштабируется модулем бетона.
-Private Function CreateASDCompressionConstraint(ByVal point As Long, ByVal side As Long, ByVal target As Double) As ICoupledScalarConstraint
+Private Function CreateASDCompressionConstraint(ByVal point As Long, ByVal side As Long, ByVal target As Double, Optional ByVal tensionActivation As Boolean = False) As ICoupledScalarConstraint
     Dim response As CCoupledReinforcedResponse: Set response = ReinforcedResponseAtStation(side)
     If response Is Nothing Then Exit Function
     Dim constraint As New CCoupledMaterialConstraint
     constraint.InitializeCompressionDrive Me, mSection, response, point, side * SPATIAL_HALF_STEP, _
-        mHybridSeed, mHybridScales, target, mReferenceModulus
+        mHybridSeed, mHybridScales, target, mReferenceModulus, tensionActivation
     Set CreateASDCompressionConstraint = constraint
 End Function
 
@@ -2916,13 +2916,17 @@ Friend Function TryASDCompressionDriveStep(ByRef baseLoad() As Double, ByRef dir
         ByVal point As Long, ByVal side As Long, ByVal targetStrain As Double, ByVal initialLambda As Double, _
         ByRef trialLambda As Double, ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, _
         ByVal maxIterations As Long, Optional ByRef initialField As Variant, Optional ByVal minimizeMaximum As Boolean = False, _
-        Optional ByVal steelOrientation As Long = 1, Optional ByVal checkSeed As Boolean = False) As Boolean
+        Optional ByVal steelOrientation As Long = 1, Optional ByVal checkSeed As Boolean = False, Optional ByVal tensionActivation As Boolean = False) As Boolean
     If mHybridActive Then Err.Raise 5, "CCoupledNewtonSolver", "Нельзя начать материальный шаг внутри действующей гибридной пробы."
     ResetSolveState
     mMinimaxAtCorner = False
     On Error GoTo Failed
-    If absoluteTolerance <= 0# Or relativeTolerance <= 0# Or maxIterations < 1 Or targetStrain <= 0# Then
-        RecordFailure sfcInvalidConfiguration, "Для материального шага задайте положительные допуски, цель и лимит итераций."
+    If tensionActivation And (minimizeMaximum Or checkSeed) Then
+        RecordFailure sfcInvalidConfiguration, "Для активации растяжения ASD требуется отдельная знаковая цель."
+        Exit Function
+    End If
+    If Not IsFiniteDouble(targetStrain) Or absoluteTolerance <= 0# Or relativeTolerance <= 0# Or maxIterations < 1 Or (targetStrain <= 0# And Not tensionActivation) Then
+        RecordFailure sfcInvalidConfiguration, "Проверьте цель материального шага ASD, положительные допуски и лимит итераций."
         Exit Function
     End If
     If Not mUseSpatialHistory Or Not HasPrincipalBoundaries Then
@@ -2955,7 +2959,7 @@ Friend Function TryASDCompressionDriveStep(ByRef baseLoad() As Double, ByRef dir
         If Not TryReadASDCompressionDriveAtStation(point, side, strain, targetStrain, unused, False) Then GoTo Unsuccessful
         If targetStrain <= 0# Then GoTo Unsuccessful
     End If
-    Set mScalarControl = CreateASDCompressionConstraint(point, side, targetStrain)
+    Set mScalarControl = CreateASDCompressionConstraint(point, side, targetStrain, tensionActivation)
     If mScalarControl Is Nothing Then GoTo Unsuccessful
     Dim zero() As Double, solution() As Double, gradient() As Double, value As Double, solved As Boolean
     ReDim zero(1 To size)
@@ -2969,6 +2973,10 @@ Friend Function TryASDCompressionDriveStep(ByRef baseLoad() As Double, ByRef dir
     If checkSeed Then
         solution = zero
         GoTo CheckCompressionField
+    End If
+    If tensionActivation Then
+        If SolveTensionActivation(zero, solution, absoluteTolerance, maxIterations) Then GoTo CheckCompressionField
+        GoTo Unsuccessful
     End If
     If minimizeMaximum Then
         Dim acceptedMeasure As Double
@@ -5417,4 +5425,93 @@ Friend Function MeanTensionRowScale(ByRef offset() As Double, ByRef direction() 
     mSection.LoadEquations load(1), load(2), load(3), load(4), load(5), load(6), external
     For i = 1 To UBound(external): maximum = GeomMax(maximum, Abs(external(i))): Next i
     MeanTensionRowScale = GeomMax(1#, (absoluteTolerance + relativeTolerance * maximum) / (mReferenceModulus * 0.00025 * increment))
+End Function
+
+' Решает систему равновесия и знаковое уравнение активации от неизменной предыстории.
+Private Function SolveTensionActivation(ByRef zero() As Double, ByRef solution() As Double, ByVal tolerance As Double, ByVal maxIterations As Long) As Boolean
+    Dim x() As Double, r() As Double, jac() As Double, dx() As Double, y() As Double, rr() As Double, unused() As Double
+    Dim size As Long, i As Long, it As Long, back As Long, base As Double, value As Double, alpha As Double
+    Dim linear As New CCoupledLinearSystem
+    x = zero: size = UBound(zero)
+    Dim accepted() As Double, gradient() As Double, startResidual As Double, seedResidual As Double, ratio As Double
+    ReDim accepted(1 To size)
+    For i = 1 To size - 1
+        accepted(i) = (mAccepted(i) - mHybridSeed(i)) / mHybridScales(i)
+    Next i
+    If mScalarControl.TryEvaluate(accepted, False, startResidual, gradient) Then
+        If mScalarControl.TryEvaluate(zero, False, seedResidual, gradient) Then
+            If Abs(seedResidual - startResidual) > 32# * 2.22044604925031E-16 * GeomMax(Abs(startResidual), Abs(seedResidual)) Then
+                ratio = -startResidual / (seedResidual - startResidual)
+                For i = 1 To size - 1: x(i) = accepted(i) * (1# - ratio): Next i
+            End If
+        End If
+    End If
+    For it = 1 To GeomMin(16, maxIterations)
+        If WallTimeExpired Then Exit Function
+        If Not ReadEquationSystem(x, True, r, jac, True, centeredProbe:=True) Then Exit Function
+        base = 0#
+        For i = 1 To size: base = GeomMax(base, Abs(r(i))): r(i) = -r(i): Next i
+        If base <= tolerance Then solution = x: SolveTensionActivation = True: Exit Function
+        If Not linear.Solve(jac, r, size) Then Exit Function
+        dx = r: alpha = 1#
+        For back = 0 To 8
+            y = x
+            For i = 1 To size: y(i) = x(i) + alpha * dx(i): Next i
+            If ReadEquationSystem(y, False, rr, unused, False) Then
+                value = 0#
+                For i = 1 To size: value = GeomMax(value, Abs(rr(i))): Next i
+                If value < base Then Exit For
+            End If
+            alpha = 0.5 * alpha
+        Next back
+        If back > 8 Then Exit Function
+        x = y
+    Next it
+End Function
+
+' Читает знаковое расстояние до растягивающей поверхности для одной точки при неизменной предыстории.
+Friend Function ReadTensionDrive(ByRef field() As Double, ByVal point As Long, ByVal side As Long, _
+        ByRef value As Double) As Boolean
+    Dim strain(1 To COMPONENT_COUNT) As Double, unused(1 To COMPONENT_COUNT) As Double
+    Dim response As CCoupledReinforcedResponse: Set response = ReinforcedResponseAtStation(side)
+    If response Is Nothing Then Exit Function
+    YieldStrain point, side, field, strain
+    ReadTensionDrive = response.TryReadASDCompressionDrive(point, strain, value, unused, False, True)
+End Function
+
+' Ищет активацию на отрезке секущего прогноза по ненулевым весам и трём станциям.
+Friend Function FindNextTensionActivation(ByRef predicted() As Double, ByRef point As Long, _
+        ByRef side As Long, ByRef fraction As Double, ByRef candidates As Long) As Boolean
+    Const noise As Double = 0.00000000000001421
+    Dim i As Long, j As Long, station As Long, degree As Long, probe() As Double, tied As Boolean
+    Dim x As Double, y As Double, area As Double, lo As Double, hi As Double, mid As Double
+    Dim left As Double, right As Double, value As Double
+    If Not mUseSpatialHistory Or UBound(predicted) <> mDegreeCount Then Exit Function
+    point = 0: side = 0: candidates = 0: fraction = 2#: probe = predicted
+    For i = 1 To mSection.ConcretePointCount
+        mSection.point i, x, y, area
+        If area > 0# Then
+            For station = -1 To 1
+                If Not ReadTensionDrive(mAccepted, i, station, left) Then Exit Function
+                If Not ReadTensionDrive(predicted, i, station, right) Then Exit Function
+                If left < -noise And right > noise Then
+                    candidates = candidates + 1: lo = 0#: hi = 1#
+                    For j = 1 To 32
+                        mid = 0.5 * (lo + hi)
+                        For degree = 1 To mDegreeCount
+                            probe(degree) = mAccepted(degree) + mid * (predicted(degree) - mAccepted(degree))
+                        Next degree
+                        If Not ReadTensionDrive(probe, i, station, value) Then Exit Function
+                        If value < 0# Then lo = mid Else hi = mid
+                    Next j
+                    If Abs(hi - fraction) <= 0.000000001 Then
+                        tied = True
+                    ElseIf hi < fraction Then
+                        fraction = hi: side = station: point = i: tied = False
+                    End If
+                End If
+            Next station
+        End If
+    Next i
+    FindNextTensionActivation = point > 0 And Not tied
 End Function

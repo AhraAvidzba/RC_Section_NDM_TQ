@@ -89,3 +89,9 @@ End Function
 Friend Function TryPredictTarget(ByVal target As Double, ByRef prediction() As Double, ByRef factor As Double) As Boolean
     TryPredictTarget = TryInterpolate(target, prediction, factor)
 End Function
+
+' Возвращает фактический шаг перед выбранным состоянием подготовленной ветви.
+Friend Function IncomingStep(ByVal index As Long) As Double
+    If index < 2 Or index > mCount Then Exit Function
+    IncomingStep = mCoordinate(index) - mCoordinate(index - 1)
+End Function

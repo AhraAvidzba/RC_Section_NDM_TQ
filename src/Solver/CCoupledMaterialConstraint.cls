@@ -21,15 +21,17 @@ Private mOwner As CCoupledNewtonSolver, mSection As CCoupledElasticState
 Private mResponse As CCoupledReinforcedResponse
 Private mPoint As Long, mPrincipal As Long, mCount As Long, mRevision As Long, mContext As Long
 Private mStation As Double, mTarget As Double, mSeed() As Double, mScales() As Double, mBasis() As Double
-Private mCompressionDrive As Boolean, mDriveScale As Double
+Private mTensionActivation As Boolean, mCompressionDrive As Boolean, mDriveScale As Double
 
-' Готовит текущую полную меру сжатия ASD в единицах напряжения; неизменный контекст и геометрия общие с другими координатами.
+' Масштабирует модулем бетона текущую меру сжатия или знаковое расстояние до активации растяжения ASD.
 Friend Sub InitializeCompressionDrive(ByVal owner As CCoupledNewtonSolver, ByVal section As CCoupledElasticState, _
         ByVal response As CCoupledReinforcedResponse, ByVal point As Long, ByVal station As Double, _
-        ByRef seed() As Double, ByRef scales() As Double, ByVal target As Double, ByVal modulus As Double)
-    If modulus <= 0# Or target <= 0# Then Err.Raise 5, "CCoupledMaterialConstraint", "Задайте положительные модуль и цель текущей меры сжатия ASD."
+        ByRef seed() As Double, ByRef scales() As Double, ByVal target As Double, ByVal modulus As Double, Optional ByVal tensionActivation As Boolean = False)
+    If Not IsFiniteDouble(modulus) Or modulus <= 0# Then Err.Raise 5, "CCoupledMaterialConstraint", "Модуль бетона ASD должен быть конечным и положительным."
+    If Not IsFiniteDouble(target) Then Err.Raise 5, "CCoupledMaterialConstraint", "Целевая материальная координата ASD должна быть конечной."
+    If Not tensionActivation And target <= 0# Then Err.Raise 5, "CCoupledMaterialConstraint", "Целевая мера сжатия ASD должна быть положительной."
     Initialize owner, section, response, point, station, 0, seed, scales, target
-    mCompressionDrive = True: mDriveScale = modulus
+    mTensionActivation = tensionActivation: mCompressionDrive = True: mDriveScale = modulus
 End Sub
 
 ' Готовит независимые копии масштабов и геометрические производные один раз на действующий контекст решателя.
@@ -77,7 +79,7 @@ Private Function ICoupledScalarConstraint_TryEvaluate(ByRef coordinates() As Dou
     mSection.PointStrain mPoint, field, strain: mSection.AxialGradientAtPoint mPoint, field, slope
     For component = 1 To 6: strain(component) = strain(component) + mStation * slope(component): Next component
     If mCompressionDrive Then
-        read = mResponse.TryReadASDCompressionDrive(mPoint, strain, value, materialGradient, withGradient)
+        read = mResponse.TryReadASDCompressionDrive(mPoint, strain, value, materialGradient, withGradient, mTensionActivation)
     ElseIf mPrincipal = 0 Then
         read = mResponse.TryReadTrialYield(mPoint, strain, value, materialGradient, withGradient)
     Else

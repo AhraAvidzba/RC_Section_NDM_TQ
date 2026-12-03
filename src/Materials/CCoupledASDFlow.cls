@@ -93,9 +93,9 @@ End Property
 ' При кратных главных значениях градиент читается разностями без повторного обновления материала.
 Friend Function TryReadCompressionDrive(ByRef strain() As Double, ByRef oldStrain() As Double, _
         ByRef oldEffective() As Double, ByVal oldC As Double, ByRef value As Double, _
-        ByRef gradient() As Double, Optional ByVal needGradient As Boolean = True) As Boolean
+        ByRef gradient() As Double, Optional ByVal needGradient As Boolean = True, Optional ByVal tensionActivation As Boolean = False) As Boolean
     If mTangent Is Nothing Or Not mNativeSingleUpdate Then Exit Function
-    If mTangent.TryReadCoordinateDrive(strain, oldStrain, oldEffective, oldC, value, gradient, needGradient) Then
+    If mTangent.TryReadCoordinateDrive(strain, oldStrain, oldEffective, oldC, value, gradient, needGradient, Not tensionActivation, tensionActivation) Then
         TryReadCompressionDrive = True: Exit Function
     End If
     If Not needGradient Then Exit Function
@@ -104,9 +104,9 @@ Friend Function TryReadCompressionDrive(ByRef strain() As Double, ByRef oldStrai
     For component = 1 To 6
         step = 0.000001 * GeomMax(0.001, Abs(strain(component)))
         perturbed(component) = strain(component) + step
-        If Not mTangent.TryReadCoordinateDrive(perturbed, oldStrain, oldEffective, oldC, plus, gradient, False) Then Exit Function
+        If Not mTangent.TryReadCoordinateDrive(perturbed, oldStrain, oldEffective, oldC, plus, gradient, False, Not tensionActivation, tensionActivation) Then Exit Function
         perturbed(component) = strain(component) - step
-        If Not mTangent.TryReadCoordinateDrive(perturbed, oldStrain, oldEffective, oldC, minus, gradient, False) Then Exit Function
+        If Not mTangent.TryReadCoordinateDrive(perturbed, oldStrain, oldEffective, oldC, minus, gradient, False, Not tensionActivation, tensionActivation) Then Exit Function
         gradient(component) = (plus - minus) / (2# * step)
         perturbed(component) = strain(component)
     Next component
@@ -292,9 +292,3 @@ Private Function TryCloseFixedStrain(ByRef strain() As Double, ByRef newT As Dou
 Failed:
     Err.Raise Err.number, "CCoupledASDFlow.TryCloseFixedStrain", Err.description & "; iteration=" & CStr(iteration)
 End Function
-
-
-
-
-
-

@@ -1,4 +1,4 @@
-﻿Attribute VB_Name = "CCoupledDeformationContinuation"
+Attribute VB_Name = "CCoupledDeformationContinuation"
 Attribute VB_Base = "0{FCFB3D2A-A0FA-1068-A738-08002B3371B5}"
 Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
@@ -1346,7 +1346,7 @@ End Property
 
 ' Возвращает независимый статус контролируемого участка.
 Friend Property Get ResultMeta() As CResultMeta
-    Set ResultMeta = mMeta.clone
+    Set ResultMeta = mMeta.Clone
 End Property
 
 ' Разрешает ограниченное число восстановлений на неизменной истории ASD; принятая новая история получает собственный запас попыток.
@@ -3846,7 +3846,7 @@ Private Function SameSpatialPeakNeighborhood(ByVal common As Collection, ByVal b
         ByVal coarse As Collection, ByVal ct As CCoupledLoadTrace, ByVal ci As Long, _
         ByVal fine As Collection, ByVal ft As CCoupledLoadTrace, ByVal fi As Long, ByRef reason As String, _
         Optional ByRef peakOutsideBracket As Boolean = False, Optional ByVal leadingCoarse As Boolean = False, _
-        Optional ByVal leadingFine As Boolean = False) As Boolean
+        Optional ByVal leadingFine As Boolean = False, Optional ByVal pairedActivation As Boolean = False) As Boolean
     peakOutsideBracket = False
     reason = "prefix"
     If Not SamePeakPrefix(common, baseTrace, coarse, ct) Then Exit Function
@@ -3896,7 +3896,15 @@ Private Function SameSpatialPeakNeighborhood(ByVal common As Collection, ByVal b
         lo = GeomMax(s(i), t(j)): nextS = s(i + 1): nextT = t(j + 1): hi = GeomMin(toArc, GeomMin(nextS, nextT))
         If lo >= toArc Then Exit Do
         If hi > lo + eps Then
-            If Not ComparePeakSegments(coarse, fine, s, t, i, j, lo, hi, eps, maxRatio, minCos, reason) Then Exit Function
+            If Not ComparePeakSegments(coarse, fine, s, t, i, j, lo, hi, eps, maxRatio, minCos, reason) Then
+                If pairedActivation And reason = "orientation" And Not compareLeading Then
+                    Dim corridor As New CCoupledASDPeakCorridor
+                    If corridor.Matches(mSolver, coarse, fine, common.Count, ci, fi, eps) Then
+                        SameSpatialPeakNeighborhood = True: reason = "matched material switch"
+                    End If
+                End If
+                Exit Function
+            End If
         End If
         If nextS <= nextT Then i = i + 1
         If nextT <= nextS Then j = j + 1
@@ -4236,13 +4244,15 @@ Private Function VerifyMeanTensionPeak(ByVal equation As CCoupledASDMeanTension,
     Dim selecting As Boolean, fineShoulder As Boolean, startProbes As Long
     Dim displacedPeak As Boolean
     Dim anchorFields As Collection, anchorTrace As CCoupledLoadTrace, refinedAnchor As Long
-    Dim triedFinePrefix As Boolean
+    Dim isEventPair As Boolean
+    Dim triedFinePrefix As Boolean, triedRecoveredShoulder As Boolean, triedShiftedPeak As Boolean
     Dim fineGuide As CCoupledASDPeakGuide, inheritedGuide As CCoupledASDPeakGuide
-    Dim inputGuide As CCoupledASDPeakGuide, outputGuide As CCoupledASDPeakGuide
+    Dim inputGuide As CCoupledASDPeakGuide, outputGuide As CCoupledASDPeakGuide, earlierGuide As CCoupledASDPeakGuide
     Set anchorFields = history: Set anchorTrace = mTrace
     Dim mainCommon As Collection, mainCommonTrace As CCoupledLoadTrace, mainPrefixPeak As Double, anchorChanged As Boolean
     absoluteTolerance = mAbsTol * 0.1: relativeTolerance = mRelTol * 0.1
     selecting = selectShoulder: startProbes = mProbeCount: initialPrefixPeak = PrefixMaximumLambda(anchor)
+    Dim passFollowed As Boolean
 StartMeshes:
     Set first = New CCoupledASDPeakPass: Set second = New CCoupledASDPeakPass: Set guide = New CCoupledASDPeakGuide
     Set fineGuide = Nothing: Set inputGuide = guide: Set outputGuide = Nothing
@@ -4256,12 +4266,17 @@ StartMeshes:
     prefixPeak = initialPrefixPeak
     mPeakVerificationDetails = mPeakVerificationDetails & " | Средняя координата ASD, начало " & CStr(anchor)
     TrackAdmissiblePath coarse, coarseTrace
-    If Not first.Follow(mSolver, equation, mOffset, mDirection, coarse, coarseTrace, nominal, prefixPeak, mMaximumLambda, _
+    Dim timingUpper As Double, recoveredLower As Double
+    timingUpper = 0#
+    If triedRecoveredShoulder And Not triedShiftedPeak Then timingUpper = oldBest
+    passFollowed = first.Follow(mSolver, equation, mOffset, mDirection, coarse, coarseTrace, nominal, prefixPeak, mMaximumLambda, _
             mSearchAccuracy, absoluteTolerance, relativeTolerance, mMaxIterations, mProbeCount, mProbeBudget, inputGuide, _
-            Not (inheritedGuide Is Nothing), recorded:=outputGuide, shoulderOnly:=selecting, _
-            absoluteGuide:=Not (inheritedGuide Is Nothing), growTail:=(triedFinePrefix And Not selectShoulder), checkOvershoot:=Not selectShoulder) Then
+            Not (inheritedGuide Is Nothing), recorded:=outputGuide, shoulderOnly:=selecting, higherPeakUpper:=timingUpper, recoveredPeakLower:=recoveredLower, _
+            absoluteGuide:=Not (inheritedGuide Is Nothing), growTail:=(triedFinePrefix And Not selectShoulder), checkOvershoot:=Not selectShoulder)
+    If Not passFollowed Then
         reason = "первое разбиение": GoTo Restore
     End If
+    If earlierGuide Is Nothing And inheritedGuide Is Nothing Then Set earlierGuide = guide
     ' Повторное локальное уточнение отсчитывается от уже выбранной общей истории.
     If selectShoulder Or Not triedFinePrefix Then Call guide.RefineFromRisingShoulder(nominal, common, commonTrace, prefixPeak)
     Set fineTrace = commonTrace.CopyPrefix(common.Count)
@@ -4304,12 +4319,38 @@ StartMeshes:
         End If
         roughLower = first.PeakFactor - first.PeakUncertainty
     End If
+FollowFine:
     Dim inputFineGuide As CCoupledASDPeakGuide: Set inputFineGuide = guide
     If Not inheritedGuide Is Nothing Then Set inputFineGuide = inheritedGuide
-    If Not second.Follow(mSolver, equation, mOffset, mDirection, fine, fineTrace, nominal / 2#, prefixPeak, mMaximumLambda, _
+    Dim earlyUpper As Double
+    earlyUpper = 0#
+    If Not triedRecoveredShoulder And Not selectShoulder Then earlyUpper = first.PeakFactor + first.PeakUncertainty
+    earlyUpper = GeomMax(earlyUpper, timingUpper)
+    passFollowed = second.Follow(mSolver, equation, mOffset, mDirection, fine, fineTrace, nominal / 2#, prefixPeak, mMaximumLambda, _
             mSearchAccuracy, absoluteTolerance, relativeTolerance, mMaxIterations, mProbeCount, mProbeBudget, inputFineGuide, True, roughLower, _
-            recorded:=fineGuide, absoluteGuide:=Not (inheritedGuide Is Nothing), growTail:=(triedFinePrefix And Not selectShoulder), checkOvershoot:=Not selectShoulder) Then
+            recorded:=fineGuide, absoluteGuide:=Not (inheritedGuide Is Nothing), growTail:=(triedFinePrefix And Not selectShoulder), higherPeakUpper:=earlyUpper, recoveredPeakLower:=recoveredLower, checkOvershoot:=Not selectShoulder)
+    If Not passFollowed Then
         reason = "уточнённое разбиение": GoTo Restore
+    End If
+    If first.CanResume Or second.CanResume Then
+        If CompareMeanTensionPeakNeighborhood(common, commonTrace, coarse, coarseTrace, first, fine, fineTrace, second, reason, displacedPeak) Then
+            If first.CanResume Then
+                If Not first.Follow(mSolver, equation, mOffset, mDirection, coarse, coarseTrace, nominal, prefixPeak, mMaximumLambda, _
+                        mSearchAccuracy, absoluteTolerance, relativeTolerance, mMaxIterations, mProbeCount, mProbeBudget, inputGuide, _
+                        True, recorded:=outputGuide, absoluteGuide:=True, growTail:=True, checkOvershoot:=True, earlierGuide:=earlierGuide) Then
+                    reason = "возобновление крупного разбиения": GoTo Restore
+                End If
+                roughLower = first.PeakFactor - first.PeakUncertainty
+            End If
+            If second.CanResume Then
+                If Not second.Follow(mSolver, equation, mOffset, mDirection, fine, fineTrace, nominal / 2#, prefixPeak, mMaximumLambda, _
+                        mSearchAccuracy, absoluteTolerance, relativeTolerance, mMaxIterations, mProbeCount, mProbeBudget, inputFineGuide, _
+                        True, roughLower, recorded:=fineGuide, absoluteGuide:=Not (inheritedGuide Is Nothing), _
+                        growTail:=Not selectShoulder, checkOvershoot:=Not selectShoulder, earlierGuide:=earlierGuide) Then
+                    reason = "возобновление спада": GoTo Restore
+                End If
+            End If
+        End If
     End If
     If HasEarlierDrop(coarseTrace, first.PeakIndex) Or HasEarlierDrop(fineTrace, second.PeakIndex) Then reason = "предшествующий спад": GoTo Restore
     If Not CompareMeanTensionPeakNeighborhood(common, commonTrace, coarse, coarseTrace, first, fine, fineTrace, second, reason, displacedPeak) Then
@@ -4324,12 +4365,108 @@ StartMeshes:
                 oldBest = GeomMax(oldBest, GeomMax(first.PeakFactor, second.PeakFactor))
                 triedFinePrefix = True: selecting = False: nominal = nominal / 8#
                 mPeakVerificationDetails = mPeakVerificationDetails & "; уточнение из восходящего состояния " & CStr(anchor)
+                If Not selectShoulder And displacedPeak And reason = "peak outside other bracket" Then
+                    Set first = second: Set coarse = fine: Set coarseTrace = fineTrace
+                    Set common = New Collection: Set fine = New Collection
+                    Set commonTrace = anchorTrace.CopyPrefix(anchor): Set fineTrace = commonTrace.CopyPrefix(anchor)
+                    For i = 1 To anchor: common.Add anchorFields(i): fine.Add anchorFields(i): Next i
+                    prefixPeak = initialPrefixPeak
+                    roughLower = first.PeakFactor - first.PeakUncertainty
+                    Set second = New CCoupledASDPeakPass: Set fineGuide = New CCoupledASDPeakGuide
+                    mPeakVerificationDetails = mPeakVerificationDetails & "; сохранено уже пройденное разбиение"
+                    TrackAdmissiblePath fine, fineTrace
+                    GoTo FollowFine
+                End If
                 GoTo StartMeshes
+            End If
+        End If
+        If Not triedRecoveredShoulder And Not selectShoulder And Not mSolver.WallTimeExpired Then
+            If displacedPeak Or reason = "field corridor" Or reason = "orientation" Then
+                Dim recoveredPass As CCoupledASDPeakPass, recoveredFields As Collection, recoveredTrace As CCoupledLoadTrace
+                Dim recoveredGuide As CCoupledASDPeakGuide
+                If second.PeakFactor - second.PeakUncertainty > first.PeakFactor + first.PeakUncertainty Then
+                    Set recoveredPass = second: Set recoveredFields = fine: Set recoveredTrace = fineTrace: Set recoveredGuide = fineGuide
+                ElseIf first.PeakFactor - first.PeakUncertainty > second.PeakFactor + second.PeakUncertainty Then
+                    Set recoveredPass = first: Set recoveredFields = coarse: Set recoveredTrace = coarseTrace: Set recoveredGuide = guide
+                End If
+                If Not recoveredPass Is Nothing And Not recoveredGuide Is Nothing Then
+                    Dim recoveredStep As Double
+                    refinedAnchor = PeakRecoveredShoulder(recoveredTrace, recoveredPass, recoveredGuide, common.Count, _
+                        initialPrefixPeak, recoveredStep)
+                    If refinedAnchor > 0 Then
+                        Set anchorFields = recoveredFields: Set anchorTrace = recoveredTrace: anchor = refinedAnchor
+                        Set inheritedGuide = recoveredGuide
+                        oldBest = GeomMax(oldBest, recoveredPass.PeakFactor)
+                        nominal = GeomMin(nominal, recoveredStep)
+                        recoveredLower = recoveredPass.PeakFactor - recoveredPass.PeakUncertainty
+                        triedFinePrefix = True: triedRecoveredShoulder = True: selecting = False
+                        mPeakVerificationDetails = mPeakVerificationDetails & "; повтор перед подтверждённым подъёмом, узел " & CStr(anchor)
+                        GoTo StartMeshes
+                    End If
+                End If
+            End If
+        End If
+        If triedRecoveredShoulder And Not triedShiftedPeak And (reason = "peak outside other bracket" Or reason = "orientation" Or _
+                reason = "field corridor" Or reason = "peak fields") Then
+            mPeakVerificationDetails = mPeakVerificationDetails & "; проверка активации у вершин " & CStr(first.PeakFactor) & " и " & CStr(second.PeakFactor)
+            Dim passA As New CCoupledASDActivationPass, passB As New CCoupledASDActivationPass
+            Dim firstLower As Double, secondLower As Double, commonLower As Double, pairSolved As Boolean
+            firstLower = first.PeakFactor - first.PeakUncertainty: secondLower = second.PeakFactor - second.PeakUncertainty
+            commonLower = GeomMin(firstLower, secondLower)
+            pairSolved = passA.Follow(mSolver, mOffset, mDirection, coarse, coarseTrace, first.PeakIndex, mSearchAccuracy, _
+                absoluteTolerance, relativeTolerance, commonLower, mMaximumLambda, mProbeBudget - mProbeCount)
+            mPeakVerificationDetails = mPeakVerificationDetails & "; первый переход " & CStr(passA.MaterialPoint) & " / " & CStr(passA.Station) & ", проб " & CStr(passA.ProbeCount)
+            mProbeCount = mProbeCount + passA.ProbeCount
+            If pairSolved Then
+                pairSolved = passB.Follow(mSolver, mOffset, mDirection, fine, fineTrace, second.PeakIndex, mSearchAccuracy, _
+                    absoluteTolerance, relativeTolerance, commonLower, mMaximumLambda, mProbeBudget - mProbeCount, guidePass:=passA)
+                mPeakVerificationDetails = mPeakVerificationDetails & "; второй переход " & CStr(passB.MaterialPoint) & " / " & CStr(passB.Station) & ", проб " & CStr(passB.ProbeCount)
+                mProbeCount = mProbeCount + passB.ProbeCount
+            End If
+            If pairSolved And passA.MaterialPoint = passB.MaterialPoint And passA.Station = passB.Station Then
+                If Not HasEarlierDrop(passA.trace, passA.peakIndex) And Not HasEarlierDrop(passB.trace, passB.peakIndex) Then
+                    Dim matchedEvent As Boolean
+                    matchedEvent = SameSpatialPeakNeighborhood(common, commonTrace, passA.fields, passA.trace, passA.peakIndex, _
+                        passB.Fields, passB.Trace, passB.PeakIndex, reason, pairedActivation:=True)
+                    If matchedEvent Then
+                        isEventPair = True
+                        Set coarse = passA.fields: Set coarseTrace = passA.trace: Set fine = passB.fields: Set fineTrace = passB.trace
+                        Set first = New CCoupledASDPeakPass: Set second = New CCoupledASDPeakPass
+                        first.UseActivationPass passA: second.UseActivationPass passB
+                        roughLower = commonLower
+                        GoTo CheckMatchedPasses
+                    End If
+                End If
+            End If
+            If Not mSolver.ReplayAcceptedFields(fine, fine.Count) Then GoTo Restore
+            If Abs(first.PeakFactor - second.PeakFactor) <= first.PeakUncertainty + second.PeakUncertainty Then
+                If Not fineGuide Is Nothing And Not mSolver.WallTimeExpired Then
+                    Dim fineStep As Double
+                    refinedAnchor = PeakRecoveredShoulder(fineTrace, second, fineGuide, common.Count, initialPrefixPeak, fineStep)
+                    If refinedAnchor > 0 Then
+                        Set anchorFields = fine: Set anchorTrace = fineTrace: anchor = refinedAnchor
+                        Set inheritedGuide = fineGuide
+                        oldBest = GeomMax(oldBest, GeomMax(second.PeakFactor, first.PeakFactor))
+                        triedShiftedPeak = True
+                        mPeakVerificationDetails = mPeakVerificationDetails & "; вложенное разбиение перед вершиной, узел " & CStr(anchor)
+                        Set first = second: Set coarse = fine: Set coarseTrace = fineTrace
+                        Set inputGuide = inputFineGuide: Set outputGuide = fineGuide
+                        Set common = New Collection: Set fine = New Collection
+                        Set commonTrace = anchorTrace.CopyPrefix(anchor): Set fineTrace = commonTrace.CopyPrefix(anchor)
+                        For i = 1 To anchor: common.Add anchorFields(i): fine.Add anchorFields(i): Next i
+                        prefixPeak = initialPrefixPeak: roughLower = first.PeakFactor - first.PeakUncertainty
+                        nominal = nominal / 2#: recoveredLower = roughLower: timingUpper = 0#
+                        Set second = New CCoupledASDPeakPass: Set fineGuide = New CCoupledASDPeakGuide
+                        TrackAdmissiblePath fine, fineTrace
+                        GoTo FollowFine
+                    End If
+                End If
             End If
         End If
         GoTo Restore
     End If
     Dim peak As TBranchPoint, tail As TBranchPoint, fraction As Double, left As Double, right As Double
+CheckMatchedPasses:
     Dim accuracy As Double, limitingDrop As Double, roughTail As Double
     peak.Lambda = second.PeakFactor: peak.uncertainty = second.PeakUncertainty: peak.historyIndex = second.PeakIndex
     tail.historyIndex = fine.Count: fineTrace.ReadPoint tail.historyIndex, fraction, tail.Lambda: tail.uncertainty = second.TailUncertainty
@@ -4350,6 +4487,7 @@ StartMeshes:
     If TryCompleteFirstPeak(fine, tail, fineTrace) Then
         mMeta.diagnosticDetails = mMeta.diagnosticDetails & " | Пик по средней координате растяжения ASD; общий участок " & CStr(common.Count) & _
             "; принятые максимумы " & CStr(first.PeakFactor) & " и " & CStr(peak.Lambda)
+        If isEventPair Then mMeta.diagnosticDetails = mMeta.diagnosticDetails & "; подтверждён переход растяжения ASD на двух разбиениях"
         VerifyMeanTensionPeak = True: Exit Function
     End If
     reason = "проверка усилий в точке пика"
@@ -4383,7 +4521,30 @@ Private Function PeakRefinementAnchor(ByVal trace As CCoupledLoadTrace, ByVal co
     prefixPeak = factor: PeakRefinementAnchor = anchor
 End Function
 
- ' Сравнивает положения максимумов и поля двух независимо принятых проходов.
+ ' Выбирает принятую точку на восходящем плече различимо более высокой вершины.
+' В предыстории остаются все предыдущие максимумы, даже если локальная нагрузка в опоре ниже.
+Private Function PeakRecoveredShoulder(ByVal trace As CCoupledLoadTrace, ByVal pass As CCoupledASDPeakPass, _
+        ByVal guide As CCoupledASDPeakGuide, ByVal commonCount As Long, ByRef prefixPeak As Double, _
+        ByRef stepSize As Double) As Long
+    Dim candidate As Long: candidate = pass.PeakIndex - 2
+    If candidate <= commonCount Or candidate < 3 Then Exit Function
+    Dim fraction As Double, before As Double, after As Double, at As Double, following As Double
+    trace.ReadPoint candidate - 1, fraction, before: If fraction <> 1# Then Exit Function
+    trace.ReadPoint candidate, fraction, at: If fraction <> 1# Then Exit Function
+    trace.ReadPoint candidate + 1, fraction, after: If fraction <> 1# Then Exit Function
+    If Not (at > before And after > at And pass.PeakFactor > after) Then Exit Function
+    stepSize = guide.IncomingStep(candidate - commonCount + 1)
+    If stepSize <= 0# Then Exit Function
+    Dim maximum As Double, i As Long
+    For i = 1 To candidate
+        trace.ReadPoint i, fraction, following
+        If fraction = 1# Then maximum = GeomMax(maximum, following)
+    Next i
+    If maximum >= pass.PeakFactor Then Exit Function
+    prefixPeak = maximum: PeakRecoveredShoulder = candidate
+End Function
+
+' Сравнивает положения максимумов и поля двух независимо принятых проходов.
 Private Function CompareMeanTensionPeakNeighborhood(ByVal common As Collection, ByVal commonTrace As CCoupledLoadTrace, _
         ByVal coarse As Collection, ByVal coarseTrace As CCoupledLoadTrace, ByVal first As CCoupledASDPeakPass, _
         ByVal fine As Collection, ByVal fineTrace As CCoupledLoadTrace, ByVal second As CCoupledASDPeakPass, ByRef reason As String, Optional ByRef displacedPeak As Boolean = False) As Boolean

@@ -10,6 +10,7 @@ Attribute VB_Exposed = False
 Option Explicit
 
 ' Одна ветвь равновесий при управлении средней эквивалентной деформацией растяжения ASD.
+Private Const MAX_STEP_REDUCTIONS As Long = 4
 Private mPeakIndex As Long, mPeak As Double, mPeakError As Double, mTailError As Double
 Private mHasLeading As Boolean, mLeadingFactor As Double, mLeadingError As Double
 Private mHasPeakError As Boolean, mHasTailError As Boolean
@@ -64,7 +65,8 @@ Friend Function Follow(ByVal solver As CCoupledNewtonSolver, ByVal equation As C
         ByRef probes As Long, ByVal probeLimit As Long, ByVal guide As CCoupledASDPeakGuide, ByVal refine As Boolean, _
         Optional ByVal otherPeakLower As Double = 0#, Optional ByVal recorded As CCoupledASDPeakGuide = Nothing, Optional ByVal shoulderOnly As Boolean = False, _
         Optional ByVal absoluteGuide As Boolean = False, Optional ByVal growTail As Boolean = False, _
-        Optional ByVal checkOvershoot As Boolean = False) As Boolean
+        Optional ByVal higherPeakUpper As Double = 0#, _
+        Optional ByVal checkOvershoot As Boolean = False, Optional ByVal recoveredPeakLower As Double = 0#, Optional ByVal earlierGuide As CCoupledASDPeakGuide = Nothing) As Boolean
     If nominal <= 0# Or fields.Count < 2 Or trace.Count <> fields.Count Then Exit Function
     Dim previous() As Double, anchor() As Double, field() As Double, gradient() As Double
     Dim oldValue As Double, value As Double, startValue As Double, factor As Double, previousFactor As Double, fraction As Double
@@ -138,6 +140,9 @@ Friend Function Follow(ByVal solver As CCoupledNewtonSolver, ByVal equation As C
                     Else
                         guided = guide.TryPredict(value, target, anchor, factor, prediction, estimate)
                     End If
+                    If Not guided And Not (earlierGuide Is Nothing) Then
+                        guided = earlierGuide.TryPredict(value, target, anchor, factor, prediction, estimate)
+                    End If
                 End If
                 If method = 2 And Not refine Then chord = True
                 If Not guided Then
@@ -147,8 +152,12 @@ Friend Function Follow(ByVal solver As CCoupledNewtonSolver, ByVal equation As C
                 End If
                 Set active = Nothing
                 If (Not guided Or absoluteGuide) And Not chord Then Set active = equation
+                ' После неудачного нелинейного шага сначала пробуем линейную меру и деление интервала.
+                ' Глобальный резерв для обеих мер используется при исчерпании локального дробления.
+                Dim allowHybrid As Boolean
+                allowHybrid = Not guided And (Not chord Or refine Or reductions >= MAX_STEP_REDUCTIONS)
                 solved = CorrectTarget(solver, equation, active, offset, direction, prediction, estimate, target, increment, _
-                    maximumFactor, absoluteTolerance, relativeTolerance, iterations, probes, probeLimit, guided, policy, field, trial, nextValue)
+                    maximumFactor, absoluteTolerance, relativeTolerance, iterations, probes, probeLimit, allowHybrid, policy, field, trial, nextValue)
                 If solved Then Exit For
                 solver.DiscardStep
                 If solver.WallTimeExpired Or probes >= probeLimit Or chord Then Exit For
@@ -178,7 +187,12 @@ Friend Function Follow(ByVal solver As CCoupledNewtonSolver, ByVal equation As C
                     mPeak = trial: mPeakIndex = fields.Count + 1
                 End If
                 belowShoulder = False
-                If shoulderOnly And mHasPeakError And trial < mPeak - mPeakError And (refine Or fields.Count > mPeakIndex) Then
+                Dim stopForShoulder As Boolean
+                stopForShoulder = shoulderOnly Or (higherPeakUpper > 0# And mPeak - mPeakError > higherPeakUpper)
+                If recoveredPeakLower > 0# And mPeakIndex > 0 And mHasPeakError Then
+                    If mPeak + mPeakError >= recoveredPeakLower Then stopForShoulder = True
+                End If
+                If stopForShoulder And mHasPeakError And trial < mPeak - mPeakError And (refine Or fields.Count > mPeakIndex) Then
                     If solver.TrialLambdaUncertainty(absoluteTolerance, relativeTolerance, shoulderError) Then _
                         belowShoulder = (trial + shoulderError < mPeak - mPeakError)
                 End If
@@ -208,7 +222,7 @@ Friend Function Follow(ByVal solver As CCoupledNewtonSolver, ByVal equation As C
                 target = nextLevel
             Else
                 reductions = reductions + 1
-                If reductions > 4 Then Exit Function
+                If reductions > MAX_STEP_REDUCTIONS Then Exit Function
                 target = value + increment / 2#
             End If
         Loop
@@ -229,7 +243,7 @@ Private Function CorrectTarget(ByVal solver As CCoupledNewtonSolver, ByVal equat
         ByVal active As ICoupledFieldConstraint, ByRef offset() As Double, ByRef direction() As Double, _
         ByRef prediction() As Double, ByVal estimate As Double, ByVal target As Double, ByVal increment As Double, _
         ByVal maximumFactor As Double, ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, _
-        ByVal iterations As Long, ByRef probes As Long, ByVal probeLimit As Long, ByVal guided As Boolean, ByVal policy As CCoupledSearchAccuracy, _
+        ByVal iterations As Long, ByRef probes As Long, ByVal probeLimit As Long, ByVal allowHybrid As Boolean, ByVal policy As CCoupledSearchAccuracy, _
         ByRef field() As Double, ByRef trial As Double, ByRef nextValue As Double) As Boolean
     Dim gradient() As Double, linearTarget As Double, attained As Double, rowScale As Double, seed As Variant
     Dim i As Long, correction As Long, actual() As Double, concreteUse As Double, steelUse As Double, critical As Long, kind As Long
@@ -245,7 +259,7 @@ Private Function CorrectTarget(ByVal solver As CCoupledNewtonSolver, ByVal equat
         If Not hasGradient Then Exit Function
         equation.BeginTrial target, rowScale: seed = prediction: probes = probes + 1
         If Not solver.TryDeformationStep(offset, direction, gradient, linearTarget * rowScale, estimate, trial, _
-                absoluteTolerance, relativeTolerance, iterations, initialField:=seed, allowHybridRecovery:=Not guided, fieldConstraint:=active) Then Exit Function
+                absoluteTolerance, relativeTolerance, iterations, initialField:=seed, allowHybridRecovery:=allowHybrid, fieldConstraint:=active) Then Exit Function
         solver.copyTrial field, actual
         nextValue = equation.Measure(field, False, gradient)
         solver.ReadSpatialMaterialUtilization concreteUse, steelUse, critical, kind
@@ -256,3 +270,12 @@ Private Function CorrectTarget(ByVal solver As CCoupledNewtonSolver, ByVal equat
         solver.DiscardStep: prediction = field: estimate = trial
     Next correction
 End Function
+
+
+' Принимает подтверждённые характеристики независимого прохода через активацию бетона.
+Friend Sub UseActivationPass(ByVal record As CCoupledASDActivationPass)
+    mPeak = record.PeakFactor: mPeakIndex = record.PeakIndex
+    mPeakError = record.PeakUncertainty: mTailError = record.TailUncertainty
+    If mPeak <= 0# Or mPeakError <= 0# Or mTailError <= 0# Then Err.Raise 5, "CCoupledASDPeakPass", "Нужны нагрузка и оценки погрешности принятого прохода."
+    mHasPeakError = True: mHasTailError = True
+End Sub

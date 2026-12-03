@@ -24,6 +24,22 @@ Private Const GAUGES As Long = 4
 Private Const WARP_GAUGE_OFFSET As Long = 3
 Private Const LOCAL_DOF As Long = PLANE_DOF + 3 * SHAPE_COUNT
 
+Private Type TSteelPointMatrix
+    ready As Boolean
+    tangent(1 To 6, 1 To 6) As Double
+    entryCount As Long
+    rows() As Long
+    columns() As Long
+    increments() As Double
+    tractionCount As Long
+    tractionRows() As Long
+    tractionColumns() As Long
+    shapes() As Double
+    tractionWeights() As Double
+End Type
+Private mSteelMatrices() As TSteelPointMatrix
+
+
 Private mQuadrature As CCoupledSectionQuadrature
 Private mDof As Long
 Private mGradientBase As Long
@@ -260,6 +276,8 @@ End Sub
 ' Раскрывает подготовленное отображение опор в локальные операторы без изменения базиса и площади нормирования.
 Private Sub BuildPointOperators(ByRef indices() As Long, ByRef dx() As Double, ByRef dy() As Double)
     Dim i As Long, k As Long, globalIndex As Long
+    Erase mSteelMatrices
+    If mPointCount > mConcreteCount Then ReDim mSteelMatrices(mConcreteCount + 1 To mPointCount)
     ReDim mSectionDof(1 To LOCAL_DOF, 1 To mPointCount)
     ReDim mOperators(1 To 2, 1 To LOCAL_DOF, 1 To mPointCount)
     Dim u As Long, v As Long, w As Long
@@ -689,6 +707,9 @@ Friend Sub AddSpatialPointEquilibrium(ByVal point As Long, ByRef stress() As Dou
     Next j
     AccumulatePointEquilibrium point, stress, weightedGradient, residual, resultants
     If Not assembleMatrix Then Exit Sub
+    If point > mConcreteCount Then
+        If AddUniformSteelMatrix(point, centerTangent, strainTangent, slopeTangent, linearized, mSteelMatrices(point)) Then Exit Sub
+    End If
     AddSpatialCenterGradientTangent point, centerTangent, strainTangent, linearized
     AddPointGradientTangent point, slopeTangent, linearized, useGradientDofs:=True
 End Sub
@@ -1169,3 +1190,89 @@ End Function
 
 
 
+
+' Собирает точный неизменившийся вклад стержня, когда три станции имеют одинаковую касательную.
+Private Function AddUniformSteelMatrix(ByVal point As Long, ByRef center() As Double, ByRef derivative() As Double, _
+        ByRef slope() As Double, ByRef linearized() As Double, ByRef cache As TSteelPointMatrix) As Boolean
+    Dim i As Long, j As Long, matches As Boolean
+    matches = cache.ready
+    For j = 1 To STRESS_COMPONENTS
+        For i = 1 To STRESS_COMPONENTS
+            If derivative(i, j) <> 0# Or center(i, j) <> slope(i, j) Then Exit Function
+            If center(i, j) <> cache.tangent(i, j) Then matches = False
+        Next i
+    Next j
+    If Not matches Then BuildUniformSteelMatrix point, center, cache
+    Dim row As Long, col As Long
+    For i = 1 To cache.entryCount
+        col = cache.columns(i): row = cache.rows(i)
+        linearized(col, row) = linearized(col, row) + cache.increments(i)
+    Next i
+    For i = 1 To cache.tractionCount
+        col = cache.tractionColumns(i): row = cache.tractionRows(i)
+        linearized(col, row) = linearized(col, row) - cache.shapes(i) * cache.tractionWeights(i)
+    Next i
+    AddUniformSteelMatrix = True
+End Function
+
+Private Sub StoreSteelIncrement(ByRef cache As TSteelPointMatrix, ByVal col As Long, ByVal row As Long, ByVal value As Double)
+    If value = 0# Then Exit Sub
+    cache.entryCount = cache.entryCount + 1
+    cache.columns(cache.entryCount) = col: cache.rows(cache.entryCount) = row
+    cache.increments(cache.entryCount) = value
+End Sub
+
+Private Sub BuildUniformSteelMatrix(ByVal point As Long, ByRef tangent() As Double, ByRef cache As TSteelPointMatrix)
+    Dim maximum As Long: maximum = LOCAL_DOF * (LOCAL_DOF + PLANE_DOF)
+    ReDim cache.columns(1 To maximum), cache.rows(1 To maximum), cache.increments(1 To maximum)
+    Dim tractionCapacity As Long: tractionCapacity = PLANE_DOF * (LOCAL_DOF - PLANE_DOF)
+    ReDim cache.tractionColumns(1 To tractionCapacity), cache.tractionRows(1 To tractionCapacity)
+    ReDim cache.shapes(1 To tractionCapacity), cache.tractionWeights(1 To tractionCapacity)
+    cache.entryCount = 0: cache.tractionCount = 0: cache.ready = False
+    Dim weighted(1 To STRESS_COMPONENTS, 1 To LOCAL_DOF) As Double
+    WeightTangentColumns point, tangent, weighted
+    Dim a As Long, b As Long, col As Long, row As Long, first As Long, second As Long
+    Dim c1 As Double, c2 As Double, value As Double, shape As Double, traction As Long
+    For a = 1 To LOCAL_DOF
+        row = mSectionDof(a, point)
+        If row > 0 Then
+            first = mFirstComponent(a): second = mSecondComponent(a)
+            c1 = mOperators(1, a, point): c2 = mOperators(2, a, point)
+            For b = 1 To LOCAL_DOF
+                col = mSectionDof(b, point)
+                If col > 0 Then
+                    value = c1 * weighted(first, b) + c2 * weighted(second, b)
+                    StoreSteelIncrement cache, col, row, value
+                    If a <= PLANE_DOF And b <= PLANE_DOF Then StoreSteelIncrement cache, mGradientBase + col, mGradientBase + a, value
+                End If
+            Next b
+            If a > PLANE_DOF Then
+                traction = TractionComponent(a)
+                shape = mShape((a - PLANE_DOF - 1) \ 3 + 1, point)
+                For b = 1 To PLANE_DOF
+                    col = mSectionDof(b, point)
+                    If col > 0 And shape <> 0# And weighted(traction, b) <> 0# Then
+                        cache.tractionCount = cache.tractionCount + 1
+                        cache.tractionColumns(cache.tractionCount) = mGradientBase + col: cache.tractionRows(cache.tractionCount) = row
+                        cache.shapes(cache.tractionCount) = shape: cache.tractionWeights(cache.tractionCount) = weighted(traction, b)
+                    End If
+                Next b
+            End If
+        End If
+    Next a
+    If cache.entryCount > 0 Then
+        ReDim Preserve cache.columns(1 To cache.entryCount), cache.rows(1 To cache.entryCount), cache.increments(1 To cache.entryCount)
+    Else
+        Erase cache.columns: Erase cache.rows: Erase cache.increments
+    End If
+    If cache.tractionCount > 0 Then
+        ReDim Preserve cache.tractionColumns(1 To cache.tractionCount), cache.tractionRows(1 To cache.tractionCount)
+        ReDim Preserve cache.shapes(1 To cache.tractionCount), cache.tractionWeights(1 To cache.tractionCount)
+    Else
+        Erase cache.tractionColumns: Erase cache.tractionRows: Erase cache.shapes: Erase cache.tractionWeights
+    End If
+    For b = 1 To STRESS_COMPONENTS
+        For a = 1 To STRESS_COMPONENTS: cache.tangent(a, b) = tangent(a, b): Next a
+    Next b
+    cache.ready = True
+End Sub

@@ -102,7 +102,7 @@ End Function
 ' Читает текущую движущую меру сжатия либо необратимую координату растяжения и её градиент.
 Friend Function TryReadCoordinateDrive(ByRef strain() As Double, ByRef oldStrain() As Double, _
         ByRef oldEffective() As Double, ByVal priorCoordinate As Double, ByRef value As Double, _
-        ByRef gradient() As Double, Optional ByVal needGradient As Boolean = True, Optional ByVal compression As Boolean = True) As Boolean
+        ByRef gradient() As Double, Optional ByVal needGradient As Boolean = True, Optional ByVal compression As Boolean = True, Optional ByVal tensionActivation As Boolean = False) As Boolean
     If Not mReady Then Exit Function
     Dim trial(1 To 6) As Double, volume As Double, i As Long, j As Long, column As Long, a As Long, b As Long
     volume = mLame * ((strain(1) - oldStrain(1)) + (strain(2) - oldStrain(2)) + (strain(3) - oldStrain(3)))
@@ -116,6 +116,9 @@ Friend Function TryReadCoordinateDrive(ByRef strain() As Double, ByRef oldStrain
     If compression Then
         mCompression.Stresses priorCoordinate, nominal, effective
         value = equivalent + priorCoordinate - effective / mModulus
+    ElseIf tensionActivation Then
+        mTension.Stresses priorCoordinate, nominal, effective
+        value = equivalent - effective / mModulus
     Else
         mTension.Stresses priorCoordinate, nominal, effective
         Dim drive As Double: drive = equivalent + (priorCoordinate - effective / mModulus)
@@ -391,7 +394,3 @@ Private Sub AssembleTangent(ByRef initial() As Double, ByRef nominal() As Double
         tangent(4, column) = derivative(1, 2): tangent(5, column) = derivative(1, 3): tangent(6, column) = derivative(2, 3)
     Next column
 End Sub
-
-
-
-

@@ -238,15 +238,17 @@ End Property
 ' Читает текущую меру сжатия до необратимого максимума, без изменения истории и буферов.
 ' Эта численная координата сама по себе не является критерием разрушения.
 Friend Function TryReadASDCompressionDrive(ByVal point As Long, ByRef strain() As Double, ByRef value As Double, _
-        ByRef gradient() As Double, Optional ByVal needGradient As Boolean = True) As Boolean
+        ByRef gradient() As Double, Optional ByVal needGradient As Boolean = True, Optional ByVal tensionActivation As Boolean = False) As Boolean
     If mASDFlow Is Nothing Then Exit Function
     If point < 1 Or point > mPointCount Then InvalidInput "Точка текущей меры сжатия ASD находится вне подготовленного материала."
     Dim prior(1 To 6) As Double, effective(1 To 6) As Double, i As Long
     For i = 1 To 6
         prior(i) = mHistory(point, mCommitted).strain(i): effective(i) = mHistory(point, mCommitted).effective(i)
     Next i
+    Dim oldCoordinate As Double: oldCoordinate = mHistory(point, mCommitted).compression
+    If tensionActivation Then oldCoordinate = mHistory(point, mCommitted).tension
     TryReadASDCompressionDrive = mASDFlow.TryReadCompressionDrive(strain, prior, effective, _
-        mHistory(point, mCommitted).compression, value, gradient, needGradient)
+        oldCoordinate, value, gradient, needGradient, tensionActivation)
 End Function
 
 ' Читает координату огибающих в МПа из принятого либо полностью подготовленного пробного буфера.
@@ -1110,5 +1112,3 @@ Friend Sub RestoreAcceptedHistory(ByVal snapshot As CCoupledConcreteStateSnapsho
         mHistory(point, mTrial) = mHistory(point, mCommitted)
     Next point
 End Sub
-
-
