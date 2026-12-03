@@ -181,7 +181,13 @@ def TestMain():
         proof['native_termination'] = 'hoop' if shear else 'concrete'
     catalog = json.loads((ROOT/'tests/fixtures/ConcreteCapacityPaths.json').read_bytes())
     case = catalog['cases'][args.case]
-    record = json.loads((args.run/'Proof.json').read_bytes())['cases'][args.case]
+    source = args.run/'Proof.json'
+    if not source.exists():
+        source = args.run/'Results.json'
+    record = json.loads(source.read_bytes())['cases'][args.case]
+    if 'inputs' in record:
+        assert record['inputs'] == case
+        record = record['result']
     assert [record[key] for key in ('has_ultimate', 'lambda', 'peak', 'limit_kind', 'material_flag', 'seconds')] == list(result[:6])
     assert record['actual'] == list(result[14:20]) and record['material_use'] == result[20] and record['terminal_lambda'] == result[25]
     proof['baseline'] = case['baseline']

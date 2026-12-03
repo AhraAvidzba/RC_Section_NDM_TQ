@@ -1,0 +1,350 @@
+{
+  "Current/Mx_positive": {
+    "status": "OK",
+    "confirmed": true,
+    "seconds": 116.37799072265625,
+    "load_factor": 1.1196005179249318,
+    "terminal_factor": 1.1062244464941904,
+    "utilization": 0.9940512815601356,
+    "failures": [],
+    "comment": "Пик ветви; предел деформации продольной арматуры."
+  },
+  "Current/T_positive": {
+    "status": "OK",
+    "confirmed": true,
+    "seconds": 47.1719970703125,
+    "load_factor": 8.397262695417806,
+    "terminal_factor": 8.397262695417806,
+    "utilization": 0.9950810722651121,
+    "failures": [],
+    "comment": "Предел деформации бетона при сжатии."
+  },
+  "Current/Mx_negative": {
+    "status": "OK",
+    "confirmed": true,
+    "seconds": 134.15704345703125,
+    "load_factor": 1.1196005179249309,
+    "terminal_factor": 1.106224446494192,
+    "utilization": 0.9940512815601362,
+    "failures": [],
+    "comment": "Пик ветви; предел деформации продольной арматуры."
+  },
+  "Current/T_negative": {
+    "status": "OK",
+    "confirmed": true,
+    "seconds": 38.72509765625,
+    "load_factor": 8.397262695417806,
+    "terminal_factor": 8.397262695417806,
+    "utilization": 0.9950810722651121,
+    "failures": [],
+    "comment": "Предел деформации бетона при сжатии."
+  },
+  "Previous/Mx_positive": {
+    "status": "OK",
+    "confirmed": true,
+    "seconds": 109.656005859375,
+    "load_factor": 1.1196005179249318,
+    "terminal_factor": 1.1062244464941904,
+    "utilization": 0.9940512815601356,
+    "failures": [],
+    "comment": "Пик ветви; предел деформации продольной арматуры."
+  },
+  "Previous/T_positive": {
+    "status": "OK",
+    "confirmed": true,
+    "seconds": 41.2979736328125,
+    "load_factor": 8.397262695417806,
+    "terminal_factor": 8.397262695417806,
+    "utilization": 0.9950810722651121,
+    "failures": [],
+    "comment": "Предел деформации бетона при сжатии."
+  },
+  "Previous/Mx_negative": {
+    "status": "OK",
+    "confirmed": true,
+    "seconds": 140.2010498046875,
+    "load_factor": 1.1196005179249309,
+    "terminal_factor": 1.106224446494192,
+    "utilization": 0.9940512815601362,
+    "failures": [],
+    "comment": "Пик ветви; предел деформации продольной арматуры."
+  },
+  "Previous/T_negative": {
+    "status": "OK",
+    "confirmed": true,
+    "seconds": 38.9249267578125,
+    "load_factor": 8.397262695417806,
+    "terminal_factor": 8.397262695417806,
+    "utilization": 0.9950810722651121,
+    "failures": [],
+    "comment": "Предел деформации бетона при сжатии."
+  },
+  "Current/PureQx225": {
+    "status": "TimeOut",
+    "confirmed": false,
+    "seconds": 300.00396728515625,
+    "load_factor": 0.0,
+    "terminal_factor": 1.89114412505414,
+    "utilization": 0.9924519947745156,
+    "failures": [
+      "Запрошенный предел не подтверждён."
+    ],
+    "comment": "Лимит 300 с после пика: предел деформации уточнён, определяющий пик не подтверждён. Достигнуто λ = 3.370673.",
+    "confirmed_lower": 3.3706728555788996
+  },
+  "Current/N": {
+    "status": "NumFail",
+    "confirmed": false,
+    "seconds": 17.802978515625,
+    "load_factor": 0.0,
+    "terminal_factor": 4.939842442289498,
+    "utilization": 0.9918555851135198,
+    "failures": [
+      "Запрошенный предел не подтверждён."
+    ],
+    "comment": "NumFail после спада: предел деформации уточнён, определяющий пик не подтверждён. Бетонная точка квадратуры 51, x = 150.00 мм, y = 75.00 мм."
+  },
+  "Current/PureQy225": {
+    "status": "TimeOut",
+    "confirmed": false,
+    "seconds": 240.0350341796875,
+    "load_factor": 0.0,
+    "terminal_factor": 1.1572521371051208,
+    "utilization": 0.06168894990052775,
+    "failures": [
+      "Запрошенный предел не подтверждён."
+    ],
+    "comment": "Лимит 240 с на нисходящей ветви: предел деформации уточнён, определяющий пик не подтверждён. Достигнуто λ = 3.395843.",
+    "confirmed_lower": 3.395842768201495
+  },
+  "Current/MyPlus": {
+    "status": "FAIL",
+    "confirmed": true,
+    "seconds": 164.76495361328125,
+    "load_factor": 0.657525176326343,
+    "terminal_factor": 0.657525176326343,
+    "utilization": 0.9998283579990774,
+    "failures": [],
+    "comment": "Предел деформации бетона при сжатии."
+  },
+  "Current/ConfigSteelTension": {
+    "status": "OK",
+    "confirmed": true,
+    "seconds": 18.92901611328125,
+    "load_factor": 2.3258374584633614,
+    "terminal_factor": 2.2010455867017304,
+    "utilization": 0.9926854502501339,
+    "failures": [],
+    "comment": "Пик ветви; предел деформации продольной арматуры."
+  },
+  "Current/MyMinus": {
+    "status": "FAIL",
+    "confirmed": true,
+    "seconds": 162.73101806640625,
+    "load_factor": 0.6575251763263447,
+    "terminal_factor": 0.6575251763263447,
+    "utilization": 0.9998283579991147,
+    "failures": [],
+    "comment": "Предел деформации бетона при сжатии."
+  },
+  "Previous/N": {
+    "status": "NumFail",
+    "confirmed": false,
+    "seconds": 14.3499755859375,
+    "load_factor": 0.0,
+    "terminal_factor": 4.939842442289498,
+    "utilization": 0.9918555851135198,
+    "failures": [
+      "Запрошенный предел не подтверждён."
+    ],
+    "comment": "NumFail после спада: предел деформации уточнён, определяющий пик не подтверждён. Бетонная точка квадратуры 51, x = 150.00 мм, y = 75.00 мм."
+  },
+  "Previous/PureQx225": {
+    "status": "TimeOut",
+    "confirmed": false,
+    "seconds": 300.0330810546875,
+    "load_factor": 0.0,
+    "terminal_factor": 1.89114412505414,
+    "utilization": 0.9924519947745156,
+    "failures": [
+      "Запрошенный предел не подтверждён."
+    ],
+    "comment": "Лимит 300 с после пика: предел деформаций не достигнут; сохранена граница первой попытки. Достигнуто λ = 3.370673.",
+    "confirmed_lower": 3.3706728555788996
+  },
+  "Previous/PureQy225": {
+    "status": "TimeOut",
+    "confirmed": false,
+    "seconds": 240.01904296875,
+    "load_factor": 0.0,
+    "terminal_factor": 0.9835424768312401,
+    "utilization": 0.06168894990052775,
+    "failures": [
+      "Запрошенный предел не подтверждён."
+    ],
+    "comment": "Лимит 240 с на нисходящей ветви: предел деформации уточнён, определяющий пик не подтверждён. Достигнуто λ = 3.395843.",
+    "confirmed_lower": 3.395842768201495
+  },
+  "ImmediatePeak/N": {
+    "status": "NumFail",
+    "confirmed": false,
+    "seconds": 13.346923828125,
+    "load_factor": 0.0,
+    "terminal_factor": 4.939842442289498,
+    "utilization": 0.9918555851135198,
+    "failures": [
+      "Запрошенный предел не подтверждён."
+    ],
+    "comment": "NumFail после спада: предел деформации уточнён, определяющий пик не подтверждён. Бетонная точка квадратуры 51, x = 150.00 мм, y = 75.00 мм."
+  },
+  "ImmediatePeak/PureQy225": {
+    "status": "OK",
+    "confirmed": true,
+    "seconds": 221.760986328125,
+    "load_factor": 3.395842768201495,
+    "terminal_factor": 2.730726997780868,
+    "utilization": 0.9934647773322669,
+    "failures": [],
+    "comment": "Пик ветви; предел деформации хомута."
+  },
+  "ImmediatePeak/PureQx225": {
+    "status": "OK",
+    "confirmed": true,
+    "seconds": 120.7149658203125,
+    "load_factor": 3.2961235077102495,
+    "terminal_factor": 1.5411219678479613,
+    "utilization": 0.9905228219723368,
+    "failures": [],
+    "comment": "Пик ветви; предел деформации хомута."
+  },
+  "PeakResolution/N": {
+    "status": "OK",
+    "confirmed": true,
+    "seconds": 6.22900390625,
+    "load_factor": 5.023911030953578,
+    "terminal_factor": 4.937883128046511,
+    "utilization": 0.9937393765886692,
+    "failures": [],
+    "comment": "Пик ветви; предел деформации бетона при сжатии."
+  },
+  "Combined/N": {
+    "status": "OK",
+    "confirmed": true,
+    "seconds": 7.27099609375,
+    "load_factor": 5.023911030953578,
+    "terminal_factor": 4.937883128046511,
+    "utilization": 0.9937393765886692,
+    "failures": [],
+    "comment": "Пик ветви; предел деформации бетона при сжатии."
+  },
+  "Combined/NM": {
+    "status": "OK",
+    "confirmed": true,
+    "seconds": 3.214111328125,
+    "load_factor": 5.412678344902288,
+    "terminal_factor": 5.412678344902288,
+    "utilization": 0.9985979645115637,
+    "failures": [],
+    "comment": "Предел деформации бетона при сжатии."
+  },
+  "Combined/NMT": {
+    "status": "OK",
+    "confirmed": true,
+    "seconds": 3.760986328125,
+    "load_factor": 5.370502598404645,
+    "terminal_factor": 5.370502598404645,
+    "utilization": 0.9929316632541444,
+    "failures": [],
+    "comment": "Предел деформации бетона при сжатии."
+  },
+  "Combined/PureQx225": {
+    "status": "OK",
+    "confirmed": true,
+    "seconds": 129.9010009765625,
+    "load_factor": 3.2961235077102495,
+    "terminal_factor": 1.5411219678479613,
+    "utilization": 0.9905228219723368,
+    "failures": [],
+    "comment": "Пик ветви; предел деформации хомута."
+  },
+  "Combined/PureQy225": {
+    "status": "OK",
+    "confirmed": true,
+    "seconds": 217.6500244140625,
+    "load_factor": 3.395842768201495,
+    "terminal_factor": 2.730726997780868,
+    "utilization": 0.9934647773322669,
+    "failures": [],
+    "comment": "Пик ветви; предел деформации хомута."
+  },
+  "Combined/MyPlus": {
+    "status": "FAIL",
+    "confirmed": true,
+    "seconds": 140.208984375,
+    "load_factor": 0.657525176326343,
+    "terminal_factor": 0.657525176326343,
+    "utilization": 0.9998283579990774,
+    "failures": [],
+    "comment": "Предел деформации бетона при сжатии."
+  },
+  "Combined/Mx_positive": {
+    "status": "OK",
+    "confirmed": true,
+    "seconds": 57.0400390625,
+    "load_factor": 1.1196005179249318,
+    "terminal_factor": 1.1062244464941904,
+    "utilization": 0.9940512815601356,
+    "failures": [],
+    "comment": "Пик ветви; предел деформации продольной арматуры."
+  },
+  "Combined/T_positive": {
+    "status": "OK",
+    "confirmed": true,
+    "seconds": 32.364013671875,
+    "load_factor": 8.397262695417806,
+    "terminal_factor": 8.397262695417806,
+    "utilization": 0.9950810722651121,
+    "failures": [],
+    "comment": "Предел деформации бетона при сжатии."
+  },
+  "Combined/MyMinus": {
+    "status": "FAIL",
+    "confirmed": true,
+    "seconds": 141.197998046875,
+    "load_factor": 0.6575251763263447,
+    "terminal_factor": 0.6575251763263447,
+    "utilization": 0.9998283579991147,
+    "failures": [],
+    "comment": "Предел деформации бетона при сжатии."
+  },
+  "Combined/Mx_negative": {
+    "status": "OK",
+    "confirmed": true,
+    "seconds": 58.1640625,
+    "load_factor": 1.1196005179249309,
+    "terminal_factor": 1.106224446494192,
+    "utilization": 0.9940512815601362,
+    "failures": [],
+    "comment": "Пик ветви; предел деформации продольной арматуры."
+  },
+  "Combined/T_negative": {
+    "status": "OK",
+    "confirmed": true,
+    "seconds": 32.090087890625,
+    "load_factor": 8.397262695417806,
+    "terminal_factor": 8.397262695417806,
+    "utilization": 0.9950810722651121,
+    "failures": [],
+    "comment": "Предел деформации бетона при сжатии."
+  },
+  "Combined/ConfigSteelTension": {
+    "status": "OK",
+    "confirmed": true,
+    "seconds": 7.802978515625,
+    "load_factor": 2.3258374584633614,
+    "terminal_factor": 2.2010455867017304,
+    "utilization": 0.9926854502501339,
+    "failures": [],
+    "comment": "Пик ветви; предел деформации продольной арматуры."
+  }
+}
