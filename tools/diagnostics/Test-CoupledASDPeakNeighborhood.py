@@ -115,6 +115,100 @@ def compare_fields(coarse, ct, fine, ft, count, metric, indices=None):
     return result
 
 
+def oriented_peak_corridor(coarse, ct, fine, ft, count, metric):
+    """ДЛЯ ТЕСТОВ. Сверяет фазу поворота, сохраняя проверку полей и скобок вершины."""
+    guide = compare_fields(coarse, ct, fine, ft, count, metric)
+    if not guide['verified'] and guide['reason'] != 'Различаются направления касательных.':
+        return dict(guide, matched_through_peaks=False, matched_right_neighbors=False)
+    if guide['max_field_gap_over_corridor'] >= 1.:
+        return dict(guide, matched_through_peaks=False, matched_right_neighbors=False)
+    first = coarse[count-1:guide['coarse_peak_index']+1]
+    second = fine[count-1:guide['fine_peak_index']+1]
+    return dict(guide, **match_oriented_segments(first, second, metric))
+
+
+def match_oriented_segments(first, second, metric):
+    """ДЛЯ ТЕСТОВ. Ищет монотонный проход в коридоре с согласованным направлением."""
+    first_steps, second_steps = np.diff(first, axis=0), np.diff(second, axis=0)
+    first_lengths = np.einsum('ic,cd,id->i', first_steps, metric, first_steps)
+    second_lengths = np.einsum('ic,cd,id->i', second_steps, metric, second_steps)
+    if min(first_lengths.min(), second_lengths.min()) <= 0.:
+        raise ValueError('Окрестность вершины содержит неразличимые поля.')
+    tolerance = 32. * np.finfo(float).eps
+
+    def edge_interval(origin, start, step, squared_length, width):
+        delta = start - origin
+        linear = float(delta @ metric @ step)
+        constant = float(delta @ metric @ delta) - width * width
+        discriminant = linear * linear - squared_length * constant
+        if discriminant <= 0.:
+            return None
+        radius = np.sqrt(discriminant)
+        lower = max(0., (-linear - radius) / squared_length)
+        upper = min(1., (-linear + radius) / squared_length)
+        return (lower, upper) if lower <= upper else None
+
+    def intersect(one, two):
+        if one is None or two is None:
+            return None
+        lower, upper = max(one[0], two[0]), min(one[1], two[1])
+        return (lower, upper) if lower <= upper else None
+
+    def enter(admissible, reached, vertex):
+        overlap = intersect(admissible, reached)
+        if admissible is not None and admissible[0] <= tolerance and vertex:
+            return (0., overlap[1] if overlap is not None else 0.)
+        return overlap
+
+    last = (len(first_steps)-1, len(second_steps)-1)
+    right, top = {}, {}
+    vertices = {(0, 0)}
+    for i, step in enumerate(first_steps):
+        for j, other_step in enumerate(second_steps):
+            vertex = (i, j) in vertices
+            from_left, from_bottom = right.get((i-1, j)), top.get((i, j-1))
+            if not vertex and from_left is None and from_bottom is None:
+                continue
+            length, other_length = first_lengths[i], second_lengths[j]
+            dot = float(step @ metric @ other_step)
+            if dot <= tolerance * np.sqrt(length * other_length):
+                continue
+            width = .5 * np.sqrt(min(length, other_length))
+            left = enter(edge_interval(first[i], second[j], other_step, other_length, width), from_left, vertex)
+            bottom = enter(edge_interval(second[j], first[i], step, length, width), from_bottom, vertex)
+            if left is None and bottom is None:
+                continue
+            # В ячейке разность полей аффинна. Вершина шага достижима из пересечённой грани
+            # по монотонному отрезку внутри выпуклой области с допустимым расстоянием.
+            if bottom is not None:
+                lowest_right = 0.
+            else:
+                lowest_right = left[0]
+            if left is not None:
+                lowest_top = 0.
+            else:
+                lowest_top = bottom[0]
+            out_right = intersect(edge_interval(first[i+1], second[j], other_step, other_length, width),
+                                  (lowest_right, 1.))
+            out_top = intersect(edge_interval(second[j+1], first[i], step, length, width), (lowest_top, 1.))
+            if out_right is not None:
+                right[i, j] = out_right
+                if out_right[0] <= tolerance:
+                    vertices.add((i+1, j))
+                if out_right[1] >= 1. - tolerance:
+                    vertices.add((i+1, j+1))
+            if out_top is not None:
+                top[i, j] = out_top
+                if out_top[0] <= tolerance:
+                    vertices.add((i, j+1))
+                if out_top[1] >= 1. - tolerance:
+                    vertices.add((i+1, j+1))
+    # Требуется положительное продвижение по обоим полям после их вершин.
+    matched = any(edges.get(last, (0., 0.))[1] > tolerance for edges in (right, top))
+    right_neighbors = (last[0]+1, last[1]+1) in vertices
+    return dict(matched_through_peaks=matched, matched_right_neighbors=right_neighbors)
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--case', required=True, type=Path)
