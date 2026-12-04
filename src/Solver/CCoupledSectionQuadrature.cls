@@ -21,6 +21,7 @@ Private mGaussianRules As Object
 Private mSplineX As CCubicSplineBasis
 Private mSplineY As CCubicSplineBasis
 Private mRegion As CConcreteRegion
+Private mLocalRegion As CConcreteRegion
 Private mGeometry As CGeometryRegion
 Private mFrame As CSectionNumericalFrame
 
@@ -41,14 +42,15 @@ Friend Sub Initialize(ByVal section As CSectionModel, ByVal spansX As Long, ByVa
     End If
 
     Dim geometry As New CGeometryRegion, frame As New CSectionNumericalFrame
-    geometry.Initialize region
     frame.Initialize section
+    Dim localRegion As CConcreteRegion: Set localRegion = frame.CenterRegion(region)
+    geometry.Initialize localRegion
     Dim splineX As New CCubicSplineBasis, splineY As New CCubicSplineBasis
-    splineX.Initialize geometry.minX - frame.originX, geometry.maxX - frame.originX, spansX
-    splineY.Initialize geometry.minY - frame.originY, geometry.maxY - frame.originY, spansY
+    splineX.Initialize geometry.minX, geometry.maxX, spansX
+    splineY.Initialize geometry.minY, geometry.maxY, spansY
 
     Set mGeometry = geometry
-    Set mRegion = region
+    Set mRegion = region: Set mLocalRegion = localRegion
     Set mFrame = frame
     Set mSplineX = splineX
     Set mSplineY = splineY
@@ -110,7 +112,7 @@ Friend Sub Prepare(ByVal pointsPerSpan As Long, ByRef x() As Double, ByRef y() A
     Dim k As Long, localIndex(1 To 16) As Long, record As Variant, totalArea As Double
     Dim shape(1 To 16) As Double, dx(1 To 16) As Double, dy(1 To 16) As Double
     For i = 1 To count
-        record = prepared(i): x(i) = CDbl(record(0)) - mFrame.originX: y(i) = CDbl(record(1)) - mFrame.originY: area(i) = CDbl(record(2))
+        record = prepared(i): x(i) = CDbl(record(0)): y(i) = CDbl(record(1)): area(i) = CDbl(record(2))
         totalArea = totalArea + area(i)
         EvaluateShape x(i), y(i), localIndex, shape, dx, dy
         For k = 1 To 16
@@ -297,6 +299,8 @@ End Sub
 ' Возвращает отсортированные параметры деления аналитического сегмента
 ' линиями внутренних узлов обеих осей квадратуры.
 Friend Sub PathCuts(ByRef edge As TRegionEdge, ByRef cuts() As Double, ByRef count As Long)
+    Dim localEdge As TRegionEdge: LSet localEdge = edge
+    mFrame.CenterEdge localEdge
     Erase cuts: count = 0
     modGeometryPrimitives.AddScalar cuts, count, 0#
     modGeometryPrimitives.AddScalar cuts, count, 1#
@@ -304,12 +308,12 @@ Friend Sub PathCuts(ByRef edge As TRegionEdge, ByRef cuts() As Double, ByRef cou
     spans = mSplineX.count - 3
     minimum = mGeometry.minX: stepValue = mGeometry.width / spans
     For i = 1 To spans - 1
-        modGeometryPrimitives.HalfPlaneCuts edge, 1#, 0#, minimum + stepValue * i, cuts, count
+        modGeometryPrimitives.HalfPlaneCuts localEdge, 1#, 0#, minimum + stepValue * i, cuts, count
     Next i
     spans = mSplineY.count - 3
     minimum = mGeometry.minY: stepValue = mGeometry.height / spans
     For i = 1 To spans - 1
-        modGeometryPrimitives.HalfPlaneCuts edge, 0#, 1#, minimum + stepValue * i, cuts, count
+        modGeometryPrimitives.HalfPlaneCuts localEdge, 0#, 1#, minimum + stepValue * i, cuts, count
     Next i
     modGeometryPrimitives.SortScalars cuts, count
 End Sub
@@ -345,7 +349,7 @@ Private Sub AppendBoundaryMaterialPoints(ByVal stepX As Double, ByVal stepY As D
     Dim edges() As TRegionEdge, edgeCount As Long, i As Long, j As Long, divisions As Long
     Dim spacing As Double, length As Double, x As Double, y As Double, parameter As Double, perimeter As Double
     Dim cuts() As Double, cutCount As Long, radius As Double, angle As Double
-    mRegion.CopyEdges edges, edgeCount
+    mLocalRegion.CopyEdges edges, edgeCount
     If boundaryPointTarget > 0 Then
         For i = 1 To edgeCount: perimeter = perimeter + modGeometryPrimitives.EdgeLength(edges(i)): Next i
         spacing = perimeter / CDbl(boundaryPointTarget) ' Одно значение относится ко всем наружным контурам и отверстиям.
@@ -414,7 +418,8 @@ Private Sub AppendGuidedCell(ByVal minX As Double, ByVal minY As Double, ByVal m
         ByVal depth As Long, ByVal subdivisions As Long, ByVal guide As CCoupledIntegrationGuide, ByVal prepared As Collection, _
         Optional ByVal orderX As Long = 5, Optional ByVal orderY As Long = 5)
     Dim splitX As Boolean, cut As Double
-    If guide.TrySplitCell(minX, minY, maxX, maxY, depth, splitX, cut) Then
+    If guide.TrySplitCell(minX + mFrame.OriginX, minY + mFrame.OriginY, maxX + mFrame.OriginX, maxY + mFrame.OriginY, depth, splitX, cut) Then
+        If splitX Then cut = cut - mFrame.OriginX Else cut = cut - mFrame.OriginY
         If splitX Then
             AppendGuidedCell minX, minY, cut, maxY, depth + 1, subdivisions, guide, prepared, orderX, orderY
             AppendGuidedCell cut, minY, maxX, maxY, depth + 1, subdivisions, guide, prepared, orderX, orderY
@@ -471,13 +476,18 @@ End Sub
 
 ' Пересекает заданные прямоугольники с интервалами базиса, чтобы не интегрировать одним правилом через узел сплайна.
 Private Sub PreparePartitionPoints(ByVal subdivisions As Long, ByVal guide As CCoupledIntegrationGuide, ByVal prepared As Collection)
-    guide.ValidateRegionBounds mGeometry.minX, mGeometry.minY, mGeometry.minX + mGeometry.width, mGeometry.minY + mGeometry.height
+    guide.ValidateRegionBounds mFrame.OriginX + mGeometry.minX, mFrame.OriginY + mGeometry.minY, _
+            mFrame.OriginX + mGeometry.maxX, mFrame.OriginY + mGeometry.maxY
     Dim bounds() As Double: guide.CopyPartition bounds
     Dim orderX As Long, orderY As Long
     Dim ix As Long, iy As Long, i As Long, spansX As Long, spansY As Long, width As Double, height As Double
     spansX = mSplineX.count - 3: spansY = mSplineY.count - 3
     width = mGeometry.width / spansX: height = mGeometry.height / spansY
     Dim startX As Double, startY As Double, minX As Double, minY As Double, maxX As Double, maxY As Double
+    For i = 1 To UBound(bounds, 1)
+        bounds(i, 1) = bounds(i, 1) - mFrame.OriginX: bounds(i, 3) = bounds(i, 3) - mFrame.OriginX
+        bounds(i, 2) = bounds(i, 2) - mFrame.OriginY: bounds(i, 4) = bounds(i, 4) - mFrame.OriginY
+    Next i
     For iy = 1 To spansY
         startY = mGeometry.minY + (iy - 1) * height
         For ix = 1 To spansX
@@ -522,10 +532,10 @@ Friend Sub CopyIntegrationCells(ByRef bounds() As Double)
     For iy = 1 To spansY
         For ix = 1 To spansX
             index = index + 1
-            bounds(index, 1) = mGeometry.minX + (ix - 1) * width
-            bounds(index, 2) = mGeometry.minY + (iy - 1) * height
-            bounds(index, 3) = mGeometry.minX + ix * width
-            bounds(index, 4) = mGeometry.minY + iy * height
+            bounds(index, 1) = mFrame.OriginX + mGeometry.minX + (ix - 1) * width
+            bounds(index, 2) = mFrame.OriginY + mGeometry.minY + (iy - 1) * height
+            bounds(index, 3) = mFrame.OriginX + mGeometry.minX + ix * width
+            bounds(index, 4) = mFrame.OriginY + mGeometry.minY + iy * height
         Next ix
     Next iy
 End Sub
@@ -537,6 +547,8 @@ Friend Sub PrepareIntegrationCell(ByVal minX As Double, ByVal minY As Double, By
     If mGeometry Is Nothing Then GeometryError "Подготовьте геометрию контрольной квадратуры."
     Erase coordinates: pointCount = 0
     RequireFiniteCellBound minX: RequireFiniteCellBound minY: RequireFiniteCellBound maxX: RequireFiniteCellBound maxY
+    minX = minX - mFrame.OriginX: maxX = maxX - mFrame.OriginX
+    minY = minY - mFrame.OriginY: maxY = maxY - mFrame.OriginY
     If maxX - minX <= GEOM_TOLERANCE Or maxY - minY <= GEOM_TOLERANCE Then GeometryError "Контрольный участок имеет неположительный размер."
     If minX < mGeometry.minX - GEOM_TOLERANCE Or minY < mGeometry.minY - GEOM_TOLERANCE Or _
             maxX > mGeometry.minX + mGeometry.width + GEOM_TOLERANCE Or maxY > mGeometry.minY + mGeometry.height + GEOM_TOLERANCE Then _
@@ -562,7 +574,7 @@ Friend Sub PrepareIntegrationCell(ByVal minX As Double, ByVal minY As Double, By
     Dim index As Long, item As Variant
     For index = 1 To pointCount
         item = prepared(index)
-        coordinates(index, 1) = CDbl(item(0)): coordinates(index, 2) = CDbl(item(1)): coordinates(index, 3) = CDbl(item(2))
+        coordinates(index, 1) = mFrame.OriginX + CDbl(item(0)): coordinates(index, 2) = mFrame.OriginY + CDbl(item(1)): coordinates(index, 3) = CDbl(item(2))
     Next index
 End Sub
 

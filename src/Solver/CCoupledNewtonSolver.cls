@@ -1,4 +1,4 @@
-Attribute VB_Name = "CCoupledNewtonSolver"
+﻿Attribute VB_Name = "CCoupledNewtonSolver"
 Attribute VB_Base = "0{FCFB3D2A-A0FA-1068-A738-08002B3371B5}"
 Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
@@ -3028,7 +3028,8 @@ End Property
 ' Минимизирует наибольшую нормированную невязку при ограничении шага в тензорной метрике сечения.
 ' Каждая проба пересчитывает материал от одной принятой истории. Кандидат проверяется полными уравнениями вызывающей процедуры.
 Private Function TryBoundedCompressionStep(ByVal strainStep As Double, ByVal maxIterations As Long, ByRef solution() As Double, _
-        ByVal steelOrientation As Long) As Boolean
+        ByVal steelOrientation As Long, Optional ByVal phaseTolerance As Double = 0#, _
+        Optional ByVal principalTolerance As Double = 0#, Optional ByVal fieldRadius As Double = 0#, Optional ByVal checkSeed As Boolean = False) As Boolean
     If strainStep <= 0# Then Exit Function
     Dim physical As Long, size As Long, free As Long, i As Long, iteration As Long, cut As Long
     physical = mGaugeStart - 1: size = mDegreeCount + 1: free = physical - GAUGE_COUNT
@@ -3037,6 +3038,7 @@ Private Function TryBoundedCompressionStep(ByVal strainStep As Double, ByVal max
     Dim area As Double, length As Double, score As Double, candidateScore As Double, forceTolerance As Double, controlTolerance As Double
     Dim norm As Double, predicted As Double, candidateNorm As Double, ratio As Double, radius As Double, fraction As Double
     Dim optimizer As New CCoupledMinimaxStep, advanced As Boolean, candidateLoad As Double
+    Dim trialField() As Double, anchor() As Double, unusedLoad As Double, inside As Boolean
     ReDim solution(1 To size), trial(1 To size), widths(1 To size - GAUGE_COUNT)
     mSection.CopyResultantResidualProjection projection
     mSection.CopyResultantResidualScales area, length
@@ -3044,10 +3046,21 @@ Private Function TryBoundedCompressionStep(ByVal strainStep As Double, ByVal max
     SetControlledLoad mHybridSeed(size), load
     forceTolerance = EquilibriumTolerance(mHybridAbsoluteTolerance, mHybridRelativeTolerance)
     controlTolerance = GeomMin(mHybridAbsoluteTolerance, 0.1 * strainStep * mReferenceModulus)
+    If principalTolerance > 0# Then controlTolerance = principalTolerance
+    If fieldRadius > 0# Then ReadEquationField solution, anchor, unusedLoad
+
+    ' Эта проверка предназначена для ранее принятой пробы на той же предыстории.
+    ' Заново оценивает те же минимакс-уравнения без построения производных.
+    If checkSeed And Not WallTimeExpired Then
+        If ReadMinimaxEquations(solution, False, forceTolerance, controlTolerance, area, residual, tangent, score, norm, _
+                steelOrientation, phaseTolerance) Then
+            If score <= 0.97 Then TryBoundedCompressionStep = True: Exit Function
+        End If
+    End If
     radius = 1#
     For iteration = 1 To maxIterations
         If WallTimeExpired Then Exit Function
-        If Not ReadMinimaxEquations(solution, True, forceTolerance, controlTolerance, area, residual, tangent, score, norm, steelOrientation) Then Exit Function
+        If Not ReadMinimaxEquations(solution, True, forceTolerance, controlTolerance, area, residual, tangent, score, norm, steelOrientation, phaseTolerance) Then Exit Function
         If score <= 0.97 Then TryBoundedCompressionStep = True: Exit Function
         If mMinimaxBasis Is Nothing Then
             PrepareSpatialArcMetric
@@ -3055,7 +3068,7 @@ Private Function TryBoundedCompressionStep(ByVal strainStep As Double, ByVal max
             If Not basis.Prepare(physical, GAUGE_COUNT, tangent, mSpatialArcMetric, mHybridScales) Then Exit Function
             Set mMinimaxBasis = basis
         End If
-        BuildMinimaxMatrix tangent, projection, forceTolerance, controlTolerance, matrix
+        BuildMinimaxMatrix tangent, projection, forceTolerance, controlTolerance, matrix, phaseTolerance
         mMinimaxBasis.Reduce matrix, strainStep, reduced
         For i = 1 To free: widths(i) = radius: Next i
         For i = free + 1 To UBound(widths): widths(i) = -1#: Next i
@@ -3067,8 +3080,13 @@ Private Function TryBoundedCompressionStep(ByVal strainStep As Double, ByVal max
             If WallTimeExpired Then Exit Function
             For i = 1 To size: trial(i) = solution(i) + fraction * correction(i): Next i
             candidateLoad = mHybridSeed(size) + mHybridScales(size) * trial(size)
-            If candidateLoad > 0# Then
-                If Not ReadMinimaxEquations(trial, False, forceTolerance, controlTolerance, area, trialResidual, tangent, candidateScore, candidateNorm) Then Exit Function
+            inside = True
+            If fieldRadius > 0# Then
+                ReadEquationField trial, trialField, unusedLoad
+                inside = (SpatialFieldDistance(anchor, trialField) <= fieldRadius)
+            End If
+            If candidateLoad > 0# And inside Then
+                If Not ReadMinimaxEquations(trial, False, forceTolerance, controlTolerance, area, trialResidual, tangent, candidateScore, candidateNorm, phaseTolerance:=phaseTolerance) Then Exit Function
                 If candidateScore <= 0.97 Or candidateNorm < norm - 0.000001 * GeomMax(norm, 1#) Then
                     solution = trial: advanced = True
                     If candidateScore <= 0.97 Then TryBoundedCompressionStep = True: Exit Function
@@ -3087,7 +3105,7 @@ End Function
 ' Нормирует слабые уравнения, интегралы Qx и Qy и меру сжатия. Приёмка учитывает все шесть интегральных усилий и кинематические связи.
 Private Function ReadMinimaxEquations(ByRef coordinates() As Double, ByVal withMatrix As Boolean, ByVal forceTolerance As Double, _
         ByVal controlTolerance As Double, ByVal area As Double, ByRef residual() As Double, ByRef tangent() As Double, _
-        ByRef score As Double, ByRef norm As Double, Optional ByVal steelOrientation As Long = 0) As Boolean
+        ByRef score As Double, ByRef norm As Double, Optional ByVal steelOrientation As Long = 0, Optional ByVal phaseTolerance As Double = 0#) As Boolean
     Dim raw() As Double, load(1 To COMPONENT_COUNT) As Double, physical As Long, size As Long, i As Long, factor As Double, tolerance As Double
     If Not ReadEquationSystem(coordinates, withMatrix, raw, tangent, True, centeredProbe:=True, steelOrientation:=steelOrientation) Then Exit Function
     size = mDegreeCount + 1: physical = mGaugeStart - 1
@@ -3105,16 +3123,24 @@ Private Function ReadMinimaxEquations(ByRef coordinates() As Double, ByVal withM
     residual(physical + 2) = (mTrialResultants(6) - load(6)) / (area * forceTolerance)
     residual(physical + 3) = raw(size) / controlTolerance
     score = GeomMax(score, Abs(residual(physical + 3)))
+    If phaseTolerance > 0# Then
+        Dim phaseField() As Double, phaseFactor As Double
+        ReadEquationField coordinates, phaseField, phaseFactor
+        ReDim Preserve residual(1 To physical + 4)
+        residual(physical + 4) = ControlResidual(phaseField) / phaseTolerance
+        score = GeomMax(score, Abs(residual(physical + 4)))
+    End If
     For i = 1 To UBound(residual): norm = GeomMax(norm, Abs(residual(i))): Next i
     ReadMinimaxEquations = True
 End Function
 
 ' Строит касательную тех же нормированных уравнений; проекции интегралов используют фактическую квадратуру сечения.
 Private Sub BuildMinimaxMatrix(ByRef tangent() As Double, ByRef projection() As Double, ByVal forceTolerance As Double, _
-        ByVal controlTolerance As Double, ByRef matrix() As Double)
+        ByVal controlTolerance As Double, ByRef matrix() As Double, Optional ByVal phaseTolerance As Double = 0#)
     Dim physical As Long, size As Long, i As Long, j As Long, value As Double
     physical = mGaugeStart - 1: size = mDegreeCount + 1
     ReDim matrix(1 To size, 1 To physical + 3)
+    If phaseTolerance > 0# Then ReDim matrix(1 To size, 1 To physical + 4)
     For j = 1 To size
         For i = 1 To physical
             value = tangent(j, i) / forceTolerance: matrix(j, i) = value
@@ -3122,6 +3148,8 @@ Private Sub BuildMinimaxMatrix(ByRef tangent() As Double, ByRef projection() As 
             matrix(j, physical + 2) = matrix(j, physical + 2) + projection(i, 6) * value
         Next i
         matrix(j, physical + 3) = tangent(j, size) / controlTolerance
+        If phaseTolerance > 0# And j <= physical Then _
+            matrix(j, physical + 4) = mControlProjection(j) * mHybridScales(j) * mReferenceModulus / phaseTolerance
     Next j
 End Sub
 
@@ -3381,43 +3409,11 @@ Private Function TrialLambdaUncertaintyCore(ByVal absoluteTolerance As Double, B
         mCandidateReady = False
         Exit Function
     End If
-    Dim matrix() As Double, weights() As Double, i As Long, j As Long, size As Long
-    size = mDegreeCount + 1
-    BuildControlledMatrix matrix, size, mCandidate
-    For i = mGaugeStart To mDegreeCount
-        For j = 1 To size: matrix(j, i) = matrix(j, i) * mReferenceModulus: Next j
-    Next i
-    Dim temp As Double
-    For i = 1 To size
-        For j = i + 1 To size
-            temp = matrix(j, i): matrix(j, i) = matrix(i, j): matrix(i, j) = temp
-        Next j
-    Next i
-    ReDim weights(1 To size)
-    weights(size) = 1#
-    Dim adjoint As New CCoupledLinearSystem
-    If Not adjoint.Solve(matrix, weights, size) Then
-        If mEnvelopeControl Then TrialLambdaUncertaintyCore = TryEnvelopeDifferenceUncertainty(absoluteTolerance, relativeTolerance, uncertainty)
-        Exit Function
+    Dim singular As Boolean
+    TrialLambdaUncertaintyCore = TryEstimateFromTrialEquations(absoluteTolerance, relativeTolerance, uncertainty, singular)
+    If singular And mEnvelopeControl Then
+        TrialLambdaUncertaintyCore = TryEnvelopeDifferenceUncertainty(absoluteTolerance, relativeTolerance, uncertainty)
     End If
-    Dim norm As Double, residual As Double
-    norm = EquilibriumTolerance(absoluteTolerance, relativeTolerance)
-    For i = 1 To mDegreeCount
-        residual = Abs(mResidual(i))
-        If i >= mGaugeStart Then residual = residual * mReferenceModulus
-        If residual > norm Then norm = residual
-    Next i
-    residual = Abs(ControlResidual(mCandidate))
-    If mEnvelopeControl Then
-        Dim coordinate As Double
-        If Not mEnvelope.TryCoordinate(mCandidate, coordinate) Then Exit Function
-        residual = Abs(coordinate - mEnvelopeTarget) * mEnvelope.RowScale
-    End If
-    If residual > norm Then norm = residual
-    uncertainty = 0#
-    For i = 1 To size: uncertainty = uncertainty + Abs(weights(i)): Next i
-    uncertainty = uncertainty * norm + 0.000000000002 * (1# + Abs(mTrialLambda))
-    TrialLambdaUncertaintyCore = True
 End Function
 
 ' Оценивает ту же погрешность через разности полной системы H, когда локальная касательная или её сопряжённое решение недоступны.
@@ -5544,7 +5540,7 @@ End Function
 Friend Function TryGuidedEquilibrium(ByRef base() As Double, ByRef direction() As Double, _
         ByRef projection() As Double, ByVal coordinate As Double, ByVal guess As Double, _
         ByRef factor As Double, ByRef prediction() As Double, ByVal increment As Double, ByVal absoluteTolerance As Double, _
-        ByVal relativeTolerance As Double, ByVal maxIterations As Long, Optional ByVal constraint As ICoupledFieldConstraint) As Boolean
+        ByVal relativeTolerance As Double, ByVal maxIterations As Long, Optional ByVal constraint As ICoupledFieldConstraint, Optional ByVal checkSeed As Boolean = False) As Boolean
     If mHybridActive Then Err.Raise 5, , "Внутренняя проба уже активна."
     ResetSolveState
     On Error GoTo Failed
@@ -5558,7 +5554,7 @@ Friend Function TryGuidedEquilibrium(ByRef base() As Double, ByRef direction() A
     mHybridSeed(mDegreeCount + 1) = guess: mHybridOriginRevision = mAcceptedRevision
     mHybridAbsoluteTolerance = absoluteTolerance: mHybridRelativeTolerance = relativeTolerance
     ActivateHybridContext
-    If Not TryBoundedCompressionStep(increment, maxIterations, solution, 0) Then GoTo Finished
+    If Not TryBoundedCompressionStep(increment, maxIterations, solution, 0, checkSeed:=checkSeed) Then GoTo Finished
     ReadEquationField solution, field, factor
     If factor <= 0# Or Abs(ControlResidual(field)) > mHybridAbsoluteTolerance Then GoTo Finished
     SetControlledLoad factor, load
@@ -5592,3 +5588,233 @@ Friend Sub EnableGuideIntegration()
         Set station = ReinforcedResponseAtStation(side): station.EnableGuideIntegration
     Next side
 End Sub
+
+Private Function BracketPrincipalSeed(ByRef station As TYieldStation, ByRef first() As Double, _
+        ByRef last() As Double, ByVal firstLambda As Double, ByVal lastLambda As Double, _
+        ByVal target As Double, ByRef seed() As Double, ByRef seedLambda As Double) As Boolean
+    Dim endpoint As TYieldStation: endpoint = station
+    Dim strain(1 To COMPONENT_COUNT) As Double, unused() As Double, fraction As Double, i As Long
+    YieldStrain endpoint.point, endpoint.side, first, strain
+    If Not ReadTransitionValue(endpoint, strain, endpoint.FromValue, unused, False) Then Exit Function
+    YieldStrain endpoint.point, endpoint.side, last, strain
+    If Not ReadTransitionValue(endpoint, strain, endpoint.ToValue, unused, False) Then Exit Function
+    If (endpoint.FromValue - target) * (endpoint.ToValue - target) > 0# Then Exit Function
+    If Not LocateYieldCoordinate(endpoint, first, last, target, fraction) Then Exit Function
+    seed = first
+    For i = 1 To UBound(seed)
+        seed(i) = first(i) + fraction * (last(i) - first(i))
+    Next i
+    seedLambda = firstLambda + fraction * (lastLambda - firstLambda)
+    BracketPrincipalSeed = (seedLambda > 0#)
+End Function
+
+Friend Function CompressionTrialCrossesPrincipal() As Boolean
+    If Not mCandidateReady Or Not HasPrincipalBoundaries Then Exit Function
+    Dim station As TYieldStation
+    CompressionTrialCrossesPrincipal = FirstYieldCrossing(mAccepted, mCandidate, station)
+End Function
+
+Friend Function PeakResidualDirection(ByVal point As Long, ByVal side As Long, ByVal target As Double, _
+        ByRef correction() As Double, ByRef norm As Double) As Boolean
+    RequireCandidate
+    If Not mControlActive Or Not mUseSpatialHistory Then Exit Function
+    If Not Evaluate(mCandidate, True, True, recordTrial:=False, consistentBranch:=mConsistentControl, _
+            refinedBranch:=(mEnvelopeControl Or mRefinedControlTangent)) Then Exit Function
+    Dim strain(1 To COMPONENT_COUNT) As Double, unused() As Double, measure As Double
+    YieldStrain point, side, mCandidate, strain
+    If Not TryReadASDCompressionDriveAtStation(point, side, strain, measure, unused, False) Then Exit Function
+    Dim matrix() As Double, size As Long, i As Long, entry As Double
+    size = mDegreeCount + 1
+    norm = 0#
+    BuildControlledMatrix matrix, size, mCandidate
+    ReDim correction(1 To size)
+    For i = 1 To mDegreeCount
+        correction(i) = -mResidual(i)
+        entry = Abs(correction(i))
+        If i >= mGaugeStart Then entry = entry * mReferenceModulus
+        norm = GeomMax(norm, entry)
+    Next i
+    correction(size) = -(measure - target) * mReferenceModulus
+    norm = GeomMax(norm, Abs(correction(size)))
+    PeakResidualDirection = mSystem.Solve(matrix, correction, size)
+End Function
+
+Friend Function ReadTrialCompressionControl(ByVal point As Long, ByVal side As Long, ByRef value As Double) As Boolean
+    RequireCandidate
+    Dim strain(1 To COMPONENT_COUNT) As Double, gradient() As Double
+    YieldStrain point, side, mCandidate, strain
+    ReadTrialCompressionControl = TryReadASDCompressionDriveAtStation(point, side, strain, value, gradient, False)
+End Function
+
+Private Function TryEstimateFromTrialEquations(ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, _
+        ByRef uncertainty As Double, Optional ByRef singular As Boolean = False) As Boolean
+    Dim matrix() As Double, weights() As Double, i As Long, j As Long, size As Long
+    size = mDegreeCount + 1
+    BuildControlledMatrix matrix, size, mCandidate
+    For i = mGaugeStart To mDegreeCount
+        For j = 1 To size: matrix(j, i) = matrix(j, i) * mReferenceModulus: Next j
+    Next i
+    Dim temp As Double
+    For i = 1 To size
+        For j = i + 1 To size
+            temp = matrix(j, i): matrix(j, i) = matrix(i, j): matrix(i, j) = temp
+        Next j
+    Next i
+    ReDim weights(1 To size)
+    weights(size) = 1#
+    Dim adjoint As New CCoupledLinearSystem
+    If Not adjoint.Solve(matrix, weights, size) Then singular = True: Exit Function
+    Dim norm As Double, residual As Double
+    norm = EquilibriumTolerance(absoluteTolerance, relativeTolerance)
+    For i = 1 To mDegreeCount
+        residual = Abs(mResidual(i))
+        If i >= mGaugeStart Then residual = residual * mReferenceModulus
+        If residual > norm Then norm = residual
+    Next i
+    residual = Abs(ControlResidual(mCandidate))
+    If mEnvelopeControl Then
+        Dim coordinate As Double
+        If Not mEnvelope.TryCoordinate(mCandidate, coordinate) Then Exit Function
+        residual = Abs(coordinate - mEnvelopeTarget) * mEnvelope.RowScale
+    End If
+    If residual > norm Then norm = residual
+    uncertainty = 0#
+    For i = 1 To size: uncertainty = uncertainty + Abs(weights(i)): Next i
+    uncertainty = uncertainty * norm + 0.000000000002 * (1# + Abs(mTrialLambda))
+    TryEstimateFromTrialEquations = True
+End Function
+
+Friend Function TryPeakSecantUncertainty(ByRef previous() As Double, ByRef current() As Double, _
+        ByVal absoluteTolerance As Double, ByRef uncertainty As Double, _
+        Optional ByRef originalUncertainty As Variant) As Boolean
+    RequireCandidate
+    If Not mControlActive Or mSpatialArcRadius > 0# Or mArcLoadProjection <> 0# Then Exit Function
+    If Not mFieldConstraint Is Nothing Then Exit Function
+    Dim movement() As Double, phase() As Double, width As Double, coordinate As Double, i As Long
+    ReDim movement(1 To mDegreeCount)
+    For i = 1 To mGaugeStart - 1: movement(i) = current(i) - previous(i): Next i
+    If Not SelectSpatialDirectionControl(previous, current, movement, phase, coordinate, width) Then Exit Function
+    Dim reuse As Boolean
+    If Not IsMissing(originalUncertainty) Then
+        Dim estimate As Double
+        originalUncertainty = -1#
+        If Not TrialLambdaUncertainty(absoluteTolerance, 0#, estimate) Then Exit Function
+        originalUncertainty = estimate
+        ' Разностный резерв нелинейной строки использует иной контекст сборки.
+        reuse = Not mEnvelopeControl And mUseSpatialHistory
+    End If
+    Dim control() As Double, target As Double
+    control = mControlProjection: target = mTargetControl
+    mControlProjection = phase: mTargetControl = 0#
+    For i = 1 To mGaugeStart - 1: mTargetControl = mTargetControl + phase(i) * mCandidate(i): Next i
+    On Error GoTo Failed
+    If reuse Then
+        TryPeakSecantUncertainty = TryEstimateFromTrialEquations(absoluteTolerance, 0#, uncertainty)
+    Else
+        TryPeakSecantUncertainty = TrialLambdaUncertainty(absoluteTolerance, 0#, uncertainty)
+    End If
+    mControlProjection = control: mTargetControl = target
+    Exit Function
+Failed:
+    Dim number As Long, origin As String, description As String
+    number = Err.number: origin = Err.source: description = Err.description
+    mControlProjection = control: mTargetControl = target
+    Err.Raise number, origin, description
+End Function
+
+Private Function TryPrincipalPeakTrial(ByRef station As TYieldStation, ByRef origin() As Double, ByRef previous() As Double, _
+        ByRef older() As Double, ByVal at As Double, ByVal last As Double, ByVal target As Double, ByVal radius As Double, _
+        ByVal forceTolerance As Double, ByVal absoluteTolerance As Double, ByVal lambdaAllowance As Double, _
+        ByVal maxIterations As Long, ByRef found As Double, ByRef uncertainty As Double) As Boolean
+    If Not PrepareHybridScales() Then Exit Function
+    Dim originalPhase As Double: originalPhase = mTargetControl
+    Dim i As Long, field() As Double, solution() As Double, load(1 To COMPONENT_COUNT) As Double
+    ReDim mHybridSeed(1 To mDegreeCount + 1)
+    For i = 1 To mDegreeCount: mHybridSeed(i) = origin(i): Next i
+    mHybridSeed(mDegreeCount + 1) = at: mHybridOriginRevision = mAcceptedRevision
+    mHybridAbsoluteTolerance = forceTolerance: mHybridRelativeTolerance = 0#
+    ActivateHybridContext
+    On Error GoTo Failed
+    Set mScalarControl = CreateMaterialConstraint(station.point, station.side, station.principalIndex, target)
+    If mScalarControl Is Nothing Then GoTo Finished
+    If Not TryBoundedCompressionStep(radius, maxIterations, solution, 0, forceTolerance, PRINCIPAL_EVENT_TOLERANCE, radius) Then GoTo Finished
+    ReadEquationField solution, field, found
+    mHybridActive = False: Set mScalarControl = Nothing
+    If found <= last Or Abs(found - at) >= lambdaAllowance Then GoTo Finished
+    Dim advance As Double, reference As Double
+    If Not SpatialIncrementAdvances(older, previous, field, advance, reference) Then GoTo Finished
+    Dim strain(1 To COMPONENT_COUNT) As Double, unused(1 To COMPONENT_COUNT) As Double, value As Double
+    YieldStrain station.point, station.side, field, strain
+    If Not ReadTransitionValue(station, strain, value, unused, False) Then GoTo Finished
+    If Abs(value - target) > PRINCIPAL_EVENT_TOLERANCE Then GoTo Finished
+    If Not PublishPrincipalCandidate(field, found, mControlProjection, forceTolerance) Then GoTo Finished
+    If GoverningMaterialUse(False) > 1# Then GoTo Finished
+    If Not TrialLambdaUncertainty(absoluteTolerance, 0#, uncertainty) Then GoTo Finished
+    If uncertainty + Abs(found - at) > lambdaAllowance Then GoTo Finished
+    mMeta.diagnosticDetails = DiagnosticSummary() & "; знаковое уточнение пика ASD, точка " & CStr(station.point) & _
+        "; станция " & CStr(station.side) & "; координата " & CStr(station.principalIndex) & _
+        "; напряжение, МПа " & CStr(value) & "; оценка lambda " & CStr(uncertainty)
+    TryPrincipalPeakTrial = True
+    Exit Function
+Finished:
+    mHybridActive = False: Set mScalarControl = Nothing
+    mCandidateReady = False: mTargetControl = originalPhase
+    Exit Function
+Failed:
+    Dim number As Long, source As String, description As String
+    number = Err.number: source = Err.source: description = Err.description
+    mHybridActive = False: Set mScalarControl = Nothing
+    mCandidateReady = False: mTargetControl = originalPhase
+    If number <> 6 And number <> 11 Then Err.Raise number, source, description
+End Function
+
+Friend Function TryRefineASDPrincipalPeak(ByRef base() As Double, ByRef direction() As Double, _
+        ByRef older() As Double, ByRef previous() As Double, ByRef origin() As Double, _
+        ByVal last As Double, ByVal at As Double, ByVal lambdaAllowance As Double, ByVal absoluteTolerance As Double, _
+        ByVal relativeTolerance As Double, ByVal maxIterations As Long, ByRef found As Double, ByRef uncertainty As Double, _
+        Optional ByVal preferredSign As Long = 0) As Boolean
+    If Not mUseSpatialHistory Or Not HasPrincipalBoundaries Or mHybridActive Then Exit Function
+    If at <= last Or lambdaAllowance <= 0# Or maxIterations < 2 Or WallTimeExpired Then Exit Function
+    Dim radius As Double: radius = 0.5 * SpatialFieldDistance(previous, origin)
+    If radius <= 0# Then Exit Function
+    Dim phase() As Double, directionField() As Double, phaseTarget As Double, width As Double, i As Long
+    ReDim directionField(1 To mDegreeCount)
+    For i = 1 To mDegreeCount: directionField(i) = previous(i) - older(i): Next i
+    If Not SelectSpatialDirectionControl(older, previous, directionField, phase, phaseTarget, width) Then Exit Function
+    phaseTarget = 0#
+    For i = 1 To mGaugeStart - 1: phaseTarget = phaseTarget + phase(i) * origin(i): Next i
+
+    ResetSolveState
+    ConfigureControlledLoad base, direction
+    mControlActive = True: mSpatialArcRadius = 0#: mArcLoadProjection = 0#: mConsistentControl = False
+    Set mFieldConstraint = Nothing
+    mControlProjection = phase: mTargetControl = phaseTarget
+    Dim load(1 To COMPONENT_COUNT) As Double
+    SetControlledLoad at, load
+    If Not Evaluate(origin, True, recordTrial:=False, consistentBranch:=True, refinedBranch:=True) Then Exit Function
+    Dim correction() As Double
+    If Not SolveCorrection(origin, correction) Then Exit Function
+    Dim extent() As Double, updateSize As Double
+    extent = origin
+    For i = 1 To mDegreeCount: extent(i) = extent(i) + correction(i): Next i
+    updateSize = SpatialFieldDistance(origin, extent)
+    If updateSize > radius Then
+        For i = 1 To mDegreeCount: extent(i) = origin(i) + correction(i) * (radius / updateSize): Next i
+    End If
+    Dim station As TYieldStation
+    If Not FirstYieldCrossing(origin, extent, station) Then Exit Function
+    If station.principalIndex = 0 Then Exit Function
+    Dim offset As Double, face As Long, planeForceTolerance As Double
+    offset = GeomMin(10# * PRINCIPAL_EVENT_TOLERANCE, 0.125 * GeomMax(Abs(station.FromValue), Abs(station.ToValue)))
+    If offset <= 2# * PRINCIPAL_EVENT_TOLERANCE Then Exit Function
+    planeForceTolerance = 0.1 * EquilibriumTolerance(absoluteTolerance, relativeTolerance)
+    face = Sgn(station.FromValue)
+    If preferredSign <> 0 Then face = Sgn(preferredSign)
+    If TryPrincipalPeakTrial(station, origin, previous, older, at, last, face * offset, radius, _
+            planeForceTolerance, absoluteTolerance, lambdaAllowance, maxIterations, found, uncertainty) Then
+        TryRefineASDPrincipalPeak = True
+    ElseIf preferredSign = 0 And Not WallTimeExpired Then
+        TryRefineASDPrincipalPeak = TryPrincipalPeakTrial(station, origin, previous, older, at, last, -face * offset, radius, _
+            planeForceTolerance, absoluteTolerance, lambdaAllowance, maxIterations, found, uncertainty)
+    End If
+End Function

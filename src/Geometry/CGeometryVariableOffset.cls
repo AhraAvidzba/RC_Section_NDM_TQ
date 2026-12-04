@@ -1,4 +1,4 @@
-VERSION 1.0 CLASS
+﻿VERSION 1.0 CLASS
 BEGIN
   MultiUse = -1  'True
 END
@@ -214,14 +214,12 @@ End Sub
 ' Стыкует непараллельные прямые пересечением их продолжений.
 ' У параллельных участков с разными отступами разрыв соединяется в Build.
 Private Sub JoinLines(ByRef first As TRegionEdge, ByRef second As TRegionEdge)
-    Dim ax As Double, ay As Double, bx As Double, by As Double, cross As Double, parameter As Double
+    Dim ax As Double, ay As Double, bx As Double, by As Double, cross As Double
     ax = first.X2 - first.X1: ay = first.Y2 - first.Y1
     bx = second.X2 - second.X1: by = second.Y2 - second.Y1
     cross = ax * by - ay * bx ' Определитель направлений; близкий к нулю означает параллельность.
     If Abs(cross) <= GEOM_PARAMETER_TOLERANCE * Sqr((ax * ax + ay * ay) * (bx * bx + by * by)) Then Exit Sub
-    parameter = ((second.X1 - first.X1) * by - (second.Y1 - first.Y1) * bx) / cross
-    first.X2 = first.X1 + parameter * ax: first.Y2 = first.Y1 + parameter * ay
-    second.X1 = first.X2: second.Y1 = first.Y2
+    modGeometryPrimitives.JoinNonParallelEnds first, second, ax, ay, bx, by, cross
 End Sub
 
 ' Площадь под ориентированным отрезком или дугой; используется для контроля обхода.

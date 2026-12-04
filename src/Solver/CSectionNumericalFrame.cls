@@ -1,4 +1,4 @@
-VERSION 1.0 CLASS
+﻿VERSION 1.0 CLASS
 BEGIN
   MultiUse = -1  'True
 END
@@ -113,3 +113,22 @@ End Property
 Friend Property Get LengthScale() As Double
     LengthScale = mLength
 End Property
+
+Friend Function CenterRegion(ByVal source As CConcreteRegion) As CConcreteRegion
+    Dim edges() As TRegionEdge, count As Long, i As Long, holes() As Boolean
+    source.CopyEdges edges, count
+    For i = 1 To count: CenterEdge edges(i): Next i
+    If source.LoopCount > 0 Then ReDim holes(1 To source.LoopCount)
+    For i = 1 To source.LoopCount: holes(i) = source.LoopIsOpening(i): Next i
+    Dim centered As New CConcreteRegion
+    centered.SetGeometry edges, count, source.LoopCount, source.Area, source.Source, source.SectionRevision, holes
+    Set CenterRegion = centered
+End Function
+
+Friend Sub CenterEdge(ByRef edge As TRegionEdge)
+    edge.X1 = edge.X1 - mOriginX: edge.Y1 = edge.Y1 - mOriginY
+    edge.X2 = edge.X2 - mOriginX: edge.Y2 = edge.Y2 - mOriginY
+    If edge.Sweep <> 0# Then
+        edge.CenterX = edge.CenterX - mOriginX: edge.CenterY = edge.CenterY - mOriginY
+    End If
+End Sub

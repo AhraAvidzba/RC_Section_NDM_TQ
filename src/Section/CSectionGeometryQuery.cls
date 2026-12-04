@@ -188,14 +188,12 @@ End Function
 Private Sub JoinOffsetEdges(ByVal pathID As String, ByVal segmentID As String, ByRef first As TRegionEdge, ByRef second As TRegionEdge)
     If Sqr((first.X2 - second.X1) ^ 2 + (first.Y2 - second.Y1) ^ 2) <= QUERY_TOLERANCE Then Exit Sub
     If first.Sweep <> 0# Or second.Sweep <> 0# Then GeometryError "Негладкий стык с дугой: задайте согласованное скругление.", "OFFSET_JOINT", pathID, segmentID
-    Dim ax As Double, ay As Double, bx As Double, by As Double, cross As Double, parameter As Double
+    Dim ax As Double, ay As Double, bx As Double, by As Double, cross As Double
     ax = first.X2 - first.X1: ay = first.Y2 - first.Y1: bx = second.X2 - second.X1: by = second.Y2 - second.Y1
     cross = ax * by - ay * bx
     If Abs(cross) <= PARAM_TOLERANCE * Sqr((ax * ax + ay * ay) * (bx * bx + by * by)) Then _
         GeometryError "Невозможно состыковать параллельные смещенные линии.", "OFFSET_JOINT", pathID, segmentID
-    parameter = ((second.X1 - first.X1) * by - (second.Y1 - first.Y1) * bx) / cross
-    first.X2 = first.X1 + parameter * ax: first.Y2 = first.Y1 + parameter * ay
-    second.X1 = first.X2: second.Y1 = first.Y2
+    modGeometryPrimitives.JoinNonParallelEnds first, second, ax, ay, bx, by, cross
 End Sub
 
 ' Обрезает или продлевает линию до двух поперечных ограничений.

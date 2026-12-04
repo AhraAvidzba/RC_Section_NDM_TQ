@@ -58,7 +58,7 @@ Friend Sub Capture(ByVal section As CSectionModel, ByVal operators As CCoupledEl
     Next stepIndex
     For i = 1 To section.RebarCount
         operators.KinematicsAt section.RebarX(i), section.RebarY(i), field, strain, warping
-        SavePoint section.ConcreteCount + i, strain, reinforcement.AcceptedSteelStress(operators.ConcretePointCount + i), _
+        SavePoint section.ConcreteCount + i, strain, reinforcement.AcceptedSteelStress(operators.PointForRebar(i)), _
             0#, 0#, warping ' Модель продольного стержня работает только на осевое напряжение.
     Next i
     If affected > 0 Then warning = "Для " & CStr(affected) & " бетонных элементов (первый: " & firstElement & _

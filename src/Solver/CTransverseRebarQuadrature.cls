@@ -1,4 +1,4 @@
-VERSION 1.0 CLASS
+﻿VERSION 1.0 CLASS
 BEGIN
   MultiUse = -1  'True
 END
@@ -64,6 +64,8 @@ Private Sub PrepareSegment(ByVal sectionQuadrature As CCoupledSectionQuadrature,
         ByVal group As Long, ByVal areaPerSpacing As Double)
     Dim cuts() As Double, cutCount As Long, i As Long
     sectionQuadrature.PathCuts edge, cuts, cutCount
+    Dim localEdge As TRegionEdge: LSet localEdge = edge
+    frame.CenterEdge localEdge
     Dim abscissa(1 To 4) As Double, weight(1 To 4) As Double
     abscissa(1) = -0.861136311594053: abscissa(2) = -0.339981043584856
     abscissa(3) = -abscissa(2): abscissa(4) = -abscissa(1)
@@ -72,7 +74,7 @@ Private Sub PrepareSegment(ByVal sectionQuadrature As CCoupledSectionQuadrature,
 
     Dim center As Double, halfInterval As Double, u As Double, segmentLength As Double
     Dim tx As Double, ty As Double, j As Long
-    segmentLength = modGeometryPrimitives.EdgeLength(edge)
+    segmentLength = modGeometryPrimitives.EdgeLength(localEdge)
     For i = 2 To cutCount
         center = (cuts(i - 1) + cuts(i)) / 2#
         halfInterval = (cuts(i) - cuts(i - 1)) / 2#
@@ -80,11 +82,9 @@ Private Sub PrepareSegment(ByVal sectionQuadrature As CCoupledSectionQuadrature,
             u = center + halfInterval * abscissa(j)
             If mCount = mCapacity Then ReservePoint
             mCount = mCount + 1
-            modGeometryPrimitives.EdgePoint edge, u, mX(mCount), mY(mCount)
-            modGeometryPrimitives.EdgeTangent edge, u, tx, ty
+            modGeometryPrimitives.EdgePoint localEdge, u, mX(mCount), mY(mCount)
+            modGeometryPrimitives.EdgeTangent localEdge, u, tx, ty
             tx = tx / segmentLength: ty = ty / segmentLength
-            mX(mCount) = mX(mCount) - frame.OriginX
-            mY(mCount) = mY(mCount) - frame.OriginY
             mWeight(mCount) = areaPerSpacing * segmentLength * halfInterval * weight(j)
             mTxx(mCount) = tx * tx: mTyy(mCount) = ty * ty: mTxy(mCount) = tx * ty
             mGroup(mCount) = group

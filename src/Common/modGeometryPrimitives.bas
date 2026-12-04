@@ -1,4 +1,4 @@
-Attribute VB_Name = "modGeometryPrimitives"
+﻿Attribute VB_Name = "modGeometryPrimitives"
 Option Explicit
 Option Private Module
 
@@ -367,4 +367,18 @@ Public Sub SortScalars(ByRef values() As Double, ByVal count As Long)
         Loop
         values(j + 1) = value
     Next i
+End Sub
+
+Public Sub JoinNonParallelEnds(ByRef first As TRegionEdge, ByRef second As TRegionEdge, _
+        ByVal ax As Double, ByVal ay As Double, ByVal bx As Double, ByVal by As Double, ByVal cross As Double)
+    Dim dx As Double, dy As Double, firstDelta As Double, secondDelta As Double, x As Double, y As Double
+    dx = second.X1 - first.X2: dy = second.Y1 - first.Y2
+    firstDelta = (dx * by - dy * bx) / cross
+    secondDelta = (dx * ay - dy * ax) / cross
+    If Abs(ax * by) >= Abs(ay * bx) Then
+        x = second.X1 + secondDelta * bx: y = first.Y2 + firstDelta * ay
+    Else
+        x = first.X2 + firstDelta * ax: y = second.Y1 + secondDelta * by
+    End If
+    first.X2 = x: first.Y2 = y: second.X1 = x: second.Y1 = y
 End Sub

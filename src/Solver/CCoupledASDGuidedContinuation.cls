@@ -1,4 +1,4 @@
-VERSION 1.0 CLASS
+﻿VERSION 1.0 CLASS
 BEGIN
   MultiUse = -1  'True
 END
@@ -18,6 +18,9 @@ Private mAbsolute As Double, mRelative As Double, mIterations As Long, mMaxLambd
 Private mFields As Collection, mTrace As CCoupledLoadTrace, mLoad() As Double
 Private mLimitLambda As Double, mPeak As Double, mUse As Double, mLimitPoint As Long, mLimitSide As Long
 Private mUncertainty As Double, mRemainder As Double, mDesign As Boolean
+Private mUseIncomingSecant As Boolean
+Private mTrackPrior As Boolean, mPeakIndex As Long, mPeakActual() As Double, mVerifiedDesignIndex As Long
+Private mCheckedPeakIndex As Long, mCheckedPeakError As Double
 Private mOffset() As Double, mDirection() As Double
 
 ' Принимает исторические поля только до первого достигнутого максимума и заново проверяет их на обоих экземплярах.
@@ -130,11 +133,14 @@ Private Sub CheckDesignLoad(ByVal solver As CCoupledNewtonSolver, ByRef previous
 End Sub
 
 ' Восстанавливает пробу по фактическим шести нагрузкам и допускает только равновесное состояние в пределах материалов.
-Private Function ReplayPoint(ByVal solver As CCoupledNewtonSolver, ByRef field() As Double, ByVal fraction As Double, ByVal factor As Double) As Boolean
+Private Function ReplayPoint(ByVal solver As CCoupledNewtonSolver, ByRef field() As Double, ByVal fraction As Double, ByVal factor As Double, _
+        Optional ByRef checkedAsGiven As Boolean = False) As Boolean
+    checkedAsGiven = False
     If mBudget.IsExpired Then Exit Function
     Dim load(1 To 6) As Double, j As Long, seed As Variant
     For j = 1 To 6: load(j) = fraction * mOffset(j) + factor * mDirection(j): Next j
-    If Not solver.TryCheckForceField(load, field, mAbsolute, mRelative) Then
+    checkedAsGiven = solver.TryCheckForceField(load, field, mAbsolute, mRelative)
+    If Not checkedAsGiven Then
         seed = field
         If Not solver.TryStep(load(1), load(2), load(3), load(4), load(5), load(6), _
                 mAbsolute, mRelative, mIterations, initialField:=seed) Then Exit Function
@@ -145,8 +151,12 @@ End Function
 ' Добавляет в выходную историю только состояние основного закона после проверки равновесия и материалов.
 Private Sub AcceptOrdinary(ByVal solver As CCoupledNewtonSolver, ByRef field() As Double, ByRef actual() As Double, ByVal fraction As Double, ByVal factor As Double)
     mLoad = actual
+
     solver.AcceptStep: mFields.Add field: mTrace.Add fraction, factor
-    If fraction = 1# Then mPeak = GeomMax(mPeak, factor)
+    If fraction = 1# And factor > mPeak Then
+        mPeak = factor: mPeakIndex = mTrace.Count: mPeakActual = actual
+    End If
+    If fraction = 1# And factor = 1# Then mDesign = True: mVerifiedDesignIndex = mFields.Count
 End Sub
 
 ' Возвращает поля и нагрузки одного физического решения в том же порядке, что и при материальном интегрировании.
@@ -240,6 +250,7 @@ Private Function LocateCompression(ByVal solver As CCoupledNewtonSolver, _
     Dim relative As Double, band As Double: band = mAccuracy.MaterialStrainRelativeTolerance
     Dim trialPoint As Long, trialSide As Long, trialKind As ECoupledPhysicalLimitKind, trialField() As Double, forces() As Double
     Dim targets As Variant, bracket As Boolean, priorLocal As Double, readOnlySeed As Boolean
+    Dim refineSavedField As Boolean, initialField() As Double, initialDistance As Double
     bracket = Not IsMissing(reachedField)
     If bracket Then
         concrete = solver.GoverningMaterialUse(False, point, trialKind, steel, side)
@@ -247,6 +258,8 @@ Private Function LocateCompression(ByVal solver As CCoupledNewtonSolver, _
         If Not solver.TryReadAcceptedASDCompression(point, side, priorLocal) Then Exit Function
         priorLocal = priorLocal / bound
         If reachedUse <= priorLocal Then Exit Function
+        initialField = reachedField
+        initialDistance = solver.SpatialFieldDistance(current, initialField)
         targets = Array(reachedUse, (reachedUse + 1#) / 2#)
     Else
         targets = Array(1# - 0.5 * band, 1# - 0.75 * band, 1# - 0.25 * band)
@@ -264,11 +277,12 @@ Private Function LocateCompression(ByVal solver As CCoupledNewtonSolver, _
                 For i = 1 To UBound(current): prediction(i) = current(i) + ratio * (reachedField(i) - current(i)): Next i
                 guess = at + ratio * (reachedLoad - at)
             End If
+            refineSavedField = False
             For pass = 1 To 4
                 readOnlySeed = bracket And CDbl(target) = reachedUse And pass = 1
                 seed = prediction
                 If Not solver.TryASDCompressionDriveStep(baseLoad, direction, point, side, CDbl(target) * bound, guess, found, _
-                    mAbsolute, relative, mIterations, initialField:=seed, minimizeMaximum:=True, checkSeed:=readOnlySeed) Then
+                    mAbsolute, relative, mIterations, initialField:=seed, minimizeMaximum:=Not refineSavedField, checkSeed:=readOnlySeed) Then
                     Exit For
                 End If
                 concrete = solver.GoverningMaterialUse(False, trialPoint, trialKind, steel, trialSide)
@@ -278,7 +292,11 @@ Private Function LocateCompression(ByVal solver As CCoupledNewtonSolver, _
                     point = trialPoint: side = trialSide
                     GoTo NextCompressionPass
                 End If
-                If concrete <= currentUse Or Not mAccuracy.IsMaterialStrainLocalized(concrete) Or steel > 1# Or found < peak Or found > mMaxLambda Then Exit For
+                If concrete <= currentUse Or Not mAccuracy.IsMaterialStrainLocalized(concrete) Or steel > 1# Or (found < peak And Not mTrackPrior) Or found > mMaxLambda Then Exit For
+                If refineSavedField Then
+                    solver.CopyTrial trialField, forces
+                    If solver.SpatialFieldDistance(initialField, trialField) > 0.5 * initialDistance Then Exit For
+                End If
                 If Not solver.TrialLambdaUncertainty(mAbsolute, 0#, uncertainty) Then Exit For
                 remainder = (1# - concrete) * Abs(found - at) / (concrete - currentUse)
                 allowance = mAccuracy.MaterialTolerance(found, found, verifiedDesignLoad:=mDesign)
@@ -287,8 +305,14 @@ Private Function LocateCompression(ByVal solver As CCoupledNewtonSolver, _
                     mUncertainty = uncertainty: mRemainder = remainder
                     LocateCompression = True: Exit Function
                 End If
-                If readOnlySeed Or uncertainty <= 0# Or allowance <= remainder Then Exit For
-                relative = relative * GeomMin(0.8, (allowance - remainder) / uncertainty)
+                If uncertainty <= 0# Or allowance <= remainder Then Exit For
+                If readOnlySeed Then
+                    If initialDistance <= 0# Then Exit For
+                    refineSavedField = True
+                    relative = relative * GeomMin(0.5, 0.5 * (allowance - remainder) / uncertainty)
+                Else
+                    relative = relative * GeomMin(0.8, (allowance - remainder) / uncertainty)
+                End If
                 Dim actual() As Double: solver.copyTrial prediction, actual: guess = found
 NextCompressionPass:
             Next pass
@@ -315,7 +339,11 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
         If Not solver.SelectSpatialDirectionControl(previous, current, change, projection, coordinate, previousLength) Then Exit For
         For i = 1 To width: change(i) = previous(i) - older(i): Next i
         If Not solver.SelectSpatialDirectionControl(older, previous, change, unused, discarded, olderLength) Then Exit For
-        If initialLength = 0# Then initialLength = previousLength: stepSize = previousLength
+        If initialLength = 0# Then
+            initialLength = previousLength
+            If mTrackPrior And Not mUseIncomingSecant Then initialLength = previousLength / GUIDE_PARTS
+            stepSize = initialLength
+        End If
         ratio = stepSize / previousLength: rise = currentUse - previousUse: found = 0#: solved = False: localized = False
         coordinate = coordinate + stepSize
         For pass = 1 To 2
@@ -350,15 +378,23 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
         End If
         If solved Then
             solver.copyTrial response, forces: solver.ReadSpatialMaterialUtilization concrete, steel, point, kind
+            If Not localized Then
+                If Not CheckMaterialTurn(solver, baseLoad, direction, previous, current, previousLoad, factor, _
+                        projection, coordinate, previousLength, stepSize, found, response, forces, concrete, steel, point, kind) Then Exit For
+            End If
+            If Not localized Then
+                If Not CheckPeakAfterDecline(solver, older, previous, current, previousLoad, factor, peak, _
+                        currentUse, projection, coordinate, stepSize, response, forces, found, concrete, steel, point, kind) Then Exit For
+            End If
             If Not AdmissibleContinuationTrial(solver, found, concrete) Then Exit For
-            If Not localized And mAccuracy.IsMaterialStrainLocalized(concrete) And concrete > currentUse And found >= peak Then
+            If Not localized And mAccuracy.IsMaterialStrainLocalized(concrete) And concrete > currentUse And (found >= peak Or mTrackPrior) Then
                 Dim fromTrial As Variant, originalLoad As Double
                 fromTrial = response: originalLoad = found
                 localized = LocateCompression(solver, baseLoad, direction, previous, current, previousLoad, factor, _
                         previousUse, currentUse, peak, found, fromTrial, originalLoad, concrete)
                 If Not localized Then
                     found = originalLoad
-                    If Not solver.TryGuidedEquilibrium(baseLoad, direction, projection, coordinate, originalLoad, found, response, stepSize, mAbsolute, mRelative, mIterations) Then Exit For
+                    If Not solver.TryGuidedEquilibrium(baseLoad, direction, projection, coordinate, originalLoad, found, response, stepSize, mAbsolute, mRelative, mIterations, checkSeed:=True) Then Exit For
                 End If
                 solver.copyTrial response, forces: solver.ReadSpatialMaterialUtilization concrete, steel, point, kind
                 If Not AdmissibleContinuationTrial(solver, found, concrete) Then Exit For
@@ -382,3 +418,529 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
         End If
     Next count
 End Sub
+
+' Восстанавливает принятые материальные состояния и продолжает от последних секущих в метрике сечения.
+Friend Sub FollowSpatialTurn(ByVal solver As CCoupledNewtonSolver, ByRef offset() As Double, ByRef direction() As Double, _
+        ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, ByVal policy As CCoupledSearchAccuracy, _
+        ByVal budget As CCoupledWallBudget, ByVal maximum As Double, ByVal iterations As Long, _
+        ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, ByVal screenTurn As Boolean, ByRef deferred As Boolean)
+    Set mBudget = budget: Set mAccuracy = policy
+    Set mFields = New Collection: Set mTrace = New CCoupledLoadTrace
+    mOffset = offset: mDirection = direction: mMaxLambda = maximum: mIterations = iterations
+    mAbsolute = absoluteTolerance: mRelative = relativeTolerance: mBandFloor = 1# - policy.MaterialStrainRelativeTolerance
+    mTrackPrior = True: mUseIncomingSecant = True
+    Dim firstConcrete As Double, lastConcrete As Double, firstSteel As Double, lastSteel As Double
+    Dim hasFirst As Boolean, hasLast As Boolean
+    If fields.Count < 3 Or fields.Count <> trace.Count Then Exit Sub
+    Dim i As Long, fraction As Double, factor As Double, field() As Double, older() As Double, previous() As Double
+    Dim current() As Double, forces() As Double, use As Double, priorUse As Double, oldLoad As Double, priorLoad As Double, at As Double
+    For i = 1 To fields.Count
+        trace.ReadPoint i, fraction, factor: field = fields(i)
+        If Not ReplayPoint(solver, field, fraction, factor) Then Exit Sub
+        If i > 2 Then older = previous: oldLoad = priorLoad
+        If i > 1 Then previous = current: priorLoad = at: priorUse = use
+        solver.CopyTrial current, forces: at = factor: use = solver.GoverningMaterialUse(False)
+        AcceptOrdinary solver, current, forces, fraction, factor
+        If fraction = 1# And factor = 1# Then mDesign = True
+        If screenTurn Then
+            If i = fields.Count - 2 Then hasFirst = AcceptedTurnUse(solver, firstConcrete, firstSteel)
+            If i = fields.Count Then hasLast = AcceptedTurnUse(solver, lastConcrete, lastSteel)
+        End If
+    Next i
+    If screenTurn Then
+        deferred = True
+        If Not hasFirst Or Not hasLast Then Exit Sub
+        If lastConcrete >= 1# Or lastSteel >= 1# Then Exit Sub
+        If lastConcrete <= firstConcrete Then Exit Sub
+        ' Сравнение темпов расходования оставшегося запаса за два принятых приращения после минимума.
+        If (lastConcrete - firstConcrete) * (1# - lastSteel) <= _
+                (lastSteel - firstSteel) * (1# - lastConcrete) Then Exit Sub
+        deferred = False
+    End If
+    AdvanceOrdinary solver, mOffset, mDirection, older, previous, current, oldLoad, priorLoad, at, priorUse, use, mPeak
+End Sub
+
+' Уточняет окрестность вершины и полностью пересчитывает последующую ветвь с принятой на каждом шаге историей.
+Friend Sub RefinePriorPeak(ByRef offset() As Double, ByRef direction() As Double, ByVal history As Collection, ByVal original As CCoupledLoadTrace, _
+        ByVal reference As CCoupledNewtonSolver, ByVal ordinary As CCoupledNewtonSolver, ByVal policy As CCoupledSearchAccuracy, _
+        ByVal budget As CCoupledWallBudget, ByVal maximum As Double, ByVal iterations As Long, ByVal absoluteTolerance As Double, _
+        ByVal relativeTolerance As Double, ByRef peakError As Double, ByRef detail As String, ByVal subdivisions As Long, _
+        Optional ByVal otherPeak As Double = 0#, Optional ByVal otherError As Double = 0#, _
+        Optional ByVal common As Collection = Nothing)
+    Dim eventIndex As Long
+    Set mBudget = budget: Set mAccuracy = policy: Set mFields = New Collection: Set mTrace = New CCoupledLoadTrace
+    mTrackPrior = True: mBandFloor = 1# - policy.MaterialStrainRelativeTolerance
+    mMaxLambda = maximum: mIterations = iterations: mAbsolute = absoluteTolerance: mRelative = relativeTolerance
+    mOffset = offset: mDirection = direction: reference.SetWallBudget budget: ordinary.SetWallBudget budget
+    Dim top As Double, fraction As Double, factor As Double, peak As Long, i As Long, j As Long
+    For i = 1 To original.Count
+        original.ReadPoint i, fraction, factor
+        If fraction = 1# And factor > top Then top = factor: peak = i
+    Next i
+    If peak < 3 Or peak >= original.Count Then detail = "Нет двух плеч у максимума.": Exit Sub
+    Dim field() As Double, actual() As Double, current() As Double, center(0 To 2) As Double
+    Dim point As Long, side As Long, limit As Double, currentFactor As Double
+    Dim reuse As Boolean, witness As Variant
+    If Not common Is Nothing Then
+        If common.Count = 3 Then
+            Dim sharedFields As Collection, sharedTrace As CCoupledLoadTrace
+            Set sharedFields = common(1): Set sharedTrace = common(2)
+            If (sharedFields Is history) And (sharedTrace Is original) Then
+                witness = common(3)
+                reuse = (witness(0) = peak)
+            End If
+        End If
+    End If
+    If reuse Then
+        If mBudget.IsExpired Then detail = "Время повторной проверки истекло.": Exit Sub
+        If Not ordinary.ReplayAcceptedFields(history, peak - 1) Then
+            detail = "Не восстановлен проверенный префикс."
+            Exit Sub
+        End If
+        For i = 1 To peak - 1
+            original.ReadPoint i, fraction, factor
+            field = history(i): mFields.Add field: mTrace.Add fraction, factor
+            If fraction = 1# Then mPeak = GeomMax(mPeak, factor)
+        Next i
+        current = field: currentFactor = factor: mLoad = witness(9)
+        point = witness(1): side = witness(2): limit = witness(3)
+        center(0) = witness(4): center(1) = witness(5): center(2) = witness(6)
+        mVerifiedDesignIndex = witness(7): mDesign = witness(8)
+
+    Else
+        Dim exactPrefix As Boolean: exactPrefix = True
+        Dim checkedAsGiven As Boolean
+        For i = 1 To peak - 1
+            original.ReadPoint i, fraction, factor: field = history(i)
+            If i > 1 And fraction = 1# And currentFactor < 1# And factor > 1# And Not mDesign Then
+                Dim previousFraction As Double, previousFactor As Double
+                original.ReadPoint i - 1, previousFraction, previousFactor
+                If previousFraction = 1# Then
+                    CheckDesignLoad ordinary, current, field, previousFactor, factor
+                    If mDesign Then mVerifiedDesignIndex = i
+                End If
+            End If
+            If Not ReplayPoint(ordinary, field, fraction, factor, checkedAsGiven) Then
+                detail = "История левого плеча не воспроизведена."
+                Exit Sub
+            End If
+            exactPrefix = exactPrefix And checkedAsGiven
+            ordinary.CopyTrial current, actual: currentFactor = factor
+            AcceptOrdinary ordinary, current, actual, fraction, factor
+        Next i
+        If exactPrefix Then
+            If Not reference.ReplayAcceptedFields(history, peak - 1) Then
+                detail = "Материал проверенного префикса не воспроизведён."
+                Exit Sub
+            End If
+
+        Else
+            For i = 1 To peak - 1
+                original.ReadPoint i, fraction, factor: field = history(i)
+                If Not ReplayPoint(reference, field, fraction, factor) Then
+                    detail = "Исходная история не воспроизведена."
+                    Exit Sub
+                End If
+                reference.AcceptStep
+            Next i
+        End If
+        For i = peak To peak + 1
+            original.ReadPoint i, fraction, factor: field = history(i)
+            If Not ReplayPoint(reference, field, fraction, factor) Then
+                detail = "Исходное плечо не воспроизведено."
+                Exit Sub
+            End If
+            reference.AcceptStep
+            If i = peak Then
+                If Not reference.TrySelectASDCompressionControl(point, side, center(1), limit) Then
+                    detail = "Отсутствует активное сжатие."
+                    Exit Sub
+                End If
+                If Not ordinary.TryReadAcceptedASDCompression(point, side, center(0)) Then
+                    detail = "Не прочитано сжатие на левом плече."
+                    Exit Sub
+                End If
+            ElseIf Not reference.TryReadAcceptedASDCompression(point, side, center(2)) Then
+                detail = "Не прочитано сжатие на правом плече."
+                Exit Sub
+            End If
+        Next i
+
+        If exactPrefix And Not common Is Nothing Then
+            If common.Count = 0 Then
+                common.Add history: common.Add original
+                common.Add Array(peak, point, side, limit, center(0), center(1), center(2), mVerifiedDesignIndex, mDesign, mLoad)
+            End If
+        End If
+    End If
+    Dim initial() As Double, finish() As Double, change() As Double, prediction() As Double, goal() As Double, projection() As Double, seed As Variant
+    Dim leftLoad As Double, rightLoad As Double, guess As Double, reached As Double, coordinate As Double, spacing As Double
+    Dim target As Double, measure As Double, progress As Double, relative As Double, absolute As Double, before As Double, use As Double
+    Dim part As Long, pieces As Long, measured As Boolean, solved As Boolean, trialPoint As Long, trialSide As Long, steel As Double, kind As ECoupledPhysicalLimitKind
+    Dim lastLoad As Double, uncertainty As Double, previous() As Double
+    Dim incoming As Double, forward As Double, ratio As Double, guideWidth As Double
+    For i = peak To history.Count
+        eventIndex = i: initial = history(i - 1): finish = history(i)
+        original.ReadPoint i - 1, fraction, leftLoad: original.ReadPoint i, fraction, rightLoad
+        If fraction <> 1# Then detail = "Неполная постоянная часть после вершины.": Exit Sub
+        change = finish: For j = 1 To UBound(change): change(j) = finish(j) - initial(j): Next j
+        pieces = 1: If i <= peak + 1 Then pieces = subdivisions
+        If Not ordinary.SelectSpatialDirectionControl(initial, finish, change, projection, coordinate, guideWidth) Then detail = "Вырожденное направление.": Exit Sub
+        spacing = guideWidth / pieces
+        For part = 1 To pieces
+            progress = part / pieces: before = ordinary.GoverningMaterialUse(True): measured = False
+            goal = current: prediction = current
+            For j = 1 To UBound(current)
+                If pieces > 1 Then goal(j) = initial(j) + progress * change(j) Else goal(j) = current(j) + change(j)
+            Next j
+            guess = currentFactor + rightLoad - leftLoad
+            absolute = mAbsolute: relative = mRelative
+            If pieces > 1 Then
+                absolute = mAbsolute / 2#: relative = mRelative / 2#: guess = leftLoad + progress * (rightLoad - leftLoad)
+                target = center(i - peak) + progress * (center(i - peak + 1) - center(i - peak))
+                If Not ordinary.TryReadAcceptedASDCompression(point, side, measure) Then detail = "Не прочитано принятое сжатие.": Exit Sub
+                measured = (center(i - peak + 1) > center(i - peak) And target > measure)
+            End If
+            If measured Then
+                seed = goal
+                solved = ordinary.TryASDCompressionDriveStep(mOffset, mDirection, point, side, target, guess, reached, absolute, relative, mIterations, initialField:=seed, minimizeMaximum:=True)
+                If Not solved And lastLoad > 0# Then
+                    incoming = 0#: forward = 0#
+                    For j = 1 To UBound(current)
+                        incoming = incoming + projection(j) * (current(j) - previous(j))
+                        forward = forward + projection(j) * (goal(j) - current(j))
+                    Next j
+                    If incoming > 0# And forward > 0# Then
+                        ratio = forward / incoming
+                        For j = 1 To UBound(current): prediction(j) = current(j) + ratio * (current(j) - previous(j)): Next j
+                        seed = prediction: guess = currentFactor + ratio * (currentFactor - lastLoad)
+                        solved = ordinary.TryASDCompressionDriveStep(mOffset, mDirection, point, side, target, guess, reached, absolute, relative, mIterations, initialField:=seed, minimizeMaximum:=True)
+                    End If
+                End If
+            Else
+                coordinate = 0#
+                For j = 1 To UBound(current): coordinate = coordinate + projection(j) * goal(j): Next j
+                solved = ordinary.TryGuidedEquilibrium(mOffset, mDirection, projection, coordinate, guess, reached, goal, spacing, absolute, relative, mIterations)
+                If Not solved And pieces = 1 Then solved = ordinary.TryGuidedEquilibrium(mOffset, mDirection, projection, coordinate, rightLoad, reached, finish, spacing, absolute, relative, mIterations)
+            End If
+            If Not solved Then detail = "Нет равновесия при уточнении, часть " & CStr(part) & ".": Exit Sub
+            If Not AdmissibleContinuationTrial(ordinary, reached, use) Then
+                ordinary.CopyTrial prediction, actual
+                If use > 1# And reached > 0# And reached <= mMaxLambda Then
+                    If LocateCrossing(ordinary, previous, current, lastLoad, currentFactor, before, prediction, reached, use) Then
+                        ordinary.CopyTrial prediction, actual
+                        AcceptOrdinary ordinary, prediction, actual, 1#, reached
+                        mLimitLambda = reached: detail = "Материальное окончание при локализации пересечения.": Exit Sub
+                    End If
+                End If
+                detail = "Не локализовано первое ограничение материала.": Exit Sub
+            End If
+            ordinary.CopyTrial prediction, actual
+            If reached > mPeak Then
+                peakError = -1#
+                If measured Then
+                    If i = peak And part = pieces Then
+                        Dim phaseBefore() As Double, phaseAfter() As Double, phaseError As Double
+                        phaseBefore = history(peak - 2): phaseAfter = history(peak - 1)
+                        Dim lastEstimate As Variant
+                        lastEstimate = Empty
+                        Dim hasPhase As Boolean
+                        hasPhase = ordinary.TryPeakSecantUncertainty(phaseBefore, phaseAfter, mAbsolute, phaseError, lastEstimate)
+                        If IsEmpty(lastEstimate) Then
+                            If Not ordinary.TrialLambdaUncertainty(mAbsolute, 0#, uncertainty) Then detail = "Не оценена чувствительность в вершине.": Exit Sub
+                        ElseIf lastEstimate < 0# Then
+                            detail = "Не оценена чувствительность в вершине.": Exit Sub
+                        Else
+                            uncertainty = lastEstimate
+                        End If
+                        If hasPhase Then
+
+                            uncertainty = phaseError
+                        End If
+                        Dim controlAllowance As Double, adjusted As Double, adjustedError As Double
+                        Dim originalPeak As Double, correctedPeak As Boolean
+                        originalPeak = reached: correctedPeak = False
+                        controlAllowance = 0.5 * mAccuracy.PeakTolerance(originalPeak)
+                        If otherPeak > 0# Then
+                            controlAllowance = mAccuracy.PeakTolerance(GeomMin(otherPeak, originalPeak)) - otherError - Abs(otherPeak - originalPeak)
+                        End If
+                        If controlAllowance > 0# And uncertainty > controlAllowance Then
+                            If ordinary.TryRefineASDPrincipalPeak(mOffset, mDirection, previous, current, prediction, currentFactor, _
+                                    originalPeak, controlAllowance, mAbsolute, mRelative, mIterations, adjusted, adjustedError) Then
+                                If ordinary.TryPeakSecantUncertainty(phaseBefore, phaseAfter, mAbsolute, phaseError) Then
+                                    If phaseError + Abs(adjusted - originalPeak) <= controlAllowance Then
+                                        If AdmissibleContinuationTrial(ordinary, adjusted, use) Then
+
+                                            reached = adjusted: uncertainty = phaseError: correctedPeak = True
+                                            ordinary.CopyTrial prediction, actual
+                                        End If
+                                    End If
+                                End If
+                            End If
+                            If Not correctedPeak Then
+                                seed = prediction
+                                If Not ordinary.TryASDCompressionDriveStep(mOffset, mDirection, point, side, target, originalPeak, reached, _
+                                        absolute, relative, mIterations, initialField:=seed, checkSeed:=True) Then
+                                    detail = "Исходное поле пика не воспроизвелось."
+                                    Exit Sub
+                                End If
+
+                            End If
+                        End If
+                    ElseIf Not ordinary.TrialLambdaUncertainty(mAbsolute, 0#, uncertainty) Then
+                        detail = "Не оценена чувствительность в вершине.": Exit Sub
+                    End If
+                    peakError = uncertainty
+                    Dim allowance As Double
+                    If otherPeak > 0# Then allowance = mAccuracy.PeakTolerance(GeomMin(reached, otherPeak)) - Abs(reached - otherPeak) - otherError
+                    If otherPeak > 0# And uncertainty > allowance And i = peak And part = pieces Then
+                        If allowance <= 0# Then detail = "Расхождение независимых проходов исчерпало допуск.": Exit Sub
+                        Dim originPeak() As Double, originalFactor As Double, correction() As Double
+                        Dim weakNorm As Double, nextNorm As Double, checking() As Double, stepFraction As Double
+                        Dim trialField() As Double, trialFactor As Double, trialError As Double, radius As Double
+                        originPeak = prediction: originalFactor = reached
+                        radius = ordinary.SpatialFieldDistance(current, originPeak)
+                        solved = False
+                        If ordinary.PeakResidualDirection(point, side, target, correction, weakNorm) Then
+                            stepFraction = 1#
+                            Do While stepFraction >= 1# / 512#
+                                trialField = originPeak
+                                For j = 1 To UBound(trialField)
+                                    trialField(j) = originPeak(j) + stepFraction * correction(j)
+                                Next j
+                                trialFactor = originalFactor + stepFraction * correction(UBound(correction))
+                                If ordinary.SpatialFieldDistance(originPeak, trialField) < radius And trialFactor > currentFactor Then
+                                    seed = trialField
+                                    If ordinary.TryASDCompressionDriveStep(mOffset, mDirection, point, side, target, trialFactor, reached, _
+                                            absolute, relative, mIterations, initialField:=seed, checkSeed:=True) Then
+                                        nextNorm = 0#
+                                        If ordinary.PeakResidualDirection(point, side, target, checking, nextNorm) Then
+                                            If nextNorm < weakNorm And ordinary.TrialLambdaUncertainty(mAbsolute, 0#, trialError) Then
+                                                If trialError + Abs(otherPeak - reached) + otherError <= mAccuracy.PeakTolerance(GeomMin(reached, otherPeak)) Then
+                                                    If AdmissibleContinuationTrial(ordinary, reached, use) Then
+                                                        peakError = trialError: solved = True: Exit Do
+                                                    End If
+                                                End If
+                                            End If
+                                        End If
+                                    End If
+                                End If
+                                stepFraction = 0.5 * stepFraction
+                            Loop
+                        End If
+                        If Not solved Then
+                            seed = originPeak
+                            If Not ordinary.TryASDCompressionDriveStep(mOffset, mDirection, point, side, target, originalFactor, reached, _
+                                    absolute, relative, mIterations, initialField:=seed, checkSeed:=True) Then detail = "Исходная вершина не воспроизвелась.": Exit Sub
+                            peakError = uncertainty
+                        End If
+                        If Not AdmissibleContinuationTrial(ordinary, reached, use) Then detail = "Уточнённая вершина выходит за ограничения материала.": Exit Sub
+                        ordinary.CopyTrial prediction, actual
+                    End If
+                End If
+            End If
+            If mAccuracy.IsMaterialStrainLocalized(use) And use > before Then
+                Dim accepted As Variant: accepted = prediction
+                If LocateCompression(ordinary, mOffset, mDirection, previous, current, lastLoad, currentFactor, 0#, before, 0#, reached, accepted, reached, use) Then
+                    ordinary.CopyTrial prediction, actual
+                    AcceptOrdinary ordinary, prediction, actual, 1#, reached: mLimitLambda = reached: detail = "Материальное окончание.": Exit Sub
+                End If
+                detail = "Точность нагрузки на границе материала не подтверждена.": Exit Sub
+            End If
+            previous = current: lastLoad = currentFactor: current = prediction: currentFactor = reached
+            AcceptOrdinary ordinary, current, actual, 1#, reached
+        Next part
+    Next i
+    detail = "Достигнут конец направляющей до подтверждения деформации."
+End Sub
+
+' Уточняет смену допустимости от одной принятой истории. Промежуточные пробы не фиксируются в материале.
+Private Function LocateCrossing(ByVal solver As CCoupledNewtonSolver, ByRef previous() As Double, ByRef current() As Double, _
+        ByVal last As Double, ByVal at As Double, ByVal before As Double, ByRef endpoint() As Double, ByRef factor As Double, ByVal upperUse As Double) As Boolean
+    If before >= 1# Or upperUse <= 1# Then Exit Function
+    Dim movement() As Double, projection() As Double, coord As Double, width As Double, i As Long
+    movement = endpoint
+    For i = 1 To UBound(current): movement(i) = endpoint(i) - current(i): Next i
+    If Not solver.SelectSpatialDirectionControl(current, endpoint, movement, projection, coord, width) Then Exit Function
+    Dim lo As Double, hi As Double, lowUse As Double, highUse As Double, aim As Double, part As Double
+    Dim originalLoad As Double, guess As Double, reached As Double, field() As Double, actual() As Double, witness As Variant
+    Dim use As Double, steel As Double, point As Long, kind As ECoupledPhysicalLimitKind, trial As Long
+    lowUse = before: hi = 1#: highUse = upperUse: originalLoad = factor
+    aim = 1# - 0.5 * mAccuracy.MaterialStrainRelativeTolerance
+    For trial = 1 To mIterations
+        If mBudget.IsExpired Or highUse <= lowUse Then Exit Function
+        part = lo + (hi - lo) * GeomMax(0.1, GeomMin(0.9, (aim - lowUse) / (highUse - lowUse)))
+        field = current
+        For i = 1 To UBound(current): field(i) = current(i) + part * movement(i): Next i
+        guess = at + part * (originalLoad - at)
+        If Not solver.TryGuidedEquilibrium(mOffset, mDirection, projection, coord - (1# - part) * width, guess, reached, field, part * width, mAbsolute, mRelative, mIterations) Then Exit Function
+        use = solver.GoverningMaterialUse(False, point, kind, steel)
+        If reached <= 0# Or reached > mMaxLambda Then Exit Function
+        If mAccuracy.IsMaterialStrainLocalized(use) And use > before Then
+            If kind <> cplConcreteCompression Then Exit Function
+            solver.CopyTrial field, actual: witness = field
+            If LocateCompression(solver, mOffset, mDirection, previous, current, last, at, 0#, before, mPeak, factor, witness, reached, use) Then
+                LocateCrossing = True: Exit Function
+            End If
+        End If
+        If use > aim Then hi = part: highUse = use Else lo = part: lowUse = use
+    Next trial
+End Function
+
+' Индекс правой границы участка, на котором отдельно решено исходное сочетание.
+Friend Property Get VerifiedDesignIndex() As Long
+    VerifiedDesignIndex = mVerifiedDesignIndex
+End Property
+
+' Возвращает фактические усилия и префикс состояния пика исключительно на материально завершённой ветви с двумя плечами.
+Friend Function CopyPriorPeak(ByRef prefix As Collection, ByRef trace As CCoupledLoadTrace, ByRef actual() As Double) As Boolean
+    If mLimitLambda <= 0# Or mPeakIndex <= 1 Or mPeakIndex >= mFields.Count Then Exit Function
+    Dim i As Long, fraction As Double, left As Double, right As Double
+    mTrace.ReadPoint mPeakIndex - 1, fraction, left
+    If fraction <> 1# Or left >= mPeak Then Exit Function
+    mTrace.ReadPoint mPeakIndex + 1, fraction, right
+    If fraction <> 1# Or right >= mPeak Then Exit Function
+    Set prefix = New Collection
+    For i = 1 To mPeakIndex: prefix.Add mFields(i): Next i
+    Set trace = mTrace.CopyPrefix(mPeakIndex): actual = mPeakActual: CopyPriorPeak = True
+End Function
+
+' Погрешность вершины на конечной границе состоит из силовой неопределённости и остатка до физического ограничения.
+Friend Function TerminalPeakError(ByRef errorBound As Double, ByRef point As Long, ByRef side As Long) As Boolean
+    If mLimitLambda <= 0# Or mLimitLambda <> mPeak Or mPeakIndex <> mFields.Count Then Exit Function
+    If mLimitPoint <= 0 Or mUncertainty <= 0# Or mRemainder < 0# Then Exit Function
+    errorBound = mUncertainty + mRemainder: point = mLimitPoint: side = mLimitSide
+    TerminalPeakError = True
+End Function
+
+Friend Function HasTerminalWitness(ByVal point As Long, ByVal side As Long) As Boolean
+    HasTerminalWitness = (mLimitLambda > 0# And mLimitPoint = point And mLimitSide = side)
+End Function
+
+
+' Сопоставляет наблюдения на одном принятом материальном состоянии во всех трёх станциях.
+Private Function AcceptedTurnUse(ByVal solver As CCoupledNewtonSolver, ByRef compression As Double, ByRef steel As Double) As Boolean
+    Dim point As Long, station As Long, value As Double, limit As Double, governing As Double
+    If Not solver.TrySelectASDCompressionControl(point, station, value, limit) Then Exit Function
+    If limit <= 0# Then Exit Function
+    compression = value / limit
+    governing = solver.GoverningMaterialUse(True, steel:=steel)
+    AcceptedTurnUse = (governing < 1# And compression >= 0# And steel >= 0#)
+End Function
+
+
+' Перед принятием спада проверяет более близкую ветвь на исходной материальной истории.
+Private Function CheckMaterialTurn(ByVal solver As CCoupledNewtonSolver, ByRef baseLoad() As Double, _
+        ByRef direction() As Double, ByRef previous() As Double, ByRef current() As Double, _
+        ByVal previousLoad As Double, ByVal factor As Double, ByRef projection() As Double, _
+        ByRef coordinate As Double, ByVal previousLength As Double, ByRef stepSize As Double, _
+        ByRef found As Double, ByRef response() As Double, ByRef forces() As Double, _
+        ByRef concrete As Double, ByRef steel As Double, ByRef point As Long, ByRef kind As Long) As Boolean
+    CheckMaterialTurn = True
+    If mBudget.IsExpired Or factor <= previousLoad Or factor - found <= factor - previousLoad Then Exit Function
+    If Not solver.CompressionTrialCrossesPrincipal() Then Exit Function
+    Dim spacing As Double: spacing = 0.25 * previousLength
+    If spacing >= stepSize Then Exit Function
+    Dim seed() As Double, corrected() As Double, actual() As Double, degree As Long, guess As Double
+    Dim candidate As Double, displacement As Double, use As Double, bar As Double, witness As Long, mechanism As Long
+    seed = current
+    For degree = 1 To UBound(seed)
+        seed(degree) = current(degree) + 0.25 * (current(degree) - previous(degree))
+    Next degree
+    guess = factor + 0.25 * (factor - previousLoad)
+    solver.DiscardStep
+    If solver.TryGuidedEquilibrium(baseLoad, direction, projection, coordinate - stepSize + spacing, _
+            guess, candidate, seed, spacing, mAbsolute, 0.1 * mRelative, mIterations) Then
+        solver.CopyTrial corrected, actual
+        solver.ReadSpatialMaterialUtilization use, bar, witness, mechanism
+        displacement = solver.SpatialFieldDistance(seed, corrected)
+        If candidate > factor And candidate <= mMaxLambda And GeomMax(use, bar) <= 1# And displacement <= spacing Then
+            coordinate = coordinate - stepSize + spacing
+            found = candidate: response = corrected: forces = actual: stepSize = spacing
+            concrete = use: steel = bar: point = witness: kind = mechanism
+
+            Exit Function
+        End If
+    End If
+    solver.DiscardStep
+    Dim original As Double: original = found
+    CheckMaterialTurn = solver.TryGuidedEquilibrium(baseLoad, direction, projection, coordinate, original, found, _
+            response, stepSize, mAbsolute, mRelative, mIterations, checkSeed:=True)
+    If CheckMaterialTurn Then
+        solver.CopyTrial response, forces
+        solver.ReadSpatialMaterialUtilization concrete, steel, point, kind
+    End If
+
+End Function
+
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+
+
+
+' Уточняет предыдущий максимум после наблюдённого спада и заново решает следующее поле.
+' Принятый префикс заменяется только после совместного подтверждения вершины и правого плеча.
+Private Function CheckPeakAfterDecline(ByVal solver As CCoupledNewtonSolver, ByRef older() As Double, _
+        ByRef previous() As Double, ByRef current() As Double, ByVal last As Double, ByRef at As Double, _
+        ByRef peak As Double, ByRef currentUse As Double, ByRef projection() As Double, ByVal coordinate As Double, _
+        ByVal spacing As Double, ByRef response() As Double, ByRef forces() As Double, ByRef found As Double, _
+        ByRef concrete As Double, ByRef steel As Double, ByRef point As Long, ByRef kind As Long) As Boolean
+    CheckPeakAfterDecline = True
+    If mBudget.IsExpired Or at < mPeak Or at <= last Or at - found <= at - last Or mFields.Count < 3 Then Exit Function
+    Dim original As Double, candidate As Double, uncertainty As Double, corrected() As Double, peakActual() As Double
+    original = found
+    Dim count As Long: count = mFields.Count
+    If Not solver.ReplayAcceptedFields(mFields, count - 1) Then GoTo Restore
+    If Not solver.TryRefineASDPrincipalPeak(mOffset, mDirection, older, previous, current, last, at, _
+            0.5 * mAccuracy.PeakTolerance(at), mAbsolute, mRelative, mIterations, candidate, uncertainty) Then GoTo Restore
+    If candidate > mMaxLambda Or candidate <= original Then GoTo Restore
+    Dim correctedUse As Double, peakSteel As Double, peakPoint As Long, peakKind As Long
+    solver.ReadSpatialMaterialUtilization correctedUse, peakSteel, peakPoint, peakKind
+    solver.CopyTrial corrected, peakActual
+    solver.AcceptStep
+    If Not solver.TryGuidedEquilibrium(mOffset, mDirection, projection, coordinate, original, found, response, _
+            spacing, mAbsolute, mRelative, mIterations) Then GoTo Restore
+    If found >= candidate Then GoTo Restore
+    If Not AdmissibleContinuationTrial(solver, found, concrete) Then GoTo Restore
+    Dim rightField() As Double, rightActual() As Double, advance As Double, reference As Double
+    solver.CopyTrial rightField, rightActual
+    If Not solver.SpatialIncrementAdvances(previous, corrected, rightField, advance, reference) Then GoTo Restore
+    If solver.SpatialFieldDistance(response, rightField) > spacing Then GoTo Restore
+
+    Dim fraction As Double, load As Double, i As Long
+    For i = 1 To count - 1
+        mTrace.ReadPoint i, fraction, load
+        If fraction = 1# And load > candidate Then GoTo Restore
+    Next i
+    mFields.Remove count: mFields.Add corrected
+    Set mTrace = mTrace.CopyPrefix(count - 1): mTrace.Add 1#, candidate
+    mPeak = candidate: mPeakIndex = count: mPeakActual = peakActual
+    mCheckedPeakIndex = count: mCheckedPeakError = uncertainty
+
+    at = candidate: current = corrected: peak = GeomMax(mPeak, candidate): currentUse = correctedUse
+    response = rightField: forces = rightActual
+    solver.ReadSpatialMaterialUtilization concrete, steel, point, kind
+    Exit Function
+Restore:
+    CheckPeakAfterDecline = False
+    If Not solver.ReplayAcceptedFields(mFields, count) Then Exit Function
+    If Not solver.TryGuidedEquilibrium(mOffset, mDirection, projection, coordinate, original, found, response, _
+            spacing, mAbsolute, mRelative, mIterations, checkSeed:=True) Then Exit Function
+    solver.CopyTrial response, forces
+    solver.ReadSpatialMaterialUtilization concrete, steel, point, kind
+    CheckPeakAfterDecline = True
+
+End Function
+
+
+' Ошибка измерена на входящей секущей исправленной вершины.
+' Годится только та же целиком принятая ветвь до материального предела с обоими плечами.
+Friend Function TryReadCheckedPeak(ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, _
+        ByRef errorBound As Double, ByRef factor As Double) As Boolean
+    If Not (fields Is mFields) Or Not (trace Is mTrace) Then Exit Function
+    If mCheckedPeakIndex <> mPeakIndex Or mCheckedPeakError <= 0# Then Exit Function
+    Dim prefix As Collection, peakTrace As CCoupledLoadTrace, actual() As Double
+    If Not CopyPriorPeak(prefix, peakTrace, actual) Then Exit Function
+    errorBound = mCheckedPeakError: factor = mPeak
+    TryReadCheckedPeak = True
+End Function

@@ -1,4 +1,4 @@
-Attribute VB_Name = "CCoupledSectionAnalysis"
+﻿Attribute VB_Name = "CCoupledSectionAnalysis"
 Attribute VB_Base = "0{FCFB3D2A-A0FA-1068-A738-08002B3371B5}"
 Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
@@ -321,22 +321,22 @@ Private Function SolveCapacityAttempt(ByVal loads As CSectionLoadState, ByVal lo
     End If
 
     Dim activeProgress As ICoupledContinuationProgress: Set activeProgress = AutomaticProgress(progress)
-    Dim solver As CCoupledNewtonSolver, Branch As New CCoupledLoadContinuation
+    Dim solver As CCoupledNewtonSolver, branch As New CCoupledLoadContinuation
     Set solver = CreateNewtonSolver(response, fc, ft, models)
     If mCalibratedASD And accuracyPolicy.StopAfterFirstPeak Then solver.PrepareMeanTensionEquation concrete, mEb
-    Branch.Initialize solver, path, INITIAL_STEPS, STEP_ATTEMPTS, maxIterations, STRESS_TOLERANCE, RELATIVE_TOLERANCE, True
+    branch.Initialize solver, path, INITIAL_STEPS, STEP_ATTEMPTS, maxIterations, STRESS_TOLERANCE, RELATIVE_TOLERANCE, True
     If Not mTestArcProbeRecords Is Nothing Then branch.TestSetArcProbeCapture mTestArcProbeRecords, mTestCapturePeak
-    If mAutomaticActive Then Branch.SetProgressObserver activeProgress
-    Set mCapacityActiveBranch = Branch
-    Branch.TraceMaterialLimit response, initialLambda, maximumLambda, LambdaTolerance, preferDeformationOnStall:=True, preferDeformationAfterInitial:=mCalibratedASD, normalizeInitialStep:=normalizeInitialStep, searchAccuracy:=accuracyPolicy
-    Set acceptedTrace = Branch.SavedTrace
-    If Not activeProgress Is Nothing Then Set AcceptedFields = Branch.AcceptedFields
-    Set meta = Branch.ResultMeta
+    If mAutomaticActive Then branch.SetProgressObserver activeProgress
+    Set mCapacityActiveBranch = branch
+    branch.TraceMaterialLimit response, initialLambda, maximumLambda, LambdaTolerance, preferDeformationOnStall:=True, preferDeformationAfterInitial:=mCalibratedASD, normalizeInitialStep:=normalizeInitialStep, searchAccuracy:=accuracyPolicy
+    Set acceptedTrace = branch.SavedTrace
+    If Not activeProgress Is Nothing Then Set AcceptedFields = branch.AcceptedFields
+    Set meta = branch.ResultMeta
     Dim low As Double, high As Double, onOffset As Boolean, ultimate() As Double, criticalPoint As Long
     Dim hasMaterial As Boolean, controlled As CCoupledDeformationContinuation
     Dim criticalKind As ECoupledPhysicalLimitKind
     Dim limitHistory As Collection, actual() As Double, limitTarget() As Double
-    hasMaterial = Branch.CopyMaterialLimit(low, high, onOffset, criticalPoint, criticalKind)
+    hasMaterial = branch.CopyMaterialLimit(low, high, onOffset, criticalPoint, criticalKind)
     If hasMaterial And meta.InternalStatus = rsNumericalFailure Then
         meta.resultComment = meta.resultComment & " " & MaterialControlDescription(criticalPoint, criticalKind) & "."
         If onOffset Then low = -1# ' Доля постоянной нагрузки ещё не задаёт точку выбранного пути.
@@ -344,7 +344,7 @@ Private Function SolveCapacityAttempt(ByVal loads As CSectionLoadState, ByVal lo
         Exit Function
     End If
     If Not hasMaterial Then
-        Set controlled = Branch.ContinueByDeformation(maximumLambda, activeProgress, mCalibratedASD And Not normalizeInitialStep, governingLower)
+        Set controlled = branch.ContinueByDeformation(maximumLambda, activeProgress, mCalibratedASD And Not normalizeInitialStep, governingLower, Me, spec)
         If Not controlled Is Nothing Then
             Set acceptedTrace = controlled.SavedTrace
             If Not activeProgress Is Nothing Then Set AcceptedFields = controlled.AcceptedFields
@@ -399,7 +399,7 @@ Private Function SolveCapacityAttempt(ByVal loads As CSectionLoadState, ByVal lo
                 capacity.StoreCoupledStopComment ShortMaterialStop(criticalPoint, criticalKind)
             End If
             If controlled Is Nothing Then
-                Branch.CopyLimitState limitHistory, actual
+                branch.CopyLimitState limitHistory, actual
             Else
                 controlled.CopyLimitState limitHistory, actual
             End If
@@ -409,7 +409,7 @@ Private Function SolveCapacityAttempt(ByVal loads As CSectionLoadState, ByVal lo
         End If
     Else
         low = -1#
-        If Branch.HasAcceptedVariableState Then low = Branch.acceptedLambda
+        If branch.HasAcceptedVariableState Then low = branch.acceptedLambda
         If Not controlled Is Nothing Then
             low = controlled.BestAdmissibleLambda
             criticalPoint = controlled.MaterialEventPoint: criticalKind = controlled.MaterialEventKind
@@ -417,7 +417,7 @@ Private Function SolveCapacityAttempt(ByVal loads As CSectionLoadState, ByVal lo
         End If
         capacity.InitializeCoupledUnresolved meta, loadPath, low
         If AcceptedFields Is Nothing And mCalibratedASD And Not mCapacityStopAfterPeak Then
-            If controlled Is Nothing Then Set AcceptedFields = Branch.AcceptedFields Else Set AcceptedFields = controlled.AcceptedFields
+            If controlled Is Nothing Then Set AcceptedFields = branch.AcceptedFields Else Set AcceptedFields = controlled.AcceptedFields
         End If
         If Not mAutomaticActive Then ReportAcceptedProgress activeProgress, AcceptedFields, acceptedTrace, capacity.ResultMeta
     End If
@@ -474,7 +474,7 @@ Private Function SteelControlDescription(ByVal point As Long, Optional ByVal atT
     Dim group As Long, x As Double, y As Double, weight As Double, rebarIndex As Long
     group = mOperators.TransverseGroupAt(point)
     If group = 0 Then
-        rebarIndex = point - mOperators.ConcretePointCount
+        rebarIndex = mOperators.RebarForPoint(point)
         SteelControlDescription = "Продольный стержень " & mSection.RebarID(rebarIndex) & ", класс " & mOperators.SteelClassAt(point)
     Else
         Dim path As CGeometryPath: Set path = mTransverse.path(group)
@@ -1480,20 +1480,41 @@ Private Sub RecoverGuidedCapacity(ByVal loads As CSectionLoadState, ByVal loadPa
     Dim continuation As New CCoupledASDGuidedContinuation, expired As Boolean
     On Error GoTo Interrupted
     continuation.Follow path, fields, trace, predictor, ordinary, mCapacityPolicy, mCapacityBudget, maximum, iterations, STRESS_TOLERANCE, RELATIVE_TOLERANCE
+    Dim materialFactor As Double, witness As Long, materialDetails As String, reachedDesign As Boolean, forces() As Double
+    Dim nearCompression As Boolean, acceptedUse As Double, acceptedKind As ECoupledPhysicalLimitKind
+    If continuation.CopyLimit(materialFactor, forces, reachedDesign, witness, materialDetails) Then
+        nearCompression = (materialFactor < continuation.BestLambda)
+    Else
+        Dim saved As Collection, recorded As CCoupledLoadTrace, loadFraction As Double
+        continuation.CopyAccepted saved, recorded
+        If Not recorded Is Nothing Then
+            If recorded.count >= 3 Then
+                recorded.ReadPoint recorded.count, loadFraction, materialFactor
+                If loadFraction = 1# And materialFactor > 0# And materialFactor < continuation.BestLambda Then
+                    acceptedUse = ordinary.GoverningMaterialUse(True, witness, acceptedKind)
+                    nearCompression = (acceptedKind = cplConcreteCompression And mCapacityPolicy.IsMaterialStrainLocalized(acceptedUse))
+                End If
+            End If
+        End If
+    End If
+    If nearCompression Then
+        If ReturnGuidedPeak(continuation, path, spec, loads, loadPath, maximum, iterations, result, fields, trace, _
+                ordinary, response, concrete, models, fc, ft, progress) Then Exit Sub
+    End If
     On Error GoTo 0
-    GoTo Finish
+    GoTo finish
 Interrupted:
     Dim errorNumber As Long, origin As String, problem As String
-    errorNumber = Err.Number: origin = Err.Source: problem = Err.Description: Err.Clear
+    errorNumber = Err.number: origin = Err.source: problem = Err.description: Err.Clear
     On Error GoTo 0
     If errorNumber <> vbObjectError + 1874 Or origin <> "CCoupledWallBudget" Then Err.Raise errorNumber, origin, problem
     expired = True
-Finish:
+finish:
     Dim factor As Double, actual() As Double, target() As Double, ultimate() As Double, design As Boolean, details As String
     Dim lower As Double: lower = result.ConfirmedLowerLambda
     Dim found As Boolean, point As Long: found = continuation.CopyLimit(factor, actual, design, point, details)
     If found Then
-        If factor < lower Then found = False
+        If factor < GeomMax(lower, continuation.BestLambda) Then found = False
     End If
     If found Then
         Dim capacity As New CCapacityResult
@@ -1515,8 +1536,8 @@ Finish:
     expired = expired Or mCapacityBudget.IsExpired
     If Not improved And Not expired Then Exit Sub
     Dim stopReason As String, fraction As Double, last As Double, previous As Double, descending As Boolean
-    If trace.Count > 1 Then
-        trace.ReadPoint trace.Count - 1, fraction, previous: trace.ReadPoint trace.Count, fraction, last
+    If trace.count > 1 Then
+        trace.ReadPoint trace.count - 1, fraction, previous: trace.ReadPoint trace.count, fraction, last
         descending = (fraction = 1# And last < previous And last < lower)
     End If
     Set meta = New CResultMeta
@@ -1531,3 +1552,122 @@ Finish:
     unfinished.InitializeCoupledUnresolved meta, loadPath, lower: Set result = unfinished
     ReportAcceptedProgress AutomaticProgress(progress), fields, trace, meta
 End Sub
+
+Private Function ConfirmCheckedPeak(ByVal spec As CMaterialModelSpec, ByRef baseLoad() As Double, ByRef direction() As Double, _
+        ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, ByVal policy As CCoupledSearchAccuracy, _
+        ByVal maximum As Double, ByVal iterations As Long, ByVal bound As Double, ByVal originalBest As Double, _
+        ByVal originalError As Double, ByVal fine As CCoupledASDGuidedContinuation, _
+        ByRef prefix As Collection, ByRef peakTrace As CCoupledLoadTrace, ByRef actual() As Double, _
+        ByRef point As Long, ByRef totalError As Double, ByRef details As String) As Boolean
+    Dim why As String, errorBound As Double, factor As Double, design As Boolean
+    RefineSpatialPeak fine, spec, baseLoad, direction, fields, trace, policy, maximum, iterations, errorBound, why, 4, originalBest, originalError
+    If Not fine.CopyLimit(factor, actual, design, point, details) Or errorBound <= 0# Then Exit Function
+    Dim top As Double: top = fine.BestLambda
+    totalError = Abs(top - originalBest) + originalError + errorBound
+    If totalError + GeomMax(0#, bound - top) > policy.PeakTolerance(GeomMin(top, originalBest)) Then Exit Function
+    If Not fine.CopyPriorPeak(prefix, peakTrace, actual) Then Exit Function
+    details = details & " | Исходная и уточнённая ветви: " & CStr(originalBest) & " и " & CStr(top) & _
+        "; оценка погрешности " & CStr(totalError) & "."
+    ConfirmCheckedPeak = True
+End Function
+
+Friend Sub FollowSpatialTurn(ByVal pass As CCoupledASDGuidedContinuation, ByVal spec As CMaterialModelSpec, _
+        ByRef offset() As Double, ByRef direction() As Double, ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, _
+        ByVal policy As CCoupledSearchAccuracy, ByVal maximum As Double, ByVal iterations As Long, ByVal screenTurn As Boolean, ByRef deferred As Boolean)
+    Dim concrete As New CCoupledConcreteResponse, response As New CCoupledReinforcedResponse, models As Object
+    Dim meta As CResultMeta, solver As CCoupledNewtonSolver, fc As Double, ft As Double
+    Set meta = PrepareResponse(spec, concrete, response, fc, ft, models)
+    If meta.InternalStatus <> rsUnset Then Exit Sub
+    Set solver = CreateNewtonSolver(response, fc, ft, models)
+    pass.FollowSpatialTurn solver, offset, direction, fields, trace, policy, mCapacityBudget, maximum, iterations, STRESS_TOLERANCE, RELATIVE_TOLERANCE, screenTurn, deferred
+End Sub
+
+Friend Sub RefineSpatialPeak(ByVal pass As CCoupledASDGuidedContinuation, ByVal spec As CMaterialModelSpec, _
+        ByRef offset() As Double, ByRef direction() As Double, ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, _
+        ByVal policy As CCoupledSearchAccuracy, ByVal maximum As Double, ByVal iterations As Long, _
+        ByRef uncertainty As Double, ByRef detail As String, ByVal divisions As Long, _
+        Optional ByVal otherPeak As Double = 0#, Optional ByVal otherError As Double = 0#, _
+        Optional ByVal common As Collection = Nothing)
+    Dim concrete As New CCoupledConcreteResponse, response As New CCoupledReinforcedResponse, models As Object
+    Dim otherConcrete As New CCoupledConcreteResponse, otherResponse As New CCoupledReinforcedResponse
+    Dim meta As CResultMeta, reference As CCoupledNewtonSolver, ordinary As CCoupledNewtonSolver, fc As Double, ft As Double
+    Set meta = PrepareResponse(spec, concrete, response, fc, ft, models)
+    If meta.InternalStatus <> rsUnset Then Exit Sub
+    Set reference = CreateNewtonSolver(response, fc, ft, models)
+    Set meta = PrepareResponse(spec, otherConcrete, otherResponse, fc, ft, models)
+    If meta.InternalStatus <> rsUnset Then Exit Sub
+    Set ordinary = CreateNewtonSolver(otherResponse, fc, ft, models)
+    pass.RefinePriorPeak offset, direction, fields, trace, reference, ordinary, policy, mCapacityBudget, _
+        maximum, iterations, STRESS_TOLERANCE, RELATIVE_TOLERANCE, uncertainty, detail, divisions, otherPeak, otherError, common
+End Sub
+
+Friend Function RefinedMaterialPeak(ByVal spec As CMaterialModelSpec, ByRef baseLoad() As Double, ByRef direction() As Double, _
+        ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, ByVal policy As CCoupledSearchAccuracy, _
+        ByVal maximum As Double, ByVal iterations As Long, ByVal bound As Double, ByRef fine As CCoupledASDGuidedContinuation, _
+        ByRef prefix As Collection, ByRef peakTrace As CCoupledLoadTrace, ByRef actual() As Double, _
+        ByRef point As Long, ByRef totalError As Double, ByRef details As String, _
+        Optional ByVal original As CCoupledASDGuidedContinuation) As Boolean
+    Dim coarse As New CCoupledASDGuidedContinuation: Set fine = New CCoupledASDGuidedContinuation
+    Dim firstError As Double, secondError As Double, why As String, factor As Double
+    Dim design As Boolean, firstPoint As Long
+    Dim originalBest As Double
+    If Not original Is Nothing Then
+        If original.TryReadCheckedPeak(fields, trace, firstError, originalBest) Then
+            If ConfirmCheckedPeak(spec, baseLoad, direction, fields, trace, policy, maximum, iterations, bound, _
+                    originalBest, firstError, fine, prefix, peakTrace, actual, point, totalError, details) Then
+                RefinedMaterialPeak = True
+                Exit Function
+            End If
+            If mCapacityBudget.IsExpired Then Exit Function
+            Set fine = New CCoupledASDGuidedContinuation
+        End If
+    End If
+    Dim common As New Collection
+    RefineSpatialPeak coarse, spec, baseLoad, direction, fields, trace, policy, maximum, iterations, firstError, why, 2, common:=common
+    If Not coarse.CopyLimit(factor, actual, design, firstPoint, details) Then Exit Function
+    Dim firstPrefix As Collection, firstTrace As CCoupledLoadTrace, terminalPeak As Boolean, firstSide As Long
+    terminalPeak = coarse.TerminalPeakError(firstError, firstPoint, firstSide)
+    If Not terminalPeak Then
+        If Not coarse.CopyPriorPeak(firstPrefix, firstTrace, actual) Then Exit Function
+    End If
+    If firstError <= 0# Then Exit Function
+    RefineSpatialPeak fine, spec, baseLoad, direction, fields, trace, policy, maximum, iterations, secondError, why, 4, coarse.BestLambda, firstError, common
+    If Not fine.CopyLimit(factor, actual, design, point, details) Or secondError <= 0# Then Exit Function
+    If terminalPeak Then
+        If Not fine.HasTerminalWitness(firstPoint, firstSide) Then Exit Function
+    End If
+    Dim top As Double, allowance As Double
+    top = fine.BestLambda: allowance = policy.PeakTolerance(GeomMin(top, coarse.BestLambda))
+    totalError = Abs(top - coarse.BestLambda) + firstError + secondError
+    If totalError + GeomMax(0#, bound - top) > allowance Then Exit Function
+    If Not fine.CopyPriorPeak(prefix, peakTrace, actual) Then Exit Function
+    details = details & " | Два разбиения: " & CStr(coarse.BestLambda) & " и " & CStr(top) & "; оценка погрешности " & CStr(totalError) & "."
+    RefinedMaterialPeak = True
+End Function
+
+Private Function ReturnGuidedPeak(ByVal guide As CCoupledASDGuidedContinuation, ByVal path As CLoadPathVector, _
+        ByVal spec As CMaterialModelSpec, ByVal loads As CSectionLoadState, ByVal loadPath As String, ByVal maximum As Double, _
+        ByVal iterations As Long, ByRef result As CCapacityResult, ByRef fields As Collection, ByRef trace As CCoupledLoadTrace, _
+        ByVal ordinary As CCoupledNewtonSolver, ByVal response As CCoupledReinforcedResponse, ByVal concrete As CCoupledConcreteResponse, _
+        ByVal models As Object, ByVal fc As Double, ByVal ft As Double, ByVal progress As ICoupledContinuationProgress) As Boolean
+    Dim candidate As Collection, recorded As CCoupledLoadTrace, baseLoad() As Double, direction() As Double, lower As Double
+    guide.CopyAccepted candidate, recorded: path.components baseLoad, direction
+    lower = GeomMax(result.ConfirmedLowerLambda, guide.BestLambda)
+    Dim fine As CCoupledASDGuidedContinuation, prefix As Collection, peakTrace As CCoupledLoadTrace
+    Dim actual() As Double, point As Long, errorEstimate As Double, details As String
+    If Not RefinedMaterialPeak(spec, baseLoad, direction, candidate, recorded, mCapacityPolicy, maximum, iterations, lower, _
+            fine, prefix, peakTrace, actual, point, errorEstimate, details, guide) Then Exit Function
+    Dim factor As Double, target() As Double, ultimate() As Double, design As Boolean, capacity As New CCapacityResult
+    factor = fine.BestLambda: path.TargetSix factor, target: ultimate = target
+    loads.MoveResultantsToLoadPoint mCenterX, mCenterY, ultimate
+    design = (fine.VerifiedDesignIndex > 0 And fine.VerifiedDesignIndex <= prefix.count)
+    capacity.InitializeCoupledPeak factor, errorEstimate, design, ultimate, loadPath, details
+    If Not capacity.HasUltimatePoint Then Exit Function
+    capacity.StoreCoupledStopComment "Пик ветви; " & LCase$(ShortMaterialStop(point, cplConcreteCompression))
+    SaveCapacityFields capacity, ordinary, spec, prefix, response, concrete, models, target, actual, fc, ft
+    fine.CopyAccepted candidate, recorded
+    ReportAcceptedProgress AutomaticProgress(progress), candidate, recorded, capacity.ResultMeta
+    Set fields = prefix: Set trace = peakTrace: Set result = capacity
+    ReportAcceptedProgress AutomaticProgress(progress), fields, trace, result.ResultMeta
+    ReturnGuidedPeak = True
+End Function

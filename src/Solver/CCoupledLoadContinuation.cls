@@ -150,7 +150,8 @@ End Sub
 ' после численного отказа. Техническая конечная граница уже является исходом.
 Friend Function ContinueByDeformation(ByVal maximumLambda As Double, _
         Optional ByVal progress As ICoupledContinuationProgress = Nothing, Optional ByVal independentStartAvailable As Boolean = False, _
-        Optional ByRef governingLower As Double = 0#) As CCoupledDeformationContinuation
+        Optional ByRef governingLower As Double = 0#, Optional ByVal analysis As CCoupledSectionAnalysis = Nothing, _
+        Optional ByVal spec As CMaterialModelSpec = Nothing) As CCoupledDeformationContinuation
     If mMeta.InternalStatus <> rsNumericalFailure Or mMeta.ResultCode = rcSearchBoundReached Then Exit Function
     If mHasMaterialLimit Or Not HasAcceptedVariableState Or SavedFieldCount < 2 Or PreviousAcceptedLambda >= mLambda Then Exit Function
     Dim deferPrecision As Boolean, remaining As Long
@@ -161,7 +162,7 @@ Friend Function ContinueByDeformation(ByVal maximumLambda As Double, _
         For Each field In mAcceptedFields: seedFields.Add field: Next field
     End If
     Dim controlled As CCoupledDeformationContinuation
-    Set controlled = TraceCapacityBranch(mAcceptedFields, maximumLambda, progress, deferPrecision)
+    Set controlled = TraceCapacityBranch(mAcceptedFields, maximumLambda, progress, deferPrecision, analysis:=analysis, spec:=spec)
     remaining = controlled.RemainingGoverningPeakProbes
     If remaining > 0 Then
         If mSolver.WallTimeExpired Then
@@ -172,7 +173,7 @@ Friend Function ContinueByDeformation(ByVal maximumLambda As Double, _
             Dim witness As Variant
             If independentStartAvailable Then witness = controlled.UnresolvedMaterialWitness()
             If IsArray(witness) Then governingLower = controlled.BestAdmissibleLambda
-            Set refined = TraceCapacityBranch(seedFields, maximumLambda, progress, False, remaining, witness)
+            Set refined = TraceCapacityBranch(seedFields, maximumLambda, progress, False, remaining, witness, analysis, spec)
             If IsArray(witness) Then governingLower = GeomMax(governingLower, refined.BestAdmissibleLambda)
             On Error GoTo 0
             If refined.ResolvesGoverningPeak(controlled.BestAdmissibleLambda) Then
@@ -205,14 +206,32 @@ End Function
 ' Каждый проход начинает свою историю с тех же силовых равновесий и использует общие часы решателя.
 Private Function TraceCapacityBranch(ByVal fields As Collection, ByVal maximumLambda As Double, _
         ByVal progress As ICoupledContinuationProgress, ByVal deferPrecision As Boolean, _
-        Optional ByVal remaining As Long = -1, Optional ByVal witness As Variant) As CCoupledDeformationContinuation
+        Optional ByVal remaining As Long = -1, Optional ByVal witness As Variant, _
+        Optional ByVal analysis As CCoupledSectionAnalysis = Nothing, Optional ByVal spec As CMaterialModelSpec = Nothing) As CCoupledDeformationContinuation
     Dim controlled As New CCoupledDeformationContinuation
     If Not mTestArcProbeRecords Is Nothing Then controlled.TestSetArcProbeCapture mTestArcProbeRecords, mTestCapturePeak
     Set mActiveDeformation = controlled
+    If mHasOffset And mSolver.HasPrincipalBoundaries And Not mSearchAccuracy Is Nothing Then
+        If Not mSearchAccuracy.StopAfterFirstPeak Then controlled.UseSpatialTurnSource analysis, spec
+    End If
+    On Error GoTo BranchStopped
     controlled.trace mSolver, mReinforcement, mOffset, mDirection, fields, _
         PreviousAcceptedLambda, mLambda, mResultants, maximumLambda, mLimitTolerance, mMaxIterations, mAbsoluteTolerance, _
         mRelativeTolerance, mAcceptedTrace, progress, mSearchAccuracy, deferPrecision, remaining, witness
+    controlled.RecoverRecordedTurn
+    controlled.UseSpatialTurnSource Nothing, Nothing
     Set TraceCapacityBranch = controlled
+    Exit Function
+BranchStopped:
+    Dim number As Long, origin As String, description As String
+    number = Err.number: origin = Err.source: description = Err.description: Err.Clear
+    controlled.UseSpatialTurnSource Nothing, Nothing
+    If number = vbObjectError + 1876 And origin = "CCoupledDeformationContinuation.SpatialTurn" Then
+        If controlled.ResultMeta.InternalStatus = rsSuccess And controlled.MaterialEventPoint > 0 Then
+            Set TraceCapacityBranch = controlled: Exit Function
+        End If
+    End If
+    Err.Raise number, origin, description
 End Function
 
 ' Возвращает интервал материального события по равновесным пробам.

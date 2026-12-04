@@ -1,4 +1,4 @@
-VERSION 1.0 CLASS
+﻿VERSION 1.0 CLASS
 BEGIN
   MultiUse = -1  'True
 END
@@ -38,6 +38,14 @@ Private Type TSteelPointMatrix
     tractionWeights() As Double
 End Type
 Private mSteelMatrices() As TSteelPointMatrix
+Private Type TBarOrder
+    x As Double
+    y As Double
+    area As Double
+    diameter As Double
+    grade As String
+End Type
+Private mRebarByPoint() As Long, mPointByRebar() As Long
 
 
 Private mQuadrature As CCoupledSectionQuadrature
@@ -164,6 +172,7 @@ Private Sub PrepareReinforcement(ByVal section As CSectionModel, ByVal transvers
     If Not transverse Is Nothing Then bars.Prepare transverse, mQuadrature
     Dim last As Long, i As Long, point As Long, k As Long
     last = mConcreteCount + section.rebarCount + bars.count
+    PrepareBarOrder section, importedGrade
     If last = mConcreteCount Then Exit Sub
     If SteelModels Is Nothing And steelModulus <= 0# Then Err.Raise vbObjectError + 1779, "CCoupledElasticState", _
         "Для упругой проверки армированного сечения задайте положительный модуль стали."
@@ -185,6 +194,7 @@ Private Sub PrepareReinforcement(ByVal section As CSectionModel, ByVal transvers
     For point = mConcreteCount + 1 To last
         i = point - mConcreteCount
         If i <= section.rebarCount Then
+            i = mRebarByPoint(i)
             section.RebarElementForSolver i, x, y, area
             diameter = section.RebarDiameter(i)
             If Not query.ContainsPoint(region, x, y, False) Or _
@@ -1276,3 +1286,65 @@ Private Sub BuildUniformSteelMatrix(ByVal point As Long, ByRef tangent() As Doub
     Next b
     cache.ready = True
 End Sub
+
+' Индексы таблицы и расчётных точек различны. Вывод результатов использует исходные идентификаторы стержней.
+Friend Function PointForRebar(ByVal bar As Long) As Long
+    PointForRebar = mPointByRebar(bar)
+End Function
+
+' Возвращает исходный стержень, которому принадлежит продольная материальная точка.
+Friend Function RebarForPoint(ByVal point As Long) As Long
+    RebarForPoint = mRebarByPoint(point - mConcreteCount)
+End Function
+
+' Упорядочивает численную сборку по точной геометрии, затем по площади, диаметру и классу.
+Private Sub PrepareBarOrder(ByVal section As CSectionModel, ByVal importedGrade As String)
+    Erase mRebarByPoint: Erase mPointByRebar
+    Dim count As Long: count = section.RebarCount
+    If count = 0 Then Exit Sub
+    ReDim mRebarByPoint(1 To count): ReDim mPointByRebar(1 To count)
+    Dim bars() As TBarOrder, scratch() As Long, i As Long
+    ReDim bars(1 To count): ReDim scratch(1 To count)
+    For i = 1 To count
+        section.RebarElementForSolver i, bars(i).x, bars(i).y, bars(i).area
+        bars(i).diameter = section.RebarDiameter(i)
+        bars(i).grade = section.RebarSteelClassForMaterial(i, importedGrade)
+        mRebarByPoint(i) = i
+    Next i
+    OrderBarInterval bars, scratch, 1, count
+    For i = 1 To count: mPointByRebar(mRebarByPoint(i)) = mConcreteCount + i: Next i
+End Sub
+
+' Стабильное слияние выполняется один раз при подготовке сечения. Точки материалов в итерациях больше не переставляются.
+Private Sub OrderBarInterval(ByRef bars() As TBarOrder, ByRef scratch() As Long, ByVal first As Long, ByVal last As Long)
+    If last <= first Then Exit Sub
+    Dim middle As Long: middle = first + (last - first) \ 2
+    OrderBarInterval bars, scratch, first, middle
+    OrderBarInterval bars, scratch, middle + 1, last
+    Dim a As Long, b As Long, i As Long, takeRight As Boolean
+    a = first: b = middle + 1
+    For i = first To last
+        If a > middle Then
+            takeRight = True
+        ElseIf b > last Then
+            takeRight = False
+        Else
+            takeRight = BarPrecedes(bars(mRebarByPoint(b)), bars(mRebarByPoint(a)))
+        End If
+        If takeRight Then
+            scratch(i) = mRebarByPoint(b): b = b + 1
+        Else
+            scratch(i) = mRebarByPoint(a): a = a + 1
+        End If
+    Next i
+    For i = first To last: mRebarByPoint(i) = scratch(i): Next i
+End Sub
+
+' Горизонтальные ряды обходятся сверху вниз, внутри ряда слева направо.
+Private Function BarPrecedes(ByRef a As TBarOrder, ByRef b As TBarOrder) As Boolean
+    If a.y <> b.y Then BarPrecedes = (a.y > b.y): Exit Function
+    If a.x <> b.x Then BarPrecedes = (a.x < b.x): Exit Function
+    If a.area <> b.area Then BarPrecedes = (a.area < b.area): Exit Function
+    If a.diameter <> b.diameter Then BarPrecedes = (a.diameter < b.diameter): Exit Function
+    BarPrecedes = (StrComp(a.grade, b.grade, vbBinaryCompare) < 0)
+End Function

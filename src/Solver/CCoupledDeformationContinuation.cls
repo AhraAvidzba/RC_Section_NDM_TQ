@@ -1,4 +1,4 @@
-Attribute VB_Name = "CCoupledDeformationContinuation"
+﻿Attribute VB_Name = "CCoupledDeformationContinuation"
 Attribute VB_Base = "0{FCFB3D2A-A0FA-1068-A738-08002B3371B5}"
 Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
@@ -33,6 +33,10 @@ Private Type TMaterialCrossing
     criticalKind As ECoupledPhysicalLimitKind
     NumericallyLocalized As Boolean
 End Type
+
+Private mTurnSource As CCoupledSectionAnalysis, mTurnSpec As CMaterialModelSpec, mTurnTried As Boolean
+Private mTurnAnchor As Collection, mTurnAnchorTrace As CCoupledLoadTrace
+Private mTurnFields As Collection, mTurnTrace As CCoupledLoadTrace, mTurnHighest As Double
 
 Private Const COMPONENT_COUNT As Long = 6
 Private Const STEP_LIMIT As Long = 32
@@ -169,6 +173,8 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
         Optional ByVal materialWitness As Variant)
     Set mSolver = solver: Set mReinforcement = reinforcement
     Set mExplorationFields = Nothing: Set mExplorationTraces = Nothing: Set mExplorationOrigins = Nothing
+    Set mTurnAnchor = Nothing: Set mTurnAnchorTrace = Nothing: mTurnTried = False
+    Set mTurnFields = Nothing: Set mTurnTrace = Nothing: mTurnHighest = 0#
     Set mReachedFields = Nothing: Set mReachedTrace = Nothing: mReachedLambda = -1#
     mReachedAfterPeak = False: mReachedDescending = False
     Set mCrackPrefix = Nothing: Set mCrackPrefixTrace = Nothing: mCrackNominal = 0#
@@ -1010,6 +1016,7 @@ Friend Property Get AcceptedFields() As Collection
     Dim source As Collection
     If mHasPeak Or mMaterialPoint > 0 Then Set source = mLimitFields Else Set source = mCurrentFields
     If Not mReachedFields Is Nothing Then Set source = mReachedFields
+    If TurnProvidesLowerBound() Then Set source = mTurnFields
     If source Is Nothing Then Exit Property
     Dim result As New Collection, i As Long, field() As Double
     For i = 1 To source.count: field = source(i): result.Add field: Next i
@@ -1310,12 +1317,14 @@ End Sub
 ' Максимальная равновесная допустимая нагрузка на этой истории, включая незавершённый поиск.
 Friend Property Get BestAdmissibleLambda() As Double
     If mReachedFields Is Nothing Then BestAdmissibleLambda = mBestLambda Else BestAdmissibleLambda = mReachedLambda
+    If TurnProvidesLowerBound() Then BestAdmissibleLambda = mTurnHighest
 End Property
 
 ' Возвращает историю выбранной ветви, исключая отменённые пробы плеч.
 Friend Property Get SavedTrace() As CCoupledLoadTrace
     If mHasPeak Or mMaterialPoint > 0 Then Set SavedTrace = mLimitTrace Else Set SavedTrace = mTrace
     If Not mReachedTrace Is Nothing Then Set SavedTrace = mReachedTrace
+    If TurnProvidesLowerBound() Then Set SavedTrace = mTurnTrace
 End Property
 
 ' Передаёт подтверждённый максимум: для железобетона только после физического завершения допустимой ветви.
@@ -1482,6 +1491,23 @@ End Function
 ' Передаёт наблюдателю только независимые копии принятого пути, без пробных состояний и ввода-вывода ядра.
 ' Полный снимок сохраняет смысл после замены хвоста при уточнении локального максимума.
 Private Sub NotifyProgress(Optional ByVal verifiedTail As Collection = Nothing, Optional ByVal tailTrace As CCoupledLoadTrace = Nothing)
+    If verifiedTail Is Nothing And Not mTurnTried And Not mTurnSource Is Nothing Then
+        If mUsesPostPeakSpatialArc And mPostPeakArcPoints >= 2 And mLocalPeak > 0# And Not mSearchAccuracy.StopAfterFirstPeak Then
+            Dim eligible As CCoupledLoadTrace, committed As Collection
+            Set eligible = SavedTrace
+            If Not eligible Is Nothing Then
+                If HasRecoveredSpatialTurn(eligible) Then
+                    mTurnTried = True: Set committed = AcceptedFields
+                    Dim deferred As Boolean
+                    If FollowRecoveredTurn(mTurnSource, mTurnSpec, committed, eligible, True, deferred) Then _
+                        Err.Raise vbObjectError + 1876, "CCoupledDeformationContinuation.SpatialTurn", "Подтверждена предельная деформация на продолженной ветви."
+                    If deferred Then
+                        Set mTurnAnchor = committed: Set mTurnAnchorTrace = eligible.CopyPrefix(eligible.count)
+                    End If
+                End If
+            End If
+        End If
+    End If
     If mObserver Is Nothing Then Exit Sub
     Dim fields As Collection, trace As CCoupledLoadTrace, sourceTrace As CCoupledLoadTrace, meta As CResultMeta
     If verifiedTail Is Nothing Then
@@ -2696,9 +2722,14 @@ Private Function TryContinueASDCompression(ByVal history As Collection, ByRef le
     initialStep = resolution * limit ' Начальная проверка использует конечный численный масштаб, различимый на фоне силовой невязки.
     If boundedRecovery Then initialStep = 0.5 * initialStep
     Dim originalControlName As String: originalControlName = mControlName
-    TryContinueASDCompression = FollowASDCompression(history, left, current, point, side, measure, resolution * limit, initialStep, afterGeometricExhaustion, boundedRecovery)
+    Dim deferred As Boolean, mayDefer As Boolean
+    mayDefer = afterGeometricExhaustion And Not boundedRecovery And Not mTurnSource Is Nothing
+    TryContinueASDCompression = FollowASDCompression(history, left, current, point, side, measure, resolution * limit, initialStep, afterGeometricExhaustion, boundedRecovery, mayDefer, deferred)
     If afterGeometricExhaustion And Not boundedRecovery And Not TryContinueASDCompression And Not mSolver.WallTimeExpired Then
         TryContinueASDCompression = FollowASDCompression(history, left, current, point, side, measure, resolution * limit, 0.5 * initialStep, True, True)
+        If deferred And Not TryContinueASDCompression And Not mSolver.WallTimeExpired Then
+            TryContinueASDCompression = FollowASDCompression(history, left, current, point, side, measure, resolution * limit, 0.5 * initialStep, True)
+        End If
     End If
     If Not TryContinueASDCompression Then mControlName = originalControlName ' Непринятая смена координаты не завершает пригодное геометрическое продолжение.
 End Function
@@ -2708,7 +2739,8 @@ End Function
 ' Неудачная проба не принимается. Исчерпание конечного шага или времени оставляет предел неподтверждённым.
 Private Function FollowASDCompression(ByVal history As Collection, ByRef left As TBranchPoint, ByRef current As TBranchPoint, _
         ByVal point As Long, ByVal side As Long, ByVal measure As Double, ByVal nominal As Double, ByVal initialStep As Double, _
-        Optional ByVal allowInitialReduction As Boolean = False, Optional ByVal boundedRecovery As Boolean = False) As Boolean
+        Optional ByVal allowInitialReduction As Boolean = False, Optional ByVal boundedRecovery As Boolean = False, _
+        Optional ByVal mayDefer As Boolean = False, Optional ByRef deferred As Boolean = False) As Boolean
     Dim anchor() As Double, previous() As Double, prediction() As Double, candidate() As Double, actual() As Double
     Dim seed As Variant, previousMeasure As Double, previousFactor As Double, step As Double
     Dim target As Double, factor As Double, ratio As Double, degree As Long, solved As Boolean
@@ -2797,6 +2829,9 @@ Private Function FollowASDCompression(ByVal history As Collection, ByRef left As
         If Not solved Then
             mSolver.DiscardStep
             smoothAccepted = 0
+            If mayDefer And history.count = firstHistoryCount And Not crossedMaterial Then
+                deferred = True: Exit Function
+            End If
             If history.count = firstHistoryCount And Not allowInitialReduction Then
                 mProbeDetails = "Начальная полная материальная ступень не принята; сохранено геометрическое продолжение. " & mProbeDetails
                 Exit Function
@@ -2811,6 +2846,13 @@ Private Function FollowASDCompression(ByVal history As Collection, ByRef left As
         ElseIf trial.Lambda > mMaximumLambda Then
             mSolver.DiscardStep: StopAtSearchBound: FollowASDCompression = True: Exit Function
         Else
+            If Not mTurnSource Is Nothing Then
+                If Not CheckMaterialTurnBeforeAcceptance(anchor, previous, current.Lambda, previousFactor, _
+                        measure, nominal, point, side, trial, candidate, actual, material, steel, critical, kind, iterations) Then
+                    StopSearch "Не восстановлена исходная проба после проверки пространственного поворота."
+                    FollowASDCompression = True: Exit Function
+                End If
+            End If
             trial.uncertainty = LoadResolution(trial.Lambda)
             If mSearchAccuracy.IsMaterialStrainLocalized(material) Then
                 If Not mSolver.TrialLambdaUncertainty(mAbsTol, 0#, trial.uncertainty) Then
@@ -4712,4 +4754,148 @@ Private Sub SelectReachedHistory()
         End If
     Next i
     mReachedLambda = maximum
+End Sub
+
+Private Function CheckMaterialTurnBeforeAcceptance(ByRef anchor() As Double, ByRef previous() As Double, _
+        ByVal currentLambda As Double, ByVal previousLambda As Double, ByVal measure As Double, ByVal nominal As Double, _
+        ByVal point As Long, ByVal side As Long, ByRef trial As TBranchPoint, ByRef field() As Double, ByRef actual() As Double, _
+        ByRef material As Double, ByRef steel As Double, ByRef critical As Long, ByRef kind As Long, ByVal iterations As Long) As Boolean
+    CheckMaterialTurnBeforeAcceptance = True
+    If mProbeCount + 2 > mProbeBudget Or mSolver.WallTimeExpired Then Exit Function
+    If currentLambda <= previousLambda Or currentLambda - trial.Lambda <= currentLambda - previousLambda Then Exit Function
+    If Not mSolver.CompressionTrialCrossesPrincipal() Then Exit Function
+
+    Dim movement() As Double, projection() As Double, initial() As Double, coordinate As Double, length As Double, i As Long
+    movement = anchor
+    For i = 1 To UBound(movement): movement(i) = anchor(i) - previous(i): Next i
+    If Not mSolver.SelectSpatialDirectionControl(previous, anchor, movement, projection, coordinate, length) Then Exit Function
+    Dim spacing As Double, found As Double, guess As Double, raw As Double, restored As Double
+    Dim moved() As Double, forces() As Double, seed As Variant
+    Dim use As Double, bar As Double, index As Long, mechanism As Long
+    If Not mSolver.ReadTrialCompressionControl(point, side, raw) Then Exit Function
+    Dim originalControl As Double: originalControl = raw
+    spacing = 0.25 * length ' Тот же масштаб локального перехода, что у контроллера знаковой границы.
+    initial = anchor
+    For i = 1 To UBound(initial): initial(i) = anchor(i) + 0.25 * movement(i): Next i
+    guess = currentLambda + 0.25 * (currentLambda - previousLambda)
+    mProbeCount = mProbeCount + 1
+    mSolver.DiscardStep
+    If mSolver.TryGuidedEquilibrium(mOffset, mDirection, projection, coordinate + spacing, guess, found, _
+            initial, spacing, mAbsTol, 0.1 * mRelTol, iterations) Then
+        mSolver.ReadSpatialMaterialUtilization use, bar, index, mechanism
+        mSolver.copyTrial moved, forces
+        If found > currentLambda And found <= mMaximumLambda And GeomMax(use, bar) <= 1# And _
+                mSolver.SpatialFieldDistance(initial, moved) <= spacing Then
+            If mSolver.ReadTrialCompressionControl(point, side, raw) Then
+                If raw > measure And raw - measure <= nominal Then
+                    trial.Lambda = found: field = moved: actual = forces
+                    material = use: steel = bar: critical = index: kind = mechanism
+                    mProbeDetails = "Восходящая ветвь подтверждена пространственным шагом перед знаковой границей."
+                    Exit Function
+                End If
+            End If
+        End If
+    End If
+    seed = field: mSolver.DiscardStep: mProbeCount = mProbeCount + 1
+    CheckMaterialTurnBeforeAcceptance = mSolver.TryASDCompressionDriveStep(mOffset, mDirection, point, side, _
+            originalControl, trial.Lambda, restored, mAbsTol, mRelTol, 1, initialField:=seed, checkSeed:=True)
+End Function
+
+Private Function ConfirmSpatialPeak(ByVal analysis As CCoupledSectionAnalysis, ByVal spec As CMaterialModelSpec, _
+        ByVal guide As CCoupledASDGuidedContinuation, ByVal previousBest As Double) As Boolean
+    Dim fields As Collection, trace As CCoupledLoadTrace: guide.CopyAccepted fields, trace
+    Dim fine As CCoupledASDGuidedContinuation, prefix As Collection, peakTrace As CCoupledLoadTrace
+    Dim totalError As Double, point As Long, details As String, actual() As Double, top As Double
+    If Not analysis.RefinedMaterialPeak(spec, mOffset, mDirection, fields, trace, mSearchAccuracy, mMaximumLambda, mMaxIterations, _
+            GeomMax(previousBest, guide.BestLambda), fine, prefix, peakTrace, actual, point, totalError, details, guide) Then Exit Function
+    top = fine.BestLambda
+    fine.CopyAccepted fields, trace
+    Set mReachedFields = Nothing: Set mReachedTrace = Nothing: mReachedLambda = -1#
+    mBestLambda = top: mPeak.Lambda = top: mPeak.historyIndex = prefix.count: mHasPeak = True
+    mPeakAccuracy = totalError: Set mLimitFields = prefix: Set mLimitTrace = peakTrace: mLimitResultants = actual
+    mMaterialEventPoint = point: mMaterialEventKind = cplConcreteCompression
+    mDesignHistoryIndex = fine.VerifiedDesignIndex
+    If mDesignHistoryIndex > prefix.count Then mDesignHistoryIndex = 0
+    mMaterialEventDetails = details
+    mMeta.SetResult rsSuccess, rcCheckPassed, rkCapacity, "Пик ветви; предел сжатия бетона.", details
+    NotifyProgress fields, trace
+    NotifyProgress
+    ConfirmSpatialPeak = True
+End Function
+
+Private Function FollowRecoveredTurn(ByVal analysis As CCoupledSectionAnalysis, ByVal spec As CMaterialModelSpec, ByVal history As Collection, ByVal accepted As CCoupledLoadTrace, ByVal screenTurn As Boolean, ByRef deferred As Boolean) As Boolean
+    Dim pass As New CCoupledASDGuidedContinuation, expired As Boolean, previousBest As Double
+    previousBest = BestAdmissibleLambda
+    On Error GoTo Interrupted
+    analysis.FollowSpatialTurn pass, spec, mOffset, mDirection, history, accepted, mSearchAccuracy, mMaximumLambda, mMaxIterations, screenTurn, deferred
+    If deferred Then Exit Function
+    Dim endFactor As Double, forces() As Double, atDesign As Boolean, witness As Long, why As String
+    If pass.CopyLimit(endFactor, forces, atDesign, witness, why) Then
+        If endFactor < pass.BestLambda Then
+            If ConfirmSpatialPeak(analysis, spec, pass, previousBest) Then FollowRecoveredTurn = True: Exit Function
+        End If
+    End If
+    On Error GoTo 0
+    GoTo Collect
+Interrupted:
+    Dim number As Long, origin As String, description As String
+    number = Err.number: origin = Err.source: description = Err.description: Err.Clear
+    If number <> vbObjectError + 1874 Or origin <> "CCoupledWallBudget" Then Err.Raise number, origin, description
+    expired = True
+    Resume Collect
+Collect:
+    On Error GoTo 0
+    Dim factor As Double, actual() As Double, design As Boolean, point As Long, details As String
+    If pass.CopyLimit(factor, actual, design, point, details) Then
+        If factor >= previousBest And factor >= pass.BestLambda Then
+            pass.CopyAccepted mLimitFields, mLimitTrace
+            Set mReachedFields = Nothing: Set mReachedTrace = Nothing: mReachedLambda = -1#
+            mBestLambda = factor: mMaterialLow = factor: mMaterialHigh = factor: mLimitResultants = actual
+            mMaterialPoint = point: mMaterialEventPoint = point: mMaterialKind = cplConcreteCompression: mMaterialEventKind = cplConcreteCompression
+            mMaterialProximityReached = True
+            mMeta.SetResult rsSuccess, rcCheckPassed, rkCapacity, "Достигнута предельная деформация сжатия бетона.", details
+
+            Call NotifyProgress
+            FollowRecoveredTurn = True: Exit Function
+        End If
+    End If
+    If pass.BestLambda > previousBest Then
+        pass.CopyAccepted mTurnFields, mTurnTrace: mTurnHighest = pass.BestLambda
+    End If
+    If expired Then Err.Raise vbObjectError + 1874, "CCoupledWallBudget", description
+End Function
+
+Private Function HasRecoveredSpatialTurn(ByVal accepted As CCoupledLoadTrace) As Boolean
+    Dim i As Long, rises As Long, top As Double, last As Double, fraction As Double, factor As Double, declined As Boolean
+    If mPostPeakArcStartIndex < 1 Then Exit Function
+    For i = mPostPeakArcStartIndex To accepted.count
+        accepted.ReadPoint i, fraction, factor
+        If fraction = 1# And factor > 0# Then
+            If Not declined And factor > top Then top = factor
+            If top - factor > mSearchAccuracy.PeakTolerance(top) Then declined = True
+            If declined And factor > last Then rises = rises + 1 Else rises = 0
+        Else
+            rises = 0
+        End If
+        last = factor
+    Next i
+    HasRecoveredSpatialTurn = (rises >= 2)
+End Function
+
+Friend Sub RecoverRecordedTurn()
+    If mTurnAnchor Is Nothing Or mTurnAnchorTrace Is Nothing Or mTurnSource Is Nothing Then Exit Sub
+    If mMeta.InternalStatus <> rsNumericalFailure Or mSolver.WallTimeExpired Then Exit Sub
+    Dim anchor As Collection, trace As CCoupledLoadTrace, deferred As Boolean
+    Set anchor = mTurnAnchor: Set trace = mTurnAnchorTrace
+    Set mTurnAnchor = Nothing: Set mTurnAnchorTrace = Nothing
+    Call FollowRecoveredTurn(mTurnSource, mTurnSpec, anchor, trace, False, deferred)
+End Sub
+
+Private Function TurnProvidesLowerBound() As Boolean
+    If mHasPeak Or mMaterialPoint > 0 Or mTurnFields Is Nothing Then Exit Function
+    TurnProvidesLowerBound = (mTurnHighest > GeomMax(mBestLambda, mReachedLambda))
+End Function
+
+Friend Sub UseSpatialTurnSource(ByVal source As CCoupledSectionAnalysis, ByVal spec As CMaterialModelSpec)
+    Set mTurnSource = source: Set mTurnSpec = spec
 End Sub
