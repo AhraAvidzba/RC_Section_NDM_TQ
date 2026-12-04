@@ -12,7 +12,7 @@ REPLAY = run_path(str(HERE/"Test-CoupledASDPostPeakHistory.py"))
 API = REPLAY["API"]
 
 
-def correct(case, fixture, recorded, output):
+def correct(case, fixture, recorded, output, *, endpoint=False):
     output.mkdir(exist_ok=False)
     model, _, _ = API["model_from_case"](case, fixture)
     read = API["REPLAY"]["read_matrix"]
@@ -22,8 +22,12 @@ def correct(case, fixture, recorded, output):
            for name in ("Input.bin", "Limits.bin", "LambdaAccuracy.bin", "ReferenceSteel.bin")):
         raise ValueError("Разные входные данные двух записей.")
     loaded = np.flatnonzero(trace[:, 0] == 1.)
-    index = int(loaded[np.argmax(trace[loaded, 1])])
-    if not 0 < index < len(trace)-1 or len(fields) != len(trace):
+    index = len(trace) - 1 if endpoint else int(loaded[np.argmax(trace[loaded, 1])])
+    if len(fields) != len(trace) or index < 1:
+        raise ValueError("Длина сохранённой истории недостаточна для поправки.")
+    if endpoint and trace[index, 0] != 1.:
+        raise ValueError("Конечная точка должна находиться на выбранной траектории.")
+    if not endpoint and index == len(trace) - 1:
         raise ValueError("Требуется исходная история с двумя плечами вершины.")
     model.fields, model.trace = fields, trace
     model.TestReset(index)
@@ -37,7 +41,11 @@ def correct(case, fixture, recorded, output):
     field_metric = model.scope["metric"]
     def length(field):
         return float(np.sqrt(max(0., field@field_metric@field)))
-    radius = min(length(origin-fields[index-1]), length(fields[index+1]-origin))
+    radius = length(origin-fields[index-1])
+    if not endpoint:
+        radius = min(radius, length(fields[index+1]-origin))
+    if not radius > 0.:
+        raise ValueError("Соседние состояния совпадают в метрике деформаций.")
     def response(x):
         weak, errors, tolerance, concrete, steel, _, forces = model.TestEvaluate(x[:-1], x[-1], signed_forces=True)
         control = model.kernel.E*(model.TestRawCompression(x[:-1])[station, point]-target)
@@ -65,8 +73,9 @@ def correct(case, fixture, recorded, output):
         for half in range(10):
             trial = x+update/(2**half)
             moved, forces, bound, use = response(trial)
+            stays_on_branch = trial[-1] > 0. if endpoint else trial[-1] > max(trace[index-1, 1], trace[index+1, 1])
             if (max(abs(moved)) < norm and max(abs(forces)) <= bound and use <= 1.
-                    and length(trial[:-1]-origin) < radius and trial[-1] > max(trace[index-1, 1], trace[index+1, 1])):
+                    and length(trial[:-1]-origin) < radius and stays_on_branch):
                 x = trial
                 break
         else:
@@ -74,9 +83,10 @@ def correct(case, fixture, recorded, output):
     _, finer_weight = linearization(x, 1.e-6)
     steps[-1]["second_estimate"] = max(.0001, steps[-1]["residual_MPa"])*finer_weight
     fields[index], trace[index, 1] = x[:-1], x[-1]
-    np.savez_compressed(output/"Peak.npz", field=x[:-1], factor=x[-1], original=origin,
+    np.savez_compressed(output/("Endpoint.npz" if endpoint else "Peak.npz"), field=x[:-1], factor=x[-1], original=origin,
                         target=target, station=station, point=point, index=index)
-    result = dict(peak_index=index+1, original_factor=float(factor), samples=steps)
+    index_key = "endpoint_index" if endpoint else "peak_index"
+    result = {index_key: index+1, "original_factor": float(factor), "samples": steps}
     if len(steps) > 1:
         try:
             proof = REPLAY["verify_sequence"](model, fields, trace, .02, 0, output)
@@ -91,7 +101,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("case", "fixture", "recorded", "out"):
         parser.add_argument("--"+name, type=Path, required=True)
+    parser.add_argument("--endpoint", action="store_true", help="Уточнить последнее состояние по его текущей мере сжатия.")
     args = parser.parse_args()
-    result = correct(args.case, args.fixture, args.recorded, args.out)
+    result = correct(args.case, args.fixture, args.recorded, args.out, endpoint=args.endpoint)
     (args.out/"Result.json").write_text(json.dumps(result, indent=2, allow_nan=False)+"\n", encoding="utf-8")
     print(json.dumps({key:value for key,value in result.items() if key != "terminal"}, indent=2))
