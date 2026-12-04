@@ -155,7 +155,7 @@ Friend Function ContinueByDeformation(ByVal maximumLambda As Double, _
     If mHasMaterialLimit Or Not HasAcceptedVariableState Or SavedFieldCount < 2 Or PreviousAcceptedLambda >= mLambda Then Exit Function
     Dim deferPrecision As Boolean, remaining As Long
     If Not mSearchAccuracy Is Nothing Then _
-        deferPrecision = mSolver.HasPrincipalBoundaries And mSearchAccuracy.IsRelative And Not mSearchAccuracy.StopAfterFirstPeak
+        deferPrecision = mHasOffset And mSolver.HasPrincipalBoundaries And mSearchAccuracy.IsRelative And Not mSearchAccuracy.StopAfterFirstPeak
     Dim seedFields As New Collection, field As Variant
     If deferPrecision Then
         For Each field In mAcceptedFields: seedFields.Add field: Next field

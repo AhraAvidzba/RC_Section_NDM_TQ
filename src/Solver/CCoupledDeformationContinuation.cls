@@ -76,7 +76,7 @@ Private mDesignHistoryIndex As Long ' Индекс правого принято
 Private mLocalPeak As Double, mLocalPeakAccuracy As Double
 Private mFollowingLocalPeak As Boolean, mRecoveredPeaks As Long
 Private mReusedRightPoints As Long
-Private Const PEAK_PRECISION_RETRY_LIMIT As Long = 2 ' Уточняются только полностью сошедшиеся плечи с неразличимым максимумом; общий бюджет проб сохраняется.
+Private Const PEAK_PRECISION_RETRY_LIMIT As Long = 4 ' Уточняются только полностью сошедшиеся плечи с неразличимым максимумом; общий бюджет проб сохраняется.
 Private mShoulderProbes As Long
 Private mShoulderFieldPredictions As Long, mShoulderPredictionFallbacks As Long
 Private mStoredDropAttempted As Boolean, mRisingDropAttempted As Boolean
