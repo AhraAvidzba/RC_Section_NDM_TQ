@@ -8,7 +8,9 @@ param(
     [switch]$DirectSingles
 )
 $ErrorActionPreference = 'Stop'
+Import-Module (Join-Path $PSHOME 'Modules/Microsoft.PowerShell.Utility/Microsoft.PowerShell.Utility.psd1') -Global -ErrorAction Stop
 $Source = (Resolve-Path -LiteralPath $Source).Path
+$sourceHash = (Get-FileHash -LiteralPath $Source -Algorithm SHA256).Hash
 if (Test-Path -LiteralPath $Folder) { throw "Для сохранения опыта укажите новый каталог: $Folder" }
 $Folder = [IO.Directory]::CreateDirectory($Folder).FullName
 $testBook=Join-Path $Folder 'Route.xlsm'
@@ -160,7 +162,7 @@ try {
   for ($col=1; $col -le 32; $col++) {$line+= $summary.GetValue($row,$col)}
   $results+= ,$line
  }
- $proof=[ordered]@{source=(Get-FileHash $Source).Hash;mask=$Mask;full=[bool]$Full;directSingles=[bool]$DirectSingles;duration=$timer.Elapsed.TotalSeconds;message=[string]$calc;batch=$results;strength=$fields}
+ $proof=[ordered]@{source=$sourceHash;mask=$Mask;full=[bool]$Full;directSingles=[bool]$DirectSingles;duration=$timer.Elapsed.TotalSeconds;message=[string]$calc;batch=$results;strength=$fields}
  if ($DirectSingles) {
     $input=$book.Names.Item('rngLoadCombinations').RefersToRange.Cells.Item(2,1).Resize(6,15).Value2
     $proof['loads']=@(for ($i=1; $i -le 6; $i++) { ,@(foreach($col in $columns){$input.GetValue($i,$col)}) })
@@ -197,6 +199,10 @@ try {
     if ($row[36] -cne 'CoupledDeformationControl') {throw 'Ожидалось подтверждение вершины по ветви деформационного управления.'}
     if ([Math]::Abs($factor / $reference[$Mask] - 1.0) -gt 0.02) {throw "Множитель отличается от контрольной вершины более чем на 2%: $factor"}
     if ($row[34] -notlike '*5%*') {throw 'Таблица не указывает подтверждённый спад на 5%.'}
+ }
+ if ($Full -and $Mask -eq 10) {
+    if ($row[36] -cne 'CoupledDeformationControl' -or $row[1] -notlike '*пик ветви*бетона при сжатии*') { throw 'Для Mx+T ожидался пик, подтверждённый продолжением до предельного сжатия бетона.' }
+    if ([Math]::Abs($factor / 15.926710179304049 - 1.0) -gt 0.02) { throw "Результат Mx+T расходится с независимо проверенной вершиной более чем на 2%: $factor" }
  }
  if ($Full -and $Mask -eq 50) {
     if ($row[36] -cne 'CoupledContinuation' -or $row[34] -notlike '*бетона*сжати*') { throw "Для Mx+Qx+Qy ожидался предел сжатия бетона. $($row[34])" }
