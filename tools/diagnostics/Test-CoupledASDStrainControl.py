@@ -205,10 +205,12 @@ def TestSolveRawControl(model, anchor, factor, station, point, target, seconds, 
     return candidate, row
 
 
-def TestMinimaxControl(model, anchor, factor, station, point, target, seed, seconds):
+def TestMinimaxControl(model, anchor, factor, station, point, target, seed, seconds, *, score_limit=1.):
     """Уточняет пробу по наибольшей фактической невязке, включая все шесть усилий и условие управления."""
     from scipy.optimize import linprog
 
+    if not 0. < score_limit <= 1.:
+        raise ValueError('Уточняющий порог должен быть положительным и не больше штатного допуска.')
     start = monotonic()
     scale = model.scale[:60]
     q = np.r_[(seed[:-1] - anchor) / scale, seed[-1] - factor]
@@ -231,7 +233,7 @@ def TestMinimaxControl(model, anchor, factor, station, point, target, seed, seco
     outcome = 'NumFail'
     try:
         for _ in range(16):
-            if best['best_score'] <= 1.:
+            if best['best_score'] <= score_limit:
                 outcome = 'EquilibriumCandidate'
                 break
             h = np.cbrt(np.finfo(float).eps) * np.maximum(1., abs(q))
@@ -257,7 +259,7 @@ def TestMinimaxControl(model, anchor, factor, station, point, target, seed, seco
                 radius *= .5
     except TimeoutError:
         outcome = 'TimeLimit'
-    if best['best_score'] <= 1.:
+    if best['best_score'] <= score_limit:
         outcome = 'EquilibriumCandidate'
     best.update(outcome=outcome, seconds=monotonic()-start, corrections=records)
     return np.r_[anchor + scale * q[:-1], factor + q[-1]], best

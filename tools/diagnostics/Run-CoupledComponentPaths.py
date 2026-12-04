@@ -1,4 +1,4 @@
-"""Проверка всех 63 путей на одном прямоугольнике через реальные ячейки таблицы и связанный ASD-решатель Excel."""
+"""Проверка путей прямоугольника через реальные ячейки таблицы и связанный ASD-решатель Excel."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import csv
@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]
 REGRESSION = run_path(str(ROOT/'tools/diagnostics/Run-CoupledCapacityRegression.py'))
 COMPONENTS = ('N', 'Mx', 'My', 'T', 'Qx', 'Qy')
 MASK_MODULE = ROOT/'tests/modTestComponentLoadPaths.bas'
+ALL_MASKS = tuple(range(1, 64))
 
 
 def save(path, data):
@@ -88,7 +89,7 @@ def run_mask(work, book, template, mask, mode, discard_fixture=False):
     return row
 
 
-def summary(work, mode, rows):
+def summary(work, mode, rows, requested):
     ordered = sorted(rows.values(), key=lambda row: row['mask'])
     fields = ('mask','path','status','passed','lambda','confirmed_lower_lambda','terminal_lambda',
               'material_use','hoop_use','comment','seconds','wall_seconds','prior_lambda','lambda_change_percent',
@@ -102,13 +103,13 @@ def summary(work, mode, rows):
             writer.writerow(dict(row, passed=not row['failures'], failures=' | '.join(row['failures'])))
     temporary.replace(output)
     passed = sum(not row['failures'] for row in ordered)
-    print(f'{mode}: завершено {len(ordered)}/63, подтверждено {passed}', flush=True)
+    print(f'{mode}: завершено {len(ordered)}/{requested}, подтверждено {passed}', flush=True)
 
 
 def scheduled_masks(priority_csv):
     """Меняет только порядок пуска. Входы и параметры поиска для каждой строки задаются общей матрицей."""
     if priority_csv is None:
-        return list(range(1,64))
+        return list(ALL_MASKS)
     with priority_csv.open(encoding='utf-8-sig', newline='') as stream:
         reader = csv.DictReader(stream)
         columns = set(reader.fieldnames or ())
@@ -116,7 +117,7 @@ def scheduled_masks(priority_csv):
             raise ValueError('Для задания очереди нужны столбцы mask, seconds и passed или status.')
         prior = list(reader)
     masks = [int(row['mask']) for row in prior]
-    if sorted(masks) != list(range(1,64)):
+    if sorted(masks) != list(ALL_MASKS):
         raise ValueError('Для задания очереди нужны все 63 различные маски предыдущего прогона.')
     def priority(row):
         mask = int(row['mask'])
@@ -131,9 +132,9 @@ def scheduled_masks(priority_csv):
     return [int(row['mask']) for row in sorted(prior, key=priority)]
 
 
-def read_reference(source, mode, work):
+def read_reference(source, mode, work, masks=ALL_MASKS):
     """Читает ранее проверенные расчёты того же режима и контролирует совпадение исходного тестового сечения."""
-    names = [f'{mode}-{mask:02d}.json' for mask in range(1,64)]
+    names = [f'{mode}-{mask:02d}.json' for mask in masks]
     fixture_name = 'tests/modTestConcreteCapacityPaths.bas'
     if source.is_dir():
         fixture = (source/fixture_name).read_bytes()
@@ -150,7 +151,7 @@ def read_reference(source, mode, work):
             data = [payload[name] for name in names]
     if fixture.splitlines() != (work/fixture_name).read_bytes().splitlines():
         raise ValueError('Изменён тестовый модуль, который задаёт геометрию, арматуру и материалы контрольного сечения.')
-    rows = {mask:json.loads(blob) for mask,blob in enumerate(data,1)}
+    rows = {mask:json.loads(blob) for mask,blob in zip(masks, data, strict=True)}
     if any(row['mask'] != mask or row['mode'] != mode for mask,row in rows.items()):
         raise ValueError('В контрольных записях перепутаны номера путей или режимы остановки.')
     return rows, hashlib.sha256(b''.join(data)).hexdigest()
@@ -191,7 +192,10 @@ def main():
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--mode', choices=('peak','full'), default='peak')
     parser.add_argument('--workers', type=int, default=2)
-    parser.add_argument('--priority-csv', type=Path, help='Запустить неподтверждённые в указанном CSV пути и отдельные Qx/Qy вначале.')
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument('--priority-csv', type=Path, help='Запустить неподтверждённые в указанном CSV пути и отдельные Qx/Qy вначале.')
+    selection.add_argument('--masks', type=int, nargs='+', metavar='1..63',
+                           help='Выполнить поиск предела только для явно выбранных масок, в указанном порядке.')
     parser.add_argument('--compare', type=Path, help='Сравнить λ и время с проверенной матрицей того же режима в папке или архиве.')
     parser.add_argument('--prepared', action='store_true', help='Использовать уже инструментированную книгу из указанного каталога испытаний.')
     parser.add_argument('--resume', action='store_true', help='Продолжать с отсутствующих записей при точном совпадении контрольных сумм.')
@@ -200,9 +204,11 @@ def main():
     args = parser.parse_args()
     if args.workers < 1:
         parser.error('Число параллельных экземпляров должно быть положительным.')
+    if args.masks and (len(args.masks) != len(set(args.masks)) or not set(args.masks) <= set(ALL_MASKS)):
+        parser.error('Маски должны быть различными числами от 1 до 63.')
     work = args.out.resolve()
     source = args.workbook.resolve(strict=True)
-    order = scheduled_masks(args.priority_csv)
+    order = args.masks if args.masks is not None else scheduled_masks(args.priority_csv)
     if args.prepared:
         if source != work/'docs/regression/Test.xlsm':
             parser.error('Готовая диагностическая книга должна быть docs/regression/Test.xlsm в --out.')
@@ -220,8 +226,11 @@ def main():
         config['discard_passing_fixtures'] = True
     if args.priority_csv is not None:
         config.update(priority_source_sha256=REGRESSION['digest'](args.priority_csv), order=order)
+    if args.masks is not None:
+        config['masks'] = order
     if args.compare is not None:
-        reference, config['comparison_rows_sha256'] = read_reference(args.compare, args.mode, work)
+        reference_masks = ALL_MASKS if args.masks is None else order
+        reference, config['comparison_rows_sha256'] = read_reference(args.compare, args.mode, work, reference_masks)
     session = work/(args.mode+'-settings.json')
     if args.resume:
         previous = json.loads(session.read_bytes())
@@ -246,7 +255,7 @@ def main():
         raise RuntimeError('Не пройдена проверка 63 наборов, четырех значений λ, нулей и пустых ячеек.')
     catalog = json.loads(REGRESSION['CATALOG'].read_bytes())
     template = catalog['cases']['PathAll6']
-    rows = {mask:json.loads((work/f'{args.mode}-{mask:02d}.json').read_bytes()) for mask in range(1,64)
+    rows = {mask:json.loads((work/f'{args.mode}-{mask:02d}.json').read_bytes()) for mask in order
             if args.resume and (work/f'{args.mode}-{mask:02d}.json').is_file()}
     if args.resume:
         for mask in order:
@@ -268,11 +277,11 @@ def main():
                 save(work/f'{args.mode}-{mask:02d}.json', row)
             rows[mask] = row
             print(f"{row['path']}: {row['status']}, {row.get('lambda')}, {row.get('seconds')} с, {row['failures']}", flush=True)
-            summary(work, args.mode, rows)
+            summary(work, args.mode, rows, len(order))
     if REGRESSION['digest'](book) != config['test_book_sha256']:
         raise RuntimeError('Диагностическая книга изменилась в ходе проверки.')
-    if len(rows) != 63:
-        raise RuntimeError('Матрица не завершена.')
+    if set(rows) != set(order):
+        raise RuntimeError('Отсутствуют результаты выбранных путей.')
     return int(any(row['failures'] or row.get('regression_error') for row in rows.values()))
 
 
