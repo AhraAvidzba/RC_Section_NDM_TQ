@@ -5,9 +5,13 @@ param(
     [Parameter(Mandatory)][string]$Folder,
     [ValidateRange(1,63)][int]$Mask = 52,
     [switch]$Full,
+    [switch]$VerifyPriorPeak,
     [switch]$DirectSingles
 )
 $ErrorActionPreference = 'Stop'
+if ($VerifyPriorPeak -and ($Mask -ne 50 -or -not $Full -or $DirectSingles)) {
+    throw 'Для проверки максимума перед предельным сжатием выберите полный путь Mx+Qx+Qy.'
+}
 Import-Module (Join-Path $PSHOME 'Modules/Microsoft.PowerShell.Utility/Microsoft.PowerShell.Utility.psd1') -Global -ErrorAction Stop
 $Source = (Resolve-Path -LiteralPath $Source).Path
 $sourceHash = (Get-FileHash -LiteralPath $Source -Algorithm SHA256).Hash
@@ -205,8 +209,16 @@ try {
     if ([Math]::Abs($factor / 15.926710179304049 - 1.0) -gt 0.02) { throw "Результат Mx+T расходится с независимо проверенной вершиной более чем на 2%: $factor" }
  }
  if ($Full -and $Mask -eq 50) {
-    if ($row[36] -cne 'CoupledContinuation' -or $row[34] -notlike '*бетона*сжати*') { throw "Для Mx+Qx+Qy ожидался предел сжатия бетона. $($row[34])" }
-    if ([Math]::Abs($factor / 12.19817715764196 - 1.0) -gt 0.02) { throw "Расхождение с независимо проверенной предельной нагрузкой превышает 2%: $factor" }
+    if ($VerifyPriorPeak) {
+       if ($row[36] -cne 'CoupledDeformationControl' -or $row[1] -notlike '*пик ветви*бетона при сжатии*' -or $row[34] -notlike '*максимум нагрузки*') {
+           throw "Для Mx+Qx+Qy ожидался максимум с последующим достижением предельного сжатия бетона. $($row[1])"
+       }
+       $referenceFactor = 12.162592097118827
+    } else {
+       if ($row[36] -cne 'CoupledContinuation' -or $row[34] -notlike '*бетона*сжати*') { throw "Для Mx+Qx+Qy ожидался предел сжатия бетона. $($row[34])" }
+       $referenceFactor = 12.19817715764196
+    }
+    if ([Math]::Abs($factor / $referenceFactor - 1.0) -gt 0.02) { throw "Расхождение с независимо проверенной предельной нагрузкой превышает 2%: $factor" }
  }
  $expected = @(-100.0, -8.0, 3.0, 1.0, 12.0, -9.0)
  for ($i = 0; $i -lt $expected.Count; $i++) {
