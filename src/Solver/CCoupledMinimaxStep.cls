@@ -179,7 +179,8 @@ Private Function EnteringColumn(ByVal byNumber As Boolean) As Long
                 ElseIf id < mNonbasic(best) Then
                     best = j
                 End If
-            Else
+            ElseIf Abs(mCost(j)) > bestScore Then
+                ' Знаменатель оценки не меньше единицы. Столбец с меньшей приведённой стоимостью не улучшит выбор.
                 score = 1#
                 For i = 1 To mRows
                     score = score + mTable(i, j) * mTable(i, j)
