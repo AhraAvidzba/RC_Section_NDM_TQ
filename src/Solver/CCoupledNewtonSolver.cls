@@ -4165,8 +4165,10 @@ Friend Function TryPreparePrincipalTransition(ByRef baseLoad() As Double, ByRef 
     Dim face() As Double, incoming() As Double, faceLambda As Double
     On Error GoTo Failed
     Dim faceSeed() As Double: faceSeed = mAccepted
-    If Not YieldEventPrediction(previous, station, faceSeed) Then
-        If station.principalIndex = 0 Then GoTo Unsuccessful
+    If station.principalIndex = 0 Then
+        If Not YieldEventPrediction(previous, station, faceSeed) Then GoTo Unsuccessful
+    ElseIf UsePrincipalSecant(station.point) Then
+        Call YieldEventPrediction(previous, station, faceSeed)
     End If
     If Not FollowPrincipalCoordinate(station, faceSeed, currentLambda, 0#, tolerance, maxIterations, _
             mAccepted, radius, face, faceLambda, projection, absoluteTolerance, relativeTolerance) Then GoTo Unsuccessful
@@ -4178,8 +4180,10 @@ Friend Function TryPreparePrincipalTransition(ByRef baseLoad() As Double, ByRef 
     Else
         Dim incomingSeed() As Double, incomingSeedLambda As Double
         incomingSeed = face: incomingSeedLambda = faceLambda
-        Call InterpolatePrincipalSeed(station, mAccepted, face, currentLambda, faceLambda, _
-                Sgn(value) * gap, incomingSeed, incomingSeedLambda)
+        If UsePrincipalSecant(station.point) Then
+            Call InterpolatePrincipalSeed(station, mAccepted, face, currentLambda, faceLambda, _
+                    Sgn(value) * gap, incomingSeed, incomingSeedLambda)
+        End If
         If Not FollowPrincipalCoordinate(station, incomingSeed, incomingSeedLambda, Sgn(value) * gap, tolerance, maxIterations, _
                 mAccepted, radius, incoming, trialLambda, projection, absoluteTolerance, relativeTolerance) Then GoTo Unsuccessful
     End If
@@ -4259,7 +4263,7 @@ Friend Function TryCompletePrincipalTransition(ByVal transition As CCoupledPrinc
     If station.principalIndex = 0 Then
         transition.CopyOrigin origin
         For seedDegree = 1 To mGaugeStart - 1: outgoingSeed(seedDegree) = face(seedDegree) + face(seedDegree) - origin(seedDegree): Next seedDegree
-    Else
+    ElseIf UsePrincipalSecant(station.point) Then
         Dim extension() As Double: extension = face
         For seedDegree = 1 To UBound(face)
             extension(seedDegree) = face(seedDegree) + 2# * (face(seedDegree) - incoming(seedDegree))
@@ -5817,4 +5821,13 @@ Friend Function TryRefineASDPrincipalPeak(ByRef base() As Double, ByRef directio
         TryRefineASDPrincipalPeak = TryPrincipalPeakTrial(station, origin, previous, older, at, last, -face * offset, radius, _
             planeForceTolerance, absoluteTolerance, lambdaAllowance, maxIterations, found, uncertainty)
     End If
+End Function
+
+' В поиске первого пика граница в точке нулевого веса уточняется от равновесного поля.
+' При полном поиске используется прогноз по секущей на всех материальных точках.
+Private Function UsePrincipalSecant(ByVal point As Long) As Boolean
+    If mTensionEquation Is Nothing Then UsePrincipalSecant = True: Exit Function
+    Dim x As Double, y As Double, area As Double
+    mSection.Point point, x, y, area
+    UsePrincipalSecant = (area > 0#)
 End Function
