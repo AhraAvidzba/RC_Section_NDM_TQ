@@ -71,7 +71,7 @@ def TestRefinedPayload(case, entry, digest):
     return data
 
 
-def TestNative(folder, fields, trace, offset, direction, header, refined):
+def TestNative(folder, fields, trace, offset, direction, header, refined, *, operator_file=None, force_points=225, boundary_points=None):
     """Проверяет равновесие на всех шагах, оба знака стали, хомут и необратимую конечную координату бетона."""
     helpers = folder/'NativeAudit'
     helpers.mkdir(exist_ok=True)
@@ -85,7 +85,12 @@ def TestNative(folder, fields, trace, offset, direction, header, refined):
                          ('SteelContract', '87F37C3031DBA9B9826FAEEB13C97571B1293F8C4A3BC1BE37F322AB35410EF9')]:
         (inputs/(name+'.json')).write_bytes(TestPayload('FusedKernel', digest))
     operators = folder/'DenseOperators.csv'
-    if refined:
+    if operator_file is not None:
+        if boundary_points is None or force_points < 1 or boundary_points < 0:
+            raise ValueError('Для переданных операторов нужны числа силовых и граничных точек.')
+        operators = operator_file
+        nc = force_points + boundary_points
+    elif refined:
         operators.write_bytes(TestRefinedPayload(refined, 'MainCapacity.Operators.csv',
                               '2FDE4350C25212C5B734DEB812057DBBCE95E10F72B7F149AE8F246FE4EEA3A5'))
         nc = 289
@@ -95,7 +100,7 @@ def TestNative(folder, fields, trace, offset, direction, header, refined):
     context = run_path(str(helpers/'Frozen-TestASDVariablePointContext.py'))['TestVariablePointContext'](folder, nc, operators)
     records = []
     try:
-        assert np.count_nonzero(context.weights[:nc]) == 225 and len(context.long) == 20
+        assert np.count_nonzero(context.weights[:nc]) == force_points and len(context.long) == 20
         for field, (fraction, factor) in zip(fields, trace, strict=True):
             _, errors, actual, _ = context.EvaluateTest(field, factor, fraction*offset, direction, np.zeros(60), 0., 0.)
             bound = header[6]+header[7]*np.max(abs((context.L@(fraction*offset+factor*direction))[:56]))
@@ -126,6 +131,8 @@ def TestMain():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--run', type=Path, required=True)
     parser.add_argument('--case', choices=(*CASES, *MIRRORED), required=True)
+    parser.add_argument('--operators', type=Path, help='Экспорт фактической квадратуры испытанной книги с 225 силовыми и 64 граничными точками.')
+    parser.add_argument('--audit-out', type=Path, help='Отдельный каталог для повтора на другом наборе граничных точек.')
     args = parser.parse_args()
     folder = args.run/args.case
     assert json.loads((folder/'Probe.txt.ProcessClosure.json').read_bytes())['Passed']
@@ -154,9 +161,10 @@ def TestMain():
         if fields[i].tobytes() != old_fields[i].tobytes() or trace[i].tobytes() != old_trace[i].tobytes():
             break
         shared += 1
-    audit = args.run/('ArchivedAudit-'+args.case)
-    audit.mkdir(exist_ok=True)
-    records, compression = TestNative(audit, fields, trace, offset, direction, header, refined)
+    audit = args.audit_out or args.run/('ArchivedAudit-'+args.case)
+    audit.mkdir(parents=True, exist_ok=args.audit_out is None)
+    records, compression = TestNative(audit, fields, trace, offset, direction, header, refined,
+                                      operator_file=args.operators, boundary_points=64 if args.operators else None)
     result = struct.unpack('<33d', (folder/'Result.bin').read_bytes())
     valid_states = all(max(row['errors_MPa']) <= row['bound_MPa'] and
                        max(row['bar_use'], row['hoop_use']) <= 1. for row in records) and compression <= 1.
@@ -165,9 +173,11 @@ def TestMain():
                  seconds=result[5], reference_count=len(old_fields), states=len(fields),
                  exact_prefix=shared if comparable_count else None, reference_case=reference_case,
                  first_different_state=shared+1 if shared < comparable_count else None,
-                 native_states_passed=bool(valid_states), boundary_points=64 if refined else 342, concrete_use=compression,
+                 native_states_passed=bool(valid_states), boundary_points=64 if refined or args.operators else 342, concrete_use=compression,
                  terminal_hoop_use=records[-1]['hoop_use'], terminal_lambda=records[-1]['factor'],
                  peak_state=peak+1, highest_accepted_lambda=trace[peak, 1], records=records)
+    if args.operators:
+        proof['operator_sha256'] = hashlib.sha256(args.operators.read_bytes()).hexdigest()
     if shared < comparable_count:
         proof['first_difference'] = dict(reference_lambda=float(old_trace[shared, 1]),
                                         current_lambda=float(trace[shared, 1]),
