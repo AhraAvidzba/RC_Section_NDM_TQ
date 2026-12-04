@@ -89,16 +89,25 @@ def correct(model, initial, factor, radius, deadline, plane=None, load_scale=Non
     return *physical(best[1]), stages
 
 
-def run(source, output, increment, seconds, resume=None, arc=False, strain_step=2.e-10):
-    model, _, base_trace = REPLAY["model_from_case"](source/"full-56", source/"Fixture")
-    history = np.load(source/"Branches/Load/Accepted.npy", allow_pickle=False)
+def run(source, output, increment, seconds, resume=None, arc=False, strain_step=2.e-10, from_peak=False, first_fraction=1.):
+    model, base_fields, base_trace = REPLAY["model_from_case"](source/"full-56", source/"Fixture")
+    if from_peak:
+        eligible = np.flatnonzero(base_trace[:, 0] == 1.)
+        peak = int(eligible[np.argmax(base_trace[eligible, 1])])
+        if peak < 2 or not np.all(base_trace[peak-2:peak+1, 0] == 1.):
+            raise ValueError("Для повтора нужны два предыдущих состояния при полностью приложенной постоянной нагрузке.")
+        prefix = peak-1
+        history = np.column_stack((base_fields[prefix:peak+1], base_trace[prefix:peak+1, 1]))
+    else:
+        prefix = len(base_trace)
+        history = np.load(source/"Branches/Load/Accepted.npy", allow_pickle=False)
     if resume:
         extra = np.load(resume/"Accepted.npy", allow_pickle=False)
         prior = json.loads((resume/"Proof.json").read_bytes())
         if not len(extra) or prior["baseline"] != history[-1, -1] or prior["accepted"] != len(extra):
             raise ValueError("Исходное продолжение не соответствует истории.")
         history = np.vstack((history, extra))
-    model.TestReset(len(base_trace))
+    model.TestReset(prefix)
     for row in history:
         model.TestResponse(row[:-1], True)
     previous, current = history[-2:]
@@ -108,11 +117,11 @@ def run(source, output, increment, seconds, resume=None, arc=False, strain_step=
         return np.sqrt(max(0., field @ gram @ field))
 
     output.mkdir(parents=True, exist_ok=False)
-    native = REPLAY["REPLAY"]["CONTROL"]["TestCreateNativeContext"](model, len(base_trace), output)
+    native = REPLAY["REPLAY"]["CONTROL"]["TestCreateNativeContext"](model, prefix, output)
     records, accepted = [], []
     started = monotonic()
     first_width = norm(current[:-1]-previous[:-1]) if arc else increment
-    step = first_width
+    step = first_width * first_fraction
     try:
         for row in history:
             native.ResponseTest(row[:-1], True)
@@ -153,7 +162,9 @@ def run(source, output, increment, seconds, resume=None, arc=False, strain_step=
     finally:
         native.CloseTest()
     np.save(output/"Accepted.npy", np.array(accepted).reshape(-1, 61))
-    result = dict(baseline=float(history[-1, -1]), maximum=max([float(history[-1, -1])] + [float(s[-1]) for s in accepted]),
+    result = dict(baseline=float(history[-1, -1]), prefix=prefix + len(history) if from_peak else len(base_trace),
+                  from_peak=from_peak, first_fraction=first_fraction,
+                  maximum=max([float(history[-1, -1])] + [float(s[-1]) for s in accepted]),
                   final=float(current[-1]), arc=arc, strain_step=strain_step, accepted=len(accepted),
                   seconds=monotonic()-started, records=records)
     (output/"Proof.json").write_text(json.dumps(result, indent=2, allow_nan=False), "utf-8")
@@ -170,7 +181,12 @@ if __name__ == "__main__":
     parser.add_argument("--arc", action="store_true", help="Управлять проекцией поля на секущую ветви.")
     parser.add_argument("--tangent-step", type=float, default=2.e-10,
                         help="Амплитуда локальной вариации деформации исключительно для вычисления производной.")
+    parser.add_argument("--from-peak", action="store_true", help="Возобновить непосредственно из максимума исходной истории Excel.")
+    parser.add_argument("--first-fraction", type=float, default=1., help="Доля входящего шага при возобновлении.")
     args = parser.parse_args()
     if not (0. < args.seconds <= 240. and 0. < args.increment < 5. and 0. < args.tangent_step < 1.e-5):
         parser.error("Проверьте бюджет времени, приращение λ и шаг вычисления производной.")
-    run(args.source, args.out, args.increment, args.seconds, args.resume, args.arc, args.tangent_step)
+    if not 0. < args.first_fraction <= 1. or (args.from_peak and args.resume):
+        parser.error("Укажите положительную долю первого шага до 1 и один источник предыстории.")
+    run(args.source, args.out, args.increment, args.seconds, args.resume, args.arc, args.tangent_step,
+        args.from_peak, args.first_fraction)

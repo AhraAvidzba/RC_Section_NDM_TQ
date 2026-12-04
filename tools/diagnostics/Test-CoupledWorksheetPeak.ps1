@@ -6,9 +6,27 @@ param(
     [ValidateRange(1,63)][int]$Mask = 52,
     [switch]$Full,
     [switch]$VerifyPriorPeak,
-    [switch]$DirectSingles
+    [switch]$DirectSingles,
+    [double]$SoleSpatialLoad,
+    [ValidateRange(25,100000)][int]$ForcePointTarget = 25,
+    [ValidateScript({$_ -gt 0 -and -not [double]::IsInfinity($_)})][double]$CompressionLimit = 0.001,
+    [ValidateScript({$_ -gt 0 -and -not [double]::IsInfinity($_)})][double]$HoopSpacing = 37.5,
+    [ValidateRange(1,86399)][int]$SearchSeconds,
+    [switch]$ExpectTimeOut,
+    [switch]$ExpectDescendingNumFail
 )
 $ErrorActionPreference = 'Stop'
+$single = $PSBoundParameters.ContainsKey('SoleSpatialLoad')
+if ($single -and ($DirectSingles -or $Mask -notin 8,16,32 -or $SoleSpatialLoad -eq 0.0 -or
+    [double]::IsNaN($SoleSpatialLoad) -or [double]::IsInfinity($SoleSpatialLoad))) {
+    throw 'Для одной пространственной нагрузки выберите T, Qx или Qy и конечную ненулевую величину.'
+}
+if ($ExpectTimeOut -and (-not $PSBoundParameters.ContainsKey('SearchSeconds') -or $DirectSingles -or $VerifyPriorPeak)) {
+    throw 'Для проверки причины TimeOut задайте бюджет одного поиска предела.'
+}
+if ($ExpectDescendingNumFail -and ($ExpectTimeOut -or $DirectSingles -or $VerifyPriorPeak)) {
+    throw 'Для проверки несходимости выберите один ожидаемый исход поиска.'
+}
 if ($VerifyPriorPeak -and ($Mask -ne 50 -or -not $Full -or $DirectSingles)) {
     throw 'Для проверки максимума перед предельным сжатием выберите полный путь Mx+Qx+Qy.'
 }
@@ -57,7 +75,7 @@ try {
  $config.Range('J44').Value2='No'
  $config.Range('B13').Value2=15.0
  $config.Range('B14').Value2=-20.0
- $config.Range('B162').Value2=25.0
+ $config.Range('B162').Value2=[double]$ForcePointTarget
  $config.Range('I130').Value2='ASD'
  $config.Range('I124').Value2=0.12
  $config.Range('I125').Value2=80.0
@@ -65,12 +83,15 @@ try {
  $config.Range('I127').Value2=(16.0/30.0)
  $config.Range('I128').Value2=0.002
  $config.Range('I129').Value2='Rebar'
- $config.Range('I149').Value2=0.001
+ $config.Range('I149').Value2=$CompressionLimit
+ if ($PSBoundParameters.ContainsKey('SearchSeconds')) {
+    $book.Names.Item('rngCapacityCriteria').RefersToRange.Cells.Item(7,2).Value2=[double]$SearchSeconds
+ }
  if ($Full) { [void]$config.Range('I150').ClearContents() } else { $config.Range('I150').Value2=5.0 }
  $config.Range('J51').Value2='UseDiagram'
  $geometry.Range('B71').Value2='Контур'
  $geometry.Range('C71').Value2=8.0
- $geometry.Range('D71').Value2=37.5
+ $geometry.Range('D71').Value2=$HoopSpacing
  $geometry.Range('E71').Value2=30.0
  $geometry.Range('F71').Value2='A240'
  $config.Range('H154').Value2='A240'
@@ -106,6 +127,15 @@ try {
  $config.Range('O71').Value2=12.0
  $config.Range('P71').Value2=-9.0
  $componentNames = @('N', 'Mx', 'My', 'T', 'Qx', 'Qy')
+ $expected = @(-100.0, -8.0, 3.0, 1.0, 12.0, -9.0)
+ $columns=@(2,3,4,7,8,9)
+ if ($single) {
+    $config.Range('B13:B14').Value2=0.0
+    for ($i=0; $i -lt 6; $i++) {
+        $expected[$i] = if ($Mask -eq (1 -shl $i)) { $SoleSpatialLoad } else {0.0}
+        $data.Cells.Item(1,$columns[$i]).Value2=[double]$expected[$i]
+    }
+ }
  $selected = @()
  for ($i = 0; $i -lt $componentNames.Count; $i++) {
     if ($Mask -band (1 -shl $i)) {
@@ -118,7 +148,6 @@ try {
     $config.Range('M51').Value2='UseDiagram'
     [void]$data.ClearContents()
     $values=@(-100.0,8.0,3.0,1.0,12.0,9.0)
-    $columns=@(2,3,4,7,8,9)
     for ($i=0; $i -lt 6; $i++) {
         $data.Cells.Item($i+1,1).Value2='Single'+$componentNames[$i]
         $data.Cells.Item($i+1,5).Value2='PR4'
@@ -167,6 +196,19 @@ try {
   $results+= ,$line
  }
  $proof=[ordered]@{source=$sourceHash;mask=$Mask;full=[bool]$Full;directSingles=[bool]$DirectSingles;duration=$timer.Elapsed.TotalSeconds;message=[string]$calc;batch=$results;strength=$fields}
+ if ($single) {
+    $inputRow=$book.Names.Item('rngLoadCombinations').RefersToRange.Cells.Item(2,1).Resize(1,15).Value2
+    $proof['loads']=@(foreach ($col in $columns) {$inputRow.GetValue(1,$col)})
+    $proof['forcePointTarget']=$book.Worksheets.Item('Config').Range('B162').Value2
+    $proof['compressionLimit']=$book.Worksheets.Item('Config').Range('I149').Value2
+    $proof['hoopSpacing']=$book.Worksheets.Item('Сечения').Range('D71').Value2
+    if ($proof.hoopSpacing -ne $HoopSpacing) { throw 'После открытия книги изменился шаг хомута.' }
+    if ($proof.compressionLimit -ne $CompressionLimit) { throw 'После открытия книги изменился предел сжатия бетона.' }
+    if ($proof.forcePointTarget -ne $ForcePointTarget) { throw 'После открытия книги изменилась цель силовой квадратуры.' }
+    for ($i=0; $i -lt 6; $i++) {
+        if ($null -eq $proof.loads[$i] -or $proof.loads[$i] -ne $expected[$i]) { throw 'После открытия книги изменилась одиночная нагрузка.' }
+    }
+ }
  if ($DirectSingles) {
     $input=$book.Names.Item('rngLoadCombinations').RefersToRange.Cells.Item(2,1).Resize(6,15).Value2
     $proof['loads']=@(for ($i=1; $i -le 6; $i++) { ,@(foreach($col in $columns){$input.GetValue($i,$col)}) })
@@ -189,6 +231,17 @@ try {
  }
  # На листе предельные усилия относятся к точке приложения и сохраняют заданные единицы.
  $row = $fields[2]
+ if ($ExpectTimeOut -or $ExpectDescendingNumFail) {
+    $failureStatus=if ($ExpectTimeOut) {'TimeOut'} else {'NumFail'}
+    $matchesReason=if ($ExpectTimeOut) {$row[1] -like 'Лимит*с*'} else {$row[1] -match '^NumFail.*(нисходящ|пика|спада)'}
+    if ($results[0][6] -cne $failureStatus -or $row[51] -cne $failureStatus -or -not $matchesReason -or $row[1] -like '*Исходная строка*') {
+        throw "В сводке отсутствует короткая причина $failureStatus. $($row[1])"
+    }
+    foreach ($column in 37,38,39,40,41,42,43,50) {
+        if ($null -ne $row[$column] -and [string]$row[$column] -ne '') { throw "После $failureStatus в предельных усилиях или запасе выведено число." }
+    }
+    return
+ }
  if ($results[0][6] -ne 'OK' -or $row[51] -ne 'OK') {throw "Предел не подтверждён. $($row[1])"}
  $pathName = if ($selected.Count -eq 1) { $selected[0] } else { '(' + ($selected -join '+') + ')' }
  if ($Mask -eq 6) { $pathName = 'Mxy' }
@@ -220,7 +273,6 @@ try {
     }
     if ([Math]::Abs($factor / $referenceFactor - 1.0) -gt 0.02) { throw "Расхождение с независимо проверенной предельной нагрузкой превышает 2%: $factor" }
  }
- $expected = @(-100.0, -8.0, 3.0, 1.0, 12.0, -9.0)
  for ($i = 0; $i -lt $expected.Count; $i++) {
     if ($Mask -band (1 -shl $i)) { $expected[$i] *= $factor }
     if ($null -eq $row[38 + $i] -or [Math]::Abs([double]$row[38 + $i] - $expected[$i]) -gt 1.0e-9) {
