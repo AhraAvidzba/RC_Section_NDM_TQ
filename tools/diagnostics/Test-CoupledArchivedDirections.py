@@ -106,6 +106,8 @@ def TestNative(folder, fields, trace, offset, direction, header, refined, *, ope
             bound = header[6]+header[7]*np.max(abs((context.L@(fraction*offset+factor*direction))[:56]))
             strain = np.einsum('spcd,d,pc->sp', context.op[:, nc:], field, context.axis[nc:])
             use = abs(strain)/np.where(context.long, np.where(strain >= 0., .025, .018), .02)
+            if not (np.isfinite(errors).all() and np.isfinite(actual).all() and np.isfinite(use).all() and np.isfinite(bound) and bound > 0.):
+                raise ValueError(f'Неконечное усилие, деформация или невязка в состоянии {len(records)+1}.')
             records.append(dict(factor=float(factor), errors_MPa=errors.tolist(), bound_MPa=float(bound),
                                 computed_resultants=actual.tolist(), bar_use=float(use[:, context.long].max()),
                                 hoop_use=float(use[:, ~context.long].max())))
@@ -119,6 +121,8 @@ def TestNative(folder, fields, trace, offset, direction, header, refined, *, ope
         finally:
             os.dup2(saved, 2)
             os.close(saved)
+        if not np.isfinite(coords).all():
+            raise ValueError('Неконечная конечная деформация бетонной точки в OpenSees.')
         compression = float(coords[:, :, 1].max()/.0035)
         np.savez_compressed(folder/'Concrete.npz', coordinates=coords)
     finally:
