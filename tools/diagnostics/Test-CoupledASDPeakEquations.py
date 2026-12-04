@@ -86,8 +86,8 @@ def uncertainty(matrix, residual, components, mechanical_rows=60):
     return result
 
 
-def audit(case, fixture, excel_case):
-    model, _, _ = API["model_from_case"](case, fixture)
+def audit(case, fixture, excel_case, common_secant_index=None):
+    model, reference_fields, reference_trace = API["model_from_case"](case, fixture)
     read = API["REPLAY"]["read_matrix"]
     fields = read(excel_case/"History.bin", 60, True)
     trace = read(excel_case/"LoadTrace.bin", 2, False)
@@ -101,14 +101,26 @@ def audit(case, fixture, excel_case):
     model.fields, model.trace = fields, trace
     model.TestReset(peak)
     field, factor = fields[peak], trace[peak, 1]
-    plane = model.scope["metric"]@(fields[peak-1]-fields[peak-2])
-    plane /= np.sqrt(plane@(fields[peak-1]-fields[peak-2]))
+    secant_end = peak if common_secant_index is None else common_secant_index
+    if not 2 <= secant_end <= peak:
+        raise ValueError("Общая секущая должна заканчиваться до проверяемой вершины.")
+    if common_secant_index is not None:
+        if not (np.array_equal(fields[:secant_end], reference_fields[:secant_end])
+                and np.array_equal(trace[:secant_end], reference_trace[:secant_end])):
+            raise ValueError("Общая секущая требует точного совпадения принятой истории с исходным путём.")
+    movement = fields[secant_end-1]-fields[secant_end-2]
+    plane = model.scope["metric"]@movement
+    norm_squared = plane@movement
+    if not norm_squared > 0.:
+        raise ValueError("Вырожденная секущая принятой истории.")
+    plane /= np.sqrt(norm_squared)
     station, point = np.unravel_index(model.TestResponse(field)[1][2][1, :, :model.nc].argmax(), (3,model.nc))
     target = model.TestRawCompression(field)[station,point]
     _, original, tol, concrete, steel, _, forces = model.TestEvaluate(field, factor, signed_forces=True)
     if max(original) > tol or max(concrete, steel) > 1:
         raise ValueError("Исходное равновесие вершины не прошло проверку.")
     result = dict(peak_index=peak+1, peak_lambda=factor, left=trace[peak-1,1],right=trace[peak+1,1],
+                  secant_end_state=secant_end,
                   physical_stress_tolerance_MPa=tol, weak_gauge_resultant_errors_MPa=original.tolist(),
                   force_residual_MPa=dict(zip(NAMES, forces.tolist())), identities=identities(model, field, factor), controls={})
     gram = model.scope["metric"]
@@ -155,8 +167,10 @@ if __name__ == "__main__":
     args = argparse.ArgumentParser(description=__doc__)
     for key in ("case", "fixture", "excel-case", "out"):
         args.add_argument("--"+key, type=Path, required=True)
+    args.add_argument("--common-secant-index", type=int,
+                      help="Номер последнего состояния общей секущей, начиная с 1.")
     params = args.parse_args()
-    report = audit(params.case,params.fixture,params.excel_case)
+    report = audit(params.case, params.fixture, params.excel_case, params.common_secant_index)
     with params.out.open("x", encoding="utf-8") as file:
         json.dump(report,file,indent=2,allow_nan=False)
     print(json.dumps(report,ensure_ascii=False),flush=True)
