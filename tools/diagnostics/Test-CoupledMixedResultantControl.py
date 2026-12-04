@@ -15,8 +15,9 @@ REPLAY = run_path(str(HERE / "Test-CoupledASDStepIntegration.py"))
 TANGENT = run_path(str(HERE / "Test-CoupledShearReturn.py"))["TestTangent"]
 
 
-def correct(model, initial, factor, radius, deadline, plane=None, load_scale=None, strain_step=2.e-10):
-    """Решает оба набора уравнений при заданном усилии или точно заданной проекции приращения."""
+def correct(model, initial, factor, radius, deadline, plane=None, load_scale=None, strain_step=2.e-10,
+            *, target_ratio=.5):
+    """Решает оба набора уравнений и доводит невязку до указанной доли силового допуска."""
     scale = model.scale[:60]
     zero = np.zeros(60)
     best = [float("inf"), zero]
@@ -61,12 +62,12 @@ def correct(model, initial, factor, radius, deadline, plane=None, load_scale=Non
     try:
         initial_ratio = float(max(abs(residual(zero))))
         stages.append(initial_ratio)
-        if initial_ratio > .5:
+        if initial_ratio > target_ratio:
             least_squares(residual, zero, jac=tangent, method="trf", x_scale="jac", max_nfev=32,
                           ftol=1.e-9, xtol=1.e-9, gtol=1.e-9)
             stages.append(float(best[0]))
         for _ in range(12):
-            if best[0] <= .5:
+            if best[0] <= target_ratio:
                 break
             before, q = best
             vector = residual(q)
