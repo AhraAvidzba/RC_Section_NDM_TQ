@@ -32,10 +32,10 @@ def TestControl(folder):
     return struct.unpack('<iid', (folder/'ASDStrainControl.bin').read_bytes())
 
 
-def TestApplyInputPath(model, folder):
+def TestApplyInputPath(model, folder, *, quadrature_order=5):
     """Восстанавливает все шесть компонент контрольного пути и перенос к центру из фактической записи входа."""
     values = struct.unpack('<6dii5d', (folder/'Input.bin').read_bytes())
-    assert values[7] == 5 and values[8] == 8. and values[9] == 37.5
+    assert values[7:10] == (quadrature_order, 8., 37.5)
     components = np.array(values[:6])
     masks = {1:(0,), 2:(1,), 3:(2,), 4:(3,), 5:(4,), 6:(5,), 7:tuple(range(6)), 8:(1, 2), 9:(0, 1, 2)}
     selected = np.zeros(6, bool)
