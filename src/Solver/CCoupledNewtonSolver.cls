@@ -4151,8 +4151,8 @@ Friend Function TryPreparePrincipalTransition(ByRef baseLoad() As Double, ByRef 
     Dim face() As Double, incoming() As Double, faceLambda As Double
     On Error GoTo Failed
     Dim faceSeed() As Double: faceSeed = mAccepted
-    If station.principalIndex = 0 Then
-        If Not YieldEventPrediction(previous, station, faceSeed) Then GoTo Unsuccessful
+    If Not YieldEventPrediction(previous, station, faceSeed) Then
+        If station.principalIndex = 0 Then GoTo Unsuccessful
     End If
     If Not FollowPrincipalCoordinate(station, faceSeed, currentLambda, 0#, tolerance, maxIterations, _
             mAccepted, radius, face, faceLambda, projection, absoluteTolerance, relativeTolerance) Then GoTo Unsuccessful
@@ -4162,7 +4162,11 @@ Friend Function TryPreparePrincipalTransition(ByRef baseLoad() As Double, ByRef 
     If station.principalIndex = 0 Then
         incoming = face: trialLambda = faceLambda ' Начало пластичности принимается до решения исходящей ветви с новой историей.
     Else
-        If Not FollowPrincipalCoordinate(station, face, faceLambda, Sgn(value) * gap, tolerance, maxIterations, _
+        Dim incomingSeed() As Double, incomingSeedLambda As Double
+        incomingSeed = face: incomingSeedLambda = faceLambda
+        Call InterpolatePrincipalSeed(station, mAccepted, face, currentLambda, faceLambda, _
+                Sgn(value) * gap, incomingSeed, incomingSeedLambda)
+        If Not FollowPrincipalCoordinate(station, incomingSeed, incomingSeedLambda, Sgn(value) * gap, tolerance, maxIterations, _
                 mAccepted, radius, incoming, trialLambda, projection, absoluteTolerance, relativeTolerance) Then GoTo Unsuccessful
     End If
     If Not SpatialIncrementAdvances(previous, mAccepted, incoming, advance, oldIncrement) Then GoTo Unsuccessful
@@ -4235,13 +4239,21 @@ Friend Function TryCompletePrincipalTransition(ByVal transition As CCoupledPrinc
             mAccepted, radius, face, faceLambda, projection, absoluteTolerance, relativeTolerance) Then GoTo Unsuccessful
     If Not PrincipalSteelWithinLimits(face) Then GoTo Unsuccessful
     If SpatialFieldDistance(originalFace, face) > radius Then GoTo Unsuccessful
-    Dim outgoingSeed() As Double, origin() As Double, seedDegree As Long
-    outgoingSeed = face
+    Dim outgoingSeed() As Double, outgoingSeedLambda As Double, origin() As Double, seedDegree As Long
+    Dim outgoingTarget As Double: outgoingTarget = -transition.incomingSign * transition.PrincipalGap
+    outgoingSeed = face: outgoingSeedLambda = faceLambda
     If station.principalIndex = 0 Then
         transition.CopyOrigin origin
         For seedDegree = 1 To mGaugeStart - 1: outgoingSeed(seedDegree) = face(seedDegree) + face(seedDegree) - origin(seedDegree): Next seedDegree
+    Else
+        Dim extension() As Double: extension = face
+        For seedDegree = 1 To UBound(face)
+            extension(seedDegree) = face(seedDegree) + 2# * (face(seedDegree) - incoming(seedDegree))
+        Next seedDegree
+        Call InterpolatePrincipalSeed(station, face, extension, faceLambda, faceLambda + 2# * (faceLambda - currentLambda), _
+                outgoingTarget, outgoingSeed, outgoingSeedLambda)
     End If
-    If Not FollowPrincipalCoordinate(station, outgoingSeed, faceLambda, -transition.incomingSign * transition.PrincipalGap, _
+    If Not FollowPrincipalCoordinate(station, outgoingSeed, outgoingSeedLambda, outgoingTarget, _
             tolerance, maxIterations, mAccepted, radius, outgoing, trialLambda, projection, absoluteTolerance, relativeTolerance) Then GoTo Unsuccessful
     If station.principalIndex = 0 Then
         Dim halfField() As Double, halfLambda As Double, halfSeed() As Double, doubled() As Double, stepLength As Double, i As Long
@@ -4289,6 +4301,35 @@ Unsuccessful:
 Failed:
     If Err.number <> 6 And Err.number <> 11 Then Err.Raise Err.number, Err.source, Err.description
     Resume Unsuccessful
+End Function
+
+' Интерполирует знаковую цель по двум полям при неизменной принятой истории.
+' Пригодность прогноза проверяется в FollowPrincipalCoordinate по исходным уравнениям.
+Private Function InterpolatePrincipalSeed(ByRef station As TYieldStation, ByRef first() As Double, _
+        ByRef last() As Double, ByVal firstLambda As Double, ByVal lastLambda As Double, _
+        ByVal target As Double, ByRef seed() As Double, ByRef seedLambda As Double) As Boolean
+    Dim interval As TYieldStation: interval = station
+    Dim strain(1 To COMPONENT_COUNT) As Double, unused() As Double, fraction As Double
+    YieldStrain interval.point, interval.side, first, strain
+    If Not ReadTransitionValue(interval, strain, interval.FromValue, unused, False) Then Exit Function
+    YieldStrain interval.point, interval.side, last, strain
+    If Not ReadTransitionValue(interval, strain, interval.ToValue, unused, False) Then Exit Function
+    If target < GeomMin(interval.FromValue, interval.ToValue) Or target > GeomMax(interval.FromValue, interval.ToValue) Then Exit Function
+    If target = interval.ToValue Then
+        fraction = 1#
+    ElseIf target <> interval.FromValue Then
+        If Not LocateYieldCoordinate(interval, first, last, target, fraction) Then Exit Function
+    End If
+
+    Dim factor As Double: factor = firstLambda + fraction * (lastLambda - firstLambda)
+    If factor <= 0# Then Exit Function
+    Dim degree As Long
+    seed = first
+    For degree = 1 To UBound(seed)
+        seed(degree) = first(degree) + fraction * (last(degree) - first(degree))
+    Next degree
+    seedLambda = factor
+    InterpolatePrincipalSeed = True
 End Function
 
 ' Сообщает о проверенном точном lambda=1 только для ещё не принятого кандидата материального перехода.
