@@ -56,13 +56,7 @@ def main():
             point = tuple(np.unravel_index(coordinates[:,:,1].argmax(), coordinates[:,:,1].shape))
             initial = float(coordinates[point][1])
             assert abs(initial/readback[2]-steps[-1]['compression_use']) < 1.e-9
-            operator = model.op[point]
-            perturbations = np.linalg.pinv(operator).T*2.e-10
-            def tangent(field):
-                """Дифференцирует одну скалярную координату по шести допустимым приращениям деформации."""
-                gradient = np.array([(model.TestRawCompression(field+delta)[point]-model.TestRawCompression(field-delta)[point])/4.e-10
-                                     for delta in perturbations]) @ operator
-                return np.vstack((api['TestTangent'](model,field), 30000.*gradient))
+            tangent = api['TestCompressionTangent'](model, *point)
             weight = model.coords[:, 2]
             metric = (model.op*np.sqrt(weight[None,:,None,None]*np.array([1.,1.,1.,.5,.5,.5])[None,None,:,None]
                                        /(3.*weight.sum()))).reshape(-1,60)

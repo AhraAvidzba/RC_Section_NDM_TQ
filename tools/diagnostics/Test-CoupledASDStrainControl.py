@@ -205,6 +205,64 @@ def TestSolveRawControl(model, anchor, factor, station, point, target, seconds, 
     return candidate, row
 
 
+def TestMinimaxControl(model, anchor, factor, station, point, target, seed, seconds):
+    """Уточняет пробу по наибольшей фактической невязке, включая все шесть усилий и условие управления."""
+    from scipy.optimize import linprog
+
+    start = monotonic()
+    scale = model.scale[:60]
+    q = np.r_[(seed[:-1] - anchor) / scale, seed[-1] - factor]
+    radius = min(1., max(.001, np.linalg.norm(q, np.inf)))
+    records = []
+
+    def evaluate(position):
+        if monotonic() - start > seconds:
+            raise TimeoutError
+        field = anchor + scale * position[:-1]
+        load = factor + position[-1]
+        weak, errors, tolerance, concrete, steel, _, forces = model.TestEvaluate(field, load, signed_forces=True)
+        control = 30000. * (model.TestRawCompression(field)[station, point] - target)
+        residual = np.r_[weak / tolerance, forces / tolerance, control / .0001]
+        info = dict(errors_MPa=errors.tolist(), tolerance_MPa=tolerance, concrete_use=concrete, steel_use=steel,
+                    lambda_value=float(load), control_error_MPa=float(control), best_score=float(max(abs(residual))))
+        return residual, info
+
+    residual, best = evaluate(q)
+    outcome = 'NumFail'
+    try:
+        for _ in range(16):
+            if best['best_score'] <= 1.:
+                outcome = 'EquilibriumCandidate'
+                break
+            h = np.cbrt(np.finfo(float).eps) * np.maximum(1., abs(q))
+            tangent = np.column_stack([(evaluate(q + delta)[0] - evaluate(q - delta)[0]) / (2. * width)
+                                       for delta, width in zip(np.diag(h), h, strict=True)])
+            matrix = np.vstack((tangent, -tangent))
+            bounds = [(-radius, radius)] * len(q) + [(0., None)]
+            current_load = factor + q[-1]
+            bounds[-2] = (max(-radius, 1.e-8 - current_load), min(radius, 100. - current_load))
+            linear = linprog(np.r_[np.zeros(len(q)), 1.], A_ub=np.c_[matrix, -np.ones(len(matrix))],
+                             b_ub=np.r_[-residual, residual], bounds=bounds, method='highs')
+            if not linear.success:
+                break
+            previous = best['best_score']
+            for fraction in (1., .5, .25, .125, .0625):
+                proposed = q + fraction * linear.x[:-1]
+                trial, info = evaluate(proposed)
+                if info['best_score'] < previous:
+                    q, residual, best = proposed, trial, info
+                    break
+            records.append(dict(before=previous, after=best['best_score'], radius=radius))
+            if best['best_score'] == previous or fraction < .5:
+                radius *= .5
+    except TimeoutError:
+        outcome = 'TimeLimit'
+    if best['best_score'] <= 1.:
+        outcome = 'EquilibriumCandidate'
+    best.update(outcome=outcome, seconds=monotonic()-start, corrections=records)
+    return np.r_[anchor + scale * q[:-1], factor + q[-1]], best
+
+
 def TestCreateNativeContext(model, prefix, folder):
     """Готовит самостоятельный нативный контекст на полном исходном префиксе, включая материальные точки нулевого веса."""
     case = folder/'NativeIndependent'

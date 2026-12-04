@@ -97,7 +97,21 @@ def TestRecord(ctx, model, field, factor, offset, direction, limits, shear, prev
     return row, coordinates
 
 
-def TestTangent(model, field, strain_step=2.e-10, shear_resultants=False):
+def TestCompressionTangent(model, station, point):
+    """Собирает производные равновесия и управляющей координаты при той же принятой истории."""
+    operator = model.op[station, point]
+    perturbations = np.linalg.pinv(operator).T * 2.e-10
+
+    def tangent(field):
+        gradient = np.array([(model.TestRawCompression(field + delta)[station, point]
+                              - model.TestRawCompression(field - delta)[station, point]) / 4.e-10
+                             for delta in perturbations]) @ operator
+        return np.vstack((TestTangent(model, field), 30000. * gradient))
+
+    return tangent
+
+
+def TestTangent(model, field, strain_step=2.e-10, shear_resultants=False, *, all_resultants=False):
     """Дифференцирует отклик шести компонент внутри каждой материальной точки при одной неизменной предыстории."""
     strains = model.op@field
     h = strain_step
@@ -115,6 +129,14 @@ def TestTangent(model, field, strain_step=2.e-10, shear_resultants=False):
         return np.einsum('pci,pcd,pdj->ij',weight,tangent[station],model.op[station],optimize=True)
     matrix = model.g+project(model.w,1)+(project(model.v,2)-project(model.v,0))/.002
     matrix[56:] *= 30000.
+    if all_resultants:
+        weights = model.coords[:, 2]
+        stress = tangent[1] @ model.op[1]
+        normal, shear_x, shear_y = (stress[:, component] for component in (2, 4, 5))
+        global_rows = np.stack((weights @ normal, (weights*model.y) @ normal, (weights*model.x) @ normal,
+                                (weights*model.x) @ shear_y - (weights*model.y) @ shear_x,
+                                weights @ shear_x, weights @ shear_y))
+        return np.vstack((matrix, global_rows / model.force_scales[:, None]))
     if shear_resultants:
         weights=model.coords[:,2]/model.area
         shear=np.einsum('p,pcd,pdj->cj',weights,tangent[1,:,4:6],model.op[1],optimize=True)
@@ -122,18 +144,32 @@ def TestTangent(model, field, strain_step=2.e-10, shear_resultants=False):
     return matrix
 
 
-def TestSolve(model, seed, factor, projection=None, target=0.):
+def TestSolve(model, seed, factor, projection=None, target=0., *, exact_plane=False):
     """Использует одну систему равновесия для заданной нагрузки и локальной линейной меры деформации."""
     scales = model.scale[:60]
     started = monotonic()
+    basis = None
+    if exact_plane:
+        from scipy.linalg import null_space
+        if projection is None:
+            raise ValueError("Для исключения координаты нужна заданная плоскость.")
+        row = projection * scales
+        length = np.linalg.norm(row)
+        if not np.isfinite(length) or length <= 0.:
+            raise ValueError("Нулевая нормаль плоскости управления.")
+        seed = seed + scales * (row / length) * ((target - projection @ seed) / length)
+        basis = null_space((row / length)[None, :])
+
     def physical(q):
+        if basis is not None:
+            return seed + scales * (basis @ q[:-1]), factor + q[-1]
         return seed+q[:60]*scales, factor if projection is None else factor+q[-1]
     def residual(q):
         if monotonic()-started > 12.:
             raise TimeoutError
         field, value = physical(q)
         r = model.TestEvaluate(field, value)[0]
-        return r if projection is None else np.r_[r,30000.*(projection@field-target)]
+        return r if projection is None or basis is not None else np.r_[r,30000.*(projection@field-target)]
     def jacobian(q):
         if monotonic()-started > 12.:
             raise TimeoutError
@@ -141,8 +177,10 @@ def TestSolve(model, seed, factor, projection=None, target=0.):
         if projection is None:
             return matrix
         external = -(model.L@model.direction)*np.r_[np.ones(56), np.full(4,30000.)]
+        if basis is not None:
+            return np.column_stack((matrix @ basis, external))
         return np.vstack((np.column_stack((matrix,external)), np.r_[30000.*projection*scales,0.]))
-    start = np.zeros(60 if projection is None else 61)
+    start = np.zeros(60 if projection is None or basis is not None else 61)
     solved = root(residual,start,jac=jacobian,method='hybr',options={'xtol':1.e-10,'maxfev':100})
     calls = solved.nfev
     if max(abs(residual(solved.x))) > 1.e-7:
