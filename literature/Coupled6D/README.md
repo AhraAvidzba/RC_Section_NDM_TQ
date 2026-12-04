@@ -307,3 +307,5 @@ SHA-256 — `D1A4CD926AD4AE92D945850F2285634F56D084282BED7451B8BB98DD3E0C4893`.
 ```powershell
 curl.exe -fsSL "https://strathprints.strath.ac.uk/85842/1/Lewandowski_etal_CMAME_2023_Multifield_finite_strain_plasticity_theory_and_numerics.pdf" -o "literature/Coupled6D/NumericalControl/Lewandowski-2023-Multifield-Plasticity.pdf"
 ```
+
+При проверке позднего максимума T+Qx+Qy использован раздел 4.3 статьи C. Gräser, D. Kienle и O. Sander *Truncated nonsmooth Newton multigrid for phase-field brittle-fracture problems, with analysis*, Computational Mechanics 72, 1059–1089 (2023). Авторы рассматривают выбор производной соседней гладкой ветви спектрального разложения. В НДМ отдельно проверены знаковые переходы главного эффективного напряжения на её законе ASD. В `NumericalControl/GraeserKienleSander2023_TruncatedNonsmoothNewton.pdf` сохранён неизменённый издательский PDF с SHA-256 `128b56654ff3f91a68ee943e5cfd87a8b92b777b9e33c9a4cdfacb9e9d33853b`. [Публикация](https://doi.org/10.1007/s00466-023-02330-x), [лицензия CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
