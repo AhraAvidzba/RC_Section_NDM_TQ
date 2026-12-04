@@ -255,6 +255,24 @@ Friend Function TryStep(ByVal force As Double, ByVal mx As Double, ByVal my As D
         initialField:=initialField, retainDirectProof:=retainDirectProof)
 End Function
 
+' Проверяет сохранённое поле от текущей принятой истории без построения касательной.
+' Все материальные точки проходят пробу, а силовые уравнения и связи проверяются штатным допуском.
+Friend Function TryCheckForceField(ByRef load() As Double, ByRef field() As Double, _
+        ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double) As Boolean
+    If mHybridActive Or absoluteTolerance <= 0# Or relativeTolerance <= 0# Then Exit Function
+    If LBound(load) <> 1 Or UBound(load) <> COMPONENT_COUNT Then Exit Function
+    If LBound(field) <> 1 Or UBound(field) <> mDegreeCount Then Exit Function
+    ResetSolveState
+    mControlActive = False: mConsistentControl = False: mArcLoadProjection = 0#
+    mSection.LoadEquations load(1), load(2), load(3), load(4), load(5), load(6), mExternal
+    If Not Evaluate(field, False) Then Exit Function
+    Dim tolerance As Double: tolerance = EquilibriumTolerance(absoluteTolerance, relativeTolerance)
+    If EquilibriumNorm(load, field) > tolerance Or Not GaugesVerified(tolerance) Then Exit Function
+    mCandidate = field
+    PublishCandidate 0#
+    TryCheckForceField = True
+End Function
+
 ' Повторяет неудачную силовую пробу с независимым прогнозом только за оставшиеся итерации.
 ' Прогноз меняет начальное поле; нагрузка, принятая история и критерии равновесия сохраняются.
 Private Function TryAlternativeForceField(ByRef load() As Double, ByRef prediction As Variant, _

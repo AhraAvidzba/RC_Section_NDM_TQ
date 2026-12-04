@@ -134,9 +134,12 @@ Private Function ReplayPoint(ByVal solver As CCoupledNewtonSolver, ByRef field()
     If mBudget.IsExpired Then Exit Function
     Dim load(1 To 6) As Double, j As Long, seed As Variant
     For j = 1 To 6: load(j) = fraction * mOffset(j) + factor * mDirection(j): Next j
-    seed = field
-    If solver.TryStep(load(1), load(2), load(3), load(4), load(5), load(6), mAbsolute, mRelative, mIterations, initialField:=seed) Then _
-        ReplayPoint = (solver.GoverningMaterialUse(False) <= 1#)
+    If Not solver.TryCheckForceField(load, field, mAbsolute, mRelative) Then
+        seed = field
+        If Not solver.TryStep(load(1), load(2), load(3), load(4), load(5), load(6), _
+                mAbsolute, mRelative, mIterations, initialField:=seed) Then Exit Function
+    End If
+    ReplayPoint = (solver.GoverningMaterialUse(False) <= 1#)
 End Function
 
 ' Добавляет в выходную историю только состояние основного закона после проверки равновесия и материалов.

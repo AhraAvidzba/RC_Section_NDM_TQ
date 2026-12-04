@@ -465,6 +465,20 @@ Public Function RunCoupledNewtonTests() As String
             TestExpectNear resultants(i), expected(i), 0.00001, "recovered component " & CStr(i), passed, failed, report
         Next i
         solver.DiscardStep
+        ok = solver.TryCheckForceField(expected, field, 1E-9, 1E-8)
+        TestRecord ok, "saved six component field passes equilibrium without correction", passed, failed, report
+        If ok Then
+            Dim rechecked() As Double, unchanged As Boolean
+            solver.CopyTrial rechecked, resultants: unchanged = True
+            For i = 1 To UBound(field): unchanged = unchanged And (rechecked(i) = field(i)): Next i
+            TestRecord unchanged, "checking a saved field preserves its coordinates", passed, failed, report
+        End If
+        expected(6) = expected(6) - 1000#
+        TestRecord Not solver.TryCheckForceField(expected, field, 1E-9, 1E-8), _
+            "saved field is rejected after changing Qy", passed, failed, report
+        solver.CopyAccepted acceptedField
+        TestRecord Abs(acceptedField(1) - STRAIN) < 1E-12, _
+            "checking a saved field leaves the previous accepted field", passed, failed, report
     End If
     TestRecord material.TestAcceptedSteps = 1, "discard leaves history", passed, failed, report
     solver.ResetHistory
