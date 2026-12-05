@@ -243,7 +243,8 @@ InvalidLimit:
     Dim number As Long, source As String, description As String
     number = Err.number: source = Err.source: description = Err.description
     If number = 18 Then Err.Raise number, source, description ' Отмена не преобразуется в ошибку ввода.
-    If InStr(1, description, "rngCoupledMaterialSettings", vbTextCompare) = 0 Then _
+    If InStr(1, description, "rngCoupledMaterialSettings", vbTextCompare) = 0 And _
+            InStr(1, description, "rngCapacityCriteria", vbTextCompare) = 0 Then _
         description = description & " Таблица rngCoupledMaterialSettings."
     Err.Raise number, source, description
 End Function

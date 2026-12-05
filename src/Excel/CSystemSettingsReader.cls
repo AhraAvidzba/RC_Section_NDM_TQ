@@ -18,7 +18,7 @@ Option Explicit
 ' При отсутствии обязательного ключа или таблицы выдаёт понятную ошибку ввода.
 
 Private mKeys() As String ' Имена настроек Config: Solver.Method, Capacity.SolutionStrategy и т.п.
-Private mValues() As String ' Значения, которые ввел пользователь или подставили формулы таблицы.
+Private mValues() As Variant ' Значения, которые ввел пользователь или подставили формулы таблицы.
 Private mValueHasError() As Boolean ' Факт ошибочной ячейки хранится независимо от пояснения.
 Private mValueErrors() As String ' Отложенные ошибки условных полей: выдаются при запросе активного параметра без подстановки значения.
 Private mDefaults() As String ' Сопутствующий текст, переданный при AppendSetting; сам по себе не заменяет пустое значение настройки.
@@ -75,14 +75,14 @@ Private Sub ReadCapacityCriteria(ByVal workbook As Object, ByVal coupledOnly As 
             If index > 0 Then
                 sourceColumn = col: If row = 6 Then sourceColumn = 2
                 value = data(row, sourceColumn)
-                mLocations(index) = "лист Config, ячейка " & table.Cells(row, sourceColumn).Address(False, False)
+                mLocations(index) = "лист Config, ячейка " & table.Cells(row, sourceColumn).Address(False, False) & " (rngCapacityCriteria)"
                 mValueHasError(index) = IsError(value): mValueErrors(index) = vbNullString
                 If IsError(value) Then
-                    mValues(index) = vbNullString: mValueErrors(index) = "Ошибка Excel в таблице критериев несущей способности."
+                    mValues(index) = vbNullString: mValueErrors(index) = DeferredInputError(key, mLocations(index), value)
                 ElseIf key = "Capacity.StopAfterFirstPeak" Then
                     If Len(Trim$(CStr(value))) > 0 Then mValues(index) = "Yes" Else mValues(index) = "No"
                 Else
-                    mValues(index) = Trim$(CStr(value))
+                    mValues(index) = StoredCellValue(value)
                 End If
             End If
         Next col
@@ -268,13 +268,13 @@ Private Sub AppendSettingsRange(ByVal settingsRange As Object, Optional ByVal ra
     Dim rowIndex As Long
     For rowIndex = 2 To UBound(data, 1) ' Обычные таблицы читаются как ключ/значение. Строки с заголовками секций в квадратных скобках пропускаются.
         Dim keyValue As String
-        keyValue = ConfigCellText(data(rowIndex, 1), "ключ настройки", rowIndex, vbNullString, False, 1)
+        keyValue = ConfigCellValue(data(rowIndex, 1), "ключ настройки", rowIndex, vbNullString, False, 1)
         If Len(keyValue) > 0 And left$(keyValue, 1) <> "[" Then
             Dim sourceValue As String
             If columnCount >= 6 Then
-                sourceValue = ConfigCellText(data(rowIndex, 6), "комментарий", rowIndex, keyValue, True)
+                sourceValue = ConfigCellValue(data(rowIndex, 6), "комментарий", rowIndex, keyValue, True)
             ElseIf columnCount >= 4 Then
-                sourceValue = ConfigCellText(data(rowIndex, 4), "комментарий", rowIndex, keyValue, True)
+                sourceValue = ConfigCellValue(data(rowIndex, 4), "комментарий", rowIndex, keyValue, True)
             Else
                 sourceValue = vbNullString
             End If
@@ -285,8 +285,8 @@ Private Sub AppendSettingsRange(ByVal settingsRange As Object, Optional ByVal ra
                 AppendDeferredInputValue data, keyValue, rowIndex, 2, sourceValue
             Else
                 AppendSetting keyValue, _
-                    ConfigCellText(data(rowIndex, 2), "значение", rowIndex, keyValue, False, 2), _
-                    ConfigCellText(data(rowIndex, 3), "единица измерения", rowIndex, keyValue, True), _
+                    ConfigCellValue(data(rowIndex, 2), "значение", rowIndex, keyValue, False, 2), _
+                    ConfigCellValue(data(rowIndex, 3), "единица измерения", rowIndex, keyValue, True), _
                     sourceValue, rowIndex, 2
             End If
         End If
@@ -298,7 +298,7 @@ End Sub
 Private Sub AppendCoupledMaterialSettings(ByRef data As Variant)
     Dim row As Long, key As String
     For row = 2 To UBound(data, 1)
-        key = ConfigCellText(data(row, 1), "ключ связанного расчёта", row, vbNullString, False, 1)
+        key = ConfigCellValue(data(row, 1), "ключ связанного расчёта", row, vbNullString, False, 1)
         If Len(key) > 0 Then
             If StrComp(left$(key, 8), "Coupled.", vbTextCompare) <> 0 Or HasKey(key) Then _
                 Err.Raise vbObjectError + 4316, "CSystemSettingsReader", _
@@ -318,7 +318,7 @@ Private Sub RequireSettingsHeaders(ByRef data As Variant, ByVal tableCaption As 
         "Восстановите все колонки таблицы и ссылку на нее в диспетчере имен Excel."
     Dim index As Long, actual As String
     For index = LBound(headers) To UBound(headers)
-        actual = ConfigCellText(data(1, index + 1), "заголовок таблицы", 1, tableCaption, False, index + 1)
+        actual = ConfigCellValue(data(1, index + 1), "заголовок таблицы", 1, tableCaption, False, index + 1)
         If StrComp(actual, CStr(headers(index)), vbTextCompare) <> 0 Then
             Err.Raise vbObjectError + 4316, "CSystemSettingsReader", _
                 "Таблица """ & tableCaption & """ (" & InputCellLocation(1, index + 1) & _
@@ -328,21 +328,30 @@ Private Sub RequireSettingsHeaders(ByRef data As Variant, ByVal tableCaption As 
     Next index
 End Sub
 
-' Возвращает текст ячейки Config, сохраняя различие между обычным значением
+' Возвращает число Excel или текст ячейки Config, сохраняя различие между обычным значением
 ' и ошибкой формулы Excel. Ошибка расчетного поля получает точный адрес;
 ' нерасчетные комментарии могут игнорировать ее вместо текста Error 2015.
-Private Function ConfigCellText(ByVal cellValue As Variant, ByVal columnName As String, _
+Private Function ConfigCellValue(ByVal cellValue As Variant, ByVal columnName As String, _
         ByVal rowIndex As Long, ByVal keyValue As String, _
-        Optional ByVal allowFormulaErrorAsEmpty As Boolean = False, Optional ByVal columnIndex As Long = 0) As String
+        Optional ByVal allowFormulaErrorAsEmpty As Boolean = False, Optional ByVal columnIndex As Long = 0) As Variant
     If IsError(cellValue) Then
-        If allowFormulaErrorAsEmpty Then Exit Function
+        If allowFormulaErrorAsEmpty Then ConfigCellValue = vbNullString: Exit Function
         If Len(keyValue) = 0 Then keyValue = "строка " & CStr(rowIndex)
         Err.Raise vbObjectError + 4309, "CSystemSettingsReader", _
             "Настройка " & keyValue & " (" & InputCellLocation(rowIndex, columnIndex) & _
             ") содержит ошибку Excel в колонке """ & columnName & _
             """. " & InputDiagnosticValueLine(cellValue) & " Исправьте формулу или введите допустимое значение вместо ошибки Excel."
     End If
-    ConfigCellText = Trim$(CStr(cellValue))
+    ConfigCellValue = StoredCellValue(cellValue)
+End Function
+
+' Value2 передаёт число как Double. CStr нужен только для текстовых настроек и диагностики.
+Private Function StoredCellValue(ByVal value As Variant) As Variant
+    If VarType(value) = vbDouble Then
+        StoredCellValue = value
+    Else
+        StoredCellValue = Trim$(CStr(value))
+    End If
 End Function
 
 ' Распознает компактную таблицу параметров бетона:
@@ -361,17 +370,17 @@ Private Sub AppendConcreteMaterialParameters(ByRef data As Variant)
     Dim rowIndex As Long
     For rowIndex = 2 To UBound(data, 1)
         Dim rowKey As String
-        rowKey = ConfigCellText(data(rowIndex, 1), "параметр бетона", rowIndex, vbNullString, False, 1)
+        rowKey = ConfigCellValue(data(rowIndex, 1), "параметр бетона", rowIndex, vbNullString, False, 1)
         If Len(rowKey) = 0 Then GoTo nextRow
 
-        Dim compressionValue As String
-        Dim tensionValue As String
+        Dim compressionValue As Variant
+        Dim tensionValue As Variant
         Dim commentValue As String
-        compressionValue = ConfigCellText(data(rowIndex, 2), "Сжатие", rowIndex, rowKey, False, 2)
+        compressionValue = ConfigCellValue(data(rowIndex, 2), "Сжатие", rowIndex, rowKey, False, 2)
         tensionValue = vbNullString
         If StrComp(rowKey, "Concrete.Rb.mc2", vbTextCompare) <> 0 Then _
-            tensionValue = ConfigCellText(data(rowIndex, 3), "Растяжение", rowIndex, rowKey, False, 3) ' Rb,mc2 относится только к сжатию; неприменимая клетка растяжения не является входным параметром, даже если в ней ошибочная формула.
-        If UBound(data, 2) >= 5 Then commentValue = ConfigCellText(data(rowIndex, 5), "комментарий", rowIndex, rowKey, True, 5)
+            tensionValue = ConfigCellValue(data(rowIndex, 3), "Растяжение", rowIndex, rowKey, False, 3) ' Rb,mc2 относится только к сжатию; неприменимая клетка растяжения не является входным параметром, даже если в ней ошибочная формула.
+        If UBound(data, 2) >= 5 Then commentValue = ConfigCellValue(data(rowIndex, 5), "комментарий", rowIndex, rowKey, True, 5)
 
         Select Case LCase$(rowKey)
             Case "concrete.r.uls(i)", "concrete.r.i(uls)", "concrete.r.uls"
@@ -416,15 +425,15 @@ Private Sub AppendSteelMaterialParameters(ByRef data As Variant)
     Dim rowIndex As Long
     For rowIndex = 2 To UBound(data, 1)
         Dim rowKey As String
-        rowKey = ConfigCellText(data(rowIndex, 1), "параметр арматуры", rowIndex, vbNullString, False, 1)
+        rowKey = ConfigCellValue(data(rowIndex, 1), "параметр арматуры", rowIndex, vbNullString, False, 1)
         If Len(rowKey) = 0 Then GoTo nextRow
 
-        Dim compressionValue As String
-        Dim tensionValue As String
+        Dim compressionValue As Variant
+        Dim tensionValue As Variant
         Dim commentValue As String
-        compressionValue = ConfigCellText(data(rowIndex, 2), "Сжатие", rowIndex, rowKey, False, 2)
-        tensionValue = ConfigCellText(data(rowIndex, 3), "Растяжение", rowIndex, rowKey, False, 3)
-        If UBound(data, 2) >= 5 Then commentValue = ConfigCellText(data(rowIndex, 5), "комментарий", rowIndex, rowKey, True, 5)
+        compressionValue = ConfigCellValue(data(rowIndex, 2), "Сжатие", rowIndex, rowKey, False, 2)
+        tensionValue = ConfigCellValue(data(rowIndex, 3), "Растяжение", rowIndex, rowKey, False, 3)
+        If UBound(data, 2) >= 5 Then commentValue = ConfigCellValue(data(rowIndex, 5), "комментарий", rowIndex, rowKey, True, 5)
 
         Select Case LCase$(rowKey)
             Case "steel.r.uls(i)", "steel.r.i(uls)", "steel.r.uls"
@@ -482,11 +491,11 @@ Private Sub AppendPlotAnnotationSettings(ByRef data As Variant)
     Dim rowIndex As Long
     For rowIndex = 2 To UBound(data, 1)
         Dim settingName As String
-        settingName = ConfigCellText(data(rowIndex, 1), "параметр аннотации", rowIndex, vbNullString, False, 1)
+        settingName = ConfigCellValue(data(rowIndex, 1), "параметр аннотации", rowIndex, vbNullString, False, 1)
         If Len(settingName) > 0 And left$(settingName, 1) <> "[" Then
             If settingName = "ContourLineWeight" Then
                 AppendDeferredInputValue data, "Plot.ContourLineWeight", rowIndex, 2, _
-                    ConfigCellText(data(rowIndex, 5), "комментарий", rowIndex, "Plot.ContourLineWeight", True, 5)
+                    ConfigCellValue(data(rowIndex, 5), "комментарий", rowIndex, "Plot.ContourLineWeight", True, 5)
             Else
                 AppendPlotAnnotationValue data, "Plot.RebarLabels." & settingName, rowIndex, 2
                 AppendPlotAnnotationValue data, "Plot.Dimensions." & settingName, rowIndex, 3
@@ -510,7 +519,7 @@ Private Sub AppendPlotAnnotationValue(ByRef data As Variant, ByVal keyValue As S
         Exit Sub
     End If
     AppendDeferredInputValue data, keyValue, rowIndex, columnIndex, _
-        ConfigCellText(data(rowIndex, 5), "комментарий", rowIndex, keyValue, True, 5)
+        ConfigCellValue(data(rowIndex, 5), "комментарий", rowIndex, keyValue, True, 5)
 End Sub
 
 ' Читает INPUT/OUTPUT; справочный INTERNAL не является настройкой и не проверяется.
@@ -518,12 +527,12 @@ Private Sub AppendUnitSettings(ByRef data As Variant)
     Dim rowIndex As Long
     For rowIndex = 2 To UBound(data, 1)
         Dim quantity As String
-        quantity = UnitQuantityKey(ConfigCellText(data(rowIndex, 1), "физическая величина", rowIndex, vbNullString, False, 1))
+        quantity = UnitQuantityKey(ConfigCellValue(data(rowIndex, 1), "физическая величина", rowIndex, vbNullString, False, 1))
         If Len(quantity) > 0 Then
             Dim value As String
-            value = ConfigCellText(data(rowIndex, 2), "INPUT", rowIndex, "Units." & quantity & ".Input", False, 2)
+            value = ConfigCellValue(data(rowIndex, 2), "INPUT", rowIndex, "Units." & quantity & ".Input", False, 2)
             AppendSetting "Units." & quantity & ".Input", value, value, "Пользовательская единица ввода", rowIndex, 2
-            value = ConfigCellText(data(rowIndex, 4), "OUTPUT", rowIndex, "Units." & quantity & ".Output", False, 4)
+            value = ConfigCellValue(data(rowIndex, 4), "OUTPUT", rowIndex, "Units." & quantity & ".Output", False, 4)
             AppendSetting "Units." & quantity & ".Output", value, value, "Пользовательская единица вывода", rowIndex, 4
         End If
     Next rowIndex
@@ -534,10 +543,10 @@ Private Sub AppendSignConventionSettings(ByRef data As Variant)
     Dim rowIndex As Long
     For rowIndex = 2 To UBound(data, 1)
         Dim quantity As String
-        quantity = SignQuantityKey(ConfigCellText(data(rowIndex, 1), "компонента нагрузки", rowIndex, vbNullString, False, 1))
+        quantity = SignQuantityKey(ConfigCellValue(data(rowIndex, 1), "компонента нагрузки", rowIndex, vbNullString, False, 1))
         If Len(quantity) > 0 Then
             Dim value As String
-            value = ConfigCellText(data(rowIndex, 2), "USER", rowIndex, "Sign." & quantity & ".User", False, 2)
+            value = ConfigCellValue(data(rowIndex, 2), "USER", rowIndex, "Sign." & quantity & ".User", False, 2)
             AppendSetting "Sign." & quantity & ".User", value, value, "Пользовательское правило знаков", rowIndex, 2
         End If
     Next rowIndex
@@ -570,12 +579,12 @@ End Function
 ' Предварительная геометрия не выбирает сочетание; Worst не требует пользовательского ID.
 Private Sub AppendDeferredInputValue(ByRef data As Variant, ByVal key As String, _
         ByVal rowIndex As Long, ByVal columnIndex As Long, Optional ByVal source As String = vbNullString)
-    Dim value As String, valueError As String, valueHasError As Boolean
+    Dim value As Variant, valueError As String, valueHasError As Boolean
     If IsError(data(rowIndex, columnIndex)) Then
         valueHasError = True
         valueError = DeferredInputError(key, InputCellLocation(rowIndex, columnIndex), data(rowIndex, columnIndex))
     Else
-        value = ConfigCellText(data(rowIndex, columnIndex), "значение", rowIndex, key, False, columnIndex)
+        value = ConfigCellValue(data(rowIndex, columnIndex), "значение", rowIndex, key, False, columnIndex)
     End If
     AppendSetting key, value, value, source, rowIndex, columnIndex, valueError, valueHasError
 End Sub
@@ -615,7 +624,7 @@ Public Sub RefreshNamedFormulaValue(ByVal Workbook As Object, ByVal key As Strin
     If mValueHasError(index) Then
         mValueErrors(index) = DeferredInputError(key, location, value)
     Else
-        mValues(index) = Trim$(CStr(value))
+        mValues(index) = StoredCellValue(value)
         mValueErrors(index) = vbNullString
     End If
     Exit Sub
@@ -629,7 +638,7 @@ End Sub
 ' Добавляет имя настройки и значение в общие массивы. Для небольшого
 ' числа настроек Config поиск по ним достаточно быстр и не требует
 ' отдельных объектов на каждое значение.
-Private Sub AppendSetting(ByVal keyValue As String, ByVal settingValue As String, _
+Private Sub AppendSetting(ByVal keyValue As String, ByVal settingValue As Variant, _
         ByVal defaultValue As String, ByVal sourceValue As String, _
         Optional ByVal valueRow As Long = 0, Optional ByVal valueColumn As Long = 0, _
         Optional ByVal valueError As String = vbNullString, Optional ByVal valueHasError As Boolean = False)
@@ -786,28 +795,25 @@ End Sub
 ' скрытое значение для явно заданной пустой или незаполненной ячейки, но не для отсутствующего ключа.
 Public Function GetDouble(ByVal key As String, Optional ByVal defaultValue As Double = 0#, _
         Optional ByVal allowBlankValue As Boolean = True) As Double
-    Dim textValue As String, parsed As Double
-    If Not allowBlankValue And HasKey(key) Then
-        textValue = Trim$(GetRawString(key))
-        If Len(textValue) = 0 Or UCase$(textValue) = "TODO" Then
-            Err.Raise vbObjectError + 4310, "CSystemSettingsReader.GetDouble", _
-                InputErrorMessage(key, "Числовое значение не задано.", "Введите число или формулу, возвращающую число; пустое значение и TODO недопустимы.")
-        End If
-    Else
-        textValue = GetString(key, vbNullString)
-    End If
-    If Len(textValue) = 0 Then
+    Dim index As Long, value As Variant, parsed As Double
+    index = FindKey(key)
+    If index = 0 Then GetDouble = defaultValue: Exit Function
+    AssertValueReadable index
+    value = mValues(index)
+    If Len(value) = 0 Or UCase$(value) = "TODO" Then
+        If Not allowBlankValue Then Err.Raise vbObjectError + 4310, "CSystemSettingsReader.GetDouble", _
+            InputErrorMessage(key, "Числовое значение не задано.", "Введите число или формулу, возвращающую число; пустое значение и TODO недопустимы.")
         GetDouble = defaultValue
     Else
         On Error GoTo InvalidNumber
-        If Not TryReadStrictDouble(textValue, parsed) Then GoTo InvalidNumber
+        If Not TryReadStrictDouble(value, parsed) Then GoTo InvalidNumber
         GetDouble = parsed
     End If
     Exit Function
 
 InvalidNumber:
     Err.Raise vbObjectError + 4312, "CSystemSettingsReader.GetDouble", _
-        InputErrorMessage(key, "Не удалось прочитать число: """ & textValue & """.", _
+        InputErrorMessage(key, "Не удалось прочитать число: """ & value & """.", _
             "Введите конечное число допустимого диапазона или исправьте формулу.")
 End Function
 
@@ -815,20 +821,22 @@ End Function
 ' Используется для обязательных исходных данных. Пустая ячейка и потерянная
 ' строка различаются в сообщении; обе причины остаются ошибкой ввода без default.
 Public Function GetRequiredDouble(ByVal key As String) As Double
-    Dim textValue As String, parsed As Double
-    textValue = Trim$(GetRawString(key, vbNullString))
-    If Len(textValue) = 0 Or UCase$(textValue) = "TODO" Then
+    Dim index As Long, value As Variant, parsed As Double
+    index = FindKey(key)
+    AssertValueReadable index
+    If index > 0 Then value = mValues(index)
+    If Len(value) = 0 Or UCase$(value) = "TODO" Then
         Err.Raise vbObjectError + 4310, "CSystemSettingsReader", _
             InputErrorMessage(key, "Обязательное числовое значение не задано.", RequiredInputCorrection(key, True))
     End If
     On Error GoTo InvalidNumber
-    If Not TryReadStrictDouble(textValue, parsed) Then GoTo InvalidNumber
+    If Not TryReadStrictDouble(value, parsed) Then GoTo InvalidNumber
     GetRequiredDouble = parsed
     Exit Function
 
 InvalidNumber:
     Err.Raise vbObjectError + 4313, "CSystemSettingsReader.GetRequiredDouble", _
-        InputErrorMessage(key, "Не удалось прочитать обязательное число: """ & textValue & """.", _
+        InputErrorMessage(key, "Не удалось прочитать обязательное число: """ & value & """.", _
             "Введите конечное число допустимого диапазона или исправьте формулу.")
 End Function
 

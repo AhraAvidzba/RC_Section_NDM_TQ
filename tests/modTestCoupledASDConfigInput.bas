@@ -9,13 +9,49 @@ Option Explicit
 Private mPassedTest As Long, mFailedTest As Long, mReportTest As String
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Сверяет Double формулы с числом, поступившим в ядро. Текст с десятичной запятой проверяется отдельно.
+Public Function TestNumericSettingsPrecision(ByVal folder As String) As String
+    Dim table As Object, cell As Object, saved As Variant, reader As New CSystemSettingsReader
+    Set table = ThisWorkbook.Names("rngCoupledMaterialSettings").RefersToRange
+    Set cell = TestFindValueCell(table, "Coupled.YieldRatio")
+    saved = cell.Formula
+    On Error GoTo Failed
+    cell.Formula = "=16/30"
+    cell.Calculate
+    Dim expected As Double: expected = cell.Value2
+    If expected <> 16# / 30# Then Err.Raise 5, , "Excel изменил результат контрольной формулы."
+    reader.LoadCoupledSettings ThisWorkbook
+    If reader.GetRequiredDouble("Coupled.YieldRatio") <> expected Or reader.GetDouble("Coupled.YieldRatio") <> expected Then _
+        Err.Raise 5, , "Число из Config потеряло точность при передаче в решатель."
+    cell.Formula = "=""0,125"""
+    cell.Calculate
+    reader.Clear: reader.LoadCoupledSettings ThisWorkbook
+    If reader.GetRequiredDouble("Coupled.YieldRatio") <> 0.125 Then Err.Raise 5, , "Не прочитана десятичная запятая в тексте."
+    cell.Formula = saved
+    TestNumericSettingsPrecision = "PASS": Exit Function
+Failed:
+    Dim reason As String: reason = Err.Description
+    cell.Formula = saved
+    TestNumericSettingsPrecision = "FAIL: " & reason
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Выполняет направленные проверки reader -> неизменяемый объект ограничений ASD.
 Public Function RunTestCoupledASDConfigInput(ByVal folder As String) As String
     On Error GoTo Failed
     Dim table As Object: Set table = ThisWorkbook.Names("rngCoupledMaterialSettings").RefersToRange
-    Dim compressionCell As Object, tensionCell As Object
+    Dim compressionCell As Object, tensionCell As Object, tensionKey As Object, criteria As Object
     Set compressionCell = TestFindValueCell(table, "Coupled.ASDCompressionLimit")
     Set tensionCell = TestFindValueCell(table, "Coupled.ASDTensionLimit")
+    Set tensionKey = tensionCell.Offset(0, -1)
+    Dim inputTable As String: inputTable = "rngCoupledMaterialSettings"
+    On Error Resume Next
+    Set criteria = ThisWorkbook.Names("rngCapacityCriteria").RefersToRange
+    On Error GoTo Failed
+    If Not criteria Is Nothing Then
+        Set compressionCell = criteria.Cells(5, 2): Set tensionCell = criteria.Cells(5, 3)
+        inputTable = "rngCapacityCriteria"
+    End If
     Dim savedCompression As Variant, savedTension As Variant
     savedCompression = compressionCell.Formula: savedTension = tensionCell.Formula
     mPassedTest = 0: mFailedTest = 0: mReportTest = vbNullString
@@ -26,12 +62,12 @@ Public Function RunTestCoupledASDConfigInput(ByVal folder As String) As String
     Dim value As Variant
     For Each value In Array(Empty, 0#, -1#, "bad", "TODO", CVErr(2007), 1.1E+100)
         compressionCell.Value2 = value: tensionCell.ClearContents
-        TestInvalidCase table, "Coupled.ASDCompressionLimit", compressionCell
+        TestInvalidCase inputTable, "Coupled.ASDCompressionLimit", compressionCell
     Next value
     compressionCell.Value2 = 0.0035
     For Each value In Array(-1#, "bad", "TODO", CVErr(2015), 1.1E+100)
         tensionCell.Value2 = value
-        TestInvalidCase table, "Coupled.ASDTensionLimit", tensionCell
+        TestInvalidCase inputTable, "Coupled.ASDTensionLimit", tensionCell
     Next value
     compressionCell.Value2 = CVErr(2007): tensionCell.Value2 = CVErr(2015)
     Dim reader As New CSystemSettingsReader, limits As CCoupledASDStrainLimits
@@ -39,7 +75,6 @@ Public Function RunTestCoupledASDConfigInput(ByVal folder As String) As String
     Set limits = ReadWorkbookASDStrainLimits(reader, "CDP")
     TestRecord limits Is Nothing, "CDP не читает неприменимые ячейки ASD с ошибками Excel"
     compressionCell.Value2 = 0.0035: tensionCell.ClearContents
-    Dim tensionKey As Object: Set tensionKey = tensionCell.Offset(0, -1)
     tensionKey.Value2 = "Coupled.MissingTensionTest"
     Set reader = New CSystemSettingsReader
     reader.LoadCoupledSettings ThisWorkbook
@@ -90,7 +125,7 @@ End Sub
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Требует ошибку с ключом и фактическим адресом активного неверного значения.
-Private Sub TestInvalidCase(ByVal table As Object, ByVal key As String, ByVal inputCell As Object)
+Private Sub TestInvalidCase(ByVal inputTable As String, ByVal key As String, ByVal inputCell As Object)
     Dim reader As New CSystemSettingsReader, limits As CCoupledASDStrainLimits
     reader.LoadCoupledSettings ThisWorkbook
     Dim number As Long, description As String
@@ -100,7 +135,7 @@ Private Sub TestInvalidCase(ByVal table As Object, ByVal key As String, ByVal in
     On Error GoTo 0
     TestRecord number <> 0, "Некорректное активное ограничение отклоняется: " & key
     TestRecord InStr(description, key) > 0 And InStr(description, inputCell.Address(False, False)) > 0 And _
-        InStr(description, "rngCoupledMaterialSettings") > 0, "Ошибка указывает ключ и фактическое место ввода: " & description
+        InStr(description, inputTable) > 0, "Ошибка указывает ключ и фактическое место ввода: " & description
 End Sub
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------

@@ -12,6 +12,7 @@ param(
     [ValidateScript({$_ -gt 0 -and -not [double]::IsInfinity($_)})][double]$CompressionLimit = 0.001,
     [ValidateScript({$_ -gt 0 -and -not [double]::IsInfinity($_)})][double]$HoopSpacing = 37.5,
     [ValidateRange(1,86399)][int]$SearchSeconds,
+    [switch]$UseExactYieldRatio,
     [switch]$ExpectTimeOut,
     [switch]$ExpectDescendingNumFail
 )
@@ -80,7 +81,8 @@ try {
  $config.Range('I124').Value2=0.12
  $config.Range('I125').Value2=80.0
  $config.Range('I126').Value2=125.0
- $config.Range('I127').Value2=(16.0/30.0)
+ if ($UseExactYieldRatio) { $config.Range('I127').Formula='=16/30' }
+ else { $config.Range('I127').Value2=(16.0/30.0) }
  $config.Range('I128').Value2=0.002
  $config.Range('I129').Value2='Rebar'
  $config.Range('I149').Value2=$CompressionLimit
