@@ -4893,20 +4893,8 @@ Collect:
 End Function
 
 Private Function HasRecoveredSpatialTurn(ByVal accepted As CCoupledLoadTrace) As Boolean
-    Dim i As Long, rises As Long, top As Double, last As Double, fraction As Double, factor As Double, declined As Boolean
     If mPostPeakArcStartIndex < 1 Then Exit Function
-    For i = mPostPeakArcStartIndex To accepted.count
-        accepted.ReadPoint i, fraction, factor
-        If fraction = 1# And factor > 0# Then
-            If Not declined And factor > top Then top = factor
-            If top - factor > mSearchAccuracy.PeakTolerance(top) Then declined = True
-            If declined And factor > last Then rises = rises + 1 Else rises = 0
-        Else
-            rises = 0
-        End If
-        last = factor
-    Next i
-    HasRecoveredSpatialTurn = (rises >= 2)
+    HasRecoveredSpatialTurn = accepted.HasRecoveredTurn(mSearchAccuracy, mPostPeakArcStartIndex)
 End Function
 
 Friend Sub RecoverRecordedTurn()

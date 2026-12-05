@@ -5677,6 +5677,65 @@ Friend Function CompressionTrialCrossesPrincipal() As Boolean
     CompressionTrialCrossesPrincipal = FirstYieldCrossing(mAccepted, mCandidate, station)
 End Function
 
+' Уточняет пробную вершину при неизменных материалах и выбранной мере сжатия.
+' Геометрический радиус ограничивает поправку длиной последнего подтверждённого шага.
+Friend Function TryPolishASDCompressionPeak(ByRef base() As Double, ByRef direction() As Double, _
+        ByVal point As Long, ByVal side As Long, ByRef incoming() As Double, ByVal maximumLambda As Double, _
+        ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, ByVal maxIterations As Long, _
+        ByRef factor As Double) As Boolean
+    RequireCandidate
+    Dim origin() As Double, best() As Double, trial() As Double, movement() As Double, projection() As Double, correction() As Double
+    Dim phase As Double, spacing As Double, radius As Double, distance As Double, fraction As Double, advance As Double
+    Dim target As Double, trialMeasure As Double, trialLambda As Double, checkedLambda As Double, unused As Double
+    Dim norm As Double, nextNorm As Double, stepIndex As Long, cut As Long, degree As Long, improved As Boolean
+    Dim load(1 To COMPONENT_COUNT) As Double
+    origin = mCandidate: best = origin: movement = mAccepted
+    For degree = 1 To mDegreeCount: movement(degree) = mAccepted(degree) - incoming(degree): Next degree
+    If Not SelectSpatialDirectionControl(incoming, mAccepted, movement, projection, phase, spacing) Then Exit Function
+    If Not ReadTrialCompressionControl(point, side, target) Then Exit Function
+    radius = SpatialFieldDistance(mAccepted, origin)
+    If radius <= 0# Or target <= 0# Then Exit Function
+    SetControlledLoad factor, load: norm = EquilibriumNorm(load, best)
+    For stepIndex = 1 To GeomMin(maxIterations, 12)
+        If WallTimeExpired Or norm <= absoluteTolerance Then Exit For
+        If Not PeakResidualDirection(point, side, target, correction, unused) Then Exit For
+        trial = best
+        For degree = 1 To mDegreeCount: trial(degree) = best(degree) + correction(degree): Next degree
+        distance = SpatialFieldDistance(best, trial)
+        fraction = 1#: If distance > radius Then fraction = radius / distance
+        improved = False
+        For cut = 0 To 11
+            If WallTimeExpired Then Exit For
+            advance = 0#
+            For degree = 1 To mDegreeCount
+                trial(degree) = best(degree) + fraction * correction(degree)
+                advance = advance + projection(degree) * (trial(degree) - mAccepted(degree))
+            Next degree
+            trialLambda = factor + fraction * correction(mDegreeCount + 1)
+            If trialLambda > 0# And trialLambda <= maximumLambda And advance > 0# Then
+                If SpatialFieldDistance(origin, trial) <= radius Then
+                    If TryASDCompressionDriveStep(base, direction, point, side, target, trialLambda, checkedLambda, _
+                            absoluteTolerance, relativeTolerance, maxIterations, initialField:=trial, checkSeed:=True) Then
+                        SetControlledLoad checkedLambda, load: nextNorm = EquilibriumNorm(load, mCandidate)
+                        If nextNorm < norm And ReadTrialCompressionControl(point, side, trialMeasure) Then
+                            If Abs(trialMeasure - target) * mReferenceModulus <= absoluteTolerance And GoverningMaterialUse(False) <= 1# Then
+                                best = trial: factor = checkedLambda: norm = nextNorm: improved = True
+                                Exit For
+                            End If
+                        End If
+                    End If
+                End If
+            End If
+            fraction = 0.5 * fraction
+        Next cut
+        If Not improved Then Exit For
+    Next stepIndex
+    If WallTimeExpired Then Exit Function
+    ' Повторно готовим именно принятое пробное поле после последнего отброшенного подшага.
+    TryPolishASDCompressionPeak = TryASDCompressionDriveStep(base, direction, point, side, target, factor, checkedLambda, _
+        absoluteTolerance, relativeTolerance, maxIterations, initialField:=best, checkSeed:=True)
+End Function
+
 Friend Function PeakResidualDirection(ByVal point As Long, ByVal side As Long, ByVal target As Double, _
         ByRef correction() As Double, ByRef norm As Double) As Boolean
     RequireCandidate
@@ -5706,6 +5765,16 @@ End Function
 Friend Function ReadTrialCompressionControl(ByVal point As Long, ByVal side As Long, ByRef value As Double) As Boolean
     RequireCandidate
     ReadTrialCompressionControl = ReadFieldCompressionControl(mCandidate, point, side, value)
+End Function
+
+' Оценивает ошибку нагрузки на той же координате сжатия с учётом невязок всех шести усилий.
+Friend Function CompressionPeakUncertainty(ByVal absoluteTolerance As Double, ByRef uncertainty As Double) As Boolean
+    RequireCandidate
+    Dim load(1 To COMPONENT_COUNT) As Double
+    SetControlledLoad mTrialLambda, load
+    If Not Evaluate(mCandidate, True, True, recordTrial:=False) Then Exit Function
+    Dim floor As Double: floor = GeomMax(absoluteTolerance, EquilibriumNorm(load, mCandidate))
+    CompressionPeakUncertainty = TryEstimateFromTrialEquations(floor, 0#, uncertainty)
 End Function
 
 ' Читает текущую меру сжатия принятого поля для локализации пересечения ограничения.

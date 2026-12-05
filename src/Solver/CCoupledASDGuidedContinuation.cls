@@ -540,12 +540,13 @@ End Property
 Friend Sub FollowSpatialTurn(ByVal solver As CCoupledNewtonSolver, ByRef offset() As Double, ByRef direction() As Double, _
         ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, ByVal policy As CCoupledSearchAccuracy, _
         ByVal budget As CCoupledWallBudget, ByVal maximum As Double, ByVal iterations As Long, _
-        ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, ByVal screenTurn As Boolean, ByRef deferred As Boolean)
+        ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, ByVal screenTurn As Boolean, ByRef deferred As Boolean, _
+        Optional ByVal reduceFirstStep As Boolean = False)
     Set mBudget = budget: Set mAccuracy = policy
     Set mFields = New Collection: Set mTrace = New CCoupledLoadTrace
     mOffset = offset: mDirection = direction: mMaxLambda = maximum: mIterations = iterations
     mAbsolute = absoluteTolerance: mRelative = relativeTolerance: mBandFloor = 1# - policy.MaterialStrainRelativeTolerance
-    mTrackPrior = True: mUseIncomingSecant = True
+    mTrackPrior = True: mUseIncomingSecant = Not reduceFirstStep
     Dim firstConcrete As Double, lastConcrete As Double, firstSteel As Double, lastSteel As Double
     Dim hasFirst As Boolean, hasLast As Boolean
     If fields.Count < 3 Or fields.Count <> trace.Count Then Exit Sub
@@ -583,7 +584,7 @@ Friend Sub RefinePriorPeak(ByRef offset() As Double, ByRef direction() As Double
         ByVal budget As CCoupledWallBudget, ByVal maximum As Double, ByVal iterations As Long, ByVal absoluteTolerance As Double, _
         ByVal relativeTolerance As Double, ByRef peakError As Double, ByRef detail As String, ByVal subdivisions As Long, _
         Optional ByVal otherPeak As Double = 0#, Optional ByVal otherError As Double = 0#, _
-        Optional ByVal common As Collection = Nothing)
+        Optional ByVal common As Collection = Nothing, Optional ByVal useCompressionPeak As Boolean = False)
     Dim eventIndex As Long
     Set mBudget = budget: Set mAccuracy = policy: Set mFields = New Collection: Set mTrace = New CCoupledLoadTrace
     mTrackPrior = True: mBandFloor = 1# - policy.MaterialStrainRelativeTolerance
@@ -755,7 +756,15 @@ Friend Sub RefinePriorPeak(ByRef offset() As Double, ByRef direction() As Double
             ordinary.CopyTrial prediction, actual
             If reached > mPeak Then
                 peakError = -1#
-                If measured Then
+                If measured And useCompressionPeak And i = peak And part = pieces Then
+                    Dim incomingField() As Double: incomingField = history(peak - 2)
+                    If Not RefineCompressionPeak(ordinary, point, side, incomingField, absolute, relative, _
+                            otherPeak, otherError, reached, peakError, use) Then
+                        detail = "Не подтверждена чувствительность вершины при заданном сжатии."
+                        Exit Sub
+                    End If
+                    ordinary.CopyTrial prediction, actual
+                ElseIf measured Then
                     If i = peak And part = pieces Then
                         Dim phaseBefore() As Double, phaseAfter() As Double, phaseError As Double
                         phaseBefore = history(peak - 2): phaseAfter = history(peak - 1)
@@ -870,6 +879,24 @@ Friend Sub RefinePriorPeak(ByRef offset() As Double, ByRef direction() As Double
     Next i
     detail = "Достигнут конец направляющей до подтверждения деформации."
 End Sub
+
+' Сопоставляет две вершины по одной выбранной мере сжатия и сохраняет действующий допуск нагрузки.
+Private Function RefineCompressionPeak(ByVal solver As CCoupledNewtonSolver, ByVal point As Long, ByVal side As Long, _
+        ByRef incoming() As Double, ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, _
+        ByVal otherPeak As Double, ByVal otherError As Double, ByRef factor As Double, ByRef uncertainty As Double, _
+        ByRef utilization As Double) As Boolean
+    If Not solver.CompressionPeakUncertainty(mAbsolute, uncertainty) Then Exit Function
+    If otherPeak > 0# Then
+        Dim allowance As Double
+        allowance = mAccuracy.PeakTolerance(GeomMin(factor, otherPeak)) - Abs(factor - otherPeak) - otherError
+        If allowance > 0# And allowance < uncertainty Then
+            If Not solver.TryPolishASDCompressionPeak(mOffset, mDirection, point, side, incoming, mMaxLambda, _
+                    absoluteTolerance, relativeTolerance, mIterations, factor) Then Exit Function
+            If Not solver.CompressionPeakUncertainty(mAbsolute, uncertainty) Then Exit Function
+        End If
+    End If
+    RefineCompressionPeak = AdmissibleContinuationTrial(solver, factor, utilization)
+End Function
 
 ' Уточняет смену допустимости от одной принятой истории. Промежуточные пробы не фиксируются в материале.
 Private Function LocateCrossing(ByVal solver As CCoupledNewtonSolver, ByRef previous() As Double, ByRef current() As Double, _

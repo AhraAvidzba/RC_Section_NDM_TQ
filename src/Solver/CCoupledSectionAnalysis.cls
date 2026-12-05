@@ -37,6 +37,7 @@ Private mUserForcePointTarget As Long
 Private mAutomaticBudget As CCoupledWallBudget, mAutomaticObserver As CCoupledQuadratureProgress
 Private mCapacityBudget As CCoupledWallBudget, mCapacityStopAfterPeak As Boolean, mCapacityPeakDropPercent As Double
 Private mCapacityActiveBranch As CCoupledLoadContinuation, mCapacityPolicy As CCoupledSearchAccuracy, mCapacityFullSeconds As Double
+Private mShortRecoveredTurn As Boolean ' Короткий шаг относится к одному независимому повтору после отказа.
 Private mAutomaticGuide As CCoupledIntegrationGuide, mAutomaticPath As CLoadPathVector
 Private mAutomaticLastFields As Collection, mAutomaticLastTrace As CCoupledLoadTrace
 Private mAutomaticRebuilds As Long, mAutomaticChecks As Long, mAutomaticRatio As Double, mAutomaticVerified As Boolean
@@ -201,18 +202,26 @@ Private Function SolveCapacityFixed(ByVal loads As CSectionLoadState, ByVal load
     If Not CapacityRetryCode(meta.ResultCode) Then Exit Function
     Dim repeated As CCapacityResult, repeatedTrace As CCoupledLoadTrace, repeatedFields As Collection
     Dim retryInitial As Double, retryTolerance As Double
+    Dim retryRecoveredTurn As Boolean
+    If Not mCapacityStopAfterPeak And Not unresolvedMaterial And Not acceptedTrace Is Nothing Then
+        Dim retryAccuracy As New CCoupledSearchAccuracy
+        retryAccuracy.Initialize LambdaTolerance, relativeLambdaTolerance
+        retryRecoveredTurn = acceptedTrace.HasRecoveredTurn(retryAccuracy, currentOnly:=False)
+    End If
     ' У материальной границы повтор уточняет вершину и начало нагружения. Смена прогноза нужна при остановке до границы.
-    Dim useAcceptedSeeds As Boolean: useAcceptedSeeds = Not mCapacityStopAfterPeak And Not unresolvedMaterial
+    Dim useAcceptedSeeds As Boolean: useAcceptedSeeds = Not mCapacityStopAfterPeak And Not unresolvedMaterial And Not retryRecoveredTurn
     retryInitial = initialLambda: retryTolerance = LambdaTolerance
     If Not useAcceptedSeeds Then retryInitial = initialLambda / 10#
     If retryInitial <= 0# Or retryTolerance <= 0# Then
         result.AppendCoupledSearchDiagnostic "Уточняющий повтор ASD не выполнен: уменьшенный начальный шаг или допуск lambda не представим положительным Double."
         Exit Function
     End If
+    If retryRecoveredTurn Then governingLower = GeomMax(governingLower, result.ConfirmedLowerLambda)
     Dim retryInterrupted As Boolean
     On Error GoTo RetryFailed
     Set repeated = SolveCapacityAttempt(loads, loadPath, spec, retryInitial, maximumLambda, retryTolerance, maxIterations, _
-        repeatedTrace, progress, Not useAcceptedSeeds, repeatedFields, relativeLambdaTolerance, useAcceptedPrincipalSeeds:=useAcceptedSeeds)
+        repeatedTrace, progress, Not useAcceptedSeeds, repeatedFields, relativeLambdaTolerance, _
+        useAcceptedPrincipalSeeds:=useAcceptedSeeds, shortRecoveredTurn:=retryRecoveredTurn)
     On Error GoTo 0
     GoTo FinishRetry
 RetryFailed:
@@ -224,6 +233,7 @@ RetryFailed:
     retryInterrupted = True
     Set repeated = InterruptedCapacity(loadPath, retryFailure, repeatedTrace, repeatedFields)
 FinishRetry:
+    mShortRecoveredTurn = False
     Dim retryDescription As String
     If useAcceptedSeeds Then
         retryDescription = "Повтор ASD с нулевой историей от исходной нагрузки. Начальное приближение знаковой границы берётся из принятого равновесия и найденного поля границы. "
@@ -231,6 +241,7 @@ FinishRetry:
         retryDescription = "Независимый уточняющий повтор ASD с нулевой историей: начальный множитель уменьшен в 10 раз; допуск поиска lambda сохранён. " & _
             "Начальный шаг дополнительно ограничен масштабом внешних уравнений E·10^-5; диаграммы, силовые допуски, путь, максимальный lambda и лимит итераций одного равновесия сохраняются. "
     End If
+    If retryRecoveredTurn Then retryDescription = retryDescription & "После восстановления нагрузки используется короткий пространственный шаг. "
     If governingLower > 0# And repeated.HasUltimatePoint Then
         Dim factor As Double: factor = repeated.LambdaCapacity
         Dim policy As New CCoupledSearchAccuracy: policy.Initialize LambdaTolerance, relativeLambdaTolerance
@@ -302,10 +313,12 @@ Private Function SolveCapacityAttempt(ByVal loads As CSectionLoadState, ByVal lo
         Optional ByVal progress As ICoupledContinuationProgress = Nothing, _
         Optional ByVal normalizeInitialStep As Boolean = False, Optional ByRef AcceptedFields As Collection = Nothing, _
         Optional ByVal relativeLambdaTolerance As Double = 0#, Optional ByRef governingLower As Double = 0#, _
-        Optional ByVal useAcceptedPrincipalSeeds As Boolean = False, Optional ByRef unresolvedMaterial As Boolean = False) As CCapacityResult
+        Optional ByVal useAcceptedPrincipalSeeds As Boolean = False, Optional ByRef unresolvedMaterial As Boolean = False, _
+        Optional ByVal shortRecoveredTurn As Boolean = False) As CCapacityResult
     Dim capacity As New CCapacityResult, meta As CResultMeta, reason As String
     Set SolveCapacityAttempt = capacity
     Set mCapacityActiveBranch = Nothing
+    mShortRecoveredTurn = shortRecoveredTurn
     Set acceptedTrace = Nothing: Set AcceptedFields = Nothing
     If initialLambda <= 0# Then reason = "Capacity.InitialLambda"
     If maximumLambda <= 0# Then reason = "Capacity.MaxLambda"
@@ -1600,7 +1613,8 @@ Friend Sub FollowSpatialTurn(ByVal pass As CCoupledASDGuidedContinuation, ByVal 
     Set meta = PrepareResponse(spec, concrete, response, fc, ft, models)
     If meta.InternalStatus <> rsUnset Then Exit Sub
     Set solver = CreateNewtonSolver(response, fc, ft, models)
-    pass.FollowSpatialTurn solver, offset, direction, fields, trace, policy, mCapacityBudget, maximum, iterations, STRESS_TOLERANCE, RELATIVE_TOLERANCE, screenTurn, deferred
+    pass.FollowSpatialTurn solver, offset, direction, fields, trace, policy, mCapacityBudget, maximum, iterations, _
+        STRESS_TOLERANCE, RELATIVE_TOLERANCE, screenTurn And Not mShortRecoveredTurn, deferred, reduceFirstStep:=mShortRecoveredTurn
 End Sub
 
 Friend Sub RefineSpatialPeak(ByVal pass As CCoupledASDGuidedContinuation, ByVal spec As CMaterialModelSpec, _
@@ -1619,7 +1633,8 @@ Friend Sub RefineSpatialPeak(ByVal pass As CCoupledASDGuidedContinuation, ByVal 
     If meta.InternalStatus <> rsUnset Then Exit Sub
     Set ordinary = CreateNewtonSolver(otherResponse, fc, ft, models)
     pass.RefinePriorPeak offset, direction, fields, trace, reference, ordinary, policy, mCapacityBudget, _
-        maximum, iterations, STRESS_TOLERANCE, RELATIVE_TOLERANCE, uncertainty, detail, divisions, otherPeak, otherError, common
+        maximum, iterations, STRESS_TOLERANCE, RELATIVE_TOLERANCE, uncertainty, detail, divisions, otherPeak, otherError, common, _
+        useCompressionPeak:=mShortRecoveredTurn
 End Sub
 
 Friend Function RefinedMaterialPeak(ByVal spec As CMaterialModelSpec, ByRef baseLoad() As Double, ByRef direction() As Double, _
@@ -1632,7 +1647,7 @@ Friend Function RefinedMaterialPeak(ByVal spec As CMaterialModelSpec, ByRef base
     Dim firstError As Double, secondError As Double, why As String, factor As Double
     Dim design As Boolean, firstPoint As Long
     Dim originalBest As Double
-    If Not original Is Nothing Then
+    If Not original Is Nothing And Not mShortRecoveredTurn Then
         If original.TryReadCheckedPeak(fields, trace, firstError, originalBest) Then
             If ConfirmCheckedPeak(spec, baseLoad, direction, fields, trace, policy, maximum, iterations, bound, _
                     originalBest, firstError, fine, prefix, peakTrace, actual, point, totalError, details) Then
