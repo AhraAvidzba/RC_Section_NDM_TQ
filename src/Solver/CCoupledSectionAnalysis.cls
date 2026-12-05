@@ -1,4 +1,4 @@
-﻿Attribute VB_Name = "CCoupledSectionAnalysis"
+Attribute VB_Name = "CCoupledSectionAnalysis"
 Attribute VB_Base = "0{FCFB3D2A-A0FA-1068-A738-08002B3371B5}"
 Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
@@ -474,10 +474,22 @@ Private Sub SaveCapacityFields(ByVal capacity As CCapacityResult, ByVal solver A
         ByVal concrete As CCoupledConcreteResponse, ByVal models As Object, ByRef target() As Double, _
         ByRef actual() As Double, ByVal fc As Double, ByVal ft As Double, Optional ByVal governingTransversePoint As Long = 0)
     Dim warning As String, state As CSectionStateResult
+    Dim searchBudget As CCoupledWallBudget, restored As Boolean
     On Error GoTo CaptureFailed
+    If Not history Is Nothing Then
+        If Not mCapacityBudget Is Nothing Then
+            If capacity.HasUltimatePoint Or capacity.HasSteelLimitPoint Then
+                Set searchBudget = mCapacityBudget
+                capacity.AppendCoupledSearchDiagnostic "Поиск подтверждён за " & CStr(searchBudget.ElapsedSeconds) & " с."
+                solver.SetWallBudget Nothing ' Поиск завершён, материал восстанавливается по неизменным принятым полям.
+            End If
+        End If
+        restored = solver.EnsureAcceptedFields(history, history.count)
+        If Not searchBudget Is Nothing Then solver.SetWallBudget searchBudget
+    End If
     If history Is Nothing Then
         warning = "История проверенной точки недоступна для вывода полей."
-    ElseIf Not solver.EnsureAcceptedFields(history, history.count) Then
+    ElseIf Not restored Then
         warning = "Не удалось восстановить историю материалов в проверенной точке."
     Else
         Dim stateMeta As New CResultMeta, capacityMeta As CResultMeta
@@ -497,6 +509,7 @@ Private Sub SaveCapacityFields(ByVal capacity As CCapacityResult, ByVal solver A
 CaptureFailed:
     Dim number As Long, origin As String, reason As String
     number = Err.Number: origin = Err.Source: reason = Err.Description
+    If Not searchBudget Is Nothing Then solver.SetWallBudget searchBudget
     If number <> vbObjectError + 1874 Or origin <> "CCoupledWallBudget" Then Err.Raise number, origin, reason
     capacity.AttachCoupledState Nothing, "Время истекло при подготовке полей подтверждённой точки."
 End Sub
@@ -1672,6 +1685,15 @@ Friend Function RefinedMaterialPeak(ByVal spec As CMaterialModelSpec, ByRef base
             Set fine = New CCoupledASDGuidedContinuation
         End If
     End If
+    If Not original Is Nothing And Not mShortRecoveredTurn Then
+        If ConfirmPeakByReplay(spec, baseLoad, direction, fields, trace, policy, maximum, iterations, bound, _
+                original, fine, prefix, peakTrace, actual, point, totalError, details) Then
+            RefinedMaterialPeak = True
+            Exit Function
+        End If
+        If mCapacityBudget.IsExpired Then Exit Function
+        Set fine = New CCoupledASDGuidedContinuation
+    End If
     Dim common As New Collection
     RefineSpatialPeak coarse, spec, baseLoad, direction, fields, trace, policy, maximum, iterations, firstError, why, 2, common:=common
     If Not coarse.CopyLimit(factor, actual, design, firstPoint, details) Then Exit Function
@@ -1720,4 +1742,64 @@ Private Function ReturnGuidedPeak(ByVal guide As CCoupledASDGuidedContinuation, 
     Set fields = prefix: Set trace = peakTrace: Set result = capacity
     ReportAcceptedProgress AutomaticProgress(progress), fields, trace, result.ResultMeta
     ReturnGuidedPeak = True
+End Function
+
+
+' Сопоставляет сохранённую материальную ветвь с новым разбиением и сохраняет общий допуск пика.
+Private Function ConfirmPeakByReplay(ByVal spec As CMaterialModelSpec, ByRef offset() As Double, ByRef direction() As Double, _
+        ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, ByVal policy As CCoupledSearchAccuracy, _
+        ByVal maximum As Double, ByVal iterations As Long, ByVal bound As Double, ByVal original As CCoupledASDGuidedContinuation, _
+        ByVal fine As CCoupledASDGuidedContinuation, ByRef prefix As Collection, ByRef peakTrace As CCoupledLoadTrace, _
+        ByRef actual() As Double, ByRef point As Long, ByRef totalError As Double, ByRef details As String) As Boolean
+    Dim accepted As Collection, acceptedTrace As CCoupledLoadTrace
+    original.CopyAccepted accepted, acceptedTrace
+    If Not (accepted Is fields) Or Not (acceptedTrace Is trace) Then Exit Function
+    Dim materialFactor As Double, design As Boolean, witness As Long, why As String, givenPeak As Double, givenError As Double
+    If Not original.CopyLimit(materialFactor, actual, design, witness, why) Then Exit Function
+    Dim originalPrefix As Collection, originalTrace As CCoupledLoadTrace
+    If Not original.CopyPriorPeak(originalPrefix, originalTrace, actual) Then Exit Function
+    Dim index As Long: index = originalPrefix.Count
+    If index < 3 Or index >= fields.Count Then Exit Function
+    givenPeak = original.BestLambda
+    If Not TryRecordedPeakError(spec, offset, direction, fields, index, givenPeak, givenError, iterations) Then Exit Function
+    If givenError >= policy.PeakTolerance(givenPeak) Then Exit Function
+    Dim refinedError As Double, divisions As Long
+    divisions = 2
+    If index = fields.Count - 1 Then divisions = 4 ' Материальная граница закрывает первое правое плечо.
+    RefineSpatialPeak fine, spec, offset, direction, fields, trace, policy, maximum, iterations, refinedError, why, divisions, givenPeak, givenError
+    If Not fine.CopyLimit(materialFactor, actual, design, point, details) Or refinedError <= 0# Then Exit Function
+    Dim top As Double: top = fine.BestLambda
+    totalError = Abs(top - givenPeak) + givenError + refinedError
+    If totalError + GeomMax(0#, bound - top) > policy.PeakTolerance(GeomMin(top, givenPeak)) Then Exit Function
+    If Not fine.CopyPriorPeak(prefix, peakTrace, actual) Then Exit Function
+    details = details & " | Исходная и разделённая ветви: " & CStr(givenPeak) & " и " & CStr(top) & _
+        "; частичные оценки " & CStr(givenError) & " и " & CStr(refinedError) & "; оценка погрешности " & CStr(totalError) & "."
+    ConfirmPeakByReplay = True
+End Function
+
+' Проверяет сохранённое равновесие на входящей секущей после восстановления его материального префикса.
+Private Function TryRecordedPeakError(ByVal spec As CMaterialModelSpec, ByRef offset() As Double, ByRef direction() As Double, _
+        ByVal fields As Collection, ByVal index As Long, ByVal top As Double, ByRef estimate As Double, ByVal iterations As Long) As Boolean
+    Dim concrete As New CCoupledConcreteResponse, response As New CCoupledReinforcedResponse, models As Object
+    Dim meta As CResultMeta, solver As CCoupledNewtonSolver, fc As Double, ft As Double
+    Set meta = PrepareResponse(spec, concrete, response, fc, ft, models)
+    If meta.InternalStatus <> rsUnset Then Exit Function
+    Set solver = CreateNewtonSolver(response, fc, ft, models): solver.SetWallBudget mCapacityBudget
+    If Not solver.ReplayAcceptedFields(fields, index - 1) Then Exit Function
+    Dim older() As Double, prior() As Double, field() As Double, movement() As Double, phase() As Double
+    Dim coordinate As Double, spacing As Double, found As Double, checked() As Double, actual() As Double, i As Long
+    older = fields(index - 2): prior = fields(index - 1): field = fields(index): movement = prior
+    For i = 1 To UBound(movement): movement(i) = prior(i) - older(i): Next i
+    If Not solver.SelectSpatialDirectionControl(older, prior, movement, phase, coordinate, spacing) Then Exit Function
+    coordinate = 0#
+    For i = 1 To UBound(phase): coordinate = coordinate + phase(i) * field(i): Next i
+    If Not solver.TryGuidedEquilibrium(offset, direction, phase, coordinate, top, found, field, spacing, _
+            STRESS_TOLERANCE, RELATIVE_TOLERANCE, iterations, checkSeed:=True) Then Exit Function
+    If found <> top Or solver.GoverningMaterialUse(False) > 1# Then Exit Function
+    solver.CopyTrial checked, actual
+    For i = 1 To UBound(field)
+        If checked(i) <> field(i) Then Exit Function
+    Next i
+    If Not solver.TrialLambdaUncertainty(STRESS_TOLERANCE, 0#, estimate, componentwise:=True) Then Exit Function
+    TryRecordedPeakError = (estimate > 0#)
 End Function

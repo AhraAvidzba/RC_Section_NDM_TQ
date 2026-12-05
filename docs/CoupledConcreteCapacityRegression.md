@@ -10,6 +10,12 @@
 powershell -NoProfile -File tools/diagnostics/Test-CoupledWorksheetPeak.ps1 -Source $testBook -Folder $testDirectory -Mask 50 -Full -SearchSeconds 240 -UseExactYieldRatio -VerifyRecoveredCompression
 ```
 
+После правок прогноза при повторном входе в продолжение запускать полный My+T+Qy вместе с контрольным Mx+Qx+Qy. Для My+T+Qy проверить λ = 23,01926076 и семь записанных полей в `CapacityState` для 104 элементов. Архив содержит сравнение обеих настроек прогноза, вывод двух рабочих книг и контроль быстрого Mx+My+Qx+Qy. [Протокол и проверяющие скрипты](../tests/fixtures/CoupledASDRecoveredGrowthScope_20261205.zip).
+
+```powershell
+powershell -NoProfile -File tools/diagnostics/Test-CoupledWorksheetPeak.ps1 -Source $testBook -Folder $testDirectoryMyTQy -Mask 44 -Full -SearchSeconds 240 -UseExactYieldRatio
+```
+
 Для проверки сквозного продолжения на Mx+Qx+Qy сохранён тест одной книги с общим временем 240 с. Он проверяет предельную λ, нативную историю материалов и оценку погрешности в фактически определяющей бетонной точке. Контроль All6 сохраняет ранее подтверждённый результат. [Команда, входные данные и протокол](reports/Coupled6DASDGuidedRecoveryCold_2026-12-03.md).
 
 Для проверки автоматического постпикового продолжения Mx+Qx+Qy в испытательной книге сохранены 22 начальных равновесия и 35 укрупнённых приращений прогноза. Новые поля вычисляет VBA. Успех требует независимой проверки всех принятых состояний, физического окончания и оценки погрешности нагрузки. [Команда повтора и контрольные значения](reports/Coupled6DASDGuideRecovery_2026-12-03.md).

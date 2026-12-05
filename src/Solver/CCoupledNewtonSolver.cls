@@ -1,4 +1,4 @@
-﻿Attribute VB_Name = "CCoupledNewtonSolver"
+Attribute VB_Name = "CCoupledNewtonSolver"
 Attribute VB_Base = "0{FCFB3D2A-A0FA-1068-A738-08002B3371B5}"
 Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
@@ -3034,7 +3034,7 @@ End Property
 ' Каждая проба пересчитывает материал от одной принятой истории. Кандидат проверяется полными уравнениями вызывающей процедуры.
 Private Function TryBoundedCompressionStep(ByVal strainStep As Double, ByVal maxIterations As Long, ByRef solution() As Double, _
         ByVal steelOrientation As Long, Optional ByVal phaseTolerance As Double = 0#, _
-        Optional ByVal principalTolerance As Double = 0#, Optional ByVal fieldRadius As Double = 0#, Optional ByVal checkSeed As Boolean = False) As Boolean
+        Optional ByVal principalTolerance As Double = 0#, Optional ByVal fieldRadius As Double = 0#, Optional ByVal checkSeed As Boolean = False, Optional ByVal refinedControl As Boolean = False) As Boolean
     If strainStep <= 0# Then Exit Function
     Dim physical As Long, size As Long, free As Long, i As Long, iteration As Long, cut As Long
     physical = mGaugeStart - 1: size = mDegreeCount + 1: free = physical - GAUGE_COUNT
@@ -3044,6 +3044,7 @@ Private Function TryBoundedCompressionStep(ByVal strainStep As Double, ByVal max
     Dim norm As Double, predicted As Double, candidateNorm As Double, ratio As Double, radius As Double, fraction As Double
     Dim optimizer As New CCoupledMinimaxStep, advanced As Boolean, candidateLoad As Double
     Dim trialField() As Double, anchor() As Double, unusedLoad As Double, inside As Boolean
+    Dim strategy As Long, beginStrategy As Long, ready As Boolean
     ReDim solution(1 To size), trial(1 To size), widths(1 To size - GAUGE_COUNT)
     mSection.CopyResultantResidualProjection projection
     mSection.CopyResultantResidualScales area, length
@@ -3067,7 +3068,7 @@ Private Function TryBoundedCompressionStep(ByVal strainStep As Double, ByVal max
         If WallTimeExpired Then Exit Function
         ' После отклонения всех проб меняется только радиус. Поле, принятая история и уравнения сохранены.
         If advanced Then
-            If Not ReadMinimaxEquations(solution, True, forceTolerance, controlTolerance, area, residual, tangent, score, norm, steelOrientation, phaseTolerance) Then Exit Function
+            If Not ReadMinimaxEquations(solution, True, forceTolerance, controlTolerance, area, residual, tangent, score, norm, steelOrientation, phaseTolerance, refinedControl) Then Exit Function
             If score <= 0.97 Then TryBoundedCompressionStep = True: Exit Function
             If mMinimaxBasis Is Nothing Then
                 PrepareSpatialArcMetric
@@ -3080,39 +3081,128 @@ Private Function TryBoundedCompressionStep(ByVal strainStep As Double, ByVal max
         End If
         For i = 1 To free: widths(i) = radius: Next i
         For i = free + 1 To UBound(widths): widths(i) = -1#: Next i
-        If Not optimizer.TryMinimize(reduced, residual, widths, delta, predicted) Then Exit Function
-        mIterations = mIterations + 1
-        mMinimaxBasis.Expand delta, strainStep, correction
-        If fieldRadius > 0# Then
-            RefineMinimaxSpatialCorrection optimizer, solution, anchor, fieldRadius, strainStep, _
-                reduced, residual, widths, correction, predicted
-        End If
-        fraction = 1#: advanced = False
-        For cut = 0 To 4
-            If WallTimeExpired Then Exit Function
-            For i = 1 To size: trial(i) = solution(i) + fraction * correction(i): Next i
-            candidateLoad = mHybridSeed(size) + mHybridScales(size) * trial(size)
-            inside = True
+        beginStrategy = 2
+        If refinedControl And fieldRadius = 0# And phaseTolerance = 0# And _
+                mFieldConstraint Is Nothing And mScalarControl Is Nothing Then beginStrategy = 1
+        For strategy = beginStrategy To 2
+            If strategy = 1 Then
+                ready = TryPhaseConstrainedQR(reduced, residual, free, radius, norm, delta, predicted)
+            Else
+                ready = optimizer.TryMinimize(reduced, residual, widths, delta, predicted)
+                If Not ready Then Exit Function
+            End If
+            If Not ready Then GoTo NextStrategy
+            mIterations = mIterations + 1
+            mMinimaxBasis.Expand delta, strainStep, correction
             If fieldRadius > 0# Then
-                ReadEquationField trial, trialField, unusedLoad
-                inside = (SpatialFieldDistance(anchor, trialField) <= fieldRadius)
+                RefineMinimaxSpatialCorrection optimizer, solution, anchor, fieldRadius, strainStep, _
+                    reduced, residual, widths, correction, predicted
             End If
-            If candidateLoad > 0# And inside Then
-                If Not ReadMinimaxEquations(trial, False, forceTolerance, controlTolerance, area, trialResidual, tangent, candidateScore, candidateNorm, phaseTolerance:=phaseTolerance) Then Exit Function
-                If candidateScore <= 0.97 Or candidateNorm < norm - 0.000001 * GeomMax(norm, 1#) Then
-                    solution = trial: advanced = True
-                    If candidateScore <= 0.97 Then TryBoundedCompressionStep = True: Exit Function
-                    ratio = (norm - candidateNorm) / GeomMax(fraction * (norm - predicted), 0.00000000000001)
-                    If ratio > 0.65 And cut = 0 Then radius = GeomMin(8#, 1.7 * radius) Else radius = 0.8 * radius
-                    Exit For
+            fraction = 1#: advanced = False
+            For cut = 0 To 4
+                If WallTimeExpired Then Exit Function
+                For i = 1 To size: trial(i) = solution(i) + fraction * correction(i): Next i
+                candidateLoad = mHybridSeed(size) + mHybridScales(size) * trial(size)
+                inside = True
+                If fieldRadius > 0# Then
+                    ReadEquationField trial, trialField, unusedLoad
+                    inside = (SpatialFieldDistance(anchor, trialField) <= fieldRadius)
                 End If
-            End If
-            fraction = fraction * 0.5
-        Next cut
+                If candidateLoad > 0# And inside Then
+                    If Not ReadMinimaxEquations(trial, False, forceTolerance, controlTolerance, area, trialResidual, tangent, candidateScore, candidateNorm, phaseTolerance:=phaseTolerance) Then Exit Function
+                    If candidateScore <= 0.97 Or candidateNorm < norm - 0.000001 * GeomMax(norm, 1#) Then
+                        solution = trial: advanced = True
+                        If candidateScore <= 0.97 Then TryBoundedCompressionStep = True: Exit Function
+                        ratio = (norm - candidateNorm) / GeomMax(fraction * (norm - predicted), 0.00000000000001)
+                        If ratio > 0.65 And cut = 0 Then radius = GeomMin(8#, 1.7 * radius) Else radius = 0.8 * radius
+                        Exit For
+                    End If
+                End If
+                fraction = fraction * 0.5
+            Next cut
+            If advanced Then Exit For
+NextStrategy:
+        Next strategy
         If Not advanced Then radius = 0.3 * radius
         If radius < 0.00001 Then Exit Function
     Next iteration
 End Function
+
+' Строит пробу по всем строкам нормированного остатка. Нулевые столбцы дополняют прямоугольную задачу до квадратной.
+' Множители связей и нагрузка сохраняются. Физические границы остаются у исходной проверки равновесия.
+Private Function TryPhaseConstrainedQR(ByRef matrix() As Double, ByRef residual() As Double, ByVal free As Long, _
+        ByVal radius As Double, ByVal currentNorm As Double, ByRef delta() As Double, ByRef predicted As Double) As Boolean
+    Dim rows As Long, columns As Long, i As Long, j As Long
+    rows = UBound(residual): columns = UBound(matrix, 1)
+    If rows < columns Or free > columns Then Exit Function
+    Dim phase() As Double, particular() As Double, reflected() As Double, columnNorm() As Double
+    Dim beta As Double, phaseNorm As Double, product As Double, particularFactor As Double
+    ReDim phase(1 To columns), particular(1 To columns), reflected(1 To columns), columnNorm(1 To columns - 1)
+    For j = 1 To columns: phaseNorm = phaseNorm + matrix(j, rows) ^ 2: Next j
+    If phaseNorm <= 0# Then Exit Function
+    phaseNorm = Sqr(phaseNorm): particularFactor = -residual(rows) / phaseNorm
+    For j = 1 To columns
+        phase(j) = matrix(j, rows) / phaseNorm
+        particular(j) = particularFactor * phase(j)
+        If j <= free And Abs(particular(j)) > radius Then Exit Function
+    Next j
+    If phase(1) < 0# Then phase(1) = phase(1) - 1# Else phase(1) = phase(1) + 1#
+    For j = 1 To columns: beta = beta + phase(j) ^ 2: Next j
+    beta = 2# / beta
+    Dim padded() As Double, reducedResidual() As Double, solution() As Double, projected() As Double
+    Dim entry As Double, representative As Double
+    ReDim padded(1 To rows - 1, 1 To rows - 1), reducedResidual(1 To rows - 1), projected(1 To columns)
+    For i = 1 To rows - 1
+        product = 0#: entry = residual(i)
+        For j = 1 To columns
+            product = product + matrix(j, i) * phase(j)
+            entry = entry + matrix(j, i) * particular(j)
+        Next j
+        product = beta * product: reducedResidual(i) = entry
+        For j = 2 To columns
+            entry = matrix(j, i) - product * phase(j)
+            padded(j - 1, i) = entry: columnNorm(j - 1) = columnNorm(j - 1) + entry * entry
+        Next j
+    Next i
+    For j = 1 To columns - 1
+        If j < free Then representative = representative + columnNorm(j)
+        columnNorm(j) = Sqr(columnNorm(j))
+        If columnNorm(j) > 0# Then
+            For i = 1 To rows - 1: padded(j, i) = padded(j, i) / columnNorm(j): Next i
+        End If
+    Next j
+    If representative <= 0# Then Exit Function
+    Dim factorization As New CCoupledHybridFactorization, damping As Double, tries As Long
+    factorization.Factor padded, reducedResidual, rows - 1, True
+    If Not factorization.TryLeastSquaresRadius(radius * Sqr(representative / free), damping, solution, tries) Then Exit Function
+    product = 0#
+    For j = 2 To columns
+        If columnNorm(j - 1) > 0# Then projected(j) = solution(j - 1) / columnNorm(j - 1)
+        product = product + phase(j) * projected(j)
+    Next j
+    product = beta * product
+    Dim factor As Double: factor = 1#
+    For j = 1 To columns
+        reflected(j) = projected(j) - product * phase(j)
+        If j <= free Then
+            If reflected(j) > 0# Then
+                factor = GeomMin(factor, (radius - particular(j)) / reflected(j))
+            ElseIf reflected(j) < 0# Then
+                factor = GeomMin(factor, (-radius - particular(j)) / reflected(j))
+            End If
+        End If
+    Next j
+    ReDim delta(1 To columns)
+    For j = 1 To columns: delta(j) = particular(j) + factor * reflected(j): Next j
+    predicted = 0#
+    For i = 1 To rows
+        entry = residual(i)
+        For j = 1 To columns: entry = entry + matrix(j, i) * delta(j): Next j
+        predicted = GeomMax(predicted, Abs(entry))
+    Next i
+    TryPhaseConstrainedQR = (predicted < currentNorm)
+End Function
+
 
 ' Вводит касательные плоскости тензорной сферы в линейную задачу, если её свободная поправка вышла за радиус.
 ' Геометрический запас считается от текущего допустимого поля. Приёмка по полной невязке остаётся у вызывающего метода.
@@ -3162,9 +3252,9 @@ End Sub
 ' Нормирует слабые уравнения, интегралы Qx и Qy и меру сжатия. Приёмка учитывает все шесть интегральных усилий и кинематические связи.
 Private Function ReadMinimaxEquations(ByRef coordinates() As Double, ByVal withMatrix As Boolean, ByVal forceTolerance As Double, _
         ByVal controlTolerance As Double, ByVal area As Double, ByRef residual() As Double, ByRef tangent() As Double, _
-        ByRef score As Double, ByRef norm As Double, Optional ByVal steelOrientation As Long = 0, Optional ByVal phaseTolerance As Double = 0#) As Boolean
+        ByRef score As Double, ByRef norm As Double, Optional ByVal steelOrientation As Long = 0, Optional ByVal phaseTolerance As Double = 0#, Optional ByVal refinedControl As Boolean = False) As Boolean
     Dim raw() As Double, load(1 To COMPONENT_COUNT) As Double, physical As Long, size As Long, i As Long, factor As Double, tolerance As Double
-    If Not ReadEquationSystem(coordinates, withMatrix, raw, tangent, True, centeredProbe:=True, steelOrientation:=steelOrientation) Then Exit Function
+    If Not ReadEquationSystem(coordinates, withMatrix, raw, tangent, True, centeredProbe:=Not refinedControl, steelOrientation:=steelOrientation) Then Exit Function
     size = mDegreeCount + 1: physical = mGaugeStart - 1
     factor = mHybridSeed(size) + mHybridScales(size) * coordinates(size)
     For i = 1 To COMPONENT_COUNT: load(i) = mBaseLoad(i) + factor * mLoadDirection(i): Next i
@@ -5603,7 +5693,7 @@ End Function
 Friend Function TryGuidedEquilibrium(ByRef base() As Double, ByRef direction() As Double, _
         ByRef projection() As Double, ByVal coordinate As Double, ByVal guess As Double, _
         ByRef factor As Double, ByRef prediction() As Double, ByVal increment As Double, ByVal absoluteTolerance As Double, _
-        ByVal relativeTolerance As Double, ByVal maxIterations As Long, Optional ByVal constraint As ICoupledFieldConstraint, Optional ByVal checkSeed As Boolean = False) As Boolean
+        ByVal relativeTolerance As Double, ByVal maxIterations As Long, Optional ByVal constraint As ICoupledFieldConstraint, Optional ByVal checkSeed As Boolean = False, Optional ByVal refinedControl As Boolean = False) As Boolean
     If mHybridActive Then Err.Raise 5, , "Внутренняя проба уже активна."
     ResetSolveState
     On Error GoTo Failed
@@ -5617,7 +5707,7 @@ Friend Function TryGuidedEquilibrium(ByRef base() As Double, ByRef direction() A
     mHybridSeed(mDegreeCount + 1) = guess: mHybridOriginRevision = mAcceptedRevision
     mHybridAbsoluteTolerance = absoluteTolerance: mHybridRelativeTolerance = relativeTolerance
     ActivateHybridContext
-    If Not TryBoundedCompressionStep(increment, maxIterations, solution, 0, checkSeed:=checkSeed) Then GoTo Finished
+    If Not TryBoundedCompressionStep(increment, maxIterations, solution, 0, checkSeed:=checkSeed, refinedControl:=refinedControl) Then GoTo Finished
     ReadEquationField solution, field, factor
     If factor <= 0# Or Abs(ControlResidual(field)) > mHybridAbsoluteTolerance Then GoTo Finished
     SetControlledLoad factor, load
@@ -5842,7 +5932,7 @@ End Function
 
 Friend Function TryPeakSecantUncertainty(ByRef previous() As Double, ByRef current() As Double, _
         ByVal absoluteTolerance As Double, ByRef uncertainty As Double, _
-        Optional ByRef originalUncertainty As Variant) As Boolean
+        Optional ByRef originalUncertainty As Variant, Optional ByVal componentwise As Boolean = False) As Boolean
     RequireCandidate
     If Not mControlActive Or mSpatialArcRadius > 0# Or mArcLoadProjection <> 0# Then Exit Function
     If Not mFieldConstraint Is Nothing Then Exit Function
@@ -5854,7 +5944,7 @@ Friend Function TryPeakSecantUncertainty(ByRef previous() As Double, ByRef curre
     If Not IsMissing(originalUncertainty) Then
         Dim estimate As Double
         originalUncertainty = -1#
-        If Not TrialLambdaUncertainty(absoluteTolerance, 0#, estimate) Then Exit Function
+        If Not TrialLambdaUncertainty(absoluteTolerance, 0#, estimate, componentwise:=componentwise) Then Exit Function
         originalUncertainty = estimate
         ' Разностный резерв нелинейной строки использует иной контекст сборки.
         reuse = Not mEnvelopeControl And mUseSpatialHistory
@@ -5865,9 +5955,9 @@ Friend Function TryPeakSecantUncertainty(ByRef previous() As Double, ByRef curre
     For i = 1 To mGaugeStart - 1: mTargetControl = mTargetControl + phase(i) * mCandidate(i): Next i
     On Error GoTo Failed
     If reuse Then
-        TryPeakSecantUncertainty = TryEstimateFromTrialEquations(absoluteTolerance, 0#, uncertainty)
+        TryPeakSecantUncertainty = TryEstimateFromTrialEquations(absoluteTolerance, 0#, uncertainty, componentwise:=componentwise)
     Else
-        TryPeakSecantUncertainty = TrialLambdaUncertainty(absoluteTolerance, 0#, uncertainty)
+        TryPeakSecantUncertainty = TrialLambdaUncertainty(absoluteTolerance, 0#, uncertainty, componentwise:=componentwise)
     End If
     mControlProjection = control: mTargetControl = target
     Exit Function

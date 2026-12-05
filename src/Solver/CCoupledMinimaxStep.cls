@@ -102,7 +102,7 @@ Private Function Prepare(ByRef matrix() As Double, ByRef residual() As Double, _
         ByVal planeCount As Long) As Boolean
     Dim total As Long, count As Long, i As Long, j As Long, k As Long, magnitude As Double
     total = mVariables + mRows: count = UBound(residual)
-    ReDim mTable(1 To mRows, 1 To mVariables): ReDim mCost(1 To mVariables): ReDim mScale(1 To UBound(widths))
+    ReDim mTable(1 To mRows * mVariables): ReDim mCost(1 To mVariables): ReDim mScale(1 To UBound(widths))
     ReDim mBasic(1 To mRows): ReDim mNonbasic(1 To mVariables): ReDim mColumn(1 To mRows)
     ReDim mValue(1 To total): ReDim mLower(1 To total): ReDim mUpper(1 To total)
     For j = 1 To UBound(widths)
@@ -121,15 +121,16 @@ Private Function Prepare(ByRef matrix() As Double, ByRef residual() As Double, _
             If mUpper(j) >= UNBOUNDED Then Exit Function
         End If
         mLower(j) = -mUpper(j): mNonbasic(j) = j
+        Dim firstRow As Long: firstRow = (j - 1) * mRows
         For i = 1 To count
-            mTable(i, j) = matrix(j, i) / magnitude
-            mTable(i + count, j) = -mTable(i, j)
+            mTable(firstRow + i) = matrix(j, i) / magnitude
+            mTable(firstRow + i + count) = -mTable(firstRow + i)
         Next i
     Next j
     mNonbasic(mVariables) = mVariables: mCost(mVariables) = 1#: mUpper(mVariables) = 1#
     For i = 1 To 2 * count
         k = mVariables + i: mBasic(i) = k: mUpper(k) = UNBOUNDED
-        mTable(i, mVariables) = 1#
+        mTable((mVariables - 1) * mRows + i) = 1#
         If i <= count Then
             mValue(k) = 1# - residual(i) / norm
         Else
@@ -146,12 +147,12 @@ Private Function Prepare(ByRef matrix() As Double, ByRef residual() As Double, _
             For j = 1 To UBound(widths)
                 If Not IsFiniteDouble(planes(j, i)) Then Exit Function
                 coefficient = planes(j, i) * (norm / mScale(j))
-                mTable(row, j) = coefficient
+                mTable((j - 1) * mRows + row) = coefficient
                 magnitude = GeomMax(magnitude, Abs(coefficient))
             Next j
             If magnitude = 0# Then magnitude = 1#
             mPlaneScale(i) = magnitude
-            For j = 1 To UBound(widths): mTable(row, j) = mTable(row, j) / magnitude: Next j
+            For j = 1 To UBound(widths): mTable((j - 1) * mRows + row) = mTable((j - 1) * mRows + row) / magnitude: Next j
             mBasic(row) = k: mUpper(k) = UNBOUNDED: mValue(k) = bounds(i) / magnitude
         Next i
     End If
@@ -162,15 +163,15 @@ Private Function MaximizeGain() As Boolean
     Dim enter As Long, leave As Long, enteringId As Long, leavingId As Long
     Dim i As Long, id As Long, stalled As Long, direction As Double, rate As Double
     Dim distance As Double, alpha As Double, limit As Double, width As Double, minimum As Double
-    Dim ratio() As Double: ReDim ratio(1 To mRows)
+    Dim firstRow As Long, ratio() As Double: ReDim ratio(1 To mRows)
     For mPivotCount = 0 To MAX_PIVOTS - 1
         enter = EnteringColumn(stalled >= 20)
         If enter = 0 Then MaximizeGain = True: Exit Function
         enteringId = mNonbasic(enter): direction = Sgn(mCost(enter))
         If direction > 0# Then width = mUpper(enteringId) - mValue(enteringId) Else width = mValue(enteringId) - mLower(enteringId)
-        minimum = UNBOUNDED
+        minimum = UNBOUNDED: firstRow = (enter - 1) * mRows
         For i = 1 To mRows
-            id = mBasic(i): mColumn(i) = mTable(i, enter)
+            id = mBasic(i): mColumn(i) = mTable(firstRow + i)
             rate = direction * mColumn(i): distance = UNBOUNDED
             If rate > PIVOT_TOL And mLower(id) > -UNBOUNDED Then
                 distance = (mValue(id) - mLower(id)) / rate
@@ -217,6 +218,8 @@ End Function
 ' При последовательных нулевых шагах используется порядок номеров переменных.
 Private Function EnteringColumn(ByVal byNumber As Boolean) As Long
     Dim j As Long, id As Long, i As Long, best As Long, score As Double, bestScore As Double
+    Dim firstRow As Long, limit As Long, position As Long, value As Double
+    limit = mRows - 3
     For j = 1 To mVariables
         id = mNonbasic(j)
         If (mCost(j) > PIVOT_TOL And mValue(id) < mUpper(id)) Or (mCost(j) < -PIVOT_TOL And mValue(id) > mLower(id)) Then
@@ -228,9 +231,17 @@ Private Function EnteringColumn(ByVal byNumber As Boolean) As Long
                 End If
             ElseIf Abs(mCost(j)) > bestScore Then
                 ' Знаменатель оценки не меньше единицы. Столбец с меньшей приведённой стоимостью не улучшит выбор.
-                score = 1#
-                For i = 1 To mRows
-                    score = score + mTable(i, j) * mTable(i, j)
+                score = 1#: firstRow = (j - 1) * mRows
+                ' Сумма накапливается в исходном порядке по строкам.
+                For i = 1 To limit Step 4
+                    position = firstRow + i
+                    value = mTable(position): score = score + value * value
+                    value = mTable(position + 1): score = score + value * value
+                    value = mTable(position + 2): score = score + value * value
+                    value = mTable(position + 3): score = score + value * value
+                Next i
+                For i = i To mRows
+                    value = mTable(firstRow + i): score = score + value * value
                 Next i
                 score = Abs(mCost(j)) / Sqr(score)
                 If score > bestScore Then bestScore = score: best = j
@@ -242,24 +253,35 @@ End Function
 
 Private Sub Pivot(ByVal enter As Long, ByVal leave As Long)
     Dim pivotValue As Double, reduced As Double, coefficient As Double, i As Long, j As Long
+    Dim firstRow As Long, limit As Long, position As Long
+    limit = mRows - 3
     pivotValue = mColumn(leave): reduced = mCost(enter)
     For j = 1 To mVariables
+        firstRow = (j - 1) * mRows
         If j = enter Then
             coefficient = 1# / pivotValue
             For i = 1 To mRows
-                mTable(i, j) = -mColumn(i) * coefficient
+                mTable(firstRow + i) = -mColumn(i) * coefficient
             Next i
             mCost(j) = -reduced * coefficient
         Else
-            coefficient = mTable(leave, j) / pivotValue
+            coefficient = mTable(firstRow + leave) / pivotValue
             If coefficient <> 0# Then
-                For i = 1 To mRows
-                    mTable(i, j) = mTable(i, j) - mColumn(i) * coefficient
+                For i = 1 To limit Step 4
+                    position = firstRow + i
+                    mTable(position) = mTable(position) - mColumn(i) * coefficient
+                    mTable(position + 1) = mTable(position + 1) - mColumn(i + 1) * coefficient
+                    mTable(position + 2) = mTable(position + 2) - mColumn(i + 2) * coefficient
+                    mTable(position + 3) = mTable(position + 3) - mColumn(i + 3) * coefficient
+                Next i
+                For i = i To mRows
+                    position = firstRow + i
+                    mTable(position) = mTable(position) - mColumn(i) * coefficient
                 Next i
                 mCost(j) = mCost(j) - reduced * coefficient
             End If
         End If
-        mTable(leave, j) = coefficient
+        mTable(firstRow + leave) = coefficient
     Next j
 End Sub
 

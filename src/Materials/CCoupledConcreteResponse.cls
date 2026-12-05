@@ -558,32 +558,62 @@ End Function
 ' положительном множителе повреждения.
 Private Sub ReadBranchSigns(ByRef updated As TConcreteHistory, ByRef committed As TConcreteHistory, _
         ByRef plasticIncrement As Boolean, ByRef principalSign As Long)
-    Dim stress(1 To N_COMPONENTS) As Double, i As Long, strainScale As Double, threshold As Double
-    If Not mASDFlow Is Nothing Then
-        For i = 1 To N_COMPONENTS
-            strainScale = GeomMax(strainScale, GeomMax(Abs(updated.strain(i)), Abs(committed.strain(i))))
-            strainScale = GeomMax(strainScale, GeomMax(Abs(updated.plastic(i)), Abs(committed.plastic(i))))
-        Next i
-        threshold = PLASTIC_ROUNDOFF * strainScale ' Меняется только признак ветви, фактическая история не округляется.
-    End If
-    plasticIncrement = False
-    For i = 1 To N_COMPONENTS
-        If Abs(updated.plastic(i) - committed.plastic(i)) > threshold Then plasticIncrement = True
-        stress(i) = updated.stress(i)
-    Next i
-    Dim trace As Double, q As Double, high As Double, middle As Double, low As Double
-    CoupledStressInvariants stress, trace, q, high, middle, low
-    principalSign = Sgn(high)
+    plasticIncrement = HasPlasticIncrement(updated, committed)
+    principalSign = PrincipalStressSign(updated)
 End Sub
 
 ' Проверяет сохранение знаковых признаков материального возврата
 ' при одном возмущении касательной.
 Private Function MatchesBranchSigns(ByRef updated As TConcreteHistory, ByRef committed As TConcreteHistory, _
         ByVal basePlastic As Boolean, ByVal basePrincipalSign As Long) As Boolean
-    Dim plasticIncrement As Boolean, principalSign As Long
-    ReadBranchSigns updated, committed, plasticIncrement, principalSign
-    MatchesBranchSigns = (plasticIncrement = basePlastic And principalSign = basePrincipalSign)
+    If HasPlasticIncrement(updated, committed) <> basePlastic Then Exit Function
+    MatchesBranchSigns = (PrincipalStressSign(updated) = basePrincipalSign)
 End Function
+' Вычисляет признак пластического приращения по тем же компонентным границам.
+Private Function HasPlasticIncrement(ByRef updated As TConcreteHistory, ByRef committed As TConcreteHistory) As Boolean
+    Dim i As Long, strainScale As Double, threshold As Double
+    If Not mASDFlow Is Nothing Then
+        For i = 1 To N_COMPONENTS
+            strainScale = GeomMax(strainScale, GeomMax(Abs(updated.strain(i)), Abs(committed.strain(i))))
+            strainScale = GeomMax(strainScale, GeomMax(Abs(updated.plastic(i)), Abs(committed.plastic(i))))
+        Next i
+        threshold = PLASTIC_ROUNDOFF * strainScale
+    End If
+    For i = 1 To N_COMPONENTS
+        If Abs(updated.plastic(i) - committed.plastic(i)) > threshold Then HasPlasticIncrement = True: Exit Function
+    Next i
+End Function
+
+' Положительный диагональный элемент или отрицательный минор порядка два гарантирует положительное собственное значение.
+' Отрицательная верхняя оценка Гершгорина гарантирует отрицательный спектр. Около нуля используется исходный алгоритм.
+Private Function PrincipalStressSign(ByRef updated As TConcreteHistory) As Long
+    Dim stress(1 To N_COMPONENTS) As Double, i As Long, stressScale As Double
+    Dim trace As Double, q As Double, high As Double, middle As Double, low As Double
+    For i = 1 To N_COMPONENTS: stress(i) = updated.stress(i): Next i
+    If Not mASDFlow Is Nothing Then
+        For i = 1 To N_COMPONENTS: stressScale = GeomMax(stressScale, Abs(stress(i))): Next i
+        If stressScale < 1E+100 Then
+            Dim margin As Double, determinantMargin As Double
+            margin = 0.0000001 * GeomMax(1#, stressScale): determinantMargin = margin * stressScale
+            If stress(1) > margin Or stress(2) > margin Or stress(3) > margin Then
+                PrincipalStressSign = 1: Exit Function
+            End If
+            If stress(4) ^ 2 - stress(1) * stress(2) > determinantMargin Or _
+                    stress(5) ^ 2 - stress(1) * stress(3) > determinantMargin Or _
+                    stress(6) ^ 2 - stress(2) * stress(3) > determinantMargin Then
+                PrincipalStressSign = 1: Exit Function
+            End If
+            If stress(1) + Abs(stress(4)) + Abs(stress(5)) < -margin And _
+                    stress(2) + Abs(stress(4)) + Abs(stress(6)) < -margin And _
+                    stress(3) + Abs(stress(5)) + Abs(stress(6)) < -margin Then
+                PrincipalStressSign = -1: Exit Function
+            End If
+        End If
+    End If
+    CoupledStressInvariants stress, trace, q, high, middle, low
+    PrincipalStressSign = Sgn(high)
+End Function
+
 
 ' Восстанавливает напряжения и историю точки вывода на известном принятом
 ' поле. Точка не участвует в равновесии, её касательная не нужна.

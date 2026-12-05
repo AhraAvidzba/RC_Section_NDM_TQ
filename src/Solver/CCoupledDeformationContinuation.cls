@@ -1,4 +1,4 @@
-﻿Attribute VB_Name = "CCoupledDeformationContinuation"
+Attribute VB_Name = "CCoupledDeformationContinuation"
 Attribute VB_Base = "0{FCFB3D2A-A0FA-1068-A738-08002B3371B5}"
 Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
@@ -36,6 +36,7 @@ End Type
 
 Private mTurnSource As CCoupledSectionAnalysis, mTurnSpec As CMaterialModelSpec, mTurnTried As Boolean
 Private mTurnAnchor As Collection, mTurnAnchorTrace As CCoupledLoadTrace
+Private mRecoveryEntryIndex As Long, mRecoveryStages As Long
 Private mTurnFields As Collection, mTurnTrace As CCoupledLoadTrace, mTurnHighest As Double
 Private mTurnMaterialEnded As Boolean, mTurnMaterialAdvance As String
 
@@ -175,7 +176,7 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
         Optional ByVal materialWitness As Variant)
     Set mSolver = solver: Set mReinforcement = reinforcement
     Set mExplorationFields = Nothing: Set mExplorationTraces = Nothing: Set mExplorationOrigins = Nothing
-    Set mTurnAnchor = Nothing: Set mTurnAnchorTrace = Nothing: mTurnTried = False
+    Set mTurnAnchor = Nothing: Set mTurnAnchorTrace = Nothing: mTurnTried = False: mRecoveryEntryIndex = 0: mRecoveryStages = 0
     mTurnMaterialEnded = False: mTurnMaterialAdvance = vbNullString
     Set mTurnFields = Nothing: Set mTurnTrace = Nothing: mTurnHighest = 0#
     Set mReachedFields = Nothing: Set mReachedTrace = Nothing: mReachedLambda = -1#
@@ -1508,6 +1509,18 @@ Private Sub NotifyProgress(Optional ByVal verifiedTail As Collection = Nothing, 
                     If deferred Then
                         Set mTurnAnchor = committed: Set mTurnAnchorTrace = eligible.CopyPrefix(eligible.count)
                     End If
+                ElseIf mRecoveryEntryIndex = 0 And HasRecoveredGrowth(eligible) Then
+                    mRecoveryEntryIndex = eligible.Count: Set committed = AcceptedFields
+                    Dim stage As Long
+                    For stage = 1 To 4
+                        If mSolver.WallTimeExpired Then Exit For
+                        mRecoveryStages = stage
+                        If FollowRecoveredTurn(mTurnSource, mTurnSpec, committed, eligible, False, deferred, afterGrowth:=True, useRefinedEntry:=stage >= 3) Then _
+                            Err.Raise vbObjectError + 1876, "CCoupledDeformationContinuation.SpatialTurn", "Подтверждена предельная деформация после возобновления роста."
+                        If mTurnFields Is Nothing Or mTurnMaterialEnded Then Exit For
+                        If mTurnFields.Count <= committed.Count Then Exit For
+                        Set committed = mTurnFields: Set eligible = mTurnTrace
+                    Next stage
                 End If
             End If
         End If
@@ -2571,6 +2584,7 @@ End Sub
 Private Function details() As String
     details = "Мера деформации: " & mControlName & "; наибольший допустимый lambda: " & CStr(BestAdmissibleLambda) & _
         "; равновесие при lambda = 1 подтверждено: " & CStr(mDesignHistoryIndex > 0) & "; проб: " & CStr(mProbeCount)
+    If mRecoveryEntryIndex > 0 Then details = details & "; ранняя передача по полю " & CStr(mRecoveryEntryIndex) & "; этапов раннего продолжения " & CStr(mRecoveryStages)
     If mUnverifiedDips > 0 Then details = details & "; неподтверждённых спадов: " & CStr(mUnverifiedDips) & _
         "; восстановлений после них: " & CStr(mRecoveredDips)
     If mUnverifiedDecline Then details = details & "; текущий спад не является подтверждённым физическим пределом"
@@ -3299,7 +3313,10 @@ Private Function MayDeferLocalPeakPrecision(ByVal keepRight As Boolean) As Boole
     If Not mSearchAccuracy.IsRelative Then Exit Function
     If mVerifiedPeakFields Is Nothing Then Exit Function ' Восстановление нагрузки само по себе не подтверждает определяющий максимум.
     If mVerifiedPeakAccuracy > mSearchAccuracy.PeakTolerance(mVerifiedPeak.Lambda) Then Exit Function
-    If mBestLambda > mVerifiedPeak.Lambda + mVerifiedPeakAccuracy Then Exit Function ' Более высокая принятая нагрузка требует самостоятельного уточнения.
+    If mBestLambda > mVerifiedPeak.Lambda + mVerifiedPeakAccuracy Then
+        If mSearchAccuracy.StopAfterFirstPeak Or mDesignHistoryIndex = 0 Then Exit Function
+        ' Неразличимый спад в полном поиске остаётся пробой. До выдачи более высокий пик проверяется отдельно.
+    End If
     MayDeferLocalPeakPrecision = (mRecoveredPeaks > 0 Or mRecoveredDips > 0)
 End Function
 
@@ -4849,14 +4866,16 @@ Private Function ConfirmSpatialPeak(ByVal analysis As CCoupledSectionAnalysis, B
     If mDesignHistoryIndex > prefix.count Then mDesignHistoryIndex = 0
     mMaterialEventDetails = details
     mMeta.SetResult rsSuccess, rcCheckPassed, rkCapacity, "Пик ветви; предел сжатия бетона.", details
+    mTurnTried = True ' Публикация подтверждённого результата завершает поиск этой ветви.
     NotifyProgress fields, trace
     NotifyProgress
     ConfirmSpatialPeak = True
 End Function
 
-Private Function FollowRecoveredTurn(ByVal analysis As CCoupledSectionAnalysis, ByVal spec As CMaterialModelSpec, ByVal history As Collection, ByVal accepted As CCoupledLoadTrace, ByVal screenTurn As Boolean, ByRef deferred As Boolean) As Boolean
+Private Function FollowRecoveredTurn(ByVal analysis As CCoupledSectionAnalysis, ByVal spec As CMaterialModelSpec, ByVal history As Collection, ByVal accepted As CCoupledLoadTrace, ByVal screenTurn As Boolean, ByRef deferred As Boolean, Optional ByVal afterGrowth As Boolean = False, Optional ByVal useRefinedEntry As Boolean = False) As Boolean
     Dim pass As New CCoupledASDGuidedContinuation, expired As Boolean, previousBest As Double
     previousBest = BestAdmissibleLambda
+    If afterGrowth Then pass.UseRecoveredGrowthPrediction useRefinedEntry
     On Error GoTo Interrupted
     analysis.FollowSpatialTurn pass, spec, mOffset, mDirection, history, accepted, mSearchAccuracy, mMaximumLambda, mMaxIterations, screenTurn, deferred
     If deferred Then Exit Function
@@ -4922,3 +4941,21 @@ End Function
 Friend Sub UseSpatialTurnSource(ByVal source As CCoupledSectionAnalysis, ByVal spec As CMaterialModelSpec)
     Set mTurnSource = source: Set mTurnSpec = spec
 End Sub
+
+
+' После подтверждённого и превзойдённого пика проверяет рост на трёх допускаемых шагах.
+Private Function HasRecoveredGrowth(ByVal trace As CCoupledLoadTrace) As Boolean
+    If mRecoveredPeaks < 1 Or trace.count < 4 Then Exit Function
+    Dim index As Long, fraction As Double, value As Double, previous As Double, first As Double
+    For index = trace.count - 3 To trace.count
+        trace.ReadPoint index, fraction, value
+        If fraction <> 1# Or value <= previous Then Exit Function
+        If index > trace.count - 3 Then
+            If value - previous <= mSearchAccuracy.PeakTolerance(previous) Then Exit Function
+        Else
+            first = value
+        End If
+        previous = value
+    Next index
+    HasRecoveredGrowth = (value - first > mSearchAccuracy.PeakTolerance(value) And value >= mBestLambda)
+End Function

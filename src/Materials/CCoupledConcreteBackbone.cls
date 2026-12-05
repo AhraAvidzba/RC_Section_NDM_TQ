@@ -22,6 +22,12 @@ Private mCount As Long, mFloor As Double, mSearchTolerance As Double, mPeak As D
 Private mReady As Boolean
 ' Кэш принадлежит неизменяемой ветви и не зависит от принятия или отката истории материала.
 Private mCachedInterval As Long
+Private Type TBackboneValue
+    coordinate As Double
+    nominal As Double
+    effective As Double
+End Type
+Private mLastValue As TBackboneValue, mEarlierValue As TBackboneValue, mCachedValues As Long
 
 ' Копирует и проверяет полный набор точек один раз, не читая Excel или файлы.
 ' Нулевая первая точка обязательна; эффективное напряжение не ниже номинального.
@@ -78,8 +84,21 @@ End Property
 
 ' Интерполирует обе ординаты одним поиском. За хвостом продолжает только неотрицательный наклон.
 Friend Sub Stresses(ByVal coordinate As Double, ByRef nominal As Double, ByRef effective As Double)
-    Dim nominalSlope As Double, effectiveSlope As Double
-    EvaluateCurve coordinate, nominal, effective, nominalSlope, effectiveSlope, False
+    Dim item As TBackboneValue, nominalSlope As Double, effectiveSlope As Double
+    If mCachedValues > 0 Then
+        If coordinate = mLastValue.coordinate Then
+            nominal = mLastValue.nominal: effective = mLastValue.effective: Exit Sub
+        End If
+    End If
+    If mCachedValues = 2 And coordinate = mEarlierValue.coordinate Then
+        item = mEarlierValue
+    Else
+        item.coordinate = coordinate
+        EvaluateCurve coordinate, item.nominal, item.effective, nominalSlope, effectiveSlope, False
+        If mCachedValues < 2 Then mCachedValues = mCachedValues + 1
+    End If
+    mEarlierValue = mLastValue: mLastValue = item
+    nominal = item.nominal: effective = item.effective
 End Sub
 
 ' Возвращает те же ординаты и наклоны фактически выбранных отрезков; за нижним уровнем наклон равен нулю.

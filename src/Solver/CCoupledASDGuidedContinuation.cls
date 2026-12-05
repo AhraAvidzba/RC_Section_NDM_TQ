@@ -1,4 +1,4 @@
-﻿VERSION 1.0 CLASS
+VERSION 1.0 CLASS
 BEGIN
   MultiUse = -1  'True
 END
@@ -22,8 +22,11 @@ Private mUncertainty As Double, mRemainder As Double, mDesign As Boolean
 Private mUseIncomingSecant As Boolean
 Private mTrackPrior As Boolean, mPeakIndex As Long, mPeakActual() As Double, mVerifiedDesignIndex As Long
 Private mCheckedPeakIndex As Long, mCheckedPeakError As Double
+Private mSpatialPeakIndex As Long, mSpatialPeakPhase() As Double
 Private mOffset() As Double, mDirection() As Double
 Private mMaterialAdvanceProbes As Long, mMaterialAdvancePoints As Long
+Private mRefinedEntryIndex As Long, mRefinedEntryLambda As Double
+Private mUseRefinedEntry As Boolean, mUseWidePrediction As Boolean
 
 ' Принимает исторические поля только до первого достигнутого максимума и заново проверяет их на обоих экземплярах.
 Friend Sub Follow(ByVal path As CLoadPathVector, ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, _
@@ -392,7 +395,12 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
     Dim secant As Double, speed As Double, curveWeight As Double, loadSpeed As Double, projected As Double
     Dim concrete As Double, steel As Double, point As Long, kind As Long, localized As Boolean, solved As Boolean
     Dim materialAdvance As Boolean, guardBand As Double
+    Dim wide() As Double, wideProjection() As Double, wideCoordinate As Double, wideLength As Double
+    Dim wideFraction As Double, wideLoad As Double, fromWide As Boolean, wideRatio As Double
+    Dim recent(1 To 4) As Double, leftField() As Double, rightField() As Double, onward As Double, immediate As Double
+    Dim refined As Boolean, olderReference As Double
     width = UBound(current): ReDim change(1 To width)
+    refined = mUseRefinedEntry
     guardBand = mAccuracy.MaterialStrainRelativeTolerance
     For count = 1 To MAX_TAIL_STEPS
         If mBudget.IsExpired Then Exit For
@@ -400,9 +408,39 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
         If Not solver.SelectSpatialDirectionControl(previous, current, change, projection, coordinate, previousLength) Then Exit For
         For i = 1 To width: change(i) = previous(i) - older(i): Next i
         If Not solver.SelectSpatialDirectionControl(older, previous, change, unused, discarded, olderLength) Then Exit For
+        fromWide = False
+        If mUseWidePrediction And mFields.Count >= 4 Then
+            mTrace.ReadPoint mFields.Count - 3, wideFraction, wideLoad
+            If wideFraction = 1# Then
+                wide = mFields(mFields.Count - 3)
+                For i = 1 To width: change(i) = current(i) - wide(i): Next i
+                fromWide = solver.SelectSpatialDirectionControl(wide, current, change, wideProjection, wideCoordinate, wideLength)
+                If fromWide Then projection = wideProjection: coordinate = wideCoordinate
+            End If
+        End If
+        If Not refined And fromWide And mTrackPrior And mFields.Count >= 5 Then
+            If factor >= mPeak And factor > previousLoad And previousLoad > olderLoad Then
+                leftField = mFields(mFields.Count - 3)
+                olderReference = solver.SpatialFieldDistance(leftField, older)
+                ' Обе принятые длины уменьшились хотя бы как при двух последовательных половинных шагах.
+                If previousLength <= 0.5 * olderLength And olderLength <= 0.5 * olderReference Then
+                    refined = True: initialLength = 0#: cuts = 0: count = 1 ' Новый корректор использует прежнее ограничение времени.
+                    mRefinedEntryIndex = mFields.Count: mRefinedEntryLambda = factor
+                End If
+            End If
+        End If
         If initialLength = 0# Then
             initialLength = previousLength
             If mTrackPrior And Not mUseIncomingSecant Then initialLength = previousLength / GUIDE_PARTS
+            If fromWide And mFields.Count >= 5 Then
+                For i = 1 To 4
+                    leftField = mFields(mFields.Count - 5 + i): rightField = mFields(mFields.Count - 4 + i)
+                    recent(i) = solver.SpatialFieldDistance(leftField, rightField)
+                Next i
+                initialLength = 0.55 * (recent(1) + recent(2) + recent(3) + recent(4) - _
+                    GeomMin(GeomMin(recent(1), recent(2)), GeomMin(recent(3), recent(4))) - _
+                    GeomMax(GeomMax(recent(1), recent(2)), GeomMax(recent(3), recent(4))))
+            End If
             stepSize = initialLength
         End If
         ratio = stepSize / previousLength: rise = currentUse - previousUse: found = 0#: solved = False: localized = False
@@ -412,8 +450,14 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
             If solved Then Exit For
             trial = current
             If pass = 1 Then
-                For i = 1 To width: trial(i) = current(i) + ratio * (current(i) - previous(i)): Next i
-                guess = factor + ratio * (factor - previousLoad)
+                If fromWide Then
+                    wideRatio = stepSize / wideLength
+                    For i = 1 To width: trial(i) = current(i) + wideRatio * (current(i) - wide(i)): Next i
+                    guess = factor + wideRatio * (factor - wideLoad)
+                Else
+                    For i = 1 To width: trial(i) = current(i) + ratio * (current(i) - previous(i)): Next i
+                    guess = factor + ratio * (factor - previousLoad)
+                End If
             Else
                 curveWeight = (stepSize + previousLength) / (previousLength + olderLength): projected = 0#
                 For i = 1 To width
@@ -427,7 +471,7 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
                 For i = 1 To width: trial(i) = current(i) + stepSize * change(i) / projected: Next i
                 guess = factor + stepSize * loadSpeed / projected
             End If
-            solved = solver.TryGuidedEquilibrium(baseLoad, direction, projection, coordinate, guess, found, trial, stepSize, mAbsolute, mRelative, mIterations)
+            solved = solver.TryGuidedEquilibrium(baseLoad, direction, projection, coordinate, guess, found, trial, stepSize, mAbsolute, mRelative, mIterations, refinedControl:=refined)
             If solved Then
                 solver.ReadSpatialMaterialUtilization concrete, steel, point, kind
                 solved = GeomMax(concrete, steel) <= 1#
@@ -481,7 +525,12 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
             If Not solver.SelectSpatialDirectionControl(current, response, change, unused, discarded, trialLength) Then Exit For
             cosine = 0#: For i = 1 To width: cosine = cosine + projection(i) * change(i): Next i
             cosine = cosine / trialLength
-            If Not localized And cosine <= 0# Then Exit For
+            If Not localized Then
+                If cosine <= 0# Then Exit For
+                If fromWide Then
+                    If Not solver.SpatialIncrementAdvances(previous, current, response, onward, immediate) Then Exit For
+                End If
+            End If
             AcceptOrdinary solver, response, forces, 1#, found
             If materialAdvance Then mMaterialAdvancePoints = mMaterialAdvancePoints + 1
             If localized Then mLimitLambda = found
@@ -535,6 +584,8 @@ End Function
 Friend Property Get MaterialAdvanceDetails() As String
     If mMaterialAdvanceProbes > 0 Then MaterialAdvanceDetails = "проб по мере сжатия после отказа дуги: " & _
         CStr(mMaterialAdvanceProbes) & "; принято полей: " & CStr(mMaterialAdvancePoints)
+    If mRefinedEntryIndex > 0 Then MaterialAdvanceDetails = MaterialAdvanceDetails & " Проба уточнённой касательной после поля " & _
+        CStr(mRefinedEntryIndex) & ", lambda " & CStr(mRefinedEntryLambda) & "."
 End Property
 ' Восстанавливает принятые материальные состояния и продолжает от последних секущих в метрике сечения.
 Friend Sub FollowSpatialTurn(ByVal solver As CCoupledNewtonSolver, ByRef offset() As Double, ByRef direction() As Double, _
@@ -771,9 +822,9 @@ Friend Sub RefinePriorPeak(ByRef offset() As Double, ByRef direction() As Double
                         Dim lastEstimate As Variant
                         lastEstimate = Empty
                         Dim hasPhase As Boolean
-                        hasPhase = ordinary.TryPeakSecantUncertainty(phaseBefore, phaseAfter, mAbsolute, phaseError, lastEstimate)
+                        hasPhase = ordinary.TryPeakSecantUncertainty(phaseBefore, phaseAfter, mAbsolute, phaseError, lastEstimate, componentwise:=True)
                         If IsEmpty(lastEstimate) Then
-                            If Not ordinary.TrialLambdaUncertainty(mAbsolute, 0#, uncertainty) Then detail = "Не оценена чувствительность в вершине.": Exit Sub
+                            If Not ordinary.TrialLambdaUncertainty(mAbsolute, 0#, uncertainty, componentwise:=True) Then detail = "Не оценена чувствительность в вершине.": Exit Sub
                         ElseIf lastEstimate < 0# Then
                             detail = "Не оценена чувствительность в вершине.": Exit Sub
                         Else
@@ -793,7 +844,7 @@ Friend Sub RefinePriorPeak(ByRef offset() As Double, ByRef direction() As Double
                         If controlAllowance > 0# And uncertainty > controlAllowance Then
                             If ordinary.TryRefineASDPrincipalPeak(mOffset, mDirection, previous, current, prediction, currentFactor, _
                                     originalPeak, controlAllowance, mAbsolute, mRelative, mIterations, adjusted, adjustedError) Then
-                                If ordinary.TryPeakSecantUncertainty(phaseBefore, phaseAfter, mAbsolute, phaseError) Then
+                                If ordinary.TryPeakSecantUncertainty(phaseBefore, phaseAfter, mAbsolute, phaseError, componentwise:=True) Then
                                     If phaseError + Abs(adjusted - originalPeak) <= controlAllowance Then
                                         If AdmissibleContinuationTrial(ordinary, adjusted, use) Then
 
@@ -813,8 +864,14 @@ Friend Sub RefinePriorPeak(ByRef offset() As Double, ByRef direction() As Double
 
                             End If
                         End If
-                    ElseIf Not ordinary.TrialLambdaUncertainty(mAbsolute, 0#, uncertainty) Then
+                    ElseIf Not ordinary.TrialLambdaUncertainty(mAbsolute, 0#, uncertainty, componentwise:=True) Then
                         detail = "Не оценена чувствительность в вершине.": Exit Sub
+                    ElseIf i > peak And lastLoad > 0# Then
+                        Dim directionEstimate As Double
+                        If TryShiftedPeakPhase(ordinary, previous, current, prediction, uncertainty, directionEstimate) Then
+                            uncertainty = directionEstimate
+                            mSpatialPeakIndex = mFields.Count + 1
+                        End If
                     End If
                     peakError = uncertainty
                     Dim allowance As Double
@@ -841,7 +898,7 @@ Friend Sub RefinePriorPeak(ByRef offset() As Double, ByRef direction() As Double
                                             absolute, relative, mIterations, initialField:=seed, checkSeed:=True) Then
                                         nextNorm = 0#
                                         If ordinary.PeakResidualDirection(point, side, target, checking, nextNorm) Then
-                                            If nextNorm < weakNorm And ordinary.TrialLambdaUncertainty(mAbsolute, 0#, trialError) Then
+                                            If nextNorm < weakNorm And ordinary.TrialLambdaUncertainty(mAbsolute, 0#, trialError, componentwise:=True) Then
                                                 If trialError + Abs(otherPeak - reached) + otherError <= mAccuracy.PeakTolerance(GeomMin(reached, otherPeak)) Then
                                                     If AdmissibleContinuationTrial(ordinary, reached, use) Then
                                                         peakError = trialError: solved = True: Exit Do
@@ -944,6 +1001,14 @@ Friend Function CopyPriorPeak(ByRef prefix As Collection, ByRef trace As CCouple
     If fraction <> 1# Or left >= mPeak Then Exit Function
     mTrace.ReadPoint mPeakIndex + 1, fraction, right
     If fraction <> 1# Or right >= mPeak Then Exit Function
+    If mSpatialPeakIndex = mPeakIndex Then
+        Dim peakField() As Double, rightField() As Double, advance As Double, j As Long
+        peakField = mFields(mPeakIndex): rightField = mFields(mPeakIndex + 1)
+        For j = 1 To UBound(mSpatialPeakPhase)
+            advance = advance + mSpatialPeakPhase(j) * (rightField(j) - peakField(j))
+        Next j
+        If advance <= 0# Then Exit Function
+    End If
     Set prefix = New Collection
     For i = 1 To mPeakIndex: prefix.Add mFields(i): Next i
     Set trace = mTrace.CopyPrefix(mPeakIndex): actual = mPeakActual: CopyPriorPeak = True
@@ -1087,4 +1152,26 @@ Friend Function TryReadCheckedPeak(ByVal fields As Collection, ByVal trace As CC
     If Not CopyPriorPeak(prefix, peakTrace, actual) Then Exit Function
     errorBound = mCheckedPeakError: factor = mPeak
     TryReadCheckedPeak = True
+End Function
+
+
+' Применяет более длинную секущую после подтверждённого восстановления нагрузки.
+Friend Sub UseRecoveredGrowthPrediction(ByVal refinedEntry As Boolean)
+    mUseWidePrediction = True: mUseRefinedEntry = refinedEntry
+End Sub
+
+
+' Меняет только уравнение для оценки чувствительности. Невязки и принятое поле сохраняются.
+Private Function TryShiftedPeakPhase(ByVal solver As CCoupledNewtonSolver, ByRef previous() As Double, _
+        ByRef current() As Double, ByRef trial() As Double, ByVal originalError As Double, ByRef estimate As Double) As Boolean
+    Dim movement() As Double, phase() As Double, width As Double, coordinate As Double, advance As Double, i As Long
+    movement = current
+    For i = 1 To UBound(movement): movement(i) = current(i) - previous(i): Next i
+    If Not solver.SelectSpatialDirectionControl(previous, current, movement, phase, coordinate, width) Then Exit Function
+    For i = 1 To UBound(phase): advance = advance + phase(i) * (trial(i) - current(i)): Next i
+    If advance <= 0# Then Exit Function
+    If Not solver.TryPeakSecantUncertainty(previous, current, mAbsolute, estimate, componentwise:=True) Then Exit Function
+    If estimate >= originalError Then Exit Function
+    mSpatialPeakPhase = phase
+    TryShiftedPeakPhase = True
 End Function
