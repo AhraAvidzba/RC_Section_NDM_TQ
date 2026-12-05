@@ -16,6 +16,12 @@ powershell -NoProfile -File tools/diagnostics/Test-CoupledWorksheetPeak.ps1 -Sou
 powershell -NoProfile -File tools/diagnostics/Test-CoupledWorksheetPeak.ps1 -Source $testBook -Folder $testDirectoryMyTQy -Mask 44 -Full -SearchSeconds 240 -UseExactYieldRatio
 ```
 
+Полный Mx+My+T+Qy проверяет переход на пространственную координату после отказа шага сжатия при подтверждённом возобновлении роста. Ориентир λ = 12,04648445. В сохранённой книге сверяются шесть предельных усилий, семь численных полей 104 элементов и запись причины перехода. После изменений перехода повторять также My+T+Qy, Mx+Qx+Qy и Mx+My+Qx+Qy. [Независимые истории и повторы в Excel](reports/Coupled6DASDSpatialCapacity_2026-12-04.md#смена-координаты-после-отказа-шага-сжатия-mxmytqy).
+
+```powershell
+powershell -NoProfile -File tools/diagnostics/Test-CoupledWorksheetPeak.ps1 -Source $testBook -Folder $testDirectory -Mask 46 -Full -SearchSeconds 240 -UseExactYieldRatio
+```
+
 Для проверки сквозного продолжения на Mx+Qx+Qy сохранён тест одной книги с общим временем 240 с. Он проверяет предельную λ, нативную историю материалов и оценку погрешности в фактически определяющей бетонной точке. Контроль All6 сохраняет ранее подтверждённый результат. [Команда, входные данные и протокол](reports/Coupled6DASDGuidedRecoveryCold_2026-12-03.md).
 
 Для проверки автоматического постпикового продолжения Mx+Qx+Qy в испытательной книге сохранены 22 начальных равновесия и 35 укрупнённых приращений прогноза. Новые поля вычисляет VBA. Успех требует независимой проверки всех принятых состояний, физического окончания и оценки погрешности нагрузки. [Команда повтора и контрольные значения](reports/Coupled6DASDGuideRecovery_2026-12-03.md).

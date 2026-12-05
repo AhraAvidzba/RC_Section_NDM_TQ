@@ -1,6 +1,6 @@
 ﻿VBA PROJECT EXPORT
 Workbook: RC_Section_NDM.xlsm
-Date: 2026-12-05 16:58:08
+Date: 2026-12-05 17:28:27
 ====================================================================================================
 COMPONENT: ЭтаКнига
 TYPE: 100
@@ -29690,7 +29690,7 @@ End Function
 ====================================================================================================
 COMPONENT: CCoupledDeformationContinuation
 TYPE: 2
-LINES: 4970
+LINES: 4994
 ====================================================================================================
 Option Explicit
 
@@ -31196,17 +31196,8 @@ Private Sub NotifyProgress(Optional ByVal verifiedTail As Collection = Nothing, 
                         Set mTurnAnchor = committed: Set mTurnAnchorTrace = eligible.CopyPrefix(eligible.count)
                     End If
                 ElseIf mRecoveryEntryIndex = 0 And HasRecoveredGrowth(eligible) Then
-                    mRecoveryEntryIndex = eligible.count: Set committed = AcceptedFields
-                    Dim stage As Long
-                    For stage = 1 To 4
-                        If mSolver.WallTimeExpired Then Exit For
-                        mRecoveryStages = stage
-                        If FollowRecoveredTurn(mTurnSource, mTurnSpec, committed, eligible, False, deferred, afterGrowth:=True, useRefinedEntry:=stage >= 3) Then _
-                            Err.Raise vbObjectError + 1876, "CCoupledDeformationContinuation.SpatialTurn", "Подтверждена предельная деформация после возобновления роста."
-                        If mTurnFields Is Nothing Or mTurnMaterialEnded Then Exit For
-                        If mTurnFields.count <= committed.count Then Exit For
-                        Set committed = mTurnFields: Set eligible = mTurnTrace
-                    Next stage
+                    If FollowRecoveredGrowth(AcceptedFields, eligible) Then _
+                        Err.Raise vbObjectError + 1876, "CCoupledDeformationContinuation.SpatialTurn", "Подтверждена предельная деформация после возобновления роста."
                 End If
             End If
         End If
@@ -32539,6 +32530,11 @@ Private Function FollowASDCompression(ByVal history As Collection, ByRef left As
         If Not solved Then
             mSolver.DiscardStep
             smoothAccepted = 0
+            If Not crossedMaterial Then
+                If TryCompressionDeparture(current.Lambda) Then
+                    FollowASDCompression = True: Exit Function
+                End If
+            End If
             If mayDefer And history.count = firstHistoryCount And Not crossedMaterial Then
                 deferred = True: Exit Function
             End If
@@ -34642,17 +34638,45 @@ Friend Sub UseSpatialTurnSource(ByVal source As CCoupledSectionAnalysis, ByVal s
 End Sub
 
 
-' До принятых шагов по сжатию достаточно суммарного роста выше разрешения пика.
+' После отказа материального шага пробует пространственное продолжение от того же равновесия.
+' Требует превышения предыдущей вершины с учётом её погрешности и нескольких принятых приростов.
+Private Function TryCompressionDeparture(ByVal currentLambda As Double) As Boolean
+    If mTurnSource Is Nothing Or mTrace Is Nothing Then Exit Function
+    If mTurnTried Or mRecoveryEntryIndex <> 0 Or mCompressionControlPoints < 3 Then Exit Function
+    If mSolver.WallTimeExpired Or mLocalPeak <= 0# Or currentLambda <= mLocalPeak + mLocalPeakAccuracy Then Exit Function
+    If Not HasRecoveredGrowth(mTrace, afterMaterialRejection:=True) Then Exit Function
+    TryCompressionDeparture = FollowRecoveredGrowth(AcceptedFields, SavedTrace)
+    If TryCompressionDeparture Then mMeta.diagnosticDetails = mMeta.diagnosticDetails & _
+        " Пространственное продолжение после отказа шага сжатия, поле " & CStr(mRecoveryEntryIndex) & "."
+End Function
+
+' Повторяет пространственную поправку только от новой принятой истории с ростом нагрузки, в том же бюджете.
+Private Function FollowRecoveredGrowth(ByVal fields As Collection, ByVal trace As CCoupledLoadTrace) As Boolean
+    mRecoveryEntryIndex = trace.count
+    Dim deferred As Boolean, stage As Long
+    For stage = 1 To 4
+        If mSolver.WallTimeExpired Then Exit For
+        mRecoveryStages = stage
+        If FollowRecoveredTurn(mTurnSource, mTurnSpec, fields, trace, False, deferred, afterGrowth:=True, useRefinedEntry:=stage >= 3) Then
+            FollowRecoveredGrowth = True: Exit Function
+        End If
+        If mTurnFields Is Nothing Or mTurnMaterialEnded Then Exit For
+        If mTurnFields.count <= fields.count Then Exit For
+        Set fields = mTurnFields: Set trace = mTurnTrace
+    Next stage
+End Function
+
+' Суммарный рост применим до материального продолжения или после отказа его шага.
 ' При работающем материальном продолжении проверяется прирост каждого шага.
-Private Function HasRecoveredGrowth(ByVal trace As CCoupledLoadTrace) As Boolean
-    If mRecoveredPeaks < 1 Or trace.count < 4 Then Exit Function
+Private Function HasRecoveredGrowth(ByVal trace As CCoupledLoadTrace, Optional ByVal afterMaterialRejection As Boolean = False) As Boolean
+    If trace.count < 4 Or (mRecoveredPeaks < 1 And Not afterMaterialRejection) Then Exit Function
     Dim index As Long, fraction As Double, value As Double, previous As Double, first As Double
     For index = trace.count - 3 To trace.count
         trace.ReadPoint index, fraction, value
         If fraction <> 1# Or value <= previous Then Exit Function
         If index = trace.count - 3 Then
             first = value
-        ElseIf mCompressionControlPoints > 0 Then
+        ElseIf mCompressionControlPoints > 0 And Not afterMaterialRejection Then
             ' Не прерываем работающее материальное продолжение из-за малых приростов нагрузки.
             If value - previous <= mSearchAccuracy.PeakTolerance(previous) Then Exit Function
         End If
