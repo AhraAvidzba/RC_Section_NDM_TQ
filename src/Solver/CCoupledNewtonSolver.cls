@@ -3062,19 +3062,22 @@ Private Function TryBoundedCompressionStep(ByVal strainStep As Double, ByVal max
             If score <= 0.97 Then TryBoundedCompressionStep = True: Exit Function
         End If
     End If
-    radius = 1#
+    radius = 1#: advanced = True
     For iteration = 1 To maxIterations
         If WallTimeExpired Then Exit Function
-        If Not ReadMinimaxEquations(solution, True, forceTolerance, controlTolerance, area, residual, tangent, score, norm, steelOrientation, phaseTolerance) Then Exit Function
-        If score <= 0.97 Then TryBoundedCompressionStep = True: Exit Function
-        If mMinimaxBasis Is Nothing Then
-            PrepareSpatialArcMetric
-            Dim basis As New CCoupledMinimaxBasis
-            If Not basis.Prepare(physical, GAUGE_COUNT, tangent, mSpatialArcMetric, mHybridScales) Then Exit Function
-            Set mMinimaxBasis = basis
+        ' После отклонения всех проб меняется только радиус. Поле, принятая история и уравнения сохранены.
+        If advanced Then
+            If Not ReadMinimaxEquations(solution, True, forceTolerance, controlTolerance, area, residual, tangent, score, norm, steelOrientation, phaseTolerance) Then Exit Function
+            If score <= 0.97 Then TryBoundedCompressionStep = True: Exit Function
+            If mMinimaxBasis Is Nothing Then
+                PrepareSpatialArcMetric
+                Dim basis As New CCoupledMinimaxBasis
+                If Not basis.Prepare(physical, GAUGE_COUNT, tangent, mSpatialArcMetric, mHybridScales) Then Exit Function
+                Set mMinimaxBasis = basis
+            End If
+            BuildMinimaxMatrix tangent, projection, forceTolerance, controlTolerance, matrix, phaseTolerance
+            mMinimaxBasis.Reduce matrix, strainStep, reduced
         End If
-        BuildMinimaxMatrix tangent, projection, forceTolerance, controlTolerance, matrix, phaseTolerance
-        mMinimaxBasis.Reduce matrix, strainStep, reduced
         For i = 1 To free: widths(i) = radius: Next i
         For i = free + 1 To UBound(widths): widths(i) = -1#: Next i
         If Not optimizer.TryMinimize(reduced, residual, widths, delta, predicted) Then Exit Function
