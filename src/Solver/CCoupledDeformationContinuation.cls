@@ -1875,6 +1875,13 @@ Private Function VerifyPeak(ByVal history As Collection, ByRef left As TBranchPo
             End If
         End If
         If UsesCombinedSpatialLoads() Then
+            ' При слабом неподтверждённом спаде сначала проверяется ранее зафиксированная стадия трещинообразования.
+            If Not mCrackPrefix Is Nothing Then
+                If Not mSearchAccuracy.HasRequiredPeakDrop(middle.Lambda, middle.uncertainty, right.Lambda, right.uncertainty) Then
+                    If TryDeferredCrackPeak(history, middle, beforeSpatial:=True) Then VerifyPeak = True: Exit Function
+                    If mSolver.WallTimeExpired Then Exit Function
+                End If
+            End If
             Dim installed As Boolean
             mSpatialPeakAttempted = True
             mPeakVerificationDetails = mPeakVerificationDetails & " | spatial anchor=" & CStr(left.historyIndex)
@@ -4293,34 +4300,36 @@ End Function
 
 ' Проверяет ошибку секущего прогноза при первом переходе через вершину диаграммы растяжения.
 ' Возвращается к известной истории трещинообразования при потере разрешения нагрузки после малого спада.
-Private Function TryDeferredCrackPeak(ByVal history As Collection, ByRef current As TBranchPoint) As Boolean
+Private Function TryDeferredCrackPeak(ByVal history As Collection, ByRef current As TBranchPoint, Optional ByVal beforeSpatial As Boolean = False) As Boolean
     Dim last As Long, first As Long, fraction As Double, factor As Double, resolution As Double
     last = history.Count: first = mCrackPrefix.Count
     If last < first + 3 Or current.historyIndex <> last Or Not mVerifiedPeakFields Is Nothing Then Exit Function
-    resolution = LoadResolution(current.Lambda)
-    Dim i As Long, lower As Double, upper As Double
-    lower = current.Lambda: upper = current.Lambda
-    For i = last - 2 To last - 1
-        mTrace.ReadPoint i, fraction, factor
-        If fraction <> 1# Then Exit Function
-        lower = GeomMin(lower, factor): upper = GeomMax(upper, factor)
-    Next i
-    If upper - lower > resolution Then Exit Function
-    Dim maximum As Double, dipped As Boolean, recovered As Boolean
-    For i = first To last
-        mTrace.ReadPoint i, fraction, factor
-        If fraction <> 1# Then Exit Function
-        If maximum > 0# Then
-            If mSearchAccuracy.HasRequiredPeakDrop(maximum, 0#, factor, 0#) Then Exit Function
-        End If
-        If factor < maximum - LoadResolution(maximum) Then
-            dipped = True
-        ElseIf dipped Then
-            recovered = True
-        End If
-        maximum = GeomMax(factor, maximum)
-    Next i
-    If Not recovered Or current.Lambda < maximum - resolution Then Exit Function
+    If Not beforeSpatial Then
+        resolution = LoadResolution(current.Lambda)
+        Dim i As Long, lower As Double, upper As Double
+        lower = current.Lambda: upper = current.Lambda
+        For i = last - 2 To last - 1
+            mTrace.ReadPoint i, fraction, factor
+            If fraction <> 1# Then Exit Function
+            lower = GeomMin(lower, factor): upper = GeomMax(upper, factor)
+        Next i
+        If upper - lower > resolution Then Exit Function
+        Dim maximum As Double, dipped As Boolean, recovered As Boolean
+        For i = first To last
+            mTrace.ReadPoint i, fraction, factor
+            If fraction <> 1# Then Exit Function
+            If maximum > 0# Then
+                If mSearchAccuracy.HasRequiredPeakDrop(maximum, 0#, factor, 0#) Then Exit Function
+            End If
+            If factor < maximum - LoadResolution(maximum) Then
+                dipped = True
+            ElseIf dipped Then
+                recovered = True
+            End If
+            maximum = GeomMax(factor, maximum)
+        Next i
+        If Not recovered Or current.Lambda < maximum - resolution Then Exit Function
+    End If
     Dim matched As Boolean: matched = SamePeakPrefix(mCrackPrefix, mCrackPrefixTrace, history, mTrace)
     Set mCrackPrefix = Nothing: Set mCrackPrefixTrace = Nothing
     If Not matched Then Exit Function
@@ -4328,7 +4337,11 @@ Private Function TryDeferredCrackPeak(ByVal history As Collection, ByRef current
     Dim oldDecline As Boolean: oldDecline = mUnverifiedDecline
     ' На двух новых разбиениях собственный спад и равновесие проверяются от общего префикса.
     mUnverifiedDecline = False
-    mPeakVerificationDetails = mPeakVerificationDetails & " | Возврат к первому трещинообразованию после восстановления нагрузки, узел " & CStr(last)
+    If beforeSpatial Then
+        mPeakVerificationDetails = mPeakVerificationDetails & " | Уточнение первого трещинообразования перед пространственной проверкой пика, узел " & CStr(last)
+    Else
+        mPeakVerificationDetails = mPeakVerificationDetails & " | Возврат к первому трещинообразованию после восстановления нагрузки, узел " & CStr(last)
+    End If
     TryDeferredCrackPeak = VerifyMeanTensionPeak(equation, history, first, mCrackNominal, selectShoulder:=False, localCracking:=True)
     If Not TryDeferredCrackPeak Then mUnverifiedDecline = oldDecline
 End Function
