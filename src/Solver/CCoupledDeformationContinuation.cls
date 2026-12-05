@@ -2551,10 +2551,7 @@ Private Sub StopSearch(ByVal reason As String, Optional ByVal stopCause As Strin
     Dim descending As Boolean, rawDecline As Boolean
     descending = CurrentBranchDescending(): rawDecline = (mUnverifiedDips > 0)
     SelectReachedHistory
-    If Not mReachedTrace Is Nothing Then
-        passedPeak = mReachedAfterPeak: rawDecline = mReachedAfterPeak: descending = mReachedDescending
-        verifiedPeak = False: nearMaterial = False: materialAwaitingPeak = False
-    End If
+    ReadSelectedStopStage passedPeak, rawDecline, descending, verifiedPeak, nearMaterial, materialAwaitingPeak
     Dim comment As String
     comment = mSearchAccuracy.UnfinishedComment(stopCause, passedPeak, descending, verifiedPeak, _
         nearMaterial, rawDecline, materialAwaitingPeak)
@@ -4733,7 +4730,7 @@ Private Sub SelectReachedHistory()
     If mHasPeak Or mMaterialPoint > 0 Then Exit Sub
     Set mReachedFields = Nothing: Set mReachedTrace = Nothing: mReachedLambda = mBestLambda
     Dim branch As Long, i As Long, first As Long, fields As Collection, trace As CCoupledLoadTrace
-    Dim fraction As Double, factor As Double, best As Double, previous As Double, maximum As Double
+    Dim fraction As Double, factor As Double, best As Double, maximum As Double
     For branch = 1 To mExplorationFields.Count
         Set fields = mExplorationFields(branch): Set trace = mExplorationTraces(branch): first = mExplorationOrigins(branch) + 1
         If fields.Count = trace.Count And first <= trace.Count Then
@@ -4748,16 +4745,37 @@ Private Sub SelectReachedHistory()
         End If
     Next branch
     If mReachedTrace Is Nothing Then Exit Sub
-    mReachedAfterPeak = False: mReachedDescending = False: previous = -1#: maximum = -1#
-    For i = 1 To mReachedTrace.Count
-        mReachedTrace.ReadPoint i, fraction, factor
+    ReadAcceptedTraceStage mReachedTrace, maximum, mReachedAfterPeak, mReachedDescending
+    mReachedLambda = maximum
+End Sub
+
+' Согласует короткую причину с траекторией, от которой публикуется достигнутая нагрузка.
+Private Sub ReadSelectedStopStage(ByRef passedPeak As Boolean, ByRef rawDecline As Boolean, ByRef descending As Boolean, _
+        ByRef verifiedPeak As Boolean, ByRef nearMaterial As Boolean, ByRef materialAwaitingPeak As Boolean)
+    If TurnProvidesLowerBound() Then
+        Dim maximum As Double
+        ReadAcceptedTraceStage mTurnTrace, maximum, rawDecline, descending
+        passedPeak = False
+    ElseIf Not mReachedTrace Is Nothing Then
+        passedPeak = mReachedAfterPeak: rawDecline = mReachedAfterPeak: descending = mReachedDescending
+    Else
+        Exit Sub
+    End If
+    verifiedPeak = False: nearMaterial = False: materialAwaitingPeak = False
+End Sub
+
+Private Sub ReadAcceptedTraceStage(ByVal trace As CCoupledLoadTrace, ByRef maximum As Double, _
+        ByRef decline As Boolean, ByRef descending As Boolean)
+    Dim i As Long, previous As Double, fraction As Double, factor As Double
+    decline = False: descending = False: previous = -1#: maximum = -1#
+    For i = 1 To trace.Count
+        trace.ReadPoint i, fraction, factor
         If fraction = 1# Then
-            If factor < maximum - LoadResolution(maximum) Then mReachedAfterPeak = True
-            mReachedDescending = (previous >= 0# And factor < previous - LoadResolution(previous))
+            If factor < maximum - LoadResolution(maximum) Then decline = True
+            descending = (previous >= 0# And factor < previous - LoadResolution(previous))
             previous = factor: maximum = GeomMax(maximum, factor)
         End If
     Next i
-    mReachedLambda = maximum
 End Sub
 
 Private Function CheckMaterialTurnBeforeAcceptance(ByRef anchor() As Double, ByRef previous() As Double, _
