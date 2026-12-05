@@ -39,7 +39,7 @@ Friend Sub Factor(ByRef matrix() As Double, ByRef residual() As Double, ByVal co
     ReDim mColumnOrder(1 To count)
     For i = 1 To count: mColumnOrder(i) = i: Next i
     For j = 1 To count
-        If pivotColumns Then PivotLeastSquaresColumns j
+        If pivotColumns Then PivotLeastSquaresColumns j, work
         For i = j To count: work(i) = mQ(j, i): Next i
         magnitude = VectorNorm(work, j, count)
         If magnitude <> 0# Then
@@ -69,7 +69,7 @@ Friend Sub Factor(ByRef matrix() As Double, ByRef residual() As Double, ByVal co
             If i = j Then mR(position) = diagonal(i) Else mR(position) = mQ(j, i)
         Next j
     Next i
-    FormOrthogonal work
+    If Not mPivoted Then FormOrthogonal work ' Регуляризованная поправка читает только R и Q^T*f.
 End Sub
 
 ' Собирает Q из отражений Хаусхолдера; верхняя часть R уже сохранена отдельно.
@@ -344,9 +344,8 @@ End Function
 ' POSSIBILITY OF SUCH LOSS OR DAMAGES.
 
 ' Выбирает наибольший оставшийся столбец QR по норме его необнулённого хвоста; предыдущие отражения сохраняются.
-Private Sub PivotLeastSquaresColumns(ByVal first As Long)
+Private Sub PivotLeastSquaresColumns(ByVal first As Long, ByRef work() As Double)
     Dim column As Long, row As Long, selected As Long, magnitude As Double, largest As Double
-    Dim work() As Double: ReDim work(1 To mCount)
     largest = -1#: selected = first
     For column = first To mCount
         For row = first To mCount: work(row) = mQ(column, row): Next row
