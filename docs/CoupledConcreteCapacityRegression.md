@@ -22,6 +22,12 @@ powershell -NoProfile -File tools/diagnostics/Test-CoupledWorksheetPeak.ps1 -Sou
 powershell -NoProfile -File tools/diagnostics/Test-CoupledWorksheetPeak.ps1 -Source $testBook -Folder $testDirectory -Mask 46 -Full -SearchSeconds 240 -UseExactYieldRatio
 ```
 
+Полный Mx+Qy проверяет уточнение вершины по сохранённым пространственным плоскостям при неизменной мере сжатия на левом плече. Эталон λ = 15,12018516. Определяющая точка бетона 66 на станции +1 использует 99,50 % предельного сжатия при последующем λ = 15,03116941. В `CapacityState` сохраняется НДС пика. После изменений корректора проверять также полный My+T+Qy, Mx+My+T+Qy, Mx+Qx+Qy, Mx+My+Qx+Qy и прямой НДС по шести одиночным усилиям. [Независимые истории и повторы в собранной книге](reports/Coupled6DASDSpatialCapacity_2026-12-04.md#штатный-предел-mxqy).
+
+```powershell
+powershell -NoProfile -File tools/diagnostics/Test-CoupledWorksheetPeak.ps1 -Source $testBook -Folder $testDirectory -Mask 34 -Full -SearchSeconds 240 -UseExactYieldRatio
+```
+
 Для проверки сквозного продолжения на Mx+Qx+Qy сохранён тест одной книги с общим временем 240 с. Он проверяет предельную λ, нативную историю материалов и оценку погрешности в фактически определяющей бетонной точке. Контроль All6 сохраняет ранее подтверждённый результат. [Команда, входные данные и протокол](reports/Coupled6DASDGuidedRecoveryCold_2026-12-03.md).
 
 Для проверки автоматического постпикового продолжения Mx+Qx+Qy в испытательной книге сохранены 22 начальных равновесия и 35 укрупнённых приращений прогноза. Новые поля вычисляет VBA. Успех требует независимой проверки всех принятых состояний, физического окончания и оценки погрешности нагрузки. [Команда повтора и контрольные значения](reports/Coupled6DASDGuideRecovery_2026-12-03.md).

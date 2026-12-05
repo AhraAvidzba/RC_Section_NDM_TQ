@@ -5693,7 +5693,7 @@ End Function
 Friend Function TryGuidedEquilibrium(ByRef base() As Double, ByRef direction() As Double, _
         ByRef projection() As Double, ByVal coordinate As Double, ByVal guess As Double, _
         ByRef factor As Double, ByRef prediction() As Double, ByVal increment As Double, ByVal absoluteTolerance As Double, _
-        ByVal relativeTolerance As Double, ByVal maxIterations As Long, Optional ByVal constraint As ICoupledFieldConstraint, Optional ByVal checkSeed As Boolean = False, Optional ByVal refinedControl As Boolean = False) As Boolean
+        ByVal relativeTolerance As Double, ByVal maxIterations As Long, Optional ByVal constraint As ICoupledFieldConstraint, Optional ByVal checkSeed As Boolean = False, Optional ByVal refinedControl As Boolean = False, Optional ByVal fullSectionCorrection As Boolean = False) As Boolean
     If mHybridActive Then Err.Raise 5, , "Внутренняя проба уже активна."
     ResetSolveState
     On Error GoTo Failed
@@ -5707,7 +5707,11 @@ Friend Function TryGuidedEquilibrium(ByRef base() As Double, ByRef direction() A
     mHybridSeed(mDegreeCount + 1) = guess: mHybridOriginRevision = mAcceptedRevision
     mHybridAbsoluteTolerance = absoluteTolerance: mHybridRelativeTolerance = relativeTolerance
     ActivateHybridContext
-    If Not TryBoundedCompressionStep(increment, maxIterations, solution, 0, checkSeed:=checkSeed, refinedControl:=refinedControl) Then GoTo Finished
+    If fullSectionCorrection Then
+        If Not TryProjectedSectionCorrection(solution, maxIterations, increment) Then GoTo Finished
+    Else
+        If Not TryBoundedCompressionStep(increment, maxIterations, solution, 0, checkSeed:=checkSeed, refinedControl:=refinedControl) Then GoTo Finished
+    End If
     ReadEquationField solution, field, factor
     If factor <= 0# Or Abs(ControlResidual(field)) > mHybridAbsoluteTolerance Then GoTo Finished
     SetControlledLoad factor, load
@@ -6077,4 +6081,180 @@ Private Function UsePrincipalSecant(ByVal point As Long) As Boolean
     Dim x As Double, y As Double, area As Double
     mSection.Point point, x, y, area
     UsePrincipalSecant = (area > 0#)
+End Function
+
+' Строит касательную пробу от восстановленного поля без обновления истории материалов.
+Friend Function TryLinearGuidedPredictor(ByVal coordinate As Double, ByVal factor As Double, _
+        ByRef field() As Double, ByRef estimate As Double) As Boolean
+    RequireCandidate
+    If Not mControlActive Or WallTimeExpired Then Exit Function
+    Dim load(1 To COMPONENT_COUNT) As Double, change() As Double, i As Long
+    SetControlledLoad factor, load
+    field = mCandidate
+    If Not Evaluate(field, True, recordTrial:=False, consistentBranch:=True, refinedBranch:=True) Then Exit Function
+    Dim prior As Double: prior = mTargetControl
+    On Error GoTo Failed
+    mTargetControl = coordinate
+    If SolveCorrectionCore(field, change) Then
+        For i = 1 To mDegreeCount: field(i) = field(i) + change(i): Next i
+        estimate = factor + change(mDegreeCount + 1)
+        TryLinearGuidedPredictor = (estimate > 0#)
+    End If
+    mTargetControl = prior
+    Exit Function
+Failed:
+    Dim number As Long, origin As String, description As String
+    number = Err.Number: origin = Err.Source: description = Err.Description
+    mTargetControl = prior
+    Err.Raise number, origin, description
+End Function
+
+' Решает равновесие на заданной плоскости с шестью интегральными усилиями и доверительным радиусом.
+Private Function TryProjectedSectionCorrection(ByRef solution() As Double, ByVal iterations As Long, ByVal width As Double) As Boolean
+    Dim physical As Long, size As Long, count As Long, pivot As Long, i As Long, j As Long
+    physical = mGaugeStart - 1: size = mDegreeCount + 1: count = mDegreeCount + COMPONENT_COUNT
+    Dim plane() As Double, largest As Double, offset As Double
+    ReDim plane(1 To size), solution(1 To size)
+    offset = -mTargetControl
+    For j = 1 To physical
+        plane(j) = mControlProjection(j) * mHybridScales(j)
+        offset = offset + mControlProjection(j) * mHybridSeed(j)
+        If Abs(plane(j)) > largest Then pivot = j: largest = Abs(plane(j))
+    Next j
+    If pivot = 0 Or width <= 0# Then Exit Function
+    Dim area As Double, length As Double
+    mSection.CopyResultantResidualScales area, length
+    Dim radius As Double, ratio As Double, norm As Double, trialNorm As Double, predictedNorm As Double
+    Dim centered() As Double, acceptedField() As Double, good As Boolean
+    Dim residual() As Double, probe() As Double, changed() As Double, diagonal() As Double, row() As Double
+    Dim matrix() As Double, plus() As Double, minus() As Double, movement() As Double, trial() As Double
+    Dim pass As Long, cut As Long, adjust As Long, damping As Double, increment As Double, value As Double
+    ReDim row(1 To count), diagonal(1 To size), matrix(1 To count, 1 To count)
+    centered = mHybridSeed: ReDim Preserve centered(1 To mDegreeCount)
+    Dim qr As New CCoupledHybridFactorization
+    radius = 0#: norm = 0#
+    Dim restoredRadius As Double, usedAnalytic As Boolean
+    For pass = 1 To GeomMin(iterations + 6, 24)
+        If WallTimeExpired Then Exit Function
+        If Not ReadProjectedSectionEquations(solution, plane, pivot, offset, area, length, residual, good, acceptedField) Then Exit Function
+        If good Then TryProjectedSectionCorrection = True: Exit Function
+        norm = qr.VectorNorm(residual, 1, count)
+        Dim tryAnalytic As Boolean
+        tryAnalytic = (pass = 1)
+RetryDifferences:
+        usedAnalytic = False
+        If tryAnalytic Then usedAnalytic = TryProjectedSectionTangent(solution, plane, pivot, residual, matrix, diagonal, qr)
+        If Not usedAnalytic Then
+        For j = 1 To size
+            If j <> pivot Then
+                increment = 0.00002 * (1# + Abs(solution(j)))
+                probe = solution: probe(j) = solution(j) + increment
+                If Not ReadProjectedSectionEquations(probe, plane, pivot, offset, area, length, plus, good, acceptedField) Then Exit Function
+                probe(j) = solution(j) - increment
+                If Not ReadProjectedSectionEquations(probe, plane, pivot, offset, area, length, minus, good, acceptedField) Then Exit Function
+                For i = 1 To count: row(i) = (plus(i) - minus(i)) / (2# * increment): Next i
+                diagonal(j) = qr.VectorNorm(row, 1, count)
+                If diagonal(j) <= 0# Then Exit Function
+                For i = 1 To count: matrix(j, i) = row(i) / diagonal(j): Next i
+            End If
+        Next j
+        End If
+        qr.Factor matrix, residual, count, True
+        If radius = 0# Then radius = GeomMax(norm, 0.00000001)
+        restoredRadius = radius
+        For cut = 0 To 7
+            If WallTimeExpired Then Exit Function
+            If Not qr.TryLeastSquaresRadius(radius, damping, movement, adjust) Then Exit Function
+            changed = solution
+            For j = 1 To size
+                If j <> pivot Then changed(j) = solution(j) + movement(j) / diagonal(j)
+            Next j
+            If ReadProjectedSectionEquations(changed, plane, pivot, offset, area, length, trial, good, acceptedField) Then
+                trialNorm = qr.VectorNorm(trial, 1, count)
+                If SpatialFieldDistance(centered, acceptedField) <= 3# * width Then
+                    If good Then solution = changed: TryProjectedSectionCorrection = True: Exit Function
+                    If trialNorm < norm Then
+                        For i = 1 To count
+                            value = residual(i)
+                            For j = 1 To size: value = value + matrix(j, i) * movement(j): Next j
+                            row(i) = value
+                        Next i
+                        predictedNorm = qr.VectorNorm(row, 1, count)
+                        ratio = (norm - trialNorm) / GeomMax(norm - predictedNorm, 0.000000000001)
+                        solution = changed
+                        If ratio > 0.75 Then radius = 2# * radius
+                        If ratio < 0.25 Then radius = 0.5 * radius
+                        Exit For
+                    End If
+                End If
+            End If
+            radius = 0.5 * radius
+            If usedAnalytic And cut >= 2 Then
+                tryAnalytic = False: radius = restoredRadius
+                GoTo RetryDifferences
+            End If
+        Next cut
+        If cut > 7 Then Exit Function
+    Next pass
+End Function
+
+' Отображает пробу на заданную плоскость и измеряет фактические силовые интегралы в масштабе МПа.
+Private Function ReadProjectedSectionEquations(ByRef coordinates() As Double, ByRef plane() As Double, ByVal pivot As Long, _
+        ByVal offset As Double, ByVal area As Double, ByVal length As Double, ByRef residual() As Double, _
+        ByRef good As Boolean, ByRef field() As Double) As Boolean
+    If WallTimeExpired Then Exit Function
+    Dim v As Double, i As Long, raw() As Double, ignored() As Double, factor As Double, tolerance As Double
+    v = offset
+    For i = 1 To mGaugeStart - 1
+        If i <> pivot Then v = v + plane(i) * coordinates(i)
+    Next i
+    coordinates(pivot) = -v / plane(pivot)
+    ReadEquationField coordinates, field, factor
+    If factor <= 0# Then Exit Function
+    If Not ReadEquationSystem(coordinates, False, raw, ignored, True) Then Exit Function
+    Dim load(1 To COMPONENT_COUNT) As Double
+    ReDim residual(1 To mDegreeCount + COMPONENT_COUNT)
+    For i = 1 To mDegreeCount: residual(i) = raw(i): Next i
+    For i = 1 To COMPONENT_COUNT
+        load(i) = mBaseLoad(i) + factor * mLoadDirection(i)
+        residual(mDegreeCount + i) = (mTrialResultants(i) - load(i)) / area
+        If i >= 2 And i <= 4 Then residual(mDegreeCount + i) = residual(mDegreeCount + i) / length
+    Next i
+    tolerance = EquilibriumTolerance(mHybridAbsoluteTolerance, mHybridRelativeTolerance)
+    good = (EquilibriumNorm(load, field) <= tolerance And GaugesVerified(tolerance))
+    ReadProjectedSectionEquations = True
+End Function
+
+' Проецирует аналитическую касательную на ту же фиксированную плоскость и проверяет замыкание шести усилий.
+Private Function TryProjectedSectionTangent(ByRef coordinates() As Double, ByRef plane() As Double, ByVal pivot As Long, _
+        ByRef residual() As Double, ByRef matrix() As Double, ByRef diagonal() As Double, _
+        ByVal qr As CCoupledHybridFactorization) As Boolean
+    Dim tangent() As Double, raw() As Double, projection() As Double
+    If Not ReadEquationSystem(coordinates, True, raw, tangent, True, centeredProbe:=True) Then Exit Function
+    mSection.CopyResultantResidualProjection projection
+    Dim physical As Long, size As Long, rows As Long, i As Long, j As Long, k As Long, row() As Double
+    Dim projected As Double, tolerance As Double, multiplier As Double
+    physical = mGaugeStart - 1: size = mDegreeCount + 1: rows = mDegreeCount + COMPONENT_COUNT
+    tolerance = EquilibriumTolerance(mHybridAbsoluteTolerance, mHybridRelativeTolerance)
+    For k = 1 To COMPONENT_COUNT
+        projected = 0#
+        For i = 1 To physical: projected = projected + projection(i, k) * raw(i): Next i
+        If Abs(projected - residual(mDegreeCount + k)) > 0.001 * tolerance Then Exit Function
+    Next k
+    ReDim row(1 To rows)
+    For j = 1 To size
+        If j <> pivot Then
+            multiplier = plane(j) / plane(pivot)
+            For i = 1 To mDegreeCount: row(i) = tangent(j, i) - multiplier * tangent(pivot, i): Next i
+            For k = 1 To COMPONENT_COUNT
+                projected = 0#
+                For i = 1 To physical: projected = projected + projection(i, k) * row(i): Next i
+                row(mDegreeCount + k) = projected
+            Next k
+            diagonal(j) = qr.VectorNorm(row, 1, rows)
+            If diagonal(j) <= 0# Then Exit Function
+            For i = 1 To rows: matrix(j, i) = row(i) / diagonal(j): Next i
+        End If
+    Next j
+    TryProjectedSectionTangent = True
 End Function

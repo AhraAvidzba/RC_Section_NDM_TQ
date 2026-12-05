@@ -748,6 +748,9 @@ Friend Sub RefinePriorPeak(ByRef offset() As Double, ByRef direction() As Double
     Dim part As Long, pieces As Long, measured As Boolean, solved As Boolean, trialPoint As Long, trialSide As Long, steel As Double, kind As ECoupledPhysicalLimitKind
     Dim lastLoad As Double, uncertainty As Double, previous() As Double
     Dim incoming As Double, forward As Double, ratio As Double, guideWidth As Double
+    Dim useSavedPlanes As Boolean
+    ' При неподвижной мере сжатия на левом плече управляем уточнением по полю.
+    useSavedPlanes = (center(1) <= center(0) And Not useCompressionPeak)
     For i = peak To history.Count
         eventIndex = i: initial = history(i - 1): finish = history(i)
         original.ReadPoint i - 1, fraction, leftLoad: original.ReadPoint i, fraction, rightLoad
@@ -756,6 +759,7 @@ Friend Sub RefinePriorPeak(ByRef offset() As Double, ByRef direction() As Double
         pieces = 1: If i <= peak + 1 Then pieces = subdivisions
         If Not ordinary.SelectSpatialDirectionControl(initial, finish, change, projection, coordinate, guideWidth) Then detail = "Вырожденное направление.": Exit Sub
         spacing = guideWidth / pieces
+        Dim phaseTarget As Double: phaseTarget = coordinate
         For part = 1 To pieces
             progress = part / pieces: before = ordinary.GoverningMaterialUse(True): measured = False
             goal = current: prediction = current
@@ -768,7 +772,7 @@ Friend Sub RefinePriorPeak(ByRef offset() As Double, ByRef direction() As Double
                 absolute = mAbsolute / 2#: relative = mRelative / 2#: guess = leftLoad + progress * (rightLoad - leftLoad)
                 target = center(i - peak) + progress * (center(i - peak + 1) - center(i - peak))
                 If Not ordinary.TryReadAcceptedASDCompression(point, side, measure) Then detail = "Не прочитано принятое сжатие.": Exit Sub
-                measured = (center(i - peak + 1) > center(i - peak) And target > measure)
+                measured = (Not useSavedPlanes And center(i - peak + 1) > center(i - peak) And target > measure)
             End If
             If measured Then
                 seed = goal
@@ -787,12 +791,24 @@ Friend Sub RefinePriorPeak(ByRef offset() As Double, ByRef direction() As Double
                     End If
                 End If
             Else
-                coordinate = 0#
-                For j = 1 To UBound(current): coordinate = coordinate + projection(j) * goal(j): Next j
-                solved = ordinary.TryGuidedEquilibrium(mOffset, mDirection, projection, coordinate, guess, reached, goal, spacing, absolute, relative, mIterations)
-                If Not solved And pieces = 1 Then solved = ordinary.TryGuidedEquilibrium(mOffset, mDirection, projection, coordinate, rightLoad, reached, finish, spacing, absolute, relative, mIterations)
+                If useSavedPlanes Then
+                    coordinate = phaseTarget - (1# - progress) * guideWidth
+                    For j = 1 To UBound(goal): goal(j) = initial(j) + progress * change(j): Next j
+                    guess = leftLoad + progress * (rightLoad - leftLoad)
+                    solved = TryRefineSavedPlane(ordinary, projection, coordinate, previous, current, goal, _
+                        lastLoad, currentFactor, guess, spacing, reached, pieces > 1)
+                Else
+                    coordinate = 0#
+                    For j = 1 To UBound(current): coordinate = coordinate + projection(j) * goal(j): Next j
+                    solved = ordinary.TryGuidedEquilibrium(mOffset, mDirection, projection, coordinate, guess, reached, goal, spacing, absolute, relative, mIterations)
+                    If Not solved And pieces = 1 Then solved = ordinary.TryGuidedEquilibrium(mOffset, mDirection, projection, coordinate, rightLoad, reached, finish, spacing, absolute, relative, mIterations)
+                End If
             End If
-            If Not solved Then detail = "Нет равновесия при уточнении, часть " & CStr(part) & ".": Exit Sub
+            If Not solved Then
+                detail = "Нет равновесия при уточнении, часть " & CStr(part) & "."
+                If useSavedPlanes Then detail = "Нет равновесия при уточнении поля " & CStr(i) & ", часть " & CStr(part) & "."
+                Exit Sub
+            End If
             If Not AdmissibleContinuationTrial(ordinary, reached, use) Then
                 ordinary.CopyTrial prediction, actual
                 If use > 1# And reached > 0# And reached <= mMaxLambda Then
@@ -920,6 +936,12 @@ Friend Sub RefinePriorPeak(ByRef offset() As Double, ByRef direction() As Double
                         If Not AdmissibleContinuationTrial(ordinary, reached, use) Then detail = "Уточнённая вершина выходит за ограничения материала.": Exit Sub
                         ordinary.CopyTrial prediction, actual
                     End If
+                ElseIf useSavedPlanes Then
+                    If Not ordinary.TrialLambdaUncertainty(mAbsolute, 0#, uncertainty, componentwise:=True) Then
+                        detail = "Не оценена чувствительность пика при пространственной мере."
+                        Exit Sub
+                    End If
+                    peakError = uncertainty
                 End If
             End If
             If mAccuracy.IsMaterialStrainLocalized(use) And use > before Then
@@ -1174,4 +1196,68 @@ Private Function TryShiftedPeakPhase(ByVal solver As CCoupledNewtonSolver, ByRef
     If estimate >= originalError Then Exit Function
     mSpatialPeakPhase = phase
     TryShiftedPeakPhase = True
+End Function
+
+' Корректирует поле в плоскости исходной траектории, учитывая принятую в этом разбиении историю.
+Private Function TryRefineSavedPlane(ByVal solver As CCoupledNewtonSolver, ByRef phase() As Double, _
+        ByVal coordinate As Double, ByRef previous() As Double, ByRef current() As Double, _
+        ByRef original() As Double, ByVal last As Double, ByVal at As Double, ByVal originalLoad As Double, _
+        ByVal width As Double, ByRef found As Double, ByVal nearPeak As Boolean) As Boolean
+    Dim i As Long, mode As Long, start As Double, advance As Double, incoming As Double, amplitude As Double
+    Dim seed() As Double, trial() As Double, actual() As Double, solved As Boolean
+    start = 0#: incoming = 0#
+    For i = 1 To UBound(current)
+        start = start + phase(i) * current(i)
+        If last > 0# Then incoming = incoming + phase(i) * (current(i) - previous(i))
+    Next i
+    advance = coordinate - start
+    If advance <= 0# Then Exit Function
+    Dim guess As Double
+    If last > 0# Then
+        seed = current
+        Dim centeredLoad As Double, centered() As Double, prediction() As Double, predictedLoad As Double
+        Dim recent As Double: recent = solver.SpatialFieldDistance(previous, current)
+        solved = solver.TryGuidedEquilibrium(mOffset, mDirection, phase, start, at, centeredLoad, seed, width, _
+            mAbsolute, mRelative, GeomMin(mIterations, 12), checkSeed:=True, refinedControl:=True)
+        If Not solved Then
+            solved = solver.TryGuidedEquilibrium(mOffset, mDirection, phase, start, at, centeredLoad, seed, width, _
+                mAbsolute, mRelative, GeomMin(mIterations, 12), fullSectionCorrection:=True)
+        End If
+        If solved Then
+            solver.CopyTrial centered, actual
+            If solver.SpatialFieldDistance(current, centered) <= recent And solver.GoverningMaterialUse(False) <= 1# Then
+                If solver.TryLinearGuidedPredictor(coordinate, centeredLoad, prediction, predictedLoad) Then
+                    If solver.SpatialFieldDistance(centered, prediction) <= 3# * GeomMax(width, advance) Then
+                        solved = solver.TryGuidedEquilibrium(mOffset, mDirection, phase, coordinate, predictedLoad, found, prediction, width, _
+                            mAbsolute, mRelative, GeomMin(mIterations, 12), checkSeed:=True, refinedControl:=True)
+                        If solved Then
+                            solver.CopyTrial trial, actual
+                            If solver.SpatialFieldDistance(current, trial) <= 2# * GeomMax(width, advance) Then
+                                TryRefineSavedPlane = True
+                                Exit Function
+                            End If
+                        End If
+                    End If
+                End If
+            End If
+        End If
+    End If
+    For mode = 1 To 4
+        If mBudget.IsExpired Then Exit Function
+        seed = original: guess = originalLoad
+        If mode >= 3 And incoming > 0.1 * width Then
+            amplitude = GeomMin(3#, advance / incoming)
+            For i = 1 To UBound(seed): seed(i) = current(i) + amplitude * (current(i) - previous(i)): Next i
+            guess = at + amplitude * (at - last)
+        End If
+        solved = solver.TryGuidedEquilibrium(mOffset, mDirection, phase, coordinate, guess, found, seed, width, _
+            mAbsolute, mRelative, GeomMin(mIterations, 12), checkSeed:=True, refinedControl:=True, fullSectionCorrection:=(mode Mod 2 = 0))
+        If solved Then
+            solver.CopyTrial trial, actual
+            If solver.SpatialFieldDistance(current, trial) <= 2# * GeomMax(width, advance) Then
+                TryRefineSavedPlane = True
+                Exit Function
+            End If
+        End If
+    Next mode
 End Function
