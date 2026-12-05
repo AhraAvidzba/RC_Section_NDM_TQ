@@ -5,6 +5,7 @@ Option Explicit
 ' Сопоставляет поправку Excel с независимым оптимумом на фактической матрице.
 ' Файл содержит два Long (строки, столбцы), затем Double: матрица по строкам,
 ' невязки, ширины доверительного интервала и эталонная норма.
+' Необязательный Planes.bin содержит число плоскостей, их коэффициенты и правые части.
 Public Function TestMinimaxPacket(ByVal folder As String) As String
     On Error GoTo Failed
     Dim channel As Integer, rows As Long, cols As Long, i As Long, j As Long
@@ -24,8 +25,22 @@ Public Function TestMinimaxPacket(ByVal folder As String) As String
     Next i
     Get #channel, , residual: Get #channel, , widths: Get #channel, , expected
     Close #channel: channel = 0
+    Dim planeCount As Long, planes() As Double, bounds() As Double
+    If Len(Dir$(folder & "\Planes.bin")) > 0 Then
+        channel = FreeFile: Open folder & "\Planes.bin" For Binary Access Read As #channel
+        Get #channel, , planeCount
+        If planeCount < 1 Or planeCount > 128 Then Err.Raise 5, , "Неверное число ограничений шага."
+        If LOF(channel) <> 4 + 8 * planeCount * (cols + 1) Then Err.Raise 5, , "Неверная длина ограничений шага."
+        ReDim planes(1 To cols, 1 To planeCount), bounds(1 To planeCount)
+        Get #channel, , planes: Get #channel, , bounds
+        Close #channel: channel = 0
+    End If
     started = Timer
-    reduced = solver.TryMinimize(matrix, residual, widths, correction, predicted)
+    If planeCount = 0 Then
+        reduced = solver.TryMinimize(matrix, residual, widths, correction, predicted)
+    Else
+        reduced = solver.TryMinimizeConstrained(matrix, residual, widths, planes, bounds, planeCount, correction, predicted)
+    End If
     For i = 1 To rows
         originalNorm = GeomMax(originalNorm, Abs(residual(i)))
     Next i
@@ -47,6 +62,15 @@ Public Function TestMinimaxPacket(ByVal folder As String) As String
     Next i
     If Abs(maximum - predicted) > 0.00000001 * (1# + maximum) Then Err.Raise 5, , "Неверная возвращённая норма."
     If Abs(maximum - expected) > 0.0000001 * (1# + expected) Then Err.Raise 5, , "Оптимум отличается от эталона."
+    Dim planeMagnitude As Double
+    For i = 1 To planeCount
+        actual = 0#: planeMagnitude = Abs(bounds(i))
+        For j = 1 To cols
+            actual = actual + planes(j, i) * correction(j)
+            planeMagnitude = planeMagnitude + Abs(planes(j, i) * correction(j))
+        Next j
+        If actual - bounds(i) > 0.0000001 * planeMagnitude Then Err.Raise 5, , "Нарушена односторонняя граница."
+    Next i
     channel = FreeFile: Open folder & "\Step.bin" For Binary Access Write As #channel
     Put #channel, , count: Put #channel, , seconds: Put #channel, , maximum: Put #channel, , correction
     Close #channel: channel = 0

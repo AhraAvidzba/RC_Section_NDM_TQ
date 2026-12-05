@@ -23,25 +23,47 @@ Private mVariables As Long, mRows As Long
 Private mTable() As Double, mCost() As Double, mScale() As Double
 Private mValue() As Double, mLower() As Double, mUpper() As Double
 Private mBasic() As Long, mNonbasic() As Long, mColumn() As Double
+Private mPlaneScale() As Double
 Private mPivotCount As Long
 
 ' matrix(переменная, уравнение). Отрицательная ширина освобождает координату,
 ' нулевая закрепляет. Результат возвращается в исходных единицах.
 Friend Function TryMinimize(ByRef matrix() As Double, ByRef residual() As Double, _
         ByRef widths() As Double, ByRef correction() As Double, ByRef predictedNorm As Double) As Boolean
+    Dim planes() As Double, bounds() As Double
+    TryMinimize = Solve(matrix, residual, widths, planes, bounds, 0, correction, predictedNorm)
+End Function
+
+' Добавляет односторонние ограничения поправки planes(:, i)' * x <= bounds(i).
+' Неотрицательный правый столбец сохраняет допустимый начальный базис при x = 0.
+Friend Function TryMinimizeConstrained(ByRef matrix() As Double, ByRef residual() As Double, _
+        ByRef widths() As Double, ByRef planes() As Double, ByRef bounds() As Double, ByVal planeCount As Long, _
+        ByRef correction() As Double, ByRef predictedNorm As Double) As Boolean
+    TryMinimizeConstrained = Solve(matrix, residual, widths, planes, bounds, planeCount, correction, predictedNorm)
+End Function
+
+' Проверяет допустимость и независимо восстанавливает нижнюю оценку линейной задачи.
+Private Function Solve(ByRef matrix() As Double, ByRef residual() As Double, ByRef widths() As Double, _
+        ByRef planes() As Double, ByRef bounds() As Double, ByVal planeCount As Long, _
+        ByRef correction() As Double, ByRef predictedNorm As Double) As Boolean
     On Error GoTo ArithmeticFailure
     Erase correction: predictedNorm = 0#: mPivotCount = 0
     If LBound(matrix, 1) <> 1 Or LBound(matrix, 2) <> 1 Or LBound(residual) <> 1 Or LBound(widths) <> 1 Then GoTo BadSize
     mVariables = UBound(widths) + 1
-    mRows = 2 * UBound(residual)
+    mRows = 2 * UBound(residual) + planeCount
     If UBound(matrix, 1) <> UBound(widths) Or UBound(matrix, 2) <> UBound(residual) Then GoTo BadSize
+    If planeCount < 0 Then GoTo BadSize
+    If planeCount > 0 Then
+        If LBound(planes, 1) <> 1 Or UBound(planes, 1) <> UBound(widths) Or LBound(planes, 2) <> 1 Or _
+                UBound(planes, 2) < planeCount Or LBound(bounds) <> 1 Or UBound(bounds) < planeCount Then GoTo BadSize
+    End If
     Dim norm As Double, value As Double, i As Long, j As Long
     For i = 1 To UBound(residual)
         If Not IsFiniteDouble(residual(i)) Then Exit Function
         If Abs(residual(i)) > norm Then norm = Abs(residual(i))
     Next i
     If norm = 0# Then Exit Function
-    If Not Prepare(matrix, residual, widths, norm) Then Exit Function
+    If Not Prepare(matrix, residual, widths, norm, planes, bounds, planeCount) Then Exit Function
     If Not MaximizeGain() Then Exit Function
     Dim trial() As Double, maximum As Double
     ReDim trial(1 To UBound(widths))
@@ -61,8 +83,13 @@ Friend Function TryMinimize(ByRef matrix() As Double, ByRef residual() As Double
     Next i
     If maximum >= norm * (1# - PIVOT_TOL) Then Exit Function
     If Abs(maximum / norm - (1# - mValue(mVariables))) > CHECK_TOL Then Exit Function
-    If Not DualVerified(matrix, residual, widths, norm, maximum) Then Exit Function
-    correction = trial: predictedNorm = maximum: TryMinimize = True
+    For i = 1 To planeCount
+        value = -bounds(i)
+        For j = 1 To UBound(widths): value = value + planes(j, i) * trial(j): Next j
+        If value / mPlaneScale(i) > CHECK_TOL Then Exit Function
+    Next i
+    If Not DualVerified(matrix, residual, widths, norm, maximum, planes, bounds, planeCount) Then Exit Function
+    correction = trial: predictedNorm = maximum: Solve = True
     Exit Function
 BadSize:
     Err.Raise 5, "CCoupledMinimaxStep", "Размеры невязок, касательной и ограничений поправки несовместимы."
@@ -71,7 +98,8 @@ ArithmeticFailure:
 End Function
 
 Private Function Prepare(ByRef matrix() As Double, ByRef residual() As Double, _
-        ByRef widths() As Double, ByVal norm As Double) As Boolean
+        ByRef widths() As Double, ByVal norm As Double, ByRef planes() As Double, ByRef bounds() As Double, _
+        ByVal planeCount As Long) As Boolean
     Dim total As Long, count As Long, i As Long, j As Long, k As Long, magnitude As Double
     total = mVariables + mRows: count = UBound(residual)
     ReDim mTable(1 To mRows, 1 To mVariables): ReDim mCost(1 To mVariables): ReDim mScale(1 To UBound(widths))
@@ -99,7 +127,7 @@ Private Function Prepare(ByRef matrix() As Double, ByRef residual() As Double, _
         Next i
     Next j
     mNonbasic(mVariables) = mVariables: mCost(mVariables) = 1#: mUpper(mVariables) = 1#
-    For i = 1 To mRows
+    For i = 1 To 2 * count
         k = mVariables + i: mBasic(i) = k: mUpper(k) = UNBOUNDED
         mTable(i, mVariables) = 1#
         If i <= count Then
@@ -108,6 +136,25 @@ Private Function Prepare(ByRef matrix() As Double, ByRef residual() As Double, _
             mValue(k) = 1# + residual(i - count) / norm
         End If
     Next i
+    If planeCount > 0 Then
+        ReDim mPlaneScale(1 To planeCount)
+        Dim row As Long, coefficient As Double
+        For i = 1 To planeCount
+            row = 2 * count + i: k = mVariables + row
+            If Not IsFiniteDouble(bounds(i)) Or bounds(i) < 0# Then Exit Function
+            magnitude = bounds(i)
+            For j = 1 To UBound(widths)
+                If Not IsFiniteDouble(planes(j, i)) Then Exit Function
+                coefficient = planes(j, i) * (norm / mScale(j))
+                mTable(row, j) = coefficient
+                magnitude = GeomMax(magnitude, Abs(coefficient))
+            Next j
+            If magnitude = 0# Then magnitude = 1#
+            mPlaneScale(i) = magnitude
+            For j = 1 To UBound(widths): mTable(row, j) = mTable(row, j) / magnitude: Next j
+            mBasic(row) = k: mUpper(k) = UNBOUNDED: mValue(k) = bounds(i) / magnitude
+        Next i
+    End If
     Prepare = True
 End Function
 
@@ -216,17 +263,22 @@ Private Sub Pivot(ByVal enter As Long, ByVal leave As Long)
     Next j
 End Sub
 
-' Двойственные веса p берутся из стоимостей запасов. При ||p||₁ <= 1
-' и A_free' p = 0 нижняя оценка есть p' r - sum(width_j * |A_j' p|).
+' Веса p и q восстанавливаются по приведённым стоимостям запасов. Для q >= 0
+' нижняя оценка равна p' r - q' b - sum(width_j * |A_j' p + C_j' q|).
 Private Function DualVerified(ByRef matrix() As Double, ByRef residual() As Double, ByRef widths() As Double, _
-        ByVal norm As Double, ByVal maximum As Double) As Boolean
+        ByVal norm As Double, ByVal maximum As Double, ByRef planes() As Double, ByRef bounds() As Double, _
+        ByVal planeCount As Long) As Boolean
     If maximum <= CHECK_TOL * norm Then DualVerified = True: Exit Function
-    Dim weights() As Double, count As Long, i As Long, j As Long, id As Long
+    Dim weights() As Double, planeWeights() As Double, count As Long, i As Long, j As Long, id As Long
     Dim grad As Double, total As Double, lower As Double
     count = UBound(residual): ReDim weights(1 To count)
+    If planeCount > 0 Then ReDim planeWeights(1 To planeCount)
     For j = 1 To mVariables
         id = mNonbasic(j) - mVariables
-        If id > count Then
+        If id > 2 * count Then
+            If mCost(j) > CHECK_TOL Then Exit Function
+            planeWeights(id - 2 * count) = GeomMax(0#, -mCost(j))
+        ElseIf id > count Then
             weights(id - count) = weights(id - count) + mCost(j)
         ElseIf id > 0 Then
             weights(id) = weights(id) - mCost(j)
@@ -239,10 +291,17 @@ Private Function DualVerified(ByRef matrix() As Double, ByRef residual() As Doub
     For i = 1 To count
         weights(i) = weights(i) / total: lower = lower + weights(i) * (residual(i) / norm)
     Next i
+    For i = 1 To planeCount
+        planeWeights(i) = planeWeights(i) / total
+        lower = lower - planeWeights(i) * (bounds(i) / mPlaneScale(i))
+    Next i
     For j = 1 To UBound(widths)
         grad = 0#
         For i = 1 To count
             grad = grad + (matrix(j, i) / mScale(j)) * weights(i)
+        Next i
+        For i = 1 To planeCount
+            grad = grad + planeWeights(i) * (planes(j, i) * (norm / mScale(j)) / mPlaneScale(i))
         Next i
         If widths(j) < 0# Then
             If Abs(grad) > CHECK_TOL Then Exit Function

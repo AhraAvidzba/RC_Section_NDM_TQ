@@ -2748,7 +2748,7 @@ Private Function FollowASDCompression(ByVal history As Collection, ByRef left As
     Dim predictedDistance As Double, trial As TBranchPoint, completed As Boolean, firstHistoryCount As Long, iterations As Long
     Dim finiteProbe As Boolean, crossedMaterial As Boolean
     Dim smoothAccepted As Long
-    Dim limit As Double, lookupPoint As Long, lookupSide As Long
+    Dim limit As Double, lookupPoint As Long, lookupSide As Long, correctionRadius As Double
     firstHistoryCount = history.count
     anchor = history(current.historyIndex): previous = anchor
     previousMeasure = measure: previousFactor = current.Lambda: step = initialStep
@@ -2795,13 +2795,14 @@ Private Function FollowASDCompression(ByVal history As Collection, ByRef left As
         NotifyProgress
         iterations = mMaxIterations
         If history.count = firstHistoryCount And Not allowInitialReduction Then iterations = GeomMin(10, mMaxIterations) ' До исчерпания геометрического резерва сохраняется короткая проба альтернативной координаты.
+        If boundedRecovery Then correctionRadius = 8# * Sqr(mSolver.PhysicalDegreeCount) * (target - measure)
         solved = mSolver.TryASDCompressionDriveStep(mOffset, mDirection, point, side, target, factor, trial.Lambda, _
-            mAbsTol, mRelTol, iterations, initialField:=seed, minimizeMaximum:=boundedRecovery)
+            mAbsTol, mRelTol, iterations, initialField:=seed, minimizeMaximum:=boundedRecovery, correctionRadius:=correctionRadius)
         If Not solved And boundedRecovery And mSolver.MinimaxAtYieldCorner And mProbeCount < mProbeBudget And Not mSolver.WallTimeExpired Then
             mSolver.DiscardStep
             mProbeCount = mProbeCount + 1: mCompressionControlProbes = mCompressionControlProbes + 1
             solved = mSolver.TryASDCompressionDriveStep(mOffset, mDirection, point, side, target, factor, trial.Lambda, _
-                mAbsTol, mRelTol, iterations, initialField:=seed, minimizeMaximum:=True, steelOrientation:=-1)
+                mAbsTol, mRelTol, iterations, initialField:=seed, minimizeMaximum:=True, steelOrientation:=-1, correctionRadius:=correctionRadius)
         End If
         If solved Then
             mSolver.ReadSpatialMaterialUtilization material, steel, critical, kind
@@ -2811,7 +2812,7 @@ Private Function FollowASDCompression(ByVal history As Collection, ByRef left As
             If solved Then solved = (mSolver.SpatialFieldDistance(prediction, candidate) <= predictedDistance)
             If boundedRecovery Then
                 ' Общее перемещение также должно укладываться в наибольшую допустимую линейную область по тензорной норме.
-                solved = (mSolver.SpatialFieldDistance(anchor, candidate) <= 8# * Sqr(mSolver.PhysicalDegreeCount) * (target - measure))
+                solved = (mSolver.SpatialFieldDistance(anchor, candidate) <= correctionRadius)
             End If
             If Not solved Then mProbeDetails = "Материальный шаг ASD требует уточнения по двум полушагам: велика поправка к прогнозу либо не проверена смена координаты."
             If Not solved And material <= 1# And trial.Lambda <= mMaximumLambda Then

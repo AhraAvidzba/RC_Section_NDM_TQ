@@ -118,6 +118,7 @@ Private mTensionEquation As CCoupledASDMeanTension
 Private mSpatialArcMetricReady As Boolean
 Private mMinimaxBasis As CCoupledMinimaxBasis
 Private mMinimaxAtCorner As Boolean
+Private mMinimaxSpatialPlanes As Long
 Private mArcLoadProjection As Double, mCurrentControlLambda As Double
 Private mWrongControlDirection As Boolean
 Private mHasRejectedDirection As Boolean, mRejectedDirection() As Double
@@ -1220,6 +1221,7 @@ Private Sub ResetSolveState()
     mHasTransitionSegment = False: mPrincipalIncomingCandidate = False: mPrincipalDesignVerified = False
     mPrincipalOutgoingCandidate = False: Set mPrincipalDeparture = Nothing
     mIterations = 0: mEvaluations = 0: mMaterialPoint = 0: mGradientBuilds = 0
+    mMinimaxSpatialPlanes = 0
     mLocalGradientBuilds = 0: mSteelBranchBuilds = 0: mSteelFieldTangents = 0
     mMaterialFailures = 0: mLastFailedPoint = 0: mLastFailedSide = 0
     mLastNorm = 0#: mMinimumPivot = 0#
@@ -2900,7 +2902,8 @@ Friend Function TryASDCompressionDriveStep(ByRef baseLoad() As Double, ByRef dir
         ByVal point As Long, ByVal side As Long, ByVal targetStrain As Double, ByVal initialLambda As Double, _
         ByRef trialLambda As Double, ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, _
         ByVal maxIterations As Long, Optional ByRef initialField As Variant, Optional ByVal minimizeMaximum As Boolean = False, _
-        Optional ByVal steelOrientation As Long = 1, Optional ByVal checkSeed As Boolean = False, Optional ByVal tensionActivation As Boolean = False) As Boolean
+        Optional ByVal steelOrientation As Long = 1, Optional ByVal checkSeed As Boolean = False, _
+        Optional ByVal tensionActivation As Boolean = False, Optional ByVal correctionRadius As Double = 0#) As Boolean
     If mHybridActive Then Err.Raise 5, "CCoupledNewtonSolver", "Нельзя начать материальный шаг внутри действующей гибридной пробы."
     ResetSolveState
     mMinimaxAtCorner = False
@@ -2965,7 +2968,8 @@ Friend Function TryASDCompressionDriveStep(ByRef baseLoad() As Double, ByRef dir
     If minimizeMaximum Then
         Dim acceptedMeasure As Double
         If Not TryReadAcceptedASDCompression(point, side, acceptedMeasure) Then GoTo Unsuccessful
-        If Not TryBoundedCompressionStep(targetStrain - acceptedMeasure, maxIterations, solution, steelOrientation) Then GoTo Unsuccessful
+        If Not TryBoundedCompressionStep(targetStrain - acceptedMeasure, maxIterations, solution, steelOrientation, _
+                fieldRadius:=correctionRadius) Then GoTo Unsuccessful
         GoTo CheckCompressionField
     End If
     remainingSteps = maxIterations: remainingCalls = CLng((2# * size + 1#) * (maxIterations + 1#) + maxIterations)
@@ -3075,6 +3079,10 @@ Private Function TryBoundedCompressionStep(ByVal strainStep As Double, ByVal max
         If Not optimizer.TryMinimize(reduced, residual, widths, delta, predicted) Then Exit Function
         mIterations = mIterations + 1
         mMinimaxBasis.Expand delta, strainStep, correction
+        If fieldRadius > 0# Then
+            RefineMinimaxSpatialCorrection optimizer, solution, anchor, fieldRadius, strainStep, _
+                reduced, residual, widths, correction, predicted
+        End If
         fraction = 1#: advanced = False
         For cut = 0 To 4
             If WallTimeExpired Then Exit Function
@@ -3101,6 +3109,51 @@ Private Function TryBoundedCompressionStep(ByVal strainStep As Double, ByVal max
         If radius < 0.00001 Then Exit Function
     Next iteration
 End Function
+
+' Вводит касательные плоскости тензорной сферы в линейную задачу, если её свободная поправка вышла за радиус.
+' Геометрический запас считается от текущего допустимого поля. Приёмка по полной невязке остаётся у вызывающего метода.
+Private Sub RefineMinimaxSpatialCorrection(ByVal optimizer As CCoupledMinimaxStep, ByRef solution() As Double, _
+        ByRef anchor() As Double, ByVal fieldRadius As Double, ByVal strainStep As Double, ByRef reduced() As Double, _
+        ByRef residual() As Double, ByRef widths() As Double, ByRef correction() As Double, ByRef predicted As Double)
+    Const MAX_PLANES As Long = 4
+    Dim trial() As Double, probe() As Double, movement() As Double, normal() As Double, current() As Double
+    Dim fullPlane() As Double, newPlane() As Double, planes() As Double, bounds() As Double, delta() As Double
+    Dim size As Long, physical As Long, index As Long, degree As Long, count As Long
+    Dim ignoredLoad As Double, length As Double, gap As Double, localPrediction As Double, component As Double
+    size = UBound(solution): physical = mGaugeStart - 1
+    ReDim trial(1 To size), movement(1 To physical), normal(1 To physical), fullPlane(1 To size, 1 To 1)
+    For count = 1 To MAX_PLANES
+        If WallTimeExpired Then Exit Sub
+        For index = 1 To size: trial(index) = solution(index) + correction(index): Next index
+        ReadEquationField trial, probe, ignoredLoad
+        For index = 1 To physical: movement(index) = probe(index) - anchor(index): Next index
+        length = 0#
+        For index = 1 To physical
+            component = 0#
+            For degree = 1 To physical: component = component + mSpatialArcMetric(degree, index) * movement(degree): Next degree
+            normal(index) = component: length = length + movement(index) * component
+        Next index
+        length = Sqr(GeomMax(0#, length))
+        If length <= fieldRadius Then Exit Sub
+        If count = 1 Then
+            ReadEquationField solution, current, ignoredLoad
+            ReDim planes(1 To UBound(widths), 1 To MAX_PLANES), bounds(1 To MAX_PLANES)
+        End If
+        gap = fieldRadius
+        For index = 1 To physical
+            gap = gap - (current(index) - anchor(index)) * (normal(index) / length)
+            fullPlane(index, 1) = mHybridScales(index) * (normal(index) / length)
+        Next index
+        If gap < -0.00000001 * fieldRadius Then Exit Sub
+        bounds(count) = GeomMax(0#, gap)
+        mMinimaxBasis.Reduce fullPlane, strainStep, newPlane
+        For index = 1 To UBound(widths): planes(index, count) = newPlane(index, 1): Next index
+        If Not optimizer.TryMinimizeConstrained(reduced, residual, widths, planes, bounds, count, delta, localPrediction) Then Exit Sub
+        mMinimaxSpatialPlanes = mMinimaxSpatialPlanes + 1
+        mMinimaxBasis.Expand delta, strainStep, correction
+        predicted = localPrediction
+    Next count
+End Sub
 
 ' Нормирует слабые уравнения, интегралы Qx и Qy и меру сжатия. Приёмка учитывает все шесть интегральных усилий и кинематические связи.
 Private Function ReadMinimaxEquations(ByRef coordinates() As Double, ByVal withMatrix As Boolean, ByVal forceTolerance As Double, _
@@ -4103,6 +4156,8 @@ Private Function DiagnosticSummary() As String
     If mSameControlRecoveryTried Then DiagnosticSummary = DiagnosticSummary & "; проверен переход для исходной меры"
     If mLocalGradientBuilds > 0 Then DiagnosticSummary = DiagnosticSummary & _
         "; локальных производных градиента напряжений: " & CStr(mLocalGradientBuilds)
+    If mMinimaxSpatialPlanes > 0 Then DiagnosticSummary = DiagnosticSummary & _
+        "; пространственных ограничений поправки: " & CStr(mMinimaxSpatialPlanes)
     If mRefinedControlTangent Then DiagnosticSummary = DiagnosticSummary & _
         "; пространственная касательная уточнена" & mRefinedControlReason
     If mSteelBranchBuilds > 0 Then DiagnosticSummary = DiagnosticSummary & _
