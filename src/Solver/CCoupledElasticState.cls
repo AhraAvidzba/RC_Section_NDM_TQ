@@ -496,17 +496,24 @@ End Sub
 ' Деформации материальной точки от общих деформаций и внутренних полей.
 ' Порядок ?xx, ?yy, ?zz, ?xy, ?xz, ?yz. Вызывающий переиспользует массив.
 Friend Sub PointStrain(ByVal point As Long, ByRef field() As Double, ByRef strain() As Double)
-    Dim localIndex As Long, degree As Long, j As Long, first As Long, second As Long, coefficient As Double
-    For j = 1 To STRESS_COMPONENTS
-        strain(j) = 0#
-    Next j
-    For localIndex = 1 To LOCAL_DOF
+    Dim x As Double, y As Double
+    x = mx(point): y = my(point)
+    strain(1) = 0#: strain(2) = 0#: strain(3) = field(1) + y * field(2) + x * field(3)
+    strain(4) = 0#: strain(5) = -y * field(4): strain(6) = x * field(4)
+
+    Dim localIndex As Long, degree As Long, gx As Double, gy As Double
+    Dim u As Double, v As Double, w As Double
+    ' BuildPointOperators записывает три перемещения каждой функции подряд, с общими производными формы.
+    For localIndex = PLANE_DOF + 1 To LOCAL_DOF Step 3
         degree = mSectionDof(localIndex, point)
         If degree > 0 Then
-            coefficient = field(degree)
-            first = mFirstComponent(localIndex): second = mSecondComponent(localIndex)
-            strain(first) = strain(first) + mOperators(1, localIndex, point) * coefficient
-            strain(second) = strain(second) + mOperators(2, localIndex, point) * coefficient
+            gx = mOperators(1, localIndex, point): gy = mOperators(2, localIndex, point)
+            u = field(degree): v = field(degree + 1): w = field(degree + 2)
+            strain(1) = strain(1) + gx * u
+            strain(2) = strain(2) + gy * v
+            strain(4) = strain(4) + gy * u + gx * v
+            strain(5) = strain(5) + gx * w
+            strain(6) = strain(6) + gy * w
         End If
     Next localIndex
 End Sub
@@ -728,29 +735,35 @@ End Sub
 ' Шесть физических усилий вычисляются по напряжениям центральной точки.
 Private Sub AccumulatePointEquilibrium(ByVal point As Long, ByRef stress() As Double, _
         ByRef weightedGradient() As Double, ByRef residual() As Double, ByRef resultants() As Double)
-    Dim weightedStress(1 To STRESS_COMPONENTS) As Double
-    Dim a As Long, j As Long, row As Long, first As Long, second As Long
-    Dim weight As Double, value As Double, traction As Long, shapeValue As Double
-    Dim coeffFirst As Double, coeffSecond As Double
-    weight = mWeight(point)
-    For j = 1 To STRESS_COMPONENTS: weightedStress(j) = stress(j) * weight: Next j
-    For a = 1 To LOCAL_DOF
-        row = mSectionDof(a, point)
+    Dim weight As Double, x As Double, y As Double
+    Dim sx As Double, sy As Double, sz As Double, sxy As Double, sxz As Double, syz As Double
+    Dim dz As Double, dxz As Double, dyz As Double
+    weight = mWeight(point): x = mx(point): y = my(point)
+    sx = stress(1) * weight: sy = stress(2) * weight: sz = stress(3) * weight
+    sxy = stress(4) * weight: sxz = stress(5) * weight: syz = stress(6) * weight
+    dz = weightedGradient(3): dxz = weightedGradient(5): dyz = weightedGradient(6)
+    residual(1) = residual(1) + sz
+    residual(2) = residual(2) + y * sz
+    residual(3) = residual(3) + x * sz
+    residual(4) = residual(4) + (-y * sxz + x * syz)
+    residual(mGradientBase + 1) = residual(mGradientBase + 1) + dz
+    residual(mGradientBase + 2) = residual(mGradientBase + 2) + y * dz
+    residual(mGradientBase + 3) = residual(mGradientBase + 3) + x * dz
+    residual(mGradientBase + 4) = residual(mGradientBase + 4) + (-y * dxz + x * dyz)
+
+    Dim localIndex As Long, shapeIndex As Long, row As Long, gx As Double, gy As Double, shape As Double
+    localIndex = PLANE_DOF + 1
+    For shapeIndex = 1 To SHAPE_COUNT
+        row = mSectionDof(localIndex, point)
         If row > 0 Then
-            first = mFirstComponent(a): second = mSecondComponent(a)
-            coeffFirst = mOperators(1, a, point): coeffSecond = mOperators(2, a, point)
-            value = coeffFirst * weightedStress(first) + coeffSecond * weightedStress(second)
-            If a <= PLANE_DOF Then
-                residual(mGradientBase + a) = residual(mGradientBase + a) + _
-                    coeffFirst * weightedGradient(first) + coeffSecond * weightedGradient(second)
-            Else
-                traction = TractionComponent(a)
-                shapeValue = mShape((a - PLANE_DOF - 1) \ 3 + 1, point)
-                value = value - shapeValue * weightedGradient(traction)
-            End If
-            residual(row) = residual(row) + value
+            gx = mOperators(1, localIndex, point): gy = mOperators(2, localIndex, point)
+            shape = mShape(shapeIndex, point)
+            residual(row) = residual(row) + (gx * sx + gy * sxy - shape * dxz)
+            residual(row + 1) = residual(row + 1) + (gy * sy + gx * sxy - shape * dyz)
+            residual(row + 2) = residual(row + 2) + (gx * sxz + gy * syz - shape * dz)
         End If
-    Next a
+        localIndex = localIndex + 3
+    Next shapeIndex
     AccumulateResultants point, stress, resultants
 End Sub
 
