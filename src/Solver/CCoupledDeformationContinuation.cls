@@ -37,7 +37,7 @@ End Type
 Private mTurnSource As CCoupledSectionAnalysis, mTurnSpec As CMaterialModelSpec, mTurnTried As Boolean
 Private mTurnAnchor As Collection, mTurnAnchorTrace As CCoupledLoadTrace
 Private mTurnFields As Collection, mTurnTrace As CCoupledLoadTrace, mTurnHighest As Double
-Private mTurnMaterialAdvance As String
+Private mTurnMaterialEnded As Boolean, mTurnMaterialAdvance As String
 
 Private Const COMPONENT_COUNT As Long = 6
 Private Const STEP_LIMIT As Long = 32
@@ -175,7 +175,7 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
     Set mSolver = solver: Set mReinforcement = reinforcement
     Set mExplorationFields = Nothing: Set mExplorationTraces = Nothing: Set mExplorationOrigins = Nothing
     Set mTurnAnchor = Nothing: Set mTurnAnchorTrace = Nothing: mTurnTried = False
-    mTurnMaterialAdvance = vbNullString
+    mTurnMaterialEnded = False: mTurnMaterialAdvance = vbNullString
     Set mTurnFields = Nothing: Set mTurnTrace = Nothing: mTurnHighest = 0#
     Set mReachedFields = Nothing: Set mReachedTrace = Nothing: mReachedLambda = -1#
     mReachedAfterPeak = False: mReachedDescending = False
@@ -4755,13 +4755,14 @@ Private Sub ReadSelectedStopStage(ByRef passedPeak As Boolean, ByRef rawDecline 
     If TurnProvidesLowerBound() Then
         Dim maximum As Double
         ReadAcceptedTraceStage mTurnTrace, maximum, rawDecline, descending
-        passedPeak = False
+        passedPeak = False: materialAwaitingPeak = mTurnMaterialEnded
     ElseIf Not mReachedTrace Is Nothing Then
         passedPeak = mReachedAfterPeak: rawDecline = mReachedAfterPeak: descending = mReachedDescending
+        materialAwaitingPeak = False
     Else
         Exit Sub
     End If
-    verifiedPeak = False: nearMaterial = False: materialAwaitingPeak = False
+    verifiedPeak = False: nearMaterial = False
 End Sub
 
 Private Sub ReadAcceptedTraceStage(ByVal trace As CCoupledLoadTrace, ByRef maximum As Double, _
@@ -4869,7 +4870,8 @@ Collect:
     On Error GoTo 0
     mTurnMaterialAdvance = pass.MaterialAdvanceDetails
     Dim factor As Double, actual() As Double, design As Boolean, point As Long, details As String
-    If pass.CopyLimit(factor, actual, design, point, details) Then
+    Dim materialEnded As Boolean: materialEnded = pass.CopyLimit(factor, actual, design, point, details)
+    If materialEnded Then
         If factor >= previousBest And factor >= pass.BestLambda Then
             pass.CopyAccepted mLimitFields, mLimitTrace
             Set mReachedFields = Nothing: Set mReachedTrace = Nothing: mReachedLambda = -1#
@@ -4885,6 +4887,7 @@ Collect:
     End If
     If pass.BestLambda > previousBest Then
         pass.CopyAccepted mTurnFields, mTurnTrace: mTurnHighest = pass.BestLambda
+        mTurnMaterialEnded = materialEnded
     End If
     If expired Then Err.Raise vbObjectError + 1874, "CCoupledWallBudget", description
 End Function
