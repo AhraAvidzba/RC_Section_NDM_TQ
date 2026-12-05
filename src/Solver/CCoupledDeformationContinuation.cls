@@ -156,6 +156,7 @@ Private mDepartureRecoveryRevision As Long, mDepartureRecoveryProbes As Long, mD
 Private mGuideRecoveryProbes As Long, mGuideRecoverySolutions As Long ' Численные направляющие пробы и успешные возвраты; материал принимает общий путь контроллера.
 Private mForceGuideRevision As Long, mForceGuideProbes As Long, mForceGuideReturns As Long
 Private mCompressionControlProbes As Long, mCompressionControlPoints As Long, mCompressionSmallAdvances As Long
+Private mSteelCompressionRevision As Long
 Private mCompressionLastUse As Double, mCompressionLastPoint As Long, mCompressionLastSide As Long
 Private mCompressionCorners As Long, mCompressionQuarterCorners As Long
 Private mCompressionFiniteRevision As Long, mCompressionFiniteProbes As Long, mCompressionFinitePoints As Long
@@ -248,6 +249,7 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
     mForceGuideRevision = -1: mForceGuideProbes = 0: mForceGuideReturns = 0
     mPrincipalDepartureFailed = False
     mCompressionControlProbes = 0: mCompressionControlPoints = 0: mCompressionSmallAdvances = 0
+    mSteelCompressionRevision = -1
     mCompressionLastUse = 0#: mCompressionLastPoint = 0: mCompressionLastSide = 0
     mCompressionCorners = 0: mCompressionQuarterCorners = 0
     mCompressionFiniteRevision = -1: mCompressionFiniteProbes = 0: mCompressionFinitePoints = 0
@@ -397,6 +399,9 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
                 lastProbeFailed = False: lastNoProgress = False: lastLoadUnresolved = False: smoothSteps = 0
             Else
                 If Not (lastProbeFailed Or lastNoProgress Or lastLoadUnresolved) Or unresolvedMaterial Then Exit For
+                If lastProbeFailed Then
+                    If TryCompressionAfterSteelFailure(history, left, current) Then Exit Sub
+                End If
                 Dim enteredCorner As Boolean
                 If PrepareHybridRecovery(lastProbeFailed, lastLoadUnresolved, current.coordinate, increment) Then
                     hybridRecovery = True
@@ -2709,12 +2714,28 @@ Failed:
     mSolver.DiscardStep
 End Function
 
+' При исчерпании пластической меры пробует сжатие от той же принятой истории.
+Private Function TryCompressionAfterSteelFailure(ByVal history As Collection, ByRef left As TBranchPoint, _
+        ByRef current As TBranchPoint) As Boolean
+    If mSearchAccuracy.StopAfterFirstPeak Or mTurnSource Is Nothing Then Exit Function
+    If mRecoveredPeaks = 0 Or Not UsesPlasticSteelControl() Then Exit Function
+    If Not mSolver.UsesMixedASDRecovery(mOffset, mDirection) Then Exit Function
+    If mSteelCompressionRevision = mSolver.acceptedRevision Or mSolver.WallTimeExpired Then Exit Function
+    mSteelCompressionRevision = mSolver.acceptedRevision
+    TryCompressionAfterSteelFailure = TryContinueASDCompression(history, left, current, _
+        boundedRecovery:=True, afterSteelExhaustion:=True)
+End Function
+
 ' Переходит от остановившейся пространственной меры к фактически определяющему сжатию ASD.
 ' Материальный застой выявляется относительно совместных точностей деформации и равновесия; новую параметризацию сначала проверяет пара полушагов.
 Private Function TryContinueASDCompression(ByVal history As Collection, ByRef left As TBranchPoint, ByRef current As TBranchPoint, _
-        Optional ByVal afterGeometricExhaustion As Boolean = False, Optional ByVal boundedRecovery As Boolean = False) As Boolean
-    If mSearchAccuracy.StopAfterFirstPeak Or Not mPostPeakArcTried Then Exit Function
-    If Not afterGeometricExhaustion And mForceGuideReturns = 0 Then Exit Function
+        Optional ByVal afterGeometricExhaustion As Boolean = False, Optional ByVal boundedRecovery As Boolean = False, _
+        Optional ByVal afterSteelExhaustion As Boolean = False) As Boolean
+    If mSearchAccuracy.StopAfterFirstPeak Then Exit Function
+    If Not afterSteelExhaustion Then
+        If Not mPostPeakArcTried Then Exit Function
+        If Not afterGeometricExhaustion And mForceGuideReturns = 0 Then Exit Function
+    End If
     If mSolver.WallTimeExpired Or mReinforcement Is Nothing Then Exit Function
     Dim point As Long, side As Long, measure As Double, limit As Double, usage As Double, resolution As Double
     If Not mSolver.TrySelectASDCompressionControl(point, side, measure, limit) Then Exit Function
@@ -2729,7 +2750,7 @@ Private Function TryContinueASDCompression(ByVal history As Collection, ByRef le
         mCompressionSmallAdvances = 0
     End If
     mCompressionLastUse = usage: mCompressionLastPoint = point: mCompressionLastSide = side
-    If mCompressionSmallAdvances = 0 And Not afterGeometricExhaustion Then Exit Function
+    If mCompressionSmallAdvances = 0 And Not afterGeometricExhaustion And Not afterSteelExhaustion Then Exit Function
     mCompressionControlDetails = "автоматически выбраны точка " & CStr(point) & ", станция " & CStr(side) & _
         "; начало при использовании " & CStr(usage) & "; индекс принятой истории " & CStr(current.historyIndex)
     Dim initialStep As Double
@@ -2738,7 +2759,8 @@ Private Function TryContinueASDCompression(ByVal history As Collection, ByRef le
     Dim originalControlName As String: originalControlName = mControlName
     Dim deferred As Boolean, mayDefer As Boolean
     mayDefer = afterGeometricExhaustion And Not boundedRecovery And Not mTurnSource Is Nothing
-    TryContinueASDCompression = FollowASDCompression(history, left, current, point, side, measure, resolution * limit, initialStep, afterGeometricExhaustion, boundedRecovery, mayDefer, deferred)
+    TryContinueASDCompression = FollowASDCompression(history, left, current, point, side, measure, resolution * limit, _
+        initialStep, afterGeometricExhaustion, boundedRecovery, mayDefer, deferred, afterSteelExhaustion)
     If afterGeometricExhaustion And Not boundedRecovery And Not TryContinueASDCompression And Not mSolver.WallTimeExpired Then
         TryContinueASDCompression = FollowASDCompression(history, left, current, point, side, measure, resolution * limit, 0.5 * initialStep, True, True)
         If deferred And Not TryContinueASDCompression And Not mSolver.WallTimeExpired Then
@@ -2754,14 +2776,15 @@ End Function
 Private Function FollowASDCompression(ByVal history As Collection, ByRef left As TBranchPoint, ByRef current As TBranchPoint, _
         ByVal point As Long, ByVal side As Long, ByVal measure As Double, ByVal nominal As Double, ByVal initialStep As Double, _
         Optional ByVal allowInitialReduction As Boolean = False, Optional ByVal boundedRecovery As Boolean = False, _
-        Optional ByVal mayDefer As Boolean = False, Optional ByRef deferred As Boolean = False) As Boolean
+        Optional ByVal mayDefer As Boolean = False, Optional ByRef deferred As Boolean = False, _
+        Optional ByVal afterSteelExhaustion As Boolean = False) As Boolean
     Dim anchor() As Double, previous() As Double, prediction() As Double, candidate() As Double, actual() As Double
     Dim seed As Variant, previousMeasure As Double, previousFactor As Double, step As Double
     Dim target As Double, factor As Double, ratio As Double, degree As Long, solved As Boolean
     Dim material As Double, steel As Double, critical As Long, kind As Long, previousUse As Double
     Dim predictedDistance As Double, trial As TBranchPoint, completed As Boolean, firstHistoryCount As Long, iterations As Long
     Dim finiteProbe As Boolean, crossedMaterial As Boolean
-    Dim smoothAccepted As Long
+    Dim smoothAccepted As Long, canResumeSpatial As Boolean, resumedSpatial As Boolean, turnDeferred As Boolean
     Dim limit As Double, lookupPoint As Long, lookupSide As Long, correctionRadius As Double
     firstHistoryCount = history.count
     anchor = history(current.historyIndex): previous = anchor
@@ -2900,12 +2923,25 @@ Private Function FollowASDCompression(ByVal history As Collection, ByRef left As
             If finiteProbe Then mCompressionFinitePoints = mCompressionFinitePoints + 1
             finiteProbe = False
             anchor = candidate
+            canResumeSpatial = (afterSteelExhaustion And Not resumedSpatial And material > previousUse And _
+                trial.Lambda < current.Lambda)
             left = current: current = trial
             If Not mSolver.TryReadAcceptedASDCompression(point, side, measure) Then
                 StopSearch "Не прочитана принятая мера сжатия после материального шага ASD."
                 FollowASDCompression = True: Exit Function
             End If
             If TryCompleteNearMaterial(history, left, current, previousUse, material, critical, kind) Then FollowASDCompression = True: Exit Function
+            ' После малого спада на растущем сжатии проверяем пространственное направление от новой истории.
+            If canResumeSpatial And mLocalPeak > 0# Then
+                If current.Lambda > mLocalPeak + mLocalPeakAccuracy And _
+                        left.Lambda - current.Lambda <= mSearchAccuracy.PeakTolerance(left.Lambda) Then
+                    resumedSpatial = True
+                    mCompressionControlDetails = mCompressionControlDetails & "; пространственное продолжение от поля " & CStr(current.historyIndex)
+                    If FollowRecoveredTurn(mTurnSource, mTurnSpec, AcceptedFields, SavedTrace, False, turnDeferred) Then
+                        FollowASDCompression = True: Exit Function
+                    End If
+                End If
+            End If
             previousUse = material
             If mSolver.IterationCount <= GeomMax(1, mMaxIterations \ 2) Then smoothAccepted = smoothAccepted + 1 Else smoothAccepted = 0
             If boundedRecovery Then

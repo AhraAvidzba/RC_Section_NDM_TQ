@@ -1,6 +1,6 @@
 ﻿VBA PROJECT EXPORT
 Workbook: RC_Section_NDM.xlsm
-Date: 2026-12-06 01:44:21
+Date: 2026-12-06 02:24:42
 ====================================================================================================
 COMPONENT: ЭтаКнига
 TYPE: 100
@@ -29690,7 +29690,7 @@ End Function
 ====================================================================================================
 COMPONENT: CCoupledDeformationContinuation
 TYPE: 2
-LINES: 5003
+LINES: 5039
 ====================================================================================================
 Option Explicit
 
@@ -29842,6 +29842,7 @@ Private mDepartureRecoveryRevision As Long, mDepartureRecoveryProbes As Long, mD
 Private mGuideRecoveryProbes As Long, mGuideRecoverySolutions As Long ' Численные направляющие пробы и успешные возвраты; материал принимает общий путь контроллера.
 Private mForceGuideRevision As Long, mForceGuideProbes As Long, mForceGuideReturns As Long
 Private mCompressionControlProbes As Long, mCompressionControlPoints As Long, mCompressionSmallAdvances As Long
+Private mSteelCompressionRevision As Long
 Private mCompressionLastUse As Double, mCompressionLastPoint As Long, mCompressionLastSide As Long
 Private mCompressionCorners As Long, mCompressionQuarterCorners As Long
 Private mCompressionFiniteRevision As Long, mCompressionFiniteProbes As Long, mCompressionFinitePoints As Long
@@ -29934,6 +29935,7 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
     mForceGuideRevision = -1: mForceGuideProbes = 0: mForceGuideReturns = 0
     mPrincipalDepartureFailed = False
     mCompressionControlProbes = 0: mCompressionControlPoints = 0: mCompressionSmallAdvances = 0
+    mSteelCompressionRevision = -1
     mCompressionLastUse = 0#: mCompressionLastPoint = 0: mCompressionLastSide = 0
     mCompressionCorners = 0: mCompressionQuarterCorners = 0
     mCompressionFiniteRevision = -1: mCompressionFiniteProbes = 0: mCompressionFinitePoints = 0
@@ -30083,6 +30085,9 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
                 lastProbeFailed = False: lastNoProgress = False: lastLoadUnresolved = False: smoothSteps = 0
             Else
                 If Not (lastProbeFailed Or lastNoProgress Or lastLoadUnresolved) Or unresolvedMaterial Then Exit For
+                If lastProbeFailed Then
+                    If TryCompressionAfterSteelFailure(history, left, current) Then Exit Sub
+                End If
                 Dim enteredCorner As Boolean
                 If PrepareHybridRecovery(lastProbeFailed, lastLoadUnresolved, current.coordinate, increment) Then
                     hybridRecovery = True
@@ -32395,12 +32400,28 @@ Failed:
     mSolver.DiscardStep
 End Function
 
+' При исчерпании пластической меры пробует сжатие от той же принятой истории.
+Private Function TryCompressionAfterSteelFailure(ByVal history As Collection, ByRef left As TBranchPoint, _
+        ByRef current As TBranchPoint) As Boolean
+    If mSearchAccuracy.StopAfterFirstPeak Or mTurnSource Is Nothing Then Exit Function
+    If mRecoveredPeaks = 0 Or Not UsesPlasticSteelControl() Then Exit Function
+    If Not mSolver.UsesMixedASDRecovery(mOffset, mDirection) Then Exit Function
+    If mSteelCompressionRevision = mSolver.acceptedRevision Or mSolver.WallTimeExpired Then Exit Function
+    mSteelCompressionRevision = mSolver.acceptedRevision
+    TryCompressionAfterSteelFailure = TryContinueASDCompression(history, left, current, _
+        boundedRecovery:=True, afterSteelExhaustion:=True)
+End Function
+
 ' Переходит от остановившейся пространственной меры к фактически определяющему сжатию ASD.
 ' Материальный застой выявляется относительно совместных точностей деформации и равновесия; новую параметризацию сначала проверяет пара полушагов.
 Private Function TryContinueASDCompression(ByVal history As Collection, ByRef left As TBranchPoint, ByRef current As TBranchPoint, _
-        Optional ByVal afterGeometricExhaustion As Boolean = False, Optional ByVal boundedRecovery As Boolean = False) As Boolean
-    If mSearchAccuracy.StopAfterFirstPeak Or Not mPostPeakArcTried Then Exit Function
-    If Not afterGeometricExhaustion And mForceGuideReturns = 0 Then Exit Function
+        Optional ByVal afterGeometricExhaustion As Boolean = False, Optional ByVal boundedRecovery As Boolean = False, _
+        Optional ByVal afterSteelExhaustion As Boolean = False) As Boolean
+    If mSearchAccuracy.StopAfterFirstPeak Then Exit Function
+    If Not afterSteelExhaustion Then
+        If Not mPostPeakArcTried Then Exit Function
+        If Not afterGeometricExhaustion And mForceGuideReturns = 0 Then Exit Function
+    End If
     If mSolver.WallTimeExpired Or mReinforcement Is Nothing Then Exit Function
     Dim point As Long, side As Long, measure As Double, limit As Double, usage As Double, resolution As Double
     If Not mSolver.TrySelectASDCompressionControl(point, side, measure, limit) Then Exit Function
@@ -32415,7 +32436,7 @@ Private Function TryContinueASDCompression(ByVal history As Collection, ByRef le
         mCompressionSmallAdvances = 0
     End If
     mCompressionLastUse = usage: mCompressionLastPoint = point: mCompressionLastSide = side
-    If mCompressionSmallAdvances = 0 And Not afterGeometricExhaustion Then Exit Function
+    If mCompressionSmallAdvances = 0 And Not afterGeometricExhaustion And Not afterSteelExhaustion Then Exit Function
     mCompressionControlDetails = "автоматически выбраны точка " & CStr(point) & ", станция " & CStr(side) & _
         "; начало при использовании " & CStr(usage) & "; индекс принятой истории " & CStr(current.historyIndex)
     Dim initialStep As Double
@@ -32424,7 +32445,8 @@ Private Function TryContinueASDCompression(ByVal history As Collection, ByRef le
     Dim originalControlName As String: originalControlName = mControlName
     Dim deferred As Boolean, mayDefer As Boolean
     mayDefer = afterGeometricExhaustion And Not boundedRecovery And Not mTurnSource Is Nothing
-    TryContinueASDCompression = FollowASDCompression(history, left, current, point, side, measure, resolution * limit, initialStep, afterGeometricExhaustion, boundedRecovery, mayDefer, deferred)
+    TryContinueASDCompression = FollowASDCompression(history, left, current, point, side, measure, resolution * limit, _
+        initialStep, afterGeometricExhaustion, boundedRecovery, mayDefer, deferred, afterSteelExhaustion)
     If afterGeometricExhaustion And Not boundedRecovery And Not TryContinueASDCompression And Not mSolver.WallTimeExpired Then
         TryContinueASDCompression = FollowASDCompression(history, left, current, point, side, measure, resolution * limit, 0.5 * initialStep, True, True)
         If deferred And Not TryContinueASDCompression And Not mSolver.WallTimeExpired Then
@@ -32440,14 +32462,15 @@ End Function
 Private Function FollowASDCompression(ByVal history As Collection, ByRef left As TBranchPoint, ByRef current As TBranchPoint, _
         ByVal point As Long, ByVal side As Long, ByVal measure As Double, ByVal nominal As Double, ByVal initialStep As Double, _
         Optional ByVal allowInitialReduction As Boolean = False, Optional ByVal boundedRecovery As Boolean = False, _
-        Optional ByVal mayDefer As Boolean = False, Optional ByRef deferred As Boolean = False) As Boolean
+        Optional ByVal mayDefer As Boolean = False, Optional ByRef deferred As Boolean = False, _
+        Optional ByVal afterSteelExhaustion As Boolean = False) As Boolean
     Dim anchor() As Double, previous() As Double, prediction() As Double, candidate() As Double, actual() As Double
     Dim seed As Variant, previousMeasure As Double, previousFactor As Double, step As Double
     Dim target As Double, factor As Double, ratio As Double, degree As Long, solved As Boolean
     Dim material As Double, steel As Double, critical As Long, kind As Long, previousUse As Double
     Dim predictedDistance As Double, trial As TBranchPoint, completed As Boolean, firstHistoryCount As Long, iterations As Long
     Dim finiteProbe As Boolean, crossedMaterial As Boolean
-    Dim smoothAccepted As Long
+    Dim smoothAccepted As Long, canResumeSpatial As Boolean, resumedSpatial As Boolean, turnDeferred As Boolean
     Dim limit As Double, lookupPoint As Long, lookupSide As Long, correctionRadius As Double
     firstHistoryCount = history.count
     anchor = history(current.historyIndex): previous = anchor
@@ -32586,12 +32609,25 @@ Private Function FollowASDCompression(ByVal history As Collection, ByRef left As
             If finiteProbe Then mCompressionFinitePoints = mCompressionFinitePoints + 1
             finiteProbe = False
             anchor = candidate
+            canResumeSpatial = (afterSteelExhaustion And Not resumedSpatial And material > previousUse And _
+                trial.Lambda < current.Lambda)
             left = current: current = trial
             If Not mSolver.TryReadAcceptedASDCompression(point, side, measure) Then
                 StopSearch "Не прочитана принятая мера сжатия после материального шага ASD."
                 FollowASDCompression = True: Exit Function
             End If
             If TryCompleteNearMaterial(history, left, current, previousUse, material, critical, kind) Then FollowASDCompression = True: Exit Function
+            ' После малого спада на растущем сжатии проверяем пространственное направление от новой истории.
+            If canResumeSpatial And mLocalPeak > 0# Then
+                If current.Lambda > mLocalPeak + mLocalPeakAccuracy And _
+                        left.Lambda - current.Lambda <= mSearchAccuracy.PeakTolerance(left.Lambda) Then
+                    resumedSpatial = True
+                    mCompressionControlDetails = mCompressionControlDetails & "; пространственное продолжение от поля " & CStr(current.historyIndex)
+                    If FollowRecoveredTurn(mTurnSource, mTurnSpec, AcceptedFields, SavedTrace, False, turnDeferred) Then
+                        FollowASDCompression = True: Exit Function
+                    End If
+                End If
+            End If
             previousUse = material
             If mSolver.IterationCount <= GeomMax(1, mMaxIterations \ 2) Then smoothAccepted = smoothAccepted + 1 Else smoothAccepted = 0
             If boundedRecovery Then
@@ -40445,7 +40481,7 @@ End Property
 ====================================================================================================
 COMPONENT: CCoupledNewtonSolver
 TYPE: 2
-LINES: 6254
+LINES: 6332
 ====================================================================================================
 Option Explicit
 
@@ -40553,6 +40589,7 @@ Private mRecoveredProjection() As Double
 Private mRecoveredControlUncertainty As Double
 Private mConsistentControl As Boolean
 Private mRefinedControlTangent As Boolean, mRefinedControlReason As String
+Private mUseFullASDRecovery As Boolean
 Private mControlActive As Boolean
 Private mControlProjection() As Double, mTargetControl As Double
 Private mSpatialArcRadius As Double, mSpatialArcMetric() As Double
@@ -45225,6 +45262,20 @@ Private Function NearestPrincipalStation(ByRef previous() As Double, ByRef stati
     Next point
 End Function
 
+' Включает пространственный резерв для полного поиска предела по модели ASD.
+Friend Sub EnableFullASDRecovery()
+    mUseFullASDRecovery = True
+End Sub
+
+' Резерв используется при совместном пропорциональном росте кручения и сдвига
+' от ненулевой постоянной части продольной силы и изгиба.
+Friend Function UsesMixedASDRecovery(ByRef constantLoad() As Double, ByRef direction() As Double) As Boolean
+    If Not mUseFullASDRecovery Then Exit Function
+    If constantLoad(4) <> 0# Or constantLoad(5) <> 0# Or constantLoad(6) <> 0# Then Exit Function
+    If direction(4) = 0# Or (direction(5) = 0# And direction(6) = 0#) Then Exit Function
+    UsesMixedASDRecovery = (constantLoad(1) <> 0# Or constantLoad(2) <> 0# Or constantLoad(3) <> 0#)
+End Function
+
 ' Находит касательную исходящей ASD-ветви с отдельной точностью события и необязательными исходными силовыми допусками.
 ' Нулевые силовые аргументы сохраняют фиксированный строгий допуск; ориентацию задаёт механическое приращение от исходного поля перехода.
 ' Знак изменения одной главной координаты материала не задаёт направление всей механической ветви.
@@ -45258,7 +45309,17 @@ Friend Function TryPrincipalDepartureControl(ByVal transition As CCoupledPrincip
     target = value - transition.IncomingSign * departureGap
     If Not FollowPrincipalCoordinate(station, mAccepted, Lambda, target, tolerance, maxIterations, mAccepted, _
             PRINCIPAL_EVENT_RADIUS * transition.referenceIncrement, probe, probeLambda, projection, _
-            forceAbsoluteTolerance, forceRelativeTolerance) Then GoTo Finished
+            forceAbsoluteTolerance, forceRelativeTolerance) Then
+        If UsesMixedASDRecovery(mBaseLoad, mLoadDirection) Then
+            TryPrincipalDepartureControl = TryPrincipalPlaneDeparture(transition, station, Lambda, maxIterations, _
+                forceAbsoluteTolerance, forceRelativeTolerance, probe, probeLambda, projection, coordinate, movement, lambdaDirection)
+            If TryPrincipalDepartureControl Then
+                If Not IsMissing(linearizationField) Then linearizationField = probe
+                linearizationLambda = probeLambda
+            End If
+        End If
+        GoTo Finished
+    End If
     SetControlledLoad probeLambda, load
     If Not Evaluate(probe, True, recordTrial:=False) Then GoTo Finished
     Dim forceTolerance As Double: forceTolerance = tolerance
@@ -45295,6 +45356,55 @@ Failed:
     number = Err.number: source = Err.source: reason = Err.description
     mControlActive = wasControlled
     If number <> 6 And number <> 11 Then Err.Raise number, source, reason
+End Function
+
+' Проверяет исходящее направление на локальной плоскости. Пробное поле используется только для прогноза.
+Private Function TryPrincipalPlaneDeparture(ByVal transition As CCoupledPrincipalTransition, ByRef station As TYieldStation, _
+        ByVal Lambda As Double, ByVal maxIterations As Long, ByVal absolute As Double, ByVal relative As Double, _
+        ByRef field() As Double, ByRef reached As Double, ByRef projection() As Double, ByRef coordinate As Double, _
+        ByRef movement() As Double, ByRef lambdaDirection As Double) As Boolean
+    If absolute <= 0# Or relative <= 0# Then Exit Function
+    Dim origin() As Double, accepted() As Double, change() As Double, seed() As Double, actual() As Double
+    Dim offset() As Double, direction() As Double, width As Double, spacing As Double, distance As Double, radius As Double
+    Dim j As Long, cut As Long, planned As Double, advance As Double
+    Dim strain(1 To COMPONENT_COUNT) As Double, gradient(1 To COMPONENT_COUNT) As Double
+    Dim sideValue As Double, previousValue As Double
+    transition.CopyOrigin origin: accepted = mAccepted
+    offset = mBaseLoad: direction = mLoadDirection
+    ReDim change(1 To mDegreeCount)
+    For j = 1 To mGaugeStart - 1: change(j) = accepted(j) - origin(j): Next j
+    If Not SelectSpatialDirectionControl(origin, accepted, change, projection, coordinate, spacing) Then Exit Function
+    radius = 0.25 * transition.referenceIncrement
+    width = GeomMin(radius, spacing)
+    If width <= 0# Then Exit Function
+    YieldStrain station.point, station.side, accepted, strain
+    If Not ReadTransitionValue(station, strain, previousValue, gradient, False) Then Exit Function
+    For cut = 0 To 3
+        If WallTimeExpired Then Exit Function
+        planned = width / (2# ^ cut)
+        seed = accepted
+        For j = 1 To mGaugeStart - 1: seed(j) = accepted(j) + planned * change(j) / spacing: Next j
+        If TryGuidedEquilibrium(offset, direction, projection, coordinate + planned, Lambda, reached, seed, _
+                planned, absolute, relative, GeomMin(maxIterations, 12), fullSectionCorrection:=True) Then
+            copyTrial field, actual
+            distance = SpatialFieldDistance(accepted, field)
+            advance = 0#
+            For j = 1 To mGaugeStart - 1: advance = advance + projection(j) * (field(j) - accepted(j)): Next j
+            YieldStrain station.point, station.side, field, strain
+            If ReadTransitionValue(station, strain, sideValue, gradient, False) Then
+                If distance <= radius And advance > 0# And sideValue * transition.IncomingSign < 0# And _
+                        (sideValue - previousValue) * transition.IncomingSign <= 0# And GoverningMaterialUse(False) <= 1# Then
+                    ReDim movement(1 To mDegreeCount)
+                    For j = 1 To mGaugeStart - 1: movement(j) = (field(j) - accepted(j)) / distance: Next j
+                    lambdaDirection = (reached - Lambda) / distance
+                    TryPrincipalPlaneDeparture = SelectSpatialDirectionControl(accepted, field, movement, projection, coordinate, spacing)
+                    If TryPrincipalPlaneDeparture Then coordinate = coordinate - spacing
+                End If
+            End If
+            DiscardStep
+            If TryPrincipalPlaneDeparture Then Exit Function
+        End If
+    Next cut
 End Function
 
 ' Выбирает первое новое начало пластичности на положительной принятой секущей внутри локального радиуса.
@@ -46552,6 +46662,7 @@ End Function
 
 ' Решает равновесие на заданной плоскости с шестью интегральными усилиями и доверительным радиусом.
 Private Function TryProjectedSectionCorrection(ByRef solution() As Double, ByVal iterations As Long, ByVal width As Double) As Boolean
+    Dim spectralOnly As Boolean: spectralOnly = UsesMixedASDRecovery(mBaseLoad, mLoadDirection)
     Dim physical As Long, size As Long, count As Long, pivot As Long, i As Long, j As Long
     physical = mGaugeStart - 1: size = mDegreeCount + 1: count = mDegreeCount + COMPONENT_COUNT
     Dim plane() As Double, largest As Double, offset As Double
@@ -46581,11 +46692,12 @@ Private Function TryProjectedSectionCorrection(ByRef solution() As Double, ByVal
         If good Then TryProjectedSectionCorrection = True: Exit Function
         norm = qr.VectorNorm(residual, 1, count)
         Dim tryAnalytic As Boolean
-        tryAnalytic = (pass = 1)
+        tryAnalytic = (pass = 1 Or spectralOnly)
 RetryDifferences:
         usedAnalytic = False
-        If tryAnalytic Then usedAnalytic = TryProjectedSectionTangent(solution, plane, pivot, residual, matrix, diagonal, qr)
+        If tryAnalytic Then usedAnalytic = TryProjectedSectionTangent(solution, plane, pivot, residual, matrix, diagonal, qr, spectralOnly)
         If Not usedAnalytic Then
+            If spectralOnly Then Exit Function ' Следующая пространственная проба меняет шаг без разностной сборки всей матрицы.
         For j = 1 To size
             If j <> pivot Then
                 increment = 0.00002 * (1# + Abs(solution(j)))
@@ -46631,6 +46743,7 @@ RetryDifferences:
             End If
             radius = 0.5 * radius
             If usedAnalytic And cut >= 2 Then
+                If spectralOnly Then Exit Function
                 tryAnalytic = False: radius = restoredRadius
                 GoTo RetryDifferences
             End If
@@ -46669,9 +46782,10 @@ End Function
 ' Проецирует аналитическую касательную на ту же фиксированную плоскость и проверяет замыкание шести усилий.
 Private Function TryProjectedSectionTangent(ByRef coordinates() As Double, ByRef plane() As Double, ByVal pivot As Long, _
         ByRef residual() As Double, ByRef matrix() As Double, ByRef diagonal() As Double, _
-        ByVal qr As CCoupledHybridFactorization) As Boolean
+        ByVal qr As CCoupledHybridFactorization, ByVal spectralOnly As Boolean) As Boolean
     Dim tangent() As Double, raw() As Double, projection() As Double
-    If Not ReadEquationSystem(coordinates, True, raw, tangent, True, centeredProbe:=True) Then Exit Function
+    If Not ReadEquationSystem(coordinates, True, raw, tangent, Not spectralOnly, _
+            centeredProbe:=Not spectralOnly) Then Exit Function
     mSection.CopyResultantResidualProjection projection
     Dim physical As Long, size As Long, rows As Long, i As Long, j As Long, k As Long, row() As Double
     Dim projected As Double, tolerance As Double, multiplier As Double
@@ -47422,7 +47536,7 @@ End Function
 ====================================================================================================
 COMPONENT: CCoupledSectionAnalysis
 TYPE: 2
-LINES: 1799
+LINES: 1802
 ====================================================================================================
 Option Explicit
 
@@ -48059,7 +48173,10 @@ Private Function CreateNewtonSolver(ByVal response As CCoupledReinforcedResponse
     InitializePointResponse minusConcrete, minusResponse, fc, ft, models
     Dim solver As New CCoupledNewtonSolver
     solver.Initialize mOperators, response, mEb, plusResponse, minusResponse
-    If Not mCapacityBudget Is Nothing Then solver.SetWallBudget mCapacityBudget
+    If Not mCapacityBudget Is Nothing Then
+        solver.SetWallBudget mCapacityBudget
+        If mCalibratedASD And Not mCapacityStopAfterPeak Then solver.EnableFullASDRecovery
+    End If
     If mAutomaticActive Then
         solver.SetWallBudget mAutomaticBudget
         If Not mAutomaticFieldPredictor Is Nothing Then solver.SetFieldPredictor mAutomaticFieldPredictor
@@ -186800,7 +186917,7 @@ End Function
 ====================================================================================================
 COMPONENT: CCoupledASDGuidedContinuation
 TYPE: 2
-LINES: 1256
+LINES: 1270
 ====================================================================================================
 Option Explicit
 
@@ -187042,7 +187159,8 @@ Private Function LocateCompression(ByVal solver As CCoupledNewtonSolver, _
         ByRef baseLoad() As Double, ByRef direction() As Double, ByRef previous() As Double, ByRef current() As Double, _
         ByVal last As Double, ByVal at As Double, ByVal priorUse As Double, ByVal currentUse As Double, _
         ByVal peak As Double, ByRef found As Double, Optional ByRef reachedField As Variant, _
-        Optional ByVal reachedLoad As Double, Optional ByVal reachedUse As Double) As Boolean
+        Optional ByVal reachedLoad As Double, Optional ByVal reachedUse As Double, _
+        Optional ByVal preferNearTarget As Boolean = False) As Boolean
     Dim point As Long, side As Long, value As Double, bound As Double, target As Variant
     If Not solver.TrySelectASDCompressionControl(point, side, value, bound) Then Exit Function
     Dim ratio As Double, prediction() As Double, seed As Variant, guess As Double, i As Long, pass As Long
@@ -187061,6 +187179,8 @@ Private Function LocateCompression(ByVal solver As CCoupledNewtonSolver, _
         initialField = reachedField
         initialDistance = solver.SpatialFieldDistance(current, initialField)
         targets = Array(reachedUse, (reachedUse + 1#) / 2#)
+    ElseIf preferNearTarget Then
+        targets = Array(1# - 0.75 * band, 1# - 0.5 * band, 1# - 0.25 * band)
     Else
         targets = Array(1# - 0.5 * band, 1# - 0.75 * band, 1# - 0.25 * band)
     End If
@@ -187189,7 +187309,7 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
     Dim coordinate As Double, discarded As Double, guess As Double, found As Double, rise As Double, ratio As Double, cosine As Double
     Dim secant As Double, speed As Double, curveWeight As Double, loadSpeed As Double, projected As Double
     Dim concrete As Double, steel As Double, point As Long, kind As Long, localized As Boolean, solved As Boolean
-    Dim materialAdvance As Boolean, guardBand As Double
+    Dim materialAdvance As Boolean, guardBand As Double, triedLocal As Boolean, mixedRecovery As Boolean
     Dim wide() As Double, wideProjection() As Double, wideCoordinate As Double, wideLength As Double
     Dim wideFraction As Double, wideLoad As Double, fromWide As Boolean, wideRatio As Double
     Dim recent(1 To 4) As Double, leftField() As Double, rightField() As Double, onward As Double, immediate As Double
@@ -187197,6 +187317,7 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
     width = UBound(current): ReDim change(1 To width)
     refined = mUseRefinedEntry
     guardBand = mAccuracy.MaterialStrainRelativeTolerance
+    mixedRecovery = solver.UsesMixedASDRecovery(baseLoad, direction)
     For count = 1 To MAX_TAIL_STEPS
         If mBudget.IsExpired Then Exit For
         For i = 1 To width: change(i) = current(i) - previous(i): Next i
@@ -187241,6 +187362,16 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
         ratio = stepSize / previousLength: rise = currentUse - previousUse: found = 0#: solved = False: localized = False
         materialAdvance = False
         coordinate = coordinate + stepSize
+        triedLocal = False
+        ' При прогнозируемом входе в интервал локализации сначала проверяем ближайшую цель по сжатию.
+        If mixedRecovery And cuts = 0 And rise > 0# And currentUse < mBandFloor And mBandFloor - currentUse <= guardBand And _
+                currentUse + ratio * rise >= mBandFloor Then
+            triedLocal = True
+            localized = LocateCompression(solver, baseLoad, direction, previous, current, previousLoad, factor, _
+                        previousUse, currentUse, peak, found, preferNearTarget:=True)
+            solved = localized
+            If Not solved Then solver.DiscardStep
+        End If
         For pass = 1 To 2
             If solved Then Exit For
             trial = current
@@ -187288,7 +187419,7 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
                 solved = True
             End If
         End If
-        If Not solved And rise > 0# And currentUse < mBandFloor And currentUse + ratio * rise >= mBandFloor Then
+        If Not solved And Not triedLocal And rise > 0# And currentUse < mBandFloor And currentUse + ratio * rise >= mBandFloor Then
             localized = LocateCompression(solver, baseLoad, direction, previous, current, previousLoad, factor, _
                     previousUse, currentUse, peak, found)
             solved = localized

@@ -112,6 +112,7 @@ Private mRecoveredProjection() As Double
 Private mRecoveredControlUncertainty As Double
 Private mConsistentControl As Boolean
 Private mRefinedControlTangent As Boolean, mRefinedControlReason As String
+Private mUseFullASDRecovery As Boolean
 Private mControlActive As Boolean
 Private mControlProjection() As Double, mTargetControl As Double
 Private mSpatialArcRadius As Double, mSpatialArcMetric() As Double
@@ -4784,6 +4785,20 @@ Private Function NearestPrincipalStation(ByRef previous() As Double, ByRef stati
     Next point
 End Function
 
+' Включает пространственный резерв для полного поиска предела по модели ASD.
+Friend Sub EnableFullASDRecovery()
+    mUseFullASDRecovery = True
+End Sub
+
+' Резерв используется при совместном пропорциональном росте кручения и сдвига
+' от ненулевой постоянной части продольной силы и изгиба.
+Friend Function UsesMixedASDRecovery(ByRef constantLoad() As Double, ByRef direction() As Double) As Boolean
+    If Not mUseFullASDRecovery Then Exit Function
+    If constantLoad(4) <> 0# Or constantLoad(5) <> 0# Or constantLoad(6) <> 0# Then Exit Function
+    If direction(4) = 0# Or (direction(5) = 0# And direction(6) = 0#) Then Exit Function
+    UsesMixedASDRecovery = (constantLoad(1) <> 0# Or constantLoad(2) <> 0# Or constantLoad(3) <> 0#)
+End Function
+
 ' Находит касательную исходящей ASD-ветви с отдельной точностью события и необязательными исходными силовыми допусками.
 ' Нулевые силовые аргументы сохраняют фиксированный строгий допуск; ориентацию задаёт механическое приращение от исходного поля перехода.
 ' Знак изменения одной главной координаты материала не задаёт направление всей механической ветви.
@@ -4817,7 +4832,17 @@ Friend Function TryPrincipalDepartureControl(ByVal transition As CCoupledPrincip
     target = value - transition.incomingSign * departureGap
     If Not FollowPrincipalCoordinate(station, mAccepted, Lambda, target, tolerance, maxIterations, mAccepted, _
             PRINCIPAL_EVENT_RADIUS * transition.referenceIncrement, probe, probeLambda, projection, _
-            forceAbsoluteTolerance, forceRelativeTolerance) Then GoTo Finished
+            forceAbsoluteTolerance, forceRelativeTolerance) Then
+        If UsesMixedASDRecovery(mBaseLoad, mLoadDirection) Then
+            TryPrincipalDepartureControl = TryPrincipalPlaneDeparture(transition, station, Lambda, maxIterations, _
+                forceAbsoluteTolerance, forceRelativeTolerance, probe, probeLambda, projection, coordinate, movement, lambdaDirection)
+            If TryPrincipalDepartureControl Then
+                If Not IsMissing(linearizationField) Then linearizationField = probe
+                linearizationLambda = probeLambda
+            End If
+        End If
+        GoTo Finished
+    End If
     SetControlledLoad probeLambda, load
     If Not Evaluate(probe, True, recordTrial:=False) Then GoTo Finished
     Dim forceTolerance As Double: forceTolerance = tolerance
@@ -4854,6 +4879,55 @@ Failed:
     number = Err.number: source = Err.source: reason = Err.description
     mControlActive = wasControlled
     If number <> 6 And number <> 11 Then Err.Raise number, source, reason
+End Function
+
+' Проверяет исходящее направление на локальной плоскости. Пробное поле используется только для прогноза.
+Private Function TryPrincipalPlaneDeparture(ByVal transition As CCoupledPrincipalTransition, ByRef station As TYieldStation, _
+        ByVal Lambda As Double, ByVal maxIterations As Long, ByVal absolute As Double, ByVal relative As Double, _
+        ByRef field() As Double, ByRef reached As Double, ByRef projection() As Double, ByRef coordinate As Double, _
+        ByRef movement() As Double, ByRef lambdaDirection As Double) As Boolean
+    If absolute <= 0# Or relative <= 0# Then Exit Function
+    Dim origin() As Double, accepted() As Double, change() As Double, seed() As Double, actual() As Double
+    Dim offset() As Double, direction() As Double, width As Double, spacing As Double, distance As Double, radius As Double
+    Dim j As Long, cut As Long, planned As Double, advance As Double
+    Dim strain(1 To COMPONENT_COUNT) As Double, gradient(1 To COMPONENT_COUNT) As Double
+    Dim sideValue As Double, previousValue As Double
+    transition.CopyOrigin origin: accepted = mAccepted
+    offset = mBaseLoad: direction = mLoadDirection
+    ReDim change(1 To mDegreeCount)
+    For j = 1 To mGaugeStart - 1: change(j) = accepted(j) - origin(j): Next j
+    If Not SelectSpatialDirectionControl(origin, accepted, change, projection, coordinate, spacing) Then Exit Function
+    radius = 0.25 * transition.referenceIncrement
+    width = GeomMin(radius, spacing)
+    If width <= 0# Then Exit Function
+    YieldStrain station.point, station.side, accepted, strain
+    If Not ReadTransitionValue(station, strain, previousValue, gradient, False) Then Exit Function
+    For cut = 0 To 3
+        If WallTimeExpired Then Exit Function
+        planned = width / (2# ^ cut)
+        seed = accepted
+        For j = 1 To mGaugeStart - 1: seed(j) = accepted(j) + planned * change(j) / spacing: Next j
+        If TryGuidedEquilibrium(offset, direction, projection, coordinate + planned, Lambda, reached, seed, _
+                planned, absolute, relative, GeomMin(maxIterations, 12), fullSectionCorrection:=True) Then
+            CopyTrial field, actual
+            distance = SpatialFieldDistance(accepted, field)
+            advance = 0#
+            For j = 1 To mGaugeStart - 1: advance = advance + projection(j) * (field(j) - accepted(j)): Next j
+            YieldStrain station.point, station.side, field, strain
+            If ReadTransitionValue(station, strain, sideValue, gradient, False) Then
+                If distance <= radius And advance > 0# And sideValue * transition.incomingSign < 0# And _
+                        (sideValue - previousValue) * transition.incomingSign <= 0# And GoverningMaterialUse(False) <= 1# Then
+                    ReDim movement(1 To mDegreeCount)
+                    For j = 1 To mGaugeStart - 1: movement(j) = (field(j) - accepted(j)) / distance: Next j
+                    lambdaDirection = (reached - Lambda) / distance
+                    TryPrincipalPlaneDeparture = SelectSpatialDirectionControl(accepted, field, movement, projection, coordinate, spacing)
+                    If TryPrincipalPlaneDeparture Then coordinate = coordinate - spacing
+                End If
+            End If
+            DiscardStep
+            If TryPrincipalPlaneDeparture Then Exit Function
+        End If
+    Next cut
 End Function
 
 ' Выбирает первое новое начало пластичности на положительной принятой секущей внутри локального радиуса.
@@ -6111,6 +6185,7 @@ End Function
 
 ' Решает равновесие на заданной плоскости с шестью интегральными усилиями и доверительным радиусом.
 Private Function TryProjectedSectionCorrection(ByRef solution() As Double, ByVal iterations As Long, ByVal width As Double) As Boolean
+    Dim spectralOnly As Boolean: spectralOnly = UsesMixedASDRecovery(mBaseLoad, mLoadDirection)
     Dim physical As Long, size As Long, count As Long, pivot As Long, i As Long, j As Long
     physical = mGaugeStart - 1: size = mDegreeCount + 1: count = mDegreeCount + COMPONENT_COUNT
     Dim plane() As Double, largest As Double, offset As Double
@@ -6140,11 +6215,12 @@ Private Function TryProjectedSectionCorrection(ByRef solution() As Double, ByVal
         If good Then TryProjectedSectionCorrection = True: Exit Function
         norm = qr.VectorNorm(residual, 1, count)
         Dim tryAnalytic As Boolean
-        tryAnalytic = (pass = 1)
+        tryAnalytic = (pass = 1 Or spectralOnly)
 RetryDifferences:
         usedAnalytic = False
-        If tryAnalytic Then usedAnalytic = TryProjectedSectionTangent(solution, plane, pivot, residual, matrix, diagonal, qr)
+        If tryAnalytic Then usedAnalytic = TryProjectedSectionTangent(solution, plane, pivot, residual, matrix, diagonal, qr, spectralOnly)
         If Not usedAnalytic Then
+            If spectralOnly Then Exit Function ' Следующая пространственная проба меняет шаг без разностной сборки всей матрицы.
         For j = 1 To size
             If j <> pivot Then
                 increment = 0.00002 * (1# + Abs(solution(j)))
@@ -6190,6 +6266,7 @@ RetryDifferences:
             End If
             radius = 0.5 * radius
             If usedAnalytic And cut >= 2 Then
+                If spectralOnly Then Exit Function
                 tryAnalytic = False: radius = restoredRadius
                 GoTo RetryDifferences
             End If
@@ -6228,9 +6305,10 @@ End Function
 ' Проецирует аналитическую касательную на ту же фиксированную плоскость и проверяет замыкание шести усилий.
 Private Function TryProjectedSectionTangent(ByRef coordinates() As Double, ByRef plane() As Double, ByVal pivot As Long, _
         ByRef residual() As Double, ByRef matrix() As Double, ByRef diagonal() As Double, _
-        ByVal qr As CCoupledHybridFactorization) As Boolean
+        ByVal qr As CCoupledHybridFactorization, ByVal spectralOnly As Boolean) As Boolean
     Dim tangent() As Double, raw() As Double, projection() As Double
-    If Not ReadEquationSystem(coordinates, True, raw, tangent, True, centeredProbe:=True) Then Exit Function
+    If Not ReadEquationSystem(coordinates, True, raw, tangent, Not spectralOnly, _
+            centeredProbe:=Not spectralOnly) Then Exit Function
     mSection.CopyResultantResidualProjection projection
     Dim physical As Long, size As Long, rows As Long, i As Long, j As Long, k As Long, row() As Double
     Dim projected As Double, tolerance As Double, multiplier As Double

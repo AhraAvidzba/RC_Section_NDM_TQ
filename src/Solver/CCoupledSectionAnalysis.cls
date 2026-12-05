@@ -641,7 +641,10 @@ Private Function CreateNewtonSolver(ByVal response As CCoupledReinforcedResponse
     InitializePointResponse minusConcrete, minusResponse, fc, ft, models
     Dim solver As New CCoupledNewtonSolver
     solver.Initialize mOperators, response, mEb, plusResponse, minusResponse
-    If Not mCapacityBudget Is Nothing Then solver.SetWallBudget mCapacityBudget
+    If Not mCapacityBudget Is Nothing Then
+        solver.SetWallBudget mCapacityBudget
+        If mCalibratedASD And Not mCapacityStopAfterPeak Then solver.EnableFullASDRecovery
+    End If
     If mAutomaticActive Then
         solver.SetWallBudget mAutomaticBudget
         If Not mAutomaticFieldPredictor Is Nothing Then solver.SetFieldPredictor mAutomaticFieldPredictor

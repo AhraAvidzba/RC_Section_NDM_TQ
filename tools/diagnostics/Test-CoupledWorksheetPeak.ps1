@@ -8,6 +8,7 @@ param(
     [switch]$VerifyPriorPeak,
     [switch]$VerifyRecoveredCompression,
     [switch]$VerifyDepartureRetry,
+    [switch]$VerifySpatialHandoff,
     [switch]$DirectSingles,
     [double]$SoleSpatialLoad,
     [ValidateRange(25,100000)][int]$ForcePointTarget = 25,
@@ -39,6 +40,10 @@ if ($VerifyRecoveredCompression -and ($Mask -ne 50 -or -not $Full -or $DirectSin
 if ($VerifyDepartureRetry -and ($Mask -ne 38 -or -not $Full -or $DirectSingles -or $ExpectTimeOut -or $ExpectDescendingNumFail -or
     $CompressionLimit -ne 0.001 -or $HoopSpacing -ne 37.5 -or $ForcePointTarget -ne 25 -or -not $UseExactYieldRatio)) {
     throw 'Для проверки повторного поиска используйте полный контрольный Mx+My+Qy с точным коэффициентом ASD.'
+}
+if ($VerifySpatialHandoff -and ($Mask -ne 62 -or -not $Full -or $DirectSingles -or $ExpectTimeOut -or $ExpectDescendingNumFail -or
+    $CompressionLimit -ne 0.001 -or $HoopSpacing -ne 37.5 -or $ForcePointTarget -ne 100 -or -not $UseExactYieldRatio)) {
+    throw 'Для проверки перехода используйте полный Mx+My+T+Qx+Qy на 100 точках с точным коэффициентом ASD.'
 }
 Import-Module (Join-Path $PSHOME 'Modules/Microsoft.PowerShell.Utility/Microsoft.PowerShell.Utility.psd1') -Global -ErrorAction Stop
 $Source = (Resolve-Path -LiteralPath $Source).Path
@@ -293,6 +298,22 @@ try {
     $tolerance = [double]::Parse($certificate.Groups['tolerance'].Value.Replace(',','.'),$culture)
     if ($use -lt 0.99 -or $use -gt 1.0 -or $estimate -le 0 -or $estimate -gt $tolerance -or $estimate -gt 0.02 * $factor) {
         throw 'Оценка из журнала не подтверждает сжатие бетона с точностью нагрузки 2%.'
+    }
+ }
+ if ($VerifySpatialHandoff) {
+    if ([Math]::Abs($factor / 10.785295091590076 - 1.0) -gt 0.02) {
+        throw "Предел Mx+My+T+Qx+Qy отличается от независимого расчёта более чем на 2%: $factor"
+    }
+    $diagnostics = Get-Content -LiteralPath (Join-Path $Folder 'RC_Section_NDM_execution_report.txt') -Raw
+    $certificate = [regex]::Match($diagnostics, 'использование сжатия (?<use>[0-9.,]+), оценка погрешности множителя (?<error>[0-9.,Ee+-]+), состояний')
+    if (-not $certificate.Success -or -not $diagnostics.Contains('Предел деформации бетона при сжатии.')) {
+        throw 'Журнал не подтверждает материальное окончание и его точность.'
+    }
+    $culture = [Globalization.CultureInfo]::InvariantCulture
+    $use = [double]::Parse($certificate.Groups['use'].Value.Replace(',','.'),$culture)
+    $estimate = [double]::Parse($certificate.Groups['error'].Value.Replace(',','.'),$culture)
+    if ($use -lt 0.99 -or $use -gt 1.0 -or $estimate -le 0 -or $estimate -gt 0.02 * $factor) {
+        throw 'Материальное окончание не удовлетворяет контролю деформации и точности нагрузки 2%.'
     }
  }
  if ($Full -and $Mask -eq 50) {

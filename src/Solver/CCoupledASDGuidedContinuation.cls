@@ -247,7 +247,8 @@ Private Function LocateCompression(ByVal solver As CCoupledNewtonSolver, _
         ByRef baseLoad() As Double, ByRef direction() As Double, ByRef previous() As Double, ByRef current() As Double, _
         ByVal last As Double, ByVal at As Double, ByVal priorUse As Double, ByVal currentUse As Double, _
         ByVal peak As Double, ByRef found As Double, Optional ByRef reachedField As Variant, _
-        Optional ByVal reachedLoad As Double, Optional ByVal reachedUse As Double) As Boolean
+        Optional ByVal reachedLoad As Double, Optional ByVal reachedUse As Double, _
+        Optional ByVal preferNearTarget As Boolean = False) As Boolean
     Dim point As Long, side As Long, value As Double, bound As Double, target As Variant
     If Not solver.TrySelectASDCompressionControl(point, side, value, bound) Then Exit Function
     Dim ratio As Double, prediction() As Double, seed As Variant, guess As Double, i As Long, pass As Long
@@ -266,6 +267,8 @@ Private Function LocateCompression(ByVal solver As CCoupledNewtonSolver, _
         initialField = reachedField
         initialDistance = solver.SpatialFieldDistance(current, initialField)
         targets = Array(reachedUse, (reachedUse + 1#) / 2#)
+    ElseIf preferNearTarget Then
+        targets = Array(1# - 0.75 * band, 1# - 0.5 * band, 1# - 0.25 * band)
     Else
         targets = Array(1# - 0.5 * band, 1# - 0.75 * band, 1# - 0.25 * band)
     End If
@@ -394,7 +397,7 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
     Dim coordinate As Double, discarded As Double, guess As Double, found As Double, rise As Double, ratio As Double, cosine As Double
     Dim secant As Double, speed As Double, curveWeight As Double, loadSpeed As Double, projected As Double
     Dim concrete As Double, steel As Double, point As Long, kind As Long, localized As Boolean, solved As Boolean
-    Dim materialAdvance As Boolean, guardBand As Double
+    Dim materialAdvance As Boolean, guardBand As Double, triedLocal As Boolean, mixedRecovery As Boolean
     Dim wide() As Double, wideProjection() As Double, wideCoordinate As Double, wideLength As Double
     Dim wideFraction As Double, wideLoad As Double, fromWide As Boolean, wideRatio As Double
     Dim recent(1 To 4) As Double, leftField() As Double, rightField() As Double, onward As Double, immediate As Double
@@ -402,6 +405,7 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
     width = UBound(current): ReDim change(1 To width)
     refined = mUseRefinedEntry
     guardBand = mAccuracy.MaterialStrainRelativeTolerance
+    mixedRecovery = solver.UsesMixedASDRecovery(baseLoad, direction)
     For count = 1 To MAX_TAIL_STEPS
         If mBudget.IsExpired Then Exit For
         For i = 1 To width: change(i) = current(i) - previous(i): Next i
@@ -446,6 +450,16 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
         ratio = stepSize / previousLength: rise = currentUse - previousUse: found = 0#: solved = False: localized = False
         materialAdvance = False
         coordinate = coordinate + stepSize
+        triedLocal = False
+        ' При прогнозируемом входе в интервал локализации сначала проверяем ближайшую цель по сжатию.
+        If mixedRecovery And cuts = 0 And rise > 0# And currentUse < mBandFloor And mBandFloor - currentUse <= guardBand And _
+                currentUse + ratio * rise >= mBandFloor Then
+            triedLocal = True
+            localized = LocateCompression(solver, baseLoad, direction, previous, current, previousLoad, factor, _
+                        previousUse, currentUse, peak, found, preferNearTarget:=True)
+            solved = localized
+            If Not solved Then solver.DiscardStep
+        End If
         For pass = 1 To 2
             If solved Then Exit For
             trial = current
@@ -493,7 +507,7 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
                 solved = True
             End If
         End If
-        If Not solved And rise > 0# And currentUse < mBandFloor And currentUse + ratio * rise >= mBandFloor Then
+        If Not solved And Not triedLocal And rise > 0# And currentUse < mBandFloor And currentUse + ratio * rise >= mBandFloor Then
             localized = LocateCompression(solver, baseLoad, direction, previous, current, previousLoad, factor, _
                     previousUse, currentUse, peak, found)
             solved = localized
