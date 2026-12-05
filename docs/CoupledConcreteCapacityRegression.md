@@ -4,6 +4,11 @@
 
 Расчёт полного Mx+Qx+Qy от Config до Results и независимый контроль конечной нагрузки штатного решателя воспроизводит `Test-CoupledASDGuidedWorkbook.py`. [Книга-кандидат, исходные данные и команды](reports/Coupled6DASDGuidedWorkbook_2026-12-03.md).
 
+Для полного пути Mx+Qx+Qy проверка `-VerifyRecoveredCompression` требует повторного старта ASD, активного сжатия, допустимой оценки погрешности и всех шести усилий в Results. Проверка прежней ветви с остановкой после максимума доступна через `-VerifyPriorPeak`. [Сопоставление траекторий и независимый контроль](reports/Coupled6DASDSpatialCapacity_2026-12-04.md#локализация-сжатия-после-восстановленного-участка-mxqxqy).
+
+```powershell
+powershell -NoProfile -File tools/diagnostics/Test-CoupledWorksheetPeak.ps1 -Source $testBook -Folder $testDirectory -Mask 50 -Full -SearchSeconds 240 -UseExactYieldRatio -VerifyRecoveredCompression
+```
 
 Для проверки сквозного продолжения на Mx+Qx+Qy сохранён тест одной книги с общим временем 240 с. Он проверяет предельную λ, нативную историю материалов и оценку погрешности в фактически определяющей бетонной точке. Контроль All6 сохраняет ранее подтверждённый результат. [Команда, входные данные и протокол](reports/Coupled6DASDGuidedRecoveryCold_2026-12-03.md).
 

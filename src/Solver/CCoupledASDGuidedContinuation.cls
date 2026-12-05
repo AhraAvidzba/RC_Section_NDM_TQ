@@ -13,6 +13,7 @@ Option Explicit
 Private Const GUIDE_PARTS As Long = 4
 Private Const MAX_GUIDE_STEPS As Long = 125
 Private Const MAX_TAIL_STEPS As Long = 125
+Private Const COMPRESSION_BRACKET_MARGIN As Double = 0.02 ' Доля численной полосы деформаций, оставляемая до физического предела.
 Private mAccuracy As CCoupledSearchAccuracy, mBudget As CCoupledWallBudget
 Private mAbsolute As Double, mRelative As Double, mIterations As Long, mMaxLambda As Double, mBandFloor As Double
 Private mFields As Collection, mTrace As CCoupledLoadTrace, mLoad() As Double
@@ -322,6 +323,63 @@ NextCompressionPass:
 End Function
 
 
+' Уточняет первое превышение сжатия на той же материальной истории и в фактически определяющей точке.
+' Закритическое равновесие служит только для интерполяции прогноза. Уточнённая проба снова проходит все проверки.
+Private Function LocateCrossedCompression(ByVal solver As CCoupledNewtonSolver, ByRef baseLoad() As Double, _
+        ByRef direction() As Double, ByRef previous() As Double, ByRef current() As Double, ByVal at As Double, _
+        ByVal currentUse As Double, ByRef found As Double) As Boolean
+    Dim point As Long, side As Long, kind As ECoupledPhysicalLimitKind, steel As Double, use As Double
+    use = solver.GoverningMaterialUse(False, point, kind, steel, side)
+    If kind <> cplConcreteCompression Or use <= 1# Or steel > 1# Or found <= 0# Or found > mMaxLambda Then Exit Function
+    Dim over() As Double, forces() As Double, rawEnd As Double, rawStart As Double, historic As Double, bound As Double
+    If Not solver.ReadTrialCompressionControl(point, side, rawEnd) Then Exit Function
+    If Not solver.ReadAcceptedCompressionControl(point, side, rawStart) Then Exit Function
+    If Not solver.TryReadAcceptedASDCompression(point, side, historic) Then Exit Function
+    bound = rawEnd / use ' При новом превышении использование определяется текущей мерой именно этой точки.
+    If rawStart >= bound Or rawEnd <= bound Or historic >= bound Then Exit Function
+    solver.CopyTrial over, forces
+    Dim radius As Double, relative As Double, target As Double, fraction As Double
+    Dim guess As Double, prediction() As Double, seed As Variant, degree As Long, pass As Long, useBefore As Double
+    Dim estimate As Double, allowance As Double, remainder As Double, progress As Double, spacing As Double
+    Dim trialPoint As Long, trialSide As Long, trial() As Double, corrected As Double
+    radius = solver.SpatialFieldDistance(current, over)
+    target = bound * (1# - COMPRESSION_BRACKET_MARGIN * mAccuracy.MaterialStrainRelativeTolerance)
+    useBefore = GeomMax(currentUse, historic / bound) ' Накопленное сжатие ограничивает оценку оставшегося прироста.
+    If target <= useBefore * bound Or radius <= 0# Then Exit Function
+    fraction = (target - rawStart) / (rawEnd - rawStart)
+    guess = at + fraction * (found - at): relative = mRelative
+    prediction = current
+    For degree = 1 To UBound(over): prediction(degree) = current(degree) + fraction * (over(degree) - current(degree)): Next degree
+    For pass = 1 To 4
+        If mBudget.IsExpired Then Exit For
+        solver.DiscardStep: seed = prediction
+        If solver.TryASDCompressionDriveStep(baseLoad, direction, point, side, target, guess, corrected, _
+                mAbsolute, relative, mIterations, initialField:=seed, minimizeMaximum:=(pass <= 2), correctionRadius:=radius) Then
+            use = solver.GoverningMaterialUse(False, trialPoint, kind, steel, trialSide)
+            solver.CopyTrial trial, forces
+            If kind = cplConcreteCompression And trialPoint = point And trialSide = side And steel <= 1# And _
+                    use > useBefore And mAccuracy.IsMaterialStrainLocalized(use) And corrected > 0# And corrected <= mMaxLambda Then
+                If solver.SpatialFieldDistance(current, trial) <= radius And _
+                        solver.SpatialIncrementAdvances(previous, current, trial, progress, spacing) Then
+                    allowance = mAccuracy.MaterialTolerance(corrected, corrected, verifiedDesignLoad:=mDesign)
+                    remainder = (1# - use) * Abs(corrected - at) / (use - useBefore)
+                    If solver.TrialLambdaUncertainty(mAbsolute, 0#, estimate, componentwise:=True) Then
+                        If estimate + remainder <= allowance Then
+                            mLimitPoint = trialPoint: mLimitSide = trialSide: mUse = use
+                            mUncertainty = estimate: mRemainder = remainder
+                            found = corrected: LocateCrossedCompression = True: Exit Function
+                        End If
+                    End If
+                    guess = corrected: prediction = trial
+                End If
+            End If
+        End If
+        relative = relative * 0.1 ' Уточнение одного равновесия ограничено общим бюджетом продолжения.
+    Next pass
+    solver.DiscardStep
+End Function
+
+
 ' Продолжает равновесие обычного закона после завершения направляющей.
 Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
         ByRef baseLoad() As Double, ByRef direction() As Double, ByRef older() As Double, ByRef previous() As Double, _
@@ -373,6 +431,10 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
             If solved Then
                 solver.ReadSpatialMaterialUtilization concrete, steel, point, kind
                 solved = GeomMax(concrete, steel) <= 1#
+                If Not solved And concrete > 1# And steel <= 1# Then
+                    localized = LocateCrossedCompression(solver, baseLoad, direction, previous, current, factor, currentUse, found)
+                    solved = localized
+                End If
             End If
         Next pass
         If Not solved And cuts = 0 And rise > 0# And currentUse < mBandFloor And _

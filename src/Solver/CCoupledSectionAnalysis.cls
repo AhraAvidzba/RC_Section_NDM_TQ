@@ -188,8 +188,10 @@ Private Function SolveCapacityFixed(ByVal loads As CSectionLoadState, ByVal load
         Optional ByRef acceptedTrace As CCoupledLoadTrace = Nothing, _
         Optional ByVal progress As ICoupledContinuationProgress = Nothing, _
         Optional ByVal relativeLambdaTolerance As Double = 0#) As CCapacityResult
-    Dim result As CCapacityResult, originalFields As Collection, governingLower As Double
-    Set result = SolveCapacityAttempt(loads, loadPath, spec, initialLambda, maximumLambda, LambdaTolerance, maxIterations, acceptedTrace, progress, AcceptedFields:=originalFields, relativeLambdaTolerance:=relativeLambdaTolerance, governingLower:=governingLower)
+    Dim result As CCapacityResult, originalFields As Collection, governingLower As Double, unresolvedMaterial As Boolean
+    Set result = SolveCapacityAttempt(loads, loadPath, spec, initialLambda, maximumLambda, LambdaTolerance, maxIterations, _
+        acceptedTrace, progress, AcceptedFields:=originalFields, relativeLambdaTolerance:=relativeLambdaTolerance, _
+        governingLower:=governingLower, unresolvedMaterial:=unresolvedMaterial)
     Set SolveCapacityFixed = result
     KeepAutomaticHistory originalFields, acceptedTrace
     If Not mCalibratedASD Or result.HasSteelLimitPoint Or result.HasUltimatePoint Then Exit Function
@@ -199,14 +201,18 @@ Private Function SolveCapacityFixed(ByVal loads As CSectionLoadState, ByVal load
     If Not CapacityRetryCode(meta.ResultCode) Then Exit Function
     Dim repeated As CCapacityResult, repeatedTrace As CCoupledLoadTrace, repeatedFields As Collection
     Dim retryInitial As Double, retryTolerance As Double
-    retryInitial = initialLambda / 10#: retryTolerance = LambdaTolerance ' Повтор меняет начальный шаг при той же заданной точности.
+    ' У материальной границы повтор уточняет вершину и начало нагружения. Смена прогноза нужна при остановке до границы.
+    Dim useAcceptedSeeds As Boolean: useAcceptedSeeds = Not mCapacityStopAfterPeak And Not unresolvedMaterial
+    retryInitial = initialLambda: retryTolerance = LambdaTolerance
+    If Not useAcceptedSeeds Then retryInitial = initialLambda / 10#
     If retryInitial <= 0# Or retryTolerance <= 0# Then
         result.AppendCoupledSearchDiagnostic "Уточняющий повтор ASD не выполнен: уменьшенный начальный шаг или допуск lambda не представим положительным Double."
         Exit Function
     End If
     Dim retryInterrupted As Boolean
     On Error GoTo RetryFailed
-    Set repeated = SolveCapacityAttempt(loads, loadPath, spec, retryInitial, maximumLambda, retryTolerance, maxIterations, repeatedTrace, progress, True, repeatedFields, relativeLambdaTolerance)
+    Set repeated = SolveCapacityAttempt(loads, loadPath, spec, retryInitial, maximumLambda, retryTolerance, maxIterations, _
+        repeatedTrace, progress, Not useAcceptedSeeds, repeatedFields, relativeLambdaTolerance, useAcceptedPrincipalSeeds:=useAcceptedSeeds)
     On Error GoTo 0
     GoTo FinishRetry
 RetryFailed:
@@ -219,8 +225,12 @@ RetryFailed:
     Set repeated = InterruptedCapacity(loadPath, retryFailure, repeatedTrace, repeatedFields)
 FinishRetry:
     Dim retryDescription As String
-    retryDescription = "Независимый уточняющий повтор ASD с нулевой историей: начальный множитель уменьшен в 10 раз; допуск поиска lambda сохранён. " & _
-        "Начальный шаг дополнительно ограничен масштабом внешних уравнений E·10^-5; диаграммы, силовые допуски, путь, максимальный lambda и лимит итераций одного равновесия сохраняются. "
+    If useAcceptedSeeds Then
+        retryDescription = "Повтор ASD с нулевой историей от исходной нагрузки. Начальное приближение знаковой границы берётся из принятого равновесия и найденного поля границы. "
+    Else
+        retryDescription = "Независимый уточняющий повтор ASD с нулевой историей: начальный множитель уменьшен в 10 раз; допуск поиска lambda сохранён. " & _
+            "Начальный шаг дополнительно ограничен масштабом внешних уравнений E·10^-5; диаграммы, силовые допуски, путь, максимальный lambda и лимит итераций одного равновесия сохраняются. "
+    End If
     If governingLower > 0# And repeated.HasUltimatePoint Then
         Dim factor As Double: factor = repeated.LambdaCapacity
         Dim policy As New CCoupledSearchAccuracy: policy.Initialize LambdaTolerance, relativeLambdaTolerance
@@ -246,8 +256,11 @@ FinishRetry:
     End If
     Set SolveCapacityFixed = result
     If Not mCapacityStopAfterPeak And result.ResultMeta.InternalStatus = rsNumericalFailure Then
-        If Not result.HasUltimatePoint And Not result.HasSteelLimitPoint And Not mCapacityBudget.IsExpired Then _
-            RecoverGuidedCapacity loads, loadPath, spec, maximumLambda, maxIterations, result, originalFields, acceptedTrace, progress
+        If Not result.HasUltimatePoint And Not result.HasSteelLimitPoint And Not mCapacityBudget.IsExpired Then
+            Dim beforeRecovery As CCapacityResult: Set beforeRecovery = result
+            RecoverGuidedCapacity loads, loadPath, spec, maximumLambda, maxIterations, result, originalFields, acceptedTrace, progress, useAcceptedSeeds
+            If Not result Is beforeRecovery Then result.AppendCoupledSearchDiagnostic retryDescription
+        End If
     End If
     Set SolveCapacityFixed = result
     KeepAutomaticHistory originalFields, acceptedTrace
@@ -281,14 +294,15 @@ Friend Function KeepConfirmedCapacityAttempt(ByVal original As CCapacityResult, 
 End Function
 
 ' Выполняет одну независимую попытку поиска: новые отклики бетона и стали создаются внутри вызова.
-' Численный начальный шаг меняется только при явном запросе; принятые истории между попытками не передаются.
+' Начальный шаг или прогноз материального перехода задаётся явно. Каждая попытка начинает с нулевой истории.
 Private Function SolveCapacityAttempt(ByVal loads As CSectionLoadState, ByVal loadPath As String, _
         ByVal spec As CMaterialModelSpec, ByVal initialLambda As Double, ByVal maximumLambda As Double, _
         ByVal LambdaTolerance As Double, ByVal maxIterations As Long, _
         Optional ByRef acceptedTrace As CCoupledLoadTrace = Nothing, _
         Optional ByVal progress As ICoupledContinuationProgress = Nothing, _
         Optional ByVal normalizeInitialStep As Boolean = False, Optional ByRef AcceptedFields As Collection = Nothing, _
-        Optional ByVal relativeLambdaTolerance As Double = 0#, Optional ByRef governingLower As Double = 0#) As CCapacityResult
+        Optional ByVal relativeLambdaTolerance As Double = 0#, Optional ByRef governingLower As Double = 0#, _
+        Optional ByVal useAcceptedPrincipalSeeds As Boolean = False, Optional ByRef unresolvedMaterial As Boolean = False) As CCapacityResult
     Dim capacity As New CCapacityResult, meta As CResultMeta, reason As String
     Set SolveCapacityAttempt = capacity
     Set mCapacityActiveBranch = Nothing
@@ -323,6 +337,7 @@ Private Function SolveCapacityAttempt(ByVal loads As CSectionLoadState, ByVal lo
     Dim activeProgress As ICoupledContinuationProgress: Set activeProgress = AutomaticProgress(progress)
     Dim solver As CCoupledNewtonSolver, branch As New CCoupledLoadContinuation
     Set solver = CreateNewtonSolver(response, fc, ft, models)
+    If useAcceptedPrincipalSeeds Then solver.UseAcceptedPrincipalSeeds
     If mCalibratedASD And accuracyPolicy.StopAfterFirstPeak Then solver.PrepareMeanTensionEquation concrete, mEb
     branch.Initialize solver, path, INITIAL_STEPS, STEP_ATTEMPTS, maxIterations, STRESS_TOLERANCE, RELATIVE_TOLERANCE, True
     If Not mTestArcProbeRecords Is Nothing Then branch.TestSetArcProbeCapture mTestArcProbeRecords, mTestCapturePeak
@@ -338,6 +353,7 @@ Private Function SolveCapacityAttempt(ByVal loads As CSectionLoadState, ByVal lo
     Dim limitHistory As Collection, actual() As Double, limitTarget() As Double
     hasMaterial = branch.CopyMaterialLimit(low, high, onOffset, criticalPoint, criticalKind)
     If hasMaterial And meta.InternalStatus = rsNumericalFailure Then
+        unresolvedMaterial = True
         meta.resultComment = meta.resultComment & " " & MaterialControlDescription(criticalPoint, criticalKind) & "."
         If onOffset Then low = -1# ' Доля постоянной нагрузки ещё не задаёт точку выбранного пути.
         capacity.InitializeCoupledUnresolved meta, loadPath, low
@@ -413,6 +429,7 @@ Private Function SolveCapacityAttempt(ByVal loads As CSectionLoadState, ByVal lo
         If Not controlled Is Nothing Then
             low = controlled.BestAdmissibleLambda
             criticalPoint = controlled.MaterialEventPoint: criticalKind = controlled.MaterialEventKind
+            unresolvedMaterial = (criticalKind <> cplNone)
             If criticalPoint > 0 Then meta.resultComment = meta.resultComment & " " & MaterialControlDescription(criticalPoint, criticalKind) & "."
         End If
         capacity.InitializeCoupledUnresolved meta, loadPath, low
@@ -1461,7 +1478,7 @@ End Function
 ' Продолжает численно прерванную ветвь полного поиска. Обе материальные истории используют тот же бюджет и ту же квадратуру.
 Private Sub RecoverGuidedCapacity(ByVal loads As CSectionLoadState, ByVal loadPath As String, ByVal spec As CMaterialModelSpec, _
         ByVal maximum As Double, ByVal iterations As Long, ByRef result As CCapacityResult, ByRef fields As Collection, _
-        ByRef trace As CCoupledLoadTrace, ByVal progress As ICoupledContinuationProgress)
+        ByRef trace As CCoupledLoadTrace, ByVal progress As ICoupledContinuationProgress, ByVal useAcceptedPrincipalSeeds As Boolean)
     If fields Is Nothing Or trace Is Nothing Then Exit Sub
     If Not result.HasConfirmedLowerBound Or mConcreteLimits Is Nothing Then Exit Sub
     If Not CapacityRetryCode(result.ResultMeta.ResultCode) Then Exit Sub
@@ -1477,6 +1494,10 @@ Private Sub RecoverGuidedCapacity(ByVal loads As CSectionLoadState, ByVal loadPa
     Set meta = PrepareResponse(spec, concrete, response, fc, ft, models)
     If meta.InternalStatus <> rsUnset Then Exit Sub
     Set ordinary = CreateNewtonSolver(response, fc, ft, models)
+    If useAcceptedPrincipalSeeds Then
+        predictor.UseAcceptedPrincipalSeeds
+        ordinary.UseAcceptedPrincipalSeeds
+    End If
     Dim continuation As New CCoupledASDGuidedContinuation, expired As Boolean
     On Error GoTo Interrupted
     continuation.Follow path, fields, trace, predictor, ordinary, mCapacityPolicy, mCapacityBudget, maximum, iterations, STRESS_TOLERANCE, RELATIVE_TOLERANCE

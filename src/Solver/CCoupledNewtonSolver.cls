@@ -90,6 +90,7 @@ Private mSubspaceChecked As Boolean, mSubspaceRecoveryActive As Boolean
 Private mMeta As CResultMeta
 Private mAccepted() As Double, mCandidate() As Double, mTrialResultants() As Double
 Private mPointStrain(1 To COMPONENT_COUNT) As Double
+Private mUseAcceptedPrincipalSeeds As Boolean ' Устанавливается только у решателя повторной попытки ASD.
 Private mStress(1 To COMPONENT_COUNT) As Double
 Private mTangent(1 To COMPONENT_COUNT, 1 To COMPONENT_COUNT) As Double
 Private mPlusTangent(1 To COMPONENT_COUNT, 1 To COMPONENT_COUNT) As Double
@@ -3435,10 +3436,10 @@ End Sub
 ' состоянии. Сопряжённая система даёт строку обратного оператора по lambda.
 ' Ошибка повторной сборки исключает принятие пробы.
 Friend Function TrialLambdaUncertainty(ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, _
-        ByRef uncertainty As Double) As Boolean
+        ByRef uncertainty As Double, Optional ByVal componentwise As Boolean = False) As Boolean
     Dim started As Double: started = Timer
     On Error GoTo Failed
-    TrialLambdaUncertainty = TrialLambdaUncertaintyCore(absoluteTolerance, relativeTolerance, uncertainty)
+    TrialLambdaUncertainty = TrialLambdaUncertaintyCore(absoluteTolerance, relativeTolerance, uncertainty, componentwise)
     mTestProfileTrialLambdaUncertaintySeconds = mTestProfileTrialLambdaUncertaintySeconds + PerformanceElapsedSeconds(started)
     Exit Function
 Failed:
@@ -3450,7 +3451,7 @@ End Function
 
 ' Оценивает чувствительность множителя к невязке сопряжённой управляемой системы.
 Private Function TrialLambdaUncertaintyCore(ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, _
-        ByRef uncertainty As Double) As Boolean
+        ByRef uncertainty As Double, ByVal componentwise As Boolean) As Boolean
     RequireCandidate
     If Not mControlActive Then Exit Function
     If Not Evaluate(mCandidate, True, True, recordTrial:=Not mUseSpatialHistory, _
@@ -3463,7 +3464,7 @@ Private Function TrialLambdaUncertaintyCore(ByVal absoluteTolerance As Double, B
         Exit Function
     End If
     Dim singular As Boolean
-    TrialLambdaUncertaintyCore = TryEstimateFromTrialEquations(absoluteTolerance, relativeTolerance, uncertainty, singular)
+    TrialLambdaUncertaintyCore = TryEstimateFromTrialEquations(absoluteTolerance, relativeTolerance, uncertainty, singular, componentwise)
     If singular And mEnvelopeControl Then
         TrialLambdaUncertaintyCore = TryEnvelopeDifferenceUncertainty(absoluteTolerance, relativeTolerance, uncertainty)
     End If
@@ -5698,15 +5699,28 @@ Friend Function PeakResidualDirection(ByVal point As Long, ByVal side As Long, B
     PeakResidualDirection = mSystem.Solve(matrix, correction, size)
 End Function
 
+' Читает текущую меру сжатия пробного поля от принятой истории.
 Friend Function ReadTrialCompressionControl(ByVal point As Long, ByVal side As Long, ByRef value As Double) As Boolean
     RequireCandidate
-    Dim strain(1 To COMPONENT_COUNT) As Double, gradient() As Double
-    YieldStrain point, side, mCandidate, strain
-    ReadTrialCompressionControl = TryReadASDCompressionDriveAtStation(point, side, strain, value, gradient, False)
+    ReadTrialCompressionControl = ReadFieldCompressionControl(mCandidate, point, side, value)
 End Function
 
+' Читает текущую меру сжатия принятого поля для локализации пересечения ограничения.
+Friend Function ReadAcceptedCompressionControl(ByVal point As Long, ByVal side As Long, ByRef value As Double) As Boolean
+    ReadAcceptedCompressionControl = ReadFieldCompressionControl(mAccepted, point, side, value)
+End Function
+
+' Вычисляет текущую меру в заданной точке без изменения отклика или принятой истории.
+Private Function ReadFieldCompressionControl(ByRef field() As Double, ByVal point As Long, ByVal side As Long, ByRef value As Double) As Boolean
+    Dim strain(1 To COMPONENT_COUNT) As Double, gradient() As Double
+    YieldStrain point, side, field, strain
+    ReadFieldCompressionControl = TryReadASDCompressionDriveAtStation(point, side, strain, value, gradient, False)
+End Function
+
+' Оценивает погрешность множителя по строке обратной системы и остаткам в одинаковых единицах.
+' Покомпонентная оценка сохраняет абсолютный допуск как нижнюю границу каждого остатка.
 Private Function TryEstimateFromTrialEquations(ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, _
-        ByRef uncertainty As Double, Optional ByRef singular As Boolean = False) As Boolean
+        ByRef uncertainty As Double, Optional ByRef singular As Boolean = False, Optional ByVal componentwise As Boolean = False) As Boolean
     Dim matrix() As Double, weights() As Double, i As Long, j As Long, size As Long
     size = mDegreeCount + 1
     BuildControlledMatrix matrix, size, mCandidate
@@ -5735,6 +5749,17 @@ Private Function TryEstimateFromTrialEquations(ByVal absoluteTolerance As Double
         Dim coordinate As Double
         If Not mEnvelope.TryCoordinate(mCandidate, coordinate) Then Exit Function
         residual = Abs(coordinate - mEnvelopeTarget) * mEnvelope.RowScale
+    End If
+    If componentwise Then
+        uncertainty = Abs(weights(size)) * GeomMax(absoluteTolerance, residual)
+        For i = 1 To mDegreeCount
+            residual = Abs(mResidual(i))
+            If i >= mGaugeStart Then residual = residual * mReferenceModulus
+            uncertainty = uncertainty + Abs(weights(i)) * GeomMax(absoluteTolerance, residual)
+        Next i
+        uncertainty = uncertainty + 0.000000000002 * (1# + Abs(mTrialLambda))
+        TryEstimateFromTrialEquations = True
+        Exit Function
     End If
     If residual > norm Then norm = residual
     uncertainty = 0#
@@ -5878,9 +5903,14 @@ Friend Function TryRefineASDPrincipalPeak(ByRef base() As Double, ByRef directio
     End If
 End Function
 
-' В поиске первого пика граница в точке нулевого веса уточняется от равновесного поля.
-' При полном поиске используется прогноз по секущей на всех материальных точках.
+' Повторная попытка начинает численное уточнение знаковой границы с равновесных полей.
+Friend Sub UseAcceptedPrincipalSeeds()
+    mUseAcceptedPrincipalSeeds = True
+End Sub
+
+' Выбирает секущий прогноз для первой попытки, учитывая вес точки при поиске первого пика.
 Private Function UsePrincipalSecant(ByVal point As Long) As Boolean
+    If mUseAcceptedPrincipalSeeds Then Exit Function
     If mTensionEquation Is Nothing Then UsePrincipalSecant = True: Exit Function
     Dim x As Double, y As Double, area As Double
     mSection.Point point, x, y, area

@@ -6,6 +6,7 @@ param(
     [ValidateRange(1,63)][int]$Mask = 52,
     [switch]$Full,
     [switch]$VerifyPriorPeak,
+    [switch]$VerifyRecoveredCompression,
     [switch]$DirectSingles,
     [double]$SoleSpatialLoad,
     [ValidateRange(25,100000)][int]$ForcePointTarget = 25,
@@ -30,6 +31,9 @@ if ($ExpectDescendingNumFail -and ($ExpectTimeOut -or $DirectSingles -or $Verify
 }
 if ($VerifyPriorPeak -and ($Mask -ne 50 -or -not $Full -or $DirectSingles)) {
     throw 'Для проверки максимума перед предельным сжатием выберите полный путь Mx+Qx+Qy.'
+}
+if ($VerifyRecoveredCompression -and ($Mask -ne 50 -or -not $Full -or $DirectSingles -or $VerifyPriorPeak -or $ExpectTimeOut -or $ExpectDescendingNumFail)) {
+    throw 'Для проверки восстановления сжатия выберите полный Mx+Qx+Qy с ожидаемым материальным окончанием.'
 }
 Import-Module (Join-Path $PSHOME 'Modules/Microsoft.PowerShell.Utility/Microsoft.PowerShell.Utility.psd1') -Global -ErrorAction Stop
 $Source = (Resolve-Path -LiteralPath $Source).Path
@@ -151,11 +155,16 @@ try {
     [void]$data.ClearContents()
     $values=@(-100.0,8.0,3.0,1.0,12.0,9.0)
     for ($i=0; $i -lt 6; $i++) {
-        $data.Cells.Item($i+1,1).Value2='Single'+$componentNames[$i]
-        $data.Cells.Item($i+1,5).Value2='PR4'
-        for ($j=0; $j -lt 6; $j++) { $data.Cells.Item($i+1,$columns[$j]).Value2=0.0 }
-        $data.Cells.Item($i+1,$columns[$i]).Value2=[double]$values[$i]
-        $data.Cells.Item($i+1,$i+10).Value2=1.0
+        $row = 71 + $i
+        $id = 'Single' + $componentNames[$i]
+        $config.Range("H$row").Formula = $id
+        $config.Range("L$row").Formula = 'PR4'
+        foreach ($column in $columns) { $data.Cells.Item($i+1,$column).Value2 = 0.0 }
+        $data.Cells.Item($i+1,$columns[$i]).Value2 = [double]$values[$i]
+        $data.Cells.Item($i+1,$i+10).Value2 = 1.0
+        if ($config.Range("H$row").Value2 -cne $id -or $config.Range("L$row").Value2 -cne 'PR4') {
+            throw "Excel не записал сочетание $id с профилем прямого НДС."
+        }
     }
  }
  $excel.Calculate()
@@ -272,6 +281,21 @@ try {
     } else {
        if ($row[36] -cne 'CoupledContinuation' -or $row[34] -notlike '*бетона*сжати*') { throw "Для Mx+Qx+Qy ожидался предел сжатия бетона. $($row[34])" }
        $referenceFactor = 12.19817715764196
+       if ($VerifyRecoveredCompression) {
+           $diagnostics = Get-Content -LiteralPath (Join-Path $Folder 'RC_Section_NDM_execution_report.txt') -Raw
+           if (-not $diagnostics.Contains('Повтор ASD с нулевой историей от исходной нагрузки.')) {
+               throw 'Журнал не подтверждает повтор полного поиска от исходной нагрузки.'
+           }
+           $certificate = [regex]::Match($diagnostics, 'использование сжатия (?<use>[0-9.,]+), оценка погрешности множителя (?<error>[0-9.,Ee+-]+), состояний')
+           if (-not $certificate.Success) { throw 'Журнал не содержит использования сжатия и оценки нагрузки.' }
+           $culture = [Globalization.CultureInfo]::InvariantCulture
+           $use = [double]::Parse($certificate.Groups['use'].Value.Replace(',','.'),$culture)
+           $peakError = [double]::Parse($certificate.Groups['error'].Value.Replace(',','.'),$culture)
+           if ($use -lt 0.99 -or $use -gt 1.0 -or $peakError -le 0 -or $peakError -gt 0.02 * $factor) {
+               throw 'Оценка из журнала не подтверждает допустимое материальное окончание при точности нагрузки 2%.'
+           }
+           $referenceFactor = 12.163418026513623
+       }
     }
     if ([Math]::Abs($factor / $referenceFactor - 1.0) -gt 0.02) { throw "Расхождение с независимо проверенной предельной нагрузкой превышает 2%: $factor" }
  }
