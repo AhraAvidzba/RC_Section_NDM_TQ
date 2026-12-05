@@ -4956,17 +4956,19 @@ Friend Sub UseSpatialTurnSource(ByVal source As CCoupledSectionAnalysis, ByVal s
 End Sub
 
 
-' После подтверждённого и превзойдённого пика проверяет рост на трёх допускаемых шагах.
+' До принятых шагов по сжатию достаточно суммарного роста выше разрешения пика.
+' При работающем материальном продолжении проверяется прирост каждого шага.
 Private Function HasRecoveredGrowth(ByVal trace As CCoupledLoadTrace) As Boolean
     If mRecoveredPeaks < 1 Or trace.count < 4 Then Exit Function
     Dim index As Long, fraction As Double, value As Double, previous As Double, first As Double
     For index = trace.count - 3 To trace.count
         trace.ReadPoint index, fraction, value
         If fraction <> 1# Or value <= previous Then Exit Function
-        If index > trace.count - 3 Then
-            If value - previous <= mSearchAccuracy.PeakTolerance(previous) Then Exit Function
-        Else
+        If index = trace.count - 3 Then
             first = value
+        ElseIf mCompressionControlPoints > 0 Then
+            ' Не прерываем работающее материальное продолжение из-за малых приростов нагрузки.
+            If value - previous <= mSearchAccuracy.PeakTolerance(previous) Then Exit Function
         End If
         previous = value
     Next index
