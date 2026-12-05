@@ -2875,7 +2875,7 @@ Private Function FollowASDCompression(ByVal history As Collection, ByRef left As
             End If
             trial.uncertainty = LoadResolution(trial.Lambda)
             If mSearchAccuracy.IsMaterialStrainLocalized(material) Then
-                If Not mSolver.TrialLambdaUncertainty(mAbsTol, 0#, trial.uncertainty) Then
+                If Not TryCompressionPointUncertainty(point, side, trial.uncertainty) Then
                     mSolver.DiscardStep: StopSearch "Не подтверждена точность нагрузки у материального ограничения ASD."
                     FollowASDCompression = True: Exit Function
                 End If ' Фактический остаток не уменьшается; нижняя граница оценки равна исходному абсолютному допуску.
@@ -2921,6 +2921,15 @@ Private Function FollowASDCompression(ByVal history As Collection, ByRef left As
     FollowASDCompression = True
 End Function
 
+' Применяет покомпонентную оценку, когда управляющая строка относится к действующему пределу.
+Private Function TryCompressionPointUncertainty(ByVal point As Long, ByVal side As Long, ByRef uncertainty As Double) As Boolean
+    Dim criticalPoint As Long, criticalSide As Long, kind As ECoupledPhysicalLimitKind
+    Call mSolver.GoverningMaterialUse(False, criticalPoint, kind, criticalStation:=criticalSide)
+    Dim sameCompression As Boolean
+    sameCompression = (kind = cplConcreteCompression And criticalPoint = point And criticalSide = side)
+    TryCompressionPointUncertainty = mSolver.TrialLambdaUncertainty(mAbsTol, 0#, uncertainty, componentwise:=sameCompression)
+End Function
+
 ' Проверяет поворот двумя равновесными полушагами от той же истории, не ослабляя уравнения или пределы.
 ' Проверяет середины отрезка от принятого поля к пробному от того же состояния материалов.
 ' В историю попадёт только допустимое равновесие, проходящее штатную оценку точности нагрузки.
@@ -2942,7 +2951,7 @@ Private Function CheckCompressionInterior(ByRef previous As TBranchPoint, ByRef 
             mSolver.ReadSpatialMaterialUtilization use, bar, index, mechanism
             If mechanism = cplConcreteCompression And index = critical And use > previousUse And _
                     mSearchAccuracy.IsMaterialStrainLocalized(use) Then
-                If mSolver.TrialLambdaUncertainty(mAbsTol, 0#, probe.uncertainty) Then
+                If TryCompressionPointUncertainty(point, side, probe.uncertainty) Then
                     If TryEstimateMaterialProximity(previous, probe, previousUse, use, estimate) And _
                             estimate + Abs(endpoint.Lambda - probe.Lambda) <= mSearchAccuracy.MaterialTolerance( _
                             endpoint.Lambda, probe.Lambda, verifiedDesignLoad:=(mDesignHistoryIndex > 0)) Then
@@ -2992,7 +3001,7 @@ Private Function TryCompressionCorner(ByVal history As Collection, ByRef current
     End If
     midpoint.coordinate = CoordinateOf(middle): midpoint.uncertainty = LoadResolution(midpoint.Lambda)
     If mSearchAccuracy.IsMaterialStrainLocalized(midMaterial) Then
-        If Not mSolver.TrialLambdaUncertainty(mAbsTol, 0#, midpoint.uncertainty) Then GoTo Rejected
+        If Not TryCompressionPointUncertainty(point, side, midpoint.uncertainty) Then GoTo Rejected
     End If
     mSolver.AcceptStep
     If Not mSolver.TryReadAcceptedASDCompression(point, side, midMeasure) Then GoTo Rejected
