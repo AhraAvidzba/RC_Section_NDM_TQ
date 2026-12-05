@@ -26,6 +26,12 @@ powershell -NoProfile -File tools/diagnostics/Test-CoupledWorksheetPeak.ps1 -Sou
 powershell -NoProfile -File tools/diagnostics/Test-CoupledWorksheetPeak.ps1 -Source $testBook -Folder $testDirectory -Mask 10 -Full -SearchSeconds 240
 ```
 
+Полный Mx+My+Qy проверяет выбор независимого повтора после отказа выхода из принятого знакового перехода ASD. Тест сверяет сохранённые шесть усилий, статус, основание повтора и оценку точности материального окончания. Ориентир λ = 12,02714671 получен с отдельно уточнённым начальным шагом. [Независимые траектории и контроль собранной книги](reports/Coupled6DASDSpatialCapacity_2026-12-04.md#холодный-поиск-после-отказа-выхода-из-знакового-перехода).
+
+```powershell
+powershell -NoProfile -File tools/diagnostics/Test-CoupledWorksheetPeak.ps1 -Source $testBook -Folder $testDirectory -Mask 38 -Full -SearchSeconds 240 -UseExactYieldRatio -VerifyDepartureRetry
+```
+
 Из корня проекта в Windows с установленным Excel можно запустить все случаи одной командой. Для импорта тестовых модулей нужен доступ Excel к объектной модели VBA. Достаточно Python 3.11 или новее со стандартной библиотекой.
 
 ```powershell

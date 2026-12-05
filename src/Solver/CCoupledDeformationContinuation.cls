@@ -97,6 +97,7 @@ Private mProbeCount As Long
 Private mYieldRecoveryProbes As Long, mYieldRecoveredPoints As Long
 Private mSpatialReversalsRejected As Long
 Private mPrincipalCornerProbes As Long, mPrincipalCorners As Long
+Private mPrincipalDepartureFailed As Boolean
 Private mCornerAttemptRevision As Long, mCornerAttemptsAtRevision As Long
 Private mHasCornerReference As Boolean, mCornerReferenceRevision As Long
 Private mCornerDirection() As Double, mCornerLambdaDirection As Double, mCornerReferenceIncrement As Double
@@ -244,6 +245,7 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
     mFollowingLocalPeak = False: mRecoveredPeaks = 0
     mGuideRecoveryProbes = 0: mGuideRecoverySolutions = 0
     mForceGuideRevision = -1: mForceGuideProbes = 0: mForceGuideReturns = 0
+    mPrincipalDepartureFailed = False
     mCompressionControlProbes = 0: mCompressionControlPoints = 0: mCompressionSmallAdvances = 0
     mCompressionLastUse = 0#: mCompressionLastPoint = 0: mCompressionLastSide = 0
     mCompressionCorners = 0: mCompressionQuarterCorners = 0
@@ -3161,6 +3163,7 @@ Private Function TryCrossPrincipalCorner(ByVal history As Collection, ByRef left
     If Not mSolver.TryPrincipalDepartureControl(transition, current.Lambda, mCornerDirection, mCornerLambdaDirection, projection, coordinate, _
             linearizationField:=probe, linearizationLambda:=probeLambda, maxIterations:=mMaxIterations, _
             forceAbsoluteTolerance:=mAbsTol, forceRelativeTolerance:=mRelTol) Then
+        mPrincipalDepartureFailed = True
         mProbeDetails = "Не подтверждена касательная исходящей ветви после принятия материального перехода."
         Exit Function
     End If
@@ -3244,6 +3247,11 @@ End Function
 ' Возвращает арматурную точку только при событии стали.
 Friend Property Get SteelEventPoint() As Long
     If mMaterialEventKind = cplSteel Then SteelEventPoint = mMaterialEventPoint
+End Property
+
+' Отказ выхода из принятого знакового перехода задаёт выбор независимого повтора ASD.
+Friend Property Get PrincipalDepartureFailed() As Boolean
+    PrincipalDepartureFailed = mPrincipalDepartureFailed
 End Property
 
 ' Указывает вид наблюдавшегося физического события, включая ещё не завершённую локализацию.

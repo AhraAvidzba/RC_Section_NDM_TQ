@@ -190,9 +190,10 @@ Private Function SolveCapacityFixed(ByVal loads As CSectionLoadState, ByVal load
         Optional ByVal progress As ICoupledContinuationProgress = Nothing, _
         Optional ByVal relativeLambdaTolerance As Double = 0#) As CCapacityResult
     Dim result As CCapacityResult, originalFields As Collection, governingLower As Double, unresolvedMaterial As Boolean
+    Dim failedPrincipalDeparture As Boolean
     Set result = SolveCapacityAttempt(loads, loadPath, spec, initialLambda, maximumLambda, LambdaTolerance, maxIterations, _
         acceptedTrace, progress, AcceptedFields:=originalFields, relativeLambdaTolerance:=relativeLambdaTolerance, _
-        governingLower:=governingLower, unresolvedMaterial:=unresolvedMaterial)
+        governingLower:=governingLower, unresolvedMaterial:=unresolvedMaterial, failedPrincipalDeparture:=failedPrincipalDeparture)
     Set SolveCapacityFixed = result
     KeepAutomaticHistory originalFields, acceptedTrace
     If Not mCalibratedASD Or result.HasSteelLimitPoint Or result.HasUltimatePoint Then Exit Function
@@ -208,16 +209,18 @@ Private Function SolveCapacityFixed(ByVal loads As CSectionLoadState, ByVal load
         retryAccuracy.Initialize LambdaTolerance, relativeLambdaTolerance
         retryRecoveredTurn = acceptedTrace.HasRecoveredTurn(retryAccuracy, currentOnly:=False)
     End If
-    ' У материальной границы повтор уточняет вершину и начало нагружения. Смена прогноза нужна при остановке до границы.
+    ' Сначала сохраняем штатный выбор прогноза. Уменьшенный старт резервируется при отказе выхода из знакового перехода.
     Dim useAcceptedSeeds As Boolean: useAcceptedSeeds = Not mCapacityStopAfterPeak And Not unresolvedMaterial And Not retryRecoveredTurn
-    retryInitial = initialLambda: retryTolerance = LambdaTolerance
+    Dim retryWithSmallerStart As Boolean: retryWithSmallerStart = useAcceptedSeeds And failedPrincipalDeparture
+    Dim retryInterrupted As Boolean, retryDescription As String
+RetryCapacity:
+    retryInitial = initialLambda: retryTolerance = LambdaTolerance: retryInterrupted = False
     If Not useAcceptedSeeds Then retryInitial = initialLambda / 10#
     If retryInitial <= 0# Or retryTolerance <= 0# Then
         result.AppendCoupledSearchDiagnostic "Уточняющий повтор ASD не выполнен: уменьшенный начальный шаг или допуск lambda не представим положительным Double."
         Exit Function
     End If
     If retryRecoveredTurn Then governingLower = GeomMax(governingLower, result.ConfirmedLowerLambda)
-    Dim retryInterrupted As Boolean
     On Error GoTo RetryFailed
     Set repeated = SolveCapacityAttempt(loads, loadPath, spec, retryInitial, maximumLambda, retryTolerance, maxIterations, _
         repeatedTrace, progress, Not useAcceptedSeeds, repeatedFields, relativeLambdaTolerance, _
@@ -234,12 +237,12 @@ RetryFailed:
     Set repeated = InterruptedCapacity(loadPath, retryFailure, repeatedTrace, repeatedFields)
 FinishRetry:
     mShortRecoveredTurn = False
-    Dim retryDescription As String
     If useAcceptedSeeds Then
         retryDescription = "Повтор ASD с нулевой историей от исходной нагрузки. Начальное приближение знаковой границы берётся из принятого равновесия и найденного поля границы. "
     Else
         retryDescription = "Независимый уточняющий повтор ASD с нулевой историей: начальный множитель уменьшен в 10 раз; допуск поиска lambda сохранён. " & _
             "Начальный шаг дополнительно ограничен масштабом внешних уравнений E·10^-5; диаграммы, силовые допуски, путь, максимальный lambda и лимит итераций одного равновесия сохраняются. "
+        If failedPrincipalDeparture Then retryDescription = retryDescription & "После принятия знакового перехода не подтверждено направление выхода. "
     End If
     If retryRecoveredTurn Then retryDescription = retryDescription & "После восстановления нагрузки используется короткий пространственный шаг. "
     If governingLower > 0# And repeated.HasUltimatePoint Then
@@ -274,6 +277,16 @@ FinishRetry:
         End If
     End If
     Set SolveCapacityFixed = result
+    If retryWithSmallerStart And Not mCapacityBudget.IsExpired And Not result.HasUltimatePoint And Not result.HasSteelLimitPoint Then
+        If result.ResultMeta.InternalStatus = rsNumericalFailure Then
+            If CapacityRetryCode(result.ResultMeta.ResultCode) Then
+                ' Обе попытки входят в общий срок. Уже выдержанная нагрузка остаётся нижней границей для нового предела.
+                If result.HasConfirmedLowerBound Then governingLower = GeomMax(governingLower, result.ConfirmedLowerLambda)
+                useAcceptedSeeds = False: retryWithSmallerStart = False
+                GoTo RetryCapacity
+            End If
+        End If
+    End If
     KeepAutomaticHistory originalFields, acceptedTrace
 End Function
 
@@ -314,7 +327,7 @@ Private Function SolveCapacityAttempt(ByVal loads As CSectionLoadState, ByVal lo
         Optional ByVal normalizeInitialStep As Boolean = False, Optional ByRef AcceptedFields As Collection = Nothing, _
         Optional ByVal relativeLambdaTolerance As Double = 0#, Optional ByRef governingLower As Double = 0#, _
         Optional ByVal useAcceptedPrincipalSeeds As Boolean = False, Optional ByRef unresolvedMaterial As Boolean = False, _
-        Optional ByVal shortRecoveredTurn As Boolean = False) As CCapacityResult
+        Optional ByVal shortRecoveredTurn As Boolean = False, Optional ByRef failedPrincipalDeparture As Boolean = False) As CCapacityResult
     Dim capacity As New CCapacityResult, meta As CResultMeta, reason As String
     Set SolveCapacityAttempt = capacity
     Set mCapacityActiveBranch = Nothing
@@ -379,6 +392,7 @@ Private Function SolveCapacityAttempt(ByVal loads As CSectionLoadState, ByVal lo
             If Not activeProgress Is Nothing Then Set AcceptedFields = controlled.AcceptedFields
             Dim forceDetails As String: forceDetails = meta.diagnosticDetails
             Set meta = controlled.ResultMeta
+            failedPrincipalDeparture = controlled.PrincipalDepartureFailed
             If Len(forceDetails) > 0 Then meta.diagnosticDetails = forceDetails & " | " & meta.diagnosticDetails
             hasMaterial = controlled.CopyMaterialLimit(low, high, criticalPoint, criticalKind)
             Dim peak As Double, accuracy As Double, designVerified As Boolean

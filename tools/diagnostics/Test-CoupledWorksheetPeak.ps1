@@ -7,6 +7,7 @@ param(
     [switch]$Full,
     [switch]$VerifyPriorPeak,
     [switch]$VerifyRecoveredCompression,
+    [switch]$VerifyDepartureRetry,
     [switch]$DirectSingles,
     [double]$SoleSpatialLoad,
     [ValidateRange(25,100000)][int]$ForcePointTarget = 25,
@@ -34,6 +35,10 @@ if ($VerifyPriorPeak -and ($Mask -ne 50 -or -not $Full -or $DirectSingles)) {
 }
 if ($VerifyRecoveredCompression -and ($Mask -ne 50 -or -not $Full -or $DirectSingles -or $VerifyPriorPeak -or $ExpectTimeOut -or $ExpectDescendingNumFail)) {
     throw 'Для проверки восстановления сжатия выберите полный Mx+Qx+Qy с ожидаемым материальным окончанием.'
+}
+if ($VerifyDepartureRetry -and ($Mask -ne 38 -or -not $Full -or $DirectSingles -or $ExpectTimeOut -or $ExpectDescendingNumFail -or
+    $CompressionLimit -ne 0.001 -or $HoopSpacing -ne 37.5 -or $ForcePointTarget -ne 25 -or -not $UseExactYieldRatio)) {
+    throw 'Для проверки повторного поиска используйте полный контрольный Mx+My+Qy с точным коэффициентом ASD.'
 }
 Import-Module (Join-Path $PSHOME 'Modules/Microsoft.PowerShell.Utility/Microsoft.PowerShell.Utility.psd1') -Global -ErrorAction Stop
 $Source = (Resolve-Path -LiteralPath $Source).Path
@@ -271,6 +276,24 @@ try {
  if ($Full -and $Mask -eq 10) {
     if ($row[36] -cne 'CoupledDeformationControl' -or $row[1] -notlike '*пик ветви*бетона при сжатии*') { throw 'Для Mx+T ожидался пик, подтверждённый продолжением до предельного сжатия бетона.' }
     if ([Math]::Abs($factor / 15.926710179304049 - 1.0) -gt 0.02) { throw "Результат Mx+T расходится с независимо проверенной вершиной более чем на 2%: $factor" }
+ }
+ if ($VerifyDepartureRetry) {
+    $referenceFactor = 12.027146711656586
+    if ([Math]::Abs($factor / $referenceFactor - 1.0) -gt 0.02) { throw "Предел Mx+My+Qy отличается от расчёта с уточнённым начальным шагом более чем на 2%: $factor" }
+    $diagnostics = Get-Content -LiteralPath (Join-Path $Folder 'RC_Section_NDM_execution_report.txt') -Raw
+    if (-not $diagnostics.Contains('После принятия знакового перехода не подтверждено направление выхода.') -or
+        -not $diagnostics.Contains('Предел деформации бетона при сжатии.')) {
+        throw 'Журнал не подтверждает причину независимого повтора и материальное окончание.'
+    }
+    $certificate = [regex]::Match($diagnostics, 'фактическое отношение деформации к пределу=(?<use>[^;]+);[^;]+; секущая оценка неопределённости lambda=(?<error>[^;]+); допуск lambda=(?<tolerance>[^;]+)')
+    if (-not $certificate.Success) { throw 'Журнал не содержит оценки точности материального предела.' }
+    $culture = [Globalization.CultureInfo]::InvariantCulture
+    $use = [double]::Parse($certificate.Groups['use'].Value.Replace(',','.'),$culture)
+    $estimate = [double]::Parse($certificate.Groups['error'].Value.Replace(',','.'),$culture)
+    $tolerance = [double]::Parse($certificate.Groups['tolerance'].Value.Replace(',','.'),$culture)
+    if ($use -lt 0.99 -or $use -gt 1.0 -or $estimate -le 0 -or $estimate -gt $tolerance -or $estimate -gt 0.02 * $factor) {
+        throw 'Оценка из журнала не подтверждает сжатие бетона с точностью нагрузки 2%.'
+    }
  }
  if ($Full -and $Mask -eq 50) {
     if ($VerifyPriorPeak) {
