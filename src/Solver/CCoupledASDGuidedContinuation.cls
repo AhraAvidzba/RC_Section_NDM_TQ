@@ -22,6 +22,7 @@ Private mUseIncomingSecant As Boolean
 Private mTrackPrior As Boolean, mPeakIndex As Long, mPeakActual() As Double, mVerifiedDesignIndex As Long
 Private mCheckedPeakIndex As Long, mCheckedPeakError As Double
 Private mOffset() As Double, mDirection() As Double
+Private mMaterialAdvanceProbes As Long, mMaterialAdvancePoints As Long
 
 ' Принимает исторические поля только до первого достигнутого максимума и заново проверяет их на обоих экземплярах.
 Friend Sub Follow(ByVal path As CLoadPathVector, ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, _
@@ -332,7 +333,9 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
     Dim coordinate As Double, discarded As Double, guess As Double, found As Double, rise As Double, ratio As Double, cosine As Double
     Dim secant As Double, speed As Double, curveWeight As Double, loadSpeed As Double, projected As Double
     Dim concrete As Double, steel As Double, point As Long, kind As Long, localized As Boolean, solved As Boolean
+    Dim materialAdvance As Boolean, guardBand As Double
     width = UBound(current): ReDim change(1 To width)
+    guardBand = mAccuracy.MaterialStrainRelativeTolerance
     For count = 1 To MAX_TAIL_STEPS
         If mBudget.IsExpired Then Exit For
         For i = 1 To width: change(i) = current(i) - previous(i): Next i
@@ -345,6 +348,7 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
             stepSize = initialLength
         End If
         ratio = stepSize / previousLength: rise = currentUse - previousUse: found = 0#: solved = False: localized = False
+        materialAdvance = False
         coordinate = coordinate + stepSize
         For pass = 1 To 2
             If solved Then Exit For
@@ -371,6 +375,18 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
                 solved = GeomMax(concrete, steel) <= 1#
             End If
         Next pass
+        If Not solved And cuts = 0 And rise > 0# And currentUse < mBandFloor And _
+                mBandFloor - currentUse <= 8# * guardBand And Not mBudget.IsExpired Then
+            materialAdvance = TryIntermediateCompression(solver, baseLoad, direction, previous, current, previousLoad, factor, _
+                currentUse, guardBand, found, response)
+            If materialAdvance Then
+                ' Обновляет цель проекции по фактическому направлению решения для последующих проверок ветви.
+                coordinate = coordinate - stepSize: stepSize = 0#
+                For i = 1 To width: stepSize = stepSize + projection(i) * (response(i) - current(i)): Next i
+                coordinate = coordinate + stepSize
+                solved = True
+            End If
+        End If
         If Not solved And rise > 0# And currentUse < mBandFloor And currentUse + ratio * rise >= mBandFloor Then
             localized = LocateCompression(solver, baseLoad, direction, previous, current, previousLoad, factor, _
                     previousUse, currentUse, peak, found)
@@ -405,6 +421,7 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
             cosine = cosine / trialLength
             If Not localized And cosine <= 0# Then Exit For
             AcceptOrdinary solver, response, forces, 1#, found
+            If materialAdvance Then mMaterialAdvancePoints = mMaterialAdvancePoints + 1
             If localized Then mLimitLambda = found
             If localized Then Exit For
             older = previous: previous = current: current = response
@@ -419,6 +436,44 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
     Next count
 End Sub
 
+' Пробует промежуточную цель сжатия, когда близкая к пределу пространственная дуга не даёт допустимого шага.
+' Геометрический ход и пределы материалов проверяются от той же принятой истории. Материальная цель сама не завершает поиск.
+Private Function TryIntermediateCompression(ByVal solver As CCoupledNewtonSolver, ByRef baseLoad() As Double, _
+        ByRef direction() As Double, ByRef previous() As Double, ByRef current() As Double, ByVal last As Double, _
+        ByVal at As Double, ByVal previousUse As Double, ByVal band As Double, ByRef found As Double, ByRef response() As Double) As Boolean
+    Dim point As Long, side As Long, measure As Double, limit As Double, kind As ECoupledPhysicalLimitKind
+    Dim nominal As Double, target As Double, radius As Double, guess As Double, progress As Double, spacing As Double
+    Dim prediction() As Double, actual() As Double, seed As Variant, degree As Long, use As Double, steel As Double
+    use = solver.GoverningMaterialUse(True, criticalKind:=kind)
+    If kind <> cplConcreteCompression Then Exit Function
+    If Not solver.TrySelectASDCompressionControl(point, side, measure, limit) Then Exit Function
+    nominal = band * limit
+    target = GeomMin(measure + nominal, limit * (1# - 0.5 * band))
+    If target <= measure Then Exit Function
+    prediction = current
+    For degree = 1 To UBound(prediction): prediction(degree) = current(degree) + 0.25 * (current(degree) - previous(degree)): Next degree
+    guess = at + 0.25 * (at - last): seed = prediction
+    radius = 8# * Sqr(solver.PhysicalDegreeCount) * (target - measure)
+    solver.DiscardStep
+    mMaterialAdvanceProbes = mMaterialAdvanceProbes + 1
+    If solver.TryASDCompressionDriveStep(baseLoad, direction, point, side, target, guess, found, _
+            mAbsolute, mRelative, mIterations, initialField:=seed, minimizeMaximum:=True, correctionRadius:=radius) Then
+        solver.ReadSpatialMaterialUtilization use, steel, point, kind
+        If use > previousUse And GeomMax(use, steel) <= 1# And found > 0# And found <= mMaxLambda Then
+            solver.CopyTrial response, actual
+            If solver.SpatialIncrementAdvances(previous, current, response, progress, spacing) Then
+                TryIntermediateCompression = True: Exit Function
+            End If
+        End If
+    End If
+    solver.DiscardStep
+End Function
+
+' Число проб и принятых состояний по промежуточной мере сжатия для протокола сходимости.
+Friend Property Get MaterialAdvanceDetails() As String
+    If mMaterialAdvanceProbes > 0 Then MaterialAdvanceDetails = "проб по мере сжатия после отказа дуги: " & _
+        CStr(mMaterialAdvanceProbes) & "; принято полей: " & CStr(mMaterialAdvancePoints)
+End Property
 ' Восстанавливает принятые материальные состояния и продолжает от последних секущих в метрике сечения.
 Friend Sub FollowSpatialTurn(ByVal solver As CCoupledNewtonSolver, ByRef offset() As Double, ByRef direction() As Double, _
         ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, ByVal policy As CCoupledSearchAccuracy, _

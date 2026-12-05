@@ -37,6 +37,7 @@ End Type
 Private mTurnSource As CCoupledSectionAnalysis, mTurnSpec As CMaterialModelSpec, mTurnTried As Boolean
 Private mTurnAnchor As Collection, mTurnAnchorTrace As CCoupledLoadTrace
 Private mTurnFields As Collection, mTurnTrace As CCoupledLoadTrace, mTurnHighest As Double
+Private mTurnMaterialAdvance As String
 
 Private Const COMPONENT_COUNT As Long = 6
 Private Const STEP_LIMIT As Long = 32
@@ -174,6 +175,7 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
     Set mSolver = solver: Set mReinforcement = reinforcement
     Set mExplorationFields = Nothing: Set mExplorationTraces = Nothing: Set mExplorationOrigins = Nothing
     Set mTurnAnchor = Nothing: Set mTurnAnchorTrace = Nothing: mTurnTried = False
+    mTurnMaterialAdvance = vbNullString
     Set mTurnFields = Nothing: Set mTurnTrace = Nothing: mTurnHighest = 0#
     Set mReachedFields = Nothing: Set mReachedTrace = Nothing: mReachedLambda = -1#
     mReachedAfterPeak = False: mReachedDescending = False
@@ -2558,6 +2560,7 @@ Private Sub StopSearch(ByVal reason As String, Optional ByVal stopCause As Strin
         nearMaterial, rawDecline, materialAwaitingPeak)
     Dim diagnostic As String: diagnostic = details() & " | Причина остановки: " & reason
     If Not mReachedTrace Is Nothing Then diagnostic = diagnostic & " | Сохранена равновесная ветвь уточнения ASD, состояний: " & CStr(mReachedTrace.Count)
+    If Len(mTurnMaterialAdvance) > 0 Then diagnostic = diagnostic & " | " & mTurnMaterialAdvance
     If timedOut Then
         mMeta.SetResult rsTimeOut, rcTimeLimitReached, rkCapacity, comment, diagnostic
     Else
@@ -4846,6 +4849,7 @@ Interrupted:
     Resume Collect
 Collect:
     On Error GoTo 0
+    mTurnMaterialAdvance = pass.MaterialAdvanceDetails
     Dim factor As Double, actual() As Double, design As Boolean, point As Long, details As String
     If pass.CopyLimit(factor, actual, design, point, details) Then
         If factor >= previousBest And factor >= pass.BestLambda Then
@@ -4854,6 +4858,7 @@ Collect:
             mBestLambda = factor: mMaterialLow = factor: mMaterialHigh = factor: mLimitResultants = actual
             mMaterialPoint = point: mMaterialEventPoint = point: mMaterialKind = cplConcreteCompression: mMaterialEventKind = cplConcreteCompression
             mMaterialProximityReached = True
+            If Len(mTurnMaterialAdvance) > 0 Then details = details & " " & mTurnMaterialAdvance & "."
             mMeta.SetResult rsSuccess, rcCheckPassed, rkCapacity, "Достигнута предельная деформация сжатия бетона.", details
 
             Call NotifyProgress
