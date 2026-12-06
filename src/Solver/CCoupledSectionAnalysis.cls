@@ -2001,13 +2001,23 @@ GuideUnresolved:
     If guided.BestLambda - solved.BestLambda > 0# Then Set solved = guided
     solved.CopyAccepted fields, trace
     If solved.BestLambda <= 0# And Not expired And Not mCapacityBudget.IsExpired Then GoTo ReleaseGuideSolver
-    Dim lower As Double: lower = -1#
-    If solved.BestLambda > 0# Then lower = solved.BestLambda
-    Set meta = New CResultMeta
-    If expired Or mCapacityBudget.IsExpired Then
-        meta.SetResult rsTimeOut, rcTimeLimitReached, rkCapacity, "Лимит полного поиска на целевой квадратуре."
+    Dim lower As Double, observedDecline As Boolean, descending As Boolean
+    trace.ReadAcceptedStage RELATIVE_TOLERANCE, lower, observedDecline, descending
+    expired = expired Or mCapacityBudget.IsExpired
+    Dim stopCause As String: stopCause = "NumFail"
+    If expired Then stopCause = "Лимит " & CStr(mCapacityBudget.MaximumSeconds) & " с"
+    Dim comment As String
+    If limitLambda > 0# And limitLambda >= lower Then
+        comment = stopCause & ": контроль НДС при заданной нагрузке не завершён."
     Else
-        meta.SetSolverFailure sfcNumericalFailure, rkCapacity, "Не подтверждён предел на целевой квадратуре.", True
+        comment = mCapacityPolicy.UnfinishedComment(stopCause, False, descending, False, _
+            observedDecline:=observedDecline, materialAwaitingPeak:=limitLambda > 0#)
+    End If
+    Set meta = New CResultMeta
+    If expired Then
+        meta.SetResult rsTimeOut, rcTimeLimitReached, rkCapacity, comment
+    Else
+        meta.SetSolverFailure sfcNumericalFailure, rkCapacity, comment, True
     End If
     capacity.InitializeCoupledUnresolved meta, loadPath, lower
     capacity.AppendCoupledSearchDiagnostic guideDetails & " На целевой квадратуре принято состояний: " & CStr(fields.Count) & "."

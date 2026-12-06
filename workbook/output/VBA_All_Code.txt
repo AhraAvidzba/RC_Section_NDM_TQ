@@ -1,6 +1,6 @@
 ﻿VBA PROJECT EXPORT
 Workbook: RC_Section_NDM.xlsm
-Date: 2026-12-07 01:55:37
+Date: 2026-12-07 02:15:58
 ====================================================================================================
 COMPONENT: ЭтаКнига
 TYPE: 100
@@ -29872,7 +29872,7 @@ End Function
 ====================================================================================================
 COMPONENT: CCoupledDeformationContinuation
 TYPE: 2
-LINES: 5540
+LINES: 5526
 ====================================================================================================
 Option Explicit
 
@@ -29887,7 +29887,7 @@ Option Explicit
 
 Private Type TBranchPoint
     coordinate As Double
-    Lambda As Double
+    lambda As Double
     uncertainty As Double
     historyIndex As Long
 End Type
@@ -30176,8 +30176,8 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
 
     Dim left As TBranchPoint, current As TBranchPoint, trial As TBranchPoint
     Dim previousField() As Double, field() As Double, increment As Double, minimum As Double, nominal As Double
-    left.historyIndex = history.count - 1: left.Lambda = previousLambda
-    current.historyIndex = history.count: current.Lambda = currentLambda
+    left.historyIndex = history.count - 1: left.lambda = previousLambda
+    current.historyIndex = history.count: current.lambda = currentLambda
     SelectInitialAnchor history, current, left
     previousField = history(left.historyIndex): field = history(current.historyIndex)
     Dim selected As Boolean
@@ -30204,7 +30204,7 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
     Dim initialMaterialUse As Double
     If Not mReinforcement Is Nothing Then initialMaterialUse = mSolver.GoverningMaterialUse(True)
     Dim initialObservation As Boolean
-    initialObservation = mProgressGuard.Observe(current.Lambda, initialMaterialUse, field, current.historyIndex, mFieldControlChanges)
+    initialObservation = mProgressGuard.Observe(current.lambda, initialMaterialUse, field, current.historyIndex, mFieldControlChanges)
 
     Dim attempt As Long, reinforced As Boolean, probed As Boolean, changedControl As Boolean
     Dim lastProbeFailed As Boolean, lastNoProgress As Boolean, lastLoadUnresolved As Boolean
@@ -30252,7 +30252,7 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
         End If
         If increment < minimum Then
             If mUsesPostPeakSpatialArc Then
-                TestRecordArcProbe 5, history, left, current, trial, nominal, increment, minimum, current.coordinate + increment, current.Lambda, testEmptySeed, rejection:=10
+                TestRecordArcProbe 5, history, left, current, trial, nominal, increment, minimum, current.coordinate + increment, current.lambda, testEmptySeed, rejection:=10
                 Dim enteredArcCorner As Boolean
                 Dim crossedArcCorner As Boolean
                 If lastProbeFailed And Not unresolvedMaterial And Not mSolver.WallTimeExpired Then _
@@ -30342,20 +30342,20 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
                 testInitialSeed = seed: testInitialLambda = seedLambda
                 TestRecordArcProbe 0, history, left, current, trial, nominal, increment, minimum, trial.coordinate, seedLambda, seed
                 probed = probe(trial, seedLambda, allowMaterialRecovery, _
-                    arcFields:=arcFields, initialField:=seed, allowHybridRecovery:=hybridRecovery, acceptedLambda:=current.Lambda)
+                    arcFields:=arcFields, initialField:=seed, allowHybridRecovery:=hybridRecovery, acceptedLambda:=current.lambda)
                 If Not probed And mUsesPostPeakSpatialArc And Not unresolvedMaterial And _
                         mProbeCount < mProbeBudget And Not mSolver.WallTimeExpired Then
                     trial.coordinate = targetCoordinate
                     mSpatialRadiusProbes = mSpatialRadiusProbes + 1
                     probed = probe(trial, seedLambda, initialField:=seed, allowHybridRecovery:=True, _
-                        acceptedLambda:=current.Lambda, spatialArcRadius:=increment)
+                        acceptedLambda:=current.lambda, spatialArcRadius:=increment)
                     spatialRadiusSolved = probed
                 End If
             Else
-                testInitialSeed = Empty: testInitialLambda = current.Lambda
-                TestRecordArcProbe 0, history, left, current, trial, nominal, increment, minimum, trial.coordinate, current.Lambda, testEmptySeed
-                probed = probe(trial, current.Lambda, allowMaterialRecovery, _
-                    arcFields:=arcFields, allowHybridRecovery:=hybridRecovery, acceptedLambda:=current.Lambda)
+                testInitialSeed = Empty: testInitialLambda = current.lambda
+                TestRecordArcProbe 0, history, left, current, trial, nominal, increment, minimum, trial.coordinate, current.lambda, testEmptySeed
+                probed = probe(trial, current.lambda, allowMaterialRecovery, _
+                    arcFields:=arcFields, allowHybridRecovery:=hybridRecovery, acceptedLambda:=current.lambda)
             End If
         End If
         lastProbeFailed = Not probed
@@ -30407,7 +30407,7 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
             End If
         End If
         Dim atZero As Boolean: atZero = False
-        If probed And current.Lambda > 0# And trial.Lambda <= 0# Then
+        If probed And current.lambda > 0# And trial.lambda <= 0# Then
             atZero = TryZeroLoadPoint(history, current, trial)
             If Not atZero Then
                 If mSolver.WallTimeExpired Or increment <= minimum Or mProbeCount >= mProbeBudget Then
@@ -30459,7 +30459,7 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
         ElseIf atZero Then
             FinishZeroLoadPoint history, current, trial
             Exit Sub
-        ElseIf trial.Lambda > maximumLambda Then
+        ElseIf trial.lambda > maximumLambda Then
             TestRecordArcProbe 4, history, left, current, trial, nominal, increment, minimum, targetCoordinate, testInitialLambda, testInitialSeed, rawSolved:=testRawProbe, retained:=0, rejection:=3
             StopAtSearchBound
             Exit Sub
@@ -30472,11 +30472,11 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
         ' Допуск равновесия не запрещает малое приращение нагрузки при изменении деформации ASD.
         ' Неопределённость и физический максимум по-прежнему проверяются повторными плечами; неизменное поле ограничивает монитор продвижения.
         ElseIf ((changedControl Or mUnverifiedDecline) And Not mUsesEnvelopeControl) Or mFollowingLocalPeak Or _
-                (mSolver.HasPrincipalBoundaries And Not mUsesEnvelopeControl And trial.Lambda >= current.Lambda) Or _
-                trial.Lambda > current.Lambda + LoadResolution(current.Lambda) Or _
-                (mUsesEnvelopeControl And trial.Lambda >= current.Lambda - LoadResolution(current.Lambda)) Then
+                (mSolver.HasPrincipalBoundaries And Not mUsesEnvelopeControl And trial.lambda >= current.lambda) Or _
+                trial.lambda > current.lambda + LoadResolution(current.lambda) Or _
+                (mUsesEnvelopeControl And trial.lambda >= current.lambda - LoadResolution(current.lambda)) Then
             designAtTrial = False
-            If mDesignHistoryIndex = 0 And current.Lambda < 1# And trial.Lambda >= 1# And mProbeCount + 2 <= mProbeBudget Then
+            If mDesignHistoryIndex = 0 And current.lambda < 1# And trial.lambda >= 1# And mProbeCount + 2 <= mProbeBudget Then
                 If Not RepeatDesignTrial(current, trial, targetCoordinate, designAtTrial, changedControl And mSolver.HasPrincipalBoundaries) Then Exit Sub
             End If
             Dim acceptedIncrement As Double: acceptedIncrement = trial.coordinate - current.coordinate
@@ -30491,7 +30491,7 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
             If mUsesPostPeakSpatialArc Then mPostPeakArcPoints = mPostPeakArcPoints + 1
             If spatialRadiusSolved Then mSpatialRadiusPoints = mSpatialRadiusPoints + 1
             If hybridRecovery Then mHybridRecoveredPoints = mHybridRecoveredPoints + 1
-            If designAtTrial And trial.Lambda >= 1# Then mDesignHistoryIndex = trial.historyIndex
+            If designAtTrial And trial.lambda >= 1# Then mDesignHistoryIndex = trial.historyIndex
             unresolvedMaterial = False
             If changedControl And Not departureRecovered Then mYieldRecoveredPoints = mYieldRecoveredPoints + 1
             If departureRecovered Then mDepartureRecoveredPoints = mDepartureRecoveredPoints + 1
@@ -30527,8 +30527,8 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
                     Exit Sub
                 End If
             End If
-            If mFollowingLocalPeak Then CheckRecovery current.Lambda
-            If mUnverifiedDecline And current.Lambda > mUnverifiedReference + LoadResolution(mUnverifiedReference) Then
+            If mFollowingLocalPeak Then CheckRecovery current.lambda
+            If mUnverifiedDecline And current.lambda > mUnverifiedReference + LoadResolution(mUnverifiedReference) Then
                 mUnverifiedDecline = False: mRecoveredDips = mRecoveredDips + 1
             End If
             If smoothTrial And (mFollowingLocalPeak Or IsMaterialGrowthControl() Or UsesASDGeometricControl()) Then smoothSteps = smoothSteps + 1 Else smoothSteps = 0
@@ -30584,12 +30584,12 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
                 StopSearch mProgressGuard.reason
                 Exit Sub
             End If
-        ElseIf trial.Lambda < current.Lambda - LoadResolution(current.Lambda) Or _
-                (mSolver.HasPrincipalBoundaries And Not mUsesEnvelopeControl And trial.Lambda < current.Lambda) Then
+        ElseIf trial.lambda < current.lambda - LoadResolution(current.lambda) Or _
+                (mSolver.HasPrincipalBoundaries And Not mUsesEnvelopeControl And trial.lambda < current.lambda) Then
             Dim declinedField() As Double, declinedResultants() As Double
             If reinforced And (mUsesTransverseControl Or mUsesFieldControl Or UsesASDGeometricControl()) Then mSolver.copyTrial declinedField, declinedResultants
             mSolver.DiscardStep
-            If current.Lambda - trial.Lambda <= LoadResolution(current.Lambda) Then
+            If current.lambda - trial.lambda <= LoadResolution(current.lambda) Then
                 If TryReducedCompressionAfterDecline(history, left, current) Then Exit Sub
             End If
             ' Допустимая проба опорного спада проверяется повторно по фактической истории целевой квадратуры.
@@ -30630,8 +30630,8 @@ ContinueUnverifiedDecline:
                 End If
                 If reinforced And (mUsesTransverseControl Or mUsesFieldControl Or UsesASDGeometricControl()) Then
                     Dim repeatSeed As Variant: repeatSeed = declinedField
-                    If probe(trial, trial.Lambda, initialField:=repeatSeed, acceptedLambda:=current.Lambda) Then
-                        If UpdateTrialCoordinate(trial, current.coordinate) And Not BeyondMaterialLimit() And trial.Lambda > 0# Then
+                    If probe(trial, trial.lambda, initialField:=repeatSeed, acceptedLambda:=current.lambda) Then
+                        If UpdateTrialCoordinate(trial, current.coordinate) And Not BeyondMaterialLimit() And trial.lambda > 0# Then
                             Dim advances As Boolean: advances = True
                             If Not mUsesEnvelopeControl And (mSolver.HasPrincipalBoundaries Or mFieldControlChanges > 0) Then _
                                 advances = SpatialTrialAdvances(history, current)
@@ -30681,12 +30681,12 @@ Private Sub SelectInitialEnvelopeControl(ByRef left As TBranchPoint, ByRef curre
     End If
     Dim field() As Double, before As Double, after As Double, baseline As Double, resolution As Double
     If Not mSolver.TryAcceptedEnvelopeSegment(field, before, after) Then Exit Sub
-    If Not mSolver.TryEnvelopeControlState(mOffset, mDirection, current.Lambda, mAbsTol, mRelTol, baseline, resolution) Then Exit Sub
+    If Not mSolver.TryEnvelopeControlState(mOffset, mDirection, current.lambda, mAbsTol, mRelTol, baseline, resolution) Then Exit Sub
     If after <> baseline Or baseline <= 0# Or after - before <= 2# * resolution Then Exit Sub
-    left.historyIndex = current.historyIndex - 1: left.coordinate = before: left.Lambda = previousLambda
+    left.historyIndex = current.historyIndex - 1: left.coordinate = before: left.lambda = previousLambda
     If Not mTrace Is Nothing Then
         Dim fraction As Double
-        mTrace.ReadPoint left.historyIndex, fraction, left.Lambda
+        mTrace.ReadPoint left.historyIndex, fraction, left.lambda
     End If
     current.coordinate = after
     nominal = GeomMax(after - before, GeomMax(8# * resolution, ENVELOPE_INITIAL_STEP_RATIO * baseline))
@@ -30715,7 +30715,7 @@ Private Function TryLeaveEnvelopeControl(ByVal history As Collection, ByRef left
         For index = current.historyIndex - 1 To 1 Step -1
             mTrace.ReadPoint index, fraction, factor
             If fraction <> 1# Then Exit For
-            If Abs(current.Lambda - factor) > 8# * LoadResolution(current.Lambda) Then
+            If Abs(current.lambda - factor) > 8# * LoadResolution(current.lambda) Then
                 reference = history.item(index): spacing = GeomMax(spacing, mSolver.SpatialFieldDistance(reference, accepted))
                 Exit For
             End If
@@ -30723,7 +30723,7 @@ Private Function TryLeaveEnvelopeControl(ByVal history As Collection, ByRef left
     End If
     mProjection = projection: current.coordinate = coordinate
     left.historyIndex = current.historyIndex - 1: left.coordinate = CoordinateOf(previous)
-    If Not mTrace Is Nothing Then mTrace.ReadPoint left.historyIndex, fraction, left.Lambda
+    If Not mTrace Is Nothing Then mTrace.ReadPoint left.historyIndex, fraction, left.lambda
     nominal = spacing: increment = 0.5 * nominal: minimum = increment * MIN_STEP_RATIO
     mUsesEnvelopeControl = False: mUsesYieldControl = False: mUsesFieldControl = True: mUsesTransverseControl = False
     mBranchTangentControl = False: mMaterialGrowthActive = False: Erase mMaterialGrowthProjection
@@ -30757,7 +30757,7 @@ Private Function TryRecoverEnvelopeDeparture(ByVal history As Collection, ByRef 
     For index = current.historyIndex - 1 To 1 Step -1
         mTrace.ReadPoint index, fraction, factor
         If fraction <> 1# Then Exit For
-        If Abs(current.Lambda - factor) > 8# * LoadResolution(current.Lambda) Then
+        If Abs(current.lambda - factor) > 8# * LoadResolution(current.lambda) Then
             reference = history(index): spacing = GeomMax(spacing, mSolver.SpatialFieldDistance(reference, accepted)) ' Масштаб совпадает с выходом из H и не задаёт физический предел.
             Exit For
         End If
@@ -30765,7 +30765,7 @@ Private Function TryRecoverEnvelopeDeparture(ByVal history As Collection, ByRef 
     referenceIndex = current.historyIndex - 1
     For index = current.historyIndex - 1 To 1 Step -1
         mTrace.ReadPoint index, fraction, factor
-        If fraction = 1# And current.Lambda - factor > 8# * LoadResolution(current.Lambda) Then
+        If fraction = 1# And current.lambda - factor > 8# * LoadResolution(current.lambda) Then
             reference = history(index): referenceCoordinate = 0#
             For i = 1 To mSolver.PhysicalDegreeCount: referenceCoordinate = referenceCoordinate + projection(i) * reference(i): Next i
             If coordinate > referenceCoordinate Then referenceIndex = index: Exit For
@@ -30780,7 +30780,7 @@ Private Function TryRecoverEnvelopeDeparture(ByVal history As Collection, ByRef 
     Dim ratio As Double, seed() As Double, prediction As Variant, initialLambda As Double
     ratio = (trial.coordinate - coordinate) / (coordinate - referenceCoordinate): seed = accepted
     For i = 1 To mSolver.PhysicalDegreeCount: seed(i) = accepted(i) + ratio * (accepted(i) - reference(i)): Next i
-    initialLambda = current.Lambda + ratio * (current.Lambda - factor): prediction = seed ' Служебные множители связей сохраняются из принятого поля.
+    initialLambda = current.lambda + ratio * (current.lambda - factor): prediction = seed ' Служебные множители связей сохраняются из принятого поля.
     Dim originalProjection() As Double, recoveredProjection() As Double, solved As Boolean
     originalProjection = mProjection
     mDepartureRecoveryRevision = mSolver.acceptedRevision: mDepartureRecoveryProbes = mDepartureRecoveryProbes + 1
@@ -30788,7 +30788,7 @@ Private Function TryRecoverEnvelopeDeparture(ByVal history As Collection, ByRef 
     On Error GoTo RestoreAfterError
     mProjection = projection
     solved = probe(trial, initialLambda, initialField:=prediction, allowHybridRecovery:=True, _
-        acceptedLambda:=current.Lambda, robustDeparture:=True)
+        acceptedLambda:=current.lambda, robustDeparture:=True)
     mProjection = originalProjection
     If Not solved Then Exit Function
     If Not mSolver.CopyRecoveredControl(recoveredProjection) Then
@@ -30809,13 +30809,13 @@ End Function
 Private Sub SelectInitialAnchor(ByVal history As Collection, ByRef current As TBranchPoint, ByRef left As TBranchPoint)
     If mTrace Is Nothing Then Exit Sub
     If mTrace.count <> history.count Then Exit Sub
-    If current.Lambda - left.Lambda > 8# * LoadResolution(current.Lambda) Then Exit Sub
+    If current.lambda - left.lambda > 8# * LoadResolution(current.lambda) Then Exit Sub
     Dim index As Long, fraction As Double, factor As Double
     For index = current.historyIndex - 1 To 1 Step -1
         mTrace.ReadPoint index, fraction, factor
-        If fraction <> 1# Or factor >= current.Lambda Then Exit Sub
-        If current.Lambda - factor > 8# * LoadResolution(current.Lambda) Then
-            left.historyIndex = index: left.Lambda = factor
+        If fraction <> 1# Or factor >= current.lambda Then Exit Sub
+        If current.lambda - factor > 8# * LoadResolution(current.lambda) Then
+            left.historyIndex = index: left.lambda = factor
             Exit Sub
         End If
     Next index
@@ -30842,11 +30842,11 @@ Private Function PrepareSecantSeed(ByVal history As Collection, ByRef left As TB
         If target <= control Or rate <= 0# Then Exit Function
         ratio = (target - control) / rate: field = accepted
         For i = 1 To UBound(field): field(i) = accepted(i) + ratio * mCornerDirection(i): Next i ' Вспомогательные множители прогнозируются из полной касательной, не из материальных деформаций.
-        seed = field: factor = current.Lambda + ratio * mCornerLambdaDirection
+        seed = field: factor = current.lambda + ratio * mCornerLambdaDirection
         PrepareSecantSeed = True
         Exit Function
     End If
-    Dim previousLambda As Double: previousLambda = left.Lambda
+    Dim previousLambda As Double: previousLambda = left.lambda
     If Not mTrace Is Nothing Then
         Dim fraction As Double
         previous = history(current.historyIndex - 1)
@@ -30862,7 +30862,7 @@ Private Function PrepareSecantSeed(ByVal history As Collection, ByRef left As TB
     ratio = (target - control) / (control - oldControl)
     field = accepted
     For i = 1 To mSolver.PhysicalDegreeCount: field(i) = accepted(i) + ratio * (accepted(i) - previous(i)): Next i
-    seed = field: factor = current.Lambda + ratio * (current.Lambda - previousLambda)
+    seed = field: factor = current.lambda + ratio * (current.lambda - previousLambda)
     PrepareSecantSeed = True
 End Function
 
@@ -30908,7 +30908,7 @@ Private Function PrepareShoulderFieldPrediction(ByVal history As Collection, ByR
     low = CoordinateOf(before): high = CoordinateOf(after)
     If high <= low Or target < low Or target > high Then Exit Function
     ratio = (target - low) / (high - low) ' Только интерполяция: прогноз не выходит за два известных допустимых поля.
-    factor = first.Lambda + ratio * (last.Lambda - first.Lambda)
+    factor = first.lambda + ratio * (last.lambda - first.lambda)
     If factor <= 0# Then Exit Function
     Dim degree As Long: field = before
     For degree = 1 To UBound(field): field(degree) = before(degree) + ratio * (after(degree) - before(degree)): Next degree
@@ -30918,7 +30918,7 @@ End Function
 ' Продолжает от уже проверенного правого плеча. Последняя уточняющая
 ' проходка завершилась именно в этом материальном состоянии.
 Private Sub ResumeAfterLocalPeak(ByRef history As Collection, ByRef current As TBranchPoint, ByRef right As TBranchPoint)
-    mLocalPeak = mPeak.Lambda: mLocalPeakAccuracy = mPeakAccuracy
+    mLocalPeak = mPeak.lambda: mLocalPeakAccuracy = mPeakAccuracy
     mHasPeak = False: mFollowingLocalPeak = True
     Set history = mLimitFields
     Set mCurrentFields = history
@@ -31000,7 +31000,7 @@ Private Function TryChangeStalledFieldControl(ByVal history As Collection, ByRef
     left.historyIndex = history.count - 1: left.coordinate = coordinate - spacing
     If Not mTrace Is Nothing Then
         Dim fraction As Double
-        mTrace.ReadPoint left.historyIndex, fraction, left.Lambda
+        mTrace.ReadPoint left.historyIndex, fraction, left.lambda
     End If
     current.coordinate = coordinate
     nominal = spacing: increment = 0.5 * spacing: minimum = increment * MIN_STEP_RATIO
@@ -31051,11 +31051,11 @@ Private Function FitsPostPeakSecant(ByVal history As Collection, ByRef left As T
         ByRef current As TBranchPoint, ByRef trial As TBranchPoint) As Boolean
     If left.historyIndex <> current.historyIndex - 1 Then Exit Function
     Dim spacing As Double: spacing = current.coordinate - left.coordinate
-    If spacing <= 0# Or trial.Lambda <= 0# Then Exit Function
+    If spacing <= 0# Or trial.lambda <= 0# Then Exit Function
     Dim ratio As Double: ratio = (trial.coordinate - current.coordinate) / spacing
-    Dim loadChange As Double: loadChange = ratio * (current.Lambda - left.Lambda)
-    If loadChange >= -LoadResolution(current.Lambda) Then Exit Function
-    If Abs(trial.Lambda - current.Lambda - loadChange) > Abs(loadChange) * POST_PEAK_SECANT_TOLERANCE Then Exit Function
+    Dim loadChange As Double: loadChange = ratio * (current.lambda - left.lambda)
+    If loadChange >= -LoadResolution(current.lambda) Then Exit Function
+    If Abs(trial.lambda - current.lambda - loadChange) > Abs(loadChange) * POST_PEAK_SECANT_TOLERANCE Then Exit Function
 
     Dim previous() As Double, accepted() As Double, field() As Double, resultants() As Double
     previous = history(left.historyIndex): accepted = history(current.historyIndex)
@@ -31097,14 +31097,14 @@ End Function
 ' Неразличимое изменение lambda не препятствует росту шага; это проверка прогноза, а не ослабление силового равновесия.
 Private Function FitsMaterialGrowthSecant(ByVal history As Collection, ByRef left As TBranchPoint, _
         ByRef current As TBranchPoint, ByRef trial As TBranchPoint) As Boolean
-    If left.historyIndex <> current.historyIndex - 1 Or trial.Lambda <= 0# Then Exit Function
+    If left.historyIndex <> current.historyIndex - 1 Or trial.lambda <= 0# Then Exit Function
     Dim spacing As Double: spacing = current.coordinate - left.coordinate
     If spacing <= 0# Then Exit Function
     Dim ratio As Double: ratio = (trial.coordinate - current.coordinate) / spacing
     If ratio <= 0# Then Exit Function
-    Dim predictedLoad As Double: predictedLoad = ratio * (current.Lambda - left.Lambda)
-    If Abs(trial.Lambda - current.Lambda - predictedLoad) > _
-            GeomMax(Abs(predictedLoad) * POST_PEAK_SECANT_TOLERANCE, LoadResolution(current.Lambda)) Then Exit Function
+    Dim predictedLoad As Double: predictedLoad = ratio * (current.lambda - left.lambda)
+    If Abs(trial.lambda - current.lambda - predictedLoad) > _
+            GeomMax(Abs(predictedLoad) * POST_PEAK_SECANT_TOLERANCE, LoadResolution(current.lambda)) Then Exit Function
     Dim previous() As Double, accepted() As Double, field() As Double, predicted() As Double, resultants() As Double, i As Long
     previous = history(left.historyIndex): accepted = history(current.historyIndex)
     mSolver.copyTrial field, resultants
@@ -31150,8 +31150,8 @@ End Function
 
 ' Считает восстановление после проверенного нисходящего плеча.
 ' Возвращённая нагрузка должна превышать максимум с учётом его погрешности.
-Private Sub CheckRecovery(ByVal Lambda As Double)
-    If Lambda <= mLocalPeak + mLocalPeakAccuracy Then Exit Sub
+Private Sub CheckRecovery(ByVal lambda As Double)
+    If lambda <= mLocalPeak + mLocalPeakAccuracy Then Exit Sub
     mFollowingLocalPeak = False
     mRecoveredPeaks = mRecoveredPeaks + 1
 End Sub
@@ -31161,7 +31161,7 @@ End Sub
 Private Function RefinementArcContracts(ByVal history As Collection, ByRef current As TBranchPoint, _
         ByVal previousUse As Double, ByRef materialWitness As Variant) As Boolean
     If Not mFollowingLocalPeak Or mVerifiedPeakFields Is Nothing Or mPostPeakArcPoints < 3 Then Exit Function
-    If mVerifiedPeakAccuracy > mSearchAccuracy.PeakTolerance(mVerifiedPeak.Lambda) Then Exit Function
+    If mVerifiedPeakAccuracy > mSearchAccuracy.PeakTolerance(mVerifiedPeak.lambda) Then Exit Function
     Dim last As Long: last = current.historyIndex
     If last < 4 Or last <> history.count Then Exit Function
     Dim fraction As Double, factor As Double, previous As Double, first As Double, index As Long
@@ -31175,8 +31175,8 @@ Private Function RefinementArcContracts(ByVal history As Collection, ByRef curre
         End If
         previous = factor
     Next index
-    If current.Lambda <= 0# Then Exit Function
-    If first - current.Lambda > mSearchAccuracy.PeakTolerance(current.Lambda) Then Exit Function
+    If current.lambda <= 0# Then Exit Function
+    If first - current.lambda > mSearchAccuracy.PeakTolerance(current.lambda) Then Exit Function
     Dim a() As Double, b() As Double, c() As Double, d() As Double, witness() As Double
     a = history(last - 3): b = history(last - 2): c = history(last - 1): d = history(last)
     Dim firstStep As Double, secondStep As Double, lastStep As Double, ratio As Double
@@ -31219,7 +31219,7 @@ End Function
 Friend Function ResolvesGoverningPeak(ByVal earlierMaximum As Double) As Boolean
     Dim factor As Double
     If mHasPeak Then
-        factor = mPeak.Lambda
+        factor = mPeak.lambda
     ElseIf mMaterialPoint > 0 Then
         factor = mMaterialLow
     Else
@@ -31251,9 +31251,9 @@ Friend Property Get SavedTrace() As CCoupledLoadTrace
 End Property
 
 ' Передаёт подтверждённый максимум: для железобетона только после физического завершения допустимой ветви.
-Friend Function CopyPeak(ByRef Lambda As Double, ByRef accuracy As Double, ByRef designVerified As Boolean) As Boolean
+Friend Function CopyPeak(ByRef lambda As Double, ByRef accuracy As Double, ByRef designVerified As Boolean) As Boolean
     If Not mHasPeak Then Exit Function
-    Lambda = mPeak.Lambda: accuracy = mPeakAccuracy: designVerified = (mDesignHistoryIndex > 0)
+    lambda = mPeak.lambda: accuracy = mPeakAccuracy: designVerified = (mDesignHistoryIndex > 0)
     CopyPeak = True
 End Function
 
@@ -31341,7 +31341,7 @@ Private Function probe(ByRef point As TBranchPoint, ByVal initialLambda As Doubl
         recoveryAbs = 0#: recoveryRel = 0#
     End If
     solved = mSolver.TryDeformationStep(mOffset, mDirection, mProjection, point.coordinate, initialLambda, _
-        point.Lambda, probeAbs, probeRel, mMaxIterations, recoverYieldControl, (mBranchTangentControl Or robustDeparture), recoverSameControl, _
+        point.lambda, probeAbs, probeRel, mMaxIterations, recoverYieldControl, (mBranchTangentControl Or robustDeparture), recoverSameControl, _
         initialField:=initialField, allowSmallCorrection:=(mFieldControlChanges > 0), allowHybridRecovery:=allowHybridRecovery, _
         conditionHybridRecovery:=(robustDeparture Or geometricASD Or (mSolver.HasPrincipalBoundaries And keepYieldControl And allowHybridRecovery)), referenceLambda:=recoveryReference, _
         allowRefinedRestart:=(IsMaterialGrowthControl() Or robustDeparture), allowGuideRecovery:=allowGuide, _
@@ -31366,7 +31366,7 @@ Private Function probe(ByRef point As TBranchPoint, ByVal initialLambda As Doubl
     If Not solved And Not arcFields Is Nothing And mProbeCount + 2 <= mProbeBudget Then
         Dim extraProbes As Long
         solved = mSolver.TryRecoverDeformationByArc(arcFields, mTrace, initialLambda, probeAbs, probeRel, _
-            mMaxIterations, point.Lambda, extraProbes)
+            mMaxIterations, point.lambda, extraProbes)
         If extraProbes > 0 Then
             mArcRecoveryTried = True: mArcRecoveryProbes = extraProbes
             mProbeCount = mProbeCount + extraProbes
@@ -31402,7 +31402,7 @@ Private Function ProbeEnvelope(ByRef point As TBranchPoint, ByVal acceptedLambda
         seed = initialField
     End If
     ProbeEnvelope = mSolver.TryEnvelopeStep(mOffset, mDirection, previous, acceptedLambda, seed, initialLambda, _
-        point.coordinate, point.Lambda, projection, mAbsTol, mRelTol, mMaxIterations, probes, True)
+        point.coordinate, point.lambda, projection, mAbsTol, mRelTol, mMaxIterations, probes, True)
     mProbeCount = mProbeCount + GeomMax(0, probes - 1): mEnvelopeProbes = mEnvelopeProbes + probes
     If ProbeEnvelope Then
         mProjection = projection
@@ -31461,11 +31461,11 @@ End Sub
 Private Function TryAdoptRecoveredControl(ByVal history As Collection, ByRef current As TBranchPoint, _
         ByRef trial As TBranchPoint, ByRef projection() As Double, ByRef nominal As Double, _
         ByRef increment As Double, ByRef minimum As Double) As Boolean
-    If trial.Lambda <= 0# Or trial.Lambda > mMaximumLambda Then Exit Function
+    If trial.lambda <= 0# Or trial.lambda > mMaximumLambda Then Exit Function
     If Not mSolver.HasPrincipalBoundaries Then
-        If trial.Lambda <= current.Lambda + LoadResolution(current.Lambda) Then Exit Function
+        If trial.lambda <= current.lambda + LoadResolution(current.lambda) Then Exit Function
     ElseIf Not mFollowingLocalPeak And Not mUnverifiedDecline Then
-        If trial.Lambda < current.Lambda - LoadResolution(current.Lambda) Then Exit Function
+        If trial.lambda < current.lambda - LoadResolution(current.lambda) Then Exit Function
     End If
     If BeyondMaterialLimit() Then Exit Function
     Dim previousField() As Double, acceptedField() As Double, field() As Double, resultants() As Double
@@ -31537,15 +31537,15 @@ End Sub
 ' Фиксирует уже принятое решателем поле и его нагрузку; промежуточная точка проверенного поворота использует тот же журнал.
 Private Sub AppendAcceptedPoint(ByVal history As Collection, ByRef point As TBranchPoint, ByRef field() As Double)
     history.Add field
-    If Not mTrace Is Nothing Then mTrace.Add 1#, point.Lambda
+    If Not mTrace Is Nothing Then mTrace.Add 1#, point.lambda
     point.historyIndex = history.count
     mBestBeforeCurrent = mBestLambda
-    mBestLambda = GeomMax(mBestLambda, point.Lambda)
+    mBestLambda = GeomMax(mBestLambda, point.lambda)
 End Sub
 
 ' Выделяет снижение нагрузки без дальнейшего развития огибающих; это повод сменить параметризацию, не признак разрушения.
 Private Function IsEnvelopeUnloading(ByRef current As TBranchPoint, ByRef trial As TBranchPoint) As Boolean
-    If trial.Lambda >= current.Lambda - LoadResolution(current.Lambda) Then Exit Function
+    If trial.lambda >= current.lambda - LoadResolution(current.lambda) Then Exit Function
     Dim accepted As Double, candidate As Double
     If Not mSolver.TryReadEnvelopeCoordinate(True, accepted) Then Exit Function
     If accepted <= 0# Then Exit Function
@@ -31561,7 +31561,7 @@ Private Function TryEnvelopeRecovery(ByVal history As Collection, ByRef left As 
     If mReinforcement Is Nothing Then Exit Function
     If Not mReinforcement.HasSteel Or mSolver.HasPrincipalBoundaries Or mProbeCount + 2 > mProbeBudget Then Exit Function
     Dim baseline As Double, resolution As Double
-    If Not mSolver.TryEnvelopeControlState(mOffset, mDirection, current.Lambda, mAbsTol, mRelTol, baseline, resolution) Then Exit Function
+    If Not mSolver.TryEnvelopeControlState(mOffset, mDirection, current.lambda, mAbsTol, mRelTol, baseline, resolution) Then Exit Function
     If baseline <= 0# Then Exit Function
     If mEnvelopeAttemptRevision <> mSolver.acceptedRevision Then
         mEnvelopeAttemptRevision = mSolver.acceptedRevision: mEnvelopeAttemptsAtRevision = 0
@@ -31577,7 +31577,7 @@ Private Function TryEnvelopeRecovery(ByVal history As Collection, ByRef left As 
     End If
     desired = GeomMin(desired, GeomMax(4# * resolution, ENVELOPE_MAXIMUM_STEP_RATIO * baseline))
     Dim ratio As Double, factor As Double, probes As Long, degree As Long, previousFactor As Double, fraction As Double
-    previousFactor = left.Lambda
+    previousFactor = left.lambda
     If Not mTrace Is Nothing Then mTrace.ReadPoint current.historyIndex - 1, fraction, previousFactor
     Do While mEnvelopeAttemptsAtRevision < YIELD_RECOVERY_LIMIT And desired > 2# * resolution And mProbeCount + 2 <= mProbeBudget
         mEnvelopeAttemptsAtRevision = mEnvelopeAttemptsAtRevision + 1
@@ -31588,11 +31588,11 @@ Private Function TryEnvelopeRecovery(ByVal history As Collection, ByRef left As 
         seed = accepted
         last = history(current.historyIndex - 1)
         For degree = 1 To mSolver.PhysicalDegreeCount: seed(degree) = accepted(degree) + ratio * (accepted(degree) - last(degree)): Next degree
-        factor = current.Lambda + ratio * (current.Lambda - previousFactor)
+        factor = current.lambda + ratio * (current.lambda - previousFactor)
         mProbeCount = mProbeCount + 1: NotifyProgress
         trial.uncertainty = 0#
-        If mSolver.TryEnvelopeStep(mOffset, mDirection, previous, current.Lambda, seed, factor, baseline + desired, _
-                trial.Lambda, projection, mAbsTol, mRelTol, mMaxIterations, probes, True) Then
+        If mSolver.TryEnvelopeStep(mOffset, mDirection, previous, current.lambda, seed, factor, baseline + desired, _
+                trial.lambda, projection, mAbsTol, mRelTol, mMaxIterations, probes, True) Then
             mProbeCount = mProbeCount + GeomMax(0, probes - 1): mEnvelopeProbes = mEnvelopeProbes + probes
             mSolver.copyTrial field, actual
             Dim oldCoordinate As Double, newCoordinate As Double, previousCoordinate As Double
@@ -31602,7 +31602,7 @@ Private Function TryEnvelopeRecovery(ByVal history As Collection, ByRef left As 
             If newCoordinate <= oldCoordinate Then mSolver.DiscardStep: Exit Function
             mProjection = projection: current.coordinate = oldCoordinate: trial.coordinate = newCoordinate
             left.historyIndex = current.historyIndex - 1: left.coordinate = previousCoordinate
-            If Not mTrace Is Nothing Then mTrace.ReadPoint left.historyIndex, fraction, left.Lambda
+            If Not mTrace Is Nothing Then mTrace.ReadPoint left.historyIndex, fraction, left.lambda
             nominal = newCoordinate - oldCoordinate: increment = 0.5 * nominal: minimum = 2# * resolution
             mEnvelopeResolution = resolution
             mUsesEnvelopeControl = True
@@ -31611,7 +31611,7 @@ Private Function TryEnvelopeRecovery(ByVal history As Collection, ByRef left As 
             mPostPeakControlName = vbNullString: mControlName = "материальная координата H огибающих"
             mMaterialGrowthActive = True: mMaterialGrowthProjection = mProjection
             mFieldControlChanges = mFieldControlChanges + 1: mLastFieldControlRevision = mSolver.acceptedRevision
-            If trial.Lambda < current.Lambda - LoadResolution(current.Lambda) And Not mFollowingLocalPeak Then
+            If trial.lambda < current.lambda - LoadResolution(current.lambda) And Not mFollowingLocalPeak Then
                 If Not mUnverifiedDecline Then mUnverifiedDips = mUnverifiedDips + 1
                 mUnverifiedDecline = True: mUnverifiedReference = GeomMax(mUnverifiedReference, mBestLambda)
             End If
@@ -31638,7 +31638,7 @@ Private Function RepeatDesignTrial(ByRef current As TBranchPoint, ByRef trial As
         designVerified = VerifyDesignLoad(current.coordinate, trial.coordinate, designCoordinate)
     End If
     trial.coordinate = targetCoordinate
-    If Not probe(trial, current.Lambda, keepYieldControl:=True, acceptedLambda:=current.Lambda) Then
+    If Not probe(trial, current.lambda, keepYieldControl:=True, acceptedLambda:=current.lambda) Then
         StopSearch "Не удалось повторить пробу после проверки заданных усилий."
         Exit Function
     End If
@@ -31653,11 +31653,11 @@ Private Function RepeatDesignTrial(ByRef current As TBranchPoint, ByRef trial As
             Exit Function
         End If
     End If
-    If trial.Lambda > mMaximumLambda Then
+    If trial.lambda > mMaximumLambda Then
         StopAtSearchBound
         Exit Function
     End If
-    If trial.Lambda <= 0# Then
+    If trial.lambda <= 0# Then
         mSolver.DiscardStep
         StopSearch "Повторная проба не подтвердила допустимое изменение множителя нагрузки."
         Exit Function
@@ -31665,9 +31665,9 @@ Private Function RepeatDesignTrial(ByRef current As TBranchPoint, ByRef trial As
     If Not mFollowingLocalPeak Then
         Dim admissibleChange As Boolean
         If materialCoordinateProgress Or mUsesEnvelopeControl Then
-            admissibleChange = (trial.Lambda >= current.Lambda - LoadResolution(current.Lambda))
+            admissibleChange = (trial.lambda >= current.lambda - LoadResolution(current.lambda))
         Else
-            admissibleChange = (trial.Lambda > current.Lambda + LoadResolution(current.Lambda))
+            admissibleChange = (trial.lambda > current.lambda + LoadResolution(current.lambda))
         End If
         If Not admissibleChange Then
             mSolver.DiscardStep
@@ -31688,8 +31688,8 @@ End Function
 ' Интерполяция не является решением и не переносит пробную историю материала.
 Private Function DesignLoadPrediction(ByRef left As TBranchPoint, ByRef right As TBranchPoint, ByRef prediction As Variant) As Boolean
     If Not mSolver.UsesSpatialHistory Or mSolver.HasPrincipalBoundaries Then Exit Function
-    If right.Lambda <= left.Lambda Then Exit Function
-    Dim ratio As Double: ratio = (1# - left.Lambda) / (right.Lambda - left.Lambda)
+    If right.lambda <= left.lambda Then Exit Function
+    Dim ratio As Double: ratio = (1# - left.lambda) / (right.lambda - left.lambda)
     If ratio < 0# Or ratio > 1# Then Exit Function
     Dim first() As Double, last() As Double, actual() As Double, degree As Long
     mSolver.CopyAccepted first: mSolver.copyTrial last, actual
@@ -31773,7 +31773,7 @@ End Function
 ' Железобетон продолжает также от менее точного локального пика; определяющим он становится только при выполнении допуска.
 Private Function VerifyPeak(ByVal history As Collection, ByRef left As TBranchPoint, _
         ByRef middle As TBranchPoint, ByRef right As TBranchPoint, ByVal keepRight As Boolean, ByRef declinedField() As Double) As Boolean
-    mPeakVerificationDetails = "Выбор левого плеча; lambda пика = " & CStr(middle.Lambda) & "; допуск = " & CStr(mLambdaTolerance)
+    mPeakVerificationDetails = "Выбор левого плеча; lambda пика = " & CStr(middle.lambda) & "; допуск = " & CStr(mLambdaTolerance)
     If Not SelectPeakAnchor(history, left, middle) Then Exit Function
     If keepRight And (mSearchAccuracy.StopAfterFirstPeak Or UsesSharedInitialPeak()) And mSolver.HasPrincipalBoundaries And Not mUsesEnvelopeControl Then
         Dim triedScalar As Boolean
@@ -31790,7 +31790,7 @@ Private Function VerifyPeak(ByVal history As Collection, ByRef left As TBranchPo
         If UsesCombinedSpatialLoads() And Not UsesSharedInitialPeak() Then
             ' При слабом неподтверждённом спаде сначала проверяется ранее зафиксированная стадия трещинообразования.
             If Not mCrackPrefix Is Nothing Then
-                If Not mSearchAccuracy.HasRequiredPeakDrop(middle.Lambda, middle.uncertainty, right.Lambda, right.uncertainty) Then
+                If Not mSearchAccuracy.HasRequiredPeakDrop(middle.lambda, middle.uncertainty, right.lambda, right.uncertainty) Then
                     If TryDeferredCrackPeak(history, middle, beforeSpatial:=True) Then VerifyPeak = True: Exit Function
                     If mSolver.WallTimeExpired Then Exit Function
                 End If
@@ -31830,7 +31830,7 @@ Private Function VerifyScalarPeak(ByVal history As Collection, ByRef left As TBr
     checkedLeft = left: checkedRight = right
     ' Первый пик смешанной сдвиговой ветви уточняется и в полном режиме.
     mRefinesTransversePeak = UsesSharedInitialPeak()
-    tolerance = mSearchAccuracy.PeakTolerance(middle.Lambda)
+    tolerance = mSearchAccuracy.PeakTolerance(middle.lambda)
     Dim sampling As Double, refinedFields As Collection, actual As Variant
     Dim accuracy As Double, divisions As Long, refinedDesignLeft As Long
     Dim retainedMaximum As Double, retainedPreviousMaximum As Double
@@ -31892,13 +31892,13 @@ Private Function VerifyScalarPeak(ByVal history As Collection, ByRef left As TBr
                 Exit For ' Неудача следующего уточнения не отменяет уже проверенные плечи и их фактическую погрешность.
             End If
             expandedReplay = False: replayDivisions = 2
-            accuracy = Abs(first.Lambda - second.Lambda)
+            accuracy = Abs(first.lambda - second.lambda)
             If sampling > accuracy Then accuracy = sampling
             accuracy = accuracy + first.uncertainty + second.uncertainty
             mPeakVerificationDetails = mPeakVerificationDetails & " | Погрешность=" & CStr(accuracy) & "; дискретизация=" & CStr(sampling)
-            If retainedMaximum - second.Lambda > accuracy Then accuracy = retainedMaximum - second.Lambda
+            If retainedMaximum - second.lambda > accuracy Then accuracy = retainedMaximum - second.lambda
             retainedLeft = checkedLeft: retainedRight = checkedRight: retainedPeak = second
-            If mSearchAccuracy.IsRelative Then tolerance = mSearchAccuracy.PeakTolerance(second.Lambda)
+            If mSearchAccuracy.IsRelative Then tolerance = mSearchAccuracy.PeakTolerance(second.lambda)
             ' Различимые восходящее и нисходящее плечи задают направление. Точность определяющей вершины проверяется при выдаче.
             If mDeferPeakPrecision And Not mRefinesTransversePeak And mDesignHistoryIndex > 0 Then Exit For
             If accuracy <= tolerance Then Exit For
@@ -31922,11 +31922,11 @@ NextPeakRefinement:
             If Not ReplayShoulders(history, left, middle, right, divisions, second, sampling, peakLeft, peakRight, refinedFields, actual, _
                     retainedMaximum:=retainedMaximum, designLeftIndex:=refinedDesignLeft, _
                     retainedPreviousMaximum:=retainedPreviousMaximum) Then Exit Function
-            accuracy = Abs(first.Lambda - second.Lambda)
+            accuracy = Abs(first.lambda - second.lambda)
             If sampling > accuracy Then accuracy = sampling
             accuracy = accuracy + first.uncertainty + second.uncertainty
-            If mBestLambda - second.Lambda > accuracy Then accuracy = mBestLambda - second.Lambda
-            If mSearchAccuracy.IsRelative Then tolerance = mSearchAccuracy.PeakTolerance(second.Lambda)
+            If mBestLambda - second.lambda > accuracy Then accuracy = mBestLambda - second.lambda
+            If mSearchAccuracy.IsRelative Then tolerance = mSearchAccuracy.PeakTolerance(second.lambda)
             If accuracy <= tolerance Then Exit Do
             first = second
             divisions = divisions * 2
@@ -31957,21 +31957,21 @@ End Function
 ' Выбирает различимое восходящее плечо пологого пика по фактически принятому следу, без интерполяции равновесий.
 ' Для H используются значения того же принятого пути; координата старого поля не пересчитывается от новой материальной истории.
 Private Function SelectPeakAnchor(ByVal history As Collection, ByRef left As TBranchPoint, ByRef middle As TBranchPoint) As Boolean
-    If middle.Lambda > left.Lambda + LoadResolution(middle.Lambda) Then SelectPeakAnchor = True: Exit Function
+    If middle.lambda > left.lambda + LoadResolution(middle.lambda) Then SelectPeakAnchor = True: Exit Function
     If mTrace Is Nothing Then Exit Function
     If mTrace.count <> history.count Or middle.historyIndex <> history.count Then Exit Function
     Dim index As Long, fraction As Double, factor As Double, coordinate As Double, field() As Double
     For index = middle.historyIndex - 1 To 1 Step -1
         mTrace.ReadPoint index, fraction, factor
         If fraction <> 1# Then Exit Function
-        If middle.Lambda > factor + LoadResolution(middle.Lambda) Then
+        If middle.lambda > factor + LoadResolution(middle.lambda) Then
             If mUsesEnvelopeControl Then
                 If Not mSolver.TryReadAcceptedEnvelopeAt(index, history.count, coordinate) Then Exit Function
             Else
                 field = history.item(index): coordinate = CoordinateOf(field)
             End If
             If coordinate < middle.coordinate Then
-                left.historyIndex = index: left.Lambda = factor: left.coordinate = coordinate: left.uncertainty = 0#
+                left.historyIndex = index: left.lambda = factor: left.coordinate = coordinate: left.uncertainty = 0#
                 SelectPeakAnchor = True
                 Exit Function
             End If
@@ -32005,7 +32005,7 @@ Private Function ReplayShoulders(ByVal history As Collection, ByRef left As TBra
     End If
     Dim field() As Double, resultants() As Double
     ReDim samples(0 To 2 * divisions)
-    samples(0) = left: previousLambda = left.Lambda
+    samples(0) = left: previousLambda = left.lambda
     For shoulder = 1 To 2
         If shoulder = 1 Then
             start = left.coordinate: finish = middle.coordinate
@@ -32027,7 +32027,7 @@ Private Function ReplayShoulders(ByVal history As Collection, ByRef left As TBra
             If Not ProbeShoulderWithPrediction(history, left, middle, right, point, previousLambda, keepRight, probeToleranceScale) Then Exit Function
 ShoulderSampleSolved:
             If Not UpdateTrialCoordinate(point, samples(index).coordinate) Then Exit Function
-            If BeyondMaterialLimit() Or point.Lambda > mMaximumLambda Then
+            If BeyondMaterialLimit() Or point.lambda > mMaximumLambda Then
                 mSolver.DiscardStep
                 Exit Function
             End If
@@ -32037,7 +32037,7 @@ ShoulderSampleSolved:
                 Exit Function
             End If
             If mTestCapturePeak Then TestRecordPeakProbe left.historyIndex, shoulder, i, point, probeToleranceScale
-            If keepRight And point.Lambda <= 0# Then
+            If keepRight And point.lambda <= 0# Then
                 mSolver.DiscardStep
                 Exit Function
             End If
@@ -32049,38 +32049,38 @@ ShoulderSampleSolved:
             index = index + 1
             point.historyIndex = left.historyIndex + index
             samples(index) = point
-            mPeakVerificationDetails = mPeakVerificationDetails & ": принято lambda=" & CStr(point.Lambda) & "; неопределённость=" & CStr(point.uncertainty)
+            mPeakVerificationDetails = mPeakVerificationDetails & ": принято lambda=" & CStr(point.lambda) & "; неопределённость=" & CStr(point.uncertainty)
             If mRefinesTransversePeak And keepRight And divisions = 2 And Not mSearchAccuracy.StopAfterFirstPeak Then
                 If index = 1 And probeToleranceScale >= 1# Then
-                    If point.uncertainty > 0.5 * mSearchAccuracy.PeakTolerance(point.Lambda) Then
+                    If point.uncertainty > 0.5 * mSearchAccuracy.PeakTolerance(point.lambda) Then
                         mPeakShouldersUnresolved = True
                         Exit Function
                     End If
                 End If
                 If index = 2 And probeToleranceScale >= 0.1 Then
-                    If samples(2).Lambda < samples(1).Lambda And samples(1).Lambda < samples(0).Lambda Then
-                        If samples(2).Lambda + samples(2).uncertainty < samples(0).Lambda - samples(0).uncertainty Then
+                    If samples(2).lambda < samples(1).lambda And samples(1).lambda < samples(0).lambda Then
+                        If samples(2).lambda + samples(2).uncertainty < samples(0).lambda - samples(0).uncertainty Then
                             mPeakEndpointBlocked = True: mPeakNeedsEarlierAnchor = True
                             Exit Function
                         End If
                     End If
                 End If
             End If
-            previousLambda = point.Lambda
+            previousLambda = point.lambda
         Next i
     Next shoulder
     Dim peakIndex As Long, lower As Double
     For i = 1 To index - 1
-        point = samples(i): lower = point.Lambda - point.uncertainty
-        If lower > samples(i - 1).Lambda + samples(i - 1).uncertainty And _
-                lower > samples(i + 1).Lambda + samples(i + 1).uncertainty Then
+        point = samples(i): lower = point.lambda - point.uncertainty
+        If lower > samples(i - 1).lambda + samples(i - 1).uncertainty And _
+                lower > samples(i + 1).lambda + samples(i + 1).uncertainty Then
             If Not PeakAboveEndpoints(left, point, samples(index)) Then
                 mPeakEndpointBlocked = True ' Внутренние соседние интервалы разделены; препятствием является выбранный внешний конец.
                 If Not keepRight Then Exit Function
             ElseIf peakIndex = 0 Then
                 peakIndex = i
                 If Not keepRight Then Exit For
-            ElseIf lower > samples(peakIndex).Lambda + samples(peakIndex).uncertainty Then
+            ElseIf lower > samples(peakIndex).lambda + samples(peakIndex).uncertainty Then
                 peakIndex = i ' Больший максимум должен различаться с учётом невязки.
             End If
         End If
@@ -32088,8 +32088,8 @@ ShoulderSampleSolved:
     mPeakVerificationDetails = mPeakVerificationDetails & " | Выбранный внутренний индекс максимума: " & CStr(peakIndex)
     If peakIndex = 0 And keepRight And index >= 2 And Not mUsesEnvelopeControl Then
         If UsesRefinedTransverseShoulders() Then
-            If samples(0).Lambda - samples(0).uncertainty > samples(1).Lambda + samples(1).uncertainty And _
-                    samples(1).Lambda - samples(1).uncertainty > samples(2).Lambda + samples(2).uncertainty Then
+            If samples(0).lambda - samples(0).uncertainty > samples(1).lambda + samples(1).uncertainty And _
+                    samples(1).lambda - samples(1).uncertainty > samples(2).lambda + samples(2).uncertainty Then
                 ' Два различимых нисходящих шага показывают, что вершина осталась снаружи.
                 mPeakEndpointBlocked = True
                 mPeakVerificationDetails = mPeakVerificationDetails & " | Два нисходящих шага от левой границы."
@@ -32104,8 +32104,8 @@ ShoulderSampleSolved:
 
     peak = samples(peakIndex): peakLeft = samples(peakIndex - 1): peakRight = samples(peakIndex + 1)
     Dim dropLeft As Double, dropRight As Double
-    dropLeft = peak.Lambda - samples(peakIndex - 1).Lambda + samples(peakIndex - 1).uncertainty
-    dropRight = peak.Lambda - samples(peakIndex + 1).Lambda + samples(peakIndex + 1).uncertainty
+    dropLeft = peak.lambda - samples(peakIndex - 1).lambda + samples(peakIndex - 1).uncertainty
+    dropRight = peak.lambda - samples(peakIndex + 1).lambda + samples(peakIndex + 1).uncertainty
     sampling = GeomMax(dropLeft, dropRight)
     If saveFields Then
         Set limitFields = New Collection
@@ -32119,13 +32119,13 @@ ShoulderSampleSolved:
         For j = 1 To fieldCount
             limitFields.Add refined.item(j)
             retainedPreviousMaximum = retainedMaximum
-            retainedMaximum = GeomMax(retainedMaximum, samples(j).Lambda)
-            If designLeftIndex = 0 And samples(j - 1).Lambda < 1# And samples(j).Lambda >= 1# Then _
+            retainedMaximum = GeomMax(retainedMaximum, samples(j).lambda)
+            If designLeftIndex = 0 And samples(j - 1).lambda < 1# And samples(j).lambda >= 1# Then _
                 designLeftIndex = left.historyIndex + j - 1
         Next j
         If Not trace Is Nothing Then
             Set mLimitTrace = trace.CopyPrefix(left.historyIndex)
-            For j = 1 To fieldCount: mLimitTrace.Add 1#, samples(j).Lambda: Next j
+            For j = 1 To fieldCount: mLimitTrace.Add 1#, samples(j).lambda: Next j
         End If
         limitResultants = integrated.item(fieldCount)
         If keepRight Then
@@ -32159,11 +32159,11 @@ Private Sub RetainVerifiedPeak(ByVal sharedPrefix As Long, ByRef point As TBranc
         If mVerifiedPeak.historyIndex > sharedPrefix Then Set mVerifiedPeakFields = Nothing ' Замена уточняемого хвоста отменяет его прежний кандидат.
     End If
     If Not mVerifiedPeakFields Is Nothing Then
-        If mVerifiedPeak.Lambda >= point.Lambda Then
-            mVerifiedPeakAccuracy = GeomMax(mVerifiedPeakAccuracy, point.Lambda + accuracy - mVerifiedPeak.Lambda)
+        If mVerifiedPeak.lambda >= point.lambda Then
+            mVerifiedPeakAccuracy = GeomMax(mVerifiedPeakAccuracy, point.lambda + accuracy - mVerifiedPeak.lambda)
             Exit Sub
         End If
-        accuracy = GeomMax(accuracy, mVerifiedPeak.Lambda + mVerifiedPeakAccuracy - point.Lambda)
+        accuracy = GeomMax(accuracy, mVerifiedPeak.lambda + mVerifiedPeakAccuracy - point.lambda)
     End If
     mVerifiedPeak = point: mVerifiedPeakAccuracy = accuracy
     mVerifiedPeakDesignIndex = 0
@@ -32179,7 +32179,7 @@ Private Function PriorPeakCanGovern(ByVal factor As Double) As Boolean
     If Not mDeferPeakPrecision Or mVerifiedPeakFields Is Nothing Or factor <= 0# Then Exit Function
     Dim tolerance As Double
     tolerance = mSearchAccuracy.MaterialTolerance(factor, factor, verifiedDesignLoad:=(mDesignHistoryIndex > 0))
-    PriorPeakCanGovern = (mVerifiedPeak.Lambda + mVerifiedPeakAccuracy > factor + tolerance)
+    PriorPeakCanGovern = (mVerifiedPeak.lambda + mVerifiedPeakAccuracy > factor + tolerance)
 End Function
 
 ' Возвращает максимум после локализованного первого материального предела на продолженной допустимой ветви.
@@ -32189,14 +32189,14 @@ Private Function CompleteVerifiedPeak(ByVal history As Collection, ByVal lastBef
     NotifyProgress
     If mUnverifiedDecline Or mVerifiedPeak.historyIndex > lastBeforeEvent Then Exit Function
     Dim tolerance As Double: tolerance = mLambdaTolerance
-    If mSearchAccuracy.IsRelative Then tolerance = mSearchAccuracy.PeakTolerance(mVerifiedPeak.Lambda)
+    If mSearchAccuracy.IsRelative Then tolerance = mSearchAccuracy.PeakTolerance(mVerifiedPeak.lambda)
     If mVerifiedPeakAccuracy > tolerance Then
         mGoverningPeakUnresolved = mDeferPeakPrecision
         Exit Function
     End If
-    If mBestLambda > mVerifiedPeak.Lambda + mVerifiedPeakAccuracy Then Exit Function
-    Dim boundedPeakUpper As Double: boundedPeakUpper = mVerifiedPeak.Lambda + mVerifiedPeakAccuracy
-    mPeakVerificationDetails = mPeakVerificationDetails & " | Завершение подтверждённого пика: lambda=" & CStr(mVerifiedPeak.Lambda) & _
+    If mBestLambda > mVerifiedPeak.lambda + mVerifiedPeakAccuracy Then Exit Function
+    Dim boundedPeakUpper As Double: boundedPeakUpper = mVerifiedPeak.lambda + mVerifiedPeakAccuracy
+    mPeakVerificationDetails = mPeakVerificationDetails & " | Завершение подтверждённого пика: lambda=" & CStr(mVerifiedPeak.lambda) & _
         "; погрешность=" & CStr(mVerifiedPeakAccuracy) & "; верх конечного участка=" & CStr(eventUpper) & "; верх пика=" & CStr(boundedPeakUpper)
     If eventUpper > boundedPeakUpper Then Exit Function ' Конечное состояние укладывается в уже подтверждённую верхнюю оценку максимума.
     If mProbeCount >= mProbeBudget Then Exit Function
@@ -32204,11 +32204,11 @@ Private Function CompleteVerifiedPeak(ByVal history As Collection, ByVal lastBef
     Dim point As TBranchPoint, field() As Double, checked() As Double, actual() As Double, i As Long
     Dim load(1 To COMPONENT_COUNT) As Double, seed As Variant
     field = mVerifiedPeakFields.item(mVerifiedPeakFields.count)
-    For i = 1 To COMPONENT_COUNT: load(i) = mOffset(i) + mVerifiedPeak.Lambda * mDirection(i): Next i
-    seed = field: mProbeCount = mProbeCount + 1: point.Lambda = mVerifiedPeak.Lambda
+    For i = 1 To COMPONENT_COUNT: load(i) = mOffset(i) + mVerifiedPeak.lambda * mDirection(i): Next i
+    seed = field: mProbeCount = mProbeCount + 1: point.lambda = mVerifiedPeak.lambda
     If Not mSolver.TryStep(load(1), load(2), load(3), load(4), load(5), load(6), _
             mAbsTol, mRelTol, 1, initialField:=seed) Then GoTo RestoreTail ' Проверяется исходный пробный шаг пика от его предшествующей истории.
-    If Abs(point.Lambda - mVerifiedPeak.Lambda) > LoadResolution(mVerifiedPeak.Lambda) Or BeyondMaterialLimit() Then GoTo RestoreTail
+    If Abs(point.lambda - mVerifiedPeak.lambda) > LoadResolution(mVerifiedPeak.lambda) Or BeyondMaterialLimit() Then GoTo RestoreTail
     mSolver.copyTrial checked, actual
     For i = 1 To UBound(field)
         If checked(i) <> field(i) Then GoTo RestoreTail ' Равновесие соседнего поля не подтверждает сохранённую точку максимума.
@@ -32220,7 +32220,7 @@ Private Function CompleteVerifiedPeak(ByVal history As Collection, ByVal lastBef
     mLimitResultants = actual: mDesignHistoryIndex = mVerifiedPeakDesignIndex
     mMeta.SetResult rsSuccess, rcCheckPassed, rkCapacity, _
         "Подтверждён максимум нагрузки допустимой ветви, завершённой предельной деформацией материала.", details() & _
-        " | Определяющий максимум lambda: " & CStr(mPeak.Lambda) & "; оценка погрешности: " & CStr(mPeakAccuracy)
+        " | Определяющий максимум lambda: " & CStr(mPeak.lambda) & "; оценка погрешности: " & CStr(mPeakAccuracy)
     CompleteVerifiedPeak = True
     Exit Function
 RestoreTail:
@@ -32266,7 +32266,7 @@ Private Function ResolveMaterialCrossing(ByVal history As Collection, ByRef left
         If factor > mBestLambda Then mBestLambda = factor
     Next factor
     Dim low As Double, high As Double, lowerBound As Double, upperBound As Double
-    low = eventState.Admissible.Lambda: high = eventState.Exceeded.Lambda
+    low = eventState.Admissible.lambda: high = eventState.Exceeded.lambda
     mMaterialEventPoint = eventState.criticalPoint: mMaterialEventKind = eventState.criticalKind
     lowerBound = GeomMin(low - eventState.Admissible.uncertainty, high - eventState.Exceeded.uncertainty)
     upperBound = GeomMax(low + eventState.Admissible.uncertainty, high + eventState.Exceeded.uncertainty)
@@ -32352,7 +32352,7 @@ Private Function RefineMaterialCrossing(ByRef eventState As TMaterialCrossing, B
     Dim seed As Variant, seedLambda As Double, degree As Long
     ' Два решённых поля задают только прогноз; равновесие и материал проверяются от текущей принятой истории.
     low = eventState.Admissible: high = eventState.Exceeded
-    If low.Lambda <= 0# Or high.coordinate <= low.coordinate Then Exit Function
+    If low.lambda <= 0# Or high.coordinate <= low.coordinate Then Exit Function
     eventState.AdmissibleRatio = mSolver.GoverningMaterialUse(True)
     If eventState.AdmissibleRatio > 1# Or Not ReadMaterialTrialBound(high) Then Exit Function
     eventState.ExceededRatio = mSolver.GoverningMaterialUse(False, eventState.criticalPoint, eventState.criticalKind)
@@ -32361,15 +32361,15 @@ Private Function RefineMaterialCrossing(ByRef eventState As TMaterialCrossing, B
         mSolver.CopyAccepted lowField: mSolver.copyTrial highField, probeResultants
     End If
     mSolver.DiscardStep
-    low.uncertainty = GeomMax(low.uncertainty, LoadResolution(low.Lambda))
+    low.uncertainty = GeomMax(low.uncertainty, LoadResolution(low.lambda))
     Dim tolerance As Double, coordinateTolerance As Double
-    tolerance = mSearchAccuracy.MaterialTolerance(low.Lambda, high.Lambda)
+    tolerance = mSearchAccuracy.MaterialTolerance(low.lambda, high.lambda)
     coordinateTolerance = (high.coordinate - low.coordinate) * MIN_STEP_RATIO ' Плато lambda тоже требует локализации деформации.
     Dim attempt As Long, field() As Double, ratio As Double
     Dim previousLow As TBranchPoint, previousRatio As Double, nearUncertainty As Double
     For attempt = 1 To STEP_LIMIT
-        If mSearchAccuracy.IsRelative Then tolerance = mSearchAccuracy.MaterialTolerance(low.Lambda, high.Lambda)
-        If high.coordinate - low.coordinate <= coordinateTolerance And Abs(high.Lambda - low.Lambda) <= tolerance Then
+        If mSearchAccuracy.IsRelative Then tolerance = mSearchAccuracy.MaterialTolerance(low.lambda, high.lambda)
+        If high.coordinate - low.coordinate <= coordinateTolerance And Abs(high.lambda - low.lambda) <= tolerance Then
             eventState.Admissible = low: eventState.Exceeded = high
             RefineMaterialCrossing = True
             Exit Function
@@ -32379,11 +32379,11 @@ Private Function RefineMaterialCrossing(ByRef eventState As TMaterialCrossing, B
         If useFieldPrediction Then
             ReDim guess(1 To UBound(lowField))
             For degree = 1 To UBound(lowField): guess(degree) = lowField(degree) + 0.5 * (highField(degree) - lowField(degree)): Next degree
-            seed = guess: seedLambda = low.Lambda + 0.5 * (high.Lambda - low.Lambda)
+            seed = guess: seedLambda = low.lambda + 0.5 * (high.lambda - low.lambda)
             If Not probe(point, seedLambda, keepYieldControl:=True, initialField:=seed, allowHybridRecovery:=mSolver.SupportsHybridRecovery, _
-                    acceptedLambda:=low.Lambda) Then Exit Function
+                    acceptedLambda:=low.lambda) Then Exit Function
         Else
-            If Not probe(point, low.Lambda, keepYieldControl:=True, acceptedLambda:=low.Lambda) Then Exit Function
+            If Not probe(point, low.lambda, keepYieldControl:=True, acceptedLambda:=low.lambda) Then Exit Function
         End If
         If Not UpdateTrialCoordinate(point, low.coordinate) Then Exit Function
         If point.coordinate >= high.coordinate Then
@@ -32404,7 +32404,7 @@ Private Function RefineMaterialCrossing(ByRef eventState As TMaterialCrossing, B
             mSolver.copyTrial field, actual
             If useFieldPrediction Then lowField = field
             mSolver.AcceptStep
-            refined.Add field: multipliers.Add low.Lambda
+            refined.Add field: multipliers.Add low.lambda
             If TryEstimateMaterialProximity(previousLow, low, previousRatio, ratio, nearUncertainty) Then
                 low.uncertainty = nearUncertainty
                 eventState.Admissible = low: eventState.Exceeded = low
@@ -32416,11 +32416,11 @@ Private Function RefineMaterialCrossing(ByRef eventState As TMaterialCrossing, B
                 Exit Function ' Допустимый подшаг завершён; повторно решать запредельное плечо не требуется.
             End If
             If useFieldPrediction Then
-                seed = highField: seedLambda = high.Lambda
+                seed = highField: seedLambda = high.lambda
                 If Not probe(high, seedLambda, keepYieldControl:=True, initialField:=seed, allowHybridRecovery:=mSolver.SupportsHybridRecovery, _
-                        acceptedLambda:=low.Lambda) Then Exit Function
+                        acceptedLambda:=low.lambda) Then Exit Function
             Else
-                If Not probe(high, low.Lambda, keepYieldControl:=True, acceptedLambda:=low.Lambda) Then Exit Function
+                If Not probe(high, low.lambda, keepYieldControl:=True, acceptedLambda:=low.lambda) Then Exit Function
             End If
             If Not UpdateTrialCoordinate(high, low.coordinate) Then Exit Function
             If Not ReadMaterialTrialBound(high) Then Exit Function
@@ -32434,9 +32434,9 @@ End Function
 
 ' Проверяет область поиска и оценивает влияние невязки около единицы.
 Private Function ReadMaterialTrialBound(ByRef point As TBranchPoint) As Boolean
-    If point.Lambda <= 0# Or point.Lambda > mMaximumLambda Then Exit Function
-    point.uncertainty = LoadResolution(point.Lambda)
-    If Abs(point.Lambda - 1#) <= 0.05 Then
+    If point.lambda <= 0# Or point.lambda > mMaximumLambda Then Exit Function
+    point.uncertainty = LoadResolution(point.lambda)
+    If Abs(point.lambda - 1#) <= 0.05 Then
         Dim uncertainty As Double
         If Not mSolver.TrialLambdaUncertainty(mAbsTol, mRelTol, uncertainty) Then Exit Function
         point.uncertainty = uncertainty ' Сопряжённая оценка учитывает заданный силовой допуск и фактическую систему; общий порог различения шагов не является её нижней границей.
@@ -32457,8 +32457,8 @@ End Function
 
 ' Выделяет изменение множителя для выбора пробного интервала. В итоговой
 ' проверке дополнительно используется чувствительность к невязке.
-Private Function LoadResolution(ByVal Lambda As Double) As Double
-    LoadResolution = 8# * mRelTol * (1# + Abs(Lambda))
+Private Function LoadResolution(ByVal lambda As Double) As Double
+    LoadResolution = 8# * mRelTol * (1# + Abs(lambda))
 End Function
 
 ' Восстанавливает точное равновесие при полностью приложенной постоянной части пути.
@@ -32467,22 +32467,22 @@ Private Function TryZeroLoadPoint(ByVal history As Collection, ByRef current As 
     Dim crossed() As Double, actual() As Double
     mSolver.copyTrial crossed, actual
     mSolver.DiscardStep
-    TryZeroLoadPoint = TryProjectedZeroLoad(history, current, trial, crossed, current.Lambda / (current.Lambda - trial.Lambda))
+    TryZeroLoadPoint = TryProjectedZeroLoad(history, current, trial, crossed, current.lambda / (current.lambda - trial.lambda))
 End Function
 
 ' При последовательном спаде решает граничное равновесие, если секущая до нуля укладывается в обычный пространственный шаг.
 Private Function TryApproachZeroLoad(ByVal history As Collection, ByRef current As TBranchPoint, ByRef trial As TBranchPoint, _
         ByVal increment As Double, ByRef attemptedIndex As Long) As Boolean
-    If mTrace Is Nothing Or current.historyIndex < 3 Or current.Lambda <= 0# Then Exit Function
+    If mTrace Is Nothing Or current.historyIndex < 3 Or current.lambda <= 0# Then Exit Function
     Dim fraction As Double, prior As Double, older As Double, gap As Double, previous() As Double
     mTrace.ReadPoint current.historyIndex - 1, fraction, prior
     If fraction <> 1# Then Exit Function
-    gap = prior - current.Lambda
-    If gap < current.Lambda Then Exit Function
+    gap = prior - current.lambda
+    If gap < current.lambda Then Exit Function
     mTrace.ReadPoint current.historyIndex - 2, fraction, older
     If fraction <> 1# Or older <= prior Then Exit Function
     previous = history(current.historyIndex - 1)
-    If Not TryProjectedZeroLoad(history, current, trial, previous, -current.Lambda / gap, increment, attemptedIndex) Then Exit Function
+    If Not TryProjectedZeroLoad(history, current, trial, previous, -current.lambda / gap, increment, attemptedIndex) Then Exit Function
     If BeyondMaterialLimit() Then
         mSolver.DiscardStep
     Else
@@ -32509,7 +32509,7 @@ Private Function TryProjectedZeroLoad(ByVal history As Collection, ByRef current
     mSolver.copyTrial field, actual
     If mSolver.SpatialFieldDistance(prediction, field) > 0.25 * distance Then GoTo Failed
     If Not UpdateTrialCoordinate(trial, current.coordinate) Then GoTo Failed
-    trial.Lambda = 0#: trial.uncertainty = LoadResolution(0#)
+    trial.lambda = 0#: trial.uncertainty = LoadResolution(0#)
     TryProjectedZeroLoad = True
     Exit Function
 Failed:
@@ -32547,7 +32547,7 @@ Private Sub StopSearch(ByVal reason As String, Optional ByVal stopCause As Strin
     passedPeak = (mLocalPeak > 0#)
     If Not mVerifiedPeakFields Is Nothing Then
         passedPeak = True
-        verifiedPeak = (mVerifiedPeakAccuracy <= mSearchAccuracy.PeakTolerance(mVerifiedPeak.Lambda))
+        verifiedPeak = (mVerifiedPeakAccuracy <= mSearchAccuracy.PeakTolerance(mVerifiedPeak.lambda))
     End If
     If Not mReinforcement Is Nothing Then nearMaterial = mSearchAccuracy.IsMaterialStrainLocalized(mSolver.GoverningMaterialUse(True))
     If mRefinesGoverningPeak Then materialAwaitingPeak = True
@@ -32650,7 +32650,7 @@ Private Function TryForceGuidedSpatialStep(ByVal history As Collection, ByRef le
     mTrace.ReadPoint history.count - 1, fraction, previousLambda
     If fraction <> 1# Then Exit Function
     mTrace.ReadPoint history.count, fraction, currentLambda
-    If fraction <> 1# Or currentLambda <> current.Lambda Or currentLambda <= previousLambda Then Exit Function
+    If fraction <> 1# Or currentLambda <> current.lambda Or currentLambda <= previousLambda Then Exit Function
     mForceGuideRevision = mSolver.acceptedRevision
     Dim targetLambda As Double, loadStep As Double
     loadStep = GeomMax(LoadResolution(currentLambda), currentLambda - previousLambda) ' Секущая использует последнее принятое приращение и разрешение силовых уравнений.
@@ -32682,10 +32682,10 @@ Private Function TryForceGuidedSpatialStep(ByVal history As Collection, ByRef le
     If mSolver.WallTimeExpired Then Exit Function
     mProbeCount = mProbeCount + 1: mForceGuideProbes = mForceGuideProbes + 1: NotifyProgress
     If Not mSolver.TryDeformationStep(mOffset, mDirection, projection, trial.coordinate, _
-            targetLambda, trial.Lambda, mAbsTol, mRelTol, mMaxIterations, _
+            targetLambda, trial.lambda, mAbsTol, mRelTol, mMaxIterations, _
             initialField:=seed, allowHybridRecovery:=True) Then GoTo Failed
     mProjection = projection: current.coordinate = coordinate
-    left.coordinate = coordinate - spacing: left.historyIndex = history.count - 1: left.Lambda = previousLambda
+    left.coordinate = coordinate - spacing: left.historyIndex = history.count - 1: left.lambda = previousLambda
     left.uncertainty = LoadResolution(previousLambda)
     If Not mUsesPostPeakSpatialArc Then mFieldControlChanges = mFieldControlChanges + 1
     mUsesPostPeakSpatialArc = True: mUsesFieldControl = True: mUsesTransverseControl = False: mBranchTangentControl = False
@@ -32823,9 +32823,9 @@ Private Function FollowASDCompression(ByVal history As Collection, ByRef left As
     Dim limit As Double, lookupPoint As Long, lookupSide As Long, correctionRadius As Double
     firstHistoryCount = history.count
     anchor = history(current.historyIndex): previous = anchor
-    previousMeasure = measure: previousFactor = current.Lambda: step = initialStep
+    previousMeasure = measure: previousFactor = current.lambda: step = initialStep
     If previousCompressionGain > 0# And left.historyIndex > 0 Then
-        previous = history(left.historyIndex): previousFactor = left.Lambda
+        previous = history(left.historyIndex): previousFactor = left.lambda
         previousMeasure = measure - previousCompressionGain
     End If
     mCompressionControlDetails = mCompressionControlDetails & "; начальный шаг " & CStr(initialStep) & "; верхний шаг " & CStr(COMPRESSION_STEP_LIMIT_FACTOR * nominal)
@@ -32859,12 +32859,12 @@ Private Function FollowASDCompression(ByVal history As Collection, ByRef left As
         Else
             target = measure + step
         End If
-        factor = current.Lambda: prediction = anchor
+        factor = current.lambda: prediction = anchor
         crossedMaterial = False
         If Not boundedRecovery And measure > previousMeasure Then
             ratio = step / (measure - previousMeasure)
             For degree = 1 To UBound(anchor): prediction(degree) = anchor(degree) + ratio * (anchor(degree) - previous(degree)): Next degree
-            factor = current.Lambda + ratio * (current.Lambda - previousFactor)
+            factor = current.lambda + ratio * (current.lambda - previousFactor)
         End If
         seed = prediction: mProbeCount = mProbeCount + 1: mCompressionControlProbes = mCompressionControlProbes + 1
         If step >= nominal Then mCompressionFiniteRevision = mSolver.acceptedRevision ' Не повторять тот же полный шаг после его отказа и последующего дробления от неизменной истории.
@@ -32872,12 +32872,12 @@ Private Function FollowASDCompression(ByVal history As Collection, ByRef left As
         iterations = mMaxIterations
         If history.count = firstHistoryCount And Not allowInitialReduction Then iterations = GeomMin(10, mMaxIterations) ' До исчерпания геометрического резерва сохраняется короткая проба альтернативной координаты.
         If boundedRecovery Then correctionRadius = 8# * Sqr(mSolver.PhysicalDegreeCount) * (target - measure)
-        solved = mSolver.TryASDCompressionDriveStep(mOffset, mDirection, point, side, target, factor, trial.Lambda, _
+        solved = mSolver.TryASDCompressionDriveStep(mOffset, mDirection, point, side, target, factor, trial.lambda, _
             mAbsTol, mRelTol, iterations, initialField:=seed, minimizeMaximum:=boundedRecovery, correctionRadius:=correctionRadius)
         If Not solved And boundedRecovery And mSolver.MinimaxAtYieldCorner And mProbeCount < mProbeBudget And Not mSolver.WallTimeExpired Then
             mSolver.DiscardStep
             mProbeCount = mProbeCount + 1: mCompressionControlProbes = mCompressionControlProbes + 1
-            solved = mSolver.TryASDCompressionDriveStep(mOffset, mDirection, point, side, target, factor, trial.Lambda, _
+            solved = mSolver.TryASDCompressionDriveStep(mOffset, mDirection, point, side, target, factor, trial.lambda, _
                 mAbsTol, mRelTol, iterations, initialField:=seed, minimizeMaximum:=True, steelOrientation:=-1, correctionRadius:=correctionRadius)
         End If
         If solved Then
@@ -32891,9 +32891,9 @@ Private Function FollowASDCompression(ByVal history As Collection, ByRef left As
                 solved = (mSolver.SpatialFieldDistance(anchor, candidate) <= correctionRadius)
             End If
             If Not solved Then mProbeDetails = "Материальный шаг ASD требует уточнения по двум полушагам: велика поправка к прогнозу либо не проверена смена координаты."
-            If Not solved And material <= 1# And trial.Lambda <= mMaximumLambda Then
+            If Not solved And material <= 1# And trial.lambda <= mMaximumLambda Then
                 solved = TryCompressionCorner(history, current, anchor, measure, previousUse, point, side, target, _
-                    candidate, trial.Lambda, material, steel, critical, kind, completed, crossedMaterial, iterations)
+                    candidate, trial.lambda, material, steel, critical, kind, completed, crossedMaterial, iterations)
                 If completed Then
                     If finiteProbe Then mCompressionFinitePoints = mCompressionFinitePoints + 1
                     FollowASDCompression = True: Exit Function
@@ -32907,7 +32907,7 @@ Private Function FollowASDCompression(ByVal history As Collection, ByRef left As
             mSolver.DiscardStep
             smoothAccepted = 0
             If Not crossedMaterial Then
-                If TryCompressionDeparture(current.Lambda) Then
+                If TryCompressionDeparture(current.lambda) Then
                     FollowASDCompression = True: Exit Function
                 End If
             End If
@@ -32925,17 +32925,17 @@ Private Function FollowASDCompression(ByVal history As Collection, ByRef left As
             Else
                 step = step * 0.5: finiteProbe = False
             End If
-        ElseIf trial.Lambda > mMaximumLambda Then
+        ElseIf trial.lambda > mMaximumLambda Then
             mSolver.DiscardStep: StopAtSearchBound: FollowASDCompression = True: Exit Function
         Else
             If Not mTurnSource Is Nothing Then
-                If Not CheckMaterialTurnBeforeAcceptance(anchor, previous, current.Lambda, previousFactor, _
+                If Not CheckMaterialTurnBeforeAcceptance(anchor, previous, current.lambda, previousFactor, _
                         measure, nominal, point, side, trial, candidate, actual, material, steel, critical, kind, iterations) Then
                     StopSearch "Не восстановлена исходная проба после проверки пространственного поворота."
                     FollowASDCompression = True: Exit Function
                 End If
             End If
-            trial.uncertainty = LoadResolution(trial.Lambda)
+            trial.uncertainty = LoadResolution(trial.lambda)
             If mSearchAccuracy.IsMaterialStrainLocalized(material) Then
                 If Not TryCompressionPointUncertainty(point, side, trial.uncertainty) Then
                     mSolver.DiscardStep: StopSearch "Не подтверждена точность нагрузки у материального ограничения ASD."
@@ -32954,7 +32954,7 @@ Private Function FollowASDCompression(ByVal history As Collection, ByRef left As
                 End If
             End If
             trial.coordinate = CoordinateOf(candidate) ' Общие проверки прежнего максимума сохраняют геометрическую координату; материальная цель хранится отдельно.
-            previous = anchor: previousMeasure = measure: previousFactor = current.Lambda
+            previous = anchor: previousMeasure = measure: previousFactor = current.lambda
             AcceptPoint history, trial
             mCompressionControlPoints = mCompressionControlPoints + 1
             mCompressionMaximumStep = GeomMax(mCompressionMaximumStep, step)
@@ -32963,7 +32963,7 @@ Private Function FollowASDCompression(ByVal history As Collection, ByRef left As
             finiteProbe = False
             anchor = candidate
             canResumeSpatial = (afterSteelExhaustion And Not resumedSpatial And material > previousUse And _
-                trial.Lambda < current.Lambda)
+                trial.lambda < current.lambda)
             left = current: current = trial
             If Not mSolver.TryReadAcceptedASDCompression(point, side, measure) Then
                 StopSearch "Не прочитана принятая мера сжатия после материального шага ASD."
@@ -32972,8 +32972,8 @@ Private Function FollowASDCompression(ByVal history As Collection, ByRef left As
             If TryCompleteNearMaterial(history, left, current, previousUse, material, critical, kind) Then FollowASDCompression = True: Exit Function
             ' После малого спада на растущем сжатии проверяем пространственное направление от новой истории.
             If canResumeSpatial And mLocalPeak > 0# Then
-                If current.Lambda > mLocalPeak + mLocalPeakAccuracy And _
-                        left.Lambda - current.Lambda <= mSearchAccuracy.PeakTolerance(left.Lambda) Then
+                If current.lambda > mLocalPeak + mLocalPeakAccuracy And _
+                        left.lambda - current.lambda <= mSearchAccuracy.PeakTolerance(left.lambda) Then
                     resumedSpatial = True
                     mCompressionControlDetails = mCompressionControlDetails & "; пространственное продолжение от поля " & CStr(current.historyIndex)
                     If FollowRecoveredTurn(mTurnSource, mTurnSpec, AcceptedFields, SavedTrace, False, turnDeferred) Then
@@ -33018,18 +33018,18 @@ Private Function CheckCompressionInterior(ByRef previous As TBranchPoint, ByRef 
         If mProbeCount >= mProbeBudget Or mSolver.WallTimeExpired Then Exit For
         fraction = 1# - 0.5 ^ level: sample = anchor
         For i = 1 To UBound(field): sample(i) = anchor(i) + fraction * (field(i) - anchor(i)): Next i
-        load = previous.Lambda + fraction * (endpoint.Lambda - previous.Lambda)
+        load = previous.lambda + fraction * (endpoint.lambda - previous.lambda)
         seed = sample: mSolver.DiscardStep: sampled = True
         mProbeCount = mProbeCount + 1: mCompressionControlProbes = mCompressionControlProbes + 1
-        If mSolver.TryASDCompressionDriveStep(mOffset, mDirection, point, side, target, load, probe.Lambda, _
+        If mSolver.TryASDCompressionDriveStep(mOffset, mDirection, point, side, target, load, probe.lambda, _
                 mAbsTol, mRelTol, 1, initialField:=seed, checkSeed:=True) Then
             mSolver.ReadSpatialMaterialUtilization use, bar, index, mechanism
             If mechanism = cplConcreteCompression And index = critical And use > previousUse And _
                     mSearchAccuracy.IsMaterialStrainLocalized(use) Then
                 If TryCompressionPointUncertainty(point, side, probe.uncertainty) Then
                     If TryEstimateMaterialProximity(previous, probe, previousUse, use, estimate) And _
-                            estimate + Abs(endpoint.Lambda - probe.Lambda) <= mSearchAccuracy.MaterialTolerance( _
-                            endpoint.Lambda, probe.Lambda, verifiedDesignLoad:=(mDesignHistoryIndex > 0)) Then
+                            estimate + Abs(endpoint.lambda - probe.lambda) <= mSearchAccuracy.MaterialTolerance( _
+                            endpoint.lambda, probe.lambda, verifiedDesignLoad:=(mDesignHistoryIndex > 0)) Then
                         endpoint = probe: material = use: steel = bar: critical = index: kind = mechanism
                         mSolver.copyTrial field, actual
                         mCompressionControlDetails = mCompressionControlDetails & "; равновесие внутри материального шага, доля " & CStr(fraction)
@@ -33041,7 +33041,7 @@ Private Function CheckCompressionInterior(ByRef previous As TBranchPoint, ByRef 
     Next level
     If Not sampled Then CheckCompressionInterior = True: Exit Function
     seed = field: mSolver.DiscardStep
-    CheckCompressionInterior = mSolver.TryASDCompressionDriveStep(mOffset, mDirection, point, side, target, endpoint.Lambda, _
+    CheckCompressionInterior = mSolver.TryASDCompressionDriveStep(mOffset, mDirection, point, side, target, endpoint.lambda, _
             restored, mAbsTol, mRelTol, 1, initialField:=seed, checkSeed:=True)
 End Function
 
@@ -33063,10 +33063,10 @@ Private Function TryCompressionCorner(ByVal history As Collection, ByRef current
     For degree = 1 To UBound(anchor): prediction(degree) = 0.5 * (anchor(degree) + coarse(degree)): Next degree
     seed = prediction: mSolver.DiscardStep
     mProbeCount = mProbeCount + 1: mCompressionControlProbes = mCompressionControlProbes + 1
-    If Not mSolver.TryASDCompressionDriveStep(mOffset, mDirection, point, side, halfTarget, 0.5 * (current.Lambda + factor), _
-            midpoint.Lambda, mAbsTol, mRelTol, iterationBudget, initialField:=seed) Then GoTo rejected
+    If Not mSolver.TryASDCompressionDriveStep(mOffset, mDirection, point, side, halfTarget, 0.5 * (current.lambda + factor), _
+            midpoint.lambda, mAbsTol, mRelTol, iterationBudget, initialField:=seed) Then GoTo Rejected
     mSolver.ReadSpatialMaterialUtilization midMaterial, midSteel, midCritical, midKind
-    If midMaterial > 1# Then crossedMaterial = True: GoTo rejected
+    If midMaterial > 1# Then crossedMaterial = True: GoTo Rejected
     mSolver.copyTrial middle, middleActual
     If mSolver.SpatialFieldDistance(anchor, middle) > 0.75 * distance Then
         mSolver.DiscardStep
@@ -33074,22 +33074,22 @@ Private Function TryCompressionCorner(ByVal history As Collection, ByRef current
             coarse, coarseFactor, candidate, factor, material, steel, critical, kind, crossedMaterial, iterationBudget)
         Exit Function
     End If
-    midpoint.coordinate = CoordinateOf(middle): midpoint.uncertainty = LoadResolution(midpoint.Lambda)
+    midpoint.coordinate = CoordinateOf(middle): midpoint.uncertainty = LoadResolution(midpoint.lambda)
     If mSearchAccuracy.IsMaterialStrainLocalized(midMaterial) Then
-        If Not TryCompressionPointUncertainty(point, side, midpoint.uncertainty) Then GoTo rejected
+        If Not TryCompressionPointUncertainty(point, side, midpoint.uncertainty) Then GoTo Rejected
     End If
     mSolver.AcceptStep
-    If Not mSolver.TryReadAcceptedASDCompression(point, side, midMeasure) Then GoTo rejected
-    If midMeasure <= measure Then GoTo rejected
+    If Not mSolver.TryReadAcceptedASDCompression(point, side, midMeasure) Then GoTo Rejected
+    If midMeasure <= measure Then GoTo Rejected
     seed = coarse: mProbeCount = mProbeCount + 1: mCompressionControlProbes = mCompressionControlProbes + 1
     If Not mSolver.TryASDCompressionDriveStep(mOffset, mDirection, point, side, target, coarseFactor, factor, _
-            mAbsTol, mRelTol, iterationBudget, initialField:=seed) Then GoTo rejected
+            mAbsTol, mRelTol, iterationBudget, initialField:=seed) Then GoTo Rejected
     mSolver.ReadSpatialMaterialUtilization material, steel, critical, kind
-    If material > 1# Then crossedMaterial = True: GoTo rejected
-    If factor > mMaximumLambda Then GoTo rejected
+    If material > 1# Then crossedMaterial = True: GoTo Rejected
+    If factor > mMaximumLambda Then GoTo Rejected
     mSolver.copyTrial endpoint, endpointActual
-    If mSolver.SpatialFieldDistance(coarse, endpoint) > 0.25 * distance Then GoTo rejected
-    If Abs(factor - coarseFactor) > mSearchAccuracy.MaterialTolerance(factor, coarseFactor, verifiedDesignLoad:=(mDesignHistoryIndex > 0)) Then GoTo rejected
+    If mSolver.SpatialFieldDistance(coarse, endpoint) > 0.25 * distance Then GoTo Rejected
+    If Abs(factor - coarseFactor) > mSearchAccuracy.MaterialTolerance(factor, coarseFactor, verifiedDesignLoad:=(mDesignHistoryIndex > 0)) Then GoTo Rejected
     oldPoint = current: mCurrentResultants = middleActual
     AppendAcceptedPoint history, midpoint, middle
     mCompressionControlPoints = mCompressionControlPoints + 1: mCompressionCorners = mCompressionCorners + 1
@@ -33099,7 +33099,7 @@ Private Function TryCompressionCorner(ByVal history As Collection, ByRef current
     End If
     previousUse = midMaterial: TryCompressionCorner = True
     Exit Function
-rejected:
+Rejected:
     mProbeDetails = "Поворот материальной ветви ASD не подтверждён двумя равновесными полушагами. " & mSolver.ResultMeta.diagnosticDetails
     mSolver.DiscardStep
     restored = mSolver.ReplayAcceptedFields(history, history.count)
@@ -33125,7 +33125,7 @@ Private Function TryCompressionQuarter(ByVal history As Collection, ByRef curren
     If distance <= 0# Or target <= measure Then Exit Function
     mSolver.DiscardStep
     For stage = 1 To 4
-        If mSolver.WallTimeExpired Then GoTo rejected
+        If mSolver.WallTimeExpired Then GoTo Rejected
         ratio = stage / 4#: level = measure + ratio * (target - measure): prediction = anchor
         For degree = 1 To UBound(anchor)
             prediction(degree) = anchor(degree) + ratio * (coarse(degree) - anchor(degree))
@@ -33133,33 +33133,33 @@ Private Function TryCompressionQuarter(ByVal history As Collection, ByRef curren
         seed = prediction: mProbeCount = mProbeCount + 1: mCompressionControlProbes = mCompressionControlProbes + 1
         NotifyProgress
         If Not mSolver.TryASDCompressionDriveStep(mOffset, mDirection, point, side, level, _
-                current.Lambda + ratio * (coarseFactor - current.Lambda), points(stage).Lambda, _
-                mAbsTol, mRelTol, iterationBudget, initialField:=seed) Then GoTo rejected
+                current.lambda + ratio * (coarseFactor - current.lambda), points(stage).lambda, _
+                mAbsTol, mRelTol, iterationBudget, initialField:=seed) Then GoTo Rejected
         mSolver.ReadSpatialMaterialUtilization usage(stage), stageSteel, stageCritical, stageKind
-        If usage(stage) > 1# Then crossedMaterial = True: GoTo rejected
-        If points(stage).Lambda > mMaximumLambda Then GoTo rejected
+        If usage(stage) > 1# Then crossedMaterial = True: GoTo Rejected
+        If points(stage).lambda > mMaximumLambda Then GoTo Rejected
         ' Внутреннюю близкую материальную границу обрабатывает обычная локализация меньшего полного шага.
-        If stage < 4 And mSearchAccuracy.IsMaterialStrainLocalized(usage(stage)) Then crossedMaterial = True: GoTo rejected
+        If stage < 4 And mSearchAccuracy.IsMaterialStrainLocalized(usage(stage)) Then crossedMaterial = True: GoTo Rejected
         mSolver.copyTrial field, actual
         fields.Add field: resultants.Add actual
-        points(stage).coordinate = CoordinateOf(field): points(stage).uncertainty = LoadResolution(points(stage).Lambda)
+        points(stage).coordinate = CoordinateOf(field): points(stage).uncertainty = LoadResolution(points(stage).lambda)
         If stage < 4 Then
             mSolver.AcceptStep
-            If Not mSolver.TryReadAcceptedASDCompression(point, side, acceptedMeasure(stage)) Then GoTo rejected
+            If Not mSolver.TryReadAcceptedASDCompression(point, side, acceptedMeasure(stage)) Then GoTo Rejected
             If stage = 1 Then
-                If acceptedMeasure(stage) <= measure Then GoTo rejected
+                If acceptedMeasure(stage) <= measure Then GoTo Rejected
             ElseIf acceptedMeasure(stage) <= acceptedMeasure(stage - 1) Then
-                GoTo rejected
+                GoTo Rejected
             End If
         End If
     Next stage
     first = fields(1): middle = fields(2): third = fields(3): endpoint = fields(4)
-    If mSolver.SpatialFieldDistance(anchor, first) > 0.75 * mSolver.SpatialFieldDistance(anchor, middle) Then GoTo rejected
-    If mSolver.SpatialFieldDistance(middle, third) > 0.75 * mSolver.SpatialFieldDistance(middle, endpoint) Then GoTo rejected
-    If mSolver.SpatialFieldDistance(anchor, middle) > 0.75 * mSolver.SpatialFieldDistance(anchor, endpoint) Then GoTo rejected
-    If mSolver.SpatialFieldDistance(coarse, endpoint) > 0.25 * distance Then GoTo rejected
-    If Abs(points(4).Lambda - coarseFactor) > mSearchAccuracy.MaterialTolerance(points(4).Lambda, coarseFactor, _
-            verifiedDesignLoad:=(mDesignHistoryIndex > 0)) Then GoTo rejected
+    If mSolver.SpatialFieldDistance(anchor, first) > 0.75 * mSolver.SpatialFieldDistance(anchor, middle) Then GoTo Rejected
+    If mSolver.SpatialFieldDistance(middle, third) > 0.75 * mSolver.SpatialFieldDistance(middle, endpoint) Then GoTo Rejected
+    If mSolver.SpatialFieldDistance(anchor, middle) > 0.75 * mSolver.SpatialFieldDistance(anchor, endpoint) Then GoTo Rejected
+    If mSolver.SpatialFieldDistance(coarse, endpoint) > 0.25 * distance Then GoTo Rejected
+    If Abs(points(4).lambda - coarseFactor) > mSearchAccuracy.MaterialTolerance(points(4).lambda, coarseFactor, _
+            verifiedDesignLoad:=(mDesignHistoryIndex > 0)) Then GoTo Rejected
     For stage = 1 To 3
         field = fields(stage): mCurrentResultants = resultants(stage)
         AppendAcceptedPoint history, points(stage), field
@@ -33167,11 +33167,11 @@ Private Function TryCompressionQuarter(ByVal history As Collection, ByRef curren
     mCompressionControlPoints = mCompressionControlPoints + 3
     mCompressionCorners = mCompressionCorners + 1: mCompressionQuarterCorners = mCompressionQuarterCorners + 1
     current = points(3): anchor = third: measure = acceptedMeasure(3): previousUse = usage(3)
-    candidate = endpoint: factor = points(4).Lambda: material = usage(4)
+    candidate = endpoint: factor = points(4).lambda: material = usage(4)
     steel = stageSteel: critical = stageCritical: kind = stageKind
     TryCompressionQuarter = True
     Exit Function
-rejected:
+Rejected:
     mProbeDetails = "Поворот материальной ветви ASD не подтверждён четырьмя равновесными ступенями. " & mSolver.ResultMeta.diagnosticDetails
     mSolver.DiscardStep
     restored = mSolver.ReplayAcceptedFields(history, history.count)
@@ -33190,7 +33190,7 @@ Private Function TryCrossPrincipalCorner(ByVal history As Collection, ByRef left
     Dim previous() As Double, accepted() As Double, incomingField() As Double, field() As Double, actual() As Double
     ReadSpatialReference history, current.historyIndex, previous
     accepted = history(current.historyIndex)
-    If Not mSolver.CanPreparePrincipalTransition(previous, current.Lambda, mAbsTol, mRelTol) Then Exit Function
+    If Not mSolver.CanPreparePrincipalTransition(previous, current.lambda, mAbsTol, mRelTol) Then Exit Function
     If mCornerAttemptRevision <> mSolver.acceptedRevision Then
         mCornerAttemptRevision = mSolver.acceptedRevision: mCornerAttemptsAtRevision = 0
     End If
@@ -33200,17 +33200,17 @@ Private Function TryCrossPrincipalCorner(ByVal history As Collection, ByRef left
     Dim eventMaxIterations As Long: eventMaxIterations = mMaxIterations
     If mSolver.HasPrincipalBoundaries Then eventMaxIterations = 2 * mMaxIterations ' ASD решает поверхность и сторону; обычная проба и CDP сохраняют свой бюджет.
     mProbeCount = mProbeCount + 1: mPrincipalCornerProbes = mPrincipalCornerProbes + 1: NotifyProgress
-    If Not mSolver.TryPreparePrincipalTransition(mOffset, mDirection, previous, current.Lambda, mAbsTol, mRelTol, _
-            eventMaxIterations, transition, point.Lambda, projection) Then
+    If Not mSolver.TryPreparePrincipalTransition(mOffset, mDirection, previous, current.lambda, mAbsTol, mRelTol, _
+            eventMaxIterations, transition, point.lambda, projection) Then
         mProbeDetails = mSolver.ResultMeta.diagnosticDetails
         Exit Function
     End If
-    If point.Lambda > mMaximumLambda Or point.Lambda <= 0# Or BeyondMaterialLimit() Then
+    If point.lambda > mMaximumLambda Or point.lambda <= 0# Or BeyondMaterialLimit() Then
         mProbeDetails = "Входящая сторона материального перехода вышла за допустимую нагрузку или материальный предел."
         mSolver.DiscardStep
         Exit Function
     End If
-    If mDesignHistoryIndex = 0 And (current.Lambda - 1#) * (point.Lambda - 1#) <= 0# And Not mSolver.PrincipalDesignLoadVerified Then
+    If mDesignHistoryIndex = 0 And (current.lambda - 1#) * (point.lambda - 1#) <= 0# And Not mSolver.PrincipalDesignLoadVerified Then
         mProbeDetails = "Переход через заданное сочетание требует отдельного подтверждения точного lambda=1."
         mSolver.DiscardStep
         Exit Function
@@ -33239,17 +33239,17 @@ Private Function TryCrossPrincipalCorner(ByVal history As Collection, ByRef left
     left = current: current = point: entered = True
 
     mProbeCount = mProbeCount + 1: mPrincipalCornerProbes = mPrincipalCornerProbes + 1: NotifyProgress
-    If Not mSolver.TryCompletePrincipalTransition(transition, mOffset, mDirection, current.Lambda, _
-            eventMaxIterations, point.Lambda, projection, mAbsTol, mRelTol) Then
+    If Not mSolver.TryCompletePrincipalTransition(transition, mOffset, mDirection, current.lambda, _
+            eventMaxIterations, point.lambda, projection, mAbsTol, mRelTol) Then
         mProbeDetails = mSolver.ResultMeta.diagnosticDetails
         Exit Function
     End If
-    If point.Lambda > mMaximumLambda Or point.Lambda <= 0# Or BeyondMaterialLimit() Then
+    If point.lambda > mMaximumLambda Or point.lambda <= 0# Or BeyondMaterialLimit() Then
         mProbeDetails = "Исходящая сторона материального перехода вышла за допустимую нагрузку или материальный предел."
         mSolver.DiscardStep
         Exit Function
     End If
-    If mDesignHistoryIndex = 0 And (current.Lambda - 1#) * (point.Lambda - 1#) <= 0# And Not mSolver.PrincipalDesignLoadVerified Then
+    If mDesignHistoryIndex = 0 And (current.lambda - 1#) * (point.lambda - 1#) <= 0# And Not mSolver.PrincipalDesignLoadVerified Then
         mProbeDetails = "Исходящая сторона требует отдельного подтверждения точного lambda=1."
         mSolver.DiscardStep
         Exit Function
@@ -33261,7 +33261,7 @@ Private Function TryCrossPrincipalCorner(ByVal history As Collection, ByRef left
     If designAtPoint Then mDesignHistoryIndex = point.historyIndex
     left = current: current = point
     Dim coordinate As Double, probe As Variant, probeLambda As Double
-    If Not mSolver.TryPrincipalDepartureControl(transition, current.Lambda, mCornerDirection, mCornerLambdaDirection, projection, coordinate, _
+    If Not mSolver.TryPrincipalDepartureControl(transition, current.lambda, mCornerDirection, mCornerLambdaDirection, projection, coordinate, _
             linearizationField:=probe, linearizationLambda:=probeLambda, maxIterations:=mMaxIterations, _
             forceAbsoluteTolerance:=mAbsTol, forceRelativeTolerance:=mRelTol) Then
         mPrincipalDepartureFailed = True
@@ -33279,7 +33279,7 @@ Private Function TryCrossPrincipalCorner(ByVal history As Collection, ByRef left
     increment = nominal * MIN_STEP_RATIO: minimum = increment * MIN_STEP_RATIO
     mHasCornerReference = True: mCornerReferenceRevision = mSolver.acceptedRevision
     mCornerReferenceIncrement = nominal
-    If transition.principalIndex = 0 And current.Lambda < left.Lambda And Not mFollowingLocalPeak Then
+    If transition.principalIndex = 0 And current.lambda < left.lambda And Not mFollowingLocalPeak Then
         mUnverifiedDecline = True: mUnverifiedReference = mBestLambda
         mUnverifiedDips = mUnverifiedDips + 1 ' Спад после решённого события требует продолжения ветви и не подтверждает предельную нагрузку.
     End If
@@ -33295,9 +33295,9 @@ End Function
 ' Использует уже найденное непринятое равновесие как прогноз обычной пробы, если оно продвигает исходящее направление.
 ' Точный ключ связан с принятой ревизией через mHasCornerReference; материал, направление и пределы проверяются обычным Probe заново.
 Private Sub PreparePrincipalProbeSeed(ByVal history As Collection, ByRef current As TBranchPoint, _
-        ByRef probe As Variant, ByVal Lambda As Double, ByRef increment As Double, ByVal maximumSpacing As Double)
+        ByRef probe As Variant, ByVal lambda As Double, ByRef increment As Double, ByVal maximumSpacing As Double)
     mHasCornerProbe = False
-    If IsEmpty(probe) Or Lambda <= 0# Then Exit Sub
+    If IsEmpty(probe) Or lambda <= 0# Then Exit Sub
     Dim field() As Double, accepted() As Double, previous() As Double
     field = probe: accepted = history(current.historyIndex)
     Dim coordinate As Double, spacing As Double, advance As Double, reference As Double
@@ -33305,7 +33305,7 @@ Private Sub PreparePrincipalProbeSeed(ByVal history As Collection, ByRef current
     If spacing <= increment Or spacing > maximumSpacing Then Exit Sub
     ReadSpatialReference history, current.historyIndex, previous
     If Not mSolver.SpatialIncrementAdvances(previous, accepted, field, advance, reference) Then Exit Sub
-    mCornerProbe = field: mCornerProbeLambda = Lambda: mCornerProbeCoordinate = coordinate
+    mCornerProbe = field: mCornerProbeLambda = lambda: mCornerProbeCoordinate = coordinate
     mHasCornerProbe = True: increment = spacing
 End Sub
 
@@ -33374,7 +33374,7 @@ Private Function ExplorationStagnates(ByRef current As TBranchPoint) As Boolean
     Dim field() As Double, materialUse As Double
     mSolver.CopyAccepted field
     If Not mReinforcement Is Nothing Then materialUse = mSolver.GoverningMaterialUse(True)
-    ExplorationStagnates = mProgressGuard.Observe(current.Lambda, materialUse, field, current.historyIndex, mFieldControlChanges)
+    ExplorationStagnates = mProgressGuard.Observe(current.lambda, materialUse, field, current.historyIndex, mFieldControlChanges)
     If ExplorationStagnates Then mProbeDetails = mProgressGuard.details
 End Function
 
@@ -33399,8 +33399,8 @@ Private Function MayDeferLocalPeakPrecision(ByVal keepRight As Boolean) As Boole
     If Not keepRight Then Exit Function
     If Not mSearchAccuracy.IsRelative Then Exit Function
     If mVerifiedPeakFields Is Nothing Then Exit Function ' Восстановление нагрузки само по себе не подтверждает определяющий максимум.
-    If mVerifiedPeakAccuracy > mSearchAccuracy.PeakTolerance(mVerifiedPeak.Lambda) Then Exit Function
-    If mBestLambda > mVerifiedPeak.Lambda + mVerifiedPeakAccuracy Then
+    If mVerifiedPeakAccuracy > mSearchAccuracy.PeakTolerance(mVerifiedPeak.lambda) Then Exit Function
+    If mBestLambda > mVerifiedPeak.lambda + mVerifiedPeakAccuracy Then
         If mSearchAccuracy.StopAfterFirstPeak Or mDesignHistoryIndex = 0 Then Exit Function
         ' Неразличимый спад в полном поиске остаётся пробой. До выдачи более высокий пик проверяется отдельно.
     End If
@@ -33432,9 +33432,9 @@ Private Function TryCompleteNearMaterial(ByVal history As Collection, ByRef prev
     If criticalPoint = 0 Then Exit Function
     Dim estimate As Double, tolerance As Double
     If Not TryEstimateMaterialProximity(previous, current, previousUtilization, utilization, estimate) Then Exit Function
-    If mDesignHistoryIndex = 0 And Abs(current.Lambda - 1#) <= estimate Then Exit Function
-    If current.Lambda + estimate < mBestLambda Or PriorPeakCanGovern(current.Lambda) Then
-        If Not CompleteVerifiedPeak(history, current.historyIndex, current.Lambda + estimate) Then
+    If mDesignHistoryIndex = 0 And Abs(current.lambda - 1#) <= estimate Then Exit Function
+    If current.lambda + estimate < mBestLambda Or PriorPeakCanGovern(current.lambda) Then
+        If Not CompleteVerifiedPeak(history, current.historyIndex, current.lambda + estimate) Then
             If mGoverningPeakUnresolved Then
                 mMaterialEventPoint = criticalPoint: mMaterialEventKind = criticalKind
                 StopSearch "Достигнута допустимая окрестность материального предела. Требуется уточнить ранний максимум.", materialAwaitingPeak:=True
@@ -33446,7 +33446,7 @@ Private Function TryCompleteNearMaterial(ByVal history As Collection, ByRef prev
         mMeta.diagnosticDetails = mMeta.diagnosticDetails & " | " & mMaterialProximityDetails
     Else
         mMaterialPoint = criticalPoint: mMaterialKind = criticalKind
-        mMaterialLow = current.Lambda: mMaterialHigh = current.Lambda ' Сохраняется фактическая допустимая нагрузка, без вымышленного правого равновесия.
+        mMaterialLow = current.lambda: mMaterialHigh = current.lambda ' Сохраняется фактическая допустимая нагрузка, без вымышленного правого равновесия.
         Set mLimitFields = New Collection
         Dim field As Variant
         For Each field In history: mLimitFields.Add field: Next field
@@ -33468,16 +33468,16 @@ Private Function TryEstimateMaterialProximity(ByRef previous As TBranchPoint, By
     If Not mSearchAccuracy.IsMaterialStrainLocalized(utilization) Then Exit Function
     Dim increment As Double: increment = utilization - previousUtilization
     If increment <= 0# Then Exit Function
-    estimate = Abs(current.Lambda - previous.Lambda) * (1# - utilization) / increment
+    estimate = Abs(current.lambda - previous.lambda) * (1# - utilization) / increment
     Dim pointUncertainty As Double: pointUncertainty = current.uncertainty
-    If pointUncertainty <= 0# Then pointUncertainty = LoadResolution(current.Lambda)
+    If pointUncertainty <= 0# Then pointUncertainty = LoadResolution(current.lambda)
     estimate = estimate + pointUncertainty
-    Dim tolerance As Double: tolerance = mSearchAccuracy.MaterialTolerance(current.Lambda, current.Lambda, verifiedDesignLoad:=(mDesignHistoryIndex > 0))
+    Dim tolerance As Double: tolerance = mSearchAccuracy.MaterialTolerance(current.lambda, current.lambda, verifiedDesignLoad:=(mDesignHistoryIndex > 0))
     mMaterialProximityDetails = "Численная локализация материала: фактическое отношение деформации к пределу=" & CStr(utilization) & _
         "; относительный допуск деформации=" & CStr(mSearchAccuracy.MaterialStrainRelativeTolerance) & _
         "; секущая оценка неопределённости lambda=" & CStr(estimate) & "; допуск lambda=" & CStr(tolerance) & _
-        "; проверяемый максимум=" & CStr(mVerifiedPeak.Lambda) & "; наибольшая принятая нагрузка=" & CStr(mBestLambda) & _
-        "; оценка текущей точки=" & CStr(pointUncertainty) & "; общий порог различения шагов=" & CStr(LoadResolution(current.Lambda)) & _
+        "; проверяемый максимум=" & CStr(mVerifiedPeak.lambda) & "; наибольшая принятая нагрузка=" & CStr(mBestLambda) & _
+        "; оценка текущей точки=" & CStr(pointUncertainty) & "; общий порог различения шагов=" & CStr(LoadResolution(current.lambda)) & _
         "; расчётная нагрузка проверена=" & CStr(mDesignHistoryIndex > 0) & "; контрольная точка за пределом не требуется."
     TryEstimateMaterialProximity = (estimate <= tolerance)
 End Function
@@ -33491,9 +33491,9 @@ End Property
 ' Для исходного левого поля без собственной оценки сохраняет общий численный порог; уточнённая оценка не заменяется грубой.
 Private Function PeakAboveEndpoints(ByRef left As TBranchPoint, ByRef point As TBranchPoint, ByRef right As TBranchPoint) As Boolean
     Dim leftResolution As Double: leftResolution = left.uncertainty
-    If leftResolution <= 0# Then leftResolution = LoadResolution(point.Lambda)
-    Dim lower As Double: lower = point.Lambda - point.uncertainty
-    PeakAboveEndpoints = (lower > left.Lambda + leftResolution And lower > right.Lambda + right.uncertainty)
+    If leftResolution <= 0# Then leftResolution = LoadResolution(point.lambda)
+    Dim lower As Double: lower = point.lambda - point.uncertainty
+    PeakAboveEndpoints = (lower > left.lambda + leftResolution And lower > right.lambda + right.uncertainty)
 End Function
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
@@ -33502,9 +33502,9 @@ Friend Function TestPeakAboveEndpoints(ByVal testLeftFactor As Double, ByVal tes
         ByVal testPeakFactor As Double, ByVal testPeakUncertainty As Double, ByVal testRightFactor As Double, _
         ByVal testRightUncertainty As Double, ByVal testForceTolerance As Double) As Boolean
     Dim left As TBranchPoint, point As TBranchPoint, right As TBranchPoint
-    left.Lambda = testLeftFactor: left.uncertainty = testLeftUncertainty
-    point.Lambda = testPeakFactor: point.uncertainty = testPeakUncertainty
-    right.Lambda = testRightFactor: right.uncertainty = testRightUncertainty
+    left.lambda = testLeftFactor: left.uncertainty = testLeftUncertainty
+    point.lambda = testPeakFactor: point.uncertainty = testPeakUncertainty
+    right.lambda = testRightFactor: right.uncertainty = testRightUncertainty
     mRelTol = testForceTolerance
     TestPeakAboveEndpoints = PeakAboveEndpoints(left, point, right)
 End Function
@@ -33514,19 +33514,19 @@ Private Function TryTensionAfterRecoveredPeak(ByVal history As Collection, ByRef
     ' После повторного роста новый различимый спад допускает переход к растягивающей координате.
     If mTensionContinuationTried Or mSearchAccuracy.StopAfterFirstPeak Or Not mUsesPostPeakSpatialArc Then Exit Function
     If mVerifiedPeakFields Is Nothing Or mSolver.WallTimeExpired Then Exit Function
-    If mRecoveryMinimumLambda = 0# Then mRecoveryMinimumLambda = left.Lambda
-    If current.Lambda > left.Lambda Then
+    If mRecoveryMinimumLambda = 0# Then mRecoveryMinimumLambda = left.lambda
+    If current.lambda > left.lambda Then
         mRecoveryDeclineSteps = 0
-        mRecoveryMaximumLambda = GeomMax(mRecoveryMaximumLambda, current.Lambda)
-        If current.Lambda > mRecoveryMinimumLambda + LoadResolution(current.Lambda) Then mLoadRecoveredAfterPeak = True
+        mRecoveryMaximumLambda = GeomMax(mRecoveryMaximumLambda, current.lambda)
+        If current.lambda > mRecoveryMinimumLambda + LoadResolution(current.lambda) Then mLoadRecoveredAfterPeak = True
         Exit Function
     End If
     If Not mLoadRecoveredAfterPeak Then
-        mRecoveryMinimumLambda = GeomMin(mRecoveryMinimumLambda, current.Lambda)
+        mRecoveryMinimumLambda = GeomMin(mRecoveryMinimumLambda, current.lambda)
         Exit Function
     End If
-    If current.Lambda < left.Lambda Then mRecoveryDeclineSteps = mRecoveryDeclineSteps + 1 Else mRecoveryDeclineSteps = 0
-    If mRecoveryDeclineSteps < 2 Or mRecoveryMaximumLambda - current.Lambda <= LoadResolution(current.Lambda) Then Exit Function
+    If current.lambda < left.lambda Then mRecoveryDeclineSteps = mRecoveryDeclineSteps + 1 Else mRecoveryDeclineSteps = 0
+    If mRecoveryDeclineSteps < 2 Or mRecoveryMaximumLambda - current.lambda <= LoadResolution(current.lambda) Then Exit Function
     Dim material As CCoupledASDMeanTension: Set material = mSolver.MeanTensionEquation
     If material Is Nothing Then Exit Function
     mTensionContinuationTried = True
@@ -33558,10 +33558,10 @@ Private Function ContinueOnMeanTension(ByVal history As Collection, ByRef left A
             For degree = 1 To UBound(anchor): seed(degree) = anchor(degree) + share * motion(degree): Next degree
             target = material.measure(seed, False, gradient): increment = target - repeated
             If increment <= 0# Then Exit Function
-            guess = current.Lambda + share * (current.Lambda - left.Lambda)
+            guess = current.lambda + share * (current.lambda - left.lambda)
             accepted = corrector.CorrectTarget(mSolver, material, active, mOffset, mDirection, seed, guess, target, increment, _
                 mMaximumLambda, forceAbsolute, forceRelative, stepLimit, mProbeCount, mProbeBudget, True, mSearchAccuracy, _
-                field, point.Lambda, value, True, usePowellCorrection)
+                field, point.lambda, value, True, usePowellCorrection)
             If accepted Then
                 accepted = mSolver.SpatialIncrementAdvances(previous, anchor, field, advance, span)
                 distance = mSolver.SpatialFieldDistance(anchor, field)
@@ -33571,7 +33571,7 @@ Private Function ContinueOnMeanTension(ByVal history As Collection, ByRef left A
             mSolver.DiscardStep: share = 0.5 * share
         Next attempt
         If Not accepted Then Exit Function
-        point.coordinate = value: point.uncertainty = LoadResolution(point.Lambda)
+        point.coordinate = value: point.uncertainty = LoadResolution(point.lambda)
         Dim use As Double, steelUse As Double, critical As Long, kind As Long
         mSolver.ReadSpatialMaterialUtilization use, steelUse, critical, kind
         If GeomMax(use, steelUse) >= 0.99 Then
@@ -33587,7 +33587,7 @@ Private Function ContinueOnMeanTension(ByVal history As Collection, ByRef left A
             previous = history(history.count - 1): anchor = history(history.count): share = 0.5
             GoTo NextTensionAnchor
         End If
-        mPeakVerificationDetails = mPeakVerificationDetails & " | Растягивающее равновесие lambda=" & CStr(point.Lambda) & ",use=" & CStr(use)
+        mPeakVerificationDetails = mPeakVerificationDetails & " | Растягивающее равновесие lambda=" & CStr(point.lambda) & ",use=" & CStr(use)
         If steelUse > use Then
             If TryCompleteNearMaterial(history, left, current, previousUse) Then ContinueOnMeanTension = True: Exit Function
         Else
@@ -33646,7 +33646,7 @@ Private Function RefreshPostPeakSpatialArc(ByVal history As Collection, ByRef le
     mTrace.ReadPoint history.count - 1, fraction, previousFactor
     If fraction <> 1# Then Exit Function
     mTrace.ReadPoint history.count, fraction, currentFactor
-    If fraction <> 1# Or currentFactor <> current.Lambda Then Exit Function
+    If fraction <> 1# Or currentFactor <> current.lambda Then Exit Function
     If Not mSolver.SelectSpatialDirectionControl(before, after, movement, projection, coordinate, spacing) Then Exit Function
     If Not mUsesPostPeakSpatialArc Then
         nominal = 2# * spacing: increment = nominal: minimum = increment * MIN_STEP_RATIO ' Масштаб задаётся двумя принятыми полями; равновесие и допустимость следующего поля проверяются полностью.
@@ -33655,7 +33655,7 @@ Private Function RefreshPostPeakSpatialArc(ByVal history As Collection, ByRef le
     mProjection = projection
     mUsesPostPeakSpatialArc = True: mUsesFieldControl = True: mUsesTransverseControl = False: mBranchTangentControl = False
     mControlName = "пространственная псевдодуга после максимума ASD"
-    left.historyIndex = history.count - 1: left.Lambda = previousFactor
+    left.historyIndex = history.count - 1: left.lambda = previousFactor
     left.uncertainty = LoadResolution(previousFactor) ' История хранит точные поля и нагрузки; отсутствующая оценка прошлого решения заменяется консервативным разрешением.
     left.coordinate = coordinate - spacing: current.coordinate = coordinate
     mPostPeakArcRevision = mSolver.acceptedRevision: mPostPeakArcProjections = mPostPeakArcProjections + 1
@@ -33672,17 +33672,17 @@ Private Function TryCompleteFirstPeak(ByVal history As Collection, ByRef current
     If Not mSearchAccuracy.StopAfterFirstPeak Then Exit Function
     If mVerifiedPeakFields Is Nothing Then Exit Function
     Dim followingUncertainty As Double
-    followingUncertainty = GeomMax(current.uncertainty, LoadResolution(current.Lambda))
+    followingUncertainty = GeomMax(current.uncertainty, LoadResolution(current.lambda))
     If (mSpatialPeakAttempted Or useStrictFollowing) And current.uncertainty > 0# Then followingUncertainty = current.uncertainty
     Dim peakPointUncertainty As Double: peakPointUncertainty = mVerifiedPeak.uncertainty
-    If peakPointUncertainty <= 0# Then peakPointUncertainty = LoadResolution(mVerifiedPeak.Lambda)
-    If Not mSearchAccuracy.HasVerifiedPeakDrop(mVerifiedPeak.Lambda, mVerifiedPeakAccuracy, peakPointUncertainty, current.Lambda, followingUncertainty) Then Exit Function
-    Dim followingFactor As Double: followingFactor = current.Lambda
+    If peakPointUncertainty <= 0# Then peakPointUncertainty = LoadResolution(mVerifiedPeak.lambda)
+    If Not mSearchAccuracy.HasVerifiedPeakDrop(mVerifiedPeak.lambda, mVerifiedPeakAccuracy, peakPointUncertainty, current.lambda, followingUncertainty) Then Exit Function
+    Dim followingFactor As Double: followingFactor = current.lambda
     If Not CompleteVerifiedPeak(history, current.historyIndex, followingFactor + followingUncertainty) Then Exit Function
-    mFirstPeakDropReached = True: mFirstPeakActualDrop = 100# * (1# - followingFactor / mPeak.Lambda)
+    mFirstPeakDropReached = True: mFirstPeakActualDrop = 100# * (1# - followingFactor / mPeak.lambda)
     mMeta.resultComment = "Подтверждён первый максимум и заданный спад нагрузки после него."
     mMeta.diagnosticDetails = mMeta.diagnosticDetails & "; требуемый спад lambda, %: " & CStr(mSearchAccuracy.PeakDropPercent) & _
-        "; фактический спад lambda, %: " & CStr(100# * (1# - followingFactor / mPeak.Lambda)) & _
+        "; фактический спад lambda, %: " & CStr(100# * (1# - followingFactor / mPeak.lambda)) & _
         "; погрешность равновесия пика: " & CStr(peakPointUncertainty) & _
         "; погрешность следующего равновесия: " & CStr(followingUncertainty) & _
         "; конечный допустимый lambda: " & CStr(followingFactor) & "; предельная деформация материала для этого критерия не обязательна."
@@ -33706,11 +33706,11 @@ Private Function TryContinueRefinedShear(ByVal history As Collection, ByRef left
     mTrace.ReadPoint history.count - 1, fraction, priorLoad
     If fraction <> 1# Then Exit Function
     mTrace.ReadPoint history.count - 2, fraction, olderLoad
-    If fraction <> 1# Or olderLoad <= priorLoad Or priorLoad <= current.Lambda Then Exit Function
+    If fraction <> 1# Or olderLoad <= priorLoad Or priorLoad <= current.lambda Then Exit Function
     Dim point As TBranchPoint, previous As TBranchPoint, toleranceScale As Double
     Dim accepted As Boolean, i As Long, trial As Long, prediction As Variant, guess As Double
     Dim fieldDistance As Double, projection As Double, reference As Double, previousUse As Double
-    previous.historyIndex = history.count - 1: previous.Lambda = priorLoad: previous.coordinate = CoordinateOf(old)
+    previous.historyIndex = history.count - 1: previous.lambda = priorLoad: previous.coordinate = CoordinateOf(old)
     stepSize = 0.5 * spacing: toleranceScale = 0.0002
     mPeakVerificationDetails = mPeakVerificationDetails & " | Строгий короткий поиск по среднему сдвигу."
     For i = 1 To 6
@@ -33719,9 +33719,9 @@ Private Function TryContinueRefinedShear(ByVal history As Collection, ByRef left
             If mSolver.WallTimeExpired Or mProbeCount >= mProbeBudget Then Exit Function
             point.coordinate = current.coordinate + stepSize
             If Not PrepareSecantSeed(history, previous, current, point.coordinate, prediction, guess) Then Exit Function
-            If probe(point, guess, initialField:=prediction, equilibriumScale:=toleranceScale, acceptedLambda:=current.Lambda) Then
-                If point.Lambda > 0# And point.Lambda <= mLocalPeak And Not BeyondMaterialLimit() Then
-                    If mSolver.SpatialPeakStrictState(mOffset, mDirection, point.Lambda, mProjection, point.coordinate) Then
+            If probe(point, guess, initialField:=prediction, equilibriumScale:=toleranceScale, acceptedLambda:=current.lambda) Then
+                If point.lambda > 0# And point.lambda <= mLocalPeak And Not BeyondMaterialLimit() Then
+                    If mSolver.SpatialPeakStrictState(mOffset, mDirection, point.lambda, mProjection, point.coordinate) Then
                         mSolver.copyTrial solved, actual
                         old = history(history.count - 1): anchor = history(history.count)
                         If mSolver.SpatialIncrementAdvances(old, anchor, solved, projection, reference) Then
@@ -33741,7 +33741,7 @@ Private Function TryContinueRefinedShear(ByVal history As Collection, ByRef left
         AcceptPoint history, point
         left = current: previous = current: current = point
         spacing = current.coordinate - previous.coordinate
-        mPeakVerificationDetails = mPeakVerificationDetails & " | Строгий сдвиг lambda=" & CStr(point.Lambda) & ",sigma=" & CStr(point.uncertainty)
+        mPeakVerificationDetails = mPeakVerificationDetails & " | Строгий сдвиг lambda=" & CStr(point.lambda) & ",sigma=" & CStr(point.uncertainty)
         If TryCompleteNearMaterial(history, left, current, previousUse) Then
             TryContinueRefinedShear = True: Exit Function
         End If
@@ -33803,8 +33803,8 @@ Private Function TryMovePeakAnchorLeft(ByVal history As Collection, ByVal trace 
         trace.ReadPoint index, fraction, factor
         If fraction <> 1# Then Exit Function
         field = history(index): coordinate = CoordinateOf(field)
-        If coordinate < left.coordinate And factor < left.Lambda Then
-            left.historyIndex = index: left.coordinate = coordinate: left.Lambda = factor: left.uncertainty = 0#
+        If coordinate < left.coordinate And factor < left.lambda Then
+            left.historyIndex = index: left.coordinate = coordinate: left.lambda = factor: left.uncertainty = 0#
             TryMovePeakAnchorLeft = True
             Exit Function
         End If
@@ -33846,14 +33846,14 @@ Private Sub TestRecordArcProbe(ByVal phase As Long, ByVal history As Collection,
     If rawSolved >= 0 Then
         iterations = mSolver.IterationCount: ResultCode = CLng(mSolver.ResultMeta.ResultCode)
     End If
-    If rawSolved = 1 Then trialLambda = trial.Lambda: trialCoordinate = trial.coordinate
+    If rawSolved = 1 Then trialLambda = trial.lambda: trialCoordinate = trial.coordinate
     If copyTrial Then
         mSolver.copyTrial field, actual
         If Not mReinforcement Is Nothing Then materialUse = mSolver.GoverningMaterialUse(False)
     End If
     Dim packet As Variant
     packet = Array(mTestArcProbeGroup, phase, mProbeCount, mSolver.acceptedRevision, history.count, _
-        current.historyIndex, left.historyIndex, current.Lambda, left.Lambda, current.coordinate, left.coordinate, _
+        current.historyIndex, left.historyIndex, current.lambda, left.lambda, current.coordinate, left.coordinate, _
         nominal, increment, minimum, target, initialLambda, Abs(CLng(hasSeed)), rawSolved, retained, smooth, rejection, _
         Abs(CLng(copyTrial)), iterations, ResultCode, trialLambda, trialCoordinate, materialUse, _
         mAbsTol, mRelTol, POST_PEAK_ARC_EQUILIBRIUM_SCALE, mMaxIterations, mFieldControlChanges)
@@ -33896,7 +33896,7 @@ Private Sub TestRecordPeakProbe(ByVal leftIndex As Long, ByVal shoulder As Long,
     mSolver.TestCopyControlledLinearization mAbsTol * toleranceScale, mRelTol * toleranceScale, info, projection, field, matrix, residual, prefix
     Dim packet As Variant
     packet = Array(mTestArcProbeGroup, 50, mTestPeakReplay, leftIndex, shoulder, position, point.coordinate, _
-        point.Lambda, point.uncertainty, toleranceScale, mSolver.acceptedRevision)
+        point.lambda, point.uncertainty, toleranceScale, mSolver.acceptedRevision)
     mTestArcProbeRecords.Add Array(packet, projection, field, matrix, residual, info, prefix)
 End Sub
 
@@ -33928,18 +33928,18 @@ Private Function VerifySpatialFirstPeak(ByVal history As Collection, ByRef ancho
     Dim witness As TBranchPoint, commonField() As Double, stepSize As Double
     stepSize = 0.25 * incoming
     Do
-        If SpatialPeakTrial(a, b, lambdaA, anchor.Lambda, stepSize, witness, commonField) Then Exit Do
+        If SpatialPeakTrial(a, b, lambdaA, anchor.lambda, stepSize, witness, commonField) Then Exit Do
         stepSize = stepSize * 0.5
         If stepSize < incoming / 128# Or mSolver.WallTimeExpired Or mProbeCount >= mProbeBudget Then Exit Function
     Loop
-    mSolver.AcceptStep: common.Add commonField: commonTrace.Add 1#, witness.Lambda
+    mSolver.AcceptStep: common.Add commonField: commonTrace.Add 1#, witness.lambda
     witness.historyIndex = common.count
     Dim amplitude As Double, fineAmplitude As Double, rough As TBranchPoint, peak As TBranchPoint, tail As TBranchPoint
     Dim fields As Collection, trace As CCoupledLoadTrace, coarseFields As Collection, coarseTrace As CCoupledLoadTrace
     Dim oldBest As Double: oldBest = mBestLambda
     If Not SpatialPeakPass(common, commonTrace, witness, incoming, False, rough, tail, amplitude, fields, trace) Then Exit Function
     Set coarseFields = fields: Set coarseTrace = trace
-    mPeakVerificationDetails = mPeakVerificationDetails & " | coarse peak=" & CStr(rough.Lambda)
+    mPeakVerificationDetails = mPeakVerificationDetails & " | coarse peak=" & CStr(rough.lambda)
     If Not mSolver.ReplayAcceptedFields(common, common.count) Then Exit Function
     If Not SpatialPeakPass(common, commonTrace, witness, incoming * 0.5, True, peak, tail, fineAmplitude, fields, trace) Then Exit Function
     Dim neighborhoodReason As String
@@ -33951,13 +33951,13 @@ Private Function VerifySpatialFirstPeak(ByVal history As Collection, ByRef ancho
     mPeakVerificationDetails = mPeakVerificationDetails & " | spatial neighborhood confirmed"
     Dim uncertainty As Double, accuracy As Double
     uncertainty = rough.uncertainty + peak.uncertainty
-    accuracy = GeomMax(fineAmplitude + peak.uncertainty, Abs(peak.Lambda - rough.Lambda) + uncertainty)
-    accuracy = GeomMax(accuracy, oldBest - peak.Lambda)
-    accuracy = GeomMax(accuracy, PrefixMaximumLambda(anchor.historyIndex) - peak.Lambda)
-    If Not mSearchAccuracy.HasVerifiedPeakDrop(peak.Lambda, accuracy, peak.uncertainty, tail.Lambda, tail.uncertainty) Then Exit Function
+    accuracy = GeomMax(fineAmplitude + peak.uncertainty, Abs(peak.lambda - rough.lambda) + uncertainty)
+    accuracy = GeomMax(accuracy, oldBest - peak.lambda)
+    accuracy = GeomMax(accuracy, PrefixMaximumLambda(anchor.historyIndex) - peak.lambda)
+    If Not mSearchAccuracy.HasVerifiedPeakDrop(peak.lambda, accuracy, peak.uncertainty, tail.lambda, tail.uncertainty) Then Exit Function
     Dim design As Long: design = mDesignHistoryIndex
     If design > anchor.historyIndex Then design = 0
-    If design = 0 And peak.Lambda >= 1# Then
+    If design = 0 And peak.lambda >= 1# Then
         Dim designLeft As Long: designLeft = RefinedDesignLeftIndex(trace)
         If designLeft = 0 Then Exit Function
         If Not VerifyRefinedDesign(fields, designLeft, design) Then Exit Function
@@ -33967,9 +33967,9 @@ Private Function VerifySpatialFirstPeak(ByVal history As Collection, ByRef ancho
     installed = True
     Set mLimitTrace = trace
     RetainVerifiedPeak anchor.historyIndex, peak, accuracy, fields, design
-    mBestLambda = GeomMax(PrefixMaximumLambda(anchor.historyIndex), peak.Lambda)
-    mPeakVerificationDetails = mPeakVerificationDetails & " | spatial resolutions peak=" & CStr(rough.Lambda) & "," & CStr(peak.Lambda) & _
-        "; accuracy=" & CStr(accuracy) & "; fall end=" & CStr(tail.Lambda)
+    mBestLambda = GeomMax(PrefixMaximumLambda(anchor.historyIndex), peak.lambda)
+    mPeakVerificationDetails = mPeakVerificationDetails & " | spatial resolutions peak=" & CStr(rough.lambda) & "," & CStr(peak.lambda) & _
+        "; accuracy=" & CStr(accuracy) & "; fall end=" & CStr(tail.lambda)
     VerifySpatialFirstPeak = TryCompleteFirstPeak(fields, tail, trace)
 End Function
 
@@ -33989,12 +33989,12 @@ Private Function SpatialPeakTrial(ByRef older() As Double, ByRef current() As Do
     seed = prediction: startingLambda = currentLambda + ratio * (currentLambda - olderLambda)
     mProbeCount = mProbeCount + 1: mShoulderProbes = mShoulderProbes + 1
     Dim solved As Boolean
-    solved = mSolver.TryDeformationStep(mOffset, mDirection, row, coordinate + requested, startingLambda, point.Lambda, _
+    solved = mSolver.TryDeformationStep(mOffset, mDirection, row, coordinate + requested, startingLambda, point.lambda, _
         GeomMin(mAbsTol, 0.0000000001), GeomMin(mRelTol, 0.0000000001), CLng(GeomMin(mMaxIterations, 12)), initialField:=seed)
     If solved Then
         Dim actual() As Double, distance As Double, advance As Double, reference As Double
-        If point.Lambda <= 0# Or point.Lambda > mMaximumLambda Then GoTo Failed
-        If Not mSolver.SpatialPeakStrictState(mOffset, mDirection, point.Lambda, row, coordinate + requested) Then GoTo Failed
+        If point.lambda <= 0# Or point.lambda > mMaximumLambda Then GoTo Failed
+        If Not mSolver.SpatialPeakStrictState(mOffset, mDirection, point.lambda, row, coordinate + requested) Then GoTo Failed
         mSolver.copyTrial field, actual
         If Not mSolver.SpatialIncrementAdvances(older, current, field, advance, reference) Then GoTo Failed
         distance = mSolver.SpatialFieldDistance(current, field)
@@ -34005,11 +34005,11 @@ Private Function SpatialPeakTrial(ByRef older() As Double, ByRef current() As Do
             Dim info As Variant, projection() As Double, saved() As Double, matrix() As Double, residual() As Double, prefix() As Double
             mSolver.TestCopyControlledLinearization 0.000001, 0#, info, projection, saved, matrix, residual, prefix
             Dim packet As Variant
-            packet = Array(mTestArcProbeGroup, 51, resolution, mProbeCount, point.Lambda, point.uncertainty, _
+            packet = Array(mTestArcProbeGroup, 51, resolution, mProbeCount, point.lambda, point.uncertainty, _
                 distance, advance, requested, actual(1), actual(2), actual(3), actual(4), actual(5), actual(6))
             mTestArcProbeRecords.Add Array(packet, projection, saved, matrix, residual, info, prefix)
         End If
-        mPeakVerificationDetails = mPeakVerificationDetails & " | spatial=" & CStr(point.Lambda) & ",sigma=" & CStr(point.uncertainty) & _
+        mPeakVerificationDetails = mPeakVerificationDetails & " | spatial=" & CStr(point.lambda) & ",sigma=" & CStr(point.uncertainty) & _
             ",ds=" & CStr(distance) & ",cos=" & CStr(advance / distance)
         SpatialPeakTrial = True: Exit Function
     End If
@@ -34028,7 +34028,7 @@ Private Function SpatialPeakPass(ByVal common As Collection, ByVal commonTrace A
     Set trace = commonTrace.CopyPrefix(commonTrace.count)
     Dim older() As Double, current() As Double, field() As Double, previous As TBranchPoint, present As TBranchPoint, following As TBranchPoint
     older = fields(fields.count - 1): current = fields(fields.count): present = witness
-    Dim fraction As Double: trace.ReadPoint fields.count - 1, fraction, previous.Lambda
+    Dim fraction As Double: trace.ReadPoint fields.count - 1, fraction, previous.lambda
     Dim attempts As Long, stepSize As Double, retry As Double: retry = 1#
     Dim travelled As Double, distanceToPeak As Double, acceptedStep As Double
     Dim found As Boolean, haveTwo As Boolean, extensionUsed As Boolean
@@ -34036,30 +34036,30 @@ Private Function SpatialPeakPass(ByVal common As Collection, ByVal commonTrace A
     If fine Then mPeakVerificationDetails = mPeakVerificationDetails & " | fine resolution" Else mPeakVerificationDetails = mPeakVerificationDetails & " | coarse resolution"
     Do While Not mSolver.WallTimeExpired And mProbeCount + 1 < mProbeBudget
         stepSize = retry * GeomMin(nominal, 1.5 * mSolver.SpatialFieldDistance(older, current))
-        If SpatialPeakTrial(older, current, previous.Lambda, present.Lambda, stepSize, following, field, 1 + Abs(CLng(fine))) Then
-            mSolver.AcceptStep: fields.Add field: trace.Add 1#, following.Lambda
+        If SpatialPeakTrial(older, current, previous.lambda, present.lambda, stepSize, following, field, 1 + Abs(CLng(fine))) Then
+            mSolver.AcceptStep: fields.Add field: trace.Add 1#, following.lambda
             acceptedStep = mSolver.SpatialFieldDistance(current, field)
             following.historyIndex = fields.count
             If haveTwo And Not found Then
-                If present.Lambda - present.uncertainty > previous.Lambda + previous.uncertainty And _
-                        present.Lambda - present.uncertainty > following.Lambda + following.uncertainty Then
+                If present.lambda - present.uncertainty > previous.lambda + previous.uncertainty And _
+                        present.lambda - present.uncertainty > following.lambda + following.uncertainty Then
                     found = True: peak = present: distanceToPeak = travelled
-                    sampling = GeomMax(present.Lambda - previous.Lambda + previous.uncertainty, present.Lambda - following.Lambda + following.uncertainty)
-                ElseIf present.Lambda >= previous.Lambda And present.Lambda > following.Lambda Then
+                    sampling = GeomMax(present.lambda - previous.lambda + previous.uncertainty, present.lambda - following.lambda + following.uncertainty)
+                ElseIf present.lambda >= previous.lambda And present.lambda > following.lambda Then
                     Exit Function
                 End If
             End If
             If found Then
-                If following.Lambda - following.uncertainty > peak.Lambda + peak.uncertainty Then Exit Function
-                If mSearchAccuracy.HasRequiredPeakDrop(peak.Lambda, peak.uncertainty, following.Lambda, following.uncertainty) Then
+                If following.lambda - following.uncertainty > peak.lambda + peak.uncertainty Then Exit Function
+                If mSearchAccuracy.HasRequiredPeakDrop(peak.lambda, peak.uncertainty, following.lambda, following.uncertainty) Then
                     tail = following: SpatialPeakPass = True: Exit Function
                 End If
                 ' Две сетки шагов проверяют окрестность вершины. Для более далёкого спада продолжается обычная ветвь после проверки плеч.
                 If travelled + acceptedStep - distanceToPeak > 2# * GeomMax(nominal, distanceToPeak) Then
-                    guaranteedDrop = present.Lambda - present.uncertainty - following.Lambda - following.uncertainty
-                    predictedLoad = GeomMax(0#, following.Lambda - guaranteedDrop)
+                    guaranteedDrop = present.lambda - present.uncertainty - following.lambda - following.uncertainty
+                    predictedLoad = GeomMax(0#, following.lambda - guaranteedDrop)
                     If extensionUsed Or guaranteedDrop <= 0# Or _
-                            Not mSearchAccuracy.HasRequiredPeakDrop(peak.Lambda, peak.uncertainty, predictedLoad, following.uncertainty) Then
+                            Not mSearchAccuracy.HasRequiredPeakDrop(peak.lambda, peak.uncertainty, predictedLoad, following.uncertainty) Then
                         mPeakVerificationDetails = mPeakVerificationDetails & " | Заданный спад лежит вне проверенного правого плеча."
                         Exit Function
                     End If
@@ -34067,7 +34067,7 @@ Private Function SpatialPeakPass(ByVal common As Collection, ByVal commonTrace A
                     mPeakVerificationDetails = mPeakVerificationDetails & " | Следующий шаг может подтвердить заданный спад."
                 End If
             End If
-            If Not haveTwo And following.Lambda + following.uncertainty < present.Lambda - present.uncertainty Then Exit Function
+            If Not haveTwo And following.lambda + following.uncertainty < present.lambda - present.uncertainty Then Exit Function
             travelled = travelled + acceptedStep
             haveTwo = True: older = current: current = field: previous = present: present = following: retry = 1#
         Else
@@ -34225,8 +34225,8 @@ End Function
 ' Использует сошедшееся нисходящее поле как ориентир до принятия шага. При отказе восстанавливается фактически принятая история.
 Private Function CanPrepareDropWitness(ByVal history As Collection, ByRef current As TBranchPoint, ByRef trial As TBranchPoint) As Boolean
     If mUnverifiedDecline Or mStoredDropAttempted Or mRisingDropAttempted Or mSpatialPeakAttempted Then Exit Function
-    If mTrace Is Nothing Or history.count < 3 Or current.historyIndex <> history.count Or trial.Lambda <= 0# Then Exit Function
-    CanPrepareDropWitness = mSearchAccuracy.HasRequiredPeakDrop(mBestLambda, 0#, trial.Lambda, 0#)
+    If mTrace Is Nothing Or history.count < 3 Or current.historyIndex <> history.count Or trial.lambda <= 0# Then Exit Function
+    CanPrepareDropWitness = mSearchAccuracy.HasRequiredPeakDrop(mBestLambda, 0#, trial.lambda, 0#)
 End Function
 
 ' Добавляет сошедшуюся пробу только в историю-ориентир для независимой проверки спада.
@@ -34234,7 +34234,7 @@ Private Function TryPreparedDropWitness(ByVal history As Collection, ByRef curre
     Dim probeTrace As CCoupledLoadTrace, prepared As New Collection, item As Variant, tail As TBranchPoint
     Set probeTrace = mTrace.CopyPrefix(history.count)
     For Each item In history: prepared.Add item: Next item
-    tail = trial: prepared.Add declined: tail.historyIndex = prepared.count: probeTrace.Add 1#, trial.Lambda
+    tail = trial: prepared.Add declined: tail.historyIndex = prepared.count: probeTrace.Add 1#, trial.lambda
     TryPreparedDropWitness = TryStoredDrop(prepared, probeTrace, tail, history, True)
 End Function
 
@@ -34250,7 +34250,7 @@ Private Function TryStoredDrop(ByVal history As Collection, ByVal sourceTrace As
         If Not mUnverifiedDecline Or mUnverifiedDips - mRecoveredDips <> 1 Then Exit Function
     End If
     If history.count <> sourceTrace.count Or current.historyIndex <> history.count Then Exit Function
-    If mBestLambda <= 0# Or Not mSearchAccuracy.HasRequiredPeakDrop(mBestLambda, 0#, current.Lambda, 0#) Then Exit Function
+    If mBestLambda <= 0# Or Not mSearchAccuracy.HasRequiredPeakDrop(mBestLambda, 0#, current.lambda, 0#) Then Exit Function
     Dim i As Long, fraction As Double, factor As Double, best As Double, index As Long, anchor As Long, dropIndex As Long
     For i = 1 To history.count
         sourceTrace.ReadPoint i, fraction, factor
@@ -34318,9 +34318,9 @@ Private Function TryStoredDrop(ByVal history As Collection, ByVal sourceTrace As
         End If
         If Not coarse Is Nothing Then
             If SameSpatialPeakNeighborhood(common, commonTrace, coarse, coarseTrace, rough.historyIndex, fine, fineTrace, peak.historyIndex, reason, peakOutsideBracket) Then
-                accuracy = GeomMax(sample + peak.uncertainty, Abs(rough.Lambda - peak.Lambda) + rough.uncertainty + peak.uncertainty)
-                accuracy = GeomMax(accuracy, mBestLambda - peak.Lambda)
-                If mSearchAccuracy.HasVerifiedPeakDrop(peak.Lambda, accuracy, peak.uncertainty, tail.Lambda, tail.uncertainty) Then
+                accuracy = GeomMax(sample + peak.uncertainty, Abs(rough.lambda - peak.lambda) + rough.uncertainty + peak.uncertainty)
+                accuracy = GeomMax(accuracy, mBestLambda - peak.lambda)
+                If mSearchAccuracy.HasVerifiedPeakDrop(peak.lambda, accuracy, peak.uncertainty, tail.lambda, tail.uncertainty) Then
                     mUnverifiedDecline = False: mSpatialPeakAttempted = True
                     Set mLimitTrace = fineTrace
                     RetainVerifiedPeak anchor, peak, accuracy, fine, mDesignHistoryIndex
@@ -34358,7 +34358,7 @@ Private Function TraceStoredDrop(ByVal guide As Collection, ByVal guideTrace As 
     last = common(common.count): width = UBound(last): ReDim movement(1 To width)
     ReDim uncertainties(1 To common.count + parts * (guide.count - common.count))
     trace.ReadPoint common.count, fraction, lastFactor
-    usePeak.Lambda = lastFactor: usePeak.historyIndex = common.count
+    usePeak.lambda = lastFactor: usePeak.historyIndex = common.count
     For i = common.count + 1 To guide.count
         If mSolver.WallTimeExpired Then Exit Function
         a = guide(i - 1): b = guide(i)
@@ -34421,17 +34421,17 @@ Private Function TraceStoredDrop(ByVal guide As Collection, ByVal guideTrace As 
                 If factor >= approachLevel Then mSolver.DiscardStep: TraceStoredDrop = True: Exit Function
             End If
             mSolver.AcceptStep: fields.Add field: trace.Add 1#, factor
-            point.Lambda = factor: point.historyIndex = fields.count: uncertainties(fields.count) = point.uncertainty
-            If factor > usePeak.Lambda Then usePeak = point
+            point.lambda = factor: point.historyIndex = fields.count: uncertainties(fields.count) = point.uncertainty
+            If factor > usePeak.lambda Then usePeak = point
             lastFactor = factor: last = field
-            If mSearchAccuracy.HasRequiredPeakDrop(usePeak.Lambda, usePeak.uncertainty, factor, point.uncertainty) Then
+            If mSearchAccuracy.HasRequiredPeakDrop(usePeak.lambda, usePeak.uncertainty, factor, point.uncertainty) Then
                 If usePeak.historyIndex <= common.count Or usePeak.historyIndex >= fields.count Then Exit Function
                 trace.ReadPoint usePeak.historyIndex - 1, fraction, adjacentLeft
                 trace.ReadPoint usePeak.historyIndex + 1, fraction, adjacentRight
-                If usePeak.Lambda - usePeak.uncertainty <= adjacentLeft + uncertainties(usePeak.historyIndex - 1) Or _
-                        usePeak.Lambda - usePeak.uncertainty <= adjacentRight + uncertainties(usePeak.historyIndex + 1) Then Exit Function
-                sample = GeomMax(usePeak.Lambda - adjacentLeft + uncertainties(usePeak.historyIndex - 1), _
-                                 usePeak.Lambda - adjacentRight + uncertainties(usePeak.historyIndex + 1))
+                If usePeak.lambda - usePeak.uncertainty <= adjacentLeft + uncertainties(usePeak.historyIndex - 1) Or _
+                        usePeak.lambda - usePeak.uncertainty <= adjacentRight + uncertainties(usePeak.historyIndex + 1) Then Exit Function
+                sample = GeomMax(usePeak.lambda - adjacentLeft + uncertainties(usePeak.historyIndex - 1), _
+                                 usePeak.lambda - adjacentRight + uncertainties(usePeak.historyIndex + 1))
                 peak = usePeak: tail = point: TraceStoredDrop = True: Exit Function
             End If
         Next k
@@ -34447,7 +34447,7 @@ Private Function TryMeanTensionPeak(ByVal history As Collection, ByRef current A
     End If
     If mUnverifiedDecline Then Exit Function
     If Not mVerifiedPeakFields Is Nothing Then
-        If current.Lambda <= mVerifiedPeak.Lambda + mVerifiedPeakAccuracy + current.uncertainty Then Exit Function
+        If current.lambda <= mVerifiedPeak.lambda + mVerifiedPeakAccuracy + current.uncertainty Then Exit Function
     End If
     Dim equation As CCoupledASDMeanTension: Set equation = mSolver.MeanTensionEquation
     If equation Is Nothing Or current.historyIndex <> history.count Then Exit Function
@@ -34536,9 +34536,9 @@ Private Function TryDeferredCrackPeak(ByVal history As Collection, ByRef current
     last = history.count: first = mCrackPrefix.count
     If last < first + 3 Or current.historyIndex <> last Or Not mVerifiedPeakFields Is Nothing Then Exit Function
     If Not beforeSpatial Then
-        resolution = LoadResolution(current.Lambda)
+        resolution = LoadResolution(current.lambda)
         Dim i As Long, lower As Double, upper As Double
-        lower = current.Lambda: upper = current.Lambda
+        lower = current.lambda: upper = current.lambda
         For i = last - 2 To last - 1
             mTrace.ReadPoint i, fraction, factor
             If fraction <> 1# Then Exit Function
@@ -34559,7 +34559,7 @@ Private Function TryDeferredCrackPeak(ByVal history As Collection, ByRef current
             End If
             maximum = GeomMax(factor, maximum)
         Next i
-        If Not recovered Or current.Lambda < maximum - resolution Then Exit Function
+        If Not recovered Or current.lambda < maximum - resolution Then Exit Function
     End If
     Dim matched As Boolean: matched = SamePeakPrefix(mCrackPrefix, mCrackPrefixTrace, history, mTrace)
     Set mCrackPrefix = Nothing: Set mCrackPrefixTrace = Nothing
@@ -34891,16 +34891,16 @@ FollowFine:
     Dim peak As TBranchPoint, tail As TBranchPoint, fraction As Double, left As Double, right As Double
 CheckMatchedPasses:
     Dim accuracy As Double, limitingDrop As Double, roughTail As Double
-    peak.Lambda = second.PeakFactor: peak.uncertainty = second.PeakUncertainty: peak.historyIndex = second.peakIndex
-    tail.historyIndex = fine.count: fineTrace.ReadPoint tail.historyIndex, fraction, tail.Lambda: tail.uncertainty = second.TailUncertainty
+    peak.lambda = second.PeakFactor: peak.uncertainty = second.PeakUncertainty: peak.historyIndex = second.peakIndex
+    tail.historyIndex = fine.count: fineTrace.ReadPoint tail.historyIndex, fraction, tail.lambda: tail.uncertainty = second.TailUncertainty
     fineTrace.ReadPoint peak.historyIndex - 1, fraction, left: fineTrace.ReadPoint peak.historyIndex + 1, fraction, right
-    accuracy = GeomMax(peak.Lambda - GeomMin(left, right) + peak.uncertainty, _
-        Abs(first.PeakFactor - peak.Lambda) + first.PeakUncertainty + peak.uncertainty)
-    accuracy = GeomMax(accuracy, oldBest - peak.Lambda)
-    limitingDrop = (1# - mSearchAccuracy.PeakDropPercent / 100#) * GeomMin(roughLower, peak.Lambda - peak.uncertainty)
+    accuracy = GeomMax(peak.lambda - GeomMin(left, right) + peak.uncertainty, _
+        Abs(first.PeakFactor - peak.lambda) + first.PeakUncertainty + peak.uncertainty)
+    accuracy = GeomMax(accuracy, oldBest - peak.lambda)
+    limitingDrop = (1# - mSearchAccuracy.PeakDropPercent / 100#) * GeomMin(roughLower, peak.lambda - peak.uncertainty)
     coarseTrace.ReadPoint coarse.count, fraction, roughTail
-    If GeomMax(roughTail + first.TailUncertainty, tail.Lambda + tail.uncertainty) > limitingDrop Then reason = "общий спад": GoTo Restore
-    If Not mSearchAccuracy.HasVerifiedPeakDrop(peak.Lambda, accuracy, peak.uncertainty, tail.Lambda, tail.uncertainty) Then reason = "точность пика": GoTo Restore
+    If GeomMax(roughTail + first.TailUncertainty, tail.lambda + tail.uncertainty) > limitingDrop Then reason = "общий спад": GoTo Restore
+    If Not mSearchAccuracy.HasVerifiedPeakDrop(peak.lambda, accuracy, peak.uncertainty, tail.lambda, tail.uncertainty) Then reason = "точность пика": GoTo Restore
     Dim savedPeak As TBranchPoint, savedAccuracy As Double, savedDesignIndex As Long
     Dim savedPeakFields As Collection, savedPeakTrace As CCoupledLoadTrace
     savedPeak = mVerifiedPeak: savedAccuracy = mVerifiedPeakAccuracy: savedDesignIndex = mVerifiedPeakDesignIndex
@@ -34909,7 +34909,7 @@ CheckMatchedPasses:
     RetainVerifiedPeak common.count, peak, accuracy, fine, mDesignHistoryIndex
     If TryCompleteFirstPeak(fine, tail, fineTrace) Then
         mMeta.diagnosticDetails = mMeta.diagnosticDetails & " | Пик по средней координате растяжения ASD; общий участок " & CStr(common.count) & _
-            "; принятые максимумы " & CStr(first.PeakFactor) & " и " & CStr(peak.Lambda)
+            "; принятые максимумы " & CStr(first.PeakFactor) & " и " & CStr(peak.lambda)
         If isEventPair Then mMeta.diagnosticDetails = mMeta.diagnosticDetails & "; подтверждён переход растяжения ASD на двух разбиениях"
         VerifyMeanTensionPeak = True: Exit Function
     End If
@@ -35014,7 +35014,7 @@ Private Sub SelectReachedHistory()
         End If
     Next branch
     If mReachedTrace Is Nothing Then Exit Sub
-    ReadAcceptedTraceStage mReachedTrace, maximum, mReachedAfterPeak, mReachedDescending
+    mReachedTrace.ReadAcceptedStage mRelTol, maximum, mReachedAfterPeak, mReachedDescending
     mReachedLambda = maximum
 End Sub
 
@@ -35023,7 +35023,7 @@ Private Sub ReadSelectedStopStage(ByRef passedPeak As Boolean, ByRef rawDecline 
         ByRef verifiedPeak As Boolean, ByRef nearMaterial As Boolean, ByRef materialAwaitingPeak As Boolean)
     If TurnProvidesLowerBound() Then
         Dim maximum As Double
-        ReadAcceptedTraceStage mTurnTrace, maximum, rawDecline, descending
+        mTurnTrace.ReadAcceptedStage mRelTol, maximum, rawDecline, descending
         passedPeak = False: materialAwaitingPeak = mTurnMaterialEnded
     ElseIf Not mReachedTrace Is Nothing Then
         passedPeak = mReachedAfterPeak: rawDecline = mReachedAfterPeak: descending = mReachedDescending
@@ -35034,27 +35034,13 @@ Private Sub ReadSelectedStopStage(ByRef passedPeak As Boolean, ByRef rawDecline 
     verifiedPeak = False: nearMaterial = False
 End Sub
 
-Private Sub ReadAcceptedTraceStage(ByVal trace As CCoupledLoadTrace, ByRef maximum As Double, _
-        ByRef decline As Boolean, ByRef descending As Boolean)
-    Dim i As Long, previous As Double, fraction As Double, factor As Double
-    decline = False: descending = False: previous = -1#: maximum = -1#
-    For i = 1 To trace.count
-        trace.ReadPoint i, fraction, factor
-        If fraction = 1# Then
-            If factor < maximum - LoadResolution(maximum) Then decline = True
-            descending = (previous >= 0# And factor < previous - LoadResolution(previous))
-            previous = factor: maximum = GeomMax(maximum, factor)
-        End If
-    Next i
-End Sub
-
 Private Function CheckMaterialTurnBeforeAcceptance(ByRef anchor() As Double, ByRef previous() As Double, _
         ByVal currentLambda As Double, ByVal previousLambda As Double, ByVal measure As Double, ByVal nominal As Double, _
         ByVal point As Long, ByVal side As Long, ByRef trial As TBranchPoint, ByRef field() As Double, ByRef actual() As Double, _
         ByRef material As Double, ByRef steel As Double, ByRef critical As Long, ByRef kind As Long, ByVal iterations As Long) As Boolean
     CheckMaterialTurnBeforeAcceptance = True
     If mProbeCount + 2 > mProbeBudget Or mSolver.WallTimeExpired Then Exit Function
-    If currentLambda <= previousLambda Or currentLambda - trial.Lambda <= currentLambda - previousLambda Then Exit Function
+    If currentLambda <= previousLambda Or currentLambda - trial.lambda <= currentLambda - previousLambda Then Exit Function
     If Not mSolver.CompressionTrialCrossesPrincipal() Then Exit Function
 
     Dim movement() As Double, projection() As Double, initial() As Double, coordinate As Double, length As Double, i As Long
@@ -35080,7 +35066,7 @@ Private Function CheckMaterialTurnBeforeAcceptance(ByRef anchor() As Double, ByR
                 mSolver.SpatialFieldDistance(initial, moved) <= spacing Then
             If mSolver.ReadTrialCompressionControl(point, side, raw) Then
                 If raw > measure And raw - measure <= nominal Then
-                    trial.Lambda = found: field = moved: actual = forces
+                    trial.lambda = found: field = moved: actual = forces
                     material = use: steel = bar: critical = index: kind = mechanism
                     mProbeDetails = "Восходящая ветвь подтверждена пространственным шагом перед знаковой границей."
                     Exit Function
@@ -35090,7 +35076,7 @@ Private Function CheckMaterialTurnBeforeAcceptance(ByRef anchor() As Double, ByR
     End If
     seed = field: mSolver.DiscardStep: mProbeCount = mProbeCount + 1
     CheckMaterialTurnBeforeAcceptance = mSolver.TryASDCompressionDriveStep(mOffset, mDirection, point, side, _
-            originalControl, trial.Lambda, restored, mAbsTol, mRelTol, 1, initialField:=seed, checkSeed:=True)
+            originalControl, trial.lambda, restored, mAbsTol, mRelTol, 1, initialField:=seed, checkSeed:=True)
 End Function
 
 Private Function ConfirmSpatialPeak(ByVal analysis As CCoupledSectionAnalysis, ByVal spec As CMaterialModelSpec, _
@@ -35103,7 +35089,7 @@ Private Function ConfirmSpatialPeak(ByVal analysis As CCoupledSectionAnalysis, B
     top = fine.BestLambda
     fine.CopyAccepted fields, trace
     Set mReachedFields = Nothing: Set mReachedTrace = Nothing: mReachedLambda = -1#
-    mBestLambda = top: mPeak.Lambda = top: mPeak.historyIndex = prefix.count: mHasPeak = True
+    mBestLambda = top: mPeak.lambda = top: mPeak.historyIndex = prefix.count: mHasPeak = True
     mPeakAccuracy = totalError: Set mLimitFields = prefix: Set mLimitTrace = peakTrace: mLimitResultants = actual
     mMaterialEventPoint = point: mMaterialEventKind = cplConcreteCompression
     mDesignHistoryIndex = fine.VerifiedDesignIndex
@@ -35274,9 +35260,9 @@ Private Function TryShortenPeakShoulder(ByRef point As TBranchPoint, ByRef left 
         ByVal originalRightIndex As Long, ByVal history As Collection) As Boolean
     If Not UsesRefinedTransverseShoulders() Then Exit Function
     If toleranceScale >= 1# Or mProbeCount + 2 > mProbeBudget Or mSolver.WallTimeExpired Then Exit Function
-    Dim lower As Double: lower = peak.Lambda - peak.uncertainty
-    If lower <= left.Lambda + left.uncertainty Then Exit Function
-    If lower - (right.Lambda + right.uncertainty) <= mSearchAccuracy.PeakTolerance(peak.Lambda) Then Exit Function
+    Dim lower As Double: lower = peak.lambda - peak.uncertainty
+    If lower <= left.lambda + left.uncertainty Then Exit Function
+    If lower - (right.lambda + right.uncertainty) <= mSearchAccuracy.PeakTolerance(peak.lambda) Then Exit Function
     Dim original As Double: original = point.coordinate
     ' У непринятой точки индекс может остаться от предыдущей пробы. Сверяем саму координату.
     If originalRightIndex > 0 And originalRightIndex <= history.count Then
@@ -35289,14 +35275,14 @@ Private Function TryShortenPeakShoulder(ByRef point As TBranchPoint, ByRef left 
     Dim previous() As Double, current() As Double, seed As Variant, share As Double, guess As Double, i As Long
     previous = refined(refined.count - 1): current = refined(refined.count)
     share = (target - right.coordinate) / (right.coordinate - peak.coordinate)
-    guess = right.Lambda + share * (right.Lambda - peak.Lambda)
+    guess = right.lambda + share * (right.lambda - peak.lambda)
     If guess <= 0# Then Exit Function
     For i = 1 To UBound(current): current(i) = current(i) + share * (current(i) - previous(i)): Next i
     seed = current: point.coordinate = target
     mPeakVerificationDetails = mPeakVerificationDetails & " | Половина крайнего правого шага, цель " & CStr(target)
     mShoulderProbes = mShoulderProbes + 1
     If probe(point, guess, keepYieldControl:=True, initialField:=seed, _
-            allowHybridRecovery:=mSolver.SupportsHybridRecovery, acceptedLambda:=right.Lambda, equilibriumScale:=toleranceScale) Then
+            allowHybridRecovery:=mSolver.SupportsHybridRecovery, acceptedLambda:=right.lambda, equilibriumScale:=toleranceScale) Then
         TryShortenPeakShoulder = True
     Else
         mSolver.DiscardStep: point.coordinate = original
@@ -35314,15 +35300,15 @@ End Function
 Private Function TryStartStrainMetricContinuation(ByVal history As Collection, ByRef left As TBranchPoint, _
         ByRef current As TBranchPoint) As Boolean
     If mStrainMetricTried Or mSearchAccuracy.StopAfterFirstPeak Or mSolver.WallTimeExpired Then Exit Function
-    If left.Lambda - current.Lambda <= mSearchAccuracy.PeakTolerance(current.Lambda) Then Exit Function
+    If left.lambda - current.lambda <= mSearchAccuracy.PeakTolerance(current.lambda) Then Exit Function
     Dim previous() As Double, anchor() As Double, field() As Double, row() As Double
     Dim measure As Double, estimate As Double, width As Double, conditioning As Double
     previous = history(history.count - 1): anchor = history(history.count)
     width = 0.5 * mSolver.SpatialFieldDistance(previous, anchor)
     If width <= 0# Then Exit Function
-    If Not mSolver.TryPredictSpatialContinuation(mOffset, mDirection, previous, anchor, current.Lambda, width, field, estimate, row, measure, _
+    If Not mSolver.TryPredictSpatialContinuation(mOffset, mDirection, previous, anchor, current.lambda, width, field, estimate, row, measure, _
             inspectCondition:=True, reciprocalCondition:=conditioning) Then Exit Function
-    If estimate <= current.Lambda Then Exit Function
+    If estimate <= current.lambda Then Exit Function
     If conditioning >= Sqr((UBound(field) + 1#) / (2# ^ 52)) Then Exit Function
     mStrainMetricTried = True
     TryStartStrainMetricContinuation = ContinueOnStrainMetric(history, left, current, field, row, measure, estimate, width)
@@ -35356,7 +35342,7 @@ Private Function ContinueOnStrainMetric(ByVal history As Collection, ByRef left 
                 predicted = True
             Else
                 width = share * mSolver.SpatialFieldDistance(previous, anchor)
-                predicted = mSolver.TryPredictSpatialContinuation(mOffset, mDirection, previous, anchor, current.Lambda, width, _
+                predicted = mSolver.TryPredictSpatialContinuation(mOffset, mDirection, previous, anchor, current.lambda, width, _
                     prediction, estimate, row, target)
             End If
             If predicted Then
@@ -35378,7 +35364,7 @@ Private Function ContinueOnStrainMetric(ByVal history As Collection, ByRef left 
                 solved = (solved And advance >= 0.25 * distance And distance >= 0.2 * width And distance <= 2.5 * width And _
                     mSolver.SpatialFieldDistance(prediction, field) <= width And GeomMax(materialUse, steelUse) <= 1# And _
                     trial > 0# And trial <= mMaximumLambda)
-                If solved And trial < current.Lambda Then
+                If solved And trial < current.lambda Then
                     variation = GeomMax(0#, materialUse - anchorUse)
                     solved = (variation * mSolver.CandidateEquilibriumUse(mAbsTol, mRelTol) <= 0.05)
                 End If
@@ -35387,7 +35373,7 @@ Private Function ContinueOnStrainMetric(ByVal history As Collection, ByRef left 
             mSolver.DiscardStep: share = 0.5 * share
         Next attempt
         If Not solved Then Exit Function
-        point.Lambda = trial: point.coordinate = target: point.uncertainty = LoadResolution(trial)
+        point.lambda = trial: point.coordinate = target: point.uncertainty = LoadResolution(trial)
         nearMaterial = mSearchAccuracy.IsMaterialStrainLocalized(GeomMax(materialUse, steelUse))
         checked = False
         If nearMaterial Then
@@ -35395,7 +35381,7 @@ Private Function ContinueOnStrainMetric(ByVal history As Collection, ByRef left 
             If Not checked Then mSolver.DiscardStep: Exit Function
         End If
         priorGain = 0#
-        If trial > current.Lambda Then priorGain = materialUse - anchorUse
+        If trial > current.lambda Then priorGain = materialUse - anchorUse
         AcceptPoint history, point
         left = current: current = point
         If checked Then
@@ -40611,7 +40597,7 @@ End Sub
 ====================================================================================================
 COMPONENT: CCoupledLoadTrace
 TYPE: 2
-LINES: 61
+LINES: 76
 ====================================================================================================
 Option Explicit
 
@@ -40629,8 +40615,8 @@ Private Sub Class_Initialize()
 End Sub
 
 ' Дописывает подтверждённое состояние при известном параметре нагружения.
-Friend Sub Add(ByVal offsetFraction As Double, ByVal Lambda As Double)
-    mPoints.Add Array(offsetFraction, Lambda)
+Friend Sub Add(ByVal offsetFraction As Double, ByVal lambda As Double)
+    mPoints.Add Array(offsetFraction, lambda)
 End Sub
 
 ' Возвращает число подтверждённых точек текущей последовательности.
@@ -40639,9 +40625,24 @@ Friend Property Get count() As Long
 End Property
 
 ' Читает параметры одной подтверждённой точки по порядку нагружения.
-Friend Sub ReadPoint(ByVal index As Long, ByRef offsetFraction As Double, ByRef Lambda As Double)
+Friend Sub ReadPoint(ByVal index As Long, ByRef offsetFraction As Double, ByRef lambda As Double)
     Dim data As Variant: data = mPoints.item(index)
-    offsetFraction = data(0): Lambda = data(1)
+    offsetFraction = data(0): lambda = data(1)
+End Sub
+
+' Считывает достигнутую нагрузку и стадию её изменения после приложения постоянной части.
+Friend Sub ReadAcceptedStage(ByVal relativeTolerance As Double, ByRef maximum As Double, _
+        ByRef decline As Boolean, ByRef descending As Boolean)
+    Dim index As Long, previous As Double, fraction As Double, factor As Double
+    maximum = -1#: previous = -1#: decline = False: descending = False
+    For index = 1 To mPoints.count
+        ReadPoint index, fraction, factor
+        If fraction = 1# Then
+            If factor < maximum - 8# * relativeTolerance * (1# + Abs(maximum)) Then decline = True
+            descending = (previous >= 0# And factor < previous - 8# * relativeTolerance * (1# + Abs(previous)))
+            previous = factor: maximum = GeomMax(maximum, factor)
+        End If
+    Next index
 End Sub
 
 ' Обнаруживает восстановление нагрузки после спада, превышающего допуск поиска пика.
@@ -40665,10 +40666,10 @@ End Function
 
 ' Создаёт независимую ветвь из принятого префикса истории.
 Friend Function CopyPrefix(ByVal count As Long) As CCoupledLoadTrace
-    Dim result As New CCoupledLoadTrace, i As Long, offsetFraction As Double, Lambda As Double
+    Dim result As New CCoupledLoadTrace, i As Long, offsetFraction As Double, lambda As Double
     For i = 1 To count
-        ReadPoint i, offsetFraction, Lambda
-        result.Add offsetFraction, Lambda
+        ReadPoint i, offsetFraction, lambda
+        result.Add offsetFraction, lambda
     Next i
     Set CopyPrefix = result
 End Function
@@ -48797,7 +48798,7 @@ End Function
 ====================================================================================================
 COMPONENT: CCoupledSectionAnalysis
 TYPE: 2
-LINES: 2022
+LINES: 2032
 ====================================================================================================
 Option Explicit
 
@@ -50794,13 +50795,23 @@ GuideUnresolved:
     If guided.BestLambda - solved.BestLambda > 0# Then Set solved = guided
     solved.CopyAccepted fields, trace
     If solved.BestLambda <= 0# And Not expired And Not mCapacityBudget.IsExpired Then GoTo ReleaseGuideSolver
-    Dim lower As Double: lower = -1#
-    If solved.BestLambda > 0# Then lower = solved.BestLambda
-    Set meta = New CResultMeta
-    If expired Or mCapacityBudget.IsExpired Then
-        meta.SetResult rsTimeOut, rcTimeLimitReached, rkCapacity, "Лимит полного поиска на целевой квадратуре."
+    Dim lower As Double, observedDecline As Boolean, descending As Boolean
+    trace.ReadAcceptedStage RELATIVE_TOLERANCE, lower, observedDecline, descending
+    expired = expired Or mCapacityBudget.IsExpired
+    Dim stopCause As String: stopCause = "NumFail"
+    If expired Then stopCause = "Лимит " & CStr(mCapacityBudget.MaximumSeconds) & " с"
+    Dim comment As String
+    If limitLambda > 0# And limitLambda >= lower Then
+        comment = stopCause & ": контроль НДС при заданной нагрузке не завершён."
     Else
-        meta.SetSolverFailure sfcNumericalFailure, rkCapacity, "Не подтверждён предел на целевой квадратуре.", True
+        comment = mCapacityPolicy.UnfinishedComment(stopCause, False, descending, False, _
+            observedDecline:=observedDecline, materialAwaitingPeak:=limitLambda > 0#)
+    End If
+    Set meta = New CResultMeta
+    If expired Then
+        meta.SetResult rsTimeOut, rcTimeLimitReached, rkCapacity, comment
+    Else
+        meta.SetSolverFailure sfcNumericalFailure, rkCapacity, comment, True
     End If
     capacity.InitializeCoupledUnresolved meta, loadPath, lower
     capacity.AppendCoupledSearchDiagnostic guideDetails & " На целевой квадратуре принято состояний: " & CStr(fields.count) & "."

@@ -5146,7 +5146,7 @@ Private Sub SelectReachedHistory()
         End If
     Next branch
     If mReachedTrace Is Nothing Then Exit Sub
-    ReadAcceptedTraceStage mReachedTrace, maximum, mReachedAfterPeak, mReachedDescending
+    mReachedTrace.ReadAcceptedStage mRelTol, maximum, mReachedAfterPeak, mReachedDescending
     mReachedLambda = maximum
 End Sub
 
@@ -5155,7 +5155,7 @@ Private Sub ReadSelectedStopStage(ByRef passedPeak As Boolean, ByRef rawDecline 
         ByRef verifiedPeak As Boolean, ByRef nearMaterial As Boolean, ByRef materialAwaitingPeak As Boolean)
     If TurnProvidesLowerBound() Then
         Dim maximum As Double
-        ReadAcceptedTraceStage mTurnTrace, maximum, rawDecline, descending
+        mTurnTrace.ReadAcceptedStage mRelTol, maximum, rawDecline, descending
         passedPeak = False: materialAwaitingPeak = mTurnMaterialEnded
     ElseIf Not mReachedTrace Is Nothing Then
         passedPeak = mReachedAfterPeak: rawDecline = mReachedAfterPeak: descending = mReachedDescending
@@ -5164,20 +5164,6 @@ Private Sub ReadSelectedStopStage(ByRef passedPeak As Boolean, ByRef rawDecline 
         Exit Sub
     End If
     verifiedPeak = False: nearMaterial = False
-End Sub
-
-Private Sub ReadAcceptedTraceStage(ByVal trace As CCoupledLoadTrace, ByRef maximum As Double, _
-        ByRef decline As Boolean, ByRef descending As Boolean)
-    Dim i As Long, previous As Double, fraction As Double, factor As Double
-    decline = False: descending = False: previous = -1#: maximum = -1#
-    For i = 1 To trace.Count
-        trace.ReadPoint i, fraction, factor
-        If fraction = 1# Then
-            If factor < maximum - LoadResolution(maximum) Then decline = True
-            descending = (previous >= 0# And factor < previous - LoadResolution(previous))
-            previous = factor: maximum = GeomMax(maximum, factor)
-        End If
-    Next i
 End Sub
 
 Private Function CheckMaterialTurnBeforeAcceptance(ByRef anchor() As Double, ByRef previous() As Double, _

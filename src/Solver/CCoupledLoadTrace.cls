@@ -38,6 +38,21 @@ Friend Sub ReadPoint(ByVal index As Long, ByRef offsetFraction As Double, ByRef 
     offsetFraction = data(0): lambda = data(1)
 End Sub
 
+' Считывает достигнутую нагрузку и стадию её изменения после приложения постоянной части.
+Friend Sub ReadAcceptedStage(ByVal relativeTolerance As Double, ByRef maximum As Double, _
+        ByRef decline As Boolean, ByRef descending As Boolean)
+    Dim index As Long, previous As Double, fraction As Double, factor As Double
+    maximum = -1#: previous = -1#: decline = False: descending = False
+    For index = 1 To mPoints.Count
+        ReadPoint index, fraction, factor
+        If fraction = 1# Then
+            If factor < maximum - 8# * relativeTolerance * (1# + Abs(maximum)) Then decline = True
+            descending = (previous >= 0# And factor < previous - 8# * relativeTolerance * (1# + Abs(previous)))
+            previous = factor: maximum = GeomMax(maximum, factor)
+        End If
+    Next index
+End Sub
+
 ' Обнаруживает восстановление нагрузки после спада, превышающего допуск поиска пика.
 Friend Function HasRecoveredTurn(ByVal accuracy As CCoupledSearchAccuracy, Optional ByVal first As Long = 1, _
         Optional ByVal currentOnly As Boolean = True) As Boolean
