@@ -2626,26 +2626,15 @@ End Function
 Private Function TryProjectedZeroLoad(ByVal history As Collection, ByRef current As TBranchPoint, ByRef trial As TBranchPoint, _
         ByRef reference() As Double, ByVal portion As Double, Optional ByVal maximumDistance As Double = 0#, _
         Optional ByRef attemptedIndex As Long = 0) As Boolean
-    Dim anchor() As Double, prediction() As Double, field() As Double, actual() As Double
-    Dim distance As Double, i As Long, seed As Variant
     If mProbeCount >= mProbeBudget Or mSolver.WallTimeExpired Then Exit Function
-    anchor = history(current.historyIndex): prediction = anchor
-    For i = 1 To UBound(anchor): prediction(i) = anchor(i) + portion * (reference(i) - anchor(i)): Next i
-    distance = mSolver.SpatialFieldDistance(anchor, prediction)
-    If distance <= 0# Then Exit Function
-    If maximumDistance > 0# And distance > maximumDistance Then Exit Function
-    attemptedIndex = current.historyIndex
-    seed = prediction: mProbeCount = mProbeCount + 1
-    If Not mSolver.TryStep(mOffset(1), mOffset(2), mOffset(3), mOffset(4), mOffset(5), mOffset(6), _
-            mAbsTol, mRelTol, mMaxIterations, initialField:=seed) Then GoTo Failed
-    mSolver.copyTrial field, actual
-    If mSolver.SpatialFieldDistance(prediction, field) > 0.25 * distance Then GoTo Failed
-    If Not UpdateTrialCoordinate(trial, current.coordinate) Then GoTo Failed
+    Dim anchor() As Double, attempted As Boolean, solved As Boolean
+    anchor = history(current.historyIndex)
+    solved = mSolver.TryFixedOffsetBoundary(mOffset, anchor, reference, portion, maximumDistance, mAbsTol, mRelTol, mMaxIterations, attempted)
+    If attempted Then attemptedIndex = current.historyIndex: mProbeCount = mProbeCount + 1
+    If Not solved Then Exit Function
+    If Not UpdateTrialCoordinate(trial, current.coordinate) Then mSolver.DiscardStep: Exit Function
     trial.Lambda = 0#: trial.uncertainty = LoadResolution(0#)
     TryProjectedZeroLoad = True
-    Exit Function
-Failed:
-    mSolver.DiscardStep
 End Function
 
 ' Принимает решённую границу ветви и проверяет штатные критерии материала и спада на этом шаге.

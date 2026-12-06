@@ -4774,6 +4774,29 @@ Private Function PublishPrincipalCandidate(ByRef field() As Double, ByVal Lambda
     PublishPrincipalCandidate = True
 End Function
 
+' Решает равновесие при постоянной части пути с проходом в окрестности экстраполированного поля.
+Friend Function TryFixedOffsetBoundary(ByRef offset() As Double, ByRef anchor() As Double, ByRef reference() As Double, _
+        ByVal portion As Double, ByVal maximumDistance As Double, ByVal absoluteTolerance As Double, _
+        ByVal relativeTolerance As Double, ByVal iterations As Long, Optional ByRef attempted As Boolean = False) As Boolean
+    Dim prediction() As Double, field() As Double, resultants() As Double, distance As Double, index As Long, seed As Variant
+    attempted = False: prediction = anchor
+    For index = 1 To UBound(anchor)
+        prediction(index) = anchor(index) + portion * (reference(index) - anchor(index))
+    Next index
+    distance = SpatialFieldDistance(anchor, prediction)
+    If distance <= 0# Then Exit Function
+    If maximumDistance > 0# And distance > maximumDistance Then Exit Function
+    attempted = True: seed = prediction
+    If TryStep(offset(1), offset(2), offset(3), offset(4), offset(5), offset(6), absoluteTolerance, relativeTolerance, iterations, initialField:=seed) Then
+        CopyTrial field, resultants
+        If SpatialFieldDistance(prediction, field) <= 0.25 * distance Then
+            TryFixedOffsetBoundary = True
+            Exit Function
+        End If
+    End If
+    DiscardStep
+End Function
+
 ' Вычисляет механическое расстояние в общей тензорной метрике трёх станций без множителей связей.
 Friend Function SpatialFieldDistance(ByRef first() As Double, ByRef second() As Double) As Double
     Dim movement() As Double, unused() As Double, i As Long, square As Double

@@ -29,6 +29,7 @@ Private mRefinedEntryIndex As Long, mRefinedEntryLambda As Double
 Private mUseRefinedEntry As Boolean, mUseWidePrediction As Boolean
 Private mUseShortenedDecline As Boolean
 Private mAdaptiveGuideRecovery As Boolean, mGuideReady As Boolean
+Private mReturnedToZero As Boolean
 
 ' Принимает исторические поля только до первого достигнутого максимума и заново проверяет их на обоих экземплярах.
 Friend Sub Follow(ByVal path As CLoadPathVector, ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, _
@@ -415,6 +416,9 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
         If mBudget.IsExpired Then Exit For
         For i = 1 To width: change(i) = current(i) - previous(i): Next i
         If Not solver.SelectSpatialDirectionControl(previous, current, change, projection, coordinate, previousLength) Then Exit For
+        If mAdaptiveGuideRecovery And Not solver.BuildsCapacityGuide And cuts = 0 Then
+            If TryFinishAtPathOrigin(solver, baseLoad, previous, current, olderLoad, previousLoad, factor, previousLength) Then Exit For
+        End If
         For i = 1 To width: change(i) = previous(i) - older(i): Next i
         If Not solver.SelectSpatialDirectionControl(older, previous, change, unused, discarded, olderLength) Then Exit For
         fromWide = False
@@ -621,6 +625,26 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
         End If
     Next count
 End Sub
+
+' При последовательном спаде проверяет нулевую переменную нагрузку в пределах предыдущего пространственного шага.
+Private Function TryFinishAtPathOrigin(ByVal solver As CCoupledNewtonSolver, ByRef baseLoad() As Double, _
+        ByRef previous() As Double, ByRef current() As Double, ByVal olderLoad As Double, _
+        ByVal previousLoad As Double, ByVal factor As Double, ByVal previousLength As Double) As Boolean
+    If factor <= 0# Or previousLoad - factor < factor Or olderLoad <= previousLoad Then Exit Function
+    Dim field() As Double, forces() As Double, utilization As Double
+    If Not solver.TryFixedOffsetBoundary(baseLoad, current, previous, -factor / (previousLoad - factor), previousLength, _
+            mAbsolute, mRelative, mIterations) Then Exit Function
+    utilization = solver.GoverningMaterialUse(False)
+    If utilization > 1# Or mAccuracy.IsMaterialStrainLocalized(utilization) Then solver.DiscardStep: Exit Function
+    solver.CopyTrial field, forces
+    AcceptOrdinary solver, field, forces, 1#, 0#
+    mReturnedToZero = True: TryFinishAtPathOrigin = True
+End Function
+
+' Отмечает граничное равновесие при полностью приложенной постоянной части нагрузки.
+Friend Property Get ReturnedToZero() As Boolean
+    ReturnedToZero = mReturnedToZero
+End Property
 
 ' Пробует промежуточную цель сжатия, когда близкая к пределу пространственная дуга не даёт допустимого шага.
 ' Геометрический ход и пределы материалов проверяются от той же принятой истории. Материальная цель сама не завершает поиск.

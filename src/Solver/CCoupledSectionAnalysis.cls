@@ -1507,7 +1507,11 @@ Friend Function CompleteCapacityRetry(ByVal original As CCapacityResult, ByVal r
         If interrupted Or secondMeta.InternalStatus = rsTimeOut Then
             Dim comment As String: comment = secondMeta.resultComment
             If right$(comment, 1) = "." Then comment = left$(comment, Len(comment) - 1)
-            selected.StoreCoupledStopComment comment & "; сохранена граница первой попытки."
+            If firstMeta.ResultCode = rcLoadPathReturnedToZero Then
+                selected.StoreCoupledStopComment comment & "; первая ветвь дошла до " & ChrW$(&H3BB) & " = 0."
+            Else
+                selected.StoreCoupledStopComment comment & "; сохранена граница первой попытки."
+            End If
         End If
     Else
         Set selected = repeated
@@ -2016,6 +2020,9 @@ GuideUnresolved:
     Set meta = New CResultMeta
     If expired Then
         meta.SetResult rsTimeOut, rcTimeLimitReached, rkCapacity, comment
+    ElseIf solved.ReturnedToZero Then
+        meta.SetResult rsNumericalFailure, rcLoadPathReturnedToZero, rkCapacity, _
+            mCapacityPolicy.UnfinishedComment("Достигнуто " & ChrW$(&H3BB) & " = 0", False, False, False)
     Else
         meta.SetSolverFailure sfcNumericalFailure, rkCapacity, comment, True
     End If
