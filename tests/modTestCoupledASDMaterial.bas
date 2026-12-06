@@ -52,7 +52,8 @@ End Sub
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Загружает закреплённые подготовленные ветви без файлового доступа рабочего материала.
-Public Function TestReadFlow(ByVal folder As String, ByVal name As String) As CCoupledASDFlow
+Public Function TestReadFlow(ByVal folder As String, ByVal name As String, _
+        Optional ByVal nativeSingleUpdate As Boolean = False) As CCoupledASDFlow
     Dim handle As Integer, line As String, head As Variant, flow As New CCoupledASDFlow
     Dim tension As CCoupledConcreteBackbone, compression As CCoupledConcreteBackbone
     On Error GoTo Failed
@@ -63,7 +64,7 @@ Public Function TestReadFlow(ByVal folder As String, ByVal name As String) As CC
     Set tension = TestReadBranch(handle, "T"): Set compression = TestReadBranch(handle, "C")
     If Not EOF(handle) Then Err.Raise 5, , "Лишние строки тестовой калибровки."
     Close #handle: handle = 0
-    flow.Initialize tension, compression, Val(head(1)), Val(head(2))
+    flow.Initialize tension, compression, Val(head(1)), Val(head(2)), nativeSingleUpdate
     Set TestReadFlow = flow
     Exit Function
 Failed:

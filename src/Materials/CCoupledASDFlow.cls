@@ -126,10 +126,16 @@ End Function
 Friend Function TryStep(ByRef strain() As Double, ByRef oldStrain() As Double, ByRef oldEffective() As Double, _
         ByVal oldT As Double, ByVal oldC As Double, ByRef newT As Double, ByRef newC As Double, _
         ByRef effective() As Double, ByRef nominal() As Double, ByRef plastic() As Double, _
-        ByRef damageT As Double, ByRef damageC As Double) As Boolean
+        ByRef damageT As Double, ByRef damageC As Double, _
+        Optional ByVal oldNominalT As Double = -1#, Optional ByVal oldEffectiveT As Double = 0#, _
+        Optional ByVal oldNominalC As Double = -1#, Optional ByVal oldEffectiveC As Double = 0#, _
+        Optional ByRef nextNominalT As Double = 0#, Optional ByRef nextEffectiveT As Double = 0#, _
+        Optional ByRef nextNominalC As Double = 0#, Optional ByRef nextEffectiveC As Double = 0#) As Boolean
     On Error GoTo ArithmeticFailed
-    SingleStep strain, oldStrain, oldEffective, oldT, oldC, newT, newC, effective, nominal, plastic, damageT, damageC
+    SingleStep strain, oldStrain, oldEffective, oldT, oldC, newT, newC, effective, nominal, plastic, damageT, damageC, _
+        oldNominalT, oldEffectiveT, oldNominalC, oldEffectiveC, nextNominalT, nextEffectiveT, nextNominalC, nextEffectiveC
     If mNativeSingleUpdate Then TryStep = True: Exit Function
+    nextNominalT = -1#: nextNominalC = -1# ' Замыкание меняет координаты, возвращённые первым спектральным шагом.
     TryStep = TryCloseFixedStrain(strain, newT, newC, effective, nominal, plastic, damageT, damageC)
     Exit Function
 ArithmeticFailed:
@@ -140,7 +146,11 @@ End Function
 Private Sub SingleStep(ByRef strain() As Double, ByRef oldStrain() As Double, ByRef oldEffective() As Double, _
         ByVal oldT As Double, ByVal oldC As Double, ByRef newT As Double, ByRef newC As Double, _
         ByRef effective() As Double, ByRef nominal() As Double, ByRef plastic() As Double, _
-        ByRef damageT As Double, ByRef damageC As Double)
+        ByRef damageT As Double, ByRef damageC As Double, _
+        ByVal oldNominalT As Double, ByVal oldEffectiveT As Double, _
+        ByVal oldNominalC As Double, ByVal oldEffectiveC As Double, _
+        ByRef nextNominalT As Double, ByRef nextEffectiveT As Double, _
+        ByRef nextNominalC As Double, ByRef nextEffectiveC As Double)
     Dim trial(1 To 6) As Double, increment(1 To 6) As Double, volume As Double, i As Long
     For i = 1 To 6: increment(i) = strain(i) - oldStrain(i): Next i
     volume = mLame * (increment(1) + increment(2) + increment(3))
@@ -158,10 +168,11 @@ Private Sub SingleStep(ByRef strain() As Double, ByRef oldStrain() As Double, By
         excursionC = (alpha * negativeTrace + negativeQ + gamma * a) / ((1# - alpha) * mModulus)
     End If
     Dim scaleT As Double, scaleC As Double, nominalT As Double, nominalC As Double
-    BranchStep mTension, oldT, excursionT, newT, nominalT, scaleT, damageT
-    BranchStep mCompression, oldC, excursionC, newC, nominalC, scaleC, damageC
-    ScaleSigns trial, high, middle, low, scaleT, scaleC, effective
-    ScaleSigns trial, high, middle, low, nominalT, nominalC, nominal
+    StateBranchStep mTension, oldT, excursionT, oldNominalT, oldEffectiveT, newT, nominalT, scaleT, damageT, _
+        nextNominalT, nextEffectiveT
+    StateBranchStep mCompression, oldC, excursionC, oldNominalC, oldEffectiveC, newC, nominalC, scaleC, damageC, _
+        nextNominalC, nextEffectiveC
+    ScaleSignPair trial, high, middle, low, scaleT, scaleC, effective, nominalT, nominalC, nominal
     volume = mPoisson * (effective(1) + effective(2) + effective(3))
     For i = 1 To 3: plastic(i) = strain(i) - ((1# + mPoisson) * effective(i) - volume) / mModulus: Next i
     For i = 4 To 6: plastic(i) = strain(i) - effective(i) / mShear: Next i
@@ -179,7 +190,9 @@ Private Sub BranchStep(ByVal branch As CCoupledConcreteBackbone, ByVal previous 
     End If
     priorPlastic = previous - effective / mModulus
     current = GeomMax(previous, excursion + priorPlastic)
-    branch.Stresses current, nominal, effective
+    If current <> previous Or priorEffective >= 0# Then
+        branch.Stresses current, nominal, effective
+    End If
     currentEffective = effective
     denominator = mModulus * (current - priorPlastic)
     nominalScale = nominal / denominator: effectiveScale = effective / denominator
@@ -292,3 +305,62 @@ Private Function TryCloseFixedStrain(ByRef strain() As Double, ByRef newT As Dou
 Failed:
     Err.Raise Err.number, "CCoupledASDFlow.TryCloseFixedStrain", Err.description & "; iteration=" & CStr(iteration)
 End Function
+
+' Возвращает эффективные и номинальные напряжения через общий спектральный проектор.
+Private Sub ScaleSignPair(ByRef source() As Double, ByVal high As Double, ByVal middle As Double, ByVal low As Double, _
+        ByVal positiveScale As Double, ByVal negativeScale As Double, ByRef effective() As Double, _
+        ByVal positiveNominal As Double, ByVal negativeNominal As Double, ByRef nominal() As Double)
+    If low >= 0# Or high <= 0# Or positiveScale = negativeScale Or positiveNominal = negativeNominal Then
+        ScaleSigns source, high, middle, low, positiveScale, negativeScale, effective
+        ScaleSigns source, high, middle, low, positiveNominal, negativeNominal, nominal
+        Exit Sub
+    End If
+    Dim isolated As Double, paired As Double, scaleCommon As Double, scaleFactor As Double
+    Dim nominalCommon As Double, nominalFactor As Double, fraction As Double
+    If middle >= 0# Then
+        isolated = low: paired = high
+        scaleCommon = positiveScale: scaleFactor = negativeScale - positiveScale
+        nominalCommon = positiveNominal: nominalFactor = negativeNominal - positiveNominal
+    Else
+        isolated = high: paired = low
+        scaleCommon = negativeScale: scaleFactor = positiveScale - negativeScale
+        nominalCommon = negativeNominal: nominalFactor = positiveNominal - negativeNominal
+    End If
+    fraction = isolated / (isolated - middle)
+    scaleFactor = scaleFactor * fraction / (isolated - paired)
+    nominalFactor = nominalFactor * fraction / (isolated - paired)
+    Dim x As Double, y As Double, z As Double, h As Double, g As Double, f As Double, sum As Double
+    x = source(1): y = source(2): z = source(3): h = source(4): g = source(5): f = source(6): sum = middle + paired
+    Dim projection(1 To 6) As Double
+    projection(1) = ((x - middle) * (x - paired) + h * h + g * g)
+    projection(2) = ((y - middle) * (y - paired) + h * h + f * f)
+    projection(3) = ((z - middle) * (z - paired) + g * g + f * f)
+    projection(4) = (h * (x + y - sum) + g * f)
+    projection(5) = (g * (x + z - sum) + h * f)
+    projection(6) = (f * (y + z - sum) + h * g)
+    Dim i As Long
+    For i = 1 To 6
+        effective(i) = scaleCommon * source(i) + scaleFactor * projection(i)
+        nominal(i) = nominalCommon * source(i) + nominalFactor * projection(i)
+    Next i
+End Sub
+
+' Использует ординаты этой диаграммы при точно той координате, которая хранится в истории.
+Private Sub StateBranchStep(ByVal branch As CCoupledConcreteBackbone, ByVal previous As Double, ByVal excursion As Double, _
+        ByVal oldNominal As Double, ByVal oldEffective As Double, ByRef current As Double, _
+        ByRef nominalScale As Double, ByRef effectiveScale As Double, ByRef damage As Double, _
+        ByRef nominal As Double, ByRef effective As Double)
+    If oldNominal < 0# Then
+        branch.Stresses previous, oldNominal, oldEffective
+    End If
+    Dim priorPlastic As Double: priorPlastic = previous - oldEffective / mModulus
+    current = GeomMax(previous, excursion + priorPlastic)
+    If current = previous Then
+        nominal = oldNominal: effective = oldEffective
+    Else
+        branch.Stresses current, nominal, effective
+    End If
+    Dim denominator As Double: denominator = mModulus * (current - priorPlastic)
+    nominalScale = nominal / denominator: effectiveScale = effective / denominator
+    damage = 1# - nominal / effective
+End Sub

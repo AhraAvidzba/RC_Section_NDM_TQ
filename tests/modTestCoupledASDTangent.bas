@@ -24,6 +24,62 @@ Failed:
 End Function
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Проверяет читающий кэш при смене режима касательной и восстановлении принятой истории.
+Public Function RunTestCoupledASDResponseCache(ByVal folder As String) As String
+    On Error GoTo Failed
+    Dim native As Variant, passed As Long, failed As Long, report As String
+    For Each native In Array(False, True)
+        TestResponseCacheLifecycle folder, CBool(native), passed, failed, report
+    Next native
+    RunTestCoupledASDResponseCache = report & "TOTAL_COUPLED_ASD_RESPONSE_CACHE: passed=" & passed & "; failed=" & failed
+    Exit Function
+Failed:
+    RunTestCoupledASDResponseCache = report & "RUNTIME ERROR: " & Err.Source & " " & Err.Description
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Сравнивает один и тот же пробный тензор при двух историях и после возврата к первой.
+Private Sub TestResponseCacheLifecycle(ByVal folder As String, ByVal native As Boolean, ByRef passed As Long, _
+        ByRef failed As Long, ByRef report As String)
+    Dim flow As CCoupledASDFlow: Set flow = modTestCoupledASDMaterial.TestReadFlow(folder, "default", native)
+    Dim concrete As New CCoupledConcreteResponse, response As ICoupledPointResponse
+    concrete.InitializeASD 1, flow: Set response = concrete
+    Dim strain(1 To 6) As Double, probe(1 To 6) As Double, baseStress(1 To 6) As Double, actualStress(1 To 6) As Double
+    Dim baseTangent(1 To 6, 1 To 6) As Double, tangent(1 To 6, 1 To 6) As Double
+    Dim row As Long, column As Long, exact As Boolean, changed As Boolean
+    probe(1) = -0.00015: probe(2) = 0.0001: probe(3) = -0.0005
+    probe(4) = 0.000085: probe(5) = -0.00035: probe(6) = 0.00025
+    For row = 1 To 6: strain(row) = 0.2 * probe(row): Next row
+    If response.EvaluatePoint(1, strain, actualStress, tangent, ctmStressOnly) <> sfcNone Then Err.Raise 5, , "Начальная история."
+    response.AcceptTrial
+    Dim snapshot As CCoupledConcreteStateSnapshot: Set snapshot = concrete.CaptureAcceptedHistory()
+    If response.EvaluatePoint(1, probe, baseStress, baseTangent, ctmFull, False) <> sfcNone Then Err.Raise 5, , "Полная проба."
+    If response.EvaluatePoint(1, probe, actualStress, tangent, ctmAxialGradient, False) <> sfcNone Then Err.Raise 5, , "Частичная проба."
+    exact = True
+    For row = 1 To 6
+        exact = exact And actualStress(row) = baseStress(row)
+        For column = 3 To 6
+            If column <> 4 Then exact = exact And tangent(row, column) = baseTangent(row, column)
+        Next column
+    Next row
+    TestRecord exact, flow.LawIdentifier & " axial request", passed, failed, report
+    For row = 1 To 6: strain(row) = 4# * probe(row): Next row
+    If response.EvaluatePoint(1, strain, actualStress, tangent, ctmStressOnly) <> sfcNone Then Err.Raise 5, , "Нагруженная история."
+    response.AcceptTrial
+    If response.EvaluatePoint(1, probe, actualStress, tangent, ctmFull, False) <> sfcNone Then Err.Raise 5, , "Разгрузочная проба."
+    For row = 1 To 6: changed = changed Or Abs(actualStress(row) - baseStress(row)) > 0.00000001: Next row
+    TestRecord changed, flow.LawIdentifier & " invalidated on accept", passed, failed, report
+    concrete.RestoreAcceptedHistory snapshot
+    If response.EvaluatePoint(1, probe, actualStress, tangent, ctmFull, False) <> sfcNone Then Err.Raise 5, , "Проба после восстановления."
+    exact = True
+    For row = 1 To 6
+        exact = exact And actualStress(row) = baseStress(row)
+        For column = 1 To 6: exact = exact And tangent(row, column) = baseTangent(row, column): Next column
+    Next row
+    TestRecord exact, flow.LawIdentifier & " exact restored response", passed, failed, report
+End Sub
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Проверяет ординаты, наклоны, отрицательный хвост и отсечение численным нижним уровнем.
 Private Sub TestBackboneSlopes(ByRef passed As Long, ByRef failed As Long, ByRef report As String)
     Dim x(1 To 4) As Double, n(1 To 4) As Double, e(1 To 4) As Double

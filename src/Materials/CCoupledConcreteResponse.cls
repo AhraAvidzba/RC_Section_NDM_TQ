@@ -35,6 +35,10 @@ Private Type TConcreteHistory
     CompressionDamage As Double
     tensionEnergy As Double
     compressionEnergy As Double
+    ASDNominalT As Double ' Ордината при хранимой координате. Отрицательная величина отключает повторное использование.
+    ASDEffectiveT As Double
+    ASDNominalC As Double
+    ASDEffectiveC As Double
 End Type
 
 Private Const N_COMPONENTS As Long = 6
@@ -68,10 +72,15 @@ End Type
 Private mConfiguration As TConcreteConfiguration
 Private mConfigurationRevision As Long
 
+' Базовый отклик ASD кэшируется по всем деформациям и эпохе принятой истории.
+Private mBaseHistory() As TConcreteHistory
+Private mBaseEpoch() As Long, mBaseSubsteps() As Long
 Private mHistory() As TConcreteHistory
 Private mCommitted As Long, mTrial As Long, mPointCount As Long
 Private mTrialEpoch As Long ' Меняется при каждом принятии истории.
 Private mCachedEpoch() As Long, mCachedMode() As ECoupledTangentMode
+Private mReadEpoch() As Long, mReadMode() As ECoupledTangentMode
+Private mReadStrain() As Double, mReadTangent() As Double
 Private mCachedTangent() As Double ' Столбцы касательной последней нелинейной пробы каждой точки.
 Private mElastic(1 To 6, 1 To 6) As Double
 Private mReturn As CCoupledConcreteReturn
@@ -303,7 +312,13 @@ Private Function ICoupledPointResponse_EvaluatePoint(ByVal point As Long, ByRef 
         cachedMode = mCachedMode(point)
     Else
         If recordTrial Then mCachedEpoch(point) = 0 ' Касательная базового поля остаётся пригодной после возмущения.
-        If Not UpdateWithSubsteps(strain, mHistory(point, mCommitted), updated, stress, virginElastic, baseSubsteps) Then GoTo failure
+        If Not CopyASDBase(point, strain, updated, stress, virginElastic, baseSubsteps) Then
+            If Not UpdateWithSubsteps(strain, mHistory(point, mCommitted), updated, stress, virginElastic, baseSubsteps) Then GoTo failure
+            If Not mASDFlow Is Nothing Then
+                mBaseHistory(point) = updated: mBaseSubsteps(point) = baseSubsteps
+                mBaseEpoch(point) = mTrialEpoch
+            End If
+        End If
     End If
     If tangentMode = ctmStressOnly Then GoTo StoreTrial
     If virginElastic And tangentMode <> ctmCenteredProbe Then
@@ -314,8 +329,14 @@ Private Function ICoupledPointResponse_EvaluatePoint(ByVal point As Long, ByRef 
         Next j
     Else
         failureStage = 2
+        Dim keepRead As Boolean
+        keepRead = (Not recordTrial And cachedMode = ctmStressOnly And Not mASDFlow Is Nothing)
+        If keepRead Then
+            If CopyReadTangent(point, strain, tangentMode, tangent) Then Exit Function
+        End If
         If Not NonlinearTangent(point, strain, stress, tangent, tangentMode, cachedMode, recordTrial, _
                 updated, baseSubsteps, failedComponent) Then GoTo failure
+        If keepRead Then SaveReadTangent point, strain, tangentMode, tangent
     End If
 StoreTrial:
     If Not recordTrial Then Exit Function
@@ -721,6 +742,15 @@ End Sub
 ' Выделяет пустые истории всех бетонных, включая замещённые, точек.
 Private Sub ICoupledPointResponse_ClearHistory()
     Set mLastFailure = Nothing
+    If mASDFlow Is Nothing Then
+        Erase mBaseHistory: Erase mBaseEpoch: Erase mBaseSubsteps
+        Erase mReadEpoch: Erase mReadMode: Erase mReadStrain: Erase mReadTangent
+    Else
+        ReDim mBaseHistory(1 To mPointCount), mBaseEpoch(1 To mPointCount), mBaseSubsteps(1 To mPointCount)
+        ReDim mReadEpoch(1 To mPointCount), mReadMode(1 To mPointCount)
+        ReDim mReadStrain(1 To N_COMPONENTS, 1 To mPointCount)
+        ReDim mReadTangent(1 To N_COMPONENTS, 1 To N_COMPONENTS, 1 To mPointCount)
+    End If
     ReDim mHistory(1 To mPointCount, 1 To 2)
     ReDim mCachedEpoch(1 To mPointCount): ReDim mCachedMode(1 To mPointCount)
     ReDim mCachedTangent(1 To N_COMPONENTS, 1 To N_COMPONENTS, 1 To mPointCount)
@@ -728,6 +758,7 @@ Private Sub ICoupledPointResponse_ClearHistory()
     mTrialEpoch = 1
     Dim point As Long, initial As TConcreteHistory, unusedStress As Double
     initial.ElasticTangentExact = (mASDFlow Is Nothing)
+    initial.ASDNominalT = -1#: initial.ASDNominalC = -1#
     If mASDFlow Is Nothing Then
         mTension.Evaluate 0#, unusedStress, initial.TensionCohesion, initial.TensionDamage, initial.tensionEnergy
         mCompression.Evaluate 0#, unusedStress, initial.CompressionCohesion, initial.CompressionDamage, initial.compressionEnergy
@@ -914,7 +945,9 @@ Private Function UpdateASDPoint(ByRef strain() As Double, ByRef committed As TCo
     updated = committed
     For i = 1 To 6: priorStrain(i) = committed.strain(i): priorEffective(i) = committed.effective(i): Next i
     If Not mASDFlow.TryStep(strain, priorStrain, priorEffective, committed.tension, committed.compression, _
-            updated.tension, updated.compression, effective, apparent, plastic, updated.TensionDamage, updated.CompressionDamage) Then Exit Function
+            updated.tension, updated.compression, effective, apparent, plastic, updated.TensionDamage, updated.CompressionDamage, _
+            committed.ASDNominalT, committed.ASDEffectiveT, committed.ASDNominalC, committed.ASDEffectiveC, _
+            updated.ASDNominalT, updated.ASDEffectiveT, updated.ASDNominalC, updated.ASDEffectiveC) Then Exit Function
     For i = 1 To 6: updated.effective(i) = effective(i): updated.plastic(i) = plastic(i): Next i
     UpdateASDPoint = True
 End Function
@@ -1166,5 +1199,50 @@ End Sub
 
 ' Предпочитает аналитическую производную для одиночного шага ASD. При отказе остаётся прежняя разностная касательная.
 Friend Sub UseRefinedSpectralTangent()
+    If mPreferSpectralTangent Then Exit Sub
     mPreferSpectralTangent = True
+    If Not mASDFlow Is Nothing Then ReDim mReadEpoch(1 To mPointCount)
+End Sub
+
+' Возвращает базовый отклик только при точном совпадении деформаций и эпохи.
+Private Function CopyASDBase(ByVal point As Long, ByRef strain() As Double, ByRef history As TConcreteHistory, _
+        ByRef stress() As Double, ByRef virginElastic As Boolean, ByRef substeps As Long) As Boolean
+    If mASDFlow Is Nothing Then Exit Function
+    If mBaseEpoch(point) <> mTrialEpoch Then Exit Function
+    Dim component As Long
+    For component = 1 To N_COMPONENTS
+        If strain(component) <> mBaseHistory(point).strain(component) Then Exit Function
+    Next component
+    history = mBaseHistory(point): substeps = mBaseSubsteps(point)
+    virginElastic = history.ElasticTangentExact
+    For component = 1 To N_COMPONENTS: stress(component) = history.stress(component): Next component
+    CopyASDBase = True
+End Function
+
+' Использует тот же режим столбцов, все шесть деформаций и ту же принятую эпоху.
+Private Function CopyReadTangent(ByVal point As Long, ByRef strain() As Double, _
+        ByVal mode As ECoupledTangentMode, ByRef tangent() As Double) As Boolean
+    If mReadEpoch(point) <> mTrialEpoch Or mReadMode(point) <> mode Then Exit Function
+    Dim i As Long, j As Long
+    For i = 1 To N_COMPONENTS
+        If strain(i) <> mReadStrain(i, point) Then Exit Function
+    Next i
+    For j = 1 To N_COMPONENTS
+        If mode <> ctmAxialGradient Or j = 3 Or j >= 5 Then
+            For i = 1 To N_COMPONENTS: tangent(i, j) = mReadTangent(i, j, point): Next i
+        End If
+    Next j
+    CopyReadTangent = True
+End Function
+
+Private Sub SaveReadTangent(ByVal point As Long, ByRef strain() As Double, _
+        ByVal mode As ECoupledTangentMode, ByRef tangent() As Double)
+    Dim i As Long, j As Long
+    For i = 1 To N_COMPONENTS: mReadStrain(i, point) = strain(i): Next i
+    For j = 1 To N_COMPONENTS
+        If mode <> ctmAxialGradient Or j = 3 Or j >= 5 Then
+            For i = 1 To N_COMPONENTS: mReadTangent(i, j, point) = tangent(i, j): Next i
+        End If
+    Next j
+    mReadMode(point) = mode: mReadEpoch(point) = mTrialEpoch
 End Sub

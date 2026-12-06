@@ -34,6 +34,7 @@ Private mTension As CCoupledConcreteBackbone, mCompression As CCoupledConcreteBa
 Private mModulus As Double, mG As Double, mLame As Double, mAlpha As Double, mGamma As Double, mRatio As Double, mBeta As Double
 Private mClosureTolerance As Double, mClosureIterations As Long, mReady As Boolean
 Private mElastic(1 To 3, 1 To 3, 1 To 6) As Double
+Private mElasticRow(1 To 3, 1 To 6) As Long
 
 ' Подключает те же неизменяемые ветви и численные параметры замыкания, что использует основной закон.
 Friend Sub Initialize(ByVal tension As CCoupledConcreteBackbone, ByVal compression As CCoupledConcreteBackbone, _
@@ -54,6 +55,17 @@ Friend Sub Initialize(ByVal tension As CCoupledConcreteBackbone, ByVal compressi
     mElastic(1, 2, 4) = mG: mElastic(2, 1, 4) = mG
     mElastic(1, 3, 5) = mG: mElastic(3, 1, 5) = mG
     mElastic(2, 3, 6) = mG: mElastic(3, 2, 6) = mG
+    Dim column As Long
+    For column = 1 To 6
+        For j = 1 To 3
+            For i = 1 To 3
+                If mElastic(i, j, column) <> 0# Then
+                    If mElasticRow(j, column) <> 0 Then Err.Raise 5, "CCoupledASDTangent", "Неверная структура изотропного упругого тензора."
+                    mElasticRow(j, column) = i
+                End If
+            Next i
+        Next j
+    Next column
     mReady = True
 End Sub
 
@@ -249,23 +261,27 @@ Private Function PrepareProjectors(ByRef stress() As Double, ByRef values() As D
     tensor(1, 3) = stress(5): tensor(3, 1) = stress(5)
     tensor(2, 3) = stress(6): tensor(3, 2) = stress(6)
     For a = 1 To 3
-        For b = 1 To 3
+        For b = a To 3
             For k = 1 To 3: squared(a, b) = squared(a, b) + tensor(a, k) * tensor(k, b): Next k
         Next b
     Next a
     For i = 1 To 3
         j = i Mod 3 + 1: k = j Mod 3 + 1
         denominator = (values(i) - values(j)) * (values(i) - values(k))
+        Dim sumRoots As Double, productRoots As Double
+        sumRoots = values(j) + values(k): productRoots = values(j) * values(k)
         For a = 1 To 3
-            For b = 1 To 3
-                value = squared(a, b) - (values(j) + values(k)) * tensor(a, b)
-                If a = b Then value = value + values(j) * values(k)
+            For b = a To 3
+                value = squared(a, b) - sumRoots * tensor(a, b)
+                If a = b Then value = value + productRoots
                 projectors(a, b, i) = value / denominator
+                projectors(b, a, i) = projectors(a, b, i)
             Next b
         Next a
     Next i
+    ' Симметричные элементы дают одинаковый остаток в проверках.
     For a = 1 To 3
-        For b = 1 To 3
+        For b = a To 3
             value = 0#
             For i = 1 To 3: value = value + projectors(a, b, i): Next i
             If a = b Then value = value - 1#
@@ -350,43 +366,51 @@ Private Sub Reconstruct(ByRef projectors() As Double, ByRef principal() As Doubl
     Next j
 End Sub
 
-' Собирает полную двойную сумму главных производных и изменение направлений; симметрия касательной не предполагается.
+' Собирает спектральную производную. В каждом столбце матрицы упругого приращения
+' для одного инженерного компонента ненулевым может быть только один элемент.
+' Произведение каждого проектора на эту матрицу используется и в следе, и в смешанной производной.
 Private Sub AssembleTangent(ByRef initial() As Double, ByRef nominal() As Double, ByRef jacobian() As Double, _
         ByRef projectors() As Double, ByRef tangent() As Double)
-    Dim column As Long, a As Long, b As Long, i As Long, j As Long, k As Long
-    Dim principalIncrement(1 To 3) As Double, derivative(1 To 3, 1 To 3) As Double, product(1 To 3, 1 To 3) As Double
-    Dim mixed(1 To 3, 1 To 3) As Double, value As Double, ratio As Double
+    Dim column As Long, a As Long, b As Long, i As Long, j As Long, component As Long
+    Dim principalIncrement(1 To 3) As Double, derivative(1 To 3, 1 To 3) As Double
+    Dim projected(1 To 3, 1 To 3, 1 To 3) As Double, mixed(1 To 3, 1 To 3) As Double
+    Dim ratios(1 To 3, 1 To 3) As Double, value As Double, coefficient As Double, ratio As Double
+    For i = 1 To 2
+        For j = i + 1 To 3: ratios(i, j) = (nominal(i) - nominal(j)) / (initial(i) - initial(j)): Next j
+    Next i
     For column = 1 To 6
+        Erase projected
+        For b = 1 To 3
+            component = mElasticRow(b, column)
+            If component > 0 Then
+                coefficient = mElastic(component, b, column)
+                For i = 1 To 3
+                    For a = 1 To 3: projected(a, b, i) = projectors(a, component, i) * coefficient: Next a
+                Next i
+            End If
+        Next b
         For i = 1 To 3
-            principalIncrement(i) = 0#
-            For a = 1 To 3
-                For b = 1 To 3: principalIncrement(i) = principalIncrement(i) + projectors(a, b, i) * mElastic(a, b, column): Next b
-            Next a
+            principalIncrement(i) = projected(1, 1, i) + projected(2, 2, i) + projected(3, 3, i)
         Next i
         Erase derivative
         For i = 1 To 3
             value = 0#
             For j = 1 To 3: value = value + jacobian(i, j) * principalIncrement(j): Next j
             For a = 1 To 3
-                For b = 1 To 3: derivative(a, b) = derivative(a, b) + value * projectors(a, b, i): Next b
+                For b = a To 3: derivative(a, b) = derivative(a, b) + value * projectors(a, b, i): Next b
             Next a
         Next i
         For i = 1 To 2
             For j = i + 1 To 3
-                ratio = (nominal(i) - nominal(j)) / (initial(i) - initial(j))
-                Erase product: Erase mixed
+                ratio = ratios(i, j)
+                For b = 1 To 3
+                    For a = 1 To 3
+                        mixed(a, b) = projected(a, 1, i) * projectors(1, b, j) + projected(a, 2, i) * projectors(2, b, j) _
+                                + projected(a, 3, i) * projectors(3, b, j)
+                    Next a
+                Next b
                 For a = 1 To 3
-                    For b = 1 To 3
-                        For k = 1 To 3: product(a, b) = product(a, b) + projectors(a, k, i) * mElastic(k, b, column): Next k
-                    Next b
-                Next a
-                For a = 1 To 3
-                    For b = 1 To 3
-                        For k = 1 To 3: mixed(a, b) = mixed(a, b) + product(a, k) * projectors(k, b, j): Next k
-                    Next b
-                Next a
-                For a = 1 To 3
-                    For b = 1 To 3: derivative(a, b) = derivative(a, b) + ratio * (mixed(a, b) + mixed(b, a)): Next b
+                    For b = a To 3: derivative(a, b) = derivative(a, b) + ratio * (mixed(a, b) + mixed(b, a)): Next b
                 Next a
             Next j
         Next i

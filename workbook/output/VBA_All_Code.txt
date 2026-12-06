@@ -1,6 +1,6 @@
 ﻿VBA PROJECT EXPORT
 Workbook: RC_Section_NDM.xlsm
-Date: 2026-12-06 08:09:44
+Date: 2026-12-07 00:58:45
 ====================================================================================================
 COMPONENT: ЭтаКнига
 TYPE: 100
@@ -19765,7 +19765,7 @@ End Sub
 ====================================================================================================
 COMPONENT: CCoupledASDFlow
 TYPE: 2
-LINES: 287
+LINES: 359
 ====================================================================================================
 Option Explicit
 
@@ -19886,10 +19886,16 @@ End Function
 Friend Function TryStep(ByRef strain() As Double, ByRef oldStrain() As Double, ByRef oldEffective() As Double, _
         ByVal oldT As Double, ByVal oldC As Double, ByRef newT As Double, ByRef newC As Double, _
         ByRef effective() As Double, ByRef nominal() As Double, ByRef plastic() As Double, _
-        ByRef damageT As Double, ByRef damageC As Double) As Boolean
+        ByRef damageT As Double, ByRef damageC As Double, _
+        Optional ByVal oldNominalT As Double = -1#, Optional ByVal oldEffectiveT As Double = 0#, _
+        Optional ByVal oldNominalC As Double = -1#, Optional ByVal oldEffectiveC As Double = 0#, _
+        Optional ByRef nextNominalT As Double = 0#, Optional ByRef nextEffectiveT As Double = 0#, _
+        Optional ByRef nextNominalC As Double = 0#, Optional ByRef nextEffectiveC As Double = 0#) As Boolean
     On Error GoTo ArithmeticFailed
-    SingleStep strain, oldStrain, oldEffective, oldT, oldC, newT, newC, effective, nominal, plastic, damageT, damageC
+    SingleStep strain, oldStrain, oldEffective, oldT, oldC, newT, newC, effective, nominal, plastic, damageT, damageC, _
+        oldNominalT, oldEffectiveT, oldNominalC, oldEffectiveC, nextNominalT, nextEffectiveT, nextNominalC, nextEffectiveC
     If mNativeSingleUpdate Then TryStep = True: Exit Function
+    nextNominalT = -1#: nextNominalC = -1# ' Замыкание меняет координаты, возвращённые первым спектральным шагом.
     TryStep = TryCloseFixedStrain(strain, newT, newC, effective, nominal, plastic, damageT, damageC)
     Exit Function
 ArithmeticFailed:
@@ -19900,7 +19906,11 @@ End Function
 Private Sub SingleStep(ByRef strain() As Double, ByRef oldStrain() As Double, ByRef oldEffective() As Double, _
         ByVal oldT As Double, ByVal oldC As Double, ByRef newT As Double, ByRef newC As Double, _
         ByRef effective() As Double, ByRef nominal() As Double, ByRef plastic() As Double, _
-        ByRef damageT As Double, ByRef damageC As Double)
+        ByRef damageT As Double, ByRef damageC As Double, _
+        ByVal oldNominalT As Double, ByVal oldEffectiveT As Double, _
+        ByVal oldNominalC As Double, ByVal oldEffectiveC As Double, _
+        ByRef nextNominalT As Double, ByRef nextEffectiveT As Double, _
+        ByRef nextNominalC As Double, ByRef nextEffectiveC As Double)
     Dim trial(1 To 6) As Double, increment(1 To 6) As Double, volume As Double, i As Long
     For i = 1 To 6: increment(i) = strain(i) - oldStrain(i): Next i
     volume = mLame * (increment(1) + increment(2) + increment(3))
@@ -19918,28 +19928,31 @@ Private Sub SingleStep(ByRef strain() As Double, ByRef oldStrain() As Double, By
         excursionC = (alpha * negativeTrace + negativeQ + gamma * a) / ((1# - alpha) * mModulus)
     End If
     Dim scaleT As Double, scaleC As Double, nominalT As Double, nominalC As Double
-    BranchStep mTension, oldT, excursionT, newT, nominalT, scaleT, damageT
-    BranchStep mCompression, oldC, excursionC, newC, nominalC, scaleC, damageC
-    ScaleSigns trial, high, middle, low, scaleT, scaleC, effective
-    ScaleSigns trial, high, middle, low, nominalT, nominalC, nominal
+    StateBranchStep mTension, oldT, excursionT, oldNominalT, oldEffectiveT, newT, nominalT, scaleT, damageT, _
+        nextNominalT, nextEffectiveT
+    StateBranchStep mCompression, oldC, excursionC, oldNominalC, oldEffectiveC, newC, nominalC, scaleC, damageC, _
+        nextNominalC, nextEffectiveC
+    ScaleSignPair trial, high, middle, low, scaleT, scaleC, effective, nominalT, nominalC, nominal
     volume = mPoisson * (effective(1) + effective(2) + effective(3))
     For i = 1 To 3: plastic(i) = strain(i) - ((1# + mPoisson) * effective(i) - volume) / mModulus: Next i
     For i = 4 To 6: plastic(i) = strain(i) - effective(i) / mShear: Next i
 End Sub
 
 ' Продвигает необратимую координату и вычисляет номинальное и эффективное масштабирование знаковой части.
-Private Sub BranchStep(ByVal Branch As CCoupledConcreteBackbone, ByVal previous As Double, ByVal excursion As Double, _
+Private Sub BranchStep(ByVal branch As CCoupledConcreteBackbone, ByVal previous As Double, ByVal excursion As Double, _
         ByRef current As Double, ByRef nominalScale As Double, ByRef effectiveScale As Double, ByRef damage As Double, _
         Optional ByVal priorEffective As Double = -1#, Optional ByRef currentEffective As Double = 0#)
     Dim nominal As Double, effective As Double, priorPlastic As Double, denominator As Double
     If priorEffective < 0# Then
-        Branch.Stresses previous, nominal, effective
+        branch.Stresses previous, nominal, effective
     Else
         effective = priorEffective ' Кэш допустим только для точной координаты предыдущего обновления этой же ветви.
     End If
     priorPlastic = previous - effective / mModulus
     current = GeomMax(previous, excursion + priorPlastic)
-    Branch.Stresses current, nominal, effective
+    If current <> previous Or priorEffective >= 0# Then
+        branch.Stresses current, nominal, effective
+    End If
     currentEffective = effective
     denominator = mModulus * (current - priorPlastic)
     nominalScale = nominal / denominator: effectiveScale = effective / denominator
@@ -19962,14 +19975,14 @@ Private Sub ScaleSigns(ByRef source() As Double, ByVal high As Double, ByVal mid
         isolated = high: paired = low: common = negativeScale: factor = positiveScale - negativeScale
     End If
     factor = factor * (isolated / (isolated - middle)) / (isolated - paired)
-    Dim x As Double, y As Double, z As Double, H As Double, g As Double, f As Double, sum As Double
-    x = source(1): y = source(2): z = source(3): H = source(4): g = source(5): f = source(6): sum = middle + paired
-    result(1) = common * x + factor * ((x - middle) * (x - paired) + H * H + g * g)
-    result(2) = common * y + factor * ((y - middle) * (y - paired) + H * H + f * f)
+    Dim x As Double, y As Double, z As Double, h As Double, g As Double, f As Double, sum As Double
+    x = source(1): y = source(2): z = source(3): h = source(4): g = source(5): f = source(6): sum = middle + paired
+    result(1) = common * x + factor * ((x - middle) * (x - paired) + h * h + g * g)
+    result(2) = common * y + factor * ((y - middle) * (y - paired) + h * h + f * f)
     result(3) = common * z + factor * ((z - middle) * (z - paired) + g * g + f * f)
-    result(4) = common * H + factor * (H * (x + y - sum) + g * f)
-    result(5) = common * g + factor * (g * (x + z - sum) + H * f)
-    result(6) = common * f + factor * (f * (y + z - sum) + H * g)
+    result(4) = common * h + factor * (h * (x + y - sum) + g * f)
+    result(5) = common * g + factor * (g * (x + z - sum) + h * f)
+    result(6) = common * f + factor * (f * (y + z - sum) + h * g)
 End Sub
 
 ' Копирует фактически заданную номинальную диаграмму без преобразования её к другой модели.
@@ -19984,7 +19997,7 @@ End Sub
 Private Function TryCloseFixedStrain(ByRef strain() As Double, ByRef newT As Double, ByRef newC As Double, _
         ByRef effective() As Double, ByRef nominal() As Double, ByRef plastic() As Double, _
         ByRef damageT As Double, ByRef damageC As Double) As Boolean
-    On Error GoTo Failed
+    On Error GoTo failed
     Dim trace As Double, q As Double, baseHigh As Double, baseMiddle As Double, baseLow As Double
     CoupledStressInvariants effective, trace, q, baseHigh, baseMiddle, baseLow
     Dim positive(1 To 6) As Double, negative(1 To 6) As Double, i As Long
@@ -20049,9 +20062,68 @@ Private Function TryCloseFixedStrain(ByRef strain() As Double, ByRef newT As Dou
         effective(i) = positive(i) * factorT + negative(i) * factorC
     Next i
     Exit Function
-Failed:
+failed:
     Err.Raise Err.number, "CCoupledASDFlow.TryCloseFixedStrain", Err.description & "; iteration=" & CStr(iteration)
 End Function
+
+' Возвращает эффективные и номинальные напряжения через общий спектральный проектор.
+Private Sub ScaleSignPair(ByRef source() As Double, ByVal high As Double, ByVal middle As Double, ByVal low As Double, _
+        ByVal positiveScale As Double, ByVal negativeScale As Double, ByRef effective() As Double, _
+        ByVal positiveNominal As Double, ByVal negativeNominal As Double, ByRef nominal() As Double)
+    If low >= 0# Or high <= 0# Or positiveScale = negativeScale Or positiveNominal = negativeNominal Then
+        ScaleSigns source, high, middle, low, positiveScale, negativeScale, effective
+        ScaleSigns source, high, middle, low, positiveNominal, negativeNominal, nominal
+        Exit Sub
+    End If
+    Dim isolated As Double, paired As Double, scaleCommon As Double, scaleFactor As Double
+    Dim nominalCommon As Double, NominalFactor As Double, fraction As Double
+    If middle >= 0# Then
+        isolated = low: paired = high
+        scaleCommon = positiveScale: scaleFactor = negativeScale - positiveScale
+        nominalCommon = positiveNominal: NominalFactor = negativeNominal - positiveNominal
+    Else
+        isolated = high: paired = low
+        scaleCommon = negativeScale: scaleFactor = positiveScale - negativeScale
+        nominalCommon = negativeNominal: NominalFactor = positiveNominal - negativeNominal
+    End If
+    fraction = isolated / (isolated - middle)
+    scaleFactor = scaleFactor * fraction / (isolated - paired)
+    NominalFactor = NominalFactor * fraction / (isolated - paired)
+    Dim x As Double, y As Double, z As Double, h As Double, g As Double, f As Double, sum As Double
+    x = source(1): y = source(2): z = source(3): h = source(4): g = source(5): f = source(6): sum = middle + paired
+    Dim projection(1 To 6) As Double
+    projection(1) = ((x - middle) * (x - paired) + h * h + g * g)
+    projection(2) = ((y - middle) * (y - paired) + h * h + f * f)
+    projection(3) = ((z - middle) * (z - paired) + g * g + f * f)
+    projection(4) = (h * (x + y - sum) + g * f)
+    projection(5) = (g * (x + z - sum) + h * f)
+    projection(6) = (f * (y + z - sum) + h * g)
+    Dim i As Long
+    For i = 1 To 6
+        effective(i) = scaleCommon * source(i) + scaleFactor * projection(i)
+        nominal(i) = nominalCommon * source(i) + NominalFactor * projection(i)
+    Next i
+End Sub
+
+' Использует ординаты этой диаграммы при точно той координате, которая хранится в истории.
+Private Sub StateBranchStep(ByVal branch As CCoupledConcreteBackbone, ByVal previous As Double, ByVal excursion As Double, _
+        ByVal oldNominal As Double, ByVal oldEffective As Double, ByRef current As Double, _
+        ByRef nominalScale As Double, ByRef effectiveScale As Double, ByRef damage As Double, _
+        ByRef nominal As Double, ByRef effective As Double)
+    If oldNominal < 0# Then
+        branch.Stresses previous, oldNominal, oldEffective
+    End If
+    Dim priorPlastic As Double: priorPlastic = previous - oldEffective / mModulus
+    current = GeomMax(previous, excursion + priorPlastic)
+    If current = previous Then
+        nominal = oldNominal: effective = oldEffective
+    Else
+        branch.Stresses current, nominal, effective
+    End If
+    Dim denominator As Double: denominator = mModulus * (current - priorPlastic)
+    nominalScale = nominal / denominator: effectiveScale = effective / denominator
+    damage = 1# - nominal / effective
+End Sub
 
 
 ====================================================================================================
@@ -20186,7 +20258,7 @@ End Sub
 ====================================================================================================
 COMPONENT: CCoupledASDTangent
 TYPE: 2
-LINES: 389
+LINES: 413
 ====================================================================================================
 Option Explicit
 
@@ -20215,6 +20287,7 @@ Private mTension As CCoupledConcreteBackbone, mCompression As CCoupledConcreteBa
 Private mModulus As Double, mG As Double, mLame As Double, mAlpha As Double, mGamma As Double, mRatio As Double, mBeta As Double
 Private mClosureTolerance As Double, mClosureIterations As Long, mReady As Boolean
 Private mElastic(1 To 3, 1 To 3, 1 To 6) As Double
+Private mElasticRow(1 To 3, 1 To 6) As Long
 
 ' Подключает те же неизменяемые ветви и численные параметры замыкания, что использует основной закон.
 Friend Sub Initialize(ByVal tension As CCoupledConcreteBackbone, ByVal compression As CCoupledConcreteBackbone, _
@@ -20235,6 +20308,17 @@ Friend Sub Initialize(ByVal tension As CCoupledConcreteBackbone, ByVal compressi
     mElastic(1, 2, 4) = mG: mElastic(2, 1, 4) = mG
     mElastic(1, 3, 5) = mG: mElastic(3, 1, 5) = mG
     mElastic(2, 3, 6) = mG: mElastic(3, 2, 6) = mG
+    Dim column As Long
+    For column = 1 To 6
+        For j = 1 To 3
+            For i = 1 To 3
+                If mElastic(i, j, column) <> 0# Then
+                    If mElasticRow(j, column) <> 0 Then Err.Raise 5, "CCoupledASDTangent", "Неверная структура изотропного упругого тензора."
+                    mElasticRow(j, column) = i
+                End If
+            Next i
+        Next j
+    Next column
     mReady = True
 End Sub
 
@@ -20430,23 +20514,27 @@ Private Function PrepareProjectors(ByRef stress() As Double, ByRef values() As D
     tensor(1, 3) = stress(5): tensor(3, 1) = stress(5)
     tensor(2, 3) = stress(6): tensor(3, 2) = stress(6)
     For a = 1 To 3
-        For b = 1 To 3
+        For b = a To 3
             For k = 1 To 3: squared(a, b) = squared(a, b) + tensor(a, k) * tensor(k, b): Next k
         Next b
     Next a
     For i = 1 To 3
         j = i Mod 3 + 1: k = j Mod 3 + 1
         denominator = (values(i) - values(j)) * (values(i) - values(k))
+        Dim sumRoots As Double, productRoots As Double
+        sumRoots = values(j) + values(k): productRoots = values(j) * values(k)
         For a = 1 To 3
-            For b = 1 To 3
-                value = squared(a, b) - (values(j) + values(k)) * tensor(a, b)
-                If a = b Then value = value + values(j) * values(k)
+            For b = a To 3
+                value = squared(a, b) - sumRoots * tensor(a, b)
+                If a = b Then value = value + productRoots
                 projectors(a, b, i) = value / denominator
+                projectors(b, a, i) = projectors(a, b, i)
             Next b
         Next a
     Next i
+    ' Симметричные элементы дают одинаковый остаток в проверках.
     For a = 1 To 3
-        For b = 1 To 3
+        For b = a To 3
             value = 0#
             For i = 1 To 3: value = value + projectors(a, b, i): Next i
             If a = b Then value = value - 1#
@@ -20494,11 +20582,11 @@ Private Sub EquivalentCoordinate(ByRef values() As Double, ByRef jacobian() As D
 End Sub
 
 ' Применяет правило цепочки к необратимой координате, обеим таблицам и знаменателю масштабирования.
-Private Sub AdvanceBranch(ByVal Branch As CCoupledConcreteBackbone, ByRef prior As TBranchGradient, _
+Private Sub AdvanceBranch(ByVal branch As CCoupledConcreteBackbone, ByRef prior As TBranchGradient, _
         ByVal equivalent As Double, ByRef equivalentGradient() As Double, ByRef updated As TBranchGradient)
     Dim nominal As Double, effective As Double, nominalSlope As Double, effectiveSlope As Double
     Dim plastic As Double, plasticGradient(1 To 3) As Double, reference As Double, referenceGradient As Double, j As Long
-    Branch.StressesAndSlopes prior.coordinate, nominal, effective, nominalSlope, effectiveSlope
+    branch.StressesAndSlopes prior.coordinate, nominal, effective, nominalSlope, effectiveSlope
     plastic = prior.coordinate - effective / mModulus
     For j = 1 To 3: plasticGradient(j) = (1# - effectiveSlope / mModulus) * prior.gradient(j): Next j
     updated.coordinate = GeomMax(prior.coordinate, equivalent + plastic)
@@ -20509,7 +20597,7 @@ Private Sub AdvanceBranch(ByVal Branch As CCoupledConcreteBackbone, ByRef prior 
             updated.gradient(j) = prior.gradient(j)
         End If
     Next j
-    Branch.StressesAndSlopes updated.coordinate, nominal, effective, nominalSlope, effectiveSlope
+    branch.StressesAndSlopes updated.coordinate, nominal, effective, nominalSlope, effectiveSlope
     reference = mModulus * (updated.coordinate - plastic)
     updated.NominalFactor = nominal / reference: updated.EffectiveFactor = effective / reference
     For j = 1 To 3
@@ -20531,43 +20619,51 @@ Private Sub Reconstruct(ByRef projectors() As Double, ByRef principal() As Doubl
     Next j
 End Sub
 
-' Собирает полную двойную сумму главных производных и изменение направлений; симметрия касательной не предполагается.
+' Собирает спектральную производную. В каждом столбце матрицы упругого приращения
+' для одного инженерного компонента ненулевым может быть только один элемент.
+' Произведение каждого проектора на эту матрицу используется и в следе, и в смешанной производной.
 Private Sub AssembleTangent(ByRef initial() As Double, ByRef nominal() As Double, ByRef jacobian() As Double, _
         ByRef projectors() As Double, ByRef tangent() As Double)
-    Dim column As Long, a As Long, b As Long, i As Long, j As Long, k As Long
-    Dim principalIncrement(1 To 3) As Double, derivative(1 To 3, 1 To 3) As Double, product(1 To 3, 1 To 3) As Double
-    Dim mixed(1 To 3, 1 To 3) As Double, value As Double, ratio As Double
+    Dim column As Long, a As Long, b As Long, i As Long, j As Long, component As Long
+    Dim principalIncrement(1 To 3) As Double, derivative(1 To 3, 1 To 3) As Double
+    Dim projected(1 To 3, 1 To 3, 1 To 3) As Double, mixed(1 To 3, 1 To 3) As Double
+    Dim ratios(1 To 3, 1 To 3) As Double, value As Double, coefficient As Double, ratio As Double
+    For i = 1 To 2
+        For j = i + 1 To 3: ratios(i, j) = (nominal(i) - nominal(j)) / (initial(i) - initial(j)): Next j
+    Next i
     For column = 1 To 6
+        Erase projected
+        For b = 1 To 3
+            component = mElasticRow(b, column)
+            If component > 0 Then
+                coefficient = mElastic(component, b, column)
+                For i = 1 To 3
+                    For a = 1 To 3: projected(a, b, i) = projectors(a, component, i) * coefficient: Next a
+                Next i
+            End If
+        Next b
         For i = 1 To 3
-            principalIncrement(i) = 0#
-            For a = 1 To 3
-                For b = 1 To 3: principalIncrement(i) = principalIncrement(i) + projectors(a, b, i) * mElastic(a, b, column): Next b
-            Next a
+            principalIncrement(i) = projected(1, 1, i) + projected(2, 2, i) + projected(3, 3, i)
         Next i
         Erase derivative
         For i = 1 To 3
             value = 0#
             For j = 1 To 3: value = value + jacobian(i, j) * principalIncrement(j): Next j
             For a = 1 To 3
-                For b = 1 To 3: derivative(a, b) = derivative(a, b) + value * projectors(a, b, i): Next b
+                For b = a To 3: derivative(a, b) = derivative(a, b) + value * projectors(a, b, i): Next b
             Next a
         Next i
         For i = 1 To 2
             For j = i + 1 To 3
-                ratio = (nominal(i) - nominal(j)) / (initial(i) - initial(j))
-                Erase product: Erase mixed
+                ratio = ratios(i, j)
+                For b = 1 To 3
+                    For a = 1 To 3
+                        mixed(a, b) = projected(a, 1, i) * projectors(1, b, j) + projected(a, 2, i) * projectors(2, b, j) _
+                                + projected(a, 3, i) * projectors(3, b, j)
+                    Next a
+                Next b
                 For a = 1 To 3
-                    For b = 1 To 3
-                        For k = 1 To 3: product(a, b) = product(a, b) + projectors(a, k, i) * mElastic(k, b, column): Next k
-                    Next b
-                Next a
-                For a = 1 To 3
-                    For b = 1 To 3
-                        For k = 1 To 3: mixed(a, b) = mixed(a, b) + product(a, k) * projectors(k, b, j): Next k
-                    Next b
-                Next a
-                For a = 1 To 3
-                    For b = 1 To 3: derivative(a, b) = derivative(a, b) + ratio * (mixed(a, b) + mixed(b, a)): Next b
+                    For b = a To 3: derivative(a, b) = derivative(a, b) + ratio * (mixed(a, b) + mixed(b, a)): Next b
                 Next a
             Next j
         Next i
@@ -20944,7 +21040,7 @@ End Sub
 ====================================================================================================
 COMPONENT: CCoupledConcreteResponse
 TYPE: 2
-LINES: 1163
+LINES: 1241
 ====================================================================================================
 Option Explicit
 Private mGuideIntegration As Boolean
@@ -20974,6 +21070,10 @@ Private Type TConcreteHistory
     CompressionDamage As Double
     tensionEnergy As Double
     compressionEnergy As Double
+    ASDNominalT As Double ' Ордината при хранимой координате. Отрицательная величина отключает повторное использование.
+    ASDEffectiveT As Double
+    ASDNominalC As Double
+    ASDEffectiveC As Double
 End Type
 
 Private Const N_COMPONENTS As Long = 6
@@ -21007,10 +21107,15 @@ End Type
 Private mConfiguration As TConcreteConfiguration
 Private mConfigurationRevision As Long
 
+' Базовый отклик ASD кэшируется по всем деформациям и эпохе принятой истории.
+Private mBaseHistory() As TConcreteHistory
+Private mBaseEpoch() As Long, mBaseSubsteps() As Long
 Private mHistory() As TConcreteHistory
 Private mCommitted As Long, mTrial As Long, mPointCount As Long
 Private mTrialEpoch As Long ' Меняется при каждом принятии истории.
 Private mCachedEpoch() As Long, mCachedMode() As ECoupledTangentMode
+Private mReadEpoch() As Long, mReadMode() As ECoupledTangentMode
+Private mReadStrain() As Double, mReadTangent() As Double
 Private mCachedTangent() As Double ' Столбцы касательной последней нелинейной пробы каждой точки.
 Private mElastic(1 To 6, 1 To 6) As Double
 Private mReturn As CCoupledConcreteReturn
@@ -21155,16 +21260,16 @@ Friend Function TryReadASDTensionMeasure(ByVal point As Long, ByRef strain() As 
         TryReadASDTensionMeasure = True: Exit Function
     End If
     Dim compression As Double, plus As Double, minus As Double, perturbed(1 To 6) As Double, component As Long
-    Const difference As Double = 0.0000000002
+    Const DIFFERENCE As Double = 0.0000000002
     If Not TryReadASDStrains(point, strain, value, compression) Then Exit Function
     If needGradient Then
         For i = 1 To 6: perturbed(i) = strain(i): Next i
         For component = 1 To 6
-            perturbed(component) = strain(component) + difference
+            perturbed(component) = strain(component) + DIFFERENCE
             If Not TryReadASDStrains(point, perturbed, plus, compression) Then Exit Function
-            perturbed(component) = strain(component) - difference
+            perturbed(component) = strain(component) - DIFFERENCE
             If Not TryReadASDStrains(point, perturbed, minus, compression) Then Exit Function
-            gradient(component) = (plus - minus) / (2# * difference): perturbed(component) = strain(component)
+            gradient(component) = (plus - minus) / (2# * DIFFERENCE): perturbed(component) = strain(component)
         Next component
     End If
     TryReadASDTensionMeasure = True
@@ -21242,7 +21347,13 @@ Private Function ICoupledPointResponse_EvaluatePoint(ByVal point As Long, ByRef 
         cachedMode = mCachedMode(point)
     Else
         If recordTrial Then mCachedEpoch(point) = 0 ' Касательная базового поля остаётся пригодной после возмущения.
-        If Not UpdateWithSubsteps(strain, mHistory(point, mCommitted), updated, stress, virginElastic, baseSubsteps) Then GoTo failure
+        If Not CopyASDBase(point, strain, updated, stress, virginElastic, baseSubsteps) Then
+            If Not UpdateWithSubsteps(strain, mHistory(point, mCommitted), updated, stress, virginElastic, baseSubsteps) Then GoTo failure
+            If Not mASDFlow Is Nothing Then
+                mBaseHistory(point) = updated: mBaseSubsteps(point) = baseSubsteps
+                mBaseEpoch(point) = mTrialEpoch
+            End If
+        End If
     End If
     If tangentMode = ctmStressOnly Then GoTo StoreTrial
     If virginElastic And tangentMode <> ctmCenteredProbe Then
@@ -21253,8 +21364,14 @@ Private Function ICoupledPointResponse_EvaluatePoint(ByVal point As Long, ByRef 
         Next j
     Else
         failureStage = 2
+        Dim keepRead As Boolean
+        keepRead = (Not recordTrial And cachedMode = ctmStressOnly And Not mASDFlow Is Nothing)
+        If keepRead Then
+            If CopyReadTangent(point, strain, tangentMode, tangent) Then Exit Function
+        End If
         If Not NonlinearTangent(point, strain, stress, tangent, tangentMode, cachedMode, recordTrial, _
                 updated, baseSubsteps, failedComponent) Then GoTo failure
+        If keepRead Then SaveReadTangent point, strain, tangentMode, tangent
     End If
 StoreTrial:
     If Not recordTrial Then Exit Function
@@ -21429,10 +21546,10 @@ Friend Function TryReadTrialYield(ByVal point As Long, ByRef strain() As Double,
     CoupledStressInvariants effective, trace, q, high, middle, low
     value = CoupledBarcelonaYield(trace, q, high, c.CompressionCohesion, c.TensionCohesion, mAlpha, mGamma)
     If Not needGradient Then TryReadTrialYield = True: Exit Function
-    Dim StressScale As Double
-    StressScale = GeomMax(1#, GeomMax(Abs(high), Abs(low)))
-    If q <= 0.000000000001 * StressScale Or Abs(high) <= 0.000000000001 * StressScale Or _
-            high - middle <= 0.000000000001 * StressScale Then Exit Function
+    Dim stressScale As Double
+    stressScale = GeomMax(1#, GeomMax(Abs(high), Abs(low)))
+    If q <= 0.000000000001 * stressScale Or Abs(high) <= 0.000000000001 * stressScale Or _
+            high - middle <= 0.000000000001 * stressScale Then Exit Function
     Dim tensor(1 To 3, 1 To 3) As Double, highProjector(1 To 3, 1 To 3) As Double
     For i = 1 To 3: tensor(i, i) = effective(i): Next i
     tensor(1, 2) = effective(4): tensor(2, 1) = effective(4)
@@ -21529,14 +21646,14 @@ End Function
 ' Положительный диагональный элемент или отрицательный минор порядка два гарантирует положительное собственное значение.
 ' Отрицательная верхняя оценка Гершгорина гарантирует отрицательный спектр. Около нуля используется исходный алгоритм.
 Private Function PrincipalStressSign(ByRef updated As TConcreteHistory) As Long
-    Dim stress(1 To N_COMPONENTS) As Double, i As Long, StressScale As Double
+    Dim stress(1 To N_COMPONENTS) As Double, i As Long, stressScale As Double
     Dim trace As Double, q As Double, high As Double, middle As Double, low As Double
     For i = 1 To N_COMPONENTS: stress(i) = updated.stress(i): Next i
     If Not mASDFlow Is Nothing Then
-        For i = 1 To N_COMPONENTS: StressScale = GeomMax(StressScale, Abs(stress(i))): Next i
-        If StressScale < 1E+100 Then
+        For i = 1 To N_COMPONENTS: stressScale = GeomMax(stressScale, Abs(stress(i))): Next i
+        If stressScale < 1E+100 Then
             Dim margin As Double, determinantMargin As Double
-            margin = 0.0000001 * GeomMax(1#, StressScale): determinantMargin = margin * StressScale
+            margin = 0.0000001 * GeomMax(1#, stressScale): determinantMargin = margin * stressScale
             If stress(1) > margin Or stress(2) > margin Or stress(3) > margin Then
                 PrincipalStressSign = 1: Exit Function
             End If
@@ -21660,6 +21777,15 @@ End Sub
 ' Выделяет пустые истории всех бетонных, включая замещённые, точек.
 Private Sub ICoupledPointResponse_ClearHistory()
     Set mLastFailure = Nothing
+    If mASDFlow Is Nothing Then
+        Erase mBaseHistory: Erase mBaseEpoch: Erase mBaseSubsteps
+        Erase mReadEpoch: Erase mReadMode: Erase mReadStrain: Erase mReadTangent
+    Else
+        ReDim mBaseHistory(1 To mPointCount), mBaseEpoch(1 To mPointCount), mBaseSubsteps(1 To mPointCount)
+        ReDim mReadEpoch(1 To mPointCount), mReadMode(1 To mPointCount)
+        ReDim mReadStrain(1 To N_COMPONENTS, 1 To mPointCount)
+        ReDim mReadTangent(1 To N_COMPONENTS, 1 To N_COMPONENTS, 1 To mPointCount)
+    End If
     ReDim mHistory(1 To mPointCount, 1 To 2)
     ReDim mCachedEpoch(1 To mPointCount): ReDim mCachedMode(1 To mPointCount)
     ReDim mCachedTangent(1 To N_COMPONENTS, 1 To N_COMPONENTS, 1 To mPointCount)
@@ -21667,6 +21793,7 @@ Private Sub ICoupledPointResponse_ClearHistory()
     mTrialEpoch = 1
     Dim point As Long, initial As TConcreteHistory, unusedStress As Double
     initial.ElasticTangentExact = (mASDFlow Is Nothing)
+    initial.ASDNominalT = -1#: initial.ASDNominalC = -1#
     If mASDFlow Is Nothing Then
         mTension.Evaluate 0#, unusedStress, initial.TensionCohesion, initial.TensionDamage, initial.tensionEnergy
         mCompression.Evaluate 0#, unusedStress, initial.CompressionCohesion, initial.CompressionDamage, initial.compressionEnergy
@@ -21853,7 +21980,9 @@ Private Function UpdateASDPoint(ByRef strain() As Double, ByRef committed As TCo
     updated = committed
     For i = 1 To 6: priorStrain(i) = committed.strain(i): priorEffective(i) = committed.effective(i): Next i
     If Not mASDFlow.TryStep(strain, priorStrain, priorEffective, committed.tension, committed.compression, _
-            updated.tension, updated.compression, effective, apparent, plastic, updated.TensionDamage, updated.CompressionDamage) Then Exit Function
+            updated.tension, updated.compression, effective, apparent, plastic, updated.TensionDamage, updated.CompressionDamage, _
+            committed.ASDNominalT, committed.ASDEffectiveT, committed.ASDNominalC, committed.ASDEffectiveC, _
+            updated.ASDNominalT, updated.ASDEffectiveT, updated.ASDNominalC, updated.ASDEffectiveC) Then Exit Function
     For i = 1 To 6: updated.effective(i) = effective(i): updated.plastic(i) = plastic(i): Next i
     UpdateASDPoint = True
 End Function
@@ -22105,7 +22234,52 @@ End Sub
 
 ' Предпочитает аналитическую производную для одиночного шага ASD. При отказе остаётся прежняя разностная касательная.
 Friend Sub UseRefinedSpectralTangent()
+    If mPreferSpectralTangent Then Exit Sub
     mPreferSpectralTangent = True
+    If Not mASDFlow Is Nothing Then ReDim mReadEpoch(1 To mPointCount)
+End Sub
+
+' Возвращает базовый отклик только при точном совпадении деформаций и эпохи.
+Private Function CopyASDBase(ByVal point As Long, ByRef strain() As Double, ByRef history As TConcreteHistory, _
+        ByRef stress() As Double, ByRef virginElastic As Boolean, ByRef substeps As Long) As Boolean
+    If mASDFlow Is Nothing Then Exit Function
+    If mBaseEpoch(point) <> mTrialEpoch Then Exit Function
+    Dim component As Long
+    For component = 1 To N_COMPONENTS
+        If strain(component) <> mBaseHistory(point).strain(component) Then Exit Function
+    Next component
+    history = mBaseHistory(point): substeps = mBaseSubsteps(point)
+    virginElastic = history.ElasticTangentExact
+    For component = 1 To N_COMPONENTS: stress(component) = history.stress(component): Next component
+    CopyASDBase = True
+End Function
+
+' Использует тот же режим столбцов, все шесть деформаций и ту же принятую эпоху.
+Private Function CopyReadTangent(ByVal point As Long, ByRef strain() As Double, _
+        ByVal mode As ECoupledTangentMode, ByRef tangent() As Double) As Boolean
+    If mReadEpoch(point) <> mTrialEpoch Or mReadMode(point) <> mode Then Exit Function
+    Dim i As Long, j As Long
+    For i = 1 To N_COMPONENTS
+        If strain(i) <> mReadStrain(i, point) Then Exit Function
+    Next i
+    For j = 1 To N_COMPONENTS
+        If mode <> ctmAxialGradient Or j = 3 Or j >= 5 Then
+            For i = 1 To N_COMPONENTS: tangent(i, j) = mReadTangent(i, j, point): Next i
+        End If
+    Next j
+    CopyReadTangent = True
+End Function
+
+Private Sub SaveReadTangent(ByVal point As Long, ByRef strain() As Double, _
+        ByVal mode As ECoupledTangentMode, ByRef tangent() As Double)
+    Dim i As Long, j As Long
+    For i = 1 To N_COMPONENTS: mReadStrain(i, point) = strain(i): Next i
+    For j = 1 To N_COMPONENTS
+        If mode <> ctmAxialGradient Or j = 3 Or j >= 5 Then
+            For i = 1 To N_COMPONENTS: mReadTangent(i, j, point) = tangent(i, j): Next i
+        End If
+    Next j
+    mReadMode(point) = mode: mReadEpoch(point) = mTrialEpoch
 End Sub
 
 
@@ -132354,7 +132528,7 @@ End Sub
 ====================================================================================================
 COMPONENT: modTestCoupledASDMaterial
 TYPE: 1
-LINES: 372
+LINES: 375
 ====================================================================================================
 Option Explicit
 
@@ -132367,52 +132541,53 @@ Option Explicit
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Проверяет две калибровки, пробную историю, диаграммы и штатный SolveTarget.
 Public Function RunTestCoupledASDMaterial(ByVal folder As String) As String
-    On Error GoTo Failed
-    Dim passed As Long, Failed As Long, report As String, name As Variant
+    On Error GoTo failed
+    Dim passed As Long, failed As Long, report As String, name As Variant
     For Each name In Array("default", "ndm_uniaxial")
-        TestMaterialHistory folder, CStr(name), passed, Failed, report
+        TestMaterialHistory folder, CStr(name), passed, failed, report
     Next name
-    TestTransverseControl folder, passed, Failed, report
-    TestPrincipalTransitionContext passed, Failed, report
-    TestSectionAnalysis folder, passed, Failed, report
-    RunTestCoupledASDMaterial = report & "TOTAL_COUPLED_ASD_MATERIAL: passed=" & passed & "; failed=" & Failed
+    TestTransverseControl folder, passed, failed, report
+    TestPrincipalTransitionContext passed, failed, report
+    TestSectionAnalysis folder, passed, failed, report
+    RunTestCoupledASDMaterial = report & "TOTAL_COUPLED_ASD_MATERIAL: passed=" & passed & "; failed=" & failed
     Exit Function
-Failed:
+failed:
     RunTestCoupledASDMaterial = report & "RUNTIME ERROR: " & Err.source & " " & Err.description
 End Function
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Проверяет точную привязку разрешения к принятой истории и независимость сохранённых полей от внешних массивов.
-Private Sub TestPrincipalTransitionContext(ByRef passed As Long, ByRef Failed As Long, ByRef report As String)
+Private Sub TestPrincipalTransitionContext(ByRef passed As Long, ByRef failed As Long, ByRef report As String)
     Dim origin(1 To 3) As Double, face(1 To 3) As Double, incoming(1 To 3) As Double
     origin(1) = 0.001: face(1) = 0.0011: incoming(1) = 0.00109
-    Dim prior() As Double, entry() As Double, copied() As Double, again() As Double, Lambda As Double
+    Dim prior() As Double, entry() As Double, copied() As Double, again() As Double, lambda As Double
     prior = origin: entry = incoming
     Dim context As New CCoupledPrincipalTransition
     context.Initialize 7, 2, -1, 3, -1#, 0.000001, 0.0001, 1.2, 1.19, origin, face, incoming
     origin(1) = 9#: face(1) = 9#: incoming(1) = 9#
-    TestRecord context.MatchesOrigin(7, prior), "principal context preserves original input copy", passed, Failed, report
-    TestRecord Not context.MatchesOrigin(8, prior), "principal context rejects changed origin revision", passed, Failed, report
-    TestRecord Not context.MatchesIncoming(7, entry), "principal context requires incoming acceptance", passed, Failed, report
-    TestRecord context.MatchesIncoming(8, entry), "principal context identifies accepted incoming field", passed, Failed, report
+    TestRecord context.MatchesOrigin(7, prior), "principal context preserves original input copy", passed, failed, report
+    TestRecord Not context.MatchesOrigin(8, prior), "principal context rejects changed origin revision", passed, failed, report
+    TestRecord Not context.MatchesIncoming(7, entry), "principal context requires incoming acceptance", passed, failed, report
+    TestRecord context.MatchesIncoming(8, entry), "principal context identifies accepted incoming field", passed, failed, report
     entry(1) = entry(1) + 0.000000000001
-    TestRecord Not context.MatchesIncoming(8, entry), "principal context does not round changed field", passed, Failed, report
-    context.CopyFace copied, Lambda: copied(1) = 8#: context.CopyFace again, Lambda
-    TestRecord again(1) = 0.0011 And Lambda = 1.2, "principal context returns independent face copy", passed, Failed, report
+    TestRecord Not context.MatchesIncoming(8, entry), "principal context does not round changed field", passed, failed, report
+    context.CopyFace copied, lambda: copied(1) = 8#: context.CopyFace again, lambda
+    TestRecord again(1) = 0.0011 And lambda = 1.2, "principal context returns independent face copy", passed, failed, report
     Dim number As Long
     On Error Resume Next
     context.Initialize 7, 2, -1, 3, -1#, 0.000001, 0.0001, 1.2, 1.19, origin, face, incoming
     number = Err.number: Err.Clear
     On Error GoTo 0
-    TestRecord number = 5, "principal context cannot be reinitialized", passed, Failed, report
+    TestRecord number = 5, "principal context cannot be reinitialized", passed, failed, report
 End Sub
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Загружает закреплённые подготовленные ветви без файлового доступа рабочего материала.
-Public Function TestReadFlow(ByVal folder As String, ByVal name As String) As CCoupledASDFlow
+Public Function TestReadFlow(ByVal folder As String, ByVal name As String, _
+        Optional ByVal nativeSingleUpdate As Boolean = False) As CCoupledASDFlow
     Dim handle As Integer, line As String, head As Variant, flow As New CCoupledASDFlow
     Dim tension As CCoupledConcreteBackbone, compression As CCoupledConcreteBackbone
-    On Error GoTo Failed
+    On Error GoTo failed
     handle = FreeFile: Open folder & "/" & name & ".csv" For Input As #handle
     Line Input #handle, line: head = split(line, ";")
     If UBound(head) <> 2 Then Err.Raise 5, , "Некорректная шапка тестового материала."
@@ -132420,10 +132595,10 @@ Public Function TestReadFlow(ByVal folder As String, ByVal name As String) As CC
     Set tension = TestReadBranch(handle, "T"): Set compression = TestReadBranch(handle, "C")
     If Not EOF(handle) Then Err.Raise 5, , "Лишние строки тестовой калибровки."
     Close #handle: handle = 0
-    flow.Initialize tension, compression, Val(head(1)), Val(head(2))
+    flow.Initialize tension, compression, Val(head(1)), Val(head(2)), nativeSingleUpdate
     Set TestReadFlow = flow
     Exit Function
-Failed:
+failed:
     Dim number As Long, reason As String: number = Err.number: reason = Err.description
     On Error Resume Next
     If handle <> 0 Then Close #handle
@@ -132446,18 +132621,18 @@ Private Function TestReadBranch(ByVal handle As Integer, ByVal expected As Strin
         If UBound(row) <> 2 Then Err.Raise 5, , "Неверная строка подготовленной ветви."
         strain(i) = Val(row(0)): nominal(i) = Val(row(1)): effective(i) = Val(row(2))
     Next i
-    Dim Branch As New CCoupledConcreteBackbone, copiedStrain() As Double, copiedStress() As Double
-    Branch.Initialize strain, nominal, effective, count, Val(head(3))
+    Dim branch As New CCoupledConcreteBackbone, copiedStrain() As Double, copiedStress() As Double
+    branch.Initialize strain, nominal, effective, count, Val(head(3))
     strain(count) = -1#: nominal(count) = -1#: effective(count) = -1#
-    Branch.CopyCurve 1#, copiedStrain, copiedStress
+    branch.CopyCurve 1#, copiedStrain, copiedStress
     If copiedStrain(count) < 0# Or copiedStress(count) < 0# Then Err.Raise 5, , "Ветвь сохранила изменяемую ссылку на массив."
-    Set TestReadBranch = Branch
+    Set TestReadBranch = branch
 End Function
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Сопоставляет рабочую оболочку с чистым обновлением, включая отклонённые пробы и нулевой шаг.
 Private Sub TestMaterialHistory(ByVal folder As String, ByVal name As String, ByRef passed As Long, _
-        ByRef Failed As Long, ByRef report As String)
+        ByRef failed As Long, ByRef report As String)
     Dim flow As CCoupledASDFlow: Set flow = TestReadFlow(folder, name)
     Dim source As Integer, output As Integer, probeOutput As Integer, line As String, row As Variant, path As String
     Dim concrete As CCoupledConcreteResponse, response As ICoupledPointResponse
@@ -132465,8 +132640,8 @@ Private Sub TestMaterialHistory(ByVal folder As String, ByVal name As String, By
     Dim effective(1 To 6) As Double, nominal(1 To 6) As Double, plastic(1 To 6) As Double
     Dim stress(1 To 6) As Double, probe(1 To 6) As Double, tangent(1 To 6, 1 To 6) As Double
     Dim priorT As Double, priorC As Double, newT As Double, newC As Double, dt As Double, dc As Double
-    Dim Code As ESolverFailureCode, i As Long, error As Double, pointCount As Long
-    On Error GoTo Failed
+    Dim code As ESolverFailureCode, i As Long, error As Double, pointCount As Long
+    On Error GoTo failed
     source = FreeFile: Open folder & "/History.csv" For Input As #source
     output = FreeFile: Open folder & "/" & name & ".Native.csv" For Output As #output
     probeOutput = FreeFile: Open folder & "/" & name & ".Probes.csv" For Output As #probeOutput
@@ -132478,37 +132653,37 @@ Private Sub TestMaterialHistory(ByVal folder As String, ByVal name As String, By
             For i = 1 To 6: priorStrain(i) = 0#: priorEffective(i) = 0#: Next i
             Set concrete = New CCoupledConcreteResponse: concrete.InitializeASD 1, flow
             Set response = concrete
-            TestRecord concrete.LawIdentifier = "ASD-Closed-Cdf0", name & " actual law identifier", passed, Failed, report
+            TestRecord concrete.LawIdentifier = "ASD-Closed-Cdf0", name & " actual law identifier", passed, failed, report
         End If
         For i = 1 To 6: strain(i) = Val(row(i + 1)): Next i
         If Not flow.TryStep(strain, priorStrain, priorEffective, priorT, priorC, newT, newC, _
                 effective, nominal, plastic, dt, dc) Then Err.Raise 5, , "Не замкнулась контрольная история материала."
-        Code = response.EvaluatePoint(1, strain, stress, tangent, ctmStressOnly)
-        If Code <> sfcNone Then Err.Raise 5, , "Оболочка отказала на контрольной истории."
+        code = response.EvaluatePoint(1, strain, stress, tangent, ctmStressOnly)
+        If code <> sfcNone Then Err.Raise 5, , "Оболочка отказала на контрольной истории."
         error = 0#
         For i = 1 To 6: error = GeomMax(error, Abs(nominal(i) - stress(i))): Next i
-        TestRecord error < 0.00000001, name & "/" & path & "/" & row(1) & " point response", passed, Failed, report
+        TestRecord error < 0.00000001, name & "/" & path & "/" & row(1) & " point response", passed, failed, report
         response.AcceptTrial
         Print #output, line & TestVector(stress)
         For i = 1 To 6: priorStrain(i) = strain(i): priorEffective(i) = effective(i): Next i
         priorT = newT: priorC = newC
         If CLng(row(1)) Mod 3 = 0 Then
             For i = 1 To 6: probe(i) = strain(i) + 0.00003 * CDbl(i): Next i
-            Code = response.EvaluatePoint(1, probe, stress, tangent, ctmFull, False)
-            If Code <> sfcNone Then Err.Raise 5, , "Не выполнена отклонённая материальная проба."
+            code = response.EvaluatePoint(1, probe, stress, tangent, ctmFull, False)
+            If code <> sfcNone Then Err.Raise 5, , "Не выполнена отклонённая материальная проба."
             Print #probeOutput, path & ";" & row(1) & TestVector(probe) & TestVector(stress)
-            Code = response.EvaluatePoint(1, strain, stress, tangent, ctmStressOnly)
-            If Code <> sfcNone Then Err.Raise 5, , "Не восстановлено принятое напряжение."
+            code = response.EvaluatePoint(1, strain, stress, tangent, ctmStressOnly)
+            If code <> sfcNone Then Err.Raise 5, , "Не восстановлено принятое напряжение."
             error = 0#
             For i = 1 To 6: error = GeomMax(error, Abs(nominal(i) - stress(i))): Next i
-            TestRecord error < 0.00000001, name & "/" & path & " rejected trial preserves history", passed, Failed, report
+            TestRecord error < 0.00000001, name & "/" & path & " rejected trial preserves history", passed, failed, report
         End If
         pointCount = pointCount + 1
     Loop
     Close #source: source = 0: Close #output: output = 0: Close #probeOutput: probeOutput = 0
     report = report & "ASD_NATIVE_POINTS|" & name & "|" & pointCount & vbCrLf
     Exit Sub
-Failed:
+failed:
     Dim number As Long, reason As String: number = Err.number: reason = Err.description
     On Error Resume Next
     If source <> 0 Then Close #source
@@ -132520,7 +132695,7 @@ End Sub
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Проверяет средний сдвиг независимым интегралом деформаций, знаки, масштаб силы и исключение служебных координат.
-Private Sub TestTransverseControl(ByVal folder As String, ByRef passed As Long, ByRef Failed As Long, ByRef report As String)
+Private Sub TestTransverseControl(ByVal folder As String, ByRef passed As Long, ByRef failed As Long, ByRef report As String)
     Dim geometry As CGeometryRegion, mesh As New CFiberMeshBuilder, builder As New CSectionModelBuilder, section As CSectionModel
     Set geometry = TestFixtureBox(180#, 120#): mesh.BuildMesh geometry, 18#, 12#, cellGeometry:="Contour"
     Set section = builder.BuildFromGenerated(mesh, Nothing): geometry.BuildContours section.contours
@@ -132552,29 +132727,29 @@ Private Sub TestTransverseControl(ByVal folder As String, ByRef passed As Long, 
             Case 5: direction(5) = 3E+200: direction(6) = 4E+200: expected = 0.6 * meanX + 0.8 * meanY
         End Select
         ok = solver.SelectTransverseDeformationControl(previous, current, direction, projection, control, increment, name)
-        TestRecord ok And Abs(expected) > 0#, "transverse control exists " & CStr(choice), passed, Failed, report
-        TestRecord Abs(control - Abs(expected)) < 0.000000000001, "transverse actual area mean " & CStr(choice), passed, Failed, report
-        TestRecord Abs(increment - Abs(expected)) < 0.000000000001, "transverse positive increment " & CStr(choice), passed, Failed, report
+        TestRecord ok And Abs(expected) > 0#, "transverse control exists " & CStr(choice), passed, failed, report
+        TestRecord Abs(control - Abs(expected)) < 0.000000000001, "transverse actual area mean " & CStr(choice), passed, failed, report
+        TestRecord Abs(increment - Abs(expected)) < 0.000000000001, "transverse positive increment " & CStr(choice), passed, failed, report
         error = 0#
         For i = solver.PhysicalDegreeCount + 1 To operators.DegreeCount: error = GeomMax(error, Abs(projection(i))): Next i
-        TestRecord error = 0#, "transverse control ignores gauge multipliers " & CStr(choice), passed, Failed, report
+        TestRecord error = 0#, "transverse control ignores gauge multipliers " & CStr(choice), passed, failed, report
         If choice = 3 Then reference = projection
         If choice = 5 Then
             error = 0#
             For i = 1 To UBound(projection): error = GeomMax(error, Abs(projection(i) - reference(i))): Next i
-            TestRecord error = 0#, "transverse direction invariant to large force scale", passed, Failed, report
+            TestRecord error = 0#, "transverse direction invariant to large force scale", passed, failed, report
         End If
     Next choice
     direction(5) = 3#: direction(6) = 4#
     ok = solver.SelectTransverseDeformationControl(current, previous, direction, projection, control, increment, name)
     error = 0#
     For i = 1 To UBound(projection): error = GeomMax(error, Abs(projection(i) + reference(i))): Next i
-    TestRecord ok And control = 0# And increment > 0# And error = 0#, "transverse reverse traversal retains positive measure", passed, Failed, report
+    TestRecord ok And control = 0# And increment > 0# And error = 0#, "transverse reverse traversal retains positive measure", passed, failed, report
     TestRecord Not solver.SelectTransverseDeformationControl(current, current, direction, projection, control, increment, name), _
-        "transverse unchanged field has no progressing measure", passed, Failed, report
+        "transverse unchanged field has no progressing measure", passed, failed, report
     direction(5) = 0#: direction(6) = 0#
     TestRecord Not solver.SelectTransverseDeformationControl(previous, current, direction, projection, control, increment, name), _
-        "transverse absent variable shear retains general control selection", passed, Failed, report
+        "transverse absent variable shear retains general control selection", passed, failed, report
     Dim gradient(1 To 6) As Double, side As Long, component As Long, value As Double, tensorWeight As Double, expectedSquare As Double
     For point = 1 To UBound(area)
         operators.PointStrain point, current, strain: operators.AxialGradientAtPoint point, current, gradient
@@ -132588,55 +132763,55 @@ Private Sub TestTransverseControl(ByVal folder As String, ByRef passed As Long, 
     Next point
     expected = Sqr(expectedSquare)
     ok = solver.SelectSpatialDirectionControl(previous, current, current, projection, control, increment)
-    TestRecord ok, "spatial direction measure exists", passed, Failed, report
-    TestRecord Abs(control - expected) < 0.000000000001, "spatial measure independent three-station tensor norm", passed, Failed, report
-    TestRecord Abs(increment - expected) < 0.000000000001, "spatial measure positive increment", passed, Failed, report
+    TestRecord ok, "spatial direction measure exists", passed, failed, report
+    TestRecord Abs(control - expected) < 0.000000000001, "spatial measure independent three-station tensor norm", passed, failed, report
+    TestRecord Abs(increment - expected) < 0.000000000001, "spatial measure positive increment", passed, failed, report
     error = 0#
     For i = solver.PhysicalDegreeCount + 1 To operators.DegreeCount: error = GeomMax(error, Abs(projection(i))): Next i
-    TestRecord error = 0#, "spatial measure ignores gauge multipliers", passed, Failed, report
+    TestRecord error = 0#, "spatial measure ignores gauge multipliers", passed, failed, report
     reference = projection
     Dim movement() As Double: movement = current
     For i = 1 To solver.PhysicalDegreeCount: movement(i) = -1E+200 * current(i): Next i
     ok = solver.SelectSpatialDirectionControl(previous, current, movement, projection, control, increment)
     error = 0#
     For i = 1 To UBound(projection): error = GeomMax(error, Abs(projection(i) - reference(i))): Next i
-    TestRecord ok And error < 0.000000000001, "spatial measure independent of direction scale and sign", passed, Failed, report
+    TestRecord ok And error < 0.000000000001, "spatial measure independent of direction scale and sign", passed, failed, report
     ok = solver.SelectSpatialDirectionControl(current, previous, movement, projection, control, increment)
-    TestRecord ok And control = 0# And Abs(increment - expected) < 0.000000000001, "spatial reversed traversal retains positive increment", passed, Failed, report
+    TestRecord ok And control = 0# And Abs(increment - expected) < 0.000000000001, "spatial reversed traversal retains positive increment", passed, failed, report
     For i = 1 To solver.PhysicalDegreeCount: movement(i) = 0#: Next i
     TestRecord Not solver.SelectSpatialDirectionControl(previous, current, movement, projection, control, increment), _
-        "spatial gauge-only direction is inapplicable", passed, Failed, report
+        "spatial gauge-only direction is inapplicable", passed, failed, report
     TestRecord Not solver.SelectSpatialDirectionControl(current, current, current, projection, control, increment), _
-        "spatial unchanged field has no forward measure", passed, Failed, report
+        "spatial unchanged field has no forward measure", passed, failed, report
     Dim trial() As Double, advance As Double, referenceIncrement As Double, forwardAdvance As Double
     trial = current
     For i = 1 To solver.PhysicalDegreeCount: trial(i) = 2# * current(i): Next i
     ok = solver.SpatialIncrementAdvances(previous, current, trial, advance, referenceIncrement)
     TestRecord ok And Abs(advance - expected) < 0.000000000001 And Abs(referenceIncrement - expected) < 0.000000000001, _
-        "spatial forward increment uses independently integrated tensor metric", passed, Failed, report
+        "spatial forward increment uses independently integrated tensor metric", passed, failed, report
     forwardAdvance = advance
     For i = solver.PhysicalDegreeCount + 1 To operators.DegreeCount: trial(i) = -1E+200: Next i
     ok = solver.SpatialIncrementAdvances(previous, current, trial, advance, referenceIncrement)
-    TestRecord ok And advance = forwardAdvance, "spatial forward orientation ignores gauge multipliers", passed, Failed, report
+    TestRecord ok And advance = forwardAdvance, "spatial forward orientation ignores gauge multipliers", passed, failed, report
     TestRecord Not solver.SpatialIncrementAdvances(previous, current, current, advance, referenceIncrement) And advance = 0#, _
-        "spatial unchanged candidate does not advance", passed, Failed, report
+        "spatial unchanged candidate does not advance", passed, failed, report
     TestRecord Not solver.SpatialIncrementAdvances(previous, current, previous, advance, referenceIncrement) And advance < 0#, _
-        "spatial return to preceding field reverses orientation", passed, Failed, report
+        "spatial return to preceding field reverses orientation", passed, failed, report
     trial = current
     For i = solver.PhysicalDegreeCount + 1 To operators.DegreeCount: trial(i) = -1E+200: Next i
     TestRecord Not solver.SpatialIncrementAdvances(previous, current, trial, advance, referenceIncrement) And advance = 0#, _
-        "spatial gauge-only candidate does not advance", passed, Failed, report
+        "spatial gauge-only candidate does not advance", passed, failed, report
     TestRecord Not solver.SpatialIncrementAdvances(current, current, previous, advance, referenceIncrement) And referenceIncrement = 0#, _
-        "spatial repeated accepted fields do not define orientation", passed, Failed, report
+        "spatial repeated accepted fields do not define orientation", passed, failed, report
     TestRecord Not solver.SelectRejectedDeformationControl(previous, current, projection, control, increment, name), _
-        "spatial recovery requires an actual rejected direction", passed, Failed, report
+        "spatial recovery requires an actual rejected direction", passed, failed, report
     Dim fields As New Collection, trace As New CCoupledLoadTrace, continuation As New CCoupledDeformationContinuation
     Dim base(1 To 6) As Double, actual(1 To 6) As Double
     fields.Add previous: fields.Add current: trace.Add 1#, 0.8
     continuation.trace solver, Nothing, base, direction, fields, 0.8, 0.9, actual, 2#, 0.001, 4, 0.0000005, 0.0000005, trace
     TestRecord continuation.ResultMeta.InternalStatus = rsNumericalFailure And _
         InStr(continuation.ResultMeta.resultComment, "Количество записей нагрузочной траектории") > 0, _
-        "continuation rejects mismatched load trace before evaluating fields", passed, Failed, report
+        "continuation rejects mismatched load trace before evaluating fields", passed, failed, report
     Dim cleanFields As New Collection, cleanTrace As New CCoupledLoadTrace, snapshot() As Double, observedActual() As Double
     Dim factor As Variant, originalFirst As Double
     Dim acceptedRevision As Long
@@ -132644,9 +132819,9 @@ Private Sub TestTransverseControl(ByVal folder As String, ByRef passed As Long, 
         acceptedRevision = solver.acceptedRevision
         If Not solver.TryStep(100# * factor, 0#, 0#, 0#, 0#, 0#, 0.0000005, 0.0000005, 4) Then _
             Err.Raise 5, , "Не подтверждено упругое поле контрольного наблюдателя."
-        TestRecord solver.acceptedRevision = acceptedRevision, "accepted revision unchanged by trial " & CStr(factor), passed, Failed, report
+        TestRecord solver.acceptedRevision = acceptedRevision, "accepted revision unchanged by trial " & CStr(factor), passed, failed, report
         solver.copyTrial snapshot, observedActual: solver.AcceptStep
-        TestRecord solver.acceptedRevision = acceptedRevision + 1, "accepted revision advances on commit " & CStr(factor), passed, Failed, report
+        TestRecord solver.acceptedRevision = acceptedRevision + 1, "accepted revision advances on commit " & CStr(factor), passed, failed, report
         cleanFields.Add snapshot: cleanTrace.Add 1#, CDbl(factor)
         If factor = 0.5 Then originalFirst = snapshot(1)
     Next factor
@@ -132656,20 +132831,20 @@ Private Sub TestTransverseControl(ByVal folder As String, ByRef passed As Long, 
     continuation.trace solver, Nothing, base, direction, cleanFields, 0.5, 1#, observedActual, 1.1, 0.001, 4, _
         0.0000005, 0.0000005, cleanTrace, observer
     snapshot = cleanFields(1)
-    TestRecord observer.TestCallCount > 0, "continuation actually reports progress", passed, Failed, report
-    TestRecord cleanFields.count = 2 And snapshot(1) = originalFirst, "progress observer cannot modify accepted fields", passed, Failed, report
-    TestRecord cleanTrace.count = 2 And continuation.SavedTrace.count = 2, "progress observer cannot modify load history", passed, Failed, report
-    TestRecord continuation.ResultMeta.ResultCode = rcSearchBoundReached, "progress observer cannot assign a physical limit", passed, Failed, report
+    TestRecord observer.TestCallCount > 0, "continuation actually reports progress", passed, failed, report
+    TestRecord cleanFields.count = 2 And snapshot(1) = originalFirst, "progress observer cannot modify accepted fields", passed, failed, report
+    TestRecord cleanTrace.count = 2 And continuation.SavedTrace.count = 2, "progress observer cannot modify load history", passed, failed, report
+    TestRecord continuation.ResultMeta.ResultCode = rcSearchBoundReached, "progress observer cannot assign a physical limit", passed, failed, report
     acceptedRevision = solver.acceptedRevision
     If Not solver.ReplayAcceptedFields(cleanFields, cleanFields.count) Then Err.Raise 5, , "Не восстановлена история проверки ревизий."
-    TestRecord solver.acceptedRevision = acceptedRevision + 1 + cleanFields.count, "accepted revision advances on full replay", passed, Failed, report
+    TestRecord solver.acceptedRevision = acceptedRevision + 1 + cleanFields.count, "accepted revision advances on full replay", passed, failed, report
     acceptedRevision = solver.acceptedRevision: solver.ResetHistory
-    TestRecord solver.acceptedRevision = acceptedRevision + 1, "accepted revision advances on reset", passed, Failed, report
+    TestRecord solver.acceptedRevision = acceptedRevision + 1, "accepted revision advances on reset", passed, failed, report
 End Sub
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Проверяет общий путь шести усилий с разными классами стали и сохранением фактических диаграмм.
-Private Sub TestSectionAnalysis(ByVal folder As String, ByRef passed As Long, ByRef Failed As Long, ByRef report As String)
+Private Sub TestSectionAnalysis(ByVal folder As String, ByRef passed As Long, ByRef failed As Long, ByRef report As String)
     Dim flow As CCoupledASDFlow: Set flow = TestReadFlow(folder, "default")
     Dim geometry As CGeometryRegion, mesh As New CFiberMeshBuilder
     Set geometry = TestFixtureBox(180#, 120#)
@@ -132696,23 +132871,23 @@ Private Sub TestSectionAnalysis(ByVal folder As String, ByRef passed As Long, By
     loads.Initialize -21600#, 9000#, -4000#, 0#, 0#: loads.SetSpatialComponents 25000#, 12#, -8#
     Set meta = analysis.SolveTarget(loads, "Auto", spec, field, resultants, True, state)
     TestRecord meta.InternalStatus = rsSuccess Or meta.InternalStatus = rsSuccessWithWarning, _
-        "section all six equilibrium " & meta.resultComment & " " & meta.diagnosticDetails, passed, Failed, report
+        "section all six equilibrium " & meta.resultComment & " " & meta.diagnosticDetails, passed, failed, report
     If state Is Nothing Then Err.Raise 5, , "Нет принятого пространственного состояния."
-    TestRecord Not (state.CoupledFields Is Nothing), "section output observer retains fields", passed, Failed, report
+    TestRecord Not (state.CoupledFields Is Nothing), "section output observer retains fields", passed, failed, report
     Dim curves As CCoupledMaterialSnapshot: Set curves = state.CoupledMaterialCurves
     TestRecord curves.ConcreteLawIdentifier = flow.LawIdentifier And curves.seriesCount = 3, _
-        "section actual concrete and two steel classes", passed, Failed, report
+        "section actual concrete and two steel classes", passed, failed, report
     Dim strain() As Double, stress() As Double, positiveStrain() As Double, positiveStress() As Double
     curves.CopyCurve 1, strain, stress: flow.CopyCurve False, positiveStrain, positiveStress
     TestRecord strain(UBound(strain)) = positiveStrain(UBound(positiveStrain)) And _
-        stress(UBound(stress)) = positiveStress(UBound(positiveStress)), "section prepared diagram tail retained", passed, Failed, report
+        stress(UBound(stress)) = positiveStress(UBound(positiveStress)), "section prepared diagram tail retained", passed, failed, report
     TestRecord Abs(resultants(1) + 21600#) < 0.1 And Abs(resultants(4) - 25000#) < 0.1 And _
-        Abs(resultants(6) + 8#) < 0.1, "section forces and sign convention", passed, Failed, report
+        Abs(resultants(6) + 8#) < 0.1, "section forces and sign convention", passed, failed, report
     c.Initialize 30#, 3#, 30#, 3#, 30000#, 30000#, RbMc2:=15#: provider.TestInitializeFromParameters c, s
     analysis.Initialize section, layout, provider, 0.2, 0#, 0#, 0#, 0#, 0#, "A400", 30, supplementary, flow
     Set meta = analysis.SolveTarget(loads, "Auto", spec, field, resultants)
     TestRecord InStr(meta.resultComment, "Прочности профиля") > 0 And meta.InternalStatus <> rsSuccess, _
-        "section rejects inconsistent material tables " & meta.resultComment, passed, Failed, report
+        "section rejects inconsistent material tables " & meta.resultComment, passed, failed, report
 End Sub
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
@@ -132724,14 +132899,16 @@ End Function
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Добавляет именованный результат, не меняя ожидания после неудачи.
-Private Sub TestRecord(ByVal ok As Boolean, ByVal name As String, ByRef passed As Long, ByRef Failed As Long, ByRef report As String)
-    If ok Then passed = passed + 1 Else Failed = Failed + 1
+Private Sub TestRecord(ByVal ok As Boolean, ByVal name As String, ByRef passed As Long, ByRef failed As Long, ByRef report As String)
+    If ok Then passed = passed + 1 Else failed = failed + 1
     report = report & IIf(ok, "PASS ", "FAIL ") & name & vbCrLf
 End Sub
+
+
 ====================================================================================================
 COMPONENT: modTestCoupledASDTangent
 TYPE: 1
-LINES: 198
+LINES: 256
 ====================================================================================================
 Option Explicit
 
@@ -132744,31 +132921,87 @@ Option Explicit
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Проверяет обе калибровки, возврат на разностный путь и точные ключи пробной истории.
 Public Function RunTestCoupledASDTangent(ByVal folder As String) As String
-    On Error GoTo Failed
-    Dim passed As Long, Failed As Long, report As String, name As Variant
-    TestBackboneSlopes passed, Failed, report
+    On Error GoTo failed
+    Dim passed As Long, failed As Long, report As String, name As Variant
+    TestBackboneSlopes passed, failed, report
     For Each name In Array("default", "ndm_uniaxial")
-        TestTangentHistory folder, CStr(name), passed, Failed, report
-        TestPrincipalBoundary folder, CStr(name), passed, Failed, report
+        TestTangentHistory folder, CStr(name), passed, failed, report
+        TestPrincipalBoundary folder, CStr(name), passed, failed, report
     Next name
-    RunTestCoupledASDTangent = report & "TOTAL_COUPLED_ASD_TANGENT: passed=" & passed & "; failed=" & Failed
+    RunTestCoupledASDTangent = report & "TOTAL_COUPLED_ASD_TANGENT: passed=" & passed & "; failed=" & failed
     Exit Function
-Failed:
+failed:
     RunTestCoupledASDTangent = report & "RUNTIME ERROR: " & Err.source & " " & Err.description
 End Function
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Проверяет читающий кэш при смене режима касательной и восстановлении принятой истории.
+Public Function RunTestCoupledASDResponseCache(ByVal folder As String) As String
+    On Error GoTo failed
+    Dim native As Variant, passed As Long, failed As Long, report As String
+    For Each native In Array(False, True)
+        TestResponseCacheLifecycle folder, CBool(native), passed, failed, report
+    Next native
+    RunTestCoupledASDResponseCache = report & "TOTAL_COUPLED_ASD_RESPONSE_CACHE: passed=" & passed & "; failed=" & failed
+    Exit Function
+failed:
+    RunTestCoupledASDResponseCache = report & "RUNTIME ERROR: " & Err.source & " " & Err.description
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Сравнивает один и тот же пробный тензор при двух историях и после возврата к первой.
+Private Sub TestResponseCacheLifecycle(ByVal folder As String, ByVal native As Boolean, ByRef passed As Long, _
+        ByRef failed As Long, ByRef report As String)
+    Dim flow As CCoupledASDFlow: Set flow = modTestCoupledASDMaterial.TestReadFlow(folder, "default", native)
+    Dim concrete As New CCoupledConcreteResponse, response As ICoupledPointResponse
+    concrete.InitializeASD 1, flow: Set response = concrete
+    Dim strain(1 To 6) As Double, probe(1 To 6) As Double, baseStress(1 To 6) As Double, actualStress(1 To 6) As Double
+    Dim baseTangent(1 To 6, 1 To 6) As Double, tangent(1 To 6, 1 To 6) As Double
+    Dim row As Long, column As Long, exact As Boolean, changed As Boolean
+    probe(1) = -0.00015: probe(2) = 0.0001: probe(3) = -0.0005
+    probe(4) = 0.000085: probe(5) = -0.00035: probe(6) = 0.00025
+    For row = 1 To 6: strain(row) = 0.2 * probe(row): Next row
+    If response.EvaluatePoint(1, strain, actualStress, tangent, ctmStressOnly) <> sfcNone Then Err.Raise 5, , "Начальная история."
+    response.AcceptTrial
+    Dim snapshot As CCoupledConcreteStateSnapshot: Set snapshot = concrete.CaptureAcceptedHistory()
+    If response.EvaluatePoint(1, probe, baseStress, baseTangent, ctmFull, False) <> sfcNone Then Err.Raise 5, , "Полная проба."
+    If response.EvaluatePoint(1, probe, actualStress, tangent, ctmAxialGradient, False) <> sfcNone Then Err.Raise 5, , "Частичная проба."
+    exact = True
+    For row = 1 To 6
+        exact = exact And actualStress(row) = baseStress(row)
+        For column = 3 To 6
+            If column <> 4 Then exact = exact And tangent(row, column) = baseTangent(row, column)
+        Next column
+    Next row
+    TestRecord exact, flow.LawIdentifier & " axial request", passed, failed, report
+    For row = 1 To 6: strain(row) = 4# * probe(row): Next row
+    If response.EvaluatePoint(1, strain, actualStress, tangent, ctmStressOnly) <> sfcNone Then Err.Raise 5, , "Нагруженная история."
+    response.AcceptTrial
+    If response.EvaluatePoint(1, probe, actualStress, tangent, ctmFull, False) <> sfcNone Then Err.Raise 5, , "Разгрузочная проба."
+    For row = 1 To 6: changed = changed Or Abs(actualStress(row) - baseStress(row)) > 0.00000001: Next row
+    TestRecord changed, flow.LawIdentifier & " invalidated on accept", passed, failed, report
+    concrete.RestoreAcceptedHistory snapshot
+    If response.EvaluatePoint(1, probe, actualStress, tangent, ctmFull, False) <> sfcNone Then Err.Raise 5, , "Проба после восстановления."
+    exact = True
+    For row = 1 To 6
+        exact = exact And actualStress(row) = baseStress(row)
+        For column = 1 To 6: exact = exact And tangent(row, column) = baseTangent(row, column): Next column
+    Next row
+    TestRecord exact, flow.LawIdentifier & " exact restored response", passed, failed, report
+End Sub
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Проверяет ординаты, наклоны, отрицательный хвост и отсечение численным нижним уровнем.
-Private Sub TestBackboneSlopes(ByRef passed As Long, ByRef Failed As Long, ByRef report As String)
+Private Sub TestBackboneSlopes(ByRef passed As Long, ByRef failed As Long, ByRef report As String)
     Dim x(1 To 4) As Double, n(1 To 4) As Double, e(1 To 4) As Double
     x(2) = 0.001: x(3) = 0.003: x(4) = 0.005
     n(2) = 10#: n(3) = 8#: n(4) = 2#: e(2) = 12#: e(3) = 18#: e(4) = 20#
-    Dim Branch As New CCoupledConcreteBackbone: Branch.Initialize x, n, e, 4, 0.01
+    Dim branch As New CCoupledConcreteBackbone: branch.Initialize x, n, e, 4, 0.01
     Dim coordinate As Variant, nominal As Double, effective As Double, ns As Double, es As Double
     Dim slopeN As Double, slopeE As Double, expectedN As Double, expectedE As Double
     For Each coordinate In Array(-0.001, 0#, 0.0005, 0.002, 0.004, 0.006)
-        Branch.Stresses CDbl(coordinate), nominal, effective
-        Branch.StressesAndSlopes CDbl(coordinate), ns, es, slopeN, slopeE
+        branch.Stresses CDbl(coordinate), nominal, effective
+        branch.StressesAndSlopes CDbl(coordinate), ns, es, slopeN, slopeE
         Select Case CDbl(coordinate)
             Case Is <= 0#: expectedN = 0#: expectedE = 0#
             Case Is < 0.001: expectedN = 10000#: expectedE = 12000#
@@ -132777,14 +133010,14 @@ Private Sub TestBackboneSlopes(ByRef passed As Long, ByRef Failed As Long, ByRef
             Case Else: expectedN = 0#: expectedE = 1000#
         End Select
         TestRecord nominal = ns And effective = es And Abs(slopeN - expectedN) < 0.000001 And _
-            Abs(slopeE - expectedE) < 0.000001, "backbone ordinates and slopes " & CStr(coordinate), passed, Failed, report
+            Abs(slopeE - expectedE) < 0.000001, "backbone ordinates and slopes " & CStr(coordinate), passed, failed, report
     Next coordinate
 End Sub
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Передаёт каждой пробе только её принятую историю, сверяет оболочку и сохраняет полный тензор производных.
 Private Sub TestTangentHistory(ByVal folder As String, ByVal name As String, ByRef passed As Long, _
-        ByRef Failed As Long, ByRef report As String)
+        ByRef failed As Long, ByRef report As String)
     Dim flow As CCoupledASDFlow: Set flow = modTestCoupledASDMaterial.TestReadFlow(folder, name)
     Dim source As Integer, output As Integer, line As String, row As Variant, path As String
     Dim priorStrain(1 To 6) As Double, priorEffective(1 To 6) As Double, strain(1 To 6) As Double
@@ -132792,8 +133025,8 @@ Private Sub TestTangentHistory(ByVal folder As String, ByVal name As String, ByR
     Dim tangent(1 To 6, 1 To 6) As Double, actual(1 To 6, 1 To 6) As Double, stress(1 To 6) As Double
     Dim oldT As Double, oldC As Double, newT As Double, newC As Double, dt As Double, dc As Double
     Dim analytic As Boolean, available As Long, fallback As Long, i As Long, j As Long, error As Double
-    Dim concrete As CCoupledConcreteResponse, response As ICoupledPointResponse, Code As ESolverFailureCode
-    On Error GoTo Failed
+    Dim concrete As CCoupledConcreteResponse, response As ICoupledPointResponse, code As ESolverFailureCode
+    On Error GoTo failed
     source = FreeFile: Open folder & "/History.csv" For Input As #source
     output = FreeFile: Open folder & "/" & name & ".Tangent.csv" For Output As #output
     Do While Not EOF(source)
@@ -132819,10 +133052,10 @@ Private Sub TestTangentHistory(ByVal folder As String, ByVal name As String, ByR
         Else
             fallback = fallback + 1
         End If
-        Code = response.EvaluatePoint(1, strain, stress, actual, ctmStressOnly)
-        If Code = sfcNone Then Code = response.EvaluatePoint(1, strain, stress, actual, ctmAxialGradient)
-        If Code = sfcNone Then Code = response.EvaluatePoint(1, strain, stress, actual, ctmFull)
-        If Code <> sfcNone Then Err.Raise 5, , "Не рассчитана оболочка при проверке касательной."
+        code = response.EvaluatePoint(1, strain, stress, actual, ctmStressOnly)
+        If code = sfcNone Then code = response.EvaluatePoint(1, strain, stress, actual, ctmAxialGradient)
+        If code = sfcNone Then code = response.EvaluatePoint(1, strain, stress, actual, ctmFull)
+        If code <> sfcNone Then Err.Raise 5, , "Не рассчитана оболочка при проверке касательной."
         error = 0#
         For i = 1 To 6
             error = GeomMax(error, Abs(stress(i) - nominal(i)))
@@ -132830,15 +133063,15 @@ Private Sub TestTangentHistory(ByVal folder As String, ByVal name As String, ByR
                 For j = 1 To 6: error = GeomMax(error, Abs(actual(i, j) - tangent(i, j))): Next j
             End If
         Next i
-        TestRecord error < 0.00000001, name & "/" & path & "/" & row(1) & " tangent cache and unchanged stress", passed, Failed, report
+        TestRecord error < 0.00000001, name & "/" & path & "/" & row(1) & " tangent cache and unchanged stress", passed, failed, report
         response.AcceptTrial
         For i = 1 To 6: priorStrain(i) = strain(i): priorEffective(i) = effective(i): Next i
         oldT = newT: oldC = newC
     Loop
     Close #source: source = 0: Close #output: output = 0
-    TestRecord available >= 25 And fallback >= 10, name & " analytic and fallback coverage " & available & "/" & fallback, passed, Failed, report
+    TestRecord available >= 25 And fallback >= 10, name & " analytic and fallback coverage " & available & "/" & fallback, passed, failed, report
     Exit Sub
-Failed:
+failed:
     Dim number As Long, reason As String: number = Err.number: reason = Err.description
     On Error Resume Next
     If source <> 0 Then Close #source
@@ -132850,8 +133083,8 @@ End Sub
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Проверяет знаковые координаты, их градиенты, принятую историю и допустимую кратность двух других корней.
 Private Sub TestPrincipalBoundary(ByVal folder As String, ByVal name As String, ByRef passed As Long, _
-        ByRef Failed As Long, ByRef report As String)
-    On Error GoTo Failed
+        ByRef failed As Long, ByRef report As String)
+    On Error GoTo failed
     Dim flow As CCoupledASDFlow: Set flow = modTestCoupledASDMaterial.TestReadFlow(folder, name)
     Dim concrete As New CCoupledConcreteResponse, response As ICoupledPointResponse
     concrete.InitializeASD 1, flow: Set response = concrete
@@ -132874,7 +133107,7 @@ Private Sub TestPrincipalBoundary(ByVal folder As String, ByVal name As String, 
         For i = 1 To 6: requested(i) = base(i) + epoch * 0.00003 * i: Next i
         For rank = 1 To 3
             TestRecord flow.TryReadPrincipalBoundary(requested, prior, oldEffective, rank, value, gradient), _
-                name & " boundary available " & epoch & "/" & rank, passed, Failed, report
+                name & " boundary available " & epoch & "/" & rank, passed, failed, report
             Dim row As String
             row = "BOUNDARY;" & name & ";" & epoch & ";" & rank & TestVector(requested) & TestVector(prior) & _
                 TestVector(oldEffective) & ";" & Trim$(Str$(value)) & TestVector(gradient)
@@ -132888,11 +133121,11 @@ Private Sub TestPrincipalBoundary(ByVal folder As String, ByVal name As String, 
                 If Not flow.TryReadPrincipalBoundary(perturbed, prior, oldEffective, rank, minus, unused, False) Then Err.Raise 5, , "Нет отрицательной пробы границы."
                 error = GeomMax(error, Abs(gradient(i) - (plus - minus) / 0.0000000002))
             Next i
-            TestRecord error < 0.01, name & " boundary finite difference " & epoch & "/" & rank, passed, Failed, report
+            TestRecord error < 0.01, name & " boundary finite difference " & epoch & "/" & rank, passed, failed, report
             If Not concrete.TryReadPrincipalBoundary(1, requested, rank, actual, actualGradient) Then Err.Raise 5, , "Нет координаты через оболочку."
             error = Abs(value - actual)
             For i = 1 To 6: error = GeomMax(error, Abs(gradient(i) - actualGradient(i))): Next i
-            TestRecord error < 0.000000001, name & " boundary committed history " & epoch & "/" & rank, passed, Failed, report
+            TestRecord error < 0.000000001, name & " boundary committed history " & epoch & "/" & rank, passed, failed, report
         Next rank
     Next epoch
     Close #handle: handle = 0
@@ -132901,16 +133134,16 @@ Private Sub TestPrincipalBoundary(ByVal folder As String, ByVal name As String, 
     requested(2) = (1# - 3# * flow.poisson) / flow.modulus
     requested(3) = -4# * flow.poisson / flow.modulus
     TestRecord flow.TryReadPrincipalBoundary(requested, zero, zero, 3, value, gradient) And Abs(value) < 0.000000000001, _
-        name & " zero principal has boundary gradient", passed, Failed, report
+        name & " zero principal has boundary gradient", passed, failed, report
     requested(1) = 3# / flow.modulus: requested(2) = -3# * flow.poisson / flow.modulus: requested(3) = requested(2)
     TestRecord flow.TryReadPrincipalBoundary(requested, zero, zero, 1, value, gradient), _
-        name & " repeated other roots permit simple principal", passed, Failed, report
+        name & " repeated other roots permit simple principal", passed, failed, report
     TestRecord Not flow.TryReadPrincipalBoundary(requested, zero, zero, 3, value, gradient), _
-        name & " repeated selected root rejects gradient", passed, Failed, report
+        name & " repeated selected root rejects gradient", passed, failed, report
     TestRecord Not flow.TryReadPrincipalBoundary(requested, zero, zero, 0, value, gradient), _
-        name & " invalid principal rejected", passed, Failed, report
+        name & " invalid principal rejected", passed, failed, report
     Exit Sub
-Failed:
+failed:
     Dim number As Long, reason As String: number = Err.number: reason = Err.description
     On Error Resume Next
     If handle <> 0 Then Close #handle
@@ -132927,10 +133160,12 @@ End Function
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Добавляет именованный результат без изменения ожидаемых допусков.
-Private Sub TestRecord(ByVal ok As Boolean, ByVal name As String, ByRef passed As Long, ByRef Failed As Long, ByRef report As String)
-    If ok Then passed = passed + 1 Else Failed = Failed + 1
+Private Sub TestRecord(ByVal ok As Boolean, ByVal name As String, ByRef passed As Long, ByRef failed As Long, ByRef report As String)
+    If ok Then passed = passed + 1 Else failed = failed + 1
     report = report & IIf(ok, "PASS ", "FAIL ") & name & vbCrLf
 End Sub
+
+
 ====================================================================================================
 COMPONENT: modTestCoupledBackboneLookup
 TYPE: 1

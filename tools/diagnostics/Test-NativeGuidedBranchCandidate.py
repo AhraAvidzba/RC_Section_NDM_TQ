@@ -400,7 +400,10 @@ def staged(lab):
     modules=[controller,name,testname]
     if revision==18:
         tangent='CCoupledASDTangent'
-        original=(repo/'src/Materials'/f'{tangent}.cls').read_text('utf-8-sig')
+        # Опыт R18 использует исходную компиляцию, закреплённую в его контрольной книге.
+        header=(repo/'src/Materials'/f'{tangent}.cls').read_text('utf-8-sig').split('Option Explicit',1)[0]
+        compiled=components[tangent].replace('\r\n','\n')
+        original=header+'Option Explicit\n'+compiled.split('\nOption Explicit\n',1)[1]
         assert canonical(body(original,tangent)[0])==canonical(body(components[tangent],tangent)[0])
         original=original[:original.index("' Собирает полную двойную сумму")]
         marker='Private mElastic(1 To 3, 1 To 3, 1 To 6) As Double'
