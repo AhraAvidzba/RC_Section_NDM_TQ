@@ -626,6 +626,12 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
             End If
             left = current: current = trial
             TestRecordArcProbe 3, history, left, current, trial, nominal, increment, minimum, targetCoordinate, testInitialLambda, testInitialSeed, rawSolved:=testRawProbe, retained:=1, smooth:=Abs(CLng(smoothTrial))
+            If mSolver.BuildsCapacityGuide Then
+                If mSolver.GoverningMaterialUse(True) >= 0.97 Then
+                    StopSearch "Опорная история достигла окрестности материального ограничения."
+                    Exit Sub
+                End If
+            End If
             If TryCompleteNearMaterial(history, left, current, previousMaterialUse) Then Exit Sub
             If TryCompleteFirstPeak(history, current) Then Exit Sub
             ObserveCompressionGrowth current
@@ -701,6 +707,8 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
             If current.Lambda - trial.Lambda <= LoadResolution(current.Lambda) Then
                 If TryReducedCompressionAfterDecline(history, left, current) Then Exit Sub
             End If
+            ' Допустимая проба опорного спада проверяется повторно по фактической истории целевой квадратуры.
+            If mSolver.BuildsCapacityGuide And (mUsesTransverseControl Or mUsesFieldControl Or UsesASDGeometricControl()) Then GoTo ContinueUnverifiedDecline
             If VerifyPeak(history, left, current, trial, reinforced, declinedField) Then
                 If mFirstPeakDropReached Then Exit Sub
                 If Not reinforced Then Exit Sub
@@ -716,6 +724,7 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
                     mPostPeakArcTried = triedArcBeforePeak ' Неприменимая ранняя проба не расходует резерв штатного продолжения.
                 End If
             Else
+ContinueUnverifiedDecline:
                 If mSpatialPeakAttempted Then
                     StopSearch "Не подтверждены две пространственные проверки первого пика и спада."
                     Exit Sub

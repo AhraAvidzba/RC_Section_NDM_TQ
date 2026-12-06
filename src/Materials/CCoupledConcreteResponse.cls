@@ -9,6 +9,7 @@ Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
 Option Explicit
 Private mGuideIntegration As Boolean
+Private mPreferSpectralTangent As Boolean
 
 ' ==========================================================================
 ' Пространственный бетон с пластичностью и раздельным повреждением
@@ -377,7 +378,9 @@ Private Function NonlinearTangent(ByVal point As Long, ByRef strain() As Double,
     Dim branchConsistent As Boolean, basePlastic As Boolean, basePrincipalSign As Long, sideSubsteps As Long
     Dim atAcceptedPosition As Boolean, plusAdjacent As Boolean, minusAdjacent As Boolean
     branchConsistent = (mode = ctmFullBranchConsistent Or mode = ctmRefinedBranchConsistent)
-    If Not branchConsistent And mode <> ctmCenteredProbe And Not mASDFlow Is Nothing And cachedMode <> ctmFull Then
+    Dim spectral As Boolean
+    spectral = mPreferSpectralTangent And mode = ctmRefinedBranchConsistent And baseSubsteps = 1
+    If (Not branchConsistent Or spectral) And mode <> ctmCenteredProbe And Not mASDFlow Is Nothing And cachedMode <> ctmFull Then
         If mode <> ctmAxialGradient Or cachedMode <> ctmAxialGradient Then
             If TryASDTangent(point, strain, stress, tangent, baseHistory) Then
                 If recordTrial Then
@@ -1159,4 +1162,9 @@ End Sub
 Friend Sub EnableGuideIntegration()
     If mASDFlow Is Nothing Then Err.Raise 5, , "Для прогноза требуется ASD."
     mGuideIntegration = True: mTrialEpoch = mTrialEpoch + 1
+End Sub
+
+' Предпочитает аналитическую производную для одиночного шага ASD. При отказе остаётся прежняя разностная касательная.
+Friend Sub UseRefinedSpectralTangent()
+    mPreferSpectralTangent = True
 End Sub

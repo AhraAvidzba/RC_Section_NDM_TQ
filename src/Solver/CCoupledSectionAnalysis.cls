@@ -37,6 +37,8 @@ Private mUserForcePointTarget As Long
 Private mAutomaticBudget As CCoupledWallBudget, mAutomaticObserver As CCoupledQuadratureProgress
 Private mCapacityBudget As CCoupledWallBudget, mCapacityStopAfterPeak As Boolean, mCapacityPeakDropPercent As Double
 Private mCapacityActiveBranch As CCoupledLoadContinuation, mCapacityPolicy As CCoupledSearchAccuracy, mCapacityFullSeconds As Double
+Private Const CAPACITY_GUIDE_TIME_SHARE As Double = 0.43 ' Оставляет больше половины общего срока целевой квадратуре.
+Private mBuildingQuadratureGuide As Boolean, mFollowingQuadratureGuide As Boolean
 Private mShortRecoveredTurn As Boolean ' Короткий шаг относится к одному независимому повтору после отказа.
 Private mAutomaticGuide As CCoupledIntegrationGuide, mAutomaticPath As CLoadPathVector
 Private mAutomaticLastFields As Collection, mAutomaticLastTrace As CCoupledLoadTrace
@@ -60,6 +62,7 @@ Friend Sub Initialize(ByVal section As CSectionModel, ByVal transverse As CTrans
         Optional ByVal concreteLaw As String = "CDP", Optional ByVal concreteLimits As CCoupledASDStrainLimits = Nothing, _
         Optional ByVal automaticIntegration As Boolean = False, Optional ByVal automaticMaximumSeconds As Double = 170#, Optional ByVal automaticFieldPrediction As Boolean = False)
     mUserForcePointTarget = 0
+    mBuildingQuadratureGuide = False: mFollowingQuadratureGuide = False
     Set mTestArcProbeRecords = Nothing: mTestCapturePeak = False
     mAutomaticFieldPrediction = automaticFieldPrediction
     mAutomaticIntegration = automaticIntegration: mAutomaticMaximumSeconds = automaticMaximumSeconds
@@ -629,6 +632,7 @@ Private Sub InitializeConcrete(ByVal concrete As CCoupledConcreteResponse, ByVal
         concrete.Initialize pointCount, mEb, mPoisson, mYieldRatio * fc, fc, ft, mPeakStrain, mGt, mGc, mLength
     Else
         concrete.InitializeASD pointCount, mASDFlow
+        If mBuildingQuadratureGuide Or mFollowingQuadratureGuide Then concrete.UseRefinedSpectralTangent
     End If
 End Sub
 
@@ -650,6 +654,8 @@ Private Function CreateNewtonSolver(ByVal response As CCoupledReinforcedResponse
         solver.SetWallBudget mAutomaticBudget
         If Not mAutomaticFieldPredictor Is Nothing Then solver.SetFieldPredictor mAutomaticFieldPredictor
     End If
+    If mBuildingQuadratureGuide Then solver.BuildCapacityGuide
+    If mBuildingQuadratureGuide Or mFollowingQuadratureGuide Then solver.UseQuadratureGuideCorrector
     Set CreateNewtonSolver = solver
 End Function
 
@@ -951,7 +957,7 @@ Private Function SolveCapacityCore(ByVal loads As CSectionLoadState, ByVal loadP
         Optional ByVal progress As ICoupledContinuationProgress = Nothing, _
         Optional ByVal relativeLambdaTolerance As Double = 0#) As CCapacityResult
     If Not mAutomaticIntegration Then
-        Set SolveCapacityCore = SolveCapacityFixed(loads, loadPath, spec, initialLambda, maximumLambda, LambdaTolerance, maxIterations, acceptedTrace, progress, relativeLambdaTolerance)
+        Set SolveCapacityCore = SolveCapacityFixedWithGuide(loads, loadPath, spec, initialLambda, maximumLambda, LambdaTolerance, maxIterations, acceptedTrace, progress, relativeLambdaTolerance)
         Exit Function
     End If
     Dim originalDiscretization As CCoupledDiscretization, originalCache As Object
@@ -1806,4 +1812,177 @@ Private Function TryRecordedPeakError(ByVal spec As CMaterialModelSpec, ByRef of
     Next i
     If Not solver.TrialLambdaUncertainty(STRESS_TOLERANCE, 0#, estimate, componentwise:=True) Then Exit Function
     TryRecordedPeakError = (estimate > 0#)
+End Function
+
+' Подключает опорную квадратуру для плотного полного ASD с изгибом, кручением и сдвигом на фоне постоянного сдвига.
+' Другие постановки продолжают использовать исходную последовательность фиксированного поиска.
+Private Function SolveCapacityFixedWithGuide(ByVal loads As CSectionLoadState, ByVal loadPath As String, _
+        ByVal spec As CMaterialModelSpec, ByVal initialLambda As Double, ByVal maximumLambda As Double, _
+        ByVal LambdaTolerance As Double, ByVal maxIterations As Long, ByRef acceptedTrace As CCoupledLoadTrace, _
+        ByVal progress As ICoupledContinuationProgress, ByVal relativeLambdaTolerance As Double) As CCapacityResult
+    Dim guidePlan As CCoupledDiscretization, path As CLoadPathVector, reason As String
+    If mCalibratedASD And Not mCapacityStopAfterPeak And mUserForcePointTarget > 0 And maximumLambda > 1# And _
+            initialLambda > 0# And LambdaTolerance > 0# And maxIterations > 0 Then
+        Set guidePlan = mDiscretization.CreateCapacityGuidePlan()
+        If Not guidePlan Is Nothing Then Set path = BuildPath(loads, loadPath, reason)
+        If Len(reason) > 0 Then Set path = Nothing
+    End If
+    Dim guided As CCapacityResult, guidedFields As Collection, guidedTrace As CCoupledLoadTrace
+    If Not path Is Nothing Then
+        Dim offset() As Double, direction() As Double: path.Components offset, direction
+        If direction(4) <> 0# And (direction(5) <> 0# Or direction(6) <> 0#) And _
+                (direction(2) <> 0# Or direction(3) <> 0#) And (offset(5) <> 0# Or offset(6) <> 0#) Then
+            Set guided = SolveCapacityUsingGuide(loads, path, loadPath, spec, initialLambda, maximumLambda, _
+                LambdaTolerance, maxIterations, relativeLambdaTolerance, guidePlan, guidedFields, guidedTrace)
+        End If
+    End If
+    If guided Is Nothing Then
+        Set SolveCapacityFixedWithGuide = SolveCapacityFixed(loads, loadPath, spec, initialLambda, maximumLambda, LambdaTolerance, maxIterations, _
+            acceptedTrace, progress, relativeLambdaTolerance)
+        Exit Function
+    End If
+    Dim resolved As CCapacityResult
+    Set resolved = guided
+    If Not guided.HasUltimatePoint And Not mCapacityBudget.IsExpired Then
+        Dim repeated As CCapacityResult
+        On Error GoTo Interrupted
+        Set repeated = SolveCapacityFixed(loads, loadPath, spec, initialLambda, maximumLambda, LambdaTolerance, maxIterations, _
+            acceptedTrace, progress, relativeLambdaTolerance)
+        GoTo Choose
+Interrupted:
+        If Err.Source <> "CCoupledWallBudget" Then Err.Raise Err.Number, Err.Source, Err.Description
+        Set repeated = InterruptedCapacity(loadPath, Err.Description, acceptedTrace)
+        Resume Choose
+Choose:
+        On Error GoTo 0
+        Set resolved = CompleteCapacityRetry(guided, repeated, "Повтор после расчёта по опорной квадратуре. ")
+        If repeated.HasUltimatePoint And guided.HasConfirmedLowerBound Then
+            If guided.ConfirmedLowerLambda - repeated.LambdaCapacity > mCapacityPolicy.PeakTolerance(repeated.LambdaCapacity) Then
+                guided.StoreCoupledStopComment "NumFail: предельная нагрузка повтора ниже проверенного равновесия целевой квадратуры."
+                Set resolved = guided
+            End If
+        End If
+    End If
+    If resolved Is guided Then
+        Set acceptedTrace = guidedTrace
+        ReportAcceptedProgress progress, guidedFields, acceptedTrace, guided.ResultMeta
+    End If
+    Set SolveCapacityFixedWithGuide = resolved
+End Function
+
+' Строит опорную ветвь за отведённую часть общего срока и всегда восстанавливает целевой план.
+Private Sub BuildCapacityGuideHistory(ByVal loads As CSectionLoadState, ByVal loadPath As String, ByVal spec As CMaterialModelSpec, _
+        ByVal initialLambda As Double, ByVal maximumLambda As Double, ByVal LambdaTolerance As Double, ByVal iterations As Long, _
+        ByVal relativeLambdaTolerance As Double, ByVal guidePlan As CCoupledDiscretization, _
+        ByRef fields As Collection, ByRef trace As CCoupledLoadTrace)
+    Dim globalClock As CCoupledWallBudget, guideClock As New CCoupledWallBudget, actualPlan As CCoupledDiscretization
+    Dim cached As Object, originalOperators As CCoupledElasticState, preliminary As CCapacityResult
+    Set globalClock = mCapacityBudget: Set actualPlan = mDiscretization: Set cached = mOperatorCache: Set originalOperators = mOperators
+    globalClock.RequireAvailable
+    guideClock.Initialize GeomMin(CAPACITY_GUIDE_TIME_SHARE * globalClock.MaximumSeconds, globalClock.MaximumSeconds - globalClock.ElapsedSeconds)
+    Set mDiscretization = guidePlan: Set mOperatorCache = CreateObject("Scripting.Dictionary"): Set mCapacityBudget = guideClock
+    mBuildingQuadratureGuide = True
+    On Error GoTo Interrupted
+    Set preliminary = SolveCapacityAttempt(loads, loadPath, spec, initialLambda, maximumLambda, LambdaTolerance, iterations, _
+        trace, AcceptedFields:=fields, relativeLambdaTolerance:=relativeLambdaTolerance)
+    GoTo RestoreContext
+Interrupted:
+    Dim number As Long, origin As String, failure As String
+    number = Err.Number: origin = Err.Source: failure = Err.Description
+    If number = vbObjectError + 1874 And origin = "CCoupledWallBudget" Then
+        Set preliminary = InterruptedCapacity(loadPath, failure, trace, fields)
+        number = 0
+    End If
+    Resume RestoreContext
+RestoreContext:
+    On Error GoTo 0
+    Set mCapacityBudget = globalClock: Set mDiscretization = actualPlan: Set mOperatorCache = cached: Set mOperators = originalOperators
+    Set mCapacityActiveBranch = Nothing: mBuildingQuadratureGuide = False
+    If number <> 0 Then Err.Raise number, origin, failure
+End Sub
+
+' Уравновешивает опорные приращения на целевой квадратуре с нулевой историей и доводит собственную ветвь до материала.
+Private Function SolveCapacityUsingGuide(ByVal loads As CSectionLoadState, ByVal path As CLoadPathVector, ByVal loadPath As String, _
+        ByVal spec As CMaterialModelSpec, ByVal initialLambda As Double, ByVal maximumLambda As Double, ByVal LambdaTolerance As Double, _
+        ByVal iterations As Long, ByVal relativeLambdaTolerance As Double, ByVal guidePlan As CCoupledDiscretization, _
+        ByRef fields As Collection, ByRef trace As CCoupledLoadTrace) As CCapacityResult
+    Dim guideFields As Collection, guideTrace As CCoupledLoadTrace
+    BuildCapacityGuideHistory loads, loadPath, spec, initialLambda, maximumLambda, LambdaTolerance, iterations, _
+        relativeLambdaTolerance, guidePlan, guideFields, guideTrace
+    If guideFields Is Nothing Or guideTrace Is Nothing Then Exit Function
+    If guideFields.Count < 3 Or guideFields.Count <> guideTrace.Count Or mCapacityBudget.IsExpired Then Exit Function
+    Dim guideSeconds As Double: guideSeconds = mCapacityBudget.ElapsedSeconds
+    Dim response As New CCoupledReinforcedResponse, concrete As New CCoupledConcreteResponse, models As Object
+    Dim fc As Double, ft As Double, meta As CResultMeta, guideDetails As String
+    Dim guided As New CCoupledASDGuidedContinuation, tail As New CCoupledASDGuidedContinuation, solved As CCoupledASDGuidedContinuation
+    Dim solver As CCoupledNewtonSolver, checker As CCoupledNewtonSolver, shortened As Collection, shorterTrace As CCoupledLoadTrace
+    Dim offset() As Double, direction() As Double, deferred As Boolean, expired As Boolean
+    Dim limitLambda As Double, actual() As Double, target() As Double, ultimate() As Double, design As Boolean, witness As Long, details As String
+    Dim capacity As New CCapacityResult
+    On Error GoTo Interrupted
+    mFollowingQuadratureGuide = True
+    Set meta = PrepareResponse(spec, concrete, response, fc, ft, models)
+    If meta.InternalStatus <> rsUnset Then GoTo ReleaseGuideSolver
+    Set solver = CreateNewtonSolver(response, fc, ft, models)
+    guided.ShortenQuadratureGuide solver, guideFields, guideTrace, relativeLambdaTolerance, shortened, shorterTrace
+    guideDetails = "Опорная квадратура: " & CStr(guidePlan.pointsPerSpan) & " узлов на интервал по оси; построена за " & _
+        CStr(guideSeconds) & " с; оставлено " & CStr(shortened.Count) & " из " & CStr(guideFields.Count) & " состояний."
+    Set solved = guided
+    guided.FollowQuadratureGuide solver, path, shortened, shorterTrace, mCapacityPolicy, mCapacityBudget, maximumLambda, iterations, _
+        STRESS_TOLERANCE, RELATIVE_TOLERANCE
+    guided.CopyAccepted fields, trace
+    guideDetails = guideDetails & " По направляющей принято " & CStr(fields.Count) & " состояний за " & _
+        CStr(mCapacityBudget.ElapsedSeconds - guideSeconds) & " с."
+    If fields.Count < 3 Or mCapacityBudget.IsExpired Then GoTo GuideUnresolved
+    path.Components offset, direction
+    tail.UseRecoveredGrowthPrediction True
+    Dim tailResponse As New CCoupledReinforcedResponse, tailConcrete As New CCoupledConcreteResponse, tailSolver As CCoupledNewtonSolver
+    InitializePointResponse tailConcrete, tailResponse, fc, ft, models
+    Set tailSolver = CreateNewtonSolver(tailResponse, fc, ft, models)
+    Set solved = tail
+    tail.FollowSpatialTurn tailSolver, offset, direction, fields, trace, mCapacityPolicy, mCapacityBudget, maximumLambda, iterations, _
+        STRESS_TOLERANCE, RELATIVE_TOLERANCE, False, deferred, reduceFirstStep:=True
+    If Not tail.CopyLimit(limitLambda, actual, design, witness, details) Then GoTo GuideUnresolved
+    If limitLambda < tail.BestLambda Or mCapacityBudget.IsExpired Then GoTo GuideUnresolved
+    Dim checkResponse As New CCoupledReinforcedResponse, checkConcrete As New CCoupledConcreteResponse
+    InitializePointResponse checkConcrete, checkResponse, fc, ft, models
+    Set checker = CreateNewtonSolver(checkResponse, fc, ft, models)
+    design = tail.VerifyQuadratureGuideDesign(checker)
+    If Not design Or mCapacityBudget.IsExpired Then GoTo GuideUnresolved
+    tail.CopyAccepted fields, trace
+    path.TargetSix limitLambda, target: ultimate = target
+    loads.MoveResultantsToLoadPoint mCenterX, mCenterY, ultimate
+    details = details & " " & guideDetails
+    capacity.InitializeCoupledLimit limitLambda, ultimate, loadPath, MaterialLimitComment(witness, cplConcreteCompression), Nothing, _
+        details, False, cplConcreteCompression, response.HasConcreteLimits, design
+    capacity.StoreCoupledStopComment ShortMaterialStop(witness, cplConcreteCompression)
+    SaveCapacityFields capacity, solver, spec, fields, response, concrete, models, target, actual, fc, ft
+    Set SolveCapacityUsingGuide = capacity
+    GoTo ReleaseGuideSolver
+Interrupted:
+    Dim number As Long, origin As String, failure As String
+    number = Err.Number: origin = Err.Source: failure = Err.Description
+    If number <> vbObjectError + 1874 Or origin <> "CCoupledWallBudget" Then
+        mFollowingQuadratureGuide = False
+        Err.Raise number, origin, failure
+    End If
+    expired = True: Resume GuideUnresolved
+GuideUnresolved:
+    If solved Is Nothing Then GoTo ReleaseGuideSolver
+    If guided.BestLambda - solved.BestLambda > 0# Then Set solved = guided
+    solved.CopyAccepted fields, trace
+    If solved.BestLambda <= 0# And Not expired And Not mCapacityBudget.IsExpired Then GoTo ReleaseGuideSolver
+    Dim lower As Double: lower = -1#
+    If solved.BestLambda > 0# Then lower = solved.BestLambda
+    Set meta = New CResultMeta
+    If expired Or mCapacityBudget.IsExpired Then
+        meta.SetResult rsTimeOut, rcTimeLimitReached, rkCapacity, "Лимит полного поиска на целевой квадратуре."
+    Else
+        meta.SetSolverFailure sfcNumericalFailure, rkCapacity, "Не подтверждён предел на целевой квадратуре.", True
+    End If
+    capacity.InitializeCoupledUnresolved meta, loadPath, lower
+    capacity.AppendCoupledSearchDiagnostic guideDetails & " На целевой квадратуре принято состояний: " & CStr(fields.Count) & "."
+    Set SolveCapacityUsingGuide = capacity
+ReleaseGuideSolver:
+    mFollowingQuadratureGuide = False
 End Function

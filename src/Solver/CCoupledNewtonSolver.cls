@@ -123,6 +123,7 @@ Private mMinimaxAtCorner As Boolean
 Private mMinimaxSpatialPlanes As Long
 Private mArcLoadProjection As Double, mCurrentControlLambda As Double
 Private mUseReducedCompressionCorrector As Boolean
+Private mBuildCapacityGuide As Boolean, mReuseGuideTangent As Boolean
 Private mWrongControlDirection As Boolean
 Private mHasRejectedDirection As Boolean, mRejectedDirection() As Double
 Private mAcceptedRevision As Long ' Ревизия всей принятой истории, включая восстановление и сброс.
@@ -191,6 +192,7 @@ Friend Sub Initialize(ByVal section As CCoupledElasticState, ByVal response As I
     Set mSection = section: Set mFieldMetric = Nothing: Set mResponse = response: Set mTensionEquation = Nothing
     mAllowLocalPrincipalSeedRecovery = False
     mUseReducedCompressionCorrector = False
+    mBuildCapacityGuide = False: mReuseGuideTangent = False
     Set mEnvelope = Nothing
     Set mPlusResponse = plusSide: Set mMinusResponse = minusSide
     mUseSpatialHistory = Not (plusSide Is Nothing)
@@ -3074,6 +3076,7 @@ Private Function TryBoundedCompressionStep(ByVal strainStep As Double, ByVal max
     Dim optimizer As New CCoupledMinimaxStep, advanced As Boolean, candidateLoad As Double
     Dim trialField() As Double, anchor() As Double, unusedLoad As Double, inside As Boolean
     Dim strategy As Long, beginStrategy As Long, ready As Boolean
+    Dim reuseNext As Boolean, usedRetained As Boolean
     ReDim solution(1 To size), trial(1 To size), widths(1 To size - GAUGE_COUNT)
     mSection.CopyResultantResidualProjection projection
     mSection.CopyResultantResidualScales area, length
@@ -3096,7 +3099,12 @@ Private Function TryBoundedCompressionStep(ByVal strainStep As Double, ByVal max
     For iteration = 1 To maxIterations
         If WallTimeExpired Then Exit Function
         ' После отклонения всех проб меняется только радиус. Поле, принятая история и уравнения сохранены.
-        If advanced Then
+RefreshGuideTangent:
+        usedRetained = False
+        If advanced And reuseNext Then
+            residual = trialResidual: score = candidateScore: norm = candidateNorm
+            reuseNext = False: usedRetained = True
+        ElseIf advanced Then
             If Not ReadMinimaxEquations(solution, True, forceTolerance, controlTolerance, area, residual, tangent, score, norm, steelOrientation, phaseTolerance, refinedControl) Then Exit Function
             If score <= 0.97 Then TryBoundedCompressionStep = True: Exit Function
             If mMinimaxBasis Is Nothing Then
@@ -3118,7 +3126,10 @@ Private Function TryBoundedCompressionStep(ByVal strainStep As Double, ByVal max
                 ready = TryPhaseConstrainedQR(reduced, residual, free, radius, norm, delta, predicted)
             Else
                 ready = optimizer.TryMinimize(reduced, residual, widths, delta, predicted)
-                If Not ready Then Exit Function
+                If Not ready Then
+                    If Not usedRetained Then Exit Function
+                    advanced = True: GoTo RefreshGuideTangent
+                End If
             End If
             If Not ready Then GoTo NextStrategy
             mIterations = mIterations + 1
@@ -3143,6 +3154,9 @@ Private Function TryBoundedCompressionStep(ByVal strainStep As Double, ByVal max
                         solution = trial: advanced = True
                         If candidateScore <= 0.97 Then TryBoundedCompressionStep = True: Exit Function
                         ratio = (norm - candidateNorm) / GeomMax(fraction * (norm - predicted), 0.00000000000001)
+                        ' Один раз используем касательную той же истории после хорошего полного шага.
+                        reuseNext = (mReuseGuideTangent And Not usedRetained And refinedControl And fieldRadius = 0# And phaseTolerance = 0# And _
+                            mFieldConstraint Is Nothing And mScalarControl Is Nothing And cut = 0 And candidateNorm <= 0.5 * norm And ratio >= 0.65)
                         If ratio > 0.65 And cut = 0 Then radius = GeomMin(8#, 1.7 * radius) Else radius = 0.8 * radius
                         Exit For
                     End If
@@ -3152,7 +3166,12 @@ Private Function TryBoundedCompressionStep(ByVal strainStep As Double, ByVal max
             If advanced Then Exit For
 NextStrategy:
         Next strategy
-        If Not advanced Then radius = 0.3 * radius
+        If Not advanced Then
+            If usedRetained Then
+                advanced = True: GoTo RefreshGuideTangent ' Отказ старой касательной требует пересборки в той же точке и с тем же радиусом.
+            End If
+            radius = 0.3 * radius
+        End If
         If radius < 0.00001 Then Exit Function
     Next iteration
 End Function
@@ -6394,3 +6413,18 @@ Private Function TryProjectedSectionTangent(ByRef coordinates() As Double, ByRef
     Next j
     TryProjectedSectionTangent = True
 End Function
+
+' Указывает, что текущий экземпляр строит только опорную историю для другой квадратуры.
+Friend Sub BuildCapacityGuide()
+    mBuildCapacityGuide = True
+End Sub
+
+' Подтверждение локальных максимумов опорной истории откладывается до решения на целевой квадратуре.
+Friend Property Get BuildsCapacityGuide() As Boolean
+    BuildsCapacityGuide = mBuildCapacityGuide
+End Property
+
+' Разрешает однократное повторение касательной в пределах одной принятой истории.
+Friend Sub UseQuadratureGuideCorrector()
+    mReuseGuideTangent = True
+End Sub

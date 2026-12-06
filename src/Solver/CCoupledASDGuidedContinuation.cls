@@ -1300,3 +1300,140 @@ Private Function TryRefineSavedPlane(ByVal solver As CCoupledNewtonSolver, ByRef
         End If
     Next mode
 End Function
+
+' Удаляет внутренние поля близкого к хорде монотонного участка, сохраняя исходную нагрузку и вершины.
+Friend Sub ShortenQuadratureGuide(ByVal solver As CCoupledNewtonSolver, ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, _
+        ByVal accuracy As Double, ByRef retained As Collection, ByRef resultTrace As CCoupledLoadTrace)
+    Set retained = New Collection: Set resultTrace = New CCoupledLoadTrace
+    Dim left As Long, right As Long, finish As Long, level As Double, firstLoad As Double
+    left = 1: retained.Add fields(left): trace.ReadPoint left, level, firstLoad: resultTrace.Add level, firstLoad
+    Do While left < fields.Count
+        trace.ReadPoint left, level, firstLoad: finish = left + 1
+        If level = 1# And firstLoad > 0# Then
+            For right = left + 2 To GeomMin(fields.Count, left + GUIDE_PARTS)
+                If Not GuideIntervalFits(solver, fields, trace, left, right, firstLoad, accuracy) Then Exit For
+                finish = right
+            Next right
+        End If
+        left = finish: retained.Add fields(left): trace.ReadPoint left, level, firstLoad: resultTrace.Add level, firstLoad
+    Loop
+End Sub
+
+' Проверяет промежуточные поля относительно хорды в той же тензорной метрике, что используется корректором.
+Private Function GuideIntervalFits(ByVal solver As CCoupledNewtonSolver, ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, _
+        ByVal left As Long, ByVal right As Long, ByVal firstLoad As Double, ByVal accuracy As Double) As Boolean
+    Dim fraction As Double, factor As Double, middleLoad As Double, priorLoad As Double, signValue As Double
+    trace.ReadPoint right, fraction, factor
+    If fraction <> 1# Or (GeomMin(factor, firstLoad) < 1# And GeomMax(factor, firstLoad) >= 1#) Then Exit Function
+    Dim leftField() As Double, rightField() As Double, middleField() As Double, square As Double, a As Double, b As Double
+    leftField = fields(left): rightField = fields(right): square = solver.SpatialFieldDistance(leftField, rightField) ^ 2
+    If square <= 0# Then Exit Function
+    Dim phase As Double, lastPhase As Double, i As Long
+    priorLoad = firstLoad: signValue = Sgn(factor - firstLoad)
+    For i = left + 1 To right - 1
+        trace.ReadPoint i, fraction, middleLoad
+        If fraction <> 1# Or signValue * (middleLoad - priorLoad) < 0# Or signValue * (factor - middleLoad) < 0# Or _
+                (signValue = 0# And middleLoad <> firstLoad) Then Exit Function
+        middleField = fields(i)
+        a = solver.SpatialFieldDistance(leftField, middleField) ^ 2: b = solver.SpatialFieldDistance(rightField, middleField) ^ 2
+        phase = (a + square - b) / (2# * square)
+        If phase <= lastPhase Or phase >= 1# Or a - phase * phase * square > 0.0025 * square Then Exit Function ' Хорда допускает поперечное отклонение поля до 5% своей длины.
+        If Abs(middleLoad - (firstLoad + phase * (factor - firstLoad))) > 0.1 * accuracy * GeomMax(1#, Abs(middleLoad)) Then Exit Function
+        lastPhase = phase: priorLoad = middleLoad
+    Next i
+    GuideIntervalFits = True
+End Function
+
+' Использует только приращения опорной траектории. Каждая точка принимается после решения на целевой квадратуре.
+Friend Sub FollowQuadratureGuide(ByVal solver As CCoupledNewtonSolver, ByVal path As CLoadPathVector, _
+        ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, ByVal policy As CCoupledSearchAccuracy, _
+        ByVal budget As CCoupledWallBudget, ByVal maximum As Double, ByVal iterations As Long, _
+        ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double)
+    Set mBudget = budget: Set mAccuracy = policy: Set mFields = New Collection: Set mTrace = New CCoupledLoadTrace
+    mMaxLambda = maximum: mIterations = iterations: mAbsolute = absoluteTolerance: mRelative = relativeTolerance
+    mBandFloor = 1# - policy.MaterialStrainRelativeTolerance
+    path.Components mOffset, mDirection
+    Dim i As Long, j As Long, fraction As Double, referenceFactor As Double, oldFraction As Double, oldReference As Double
+    Dim guide() As Double, guidePrevious() As Double, anchor() As Double, previous() As Double, motion() As Double, actual() As Double, delta() As Double
+    Dim factor As Double, reached As Double, use As Double, span As Double, share As Double, progressed As Double, guess As Double
+    Dim load(1 To 6) As Double, seed As Variant
+    For i = 1 To fields.Count
+        If budget.IsExpired Then Exit Sub
+        trace.ReadPoint i, fraction, referenceFactor: guide = fields(i)
+        If i < 3 Or fraction <> 1# Or oldFraction <> 1# Or referenceFactor = 0# Then
+            For j = 1 To 6: load(j) = fraction * mOffset(j) + referenceFactor * mDirection(j): Next j
+            seed = guide
+            If Not solver.TryStep(load(1), load(2), load(3), load(4), load(5), load(6), mAbsolute, mRelative, mIterations, initialField:=seed) Then Exit Sub
+            If solver.GoverningMaterialUse(False) > 1# Then Exit Sub
+            If mFields.Count > 0 Then previous = anchor
+            solver.CopyTrial anchor, actual
+            factor = referenceFactor: AcceptOrdinary solver, anchor, actual, fraction, factor
+        Else
+            delta = guide: motion = anchor
+            For j = 1 To UBound(guide): delta(j) = guide(j) - guidePrevious(j): motion(j) = anchor(j) + delta(j): Next j
+            span = solver.SpatialFieldDistance(anchor, motion)
+            If span <= 0# Then Exit Sub
+            progressed = 0#: share = 1#
+            Do While progressed < 1# - 0.000000000001 And share >= GeomMin(1# / 64#, 1# - progressed)
+                If budget.IsExpired Then Exit Sub
+                share = GeomMin(share, 1# - progressed): guess = GeomMax(0#, factor + share * (referenceFactor - oldReference))
+                If TryQuadratureGuideStep(solver, anchor, previous, delta, share, span, guess, motion, actual, reached, use) Then
+                    previous = anchor: anchor = motion: factor = reached
+                    AcceptOrdinary solver, anchor, actual, 1#, reached
+                    progressed = progressed + share: share = 2# * share
+                    If use >= mBandFloor Then Exit Sub ' Материальное окончание проверяется последующим решением по принятой истории.
+                Else
+                    share = share / 2#
+                End If
+            Loop
+            If progressed < 1# - 0.000000000001 Then Exit Sub
+        End If
+        guidePrevious = guide: oldReference = referenceFactor: oldFraction = fraction
+    Next i
+End Sub
+
+' Пробует ход по опорной секущей и затем по фактически принятой. Обе пробы ограничены длиной текущей части шага.
+Private Function TryQuadratureGuideStep(ByVal solver As CCoupledNewtonSolver, ByRef anchor() As Double, ByRef previous() As Double, _
+        ByRef delta() As Double, ByVal share As Double, ByVal span As Double, ByVal guess As Double, _
+        ByRef field() As Double, ByRef actual() As Double, ByRef reached As Double, ByRef use As Double) As Boolean
+    Dim motion() As Double, before() As Double, normal() As Double, seed() As Double, coordinate As Double, spacing As Double
+    Dim mode As Long, j As Long, width As Double: width = share * span
+    For mode = 1 To 2
+        motion = delta: before = anchor: seed = anchor
+        If mode = 2 Then
+            For j = 1 To UBound(motion): motion(j) = anchor(j) - previous(j): Next j
+        End If
+        For j = 1 To UBound(motion): before(j) = anchor(j) - motion(j): Next j
+        If solver.SelectSpatialDirectionControl(before, anchor, motion, normal, coordinate, spacing) Then
+            For j = 1 To UBound(seed): seed(j) = anchor(j) + motion(j) * share * span / spacing: Next j
+            If solver.TryGuidedEquilibrium(mOffset, mDirection, normal, coordinate + width, guess, reached, seed, width, _
+                    mAbsolute, mRelative, GeomMin(18, mIterations), refinedControl:=True) Then
+                use = solver.GoverningMaterialUse(False)
+                solver.CopyTrial field, actual
+                If use <= 1# And reached <= mMaxLambda And solver.SpatialFieldDistance(anchor, field) <= GeomMax(4# * width, 0.000002) Then
+                    TryQuadratureGuideStep = True: Exit Function
+                End If
+            End If
+        End If
+        solver.DiscardStep
+        If mBudget.IsExpired Then Exit Function
+    Next mode
+End Function
+
+' Воспроизводит собственную историю целевой квадратуры до исходной заданной нагрузки и проверяет её отдельно.
+Friend Function VerifyQuadratureGuideDesign(ByVal solver As CCoupledNewtonSolver) As Boolean
+    Dim field() As Double, previous() As Double, fraction As Double, designFactor As Double, oldFraction As Double, oldLambda As Double
+    Dim i As Long, j As Long, share As Double
+    For i = 1 To mFields.Count
+        mTrace.ReadPoint i, fraction, designFactor: field = mFields(i)
+        If fraction = 1# And designFactor > 1# Then
+            If oldFraction <> 1# Or oldLambda >= 1# Then Exit Function
+            share = (1# - oldLambda) / (designFactor - oldLambda)
+            For j = 1 To UBound(field): field(j) = previous(j) + share * (field(j) - previous(j)): Next j
+            fraction = 1#: designFactor = 1#
+        End If
+        If Not ReplayPoint(solver, field, fraction, designFactor) Then Exit Function
+        If fraction = 1# And designFactor = 1# Then VerifyQuadratureGuideDesign = True: Exit Function
+        solver.AcceptStep: previous = field: oldFraction = fraction: oldLambda = designFactor
+    Next i
+End Function
