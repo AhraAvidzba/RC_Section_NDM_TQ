@@ -120,10 +120,10 @@ End Sub
 
 ' Подготавливает опорную квадратуру из двух третей составных интервалов Гаусса.
 ' Геометрический базис и границы материалов совпадают с целевым расчётом.
-Friend Function CreateCapacityGuidePlan() As CCoupledDiscretization
+Friend Function CreateCapacityGuidePlan(Optional ByVal allowTwoIntervals As Boolean = False) As CCoupledDiscretization
     If Not mReady Or Not mFullSpanGauss5 Or Not mGuide Is Nothing Then Exit Function
     Dim intervals As Long: intervals = mPoints \ 5
-    If intervals < 3 Then Exit Function
+    If intervals < 2 Or (intervals = 2 And Not allowTwoIntervals) Then Exit Function
     Dim guide As New CCoupledDiscretization
     guide.Initialize mSpansX, mSpansY, 5 * ((2 * intervals) \ 3), True, mBoundaryPoints, boundaryPointTarget:=mBoundaryPointTarget
     Set CreateCapacityGuidePlan = guide

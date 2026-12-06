@@ -725,7 +725,8 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
                 If TryReducedCompressionAfterDecline(history, left, current) Then Exit Sub
             End If
             ' Допустимая проба опорного спада проверяется повторно по фактической истории целевой квадратуры.
-            If mSolver.BuildsCapacityGuide And (mUsesTransverseControl Or mUsesFieldControl Or UsesASDGeometricControl()) Then GoTo ContinueUnverifiedDecline
+            If mSolver.BuildsCapacityGuide And (mLocalPeak > 0# Or Not mSolver.ConfirmsFirstGuidePeak) And _
+                (mUsesTransverseControl Or mUsesFieldControl Or UsesASDGeometricControl()) Then GoTo ContinueUnverifiedDecline
             If VerifyPeak(history, left, current, trial, reinforced, declinedField) Then
                 If mFirstPeakDropReached Then Exit Sub
                 If Not reinforced Then Exit Sub

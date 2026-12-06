@@ -1,4 +1,4 @@
-VERSION 1.0 CLASS
+﻿VERSION 1.0 CLASS
 BEGIN
   MultiUse = -1  'True
 END
@@ -25,6 +25,7 @@ Private mValue() As Double, mLower() As Double, mUpper() As Double
 Private mBasic() As Long, mNonbasic() As Long, mColumn() As Double
 Private mPlaneScale() As Double
 Private mPivotCount As Long
+Private mPivotStarts() As Long, mPivotFactors() As Double, mPivotActive() As Double
 
 ' matrix(переменная, уравнение). Отрицательная ширина освобождает координату,
 ' нулевая закрепляет. Результат возвращается в исходных единицах.
@@ -104,6 +105,7 @@ Private Function Prepare(ByRef matrix() As Double, ByRef residual() As Double, _
     total = mVariables + mRows: count = UBound(residual)
     ReDim mTable(1 To mRows * mVariables): ReDim mCost(1 To mVariables): ReDim mScale(1 To UBound(widths))
     ReDim mBasic(1 To mRows): ReDim mNonbasic(1 To mVariables): ReDim mColumn(1 To mRows)
+    ReDim mPivotStarts(1 To mVariables), mPivotActive(1 To mVariables), mPivotFactors(1 To mVariables)
     ReDim mValue(1 To total): ReDim mLower(1 To total): ReDim mUpper(1 To total)
     For j = 1 To UBound(widths)
         If Not IsFiniteDouble(widths(j)) Then Exit Function
@@ -218,8 +220,8 @@ End Function
 ' При последовательных нулевых шагах используется порядок номеров переменных.
 Private Function EnteringColumn(ByVal byNumber As Boolean) As Long
     Dim j As Long, id As Long, i As Long, best As Long, score As Double, bestScore As Double
-    Dim firstRow As Long, limit As Long, position As Long, value As Double
-    limit = mRows - 3
+    Dim firstRow As Long, testedRows As Long, cost As Double
+    testedRows = 4 * (mRows \ 8)
     For j = 1 To mVariables
         id = mNonbasic(j)
         If (mCost(j) > PIVOT_TOL And mValue(id) < mUpper(id)) Or (mCost(j) < -PIVOT_TOL And mValue(id) > mLower(id)) Then
@@ -231,57 +233,108 @@ Private Function EnteringColumn(ByVal byNumber As Boolean) As Long
                 End If
             ElseIf Abs(mCost(j)) > bestScore Then
                 ' Знаменатель оценки не меньше единицы. Столбец с меньшей приведённой стоимостью не улучшит выбор.
-                score = 1#: firstRow = (j - 1) * mRows
-                ' Сумма накапливается в исходном порядке по строкам.
-                For i = 1 To limit Step 4
-                    position = firstRow + i
-                    value = mTable(position): score = score + value * value
-                    value = mTable(position + 1): score = score + value * value
-                    value = mTable(position + 2): score = score + value * value
-                    value = mTable(position + 3): score = score + value * value
-                Next i
-                For i = i To mRows
-                    value = mTable(firstRow + i): score = score + value * value
-                Next i
-                score = Abs(mCost(j)) / Sqr(score)
+                score = 1#: firstRow = (j - 1) * mRows: cost = Abs(mCost(j))
+                If bestScore > 0# And testedRows > 0 Then
+                    SumColumnSquares firstRow, 1, testedRows, score
+                    ' Оставшиеся квадраты неотрицательны. При равной оценке остаётся прежний столбец.
+                    If cost / Sqr(score) <= bestScore Then GoTo NextColumn
+                    SumColumnSquares firstRow, testedRows + 1, mRows, score
+                Else
+                    SumColumnSquares firstRow, 1, mRows, score
+                End If
+                score = cost / Sqr(score)
                 If score > bestScore Then bestScore = score: best = j
             End If
         End If
+NextColumn:
     Next j
     EnteringColumn = best
 End Function
 
+' Суммирует квадраты в исходном порядке по диапазону ведущего столбца.
+Private Sub SumColumnSquares(ByVal firstRow As Long, ByVal first As Long, ByVal last As Long, ByRef score As Double)
+    Dim i As Long, position As Long, value As Double
+    For i = first To last - 3 Step 4
+        position = firstRow + i
+        value = mTable(position): score = score + value * value
+        value = mTable(position + 1): score = score + value * value
+        value = mTable(position + 2): score = score + value * value
+        value = mTable(position + 3): score = score + value * value
+    Next i
+    For i = i To last
+        value = mTable(firstRow + i): score = score + value * value
+    Next i
+End Sub
+
 Private Sub Pivot(ByVal enter As Long, ByVal leave As Long)
     Dim pivotValue As Double, reduced As Double, coefficient As Double, i As Long, j As Long
-    Dim firstRow As Long, limit As Long, position As Long
-    limit = mRows - 3
+    Dim firstRow As Long, position As Long, active As Long, enteringOffset As Long
+    Dim v1 As Double, v2 As Double, v3 As Double, v4 As Double, v5 As Double, v6 As Double, v7 As Double, v8 As Double, v9 As Double, v10 As Double, v11 As Double, v12 As Double, v13 As Double, v14 As Double, v15 As Double, v16 As Double
     pivotValue = mColumn(leave): reduced = mCost(enter)
+    enteringOffset = (enter - 1) * mRows
     For j = 1 To mVariables
         firstRow = (j - 1) * mRows
-        If j = enter Then
-            coefficient = 1# / pivotValue
-            For i = 1 To mRows
-                mTable(firstRow + i) = -mColumn(i) * coefficient
-            Next i
-            mCost(j) = -reduced * coefficient
-        Else
+        If j <> enter Then
             coefficient = mTable(firstRow + leave) / pivotValue
+            mPivotFactors(j) = coefficient
             If coefficient <> 0# Then
-                For i = 1 To limit Step 4
-                    position = firstRow + i
-                    mTable(position) = mTable(position) - mColumn(i) * coefficient
-                    mTable(position + 1) = mTable(position + 1) - mColumn(i + 1) * coefficient
-                    mTable(position + 2) = mTable(position + 2) - mColumn(i + 2) * coefficient
-                    mTable(position + 3) = mTable(position + 3) - mColumn(i + 3) * coefficient
-                Next i
-                For i = i To mRows
-                    position = firstRow + i
-                    mTable(position) = mTable(position) - mColumn(i) * coefficient
-                Next i
+                active = active + 1
+                mPivotStarts(active) = firstRow: mPivotActive(active) = coefficient
                 mCost(j) = mCost(j) - reduced * coefficient
             End If
         End If
-        mTable(firstRow + leave) = coefficient
+    Next j
+    For i = 1 To mRows - 15 Step 16
+        v1 = mColumn(i + 0)
+        v2 = mColumn(i + 1)
+        v3 = mColumn(i + 2)
+        v4 = mColumn(i + 3)
+        v5 = mColumn(i + 4)
+        v6 = mColumn(i + 5)
+        v7 = mColumn(i + 6)
+        v8 = mColumn(i + 7)
+        v9 = mColumn(i + 8)
+        v10 = mColumn(i + 9)
+        v11 = mColumn(i + 10)
+        v12 = mColumn(i + 11)
+        v13 = mColumn(i + 12)
+        v14 = mColumn(i + 13)
+        v15 = mColumn(i + 14)
+        v16 = mColumn(i + 15)
+        For j = 1 To active
+            position = mPivotStarts(j) + i: coefficient = mPivotActive(j)
+            mTable(position + 0) = mTable(position + 0) - v1 * coefficient
+            mTable(position + 1) = mTable(position + 1) - v2 * coefficient
+            mTable(position + 2) = mTable(position + 2) - v3 * coefficient
+            mTable(position + 3) = mTable(position + 3) - v4 * coefficient
+            mTable(position + 4) = mTable(position + 4) - v5 * coefficient
+            mTable(position + 5) = mTable(position + 5) - v6 * coefficient
+            mTable(position + 6) = mTable(position + 6) - v7 * coefficient
+            mTable(position + 7) = mTable(position + 7) - v8 * coefficient
+            mTable(position + 8) = mTable(position + 8) - v9 * coefficient
+            mTable(position + 9) = mTable(position + 9) - v10 * coefficient
+            mTable(position + 10) = mTable(position + 10) - v11 * coefficient
+            mTable(position + 11) = mTable(position + 11) - v12 * coefficient
+            mTable(position + 12) = mTable(position + 12) - v13 * coefficient
+            mTable(position + 13) = mTable(position + 13) - v14 * coefficient
+            mTable(position + 14) = mTable(position + 14) - v15 * coefficient
+            mTable(position + 15) = mTable(position + 15) - v16 * coefficient
+        Next j
+    Next i
+    For i = i To mRows
+        v1 = mColumn(i)
+        For j = 1 To active
+            position = mPivotStarts(j) + i
+            mTable(position) = mTable(position) - v1 * mPivotActive(j)
+        Next j
+    Next i
+    coefficient = 1# / pivotValue: mPivotFactors(enter) = coefficient
+    For i = 1 To mRows
+        mTable(enteringOffset + i) = -mColumn(i) * coefficient
+    Next i
+    mCost(enter) = -reduced * coefficient
+    For j = 1 To mVariables
+        mTable((j - 1) * mRows + leave) = mPivotFactors(j)
     Next j
 End Sub
 

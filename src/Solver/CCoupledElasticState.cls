@@ -58,6 +58,8 @@ Private mSteelModulus() As Double, mSteelDirection() As Double
 Private mSteelClass() As String
 Private mTransverseGroup() As Long ' Номер группы в блоке Transverse, ноль у продольных стержней.
 Private mSupport() As Long
+' Активные локальные и глобальные степени подготовлены один раз для каждой точки.
+Private mActiveCount() As Long, mActiveLocal() As Long, mActiveGlobal() As Long
 Private mSectionDof() As Long
 Private mx() As Double, my() As Double, mWeight() As Double
 Private mFirstComponent(1 To LOCAL_DOF) As Long, mSecondComponent(1 To LOCAL_DOF) As Long
@@ -288,6 +290,8 @@ Private Sub BuildPointOperators(ByRef indices() As Long, ByRef dx() As Double, B
     Dim i As Long, k As Long, globalIndex As Long
     Erase mSteelMatrices
     If mPointCount > mConcreteCount Then ReDim mSteelMatrices(mConcreteCount + 1 To mPointCount)
+    ReDim mActiveCount(1 To mPointCount)
+    ReDim mActiveLocal(1 To LOCAL_DOF, 1 To mPointCount), mActiveGlobal(1 To LOCAL_DOF, 1 To mPointCount)
     ReDim mSectionDof(1 To LOCAL_DOF, 1 To mPointCount)
     ReDim mOperators(1 To 2, 1 To LOCAL_DOF, 1 To mPointCount)
     Dim u As Long, v As Long, w As Long
@@ -327,6 +331,15 @@ Private Sub BuildPointOperators(ByRef indices() As Long, ByRef dx() As Double, B
                 mOperators(1, w, i) = gx: mOperators(2, w, i) = gy
             End If
         Next k
+        Dim degree As Long, count As Long
+        count = 0
+        For degree = 1 To LOCAL_DOF
+            If mSectionDof(degree, i) > 0 Then
+                count = count + 1
+                mActiveLocal(count, i) = degree: mActiveGlobal(count, i) = mSectionDof(degree, i)
+            End If
+        Next degree
+        mActiveCount(i) = count
     Next i
 End Sub
 
@@ -727,8 +740,7 @@ Friend Sub AddSpatialPointEquilibrium(ByVal point As Long, ByRef stress() As Dou
     If point > mConcreteCount Then
         If AddUniformSteelMatrix(point, centerTangent, strainTangent, slopeTangent, linearized, mSteelMatrices(point)) Then Exit Sub
     End If
-    AddSpatialCenterGradientTangent point, centerTangent, strainTangent, linearized
-    AddPointGradientTangent point, slopeTangent, linearized, useGradientDofs:=True
+    AddSpatialCenterGradientTangent point, centerTangent, strainTangent, slopeTangent, linearized
 End Sub
 
 ' Проецирует напряжения и взвешенный продольный градиент в общие уравнения.
@@ -1152,41 +1164,55 @@ End Sub
 ' Ненулевые локальные степени имеют разные глобальные индексы. В каждой ячейке сохраняется порядок: центральное приращение, затем градиентное.
 ' Производная по четырём продольным уклонам добавляется вызывающим прежним отдельным проходом.
 Private Sub AddSpatialCenterGradientTangent(ByVal point As Long, ByRef centerTangent() As Double, _
-        ByRef strainTangent() As Double, ByRef linearized() As Double)
+        ByRef strainTangent() As Double, ByRef slopeTangent() As Double, ByRef linearized() As Double)
     Dim center(1 To STRESS_COMPONENTS, 1 To LOCAL_DOF) As Double
     Dim gradient(1 To STRESS_COMPONENTS, 1 To LOCAL_DOF) As Double
-    WeightTangentColumns point, centerTangent, center
-    WeightTangentColumns point, strainTangent, gradient
-    Dim a As Long, b As Long, row As Long, col As Long, gradientRow As Long, first As Long, second As Long, traction As Long
-    Dim coeffFirst As Double, coeffSecond As Double, shapeValue As Double, value As Double
-    For a = 1 To LOCAL_DOF
-        row = mSectionDof(a, point)
-        If row > 0 Then
-            first = mFirstComponent(a): second = mSecondComponent(a)
-            coeffFirst = mOperators(1, a, point): coeffSecond = mOperators(2, a, point)
-            If a <= PLANE_DOF Then
-                gradientRow = mGradientBase + a
-                For b = 1 To LOCAL_DOF
-                    col = mSectionDof(b, point)
-                    If col > 0 Then
-                        value = coeffFirst * center(first, b) + coeffSecond * center(second, b)
-                        linearized(col, row) = linearized(col, row) + value
-                        value = coeffFirst * gradient(first, b) + coeffSecond * gradient(second, b)
-                        linearized(col, gradientRow) = linearized(col, gradientRow) + value
-                    End If
-                Next b
-            Else
-                traction = TractionComponent(a)
-                shapeValue = mShape((a - PLANE_DOF - 1) \ 3 + 1, point)
-                For b = 1 To LOCAL_DOF
-                    col = mSectionDof(b, point)
-                    If col > 0 Then
-                        value = coeffFirst * center(first, b) + coeffSecond * center(second, b)
-                        linearized(col, row) = linearized(col, row) + value
-                        linearized(col, row) = linearized(col, row) - shapeValue * gradient(traction, b)
-                    End If
-                Next b
-            End If
+    Dim slope(1 To STRESS_COMPONENTS, 1 To PLANE_DOF) As Double
+    Dim a As Long, b As Long, component As Long, degree As Long, count As Long
+    Dim row As Long, col As Long, gradientRow As Long, first As Long, second As Long, traction As Long
+    Dim coeffFirst As Double, coeffSecond As Double, shapeValue As Double, value As Double, weight As Double
+    count = mActiveCount(point): weight = mWeight(point)
+    For b = 1 To count
+        degree = mActiveLocal(b, point)
+        first = mFirstComponent(degree): second = mSecondComponent(degree)
+        coeffFirst = mOperators(1, degree, point): coeffSecond = mOperators(2, degree, point)
+        For component = 1 To STRESS_COMPONENTS
+            center(component, b) = (centerTangent(component, first) * coeffFirst + centerTangent(component, second) * coeffSecond) * weight
+            gradient(component, b) = (strainTangent(component, first) * coeffFirst + strainTangent(component, second) * coeffSecond) * weight
+        Next component
+    Next b
+    WeightTangentColumns point, slopeTangent, slope, PLANE_DOF
+    For a = 1 To count
+        degree = mActiveLocal(a, point): row = mActiveGlobal(a, point)
+        first = mFirstComponent(degree): second = mSecondComponent(degree)
+        coeffFirst = mOperators(1, degree, point): coeffSecond = mOperators(2, degree, point)
+        If degree <= PLANE_DOF Then
+            gradientRow = mGradientBase + degree
+            For b = 1 To count
+                col = mActiveGlobal(b, point)
+                value = coeffFirst * center(first, b) + coeffSecond * center(second, b)
+                linearized(col, row) = linearized(col, row) + value
+                value = coeffFirst * gradient(first, b) + coeffSecond * gradient(second, b)
+                linearized(col, gradientRow) = linearized(col, gradientRow) + value
+            Next b
+            For b = 1 To PLANE_DOF
+                col = mGradientBase + b
+                value = coeffFirst * slope(first, b) + coeffSecond * slope(second, b)
+                linearized(col, gradientRow) = linearized(col, gradientRow) + value
+            Next b
+        Else
+            traction = TractionComponent(degree)
+            shapeValue = mShape((degree - PLANE_DOF - 1) \ 3 + 1, point)
+            For b = 1 To count
+                col = mActiveGlobal(b, point)
+                value = coeffFirst * center(first, b) + coeffSecond * center(second, b)
+                linearized(col, row) = linearized(col, row) + value
+                linearized(col, row) = linearized(col, row) - shapeValue * gradient(traction, b)
+            Next b
+            For b = 1 To PLANE_DOF
+                col = mGradientBase + b
+                linearized(col, row) = linearized(col, row) - shapeValue * slope(traction, b)
+            Next b
         End If
     Next a
 End Sub

@@ -1,4 +1,4 @@
-Attribute VB_Name = "CCoupledNewtonSolver"
+﻿Attribute VB_Name = "CCoupledNewtonSolver"
 Attribute VB_Base = "0{FCFB3D2A-A0FA-1068-A738-08002B3371B5}"
 Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
@@ -7,6 +7,8 @@ Attribute VB_Exposed = False
 Attribute VB_TemplateDerived = False
 Attribute VB_Customizable = False
 Option Explicit
+Private mGuideContractionCheck As Boolean, mGuideProbeDeferred As Boolean
+Private mConfirmFirstGuidePeak As Boolean
 
 
 ' ==========================================================================
@@ -3079,6 +3081,8 @@ Private Function TryBoundedCompressionStep(ByVal strainStep As Double, ByVal max
     Dim trialField() As Double, anchor() As Double, unusedLoad As Double, inside As Boolean
     Dim strategy As Long, beginStrategy As Long, ready As Boolean
     Dim reuseNext As Boolean, usedRetained As Boolean
+    Dim recent(1 To 6) As Double, firstScore As Double, sample As Long
+    Dim scoreForForecast As Double, previousScore As Double, bestContraction As Double, k As Long
     ReDim solution(1 To size), trial(1 To size), widths(1 To size - GAUGE_COUNT)
     mSection.CopyResultantResidualProjection projection
     mSection.CopyResultantResidualScales area, length
@@ -3117,6 +3121,27 @@ RefreshGuideTangent:
             End If
             BuildMinimaxMatrix tangent, projection, forceTolerance, controlTolerance, matrix, phaseTolerance
             mMinimaxBasis.Reduce matrix, strainStep, reduced
+        End If
+        ' Откладываем крупную пробу на спаде при недостаточном уменьшении силовой невязки.
+        If mGuideContractionCheck Then
+            sample = (iteration - 1) Mod 6 + 1
+            scoreForForecast = score
+            If iteration = 1 Then firstScore = scoreForForecast
+            recent(sample) = scoreForForecast
+            If iteration > 5 And scoreForForecast > 9.7 Then
+                If scoreForForecast > 0.5 * firstScore Or radius <= 0.125 Then
+                    bestContraction = 0#: previousScore = recent(sample Mod 6 + 1)
+                    For k = 1 To 5
+                        If recent((sample + k) Mod 6 + 1) > 0# Then
+                            bestContraction = GeomMax(bestContraction, Log(previousScore / recent((sample + k) Mod 6 + 1)))
+                            previousScore = recent((sample + k) Mod 6 + 1)
+                        End If
+                    Next k
+                    If Log(scoreForForecast / 0.97) > 2# * bestContraction * (maxIterations - iteration + 2) Then
+                        mGuideProbeDeferred = True: Exit Function
+                    End If
+                End If
+            End If
         End If
         For i = 1 To free: widths(i) = radius: Next i
         For i = free + 1 To UBound(widths): widths(i) = -1#: Next i
@@ -6421,8 +6446,8 @@ Private Function TryProjectedSectionTangent(ByRef coordinates() As Double, ByRef
 End Function
 
 ' Указывает, что текущий экземпляр строит только опорную историю для другой квадратуры.
-Friend Sub BuildCapacityGuide()
-    mBuildCapacityGuide = True
+Friend Sub BuildCapacityGuide(Optional ByVal confirmFirstPeak As Boolean = False)
+    mBuildCapacityGuide = True: mConfirmFirstGuidePeak = confirmFirstPeak
 End Sub
 
 ' Подтверждение локальных максимумов опорной истории откладывается до решения на целевой квадратуре.
@@ -6768,3 +6793,20 @@ End Function
 Friend Function TrialMeasuredLambdaUncertainty(ByRef uncertainty As Double) As Boolean
     TrialMeasuredLambdaUncertainty = TrialLambdaUncertainty(GeomMax(mLastNorm, 0.0000000001), 0#, uncertainty)
 End Function
+
+
+' Управляет разрешением отложить только текущую крупную пробу опорного прогноза.
+Friend Sub SetGuideContractionCheck(ByVal enabled As Boolean)
+    mGuideContractionCheck = enabled
+    mGuideProbeDeferred = False
+End Sub
+
+' Возвращает исход прогноза сходимости для восстановления отложенного шага при дроблении.
+Friend Property Get GuideProbeDeferred() As Boolean
+    GuideProbeDeferred = mGuideProbeDeferred
+End Property
+
+' В расчёте опоры разрешает отдельную проверку первого пика до продолжения нисходящей ветви.
+Friend Property Get ConfirmsFirstGuidePeak() As Boolean
+    ConfirmsFirstGuidePeak = mConfirmFirstGuidePeak
+End Property

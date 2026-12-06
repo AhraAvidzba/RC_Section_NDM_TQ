@@ -28,6 +28,7 @@ Private mMaterialAdvanceProbes As Long, mMaterialAdvancePoints As Long
 Private mRefinedEntryIndex As Long, mRefinedEntryLambda As Double
 Private mUseRefinedEntry As Boolean, mUseWidePrediction As Boolean
 Private mUseShortenedDecline As Boolean
+Private mAdaptiveGuideRecovery As Boolean, mGuideReady As Boolean
 
 ' Принимает исторические поля только до первого достигнутого максимума и заново проверяет их на обоих экземплярах.
 Friend Sub Follow(ByVal path As CLoadPathVector, ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, _
@@ -408,6 +409,8 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
     guardBand = mAccuracy.MaterialStrainRelativeTolerance
     mixedRecovery = solver.UsesMixedASDRecovery(baseLoad, direction)
     Dim preferCompression As Boolean, smoothAtCeiling As Long
+    Dim rescaledOnRise As Boolean, slopeCosine As Double, refreshedLength As Double
+    Dim shortenedTerminal As Boolean, descendingSpan As Double, recoveryChord As Double
     For count = 1 To MAX_TAIL_STEPS
         If mBudget.IsExpired Then Exit For
         For i = 1 To width: change(i) = current(i) - previous(i): Next i
@@ -448,6 +451,38 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
                     GeomMax(GeomMax(recent(1), recent(2)), GeomMax(recent(3), recent(4))))
             End If
             stepSize = initialLength
+        End If
+        If mAdaptiveGuideRecovery Then
+            ' После поворота восходящей ветви возвращаем масштаб последних принятых приращений.
+            If factor <= previousLoad Then rescaledOnRise = False
+            If fromWide And cuts = 0 And Not rescaledOnRise And mFields.Count >= 5 And factor >= peak Then
+                If factor > previousLoad And previousLoad > olderLoad And currentUse > previousUse Then
+                    slopeCosine = 0#
+                    For i = 1 To width: slopeCosine = slopeCosine + unused(i) * (current(i) - previous(i)): Next i
+                    slopeCosine = slopeCosine / previousLength
+                    If slopeCosine > 0# And slopeCosine * slopeCosine < 0.5 Then
+                        For i = 1 To 4
+                            leftField = mFields(mFields.Count - 5 + i): rightField = mFields(mFields.Count - 4 + i)
+                            recent(i) = solver.SpatialFieldDistance(leftField, rightField)
+                        Next i
+                        refreshedLength = 0.55 * (recent(1) + recent(2) + recent(3) + recent(4) - _
+                            GeomMin(GeomMin(recent(1), recent(2)), GeomMin(recent(3), recent(4))) - _
+                            GeomMax(GeomMax(recent(1), recent(2)), GeomMax(recent(3), recent(4))))
+                        If refreshedLength > stepSize Then
+                            initialLength = refreshedLength: stepSize = refreshedLength
+                            rescaledOnRise = True: smoothAtCeiling = 0
+
+                        End If
+                    End If
+                End If
+            End If
+            ' Вблизи прогнозируемого материального ограничения сначала проверяем часть опорной хорды.
+            If cuts = 0 And fromWide And Not shortenedTerminal And factor >= peak And currentUse < mBandFloor Then
+                If currentUse > previousUse And 2# * currentUse - previousUse >= mBandFloor And _
+                        factor > previousLoad And previousLoad > olderLoad And mBandFloor - currentUse > guardBand Then
+                    stepSize = stepSize / GUIDE_PARTS: shortenedTerminal = True
+                End If
+            End If
         End If
         ratio = stepSize / previousLength: rise = currentUse - previousUse: found = 0#: solved = False: localized = False
         materialAdvance = False
@@ -557,10 +592,16 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
             preferCompression = mUseShortenedDecline And materialAdvance
             If localized Then mLimitLambda = found
             If localized Then Exit For
+            If mAdaptiveGuideRecovery And solver.BuildsCapacityGuide Then
+                If GuideRecoveryResolved(solver, factor, found, peak, trialLength, descendingSpan, recoveryChord) Then
+                    mGuideReady = True
+                    Exit For
+                End If
+            End If
             older = previous: previous = current: current = response
             olderLoad = previousLoad: previousLoad = factor: factor = found: peak = GeomMax(peak, found)
             previousUse = currentUse: currentUse = concrete: cuts = 0
-            If mUseShortenedDecline And Not materialAdvance Then
+            If (mUseShortenedDecline Or (mAdaptiveGuideRecovery And Not solver.BuildsCapacityGuide)) And Not materialAdvance Then
                 ' При малых поправках у верхней границы увеличиваем длину следующего прогноза.
                 If stepSize >= 3.9 * initialLength And cosine >= 0.98 And solver.SpatialFieldDistance(trial, response) <= 0.25 * stepSize Then
                     smoothAtCeiling = smoothAtCeiling + 1
@@ -1356,7 +1397,15 @@ Friend Sub FollowQuadratureGuide(ByVal solver As CCoupledNewtonSolver, ByVal pat
     Dim i As Long, j As Long, fraction As Double, referenceFactor As Double, oldFraction As Double, oldReference As Double
     Dim guide() As Double, guidePrevious() As Double, anchor() As Double, previous() As Double, motion() As Double, actual() As Double, delta() As Double
     Dim factor As Double, reached As Double, use As Double, span As Double, share As Double, progressed As Double, guess As Double
+    Dim stepAccepted As Boolean
+    Dim priorAcceptedSpan As Double, acceptedSpan As Double, priorAcceptedUse As Double
+    Dim firstShare As Double, initialCuts As Long
+    firstShare = 1#
     Dim load(1 To 6) As Double, seed As Variant
+    Dim protectedShare As Double, deferredShare As Double
+    Dim shouldForecast As Boolean, unrestricted As Boolean, wasDeferred As Boolean
+    Dim descendingSteps As Long, usedOnDescent As Boolean, descentEntry As Boolean, localPeak As Double
+    Dim againstGuide As Boolean
     For i = 1 To fields.Count
         If budget.IsExpired Then Exit Sub
         trace.ReadPoint i, fraction, referenceFactor: guide = fields(i)
@@ -1367,22 +1416,69 @@ Friend Sub FollowQuadratureGuide(ByVal solver As CCoupledNewtonSolver, ByVal pat
             If solver.GoverningMaterialUse(False) > 1# Then Exit Sub
             If mFields.Count > 0 Then previous = anchor
             solver.CopyTrial anchor, actual
+            descendingSteps = 0: usedOnDescent = False
             factor = referenceFactor: AcceptOrdinary solver, anchor, actual, fraction, factor
         Else
             delta = guide: motion = anchor
             For j = 1 To UBound(guide): delta(j) = guide(j) - guidePrevious(j): motion(j) = anchor(j) + delta(j): Next j
             span = solver.SpatialFieldDistance(anchor, motion)
             If span <= 0# Then Exit Sub
-            progressed = 0#: share = 1#
-            Do While progressed < 1# - 0.000000000001 And share >= GeomMin(1# / 64#, 1# - progressed)
+            progressed = 0#: share = firstShare
+            firstShare = 1#: initialCuts = 0
+            protectedShare = 0.125
+            If share < 1# Then protectedShare = GeomMax(protectedShare, share)
+            deferredShare = 0#: unrestricted = False
+            localPeak = BestLambda
+            descentEntry = False: againstGuide = False
+            If mAdaptiveGuideRecovery And descendingSteps >= 2 And Not usedOnDescent And localPeak > 0# Then
+                descentEntry = (localPeak - factor > mAccuracy.PeakTolerance(localPeak))
+                If descentEntry Then usedOnDescent = True
+            End If
+            Do While progressed < 1# - 0.000000000001
+                If share < GeomMin(1# / 64#, 1# - progressed) Then
+                    If deferredShare <= 0# Or unrestricted Then Exit Do
+                    share = deferredShare: unrestricted = True: deferredShare = 0#
+                End If
                 If budget.IsExpired Then Exit Sub
                 share = GeomMin(share, 1# - progressed): guess = GeomMax(0#, factor + share * (referenceFactor - oldReference))
-                If TryQuadratureGuideStep(solver, anchor, previous, delta, share, span, guess, motion, actual, reached, use) Then
+                stepAccepted = False
+                wasDeferred = False
+                shouldForecast = descentEntry And (progressed = 0# Or againstGuide) And Not unrestricted And _
+                    share > protectedShare
+                If Not budget.IsExpired Then
+                    stepAccepted = TryQuadratureGuideStep(solver, anchor, previous, delta, share, span, guess, motion, actual, reached, use, _
+                        shouldForecast, wasDeferred)
+                    If wasDeferred And Not stepAccepted Then deferredShare = GeomMax(deferredShare, share)
+                End If
+                If stepAccepted Then
+                    acceptedSpan = solver.SpatialFieldDistance(anchor, motion)
+                    againstGuide = (reached - factor) * (referenceFactor - oldReference) < 0#
+                    If reached < factor Then
+                        descendingSteps = descendingSteps + 1
+                    Else
+                        descendingSteps = 0: usedOnDescent = False
+                    End If
                     previous = anchor: anchor = motion: factor = reached
                     AcceptOrdinary solver, anchor, actual, 1#, reached
+
+                    If mAdaptiveGuideRecovery And progressed = 0# And initialCuts >= 2 Then firstShare = share
+                    deferredShare = 0#: unrestricted = False
                     progressed = progressed + share: share = 2# * share
-                    If use >= mBandFloor Then Exit Sub ' Материальное окончание проверяется последующим решением по принятой истории.
+                    If mAdaptiveGuideRecovery Then
+                        If use >= 0.7 Then Exit Sub
+                        ' При выходе на более длинный ход целевой решатель продолжает по своей траектории.
+                        If priorAcceptedSpan > 0# And acceptedSpan >= 4# * priorAcceptedSpan And use <= priorAcceptedUse Then
+                            If reached < BestLambda Then
+                                If BestLambda - reached > mAccuracy.PeakTolerance(BestLambda) Then Exit Sub
+                            End If
+                        End If
+                        priorAcceptedSpan = acceptedSpan: priorAcceptedUse = use
+                    ElseIf use >= mBandFloor Then
+                        Exit Sub
+                    End If
                 Else
+
+                    If progressed = 0# Then initialCuts = initialCuts + 1
                     share = share / 2#
                 End If
             Loop
@@ -1395,7 +1491,8 @@ End Sub
 ' Пробует ход по опорной секущей и затем по фактически принятой. Обе пробы ограничены длиной текущей части шага.
 Private Function TryQuadratureGuideStep(ByVal solver As CCoupledNewtonSolver, ByRef anchor() As Double, ByRef previous() As Double, _
         ByRef delta() As Double, ByVal share As Double, ByVal span As Double, ByVal guess As Double, _
-        ByRef field() As Double, ByRef actual() As Double, ByRef reached As Double, ByRef use As Double) As Boolean
+        ByRef field() As Double, ByRef actual() As Double, ByRef reached As Double, ByRef use As Double, _
+        Optional ByVal shouldForecast As Boolean = False, Optional ByRef wasDeferred As Boolean = False) As Boolean
     Dim motion() As Double, before() As Double, normal() As Double, seed() As Double, coordinate As Double, spacing As Double
     Dim mode As Long, j As Long, width As Double: width = share * span
     For mode = 1 To 2
@@ -1406,8 +1503,10 @@ Private Function TryQuadratureGuideStep(ByVal solver As CCoupledNewtonSolver, By
         For j = 1 To UBound(motion): before(j) = anchor(j) - motion(j): Next j
         If solver.SelectSpatialDirectionControl(before, anchor, motion, normal, coordinate, spacing) Then
             For j = 1 To UBound(seed): seed(j) = anchor(j) + motion(j) * share * span / spacing: Next j
+            solver.SetGuideContractionCheck shouldForecast
             If solver.TryGuidedEquilibrium(mOffset, mDirection, normal, coordinate + width, guess, reached, seed, width, _
                     mAbsolute, mRelative, GeomMin(18, mIterations), refinedControl:=True) Then
+                solver.SetGuideContractionCheck False
                 use = solver.GoverningMaterialUse(False)
                 solver.CopyTrial field, actual
                 If use <= 1# And reached <= mMaxLambda And solver.SpatialFieldDistance(anchor, field) <= GeomMax(4# * width, 0.000002) Then
@@ -1415,6 +1514,8 @@ Private Function TryQuadratureGuideStep(ByVal solver As CCoupledNewtonSolver, By
                 End If
             End If
         End If
+        If solver.GuideProbeDeferred Then wasDeferred = True
+        solver.SetGuideContractionCheck False
         solver.DiscardStep
         If mBudget.IsExpired Then Exit Function
     Next mode
@@ -1436,4 +1537,44 @@ Friend Function VerifyQuadratureGuideDesign(ByVal solver As CCoupledNewtonSolver
         If fraction = 1# And designFactor = 1# Then VerifyQuadratureGuideDesign = True: Exit Function
         solver.AcceptStep: previous = field: oldFraction = fraction: oldLambda = designFactor
     Next i
+End Function
+
+
+' Включает передачу опоры и изменение шага на восстанавливающейся ветви расчёта со сдвигом.
+Friend Sub UseAdaptiveGuideRecovery()
+    mAdaptiveGuideRecovery = True
+End Sub
+
+' Опора завершена по геометрии принятой ветви и доступна для передачи целевому решателю.
+Friend Property Get GuideReady() As Boolean
+    GuideReady = mGuideReady
+End Property
+
+' Проверяет восстановление нагрузки на хорде относительно разрешённой длины нисходящего участка.
+Private Function GuideRecoveryResolved(ByVal solver As CCoupledNewtonSolver, ByVal prior As Double, _
+        ByVal reached As Double, ByVal peak As Double, ByVal stepLength As Double, ByRef descentSpan As Double, _
+        ByRef chordLength As Double) As Boolean
+    If peak <= 0# Or reached >= peak Then descentSpan = 0#: Exit Function
+    If peak - reached <= mAccuracy.PeakTolerance(peak) Then Exit Function
+    If reached < prior Then descentSpan = GeomMax(descentSpan, stepLength): Exit Function
+    If reached = prior Or descentSpan <= 0# Or mFields.Count <= GUIDE_PARTS Then Exit Function
+
+    Dim first As Long, i As Long, level As Double, load As Double, firstLoad As Double, lastLoad As Double
+    Dim left() As Double, previous() As Double, right() As Double, length As Double, lastLength As Double
+    first = mFields.Count - GUIDE_PARTS
+    mTrace.ReadPoint first, level, firstLoad
+    If level <> 1# Or firstLoad <= 0# Then Exit Function
+    left = mFields(first): previous = left: lastLoad = firstLoad
+    For i = first + 1 To mFields.Count
+        mTrace.ReadPoint i, level, load
+        If level <> 1# Or load <= lastLoad Then Exit Function
+        right = mFields(i): length = solver.SpatialFieldDistance(previous, right)
+        If length <= lastLength Then Exit Function
+        lastLength = length: lastLoad = load: previous = right
+    Next i
+    chordLength = solver.SpatialFieldDistance(left, right)
+    If chordLength < descentSpan Then Exit Function
+
+    Dim relative As Double: relative = mAccuracy.PeakTolerance(firstLoad) / GeomMax(1#, firstLoad)
+    GuideRecoveryResolved = GuideIntervalFits(solver, mFields, mTrace, first, mFields.Count, firstLoad, relative)
 End Function
