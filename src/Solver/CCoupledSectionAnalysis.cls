@@ -364,6 +364,7 @@ Private Function SolveCapacityAttempt(ByVal loads As CSectionLoadState, ByVal lo
     Dim solver As CCoupledNewtonSolver, branch As New CCoupledLoadContinuation
     Set solver = CreateNewtonSolver(response, fc, ft, models)
     If useAcceptedPrincipalSeeds Then solver.UseAcceptedPrincipalSeeds
+    If mCalibratedASD And Not accuracyPolicy.StopAfterFirstPeak Then solver.EnableLocalPrincipalSeedRecovery
     If mCalibratedASD And accuracyPolicy.StopAfterFirstPeak Then solver.PrepareMeanTensionEquation concrete, mEb
     branch.Initialize solver, path, INITIAL_STEPS, STEP_ATTEMPTS, maxIterations, STRESS_TOLERANCE, RELATIVE_TOLERANCE, True
     If Not mTestArcProbeRecords Is Nothing Then branch.TestSetArcProbeCapture mTestArcProbeRecords, mTestCapturePeak

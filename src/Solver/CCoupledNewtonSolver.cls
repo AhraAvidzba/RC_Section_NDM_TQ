@@ -133,6 +133,8 @@ Private mPrincipalDesignVerified As Boolean
 Private mPrincipalDesignField() As Double, mPrincipalDesignResultants() As Double
 Private mPrincipalOutgoingCandidate As Boolean, mDepartureRevision As Long
 Private mPrincipalDeparture As CCoupledPrincipalTransition
+Private mPrincipalTransitionUsedAcceptedSeed As Boolean
+Private mAllowLocalPrincipalSeedRecovery As Boolean
 Private mPrincipalBaseLoad() As Double, mPrincipalLoadDirection() As Double
 Private mMaterialEventDetails As String ' Ограниченная диагностика точных CDP-проб одного события.
 Private mBaseLoad() As Double, mLoadDirection() As Double
@@ -186,6 +188,7 @@ Friend Sub Initialize(ByVal section As CCoupledElasticState, ByVal response As I
         Err.Raise 5, "CCoupledNewtonSolver", "Геометрические операторы связанного сечения не подготовлены."
     mGaugeStart = mDegreeCount - GAUGE_COUNT + 1
     Set mSection = section: Set mFieldMetric = Nothing: Set mResponse = response: Set mTensionEquation = Nothing
+    mAllowLocalPrincipalSeedRecovery = False
     Set mEnvelope = Nothing
     Set mPlusResponse = plusSide: Set mMinusResponse = minusSide
     mUseSpatialHistory = Not (plusSide Is Nothing)
@@ -4314,14 +4317,26 @@ Friend Function TryPreparePrincipalTransition(ByRef baseLoad() As Double, ByRef 
     radius = PRINCIPAL_EVENT_RADIUS * reference
     Dim face() As Double, incoming() As Double, faceLambda As Double
     On Error GoTo Failed
-    Dim faceSeed() As Double: faceSeed = mAccepted
+    Dim faceSeed() As Double, secant As Boolean, faceSolved As Boolean, savedDetails As String
+    faceSeed = mAccepted
     If station.principalIndex = 0 Then
         If Not YieldEventPrediction(previous, station, faceSeed) Then GoTo Unsuccessful
     ElseIf UsePrincipalSecant(station.point) Then
-        Call YieldEventPrediction(previous, station, faceSeed)
+        secant = YieldEventPrediction(previous, station, faceSeed)
     End If
-    If Not FollowPrincipalCoordinate(station, faceSeed, currentLambda, 0#, tolerance, maxIterations, _
-            mAccepted, radius, face, faceLambda, projection, absoluteTolerance, relativeTolerance) Then GoTo Unsuccessful
+    faceSolved = FollowPrincipalCoordinate(station, faceSeed, currentLambda, 0#, tolerance, maxIterations, _
+        mAccepted, radius, face, faceLambda, projection, absoluteTolerance, relativeTolerance)
+    Dim recoveredSeed As Boolean
+    ' Повтор решает ту же цель от принятого равновесия, в остатке общего бюджета итераций.
+    If mAllowLocalPrincipalSeedRecovery And Not faceSolved And secant And _
+            maxIterations - mIterations >= 3 And Not WallTimeExpired Then
+        savedDetails = mMaterialEventDetails: mMaterialEventDetails = vbNullString
+        recoveredSeed = FollowPrincipalCoordinate(station, mAccepted, currentLambda, 0#, tolerance, maxIterations, _
+            mAccepted, radius, face, faceLambda, projection, absoluteTolerance, relativeTolerance)
+        If Not recoveredSeed Then mMaterialEventDetails = savedDetails
+        faceSolved = recoveredSeed
+    End If
+    If Not faceSolved Then GoTo Unsuccessful
     If Not PrincipalSteelWithinLimits(face) Then GoTo Unsuccessful
     Dim advance As Double, oldIncrement As Double
     If Not SpatialIncrementAdvances(previous, mAccepted, face, advance, oldIncrement) Then GoTo Unsuccessful
@@ -4330,7 +4345,7 @@ Friend Function TryPreparePrincipalTransition(ByRef baseLoad() As Double, ByRef 
     Else
         Dim incomingSeed() As Double, incomingSeedLambda As Double
         incomingSeed = face: incomingSeedLambda = faceLambda
-        If UsePrincipalSecant(station.point) Then
+        If UsePrincipalSecant(station.point) And Not recoveredSeed Then
             Call InterpolatePrincipalSeed(station, mAccepted, face, currentLambda, faceLambda, _
                     Sgn(value) * gap, incomingSeed, incomingSeedLambda)
         End If
@@ -4348,10 +4363,13 @@ Friend Function TryPreparePrincipalTransition(ByRef baseLoad() As Double, ByRef 
     If station.principalIndex > 0 Then publishTolerance = PrincipalCandidateTolerance(trialLambda, absoluteTolerance, relativeTolerance)
     If Not PublishPrincipalCandidate(incoming, trialLambda, projection, publishTolerance) Then GoTo Unsuccessful
     Set mPrincipalTransition = prepared: Set transition = prepared
+    mPrincipalTransitionUsedAcceptedSeed = recoveredSeed
     mPrincipalBaseLoad = baseLoad: mPrincipalLoadDirection = direction
     mPrincipalIncomingCandidate = True: mPrincipalDesignVerified = designVerified
     mMeta.diagnosticDetails = mMeta.diagnosticDetails & "; подтверждено входящее материальное событие; точка: " & _
         CStr(station.point) & "; станция: " & CStr(station.side) & "; координата (0 — CDP, 1..3 — ASD): " & CStr(station.principalIndex)
+    If recoveredSeed Then mMeta.diagnosticDetails = mMeta.diagnosticDetails & _
+        "; граница уточнена от принятого равновесия после отклонения секущего прогноза"
     TryPreparePrincipalTransition = True
     Exit Function
 Unsuccessful:
@@ -4413,7 +4431,7 @@ Friend Function TryCompletePrincipalTransition(ByVal transition As CCoupledPrinc
     If station.principalIndex = 0 Then
         transition.CopyOrigin origin
         For seedDegree = 1 To mGaugeStart - 1: outgoingSeed(seedDegree) = face(seedDegree) + face(seedDegree) - origin(seedDegree): Next seedDegree
-    ElseIf UsePrincipalSecant(station.point) Then
+    ElseIf UsePrincipalSecant(station.point) And Not mPrincipalTransitionUsedAcceptedSeed Then
         Dim extension() As Double: extension = face
         For seedDegree = 1 To UBound(face)
             extension(seedDegree) = face(seedDegree) + 2# * (face(seedDegree) - incoming(seedDegree))
@@ -6142,6 +6160,11 @@ Friend Function TryRefineASDPrincipalPeak(ByRef base() As Double, ByRef directio
             planeForceTolerance, absoluteTolerance, lambdaAllowance, maxIterations, found, uncertainty)
     End If
 End Function
+
+' Разрешает резерв коррекции знаковой границы при полном поиске ASD.
+Friend Sub EnableLocalPrincipalSeedRecovery()
+    mAllowLocalPrincipalSeedRecovery = True
+End Sub
 
 ' Повторная попытка начинает численное уточнение знаковой границы с равновесных полей.
 Friend Sub UseAcceptedPrincipalSeeds()
