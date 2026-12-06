@@ -36,6 +36,12 @@ powershell -NoProfile -File tools/diagnostics/Test-CoupledWorksheetPeak.ps1 -Sou
 powershell -NoProfile -File tools/diagnostics/Test-CoupledWorksheetPeak.ps1 -Source $testBook -Folder $testDirectory -Mask 62 -Full -SearchSeconds 240 -ForcePointTarget 100 -UseExactYieldRatio -VerifySpatialHandoff
 ```
 
+Полный Mx+T+Qy на 100 силовых точках проверяет переход со стальной меры на эквивалентное сжатие бетона при малом спаде. Холодный запуск из Config должен сохранить путь `λ*(Mx+T+Qy)`, статус `OK`, все шесть предельных усилий и причину остановки. Для эталонной сборки λ = 14,17854497, эквивалентное сжатие составляет 99,5886 % предельного, переход использует поле 114. При изменении корректора повторять All6, полные Mx+Qy и My+T+Qy и быстрый T+Qx+Qy. [Исходные данные, регрессия и независимый повтор](reports/Coupled6DASDSpatialCapacity_2026-12-04.md#сокращённая-коррекция-сжатия-в-рабочей-книге).
+
+```powershell
+powershell -NoProfile -File tools/diagnostics/Test-CoupledWorksheetPeak.ps1 -Source $testBook -Folder $testDirectory -Mask 42 -Full -SearchSeconds 240 -ForcePointTarget 100 -UseExactYieldRatio
+```
+
 Для проверки автоматического постпикового продолжения Mx+Qx+Qy в испытательной книге сохранены 22 начальных равновесия и 35 укрупнённых приращений прогноза. Новые поля вычисляет VBA. Успех требует независимой проверки всех принятых состояний, физического окончания и оценки погрешности нагрузки. [Команда повтора и контрольные значения](reports/Coupled6DASDGuideRecovery_2026-12-03.md).
 
 Для Mx+Qx+Qy сохранён отдельный регрессионный пример из 161 равновесного состояния. Он проверяет обычное обновление ASD, шесть усилий и локализацию сжатия бетона при λ = 12,17381. В том же испытании измеряется продвижение решателя только по укрупнённым приращениям. [Результаты и команда повтора](reports/Coupled6DASDOrdinaryMxQxQy_2026-12-03.md).

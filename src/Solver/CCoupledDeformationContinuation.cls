@@ -156,6 +156,9 @@ Private mDepartureRecoveryRevision As Long, mDepartureRecoveryProbes As Long, mD
 Private mGuideRecoveryProbes As Long, mGuideRecoverySolutions As Long ' Численные направляющие пробы и успешные возвраты; материал принимает общий путь контроллера.
 Private mForceGuideRevision As Long, mForceGuideProbes As Long, mForceGuideReturns As Long
 Private mCompressionControlProbes As Long, mCompressionControlPoints As Long, mCompressionSmallAdvances As Long
+Private mCompressionGrowthIndex As Long, mCompressionGrowthPoint As Long, mCompressionGrowthSide As Long
+Private mCompressionGrowthCount As Long, mCompressionProjectionIndex As Long
+Private mCompressionGrowthMeasure As Double, mCompressionGrowth As Double
 Private mSteelCompressionRevision As Long
 Private mCompressionLastUse As Double, mCompressionLastPoint As Long, mCompressionLastSide As Long
 Private mCompressionCorners As Long, mCompressionQuarterCorners As Long
@@ -249,6 +252,8 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
     mForceGuideRevision = -1: mForceGuideProbes = 0: mForceGuideReturns = 0
     mPrincipalDepartureFailed = False
     mCompressionControlProbes = 0: mCompressionControlPoints = 0: mCompressionSmallAdvances = 0
+    mCompressionGrowthIndex = 0: mCompressionGrowthCount = 0: mCompressionProjectionIndex = 0
+    mCompressionGrowthPoint = 0: mCompressionGrowthSide = 0: mCompressionGrowthMeasure = 0#: mCompressionGrowth = 0#
     mSteelCompressionRevision = -1
     mCompressionLastUse = 0#: mCompressionLastPoint = 0: mCompressionLastSide = 0
     mCompressionCorners = 0: mCompressionQuarterCorners = 0
@@ -623,6 +628,7 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
             TestRecordArcProbe 3, history, left, current, trial, nominal, increment, minimum, targetCoordinate, testInitialLambda, testInitialSeed, rawSolved:=testRawProbe, retained:=1, smooth:=Abs(CLng(smoothTrial))
             If TryCompleteNearMaterial(history, left, current, previousMaterialUse) Then Exit Sub
             If TryCompleteFirstPeak(history, current) Then Exit Sub
+            ObserveCompressionGrowth current
             If TryContinueASDCompression(history, left, current) Then Exit Sub
             If IsArray(materialWitness) And mUsesPostPeakSpatialArc Then
                 If RefinementArcContracts(history, current, previousMaterialUse, materialWitness) Then
@@ -692,6 +698,9 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
             Dim declinedField() As Double, declinedResultants() As Double
             If reinforced And (mUsesTransverseControl Or mUsesFieldControl Or UsesASDGeometricControl()) Then mSolver.copyTrial declinedField, declinedResultants
             mSolver.DiscardStep
+            If current.Lambda - trial.Lambda <= LoadResolution(current.Lambda) Then
+                If TryReducedCompressionAfterDecline(history, left, current) Then Exit Sub
+            End If
             If VerifyPeak(history, left, current, trial, reinforced, declinedField) Then
                 If mFirstPeakDropReached Then Exit Sub
                 If Not reinforced Then Exit Sub
@@ -2620,6 +2629,8 @@ Private Function details() As String
     If mFixedYieldRecoveryProbes > 0 Then details = details & _
         "; проверок перехода в исходной мере: " & CStr(mFixedYieldRecoveryProbes)
     If mPostPeakWidePoints > 0 Then details = details & "; принято увеличенных шагов: " & CStr(mPostPeakWidePoints)
+    If mCompressionProjectionIndex > 0 Then details = details & _
+        "; попытка сокращённой коррекции сжатия от поля " & CStr(mCompressionProjectionIndex)
     If mLocalPeak > 0# Then
         details = details & "; локальный максимум lambda: " & CStr(mLocalPeak) & _
             "; погрешность локального максимума: " & CStr(mLocalPeakAccuracy) & _
@@ -2718,6 +2729,54 @@ Failed:
     mSolver.DiscardStep
 End Function
 
+' Запоминает рост эквивалентного сжатия одной точки на последовательных принятых полях.
+Private Sub ObserveCompressionGrowth(ByRef current As TBranchPoint)
+    If mSearchAccuracy.StopAfterFirstPeak Or Not UsesPlasticSteelControl() Then Exit Sub
+    If mRecoveredPeaks = 0 And mRecoveredDips = 0 Then Exit Sub
+    If Not mSolver.SupportsReducedCompressionCorrection() Then Exit Sub
+    Dim point As Long, side As Long, measure As Double, limit As Double
+    If Not mSolver.TrySelectASDCompressionControl(point, side, measure, limit) Then Exit Sub
+    mCompressionGrowth = measure - mCompressionGrowthMeasure
+    If point <> mCompressionGrowthPoint Or side <> mCompressionGrowthSide Or current.historyIndex <> mCompressionGrowthIndex + 1 Then
+        mCompressionGrowthCount = 0
+    ElseIf mCompressionGrowth >= mSearchAccuracy.MaterialStrainRelativeTolerance * limit Then
+        mCompressionGrowthCount = mCompressionGrowthCount + 1
+    Else
+        mCompressionGrowthCount = 0
+    End If
+    mCompressionGrowthIndex = current.historyIndex: mCompressionGrowthPoint = point: mCompressionGrowthSide = side
+    mCompressionGrowthMeasure = measure
+End Sub
+
+' Пробует короткое продолжение по растущему сжатию перед уточнением малого спада.
+' Полушаги, точность предельной нагрузки и проверка предшествующего максимума остаются в общем контроллере.
+Private Function TryReducedCompressionAfterDecline(ByVal history As Collection, ByRef left As TBranchPoint, _
+        ByRef current As TBranchPoint) As Boolean
+    If mCompressionGrowthCount < 2 Or mSolver.WallTimeExpired Then Exit Function
+    If mCompressionGrowthIndex <> current.historyIndex Or mCompressionProjectionIndex = current.historyIndex Then Exit Function
+    If left.historyIndex + 1 <> current.historyIndex Or Not UsesPlasticSteelControl() Then Exit Function
+    Dim point As Long, side As Long, measure As Double, limit As Double, step As Double
+    If Not mSolver.TrySelectASDCompressionControl(point, side, measure, limit) Then Exit Function
+    If point <> mCompressionGrowthPoint Or side <> mCompressionGrowthSide Or measure <> mCompressionGrowthMeasure Then Exit Function
+    If limit - measure > (STEP_LIMIT \ 2) * mCompressionGrowth Then Exit Function ' Проба рассчитана на короткий остаток при наблюдавшемся росте сжатия.
+    step = 2# * mSearchAccuracy.MaterialStrainRelativeTolerance * limit
+    mCompressionProjectionIndex = current.historyIndex
+    Dim originalControlName As String: originalControlName = mControlName
+    mCompressionControlDetails = "исключение служебных связей перед уточнением малого спада, индекс истории " & CStr(current.historyIndex)
+    On Error GoTo Failed
+    mSolver.UseReducedCompressionCorrector True
+    TryReducedCompressionAfterDecline = FollowASDCompression(history, left, current, point, side, measure, step, step, _
+        mayDefer:=True, previousCompressionGain:=mCompressionGrowth)
+    mSolver.UseReducedCompressionCorrector False
+    If Not TryReducedCompressionAfterDecline Then mControlName = originalControlName
+    Exit Function
+Failed:
+    Dim number As Long, source As String, description As String
+    number = Err.Number: source = Err.source: description = Err.Description
+    mSolver.UseReducedCompressionCorrector False
+    Err.Raise number, source, description
+End Function
+
 ' При исчерпании пластической меры пробует сжатие от той же принятой истории.
 Private Function TryCompressionAfterSteelFailure(ByVal history As Collection, ByRef left As TBranchPoint, _
         ByRef current As TBranchPoint) As Boolean
@@ -2781,7 +2840,7 @@ Private Function FollowASDCompression(ByVal history As Collection, ByRef left As
         ByVal point As Long, ByVal side As Long, ByVal measure As Double, ByVal nominal As Double, ByVal initialStep As Double, _
         Optional ByVal allowInitialReduction As Boolean = False, Optional ByVal boundedRecovery As Boolean = False, _
         Optional ByVal mayDefer As Boolean = False, Optional ByRef deferred As Boolean = False, _
-        Optional ByVal afterSteelExhaustion As Boolean = False) As Boolean
+        Optional ByVal afterSteelExhaustion As Boolean = False, Optional ByVal previousCompressionGain As Double = 0#) As Boolean
     Dim anchor() As Double, previous() As Double, prediction() As Double, candidate() As Double, actual() As Double
     Dim seed As Variant, previousMeasure As Double, previousFactor As Double, step As Double
     Dim target As Double, factor As Double, ratio As Double, degree As Long, solved As Boolean
@@ -2793,6 +2852,10 @@ Private Function FollowASDCompression(ByVal history As Collection, ByRef left As
     firstHistoryCount = history.count
     anchor = history(current.historyIndex): previous = anchor
     previousMeasure = measure: previousFactor = current.Lambda: step = initialStep
+    If previousCompressionGain > 0# And left.historyIndex > 0 Then
+        previous = history(left.historyIndex): previousFactor = left.Lambda
+        previousMeasure = measure - previousCompressionGain
+    End If
     mCompressionControlDetails = mCompressionControlDetails & "; начальный шаг " & CStr(initialStep) & "; верхний шаг " & CStr(COMPRESSION_STEP_LIMIT_FACTOR * nominal)
     previousUse = mSolver.GoverningMaterialUse(True)
     mControlName = "текущая эквивалентная деформация сжатия ASD"

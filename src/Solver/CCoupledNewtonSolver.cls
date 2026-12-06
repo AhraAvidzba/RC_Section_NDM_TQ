@@ -122,6 +122,7 @@ Private mMinimaxBasis As CCoupledMinimaxBasis
 Private mMinimaxAtCorner As Boolean
 Private mMinimaxSpatialPlanes As Long
 Private mArcLoadProjection As Double, mCurrentControlLambda As Double
+Private mUseReducedCompressionCorrector As Boolean
 Private mWrongControlDirection As Boolean
 Private mHasRejectedDirection As Boolean, mRejectedDirection() As Double
 Private mAcceptedRevision As Long ' Ревизия всей принятой истории, включая восстановление и сброс.
@@ -189,6 +190,7 @@ Friend Sub Initialize(ByVal section As CCoupledElasticState, ByVal response As I
     mGaugeStart = mDegreeCount - GAUGE_COUNT + 1
     Set mSection = section: Set mFieldMetric = Nothing: Set mResponse = response: Set mTensionEquation = Nothing
     mAllowLocalPrincipalSeedRecovery = False
+    mUseReducedCompressionCorrector = False
     Set mEnvelope = Nothing
     Set mPlusResponse = plusSide: Set mMinusResponse = minusSide
     mUseSpatialHistory = Not (plusSide Is Nothing)
@@ -2977,6 +2979,10 @@ Friend Function TryASDCompressionDriveStep(ByRef baseLoad() As Double, ByRef dir
                 fieldRadius:=correctionRadius) Then GoTo Unsuccessful
         GoTo CheckCompressionField
     End If
+    If mUseReducedCompressionCorrector Then
+        If TryReducedCompressionCoordinates(corrector, equations, zero, absoluteTolerance, maxIterations, solution) Then GoTo CheckCompressionField
+        GoTo Unsuccessful ' Владелец продолжения уточняет материальный шаг от той же принятой истории.
+    End If
     remainingSteps = maxIterations: remainingCalls = CLng((2# * size + 1#) * (maxIterations + 1#) + maxIterations)
     For phase = 1 To 2
         phaseSteps = remainingSteps: differenceStep = HYBRID_DIFFERENCE_STEP
@@ -3011,6 +3017,8 @@ CheckCompressionField:
         mMeta.diagnosticDetails = mMeta.diagnosticDetails & "; проверено поле внутри материального шага"
     ElseIf minimizeMaximum Then
         mMeta.diagnosticDetails = mMeta.diagnosticDetails & "; ограниченная минимакс-поправка"
+    ElseIf mUseReducedCompressionCorrector Then
+        mMeta.diagnosticDetails = mMeta.diagnosticDetails & "; служебные связи исключены, полное равновесие проверено"
     Else
         mMeta.diagnosticDetails = mMeta.diagnosticDetails & "; фаз касательной: " & CStr(phase) & "; шаг разности: " & CStr(differenceStep)
     End If
@@ -3027,6 +3035,23 @@ Failed:
     Set mScalarControl = Nothing: mHybridActive = False: mCandidateReady = False
     If number <> 6 And number <> 11 Then Err.Raise number, origin, description
     RecordFailure sfcNumericalFailure, "Численная ошибка материального шага ASD. " & description
+End Function
+
+' Исключает линейные связи и восстанавливает реакции перед проверкой полной системы сжатия.
+Private Function TryReducedCompressionCoordinates(ByVal corrector As CCoupledHybridSolver, ByVal equations As ICoupledEquationSystem, _
+        ByRef origin() As Double, ByVal absoluteTolerance As Double, ByVal maxIterations As Long, ByRef solution() As Double) As Boolean
+    Dim projected As New CCoupledGaugeEquations
+    If Not projected.Prepare(equations, origin, GAUGE_COUNT) Then Exit Function
+    Dim reducedEquation As ICoupledEquationSystem, reducedCheck As ICoupledEquationAcceptance
+    Dim reducedSeed() As Double, reducedSolution() As Double, solved As Boolean
+    ReDim reducedSeed(1 To projected.Count)
+    Set reducedEquation = projected: Set reducedCheck = projected
+    solved = corrector.TrySolveLeastSquaresTrust(reducedEquation, reducedSeed, 40, GeomMin(14, maxIterations), absoluteTolerance, reducedSolution, _
+        relativeDifferenceStep:=0#, initialRadius:=1#, acceptance:=reducedCheck) ' Короткая попытка на локальных касательных без разностей всей системы.
+    mIterations = mIterations + corrector.steps
+    mHybridSteps = mHybridSteps + corrector.steps: mHybridMatrices = mHybridMatrices + corrector.JacobianCalls
+    mHybridEvaluations = mHybridEvaluations + corrector.FunctionCalls
+    If solved Then TryReducedCompressionCoordinates = projected.TryMap(reducedSolution, solution)
 End Function
 
 ' Показывает, различались ли односторонние касательные стали в пределах машинной точности на этой пробе.
@@ -4806,6 +4831,16 @@ End Function
 ' Включает пространственный резерв для полного поиска предела по модели ASD.
 Friend Sub EnableFullASDRecovery()
     mUseFullASDRecovery = True
+End Sub
+
+' Сокращённый корректор применим к пространственному полному ASD при любой постоянной части нагрузки.
+Friend Function SupportsReducedCompressionCorrection() As Boolean
+    SupportsReducedCompressionCorrection = (mUseFullASDRecovery And HasPrincipalBoundaries And mUseSpatialHistory)
+End Function
+
+' Выбирает корректор для одного продолжения по текущему сжатию.
+Friend Sub UseReducedCompressionCorrector(ByVal enabled As Boolean)
+    mUseReducedCompressionCorrector = enabled
 End Sub
 
 ' Резерв используется при совместном пропорциональном росте кручения и сдвига
