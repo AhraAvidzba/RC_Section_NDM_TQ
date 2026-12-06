@@ -67,7 +67,7 @@ Friend Function TrySolve(ByVal equations As ICoupledEquationSystem, ByRef initia
         Optional ByVal maxRestarts As Long = 0, Optional ByVal relativeDifferenceStep As Double = 0#, _
         Optional ByVal automaticScaling As Boolean = False, Optional ByVal freshJacobian As Boolean = False, _
         Optional ByVal captureDifferenceBracket As Boolean = False, Optional ByVal differenceObserver As ICoupledDifferenceObserver = Nothing, _
-        Optional ByVal completeNewtonLineSearch As Boolean = False) As Boolean
+        Optional ByVal completeNewtonLineSearch As Boolean = False, Optional ByVal reuseExactJacobian As Boolean = False) As Boolean
     mRestarts = 0
     mArithmeticDiagnostic = vbNullString
     mHasDifferenceBracket = False: mDifferenceScore = 0#: mDifferenceColumn = 0
@@ -83,7 +83,7 @@ Friend Function TrySolve(ByVal equations As ICoupledEquationSystem, ByRef initia
                 residualTolerance, relativeDifferenceStep, solution, captureDifferenceBracket, differenceObserver)
         Else
             solved = SolveFrom(equations, start, maxEvaluations - usedFunctions, maxSteps - usedSteps, _
-                residualTolerance, stepTolerance, initialRadius, relativeDifferenceStep, solution, automaticScaling, freshJacobian, captureDifferenceBracket, differenceObserver)
+                residualTolerance, stepTolerance, initialRadius, relativeDifferenceStep, solution, automaticScaling, freshJacobian, captureDifferenceBracket, differenceObserver, reuseExactJacobian)
         End If
         usedFunctions = usedFunctions + mFunctionCalls: usedJacobians = usedJacobians + mJacobianCalls
         usedSteps = usedSteps + mSteps: usedAccepted = usedAccepted + mAccepted
@@ -166,7 +166,7 @@ Private Function SolveFrom(ByVal equations As ICoupledEquationSystem, ByRef init
         ByVal maxEvaluations As Long, ByVal maxSteps As Long, ByVal residualTolerance As Double, _
         ByVal stepTolerance As Double, ByVal initialRadius As Double, ByVal relativeDifferenceStep As Double, _
         ByRef solution() As Double, ByVal automaticScaling As Boolean, ByVal freshJacobian As Boolean, _
-        ByVal captureDifferenceBracket As Boolean, ByVal differenceObserver As ICoupledDifferenceObserver) As Boolean
+        ByVal captureDifferenceBracket As Boolean, ByVal differenceObserver As ICoupledDifferenceObserver, ByVal reuseExactJacobian As Boolean) As Boolean
     On Error GoTo ArithmeticFailure
     mFunctionCalls = 0: mJacobianCalls = 0: mSteps = 0: mAccepted = 0: mStopCode = 0
     mBestNorm = 1E+300: mHasBest = False: Erase mBest: Erase mBestResidual: Erase solution
@@ -186,18 +186,34 @@ Private Function SolveFrom(ByVal equations As ICoupledEquationSystem, ByRef init
     Dim actualReduction As Double, predictedReduction As Double, ratio As Double, estimate As Double
     Dim fresh As Boolean, first As Boolean, accepted As Boolean, i As Long, trialUnavailable As Boolean
     Dim diagonal() As Double, workMetric() As Double, diagonalReady As Boolean
+    Dim hasExactMatrix As Boolean, sameCoordinates As Boolean, degree As Long
+    Dim exactCoordinates() As Double, exactResidual() As Double, exactMatrix() As Double
     ReDim diagonal(1 To count): ReDim workMetric(1 To count)
     For i = 1 To count: diagonal(i) = 1#: Next i
     first = True
     Do
         If mBestNorm <= residualTolerance Then mStopCode = 1: Exit Do
         If mFunctionCalls >= maxEvaluations Or mSteps >= maxSteps Then mStopCode = 2: Exit Do
-        mJacobianCalls = mJacobianCalls + 1
         phase = "полная касательная"
         If relativeDifferenceStep > 0# Then
+            mJacobianCalls = mJacobianCalls + 1
             If Not BuildDifferenceJacobian(equations, x, residual, relativeDifferenceStep, maxEvaluations, matrix, count, captureDifferenceBracket, differenceObserver) Then Exit Do
         Else
-            If Not equations.TryEvaluate(x, True, residual, matrix) Then mStopCode = -1: Exit Do
+            sameCoordinates = hasExactMatrix
+            If sameCoordinates Then
+                For degree = 1 To count
+                    If x(degree) <> exactCoordinates(degree) Then sameCoordinates = False: Exit For
+                Next degree
+            End If
+            If sameCoordinates Then
+                residual = exactResidual: matrix = exactMatrix ' Восстанавливаем касательную до масштаба столбцов и секущих поворотов QR.
+            Else
+                mJacobianCalls = mJacobianCalls + 1
+                If Not equations.TryEvaluate(x, True, residual, matrix) Then mStopCode = -1: Exit Do
+                If reuseExactJacobian Then ' Поле, масштаб и принятая история неизменны внутри SolveFrom.
+                    exactCoordinates = x: exactResidual = residual: exactMatrix = matrix: hasExactMatrix = True
+                End If
+            End If
         End If
         If Not ValidDimensions(residual, matrix, count) Then mStopCode = -1: Exit Do
         phase = "масштабирование столбцов"
@@ -606,7 +622,3 @@ Private Function TrustStopCode(ByVal acceptance As ICoupledEquationAcceptance, B
     If Not restartOnRejectedAcceptance Or acceptance Is Nothing Then Exit Function
     If mHasBest And mBestNorm <= residualTolerance Then TrustStopCode = 6
 End Function
-
-
-
-

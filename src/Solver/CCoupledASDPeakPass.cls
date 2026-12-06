@@ -254,17 +254,17 @@ Private Sub HoldAfterStep(ByVal fields As Collection, ByVal trace As CCoupledLoa
 End Sub
 
 ' Уточняет равновесное поле на заданном уровне деформации и проверяет допустимость пробного состояния.
-Private Function CorrectTarget(ByVal solver As CCoupledNewtonSolver, ByVal equation As CCoupledASDMeanTension, _
+Friend Function CorrectTarget(ByVal solver As CCoupledNewtonSolver, ByVal equation As CCoupledASDMeanTension, _
         ByVal active As ICoupledFieldConstraint, ByRef offset() As Double, ByRef direction() As Double, _
         ByRef prediction() As Double, ByVal estimate As Double, ByVal target As Double, ByVal increment As Double, _
         ByVal maximumFactor As Double, ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, _
         ByVal iterations As Long, ByRef probes As Long, ByVal probeLimit As Long, ByVal allowHybrid As Boolean, ByVal policy As CCoupledSearchAccuracy, _
-        ByRef field() As Double, ByRef trial As Double, ByRef nextValue As Double) As Boolean
+        ByRef field() As Double, ByRef trial As Double, ByRef nextValue As Double, Optional ByVal allowMaterialBand As Boolean = False, Optional ByRef usePowellCorrection As Boolean = False) As Boolean
     Dim gradient() As Double, linearTarget As Double, attained As Double, rowScale As Double, seed As Variant
     Dim i As Long, correction As Long, actual() As Double, concreteUse As Double, steelUse As Double, critical As Long, kind As Long
     For correction = 1 To 6
         If solver.WallTimeExpired Or probes >= probeLimit Then Exit Function
-        attained = equation.Measure(prediction, True, gradient): linearTarget = target - attained
+        attained = equation.measure(prediction, True, gradient): linearTarget = target - attained
         rowScale = solver.MeanTensionRowScale(offset, direction, estimate, increment, absoluteTolerance, relativeTolerance)
         Dim hasGradient As Boolean: hasGradient = False
         For i = 1 To UBound(gradient)
@@ -273,12 +273,23 @@ Private Function CorrectTarget(ByVal solver As CCoupledNewtonSolver, ByVal equat
         Next i
         If Not hasGradient Then Exit Function
         equation.BeginTrial target, rowScale: seed = prediction: probes = probes + 1
-        If Not solver.TryDeformationStep(offset, direction, gradient, linearTarget * rowScale, estimate, trial, _
-                absoluteTolerance, relativeTolerance, iterations, initialField:=seed, allowHybridRecovery:=allowHybrid, fieldConstraint:=active) Then Exit Function
+        Dim solved As Boolean: solved = False
+        If Not usePowellCorrection Then
+            solved = solver.TryDeformationStep(offset, direction, gradient, linearTarget * rowScale, estimate, trial, _
+                absoluteTolerance, relativeTolerance, iterations, initialField:=seed, allowHybridRecovery:=allowHybrid, fieldConstraint:=active)
+        End If
+        If Not solved And allowMaterialBand And allowHybrid And Not solver.WallTimeExpired Then
+            solved = solver.TryMeanTensionPowellCorrection(offset, direction, active, prediction, estimate, trial, absoluteTolerance, _
+                relativeTolerance, 72, solver.MeanTensionStressScale(rowScale) * (0.001 * increment))
+            If solved Then usePowellCorrection = True
+        End If
+        If Not solved Then Exit Function
         solver.copyTrial field, actual
-        nextValue = equation.Measure(field, False, gradient)
+        nextValue = equation.measure(field, False, gradient)
         solver.ReadSpatialMaterialUtilization concreteUse, steelUse, critical, kind
-        If trial < 0# Or trial > maximumFactor Or GeomMax(concreteUse, steelUse) >= 1# Or policy.IsMaterialStrainLocalized(GeomMax(concreteUse, steelUse)) Then
+        If trial < 0# Or trial > maximumFactor Or GeomMax(concreteUse, steelUse) > 1# Or _
+                (Not allowMaterialBand And (GeomMax(concreteUse, steelUse) >= 1# Or _
+                policy.IsMaterialStrainLocalized(GeomMax(concreteUse, steelUse)))) Then
             solver.DiscardStep: Exit Function
         End If
         If Abs(nextValue - target) <= 0.001 * increment Then CorrectTarget = True: Exit Function

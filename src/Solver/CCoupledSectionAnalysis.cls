@@ -367,8 +367,13 @@ Private Function SolveCapacityAttempt(ByVal loads As CSectionLoadState, ByVal lo
     Dim solver As CCoupledNewtonSolver, branch As New CCoupledLoadContinuation
     Set solver = CreateNewtonSolver(response, fc, ft, models)
     If useAcceptedPrincipalSeeds Then solver.UseAcceptedPrincipalSeeds
-    If mCalibratedASD And Not accuracyPolicy.StopAfterFirstPeak Then solver.EnableLocalPrincipalSeedRecovery
-    If mCalibratedASD And accuracyPolicy.StopAfterFirstPeak Then solver.PrepareMeanTensionEquation concrete, mEb
+    If mCalibratedASD Then
+        If accuracyPolicy.StopAfterFirstPeak Or HasShearWithFixedLoads(path) Then
+            solver.PrepareMeanTensionEquation concrete, mEb
+        Else
+            solver.EnableLocalPrincipalSeedRecovery
+        End If
+    End If
     branch.Initialize solver, path, INITIAL_STEPS, STEP_ATTEMPTS, maxIterations, STRESS_TOLERANCE, RELATIVE_TOLERANCE, True
     If Not mTestArcProbeRecords Is Nothing Then branch.TestSetArcProbeCapture mTestArcProbeRecords, mTestCapturePeak
     If mAutomaticActive Then branch.SetProgressObserver activeProgress
@@ -1985,4 +1990,15 @@ GuideUnresolved:
     Set SolveCapacityUsingGuide = capacity
 ReleaseGuideSolver:
     mFollowingQuadratureGuide = False
+End Function
+
+' Разрешает переход на растягивающую координату при прямом поиске со сдвигом и постоянными усилиями.
+Private Function HasShearWithFixedLoads(ByVal path As CLoadPathVector) As Boolean
+    If mBuildingQuadratureGuide Or mFollowingQuadratureGuide Then Exit Function
+    Dim offset() As Double, direction() As Double, component As Long
+    path.Components offset, direction
+    If direction(5) = 0# And direction(6) = 0# Then Exit Function
+    For component = 1 To UBound(offset)
+        If offset(component) <> 0# Then HasShearWithFixedLoads = True: Exit Function
+    Next component
 End Function

@@ -8,6 +8,7 @@ Attribute VB_TemplateDerived = False
 Attribute VB_Customizable = False
 Option Explicit
 
+
 ' ==========================================================================
 ' Нелинейное равновесие связанного сечения при заданном силовом винте
 ' ==========================================================================
@@ -1970,12 +1971,13 @@ Private Function ReadEquationSystem(ByRef coordinates() As Double, ByVal withJac
         Else
             BuildControlledMatrix jacobian, size, field
         End If
-        For j = 1 To size
-            For i = 1 To size
-                jacobian(j, i) = jacobian(j, i) * mHybridScales(j)
-                If i >= mGaugeStart And i <= mDegreeCount Then jacobian(j, i) = jacobian(j, i) * mReferenceModulus
-            Next i
-        Next j
+        ' Первый индекс массива непрерывен. Масштаб множителя связи применяется вторым множителем.
+        For i = 1 To size
+            For j = 1 To size: jacobian(j, i) = jacobian(j, i) * mHybridScales(j): Next j
+        Next i
+        For i = mGaugeStart To mDegreeCount
+            For j = 1 To size: jacobian(j, i) = jacobian(j, i) * mReferenceModulus: Next j
+        Next i
         If Not mScalarControl Is Nothing Then
             For j = 1 To size: jacobian(j, size) = scalarGradient(j): Next j
         End If
@@ -5839,7 +5841,7 @@ End Function
 Friend Function TryGuidedEquilibrium(ByRef base() As Double, ByRef direction() As Double, _
         ByRef projection() As Double, ByVal coordinate As Double, ByVal guess As Double, _
         ByRef factor As Double, ByRef prediction() As Double, ByVal increment As Double, ByVal absoluteTolerance As Double, _
-        ByVal relativeTolerance As Double, ByVal maxIterations As Long, Optional ByVal constraint As ICoupledFieldConstraint, Optional ByVal checkSeed As Boolean = False, Optional ByVal refinedControl As Boolean = False, Optional ByVal fullSectionCorrection As Boolean = False) As Boolean
+        ByVal relativeTolerance As Double, ByVal maxIterations As Long, Optional ByVal constraint As ICoupledFieldConstraint, Optional ByVal checkSeed As Boolean = False, Optional ByVal refinedControl As Boolean = False, Optional ByVal fullSectionCorrection As Boolean = False, Optional ByVal useStrainMetric As Boolean = False) As Boolean
     If mHybridActive Then Err.Raise 5, , "Внутренняя проба уже активна."
     ResetSolveState
     On Error GoTo Failed
@@ -5854,7 +5856,11 @@ Friend Function TryGuidedEquilibrium(ByRef base() As Double, ByRef direction() A
     mHybridAbsoluteTolerance = absoluteTolerance: mHybridRelativeTolerance = relativeTolerance
     ActivateHybridContext
     If fullSectionCorrection Then
-        If Not TryProjectedSectionCorrection(solution, maxIterations, increment) Then GoTo Finished
+        If useStrainMetric Then
+            If Not TryStrainMetricCorrection(solution, maxIterations, increment) Then GoTo Finished
+        Else
+            If Not TryProjectedSectionCorrection(solution, maxIterations, increment) Then GoTo Finished
+        End If
     Else
         If Not TryBoundedCompressionStep(increment, maxIterations, solution, 0, checkSeed:=checkSeed, refinedControl:=refinedControl) Then GoTo Finished
     End If
@@ -6428,3 +6434,337 @@ End Property
 Friend Sub UseQuadratureGuideCorrector()
     mReuseGuideTangent = True
 End Sub
+
+' Восстанавливает пробу по растягивающей координате. Приёмка использует полную силовую невязку.
+Friend Function TryMeanTensionPowellCorrection(ByRef base() As Double, ByRef direction() As Double, _
+        ByVal constraint As ICoupledFieldConstraint, ByRef prediction() As Double, ByVal guess As Double, _
+        ByRef factor As Double, ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, _
+        ByVal iterations As Long, ByVal coordinateTolerance As Double) As Boolean
+    If mHybridActive Then Err.Raise 5, , "Внутренняя проба уже активна."
+    ResetSolveState
+    On Error GoTo Failed
+    ConfigureControlledLoad base, direction
+    mControlActive = True: mConsistentControl = False: mArcLoadProjection = 0#: mSpatialArcRadius = 0#
+    ReDim mControlProjection(1 To mDegreeCount): mTargetControl = 0#
+    Set mFieldConstraint = constraint
+    If Not PrepareHybridScales() Then GoTo Finished
+    Dim degree As Long, count As Long: count = mDegreeCount + 1
+    Dim coordinates() As Double, solution() As Double, field() As Double, load(1 To 6) As Double
+    ReDim coordinates(1 To count): ReDim mHybridSeed(1 To count)
+    For degree = 1 To mDegreeCount: mHybridSeed(degree) = prediction(degree): Next degree
+    mHybridSeed(count) = guess: mHybridOriginRevision = mAcceptedRevision
+    SetControlledLoad guess, load: ActivateHybridContext
+    Dim hybrid As New CCoupledHybridSolver, equations As ICoupledEquationSystem
+    Set equations = Me
+    Dim tolerance As Double: tolerance = EquilibriumTolerance(absoluteTolerance, relativeTolerance)
+    Call hybrid.TrySolve(equations, coordinates, iterations + 1, iterations, _
+        GeomMin(tolerance, coordinateTolerance), 0.0000000001, 100#, solution, relativeDifferenceStep:=0#, automaticScaling:=True, reuseExactJacobian:=True)
+    mIterations = hybrid.steps: mHybridSteps = hybrid.steps
+    mHybridEvaluations = hybrid.FunctionCalls: mHybridMatrices = hybrid.JacobianCalls
+    If Not hybrid.HasBestPoint Or WallTimeExpired Then GoTo Finished
+    ReadEquationField solution, field, factor
+    If factor <= 0# Or Abs(ControlResidual(field)) > coordinateTolerance Then GoTo Finished
+    SetControlledLoad factor, load
+    tolerance = EquilibriumTolerance(absoluteTolerance, relativeTolerance)
+    If Not Evaluate(field, False) Then GoTo Finished
+    If EquilibriumNorm(load, field) > tolerance Or Not GaugesVerified(tolerance) Then GoTo Finished
+    mCandidate = field: PublishCandidate factor
+    RetainFieldConstraintLinearization
+    TryMeanTensionPowellCorrection = True
+Finished:
+    mHybridActive = False: Set mFieldConstraint = Nothing
+    If Not TryMeanTensionPowellCorrection Then RecordFailure sfcNumericalFailure, "Поправка Пауэлла не подтвердила шаг от прогноза."
+    If Not hybrid Is Nothing Then mMeta.DiagnosticDetails = mMeta.DiagnosticDetails & _
+        " | Powell stop=" & CStr(hybrid.StopCode) & "; best=" & CStr(hybrid.BestResidual)
+    Exit Function
+Failed:
+    Dim number As Long, origin As String, problem As String
+    number = Err.Number: origin = Err.Source: problem = Err.Description
+    mHybridActive = False: Set mFieldConstraint = Nothing
+    Err.Raise number, origin, problem
+End Function
+
+
+' Переводит существующий масштаб строки деформации в МПа для проверки заданной точности.
+Friend Function MeanTensionStressScale(ByVal rowScale As Double) As Double
+    MeanTensionStressScale = rowScale * mReferenceModulus
+End Function
+
+' Использует подготовленное ядро кинематических связей, ортонормированное по полю деформаций.
+Private Function TryStrainMetricCorrection(ByRef solution() As Double, ByVal iterations As Long, ByVal width As Double) As Boolean
+    Const GOAL As Double = 0.25000000, MAX_RADIUS As Double = 0.7
+    Dim physical As Long, size As Long, count As Long, pivot As Long, i As Long, j As Long, k As Long
+    physical = mGaugeStart - 1: size = mDegreeCount + 1: count = mDegreeCount + COMPONENT_COUNT
+    Dim plane() As Double, planeMatrix() As Double, largest As Double, offset As Double
+    ReDim plane(1 To size), planeMatrix(1 To size, 1 To 1), solution(1 To size)
+    offset = -mTargetControl
+    For j = 1 To physical
+        plane(j) = mControlProjection(j) * mHybridScales(j): planeMatrix(j, 1) = plane(j)
+        offset = offset + mControlProjection(j) * mHybridSeed(j)
+        If Abs(plane(j)) > largest Then pivot = j: largest = Abs(plane(j))
+    Next j
+    If pivot = 0 Or width <= 0# Then Exit Function
+    Dim area As Double, length As Double, tolerance As Double, initialLoad(1 To COMPONENT_COUNT) As Double
+    mSection.CopyResultantResidualScales area, length
+    SetControlledLoad mHybridSeed(size), initialLoad
+    tolerance = EquilibriumTolerance(mHybridAbsoluteTolerance, mHybridRelativeTolerance)
+
+    ' Одноточечная линейная плоскость и связи остаются точными при последующих поправках.
+    Dim field() As Double, residual() As Double, raw() As Double, tangent() As Double, good As Boolean, score As Double
+    If Not ReadProjectedSectionEquations(solution, plane, pivot, offset, area, length, residual, good, field) Then Exit Function
+    If good Then
+        For i = 1 To count: score = GeomMax(score, Abs(residual(i)) / tolerance): Next i
+        If score <= GOAL Then TryStrainMetricCorrection = True: Exit Function
+    End If
+    If Not ReadEquationSystem(solution, True, raw, tangent, False) Then Exit Function
+    mIterations = mIterations + 1
+    PrepareSpatialArcMetric
+    Dim basis As New CCoupledMinimaxBasis, controlSpace As New CCoupledNullSpace
+    Dim reducedPlane() As Double, normal() As Double, directions() As Double, free As Long
+    If Not basis.Prepare(physical, GAUGE_COUNT, tangent, mSpatialArcMetric, mHybridScales) Then Exit Function
+    basis.Reduce planeMatrix, width, reducedPlane
+    free = physical - GAUGE_COUNT
+    ReDim normal(1 To 1, 1 To free)
+    For i = 1 To free: normal(1, i) = reducedPlane(i, 1): Next i
+    If Not controlSpace.Prepare(normal, free, 1) Then Exit Function
+    controlSpace.CopyNullBasis directions
+
+    Dim projection() As Double, allRows() As Double, weighted() As Double
+    Dim delta() As Double, shifted() As Double, rebuilt() As Double, trial() As Double, candidate() As Double
+    Dim centered() As Double, best() As Double, valid As Boolean, candidateOK As Boolean, improved As Boolean
+    Dim pass As Long, cut As Long, radius As Double, factor As Double, candidateScore As Double
+    Dim sumSquares As Double, candidateSquares As Double, entry As Double, bestScore As Double
+    Dim refresh As Boolean, qr As New CCoupledHybridFactorization, residualFit() As Double, fitted() As Double
+    Dim gradients() As Double, projectionValue As Double
+    Dim prepared As Boolean
+    mSection.CopyResultantResidualProjection projection
+    ReDim allRows(1 To size, 1 To count), weighted(1 To count)
+    centered = mHybridSeed: ReDim Preserve centered(1 To mDegreeCount)
+    radius = 0.35: bestScore = 1E+100: refresh = True
+    For pass = 1 To GeomMin(iterations, 14)
+        If WallTimeExpired Then Exit Function
+        score = 0#: sumSquares = 0#
+        For i = 1 To count
+            entry = residual(i) / tolerance: score = GeomMax(score, Abs(entry)): sumSquares = sumSquares + entry * entry
+        Next i
+        If good And score < bestScore Then best = solution: bestScore = score: valid = True
+        If good And score <= GOAL Then Exit For
+        If refresh Then
+            ReDim gradients(1 To size, 1 To COMPONENT_COUNT)
+            For i = 1 To COMPONENT_COUNT
+                For k = 1 To physical
+                    projectionValue = projection(k, i)
+                    If projectionValue <> 0# Then
+                        For j = 1 To size: gradients(j, i) = gradients(j, i) + projectionValue * tangent(j, k): Next j
+                    End If
+                Next k
+            Next i
+            For i = 1 To count
+                weighted(i) = residual(i) / tolerance
+                If i <= mDegreeCount Then
+                    For j = 1 To size: allRows(j, i) = tangent(j, i) / tolerance: Next j
+                Else
+                    For j = 1 To size: allRows(j, i) = gradients(j, i - mDegreeCount) / tolerance: Next j
+                End If
+            Next i
+            basis.Reduce allRows, width, rebuilt
+            prepared = PrepareMetricReducedStep(rebuilt, weighted, directions, free, qr, residualFit, fitted)
+            If Not prepared Then GoTo FailedMetricStep
+        End If
+        prepared = TryMetricReducedStep(qr, residualFit, fitted, directions, free, radius, delta)
+        If Not prepared Then GoTo FailedMetricStep
+        basis.Expand delta, width, shifted
+        factor = 1#: improved = False
+        For cut = 0 To 3
+            If WallTimeExpired Then Exit Function
+            trial = solution
+            For j = 1 To size: trial(j) = trial(j) + factor * shifted(j): Next j
+            If ReadProjectedSectionEquations(trial, plane, pivot, offset, area, length, candidate, candidateOK, field) Then
+                If SpatialFieldDistance(centered, field) <= width Then
+                    candidateScore = 0#: candidateSquares = 0#
+                    For i = 1 To count
+                        entry = candidate(i) / tolerance
+                        candidateScore = GeomMax(candidateScore, Abs(entry)): candidateSquares = candidateSquares + entry * entry
+                    Next i
+                    If candidateOK And candidateScore < bestScore Then best = trial: bestScore = candidateScore: valid = True
+                    If candidateScore < score Or (score > 1# And candidateScore <= 1.02 * score And candidateSquares < 0.64 * sumSquares) Then
+                        solution = trial: residual = candidate: good = candidateOK: improved = True
+                        Exit For
+                    End If
+                End If
+            End If
+            factor = 0.5 * factor
+        Next cut
+        If improved And good And candidateScore <= GOAL Then Exit For
+        If Not improved Then GoTo FailedMetricStep
+        If cut = 0 Then radius = GeomMin(MAX_RADIUS, 1.35 * radius)
+        If pass < GeomMin(iterations, 14) Then
+            If Not ReadEquationSystem(solution, True, raw, tangent, False) Then Exit For
+            mIterations = mIterations + 1
+        End If
+        refresh = True
+        GoTo NextMetricPass
+FailedMetricStep:
+        If prepared Then
+            radius = 0.5 * radius
+            If radius < 0.002 Then Exit For
+            refresh = False
+        Else
+            Exit For
+        End If
+NextMetricPass:
+    Next pass
+    If valid Then solution = best: TryStrainMetricCorrection = True
+End Function
+
+' Исключает реакции и множитель нагрузки из линейной задачи. Радиус ограничивает физическую часть поправки.
+Private Function PrepareMetricReducedStep(ByRef matrix() As Double, ByRef residual() As Double, ByRef directions() As Double, _
+        ByVal free As Long, ByVal qr As CCoupledHybridFactorization, ByRef residualFit() As Double, ByRef fitted() As Double) As Boolean
+    Dim rows As Long, size As Long, actual As Long, auxiliary As Long, i As Long, j As Long, k As Long
+    rows = UBound(residual): size = UBound(matrix, 1): actual = free - 1: auxiliary = size - free
+    Dim columns() As Double, row() As Double
+    ReDim columns(1 To auxiliary, 1 To rows), fitted(1 To auxiliary, 1 To actual), row(1 To rows)
+    For i = 1 To rows
+        For k = 1 To auxiliary: columns(k, i) = matrix(free + k, i): Next k
+    Next i
+    Dim reactions As New CCoupledNullSpace
+    If Not reactions.Prepare(columns, rows, auxiliary) Then Exit Function
+    reactions.FitColumns residual, residualFit
+
+    Dim padded() As Double, projectedResidual() As Double, coefficient() As Double, value As Double
+    ReDim padded(1 To rows, 1 To rows), projectedResidual(1 To rows)
+    For i = 1 To rows
+        value = residual(i)
+        For k = 1 To auxiliary: value = value - columns(k, i) * residualFit(k): Next k
+        projectedResidual(i) = value
+    Next i
+    For j = 1 To actual
+        For i = 1 To rows
+            value = 0#
+            For k = 1 To free: value = value + matrix(k, i) * directions(j, k): Next k
+            row(i) = value
+        Next i
+        reactions.FitColumns row, coefficient
+        For k = 1 To auxiliary: fitted(k, j) = coefficient(k): Next k
+        For i = 1 To rows
+            value = row(i)
+            For k = 1 To auxiliary: value = value - columns(k, i) * coefficient(k): Next k
+            padded(j, i) = value
+        Next i
+    Next j
+    qr.Factor padded, projectedResidual, rows, True
+    PrepareMetricReducedStep = True
+End Function
+
+' Повторяет пробу на новом радиусе при сохранённых уравнениях и направлении плоскости.
+Private Function TryMetricReducedStep(ByVal qr As CCoupledHybridFactorization, ByRef residualFit() As Double, _
+        ByRef fitted() As Double, ByRef directions() As Double, ByVal free As Long, ByVal radius As Double, ByRef delta() As Double) As Boolean
+    Dim move() As Double, damping As Double, count As Long, j As Long, k As Long, value As Double, auxiliary As Long
+    If Not qr.TryLeastSquaresRadius(radius, damping, move, count) Then Exit Function
+    auxiliary = UBound(residualFit)
+    ReDim delta(1 To free + auxiliary)
+    For j = 1 To free - 1
+        For k = 1 To free: delta(k) = delta(k) + directions(j, k) * move(j): Next k
+    Next j
+    For k = 1 To auxiliary
+        value = -residualFit(k)
+        For j = 1 To free - 1: value = value - fitted(k, j) * move(j): Next j
+        delta(free + k) = value
+    Next k
+    TryMetricReducedStep = True
+End Function
+
+' Ориентирует касательную полным балансом и предыдущим фактическим направлением поля.
+Friend Function TryPredictSpatialContinuation(ByRef offset() As Double, ByRef direction() As Double, _
+        ByRef previous() As Double, ByRef current() As Double, ByVal factor As Double, ByVal requested As Double, _
+        ByRef field() As Double, ByRef estimate As Double, ByRef row() As Double, ByRef target As Double, _
+        Optional ByVal inspectCondition As Boolean = False, Optional ByRef reciprocalCondition As Double = 0#) As Boolean
+    Dim movement() As Double, forward() As Double, width As Double, origin As Double, degree As Long, size As Long
+    Dim matrix() As Double, tangent() As Double, load(1 To COMPONENT_COUNT) As Double, response As Double
+    reciprocalCondition = 0#
+    movement = current
+    For degree = 1 To mDegreeCount: movement(degree) = current(degree) - previous(degree): Next degree
+    If Not SelectSpatialDirectionControl(previous, current, movement, row, origin, width) Then Exit Function
+    forward = current
+    For degree = 1 To mDegreeCount: forward(degree) = current(degree) + 0.25 * requested / width * movement(degree): Next degree
+    ResetSolveState
+    ConfigureControlledLoad offset, direction
+    mControlActive = True: mControlProjection = row: mTargetControl = origin
+    mArcLoadProjection = 0#: mSpatialArcRadius = 0#: Set mFieldConstraint = Nothing
+    SetControlledLoad factor, load
+    If Not Evaluate(forward, True, recordTrial:=False, forceEquationsOnly:=True, centeredProbe:=True) Then Exit Function
+    size = mDegreeCount + 1: BuildControlledMatrix matrix, size, forward
+    ReDim tangent(1 To size): tangent(size) = requested * mReferenceModulus
+    If Not mSystem.Solve(matrix, tangent, size) Then Exit Function
+    field = current
+    For degree = 1 To mDegreeCount: field(degree) = current(degree) + tangent(degree): Next degree
+    response = SpatialFieldDistance(current, field)
+    If response <= 0# Then Exit Function
+    response = requested / response
+    For degree = 1 To mDegreeCount
+        movement(degree) = response * tangent(degree): field(degree) = current(degree) + movement(degree)
+    Next degree
+    estimate = factor + response * tangent(size)
+    If estimate <= 0# Then Exit Function
+    If inspectCondition And estimate > factor Then
+        reciprocalCondition = ScaledReciprocalCondition(matrix, size)
+    End If
+    TryPredictSpatialContinuation = SelectSpatialDirectionControl(current, field, movement, row, target, width)
+End Function
+
+
+' Сравнивает принятый пробный силовой остаток с допуском этой же нагрузки.
+Friend Function CandidateEquilibriumUse(ByVal absolute As Double, ByVal relative As Double) As Double
+    RequireCandidate
+    CandidateEquilibriumUse = mLastNorm / EquilibriumTolerance(absolute, relative)
+End Function
+
+' Оценивает прогноз на новой плоскости до нелинейной поправки.
+Friend Function SpatialForecastNeedsReduction(ByRef field() As Double, ByVal factor As Double, _
+        ByRef projection() As Double, ByVal target As Double, ByVal absolute As Double, _
+        ByVal relative As Double, ByRef forceUse As Double, ByRef growth As Double) As Boolean
+    Dim load(1 To COMPONENT_COUNT) As Double, degree As Long, norm As Double
+    mControlProjection = projection: mTargetControl = target
+    SetControlledLoad factor, load
+    If Not Evaluate(field, False) Then Exit Function
+    growth = GoverningMaterialUse(False) - GoverningMaterialUse(True)
+    norm = EquilibriumNorm(load, field)
+    For degree = mGaugeStart To mDegreeCount
+        norm = GeomMax(norm, Abs(mResidual(degree)) * mReferenceModulus)
+    Next degree
+    forceUse = norm / EquilibriumTolerance(absolute, relative)
+    SpatialForecastNeedsReduction = (growth > 0.02 And forceUse > 100#)
+End Function
+
+
+' Использует безразмерные приращения гибридного решателя и единый масштаб силовых строк.
+Private Function ScaledReciprocalCondition(ByRef matrix() As Double, ByVal size As Long) As Double
+    If Not PrepareHybridScales() Then Exit Function
+    Dim scaled() As Double, unit() As Double, i As Long, j As Long, column As Double, norm As Double, inverseNorm As Double
+    ReDim scaled(1 To size, 1 To size), unit(1 To size)
+    For j = 1 To size
+        column = 0#
+        For i = 1 To size
+            scaled(j, i) = matrix(j, i) * mHybridScales(j)
+            If i >= mGaugeStart And i < size Then scaled(j, i) = scaled(j, i) * mReferenceModulus
+            column = column + Abs(scaled(j, i))
+        Next i
+        norm = GeomMax(norm, column)
+    Next j
+    If norm <= 0# Then Exit Function
+    Dim linear As New CCoupledLinearSystem
+    If Not linear.Factor(scaled, size) Then Exit Function
+    For j = 1 To size
+        ReDim unit(1 To size): unit(j) = 1#
+        If Not linear.SolveFactored(unit) Then Exit Function
+        column = 0#
+        For i = 1 To size: column = column + Abs(unit(i)): Next i
+        inverseNorm = GeomMax(inverseNorm, column)
+    Next j
+    If inverseNorm > 0# Then ScaledReciprocalCondition = (1# / norm) / inverseNorm
+End Function
+
+' Переносит измеренную силовую невязку на неопределённость множителя.
+Friend Function TrialMeasuredLambdaUncertainty(ByRef uncertainty As Double) As Boolean
+    TrialMeasuredLambdaUncertainty = TrialLambdaUncertainty(GeomMax(mLastNorm, 0.0000000001), 0#, uncertainty)
+End Function

@@ -10,6 +10,7 @@ param(
     [switch]$VerifyDepartureRetry,
     [switch]$VerifySpatialHandoff,
     [switch]$VerifyShortenedDecline,
+    [switch]$VerifyMixedQx,
     [switch]$DirectSingles,
     [double]$SoleSpatialLoad,
     [ValidateRange(25,100000)][int]$ForcePointTarget = 25,
@@ -49,6 +50,11 @@ if ($VerifySpatialHandoff -and ($Mask -ne 62 -or -not $Full -or $DirectSingles -
 if ($VerifyShortenedDecline -and ($Mask -ne 56 -or -not $Full -or $DirectSingles -or $ExpectTimeOut -or $ExpectDescendingNumFail -or
     $CompressionLimit -ne 0.001 -or $HoopSpacing -ne 37.5 -or $ForcePointTarget -ne 100 -or -not $UseExactYieldRatio)) {
     throw 'Для проверки смены меры на спаде используйте полный T+Qx+Qy на 100 точках с точным коэффициентом ASD.'
+}
+if ($VerifyMixedQx -and ($Mask -ne 16 -or $DirectSingles -or $single -or $ExpectTimeOut -or $ExpectDescendingNumFail -or
+    $CompressionLimit -ne 0.001 -or $HoopSpacing -ne 37.5 -or $ForcePointTarget -ne 225 -or
+    $SearchSeconds -ne $(if ($Full) { 240 } else { 120 }))) {
+    throw 'Для проверки смешанного Qx используйте 225 точек и штатный бюджет выбранного режима.'
 }
 Import-Module (Join-Path $PSHOME 'Modules/Microsoft.PowerShell.Utility/Microsoft.PowerShell.Utility.psd1') -Global -ErrorAction Stop
 $Source = (Resolve-Path -LiteralPath $Source).Path
@@ -277,6 +283,31 @@ try {
  if ($row[36] -cnotin @('CoupledContinuation', 'CoupledDeformationControl')) {throw "Ожидался связанный метод расчёта: $($row[36])"}
  $factor = [double]$row[37]
  if ($factor -le 0 -or [double]::IsNaN($factor) -or [double]::IsInfinity($factor)) {throw 'Некорректный предельный множитель.'}
+ if ($VerifyMixedQx) {
+    $referenceFactor = if ($Full) { 36.460012269036156 } else { 26.89332366219736 }
+    if ([Math]::Abs($factor / $referenceFactor - 1.0) -gt 0.02) {
+        throw "Предел смешанного Qx отличается от проверенного значения более чем на 2%: $factor"
+    }
+    $diagnostics = Get-Content -LiteralPath (Join-Path $Folder 'RC_Section_NDM_execution_report.txt') -Raw
+    $culture = [Globalization.CultureInfo]::InvariantCulture
+    $elapsed = [regex]::Match($diagnostics, 'Поиск подтверждён за ([0-9.,]+) с')
+    if (-not $elapsed.Success -or [double]::Parse($elapsed.Groups[1].Value.Replace(',','.'),$culture) -gt $SearchSeconds) {
+        throw 'Поиск смешанного Qx не подтверждён в штатном бюджете.'
+    }
+    if ($Full) {
+        $certificate = [regex]::Match($diagnostics, 'использование сжатия (?<use>[0-9.,]+), оценка погрешности множителя (?<error>[0-9.,Ee+-]+), состояний')
+        if ($row[34] -notlike '*предельная деформация сжатия бетона*' -or -not $certificate.Success) {
+            throw 'В полном смешанном Qx ожидается подтверждённое предельное сжатие бетона.'
+        }
+        $use = [double]::Parse($certificate.Groups['use'].Value.Replace(',','.'),$culture)
+        $estimate = [double]::Parse($certificate.Groups['error'].Value.Replace(',','.'),$culture)
+        if ($use -lt 0.99 -or $use -gt 1.0 -or $estimate -le 0 -or $estimate -gt 0.02 * $factor) {
+            throw 'Материальное окончание смешанного Qx не удовлетворяет контролю деформации и точности 2%.'
+        }
+    } elseif ($row[34] -notlike '*первый максимум*спадом*5%*') {
+        throw 'Быстрый смешанный Qx должен завершиться после подтверждённого спада на 5%.'
+    }
+ }
  $reference = @{28 = 12.83224423; 52 = 13.57608; 54 = 8.29074757}
  if (-not $Full -and $reference.ContainsKey($Mask)) {
     if ($row[36] -cne 'CoupledDeformationControl') {throw 'Ожидалось подтверждение вершины по ветви деформационного управления.'}
