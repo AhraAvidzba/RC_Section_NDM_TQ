@@ -1,4 +1,4 @@
-Attribute VB_Name = "CCoupledDeformationContinuation"
+﻿Attribute VB_Name = "CCoupledDeformationContinuation"
 Attribute VB_Base = "0{FCFB3D2A-A0FA-1068-A738-08002B3371B5}"
 Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
@@ -1501,6 +1501,10 @@ End Function
 ' Передаёт наблюдателю только независимые копии принятого пути, без пробных состояний и ввода-вывода ядра.
 ' Полный снимок сохраняет смысл после замены хвоста при уточнении локального максимума.
 Private Sub NotifyProgress(Optional ByVal verifiedTail As Collection = Nothing, Optional ByVal tailTrace As CCoupledLoadTrace = Nothing)
+    If verifiedTail Is Nothing Then
+        If FollowShortenedDecline() Then _
+            Err.Raise vbObjectError + 1876, "CCoupledDeformationContinuation.SpatialTurn", "Подтверждена предельная деформация после смены меры на спаде."
+    End If
     If verifiedTail Is Nothing And Not mTurnTried And Not mTurnSource Is Nothing Then
         If mUsesPostPeakSpatialArc And mPostPeakArcPoints >= 2 And mLocalPeak > 0# And Not mSearchAccuracy.StopAfterFirstPeak Then
             Dim eligible As CCoupledLoadTrace, committed As Collection
@@ -4926,10 +4930,43 @@ Private Function ConfirmSpatialPeak(ByVal analysis As CCoupledSectionAnalysis, B
     ConfirmSpatialPeak = True
 End Function
 
-Private Function FollowRecoveredTurn(ByVal analysis As CCoupledSectionAnalysis, ByVal spec As CMaterialModelSpec, ByVal history As Collection, ByVal accepted As CCoupledLoadTrace, ByVal screenTurn As Boolean, ByRef deferred As Boolean, Optional ByVal afterGrowth As Boolean = False, Optional ByVal useRefinedEntry As Boolean = False) As Boolean
+' Сменяет меру при двух последовательных спадах и резком сокращении принятого шага.
+' Начинает с точной принятой истории и использует общий срок полного поиска.
+Private Function FollowShortenedDecline() As Boolean
+    If mTurnTried Or mTurnSource Is Nothing Or Not mUnverifiedDecline Then Exit Function
+    If mSearchAccuracy.StopAfterFirstPeak Or Not mSolver.UsesMixedASDRecovery(mOffset, mDirection) Then Exit Function
+    Dim trace As CCoupledLoadTrace: Set trace = SavedTrace
+    If trace Is Nothing Then Exit Function
+    Dim count As Long: count = trace.Count
+    If count < 3 Then Exit Function
+    Dim fraction As Double, olderLoad As Double, previousLoad As Double, currentLoad As Double
+    trace.ReadPoint count - 2, fraction, olderLoad
+    If fraction <> 1# Then Exit Function
+    trace.ReadPoint count - 1, fraction, previousLoad
+    If fraction <> 1# Then Exit Function
+    trace.ReadPoint count, fraction, currentLoad
+    If fraction <> 1# Or currentLoad <= 0# Or currentLoad >= previousLoad Or previousLoad >= olderLoad Then Exit Function
+    Dim peak As Double: peak = BestAdmissibleLambda
+    If peak <= currentLoad Then Exit Function
+    If peak - currentLoad <= mSearchAccuracy.PeakTolerance(peak) Then Exit Function
+    Dim history As Collection: Set history = AcceptedFields
+    If history Is Nothing Then Exit Function
+    If history.Count <> count Then Exit Function
+    Dim older() As Double, previous() As Double, current() As Double, spacing As Double
+    older = history(count - 2): previous = history(count - 1): current = history(count)
+    spacing = mSolver.SpatialFieldDistance(older, previous)
+    If spacing <= 0# Or mSolver.SpatialFieldDistance(previous, current) > 0.25 * spacing Then Exit Function
+    Dim deferred As Boolean
+    mTurnTried = True
+    FollowShortenedDecline = FollowRecoveredTurn(mTurnSource, mTurnSpec, history, trace, False, deferred, shortenedDecline:=True)
+End Function
+
+' Воспроизводит принятую ветвь на отдельном экземпляре материала и сохраняет подтверждённое окончание.
+Private Function FollowRecoveredTurn(ByVal analysis As CCoupledSectionAnalysis, ByVal spec As CMaterialModelSpec, ByVal history As Collection, ByVal accepted As CCoupledLoadTrace, ByVal screenTurn As Boolean, ByRef deferred As Boolean, Optional ByVal afterGrowth As Boolean = False, Optional ByVal useRefinedEntry As Boolean = False, Optional ByVal shortenedDecline As Boolean = False) As Boolean
     Dim pass As New CCoupledASDGuidedContinuation, expired As Boolean, previousBest As Double
     previousBest = BestAdmissibleLambda
     If afterGrowth Then pass.UseRecoveredGrowthPrediction useRefinedEntry
+    If shortenedDecline Then pass.UseShortenedDeclineControl
     On Error GoTo Interrupted
     analysis.FollowSpatialTurn pass, spec, mOffset, mDirection, history, accepted, mSearchAccuracy, mMaximumLambda, mMaxIterations, screenTurn, deferred
     If deferred Then Exit Function

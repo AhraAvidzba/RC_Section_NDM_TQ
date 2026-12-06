@@ -9,6 +9,7 @@ param(
     [switch]$VerifyRecoveredCompression,
     [switch]$VerifyDepartureRetry,
     [switch]$VerifySpatialHandoff,
+    [switch]$VerifyShortenedDecline,
     [switch]$DirectSingles,
     [double]$SoleSpatialLoad,
     [ValidateRange(25,100000)][int]$ForcePointTarget = 25,
@@ -44,6 +45,10 @@ if ($VerifyDepartureRetry -and ($Mask -ne 38 -or -not $Full -or $DirectSingles -
 if ($VerifySpatialHandoff -and ($Mask -ne 62 -or -not $Full -or $DirectSingles -or $ExpectTimeOut -or $ExpectDescendingNumFail -or
     $CompressionLimit -ne 0.001 -or $HoopSpacing -ne 37.5 -or $ForcePointTarget -ne 100 -or -not $UseExactYieldRatio)) {
     throw 'Для проверки перехода используйте полный Mx+My+T+Qx+Qy на 100 точках с точным коэффициентом ASD.'
+}
+if ($VerifyShortenedDecline -and ($Mask -ne 56 -or -not $Full -or $DirectSingles -or $ExpectTimeOut -or $ExpectDescendingNumFail -or
+    $CompressionLimit -ne 0.001 -or $HoopSpacing -ne 37.5 -or $ForcePointTarget -ne 100 -or -not $UseExactYieldRatio)) {
+    throw 'Для проверки смены меры на спаде используйте полный T+Qx+Qy на 100 точках с точным коэффициентом ASD.'
 }
 Import-Module (Join-Path $PSHOME 'Modules/Microsoft.PowerShell.Utility/Microsoft.PowerShell.Utility.psd1') -Global -ErrorAction Stop
 $Source = (Resolve-Path -LiteralPath $Source).Path
@@ -300,14 +305,18 @@ try {
         throw 'Оценка из журнала не подтверждает сжатие бетона с точностью нагрузки 2%.'
     }
  }
- if ($VerifySpatialHandoff) {
-    if ([Math]::Abs($factor / 10.785295091590076 - 1.0) -gt 0.02) {
-        throw "Предел Mx+My+T+Qx+Qy отличается от независимого расчёта более чем на 2%: $factor"
+ if ($VerifySpatialHandoff -or $VerifyShortenedDecline) {
+    $referenceFactor = if ($VerifyShortenedDecline) { 23.903142914898268 } else { 10.785295091590076 }
+    if ([Math]::Abs($factor / $referenceFactor - 1.0) -gt 0.02) {
+        throw "Предел отличается от контрольной траектории более чем на 2%: $factor"
     }
     $diagnostics = Get-Content -LiteralPath (Join-Path $Folder 'RC_Section_NDM_execution_report.txt') -Raw
     $certificate = [regex]::Match($diagnostics, 'использование сжатия (?<use>[0-9.,]+), оценка погрешности множителя (?<error>[0-9.,Ee+-]+), состояний')
     if (-not $certificate.Success -or -not $diagnostics.Contains('Предел деформации бетона при сжатии.')) {
         throw 'Журнал не подтверждает материальное окончание и его точность.'
+    }
+    if ($VerifyShortenedDecline -and $diagnostics -notmatch 'проб по мере сжатия после отказа дуги: [1-9]\d*; принято полей: [1-9]\d*') {
+        throw 'Журнал не подтверждает принятие промежуточного состояния по сжатию.'
     }
     $culture = [Globalization.CultureInfo]::InvariantCulture
     $use = [double]::Parse($certificate.Groups['use'].Value.Replace(',','.'),$culture)

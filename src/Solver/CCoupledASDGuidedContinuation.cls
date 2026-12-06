@@ -1,4 +1,4 @@
-VERSION 1.0 CLASS
+﻿VERSION 1.0 CLASS
 BEGIN
   MultiUse = -1  'True
 END
@@ -27,6 +27,7 @@ Private mOffset() As Double, mDirection() As Double
 Private mMaterialAdvanceProbes As Long, mMaterialAdvancePoints As Long
 Private mRefinedEntryIndex As Long, mRefinedEntryLambda As Double
 Private mUseRefinedEntry As Boolean, mUseWidePrediction As Boolean
+Private mUseShortenedDecline As Boolean
 
 ' Принимает исторические поля только до первого достигнутого максимума и заново проверяет их на обоих экземплярах.
 Friend Sub Follow(ByVal path As CLoadPathVector, ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, _
@@ -406,6 +407,7 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
     refined = mUseRefinedEntry
     guardBand = mAccuracy.MaterialStrainRelativeTolerance
     mixedRecovery = solver.UsesMixedASDRecovery(baseLoad, direction)
+    Dim preferCompression As Boolean, smoothAtCeiling As Long
     For count = 1 To MAX_TAIL_STEPS
         If mBudget.IsExpired Then Exit For
         For i = 1 To width: change(i) = current(i) - previous(i): Next i
@@ -460,6 +462,11 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
             solved = localized
             If Not solved Then solver.DiscardStep
         End If
+        If Not solved And preferCompression And rise > 0# And currentUse < mBandFloor And Not mBudget.IsExpired Then
+            materialAdvance = TryIntermediateCompression(solver, baseLoad, direction, previous, current, previousLoad, factor, _
+                currentUse, guardBand, found, response)
+            solved = materialAdvance
+        End If
         For pass = 1 To 2
             If solved Then Exit For
             trial = current
@@ -496,16 +503,16 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
             End If
         Next pass
         If Not solved And cuts = 0 And rise > 0# And currentUse < mBandFloor And _
-                mBandFloor - currentUse <= 8# * guardBand And Not mBudget.IsExpired Then
+                (mUseShortenedDecline Or mBandFloor - currentUse <= 8# * guardBand) And Not mBudget.IsExpired Then
             materialAdvance = TryIntermediateCompression(solver, baseLoad, direction, previous, current, previousLoad, factor, _
                 currentUse, guardBand, found, response)
-            If materialAdvance Then
-                ' Обновляет цель проекции по фактическому направлению решения для последующих проверок ветви.
-                coordinate = coordinate - stepSize: stepSize = 0#
-                For i = 1 To width: stepSize = stepSize + projection(i) * (response(i) - current(i)): Next i
-                coordinate = coordinate + stepSize
-                solved = True
-            End If
+        End If
+        If materialAdvance Then
+            ' Обновляет цель проекции по фактическому направлению решения для последующих проверок ветви.
+            coordinate = coordinate - stepSize: stepSize = 0#
+            For i = 1 To width: stepSize = stepSize + projection(i) * (response(i) - current(i)): Next i
+            coordinate = coordinate + stepSize
+            solved = True
         End If
         If Not solved And Not triedLocal And rise > 0# And currentUse < mBandFloor And currentUse + ratio * rise >= mBandFloor Then
             localized = LocateCompression(solver, baseLoad, direction, previous, current, previousLoad, factor, _
@@ -547,13 +554,26 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
             End If
             AcceptOrdinary solver, response, forces, 1#, found
             If materialAdvance Then mMaterialAdvancePoints = mMaterialAdvancePoints + 1
+            preferCompression = mUseShortenedDecline And materialAdvance
             If localized Then mLimitLambda = found
             If localized Then Exit For
             older = previous: previous = current: current = response
             olderLoad = previousLoad: previousLoad = factor: factor = found: peak = GeomMax(peak, found)
             previousUse = currentUse: currentUse = concrete: cuts = 0
+            If mUseShortenedDecline And Not materialAdvance Then
+                ' При малых поправках у верхней границы увеличиваем длину следующего прогноза.
+                If stepSize >= 3.9 * initialLength And cosine >= 0.98 And solver.SpatialFieldDistance(trial, response) <= 0.25 * stepSize Then
+                    smoothAtCeiling = smoothAtCeiling + 1
+                Else
+                    smoothAtCeiling = 0
+                End If
+                If smoothAtCeiling >= 3 Then
+                    initialLength = 1.5 * initialLength: smoothAtCeiling = 0
+                End If
+            End If
             stepSize = GeomMin(4# * initialLength, stepSize * GeomMin(1.35, GeomMax(0.65, 1.35 * cosine)))
         Else
+            preferCompression = False: smoothAtCeiling = 0
             cuts = cuts + 1
             If cuts >= 3 Then Exit For
             stepSize = stepSize / 2#
@@ -1190,6 +1210,11 @@ Friend Function TryReadCheckedPeak(ByVal fields As Collection, ByVal trace As CC
     TryReadCheckedPeak = True
 End Function
 
+
+' Разрешает промежуточную меру материала и рост геометрического шага после сокращения на спаде.
+Friend Sub UseShortenedDeclineControl()
+    mUseShortenedDecline = True
+End Sub
 
 ' Применяет более длинную секущую после подтверждённого восстановления нагрузки.
 Friend Sub UseRecoveredGrowthPrediction(ByVal refinedEntry As Boolean)
