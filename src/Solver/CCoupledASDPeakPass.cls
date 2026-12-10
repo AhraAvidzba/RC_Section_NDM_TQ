@@ -163,6 +163,11 @@ Friend Function Follow(ByVal solver As CCoupledNewtonSolver, ByVal equation As C
                 ' Глобальный резерв для обеих мер используется при исчерпании локального дробления.
                 Dim allowHybrid As Boolean
                 allowHybrid = Not guided And (Not chord Or refine Or reductions >= MAX_STEP_REDUCTIONS)
+                ' В первом скалярном разбиении сначала проверяем дешёвые поправки и дробление.
+                ' Резерв остаётся доступен при исчерпании локального дробления.
+                If Not refine And Not chord And reductions < MAX_STEP_REDUCTIONS Then
+                    If policy.StopAfterFirstPeak Then allowHybrid = False
+                End If
                 solved = CorrectTarget(solver, equation, active, offset, direction, prediction, estimate, target, increment, _
                     maximumFactor, absoluteTolerance, relativeTolerance, iterations, probes, probeLimit, allowHybrid, policy, field, trial, nextValue)
                 If solved Then Exit For

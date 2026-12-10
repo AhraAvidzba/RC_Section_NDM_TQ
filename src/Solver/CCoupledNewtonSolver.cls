@@ -3794,8 +3794,28 @@ Private Function ReplayAcceptedFieldsCore(ByVal history As Collection, ByVal las
     If lastField < 0 Or lastField > history.count Then _
         Err.Raise 5, "CCoupledNewtonSolver", "Точка восстановления вне сохранённой истории полей."
     ResetHistory
+    ReplayAcceptedFieldsCore = ReplayAcceptedSuffix(history, 1, lastField)
+End Function
+
+' Продолжает воспроизведение для измерения равновесий на последовательных полях.
+' Префикс перед продолжением должен побайтно совпасть по всем координатам каждого принятого поля.
+Friend Function ExtendObservedHistory(ByVal history As Collection, ByVal lastField As Long) As Boolean
+    If Not mCommittedFields Is Nothing And Not mHybridActive Then
+        Dim prefix As Long: prefix = mCommittedFields.Count
+        If prefix <= lastField And MatchesAcceptedHistory(history, prefix) Then
+            DiscardStep
+            ExtendObservedHistory = ReplayAcceptedSuffix(history, prefix + 1, lastField)
+            Exit Function
+        End If
+    End If
+    ExtendObservedHistory = ReplayAcceptedFields(history, lastField)
+End Function
+
+' Восстанавливает хвост от принятого префикса, включая все материальные станции.
+Private Function ReplayAcceptedSuffix(ByVal history As Collection, ByVal firstField As Long, ByVal lastField As Long) As Boolean
+    If lastField > history.Count Then Err.Raise 5, "CCoupledNewtonSolver", "Конец наблюдаемой истории не сохранён."
     Dim index As Long, point As Long, field() As Double, failedSide As Long
-    For index = 1 To lastField
+    For index = firstField To lastField
         field = history(index)
         For point = 1 To mPointCount
             mSection.PointStrain point, field, mPointStrain
@@ -3810,7 +3830,7 @@ Private Function ReplayAcceptedFieldsCore(ByVal history As Collection, ByVal las
         RememberAcceptedHistory field
         mAcceptedRevision = mAcceptedRevision + 1
     Next index
-    ReplayAcceptedFieldsCore = True
+    ReplayAcceptedSuffix = True
 End Function
 
 ' Продвигает материальные буферы после успешной пробы всех точек.
@@ -5890,7 +5910,7 @@ Friend Function TryGuidedEquilibrium(ByRef base() As Double, ByRef direction() A
         ByRef projection() As Double, ByVal coordinate As Double, ByVal guess As Double, _
         ByRef factor As Double, ByRef prediction() As Double, ByVal increment As Double, ByVal absoluteTolerance As Double, _
         ByVal relativeTolerance As Double, ByVal maxIterations As Long, Optional ByVal constraint As ICoupledFieldConstraint, Optional ByVal checkSeed As Boolean = False, Optional ByVal refinedControl As Boolean = False, Optional ByVal fullSectionCorrection As Boolean = False, Optional ByVal useStrainMetric As Boolean = False, _
-        Optional ByVal allowDifferenceTangent As Boolean = False) As Boolean
+        Optional ByVal allowDifferenceTangent As Boolean = False, Optional ByVal scaledTrustRegion As Boolean = False) As Boolean
     If mHybridActive Then Err.Raise 5, , "Внутренняя проба уже активна."
     ResetSolveState
     On Error GoTo Failed
@@ -5908,7 +5928,7 @@ Friend Function TryGuidedEquilibrium(ByRef base() As Double, ByRef direction() A
         If useStrainMetric Then
             If Not TryStrainMetricCorrection(solution, maxIterations, increment) Then GoTo Finished
         Else
-            If Not TryProjectedSectionCorrection(solution, maxIterations, increment, allowDifferenceTangent) Then GoTo Finished
+            If Not TryProjectedSectionCorrection(solution, maxIterations, increment, allowDifferenceTangent, scaledTrustRegion) Then GoTo Finished
         End If
     Else
         If Not TryBoundedCompressionStep(increment, maxIterations, solution, 0, checkSeed:=checkSeed, refinedControl:=refinedControl) Then GoTo Finished
@@ -6317,7 +6337,7 @@ End Function
 
 ' Решает равновесие на заданной плоскости с шестью интегральными усилиями и доверительным радиусом.
 Private Function TryProjectedSectionCorrection(ByRef solution() As Double, ByVal iterations As Long, ByVal width As Double, _
-        Optional ByVal allowDifferenceTangent As Boolean = False) As Boolean
+        Optional ByVal allowDifferenceTangent As Boolean = False, Optional ByVal scaledTrustRegion As Boolean = False) As Boolean
     Dim spectralOnly As Boolean: spectralOnly = UsesMixedASDRecovery(mBaseLoad, mLoadDirection)
     If allowDifferenceTangent Then spectralOnly = False
     Dim physical As Long, size As Long, count As Long, pivot As Long, i As Long, j As Long
@@ -6343,13 +6363,15 @@ Private Function TryProjectedSectionCorrection(ByRef solution() As Double, ByVal
     Dim qr As New CCoupledHybridFactorization
     radius = 0#: norm = 0#
     Dim restoredRadius As Double, usedAnalytic As Boolean
+    Dim acceptedScale() As Double, columnScale As Double, stepNorm As Double
+    If scaledTrustRegion Then ReDim acceptedScale(1 To size)
     For pass = 1 To GeomMin(iterations + 6, 24)
         If WallTimeExpired Then Exit Function
         If Not ReadProjectedSectionEquations(solution, plane, pivot, offset, area, length, residual, good, acceptedField) Then Exit Function
         If good Then TryProjectedSectionCorrection = True: Exit Function
         norm = qr.VectorNorm(residual, 1, count)
         Dim tryAnalytic As Boolean
-        tryAnalytic = (pass = 1 Or spectralOnly)
+        tryAnalytic = (pass = 1 Or spectralOnly Or scaledTrustRegion)
 RetryDifferences:
         usedAnalytic = False
         If tryAnalytic Then usedAnalytic = TryProjectedSectionTangent(solution, plane, pivot, residual, matrix, diagonal, qr, spectralOnly)
@@ -6369,8 +6391,20 @@ RetryDifferences:
             End If
         Next j
         End If
+        If scaledTrustRegion Then
+            ' Радиус имеет единый масштаб на всех поправках от принятой истории.
+            For j = 1 To size
+                If j <> pivot Then
+                    columnScale = GeomMax(acceptedScale(j), diagonal(j))
+                    For i = 1 To count: matrix(j, i) = matrix(j, i) * diagonal(j) / columnScale: Next i
+                    diagonal(j) = columnScale: acceptedScale(j) = columnScale
+                End If
+            Next j
+        End If
         qr.Factor matrix, residual, count, True
-        If radius = 0# Then radius = GeomMax(norm, 0.00000001)
+        If radius = 0# Then
+            If scaledTrustRegion Then radius = 1# Else radius = GeomMax(norm, 0.00000001)
+        End If
         restoredRadius = radius
         For cut = 0 To 7
             If WallTimeExpired Then Exit Function
@@ -6390,19 +6424,36 @@ RetryDifferences:
                             row(i) = value
                         Next i
                         predictedNorm = qr.VectorNorm(row, 1, count)
-                        ratio = (norm - trialNorm) / GeomMax(norm - predictedNorm, 0.000000000001)
                         solution = changed
-                        If ratio > 0.75 Then radius = 2# * radius
-                        If ratio < 0.25 Then radius = 0.5 * radius
+                        If scaledTrustRegion Then
+                            ratio = (norm - trialNorm) * (norm + trialNorm) / _
+                                GeomMax((norm - predictedNorm) * (norm + predictedNorm), 0.000000000000000001)
+                            stepNorm = qr.VectorNorm(movement, 1, size)
+                            If ratio > 0.75 And stepNorm > 0.95 * radius Then radius = 2# * radius
+                            If ratio < 0.25 Then radius = 0.25 * stepNorm
+                        Else
+                            ratio = (norm - trialNorm) / GeomMax(norm - predictedNorm, 0.000000000001)
+                            If ratio > 0.75 Then radius = 2# * radius
+                            If ratio < 0.25 Then radius = 0.5 * radius
+                        End If
                         Exit For
                     End If
                 End If
             End If
-            radius = 0.5 * radius
-            If usedAnalytic And cut >= 2 Then
-                If spectralOnly Then Exit Function
-                tryAnalytic = False: radius = restoredRadius
-                GoTo RetryDifferences
+            If scaledTrustRegion Then
+                radius = 0.25 * qr.VectorNorm(movement, 1, size)
+                If radius <= 0.000000000000000001 Then Exit Function
+                If usedAnalytic And cut >= 5 And Not spectralOnly Then
+                    tryAnalytic = False: radius = restoredRadius
+                    GoTo RetryDifferences
+                End If
+            Else
+                radius = 0.5 * radius
+                If usedAnalytic And cut >= 2 Then
+                    If spectralOnly Then Exit Function
+                    tryAnalytic = False: radius = restoredRadius
+                    GoTo RetryDifferences
+                End If
             End If
         Next cut
         If cut > 7 Then Exit Function

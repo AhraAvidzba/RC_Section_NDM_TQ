@@ -1927,6 +1927,18 @@ Private Function VerifyPeak(ByVal history As Collection, ByRef left As TBranchPo
                     If mSolver.WallTimeExpired Then Exit Function
                 End If
             End If
+            If mSearchAccuracy.StopAfterFirstPeak Then
+                Dim earlyAttempted As Boolean
+                If VerifyEarlyPhasePair(history, left, middle, right, declinedField, earlyAttempted) Then
+                    VerifyPeak = True
+                    Exit Function
+                End If
+                If mSolver.WallTimeExpired Then Exit Function
+                If earlyAttempted Then
+                    mSolver.DiscardStep
+                    If Not mSolver.ReplayAcceptedFields(history, middle.historyIndex) Then Exit Function
+                End If
+            End If
             Dim installed As Boolean
             mSpatialPeakAttempted = True
             mPeakVerificationDetails = mPeakVerificationDetails & " | spatial anchor=" & CStr(left.historyIndex)
@@ -5545,8 +5557,13 @@ Private Function ContinueOnStrainMetric(ByVal history As Collection, ByRef left 
     Next stepIndex
 End Function
 ' Оценивает погрешность равновесия от его фактической входящей материальной истории.
-Private Function MeasureBranchEquilibrium(ByVal history As Collection, ByVal first As Long, ByRef point As TBranchPoint, ByVal guideTrace As CCoupledLoadTrace) As Boolean
-    If Not mSolver.ReplayAcceptedFields(history, first - 1) Then Exit Function
+Private Function MeasureBranchEquilibrium(ByVal history As Collection, ByVal first As Long, _
+        ByRef point As TBranchPoint, ByVal guideTrace As CCoupledLoadTrace, Optional ByVal extendPrefix As Boolean = False) As Boolean
+    If extendPrefix Then
+        If Not mSolver.ExtendObservedHistory(history, first - 1) Then Exit Function
+    Else
+        If Not mSolver.ReplayAcceptedFields(history, first - 1) Then Exit Function
+    End If
     Dim a() As Double, b() As Double, movement() As Double, phase() As Double, actual() As Double, field() As Double
     Dim width As Double, coordinate As Double, found As Double, fraction As Double, i As Long, start As Variant
     a = history(first - 1): b = history(first): movement = b: start = b
@@ -5568,7 +5585,9 @@ End Function
 Private Function RefineSpatialPeak(ByVal guide As Collection, ByRef anchor As TBranchPoint, ByVal last As Long, _
         ByRef phase() As Double, ByRef coordinates() As Double, ByVal parts As Long, _
         ByRef fields As Collection, ByRef trace As CCoupledLoadTrace, ByRef peak As TBranchPoint, ByRef tail As TBranchPoint, _
-        ByRef sample As Double, ByRef leftShoulder As Long, ByRef rightShoulder As Long, ByVal guideTrace As CCoupledLoadTrace) As Boolean
+        ByRef sample As Double, ByRef leftShoulder As Long, ByRef rightShoulder As Long, ByVal guideTrace As CCoupledLoadTrace, _
+        Optional ByVal earlyPair As Boolean = False, Optional ByVal coarse As Collection = Nothing, Optional ByVal ct As CCoupledLoadTrace = Nothing, _
+        Optional ByVal coarseParts As Long = 0) As Boolean
     Dim first As Long: first = anchor.historyIndex
     If Not mSolver.ReplayAcceptedFields(guide, first) Then Exit Function
     Set trace = guideTrace.CopyPrefix(first): Set fields = New Collection
@@ -5579,7 +5598,11 @@ Private Function RefineSpatialPeak(ByVal guide As Collection, ByRef anchor As TB
     Dim low() As Double, high() As Double, movement() As Double, row() As Double, current() As Double, seed() As Double
     Dim field() As Double, actual() As Double, target As Double, between As Double, advance As Double, width As Double
     Dim leftFactor As Double, rightFactor As Double, guess As Double, orig As Double, fraction As Double, distance As Double
-    Dim point As TBranchPoint, solved As Boolean
+    Dim point As TBranchPoint, solved As Boolean, coarseLeft As Long, coarseAlpha As Double
+    Dim coarseSeed() As Double, coarseFactor As Double, coarseRadius As Double
+    Dim normalFactor As Double, normalSeed() As Double, savedSeed As Variant, refined As Boolean
+    Dim guideMaximum As Double
+    If earlyPair Then guideMaximum = PrefixMaximumLambda(last, guideTrace)
     current = guide(first): orig = coordinates(first): left = first: row = phase
     For index = 1 To parts + guide.Count - last
         If mSolver.WallTimeExpired Or mProbeCount >= mProbeBudget Then Exit Function
@@ -5611,14 +5634,46 @@ Private Function RefineSpatialPeak(ByVal guide As Collection, ByRef anchor As TB
         End If
         If advance <= 0# Or distance <= 0# Then Exit Function
         mProbeCount = mProbeCount + 1: mShoulderProbes = mShoulderProbes + 1
-        solved = mSolver.TryGuidedEquilibrium(mOffset, mDirection, row, target, guess, point.Lambda, seed, distance, _
-            mAbsTol, mRelTol, CLng(GeomMin(mMaxIterations, 12)), fullSectionCorrection:=True, allowDifferenceTangent:=True)
+        solved = False
+        If index <= parts And Not coarse Is Nothing Then
+            coarseAlpha = CDbl(index) * coarseParts / parts
+            coarseLeft = Fix(coarseAlpha)
+            If coarseLeft = coarseParts Then coarseLeft = coarseLeft - 1
+            coarseAlpha = coarseAlpha - coarseLeft
+            low = coarse(first + coarseLeft): high = coarse(first + coarseLeft + 1): coarseSeed = low
+            For j = 1 To UBound(low): coarseSeed(j) = low(j) + coarseAlpha * (high(j) - low(j)): Next j
+            ct.ReadPoint first + coarseLeft, fraction, leftFactor: ct.ReadPoint first + coarseLeft + 1, fraction, rightFactor
+            coarseFactor = leftFactor + coarseAlpha * (rightFactor - leftFactor)
+            coarseRadius = mSolver.SpatialFieldDistance(current, coarseSeed)
+            If coarseRadius > 0# And coarseRadius <= 3# * distance Then
+                solved = mSolver.TryGuidedEquilibrium(mOffset, mDirection, row, target, coarseFactor, point.Lambda, coarseSeed, coarseRadius, _
+                    mAbsTol, mRelTol, CLng(GeomMin(mMaxIterations, 5)), fullSectionCorrection:=True, allowDifferenceTangent:=True, scaledTrustRegion:=True)
+            End If
+        End If
+        If Not solved And Not mSolver.WallTimeExpired Then
+            If earlyPair Then mSolver.DiscardStep
+            solved = mSolver.TryGuidedEquilibrium(mOffset, mDirection, row, target, guess, point.Lambda, seed, distance, _
+                mAbsTol, mRelTol, CLng(GeomMin(mMaxIterations, 12)), fullSectionCorrection:=True, allowDifferenceTangent:=True, scaledTrustRegion:=True)
+        End If
         If Not solved And index <= parts And Not mSolver.WallTimeExpired And mProbeCount < mProbeBudget Then
             mSolver.DiscardStep: mProbeCount = mProbeCount + 1: mShoulderProbes = mShoulderProbes + 1
             solved = mSolver.TryGuidedEquilibrium(mOffset, mDirection, row, target, guess, point.Lambda, field, distance, _
-                mAbsTol, mRelTol, CLng(GeomMin(mMaxIterations, 12)), fullSectionCorrection:=True, allowDifferenceTangent:=True)
+                mAbsTol, mRelTol, CLng(GeomMin(mMaxIterations, 12)), fullSectionCorrection:=True, allowDifferenceTangent:=True, scaledTrustRegion:=True)
         End If
         If Not solved Then Exit Function
+        If earlyPair And index <= parts And point.Lambda >= (1# - mSearchAccuracy.PeakDropPercent / 100#) * guideMaximum Then
+            If mSolver.CandidateEquilibriumUse(mAbsTol, mRelTol) > 0.1 Then
+                mSolver.CopyTrial normalSeed, actual: normalFactor = point.Lambda
+                mSolver.DiscardStep: mProbeCount = mProbeCount + 1
+                refined = mSolver.TryGuidedEquilibrium(mOffset, mDirection, row, target, normalFactor, point.Lambda, normalSeed, distance, _
+                    0.1 * mAbsTol, 0.1 * mRelTol, CLng(GeomMin(mMaxIterations, 8)), fullSectionCorrection:=True, useStrainMetric:=True)
+                If Not refined Then
+                    mSolver.DiscardStep: savedSeed = normalSeed: mProbeCount = mProbeCount + 1
+                    If Not mSolver.TryDeformationStep(mOffset, mDirection, row, target, normalFactor, point.Lambda, _
+                            mAbsTol, mRelTol, 1, initialField:=savedSeed) Then Exit Function
+                End If
+            End If
+        End If
         If point.Lambda <= 0# Or point.Lambda > mMaximumLambda Or BeyondMaterialLimit() Then Exit Function
         If mSolver.CandidateEquilibriumUse(mAbsTol, mRelTol) > 1# Then Exit Function
         mSolver.CopyTrial field, actual
@@ -5724,10 +5779,10 @@ Private Function VerifyPeakFromSpatialTail(ByVal observed As Collection, ByVal o
         prior = GeomMax(prior, factor)
     Next i
     Dim op As TBranchPoint, ol As TBranchPoint, oright As TBranchPoint, otail As TBranchPoint
-    If Not MeasureBranchEquilibrium(observed, index, op, ot) Then Exit Function
     If Not MeasureBranchEquilibrium(observed, index - 1, ol, ot) Then Exit Function
-    If Not MeasureBranchEquilibrium(observed, index + 1, oright, ot) Then Exit Function
-    If Not MeasureBranchEquilibrium(observed, ot.Count, otail, ot) Then Exit Function
+    If Not MeasureBranchEquilibrium(observed, index, op, ot, extendPrefix:=True) Then Exit Function
+    If Not MeasureBranchEquilibrium(observed, index + 1, oright, ot, extendPrefix:=True) Then Exit Function
+    If Not MeasureBranchEquilibrium(observed, ot.Count, otail, ot, extendPrefix:=True) Then Exit Function
     If op.Lambda - op.uncertainty <= GeomMax(ol.Lambda + ol.uncertainty, oright.Lambda + oright.uncertainty) Then Exit Function
     Dim sample As Double
     sample = GeomMax(op.Lambda - ol.Lambda + ol.uncertainty, op.Lambda - oright.Lambda + oright.uncertainty) + op.uncertainty
@@ -5767,4 +5822,134 @@ Private Function VerifyPeakFromSpatialTail(ByVal observed As Collection, ByVal o
     Set mVerifiedPeakFields = savedPeakFields: Set mVerifiedPeakTrace = savedPeakTrace: Set mLimitTrace = savedLimitTrace
     mVerifiedPeak = savedPeak: mVerifiedPeakAccuracy = savedAccuracy: mVerifiedPeakDesignIndex = savedDesignIndex
     mSpatialPeakAttempted = savedSpatial: mUnverifiedDecline = savedDecline
+End Function
+
+
+
+
+' Проверяет раннюю окрестность пика на двух вложенных разбиениях одной координаты поля.
+Private Function VerifyEarlyPhasePair(ByVal history As Collection, ByRef left As TBranchPoint, _
+        ByRef middle As TBranchPoint, ByRef right As TBranchPoint, ByRef declined() As Double, ByRef attempted As Boolean) As Boolean
+    If mUnverifiedDecline Or Not mVerifiedPeakFields Is Nothing Then Exit Function
+    If mTrace Is Nothing Or history.Count <> mTrace.Count Or history.Count <> middle.historyIndex Then Exit Function
+    Dim first As Long: first = left.historyIndex - 1
+    If first <= 2 Or mDesignHistoryIndex = 0 Or first <= mDesignHistoryIndex Or first >= middle.historyIndex - 1 Then Exit Function
+    If Not HasRisingPhasePrefix(first, left.historyIndex, mTrace) Then Exit Function
+    If Not HasPhaseGuideField(declined) Then Exit Function
+    Dim shoulderTolerance As Double: shoulderTolerance = mSearchAccuracy.PeakTolerance(middle.Lambda)
+    If middle.Lambda - left.Lambda > shoulderTolerance Or middle.Lambda - right.Lambda > shoulderTolerance Then Exit Function
+    attempted = True
+
+    Dim guide As New Collection, guideTrace As CCoupledLoadTrace, i As Long
+    For i = 1 To history.Count: guide.Add history(i): Next i
+    Set guideTrace = mTrace.CopyPrefix(history.Count)
+    guide.Add declined: guideTrace.Add 1#, right.Lambda
+    Dim anchor As TBranchPoint
+    If Not MeasureBranchEquilibrium(history, first, anchor, mTrace) Then GoTo Abandoned
+    mPeakVerificationDetails = mPeakVerificationDetails & " | Раннее уточнение от поля " & CStr(first)
+    If Not mSolver.ReplayAcceptedFields(guide, guide.Count) Then GoTo Abandoned
+    If Not ExtendPhaseGuide(guide, guideTrace) Then GoTo Abandoned
+    Dim last As Long: last = guide.Count
+    ' Следующее направляющее поле нужно только для контрольного спада за основным окном.
+    If Not ExtendPhaseGuide(guide, guideTrace) Then GoTo Abandoned
+
+    Dim plane() As Double, phaseCoordinates() As Double, a() As Double, b() As Double, movement() As Double
+    Dim target As Double, width As Double, parts As Long
+    a = guide(first): b = guide(last): movement = b
+    For i = 1 To UBound(b): movement(i) = b(i) - a(i): Next i
+    If Not mSolver.SelectSpatialDirectionControl(a, b, movement, plane, target, width) Then GoTo Abandoned
+    If Not ReadSpatialPhaseCoordinates(guide, first, last, plane, phaseCoordinates) Then GoTo Abandoned
+    parts = 3 * (last - first)
+    mPeakVerificationDetails = mPeakVerificationDetails & " | Общая плоскость " & CStr(first) & "–" & CStr(last) & _
+        "; шагов " & CStr(parts) & "/" & CStr(2 * parts)
+    Dim coarse As Collection, fine As Collection, ct As CCoupledLoadTrace, ft As CCoupledLoadTrace
+    Dim cp As TBranchPoint, fp As TBranchPoint, ctail As TBranchPoint, ftail As TBranchPoint
+    Dim cBound As Double, fBound As Double, cl As Long, cr As Long, fl As Long, fr As Long
+    If Not RefineSpatialPeak(guide, anchor, last, plane, phaseCoordinates, parts, coarse, ct, cp, ctail, cBound, cl, cr, guideTrace, earlyPair:=True) Then
+        GoTo Abandoned
+    End If
+    If Not RefineSpatialPeak(guide, anchor, last, plane, phaseCoordinates, 2 * parts, fine, ft, fp, ftail, fBound, fl, fr, _
+            guideTrace, True, coarse, ct, parts) Then
+        GoTo Abandoned
+    End If
+    Dim accuracy As Double
+    accuracy = GeomMax(cBound, fBound)
+    accuracy = GeomMax(accuracy, Abs(cp.Lambda - fp.Lambda) + cp.uncertainty + fp.uncertainty)
+    accuracy = GeomMax(accuracy, mBestLambda - fp.Lambda)
+    accuracy = GeomMax(accuracy, PrefixMaximumLambda(guide.Count, guideTrace) - fp.Lambda)
+    accuracy = GeomMax(accuracy, PrefixMaximumLambda(first) - fp.Lambda)
+    mPeakVerificationDetails = mPeakVerificationDetails & " | Ранние пики " & CStr(cp.Lambda) & "/" & CStr(fp.Lambda) & _
+        "; оценка погрешности " & CStr(accuracy)
+    If Not mSearchAccuracy.HasVerifiedPeakDrop(fp.Lambda, accuracy, fp.uncertainty, ftail.Lambda, ftail.uncertainty) Then GoTo Abandoned
+    If Not CompareSpatialRefinement(coarse, fine, first, plane, cp.historyIndex, fp.historyIndex, cl, fl, cr, fr, _
+            first + parts, first + 2 * parts) Then
+        mPeakVerificationDetails = mPeakVerificationDetails & " | Не совпала пространственная окрестность ранних пиков."
+        GoTo Abandoned
+    End If
+    Dim oldLimit As CCoupledLoadTrace, oldPeak As TBranchPoint, oldAccuracy As Double, oldDesign As Long, oldBest As Double
+    oldBest = mBestLambda: Set oldLimit = mLimitTrace: oldPeak = mVerifiedPeak
+    oldAccuracy = mVerifiedPeakAccuracy: oldDesign = mVerifiedPeakDesignIndex
+    Set mLimitTrace = ft: mSpatialPeakAttempted = True
+    RetainVerifiedPeak first, fp, accuracy, fine, mDesignHistoryIndex
+    mBestLambda = GeomMax(PrefixMaximumLambda(first), fp.Lambda)
+    If TryCompleteFirstPeak(fine, ftail, ft, useStrictFollowing:=True) Then
+        mMeta.diagnosticDetails = mMeta.diagnosticDetails & " | Ранняя парная проверка от поля " & CStr(first) & _
+            "; оценка точности " & CStr(accuracy) & "; спад до " & CStr(ftail.Lambda)
+        VerifyEarlyPhasePair = True
+        Exit Function
+    End If
+    mBestLambda = oldBest: Set mLimitTrace = oldLimit: mSpatialPeakAttempted = False
+    Set mVerifiedPeakFields = Nothing: Set mVerifiedPeakTrace = Nothing: mVerifiedPeak = oldPeak
+    mVerifiedPeakAccuracy = oldAccuracy: mVerifiedPeakDesignIndex = oldDesign
+Abandoned:
+    mSolver.DiscardStep
+    mPeakVerificationDetails = mPeakVerificationDetails & " | Ранняя пара не подтвердила критерий."
+End Function
+
+' Начало уточнения допускается только после заданного НДС на возрастающей части до первого спада.
+Private Function HasRisingPhasePrefix(ByVal first As Long, ByVal left As Long, ByVal trace As CCoupledLoadTrace) As Boolean
+    Dim fraction As Double, factor As Double, latest As Double, best As Double, i As Long
+    For i = mDesignHistoryIndex To left
+        trace.ReadPoint i, fraction, factor
+        If fraction <> 1# Then Exit Function
+        If best > 0# And factor > 0# Then
+            If mSearchAccuracy.HasRequiredPeakDrop(best, 0#, factor, 0#) Then Exit Function
+        End If
+        If i >= first And factor <= latest Then Exit Function
+        best = GeomMax(best, factor): latest = factor
+    Next i
+    HasRisingPhasePrefix = True
+End Function
+
+' Отличает сохранённое поле спада от случая, когда обычная ветвь его не сформировала.
+Private Function HasPhaseGuideField(ByRef field() As Double) As Boolean
+    On Error GoTo Missing
+    HasPhaseGuideField = (UBound(field) > 0)
+Missing:
+End Function
+
+' Строит следующее поле направляющей по принятой секущей с проверкой равновесия и материалов.
+Private Function ExtendPhaseGuide(ByVal fields As Collection, ByVal trace As CCoupledLoadTrace) As Boolean
+    If mSolver.WallTimeExpired Or mProbeCount >= mProbeBudget Then Exit Function
+    Dim a() As Double, b() As Double, direction() As Double, phase() As Double, seed() As Double, field() As Double, actual() As Double
+    Dim target As Double, width As Double, guess As Double, lambdaA As Double, lambdaB As Double, fraction As Double, factor As Double
+    Dim i As Long, second As Long
+    second = fields.Count: a = fields(second - 1): b = fields(second): direction = b: seed = b
+    For i = 1 To UBound(b): direction(i) = b(i) - a(i): seed(i) = b(i) + direction(i): Next i
+    If Not mSolver.SelectSpatialDirectionControl(a, b, direction, phase, target, width) Then Exit Function
+    trace.ReadPoint second - 1, fraction, lambdaA
+    If fraction <> 1# Then Exit Function
+    trace.ReadPoint second, fraction, lambdaB
+    If fraction <> 1# Then Exit Function
+    guess = lambdaB + (lambdaB - lambdaA)
+    If guess <= 0# Then Exit Function
+    mProbeCount = mProbeCount + 1
+    If Not mSolver.TryGuidedEquilibrium(mOffset, mDirection, phase, target + width, guess, factor, seed, width, _
+            mAbsTol, mRelTol, CLng(GeomMin(mMaxIterations, 12)), fullSectionCorrection:=True, allowDifferenceTangent:=True, scaledTrustRegion:=True) Then Exit Function
+    If factor <= 0# Or factor > mMaximumLambda Or BeyondMaterialLimit() Then Exit Function
+    If mSolver.CandidateEquilibriumUse(mAbsTol, mRelTol) > 1# Then Exit Function
+    mSolver.CopyTrial field, actual
+    If mSolver.SpatialFieldDistance(b, field) > 3# * width Then Exit Function
+    mSolver.AcceptStep: fields.Add field: trace.Add 1#, factor
+    ExtendPhaseGuide = True
 End Function
