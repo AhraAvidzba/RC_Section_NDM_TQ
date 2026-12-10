@@ -5889,7 +5889,8 @@ End Function
 Friend Function TryGuidedEquilibrium(ByRef base() As Double, ByRef direction() As Double, _
         ByRef projection() As Double, ByVal coordinate As Double, ByVal guess As Double, _
         ByRef factor As Double, ByRef prediction() As Double, ByVal increment As Double, ByVal absoluteTolerance As Double, _
-        ByVal relativeTolerance As Double, ByVal maxIterations As Long, Optional ByVal constraint As ICoupledFieldConstraint, Optional ByVal checkSeed As Boolean = False, Optional ByVal refinedControl As Boolean = False, Optional ByVal fullSectionCorrection As Boolean = False, Optional ByVal useStrainMetric As Boolean = False) As Boolean
+        ByVal relativeTolerance As Double, ByVal maxIterations As Long, Optional ByVal constraint As ICoupledFieldConstraint, Optional ByVal checkSeed As Boolean = False, Optional ByVal refinedControl As Boolean = False, Optional ByVal fullSectionCorrection As Boolean = False, Optional ByVal useStrainMetric As Boolean = False, _
+        Optional ByVal allowDifferenceTangent As Boolean = False) As Boolean
     If mHybridActive Then Err.Raise 5, , "Внутренняя проба уже активна."
     ResetSolveState
     On Error GoTo Failed
@@ -5907,7 +5908,7 @@ Friend Function TryGuidedEquilibrium(ByRef base() As Double, ByRef direction() A
         If useStrainMetric Then
             If Not TryStrainMetricCorrection(solution, maxIterations, increment) Then GoTo Finished
         Else
-            If Not TryProjectedSectionCorrection(solution, maxIterations, increment) Then GoTo Finished
+            If Not TryProjectedSectionCorrection(solution, maxIterations, increment, allowDifferenceTangent) Then GoTo Finished
         End If
     Else
         If Not TryBoundedCompressionStep(increment, maxIterations, solution, 0, checkSeed:=checkSeed, refinedControl:=refinedControl) Then GoTo Finished
@@ -6315,8 +6316,10 @@ Failed:
 End Function
 
 ' Решает равновесие на заданной плоскости с шестью интегральными усилиями и доверительным радиусом.
-Private Function TryProjectedSectionCorrection(ByRef solution() As Double, ByVal iterations As Long, ByVal width As Double) As Boolean
+Private Function TryProjectedSectionCorrection(ByRef solution() As Double, ByVal iterations As Long, ByVal width As Double, _
+        Optional ByVal allowDifferenceTangent As Boolean = False) As Boolean
     Dim spectralOnly As Boolean: spectralOnly = UsesMixedASDRecovery(mBaseLoad, mLoadDirection)
+    If allowDifferenceTangent Then spectralOnly = False
     Dim physical As Long, size As Long, count As Long, pivot As Long, i As Long, j As Long
     physical = mGaugeStart - 1: size = mDegreeCount + 1: count = mDegreeCount + COMPONENT_COUNT
     Dim plane() As Double, largest As Double, offset As Double
@@ -6726,7 +6729,9 @@ End Function
 Friend Function TryPredictSpatialContinuation(ByRef offset() As Double, ByRef direction() As Double, _
         ByRef previous() As Double, ByRef current() As Double, ByVal factor As Double, ByVal requested As Double, _
         ByRef field() As Double, ByRef estimate As Double, ByRef row() As Double, ByRef target As Double, _
-        Optional ByVal inspectCondition As Boolean = False, Optional ByRef reciprocalCondition As Double = 0#) As Boolean
+        Optional ByVal inspectCondition As Boolean = False, Optional ByRef reciprocalCondition As Double = 0#, _
+        Optional ByVal atAccepted As Boolean = False, Optional ByVal correctAnchor As Boolean = False, _
+        Optional ByVal absoluteTolerance As Double = 0.0001, Optional ByVal relativeTolerance As Double = 0.001) As Boolean
     Dim movement() As Double, forward() As Double, width As Double, origin As Double, degree As Long, size As Long
     Dim matrix() As Double, tangent() As Double, load(1 To COMPONENT_COUNT) As Double, response As Double
     reciprocalCondition = 0#
@@ -6734,7 +6739,9 @@ Friend Function TryPredictSpatialContinuation(ByRef offset() As Double, ByRef di
     For degree = 1 To mDegreeCount: movement(degree) = current(degree) - previous(degree): Next degree
     If Not SelectSpatialDirectionControl(previous, current, movement, row, origin, width) Then Exit Function
     forward = current
-    For degree = 1 To mDegreeCount: forward(degree) = current(degree) + 0.25 * requested / width * movement(degree): Next degree
+    If Not atAccepted Then
+        For degree = 1 To mDegreeCount: forward(degree) = current(degree) + 0.25 * requested / width * movement(degree): Next degree
+    End If
     ResetSolveState
     ConfigureControlledLoad offset, direction
     mControlActive = True: mControlProjection = row: mTargetControl = origin
@@ -6743,7 +6750,22 @@ Friend Function TryPredictSpatialContinuation(ByRef offset() As Double, ByRef di
     If Not Evaluate(forward, True, recordTrial:=False, forceEquationsOnly:=True, centeredProbe:=True) Then Exit Function
     size = mDegreeCount + 1: BuildControlledMatrix matrix, size, forward
     ReDim tangent(1 To size): tangent(size) = requested * mReferenceModulus
-    If Not mSystem.Solve(matrix, tangent, size) Then Exit Function
+    If Not mSystem.Factor(matrix, size) Then Exit Function
+    If Not mSystem.SolveFactored(tangent) Then Exit Function
+    Dim center() As Double, centerFactor As Double, corrected As Boolean
+    If correctAnchor And atAccepted Then
+        Dim forceTolerance As Double: forceTolerance = EquilibriumTolerance(absoluteTolerance, relativeTolerance)
+        If EquilibriumNorm(load, current) > forceTolerance Or Not GaugesVerified(forceTolerance) Then
+            Dim defect() As Double: ReDim defect(1 To size)
+            For degree = 1 To mDegreeCount: defect(degree) = -mResidual(degree): Next degree
+            defect(size) = -ControlResidual(current)
+            If mSystem.SolveFactored(defect) Then
+                center = current: centerFactor = factor + defect(size)
+                For degree = 1 To mDegreeCount: center(degree) = center(degree) + defect(degree): Next degree
+                corrected = (centerFactor > 0# And SpatialFieldDistance(current, center) <= width)
+            End If
+        End If
+    End If
     field = current
     For degree = 1 To mDegreeCount: field(degree) = current(degree) + tangent(degree): Next degree
     response = SpatialFieldDistance(current, field)
@@ -6757,7 +6779,19 @@ Friend Function TryPredictSpatialContinuation(ByRef offset() As Double, ByRef di
     If inspectCondition And estimate > factor Then
         reciprocalCondition = ScaledReciprocalCondition(matrix, size)
     End If
-    TryPredictSpatialContinuation = SelectSpatialDirectionControl(current, field, movement, row, target, width)
+    If Not SelectSpatialDirectionControl(current, field, movement, row, target, width) Then Exit Function
+    If corrected Then
+        Dim along As Double, remaining As Double: remaining = target
+        For degree = 1 To mGaugeStart - 1
+            along = along + row(degree) * movement(degree)
+            remaining = remaining - row(degree) * center(degree)
+        Next degree
+        If along > 0# And remaining > 0# And remaining <= 2# * along Then
+            For degree = 1 To mDegreeCount: field(degree) = center(degree) + remaining / along * movement(degree): Next degree
+            estimate = centerFactor + remaining / along * response * tangent(size)
+        End If
+    End If
+    TryPredictSpatialContinuation = (estimate > 0#)
 End Function
 
 

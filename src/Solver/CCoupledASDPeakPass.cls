@@ -10,6 +10,7 @@ Attribute VB_Exposed = False
 Option Explicit
 
 ' Одна ветвь равновесий при управлении средней эквивалентной деформацией растяжения ASD.
+Private mPausedForSpatialContinuation As Boolean
 Private Const MAX_STEP_REDUCTIONS As Long = 4
 Private mPeakIndex As Long, mPeak As Double, mPeakError As Double, mTailError As Double
 Private mHasLeading As Boolean, mLeadingFactor As Double, mLeadingError As Double
@@ -67,7 +68,9 @@ Friend Function Follow(ByVal solver As CCoupledNewtonSolver, ByVal equation As C
         Optional ByVal absoluteGuide As Boolean = False, Optional ByVal growTail As Boolean = False, _
         Optional ByVal higherPeakUpper As Double = 0#, _
         Optional ByVal checkOvershoot As Boolean = False, Optional ByVal recoveredPeakLower As Double = 0#, Optional ByVal earlierGuide As CCoupledASDPeakGuide = Nothing, _
-        Optional ByVal useMatchedSpacing As Boolean = False) As Boolean
+        Optional ByVal useMatchedSpacing As Boolean = False, _
+        Optional ByVal pauseAfterRecovery As Boolean = False) As Boolean
+    mPausedForSpatialContinuation = False
     If nominal <= 0# Or fields.Count < 2 Or trace.Count <> fields.Count Then Exit Function
     Dim previous() As Double, anchor() As Double, field() As Double, gradient() As Double
     Dim oldValue As Double, value As Double, startValue As Double, factor As Double, previousFactor As Double, fraction As Double
@@ -116,6 +119,7 @@ Friend Function Follow(ByVal solver As CCoupledNewtonSolver, ByVal equation As C
     Dim active As ICoupledFieldConstraint
     Dim belowShoulder As Boolean, shoulderError As Double
     Dim tailGrid As Boolean, tailStep As Double, falling As Long, signedAdvance As Double, referenceIncrement As Double
+    Dim hasDecline As Boolean, hasRecovery As Boolean, descendingSteps As Long
     tailStep = nominal
     For stepIndex = initialLevel To probeLimit
         If tailGrid Then
@@ -195,6 +199,15 @@ Friend Function Follow(ByVal solver As CCoupledNewtonSolver, ByVal equation As C
                         falling = 0: tailStep = nominal
                     End If
                 End If
+                If pauseAfterRecovery Then
+                    Dim resolution As Double: resolution = 0.000000000002 * (1# + Abs(factor))
+                    If trial < factor - resolution Then
+                        hasDecline = True: descendingSteps = descendingSteps + 1
+                    Else
+                        descendingSteps = 0
+                        If hasDecline And trial > mPeak + resolution Then hasRecovery = True
+                    End If
+                End If
                 If trial >= mPeak Then
                     mHasLeading = mHasPeakError And mPeakIndex = fields.Count
                     mLeadingFactor = mPeak: mLeadingError = mPeakError
@@ -228,6 +241,11 @@ Friend Function Follow(ByVal solver As CCoupledNewtonSolver, ByVal equation As C
                             Follow = True: Exit Function
                         End If
                     End If
+                End If
+                If pauseAfterRecovery And Not growTail And hasRecovery And descendingSteps >= 2 Then
+                    pauseAfterRecovery = False
+                    HoldAfterStep fields, trace, nominal, stepIndex, target, nextLevel, oldValue, value
+                    mPausedForSpatialContinuation = True: Follow = belowShoulder: Exit Function
                 End If
                 If belowShoulder Then
                     HoldAfterStep fields, trace, nominal, stepIndex, target, nextLevel, oldValue, value
@@ -304,4 +322,63 @@ Friend Sub UseActivationPass(ByVal record As CCoupledASDActivationPass)
     mPeakError = record.PeakUncertainty: mTailError = record.TailUncertainty
     If mPeak <= 0# Or mPeakError <= 0# Or mTailError <= 0# Then Err.Raise 5, "CCoupledASDPeakPass", "Нужны нагрузка и оценки погрешности принятого прохода."
     mHasPeakError = True: mHasTailError = True
+End Sub
+
+
+' Измеряет пространственное продолжение ветви после восстановления нагрузки и двух спадов.
+Private Sub ContinueSpatialTail(ByVal solver As CCoupledNewtonSolver, ByRef offset() As Double, _
+        ByRef direction() As Double, ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, _
+        ByVal maximumFactor As Double, ByRef probes As Long, ByVal probeLimit As Long, _
+        ByVal absTol As Double, ByVal relTol As Double, ByVal maxIterations As Long, ByVal policy As CCoupledSearchAccuracy)
+    Dim previous() As Double, current() As Double, seed() As Double, row() As Double, field() As Double, actual() As Double
+    Dim target As Double, estimate As Double, factor As Double, fraction As Double, reached As Double, width As Double, startWidth As Double
+    Dim distance As Double, advance As Double, reference As Double, forceUse As Double
+    Dim stepIndex As Long, attempt As Long, solved As Boolean
+    previous = fields(fields.Count - 1): current = fields(fields.Count)
+    trace.ReadPoint fields.Count, fraction, factor
+    width = 0.5 * solver.SpatialFieldDistance(previous, current): startWidth = width
+    For stepIndex = 1 To 12
+        If width <= 0# Or solver.WallTimeExpired Then Exit Sub
+        solved = False
+        For attempt = 1 To 4
+            If probes >= probeLimit Or solver.WallTimeExpired Then Exit Sub
+            probes = probes + 1
+            solved = solver.TryPredictSpatialContinuation(offset, direction, previous, current, factor, width, _
+                seed, estimate, row, target, atAccepted:=True, correctAnchor:=True, absoluteTolerance:=absTol, relativeTolerance:=relTol)
+            If solved Then solved = solver.TryGuidedEquilibrium(offset, direction, row, target, estimate, reached, _
+                seed, width, absTol, relTol, CLng(GeomMin(12, maxIterations)), fullSectionCorrection:=True)
+            If solved Then
+                solver.CopyTrial field, actual
+                distance = solver.SpatialFieldDistance(current, field)
+                forceUse = solver.CandidateEquilibriumUse(absTol, relTol)
+                solved = reached > 0# And reached <= maximumFactor And distance <= 2# * width And forceUse <= 1# And _
+                    solver.GoverningMaterialUse(False) <= 1# And solver.SpatialIncrementAdvances(previous, current, field, advance, reference)
+            End If
+            If solved Then Exit For
+            solver.DiscardStep: width = width * 0.5
+        Next attempt
+        If Not solved Then Exit Sub
+        solver.AcceptStep: fields.Add field: trace.Add 1#, reached
+        previous = current: current = field: factor = reached
+        If distance < 1.35 * width And forceUse < 0.5 Then width = GeomMin(3# * startWidth, 1.2 * width)
+        If policy.HasRequiredPeakDrop(mPeak, 2# * policy.PeakTolerance(mPeak), reached, 0#) Then Exit Sub
+    Next stepIndex
+End Sub
+
+' Сигнализирует о сохранённой точке перехода к отдельному пространственному уточнению.
+Friend Property Get PausedForSpatialContinuation() As Boolean
+    PausedForSpatialContinuation = mPausedForSpatialContinuation
+End Property
+
+
+
+' Продолжает пространственную пробу по копии действующего скалярного префикса.
+' Исходный журнал и его скалярная координата сохраняются для возобновления.
+Friend Sub FollowSpatialTail(ByVal solver As CCoupledNewtonSolver, ByRef offset() As Double, _
+        ByRef direction() As Double, ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, _
+        ByVal maximumFactor As Double, ByRef probes As Long, ByVal probeLimit As Long, _
+        ByVal absTol As Double, ByVal relTol As Double, ByVal maxIterations As Long, ByVal policy As CCoupledSearchAccuracy)
+    If Not CanResume Or (fields Is mHeldFields) Or (trace Is mHeldTrace) Or fields.Count <> mHeldCount Or trace.Count <> mHeldCount Then _
+        Err.Raise 5, "CCoupledASDPeakPass", "Пространственная проба требует копии сохранённого префикса равновесий."
+    ContinueSpatialTail solver, offset, direction, fields, trace, maximumFactor, probes, probeLimit, absTol, relTol, maxIterations, policy
 End Sub
