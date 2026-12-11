@@ -22,6 +22,7 @@ Private mGuide As CCoupledIntegrationGuide, mSuggested As CCoupledIntegrationGui
 Private mBudget As CCoupledWallBudget, mExternal As ICoupledContinuationProgress
 Private mOffset() As Double, mDirection() As Double
 Private mFields As Collection, mTrace As CCoupledLoadTrace, mVerifiedTrace As CCoupledLoadTrace
+Private mReachedTrace As CCoupledLoadTrace, mReachedIndex As Long, mReachedFactor As Double
 Private mLastAmplitude As Double, mChecks As Long, mRatio As Double, mReason As String
 Private mStartedChecks As Long
 Private mReady As Boolean, mWithin As Boolean, mPoints As Long
@@ -46,6 +47,7 @@ Friend Sub Initialize(ByVal source As CCoupledElasticState, ByVal material As CC
     If planningTarget <= 0# Or planningTarget > 1# Then Err.Raise 5, "CCoupledQuadratureProgress", "Внутренняя цель уточнения должна быть больше нуля и не больше единицы."
     mPlanningTarget = planningTarget
     Set mContexts = New CCoupledIntegrationContextCache: mContexts.Initialize source, material
+    mReachedFactor = -1#
     mReady = True
 End Sub
 
@@ -182,6 +184,26 @@ Private Sub CheckHistoryCore()
     If Not verified Then Err.Raise vbObjectError + 1876, "CCoupledQuadratureProgress", mReason
     mWithin = True
     Set mVerifiedTrace = mTrace
+    TrackVerifiedReach
+End Sub
+
+' Сохраняет наибольший множитель, принятый при контроле фактической квадратуры ветви.
+Private Sub TrackVerifiedReach()
+    Dim index As Long, fraction As Double, factor As Double
+    For index = 1 To mVerifiedTrace.count
+        mVerifiedTrace.ReadPoint index, fraction, factor
+        If fraction = 1# And factor > mReachedFactor Then
+            mReachedFactor = factor: mReachedIndex = index
+            Set mReachedTrace = mVerifiedTrace
+        End If
+    Next index
+End Sub
+
+' Передаёт проверенную нагрузку вместе с участком траектории, на котором она получена.
+Friend Sub KeepVerifiedReach(ByRef factor As Double, ByRef trace As CCoupledLoadTrace)
+    If mReachedIndex = 0 Or mReachedFactor <= factor Then Exit Sub
+    factor = mReachedFactor
+    Set trace = mReachedTrace.CopyPrefix(mReachedIndex)
 End Sub
 
 ' Возвращает реально проверенную точку полностью приложенного пути в пределах допустимых состояний.

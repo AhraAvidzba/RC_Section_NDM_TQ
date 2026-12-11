@@ -1,6 +1,6 @@
 ﻿VBA PROJECT EXPORT
 Workbook: RC_Section_NDM.xlsm
-Date: 2026-12-11 07:12:40
+Date: 2026-12-11 08:37:58
 ====================================================================================================
 COMPONENT: ЭтаКнига
 TYPE: 100
@@ -49162,7 +49162,7 @@ End Property
 ====================================================================================================
 COMPONENT: CCoupledQuadratureProgress
 TYPE: 2
-LINES: 193
+LINES: 215
 ====================================================================================================
 Option Explicit
 
@@ -49179,6 +49179,7 @@ Private mGuide As CCoupledIntegrationGuide, mSuggested As CCoupledIntegrationGui
 Private mBudget As CCoupledWallBudget, mExternal As ICoupledContinuationProgress
 Private mOffset() As Double, mDirection() As Double
 Private mFields As Collection, mTrace As CCoupledLoadTrace, mVerifiedTrace As CCoupledLoadTrace
+Private mReachedTrace As CCoupledLoadTrace, mReachedIndex As Long, mReachedFactor As Double
 Private mLastAmplitude As Double, mChecks As Long, mRatio As Double, mReason As String
 Private mStartedChecks As Long
 Private mReady As Boolean, mWithin As Boolean, mPoints As Long
@@ -49203,6 +49204,7 @@ Friend Sub Initialize(ByVal source As CCoupledElasticState, ByVal material As CC
     If planningTarget <= 0# Or planningTarget > 1# Then Err.Raise 5, "CCoupledQuadratureProgress", "Внутренняя цель уточнения должна быть больше нуля и не больше единицы."
     mPlanningTarget = planningTarget
     Set mContexts = New CCoupledIntegrationContextCache: mContexts.Initialize source, material
+    mReachedFactor = -1#
     mReady = True
 End Sub
 
@@ -49339,6 +49341,26 @@ Private Sub CheckHistoryCore()
     If Not verified Then Err.Raise vbObjectError + 1876, "CCoupledQuadratureProgress", mReason
     mWithin = True
     Set mVerifiedTrace = mTrace
+    TrackVerifiedReach
+End Sub
+
+' Сохраняет наибольший множитель, принятый при контроле фактической квадратуры ветви.
+Private Sub TrackVerifiedReach()
+    Dim index As Long, fraction As Double, factor As Double
+    For index = 1 To mVerifiedTrace.count
+        mVerifiedTrace.ReadPoint index, fraction, factor
+        If fraction = 1# And factor > mReachedFactor Then
+            mReachedFactor = factor: mReachedIndex = index
+            Set mReachedTrace = mVerifiedTrace
+        End If
+    Next index
+End Sub
+
+' Передаёт проверенную нагрузку вместе с участком траектории, на котором она получена.
+Friend Sub KeepVerifiedReach(ByRef factor As Double, ByRef trace As CCoupledLoadTrace)
+    If mReachedIndex = 0 Or mReachedFactor <= factor Then Exit Sub
+    factor = mReachedFactor
+    Set trace = mReachedTrace.CopyPrefix(mReachedIndex)
 End Sub
 
 ' Возвращает реально проверенную точку полностью приложенного пути в пределах допустимых состояний.
@@ -49583,7 +49605,7 @@ End Property
 ====================================================================================================
 COMPONENT: CCoupledSectionAnalysis
 TYPE: 2
-LINES: 2060
+LINES: 2085
 ====================================================================================================
 Option Explicit
 
@@ -49625,6 +49647,7 @@ Private mCompletedGuideFields As Collection, mCompletedGuideTrace As CCoupledLoa
 Private mShortRecoveredTurn As Boolean ' Короткий шаг относится к одному независимому повтору после отказа.
 Private mAutomaticGuide As CCoupledIntegrationGuide, mAutomaticPath As CLoadPathVector
 Private mAutomaticLastFields As Collection, mAutomaticLastTrace As CCoupledLoadTrace
+Private mAutomaticReachedLambda As Double, mAutomaticReachedTrace As CCoupledLoadTrace
 Private mAutomaticRebuilds As Long, mAutomaticChecks As Long, mAutomaticRatio As Double, mAutomaticVerified As Boolean
 Private mAutomaticControlSeconds As Double, mAutomaticRecordedSeconds As Double, mAutomaticRecordedChecks As Long
 Private mAutomaticStartedAt As Double, mAutomaticStartedChecks As Long, mAutomaticRecordedStartedChecks As Long
@@ -50173,6 +50196,7 @@ Private Function PrepareResponse(ByVal spec As CMaterialModelSpec, ByVal concret
     End If
     InitializePointResponse concrete, response, fc, ft, models
     If mAutomaticActive Then
+        KeepAutomaticReachedLoad
         AccountAutomaticObserver
         mAutomaticRecordedChecks = 0: mAutomaticRecordedStartedChecks = 0: mAutomaticRecordedSeconds = 0#
         Set mAutomaticObserver = New CCoupledQuadratureProgress
@@ -50587,6 +50611,7 @@ Finished:
     If mAutomaticActive Then
         AccountAutomaticObserver
         If result.IsCoupledSearch Then result.AppendCoupledSearchDiagnostic AutomaticIntegrationDetails(True)
+        If result.ResultMeta.InternalStatus = rsTimeOut Then RestoreVerifiedReachedLoad result, loadPath, acceptedTrace
     End If
     RestoreAutomaticIntegration originalDiscretization, originalCache
     Set SolveCapacityCore = result
@@ -50647,6 +50672,7 @@ Private Function BeginAutomaticIntegration(ByVal loads As CSectionLoadState, ByV
     mAutomaticStartedAt = mAutomaticBudget.elapsedSeconds
     Set mAutomaticFieldPredictor = Nothing: mAutomaticWarmUses = 0
     Set mAutomaticObserver = Nothing: Set mAutomaticLastFields = Nothing: Set mAutomaticLastTrace = Nothing
+    mAutomaticReachedLambda = -1#: Set mAutomaticReachedTrace = Nothing
     mAutomaticControlSeconds = 0#: mAutomaticRebuilds = 0: mAutomaticChecks = 0: mAutomaticStartedChecks = 0
     mAutomaticVerified = False: mAutomaticRatio = 0#
     Dim reason As String: Set mAutomaticPath = BuildPath(loads, loadPath, reason)
@@ -50665,6 +50691,7 @@ End Function
 ' Меняет только неизменяемую квадратуру; кэш другого плана исключается целиком, модели стали и материала не меняются.
 Private Sub ApplyAutomaticGuide(ByVal guide As CCoupledIntegrationGuide)
     If guide Is Nothing Then Err.Raise 5, "CCoupledSectionAnalysis", "Для повторного решения не получен план квадратуры."
+    KeepAutomaticReachedLoad
     mAutomaticDeferredAmplitude = 0#
     If mAutomaticFieldPrediction Then
         If Not mAutomaticFieldPredictor Is Nothing Then mAutomaticWarmUses = mAutomaticWarmUses + mAutomaticFieldPredictor.UseCount
@@ -50689,7 +50716,27 @@ End Sub
 ' Возвращает исходную подготовку для следующего сочетания; последний фактический оператор остаётся доступен для вывода.
 Private Sub RestoreAutomaticIntegration(ByVal original As CCoupledDiscretization, ByVal originalCache As Object)
     mAutomaticActive = False
+    Set mAutomaticReachedTrace = Nothing
     Set mDiscretization = original: Set mOperatorCache = originalCache
+End Sub
+
+' Сохраняет достигнутую нагрузку одной операции Auto при смене наблюдателя и силовой квадратуры.
+Private Sub KeepAutomaticReachedLoad()
+    If mCapacityBudget Is Nothing Or mAutomaticObserver Is Nothing Then Exit Sub
+    mAutomaticObserver.KeepVerifiedReach mAutomaticReachedLambda, mAutomaticReachedTrace
+End Sub
+
+' При истечении времени возвращает лучшую проверенную нагрузку и её траекторию.
+Private Sub RestoreVerifiedReachedLoad(ByVal result As CCapacityResult, ByVal loadPath As String, ByRef trace As CCoupledLoadTrace)
+    KeepAutomaticReachedLoad
+    If mAutomaticReachedTrace Is Nothing Then Exit Sub
+    If result.HasConfirmedLowerBound Then
+        If result.ConfirmedLowerLambda >= mAutomaticReachedLambda Then Exit Sub
+    End If
+    Dim meta As CResultMeta: Set meta = result.ResultMeta
+    result.InitializeCoupledUnresolved meta, loadPath, mAutomaticReachedLambda
+    result.AppendCoupledSearchDiagnostic "Сохранена наибольшая нагрузка, для которой пройдены равновесие и контроль квадратуры."
+    Set trace = mAutomaticReachedTrace
 End Sub
 
 ' Подключает наблюдение только после подготовки реального материала и текущего плана.

@@ -46,6 +46,7 @@ Private mCompletedGuideFields As Collection, mCompletedGuideTrace As CCoupledLoa
 Private mShortRecoveredTurn As Boolean ' Короткий шаг относится к одному независимому повтору после отказа.
 Private mAutomaticGuide As CCoupledIntegrationGuide, mAutomaticPath As CLoadPathVector
 Private mAutomaticLastFields As Collection, mAutomaticLastTrace As CCoupledLoadTrace
+Private mAutomaticReachedLambda As Double, mAutomaticReachedTrace As CCoupledLoadTrace
 Private mAutomaticRebuilds As Long, mAutomaticChecks As Long, mAutomaticRatio As Double, mAutomaticVerified As Boolean
 Private mAutomaticControlSeconds As Double, mAutomaticRecordedSeconds As Double, mAutomaticRecordedChecks As Long
 Private mAutomaticStartedAt As Double, mAutomaticStartedChecks As Long, mAutomaticRecordedStartedChecks As Long
@@ -594,6 +595,7 @@ Private Function PrepareResponse(ByVal spec As CMaterialModelSpec, ByVal concret
     End If
     InitializePointResponse concrete, response, fc, ft, models
     If mAutomaticActive Then
+        KeepAutomaticReachedLoad
         AccountAutomaticObserver
         mAutomaticRecordedChecks = 0: mAutomaticRecordedStartedChecks = 0: mAutomaticRecordedSeconds = 0#
         Set mAutomaticObserver = New CCoupledQuadratureProgress
@@ -1008,6 +1010,7 @@ Finished:
     If mAutomaticActive Then
         AccountAutomaticObserver
         If result.IsCoupledSearch Then result.AppendCoupledSearchDiagnostic AutomaticIntegrationDetails(True)
+        If result.ResultMeta.InternalStatus = rsTimeOut Then RestoreVerifiedReachedLoad result, loadPath, acceptedTrace
     End If
     RestoreAutomaticIntegration originalDiscretization, originalCache
     Set SolveCapacityCore = result
@@ -1068,6 +1071,7 @@ Private Function BeginAutomaticIntegration(ByVal loads As CSectionLoadState, ByV
     mAutomaticStartedAt = mAutomaticBudget.ElapsedSeconds
     Set mAutomaticFieldPredictor = Nothing: mAutomaticWarmUses = 0
     Set mAutomaticObserver = Nothing: Set mAutomaticLastFields = Nothing: Set mAutomaticLastTrace = Nothing
+    mAutomaticReachedLambda = -1#: Set mAutomaticReachedTrace = Nothing
     mAutomaticControlSeconds = 0#: mAutomaticRebuilds = 0: mAutomaticChecks = 0: mAutomaticStartedChecks = 0
     mAutomaticVerified = False: mAutomaticRatio = 0#
     Dim reason As String: Set mAutomaticPath = BuildPath(loads, loadPath, reason)
@@ -1086,6 +1090,7 @@ End Function
 ' Меняет только неизменяемую квадратуру; кэш другого плана исключается целиком, модели стали и материала не меняются.
 Private Sub ApplyAutomaticGuide(ByVal guide As CCoupledIntegrationGuide)
     If guide Is Nothing Then Err.Raise 5, "CCoupledSectionAnalysis", "Для повторного решения не получен план квадратуры."
+    KeepAutomaticReachedLoad
     mAutomaticDeferredAmplitude = 0#
     If mAutomaticFieldPrediction Then
         If Not mAutomaticFieldPredictor Is Nothing Then mAutomaticWarmUses = mAutomaticWarmUses + mAutomaticFieldPredictor.UseCount
@@ -1110,7 +1115,27 @@ End Sub
 ' Возвращает исходную подготовку для следующего сочетания; последний фактический оператор остаётся доступен для вывода.
 Private Sub RestoreAutomaticIntegration(ByVal original As CCoupledDiscretization, ByVal originalCache As Object)
     mAutomaticActive = False
+    Set mAutomaticReachedTrace = Nothing
     Set mDiscretization = original: Set mOperatorCache = originalCache
+End Sub
+
+' Сохраняет достигнутую нагрузку одной операции Auto при смене наблюдателя и силовой квадратуры.
+Private Sub KeepAutomaticReachedLoad()
+    If mCapacityBudget Is Nothing Or mAutomaticObserver Is Nothing Then Exit Sub
+    mAutomaticObserver.KeepVerifiedReach mAutomaticReachedLambda, mAutomaticReachedTrace
+End Sub
+
+' При истечении времени возвращает лучшую проверенную нагрузку и её траекторию.
+Private Sub RestoreVerifiedReachedLoad(ByVal result As CCapacityResult, ByVal loadPath As String, ByRef trace As CCoupledLoadTrace)
+    KeepAutomaticReachedLoad
+    If mAutomaticReachedTrace Is Nothing Then Exit Sub
+    If result.HasConfirmedLowerBound Then
+        If result.ConfirmedLowerLambda >= mAutomaticReachedLambda Then Exit Sub
+    End If
+    Dim meta As CResultMeta: Set meta = result.ResultMeta
+    result.InitializeCoupledUnresolved meta, loadPath, mAutomaticReachedLambda
+    result.AppendCoupledSearchDiagnostic "Сохранена наибольшая нагрузка, для которой пройдены равновесие и контроль квадратуры."
+    Set trace = mAutomaticReachedTrace
 End Sub
 
 ' Подключает наблюдение только после подготовки реального материала и текущего плана.
