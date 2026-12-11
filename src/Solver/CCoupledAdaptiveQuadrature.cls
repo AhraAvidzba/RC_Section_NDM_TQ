@@ -125,7 +125,7 @@ Friend Function SelectPlan(Optional ByVal initialGuide As CCoupledIntegrationGui
     Dim attempt As Long, selected As Long, optionIndex As Long, candidateCount As Long
     Dim candidate(1 To 2) As TCell, bestCandidate(1 To 2) As TCell, bestCount As Long
     Dim candidatePoints As Long, candidateRatio As Double, score As Double, bestScore As Double
-    Dim left(1 To 4) As Double, right(1 To 4) As Double, nx As Long, ny As Long, cut As Double
+    Dim left(1 To 4) As Double, right(1 To 4) As Double, nx As Long, ny As Long, cut As Double, candidateDepth As Long
     For attempt = 1 To mMaximumQueries
         If ratio <= mTarget Then Exit For
         selected = LargestContribution(mWorstState, mWorstComponent)
@@ -136,6 +136,7 @@ Friend Function SelectPlan(Optional ByVal initialGuide As CCoupledIntegrationGui
                 left(component) = mCells(selected).bounds(component): right(component) = left(component)
             Next component
             nx = mCells(selected).orderX: ny = mCells(selected).orderY: candidateCount = 1
+            candidateDepth = mCells(selected).depth
             Select Case optionIndex
                 Case 1
                     If nx >= 13 Then GoTo NextOption
@@ -146,6 +147,7 @@ Friend Function SelectPlan(Optional ByVal initialGuide As CCoupledIntegrationGui
                 Case 3, 4
                     If mCellCount >= mMaximumCells Or mCells(selected).depth >= 16 Then GoTo NextOption
                     candidateCount = 2: nx = 4: ny = 4
+                    candidateDepth = candidateDepth + 1
                     If optionIndex = 3 Then
                         cut = left(1) + 0.5 * (left(3) - left(1)): left(3) = cut: right(1) = cut
                     Else
@@ -153,8 +155,8 @@ Friend Function SelectPlan(Optional ByVal initialGuide As CCoupledIntegrationGui
                     End If
                     If left(3) - left(1) <= 4# * GEOM_TOLERANCE Or left(4) - left(2) <= 4# * GEOM_TOLERANCE Then GoTo NextOption
             End Select
-            BuildCell left, nx, ny, mCells(selected).depth + 1, candidate(1)
-            If candidateCount = 2 Then BuildCell right, nx, ny, mCells(selected).depth + 1, candidate(2)
+            BuildCell left, nx, ny, candidateDepth, candidate(1)
+            If candidateCount = 2 Then BuildCell right, nx, ny, candidateDepth, candidate(2)
             candidatePoints = points - mCells(selected).points + candidate(1).points
             If candidateCount = 2 Then candidatePoints = candidatePoints + candidate(2).points
             If candidatePoints > mMaximumPoints Then GoTo NextOption

@@ -1,6 +1,6 @@
 ﻿VBA PROJECT EXPORT
 Workbook: RC_Section_NDM.xlsm
-Date: 2026-12-11 06:46:07
+Date: 2026-12-11 07:12:40
 ====================================================================================================
 COMPONENT: ЭтаКнига
 TYPE: 100
@@ -29288,7 +29288,7 @@ End Property
 ====================================================================================================
 COMPONENT: CCoupledAdaptiveQuadrature
 TYPE: 2
-LINES: 432
+LINES: 436
 ====================================================================================================
 Option Explicit
 
@@ -29405,10 +29405,10 @@ Friend Function SelectPlan(Optional ByVal initialGuide As CCoupledIntegrationGui
             Exit Function
         End If
     End If
-    Dim attempt As Long, selected As Long, optionIndex As Long, CandidateCount As Long
+    Dim attempt As Long, selected As Long, optionIndex As Long, candidateCount As Long
     Dim candidate(1 To 2) As TCell, bestCandidate(1 To 2) As TCell, bestCount As Long
     Dim candidatePoints As Long, candidateRatio As Double, score As Double, bestScore As Double
-    Dim left(1 To 4) As Double, right(1 To 4) As Double, nx As Long, ny As Long, cut As Double
+    Dim left(1 To 4) As Double, right(1 To 4) As Double, nx As Long, ny As Long, cut As Double, candidateDepth As Long
     For attempt = 1 To mMaximumQueries
         If ratio <= mTarget Then Exit For
         selected = LargestContribution(mWorstState, mWorstComponent)
@@ -29418,7 +29418,8 @@ Friend Function SelectPlan(Optional ByVal initialGuide As CCoupledIntegrationGui
             For component = 1 To 4
                 left(component) = mCells(selected).bounds(component): right(component) = left(component)
             Next component
-            nx = mCells(selected).orderX: ny = mCells(selected).orderY: CandidateCount = 1
+            nx = mCells(selected).orderX: ny = mCells(selected).orderY: candidateCount = 1
+            candidateDepth = mCells(selected).depth
             Select Case optionIndex
                 Case 1
                     If nx >= 13 Then GoTo NextOption
@@ -29428,7 +29429,8 @@ Friend Function SelectPlan(Optional ByVal initialGuide As CCoupledIntegrationGui
                     ny = CLng(GeomMin(13#, ny + 2#))
                 Case 3, 4
                     If mCellCount >= mMaximumCells Or mCells(selected).depth >= 16 Then GoTo NextOption
-                    CandidateCount = 2: nx = 4: ny = 4
+                    candidateCount = 2: nx = 4: ny = 4
+                    candidateDepth = candidateDepth + 1
                     If optionIndex = 3 Then
                         cut = left(1) + 0.5 * (left(3) - left(1)): left(3) = cut: right(1) = cut
                     Else
@@ -29436,17 +29438,17 @@ Friend Function SelectPlan(Optional ByVal initialGuide As CCoupledIntegrationGui
                     End If
                     If left(3) - left(1) <= 4# * GEOM_TOLERANCE Or left(4) - left(2) <= 4# * GEOM_TOLERANCE Then GoTo NextOption
             End Select
-            BuildCell left, nx, ny, mCells(selected).depth + 1, candidate(1)
-            If CandidateCount = 2 Then BuildCell right, nx, ny, mCells(selected).depth + 1, candidate(2)
+            BuildCell left, nx, ny, candidateDepth, candidate(1)
+            If candidateCount = 2 Then BuildCell right, nx, ny, candidateDepth, candidate(2)
             candidatePoints = points - mCells(selected).points + candidate(1).points
-            If CandidateCount = 2 Then candidatePoints = candidatePoints + candidate(2).points
+            If candidateCount = 2 Then candidatePoints = candidatePoints + candidate(2).points
             If candidatePoints > mMaximumPoints Then GoTo NextOption
-            candidateRatio = ReplacementError(totalError, selected, candidate, CandidateCount)
+            candidateRatio = ReplacementError(totalError, selected, candidate, candidateCount)
             score = (ratio - candidateRatio) / GeomMax(1#, candidatePoints - points)
             If bestCount = 0 Or score > bestScore Or candidateRatio <= mTarget Then
-                bestScore = score: bestCount = CandidateCount
+                bestScore = score: bestCount = candidateCount
                 CopyCell candidate(1), bestCandidate(1)
-                If CandidateCount = 2 Then CopyCell candidate(2), bestCandidate(2)
+                If candidateCount = 2 Then CopyCell candidate(2), bestCandidate(2)
             End If
             If candidateRatio <= mTarget Then Exit For ' Достаточный план уже проверен по всей истории; дополнительные варианты не нужны для подтверждения его точности.
 NextOption:
@@ -29574,8 +29576,8 @@ Friend Property Get MaterialQueryPointCount() As Long
 End Property
 
 ' Объясняет достижение точности либо конкретное ограничение контроллера без вывода о прочности.
-Friend Property Get resultComment() As String
-    resultComment = mReason
+Friend Property Get ResultComment() As String
+    ResultComment = mReason
 End Property
 
 ' Получает интеграл одного правила, повторно используя только точные границы и порядки в собственной фиксированной истории.
@@ -29718,6 +29720,8 @@ Private Sub SortPlanRows(ByRef bounds() As Double)
         Loop
     Next i
 End Sub
+
+
 
 
 
