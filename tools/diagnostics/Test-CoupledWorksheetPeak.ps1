@@ -14,6 +14,7 @@ param(
     [switch]$VerifyMixedQy,
     [switch]$DirectSingles,
     [double]$SoleSpatialLoad,
+    [ValidateSet('User','Auto')][string]$IntegrationMode = 'User',
     [ValidateRange(25,100000)][int]$ForcePointTarget = 25,
     [ValidateScript({$_ -gt 0 -and -not [double]::IsInfinity($_)})][double]$CompressionLimit = 0.001,
     [ValidateScript({$_ -gt 0 -and -not [double]::IsInfinity($_)})][double]$HoopSpacing = 37.5,
@@ -23,6 +24,11 @@ param(
     [switch]$ExpectDescendingNumFail
 )
 $ErrorActionPreference = 'Stop'
+$invariantCulture = [Globalization.CultureInfo]::InvariantCulture
+if ($IntegrationMode -eq 'Auto' -and ($PSBoundParameters.ContainsKey('ForcePointTarget') -or
+    $VerifyDepartureRetry -or $VerifySpatialHandoff -or $VerifyShortenedDecline -or $VerifyMixedQx -or $VerifyMixedQy)) {
+    throw 'Для проверки Auto оставьте ручную цель силовой квадратуры пустой.'
+}
 $single = $PSBoundParameters.ContainsKey('SoleSpatialLoad')
 if ($single -and ($DirectSingles -or $Mask -notin 8,16,32 -or $SoleSpatialLoad -eq 0.0 -or
     [double]::IsNaN($SoleSpatialLoad) -or [double]::IsInfinity($SoleSpatialLoad))) {
@@ -106,7 +112,9 @@ try {
  $config.Range('J44').Value2='No'
  $config.Range('B13').Value2=15.0
  $config.Range('B14').Value2=-20.0
- $config.Range('B162').Value2=[double]$ForcePointTarget
+ $config.Range('B161').Value2=$IntegrationMode
+ if ($IntegrationMode -eq 'Auto') { [void]$config.Range('B162').ClearContents() }
+ else { $config.Range('B162').Value2=[double]$ForcePointTarget }
  $config.Range('I130').Value2='ASD'
  $config.Range('I124').Value2=0.12
  $config.Range('I125').Value2=80.0
@@ -115,7 +123,7 @@ try {
  else { $config.Range('I127').Value2=(16.0/30.0) }
  $config.Range('I128').Value2=0.002
  $config.Range('I129').Value2='Rebar'
- $config.Range('I149').Value2=$CompressionLimit
+ $config.Range('I149').Formula='=' + $CompressionLimit.ToString('R',$invariantCulture)
  if ($PSBoundParameters.ContainsKey('SearchSeconds')) {
     $book.Names.Item('rngCapacityCriteria').RefersToRange.Cells.Item(7,2).Value2=[double]$SearchSeconds
  }
@@ -123,7 +131,7 @@ try {
  $config.Range('J51').Value2='UseDiagram'
  $geometry.Range('B71').Value2='Контур'
  $geometry.Range('C71').Value2=8.0
- $geometry.Range('D71').Value2=$HoopSpacing
+ $geometry.Range('D71').Formula='=' + $HoopSpacing.ToString('R',$invariantCulture)
  $geometry.Range('E71').Value2=30.0
  $geometry.Range('F71').Value2='A240'
  $config.Range('H154').Value2='A240'
@@ -232,16 +240,22 @@ try {
   for ($col=1; $col -le 32; $col++) {$line+= $summary.GetValue($row,$col)}
   $results+= ,$line
  }
- $proof=[ordered]@{source=$sourceHash;mask=$Mask;full=[bool]$Full;directSingles=[bool]$DirectSingles;duration=$timer.Elapsed.TotalSeconds;message=[string]$calc;batch=$results;strength=$fields}
+ $savedConfig=$book.Worksheets.Item('Config')
+ $savedMode=$savedConfig.Range('B161').Value2
+ $savedForcePointTarget=$savedConfig.Range('B162').Value2
+ if ($savedMode -ne $IntegrationMode -or ($IntegrationMode -eq 'User' -and $savedForcePointTarget -ne $ForcePointTarget) -or
+     ($IntegrationMode -eq 'Auto' -and $null -ne $savedForcePointTarget)) {
+    throw 'После открытия книги изменились настройки силовой квадратуры.'
+ }
+ $savedCompressionLimit=$savedConfig.Range('I149').Value2
+ $savedHoopSpacing=$book.Worksheets.Item('Сечения').Range('D71').Value2
+ if ($savedCompressionLimit -ne $CompressionLimit -or $savedHoopSpacing -ne $HoopSpacing) {
+    throw 'После открытия книги изменился предел сжатия бетона или шаг хомута.'
+ }
+ $proof=[ordered]@{source=$sourceHash;mask=$Mask;full=[bool]$Full;directSingles=[bool]$DirectSingles;duration=$timer.Elapsed.TotalSeconds;message=[string]$calc;batch=$results;strength=$fields;integrationMode=$savedMode;forcePointTarget=$savedForcePointTarget;compressionLimit=$savedCompressionLimit;hoopSpacing=$savedHoopSpacing}
  if ($single) {
     $inputRow=$book.Names.Item('rngLoadCombinations').RefersToRange.Cells.Item(2,1).Resize(1,15).Value2
     $proof['loads']=@(foreach ($col in $columns) {$inputRow.GetValue(1,$col)})
-    $proof['forcePointTarget']=$book.Worksheets.Item('Config').Range('B162').Value2
-    $proof['compressionLimit']=$book.Worksheets.Item('Config').Range('I149').Value2
-    $proof['hoopSpacing']=$book.Worksheets.Item('Сечения').Range('D71').Value2
-    if ($proof.hoopSpacing -ne $HoopSpacing) { throw 'После открытия книги изменился шаг хомута.' }
-    if ($proof.compressionLimit -ne $CompressionLimit) { throw 'После открытия книги изменился предел сжатия бетона.' }
-    if ($proof.forcePointTarget -ne $ForcePointTarget) { throw 'После открытия книги изменилась цель силовой квадратуры.' }
     for ($i=0; $i -lt 6; $i++) {
         if ($null -eq $proof.loads[$i] -or $proof.loads[$i] -ne $expected[$i]) { throw 'После открытия книги изменилась одиночная нагрузка.' }
     }
