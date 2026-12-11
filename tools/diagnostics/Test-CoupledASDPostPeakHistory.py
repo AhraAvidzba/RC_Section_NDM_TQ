@@ -37,7 +37,22 @@ def verify(case, geometry, prefix, following, output, excel_case=None):
                            relative_accuracy, prefix, output)
 
 
-def verify_sequence(model, fields, trace, relative_accuracy, prefix, output):
+def commit_native_trial(native, field):
+    """ДЛЯ ТЕСТОВ. Принимает тензоры сразу после проверки и обновляет независимую сталь."""
+    count = len(native.long)
+    operators = native.op[:, -count:]
+    strain = np.einsum("spcd,d->spc", operators, field)
+    axial = np.einsum("spc,pc->sp", strain, native.axis[-count:])
+    trial = native.E*(axial-native.plastic)-native.back
+    increment = np.where(trial > native.fy_t, (trial-native.fy_t)/(native.E+native.H),
+                         np.where(trial < -native.fy_c, (trial+native.fy_c)/(native.E+native.H), 0.))
+    for tag in range(1, native.op.shape[0]*native.op.shape[1]+1):
+        native.ops.NDTest("CommitState", tag)
+    native.plastic = native.plastic+increment
+    native.back = native.back+native.H*increment
+
+
+def verify_sequence(model, fields, trace, relative_accuracy, prefix, output, *, reuse_native_trial=False):
     """Проверяет каждое принятое поле с нуля, включая этап приложения постоянной части нагрузки."""
     if fields.ndim != 2 or not len(fields) or trace.shape != (len(fields), 2):
         raise ValueError("Размеры полей и записей нагрузки не согласованы.")
@@ -70,7 +85,10 @@ def verify_sequence(model, fields, trace, relative_accuracy, prefix, output):
             states.append(dict(index=index, fraction=fraction, **{"lambda":factor},
                                concrete=concrete, steel=steel, residual_ratio=residual))
             model.TestResponse(field, True)
-            native.ResponseTest(field, True)
+            if reuse_native_trial:
+                commit_native_trial(native, field)
+            else:
+                native.ResponseTest(field, True)
     finally:
         native.CloseTest()
     eligible = states if terminal is None else states[:terminal["index"]]
