@@ -52,7 +52,7 @@ def commit_native_trial(native, field):
     native.back = native.back+native.H*increment
 
 
-def verify_sequence(model, fields, trace, relative_accuracy, prefix, output, *, reuse_native_trial=False):
+def verify_sequence(model, fields, trace, relative_accuracy, prefix, output, *, reuse_native_trial=False, componentwise_terminal=False):
     """Проверяет каждое принятое поле с нуля, включая этап приложения постоянной части нагрузки."""
     if fields.ndim != 2 or not len(fields) or trace.shape != (len(fields), 2):
         raise ValueError("Размеры полей и записей нагрузки не согласованы.")
@@ -75,7 +75,7 @@ def verify_sequence(model, fields, trace, relative_accuracy, prefix, output, *, 
                 raise ValueError(f"В состоянии {index} не подтверждены равновесие или допустимость материала.")
             if states and fraction == 1. and index > prefix and terminal is None and .99 <= concrete <= 1. and concrete > states[-1]["concrete"]:
                 prior = dict(factor=states[-1]["lambda"], compression_use=states[-1]["concrete"])
-                result = SENSITIVITY(model, field, factor, concrete, prior, relative_accuracy)
+                result = SENSITIVITY(model, field, factor, concrete, prior, relative_accuracy, componentwise=componentwise_terminal)
                 tag = (result["station"]+1)*len(model.coords) + result["point"]
                 result["native_x"] = float(native.ops.NDTest("GetResponse", tag, "equivalentTotalStrain")[1])
                 if abs(result["native_x"] - result["stored"]) > 1.e-10:

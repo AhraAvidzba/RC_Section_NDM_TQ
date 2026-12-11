@@ -118,7 +118,7 @@ class TestMinimax:
         return None,info,steps
 
 
-def TestTerminalSensitivity(model,field,factor,use,prior,relative_accuracy=.02):
+def TestTerminalSensitivity(model,field,factor,use,prior,relative_accuracy=.02,*,componentwise=False):
     """Локальный прогноз неопределённости λ в той же системе равновесия и предельного сжатия, что в проверке Mx."""
     state=model.TestResponse(field)[1][2]
     coord=state[1,:,:model.nc]
@@ -131,6 +131,8 @@ def TestTerminalSensitivity(model,field,factor,use,prior,relative_accuracy=.02):
         return np.r_[mechanical,control]
     current=residual(field)
     norm=max(.0001,float(max(abs(current))),float(max(model.TestEvaluate(field,factor)[1])))
+    # Покомпонентная оценка сохраняет нижнюю границу .0001 МПа для каждого уравнения.
+    error_bounds=np.maximum(.0001,abs(current)) if componentwise else norm
     checks=[]
     for step in (1.e-6,5.e-7):
         columns=[]
@@ -141,8 +143,9 @@ def TestTerminalSensitivity(model,field,factor,use,prior,relative_accuracy=.02):
         matrix=np.column_stack((*columns,np.r_[external,0.]))
         unit=np.zeros(61); unit[-1]=1.
         adjoint=np.linalg.solve(matrix.T,unit)
+        uncertainty=float(np.sum(abs(adjoint)*error_bounds)) if componentwise else norm*float(sum(abs(adjoint)))
         checks.append(dict(step=step,error=float(max(abs(matrix.T@adjoint-unit))),
-                           lambda_uncertainty=norm*float(sum(abs(adjoint)))))
+                           lambda_uncertainty=uncertainty))
     remainder=(1.-use)*abs(factor-prior['factor'])/(use-prior['compression_use'])
     combined=max(c['lambda_uncertainty'] for c in checks)+remainder
     return dict(point=int(point)+1,station=int(station)-1,raw=target,stored=float(coord[station,point]),norm_MPa=norm,
