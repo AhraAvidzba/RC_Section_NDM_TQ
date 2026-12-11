@@ -34,6 +34,8 @@ Private mASDFlow As CCoupledASDFlow ' Необязательный неизме�
 Private mCalibratedASD As Boolean, mASDFlowCache As Object ' Табличные законы разных наборов характеристик одного запуска не разделяют историю.
 Private mAutomaticIntegration As Boolean, mAutomaticActive As Boolean, mAutomaticMaximumSeconds As Double
 Private mUserForcePointTarget As Long
+Private Const COMBINATION_MAXIMUM_SECONDS As Double = 600#
+Private mCombinationBudget As CCoupledWallBudget
 Private mAutomaticBudget As CCoupledWallBudget, mAutomaticObserver As CCoupledQuadratureProgress
 Private mCapacityBudget As CCoupledWallBudget, mCapacityStopAfterPeak As Boolean, mCapacityPeakDropPercent As Double
 Private mCapacityActiveBranch As CCoupledLoadContinuation, mCapacityPolicy As CCoupledSearchAccuracy, mCapacityFullSeconds As Double
@@ -66,7 +68,7 @@ Friend Sub Initialize(ByVal section As CSectionModel, ByVal transverse As CTrans
         ByVal steelClass As String, ByVal maxIterations As Long, Optional ByVal supplementarySteel As Object = Nothing, _
         Optional ByVal asdFlow As CCoupledASDFlow = Nothing, Optional ByVal discretization As CCoupledDiscretization = Nothing, _
         Optional ByVal concreteLaw As String = "CDP", Optional ByVal concreteLimits As CCoupledASDStrainLimits = Nothing, _
-        Optional ByVal automaticIntegration As Boolean = False, Optional ByVal automaticMaximumSeconds As Double = 170#, Optional ByVal automaticFieldPrediction As Boolean = False)
+        Optional ByVal automaticIntegration As Boolean = False, Optional ByVal automaticMaximumSeconds As Double = COMBINATION_MAXIMUM_SECONDS, Optional ByVal automaticFieldPrediction As Boolean = False)
     mUserForcePointTarget = 0
     mBuildingQuadratureGuide = False: mFollowingQuadratureGuide = False
     Set mTestArcProbeRecords = Nothing: mTestCapturePeak = False
@@ -501,7 +503,7 @@ Private Sub SaveCapacityFields(ByVal capacity As CCapacityResult, ByVal solver A
             If capacity.HasUltimatePoint Or capacity.HasSteelLimitPoint Then
                 Set searchBudget = mCapacityBudget
                 capacity.AppendCoupledSearchDiagnostic "Поиск подтверждён за " & CStr(searchBudget.ElapsedSeconds) & " с."
-                solver.SetWallBudget Nothing ' Поиск завершён, материал восстанавливается по неизменным принятым полям.
+                solver.SetWallBudget mCombinationBudget ' Поиск завершён; для восстановления полей остаётся общий срок сочетания.
             End If
         End If
         restored = solver.EnsureAcceptedFields(history, history.count)
@@ -666,6 +668,8 @@ Private Function CreateNewtonSolver(ByVal response As CCoupledReinforcedResponse
     If Not mCapacityBudget Is Nothing Then
         solver.SetWallBudget mCapacityBudget
         If mCalibratedASD And Not mCapacityStopAfterPeak Then solver.EnableFullASDRecovery
+    Else
+        solver.SetWallBudget mCombinationBudget
     End If
     If mAutomaticActive Then
         solver.SetWallBudget mAutomaticBudget
@@ -1051,9 +1055,13 @@ Private Function SolveTargetCore(ByVal loads As CSectionLoadState, ByVal loadPat
 Failed:
     reason = Err.description: Err.Clear
 unresolved:
-    Erase field: Erase resultants: Set acceptedState = Nothing
+    Erase field: Erase resultants: Set acceptedState = Nothing: Set acceptedTrace = Nothing
     Dim meta As New CResultMeta
-    meta.SetSolverFailure sfcNumericalFailure, rkDirectState, "Точность автоматического интегрирования не подтверждена. " & reason, True
+    If mCombinationBudget.IsExpired Then
+        Set meta = DirectTimeOut()
+    Else
+        meta.SetSolverFailure sfcNumericalFailure, rkDirectState, "Точность автоматического интегрирования не подтверждена. " & reason, True
+    End If
     meta.diagnosticDetails = AutomaticIntegrationDetails
     Set SolveTargetCore = meta
 Finished:
@@ -1064,7 +1072,7 @@ End Function
 Private Function BeginAutomaticIntegration(ByVal loads As CSectionLoadState, ByVal loadPath As String, ByVal spec As CMaterialModelSpec) As Boolean
     If mAutomaticActive Then Err.Raise 5, "CCoupledSectionAnalysis", "Автоматический расчёт не допускает вложенного запуска."
     If mCapacityBudget Is Nothing Then
-        Set mAutomaticBudget = New CCoupledWallBudget: mAutomaticBudget.Initialize mAutomaticMaximumSeconds
+        Set mAutomaticBudget = mCombinationBudget
     Else
         Set mAutomaticBudget = mCapacityBudget
     End If
@@ -1115,7 +1123,7 @@ End Sub
 ' Возвращает исходную подготовку для следующего сочетания; последний фактический оператор остаётся доступен для вывода.
 Private Sub RestoreAutomaticIntegration(ByVal original As CCoupledDiscretization, ByVal originalCache As Object)
     mAutomaticActive = False
-    Set mAutomaticReachedTrace = Nothing
+    Set mAutomaticReachedTrace = Nothing: Set mAutomaticBudget = Nothing
     Set mDiscretization = original: Set mOperatorCache = originalCache
 End Sub
 
@@ -1363,7 +1371,7 @@ Private Function InterruptedCapacity(ByVal loadPath As String, ByVal interruptio
         Dim timedOut As Boolean
         If Not mCapacityBudget Is Nothing Then
             timedOut = mCapacityBudget.IsExpired
-            If timedOut Then stopCause = "Лимит " & CStr(mCapacityBudget.MaximumSeconds) & " с"
+            If timedOut Then stopCause = mCapacityBudget.LimitComment
         End If
         Set interruptedMeta = New CResultMeta
         Dim comment As String: comment = mCapacityPolicy.UnfinishedComment(stopCause, False, False, False)
@@ -1396,25 +1404,35 @@ Private Function SolveCapacityWithBudget(ByVal loads As CSectionLoadState, ByVal
         ByVal LambdaTolerance As Double, ByVal maxIterations As Long, _
         Optional ByRef acceptedTrace As CCoupledLoadTrace = Nothing, _
         Optional ByVal progress As ICoupledContinuationProgress = Nothing, _
-        Optional ByVal relativeLambdaTolerance As Double = 0#) As CCapacityResult
-    If Not mCapacityBudget Is Nothing Then Err.Raise 5, "CCoupledSectionAnalysis", "Поиск предела не допускает вложенного запуска."
+        Optional ByVal relativeLambdaTolerance As Double = 0#, _
+        Optional ByVal combinationBudget As CCoupledWallBudget = Nothing) As CCapacityResult
+    If Not mCombinationBudget Is Nothing Then Err.Raise 5, "CCoupledSectionAnalysis", "Поиск предела не допускает вложенного запуска."
     On Error GoTo Failed
+    If combinationBudget Is Nothing Then Set combinationBudget = NewCombinationBudget()
+    Set mCombinationBudget = combinationBudget
+    Set acceptedTrace = Nothing
     Set mCapacityActiveBranch = Nothing: Set mCapacityPolicy = Nothing
     Dim policy As New CCoupledSearchAccuracy, fullSeconds As Double
     fullSeconds = mCapacityFullSeconds: If fullSeconds = 0# Then fullSeconds = 240#
     policy.Initialize LambdaTolerance, relativeLambdaTolerance, stopAtFirstPeak:=mCapacityStopAfterPeak, _
         requiredDropPercent:=mCapacityPeakDropPercent, fullBranchSeconds:=fullSeconds
     Set mCapacityPolicy = policy
-    Set mCapacityBudget = New CCoupledWallBudget: mCapacityBudget.Initialize policy.MaximumSearchSeconds
+    If mAutomaticIntegration Then
+        Set mCapacityBudget = mCombinationBudget ' Auto использует общий срок сочетания, включая прямое НДС и все перестроения.
+    Else
+        Set mCapacityBudget = New CCoupledWallBudget
+        mCapacityBudget.Initialize policy.MaximumSearchSeconds, mCombinationBudget
+    End If
+    mCapacityBudget.RequireAvailable
     Set SolveCapacityWithBudget = SolveCapacityCore(loads, loadPath, spec, initialLambda, maximumLambda, LambdaTolerance, maxIterations, _
         acceptedTrace, progress, relativeLambdaTolerance)
-    Set mCapacityBudget = Nothing: Set mCapacityActiveBranch = Nothing: Set mCapacityPolicy = Nothing
+    ReleaseCapacityBudget
     Exit Function
 Failed:
     Dim capacityFailure As String, capacityFailureSource As String, capacityFailureNumber As Long
     capacityFailure = Err.description: capacityFailureSource = Err.source: capacityFailureNumber = Err.number: Err.Clear
     If capacityFailureNumber = 18 Then
-        Set mCapacityBudget = Nothing: Set mCapacityActiveBranch = Nothing: Set mCapacityPolicy = Nothing
+        ReleaseCapacityBudget
         Err.Raise capacityFailureNumber, capacityFailureSource, capacityFailure
     End If
     If mCapacityPolicy Is Nothing Then
@@ -1427,9 +1445,14 @@ Failed:
         If Not mAutomaticActive Then ReportAcceptedProgress progress, finalFields, acceptedTrace, interrupted.ResultMeta
         Set SolveCapacityWithBudget = interrupted
     End If
-    Set mCapacityBudget = Nothing: Set mCapacityActiveBranch = Nothing: Set mCapacityPolicy = Nothing
+    ReleaseCapacityBudget
 End Function
 
+' Сбрасывает состояние завершённой операции до обработки следующего сочетания.
+Private Sub ReleaseCapacityBudget()
+    Set mCapacityBudget = Nothing: Set mCapacityPolicy = Nothing: Set mCapacityActiveBranch = Nothing
+    Set mCombinationBudget = Nothing
+End Sub
 
 
 
@@ -1467,23 +1490,64 @@ Friend Function SolveTarget(ByVal loads As CSectionLoadState, ByVal loadPath As 
         ByVal spec As CMaterialModelSpec, ByRef field() As Double, ByRef resultants() As Double, _
         Optional ByVal captureFields As Boolean = False, Optional ByRef acceptedState As CSectionStateResult = Nothing, _
         Optional ByRef acceptedTrace As CCoupledLoadTrace = Nothing, _
-        Optional ByVal progress As ICoupledContinuationProgress = Nothing) As CResultMeta
+        Optional ByVal progress As ICoupledContinuationProgress = Nothing, _
+        Optional ByVal combinationBudget As CCoupledWallBudget = Nothing) As CResultMeta
+    If Not mCombinationBudget Is Nothing Then Err.Raise 5, "CCoupledSectionAnalysis", "Расчёт НДС не допускает вложенного запуска."
+    If combinationBudget Is Nothing Then Set combinationBudget = NewCombinationBudget()
+    Set mCombinationBudget = combinationBudget
+    On Error GoTo Failed
+    mCombinationBudget.RequireAvailable
     Dim result As CResultMeta
     Set result = SolveTargetCore(loads, loadPath, spec, field, resultants, captureFields, acceptedState, acceptedTrace, progress)
+Finished:
+    Set mCombinationBudget = Nothing
+    On Error GoTo 0
     AppendIntegrationDetails result
     Set SolveTarget = result
+    Exit Function
+Failed:
+    Dim number As Long, origin As String, reason As String
+    number = Err.number: origin = Err.source: reason = Err.description
+    If number = vbObjectError + 1874 And origin = "CCoupledWallBudget" Then
+        Erase field: Erase resultants: Set acceptedState = Nothing: Set acceptedTrace = Nothing
+        Set result = DirectTimeOut()
+        Resume Finished
+    End If
+    Set mCombinationBudget = Nothing
+    Err.Raise number, origin, reason
 End Function
 
-' Ищет предел с прежним общим бюджетом и сохраняет выбранный режим интегрирования в подробной диагностике.
+' Возвращает остановку прямого связанного расчёта по общему времени.
+Private Function DirectTimeOut() As CResultMeta
+    Dim meta As New CResultMeta
+    meta.SetResult rsTimeOut, rcTimeLimitReached, rkDirectState, mCombinationBudget.LimitComment & ". Равновесие заданных усилий не подтверждено."
+    Set DirectTimeOut = meta
+End Function
+
+' Даёт прямому НДС и поиску предела одну отметку времени на сочетание.
+Friend Function NewCombinationBudget() As CCoupledWallBudget
+    Dim seconds As Double: seconds = COMBINATION_MAXIMUM_SECONDS
+    If mAutomaticIntegration Then seconds = GeomMin(seconds, mAutomaticMaximumSeconds)
+    Dim budget As New CCoupledWallBudget: budget.Initialize seconds
+    Set NewCombinationBudget = budget
+End Function
+
+' Режим определяет применимость отдельного пользовательского лимита поиска предела.
+Friend Property Get UsesAutomaticIntegration() As Boolean
+    UsesAutomaticIntegration = mAutomaticIntegration
+End Property
+
+' Ищет предел в общем сроке сочетания и сохраняет режим интегрирования в подробной диагностике.
 Friend Function SolveCapacity(ByVal loads As CSectionLoadState, ByVal loadPath As String, _
         ByVal spec As CMaterialModelSpec, ByVal initialLambda As Double, ByVal maximumLambda As Double, _
         ByVal LambdaTolerance As Double, ByVal maxIterations As Long, _
         Optional ByRef acceptedTrace As CCoupledLoadTrace = Nothing, _
         Optional ByVal progress As ICoupledContinuationProgress = Nothing, _
-        Optional ByVal relativeLambdaTolerance As Double = 0#) As CCapacityResult
+        Optional ByVal relativeLambdaTolerance As Double = 0#, _
+        Optional ByVal combinationBudget As CCoupledWallBudget = Nothing) As CCapacityResult
     Dim result As CCapacityResult
     Set result = SolveCapacityWithBudget(loads, loadPath, spec, initialLambda, maximumLambda, LambdaTolerance, maxIterations, _
-        acceptedTrace, progress, relativeLambdaTolerance)
+        acceptedTrace, progress, relativeLambdaTolerance, combinationBudget)
     If result.ResultMeta.InternalStatus = rsTimeOut Then
         Dim path As CLoadPathVector: Set path = BuildPath(loads, loadPath)
         result.StoreTimeOutLoad path, loads, mCenterX, mCenterY
@@ -1669,7 +1733,7 @@ finish:
     End If
     Set meta = New CResultMeta
     If expired Then
-        stopReason = "Лимит " & CStr(mCapacityBudget.MaximumSeconds) & " с"
+        stopReason = mCapacityBudget.LimitComment
         meta.SetResult rsTimeOut, rcTimeLimitReached, rkCapacity, mCapacityPolicy.UnfinishedComment(stopReason, last < lower, descending, False)
     Else
         meta.SetSolverFailure sfcNumericalFailure, rkCapacity, mCapacityPolicy.UnfinishedComment("NumFail", last < lower, descending, False), True
@@ -1952,7 +2016,7 @@ Private Sub BuildCapacityGuideHistory(ByVal loads As CSectionLoadState, ByVal lo
     globalClock.RequireAvailable
     Dim guideShare As Double: guideShare = CAPACITY_GUIDE_TIME_SHARE
     If adaptiveGuide Then guideShare = 0.4 ' При медленном построении оставляем 60% общего срока целевой квадратуре.
-    guideClock.Initialize GeomMin(guideShare * globalClock.MaximumSeconds, globalClock.MaximumSeconds - globalClock.ElapsedSeconds)
+    guideClock.Initialize guideShare * globalClock.MaximumSeconds, globalClock
     Set mDiscretization = guidePlan: Set mOperatorCache = CreateObject("Scripting.Dictionary"): Set mCapacityBudget = guideClock
     Set mCompletedGuideFields = Nothing: Set mCompletedGuideTrace = Nothing
     mBuildingQuadratureGuide = True: mBuildingAdaptiveGuide = adaptiveGuide
@@ -2055,7 +2119,7 @@ GuideUnresolved:
     trace.ReadAcceptedStage RELATIVE_TOLERANCE, lower, observedDecline, descending
     expired = expired Or mCapacityBudget.IsExpired
     Dim stopCause As String: stopCause = "NumFail"
-    If expired Then stopCause = "Лимит " & CStr(mCapacityBudget.MaximumSeconds) & " с"
+    If expired Then stopCause = mCapacityBudget.LimitComment
     Dim comment As String
     If limitLambda > 0# And limitLambda >= lower Then
         comment = stopCause & ": контроль НДС при заданной нагрузке не завершён."

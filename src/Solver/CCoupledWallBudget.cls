@@ -16,21 +16,37 @@ Option Explicit
 ' учитывается для операций короче суток. Истечение не означает разрушение.
 
 Private mReady As Boolean, mStart As Double, mSeconds As Double
+Private mLimitComment As String
 
 ' Фиксирует общий предел один раз; уже начатая операция не продлевается.
-Friend Sub Initialize(ByVal MaximumSeconds As Double)
+Friend Sub Initialize(ByVal MaximumSeconds As Double, Optional ByVal parent As CCoupledWallBudget = Nothing)
     If mReady Then Err.Raise 5, "CCoupledWallBudget", "Начатый бюджет времени не изменяется."
     If MaximumSeconds <> MaximumSeconds Then Err.Raise 5, "CCoupledWallBudget", "Предел времени содержит неопределённое число."
     If MaximumSeconds <= 0# Or MaximumSeconds >= 86400# Then Err.Raise 5, "CCoupledWallBudget", "Предел времени должен быть положительным и меньше суток."
-    mStart = Timer: mSeconds = MaximumSeconds: mReady = True
+    mStart = Timer: mSeconds = MaximumSeconds
+    mLimitComment = "Лимит " & CStr(MaximumSeconds) & " с"
+    If Not parent Is Nothing Then
+        Dim remaining As Double: remaining = parent.SecondsRemainingAt(mStart)
+        If remaining <= mSeconds Then mSeconds = remaining: mLimitComment = parent.LimitComment
+    End If
+    mReady = True
 End Sub
 
 ' Возвращает фактическую длительность без округления и переустановки начала.
 Friend Property Get ElapsedSeconds() As Double
-    If Not mReady Then Err.Raise 5, "CCoupledWallBudget", "Подготовьте бюджет времени."
-    ElapsedSeconds = CDbl(Timer) - mStart
-    If ElapsedSeconds < 0# Then ElapsedSeconds = ElapsedSeconds + 86400#
+    ElapsedSeconds = ElapsedAt(CDbl(Timer))
 End Property
+
+' Считает срок дочернего этапа по той же отметке, с которой этап начинает отсчёт.
+Friend Function SecondsRemainingAt(ByVal currentSecond As Double) As Double
+    SecondsRemainingAt = GeomMax(0#, mSeconds - ElapsedAt(currentSecond))
+End Function
+
+Private Function ElapsedAt(ByVal currentSecond As Double) As Double
+    If Not mReady Then Err.Raise 5, "CCoupledWallBudget", "Подготовьте бюджет времени."
+    ElapsedAt = currentSecond - mStart
+    If ElapsedAt < 0# Then ElapsedAt = ElapsedAt + 86400#
+End Function
 
 ' Проверяет общий срок до продолжения материальных обновлений или новой пробы.
 Friend Sub RequireAvailable()
@@ -49,6 +65,12 @@ End Property
 Friend Property Get MaximumSeconds() As Double
     If Not mReady Then Err.Raise 5, "CCoupledWallBudget", "Подготовьте бюджет времени."
     MaximumSeconds = mSeconds
+End Property
+
+' Возвращает исходный ограничивающий срок, даже если этапу достался только его остаток.
+Friend Property Get LimitComment() As String
+    If Not mReady Then Err.Raise 5, "CCoupledWallBudget", "Подготовьте бюджет времени."
+    LimitComment = mLimitComment
 End Property
 
 

@@ -956,6 +956,9 @@ Private Sub RunCoupledCombination(ByVal index As Long, ByVal profile As CCalcula
     Dim preparationError As String, numericalReady As Boolean: numericalReady = True
     If Not mCoupledAnalysis Is Nothing And (profile.StrengthDirectStateEnabled Or capacityRequested) Then _
         numericalReady = TryConfigureCoupledNumerics(preparationError)
+    Dim calculationBudget As CCoupledWallBudget
+    If Not mCoupledAnalysis Is Nothing And numericalReady And (profile.StrengthDirectStateEnabled Or capacityRequested) Then _
+        Set calculationBudget = mCoupledAnalysis.NewCombinationBudget()
     Dim meta As CResultMeta, field() As Double, resultants() As Double, trace As CCoupledLoadTrace
     If profile.StabilityEnabled Then
         ReportSection "Продольный изгиб и устойчивость по N, Mx и My"
@@ -979,7 +982,8 @@ Private Sub RunCoupledCombination(ByVal index As Long, ByVal profile As CCalcula
         ReportStep reason
     ElseIf profile.StrengthDirectStateEnabled Then
         Dim acceptedState As CSectionStateResult
-        Set meta = mCoupledAnalysis.SolveTarget(mWorkingLoads(index), mWorkingPaths(index), profile.strengthSpec, field, resultants, True, acceptedState, trace)
+        Set meta = mCoupledAnalysis.SolveTarget(mWorkingLoads(index), mWorkingPaths(index), profile.strengthSpec, field, resultants, _
+            True, acceptedState, trace, combinationBudget:=calculationBudget)
         combined.StoreCoupledTrace False, trace
         If Not acceptedState Is Nothing Then
             combined.AddState acceptedState
@@ -1002,7 +1006,7 @@ Private Sub RunCoupledCombination(ByVal index As Long, ByVal profile As CCalcula
                 Dim capacity As CCapacityResult
                 Set capacity = mCoupledAnalysis.SolveCapacity(mWorkingLoads(index), mWorkingPaths(index), profile.strengthSpec, _
                     mCapacityInitialLambda, mCapacityMaxLambda, mCapacityToleranceLambda, mCapacitySolverMaxIterations, trace, _
-                        relativeLambdaTolerance:=mCoupledCapacityRelativeTolerance)
+                        relativeLambdaTolerance:=mCoupledCapacityRelativeTolerance, combinationBudget:=calculationBudget)
                 combined.StoreCoupledTrace True, trace
                 combined.StoreCapacityResult capacity
                 Set meta = capacity.ResultMeta
@@ -2551,7 +2555,11 @@ Private Function TryConfigureCoupledCapacityPolicy(ByRef reason As String) As Bo
     If relativePercent < 0# Or relativePercent >= 100# Then Err.Raise vbObjectError + 4194, "CBatchSectionCalculator", _
         mCoupledSettingsSnapshot.InputErrorMessage(RELATIVE_KEY, "Относительная точность поиска вне допустимого диапазона.", "Введите процент от 0 включительно до 100; ноль сохраняет абсолютный Capacity.ToleranceLambda.")
     mCoupledCapacityRelativeTolerance = relativePercent / 100# ' Политика ядра получает долю единицы вместо пользовательского процента.
-    mCoupledAnalysis.ConfigureCapacityTermination stopAfterPeak, dropPercent, mCoupledSettingsSnapshot.ReadCoupledCapacityTimeLimit()
+    If mCoupledAnalysis.UsesAutomaticIntegration Then
+        mCoupledAnalysis.ConfigureCapacityTermination stopAfterPeak, dropPercent
+    Else
+        mCoupledAnalysis.ConfigureCapacityTermination stopAfterPeak, dropPercent, mCoupledSettingsSnapshot.ReadCoupledCapacityTimeLimit()
+    End If
     TryConfigureCoupledCapacityPolicy = True
     Exit Function
 Failed:

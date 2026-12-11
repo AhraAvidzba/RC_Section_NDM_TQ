@@ -1,6 +1,6 @@
 ﻿VBA PROJECT EXPORT
 Workbook: RC_Section_NDM.xlsm
-Date: 2026-12-11 10:24:55
+Date: 2026-12-11 11:22:52
 ====================================================================================================
 COMPONENT: ЭтаКнига
 TYPE: 100
@@ -29876,7 +29876,7 @@ End Function
 ====================================================================================================
 COMPONENT: CCoupledDeformationContinuation
 TYPE: 2
-LINES: 5950
+LINES: 5949
 ====================================================================================================
 Option Explicit
 
@@ -30958,8 +30958,8 @@ Private Function TryChangePostPeakControl(ByVal history As Collection, ByRef lef
         ByVal stalledOnCoordinate As Boolean) As Boolean
     If Len(mPostPeakControlName) > 0 Or Not mFollowingLocalPeak Or Not mUsesYieldControl Then Exit Function
     If history.count < 3 Or current.historyIndex <> history.count Or left.historyIndex <> history.count - 1 Then Exit Function
-    Dim Code As EResultCode: Code = mSolver.ResultMeta.ResultCode
-    If Not stalledOnCoordinate And Code <> rcNumericalFailure And Code <> rcSingularTangent Then Exit Function
+    Dim code As EResultCode: code = mSolver.ResultMeta.ResultCode
+    If Not stalledOnCoordinate And code <> rcNumericalFailure And code <> rcSingularTangent Then Exit Function
 
     Dim oldest() As Double, previous() As Double, currentField() As Double, accepted() As Double
     oldest = history(history.count - 2): previous = history(left.historyIndex): currentField = history(current.historyIndex)
@@ -30990,8 +30990,8 @@ Private Function TryChangeStalledFieldControl(ByVal history As Collection, ByRef
     If mLastFieldControlRevision = mSolver.acceptedRevision Then Exit Function
     If mFollowingLocalPeak Then Exit Function
     If Not mSolver.UsesSpatialHistory Or history.count < 2 Or current.historyIndex <> history.count Then Exit Function
-    Dim Code As EResultCode: Code = mSolver.ResultMeta.ResultCode
-    If Code <> rcNumericalFailure And Code <> rcSingularTangent Then Exit Function
+    Dim code As EResultCode: code = mSolver.ResultMeta.ResultCode
+    If code <> rcNumericalFailure And code <> rcSingularTangent Then Exit Function
     Dim previous() As Double, accepted() As Double, alternate() As Double, coordinate As Double, spacing As Double, name As String
     previous = history(history.count - 1): accepted = history(history.count)
     If Not mSolver.SelectRejectedDeformationControl(previous, accepted, alternate, coordinate, spacing, name) Then Exit Function
@@ -31017,9 +31017,9 @@ End Function
 Private Function PrepareHybridRecovery(ByVal lastProbeFailed As Boolean, ByVal lastLoadUnresolved As Boolean, _
         ByVal acceptedCoordinate As Double, ByRef increment As Double) As Boolean
     If Not mSolver.SupportsHybridRecovery Then Exit Function
-    Dim Code As EResultCode, target As Double, sameProjection As Boolean, i As Long
+    Dim code As EResultCode, target As Double, sameProjection As Boolean, i As Long
     If lastProbeFailed Then
-        Code = mSolver.ResultMeta.ResultCode
+        code = mSolver.ResultMeta.ResultCode
         target = acceptedCoordinate + 2# * increment
     ElseIf lastLoadUnresolved Then
         If mFailedProbeRevision <> mSolver.acceptedRevision Then Exit Function
@@ -31027,11 +31027,11 @@ Private Function PrepareHybridRecovery(ByVal lastProbeFailed As Boolean, ByVal l
         For i = 1 To UBound(mProjection)
             If mFailedProbeProjection(i) <> mProjection(i) Then Exit Function
         Next i
-        Code = mFailedProbeCode: target = mFailedProbeTarget
+        code = mFailedProbeCode: target = mFailedProbeTarget
     Else
         Exit Function
     End If
-    If Code <> rcNumericalFailure And Code <> rcSingularTangent Then Exit Function
+    If code <> rcNumericalFailure And code <> rcSingularTangent Then Exit Function
     If target <= acceptedCoordinate Then Exit Function
     If mLastHybridRevision = mSolver.acceptedRevision Then
         sameProjection = True
@@ -32350,9 +32350,9 @@ Private Function ResolveMaterialCrossing(ByVal history As Collection, ByRef left
     End If
     If eventState.NumericallyLocalized Then
         If mHasPeak Then
-            mMeta.resultComment = "Подтверждён максимум допустимой ветви; конечное материальное ограничение локализовано с заданной точностью деформации."
+            mMeta.ResultComment = "Подтверждён максимум допустимой ветви; конечное материальное ограничение локализовано с заданной точностью деформации."
         ElseIf mMaterialPoint > 0 Then
-            mMeta.resultComment = "Материальное ограничение локализовано по допустимой точке с заданной точностью деформации."
+            mMeta.ResultComment = "Материальное ограничение локализовано по допустимой точке с заданной точностью деформации."
         End If
     End If
     ResolveMaterialCrossing = True
@@ -32547,7 +32547,7 @@ Private Sub StopSearch(ByVal reason As String, Optional ByVal stopCause As Strin
         Optional ByVal materialAwaitingPeak As Boolean = False, Optional ByVal unfinishedCode As EResultCode = rcNumericalFailure)
     If stopCause = "NumFail" And mProbeCount >= mProbeBudget Then stopCause = "Лимит проб"
     Dim timedOut As Boolean: timedOut = mSolver.WallTimeExpired
-    If timedOut Then stopCause = "Лимит " & CStr(mSolver.WallTimeLimitSeconds) & " с"
+    If timedOut Then stopCause = mSolver.WallTimeLimitComment
     Dim passedPeak As Boolean, verifiedPeak As Boolean, nearMaterial As Boolean
     passedPeak = (mLocalPeak > 0#)
     If Not mVerifiedPeakFields Is Nothing Then
@@ -33447,7 +33447,7 @@ Private Function TryCompleteNearMaterial(ByVal history As Collection, ByRef prev
             End If
             Exit Function
         End If
-        mMeta.resultComment = "Подтверждён максимум допустимой ветви; конечное материальное ограничение локализовано с заданной точностью деформации."
+        mMeta.ResultComment = "Подтверждён максимум допустимой ветви; конечное материальное ограничение локализовано с заданной точностью деформации."
         mMeta.diagnosticDetails = mMeta.diagnosticDetails & " | " & mMaterialProximityDetails
     Else
         mMaterialPoint = criticalPoint: mMaterialKind = criticalKind
@@ -33685,7 +33685,7 @@ Private Function TryCompleteFirstPeak(ByVal history As Collection, ByRef current
     Dim followingFactor As Double: followingFactor = current.Lambda
     If Not CompleteVerifiedPeak(history, current.historyIndex, followingFactor + followingUncertainty) Then Exit Function
     mFirstPeakDropReached = True: mFirstPeakActualDrop = 100# * (1# - followingFactor / mPeak.Lambda)
-    mMeta.resultComment = "Подтверждён первый максимум и заданный спад нагрузки после него."
+    mMeta.ResultComment = "Подтверждён первый максимум и заданный спад нагрузки после него."
     mMeta.diagnosticDetails = mMeta.diagnosticDetails & "; требуемый спад lambda, %: " & CStr(mSearchAccuracy.PeakDropPercent) & _
         "; фактический спад lambda, %: " & CStr(100# * (1# - followingFactor / mPeak.Lambda)) & _
         "; погрешность равновесия пика: " & CStr(peakPointUncertainty) & _
@@ -34700,7 +34700,7 @@ ResumeScalar:
         sharedIndex = common.count + 1
         If first.peakIndex >= sharedIndex + 2 Then
             coarseTrace.ReadPoint sharedIndex, sharedFraction, sharedFactor
-            If sharedFraction = 1# And sharedFactor > prefixPeak And sharedFactor < first.PeakFactor Then
+            If sharedFraction = 1# And sharedFactor > prefixPeak And sharedFactor < first.peakFactor Then
                 common.Add coarse(sharedIndex): commonTrace.Add 1#, sharedFactor: prefixPeak = sharedFactor
                 mPeakVerificationDetails = mPeakVerificationDetails & "; общий восходящий полушаг " & CStr(sharedIndex)
             End If
@@ -34708,7 +34708,7 @@ ResumeScalar:
     End If
     Set fineTrace = commonTrace.CopyPrefix(common.count)
     For i = 1 To common.count: fine.Add common(i): Next i
-    roughLower = first.PeakFactor - first.PeakUncertainty
+    roughLower = first.peakFactor - first.peakUncertainty
     TrackAdmissiblePath fine, fineTrace
     If selecting Then
         fineShoulder = second.Follow(mSolver, equation, mOffset, mDirection, fine, fineTrace, nominal / 2#, prefixPeak, mMaximumLambda, _
@@ -34744,14 +34744,14 @@ ResumeScalar:
             For i = 1 To common.count: fine.Add common(i): Next i
             TrackAdmissiblePath fine, fineTrace
         End If
-        roughLower = first.PeakFactor - first.PeakUncertainty
+        roughLower = first.peakFactor - first.peakUncertainty
     End If
 FollowFine:
     Dim inputFineGuide As CCoupledASDPeakGuide: Set inputFineGuide = guide
     If Not inheritedGuide Is Nothing Then Set inputFineGuide = inheritedGuide
     Dim earlyUpper As Double
     earlyUpper = 0#
-    If Not triedRecoveredShoulder And Not selectShoulder Then earlyUpper = first.PeakFactor + first.PeakUncertainty
+    If Not triedRecoveredShoulder And Not selectShoulder Then earlyUpper = first.peakFactor + first.peakUncertainty
     earlyUpper = GeomMax(earlyUpper, timingUpper)
     Dim shoulderLower As Double: shoulderLower = recoveredLower
     If localCracking And Not triedFinePrefix Then shoulderLower = GeomMax(shoulderLower, roughLower)
@@ -34770,7 +34770,7 @@ FollowFine:
                         useMatchedSpacing:=(localCracking And triedRecoveredShoulder)) Then
                     reason = "возобновление крупного разбиения": GoTo Restore
                 End If
-                roughLower = first.PeakFactor - first.PeakUncertainty
+                roughLower = first.peakFactor - first.peakUncertainty
             End If
             If second.CanResume Then
                 ' Обе вершины сверены. Продлённое крупное разбиение задаёт прогноз на спаде,
@@ -34791,16 +34791,16 @@ FollowFine:
         ' При частичном перекрытии интервалов обе ветви уточняются от принятого восходящего плеча.
         If localCracking And Not triedFinePrefix And displacedPeak And Not (fineGuide Is Nothing) Then
             Dim separation As Double, incomingStep As Double
-            separation = Abs(first.PeakFactor - second.PeakFactor)
-            If separation > GeomMin(first.PeakUncertainty, second.PeakUncertainty) And _
-                    separation <= first.PeakUncertainty + second.PeakUncertainty Then
+            separation = Abs(first.peakFactor - second.peakFactor)
+            If separation > GeomMin(first.peakUncertainty, second.peakUncertainty) And _
+                    separation <= first.peakUncertainty + second.peakUncertainty Then
                 refinedAnchor = PeakRecoveredShoulder(fineTrace, second, fineGuide, common.count, initialPrefixPeak, incomingStep)
                 If refinedAnchor > 0 Then
                     Set anchorFields = fine: Set anchorTrace = fineTrace: anchor = refinedAnchor
                     Set inheritedGuide = fineGuide: nominal = incomingStep / 2#
                     shareRisingIncrement = True
-                    oldBest = GeomMax(oldBest, GeomMax(first.PeakFactor, second.PeakFactor))
-                    recoveredLower = second.PeakFactor - second.PeakUncertainty
+                    oldBest = GeomMax(oldBest, GeomMax(first.peakFactor, second.peakFactor))
+                    recoveredLower = second.peakFactor - second.peakUncertainty
                     triedFinePrefix = True: triedRecoveredShoulder = True: selecting = False
                     mPeakVerificationDetails = mPeakVerificationDetails & "; уточнение пересекающихся интервалов, узел " & CStr(anchor)
                     GoTo StartMeshes
@@ -34815,7 +34815,7 @@ FollowFine:
                     Set inheritedGuide = fineGuide
                     mPeakVerificationDetails = mPeakVerificationDetails & "; прогноз на уточнении по принятым полям"
                 End If
-                oldBest = GeomMax(oldBest, GeomMax(first.PeakFactor, second.PeakFactor))
+                oldBest = GeomMax(oldBest, GeomMax(first.peakFactor, second.peakFactor))
                 triedFinePrefix = True: selecting = False: nominal = nominal / 8#
                 mPeakVerificationDetails = mPeakVerificationDetails & "; уточнение из восходящего состояния " & CStr(anchor)
                 If Not selectShoulder And displacedPeak And reason = "peak outside other bracket" Then
@@ -34824,7 +34824,7 @@ FollowFine:
                     Set commonTrace = anchorTrace.CopyPrefix(anchor): Set fineTrace = commonTrace.CopyPrefix(anchor)
                     For i = 1 To anchor: common.Add anchorFields(i): fine.Add anchorFields(i): Next i
                     prefixPeak = initialPrefixPeak
-                    roughLower = first.PeakFactor - first.PeakUncertainty
+                    roughLower = first.peakFactor - first.peakUncertainty
                     Set second = New CCoupledASDPeakPass: Set fineGuide = New CCoupledASDPeakGuide
                     mPeakVerificationDetails = mPeakVerificationDetails & "; сохранено уже пройденное разбиение"
                     TrackAdmissiblePath fine, fineTrace
@@ -34837,9 +34837,9 @@ FollowFine:
             If displacedPeak Or reason = "field corridor" Or reason = "orientation" Then
                 Dim recoveredPass As CCoupledASDPeakPass, recoveredFields As Collection, recoveredTrace As CCoupledLoadTrace
                 Dim recoveredGuide As CCoupledASDPeakGuide
-                If second.PeakFactor - second.PeakUncertainty > first.PeakFactor + first.PeakUncertainty Then
+                If second.peakFactor - second.peakUncertainty > first.peakFactor + first.peakUncertainty Then
                     Set recoveredPass = second: Set recoveredFields = fine: Set recoveredTrace = fineTrace: Set recoveredGuide = fineGuide
-                ElseIf first.PeakFactor - first.PeakUncertainty > second.PeakFactor + second.PeakUncertainty Then
+                ElseIf first.peakFactor - first.peakUncertainty > second.peakFactor + second.peakUncertainty Then
                     Set recoveredPass = first: Set recoveredFields = coarse: Set recoveredTrace = coarseTrace: Set recoveredGuide = guide
                 End If
                 If Not recoveredPass Is Nothing And Not recoveredGuide Is Nothing Then
@@ -34849,9 +34849,9 @@ FollowFine:
                     If refinedAnchor > 0 Then
                         Set anchorFields = recoveredFields: Set anchorTrace = recoveredTrace: anchor = refinedAnchor
                         Set inheritedGuide = recoveredGuide
-                        oldBest = GeomMax(oldBest, recoveredPass.PeakFactor)
+                        oldBest = GeomMax(oldBest, recoveredPass.peakFactor)
                         nominal = GeomMin(nominal, recoveredStep)
-                        recoveredLower = recoveredPass.PeakFactor - recoveredPass.PeakUncertainty
+                        recoveredLower = recoveredPass.peakFactor - recoveredPass.peakUncertainty
                         triedFinePrefix = True: triedRecoveredShoulder = True: selecting = False
                         mPeakVerificationDetails = mPeakVerificationDetails & "; повтор перед подтверждённым подъёмом, узел " & CStr(anchor)
                         GoTo StartMeshes
@@ -34861,10 +34861,10 @@ FollowFine:
         End If
         If triedRecoveredShoulder And Not triedShiftedPeak And (reason = "peak outside other bracket" Or reason = "orientation" Or _
                 reason = "field corridor" Or reason = "peak fields") Then
-            mPeakVerificationDetails = mPeakVerificationDetails & "; проверка активации у вершин " & CStr(first.PeakFactor) & " и " & CStr(second.PeakFactor)
+            mPeakVerificationDetails = mPeakVerificationDetails & "; проверка активации у вершин " & CStr(first.peakFactor) & " и " & CStr(second.peakFactor)
             Dim passA As New CCoupledASDActivationPass, passB As New CCoupledASDActivationPass
             Dim firstLower As Double, secondLower As Double, commonLower As Double, pairSolved As Boolean
-            firstLower = first.PeakFactor - first.PeakUncertainty: secondLower = second.PeakFactor - second.PeakUncertainty
+            firstLower = first.peakFactor - first.peakUncertainty: secondLower = second.peakFactor - second.peakUncertainty
             commonLower = GeomMin(firstLower, secondLower)
             pairSolved = passA.Follow(mSolver, mOffset, mDirection, coarse, coarseTrace, first.peakIndex, mSearchAccuracy, _
                 absoluteTolerance, relativeTolerance, commonLower, mMaximumLambda, mProbeBudget - mProbeCount)
@@ -34892,14 +34892,14 @@ FollowFine:
                 End If
             End If
             If Not mSolver.ReplayAcceptedFields(fine, fine.count) Then GoTo Restore
-            If Abs(first.PeakFactor - second.PeakFactor) <= first.PeakUncertainty + second.PeakUncertainty Then
+            If Abs(first.peakFactor - second.peakFactor) <= first.peakUncertainty + second.peakUncertainty Then
                 If Not fineGuide Is Nothing And Not mSolver.WallTimeExpired Then
                     Dim fineStep As Double
                     refinedAnchor = PeakRecoveredShoulder(fineTrace, second, fineGuide, common.count, initialPrefixPeak, fineStep)
                     If refinedAnchor > 0 Then
                         Set anchorFields = fine: Set anchorTrace = fineTrace: anchor = refinedAnchor
                         Set inheritedGuide = fineGuide
-                        oldBest = GeomMax(oldBest, GeomMax(second.PeakFactor, first.PeakFactor))
+                        oldBest = GeomMax(oldBest, GeomMax(second.peakFactor, first.peakFactor))
                         triedShiftedPeak = True
                         mPeakVerificationDetails = mPeakVerificationDetails & "; вложенное разбиение перед вершиной, узел " & CStr(anchor)
                         Set first = second: Set coarse = fine: Set coarseTrace = fineTrace
@@ -34907,7 +34907,7 @@ FollowFine:
                         Set common = New Collection: Set fine = New Collection
                         Set commonTrace = anchorTrace.CopyPrefix(anchor): Set fineTrace = commonTrace.CopyPrefix(anchor)
                         For i = 1 To anchor: common.Add anchorFields(i): fine.Add anchorFields(i): Next i
-                        prefixPeak = initialPrefixPeak: roughLower = first.PeakFactor - first.PeakUncertainty
+                        prefixPeak = initialPrefixPeak: roughLower = first.peakFactor - first.peakUncertainty
                         nominal = nominal / 2#: recoveredLower = roughLower: timingUpper = 0#
                         Set second = New CCoupledASDPeakPass: Set fineGuide = New CCoupledASDPeakGuide
                         TrackAdmissiblePath fine, fineTrace
@@ -34921,11 +34921,11 @@ FollowFine:
     Dim peak As TBranchPoint, tail As TBranchPoint, fraction As Double, left As Double, right As Double
 CheckMatchedPasses:
     Dim accuracy As Double, limitingDrop As Double, roughTail As Double
-    peak.Lambda = second.PeakFactor: peak.uncertainty = second.PeakUncertainty: peak.historyIndex = second.peakIndex
+    peak.Lambda = second.peakFactor: peak.uncertainty = second.peakUncertainty: peak.historyIndex = second.peakIndex
     tail.historyIndex = fine.count: fineTrace.ReadPoint tail.historyIndex, fraction, tail.Lambda: tail.uncertainty = second.TailUncertainty
     fineTrace.ReadPoint peak.historyIndex - 1, fraction, left: fineTrace.ReadPoint peak.historyIndex + 1, fraction, right
     accuracy = GeomMax(peak.Lambda - GeomMin(left, right) + peak.uncertainty, _
-        Abs(first.PeakFactor - peak.Lambda) + first.PeakUncertainty + peak.uncertainty)
+        Abs(first.peakFactor - peak.Lambda) + first.peakUncertainty + peak.uncertainty)
     accuracy = GeomMax(accuracy, oldBest - peak.Lambda)
     limitingDrop = (1# - mSearchAccuracy.PeakDropPercent / 100#) * GeomMin(roughLower, peak.Lambda - peak.uncertainty)
     coarseTrace.ReadPoint coarse.count, fraction, roughTail
@@ -34939,7 +34939,7 @@ CheckMatchedPasses:
     RetainVerifiedPeak common.count, peak, accuracy, fine, mDesignHistoryIndex
     If TryCompleteFirstPeak(fine, tail, fineTrace) Then
         mMeta.diagnosticDetails = mMeta.diagnosticDetails & " | Пик по средней координате растяжения ASD; общий участок " & CStr(common.count) & _
-            "; принятые максимумы " & CStr(first.PeakFactor) & " и " & CStr(peak.Lambda)
+            "; принятые максимумы " & CStr(first.peakFactor) & " и " & CStr(peak.Lambda)
         If isEventPair Then mMeta.diagnosticDetails = mMeta.diagnosticDetails & "; подтверждён переход растяжения ASD на двух разбиениях"
         VerifyMeanTensionPeak = True: Exit Function
     End If
@@ -34960,7 +34960,7 @@ End Function
 ' Все более ранние поля сохраняются для восстановления истории материала.
 Private Function PeakRefinementAnchor(ByVal trace As CCoupledLoadTrace, ByVal commonCount As Long, _
         ByVal first As CCoupledASDPeakPass, ByVal second As CCoupledASDPeakPass, ByRef prefixPeak As Double) As Long
-    If Abs(first.PeakFactor - second.PeakFactor) > GeomMin(first.PeakUncertainty, second.PeakUncertainty) Then Exit Function
+    If Abs(first.peakFactor - second.peakFactor) > GeomMin(first.peakUncertainty, second.peakUncertainty) Then Exit Function
     Dim anchor As Long: anchor = second.peakIndex - 1
     If anchor <= commonCount Or anchor < 2 Then Exit Function
     Dim fraction As Double, factor As Double, i As Long, best As Double, left As Double
@@ -34970,7 +34970,7 @@ Private Function PeakRefinementAnchor(ByVal trace As CCoupledLoadTrace, ByVal co
     Next i
     trace.ReadPoint anchor - 1, fraction, left: If fraction <> 1# Then Exit Function
     trace.ReadPoint anchor, fraction, factor: If fraction <> 1# Then Exit Function
-    If factor <= best Or factor <= left Or factor >= second.PeakFactor Then Exit Function
+    If factor <= best Or factor <= left Or factor >= second.peakFactor Then Exit Function
     prefixPeak = factor: PeakRefinementAnchor = anchor
 End Function
 
@@ -34985,7 +34985,7 @@ Private Function PeakRecoveredShoulder(ByVal trace As CCoupledLoadTrace, ByVal p
     trace.ReadPoint candidate - 1, fraction, before: If fraction <> 1# Then Exit Function
     trace.ReadPoint candidate, fraction, at: If fraction <> 1# Then Exit Function
     trace.ReadPoint candidate + 1, fraction, after: If fraction <> 1# Then Exit Function
-    If Not (at > before And after > at And pass.PeakFactor > after) Then Exit Function
+    If Not (at > before And after > at And pass.peakFactor > after) Then Exit Function
     stepSize = guide.incomingStep(candidate - commonCount + 1)
     If stepSize <= 0# Then Exit Function
     Dim maximum As Double, i As Long
@@ -34993,7 +34993,7 @@ Private Function PeakRecoveredShoulder(ByVal trace As CCoupledLoadTrace, ByVal p
         trace.ReadPoint i, fraction, following
         If fraction = 1# Then maximum = GeomMax(maximum, following)
     Next i
-    If maximum >= pass.PeakFactor Then Exit Function
+    If maximum >= pass.peakFactor Then Exit Function
     prefixPeak = maximum: PeakRecoveredShoulder = candidate
 End Function
 
@@ -35028,10 +35028,10 @@ Private Sub SelectReachedHistory()
     If mExplorationFields Is Nothing Then Exit Sub
     If mHasPeak Or mMaterialPoint > 0 Then Exit Sub
     Set mReachedFields = Nothing: Set mReachedTrace = Nothing: mReachedLambda = mBestLambda
-    Dim Branch As Long, i As Long, first As Long, fields As Collection, trace As CCoupledLoadTrace
+    Dim branch As Long, i As Long, first As Long, fields As Collection, trace As CCoupledLoadTrace
     Dim fraction As Double, factor As Double, best As Double, maximum As Double
-    For Branch = 1 To mExplorationFields.count
-        Set fields = mExplorationFields(Branch): Set trace = mExplorationTraces(Branch): first = mExplorationOrigins(Branch) + 1
+    For branch = 1 To mExplorationFields.count
+        Set fields = mExplorationFields(branch): Set trace = mExplorationTraces(branch): first = mExplorationOrigins(branch) + 1
         If fields.count = trace.count And first <= trace.count Then
             best = -1#
             For i = first To trace.count
@@ -35042,7 +35042,7 @@ Private Sub SelectReachedHistory()
                 Set mReachedFields = fields: Set mReachedTrace = trace: mReachedLambda = best
             End If
         End If
-    Next Branch
+    Next branch
     If mReachedTrace Is Nothing Then Exit Sub
     mReachedTrace.ReadAcceptedStage mRelTol, maximum, mReachedAfterPeak, mReachedDescending
     mReachedLambda = maximum
@@ -35825,7 +35825,6 @@ Private Function ExtendPhaseGuide(ByVal fields As Collection, ByVal trace As CCo
     mSolver.AcceptStep: fields.Add field: trace.Add 1#, factor
     ExtendPhaseGuide = True
 End Function
-
 
 
 ====================================================================================================
@@ -45889,7 +45888,7 @@ Friend Function VerifyDirectSteelTrial(ByRef load() As Double, ByVal reinforceme
     strictRelative = GeomMin(relativeTolerance, CHECK_TOLERANCE)
     If Not TryStep(load(1), load(2), load(3), load(4), load(5), load(6), strictAbsolute, strictRelative, maxIterations, seed) Then
         If mMeta.InternalStatus <> rsNumericalFailure Then Exit Function
-        details = "Уточнение стороны предела: " & mMeta.resultComment
+        details = "Уточнение стороны предела: " & mMeta.ResultComment
         VerifyDirectSteelTrial = RestoreDirectForceField(original, load, absoluteTolerance, relativeTolerance)
         Exit Function
     End If
@@ -47390,8 +47389,8 @@ Friend Property Get WallTimeExpired() As Boolean
 End Property
 
 ' Передаёт фактический срок текущей расчётной операции для диагностики остановки.
-Friend Property Get WallTimeLimitSeconds() As Double
-    If Not mWallBudget Is Nothing Then WallTimeLimitSeconds = mWallBudget.MaximumSeconds
+Friend Property Get WallTimeLimitComment() As String
+    If Not mWallBudget Is Nothing Then WallTimeLimitComment = mWallBudget.LimitComment
 End Property
 
 
@@ -48361,7 +48360,7 @@ End Function
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Корректирует все слабые уравнения, связи и шесть интегральных усилий на фиксированной плоскости.
 Private Function TryStrainMetricCorrection(ByRef solution() As Double, ByVal iterations As Long, ByVal width As Double) As Boolean
-    Const goal As Double = 0.25, MAX_RADIUS As Double = 0.7
+    Const GOAL As Double = 0.25, MAX_RADIUS As Double = 0.7
     Dim physical As Long, size As Long, count As Long, pivot As Long, i As Long, j As Long, k As Long
     physical = mGaugeStart - 1: size = mDegreeCount + 1: count = mDegreeCount + COMPONENT_COUNT
     Dim plane() As Double, planeMatrix() As Double, largest As Double, offset As Double
@@ -48383,7 +48382,7 @@ Private Function TryStrainMetricCorrection(ByRef solution() As Double, ByVal ite
     If Not ReadProjectedSectionEquations(solution, plane, pivot, offset, area, length, residual, good, field) Then Exit Function
     If good Then
         For i = 1 To count: score = GeomMax(score, Abs(residual(i)) / tolerance): Next i
-        If score <= goal Then TryStrainMetricCorrection = True: Exit Function
+        If score <= GOAL Then TryStrainMetricCorrection = True: Exit Function
     End If
     If Not ReadEquationSystem(solution, True, raw, tangent, False) Then Exit Function
     mIterations = mIterations + 1
@@ -48417,7 +48416,7 @@ Private Function TryStrainMetricCorrection(ByRef solution() As Double, ByVal ite
             entry = residual(i) / tolerance: score = GeomMax(score, Abs(entry)): sumSquares = sumSquares + entry * entry
         Next i
         If good And score < bestScore Then best = solution: bestScore = score: valid = True
-        If good And score <= goal Then Exit For
+        If good And score <= GOAL Then Exit For
         If refresh Then
             ReDim gradients(1 To size, 1 To COMPONENT_COUNT)
             For i = 1 To COMPONENT_COUNT
@@ -48464,7 +48463,7 @@ Private Function TryStrainMetricCorrection(ByRef solution() As Double, ByVal ite
             End If
             factor = 0.5 * factor
         Next cut
-        If improved And good And candidateScore <= goal Then Exit For
+        If improved And good And candidateScore <= GOAL Then Exit For
         If Not improved Then GoTo FailedMetricStep
         If cut = 0 Then radius = GeomMin(MAX_RADIUS, 1.35 * radius)
         If pass < GeomMin(iterations, 14) Then
@@ -48488,7 +48487,7 @@ End Function
 
 ' Корректирует слабые уравнения, связи и шесть усилий на промежуточной плоскости хорды.
 Private Function TryShearChordCorrection(ByRef solution() As Double, ByVal iterations As Long, ByVal width As Double) As Boolean
-    Const goal As Double = 0.96, MAX_PLANES As Long = 8, USE_DIFFERENCES As Boolean = False
+    Const GOAL As Double = 0.96, MAX_PLANES As Long = 8, USE_DIFFERENCES As Boolean = False
     Dim physical As Long, size As Long, count As Long, pivot As Long, i As Long, j As Long, k As Long
     physical = mGaugeStart - 1: size = mDegreeCount + 1: count = mDegreeCount + COMPONENT_COUNT
     Dim plane() As Double, planeMatrix() As Double, largest As Double, offset As Double
@@ -48507,7 +48506,7 @@ Private Function TryShearChordCorrection(ByRef solution() As Double, ByVal itera
     SetControlledLoad mHybridSeed(size), currentLoad
     tolerance = EquilibriumTolerance(mHybridAbsoluteTolerance, mHybridRelativeTolerance)
     For i = 1 To count: score = GeomMax(score, Abs(residual(i)) / tolerance): Next i
-    If good And score <= goal Then TryShearChordCorrection = True: Exit Function
+    If good And score <= GOAL Then TryShearChordCorrection = True: Exit Function
     If Not ReadEquationSystem(solution, True, raw, tangent, True, centeredProbe:=True) Then Exit Function
     PrepareSpatialArcMetric
     Dim basis As New CCoupledMinimaxBasis, controlSpace As New CCoupledNullSpace
@@ -48537,7 +48536,7 @@ Private Function TryShearChordCorrection(ByRef solution() As Double, ByVal itera
     For pass = 1 To GeomMin(iterations, 14)
         If WallTimeExpired Then Exit For
         If good And score < bestScore Then best = solution: bestScore = score: defined = True
-        If good And score <= goal Then Exit For
+        If good And score <= GOAL Then Exit For
         For i = 1 To mDegreeCount
             For j = 1 To size: allRows(j, i) = tangent(j, i): Next j
         Next i
@@ -48617,7 +48616,7 @@ Private Function TryShearChordCorrection(ByRef solution() As Double, ByVal itera
             End If
             fraction = 0.5 * fraction
         Next cut
-        If Not advanced Or (good And score <= goal) Then Exit For
+        If Not advanced Or (good And score <= GOAL) Then Exit For
         If Not ReadEquationSystem(solution, True, raw, tangent, True, centeredProbe:=True) Then Exit For
     Next pass
 FinishedMinimax:
@@ -49637,7 +49636,7 @@ End Property
 ====================================================================================================
 COMPONENT: CCoupledSectionAnalysis
 TYPE: 2
-LINES: 2085
+LINES: 2149
 ====================================================================================================
 Option Explicit
 
@@ -49667,6 +49666,8 @@ Private mASDFlow As CCoupledASDFlow ' Необязательный неизме�
 Private mCalibratedASD As Boolean, mASDFlowCache As Object ' Табличные законы разных наборов характеристик одного запуска не разделяют историю.
 Private mAutomaticIntegration As Boolean, mAutomaticActive As Boolean, mAutomaticMaximumSeconds As Double
 Private mUserForcePointTarget As Long
+Private Const COMBINATION_MAXIMUM_SECONDS As Double = 600#
+Private mCombinationBudget As CCoupledWallBudget
 Private mAutomaticBudget As CCoupledWallBudget, mAutomaticObserver As CCoupledQuadratureProgress
 Private mCapacityBudget As CCoupledWallBudget, mCapacityStopAfterPeak As Boolean, mCapacityPeakDropPercent As Double
 Private mCapacityActiveBranch As CCoupledLoadContinuation, mCapacityPolicy As CCoupledSearchAccuracy, mCapacityFullSeconds As Double
@@ -49699,7 +49700,7 @@ Friend Sub Initialize(ByVal section As CSectionModel, ByVal transverse As CTrans
         ByVal steelClass As String, ByVal maxIterations As Long, Optional ByVal supplementarySteel As Object = Nothing, _
         Optional ByVal asdFlow As CCoupledASDFlow = Nothing, Optional ByVal discretization As CCoupledDiscretization = Nothing, _
         Optional ByVal concreteLaw As String = "CDP", Optional ByVal concreteLimits As CCoupledASDStrainLimits = Nothing, _
-        Optional ByVal automaticIntegration As Boolean = False, Optional ByVal automaticMaximumSeconds As Double = 170#, Optional ByVal automaticFieldPrediction As Boolean = False)
+        Optional ByVal automaticIntegration As Boolean = False, Optional ByVal automaticMaximumSeconds As Double = COMBINATION_MAXIMUM_SECONDS, Optional ByVal automaticFieldPrediction As Boolean = False)
     mUserForcePointTarget = 0
     mBuildingQuadratureGuide = False: mFollowingQuadratureGuide = False
     Set mTestArcProbeRecords = Nothing: mTestCapturePeak = False
@@ -50133,8 +50134,8 @@ Private Sub SaveCapacityFields(ByVal capacity As CCapacityResult, ByVal solver A
         If Not mCapacityBudget Is Nothing Then
             If capacity.HasUltimatePoint Or capacity.HasSteelLimitPoint Then
                 Set searchBudget = mCapacityBudget
-                capacity.AppendCoupledSearchDiagnostic "Поиск подтверждён за " & CStr(searchBudget.elapsedSeconds) & " с."
-                solver.SetWallBudget Nothing ' Поиск завершён, материал восстанавливается по неизменным принятым полям.
+                capacity.AppendCoupledSearchDiagnostic "Поиск подтверждён за " & CStr(searchBudget.ElapsedSeconds) & " с."
+                solver.SetWallBudget mCombinationBudget ' Поиск завершён; для восстановления полей остаётся общий срок сочетания.
             End If
         End If
         restored = solver.EnsureAcceptedFields(history, history.count)
@@ -50299,6 +50300,8 @@ Private Function CreateNewtonSolver(ByVal response As CCoupledReinforcedResponse
     If Not mCapacityBudget Is Nothing Then
         solver.SetWallBudget mCapacityBudget
         If mCalibratedASD And Not mCapacityStopAfterPeak Then solver.EnableFullASDRecovery
+    Else
+        solver.SetWallBudget mCombinationBudget
     End If
     If mAutomaticActive Then
         solver.SetWallBudget mAutomaticBudget
@@ -50684,9 +50687,13 @@ Private Function SolveTargetCore(ByVal loads As CSectionLoadState, ByVal loadPat
 Failed:
     reason = Err.description: Err.Clear
 unresolved:
-    Erase field: Erase resultants: Set acceptedState = Nothing
+    Erase field: Erase resultants: Set acceptedState = Nothing: Set acceptedTrace = Nothing
     Dim meta As New CResultMeta
-    meta.SetSolverFailure sfcNumericalFailure, rkDirectState, "Точность автоматического интегрирования не подтверждена. " & reason, True
+    If mCombinationBudget.IsExpired Then
+        Set meta = DirectTimeOut()
+    Else
+        meta.SetSolverFailure sfcNumericalFailure, rkDirectState, "Точность автоматического интегрирования не подтверждена. " & reason, True
+    End If
     meta.diagnosticDetails = AutomaticIntegrationDetails
     Set SolveTargetCore = meta
 Finished:
@@ -50697,11 +50704,11 @@ End Function
 Private Function BeginAutomaticIntegration(ByVal loads As CSectionLoadState, ByVal loadPath As String, ByVal spec As CMaterialModelSpec) As Boolean
     If mAutomaticActive Then Err.Raise 5, "CCoupledSectionAnalysis", "Автоматический расчёт не допускает вложенного запуска."
     If mCapacityBudget Is Nothing Then
-        Set mAutomaticBudget = New CCoupledWallBudget: mAutomaticBudget.Initialize mAutomaticMaximumSeconds
+        Set mAutomaticBudget = mCombinationBudget
     Else
         Set mAutomaticBudget = mCapacityBudget
     End If
-    mAutomaticStartedAt = mAutomaticBudget.elapsedSeconds
+    mAutomaticStartedAt = mAutomaticBudget.ElapsedSeconds
     Set mAutomaticFieldPredictor = Nothing: mAutomaticWarmUses = 0
     Set mAutomaticObserver = Nothing: Set mAutomaticLastFields = Nothing: Set mAutomaticLastTrace = Nothing
     mAutomaticReachedLambda = -1#: Set mAutomaticReachedTrace = Nothing
@@ -50748,7 +50755,7 @@ End Sub
 ' Возвращает исходную подготовку для следующего сочетания; последний фактический оператор остаётся доступен для вывода.
 Private Sub RestoreAutomaticIntegration(ByVal original As CCoupledDiscretization, ByVal originalCache As Object)
     mAutomaticActive = False
-    Set mAutomaticReachedTrace = Nothing
+    Set mAutomaticReachedTrace = Nothing: Set mAutomaticBudget = Nothing
     Set mDiscretization = original: Set mOperatorCache = originalCache
 End Sub
 
@@ -50875,7 +50882,7 @@ Private Function AutomaticIntegrationDetails(Optional ByVal includeCapacityTimin
         "; проверок " & CStr(mAutomaticChecks) & "; повторов из нулевой истории " & CStr(mAutomaticRebuilds) & _
         "; индикатор/бюджет " & CStr(mAutomaticRatio) & "; окончательный контроль " & CStr(mAutomaticVerified) & "; контроль и подбор, с " & CStr(mAutomaticControlSeconds) & "."
     If includeCapacityTiming Then
-        Dim elapsed As Double: elapsed = mAutomaticBudget.elapsedSeconds - mAutomaticStartedAt
+        Dim elapsed As Double: elapsed = mAutomaticBudget.ElapsedSeconds - mAutomaticStartedAt
         AutomaticIntegrationDetails = AutomaticIntegrationDetails & " Начато проверок " & CStr(mAutomaticStartedChecks) & _
             "; решение и подготовка, с " & CStr(GeomMax(0#, elapsed - mAutomaticControlSeconds)) & "."
     End If
@@ -50996,7 +51003,7 @@ Private Function InterruptedCapacity(ByVal loadPath As String, ByVal interruptio
         Dim timedOut As Boolean
         If Not mCapacityBudget Is Nothing Then
             timedOut = mCapacityBudget.IsExpired
-            If timedOut Then stopCause = "Лимит " & CStr(mCapacityBudget.MaximumSeconds) & " с"
+            If timedOut Then stopCause = mCapacityBudget.LimitComment
         End If
         Set interruptedMeta = New CResultMeta
         Dim comment As String: comment = mCapacityPolicy.UnfinishedComment(stopCause, False, False, False)
@@ -51029,25 +51036,35 @@ Private Function SolveCapacityWithBudget(ByVal loads As CSectionLoadState, ByVal
         ByVal LambdaTolerance As Double, ByVal maxIterations As Long, _
         Optional ByRef acceptedTrace As CCoupledLoadTrace = Nothing, _
         Optional ByVal progress As ICoupledContinuationProgress = Nothing, _
-        Optional ByVal relativeLambdaTolerance As Double = 0#) As CCapacityResult
-    If Not mCapacityBudget Is Nothing Then Err.Raise 5, "CCoupledSectionAnalysis", "Поиск предела не допускает вложенного запуска."
+        Optional ByVal relativeLambdaTolerance As Double = 0#, _
+        Optional ByVal combinationBudget As CCoupledWallBudget = Nothing) As CCapacityResult
+    If Not mCombinationBudget Is Nothing Then Err.Raise 5, "CCoupledSectionAnalysis", "Поиск предела не допускает вложенного запуска."
     On Error GoTo Failed
+    If combinationBudget Is Nothing Then Set combinationBudget = NewCombinationBudget()
+    Set mCombinationBudget = combinationBudget
+    Set acceptedTrace = Nothing
     Set mCapacityActiveBranch = Nothing: Set mCapacityPolicy = Nothing
     Dim policy As New CCoupledSearchAccuracy, fullSeconds As Double
     fullSeconds = mCapacityFullSeconds: If fullSeconds = 0# Then fullSeconds = 240#
     policy.Initialize LambdaTolerance, relativeLambdaTolerance, stopAtFirstPeak:=mCapacityStopAfterPeak, _
         requiredDropPercent:=mCapacityPeakDropPercent, fullBranchSeconds:=fullSeconds
     Set mCapacityPolicy = policy
-    Set mCapacityBudget = New CCoupledWallBudget: mCapacityBudget.Initialize policy.MaximumSearchSeconds
+    If mAutomaticIntegration Then
+        Set mCapacityBudget = mCombinationBudget ' Auto использует общий срок сочетания, включая прямое НДС и все перестроения.
+    Else
+        Set mCapacityBudget = New CCoupledWallBudget
+        mCapacityBudget.Initialize policy.MaximumSearchSeconds, mCombinationBudget
+    End If
+    mCapacityBudget.RequireAvailable
     Set SolveCapacityWithBudget = SolveCapacityCore(loads, loadPath, spec, initialLambda, maximumLambda, LambdaTolerance, maxIterations, _
         acceptedTrace, progress, relativeLambdaTolerance)
-    Set mCapacityBudget = Nothing: Set mCapacityActiveBranch = Nothing: Set mCapacityPolicy = Nothing
+    ReleaseCapacityBudget
     Exit Function
 Failed:
     Dim capacityFailure As String, capacityFailureSource As String, capacityFailureNumber As Long
     capacityFailure = Err.description: capacityFailureSource = Err.source: capacityFailureNumber = Err.number: Err.Clear
     If capacityFailureNumber = 18 Then
-        Set mCapacityBudget = Nothing: Set mCapacityActiveBranch = Nothing: Set mCapacityPolicy = Nothing
+        ReleaseCapacityBudget
         Err.Raise capacityFailureNumber, capacityFailureSource, capacityFailure
     End If
     If mCapacityPolicy Is Nothing Then
@@ -51060,9 +51077,14 @@ Failed:
         If Not mAutomaticActive Then ReportAcceptedProgress progress, finalFields, acceptedTrace, Interrupted.ResultMeta
         Set SolveCapacityWithBudget = Interrupted
     End If
-    Set mCapacityBudget = Nothing: Set mCapacityActiveBranch = Nothing: Set mCapacityPolicy = Nothing
+    ReleaseCapacityBudget
 End Function
 
+' Сбрасывает состояние завершённой операции до обработки следующего сочетания.
+Private Sub ReleaseCapacityBudget()
+    Set mCapacityBudget = Nothing: Set mCapacityPolicy = Nothing: Set mCapacityActiveBranch = Nothing
+    Set mCombinationBudget = Nothing
+End Sub
 
 
 
@@ -51100,23 +51122,64 @@ Friend Function SolveTarget(ByVal loads As CSectionLoadState, ByVal loadPath As 
         ByVal spec As CMaterialModelSpec, ByRef field() As Double, ByRef resultants() As Double, _
         Optional ByVal captureFields As Boolean = False, Optional ByRef acceptedState As CSectionStateResult = Nothing, _
         Optional ByRef acceptedTrace As CCoupledLoadTrace = Nothing, _
-        Optional ByVal progress As ICoupledContinuationProgress = Nothing) As CResultMeta
+        Optional ByVal progress As ICoupledContinuationProgress = Nothing, _
+        Optional ByVal combinationBudget As CCoupledWallBudget = Nothing) As CResultMeta
+    If Not mCombinationBudget Is Nothing Then Err.Raise 5, "CCoupledSectionAnalysis", "Расчёт НДС не допускает вложенного запуска."
+    If combinationBudget Is Nothing Then Set combinationBudget = NewCombinationBudget()
+    Set mCombinationBudget = combinationBudget
+    On Error GoTo Failed
+    mCombinationBudget.RequireAvailable
     Dim result As CResultMeta
     Set result = SolveTargetCore(loads, loadPath, spec, field, resultants, captureFields, acceptedState, acceptedTrace, progress)
+Finished:
+    Set mCombinationBudget = Nothing
+    On Error GoTo 0
     AppendIntegrationDetails result
     Set SolveTarget = result
+    Exit Function
+Failed:
+    Dim number As Long, origin As String, reason As String
+    number = Err.number: origin = Err.source: reason = Err.description
+    If number = vbObjectError + 1874 And origin = "CCoupledWallBudget" Then
+        Erase field: Erase resultants: Set acceptedState = Nothing: Set acceptedTrace = Nothing
+        Set result = DirectTimeOut()
+        Resume Finished
+    End If
+    Set mCombinationBudget = Nothing
+    Err.Raise number, origin, reason
 End Function
 
-' Ищет предел с прежним общим бюджетом и сохраняет выбранный режим интегрирования в подробной диагностике.
+' Возвращает остановку прямого связанного расчёта по общему времени.
+Private Function DirectTimeOut() As CResultMeta
+    Dim meta As New CResultMeta
+    meta.SetResult rsTimeOut, rcTimeLimitReached, rkDirectState, mCombinationBudget.LimitComment & ". Равновесие заданных усилий не подтверждено."
+    Set DirectTimeOut = meta
+End Function
+
+' Даёт прямому НДС и поиску предела одну отметку времени на сочетание.
+Friend Function NewCombinationBudget() As CCoupledWallBudget
+    Dim seconds As Double: seconds = COMBINATION_MAXIMUM_SECONDS
+    If mAutomaticIntegration Then seconds = GeomMin(seconds, mAutomaticMaximumSeconds)
+    Dim budget As New CCoupledWallBudget: budget.Initialize seconds
+    Set NewCombinationBudget = budget
+End Function
+
+' Режим определяет применимость отдельного пользовательского лимита поиска предела.
+Friend Property Get UsesAutomaticIntegration() As Boolean
+    UsesAutomaticIntegration = mAutomaticIntegration
+End Property
+
+' Ищет предел в общем сроке сочетания и сохраняет режим интегрирования в подробной диагностике.
 Friend Function SolveCapacity(ByVal loads As CSectionLoadState, ByVal loadPath As String, _
         ByVal spec As CMaterialModelSpec, ByVal initialLambda As Double, ByVal maximumLambda As Double, _
         ByVal LambdaTolerance As Double, ByVal maxIterations As Long, _
         Optional ByRef acceptedTrace As CCoupledLoadTrace = Nothing, _
         Optional ByVal progress As ICoupledContinuationProgress = Nothing, _
-        Optional ByVal relativeLambdaTolerance As Double = 0#) As CCapacityResult
+        Optional ByVal relativeLambdaTolerance As Double = 0#, _
+        Optional ByVal combinationBudget As CCoupledWallBudget = Nothing) As CCapacityResult
     Dim result As CCapacityResult
     Set result = SolveCapacityWithBudget(loads, loadPath, spec, initialLambda, maximumLambda, LambdaTolerance, maxIterations, _
-        acceptedTrace, progress, relativeLambdaTolerance)
+        acceptedTrace, progress, relativeLambdaTolerance, combinationBudget)
     If result.ResultMeta.InternalStatus = rsTimeOut Then
         Dim path As CLoadPathVector: Set path = BuildPath(loads, loadPath)
         result.StoreTimeOutLoad path, loads, mCenterX, mCenterY
@@ -51302,7 +51365,7 @@ finish:
     End If
     Set meta = New CResultMeta
     If expired Then
-        stopReason = "Лимит " & CStr(mCapacityBudget.MaximumSeconds) & " с"
+        stopReason = mCapacityBudget.LimitComment
         meta.SetResult rsTimeOut, rcTimeLimitReached, rkCapacity, mCapacityPolicy.UnfinishedComment(stopReason, last < lower, descending, False)
     Else
         meta.SetSolverFailure sfcNumericalFailure, rkCapacity, mCapacityPolicy.UnfinishedComment("NumFail", last < lower, descending, False), True
@@ -51585,7 +51648,7 @@ Private Sub BuildCapacityGuideHistory(ByVal loads As CSectionLoadState, ByVal lo
     globalClock.RequireAvailable
     Dim guideShare As Double: guideShare = CAPACITY_GUIDE_TIME_SHARE
     If adaptiveGuide Then guideShare = 0.4 ' При медленном построении оставляем 60% общего срока целевой квадратуре.
-    guideClock.Initialize GeomMin(guideShare * globalClock.MaximumSeconds, globalClock.MaximumSeconds - globalClock.elapsedSeconds)
+    guideClock.Initialize guideShare * globalClock.MaximumSeconds, globalClock
     Set mDiscretization = guidePlan: Set mOperatorCache = CreateObject("Scripting.Dictionary"): Set mCapacityBudget = guideClock
     Set mCompletedGuideFields = Nothing: Set mCompletedGuideTrace = Nothing
     mBuildingQuadratureGuide = True: mBuildingAdaptiveGuide = adaptiveGuide
@@ -51622,7 +51685,7 @@ Private Function SolveCapacityUsingGuide(ByVal loads As CSectionLoadState, ByVal
         relativeLambdaTolerance, guidePlan, guideFields, guideTrace, adaptiveGuide
     If guideFields Is Nothing Or guideTrace Is Nothing Then Exit Function
     If guideFields.count < 3 Or guideFields.count <> guideTrace.count Or mCapacityBudget.IsExpired Then Exit Function
-    Dim guideSeconds As Double: guideSeconds = mCapacityBudget.elapsedSeconds
+    Dim guideSeconds As Double: guideSeconds = mCapacityBudget.ElapsedSeconds
     Dim response As New CCoupledReinforcedResponse, concrete As New CCoupledConcreteResponse, models As Object
     Dim fc As Double, ft As Double, meta As CResultMeta, guideDetails As String
     Dim guided As New CCoupledASDGuidedContinuation, tail As New CCoupledASDGuidedContinuation, solved As CCoupledASDGuidedContinuation
@@ -51644,7 +51707,7 @@ Private Function SolveCapacityUsingGuide(ByVal loads As CSectionLoadState, ByVal
         STRESS_TOLERANCE, RELATIVE_TOLERANCE
     guided.CopyAccepted fields, trace
     guideDetails = guideDetails & " По направляющей принято " & CStr(fields.count) & " состояний за " & _
-        CStr(mCapacityBudget.elapsedSeconds - guideSeconds) & " с."
+        CStr(mCapacityBudget.ElapsedSeconds - guideSeconds) & " с."
     If fields.count < 3 Or mCapacityBudget.IsExpired Then GoTo GuideUnresolved
     path.components offset, direction
     tail.UseRecoveredGrowthPrediction True
@@ -51688,7 +51751,7 @@ GuideUnresolved:
     trace.ReadAcceptedStage RELATIVE_TOLERANCE, lower, observedDecline, descending
     expired = expired Or mCapacityBudget.IsExpired
     Dim stopCause As String: stopCause = "NumFail"
-    If expired Then stopCause = "Лимит " & CStr(mCapacityBudget.MaximumSeconds) & " с"
+    If expired Then stopCause = mCapacityBudget.LimitComment
     Dim comment As String
     If limitLambda > 0# And limitLambda >= lower Then
         comment = stopCause & ": контроль НДС при заданной нагрузке не завершён."
@@ -52946,7 +53009,7 @@ End Property
 ====================================================================================================
 COMPONENT: CCoupledWallBudget
 TYPE: 2
-LINES: 47
+LINES: 71
 ====================================================================================================
 Option Explicit
 
@@ -52957,25 +53020,41 @@ Option Explicit
 ' учитывается для операций короче суток. Истечение не означает разрушение.
 
 Private mReady As Boolean, mStart As Double, mSeconds As Double
+Private mLimitComment As String
 
 ' Фиксирует общий предел один раз; уже начатая операция не продлевается.
-Friend Sub Initialize(ByVal MaximumSeconds As Double)
+Friend Sub Initialize(ByVal MaximumSeconds As Double, Optional ByVal parent As CCoupledWallBudget = Nothing)
     If mReady Then Err.Raise 5, "CCoupledWallBudget", "Начатый бюджет времени не изменяется."
     If MaximumSeconds <> MaximumSeconds Then Err.Raise 5, "CCoupledWallBudget", "Предел времени содержит неопределённое число."
     If MaximumSeconds <= 0# Or MaximumSeconds >= 86400# Then Err.Raise 5, "CCoupledWallBudget", "Предел времени должен быть положительным и меньше суток."
-    mStart = Timer: mSeconds = MaximumSeconds: mReady = True
+    mStart = Timer: mSeconds = MaximumSeconds
+    mLimitComment = "Лимит " & CStr(MaximumSeconds) & " с"
+    If Not parent Is Nothing Then
+        Dim remaining As Double: remaining = parent.SecondsRemainingAt(mStart)
+        If remaining <= mSeconds Then mSeconds = remaining: mLimitComment = parent.LimitComment
+    End If
+    mReady = True
 End Sub
 
 ' Возвращает фактическую длительность без округления и переустановки начала.
-Friend Property Get elapsedSeconds() As Double
-    If Not mReady Then Err.Raise 5, "CCoupledWallBudget", "Подготовьте бюджет времени."
-    elapsedSeconds = CDbl(Timer) - mStart
-    If elapsedSeconds < 0# Then elapsedSeconds = elapsedSeconds + 86400#
+Friend Property Get ElapsedSeconds() As Double
+    ElapsedSeconds = ElapsedAt(CDbl(Timer))
 End Property
+
+' Считает срок дочернего этапа по той же отметке, с которой этап начинает отсчёт.
+Friend Function SecondsRemainingAt(ByVal currentSecond As Double) As Double
+    SecondsRemainingAt = GeomMax(0#, mSeconds - ElapsedAt(currentSecond))
+End Function
+
+Private Function ElapsedAt(ByVal currentSecond As Double) As Double
+    If Not mReady Then Err.Raise 5, "CCoupledWallBudget", "Подготовьте бюджет времени."
+    ElapsedAt = currentSecond - mStart
+    If ElapsedAt < 0# Then ElapsedAt = ElapsedAt + 86400#
+End Function
 
 ' Проверяет общий срок до продолжения материальных обновлений или новой пробы.
 Friend Sub RequireAvailable()
-    If elapsedSeconds >= mSeconds Then Err.Raise vbObjectError + 1874, "CCoupledWallBudget", _
+    If ElapsedSeconds >= mSeconds Then Err.Raise vbObjectError + 1874, "CCoupledWallBudget", _
         "Достигнут предел времени операции. Физический предел сечения этим не подтверждается."
 End Sub
 
@@ -52983,7 +53062,7 @@ End Sub
 
 ' Сообщает истечение срока без исключения, чтобы результат сохранял корректную причину прерывания.
 Friend Property Get IsExpired() As Boolean
-    IsExpired = (elapsedSeconds >= mSeconds)
+    IsExpired = (ElapsedSeconds >= mSeconds)
 End Property
 
 ' Возвращает фактический неизменяемый срок операции для короткого сообщения.
@@ -52991,6 +53070,14 @@ Friend Property Get MaximumSeconds() As Double
     If Not mReady Then Err.Raise 5, "CCoupledWallBudget", "Подготовьте бюджет времени."
     MaximumSeconds = mSeconds
 End Property
+
+' Возвращает исходный ограничивающий срок, даже если этапу достался только его остаток.
+Friend Property Get LimitComment() As String
+    If Not mReady Then Err.Raise 5, "CCoupledWallBudget", "Подготовьте бюджет времени."
+    LimitComment = mLimitComment
+End Property
+
+
 
 
 
@@ -68248,7 +68335,7 @@ End Sub
 ====================================================================================================
 COMPONENT: CBatchSectionCalculator
 TYPE: 2
-LINES: 2555
+LINES: 2565
 ====================================================================================================
 Option Explicit
 
@@ -68522,7 +68609,7 @@ End Property
 
 ' Подключает внешний отчёт выполнения и добавляет в него события расчёта.
 ' Открытие и сохранение файла выполняет вызывающий Excel-макрос.
-Public Property Set executionReport(ByVal report As CExecutionReport)
+Public Property Set ExecutionReport(ByVal report As CExecutionReport)
     Set mReport = report
     If mReport Is Nothing Then Set mReport = New CExecutionReport
     Set mReport.UnitSystem = mReportUnits
@@ -69199,12 +69286,15 @@ Private Sub RunCoupledCombination(ByVal index As Long, ByVal profile As CCalcula
     Dim preparationError As String, numericalReady As Boolean: numericalReady = True
     If Not mCoupledAnalysis Is Nothing And (profile.StrengthDirectStateEnabled Or capacityRequested) Then _
         numericalReady = TryConfigureCoupledNumerics(preparationError)
+    Dim calculationBudget As CCoupledWallBudget
+    If Not mCoupledAnalysis Is Nothing And numericalReady And (profile.StrengthDirectStateEnabled Or capacityRequested) Then _
+        Set calculationBudget = mCoupledAnalysis.NewCombinationBudget()
     Dim meta As CResultMeta, field() As Double, resultants() As Double, trace As CCoupledLoadTrace
     If profile.StabilityEnabled Then
         ReportSection "Продольный изгиб и устойчивость по N, Mx и My"
         RunStabilityFilter index, profile.StabilityValueSet
-        Set meta = combined.stabilityMeta
-        meta.resultComment = Trim$(meta.resultComment & " " & CoupledStabilityScope())
+        Set meta = combined.StabilityMeta
+        meta.ResultComment = Trim$(meta.ResultComment & " " & CoupledStabilityScope())
         combined.SetStabilityMeta meta
     Else
         combined.SetStabilityMeta NotRequestedMeta(rkStability)
@@ -69222,7 +69312,8 @@ Private Sub RunCoupledCombination(ByVal index As Long, ByVal profile As CCalcula
         ReportStep reason
     ElseIf profile.StrengthDirectStateEnabled Then
         Dim acceptedState As CSectionStateResult
-        Set meta = mCoupledAnalysis.SolveTarget(mWorkingLoads(index), mWorkingPaths(index), profile.strengthSpec, field, resultants, True, acceptedState, trace)
+        Set meta = mCoupledAnalysis.SolveTarget(mWorkingLoads(index), mWorkingPaths(index), profile.strengthSpec, field, resultants, _
+            True, acceptedState, trace, combinationBudget:=calculationBudget)
         combined.StoreCoupledTrace False, trace
         If Not acceptedState Is Nothing Then
             combined.AddState acceptedState
@@ -69230,7 +69321,7 @@ Private Sub RunCoupledCombination(ByVal index As Long, ByVal profile As CCalcula
             combined.StoreCoupledResultants resultants
         End If
         combined.SetDirectStateMeta meta
-        ReportStep meta.resultComment
+        ReportStep meta.ResultComment
         If Len(meta.diagnosticDetails) > 0 Then ReportStep meta.diagnosticDetails
     End If
 
@@ -69245,11 +69336,11 @@ Private Sub RunCoupledCombination(ByVal index As Long, ByVal profile As CCalcula
                 Dim capacity As CCapacityResult
                 Set capacity = mCoupledAnalysis.SolveCapacity(mWorkingLoads(index), mWorkingPaths(index), profile.strengthSpec, _
                     mCapacityInitialLambda, mCapacityMaxLambda, mCapacityToleranceLambda, mCapacitySolverMaxIterations, trace, _
-                        relativeLambdaTolerance:=mCoupledCapacityRelativeTolerance)
+                        relativeLambdaTolerance:=mCoupledCapacityRelativeTolerance, combinationBudget:=calculationBudget)
                 combined.StoreCoupledTrace True, trace
                 combined.StoreCapacityResult capacity
                 Set meta = capacity.ResultMeta
-                ReportStep meta.resultComment
+                ReportStep meta.ResultComment
                 If Len(meta.diagnosticDetails) > 0 Then ReportStep meta.diagnosticDetails
                 If capacity.HasSteelLimitPoint And Not capacity.IsTransverseLimit Then _
                     ReportValue "Множитель предела продольной арматуры", FormatNumberInvariant(capacity.CoupledLimitLambda)
@@ -69292,12 +69383,12 @@ Private Sub ReportCoupledTransverse(ByVal state As CSectionStateResult, ByVal ca
     End If
     If hasLimit Then
         ReportValue "Статус предела поперечной арматуры", capacity.TransverseLimitStatus
-        ReportStep capacity.limitState
+        ReportStep capacity.LimitState
         If capacity.HasSteelLimitPoint Then
             ReportValue "Коэффициент запаса хомута на выбранной траектории", FormatNumberInvariant(capacity.CoupledLimitLambda)
-            Dim limitState As CSectionStateResult: Set limitState = capacity.SteelLimitStateResult
-            If Not limitState Is Nothing Then
-                If limitState.CopyCoupledTransverseControl(control, utilization, stress, strain, strainLimit) Then
+            Dim LimitState As CSectionStateResult: Set LimitState = capacity.SteelLimitStateResult
+            If Not LimitState Is Nothing Then
+                If LimitState.CopyCoupledTransverseControl(control, utilization, stress, strain, strainLimit) Then
                     ReportValue "Контрольная точка при предельной нагрузке", control
                     ReportValue "Напряжение вдоль стержня при предельной нагрузке, МПа", FormatNumberInvariant(stress)
                     ReportValue "Деформация вдоль стержня при предельной нагрузке", FormatNumberInvariant(strain)
@@ -69369,17 +69460,17 @@ Private Sub RunStabilityFilter(ByVal index As Long, ByVal valueSet As EMaterialV
         mStabilitySP63DeltaEMax, mStabilitySP35PhiP, _
         mStabilitySP35NOverNcrLimit, mStabilitySP35Table721, mMomentZeroFilter, mStabilitySP35TableInputError
 
-    Dim stabilityMeta As CResultMeta
-    Set stabilityMeta = stability.ResultMeta
-    mResults(index).StoreStabilityResult stabilityMeta, stability, referenceX, referenceY
+    Dim StabilityMeta As CResultMeta
+    Set StabilityMeta = stability.ResultMeta
+    mResults(index).StoreStabilityResult StabilityMeta, stability, referenceX, referenceY
     If stability.inputValid And stability.applicable And stability.CheckPassed Then _
         ApplyStabilityDesignLoads index, stability, referenceX, referenceY
 
     ReportValue "Статус устойчивости", mResults(index).StabilityResult.status
-    ReportMetaComment "Комментарий результата устойчивости", mResults(index).stabilityMeta
-    ReportValue "Нормативный блок", mReport.StabilityCodeDisplayName(stability.Code)
+    ReportMetaComment "Комментарий результата устойчивости", mResults(index).StabilityMeta
+    ReportValue "Нормативный блок", mReport.StabilityCodeDisplayName(stability.code)
     ReportValue "Материалы для устойчивости", MaterialValueSetToText(valueSet)
-    ReportValue "Расчетная ветвь", mReport.StabilityBranchDisplayName(stability.Branch)
+    ReportValue "Расчетная ветвь", mReport.StabilityBranchDisplayName(stability.branch)
     ReportValue "Контрольная сила устойчивости", mReport.FormatCompressionForce(stability.CriticalForce)
     ReportValue "Минимальный запас устойчивости", FormatNumberInvariant(stability.ReserveFactor)
     ReportValue "Итоговые N/Mx/My после фильтра", _
@@ -69601,28 +69692,28 @@ End Sub
 ' Начальные приближения, повторные попытки и численное продолжение диаграмм
 ' обрабатывает общий CStateSolutionRunner.
 Private Function RunProfileState(ByVal index As Long, ByVal stateType As ESectionStateType, _
-        ByVal MaterialRole As ECalculationPurpose, ByVal spec As CMaterialModelSpec, _
-        Optional ByVal UseDiagramExtension As Boolean = True, _
+        ByVal materialRole As ECalculationPurpose, ByVal spec As CMaterialModelSpec, _
+        Optional ByVal useDiagramExtension As Boolean = True, _
         Optional ByVal mergeIntoDirectStateStatus As Boolean = True) As CStateSolutionRunner
     mResults(index).SetDiagramExtensionEnabled mMaterialProvider.diagramExtensionEnabled
     Dim effectiveDiagramExtension As Boolean
-    effectiveDiagramExtension = (UseDiagramExtension And mResults(index).diagramExtensionEnabled)
+    effectiveDiagramExtension = (useDiagramExtension And mResults(index).diagramExtensionEnabled)
 
     Dim request As CStateRequest
     Set request = New CStateRequest
-    request.Initialize stateType, MaterialRole, spec, mWorkingLoads(index).n, mWorkingLoads(index).InternalMx, mWorkingLoads(index).InternalMy, _
+    request.Initialize stateType, materialRole, spec, mWorkingLoads(index).n, mWorkingLoads(index).InternalMx, mWorkingLoads(index).InternalMy, _
         effectiveDiagramExtension, effectiveDiagramExtension
 
     Dim provider As CStateProvider
     Set provider = CreateStateProvider(index)
 
-    Dim stateResult As CSectionStateResult
-    Set stateResult = provider.GetOrSolve(request)
+    Dim StateResult As CSectionStateResult
+    Set StateResult = provider.GetOrSolve(request)
 
     Dim runner As CStateSolutionRunner
     Set runner = provider.LastRunner
 
-    If stateResult Is Nothing Then
+    If StateResult Is Nothing Then
         If mergeIntoDirectStateStatus Then MergeDirectStateMeta index, _
             MissingStateMeta(runner, "Прямое НДС не получено: решатель не вернул расчетное состояние.")
         ReportStep "Прямое НДС " & SectionStateDisplayName(stateType) & " не вернуло расчетное состояние."
@@ -69632,10 +69723,10 @@ Private Function RunProfileState(ByVal index As Long, ByVal stateType As ESectio
 
     Dim service As CSectionSolver
     If Not runner Is Nothing Then Set service = runner.ResultSolver
-    If stateType = sstStrengthState Then mResults(index).StoreSectionStateResult stateResult, _
+    If stateType = sstStrengthState Then mResults(index).StoreSectionStateResult StateResult, _
         mMaterialProvider.ConcreteMaterialFromSpec(spec), mMaterialProvider.SteelMaterialFromSpec(spec)
 
-    ReportValue "НДС " & SectionStateDisplayName(stateType) & " сошлось", IIf(stateResult.Converged, "да", "нет")
+    ReportValue "НДС " & SectionStateDisplayName(stateType) & " сошлось", IIf(StateResult.Converged, "да", "нет")
     If provider.LastStateWasReused Then
         ReportStep "Прямое НДС " & SectionStateDisplayName(stateType) & " взято из сохранённого результата без повторного решения равновесия."
     ElseIf Not runner Is Nothing Then
@@ -69644,24 +69735,24 @@ Private Function RunProfileState(ByVal index As Long, ByVal stateType As ESectio
         If Not service Is Nothing Then ReportBlock "Итерации прямого CSectionSolver", service.DiagnosticLog
     End If
 
-    If Not stateResult.Converged Then
-        If mergeIntoDirectStateStatus Then MergeDirectStateMeta index, stateResult.ResultMeta
-        ReportStep "Прямое НДС " & SectionStateDisplayName(stateType) & " не сошлось: " & stateResult.stopReason
+    If Not StateResult.Converged Then
+        If mergeIntoDirectStateStatus Then MergeDirectStateMeta index, StateResult.ResultMeta
+        ReportStep "Прямое НДС " & SectionStateDisplayName(stateType) & " не сошлось: " & StateResult.stopReason
         Set RunProfileState = runner
         Exit Function
     End If
 
     Dim stateStatus As String
-    stateStatus = mStatusPolicy.ExternalStatus(stateResult.ResultMeta)
-    If stateResult.extensionUsed Or Not stateResult.withinPhysicalRange Then
-        If mergeIntoDirectStateStatus Then MergeDirectStateMeta index, stateResult.ResultMeta
+    stateStatus = mStatusPolicy.ExternalStatus(StateResult.ResultMeta)
+    If StateResult.extensionUsed Or Not StateResult.withinPhysicalRange Then
+        If mergeIntoDirectStateStatus Then MergeDirectStateMeta index, StateResult.ResultMeta
         ReportStep "Прямое НДС " & SectionStateDisplayName(stateType) & " найдено, но вышло за физический диапазон диаграммы материала."
     Else
-        If mergeIntoDirectStateStatus Then MergeDirectStateMeta index, stateResult.ResultMeta
+        If mergeIntoDirectStateStatus Then MergeDirectStateMeta index, StateResult.ResultMeta
     End If
     ReportValue "Статус прямого НДС", stateStatus
-    ReportMetaComment "Комментарий результата НДС", stateResult.ResultMeta
-    ReportValue "Использовано продолжение диаграммы", IIf(stateResult.extensionUsed, "да", "нет")
+    ReportMetaComment "Комментарий результата НДС", StateResult.ResultMeta
+    ReportValue "Использовано продолжение диаграммы", IIf(StateResult.extensionUsed, "да", "нет")
     Set RunProfileState = runner
 End Function
 
@@ -69801,27 +69892,27 @@ End Sub
 ' Проверяет пригодность текущего НДС с трещинами для нормальных и продольных трещин.
 ' Если НДС непригодно, возвращает фактическую причину этого этапа,
 ' а зависимые формулы отдельно отмечаются как недоступные.
-Private Function CurrentCrackedStateReady(ByVal stateResult As CSectionStateResult, _
+Private Function CurrentCrackedStateReady(ByVal StateResult As CSectionStateResult, _
         ByVal runner As CStateSolutionRunner, ByRef currentStateMeta As CResultMeta, _
         ByRef blockReason As String) As Boolean
-    Set currentStateMeta = CurrentCrackedStateMeta(stateResult, runner, blockReason)
-    If stateResult Is Nothing Then Exit Function
-    If Not stateResult.Converged Then Exit Function
-    If stateResult.extensionUsed Or Not stateResult.withinPhysicalRange Then Exit Function
+    Set currentStateMeta = CurrentCrackedStateMeta(StateResult, runner, blockReason)
+    If StateResult Is Nothing Then Exit Function
+    If Not StateResult.Converged Then Exit Function
+    If StateResult.extensionUsed Or Not StateResult.withinPhysicalRange Then Exit Function
     CurrentCrackedStateReady = True
 End Function
 
 ' Возвращает статус текущего НДС с трещинами, даже если CStateProvider
 ' не создал объект состояния. Так сохраняется исходная причина неудачи
 ' без подмены её ошибкой формулы ширины трещины.
-Private Function CurrentCrackedStateMeta(ByVal stateResult As CSectionStateResult, _
+Private Function CurrentCrackedStateMeta(ByVal StateResult As CSectionStateResult, _
         ByVal runner As CStateSolutionRunner, ByRef blockReason As String) As CResultMeta
-    If Not stateResult Is Nothing Then
-        Set CurrentCrackedStateMeta = stateResult.ResultMeta
-        blockReason = CurrentCrackedStateMeta.resultComment
+    If Not StateResult Is Nothing Then
+        Set CurrentCrackedStateMeta = StateResult.ResultMeta
+        blockReason = CurrentCrackedStateMeta.ResultComment
         If Len(Trim$(blockReason)) = 0 Then
-            If Not stateResult.Converged Then blockReason = "Для заданного сочетания не найдено равновесие сечения с трещинами."
-            If stateResult.extensionUsed Or Not stateResult.withinPhysicalRange Then _
+            If Not StateResult.Converged Then blockReason = "Для заданного сочетания не найдено равновесие сечения с трещинами."
+            If StateResult.extensionUsed Or Not StateResult.withinPhysicalRange Then _
                 blockReason = "НДС с трещинами найдено с выходом за физические пределы диаграмм материалов."
         End If
         Exit Function
@@ -70119,8 +70210,8 @@ End Sub
 ' Причины уже сформированы расчётом и при записи заново не собираются.
 Private Sub ReportMetaComment(ByVal label As String, ByVal meta As CResultMeta)
     If meta Is Nothing Then Exit Sub
-    If Len(Trim$(meta.resultComment)) = 0 Then Exit Sub
-    ReportValue label, meta.resultComment
+    If Len(Trim$(meta.ResultComment)) = 0 Then Exit Sub
+    ReportValue label, meta.ResultComment
 End Sub
 
 ' Добавляет многострочную диагностику в отчёт, предварительно
@@ -70295,8 +70386,8 @@ Public Property Get OriginalLoadsAvailable(ByVal index As Long) As Boolean
 End Property
 
 ' Возвращает заданную N до фильтров и продольного изгиба, во внутренних Н.
-Public Property Get originalN(ByVal index As Long) As Double
-    originalN = mInputs(index).n
+Public Property Get OriginalN(ByVal index As Long) As Double
+    OriginalN = mInputs(index).n
 End Property
 
 ' Возвращает заданный Mx в пользовательской точке до фильтров, Н*мм.
@@ -70481,11 +70572,11 @@ End Function
 ' Сначала берёт их из сохранённого НДС. Если состояния нет, использует профиль
 ' для вывода пределов в строках, где расчёт не запускался или завершился ошибкой.
 Private Function StrengthMaterialSpecForCombination(ByVal index As Long) As CMaterialModelSpec
-    Dim stateResult As CSectionStateResult
-    Set stateResult = mResults(index).StateRepository.FindState(sstStrengthState)
-    If stateResult Is Nothing Then Set stateResult = mResults(index).StateRepository.FindState(sstCapacityState)
-    If Not stateResult Is Nothing Then
-        Set StrengthMaterialSpecForCombination = stateResult.materialSpec
+    Dim StateResult As CSectionStateResult
+    Set StateResult = mResults(index).StateRepository.FindState(sstStrengthState)
+    If StateResult Is Nothing Then Set StateResult = mResults(index).StateRepository.FindState(sstCapacityState)
+    If Not StateResult Is Nothing Then
+        Set StrengthMaterialSpecForCombination = StateResult.materialSpec
         Exit Function
     End If
 
@@ -70503,8 +70594,8 @@ Public Property Get GoverningCombinationIndex() As Long
 End Property
 
 ' Возвращает номер сочетания, определяющего результат проверки прочности.
-Public Property Get governingCombinationID() As String
-    If mGoverningCombinationIndex > 0 Then governingCombinationID = mInputs(mGoverningCombinationIndex).combinationID
+Public Property Get GoverningCombinationID() As String
+    If mGoverningCombinationIndex > 0 Then GoverningCombinationID = mInputs(mGoverningCombinationIndex).combinationID
 End Property
 
 ' Возвращает имя определяющего сочетания для общей сводки пакетного расчёта.
@@ -70571,8 +70662,8 @@ Public Property Get UltimateStrainIterationCount() As Long
 End Property
 
 ' Полное время пакетного расчета, сек.
-Public Property Get elapsedSeconds() As Double
-    elapsedSeconds = mElapsedSeconds
+Public Property Get ElapsedSeconds() As Double
+    ElapsedSeconds = mElapsedSeconds
 End Property
 
 ' Возвращает краткий журнал выполнения отдельных сочетаний нагрузок.
@@ -70607,7 +70698,7 @@ End Property
 Private Function DetailedInvalidInputMessage(ByVal index As Long) As String
     Dim detail As String, references As String
     detail = Trim$(mInputs(index).inputError)
-    If Len(detail) = 0 Then detail = Trim$(mResults(index).OverallMeta.resultComment) ' Берём готовое пояснение общего результата, включая трещины; машинный код предела и краткий статус его не заменяют.
+    If Len(detail) = 0 Then detail = Trim$(mResults(index).OverallMeta.ResultComment) ' Берём готовое пояснение общего результата, включая трещины; машинный код предела и краткий статус его не заменяют.
     If Len(detail) = 0 Then detail = Trim$(mResults(index).status)
     If Len(detail) = 0 Then detail = mStatusPolicy.InputErr
 
@@ -70794,13 +70885,19 @@ Private Function TryConfigureCoupledCapacityPolicy(ByRef reason As String) As Bo
     If relativePercent < 0# Or relativePercent >= 100# Then Err.Raise vbObjectError + 4194, "CBatchSectionCalculator", _
         mCoupledSettingsSnapshot.InputErrorMessage(RELATIVE_KEY, "Относительная точность поиска вне допустимого диапазона.", "Введите процент от 0 включительно до 100; ноль сохраняет абсолютный Capacity.ToleranceLambda.")
     mCoupledCapacityRelativeTolerance = relativePercent / 100# ' Политика ядра получает долю единицы вместо пользовательского процента.
-    mCoupledAnalysis.ConfigureCapacityTermination stopAfterPeak, dropPercent, mCoupledSettingsSnapshot.ReadCoupledCapacityTimeLimit()
+    If mCoupledAnalysis.UsesAutomaticIntegration Then
+        mCoupledAnalysis.ConfigureCapacityTermination stopAfterPeak, dropPercent
+    Else
+        mCoupledAnalysis.ConfigureCapacityTermination stopAfterPeak, dropPercent, mCoupledSettingsSnapshot.ReadCoupledCapacityTimeLimit()
+    End If
     TryConfigureCoupledCapacityPolicy = True
     Exit Function
 Failed:
     If Err.number = 18 Then Err.Raise Err.number, Err.source, Err.description
     reason = Err.description: mCoupledCapacityPolicyError = reason
 End Function
+
+
 
 
 

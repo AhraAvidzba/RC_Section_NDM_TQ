@@ -2675,7 +2675,7 @@ Private Sub StopSearch(ByVal reason As String, Optional ByVal stopCause As Strin
         Optional ByVal materialAwaitingPeak As Boolean = False, Optional ByVal unfinishedCode As EResultCode = rcNumericalFailure)
     If stopCause = "NumFail" And mProbeCount >= mProbeBudget Then stopCause = "Лимит проб"
     Dim timedOut As Boolean: timedOut = mSolver.WallTimeExpired
-    If timedOut Then stopCause = "Лимит " & CStr(mSolver.WallTimeLimitSeconds) & " с"
+    If timedOut Then stopCause = mSolver.WallTimeLimitComment
     Dim passedPeak As Boolean, verifiedPeak As Boolean, nearMaterial As Boolean
     passedPeak = (mLocalPeak > 0#)
     If Not mVerifiedPeakFields Is Nothing Then

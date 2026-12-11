@@ -5665,8 +5665,8 @@ Friend Property Get WallTimeExpired() As Boolean
 End Property
 
 ' Передаёт фактический срок текущей расчётной операции для диагностики остановки.
-Friend Property Get WallTimeLimitSeconds() As Double
-    If Not mWallBudget Is Nothing Then WallTimeLimitSeconds = mWallBudget.MaximumSeconds
+Friend Property Get WallTimeLimitComment() As String
+    If Not mWallBudget Is Nothing Then WallTimeLimitComment = mWallBudget.LimitComment
 End Property
 
 
