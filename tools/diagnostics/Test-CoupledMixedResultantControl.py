@@ -20,11 +20,12 @@ class EquilibriumTargetReached(Exception):
 
 
 def correct(model, initial, factor, radius, deadline, plane=None, load_scale=None, strain_step=2.e-10,
-            *, target_ratio=.5, stop_at_target=False, minimax_first=False):
+            *, target_ratio=.5, stop_at_target=False, minimax_first=False, reuse_trial=False):
     """Решает оба набора уравнений и доводит невязку до указанной доли силового допуска."""
     scale = model.scale[:60]
     zero = np.zeros(60)
     best = [float("inf"), zero]
+    last_trial = None
     transform = None
     if plane is not None:
         scaled = plane * scale
@@ -37,25 +38,35 @@ def correct(model, initial, factor, radius, deadline, plane=None, load_scale=Non
             return initial + scale*q, factor
         return initial + transform @ q[:-1], factor + load_scale*q[-1]
 
-    def residual(q):
-        if monotonic() >= deadline:
-            raise TimeoutError
+    def trial(q):
+        # Корректор не фиксирует историю. Кэш ограничен точной координатой текущей пробы.
+        nonlocal last_trial
+        if reuse_trial and last_trial is not None and np.array_equal(q, last_trial[0]):
+            return last_trial[1], last_trial[2]
         field, value = physical(q)
         weak, _, tolerance, _, _, _, forces = model.TestEvaluate(field, value, signed_forces=True)
         vector = np.r_[weak, forces] / tolerance
+        if reuse_trial:
+            last_trial = q.copy(), vector, tolerance
+        return vector, tolerance
+
+    def residual(q):
+        if monotonic() >= deadline:
+            raise TimeoutError
+        vector, _ = trial(q)
         ratio = np.linalg.norm(vector, np.inf)
         if ratio < best[0]:
             best[:] = [ratio, q.copy()]
         if stop_at_target and ratio <= target_ratio:
             raise EquilibriumTargetReached
-        return vector
+        return vector.copy() if reuse_trial else vector
 
     def tangent(q):
         if monotonic() >= deadline:
             raise TimeoutError
         field, value = physical(q)
         matrix = TANGENT(model, field, strain_step=strain_step, all_resultants=True)
-        tolerance = model.TestEvaluate(field, value)[2]
+        tolerance = trial(q)[1] if reuse_trial else model.TestEvaluate(field, value)[2]
         if transform is None:
             return matrix * (scale/tolerance)
         loads = (model.L @ (model.offset + value*model.direction))[:56]
