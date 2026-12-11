@@ -70,8 +70,8 @@ if ($VerifyMixedQy -and ($Mask -ne 32 -or -not $Full -or $DirectSingles -or $sin
     throw 'Для проверки смешанного Qy используйте полный контрольный путь на 100 точках с точным коэффициентом ASD.'
 }
 if ($VerifyMixedQxy -and ($Mask -ne 48 -or -not $Full -or $DirectSingles -or $single -or $ExpectTimeOut -or $ExpectDescendingNumFail -or
-    $CompressionLimit -ne 0.001 -or $HoopSpacing -ne 37.5 -or $ForcePointTarget -ne 225 -or $SearchSeconds -ne 240 -or -not $UseExactYieldRatio)) {
-    throw 'Для проверки Qx+Qy используйте полный контрольный путь на 225 точках с точным коэффициентом ASD.'
+    $CompressionLimit -ne 0.001 -or $HoopSpacing -ne 37.5 -or $ForcePointTarget -notin 100,225 -or $SearchSeconds -ne 240 -or -not $UseExactYieldRatio)) {
+    throw 'Для проверки Qx+Qy используйте полный контрольный путь на 100 или 225 точках с точным коэффициентом ASD.'
 }
 Import-Module (Join-Path $PSHOME 'Modules/Microsoft.PowerShell.Utility/Microsoft.PowerShell.Utility.psd1') -Global -ErrorAction Stop
 $Source = (Resolve-Path -LiteralPath $Source).Path
@@ -310,7 +310,8 @@ try {
  if ($factor -le 0 -or [double]::IsNaN($factor) -or [double]::IsInfinity($factor)) {throw 'Некорректный предельный множитель.'}
  if ($VerifyMixedQx -or $VerifyMixedQy -or $VerifyMixedQxy) {
     $axis = if ($VerifyMixedQxy) { 'Qx+Qy' } elseif ($VerifyMixedQy) { 'Qy' } else { 'Qx' }
-    $referenceFactor = if ($VerifyMixedQxy) { 50.11559619217018 }
+    $referenceFactor = if ($VerifyMixedQxy -and $ForcePointTarget -eq 100) { 51.5919059614 }
+        elseif ($VerifyMixedQxy) { 50.11559619217018 }
         elseif ($VerifyMixedQy) { 84.951059428677 }
         elseif ($Full) { 36.460012269036156 }
         else { 26.89332366219736 }
@@ -319,10 +320,10 @@ try {
     }
     $diagnostics = Get-Content -LiteralPath (Join-Path $Folder 'RC_Section_NDM_execution_report.txt') -Raw
     if ($VerifyMixedQxy) {
-        $finalReport = [regex]::Match($diagnostics,
-            '(?m)^[^\r\n]*Поиск подтверждён за [^\r\n]*Силовая квадратура: User; заданная цель 225; фактически силовых точек 225\b[^\r\n]*')
+        $pattern = '(?m)^[^\r\n]*Поиск подтверждён за [^\r\n]*Силовая квадратура: User; заданная цель {0}; фактически силовых точек {0}\b[^\r\n]*' -f $ForcePointTarget
+        $finalReport = [regex]::Match($diagnostics, $pattern)
         if (-not $finalReport.Success) {
-            throw 'Журнал не подтверждает фактическую силовую квадратуру на 225 точках.'
+            throw "Журнал не подтверждает фактическую силовую квадратуру на $ForcePointTarget точках."
         }
         $diagnostics = $finalReport.Value
     }
