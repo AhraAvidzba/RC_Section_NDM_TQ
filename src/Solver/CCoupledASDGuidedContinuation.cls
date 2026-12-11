@@ -27,6 +27,7 @@ Private mOffset() As Double, mDirection() As Double
 Private mMaterialAdvanceProbes As Long, mMaterialAdvancePoints As Long
 Private mRefinedEntryIndex As Long, mRefinedEntryLambda As Double
 Private mUseRefinedEntry As Boolean, mUseWidePrediction As Boolean
+Private mWidePhaseUsed As Boolean
 Private mUseShortenedDecline As Boolean
 Private mAdaptiveGuideRecovery As Boolean, mGuideReady As Boolean
 Private mReturnedToZero As Boolean
@@ -393,7 +394,8 @@ End Function
 Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
         ByRef baseLoad() As Double, ByRef direction() As Double, ByRef older() As Double, ByRef previous() As Double, _
         ByRef current() As Double, ByVal olderLoad As Double, ByVal previousLoad As Double, ByVal factor As Double, _
-        ByVal previousUse As Double, ByVal currentUse As Double, ByVal peak As Double)
+        ByVal previousUse As Double, ByVal currentUse As Double, ByVal peak As Double, _
+        Optional ByVal guideEntryStep As Double = 0#)
     Dim width As Long, i As Long, pass As Long, cuts As Long, count As Long
     Dim projection() As Double, unused() As Double, change() As Double, trial() As Double, response() As Double, forces() As Double
     Dim previousLength As Double, olderLength As Double, trialLength As Double, initialLength As Double, stepSize As Double
@@ -412,6 +414,16 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
     Dim preferCompression As Boolean, smoothAtCeiling As Long
     Dim rescaledOnRise As Boolean, slopeCosine As Double, refreshedLength As Double
     Dim shortenedTerminal As Boolean, descendingSpan As Double, recoveryChord As Double
+    Dim directShear As Boolean: directShear = mAccuracy.UsesDirectShearContinuation
+    Dim previousHadCuts As Boolean
+
+    Dim reducedIncrement As Double, lastReducedProbe As Long
+    Dim dispatch As Long, deferReduced As Boolean
+    Dim useImmediateSecant As Boolean
+    Dim continued As Boolean
+
+    Dim testedChord As Boolean, chordUse() As Double, chordSpacing As Double, share As Double
+
     For count = 1 To MAX_TAIL_STEPS
         If mBudget.IsExpired Then Exit For
         For i = 1 To width: change(i) = current(i) - previous(i): Next i
@@ -422,7 +434,7 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
         For i = 1 To width: change(i) = previous(i) - older(i): Next i
         If Not solver.SelectSpatialDirectionControl(older, previous, change, unused, discarded, olderLength) Then Exit For
         fromWide = False
-        If mUseWidePrediction And mFields.Count >= 4 Then
+        If mUseWidePrediction And mFields.Count >= 4 And Not useImmediateSecant Then
             mTrace.ReadPoint mFields.Count - 3, wideFraction, wideLoad
             If wideFraction = 1# Then
                 wide = mFields(mFields.Count - 3)
@@ -488,6 +500,23 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
                 End If
             End If
         End If
+        If directShear And previousHadCuts And cuts = 0 And mTrackPrior And Not solver.BuildsCapacityGuide And _
+                previousLength <= 0.5 * olderLength And factor > previousLoad And currentUse > previousUse Then
+            stepSize = 0.5 * stepSize: cuts = 1
+        End If
+        If count = 1 And guideEntryStep > 0# Then
+            stepSize = guideEntryStep: initialLength = stepSize
+        End If
+        ' Новый прогноз выбирается по ближайшему достижению локализуемой деформации на принятой секущей.
+        If directShear And Not mWidePhaseUsed And Not mUseWidePrediction And mTrackPrior And Not solver.BuildsCapacityGuide And _
+                Not mAccuracy.StopAfterFirstPeak And cuts = 0 And mFields.Count >= 5 And _
+                factor > previousLoad And previousLoad > olderLoad And currentUse > previousUse And currentUse < mBandFloor And _
+                mBandFloor - currentUse <= 4.5 * (currentUse - previousUse) * (stepSize / previousLength) Then
+            mWidePhaseUsed = True: mUseWidePrediction = True: mUseRefinedEntry = False: mUseShortenedDecline = False
+            AdvanceOrdinary solver, baseLoad, direction, older, previous, current, olderLoad, previousLoad, factor, _
+                previousUse, currentUse, peak, stepSize
+            Exit Sub
+        End If
         ratio = stepSize / previousLength: rise = currentUse - previousUse: found = 0#: solved = False: localized = False
         materialAdvance = False
         coordinate = coordinate + stepSize
@@ -506,41 +535,60 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
                 currentUse, guardBand, found, response)
             solved = materialAdvance
         End If
-        For pass = 1 To 2
+        deferReduced = directShear And factor < previousLoad And previousLoad < olderLoad And _
+            olderLoad - factor <= mAccuracy.PeakTolerance(factor)
+        For dispatch = 0 To 2
             If solved Then Exit For
-            trial = current
-            If pass = 1 Then
-                If fromWide Then
-                    wideRatio = stepSize / wideLength
-                    For i = 1 To width: trial(i) = current(i) + wideRatio * (current(i) - wide(i)): Next i
-                    guess = factor + wideRatio * (factor - wideLoad)
-                Else
-                    For i = 1 To width: trial(i) = current(i) + ratio * (current(i) - previous(i)): Next i
-                    guess = factor + ratio * (factor - previousLoad)
+            pass = dispatch
+            If deferReduced And dispatch < 2 Then pass = 1 - dispatch
+            If pass = 0 Then
+                If directShear And Not solved And mTrackPrior And Not solver.BuildsCapacityGuide And cuts = 0 And _
+                        currentUse < mBandFloor And rise > 0# And lastReducedProbe <> mFields.Count Then
+                    If reducedIncrement > 0# Or (factor >= peak And previousUse > 0# And mBandFloor - currentUse <= 4.5 * rise) Then
+                        lastReducedProbe = mFields.Count
+                        solver.UseReducedCompressionCorrector True
+                        materialAdvance = TryReducedCompressionContinuation(solver, baseLoad, direction, previous, current, previousLoad, factor, _
+                            currentUse, reducedIncrement, found, response)
+                        solver.UseReducedCompressionCorrector False
+                        solved = materialAdvance
+                        If Not solved Then reducedIncrement = 0#
+                    End If
                 End If
             Else
-                curveWeight = (stepSize + previousLength) / (previousLength + olderLength): projected = 0#
-                For i = 1 To width
-                    secant = (current(i) - previous(i)) / previousLength
-                    change(i) = secant + curveWeight * (secant - (previous(i) - older(i)) / olderLength)
-                    projected = projected + projection(i) * change(i)
-                Next i
-                If projected <= 0# Then Exit For
-                speed = (factor - previousLoad) / previousLength
-                loadSpeed = speed + curveWeight * (speed - (previousLoad - olderLoad) / olderLength)
-                For i = 1 To width: trial(i) = current(i) + stepSize * change(i) / projected: Next i
-                guess = factor + stepSize * loadSpeed / projected
-            End If
-            solved = solver.TryGuidedEquilibrium(baseLoad, direction, projection, coordinate, guess, found, trial, stepSize, mAbsolute, mRelative, mIterations, refinedControl:=refined)
-            If solved Then
-                solver.ReadSpatialMaterialUtilization concrete, steel, point, kind
-                solved = GeomMax(concrete, steel) <= 1#
-                If Not solved And concrete > 1# And steel <= 1# Then
-                    localized = LocateCrossedCompression(solver, baseLoad, direction, previous, current, factor, currentUse, found)
-                    solved = localized
+                trial = current
+                If pass = 1 Then
+                    If fromWide Then
+                        wideRatio = stepSize / wideLength
+                        For i = 1 To width: trial(i) = current(i) + wideRatio * (current(i) - wide(i)): Next i
+                        guess = factor + wideRatio * (factor - wideLoad)
+                    Else
+                        For i = 1 To width: trial(i) = current(i) + ratio * (current(i) - previous(i)): Next i
+                        guess = factor + ratio * (factor - previousLoad)
+                    End If
+                Else
+                    curveWeight = (stepSize + previousLength) / (previousLength + olderLength): projected = 0#
+                    For i = 1 To width
+                        secant = (current(i) - previous(i)) / previousLength
+                        change(i) = secant + curveWeight * (secant - (previous(i) - older(i)) / olderLength)
+                        projected = projected + projection(i) * change(i)
+                    Next i
+                    If projected <= 0# Then Exit For
+                    speed = (factor - previousLoad) / previousLength
+                    loadSpeed = speed + curveWeight * (speed - (previousLoad - olderLoad) / olderLength)
+                    For i = 1 To width: trial(i) = current(i) + stepSize * change(i) / projected: Next i
+                    guess = factor + stepSize * loadSpeed / projected
+                End If
+                solved = solver.TryGuidedEquilibrium(baseLoad, direction, projection, coordinate, guess, found, trial, stepSize, mAbsolute, mRelative, mIterations, refinedControl:=refined)
+                If solved Then
+                    solver.ReadSpatialMaterialUtilization concrete, steel, point, kind
+                    solved = GeomMax(concrete, steel) <= 1#
+                    If Not solved And concrete > 1# And steel <= 1# Then
+                        localized = LocateCrossedCompression(solver, baseLoad, direction, previous, current, factor, currentUse, found)
+                        solved = localized
+                    End If
                 End If
             End If
-        Next pass
+        Next dispatch
         If Not solved And cuts = 0 And rise > 0# And currentUse < mBandFloor And _
                 (mUseShortenedDecline Or mBandFloor - currentUse <= 8# * guardBand) And Not mBudget.IsExpired Then
             materialAdvance = TryIntermediateCompression(solver, baseLoad, direction, previous, current, previousLoad, factor, _
@@ -558,15 +606,24 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
                     previousUse, currentUse, peak, found)
             solved = localized
         End If
+        If directShear And solved And fromWide And Not localized And mTrackPrior And Not mAccuracy.StopAfterFirstPeak Then
+            solver.copyTrial response, forces
+            If Not solver.SpatialIncrementAdvances(previous, current, response, onward, immediate) Then
+                useImmediateSecant = True
+                solver.DiscardStep: solved = False
+            End If
+        End If
         If solved Then
             solver.copyTrial response, forces: solver.ReadSpatialMaterialUtilization concrete, steel, point, kind
-            If Not localized Then
-                If Not CheckMaterialTurn(solver, baseLoad, direction, previous, current, previousLoad, factor, _
-                        projection, coordinate, previousLength, stepSize, found, response, forces, concrete, steel, point, kind) Then Exit For
+            If Not localized And (Not directShear Or Not materialAdvance) Then
+                continued = CheckMaterialTurn(solver, baseLoad, direction, previous, current, previousLoad, factor, _
+                        projection, coordinate, previousLength, stepSize, found, response, forces, concrete, steel, point, kind)
+                If Not continued Then Exit For
             End If
             If Not localized Then
-                If Not CheckPeakAfterDecline(solver, older, previous, current, previousLoad, factor, peak, _
-                        currentUse, projection, coordinate, stepSize, response, forces, found, concrete, steel, point, kind) Then Exit For
+                continued = CheckPeakAfterDecline(solver, older, previous, current, previousLoad, factor, peak, _
+                        currentUse, projection, coordinate, stepSize, response, forces, found, concrete, steel, point, kind, exactMaterialRestore:=(directShear And (materialAdvance Or (mTrackPrior And Not mAccuracy.StopAfterFirstPeak))))
+                If Not continued Then Exit For
             End If
             If Not AdmissibleContinuationTrial(solver, found, concrete) Then Exit For
             If Not localized And mAccuracy.IsMaterialStrainLocalized(concrete) And concrete > currentUse And (found >= peak Or mTrackPrior) Then
@@ -591,7 +648,24 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
                     If Not solver.SpatialIncrementAdvances(previous, current, response, onward, immediate) Then Exit For
                 End If
             End If
+            If directShear And Not testedChord And Not localized And Not materialAdvance And mTrackPrior And _
+                    Not solver.BuildsCapacityGuide And factor >= peak And previousLength <= 0.5 * olderLength And _
+                    factor > previousLoad And previousLoad > olderLoad And rise > 0# And trialLength >= 0.9 * previousLength And _
+                    found - factor >= 2# * (factor - previousLoad) And mBudget.MaximumSeconds - mBudget.ElapsedSeconds > 30# Then
+                testedChord = True
+                If FollowSubdividedChord(solver, baseLoad, direction, current, factor, response, found, chordUse, chordSpacing) Then
+                    older = mFields(mFields.Count - 2): previous = mFields(mFields.Count - 1): current = mFields(mFields.Count)
+                    mTrace.ReadPoint mFields.Count - 2, share, olderLoad
+                    mTrace.ReadPoint mFields.Count - 1, share, previousLoad
+                    mTrace.ReadPoint mFields.Count, share, factor
+                    previousUse = chordUse(UBound(chordUse) - 1): currentUse = chordUse(UBound(chordUse))
+                    cuts = 0: stepSize = chordSpacing: peak = GeomMax(peak, mPeak)
+                    GoTo ContinueChord
+                End If
+                If mBudget.IsExpired Then Exit For
+            End If
             AcceptOrdinary solver, response, forces, 1#, found
+            useImmediateSecant = False
             If materialAdvance Then mMaterialAdvancePoints = mMaterialAdvancePoints + 1
             preferCompression = mUseShortenedDecline And materialAdvance
             If localized Then mLimitLambda = found
@@ -604,6 +678,7 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
             End If
             older = previous: previous = current: current = response
             olderLoad = previousLoad: previousLoad = factor: factor = found: peak = GeomMax(peak, found)
+            previousHadCuts = (cuts > 0)
             previousUse = currentUse: currentUse = concrete: cuts = 0
             If (mUseShortenedDecline Or (mAdaptiveGuideRecovery And Not solver.BuildsCapacityGuide)) And Not materialAdvance Then
                 ' При малых поправках у верхней границы увеличиваем длину следующего прогноза.
@@ -623,6 +698,7 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
             If cuts >= 3 Then Exit For
             stepSize = stepSize / 2#
         End If
+ContinueChord:
     Next count
 End Sub
 
@@ -1194,8 +1270,13 @@ Private Function CheckMaterialTurn(ByVal solver As CCoupledNewtonSolver, ByRef b
     End If
     solver.DiscardStep
     Dim original As Double: original = found
-    CheckMaterialTurn = solver.TryGuidedEquilibrium(baseLoad, direction, projection, coordinate, original, found, _
-            response, stepSize, mAbsolute, mRelative, mIterations, checkSeed:=True)
+    If mAccuracy.UsesDirectShearContinuation And mTrackPrior And Not mAccuracy.StopAfterFirstPeak Then
+        CheckMaterialTurn = solver.TryRestoreGuidedEquilibrium(baseLoad, direction, projection, coordinate, original, response, mAbsolute, mRelative)
+        If CheckMaterialTurn Then found = original
+    Else
+        CheckMaterialTurn = solver.TryGuidedEquilibrium(baseLoad, direction, projection, coordinate, original, found, _
+                response, stepSize, mAbsolute, mRelative, mIterations, checkSeed:=True)
+    End If
     If CheckMaterialTurn Then
         solver.CopyTrial response, forces
         solver.ReadSpatialMaterialUtilization concrete, steel, point, kind
@@ -1214,10 +1295,18 @@ Private Function CheckPeakAfterDecline(ByVal solver As CCoupledNewtonSolver, ByR
         ByRef previous() As Double, ByRef current() As Double, ByVal last As Double, ByRef at As Double, _
         ByRef peak As Double, ByRef currentUse As Double, ByRef projection() As Double, ByVal coordinate As Double, _
         ByVal spacing As Double, ByRef response() As Double, ByRef forces() As Double, ByRef found As Double, _
-        ByRef concrete As Double, ByRef steel As Double, ByRef point As Long, ByRef kind As Long) As Boolean
+        ByRef concrete As Double, ByRef steel As Double, ByRef point As Long, ByRef kind As Long, _
+        Optional ByVal exactMaterialRestore As Boolean = False) As Boolean
     CheckPeakAfterDecline = True
     If mBudget.IsExpired Or at < mPeak Or at <= last Or at - found <= at - last Or mFields.Count < 3 Then Exit Function
+    If mAccuracy.UsesDirectShearContinuation And mTrackPrior And Not mAccuracy.StopAfterFirstPeak And Not mAccuracy.IsMaterialStrainLocalized(currentUse) And _
+            Not mAccuracy.IsMaterialStrainLocalized(concrete) Then
+        Exit Function
+    End If
     Dim original As Double, candidate As Double, uncertainty As Double, corrected() As Double, peakActual() As Double
+    If exactMaterialRestore And at - found <= mAccuracy.PeakTolerance(at) And Not mAccuracy.IsMaterialStrainLocalized(currentUse) Then
+        Exit Function
+    End If
     original = found
     Dim count As Long: count = mFields.Count
     If Not solver.ReplayAcceptedFields(mFields, count - 1) Then GoTo Restore
@@ -1254,8 +1343,13 @@ Private Function CheckPeakAfterDecline(ByVal solver As CCoupledNewtonSolver, ByR
 Restore:
     CheckPeakAfterDecline = False
     If Not solver.ReplayAcceptedFields(mFields, count) Then Exit Function
-    If Not solver.TryGuidedEquilibrium(mOffset, mDirection, projection, coordinate, original, found, response, _
-            spacing, mAbsolute, mRelative, mIterations, checkSeed:=True) Then Exit Function
+    If exactMaterialRestore Then
+        If Not solver.TryRestoreGuidedEquilibrium(mOffset, mDirection, projection, coordinate, original, response, mAbsolute, mRelative) Then Exit Function
+        found = original
+    Else
+        If Not solver.TryGuidedEquilibrium(mOffset, mDirection, projection, coordinate, original, found, response, _
+                spacing, mAbsolute, mRelative, mIterations, checkSeed:=True) Then Exit Function
+    End If
     solver.CopyTrial response, forces
     solver.ReadSpatialMaterialUtilization concrete, steel, point, kind
     CheckPeakAfterDecline = True
@@ -1601,4 +1695,109 @@ Private Function GuideRecoveryResolved(ByVal solver As CCoupledNewtonSolver, ByV
 
     Dim relative As Double: relative = mAccuracy.PeakTolerance(firstLoad) / GeomMax(1#, firstLoad)
     GuideRecoveryResolved = GuideIntervalFits(solver, mFields, mTrace, first, mFields.Count, firstLoad, relative)
+End Function
+
+
+' Делит крупное найденное приращение на плоскости одной хорды. При отказе восстанавливает входящую историю.
+Private Function FollowSubdividedChord(ByVal solver As CCoupledNewtonSolver, ByRef baseLoad() As Double, _
+        ByRef direction() As Double, ByRef start() As Double, ByVal firstLoad As Double, ByRef finish() As Double, _
+        ByVal lastLoad As Double, ByRef use() As Double, ByRef spacing As Double) As Boolean
+    Const PARTS As Long = 4
+    Dim chord() As Double, phase() As Double, endAt As Double, width As Double, i As Long, part As Long, attempt As Long
+    chord = finish
+    For i = 1 To UBound(chord): chord(i) = finish(i) - start(i): Next i
+    If Not solver.SelectSpatialDirectionControl(start, finish, chord, phase, endAt, width) Then Exit Function
+    spacing = width / PARTS
+    Dim anchor() As Double, seed() As Double, field() As Double, actual() As Double, stored As New Collection
+    Dim loads(1 To PARTS) As Double, load(1 To 6) As Double, steel As Double, point As Long, kind As Long
+    Dim target As Double, ratio As Double, guess As Double, factor As Double, forceUse As Double
+    Dim actuals As New Collection, elapsed As Double, solved As Boolean
+    ReDim use(1 To PARTS): anchor = start: elapsed = mBudget.ElapsedSeconds
+    For part = 1 To PARTS
+        If mBudget.IsExpired Or mBudget.ElapsedSeconds - elapsed > 24# Then Exit For
+        ratio = CDbl(part) / PARTS: target = endAt - (1# - ratio) * width
+        guess = firstLoad + ratio * (lastLoad - firstLoad)
+        For attempt = 1 To 2
+            seed = anchor: solved = False: factor = 0#: forceUse = -1#
+            For i = 1 To UBound(seed)
+                If attempt = 1 Then seed(i) = anchor(i) + chord(i) / PARTS Else seed(i) = start(i) + ratio * chord(i)
+            Next i
+            If Not solver.TryGuidedEquilibrium(baseLoad, direction, phase, target, guess, factor, seed, spacing, _
+                    mAbsolute, mRelative, GeomMin(mIterations, 12), fullSectionCorrection:=True, useStrainMetric:=True, useShearChordCorrection:=True) Then GoTo NextChordPredictor
+            solver.CopyTrial field, actual
+            solver.ReadSpatialMaterialUtilization use(part), steel, point, kind
+            forceUse = solver.CandidateEquilibriumUse(mAbsolute, mRelative)
+            solved = factor > 0# And factor <= mMaxLambda And GeomMax(use(part), steel) <= 1# And forceUse <= 1# And _
+                solver.SpatialFieldDistance(anchor, field) <= 3# * spacing And Not mAccuracy.IsMaterialStrainLocalized(GeomMax(use(part), steel))
+NextChordPredictor:
+            If solved Then Exit For
+            solver.DiscardStep
+        Next attempt
+        If Not solved Then Exit For
+        solver.AcceptStep: stored.Add field: actuals.Add actual: loads(part) = factor: anchor = field
+    Next part
+    If stored.Count <> PARTS Then
+        If stored.Count > 0 Then
+            If Not solver.ReplayAcceptedFields(mFields, mFields.Count) Then Err.Raise 5, , "Не восстановлена входящая история продолжения по хорде."
+        End If
+        If mBudget.IsExpired Then Exit Function
+        For i = 1 To 6: load(i) = baseLoad(i) + lastLoad * direction(i): Next i
+        If Not solver.TryCheckForceField(load, finish, mAbsolute, mRelative) Then Err.Raise 5, , "Не восстановлено исходное равновесие крупного шага."
+        Exit Function
+    End If
+    For part = 1 To PARTS
+        factor = loads(part): field = stored(part): actual = actuals(part)
+        mFields.Add field: mTrace.Add 1#, factor
+        If factor > mPeak Then mPeak = factor: mPeakIndex = mTrace.Count: mPeakActual = actual
+    Next part
+    mLoad = actual
+    FollowSubdividedChord = True
+End Function
+
+
+' Продолжает устойчивый рост сжатия по текущей мере. Возвратный шаг проходит полный контроль усилий.
+Private Function TryReducedCompressionContinuation(ByVal solver As CCoupledNewtonSolver, ByRef baseLoad() As Double, _
+        ByRef direction() As Double, ByRef previous() As Double, ByRef current() As Double, ByVal last As Double, _
+        ByVal factor As Double, ByVal priorUse As Double, ByRef increment As Double, ByRef found As Double, _
+        ByRef response() As Double) As Boolean
+    Dim point As Long, side As Long, critical As Long, kind As Long, degree As Long, attempt As Long
+    Dim measure As Double, limit As Double, raw As Double, oldRaw As Double, gain As Double
+    Dim target As Double, share As Double, guess As Double, radius As Double, forceUse As Double
+    Dim advance As Double, spacing As Double, use As Double, steel As Double
+    Dim trial() As Double, actual() As Double, seed As Variant, solved As Boolean
+    If Not solver.TrySelectASDCompressionControl(point, side, measure, limit) Then Exit Function
+    If Not solver.TryReadFieldCompression(point, side, current, raw) Then Exit Function
+    If Not solver.TryReadFieldCompression(point, side, previous, oldRaw) Then Exit Function
+    gain = raw - oldRaw
+    If gain <= 0# Or raw < 0.995 * measure Then Exit Function
+    If increment = 0# Then increment = mAccuracy.MaterialStrainRelativeTolerance * limit
+    Dim incoming As Double: incoming = solver.SpatialFieldDistance(previous, current)
+    For attempt = 1 To 4
+        If mBudget.IsExpired Then Exit Function
+        target = GeomMin(0.99995 * limit, measure + increment / (2# ^ (attempt - 1)))
+        share = (target - raw) / gain
+        If target <= measure Then Exit Function
+        If share > 0# And share <= 4# Then
+            trial = current
+            For degree = 1 To UBound(trial): trial(degree) = current(degree) + share * (current(degree) - previous(degree)): Next degree
+            seed = trial: guess = factor + share * (factor - last): found = 0#: forceUse = -1#
+            radius = GeomMax(incoming, 3# * solver.SpatialFieldDistance(current, trial))
+            mMaterialAdvanceProbes = mMaterialAdvanceProbes + 1
+            solved = solver.TryASDCompressionDriveStep(baseLoad, direction, point, side, target, guess, found, _
+                mAbsolute, mRelative, GeomMin(16, mIterations), initialField:=seed)
+            If solved Then
+                solver.CopyTrial response, actual
+                solver.ReadSpatialMaterialUtilization use, steel, critical, kind
+                forceUse = solver.CandidateEquilibriumUse(mAbsolute, mRelative)
+                solved = GeomMax(use, steel) <= 1# And use > priorUse And forceUse <= 1# And found > 0# And found <= mMaxLambda And _
+                    solver.SpatialFieldDistance(current, response) <= radius And _
+                    solver.SpatialIncrementAdvances(previous, current, response, advance, spacing)
+            End If
+            If solved Then
+                increment = GeomMin(5# * mAccuracy.MaterialStrainRelativeTolerance * limit, 1.3 * (target - measure))
+                TryReducedCompressionContinuation = True: Exit Function
+            End If
+            solver.DiscardStep
+        End If
+    Next attempt
 End Function

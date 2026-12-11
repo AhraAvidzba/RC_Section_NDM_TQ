@@ -19,12 +19,14 @@ Private Const DECISION_TOLERANCE As Double = 0.0001
 Private mAbsolute As Double, mRelative As Double, mInitialized As Boolean
 Private mMaterialStrainRelative As Double
 Private mStopAfterFirstPeak As Boolean, mPeakDropFraction As Double
+Private mDirectShearContinuation As Boolean
 Private mFullBranchSeconds As Double
 
 ' Фиксирует параметры один раз; относительный режим должен быть задан явно.
 Friend Sub Initialize(ByVal absoluteTolerance As Double, Optional ByVal relativeTolerance As Double = 0#, _
         Optional ByVal MaterialStrainRelativeTolerance As Double = 0.01, _
-        Optional ByVal stopAtFirstPeak As Boolean = False, Optional ByVal requiredDropPercent As Double = 5#, Optional ByVal fullBranchSeconds As Double = 240#)
+        Optional ByVal stopAtFirstPeak As Boolean = False, Optional ByVal requiredDropPercent As Double = 5#, Optional ByVal fullBranchSeconds As Double = 240#, _
+        Optional ByVal directShearContinuation As Boolean = False)
     If mInitialized Then Err.Raise 5, "CCoupledSearchAccuracy", "Параметры точности уже заданы. Создайте отдельную политику для другого расчёта."
     If Not IsFiniteNumber(absoluteTolerance) Or Not IsFiniteNumber(relativeTolerance) Then _
         Err.Raise 5, "CCoupledSearchAccuracy", "Допуски поиска должны быть конечными числами."
@@ -40,6 +42,7 @@ Friend Sub Initialize(ByVal absoluteTolerance As Double, Optional ByVal relative
     If Not IsFiniteNumber(fullBranchSeconds) Or fullBranchSeconds <= 0# Or fullBranchSeconds >= 86400# Then _
         Err.Raise 5, "CCoupledSearchAccuracy", "Время поиска должно быть положительным и меньше суток."
     mFullBranchSeconds = fullBranchSeconds
+    mDirectShearContinuation = directShearContinuation
     mStopAfterFirstPeak = stopAtFirstPeak
     mMaterialStrainRelative = MaterialStrainRelativeTolerance
     mAbsolute = absoluteTolerance: mRelative = relativeTolerance: mInitialized = True
@@ -212,3 +215,10 @@ End Function
 
 
 
+
+
+' Разрешает связанное продолжение при изменении сдвига по обеим осям на целевой квадратуре.
+Friend Property Get UsesDirectShearContinuation() As Boolean
+    RequireInitialized
+    UsesDirectShearContinuation = mDirectShearContinuation
+End Property

@@ -195,12 +195,14 @@ Private Function SolveCapacityFixed(ByVal loads As CSectionLoadState, ByVal load
         ByVal LambdaTolerance As Double, ByVal maxIterations As Long, _
         Optional ByRef acceptedTrace As CCoupledLoadTrace = Nothing, _
         Optional ByVal progress As ICoupledContinuationProgress = Nothing, _
-        Optional ByVal relativeLambdaTolerance As Double = 0#) As CCapacityResult
+        Optional ByVal relativeLambdaTolerance As Double = 0#, _
+        Optional ByVal startFromAcceptedPrincipalSeeds As Boolean = False) As CCapacityResult
     Dim result As CCapacityResult, originalFields As Collection, governingLower As Double, unresolvedMaterial As Boolean
     Dim failedPrincipalDeparture As Boolean
     Set result = SolveCapacityAttempt(loads, loadPath, spec, initialLambda, maximumLambda, LambdaTolerance, maxIterations, _
         acceptedTrace, progress, AcceptedFields:=originalFields, relativeLambdaTolerance:=relativeLambdaTolerance, _
-        governingLower:=governingLower, unresolvedMaterial:=unresolvedMaterial, failedPrincipalDeparture:=failedPrincipalDeparture)
+        governingLower:=governingLower, unresolvedMaterial:=unresolvedMaterial, failedPrincipalDeparture:=failedPrincipalDeparture, _
+        useAcceptedPrincipalSeeds:=startFromAcceptedPrincipalSeeds, directShearContinuation:=startFromAcceptedPrincipalSeeds)
     Set SolveCapacityFixed = result
     KeepAutomaticHistory originalFields, acceptedTrace
     If Not mCalibratedASD Or result.HasSteelLimitPoint Or result.HasUltimatePoint Then Exit Function
@@ -334,7 +336,8 @@ Private Function SolveCapacityAttempt(ByVal loads As CSectionLoadState, ByVal lo
         Optional ByVal normalizeInitialStep As Boolean = False, Optional ByRef AcceptedFields As Collection = Nothing, _
         Optional ByVal relativeLambdaTolerance As Double = 0#, Optional ByRef governingLower As Double = 0#, _
         Optional ByVal useAcceptedPrincipalSeeds As Boolean = False, Optional ByRef unresolvedMaterial As Boolean = False, _
-        Optional ByVal shortRecoveredTurn As Boolean = False, Optional ByRef failedPrincipalDeparture As Boolean = False) As CCapacityResult
+        Optional ByVal shortRecoveredTurn As Boolean = False, Optional ByRef failedPrincipalDeparture As Boolean = False, _
+        Optional ByVal directShearContinuation As Boolean = False) As CCapacityResult
     Dim capacity As New CCapacityResult, meta As CResultMeta, reason As String
     Set SolveCapacityAttempt = capacity
     Set mCapacityActiveBranch = Nothing
@@ -351,7 +354,8 @@ Private Function SolveCapacityAttempt(ByVal loads As CSectionLoadState, ByVal lo
 
     Dim accuracyPolicy As New CCoupledSearchAccuracy
     accuracyPolicy.Initialize LambdaTolerance, relativeLambdaTolerance, stopAtFirstPeak:=mCapacityStopAfterPeak, _
-        requiredDropPercent:=mCapacityPeakDropPercent, fullBranchSeconds:=mCapacityPolicy.MaximumSearchSeconds
+        requiredDropPercent:=mCapacityPeakDropPercent, fullBranchSeconds:=mCapacityPolicy.MaximumSearchSeconds, _
+        directShearContinuation:=directShearContinuation
     Dim path As CLoadPathVector
     Set path = BuildPath(loads, loadPath, reason)
     If Len(reason) > 0 Then
@@ -371,6 +375,7 @@ Private Function SolveCapacityAttempt(ByVal loads As CSectionLoadState, ByVal lo
     Dim solver As CCoupledNewtonSolver, branch As New CCoupledLoadContinuation
     Set solver = CreateNewtonSolver(response, fc, ft, models)
     If useAcceptedPrincipalSeeds Then solver.UseAcceptedPrincipalSeeds
+    If directShearContinuation Then solver.UseAssembledShearFace
     If mCalibratedASD Then
         If accuracyPolicy.StopAfterFirstPeak Or HasShearWithFixedLoads(path) Then
             solver.PrepareMeanTensionEquation concrete, mEb
@@ -1840,7 +1845,7 @@ Private Function SolveCapacityFixedWithGuide(ByVal loads As CSectionLoadState, B
         ByVal progress As ICoupledContinuationProgress, ByVal relativeLambdaTolerance As Double) As CCapacityResult
     Dim guidePlan As CCoupledDiscretization, path As CLoadPathVector, reason As String
     Dim guided As CCapacityResult, guidedFields As Collection, guidedTrace As CCoupledLoadTrace
-    Dim adaptiveGuide As Boolean
+    Dim adaptiveGuide As Boolean, startFromAcceptedPrincipalSeeds As Boolean
     If mCalibratedASD And Not mCapacityStopAfterPeak And mUserForcePointTarget > 0 And maximumLambda > 1# And _
             initialLambda > 0# And LambdaTolerance > 0# And maxIterations > 0 Then
         Set path = BuildPath(loads, loadPath, reason)
@@ -1851,7 +1856,10 @@ Private Function SolveCapacityFixedWithGuide(ByVal loads As CSectionLoadState, B
             adaptiveGuide = (mDiscretization.pointsPerSpan = 10 And direction(1) = 0# And _
                 direction(2) = 0# And direction(3) = 0# And HasShearWithFixedLoads(path) And _
                 direction(4) = loads.TranslateLoadPointTorque(0#, direction(5), direction(6), mCenterX, mCenterY))
-            If adaptiveGuide Or (direction(4) <> 0# And (direction(5) <> 0# Or direction(6) <> 0#) And _
+            ' При изменении обоих сдвигов начинаем на целевой квадратуре, сохраняя физическую историю знаковых переходов.
+            startFromAcceptedPrincipalSeeds = adaptiveGuide And direction(5) <> 0# And direction(6) <> 0#
+            If (adaptiveGuide And Not startFromAcceptedPrincipalSeeds) Or _
+                    (direction(4) <> 0# And (direction(5) <> 0# Or direction(6) <> 0#) And _
                     (direction(2) <> 0# Or direction(3) <> 0#) And (offset(5) <> 0# Or offset(6) <> 0#)) Then
                 Set guidePlan = mDiscretization.CreateCapacityGuidePlan(adaptiveGuide)
                 If Not guidePlan Is Nothing Then
@@ -1863,7 +1871,7 @@ Private Function SolveCapacityFixedWithGuide(ByVal loads As CSectionLoadState, B
     End If
     If guided Is Nothing Then
         Set SolveCapacityFixedWithGuide = SolveCapacityFixed(loads, loadPath, spec, initialLambda, maximumLambda, LambdaTolerance, maxIterations, _
-            acceptedTrace, progress, relativeLambdaTolerance)
+            acceptedTrace, progress, relativeLambdaTolerance, startFromAcceptedPrincipalSeeds:=startFromAcceptedPrincipalSeeds)
         Exit Function
     End If
     Dim resolved As CCapacityResult
