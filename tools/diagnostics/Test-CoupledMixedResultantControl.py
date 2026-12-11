@@ -15,8 +15,12 @@ REPLAY = run_path(str(HERE / "Test-CoupledASDStepIntegration.py"))
 TANGENT = run_path(str(HERE / "Test-CoupledShearReturn.py"))["TestTangent"]
 
 
+class EquilibriumTargetReached(Exception):
+    """ДЛЯ ТЕСТОВ. Прерывает уточнение поправки при достигнутой целевой невязке."""
+
+
 def correct(model, initial, factor, radius, deadline, plane=None, load_scale=None, strain_step=2.e-10,
-            *, target_ratio=.5):
+            *, target_ratio=.5, stop_at_target=False, minimax_first=False):
     """Решает оба набора уравнений и доводит невязку до указанной доли силового допуска."""
     scale = model.scale[:60]
     zero = np.zeros(60)
@@ -42,6 +46,8 @@ def correct(model, initial, factor, radius, deadline, plane=None, load_scale=Non
         ratio = np.linalg.norm(vector, np.inf)
         if ratio < best[0]:
             best[:] = [ratio, q.copy()]
+        if stop_at_target and ratio <= target_ratio:
+            raise EquilibriumTargetReached
         return vector
 
     def tangent(q):
@@ -59,14 +65,10 @@ def correct(model, initial, factor, radius, deadline, plane=None, load_scale=Non
         return np.column_stack((matrix @ transform, column))/tolerance
 
     stages = []
-    try:
-        initial_ratio = float(max(abs(residual(zero))))
-        stages.append(initial_ratio)
-        if initial_ratio > target_ratio:
-            least_squares(residual, zero, jac=tangent, method="trf", x_scale="jac", max_nfev=32,
-                          ftol=1.e-9, xtol=1.e-9, gtol=1.e-9)
-            stages.append(float(best[0]))
-        for _ in range(12):
+
+    def minimize_maximum(attempts):
+        nonlocal radius
+        for _ in range(attempts):
             if best[0] <= target_ratio:
                 break
             before, q = best
@@ -85,6 +87,18 @@ def correct(model, initial, factor, radius, deadline, plane=None, load_scale=Non
             stages.append(float(best[0]))
             if best[0] >= before or fraction < .5:
                 radius *= .5
+
+    try:
+        stages.append(float(max(abs(residual(zero)))))
+        if minimax_first:
+            minimize_maximum(3)
+        if best[0] > target_ratio:
+            least_squares(residual, best[1], jac=tangent, method="trf", x_scale="jac", max_nfev=32,
+                          ftol=1.e-9, xtol=1.e-9, gtol=1.e-9)
+            stages.append(float(best[0]))
+        minimize_maximum(12)
+    except EquilibriumTargetReached:
+        stages.append(float(best[0]))
     except TimeoutError:
         pass
     return *physical(best[1]), stages
