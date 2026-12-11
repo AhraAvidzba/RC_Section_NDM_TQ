@@ -12,6 +12,7 @@ param(
     [switch]$VerifyShortenedDecline,
     [switch]$VerifyMixedQx,
     [switch]$VerifyMixedQy,
+    [switch]$VerifyMixedQxy,
     [switch]$DirectSingles,
     [double]$SoleSpatialLoad,
     [ValidateSet('User','Auto')][string]$IntegrationMode = 'User',
@@ -26,7 +27,8 @@ param(
 $ErrorActionPreference = 'Stop'
 $invariantCulture = [Globalization.CultureInfo]::InvariantCulture
 if ($IntegrationMode -eq 'Auto' -and ($PSBoundParameters.ContainsKey('ForcePointTarget') -or
-    $VerifyDepartureRetry -or $VerifySpatialHandoff -or $VerifyShortenedDecline -or $VerifyMixedQx -or $VerifyMixedQy)) {
+    $VerifyDepartureRetry -or $VerifySpatialHandoff -or $VerifyShortenedDecline -or
+    $VerifyMixedQx -or $VerifyMixedQy -or $VerifyMixedQxy)) {
     throw 'Для проверки Auto оставьте ручную цель силовой квадратуры пустой.'
 }
 $single = $PSBoundParameters.ContainsKey('SoleSpatialLoad')
@@ -66,6 +68,10 @@ if ($VerifyMixedQx -and ($Mask -ne 16 -or $DirectSingles -or $single -or $Expect
 if ($VerifyMixedQy -and ($Mask -ne 32 -or -not $Full -or $DirectSingles -or $single -or $ExpectTimeOut -or $ExpectDescendingNumFail -or
     $CompressionLimit -ne 0.001 -or $HoopSpacing -ne 37.5 -or $ForcePointTarget -ne 100 -or $SearchSeconds -ne 240 -or -not $UseExactYieldRatio)) {
     throw 'Для проверки смешанного Qy используйте полный контрольный путь на 100 точках с точным коэффициентом ASD.'
+}
+if ($VerifyMixedQxy -and ($Mask -ne 48 -or -not $Full -or $DirectSingles -or $single -or $ExpectTimeOut -or $ExpectDescendingNumFail -or
+    $CompressionLimit -ne 0.001 -or $HoopSpacing -ne 37.5 -or $ForcePointTarget -ne 225 -or $SearchSeconds -ne 240 -or -not $UseExactYieldRatio)) {
+    throw 'Для проверки Qx+Qy используйте полный контрольный путь на 225 точках с точным коэффициентом ASD.'
 }
 Import-Module (Join-Path $PSHOME 'Modules/Microsoft.PowerShell.Utility/Microsoft.PowerShell.Utility.psd1') -Global -ErrorAction Stop
 $Source = (Resolve-Path -LiteralPath $Source).Path
@@ -302,13 +308,24 @@ try {
  if ($row[36] -cnotin @('CoupledContinuation', 'CoupledDeformationControl')) {throw "Ожидался связанный метод расчёта: $($row[36])"}
  $factor = [double]$row[37]
  if ($factor -le 0 -or [double]::IsNaN($factor) -or [double]::IsInfinity($factor)) {throw 'Некорректный предельный множитель.'}
- if ($VerifyMixedQx -or $VerifyMixedQy) {
-    $axis = if ($VerifyMixedQy) { 'Qy' } else { 'Qx' }
-    $referenceFactor = if ($VerifyMixedQy) { 84.951059428677 } elseif ($Full) { 36.460012269036156 } else { 26.89332366219736 }
+ if ($VerifyMixedQx -or $VerifyMixedQy -or $VerifyMixedQxy) {
+    $axis = if ($VerifyMixedQxy) { 'Qx+Qy' } elseif ($VerifyMixedQy) { 'Qy' } else { 'Qx' }
+    $referenceFactor = if ($VerifyMixedQxy) { 50.11559619217018 }
+        elseif ($VerifyMixedQy) { 84.951059428677 }
+        elseif ($Full) { 36.460012269036156 }
+        else { 26.89332366219736 }
     if ([Math]::Abs($factor / $referenceFactor - 1.0) -gt 0.02) {
         throw "Предел смешанного $axis отличается от проверенного значения более чем на 2%: $factor"
     }
     $diagnostics = Get-Content -LiteralPath (Join-Path $Folder 'RC_Section_NDM_execution_report.txt') -Raw
+    if ($VerifyMixedQxy) {
+        $finalReport = [regex]::Match($diagnostics,
+            '(?m)^[^\r\n]*Поиск подтверждён за [^\r\n]*Силовая квадратура: User; заданная цель 225; фактически силовых точек 225\b[^\r\n]*')
+        if (-not $finalReport.Success) {
+            throw 'Журнал не подтверждает фактическую силовую квадратуру на 225 точках.'
+        }
+        $diagnostics = $finalReport.Value
+    }
     $culture = [Globalization.CultureInfo]::InvariantCulture
     $elapsed = [regex]::Match($diagnostics, 'Поиск подтверждён за ([0-9.,]+) с')
     if (-not $elapsed.Success -or [double]::Parse($elapsed.Groups[1].Value.Replace(',','.'),$culture) -gt $SearchSeconds) {
