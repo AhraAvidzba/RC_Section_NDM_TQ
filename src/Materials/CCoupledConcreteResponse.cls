@@ -415,6 +415,23 @@ Private Function NonlinearTangent(ByVal point As Long, ByRef strain() As Double,
             End If
         End If
     End If
+    Dim stressOnlyProbe As Boolean
+    Dim priorStrain(1 To N_COMPONENTS) As Double, priorEffective(1 To N_COMPONENTS) As Double
+    Dim priorT As Double, priorC As Double, priorNominalT As Double, priorEffectiveT As Double
+    Dim priorNominalC As Double, priorEffectiveC As Double
+    Dim nextT As Double, nextC As Double, effective(1 To N_COMPONENTS) As Double, unusedPlastic(1 To N_COMPONENTS) As Double
+    Dim damageT As Double, damageC As Double
+    If mode = ctmCenteredProbe And Not mGuideIntegration And Not mASDFlow Is Nothing Then
+        stressOnlyProbe = mASDFlow.UsesNativeSingleUpdate
+        If stressOnlyProbe Then
+            With mHistory(point, mCommitted) ' Обе стороны разности читают одну и ту же принятую историю.
+                For i = 1 To N_COMPONENTS: priorStrain(i) = .strain(i): priorEffective(i) = .effective(i): Next i
+                priorT = .tension: priorC = .compression
+                priorNominalT = .ASDNominalT: priorEffectiveT = .ASDEffectiveT
+                priorNominalC = .ASDNominalC: priorEffectiveC = .ASDEffectiveC
+            End With
+        End If
+    End If
     If branchConsistent Then
         ReadBranchSigns baseHistory, mHistory(point, mCommitted), basePlastic, basePrincipalSign
         atAcceptedPosition = (baseSubsteps = 0)
@@ -432,7 +449,12 @@ Private Function NonlinearTangent(ByVal point As Long, ByRef strain() As Double,
                 If mode = ctmCenteredProbe Then delta = STRAIN_PERTURBATION * 0.1
                 For attempt = 1 To 3
                     perturbed(j) = strain(j) + delta
-                    plusOk = UpdateWithSubsteps(perturbed, mHistory(point, mCommitted), scratch, plus, unused, sideSubsteps)
+                    If stressOnlyProbe Then
+                        plusOk = mASDFlow.TryStep(perturbed, priorStrain, priorEffective, priorT, priorC, nextT, nextC, effective, _
+                            plus, unusedPlastic, damageT, damageC, priorNominalT, priorEffectiveT, priorNominalC, priorEffectiveC, probeOnly:=True)
+                    Else
+                        plusOk = UpdateWithSubsteps(perturbed, mHistory(point, mCommitted), scratch, plus, unused, sideSubsteps)
+                    End If
                     If plusOk And branchConsistent Then
                         plusOk = (sideSubsteps = baseSubsteps)
                         plusAdjacent = plusOk
@@ -442,7 +464,12 @@ Private Function NonlinearTangent(ByVal point As Long, ByRef strain() As Double,
                         plusAdjacent = False
                     End If
                     perturbed(j) = strain(j) - delta
-                    minusOk = UpdateWithSubsteps(perturbed, mHistory(point, mCommitted), scratch, minus, unused, sideSubsteps)
+                    If stressOnlyProbe Then
+                        minusOk = mASDFlow.TryStep(perturbed, priorStrain, priorEffective, priorT, priorC, nextT, nextC, effective, _
+                            minus, unusedPlastic, damageT, damageC, priorNominalT, priorEffectiveT, priorNominalC, priorEffectiveC, probeOnly:=True)
+                    Else
+                        minusOk = UpdateWithSubsteps(perturbed, mHistory(point, mCommitted), scratch, minus, unused, sideSubsteps)
+                    End If
                     If minusOk And branchConsistent Then
                         minusOk = (sideSubsteps = baseSubsteps)
                         minusAdjacent = minusOk

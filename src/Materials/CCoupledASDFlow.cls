@@ -62,6 +62,11 @@ Friend Property Get LawIdentifier() As String
     If mNativeSingleUpdate Then LawIdentifier = "ASD-NativeStep-Cdf0" Else LawIdentifier = "ASD-Closed-Cdf0"
 End Property
 
+' Сообщает, достаточен ли однократный шаг для получения напряжений пробы.
+Friend Property Get UsesNativeSingleUpdate() As Boolean
+    UsesNativeSingleUpdate = mNativeSingleUpdate
+End Property
+
 ' Возвращает номинальную прочность выбранной ветви, МПа.
 Friend Function PeakStress(ByVal compression As Boolean) As Double
     If compression Then PeakStress = mCompression.PeakStress Else PeakStress = mTension.PeakStress
@@ -122,6 +127,7 @@ Friend Function TryReadTensionMeasure(ByRef strain() As Double, ByRef oldStrain(
 End Function
 
 ' Выполняет выбранное при подготовке обновление от принятого состояния без его изменения.
+' В читающей пробе однократного ASD оставляет пластические деформации без записи.
 ' Отказ означает численную неудачу материала, а не физическое разрушение.
 Friend Function TryStep(ByRef strain() As Double, ByRef oldStrain() As Double, ByRef oldEffective() As Double, _
         ByVal oldT As Double, ByVal oldC As Double, ByRef newT As Double, ByRef newC As Double, _
@@ -130,10 +136,12 @@ Friend Function TryStep(ByRef strain() As Double, ByRef oldStrain() As Double, B
         Optional ByVal oldNominalT As Double = -1#, Optional ByVal oldEffectiveT As Double = 0#, _
         Optional ByVal oldNominalC As Double = -1#, Optional ByVal oldEffectiveC As Double = 0#, _
         Optional ByRef nextNominalT As Double = 0#, Optional ByRef nextEffectiveT As Double = 0#, _
-        Optional ByRef nextNominalC As Double = 0#, Optional ByRef nextEffectiveC As Double = 0#) As Boolean
+        Optional ByRef nextNominalC As Double = 0#, Optional ByRef nextEffectiveC As Double = 0#, _
+        Optional ByVal probeOnly As Boolean = False) As Boolean
     On Error GoTo ArithmeticFailed
     SingleStep strain, oldStrain, oldEffective, oldT, oldC, newT, newC, effective, nominal, plastic, damageT, damageC, _
-        oldNominalT, oldEffectiveT, oldNominalC, oldEffectiveC, nextNominalT, nextEffectiveT, nextNominalC, nextEffectiveC
+        oldNominalT, oldEffectiveT, oldNominalC, oldEffectiveC, nextNominalT, nextEffectiveT, nextNominalC, nextEffectiveC, _
+        probeOnly And mNativeSingleUpdate
     If mNativeSingleUpdate Then TryStep = True: Exit Function
     nextNominalT = -1#: nextNominalC = -1# ' Замыкание меняет координаты, возвращённые первым спектральным шагом.
     TryStep = TryCloseFixedStrain(strain, newT, newC, effective, nominal, plastic, damageT, damageC)
@@ -150,7 +158,7 @@ Private Sub SingleStep(ByRef strain() As Double, ByRef oldStrain() As Double, By
         ByVal oldNominalT As Double, ByVal oldEffectiveT As Double, _
         ByVal oldNominalC As Double, ByVal oldEffectiveC As Double, _
         ByRef nextNominalT As Double, ByRef nextEffectiveT As Double, _
-        ByRef nextNominalC As Double, ByRef nextEffectiveC As Double)
+        ByRef nextNominalC As Double, ByRef nextEffectiveC As Double, ByVal probeOnly As Boolean)
     Dim trial(1 To 6) As Double, increment(1 To 6) As Double, volume As Double, i As Long
     For i = 1 To 6: increment(i) = strain(i) - oldStrain(i): Next i
     volume = mLame * (increment(1) + increment(2) + increment(3))
@@ -173,6 +181,7 @@ Private Sub SingleStep(ByRef strain() As Double, ByRef oldStrain() As Double, By
     StateBranchStep mCompression, oldC, excursionC, oldNominalC, oldEffectiveC, newC, nominalC, scaleC, damageC, _
         nextNominalC, nextEffectiveC
     ScaleSignPair trial, high, middle, low, scaleT, scaleC, effective, nominalT, nominalC, nominal
+    If probeOnly Then Exit Sub ' Для разности напряжений пластическая деформация не требуется.
     volume = mPoisson * (effective(1) + effective(2) + effective(3))
     For i = 1 To 3: plastic(i) = strain(i) - ((1# + mPoisson) * effective(i) - volume) / mModulus: Next i
     For i = 4 To 6: plastic(i) = strain(i) - effective(i) / mShear: Next i

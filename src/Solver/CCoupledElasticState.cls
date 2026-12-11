@@ -1160,60 +1160,77 @@ Friend Sub CopyFieldCoordinateSignature(ByRef signature() As Double)
 End Sub
 
 
-' Собирает центральный вклад и производную продольного градиента одним проходом локальных строк.
-' Ненулевые локальные степени имеют разные глобальные индексы. В каждой ячейке сохраняется порядок: центральное приращение, затем градиентное.
-' Производная по четырём продольным уклонам добавляется вызывающим прежним отдельным проходом.
+' Собирает центральную и градиентную касательные с четырьмя продольными уклонами.
+' Операторы задают различные глобальные индексы и тройки перемещений активных опор.
+' В общей ячейке сначала складывается центральный вклад и затем учитывается градиентный.
 Private Sub AddSpatialCenterGradientTangent(ByVal point As Long, ByRef centerTangent() As Double, _
         ByRef strainTangent() As Double, ByRef slopeTangent() As Double, ByRef linearized() As Double)
+    Dim columns(1 To LOCAL_DOF) As Long
     Dim center(1 To STRESS_COMPONENTS, 1 To LOCAL_DOF) As Double
-    Dim gradient(1 To STRESS_COMPONENTS, 1 To LOCAL_DOF) As Double
-    Dim slope(1 To STRESS_COMPONENTS, 1 To PLANE_DOF) As Double
+    Dim gradient(3 To STRESS_COMPONENTS, 1 To LOCAL_DOF) As Double
+    Dim slope(3 To STRESS_COMPONENTS, 1 To PLANE_DOF) As Double
     Dim a As Long, b As Long, component As Long, degree As Long, count As Long
-    Dim row As Long, col As Long, gradientRow As Long, first As Long, second As Long, traction As Long
+    Dim row As Long, col As Long, gradientRow As Long, first As Long, second As Long
     Dim coeffFirst As Double, coeffSecond As Double, shapeValue As Double, value As Double, weight As Double
     count = mActiveCount(point): weight = mWeight(point)
     For b = 1 To count
-        degree = mActiveLocal(b, point)
+        columns(b) = mActiveGlobal(b, point): degree = mActiveLocal(b, point)
         first = mFirstComponent(degree): second = mSecondComponent(degree)
         coeffFirst = mOperators(1, degree, point): coeffSecond = mOperators(2, degree, point)
         For component = 1 To STRESS_COMPONENTS
             center(component, b) = (centerTangent(component, first) * coeffFirst + centerTangent(component, second) * coeffSecond) * weight
+        Next component
+        For component = 3 To STRESS_COMPONENTS ' Только напряжения продольной площадки и нулевой коэффициент при компоненте 4.
             gradient(component, b) = (strainTangent(component, first) * coeffFirst + strainTangent(component, second) * coeffSecond) * weight
         Next component
     Next b
-    WeightTangentColumns point, slopeTangent, slope, PLANE_DOF
-    For a = 1 To count
+    For a = 1 To PLANE_DOF
+        row = mActiveGlobal(a, point): gradientRow = mGradientBase + a
+        first = mFirstComponent(a): second = mSecondComponent(a)
+        coeffFirst = mOperators(1, a, point): coeffSecond = mOperators(2, a, point)
+        For component = 3 To STRESS_COMPONENTS
+            slope(component, a) = (slopeTangent(component, first) * coeffFirst + slopeTangent(component, second) * coeffSecond) * weight
+        Next component
+        For b = 1 To count
+            col = columns(b)
+            value = coeffFirst * center(first, b) + coeffSecond * center(second, b)
+            linearized(col, row) = linearized(col, row) + value
+            value = coeffFirst * gradient(first, b) + coeffSecond * gradient(second, b)
+            linearized(col, gradientRow) = linearized(col, gradientRow) + value
+        Next b
+    Next a
+    For a = 1 To PLANE_DOF
+        gradientRow = mGradientBase + a
+        first = mFirstComponent(a): second = mSecondComponent(a)
+        coeffFirst = mOperators(1, a, point): coeffSecond = mOperators(2, a, point)
+        For b = 1 To PLANE_DOF
+            col = mGradientBase + b
+            value = coeffFirst * slope(first, b) + coeffSecond * slope(second, b)
+            linearized(col, gradientRow) = linearized(col, gradientRow) + value
+        Next b
+    Next a
+    For a = PLANE_DOF + 1 To count Step 3 ' BuildPointOperators помещает активные перемещения x, y, z подряд.
         degree = mActiveLocal(a, point): row = mActiveGlobal(a, point)
-        first = mFirstComponent(degree): second = mSecondComponent(degree)
         coeffFirst = mOperators(1, degree, point): coeffSecond = mOperators(2, degree, point)
-        If degree <= PLANE_DOF Then
-            gradientRow = mGradientBase + degree
-            For b = 1 To count
-                col = mActiveGlobal(b, point)
-                value = coeffFirst * center(first, b) + coeffSecond * center(second, b)
-                linearized(col, row) = linearized(col, row) + value
-                value = coeffFirst * gradient(first, b) + coeffSecond * gradient(second, b)
-                linearized(col, gradientRow) = linearized(col, gradientRow) + value
-            Next b
-            For b = 1 To PLANE_DOF
-                col = mGradientBase + b
-                value = coeffFirst * slope(first, b) + coeffSecond * slope(second, b)
-                linearized(col, gradientRow) = linearized(col, gradientRow) + value
-            Next b
-        Else
-            traction = TractionComponent(degree)
-            shapeValue = mShape((degree - PLANE_DOF - 1) \ 3 + 1, point)
-            For b = 1 To count
-                col = mActiveGlobal(b, point)
-                value = coeffFirst * center(first, b) + coeffSecond * center(second, b)
-                linearized(col, row) = linearized(col, row) + value
-                linearized(col, row) = linearized(col, row) - shapeValue * gradient(traction, b)
-            Next b
-            For b = 1 To PLANE_DOF
-                col = mGradientBase + b
-                linearized(col, row) = linearized(col, row) - shapeValue * slope(traction, b)
-            Next b
-        End If
+        shapeValue = mShape((degree - PLANE_DOF - 1) \ 3 + 1, point)
+        For b = 1 To count
+            col = columns(b)
+            value = coeffFirst * center(1, b) + coeffSecond * center(4, b)
+            value = linearized(col, row) + value
+            linearized(col, row) = value - shapeValue * gradient(5, b)
+            value = coeffSecond * center(2, b) + coeffFirst * center(4, b)
+            value = linearized(col, row + 1) + value
+            linearized(col, row + 1) = value - shapeValue * gradient(6, b)
+            value = coeffFirst * center(5, b) + coeffSecond * center(6, b)
+            value = linearized(col, row + 2) + value
+            linearized(col, row + 2) = value - shapeValue * gradient(3, b)
+        Next b
+        For b = 1 To PLANE_DOF
+            col = mGradientBase + b
+            linearized(col, row) = linearized(col, row) - shapeValue * slope(5, b)
+            linearized(col, row + 1) = linearized(col, row + 1) - shapeValue * slope(6, b)
+            linearized(col, row + 2) = linearized(col, row + 2) - shapeValue * slope(3, b)
+        Next b
     Next a
 End Sub
 
