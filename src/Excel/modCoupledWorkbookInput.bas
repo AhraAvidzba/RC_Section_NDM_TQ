@@ -16,8 +16,7 @@ Public Sub ConfigureWorkbookCoupledAnalysis(ByVal Workbook As Object, ByVal sect
         ByVal provider As CMaterialModelProvider, ByVal batch As CBatchSectionCalculator)
     On Error GoTo Failed
     settings.LoadCoupledSettings Workbook
-    Dim concreteLaw As String: concreteLaw = UCase$(Trim$(settings.GetString("Coupled.ConcreteLaw", "CDP")))
-    If concreteLaw <> "CDP" And concreteLaw <> "ASD" Then CalibrationError settings, "Coupled.ConcreteLaw", "Выберите CDP или ASD."
+    Dim concreteLaw As String: concreteLaw = ReadWorkbookCoupledConcreteLaw(settings)
     Dim poisson As Double, gt As Double, gc As Double, length As Double, yieldRatio As Double, peak As Double
     poisson = settings.GetRequiredDouble("Coupled.Poisson")
     If poisson < 0# Or poisson >= 0.5 Then CalibrationError settings, "Coupled.Poisson", "Введите число от 0 включительно до 0,5."
@@ -214,15 +213,21 @@ Private Sub CalibrationError(ByVal settings As CSystemSettingsReader, ByVal key 
         settings.InputErrorMessage(key, "Значение вне допустимого диапазона.", correction)
 End Sub
 
+' Сохраняет совместимость с книгами без строки закона бетона и проверяет явный ввод.
+Public Function ReadWorkbookCoupledConcreteLaw(ByVal settings As CSystemSettingsReader) As String
+    Const LAW_KEY As String = "Coupled.ConcreteLaw"
+    Dim law As String: law = UCase$(Trim$(settings.GetRawString(LAW_KEY, "ASD")))
+    If Len(law) = 0 Then law = "ASD"
+    If law <> "ASD" Then CalibrationError settings, LAW_KEY, "Для связанного расчёта этой версии укажите ASD."
+    ReadWorkbookCoupledConcreteLaw = law
+End Function
+
 ' Читает активные явные ограничения ASD через общий reader и возвращает неизменяемый объект ядра.
-' CDP не читает эти поля. Пустое растяжение или ноль отключает только жёсткий предел, сохраняя посттрещинный закон.
+' Пустое растяжение или ноль отключает только жёсткий предел, сохраняя посттрещинный закон.
 Public Function ReadWorkbookASDStrainLimits(ByVal settings As CSystemSettingsReader, ByVal concreteLaw As String) As CCoupledASDStrainLimits
     On Error GoTo InvalidLimit
-    Select Case UCase$(Trim$(concreteLaw))
-        Case "CDP": Exit Function
-        Case "ASD"
-        Case Else: CalibrationError settings, "Coupled.ConcreteLaw", "Выберите CDP или ASD."
-    End Select
+    If StrComp(Trim$(concreteLaw), "ASD", vbTextCompare) <> 0 Then _
+        CalibrationError settings, "Coupled.ConcreteLaw", "Для связанного расчёта этой версии укажите ASD."
     Const COMPRESSION_KEY As String = "Coupled.ASDCompressionLimit"
     Const TENSION_KEY As String = "Coupled.ASDTensionLimit"
     Dim compression As Double, tension As Double

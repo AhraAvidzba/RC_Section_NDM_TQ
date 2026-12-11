@@ -495,7 +495,8 @@ function Apply-ConfigUserInputAlignment {
                 }
                 for($r=2;$r -le $range.Rows.Count;$r++){
                     $rowKey=[string]$range.Cells.Item($r,1).Value2
-                    if($rowKey.StartsWith('[') -or ($item.Name -eq 'rngSystemSettings' -and -not $rowKey.Contains('.'))){continue}
+                    if($rowKey.StartsWith('[') -or ($item.Name -eq 'rngSystemSettings' -and -not $rowKey.Contains('.')) -or
+                        ($item.Name -eq 'rngCoupledMaterialSettings' -and $rowKey -ceq 'Coupled.ConcreteLaw')){continue}
                     $cell=$range.Cells.Item($r,$columnIndex)
                     $inputArea=$cell
                     if($cell.MergeCells){
@@ -2291,14 +2292,14 @@ function Add-ResultsSheetGuide {
 # Возвращает единый текст параметров ASD для полной сборки и точечного обновления справки.
 function Get-CoupledConcreteLawGuideEntries {
     return @(
-        @{ Key='Coupled.ConcreteLaw'; Text='В блоке калибровки Config выберите Coupled.ConcreteLaw: CDP или ASD. По умолчанию используется CDP. Оба закона получают заданные сопротивления, модуль, энергии, характерную длину и параметры пика через общую калибровку огибающих. ASD использует однократное обновление ASDConcrete3D с упрощённой пластичностью; CDP — итерационный возврат на поверхность текучести. Выбор закона не меняет диаграммы плоского NM.' },
+        @{ Key='Coupled.ConcreteLaw'; Text='Связанный расчёт использует пространственный закон бетона ASD. Строка Coupled.ConcreteLaw показывает применяемый закон. Для расчёта в старой книге с другим значением укажите ASD и проверьте параметры калибровки.' },
         @{ Key='Coupled.ASDCompressionLimit'; Text='Для ASD явно задайте Coupled.ASDCompressionLimit: положительный предел эквивалентной полной деформации сжатия, в долях единицы. Пустое значение требует заполнения. Этот предел не выводится автоматически из одноосного предела СП; используйте значение, обоснованное для принятой модели бетона.' },
-        @{ Key='Coupled.ASDTensionLimit'; Text='Coupled.ASDTensionLimit задаёт необязательный жёсткий предел эквивалентного растяжения ASD. Положительное значение включает проверку. Пустое значение или 0 отключает только этот порог: посттрещинная диаграмма по Gt и характерной длине продолжает определять напряжения. Для CDP оба поля ограничений ASD неприменимы.' },
+        @{ Key='Coupled.ASDTensionLimit'; Text='Coupled.ASDTensionLimit задаёт необязательный жёсткий предел эквивалентного растяжения ASD. Положительное значение включает проверку. При пустом значении или 0 напряжения после трещины определяются посттрещинной диаграммой по Gt и характерной длине.' },
         @{ Key=''; Text='Связанный поиск проверяет деформации продольной и поперечной стали и активные бетонные ограничения в центральном сечении. Пересечение ограничения локализуется между сходящимися равновесиями. Предел ниже заданной нагрузки даёт FAIL. Для OK проверяется также само сочетание при λ = 1; интервал, охватывающий единицу, сохраняет численную неопределённость. Первая трещина ASD сама по себе не означает разрушения армированного сечения.' }
     )
 }
 
-# Объясняет выбор закона и явные ограничения ASD до формул проверки; ключ Config ведёт к своему абзацу.
+# Объясняет применяемый закон и явные ограничения ASD. Ключ Config ведёт к своему абзацу.
 function Add-CoupledConcreteLawGuide {
     param([object]$Sheet, [int]$StartRow)
 
@@ -4220,7 +4221,7 @@ function Add-CoupledMaterialSettingsTable {
         @('Coupled.YieldRatio', '', '-', 'Отношение начала пластичности к пику сжатия.'),
         @('Coupled.PeakStrain', '', '-', 'Модуль полной деформации у пика сжатия.'),
         @('Coupled.SteelClass', '', '-', 'Класс стали, для которого заданы параметры Config.'),
-        @('Coupled.ConcreteLaw', 'CDP', '-', 'Пространственный закон бетона: CDP или ASD.'),
+        @('Coupled.ConcreteLaw', 'ASD', '-', ''),
         @('Coupled.ASDCompressionLimit', '', '-', 'ASD: явный предел эквивалентной полной деформации сжатия.'),
         @('Coupled.ASDTensionLimit', '', '-', 'ASD: жёсткий предел растяжения; пусто или 0 — без ограничения.')
     )
@@ -4236,13 +4237,27 @@ function Add-CoupledMaterialSettingsTable {
     for ($r = 1; $r -le $table.Rows.Count; $r++) { $table.Cells.Item($r, 4).Resize(1, 3).Merge() }
     $table.WrapText = $false
     Set-WorkbookNameByBounds $Workbook 'rngCoupledMaterialSettings' $Sheet 122 8 132 13
-    $lawCell = $table.Cells.Item(9, 2)
+    Set-CoupledConcreteLawDisplay $table
+}
+
+# Указывает поддерживаемый закон в существующей строке калибровки.
+function Set-CoupledConcreteLawDisplay {
+    param([object]$Table)
+
+    $lawRow = @(2..$Table.Rows.Count | Where-Object { [string]$Table.Cells.Item($_, 1).Value2 -ceq 'Coupled.ConcreteLaw' })
+    if ($lawRow.Count -ne 1) { throw 'В таблице калибровки требуется одна строка Coupled.ConcreteLaw.' }
+    $lawCell = $Table.Cells.Item($lawRow[0], 2)
+    $lawCell.Value2 = 'ASD'
+    $lawCell.Locked = $true
+    $lawCell.Interior.ColorIndex = -4142
+    Set-ConfigInputCellAlignment $lawCell
+    $Table.Cells.Item($lawRow[0], 4).Value2 = 'Применяемый пространственный закон бетона.'
     $lawCell.Validation.Delete()
-    $lawList = Get-ConfigValidationListAddress $Sheet @('CDP', 'ASD')
-    $lawCell.Validation.Add(3, 1, 1, $lawList)
+    $rule = '={0}="ASD"' -f $lawCell.Address($false, $false)
+    $lawCell.Validation.Add(7, 1, 1, $rule)
     $lawCell.Validation.IgnoreBlank = $false
-    $lawCell.Validation.InCellDropdown = $true
     $lawCell.Validation.ShowError = $true
+    $lawCell.Validation.ErrorMessage = 'Для связанного расчёта этой версии укажите ASD.'
 }
 
 # Добавляет характеристики дополнительных классов для связанного расчёта.

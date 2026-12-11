@@ -1,6 +1,6 @@
 ﻿VBA PROJECT EXPORT
 Workbook: RC_Section_NDM.xlsm
-Date: 2026-12-11 21:34:36
+Date: 2026-12-12 02:13:28
 ====================================================================================================
 COMPONENT: ЭтаКнига
 TYPE: 100
@@ -95522,7 +95522,7 @@ End Function
 ====================================================================================================
 COMPONENT: modCoupledWorkbookInput
 TYPE: 1
-LINES: 255
+LINES: 260
 ====================================================================================================
 Option Explicit
 
@@ -95541,8 +95541,7 @@ Public Sub ConfigureWorkbookCoupledAnalysis(ByVal Workbook As Object, ByVal sect
         ByVal provider As CMaterialModelProvider, ByVal batch As CBatchSectionCalculator)
     On Error GoTo Failed
     settings.LoadCoupledSettings Workbook
-    Dim concreteLaw As String: concreteLaw = UCase$(Trim$(settings.GetString("Coupled.ConcreteLaw", "CDP")))
-    If concreteLaw <> "CDP" And concreteLaw <> "ASD" Then CalibrationError settings, "Coupled.ConcreteLaw", "Выберите CDP или ASD."
+    Dim concreteLaw As String: concreteLaw = ReadWorkbookCoupledConcreteLaw(settings)
     Dim poisson As Double, gt As Double, gc As Double, length As Double, yieldRatio As Double, peak As Double
     poisson = settings.GetRequiredDouble("Coupled.Poisson")
     If poisson < 0# Or poisson >= 0.5 Then CalibrationError settings, "Coupled.Poisson", "Введите число от 0 включительно до 0,5."
@@ -95739,15 +95738,21 @@ Private Sub CalibrationError(ByVal settings As CSystemSettingsReader, ByVal key 
         settings.InputErrorMessage(key, "Значение вне допустимого диапазона.", correction)
 End Sub
 
+' Сохраняет совместимость с книгами без строки закона бетона и проверяет явный ввод.
+Public Function ReadWorkbookCoupledConcreteLaw(ByVal settings As CSystemSettingsReader) As String
+    Const LAW_KEY As String = "Coupled.ConcreteLaw"
+    Dim law As String: law = UCase$(Trim$(settings.GetRawString(LAW_KEY, "ASD")))
+    If Len(law) = 0 Then law = "ASD"
+    If law <> "ASD" Then CalibrationError settings, LAW_KEY, "Для связанного расчёта этой версии укажите ASD."
+    ReadWorkbookCoupledConcreteLaw = law
+End Function
+
 ' Читает активные явные ограничения ASD через общий reader и возвращает неизменяемый объект ядра.
-' CDP не читает эти поля. Пустое растяжение или ноль отключает только жёсткий предел, сохраняя посттрещинный закон.
+' Пустое растяжение или ноль отключает только жёсткий предел, сохраняя посттрещинный закон.
 Public Function ReadWorkbookASDStrainLimits(ByVal settings As CSystemSettingsReader, ByVal concreteLaw As String) As CCoupledASDStrainLimits
     On Error GoTo InvalidLimit
-    Select Case UCase$(Trim$(concreteLaw))
-        Case "CDP": Exit Function
-        Case "ASD"
-        Case Else: CalibrationError settings, "Coupled.ConcreteLaw", "Выберите CDP или ASD."
-    End Select
+    If StrComp(Trim$(concreteLaw), "ASD", vbTextCompare) <> 0 Then _
+        CalibrationError settings, "Coupled.ConcreteLaw", "Для связанного расчёта этой версии укажите ASD."
     Const COMPRESSION_KEY As String = "Coupled.ASDCompressionLimit"
     Const TENSION_KEY As String = "Coupled.ASDTensionLimit"
     Dim compression As Double, tension As Double
@@ -134365,25 +134370,61 @@ End Sub
 ====================================================================================================
 COMPONENT: modTestCoupledASDConfigInput
 TYPE: 1
-LINES: 130
+LINES: 186
 ====================================================================================================
 Option Explicit
 
 ' ==========================================================================
 ' ДЛЯ ТЕСТОВ: явные ограничения ASD из фактической таблицы Config
 ' ==========================================================================
-' Проверяет адресные ошибки, отключённое растяжение и неприменимость полей CDP.
+' Проверяет поддерживаемый закон, адресные ошибки и отключённое растяжение.
 ' Изменяет только частную тестовую книгу и восстанавливает значения таблицы.
 Private mPassedTest As Long, mFailedTest As Long, mReportTest As String
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Сверяет Double формулы с числом, поступившим в ядро. Текст с десятичной запятой проверяется отдельно.
+Public Function TestNumericSettingsPrecision(ByVal folder As String) As String
+    Dim table As Object, cell As Object, saved As Variant, reader As New CSystemSettingsReader
+    Set table = ThisWorkbook.names("rngCoupledMaterialSettings").RefersToRange
+    Set cell = TestFindValueCell(table, "Coupled.YieldRatio")
+    saved = cell.formula
+    On Error GoTo Failed
+    cell.formula = "=16/30"
+    cell.Calculate
+    Dim expected As Double: expected = cell.value2
+    If expected <> 16# / 30# Then Err.Raise 5, , "Excel изменил результат контрольной формулы."
+    reader.LoadCoupledSettings ThisWorkbook
+    If reader.GetRequiredDouble("Coupled.YieldRatio") <> expected Or reader.GetDouble("Coupled.YieldRatio") <> expected Then _
+        Err.Raise 5, , "Число из Config потеряло точность при передаче в решатель."
+    cell.formula = "=""0,125"""
+    cell.Calculate
+    reader.Clear: reader.LoadCoupledSettings ThisWorkbook
+    If reader.GetRequiredDouble("Coupled.YieldRatio") <> 0.125 Then Err.Raise 5, , "Не прочитана десятичная запятая в тексте."
+    cell.formula = saved
+    TestNumericSettingsPrecision = "PASS": Exit Function
+Failed:
+    Dim reason As String: reason = Err.description
+    cell.formula = saved
+    TestNumericSettingsPrecision = "FAIL: " & reason
+End Function
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Выполняет направленные проверки reader -> неизменяемый объект ограничений ASD.
 Public Function RunTestCoupledASDConfigInput(ByVal folder As String) As String
     On Error GoTo Failed
     Dim table As Object: Set table = ThisWorkbook.names("rngCoupledMaterialSettings").RefersToRange
-    Dim compressionCell As Object, tensionCell As Object
+    Dim compressionCell As Object, tensionCell As Object, tensionKey As Object, criteria As Object
     Set compressionCell = TestFindValueCell(table, "Coupled.ASDCompressionLimit")
     Set tensionCell = TestFindValueCell(table, "Coupled.ASDTensionLimit")
+    Set tensionKey = tensionCell.offset(0, -1)
+    Dim inputTable As String: inputTable = "rngCoupledMaterialSettings"
+    On Error Resume Next
+    Set criteria = ThisWorkbook.names("rngCapacityCriteria").RefersToRange
+    On Error GoTo Failed
+    If Not criteria Is Nothing Then
+        Set compressionCell = criteria.cells(5, 2): Set tensionCell = criteria.cells(5, 3)
+        inputTable = "rngCapacityCriteria"
+    End If
     Dim savedCompression As Variant, savedTension As Variant
     savedCompression = compressionCell.formula: savedTension = tensionCell.formula
     mPassedTest = 0: mFailedTest = 0: mReportTest = vbNullString
@@ -134394,22 +134435,16 @@ Public Function RunTestCoupledASDConfigInput(ByVal folder As String) As String
     Dim value As Variant
     For Each value In Array(Empty, 0#, -1#, "bad", "TODO", CVErr(2007), 1.1E+100)
         compressionCell.value2 = value: tensionCell.ClearContents
-        TestInvalidCase table, "Coupled.ASDCompressionLimit", compressionCell
+        TestInvalidCase inputTable, "Coupled.ASDCompressionLimit", compressionCell
     Next value
     compressionCell.value2 = 0.0035
     For Each value In Array(-1#, "bad", "TODO", CVErr(2015), 1.1E+100)
         tensionCell.value2 = value
-        TestInvalidCase table, "Coupled.ASDTensionLimit", tensionCell
+        TestInvalidCase inputTable, "Coupled.ASDTensionLimit", tensionCell
     Next value
-    compressionCell.value2 = CVErr(2007): tensionCell.value2 = CVErr(2015)
     Dim reader As New CSystemSettingsReader, limits As CCoupledASDStrainLimits
-    reader.LoadCoupledSettings ThisWorkbook
-    Set limits = ReadWorkbookASDStrainLimits(reader, "CDP")
-    TestRecord limits Is Nothing, "CDP не читает неприменимые ячейки ASD с ошибками Excel"
     compressionCell.value2 = 0.0035: tensionCell.ClearContents
-    Dim tensionKey As Object: Set tensionKey = tensionCell.offset(0, -1)
     tensionKey.value2 = "Coupled.MissingTensionTest"
-    Set reader = New CSystemSettingsReader
     reader.LoadCoupledSettings ThisWorkbook
     Dim number As Long, description As String
     On Error Resume Next
@@ -134458,7 +134493,7 @@ End Sub
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Требует ошибку с ключом и фактическим адресом активного неверного значения.
-Private Sub TestInvalidCase(ByVal table As Object, ByVal key As String, ByVal inputCell As Object)
+Private Sub TestInvalidCase(ByVal inputTable As String, ByVal key As String, ByVal inputCell As Object)
     Dim reader As New CSystemSettingsReader, limits As CCoupledASDStrainLimits
     reader.LoadCoupledSettings ThisWorkbook
     Dim number As Long, description As String
@@ -134468,7 +134503,7 @@ Private Sub TestInvalidCase(ByVal table As Object, ByVal key As String, ByVal in
     On Error GoTo 0
     TestRecord number <> 0, "Некорректное активное ограничение отклоняется: " & key
     TestRecord InStr(description, key) > 0 And InStr(description, inputCell.address(False, False)) > 0 And _
-        InStr(description, "rngCoupledMaterialSettings") > 0, "Ошибка указывает ключ и фактическое место ввода: " & description
+        InStr(description, inputTable) > 0, "Ошибка указывает ключ и фактическое место ввода: " & description
 End Sub
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
@@ -134483,20 +134518,46 @@ Private Sub TestRecord(ByVal condition As Boolean, ByVal description As String)
 End Sub
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
-' Проверяет фактический движок Validation после открытия сохранённой книги, без нормализации разделителей.
+' Проверяет правило Excel и читающий код на сохранённой книге, включая ввод из старых книг.
 Private Sub TestLawValidation(ByVal table As Object)
     Dim cell As Object: Set cell = TestFindValueCell(table, "Coupled.ConcreteLaw")
     Dim saved As Variant: saved = cell.formula
-    TestRecord cell.validation.Type = 3, "Выбор пространственного закона является списком"
+    On Error GoTo RestoreLaw
+    TestRecord saved = "ASD", "В Config указан закон ASD"
+    TestRecord cell.validation.Type = 7, "Поле закона использует правило без списка"
     TestRecord cell.validation.ShowError And cell.validation.AlertStyle = 1, "Недопустимые значения останавливаются проверкой данных"
-    Dim value As Variant, expected As Boolean
-    For Each value In Array("CDP", "ASD", "CDP,ASD", "CDP;ASD", "UnknownLaw")
+    Dim value As Variant, expected As Boolean, reader As CSystemSettingsReader
+    Dim law As String, number As Long, description As String
+    For Each value In Array("CDP", "ASD", "CDP,ASD", "CDP;ASD", "UnknownLaw", "TODO", "")
         cell.value2 = CStr(value)
-        expected = (value = "CDP" Or value = "ASD")
-        TestRecord cell.validation.value = expected, "Нативная проверка варианта закона: " & CStr(value)
+        If value <> "" Then
+            TestRecord cell.validation.value = (value = "ASD"), "Проверка поля закона: " & CStr(value)
+        End If
+        Set reader = New CSystemSettingsReader
+        reader.LoadCoupledSettings ThisWorkbook
+        law = vbNullString
+        On Error Resume Next
+        law = ReadWorkbookCoupledConcreteLaw(reader)
+        number = Err.number: description = Err.description: Err.Clear
+        On Error GoTo RestoreLaw
+        expected = (value = "ASD" Or value = "")
+        If expected Then
+            TestRecord number = 0 And law = "ASD", "Штатный выбор ASD: " & CStr(value)
+        Else
+            TestRecord number <> 0 And InStr(description, "Coupled.ConcreteLaw") > 0 And _
+                InStr(description, cell.address(False, False)) > 0 And InStr(description, "ASD") > 0, _
+                "Указаны адрес и поддерживаемый закон при вводе " & CStr(value)
+        End If
     Next value
     cell.formula = saved
+    Exit Sub
+RestoreLaw:
+    number = Err.number: description = Err.description
+    cell.formula = saved
+    Err.Raise number, "TestLawValidation", description
 End Sub
+
+
 
 ====================================================================================================
 COMPONENT: modTestCoupledASDCoordinates

@@ -4,7 +4,7 @@ Option Explicit
 ' ==========================================================================
 ' ДЛЯ ТЕСТОВ: явные ограничения ASD из фактической таблицы Config
 ' ==========================================================================
-' Проверяет адресные ошибки, отключённое растяжение и неприменимость полей CDP.
+' Проверяет поддерживаемый закон, адресные ошибки и отключённое растяжение.
 ' Изменяет только частную тестовую книгу и восстанавливает значения таблицы.
 Private mPassedTest As Long, mFailedTest As Long, mReportTest As String
 
@@ -69,14 +69,9 @@ Public Function RunTestCoupledASDConfigInput(ByVal folder As String) As String
         tensionCell.Value2 = value
         TestInvalidCase inputTable, "Coupled.ASDTensionLimit", tensionCell
     Next value
-    compressionCell.Value2 = CVErr(2007): tensionCell.Value2 = CVErr(2015)
     Dim reader As New CSystemSettingsReader, limits As CCoupledASDStrainLimits
-    reader.LoadCoupledSettings ThisWorkbook
-    Set limits = ReadWorkbookASDStrainLimits(reader, "CDP")
-    TestRecord limits Is Nothing, "CDP не читает неприменимые ячейки ASD с ошибками Excel"
     compressionCell.Value2 = 0.0035: tensionCell.ClearContents
     tensionKey.Value2 = "Coupled.MissingTensionTest"
-    Set reader = New CSystemSettingsReader
     reader.LoadCoupledSettings ThisWorkbook
     Dim number As Long, description As String
     On Error Resume Next
@@ -150,17 +145,41 @@ Private Sub TestRecord(ByVal condition As Boolean, ByVal description As String)
 End Sub
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
-' Проверяет фактический движок Validation после открытия сохранённой книги, без нормализации разделителей.
+' Проверяет правило Excel и читающий код на сохранённой книге, включая ввод из старых книг.
 Private Sub TestLawValidation(ByVal table As Object)
     Dim cell As Object: Set cell = TestFindValueCell(table, "Coupled.ConcreteLaw")
     Dim saved As Variant: saved = cell.Formula
-    TestRecord cell.Validation.Type = 3, "Выбор пространственного закона является списком"
+    On Error GoTo RestoreLaw
+    TestRecord saved = "ASD", "В Config указан закон ASD"
+    TestRecord cell.Validation.Type = 7, "Поле закона использует правило без списка"
     TestRecord cell.Validation.ShowError And cell.Validation.AlertStyle = 1, "Недопустимые значения останавливаются проверкой данных"
-    Dim value As Variant, expected As Boolean
-    For Each value In Array("CDP", "ASD", "CDP,ASD", "CDP;ASD", "UnknownLaw")
+    Dim value As Variant, expected As Boolean, reader As CSystemSettingsReader
+    Dim law As String, number As Long, description As String
+    For Each value In Array("CDP", "ASD", "CDP,ASD", "CDP;ASD", "UnknownLaw", "TODO", "")
         cell.Value2 = CStr(value)
-        expected = (value = "CDP" Or value = "ASD")
-        TestRecord cell.Validation.Value = expected, "Нативная проверка варианта закона: " & CStr(value)
+        If value <> "" Then
+            TestRecord cell.Validation.Value = (value = "ASD"), "Проверка поля закона: " & CStr(value)
+        End If
+        Set reader = New CSystemSettingsReader
+        reader.LoadCoupledSettings ThisWorkbook
+        law = vbNullString
+        On Error Resume Next
+        law = ReadWorkbookCoupledConcreteLaw(reader)
+        number = Err.Number: description = Err.Description: Err.Clear
+        On Error GoTo RestoreLaw
+        expected = (value = "ASD" Or value = "")
+        If expected Then
+            TestRecord number = 0 And law = "ASD", "Штатный выбор ASD: " & CStr(value)
+        Else
+            TestRecord number <> 0 And InStr(description, "Coupled.ConcreteLaw") > 0 And _
+                InStr(description, cell.Address(False, False)) > 0 And InStr(description, "ASD") > 0, _
+                "Указаны адрес и поддерживаемый закон при вводе " & CStr(value)
+        End If
     Next value
     cell.Formula = saved
+    Exit Sub
+RestoreLaw:
+    number = Err.Number: description = Err.Description
+    cell.Formula = saved
+    Err.Raise number, "TestLawValidation", description
 End Sub
