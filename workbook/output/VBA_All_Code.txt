@@ -1,6 +1,6 @@
 ﻿VBA PROJECT EXPORT
 Workbook: RC_Section_NDM.xlsm
-Date: 2026-12-11 06:14:57
+Date: 2026-12-11 06:46:07
 ====================================================================================================
 COMPONENT: ЭтаКнига
 TYPE: 100
@@ -49158,7 +49158,7 @@ End Property
 ====================================================================================================
 COMPONENT: CCoupledQuadratureProgress
 TYPE: 2
-LINES: 184
+LINES: 193
 ====================================================================================================
 Option Explicit
 
@@ -49176,6 +49176,7 @@ Private mBudget As CCoupledWallBudget, mExternal As ICoupledContinuationProgress
 Private mOffset() As Double, mDirection() As Double
 Private mFields As Collection, mTrace As CCoupledLoadTrace, mVerifiedTrace As CCoupledLoadTrace
 Private mLastAmplitude As Double, mChecks As Long, mRatio As Double, mReason As String
+Private mStartedChecks As Long
 Private mReady As Boolean, mWithin As Boolean, mPoints As Long
 Private mControlSeconds As Double
 Private mMinimumAmplitude As Double, mSuggestedVerified As Boolean
@@ -49250,8 +49251,13 @@ Friend Property Get MaximumErrorRatio() As Double
 End Property
 
 ' Возвращает число выполненных контролей, включая окончательный.
-Friend Property Get checkCount() As Long
-    checkCount = mChecks
+Friend Property Get CheckCount() As Long
+    CheckCount = mChecks
+End Property
+
+' Считает начатые проверки, включая проверку, прерванную общим сроком.
+Friend Property Get StartedCheckCount() As Long
+    StartedCheckCount = mStartedChecks
 End Property
 
 ' Возвращает время контроля истории и выбора плана, включая прерванный общий сроком контроль.
@@ -49260,8 +49266,8 @@ Friend Property Get ControlSeconds() As Double
 End Property
 
 ' Возвращает объяснение необходимости уточнения либо неподтверждённой точности.
-Friend Property Get resultComment() As String
-    resultComment = mReason
+Friend Property Get ResultComment() As String
+    ResultComment = mReason
 End Property
 
 ' Возвращает последнюю независимую копию истории для сохранения частичного результата при остановке.
@@ -49289,6 +49295,7 @@ End Sub
 ' Формирует отдельный силовой бюджет каждого принятого состояния и при необходимости просит оркестратор повторить ветвь.
 Private Sub CheckHistory()
     Dim started As Double: started = mBudget.elapsedSeconds
+    mStartedChecks = mStartedChecks + 1
     On Error GoTo Interrupted
     CheckHistoryCore
     mControlSeconds = mControlSeconds + mBudget.elapsedSeconds - started
@@ -49320,7 +49327,7 @@ Private Sub CheckHistoryCore()
     mBudget.RequireAvailable
     mSuggestedVerified = verified
     mChecks = mChecks + 1: mRatio = controller.MaximumErrorRatio: mPoints = controller.ForcePointCount
-    mReason = controller.resultComment
+    mReason = controller.ResultComment
     Set mSuggested = controller.ResultGuide
     If mSuggested Is Nothing Then Err.Raise vbObjectError + 1876, "CCoupledQuadratureProgress", mReason
     If Not controller.PlansEqual(mGuide, mSuggested) Then _
@@ -49340,6 +49347,8 @@ Friend Function VerifiedLowerLambda(ByVal admissibleMaximum As Double) As Double
         If fraction = 1# And factor <= admissibleMaximum Then VerifiedLowerLambda = GeomMax(factor, VerifiedLowerLambda)
     Next i
 End Function
+
+
 
 
 
@@ -49570,7 +49579,7 @@ End Property
 ====================================================================================================
 COMPONENT: CCoupledSectionAnalysis
 TYPE: 2
-LINES: 2047
+LINES: 2060
 ====================================================================================================
 Option Explicit
 
@@ -49614,6 +49623,7 @@ Private mAutomaticGuide As CCoupledIntegrationGuide, mAutomaticPath As CLoadPath
 Private mAutomaticLastFields As Collection, mAutomaticLastTrace As CCoupledLoadTrace
 Private mAutomaticRebuilds As Long, mAutomaticChecks As Long, mAutomaticRatio As Double, mAutomaticVerified As Boolean
 Private mAutomaticControlSeconds As Double, mAutomaticRecordedSeconds As Double, mAutomaticRecordedChecks As Long
+Private mAutomaticStartedAt As Double, mAutomaticStartedChecks As Long, mAutomaticRecordedStartedChecks As Long
 Private mAutomaticDeferredAmplitude As Double
 Private mAutomaticFieldPrediction As Boolean, mAutomaticWarmUses As Long
 Private mAutomaticFieldPredictor As CCoupledFieldPredictor
@@ -49728,14 +49738,14 @@ Private Function SolveTargetFixed(ByVal loads As CSectionLoadState, ByVal loadPa
         utilization = solver.AcceptedSteelControl(True, point, side)
         Set hoopMeta = DirectSteelCriterion(utilization, point, (uncertain And csuTransverse) <> 0, rcTransverseStrainExceeded, side)
         If hoopMeta.InternalStatus = rsCheckFailed Then
-            meta.SetResult rsCheckFailed, hoopMeta.ResultCode, rkDirectState, hoopMeta.resultComment, meta.diagnosticDetails
+            meta.SetResult rsCheckFailed, hoopMeta.ResultCode, rkDirectState, hoopMeta.ResultComment, meta.diagnosticDetails
         ElseIf longitudinalMeta.InternalStatus = rsCheckFailed Then
-            meta.SetResult rsCheckFailed, longitudinalMeta.ResultCode, rkDirectState, longitudinalMeta.resultComment, meta.diagnosticDetails
+            meta.SetResult rsCheckFailed, longitudinalMeta.ResultCode, rkDirectState, longitudinalMeta.ResultComment, meta.diagnosticDetails
         ElseIf uncertain <> csuNone Then
             meta.SetResult rsNumericalFailure, rcCoupledSteelLimitUnresolved, rkDirectState, _
                 "Равновесие по шести усилиям подтверждено. Сторона предела деформации арматуры численно не различима.", meta.diagnosticDetails
         Else
-            meta.resultComment = "Связанное равновесие подтверждено по шести усилиям."
+            meta.ResultComment = "Связанное равновесие подтверждено по шести усилиям."
         End If
 
         If captureFields Then
@@ -49964,7 +49974,7 @@ Private Function SolveCapacityAttempt(ByVal loads As CSectionLoadState, ByVal lo
     hasMaterial = branch.CopyMaterialLimit(low, high, onOffset, criticalPoint, criticalKind)
     If hasMaterial And meta.InternalStatus = rsNumericalFailure Then
         unresolvedMaterial = True
-        meta.resultComment = meta.resultComment & " " & MaterialControlDescription(criticalPoint, criticalKind) & "."
+        meta.ResultComment = meta.ResultComment & " " & MaterialControlDescription(criticalPoint, criticalKind) & "."
         If onOffset Then low = -1# ' Доля постоянной нагрузки ещё не задаёт точку выбранного пути.
         capacity.InitializeCoupledUnresolved meta, loadPath, low
         Exit Function
@@ -50007,7 +50017,7 @@ Private Function SolveCapacityAttempt(ByVal loads As CSectionLoadState, ByVal lo
     If hasMaterial Then
         reason = MaterialLimitComment(criticalPoint, criticalKind)
         If Not controlled Is Nothing Then
-            If controlled.MaterialProximityReached Then reason = controlled.ResultMeta.resultComment
+            If controlled.MaterialProximityReached Then reason = controlled.ResultMeta.ResultComment
         End If
         Dim transverseLimit As Boolean
         If criticalKind = cplSteel Then transverseLimit = (mOperators.TransverseGroupAt(criticalPoint) > 0)
@@ -50041,7 +50051,7 @@ Private Function SolveCapacityAttempt(ByVal loads As CSectionLoadState, ByVal lo
             low = controlled.BestAdmissibleLambda
             criticalPoint = controlled.MaterialEventPoint: criticalKind = controlled.MaterialEventKind
             unresolvedMaterial = (criticalKind <> cplNone)
-            If criticalPoint > 0 Then meta.resultComment = meta.resultComment & " " & MaterialControlDescription(criticalPoint, criticalKind) & "."
+            If criticalPoint > 0 Then meta.ResultComment = meta.ResultComment & " " & MaterialControlDescription(criticalPoint, criticalKind) & "."
         End If
         capacity.InitializeCoupledUnresolved meta, loadPath, low
         If AcceptedFields Is Nothing And mCalibratedASD And Not mCapacityStopAfterPeak Then
@@ -50160,7 +50170,7 @@ Private Function PrepareResponse(ByVal spec As CMaterialModelSpec, ByVal concret
     InitializePointResponse concrete, response, fc, ft, models
     If mAutomaticActive Then
         AccountAutomaticObserver
-        mAutomaticRecordedChecks = 0: mAutomaticRecordedSeconds = 0#
+        mAutomaticRecordedChecks = 0: mAutomaticRecordedStartedChecks = 0: mAutomaticRecordedSeconds = 0#
         Set mAutomaticObserver = New CCoupledQuadratureProgress
         Dim previousAmplitude As Double
         If Not mAutomaticFieldPredictor Is Nothing Then
@@ -50310,11 +50320,11 @@ End Function
 
 ' Добавляет предупреждение о поле, сохраняя статус физической проверки.
 Private Sub AppendStateWarning(ByVal meta As CResultMeta, ByVal warning As String)
-    Dim comment As String: comment = Trim$(meta.resultComment & " " & warning)
+    Dim comment As String: comment = Trim$(meta.ResultComment & " " & warning)
     If meta.InternalStatus = rsSuccess Then
         meta.SetResult rsSuccessWithWarning, meta.ResultCode, meta.resultKind, comment, meta.diagnosticDetails
     Else
-        meta.resultComment = comment
+        meta.ResultComment = comment
     End If
 End Sub
 
@@ -50430,7 +50440,7 @@ Friend Sub TestIntegratedState(ByVal loads As CSectionLoadState, ByVal spec As C
     Dim concrete As New CCoupledConcreteResponse, response As New CCoupledReinforcedResponse
     Dim fc As Double, ft As Double, meta As CResultMeta, models As Object
     Set meta = PrepareResponse(spec, concrete, response, fc, ft, models)
-    If meta.InternalStatus <> rsUnset Then Err.Raise 5, "TestIntegratedState", meta.resultComment
+    If meta.InternalStatus <> rsUnset Then Err.Raise 5, "TestIntegratedState", meta.ResultComment
 
     Dim solver As CCoupledNewtonSolver, continuation As New CCoupledLoadContinuation, path As CLoadPathVector
     Set path = BuildPath(loads, "Auto")
@@ -50438,7 +50448,7 @@ Friend Sub TestIntegratedState(ByVal loads As CSectionLoadState, ByVal spec As C
     continuation.Initialize solver, path, INITIAL_STEPS, STEP_ATTEMPTS, mMaxIterations, STRESS_TOLERANCE, RELATIVE_TOLERANCE
     If Not continuation.advance(factor) Then
         Set meta = continuation.ResultMeta
-        Err.Raise 5, "TestIntegratedState", meta.resultComment & " " & meta.diagnosticDetails
+        Err.Raise 5, "TestIntegratedState", meta.ResultComment & " " & meta.diagnosticDetails
     End If
     If continuation.acceptedLambda <> factor Or response.AcceptedSteelUtilization > 1# Then _
         Err.Raise 5, "TestIntegratedState", "Целевая нагрузка не подтверждена при допустимой деформации арматуры."
@@ -50544,17 +50554,16 @@ Private Function SolveCapacityCore(ByVal loads As CSectionLoadState, ByVal loadP
     Set originalDiscretization = mDiscretization: Set originalCache = mOperatorCache
     On Error GoTo Failed
     Set mAutomaticExternal = progress
+    Dim attempt As Long, restart As Boolean, result As CCapacityResult, reason As String
     If Not BeginAutomaticIntegration(loads, loadPath, spec) Then
-        Set SolveCapacityCore = SolveCapacityFixed(loads, loadPath, spec, initialLambda, maximumLambda, LambdaTolerance, maxIterations, acceptedTrace, progress, relativeLambdaTolerance)
+        Set result = SolveCapacityFixed(loads, loadPath, spec, initialLambda, maximumLambda, LambdaTolerance, maxIterations, acceptedTrace, progress, relativeLambdaTolerance)
         GoTo Finished
     End If
-    Dim attempt As Long, restart As Boolean, result As CCapacityResult, reason As String
     For attempt = 1 To 8
         mAutomaticBudget.RequireAvailable
         restart = False
         If TryAutomaticCapacityAttempt(loads, loadPath, spec, initialLambda, maximumLambda, LambdaTolerance, maxIterations, _
                 acceptedTrace, progress, relativeLambdaTolerance, result, restart, reason) Then
-            Set SolveCapacityCore = result
             GoTo Finished
         End If
         If Not restart Then Exit For
@@ -50562,15 +50571,21 @@ Private Function SolveCapacityCore(ByVal loads As CSectionLoadState, ByVal loadP
         mAutomaticRebuilds = mAutomaticRebuilds + 1
     Next attempt
     If Len(reason) = 0 Then reason = "Достигнут предел повторов уточнения квадратуры."
-    Set SolveCapacityCore = UnresolvedAutomaticCapacity(loadPath, reason)
+    Set result = UnresolvedAutomaticCapacity(loadPath, reason)
     Set acceptedTrace = mAutomaticLastTrace
     GoTo Finished
 Failed:
     reason = Err.description: Err.Clear
-    Set SolveCapacityCore = UnresolvedAutomaticCapacity(loadPath, reason)
+    Set result = UnresolvedAutomaticCapacity(loadPath, reason)
     Set acceptedTrace = mAutomaticLastTrace
 Finished:
+    On Error GoTo 0
+    If mAutomaticActive Then
+        AccountAutomaticObserver
+        If result.IsCoupledSearch Then result.AppendCoupledSearchDiagnostic AutomaticIntegrationDetails(True)
+    End If
     RestoreAutomaticIntegration originalDiscretization, originalCache
+    Set SolveCapacityCore = result
 End Function
 
 ' Выполняет расчёт заданного сочетания с тем же контролем интегрирования и независимыми повторными историями.
@@ -50625,9 +50640,11 @@ Private Function BeginAutomaticIntegration(ByVal loads As CSectionLoadState, ByV
     Else
         Set mAutomaticBudget = mCapacityBudget
     End If
+    mAutomaticStartedAt = mAutomaticBudget.elapsedSeconds
     Set mAutomaticFieldPredictor = Nothing: mAutomaticWarmUses = 0
     Set mAutomaticObserver = Nothing: Set mAutomaticLastFields = Nothing: Set mAutomaticLastTrace = Nothing
-    mAutomaticControlSeconds = 0#: mAutomaticRebuilds = 0: mAutomaticChecks = 0: mAutomaticVerified = False: mAutomaticRatio = 0#
+    mAutomaticControlSeconds = 0#: mAutomaticRebuilds = 0: mAutomaticChecks = 0: mAutomaticStartedChecks = 0
+    mAutomaticVerified = False: mAutomaticRatio = 0#
     Dim reason As String: Set mAutomaticPath = BuildPath(loads, loadPath, reason)
     If Len(reason) > 0 Then Exit Function
     Dim concrete As New CCoupledConcreteResponse, response As New CCoupledReinforcedResponse, models As Object
@@ -50705,8 +50722,6 @@ Private Function TryAutomaticCapacityAttempt(ByVal loads As CSectionLoadState, B
     If mAutomaticLastTrace Is Nothing Then Set mAutomaticLastTrace = mAutomaticObserver.acceptedTrace
     mAutomaticObserver.VerifyFinal mAutomaticLastFields, mAutomaticLastTrace
     mAutomaticVerified = True: mAutomaticRatio = mAutomaticObserver.MaximumErrorRatio
-    AccountAutomaticObserver
-    result.AppendCoupledSearchDiagnostic AutomaticIntegrationDetails
     TryAutomaticCapacityAttempt = True
     Exit Function
 Stopped:
@@ -50758,13 +50773,13 @@ Private Function UnresolvedAutomaticCapacity(ByVal loadPath As String, ByVal rea
     End If
     Dim meta As New CResultMeta, result As New CCapacityResult
     meta.SetSolverFailure sfcNumericalFailure, rkCapacity, "Точность квадратуры не подтверждена.", True
-    meta.diagnosticDetails = AutomaticIntegrationDetails & " | Причина остановки: " & reason
+    meta.diagnosticDetails = "Причина остановки: " & reason
     result.InitializeCoupledUnresolved meta, loadPath
     Set UnresolvedAutomaticCapacity = result
 End Function
 
 ' Описывает фактические проверки и повторы текущего расчёта без подмены ими физического критерия предела.
-Private Function AutomaticIntegrationDetails() As String
+Private Function AutomaticIntegrationDetails(Optional ByVal includeCapacityTiming As Boolean = False) As String
     Dim points As Long
     If Not mOperators Is Nothing Then
         Dim point As Long, x As Double, y As Double, weight As Double
@@ -50776,6 +50791,11 @@ Private Function AutomaticIntegrationDetails() As String
     AutomaticIntegrationDetails = "Автоматическая квадратура: силовых точек " & CStr(points) & _
         "; проверок " & CStr(mAutomaticChecks) & "; повторов из нулевой истории " & CStr(mAutomaticRebuilds) & _
         "; индикатор/бюджет " & CStr(mAutomaticRatio) & "; окончательный контроль " & CStr(mAutomaticVerified) & "; контроль и подбор, с " & CStr(mAutomaticControlSeconds) & "."
+    If includeCapacityTiming Then
+        Dim elapsed As Double: elapsed = mAutomaticBudget.elapsedSeconds - mAutomaticStartedAt
+        AutomaticIntegrationDetails = AutomaticIntegrationDetails & " Начато проверок " & CStr(mAutomaticStartedChecks) & _
+            "; решение и подготовка, с " & CStr(GeomMax(0#, elapsed - mAutomaticControlSeconds)) & "."
+    End If
     If mAutomaticFieldPrediction Then
         Dim used As Long: used = mAutomaticWarmUses
         If Not mAutomaticFieldPredictor Is Nothing Then used = used + mAutomaticFieldPredictor.UseCount
@@ -50807,9 +50827,11 @@ End Property
 ' Добавляет только ещё не учтённые проверки каждой попытки, включая внутренний холодный повтор фиксированного решателя.
 Private Sub AccountAutomaticObserver()
     If mAutomaticObserver Is Nothing Then Exit Sub
-    mAutomaticChecks = mAutomaticChecks + mAutomaticObserver.checkCount - mAutomaticRecordedChecks
+    mAutomaticChecks = mAutomaticChecks + mAutomaticObserver.CheckCount - mAutomaticRecordedChecks
+    mAutomaticStartedChecks = mAutomaticStartedChecks + mAutomaticObserver.StartedCheckCount - mAutomaticRecordedStartedChecks
     mAutomaticControlSeconds = mAutomaticControlSeconds + mAutomaticObserver.ControlSeconds - mAutomaticRecordedSeconds
-    mAutomaticRecordedChecks = mAutomaticObserver.checkCount: mAutomaticRecordedSeconds = mAutomaticObserver.ControlSeconds
+    mAutomaticRecordedChecks = mAutomaticObserver.CheckCount: mAutomaticRecordedStartedChecks = mAutomaticObserver.StartedCheckCount
+    mAutomaticRecordedSeconds = mAutomaticObserver.ControlSeconds
 End Sub
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
@@ -50834,7 +50856,7 @@ Friend Sub TestPreparedFrozenSolver(ByVal spec As CMaterialModelSpec, ByRef solv
     Dim concrete As New CCoupledConcreteResponse, models As Object, fc As Double, ft As Double, meta As CResultMeta
     Set response = New CCoupledReinforcedResponse
     Set meta = PrepareResponse(spec, concrete, response, fc, ft, models)
-    If meta.InternalStatus <> rsUnset Then Err.Raise 5, "TestPreparedFrozenSolver", meta.resultComment
+    If meta.InternalStatus <> rsUnset Then Err.Raise 5, "TestPreparedFrozenSolver", meta.ResultComment
     Set operators = mOperators: Set solver = CreateNewtonSolver(response, fc, ft, models)
 End Sub
 
@@ -51074,9 +51096,9 @@ Friend Function CompleteCapacityRetry(ByVal original As CCapacityResult, ByVal r
             selected.AppendCoupledSearchDiagnostic firstMeta.diagnosticDetails
         End If
         selected.AppendCoupledSearchDiagnostic retryDescription & "Сохранена подтверждённая нижняя граница первой попытки. Повтор: " & _
-            secondMeta.resultComment & " | " & secondMeta.diagnosticDetails
+            secondMeta.ResultComment & " | " & secondMeta.diagnosticDetails
         If Interrupted Or secondMeta.InternalStatus = rsTimeOut Then
-            Dim comment As String: comment = secondMeta.resultComment
+            Dim comment As String: comment = secondMeta.ResultComment
             If right$(comment, 1) = "." Then comment = left$(comment, Len(comment) - 1)
             If firstMeta.ResultCode = rcLoadPathReturnedToZero Then
                 selected.StoreCoupledStopComment comment & "; первая ветвь дошла до " & ChrW$(&H3BB) & " = 0."
@@ -51087,7 +51109,7 @@ Friend Function CompleteCapacityRetry(ByVal original As CCapacityResult, ByVal r
     Else
         Set selected = repeated
         If selected.IsCoupledSearch Then selected.AppendCoupledSearchDiagnostic retryDescription & "Первая попытка: " & _
-            firstMeta.resultComment & " | " & firstMeta.diagnosticDetails
+            firstMeta.ResultComment & " | " & firstMeta.diagnosticDetails
     End If
     Set CompleteCapacityRetry = selected
 End Function

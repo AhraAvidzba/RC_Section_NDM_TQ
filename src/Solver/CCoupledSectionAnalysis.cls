@@ -48,6 +48,7 @@ Private mAutomaticGuide As CCoupledIntegrationGuide, mAutomaticPath As CLoadPath
 Private mAutomaticLastFields As Collection, mAutomaticLastTrace As CCoupledLoadTrace
 Private mAutomaticRebuilds As Long, mAutomaticChecks As Long, mAutomaticRatio As Double, mAutomaticVerified As Boolean
 Private mAutomaticControlSeconds As Double, mAutomaticRecordedSeconds As Double, mAutomaticRecordedChecks As Long
+Private mAutomaticStartedAt As Double, mAutomaticStartedChecks As Long, mAutomaticRecordedStartedChecks As Long
 Private mAutomaticDeferredAmplitude As Double
 Private mAutomaticFieldPrediction As Boolean, mAutomaticWarmUses As Long
 Private mAutomaticFieldPredictor As CCoupledFieldPredictor
@@ -594,7 +595,7 @@ Private Function PrepareResponse(ByVal spec As CMaterialModelSpec, ByVal concret
     InitializePointResponse concrete, response, fc, ft, models
     If mAutomaticActive Then
         AccountAutomaticObserver
-        mAutomaticRecordedChecks = 0: mAutomaticRecordedSeconds = 0#
+        mAutomaticRecordedChecks = 0: mAutomaticRecordedStartedChecks = 0: mAutomaticRecordedSeconds = 0#
         Set mAutomaticObserver = New CCoupledQuadratureProgress
         Dim previousAmplitude As Double
         If Not mAutomaticFieldPredictor Is Nothing Then
@@ -978,17 +979,16 @@ Private Function SolveCapacityCore(ByVal loads As CSectionLoadState, ByVal loadP
     Set originalDiscretization = mDiscretization: Set originalCache = mOperatorCache
     On Error GoTo Failed
     Set mAutomaticExternal = progress
+    Dim attempt As Long, restart As Boolean, result As CCapacityResult, reason As String
     If Not BeginAutomaticIntegration(loads, loadPath, spec) Then
-        Set SolveCapacityCore = SolveCapacityFixed(loads, loadPath, spec, initialLambda, maximumLambda, LambdaTolerance, maxIterations, acceptedTrace, progress, relativeLambdaTolerance)
+        Set result = SolveCapacityFixed(loads, loadPath, spec, initialLambda, maximumLambda, LambdaTolerance, maxIterations, acceptedTrace, progress, relativeLambdaTolerance)
         GoTo Finished
     End If
-    Dim attempt As Long, restart As Boolean, result As CCapacityResult, reason As String
     For attempt = 1 To 8
         mAutomaticBudget.RequireAvailable
         restart = False
         If TryAutomaticCapacityAttempt(loads, loadPath, spec, initialLambda, maximumLambda, LambdaTolerance, maxIterations, _
                 acceptedTrace, progress, relativeLambdaTolerance, result, restart, reason) Then
-            Set SolveCapacityCore = result
             GoTo Finished
         End If
         If Not restart Then Exit For
@@ -996,15 +996,21 @@ Private Function SolveCapacityCore(ByVal loads As CSectionLoadState, ByVal loadP
         mAutomaticRebuilds = mAutomaticRebuilds + 1
     Next attempt
     If Len(reason) = 0 Then reason = "Достигнут предел повторов уточнения квадратуры."
-    Set SolveCapacityCore = UnresolvedAutomaticCapacity(loadPath, reason)
+    Set result = UnresolvedAutomaticCapacity(loadPath, reason)
     Set acceptedTrace = mAutomaticLastTrace
     GoTo Finished
 Failed:
     reason = Err.description: Err.Clear
-    Set SolveCapacityCore = UnresolvedAutomaticCapacity(loadPath, reason)
+    Set result = UnresolvedAutomaticCapacity(loadPath, reason)
     Set acceptedTrace = mAutomaticLastTrace
 Finished:
+    On Error GoTo 0
+    If mAutomaticActive Then
+        AccountAutomaticObserver
+        If result.IsCoupledSearch Then result.AppendCoupledSearchDiagnostic AutomaticIntegrationDetails(True)
+    End If
     RestoreAutomaticIntegration originalDiscretization, originalCache
+    Set SolveCapacityCore = result
 End Function
 
 ' Выполняет расчёт заданного сочетания с тем же контролем интегрирования и независимыми повторными историями.
@@ -1059,9 +1065,11 @@ Private Function BeginAutomaticIntegration(ByVal loads As CSectionLoadState, ByV
     Else
         Set mAutomaticBudget = mCapacityBudget
     End If
+    mAutomaticStartedAt = mAutomaticBudget.ElapsedSeconds
     Set mAutomaticFieldPredictor = Nothing: mAutomaticWarmUses = 0
     Set mAutomaticObserver = Nothing: Set mAutomaticLastFields = Nothing: Set mAutomaticLastTrace = Nothing
-    mAutomaticControlSeconds = 0#: mAutomaticRebuilds = 0: mAutomaticChecks = 0: mAutomaticVerified = False: mAutomaticRatio = 0#
+    mAutomaticControlSeconds = 0#: mAutomaticRebuilds = 0: mAutomaticChecks = 0: mAutomaticStartedChecks = 0
+    mAutomaticVerified = False: mAutomaticRatio = 0#
     Dim reason As String: Set mAutomaticPath = BuildPath(loads, loadPath, reason)
     If Len(reason) > 0 Then Exit Function
     Dim concrete As New CCoupledConcreteResponse, response As New CCoupledReinforcedResponse, models As Object
@@ -1139,8 +1147,6 @@ Private Function TryAutomaticCapacityAttempt(ByVal loads As CSectionLoadState, B
     If mAutomaticLastTrace Is Nothing Then Set mAutomaticLastTrace = mAutomaticObserver.acceptedTrace
     mAutomaticObserver.VerifyFinal mAutomaticLastFields, mAutomaticLastTrace
     mAutomaticVerified = True: mAutomaticRatio = mAutomaticObserver.MaximumErrorRatio
-    AccountAutomaticObserver
-    result.AppendCoupledSearchDiagnostic AutomaticIntegrationDetails
     TryAutomaticCapacityAttempt = True
     Exit Function
 Stopped:
@@ -1192,13 +1198,13 @@ Private Function UnresolvedAutomaticCapacity(ByVal loadPath As String, ByVal rea
     End If
     Dim meta As New CResultMeta, result As New CCapacityResult
     meta.SetSolverFailure sfcNumericalFailure, rkCapacity, "Точность квадратуры не подтверждена.", True
-    meta.diagnosticDetails = AutomaticIntegrationDetails & " | Причина остановки: " & reason
+    meta.diagnosticDetails = "Причина остановки: " & reason
     result.InitializeCoupledUnresolved meta, loadPath
     Set UnresolvedAutomaticCapacity = result
 End Function
 
 ' Описывает фактические проверки и повторы текущего расчёта без подмены ими физического критерия предела.
-Private Function AutomaticIntegrationDetails() As String
+Private Function AutomaticIntegrationDetails(Optional ByVal includeCapacityTiming As Boolean = False) As String
     Dim points As Long
     If Not mOperators Is Nothing Then
         Dim point As Long, x As Double, y As Double, weight As Double
@@ -1210,6 +1216,11 @@ Private Function AutomaticIntegrationDetails() As String
     AutomaticIntegrationDetails = "Автоматическая квадратура: силовых точек " & CStr(points) & _
         "; проверок " & CStr(mAutomaticChecks) & "; повторов из нулевой истории " & CStr(mAutomaticRebuilds) & _
         "; индикатор/бюджет " & CStr(mAutomaticRatio) & "; окончательный контроль " & CStr(mAutomaticVerified) & "; контроль и подбор, с " & CStr(mAutomaticControlSeconds) & "."
+    If includeCapacityTiming Then
+        Dim elapsed As Double: elapsed = mAutomaticBudget.ElapsedSeconds - mAutomaticStartedAt
+        AutomaticIntegrationDetails = AutomaticIntegrationDetails & " Начато проверок " & CStr(mAutomaticStartedChecks) & _
+            "; решение и подготовка, с " & CStr(GeomMax(0#, elapsed - mAutomaticControlSeconds)) & "."
+    End If
     If mAutomaticFieldPrediction Then
         Dim used As Long: used = mAutomaticWarmUses
         If Not mAutomaticFieldPredictor Is Nothing Then used = used + mAutomaticFieldPredictor.UseCount
@@ -1242,8 +1253,10 @@ End Property
 Private Sub AccountAutomaticObserver()
     If mAutomaticObserver Is Nothing Then Exit Sub
     mAutomaticChecks = mAutomaticChecks + mAutomaticObserver.CheckCount - mAutomaticRecordedChecks
+    mAutomaticStartedChecks = mAutomaticStartedChecks + mAutomaticObserver.StartedCheckCount - mAutomaticRecordedStartedChecks
     mAutomaticControlSeconds = mAutomaticControlSeconds + mAutomaticObserver.ControlSeconds - mAutomaticRecordedSeconds
-    mAutomaticRecordedChecks = mAutomaticObserver.CheckCount: mAutomaticRecordedSeconds = mAutomaticObserver.ControlSeconds
+    mAutomaticRecordedChecks = mAutomaticObserver.CheckCount: mAutomaticRecordedStartedChecks = mAutomaticObserver.StartedCheckCount
+    mAutomaticRecordedSeconds = mAutomaticObserver.ControlSeconds
 End Sub
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------

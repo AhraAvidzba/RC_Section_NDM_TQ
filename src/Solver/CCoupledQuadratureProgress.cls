@@ -23,6 +23,7 @@ Private mBudget As CCoupledWallBudget, mExternal As ICoupledContinuationProgress
 Private mOffset() As Double, mDirection() As Double
 Private mFields As Collection, mTrace As CCoupledLoadTrace, mVerifiedTrace As CCoupledLoadTrace
 Private mLastAmplitude As Double, mChecks As Long, mRatio As Double, mReason As String
+Private mStartedChecks As Long
 Private mReady As Boolean, mWithin As Boolean, mPoints As Long
 Private mControlSeconds As Double
 Private mMinimumAmplitude As Double, mSuggestedVerified As Boolean
@@ -101,6 +102,11 @@ Friend Property Get CheckCount() As Long
     CheckCount = mChecks
 End Property
 
+' Считает начатые проверки, включая проверку, прерванную общим сроком.
+Friend Property Get StartedCheckCount() As Long
+    StartedCheckCount = mStartedChecks
+End Property
+
 ' Возвращает время контроля истории и выбора плана, включая прерванный общий сроком контроль.
 Friend Property Get ControlSeconds() As Double
     ControlSeconds = mControlSeconds
@@ -136,6 +142,7 @@ End Sub
 ' Формирует отдельный силовой бюджет каждого принятого состояния и при необходимости просит оркестратор повторить ветвь.
 Private Sub CheckHistory()
     Dim started As Double: started = mBudget.ElapsedSeconds
+    mStartedChecks = mStartedChecks + 1
     On Error GoTo interrupted
     CheckHistoryCore
     mControlSeconds = mControlSeconds + mBudget.ElapsedSeconds - started
