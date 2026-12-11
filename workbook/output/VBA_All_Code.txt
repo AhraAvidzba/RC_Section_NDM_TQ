@@ -1,6 +1,6 @@
 ﻿VBA PROJECT EXPORT
 Workbook: RC_Section_NDM.xlsm
-Date: 2026-12-11 08:37:58
+Date: 2026-12-11 10:24:55
 ====================================================================================================
 COMPONENT: ЭтаКнига
 TYPE: 100
@@ -38200,7 +38200,7 @@ End Sub
 ====================================================================================================
 COMPONENT: CCoupledHistoryIntegrand
 TYPE: 2
-LINES: 183
+LINES: 215
 ====================================================================================================
 Option Explicit
 
@@ -38223,9 +38223,14 @@ Private Type THistoryDoubleParts
     low As Long
     high As Long
 End Type
-Private mCachePrefix As Boolean, mCachedFields As Collection, mCachedValues() As Double
+Private Const CHECKPOINT_COUNT As Long = 8
+Private Const CHECKPOINT_STRIDE As Long = 4
+Private mCachePrefix As Boolean, mCheckpointFields(1 To CHECKPOINT_COUNT) As Collection
+Private mCheckpointValues(1 To CHECKPOINT_COUNT) As Variant, mCheckpointCursor As Long
 Private mNativeCenter As CCoupledConcreteResponse, mNativePlus As CCoupledConcreteResponse, mNativeMinus As CCoupledConcreteResponse
-Private mCenterSnapshot As CCoupledConcreteStateSnapshot, mPlusSnapshot As CCoupledConcreteStateSnapshot, mMinusSnapshot As CCoupledConcreteStateSnapshot
+Private mCenterSnapshot(1 To CHECKPOINT_COUNT) As CCoupledConcreteStateSnapshot
+Private mPlusSnapshot(1 To CHECKPOINT_COUNT) As CCoupledConcreteStateSnapshot
+Private mMinusSnapshot(1 To CHECKPOINT_COUNT) As CCoupledConcreteStateSnapshot
 Private mReplayedStates As Long, mRestoredStates As Long
 Private Const MAXIMUM_CACHED_STATES As Long = 128
 
@@ -38250,7 +38255,7 @@ Friend Sub Initialize(ByVal sample As CCoupledElasticState, ByVal center As ICou
 End Sub
 
 ' Возвращает матрицу «состояние ? уравнения и шесть усилий» в МПа для всей ненагруженной предыстории.
-' При отказе точки результат не выдаётся; кэш сбрасывается. Совпавший префикс восстанавливается только из собственных снимков.
+' При отказе точки кэш сбрасывается. Совпавший префикс берётся только из собственных снимков.
 Friend Function EvaluateHistory(ByVal history As Collection, Optional ByVal budget As CCoupledWallBudget = Nothing) As Double()
     If Not mReady Then Err.Raise 5, "CCoupledHistoryIntegrand", "Подготовьте интегрант контрольных точек."
     If history Is Nothing Then Err.Raise 5, "CCoupledHistoryIntegrand", "Передайте полную историю полей."
@@ -38298,8 +38303,9 @@ Friend Function EvaluateHistory(ByVal history As Collection, Optional ByVal budg
         mSample.CopyNormalizedIntegrationValues residual, resultants, values
         For component = 1 To UBound(values): output(state, component) = values(component): Next component
         mReplayedStates = mReplayedStates + 1
+        If state < history.count And state Mod CHECKPOINT_STRIDE = 0 Then RememberExactPrefix history, output, state
     Next state
-    RememberExactPrefix history, output
+    If prefix < history.count Then RememberExactPrefix history, output
     If Not budget Is Nothing Then budget.RequireAvailable
     EvaluateHistory = output
     Exit Function
@@ -38322,49 +38328,73 @@ End Sub
 
 
 
-' Восстанавливает только целый побитово совпадающий префикс той же истории и той же подготовки.
-' Смена раннего поля, обрезание истории или редакции любого материала требуют полного повторного расчёта.
+' Ищет самый длинный сохранённый побитово совпадающий префикс той же подготовки.
 Private Function RestoreExactPrefix(ByVal history As Collection, ByRef output() As Double) As Long
-    If Not mCachePrefix Or mCachedFields Is Nothing Then Exit Function
-    If history.count < mCachedFields.count Then InvalidateExactPrefix: Exit Function
-    If Not mNativeCenter.CanRestoreAcceptedHistory(mCenterSnapshot) Or _
-            Not mNativePlus.CanRestoreAcceptedHistory(mPlusSnapshot) Or _
-            Not mNativeMinus.CanRestoreAcceptedHistory(mMinusSnapshot) Then InvalidateExactPrefix: Exit Function
-    Dim state As Long, degree As Long, a() As Double, b() As Double
-    For state = 1 To mCachedFields.count
-        a = history(state): b = mCachedFields(state)
-        If LBound(a) <> 1 Or UBound(a) <> mSample.DegreeCount Then InvalidateExactPrefix: Exit Function
-        For degree = 1 To mSample.DegreeCount
-            If Not SameHistoryValue(a(degree), b(degree)) Then InvalidateExactPrefix: Exit Function
-        Next degree
-    Next state
-    mNativeCenter.RestoreAcceptedHistory mCenterSnapshot
-    mNativePlus.RestoreAcceptedHistory mPlusSnapshot
-    mNativeMinus.RestoreAcceptedHistory mMinusSnapshot
-    For state = 1 To mCachedFields.count
-        For degree = 1 To mSample.DegreeCount + 6: output(state, degree) = mCachedValues(state, degree): Next degree
-    Next state
-    RestoreExactPrefix = mCachedFields.count: mRestoredStates = mRestoredStates + mCachedFields.count
+    If Not mCachePrefix Then Exit Function
+    Dim slot As Long, selected As Long, known As Long, count As Long
+    For slot = 1 To CHECKPOINT_COUNT
+        If Not mCheckpointFields(slot) Is Nothing Then
+            count = mCheckpointFields(slot).count
+            If count > history.count Then count = history.count
+            If count > known And count <= history.count Then
+                If MatchesCheckpoint(history, mCheckpointFields(slot), count) Then
+                    If mNativeCenter.CanRestoreAcceptedHistory(mCenterSnapshot(slot)) And _
+                            mNativePlus.CanRestoreAcceptedHistory(mPlusSnapshot(slot)) And _
+                            mNativeMinus.CanRestoreAcceptedHistory(mMinusSnapshot(slot)) Then
+                        selected = slot: known = count
+                    End If
+                End If
+            End If
+        End If
+    Next slot
+    If selected = 0 Then Exit Function
+    If known < history.count Then
+        mNativeCenter.RestoreAcceptedHistory mCenterSnapshot(selected)
+        mNativePlus.RestoreAcceptedHistory mPlusSnapshot(selected)
+        mNativeMinus.RestoreAcceptedHistory mMinusSnapshot(selected)
+    End If
+    Dim state As Long, degree As Long, values() As Double
+    values = mCheckpointValues(selected)
+    For degree = 1 To UBound(values, 2)
+        For state = 1 To known: output(state, degree) = values(state, degree): Next state
+    Next degree
+    RestoreExactPrefix = known: mRestoredStates = mRestoredStates + known
 End Function
 
-' Публикует снимки, поля и интегралы только после полного успешного воспроизведения всего запрошенного пути.
-Private Sub RememberExactPrefix(ByVal history As Collection, ByRef output() As Double)
-    If Not mCachePrefix Then Exit Sub
-    If history.count > MAXIMUM_CACHED_STATES Then InvalidateExactPrefix: Exit Sub
+' Сопоставляет полные поля, в том числе знак нуля, без округления.
+Private Function MatchesCheckpoint(ByVal history As Collection, ByVal saved As Collection, ByVal count As Long) As Boolean
+    Dim state As Long, degree As Long, a() As Double, b() As Double
+    For state = 1 To count
+        a = history(state): b = saved(state)
+        If LBound(a) <> 1 Or UBound(a) <> mSample.DegreeCount Then Exit Function
+        For degree = 1 To mSample.DegreeCount
+            If Not SameHistoryValue(a(degree), b(degree)) Then Exit Function
+        Next degree
+    Next state
+    MatchesCheckpoint = True
+End Function
+
+' Публикует независимый снимок целой успешно вычисленной истории и ограничивает число сохранённых ветвей.
+Private Sub RememberExactPrefix(ByVal history As Collection, ByRef output() As Double, _
+        Optional ByVal savedCount As Long = 0)
+    If savedCount = 0 Then savedCount = history.count
+    If Not mCachePrefix Or history.count > MAXIMUM_CACHED_STATES Then Exit Sub
     Dim center As CCoupledConcreteStateSnapshot, plus As CCoupledConcreteStateSnapshot, minus As CCoupledConcreteStateSnapshot
     Set center = mNativeCenter.CaptureAcceptedHistory
     Set plus = mNativePlus.CaptureAcceptedHistory: Set minus = mNativeMinus.CaptureAcceptedHistory
     Dim fields As New Collection, state As Long, field() As Double
-    For state = 1 To history.count: field = history(state): fields.Add field: Next state
-    Dim values() As Double: values = output
-    Set mCenterSnapshot = center: Set mPlusSnapshot = plus: Set mMinusSnapshot = minus
-    Set mCachedFields = fields: mCachedValues = values
+    For state = 1 To savedCount: field = history(state): fields.Add field: Next state
+    mCheckpointCursor = mCheckpointCursor Mod CHECKPOINT_COUNT + 1
+    Set mCenterSnapshot(mCheckpointCursor) = center
+    Set mPlusSnapshot(mCheckpointCursor) = plus: Set mMinusSnapshot(mCheckpointCursor) = minus
+    Set mCheckpointFields(mCheckpointCursor) = fields: mCheckpointValues(mCheckpointCursor) = output
 End Sub
 
-' Освобождает только копии кэша; следующий вызов начинает материальные станции с нуля.
+' Освобождает копии контрольных историй после незавершившегося воспроизведения.
 Private Sub InvalidateExactPrefix()
-    Set mCachedFields = Nothing: Erase mCachedValues
-    Set mCenterSnapshot = Nothing: Set mPlusSnapshot = Nothing: Set mMinusSnapshot = Nothing
+    Erase mCheckpointFields: Erase mCheckpointValues
+    Erase mCenterSnapshot: Erase mPlusSnapshot: Erase mMinusSnapshot
+    mCheckpointCursor = 0
 End Sub
 
 ' Возвращает число действительно воспроизведённых состояний, включая завершённую часть последующего отказавшего вызова.
@@ -38383,6 +38413,8 @@ Private Function SameHistoryValue(ByVal first As Double, ByVal second As Double)
     a.value = first: b.value = second: LSet pa = a: LSet pb = b
     SameHistoryValue = (pa.low = pb.low And pa.high = pb.high)
 End Function
+
+
 
 
 ====================================================================================================
