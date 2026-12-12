@@ -75,13 +75,15 @@ End Function
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Возвращает параметры того же пути, что TestMaterialPath; доля постоянной нагрузки сохраняется явно.
-Friend Function TestMaterialLoadTrace(ByVal returnedPeak As Boolean) As CCoupledLoadTrace
+Friend Function TestMaterialLoadTrace(ByVal returnedPeak As Boolean, Optional ByVal terminalPeak As Boolean = False) As CCoupledLoadTrace
     If mLast Is Nothing Then Exit Function
     If returnedPeak Then
         If TestExtendsReturned(mBeforeReturn) Then
             Set TestMaterialLoadTrace = mBeforeReturnTrace
         ElseIf TestExtendsReturned(mLongest) Then
             Set TestMaterialLoadTrace = mLongestTrace
+        ElseIf terminalPeak Then
+            Set TestMaterialLoadTrace = mLastTrace
         End If
     Else
         Set TestMaterialLoadTrace = mLastTrace
@@ -89,7 +91,8 @@ Friend Function TestMaterialLoadTrace(ByVal returnedPeak As Boolean) As CCoupled
 End Function
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
-Friend Function TestMaterialPath(ByVal returnedPeak As Boolean, ByRef terminalLambda As Double) As Collection
+Friend Function TestMaterialPath(ByVal returnedPeak As Boolean, ByRef terminalLambda As Double, _
+        Optional ByVal terminalPeak As Boolean = False) As Collection
     If mLast Is Nothing Then Exit Function
     If returnedPeak Then
         If TestExtendsReturned(mBeforeReturn) Then
@@ -98,6 +101,9 @@ Friend Function TestMaterialPath(ByVal returnedPeak As Boolean, ByRef terminalLa
         ElseIf TestExtendsReturned(mLongest) Then
             Set TestMaterialPath = mLongest
             terminalLambda = mLongestLambda
+        ElseIf terminalPeak Then
+            Set TestMaterialPath = mLast
+            terminalLambda = mLastLambda
         End If
     Else
         Set TestMaterialPath = mLast

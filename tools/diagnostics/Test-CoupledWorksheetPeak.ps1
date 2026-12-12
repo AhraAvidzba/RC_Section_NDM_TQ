@@ -338,7 +338,7 @@ try {
         }
     } else {
         $certificate=[regex]::Match($diagnostics, 'использование сжатия (?<use>[0-9.,]+), оценка погрешности множителя (?<error>[0-9.,Ee+-]+), состояний')
-        if (-not $certificate.Success -or -not $diagnostics.Contains('Предел деформации бетона при сжатии.')) {
+        if (-not $certificate.Success -or $diagnostics -notmatch 'предел деформации бетона при сжатии\.') {
             throw 'Журнал тяжёлого All6 не подтверждает остановку по предельному сжатию бетона.'
         }
         $use=[double]::Parse($certificate.Groups['use'].Value.Replace(',','.'),$invariantCulture)

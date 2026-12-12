@@ -111,7 +111,16 @@ Public Function TestRunConcreteCapacityPath(ByVal folder As String, Optional ByV
     For i = 1 To 6: Put #channel, , actual(i): Next i
     Dim fields As Collection, material As Double, longitudinal As Double, transverse As Double, kind As Long, previousMaximum As Double
     Dim terminalLambda As Double
-    Set fields = observer.TestMaterialPath(capacity.PeakLambda > 0#, terminalLambda)
+    ' На материальной границе максимум может совпасть с последним полем ветви.
+    Dim returnedPeak As Boolean, terminalPeak As Boolean, endFraction As Double, endFactor As Double
+    returnedPeak = (capacity.PeakLambda > 0#)
+    If returnedPeak And capacity.HasUltimatePoint And dropPercent = 0# And Not returnedTrace Is Nothing Then
+        If returnedTrace.Count > 0 Then
+            returnedTrace.ReadPoint returnedTrace.Count, endFraction, endFactor
+            terminalPeak = (endFraction = 1# And endFactor = capacity.PeakLambda)
+        End If
+    End If
+    Set fields = observer.TestMaterialPath(returnedPeak, terminalLambda, terminalPeak)
     Dim signedBarStrain As Double
     If Not fields Is Nothing Then TestReplayMaterialPath analysis, spec, fields, material, longitudinal, transverse, kind, previousMaximum, signedBarStrain
     values = Array(material, longitudinal, transverse, kind, previousMaximum, terminalLambda, _
@@ -120,7 +129,7 @@ Public Function TestRunConcreteCapacityPath(ByVal folder As String, Optional ByV
     Close #channel: channel = 0
     If Not fields Is Nothing Then
         TestWriteCapacityFields folder, fields
-        TestWriteCapacityLoadTrace folder, observer.TestMaterialLoadTrace(capacity.PeakLambda > 0#)
+        TestWriteCapacityLoadTrace folder, observer.TestMaterialLoadTrace(returnedPeak, terminalPeak)
     End If
     If supplied Then
         channel = FreeFile: Open folder & "\ReadBack.bin" For Binary Access Write As #channel
