@@ -404,6 +404,11 @@ Friend Property Get DegreeCount() As Long
     DegreeCount = mDof
 End Property
 
+' Возвращает число уравнений равновесия перед блоком продольных градиентов.
+Friend Property Get AxialGradientRowOffset() As Long
+    AxialGradientRowOffset = mGradientBase
+End Property
+
 ' Возвращает число точек интегрирования бетона и поправок от стали.
 Friend Property Get pointCount() As Long
     pointCount = mPointCount

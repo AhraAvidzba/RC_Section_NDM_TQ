@@ -12,6 +12,13 @@ Public Enum ECoupledPhysicalLimitKind
     cplConcreteTension = 3
 End Enum
 
+' Варианты поправки равновесия на совместной плоскости деформаций и нагрузки.
+Public Enum ECoupledJointCorrector
+    cjcPowell = 0
+    cjcGradientHomotopy = 1
+    cjcGradientMinimax = 2
+End Enum
+
 ' Уточняет стандартный текст арматурного события для фактически определившего бетонного ограничения.
 ' Для стали сохраняет переданный текст, включая диагностические форматы.
 Public Function CoupledPhysicalLimitText(ByVal text As String, ByVal kind As ECoupledPhysicalLimitKind) As String

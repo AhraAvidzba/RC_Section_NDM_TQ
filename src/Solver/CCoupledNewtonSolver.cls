@@ -29,6 +29,13 @@ Implements ICoupledDifferenceObserver
 Implements ICoupledEquationAcceptance
 
 Private mHybridAbsoluteTolerance As Double, mHybridRelativeTolerance As Double
+Private Const JOINT_GRADIENT_ROWS As Long = 4
+Private Const JOINT_SCALE_FACTOR As Double = 100#
+Private mJointReflector() As Double, mJointScales() As Double
+Private mJointScalesReady As Boolean
+Private mJointPlaneActive As Boolean, mJointGradientBlend As Boolean, mJointGradientFraction As Double
+Private mJointGradientAnchor() As Double, mJointGradientResidual() As Double, mJointGradientTangent() As Double
+
 Private mNearArcHybrid As CCoupledHybridSolver
 Private mNearArcIterationOffset As Long, mNearArcStrictSteps As Long
 
@@ -231,6 +238,7 @@ Friend Sub Initialize(ByVal section As CCoupledElasticState, ByVal response As I
     Set mWallBudget = Nothing: Set mFieldPredictor = Nothing
     mNearArcAbsoluteTolerance = 0#: mNearArcRelativeTolerance = 0#: mNearArcRecoveryUsed = False
     mHybridScalesReady = False: Erase mHybridScales
+    mJointScalesReady = False: Erase mJointScales
     mSpatialArcRadius = 0#: mSpatialArcMetricReady = False: Erase mSpatialArcMetric
     Set mMinimaxBasis = Nothing
     mCompletionReady = False
@@ -1946,7 +1954,11 @@ End Function
 ' Пробы не записывают материал; итоговый кандидат проходит отдельную штатную проверку перед публикацией.
 Private Function ICoupledEquationSystem_TryEvaluate(ByRef coordinates() As Double, ByVal withJacobian As Boolean, _
         ByRef residual() As Double, ByRef jacobian() As Double) As Boolean
-    ICoupledEquationSystem_TryEvaluate = ReadEquationSystem(coordinates, withJacobian, residual, jacobian, False)
+    If mJointPlaneActive Then
+        ICoupledEquationSystem_TryEvaluate = ReadJointArcEquations(coordinates, withJacobian, residual, jacobian)
+    Else
+        ICoupledEquationSystem_TryEvaluate = ReadEquationSystem(coordinates, withJacobian, residual, jacobian, False)
+    End If
 End Function
 
 ' Строит читающую касательную на той же материальной ветви с уменьшенным локальным возмущением.
@@ -3954,6 +3966,7 @@ Private Function EvaluateCore(ByRef field() As Double, ByVal withMatrix As Boole
         If pointArea <> 0# Then
         If mUseSpatialHistory Then
             BuildSpatialGradient withMatrix
+            If mJointGradientBlend Then ScaleJointGradient withMatrix
             mSection.AddSpatialPointEquilibrium point, mStress, mTangent, mSpatialGradient, mGradientTangent, _
                 mSlopeTangent, mResidual, mMatrix, withMatrix, mTrialResultants, flatAssembly
         Else
@@ -5974,12 +5987,17 @@ Friend Function TryGuidedEquilibrium(ByRef base() As Double, ByRef direction() A
         ByRef factor As Double, ByRef prediction() As Double, ByVal increment As Double, ByVal absoluteTolerance As Double, _
         ByVal relativeTolerance As Double, ByVal maxIterations As Long, Optional ByVal constraint As ICoupledFieldConstraint, Optional ByVal checkSeed As Boolean = False, Optional ByVal refinedControl As Boolean = False, Optional ByVal fullSectionCorrection As Boolean = False, Optional ByVal useStrainMetric As Boolean = False, _
         Optional ByVal allowDifferenceTangent As Boolean = False, Optional ByVal scaledTrustRegion As Boolean = False, _
-        Optional ByVal useShearChordCorrection As Boolean = False, Optional ByVal reuseMinimaxBasis As Boolean = False) As Boolean
+        Optional ByVal useShearChordCorrection As Boolean = False, Optional ByVal reuseMinimaxBasis As Boolean = False, _
+        Optional ByVal loadProjection As Double = 0#) As Boolean
     If mHybridActive Then Err.Raise 5, , "Внутренняя проба уже активна."
+    If loadProjection <> 0# Then
+        If Not fullSectionCorrection Or useStrainMetric Or Not constraint Is Nothing Then _
+            Err.Raise 5, "CCoupledNewtonSolver", "Совместная дуга требует линейной плоскости полного корректора."
+    End If
     ResetSolveState
     On Error GoTo Failed
     ConfigureControlledLoad base, direction
-    mControlActive = True: mConsistentControl = False: mArcLoadProjection = 0#: mSpatialArcRadius = 0#
+    mControlActive = True: mConsistentControl = False: mArcLoadProjection = loadProjection: mSpatialArcRadius = 0#
     mControlProjection = projection: mTargetControl = coordinate: Set mFieldConstraint = constraint
     If Not PrepareHybridScales() Then GoTo Finished
     Dim i As Long, field() As Double, solution() As Double, load(1 To 6) As Double
@@ -6005,8 +6023,9 @@ Friend Function TryGuidedEquilibrium(ByRef base() As Double, ByRef direction() A
     End If
     mCacheMaterialTrial = False
     ReadEquationField solution, field, factor
-    If factor <= 0# Or Abs(ControlResidual(field)) > mHybridAbsoluteTolerance Then GoTo Finished
+    If factor <= 0# Then GoTo Finished
     SetControlledLoad factor, load
+    If Abs(ControlResidual(field)) > mHybridAbsoluteTolerance Then GoTo Finished
     Dim tolerance As Double: tolerance = EquilibriumTolerance(mHybridAbsoluteTolerance, mHybridRelativeTolerance)
     If MatchesMaterialTrial(field, factor) Then
         If Not CompleteMaterialTrial(field) Then GoTo Finished
@@ -6427,6 +6446,11 @@ Private Function TryProjectedSectionCorrection(ByRef solution() As Double, ByVal
         offset = offset + mControlProjection(j) * mHybridSeed(j)
         If Abs(plane(j)) > largest Then pivot = j: largest = Abs(plane(j))
     Next j
+    If mArcLoadProjection <> 0# Then
+        plane(size) = mArcLoadProjection * mHybridScales(size)
+        offset = offset + mArcLoadProjection * mHybridSeed(size)
+        If Abs(plane(size)) > largest Then pivot = size
+    End If
     If pivot = 0 Or width <= 0# Then Exit Function
     Dim area As Double, length As Double
     mSection.CopyResultantResidualScales area, length
@@ -6547,6 +6571,8 @@ Private Function ReadProjectedSectionEquations(ByRef coordinates() As Double, By
     For i = 1 To mGaugeStart - 1
         If i <> pivot Then v = v + plane(i) * coordinates(i)
     Next i
+    If mArcLoadProjection <> 0# And pivot <> mDegreeCount + 1 Then _
+        v = v + plane(mDegreeCount + 1) * coordinates(mDegreeCount + 1)
     coordinates(pivot) = -v / plane(pivot)
     ReadEquationField coordinates, field, factor
     If factor <= 0# Then Exit Function
@@ -7300,4 +7326,444 @@ Private Function CompleteMaterialTrial(ByRef field() As Double) As Boolean
     Next point
     mMaterialPoint = 0
     CompleteMaterialTrial = True
+End Function
+
+' Переключает только способ построения касательной на трёх уже подготовленных станциях ASD.
+Friend Sub UseJointSpectralTangent()
+    Dim side As Long, station As CCoupledReinforcedResponse
+    For side = -1 To 1
+        Set station = YieldResponse(side)
+        If Not station Is Nothing Then station.UseRefinedSpectralTangent
+    Next side
+End Sub
+
+' Корректирует совместную плоскость на неизменной предыстории; конечная проба использует полные исходные уравнения.
+Friend Function TryJointArcCorrection(ByRef base() As Double, ByRef direction() As Double, ByRef projection() As Double, _
+        ByVal coordinate As Double, ByVal loadProjection As Double, ByRef seed() As Double, ByVal guess As Double, _
+        ByVal previousLambda As Double, ByVal radius As Double, ByVal elasticWeight As Double, _
+        ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, ByVal corrector As ECoupledJointCorrector, _
+        ByRef factor As Double, ByRef calls As Long) As Boolean
+    factor = -1#: calls = 0
+    If Not mUseSpatialHistory Or Not HasPrincipalBoundaries Then Exit Function
+    If radius <= 0# Or elasticWeight <= 0# Or WallTimeExpired Then Exit Function
+    If mHybridActive Then Err.Raise 5, "CCoupledNewtonSolver", "Совместная плоскость требует завершения предыдущей пробы."
+    ResetSolveState
+    On Error GoTo Failed
+    ConfigureControlledLoad base, direction
+    mControlActive = True: mControlProjection = projection: mTargetControl = coordinate
+    mArcLoadProjection = loadProjection: mSpatialArcRadius = 0#: Set mFieldConstraint = Nothing
+    mHybridAbsoluteTolerance = absoluteTolerance: mHybridRelativeTolerance = relativeTolerance
+    If Not PrepareJointPlane(seed, guess) Then GoTo Finished
+
+    Dim origin() As Double, reduced() As Double, expanded() As Double, field() As Double
+    Dim matrices As Long, found As Boolean, load(1 To COMPONENT_COUNT) As Double
+    ReDim origin(1 To mDegreeCount), reduced(1 To mDegreeCount)
+    Select Case corrector
+        Case cjcPowell
+            found = SolveJointPowell(origin, reduced, calls, matrices)
+        Case cjcGradientHomotopy
+            found = SolveJointGradientHomotopy(reduced, radius, elasticWeight, previousLambda, calls, matrices)
+        Case cjcGradientMinimax
+            found = SolveJointGradientMinimax(reduced, radius, elasticWeight, previousLambda, calls, matrices)
+        Case Else
+            Err.Raise 5, "CCoupledNewtonSolver", "Неизвестный корректор совместной плоскости."
+    End Select
+    ExpandJointCoordinates reduced, expanded
+    ReadEquationField expanded, field, factor
+    If Not found Or factor < 0# Then GoTo Finished
+    SetControlledLoad factor, load
+    mConsistentControl = True
+    If Abs(ControlResidual(field)) > absoluteTolerance Then GoTo Finished
+    If Not Evaluate(field, False) Then GoTo Finished
+    Dim tolerance As Double: tolerance = EquilibriumTolerance(absoluteTolerance, relativeTolerance)
+    If EquilibriumNorm(load, field) > tolerance Or Not GaugesVerified(tolerance) Then GoTo Finished
+    mHybridEvaluations = calls: mHybridMatrices = matrices
+    mCandidate = field: PublishCandidate factor
+    TryJointArcCorrection = True
+Finished:
+    mHybridActive = False: mJointPlaneActive = False: mJointGradientBlend = False
+    mHybridEvaluations = calls: mHybridMatrices = matrices
+    If Not TryJointArcCorrection Then RecordFailure sfcNumericalFailure, "Не подтверждено равновесие на совместной плоскости."
+    Exit Function
+Failed:
+    Dim failureNumber As Long, failureSource As String, failureDetails As String
+    failureNumber = Err.Number: failureSource = Err.Source: failureDetails = Err.Description
+    mHybridActive = False: mJointPlaneActive = False: mJointGradientBlend = False
+    Err.Raise failureNumber, failureSource, failureDetails
+End Function
+
+' Масштабирует физические координаты и исключает одну линейную связь отражателем Хаусхолдера.
+Private Function PrepareJointPlane(ByRef seed() As Double, ByVal seedLambda As Double) As Boolean
+    Dim degree As Long, size As Long, coefficient As Double, targetResidual As Double, square As Double
+    size = mDegreeCount + 1
+    If Not mJointScalesReady Then
+        If Not PrepareHybridScales() Then Exit Function
+        mJointScales = mHybridScales
+        For degree = 1 To size: mJointScales(degree) = JOINT_SCALE_FACTOR * mJointScales(degree): Next degree
+        mJointScalesReady = True
+    End If
+    mHybridScales = mJointScales: mHybridScalesReady = False
+    ReDim mHybridSeed(1 To size), mJointReflector(1 To size)
+    For degree = 1 To mDegreeCount: mHybridSeed(degree) = seed(degree): Next degree
+    mHybridSeed(size) = seedLambda: targetResidual = mTargetControl
+    For degree = 1 To size
+        If degree < size Then coefficient = mControlProjection(degree) Else coefficient = mArcLoadProjection
+        targetResidual = targetResidual - coefficient * mHybridSeed(degree)
+        mJointReflector(degree) = coefficient * mHybridScales(degree)
+        square = square + mJointReflector(degree) ^ 2
+    Next degree
+    If square <= 0# Then Exit Function
+    For degree = 1 To size
+        mHybridSeed(degree) = mHybridSeed(degree) + mHybridScales(degree) * mJointReflector(degree) * targetResidual / square
+    Next degree
+    If mJointReflector(1) >= 0# Then
+        mJointReflector(1) = mJointReflector(1) + Sqr(square)
+    Else
+        mJointReflector(1) = mJointReflector(1) - Sqr(square)
+    End If
+    square = 0#
+    For degree = 1 To size: square = square + mJointReflector(degree) ^ 2: Next degree
+    square = Sqr(square)
+    For degree = 1 To size: mJointReflector(degree) = mJointReflector(degree) / square: Next degree
+    mHybridOriginRevision = mAcceptedRevision: ActivateHybridContext
+    PrepareJointPlane = True
+End Function
+
+' Метод Пауэлла на управляющей плоскости. Дополнительная поправка учитывает шесть интегральных усилий.
+Private Function SolveJointPowell(ByRef origin() As Double, ByRef solution() As Double, _
+        ByRef calls As Long, ByRef matrices As Long) As Boolean
+    Dim equations As ICoupledEquationSystem: Set equations = Me
+    Dim hybrid As New CCoupledHybridSolver
+    mJointPlaneActive = True
+    Call hybrid.TrySolve(equations, origin, 80, 60, 0#, 0.0000000001, 100#, solution, automaticScaling:=True)
+    mJointPlaneActive = False
+    calls = hybrid.FunctionCalls: matrices = hybrid.JacobianCalls
+    If Not hybrid.HasBestPoint Then Exit Function
+    Dim residual() As Double, tangent() As Double, largest As Double, i As Long, forceProbes As Long
+    If ReadJointArcEquations(solution, False, residual, tangent, True) Then
+        For i = 1 To UBound(residual): largest = GeomMax(largest, Abs(residual(i))): Next i
+        If largest > 0.05 * EquilibriumTolerance(mHybridAbsoluteTolerance, mHybridRelativeTolerance) Then
+            RefineJointTrust solution, 65, forceProbes, matrices
+            calls = calls + forceProbes
+        End If
+    End If
+    SolveJointPowell = True
+End Function
+
+' Собирает слабые уравнения и при необходимости шесть силовых интегралов в точной плоскости.
+Private Function ReadJointArcEquations(ByRef coordinates() As Double, ByVal withJacobian As Boolean, _
+        ByRef residual() As Double, ByRef jacobian() As Double, Optional ByVal resultants As Boolean = False) As Boolean
+    Dim expanded() As Double, raw() As Double, tangent() As Double
+    Dim i As Long, j As Long, value As Double, size As Long, rows As Long
+    size = mDegreeCount + 1: rows = mDegreeCount
+    If resultants Then rows = rows + COMPONENT_COUNT
+    ExpandJointCoordinates coordinates, expanded
+    If Not ReadEquationSystem(expanded, withJacobian, raw, tangent, True) Then Exit Function
+    residual = raw: ReDim Preserve residual(1 To rows)
+    If withJacobian Then
+        ReDim jacobian(1 To rows, 1 To rows)
+        For i = 1 To mDegreeCount
+            value = 0#
+            For j = 1 To size: value = value + tangent(j, i) * mJointReflector(j): Next j
+            For j = 1 To mDegreeCount
+                jacobian(j, i) = tangent(j + 1, i) - 2# * value * mJointReflector(j + 1)
+            Next j
+        Next i
+    End If
+    If resultants Then
+        Dim component As Long, area As Double, length As Double, forceScale As Double, factor As Double, projection() As Double
+        mSection.CopyResultantResidualScales area, length
+        If withJacobian Then mSection.CopyResultantResidualProjection projection
+        factor = mHybridSeed(size) + mHybridScales(size) * expanded(size)
+        For component = 1 To COMPONENT_COUNT
+            forceScale = area: If component >= 2 And component <= 4 Then forceScale = forceScale * length
+            residual(mDegreeCount + component) = (mTrialResultants(component) - mBaseLoad(component) - factor * mLoadDirection(component)) / forceScale
+            If withJacobian Then
+                For j = 1 To mDegreeCount
+                    value = 0#
+                    For i = 1 To mGaugeStart - 1: value = value + projection(i, component) * jacobian(j, i): Next i
+                    jacobian(j, mDegreeCount + component) = value
+                Next j
+            End If
+        Next component
+    End If
+    If mJointGradientBlend Then AddJointGradientAffine expanded, withJacobian, residual, jacobian
+    ReadJointArcEquations = True
+End Function
+
+' Восстанавливает полные координаты одним отражателем без хранения плотного базиса.
+Private Sub ExpandJointCoordinates(ByRef coordinates() As Double, ByRef expanded() As Double)
+    Dim i As Long, size As Long, value As Double
+    size = mDegreeCount + 1: ReDim expanded(1 To size)
+    For i = 1 To mDegreeCount: value = value + coordinates(i) * mJointReflector(i + 1): Next i
+    value = -2# * value: expanded(1) = value * mJointReflector(1)
+    For i = 2 To size: expanded(i) = coordinates(i - 1) + value * mJointReflector(i): Next i
+End Sub
+
+' Уточняет решение по сумме квадратов полной невязки с ограничением длины поправки.
+Private Sub RefineJointTrust(ByRef x() As Double, ByVal maxProbes As Long, ByRef probes As Long, ByRef matrices As Long)
+    Dim residual() As Double, matrix() As Double, trial() As Double, nextResidual() As Double, unused() As Double
+    Dim columns() As Double, row() As Double, stepVector() As Double, model() As Double
+    Dim i As Long, j As Long, size As Long, rows As Long, root As New CCoupledHybridFactorization
+    Dim width As Double, parameter As Double, actual As Double, predicted As Double, ratio As Double, stepNorm As Double
+    Dim oldNorm As Double, newNorm As Double, linearNorm As Double, oldWidth As Double, v As Double, tries As Long
+    size = mDegreeCount: rows = size + COMPONENT_COUNT
+    ReDim columns(1 To size), row(1 To rows), model(1 To rows)
+    Do While probes < maxProbes
+        If WallTimeExpired Then Exit Sub
+        If Not ReadJointArcEquations(x, True, residual, matrix, True) Then Exit Sub
+        matrices = matrices + 1
+        oldNorm = root.VectorNorm(residual, 1, rows)
+        For j = 1 To size
+            For i = 1 To rows: row(i) = matrix(j, i): Next i
+            v = root.VectorNorm(row, 1, rows)
+            columns(j) = GeomMax(columns(j), v)
+            If columns(j) <= 0# Then Exit Sub
+            For i = 1 To rows: matrix(j, i) = matrix(j, i) / columns(j): Next i
+        Next j
+        If width <= 0# Then
+            For j = 1 To size: width = width + (columns(j) * x(j)) ^ 2: Next j
+            width = Sqr(width): If width <= 0# Then width = 1#
+        End If
+        root.Factor matrix, residual, rows, True
+        Do
+            If WallTimeExpired Or width < 0.000000000000001 Then Exit Sub
+            If Not root.TryLeastSquaresRadius(width, parameter, stepVector, tries) Then Exit Sub
+            trial = x
+            For j = 1 To size: trial(j) = x(j) + stepVector(j) / columns(j): Next j
+            stepNorm = root.VectorNorm(stepVector, 1, size)
+            If stepNorm <= 0# Then Exit Sub
+            probes = probes + 1
+            actual = -1#: ratio = 0#
+            If ReadJointArcEquations(trial, False, nextResidual, unused, True) Then
+                newNorm = root.VectorNorm(nextResidual, 1, rows)
+                For i = 1 To rows
+                    v = residual(i)
+                    For j = 1 To size: v = v + matrix(j, i) * stepVector(j): Next j
+                    model(i) = v
+                Next i
+                linearNorm = root.VectorNorm(model, 1, rows)
+                actual = (oldNorm - newNorm) * (oldNorm + newNorm)
+                predicted = (oldNorm - linearNorm) * (oldNorm + linearNorm)
+                If predicted > 0# Then ratio = actual / predicted
+            End If
+            oldWidth = width
+            If ratio < 0.25 Then width = 0.25 * stepNorm
+            If ratio > 0.75 And stepNorm > 0.95 * width Then width = 2# * width
+            parameter = parameter * oldWidth / width
+            If actual > 0# Then
+                x = trial
+                If actual < 0.00000000001 * oldNorm ^ 2 And ratio > 0.25 Then Exit Sub
+                Exit Do
+            End If
+        Loop While probes < maxProbes
+    Loop
+End Sub
+
+' Масштабирует вклад продольной разности в пробную сборку.
+Private Sub ScaleJointGradient(ByVal withMatrix As Boolean)
+    Dim i As Long, j As Long
+    For i = 1 To COMPONENT_COUNT: mSpatialGradient(i) = mJointGradientFraction * mSpatialGradient(i): Next i
+    If Not withMatrix Then Exit Sub
+    For i = 1 To COMPONENT_COUNT
+        For j = 1 To COMPONENT_COUNT
+            mGradientTangent(j, i) = mJointGradientFraction * mGradientTangent(j, i)
+            mSlopeTangent(j, i) = mJointGradientFraction * mSlopeTangent(j, i)
+        Next j
+    Next i
+End Sub
+
+' Вычисляет значение и касательную нелинейного градиента на принятом поле.
+Private Function PrepareJointGradientAffine(ByVal oldLambda As Double) As Boolean
+    Dim i As Long, j As Long, size As Long, full() As Double, central() As Double
+    Dim matrix() As Double, middle() As Double
+    size = mDegreeCount + 1
+    ReDim mJointGradientAnchor(1 To size), mJointGradientResidual(1 To mDegreeCount)
+    ReDim mJointGradientTangent(1 To size, 1 To mDegreeCount)
+    For i = 1 To mDegreeCount: mJointGradientAnchor(i) = (mAccepted(i) - mHybridSeed(i)) / mHybridScales(i): Next i
+    mJointGradientAnchor(size) = (oldLambda - mHybridSeed(size)) / mHybridScales(size)
+    mJointGradientBlend = False
+    If Not ReadEquationSystem(mJointGradientAnchor, True, full, matrix, True) Then Exit Function
+    mJointGradientBlend = True: mJointGradientFraction = 0#
+    PrepareJointGradientAffine = ReadEquationSystem(mJointGradientAnchor, True, central, middle, True)
+    mJointGradientBlend = False
+    If Not PrepareJointGradientAffine Then Exit Function
+    For i = 1 To mDegreeCount
+        mJointGradientResidual(i) = full(i) - central(i)
+        For j = 1 To size: mJointGradientTangent(j, i) = matrix(j, i) - middle(j, i): Next j
+    Next i
+End Function
+
+' Возвращает аффинную часть продольной разности только в слабые уравнения.
+Private Sub AddJointGradientAffine(ByRef expanded() As Double, ByVal withMatrix As Boolean, _
+        ByRef residual() As Double, ByRef jacobian() As Double)
+    Dim i As Long, j As Long, size As Long, value As Double, column As Double, blending As Double, sum As Double
+    size = mDegreeCount + 1: blending = 1# - mJointGradientFraction
+    For i = 1 To mDegreeCount
+        value = mJointGradientResidual(i): sum = 0#
+        For j = 1 To size
+            column = mJointGradientTangent(j, i)
+            value = value + column * (expanded(j) - mJointGradientAnchor(j))
+            If withMatrix Then sum = sum + column * mJointReflector(j)
+        Next j
+        residual(i) = residual(i) + blending * value
+        If withMatrix Then
+            For j = 1 To mDegreeCount
+                jacobian(j, i) = jacobian(j, i) + blending * (mJointGradientTangent(j + 1, i) - 2# * sum * mJointReflector(j + 1))
+            Next j
+        End If
+    Next i
+End Sub
+
+' Постепенно возвращает нелинейный остаток градиента без записи промежуточных проб.
+Private Function SolveJointGradientHomotopy(ByRef root() As Double, ByVal width As Double, ByVal weight As Double, _
+        ByVal oldLambda As Double, ByRef probes As Long, ByRef jacobians As Long) As Boolean
+    If Not PrepareJointGradientAffine(oldLambda) Then Exit Function
+    jacobians = jacobians + 2
+    Dim x() As Double, prior() As Double, residual() As Double, matrix() As Double, expanded() As Double, field() As Double
+    Dim pass As Long, i As Long, calls As Long, factor As Double, maximum As Double, fraction As Double, stride As Double
+    Dim previous As Double, tolerance As Double, hold As Boolean, distance As Double
+    x = root: prior = root: stride = 0.25
+    For pass = 0 To 10
+        If WallTimeExpired Then Exit For
+        mJointGradientBlend = (fraction < 1#)
+        mJointGradientFraction = fraction
+        calls = 0: x = prior
+        RefineJointTrust x, 64, calls, jacobians
+        probes = probes + calls
+        hold = ReadJointArcEquations(x, False, residual, matrix, True)
+        mJointGradientBlend = False
+        If Not hold Then Exit For
+        tolerance = EquilibriumTolerance(mHybridAbsoluteTolerance, mHybridRelativeTolerance)
+        maximum = 0#
+        For i = 1 To UBound(residual): maximum = GeomMax(maximum, Abs(residual(i))): Next i
+        ExpandJointCoordinates x, expanded: ReadEquationField expanded, field, factor
+        distance = Sqr(SpatialFieldDistance(mAccepted, field) ^ 2 + (weight * (factor - oldLambda)) ^ 2)
+        If maximum <= tolerance And distance <= 3# * width And factor >= 0# Then
+            previous = fraction: prior = x
+            If fraction = 1# Then root = x: SolveJointGradientHomotopy = True: Exit Function
+            If pass > 0 Then stride = GeomMin(0.5, 1.5 * stride)
+        Else
+            If pass = 0 Then Exit For
+            stride = 0.5 * stride
+            If stride < 0.015625 Then Exit For
+        End If
+        fraction = GeomMin(1#, previous + stride)
+    Next pass
+End Function
+
+' Проецирует поправку на четыре уравнения продольного равновесия.
+Private Function ProjectJointGradientRows(ByRef x() As Double, ByRef residual() As Double, ByRef matrix() As Double, _
+        ByRef calls As Long, ByRef jacobians As Long) As Boolean
+    Dim j As Long, i As Long, pass As Long, cut As Long, rowStart As Long, count As Long
+    Dim rows() As Double, rhs(1 To JOINT_GRADIENT_ROWS) As Double, vector() As Double, trial() As Double, output() As Double, unused() As Double
+    Dim space As New CCoupledNullSpace, norm As Double, nextNorm As Double, tolerance As Double, reduced As Double
+    count = mDegreeCount: rowStart = mSection.AxialGradientRowOffset
+    ReDim rows(1 To JOINT_GRADIENT_ROWS, 1 To count)
+    For pass = 1 To 8
+        If WallTimeExpired Then Exit Function
+        If Not ReadJointArcEquations(x, True, residual, matrix, True) Then Exit Function
+        calls = calls + 1: jacobians = jacobians + 1
+        tolerance = EquilibriumTolerance(mHybridAbsoluteTolerance, mHybridRelativeTolerance)
+        norm = 0#
+        For i = 1 To JOINT_GRADIENT_ROWS
+            rhs(i) = -residual(rowStart + i)
+            norm = GeomMax(norm, Abs(rhs(i)))
+            For j = 1 To count: rows(i, j) = matrix(j, rowStart + i): Next j
+        Next i
+        If norm <= 0.0001 * tolerance Then ProjectJointGradientRows = True: Exit Function
+        If Not space.Prepare(rows, count, JOINT_GRADIENT_ROWS) Then Exit Function
+        space.SolveTranspose rhs, vector
+        reduced = 1#
+        For cut = 0 To 5
+            If WallTimeExpired Then Exit Function
+            trial = x
+            For j = 1 To count: trial(j) = x(j) + reduced * vector(j): Next j
+            If Not ReadJointArcEquations(trial, False, output, unused, True) Then Exit Function
+            calls = calls + 1: nextNorm = 0#
+            For i = 1 To JOINT_GRADIENT_ROWS: nextNorm = GeomMax(nextNorm, Abs(output(rowStart + i))): Next i
+            If nextNorm < norm Then x = trial: Exit For
+            reduced = 0.5 * reduced
+        Next cut
+        If cut > 5 Then Exit Function
+    Next pass
+End Function
+
+' Минимизирует наибольшую невязку в совместной норме деформаций и множителя.
+Private Function SolveJointGradientMinimax(ByRef trial() As Double, ByVal width As Double, ByVal weight As Double, _
+        ByVal oldLambda As Double, ByRef calls As Long, ByRef jacobians As Long) As Boolean
+    Dim n As Long, total As Long, j As Long, i As Long, k As Long, rowStart As Long, active As Long
+    n = mDegreeCount: total = n + COMPONENT_COUNT: rowStart = mSection.AxialGradientRowOffset
+    active = n - JOINT_GRADIENT_ROWS
+    Dim x() As Double, residual() As Double, matrix() As Double, rows() As Double, tangent() As Double, basis() As Double
+    Dim full() As Double, anchor() As Double, state() As Double, base() As Double, limits() As Double
+    Dim reduced() As Double, direction() As Double, shift() As Double, attempted() As Double, nextResidual() As Double, unused() As Double
+    Dim space As New CCoupledNullSpace, lp As New CCoupledMinimaxStep, factor As Double, baseLoad As Double
+    Dim score As Double, nextScore As Double, best As Double, norm As Double, predicted As Double, radius As Double
+    Dim value As Double, fraction As Double, distance As Double, pass As Long, cut As Long, moved As Boolean, feasible As Boolean
+    ReDim basis(1 To active, 1 To n), rows(1 To JOINT_GRADIENT_ROWS, 1 To n), tangent(1 To active, 1 To total), limits(1 To active), direction(1 To n)
+    ReDim shift(1 To n): ReDim attempted(1 To n)
+    x = trial: anchor = mAccepted: best = 1E+100: radius = width
+    If Not ProjectJointGradientRows(x, residual, matrix, calls, jacobians) Then Exit Function
+    For pass = 1 To 32
+        If WallTimeExpired Then Exit For
+        Call ExpandJointCoordinates(x, full)
+        ReadEquationField full, base, baseLoad
+        score = 0#
+        For i = 1 To total: score = GeomMax(score, Abs(residual(i))): Next i
+        value = score / EquilibriumTolerance(mHybridAbsoluteTolerance, mHybridRelativeTolerance)
+        If baseLoad >= 0# And Sqr(SpatialFieldDistance(anchor, base) ^ 2 + (weight * (baseLoad - oldLambda)) ^ 2) <= 3# * width Then
+            If value < best Then best = value: trial = x
+            If value <= 0.99999 Then SolveJointGradientMinimax = True: Exit Function
+        End If
+        For i = 1 To JOINT_GRADIENT_ROWS
+            For j = 1 To n: rows(i, j) = matrix(j, rowStart + i): Next j
+        Next i
+        If Not space.Prepare(rows, n, JOINT_GRADIENT_ROWS) Then Exit For
+        space.CopyNullBasis basis
+        For j = 1 To active
+            For i = 1 To total
+                value = 0#
+                For k = 1 To n: value = value + basis(j, k) * matrix(k, i): Next k
+                tangent(j, i) = value
+            Next i
+            For k = 1 To n: direction(k) = x(k) + basis(j, k): Next k
+            ExpandJointCoordinates direction, full: ReadEquationField full, state, factor
+            distance = SpatialFieldDistance(state, base)
+            limits(j) = radius / GeomMax(0.0000000001, Sqr(distance ^ 2 + (weight * (factor - baseLoad)) ^ 2))
+        Next j
+        If Not lp.TryMinimize(tangent, residual, limits, reduced, predicted) Then Exit For
+        For k = 1 To n
+            value = 0#
+            For j = 1 To active: value = value + basis(j, k) * reduced(j): Next j
+            shift(k) = value: direction(k) = x(k) + value
+        Next k
+        ExpandJointCoordinates direction, full: ReadEquationField full, state, factor
+        norm = SpatialFieldDistance(state, base)
+        norm = Sqr(norm ^ 2 + (weight * (factor - baseLoad)) ^ 2)
+        If norm <= width * 0.00000001 Then Exit For
+        fraction = GeomMin(1#, radius / norm): moved = False
+        For cut = 0 To 5
+            If WallTimeExpired Then Exit Function
+            For j = 1 To n: attempted(j) = x(j) + fraction * shift(j): Next j
+            feasible = ProjectJointGradientRows(attempted, nextResidual, unused, calls, jacobians)
+            If feasible Then
+                ExpandJointCoordinates attempted, full: ReadEquationField full, state, factor
+                distance = Sqr(SpatialFieldDistance(state, anchor) ^ 2 + (weight * (factor - oldLambda)) ^ 2)
+                nextScore = 0#
+                For i = 1 To total: nextScore = GeomMax(nextScore, Abs(nextResidual(i))): Next i
+                If distance <= 3# * width And factor >= 0# And nextScore < score * (1# - 0.0000001) Then
+                    x = attempted: residual = nextResidual: matrix = unused: moved = True
+                    If cut = 0 Then radius = GeomMin(2# * width, 1.5 * radius)
+                    Exit For
+                End If
+            End If
+            fraction = 0.5 * fraction
+        Next cut
+        If Not moved Then
+            radius = 0.25 * radius
+            If radius < width * 0.0001 Then Exit For
+        End If
+    Next pass
+    SolveJointGradientMinimax = (best <= 1#)
 End Function

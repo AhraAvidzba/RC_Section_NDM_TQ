@@ -122,6 +122,11 @@ Friend Function TrySelectASDCompressionPoint(ByRef point As Long, ByRef value As
     TrySelectASDCompressionPoint = (limit > 0#)
 End Function
 
+' Выбирает аналитическую спектральную касательную при продолжении ASD.
+Friend Sub UseRefinedSpectralTangent()
+    If Not mCriterionConcrete Is Nothing Then mCriterionConcrete.UseRefinedSpectralTangent
+End Sub
+
 ' Читает текущую, ещё не ограниченную прежним максимумом координату; принятая история не меняется.
 Friend Function TryReadASDCompressionDrive(ByVal point As Long, ByRef strain() As Double, ByRef value As Double, _
         ByRef gradient() As Double, Optional ByVal needGradient As Boolean = True, Optional ByVal tensionActivation As Boolean = False) As Boolean
