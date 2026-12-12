@@ -25,6 +25,10 @@ Private mValue() As Double, mLower() As Double, mUpper() As Double
 Private mBasic() As Long, mNonbasic() As Long, mColumn() As Double
 Private mPlaneScale() As Double
 Private mPivotCount As Long
+Private mReuseBasis As Boolean
+Private mPreviousBasisCount As Long, mPreviousBasisWidth As Long, mPreviousBasisHeight As Long
+Private mPreviousBasisRows() As Long, mPreviousBasisCols() As Long, mPreviousBasisSide() As Long, mPreviousBasisValue() As Double
+Private mPreviousBasisSystem As New CCoupledLinearSystem
 Private mPivotStarts() As Long, mPivotFactors() As Double, mPivotActive() As Double
 
 ' matrix(переменная, уравнение). Отрицательная ширина освобождает координату,
@@ -65,6 +69,11 @@ Private Function Solve(ByRef matrix() As Double, ByRef residual() As Double, ByR
     Next i
     If norm = 0# Then Exit Function
     If Not Prepare(matrix, residual, widths, norm, planes, bounds, planeCount) Then Exit Function
+    If mReuseBasis And planeCount = 0 Then
+        If TryPreviousBasis(matrix, residual, widths, norm, correction, predictedNorm) Then
+            Solve = True: Exit Function
+        End If
+    End If
     If Not MaximizeGain() Then Exit Function
     Dim trial() As Double, maximum As Double
     ReDim trial(1 To UBound(widths))
@@ -90,6 +99,7 @@ Private Function Solve(ByRef matrix() As Double, ByRef residual() As Double, ByR
         If value / mPlaneScale(i) > CHECK_TOL Then Exit Function
     Next i
     If Not DualVerified(matrix, residual, widths, norm, maximum, planes, bounds, planeCount) Then Exit Function
+    If mReuseBasis And planeCount = 0 Then RememberBasis norm
     correction = trial: predictedNorm = maximum: Solve = True
     Exit Function
 BadSize:
@@ -390,3 +400,122 @@ End Function
 Friend Property Get PivotCount() As Long
     PivotCount = mPivotCount
 End Property
+
+Friend Sub EnableBasisReuse()
+    mReuseBasis = True
+End Sub
+
+
+' Сохраняет базис текущей задачи. Неподвижные небазисные координаты переносятся по признаку границы.
+Private Sub RememberBasis(ByVal norm As Double)
+    Dim i As Long, id As Long, row As Long, total As Long
+    mPreviousBasisCount = 0: mPreviousBasisWidth = mVariables: mPreviousBasisHeight = mRows
+    total = mRows + mVariables
+    ReDim mPreviousBasisRows(1 To mVariables), mPreviousBasisCols(1 To mVariables)
+    ReDim mPreviousBasisSide(1 To mVariables), mPreviousBasisValue(1 To mVariables)
+    Dim active() As Boolean: ReDim active(1 To total)
+    For i = 1 To mRows: active(mBasic(i)) = True: Next i
+    For id = 1 To mVariables
+        If active(id) Then
+            mPreviousBasisCount = mPreviousBasisCount + 1: mPreviousBasisCols(mPreviousBasisCount) = id
+        ElseIf mValue(id) = mLower(id) Then
+            mPreviousBasisSide(id) = -1
+        ElseIf mValue(id) = mUpper(id) Then
+            mPreviousBasisSide(id) = 1
+        ElseIf id < mVariables Then
+            mPreviousBasisValue(id) = mValue(id) * (norm / mScale(id))
+        Else
+            mPreviousBasisValue(id) = mValue(id)
+        End If
+    Next id
+    For i = 1 To mRows
+        If Not active(mVariables + i) Then
+            row = row + 1: mPreviousBasisRows(row) = i
+        End If
+    Next i
+    If row <> mPreviousBasisCount Then Err.Raise 5, , "Некорректный базис линейной поправки."
+End Sub
+
+' Восстанавливает прямое и двойственное решения по базису предыдущей задачи.
+' Момент принятия новой материальной истории этим методом не меняется.
+Private Function TryPreviousBasis(ByRef matrix() As Double, ByRef residual() As Double, _
+        ByRef widths() As Double, ByVal norm As Double, ByRef correction() As Double, ByRef predictedNorm As Double) As Boolean
+    If mPreviousBasisCount = 0 Or mVariables <> mPreviousBasisWidth Or mRows <> mPreviousBasisHeight Then Exit Function
+    Dim count As Long: count = mPreviousBasisCount
+    Dim values() As Double, square() As Double, rhs() As Double, dual() As Double, basis() As Boolean
+    ReDim values(1 To mVariables), square(1 To count, 1 To count), rhs(1 To count), basis(1 To mVariables)
+    Dim i As Long, j As Long, row As Long, id As Long, value As Double, column As Long
+    For i = 1 To count: basis(mPreviousBasisCols(i)) = True: Next i
+    For id = 1 To mVariables
+        If Not basis(id) Then
+            If mPreviousBasisSide(id) < 0 Then
+                If mLower(id) <= -UNBOUNDED Then Exit Function
+                values(id) = mLower(id)
+            ElseIf mPreviousBasisSide(id) > 0 Then
+                If mUpper(id) >= UNBOUNDED Then Exit Function
+                values(id) = mUpper(id)
+            ElseIf id < mVariables Then
+                values(id) = mPreviousBasisValue(id) * (mScale(id) / norm)
+            Else
+                values(id) = mPreviousBasisValue(id)
+            End If
+        End If
+    Next id
+    For i = 1 To count
+        row = mPreviousBasisRows(i): rhs(i) = mValue(mVariables + row)
+        For id = 1 To mVariables
+            If values(id) <> 0# Then rhs(i) = rhs(i) - mTable((id - 1) * mRows + row) * values(id)
+        Next id
+        For j = 1 To count: square(j, i) = mTable((mPreviousBasisCols(j) - 1) * mRows + row): Next j
+    Next i
+    If Not mPreviousBasisSystem.Solve(square, rhs, count) Then Exit Function
+    For i = 1 To count: values(mPreviousBasisCols(i)) = rhs(i): Next i
+    For id = 1 To mVariables
+        If values(id) < mLower(id) - CHECK_TOL Or values(id) > mUpper(id) + CHECK_TOL Then Exit Function
+    Next id
+    Dim trial() As Double, maximum As Double
+    ReDim trial(1 To mVariables - 1)
+    For j = 1 To UBound(trial)
+        trial(j) = values(j) * (norm / mScale(j))
+        If widths(j) >= 0# And Abs(trial(j)) > widths(j) Then trial(j) = Sgn(trial(j)) * widths(j)
+    Next j
+    For row = 1 To UBound(residual)
+        value = residual(row)
+        For j = 1 To UBound(trial): value = value + matrix(j, row) * trial(j): Next j
+        maximum = GeomMax(maximum, Abs(value))
+    Next row
+    If maximum >= norm * (1# - PIVOT_TOL) Then Exit Function
+    If Abs(maximum / norm - (1# - values(mVariables))) > CHECK_TOL Then Exit Function
+    ReDim dual(1 To count)
+    For i = 1 To count
+        If mPreviousBasisCols(i) = mVariables Then dual(i) = 1#
+        For j = 1 To i - 1
+            value = square(i, j): square(i, j) = square(j, i): square(j, i) = value
+        Next j
+    Next i
+    If Not mPreviousBasisSystem.Solve(square, dual, count) Then Exit Function
+    Dim bound As Double, gradient As Double
+    For i = 1 To count
+        If dual(i) < -CHECK_TOL Then Exit Function
+        dual(i) = GeomMax(dual(i), 0#)
+        bound = bound + dual(i) * mValue(mVariables + mPreviousBasisRows(i))
+    Next i
+    For id = 1 To mVariables
+        gradient = 0#: If id = mVariables Then gradient = 1#
+        column = (id - 1) * mRows
+        For i = 1 To count: gradient = gradient - mTable(column + mPreviousBasisRows(i)) * dual(i): Next i
+        If mUpper(id) >= UNBOUNDED Then
+            If Abs(gradient) > CHECK_TOL Then Exit Function
+        ElseIf gradient > 0# Then
+            bound = bound + mUpper(id) * gradient
+        Else
+            bound = bound + mLower(id) * gradient
+        End If
+    Next id
+    If Abs(bound - values(mVariables)) > CHECK_TOL Then Exit Function
+    correction = trial: predictedNorm = maximum: TryPreviousBasis = True
+    For id = 1 To mVariables - 1
+        If mPreviousBasisSide(id) = 0 Then mPreviousBasisValue(id) = trial(id)
+    Next id
+    If mPreviousBasisSide(mVariables) = 0 Then mPreviousBasisValue(mVariables) = values(mVariables)
+End Function

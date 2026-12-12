@@ -8,6 +8,7 @@ Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
 Option Explicit
+Private mAssembly() As Double
 
 ' ==========================================================================
 ' Упругое состояние сечения при шести усилиях
@@ -729,7 +730,8 @@ End Sub
 Friend Sub AddSpatialPointEquilibrium(ByVal point As Long, ByRef stress() As Double, _
         ByRef centerTangent() As Double, ByRef stressGradient() As Double, ByRef strainTangent() As Double, _
         ByRef slopeTangent() As Double, ByRef residual() As Double, ByRef linearized() As Double, _
-        ByVal assembleMatrix As Boolean, ByRef resultants() As Double)
+        ByVal assembleMatrix As Boolean, ByRef resultants() As Double, _
+        Optional ByVal flatAssembly As Boolean = False)
     Dim weightedGradient(1 To STRESS_COMPONENTS) As Double
     Dim j As Long, weight As Double: weight = mWeight(point)
     For j = 1 To STRESS_COMPONENTS
@@ -738,9 +740,13 @@ Friend Sub AddSpatialPointEquilibrium(ByVal point As Long, ByRef stress() As Dou
     AccumulatePointEquilibrium point, stress, weightedGradient, residual, resultants
     If Not assembleMatrix Then Exit Sub
     If point > mConcreteCount Then
-        If AddUniformSteelMatrix(point, centerTangent, strainTangent, slopeTangent, linearized, mSteelMatrices(point)) Then Exit Sub
+        If AddUniformSteelMatrix(point, centerTangent, strainTangent, slopeTangent, linearized, mSteelMatrices(point), flatAssembly) Then Exit Sub
     End If
-    AddSpatialCenterGradientTangent point, centerTangent, strainTangent, slopeTangent, linearized
+    If flatAssembly Then
+        AddSpatialFlatTangent point, centerTangent, strainTangent, slopeTangent
+    Else
+        AddSpatialCenterGradientTangent point, centerTangent, strainTangent, slopeTangent, linearized
+    End If
 End Sub
 
 ' Проецирует напряжения и взвешенный продольный градиент в общие уравнения.
@@ -1259,7 +1265,7 @@ End Function
 
 ' Собирает точный неизменившийся вклад стержня, когда три станции имеют одинаковую касательную.
 Private Function AddUniformSteelMatrix(ByVal point As Long, ByRef center() As Double, ByRef derivative() As Double, _
-        ByRef slope() As Double, ByRef linearized() As Double, ByRef cache As TSteelPointMatrix) As Boolean
+        ByRef slope() As Double, ByRef linearized() As Double, ByRef cache As TSteelPointMatrix, ByVal flatAssembly As Boolean) As Boolean
     Dim i As Long, j As Long, matches As Boolean
     matches = cache.ready
     For j = 1 To STRESS_COMPONENTS
@@ -1269,7 +1275,18 @@ Private Function AddUniformSteelMatrix(ByVal point As Long, ByRef center() As Do
         Next i
     Next j
     If Not matches Then BuildUniformSteelMatrix point, center, cache
-    Dim row As Long, col As Long
+    Dim row As Long, col As Long, index As Long
+    If flatAssembly Then
+        For i = 1 To cache.entryCount
+            index = (cache.rows(i) - 1) * mGaugeBase + cache.columns(i)
+            mAssembly(index) = mAssembly(index) + cache.increments(i)
+        Next i
+        For i = 1 To cache.tractionCount
+            index = (cache.tractionRows(i) - 1) * mGaugeBase + cache.tractionColumns(i)
+            mAssembly(index) = mAssembly(index) - cache.shapes(i) * cache.tractionWeights(i)
+        Next i
+        AddUniformSteelMatrix = True: Exit Function
+    End If
     For i = 1 To cache.entryCount
         col = cache.columns(i): row = cache.rows(i)
         linearized(col, row) = linearized(col, row) + cache.increments(i)
@@ -1404,3 +1421,93 @@ Private Function BarPrecedes(ByRef a As TBarOrder, ByRef b As TBarOrder) As Bool
     If a.diameter <> b.diameter Then BarPrecedes = (a.diameter < b.diameter): Exit Function
     BarPrecedes = (StrComp(a.grade, b.grade, vbBinaryCompare) < 0)
 End Function
+
+
+' Накопление только материального блока, геометрические связи остаются в штатной матрице.
+Friend Sub BeginSpatialFlatAssembly()
+    ReDim mAssembly(1 To mGaugeBase * mGaugeBase)
+End Sub
+
+Friend Sub FinishSpatialFlatAssembly(ByRef linearized() As Double)
+    Dim col As Long, row As Long, index As Long
+    For row = 1 To mGaugeBase
+        For col = 1 To mGaugeBase
+            index = index + 1
+            linearized(col, row) = mAssembly(index)
+        Next col
+    Next row
+End Sub
+
+Private Sub AddSpatialFlatTangent(ByVal point As Long, ByRef centerTangent() As Double, _
+        ByRef strainTangent() As Double, ByRef slopeTangent() As Double)
+    Dim columns(1 To LOCAL_DOF) As Long
+    Dim rowOffset As Long, dyOffset As Long, dzOffset As Long, gradientOffset As Long
+    Dim center(1 To STRESS_COMPONENTS, 1 To LOCAL_DOF) As Double
+    Dim gradient(3 To STRESS_COMPONENTS, 1 To LOCAL_DOF) As Double
+    Dim slope(3 To STRESS_COMPONENTS, 1 To PLANE_DOF) As Double
+    Dim a As Long, b As Long, component As Long, degree As Long, count As Long
+    Dim row As Long, col As Long, gradientRow As Long, first As Long, second As Long
+    Dim coeffFirst As Double, coeffSecond As Double, shapeValue As Double, value As Double, weight As Double
+    count = mActiveCount(point): weight = mWeight(point)
+    For b = 1 To count
+        columns(b) = mActiveGlobal(b, point): degree = mActiveLocal(b, point)
+        first = mFirstComponent(degree): second = mSecondComponent(degree)
+        coeffFirst = mOperators(1, degree, point): coeffSecond = mOperators(2, degree, point)
+        For component = 1 To STRESS_COMPONENTS
+            center(component, b) = (centerTangent(component, first) * coeffFirst + centerTangent(component, second) * coeffSecond) * weight
+        Next component
+        For component = 3 To STRESS_COMPONENTS ' Только напряжения продольной площадки и нулевой коэффициент при компоненте 4.
+            gradient(component, b) = (strainTangent(component, first) * coeffFirst + strainTangent(component, second) * coeffSecond) * weight
+        Next component
+    Next b
+    For a = 1 To PLANE_DOF
+        row = mActiveGlobal(a, point): gradientRow = mGradientBase + a
+        rowOffset = (row - 1) * mGaugeBase: gradientOffset = (gradientRow - 1) * mGaugeBase
+        first = mFirstComponent(a): second = mSecondComponent(a)
+        coeffFirst = mOperators(1, a, point): coeffSecond = mOperators(2, a, point)
+        For component = 3 To STRESS_COMPONENTS
+            slope(component, a) = (slopeTangent(component, first) * coeffFirst + slopeTangent(component, second) * coeffSecond) * weight
+        Next component
+        For b = 1 To count
+            col = columns(b)
+            value = coeffFirst * center(first, b) + coeffSecond * center(second, b)
+            mAssembly(rowOffset + col) = mAssembly(rowOffset + col) + value
+            value = coeffFirst * gradient(first, b) + coeffSecond * gradient(second, b)
+            mAssembly(gradientOffset + col) = mAssembly(gradientOffset + col) + value
+        Next b
+    Next a
+    For a = 1 To PLANE_DOF
+        gradientRow = mGradientBase + a: gradientOffset = (gradientRow - 1) * mGaugeBase
+        first = mFirstComponent(a): second = mSecondComponent(a)
+        coeffFirst = mOperators(1, a, point): coeffSecond = mOperators(2, a, point)
+        For b = 1 To PLANE_DOF
+            col = mGradientBase + b
+            value = coeffFirst * slope(first, b) + coeffSecond * slope(second, b)
+            mAssembly(gradientOffset + col) = mAssembly(gradientOffset + col) + value
+        Next b
+    Next a
+    For a = PLANE_DOF + 1 To count Step 3 ' BuildPointOperators помещает активные перемещения x, y, z подряд.
+        degree = mActiveLocal(a, point): row = mActiveGlobal(a, point)
+        rowOffset = (row - 1) * mGaugeBase: dyOffset = rowOffset + mGaugeBase: dzOffset = dyOffset + mGaugeBase
+        coeffFirst = mOperators(1, degree, point): coeffSecond = mOperators(2, degree, point)
+        shapeValue = mShape((degree - PLANE_DOF - 1) \ 3 + 1, point)
+        For b = 1 To count
+            col = columns(b)
+            value = coeffFirst * center(1, b) + coeffSecond * center(4, b)
+            value = mAssembly(rowOffset + col) + value
+            mAssembly(rowOffset + col) = value - shapeValue * gradient(5, b)
+            value = coeffSecond * center(2, b) + coeffFirst * center(4, b)
+            value = mAssembly(dyOffset + col) + value
+            mAssembly(dyOffset + col) = value - shapeValue * gradient(6, b)
+            value = coeffFirst * center(5, b) + coeffSecond * center(6, b)
+            value = mAssembly(dzOffset + col) + value
+            mAssembly(dzOffset + col) = value - shapeValue * gradient(3, b)
+        Next b
+        For b = 1 To PLANE_DOF
+            col = mGradientBase + b
+            mAssembly(rowOffset + col) = mAssembly(rowOffset + col) - shapeValue * slope(5, b)
+            mAssembly(dyOffset + col) = mAssembly(dyOffset + col) - shapeValue * slope(6, b)
+            mAssembly(dzOffset + col) = mAssembly(dzOffset + col) - shapeValue * slope(3, b)
+        Next b
+    Next a
+End Sub

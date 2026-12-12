@@ -7,6 +7,13 @@ Attribute VB_Exposed = False
 Attribute VB_TemplateDerived = False
 Attribute VB_Customizable = False
 Option Explicit
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+Private mCompletionField() As Double
+Private mCompletionRevision As Long, mCompletionContext As Long
+Private mCompletionLambda As Double
+Private mCompletionReady As Boolean, mCacheMaterialTrial As Boolean
+
 Private mGuideContractionCheck As Boolean, mGuideProbeDeferred As Boolean
 Private mConfirmFirstGuidePeak As Boolean
 
@@ -226,6 +233,7 @@ Friend Sub Initialize(ByVal section As CCoupledElasticState, ByVal response As I
     mHybridScalesReady = False: Erase mHybridScales
     mSpatialArcRadius = 0#: mSpatialArcMetricReady = False: Erase mSpatialArcMetric
     Set mMinimaxBasis = Nothing
+    mCompletionReady = False
     mReplayReuseCount = 0
     ResetHistory
 End Sub
@@ -245,7 +253,7 @@ Friend Sub ResetHistory()
     mEnvelopePairReady = False: mEnvelopeControl = False: Erase mEnvelopePreviousField
     mEnvelopePathCount = 0: mEnvelopePathReady = True: Erase mEnvelopePath
     mRefinedControlTangent = False: mRefinedControlReason = vbNullString
-    mCandidateReady = False
+    mCandidateReady = False: mCompletionReady = False
     mHasRejectedDirection = False: Erase mRejectedDirection
     mHasTransitionSegment = False: Set mPrincipalTransition = Nothing: mPrincipalIncomingCandidate = False
     Set mPrincipalDeparture = Nothing: mPrincipalOutgoingCandidate = False: mPrincipalDesignVerified = False
@@ -1415,9 +1423,14 @@ TangentReady:
                     candidateTolerance = EquilibriumTolerance(absoluteTolerance, relativeTolerance)
                     candidateNorm = EquilibriumNorm(load, mCandidate)
                     evaluateFullTrial = (candidateNorm <= candidateTolerance Or candidateNorm < norm * (1# - MIN_PROGRESS * fraction))
+                    If evaluateFullTrial And mUseSpatialHistory Then
+                        built = CompleteMaterialTrial(mCandidate)
+                        GoTo DampingEvaluated
+                    End If
                 End If
             End If
             If evaluateFullTrial Then built = Evaluate(mCandidate, False) Else built = True
+DampingEvaluated:
             If built Then
                 If mControlActive Then candidateTolerance = EquilibriumTolerance(absoluteTolerance, relativeTolerance)
                 candidateNorm = EquilibriumNorm(load, mCandidate)
@@ -1991,6 +2004,13 @@ Private Function ReadEquationSystem(ByRef coordinates() As Double, ByVal withJac
         Next i
         If Not mScalarControl Is Nothing Then
             For j = 1 To size: jacobian(j, size) = scalarGradient(j): Next j
+        End If
+    End If
+    If mCacheMaterialTrial And Not withJacobian And Not mFixedForceEquations Then
+        If HasPrincipalBoundaries And mUseSpatialHistory And mFieldConstraint Is Nothing And mScalarControl Is Nothing Then
+            mCompletionField = field: mCompletionLambda = Lambda
+            mCompletionRevision = mAcceptedRevision: mCompletionContext = mEquationContext
+            mCompletionReady = True
         End If
     End If
     ReadEquationSystem = True
@@ -3078,7 +3098,8 @@ End Property
 ' Каждая проба пересчитывает материал от одной принятой истории. Кандидат проверяется полными уравнениями вызывающей процедуры.
 Private Function TryBoundedCompressionStep(ByVal strainStep As Double, ByVal maxIterations As Long, ByRef solution() As Double, _
         ByVal steelOrientation As Long, Optional ByVal phaseTolerance As Double = 0#, _
-        Optional ByVal principalTolerance As Double = 0#, Optional ByVal fieldRadius As Double = 0#, Optional ByVal checkSeed As Boolean = False, Optional ByVal refinedControl As Boolean = False) As Boolean
+        Optional ByVal principalTolerance As Double = 0#, Optional ByVal fieldRadius As Double = 0#, Optional ByVal checkSeed As Boolean = False, Optional ByVal refinedControl As Boolean = False, _
+        Optional ByVal reuseMinimaxBasis As Boolean = False) As Boolean
     If strainStep <= 0# Then Exit Function
     Dim physical As Long, size As Long, free As Long, i As Long, iteration As Long, cut As Long
     physical = mGaugeStart - 1: size = mDegreeCount + 1: free = physical - GAUGE_COUNT
@@ -3087,6 +3108,8 @@ Private Function TryBoundedCompressionStep(ByVal strainStep As Double, ByVal max
     Dim area As Double, length As Double, score As Double, candidateScore As Double, forceTolerance As Double, controlTolerance As Double
     Dim norm As Double, predicted As Double, candidateNorm As Double, ratio As Double, radius As Double, fraction As Double
     Dim optimizer As New CCoupledMinimaxStep, advanced As Boolean, candidateLoad As Double
+    If reuseMinimaxBasis And fieldRadius = 0# And phaseTolerance = 0# And principalTolerance = 0# And _
+        steelOrientation = 0 And mFieldConstraint Is Nothing And mScalarControl Is Nothing Then optimizer.EnableBasisReuse
     Dim trialField() As Double, anchor() As Double, unusedLoad As Double, inside As Boolean
     Dim strategy As Long, beginStrategy As Long, ready As Boolean
     Dim reuseNext As Boolean, usedRetained As Boolean
@@ -3736,7 +3759,7 @@ Friend Sub AcceptStep()
     mAccepted = acceptedField
     RememberAcceptedHistory acceptedField
     mAcceptedRevision = mAcceptedRevision + 1
-    mCandidateReady = False
+    mCandidateReady = False: mCompletionReady = False
     mHasRejectedDirection = False: Erase mRejectedDirection
     mHasTransitionSegment = False: mPrincipalIncomingCandidate = False
     If keepTransition Then
@@ -3867,6 +3890,7 @@ Private Function Evaluate(ByRef field() As Double, ByVal withMatrix As Boolean, 
         Optional ByVal forceEquationsOnly As Boolean = False, Optional ByVal centeredProbe As Boolean = False) As Boolean
     Dim started As Double: started = Timer
     On Error GoTo Failed
+    mCompletionReady = False
     Evaluate = EvaluateCore(field, withMatrix, useGradientTangent, recordTrial, consistentBranch, refinedBranch, forceEquationsOnly, centeredProbe)
     If withMatrix Then
         mTestProfileMatrixSeconds = mTestProfileMatrixSeconds + PerformanceElapsedSeconds(started)
@@ -3897,6 +3921,9 @@ Private Function EvaluateCore(ByRef field() As Double, ByVal withMatrix As Boole
     If forceEquationsOnly And recordTrial Then Err.Raise 5, "CCoupledNewtonSolver", "Силовая читающая проекция не может записывать неполную материальную историю."
     mEvaluations = mEvaluations + 1
     mSection.StartEquations field, mExternal, mResidual, mMatrix, withMatrix
+    Dim flatAssembly As Boolean
+    flatAssembly = withMatrix And mUseSpatialHistory
+    If flatAssembly Then mSection.BeginSpatialFlatAssembly
     Dim point As Long, useAxialGradient As Boolean, tangentMode As ECoupledTangentMode, responseMode As ECoupledTangentMode
     Dim pointX As Double, pointY As Double, pointArea As Double
     If Not mUseSpatialHistory Then useAxialGradient = mSection.HasAxialGradient(field)
@@ -3928,7 +3955,7 @@ Private Function EvaluateCore(ByRef field() As Double, ByVal withMatrix As Boole
         If mUseSpatialHistory Then
             BuildSpatialGradient withMatrix
             mSection.AddSpatialPointEquilibrium point, mStress, mTangent, mSpatialGradient, mGradientTangent, _
-                mSlopeTangent, mResidual, mMatrix, withMatrix, mTrialResultants
+                mSlopeTangent, mResidual, mMatrix, withMatrix, mTrialResultants, flatAssembly
         Else
             mSection.AddPointEquilibrium point, field, mStress, mTangent, mResidual, mMatrix, withMatrix, mTrialResultants, useAxialGradient
         End If
@@ -3948,6 +3975,7 @@ Private Function EvaluateCore(ByRef field() As Double, ByVal withMatrix As Boole
         End If
 NextEquationPoint:
     Next point
+    If flatAssembly Then mSection.FinishSpatialFlatAssembly mMatrix
     mMaterialPoint = 0
     EvaluateCore = True
 End Function
@@ -5946,7 +5974,7 @@ Friend Function TryGuidedEquilibrium(ByRef base() As Double, ByRef direction() A
         ByRef factor As Double, ByRef prediction() As Double, ByVal increment As Double, ByVal absoluteTolerance As Double, _
         ByVal relativeTolerance As Double, ByVal maxIterations As Long, Optional ByVal constraint As ICoupledFieldConstraint, Optional ByVal checkSeed As Boolean = False, Optional ByVal refinedControl As Boolean = False, Optional ByVal fullSectionCorrection As Boolean = False, Optional ByVal useStrainMetric As Boolean = False, _
         Optional ByVal allowDifferenceTangent As Boolean = False, Optional ByVal scaledTrustRegion As Boolean = False, _
-        Optional ByVal useShearChordCorrection As Boolean = False) As Boolean
+        Optional ByVal useShearChordCorrection As Boolean = False, Optional ByVal reuseMinimaxBasis As Boolean = False) As Boolean
     If mHybridActive Then Err.Raise 5, , "Внутренняя проба уже активна."
     ResetSolveState
     On Error GoTo Failed
@@ -5971,17 +5999,25 @@ Friend Function TryGuidedEquilibrium(ByRef base() As Double, ByRef direction() A
             If Not TryProjectedSectionCorrection(solution, maxIterations, increment, allowDifferenceTangent, scaledTrustRegion) Then GoTo Finished
         End If
     Else
-        If Not TryBoundedCompressionStep(increment, maxIterations, solution, 0, checkSeed:=checkSeed, refinedControl:=refinedControl) Then GoTo Finished
+        mCacheMaterialTrial = True
+        If Not TryBoundedCompressionStep(increment, maxIterations, solution, 0, checkSeed:=checkSeed, _
+                refinedControl:=refinedControl, reuseMinimaxBasis:=reuseMinimaxBasis) Then GoTo Finished
     End If
+    mCacheMaterialTrial = False
     ReadEquationField solution, field, factor
     If factor <= 0# Or Abs(ControlResidual(field)) > mHybridAbsoluteTolerance Then GoTo Finished
     SetControlledLoad factor, load
     Dim tolerance As Double: tolerance = EquilibriumTolerance(mHybridAbsoluteTolerance, mHybridRelativeTolerance)
-    If Not Evaluate(field, False) Then GoTo Finished
+    If MatchesMaterialTrial(field, factor) Then
+        If Not CompleteMaterialTrial(field) Then GoTo Finished
+    Else
+        If Not Evaluate(field, False) Then GoTo Finished
+    End If
     If EquilibriumNorm(load, field) > tolerance Or Not GaugesVerified(tolerance) Then GoTo Finished
     mCandidate = field: PublishCandidate factor
     TryGuidedEquilibrium = True
 Finished:
+    mCacheMaterialTrial = False: mCompletionReady = False
     mHybridActive = False: Set mFieldConstraint = Nothing
     If Not TryGuidedEquilibrium Then RecordFailure sfcNumericalFailure, "Минимакс-поправка не подтвердила линейный шаг."
     Exit Function
@@ -5989,6 +6025,7 @@ Failed:
     Dim number As Long, origin As String, problem As String
     number = Err.Number: origin = Err.Source: problem = Err.Description
     mHybridActive = False: Set mFieldConstraint = Nothing
+    mCacheMaterialTrial = False: mCompletionReady = False
     Err.Raise number, origin, problem
 End Function
 
@@ -6975,7 +7012,8 @@ Friend Function TryPredictSpatialContinuation(ByRef offset() As Double, ByRef di
         ByRef field() As Double, ByRef estimate As Double, ByRef row() As Double, ByRef target As Double, _
         Optional ByVal inspectCondition As Boolean = False, Optional ByRef reciprocalCondition As Double = 0#, _
         Optional ByVal atAccepted As Boolean = False, Optional ByVal correctAnchor As Boolean = False, _
-        Optional ByVal absoluteTolerance As Double = 0.0001, Optional ByVal relativeTolerance As Double = 0.001) As Boolean
+        Optional ByVal absoluteTolerance As Double = 0.0001, Optional ByVal relativeTolerance As Double = 0.001, _
+        Optional ByVal orientSteel As Boolean = False) As Boolean
     Dim movement() As Double, forward() As Double, width As Double, origin As Double, degree As Long, size As Long
     Dim matrix() As Double, tangent() As Double, load(1 To COMPONENT_COUNT) As Double, response As Double
     reciprocalCondition = 0#
@@ -6996,6 +7034,14 @@ Friend Function TryPredictSpatialContinuation(ByRef offset() As Double, ByRef di
     ReDim tangent(1 To size): tangent(size) = requested * mReferenceModulus
     If Not mSystem.Factor(matrix, size) Then Exit Function
     If Not mSystem.SolveFactored(tangent) Then Exit Function
+    If orientSteel And atAccepted And Not mSteelCorrector Is Nothing Then
+        Dim augmentedField() As Double, tangentResidual() As Double
+        augmentedField = forward: ReDim Preserve augmentedField(1 To size)
+        augmentedField(size) = factor
+        ReDim tangentResidual(1 To size)
+        tangentResidual(size) = -requested * mReferenceModulus
+        mSteelBranchBuilds = mSteelBranchBuilds + mSteelCorrector.Refine(augmentedField, matrix, tangentResidual, tangent)
+    End If
     Dim center() As Double, centerFactor As Double, corrected As Boolean
     If correctAnchor And atAccepted Then
         Dim forceTolerance As Double: forceTolerance = EquilibriumTolerance(absoluteTolerance, relativeTolerance)
@@ -7141,3 +7187,117 @@ End Function
 Friend Sub UseAssembledShearFace()
     mUseAssembledShearFace = True
 End Sub
+
+' Учитывает только штатные счётчики решателя при принятии поля.
+
+
+
+
+' Проверяет, пересекает ли прогноз начало текучести после середины шага.
+Private Function SteelTurnsAfterMidpoint(ByRef halfField() As Double, ByRef fullField() As Double) As Boolean
+    If Not mUseSpatialHistory Or Not HasPrincipalBoundaries Then Exit Function
+    If Not TypeOf mResponse Is CCoupledReinforcedResponse Or Not TypeOf mMinusResponse Is CCoupledReinforcedResponse Or _
+            Not TypeOf mPlusResponse Is CCoupledReinforcedResponse Then Exit Function
+    Dim response(-1 To 1) As CCoupledReinforcedResponse
+    Set response(0) = mResponse: Set response(-1) = mMinusResponse: Set response(1) = mPlusResponse
+    Dim point As Long, side As Long, k As Long, changes As Long, middle As Long, beyond As Long
+    Dim strain(1 To 6) As Double, gradient(1 To 6) As Double, station(1 To 6) As Double
+    Dim lastStrain(1 To 6) As Double, lastGradient(1 To 6) As Double, lastStation(1 To 6) As Double
+    Dim axial As Double, stress As Double, tangent As Double
+    For point = mSection.ConcretePointCount + 1 To mPointCount
+        mSection.PointStrain point, halfField, strain: mSection.AxialGradientAtPoint point, halfField, gradient
+        mSection.PointStrain point, fullField, lastStrain: mSection.AxialGradientAtPoint point, fullField, lastGradient
+        changes = 0
+        For side = -1 To 1
+            For k = 1 To 6
+                station(k) = strain(k) + side * SPATIAL_HALF_STEP * gradient(k)
+                lastStation(k) = lastStrain(k) + side * SPATIAL_HALF_STEP * lastGradient(k)
+            Next k
+            middle = response(side).ReadSteelBranch(point, station, axial, stress, tangent)
+            If middle = 0 Then
+                beyond = response(side).ReadSteelBranch(point, lastStation, axial, stress, tangent)
+                If beyond <> 0 Then changes = changes + 1
+            End If
+        Next side
+        If changes >= 2 Then SteelTurnsAfterMidpoint = True: Exit Function
+    Next point
+End Function
+
+' Считает невязку прогноза без записи материала и без предыдущего уравнения управления.
+Private Function MidpointScore(ByRef field() As Double, ByVal lambda As Double, _
+        ByVal absolute As Double, ByVal relative As Double, ByRef score As Double) As Boolean
+    Dim load(1 To COMPONENT_COUNT) As Double, i As Long
+    SetControlledLoad lambda, load
+    If Not Evaluate(field, False, recordTrial:=False, forceEquationsOnly:=True) Then Exit Function
+    score = EquilibriumNorm(load, field)
+    For i = mGaugeStart To mDegreeCount: score = GeomMax(score, Abs(mResidual(i)) * mReferenceModulus): Next i
+    score = score / EquilibriumTolerance(absolute, relative)
+    MidpointScore = True
+End Function
+
+' Уравновешивает половину шага на той же предыстории и экстраполирует только прогноз.
+Friend Function TryPrepareMidpointPrediction(ByRef offset() As Double, ByRef direction() As Double, _
+        ByRef previous() As Double, ByRef current() As Double, ByRef plane() As Double, ByVal target As Double, _
+        ByVal width As Double, ByVal currentLoad As Double, ByRef guess As Double, ByRef prediction() As Double, _
+        ByVal absolute As Double, ByVal relative As Double) As Boolean
+    Dim fullScore As Double, halfScore As Double, middleLoad As Double
+    Dim half() As Double, field() As Double, forces() As Double, i As Long, point As Long, kind As Long
+    Dim halfLoad As Double, useConcrete As Double, useSteel As Double, ahead As Double, spacing As Double
+    half = current: halfLoad = currentLoad + 0.5 * (guess - currentLoad): middleLoad = 0#
+    If halfLoad <= 0# Or guess <= 0# Then Exit Function
+    For i = 1 To UBound(half): half(i) = current(i) + 0.5 * (prediction(i) - current(i)): Next i
+    If Not SteelTurnsAfterMidpoint(half, prediction) Then Exit Function
+    ConfigureControlledLoad offset, direction
+    mControlActive = False
+    If Not MidpointScore(prediction, guess, absolute, relative, fullScore) Then Exit Function
+    If Not MidpointScore(half, halfLoad, absolute, relative, halfScore) Then Exit Function
+    ' Квадратичная часть гладкой ошибки при делении шага уменьшается в четыре раза.
+    If fullScore <= 4# * GeomMax(halfScore, 1#) Then Exit Function
+    If Not TryGuidedEquilibrium(offset, direction, plane, target - 0.5 * width, halfLoad, middleLoad, half, _
+            0.5 * width, absolute, relative, 6, reuseMinimaxBasis:=True) Then Exit Function
+    ReadSpatialMaterialUtilization useConcrete, useSteel, point, kind
+    CopyTrial field, forces: DiscardStep
+    If GeomMax(useConcrete, useSteel) > 1# Then Exit Function
+    If Not SpatialIncrementAdvances(previous, current, field, ahead, spacing) Then Exit Function
+    If SpatialFieldDistance(current, field) > width Then Exit Function
+    halfLoad = currentLoad + 2# * (middleLoad - currentLoad)
+    If halfLoad <= 0# Then Exit Function
+    For i = 1 To UBound(field): prediction(i) = current(i) + 2# * (field(i) - current(i)): Next i
+    guess = halfLoad: TryPrepareMidpointPrediction = True
+End Function
+
+
+' Запоминает только координаты приближения. Статус не заменяет проверку равновесия.
+
+
+
+
+' Только последняя силовая проба действующего контекста годится для записи материала.
+Private Function MatchesMaterialTrial(ByRef field() As Double, ByVal factor As Double) As Boolean
+    If Not mCompletionReady Then Exit Function
+    If Not MatchesEquationContext(mCompletionContext, mCompletionRevision) Or factor <> mCompletionLambda Then Exit Function
+    Dim degree As Long
+    For degree = 1 To mDegreeCount
+        If field(degree) <> mCompletionField(degree) Then Exit Function
+    Next degree
+    MatchesMaterialTrial = True
+End Function
+
+' Материальные буферы заполняются штатными вызовами и в штатном порядке.
+' Уравнения и результирующие усилия уже собраны на том же поле и той же нагрузке.
+Private Function CompleteMaterialTrial(ByRef field() As Double) As Boolean
+    Dim point As Long, failedSide As Long
+    mCompletionReady = False
+    mEvaluations = mEvaluations + 1
+    For point = 1 To mPointCount
+        mMaterialPoint = point
+        mSection.PointStrain point, field, mPointStrain
+        mFailureCode = EvaluatePointResponses(point, field, ctmStressOnly, True, failedSide)
+        If mFailureCode <> sfcNone Then
+            mMaterialFailures = mMaterialFailures + 1: mLastFailedPoint = point: mLastFailedSide = failedSide
+            Exit Function
+        End If
+    Next point
+    mMaterialPoint = 0
+    CompleteMaterialTrial = True
+End Function

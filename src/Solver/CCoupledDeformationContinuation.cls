@@ -8,6 +8,8 @@ Attribute VB_TemplateDerived = False
 Attribute VB_Customizable = False
 Option Explicit
 
+Private mIncomingShoulderUncertainty As Double
+
 ' ==========================================================================
 ' Поиск предела связанной ветви при управлении деформацией
 ' ==========================================================================
@@ -720,6 +722,13 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
                 (mSolver.HasPrincipalBoundaries And Not mUsesEnvelopeControl And trial.Lambda < current.Lambda) Then
             Dim declinedField() As Double, declinedResultants() As Double
             If reinforced And (mUsesTransverseControl Or mUsesFieldControl Or UsesASDGeometricControl()) Then mSolver.copyTrial declinedField, declinedResultants
+            mIncomingShoulderUncertainty = 0#
+            If mSearchAccuracy.UsesDirectShearContinuation And Not mSearchAccuracy.StopAfterFirstPeak And _
+                    mSolver.HasPrincipalBoundaries And Not mUsesEnvelopeControl Then
+                Dim shoulderUncertainty As Double
+                If mSolver.TrialLambdaUncertainty(mAbsTol, mRelTol, shoulderUncertainty) Then _
+                    mIncomingShoulderUncertainty = shoulderUncertainty
+            End If
             mSolver.DiscardStep
             If current.Lambda - trial.Lambda <= LoadResolution(current.Lambda) Then
                 If TryReducedCompressionAfterDecline(history, left, current) Then Exit Sub
@@ -1984,6 +1993,16 @@ Private Function VerifyScalarPeak(ByVal history As Collection, ByRef left As TBr
         Dim retainedLeft As TBranchPoint, retainedRight As TBranchPoint, retainedPeak As TBranchPoint
         Set sourceFields = history: Set sourceTrace = mTrace: checkedMiddle = middle: first = middle
         Dim probeToleranceScale As Double: probeToleranceScale = 1#
+        If mSearchAccuracy.UsesDirectShearContinuation And Not mSearchAccuracy.StopAfterFirstPeak And _
+                mSolver.HasPrincipalBoundaries And Not mUsesEnvelopeControl Then
+            Dim observedShoulderDrop As Double: observedShoulderDrop = middle.Lambda - right.Lambda
+            If mIncomingShoulderUncertainty > 0.2 * tolerance Or observedShoulderDrop <= tolerance Then
+                ' Подбирает начальную точность плеч по измеренной неопределённости нагрузки.
+                probeToleranceScale = 0.1
+                If observedShoulderDrop > 0# And 2# * probeToleranceScale * mIncomingShoulderUncertainty > observedShoulderDrop Then _
+                    probeToleranceScale = 0.1 * probeToleranceScale
+            End If
+        End If
         Dim precisionRetries As Long
         ' Сохраняет завершённую правую ветвь на время проверки более широкого интервала.
         Dim expandedReplay As Boolean, replayDivisions As Long, savedPrefix As Long, savedStart As Double
@@ -3533,10 +3552,8 @@ Private Function MayDeferLocalPeakPrecision(ByVal keepRight As Boolean) As Boole
     If Not mSearchAccuracy.IsRelative Then Exit Function
     If mVerifiedPeakFields Is Nothing Then Exit Function ' Восстановление нагрузки само по себе не подтверждает определяющий максимум.
     If mVerifiedPeakAccuracy > mSearchAccuracy.PeakTolerance(mVerifiedPeak.Lambda) Then Exit Function
-    If mBestLambda > mVerifiedPeak.Lambda + mVerifiedPeakAccuracy Then
-        If mSearchAccuracy.StopAfterFirstPeak Or mDesignHistoryIndex = 0 Then Exit Function
-        ' Неразличимый спад в полном поиске остаётся пробой. До выдачи более высокий пик проверяется отдельно.
-    End If
+    ' Восстановившись выше подтверждённого максимума, ветвь требует новой проверки плеч.
+    If mBestLambda > mVerifiedPeak.Lambda + mVerifiedPeakAccuracy Then Exit Function
     MayDeferLocalPeakPrecision = (mRecoveredPeaks > 0 Or mRecoveredDips > 0)
 End Function
 

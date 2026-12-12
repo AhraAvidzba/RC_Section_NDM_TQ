@@ -1955,11 +1955,14 @@ Private Function SolveCapacityFixedWithGuide(ByVal loads As CSectionLoadState, B
             Dim offset() As Double, direction() As Double: path.Components offset, direction
             ' При двух интервалах проверяем недорогую опору для траектории сдвига и постоянных усилий.
             ' Перенос поперечной силы изменяет также крутящий момент в расчётном центре.
-            adaptiveGuide = (mDiscretization.pointsPerSpan = 10 And direction(1) = 0# And _
-                direction(2) = 0# And direction(3) = 0# And HasShearWithFixedLoads(path) And _
+            Dim shearWithFixedActions As Boolean
+            shearWithFixedActions = (direction(1) = 0# And direction(2) = 0# And direction(3) = 0# And _
+                HasShearWithFixedLoads(path) And _
                 direction(4) = loads.TranslateLoadPointTorque(0#, direction(5), direction(6), mCenterX, mCenterY))
-            ' При изменении обоих сдвигов начинаем на целевой квадратуре, сохраняя физическую историю знаковых переходов.
-            startFromAcceptedPrincipalSeeds = adaptiveGuide And direction(5) <> 0# And direction(6) <> 0#
+            adaptiveGuide = (mDiscretization.pointsPerSpan = 10 And shearWithFixedActions)
+            ' Два переменных сдвига на плотной целевой квадратуре используют принятые стороны знаковых переходов.
+            startFromAcceptedPrincipalSeeds = (mDiscretization.pointsPerSpan >= 10 And shearWithFixedActions And _
+                direction(5) <> 0# And direction(6) <> 0#)
             If (adaptiveGuide And Not startFromAcceptedPrincipalSeeds) Or _
                     (direction(4) <> 0# And (direction(5) <> 0# Or direction(6) <> 0#) And _
                     (direction(2) <> 0# Or direction(3) <> 0#) And (offset(5) <> 0# Or offset(6) <> 0#)) Then
