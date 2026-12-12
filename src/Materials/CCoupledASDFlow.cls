@@ -127,7 +127,7 @@ Friend Function TryReadTensionMeasure(ByRef strain() As Double, ByRef oldStrain(
 End Function
 
 ' Выполняет выбранное при подготовке обновление от принятого состояния без его изменения.
-' В читающей пробе однократного ASD оставляет пластические деформации без записи.
+' Читающая проба однократного ASD возвращает только номинальный тензор.
 ' Отказ означает численную неудачу материала, а не физическое разрушение.
 Friend Function TryStep(ByRef strain() As Double, ByRef oldStrain() As Double, ByRef oldEffective() As Double, _
         ByVal oldT As Double, ByVal oldC As Double, ByRef newT As Double, ByRef newC As Double, _
@@ -180,8 +180,8 @@ Private Sub SingleStep(ByRef strain() As Double, ByRef oldStrain() As Double, By
         nextNominalT, nextEffectiveT
     StateBranchStep mCompression, oldC, excursionC, oldNominalC, oldEffectiveC, newC, nominalC, scaleC, damageC, _
         nextNominalC, nextEffectiveC
-    ScaleSignPair trial, high, middle, low, scaleT, scaleC, effective, nominalT, nominalC, nominal
-    If probeOnly Then Exit Sub ' Для разности напряжений пластическая деформация не требуется.
+    ScaleSignPair trial, high, middle, low, scaleT, scaleC, effective, nominalT, nominalC, nominal, probeOnly
+    If probeOnly Then Exit Sub
     volume = mPoisson * (effective(1) + effective(2) + effective(3))
     For i = 1 To 3: plastic(i) = strain(i) - ((1# + mPoisson) * effective(i) - volume) / mModulus: Next i
     For i = 4 To 6: plastic(i) = strain(i) - effective(i) / mShear: Next i
@@ -318,9 +318,10 @@ End Function
 ' Возвращает эффективные и номинальные напряжения через общий спектральный проектор.
 Private Sub ScaleSignPair(ByRef source() As Double, ByVal high As Double, ByVal middle As Double, ByVal low As Double, _
         ByVal positiveScale As Double, ByVal negativeScale As Double, ByRef effective() As Double, _
-        ByVal positiveNominal As Double, ByVal negativeNominal As Double, ByRef nominal() As Double)
+        ByVal positiveNominal As Double, ByVal negativeNominal As Double, ByRef nominal() As Double, _
+        Optional ByVal nominalOnly As Boolean = False)
     If low >= 0# Or high <= 0# Or positiveScale = negativeScale Or positiveNominal = negativeNominal Then
-        ScaleSigns source, high, middle, low, positiveScale, negativeScale, effective
+        If Not nominalOnly Then ScaleSigns source, high, middle, low, positiveScale, negativeScale, effective
         ScaleSigns source, high, middle, low, positiveNominal, negativeNominal, nominal
         Exit Sub
     End If
@@ -348,6 +349,10 @@ Private Sub ScaleSignPair(ByRef source() As Double, ByVal high As Double, ByVal 
     projection(5) = (g * (x + z - sum) + h * f)
     projection(6) = (f * (y + z - sum) + h * g)
     Dim i As Long
+    If nominalOnly Then ' Пробный номинальный отклик использует тот же проектор.
+        For i = 1 To 6: nominal(i) = nominalCommon * source(i) + nominalFactor * projection(i): Next i
+        Exit Sub
+    End If
     For i = 1 To 6
         effective(i) = scaleCommon * source(i) + scaleFactor * projection(i)
         nominal(i) = nominalCommon * source(i) + nominalFactor * projection(i)

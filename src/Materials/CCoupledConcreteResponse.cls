@@ -774,9 +774,10 @@ Private Sub ICoupledPointResponse_ClearHistory()
         Erase mReadEpoch: Erase mReadMode: Erase mReadStrain: Erase mReadTangent
     Else
         ReDim mBaseHistory(1 To mPointCount), mBaseEpoch(1 To mPointCount), mBaseSubsteps(1 To mPointCount)
-        ReDim mReadEpoch(1 To mPointCount), mReadMode(1 To mPointCount)
-        ReDim mReadStrain(1 To N_COMPONENTS, 1 To mPointCount)
-        ReDim mReadTangent(1 To N_COMPONENTS, 1 To N_COMPONENTS, 1 To mPointCount)
+        Dim slots As Long: slots = 2 * mPointCount
+        ReDim mReadEpoch(1 To slots), mReadMode(1 To slots)
+        ReDim mReadStrain(1 To N_COMPONENTS, 1 To slots)
+        ReDim mReadTangent(1 To N_COMPONENTS, 1 To N_COMPONENTS, 1 To slots)
     End If
     ReDim mHistory(1 To mPointCount, 1 To 2)
     ReDim mCachedEpoch(1 To mPointCount): ReDim mCachedMode(1 To mPointCount)
@@ -1228,7 +1229,7 @@ End Sub
 Friend Sub UseRefinedSpectralTangent()
     If mPreferSpectralTangent Then Exit Sub
     mPreferSpectralTangent = True
-    If Not mASDFlow Is Nothing Then ReDim mReadEpoch(1 To mPointCount)
+    If Not mASDFlow Is Nothing Then ReDim mReadEpoch(1 To 2 * mPointCount)
 End Sub
 
 ' Возвращает базовый отклик только при точном совпадении деформаций и эпохи.
@@ -1246,17 +1247,20 @@ Private Function CopyASDBase(ByVal point As Long, ByRef strain() As Double, ByRe
     CopyASDBase = True
 End Function
 
-' Использует тот же режим столбцов, все шесть деформаций и ту же принятую эпоху.
+' У центрированных разностей своё место на каждую точку. Повтор требует тот же
+' режим столбцов, обе стороны разности при той же деформации и ту же принятую историю.
 Private Function CopyReadTangent(ByVal point As Long, ByRef strain() As Double, _
         ByVal mode As ECoupledTangentMode, ByRef tangent() As Double) As Boolean
-    If mReadEpoch(point) <> mTrialEpoch Or mReadMode(point) <> mode Then Exit Function
+    Dim slot As Long: slot = point
+    If mode = ctmCenteredProbe Then slot = slot + mPointCount
+    If mReadEpoch(slot) <> mTrialEpoch Or mReadMode(slot) <> mode Then Exit Function
     Dim i As Long, j As Long
     For i = 1 To N_COMPONENTS
-        If strain(i) <> mReadStrain(i, point) Then Exit Function
+        If strain(i) <> mReadStrain(i, slot) Then Exit Function
     Next i
     For j = 1 To N_COMPONENTS
         If mode <> ctmAxialGradient Or j = 3 Or j >= 5 Then
-            For i = 1 To N_COMPONENTS: tangent(i, j) = mReadTangent(i, j, point): Next i
+            For i = 1 To N_COMPONENTS: tangent(i, j) = mReadTangent(i, j, slot): Next i
         End If
     Next j
     CopyReadTangent = True
@@ -1264,12 +1268,14 @@ End Function
 
 Private Sub SaveReadTangent(ByVal point As Long, ByRef strain() As Double, _
         ByVal mode As ECoupledTangentMode, ByRef tangent() As Double)
+    Dim slot As Long: slot = point
+    If mode = ctmCenteredProbe Then slot = slot + mPointCount
     Dim i As Long, j As Long
-    For i = 1 To N_COMPONENTS: mReadStrain(i, point) = strain(i): Next i
+    For i = 1 To N_COMPONENTS: mReadStrain(i, slot) = strain(i): Next i
     For j = 1 To N_COMPONENTS
         If mode <> ctmAxialGradient Or j = 3 Or j >= 5 Then
-            For i = 1 To N_COMPONENTS: mReadTangent(i, j, point) = tangent(i, j): Next i
+            For i = 1 To N_COMPONENTS: mReadTangent(i, j, slot) = tangent(i, j): Next i
         End If
     Next j
-    mReadMode(point) = mode: mReadEpoch(point) = mTrialEpoch
+    mReadMode(slot) = mode: mReadEpoch(slot) = mTrialEpoch
 End Sub

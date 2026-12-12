@@ -77,6 +77,23 @@ Private Sub TestResponseCacheLifecycle(ByVal folder As String, ByVal native As B
         For column = 1 To 6: exact = exact And tangent(row, column) = baseTangent(row, column): Next column
     Next row
     TestRecord exact, flow.LawIdentifier & " exact restored response", passed, failed, report
+    If response.EvaluatePoint(1, probe, baseStress, baseTangent, ctmCenteredProbe, False) <> sfcNone Then Err.Raise 5, , "Опорная центрированная проба."
+    If response.EvaluatePoint(1, strain, actualStress, tangent, ctmFull, False) <> sfcNone Then Err.Raise 5, , "Читающая проба другого режима."
+    If response.EvaluatePoint(1, probe, actualStress, tangent, ctmCenteredProbe, False) <> sfcNone Then Err.Raise 5, , "Повтор центрированной пробы."
+    exact = True
+    For row = 1 To 6
+        exact = exact And actualStress(row) = baseStress(row)
+        For column = 1 To 6: exact = exact And tangent(row, column) = baseTangent(row, column): Next column
+    Next row
+    TestRecord exact, flow.LawIdentifier & " exact centered response after another mode", passed, failed, report
+    concrete.UseRefinedSpectralTangent
+    If response.EvaluatePoint(1, probe, actualStress, tangent, ctmCenteredProbe, False) <> sfcNone Then Err.Raise 5, , "Центрированная проба после сброса кэша."
+    exact = True
+    For row = 1 To 6
+        exact = exact And actualStress(row) = baseStress(row)
+        For column = 1 To 6: exact = exact And tangent(row, column) = baseTangent(row, column): Next column
+    Next row
+    TestRecord exact, flow.LawIdentifier & " exact centered response after reset", passed, failed, report
 End Sub
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
