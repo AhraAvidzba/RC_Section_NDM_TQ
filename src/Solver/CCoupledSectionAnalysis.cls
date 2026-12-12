@@ -205,12 +205,12 @@ Private Function SolveCapacityFixed(ByVal loads As CSectionLoadState, ByVal load
         Optional ByVal startFromAcceptedPrincipalSeeds As Boolean = False, _
         Optional ByVal prepareJointArc As Boolean = False) As CCapacityResult
     Dim result As CCapacityResult, originalFields As Collection, governingLower As Double, unresolvedMaterial As Boolean
-    Dim failedPrincipalDeparture As Boolean
+    Dim failedPrincipalDeparture As Boolean, provisionalPeakOutgrown As Boolean
     Set result = SolveCapacityAttempt(loads, loadPath, spec, initialLambda, maximumLambda, LambdaTolerance, maxIterations, _
         acceptedTrace, progress, AcceptedFields:=originalFields, relativeLambdaTolerance:=relativeLambdaTolerance, _
         governingLower:=governingLower, unresolvedMaterial:=unresolvedMaterial, failedPrincipalDeparture:=failedPrincipalDeparture, _
         useAcceptedPrincipalSeeds:=startFromAcceptedPrincipalSeeds, directShearContinuation:=startFromAcceptedPrincipalSeeds, _
-        prepareJointArc:=prepareJointArc)
+        prepareJointArc:=prepareJointArc, provisionalPeakOutgrown:=provisionalPeakOutgrown)
     Set SolveCapacityFixed = result
     KeepAutomaticHistory originalFields, acceptedTrace
     If Not mCalibratedASD Or result.HasSteelLimitPoint Or result.HasUltimatePoint Then Exit Function
@@ -221,26 +221,27 @@ Private Function SolveCapacityFixed(ByVal loads As CSectionLoadState, ByVal load
     Dim repeated As CCapacityResult, repeatedTrace As CCoupledLoadTrace, repeatedFields As Collection
     Dim retryInitial As Double, retryTolerance As Double
     Dim retryRecoveredTurn As Boolean
-    If Not mCapacityStopAfterPeak And Not unresolvedMaterial And Not acceptedTrace Is Nothing Then
+    If Not provisionalPeakOutgrown And Not mCapacityStopAfterPeak And Not unresolvedMaterial And Not acceptedTrace Is Nothing Then
         Dim retryAccuracy As New CCoupledSearchAccuracy
         retryAccuracy.Initialize LambdaTolerance, relativeLambdaTolerance
         retryRecoveredTurn = acceptedTrace.HasRecoveredTurn(retryAccuracy, currentOnly:=False)
     End If
     ' Сначала сохраняем штатный выбор прогноза. Уменьшенный старт резервируется при отказе выхода из знакового перехода.
-    Dim useAcceptedSeeds As Boolean: useAcceptedSeeds = Not mCapacityStopAfterPeak And Not unresolvedMaterial And Not retryRecoveredTurn
+    Dim useAcceptedSeeds As Boolean: useAcceptedSeeds = Not provisionalPeakOutgrown And Not mCapacityStopAfterPeak And _
+        Not unresolvedMaterial And Not retryRecoveredTurn
     Dim retryWithSmallerStart As Boolean: retryWithSmallerStart = useAcceptedSeeds And failedPrincipalDeparture
     Dim retryInterrupted As Boolean, retryDescription As String
 RetryCapacity:
     retryInitial = initialLambda: retryTolerance = LambdaTolerance: retryInterrupted = False
-    If Not useAcceptedSeeds Then retryInitial = initialLambda / 10#
+    If Not useAcceptedSeeds And Not provisionalPeakOutgrown Then retryInitial = initialLambda / 10#
     If retryInitial <= 0# Or retryTolerance <= 0# Then
         result.AppendCoupledSearchDiagnostic "Уточняющий повтор ASD не выполнен: уменьшенный начальный шаг или допуск lambda не представим положительным Double."
         Exit Function
     End If
-    If retryRecoveredTurn Then governingLower = GeomMax(governingLower, result.ConfirmedLowerLambda)
+    If retryRecoveredTurn Or provisionalPeakOutgrown Then governingLower = GeomMax(governingLower, result.ConfirmedLowerLambda)
     On Error GoTo RetryFailed
     Set repeated = SolveCapacityAttempt(loads, loadPath, spec, retryInitial, maximumLambda, retryTolerance, maxIterations, _
-        repeatedTrace, progress, Not useAcceptedSeeds, repeatedFields, relativeLambdaTolerance, _
+        repeatedTrace, progress, Not useAcceptedSeeds And Not provisionalPeakOutgrown, repeatedFields, relativeLambdaTolerance, _
         useAcceptedPrincipalSeeds:=useAcceptedSeeds, shortRecoveredTurn:=retryRecoveredTurn)
     On Error GoTo 0
     GoTo FinishRetry
@@ -254,7 +255,9 @@ RetryFailed:
     Set repeated = InterruptedCapacity(loadPath, retryFailure, repeatedTrace, repeatedFields)
 FinishRetry:
     mShortRecoveredTurn = False
-    If useAcceptedSeeds Then
+    If provisionalPeakOutgrown Then
+        retryDescription = "После превышения оценки раннего максимума выполнен штатный полный поиск от исходной нагрузки. "
+    ElseIf useAcceptedSeeds Then
         retryDescription = "Повтор ASD с нулевой историей от исходной нагрузки. Начальное приближение знаковой границы берётся из принятого равновесия и найденного поля границы. "
     Else
         retryDescription = "Независимый уточняющий повтор ASD с нулевой историей: начальный множитель уменьшен в 10 раз; допуск поиска lambda сохранён. " & _
@@ -345,11 +348,13 @@ Private Function SolveCapacityAttempt(ByVal loads As CSectionLoadState, ByVal lo
         Optional ByVal relativeLambdaTolerance As Double = 0#, Optional ByRef governingLower As Double = 0#, _
         Optional ByVal useAcceptedPrincipalSeeds As Boolean = False, Optional ByRef unresolvedMaterial As Boolean = False, _
         Optional ByVal shortRecoveredTurn As Boolean = False, Optional ByRef failedPrincipalDeparture As Boolean = False, _
-        Optional ByVal directShearContinuation As Boolean = False, Optional ByVal prepareJointArc As Boolean = False) As CCapacityResult
+        Optional ByVal directShearContinuation As Boolean = False, Optional ByVal prepareJointArc As Boolean = False, _
+        Optional ByRef provisionalPeakOutgrown As Boolean = False) As CCapacityResult
     Dim capacity As New CCapacityResult, meta As CResultMeta, reason As String
     Set SolveCapacityAttempt = capacity
     Set mCapacityActiveBranch = Nothing
     mShortRecoveredTurn = shortRecoveredTurn
+    provisionalPeakOutgrown = False
     Set acceptedTrace = Nothing: Set AcceptedFields = Nothing
     If initialLambda <= 0# Then reason = "Capacity.InitialLambda"
     If maximumLambda <= 0# Then reason = "Capacity.MaxLambda"
@@ -360,18 +365,23 @@ Private Function SolveCapacityAttempt(ByVal loads As CSectionLoadState, ByVal lo
         Exit Function
     End If
 
-    Dim accuracyPolicy As New CCoupledSearchAccuracy, dropPercent As Double
-    dropPercent = mCapacityPeakDropPercent
-    If prepareJointArc Then dropPercent = JOINT_HANDOFF_DROP_PERCENT
-    accuracyPolicy.Initialize LambdaTolerance, relativeLambdaTolerance, stopAtFirstPeak:=(mCapacityStopAfterPeak Or prepareJointArc), _
-        requiredDropPercent:=dropPercent, fullBranchSeconds:=mCapacityPolicy.MaximumSearchSeconds, _
-        directShearContinuation:=directShearContinuation
     Dim path As CLoadPathVector
     Set path = BuildPath(loads, loadPath, reason)
     If Len(reason) > 0 Then
         capacity.InitializeSkipped reason, loadPath
         Exit Function
     End If
+    Dim accuracyPolicy As New CCoupledSearchAccuracy, dropPercent As Double, materialDirected As Boolean
+    dropPercent = mCapacityPeakDropPercent
+    If prepareJointArc Then
+        materialDirected = UsesProportionalMaterialContinuation(loads, path)
+        dropPercent = JOINT_HANDOFF_DROP_PERCENT
+        If materialDirected And relativeLambdaTolerance > 0# Then _
+            dropPercent = GeomMin(dropPercent, 100# * relativeLambdaTolerance)
+    End If
+    accuracyPolicy.Initialize LambdaTolerance, relativeLambdaTolerance, stopAtFirstPeak:=(mCapacityStopAfterPeak Or prepareJointArc), _
+        requiredDropPercent:=dropPercent, fullBranchSeconds:=mCapacityPolicy.MaximumSearchSeconds, _
+        directShearContinuation:=directShearContinuation, materialDirectedHandoff:=materialDirected
 
     Dim concrete As New CCoupledConcreteResponse, response As New CCoupledReinforcedResponse
     Dim models As Object, fc As Double, ft As Double
@@ -422,6 +432,12 @@ Private Function SolveCapacityAttempt(ByVal loads As CSectionLoadState, ByVal lo
             Set meta = controlled.ResultMeta
             failedPrincipalDeparture = controlled.PrincipalDepartureFailed
             If Len(forceDetails) > 0 Then meta.diagnosticDetails = forceDetails & " | " & meta.diagnosticDetails
+            provisionalPeakOutgrown = controlled.ProvisionalPeakOutgrown
+            If provisionalPeakOutgrown Then
+                capacity.InitializeCoupledUnresolved meta, loadPath, controlled.BestAdmissibleLambda
+                ReportAcceptedProgress activeProgress, AcceptedFields, acceptedTrace, capacity.ResultMeta
+                Exit Function
+            End If
             hasMaterial = controlled.CopyMaterialLimit(low, high, criticalPoint, criticalKind)
             Dim peak As Double, accuracy As Double, designVerified As Boolean
             If controlled.CopyPeak(peak, accuracy, designVerified) Then
@@ -430,7 +446,7 @@ Private Function SolveCapacityAttempt(ByVal loads As CSectionLoadState, ByVal lo
                 If prepareJointArc And controlled.FirstPeakDropReached Then
                     continuedJointArc = ContinueJointAfterPeak(controlled, path, loadPath, spec, peak, accuracy, designVerified, _
                         maximumLambda, maxIterations, capacity, meta, AcceptedFields, acceptedTrace, endPoint, endKind, _
-                        limitHistory, limitTrace, actual)
+                        limitHistory, limitTrace, actual, materialDirected)
                     If Not continuedJointArc Then
                         ReportAcceptedProgress activeProgress, AcceptedFields, acceptedTrace, capacity.ResultMeta
                         Exit Function
@@ -537,7 +553,7 @@ Private Function ContinueJointAfterPeak(ByVal controlled As CCoupledDeformationC
         ByVal capacity As CCapacityResult, ByRef meta As CResultMeta, _
         ByRef fields As Collection, ByRef trace As CCoupledLoadTrace, ByRef endPoint As Long, _
         ByRef endKind As ECoupledPhysicalLimitKind, ByRef peakFields As Collection, ByRef peakTrace As CCoupledLoadTrace, _
-        ByRef peakResultants() As Double) As Boolean
+        ByRef peakResultants() As Double, ByVal materialDirected As Boolean) As Boolean
     Dim lastLambda As Double, reached As Double, utilization As Double, lambdaError As Double, station As Long
     Dim returnedToZero As Boolean, stopReason As String, diagnostic As String
     reached = peak: lastLambda = peak
@@ -560,35 +576,59 @@ Private Function ContinueJointAfterPeak(ByVal controlled As CCoupledDeformationC
         capacity.InitializeCoupledUnresolved calibration, loadPath, reached
         Exit Function
     End If
-    Set corrector = CreateNewtonSolver(response, fc, ft, models)
+    Set corrector = CreateNewtonSolver(response, fc, ft, models, jointCheckpoint:=materialDirected)
+    Dim offset() As Double, direction() As Double, weight As Double
+    path.Components offset, direction
+    Dim guide As CCoupledASDGuidedContinuation, materialConfirmed As Boolean, highest As Double
+    Dim deferred As Boolean, terminalActual() As Double, terminalDetails As String, terminalDesign As Boolean
+    Dim terminalLambda As Double, guidedFields As Collection, guidedTrace As CCoupledLoadTrace
+    Dim materialSegmentActive As Boolean
+    If materialDirected Then
+        Set guide = New CCoupledASDGuidedContinuation
+        guide.UseMaterialDirectedTurn
+        Dim directedStart As Double: directedStart = mCapacityBudget.ElapsedSeconds
+        materialSegmentActive = True
+        guide.FollowSpatialTurn corrector, offset, direction, fields, trace, mCapacityPolicy, mCapacityBudget, maximumLambda, maxIterations, _
+            STRESS_TOLERANCE, RELATIVE_TOLERANCE, False, deferred, verifyInitialLoad:=True, keepAcceptedFields:=True
+        materialSegmentActive = False
+        guide.CopyAccepted guidedFields, guidedTrace
+        If guidedFields.Count >= fields.Count Then
+            Set fields = guidedFields: Set trace = guidedTrace
+            trace.ReadPoint trace.Count, fraction, lastLambda
+            reached = GeomMax(reached, guide.BestLambda)
+            materialConfirmed = guide.CopyLimit(terminalLambda, terminalActual, terminalDesign, endPoint, terminalDetails)
+            If materialConfirmed Then materialConfirmed = guide.ReadMaterialEnd(endKind, utilization, lambdaError, station)
+        End If
+        diagnostic = "Пространственное продолжение ASD от " & CStr(directedStart) & " до " & CStr(mCapacityBudget.ElapsedSeconds) & _
+            " с. Полей " & CStr(fields.Count) & ", последний lambda " & CStr(lastLambda) & "." & guide.MaterialTurnDetails & " " & terminalDetails
+        If materialConfirmed Then GoTo CertifyMaterialEnd
+        If mCapacityBudget.IsExpired Then GoTo Unresolved
+        Set guide = Nothing
+        corrector.EnableFullASDRecovery
+    End If
     If Not corrector.ReplayAcceptedFields(fields, fields.Count) Then
         stopReason = "Не воспроизведена материальная история совместной дуги."
         GoTo Unresolved
     End If
-    Dim offset() As Double, direction() As Double, weight As Double
-    path.Components offset, direction
     weight = ElasticArcWeight(corrector, direction)
     If weight <= 0# Then
         stopReason = "Не определён масштаб нагрузки совместной дуги."
         GoTo Unresolved
     End If
-    Dim continuation As New CCoupledASDJointContinuation, materialConfirmed As Boolean, highest As Double
+    Dim continuation As New CCoupledASDJointContinuation
     Dim arcStart As Double: arcStart = mCapacityBudget.ElapsedSeconds
     continuation.Follow corrector, path, fields, trace, mCapacityPolicy, weight, STRESS_TOLERANCE, RELATIVE_TOLERANCE, _
         maximumLambda, peak + peakError
     materialConfirmed = continuation.ReadEnd(highest, lastLambda, utilization, lambdaError, endPoint, endKind, station, returnedToZero)
     reached = GeomMax(reached, highest)
-    diagnostic = "Совместная дуга ASD; полей " & CStr(fields.Count) & "; последний lambda " & CStr(lastLambda) & _
+    diagnostic = diagnostic & " Совместная дуга ASD; полей " & CStr(fields.Count) & "; последний lambda " & CStr(lastLambda) & _
         "; наибольший lambda " & CStr(reached) & "; использование материала " & CStr(utilization) & _
         "; оценка ошибки конечного lambda " & CStr(lambdaError) & "; точка " & CStr(endPoint) & "; станция " & CStr(station) & _
         "; начало дуги на " & CStr(arcStart) & " с; конец дуги на " & CStr(mCapacityBudget.ElapsedSeconds) & " с."
-    Dim guide As CCoupledASDGuidedContinuation
     If continuation.ReachedHigherShoulder Then
         Dim handoffIndex As Long: handoffIndex = fields.Count
         diagnostic = diagnostic & " Повторный рост выше первого максимума, передача поля " & CStr(handoffIndex) & "."
         Set guide = New CCoupledASDGuidedContinuation
-        Dim deferred As Boolean, terminalActual() As Double, terminalDetails As String, terminalDesign As Boolean
-        Dim terminalLambda As Double, guidedFields As Collection, guidedTrace As CCoupledLoadTrace
         FollowSpatialTurn guide, spec, offset, direction, fields, trace, mCapacityPolicy, maximumLambda, maxIterations, _
             False, deferred, verifyInitialLoad:=True
         materialConfirmed = guide.CopyLimit(terminalLambda, terminalActual, terminalDesign, endPoint, terminalDetails)
@@ -604,6 +644,7 @@ Private Function ContinueJointAfterPeak(ByVal controlled As CCoupledDeformationC
             "; наибольший lambda " & CStr(reached) & "; материальное ограничение подтверждено " & CStr(materialConfirmed) & ". " & terminalDetails
         If materialConfirmed Then endKind = cplConcreteCompression
     End If
+CertifyMaterialEnd:
     If materialConfirmed Then
         If reached <= peak And lastLambda + lambdaError <= peak + peakError Then
             meta.diagnosticDetails = meta.diagnosticDetails & " | " & diagnostic
@@ -648,8 +689,16 @@ Interrupted:
     Resume Unresolved
 Unresolved:
     On Error GoTo 0
+    If materialSegmentActive Then
+        guide.CopyAccepted guidedFields, guidedTrace
+        If Not guidedFields Is Nothing And Not guidedTrace Is Nothing Then
+            If guidedFields.Count >= fields.Count Then Set fields = guidedFields: Set trace = guidedTrace
+        End If
+        diagnostic = "Пространственное продолжение ASD остановлено после поля " & CStr(fields.Count) & "." & guide.MaterialTurnDetails
+    End If
     Dim afterPeak As Boolean, descending As Boolean, greatest As Double
     If Not trace Is Nothing Then trace.ReadAcceptedStage RELATIVE_TOLERANCE, greatest, afterPeak, descending
+    reached = GeomMax(reached, greatest)
     If Len(diagnostic) = 0 Then diagnostic = "Совместная дуга ASD. " & stopReason
     Set meta = New CResultMeta
     If mCapacityBudget.IsExpired Then
@@ -2235,6 +2284,7 @@ Private Function SolveCapacityFixedWithGuide(ByVal loads As CSectionLoadState, B
                 direction(5) <> 0# And direction(6) <> 0#)
             prepareJointArc = (HasShearWithFixedLoads(path) And (direction(2) <> 0# Or direction(3) <> 0#) And _
                 direction(4) = loads.TranslateLoadPointTorque(0#, direction(5), direction(6), mCenterX, mCenterY))
+            If Not prepareJointArc Then prepareJointArc = UsesProportionalMaterialContinuation(loads, path)
             If (adaptiveGuide And Not startFromAcceptedPrincipalSeeds) Or _
                     (direction(4) <> 0# And (direction(5) <> 0# Or direction(6) <> 0#) And _
                     (direction(2) <> 0# Or direction(3) <> 0#) And (offset(5) <> 0# Or offset(6) <> 0#)) Then
@@ -2279,6 +2329,20 @@ Choose:
         ReportAcceptedProgress progress, guidedFields, acceptedTrace, guided.ResultMeta
     End If
     Set SolveCapacityFixedWithGuide = resolved
+End Function
+
+' Смена координаты после пика применяется к пропорциональной траектории изгиба, собственного кручения и сдвига.
+Private Function UsesProportionalMaterialContinuation(ByVal loads As CSectionLoadState, ByVal path As CLoadPathVector) As Boolean
+    If mTransverse Is Nothing Then Exit Function
+    If mTransverse.Count = 0 Then Exit Function
+    Dim offset() As Double, direction() As Double, component As Long
+    path.Components offset, direction
+    For component = 1 To 6
+        If offset(component) <> 0# Then Exit Function
+    Next component
+    If direction(2) = 0# And direction(3) = 0# Then Exit Function
+    If direction(5) = 0# And direction(6) = 0# Then Exit Function
+    UsesProportionalMaterialContinuation = (direction(4) <> loads.TranslateLoadPointTorque(0#, direction(5), direction(6), mCenterX, mCenterY))
 End Function
 
 ' Строит опорную ветвь за отведённую часть общего срока и всегда восстанавливает целевой план.

@@ -5644,6 +5644,15 @@ Friend Sub ReadAcceptedSteelAt(ByVal point As Long, ByVal side As Long, ByRef st
     stress = response.AcceptedSteelStress(point)
 End Sub
 
+' Возвращает строку осевой деформации участка и знаковый предел на принятой станции.
+Friend Sub ReadAcceptedSteelProjection(ByVal point As Long, ByVal side As Long, ByRef projection() As Double, _
+        ByRef strain As Double, ByRef limit As Double)
+    Dim response As CCoupledReinforcedResponse: Set response = YieldResponse(side)
+    response.ReadSteelStrain mSection, point, mAccepted, strain, limit, side * SPATIAL_HALF_STEP
+    mSection.CopySteelStrainProjection point, projection, side * SPATIAL_HALF_STEP
+    ReDim Preserve projection(1 To mDegreeCount)
+End Sub
+
 
 
 

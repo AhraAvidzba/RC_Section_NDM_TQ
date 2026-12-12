@@ -14,6 +14,7 @@ param(
     [switch]$VerifyMixedQy,
     [switch]$VerifyMixedQxy,
     [switch]$All6Fixture,
+    [switch]$All6HalfShear,
     [switch]$DirectSingles,
     [double]$SoleSpatialLoad,
     [ValidateSet('User','Auto')][string]$IntegrationMode = 'User',
@@ -37,13 +38,16 @@ if ($single -and ($DirectSingles -or $Mask -notin 8,16,32 -or $SoleSpatialLoad -
     [double]::IsNaN($SoleSpatialLoad) -or [double]::IsInfinity($SoleSpatialLoad))) {
     throw 'Для одной пространственной нагрузки выберите T, Qx или Qy и конечную ненулевую величину.'
 }
+if ($All6HalfShear -and (-not $All6Fixture -or $HoopSpacing -ne 37.5)) {
+    throw 'Для All6 с половинными поперечными силами задайте -All6Fixture и шаг хомута 37,5 мм.'
+}
 if ($All6Fixture) {
     if ($single -or $DirectSingles -or $Mask -ne 63 -or -not $Full -or $IntegrationMode -ne 'User' -or
         $ForcePointTarget -ne 225 -or $CompressionLimit -ne 0.0035 -or $HoopSpacing -notin 37.5,150 -or -not $UseExactYieldRatio) {
         throw 'Для тяжёлого All6 задайте -Mask 63 -Full -ForcePointTarget 225 -CompressionLimit 0.0035 -UseExactYieldRatio и шаг хомута 37,5 или 150 мм.'
     }
     $catalog = Get-Content -LiteralPath (Join-Path $PSScriptRoot '../../tests/fixtures/ConcreteCapacityPaths.json') -Raw | ConvertFrom-Json
-    $fixture = if ($HoopSpacing -eq 150) { $catalog.cases.All6Hoop } else { $catalog.cases.All6 }
+    $fixture = if ($All6HalfShear) { $catalog.cases.All6Q50 } elseif ($HoopSpacing -eq 150) { $catalog.cases.All6Hoop } else { $catalog.cases.All6 }
 }
 if ($ExpectTimeOut -and (-not $PSBoundParameters.ContainsKey('SearchSeconds') -or $DirectSingles -or $VerifyPriorPeak)) {
     throw 'Для проверки причины TimeOut задайте бюджет одного поиска предела.'
@@ -337,12 +341,24 @@ try {
             throw 'В полном поиске All6 с шагом хомута 150 мм журнал не подтверждает окончание по хомуту.'
         }
     } else {
-        $certificate=[regex]::Match($diagnostics, 'использование сжатия (?<use>[0-9.,]+), оценка погрешности множителя (?<error>[0-9.,Ee+-]+), состояний')
+        $pattern=if ($All6HalfShear) {
+            'фактическое отношение деформации к пределу=(?<use>[0-9.,]+); оценка нагрузки=\[(?<low>[0-9.,Ee+-]+), (?<high>[0-9.,Ee+-]+)\]'
+        } else {
+            'использование сжатия (?<use>[0-9.,]+), оценка погрешности множителя (?<error>[0-9.,Ee+-]+), состояний'
+        }
+        $certificate=[regex]::Match($diagnostics, $pattern)
         if (-not $certificate.Success -or $diagnostics -notmatch 'предел деформации бетона при сжатии\.') {
             throw 'Журнал тяжёлого All6 не подтверждает остановку по предельному сжатию бетона.'
         }
         $use=[double]::Parse($certificate.Groups['use'].Value.Replace(',','.'),$invariantCulture)
-        $estimate=[double]::Parse($certificate.Groups['error'].Value.Replace(',','.'),$invariantCulture)
+        if ($All6HalfShear) {
+            $low=[double]::Parse($certificate.Groups['low'].Value.Replace(',','.'),$invariantCulture)
+            $high=[double]::Parse($certificate.Groups['high'].Value.Replace(',','.'),$invariantCulture)
+            if ($low -gt $factor -or $high -lt $factor) { throw 'Результат находится вне материального интервала.' }
+            $estimate=[Math]::Max($factor-$low,$high-$factor)
+        } else {
+            $estimate=[double]::Parse($certificate.Groups['error'].Value.Replace(',','.'),$invariantCulture)
+        }
         if ($use -lt 0.99 -or $use -gt 1.0 -or $estimate -lt 0.0 -or $estimate -gt $catalog.relative_capacity_tolerance * $factor) {
             throw 'Материальное окончание тяжёлого All6 находится вне допуска по деформации или множителю.'
         }

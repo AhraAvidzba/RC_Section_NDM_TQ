@@ -14,6 +14,10 @@ Private Const GUIDE_PARTS As Long = 4
 Private Const MAX_GUIDE_STEPS As Long = 125
 Private Const MAX_TAIL_STEPS As Long = 125
 Private Const COMPRESSION_BRACKET_MARGIN As Double = 0.02 ' Доля численной полосы деформаций, оставляемая до физического предела.
+Private Const STEEL_SECANT_STEPS As Long = 3
+Private Const STEEL_CONTROL_STEPS As Long = 20
+Private Const STEEL_CONTROL_CUTS As Long = 3
+Private Const STEEL_COORDINATE_TOLERANCE As Double = 0.00000001
 Private mAccuracy As CCoupledSearchAccuracy, mBudget As CCoupledWallBudget
 Private mAbsolute As Double, mRelative As Double, mIterations As Long, mMaxLambda As Double, mBandFloor As Double
 Private mFields As Collection, mTrace As CCoupledLoadTrace, mLoad() As Double
@@ -32,6 +36,8 @@ Private mUseShortenedDecline As Boolean
 Private mPrioritizeNearLimitCompression As Boolean
 Private mAdaptiveGuideRecovery As Boolean, mGuideReady As Boolean
 Private mReturnedToZero As Boolean
+Private mMaterialDirectedTurn As Boolean, mCompressionReboundField As Long, mTransverseEntry As Long
+Private mTransverseLimit As Boolean
 
 ' Принимает исторические поля только до первого достигнутого максимума и заново проверяет их на обоих экземплярах.
 Friend Sub Follow(ByVal path As CLoadPathVector, ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, _
@@ -188,10 +194,23 @@ End Property
 Friend Function CopyLimit(ByRef factor As Double, ByRef actual() As Double, ByRef design As Boolean, ByRef point As Long, ByRef details As String) As Boolean
     If mLimitLambda <= 0# Then Exit Function
     factor = mLimitLambda: actual = mLoad: design = mDesign: point = mLimitPoint
-    details = "Продолжение ASD. Точка бетона " & CStr(mLimitPoint) & ", станция " & CStr(mLimitSide) & _
-        ", использование сжатия " & Format$(mUse, "0.000000") & ", оценка погрешности множителя " & _
+    Dim material As String, use As String
+    material = "бетона": use = "сжатия"
+    If mTransverseLimit Then material = "хомута": use = "деформации хомута"
+    details = "Продолжение ASD. Точка " & material & " " & CStr(mLimitPoint) & ", станция " & CStr(mLimitSide) & _
+        ", использование " & use & " " & Format$(mUse, "0.000000") & ", оценка погрешности множителя " & _
         CStr(mUncertainty + mRemainder) & ", состояний " & CStr(mFields.Count) & "."
     CopyLimit = True
+End Function
+
+' Сохраняет подтверждённую материальную границу отдельно от признания раннего пика.
+Friend Function ReadMaterialEnd(ByRef kind As ECoupledPhysicalLimitKind, ByRef use As Double, ByRef errorBound As Double, _
+        ByRef station As Long) As Boolean
+    If mLimitLambda <= 0# Or mLimitPoint <= 0 Or mUncertainty <= 0# Or mRemainder < 0# Then Exit Function
+    kind = cplConcreteCompression
+    If mTransverseLimit Then kind = cplSteel
+    use = mUse: errorBound = mUncertainty + mRemainder: station = mLimitSide
+    ReadMaterialEnd = True
 End Function
 
 ' Строит численную направляющую на отдельной истории и передаёт только приращения поля.
@@ -712,6 +731,23 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
             preferCompression = mUseShortenedDecline And materialAdvance
             If localized Then mLimitLambda = found
             If localized Then Exit For
+            If mMaterialDirectedTurn Then
+                Dim previousSteel As Double, previousCompression As Double, turnMeasured As Boolean
+                If Not mUseWidePrediction Then
+                    If CompressionRebound(solver, previousLoad, factor, found, previousCompression, previousSteel, turnMeasured) Then
+                        mCompressionReboundField = mFields.Count
+                        UseRecoveredGrowthPrediction False
+                        AdvanceOrdinary solver, baseLoad, direction, previous, current, response, previousLoad, factor, found, _
+                            currentUse, concrete, mPeak
+                        Exit Sub
+                    End If
+                End If
+                If TransverseControlsDecline(solver, found) Then
+                    mTransverseEntry = mFields.Count
+                    ContinueByTransverseStrain solver
+                    Exit For
+                End If
+            End If
             If mAdaptiveGuideRecovery And solver.BuildsCapacityGuide Then
                 If GuideRecoveryResolved(solver, factor, found, peak, trialLength, descendingSpan, recoveryChord) Then
                     mGuideReady = True
@@ -769,6 +805,154 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
 ContinueChord:
     Next count
 End Sub
+
+' При возобновлении роста сравнивает расход остающегося запаса сжатия и стали в принятом приращении.
+Private Function CompressionRebound(ByVal solver As CCoupledNewtonSolver, ByVal lastLoad As Double, _
+        ByVal currentLoad As Double, ByVal nextLoad As Double, _
+        ByRef previousCompression As Double, ByRef previousSteel As Double, ByRef measured As Boolean) As Boolean
+    Dim compression As Double, steel As Double
+    If Not AcceptedTurnUse(solver, compression, steel) Then measured = False: Exit Function
+    If measured And nextLoad > currentLoad And currentLoad > lastLoad And compression > previousCompression Then
+        If (compression - previousCompression) * (1# - previousSteel) > _
+                GeomMax(0#, steel - previousSteel) * (1# - previousCompression) Then
+            CompressionRebound = mTrace.HasRecoveredTurn(mAccuracy)
+        End If
+    End If
+    previousCompression = compression: previousSteel = steel: measured = True
+End Function
+
+' Управление по деформации хомута допустимо после различимого спада, если хомут определяет использование.
+Private Function TransverseControlsDecline(ByVal solver As CCoupledNewtonSolver, ByVal factor As Double) As Boolean
+    If mPeak <= 0# Or mFields.Count <= STEEL_SECANT_STEPS Then Exit Function
+    If mPeak - factor <= mAccuracy.PeakTolerance(mPeak) Then Exit Function
+    Dim point As Long, side As Long, kind As ECoupledPhysicalLimitKind, utilization As Double
+    utilization = solver.GoverningMaterialUse(True, criticalKind:=kind)
+    If kind <> cplSteel Or utilization >= 1# Then Exit Function
+    TransverseControlsDecline = (solver.AcceptedSteelControl(True, point, side) = utilization And point > 0)
+End Function
+
+' Продолжает ту же историю к деформации хомута, каждый раз заново проверяя определяющее ограничение.
+Private Sub ContinueByTransverseStrain(ByVal solver As CCoupledNewtonSolver)
+    Dim anchor() As Double, past() As Double, strainRow() As Double, field() As Double, forces() As Double
+    Dim side As Long, point As Long, count As Long, cut As Long, i As Long, older As Long
+    Dim utilization As Double, axial As Double, limit As Double, width As Double, growth As Double, increment As Double
+    Dim oldLoad As Double, factor As Double, fraction As Double, reached As Double, errorBound As Double
+    Dim critical As Long, station As Long, steel As Double, accepted As Boolean, localized As Boolean
+    Dim target As Double: target = 1# - 0.05 * mAccuracy.MaterialStrainRelativeTolerance
+    For count = 1 To STEEL_CONTROL_STEPS
+        If mBudget.IsExpired Then Exit Sub
+        utilization = solver.AcceptedSteelControl(True, point, side)
+        If point <= 0 Or utilization <= 0# Or utilization >= target Then Exit Sub
+        If solver.GoverningMaterialUse(True) > utilization Then Exit Sub
+        solver.ReadAcceptedSteelProjection point, side, strainRow, axial, limit
+        If limit = 0# Then Exit Sub
+        If Abs(axial / limit - utilization) > STEEL_COORDINATE_TOLERANCE Then Exit Sub
+        older = mFields.Count - STEEL_SECANT_STEPS
+        anchor = mFields(mFields.Count): past = mFields(older)
+        mTrace.ReadPoint mTrace.Count, fraction, factor
+        If fraction <> 1# Then Exit Sub
+        mTrace.ReadPoint older, fraction, oldLoad
+        If fraction <> 1# Then Exit Sub
+        width = solver.SpatialFieldDistance(past, anchor): growth = 0#
+        For i = 1 To UBound(strainRow)
+            growth = growth + strainRow(i) * (anchor(i) - past(i)) / limit
+        Next i
+        If growth <= 0# Or width <= 0# Then Exit Sub
+        increment = GeomMin(target - utilization, GeomMax(0.4 * growth, 0.1 * (target - utilization)))
+        For cut = 0 To STEEL_CONTROL_CUTS
+            If mBudget.IsExpired Then Exit Sub
+            accepted = CorrectTransverseStrain(solver, anchor, past, strainRow, width, limit, growth, utilization, _
+                increment, factor, oldLoad, point, side, reached, field, forces, localized, errorBound, critical, station, steel)
+            If accepted Then Exit For
+            solver.DiscardStep
+            increment = 0.5 * increment
+        Next cut
+        If Not accepted Then Exit Sub
+        AcceptOrdinary solver, field, forces, 1#, reached
+        If localized Then
+            mTransverseLimit = True: mLimitLambda = reached: mUse = steel: mLimitPoint = critical: mLimitSide = station
+            mUncertainty = errorBound: mRemainder = 0#
+            Exit Sub
+        End If
+    Next count
+End Sub
+
+' Пробует заданную деформацию по секущей. На границе проверяет напряжённое состояние и остаток до предела.
+Private Function CorrectTransverseStrain(ByVal solver As CCoupledNewtonSolver, ByRef anchor() As Double, _
+        ByRef past() As Double, ByRef strainRow() As Double, ByVal width As Double, ByVal limit As Double, _
+        ByVal growth As Double, ByVal utilization As Double, ByVal increment As Double, ByVal factor As Double, _
+        ByVal oldLoad As Double, ByVal point As Long, ByVal side As Long, ByRef reached As Double, _
+        ByRef field() As Double, ByRef forces() As Double, ByRef localized As Boolean, ByRef errorBound As Double, _
+        ByRef critical As Long, ByRef station As Long, ByRef steel As Double) As Boolean
+    Dim share As Double, guess As Double, rowScale As Double, coordinate As Double, radius As Double, i As Long
+    Dim control() As Double, seed() As Double, governing As Double, kind As ECoupledPhysicalLimitKind
+    localized = False: errorBound = 0#
+    If increment <= 0# Then Exit Function
+    share = increment / growth: guess = factor + share * (factor - oldLoad)
+    If guess <= 0# Then Exit Function
+    rowScale = width / (growth * limit): control = strainRow: seed = anchor
+    For i = 1 To UBound(anchor)
+        seed(i) = anchor(i) + share * (anchor(i) - past(i))
+        control(i) = control(i) * rowScale: coordinate = coordinate + control(i) * seed(i)
+    Next i
+    radius = width * GeomMax(1#, 5# * share)
+    If Not solver.TryGuidedEquilibrium(mOffset, mDirection, control, coordinate, guess, reached, seed, radius, _
+            mAbsolute, mRelative, mIterations, fullSectionCorrection:=True, scaledTrustRegion:=True) Then Exit Function
+    solver.CopyTrial field, forces
+    governing = solver.GoverningMaterialUse(False, critical, kind, steel, station)
+    If Not TransverseStepAdvances(solver, past, anchor, field, radius, reached, steel, utilization, governing) Then Exit Function
+    If Not mAccuracy.IsMaterialStrainLocalized(governing) Then CorrectTransverseStrain = True: Exit Function
+    ' На смене точки резкое приращение делится, пока выбранная проекция не совпадёт с определяющей.
+    If kind <> cplSteel Or governing <> steel Or critical <> point Then Exit Function
+    If Abs(steel - utilization - increment) > STEEL_COORDINATE_TOLERANCE Then Exit Function
+    If Not SameTransverseStation(solver, point, side, station, utilization) Then Exit Function
+    localized = CheckTransverseEnd(solver, factor, reached, utilization, steel, errorBound)
+    If Not localized Then
+        solver.DiscardStep: seed = field
+        Dim refinedLoad As Double, refinedSteel As Double
+        If Not solver.TryGuidedEquilibrium(mOffset, mDirection, control, coordinate, reached, refinedLoad, seed, radius, _
+                0.1 * mAbsolute, 0.1 * mRelative, mIterations, fullSectionCorrection:=True, scaledTrustRegion:=True) Then Exit Function
+        solver.CopyTrial field, forces
+        governing = solver.GoverningMaterialUse(False, critical, kind, refinedSteel, station)
+        If kind <> cplSteel Or governing <> refinedSteel Or critical <> point Then Exit Function
+        If Abs(refinedSteel - steel) > STEEL_COORDINATE_TOLERANCE Then Exit Function
+        If Not SameTransverseStation(solver, point, side, station, utilization) Then Exit Function
+        If Not TransverseStepAdvances(solver, past, anchor, field, radius, refinedLoad, refinedSteel, utilization, governing) Then Exit Function
+        localized = CheckTransverseEnd(solver, factor, refinedLoad, utilization, refinedSteel, errorBound)
+        If Not localized Then Exit Function
+        reached = refinedLoad: steel = refinedSteel
+    End If
+    CorrectTransverseStrain = solver.TryRestoreGuidedEquilibrium(mOffset, mDirection, control, coordinate, reached, field, mAbsolute, mRelative)
+    localized = CorrectTransverseStrain
+End Function
+
+' При равном определяющем использовании допускает другую станцию того же участка по совпадению обеих границ интервала.
+Private Function SameTransverseStation(ByVal solver As CCoupledNewtonSolver, ByVal point As Long, ByVal selected As Long, _
+        ByVal actual As Long, ByVal previousUse As Double) As Boolean
+    If selected = actual Then SameTransverseStation = True: Exit Function
+    Dim strain As Double, limit As Double, stress As Double
+    solver.ReadAcceptedSteelAt point, actual, strain, limit, stress
+    If limit = 0# Then Exit Function
+    SameTransverseStation = (Abs(strain / limit - previousUse) <= STEEL_COORDINATE_TOLERANCE)
+End Function
+
+Private Function TransverseStepAdvances(ByVal solver As CCoupledNewtonSolver, ByRef past() As Double, ByRef anchor() As Double, _
+        ByRef field() As Double, ByVal radius As Double, ByVal factor As Double, ByVal steel As Double, _
+        ByVal previousUse As Double, ByVal governing As Double) As Boolean
+    If factor <= 0# Or factor > mMaxLambda Or steel <= previousUse Or governing > 1# Then Exit Function
+    Dim forward As Double, width As Double
+    If Not solver.SpatialIncrementAdvances(past, anchor, field, forward, width) Then Exit Function
+    TransverseStepAdvances = (solver.SpatialFieldDistance(anchor, field) <= 3# * radius)
+End Function
+
+Private Function CheckTransverseEnd(ByVal solver As CCoupledNewtonSolver, ByVal factor As Double, ByVal reached As Double, _
+        ByVal previousUse As Double, ByVal steel As Double, ByRef errorBound As Double) As Boolean
+    Dim uncertainty As Double
+    If Not mAccuracy.IsMaterialStrainLocalized(steel) Or steel <= previousUse Then Exit Function
+    If Not solver.TrialLambdaUncertainty(mAbsolute, 0#, uncertainty, componentwise:=True) Then Exit Function
+    errorBound = uncertainty + (1# - steel) * Abs(reached - factor) / (steel - previousUse)
+    CheckTransverseEnd = (errorBound <= mAccuracy.MaterialTolerance(reached, reached))
+End Function
 
 ' При последовательном спаде проверяет нулевую переменную нагрузку в пределах предыдущего пространственного шага.
 Private Function TryFinishAtPathOrigin(ByVal solver As CCoupledNewtonSolver, ByRef baseLoad() As Double, _
@@ -838,7 +1022,8 @@ Friend Sub FollowSpatialTurn(ByVal solver As CCoupledNewtonSolver, ByRef offset(
         ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, ByVal policy As CCoupledSearchAccuracy, _
         ByVal budget As CCoupledWallBudget, ByVal maximum As Double, ByVal iterations As Long, _
         ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, ByVal screenTurn As Boolean, ByRef deferred As Boolean, _
-        Optional ByVal reduceFirstStep As Boolean = False, Optional ByVal verifyInitialLoad As Boolean = False)
+        Optional ByVal reduceFirstStep As Boolean = False, Optional ByVal verifyInitialLoad As Boolean = False, _
+        Optional ByVal keepAcceptedFields As Boolean = False)
     Set mBudget = budget: Set mAccuracy = policy
     Set mFields = New Collection: Set mTrace = New CCoupledLoadTrace
     mOffset = offset: mDirection = direction: mMaxLambda = maximum: mIterations = iterations
@@ -849,14 +1034,15 @@ Friend Sub FollowSpatialTurn(ByVal solver As CCoupledNewtonSolver, ByRef offset(
     If fields.Count < 3 Or fields.Count <> trace.Count Then Exit Sub
     Dim i As Long, fraction As Double, factor As Double, field() As Double, older() As Double, previous() As Double
     Dim current() As Double, forces() As Double, use As Double, priorUse As Double, oldLoad As Double, priorLoad As Double, at As Double
-    Dim previousFraction As Double
+    Dim previousFraction As Double, checkedAsGiven As Boolean
     For i = 1 To fields.Count
         trace.ReadPoint i, fraction, factor: field = fields(i)
         If verifyInitialLoad And Not mDesign And previousFraction = 1# And fraction = 1# And at < 1# And factor > 1# Then
             CheckDesignLoad solver, current, field, at, factor
             If mDesign Then mVerifiedDesignIndex = i
         End If
-        If Not ReplayPoint(solver, field, fraction, factor) Then Exit Sub
+        If Not ReplayPoint(solver, field, fraction, factor, checkedAsGiven) Then Exit Sub
+        If keepAcceptedFields And Not checkedAsGiven Then solver.DiscardStep: Exit Sub
         If i > 2 Then older = previous: oldLoad = priorLoad
         If i > 1 Then previous = current: priorLoad = at: priorUse = use
         solver.CopyTrial current, forces: at = factor: use = solver.GoverningMaterialUse(False)
@@ -1455,6 +1641,19 @@ End Sub
 Friend Sub UseNearLimitCompressionPriority()
     mPrioritizeNearLimitCompression = True
 End Sub
+
+' Допускает смену секущей или материальной координаты по принятым состояниям после пика.
+Friend Sub UseMaterialDirectedTurn()
+    UseNearLimitCompressionPriority
+    mMaterialDirectedTurn = True
+End Sub
+
+Friend Property Get MaterialTurnDetails() As String
+    If mCompressionReboundField > 0 Then _
+        MaterialTurnDetails = " Повторный рост нагрузки со сжатием на поле " & CStr(mCompressionReboundField) & "."
+    If mTransverseEntry > 0 Then _
+        MaterialTurnDetails = MaterialTurnDetails & " Управление по деформации хомута от поля " & CStr(mTransverseEntry) & "."
+End Property
 
 ' Применяет более длинную секущую после подтверждённого восстановления нагрузки.
 Friend Sub UseRecoveredGrowthPrediction(ByVal refinedEntry As Boolean)

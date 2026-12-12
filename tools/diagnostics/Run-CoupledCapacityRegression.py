@@ -152,6 +152,8 @@ def run_case(work,book,key,case,tolerance):
             raise ValueError('Лимит 300 с согласован для полного контрольного Qx225.')
         inputs+=struct.pack('<d',full_seconds)
     (folder/'Input.bin').write_bytes(inputs)
+    if case.get('user_force_points', False):
+        (folder/'UserForcePoints.flag').touch()
     if 'lambda_percent' in case:
         (folder/'LambdaAccuracy.bin').write_bytes(struct.pack('<d',case['lambda_percent']/100.))
     if 'limits' in case:
@@ -197,6 +199,7 @@ def main():
     parser.add_argument('--case',dest='cases',nargs='+',choices=catalog['cases'])
     parser.add_argument('--config-only',action='store_true',help='Проверить настройки и шесть признаков пути в сохранённой книге.')
     parser.add_argument('--order',type=int,choices=(5,10,15),help='Проверочный порядок квадратуры для явно выбранных случаев.')
+    parser.add_argument('--user-force-points',action='store_true',help='Передать число силовых точек через тот же вход, что и Config.')
     parser.add_argument('--deformation-controller',type=Path,help='Класс для сравнительного опыта в изолированной копии книги.')
     parser.add_argument('--drop-percent',type=float,help='Порог спада для проверки двух конкурирующих критериев остановки.')
     parser.add_argument('--lambda-percent',type=float,help='Единая относительная точность нагрузки для выбранных случаев или всей матрицы, в процентах.')
@@ -207,7 +210,7 @@ def main():
         parser.error('--lambda-percent должен быть от 0 включительно до 100.')
     if any('lambda_percent' in case for case in catalog['cases'].values()):
         parser.error('Точность нагрузки задаётся для всей серии. Удалите индивидуальный lambda_percent из каталога случаев.')
-    if (args.order or args.deformation_controller or args.drop_percent) and not args.cases:
+    if (args.order or args.deformation_controller or args.drop_percent or args.user_force_points) and not args.cases:
         parser.error('Для сравнительного опыта явно перечислите --case.')
     source=args.workbook.resolve(strict=True)
     args.scratch.mkdir(parents=True,exist_ok=True)
@@ -215,7 +218,8 @@ def main():
     work.mkdir()
     results=dict(workbook=str(source),workbook_sha256=digest(source),catalog_sha256=digest(CATALOG),
                  validation_script_sha256=digest(Path(__file__)),module_sha256={n:digest(ROOT/'tests'/n) for n in MODULES},
-                 force_quadrature_order=args.order,drop_percent=args.drop_percent,lambda_percent=args.lambda_percent,cases={})
+                 force_quadrature_order=args.order,user_force_points=args.user_force_points,drop_percent=args.drop_percent,
+                 lambda_percent=args.lambda_percent,cases={})
     book=prepare(work,source,args.deformation_controller)
     if args.deformation_controller:
         results['deformation_controller_sha256']=digest(work/'src/CCoupledDeformationContinuation.cls')
@@ -237,6 +241,8 @@ def main():
             case['lambda_percent']=args.lambda_percent
         if args.order is not None:
             case['order']=args.order
+        if args.user_force_points:
+            case['user_force_points']=True
         if args.drop_percent is not None:
             if 'limits' not in case:
                 parser.error('Для опыта со спадом выберите случай с пределами материалов из Config.')

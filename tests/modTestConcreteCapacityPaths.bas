@@ -52,7 +52,9 @@ Public Function TestRunConcreteCapacityPath(ByVal folder As String, Optional ByV
     quadrature.Initialize 1, 1, order, True, True, boundaryPointTarget:=64
     Dim analysis As New CCoupledSectionAnalysis, spec As New CMaterialModelSpec
     analysis.Initialize section, layout, provider, 0.2, 0.12, 80#, 125#, 16# / 30#, 0.002, "A400", 30, supplementary, discretization:=quadrature, concreteLaw:="ASD", concreteLimits:=limits
-    analysis.ConfigureNumericalControl 64, False
+    Dim userForcePointTarget As Long
+    If Len(Dir$(folder & "\UserForcePoints.flag")) > 0 Then userForcePointTarget = order * order
+    analysis.ConfigureNumericalControl 64, False, userForcePointTarget
     analysis.ConfigureCapacityTermination dropPercent > 0#, dropPercent, fullSeconds
     spec.Initialize "ULS(I)", "ThreeLine", "UseDiagram", "TwoLine"
 

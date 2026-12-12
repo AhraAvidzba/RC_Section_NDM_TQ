@@ -11,6 +11,7 @@ Option Explicit
 
 ' Одна ветвь равновесий при управлении средней эквивалентной деформацией растяжения ASD.
 Private mPausedForSpatialContinuation As Boolean
+Private mProvisionalPeakOutgrown As Boolean
 Private Const MAX_STEP_REDUCTIONS As Long = 4
 Private mPeakIndex As Long, mPeak As Double, mPeakError As Double, mTailError As Double
 Private mHasLeading As Boolean, mLeadingFactor As Double, mLeadingError As Double
@@ -69,15 +70,16 @@ Friend Function Follow(ByVal solver As CCoupledNewtonSolver, ByVal equation As C
         Optional ByVal higherPeakUpper As Double = 0#, _
         Optional ByVal checkOvershoot As Boolean = False, Optional ByVal recoveredPeakLower As Double = 0#, Optional ByVal earlierGuide As CCoupledASDPeakGuide = Nothing, _
         Optional ByVal useMatchedSpacing As Boolean = False, _
-        Optional ByVal pauseAfterRecovery As Boolean = False) As Boolean
+        Optional ByVal pauseAfterRecovery As Boolean = False, Optional ByVal provisionalPeakUpper As Double = 0#) As Boolean
     mPausedForSpatialContinuation = False
+    mProvisionalPeakOutgrown = False
     If nominal <= 0# Or fields.Count < 2 Or trace.Count <> fields.Count Then Exit Function
     Dim previous() As Double, anchor() As Double, field() As Double, gradient() As Double
     Dim oldValue As Double, value As Double, startValue As Double, factor As Double, previousFactor As Double, fraction As Double
     previous = fields(fields.Count - 1): anchor = fields(fields.Count)
     trace.ReadPoint fields.Count - 1, fraction, previousFactor: If fraction <> 1# Then Exit Function
     trace.ReadPoint fields.Count, fraction, factor: If fraction <> 1# Then Exit Function
-    Dim matchedTail As Boolean
+    Dim matchedTail As Boolean, higherAccepted As Long
     matchedTail = useMatchedSpacing And growTail And CanResume And Not (earlierGuide Is Nothing)
     Dim initialLevel As Long: initialLevel = 1
     If CanResume Then
@@ -237,6 +239,14 @@ Friend Function Follow(ByVal solver As CCoupledNewtonSolver, ByVal equation As C
                 solver.AcceptStep: fields.Add field: trace.Add 1#, trial
                 If Not refine Then guide.AddPoint nextValue, trial, field
                 If Not recorded Is Nothing Then recorded.AddPoint nextValue, trial, field
+                If provisionalPeakUpper > 0# Then
+                    If trial > factor And mHasPeakError And trial - mPeakError > provisionalPeakUpper Then
+                        higherAccepted = higherAccepted + 1
+                        If higherAccepted >= 2 Then mProvisionalPeakOutgrown = True: Exit Function
+                    Else
+                        higherAccepted = 0
+                    End If
+                End If
                 previous = anchor: anchor = field: previousFactor = factor: factor = trial
                 oldValue = value: value = nextValue: reductions = 0
                 If mHasPeakError And mHasTailError Then
@@ -373,6 +383,11 @@ End Sub
 ' Сигнализирует о сохранённой точке перехода к отдельному пространственному уточнению.
 Friend Property Get PausedForSpatialContinuation() As Boolean
     PausedForSpatialContinuation = mPausedForSpatialContinuation
+End Property
+
+' Два последовательных принятых состояния превышают верхнюю оценку первоначальной вершины.
+Friend Property Get ProvisionalPeakOutgrown() As Boolean
+    ProvisionalPeakOutgrown = mProvisionalPeakOutgrown
 End Property
 
 

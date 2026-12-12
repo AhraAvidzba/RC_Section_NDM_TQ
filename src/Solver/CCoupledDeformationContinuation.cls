@@ -101,6 +101,7 @@ Private mMaterialEventPoint As Long, mMaterialEventDetails As String
 Private mMaterialKind As ECoupledPhysicalLimitKind, mMaterialEventKind As ECoupledPhysicalLimitKind
 Private mMaterialProximityReached As Boolean, mMaterialProximityDetails As String
 Private mFirstPeakDropReached As Boolean, mFirstPeakActualDrop As Double
+Private mProvisionalPeakOutgrown As Boolean
 Private mFirstPeakShoulderFields As Collection, mFirstPeakShoulderTrace As CCoupledLoadTrace
 Private mProbeCount As Long
 Private mYieldRecoveryProbes As Long, mYieldRecoveredPoints As Long
@@ -225,6 +226,7 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
     mMaterialKind = cplNone: mMaterialEventKind = cplNone
     mMaterialProximityReached = False: mMaterialProximityDetails = vbNullString
     mFirstPeakDropReached = False: mFirstPeakActualDrop = 0#
+    mProvisionalPeakOutgrown = False
     Set mFirstPeakShoulderFields = Nothing: Set mFirstPeakShoulderTrace = Nothing
     mYieldRecoveryProbes = 0: mYieldRecoveredPoints = 0: mFixedYieldRecoveryProbes = 0
     mSpatialReversalsRejected = 0
@@ -746,6 +748,7 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
                 If TryFollowFirstSpatialDecline(history) Then Exit Sub
             End If
             If VerifyPeak(history, left, current, trial, reinforced, declinedField) Then
+                If mProvisionalPeakOutgrown Then Exit Sub
                 If mFirstPeakDropReached Then Exit Sub
                 If Not reinforced Then Exit Sub
                 ResumeAfterLocalPeak history, current, trial
@@ -1391,6 +1394,11 @@ End Sub
 Friend Property Get BestAdmissibleLambda() As Double
     If mReachedFields Is Nothing Then BestAdmissibleLambda = mBestLambda Else BestAdmissibleLambda = mReachedLambda
     If TurnProvidesLowerBound() Then BestAdmissibleLambda = mTurnHighest
+End Property
+
+' Возврат к штатному полному поиску требуется, если ранний пик опровергнут принятыми равновесиями.
+Friend Property Get ProvisionalPeakOutgrown() As Boolean
+    ProvisionalPeakOutgrown = mProvisionalPeakOutgrown
 End Property
 
 ' Возвращает историю выбранной ветви, исключая отменённые пробы плеч.
@@ -4834,6 +4842,9 @@ StartMeshes:
     mPeakVerificationDetails = mPeakVerificationDetails & " | Средняя координата ASD, начало " & CStr(anchor)
     TrackAdmissiblePath coarse, coarseTrace
     Dim timingUpper As Double, recoveredLower As Double
+    Dim provisionalUpper As Double
+    If mSearchAccuracy.MaterialDirectedHandoff And oldBest > 0# Then _
+        provisionalUpper = oldBest + mSearchAccuracy.PeakTolerance(oldBest)
     timingUpper = 0#
     If triedRecoveredShoulder And Not triedShiftedPeak Then timingUpper = oldBest
     Dim resumedScalar As Boolean: resumedScalar = False
@@ -4842,7 +4853,13 @@ ResumeScalar:
             mSearchAccuracy, absoluteTolerance, relativeTolerance, mMaxIterations, mProbeCount, mProbeBudget, inputGuide, _
             Not (inheritedGuide Is Nothing), recorded:=outputGuide, shoulderOnly:=selecting, higherPeakUpper:=timingUpper, recoveredPeakLower:=recoveredLower, _
             absoluteGuide:=Not (inheritedGuide Is Nothing), growTail:=(triedFinePrefix And Not selectShoulder), checkOvershoot:=Not selectShoulder, _
-            pauseAfterRecovery:=Not resumedScalar)
+            pauseAfterRecovery:=Not resumedScalar, provisionalPeakUpper:=provisionalUpper)
+    If first.ProvisionalPeakOutgrown Then
+        mProvisionalPeakOutgrown = True
+        StopSearch "В уточнении приняты два растущих равновесия выше оценки раннего максимума " & CStr(provisionalUpper) & "."
+        VerifyMeanTensionPeak = True
+        Exit Function
+    End If
     If first.PausedForSpatialContinuation Then
         Dim witnessFields As Collection, witnessTrace As CCoupledLoadTrace
         Set witnessFields = New Collection: Set witnessTrace = coarseTrace.CopyPrefix(coarse.Count)
