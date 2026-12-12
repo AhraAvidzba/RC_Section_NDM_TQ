@@ -42,6 +42,7 @@ Private mTurnAnchor As Collection, mTurnAnchorTrace As CCoupledLoadTrace
 Private mRecoveryEntryIndex As Long, mRecoveryStages As Long
 Private mTurnFields As Collection, mTurnTrace As CCoupledLoadTrace, mTurnHighest As Double
 Private mTurnMaterialEnded As Boolean, mTurnMaterialAdvance As String
+Private mFirstDeclineTailRetained As Boolean
 
 Private Const COMPONENT_COUNT As Long = 6
 Private Const STEP_LIMIT As Long = 32
@@ -192,6 +193,7 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
     Set mTurnAnchor = Nothing: Set mTurnAnchorTrace = Nothing: mTurnTried = False: mRecoveryEntryIndex = 0: mRecoveryStages = 0
     mFirstSpatialDeclineTried = False
     mTurnMaterialEnded = False: mTurnMaterialAdvance = vbNullString
+    mFirstDeclineTailRetained = False
     Set mTurnFields = Nothing: Set mTurnTrace = Nothing: mTurnHighest = 0#
     Set mReachedFields = Nothing: Set mReachedTrace = Nothing: mReachedLambda = -1#
     mReachedAfterPeak = False: mReachedDescending = False
@@ -5393,9 +5395,35 @@ Collect:
     If pass.BestLambda > previousBest Then
         pass.CopyAccepted mTurnFields, mTurnTrace: mTurnHighest = pass.BestLambda
         mTurnMaterialEnded = materialEnded
+        mFirstDeclineTailRetained = False
+    ElseIf prioritizeCompression And pass.BestLambda = previousBest And pass.BestLambda >= mTurnHighest Then
+        RetainFirstDeclineTail pass, history, accepted, materialEnded
     End If
     If expired Then Err.Raise vbObjectError + 1874, "CCoupledWallBudget", description
 End Function
+
+' Сохраняет продолжение того же пути, даже если на спаде прежний максимум нагрузки не вырос.
+' Граница сохраняется только на точно воспроизведённом префиксе принятой материальной истории.
+Private Sub RetainFirstDeclineTail(ByVal pass As CCoupledASDGuidedContinuation, ByVal history As Collection, _
+        ByVal accepted As CCoupledLoadTrace, ByVal materialEnded As Boolean)
+    Dim fields As Collection, trace As CCoupledLoadTrace
+    pass.CopyAccepted fields, trace
+    If fields Is Nothing Or trace Is Nothing Then Exit Sub
+    If fields.Count <> trace.Count Or fields.Count <= history.Count Then Exit Sub
+    Dim i As Long, degree As Long, fraction As Double, factor As Double, oldFraction As Double, oldFactor As Double
+    Dim field() As Double, original() As Double
+    For i = 1 To history.Count
+        trace.ReadPoint i, fraction, factor
+        accepted.ReadPoint i, oldFraction, oldFactor
+        If fraction <> oldFraction Or factor <> oldFactor Then Exit Sub
+        field = fields(i): original = history(i)
+        For degree = 1 To UBound(field)
+            If field(degree) <> original(degree) Then Exit Sub
+        Next degree
+    Next i
+    Set mTurnFields = fields: Set mTurnTrace = trace: mTurnHighest = pass.BestLambda
+    mTurnMaterialEnded = materialEnded: mFirstDeclineTailRetained = True
+End Sub
 
 Private Function HasRecoveredSpatialTurn(ByVal accepted As CCoupledLoadTrace) As Boolean
     If mPostPeakArcStartIndex < 1 Then Exit Function
@@ -5413,7 +5441,13 @@ End Sub
 
 Private Function TurnProvidesLowerBound() As Boolean
     If mHasPeak Or mMaterialPoint > 0 Or mTurnFields Is Nothing Then Exit Function
-    TurnProvidesLowerBound = (mTurnHighest > GeomMax(mBestLambda, mReachedLambda))
+    Dim best As Double: best = GeomMax(mBestLambda, mReachedLambda)
+    If mTurnHighest > best Then
+        TurnProvidesLowerBound = True
+    ElseIf mFirstDeclineTailRetained And mTurnHighest = best Then
+        If Not mReachedFields Is Nothing Or mCurrentFields Is Nothing Then Exit Function
+        TurnProvidesLowerBound = (mTurnFields.Count > mCurrentFields.Count)
+    End If
 End Function
 
 ' Подключает отдельный пространственный проход к текущему пути и его материальной модели.
