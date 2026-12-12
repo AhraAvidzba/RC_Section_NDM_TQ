@@ -33,8 +33,11 @@ Public Function RunCoupledElasticStateTests() As String
     inertia = GEOM_PI * RADIUS ^ 4 / 4#
     torsion = 2# * inertia
     solver.PrepareModel section, E_MODULUS, 0#, 2, 2, 9
+    TestRecord solver.PreparationMeta.InternalStatus = rsUnset, "circle operators prepared", passed, failed, report
     ok = solver.Solve(10000#, 2000000#, -1600000#, TORQUE_VALUE, 0#, 0#, deformation, resultants, stress)
     TestRecordSolve ok, "circle axial bending torsion", solver, passed, failed, report
+    TestRecord solver.PreparationMeta.InternalStatus = rsUnset And solver.ResultMeta.InternalStatus = rsSuccess, _
+        "elastic trial preserves preparation status", passed, failed, report
     If ok Then
         TestExpectNear deformation(1), 10000# / (E_MODULUS * area), 1E-8, "circle axial strain", passed, failed, report
         TestExpectNear deformation(2), 2000000# / (E_MODULUS * inertia), MAX_RELATIVE_ERROR, _

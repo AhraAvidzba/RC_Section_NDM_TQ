@@ -711,7 +711,7 @@ Private Function PrepareResponse(ByVal spec As CMaterialModelSpec, ByVal concret
     ft = mProvider.ConcreteTensionResistanceFromSpec(spec)
     If mCalibratedASD Then PrepareCalibratedASD spec, fc, ft
     PrepareOperators spec, models
-    Set meta = mOperators.ResultMeta
+    Set meta = mOperators.PreparationMeta
     Set PrepareResponse = meta
     If meta.InternalStatus <> rsUnset Then Exit Function
     If Not mASDFlow Is Nothing Then

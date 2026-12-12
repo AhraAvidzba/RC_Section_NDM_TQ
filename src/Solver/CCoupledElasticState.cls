@@ -71,6 +71,7 @@ Private mMatrix() As Double
 Private mSystem As CCoupledLinearSystem
 Private mLength As Double, mArea As Double
 Private mMeta As CResultMeta
+Private mPreparationMeta As CResultMeta
 Private mIntegrationProbe As Boolean, mReferenceModulus As Double
 
 ' Подготавливает упругую систему и её геометрические операторы один раз.
@@ -82,7 +83,7 @@ Public Sub PrepareModel(ByVal section As CSectionModel, ByVal modulus As Double,
         Optional ByVal importedGrade As String = vbNullString, Optional ByVal useFullSpanGauss5 As Boolean = False, _
         Optional ByVal includeBoundaryPoints As Boolean = False, _
         Optional ByVal integrationGuide As CCoupledIntegrationGuide = Nothing, Optional ByVal boundaryPointTarget As Long = 0)
-    Set mMeta = New CResultMeta
+    Set mMeta = New CResultMeta: Set mPreparationMeta = Nothing
     mIntegrationProbe = False: mReferenceModulus = modulus
     mArea = 0#
     If modulus <= 0# Or poisson <= -1# Or poisson >= 0.5 Then
@@ -105,6 +106,7 @@ Public Sub PrepareModel(ByVal section As CSectionModel, ByVal modulus As Double,
         mMeta.SetSolverFailure mSystem.failureCode, rkDirectState, _
             "Не удалось подготовить линейную систему связанного сечения.", True
     End If
+    Set mPreparationMeta = mMeta.Clone
 End Sub
 
 ' Решает при заданных усилиях относительно численного начала.
@@ -163,6 +165,11 @@ End Property
 ' Возвращает структурированную причину результата в общем формате проекта.
 Friend Property Get ResultMeta() As CResultMeta
     Set ResultMeta = mMeta.clone
+End Property
+
+' Сохраняет статус подготовки кешируемых операторов независимо от результата последней упругой пробы.
+Friend Property Get PreparationMeta() As CResultMeta
+    Set PreparationMeta = mPreparationMeta.Clone
 End Property
 
 ' Добавляет точки продольных стержней из CSectionModel и точки хомутов.
@@ -1065,7 +1072,8 @@ Friend Sub InitializeIntegrationProbe(ByVal sourceQuadrature As CCoupledSectionQ
         Err.Raise 5, "CCoupledElasticState", "Передайте координаты X/Y и площадь каждой точки интегрирования."
     Dim count As Long: count = UBound(coordinates, 1)
     If count < 1 Or sourceArea <= 0# Then Err.Raise 5, "CCoupledElasticState", "Для контрольных точек подготовьте исходный базис сечения."
-    Set mMeta = New CResultMeta: Set mQuadrature = sourceQuadrature
+    Set mMeta = New CResultMeta: Set mPreparationMeta = New CResultMeta
+    Set mQuadrature = sourceQuadrature
     mIntegrationProbe = True: mReferenceModulus = sourceModulus
     mArea = sourceArea: mLength = sourceLength: mSupport = sourceSupport
     mDof = sourceDof: mGradientBase = sourceGradientBase: mGaugeBase = sourceGaugeBase
