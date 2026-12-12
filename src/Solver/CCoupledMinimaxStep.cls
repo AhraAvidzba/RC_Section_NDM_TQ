@@ -16,6 +16,8 @@ Option Explicit
 ' невязку. Изменяемый базис состоит из координат и запасов неравенств.
 Private Const UNBOUNDED As Double = 1E+100
 Private Const PIVOT_TOL As Double = 1E-11
+Private Const SMALL_PIVOT As Double = 1E-8
+Private Const RATIO_ROUNDOFF As Double = 1E-10
 Private Const CHECK_TOL As Double = 0.00000002
 Private Const MAX_PIVOTS As Long = 4000
 
@@ -208,6 +210,7 @@ Private Function MaximizeGain() As Boolean
                     End If
                 End If
             Next i
+            If Abs(mColumn(leave)) < SMALL_PIVOT Then leave = StableLeavingRow(ratio, width, leave)
             alpha = GeomMax(0#, ratio(leave))
         End If
         For i = 1 To mRows
@@ -224,6 +227,23 @@ Private Function MaximizeGain() As Boolean
             mNonbasic(enter) = leavingId: mBasic(leave) = enteringId
         End If
     Next mPivotCount
+End Function
+
+' Двухпроходный выбор по Харрису применяется при малом ведущем элементе.
+' Рабочий запас относится к нормированному базису. Границы итоговой поправки проверяет Solve.
+Private Function StableLeavingRow(ByRef ratio() As Double, ByVal width As Double, ByVal original As Long) As Long
+    Dim limit As Double: limit = width ' Входящая координата должна остаться в собственных границах.
+    Dim i As Long, magnitude As Double
+    For i = 1 To mRows
+        If ratio(i) < UNBOUNDED Then limit = GeomMin(limit, ratio(i) + RATIO_ROUNDOFF / Abs(mColumn(i)))
+    Next i
+    StableLeavingRow = original
+    magnitude = Abs(mColumn(original))
+    For i = 1 To mRows
+        If ratio(i) >= 0# And ratio(i) <= limit And Abs(mColumn(i)) > magnitude Then
+            StableLeavingRow = i: magnitude = Abs(mColumn(i))
+        End If
+    Next i
 End Function
 
 ' Правило наискорейшего подъёма учитывает изменение всего базиса.
