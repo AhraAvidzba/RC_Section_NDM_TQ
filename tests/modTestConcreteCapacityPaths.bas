@@ -39,6 +39,7 @@ Public Function TestRunConcreteCapacityPath(ByVal folder As String, Optional ByV
     If supplied Then
         TestReadCapacityLimits folder, s, limits, configuredDrop, dropPercent
     Else
+        dropPercent = configuredDrop
         s.Initialize 350#, 400#, 350#, 400#, 200000#, 200000#, 0.018, 0.025
         limits.Initialize 0.0035, 0#, False
     End If
