@@ -4704,6 +4704,9 @@ Private Function TryMeanTensionPeak(ByVal history As Collection, ByRef current A
         mCrackNominal = GeomMin(previousIncrement / 2#, currentIncrement / 4#)
         Exit Function
     End If
+    ' В полном поиске рост принятой нагрузки не требует уточнения ранней вершины по одному признаку трещинообразования.
+    ' При наблюдаемом спаде VerifyPeak проверяет пик по фактическим полям. Быстрый режим сохраняет раннюю проверку.
+    If mSearchAccuracy.MaterialDirectedHandoff And mTensionLoads(4) >= mTensionLoads(3) Then Exit Function
     If mTensionTried Then
         If mTensionDistributedTried Or mTensionValues(4) <= equation.CrackingCoordinate Then Exit Function
         mTensionDistributedTried = True

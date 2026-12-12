@@ -44,13 +44,15 @@ try {
     $cfg=$book.Worksheets.Item('Config')
     $criteria=$book.Names.Item('rngCapacityCriteria').RefersToRange
     if ($criteria.Rows.Count -ne 7 -or $criteria.Cells(7,2).Value2 -ne 240) {throw 'Неверный начальный лимит времени в собранной книге.'}
-    $cfg.Range('H71:Q100').ClearContents()
+    $cfg.Range('H71:V100').ClearContents()
+    $loadColumnFromArchive=@{N71='M71';O71='N71';P71='O71';Q71='P71'}
     foreach ($sheet in $plan.cells.PSObject.Properties) {
         $ws=$book.Worksheets.Item($sheet.Name)
         foreach ($entry in $sheet.Value.PSObject.Properties) {
             $address=$entry.Name
             if ($sheet.Name -eq 'Config') {
-                if ($address -in 'B158','B159','I132') {continue}
+                if ($address -in 'B158','B159','I132','M71') {continue}
+                if ($loadColumnFromArchive.ContainsKey($address)) {$address=$loadColumnFromArchive[$address]}
                 if ($address -eq 'I131') {$address='I149'}
                 if ($address -eq 'I22') {$address='I146'}
                 if ($address -eq 'J22') {$address='J146'}
@@ -71,15 +73,15 @@ try {
     $criteria.Cells(6,2).ClearContents()
     Put-Value $criteria.Cells(7,2) $Seconds
     if ($Expected -eq 'Physical') {
-        $cfg.Range('P71:Q71').ClearContents()
-        Put-Value $cfg.Range('M71') (([char]955)+'*All6')
+        $cfg.Range('O71:P71').ClearContents()
+        foreach ($column in 'Q','R','S','T','U','V') {$cfg.Range($column+'71').Formula='=1'}
         $action=if ($AxialSign -eq 'Compression') {'растяжение'} else {'сжатие'}
-        Put-Value $cfg.Range('N71') ("N — "+$action+" 500 кН, Mx = −50, My = +15, T = +5 кН·м.")
+        Put-Value $cfg.Range('M71') ("N — "+$action+" 500 кН, Mx = −50, My = +15, T = +5 кН·м.")
     } else {
         # Для отдельного пути должна успеть целиком приложиться постоянная нагрузка.
-        $baseLoads=@{I71=-100;J71=-8;K71=3;O71=1;P71=12;Q71=-9}
+        $baseLoads=@{I71=-100;J71=-8;K71=3;N71=1;O71=12;P71=-9}
         foreach ($address in $baseLoads.Keys) {Put-Value $cfg.Range($address) ([double]$baseLoads[$address]/9.80665)}
-        Put-Value $cfg.Range('M71') (([char]955)+'*Qx')
+        $cfg.Range('U71').Formula='=1'
     }
     $excel.Calculate()
     if ([Math]::Abs($cfg.Range('I22').Value2-0.018) -gt 1e-12 -or [Math]::Abs($cfg.Range('J22').Value2-0.025) -gt 1e-12) {
@@ -120,13 +122,13 @@ try {
         foreach ($column in 38..44+51) {if ($null -ne $row[1,$column]) {throw "Ложное предельное значение в столбце $column."}}
         $hasBound=$states.ContainsKey('Coupled.Capacity.LowerLambda')
         if ($hasBound -ne ($Expected -eq 'Reached')) {throw 'Неверное наличие подтверждённой точки пути.'}
-        $loadValues=$book.Worksheets.Item('Config').Range('H71:Q71').Value2
+        $loadValues=$book.Worksheets.Item('Config').Range('H71:P71').Value2
         $k=0
         foreach ($component in 'N','Mx','My','T','Qx','Qy') {
             $key='Coupled.Capacity.Reached.'+$component
             if ($states.ContainsKey($key) -ne $hasBound) {throw "Неверное наличие $key."}
             if ($hasBound) {
-                $index=@(2,3,4,8,9,10)[$k]
+                $index=@(2,3,4,7,8,9)[$k]
                 $expectedValue=[double]$loadValues[1,$index]
                 if ($component -eq 'Qx') {$expectedValue *= $states['Coupled.Capacity.LowerLambda']}
                 if ([Math]::Abs($states[$key]-$expectedValue) -gt 1e-8*(1+[Math]::Abs($expectedValue))) {throw "Усилие $component не соответствует пути Qx и точке приложения."}
