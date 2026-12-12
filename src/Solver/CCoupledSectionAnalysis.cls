@@ -1594,6 +1594,7 @@ Private Function SolveCapacityWithBudget(ByVal loads As CSectionLoadState, ByVal
     On Error GoTo Failed
     If combinationBudget Is Nothing Then Set combinationBudget = NewCombinationBudget()
     Set mCombinationBudget = combinationBudget
+    mCombinationBudget.ResumeCounting
     Set acceptedTrace = Nothing
     Set mCapacityActiveBranch = Nothing: Set mCapacityPolicy = Nothing
     Dim policy As New CCoupledSearchAccuracy, fullSeconds As Double
@@ -1632,9 +1633,10 @@ Failed:
     ReleaseCapacityBudget
 End Function
 
-' Сбрасывает состояние завершённой операции до обработки следующего сочетания.
+' Освобождает состояние поиска и останавливает отсчёт общего бюджета до вывода результатов.
 Private Sub ReleaseCapacityBudget()
     Set mCapacityBudget = Nothing: Set mCapacityPolicy = Nothing: Set mCapacityActiveBranch = Nothing
+    If Not mCombinationBudget Is Nothing Then mCombinationBudget.SuspendCounting
     Set mCombinationBudget = Nothing
 End Sub
 
@@ -1680,10 +1682,12 @@ Friend Function SolveTarget(ByVal loads As CSectionLoadState, ByVal loadPath As 
     If combinationBudget Is Nothing Then Set combinationBudget = NewCombinationBudget()
     Set mCombinationBudget = combinationBudget
     On Error GoTo Failed
+    mCombinationBudget.ResumeCounting
     mCombinationBudget.RequireAvailable
     Dim result As CResultMeta
     Set result = SolveTargetCore(loads, loadPath, spec, field, resultants, captureFields, acceptedState, acceptedTrace, progress)
 Finished:
+    mCombinationBudget.SuspendCounting
     Set mCombinationBudget = Nothing
     On Error GoTo 0
     AppendIntegrationDetails result
@@ -1697,6 +1701,7 @@ Failed:
         Set result = DirectTimeOut()
         Resume Finished
     End If
+    mCombinationBudget.SuspendCounting
     Set mCombinationBudget = Nothing
     Err.Raise number, origin, reason
 End Function
@@ -1708,11 +1713,11 @@ Private Function DirectTimeOut() As CResultMeta
     Set DirectTimeOut = meta
 End Function
 
-' Даёт прямому НДС и поиску предела одну отметку времени на сочетание.
+' Даёт прямому НДС и поиску предела общий бюджет, который расходуется только внутри этих этапов.
 Friend Function NewCombinationBudget() As CCoupledWallBudget
     Dim seconds As Double: seconds = COMBINATION_MAXIMUM_SECONDS
     If mAutomaticIntegration Then seconds = GeomMin(seconds, mAutomaticMaximumSeconds)
-    Dim budget As New CCoupledWallBudget: budget.Initialize seconds
+    Dim budget As New CCoupledWallBudget: budget.Initialize seconds, startImmediately:=False
     Set NewCombinationBudget = budget
 End Function
 
