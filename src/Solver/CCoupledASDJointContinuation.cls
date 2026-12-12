@@ -29,12 +29,12 @@ Private mBase() As Double, mDirection() As Double
 Private mAbsolute As Double, mRelative As Double, mMaximum As Double
 Private mLastLambda As Double, mLargestLambda As Double, mUse As Double, mEndUncertainty As Double
 Private mPoint As Long, mStation As Long, mKind As ECoupledPhysicalLimitKind
-Private mReachedMaterial As Boolean, mReturnedToZero As Boolean
+Private mReachedMaterial As Boolean, mReturnedToZero As Boolean, mHigherShoulder As Boolean
 
 ' Принимает ровно допустимые решённые поля, добавляя их к проверенной истории спада.
 Friend Sub Follow(ByVal solver As CCoupledNewtonSolver, ByVal path As CLoadPathVector, ByVal fields As Collection, _
         ByVal trace As CCoupledLoadTrace, ByVal policy As CCoupledSearchAccuracy, ByVal elasticWeight As Double, _
-        ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, ByVal maximumLambda As Double)
+        ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, ByVal maximumLambda As Double, ByVal firstPeakUpper As Double)
     If fields Is Nothing Or trace Is Nothing Then Exit Sub
     If fields.Count < 6 Or fields.Count <> trace.Count Or elasticWeight <= 0# Then Exit Sub
     Set mSolver = solver: Set mFields = fields: Set mPath = trace: Set mPolicy = policy
@@ -130,6 +130,10 @@ RestartStep:
                 solver.AcceptStep: fields.Add candidate: trace.Add 1#, factor
                 mLargestLambda = GeomMax(mLargestLambda, factor)
                 mLastLambda = factor: mUse = used: mPoint = point: mKind = kind: mStation = station
+                If Not mReachedMaterial And factor > firstPeakUpper And factor > oldLoad Then
+                    mHigherShoulder = True
+                    Exit Sub
+                End If
                 If restoring Then
                     recoveryStage = recoveryStage + 1
                     standard = RecentArcLength(weight): stepLength = standard: regularSteps = 0
@@ -192,6 +196,11 @@ Friend Function ReadEnd(ByRef largestLambda As Double, ByRef lastLambda As Doubl
     point = mPoint: kind = mKind: station = mStation: returnedToZero = mReturnedToZero
     ReadEnd = mReachedMaterial
 End Function
+
+' Показывает, что принято равновесие на восходящем участке выше проверенной верхней оценки первого пика.
+Friend Property Get ReachedHigherShoulder() As Boolean
+    ReachedHigherShoulder = mHigherShoulder
+End Property
 
 ' Строит совместную плоскость по ориентации поля и масштабированному приращению нагрузки.
 Private Function ArcPlane(ByRef anchor() As Double, ByRef guide() As Double, ByVal anchorFactor As Double, _

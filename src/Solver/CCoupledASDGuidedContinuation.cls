@@ -823,7 +823,7 @@ Friend Sub FollowSpatialTurn(ByVal solver As CCoupledNewtonSolver, ByRef offset(
         ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, ByVal policy As CCoupledSearchAccuracy, _
         ByVal budget As CCoupledWallBudget, ByVal maximum As Double, ByVal iterations As Long, _
         ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, ByVal screenTurn As Boolean, ByRef deferred As Boolean, _
-        Optional ByVal reduceFirstStep As Boolean = False)
+        Optional ByVal reduceFirstStep As Boolean = False, Optional ByVal verifyInitialLoad As Boolean = False)
     Set mBudget = budget: Set mAccuracy = policy
     Set mFields = New Collection: Set mTrace = New CCoupledLoadTrace
     mOffset = offset: mDirection = direction: mMaxLambda = maximum: mIterations = iterations
@@ -834,14 +834,19 @@ Friend Sub FollowSpatialTurn(ByVal solver As CCoupledNewtonSolver, ByRef offset(
     If fields.Count < 3 Or fields.Count <> trace.Count Then Exit Sub
     Dim i As Long, fraction As Double, factor As Double, field() As Double, older() As Double, previous() As Double
     Dim current() As Double, forces() As Double, use As Double, priorUse As Double, oldLoad As Double, priorLoad As Double, at As Double
+    Dim previousFraction As Double
     For i = 1 To fields.Count
         trace.ReadPoint i, fraction, factor: field = fields(i)
+        If verifyInitialLoad And Not mDesign And previousFraction = 1# And fraction = 1# And at < 1# And factor > 1# Then
+            CheckDesignLoad solver, current, field, at, factor
+            If mDesign Then mVerifiedDesignIndex = i
+        End If
         If Not ReplayPoint(solver, field, fraction, factor) Then Exit Sub
         If i > 2 Then older = previous: oldLoad = priorLoad
         If i > 1 Then previous = current: priorLoad = at: priorUse = use
         solver.CopyTrial current, forces: at = factor: use = solver.GoverningMaterialUse(False)
         AcceptOrdinary solver, current, forces, fraction, factor
-        If fraction = 1# And factor = 1# Then mDesign = True
+        previousFraction = fraction
         If screenTurn Then
             If i = fields.Count - 2 Then hasFirst = AcceptedTurnUse(solver, firstConcrete, firstSteel)
             If i = fields.Count Then hasLast = AcceptedTurnUse(solver, lastConcrete, lastSteel)
