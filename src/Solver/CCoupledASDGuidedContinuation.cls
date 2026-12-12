@@ -174,6 +174,11 @@ Friend Sub CopyAccepted(ByRef fields As Collection, ByRef trace As CCoupledLoadT
     Set fields = mFields: Set trace = mTrace
 End Sub
 
+' Добавляет подтверждённое окончание стали на той же принятой истории при прежнем максимуме.
+Friend Sub StoreCheckedSteelTail(ByVal fields As Collection, ByVal trace As CCoupledLoadTrace)
+    Set mFields = fields: Set mTrace = trace
+End Sub
+
 ' Возвращает наибольшую проверенную переменную нагрузку после полного приложения постоянных составляющих.
 Friend Property Get BestLambda() As Double
     BestLambda = mPeak

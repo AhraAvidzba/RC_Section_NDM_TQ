@@ -20,6 +20,7 @@ Private Const STEP_ATTEMPTS As Long = 64
 Private Const STRESS_TOLERANCE As Double = 0.0001 ' Нормированная невязка равновесия, МПа.
 Private Const RELATIVE_TOLERANCE As Double = 0.001
 Private Const JOINT_HANDOFF_DROP_PERCENT As Double = 5# ' Внутренняя контрольная точка полной траектории.
+Private Const STEEL_TAIL_START_USE As Double = 0.9 ' Доля физического предела для передачи позднего участка в совместную дугу.
 
 Private mSection As CSectionModel, mTransverse As CTransverseRebarLayout
 Private mProvider As CMaterialModelProvider, mOperators As CCoupledElasticState
@@ -564,14 +565,9 @@ Private Function ContinueJointAfterPeak(ByVal controlled As CCoupledDeformationC
         stopReason = "Не воспроизведена материальная история совместной дуги."
         GoTo Unresolved
     End If
-    Dim elasticField As Variant, field() As Double, zero() As Double, weight As Double
-    Dim offset() As Double, direction() As Double, strain() As Double, forces() As Double, stress() As Double
+    Dim offset() As Double, direction() As Double, weight As Double
     path.Components offset, direction
-    If mOperators.Solve(direction(1), direction(2), direction(3), direction(4), direction(5), direction(6), _
-            strain, forces, stress, elasticField) Then
-        field = elasticField: ReDim zero(1 To UBound(field))
-        weight = corrector.SpatialFieldDistance(zero, field)
-    End If
+    weight = ElasticArcWeight(corrector, direction)
     If weight <= 0# Then
         stopReason = "Не определён масштаб нагрузки совместной дуги."
         GoTo Unresolved
@@ -1954,7 +1950,8 @@ End Function
 Friend Sub FollowSpatialTurn(ByVal pass As CCoupledASDGuidedContinuation, ByVal spec As CMaterialModelSpec, _
         ByRef offset() As Double, ByRef direction() As Double, ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, _
         ByVal policy As CCoupledSearchAccuracy, ByVal maximum As Double, ByVal iterations As Long, ByVal screenTurn As Boolean, ByRef deferred As Boolean, _
-        Optional ByVal verifyInitialLoad As Boolean = False, Optional ByVal shortFirstStep As Boolean = False)
+        Optional ByVal verifyInitialLoad As Boolean = False, Optional ByVal shortFirstStep As Boolean = False, _
+        Optional ByVal trySteelTail As Boolean = False, Optional ByRef steelEnd As String = "")
     Dim concrete As New CCoupledConcreteResponse, response As New CCoupledReinforcedResponse, models As Object
     Dim meta As CResultMeta, solver As CCoupledNewtonSolver, fc As Double, ft As Double
     Set meta = PrepareResponse(spec, concrete, response, fc, ft, models)
@@ -1964,11 +1961,63 @@ Friend Sub FollowSpatialTurn(ByVal pass As CCoupledASDGuidedContinuation, ByVal 
     pass.FollowSpatialTurn solver, offset, direction, fields, trace, policy, mCapacityBudget, maximum, iterations, _
         STRESS_TOLERANCE, RELATIVE_TOLERANCE, screenTurn And Not mShortRecoveredTurn, deferred, _
         reduceFirstStep:=(mShortRecoveredTurn Or shortFirstStep), verifyInitialLoad:=verifyInitialLoad
+    If trySteelTail And Not deferred And Not mBuildingQuadratureGuide Then _
+        steelEnd = TryCompleteSpatialSteelTail(pass, solver, offset, direction, policy, maximum)
     If mBuildingQuadratureGuide And pass.GuideReady Then
         pass.CopyAccepted mCompletedGuideFields, mCompletedGuideTrace
         Err.Raise CAPACITY_GUIDE_READY, CAPACITY_GUIDE_READY_SOURCE, "Построение опорной траектории завершено."
     End If
 End Sub
+
+' Возвращает тензорную длину упругого поля от единичного множителя переменной нагрузки.
+Private Function ElasticArcWeight(ByVal solver As CCoupledNewtonSolver, ByRef direction() As Double) As Double
+    Dim elasticField As Variant, field() As Double, zero() As Double
+    Dim strain() As Double, forces() As Double, stress() As Double
+    If Not mOperators.Solve(direction(1), direction(2), direction(3), direction(4), direction(5), direction(6), _
+            strain, forces, stress, elasticField) Then Exit Function
+    field = elasticField: ReDim zero(1 To UBound(field))
+    ElasticArcWeight = solver.SpatialFieldDistance(zero, field)
+End Function
+
+' Продолжает принятую нисходящую ветвь при определяющей деформации стали.
+' Материальное окончание сохраняется отдельно от проверки предшествующего максимума.
+Private Function TryCompleteSpatialSteelTail(ByVal pass As CCoupledASDGuidedContinuation, ByVal solver As CCoupledNewtonSolver, _
+        ByRef offset() As Double, ByRef direction() As Double, ByVal policy As CCoupledSearchAccuracy, ByVal maximum As Double) As String
+    If mCapacityBudget.IsExpired Or policy.StopAfterFirstPeak Then Exit Function
+    Dim kind As ECoupledPhysicalLimitKind, utilization As Double
+    utilization = solver.GoverningMaterialUse(True, criticalKind:=kind)
+    If kind <> cplSteel Or utilization < STEEL_TAIL_START_USE Or utilization >= 1# Then Exit Function
+    Dim terminal As Double, actual() As Double, design As Boolean, witness As Long, previousDetails As String
+    If pass.CopyLimit(terminal, actual, design, witness, previousDetails) Then Exit Function
+    Dim fields As Collection, trace As CCoupledLoadTrace
+    pass.CopyAccepted fields, trace
+    If fields Is Nothing Or trace Is Nothing Then Exit Function
+    If fields.Count < 6 Or fields.Count <> trace.Count Then Exit Function
+    Dim entryIndex As Long, fraction As Double, entryLambda As Double, peak As Double
+    entryIndex = trace.Count: trace.ReadPoint entryIndex, fraction, entryLambda
+    peak = pass.BestLambda
+    If fraction <> 1# Or entryLambda <= 0# Or peak - entryLambda <= policy.PeakTolerance(peak) Then Exit Function
+
+    Dim weight As Double: weight = ElasticArcWeight(solver, direction)
+    If weight <= 0# Then Exit Function
+    Dim tail As New Collection, tailTrace As CCoupledLoadTrace, item As Variant
+    For Each item In fields: tail.Add item: Next item
+    Set tailTrace = trace.CopyPrefix(entryIndex)
+    If Not solver.ReplayAcceptedFields(tail, entryIndex) Then Exit Function
+    Dim path As New CLoadPathVector
+    path.Initialize offset(1), direction(1), offset(2), direction(2), offset(3), direction(3), _
+        offset(4), direction(4), offset(5), direction(5), offset(6), direction(6)
+    Dim arc As New CCoupledASDJointContinuation, started As Double, highest As Double, uncertainty As Double
+    Dim station As Long, returnedToZero As Boolean
+    started = mCapacityBudget.ElapsedSeconds
+    arc.Follow solver, path, tail, tailTrace, policy, weight, STRESS_TOLERANCE, RELATIVE_TOLERANCE, maximum, peak
+    If Not arc.ReadEnd(highest, terminal, utilization, uncertainty, witness, kind, station, returnedToZero) Then Exit Function
+    If highest <> peak Or tail.Count <= entryIndex Or kind <> cplSteel Then Exit Function
+    pass.StoreCheckedSteelTail tail, tailTrace
+    TryCompleteSpatialSteelTail = "Совместная дуга завершила деформацию стали после поля " & CStr(entryIndex) & _
+        ", lambda " & CStr(terminal) & ", использование " & CStr(utilization) & ", оценка " & CStr(uncertainty) & _
+        ", точка " & CStr(witness) & ", станция " & CStr(station) & ", время " & CStr(mCapacityBudget.ElapsedSeconds - started) & " с."
+End Function
 
 Friend Sub RefineSpatialPeak(ByVal pass As CCoupledASDGuidedContinuation, ByVal spec As CMaterialModelSpec, _
         ByRef offset() As Double, ByRef direction() As Double, ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, _

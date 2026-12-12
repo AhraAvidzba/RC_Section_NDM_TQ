@@ -5343,21 +5343,23 @@ Private Function TryFollowFirstSpatialDecline(ByVal history As Collection) As Bo
     mFirstSpatialDeclineTried = True
     mControlName = mControlName & "; пространственное продолжение от первого спада, поле " & CStr(history.Count)
     Dim deferred As Boolean
-    TryFollowFirstSpatialDecline = FollowRecoveredTurn(mTurnSource, mTurnSpec, history, mTrace, False, deferred, prioritizeCompression:=True)
+    TryFollowFirstSpatialDecline = FollowRecoveredTurn(mTurnSource, mTurnSpec, history, mTrace, False, deferred, firstSpatialDecline:=True)
 End Function
 
 ' Воспроизводит принятую ветвь на отдельном экземпляре материала и сохраняет подтверждённое окончание.
 Private Function FollowRecoveredTurn(ByVal analysis As CCoupledSectionAnalysis, ByVal spec As CMaterialModelSpec, _
         ByVal history As Collection, ByVal accepted As CCoupledLoadTrace, ByVal screenTurn As Boolean, ByRef deferred As Boolean, _
         Optional ByVal afterGrowth As Boolean = False, Optional ByVal useRefinedEntry As Boolean = False, _
-        Optional ByVal shortenedDecline As Boolean = False, Optional ByVal prioritizeCompression As Boolean = False) As Boolean
+        Optional ByVal shortenedDecline As Boolean = False, Optional ByVal firstSpatialDecline As Boolean = False) As Boolean
     Dim pass As New CCoupledASDGuidedContinuation, expired As Boolean, previousBest As Double
     previousBest = BestAdmissibleLambda
     If afterGrowth Then pass.UseRecoveredGrowthPrediction useRefinedEntry
     If shortenedDecline Then pass.UseShortenedDeclineControl
-    If prioritizeCompression Then pass.UseNearLimitCompressionPriority
+    If firstSpatialDecline Then pass.UseNearLimitCompressionPriority
     On Error GoTo Interrupted
-    analysis.FollowSpatialTurn pass, spec, mOffset, mDirection, history, accepted, mSearchAccuracy, mMaximumLambda, mMaxIterations, screenTurn, deferred
+    Dim steelEnd As String
+    analysis.FollowSpatialTurn pass, spec, mOffset, mDirection, history, accepted, mSearchAccuracy, mMaximumLambda, mMaxIterations, screenTurn, deferred, _
+        trySteelTail:=firstSpatialDecline, steelEnd:=steelEnd
     If deferred Then Exit Function
     Dim endFactor As Double, forces() As Double, atDesign As Boolean, witness As Long, why As String
     If pass.CopyLimit(endFactor, forces, atDesign, witness, why) Then
@@ -5378,6 +5380,7 @@ Collect:
     mTurnMaterialAdvance = pass.MaterialAdvanceDetails
     Dim factor As Double, actual() As Double, design As Boolean, point As Long, details As String
     Dim materialEnded As Boolean: materialEnded = pass.CopyLimit(factor, actual, design, point, details)
+    If Len(steelEnd) > 0 Then mTurnMaterialAdvance = mTurnMaterialAdvance & " " & steelEnd
     If materialEnded Then
         If factor >= previousBest And factor >= pass.BestLambda Then
             pass.CopyAccepted mLimitFields, mLimitTrace
@@ -5394,10 +5397,10 @@ Collect:
     End If
     If pass.BestLambda > previousBest Then
         pass.CopyAccepted mTurnFields, mTurnTrace: mTurnHighest = pass.BestLambda
-        mTurnMaterialEnded = materialEnded
+        mTurnMaterialEnded = materialEnded Or Len(steelEnd) > 0
         mFirstDeclineTailRetained = False
-    ElseIf prioritizeCompression And pass.BestLambda = previousBest And pass.BestLambda >= mTurnHighest Then
-        RetainFirstDeclineTail pass, history, accepted, materialEnded
+    ElseIf firstSpatialDecline And pass.BestLambda = previousBest And pass.BestLambda >= mTurnHighest Then
+        RetainFirstDeclineTail pass, history, accepted, materialEnded Or Len(steelEnd) > 0
     End If
     If expired Then Err.Raise vbObjectError + 1874, "CCoupledWallBudget", description
 End Function
