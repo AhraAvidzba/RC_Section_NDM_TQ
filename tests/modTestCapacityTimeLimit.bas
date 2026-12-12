@@ -5,6 +5,12 @@ Option Explicit
 ' ДЛЯ ТЕСТОВ. Классификация срока, повтор с нулевой историей и чтение снимка
 ' ==========================================================================
 
+#If VBA7 Then
+Private Declare PtrSafe Sub TestSleep Lib "kernel32" Alias "Sleep" (ByVal milliseconds As Long)
+#Else
+Private Declare Sub TestSleep Lib "kernel32" Alias "Sleep" (ByVal milliseconds As Long)
+#End If
+
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Проверяет раннюю остановку, выбор большей подтверждённой нагрузки и совместимость статусов.
 Public Function TestCapacityTimeLimitContract() As String
@@ -43,8 +49,41 @@ Public Function TestCapacityTimeLimitContract() As String
     shorter.Initialize 0.1, stopAtFirstPeak:=True, fullBranchSeconds:=1.5
     If normal.MaximumSearchSeconds <> 240# Or fast.MaximumSearchSeconds <> 120# Or shorter.MaximumSearchSeconds <> 1.5 Then _
         Err.Raise 5, , "Неверен общий бюджет времени."
+    TestCalculationBudgetPhases
     TestCapacityTimeLimitContract = "TOTAL CAPACITY TIME CONTRACT: passed=1; failed=0"
     Exit Function
 Failed:
     TestCapacityTimeLimitContract = "RUNTIME ERROR: " & Err.Description
 End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Проверяет, что паузы исключены, а поиск наследует остаток общего срока и сохраняет собственный короткий лимит.
+Private Sub TestCalculationBudgetPhases()
+    Const TOTAL_SECONDS As Double = 1#
+    Dim combined As New CCoupledWallBudget, inherited As New CCoupledWallBudget
+    combined.Initialize TOTAL_SECONDS, startImmediately:=False
+    TestSleep 1050
+    If combined.IsExpired Or combined.ElapsedSeconds <> 0# Then Err.Raise 5, , "Время до начала расчёта попало в лимит."
+
+    combined.ResumeCounting
+    TestSleep 80
+    combined.SuspendCounting
+    Dim spent As Double: spent = combined.ElapsedSeconds
+    If spent <= 0# Or spent >= TOTAL_SECONDS Then Err.Raise 5, , "Время прямого НДС измерено неверно."
+    TestSleep 1050
+    If combined.IsExpired Or combined.ElapsedSeconds <> spent Then Err.Raise 5, , "Пауза между расчётными этапами попала в лимит."
+
+    combined.ResumeCounting
+    inherited.Initialize 5#, combined
+    If inherited.MaximumSeconds <= 0# Or inherited.MaximumSeconds > TOTAL_SECONDS - spent Or _
+            inherited.LimitComment <> combined.LimitComment Then Err.Raise 5, , "Поиск не получил остаток общего лимита."
+    TestSleep 1050
+    combined.SuspendCounting
+    If Not combined.IsExpired Or Not inherited.IsExpired Then Err.Raise 5, , "Общий лимит не сработал после возобновления."
+
+    Dim active As New CCoupledWallBudget, shorter As New CCoupledWallBudget
+    active.Initialize 5#
+    shorter.Initialize 0.1, active
+    TestSleep 150
+    If Not shorter.IsExpired Or active.IsExpired Then Err.Raise 5, , "Потерян отдельный короткий лимит поиска."
+End Sub
