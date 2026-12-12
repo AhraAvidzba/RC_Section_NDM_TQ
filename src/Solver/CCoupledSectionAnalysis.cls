@@ -1949,7 +1949,7 @@ End Function
 Friend Sub FollowSpatialTurn(ByVal pass As CCoupledASDGuidedContinuation, ByVal spec As CMaterialModelSpec, _
         ByRef offset() As Double, ByRef direction() As Double, ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, _
         ByVal policy As CCoupledSearchAccuracy, ByVal maximum As Double, ByVal iterations As Long, ByVal screenTurn As Boolean, ByRef deferred As Boolean, _
-        Optional ByVal verifyInitialLoad As Boolean = False)
+        Optional ByVal verifyInitialLoad As Boolean = False, Optional ByVal shortFirstStep As Boolean = False)
     Dim concrete As New CCoupledConcreteResponse, response As New CCoupledReinforcedResponse, models As Object
     Dim meta As CResultMeta, solver As CCoupledNewtonSolver, fc As Double, ft As Double
     Set meta = PrepareResponse(spec, concrete, response, fc, ft, models)
@@ -1958,7 +1958,7 @@ Friend Sub FollowSpatialTurn(ByVal pass As CCoupledASDGuidedContinuation, ByVal 
     If mBuildingAdaptiveGuide Then pass.UseAdaptiveGuideRecovery
     pass.FollowSpatialTurn solver, offset, direction, fields, trace, policy, mCapacityBudget, maximum, iterations, _
         STRESS_TOLERANCE, RELATIVE_TOLERANCE, screenTurn And Not mShortRecoveredTurn, deferred, _
-        reduceFirstStep:=mShortRecoveredTurn, verifyInitialLoad:=verifyInitialLoad
+        reduceFirstStep:=(mShortRecoveredTurn Or shortFirstStep), verifyInitialLoad:=verifyInitialLoad
     If mBuildingQuadratureGuide And pass.GuideReady Then
         pass.CopyAccepted mCompletedGuideFields, mCompletedGuideTrace
         Err.Raise CAPACITY_GUIDE_READY, CAPACITY_GUIDE_READY_SOURCE, "Построение опорной траектории завершено."
@@ -2017,25 +2017,31 @@ Friend Function RefinedMaterialPeak(ByVal spec As CMaterialModelSpec, ByRef base
     End If
     Dim common As New Collection
     RefineSpatialPeak coarse, spec, baseLoad, direction, fields, trace, policy, maximum, iterations, firstError, why, 2, common:=common
-    If Not coarse.CopyLimit(factor, actual, design, firstPoint, details) Then Exit Function
+    If Not coarse.CopyLimit(factor, actual, design, firstPoint, details) Then GoTo ShortReplay
     Dim firstPrefix As Collection, firstTrace As CCoupledLoadTrace, terminalPeak As Boolean, firstSide As Long
     terminalPeak = coarse.TerminalPeakError(firstError, firstPoint, firstSide)
     If Not terminalPeak Then
-        If Not coarse.CopyPriorPeak(firstPrefix, firstTrace, actual) Then Exit Function
+        If Not coarse.CopyPriorPeak(firstPrefix, firstTrace, actual) Then GoTo ShortReplay
     End If
-    If firstError <= 0# Then Exit Function
+    If firstError <= 0# Then GoTo ShortReplay
     RefineSpatialPeak fine, spec, baseLoad, direction, fields, trace, policy, maximum, iterations, secondError, why, 4, coarse.BestLambda, firstError, common
-    If Not fine.CopyLimit(factor, actual, design, point, details) Or secondError <= 0# Then Exit Function
+    If Not fine.CopyLimit(factor, actual, design, point, details) Or secondError <= 0# Then GoTo ShortReplay
     If terminalPeak Then
-        If Not fine.HasTerminalWitness(firstPoint, firstSide) Then Exit Function
+        If Not fine.HasTerminalWitness(firstPoint, firstSide) Then GoTo ShortReplay
     End If
     Dim top As Double, allowance As Double
     top = fine.BestLambda: allowance = policy.PeakTolerance(GeomMin(top, coarse.BestLambda))
     totalError = Abs(top - coarse.BestLambda) + firstError + secondError
-    If totalError + GeomMax(0#, bound - top) > allowance Then Exit Function
-    If Not fine.CopyPriorPeak(prefix, peakTrace, actual) Then Exit Function
+    If totalError + GeomMax(0#, bound - top) > allowance Then GoTo ShortReplay
+    If Not fine.CopyPriorPeak(prefix, peakTrace, actual) Then GoTo ShortReplay
     details = details & " | Два разбиения: " & CStr(coarse.BestLambda) & " и " & CStr(top) & "; оценка погрешности " & CStr(totalError) & "."
     RefinedMaterialPeak = True
+    Exit Function
+
+ShortReplay:
+    If original Is Nothing Or mShortRecoveredTurn Or mCapacityBudget.IsExpired Then Exit Function
+    RefinedMaterialPeak = ConfirmPeakByReplay(spec, baseLoad, direction, fields, trace, policy, maximum, iterations, bound, _
+        original, fine, prefix, peakTrace, actual, point, totalError, details, shortStep:=True)
 End Function
 
 Private Function ReturnGuidedPeak(ByVal guide As CCoupledASDGuidedContinuation, ByVal path As CLoadPathVector, _
@@ -2066,12 +2072,14 @@ Private Function ReturnGuidedPeak(ByVal guide As CCoupledASDGuidedContinuation, 
 End Function
 
 
-' Сопоставляет сохранённую материальную ветвь с новым разбиением и сохраняет общий допуск пика.
+' Сопоставляет две материально завершённые ветви в общем допуске пика и общем сроке поиска.
+' Резервный повтор сам выбирает плоскости от последнего равновесия на восходящем плече.
 Private Function ConfirmPeakByReplay(ByVal spec As CMaterialModelSpec, ByRef offset() As Double, ByRef direction() As Double, _
         ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, ByVal policy As CCoupledSearchAccuracy, _
         ByVal maximum As Double, ByVal iterations As Long, ByVal bound As Double, ByVal original As CCoupledASDGuidedContinuation, _
-        ByVal fine As CCoupledASDGuidedContinuation, ByRef prefix As Collection, ByRef peakTrace As CCoupledLoadTrace, _
-        ByRef actual() As Double, ByRef point As Long, ByRef totalError As Double, ByRef details As String) As Boolean
+        ByRef fine As CCoupledASDGuidedContinuation, ByRef prefix As Collection, ByRef peakTrace As CCoupledLoadTrace, _
+        ByRef actual() As Double, ByRef point As Long, ByRef totalError As Double, ByRef details As String, _
+        Optional ByVal shortStep As Boolean = False) As Boolean
     Dim accepted As Collection, acceptedTrace As CCoupledLoadTrace
     original.CopyAccepted accepted, acceptedTrace
     If Not (accepted Is fields) Or Not (acceptedTrace Is trace) Then Exit Function
@@ -2085,6 +2093,7 @@ Private Function ConfirmPeakByReplay(ByVal spec As CMaterialModelSpec, ByRef off
     If Not TryRecordedPeakError(spec, offset, direction, fields, index, givenPeak, givenError, iterations) Then Exit Function
     If givenError >= policy.PeakTolerance(givenPeak) Then Exit Function
     Dim refinedError As Double, divisions As Long
+    If shortStep Then GoTo ReplayWithShortStep
     divisions = 2
     If index = fields.Count - 1 Then divisions = 4 ' Материальная граница закрывает первое правое плечо.
     RefineSpatialPeak fine, spec, offset, direction, fields, trace, policy, maximum, iterations, refinedError, why, divisions, givenPeak, givenError
@@ -2094,6 +2103,27 @@ Private Function ConfirmPeakByReplay(ByVal spec As CMaterialModelSpec, ByRef off
     If totalError + GeomMax(0#, bound - top) > policy.PeakTolerance(GeomMin(top, givenPeak)) Then Exit Function
     If Not fine.CopyPriorPeak(prefix, peakTrace, actual) Then Exit Function
     details = details & " | Исходная и разделённая ветви: " & CStr(givenPeak) & " и " & CStr(top) & _
+        "; частичные оценки " & CStr(givenError) & " и " & CStr(refinedError) & "; оценка погрешности " & CStr(totalError) & "."
+    ConfirmPeakByReplay = True
+    Exit Function
+
+ReplayWithShortStep:
+    If mCapacityBudget.IsExpired Then Exit Function
+    originalPrefix.Remove index ' Сохраняем восходящую историю до проверяемого пика.
+    Set originalTrace = originalTrace.CopyPrefix(index - 1)
+    Dim alternative As New CCoupledASDGuidedContinuation, deferred As Boolean
+    FollowSpatialTurn alternative, spec, offset, direction, originalPrefix, originalTrace, policy, maximum, iterations, _
+        False, deferred, verifyInitialLoad:=True, shortFirstStep:=True
+    If Not alternative.CopyLimit(materialFactor, actual, design, point, details) Then Exit Function
+    If Not alternative.CopyPriorPeak(prefix, peakTrace, actual) Then Exit Function
+    If prefix.Count < 3 Then Exit Function ' Для оценки нужна секущая двух точек перед максимумом.
+    alternative.CopyAccepted accepted, acceptedTrace
+    top = alternative.BestLambda
+    If Not TryRecordedPeakError(spec, offset, direction, accepted, prefix.Count, top, refinedError, iterations) Then Exit Function
+    totalError = Abs(top - givenPeak) + givenError + refinedError
+    If totalError + GeomMax(0#, bound - top) > policy.PeakTolerance(GeomMin(top, givenPeak)) Then Exit Function
+    Set fine = alternative
+    details = details & " | Повтор от восходящей ветви с уменьшенным стартовым шагом: " & CStr(givenPeak) & " и " & CStr(top) & _
         "; частичные оценки " & CStr(givenError) & " и " & CStr(refinedError) & "; оценка погрешности " & CStr(totalError) & "."
     ConfirmPeakByReplay = True
 End Function
