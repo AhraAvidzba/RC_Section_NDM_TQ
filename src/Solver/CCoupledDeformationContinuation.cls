@@ -37,6 +37,7 @@ Private Type TMaterialCrossing
 End Type
 
 Private mTurnSource As CCoupledSectionAnalysis, mTurnSpec As CMaterialModelSpec, mTurnTried As Boolean
+Private mFollowFirstSpatialDecline As Boolean, mFirstSpatialDeclineTried As Boolean
 Private mTurnAnchor As Collection, mTurnAnchorTrace As CCoupledLoadTrace
 Private mRecoveryEntryIndex As Long, mRecoveryStages As Long
 Private mTurnFields As Collection, mTurnTrace As CCoupledLoadTrace, mTurnHighest As Double
@@ -189,6 +190,7 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
     Set mSolver = solver: Set mReinforcement = reinforcement
     Set mExplorationFields = Nothing: Set mExplorationTraces = Nothing: Set mExplorationOrigins = Nothing
     Set mTurnAnchor = Nothing: Set mTurnAnchorTrace = Nothing: mTurnTried = False: mRecoveryEntryIndex = 0: mRecoveryStages = 0
+    mFirstSpatialDeclineTried = False
     mTurnMaterialEnded = False: mTurnMaterialAdvance = vbNullString
     Set mTurnFields = Nothing: Set mTurnTrace = Nothing: mTurnHighest = 0#
     Set mReachedFields = Nothing: Set mReachedTrace = Nothing: mReachedLambda = -1#
@@ -738,6 +740,9 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
             ' Допустимая проба опорного спада проверяется повторно по фактической истории целевой квадратуры.
             If mSolver.BuildsCapacityGuide And (mLocalPeak > 0# Or Not mSolver.ConfirmsFirstGuidePeak) And _
                 (mUsesTransverseControl Or mUsesFieldControl Or UsesASDGeometricControl()) Then GoTo ContinueUnverifiedDecline
+            If reinforced Then
+                If TryFollowFirstSpatialDecline(history) Then Exit Sub
+            End If
             If VerifyPeak(history, left, current, trial, reinforced, declinedField) Then
                 If mFirstPeakDropReached Then Exit Sub
                 If Not reinforced Then Exit Sub
@@ -5328,12 +5333,27 @@ Private Function FollowShortenedDecline() As Boolean
     FollowShortenedDecline = FollowRecoveredTurn(mTurnSource, mTurnSpec, history, trace, False, deferred, shortenedDecline:=True)
 End Function
 
+' Продолжает от последней принятой точки при первом наблюдаемом спаде пропорциональной пространственной нагрузки.
+' Пробное поле спада в историю не входит. Публикация предела остаётся за проверкой материала и максимума.
+Private Function TryFollowFirstSpatialDecline(ByVal history As Collection) As Boolean
+    If Not mFollowFirstSpatialDecline Or mFirstSpatialDeclineTried Or mTurnSource Is Nothing Then Exit Function
+    If history.Count < 6 Or mSolver.WallTimeExpired Then Exit Function
+    mFirstSpatialDeclineTried = True
+    mControlName = mControlName & "; пространственное продолжение от первого спада, поле " & CStr(history.Count)
+    Dim deferred As Boolean
+    TryFollowFirstSpatialDecline = FollowRecoveredTurn(mTurnSource, mTurnSpec, history, mTrace, False, deferred, prioritizeCompression:=True)
+End Function
+
 ' Воспроизводит принятую ветвь на отдельном экземпляре материала и сохраняет подтверждённое окончание.
-Private Function FollowRecoveredTurn(ByVal analysis As CCoupledSectionAnalysis, ByVal spec As CMaterialModelSpec, ByVal history As Collection, ByVal accepted As CCoupledLoadTrace, ByVal screenTurn As Boolean, ByRef deferred As Boolean, Optional ByVal afterGrowth As Boolean = False, Optional ByVal useRefinedEntry As Boolean = False, Optional ByVal shortenedDecline As Boolean = False) As Boolean
+Private Function FollowRecoveredTurn(ByVal analysis As CCoupledSectionAnalysis, ByVal spec As CMaterialModelSpec, _
+        ByVal history As Collection, ByVal accepted As CCoupledLoadTrace, ByVal screenTurn As Boolean, ByRef deferred As Boolean, _
+        Optional ByVal afterGrowth As Boolean = False, Optional ByVal useRefinedEntry As Boolean = False, _
+        Optional ByVal shortenedDecline As Boolean = False, Optional ByVal prioritizeCompression As Boolean = False) As Boolean
     Dim pass As New CCoupledASDGuidedContinuation, expired As Boolean, previousBest As Double
     previousBest = BestAdmissibleLambda
     If afterGrowth Then pass.UseRecoveredGrowthPrediction useRefinedEntry
     If shortenedDecline Then pass.UseShortenedDeclineControl
+    If prioritizeCompression Then pass.UseNearLimitCompressionPriority
     On Error GoTo Interrupted
     analysis.FollowSpatialTurn pass, spec, mOffset, mDirection, history, accepted, mSearchAccuracy, mMaximumLambda, mMaxIterations, screenTurn, deferred
     If deferred Then Exit Function
@@ -5396,8 +5416,11 @@ Private Function TurnProvidesLowerBound() As Boolean
     TurnProvidesLowerBound = (mTurnHighest > GeomMax(mBestLambda, mReachedLambda))
 End Function
 
-Friend Sub UseSpatialTurnSource(ByVal source As CCoupledSectionAnalysis, ByVal spec As CMaterialModelSpec)
+' Подключает отдельный пространственный проход к текущему пути и его материальной модели.
+Friend Sub UseSpatialTurnSource(ByVal source As CCoupledSectionAnalysis, ByVal spec As CMaterialModelSpec, _
+        Optional ByVal followFirstDecline As Boolean = False)
     Set mTurnSource = source: Set mTurnSpec = spec
+    mFollowFirstSpatialDecline = followFirstDecline
 End Sub
 
 

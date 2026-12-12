@@ -29,6 +29,7 @@ Private mRefinedEntryIndex As Long, mRefinedEntryLambda As Double
 Private mUseRefinedEntry As Boolean, mUseWidePrediction As Boolean
 Private mWidePhaseUsed As Boolean
 Private mUseShortenedDecline As Boolean
+Private mPrioritizeNearLimitCompression As Boolean
 Private mAdaptiveGuideRecovery As Boolean, mGuideReady As Boolean
 Private mReturnedToZero As Boolean
 
@@ -413,6 +414,7 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
     guardBand = mAccuracy.MaterialStrainRelativeTolerance
     mixedRecovery = solver.UsesMixedASDRecovery(baseLoad, direction)
     Dim preferCompression As Boolean, smoothAtCeiling As Long
+    Dim nearCompression As Boolean, prioritizeCompression As Boolean
     Dim rescaledOnRise As Boolean, slopeCosine As Double, refreshedLength As Double
     Dim shortenedTerminal As Boolean, descendingSpan As Double, recoveryChord As Double
     Dim directShear As Boolean: directShear = mAccuracy.UsesDirectShearContinuation
@@ -533,10 +535,15 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
             solved = localized
             If Not solved Then solver.DiscardStep
         End If
-        If Not solved And preferCompression And rise > 0# And currentUse < mBandFloor And Not mBudget.IsExpired Then
-            materialAdvance = TryIntermediateCompression(solver, baseLoad, direction, previous, current, previousLoad, factor, _
-                currentUse, guardBand, found, response)
-            solved = materialAdvance
+        nearCompression = (mBandFloor - currentUse <= 8# * guardBand)
+        prioritizeCompression = (mPrioritizeNearLimitCompression And mTrackPrior And Not solver.BuildsCapacityGuide And _
+            cuts = 0 And nearCompression And factor > previousLoad And previousLoad > olderLoad)
+        If Not solved And rise > 0# And currentUse < mBandFloor And Not mBudget.IsExpired Then
+            If preferCompression Or prioritizeCompression Then
+                materialAdvance = TryIntermediateCompression(solver, baseLoad, direction, previous, current, previousLoad, factor, _
+                    currentUse, guardBand, found, response)
+                solved = materialAdvance
+            End If
         End If
         deferReduced = directShear And factor < previousLoad And previousLoad < olderLoad And _
             olderLoad - factor <= mAccuracy.PeakTolerance(factor)
@@ -619,8 +626,8 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
                 End If
             End If
         Next dispatch
-        If Not solved And cuts = 0 And rise > 0# And currentUse < mBandFloor And _
-                (mUseShortenedDecline Or mBandFloor - currentUse <= 8# * guardBand) And Not mBudget.IsExpired Then
+        If Not solved And Not prioritizeCompression And cuts = 0 And rise > 0# And currentUse < mBandFloor And _
+                (mUseShortenedDecline Or nearCompression) And Not mBudget.IsExpired Then
             materialAdvance = TryIntermediateCompression(solver, baseLoad, direction, previous, current, previousLoad, factor, _
                 currentUse, guardBand, found, response)
         End If
@@ -813,8 +820,11 @@ End Function
 
 ' Число проб и принятых состояний по промежуточной мере сжатия для протокола сходимости.
 Friend Property Get MaterialAdvanceDetails() As String
-    If mMaterialAdvanceProbes > 0 Then MaterialAdvanceDetails = "проб по мере сжатия после отказа дуги: " & _
-        CStr(mMaterialAdvanceProbes) & "; принято полей: " & CStr(mMaterialAdvancePoints)
+    If mMaterialAdvanceProbes > 0 Then
+        Dim caption As String: caption = "проб по мере сжатия после отказа дуги: "
+        If mPrioritizeNearLimitCompression Then caption = "проб по мере сжатия: "
+        MaterialAdvanceDetails = caption & CStr(mMaterialAdvanceProbes) & "; принято полей: " & CStr(mMaterialAdvancePoints)
+    End If
     If mRefinedEntryIndex > 0 Then MaterialAdvanceDetails = MaterialAdvanceDetails & " Проба уточнённой касательной после поля " & _
         CStr(mRefinedEntryIndex) & ", lambda " & CStr(mRefinedEntryLambda) & "."
 End Property
@@ -1434,6 +1444,11 @@ End Function
 ' Разрешает промежуточную меру материала и рост геометрического шага после сокращения на спаде.
 Friend Sub UseShortenedDeclineControl()
     mUseShortenedDecline = True
+End Sub
+
+' При возобновившемся росте нагрузки у предела позволяет проверить цель сжатия перед пространственной дугой.
+Friend Sub UseNearLimitCompressionPriority()
+    mPrioritizeNearLimitCompression = True
 End Sub
 
 ' Применяет более длинную секущую после подтверждённого восстановления нагрузки.

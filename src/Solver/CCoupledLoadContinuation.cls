@@ -211,8 +211,12 @@ Private Function TraceCapacityBranch(ByVal fields As Collection, ByVal maximumLa
     Dim controlled As New CCoupledDeformationContinuation
     If Not mTestArcProbeRecords Is Nothing Then controlled.TestSetArcProbeCapture mTestArcProbeRecords, mTestCapturePeak
     Set mActiveDeformation = controlled
-    If mHasOffset And mSolver.HasPrincipalBoundaries And Not mSearchAccuracy Is Nothing Then
-        If Not mSearchAccuracy.StopAfterFirstPeak Then controlled.UseSpatialTurnSource analysis, spec
+    Dim followFirstDecline As Boolean
+    If Not mHasOffset And mDirection(4) <> 0# And (mDirection(5) <> 0# Or mDirection(6) <> 0#) Then
+        followFirstDecline = (mDirection(1) <> 0# Or mDirection(2) <> 0# Or mDirection(3) <> 0#)
+    End If
+    If (mHasOffset Or followFirstDecline) And mSolver.HasPrincipalBoundaries And Not mSearchAccuracy Is Nothing Then
+        If Not mSearchAccuracy.StopAfterFirstPeak Then controlled.UseSpatialTurnSource analysis, spec, followFirstDecline
     End If
     On Error GoTo BranchStopped
     controlled.trace mSolver, mReinforcement, mOffset, mDirection, fields, _

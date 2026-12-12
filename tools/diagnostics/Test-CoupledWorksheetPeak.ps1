@@ -327,7 +327,7 @@ try {
  $factor = [double]$row[37]
  if ($factor -le 0 -or [double]::IsNaN($factor) -or [double]::IsInfinity($factor)) {throw 'Некорректный предельный множитель.'}
  if ($All6Fixture) {
-    $referenceFactor=if ($HoopSpacing -eq 150) { [double]$fixture.baseline } else {4.505503518564681}
+    $referenceFactor=[double]$fixture.baseline
     if ([Math]::Abs($factor/$referenceFactor - 1.0) -gt [double]$catalog.relative_capacity_tolerance) {
         throw "Расхождение предела тяжёлого All6 превышает допуск каталога. Получено $factor, эталон $referenceFactor."
     }
