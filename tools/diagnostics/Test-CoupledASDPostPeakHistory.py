@@ -13,6 +13,14 @@ API = run_path(str(HERE/"Test-CoupledASDStepIntegration.py"))
 SENSITIVITY = run_path(str(HERE/"Test-CoupledMyMinimaxCompression.py"))["TestTerminalSensitivity"]
 
 
+class EquilibriumVerificationError(ValueError):
+    """Хранит измеренные причины отказа проверки одного принятого состояния."""
+
+    def __init__(self, index, details):
+        super().__init__(f"В состоянии {index} не подтверждены равновесие или допустимость материала.")
+        self.details = dict(index=index, **details)
+
+
 def verify(case, geometry, prefix, following, output, excel_case=None):
     """Повторяет исходные и новые поля по порядку, возвращает первую проверенную границу сжатия и предшествующий максимум."""
     model, base_fields, base_trace = API["model_from_case"](case, geometry)
@@ -70,9 +78,14 @@ def verify_sequence(model, fields, trace, relative_accuracy, prefix, output, *, 
             _, weak, tol, concrete, steel, _, signed = model.TestEvaluate(field, factor, signed_forces=True)
             _, external, forces, _ = native.EvaluateTest(field, factor, model.offset, model.direction, np.zeros(60), 0., 0.)
             actual_error = (forces - model.offset - factor*model.direction)/model.force_scales
-            residual = float(max(*weak, *external, *abs(signed), *abs(actual_error))/tol)
-            if residual > 1.+1.e-7 or max(concrete, steel) > 1. or np.max(abs(actual_error-signed)) > 1.e-7:
-                raise ValueError(f"В состоянии {index} не подтверждены равновесие или допустимость материала.")
+            internal_ratio = float(max(np.max(weak), np.max(abs(signed))) / tol)
+            native_ratio = float(max(np.max(external), np.max(abs(actual_error))) / tol)
+            residual = max(internal_ratio, native_ratio)
+            force_difference = float(np.max(abs(actual_error - signed)))
+            if residual > 1.+1.e-7 or max(concrete, steel) > 1. or force_difference > 1.e-7:
+                details = dict(internal_ratio=internal_ratio, native_ratio=native_ratio, force_difference=force_difference,
+                               material_concrete=float(concrete), material_steel=float(steel), tolerance=float(tol))
+                raise EquilibriumVerificationError(index, details)
             if states and fraction == 1. and index > prefix and terminal is None and .99 <= concrete <= 1. and concrete > states[-1]["concrete"]:
                 prior = dict(factor=states[-1]["lambda"], compression_use=states[-1]["concrete"])
                 result = SENSITIVITY(model, field, factor, concrete, prior, relative_accuracy, componentwise=componentwise_terminal)
