@@ -99,6 +99,7 @@ Private mMaterialEventPoint As Long, mMaterialEventDetails As String
 Private mMaterialKind As ECoupledPhysicalLimitKind, mMaterialEventKind As ECoupledPhysicalLimitKind
 Private mMaterialProximityReached As Boolean, mMaterialProximityDetails As String
 Private mFirstPeakDropReached As Boolean, mFirstPeakActualDrop As Double
+Private mFirstPeakShoulderFields As Collection, mFirstPeakShoulderTrace As CCoupledLoadTrace
 Private mProbeCount As Long
 Private mYieldRecoveryProbes As Long, mYieldRecoveredPoints As Long
 Private mSpatialReversalsRejected As Long
@@ -220,6 +221,7 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
     mMaterialKind = cplNone: mMaterialEventKind = cplNone
     mMaterialProximityReached = False: mMaterialProximityDetails = vbNullString
     mFirstPeakDropReached = False: mFirstPeakActualDrop = 0#
+    Set mFirstPeakShoulderFields = Nothing: Set mFirstPeakShoulderTrace = Nothing
     mYieldRecoveryProbes = 0: mYieldRecoveredPoints = 0: mFixedYieldRecoveryProbes = 0
     mSpatialReversalsRejected = 0
     mPrincipalCornerProbes = 0: mPrincipalCorners = 0: mHasCornerReference = False
@@ -3839,8 +3841,21 @@ Private Function TryCompleteFirstPeak(ByVal history As Collection, ByRef current
     ' Передаёт фактическое поле, подтвердившее спад. При пространственном
     ' уточнении хвост отличается от исходной истории до проверки плеч.
     If verifiedTailTrace Is Nothing Then Set verifiedTailTrace = mTrace
+    Set mFirstPeakShoulderFields = history
+    Set mFirstPeakShoulderTrace = verifiedTailTrace
     NotifyProgress history, verifiedTailTrace
     TryCompleteFirstPeak = True
+End Function
+
+' Отдаёт копию проверенной ветви до точки спада. Поле максимума хранится отдельно для Results.
+Friend Function CopyFirstPeakShoulder(ByRef fields As Collection, ByRef trace As CCoupledLoadTrace) As Boolean
+    If mFirstPeakShoulderFields Is Nothing Or mFirstPeakShoulderTrace Is Nothing Then Exit Function
+    If mFirstPeakShoulderFields.Count > mFirstPeakShoulderTrace.Count Then Exit Function
+    Set fields = New Collection
+    Dim field As Variant
+    For Each field In mFirstPeakShoulderFields: fields.Add field: Next field
+    Set trace = mFirstPeakShoulderTrace.CopyPrefix(fields.Count)
+    CopyFirstPeakShoulder = True
 End Function
 
 ' Сохраняет линейную меру на коротком различимом спаде уточнённого пика.
@@ -3906,6 +3921,11 @@ End Function
 ' Отличает инженерное завершение по первому пику от завершения ветви материальным ограничением.
 Friend Property Get FirstPeakDropReached() As Boolean
     FirstPeakDropReached = mFirstPeakDropReached
+End Property
+
+' Показывает, применялась ли у контроллера локальная остановка по первому пику.
+Friend Property Get UsesFirstPeakStop() As Boolean
+    If Not mSearchAccuracy Is Nothing Then UsesFirstPeakStop = mSearchAccuracy.StopAfterFirstPeak
 End Property
 
 

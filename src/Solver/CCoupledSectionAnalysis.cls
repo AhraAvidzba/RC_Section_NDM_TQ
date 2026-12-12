@@ -19,6 +19,7 @@ Private Const INITIAL_STEPS As Long = 4
 Private Const STEP_ATTEMPTS As Long = 64
 Private Const STRESS_TOLERANCE As Double = 0.0001 ' Нормированная невязка равновесия, МПа.
 Private Const RELATIVE_TOLERANCE As Double = 0.001
+Private Const JOINT_HANDOFF_DROP_PERCENT As Double = 5# ' Внутренняя контрольная точка полной траектории.
 
 Private mSection As CSectionModel, mTransverse As CTransverseRebarLayout
 Private mProvider As CMaterialModelProvider, mOperators As CCoupledElasticState
@@ -200,13 +201,15 @@ Private Function SolveCapacityFixed(ByVal loads As CSectionLoadState, ByVal load
         Optional ByRef acceptedTrace As CCoupledLoadTrace = Nothing, _
         Optional ByVal progress As ICoupledContinuationProgress = Nothing, _
         Optional ByVal relativeLambdaTolerance As Double = 0#, _
-        Optional ByVal startFromAcceptedPrincipalSeeds As Boolean = False) As CCapacityResult
+        Optional ByVal startFromAcceptedPrincipalSeeds As Boolean = False, _
+        Optional ByVal prepareJointArc As Boolean = False) As CCapacityResult
     Dim result As CCapacityResult, originalFields As Collection, governingLower As Double, unresolvedMaterial As Boolean
     Dim failedPrincipalDeparture As Boolean
     Set result = SolveCapacityAttempt(loads, loadPath, spec, initialLambda, maximumLambda, LambdaTolerance, maxIterations, _
         acceptedTrace, progress, AcceptedFields:=originalFields, relativeLambdaTolerance:=relativeLambdaTolerance, _
         governingLower:=governingLower, unresolvedMaterial:=unresolvedMaterial, failedPrincipalDeparture:=failedPrincipalDeparture, _
-        useAcceptedPrincipalSeeds:=startFromAcceptedPrincipalSeeds, directShearContinuation:=startFromAcceptedPrincipalSeeds)
+        useAcceptedPrincipalSeeds:=startFromAcceptedPrincipalSeeds, directShearContinuation:=startFromAcceptedPrincipalSeeds, _
+        prepareJointArc:=prepareJointArc)
     Set SolveCapacityFixed = result
     KeepAutomaticHistory originalFields, acceptedTrace
     If Not mCalibratedASD Or result.HasSteelLimitPoint Or result.HasUltimatePoint Then Exit Function
@@ -341,7 +344,7 @@ Private Function SolveCapacityAttempt(ByVal loads As CSectionLoadState, ByVal lo
         Optional ByVal relativeLambdaTolerance As Double = 0#, Optional ByRef governingLower As Double = 0#, _
         Optional ByVal useAcceptedPrincipalSeeds As Boolean = False, Optional ByRef unresolvedMaterial As Boolean = False, _
         Optional ByVal shortRecoveredTurn As Boolean = False, Optional ByRef failedPrincipalDeparture As Boolean = False, _
-        Optional ByVal directShearContinuation As Boolean = False) As CCapacityResult
+        Optional ByVal directShearContinuation As Boolean = False, Optional ByVal prepareJointArc As Boolean = False) As CCapacityResult
     Dim capacity As New CCapacityResult, meta As CResultMeta, reason As String
     Set SolveCapacityAttempt = capacity
     Set mCapacityActiveBranch = Nothing
@@ -356,9 +359,11 @@ Private Function SolveCapacityAttempt(ByVal loads As CSectionLoadState, ByVal lo
         Exit Function
     End If
 
-    Dim accuracyPolicy As New CCoupledSearchAccuracy
-    accuracyPolicy.Initialize LambdaTolerance, relativeLambdaTolerance, stopAtFirstPeak:=mCapacityStopAfterPeak, _
-        requiredDropPercent:=mCapacityPeakDropPercent, fullBranchSeconds:=mCapacityPolicy.MaximumSearchSeconds, _
+    Dim accuracyPolicy As New CCoupledSearchAccuracy, dropPercent As Double
+    dropPercent = mCapacityPeakDropPercent
+    If prepareJointArc Then dropPercent = JOINT_HANDOFF_DROP_PERCENT
+    accuracyPolicy.Initialize LambdaTolerance, relativeLambdaTolerance, stopAtFirstPeak:=(mCapacityStopAfterPeak Or prepareJointArc), _
+        requiredDropPercent:=dropPercent, fullBranchSeconds:=mCapacityPolicy.MaximumSearchSeconds, _
         directShearContinuation:=directShearContinuation
     Dim path As CLoadPathVector
     Set path = BuildPath(loads, loadPath, reason)
@@ -377,7 +382,7 @@ Private Function SolveCapacityAttempt(ByVal loads As CSectionLoadState, ByVal lo
 
     Dim activeProgress As ICoupledContinuationProgress: Set activeProgress = AutomaticProgress(progress)
     Dim solver As CCoupledNewtonSolver, branch As New CCoupledLoadContinuation
-    Set solver = CreateNewtonSolver(response, fc, ft, models)
+    Set solver = CreateNewtonSolver(response, fc, ft, models, prepareJointArc)
     If useAcceptedPrincipalSeeds Then solver.UseAcceptedPrincipalSeeds
     If directShearContinuation Then solver.UseAssembledShearFace
     If mCalibratedASD Then
@@ -419,14 +424,25 @@ Private Function SolveCapacityAttempt(ByVal loads As CSectionLoadState, ByVal lo
             hasMaterial = controlled.CopyMaterialLimit(low, high, criticalPoint, criticalKind)
             Dim peak As Double, accuracy As Double, designVerified As Boolean
             If controlled.CopyPeak(peak, accuracy, designVerified) Then
+                Dim continuedJointArc As Boolean, endPoint As Long, endKind As ECoupledPhysicalLimitKind
+                If prepareJointArc And controlled.FirstPeakDropReached Then
+                    continuedJointArc = ContinueJointAfterPeak(controlled, path, loadPath, spec, peak, accuracy, maximumLambda, _
+                        capacity, meta, AcceptedFields, acceptedTrace, endPoint, endKind)
+                    If Not continuedJointArc Then
+                        ReportAcceptedProgress activeProgress, AcceptedFields, acceptedTrace, capacity.ResultMeta
+                        Exit Function
+                    End If
+                End If
                 path.TargetSix peak, limitTarget
                 ultimate = limitTarget
                 loads.MoveResultantsToLoadPoint mCenterX, mCenterY, ultimate
                 Dim firstPeakDrop As Double
-                If controlled.FirstPeakDropReached Then firstPeakDrop = accuracyPolicy.PeakDropPercent
+                If controlled.FirstPeakDropReached And Not continuedJointArc Then firstPeakDrop = accuracyPolicy.PeakDropPercent
                 capacity.InitializeCoupledPeak peak, accuracy, designVerified, ultimate, loadPath, meta.diagnosticDetails, firstPeakDrop
                 If capacity.ResultMeta.InternalStatus = rsNumericalFailure Then
                     capacity.StoreCoupledStopComment "Пик не отделён от заданной нагрузки."
+                ElseIf continuedJointArc Then
+                    capacity.StoreCoupledStopComment "Пик ветви; " & LCase$(ShortMaterialStop(endPoint, endKind))
                 ElseIf controlled.FirstPeakDropReached Then
                     capacity.StoreCoupledStopComment "Первый пик: спад " & format$(controlled.FirstPeakActualDropPercent, "0.00") & _
                         "% (порог " & CStr(firstPeakDrop) & "%)."
@@ -437,7 +453,12 @@ Private Function SolveCapacityAttempt(ByVal loads As CSectionLoadState, ByVal lo
                 End If
                 controlled.CopyLimitState limitHistory, actual
                 SaveCapacityFields capacity, solver, spec, limitHistory, response, concrete, models, limitTarget, actual, fc, ft
-                ReportAcceptedProgress activeProgress, limitHistory, acceptedTrace, capacity.ResultMeta
+                If continuedJointArc Then
+                    ReportAcceptedProgress activeProgress, AcceptedFields, acceptedTrace, capacity.ResultMeta
+                    ReportAcceptedProgress activeProgress, limitHistory, controlled.SavedTrace, capacity.ResultMeta
+                Else
+                    ReportAcceptedProgress activeProgress, limitHistory, acceptedTrace, capacity.ResultMeta
+                End If
                 Exit Function
             End If
         End If
@@ -479,6 +500,7 @@ Private Function SolveCapacityAttempt(ByVal loads As CSectionLoadState, ByVal lo
             low = controlled.BestAdmissibleLambda
             criticalPoint = controlled.MaterialEventPoint: criticalKind = controlled.MaterialEventKind
             unresolvedMaterial = (criticalKind <> cplNone)
+            If prepareJointArc Then ApplyFullJointStopComment meta, acceptedTrace, unresolvedMaterial
             If criticalPoint > 0 Then meta.resultComment = meta.resultComment & " " & MaterialControlDescription(criticalPoint, criticalKind) & "."
         End If
         capacity.InitializeCoupledUnresolved meta, loadPath, low
@@ -487,6 +509,108 @@ Private Function SolveCapacityAttempt(ByVal loads As CSectionLoadState, ByVal lo
         End If
         If Not mAutomaticActive Then ReportAcceptedProgress activeProgress, AcceptedFields, acceptedTrace, capacity.ResultMeta
     End If
+End Function
+
+' Внутренняя проверка спада сохраняет причину остановки полного поиска перед передачей истории.
+Private Sub ApplyFullJointStopComment(ByVal meta As CResultMeta, ByVal trace As CCoupledLoadTrace, ByVal nearMaterial As Boolean)
+    Dim cause As String
+    Select Case meta.InternalStatus
+        Case rsTimeOut: cause = mCapacityBudget.LimitComment
+        Case rsNumericalFailure
+            If Not CapacityRetryCode(meta.ResultCode) Or meta.ResultCode = rcLoadPathReturnedToZero Then Exit Sub
+            cause = "NumFail"
+        Case Else: Exit Sub
+    End Select
+    Dim greatest As Double, afterPeak As Boolean, descending As Boolean
+    If Not trace Is Nothing Then trace.ReadAcceptedStage RELATIVE_TOLERANCE, greatest, afterPeak, descending
+    meta.resultComment = mCapacityPolicy.UnfinishedComment(cause, afterPeak, descending, False, nearMaterial)
+End Sub
+
+' Продолжает проверенный спад на отдельном экземпляре материала. Пик публикуется только после материального окончания.
+Private Function ContinueJointAfterPeak(ByVal controlled As CCoupledDeformationContinuation, ByVal path As CLoadPathVector, _
+        ByVal loadPath As String, ByVal spec As CMaterialModelSpec, ByVal peak As Double, ByVal peakError As Double, _
+        ByVal maximumLambda As Double, ByVal capacity As CCapacityResult, ByRef meta As CResultMeta, _
+        ByRef fields As Collection, ByRef trace As CCoupledLoadTrace, ByRef endPoint As Long, _
+        ByRef endKind As ECoupledPhysicalLimitKind) As Boolean
+    Dim lastLambda As Double, reached As Double, utilization As Double, lambdaError As Double, station As Long
+    Dim returnedToZero As Boolean, stopReason As String, diagnostic As String
+    reached = peak: lastLambda = peak
+    Dim shoulder As Collection, shoulderTrace As CCoupledLoadTrace
+    If Not controlled.CopyFirstPeakShoulder(shoulder, shoulderTrace) Then
+        stopReason = "Не восстановлена проверенная ветвь после пика."
+        GoTo Unresolved
+    End If
+    Set fields = shoulder: Set trace = shoulderTrace
+    Dim fraction As Double: trace.ReadPoint trace.Count, fraction, lastLambda
+    If fraction <> 1# Then
+        stopReason = "На входе совместной дуги не приложена постоянная часть."
+        GoTo Unresolved
+    End If
+    On Error GoTo Interrupted
+    Dim concrete As New CCoupledConcreteResponse, response As New CCoupledReinforcedResponse
+    Dim calibration As CResultMeta, models As Object, fc As Double, ft As Double, corrector As CCoupledNewtonSolver
+    Set calibration = PrepareResponse(spec, concrete, response, fc, ft, models)
+    If calibration.InternalStatus <> rsUnset Then
+        capacity.InitializeCoupledUnresolved calibration, loadPath, reached
+        Exit Function
+    End If
+    Set corrector = CreateNewtonSolver(response, fc, ft, models)
+    If Not corrector.ReplayAcceptedFields(fields, fields.Count) Then
+        stopReason = "Не воспроизведена материальная история совместной дуги."
+        GoTo Unresolved
+    End If
+    Dim elasticField As Variant, field() As Double, zero() As Double, weight As Double
+    Dim offset() As Double, direction() As Double, strain() As Double, forces() As Double, stress() As Double
+    path.Components offset, direction
+    If mOperators.Solve(direction(1), direction(2), direction(3), direction(4), direction(5), direction(6), _
+            strain, forces, stress, elasticField) Then
+        field = elasticField: ReDim zero(1 To UBound(field))
+        weight = corrector.SpatialFieldDistance(zero, field)
+    End If
+    If weight <= 0# Then
+        stopReason = "Не определён масштаб нагрузки совместной дуги."
+        GoTo Unresolved
+    End If
+    Dim continuation As New CCoupledASDJointContinuation, materialConfirmed As Boolean, highest As Double
+    continuation.Follow corrector, path, fields, trace, mCapacityPolicy, weight, STRESS_TOLERANCE, RELATIVE_TOLERANCE, maximumLambda
+    materialConfirmed = continuation.ReadEnd(highest, lastLambda, utilization, lambdaError, endPoint, endKind, station, returnedToZero)
+    reached = GeomMax(reached, highest)
+    diagnostic = "Совместная дуга ASD; полей " & CStr(fields.Count) & "; последний lambda " & CStr(lastLambda) & _
+        "; наибольший lambda " & CStr(reached) & "; использование материала " & CStr(utilization) & _
+        "; оценка ошибки конечного lambda " & CStr(lambdaError) & "; точка " & CStr(endPoint) & "; станция " & CStr(station) & "."
+    If materialConfirmed Then
+        If reached <= peak And lastLambda + lambdaError <= peak + peakError Then
+            meta.diagnosticDetails = meta.diagnosticDetails & " | " & diagnostic
+            ContinueJointAfterPeak = True
+            Exit Function
+        End If
+        stopReason = "NumFail"
+    End If
+    GoTo Unresolved
+Interrupted:
+    Dim number As Long, origin As String, description As String
+    number = Err.Number: origin = Err.Source: description = Err.Description
+    If number <> vbObjectError + 1874 Or origin <> "CCoupledWallBudget" Then Err.Raise number, origin, description
+    Resume Unresolved
+Unresolved:
+    On Error GoTo 0
+    Dim afterPeak As Boolean, descending As Boolean, greatest As Double
+    If Not trace Is Nothing Then trace.ReadAcceptedStage RELATIVE_TOLERANCE, greatest, afterPeak, descending
+    If Len(diagnostic) = 0 Then diagnostic = "Совместная дуга ASD. " & stopReason
+    Set meta = New CResultMeta
+    If mCapacityBudget.IsExpired Then
+        meta.SetResult rsTimeOut, rcTimeLimitReached, rkCapacity, _
+            mCapacityPolicy.UnfinishedComment(mCapacityBudget.LimitComment, afterPeak, descending, False, materialAwaitingPeak:=materialConfirmed), diagnostic
+    ElseIf returnedToZero Then
+        meta.SetResult rsNumericalFailure, rcLoadPathReturnedToZero, rkCapacity, _
+            mCapacityPolicy.UnfinishedComment("Достигнуто " & ChrW$(&H3BB) & " = 0. Приложена постоянная часть.", afterPeak, descending, False), diagnostic
+    Else
+        If Len(stopReason) = 0 Then stopReason = "NumFail"
+        meta.SetSolverFailure sfcNumericalFailure, rkCapacity, _
+            mCapacityPolicy.UnfinishedComment(stopReason, afterPeak, descending, False, materialAwaitingPeak:=materialConfirmed), True
+        meta.diagnosticDetails = diagnostic
+    End If
+    capacity.InitializeCoupledUnresolved meta, loadPath, reached
 End Function
 
 ' Восстанавливает материалы только до проверенной точки предела.
@@ -658,7 +782,7 @@ End Sub
 ' Подключает три материальные истории для градиента напряжений и контроля предельных деформаций.
 ' Распределение напряжений и деформаций по самому сечению выводится в его центральной плоскости.
 Private Function CreateNewtonSolver(ByVal response As CCoupledReinforcedResponse, ByVal fc As Double, ByVal ft As Double, _
-        ByVal models As Object) As CCoupledNewtonSolver
+        ByVal models As Object, Optional ByVal jointCheckpoint As Boolean = False) As CCoupledNewtonSolver
     Dim plusConcrete As New CCoupledConcreteResponse, minusConcrete As New CCoupledConcreteResponse
     Dim plusResponse As New CCoupledReinforcedResponse, minusResponse As New CCoupledReinforcedResponse
     InitializePointResponse plusConcrete, plusResponse, fc, ft, models
@@ -667,7 +791,7 @@ Private Function CreateNewtonSolver(ByVal response As CCoupledReinforcedResponse
     solver.Initialize mOperators, response, mEb, plusResponse, minusResponse
     If Not mCapacityBudget Is Nothing Then
         solver.SetWallBudget mCapacityBudget
-        If mCalibratedASD And Not mCapacityStopAfterPeak Then solver.EnableFullASDRecovery
+        If mCalibratedASD And Not mCapacityStopAfterPeak And Not jointCheckpoint Then solver.EnableFullASDRecovery
     Else
         solver.SetWallBudget mCombinationBudget
     End If
@@ -1363,6 +1487,8 @@ Private Function InterruptedCapacity(ByVal loadPath As String, ByVal interruptio
         interruptedControl.RecordInterruptedSearch interruptionDetails
         Set interruptedMeta = interruptedControl.ResultMeta
         Set interruptionTrace = interruptedControl.SavedTrace
+        If Not mCapacityPolicy.StopAfterFirstPeak And interruptedControl.UsesFirstPeakStop Then _
+            ApplyFullJointStopComment interruptedMeta, interruptionTrace, interruptedControl.MaterialEventKind <> cplNone
         lowerFactor = interruptedControl.BestAdmissibleLambda
         Set acceptedInterruptionFields = interruptedControl.AcceptedFields
         KeepAutomaticHistory acceptedInterruptionFields, interruptionTrace
@@ -1947,7 +2073,7 @@ Private Function SolveCapacityFixedWithGuide(ByVal loads As CSectionLoadState, B
         ByVal progress As ICoupledContinuationProgress, ByVal relativeLambdaTolerance As Double) As CCapacityResult
     Dim guidePlan As CCoupledDiscretization, path As CLoadPathVector, reason As String
     Dim guided As CCapacityResult, guidedFields As Collection, guidedTrace As CCoupledLoadTrace
-    Dim adaptiveGuide As Boolean, startFromAcceptedPrincipalSeeds As Boolean
+    Dim adaptiveGuide As Boolean, startFromAcceptedPrincipalSeeds As Boolean, prepareJointArc As Boolean
     If mCalibratedASD And Not mCapacityStopAfterPeak And mUserForcePointTarget > 0 And maximumLambda > 1# And _
             initialLambda > 0# And LambdaTolerance > 0# And maxIterations > 0 Then
         Set path = BuildPath(loads, loadPath, reason)
@@ -1963,6 +2089,8 @@ Private Function SolveCapacityFixedWithGuide(ByVal loads As CSectionLoadState, B
             ' Два переменных сдвига на плотной целевой квадратуре используют принятые стороны знаковых переходов.
             startFromAcceptedPrincipalSeeds = (mDiscretization.pointsPerSpan >= 10 And shearWithFixedActions And _
                 direction(5) <> 0# And direction(6) <> 0#)
+            prepareJointArc = (HasShearWithFixedLoads(path) And (direction(2) <> 0# Or direction(3) <> 0#) And _
+                direction(4) = loads.TranslateLoadPointTorque(0#, direction(5), direction(6), mCenterX, mCenterY))
             If (adaptiveGuide And Not startFromAcceptedPrincipalSeeds) Or _
                     (direction(4) <> 0# And (direction(5) <> 0# Or direction(6) <> 0#) And _
                     (direction(2) <> 0# Or direction(3) <> 0#) And (offset(5) <> 0# Or offset(6) <> 0#)) Then
@@ -1976,7 +2104,8 @@ Private Function SolveCapacityFixedWithGuide(ByVal loads As CSectionLoadState, B
     End If
     If guided Is Nothing Then
         Set SolveCapacityFixedWithGuide = SolveCapacityFixed(loads, loadPath, spec, initialLambda, maximumLambda, LambdaTolerance, maxIterations, _
-            acceptedTrace, progress, relativeLambdaTolerance, startFromAcceptedPrincipalSeeds:=startFromAcceptedPrincipalSeeds)
+            acceptedTrace, progress, relativeLambdaTolerance, startFromAcceptedPrincipalSeeds:=startFromAcceptedPrincipalSeeds, _
+            prepareJointArc:=prepareJointArc)
         Exit Function
     End If
     Dim resolved As CCapacityResult

@@ -127,6 +127,26 @@ Friend Sub UseRefinedSpectralTangent()
     If Not mCriterionConcrete Is Nothing Then mCriterionConcrete.UseRefinedSpectralTangent
 End Sub
 
+' Считает производные двух координат ASD от одной принятой истории, без записи пробного материала.
+Friend Function ReadASDCoordinateGradients(ByVal point As Long, ByRef strain() As Double, _
+        ByRef tensile() As Double, ByRef compressive() As Double) As Boolean
+    Const H As Double = 0.0000000002
+    If mCriterionConcrete Is Nothing Then Exit Function
+    Dim trial(1 To COMPONENT_COUNT) As Double, i As Long, middle As Double
+    Dim plusT As Double, plusC As Double, minusT As Double, minusC As Double
+    For i = 1 To COMPONENT_COUNT: trial(i) = strain(i): Next i
+    For i = 1 To COMPONENT_COUNT
+        middle = trial(i): trial(i) = middle + H
+        If Not mCriterionConcrete.TryReadASDStrains(point, trial, plusT, plusC) Then Exit Function
+        trial(i) = middle - H
+        If Not mCriterionConcrete.TryReadASDStrains(point, trial, minusT, minusC) Then Exit Function
+        trial(i) = middle
+        tensile(i) = (plusT - minusT) / (2# * H)
+        compressive(i) = (plusC - minusC) / (2# * H)
+    Next i
+    ReadASDCoordinateGradients = True
+End Function
+
 ' Читает текущую, ещё не ограниченную прежним максимумом координату; принятая история не меняется.
 Friend Function TryReadASDCompressionDrive(ByVal point As Long, ByRef strain() As Double, ByRef value As Double, _
         ByRef gradient() As Double, Optional ByVal needGradient As Boolean = True, Optional ByVal tensionActivation As Boolean = False) As Boolean

@@ -35,6 +35,8 @@ Private mJointReflector() As Double, mJointScales() As Double
 Private mJointScalesReady As Boolean
 Private mJointPlaneActive As Boolean, mJointGradientBlend As Boolean, mJointGradientFraction As Double
 Private mJointGradientAnchor() As Double, mJointGradientResidual() As Double, mJointGradientTangent() As Double
+Private mJointMaterialRows() As Double, mJointMaterialKinematics() As Double
+Private mJointMaterialRowCount As Long, mJointConcreteArea As Double, mJointMaterialKinematicsReady As Boolean
 
 Private mNearArcHybrid As CCoupledHybridSolver
 Private mNearArcIterationOffset As Long, mNearArcStrictSteps As Long
@@ -239,6 +241,8 @@ Friend Sub Initialize(ByVal section As CCoupledElasticState, ByVal response As I
     mNearArcAbsoluteTolerance = 0#: mNearArcRelativeTolerance = 0#: mNearArcRecoveryUsed = False
     mHybridScalesReady = False: Erase mHybridScales
     mJointScalesReady = False: Erase mJointScales
+    mJointMaterialRowCount = 0: mJointMaterialKinematicsReady = False
+    Erase mJointMaterialRows: Erase mJointMaterialKinematics
     mSpatialArcRadius = 0#: mSpatialArcMetricReady = False: Erase mSpatialArcMetric
     Set mMinimaxBasis = Nothing
     mCompletionReady = False
@@ -7766,4 +7770,192 @@ Private Function SolveJointGradientMinimax(ByRef trial() As Double, ByVal width 
         End If
     Next pass
     SolveJointGradientMinimax = (best <= 1#)
+End Function
+
+' Подготавливает строки двух материальных координат по трём продольным станциям.
+Friend Function PrepareJointMaterialMetric(ByRef current() As Double, ByRef incoming() As Double, _
+        ByVal radius As Double) As Boolean
+    mJointMaterialRowCount = 0: mJointConcreteArea = 0#
+    If Not mUseSpatialHistory Or radius <= 0# Then Exit Function
+    Dim distance As Double: distance = SpatialFieldDistance(incoming, current)
+    If distance <= 0# Then Exit Function
+    Dim advance As Double: advance = 0.001 * radius / distance
+    Dim probe() As Double, i As Long, side As Long, point As Long, offset As Long, size As Long
+    Dim strain(1 To 6) As Double, tensile(1 To 6) As Double, compressive(1 To 6) As Double
+    Dim area As Double, x As Double, y As Double, weight As Double, response As CCoupledReinforcedResponse
+    Dim first As Double, mix As Double, kinematics(1 To 6) As Double, j As Long, t As Double, c As Double
+    Dim low(1 To 6) As Long, high(1 To 6) As Long
+    low(1) = 1: low(2) = 2: low(3) = 4: low(4) = 3: low(5) = 6: low(6) = 8
+    high(1) = 1: high(2) = 2: high(3) = 5: high(4) = 3: high(5) = 7: high(6) = 9
+    size = mGaugeStart - 1: probe = current
+    For i = 1 To mDegreeCount: probe(i) = current(i) + advance * (current(i) - incoming(i)): Next i
+    If Not mJointMaterialKinematicsReady Then
+        mSection.CopySpatialStrainCoefficients SPATIAL_HALF_STEP, mJointMaterialKinematics
+        ReDim mJointMaterialRows(1 To size, 1 To 6 * mSection.ConcretePointCount)
+        mJointMaterialKinematicsReady = True
+    End If
+    For point = 1 To mSection.ConcretePointCount
+        mSection.Point point, x, y, area
+        If area <> 0# Then
+            mJointConcreteArea = mJointConcreteArea + 3# * area
+            weight = Sqr(area): offset = 9 * (point - 1)
+            For side = -1 To 1
+                Set response = YieldResponse(side)
+                YieldStrain point, side, probe, strain
+                If Not response.ReadASDCoordinateGradients(point, strain, tensile, compressive) Then GoTo Unavailable
+                mix = 0.5 * (side + 1)
+                For i = 1 To size
+                    For j = 1 To 6
+                        first = mJointMaterialKinematics(i, offset + low(j))
+                        kinematics(j) = first + mix * (mJointMaterialKinematics(i, offset + high(j)) - first)
+                    Next j
+                    t = 0#: c = 0#
+                    For j = 1 To 6
+                        t = t + tensile(j) * kinematics(j): c = c + compressive(j) * kinematics(j)
+                    Next j
+                    mJointMaterialRows(i, mJointMaterialRowCount + 1) = weight * t
+                    mJointMaterialRows(i, mJointMaterialRowCount + 2) = weight * c
+                Next i
+                mJointMaterialRowCount = mJointMaterialRowCount + 2
+            Next side
+        End If
+    Next point
+    PrepareJointMaterialMetric = (mJointConcreteArea > 0#)
+    Exit Function
+Unavailable:
+    mJointMaterialRowCount = 0: mJointConcreteArea = 0#
+End Function
+
+' Добавочный квадрат и двойственная строка для той же линейной формы.
+Private Function JointMaterialMetricSquare(ByRef movement() As Double, ByRef projection() As Double, _
+        Optional ByVal project As Boolean = False) As Double
+    Dim size As Long, row As Long, i As Long, value As Double, normalization As Double
+    If project Then ReDim projection(1 To mDegreeCount)
+    If mJointMaterialRowCount = 0 Or mJointConcreteArea <= 0# Then Exit Function
+    size = mGaugeStart - 1: normalization = 1# / mJointConcreteArea
+    For row = 1 To mJointMaterialRowCount
+        value = 0#
+        For i = 1 To size: value = value + mJointMaterialRows(i, row) * movement(i): Next i
+        JointMaterialMetricSquare = JointMaterialMetricSquare + value * value
+        If project Then
+            value = value * normalization
+            For i = 1 To size: projection(i) = projection(i) + mJointMaterialRows(i, row) * value: Next i
+        End If
+    Next row
+    JointMaterialMetricSquare = JointMaterialMetricSquare * normalization
+End Function
+
+' Полная метрика шага складывается из тензорной нормы и роста двух координат ASD.
+Friend Function JointMaterialDistance(ByRef first() As Double, ByRef second() As Double) As Double
+    Dim movement() As Double, unused() As Double, i As Long, square As Double
+    ReDim movement(1 To mDegreeCount)
+    For i = 1 To mDegreeCount: movement(i) = second(i) - first(i): Next i
+    square = ArcPhysicalSquare(movement, unused) + JointMaterialMetricSquare(movement, unused)
+    JointMaterialDistance = Sqr(GeomMax(0#, square))
+End Function
+
+' Строит нормаль плоскости из выбранного приращения деформаций.
+Friend Function JointMaterialDirection(ByRef previous() As Double, ByRef current() As Double, _
+        ByRef movement() As Double, ByRef projection() As Double, ByRef center As Double, ByRef width As Double) As Boolean
+    Dim extra() As Double, square As Double, i As Long, change As Double, denominator As Double
+    square = ArcPhysicalSquare(movement, projection, True) + JointMaterialMetricSquare(movement, extra, True)
+    If square <= 0# Then Exit Function
+    denominator = Sqr(square): center = 0#
+    For i = 1 To mGaugeStart - 1
+        projection(i) = (projection(i) + extra(i)) / denominator
+        change = change + projection(i) * (current(i) - previous(i))
+    Next i
+    If change = 0# Then Exit Function
+    For i = 1 To mGaugeStart - 1
+        projection(i) = Sgn(change) * projection(i)
+        center = center + projection(i) * current(i)
+    Next i
+    width = Abs(change)
+    JointMaterialDirection = True
+End Function
+
+' Проверяет ориентацию приращения в дополненной метрике вместе с изменением нагрузки.
+Friend Function JointMaterialAdvances(ByRef previous() As Double, ByRef current() As Double, _
+        ByRef candidate() As Double, ByVal previousLoad As Double, ByVal currentLoad As Double, _
+        ByVal factor As Double, ByVal weight As Double) As Boolean
+    Dim incoming() As Double, row() As Double, center As Double, width As Double, advance As Double, i As Long
+    incoming = current
+    For i = 1 To mDegreeCount: incoming(i) = current(i) - previous(i): Next i
+    If Not JointMaterialDirection(previous, current, incoming, row, center, width) Then Exit Function
+    advance = weight * weight * (currentLoad - previousLoad) * (factor - currentLoad)
+    For i = 1 To mGaugeStart - 1: advance = advance + width * row(i) * (candidate(i) - current(i)): Next i
+    JointMaterialAdvances = (advance > 0#)
+End Function
+
+' Строит предельное направление по последовательности читающих проб со стороны движения.
+Friend Function PredictJointArcPlane(ByRef offset() As Double, ByRef direction() As Double, _
+        ByRef previous() As Double, ByRef current() As Double, ByVal factor As Double, ByVal requested As Double, _
+        ByVal fraction As Double, ByRef field() As Double, ByRef estimate As Double, ByRef row() As Double, _
+        ByRef target As Double, ByRef passes As Long, ByRef change As Double, Optional ByVal loadWeight As Double = 0#, _
+        Optional ByVal previousFactor As Double = 0#) As Boolean
+    Dim movement() As Double, forward() As Double, width As Double, origin As Double, degree As Long, size As Long
+    Dim matrix() As Double, tangent() As Double, load(1 To COMPONENT_COUNT) As Double, length As Double
+    movement = current
+    For degree = 1 To mDegreeCount: movement(degree) = current(degree) - previous(degree): Next degree
+    If loadWeight > 0# Then
+        If Not JointMaterialDirection(previous, current, movement, row, origin, width) Then Exit Function
+    Else
+        If Not SelectSpatialDirectionControl(previous, current, movement, row, origin, width) Then Exit Function
+    End If
+    ResetSolveState
+    ConfigureControlledLoad offset, direction
+    mControlActive = True: mControlProjection = row: mTargetControl = origin
+    mArcLoadProjection = 0#: mSpatialArcRadius = 0#: Set mFieldConstraint = Nothing
+    Dim physicalWidth As Double, loadChange As Double, previousEstimate As Double
+    If loadWeight > 0# Then
+        physicalWidth = width: loadChange = factor - previousFactor
+        width = Sqr(physicalWidth * physicalWidth + (loadWeight * loadChange) ^ 2)
+        For degree = 1 To mGaugeStart - 1: mControlProjection(degree) = row(degree) * physicalWidth / width: Next degree
+        mArcLoadProjection = loadWeight * loadWeight * loadChange / width
+        estimate = factor + requested / width * loadChange
+    End If
+    SetControlledLoad factor, load
+    field = current
+    For degree = 1 To mDegreeCount
+        movement(degree) = requested / width * movement(degree)
+        field(degree) = current(degree) + movement(degree)
+    Next degree
+    Dim oldForecast() As Double: size = mDegreeCount + 1
+    For passes = 1 To 8
+        forward = current
+        For degree = 1 To mDegreeCount: forward(degree) = current(degree) + fraction * movement(degree): Next degree
+        If Not Evaluate(forward, True, recordTrial:=False, forceEquationsOnly:=True) Then Exit Function
+        BuildControlledMatrix matrix, size, forward
+        ReDim tangent(1 To size): tangent(size) = requested * mReferenceModulus
+        If Not mSystem.Factor(matrix, size) Then Exit Function
+        If Not mSystem.SolveFactored(tangent) Then Exit Function
+        oldForecast = field: previousEstimate = estimate
+        For degree = 1 To mDegreeCount: field(degree) = current(degree) + tangent(degree): Next degree
+        If loadWeight > 0# Then
+            length = JointMaterialDistance(current, field)
+            length = Sqr(length * length + (loadWeight * tangent(size)) ^ 2)
+        Else
+            length = SpatialFieldDistance(current, field)
+        End If
+        If length <= 0# Then Exit Function
+        For degree = 1 To mDegreeCount
+            movement(degree) = requested / length * tangent(degree)
+            field(degree) = current(degree) + movement(degree)
+        Next degree
+        estimate = factor + requested / length * tangent(size)
+        If loadWeight > 0# Then
+            change = JointMaterialDistance(oldForecast, field)
+            change = Sqr(change * change + (loadWeight * (previousEstimate - estimate)) ^ 2)
+        Else
+            change = SpatialFieldDistance(oldForecast, field)
+        End If
+        change = change / requested
+        If change < 0.00001 Then Exit For
+    Next passes
+    If estimate <= 0# Or passes > 8 Then Exit Function
+    If loadWeight > 0# Then
+        PredictJointArcPlane = JointMaterialDirection(current, field, movement, row, target, width)
+    Else
+        PredictJointArcPlane = SelectSpatialDirectionControl(current, field, movement, row, target, width)
+    End If
 End Function
