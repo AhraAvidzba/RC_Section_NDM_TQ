@@ -13,6 +13,7 @@ param(
     [switch]$VerifyMixedQx,
     [switch]$VerifyMixedQy,
     [switch]$VerifyMixedQxy,
+    [switch]$All6Fixture,
     [switch]$DirectSingles,
     [double]$SoleSpatialLoad,
     [ValidateSet('User','Auto')][string]$IntegrationMode = 'User',
@@ -35,6 +36,14 @@ $single = $PSBoundParameters.ContainsKey('SoleSpatialLoad')
 if ($single -and ($DirectSingles -or $Mask -notin 8,16,32 -or $SoleSpatialLoad -eq 0.0 -or
     [double]::IsNaN($SoleSpatialLoad) -or [double]::IsInfinity($SoleSpatialLoad))) {
     throw 'Для одной пространственной нагрузки выберите T, Qx или Qy и конечную ненулевую величину.'
+}
+if ($All6Fixture) {
+    if ($single -or $DirectSingles -or $Mask -ne 63 -or -not $Full -or $IntegrationMode -ne 'User' -or
+        $ForcePointTarget -ne 225 -or $CompressionLimit -ne 0.0035 -or $HoopSpacing -notin 37.5,150 -or -not $UseExactYieldRatio) {
+        throw 'Для тяжёлого All6 задайте -Mask 63 -Full -ForcePointTarget 225 -CompressionLimit 0.0035 -UseExactYieldRatio и шаг хомута 37,5 или 150 мм.'
+    }
+    $catalog = Get-Content -LiteralPath (Join-Path $PSScriptRoot '../../tests/fixtures/ConcreteCapacityPaths.json') -Raw | ConvertFrom-Json
+    $fixture = if ($HoopSpacing -eq 150) { $catalog.cases.All6Hoop } else { $catalog.cases.All6 }
 }
 if ($ExpectTimeOut -and (-not $PSBoundParameters.ContainsKey('SearchSeconds') -or $DirectSingles -or $VerifyPriorPeak)) {
     throw 'Для проверки причины TimeOut задайте бюджет одного поиска предела.'
@@ -175,10 +184,15 @@ try {
  $componentNames = @('N', 'Mx', 'My', 'T', 'Qx', 'Qy')
  $expected = @(-100.0, -8.0, 3.0, 1.0, 12.0, -9.0)
  $columns=@(2,3,4,7,8,9)
- if ($single) {
+ if ($single -or $All6Fixture) {
     $config.Range('B13:B14').Value2=0.0
     for ($i=0; $i -lt 6; $i++) {
-        $expected[$i] = if ($Mask -eq (1 -shl $i)) { $SoleSpatialLoad } else {0.0}
+        if ($All6Fixture) {
+            $scale=if ($i -in 1,2,3) {1.0e6} else {1.0e3}
+            $expected[$i]=[double]$fixture.loads[$i]/$scale
+        } else {
+            $expected[$i]=if ($Mask -eq (1 -shl $i)) { $SoleSpatialLoad } else {0.0}
+        }
         $data.Cells.Item(1,$columns[$i]).Value2=[double]$expected[$i]
     }
  }
@@ -259,11 +273,14 @@ try {
     throw 'После открытия книги изменился предел сжатия бетона или шаг хомута.'
  }
  $proof=[ordered]@{source=$sourceHash;mask=$Mask;full=[bool]$Full;directSingles=[bool]$DirectSingles;duration=$timer.Elapsed.TotalSeconds;message=[string]$calc;batch=$results;strength=$fields;integrationMode=$savedMode;forcePointTarget=$savedForcePointTarget;compressionLimit=$savedCompressionLimit;hoopSpacing=$savedHoopSpacing}
- if ($single) {
+ if ($single -or $All6Fixture) {
     $inputRow=$book.Names.Item('rngLoadCombinations').RefersToRange.Cells.Item(2,1).Resize(1,15).Value2
     $proof['loads']=@(foreach ($col in $columns) {$inputRow.GetValue(1,$col)})
+    $proof['offset']=@($savedConfig.Range('B13').Value2,$savedConfig.Range('B14').Value2)
+    if ($proof.offset[0] -ne 0 -or $proof.offset[1] -ne 0) { throw 'Изменилась точка приложения нагрузки.' }
     for ($i=0; $i -lt 6; $i++) {
-        if ($null -eq $proof.loads[$i] -or $proof.loads[$i] -ne $expected[$i]) { throw 'После открытия книги изменилась одиночная нагрузка.' }
+        if ($null -eq $proof.loads[$i] -or $proof.loads[$i] -ne $expected[$i]) { throw 'После открытия книги изменились исходные усилия.' }
+        if ($All6Fixture -and $inputRow.GetValue(1,10+$i) -ne 1.0) { throw 'В тяжёлом All6 изменился признак масштабирования.' }
     }
  }
  if ($DirectSingles) {
@@ -288,6 +305,7 @@ try {
  }
  # На листе предельные усилия относятся к точке приложения и сохраняют заданные единицы.
  $row = $fields[2]
+ if ($All6Fixture -and $results[0][5] -cne 'OK') {throw 'НДС исходного сочетания All6 не подтверждено.'}
  if ($ExpectTimeOut -or $ExpectDescendingNumFail) {
     $failureStatus=if ($ExpectTimeOut) {'TimeOut'} else {'NumFail'}
     $matchesReason=if ($ExpectTimeOut) {$row[1] -like 'Лимит*с*'} else {$row[1] -match '^NumFail.*(нисходящ|пика|спада)'}
@@ -308,6 +326,28 @@ try {
  if ($row[36] -cnotin @('CoupledContinuation', 'CoupledDeformationControl')) {throw "Ожидался связанный метод расчёта: $($row[36])"}
  $factor = [double]$row[37]
  if ($factor -le 0 -or [double]::IsNaN($factor) -or [double]::IsInfinity($factor)) {throw 'Некорректный предельный множитель.'}
+ if ($All6Fixture) {
+    $referenceFactor=if ($HoopSpacing -eq 150) { [double]$fixture.baseline } else {4.505503518564681}
+    if ([Math]::Abs($factor/$referenceFactor - 1.0) -gt [double]$catalog.relative_capacity_tolerance) {
+        throw "Расхождение предела тяжёлого All6 превышает допуск каталога. Получено $factor, эталон $referenceFactor."
+    }
+    $diagnostics=Get-Content -LiteralPath (Join-Path $Folder 'RC_Section_NDM_execution_report.txt') -Raw
+    if ($HoopSpacing -eq 150) {
+        if ($diagnostics -notmatch 'предел деформации хомута|предельная деформация поперечной арматуры') {
+            throw 'В полном поиске All6 с шагом хомута 150 мм журнал не подтверждает окончание по хомуту.'
+        }
+    } else {
+        $certificate=[regex]::Match($diagnostics, 'использование сжатия (?<use>[0-9.,]+), оценка погрешности множителя (?<error>[0-9.,Ee+-]+), состояний')
+        if (-not $certificate.Success -or -not $diagnostics.Contains('Предел деформации бетона при сжатии.')) {
+            throw 'Журнал тяжёлого All6 не подтверждает остановку по предельному сжатию бетона.'
+        }
+        $use=[double]::Parse($certificate.Groups['use'].Value.Replace(',','.'),$invariantCulture)
+        $estimate=[double]::Parse($certificate.Groups['error'].Value.Replace(',','.'),$invariantCulture)
+        if ($use -lt 0.99 -or $use -gt 1.0 -or $estimate -lt 0.0 -or $estimate -gt $catalog.relative_capacity_tolerance * $factor) {
+            throw 'Материальное окончание тяжёлого All6 находится вне допуска по деформации или множителю.'
+        }
+    }
+ }
  if ($VerifyMixedQx -or $VerifyMixedQy -or $VerifyMixedQxy) {
     $axis = if ($VerifyMixedQxy) { 'Qx+Qy' } elseif ($VerifyMixedQy) { 'Qy' } else { 'Qx' }
     $referenceFactor = if ($VerifyMixedQxy -and $ForcePointTarget -eq 100) { 51.5919059614 }
