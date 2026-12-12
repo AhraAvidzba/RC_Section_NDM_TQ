@@ -103,6 +103,7 @@ Private mPrincipalFaceIterations As Long, mPrincipalFaceLambda As Double, mPrinc
 Private mPrincipalFaceAbsolute As Double, mPrincipalFaceRelative As Double, mPrincipalFaceDetails As String, mPrincipalFaceEffort As TSolveEffort
 Private mPrincipalFaceBase() As Double, mPrincipalFaceDirection() As Double, mPrincipalFaceLastNorm As Double, mPrincipalFacePivot As Double
 Private mPrincipalFaceFailure As ESolverFailureCode, mPrincipalFaceMaterialPoint As Long
+Private mPrincipalFaceSeed() As Double, mPrincipalFaceAssembled As Boolean
 
 Private mSection As CCoupledElasticState
 Private mFieldMetric As CCoupledSpatialMetric
@@ -4471,30 +4472,40 @@ Friend Function TryPreparePrincipalTransition(ByRef baseLoad() As Double, ByRef 
     End If
 
     Dim cacheableFace As Boolean, reuseFaceFailure As Boolean
-    cacheableFace = mUseAssembledShearFace And station.principalIndex > 0
+    ' Повтор границы ASD после отклонения внешней пробы использует тот же результат только при точном совпадении состояния и прогноза.
+    cacheableFace = (station.principalIndex > 0)
     If cacheableFace And mPrincipalFaceRevision = mAcceptedRevision And mPrincipalFacePoint = station.point And _
             mPrincipalFaceSide = station.side And mPrincipalFacePrincipal = station.principalIndex And mPrincipalFaceIterations = maxIterations And _
             mPrincipalFaceLambda = currentLambda And mPrincipalFaceRadius = radius And mPrincipalFaceTolerance = tolerance And _
-            mPrincipalFaceAbsolute = absoluteTolerance And mPrincipalFaceRelative = relativeTolerance Then
+            mPrincipalFaceAbsolute = absoluteTolerance And mPrincipalFaceRelative = relativeTolerance And _
+            mPrincipalFaceAssembled = mUseAssembledShearFace Then
         reuseFaceFailure = SamePrincipalLoadPath(baseLoad, direction, mPrincipalFaceBase, mPrincipalFaceDirection)
+        If reuseFaceFailure Then
+            Dim degree As Long
+            For degree = 1 To mDegreeCount
+                If faceSeed(degree) <> mPrincipalFaceSeed(degree) Then reuseFaceFailure = False: Exit For
+            Next degree
+        End If
     End If
     If reuseFaceFailure Then
-        AddSolveEffort mPrincipalFaceEffort
+        AddSolveEffort mPrincipalFaceEffort ' Остаток итераций для альтернативного прогноза сохраняется как после исходной пробы.
         mMaterialEventDetails = mPrincipalFaceDetails: mLastNorm = mPrincipalFaceLastNorm: mMinimumPivot = mPrincipalFacePivot
         mFailureCode = mPrincipalFaceFailure: mMaterialPoint = mPrincipalFaceMaterialPoint
-        GoTo Unsuccessful
-    End If
-    faceSolved = FollowPrincipalCoordinate(station, faceSeed, currentLambda, 0#, tolerance, maxIterations, _
-        mAccepted, radius, face, faceLambda, projection, absoluteTolerance, relativeTolerance)
-    If cacheableFace And Not faceSolved And Not WallTimeExpired Then
-        mPrincipalFaceRevision = mAcceptedRevision: mPrincipalFacePoint = station.point: mPrincipalFaceSide = station.side
-        mPrincipalFacePrincipal = station.principalIndex: mPrincipalFaceIterations = maxIterations
-        mPrincipalFaceLambda = currentLambda: mPrincipalFaceRadius = radius: mPrincipalFaceTolerance = tolerance
-        mPrincipalFaceAbsolute = absoluteTolerance: mPrincipalFaceRelative = relativeTolerance
-        mPrincipalFaceBase = baseLoad: mPrincipalFaceDirection = direction
-        mPrincipalFaceDetails = mMaterialEventDetails: mPrincipalFaceLastNorm = mLastNorm: mPrincipalFacePivot = mMinimumPivot
-        mPrincipalFaceFailure = mFailureCode: mPrincipalFaceMaterialPoint = mMaterialPoint
-        ReadSolveEffort mPrincipalFaceEffort
+        mMaterialEventDetails = mMaterialEventDetails & "; использован сохранённый результат пробы границы ASD"
+    Else
+        faceSolved = FollowPrincipalCoordinate(station, faceSeed, currentLambda, 0#, tolerance, maxIterations, _
+            mAccepted, radius, face, faceLambda, projection, absoluteTolerance, relativeTolerance)
+        If cacheableFace And Not faceSolved And Not WallTimeExpired Then
+            mPrincipalFaceRevision = mAcceptedRevision: mPrincipalFacePoint = station.point: mPrincipalFaceSide = station.side
+            mPrincipalFacePrincipal = station.principalIndex: mPrincipalFaceIterations = maxIterations
+            mPrincipalFaceLambda = currentLambda: mPrincipalFaceRadius = radius: mPrincipalFaceTolerance = tolerance
+            mPrincipalFaceAbsolute = absoluteTolerance: mPrincipalFaceRelative = relativeTolerance
+            mPrincipalFaceBase = baseLoad: mPrincipalFaceDirection = direction
+            mPrincipalFaceSeed = faceSeed: mPrincipalFaceAssembled = mUseAssembledShearFace
+            mPrincipalFaceDetails = mMaterialEventDetails: mPrincipalFaceLastNorm = mLastNorm: mPrincipalFacePivot = mMinimumPivot
+            mPrincipalFaceFailure = mFailureCode: mPrincipalFaceMaterialPoint = mMaterialPoint
+            ReadSolveEffort mPrincipalFaceEffort
+        End If
     End If
     Dim recoveredSeed As Boolean
     ' Повтор решает ту же цель от принятого равновесия, в остатке общего бюджета итераций.
