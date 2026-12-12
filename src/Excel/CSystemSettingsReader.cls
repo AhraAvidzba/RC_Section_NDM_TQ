@@ -1054,7 +1054,7 @@ Public Function ReadCoupledCapacityTimeLimit() As Double
     Const KEY As String = "Capacity.TimeLimitSeconds"
     Dim seconds As Double: seconds = GetDouble(KEY, 240#, False)
     If seconds <= 0# Or seconds >= 86400# Then Err.Raise vbObjectError + 4194, "CSystemSettingsReader", _
-        InputErrorMessage(KEY, "Лимит времени поиска вне допустимого диапазона.", "Введите число секунд больше 0 и меньше 86400.")
+        InputErrorMessage(KEY, "Лимит времени связанного расчёта вне допустимого диапазона.", "Введите число секунд больше 0 и меньше 86400.")
     ReadCoupledCapacityTimeLimit = seconds
 End Function
 

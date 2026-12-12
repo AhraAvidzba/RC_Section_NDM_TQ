@@ -723,18 +723,13 @@ Private Sub SaveCapacityFields(ByVal capacity As CCapacityResult, ByVal solver A
         ByVal concrete As CCoupledConcreteResponse, ByVal models As Object, ByRef target() As Double, _
         ByRef actual() As Double, ByVal fc As Double, ByVal ft As Double, Optional ByVal governingTransversePoint As Long = 0)
     Dim warning As String, state As CSectionStateResult
-    Dim searchBudget As CCoupledWallBudget, restored As Boolean
+    Dim restored As Boolean
     On Error GoTo CaptureFailed
     If Not history Is Nothing Then
-        If Not mCapacityBudget Is Nothing Then
-            If capacity.HasUltimatePoint Or capacity.HasSteelLimitPoint Then
-                Set searchBudget = mCapacityBudget
-                capacity.AppendCoupledSearchDiagnostic "Поиск подтверждён за " & CStr(searchBudget.ElapsedSeconds) & " с."
-                solver.SetWallBudget mCombinationBudget ' Поиск завершён; для восстановления полей остаётся общий срок сочетания.
-            End If
-        End If
+        If Not mCapacityBudget Is Nothing And (capacity.HasUltimatePoint Or capacity.HasSteelLimitPoint) Then _
+            capacity.AppendCoupledSearchDiagnostic "Поиск подтверждён за " & CStr(mCapacityBudget.ElapsedSeconds) & _
+                " с от начала связанного расчёта."
         restored = solver.EnsureAcceptedFields(history, history.count)
-        If Not searchBudget Is Nothing Then solver.SetWallBudget searchBudget
     End If
     If history Is Nothing Then
         warning = "История проверенной точки недоступна для вывода полей."
@@ -758,7 +753,6 @@ Private Sub SaveCapacityFields(ByVal capacity As CCapacityResult, ByVal solver A
 CaptureFailed:
     Dim number As Long, origin As String, reason As String
     number = Err.Number: origin = Err.Source: reason = Err.Description
-    If Not searchBudget Is Nothing Then solver.SetWallBudget searchBudget
     If number <> vbObjectError + 1874 Or origin <> "CCoupledWallBudget" Then Err.Raise number, origin, reason
     capacity.AttachCoupledState Nothing, "Время истекло при подготовке полей подтверждённой точки."
 End Sub
@@ -1637,7 +1631,7 @@ Private Function SolveCapacityWithBudget(ByVal loads As CSectionLoadState, ByVal
         Optional ByVal combinationBudget As CCoupledWallBudget = Nothing) As CCapacityResult
     If Not mCombinationBudget Is Nothing Then Err.Raise 5, "CCoupledSectionAnalysis", "Поиск предела не допускает вложенного запуска."
     On Error GoTo Failed
-    If combinationBudget Is Nothing Then Set combinationBudget = NewCombinationBudget()
+    If combinationBudget Is Nothing Then Set combinationBudget = NewCombinationBudget(includeCapacitySearch:=True)
     Set mCombinationBudget = combinationBudget
     mCombinationBudget.ResumeCounting
     Set acceptedTrace = Nothing
@@ -1647,12 +1641,7 @@ Private Function SolveCapacityWithBudget(ByVal loads As CSectionLoadState, ByVal
     policy.Initialize LambdaTolerance, relativeLambdaTolerance, stopAtFirstPeak:=mCapacityStopAfterPeak, _
         requiredDropPercent:=mCapacityPeakDropPercent, fullBranchSeconds:=fullSeconds
     Set mCapacityPolicy = policy
-    If mAutomaticIntegration Then
-        Set mCapacityBudget = mCombinationBudget ' Auto использует общий срок сочетания, включая прямое НДС и все перестроения.
-    Else
-        Set mCapacityBudget = New CCoupledWallBudget
-        mCapacityBudget.Initialize policy.MaximumSearchSeconds, mCombinationBudget
-    End If
+    Set mCapacityBudget = mCombinationBudget ' Все попытки и прямое НДС используют один расчётный срок.
     mCapacityBudget.RequireAvailable
     Set SolveCapacityWithBudget = SolveCapacityCore(loads, loadPath, spec, initialLambda, maximumLambda, LambdaTolerance, maxIterations, _
         acceptedTrace, progress, relativeLambdaTolerance)
@@ -1759,14 +1748,21 @@ Private Function DirectTimeOut() As CResultMeta
 End Function
 
 ' Даёт прямому НДС и поиску предела общий бюджет, который расходуется только внутри этих этапов.
-Friend Function NewCombinationBudget() As CCoupledWallBudget
+' Настройка срока предела применяется ко всему связанному расчёту User, если поиск запрошен.
+Friend Function NewCombinationBudget(Optional ByVal includeCapacitySearch As Boolean = False) As CCoupledWallBudget
     Dim seconds As Double: seconds = COMBINATION_MAXIMUM_SECONDS
-    If mAutomaticIntegration Then seconds = GeomMin(seconds, mAutomaticMaximumSeconds)
+    If mAutomaticIntegration Then
+        seconds = GeomMin(seconds, mAutomaticMaximumSeconds)
+    ElseIf includeCapacitySearch Then
+        Dim capacitySeconds As Double: capacitySeconds = mCapacityFullSeconds
+        If capacitySeconds = 0# Then capacitySeconds = 240#
+        seconds = GeomMin(seconds, capacitySeconds)
+    End If
     Dim budget As New CCoupledWallBudget: budget.Initialize seconds, startImmediately:=False
     Set NewCombinationBudget = budget
 End Function
 
-' Режим определяет применимость отдельного пользовательского лимита поиска предела.
+' Режим определяет применимость пользовательского времени при включённом поиске предела.
 Friend Property Get UsesAutomaticIntegration() As Boolean
     UsesAutomaticIntegration = mAutomaticIntegration
 End Property

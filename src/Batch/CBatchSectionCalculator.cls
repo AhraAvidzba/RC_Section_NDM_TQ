@@ -956,9 +956,12 @@ Private Sub RunCoupledCombination(ByVal index As Long, ByVal profile As CCalcula
     Dim preparationError As String, numericalReady As Boolean: numericalReady = True
     If Not mCoupledAnalysis Is Nothing And (profile.StrengthDirectStateEnabled Or capacityRequested) Then _
         numericalReady = TryConfigureCoupledNumerics(preparationError)
+    Dim capacityPolicyError As String, capacityPolicyReady As Boolean
+    If Not mCoupledAnalysis Is Nothing And numericalReady And capacityRequested Then _
+        capacityPolicyReady = TryConfigureCoupledCapacityPolicy(capacityPolicyError)
     Dim calculationBudget As CCoupledWallBudget
     If Not mCoupledAnalysis Is Nothing And numericalReady And (profile.StrengthDirectStateEnabled Or capacityRequested) Then _
-        Set calculationBudget = mCoupledAnalysis.NewCombinationBudget()
+        Set calculationBudget = mCoupledAnalysis.NewCombinationBudget(includeCapacitySearch:=capacityPolicyReady)
     Dim meta As CResultMeta, field() As Double, resultants() As Double, trace As CCoupledLoadTrace
     If profile.StabilityEnabled Then
         ReportSection "Продольный изгиб и устойчивость по N, Mx и My"
@@ -993,12 +996,12 @@ Private Sub RunCoupledCombination(ByVal index As Long, ByVal profile As CCalcula
         combined.SetDirectStateMeta meta
         ReportStep meta.ResultComment
         If Len(meta.diagnosticDetails) > 0 Then ReportStep meta.diagnosticDetails
+        ReportValue "Расчётное время прямого связанного НДС", FormatNumberInvariant(calculationBudget.ElapsedSeconds) & " с"
     End If
 
     If capacityRequested Then
         If Not mCoupledAnalysis Is Nothing And numericalReady Then
-            Dim capacityPolicyError As String
-            If Not TryConfigureCoupledCapacityPolicy(capacityPolicyError) Then
+            If Not capacityPolicyReady Then
                 StoreInvalidCapacity index, capacityPolicyError
                 ReportStep capacityPolicyError
             Else
@@ -1023,6 +1026,9 @@ Private Sub RunCoupledCombination(ByVal index As Long, ByVal profile As CCalcula
     ElseIf Not capacitySkipped Then
         StoreNotCalculatedCapacity index
     End If
+    If Not calculationBudget Is Nothing Then _
+        ReportValue "Расчётное время связанного сочетания", FormatNumberInvariant(calculationBudget.ElapsedSeconds) & _
+            " с из " & FormatNumberInvariant(calculationBudget.MaximumSeconds) & " с"
 
     ReportCoupledTransverse acceptedState, capacity
 

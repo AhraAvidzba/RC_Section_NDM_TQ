@@ -5,6 +5,7 @@ param(
     [Parameter(Mandatory=$true)][double]$Seconds,
     [switch]$Automatic,
     [switch]$Sequential,
+    [switch]$VerifyCalculationBudget,
     [ValidateSet('Empty','Reached','Physical')][string]$Expected='Reached',
     [ValidateSet('Compression','Tension')][string]$AxialSign='Compression'
 )
@@ -44,6 +45,10 @@ try {
     $cfg=$book.Worksheets.Item('Config')
     $criteria=$book.Names.Item('rngCapacityCriteria').RefersToRange
     if ($criteria.Rows.Count -ne 7 -or $criteria.Cells(7,2).Value2 -ne 240) {throw 'Неверный начальный лимит времени в собранной книге.'}
+    if ($VerifyCalculationBudget) {
+        . (Join-Path $root 'tools/build_workbook/SettingsCatalog.ps1')
+        Add-CapacityTimeCriterion $book $criteria
+    }
     $cfg.Range('H71:V100').ClearContents()
     $loadColumnFromArchive=@{N71='M71';O71='N71';P71='O71';Q71='P71'}
     foreach ($sheet in $plan.cells.PSObject.Properties) {
@@ -83,6 +88,11 @@ try {
         foreach ($address in $baseLoads.Keys) {Put-Value $cfg.Range($address) ([double]$baseLoads[$address]/9.80665)}
         $cfg.Range('U71').Formula='=1'
     }
+    if ($VerifyCalculationBudget) {
+        $settings=$book.Names.Item('rngSystemSettings').RefersToRange
+        $reportIndex=$excel.WorksheetFunction.Match('General.ExecutionReportEnabled',$settings.Columns.Item(1),0)
+        $settings.Cells.Item([int]$reportIndex,2).Value2='Yes'
+    }
     $excel.Calculate()
     if ([Math]::Abs($cfg.Range('I22').Value2-0.018) -gt 1e-12 -or [Math]::Abs($cfg.Range('J22').Value2-0.025) -gt 1e-12) {
         throw 'Входные пределы деформаций стали не соответствуют примеру.'
@@ -105,6 +115,26 @@ try {
     }
     if ($book.Worksheets.Item('Config').Range('I13').Value2 -cne $AxialSign) {throw 'Изменилось правило знака продольной силы.'}
     $result=[ordered]@{seconds=$Seconds;total_seconds=$watch.Elapsed.TotalSeconds;expected=$Expected;axial_sign=$AxialSign;contract=$contract;comment=$row[1,2];overall=$row[1,3];capacity=$row[1,52];lambda=$row[1,38];properties=$states;notice=$notice}
+    if ($VerifyCalculationBudget) {
+        $report=Get-Content -LiteralPath (Join-Path $folderPath 'RC_Section_NDM_execution_report.txt') -Raw
+        $direct=[regex]::Match($report,'Расчётное время прямого связанного НДС: ([0-9.]+) с')
+        $combined=[regex]::Match($report,'Расчётное время связанного сочетания: ([0-9.]+) с из ([0-9.]+) с')
+        if (!$direct.Success -or !$combined.Success) {throw 'Отчёт не содержит длительности обоих этапов связанного расчёта.'}
+        $result.direct_seconds=[double]$direct.Groups[1].Value
+        $result.calculation_seconds=[double]$combined.Groups[1].Value
+        $result.calculation_limit_seconds=[double]$combined.Groups[2].Value
+        $expectedLimit=if ($Automatic) {600} else {[Math]::Min(600,$Seconds)}
+        if ($result.calculation_limit_seconds -ne $expectedLimit -or $result.direct_seconds -le 0 -or
+                $result.calculation_seconds -lt $result.direct_seconds -or $result.calculation_seconds -ge $result.total_seconds) {
+            throw 'Неверные границы таймера связанного расчёта.'
+        }
+        if ($Expected -ne 'Physical' -and !$Automatic -and $result.calculation_seconds -lt $expectedLimit) {
+            throw 'Остановка TimeOut произошла до истечения единого расчётного срока.'
+        }
+        if ($book.Names.Item('rngCapacityCriteria').RefersToRange.Cells.Item(7,1).Value2 -cne 'Время расчёта, с') {
+            throw 'Подпись общего таймера не сохранилась после повторного открытия книги.'
+        }
+    }
     $result | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $folderPath 'Results.json') -Encoding UTF8
     if ($Expected -eq 'Physical') {
         if ($row[1,52] -notin 'OK','FAIL' -or [double]$row[1,38] -le 0) {throw "Материальный предел не подтверждён: $notice"}

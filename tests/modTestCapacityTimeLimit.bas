@@ -50,6 +50,7 @@ Public Function TestCapacityTimeLimitContract() As String
     If normal.MaximumSearchSeconds <> 240# Or fast.MaximumSearchSeconds <> 120# Or shorter.MaximumSearchSeconds <> 1.5 Then _
         Err.Raise 5, , "Неверен общий бюджет времени."
     TestCalculationBudgetPhases
+    TestFixedQuadratureCalculationBudget analysis
     TestCapacityTimeLimitContract = "TOTAL CAPACITY TIME CONTRACT: passed=1; failed=0"
     Exit Function
 Failed:
@@ -86,4 +87,33 @@ Private Sub TestCalculationBudgetPhases()
     shorter.Initialize 0.1, active
     TestSleep 150
     If Not shorter.IsExpired Or active.IsExpired Then Err.Raise 5, , "Потерян отдельный короткий лимит поиска."
+End Sub
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Проверяет выбор срока до первого этапа и перенос израсходованного времени в поиск.
+Private Sub TestFixedQuadratureCalculationBudget(ByVal analysis As CCoupledSectionAnalysis)
+    Dim whole As CCoupledWallBudget, directOnly As CCoupledWallBudget
+    Set whole = analysis.NewCombinationBudget(includeCapacitySearch:=True)
+    If whole.MaximumSeconds <> 240# Then Err.Raise 5, , "Потерян исходный лимит полного связанного расчёта."
+    analysis.ConfigureCapacityTermination True, 5#
+    Set whole = analysis.NewCombinationBudget(includeCapacitySearch:=True)
+    If whole.MaximumSeconds <> 120# Then Err.Raise 5, , "Потерян лимит связанного расчёта с остановкой по спаду."
+    Set directOnly = analysis.NewCombinationBudget()
+    If directOnly.MaximumSeconds <> 600# Then Err.Raise 5, , "Настройка поиска ошибочно ограничила одиночное прямое НДС."
+
+    analysis.ConfigureCapacityTermination False, fullBranchSeconds:=1#
+    Set whole = analysis.NewCombinationBudget(includeCapacitySearch:=True)
+    whole.ResumeCounting
+    TestSleep 200
+    whole.SuspendCounting
+    Dim spent As Double: spent = whole.ElapsedSeconds
+    If spent <= 0# Or whole.IsExpired Then Err.Raise 5, , "Не измерено начало прямого НДС."
+    TestSleep 1050
+    If whole.ElapsedSeconds <> spent Then Err.Raise 5, , "Подготовка между этапами включена в расчётное время."
+    whole.ResumeCounting
+    Dim available As Double: available = whole.SecondsRemainingAt(CDbl(Timer))
+    If available <= 0# Or available > 1# - spent Then Err.Raise 5, , "Поиск получил полный срок после прямого НДС."
+    TestSleep CLng(1000# * available + 30#)
+    whole.SuspendCounting
+    If Not whole.IsExpired Then Err.Raise 5, , "Единый срок связанного расчёта не сработал."
 End Sub
