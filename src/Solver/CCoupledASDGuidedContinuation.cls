@@ -292,9 +292,12 @@ Private Function LocateCompression(ByVal solver As CCoupledNewtonSolver, _
         ByVal last As Double, ByVal at As Double, ByVal priorUse As Double, ByVal currentUse As Double, _
         ByVal peak As Double, ByRef found As Double, Optional ByRef reachedField As Variant, _
         Optional ByVal reachedLoad As Double, Optional ByVal reachedUse As Double, _
-        Optional ByVal preferNearTarget As Boolean = False, Optional ByVal directedWidth As Double = 0#) As Boolean
+        Optional ByVal preferNearTarget As Boolean = False, Optional ByVal directedWidth As Double = 0#, _
+        Optional ByVal confirmExistingOnly As Boolean = False) As Boolean
     Dim point As Long, side As Long, value As Double, bound As Double, target As Variant
-    If Not solver.TrySelectASDCompressionControl(point, side, value, bound) Then Exit Function
+    If Not confirmExistingOnly Then
+        If Not solver.TrySelectASDCompressionControl(point, side, value, bound) Then Exit Function
+    End If
     Dim ratio As Double, prediction() As Double, seed As Variant, guess As Double, i As Long, pass As Long
     Dim concrete As Double, steel As Double, allowance As Double, uncertainty As Double, remainder As Double
     Dim relative As Double, band As Double: band = mAccuracy.MaterialStrainRelativeTolerance
@@ -302,15 +305,26 @@ Private Function LocateCompression(ByVal solver As CCoupledNewtonSolver, _
     Dim targets As Variant, bracket As Boolean, priorLocal As Double, readOnlySeed As Boolean
     Dim refineSavedField As Boolean, initialField() As Double, initialDistance As Double
     bracket = Not IsMissing(reachedField)
+    Dim passLimit As Long: passLimit = 4
+    If confirmExistingOnly And Not bracket Then Exit Function
     If bracket Then
         concrete = solver.GoverningMaterialUse(False, point, trialKind, steel, side)
         If trialKind <> cplConcreteCompression Or Not mAccuracy.IsMaterialStrainLocalized(concrete) Then Exit Function
+        If confirmExistingOnly Then
+            ' Масштаб относится к определяющей точке проверяемого поля.
+            If Not solver.ReadTrialCompressionControl(point, side, value) Or value <= 0# Then Exit Function
+            bound = value / concrete: passLimit = 1
+        End If
         If Not solver.TryReadAcceptedASDCompression(point, side, priorLocal) Then Exit Function
         priorLocal = priorLocal / bound
         If reachedUse <= priorLocal Then Exit Function
         initialField = reachedField
         initialDistance = solver.SpatialFieldDistance(current, initialField)
-        targets = Array(reachedUse, (reachedUse + 1#) / 2#)
+        If confirmExistingOnly Then
+            targets = Array(reachedUse)
+        Else
+            targets = Array(reachedUse, (reachedUse + 1#) / 2#)
+        End If
     ElseIf preferNearTarget Then
         targets = Array(1# - 0.75 * band, 1# - 0.5 * band, 1# - 0.25 * band)
     Else
@@ -323,6 +337,8 @@ Private Function LocateCompression(ByVal solver As CCoupledNewtonSolver, _
                 prediction = current
                 For i = 1 To UBound(current): prediction(i) = current(i) + ratio * (current(i) - previous(i)): Next i
                 guess = at + ratio * (at - last): relative = mRelative
+            ElseIf confirmExistingOnly Then
+                prediction = initialField: guess = reachedLoad: relative = mRelative
             Else
                 ratio = (CDbl(target) - priorLocal) / (reachedUse - priorLocal)
                 prediction = current: relative = mRelative
@@ -330,7 +346,7 @@ Private Function LocateCompression(ByVal solver As CCoupledNewtonSolver, _
                 guess = at + ratio * (reachedLoad - at)
             End If
             refineSavedField = False
-            For pass = 1 To 4
+            For pass = 1 To passLimit
                 readOnlySeed = bracket And CDbl(target) = reachedUse And pass = 1
                 seed = prediction
                 If Not solver.TryASDCompressionDriveStep(baseLoad, direction, point, side, CDbl(target) * bound, guess, found, _
@@ -2644,13 +2660,12 @@ Private Sub RecoverWithDirectedSteel(ByVal solver As CCoupledNewtonSolver, ByRef
             If solved Then Exit For
         Next cut
         If Not solved Then Exit Sub
-        ' Поле уже достигло цели локализации. Проверяем его на координате определяющего сжатия.
-        If reached >= mPeak And use > utilization And mAccuracy.IsMaterialStrainLocalized(use) And _
-                use >= 1# - COMPRESSION_BRACKET_MARGIN * mAccuracy.MaterialStrainRelativeTolerance Then
+        ' Проверяет допустимое поле из полосы локализации на определяющей координате сжатия.
+        If reached >= mPeak And use > utilization And mAccuracy.IsMaterialStrainLocalized(use) Then
             Dim witness As Variant, savedLoad As Double
             witness = field: savedLoad = reached
             If LocateCompression(solver, baseLoad, direction, previous, current, last, at, utilization, utilization, _
-                    mPeak, reached, witness, savedLoad, use, directedWidth:=requested) Then
+                    mPeak, reached, witness, savedLoad, use, directedWidth:=requested, confirmExistingOnly:=True) Then
                 solver.CopyTrial field, actual
                 AcceptOrdinary solver, field, actual, 1#, reached
                 mLimitLambda = reached: Exit Sub
