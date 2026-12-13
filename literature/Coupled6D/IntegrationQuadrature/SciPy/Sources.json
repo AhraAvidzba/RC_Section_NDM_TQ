@@ -10,6 +10,12 @@
   },
   "records": [
     {
+      "bytes": 50436,
+      "file": "find_root.html",
+      "sha256": "3E1651D6D5E1BB9582B4A23156B12ED999DD4F518900D76F0EC098E736238155",
+      "url": "https://docs.scipy.org/doc/scipy-1.18.0/reference/generated/scipy.optimize.elementwise.find_root.html"
+    },
+    {
       "bytes": 57887,
       "file": "cubature.html",
       "sha256": "EA7AE72F0B010F406A5E35DCC727763C031F705FD6A6DFFBD3B34DC150974EA0",
