@@ -6,7 +6,7 @@ Option Explicit
 ' Файл содержит два Long (строки, столбцы), затем Double: матрица по строкам,
 ' невязки, ширины доверительного интервала и эталонная норма.
 ' Необязательный Planes.bin содержит число плоскостей, их коэффициенты и правые части.
-Public Function TestMinimaxPacket(ByVal folder As String) As String
+Public Function TestMinimaxPacket(ByVal folder As String, Optional ByVal verifyResume As Boolean = False) As String
     On Error GoTo Failed
     Dim channel As Integer, rows As Long, cols As Long, i As Long, j As Long
     Dim matrix() As Double, residual() As Double, widths() As Double, correction() As Double
@@ -62,6 +62,9 @@ Public Function TestMinimaxPacket(ByVal folder As String) As String
     Next i
     If Abs(maximum - predicted) > 0.00000001 * (1# + maximum) Then Err.Raise 5, , "Неверная возвращённая норма."
     If Abs(maximum - expected) > 0.0000001 * (1# + expected) Then Err.Raise 5, , "Оптимум отличается от эталона."
+    If verifyResume And planeCount = 0 And reduced Then
+        TestVerifyResumedMinimax matrix, residual, widths, originalNorm, correction, predicted, count
+    End If
     Dim planeMagnitude As Double
     For i = 1 To planeCount
         actual = 0#: planeMagnitude = Abs(bounds(i))
@@ -75,8 +78,37 @@ Public Function TestMinimaxPacket(ByVal folder As String) As String
     Put #channel, , count: Put #channel, , seconds: Put #channel, , maximum: Put #channel, , correction
     Close #channel: channel = 0
     TestMinimaxPacket = "TOTAL_MINIMAX: passed=1; failed=0"
+    If verifyResume And planeCount = 0 And reduced Then TestMinimaxPacket = TestMinimaxPacket & "; resumed=1"
     Exit Function
 Failed:
     TestMinimaxPacket = "TOTAL_MINIMAX: passed=0; failed=1; " & Err.Description
     If channel <> 0 Then Close #channel
 End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Проверяет допустимость промежуточного решения и совпадение поправки после возобновления.
+Private Sub TestVerifyResumedMinimax(ByRef matrix() As Double, ByRef residual() As Double, ByRef widths() As Double, _
+        ByVal originalNorm As Double, ByRef optimum() As Double, ByVal optimalNorm As Double, ByVal optimalPivots As Long)
+    Dim solver As New CCoupledMinimaxStep, correction() As Double, predicted As Double
+    Dim target As Double, paused As Boolean, actual As Double, maximum As Double, i As Long, j As Long
+    target = optimalNorm + 0.5 * (originalNorm - optimalNorm)
+    If Not solver.TryMinimize(matrix, residual, widths, correction, predicted, target, paused) Or Not paused Then _
+        Err.Raise 5, , "Не получена промежуточная минимаксная поправка."
+    For i = 1 To UBound(residual)
+        actual = residual(i)
+        For j = 1 To UBound(widths)
+            If widths(j) >= 0# And Abs(correction(j)) > widths(j) Then Err.Raise 5, , "Нарушена ширина промежуточного шага."
+            actual = actual + matrix(j, i) * correction(j)
+        Next j
+        maximum = GeomMax(maximum, Abs(actual))
+    Next i
+    If Abs(maximum - predicted) > 0.00000001 * (1# + maximum) Or maximum > target + 0.00000002 * originalNorm Then _
+        Err.Raise 5, , "Промежуточный шаг не подтвердил прогноз нормированной невязки."
+    If Not solver.ResumeMinimize(matrix, residual, widths, correction, predicted) Then _
+        Err.Raise 5, , "После возобновления оптимум не подтверждён."
+    If predicted <> optimalNorm Or solver.PivotCount <> optimalPivots Then _
+        Err.Raise 5, , "Возобновление изменило норму или число перестановок базиса."
+    For j = 1 To UBound(optimum)
+        If correction(j) <> optimum(j) Then Err.Raise 5, , "Возобновление изменило координату оптимальной поправки."
+    Next j
+End Sub

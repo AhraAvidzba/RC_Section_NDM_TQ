@@ -31,6 +31,7 @@ Private mOffset() As Double, mDirection() As Double
 Private mMaterialAdvanceProbes As Long, mMaterialAdvancePoints As Long
 Private mRefinedEntryIndex As Long, mRefinedEntryLambda As Double
 Private mUseRefinedEntry As Boolean, mUseWidePrediction As Boolean
+Private mAllowSufficientMinimax As Boolean
 Private mWidePhaseUsed As Boolean
 Private mUseShortenedDecline As Boolean
 Private mPrioritizeNearLimitCompression As Boolean
@@ -1029,6 +1030,7 @@ Friend Sub FollowSpatialTurn(ByVal solver As CCoupledNewtonSolver, ByRef offset(
     mOffset = offset: mDirection = direction: mMaxLambda = maximum: mIterations = iterations
     mAbsolute = absoluteTolerance: mRelative = relativeTolerance: mBandFloor = 1# - policy.MaterialStrainRelativeTolerance
     mTrackPrior = True: mUseIncomingSecant = Not reduceFirstStep
+    solver.UseSufficientMinimaxCorrection mAllowSufficientMinimax
     Dim firstConcrete As Double, lastConcrete As Double, firstSteel As Double, lastSteel As Double
     Dim hasFirst As Boolean, hasLast As Boolean
     If fields.Count < 3 Or fields.Count <> trace.Count Then Exit Sub
@@ -1679,8 +1681,9 @@ Friend Property Get MaterialTurnDetails() As String
 End Property
 
 ' Применяет более длинную секущую после подтверждённого восстановления нагрузки.
-Friend Sub UseRecoveredGrowthPrediction(ByVal refinedEntry As Boolean)
+Friend Sub UseRecoveredGrowthPrediction(ByVal refinedEntry As Boolean, Optional ByVal allowSufficientMinimax As Boolean = False)
     mUseWidePrediction = True: mUseRefinedEntry = refinedEntry
+    mAllowSufficientMinimax = allowSufficientMinimax
 End Sub
 
 

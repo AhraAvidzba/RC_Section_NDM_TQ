@@ -148,6 +148,7 @@ Private mTensionEquation As CCoupledASDMeanTension
 Private mSpatialArcMetricReady As Boolean
 Private mMinimaxBasis As CCoupledMinimaxBasis
 Private mMinimaxAtCorner As Boolean
+Private mAllowSufficientMinimax As Boolean
 Private mMinimaxSpatialPlanes As Long
 Private mArcLoadProjection As Double, mCurrentControlLambda As Double
 Private mUseReducedCompressionCorrector As Boolean
@@ -3106,6 +3107,11 @@ Private Function TryReducedCompressionCoordinates(ByVal corrector As CCoupledHyb
     If solved Then TryReducedCompressionCoordinates = projected.TryMap(reducedSolution, solution)
 End Function
 
+' Пробует достаточную линейную поправку с обязательной проверкой исходного нелинейного равновесия.
+Friend Sub UseSufficientMinimaxCorrection(ByVal enabled As Boolean)
+    mAllowSufficientMinimax = enabled
+End Sub
+
 ' Показывает, различались ли односторонние касательные стали в пределах машинной точности на этой пробе.
 Friend Property Get MinimaxAtYieldCorner() As Boolean
     MinimaxAtYieldCorner = mMinimaxAtCorner
@@ -3130,6 +3136,11 @@ Private Function TryBoundedCompressionStep(ByVal strainStep As Double, ByVal max
     Dim trialField() As Double, anchor() As Double, unusedLoad As Double, inside As Boolean
     Dim strategy As Long, beginStrategy As Long, ready As Boolean
     Dim reuseNext As Boolean, usedRetained As Boolean
+    Dim sufficientNorm As Double, linearTarget As Double, paused As Boolean
+    If mAllowSufficientMinimax And Not refinedControl And fieldRadius = 0# And phaseTolerance = 0# And principalTolerance = 0# And _
+            mFieldConstraint Is Nothing And mScalarControl Is Nothing Then
+        If HasPrincipalBoundaries Then sufficientNorm = 0.7 ' Запас для отличия линейного прогноза от нелинейной невязки.
+    End If
     Dim recent(1 To 6) As Double, firstScore As Double, sample As Long
     Dim scoreForForecast As Double, previousScore As Double, bestContraction As Double, k As Long
     ReDim solution(1 To size), trial(1 To size), widths(1 To size - GAUGE_COUNT)
@@ -3201,7 +3212,27 @@ RefreshGuideTangent:
             If strategy = 1 Then
                 ready = TryPhaseConstrainedQR(reduced, residual, free, radius, norm, delta, predicted)
             Else
-                ready = optimizer.TryMinimize(reduced, residual, widths, delta, predicted)
+                linearTarget = 0#
+                If norm > 0.97 Then linearTarget = sufficientNorm
+                ready = optimizer.TryMinimize(reduced, residual, widths, delta, predicted, linearTarget, paused)
+                If paused Then
+                    If WallTimeExpired Then Exit Function
+                    If ready Then
+                        mMinimaxBasis.Expand delta, strainStep, correction
+                        For i = 1 To size: trial(i) = solution(i) + correction(i): Next i
+                        candidateLoad = mHybridSeed(size) + mHybridScales(size) * trial(size)
+                        If candidateLoad > 0# Then
+                            If ReadMinimaxEquations(trial, False, forceTolerance, controlTolerance, area, trialResidual, tangent, _
+                                    candidateScore, candidateNorm, phaseTolerance:=phaseTolerance) Then
+                                If candidateScore <= 0.97 Then
+                                    mIterations = mIterations + 1
+                                    solution = trial: TryBoundedCompressionStep = True: Exit Function
+                                End If
+                            End If
+                        End If
+                    End If
+                    ready = optimizer.ResumeMinimize(reduced, residual, widths, delta, predicted)
+                End If
                 If Not ready Then
                     If Not usedRetained Then Exit Function
                     advanced = True: GoTo RefreshGuideTangent

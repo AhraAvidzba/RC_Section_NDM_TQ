@@ -5373,7 +5373,11 @@ Private Function FollowRecoveredTurn(ByVal analysis As CCoupledSectionAnalysis, 
         Optional ByVal shortenedDecline As Boolean = False, Optional ByVal firstSpatialDecline As Boolean = False) As Boolean
     Dim pass As New CCoupledASDGuidedContinuation, expired As Boolean, previousBest As Double
     previousBest = BestAdmissibleLambda
-    If afterGrowth Then pass.UseRecoveredGrowthPrediction useRefinedEntry
+    If afterGrowth Then
+        ' Промежуточный проход использует длинную секущую и проверяет достаточную минимаксную поправку.
+        pass.UseRecoveredGrowthPrediction useRefinedEntry, _
+            allowSufficientMinimax:=(mRecoveryStages = 2 And Not mSearchAccuracy.StopAfterFirstPeak)
+    End If
     If shortenedDecline Then pass.UseShortenedDeclineControl
     If firstSpatialDecline Then pass.UseNearLimitCompressionPriority
     On Error GoTo Interrupted

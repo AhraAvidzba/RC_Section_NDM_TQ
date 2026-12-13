@@ -26,7 +26,8 @@ Private mTable() As Double, mCost() As Double, mScale() As Double
 Private mValue() As Double, mLower() As Double, mUpper() As Double
 Private mBasic() As Long, mNonbasic() As Long, mColumn() As Double
 Private mPlaneScale() As Double
-Private mPivotCount As Long
+Private mPivotCount As Long, mStalledPivots As Long
+Private mHasPausedTrial As Boolean
 Private mReuseBasis As Boolean
 Private mPreviousBasisCount As Long, mPreviousBasisWidth As Long, mPreviousBasisHeight As Long
 Private mPreviousBasisRows() As Long, mPreviousBasisCols() As Long, mPreviousBasisSide() As Long, mPreviousBasisValue() As Double
@@ -35,10 +36,22 @@ Private mPivotStarts() As Long, mPivotFactors() As Double, mPivotActive() As Dou
 
 ' matrix(переменная, уравнение). Отрицательная ширина освобождает координату,
 ' нулевая закрепляет. Результат возвращается в исходных единицах.
+' При заданной достаточной норме допустимая проба может быть возвращена до двойственной проверки оптимума.
 Friend Function TryMinimize(ByRef matrix() As Double, ByRef residual() As Double, _
-        ByRef widths() As Double, ByRef correction() As Double, ByRef predictedNorm As Double) As Boolean
+        ByRef widths() As Double, ByRef correction() As Double, ByRef predictedNorm As Double, _
+        Optional ByVal sufficientNorm As Double = 0#, Optional ByRef paused As Boolean = False) As Boolean
     Dim planes() As Double, bounds() As Double
-    TryMinimize = Solve(matrix, residual, widths, planes, bounds, 0, correction, predictedNorm)
+    TryMinimize = Solve(matrix, residual, widths, planes, bounds, 0, correction, predictedNorm, sufficientNorm)
+    paused = mHasPausedTrial
+End Function
+
+' Завершает ту же линейную задачу после отклонения пробной поправки нелинейным решателем.
+' Матрица, невязка и ширины должны оставаться теми же до возобновления.
+Friend Function ResumeMinimize(ByRef matrix() As Double, ByRef residual() As Double, _
+        ByRef widths() As Double, ByRef correction() As Double, ByRef predictedNorm As Double) As Boolean
+    If Not mHasPausedTrial Then Err.Raise 5, "CCoupledMinimaxStep", "Нет приостановленной минимаксной поправки."
+    Dim planes() As Double, bounds() As Double
+    ResumeMinimize = Solve(matrix, residual, widths, planes, bounds, 0, correction, predictedNorm, resumeTrial:=True)
 End Function
 
 ' Добавляет односторонние ограничения поправки planes(:, i)' * x <= bounds(i).
@@ -52,9 +65,11 @@ End Function
 ' Проверяет допустимость и независимо восстанавливает нижнюю оценку линейной задачи.
 Private Function Solve(ByRef matrix() As Double, ByRef residual() As Double, ByRef widths() As Double, _
         ByRef planes() As Double, ByRef bounds() As Double, ByVal planeCount As Long, _
-        ByRef correction() As Double, ByRef predictedNorm As Double) As Boolean
+        ByRef correction() As Double, ByRef predictedNorm As Double, _
+        Optional ByVal sufficientNorm As Double = 0#, Optional ByVal resumeTrial As Boolean = False) As Boolean
     On Error GoTo ArithmeticFailure
-    Erase correction: predictedNorm = 0#: mPivotCount = 0
+    Erase correction: predictedNorm = 0#: mHasPausedTrial = False
+    If Not resumeTrial Then mPivotCount = 0: mStalledPivots = 0
     If LBound(matrix, 1) <> 1 Or LBound(matrix, 2) <> 1 Or LBound(residual) <> 1 Or LBound(widths) <> 1 Then GoTo BadSize
     mVariables = UBound(widths) + 1
     mRows = 2 * UBound(residual) + planeCount
@@ -70,13 +85,17 @@ Private Function Solve(ByRef matrix() As Double, ByRef residual() As Double, ByR
         If Abs(residual(i)) > norm Then norm = Abs(residual(i))
     Next i
     If norm = 0# Then Exit Function
-    If Not Prepare(matrix, residual, widths, norm, planes, bounds, planeCount) Then Exit Function
-    If mReuseBasis And planeCount = 0 Then
-        If TryPreviousBasis(matrix, residual, widths, norm, correction, predictedNorm) Then
-            Solve = True: Exit Function
+    If Not resumeTrial Then
+        If Not Prepare(matrix, residual, widths, norm, planes, bounds, planeCount) Then Exit Function
+        If mReuseBasis And planeCount = 0 Then
+            If TryPreviousBasis(matrix, residual, widths, norm, correction, predictedNorm) Then
+                Solve = True: Exit Function
+            End If
         End If
     End If
-    If Not MaximizeGain() Then Exit Function
+    Dim sufficientGain As Double
+    If sufficientNorm > 0# And sufficientNorm < norm Then sufficientGain = 1# - sufficientNorm / norm
+    If Not MaximizeGain(sufficientGain) Then Exit Function
     Dim trial() As Double, maximum As Double
     ReDim trial(1 To UBound(widths))
     For j = 1 To UBound(widths)
@@ -100,8 +119,12 @@ Private Function Solve(ByRef matrix() As Double, ByRef residual() As Double, ByR
         For j = 1 To UBound(widths): value = value + planes(j, i) * trial(j): Next j
         If value / mPlaneScale(i) > CHECK_TOL Then Exit Function
     Next i
-    If Not DualVerified(matrix, residual, widths, norm, maximum, planes, bounds, planeCount) Then Exit Function
-    If mReuseBasis And planeCount = 0 Then RememberBasis norm
+    If mHasPausedTrial Then
+        If maximum > sufficientNorm + CHECK_TOL * norm Then Exit Function
+    Else
+        If Not DualVerified(matrix, residual, widths, norm, maximum, planes, bounds, planeCount) Then Exit Function
+        If mReuseBasis And planeCount = 0 Then RememberBasis norm
+    End If
     correction = trial: predictedNorm = maximum: Solve = True
     Exit Function
 BadSize:
@@ -173,12 +196,15 @@ Private Function Prepare(ByRef matrix() As Double, ByRef residual() As Double, _
     Prepare = True
 End Function
 
-Private Function MaximizeGain() As Boolean
+' Выполняет симплексные перестановки и при необходимости сохраняет допустимый базис для возобновления.
+Private Function MaximizeGain(ByVal sufficientGain As Double) As Boolean
     Dim enter As Long, leave As Long, enteringId As Long, leavingId As Long
     Dim i As Long, id As Long, stalled As Long, direction As Double, rate As Double
     Dim distance As Double, alpha As Double, limit As Double, width As Double, minimum As Double
     Dim firstRow As Long, ratio() As Double: ReDim ratio(1 To mRows)
-    For mPivotCount = 0 To MAX_PIVOTS - 1
+    Dim firstPivot As Long: firstPivot = mPivotCount
+    stalled = mStalledPivots
+    For mPivotCount = firstPivot To MAX_PIVOTS - 1
         enter = EnteringColumn(stalled >= 20)
         If enter = 0 Then MaximizeGain = True: Exit Function
         enteringId = mNonbasic(enter): direction = Sgn(mCost(enter))
@@ -225,6 +251,10 @@ Private Function MaximizeGain() As Boolean
             mValue(enteringId) = mValue(enteringId) + direction * alpha
             Pivot enter, leave
             mNonbasic(enter) = leavingId: mBasic(leave) = enteringId
+        End If
+        If sufficientGain > 0# And mValue(mVariables) >= sufficientGain Then
+            mHasPausedTrial = True: mStalledPivots = stalled: mPivotCount = mPivotCount + 1
+            MaximizeGain = True: Exit Function
         End If
     Next mPivotCount
 End Function
