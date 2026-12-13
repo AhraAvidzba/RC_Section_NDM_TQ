@@ -2980,7 +2980,9 @@ Friend Function TryASDCompressionDriveStep(ByRef baseLoad() As Double, ByRef dir
         ByVal maxIterations As Long, Optional ByRef initialField As Variant, Optional ByVal minimizeMaximum As Boolean = False, _
         Optional ByVal steelOrientation As Long = 1, Optional ByVal checkSeed As Boolean = False, _
         Optional ByVal tensionActivation As Boolean = False, Optional ByVal correctionRadius As Double = 0#, _
-        Optional ByVal reducedCoordinates As Boolean = False, Optional ByVal centerCorrectionAtAccepted As Boolean = False) As Boolean
+        Optional ByVal reducedCoordinates As Boolean = False, Optional ByVal centerCorrectionAtAccepted As Boolean = False, _
+        Optional ByVal sufficientDeclineBelow As Double = 0#, Optional ByRef stoppedAtSufficientDecline As Boolean = False) As Boolean
+    stoppedAtSufficientDecline = False
     If mHybridActive Then Err.Raise 5, "CCoupledNewtonSolver", "Нельзя начать материальный шаг внутри действующей гибридной пробы."
     ResetSolveState
     mMinimaxAtCorner = False
@@ -3046,7 +3048,8 @@ Friend Function TryASDCompressionDriveStep(ByRef baseLoad() As Double, ByRef dir
         Dim acceptedMeasure As Double
         If Not TryReadAcceptedASDCompression(point, side, acceptedMeasure) Then GoTo Unsuccessful
         If Not TryBoundedCompressionStep(targetStrain - acceptedMeasure, maxIterations, solution, steelOrientation, _
-                fieldRadius:=correctionRadius, centerRadiusAtAccepted:=centerCorrectionAtAccepted) Then GoTo Unsuccessful
+                fieldRadius:=correctionRadius, centerRadiusAtAccepted:=centerCorrectionAtAccepted, _
+                sufficientDeclineBelow:=sufficientDeclineBelow, stoppedAtSufficientDecline:=stoppedAtSufficientDecline) Then GoTo Unsuccessful
         GoTo CheckCompressionField
     End If
     If reducedCoordinates Or mUseReducedCompressionCorrector Then
@@ -3140,7 +3143,8 @@ Private Function TryBoundedCompressionStep(ByVal strainStep As Double, ByVal max
         ByVal steelOrientation As Long, Optional ByVal phaseTolerance As Double = 0#, _
         Optional ByVal principalTolerance As Double = 0#, Optional ByVal fieldRadius As Double = 0#, Optional ByVal checkSeed As Boolean = False, Optional ByVal refinedControl As Boolean = False, _
         Optional ByVal reuseMinimaxBasis As Boolean = False, Optional ByVal forecastWideProbe As Boolean = False, _
-        Optional ByVal centerRadiusAtAccepted As Boolean = False) As Boolean
+        Optional ByVal centerRadiusAtAccepted As Boolean = False, Optional ByVal sufficientDeclineBelow As Double = 0#, _
+        Optional ByRef stoppedAtSufficientDecline As Boolean = False) As Boolean
     If strainStep <= 0# Then Exit Function
     Dim physical As Long, size As Long, free As Long, i As Long, iteration As Long, cut As Long
     physical = mGaugeStart - 1: size = mDegreeCount + 1: free = physical - GAUGE_COUNT
@@ -3159,6 +3163,9 @@ Private Function TryBoundedCompressionStep(ByVal strainStep As Double, ByVal max
             mFieldConstraint Is Nothing And mScalarControl Is Nothing Then
         If HasPrincipalBoundaries Then sufficientNorm = 0.7 ' Запас для отличия линейного прогноза от нелинейной невязки.
     End If
+    Dim probeDecline As Boolean
+    probeDecline = (sufficientDeclineBelow > 0# And fieldRadius > 0# And Not mScalarControl Is Nothing)
+    If probeDecline Then sufficientNorm = 0.7
     Dim recent(1 To 6) As Double, firstScore As Double, sample As Long
     Dim scoreForForecast As Double, previousScore As Double, bestContraction As Double, k As Long
     ReDim solution(1 To size), trial(1 To size), widths(1 To size - GAUGE_COUNT)
@@ -3244,11 +3251,16 @@ RefreshGuideTangent:
                         mMinimaxBasis.Expand delta, strainStep, correction
                         For i = 1 To size: trial(i) = solution(i) + correction(i): Next i
                         candidateLoad = mHybridSeed(size) + mHybridScales(size) * trial(size)
-                        If candidateLoad > 0# Then
+                        inside = True
+                        If probeDecline Then
+                            ReadEquationField trial, trialField, unusedLoad
+                            inside = (candidateLoad < sufficientDeclineBelow And SpatialFieldDistance(anchor, trialField) <= fieldRadius)
+                        End If
+                        If candidateLoad > 0# And inside Then
                             If ReadMinimaxEquations(trial, False, forceTolerance, controlTolerance, area, trialResidual, tangent, _
                                     candidateScore, candidateNorm, phaseTolerance:=phaseTolerance) Then
                                 If candidateScore <= 0.97 Then
-                                    mIterations = mIterations + 1
+                                    mIterations = mIterations + 1: stoppedAtSufficientDecline = probeDecline
                                     solution = trial: TryBoundedCompressionStep = True: Exit Function
                                 End If
                             End If

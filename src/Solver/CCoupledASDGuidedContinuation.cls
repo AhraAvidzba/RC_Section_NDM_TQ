@@ -1765,7 +1765,8 @@ Friend Function ProbeForwardDecline(ByVal solver As CCoupledNewtonSolver, ByRef 
     prior = history(index - 1): current = history(index)
     use = solver.GoverningMaterialUse(True)
     solver.UseJointSpectralTangent
-    If Not TryForwardCompressionStep(solver, prior, current, last, at, use, rightField, reached, point, side) Then Exit Function
+    If Not TryForwardCompressionStep(solver, prior, current, last, at, use, rightField, reached, point, side, _
+            checkDecline:=True) Then Exit Function
     solver.DiscardStep
     ProbeForwardDecline = (reached < at)
 End Function
@@ -1774,11 +1775,12 @@ End Function
 Private Function TryForwardCompressionStep(ByVal solver As CCoupledNewtonSolver, ByRef prior() As Double, _
         ByRef current() As Double, ByVal last As Double, ByVal currentLoad As Double, ByVal previousUse As Double, _
         ByRef field() As Double, ByRef found As Double, ByRef point As Long, _
-        ByRef side As Long) As Boolean
+        ByRef side As Long, Optional ByVal checkDecline As Boolean = False) As Boolean
     Dim historic As Double, limit As Double, slope As Double, width As Double, baseWidth As Double
     Dim target As Double, guess As Double, use As Double, steel As Double, distance As Double
     Dim motion() As Double, plane() As Double, prediction() As Double, actual() As Double, seed As Variant
     Dim cut As Long, degree As Long, solved As Boolean, accepted As Boolean
+    Dim declineBelow As Double, stoppedAtSufficientDecline As Boolean
     If Not solver.TrySelectASDCompressionControl(point, side, historic, limit) Then Exit Function
     baseWidth = 2# * GeomMax(RecentAxialStep(solver), RecentFourSpatialSteps(solver))
     If baseWidth <= 0# Then Exit Function
@@ -1792,18 +1794,26 @@ Private Function TryForwardCompressionStep(ByVal solver As CCoupledNewtonSolver,
         target = GeomMin(target, (1# - 0.02 * mAccuracy.MaterialStrainRelativeTolerance) * limit)
         guess = currentLoad + width * slope
         If target > historic And guess > 0# And guess <= mMaxLambda Then
-            seed = prediction
+            seed = prediction: declineBelow = 0#
+            If checkDecline Then declineBelow = currentLoad
+SolveCompressionTrial:
             solved = solver.TryASDCompressionDriveStep(mOffset, mDirection, point, side, target, guess, found, _
-                mAbsolute, mRelative, GeomMin(mIterations, 22), initialField:=seed, _
-                minimizeMaximum:=True, steelOrientation:=0, correctionRadius:=width)
+                mAbsolute, mRelative, GeomMin(mIterations, 22), initialField:=seed, minimizeMaximum:=True, _
+                steelOrientation:=0, correctionRadius:=width, sufficientDeclineBelow:=declineBelow, _
+                stoppedAtSufficientDecline:=stoppedAtSufficientDecline)
             If solved Then
                 solver.CopyTrial field, actual
                 use = solver.GoverningMaterialUse(False, steel:=steel)
                 accepted = CheckedDirectedAdvance(solver, prior, current, field, found, distance, use)
                 accepted = accepted And use > previousUse And steel <= 1# And distance <= 2# * width
             End If
+            If accepted Then TryForwardCompressionStep = True: Exit Function
+            If stoppedAtSufficientDecline And Not mBudget.IsExpired Then
+                ' При отказе по материалу или направлению восстанавливает полный поиск на прежнем шаге.
+                solver.DiscardStep: declineBelow = 0#
+                GoTo SolveCompressionTrial
+            End If
         End If
-        If accepted Then TryForwardCompressionStep = True: Exit Function
         solver.DiscardStep
     Next cut
 End Function
