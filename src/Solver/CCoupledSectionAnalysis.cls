@@ -2010,7 +2010,7 @@ Friend Sub FollowSpatialTurn(ByVal pass As CCoupledASDGuidedContinuation, ByVal 
         ByVal policy As CCoupledSearchAccuracy, ByVal maximum As Double, ByVal iterations As Long, ByVal screenTurn As Boolean, ByRef deferred As Boolean, _
         Optional ByVal verifyInitialLoad As Boolean = False, Optional ByVal shortFirstStep As Boolean = False, _
         Optional ByVal trySteelTail As Boolean = False, Optional ByRef steelEnd As String = "", _
-        Optional ByRef completedSolver As CCoupledNewtonSolver = Nothing)
+        Optional ByRef completedSolver As CCoupledNewtonSolver = Nothing, Optional ByVal previousBest As Double = 0#)
     Set completedSolver = Nothing
     Dim concrete As New CCoupledConcreteResponse, response As New CCoupledReinforcedResponse, models As Object
     Dim meta As CResultMeta, solver As CCoupledNewtonSolver, fc As Double, ft As Double
@@ -2018,9 +2018,15 @@ Friend Sub FollowSpatialTurn(ByVal pass As CCoupledASDGuidedContinuation, ByVal 
     If meta.InternalStatus <> rsUnset Then Exit Sub
     Set solver = CreateNewtonSolver(response, fc, ft, models)
     If mBuildingAdaptiveGuide Then pass.UseAdaptiveGuideRecovery
+    If Not policy.StopAfterFirstPeak And Not mBuildingQuadratureGuide And Not mShortRecoveredTurn Then _
+        pass.SetForwardPeakContext Me, spec, previousBest
+    On Error GoTo ReleaseContext
     pass.FollowSpatialTurn solver, offset, direction, fields, trace, policy, mCapacityBudget, maximum, iterations, _
         STRESS_TOLERANCE, RELATIVE_TOLERANCE, screenTurn And Not mShortRecoveredTurn, deferred, _
         reduceFirstStep:=(mShortRecoveredTurn Or shortFirstStep), verifyInitialLoad:=verifyInitialLoad
+    pass.SetForwardPeakContext Nothing, Nothing
+    On Error GoTo 0
+    If pass.HasForwardPeak Then Exit Sub
     If trySteelTail And Not deferred And Not mBuildingQuadratureGuide Then _
         steelEnd = TryCompleteSpatialSteelTail(pass, solver, offset, direction, policy, maximum)
     If mBuildingQuadratureGuide And pass.GuideReady Then
@@ -2028,7 +2034,52 @@ Friend Sub FollowSpatialTurn(ByVal pass As CCoupledASDGuidedContinuation, ByVal 
         Err.Raise CAPACITY_GUIDE_READY, CAPACITY_GUIDE_READY_SOURCE, "Построение опорной траектории завершено."
     End If
     Set completedSolver = solver
+    Exit Sub
+
+ReleaseContext:
+    Dim number As Long, source As String, description As String
+    number = Err.Number: source = Err.Source: description = Err.Description
+    pass.SetForwardPeakContext Nothing, Nothing
+    Err.Raise number, source, description
 End Sub
+
+' Проверяет отдельно исходное правое плечо и материальное окончание от уточнённого пика.
+Friend Function TryConfirmForwardConcretePeak(ByVal spec As CMaterialModelSpec, ByVal owner As CCoupledASDGuidedContinuation, _
+        ByRef offset() As Double, ByRef direction() As Double, ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, _
+        ByVal checkpoint As CCoupledASDHistoryCheckpoint, ByVal policy As CCoupledSearchAccuracy, _
+        ByVal maximum As Double, ByVal iterations As Long, ByVal bound As Double, ByRef branch As CCoupledASDGuidedContinuation, _
+        ByRef producer As CCoupledNewtonSolver, ByRef errorBound As Double) As Boolean
+    Const PROBE_SECONDS As Double = 5#
+    On Error GoTo Interrupted
+    Dim concrete As New CCoupledConcreteResponse, response As New CCoupledReinforcedResponse, models As Object
+    Dim meta As CResultMeta, raw As CCoupledNewtonSolver, fc As Double, ft As Double
+    Set meta = PrepareResponse(spec, concrete, response, fc, ft, models)
+    If meta.InternalStatus <> rsUnset Then Exit Function
+    Set raw = CreateNewtonSolver(response, fc, ft, models)
+    Dim rawGuide As New CCoupledASDGuidedContinuation, probeBudget As New CCoupledWallBudget
+    probeBudget.Initialize PROBE_SECONDS, mCapacityBudget
+    Dim rightField() As Double, witness As Variant
+    If Not rawGuide.ProbeForwardDecline(raw, offset, direction, fields, trace, checkpoint, policy, probeBudget, _
+            maximum, iterations, STRESS_TOLERANCE, RELATIVE_TOLERANCE, rightField) Then Exit Function
+    witness = rightField
+    Dim refinedConcrete As New CCoupledConcreteResponse, refinedResponse As New CCoupledReinforcedResponse
+    Dim refined As CCoupledNewtonSolver, checked As New CCoupledASDGuidedContinuation
+    Set meta = PrepareResponse(spec, refinedConcrete, refinedResponse, fc, ft, models)
+    If meta.InternalStatus <> rsUnset Then Exit Function
+    Set refined = CreateNewtonSolver(refinedResponse, fc, ft, models)
+    If Not checked.RefineInteriorPeak(refined, offset, direction, fields, trace, owner, policy, mCapacityBudget, _
+            maximum, iterations, STRESS_TOLERANCE, RELATIVE_TOLERANCE, fields.Count, bound, errorBound, witness) Then Exit Function
+    If checked.BestLambda < bound Or mCapacityBudget.IsExpired Then Exit Function
+    Set branch = checked: Set producer = refined
+    TryConfirmForwardConcretePeak = True
+    Exit Function
+
+Interrupted:
+    Dim number As Long, source As String, description As String
+    number = Err.Number: source = Err.Source: description = Err.Description
+    If number = vbObjectError + 1874 And source = "CCoupledWallBudget" Then Exit Function
+    Err.Raise number, source, description
+End Function
 
 ' Возвращает тензорную длину упругого поля от единичного множителя переменной нагрузки.
 Private Function ElasticArcWeight(ByVal solver As CCoupledNewtonSolver, ByRef direction() As Double) As Double
@@ -2106,6 +2157,12 @@ Friend Function RefinedMaterialPeak(ByVal spec As CMaterialModelSpec, ByRef base
         ByRef prefix As Collection, ByRef peakTrace As CCoupledLoadTrace, ByRef actual() As Double, _
         ByRef point As Long, ByRef totalError As Double, ByRef details As String, _
         Optional ByVal original As CCoupledASDGuidedContinuation) As Boolean
+    If Not original Is Nothing Then
+        If original.HasForwardPeak Then
+            RefinedMaterialPeak = ReadForwardConcretePeak(original, bound, fine, prefix, peakTrace, actual, point, totalError, details)
+            Exit Function
+        End If
+    End If
     Dim coarse As New CCoupledASDGuidedContinuation: Set fine = New CCoupledASDGuidedContinuation
     Dim firstError As Double, secondError As Double, why As String, factor As Double
     Dim design As Boolean, firstPoint As Long
@@ -2184,6 +2241,23 @@ ShortReplay:
     If original Is Nothing Or mShortRecoveredTurn Or mCapacityBudget.IsExpired Then Exit Function
     RefinedMaterialPeak = ConfirmPeakByReplay(spec, baseLoad, direction, fields, trace, policy, maximum, iterations, bound, _
         original, fine, prefix, peakTrace, actual, point, totalError, details, shortStep:=True)
+End Function
+
+' Возвращает уточнённый пик и его НДС после проверки материального окончания.
+Private Function ReadForwardConcretePeak(ByVal original As CCoupledASDGuidedContinuation, ByVal bound As Double, _
+        ByRef fine As CCoupledASDGuidedContinuation, ByRef prefix As Collection, ByRef peakTrace As CCoupledLoadTrace, _
+        ByRef actual() As Double, ByRef point As Long, ByRef errorBound As Double, ByRef details As String) As Boolean
+    If mCapacityBudget.IsExpired Then Exit Function
+    Dim solver As CCoupledNewtonSolver
+    If Not original.CopyForwardPeak(fine, solver, errorBound) Then Exit Function
+    If fine.BestLambda < bound Then Exit Function
+    Dim factor As Double, design As Boolean
+    If Not fine.CopyLimit(factor, actual, design, point, details) Then Exit Function
+    If Not fine.CopyPriorPeak(prefix, peakTrace, actual) Then Exit Function
+    If fine.RestoreRefinedPeak(solver, prefix) Then Set mRefinedPeakProducer = solver
+    If mCapacityBudget.IsExpired Then Exit Function
+    details = details & " | Пик уточнён по спектральной границе ASD. Оценка lambda " & CStr(errorBound) & "."
+    ReadForwardConcretePeak = True
 End Function
 
 ' Уточняет спектральный пик только на уже подтверждённой материальной ветви.

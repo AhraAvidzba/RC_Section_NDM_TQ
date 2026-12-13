@@ -5392,8 +5392,11 @@ Private Function FollowRecoveredTurn(ByVal analysis As CCoupledSectionAnalysis, 
     On Error GoTo Interrupted
     Dim steelEnd As String, producer As CCoupledNewtonSolver
     analysis.FollowSpatialTurn pass, spec, mOffset, mDirection, history, accepted, mSearchAccuracy, mMaximumLambda, mMaxIterations, screenTurn, deferred, _
-        trySteelTail:=firstSpatialDecline, steelEnd:=steelEnd, completedSolver:=producer
+        trySteelTail:=firstSpatialDecline, steelEnd:=steelEnd, completedSolver:=producer, previousBest:=previousBest
     If deferred Then Exit Function
+    If pass.HasForwardPeak Then
+        If ConfirmSpatialPeak(analysis, spec, pass, previousBest) Then FollowRecoveredTurn = True: Exit Function
+    End If
     Dim endFactor As Double, forces() As Double, atDesign As Boolean, witness As Long, why As String
     If pass.CopyLimit(endFactor, forces, atDesign, witness, why) Then
         If endFactor < pass.BestLambda Then

@@ -28,6 +28,9 @@ Private mTrackPrior As Boolean, mPeakIndex As Long, mPeakActual() As Double, mVe
 Private mCheckedPeakIndex As Long, mCheckedPeakError As Double
 Private mPeakIncomingHistory As CCoupledASDHistoryCheckpoint
 Private mRefinedPeakHistory As CCoupledASDHistoryCheckpoint
+Private mForwardAnalysis As CCoupledSectionAnalysis, mForwardSpec As CMaterialModelSpec
+Private mForwardPeak As CCoupledASDGuidedContinuation, mForwardProducer As CCoupledNewtonSolver
+Private mForwardLowerBound As Double, mForwardAttemptedUse As Double, mForwardError As Double
 Private mSpatialPeakIndex As Long, mSpatialPeakPhase() As Double
 Private mOffset() As Double, mDirection() As Double
 Private mMaterialAdvanceProbes As Long, mMaterialAdvancePoints As Long
@@ -472,6 +475,7 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
 
     For count = 1 To MAX_TAIL_STEPS
         If mBudget.IsExpired Then Exit For
+        If TryForwardConcretePeak(solver, factor, currentUse, previousUse) Then Exit For
         For i = 1 To width: change(i) = current(i) - previous(i): Next i
         If Not solver.SelectSpatialDirectionControl(previous, current, change, projection, coordinate, previousLength) Then Exit For
         If mAdaptiveGuideRecovery And Not solver.BuildsCapacityGuide And cuts = 0 Then
@@ -833,7 +837,7 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
                         distributedTried = True: beforeDistributed = mFields.Count
                         ContinueByDistributedCompression solver, baseLoad, direction, older, previous, current, _
                             olderLoad, previousLoad, factor, previousUse, currentUse
-                        If mLimitLambda > 0# Or mBudget.IsExpired Then Exit For
+                        If HasForwardPeak Or mLimitLambda > 0# Or mBudget.IsExpired Then Exit For
                         If mFields.Count > beforeDistributed Then
                             peak = mPeak: stepSize = GeomMin(initialLength, solver.SpatialFieldDistance(previous, current))
                             cuts = 0: useImmediateSecant = True: previousHadCuts = True
@@ -1124,12 +1128,12 @@ Friend Sub FollowSpatialTurn(ByVal solver As CCoupledNewtonSolver, ByRef offset(
     End If
     If mUseAxialSlab And Not mAccuracy.StopAfterFirstPeak Then
         ContinueByAxialSlab solver, older, previous, current, oldLoad, priorLoad, at, priorUse, use
-        If mLimitLambda > 0# Or mBudget.IsExpired Then Exit Sub
+        If HasForwardPeak Or mLimitLambda > 0# Or mBudget.IsExpired Then Exit Sub
     End If
     If mUseSmallRebound Then
         Dim startCount As Long: startCount = mFields.Count
         ContinueByDistributedCompression solver, mOffset, mDirection, older, previous, current, oldLoad, priorLoad, at, priorUse, use
-        If mLimitLambda > 0# Or mBudget.IsExpired Then Exit Sub
+        If HasForwardPeak Or mLimitLambda > 0# Or mBudget.IsExpired Then Exit Sub
         If mFields.Count > startCount Then ContinueByOutgoingTangent solver
         Exit Sub
     End If
@@ -1574,14 +1578,58 @@ Friend Function RestoreRefinedPeak(ByVal solver As CCoupledNewtonSolver, ByVal p
     RestoreRefinedPeak = solver.TryRestoreASDHistory(mRefinedPeakHistory, prefix, prefix.Count)
 End Function
 
+' Передаёт фабрику расчётных экземпляров на время продолжения принятой ветви.
+Friend Sub SetForwardPeakContext(ByVal analysis As CCoupledSectionAnalysis, ByVal spec As CMaterialModelSpec, _
+        Optional ByVal lowerBound As Double = 0#)
+    Set mForwardAnalysis = analysis: Set mForwardSpec = spec: mForwardLowerBound = lowerBound
+End Sub
+
+' Сообщает о завершении ветви после проверенного пика и материального ограничения.
+Friend Property Get HasForwardPeak() As Boolean
+    HasForwardPeak = Not mForwardPeak Is Nothing
+End Property
+
+' Возвращает уточнённую ветвь и независимый решатель с принятой историей.
+Friend Function CopyForwardPeak(ByRef branch As CCoupledASDGuidedContinuation, _
+        ByRef producer As CCoupledNewtonSolver, ByRef errorBound As Double) As Boolean
+    If mForwardPeak Is Nothing Then Exit Function
+    Set branch = mForwardPeak: Set producer = mForwardProducer: errorBound = mForwardError
+    CopyForwardPeak = True
+End Function
+
+' Начинает отдельную проверку вершины при малом остатке деформации сжатия.
+Private Function TryForwardConcretePeak(ByVal solver As CCoupledNewtonSolver, ByVal factor As Double, _
+        ByVal use As Double, ByVal priorUse As Double) As Boolean
+    Const REMAINING_STEPS As Long = 10
+    If HasForwardPeak Then TryForwardConcretePeak = True: Exit Function
+    If mForwardAnalysis Is Nothing Or mPeakIncomingHistory Is Nothing Then Exit Function
+    If mBudget.IsExpired Or factor <> mPeak Or mPeakIndex <> mFields.Count Then Exit Function
+    If use <= priorUse Or use - mForwardAttemptedUse < mAccuracy.MaterialStrainRelativeTolerance Then Exit Function
+    If 1# - use > REMAINING_STEPS * (use - priorUse) Then Exit Function
+    Dim kind As ECoupledPhysicalLimitKind
+    If solver.GoverningMaterialUse(True, criticalKind:=kind) <> use Or kind <> cplConcreteCompression Then Exit Function
+    mForwardAttemptedUse = use
+    Dim checkpoint As CCoupledASDHistoryCheckpoint: Set checkpoint = solver.CaptureASDHistory
+    If checkpoint Is Nothing Then Exit Function
+    TryForwardConcretePeak = mForwardAnalysis.TryConfirmForwardConcretePeak(mForwardSpec, Me, mOffset, mDirection, _
+        mFields, mTrace, checkpoint, mAccuracy, mMaxLambda, mIterations, GeomMax(factor, mForwardLowerBound), _
+        mForwardPeak, mForwardProducer, mForwardError)
+End Function
+
 ' Уточняет спектральный переход и заново подтверждает нисходящую ветвь до ограничения сжатия.
 Friend Function RefineInteriorPeak(ByVal solver As CCoupledNewtonSolver, ByRef offset() As Double, ByRef direction() As Double, _
         ByVal history As Collection, ByVal trace As CCoupledLoadTrace, ByVal source As CCoupledASDGuidedContinuation, _
         ByVal policy As CCoupledSearchAccuracy, ByVal budget As CCoupledWallBudget, ByVal maximum As Double, _
         ByVal iterations As Long, ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, _
-        ByVal peakIndex As Long, ByVal priorMaximum As Double, ByRef errorBound As Double) As Boolean
+        ByVal peakIndex As Long, ByVal priorMaximum As Double, ByRef errorBound As Double, _
+        Optional ByRef checkedRightField As Variant) As Boolean
     If history Is Nothing Or trace Is Nothing Or source Is Nothing Then Exit Function
-    If peakIndex < 5 Or peakIndex >= history.Count Or history.Count <> trace.Count Or budget.IsExpired Then Exit Function
+    If peakIndex < 5 Or history.Count <> trace.Count Or budget.IsExpired Then Exit Function
+    If IsArray(checkedRightField) Then
+        If peakIndex <> history.Count Then Exit Function
+    Else
+        If peakIndex >= history.Count Then Exit Function
+    End If
     Dim checkpoint As CCoupledASDHistoryCheckpoint: Set checkpoint = source.PeakIncomingHistory
     If checkpoint Is Nothing Then Exit Function
     Set mBudget = budget: Set mAccuracy = policy: Set mFields = New Collection: Set mTrace = New CCoupledLoadTrace
@@ -1602,7 +1650,11 @@ Friend Function RefineInteriorPeak(ByVal solver As CCoupledNewtonSolver, ByRef o
             0.9 * policy.PeakTolerance(top), mAbsolute, mRelative, mIterations, replacement, peakError, originalError) Then Exit Function
     If originalError <= 0# Or peakError <= 0# Or replacement <= mPeak Or replacement > mMaxLambda Then Exit Function
     If Not solver.CapturePeakEquations(matrix, residual) Then Exit Function
-    existing = history(peakIndex + 1)
+    If IsArray(checkedRightField) Then
+        existing = checkedRightField
+    Else
+        existing = history(peakIndex + 1)
+    End If
     If Not solver.TryEstimatePeakAtSecant(matrix, residual, prior, existing, mAbsolute, secantError) Then Exit Function
     Dim allowance As Double, previousUse As Double, uncertainty As Double
     allowance = policy.PeakTolerance(GeomMin(replacement, top))
@@ -1614,8 +1666,120 @@ Friend Function RefineInteriorPeak(ByVal solver As CCoupledNewtonSolver, ByRef o
     AcceptOrdinary solver, field, actual, 1#, replacement
     Set mRefinedPeakHistory = solver.CaptureASDHistory
 
-    RefineInteriorPeak = ContinueInteriorPeakToLimit(solver, history, trace, peakIndex, replacement, previousUse, prior, _
-        matrix, residual, peakError, uncertainty, allowance, priorMaximum, errorBound)
+    If IsArray(checkedRightField) Then
+        RefineInteriorPeak = ContinueFromRefinedPeak(solver, prior, field, oldLoad, replacement, previousUse, _
+            priorMaximum, matrix, residual, uncertainty, peakError, allowance, errorBound)
+    Else
+        RefineInteriorPeak = ContinueInteriorPeakToLimit(solver, history, trace, peakIndex, replacement, previousUse, prior, _
+            matrix, residual, peakError, uncertainty, allowance, priorMaximum, errorBound)
+    End If
+End Function
+
+' Строит следующее равновесие по выходящей касательной и мере сжатия, используя только принятые поля.
+Private Function ContinueFromRefinedPeak(ByVal solver As CCoupledNewtonSolver, ByRef prior() As Double, _
+        ByRef current() As Double, ByVal last As Double, ByVal peak As Double, ByVal previousUse As Double, _
+        ByVal priorMaximum As Double, ByRef matrix() As Double, ByRef residual() As Double, _
+        ByVal uncertainty As Double, ByVal peakError As Double, ByVal allowance As Double, _
+        ByRef errorBound As Double) As Boolean
+    Dim currentLoad As Double: currentLoad = peak
+    Dim point As Long, side As Long, governingPoint As Long, governingSide As Long, kind As ECoupledPhysicalLimitKind
+    Dim found As Double, use As Double, steel As Double, field() As Double, actual() As Double, stepIndex As Long
+    Dim secantError As Double, endUncertainty As Double, remainder As Double, terminal As Boolean
+    Dim peakLeft() As Double: peakLeft = prior
+    solver.UseJointSpectralTangent
+    For stepIndex = 1 To MAX_TAIL_STEPS
+        If mBudget.IsExpired Then Exit Function
+        If Not TryForwardCompressionStep(solver, prior, current, last, currentLoad, previousUse, _
+                field, found, point, side) Then Exit Function
+        If found >= peak Then Exit Function
+        solver.CopyTrial field, actual
+        use = solver.GoverningMaterialUse(False, governingPoint, kind, steel, governingSide)
+        If stepIndex = 1 Then
+            If Not solver.TryEstimatePeakAtSecant(matrix, residual, peakLeft, field, mAbsolute, secantError) Then Exit Function
+            errorBound = GeomMax(errorBound, uncertainty + GeomMax(secantError, peakError))
+            If errorBound + GeomMax(0#, priorMaximum - peak) > allowance Then Exit Function
+        End If
+        terminal = False
+        If mAccuracy.IsMaterialStrainLocalized(use) And kind = cplConcreteCompression And _
+                point = governingPoint And side = governingSide Then
+            remainder = Abs(found - currentLoad) * (1# - use) / (use - previousUse)
+            terminal = solver.TrialLambdaUncertainty(mAbsolute, 0#, endUncertainty, componentwise:=True)
+            terminal = terminal And endUncertainty + remainder <= mAccuracy.MaterialTolerance(found, found, verifiedDesignLoad:=mDesign)
+        End If
+        AcceptOrdinary solver, field, actual, 1#, found
+        If terminal Then
+            mLimitLambda = found: mLimitPoint = governingPoint: mLimitSide = governingSide: mUse = use
+            mUncertainty = endUncertainty: mRemainder = remainder
+            ContinueFromRefinedPeak = True
+            Exit Function
+        End If
+        prior = current: current = field: last = currentLoad: currentLoad = found: previousUse = use
+    Next stepIndex
+End Function
+
+' Проверяет один шаг от неуточнённой вершины без изменения продолжаемой ветви.
+Friend Function ProbeForwardDecline(ByVal solver As CCoupledNewtonSolver, ByRef offset() As Double, _
+        ByRef direction() As Double, ByVal history As Collection, ByVal trace As CCoupledLoadTrace, _
+        ByVal checkpoint As CCoupledASDHistoryCheckpoint, ByVal policy As CCoupledSearchAccuracy, _
+        ByVal budget As CCoupledWallBudget, ByVal maximum As Double, ByVal iterations As Long, _
+        ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, ByRef rightField() As Double) As Boolean
+    If history.Count < 5 Or budget.IsExpired Then Exit Function
+    Set mFields = history: Set mTrace = trace: Set mAccuracy = policy: Set mBudget = budget
+    mOffset = offset: mDirection = direction
+    mMaxLambda = maximum: mIterations = iterations: mAbsolute = absoluteTolerance: mRelative = relativeTolerance
+    solver.SetWallBudget budget
+    Dim index As Long: index = history.Count
+    If Not solver.TryRestoreASDHistory(checkpoint, history, index) Then Exit Function
+    Dim fraction As Double, last As Double, at As Double, use As Double, prior() As Double, current() As Double
+    Dim point As Long, side As Long, reached As Double
+    trace.ReadPoint index - 1, fraction, last
+    If fraction <> 1# Then Exit Function
+    trace.ReadPoint index, fraction, at
+    If fraction <> 1# Or last >= at Then Exit Function
+    prior = history(index - 1): current = history(index)
+    use = solver.GoverningMaterialUse(True)
+    solver.UseJointSpectralTangent
+    If Not TryForwardCompressionStep(solver, prior, current, last, at, use, rightField, reached, point, side) Then Exit Function
+    solver.DiscardStep
+    ProbeForwardDecline = (reached < at)
+End Function
+
+' Проверяет равновесную поправку на прогнозе выходящей касательной в пределах локального радиуса.
+Private Function TryForwardCompressionStep(ByVal solver As CCoupledNewtonSolver, ByRef prior() As Double, _
+        ByRef current() As Double, ByVal last As Double, ByVal currentLoad As Double, ByVal previousUse As Double, _
+        ByRef field() As Double, ByRef found As Double, ByRef point As Long, _
+        ByRef side As Long) As Boolean
+    Dim historic As Double, limit As Double, slope As Double, width As Double, baseWidth As Double
+    Dim target As Double, guess As Double, use As Double, steel As Double, distance As Double
+    Dim motion() As Double, plane() As Double, prediction() As Double, actual() As Double, seed As Variant
+    Dim cut As Long, degree As Long, solved As Boolean, accepted As Boolean
+    If Not solver.TrySelectASDCompressionControl(point, side, historic, limit) Then Exit Function
+    baseWidth = 2# * GeomMax(RecentAxialStep(solver), RecentFourSpatialSteps(solver))
+    If baseWidth <= 0# Then Exit Function
+    If Not solver.SelectOutgoingTangentControl(mOffset, mDirection, prior, current, last, currentLoad, motion, plane, slope) Then Exit Function
+    For cut = 0 To 4
+        If mBudget.IsExpired Then Exit Function
+        width = baseWidth / (2# ^ cut)
+        prediction = current
+        For degree = 1 To UBound(prediction): prediction(degree) = current(degree) + width * motion(degree): Next degree
+        If Not solver.TryReadFieldCompression(point, side, prediction, target) Then Exit Function
+        target = GeomMin(target, (1# - 0.02 * mAccuracy.MaterialStrainRelativeTolerance) * limit)
+        guess = currentLoad + width * slope
+        If target > historic And guess > 0# And guess <= mMaxLambda Then
+            seed = prediction
+            solved = solver.TryASDCompressionDriveStep(mOffset, mDirection, point, side, target, guess, found, _
+                mAbsolute, mRelative, GeomMin(mIterations, 22), initialField:=seed, _
+                minimizeMaximum:=True, steelOrientation:=0, correctionRadius:=width)
+            If solved Then
+                solver.CopyTrial field, actual
+                use = solver.GoverningMaterialUse(False, steel:=steel)
+                accepted = CheckedDirectedAdvance(solver, prior, current, field, found, distance, use)
+                accepted = accepted And use > previousUse And steel <= 1# And distance <= 2# * width
+            End If
+        End If
+        If accepted Then TryForwardCompressionStep = True: Exit Function
+        solver.DiscardStep
+    Next cut
 End Function
 
 ' Копирует точный префикс нагрузки и при необходимости отдельно проверяет исходное сочетание.
@@ -2521,7 +2685,7 @@ Private Sub ContinueByAxialSlab(ByVal solver As CCoupledNewtonSolver, ByRef olde
             If RisingCompressionSupportsHandoff(solver, older, previous, current, last, factor, use, priorCompression) Then
                 priorUse = priorCompression
                 ContinueByDistributedCompression solver, mOffset, mDirection, older, previous, current, oldLoad, last, factor, priorUse, currentUse
-                If mLimitLambda > 0# Or mBudget.IsExpired Then Exit For
+                If HasForwardPeak Or mLimitLambda > 0# Or mBudget.IsExpired Then Exit For
                 lastHandoff = mFields.Count
             End If
         End If
@@ -2650,6 +2814,7 @@ Private Sub ContinueByDistributedCompression(ByVal solver As CCoupledNewtonSolve
     If mUseSmallRebound Then cutLimit = 6
     For stepIndex = 1 To MAX_TAIL_STEPS
         If mBudget.IsExpired Or mFields.Count < 5 Then Exit Sub
+        If TryForwardConcretePeak(solver, factor, currentUse, priorUse) Then Exit Sub
         left = mFields(mFields.Count - 3): motion = current
         For degree = 1 To UBound(current): motion(degree) = current(degree) - left(degree): Next degree
         If Not solver.SelectSpatialDirectionControl(left, current, motion, plane, coordinate, width) Then Exit Sub
