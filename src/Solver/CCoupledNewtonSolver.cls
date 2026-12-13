@@ -5568,6 +5568,20 @@ Mismatch:
     Err.Clear ' Непригодный путь проверяется штатным полным восстановлением с его исходной диагностикой.
 End Function
 
+' Возвращает материалы для чтения только для того же экземпляра операторов и всей принятой истории.
+Friend Function TryUseAcceptedOutput(ByVal operators As CCoupledElasticState, ByVal history As Collection, _
+        ByRef concrete As CCoupledConcreteResponse, ByRef reinforcement As CCoupledReinforcedResponse) As Boolean
+    If Not (operators Is mSection) Or history Is Nothing Then Exit Function
+    If Not (TypeOf mResponse Is CCoupledReinforcedResponse) Then Exit Function
+    If Not MatchesAcceptedHistory(history, history.Count) Then Exit Function
+    Dim candidate As CCoupledReinforcedResponse, candidateConcrete As CCoupledConcreteResponse
+    Set candidate = mResponse: Set candidateConcrete = candidate.OutputConcrete
+    If candidateConcrete Is Nothing Then Exit Function
+    DiscardStep
+    Set concrete = candidateConcrete: Set reinforcement = candidate
+    TryUseAcceptedOutput = True
+End Function
+
 ' Готовит материал для вывода: уже принятый точный путь не обновляется повторно.
 ' Метод не заменяет ReplayAcceptedFields при продолжении ветви; подготовленные операторы и модели неизменны в пределах вызова расчёта.
 Friend Function EnsureAcceptedFields(ByVal history As Collection, ByVal lastField As Long) As Boolean

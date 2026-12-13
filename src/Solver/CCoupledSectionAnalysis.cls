@@ -414,7 +414,7 @@ Private Function SolveCapacityAttempt(ByVal loads As CSectionLoadState, ByVal lo
     Dim low As Double, high As Double, onOffset As Boolean, ultimate() As Double, criticalPoint As Long
     Dim hasMaterial As Boolean, controlled As CCoupledDeformationContinuation
     Dim criticalKind As ECoupledPhysicalLimitKind
-    Dim limitHistory As Collection, actual() As Double, limitTarget() As Double
+    Dim limitHistory As Collection, actual() As Double, limitTarget() As Double, producer As CCoupledNewtonSolver
     hasMaterial = branch.CopyMaterialLimit(low, high, onOffset, criticalPoint, criticalKind)
     If hasMaterial And meta.InternalStatus = rsNumericalFailure Then
         unresolvedMaterial = True
@@ -507,10 +507,10 @@ Private Function SolveCapacityAttempt(ByVal loads As CSectionLoadState, ByVal lo
             If controlled Is Nothing Then
                 branch.CopyLimitState limitHistory, actual
             Else
-                controlled.CopyLimitState limitHistory, actual
+                controlled.CopyLimitState limitHistory, actual, producer
             End If
             If Not transverseLimit Then criticalPoint = 0
-            SaveCapacityFields capacity, solver, spec, limitHistory, response, concrete, models, limitTarget, actual, fc, ft, criticalPoint
+            SaveCapacityFields capacity, solver, spec, limitHistory, response, concrete, models, limitTarget, actual, fc, ft, criticalPoint, producer
             ReportAcceptedProgress activeProgress, limitHistory, acceptedTrace, capacity.ResultMeta
         End If
     Else
@@ -721,7 +721,8 @@ End Function
 Private Sub SaveCapacityFields(ByVal capacity As CCapacityResult, ByVal solver As CCoupledNewtonSolver, _
         ByVal spec As CMaterialModelSpec, ByVal history As Collection, ByVal reinforcement As CCoupledReinforcedResponse, _
         ByVal concrete As CCoupledConcreteResponse, ByVal models As Object, ByRef target() As Double, _
-        ByRef actual() As Double, ByVal fc As Double, ByVal ft As Double, Optional ByVal governingTransversePoint As Long = 0)
+        ByRef actual() As Double, ByVal fc As Double, ByVal ft As Double, Optional ByVal governingTransversePoint As Long = 0, _
+        Optional ByVal producer As CCoupledNewtonSolver = Nothing)
     Dim warning As String, state As CSectionStateResult
     Dim restored As Boolean
     On Error GoTo CaptureFailed
@@ -729,7 +730,11 @@ Private Sub SaveCapacityFields(ByVal capacity As CCapacityResult, ByVal solver A
         If Not mCapacityBudget Is Nothing And (capacity.HasUltimatePoint Or capacity.HasSteelLimitPoint) Then _
             capacity.AppendCoupledSearchDiagnostic "Поиск подтверждён за " & CStr(mCapacityBudget.ElapsedSeconds) & _
                 " с от начала связанного расчёта."
-        restored = solver.EnsureAcceptedFields(history, history.count)
+        If Not producer Is Nothing Then
+            restored = producer.TryUseAcceptedOutput(mOperators, history, concrete, reinforcement)
+            If restored Then Set solver = producer
+        End If
+        If Not restored Then restored = solver.EnsureAcceptedFields(history, history.count)
     End If
     If history Is Nothing Then
         warning = "История проверенной точки недоступна для вывода полей."
@@ -1996,7 +2001,9 @@ Friend Sub FollowSpatialTurn(ByVal pass As CCoupledASDGuidedContinuation, ByVal 
         ByRef offset() As Double, ByRef direction() As Double, ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, _
         ByVal policy As CCoupledSearchAccuracy, ByVal maximum As Double, ByVal iterations As Long, ByVal screenTurn As Boolean, ByRef deferred As Boolean, _
         Optional ByVal verifyInitialLoad As Boolean = False, Optional ByVal shortFirstStep As Boolean = False, _
-        Optional ByVal trySteelTail As Boolean = False, Optional ByRef steelEnd As String = "")
+        Optional ByVal trySteelTail As Boolean = False, Optional ByRef steelEnd As String = "", _
+        Optional ByRef completedSolver As CCoupledNewtonSolver = Nothing)
+    Set completedSolver = Nothing
     Dim concrete As New CCoupledConcreteResponse, response As New CCoupledReinforcedResponse, models As Object
     Dim meta As CResultMeta, solver As CCoupledNewtonSolver, fc As Double, ft As Double
     Set meta = PrepareResponse(spec, concrete, response, fc, ft, models)
@@ -2012,6 +2019,7 @@ Friend Sub FollowSpatialTurn(ByVal pass As CCoupledASDGuidedContinuation, ByVal 
         pass.CopyAccepted mCompletedGuideFields, mCompletedGuideTrace
         Err.Raise CAPACITY_GUIDE_READY, CAPACITY_GUIDE_READY_SOURCE, "Построение опорной траектории завершено."
     End If
+    Set completedSolver = solver
 End Sub
 
 ' Возвращает тензорную длину упругого поля от единичного множителя переменной нагрузки.

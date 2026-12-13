@@ -38,6 +38,11 @@ Private mTrialConcreteUtilization As Double, mAcceptedConcreteUtilization As Dou
 Private mTrialConcretePoint As Long, mAcceptedConcretePoint As Long
 Private mTrialConcreteKind As ECoupledPhysicalLimitKind, mAcceptedConcreteKind As ECoupledPhysicalLimitKind
 
+' Даёт доступ к чтению принятой центральной истории бетона для формирования полей результатов.
+Friend Property Get OutputConcrete() As CCoupledConcreteResponse
+    If TypeOf mConcrete Is CCoupledConcreteResponse Then Set OutputConcrete = mConcrete
+End Property
+
 ' Передаёт масштаб координаты только для бетонного закона с подготовленными энергиями огибающих.
 Friend Property Get EnvelopeReferenceStress() As Double
     If Not (TypeOf mConcrete Is CCoupledConcreteResponse) Then Exit Property

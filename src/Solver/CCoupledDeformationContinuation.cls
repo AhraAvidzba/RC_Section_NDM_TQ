@@ -122,7 +122,7 @@ Private mUsesYieldControl As Boolean
 Private mBranchTangentControl As Boolean ' Согласованные с ветвью разности нужны для восстановления CDP; спектральный ASD использует свою касательную.
 Private mPostPeakControlName As String, mPostPeakControlPoints As Long
 Private mPostPeakWidePoints As Long
-Private mLimitFields As Collection
+Private mLimitFields As Collection, mLimitSolver As CCoupledNewtonSolver
 Private mLimitResultants() As Double
 Private mCurrentResultants() As Double
 Private mTrace As CCoupledLoadTrace, mLimitTrace As CCoupledLoadTrace
@@ -225,6 +225,7 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
     mMaterialEventPoint = 0: mMaterialEventDetails = vbNullString
     mMaterialKind = cplNone: mMaterialEventKind = cplNone
     mMaterialProximityReached = False: mMaterialProximityDetails = vbNullString
+    Set mLimitSolver = Nothing
     mFirstPeakDropReached = False: mFirstPeakActualDrop = 0#
     mProvisionalPeakOutgrown = False
     Set mFirstPeakShoulderFields = Nothing: Set mFirstPeakShoulderTrace = Nothing
@@ -1417,9 +1418,10 @@ End Function
 
 ' Передаёт только поля до подтверждённой предельной точки и её
 ' фактические интегралы. Поздние точки нисходящего плеча не включаются.
-Friend Function CopyLimitState(ByRef fields As Collection, ByRef resultants() As Double) As Boolean
+Friend Function CopyLimitState(ByRef fields As Collection, ByRef resultants() As Double, _
+        Optional ByRef producer As CCoupledNewtonSolver = Nothing) As Boolean
     If mLimitFields Is Nothing Then Exit Function
-    Set fields = mLimitFields
+    Set fields = mLimitFields: Set producer = mLimitSolver
     resultants = mLimitResultants
     CopyLimitState = True
 End Function
@@ -5381,9 +5383,9 @@ Private Function FollowRecoveredTurn(ByVal analysis As CCoupledSectionAnalysis, 
     If shortenedDecline Then pass.UseShortenedDeclineControl
     If firstSpatialDecline Then pass.UseNearLimitCompressionPriority
     On Error GoTo Interrupted
-    Dim steelEnd As String
+    Dim steelEnd As String, producer As CCoupledNewtonSolver
     analysis.FollowSpatialTurn pass, spec, mOffset, mDirection, history, accepted, mSearchAccuracy, mMaximumLambda, mMaxIterations, screenTurn, deferred, _
-        trySteelTail:=firstSpatialDecline, steelEnd:=steelEnd
+        trySteelTail:=firstSpatialDecline, steelEnd:=steelEnd, completedSolver:=producer
     If deferred Then Exit Function
     Dim endFactor As Double, forces() As Double, atDesign As Boolean, witness As Long, why As String
     If pass.CopyLimit(endFactor, forces, atDesign, witness, why) Then
@@ -5408,6 +5410,7 @@ Collect:
     If materialEnded Then
         If factor >= previousBest And factor >= pass.BestLambda Then
             pass.CopyAccepted mLimitFields, mLimitTrace
+            Set mLimitSolver = producer
             Set mReachedFields = Nothing: Set mReachedTrace = Nothing: mReachedLambda = -1#
             mBestLambda = factor: mMaterialLow = factor: mMaterialHigh = factor: mLimitResultants = actual
             mMaterialPoint = point: mMaterialEventPoint = point: mMaterialKind = cplConcreteCompression: mMaterialEventKind = cplConcreteCompression
