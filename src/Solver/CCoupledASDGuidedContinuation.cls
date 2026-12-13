@@ -628,8 +628,13 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
 
                 End If
 
+                ' У адаптивной опорной траектории свой порядок выбора и сокращения поправок.
+                Dim forecastWide As Boolean
+                forecastWide = mUseWidePrediction And cuts = 0 And mTrackPrior And _
+                    Not mAccuracy.StopAfterFirstPeak And Not mAdaptiveGuideRecovery
                 solved = solver.TryGuidedEquilibrium(baseLoad, direction, projection, coordinate, guess, found, trial, _
-                    stepSize, mAbsolute, mRelative, mIterations, refinedControl:=refined, reuseMinimaxBasis:=directShear)
+                    stepSize, mAbsolute, mRelative, mIterations, refinedControl:=refined, reuseMinimaxBasis:=directShear, _
+                    forecastWideProbe:=forecastWide)
 
                 If usedMidpoint And Not solved And Not mBudget.IsExpired Then
                     trial = originalPrediction: guess = originalGuess

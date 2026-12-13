@@ -3126,7 +3126,7 @@ End Property
 Private Function TryBoundedCompressionStep(ByVal strainStep As Double, ByVal maxIterations As Long, ByRef solution() As Double, _
         ByVal steelOrientation As Long, Optional ByVal phaseTolerance As Double = 0#, _
         Optional ByVal principalTolerance As Double = 0#, Optional ByVal fieldRadius As Double = 0#, Optional ByVal checkSeed As Boolean = False, Optional ByVal refinedControl As Boolean = False, _
-        Optional ByVal reuseMinimaxBasis As Boolean = False) As Boolean
+        Optional ByVal reuseMinimaxBasis As Boolean = False, Optional ByVal forecastWideProbe As Boolean = False) As Boolean
     If strainStep <= 0# Then Exit Function
     Dim physical As Long, size As Long, free As Long, i As Long, iteration As Long, cut As Long
     physical = mGaugeStart - 1: size = mDegreeCount + 1: free = physical - GAUGE_COUNT
@@ -3186,13 +3186,14 @@ RefreshGuideTangent:
             BuildMinimaxMatrix tangent, projection, forceTolerance, controlTolerance, matrix, phaseTolerance
             mMinimaxBasis.Reduce matrix, strainStep, reduced
         End If
-        ' Откладываем крупную пробу на спаде при недостаточном уменьшении силовой невязки.
-        If mGuideContractionCheck Then
+        ' Досрочно возвращает управление продолжению, если наблюдавшегося сокращения невязки не хватает на оставшиеся итерации.
+        If mGuideContractionCheck Or forecastWideProbe Then
             sample = (iteration - 1) Mod 6 + 1
             scoreForForecast = score
             If iteration = 1 Then firstScore = scoreForForecast
             recent(sample) = scoreForForecast
-            If iteration > 5 And scoreForForecast > 9.7 Then
+            If (iteration > 5 And scoreForForecast > 9.7) Or _
+                    (forecastWideProbe And iteration >= 11 And radius <= 0.125 And scoreForForecast > 1.25) Then
                 If scoreForForecast > 0.5 * firstScore Or radius <= 0.125 Then
                     bestContraction = 0#: previousScore = recent(sample Mod 6 + 1)
                     For k = 1 To 5
@@ -6055,13 +6056,14 @@ Friend Function FindNextTensionActivation(ByRef predicted() As Double, ByRef poi
 End Function
 
 ' Корректирует пробу на заданной плоскости или нелинейной материальной координате. Приёмка проверяет полное равновесие.
+' Прогноз сокращения невязки относится к одной исходной пробе и позволяет продолжению уменьшить шаг.
 Friend Function TryGuidedEquilibrium(ByRef base() As Double, ByRef direction() As Double, _
         ByRef projection() As Double, ByVal coordinate As Double, ByVal guess As Double, _
         ByRef factor As Double, ByRef prediction() As Double, ByVal increment As Double, ByVal absoluteTolerance As Double, _
         ByVal relativeTolerance As Double, ByVal maxIterations As Long, Optional ByVal constraint As ICoupledFieldConstraint, Optional ByVal checkSeed As Boolean = False, Optional ByVal refinedControl As Boolean = False, Optional ByVal fullSectionCorrection As Boolean = False, Optional ByVal useStrainMetric As Boolean = False, _
         Optional ByVal allowDifferenceTangent As Boolean = False, Optional ByVal scaledTrustRegion As Boolean = False, _
         Optional ByVal useShearChordCorrection As Boolean = False, Optional ByVal reuseMinimaxBasis As Boolean = False, _
-        Optional ByVal loadProjection As Double = 0#) As Boolean
+        Optional ByVal loadProjection As Double = 0#, Optional ByVal forecastWideProbe As Boolean = False) As Boolean
     If mHybridActive Then Err.Raise 5, , "Внутренняя проба уже активна."
     If loadProjection <> 0# Then
         If Not fullSectionCorrection Or useStrainMetric Or Not constraint Is Nothing Then _
@@ -6092,7 +6094,7 @@ Friend Function TryGuidedEquilibrium(ByRef base() As Double, ByRef direction() A
     Else
         mCacheMaterialTrial = True
         If Not TryBoundedCompressionStep(increment, maxIterations, solution, 0, checkSeed:=checkSeed, _
-                refinedControl:=refinedControl, reuseMinimaxBasis:=reuseMinimaxBasis) Then GoTo Finished
+                refinedControl:=refinedControl, reuseMinimaxBasis:=reuseMinimaxBasis, forecastWideProbe:=forecastWideProbe) Then GoTo Finished
     End If
     mCacheMaterialTrial = False
     ReadEquationField solution, field, factor

@@ -1463,76 +1463,95 @@ Friend Sub FinishSpatialFlatAssembly(ByRef linearized() As Double)
     Next row
 End Sub
 
+' Накопляет материальную касательную с одномерным доступом к проекциям компонентов.
+' В строках перемещений два вклада прибавляются по очереди, чтобы сохранить порядок округления.
 Private Sub AddSpatialFlatTangent(ByVal point As Long, ByRef centerTangent() As Double, _
         ByRef strainTangent() As Double, ByRef slopeTangent() As Double)
     Dim columns(1 To LOCAL_DOF) As Long
-    Dim rowOffset As Long, dyOffset As Long, dzOffset As Long, gradientOffset As Long
-    Dim center(1 To STRESS_COMPONENTS, 1 To LOCAL_DOF) As Double
-    Dim gradient(3 To STRESS_COMPONENTS, 1 To LOCAL_DOF) As Double
+    Dim centerXX(1 To LOCAL_DOF) As Double, centerYY(1 To LOCAL_DOF) As Double, centerZZ(1 To LOCAL_DOF) As Double
+    Dim centerXY(1 To LOCAL_DOF) As Double, centerXZ(1 To LOCAL_DOF) As Double, centerYZ(1 To LOCAL_DOF) As Double
+    Dim gradientZZ(1 To LOCAL_DOF) As Double, gradientXY(1 To LOCAL_DOF) As Double
+    Dim gradientXZ(1 To LOCAL_DOF) As Double, gradientYZ(1 To LOCAL_DOF) As Double
     Dim slope(3 To STRESS_COMPONENTS, 1 To PLANE_DOF) As Double
     Dim a As Long, b As Long, component As Long, degree As Long, count As Long
-    Dim row As Long, col As Long, gradientRow As Long, first As Long, second As Long
+    Dim rowOffset As Long, gradientOffset As Long, index As Long, indexY As Long, indexZ As Long
+    Dim first As Long, second As Long
     Dim coeffFirst As Double, coeffSecond As Double, shapeValue As Double, value As Double, weight As Double
     count = mActiveCount(point): weight = mWeight(point)
     For b = 1 To count
         columns(b) = mActiveGlobal(b, point): degree = mActiveLocal(b, point)
         first = mFirstComponent(degree): second = mSecondComponent(degree)
         coeffFirst = mOperators(1, degree, point): coeffSecond = mOperators(2, degree, point)
-        For component = 1 To STRESS_COMPONENTS
-            center(component, b) = (centerTangent(component, first) * coeffFirst + centerTangent(component, second) * coeffSecond) * weight
-        Next component
-        For component = 3 To STRESS_COMPONENTS ' Только напряжения продольной площадки и нулевой коэффициент при компоненте 4.
-            gradient(component, b) = (strainTangent(component, first) * coeffFirst + strainTangent(component, second) * coeffSecond) * weight
-        Next component
+        centerXX(b) = (centerTangent(1, first) * coeffFirst + centerTangent(1, second) * coeffSecond) * weight
+        centerYY(b) = (centerTangent(2, first) * coeffFirst + centerTangent(2, second) * coeffSecond) * weight
+        centerZZ(b) = (centerTangent(3, first) * coeffFirst + centerTangent(3, second) * coeffSecond) * weight
+        centerXY(b) = (centerTangent(4, first) * coeffFirst + centerTangent(4, second) * coeffSecond) * weight
+        centerXZ(b) = (centerTangent(5, first) * coeffFirst + centerTangent(5, second) * coeffSecond) * weight
+        centerYZ(b) = (centerTangent(6, first) * coeffFirst + centerTangent(6, second) * coeffSecond) * weight
+        gradientZZ(b) = (strainTangent(3, first) * coeffFirst + strainTangent(3, second) * coeffSecond) * weight
+        gradientXY(b) = (strainTangent(4, first) * coeffFirst + strainTangent(4, second) * coeffSecond) * weight
+        gradientXZ(b) = (strainTangent(5, first) * coeffFirst + strainTangent(5, second) * coeffSecond) * weight
+        gradientYZ(b) = (strainTangent(6, first) * coeffFirst + strainTangent(6, second) * coeffSecond) * weight
     Next b
     For a = 1 To PLANE_DOF
-        row = mActiveGlobal(a, point): gradientRow = mGradientBase + a
-        rowOffset = (row - 1) * mGaugeBase: gradientOffset = (gradientRow - 1) * mGaugeBase
+        rowOffset = (mActiveGlobal(a, point) - 1) * mGaugeBase
+        gradientOffset = (mGradientBase + a - 1) * mGaugeBase
         first = mFirstComponent(a): second = mSecondComponent(a)
         coeffFirst = mOperators(1, a, point): coeffSecond = mOperators(2, a, point)
         For component = 3 To STRESS_COMPONENTS
             slope(component, a) = (slopeTangent(component, first) * coeffFirst + slopeTangent(component, second) * coeffSecond) * weight
         Next component
-        For b = 1 To count
-            col = columns(b)
-            value = coeffFirst * center(first, b) + coeffSecond * center(second, b)
-            mAssembly(rowOffset + col) = mAssembly(rowOffset + col) + value
-            value = coeffFirst * gradient(first, b) + coeffSecond * gradient(second, b)
-            mAssembly(gradientOffset + col) = mAssembly(gradientOffset + col) + value
-        Next b
+        If a < PLANE_DOF Then ' Первые три строки BuildPointOperators соответствуют zz. Веса xy в них равны нулю.
+            For b = 1 To count
+                index = rowOffset + columns(b)
+                value = coeffFirst * centerZZ(b) + coeffSecond * centerXY(b)
+                mAssembly(index) = mAssembly(index) + value
+                index = gradientOffset + columns(b)
+                value = coeffFirst * gradientZZ(b) + coeffSecond * gradientXY(b)
+                mAssembly(index) = mAssembly(index) + value
+            Next b
+        Else ' Строка кручения соответствует xz и yz.
+            For b = 1 To count
+                index = rowOffset + columns(b)
+                value = coeffFirst * centerXZ(b) + coeffSecond * centerYZ(b)
+                mAssembly(index) = mAssembly(index) + value
+                index = gradientOffset + columns(b)
+                value = coeffFirst * gradientXZ(b) + coeffSecond * gradientYZ(b)
+                mAssembly(index) = mAssembly(index) + value
+            Next b
+        End If
     Next a
     For a = 1 To PLANE_DOF
-        gradientRow = mGradientBase + a: gradientOffset = (gradientRow - 1) * mGaugeBase
+        gradientOffset = (mGradientBase + a - 1) * mGaugeBase
         first = mFirstComponent(a): second = mSecondComponent(a)
         coeffFirst = mOperators(1, a, point): coeffSecond = mOperators(2, a, point)
         For b = 1 To PLANE_DOF
-            col = mGradientBase + b
+            index = gradientOffset + mGradientBase + b
             value = coeffFirst * slope(first, b) + coeffSecond * slope(second, b)
-            mAssembly(gradientOffset + col) = mAssembly(gradientOffset + col) + value
+            mAssembly(index) = mAssembly(index) + value
         Next b
     Next a
     For a = PLANE_DOF + 1 To count Step 3 ' BuildPointOperators помещает активные перемещения x, y, z подряд.
-        degree = mActiveLocal(a, point): row = mActiveGlobal(a, point)
-        rowOffset = (row - 1) * mGaugeBase: dyOffset = rowOffset + mGaugeBase: dzOffset = dyOffset + mGaugeBase
+        degree = mActiveLocal(a, point): rowOffset = (mActiveGlobal(a, point) - 1) * mGaugeBase
         coeffFirst = mOperators(1, degree, point): coeffSecond = mOperators(2, degree, point)
         shapeValue = mShape((degree - PLANE_DOF - 1) \ 3 + 1, point)
         For b = 1 To count
-            col = columns(b)
-            value = coeffFirst * center(1, b) + coeffSecond * center(4, b)
-            value = mAssembly(rowOffset + col) + value
-            mAssembly(rowOffset + col) = value - shapeValue * gradient(5, b)
-            value = coeffSecond * center(2, b) + coeffFirst * center(4, b)
-            value = mAssembly(dyOffset + col) + value
-            mAssembly(dyOffset + col) = value - shapeValue * gradient(6, b)
-            value = coeffFirst * center(5, b) + coeffSecond * center(6, b)
-            value = mAssembly(dzOffset + col) + value
-            mAssembly(dzOffset + col) = value - shapeValue * gradient(3, b)
+            index = rowOffset + columns(b): indexY = index + mGaugeBase: indexZ = indexY + mGaugeBase
+            value = coeffFirst * centerXX(b) + coeffSecond * centerXY(b)
+            value = mAssembly(index) + value
+            mAssembly(index) = value - shapeValue * gradientXZ(b)
+            value = coeffSecond * centerYY(b) + coeffFirst * centerXY(b)
+            value = mAssembly(indexY) + value
+            mAssembly(indexY) = value - shapeValue * gradientYZ(b)
+            value = coeffFirst * centerXZ(b) + coeffSecond * centerYZ(b)
+            value = mAssembly(indexZ) + value
+            mAssembly(indexZ) = value - shapeValue * gradientZZ(b)
         Next b
         For b = 1 To PLANE_DOF
-            col = mGradientBase + b
-            mAssembly(rowOffset + col) = mAssembly(rowOffset + col) - shapeValue * slope(5, b)
-            mAssembly(dyOffset + col) = mAssembly(dyOffset + col) - shapeValue * slope(6, b)
-            mAssembly(dzOffset + col) = mAssembly(dzOffset + col) - shapeValue * slope(3, b)
+            index = rowOffset + mGradientBase + b: indexY = index + mGaugeBase: indexZ = indexY + mGaugeBase
+            mAssembly(index) = mAssembly(index) - shapeValue * slope(5, b)
+            mAssembly(indexY) = mAssembly(indexY) - shapeValue * slope(6, b)
+            mAssembly(indexZ) = mAssembly(indexZ) - shapeValue * slope(3, b)
         Next b
     Next a
 End Sub
