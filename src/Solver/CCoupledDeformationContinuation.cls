@@ -751,7 +751,9 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
             If mSolver.BuildsCapacityGuide And (mLocalPeak > 0# Or Not mSolver.ConfirmsFirstGuidePeak) And _
                 (mUsesTransverseControl Or mUsesFieldControl Or UsesASDGeometricControl()) Then GoTo ContinueUnverifiedDecline
             If reinforced Then
-                If TryFollowFirstSpatialDecline(history) Then Exit Sub
+                If Not mSearchAccuracy.BiaxialShearTurn Or (mDesignHistoryIndex > 0 And trial.Lambda > 0#) Then
+                    If TryFollowFirstSpatialDecline(history) Then Exit Sub
+                End If
             End If
             If VerifyPeak(history, left, current, trial, reinforced, declinedField) Then
                 If mProvisionalPeakOutgrown Then Exit Sub
@@ -5387,7 +5389,13 @@ Private Function FollowRecoveredTurn(ByVal analysis As CCoupledSectionAnalysis, 
             allowSufficientMinimax:=(mRecoveryStages = 2 And Not mSearchAccuracy.StopAfterFirstPeak), axialSlab:=useRefinedEntry
     End If
     If shortenedDecline Then pass.UseShortenedDeclineControl
-    If firstSpatialDecline Then pass.UseNearLimitCompressionPriority
+    If firstSpatialDecline Then
+        If mSearchAccuracy.BiaxialShearTurn Then
+            pass.UseCompressionForecastOnRebound
+        Else
+            pass.UseNearLimitCompressionPriority
+        End If
+    End If
     If smallRebound Then pass.UseSmallReboundControl
     On Error GoTo Interrupted
     Dim steelEnd As String, producer As CCoupledNewtonSolver

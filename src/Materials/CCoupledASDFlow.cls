@@ -1,4 +1,4 @@
-VERSION 1.0 CLASS
+﻿VERSION 1.0 CLASS
 BEGIN
   MultiUse = -1  'True
 END
@@ -185,9 +185,9 @@ Private Sub SingleStep(ByRef strain() As Double, ByRef oldStrain() As Double, By
     End If
     Dim scaleT As Double, scaleC As Double, nominalT As Double, nominalC As Double
     StateBranchStep mTension, oldT, excursionT, oldNominalT, oldEffectiveT, newT, nominalT, scaleT, damageT, _
-        nextNominalT, nextEffectiveT
+        nextNominalT, nextEffectiveT, probeOnly
     StateBranchStep mCompression, oldC, excursionC, oldNominalC, oldEffectiveC, newC, nominalC, scaleC, damageC, _
-        nextNominalC, nextEffectiveC
+        nextNominalC, nextEffectiveC, probeOnly
     ScaleSignPair trial, high, middle, low, scaleT, scaleC, effective, nominalT, nominalC, nominal, probeOnly
     If probeOnly Then Exit Sub
     volume = mPoisson * (effective(1) + effective(2) + effective(3))
@@ -337,15 +337,15 @@ Private Sub ScaleSignPair(ByRef source() As Double, ByVal high As Double, ByVal 
     Dim nominalCommon As Double, nominalFactor As Double, fraction As Double
     If middle >= 0# Then
         isolated = low: paired = high
-        scaleCommon = positiveScale: scaleFactor = negativeScale - positiveScale
+        If Not nominalOnly Then scaleCommon = positiveScale: scaleFactor = negativeScale - positiveScale
         nominalCommon = positiveNominal: nominalFactor = negativeNominal - positiveNominal
     Else
         isolated = high: paired = low
-        scaleCommon = negativeScale: scaleFactor = positiveScale - negativeScale
+        If Not nominalOnly Then scaleCommon = negativeScale: scaleFactor = positiveScale - negativeScale
         nominalCommon = negativeNominal: nominalFactor = positiveNominal - negativeNominal
     End If
     fraction = isolated / (isolated - middle)
-    scaleFactor = scaleFactor * fraction / (isolated - paired)
+    If Not nominalOnly Then scaleFactor = scaleFactor * fraction / (isolated - paired)
     nominalFactor = nominalFactor * fraction / (isolated - paired)
     Dim x As Double, y As Double, z As Double, h As Double, g As Double, f As Double, sum As Double
     x = source(1): y = source(2): z = source(3): h = source(4): g = source(5): f = source(6): sum = middle + paired
@@ -371,7 +371,7 @@ End Sub
 Private Sub StateBranchStep(ByVal branch As CCoupledConcreteBackbone, ByVal previous As Double, ByVal excursion As Double, _
         ByVal oldNominal As Double, ByVal oldEffective As Double, ByRef current As Double, _
         ByRef nominalScale As Double, ByRef effectiveScale As Double, ByRef damage As Double, _
-        ByRef nominal As Double, ByRef effective As Double)
+        ByRef nominal As Double, ByRef effective As Double, ByVal probeOnly As Boolean)
     If oldNominal < 0# Then
         branch.Stresses previous, oldNominal, oldEffective
     End If
@@ -384,5 +384,5 @@ Private Sub StateBranchStep(ByVal branch As CCoupledConcreteBackbone, ByVal prev
     End If
     Dim denominator As Double: denominator = mModulus * (current - priorPlastic)
     nominalScale = nominal / denominator: effectiveScale = effective / denominator
-    damage = 1# - nominal / effective
+    If Not probeOnly Then damage = 1# - nominal / effective
 End Sub

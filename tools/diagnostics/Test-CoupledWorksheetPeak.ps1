@@ -451,7 +451,7 @@ try {
     }
  }
  if ($Full -and $Mask -eq 50) {
-    if ($VerifyPriorPeak) {
+    if ($VerifyPriorPeak -or (-not $VerifyRecoveredCompression -and $row[36] -ceq 'CoupledDeformationControl')) {
        if ($row[36] -cne 'CoupledDeformationControl' -or $row[1] -notlike '*пик ветви*бетона при сжатии*' -or $row[34] -notlike '*максимум нагрузки*') {
            throw "Для Mx+Qx+Qy ожидался максимум с последующим достижением предельного сжатия бетона. $($row[1])"
        }

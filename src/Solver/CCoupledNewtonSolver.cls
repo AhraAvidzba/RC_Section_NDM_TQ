@@ -165,7 +165,7 @@ Private mAllowSufficientMinimax As Boolean
 Private mMinimaxSpatialPlanes As Long
 Private mArcLoadProjection As Double, mCurrentControlLambda As Double
 Private mUseReducedCompressionCorrector As Boolean
-Private mBuildCapacityGuide As Boolean, mReuseGuideTangent As Boolean
+Private mBuildCapacityGuide As Boolean, mReuseGuideTangent As Boolean, mReuseOrdinaryTurnTangent As Boolean
 Private mWrongControlDirection As Boolean
 Private mHasRejectedDirection As Boolean, mRejectedDirection() As Double
 Private mAcceptedRevision As Long ' Ревизия всей принятой истории, включая восстановление и сброс.
@@ -235,7 +235,7 @@ Friend Sub Initialize(ByVal section As CCoupledElasticState, ByVal response As I
     Set mSection = section: Set mFieldMetric = Nothing: Set mResponse = response: Set mTensionEquation = Nothing
     mAllowLocalPrincipalSeedRecovery = False
     mUseReducedCompressionCorrector = False
-    mBuildCapacityGuide = False: mReuseGuideTangent = False
+    mBuildCapacityGuide = False: mReuseGuideTangent = False: mReuseOrdinaryTurnTangent = False
     Set mEnvelope = Nothing
     Set mPlusResponse = plusSide: Set mMinusResponse = minusSide
     mUseSpatialHistory = Not (plusSide Is Nothing)
@@ -2980,7 +2980,7 @@ Friend Function TryASDCompressionDriveStep(ByRef baseLoad() As Double, ByRef dir
         ByVal maxIterations As Long, Optional ByRef initialField As Variant, Optional ByVal minimizeMaximum As Boolean = False, _
         Optional ByVal steelOrientation As Long = 1, Optional ByVal checkSeed As Boolean = False, _
         Optional ByVal tensionActivation As Boolean = False, Optional ByVal correctionRadius As Double = 0#, _
-        Optional ByVal reducedCoordinates As Boolean = False) As Boolean
+        Optional ByVal reducedCoordinates As Boolean = False, Optional ByVal centerCorrectionAtAccepted As Boolean = False) As Boolean
     If mHybridActive Then Err.Raise 5, "CCoupledNewtonSolver", "Нельзя начать материальный шаг внутри действующей гибридной пробы."
     ResetSolveState
     mMinimaxAtCorner = False
@@ -3046,7 +3046,7 @@ Friend Function TryASDCompressionDriveStep(ByRef baseLoad() As Double, ByRef dir
         Dim acceptedMeasure As Double
         If Not TryReadAcceptedASDCompression(point, side, acceptedMeasure) Then GoTo Unsuccessful
         If Not TryBoundedCompressionStep(targetStrain - acceptedMeasure, maxIterations, solution, steelOrientation, _
-                fieldRadius:=correctionRadius) Then GoTo Unsuccessful
+                fieldRadius:=correctionRadius, centerRadiusAtAccepted:=centerCorrectionAtAccepted) Then GoTo Unsuccessful
         GoTo CheckCompressionField
     End If
     If reducedCoordinates Or mUseReducedCompressionCorrector Then
@@ -3285,7 +3285,8 @@ RefreshGuideTangent:
                         If candidateScore <= 0.97 Then TryBoundedCompressionStep = True: Exit Function
                         ratio = (norm - candidateNorm) / GeomMax(fraction * (norm - predicted), 0.00000000000001)
                         ' Один раз используем касательную той же истории после хорошего полного шага.
-                        reuseNext = (mReuseGuideTangent And Not usedRetained And refinedControl And fieldRadius = 0# And phaseTolerance = 0# And _
+                        reuseNext = (mReuseGuideTangent And Not usedRetained And (refinedControl Or mReuseOrdinaryTurnTangent) And _
+                            fieldRadius = 0# And phaseTolerance = 0# And _
                             mFieldConstraint Is Nothing And mScalarControl Is Nothing And cut = 0 And candidateNorm <= 0.5 * norm And ratio >= 0.65)
                         If ratio > 0.65 And cut = 0 Then radius = GeomMin(8#, 1.7 * radius) Else radius = 0.8 * radius
                         Exit For
@@ -7006,8 +7007,8 @@ Friend Property Get BuildsCapacityGuide() As Boolean
 End Property
 
 ' Разрешает однократное повторение касательной в пределах одной принятой истории.
-Friend Sub UseQuadratureGuideCorrector()
-    mReuseGuideTangent = True
+Friend Sub UseQuadratureGuideCorrector(Optional ByVal ordinaryTurn As Boolean = False)
+    mReuseGuideTangent = True: mReuseOrdinaryTurnTangent = ordinaryTurn
 End Sub
 
 ' Восстанавливает пробу по растягивающей координате. Приёмка использует полную силовую невязку.
@@ -9012,4 +9013,120 @@ Friend Function PredictJointArcPlane(ByRef offset() As Double, ByRef direction()
     Else
         PredictJointArcPlane = SelectSpatialDirectionControl(current, field, movement, row, target, width)
     End If
+End Function
+
+' Строит локальный прогноз роста сжатия по касательной и ограниченным силовым остаткам.
+Friend Function ForecastCompression(ByRef base() As Double, ByRef direction() As Double, ByRef previous() As Double, _
+        ByRef current() As Double, ByVal factor As Double, ByVal radius As Double, ByVal point As Long, ByVal side As Long, _
+        ByVal materialBound As Double, ByVal absolute As Double, ByVal relative As Double, ByRef field() As Double, _
+        ByRef forecastLoad As Double, ByRef materialGain As Double, Optional ByVal neutralDirection As Boolean = False) As Boolean
+    Const MAX_PLANES As Long = 8
+    If WallTimeExpired Or mHybridActive Then Exit Function
+    ResetSolveState
+    On Error GoTo Failed
+    ConfigureControlledLoad base, direction
+    mControlActive = True: mConsistentControl = False: mArcLoadProjection = 0#: mSpatialArcRadius = 0#
+    If Not PrepareHybridScales() Then Exit Function
+    Dim size As Long, physical As Long, free As Long, load(1 To COMPONENT_COUNT) As Double
+    size = mDegreeCount + 1: physical = mGaugeStart - 1: free = physical - GAUGE_COUNT
+    Dim zero() As Double, secant() As Double, phase() As Double, width As Double, coordinate As Double
+    ReDim mHybridSeed(1 To size), zero(1 To size), secant(1 To mDegreeCount)
+    Dim j As Long, i As Long, k As Long
+    For j = 1 To mDegreeCount
+        mHybridSeed(j) = current(j): secant(j) = current(j) - previous(j)
+    Next j
+    If Not SelectSpatialDirectionControl(previous, current, secant, phase, coordinate, width) Then Exit Function
+    mControlProjection = phase: mTargetControl = coordinate
+    mHybridSeed(size) = factor: mHybridOriginRevision = mAcceptedRevision
+    mHybridAbsoluteTolerance = absolute: mHybridRelativeTolerance = relative
+    ActivateHybridContext
+    Set mScalarControl = CreateASDCompressionConstraint(point, side, materialBound)
+    If mScalarControl Is Nothing Then GoTo Finished
+    Dim raw() As Double, tangent() As Double, full() As Double, reduced() As Double, resultant() As Double
+    Dim orientation As Long: If Not neutralDirection Then orientation = 1
+    If Not ReadEquationSystem(zero, True, raw, tangent, True, centeredProbe:=True, steelOrientation:=orientation) Then GoTo Finished
+    resultant = mTrialResultants
+    SetControlledLoad factor, load
+    Dim forceTolerance As Double, forceScale As Double, area As Double, length As Double, bound As Double
+    forceTolerance = EquilibriumTolerance(absolute, relative)
+    mSection.CopyResultantResidualScales area, length
+    Dim projection() As Double, derivative As Double, position As Long, rows As Long
+    mSection.CopyResultantResidualProjection projection
+    ' Масштабируем слабые уравнения и отдельно включаем все шесть физических усилий.
+    rows = physical + COMPONENT_COUNT
+    ReDim full(1 To size, 1 To rows + 2)
+    ReDim Preserve raw(1 To rows)
+    For i = 1 To physical
+        raw(i) = raw(i) / forceTolerance
+        For j = 1 To size: full(j, i) = tangent(j, i) / forceTolerance: Next j
+    Next i
+    For k = 1 To COMPONENT_COUNT
+        position = physical + k: forceScale = area * forceTolerance
+        If k >= 2 And k <= 4 Then forceScale = forceScale * length
+        raw(position) = (resultant(k) - load(k)) / forceScale
+        For j = 1 To size
+            derivative = 0#
+            For i = 1 To physical: derivative = derivative + projection(i, k) * full(j, i): Next i
+            full(j, position) = derivative
+        Next j
+    Next k
+    For j = 1 To physical
+        full(j, rows + 1) = tangent(j, size) / mReferenceModulus
+        full(j, rows + 2) = phase(j) * mHybridScales(j) / radius
+    Next j
+    PrepareSpatialArcMetric
+    Dim basis As New CCoupledMinimaxBasis
+    If Not basis.Prepare(physical, GAUGE_COUNT, tangent, mSpatialArcMetric, mHybridScales) Then GoTo Finished
+    basis.Reduce full, radius, reduced
+    Dim count As Long: count = UBound(reduced, 1)
+    Dim planes() As Double, limits() As Double, objective() As Double, origin(1 To 1) As Double
+    ReDim planes(1 To count, 1 To 2 * rows + 1 + MAX_PLANES), limits(1 To 2 * rows + 1 + MAX_PLANES)
+    ReDim objective(1 To count, 1 To 1)
+    bound = 1#
+    For i = 1 To rows: bound = GeomMax(bound, Abs(raw(i))): Next i
+    For i = 1 To rows
+        limits(i) = bound - raw(i): limits(i + rows) = bound + raw(i)
+        For j = 1 To count
+            planes(j, i) = reduced(j, i): planes(j, i + rows) = -reduced(j, i)
+        Next j
+    Next i
+    Dim planeCount As Long, widths() As Double, optimum() As Double, expanded() As Double, lp As New CCoupledMinimaxStep
+    Dim predicted As Double, norm As Double, share As Double, attempt As Long
+    planeCount = 2 * rows + 1: ReDim widths(1 To count)
+    For j = 1 To count
+        planes(j, planeCount) = -reduced(j, rows + 2)
+        objective(j, 1) = -reduced(j, rows + 1)
+        origin(1) = origin(1) + Abs(objective(j, 1))
+        widths(j) = -1#
+    Next j
+    If origin(1) <= 0# Then GoTo Finished
+    ' Двигаемся вперёд по последней секущей внутри локальной области, ограничивая изменение множителя.
+    For j = 1 To free: widths(j) = 1#: Next j
+    widths(count) = 0.04 * factor / mHybridScales(size)
+    For attempt = 0 To MAX_PLANES
+        If WallTimeExpired Then GoTo Finished
+        If Not lp.TryMinimizeConstrained(objective, origin, widths, planes, limits, planeCount, optimum, predicted) Then GoTo Finished
+        norm = 0#
+        For j = 1 To free: norm = norm + optimum(j) ^ 2: Next j
+        norm = Sqr(norm)
+        If norm <= 1# + 0.00000001 Or attempt = MAX_PLANES Then Exit For
+        planeCount = planeCount + 1: limits(planeCount) = 1#
+        For j = 1 To free: planes(j, planeCount) = optimum(j) / norm: Next j
+    Next attempt
+    If norm <= 0# Then GoTo Finished
+    share = 1# / GeomMax(1#, norm)
+    materialGain = share * (origin(1) - predicted)
+    If materialGain <= 0# Then GoTo Finished
+    For j = 1 To count: optimum(j) = optimum(j) * share: Next j
+    basis.Expand optimum, radius, expanded
+    ReadEquationField expanded, field, forecastLoad
+    ForecastCompression = (forecastLoad > 0#)
+Finished:
+    Set mScalarControl = Nothing: mHybridActive = False
+    Exit Function
+Failed:
+    Dim number As Long, originName As String, description As String
+    number = Err.number: originName = Err.source: description = Err.description
+    Set mScalarControl = Nothing: mHybridActive = False
+    Err.Raise number, originName, description
 End Function

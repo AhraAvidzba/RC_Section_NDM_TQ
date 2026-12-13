@@ -47,6 +47,9 @@ Private mAdaptiveGuideRecovery As Boolean, mGuideReady As Boolean
 Private mReturnedToZero As Boolean
 Private mMaterialDirectedTurn As Boolean, mCompressionReboundField As Long, mTransverseEntry As Long
 Private mTransverseLimit As Boolean
+Private mForecastOnRebound As Boolean
+Private mForecastCompression As Double, mForecastSteel As Double, mForecastGrowth As Long
+Private mForecastMeasured As Boolean, mForecastTried As Boolean
 
 ' Принимает исторические поля только до первого достигнутого максимума и заново проверяет их на обоих экземплярах.
 Friend Sub Follow(ByVal path As CLoadPathVector, ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, _
@@ -752,6 +755,13 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
                 If mBudget.IsExpired Then Exit For
             End If
             AcceptOrdinary solver, response, forces, 1#, found
+            If mForecastOnRebound And Not localized Then
+                If CompressionForecastReady(solver, olderLoad, previousLoad, factor, found, peak) Then
+                    Dim beforeForecast As Long: beforeForecast = mFields.Count
+                    ContinueByCompressionForecast solver, current, response, factor, found, currentUse, concrete
+                    If HasForwardPeak Or mFields.Count > beforeForecast Or mLimitLambda > 0# Or mBudget.IsExpired Then Exit Sub
+                End If
+            End If
             useImmediateSecant = False
             If materialAdvance Then mMaterialAdvancePoints = mMaterialAdvancePoints + 1
             preferCompression = mUseShortenedDecline And materialAdvance
@@ -1137,7 +1147,10 @@ Friend Sub FollowSpatialTurn(ByVal solver As CCoupledNewtonSolver, ByRef offset(
         If mFields.Count > startCount Then ContinueByOutgoingTangent solver
         Exit Sub
     End If
+    If mForecastOnRebound Then solver.UseQuadratureGuideCorrector ordinaryTurn:=True
+    Dim peakAtTurn As Double: peakAtTurn = mPeak
     AdvanceOrdinary solver, mOffset, mDirection, older, previous, current, oldLoad, priorLoad, at, priorUse, use, mPeak
+    If mForecastOnRebound Then ResumeCompressionForecast solver, peakAtTurn
 End Sub
 
 ' Уточняет окрестность вершины и полностью пересчитывает последующую ветвь с принятой на каждом шаге историей.
@@ -2064,6 +2077,12 @@ Friend Property Get MaterialTurnDetails() As String
     If mTransverseEntry > 0 Then _
         MaterialTurnDetails = MaterialTurnDetails & " Управление по деформации хомута от поля " & CStr(mTransverseEntry) & "."
 End Property
+
+' Разрешает прогноз по сжатию при ослаблении роста нагрузки после разворота.
+Friend Sub UseCompressionForecastOnRebound()
+    UseMaterialDirectedTurn
+    mForecastOnRebound = True
+End Sub
 
 ' Применяет более длинную секущую после подтверждённого восстановления нагрузки.
 Friend Sub UseRecoveredGrowthPrediction(ByVal refinedEntry As Boolean, Optional ByVal allowSufficientMinimax As Boolean = False, _
@@ -3011,4 +3030,139 @@ Private Function TryLongerSecant(ByVal solver As CCoupledNewtonSolver, ByRef off
 
     If Not TryLongerSecant Then Exit Function
     guess = seed: trial = prediction
+End Function
+
+
+' Переходит при повторном росте несущей способности и преимущественном расходовании запаса сжатия.
+Private Function CompressionForecastReady(ByVal solver As CCoupledNewtonSolver, ByVal older As Double, _
+        ByVal last As Double, ByVal at As Double, ByVal nextLoad As Double, ByVal peak As Double) As Boolean
+    If mForecastTried Or mBudget.IsExpired Or Not mUseWidePrediction Then Exit Function
+    Dim compression As Double, steel As Double, growing As Boolean
+    If Not AcceptedTurnUse(solver, compression, steel) Then
+        mForecastGrowth = 0: mForecastMeasured = False
+        Exit Function
+    End If
+    If mForecastMeasured And nextLoad > at And at > last And nextLoad >= peak And compression < 1# And steel < 1# Then
+        If compression > mForecastCompression Then
+            growing = ((compression - mForecastCompression) * (1# - mForecastSteel) > _
+                       GeomMax(0#, steel - mForecastSteel) * (1# - mForecastCompression))
+        End If
+    End If
+    mForecastMeasured = True: mForecastCompression = compression: mForecastSteel = steel
+    If growing Then mForecastGrowth = mForecastGrowth + 1 Else mForecastGrowth = 0
+    If mForecastGrowth < 3 Or older >= last Then Exit Function
+    If nextLoad - at >= at - last Or at - last >= last - older Then Exit Function
+    If Not mTrace.HasRecoveredTurn(mAccuracy) Then Exit Function
+    mForecastTried = True
+    CompressionForecastReady = True
+End Function
+
+
+' Возобновляет прогноз от последнего принятого более высокого максимума.
+Private Sub ResumeCompressionForecast(ByVal solver As CCoupledNewtonSolver, ByVal initialPeak As Double)
+    If HasForwardPeak Or mLimitLambda > 0# Or mBudget.IsExpired Or mAccuracy.StopAfterFirstPeak Or Not mMaterialDirectedTurn Then Exit Sub
+    If mPeak - initialPeak <= mAccuracy.PeakTolerance(initialPeak) Then Exit Sub
+    Dim count As Long: count = mFields.Count
+    If count < 5 Or count <> mTrace.Count Then Exit Sub
+    Dim fraction As Double, at As Double, last As Double, use As Double, priorUse As Double
+    mTrace.ReadPoint count, fraction, at
+    If fraction <> 1# Or at < mPeak Then Exit Sub
+    mTrace.ReadPoint count - 1, fraction, last
+    If fraction <> 1# Or at <= last Then Exit Sub
+    If Not solver.MatchesAcceptedHistory(mFields, count) Then Exit Sub
+    Dim previous() As Double, current() As Double
+    previous = mFields(count - 1): current = mFields(count)
+    use = solver.GoverningMaterialUse(True): priorUse = use
+    ContinueByCompressionForecast solver, previous, current, last, at, priorUse, use
+End Sub
+
+
+' Увеличивает сжатие в пределах локального радиуса, подтверждая всякий шаг по равновесию.
+Private Sub ContinueByCompressionForecast(ByVal solver As CCoupledNewtonSolver, ByRef previous() As Double, _
+        ByRef current() As Double, ByVal last As Double, ByVal at As Double, ByVal priorUse As Double, ByVal use As Double)
+    Dim point As Long, side As Long, historic As Double, bound As Double, move() As Double
+    Dim seed As Variant, guess As Double, reached As Double, radius As Double, target As Double
+    Dim field() As Double, forces() As Double, distance As Double, used As Double, done As Boolean, ready As Boolean
+    Dim probe As Long, stepIndex As Long, increment As Double, fraction As Double, degree As Long
+    Dim initialUse As Double, forecastField() As Double, forecastLoad As Double, materialGain As Double
+    If mFields.Count < 5 Or mBudget.IsExpired Then Exit Sub
+    solver.SetWallBudget mBudget
+    solver.UseJointSpectralTangent
+    radius = CompressionForecastWidth(solver)
+    If radius <= 0# Then Exit Sub
+    For stepIndex = 1 To MAX_TAIL_STEPS
+        If mBudget.IsExpired Then Exit For
+        If Not solver.TrySelectASDCompressionControl(point, side, historic, bound) Then Exit For
+        initialUse = historic / bound
+        If TryForwardConcretePeak(solver, at, use, priorUse) Then Exit Sub
+        ready = False
+        If stepIndex > 1 Then
+            solver.UseReducedCompressionCorrector True
+            ready = TryReducedCompressionContinuation(solver, mOffset, mDirection, previous, current, last, at, use, increment, reached, field)
+            solver.UseReducedCompressionCorrector False
+        End If
+        If Not ready Then
+            radius = CompressionForecastWidth(solver)
+            If radius <= 0# Then Exit For
+            If solver.ForecastCompression(mOffset, mDirection, previous, current, at, radius, point, side, bound, _
+                    mAbsolute, mRelative, forecastField, forecastLoad, materialGain, _
+                    neutralDirection:=(stepIndex > 1)) Then
+                If Not solver.TryReadFieldCompression(point, side, current, target) Then Exit For
+                Dim raw As Double, firstShare As Double: raw = target
+                firstShare = GeomMin(0.6, (bound * 0.9998 - raw) / materialGain)
+                For probe = 0 To 2
+                    If mBudget.IsExpired Then Exit For
+                    fraction = firstShare / (2# ^ probe)
+                    target = GeomMin(bound * 0.9998, raw + fraction * materialGain)
+                    If target <= historic Then Exit For
+                    move = current
+                    For degree = 1 To UBound(move): move(degree) = current(degree) + fraction * (forecastField(degree) - current(degree)): Next degree
+                    seed = move: guess = at + fraction * (forecastLoad - at)
+                    If solver.TryASDCompressionDriveStep(mOffset, mDirection, point, side, target, guess, reached, _
+                            mAbsolute, mRelative, mIterations, initialField:=seed, minimizeMaximum:=True, _
+                            correctionRadius:=radius, centerCorrectionAtAccepted:=True) Then
+                        solver.CopyTrial field, forces
+                        If CheckedDirectedAdvance(solver, previous, current, field, reached, distance, used) Then
+                            ready = (distance <= radius And used > initialUse)
+                        End If
+                        If ready Then Exit For
+                        solver.DiscardStep
+                    End If
+                Next probe
+                If ready Then increment = 0#
+            End If
+        End If
+        If Not ready Then Exit For
+        solver.CopyTrial field, forces
+        used = solver.GoverningMaterialUse(False)
+        If mAccuracy.IsMaterialStrainLocalized(used) Then
+            seed = field
+            Dim localized As Double: localized = 0#
+            ' Подтверждение раннего максимума остаётся у вызывающего поиска.
+            If LocateCompression(solver, mOffset, mDirection, previous, current, last, at, priorUse, use, 0#, _
+                    localized, seed, reached, used, directedWidth:=radius) Then
+                solver.CopyTrial field, forces
+                AcceptOrdinary solver, field, forces, 1#, localized
+                mLimitLambda = localized
+                done = True
+            End If
+            If Not done Then solver.DiscardStep
+            Exit For
+        End If
+        AcceptOrdinary solver, field, forces, 1#, reached
+        previous = current: current = field: last = at: at = reached: priorUse = use: use = used
+    Next stepIndex
+End Sub
+
+' Берёт верхний квартиль последних принятых приращений для масштаба прогноза.
+Private Function CompressionForecastWidth(ByVal solver As CCoupledNewtonSolver) As Double
+    Dim older() As Double, newer() As Double, widths() As Double, count As Long, index As Long
+    count = GeomMin(mFields.Count - 1, 23)
+    ReDim widths(1 To count)
+    For index = 1 To count
+        older = mFields(mFields.Count - count - 1 + index): newer = mFields(mFields.Count - count + index)
+        widths(index) = solver.SpatialFieldDistance(older, newer)
+    Next index
+    SortScalars widths, count
+    CompressionForecastWidth = 2# * widths(CLng(Fix(0.75 * (count - 1))) + 1)
 End Function

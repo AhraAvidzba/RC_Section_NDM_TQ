@@ -384,7 +384,8 @@ Private Function SolveCapacityAttempt(ByVal loads As CSectionLoadState, ByVal lo
     accuracyPolicy.Initialize LambdaTolerance, relativeLambdaTolerance, stopAtFirstPeak:=(mCapacityStopAfterPeak Or prepareJointArc), _
         requiredDropPercent:=dropPercent, fullBranchSeconds:=mCapacityPolicy.MaximumSearchSeconds, _
         directShearContinuation:=directShearContinuation, materialDirectedHandoff:=materialDirected, _
-        smallReboundContinuation:=UsesSmallReboundContinuation(loads, path, useAcceptedPrincipalSeeds And Not directShearContinuation)
+        smallReboundContinuation:=UsesSmallReboundContinuation(loads, path, useAcceptedPrincipalSeeds And Not directShearContinuation), _
+        biaxialShearTurn:=UsesBiaxialShearTurn(loads, path)
 
     Dim concrete As New CCoupledConcreteResponse, response As New CCoupledReinforcedResponse
     Dim models As Object, fc As Double, ft As Double
@@ -2426,6 +2427,7 @@ Private Function SolveCapacityFixedWithGuide(ByVal loads As CSectionLoadState, B
             prepareJointArc = (HasShearWithFixedLoads(path) And (direction(2) <> 0# Or direction(3) <> 0#) And _
                 direction(4) = loads.TranslateLoadPointTorque(0#, direction(5), direction(6), mCenterX, mCenterY))
             If Not prepareJointArc Then prepareJointArc = UsesProportionalMaterialContinuation(loads, path)
+            If prepareJointArc And UsesBiaxialShearTurn(loads, path) Then prepareJointArc = False
             If (adaptiveGuide And Not startFromAcceptedPrincipalSeeds) Or _
                     (direction(4) <> 0# And (direction(5) <> 0# Or direction(6) <> 0#) And _
                     (direction(2) <> 0# Or direction(3) <> 0#) And (offset(5) <> 0# Or offset(6) <> 0#)) Then
@@ -2635,6 +2637,17 @@ GuideUnresolved:
     Set SolveCapacityUsingGuide = capacity
 ReleaseGuideSolver:
     mFollowingQuadratureGuide = False
+End Function
+
+' Применяет ранний переход при изменении одного изгибающего момента и двух поперечных сил.
+Private Function UsesBiaxialShearTurn(ByVal loads As CSectionLoadState, ByVal path As CLoadPathVector) As Boolean
+    If Not mCalibratedASD Or mCapacityStopAfterPeak Or mAutomaticIntegration Then Exit Function
+    If Not HasShearWithFixedLoads(path) Then Exit Function
+    Dim offset() As Double, direction() As Double
+    path.Components offset, direction
+    If direction(5) = 0# Or direction(6) = 0# Then Exit Function
+    If (direction(2) = 0#) = (direction(3) = 0#) Then Exit Function
+    UsesBiaxialShearTurn = (direction(4) = loads.TranslateLoadPointTorque(0#, direction(5), direction(6), mCenterX, mCenterY))
 End Function
 
 ' Разрешает переход на растягивающую координату при прямом поиске со сдвигом и постоянными усилиями.

@@ -21,7 +21,7 @@ Private mMaterialStrainRelative As Double
 Private mStopAfterFirstPeak As Boolean, mPeakDropFraction As Double
 Private mDirectShearContinuation As Boolean
 Private mMaterialDirectedHandoff As Boolean
-Private mSmallReboundContinuation As Boolean
+Private mSmallReboundContinuation As Boolean, mBiaxialShearTurn As Boolean
 Private mFullBranchSeconds As Double
 
 ' Фиксирует параметры один раз; относительный режим должен быть задан явно.
@@ -29,7 +29,7 @@ Friend Sub Initialize(ByVal absoluteTolerance As Double, Optional ByVal relative
         Optional ByVal MaterialStrainRelativeTolerance As Double = 0.01, _
         Optional ByVal stopAtFirstPeak As Boolean = False, Optional ByVal requiredDropPercent As Double = 5#, Optional ByVal fullBranchSeconds As Double = 240#, _
         Optional ByVal directShearContinuation As Boolean = False, Optional ByVal materialDirectedHandoff As Boolean = False, _
-        Optional ByVal smallReboundContinuation As Boolean = False)
+        Optional ByVal smallReboundContinuation As Boolean = False, Optional ByVal biaxialShearTurn As Boolean = False)
     If mInitialized Then Err.Raise 5, "CCoupledSearchAccuracy", "Параметры точности уже заданы. Создайте отдельную политику для другого расчёта."
     If Not IsFiniteNumber(absoluteTolerance) Or Not IsFiniteNumber(relativeTolerance) Then _
         Err.Raise 5, "CCoupledSearchAccuracy", "Допуски поиска должны быть конечными числами."
@@ -48,10 +48,17 @@ Friend Sub Initialize(ByVal absoluteTolerance As Double, Optional ByVal relative
     mDirectShearContinuation = directShearContinuation
     mMaterialDirectedHandoff = materialDirectedHandoff
     mSmallReboundContinuation = smallReboundContinuation And Not stopAtFirstPeak
+    mBiaxialShearTurn = biaxialShearTurn And Not stopAtFirstPeak
     mStopAfterFirstPeak = stopAtFirstPeak
     mMaterialStrainRelative = MaterialStrainRelativeTolerance
     mAbsolute = absoluteTolerance: mRelative = relativeTolerance: mInitialized = True
 End Sub
+
+' Разрешает прямое продолжение после разворота изгиба и двух регулируемых поперечных сил.
+Friend Property Get BiaxialShearTurn() As Boolean
+    RequireInitialized
+    BiaxialShearTurn = mBiaxialShearTurn
+End Property
 
 ' Разрешает сменить управляющую координату после малого разворота на смешанном пути.
 Friend Property Get SmallReboundContinuation() As Boolean
