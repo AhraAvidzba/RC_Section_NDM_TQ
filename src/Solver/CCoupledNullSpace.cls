@@ -94,6 +94,16 @@ Friend Sub CopyNullBasis(ByRef basis() As Double)
     Next j
 End Sub
 
+' Восстанавливает единичный отражатель одноуравневой факторизации для быстрых проекций.
+Friend Sub CopySingleReflector(ByRef vector() As Double)
+    RequirePrepared
+    If mColumns <> 1 Then Err.Raise 5, "CCoupledNullSpace", "Для одного отражателя нужна одна линейная связь."
+    ReDim vector(1 To mRows)
+    Dim i As Long
+    vector(1) = Sqr(0.5 * (1# - mQ(1, 1)))
+    For i = 2 To mRows: vector(i) = -mQ(1, i) / (2# * vector(1)): Next i
+End Sub
+
 ' Находит коэффициенты проекции в исходных столбцах, учитывая их масштабы и перестановку.
 Friend Sub FitColumns(ByRef values() As Double, ByRef coefficients() As Double)
     RequirePrepared

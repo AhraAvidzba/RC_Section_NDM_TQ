@@ -5378,7 +5378,7 @@ Private Function FollowRecoveredTurn(ByVal analysis As CCoupledSectionAnalysis, 
     If afterGrowth Then
         ' Промежуточный проход использует длинную секущую и проверяет достаточную минимаксную поправку.
         pass.UseRecoveredGrowthPrediction useRefinedEntry, _
-            allowSufficientMinimax:=(mRecoveryStages = 2 And Not mSearchAccuracy.StopAfterFirstPeak)
+            allowSufficientMinimax:=(mRecoveryStages = 2 And Not mSearchAccuracy.StopAfterFirstPeak), axialSlab:=useRefinedEntry
     End If
     If shortenedDecline Then pass.UseShortenedDeclineControl
     If firstSpatialDecline Then pass.UseNearLimitCompressionPriority

@@ -62,6 +62,89 @@ Friend Function TryMinimizeConstrained(ByRef matrix() As Double, ByRef residual(
     TryMinimizeConstrained = Solve(matrix, residual, widths, planes, bounds, planeCount, correction, predictedNorm)
 End Function
 
+' Предлагает короткую поправку в полосе между параллельными гранями и внутри заданных ширин.
+' Демпфирование задаёт квадрат нормы невязки в координатах, масштабированных ширинами.
+' Вызывающий решатель проверяет нелинейный отклик и при отказе использует ограниченный минимакс.
+Friend Function TryRegularizedSlabStep(ByRef matrix() As Double, ByRef residual() As Double, ByRef widths() As Double, _
+        ByRef planes() As Double, ByRef bounds() As Double, ByRef correction() As Double, ByRef predictedNorm As Double) As Boolean
+    Erase correction: predictedNorm = 0#
+    Dim count As Long, rows As Long, i As Long, j As Long
+    count = UBound(widths): rows = UBound(residual)
+    If count > rows Then Exit Function
+    Dim padded() As Double, update() As Double, value As Double, penalty As Double, norm As Double, ignored As Double
+    Dim factor As Double, extent As Double, columnNorm As Double, largest As Double
+    Dim algebra As New CCoupledHybridFactorization
+    ReDim padded(1 To rows, 1 To rows)
+    For j = 1 To count
+        If widths(j) <= 0# Then Exit Function
+        columnNorm = 0#
+        For i = 1 To rows
+            value = matrix(j, i) * widths(j)
+            padded(j, i) = value: columnNorm = columnNorm + value * value
+        Next i
+        largest = GeomMax(largest, columnNorm)
+    Next j
+    If largest <= 0# Then Exit Function
+    For i = 1 To rows: penalty = penalty + residual(i) ^ 2: Next i
+    If penalty <= 0# Then Exit Function
+    algebra.Factor padded, residual, rows, pivotColumns:=True
+    If Not algebra.TryDampedStep(penalty, update, ignored) Then Exit Function
+    If Not RestrictDampedStepToSlab(padded, residual, widths, planes, bounds, penalty, update) Then Exit Function
+    factor = 1#
+    For j = 1 To count: extent = GeomMax(extent, Abs(update(j))): Next j
+    If extent > 1# Then factor = 1# / extent
+    For i = 1 To 2
+        value = 0#
+        For j = 1 To count: value = value + planes(j, i) * widths(j) * update(j): Next j
+        If value > bounds(i) + 0.000000000001 Then factor = GeomMin(factor, bounds(i) / value)
+    Next i
+    If factor <= 0# Then Exit Function
+    ReDim correction(1 To count)
+    For j = 1 To count: correction(j) = factor * widths(j) * update(j): Next j
+    For i = 1 To rows
+        value = residual(i): norm = GeomMax(norm, Abs(value))
+        For j = 1 To count: value = value + matrix(j, i) * correction(j): Next j
+        predictedNorm = GeomMax(predictedNorm, Abs(value))
+    Next i
+    TryRegularizedSlabStep = (predictedNorm < (1# - 0.0000001) * norm)
+End Function
+
+' Повторяет демпфированное решение вдоль нарушенной грани. Частное решение ортогонально её касательной.
+Private Function RestrictDampedStepToSlab(ByRef padded() As Double, ByRef residual() As Double, _
+        ByRef widths() As Double, ByRef planes() As Double, ByRef bounds() As Double, _
+        ByVal penalty As Double, ByRef update() As Double) As Boolean
+    Dim count As Long, rows As Long, i As Long, j As Long, side As Long, face As Long, value As Double
+    count = UBound(widths): rows = UBound(residual)
+    For side = 1 To 2
+        value = 0#
+        For j = 1 To count: value = value + planes(j, side) * widths(j) * update(j): Next j
+        If value > bounds(side) + 0.000000000001 Then face = side: Exit For
+    Next side
+    If face = 0 Then RestrictDampedStepToSlab = True: Exit Function
+    Dim space As New CCoupledNullSpace, algebra As New CCoupledHybridFactorization
+    Dim normal() As Double, reflector() As Double, particular() As Double, matrix() As Double, force() As Double
+    Dim target(1 To 1) As Double, reduced() As Double, ignored As Double, product As Double
+    ReDim normal(1 To 1, 1 To count), matrix(1 To rows, 1 To rows), force(1 To rows)
+    For j = 1 To count: normal(1, j) = planes(j, face) * widths(j): Next j
+    If Not space.Prepare(normal, count, 1) Then Exit Function
+    space.CopySingleReflector reflector
+    target(1) = bounds(face): space.SolveTranspose target, particular
+    For i = 1 To rows
+        value = 0#: force(i) = residual(i)
+        For j = 1 To count
+            value = value + padded(j, i) * reflector(j)
+            force(i) = force(i) + padded(j, i) * particular(j)
+        Next j
+        For j = 2 To count: matrix(j - 1, i) = padded(j, i) - 2# * value * reflector(j): Next j
+    Next i
+    algebra.Factor matrix, force, rows, pivotColumns:=True
+    If Not algebra.TryDampedStep(penalty, reduced, ignored) Then Exit Function
+    For j = 2 To count: product = product + reduced(j - 1) * reflector(j): Next j
+    update(1) = particular(1) - 2# * product * reflector(1)
+    For j = 2 To count: update(j) = particular(j) + reduced(j - 1) - 2# * product * reflector(j): Next j
+    RestrictDampedStepToSlab = True
+End Function
+
 ' Проверяет допустимость и независимо восстанавливает нижнюю оценку линейной задачи.
 Private Function Solve(ByRef matrix() As Double, ByRef residual() As Double, ByRef widths() As Double, _
         ByRef planes() As Double, ByRef bounds() As Double, ByVal planeCount As Long, _

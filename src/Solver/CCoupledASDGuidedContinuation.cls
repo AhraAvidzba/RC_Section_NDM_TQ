@@ -31,6 +31,8 @@ Private mOffset() As Double, mDirection() As Double
 Private mMaterialAdvanceProbes As Long, mMaterialAdvancePoints As Long
 Private mRefinedEntryIndex As Long, mRefinedEntryLambda As Double
 Private mUseRefinedEntry As Boolean, mUseWidePrediction As Boolean
+Private mUseAxialSlab As Boolean
+Private mAxialSlabStart As Long, mAxialSlabLast As Long
 Private mAllowSufficientMinimax As Boolean
 Private mWidePhaseUsed As Boolean
 Private mUseShortenedDecline As Boolean
@@ -1057,6 +1059,8 @@ Friend Property Get MaterialAdvanceDetails() As String
     End If
     If mRefinedEntryIndex > 0 Then MaterialAdvanceDetails = MaterialAdvanceDetails & " Проба уточнённой касательной после поля " & _
         CStr(mRefinedEntryIndex) & ", lambda " & CStr(mRefinedEntryLambda) & "."
+    If mAxialSlabStart > 0 Then MaterialAdvanceDetails = MaterialAdvanceDetails & " Продольная поправка от поля " & _
+        CStr(mAxialSlabStart) & " до поля " & CStr(mAxialSlabLast) & "."
 End Property
 ' Восстанавливает принятые материальные состояния и продолжает от последних секущих в метрике сечения.
 Friend Sub FollowSpatialTurn(ByVal solver As CCoupledNewtonSolver, ByRef offset() As Double, ByRef direction() As Double, _
@@ -1104,6 +1108,10 @@ Friend Sub FollowSpatialTurn(ByVal solver As CCoupledNewtonSolver, ByRef offset(
         If (lastConcrete - firstConcrete) * (1# - lastSteel) <= _
                 (lastSteel - firstSteel) * (1# - lastConcrete) Then Exit Sub
         deferred = False
+    End If
+    If mUseAxialSlab And Not mAccuracy.StopAfterFirstPeak Then
+        ContinueByAxialSlab solver, older, previous, current, oldLoad, priorLoad, at, priorUse, use
+        If mLimitLambda > 0# Or mBudget.IsExpired Then Exit Sub
     End If
     AdvanceOrdinary solver, mOffset, mDirection, older, previous, current, oldLoad, priorLoad, at, priorUse, use, mPeak
 End Sub
@@ -1721,9 +1729,10 @@ Friend Property Get MaterialTurnDetails() As String
 End Property
 
 ' Применяет более длинную секущую после подтверждённого восстановления нагрузки.
-Friend Sub UseRecoveredGrowthPrediction(ByVal refinedEntry As Boolean, Optional ByVal allowSufficientMinimax As Boolean = False)
+Friend Sub UseRecoveredGrowthPrediction(ByVal refinedEntry As Boolean, Optional ByVal allowSufficientMinimax As Boolean = False, _
+        Optional ByVal axialSlab As Boolean = False)
     mUseWidePrediction = True: mUseRefinedEntry = refinedEntry
-    mAllowSufficientMinimax = allowSufficientMinimax
+    mAllowSufficientMinimax = allowSufficientMinimax: mUseAxialSlab = axialSlab
 End Sub
 
 
@@ -2268,7 +2277,7 @@ End Sub
 ' Оценивает расстояние до предела по двум последним приращениям сжатия в определяющей точке.
 Private Function RisingCompressionSupportsHandoff(ByVal solver As CCoupledNewtonSolver, ByRef older() As Double, _
         ByRef previous() As Double, ByRef current() As Double, ByVal last As Double, ByVal factor As Double, _
-        ByVal utilization As Double) As Boolean
+        ByVal utilization As Double, Optional ByRef priorCompression As Double = 0#) As Boolean
     If mFields.Count < 5 Or last >= factor Or mBudget.IsExpired Then Exit Function
     Dim point As Long, station As Long, historic As Double, limit As Double, earlier As Double, prior As Double, raw As Double
     If Not solver.TrySelectASDCompressionControl(point, station, historic, limit) Then Exit Function
@@ -2276,10 +2285,114 @@ Private Function RisingCompressionSupportsHandoff(ByVal solver As CCoupledNewton
     If Not solver.TryReadFieldCompression(point, station, previous, prior) Then Exit Function
     If Not solver.TryReadFieldCompression(point, station, current, raw) Then Exit Function
     If raw < 0.995 * historic Or historic / limit + 0.000000000001 < utilization Then Exit Function
+    priorCompression = prior / limit
     Dim increment As Double: increment = GeomMin(raw - prior, prior - earlier)
     If increment <= 0# Then Exit Function
     RisingCompressionSupportsHandoff = ((limit - raw) / increment <= 6#)
 End Function
+
+' Продолжает принятую ветвь после повторного роста. Пробные поля остаются вне истории до проверки направления и материала.
+Private Sub ContinueByAxialSlab(ByVal solver As CCoupledNewtonSolver, ByRef older() As Double, _
+        ByRef previous() As Double, ByRef current() As Double, ByRef oldLoad As Double, ByRef last As Double, _
+        ByRef factor As Double, ByRef priorUse As Double, ByRef currentUse As Double)
+    If mFields.Count < 5 Or mBudget.IsExpired Then Exit Sub
+    solver.UseJointSpectralTangent
+    Dim left() As Double, motion() As Double, phase() As Double, seed() As Double, field() As Double, actual() As Double
+    Dim nominal As Double, firstWidth As Double, stepSize As Double, width As Double, coordinate As Double
+    Dim found As Double, guess As Double, share As Double, distance As Double, use As Double, backLoad As Double, fixedShare As Double
+    Dim priorCompression As Double
+    Dim pass As Long, trial As Long, degree As Long, secantSteps As Long, strategy As Long, calls As Long, passLimit As Long
+    Dim atEntry As Long, lastHandoff As Long, corrector As ECoupledJointCorrector, accepted As Boolean
+    atEntry = mFields.Count
+    For pass = 1 To MAX_TAIL_STEPS
+        If mBudget.IsExpired Then Exit For
+        nominal = RecentAxialStep(solver)
+        If nominal <= 0# Then Exit For
+        firstWidth = 2# * nominal: secantSteps = 3
+        LimitAxialPredictor solver, older, previous, current, nominal, firstWidth, secantSteps
+        left = mFields(mFields.Count - secantSteps): motion = current
+        For degree = 1 To UBound(current): motion(degree) = current(degree) - left(degree): Next degree
+        If Not solver.SelectSpatialDirectionControl(left, current, motion, phase, coordinate, width) Then Exit For
+        mTrace.ReadPoint mFields.Count - secantSteps, fixedShare, backLoad
+        accepted = False
+        For trial = 0 To 3
+            stepSize = firstWidth / (2# ^ trial): share = stepSize / width
+            seed = current
+            For degree = 1 To UBound(seed): seed(degree) = current(degree) + share * motion(degree): Next degree
+            guess = factor + share * (factor - backLoad)
+            If guess > 0# Then
+                For strategy = 1 To 2
+                    If mBudget.IsExpired Then Exit Sub
+                    corrector = cjcUnprojectedMinimax
+                    If (trial = 0 And strategy = 1) Or (trial > 0 And strategy = 2) Then corrector = cjcAxialSlab
+                    passLimit = 32
+                    If corrector = cjcAxialSlab And trial = 0 And factor >= mPeak And last < factor Then passLimit = 16
+                    If solver.TryJointArcCorrection(mOffset, mDirection, phase, coordinate + stepSize, 0#, seed, guess, _
+                            factor, stepSize, 0#, mAbsolute, mRelative, corrector, found, calls, maximumPasses:=passLimit) Then
+                        solver.CopyTrial field, actual
+                        If CheckedDirectedAdvance(solver, previous, current, field, found, distance, use) Then
+                            If distance <= 3# * stepSize Then accepted = True: Exit For
+                        End If
+                    End If
+                    solver.DiscardStep
+                Next strategy
+            End If
+            If accepted Then Exit For
+        Next trial
+        If Not accepted Then Exit For
+        AcceptOrdinary solver, field, actual, 1#, found
+        mAxialSlabStart = atEntry: mAxialSlabLast = mFields.Count
+        older = previous: previous = current: current = field
+        oldLoad = last: last = factor: factor = found: priorUse = currentUse: currentUse = use
+        If lastHandoff = 0 Or mFields.Count - lastHandoff >= 2 Then
+            If RisingCompressionSupportsHandoff(solver, older, previous, current, last, factor, use, priorCompression) Then
+                priorUse = priorCompression
+                ContinueByDistributedCompression solver, mOffset, mDirection, older, previous, current, oldLoad, last, factor, priorUse, currentUse
+                If mLimitLambda > 0# Or mBudget.IsExpired Then Exit For
+                lastHandoff = mFields.Count
+            End If
+        End If
+        If use >= 1# - 2# * mAccuracy.MaterialStrainRelativeTolerance And found >= mPeak Then
+            If TryFinalizeDirectedCompression(solver, mOffset, mDirection, previous, current, last, factor, stepSize) Then Exit For
+        End If
+    Next pass
+End Sub
+
+' Возвращает медиану последних принятых расстояний для выбора исходного шага.
+Private Function RecentAxialStep(ByVal solver As CCoupledNewtonSolver) As Double
+    Dim left() As Double, right() As Double, lengths() As Double, first As Long, count As Long, i As Long, j As Long, temporary As Double
+    first = CLng(GeomMax(1#, mFields.Count - 16)): count = mFields.Count - first
+    ReDim lengths(1 To count)
+    For i = 1 To count
+        left = mFields(first + i - 1): right = mFields(first + i)
+        lengths(i) = solver.SpatialFieldDistance(left, right)
+        For j = i To 2 Step -1
+            If lengths(j - 1) <= lengths(j) Then Exit For
+            temporary = lengths(j - 1): lengths(j - 1) = lengths(j): lengths(j) = temporary
+        Next j
+    Next i
+    RecentAxialStep = 0.5 * (lengths((count + 1) \ 2) + lengths(count \ 2 + 1))
+End Function
+
+' Ограничивает отклонение секущей по изменению двух последних единичных направлений.
+Private Sub LimitAxialPredictor(ByVal solver As CCoupledNewtonSolver, ByRef older() As Double, ByRef previous() As Double, _
+        ByRef current() As Double, ByVal nominal As Double, ByRef firstWidth As Double, ByRef steps As Long)
+    Dim first() As Double, second() As Double, i As Long
+    Dim firstLength As Double, secondLength As Double, turn As Double, curvatureWidth As Double
+    firstLength = solver.SpatialFieldDistance(older, previous)
+    secondLength = solver.SpatialFieldDistance(previous, current)
+    If GeomMin(firstLength, secondLength) <= 0# Then Exit Sub
+    first = current: second = current
+    For i = 1 To UBound(current)
+        first(i) = (previous(i) - older(i)) / firstLength
+        second(i) = (current(i) - previous(i)) / secondLength
+    Next i
+    turn = solver.SpatialFieldDistance(first, second)
+    If turn <= 0# Then Exit Sub
+    curvatureWidth = 0.125 * (firstLength + secondLength) / turn ' Прогноз ограничивает отклонение одной восьмой своего размера.
+    If curvatureWidth >= nominal Then Exit Sub
+    firstWidth = GeomMin(firstWidth, GeomMax(0.25 * nominal, curvatureWidth)): steps = 1
+End Sub
 
 ' Продолжает равновесие по распределённому сжатию с укорочением шага при отказе.
 ' Средняя деформация задаёт только следующую точку траектории. Для остановки проверяется определяющий материал.
