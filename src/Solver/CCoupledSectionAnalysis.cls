@@ -2121,10 +2121,22 @@ Friend Function RefinedMaterialPeak(ByVal spec As CMaterialModelSpec, ByRef base
     terminalPeak = coarse.TerminalPeakError(firstError, firstPoint, firstSide)
     If Not terminalPeak Then
         If Not coarse.CopyPriorPeak(firstPrefix, firstTrace, actual) Then GoTo ShortReplay
+        ' При сохранении вершины из начальной истории оценка вычисляется на этой же принятой точке.
+        If firstError = 0# Then
+            If Not TryRecordedPeakError(spec, baseLoad, direction, firstPrefix, firstPrefix.Count, coarse.BestLambda, _
+                    firstError, iterations) Then GoTo ShortReplay
+        End If
     End If
     If firstError <= 0# Then GoTo ShortReplay
     RefineSpatialPeak fine, spec, baseLoad, direction, fields, trace, policy, maximum, iterations, secondError, why, 4, coarse.BestLambda, firstError, common
-    If Not fine.CopyLimit(factor, actual, design, point, details) Or secondError <= 0# Then GoTo ShortReplay
+    If Not fine.CopyLimit(factor, actual, design, point, details) Then GoTo ShortReplay
+    Dim refinedPrefix As Collection, refinedTrace As CCoupledLoadTrace
+    If Not fine.CopyPriorPeak(refinedPrefix, refinedTrace, actual) Then GoTo ShortReplay
+    If secondError = 0# Then
+        If Not TryRecordedPeakError(spec, baseLoad, direction, refinedPrefix, refinedPrefix.Count, fine.BestLambda, _
+                secondError, iterations) Then GoTo ShortReplay
+    End If
+    If secondError <= 0# Then GoTo ShortReplay
     If terminalPeak Then
         If Not fine.HasTerminalWitness(firstPoint, firstSide) Then GoTo ShortReplay
     End If
@@ -2132,7 +2144,7 @@ Friend Function RefinedMaterialPeak(ByVal spec As CMaterialModelSpec, ByRef base
     top = fine.BestLambda: allowance = policy.PeakTolerance(GeomMin(top, coarse.BestLambda))
     totalError = Abs(top - coarse.BestLambda) + firstError + secondError
     If totalError + GeomMax(0#, bound - top) > allowance Then GoTo ShortReplay
-    If Not fine.CopyPriorPeak(prefix, peakTrace, actual) Then GoTo ShortReplay
+    Set prefix = refinedPrefix: Set peakTrace = refinedTrace
     details = details & " | Два разбиения: " & CStr(coarse.BestLambda) & " и " & CStr(top) & "; оценка погрешности " & CStr(totalError) & "."
     RefinedMaterialPeak = True
     Exit Function

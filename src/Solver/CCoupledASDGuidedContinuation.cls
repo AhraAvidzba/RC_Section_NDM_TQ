@@ -1106,9 +1106,10 @@ Friend Sub RefinePriorPeak(ByRef offset() As Double, ByRef direction() As Double
         For i = 1 To peak - 1
             original.ReadPoint i, fraction, factor
             field = history(i): mFields.Add field: mTrace.Add fraction, factor
-            If fraction = 1# Then mPeak = GeomMax(mPeak, factor)
         Next i
         current = field: currentFactor = factor: mLoad = witness(9)
+        mPeak = witness(10): mPeakIndex = witness(11)
+        If mPeakIndex > 0 Then mPeakActual = witness(12)
         point = witness(1): side = witness(2): limit = witness(3)
         center(0) = witness(4): center(1) = witness(5): center(2) = witness(6)
         mVerifiedDesignIndex = witness(7): mDesign = witness(8)
@@ -1174,8 +1175,11 @@ Friend Sub RefinePriorPeak(ByRef offset() As Double, ByRef direction() As Double
 
         If exactPrefix And Not common Is Nothing Then
             If common.Count = 0 Then
+                Dim savedPeakActual As Variant
+                If mPeakIndex > 0 Then savedPeakActual = mPeakActual
                 common.Add history: common.Add original
-                common.Add Array(peak, point, side, limit, center(0), center(1), center(2), mVerifiedDesignIndex, mDesign, mLoad)
+                common.Add Array(peak, point, side, limit, center(0), center(1), center(2), mVerifiedDesignIndex, mDesign, mLoad, _
+                                 mPeak, mPeakIndex, savedPeakActual)
             End If
         End If
     End If
