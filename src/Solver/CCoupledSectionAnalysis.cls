@@ -2131,15 +2131,23 @@ Friend Function RefinedMaterialPeak(ByVal spec As CMaterialModelSpec, ByRef base
     RefineSpatialPeak fine, spec, baseLoad, direction, fields, trace, policy, maximum, iterations, secondError, why, 4, coarse.BestLambda, firstError, common
     If Not fine.CopyLimit(factor, actual, design, point, details) Then GoTo ShortReplay
     Dim refinedPrefix As Collection, refinedTrace As CCoupledLoadTrace
-    If Not fine.CopyPriorPeak(refinedPrefix, refinedTrace, actual) Then GoTo ShortReplay
-    If secondError = 0# Then
-        If Not TryRecordedPeakError(spec, baseLoad, direction, refinedPrefix, refinedPrefix.Count, fine.BestLambda, _
-                secondError, iterations) Then GoTo ShortReplay
+    Dim refinedTerminal As Boolean, refinedSide As Long
+    If terminalPeak Then
+        refinedTerminal = fine.CopyTerminalMaximum(refinedPrefix, refinedTrace, actual, secondError, point, refinedSide)
+        If refinedTerminal Then
+            If point <> firstPoint Or refinedSide <> firstSide Then GoTo ShortReplay
+        ElseIf Not fine.HasTerminalWitness(firstPoint, firstSide) Then
+            GoTo ShortReplay
+        End If
+    End If
+    If Not refinedTerminal Then
+        If Not fine.CopyPriorPeak(refinedPrefix, refinedTrace, actual) Then GoTo ShortReplay
+        If secondError = 0# Then
+            If Not TryRecordedPeakError(spec, baseLoad, direction, refinedPrefix, refinedPrefix.Count, fine.BestLambda, _
+                    secondError, iterations) Then GoTo ShortReplay
+        End If
     End If
     If secondError <= 0# Then GoTo ShortReplay
-    If terminalPeak Then
-        If Not fine.HasTerminalWitness(firstPoint, firstSide) Then GoTo ShortReplay
-    End If
     Dim top As Double, allowance As Double
     top = fine.BestLambda: allowance = policy.PeakTolerance(GeomMin(top, coarse.BestLambda))
     totalError = Abs(top - coarse.BestLambda) + firstError + secondError

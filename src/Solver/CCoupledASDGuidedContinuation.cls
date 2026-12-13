@@ -1083,7 +1083,10 @@ Friend Sub RefinePriorPeak(ByRef offset() As Double, ByRef direction() As Double
         original.ReadPoint i, fraction, factor
         If fraction = 1# And factor > top Then top = factor: peak = i
     Next i
-    If peak < 3 Or peak >= original.Count Then detail = "Нет двух плеч у максимума.": Exit Sub
+    If peak < 3 Then detail = "Нет входящего плеча у максимума.": Exit Sub
+    Dim terminalInput As Boolean: terminalInput = (peak = original.Count)
+    Dim shoulder As Long: shoulder = peak + 1
+    If terminalInput Then shoulder = peak
     Dim field() As Double, actual() As Double, current() As Double, center(0 To 2) As Double
     Dim point As Long, side As Long, limit As Double, currentFactor As Double
     Dim reuse As Boolean, witness As Variant
@@ -1151,7 +1154,7 @@ Friend Sub RefinePriorPeak(ByRef offset() As Double, ByRef direction() As Double
                 reference.AcceptStep
             Next i
         End If
-        For i = peak To peak + 1
+        For i = peak To shoulder
             original.ReadPoint i, fraction, factor: field = history(i)
             If Not ReplayPoint(reference, field, fraction, factor) Then
                 detail = "Исходное плечо не воспроизведено."
@@ -1159,6 +1162,14 @@ Friend Sub RefinePriorPeak(ByRef offset() As Double, ByRef direction() As Double
             End If
             reference.AcceptStep
             If i = peak Then
+                If terminalInput Then
+                    Dim terminalUse As Double, terminalKind As ECoupledPhysicalLimitKind
+                    terminalUse = reference.GoverningMaterialUse(True, criticalKind:=terminalKind)
+                    If terminalKind <> cplConcreteCompression Or Not mAccuracy.IsMaterialStrainLocalized(terminalUse) Then
+                        detail = "Последнее поле не подтверждает материальную границу сжатия."
+                        Exit Sub
+                    End If
+                End If
                 If Not reference.TrySelectASDCompressionControl(point, side, center(1), limit) Then
                     detail = "Отсутствует активное сжатие."
                     Exit Sub
@@ -1190,8 +1201,8 @@ Friend Sub RefinePriorPeak(ByRef offset() As Double, ByRef direction() As Double
     Dim lastLoad As Double, uncertainty As Double, previous() As Double
     Dim incoming As Double, forward As Double, ratio As Double, guideWidth As Double
     Dim useSavedPlanes As Boolean
-    ' При неподвижной мере сжатия на левом плече управляем уточнением по полю.
-    useSavedPlanes = (center(1) <= center(0) And Not useCompressionPeak)
+    ' Уточняем по плоскостям поля при конечном максимуме или неподвижном сжатии на левом плече.
+    useSavedPlanes = terminalInput Or (center(1) <= center(0) And Not useCompressionPeak)
     For i = peak To history.Count
         eventIndex = i: initial = history(i - 1): finish = history(i)
         original.ReadPoint i - 1, fraction, leftLoad: original.ReadPoint i, fraction, rightLoad
@@ -1483,6 +1494,14 @@ Friend Function TerminalPeakError(ByRef errorBound As Double, ByRef point As Lon
     If mLimitPoint <= 0 Or mUncertainty <= 0# Or mRemainder < 0# Then Exit Function
     errorBound = mUncertainty + mRemainder: point = mLimitPoint: side = mLimitSide
     TerminalPeakError = True
+End Function
+
+' Возвращает максимальное равновесие на материальной границе с подтверждённой остаточной неопределённостью.
+Friend Function CopyTerminalMaximum(ByRef prefix As Collection, ByRef trace As CCoupledLoadTrace, ByRef actual() As Double, _
+        ByRef errorBound As Double, ByRef point As Long, ByRef side As Long) As Boolean
+    If Not TerminalPeakError(errorBound, point, side) Then Exit Function
+    Set prefix = mFields: Set trace = mTrace: actual = mPeakActual
+    CopyTerminalMaximum = True
 End Function
 
 Friend Function HasTerminalWitness(ByVal point As Long, ByVal side As Long) As Boolean
