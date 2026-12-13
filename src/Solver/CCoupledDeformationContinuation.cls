@@ -5411,7 +5411,7 @@ Collect:
             If Len(mTurnMaterialAdvance) > 0 Then details = details & " " & mTurnMaterialAdvance & "."
             mMeta.SetResult rsSuccess, rcCheckPassed, rkCapacity, "Достигнута предельная деформация сжатия бетона.", details
 
-            Call NotifyProgress
+            NotifyProgress mLimitFields, mLimitTrace
             FollowRecoveredTurn = True: Exit Function
         End If
     End If
