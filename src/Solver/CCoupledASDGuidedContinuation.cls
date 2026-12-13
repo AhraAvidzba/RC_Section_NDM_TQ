@@ -281,7 +281,7 @@ Private Function LocateCompression(ByVal solver As CCoupledNewtonSolver, _
         ByVal last As Double, ByVal at As Double, ByVal priorUse As Double, ByVal currentUse As Double, _
         ByVal peak As Double, ByRef found As Double, Optional ByRef reachedField As Variant, _
         Optional ByVal reachedLoad As Double, Optional ByVal reachedUse As Double, _
-        Optional ByVal preferNearTarget As Boolean = False) As Boolean
+        Optional ByVal preferNearTarget As Boolean = False, Optional ByVal directedWidth As Double = 0#) As Boolean
     Dim point As Long, side As Long, value As Double, bound As Double, target As Variant
     If Not solver.TrySelectASDCompressionControl(point, side, value, bound) Then Exit Function
     Dim ratio As Double, prediction() As Double, seed As Variant, guess As Double, i As Long, pass As Long
@@ -337,6 +337,13 @@ Private Function LocateCompression(ByVal solver As CCoupledNewtonSolver, _
                 If refineSavedField Then
                     solver.CopyTrial trialField, forces
                     If solver.SpatialFieldDistance(initialField, trialField) > 0.5 * initialDistance Then Exit For
+                End If
+                If directedWidth > 0# Then
+                    Dim distance As Double, utilization As Double
+                    solver.CopyTrial trialField, forces
+                    If found < peak Then Exit For
+                    If Not CheckedDirectedAdvance(solver, previous, current, trialField, found, distance, utilization) Then Exit For
+                    If distance > 3# * directedWidth Or utilization <= currentUse Then Exit For
                 End If
                 If Not solver.TrialLambdaUncertainty(mAbsolute, 0#, uncertainty, _
                         componentwise:=(readOnlySeed And mTrackPrior And mAccuracy.UsesDirectShearContinuation)) Then Exit For
@@ -2634,13 +2641,22 @@ Private Function TryFinalizeDirectedCompression(ByVal solver As CCoupledNewtonSo
     If Not CheckedDirectedAdvance(solver, prior, current, field, found, distance, use) Then GoTo Failed
     If distance > 3# * acceptedWidth Or found < mPeak Or use <= historic / limit Then GoTo Failed
     use = solver.GoverningMaterialUse(False, materialPoint, materialKind, steel, materialSide)
-    If materialKind <> cplConcreteCompression Or materialPoint <> point Or materialSide <> side Or _
-            Not mAccuracy.IsMaterialStrainLocalized(use) Then GoTo Failed
-    Dim uncertainty As Double, remainder As Double
-    If Not solver.TrialLambdaUncertainty(mAbsolute, 0#, uncertainty, componentwise:=afterTangentMode) Then GoTo Failed
-    remainder = (1# - use) * Abs(found - at) / (use - historic / limit)
-    If uncertainty + remainder > mAccuracy.MaterialTolerance(found, found, verifiedDesignLoad:=mDesign) Then GoTo Failed
-    mLimitPoint = point: mLimitSide = side: mUse = use: mUncertainty = uncertainty: mRemainder = remainder
+    If materialKind <> cplConcreteCompression Or Not mAccuracy.IsMaterialStrainLocalized(use) Then GoTo Failed
+    If materialPoint <> point Or materialSide <> side Then
+        ' Пробное поле задаёт верхнюю опору для локализации в фактически определяющей точке.
+        Dim localized As Double
+        supplied = field
+        If Not LocateCompression(solver, baseLoad, direction, prior, current, last, at, historic / limit, historic / limit, _
+                mPeak, localized, supplied, found, use, directedWidth:=acceptedWidth) Then GoTo Failed
+        found = localized
+        solver.CopyTrial field, actual
+    Else
+        Dim uncertainty As Double, remainder As Double
+        If Not solver.TrialLambdaUncertainty(mAbsolute, 0#, uncertainty, componentwise:=afterTangentMode) Then GoTo Failed
+        remainder = (1# - use) * Abs(found - at) / (use - historic / limit)
+        If uncertainty + remainder > mAccuracy.MaterialTolerance(found, found, verifiedDesignLoad:=mDesign) Then GoTo Failed
+        mLimitPoint = point: mLimitSide = side: mUse = use: mUncertainty = uncertainty: mRemainder = remainder
+    End If
     AcceptOrdinary solver, field, actual, 1#, found
     mLimitLambda = found: TryFinalizeDirectedCompression = True
     Exit Function
