@@ -2959,13 +2959,15 @@ Private Sub PublishCandidate(ByVal Lambda As Double)
 End Sub
 
 ' Решает полные уравнения равновесия и текущую меру сжатия ASD доверительным QR-корректором или ограниченной минимакс-поправкой.
+' Исключение линейных связей можно запросить для одной пробы; заключительная проверка работает по исходной системе.
 ' История не принимается; ограничения материала и направление продолжения проверяет владелец поиска.
 Friend Function TryASDCompressionDriveStep(ByRef baseLoad() As Double, ByRef direction() As Double, _
         ByVal point As Long, ByVal side As Long, ByVal targetStrain As Double, ByVal initialLambda As Double, _
         ByRef trialLambda As Double, ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, _
         ByVal maxIterations As Long, Optional ByRef initialField As Variant, Optional ByVal minimizeMaximum As Boolean = False, _
         Optional ByVal steelOrientation As Long = 1, Optional ByVal checkSeed As Boolean = False, _
-        Optional ByVal tensionActivation As Boolean = False, Optional ByVal correctionRadius As Double = 0#) As Boolean
+        Optional ByVal tensionActivation As Boolean = False, Optional ByVal correctionRadius As Double = 0#, _
+        Optional ByVal reducedCoordinates As Boolean = False) As Boolean
     If mHybridActive Then Err.Raise 5, "CCoupledNewtonSolver", "Нельзя начать материальный шаг внутри действующей гибридной пробы."
     ResetSolveState
     mMinimaxAtCorner = False
@@ -3034,7 +3036,7 @@ Friend Function TryASDCompressionDriveStep(ByRef baseLoad() As Double, ByRef dir
                 fieldRadius:=correctionRadius) Then GoTo Unsuccessful
         GoTo CheckCompressionField
     End If
-    If mUseReducedCompressionCorrector Then
+    If reducedCoordinates Or mUseReducedCompressionCorrector Then
         If TryReducedCompressionCoordinates(corrector, equations, zero, absoluteTolerance, maxIterations, solution) Then GoTo CheckCompressionField
         GoTo Unsuccessful ' Владелец продолжения уточняет материальный шаг от той же принятой истории.
     End If
@@ -3072,7 +3074,7 @@ CheckCompressionField:
         mMeta.diagnosticDetails = mMeta.diagnosticDetails & "; проверено поле внутри материального шага"
     ElseIf minimizeMaximum Then
         mMeta.diagnosticDetails = mMeta.diagnosticDetails & "; ограниченная минимакс-поправка"
-    ElseIf mUseReducedCompressionCorrector Then
+    ElseIf reducedCoordinates Or mUseReducedCompressionCorrector Then
         mMeta.diagnosticDetails = mMeta.diagnosticDetails & "; служебные связи исключены, полное равновесие проверено"
     Else
         mMeta.diagnosticDetails = mMeta.diagnosticDetails & "; фаз касательной: " & CStr(phase) & "; шаг разности: " & CStr(differenceStep)

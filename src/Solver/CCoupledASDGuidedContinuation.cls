@@ -760,19 +760,6 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
             olderLoad = previousLoad: previousLoad = factor: factor = found: peak = GeomMax(peak, found)
             previousHadCuts = (cuts > 0)
             previousUse = currentUse: currentUse = concrete: cuts = 0
-            If Not distributedTried And mUseRefinedEntry And mTrackPrior And Not mAccuracy.StopAfterFirstPeak And _
-                    Not solver.BuildsCapacityGuide And factor >= peak And Not mBudget.IsExpired Then
-                If RisingCompressionSupportsHandoff(solver, older, previous, current, previousLoad, factor, currentUse) Then
-                    distributedTried = True: beforeDistributed = mFields.Count
-                    ContinueByDistributedCompression solver, baseLoad, direction, older, previous, current, olderLoad, previousLoad, factor, previousUse, currentUse
-                    If mLimitLambda > 0# Or mBudget.IsExpired Then Exit For
-                    If mFields.Count > beforeDistributed Then
-                        peak = mPeak: stepSize = GeomMin(initialLength, solver.SpatialFieldDistance(previous, current))
-                        useImmediateSecant = True
-                        GoTo ContinueChord
-                    End If
-                End If
-            End If
             If (mUseShortenedDecline Or (mAdaptiveGuideRecovery And Not solver.BuildsCapacityGuide)) And Not materialAdvance Then
                 ' При малых поправках у верхней границы увеличиваем длину следующего прогноза.
                 If stepSize >= 3.9 * initialLength And cosine >= 0.98 And solver.SpatialFieldDistance(trial, response) <= 0.25 * stepSize Then
@@ -820,6 +807,20 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
                         solver.BuildsCapacityGuide Or mBudget.IsExpired Then Exit For
                 If factor < peak Or factor <= previousLoad Or currentUse <= previousUse Then Exit For
                 If Not mTrace.HasRecoveredTurn(mAccuracy) Then Exit For
+                ' Смена меры сжатия требует отказа пространственного продолжения при сокращении шага.
+                If Not distributedTried Then
+                    If RisingCompressionSupportsHandoff(solver, older, previous, current, previousLoad, factor, currentUse) Then
+                        distributedTried = True: beforeDistributed = mFields.Count
+                        ContinueByDistributedCompression solver, baseLoad, direction, older, previous, current, _
+                            olderLoad, previousLoad, factor, previousUse, currentUse
+                        If mLimitLambda > 0# Or mBudget.IsExpired Then Exit For
+                        If mFields.Count > beforeDistributed Then
+                            peak = mPeak: stepSize = GeomMin(initialLength, solver.SpatialFieldDistance(previous, current))
+                            cuts = 0: useImmediateSecant = True: previousHadCuts = True
+                            GoTo ContinueChord
+                        End If
+                    End If
+                End If
                 tangentModeTried = True
                 If Not solver.TryRecoverTangentMode(baseLoad, direction, previous, previousLoad, factor, mMaxLambda, _
                         mAbsolute, mRelative, response, forces, found) Then Exit For
@@ -2362,6 +2363,8 @@ Private Sub ContinueByDistributedCompression(ByVal solver As CCoupledNewtonSolve
                 older = previous: previous = current: current = field
                 oldLoad = last: last = factor: factor = reached
                 priorUse = currentUse: currentUse = use
+                If TryFinalizeDirectedCompression(solver, baseLoad, direction, previous, current, last, factor, _
+                        stepSize, afterTangentMode:=True) Then Exit Sub
             End If
         End If
         If use >= 1# - 2# * mAccuracy.MaterialStrainRelativeTolerance And reached >= mPeak Then
@@ -2385,23 +2388,37 @@ Private Function CheckedDirectedAdvance(ByVal solver As CCoupledNewtonSolver, By
 End Function
 
 ' Локализует сжатие внутри полосы с отдельной оценкой изменения нагрузки.
+' После смены касательной оценивает рост по выходящему направлению от принятого поля.
 Private Function TryFinalizeDirectedCompression(ByVal solver As CCoupledNewtonSolver, ByRef baseLoad() As Double, _
         ByRef direction() As Double, ByRef prior() As Double, ByRef current() As Double, ByVal last As Double, _
-        ByVal at As Double, ByVal acceptedWidth As Double) As Boolean
+        ByVal at As Double, ByVal acceptedWidth As Double, Optional ByVal afterTangentMode As Boolean = False) As Boolean
+    If mBudget.IsExpired Then Exit Function
     Dim point As Long, side As Long, historic As Double, limit As Double, raw As Double, oldRaw As Double
     If Not solver.TrySelectASDCompressionControl(point, side, historic, limit) Then Exit Function
     If Not solver.TryReadFieldCompression(point, side, current, raw) Then Exit Function
-    If Not solver.TryReadFieldCompression(point, side, prior, oldRaw) Then Exit Function
-    Dim target As Double: target = limit * (1# - COMPRESSION_BRACKET_MARGIN * mAccuracy.MaterialStrainRelativeTolerance)
+    Dim seed() As Double, degree As Long, margin As Double, relative As Double
+    margin = COMPRESSION_BRACKET_MARGIN: relative = 0.25 * mRelative
+    If afterTangentMode Then
+        Dim nextRaw As Double
+        seed = current
+        For degree = 1 To UBound(seed): seed(degree) = current(degree) + 0.25 * (current(degree) - prior(degree)): Next degree
+        If Not solver.TryReadFieldCompression(point, side, seed, nextRaw) Then Exit Function
+        oldRaw = raw - 4# * (nextRaw - raw) ' Эквивалентное начало секущей по выходящему приращению.
+        margin = 0.75: relative = mRelative ' Сначала проверяется внутренняя часть разрешённой полосы.
+    ElseIf Not solver.TryReadFieldCompression(point, side, prior, oldRaw) Then
+        Exit Function
+    End If
+    Dim target As Double: target = limit * (1# - margin * mAccuracy.MaterialStrainRelativeTolerance)
     If raw < 0.995 * historic Or raw <= oldRaw Or target <= historic Then Exit Function
     Dim share As Double: share = (target - raw) / (raw - oldRaw)
     If share <= 0# Or share > 1# Then Exit Function
-    Dim seed() As Double, supplied As Variant, degree As Long, guessed As Double, found As Double
+    Dim supplied As Variant, guessed As Double, found As Double
     seed = current
     For degree = 1 To UBound(seed): seed(degree) = current(degree) + share * (current(degree) - prior(degree)): Next degree
     supplied = seed: guessed = at + share * (at - last)
     If Not solver.TryASDCompressionDriveStep(baseLoad, direction, point, side, target, guessed, found, _
-            mAbsolute, 0.25 * mRelative, mIterations, initialField:=supplied, minimizeMaximum:=True) Then GoTo Failed
+            mAbsolute, relative, mIterations, initialField:=supplied, minimizeMaximum:=Not afterTangentMode, _
+            reducedCoordinates:=afterTangentMode) Then GoTo Failed
     Dim field() As Double, actual() As Double, use As Double, distance As Double
     Dim materialPoint As Long, materialSide As Long, materialKind As ECoupledPhysicalLimitKind, steel As Double
     solver.CopyTrial field, actual
@@ -2411,7 +2428,7 @@ Private Function TryFinalizeDirectedCompression(ByVal solver As CCoupledNewtonSo
     If materialKind <> cplConcreteCompression Or materialPoint <> point Or materialSide <> side Or _
             Not mAccuracy.IsMaterialStrainLocalized(use) Then GoTo Failed
     Dim uncertainty As Double, remainder As Double
-    If Not solver.TrialLambdaUncertainty(mAbsolute, 0#, uncertainty) Then GoTo Failed
+    If Not solver.TrialLambdaUncertainty(mAbsolute, 0#, uncertainty, componentwise:=afterTangentMode) Then GoTo Failed
     remainder = (1# - use) * Abs(found - at) / (use - historic / limit)
     If uncertainty + remainder > mAccuracy.MaterialTolerance(found, found, verifiedDesignLoad:=mDesign) Then GoTo Failed
     mLimitPoint = point: mLimitSide = side: mUse = use: mUncertainty = uncertainty: mRemainder = remainder
