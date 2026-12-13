@@ -2591,7 +2591,8 @@ Private Sub RecoverWithDirectedSteel(ByVal solver As CCoupledNewtonSolver, ByRef
     Dim width As Double, acceptedWidth As Double, requested As Double, target As Double, guessed As Double, reached As Double
     Dim use As Double, distance As Double, coordinate As Double
     Dim rotatedWidth As Double, predictedLoad As Double, pass As Long, cut As Long, stepIndex As Long, degree As Long
-    Dim solved As Boolean, advances As Boolean
+    Dim solved As Boolean, advances As Boolean, rotatedProbe As Boolean
+    Dim defect As Double
     previous = incoming: current = anchor
     width = 2# * solver.SpatialFieldDistance(previous, current)
     If width <= 0# Then Exit Sub
@@ -2604,7 +2605,7 @@ Private Sub RecoverWithDirectedSteel(ByVal solver As CCoupledNewtonSolver, ByRef
             If solver.TryPredictSpatialContinuation(baseLoad, direction, previous, current, at, requested, predictor, guessed, row, target, _
                     atAccepted:=True, correctAnchor:=True, orientSteel:=True) Then
                 For pass = 0 To 1
-                    field = predictor
+                    field = predictor: rotatedProbe = False
 
                     solved = solver.TryGuidedEquilibrium(baseLoad, direction, row, target, guessed, reached, field, requested, _
                         mAbsolute, mRelative, mIterations, fullSectionCorrection:=(pass = 1), useStrainMetric:=(pass = 1))
@@ -2623,6 +2624,7 @@ Private Sub RecoverWithDirectedSteel(ByVal solver As CCoupledNewtonSolver, ByRef
                                 Next degree
                                 predictedLoad = at + requested / rotatedWidth * (reached - at)
                                 solver.DiscardStep
+                                rotatedProbe = True
                                 solved = solver.TryGuidedEquilibrium(baseLoad, direction, rotated, coordinate - rotatedWidth + requested, _
                                     predictedLoad, reached, initial, requested, mAbsolute, mRelative, mIterations)
                                 If solved Then
@@ -2642,10 +2644,41 @@ Private Sub RecoverWithDirectedSteel(ByVal solver As CCoupledNewtonSolver, ByRef
             If solved Then Exit For
         Next cut
         If Not solved Then Exit Sub
+        ' Поле уже достигло цели локализации. Проверяем его на координате определяющего сжатия.
+        If reached >= mPeak And use > utilization And mAccuracy.IsMaterialStrainLocalized(use) And _
+                use >= 1# - COMPRESSION_BRACKET_MARGIN * mAccuracy.MaterialStrainRelativeTolerance Then
+            Dim witness As Variant, savedLoad As Double
+            witness = field: savedLoad = reached
+            If LocateCompression(solver, baseLoad, direction, previous, current, last, at, utilization, utilization, _
+                    mPeak, reached, witness, savedLoad, use, directedWidth:=requested) Then
+                solver.CopyTrial field, actual
+                AcceptOrdinary solver, field, actual, 1#, reached
+                mLimitLambda = reached: Exit Sub
+            End If
+            ' После неудачного уточнения повторяем исходную проверку той же плоскости и поля.
+            reached = savedLoad
+            If rotatedProbe Then
+                If Not solver.TryRestoreGuidedEquilibrium(baseLoad, direction, rotated, coordinate - rotatedWidth + requested, _
+                        reached, field, mAbsolute, mRelative) Then Exit Sub
+            ElseIf Not solver.TryRestoreGuidedEquilibrium(baseLoad, direction, row, target, _
+                     reached, field, mAbsolute, mRelative) Then
+                Exit Sub
+            End If
+            solver.CopyTrial field, actual: use = solver.GoverningMaterialUse(False)
+        End If
         AcceptOrdinary solver, field, actual, 1#, reached
         previous = current: current = field: last = at: at = reached
         acceptedWidth = GeomMin(distance, requested)
+        ' Квадратичная оценка ошибки касательного прогноза ограничивает рост следующей длины.
+        If rotatedProbe Then
+            defect = solver.SpatialFieldDistance(initial, field) / requested
+        Else
+            defect = solver.SpatialFieldDistance(predictor, field) / requested
+        End If
         width = 1.5 * acceptedWidth
+        If defect > 0.25 / (1.5 * 1.5) Then
+            width = acceptedWidth * GeomMax(0.5, Sqr(0.25 / defect))
+        End If
         If mAccuracy.IsMaterialStrainLocalized(use) And use > utilization And at >= mPeak Then
             If TryFinalizeDirectedCompression(solver, baseLoad, direction, previous, current, last, at, acceptedWidth) Then Exit Sub
         End If
