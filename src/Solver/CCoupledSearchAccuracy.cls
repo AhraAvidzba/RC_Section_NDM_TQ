@@ -21,13 +21,15 @@ Private mMaterialStrainRelative As Double
 Private mStopAfterFirstPeak As Boolean, mPeakDropFraction As Double
 Private mDirectShearContinuation As Boolean
 Private mMaterialDirectedHandoff As Boolean
+Private mSmallReboundContinuation As Boolean
 Private mFullBranchSeconds As Double
 
 ' Фиксирует параметры один раз; относительный режим должен быть задан явно.
 Friend Sub Initialize(ByVal absoluteTolerance As Double, Optional ByVal relativeTolerance As Double = 0#, _
         Optional ByVal MaterialStrainRelativeTolerance As Double = 0.01, _
         Optional ByVal stopAtFirstPeak As Boolean = False, Optional ByVal requiredDropPercent As Double = 5#, Optional ByVal fullBranchSeconds As Double = 240#, _
-        Optional ByVal directShearContinuation As Boolean = False, Optional ByVal materialDirectedHandoff As Boolean = False)
+        Optional ByVal directShearContinuation As Boolean = False, Optional ByVal materialDirectedHandoff As Boolean = False, _
+        Optional ByVal smallReboundContinuation As Boolean = False)
     If mInitialized Then Err.Raise 5, "CCoupledSearchAccuracy", "Параметры точности уже заданы. Создайте отдельную политику для другого расчёта."
     If Not IsFiniteNumber(absoluteTolerance) Or Not IsFiniteNumber(relativeTolerance) Then _
         Err.Raise 5, "CCoupledSearchAccuracy", "Допуски поиска должны быть конечными числами."
@@ -45,10 +47,17 @@ Friend Sub Initialize(ByVal absoluteTolerance As Double, Optional ByVal relative
     mFullBranchSeconds = fullBranchSeconds
     mDirectShearContinuation = directShearContinuation
     mMaterialDirectedHandoff = materialDirectedHandoff
+    mSmallReboundContinuation = smallReboundContinuation And Not stopAtFirstPeak
     mStopAfterFirstPeak = stopAtFirstPeak
     mMaterialStrainRelative = MaterialStrainRelativeTolerance
     mAbsolute = absoluteTolerance: mRelative = relativeTolerance: mInitialized = True
 End Sub
+
+' Разрешает сменить управляющую координату после малого разворота на смешанном пути.
+Friend Property Get SmallReboundContinuation() As Boolean
+    RequireInitialized
+    SmallReboundContinuation = mSmallReboundContinuation
+End Property
 
 ' Разрешает вернуться к полному поиску при опровержении раннего максимума на допустимой ветви.
 Friend Property Get MaterialDirectedHandoff() As Boolean

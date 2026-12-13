@@ -3129,7 +3129,8 @@ End Property
 Private Function TryBoundedCompressionStep(ByVal strainStep As Double, ByVal maxIterations As Long, ByRef solution() As Double, _
         ByVal steelOrientation As Long, Optional ByVal phaseTolerance As Double = 0#, _
         Optional ByVal principalTolerance As Double = 0#, Optional ByVal fieldRadius As Double = 0#, Optional ByVal checkSeed As Boolean = False, Optional ByVal refinedControl As Boolean = False, _
-        Optional ByVal reuseMinimaxBasis As Boolean = False, Optional ByVal forecastWideProbe As Boolean = False) As Boolean
+        Optional ByVal reuseMinimaxBasis As Boolean = False, Optional ByVal forecastWideProbe As Boolean = False, _
+        Optional ByVal centerRadiusAtAccepted As Boolean = False) As Boolean
     If strainStep <= 0# Then Exit Function
     Dim physical As Long, size As Long, free As Long, i As Long, iteration As Long, cut As Long
     physical = mGaugeStart - 1: size = mDegreeCount + 1: free = physical - GAUGE_COUNT
@@ -3158,7 +3159,11 @@ Private Function TryBoundedCompressionStep(ByVal strainStep As Double, ByVal max
     forceTolerance = EquilibriumTolerance(mHybridAbsoluteTolerance, mHybridRelativeTolerance)
     controlTolerance = GeomMin(mHybridAbsoluteTolerance, 0.1 * strainStep * mReferenceModulus)
     If principalTolerance > 0# Then controlTolerance = principalTolerance
-    If fieldRadius > 0# Then ReadEquationField solution, anchor, unusedLoad
+    If centerRadiusAtAccepted Then
+        anchor = mAccepted
+    ElseIf fieldRadius > 0# Then
+        ReadEquationField solution, anchor, unusedLoad
+    End If
 
     ' Эта проверка предназначена для ранее принятой пробы на той же предыстории.
     ' Заново оценивает те же минимакс-уравнения без построения производных.
@@ -6062,13 +6067,15 @@ End Function
 
 ' Корректирует пробу на заданной плоскости или нелинейной материальной координате. Приёмка проверяет полное равновесие.
 ' Прогноз сокращения невязки относится к одной исходной пробе и позволяет продолжению уменьшить шаг.
+' Положительный радиус относительно принятого поля ограничивает минимакс-поправки внутри локальной окрестности.
 Friend Function TryGuidedEquilibrium(ByRef base() As Double, ByRef direction() As Double, _
         ByRef projection() As Double, ByVal coordinate As Double, ByVal guess As Double, _
         ByRef factor As Double, ByRef prediction() As Double, ByVal increment As Double, ByVal absoluteTolerance As Double, _
         ByVal relativeTolerance As Double, ByVal maxIterations As Long, Optional ByVal constraint As ICoupledFieldConstraint, Optional ByVal checkSeed As Boolean = False, Optional ByVal refinedControl As Boolean = False, Optional ByVal fullSectionCorrection As Boolean = False, Optional ByVal useStrainMetric As Boolean = False, _
         Optional ByVal allowDifferenceTangent As Boolean = False, Optional ByVal scaledTrustRegion As Boolean = False, _
         Optional ByVal useShearChordCorrection As Boolean = False, Optional ByVal reuseMinimaxBasis As Boolean = False, _
-        Optional ByVal loadProjection As Double = 0#, Optional ByVal forecastWideProbe As Boolean = False) As Boolean
+        Optional ByVal loadProjection As Double = 0#, Optional ByVal forecastWideProbe As Boolean = False, _
+        Optional ByVal acceptedFieldRadius As Double = 0#) As Boolean
     If mHybridActive Then Err.Raise 5, , "Внутренняя проба уже активна."
     If loadProjection <> 0# Then
         If Not fullSectionCorrection Or useStrainMetric Or Not constraint Is Nothing Then _
@@ -6098,7 +6105,8 @@ Friend Function TryGuidedEquilibrium(ByRef base() As Double, ByRef direction() A
         End If
     Else
         mCacheMaterialTrial = True
-        If Not TryBoundedCompressionStep(increment, maxIterations, solution, 0, checkSeed:=checkSeed, _
+        If Not TryBoundedCompressionStep(increment, maxIterations, solution, 0, fieldRadius:=acceptedFieldRadius, _
+                centerRadiusAtAccepted:=(acceptedFieldRadius > 0#), checkSeed:=checkSeed, _
                 refinedControl:=refinedControl, reuseMinimaxBasis:=reuseMinimaxBasis, forecastWideProbe:=forecastWideProbe) Then GoTo Finished
     End If
     mCacheMaterialTrial = False
@@ -7554,6 +7562,41 @@ Private Function BuildLocalModeTangent(ByRef going() As Double, ByVal factor As 
         index = free + GAUGE_COUNT + 1: projected(i, free + 1) = loadScale * reduced(index, i)
     Next i
     BuildLocalModeTangent = True
+End Function
+
+' Строит выходящую касательную, ориентируя слабое направление по принятой секущей.
+' Множители связей восстанавливает корректор при неизменных деформациях пробы.
+Friend Function SelectOutgoingTangentControl(ByRef base() As Double, ByRef direction() As Double, ByRef earlier() As Double, _
+        ByRef current() As Double, ByVal last As Double, ByVal at As Double, _
+        ByRef motion() As Double, ByRef plane() As Double, ByRef slope As Double) As Boolean
+    Dim physical As Long, free As Long, j As Long, loadScale As Double, distance As Double
+    physical = mGaugeStart - 1: free = physical - GAUGE_COUNT
+    distance = SpatialFieldDistance(current, earlier)
+    If distance <= 0# Or free <= 0 Or WallTimeExpired Then Exit Function
+    Dim basis As New CCoupledMinimaxBasis, left As New CCoupledNullSpace, projected() As Double, vectors() As Double
+    Dim incoming() As Double, forward() As Double, coordinates() As Double, dual() As Double
+    incoming = current: forward = current
+    For j = 1 To physical
+        incoming(j) = current(j) - earlier(j): forward(j) = current(j) + 0.00000001 * incoming(j)
+    Next j
+    ConfigureControlledLoad base, direction
+    loadScale = GeomMax(0.03, Abs(at - last)) / distance
+    If Not BuildLocalModeTangent(forward, at, loadScale, basis, left, projected) Then Exit Function
+    If Not FindWeakTangentModes(projected, 1, vectors) Then Exit Function
+    Dim length As Double, orientation As Double, alignment As Double
+    ReDim coordinates(1 To free + GAUGE_COUNT + 1)
+    For j = 1 To free: coordinates(j) = vectors(j, 1): Next j
+    basis.Expand coordinates, 1#, motion: ReDim Preserve motion(1 To mDegreeCount)
+    Call ArcPhysicalSquare(incoming, dual, True)
+    For j = 1 To physical: alignment = alignment + motion(j) * dual(j): Next j
+    If alignment = 0# Then Exit Function
+    orientation = Sgn(alignment): length = Sqr(ArcPhysicalSquare(motion, plane, True))
+    If length <= 0# Then Exit Function
+    slope = orientation * loadScale * vectors(free + 1, 1) / length
+    For j = 1 To mDegreeCount
+        motion(j) = orientation * motion(j) / length: plane(j) = orientation * plane(j) / length
+    Next j
+    SelectOutgoingTangentControl = True
 End Function
 
 ' Исключает остаток в направлениях кинематических реакций и оценивает полный прогноз.

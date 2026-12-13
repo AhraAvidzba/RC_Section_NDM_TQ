@@ -32,6 +32,7 @@ Private mMaterialAdvanceProbes As Long, mMaterialAdvancePoints As Long
 Private mRefinedEntryIndex As Long, mRefinedEntryLambda As Double
 Private mUseRefinedEntry As Boolean, mUseWidePrediction As Boolean
 Private mUseAxialSlab As Boolean
+Private mUseSmallRebound As Boolean ' Продолжение от принятого малого разворота полного поиска.
 Private mAxialSlabStart As Long, mAxialSlabLast As Long
 Private mAllowSufficientMinimax As Boolean
 Private mWidePhaseUsed As Boolean
@@ -1113,6 +1114,13 @@ Friend Sub FollowSpatialTurn(ByVal solver As CCoupledNewtonSolver, ByRef offset(
         ContinueByAxialSlab solver, older, previous, current, oldLoad, priorLoad, at, priorUse, use
         If mLimitLambda > 0# Or mBudget.IsExpired Then Exit Sub
     End If
+    If mUseSmallRebound Then
+        Dim startCount As Long: startCount = mFields.Count
+        ContinueByDistributedCompression solver, mOffset, mDirection, older, previous, current, oldLoad, priorLoad, at, priorUse, use
+        If mLimitLambda > 0# Or mBudget.IsExpired Then Exit Sub
+        If mFields.Count > startCount Then ContinueByOutgoingTangent solver
+        Exit Sub
+    End If
     AdvanceOrdinary solver, mOffset, mDirection, older, previous, current, oldLoad, priorLoad, at, priorUse, use, mPeak
 End Sub
 
@@ -1713,6 +1721,11 @@ End Sub
 ' При возобновившемся росте нагрузки у предела позволяет проверить цель сжатия перед пространственной дугой.
 Friend Sub UseNearLimitCompressionPriority()
     mPrioritizeNearLimitCompression = True
+End Sub
+
+' Разрешает перейти от распределённого сжатия к выходящей касательной после малого разворота.
+Friend Sub UseSmallReboundControl()
+    mUseSmallRebound = True
 End Sub
 
 ' Допускает смену секущей или материальной координаты по принятым состояниям после пика.
@@ -2374,6 +2387,71 @@ Private Function RecentAxialStep(ByVal solver As CCoupledNewtonSolver) As Double
     RecentAxialStep = 0.5 * (lengths((count + 1) \ 2) + lengths(count \ 2 + 1))
 End Function
 
+' Возвращает медиану последних четырёх тензорных приращений поля.
+Private Function RecentFourSpatialSteps(ByVal solver As CCoupledNewtonSolver) As Double
+    If mFields.Count < 5 Then Exit Function
+    Dim i As Long, previous() As Double, current() As Double, distance As Double
+    Dim shortest As Double, longest As Double, total As Double
+    shortest = 1E+100
+    For i = mFields.Count - 3 To mFields.Count
+        previous = mFields(i - 1): current = mFields(i)
+        distance = solver.SpatialFieldDistance(previous, current)
+        total = total + distance: shortest = GeomMin(shortest, distance): longest = GeomMax(longest, distance)
+    Next i
+    RecentFourSpatialSteps = 0.5 * (total - shortest - longest)
+End Function
+
+' Продолжает равновесную ветвь на плоскости выходящей касательной, сохраняя проверку материала и максимума.
+Private Sub ContinueByOutgoingTangent(ByVal solver As CCoupledNewtonSolver)
+    solver.UseJointSpectralTangent
+    Dim earlier() As Double, anchor() As Double, motion() As Double, plane() As Double
+    Dim field() As Double, forces() As Double, prediction() As Double, fraction As Double
+    Dim at As Double, last As Double, slope As Double, nominal As Double, stepSize As Double, distance As Double
+    Dim target As Double, guess As Double, reached As Double, use As Double, forward As Double, spacing As Double
+    Dim i As Long, j As Long, cut As Long, count As Long, accepted As Boolean
+    For count = 1 To MAX_TAIL_STEPS
+        If mBudget.IsExpired Then Exit Sub
+        i = mFields.Count
+        earlier = mFields(i - 3): anchor = mFields(i)
+        mTrace.ReadPoint i, fraction, at
+        If fraction <> 1# Then Exit Sub
+        mTrace.ReadPoint i - 3, fraction, last
+        If fraction <> 1# Then Exit Sub
+        nominal = GeomMax(RecentAxialStep(solver), RecentFourSpatialSteps(solver))
+        If nominal <= 0# Then Exit Sub
+        If Not solver.SelectOutgoingTangentControl(mOffset, mDirection, earlier, anchor, last, at, motion, plane, slope) Then Exit Sub
+        accepted = False
+        For cut = 0 To 6
+            If mBudget.IsExpired Then Exit Sub
+            stepSize = 2# * nominal / (2# ^ cut): target = 0#: guess = at + stepSize * slope
+            If guess > 0# And guess <= mMaxLambda Then
+                prediction = anchor
+                For j = 1 To UBound(anchor)
+                    prediction(j) = anchor(j) + stepSize * motion(j): target = target + plane(j) * prediction(j)
+                Next j
+                accepted = solver.TryGuidedEquilibrium(mOffset, mDirection, plane, target, guess, reached, _
+                    prediction, stepSize, mAbsolute, mRelative, mIterations)
+                If accepted Then
+                    solver.CopyTrial field, forces
+                    use = solver.GoverningMaterialUse(False)
+                    distance = solver.SpatialFieldDistance(anchor, field)
+                    accepted = use <= 1# And reached > 0# And reached <= mMaxLambda And distance <= 2# * stepSize
+                    If accepted Then accepted = solver.SpatialIncrementAdvances(earlier, anchor, field, forward, spacing)
+                End If
+            End If
+            If accepted Then Exit For
+            solver.DiscardStep
+        Next cut
+        If Not accepted Then Exit Sub
+        AcceptOrdinary solver, field, forces, 1#, reached
+        If use >= 1# - 2# * mAccuracy.MaterialStrainRelativeTolerance And reached >= mPeak Then
+            If TryFinalizeDirectedCompression(solver, mOffset, mDirection, anchor, field, at, reached, _
+                    distance, afterTangentMode:=True) Then Exit Sub
+        End If
+        If mAccuracy.IsMaterialStrainLocalized(use) Then Exit Sub
+    Next count
+End Sub
+
 ' Ограничивает отклонение секущей по изменению двух последних единичных направлений.
 Private Sub LimitAxialPredictor(ByVal solver As CCoupledNewtonSolver, ByRef older() As Double, ByRef previous() As Double, _
         ByRef current() As Double, ByVal nominal As Double, ByRef firstWidth As Double, ByRef steps As Long)
@@ -2407,6 +2485,9 @@ Private Sub ContinueByDistributedCompression(ByVal solver As CCoupledNewtonSolve
     Dim i As Long, degree As Long, trial As Long, stepIndex As Long, accepted As Boolean, share As Double
     Dim total As Double, minimum As Double, maximum As Double, spacing As Double, preferredWidth As Double, nextWidth As Double
     Dim fraction As Double, wideLoad As Double, tangentModeTried As Boolean
+    Dim arrivalPeak As Double, cutLimit As Long, acceptedRadius As Double
+    arrivalPeak = mPeak: cutLimit = 3
+    If mUseSmallRebound Then cutLimit = 6
     For stepIndex = 1 To MAX_TAIL_STEPS
         If mBudget.IsExpired Or mFields.Count < 5 Then Exit Sub
         left = mFields(mFields.Count - 3): motion = current
@@ -2425,17 +2506,23 @@ Private Sub ContinueByDistributedCompression(ByVal solver As CCoupledNewtonSolve
         If fraction <> 1# Then Exit Sub
         before = material.ValueAt(current): accepted = False
         preferredWidth = 2# * nominal
-        If nextWidth > 0# Then preferredWidth = GeomMin(preferredWidth, nextWidth)
-        For trial = 0 To 3
+        If mUseSmallRebound Then
+            ' После локального деления сохраняем рабочий масштаб более длинного принятого участка.
+            preferredWidth = GeomMax(preferredWidth, 2# * RecentAxialStep(solver))
+        ElseIf nextWidth > 0# Then
+            preferredWidth = GeomMin(preferredWidth, nextWidth)
+        End If
+        For trial = 0 To cutLimit
             If mBudget.IsExpired Then Exit Sub
             stepSize = preferredWidth / (2# ^ trial): share = stepSize / width
             seed = current
             For degree = 1 To UBound(seed): seed(degree) = current(degree) + share * motion(degree): Next degree
             target = material.ValueAt(seed): guess = factor + share * (factor - wideLoad)
-            If target > before And guess > 0# Then
+            If guess > 0# And (target > before Or (mUseSmallRebound And target < before)) Then
                 material.SetTarget target
+                If mUseSmallRebound Then acceptedRadius = 2# * stepSize
                 If solver.TryGuidedEquilibrium(baseLoad, direction, plane, coordinate + stepSize, guess, reached, seed, _
-                        stepSize, mAbsolute, mRelative, GeomMin(20, mIterations), constraint:=material) Then
+                        stepSize, mAbsolute, mRelative, GeomMin(20, mIterations), constraint:=material, acceptedFieldRadius:=acceptedRadius) Then
                     solver.CopyTrial field, actual
                     If CheckedDirectedAdvance(solver, previous, current, field, reached, distance, use) Then
                         If distance <= 2# * stepSize Then accepted = True: Exit For
@@ -2487,6 +2574,10 @@ Private Sub ContinueByDistributedCompression(ByVal solver As CCoupledNewtonSolve
         End If
         If use >= 1# - 2# * mAccuracy.MaterialStrainRelativeTolerance And reached >= mPeak Then
             If TryFinalizeDirectedCompression(solver, baseLoad, direction, previous, current, last, factor, stepSize) Then Exit Sub
+        End If
+        If mUseSmallRebound And trial >= 2 And factor > last And use > priorUse And factor >= mPeak Then
+            ' Рост после нескольких делений даёт новую опору для выходящей касательной.
+            If factor - arrivalPeak > mAccuracy.PeakTolerance(arrivalPeak) Then Exit Sub
         End If
         If trial >= 3 And distance < 0.35 * nominal Then Exit Sub
         nextWidth = 1.25 * stepSize

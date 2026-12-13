@@ -38,6 +38,7 @@ End Type
 
 Private mTurnSource As CCoupledSectionAnalysis, mTurnSpec As CMaterialModelSpec, mTurnTried As Boolean
 Private mFollowFirstSpatialDecline As Boolean, mFirstSpatialDeclineTried As Boolean
+Private mSmallReboundTried As Boolean
 Private mTurnAnchor As Collection, mTurnAnchorTrace As CCoupledLoadTrace
 Private mRecoveryEntryIndex As Long, mRecoveryStages As Long
 Private mTurnFields As Collection, mTurnTrace As CCoupledLoadTrace, mTurnHighest As Double
@@ -193,6 +194,7 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
     Set mExplorationFields = Nothing: Set mExplorationTraces = Nothing: Set mExplorationOrigins = Nothing
     Set mTurnAnchor = Nothing: Set mTurnAnchorTrace = Nothing: mTurnTried = False: mRecoveryEntryIndex = 0: mRecoveryStages = 0
     mFirstSpatialDeclineTried = False
+    mSmallReboundTried = False
     mTurnMaterialEnded = False: mTurnMaterialAdvance = vbNullString
     mFirstDeclineTailRetained = False
     Set mTurnFields = Nothing: Set mTurnTrace = Nothing: mTurnHighest = 0#
@@ -653,6 +655,9 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
             End If
             If TryCompleteNearMaterial(history, left, current, previousMaterialUse) Then Exit Sub
             If TryCompleteFirstPeak(history, current) Then Exit Sub
+            If mSearchAccuracy.SmallReboundContinuation Then
+                If TryFollowSmallRebound(history) Then Exit Sub
+            End If
             Dim beforeTension As Long: beforeTension = current.historyIndex
             If TryTensionAfterRecoveredPeak(history, left, current) Then Exit Sub
             If current.historyIndex > beforeTension Then
@@ -5372,7 +5377,8 @@ End Function
 Private Function FollowRecoveredTurn(ByVal analysis As CCoupledSectionAnalysis, ByVal spec As CMaterialModelSpec, _
         ByVal history As Collection, ByVal accepted As CCoupledLoadTrace, ByVal screenTurn As Boolean, ByRef deferred As Boolean, _
         Optional ByVal afterGrowth As Boolean = False, Optional ByVal useRefinedEntry As Boolean = False, _
-        Optional ByVal shortenedDecline As Boolean = False, Optional ByVal firstSpatialDecline As Boolean = False) As Boolean
+        Optional ByVal shortenedDecline As Boolean = False, Optional ByVal firstSpatialDecline As Boolean = False, _
+        Optional ByVal smallRebound As Boolean = False) As Boolean
     Dim pass As New CCoupledASDGuidedContinuation, expired As Boolean, previousBest As Double
     previousBest = BestAdmissibleLambda
     If afterGrowth Then
@@ -5382,6 +5388,7 @@ Private Function FollowRecoveredTurn(ByVal analysis As CCoupledSectionAnalysis, 
     End If
     If shortenedDecline Then pass.UseShortenedDeclineControl
     If firstSpatialDecline Then pass.UseNearLimitCompressionPriority
+    If smallRebound Then pass.UseSmallReboundControl
     On Error GoTo Interrupted
     Dim steelEnd As String, producer As CCoupledNewtonSolver
     analysis.FollowSpatialTurn pass, spec, mOffset, mDirection, history, accepted, mSearchAccuracy, mMaximumLambda, mMaxIterations, screenTurn, deferred, _
@@ -5430,6 +5437,33 @@ Collect:
         RetainFirstDeclineTail pass, history, accepted, materialEnded Or Len(steelEnd) > 0
     End If
     If expired Then Err.Raise vbObjectError + 1874, "CCoupledWallBudget", description
+End Function
+
+' При росте после серии малых спадов проверяет другую координату от той же принятой истории.
+Private Function TryFollowSmallRebound(ByVal history As Collection) As Boolean
+    If mSmallReboundTried Or mTurnSource Is Nothing Or Not mUnverifiedDecline Then Exit Function
+    If mSolver.WallTimeExpired Or mSolver.BuildsCapacityGuide Or Not mSolver.HasPrincipalBoundaries Then Exit Function
+    Dim count As Long: count = history.Count
+    If count < 7 Or count <> mTrace.Count Then Exit Function
+    Dim values(1 To 5) As Double, fraction As Double, i As Long, peak As Double
+    For i = 1 To 5
+        mTrace.ReadPoint count - 5 + i, fraction, values(i)
+        If fraction <> 1# Or values(i) <= 0# Then Exit Function
+    Next i
+    If values(5) <= values(4) Then Exit Function
+    For i = 2 To 4
+        If values(i) >= values(i - 1) Then Exit Function
+    Next i
+    peak = BestAdmissibleLambda
+    If peak <= values(5) Or peak - values(5) > mSearchAccuracy.PeakTolerance(peak) Then Exit Function
+    mSmallReboundTried = True
+    Dim deferred As Boolean
+    If FollowRecoveredTurn(mTurnSource, mTurnSpec, history, mTrace, False, deferred, smallRebound:=True) Then
+        TryFollowSmallRebound = True: Exit Function
+    End If
+    If mTurnHighest <= peak Then Exit Function
+    StopSearch "Восстановление после малого спада продолжено по новой координате. Материальный предел не подтверждён."
+    TryFollowSmallRebound = True
 End Function
 
 ' Сохраняет продолжение того же пути, даже если на спаде прежний максимум нагрузки не вырос.

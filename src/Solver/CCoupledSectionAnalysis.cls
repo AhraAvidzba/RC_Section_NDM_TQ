@@ -381,7 +381,8 @@ Private Function SolveCapacityAttempt(ByVal loads As CSectionLoadState, ByVal lo
     End If
     accuracyPolicy.Initialize LambdaTolerance, relativeLambdaTolerance, stopAtFirstPeak:=(mCapacityStopAfterPeak Or prepareJointArc), _
         requiredDropPercent:=dropPercent, fullBranchSeconds:=mCapacityPolicy.MaximumSearchSeconds, _
-        directShearContinuation:=directShearContinuation, materialDirectedHandoff:=materialDirected
+        directShearContinuation:=directShearContinuation, materialDirectedHandoff:=materialDirected, _
+        smallReboundContinuation:=UsesSmallReboundContinuation(loads, path, useAcceptedPrincipalSeeds And Not directShearContinuation)
 
     Dim concrete As New CCoupledConcreteResponse, response As New CCoupledReinforcedResponse
     Dim models As Object, fc As Double, ft As Double
@@ -2353,6 +2354,19 @@ Choose:
         ReportAcceptedProgress progress, guidedFields, acceptedTrace, guided.ResultMeta
     End If
     Set SolveCapacityFixedWithGuide = resolved
+End Function
+
+' Разрешает раннюю смену координаты при повторе смешанного пути с принятым прогнозом знаковых границ.
+Private Function UsesSmallReboundContinuation(ByVal loads As CSectionLoadState, ByVal path As CLoadPathVector, _
+        ByVal acceptedBoundaryPrediction As Boolean) As Boolean
+    If Not acceptedBoundaryPrediction Or Not mCalibratedASD Or mCapacityStopAfterPeak Then Exit Function
+    If mBuildingQuadratureGuide Or mFollowingQuadratureGuide Then Exit Function
+    Dim offset() As Double, direction() As Double
+    path.Components offset, direction
+    If offset(5) = 0# And offset(6) = 0# Then Exit Function
+    If direction(5) = 0# And direction(6) = 0# Then Exit Function
+    If direction(2) = 0# And direction(3) = 0# Then Exit Function
+    UsesSmallReboundContinuation = (direction(4) <> loads.TranslateLoadPointTorque(0#, direction(5), direction(6), mCenterX, mCenterY))
 End Function
 
 ' Смена координаты после пика применяется к пропорциональной траектории изгиба, собственного кручения и сдвига.
