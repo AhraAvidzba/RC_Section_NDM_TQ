@@ -30,10 +30,12 @@ Implements ICoupledEquationAcceptance
 
 Private mHybridAbsoluteTolerance As Double, mHybridRelativeTolerance As Double
 Private Const JOINT_GRADIENT_ROWS As Long = 4
+Private Const JOINT_NORMALIZED_TARGET As Double = 0.75
 Private Const JOINT_SCALE_FACTOR As Double = 100#
 Private mJointReflector() As Double, mJointScales() As Double
 Private mJointScalesReady As Boolean
 Private mJointPlaneActive As Boolean, mJointGradientBlend As Boolean, mJointGradientFraction As Double
+Private mJointNormalize As Boolean, mJointBestUse As Double, mJointBest() As Double
 Private mJointGradientAnchor() As Double, mJointGradientResidual() As Double, mJointGradientTangent() As Double
 Private mJointMaterialRows() As Double, mJointMaterialKinematics() As Double
 Private mJointMaterialRowCount As Long, mJointConcreteArea As Double, mJointMaterialKinematicsReady As Boolean
@@ -7397,6 +7399,219 @@ Private Function CompleteMaterialTrial(ByRef field() As Double) As Boolean
     CompleteMaterialTrial = True
 End Function
 
+' После сбоя продолжения строит альтернативные плоскости по слабым направлениям касательной принятого поля.
+' Допускает только продвижение по нагрузке и по входящему приращению с проверкой материала.
+Friend Function TryRecoverTangentMode(ByRef base() As Double, ByRef direction() As Double, _
+        ByRef previous() As Double, ByVal oldLoad As Double, ByVal factor As Double, ByVal maximum As Double, _
+        ByVal absolute As Double, ByVal relative As Double, ByRef corrected() As Double, _
+        ByRef resultants() As Double, ByRef reached As Double) As Boolean
+    Const LAST_MODE As Long = 7
+    Const SIZE_CANDIDATES As Long = 72
+    Const MAX_PROBES As Long = 2
+    Dim physical As Long, free As Long, i As Long, j As Long, k As Long, mode As Long, rotation As Long, stretch As Long
+    If Not mUseSpatialHistory Or Not HasPrincipalBoundaries Then Exit Function
+    physical = mGaugeStart - 1: free = physical - GAUGE_COUNT
+    If free + 1 < LAST_MODE Or WallTimeExpired Then Exit Function
+    Dim current() As Double, going() As Double, incoming() As Double, distance As Double, loadScale As Double
+    Dim basis As New CCoupledMinimaxBasis, left As New CCoupledNullSpace, projected() As Double, vectors() As Double
+    Dim field() As Double, plane() As Double, seed() As Double, dual() As Double, modeCoordinates() As Double
+    Dim cosine As Double, length As Double, slope As Double, width As Double, guess As Double, merit As Double
+    Dim score As Double, coordinate As Double, side As Long, point As Long
+    Dim planes() As Double, seeds() As Double, widths() As Double, levels() As Double, merits() As Double, calls As Long, count As Long
+    Dim record As Long, modeCos As Double, modeSin As Double, solved As Boolean
+    current = mAccepted: incoming = current: going = current
+    For i = 1 To mDegreeCount
+        incoming(i) = current(i) - previous(i): going(i) = current(i) + 0.00000001 * incoming(i)
+    Next i
+    distance = SpatialFieldDistance(current, previous)
+    If distance <= 0# Then Exit Function
+    loadScale = GeomMax(0.03, Abs(factor - oldLoad)) / distance
+    ConfigureControlledLoad base, direction
+    If Not BuildLocalModeTangent(going, factor, loadScale, basis, left, projected) Then Exit Function
+    If Not FindWeakTangentModes(projected, LAST_MODE, vectors) Then Exit Function
+    ReDim modeCoordinates(1 To free + GAUGE_COUNT + 1)
+    For j = 1 To free: modeCoordinates(j) = vectors(j, 1): Next j
+    basis.Expand modeCoordinates, 1#, field: ReDim Preserve field(1 To mDegreeCount)
+    Call ArcPhysicalSquare(incoming, dual, True)
+    For j = 1 To physical: cosine = cosine + field(j) * dual(j): Next j
+    If cosine < 0# Then
+        For j = 1 To free + 1: vectors(j, 1) = -vectors(j, 1): Next j
+    End If
+    ReDim planes(1 To mDegreeCount, 1 To SIZE_CANDIDATES), seeds(1 To mDegreeCount, 1 To SIZE_CANDIDATES)
+    ReDim widths(1 To SIZE_CANDIDATES), levels(1 To SIZE_CANDIDATES), merits(1 To SIZE_CANDIDATES)
+    For mode = 2 To LAST_MODE
+        For rotation = -3 To 3
+            If rotation <> 0 Then
+                modeCos = Cos(0.35 * rotation): modeSin = Sin(0.35 * rotation)
+                For j = 1 To free: modeCoordinates(j) = modeCos * vectors(j, 1) + modeSin * vectors(j, mode): Next j
+                basis.Expand modeCoordinates, 1#, field: ReDim Preserve field(1 To mDegreeCount)
+                slope = loadScale * (modeCos * vectors(free + 1, 1) + modeSin * vectors(free + 1, mode))
+                length = Sqr(ArcPhysicalSquare(field, plane, True)): cosine = 0#
+                If length > 0# And slope > 0# Then
+                    For j = 1 To physical: cosine = cosine + field(j) * dual(j): Next j
+                    cosine = cosine / (distance * length)
+                    If cosine >= 0.25 And cosine <= 0.95 Then
+                        For stretch = 3 To 6 Step 3
+                            If WallTimeExpired Then GoTo ForecastDone
+                            width = distance * stretch: guess = factor + slope * width / length
+                            If guess <= maximum Then
+                                seed = current
+                                For j = 1 To physical: seed(j) = current(j) + width * field(j) / length: Next j
+                                For j = mGaugeStart To mDegreeCount: seed(j) = 0#: Next j
+                                If BalanceLocalModeForecast(seed, guess, left, absolute, relative, score) Then
+                                    merit = (guess - factor) / GeomMax(1#, score)
+                                    count = count + 1: widths(count) = width: levels(count) = guess: merits(count) = merit
+                                    For j = 1 To mDegreeCount: planes(j, count) = plane(j) / length: seeds(j, count) = seed(j): Next j
+                                End If
+                            End If
+                        Next stretch
+                    End If
+                End If
+            End If
+        Next rotation
+    Next mode
+ForecastDone:
+    If count = 0 Or WallTimeExpired Then Exit Function
+    Dim norm As Double, stepCosine As Double, reference As Double
+    Dim steel As Double, kind As ECoupledPhysicalLimitKind, trialUse As Double
+    For k = 1 To MAX_PROBES
+        If WallTimeExpired Then Exit For
+        merit = 0#: record = 0
+        For i = 1 To count
+            If merits(i) > merit Then record = i: merit = merits(i)
+        Next i
+        If record = 0 Then Exit For
+        merits(record) = 0#: coordinate = 0#
+        For j = 1 To mDegreeCount
+            plane(j) = planes(j, record): seed(j) = seeds(j, record): coordinate = coordinate + plane(j) * seed(j)
+        Next j
+        reached = 0#: norm = -1#: trialUse = -1#: calls = 0
+        solved = TryJointArcCorrection(base, direction, plane, coordinate, 0#, seed, levels(record), factor, widths(record), _
+            1#, absolute, relative, cjcNormalizedMinimax, reached, calls)
+        If solved Then
+            norm = CandidateEquilibriumUse(absolute, relative)
+            trialUse = GoverningMaterialUse(False, point, kind, steel, side)
+            CopyTrial corrected, resultants
+            solved = (reached > factor And reached <= maximum And norm <= 1# And trialUse <= 1# And _
+                SpatialFieldDistance(current, corrected) <= 2# * widths(record))
+            If solved Then solved = SpatialIncrementAdvances(previous, current, corrected, stepCosine, reference)
+        End If
+        If solved Then TryRecoverTangentMode = True: Exit For
+        DiscardStep
+    Next k
+End Function
+
+' Исключает реакции и связи. Слабые строки и шесть силовых интегралов используют одну касательную.
+Private Function BuildLocalModeTangent(ByRef going() As Double, ByVal factor As Double, ByVal loadScale As Double, _
+        ByVal basis As CCoupledMinimaxBasis, ByVal left As CCoupledNullSpace, ByRef projected() As Double) As Boolean
+    Dim physical As Long, free As Long, i As Long, j As Long, k As Long, size As Long, value As Double, index As Long
+    Dim load(1 To COMPONENT_COUNT) As Double, tangent() As Double, scales() As Double, leftCoupling() As Double, leftBasis() As Double
+    Dim matrix() As Double, forceProjection() As Double, reduced() As Double
+    physical = mGaugeStart - 1: free = physical - GAUGE_COUNT: size = mDegreeCount + 1
+    SetControlledLoad factor, load
+    If Not Evaluate(going, True, recordTrial:=False, consistentBranch:=True, refinedBranch:=True, forceEquationsOnly:=True) Then Exit Function
+    ReDim scales(1 To mDegreeCount), mControlProjection(1 To mDegreeCount), leftCoupling(1 To GAUGE_COUNT, 1 To physical)
+    mArcLoadProjection = 0#: mSpatialArcRadius = 0#: Set mFieldConstraint = Nothing
+    BuildControlledMatrix tangent, size, going
+    For i = 1 To mDegreeCount: scales(i) = 1#: Next i
+    For i = 1 To GAUGE_COUNT
+        For j = 1 To physical: leftCoupling(i, j) = tangent(physical + i, j): Next j
+    Next i
+    If Not left.Prepare(leftCoupling, physical, GAUGE_COUNT) Then Exit Function
+    left.CopyNullBasis leftBasis
+    PrepareSpatialArcMetric
+    If Not basis.Prepare(physical, GAUGE_COUNT, tangent, mSpatialArcMetric, scales) Then Exit Function
+    mSection.CopyResultantResidualProjection forceProjection
+    ReDim matrix(1 To size, 1 To free + COMPONENT_COUNT)
+    For i = 1 To physical
+        For k = 1 To free + COMPONENT_COUNT
+            If k <= free Then value = leftBasis(k, i) Else value = forceProjection(i, k - free)
+            For j = 1 To size: matrix(j, k) = matrix(j, k) + value * tangent(j, i): Next j
+        Next k
+    Next i
+    basis.Reduce matrix, 1#, reduced
+    ReDim projected(1 To free + COMPONENT_COUNT, 1 To free + 1)
+    For i = 1 To free + COMPONENT_COUNT
+        For j = 1 To free: projected(i, j) = reduced(j, i): Next j
+        index = free + GAUGE_COUNT + 1: projected(i, free + 1) = loadScale * reduced(index, i)
+    Next i
+    BuildLocalModeTangent = True
+End Function
+
+' Исключает остаток в направлениях кинематических реакций и оценивает полный прогноз.
+Private Function BalanceLocalModeForecast(ByRef seed() As Double, ByVal factor As Double, ByVal left As CCoupledNullSpace, _
+        ByVal absolute As Double, ByVal relative As Double, ByRef score As Double) As Boolean
+    Dim load(1 To COMPONENT_COUNT) As Double, weak() As Double, fit() As Double, i As Long
+    SetControlledLoad factor, load
+    If Not Evaluate(seed, False, recordTrial:=False, forceEquationsOnly:=True) Then Exit Function
+    ReDim weak(1 To mGaugeStart - 1)
+    For i = 1 To UBound(weak): weak(i) = mResidual(i): Next i
+    left.FitColumns weak, fit
+    For i = 1 To GAUGE_COUNT: seed(mGaugeStart - 1 + i) = -fit(i): Next i
+    If Not Evaluate(seed, False, recordTrial:=False, forceEquationsOnly:=True) Then Exit Function
+    score = EquilibriumNorm(load, seed) / EquilibriumTolerance(absolute, relative)
+    BalanceLocalModeForecast = True
+End Function
+
+' Односторонние повороты Якоби без образования матрицы нормальных уравнений.
+Private Function FindWeakTangentModes(ByRef columns() As Double, ByVal requested As Long, _
+        ByRef modes() As Double) As Boolean
+    Const MAX_SWEEPS As Long = 40
+    Const THRESHOLD As Double = 0.00000000001
+    Dim rows As Long, count As Long, p As Long, q As Long, i As Long, pass As Long, rotations As Long, selected As Long
+    Dim axes() As Double, norms() As Double, a As Double, b As Double, dot As Double, delta As Double, ratio As Double
+    Dim left As Double, right As Double, c As Double, s As Double, total As Double, largest As Double
+    rows = UBound(columns, 1): count = UBound(columns, 2)
+    ReDim axes(1 To count, 1 To count), norms(1 To count)
+    For p = 1 To count: axes(p, p) = 1#: Next p
+    For pass = 1 To MAX_SWEEPS
+        If WallTimeExpired Then Exit Function
+        rotations = 0
+        For p = 1 To count - 1
+            For q = p + 1 To count
+                a = 0#: b = 0#: dot = 0#
+                For i = 1 To rows
+                    left = columns(i, p): right = columns(i, q)
+                    a = a + left * left: b = b + right * right: dot = dot + left * right
+                Next i
+                If Abs(dot) > THRESHOLD * Sqr(a) * Sqr(b) Then
+                    delta = (b - a) / (2# * dot)
+                    ratio = 1# / (Abs(delta) + Sqr(1# + delta * delta))
+                    If delta < 0# Then ratio = -ratio
+                    c = 1# / Sqr(1# + ratio * ratio): s = c * ratio
+                    For i = 1 To rows
+                        left = columns(i, p): right = columns(i, q)
+                        columns(i, p) = c * left - s * right: columns(i, q) = s * left + c * right
+                    Next i
+                    For i = 1 To count
+                        left = axes(i, p): right = axes(i, q)
+                        axes(i, p) = c * left - s * right: axes(i, q) = s * left + c * right
+                    Next i
+                    rotations = rotations + 1
+                End If
+            Next q
+        Next p
+        If rotations = 0 Then Exit For
+    Next pass
+    If rotations <> 0 Then Exit Function
+    For p = 1 To count
+        For i = 1 To rows: norms(p) = norms(p) + columns(i, p) * columns(i, p): Next i
+        largest = GeomMax(largest, norms(p))
+    Next p
+    If largest <= 0# Then Exit Function
+    ReDim modes(1 To count, 1 To requested)
+    For p = 1 To requested
+        selected = 0: total = largest
+        For q = 1 To count
+            If norms(q) <= total Then selected = q: total = norms(q)
+        Next q
+        If selected = 0 Then Exit Function
+        norms(selected) = 2# * largest
+        For i = 1 To count: modes(i, p) = axes(i, selected): Next i
+    Next p
+    FindWeakTangentModes = True
+End Function
+
 ' Переключает только способ построения касательной на трёх уже подготовленных станциях ASD.
 Friend Sub UseJointSpectralTangent()
     Dim side As Long, station As CCoupledReinforcedResponse
@@ -7434,6 +7649,8 @@ Friend Function TryJointArcCorrection(ByRef base() As Double, ByRef direction() 
             found = SolveJointGradientHomotopy(reduced, radius, elasticWeight, previousLambda, calls, matrices)
         Case cjcGradientMinimax
             found = SolveJointGradientMinimax(reduced, radius, elasticWeight, previousLambda, calls, matrices)
+        Case cjcNormalizedMinimax
+            found = SolveNormalizedJointPlane(reduced, previousLambda, calls, matrices)
         Case Else
             Err.Raise 5, "CCoupledNewtonSolver", "Неизвестный корректор совместной плоскости."
     End Select
@@ -7450,6 +7667,7 @@ Friend Function TryJointArcCorrection(ByRef base() As Double, ByRef direction() 
     mCandidate = field: PublishCandidate factor
     TryJointArcCorrection = True
 Finished:
+    mJointNormalize = False: Erase mJointBest
     mHybridActive = False: mJointPlaneActive = False: mJointGradientBlend = False
     mHybridEvaluations = calls: mHybridMatrices = matrices
     If Not TryJointArcCorrection Then RecordFailure sfcNumericalFailure, "Не подтверждено равновесие на совместной плоскости."
@@ -7457,6 +7675,7 @@ Finished:
 Failed:
     Dim failureNumber As Long, failureSource As String, failureDetails As String
     failureNumber = Err.Number: failureSource = Err.Source: failureDetails = Err.Description
+    mJointNormalize = False: Erase mJointBest
     mHybridActive = False: mJointPlaneActive = False: mJointGradientBlend = False
     Err.Raise failureNumber, failureSource, failureDetails
 End Function
@@ -7557,8 +7776,89 @@ Private Function ReadJointArcEquations(ByRef coordinates() As Double, ByVal with
         Next component
     End If
     If mJointGradientBlend Then AddJointGradientAffine expanded, withJacobian, residual, jacobian
+    If mJointNormalize Then NormalizeJointResidual coordinates, withJacobian, residual, jacobian
     ReadJointArcEquations = True
 End Function
+
+' Нормирует силовые уравнения на допуск того же множителя, сохраняя физическую приёмку.
+Private Sub NormalizeJointResidual(ByRef coordinates() As Double, ByVal withMatrix As Boolean, _
+        ByRef residual() As Double, ByRef matrix() As Double)
+    Dim i As Long, j As Long, governing As Long, count As Long, maximum As Double, slope As Double
+    Dim tolerance As Double, ratio As Double, loadSlope As Double
+    count = mDegreeCount
+    tolerance = EquilibriumTolerance(mHybridAbsoluteTolerance, mHybridRelativeTolerance)
+    For i = 1 To mGaugeStart - 1
+        If Abs(mExternal(i)) > maximum Then maximum = Abs(mExternal(i)): governing = i
+    Next i
+    If governing > 0 Then slope = Sgn(mExternal(governing)) * mDirectionEquations(governing) * mHybridRelativeTolerance
+    loadSlope = slope * mHybridScales(count + 1)
+    For i = 1 To UBound(residual)
+        residual(i) = residual(i) / tolerance
+        ratio = GeomMax(ratio, Abs(residual(i)))
+        If withMatrix Then
+            For j = 1 To count - 1: matrix(j, i) = matrix(j, i) / tolerance: Next j
+            matrix(count, i) = (matrix(count, i) - residual(i) * loadSlope) / tolerance
+        End If
+    Next i
+    If ratio < mJointBestUse Then mJointBestUse = ratio: mJointBest = coordinates
+End Sub
+
+' Сочетает выпуклую минимаксную поправку с доверительным уточнением полной нелинейной системы.
+Private Function SolveNormalizedJointPlane(ByRef root() As Double, ByVal previousLoad As Double, _
+        ByRef calls As Long, ByRef matrices As Long) As Boolean
+    If mArcLoadProjection <> 0# Then Exit Function
+    Dim radius As Double, i As Long, trustCalls As Long
+    Dim residual() As Double, unused() As Double, state() As Double
+    For i = 1 To mDegreeCount
+        radius = GeomMax(radius, Abs(mHybridSeed(i) - mAccepted(i)) / mHybridScales(i))
+    Next i
+    radius = GeomMax(0.00025, GeomMin(0.75, radius))
+    mHybridScales(mDegreeCount + 1) = GeomMax(0.03, Abs(mHybridSeed(mDegreeCount + 1) - previousLoad)) / radius
+    mJointBestUse = 1E+100: mJointBest = root: mJointNormalize = True
+    If Not ReadJointArcEquations(root, False, residual, unused, True) Then Exit Function
+    calls = 1
+    ImproveNormalizedJointMinimax radius, 3, calls, matrices
+    If mJointBestUse > JOINT_NORMALIZED_TARGET And Not WallTimeExpired Then
+        state = mJointBest
+        RefineJointTrust state, 32, trustCalls, matrices
+        calls = calls + trustCalls
+    End If
+    ImproveNormalizedJointMinimax radius, 12, calls, matrices
+    root = mJointBest
+    SolveNormalizedJointPlane = (mJointBestUse <= 1# And Not WallTimeExpired)
+End Function
+
+' Уменьшает максимальный нормированный остаток на исходной плоскости.
+Private Sub ImproveNormalizedJointMinimax(ByRef radius As Double, ByVal passes As Long, ByRef calls As Long, ByRef matrices As Long)
+    Dim i As Long, j As Long, rows As Long, count As Long, move() As Double, widths() As Double
+    Dim root() As Double, residual() As Double, matrix() As Double, linear() As Double, trial() As Double, unused() As Double
+    Dim lp As New CCoupledMinimaxStep, pass As Long, cut As Long, before As Double, prediction As Double, fraction As Double
+    count = mDegreeCount: rows = count + COMPONENT_COUNT
+    ReDim widths(1 To count), linear(1 To count, 1 To rows)
+    For pass = 1 To passes
+        If mJointBestUse <= JOINT_NORMALIZED_TARGET Or WallTimeExpired Then Exit Sub
+        root = mJointBest: before = mJointBestUse
+        If Not ReadJointArcEquations(root, True, residual, matrix, True) Then Exit Sub
+        matrices = matrices + 1
+        For j = 1 To count
+            widths(j) = radius
+            For i = 1 To rows: linear(j, i) = matrix(j, i): Next i
+        Next j
+        If Not lp.TryMinimize(linear, residual, widths, move, prediction) Then Exit Sub
+        fraction = 1#
+        For cut = 0 To 4
+            If WallTimeExpired Then Exit Sub
+            trial = root
+            For j = 1 To count: trial(j) = root(j) + fraction * move(j): Next j
+            If ReadJointArcEquations(trial, False, unused, matrix, True) Then
+                calls = calls + 1
+                If mJointBestUse < before Then Exit For
+            End If
+            fraction = fraction * 0.5
+        Next cut
+        If mJointBestUse >= before Or fraction < 0.5 Then radius = radius * 0.5
+    Next pass
+End Sub
 
 ' Восстанавливает полные координаты одним отражателем без хранения плотного базиса.
 Private Sub ExpandJointCoordinates(ByRef coordinates() As Double, ByRef expanded() As Double)

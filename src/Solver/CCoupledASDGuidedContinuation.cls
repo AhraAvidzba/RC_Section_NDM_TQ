@@ -448,7 +448,7 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
 
     Dim reducedIncrement As Double, lastReducedProbe As Long
     Dim dispatch As Long, deferReduced As Boolean
-    Dim useImmediateSecant As Boolean
+    Dim useImmediateSecant As Boolean, tangentModeTried As Boolean
     Dim continued As Boolean
 
     Dim testedChord As Boolean, chordUse() As Double, chordSpacing As Double, share As Double
@@ -800,8 +800,28 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
                     If mFields.Count > beforeDirected Or mBudget.IsExpired Then Exit For
                 End If
             End If
-            If cuts >= 3 Then Exit For
-            stepSize = stepSize / 2#
+            If cuts >= 3 Then
+                ' При сорванном уточнённом росте ищем соседнюю плоскость один раз от принятой истории.
+                If tangentModeTried Or Not mUseRefinedEntry Or Not mTrackPrior Or mAccuracy.StopAfterFirstPeak Or _
+                        solver.BuildsCapacityGuide Or mBudget.IsExpired Then Exit For
+                If factor < peak Or factor <= previousLoad Or currentUse <= previousUse Then Exit For
+                If Not mTrace.HasRecoveredTurn(mAccuracy) Then Exit For
+                tangentModeTried = True
+                If Not solver.TryRecoverTangentMode(baseLoad, direction, previous, previousLoad, factor, mMaxLambda, _
+                        mAbsolute, mRelative, response, forces, found) Then Exit For
+                solver.ReadSpatialMaterialUtilization concrete, steel, point, kind
+                If Not AdmissibleContinuationTrial(solver, found, concrete) Then Exit For
+                Call AcceptOrdinary(solver, response, forces, 1#, found)
+                older = previous: previous = current: current = response
+                olderLoad = previousLoad: previousLoad = factor: factor = found: peak = GeomMax(peak, found)
+                previousUse = currentUse: currentUse = concrete: cuts = 0
+                useImmediateSecant = True: previousHadCuts = True
+                trialLength = solver.SpatialFieldDistance(previous, current)
+                stepSize = GeomMin(initialLength, trialLength)
+                If TryFinalizeDirectedCompression(solver, baseLoad, direction, previous, current, previousLoad, factor, trialLength) Then Exit For
+            Else
+                stepSize = stepSize / 2#
+            End If
         End If
 ContinueChord:
     Next count

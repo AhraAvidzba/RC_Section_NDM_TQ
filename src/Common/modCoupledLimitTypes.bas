@@ -17,6 +17,7 @@ Public Enum ECoupledJointCorrector
     cjcPowell = 0
     cjcGradientHomotopy = 1
     cjcGradientMinimax = 2
+    cjcNormalizedMinimax = 3
 End Enum
 
 ' Уточняет стандартный текст арматурного события для фактически определившего бетонного ограничения.
