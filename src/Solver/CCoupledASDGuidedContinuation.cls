@@ -1622,11 +1622,18 @@ Private Function TryForwardConcretePeak(ByVal solver As CCoupledNewtonSolver, By
     Dim kind As ECoupledPhysicalLimitKind
     If solver.GoverningMaterialUse(True, criticalKind:=kind) <> use Or kind <> cplConcreteCompression Then Exit Function
     mForwardAttemptedUse = use
-    Dim checkpoint As CCoupledASDHistoryCheckpoint: Set checkpoint = solver.CaptureASDHistory
-    If checkpoint Is Nothing Then Exit Function
     TryForwardConcretePeak = mForwardAnalysis.TryConfirmForwardConcretePeak(mForwardSpec, Me, mOffset, mDirection, _
-        mFields, mTrace, checkpoint, mAccuracy, mMaxLambda, mIterations, GeomMax(factor, mForwardLowerBound), _
+        mFields, mTrace, solver, mAccuracy, mMaxLambda, mIterations, GeomMax(factor, mForwardLowerBound), _
         mForwardPeak, mForwardProducer, mForwardError)
+End Function
+
+' Снимает принятую историю исходной вершины и проверяет правое плечо на отдельном решателе.
+Friend Function ReadForwardDeclineWitness(ByVal original As CCoupledNewtonSolver, ByRef field() As Double) As Boolean
+    If mForwardAnalysis Is Nothing Or mBudget.IsExpired Then Exit Function
+    Dim checkpoint As CCoupledASDHistoryCheckpoint: Set checkpoint = original.CaptureASDHistory
+    If checkpoint Is Nothing Then Exit Function
+    ReadForwardDeclineWitness = mForwardAnalysis.ProbeConcreteForwardDecline(mForwardSpec, mOffset, mDirection, _
+        mFields, mTrace, checkpoint, mAccuracy, mMaxLambda, mIterations, field)
 End Function
 
 ' Уточняет спектральный переход и заново подтверждает нисходящую ветвь до ограничения сжатия.
@@ -1635,10 +1642,11 @@ Friend Function RefineInteriorPeak(ByVal solver As CCoupledNewtonSolver, ByRef o
         ByVal policy As CCoupledSearchAccuracy, ByVal budget As CCoupledWallBudget, ByVal maximum As Double, _
         ByVal iterations As Long, ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, _
         ByVal peakIndex As Long, ByVal priorMaximum As Double, ByRef errorBound As Double, _
-        Optional ByRef checkedRightField As Variant) As Boolean
+        Optional ByRef checkedRightField As Variant, Optional ByVal unrefined As CCoupledNewtonSolver = Nothing) As Boolean
     If history Is Nothing Or trace Is Nothing Or source Is Nothing Then Exit Function
     If peakIndex < 5 Or history.Count <> trace.Count Or budget.IsExpired Then Exit Function
-    If IsArray(checkedRightField) Then
+    Dim continueForward As Boolean: continueForward = (IsArray(checkedRightField) Or Not unrefined Is Nothing)
+    If continueForward Then
         If peakIndex <> history.Count Then Exit Function
     Else
         If peakIndex >= history.Count Then Exit Function
@@ -1662,24 +1670,29 @@ Friend Function RefineInteriorPeak(ByVal solver As CCoupledNewtonSolver, ByRef o
     If Not solver.TryRefineASDInteriorPeak(mOffset, mDirection, older, prior, existing, oldLoad, top, _
             0.9 * policy.PeakTolerance(top), mAbsolute, mRelative, mIterations, replacement, peakError, originalError) Then Exit Function
     If originalError <= 0# Or peakError <= 0# Or replacement <= mPeak Or replacement > mMaxLambda Then Exit Function
-    If Not solver.CapturePeakEquations(matrix, residual) Then Exit Function
-    If IsArray(checkedRightField) Then
+    Dim allowance As Double, previousUse As Double, uncertainty As Double, missedMaximum As Double
+    allowance = policy.PeakTolerance(GeomMin(replacement, top))
+    uncertainty = Abs(replacement - top) + originalError
+    missedMaximum = GeomMax(0#, priorMaximum - replacement)
+    If Not unrefined Is Nothing Then
+        errorBound = uncertainty + peakError
+        If errorBound + missedMaximum > allowance Then Exit Function ' Правая секущая может только увеличить итоговую оценку.
+        If Not source.ReadForwardDeclineWitness(unrefined, existing) Then Exit Function
+    ElseIf IsArray(checkedRightField) Then
         existing = checkedRightField
     Else
         existing = history(peakIndex + 1)
     End If
+    If Not solver.CapturePeakEquations(matrix, residual) Then Exit Function
     If Not solver.TryEstimatePeakAtSecant(matrix, residual, prior, existing, mAbsolute, secantError) Then Exit Function
-    Dim allowance As Double, previousUse As Double, uncertainty As Double
-    allowance = policy.PeakTolerance(GeomMin(replacement, top))
-    uncertainty = Abs(replacement - top) + originalError
     errorBound = uncertainty + GeomMax(secantError, peakError)
-    If errorBound + GeomMax(0#, priorMaximum - replacement) > allowance Then Exit Function
+    If errorBound + missedMaximum > allowance Then Exit Function
     solver.CopyTrial field, actual
     previousUse = solver.GoverningMaterialUse(False)
     AcceptOrdinary solver, field, actual, 1#, replacement
     Set mRefinedPeakHistory = solver.CaptureASDHistory
 
-    If IsArray(checkedRightField) Then
+    If continueForward Then
         RefineInteriorPeak = ContinueFromRefinedPeak(solver, prior, field, oldLoad, replacement, previousUse, _
             priorMaximum, matrix, residual, uncertainty, peakError, allowance, errorBound)
     Else

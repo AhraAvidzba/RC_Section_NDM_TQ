@@ -2044,32 +2044,27 @@ ReleaseContext:
     Err.Raise number, source, description
 End Sub
 
-' Проверяет отдельно исходное правое плечо и материальное окончание от уточнённого пика.
+' Уточняет вершину и проверяет материальное окончание на независимом расчётном экземпляре.
 Friend Function TryConfirmForwardConcretePeak(ByVal spec As CMaterialModelSpec, ByVal owner As CCoupledASDGuidedContinuation, _
         ByRef offset() As Double, ByRef direction() As Double, ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, _
-        ByVal checkpoint As CCoupledASDHistoryCheckpoint, ByVal policy As CCoupledSearchAccuracy, _
+        ByVal unrefined As CCoupledNewtonSolver, ByVal policy As CCoupledSearchAccuracy, _
         ByVal maximum As Double, ByVal iterations As Long, ByVal bound As Double, ByRef branch As CCoupledASDGuidedContinuation, _
         ByRef producer As CCoupledNewtonSolver, ByRef errorBound As Double) As Boolean
-    Const PROBE_SECONDS As Double = 5#
     On Error GoTo Interrupted
+    Dim rightField() As Double, witness As Variant
+    If mAutomaticActive Then
+        ' Сначала подготавливается проба, затем наблюдатель адаптивной квадратуры получает уточнённый экземпляр.
+        If Not owner.ReadForwardDeclineWitness(unrefined, rightField) Then Exit Function
+        witness = rightField: Set unrefined = Nothing
+    End If
     Dim concrete As New CCoupledConcreteResponse, response As New CCoupledReinforcedResponse, models As Object
-    Dim meta As CResultMeta, raw As CCoupledNewtonSolver, fc As Double, ft As Double
+    Dim meta As CResultMeta, fc As Double, ft As Double
+    Dim refined As CCoupledNewtonSolver, checked As New CCoupledASDGuidedContinuation
     Set meta = PrepareResponse(spec, concrete, response, fc, ft, models)
     If meta.InternalStatus <> rsUnset Then Exit Function
-    Set raw = CreateNewtonSolver(response, fc, ft, models)
-    Dim rawGuide As New CCoupledASDGuidedContinuation, probeBudget As New CCoupledWallBudget
-    probeBudget.Initialize PROBE_SECONDS, mCapacityBudget
-    Dim rightField() As Double, witness As Variant
-    If Not rawGuide.ProbeForwardDecline(raw, offset, direction, fields, trace, checkpoint, policy, probeBudget, _
-            maximum, iterations, STRESS_TOLERANCE, RELATIVE_TOLERANCE, rightField) Then Exit Function
-    witness = rightField
-    Dim refinedConcrete As New CCoupledConcreteResponse, refinedResponse As New CCoupledReinforcedResponse
-    Dim refined As CCoupledNewtonSolver, checked As New CCoupledASDGuidedContinuation
-    Set meta = PrepareResponse(spec, refinedConcrete, refinedResponse, fc, ft, models)
-    If meta.InternalStatus <> rsUnset Then Exit Function
-    Set refined = CreateNewtonSolver(refinedResponse, fc, ft, models)
+    Set refined = CreateNewtonSolver(response, fc, ft, models)
     If Not checked.RefineInteriorPeak(refined, offset, direction, fields, trace, owner, policy, mCapacityBudget, _
-            maximum, iterations, STRESS_TOLERANCE, RELATIVE_TOLERANCE, fields.Count, bound, errorBound, witness) Then Exit Function
+            maximum, iterations, STRESS_TOLERANCE, RELATIVE_TOLERANCE, fields.Count, bound, errorBound, witness, unrefined) Then Exit Function
     If checked.BestLambda < bound Or mCapacityBudget.IsExpired Then Exit Function
     Set branch = checked: Set producer = refined
     TryConfirmForwardConcretePeak = True
@@ -2080,6 +2075,24 @@ Interrupted:
     number = Err.Number: source = Err.Source: description = Err.Description
     If number = vbObjectError + 1874 And source = "CCoupledWallBudget" Then Exit Function
     Err.Raise number, source, description
+End Function
+
+' Проверяет исходное правое плечо на отдельном экземпляре с дочерним сроком общей операции.
+Friend Function ProbeConcreteForwardDecline(ByVal spec As CMaterialModelSpec, ByRef offset() As Double, _
+        ByRef direction() As Double, ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, _
+        ByVal checkpoint As CCoupledASDHistoryCheckpoint, ByVal policy As CCoupledSearchAccuracy, _
+        ByVal maximum As Double, ByVal iterations As Long, ByRef rightField() As Double) As Boolean
+    Const PROBE_SECONDS As Double = 5#
+    If mCapacityBudget.IsExpired Then Exit Function
+    Dim concrete As New CCoupledConcreteResponse, response As New CCoupledReinforcedResponse, models As Object
+    Dim meta As CResultMeta, solver As CCoupledNewtonSolver, fc As Double, ft As Double
+    Set meta = PrepareResponse(spec, concrete, response, fc, ft, models)
+    If meta.InternalStatus <> rsUnset Then Exit Function
+    Set solver = CreateNewtonSolver(response, fc, ft, models)
+    Dim guide As New CCoupledASDGuidedContinuation, probeBudget As New CCoupledWallBudget
+    probeBudget.Initialize PROBE_SECONDS, mCapacityBudget
+    ProbeConcreteForwardDecline = guide.ProbeForwardDecline(solver, offset, direction, fields, trace, checkpoint, _
+        policy, probeBudget, maximum, iterations, STRESS_TOLERANCE, RELATIVE_TOLERANCE, rightField)
 End Function
 
 ' Возвращает тензорную длину упругого поля от единичного множителя переменной нагрузки.
