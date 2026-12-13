@@ -416,6 +416,11 @@ Friend Property Get AxialGradientRowOffset() As Long
     AxialGradientRowOffset = mGradientBase
 End Property
 
+' Возвращает координаты и вес в том же масштабе, в котором собираются слабые продольные уравнения.
+Friend Sub CopyAxialIntegrationPoint(ByVal point As Long, ByRef x As Double, ByRef y As Double, ByRef weight As Double)
+    x = mx(point): y = my(point): weight = mWeight(point)
+End Sub
+
 ' Возвращает число точек интегрирования бетона и поправок от стали.
 Friend Property Get pointCount() As Long
     pointCount = mPointCount

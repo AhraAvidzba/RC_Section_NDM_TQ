@@ -4059,17 +4059,19 @@ Friend Function TestCompareForceEquationProjection(ByRef field() As Double, ByVa
     TestCompareForceEquationProjection = (maximumError = 0#)
 End Function
 
-' Получает центральный отклик и отклики продольных точек при необходимости.
+' Получает отклики продольных точек и, при полной сборке, центральный отклик.
 ' Каждая история читает свой принятый буфер. Стороны вычисляются и при g=0,
 ' поскольку ранее различавшиеся истории могут давать разные напряжения.
 Private Function EvaluatePointResponses(ByVal point As Long, ByRef field() As Double, _
         ByVal tangentMode As ECoupledTangentMode, ByVal recordTrial As Boolean, _
-        ByRef failedSide As Long) As ESolverFailureCode
+        ByRef failedSide As Long, Optional ByVal endStationsOnly As Boolean = False) As ESolverFailureCode
     If point Mod 32 = 1 Then
         If Not mWallBudget Is Nothing Then mWallBudget.RequireAvailable
     End If
-    failedSide = 0
-    EvaluatePointResponses = mResponse.EvaluatePoint(point, mPointStrain, mStress, mTangent, tangentMode, recordTrial)
+    If Not endStationsOnly Then
+        failedSide = 0
+        EvaluatePointResponses = mResponse.EvaluatePoint(point, mPointStrain, mStress, mTangent, tangentMode, recordTrial)
+    End If
     If EvaluatePointResponses <> sfcNone Or Not mUseSpatialHistory Then Exit Function
 
     Dim gradient(1 To COMPONENT_COUNT) As Double, i As Long, offset As Double
@@ -8034,11 +8036,55 @@ Private Function SolveJointGradientHomotopy(ByRef root() As Double, ByVal width 
     Next pass
 End Function
 
+' Читает продольные строки для выбора длины поправки. Полная сборка проверяется после выбора пробной точки.
+' Ограничители движений и внешние усилия собираются тем же начальным вызовом, что и в полной системе.
+Private Function ReadJointAxialResidual(ByRef coordinates() As Double, ByRef axial() As Double, _
+        Optional ByVal axialForceOnly As Boolean = False) As Boolean
+    If Not mHybridActive Or Not mUseSpatialHistory Or mAcceptedRevision <> mHybridOriginRevision Then Exit Function
+    Dim count As Long: count = JOINT_GRADIENT_ROWS
+    If axialForceOnly Then count = 1
+    Dim rowStart As Long: rowStart = mSection.AxialGradientRowOffset
+    Dim expanded() As Double, field() As Double, residual() As Double, unused() As Double, load(1 To COMPONENT_COUNT) As Double
+    Dim factor As Double, point As Long, failedSide As Long, row As Long, x As Double, y As Double, weight As Double
+    ReDim axial(1 To count)
+    If mJointGradientBlend Or mJointNormalize Then
+        ' При переходном законе и нормировании строки зависят от полной собираемой системы.
+        If Not ReadJointArcEquations(coordinates, False, residual, unused, True) Then Exit Function
+        For row = 1 To count: axial(row) = residual(rowStart + row): Next row
+        ReadJointAxialResidual = True
+        Exit Function
+    End If
+    ExpandJointCoordinates coordinates, expanded: ReadEquationField expanded, field, factor
+    SetControlledLoad factor, load
+    mSection.StartEquations field, mExternal, residual, unused, False
+    For row = 1 To count: axial(row) = residual(rowStart + row): Next row
+    Dim dz As Double, dxz As Double, dyz As Double
+    For point = 1 To mPointCount
+        mSection.CopyAxialIntegrationPoint point, x, y, weight
+        If weight <> 0# Then
+            mSection.PointStrain point, field, mPointStrain
+            If EvaluatePointResponses(point, field, ctmStressOnly, False, failedSide, endStationsOnly:=True) <> sfcNone Then Exit Function
+            dz = (mPlusStress(3) - mMinusStress(3)) / (2# * SPATIAL_HALF_STEP)
+            dz = weight * dz
+            axial(1) = axial(1) + dz
+            If Not axialForceOnly Then
+                dxz = (mPlusStress(5) - mMinusStress(5)) / (2# * SPATIAL_HALF_STEP)
+                dyz = (mPlusStress(6) - mMinusStress(6)) / (2# * SPATIAL_HALF_STEP)
+                dxz = weight * dxz: dyz = weight * dyz
+                axial(2) = axial(2) + y * dz
+                axial(3) = axial(3) + x * dz
+                axial(4) = axial(4) + (-y * dxz + x * dyz)
+            End If
+        End If
+    Next point
+    ReadJointAxialResidual = True
+End Function
+
 ' Проецирует поправку на четыре уравнения продольного равновесия.
 Private Function ProjectJointGradientRows(ByRef x() As Double, ByRef residual() As Double, ByRef matrix() As Double, _
         ByRef calls As Long, ByRef jacobians As Long) As Boolean
     Dim j As Long, i As Long, pass As Long, cut As Long, rowStart As Long, count As Long
-    Dim rows() As Double, rhs(1 To JOINT_GRADIENT_ROWS) As Double, vector() As Double, trial() As Double, output() As Double, unused() As Double
+    Dim rows() As Double, rhs(1 To JOINT_GRADIENT_ROWS) As Double, vector() As Double, trial() As Double, output() As Double
     Dim space As New CCoupledNullSpace, norm As Double, nextNorm As Double, tolerance As Double, reduced As Double
     count = mDegreeCount: rowStart = mSection.AxialGradientRowOffset
     ReDim rows(1 To JOINT_GRADIENT_ROWS, 1 To count)
@@ -8061,9 +8107,9 @@ Private Function ProjectJointGradientRows(ByRef x() As Double, ByRef residual() 
             If WallTimeExpired Then Exit Function
             trial = x
             For j = 1 To count: trial(j) = x(j) + reduced * vector(j): Next j
-            If Not ReadJointArcEquations(trial, False, output, unused, True) Then Exit Function
+            If Not ReadJointAxialResidual(trial, output) Then Exit Function
             calls = calls + 1: nextNorm = 0#
-            For i = 1 To JOINT_GRADIENT_ROWS: nextNorm = GeomMax(nextNorm, Abs(output(rowStart + i))): Next i
+            For i = 1 To JOINT_GRADIENT_ROWS: nextNorm = GeomMax(nextNorm, Abs(output(i))): Next i
             If nextNorm < norm Then x = trial: Exit For
             reduced = 0.5 * reduced
         Next cut
