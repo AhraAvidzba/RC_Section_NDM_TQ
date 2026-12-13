@@ -66,6 +66,88 @@ Public Sub CoupledStressInvariants(ByRef stress() As Double, ByRef trace As Doub
     midPrincipal = trace - maxPrincipal - minPrincipal
 End Sub
 
+' Находит внутренние кандидаты на переход знака при 0 < x < 1 в порядке роста x.
+' Для тождественно нулевого определителя использует второй инвариант, затем след.
+' Найденные корни задают интервалы проверки фактических знаков главных напряжений.
+Public Function CoupledPrincipalRootFractions(ByRef initial() As Double, ByRef increment() As Double, ByRef roots() As Double) As Long
+    Const COEFFICIENT_EPSILON As Double = 0.00000000000001
+    Dim c(0 To 3) As Double, coefficientScale As Double, i As Long
+    c(0) = CofactorProduct(initial, initial) / 3#
+    c(1) = CofactorProduct(initial, increment)
+    c(2) = CofactorProduct(increment, initial)
+    c(3) = CofactorProduct(increment, increment) / 3#
+    For i = 0 To 3: coefficientScale = GeomMax(coefficientScale, Abs(c(i))): Next i
+    If coefficientScale = 0# Then
+        c(0) = SecondInvariantProduct(initial, initial) / 2#
+        c(1) = SecondInvariantProduct(initial, increment)
+        c(2) = SecondInvariantProduct(increment, increment) / 2#
+        For i = 0 To 2: coefficientScale = GeomMax(coefficientScale, Abs(c(i))): Next i
+        If coefficientScale = 0# Then
+            c(0) = initial(1) + initial(2) + initial(3)
+            c(1) = increment(1) + increment(2) + increment(3)
+            coefficientScale = GeomMax(Abs(c(0)), Abs(c(1)))
+        End If
+    End If
+    If coefficientScale = 0# Then Exit Function
+    For i = 0 To 3: c(i) = c(i) / coefficientScale: Next i
+
+    Dim stops(1 To 4) As Double, count As Long, discriminant As Double, pivot As Double
+    Dim lowCritical As Double, highCritical As Double
+    count = 1 ' Первый конец отрезка равен нулю.
+    If Abs(c(3)) > COEFFICIENT_EPSILON Then
+        discriminant = c(2) * c(2) - 3# * c(3) * c(1)
+        If discriminant > 0# Then
+            pivot = -c(2) - Sqr(discriminant)
+            If c(2) < 0# Then pivot = -c(2) + Sqr(discriminant)
+            lowCritical = pivot / (3# * c(3)): highCritical = c(1) / pivot
+            If lowCritical > highCritical Then pivot = highCritical: highCritical = lowCritical: lowCritical = pivot
+            If lowCritical > 0# And lowCritical < 1# Then count = count + 1: stops(count) = lowCritical
+            If highCritical > 0# And highCritical < 1# And highCritical <> lowCritical Then
+                count = count + 1: stops(count) = highCritical
+            End If
+        End If
+    ElseIf Abs(c(2)) > COEFFICIENT_EPSILON Then
+        lowCritical = -c(1) / (2# * c(2))
+        If lowCritical > 0# And lowCritical < 1# Then count = count + 1: stops(count) = lowCritical
+    End If
+    count = count + 1: stops(count) = 1#
+
+    Dim left As Double, right As Double, fLeft As Double, fRight As Double, middle As Double
+    Dim iteration As Long, found As Long
+    For i = 1 To count - 1
+        left = stops(i): right = stops(i + 1)
+        fLeft = EvaluateStressDeterminant(c, left): fRight = EvaluateStressDeterminant(c, right)
+        If fLeft = 0# And left > 0# Then
+            found = found + 1: roots(found) = left
+        ElseIf fLeft <> 0# And fRight <> 0# And ((fLeft < 0#) <> (fRight < 0#)) Then
+            For iteration = 1 To 38
+                middle = 0.5 * (left + right)
+                If (EvaluateStressDeterminant(c, middle) < 0#) = (fLeft < 0#) Then left = middle Else right = middle
+            Next iteration
+            found = found + 1: roots(found) = 0.5 * (left + right)
+        End If
+    Next i
+    CoupledPrincipalRootFractions = found
+End Function
+
+' Возвращает смешанный коэффициент второго главного инварианта для суммы двух тензоров.
+Private Function SecondInvariantProduct(ByRef a() As Double, ByRef b() As Double) As Double
+    SecondInvariantProduct = a(1) * (b(2) + b(3)) + a(2) * (b(1) + b(3)) + a(3) * (b(1) + b(2)) _
+        - 2# * (a(4) * b(4) + a(5) * b(5) + a(6) * b(6))
+End Function
+
+' Вычисляет cofactor(A):B для симметричных тензоров в физических компонентах.
+Private Function CofactorProduct(ByRef a() As Double, ByRef b() As Double) As Double
+    CofactorProduct = (a(2) * a(3) - a(6) * a(6)) * b(1) + (a(1) * a(3) - a(5) * a(5)) * b(2) _
+        + (a(1) * a(2) - a(4) * a(4)) * b(3) + 2# * ((a(5) * a(6) - a(3) * a(4)) * b(4) _
+        + (a(4) * a(6) - a(2) * a(5)) * b(5) + (a(4) * a(5) - a(1) * a(6)) * b(6))
+End Function
+
+' Вычисляет нормированный определитель по схеме Горнера.
+Private Function EvaluateStressDeterminant(ByRef c() As Double, ByVal position As Double) As Double
+    EvaluateStressDeterminant = ((c(3) * position + c(2)) * position + c(1)) * position + c(0)
+End Function
+
 ' Упорядочивает три действительных значения без потери точного нуля одноосного состояния.
 Private Sub OrderPrincipal(ByVal a As Double, ByVal b As Double, ByVal c As Double, _
         ByRef high As Double, ByRef middle As Double, ByRef low As Double)

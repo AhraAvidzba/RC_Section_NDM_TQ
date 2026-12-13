@@ -48,6 +48,7 @@ Private Const CAPACITY_GUIDE_READY As Long = vbObjectError + 1879
 Private Const CAPACITY_GUIDE_READY_SOURCE As String = "CCoupledSectionAnalysis.GuideReady"
 Private mCompletedGuideFields As Collection, mCompletedGuideTrace As CCoupledLoadTrace
 Private mShortRecoveredTurn As Boolean ' Короткий шаг относится к одному независимому повтору после отказа.
+Private mRefinedPeakProducer As CCoupledNewtonSolver ' Принятый снимок пика после подтверждения всей правой ветви.
 Private mAutomaticGuide As CCoupledIntegrationGuide, mAutomaticPath As CLoadPathVector
 Private mAutomaticLastFields As Collection, mAutomaticLastTrace As CCoupledLoadTrace
 Private mAutomaticReachedLambda As Double, mAutomaticReachedTrace As CCoupledLoadTrace
@@ -352,6 +353,7 @@ Private Function SolveCapacityAttempt(ByVal loads As CSectionLoadState, ByVal lo
         Optional ByRef provisionalPeakOutgrown As Boolean = False) As CCapacityResult
     Dim capacity As New CCapacityResult, meta As CResultMeta, reason As String
     Set SolveCapacityAttempt = capacity
+    Set mRefinedPeakProducer = Nothing
     Set mCapacityActiveBranch = Nothing
     mShortRecoveredTurn = shortRecoveredTurn
     provisionalPeakOutgrown = False
@@ -731,7 +733,12 @@ Private Sub SaveCapacityFields(ByVal capacity As CCapacityResult, ByVal solver A
         If Not mCapacityBudget Is Nothing And (capacity.HasUltimatePoint Or capacity.HasSteelLimitPoint) Then _
             capacity.AppendCoupledSearchDiagnostic "Поиск подтверждён за " & CStr(mCapacityBudget.ElapsedSeconds) & _
                 " с от начала связанного расчёта."
-        If Not producer Is Nothing Then
+        If Not mRefinedPeakProducer Is Nothing Then
+            restored = mRefinedPeakProducer.TryUseAcceptedOutput(mOperators, history, concrete, reinforcement)
+            If restored Then Set solver = mRefinedPeakProducer
+            Set mRefinedPeakProducer = Nothing
+        End If
+        If Not restored And Not producer Is Nothing Then
             restored = producer.TryUseAcceptedOutput(mOperators, history, concrete, reinforcement)
             If restored Then Set solver = producer
         End If
@@ -2115,6 +2122,13 @@ Friend Function RefinedMaterialPeak(ByVal spec As CMaterialModelSpec, ByRef base
         End If
     End If
     If Not original Is Nothing And Not mShortRecoveredTurn Then
+        If TryRefineInteriorMaterialPeak(spec, baseLoad, direction, fields, trace, policy, maximum, iterations, bound, _
+                original, fine, prefix, peakTrace, actual, point, totalError, details) Then
+            RefinedMaterialPeak = True
+            Exit Function
+        End If
+        If mCapacityBudget.IsExpired Then Exit Function
+        Set fine = New CCoupledASDGuidedContinuation
         If ConfirmPeakByReplay(spec, baseLoad, direction, fields, trace, policy, maximum, iterations, bound, _
                 original, fine, prefix, peakTrace, actual, point, totalError, details) Then
             RefinedMaterialPeak = True
@@ -2170,6 +2184,34 @@ ShortReplay:
     If original Is Nothing Or mShortRecoveredTurn Or mCapacityBudget.IsExpired Then Exit Function
     RefinedMaterialPeak = ConfirmPeakByReplay(spec, baseLoad, direction, fields, trace, policy, maximum, iterations, bound, _
         original, fine, prefix, peakTrace, actual, point, totalError, details, shortStep:=True)
+End Function
+
+' Уточняет спектральный пик только на уже подтверждённой материальной ветви.
+Private Function TryRefineInteriorMaterialPeak(ByVal spec As CMaterialModelSpec, ByRef offset() As Double, _
+        ByRef direction() As Double, ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, _
+        ByVal policy As CCoupledSearchAccuracy, ByVal maximum As Double, ByVal iterations As Long, ByVal bound As Double, _
+        ByVal original As CCoupledASDGuidedContinuation, ByVal fine As CCoupledASDGuidedContinuation, _
+        ByRef prefix As Collection, ByRef peakTrace As CCoupledLoadTrace, ByRef actual() As Double, _
+        ByRef point As Long, ByRef errorBound As Double, ByRef details As String) As Boolean
+    If policy.StopAfterFirstPeak Or original.PeakIncomingHistory Is Nothing Then Exit Function
+    Dim materialKind As ECoupledPhysicalLimitKind, utilization As Double, materialError As Double, station As Long
+    If Not original.ReadMaterialEnd(materialKind, utilization, materialError, station) Then Exit Function
+    If materialKind <> cplConcreteCompression Or Not policy.IsMaterialStrainLocalized(utilization) Then Exit Function
+    Dim originalPrefix As Collection, originalTrace As CCoupledLoadTrace, originalActual() As Double
+    If Not original.CopyPriorPeak(originalPrefix, originalTrace, originalActual) Then Exit Function
+    Dim concrete As New CCoupledConcreteResponse, response As New CCoupledReinforcedResponse, models As Object
+    Dim meta As CResultMeta, solver As CCoupledNewtonSolver, fc As Double, ft As Double
+    Set meta = PrepareResponse(spec, concrete, response, fc, ft, models)
+    If meta.InternalStatus <> rsUnset Then Exit Function
+    Set solver = CreateNewtonSolver(response, fc, ft, models)
+    If Not fine.RefineInteriorPeak(solver, offset, direction, fields, trace, original, policy, mCapacityBudget, _
+            maximum, iterations, STRESS_TOLERANCE, RELATIVE_TOLERANCE, originalPrefix.Count, bound, errorBound) Then Exit Function
+    Dim deformationLambda As Double, design As Boolean
+    If Not fine.CopyLimit(deformationLambda, actual, design, point, details) Then Exit Function
+    If Not fine.CopyPriorPeak(prefix, peakTrace, actual) Then Exit Function
+    If fine.RestoreRefinedPeak(solver, prefix) Then Set mRefinedPeakProducer = solver
+    details = details & " | Пик уточнён по внутренней спектральной границе ASD. Оценка lambda " & CStr(errorBound) & "."
+    TryRefineInteriorMaterialPeak = True
 End Function
 
 Private Function ReturnGuidedPeak(ByVal guide As CCoupledASDGuidedContinuation, ByVal path As CLoadPathVector, _

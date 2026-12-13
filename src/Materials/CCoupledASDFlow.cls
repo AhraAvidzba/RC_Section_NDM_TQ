@@ -89,6 +89,14 @@ Friend Function TryReadPrincipalBoundary(ByRef strain() As Double, ByRef oldStra
     TryReadPrincipalBoundary = mTangent.TryReadPrincipalBoundary(strain, oldStrain, oldEffective, principalIndex, value, gradient, needGradient)
 End Function
 
+' Передаёт эффективное напряжение до пластического обновления для поиска спектральных переходов.
+Friend Function TryReadEffectiveTrialStress(ByRef strain() As Double, ByRef oldStrain() As Double, _
+        ByRef oldEffective() As Double, ByRef trial() As Double) As Boolean
+    If mTangent Is Nothing Then Exit Function
+    mTangent.EffectiveTrialStress strain, oldStrain, oldEffective, trial
+    TryReadEffectiveTrialStress = True
+End Function
+
 ' Показывает доступность текущей меры сжатия для однократного ASD-обновления.
 Friend Property Get SupportsCompressionDrive() As Boolean
     SupportsCompressionDrive = mReady And mNativeSingleUpdate

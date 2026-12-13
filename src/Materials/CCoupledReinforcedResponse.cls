@@ -395,6 +395,13 @@ Friend Function TryReadPrincipalBoundary(ByVal point As Long, ByRef strain() As 
     TryReadPrincipalBoundary = concrete.TryReadPrincipalBoundary(point, strain, principalIndex, value, gradient, needGradient)
 End Function
 
+' Читает упругий прогноз бетонной составляющей, включая точки вытесненного бетона.
+Friend Function TryReadASDEffectiveStress(ByVal point As Long, ByRef strain() As Double, ByRef trial() As Double) As Boolean
+    Dim concrete As CCoupledConcreteResponse: Set concrete = OutputConcrete
+    If concrete Is Nothing Then Exit Function
+    TryReadASDEffectiveStress = concrete.TryReadASDEffectiveStress(point, strain, trial)
+End Function
+
 ' Читает фактическую ветвь бетонной составляющей от принятой истории
 ' без записи отклика бетона или стали в пробные буферы.
 Friend Function TryReadConcreteBranch(ByVal point As Long, ByRef strain() As Double, _

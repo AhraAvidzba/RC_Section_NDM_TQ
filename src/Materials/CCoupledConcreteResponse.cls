@@ -592,6 +592,17 @@ Friend Function TryReadPrincipalBoundary(ByVal point As Long, ByRef strain() As 
     TryReadPrincipalBoundary = mASDFlow.TryReadPrincipalBoundary(strain, priorStrain, priorEffective, principalIndex, value, gradient, needGradient)
 End Function
 
+' Читает упругий прогноз ASD без записи пробных напряжений или истории.
+Friend Function TryReadASDEffectiveStress(ByVal point As Long, ByRef strain() As Double, ByRef trial() As Double) As Boolean
+    If mASDFlow Is Nothing Or point < 1 Or point > mPointCount Then Exit Function
+    Dim priorStrain(1 To 6) As Double, priorEffective(1 To 6) As Double, i As Long
+    For i = 1 To 6
+        priorStrain(i) = mHistory(point, mCommitted).strain(i)
+        priorEffective(i) = mHistory(point, mCommitted).effective(i)
+    Next i
+    TryReadASDEffectiveStress = mASDFlow.TryReadEffectiveTrialStress(strain, priorStrain, priorEffective, trial)
+End Function
+
 ' Возвращает признаки фактически вычисленной пробы от принятой истории:
 ' пластическое приращение, знак старшего главного напряжения и подшаги.
 ' Ноль подшагов означает точное совпадение с принятой деформацией.

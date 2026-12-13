@@ -75,10 +75,8 @@ Friend Function TryReadPrincipalBoundary(ByRef strain() As Double, ByRef oldStra
         ByRef oldEffective() As Double, ByVal principalIndex As Long, ByRef value As Double, _
         ByRef gradient() As Double, Optional ByVal needGradient As Boolean = True) As Boolean
     If Not mReady Or principalIndex < 1 Or principalIndex > 3 Then Exit Function
-    Dim trial(1 To 6) As Double, volume As Double, i As Long, j As Long, k As Long
-    volume = mLame * ((strain(1) - oldStrain(1)) + (strain(2) - oldStrain(2)) + (strain(3) - oldStrain(3)))
-    For i = 1 To 3: trial(i) = oldEffective(i) + 2# * mG * (strain(i) - oldStrain(i)) + volume: Next i
-    For i = 4 To 6: trial(i) = oldEffective(i) + mG * (strain(i) - oldStrain(i)): Next i
+    Dim trial(1 To 6) As Double, i As Long, j As Long, k As Long
+    EffectiveTrialStress strain, oldStrain, oldEffective, trial
     Dim trace As Double, q As Double, values(1 To 3) As Double, magnitude As Double
     CoupledStressInvariants trial, trace, q, values(1), values(2), values(3)
     value = values(principalIndex)
@@ -110,6 +108,15 @@ Friend Function TryReadPrincipalBoundary(ByRef strain() As Double, ByRef oldStra
     Next column
     TryReadPrincipalBoundary = True
 End Function
+
+' Вычисляет эффективный упругий прогноз от одной принятой истории в инженерных компонентах.
+Friend Sub EffectiveTrialStress(ByRef strain() As Double, ByRef oldStrain() As Double, _
+        ByRef oldEffective() As Double, ByRef trial() As Double)
+    Dim volume As Double, i As Long
+    volume = mLame * ((strain(1) - oldStrain(1)) + (strain(2) - oldStrain(2)) + (strain(3) - oldStrain(3)))
+    For i = 1 To 3: trial(i) = oldEffective(i) + 2# * mG * (strain(i) - oldStrain(i)) + volume: Next i
+    For i = 4 To 6: trial(i) = oldEffective(i) + mG * (strain(i) - oldStrain(i)): Next i
+End Sub
 
 ' Читает текущую движущую меру сжатия либо необратимую координату растяжения и её градиент.
 Friend Function TryReadCoordinateDrive(ByRef strain() As Double, ByRef oldStrain() As Double, _

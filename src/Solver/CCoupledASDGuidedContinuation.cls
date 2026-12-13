@@ -26,6 +26,8 @@ Private mUncertainty As Double, mRemainder As Double, mDesign As Boolean
 Private mUseIncomingSecant As Boolean
 Private mTrackPrior As Boolean, mPeakIndex As Long, mPeakActual() As Double, mVerifiedDesignIndex As Long
 Private mCheckedPeakIndex As Long, mCheckedPeakError As Double
+Private mPeakIncomingHistory As CCoupledASDHistoryCheckpoint
+Private mRefinedPeakHistory As CCoupledASDHistoryCheckpoint
 Private mSpatialPeakIndex As Long, mSpatialPeakPhase() As Double
 Private mOffset() As Double, mDirection() As Double
 Private mMaterialAdvanceProbes As Long, mMaterialAdvancePoints As Long
@@ -172,6 +174,9 @@ End Function
 Private Sub AcceptOrdinary(ByVal solver As CCoupledNewtonSolver, ByRef field() As Double, ByRef actual() As Double, ByVal fraction As Double, ByVal factor As Double)
     mLoad = actual
 
+    If mTrackPrior And mUseWidePrediction And fraction = 1# And factor > mPeak And mFields.Count > 0 Then
+        If Not mAccuracy.StopAfterFirstPeak Then Set mPeakIncomingHistory = solver.CaptureASDHistory
+    End If
     solver.AcceptStep: mFields.Add field: mTrace.Add fraction, factor
     If fraction = 1# And factor > mPeak Then
         mPeak = factor: mPeakIndex = mTrace.Count: mPeakActual = actual
@@ -1556,6 +1561,149 @@ Friend Function CopyPriorPeak(ByRef prefix As Collection, ByRef trace As CCouple
     Set prefix = New Collection
     For i = 1 To mPeakIndex: prefix.Add mFields(i): Next i
     Set trace = mTrace.CopyPrefix(mPeakIndex): actual = mPeakActual: CopyPriorPeak = True
+End Function
+
+' Возвращает принятый материал перед собственным максимумом для независимого уточнения.
+Friend Property Get PeakIncomingHistory() As CCoupledASDHistoryCheckpoint
+    Set PeakIncomingHistory = mPeakIncomingHistory
+End Property
+
+' Восстанавливает подтверждённое принятое состояние вершины для подробных полей Results.
+Friend Function RestoreRefinedPeak(ByVal solver As CCoupledNewtonSolver, ByVal prefix As Collection) As Boolean
+    If mLimitLambda <= 0# Or prefix Is Nothing Then Exit Function
+    RestoreRefinedPeak = solver.TryRestoreASDHistory(mRefinedPeakHistory, prefix, prefix.Count)
+End Function
+
+' Уточняет спектральный переход и заново подтверждает нисходящую ветвь до ограничения сжатия.
+Friend Function RefineInteriorPeak(ByVal solver As CCoupledNewtonSolver, ByRef offset() As Double, ByRef direction() As Double, _
+        ByVal history As Collection, ByVal trace As CCoupledLoadTrace, ByVal source As CCoupledASDGuidedContinuation, _
+        ByVal policy As CCoupledSearchAccuracy, ByVal budget As CCoupledWallBudget, ByVal maximum As Double, _
+        ByVal iterations As Long, ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, _
+        ByVal peakIndex As Long, ByVal priorMaximum As Double, ByRef errorBound As Double) As Boolean
+    If history Is Nothing Or trace Is Nothing Or source Is Nothing Then Exit Function
+    If peakIndex < 5 Or peakIndex >= history.Count Or history.Count <> trace.Count Or budget.IsExpired Then Exit Function
+    Dim checkpoint As CCoupledASDHistoryCheckpoint: Set checkpoint = source.PeakIncomingHistory
+    If checkpoint Is Nothing Then Exit Function
+    Set mBudget = budget: Set mAccuracy = policy: Set mFields = New Collection: Set mTrace = New CCoupledLoadTrace
+    mTrackPrior = True: mBandFloor = 1# - policy.MaterialStrainRelativeTolerance
+    mMaxLambda = maximum: mIterations = iterations: mAbsolute = absoluteTolerance: mRelative = relativeTolerance
+    mOffset = offset: mDirection = direction: solver.SetWallBudget budget
+    If Not PrepareInteriorPeakPrefix(solver, history, trace, peakIndex, source.VerifiedDesignIndex, checkpoint) Then Exit Function
+
+    Dim fraction As Double, oldLoad As Double, top As Double, replacement As Double
+    Dim older() As Double, prior() As Double, existing() As Double, field() As Double, actual() As Double
+    Dim matrix() As Double, residual() As Double, peakError As Double, originalError As Double, secantError As Double
+    trace.ReadPoint peakIndex - 1, fraction, oldLoad
+    If fraction <> 1# Then Exit Function
+    trace.ReadPoint peakIndex, fraction, top
+    If fraction <> 1# Then Exit Function
+    older = history(peakIndex - 2): prior = history(peakIndex - 1): existing = history(peakIndex)
+    If Not solver.TryRefineASDInteriorPeak(mOffset, mDirection, older, prior, existing, oldLoad, top, _
+            0.9 * policy.PeakTolerance(top), mAbsolute, mRelative, mIterations, replacement, peakError, originalError) Then Exit Function
+    If originalError <= 0# Or peakError <= 0# Or replacement <= mPeak Or replacement > mMaxLambda Then Exit Function
+    If Not solver.CapturePeakEquations(matrix, residual) Then Exit Function
+    existing = history(peakIndex + 1)
+    If Not solver.TryEstimatePeakAtSecant(matrix, residual, prior, existing, mAbsolute, secantError) Then Exit Function
+    Dim allowance As Double, previousUse As Double, uncertainty As Double
+    allowance = policy.PeakTolerance(GeomMin(replacement, top))
+    uncertainty = Abs(replacement - top) + originalError
+    errorBound = uncertainty + GeomMax(secantError, peakError)
+    If errorBound + GeomMax(0#, priorMaximum - replacement) > allowance Then Exit Function
+    solver.CopyTrial field, actual
+    previousUse = solver.GoverningMaterialUse(False)
+    AcceptOrdinary solver, field, actual, 1#, replacement
+    Set mRefinedPeakHistory = solver.CaptureASDHistory
+
+    RefineInteriorPeak = ContinueInteriorPeakToLimit(solver, history, trace, peakIndex, replacement, previousUse, prior, _
+        matrix, residual, peakError, uncertainty, allowance, priorMaximum, errorBound)
+End Function
+
+' Копирует точный префикс нагрузки и при необходимости отдельно проверяет исходное сочетание.
+Private Function PrepareInteriorPeakPrefix(ByVal solver As CCoupledNewtonSolver, ByVal history As Collection, _
+        ByVal trace As CCoupledLoadTrace, ByVal peakIndex As Long, ByVal designIndex As Long, _
+        ByVal checkpoint As CCoupledASDHistoryCheckpoint) As Boolean
+    If designIndex > 0 And designIndex < peakIndex Then mDesign = True: mVerifiedDesignIndex = designIndex
+    Dim i As Long, fraction As Double, factor As Double, leftFraction As Double, leftFactor As Double
+    Dim leftField() As Double, rightField() As Double
+    For i = 1 To peakIndex - 1
+        trace.ReadPoint i, fraction, factor
+        If Not mDesign And fraction = 1# Then
+            If factor = 1# Then
+                mDesign = True: mVerifiedDesignIndex = i
+            ElseIf i > 1 And leftFraction = 1# And leftFactor < 1# And factor > 1# Then
+                If Not solver.ReplayAcceptedFields(history, i - 1) Then Exit Function
+                leftField = history(i - 1): rightField = history(i)
+                CheckDesignLoad solver, leftField, rightField, leftFactor, factor
+                If mDesign Then mVerifiedDesignIndex = i
+                solver.DiscardStep
+            End If
+        End If
+        mFields.Add history(i): mTrace.Add fraction, factor
+        If fraction = 1# And factor > mPeak Then mPeak = factor: mPeakIndex = i
+        leftFraction = fraction: leftFactor = factor
+    Next i
+    PrepareInteriorPeakPrefix = solver.TryRestoreASDHistory(checkpoint, history, peakIndex - 1)
+End Function
+
+' Решает правое плечо в окрестности ранее принятой ветви и проверяет физическое окончание.
+Private Function ContinueInteriorPeakToLimit(ByVal solver As CCoupledNewtonSolver, ByVal history As Collection, _
+        ByVal trace As CCoupledLoadTrace, ByVal peakIndex As Long, ByVal replacement As Double, ByVal previousUse As Double, _
+        ByRef prior() As Double, ByRef matrix() As Double, ByRef residual() As Double, ByVal peakError As Double, _
+        ByVal uncertainty As Double, ByVal allowance As Double, ByVal priorMaximum As Double, ByRef errorBound As Double) As Boolean
+    Dim archived() As Double, older() As Double, field() As Double, actual() As Double, seed As Variant
+    Dim oldUse As Double, limit As Double, target As Double, fraction As Double, factor As Double
+    Dim point As Long, side As Long, governingPoint As Long, governingSide As Long, kind As ECoupledPhysicalLimitKind
+    Dim materialUse As Double, steel As Double, distance As Double, found As Double, previousLoad As Double, secantError As Double
+    Dim i As Long, stage As Long, success As Boolean
+    previousLoad = replacement
+    For i = peakIndex + 1 To history.Count
+        If mBudget.IsExpired Then Exit Function
+        If Not solver.TrySelectASDCompressionControl(point, side, oldUse, limit) Then Exit Function
+        archived = history(i): older = history(i - 1)
+        distance = solver.SpatialFieldDistance(older, archived)
+        If Not solver.TryReadFieldCompression(point, side, archived, target) Then Exit Function
+        If target <= oldUse Then Exit Function
+        target = GeomMin(target, 0.9998 * limit)
+        trace.ReadPoint i, fraction, factor
+        If fraction <> 1# Then Exit Function
+        seed = archived
+        For stage = 1 To 3
+            success = solver.TryASDCompressionDriveStep(mOffset, mDirection, point, side, target, factor, found, _
+                mAbsolute, mRelative, GeomMin(mIterations, 22), initialField:=seed, _
+                minimizeMaximum:=(stage = 2), steelOrientation:=0, checkSeed:=(stage = 1), correctionRadius:=distance)
+            If success Then
+                solver.CopyTrial field, actual
+                materialUse = solver.GoverningMaterialUse(False, governingPoint, kind, steel, governingSide)
+                success = materialUse > previousUse And materialUse <= 1# And steel <= 1# And found > 0# And _
+                    found <= mMaxLambda And solver.CandidateEquilibriumUse(mAbsolute, mRelative) <= 1#
+                If success Then success = (solver.SpatialFieldDistance(archived, field) <= distance)
+            End If
+            If success Then Exit For
+            solver.DiscardStep
+        Next stage
+        If Not success Or found >= replacement Then Exit Function
+        If i = peakIndex + 1 Then
+            If Not solver.TryEstimatePeakAtSecant(matrix, residual, prior, field, mAbsolute, secantError) Then Exit Function
+            errorBound = GeomMax(errorBound, uncertainty + GeomMax(secantError, peakError))
+            If errorBound + GeomMax(0#, priorMaximum - replacement) > allowance Then Exit Function
+        End If
+        Dim terminal As Boolean, endUncertainty As Double, remainder As Double
+        terminal = False
+        If mAccuracy.IsMaterialStrainLocalized(materialUse) And kind = cplConcreteCompression And _
+                point = governingPoint And side = governingSide Then
+            remainder = Abs(found - previousLoad) * (1# - materialUse) / (materialUse - previousUse)
+            terminal = solver.TrialLambdaUncertainty(mAbsolute, 0#, endUncertainty, componentwise:=True)
+            terminal = terminal And (endUncertainty + remainder <= mAccuracy.MaterialTolerance(found, found, verifiedDesignLoad:=mDesign))
+        End If
+        AcceptOrdinary solver, field, actual, 1#, found
+        If terminal Then
+            mLimitLambda = found: mLimitPoint = governingPoint: mLimitSide = governingSide: mUse = materialUse
+            mUncertainty = endUncertainty: mRemainder = remainder
+            ContinueInteriorPeakToLimit = True
+            Exit Function
+        End If
+        previousUse = materialUse: previousLoad = found
+    Next i
 End Function
 
 ' Погрешность вершины на конечной границе состоит из силовой неопределённости и остатка до физического ограничения.

@@ -67,6 +67,7 @@ Private Const YIELD_TRACE_ITERATIONS As Long = 3
 Private Const YIELD_DAMPING_STEPS As Long = 8
 Private Const YIELD_ROOT_TOLERANCE As Double = 0.0000001 ' МПа в пробном критерии бетона.
 Private Const PRINCIPAL_EVENT_TOLERANCE As Double = 0.000001 ' МПа: общая точка проверяется строже штатного равновесия.
+Private Const PEAK_SPECTRAL_CANDIDATES As Long = 4 ' Число ближайших переходов для сравнительной оценки чувствительности.
 Private Const YIELD_EVENT_TOLERANCE As Double = 0.000001 ' МПа: численная доводка события без изменения силовой приёмки.
 Private Const YIELD_EVENT_HALF_ERROR As Double = 0.005 ' Относительный допуск согласованности состояний материального перехода.
 Private Const YIELD_EVENT_RADIUS As Double = 1# ' Исходящая CDP-проба ограничена предыдущим механическим шагом; точка события — четвертью.
@@ -84,6 +85,13 @@ Private Type TYieldStation
     principalIndex As Long ' 0 — поверхность CDP; 1..3 — главные напряжения прогноза ASD от старшего к младшему.
     FromValue As Double
     ToValue As Double
+End Type
+
+Private Type TPeakSpectralEvent
+    station As TYieldStation
+    fraction As Double
+    lowerFraction As Double
+    upperFraction As Double
 End Type
 
 Private Type TSolveEffort
@@ -2709,19 +2717,21 @@ End Sub
 
 ' Делит фактический отрезок до заданной материальной координаты, лежащей между концами.
 Private Function LocateYieldCoordinate(ByRef station As TYieldStation, ByRef field() As Double, _
-        ByRef ends() As Double, ByVal target As Double, ByRef fraction As Double) As Boolean
+        ByRef ends() As Double, ByVal target As Double, ByRef fraction As Double, _
+        Optional ByVal lowerFraction As Double = 0#, Optional ByVal upperFraction As Double = 1#, _
+        Optional ByVal rootTolerance As Double = YIELD_ROOT_TOLERANCE) As Boolean
     Dim response As CCoupledReinforcedResponse: Set response = YieldResponse(station.side)
     Dim leftStrain(1 To COMPONENT_COUNT) As Double, rightStrain(1 To COMPONENT_COUNT) As Double
     Dim strain(1 To COMPONENT_COUNT) As Double, unused(1 To COMPONENT_COUNT) As Double
     YieldStrain station.point, station.side, field, leftStrain
     YieldStrain station.point, station.side, ends, rightStrain
     Dim low As Double, high As Double, value As Double, j As Long, i As Long
-    high = 1#
+    low = lowerFraction: high = upperFraction
     For j = 1 To 40
         fraction = 0.5 * (low + high)
         For i = 1 To COMPONENT_COUNT: strain(i) = leftStrain(i) + fraction * (rightStrain(i) - leftStrain(i)): Next i
         If Not ReadTransitionValue(station, strain, value, unused, False) Then Exit Function
-        If Abs(value - target) <= YIELD_ROOT_TOLERANCE Then
+        If Abs(value - target) <= rootTolerance Then
             LocateYieldCoordinate = True
             Exit Function
         End If
@@ -6431,19 +6441,26 @@ End Function
 Private Function TryPrincipalPeakTrial(ByRef station As TYieldStation, ByRef origin() As Double, ByRef previous() As Double, _
         ByRef older() As Double, ByVal at As Double, ByVal last As Double, ByVal target As Double, ByVal radius As Double, _
         ByVal forceTolerance As Double, ByVal absoluteTolerance As Double, ByVal lambdaAllowance As Double, _
-        ByVal maxIterations As Long, ByRef found As Double, ByRef uncertainty As Double) As Boolean
+        ByVal maxIterations As Long, ByRef found As Double, ByRef uncertainty As Double, _
+        Optional ByRef eventSeed As Variant, Optional ByVal eventLambda As Double = 0#) As Boolean
     If Not PrepareHybridScales() Then Exit Function
     Dim originalPhase As Double: originalPhase = mTargetControl
     Dim i As Long, field() As Double, solution() As Double, load(1 To COMPONENT_COUNT) As Double
     ReDim mHybridSeed(1 To mDegreeCount + 1)
     For i = 1 To mDegreeCount: mHybridSeed(i) = origin(i): Next i
     mHybridSeed(mDegreeCount + 1) = at: mHybridOriginRevision = mAcceptedRevision
+    Dim seeded As Boolean: seeded = IsArray(eventSeed)
+    If seeded Then
+        For i = 1 To mDegreeCount: mHybridSeed(i) = eventSeed(i): Next i
+        mHybridSeed(mDegreeCount + 1) = eventLambda
+    End If
     mHybridAbsoluteTolerance = forceTolerance: mHybridRelativeTolerance = 0#
     ActivateHybridContext
     On Error GoTo Failed
     Set mScalarControl = CreateMaterialConstraint(station.point, station.side, station.principalIndex, target)
     If mScalarControl Is Nothing Then GoTo Finished
-    If Not TryBoundedCompressionStep(radius, maxIterations, solution, 0, forceTolerance, PRINCIPAL_EVENT_TOLERANCE, radius) Then GoTo Finished
+    If Not TryBoundedCompressionStep(radius, maxIterations, solution, 0, forceTolerance, PRINCIPAL_EVENT_TOLERANCE, radius, _
+            checkSeed:=seeded) Then GoTo Finished
     ReadEquationField solution, field, found
     mHybridActive = False: Set mScalarControl = Nothing
     If found <= last Or Abs(found - at) >= lambdaAllowance Then GoTo Finished
@@ -6455,7 +6472,11 @@ Private Function TryPrincipalPeakTrial(ByRef station As TYieldStation, ByRef ori
     If Abs(value - target) > PRINCIPAL_EVENT_TOLERANCE Then GoTo Finished
     If Not PublishPrincipalCandidate(field, found, mControlProjection, forceTolerance) Then GoTo Finished
     If GoverningMaterialUse(False) > 1# Then GoTo Finished
-    If Not TrialLambdaUncertainty(absoluteTolerance, 0#, uncertainty) Then GoTo Finished
+    If seeded Then
+        If Not TryPrincipalPeakUncertainty(station, field, absoluteTolerance, uncertainty) Then GoTo Finished
+    ElseIf Not TrialLambdaUncertainty(absoluteTolerance, 0#, uncertainty) Then
+        GoTo Finished
+    End If
     If uncertainty + Abs(found - at) > lambdaAllowance Then GoTo Finished
     mMeta.diagnosticDetails = DiagnosticSummary() & "; знаковое уточнение пика ASD, точка " & CStr(station.point) & _
         "; станция " & CStr(station.side) & "; координата " & CStr(station.principalIndex) & _
@@ -6474,14 +6495,64 @@ Failed:
     If number <> 6 And number <> 11 Then Err.Raise number, source, description
 End Function
 
+' Уточняет знак в окрестности вершины, включая переходы без смены знака на концах поправки.
 Friend Function TryRefineASDPrincipalPeak(ByRef base() As Double, ByRef direction() As Double, _
         ByRef older() As Double, ByRef previous() As Double, ByRef origin() As Double, _
         ByVal last As Double, ByVal at As Double, ByVal lambdaAllowance As Double, ByVal absoluteTolerance As Double, _
         ByVal relativeTolerance As Double, ByVal maxIterations As Long, ByRef found As Double, ByRef uncertainty As Double, _
         Optional ByVal preferredSign As Long = 0) As Boolean
+    Dim correction() As Double, extent() As Double, radius As Double, fraction As Double
+    If Not PreparePrincipalPeak(base, direction, older, previous, origin, last, at, lambdaAllowance, maxIterations, _
+            correction, extent, radius, fraction) Then Exit Function
+    Dim station As TYieldStation, offset As Double, face As Long, tolerance As Double
+    If FirstYieldCrossing(origin, extent, station) Then
+        If station.principalIndex > 0 Then
+            offset = GeomMin(10# * PRINCIPAL_EVENT_TOLERANCE, 0.125 * GeomMax(Abs(station.FromValue), Abs(station.ToValue)))
+            If offset > 2# * PRINCIPAL_EVENT_TOLERANCE Then
+                tolerance = 0.1 * EquilibriumTolerance(absoluteTolerance, relativeTolerance)
+                face = Sgn(station.FromValue)
+                If preferredSign <> 0 Then face = Sgn(preferredSign)
+                If TryPrincipalPeakTrial(station, origin, previous, older, at, last, face * offset, radius, _
+                        tolerance, absoluteTolerance, lambdaAllowance, maxIterations, found, uncertainty) Then
+                    TryRefineASDPrincipalPeak = True
+                    Exit Function
+                End If
+                If preferredSign = 0 And Not WallTimeExpired Then
+                    If TryPrincipalPeakTrial(station, origin, previous, older, at, last, -face * offset, radius, _
+                            tolerance, absoluteTolerance, lambdaAllowance, maxIterations, found, uncertainty) Then
+                        TryRefineASDPrincipalPeak = True
+                        Exit Function
+                    End If
+                End If
+            End If
+        End If
+    End If
+    Dim originalError As Double
+    TryRefineASDPrincipalPeak = TryInteriorPeakTrial(origin, previous, older, at, last, extent, correction, radius, fraction, _
+        absoluteTolerance, relativeTolerance, lambdaAllowance, maxIterations, preferredSign, found, uncertainty, originalError)
+End Function
+
+' Уточняет исходный максимум через внутренние спектральные переходы и возвращает обе оценки его неопределённости.
+Friend Function TryRefineASDInteriorPeak(ByRef base() As Double, ByRef direction() As Double, _
+        ByRef older() As Double, ByRef previous() As Double, ByRef origin() As Double, _
+        ByVal last As Double, ByVal at As Double, ByVal lambdaAllowance As Double, ByVal absoluteTolerance As Double, _
+        ByVal relativeTolerance As Double, ByVal maxIterations As Long, ByRef found As Double, ByRef uncertainty As Double, _
+        ByRef originalError As Double) As Boolean
+    Dim correction() As Double, extent() As Double, radius As Double, fraction As Double
+    If Not PreparePrincipalPeak(base, direction, older, previous, origin, last, at, lambdaAllowance, maxIterations, _
+            correction, extent, radius, fraction) Then Exit Function
+    TryRefineASDInteriorPeak = TryInteriorPeakTrial(origin, previous, older, at, last, extent, correction, radius, fraction, _
+        absoluteTolerance, relativeTolerance, lambdaAllowance, maxIterations, 0, found, uncertainty, originalError)
+End Function
+
+' Строит ограниченную пробную поправку на плоскости вершины по входящему плечу.
+Private Function PreparePrincipalPeak(ByRef base() As Double, ByRef direction() As Double, _
+        ByRef older() As Double, ByRef previous() As Double, ByRef origin() As Double, _
+        ByVal last As Double, ByVal at As Double, ByVal lambdaAllowance As Double, ByVal maxIterations As Long, _
+        ByRef correction() As Double, ByRef extent() As Double, ByRef radius As Double, ByRef fraction As Double) As Boolean
     If Not mUseSpatialHistory Or Not HasPrincipalBoundaries Or mHybridActive Then Exit Function
     If at <= last Or lambdaAllowance <= 0# Or maxIterations < 2 Or WallTimeExpired Then Exit Function
-    Dim radius As Double: radius = 0.5 * SpatialFieldDistance(previous, origin)
+    radius = 0.5 * SpatialFieldDistance(previous, origin)
     If radius <= 0# Then Exit Function
     Dim phase() As Double, directionField() As Double, phaseTarget As Double, width As Double, i As Long
     ReDim directionField(1 To mDegreeCount)
@@ -6498,30 +6569,190 @@ Friend Function TryRefineASDPrincipalPeak(ByRef base() As Double, ByRef directio
     Dim load(1 To COMPONENT_COUNT) As Double
     SetControlledLoad at, load
     If Not Evaluate(origin, True, recordTrial:=False, consistentBranch:=True, refinedBranch:=True) Then Exit Function
-    Dim correction() As Double
     If Not SolveCorrection(origin, correction) Then Exit Function
-    Dim extent() As Double, updateSize As Double
+    Dim updateSize As Double
     extent = origin
     For i = 1 To mDegreeCount: extent(i) = extent(i) + correction(i): Next i
     updateSize = SpatialFieldDistance(origin, extent)
+    fraction = 1#
     If updateSize > radius Then
-        For i = 1 To mDegreeCount: extent(i) = origin(i) + correction(i) * (radius / updateSize): Next i
+        fraction = radius / updateSize
+        For i = 1 To mDegreeCount: extent(i) = origin(i) + correction(i) * fraction: Next i
     End If
-    Dim station As TYieldStation
-    If Not FirstYieldCrossing(origin, extent, station) Then Exit Function
-    If station.principalIndex = 0 Then Exit Function
-    Dim offset As Double, face As Long, planeForceTolerance As Double
-    offset = GeomMin(10# * PRINCIPAL_EVENT_TOLERANCE, 0.125 * GeomMax(Abs(station.FromValue), Abs(station.ToValue)))
-    If offset <= 2# * PRINCIPAL_EVENT_TOLERANCE Then Exit Function
-    planeForceTolerance = 0.1 * EquilibriumTolerance(absoluteTolerance, relativeTolerance)
-    face = Sgn(station.FromValue)
-    If preferredSign <> 0 Then face = Sgn(preferredSign)
-    If TryPrincipalPeakTrial(station, origin, previous, older, at, last, face * offset, radius, _
-            planeForceTolerance, absoluteTolerance, lambdaAllowance, maxIterations, found, uncertainty) Then
-        TryRefineASDPrincipalPeak = True
-    ElseIf preferredSign = 0 And Not WallTimeExpired Then
-        TryRefineASDPrincipalPeak = TryPrincipalPeakTrial(station, origin, previous, older, at, last, -face * offset, radius, _
-            planeForceTolerance, absoluteTolerance, lambdaAllowance, maxIterations, found, uncertainty)
+    PreparePrincipalPeak = True
+End Function
+
+' Сверяет нули определителя со знаками главных напряжений по обе стороны каждого корня.
+Private Sub CollectPeakSpectralEvents(ByRef origin() As Double, ByRef extent() As Double, ByRef events() As TPeakSpectralEvent)
+    Dim point As Long, side As Long, component As Long, rootIndex As Long, count As Long, slot As Long, principal As Long
+    Dim leftStrain(1 To COMPONENT_COUNT) As Double, rightStrain(1 To COMPONENT_COUNT) As Double
+    Dim stress(1 To COMPONENT_COUNT) As Double, change(1 To COMPONENT_COUNT) As Double, roots(1 To 3) As Double
+    Dim values(1 To COMPONENT_COUNT) As Double, left(1 To 3) As Double, right(1 To 3) As Double
+    Dim lower As Double, upper As Double, trace As Double, intensity As Double
+    Dim response As CCoupledReinforcedResponse
+    For slot = 1 To PEAK_SPECTRAL_CANDIDATES: events(slot).fraction = 2#: Next slot
+    For side = -1 To 1
+        Set response = YieldResponse(side)
+        For point = 1 To mPointCount
+            If WallTimeExpired Then Exit Sub
+            YieldStrain point, side, origin, leftStrain
+            YieldStrain point, side, extent, rightStrain
+            If response.TryReadASDEffectiveStress(point, leftStrain, stress) And _
+                    response.TryReadASDEffectiveStress(point, rightStrain, change) Then
+                For component = 1 To COMPONENT_COUNT: change(component) = change(component) - stress(component): Next component
+                count = CoupledPrincipalRootFractions(stress, change, roots)
+                For rootIndex = 1 To count
+                    If roots(rootIndex) >= events(PEAK_SPECTRAL_CANDIDATES).fraction Then Exit For
+                    lower = 0#: upper = 1#
+                    If rootIndex > 1 Then lower = roots(rootIndex - 1)
+                    If rootIndex < count Then upper = roots(rootIndex + 1)
+                    lower = 0.5 * (lower + roots(rootIndex)): upper = 0.5 * (roots(rootIndex) + upper)
+                    For component = 1 To COMPONENT_COUNT: values(component) = stress(component) + lower * change(component): Next component
+                    CoupledStressInvariants values, trace, intensity, left(1), left(2), left(3)
+                    For component = 1 To COMPONENT_COUNT: values(component) = stress(component) + upper * change(component): Next component
+                    CoupledStressInvariants values, trace, intensity, right(1), right(2), right(3)
+                    For principal = 1 To 3
+                        If (left(principal) < 0#) <> (right(principal) < 0#) Then
+                            slot = PEAK_SPECTRAL_CANDIDATES
+                            If roots(rootIndex) >= events(slot).fraction Then Exit For
+                            Do While slot > 1
+                                If events(slot - 1).fraction <= roots(rootIndex) Then Exit Do
+                                events(slot) = events(slot - 1): slot = slot - 1
+                            Loop
+                            With events(slot)
+                                .fraction = roots(rootIndex): .lowerFraction = lower: .upperFraction = upper
+                                .station.point = point: .station.side = side: .station.principalIndex = principal
+                                .station.FromValue = left(principal): .station.ToValue = right(principal)
+                            End With
+                        End If
+                    Next principal
+                Next rootIndex
+            End If
+        Next point
+    Next side
+End Sub
+
+' Оценивает чувствительность lambda на секущей выбранного главного напряжения.
+Private Function TryPrincipalPeakUncertainty(ByRef station As TYieldStation, ByRef field() As Double, _
+        ByVal tolerance As Double, ByRef uncertainty As Double, Optional ByVal reuseMatrix As Boolean = False) As Boolean
+    Dim unit() As Double, strain(1 To COMPONENT_COUNT) As Double, gradient(1 To COMPONENT_COUNT) As Double
+    Dim projection() As Double, saved() As Double, previousTarget As Double, target As Double, value As Double, i As Long, component As Long
+    YieldStrain station.point, station.side, field, strain
+    If Not ReadTransitionValue(station, strain, value, gradient) Then Exit Function
+    ReDim unit(1 To mDegreeCount), projection(1 To mDegreeCount)
+    For i = 1 To mGaugeStart - 1
+        unit(i) = 1#
+        YieldStrain station.point, station.side, unit, strain
+        unit(i) = 0#
+        For component = 1 To COMPONENT_COUNT: projection(i) = projection(i) + gradient(component) * strain(component): Next component
+        projection(i) = projection(i) / mReferenceModulus
+        target = target + projection(i) * field(i)
+    Next i
+    saved = mControlProjection: previousTarget = mTargetControl
+    mControlProjection = projection: mTargetControl = target
+    On Error GoTo Failed
+    If reuseMatrix Then
+        TryPrincipalPeakUncertainty = TryEstimateFromTrialEquations(tolerance, 0#, uncertainty, componentwise:=True)
+    Else
+        TryPrincipalPeakUncertainty = TrialLambdaUncertainty(tolerance, 0#, uncertainty, componentwise:=True)
+    End If
+    mControlProjection = saved: mTargetControl = previousTarget
+    Exit Function
+Failed:
+    Dim number As Long, source As String, description As String
+    number = Err.number: source = Err.source: description = Err.description
+    mControlProjection = saved: mTargetControl = previousTarget
+    Err.Raise number, source, description
+End Function
+
+' Сохраняет касательную и силовой остаток вершины для проверки после решения правого плеча.
+Friend Function CapturePeakEquations(ByRef matrix() As Double, ByRef residual() As Double) As Boolean
+    RequireCandidate
+    If Not Evaluate(mCandidate, True, True, recordTrial:=False, consistentBranch:=mConsistentControl, _
+            refinedBranch:=mRefinedControlTangent) Then Exit Function
+    Dim dimension As Long, i As Long, j As Long
+    dimension = mDegreeCount + 1
+    BuildControlledMatrix matrix, dimension, mCandidate
+    residual = mResidual
+    For i = mGaugeStart To mDegreeCount
+        residual(i) = residual(i) * mReferenceModulus
+        For j = 1 To dimension: matrix(j, i) = matrix(j, i) * mReferenceModulus: Next j
+    Next i
+    CapturePeakEquations = True
+End Function
+
+' Оценивает погрешность вершины по сохранённой касательной и секущей двух плеч.
+Friend Function TryEstimatePeakAtSecant(ByRef matrix() As Double, ByRef residual() As Double, _
+        ByRef first() As Double, ByRef last() As Double, ByVal tolerance As Double, ByRef uncertainty As Double) As Boolean
+    Dim movement() As Double, phase() As Double, coordinate As Double, width As Double, i As Long, j As Long
+    movement = last
+    For i = 1 To mDegreeCount: movement(i) = last(i) - first(i): Next i
+    If Not SelectSpatialDirectionControl(first, last, movement, phase, coordinate, width) Then Exit Function
+    Dim dimension As Long, transpose() As Double, dual() As Double
+    dimension = mDegreeCount + 1
+    ReDim transpose(1 To dimension, 1 To dimension), dual(1 To dimension)
+    dual(dimension) = 1#
+    For i = 1 To mDegreeCount
+        For j = 1 To dimension: transpose(i, j) = matrix(j, i): Next j
+        transpose(dimension, i) = phase(i) * mReferenceModulus
+    Next i
+    Dim system As New CCoupledLinearSystem
+    If Not system.Solve(transpose, dual, dimension) Then Exit Function
+    uncertainty = Abs(dual(dimension)) * tolerance
+    For i = 1 To mDegreeCount
+        uncertainty = uncertainty + Abs(dual(i)) * GeomMax(tolerance, Abs(residual(i)))
+    Next i
+    uncertainty = uncertainty + 0.000000000002
+    TryEstimatePeakAtSecant = True
+End Function
+
+' Выбирает ближайшую спектральную область по оценке погрешности и решает полное равновесие около границы.
+Private Function TryInteriorPeakTrial(ByRef origin() As Double, ByRef previous() As Double, ByRef older() As Double, _
+        ByVal at As Double, ByVal last As Double, ByRef extent() As Double, ByRef correction() As Double, _
+        ByVal radius As Double, ByVal correctionFraction As Double, ByVal absoluteTolerance As Double, _
+        ByVal relativeTolerance As Double, ByVal allowance As Double, ByVal iterations As Long, ByVal requestedSign As Long, _
+        ByRef found As Double, ByRef uncertainty As Double, ByRef originalError As Double) As Boolean
+    If WallTimeExpired Then Exit Function
+    originalError = 0#
+    Dim events(1 To PEAK_SPECTRAL_CANDIDATES) As TPeakSpectralEvent
+    CollectPeakSpectralEvents origin, extent, events
+    If events(1).fraction >= 1# Or WallTimeExpired Then Exit Function
+    Dim tolerance As Double: tolerance = EquilibriumTolerance(absoluteTolerance, relativeTolerance)
+    If Not PublishPrincipalCandidate(origin, at, mControlProjection, tolerance) Then Exit Function
+    Dim built As Boolean: built = Evaluate(origin, True, True, recordTrial:=False)
+    Dim rank As Long, i As Long, estimate As Double, bestEstimate As Double
+    If built Then
+        bestEstimate = allowance
+        For i = 1 To PEAK_SPECTRAL_CANDIDATES
+            If events(i).fraction >= 1# Or WallTimeExpired Then Exit For
+            If TryPrincipalPeakUncertainty(events(i).station, origin, absoluteTolerance, estimate, reuseMatrix:=True) Then
+                If estimate > 0# And estimate < bestEstimate Then rank = i: bestEstimate = estimate
+            End If
+        Next i
+    End If
+    mCandidateReady = False
+    If rank = 0 Or WallTimeExpired Then Exit Function
+
+    Dim selectedEvent As TPeakSpectralEvent: selectedEvent = events(rank)
+    Dim target As Double, face As Long, position As Double, adjustedPosition As Double
+    face = requestedSign
+    If face = 0 Then face = Sgn(selectedEvent.station.ToValue)
+    If face = 0 Then Exit Function
+    target = face * 10# * PRINCIPAL_EVENT_TOLERANCE
+    position = selectedEvent.fraction
+    If (selectedEvent.station.FromValue < target) <> (selectedEvent.station.ToValue < target) Then
+        If LocateYieldCoordinate(selectedEvent.station, origin, extent, target, adjustedPosition, _
+                selectedEvent.lowerFraction, selectedEvent.upperFraction, 0.1 * PRINCIPAL_EVENT_TOLERANCE) Then position = adjustedPosition
+    End If
+    Dim field() As Double, seed As Variant, seedLambda As Double
+    field = origin
+    For i = 1 To mDegreeCount: field(i) = origin(i) + position * (extent(i) - origin(i)): Next i
+    seed = field: seedLambda = at + position * correctionFraction * correction(mDegreeCount + 1)
+    If seedLambda <= 0# Then seedLambda = at
+    If TryPrincipalPeakTrial(selectedEvent.station, origin, previous, older, at, last, target, radius, _
+            tolerance, absoluteTolerance, allowance, iterations, found, uncertainty, eventSeed:=seed, eventLambda:=seedLambda) Then
+        originalError = bestEstimate
+        TryInteriorPeakTrial = True
     End If
 End Function
 
