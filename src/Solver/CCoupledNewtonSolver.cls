@@ -6119,6 +6119,15 @@ Failed:
     Err.Raise number, origin, problem
 End Function
 
+' Готовит распределённую меру сжатия только для пространственного закона ASD.
+Friend Function CreateDistributedCompression() As CCoupledDistributedCompression
+    If Not mUseSpatialHistory Or Not HasPrincipalBoundaries Then Exit Function
+    Dim material As New CCoupledDistributedCompression
+    material.Initialize Me, mSection, ReinforcedResponseAtStation(-1), ReinforcedResponseAtStation(0), _
+        ReinforcedResponseAtStation(1), SPATIAL_HALF_STEP
+    Set CreateDistributedCompression = material
+End Function
+
 ' Создаёт материальную координату по тем же операторам и станциям, что и уравнения равновесия.
 Friend Function CreateMaterialArc() As CCoupledASDMaterialArc
     Dim arc As New CCoupledASDMaterialArc

@@ -556,6 +556,18 @@ Friend Sub AddCentralStrainGradient(ByVal point As Long, ByRef localGradient() A
     Next localIndex
 End Sub
 
+' Добавляет транспонированный оператор деформаций на заданной продольной станции.
+' От центра отличаются только четыре коэффициента продольного градиента.
+Friend Sub AddStationStrainGradient(ByVal point As Long, ByVal position As Double, _
+        ByRef localGradient() As Double, ByRef gradient() As Double)
+    AddCentralStrainGradient point, localGradient, gradient
+    If position = 0# Then Exit Sub
+    gradient(mGradientBase + 1) = gradient(mGradientBase + 1) + position * localGradient(3)
+    gradient(mGradientBase + 2) = gradient(mGradientBase + 2) + position * (localGradient(3) * my(point))
+    gradient(mGradientBase + 3) = gradient(mGradientBase + 3) + position * (localGradient(3) * mx(point))
+    gradient(mGradientBase + 4) = gradient(mGradientBase + 4) + position * (localGradient(5) * -my(point) + localGradient(6) * mx(point))
+End Sub
+
 ' Возвращает оператор максимального приращения деформации по трём станциям.
 ' Для точки идут ?xx, ?yy, ?xy, затем пары ?/+ для ?zz, ?xz и ?yz.
 ' Центральные значения трёх пар лежат между крайними; связи и lambda не входят в деформации.

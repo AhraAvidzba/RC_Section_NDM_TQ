@@ -449,6 +449,7 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
     Dim reducedIncrement As Double, lastReducedProbe As Long
     Dim dispatch As Long, deferReduced As Boolean
     Dim useImmediateSecant As Boolean, tangentModeTried As Boolean
+    Dim distributedTried As Boolean, beforeDistributed As Long
     Dim continued As Boolean
 
     Dim testedChord As Boolean, chordUse() As Double, chordSpacing As Double, share As Double
@@ -759,6 +760,19 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
             olderLoad = previousLoad: previousLoad = factor: factor = found: peak = GeomMax(peak, found)
             previousHadCuts = (cuts > 0)
             previousUse = currentUse: currentUse = concrete: cuts = 0
+            If Not distributedTried And mUseRefinedEntry And mTrackPrior And Not mAccuracy.StopAfterFirstPeak And _
+                    Not solver.BuildsCapacityGuide And factor >= peak And Not mBudget.IsExpired Then
+                If RisingCompressionSupportsHandoff(solver, older, previous, current, previousLoad, factor, currentUse) Then
+                    distributedTried = True: beforeDistributed = mFields.Count
+                    ContinueByDistributedCompression solver, baseLoad, direction, older, previous, current, olderLoad, previousLoad, factor, previousUse, currentUse
+                    If mLimitLambda > 0# Or mBudget.IsExpired Then Exit For
+                    If mFields.Count > beforeDistributed Then
+                        peak = mPeak: stepSize = GeomMin(initialLength, solver.SpatialFieldDistance(previous, current))
+                        useImmediateSecant = True
+                        GoTo ContinueChord
+                    End If
+                End If
+            End If
             If (mUseShortenedDecline Or (mAdaptiveGuideRecovery And Not solver.BuildsCapacityGuide)) And Not materialAdvance Then
                 ' При малых поправках у верхней границы увеличиваем длину следующего прогноза.
                 If stepSize >= 3.9 * initialLength And cosine >= 0.98 And solver.SpatialFieldDistance(trial, response) <= 0.25 * stepSize Then
@@ -2242,6 +2256,119 @@ Private Sub RecoverWithDirectedSteel(ByVal solver As CCoupledNewtonSolver, ByRef
             If TryFinalizeDirectedCompression(solver, baseLoad, direction, previous, current, last, at, acceptedWidth) Then Exit Sub
         End If
         utilization = use
+    Next stepIndex
+End Sub
+
+' Оценивает расстояние до предела по двум последним приращениям сжатия в определяющей точке.
+Private Function RisingCompressionSupportsHandoff(ByVal solver As CCoupledNewtonSolver, ByRef older() As Double, _
+        ByRef previous() As Double, ByRef current() As Double, ByVal last As Double, ByVal factor As Double, _
+        ByVal utilization As Double) As Boolean
+    If mFields.Count < 5 Or last >= factor Or mBudget.IsExpired Then Exit Function
+    Dim point As Long, station As Long, historic As Double, limit As Double, earlier As Double, prior As Double, raw As Double
+    If Not solver.TrySelectASDCompressionControl(point, station, historic, limit) Then Exit Function
+    If Not solver.TryReadFieldCompression(point, station, older, earlier) Then Exit Function
+    If Not solver.TryReadFieldCompression(point, station, previous, prior) Then Exit Function
+    If Not solver.TryReadFieldCompression(point, station, current, raw) Then Exit Function
+    If raw < 0.995 * historic Or historic / limit + 0.000000000001 < utilization Then Exit Function
+    Dim increment As Double: increment = GeomMin(raw - prior, prior - earlier)
+    If increment <= 0# Then Exit Function
+    RisingCompressionSupportsHandoff = ((limit - raw) / increment <= 6#)
+End Function
+
+' Продолжает равновесие по распределённому сжатию с укорочением шага при отказе.
+' Средняя деформация задаёт только следующую точку траектории. Для остановки проверяется определяющий материал.
+Private Sub ContinueByDistributedCompression(ByVal solver As CCoupledNewtonSolver, ByRef baseLoad() As Double, _
+        ByRef direction() As Double, ByRef older() As Double, ByRef previous() As Double, ByRef current() As Double, _
+        ByRef oldLoad As Double, ByRef last As Double, ByRef factor As Double, ByRef priorUse As Double, ByRef currentUse As Double)
+    Dim material As CCoupledDistributedCompression: Set material = solver.CreateDistributedCompression()
+    If material Is Nothing Then Exit Sub
+    Dim left() As Double, right() As Double, motion() As Double, plane() As Double, seed() As Double
+    Dim field() As Double, actual() As Double, stepSize As Double, target As Double, guess As Double, reached As Double
+    Dim coordinate As Double, width As Double, nominal As Double, before As Double, use As Double, distance As Double
+    Dim i As Long, degree As Long, trial As Long, stepIndex As Long, accepted As Boolean, share As Double
+    Dim total As Double, minimum As Double, maximum As Double, spacing As Double, preferredWidth As Double, nextWidth As Double
+    Dim fraction As Double, wideLoad As Double, tangentModeTried As Boolean
+    For stepIndex = 1 To MAX_TAIL_STEPS
+        If mBudget.IsExpired Or mFields.Count < 5 Then Exit Sub
+        left = mFields(mFields.Count - 3): motion = current
+        For degree = 1 To UBound(current): motion(degree) = current(degree) - left(degree): Next degree
+        If Not solver.SelectSpatialDirectionControl(left, current, motion, plane, coordinate, width) Then Exit Sub
+        total = 0#: maximum = 0#
+        For i = 1 To 4
+            left = mFields(mFields.Count - 5 + i): right = mFields(mFields.Count - 4 + i)
+            spacing = solver.SpatialFieldDistance(left, right)
+            If i = 1 Then minimum = spacing
+            total = total + spacing: minimum = GeomMin(minimum, spacing): maximum = GeomMax(maximum, spacing)
+        Next i
+        nominal = 0.5 * (total - minimum - maximum) ' Медиана четырёх последних приращений.
+        If nominal <= 0# Then Exit Sub
+        mTrace.ReadPoint mFields.Count - 3, fraction, wideLoad
+        If fraction <> 1# Then Exit Sub
+        before = material.ValueAt(current): accepted = False
+        preferredWidth = 2# * nominal
+        If nextWidth > 0# Then preferredWidth = GeomMin(preferredWidth, nextWidth)
+        For trial = 0 To 3
+            If mBudget.IsExpired Then Exit Sub
+            stepSize = preferredWidth / (2# ^ trial): share = stepSize / width
+            seed = current
+            For degree = 1 To UBound(seed): seed(degree) = current(degree) + share * motion(degree): Next degree
+            target = material.ValueAt(seed): guess = factor + share * (factor - wideLoad)
+            If target > before And guess > 0# Then
+                material.SetTarget target
+                If solver.TryGuidedEquilibrium(baseLoad, direction, plane, coordinate + stepSize, guess, reached, seed, _
+                        stepSize, mAbsolute, mRelative, GeomMin(20, mIterations), constraint:=material) Then
+                    solver.CopyTrial field, actual
+                    If CheckedDirectedAdvance(solver, previous, current, field, reached, distance, use) Then
+                        If distance <= 2# * stepSize Then accepted = True: Exit For
+                    End If
+                End If
+            End If
+            solver.DiscardStep
+        Next trial
+        If Not accepted Then Exit Sub
+        If reached >= mPeak And mAccuracy.IsMaterialStrainLocalized(use) Then
+            Dim nearField As Variant, nearFactor As Double, restored As Double
+            nearField = field
+            If LocateCompression(solver, baseLoad, direction, previous, current, last, factor, _
+                    priorUse, currentUse, mPeak, nearFactor, nearField, reached, use) Then
+                If nearFactor >= mPeak Then
+                    solver.CopyTrial field, actual
+                    AcceptOrdinary solver, field, actual, 1#, nearFactor
+                    mLimitLambda = nearFactor
+                    Exit Sub
+                End If
+            End If
+            solver.DiscardStep
+            If Not solver.TryGuidedEquilibrium(baseLoad, direction, plane, coordinate + stepSize, reached, restored, field, _
+                    stepSize, mAbsolute, mRelative, GeomMin(20, mIterations), constraint:=material, checkSeed:=True) Then Exit Sub
+            solver.CopyTrial field, actual
+            If restored <> reached Or Not CheckedDirectedAdvance(solver, previous, current, field, restored, distance, use) Then
+                solver.DiscardStep: Exit Sub
+            End If
+        End If
+        AcceptOrdinary solver, field, actual, 1#, reached
+        older = previous: previous = current: current = field
+        oldLoad = last: last = factor: factor = reached
+        priorUse = currentUse: currentUse = use
+        If Not tangentModeTried And trial > 0 And factor >= mPeak And use > priorUse And factor > last Then
+            ' Укороченный растущий шаг может быть направлен поперёк более податливой ветви касательной.
+            tangentModeTried = True
+            solver.UseJointSpectralTangent
+            If solver.TryRecoverTangentMode(baseLoad, direction, previous, last, factor, mMaxLambda, _
+                    mAbsolute, mRelative, field, actual, reached) Then
+                use = solver.GoverningMaterialUse(False)
+                distance = solver.SpatialFieldDistance(current, field): stepSize = distance
+                Call AcceptOrdinary(solver, field, actual, 1#, reached)
+                older = previous: previous = current: current = field
+                oldLoad = last: last = factor: factor = reached
+                priorUse = currentUse: currentUse = use
+            End If
+        End If
+        If use >= 1# - 2# * mAccuracy.MaterialStrainRelativeTolerance And reached >= mPeak Then
+            If TryFinalizeDirectedCompression(solver, baseLoad, direction, previous, current, last, factor, stepSize) Then Exit Sub
+        End If
+        If trial >= 3 And distance < 0.35 * nominal Then Exit Sub
+        nextWidth = 1.25 * stepSize
     Next stepIndex
 End Sub
 
