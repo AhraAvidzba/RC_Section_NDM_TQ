@@ -1154,22 +1154,25 @@ Friend Sub RefinePriorPeak(ByRef offset() As Double, ByRef direction() As Double
     If terminalInput Then shoulder = peak
     Dim field() As Double, actual() As Double, current() As Double, center(0 To 2) As Double
     Dim point As Long, side As Long, limit As Double, currentFactor As Double
-    Dim reuse As Boolean, witness As Variant
+    Dim reuse As Boolean, witness As Variant, acceptedPrefix As CCoupledASDHistoryCheckpoint
     If Not common Is Nothing Then
-        If common.Count = 3 Then
+        If common.Count >= 3 Then
             Dim sharedFields As Collection, sharedTrace As CCoupledLoadTrace
             Set sharedFields = common(1): Set sharedTrace = common(2)
             If (sharedFields Is history) And (sharedTrace Is original) Then
                 witness = common(3)
                 reuse = (witness(0) = peak)
+                If common.Count = 4 Then Set acceptedPrefix = common(4)
             End If
         End If
     End If
     If reuse Then
         If mBudget.IsExpired Then detail = "Время повторной проверки истекло.": Exit Sub
-        If Not ordinary.ReplayAcceptedFields(history, peak - 1) Then
-            detail = "Не восстановлен проверенный префикс."
-            Exit Sub
+        If Not ordinary.TryRestoreASDHistory(acceptedPrefix, history, peak - 1) Then
+            If Not ordinary.ReplayAcceptedFields(history, peak - 1) Then
+                detail = "Не восстановлен проверенный префикс."
+                Exit Sub
+            End If
         End If
         For i = 1 To peak - 1
             original.ReadPoint i, fraction, factor
@@ -1256,6 +1259,8 @@ Friend Sub RefinePriorPeak(ByRef offset() As Double, ByRef direction() As Double
                 common.Add history: common.Add original
                 common.Add Array(peak, point, side, limit, center(0), center(1), center(2), mVerifiedDesignIndex, mDesign, mLoad, _
                                  mPeak, mPeakIndex, savedPeakActual)
+                Set acceptedPrefix = ordinary.CaptureASDHistory
+                If Not acceptedPrefix Is Nothing Then common.Add acceptedPrefix
             End If
         End If
     End If

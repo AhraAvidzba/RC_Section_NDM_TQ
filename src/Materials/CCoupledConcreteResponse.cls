@@ -1199,6 +1199,32 @@ End Function
 Friend Sub RestoreAcceptedHistory(ByVal snapshot As CCoupledConcreteStateSnapshot)
     If Not CanRestoreAcceptedHistory(snapshot) Then InvalidInput "Снимок истории относится к другому владельцу, числу точек или редакции параметров."
     Dim values() As Double: snapshot.CopyValues Me, mConfigurationRevision, mPointCount, values
+    LoadAcceptedHistory values
+End Sub
+
+' Проверяет, что оба массива станций используют один и тот же неизменяемый закон ASD.
+Friend Function SharesASDHistoryLaw(ByVal flow As CCoupledASDFlow, ByVal pointCount As Long, ByVal guideIntegration As Boolean) As Boolean
+    If mASDFlow Is Nothing Then Exit Function
+    SharesASDHistoryLaw = (flow Is mASDFlow) And pointCount = mPointCount And guideIntegration = mGuideIntegration
+End Function
+
+' Разрешает перенос уже проверенного состояния между эквивалентными материалами подготовленных станций.
+Friend Function CanLoadASDHistory(ByVal source As CCoupledConcreteResponse, ByVal snapshot As CCoupledConcreteStateSnapshot) As Boolean
+    If mASDFlow Is Nothing Or source Is Nothing Then Exit Function
+    If Not source.SharesASDHistoryLaw(mASDFlow, mPointCount, mGuideIntegration) Then Exit Function
+    CanLoadASDHistory = source.CanRestoreAcceptedHistory(snapshot)
+End Function
+
+' Загружает только числовую историю источника. Стратегия касательных остаётся прежней.
+Friend Sub LoadASDHistory(ByVal source As CCoupledConcreteResponse, ByVal snapshot As CCoupledConcreteStateSnapshot)
+    If Not CanLoadASDHistory(source, snapshot) Then InvalidInput "Снимок несовместим с законом или интегрированием станции ASD."
+    Dim values() As Double
+    snapshot.CopyValues source, source.ConfigurationRevision, mPointCount, values
+    LoadAcceptedHistory values
+End Sub
+
+' Загружает проверенный числовой снимок и сбрасывает пробные кэши.
+Private Sub LoadAcceptedHistory(ByRef values() As Double)
     ICoupledPointResponse_ClearHistory
     Dim point As Long, component As Long
     For point = 1 To mPointCount
@@ -1222,6 +1248,7 @@ End Sub
 ' Включает интегрирование в два подшага для отдельного экземпляра построения прогноза.
 Friend Sub EnableGuideIntegration()
     If mASDFlow Is Nothing Then Err.Raise 5, , "Для прогноза требуется ASD."
+    If Not mGuideIntegration Then mConfigurationRevision = mConfigurationRevision + 1
     mGuideIntegration = True: mTrialEpoch = mTrialEpoch + 1
 End Sub
 

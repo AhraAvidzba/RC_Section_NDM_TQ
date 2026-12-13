@@ -73,6 +73,7 @@ Private mLength As Double, mArea As Double
 Private mMeta As CResultMeta
 Private mPreparationMeta As CResultMeta
 Private mIntegrationProbe As Boolean, mReferenceModulus As Double
+Private mConfigurationRevision As Long
 
 ' Подготавливает упругую систему и её геометрические операторы один раз.
 ' Координаты, обобщённые перемещения и силы нормированы по длине и площади.
@@ -83,6 +84,7 @@ Public Sub PrepareModel(ByVal section As CSectionModel, ByVal modulus As Double,
         Optional ByVal importedGrade As String = vbNullString, Optional ByVal useFullSpanGauss5 As Boolean = False, _
         Optional ByVal includeBoundaryPoints As Boolean = False, _
         Optional ByVal integrationGuide As CCoupledIntegrationGuide = Nothing, Optional ByVal boundaryPointTarget As Long = 0)
+    mConfigurationRevision = mConfigurationRevision + 1
     Set mMeta = New CResultMeta: Set mPreparationMeta = Nothing
     mIntegrationProbe = False: mReferenceModulus = modulus
     mArea = 0#
@@ -108,6 +110,11 @@ Public Sub PrepareModel(ByVal section As CSectionModel, ByVal modulus As Double,
     End If
     Set mPreparationMeta = mMeta.Clone
 End Sub
+
+' Делает непригодными снимки истории при любой новой подготовке операторов.
+Friend Property Get ConfigurationRevision() As Long
+    ConfigurationRevision = mConfigurationRevision
+End Property
 
 ' Решает при заданных усилиях относительно численного начала.
 ' Усилия и напряжения записывает после проверки невязки исходных уравнений.
@@ -1085,6 +1092,7 @@ Friend Sub InitializeIntegrationProbe(ByVal sourceQuadrature As CCoupledSectionQ
         ByVal sourceLength As Double, ByRef sourceSupport() As Long, ByVal sourceDof As Long, _
         ByVal sourceGradientBase As Long, ByVal sourceGaugeBase As Long, ByVal sourceModulus As Double, ByRef coordinates() As Double)
     If Not mQuadrature Is Nothing Then Err.Raise 5, "CCoupledElasticState", "Контрольная проекция подготавливается в новом экземпляре операторов."
+    mConfigurationRevision = mConfigurationRevision + 1
     If LBound(coordinates, 1) <> 1 Or LBound(coordinates, 2) <> 1 Or UBound(coordinates, 2) <> 3 Then _
         Err.Raise 5, "CCoupledElasticState", "Передайте координаты X/Y и площадь каждой точки интегрирования."
     Dim count As Long: count = UBound(coordinates, 1)

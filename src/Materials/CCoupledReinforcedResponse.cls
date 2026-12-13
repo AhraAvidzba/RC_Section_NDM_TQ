@@ -37,6 +37,14 @@ Private mConcreteLimits As CCoupledASDStrainLimits, mCriterionConcrete As CCoupl
 Private mTrialConcreteUtilization As Double, mAcceptedConcreteUtilization As Double
 Private mTrialConcretePoint As Long, mAcceptedConcretePoint As Long
 Private mTrialConcreteKind As ECoupledPhysicalLimitKind, mAcceptedConcreteKind As ECoupledPhysicalLimitKind
+Private mConfigurationRevision As Long
+
+Private Enum EAcceptedCriterion
+    acSteel = 1
+    acLongitudinal = 2
+    acTransverse = 3
+    acConcrete = 4
+End Enum
 
 ' Даёт доступ к чтению принятой центральной истории бетона для формирования полей результатов.
 Friend Property Get OutputConcrete() As CCoupledConcreteResponse
@@ -71,6 +79,7 @@ Friend Sub Initialize(ByVal operators As CCoupledElasticState, ByVal concrete As
         ByVal models As Object, Optional ByVal concreteLimits As CCoupledASDStrainLimits = Nothing)
     If operators Is Nothing Or concrete Is Nothing Then _
         Err.Raise 5, "CCoupledReinforcedResponse", "Для связанного отклика требуется подготовленное сечение и бетон."
+    mConfigurationRevision = mConfigurationRevision + 1
     Set mConcrete = Nothing: Set mCriterionConcrete = Nothing: Set mConcreteLimits = concreteLimits
     Erase mSteel: Erase mDirection
     mFirstSteel = operators.ConcretePointCount + 1
@@ -427,6 +436,85 @@ Private Sub ICoupledPointResponse_ClearHistory()
         ReDim mBackstress(mFirstSteel To mLastSteel, 1 To 2)
         ReDim mAxialStress(mFirstSteel To mLastSteel, 1 To 2)
     End If
+End Sub
+
+' Возвращает редакцию исходной схемы материалов и ограничений станции.
+Friend Property Get ConfigurationRevision() As Long
+    ConfigurationRevision = mConfigurationRevision
+End Property
+
+' Сохраняет только принятые материальные значения и фактические показатели остановки.
+Friend Function CaptureASDHistory() As CCoupledASDStationHistory
+    Dim concrete As CCoupledConcreteResponse: Set concrete = OutputConcrete
+    If concrete Is Nothing Then Exit Function
+    If Not concrete.HasPrincipalBoundaries Then Exit Function
+    Dim steel() As Double, revisions() As Long, point As Long
+    If mLastSteel >= mFirstSteel Then
+        ReDim steel(mFirstSteel To mLastSteel, 1 To 3): ReDim revisions(mFirstSteel To mLastSteel)
+        For point = mFirstSteel To mLastSteel
+            steel(point, 1) = mPlastic(point, mAcceptedBuffer)
+            steel(point, 2) = mBackstress(point, mAcceptedBuffer)
+            steel(point, 3) = mAxialStress(point, mAcceptedBuffer)
+            revisions(point) = mSteel(point).ConfigurationRevision
+        Next point
+    Else
+        ReDim steel(0 To 0, 1 To 3): ReDim revisions(0 To 0)
+    End If
+    Dim utilization(acSteel To acConcrete) As Double, points(acSteel To acConcrete) As Long
+    utilization(acSteel) = mAcceptedSteelUtilization: points(acSteel) = mAcceptedSteelPoint
+    utilization(acLongitudinal) = mAcceptedLongitudinalUtilization: points(acLongitudinal) = mAcceptedLongitudinalPoint
+    utilization(acTransverse) = mAcceptedTransverseUtilization: points(acTransverse) = mAcceptedTransversePoint
+    utilization(acConcrete) = mAcceptedConcreteUtilization: points(acConcrete) = mAcceptedConcretePoint
+    Dim history As New CCoupledASDStationHistory
+    history.Initialize Me, mConfigurationRevision, concrete.CaptureAcceptedHistory, steel, revisions, utilization, points, mAcceptedConcreteKind
+    Set CaptureASDHistory = history
+End Function
+
+' Сверяет расположение стальных точек и тот же неизменяемый набор ограничений.
+Friend Function SharesASDHistoryLayout(ByVal firstSteel As Long, ByVal lastSteel As Long, _
+        ByVal firstTransverse As Long, ByVal limits As CCoupledASDStrainLimits) As Boolean
+    SharesASDHistoryLayout = firstSteel = mFirstSteel And lastSteel = mLastSteel And _
+        firstTransverse = mFirstTransverse And (limits Is mConcreteLimits)
+End Function
+
+' Проверяет тот же объект диаграммы стержня и редакцию её фактических параметров.
+Friend Function UsesSteelHistoryModel(ByVal point As Long, ByVal model As CCoupledSteelModel, ByVal revision As Long) As Boolean
+    UsesSteelHistoryModel = (mSteel(point) Is model) And model.ConfigurationRevision = revision
+End Function
+
+' Ничего не меняет при проверке совместимости всех материальных данных станции.
+Friend Function CanLoadASDHistory(ByVal history As CCoupledASDStationHistory) As Boolean
+    If history Is Nothing Then Exit Function
+    Dim source As CCoupledReinforcedResponse: Set source = history.Source
+    If source Is Nothing Then Exit Function
+    If Not source.SharesASDHistoryLayout(mFirstSteel, mLastSteel, mFirstTransverse, mConcreteLimits) Then Exit Function
+    Dim concrete As CCoupledConcreteResponse: Set concrete = OutputConcrete
+    If concrete Is Nothing Then Exit Function
+    If Not concrete.CanLoadASDHistory(source.OutputConcrete, history.Concrete) Then Exit Function
+    Dim point As Long
+    For point = mFirstSteel To mLastSteel
+        If Not source.UsesSteelHistoryModel(point, mSteel(point), history.SteelRevision(point)) Then Exit Function
+    Next point
+    CanLoadASDHistory = True
+End Function
+
+' Загружает принятый отклик в буферы предварительно проверенной станции.
+Friend Sub LoadASDHistory(ByVal history As CCoupledASDStationHistory)
+    If Not CanLoadASDHistory(history) Then Err.Raise 5, "CCoupledReinforcedResponse", "Снимок несовместим с арматурой или бетоном станции ASD."
+    Dim source As CCoupledReinforcedResponse: Set source = history.Source
+    Dim concrete As CCoupledConcreteResponse: Set concrete = OutputConcrete
+    concrete.LoadASDHistory source.OutputConcrete, history.Concrete
+    Dim steel() As Double, utilization() As Double, points() As Long, point As Long
+    history.CopyAcceptedSteel steel, utilization, points, mAcceptedConcreteKind
+    For point = mFirstSteel To mLastSteel
+        mPlastic(point, mAcceptedBuffer) = steel(point, 1)
+        mBackstress(point, mAcceptedBuffer) = steel(point, 2)
+        mAxialStress(point, mAcceptedBuffer) = steel(point, 3)
+    Next point
+    mAcceptedSteelUtilization = utilization(acSteel): mAcceptedSteelPoint = points(acSteel)
+    mAcceptedLongitudinalUtilization = utilization(acLongitudinal): mAcceptedLongitudinalPoint = points(acLongitudinal)
+    mAcceptedTransverseUtilization = utilization(acTransverse): mAcceptedTransversePoint = points(acTransverse)
+    mAcceptedConcreteUtilization = utilization(acConcrete): mAcceptedConcretePoint = points(acConcrete)
 End Sub
 
 ' Ищет знаковый предел внутри линейной оценки поправки поля. Оценка

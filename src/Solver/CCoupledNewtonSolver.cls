@@ -3926,6 +3926,48 @@ Private Function ReplayAcceptedSuffix(ByVal history As Collection, ByVal firstFi
     ReplayAcceptedSuffix = True
 End Function
 
+' Снимает точную принятую историю пространственного ASD без пробных поправок.
+Friend Function CaptureASDHistory() As CCoupledASDHistoryCheckpoint
+    If Not mUseSpatialHistory Or mHybridActive Then Exit Function
+    If mCommittedFields Is Nothing Or Not HasPrincipalBoundaries Then Exit Function
+    If mCommittedFields.Count = 0 Then Exit Function
+    Dim stations(-1 To 1) As CCoupledASDStationHistory, response As CCoupledReinforcedResponse, side As Long
+    For side = -1 To 1
+        Set response = ReinforcedResponseAtStation(side)
+        If response Is Nothing Then Exit Function
+        Set stations(side) = response.CaptureASDHistory
+        If stations(side) Is Nothing Then Exit Function
+    Next side
+    Dim checkpoint As New CCoupledASDHistoryCheckpoint
+    checkpoint.Initialize mSection, mCommittedFields, stations(-1), stations(0), stations(1)
+    Set CaptureASDHistory = checkpoint
+End Function
+
+' Восстанавливает все три станции только после проверки полного префикса и параметров.
+' При несовместимости вызывающий может повторить материальное интегрирование.
+Friend Function TryRestoreASDHistory(ByVal checkpoint As CCoupledASDHistoryCheckpoint, _
+        ByVal history As Collection, ByVal lastField As Long) As Boolean
+    If checkpoint Is Nothing Or Not mUseSpatialHistory Or mHybridActive Then Exit Function
+    If Not checkpoint.MatchesPrefix(mSection, history, lastField) Then Exit Function
+    Dim stations(-1 To 1) As CCoupledReinforcedResponse, side As Long
+    For side = -1 To 1
+        Set stations(side) = ReinforcedResponseAtStation(side)
+        If stations(side) Is Nothing Then Exit Function
+        If Not stations(side).CanLoadASDHistory(checkpoint.Station(side)) Then Exit Function
+    Next side
+    ResetHistory
+    For side = -1 To 1
+        stations(side).LoadASDHistory checkpoint.Station(side)
+    Next side
+    Dim index As Long
+    For index = 1 To lastField
+        mCommittedFields.Add history(index)
+    Next index
+    mAccepted = history(lastField): mAcceptedRevision = mAcceptedRevision + lastField
+    mEnvelopePathReady = False: mEnvelopePathCount = lastField ' Координата огибающей используется только CDP.
+    TryRestoreASDHistory = True
+End Function
+
 ' Продвигает материальные буферы после успешной пробы всех точек.
 ' Цикл проб гарантирует заполнение каждой истории до смены буфера.
 Private Sub AcceptMaterialTrials()

@@ -21,6 +21,7 @@ Private mElasticModulus As Double
 Private mTensionYield As Double, mCompressionYield As Double
 Private mTensionHardening As Double, mCompressionHardening As Double
 Private mTensionLimit As Double, mCompressionLimit As Double
+Private mConfigurationRevision As Long
 
 ' Задаёт двухлинейную диаграмму с одинаковым модулем разгрузки для обоих знаков.
 ' Модули и напряжения в МПа. Предельные деформации передаются положительными.
@@ -41,7 +42,13 @@ Friend Sub Initialize(ByVal elasticModulus As Double, ByVal tensionYield As Doub
     mTensionHardening = tensionSlope / (1# - tensionSlope / elasticModulus)
     mCompressionHardening = compressionSlope / (1# - compressionSlope / elasticModulus)
     mTensionLimit = tensionLimit: mCompressionLimit = compressionLimit
+    mConfigurationRevision = mConfigurationRevision + 1
 End Sub
+
+' Позволяет отклонить историю, рассчитанную до изменения диаграммы стали.
+Friend Property Get ConfigurationRevision() As Long
+    ConfigurationRevision = mConfigurationRevision
+End Property
 
 ' Возвращает модуль материала для подготовки упругих операторов класса.
 ' До инициализации модуль равен нулю.
