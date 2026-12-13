@@ -23,6 +23,7 @@ param(
     [ValidateScript({$_ -gt 0 -and -not [double]::IsInfinity($_)})][double]$HoopSpacing = 37.5,
     [ValidateRange(1,86399)][int]$SearchSeconds,
     [switch]$UseExactYieldRatio,
+    [switch]$MatrixCase,
     [switch]$ExpectTimeOut,
     [switch]$ExpectDescendingNumFail
 )
@@ -277,6 +278,13 @@ try {
     throw 'После открытия книги изменился предел сжатия бетона или шаг хомута.'
  }
  $proof=[ordered]@{source=$sourceHash;mask=$Mask;full=[bool]$Full;directSingles=[bool]$DirectSingles;duration=$timer.Elapsed.TotalSeconds;message=[string]$calc;batch=$results;strength=$fields;integrationMode=$savedMode;forcePointTarget=$savedForcePointTarget;compressionLimit=$savedCompressionLimit;hoopSpacing=$savedHoopSpacing}
+ if ($MatrixCase) {
+    $proof['dropPercent']=$savedConfig.Range('I150').Value2
+    $proof['searchSeconds']=$book.Names.Item('rngCapacityCriteria').RefersToRange.Cells.Item(7,2).Value2
+    if (($Full -and $null -ne $proof.dropPercent) -or (-not $Full -and $proof.dropPercent -ne 5.0) -or $proof.searchSeconds -ne $SearchSeconds) {
+        throw 'После открытия книги изменился критерий или бюджет поиска предела.'
+    }
+ }
  if ($single -or $All6Fixture) {
     $inputRow=$book.Names.Item('rngLoadCombinations').RefersToRange.Cells.Item(2,1).Resize(1,15).Value2
     $proof['loads']=@(foreach ($col in $columns) {$inputRow.GetValue(1,$col)})
@@ -403,12 +411,12 @@ try {
     }
  }
  $reference = @{28 = 12.83224423; 52 = 13.57608; 54 = 8.29074757}
- if (-not $Full -and $reference.ContainsKey($Mask)) {
+ if (-not $MatrixCase -and -not $Full -and $reference.ContainsKey($Mask)) {
     if ($row[36] -cne 'CoupledDeformationControl') {throw 'Ожидалось подтверждение вершины по ветви деформационного управления.'}
     if ([Math]::Abs($factor / $reference[$Mask] - 1.0) -gt 0.02) {throw "Множитель отличается от контрольной вершины более чем на 2%: $factor"}
     if ($row[34] -notlike '*5%*') {throw 'Таблица не указывает подтверждённый спад на 5%.'}
  }
- if ($Full -and $Mask -eq 10) {
+ if (-not $MatrixCase -and $Full -and $Mask -eq 10) {
     if ($row[36] -cne 'CoupledDeformationControl' -or $row[1] -notlike '*пик ветви*бетона при сжатии*') { throw 'Для Mx+T ожидался пик, подтверждённый продолжением до предельного сжатия бетона.' }
     if ([Math]::Abs($factor / 15.926710179304049 - 1.0) -gt 0.02) { throw "Результат Mx+T расходится с независимо проверенной вершиной более чем на 2%: $factor" }
  }
@@ -450,7 +458,7 @@ try {
         throw 'Материальное окончание не удовлетворяет контролю деформации и точности нагрузки 2%.'
     }
  }
- if ($Full -and $Mask -eq 50) {
+ if (($Full -and $Mask -eq 50) -and (-not $MatrixCase -or $VerifyPriorPeak -or $VerifyRecoveredCompression)) {
     if ($VerifyPriorPeak -or (-not $VerifyRecoveredCompression -and $row[36] -ceq 'CoupledDeformationControl')) {
        if ($row[36] -cne 'CoupledDeformationControl' -or $row[1] -notlike '*пик ветви*бетона при сжатии*' -or $row[34] -notlike '*максимум нагрузки*') {
            throw "Для Mx+Qx+Qy ожидался максимум с последующим достижением предельного сжатия бетона. $($row[1])"
