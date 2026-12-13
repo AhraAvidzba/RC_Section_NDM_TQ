@@ -4775,8 +4775,22 @@ Private Function TryDeferredCrackPeak(ByVal history As Collection, ByRef current
     Else
         mPeakVerificationDetails = mPeakVerificationDetails & " | Возврат к первому трещинообразованию после восстановления нагрузки, узел " & CStr(last)
     End If
+    ' Предварительное уточнение двух скалярных разбиений оставляет половину доступных проб для двух пространственных разбиений.
+    Dim totalProbes As Long: totalProbes = mProbeBudget
+    On Error GoTo RestoreBudget
+    If beforeSpatial And mSearchAccuracy.StopAfterFirstPeak And mProbeCount < totalProbes Then
+        mProbeBudget = mProbeCount + (totalProbes - mProbeCount) \ 2
+        mPeakVerificationDetails = mPeakVerificationDetails & " | Резерв пространственной проверки, проб: " & CStr(totalProbes - mProbeBudget)
+    End If
     TryDeferredCrackPeak = VerifyMeanTensionPeak(equation, history, first, mCrackNominal, selectShoulder:=False, localCracking:=True)
+    mProbeBudget = totalProbes
     If Not TryDeferredCrackPeak Then mUnverifiedDecline = oldDecline
+    Exit Function
+RestoreBudget:
+    Dim fault As Long, origin As String, description As String
+    fault = Err.Number: origin = Err.Source: description = Err.Description
+    mProbeBudget = totalProbes: mUnverifiedDecline = oldDecline
+    Err.Raise fault, origin, description
 End Function
 
 ' Раннее уточнение по скалярной мере допустимо, пока продольная проекция шага не меньше поперечной.
