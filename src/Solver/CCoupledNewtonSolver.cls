@@ -4644,7 +4644,20 @@ Friend Function TryPreparePrincipalTransition(ByRef baseLoad() As Double, ByRef 
         If Not FollowPrincipalCoordinate(station, incomingSeed, incomingSeedLambda, Sgn(value) * gap, tolerance, maxIterations, _
                 mAccepted, radius, incoming, trialLambda, projection, absoluteTolerance, relativeTolerance) Then GoTo Unsuccessful
     End If
-    If Not SpatialIncrementAdvances(previous, mAccepted, incoming, advance, oldIncrement) Then GoTo Unsuccessful
+    If Not SpatialIncrementAdvances(previous, mAccepted, incoming, advance, oldIncrement) Then
+        If station.principalIndex = 0 Or gap <= 32# * YIELD_ROOT_TOLERANCE Or _
+                maxIterations - mIterations < 2 Or WallTimeExpired Then GoTo Unsuccessful
+        ' Граница лежит впереди опоры. Проверяем входящее равновесие ближе к границе.
+        gap = 0.5 * gap
+        tolerance = GeomMin(PRINCIPAL_EVENT_TOLERANCE, 0.125 * gap)
+        incomingSeed = face: incomingSeedLambda = faceLambda
+        Call InterpolatePrincipalSeed(station, incoming, face, trialLambda, faceLambda, _
+                Sgn(value) * gap, incomingSeed, incomingSeedLambda)
+        If Not FollowPrincipalCoordinate(station, incomingSeed, incomingSeedLambda, Sgn(value) * gap, tolerance, maxIterations, _
+                mAccepted, radius, incoming, trialLambda, projection, absoluteTolerance, relativeTolerance) Then GoTo Unsuccessful
+        If Not SpatialIncrementAdvances(previous, mAccepted, incoming, advance, oldIncrement) Then GoTo Unsuccessful
+        mMaterialEventDetails = mMaterialEventDetails & "; входящая сторона уточнена уменьшением зазора"
+    End If
     Dim designVerified As Boolean
     If Not VerifyPrincipalDesignLoad(station, mAccepted, currentLambda, incoming, trialLambda, radius, _
             absoluteTolerance, relativeTolerance, maxIterations, designVerified) Then GoTo Unsuccessful
