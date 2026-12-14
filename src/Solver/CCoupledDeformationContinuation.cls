@@ -138,6 +138,7 @@ Private mPostPeakArcTried As Boolean, mPostPeakArcStartIndex As Long, mPostPeakA
 Private mPostPeakArcProjections As Long, mPostPeakArcPoints As Long
 Private mSpatialRadiusProbes As Long, mSpatialRadiusPoints As Long
 Private Const POST_PEAK_ARC_EQUILIBRIUM_SCALE As Double = 0.1
+Private mTransverseArcSeconds As Double, mTransverseArcIterations As Long
 Private Const POST_PEAK_NEAR_EQUILIBRIUM_SCALE As Double = 1#
 Private mNearArcProbes As Long
 Private Const ARC_LOCALITY_RECOVERY_RATIO As Double = 2#
@@ -255,6 +256,7 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
     mUsesFieldControl = False: mFieldControlChanges = 0
     mSteelControlSelected = False: Erase mSteelControlProjection
     mUsesPostPeakSpatialArc = False: mPostPeakArcRevision = -1
+    mTransverseArcSeconds = 0#: mTransverseArcIterations = 0
     mTensionContinuationTried = False: mLoadRecoveredAfterPeak = False: mRecoveryDeclineSteps = 0
     mRecoveryMinimumLambda = 0#: mRecoveryMaximumLambda = 0#
     mPostPeakArcTried = False: mPostPeakArcStartIndex = 0: mPostPeakArcReason = vbNullString
@@ -568,10 +570,22 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
             If Not BeyondMaterialLimit() And trial.Lambda > current.Lambda Then
                 initialShearRadius = ResolveTransverseTrialRadius(history, left, current, trial)
                 If initialShearRadius > 0# Then
-                    shearTrialOvershot = True: smoothTrial = False
+                    Dim originalTrial As TBranchPoint, originalField() As Double, originalForces() As Double
+                    originalTrial = trial
+                    mSolver.copyTrial originalField, originalForces
                     trial.coordinate = targetCoordinate
-                    probed = TryReplaceTransverseTrial(history, left, current, trial, initialShearRadius)
-                    spatialRadiusSolved = probed
+                    spatialRadiusSolved = TryReplaceTransverseTrial(history, left, current, trial, _
+                        initialShearRadius, originalTrial.Lambda, originalField)
+                    probed = spatialRadiusSolved
+                    If spatialRadiusSolved Then
+                        shearTrialOvershot = True: smoothTrial = False
+                    ElseIf Not mSolver.WallTimeExpired Then
+                        trial = originalTrial
+                        probed = mSolver.TryRestoreControlledTrial(mOffset, mDirection, mProjection, targetCoordinate, _
+                            trial.Lambda, originalField, mAbsTol, mRelTol)
+                        shearTrialOvershot = Not probed
+                        If probed Then mProbeDetails = "После отказа дуги подтверждено исходное равновесие среднего сдвига."
+                    End If
                 End If
             End If
         End If
@@ -2849,6 +2863,8 @@ Private Function details() As String
         "; принято дуговых полей: " & CStr(mPostPeakArcPoints) & "; масштаб силового допуска дуги: " & CStr(POST_PEAK_ARC_EQUILIBRIUM_SCALE)
     If mSpatialRadiusProbes > 0 Then details = details & "; проб с заданной длиной дуги: " & CStr(mSpatialRadiusProbes) & _
         "; принято: " & CStr(mSpatialRadiusPoints)
+    If mTransverseArcSeconds > 0# Then details = details & "; необязательные сдвиговые пробы: " & _
+        CStr(mTransverseArcIterations) & " итераций за " & CStr(mTransverseArcSeconds) & " с"
     If mForceGuideProbes > 0 Then details = details & "; конечных силовых и деформационных проб: " & CStr(mForceGuideProbes) & _
         "; возвращено деформационных кандидатов: " & CStr(mForceGuideReturns)
     If mCompressionControlProbes > 0 Then details = details & "; проб текущей меры сжатия ASD: " & CStr(mCompressionControlProbes) & _
@@ -6236,15 +6252,29 @@ End Function
 ' Пробует дугу с предыдущим пространственным шагом, сохраняя исходную историю.
 ' Равновесие, продвижение, предельные деформации и максимумы далее проверяет общий цикл.
 Private Function TryReplaceTransverseTrial(ByVal history As Collection, ByRef left As TBranchPoint, _
-        ByRef current As TBranchPoint, ByRef trial As TBranchPoint, ByVal radius As Double) As Boolean
+        ByRef current As TBranchPoint, ByRef trial As TBranchPoint, ByVal radius As Double, _
+        ByVal originalLambda As Double, ByRef originalField() As Double) As Boolean
     mSolver.DiscardStep
-    Dim before() As Double, anchor() As Double, field() As Double, seed As Variant, degree As Long
-    before = history(left.historyIndex): anchor = history(current.historyIndex): field = anchor
-    For degree = 1 To UBound(field): field(degree) = 2# * anchor(degree) - before(degree): Next degree
-    seed = field
-    mSpatialRadiusProbes = mSpatialRadiusProbes + 1
-    If Not probe(trial, 2# * current.Lambda - left.Lambda, initialField:=seed, allowHybridRecovery:=True, _
-            acceptedLambda:=current.Lambda, equilibriumScale:=POST_PEAK_ARC_EQUILIBRIUM_SCALE, spatialArcRadius:=radius) Then Exit Function
+    Dim anchor() As Double, seed As Variant, degree As Long, ratio As Double, initialLambda As Double
+    anchor = history(current.historyIndex)
+    ratio = radius / mSolver.SpatialFieldDistance(anchor, originalField)
+    Dim field() As Double: field = anchor
+    For degree = 1 To UBound(field): field(degree) = anchor(degree) + ratio * (originalField(degree) - anchor(degree)): Next degree
+    seed = field: initialLambda = current.Lambda + ratio * (originalLambda - current.Lambda)
+    If mProbeCount >= mProbeBudget Or mSolver.WallTimeExpired Then Exit Function
+    ' У исходной пробы уже есть равновесие. Для дуги достаточно штатной поправки без повторного гибридного резерва.
+    Dim budget As CCoupledWallBudget: Set budget = mSolver.WallBudget
+    Dim elapsedStart As Double: If Not budget Is Nothing Then elapsedStart = budget.ElapsedSeconds
+    mProbeCount = mProbeCount + 1: mSpatialRadiusProbes = mSpatialRadiusProbes + 1: NotifyProgress
+    trial.uncertainty = 0#
+    Dim solved As Boolean
+    solved = mSolver.TryDeformationStep(mOffset, mDirection, mProjection, trial.coordinate, initialLambda, trial.Lambda, _
+        mAbsTol * POST_PEAK_ARC_EQUILIBRIUM_SCALE, mRelTol * POST_PEAK_ARC_EQUILIBRIUM_SCALE, mMaxIterations, _
+        initialField:=seed, allowSmallCorrection:=(mFieldControlChanges > 0), spatialArcRadius:=radius)
+    Dim elapsed As Double: If Not budget Is Nothing Then elapsed = budget.ElapsedSeconds - elapsedStart
+    mTransverseArcSeconds = mTransverseArcSeconds + elapsed
+    mTransverseArcIterations = mTransverseArcIterations + mSolver.IterationCount
+    If Not solved Then Exit Function
     If UpdateTrialCoordinate(trial, current.coordinate) Then
         If SpatialTrialAdvances(history, current) Then TryReplaceTransverseTrial = True: Exit Function
     End If

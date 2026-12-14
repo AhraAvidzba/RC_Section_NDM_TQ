@@ -9160,3 +9160,19 @@ Failed:
     Set mScalarControl = Nothing: mHybridActive = False
     Err.Raise number, originName, description
 End Function
+
+
+' Восстанавливает пробу по точному полю от прежней принятой истории. Поле не уточняется.
+' После полной проверки возвращает контролируемый множитель и уравнение для последующих оценок точности.
+Friend Function TryRestoreControlledTrial(ByRef offset() As Double, ByRef direction() As Double, ByRef projection() As Double, _
+        ByVal coordinate As Double, ByVal factor As Double, ByRef field() As Double, ByVal absolute As Double, _
+        ByVal relative As Double) As Boolean
+    If Not TryRestoreGuidedEquilibrium(offset, direction, projection, coordinate, factor, field, absolute, relative) Then Exit Function
+    ConfigureControlledLoad offset, direction
+    mControlActive = True: mConsistentControl = False: mArcLoadProjection = 0#: mSpatialArcRadius = 0#
+    mControlProjection = projection: mTargetControl = coordinate
+    Dim load(1 To COMPONENT_COUNT) As Double
+    SetControlledLoad factor, load
+    mTrialLambda = factor
+    TryRestoreControlledTrial = True
+End Function
