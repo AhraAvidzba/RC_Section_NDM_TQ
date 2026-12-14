@@ -11,6 +11,7 @@ Option Explicit
 
 ' Одна ветвь равновесий при управлении средней эквивалентной деформацией растяжения ASD.
 Private mPausedForSpatialContinuation As Boolean
+Private mSpatialWitnessOutgrown As Boolean
 Private mProvisionalPeakOutgrown As Boolean
 Private Const MAX_STEP_REDUCTIONS As Long = 4
 Private mPeakIndex As Long, mPeak As Double, mPeakError As Double, mTailError As Double
@@ -406,8 +407,14 @@ Friend Sub FollowSpatialTail(ByVal solver As CCoupledNewtonSolver, ByRef offset(
         ByVal absTol As Double, ByVal relTol As Double, ByVal maxIterations As Long, ByVal policy As CCoupledSearchAccuracy)
     If Not CanResume Or (fields Is mHeldFields) Or (trace Is mHeldTrace) Or fields.Count <> mHeldCount Or trace.Count <> mHeldCount Then _
         Err.Raise 5, "CCoupledASDPeakPass", "Пространственная проба требует копии сохранённого префикса равновесий."
+    mSpatialWitnessOutgrown = False
     ContinueSpatialTail solver, offset, direction, fields, trace, maximumFactor, probes, probeLimit, absTol, relTol, maxIterations, policy
 End Sub
+
+' Отмечает выход вспомогательной пробы за окрестность её раннего максимума.
+Friend Property Get SpatialWitnessOutgrown() As Boolean
+    SpatialWitnessOutgrown = mSpatialWitnessOutgrown
+End Property
 
 
 ' Продолжает быстрый поиск по совместной дуге с упругим масштабом изменения нагрузки.
@@ -424,6 +431,9 @@ Private Sub ContinueJointSpatialTail(ByVal solver As CCoupledNewtonSolver, ByRef
     Dim gap As Double, advance As Double, distance As Double, projection As Double, change As Double, forceUse As Double, reference As Double
     Dim i As Long, stepIndex As Long, attempt As Long, method As Long, degree As Long, ready As Boolean, solved As Boolean
     Dim peakLoad As Double, peakError As Double, tailError As Double, hasPeak As Boolean, tailLocated As Boolean
+    Dim earlyUpper As Double, higherAccepted As Long, possibleDrop As Boolean
+    If policy.UserPeakRegrowth And mHasPeakError And mPeak > 0# Then _
+        earlyUpper = mPeak + mPeakError + policy.PeakTolerance(mPeak)
     peakLoad = mPeak: peakError = mPeakError: hasPeak = mHasPeakError
     a = fields(fields.Count - 1): b = fields(fields.Count)
     trace.ReadPoint fields.Count - 1, fraction, prior: trace.ReadPoint fields.Count, fraction, latest
@@ -497,7 +507,23 @@ Private Sub ContinueJointSpatialTail(ByVal solver As CCoupledNewtonSolver, ByRef
                     tailLocated = policy.HasRequiredPeakDrop(peakLoad, peakError, reached, tailError)
             End If
         End If
+        If earlyUpper > 0# And Not possibleDrop Then
+            If hasPeak And reached < peakLoad Then
+                ' Не бросаем проверку, если оценки равновесий допускают требуемый спад.
+                If Not solver.TrialLambdaUncertainty(absTol, 0#, tailError, componentwise:=True) Then
+                    possibleDrop = True
+                Else
+                    possibleDrop = policy.HasRequiredPeakDrop(peakLoad + peakError, 0#, GeomMax(0#, reached - tailError), 0#)
+                End If
+            End If
+            If Not possibleDrop And reached > latest And reached = peakLoad And hasPeak And reached - peakError > earlyUpper Then
+                higherAccepted = higherAccepted + 1
+            Else
+                higherAccepted = 0
+            End If
+        End If
         solver.AcceptStep: fields.Add field: trace.Add 1#, reached
+        If higherAccepted >= 2 Then mSpatialWitnessOutgrown = True: Exit Sub
         a = b: b = field: prior = latest: latest = reached
         If gap <= 0.25 And forceUse <= 0.8 Then width = GeomMin(baseWidth, 1.3 * width)
         If tailLocated Then Exit Sub

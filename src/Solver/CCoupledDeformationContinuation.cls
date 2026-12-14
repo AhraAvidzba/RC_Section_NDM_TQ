@@ -4785,7 +4785,6 @@ Private Function TryMeanTensionPeak(ByVal history As Collection, ByRef current A
     ' В полном поиске рост принятой нагрузки не требует уточнения ранней вершины по одному признаку трещинообразования.
     ' При наблюдаемом спаде VerifyPeak проверяет пик по фактическим полям. Быстрый режим сохраняет раннюю проверку.
     ' При росте нагрузки сохраняется проверка первого крупного шага через вершину диаграммы.
-    If mSearchAccuracy.UserPeakRegrowth And Not crackingStep And mTensionLoads(4) >= mTensionLoads(3) Then Exit Function
     If mSearchAccuracy.MaterialDirectedHandoff And mTensionLoads(4) >= mTensionLoads(3) Then Exit Function
     If mTensionTried Then
         If mTensionDistributedTried Or mTensionValues(4) <= equation.CrackingCoordinate Then Exit Function
@@ -4968,6 +4967,17 @@ ResumeScalar:
             mProbeCount, mProbeBudget, mAbsTol, mRelTol, mMaxIterations, mSearchAccuracy
         mPeakVerificationDetails = mPeakVerificationDetails & "; пробная ветвь " & CStr(witnessFields.Count) & " полей"
         If VerifyPeakFromSpatialTail(witnessFields, witnessTrace) Then VerifyMeanTensionPeak = True: Exit Function
+        If first.SpatialWitnessOutgrown Then
+            If Not mTurnSource Is Nothing And mRecoveryEntryIndex = 0 Then
+                Dim previousRecoveryStage As Long: previousRecoveryStage = mRecoveryStages
+                If CanReturnFastMaterialPeak(witnessTrace) Then
+                    If FollowRecoveredGrowth(witnessFields, witnessTrace) Then VerifyMeanTensionPeak = True: Exit Function
+                    mRecoveryEntryIndex = 0: mRecoveryStages = previousRecoveryStage
+                End If
+            End If
+            reason = "возобновление роста вне области раннего максимума"
+            GoTo Restore
+        End If
         If mSolver.WallTimeExpired Then reason = "пространственное уточнение": GoTo Restore
         mSolver.DiscardStep
         If passFollowed Then
