@@ -1,4 +1,4 @@
-﻿Attribute VB_Name = "CCoupledNewtonSolver"
+Attribute VB_Name = "CCoupledNewtonSolver"
 Attribute VB_Base = "0{FCFB3D2A-A0FA-1068-A738-08002B3371B5}"
 Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
@@ -157,6 +157,7 @@ Private mUseFullASDRecovery As Boolean
 Private mControlActive As Boolean
 Private mControlProjection() As Double, mTargetControl As Double
 Private mSpatialArcRadius As Double, mSpatialArcMetric() As Double
+Private mSpatialArcLoadWeight As Double, mSpatialArcBaseLambda As Double
 Private mTensionEquation As CCoupledASDMeanTension
 Private mSpatialArcMetricReady As Boolean
 Private mMinimaxBasis As CCoupledMinimaxBasis
@@ -454,9 +455,17 @@ Friend Function TryDeformationStep(ByRef baseLoad() As Double, ByRef direction()
         Optional ByVal guideReferenceLambda As Double = 0#, Optional ByRef guideProbes As Long = 0, _
         Optional ByRef guideReturnSucceeded As Boolean = False, Optional ByVal recoveryAbsoluteTolerance As Double = 0#, _
         Optional ByVal recoveryRelativeTolerance As Double = 0#, _
-        Optional ByVal spatialArcRadius As Double = 0#, Optional ByVal assembledPowell As Boolean = False, Optional ByVal fieldConstraint As ICoupledFieldConstraint = Nothing) As Boolean
+        Optional ByVal spatialArcRadius As Double = 0#, Optional ByVal assembledPowell As Boolean = False, Optional ByVal fieldConstraint As ICoupledFieldConstraint = Nothing, _
+        Optional ByVal spatialArcLoadWeight As Double = 0#, Optional ByVal spatialArcBaseLambda As Double = 0#) As Boolean
     On Error GoTo Failed
     mSpatialArcRadius = 0#
+    If Not IsFiniteDouble(spatialArcLoadWeight) Or spatialArcLoadWeight < 0# Then _
+        Err.Raise 5, "CCoupledNewtonSolver", "Масштаб изменения нагрузки на дуге должен быть конечным и неотрицательным."
+    If spatialArcLoadWeight > 0# Then
+        If spatialArcRadius <= 0# Or Not IsFiniteDouble(spatialArcBaseLambda) Or spatialArcBaseLambda <= 0# Then _
+            Err.Raise 5, "CCoupledNewtonSolver", "Для совместной дуги задайте положительные радиус и принятый множитель."
+    End If
+    mSpatialArcLoadWeight = spatialArcLoadWeight: mSpatialArcBaseLambda = spatialArcBaseLambda
     mNearArcAbsoluteTolerance = 0#: mNearArcRelativeTolerance = 0#: mNearArcRecoveryUsed = False
     If recoveryAbsoluteTolerance <> recoveryAbsoluteTolerance Or recoveryRelativeTolerance <> recoveryRelativeTolerance Or _
             recoveryAbsoluteTolerance < 0# Or recoveryRelativeTolerance < 0# Then _
@@ -861,6 +870,7 @@ Private Function SpatialArcSquare(ByRef field() As Double, ByRef row() As Double
         SpatialArcSquare = SpatialArcSquare + movement(i) * value
         If project Then row(i) = value / mSpatialArcRadius
     Next i
+    SpatialArcSquare = SpatialArcSquare + (mSpatialArcLoadWeight * (mCurrentControlLambda - mSpatialArcBaseLambda)) ^ 2
 End Function
 
 ' После пробы сохраняет касательную и ту же невязку в уже найденной точке для оценки неопределённости lambda.
@@ -872,7 +882,9 @@ Private Function RetainSpatialArcLinearization() As Boolean
         RecordFailure sfcNumericalFailure, "Сошедшееся поле не подтвердило требуемую длину дугового шага."
         Exit Function
     End If
-    mTargetControl = (mSpatialArcRadius * mSpatialArcRadius - square) / (2# * mSpatialArcRadius)
+    mArcLoadProjection = mSpatialArcLoadWeight ^ 2 * (mCurrentControlLambda - mSpatialArcBaseLambda) / mSpatialArcRadius
+    mTargetControl = (mSpatialArcRadius * mSpatialArcRadius - square) / (2# * mSpatialArcRadius) + _
+        mArcLoadProjection * mCurrentControlLambda
     For i = 1 To mGaugeStart - 1: mTargetControl = mTargetControl + mControlProjection(i) * mCandidate(i): Next i
     RetainSpatialArcLinearization = True
 End Function
@@ -3709,6 +3721,8 @@ Private Sub BuildControlledMatrix(ByRef augmented() As Double, ByVal size As Lon
         Dim row() As Double, square As Double
         square = SpatialArcSquare(field, row, True)
         For i = 1 To mGaugeStart - 1: augmented(i, size) = row(i) * mReferenceModulus: Next i
+        augmented(size, size) = mSpatialArcLoadWeight ^ 2 * (mCurrentControlLambda - mSpatialArcBaseLambda) * _
+            mReferenceModulus / mSpatialArcRadius
     ElseIf Not mFieldConstraint Is Nothing Then
         mFieldConstraint.CopyGradient field, row
         For i = 1 To mGaugeStart - 1: augmented(i, size) = row(i) * mReferenceModulus: Next i
@@ -9175,4 +9189,14 @@ Friend Function TryRestoreControlledTrial(ByRef offset() As Double, ByRef direct
     SetControlledLoad factor, load
     mTrialLambda = factor
     TryRestoreControlledTrial = True
+End Function
+
+
+' Измеряет длину упругого поля для единичной переменной нагрузки.
+Friend Function JointElasticWeight(ByRef direction() As Double) As Double
+    Dim concrete() As Double, forces() As Double, steel() As Double, value As Variant, field() As Double, zero() As Double
+    If Not mSection.Solve(direction(1), direction(2), direction(3), direction(4), direction(5), direction(6), _
+            concrete, forces, steel, value) Then Exit Function
+    field = value: ReDim zero(1 To UBound(field))
+    JointElasticWeight = SpatialFieldDistance(zero, field)
 End Function

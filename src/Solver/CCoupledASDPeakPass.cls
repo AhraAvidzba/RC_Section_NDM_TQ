@@ -345,6 +345,12 @@ Private Sub ContinueSpatialTail(ByVal solver As CCoupledNewtonSolver, ByRef offs
         ByRef direction() As Double, ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, _
         ByVal maximumFactor As Double, ByRef probes As Long, ByVal probeLimit As Long, _
         ByVal absTol As Double, ByVal relTol As Double, ByVal maxIterations As Long, ByVal policy As CCoupledSearchAccuracy)
+    If policy.StopAfterFirstPeak Then
+        Dim startCount As Long: startCount = fields.Count
+        ContinueJointSpatialTail solver, offset, direction, fields, trace, maximumFactor, probes, probeLimit, _
+            absTol, relTol, maxIterations, policy
+        If fields.Count > startCount Or solver.WallTimeExpired Then Exit Sub
+    End If
     Dim previous() As Double, current() As Double, seed() As Double, row() As Double, field() As Double, actual() As Double
     Dim target As Double, estimate As Double, factor As Double, fraction As Double, reached As Double, width As Double, startWidth As Double
     Dim distance As Double, advance As Double, reference As Double, forceUse As Double
@@ -401,4 +407,99 @@ Friend Sub FollowSpatialTail(ByVal solver As CCoupledNewtonSolver, ByRef offset(
     If Not CanResume Or (fields Is mHeldFields) Or (trace Is mHeldTrace) Or fields.Count <> mHeldCount Or trace.Count <> mHeldCount Then _
         Err.Raise 5, "CCoupledASDPeakPass", "Пространственная проба требует копии сохранённого префикса равновесий."
     ContinueSpatialTail solver, offset, direction, fields, trace, maximumFactor, probes, probeLimit, absTol, relTol, maxIterations, policy
+End Sub
+
+
+' Продолжает быстрый поиск по совместной дуге с упругим масштабом изменения нагрузки.
+Private Sub ContinueJointSpatialTail(ByVal solver As CCoupledNewtonSolver, ByRef offset() As Double, _
+        ByRef direction() As Double, ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, _
+        ByVal maximumFactor As Double, ByRef probes As Long, ByVal probeLimit As Long, _
+        ByVal absTol As Double, ByVal relTol As Double, ByVal maxIterations As Long, ByVal policy As CCoupledSearchAccuracy)
+    Dim weight As Double: weight = solver.JointElasticWeight(direction)
+    If weight <= 0# Then Exit Sub
+    solver.UseJointSpectralTangent
+    Dim a() As Double, b() As Double, seed() As Double, row() As Double, field() As Double, actual() As Double
+    Dim physicalWidth As Double, totalWidth As Double, width As Double, baseWidth As Double, arc As Double
+    Dim prior As Double, latest As Double, guess As Double, reached As Double, fraction As Double, target As Double
+    Dim gap As Double, advance As Double, distance As Double, projection As Double, change As Double, forceUse As Double, reference As Double
+    Dim i As Long, stepIndex As Long, attempt As Long, method As Long, degree As Long, ready As Boolean, solved As Boolean
+    Dim peakLoad As Double, peakError As Double, tailError As Double, hasPeak As Boolean, tailLocated As Boolean
+    peakLoad = mPeak: peakError = mPeakError: hasPeak = mHasPeakError
+    a = fields(fields.Count - 1): b = fields(fields.Count)
+    trace.ReadPoint fields.Count - 1, fraction, prior: trace.ReadPoint fields.Count, fraction, latest
+    physicalWidth = solver.SpatialFieldDistance(a, b): change = weight * (latest - prior)
+    baseWidth = Sqr(physicalWidth * physicalWidth + change * change): width = 0.5 * baseWidth
+    If width <= 0# Then Exit Sub
+    For stepIndex = 1 To probeLimit
+        solved = False
+        For attempt = 1 To MAX_STEP_REDUCTIONS
+            For method = 1 To 2
+                If probes >= probeLimit Or solver.WallTimeExpired Then Exit Sub
+                ready = True
+                If method = 2 Then
+                    ready = solver.TryPredictSpatialContinuation(offset, direction, a, b, latest, width, _
+                        seed, guess, row, target, atAccepted:=True, correctAnchor:=True, _
+                        absoluteTolerance:=absTol, relativeTolerance:=relTol)
+                Else
+                    seed = b: change = weight * (latest - prior)
+                    physicalWidth = solver.SpatialFieldDistance(a, b)
+                    totalWidth = Sqr(physicalWidth * physicalWidth + change * change)
+                    If totalWidth <= 0# Then Exit Sub
+                    For i = 1 To UBound(b): seed(i) = b(i) + width / totalWidth * (b(i) - a(i)): Next i
+                    guess = latest + width / totalWidth * (latest - prior)
+                End If
+                forceUse = 1E+100: gap = 1E+100: reached = 0#
+                If ready And guess > 0# And guess <= maximumFactor Then
+                    field = seed
+                    For i = 1 To UBound(b): field(i) = seed(i) - b(i): Next i
+                    If solver.SelectSpatialDirectionControl(b, seed, field, row, target, physicalWidth) Then
+                        change = weight * (guess - latest)
+                        arc = Sqr(physicalWidth * physicalWidth + change * change)
+                        If arc > 0# Then
+                            projection = weight * change / arc: target = projection * guess
+                            For degree = 1 To UBound(row)
+                                row(degree) = row(degree) * physicalWidth / arc
+                                target = target + row(degree) * seed(degree)
+                            Next degree
+                            probes = probes + 1
+                            Dim original As Variant: original = seed
+                            solved = solver.TryDeformationStep(offset, direction, row, target, guess, reached, absTol, relTol, _
+                                maxIterations, initialField:=original, spatialArcRadius:=arc, _
+                                spatialArcLoadWeight:=weight, spatialArcBaseLambda:=latest)
+                            If solved Then
+                                solver.CopyTrial field, actual
+                                distance = solver.SpatialFieldDistance(field, seed): change = weight * (reached - guess)
+                                gap = Sqr(distance * distance + change * change) / arc
+                                forceUse = solver.CandidateEquilibriumUse(absTol, relTol)
+                                solved = forceUse <= 1# And reached > 0# And reached <= maximumFactor _
+                                    And solver.GoverningMaterialUse(False) <= 1# _
+                                    And solver.SpatialIncrementAdvances(a, b, field, advance, reference)
+                            End If
+                        End If
+                    End If
+                End If
+                If solved Then Exit For
+                solver.DiscardStep
+            Next method
+            If solved Then Exit For
+            width = width * 0.5
+            If width <= baseWidth / 256# Then Exit Sub
+        Next attempt
+        If Not solved Then Exit Sub
+        If reached > peakLoad Then
+            peakLoad = reached
+            hasPeak = solver.TrialLambdaUncertainty(absTol, 0#, peakError, componentwise:=True)
+        End If
+        tailLocated = False
+        If hasPeak And reached < peakLoad Then
+            If policy.HasRequiredPeakDrop(peakLoad, peakError, reached, 0#) Then
+                If solver.TrialLambdaUncertainty(absTol, 0#, tailError, componentwise:=True) Then _
+                    tailLocated = policy.HasRequiredPeakDrop(peakLoad, peakError, reached, tailError)
+            End If
+        End If
+        solver.AcceptStep: fields.Add field: trace.Add 1#, reached
+        a = b: b = field: prior = latest: latest = reached
+        If gap <= 0.25 And forceUse <= 0.8 Then width = GeomMin(baseWidth, 1.3 * width)
+        If tailLocated Then Exit Sub
+    Next stepIndex
 End Sub
