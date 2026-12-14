@@ -1972,6 +1972,13 @@ Private Function VerifyPeak(ByVal history As Collection, ByRef left As TBranchPo
         ByRef middle As TBranchPoint, ByRef right As TBranchPoint, ByVal keepRight As Boolean, ByRef declinedField() As Double) As Boolean
     mPeakVerificationDetails = "Выбор левого плеча; lambda пика = " & CStr(middle.Lambda) & "; допуск = " & CStr(mLambdaTolerance)
     If Not SelectPeakAnchor(history, left, middle) Then Exit Function
+    If keepRight And mSearchAccuracy.StopAfterFirstPeak And mSolver.HasPrincipalBoundaries And UsesPlasticSteelControl() Then
+        ' Пока наблюдаемый спад меньше заданного, проверяем плечи на принятой стальной мере.
+        If Not mSearchAccuracy.HasRequiredPeakDrop(middle.Lambda, 0#, right.Lambda, 0#) Then
+            VerifyPeak = VerifyScalarPeak(history, left, middle, right, keepRight)
+            Exit Function
+        End If
+    End If
     If keepRight And (mSearchAccuracy.StopAfterFirstPeak Or UsesSharedInitialPeak()) And mSolver.HasPrincipalBoundaries And Not mUsesEnvelopeControl Then
         Dim triedScalar As Boolean
         If mUsesTransverseControl Or mUsesFieldControl Or UsesASDGeometricControl() Then
@@ -4670,6 +4677,7 @@ End Function
 ' Проверяет спад после первого пика по средней деформации растянутого бетона ASD.
 Private Function TryMeanTensionPeak(ByVal history As Collection, ByRef current As TBranchPoint) As Boolean
     If Not mSearchAccuracy.StopAfterFirstPeak Or mSolver.WallTimeExpired Then Exit Function
+    If UsesPlasticSteelControl() Then Exit Function ' После перехода управление и проверка спадов сохраняются в общей ветви.
     If mTrace Is Nothing Then Exit Function
     If Not mCrackPrefix Is Nothing Then
         If TryDeferredCrackPeak(history, current) Then TryMeanTensionPeak = True: Exit Function
