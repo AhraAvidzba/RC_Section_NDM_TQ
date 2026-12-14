@@ -98,11 +98,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--workbook', type=Path, required=True)
     parser.add_argument('--out', type=Path, required=True)
-    parser.add_argument('--points', type=int, required=True, choices=(25, 100, 225))
+    parser.add_argument('--points', type=int, required=True, metavar='25..100000')
     parser.add_argument('--mode', choices=('full', 'peak', 'both'), default='both')
     parser.add_argument('--workers', type=int, default=2, choices=(1, 2))
     parser.add_argument('--masks', nargs='+', type=int)
     args = parser.parse_args()
+    if not 25 <= args.points <= 100000:
+        parser.error('Целевое число силовых точек должно быть от 25 до 100000.')
     if args.masks and (len(args.masks) != len(set(args.masks)) or not set(args.masks) <= set(range(1, 64))):
         parser.error('Маски должны быть различными числами от 1 до 63.')
     return run_matrix(args)
