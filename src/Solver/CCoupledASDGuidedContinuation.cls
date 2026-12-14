@@ -2837,6 +2837,7 @@ Private Sub ContinueByOutgoingTangent(ByVal solver As CCoupledNewtonSolver)
     Dim at As Double, last As Double, slope As Double, nominal As Double, stepSize As Double, distance As Double
     Dim target As Double, guess As Double, reached As Double, use As Double, forward As Double, spacing As Double
     Dim i As Long, j As Long, cut As Long, count As Long, accepted As Boolean
+    Dim acceptedWidth As Double
     For count = 1 To MAX_TAIL_STEPS
         If mBudget.IsExpired Then Exit Sub
         i = mFields.Count
@@ -2858,7 +2859,7 @@ Private Sub ContinueByOutgoingTangent(ByVal solver As CCoupledNewtonSolver)
                     prediction(j) = anchor(j) + stepSize * motion(j): target = target + plane(j) * prediction(j)
                 Next j
                 accepted = solver.TryGuidedEquilibrium(mOffset, mDirection, plane, target, guess, reached, _
-                    prediction, stepSize, mAbsolute, mRelative, mIterations)
+                    prediction, stepSize, mAbsolute, mRelative, mIterations, forecastWideProbe:=(acceptedWidth > 0# And stepSize > acceptedWidth * (1# + 2# ^ (-46))))
                 If accepted Then
                     solver.CopyTrial field, forces
                     use = solver.GoverningMaterialUse(False)
@@ -2871,6 +2872,7 @@ Private Sub ContinueByOutgoingTangent(ByVal solver As CCoupledNewtonSolver)
             solver.DiscardStep
         Next cut
         If Not accepted Then Exit Sub
+        acceptedWidth = stepSize
         AcceptOrdinary solver, field, forces, 1#, reached
         If use >= 1# - 2# * mAccuracy.MaterialStrainRelativeTolerance And reached >= mPeak Then
             If TryFinalizeDirectedCompression(solver, mOffset, mDirection, anchor, field, at, reached, _
