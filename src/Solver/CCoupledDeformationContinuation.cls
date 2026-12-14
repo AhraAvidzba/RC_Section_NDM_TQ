@@ -360,7 +360,8 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
     Dim arcFields As Collection
     Dim widerArcRequested As Boolean, widerArcStep As Double
     Dim testRawProbe As Long, testEmptySeed As Variant, testInitialSeed As Variant, testInitialLambda As Double
-    Dim spatialRadiusSolved As Boolean
+    Dim spatialRadiusSolved As Boolean, continueByRadius As Boolean, shearTrialOvershot As Boolean
+    Dim initialShearRadius As Double
     Dim forceGuideRecovered As Boolean
     Dim zeroProbeIndex As Long
     Dim initialHistoryIndex As Long: initialHistoryIndex = current.historyIndex
@@ -368,7 +369,7 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
     For attempt = 1 To mProbeBudget
         If TryMeanTensionPeak(history, current) Then Exit Sub
         hybridRecovery = False: envelopeRecovered = False: departureRecovered = False: spatialRadiusSolved = False
-        forceGuideRecovered = False
+        forceGuideRecovered = False: shearTrialOvershot = False: initialShearRadius = 0#
         widerArcRequested = False: widerArcStep = 0#
         If mUsesPostPeakSpatialArc Then
             If Not RefreshPostPeakSpatialArc(history, left, current, nominal, increment, minimum) Then
@@ -486,9 +487,16 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
             If PrepareSecantSeed(history, left, current, trial.coordinate, seed, seedLambda) Then
                 testInitialSeed = seed: testInitialLambda = seedLambda
                 TestRecordArcProbe 0, history, left, current, trial, nominal, increment, minimum, trial.coordinate, seedLambda, seed
-                probed = probe(trial, seedLambda, allowMaterialRecovery, _
-                    arcFields:=arcFields, initialField:=seed, allowHybridRecovery:=hybridRecovery, acceptedLambda:=current.Lambda)
-                If Not probed And mUsesPostPeakSpatialArc And Not unresolvedMaterial And _
+                If continueByRadius And mUsesPostPeakSpatialArc Then
+                    mSpatialRadiusProbes = mSpatialRadiusProbes + 1
+                    probed = probe(trial, seedLambda, initialField:=seed, allowHybridRecovery:=True, _
+                        acceptedLambda:=current.Lambda, spatialArcRadius:=increment)
+                    spatialRadiusSolved = probed
+                Else
+                    probed = probe(trial, seedLambda, allowMaterialRecovery, _
+                        arcFields:=arcFields, initialField:=seed, allowHybridRecovery:=hybridRecovery, acceptedLambda:=current.Lambda)
+                End If
+                If Not probed And mUsesPostPeakSpatialArc And Not continueByRadius And Not unresolvedMaterial And _
                         mProbeCount < mProbeBudget And Not mSolver.WallTimeExpired Then
                     trial.coordinate = targetCoordinate
                     mSpatialRadiusProbes = mSpatialRadiusProbes + 1
@@ -551,6 +559,18 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
                 End If
             End If
         End If
+        If probed And mUsesTransverseControl And mSolver.HasPrincipalBoundaries And mDesignHistoryIndex > 0 And _
+                Not mFollowingLocalPeak And Not unresolvedMaterial Then
+            If Not BeyondMaterialLimit() And trial.Lambda > current.Lambda Then
+                initialShearRadius = ResolveTransverseTrialRadius(history, left, current, trial)
+                If initialShearRadius > 0# Then
+                    shearTrialOvershot = True: smoothTrial = False
+                    trial.coordinate = targetCoordinate
+                    probed = TryReplaceTransverseTrial(history, left, current, trial, initialShearRadius)
+                    spatialRadiusSolved = probed
+                End If
+            End If
+        End If
         Dim atZero As Boolean: atZero = False
         If probed And current.Lambda > 0# And trial.Lambda <= 0# Then
             atZero = TryZeroLoadPoint(history, current, trial)
@@ -577,7 +597,10 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
                 startedPostPeakArc = TryStartPostPeakSpatialArc(history, left, current, nominal, increment, minimum, _
                     "неудача штатной постпиковой меры после её численного резерва")
             End If
-            If widerArcRequested Then
+            If shearTrialOvershot Then
+                increment = increment * 0.5
+                lastProbeFailed = False: lastNoProgress = False: lastLoadUnresolved = False
+            ElseIf widerArcRequested Then
                 increment = widerArcStep
                 lastNoProgress = False: lastLoadUnresolved = False
             ElseIf startedPostPeakArc Then
@@ -646,6 +669,13 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
                 If increment > nominal Then mPostPeakWidePoints = mPostPeakWidePoints + 1
             End If
             left = current: current = trial
+            If shearTrialOvershot And spatialRadiusSolved And Not mUsesPostPeakSpatialArc Then
+                continueByRadius = True: mUsesPostPeakSpatialArc = True: mPostPeakArcTried = True
+                mPostPeakArcStartIndex = current.historyIndex: mPostPeakArcRevision = -1
+                mPostPeakArcReason = "проверенная пространственная длина заменяет избыточный шаг сдвига"
+                acceptedIncrement = initialShearRadius: nominal = initialShearRadius
+                increment = nominal: minimum = nominal * MIN_STEP_RATIO
+            End If
             TestRecordArcProbe 3, history, left, current, trial, nominal, increment, minimum, targetCoordinate, testInitialLambda, testInitialSeed, rawSolved:=testRawProbe, retained:=1, smooth:=Abs(CLng(smoothTrial))
             If mSolver.BuildsCapacityGuide Then
                 If mSolver.GoverningMaterialUse(True) >= 0.97 Then
@@ -3830,7 +3860,7 @@ Private Function RefreshPostPeakSpatialArc(ByVal history As Collection, ByRef le
     End If
     mProjection = projection
     mUsesPostPeakSpatialArc = True: mUsesFieldControl = True: mUsesTransverseControl = False: mBranchTangentControl = False
-    mControlName = "пространственная псевдодуга после максимума ASD"
+    mControlName = "пространственная псевдодуга ASD"
     left.historyIndex = history.count - 1: left.Lambda = previousFactor
     left.uncertainty = LoadResolution(previousFactor) ' История хранит точные поля и нагрузки; отсутствующая оценка прошлого решения заменяется консервативным разрешением.
     left.coordinate = coordinate - spacing: current.coordinate = coordinate
@@ -6135,4 +6165,43 @@ Private Function ExtendPhaseGuide(ByVal fields As Collection, ByVal trace As CCo
     If mSolver.SpatialFieldDistance(b, field) > 3# * width Then Exit Function
     mSolver.AcceptStep: fields.Add field: trace.Add 1#, factor
     ExtendPhaseGuide = True
+End Function
+
+
+' Возвращает длину предыдущего пространственного шага, если равновесная проба среднего сдвига превысила удвоенный прогноз.
+' Прогноз строится от последних двух равновесий на текущей квадратуре, с той же скалярной целью.
+Private Function ResolveTransverseTrialRadius(ByVal history As Collection, ByRef left As TBranchPoint, _
+        ByRef current As TBranchPoint, ByRef trial As TBranchPoint) As Double
+    If left.historyIndex <> current.historyIndex - 1 Or left.historyIndex <= 0 Then Exit Function
+    Dim spacing As Double: spacing = current.coordinate - left.coordinate
+    If spacing <= 0# Or trial.coordinate <= current.coordinate Then Exit Function
+    Dim before() As Double, anchor() As Double, field() As Double, forces() As Double
+    before = history(left.historyIndex): anchor = history(current.historyIndex)
+    mSolver.copyTrial field, forces
+    Dim previousLength As Double, plannedLength As Double, length As Double
+    previousLength = mSolver.SpatialFieldDistance(before, anchor)
+    plannedLength = previousLength * (trial.coordinate - current.coordinate) / spacing
+    length = mSolver.SpatialFieldDistance(anchor, field)
+    If plannedLength <= 0# Or length <= 2# * plannedLength Then Exit Function
+    ResolveTransverseTrialRadius = previousLength
+    mProbeDetails = "Шаг среднего сдвига превысил прогноз длины поля. Поле " & CStr(current.historyIndex) & _
+        "; длина " & CStr(length) & "; прогноз " & CStr(plannedLength)
+End Function
+
+' Пробует дугу с предыдущим пространственным шагом, сохраняя исходную историю.
+' Равновесие, продвижение, предельные деформации и максимумы далее проверяет общий цикл.
+Private Function TryReplaceTransverseTrial(ByVal history As Collection, ByRef left As TBranchPoint, _
+        ByRef current As TBranchPoint, ByRef trial As TBranchPoint, ByVal radius As Double) As Boolean
+    mSolver.DiscardStep
+    Dim before() As Double, anchor() As Double, field() As Double, seed As Variant, degree As Long
+    before = history(left.historyIndex): anchor = history(current.historyIndex): field = anchor
+    For degree = 1 To UBound(field): field(degree) = 2# * anchor(degree) - before(degree): Next degree
+    seed = field
+    mSpatialRadiusProbes = mSpatialRadiusProbes + 1
+    If Not probe(trial, 2# * current.Lambda - left.Lambda, initialField:=seed, allowHybridRecovery:=True, _
+            acceptedLambda:=current.Lambda, equilibriumScale:=POST_PEAK_ARC_EQUILIBRIUM_SCALE, spatialArcRadius:=radius) Then Exit Function
+    If UpdateTrialCoordinate(trial, current.coordinate) Then
+        If SpatialTrialAdvances(history, current) Then TryReplaceTransverseTrial = True: Exit Function
+    End If
+    mSolver.DiscardStep
 End Function
