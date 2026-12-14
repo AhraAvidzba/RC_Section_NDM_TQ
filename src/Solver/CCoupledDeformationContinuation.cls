@@ -6182,10 +6182,11 @@ Private Function ResolveTransverseTrialRadius(ByVal history As Collection, ByRef
     previousLength = mSolver.SpatialFieldDistance(before, anchor)
     plannedLength = previousLength * (trial.coordinate - current.coordinate) / spacing
     length = mSolver.SpatialFieldDistance(anchor, field)
-    If plannedLength <= 0# Or length <= 2# * plannedLength Then Exit Function
+    ' Уменьшение скалярной цели само по себе не делает обычный пространственный шаг чрезмерным.
+    If plannedLength <= 0# Or length <= 2# * GeomMax(previousLength, plannedLength) Then Exit Function
     ResolveTransverseTrialRadius = previousLength
     mProbeDetails = "Шаг среднего сдвига превысил прогноз длины поля. Поле " & CStr(current.historyIndex) & _
-        "; длина " & CStr(length) & "; прогноз " & CStr(plannedLength)
+        "; длина " & CStr(length) & "; прогноз " & CStr(plannedLength) & "; предыдущий шаг " & CStr(previousLength)
 End Function
 
 ' Пробует дугу с предыдущим пространственным шагом, сохраняя исходную историю.
