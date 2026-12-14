@@ -1,4 +1,4 @@
-VERSION 1.0 CLASS
+﻿VERSION 1.0 CLASS
 BEGIN
   MultiUse = -1  'True
 END
@@ -137,9 +137,14 @@ Friend Function TrySelectASDCompressionPoint(ByRef point As Long, ByRef value As
 End Function
 
 ' Выбирает аналитическую спектральную касательную при продолжении ASD.
-Friend Sub UseRefinedSpectralTangent()
-    If Not mCriterionConcrete Is Nothing Then mCriterionConcrete.UseRefinedSpectralTangent
+Friend Sub UseRefinedSpectralTangent(Optional ByVal enabled As Boolean = True)
+    If Not mCriterionConcrete Is Nothing Then mCriterionConcrete.UseRefinedSpectralTangent enabled
 End Sub
+
+' Возвращает выбор касательной бетонной составляющей одной станции.
+Friend Property Get UsesRefinedSpectralTangent() As Boolean
+    If Not mCriterionConcrete Is Nothing Then UsesRefinedSpectralTangent = mCriterionConcrete.UsesRefinedSpectralTangent
+End Property
 
 ' Считает производные двух координат ASD от одной принятой истории, без записи пробного материала.
 Friend Function ReadASDCoordinateGradients(ByVal point As Long, ByRef strain() As Double, _

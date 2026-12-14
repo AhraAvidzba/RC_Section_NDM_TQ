@@ -1,4 +1,4 @@
-Attribute VB_Name = "CCoupledNewtonSolver"
+﻿Attribute VB_Name = "CCoupledNewtonSolver"
 Attribute VB_Base = "0{FCFB3D2A-A0FA-1068-A738-08002B3371B5}"
 Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
@@ -34,6 +34,8 @@ Private Const JOINT_NORMALIZED_TARGET As Double = 0.75
 Private Const JOINT_SCALE_FACTOR As Double = 100#
 Private Const AXIAL_ROW_RELATIVE_TOLERANCE As Double = 0.0001
 Private mJointReflector() As Double, mJointScales() As Double
+Private mJointSphereRadius As Double, mJointSphereWeight As Double, mJointSphereSeed() As Double
+Private Const JOINT_SPHERE_TRUST_TARGET As Double = 0.6
 Private mJointScalesReady As Boolean
 Private mJointPlaneActive As Boolean, mJointGradientBlend As Boolean, mJointGradientFraction As Double
 Private mJointNormalize As Boolean, mJointBestUse As Double, mJointBest() As Double
@@ -171,6 +173,12 @@ Private mWrongControlDirection As Boolean
 Private mHasRejectedDirection As Boolean, mRejectedDirection() As Double
 Private mAcceptedRevision As Long ' Ревизия всей принятой истории, включая восстановление и сброс.
 Private mCommittedFields As Collection, mReplayReuseCount As Long
+' Два неизменяемых снимка ускоряют только точный повтор совместимых префиксов трёх станций.
+Private Const REPLAY_CHECKPOINT_MINIMUM As Long = 8
+Private mReplayCheckpoint(1 To 2) As CCoupledASDHistoryCheckpoint
+Private mReplayCheckpointLength(1 To 2) As Long
+Private mTestSkipReplayCheckpoint As Boolean
+Private mReplayCheckpointSlot As Long, mReplayCheckpointHits As Long, mReplayCheckpointFields As Long
 Private mTransitionFrom() As Double, mTransitionTo() As Double, mTransitionRevision As Long
 Private mHasTransitionSegment As Boolean, mPrincipalIncomingCandidate As Boolean
 Private mPrincipalTransition As CCoupledPrincipalTransition
@@ -263,6 +271,9 @@ Friend Sub Initialize(ByVal section As CCoupledElasticState, ByVal response As I
     Set mMinimaxBasis = Nothing
     mCompletionReady = False
     mReplayReuseCount = 0
+    Erase mReplayCheckpoint: Erase mReplayCheckpointLength
+    mTestSkipReplayCheckpoint = False
+    mReplayCheckpointSlot = 1: mReplayCheckpointHits = 0: mReplayCheckpointFields = 0
     ResetHistory
 End Sub
 
@@ -3923,8 +3934,39 @@ Private Function ReplayAcceptedFieldsCore(ByVal history As Collection, ByVal las
     If history Is Nothing Then Err.Raise 5, "CCoupledNewtonSolver", "Для восстановления не сохранена история полей."
     If lastField < 0 Or lastField > history.count Then _
         Err.Raise 5, "CCoupledNewtonSolver", "Точка восстановления вне сохранённой истории полей."
-    ResetHistory
-    ReplayAcceptedFieldsCore = ReplayAcceptedSuffix(history, 1, lastField)
+    Dim cacheEligible As Boolean, index As Long, first As Long, order As Long, nextField As Long
+    cacheEligible = (lastField >= REPLAY_CHECKPOINT_MINIMUM And mUseSpatialHistory And Not mHybridActive And Not mTestSkipReplayCheckpoint)
+    nextField = 1
+    If cacheEligible Then
+        first = 1
+        If mReplayCheckpointLength(2) > mReplayCheckpointLength(1) Then first = 2
+        For order = 1 To 2
+            index = first
+            If order = 2 Then index = 3 - first
+            If mReplayCheckpointLength(index) > 0 And mReplayCheckpointLength(index) <= lastField Then
+                If TryRestoreASDHistory(mReplayCheckpoint(index), history, mReplayCheckpointLength(index)) Then
+                    mReplayCheckpointHits = mReplayCheckpointHits + 1
+                    mReplayCheckpointFields = mReplayCheckpointFields + mReplayCheckpointLength(index)
+                    nextField = mReplayCheckpointLength(index) + 1
+                    Exit For
+                End If
+            End If
+        Next order
+    End If
+    If nextField = 1 Then ResetHistory
+    If nextField > lastField Then ReplayAcceptedFieldsCore = True: Exit Function
+    If Not ReplayAcceptedSuffix(history, nextField, lastField) Then Exit Function
+    ' Снимок всех станций пригоден для ASD после полного воспроизведения префикса.
+    If cacheEligible And Not mEnvelopePathReady Then
+        Dim checkpoint As CCoupledASDHistoryCheckpoint
+        Set checkpoint = CaptureASDHistory
+        If Not checkpoint Is Nothing Then
+            Set mReplayCheckpoint(mReplayCheckpointSlot) = checkpoint
+            mReplayCheckpointLength(mReplayCheckpointSlot) = lastField
+            mReplayCheckpointSlot = 3 - mReplayCheckpointSlot
+        End If
+    End If
+    ReplayAcceptedFieldsCore = True
 End Function
 
 ' Продолжает воспроизведение для измерения равновесий на последовательных полях.
@@ -4536,6 +4578,8 @@ Private Function DiagnosticSummary() As String
     If mHybridEvaluations > 0 Then DiagnosticSummary = DiagnosticSummary & "; гибридных поправок: " & CStr(mHybridSteps) & _
         "; глобальных касательных: " & CStr(mHybridMatrices) & "; разностных и прочих гибридных проб: " & CStr(mHybridEvaluations)
     If Len(mMaterialEventDetails) > 0 Then DiagnosticSummary = DiagnosticSummary & " | " & mMaterialEventDetails
+    If mReplayCheckpointHits > 0 Then DiagnosticSummary = DiagnosticSummary & _
+        " | Снимков истории: " & CStr(mReplayCheckpointHits) & "; восстановлено полей: " & CStr(mReplayCheckpointFields)
 End Function
 
 ' Выбирает материальную границу после отклонённой пробы и решает входящее равновесие от принятой истории.
@@ -5702,6 +5746,12 @@ Friend Function EnsureAcceptedFields(ByVal history As Collection, ByVal lastFiel
 End Function
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Включает прямое воспроизведение для независимой сверки снимка с полной историей.
+Friend Sub TestSkipReplayCheckpoint(ByVal skip As Boolean)
+    mTestSkipReplayCheckpoint = skip
+End Sub
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Возвращает число исключённых повторов пути без изменения рабочей диагностики.
 Friend Property Get TestAcceptedReplayReuseCount() As Long
     TestAcceptedReplayReuseCount = mReplayReuseCount
@@ -5909,7 +5959,8 @@ Friend Property Get TestPerformanceDetails() As String
         "; residual_s=" & CStr(mTestProfileResidualSeconds) & "; residual_calls=" & CStr(mTestProfileResiduals) & _
         "; replay_s=" & CStr(mTestProfileReplayAcceptedFieldsSeconds) & "; replay_calls=" & CStr(mTestProfileReplays) & _
         "; correction_s=" & CStr(mTestProfileSolveCorrectionSeconds) & "; uncertainty_s=" & CStr(mTestProfileTrialLambdaUncertaintySeconds) & _
-        "; tangent_reused=" & CStr(mTestTangentReused) & "; tangent_fallbacks=" & CStr(mTestTangentFallbacks)
+        "; tangent_reused=" & CStr(mTestTangentReused) & "; tangent_fallbacks=" & CStr(mTestTangentFallbacks) & _
+        "; replay_checkpoint_hits=" & CStr(mReplayCheckpointHits) & "; replay_checkpoint_fields=" & CStr(mReplayCheckpointFields)
 End Property
 
 
@@ -7992,13 +8043,28 @@ Private Function FindWeakTangentModes(ByRef columns() As Double, ByVal requested
 End Function
 
 ' Переключает только способ построения касательной на трёх уже подготовленных станциях ASD.
-Friend Sub UseJointSpectralTangent()
-    Dim side As Long, station As CCoupledReinforcedResponse
+Friend Sub UseJointSpectralTangent(Optional ByVal stationMask As Long = 7)
+    Dim side As Long, station As CCoupledReinforcedResponse, flag As Long
+    flag = 1
     For side = -1 To 1
         Set station = YieldResponse(side)
-        If Not station Is Nothing Then station.UseRefinedSpectralTangent
+        If Not station Is Nothing Then station.UseRefinedSpectralTangent (stationMask And flag) <> 0
+        flag = 2 * flag
     Next side
 End Sub
+
+' Сохраняет независимый выбор касательной на каждой станции перед пробным продолжением.
+Friend Property Get JointSpectralTangentMask() As Long
+    Dim side As Long, station As CCoupledReinforcedResponse, flag As Long
+    flag = 1
+    For side = -1 To 1
+        Set station = YieldResponse(side)
+        If Not station Is Nothing Then
+            If station.UsesRefinedSpectralTangent Then JointSpectralTangentMask = JointSpectralTangentMask Or flag
+        End If
+        flag = 2 * flag
+    Next side
+End Property
 
 ' Корректирует равновесие на плоскости или в полосе при неизменной предыстории.
 ' Заключительная проба использует полные исходные силовые уравнения и отдельно проверяет продвижение.
@@ -8006,7 +8072,7 @@ Friend Function TryJointArcCorrection(ByRef base() As Double, ByRef direction() 
         ByVal coordinate As Double, ByVal loadProjection As Double, ByRef seed() As Double, ByVal guess As Double, _
         ByVal previousLambda As Double, ByVal radius As Double, ByVal elasticWeight As Double, _
         ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, ByVal corrector As ECoupledJointCorrector, _
-        ByRef factor As Double, ByRef calls As Long, Optional ByVal maximumPasses As Long = 32) As Boolean
+        ByRef factor As Double, ByRef calls As Long, Optional ByVal maximumPasses As Long = 32, Optional ByVal exactRadius As Boolean = False) As Boolean
     factor = -1#: calls = 0
     If Not mUseSpatialHistory Or Not HasPrincipalBoundaries Then Exit Function
     If radius <= 0# Or elasticWeight < 0# Or WallTimeExpired Then Exit Function
@@ -8026,7 +8092,11 @@ Friend Function TryJointArcCorrection(ByRef base() As Double, ByRef direction() 
     mControlActive = True: mControlProjection = projection: mTargetControl = coordinate
     mArcLoadProjection = loadProjection: mSpatialArcRadius = 0#: Set mFieldConstraint = Nothing
     mHybridAbsoluteTolerance = absoluteTolerance: mHybridRelativeTolerance = relativeTolerance
-    If Not PrepareJointPlane(seed, guess) Then GoTo Finished
+    If exactRadius Then
+        If Not PrepareJointSphere(seed, guess, previousLambda, radius, elasticWeight) Then GoTo Finished
+    Else
+        If Not PrepareJointPlane(seed, guess) Then GoTo Finished
+    End If
 
     Dim origin() As Double, reduced() As Double, expanded() As Double, field() As Double
     Dim matrices As Long, found As Boolean, load(1 To COMPONENT_COUNT) As Double
@@ -8036,25 +8106,34 @@ Friend Function TryJointArcCorrection(ByRef base() As Double, ByRef direction() 
         If Not PrepareJointSlabNormal(dimension) Then GoTo Finished
     End If
     ReDim origin(1 To dimension), reduced(1 To dimension)
-    Select Case corrector
-        Case cjcPowell
-            found = SolveJointPowell(origin, reduced, calls, matrices)
-        Case cjcGradientHomotopy
-            found = SolveJointGradientHomotopy(reduced, radius, elasticWeight, previousLambda, calls, matrices)
-        Case cjcGradientMinimax
-            found = SolveJointGradientMinimax(reduced, radius, elasticWeight, previousLambda, calls, matrices)
-        Case cjcNormalizedMinimax
-            found = SolveNormalizedJointPlane(reduced, previousLambda, calls, matrices)
-        Case cjcAxialSlab, cjcUnprojectedMinimax
-            found = SolveJointAxialMinimax(reduced, radius, maximumPasses, calls, matrices)
-        Case Else
-            Err.Raise 5, "CCoupledNewtonSolver", "Неизвестный корректор совместной плоскости."
-    End Select
+    If exactRadius Then
+        found = SolveExactJointSphere(reduced, calls, matrices)
+    Else
+        Select Case corrector
+            Case cjcPowell
+                found = SolveJointPowell(origin, reduced, calls, matrices)
+            Case cjcGradientHomotopy
+                found = SolveJointGradientHomotopy(reduced, radius, elasticWeight, previousLambda, calls, matrices)
+            Case cjcGradientMinimax
+                found = SolveJointGradientMinimax(reduced, radius, elasticWeight, previousLambda, calls, matrices)
+            Case cjcNormalizedMinimax
+                found = SolveNormalizedJointPlane(reduced, previousLambda, calls, matrices)
+            Case cjcAxialSlab, cjcUnprojectedMinimax
+                found = SolveJointAxialMinimax(reduced, radius, maximumPasses, calls, matrices)
+            Case Else
+                Err.Raise 5, "CCoupledNewtonSolver", "Неизвестный корректор совместной плоскости."
+        End Select
+    End If
     ExpandJointCoordinates reduced, expanded
+    If exactRadius Then
+        Dim radial() As Double, normal() As Double, stretch As Double
+        MapJointSphere expanded, False, radial, normal, stretch
+    End If
     ReadEquationField expanded, field, factor
     If Not found Or factor < 0# Then GoTo Finished
     SetControlledLoad factor, load
     mConsistentControl = True
+    If exactRadius Then RetainJointSphereLinearization field, factor, previousLambda
     If mJointSlabActive Then
         If Not JointSlabContains(field) Then GoTo Finished
     Else
@@ -8062,12 +8141,15 @@ Friend Function TryJointArcCorrection(ByRef base() As Double, ByRef direction() 
     End If
     If Not Evaluate(field, False) Then GoTo Finished
     Dim tolerance As Double: tolerance = EquilibriumTolerance(absoluteTolerance, relativeTolerance)
-    If EquilibriumNorm(load, field, includeControl:=Not mJointSlabActive) > tolerance Or Not GaugesVerified(tolerance) Then GoTo Finished
+    Dim norm As Double: norm = EquilibriumNorm(load, field, includeControl:=Not mJointSlabActive)
+    If norm > tolerance Or Not GaugesVerified(tolerance) Then GoTo Finished
+    If exactRadius Then mLastNorm = norm
     mHybridEvaluations = calls: mHybridMatrices = matrices
     mCandidate = field: PublishCandidate factor
     TryJointArcCorrection = True
 Finished:
     mJointNormalize = False: Erase mJointBest
+    mJointSphereRadius = 0#: Erase mJointSphereSeed
     mHybridActive = False: mJointPlaneActive = False: mJointGradientBlend = False: mJointSlabActive = False
     mHybridEvaluations = calls: mHybridMatrices = matrices
     If Not TryJointArcCorrection Then RecordFailure sfcNumericalFailure, "Не подтверждено равновесие на совместной плоскости."
@@ -8076,6 +8158,7 @@ Failed:
     Dim failureNumber As Long, failureSource As String, failureDetails As String
     failureNumber = Err.Number: failureSource = Err.Source: failureDetails = Err.Description
     mJointNormalize = False: Erase mJointBest
+    mJointSphereRadius = 0#: Erase mJointSphereSeed
     mHybridActive = False: mJointPlaneActive = False: mJointGradientBlend = False: mJointSlabActive = False
     Err.Raise failureNumber, failureSource, failureDetails
 End Function
@@ -8147,9 +8230,12 @@ Private Function ReadJointArcEquations(ByRef coordinates() As Double, ByVal with
     If resultants Then rows = rows + COMPONENT_COUNT
     dimension = UBound(coordinates)
     ExpandJointCoordinates coordinates, expanded
+    Dim radial() As Double, projectedNormal() As Double, stretch As Double
+    If mJointSphereRadius > 0# Then MapJointSphere expanded, withJacobian, radial, projectedNormal, stretch
     If Not ReadEquationSystem(expanded, withJacobian, raw, tangent, True) Then Exit Function
     residual = raw: ReDim Preserve residual(1 To rows)
     If withJacobian Then
+        Dim radialDerivative As Double
         If mJointSlabActive Then
             ReDim jacobian(1 To dimension, 1 To rows)
         Else
@@ -8164,6 +8250,13 @@ Private Function ReadJointArcEquations(ByRef coordinates() As Double, ByVal with
                 For j = 1 To mDegreeCount
                     jacobian(j, i) = tangent(j + 1, i) - 2# * value * mJointReflector(j + 1)
                 Next j
+                If mJointSphereRadius > 0# Then
+                    radialDerivative = 0#
+                    For j = 1 To size: radialDerivative = radialDerivative + tangent(j, i) * radial(j): Next j
+                    For j = 1 To mDegreeCount
+                        jacobian(j, i) = stretch * (jacobian(j, i) - radialDerivative * projectedNormal(j))
+                    Next j
+                End If
             End If
         Next i
     End If
@@ -8185,13 +8278,22 @@ Private Function ReadJointArcEquations(ByRef coordinates() As Double, ByVal with
         Next component
     End If
     If mJointGradientBlend Then AddJointGradientAffine expanded, withJacobian, residual, jacobian
-    If mJointNormalize Then NormalizeJointResidual coordinates, withJacobian, residual, jacobian
+    If mJointNormalize Then
+        Dim loadDerivative() As Double
+        If mJointSphereRadius > 0# And withJacobian Then
+            ReDim loadDerivative(1 To dimension)
+            For j = 1 To dimension
+                loadDerivative(j) = JointSphereLoadDerivative(j, radial, projectedNormal, stretch)
+            Next j
+        End If
+        NormalizeJointResidual coordinates, withJacobian, residual, jacobian, loadDerivative
+    End If
     ReadJointArcEquations = True
 End Function
 
 ' Нормирует силовые уравнения на допуск того же множителя, сохраняя физическую приёмку.
 Private Sub NormalizeJointResidual(ByRef coordinates() As Double, ByVal withMatrix As Boolean, _
-        ByRef residual() As Double, ByRef matrix() As Double)
+        ByRef residual() As Double, ByRef matrix() As Double, ByRef loadDerivative() As Double)
     Dim i As Long, j As Long, governing As Long, count As Long, maximum As Double, slope As Double
     Dim tolerance As Double, ratio As Double, loadSlope As Double
     count = mDegreeCount
@@ -8205,8 +8307,14 @@ Private Sub NormalizeJointResidual(ByRef coordinates() As Double, ByVal withMatr
         residual(i) = residual(i) / tolerance
         ratio = GeomMax(ratio, Abs(residual(i)))
         If withMatrix Then
-            For j = 1 To count - 1: matrix(j, i) = matrix(j, i) / tolerance: Next j
-            matrix(count, i) = (matrix(count, i) - residual(i) * loadSlope) / tolerance
+            If mJointSphereRadius > 0# Then
+                For j = 1 To count
+                    matrix(j, i) = (matrix(j, i) - residual(i) * slope * loadDerivative(j)) / tolerance
+                Next j
+            Else
+                For j = 1 To count - 1: matrix(j, i) = matrix(j, i) / tolerance: Next j
+                matrix(count, i) = (matrix(count, i) - residual(i) * loadSlope) / tolerance
+            End If
         End If
     Next i
     If ratio < mJointBestUse Then mJointBestUse = ratio: mJointBest = coordinates
@@ -8326,6 +8434,7 @@ Private Sub RefineJointTrust(ByRef x() As Double, ByVal maxProbes As Long, ByRef
                 predicted = (oldNorm - linearNorm) * (oldNorm + linearNorm)
                 If predicted > 0# Then ratio = actual / predicted
             End If
+            If mJointSphereRadius > 0# And mJointBestUse <= JOINT_SPHERE_TRUST_TARGET Then Exit Sub
             oldWidth = width
             If ratio < 0.25 Then width = 0.25 * stepNorm
             If ratio > 0.75 And stepNorm > 0.95 * width Then width = 2# * width
@@ -9199,4 +9308,120 @@ Friend Function JointElasticWeight(ByRef direction() As Double) As Double
             concrete, forces, steel, value) Then Exit Function
     field = value: ReDim zero(1 To UBound(field))
     JointElasticWeight = SpatialFieldDistance(zero, field)
+End Function
+
+
+' Задаёт точную сферу вокруг принятого поля. Координаты связей остаются свободными.
+Private Function PrepareJointSphere(ByRef seed() As Double, ByVal seedLambda As Double, _
+        ByVal anchorLambda As Double, ByVal radius As Double, ByVal weight As Double) As Boolean
+    Dim movement() As Double, normal() As Double, trial() As Double
+    Dim i As Long, extent As Double, share As Double, predictedLambda As Double, size As Long
+    size = mDegreeCount + 1: ReDim movement(1 To mDegreeCount), mJointSphereSeed(1 To size)
+    For i = 1 To mDegreeCount: movement(i) = seed(i) - mAccepted(i): Next i
+    extent = Sqr(ArcPhysicalSquare(movement, normal, True) + (weight * (seedLambda - anchorLambda)) ^ 2)
+    If extent <= 0# Then Exit Function
+    ReDim Preserve normal(1 To mDegreeCount)
+    share = radius / extent: trial = mAccepted
+    For i = 1 To mDegreeCount: trial(i) = trial(i) + share * movement(i): Next i
+    predictedLambda = anchorLambda + share * (seedLambda - anchorLambda)
+    mControlProjection = normal
+    mArcLoadProjection = weight * weight * (seedLambda - anchorLambda)
+    mTargetControl = mArcLoadProjection * predictedLambda
+    For i = 1 To mDegreeCount: mTargetControl = mTargetControl + normal(i) * trial(i): Next i
+    If Not PrepareJointPlane(trial, predictedLambda) Then Exit Function
+    For i = 1 To mDegreeCount
+        mJointSphereSeed(i) = (trial(i) - mAccepted(i)) / mHybridScales(i)
+        mHybridSeed(i) = mAccepted(i)
+    Next i
+    mJointSphereSeed(size) = (predictedLambda - anchorLambda) / mHybridScales(size)
+    mHybridSeed(size) = anchorLambda
+    mJointSphereRadius = radius: mJointSphereWeight = weight * weight
+    PrepareJointSphere = True
+End Function
+
+' Отображает приращение из касательной плоскости на сферу и подготавливает производную отображения.
+Private Sub MapJointSphere(ByRef expanded() As Double, ByVal withJacobian As Boolean, _
+        ByRef radial() As Double, ByRef projectedNormal() As Double, ByRef stretch As Double)
+    Dim movement() As Double, normal() As Double, extent As Double, loadMove As Double
+    Dim size As Long, i As Long, reflected As Double
+    size = mDegreeCount + 1: ReDim movement(1 To mDegreeCount)
+    For i = 1 To mDegreeCount
+        expanded(i) = expanded(i) + mJointSphereSeed(i)
+        movement(i) = mHybridScales(i) * expanded(i)
+    Next i
+    expanded(size) = expanded(size) + mJointSphereSeed(size): loadMove = mHybridScales(size) * expanded(size)
+    extent = ArcPhysicalSquare(movement, normal, withJacobian) + mJointSphereWeight * loadMove * loadMove
+    stretch = mJointSphereRadius / Sqr(extent)
+    If withJacobian Then
+        radial = expanded: ReDim Preserve normal(1 To size): ReDim projectedNormal(1 To mDegreeCount)
+        normal(size) = mJointSphereWeight * loadMove
+        For i = 1 To size
+            normal(i) = normal(i) * mHybridScales(i) / extent
+            reflected = reflected + normal(i) * mJointReflector(i)
+        Next i
+        For i = 1 To mDegreeCount
+            projectedNormal(i) = normal(i + 1) - 2# * reflected * mJointReflector(i + 1)
+        Next i
+    End If
+    For i = 1 To size: expanded(i) = stretch * expanded(i): Next i
+End Sub
+
+' Возвращает производную множителя нагрузки по координатам точной сферы.
+Private Function JointSphereLoadDerivative(ByVal index As Long, ByRef radial() As Double, _
+        ByRef projectedNormal() As Double, ByVal stretch As Double) As Double
+    Dim size As Long: size = mDegreeCount + 1
+    JointSphereLoadDerivative = -2# * mJointReflector(size) * mJointReflector(index + 1)
+    If index = mDegreeCount Then JointSphereLoadDerivative = 1# + JointSphereLoadDerivative
+    JointSphereLoadDerivative = mHybridScales(size) * stretch * _
+        (JointSphereLoadDerivative - radial(size) * projectedNormal(index))
+End Function
+
+' В точке равновесия сохраняет касательную сферы для штатной оценки погрешности нагрузки.
+Private Sub RetainJointSphereLinearization(ByRef field() As Double, ByVal factor As Double, ByVal anchorLambda As Double)
+    Dim movement() As Double, squared As Double, loadMove As Double, i As Long
+    ReDim movement(1 To mDegreeCount)
+    For i = 1 To mDegreeCount: movement(i) = field(i) - mAccepted(i): Next i
+    loadMove = factor - anchorLambda
+    squared = ArcPhysicalSquare(movement, mControlProjection, True) + mJointSphereWeight * loadMove * loadMove
+    ReDim Preserve mControlProjection(1 To mDegreeCount)
+    mArcLoadProjection = mJointSphereWeight * loadMove / mJointSphereRadius
+    mTargetControl = mArcLoadProjection * factor + (mJointSphereRadius ^ 2 - squared) / (2# * mJointSphereRadius)
+    For i = 1 To mDegreeCount
+        mControlProjection(i) = mControlProjection(i) / mJointSphereRadius
+        mTargetControl = mTargetControl + mControlProjection(i) * field(i)
+    Next i
+End Sub
+
+' Уточняет силовую невязку на сфере. Ограничение длины выполнено при каждой оценке.
+Private Function SolveExactJointSphere(ByRef root() As Double, ByRef calls As Long, ByRef matrices As Long) As Boolean
+    Dim residual() As Double, unused() As Double, width As Double, i As Long
+    mJointBestUse = 1E+100: mJointBest = root: mJointNormalize = True
+    If Not ReadJointArcEquations(root, False, residual, unused, True) Then Exit Function
+    calls = 1
+    If mJointBestUse > JOINT_NORMALIZED_TARGET Then
+        Dim trustCalls As Long
+        RefineJointTrust root, 28, trustCalls, matrices
+        calls = calls + trustCalls
+    End If
+    If mJointBestUse > 1# And Not WallTimeExpired Then
+        For i = 1 To mDegreeCount: width = GeomMax(width, Abs(mJointBest(i))): Next i
+        For i = 1 To mDegreeCount + 1: width = GeomMax(width, Abs(mJointSphereSeed(i))): Next i
+        width = GeomMax(0.0000001, width)
+        ImproveNormalizedJointMinimax width, 5, calls, matrices
+    End If
+    root = mJointBest
+    SolveExactJointSphere = (mJointBestUse <= 1# And Not WallTimeExpired)
+End Function
+
+
+
+' Сверяет поле после проекции на ту же сферу и оставляет её касательную для оценки lambda.
+Friend Function TryRestoreProjectedSphere(ByRef base() As Double, ByRef direction() As Double, ByRef projection() As Double, _
+        ByVal target As Double, ByVal factor As Double, ByRef field() As Double, ByVal oldFactor As Double, _
+        ByVal weight As Double, ByVal radius As Double, ByVal absTol As Double, ByVal relTol As Double) As Boolean
+    If Not TryRestoreControlledTrial(base, direction, projection, target, factor, field, absTol, relTol) Then Exit Function
+    PrepareSpatialArcMetric
+    mSpatialArcRadius = radius: mSpatialArcBaseLambda = oldFactor: mSpatialArcLoadWeight = weight
+    TryRestoreProjectedSphere = RetainSpatialArcLinearization()
+    mSpatialArcRadius = 0#
 End Function

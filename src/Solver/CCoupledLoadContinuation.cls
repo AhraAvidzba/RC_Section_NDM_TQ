@@ -29,6 +29,7 @@ Private mOffsetFraction As Double, mLambda As Double
 Private mPreviousLambda As Double
 Private mPreferDeformationOnStall As Boolean
 Private mPreferDeformationAfterInitial As Boolean
+Private mNormalizedInitialStep As Boolean
 Private mExactTargetRecovery As String ' Способ подтверждения точной конечной нагрузки после численного отказа.
 Private mSecantFailure As String ' Причина отказа прогноза для диагностики всей запрошенной ветви.
 Private mTwistGuideDetails As String ' Исход вспомогательной пробы, которая не входит в принятую историю.
@@ -78,7 +79,7 @@ Friend Sub Initialize(ByVal solver As CCoupledNewtonSolver, ByVal path As CLoadP
     mInitialSteps = initialSteps: mMaxAttempts = maxAttempts: mMaxIterations = maxIterations
     mAbsoluteTolerance = absoluteTolerance: mRelativeTolerance = relativeTolerance
     mOffsetFraction = 0#: mLambda = 0#: mPreviousLambda = -1#: mHasAccepted = False
-    mPreferDeformationOnStall = False: mPreferDeformationAfterInitial = False
+    mPreferDeformationOnStall = False: mPreferDeformationAfterInitial = False: mNormalizedInitialStep = False
     Set mReinforcement = Nothing: Set mDirectSteel = Nothing
     mHasMaterialLimit = False: mMaterialLimitOnOffset = False
     mMaterialLimitPoint = 0: mMaterialLimitKind = cplNone
@@ -111,6 +112,7 @@ Friend Sub TraceMaterialLimit(ByVal reinforcement As CCoupledReinforcedResponse,
         Set mSearchAccuracy = searchAccuracy
     End If
     mPreferDeformationOnStall = preferDeformationOnStall: mPreferDeformationAfterInitial = preferDeformationAfterInitial
+    mNormalizedInitialStep = normalizeInitialStep
     If Not mHasDirection Then
         If advance(0#) Then mMeta.SetResult rsNotApplicable, rcNotApplicable, rkCapacity, _
             "Выбранный путь не изменяет усилия. Задайте путь с ненулевой переменной частью."
@@ -225,7 +227,8 @@ Private Function TraceCapacityBranch(ByVal fields As Collection, ByVal maximumLa
     On Error GoTo BranchStopped
     controlled.trace mSolver, mReinforcement, mOffset, mDirection, fields, _
         PreviousAcceptedLambda, mLambda, mResultants, maximumLambda, mLimitTolerance, mMaxIterations, mAbsoluteTolerance, _
-        mRelativeTolerance, mAcceptedTrace, progress, mSearchAccuracy, deferPrecision, remaining, witness
+        mRelativeTolerance, mAcceptedTrace, progress, mSearchAccuracy, deferPrecision, remaining, witness, _
+        canFollowSphereTurn:=mNormalizedInitialStep
     controlled.RecoverRecordedTurn
     controlled.UseSpatialTurnSource Nothing, Nothing
     Set TraceCapacityBranch = controlled

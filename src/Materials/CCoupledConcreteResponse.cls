@@ -1,4 +1,4 @@
-VERSION 1.0 CLASS
+﻿VERSION 1.0 CLASS
 BEGIN
   MultiUse = -1  'True
 END
@@ -1264,11 +1264,16 @@ Friend Sub EnableGuideIntegration()
 End Sub
 
 ' Предпочитает аналитическую производную для одиночного шага ASD. При отказе остаётся прежняя разностная касательная.
-Friend Sub UseRefinedSpectralTangent()
-    If mPreferSpectralTangent Then Exit Sub
-    mPreferSpectralTangent = True
+Friend Sub UseRefinedSpectralTangent(Optional ByVal enabled As Boolean = True)
+    If mPreferSpectralTangent = enabled Then Exit Sub
+    mPreferSpectralTangent = enabled
     If Not mASDFlow Is Nothing Then ReDim mReadEpoch(1 To 2 * mPointCount)
 End Sub
+
+' Возвращает текущий выбор касательной для сохранения режима при временной пробе.
+Friend Property Get UsesRefinedSpectralTangent() As Boolean
+    UsesRefinedSpectralTangent = mPreferSpectralTangent
+End Property
 
 ' Возвращает базовый отклик только при точном совпадении деформаций и эпохи.
 Private Function CopyASDBase(ByVal point As Long, ByRef strain() As Double, ByRef history As TConcreteHistory, _

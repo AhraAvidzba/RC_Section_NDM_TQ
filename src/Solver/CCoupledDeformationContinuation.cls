@@ -153,6 +153,7 @@ Private mFailedProbeTarget As Double, mFailedProbeCode As EResultCode
 Private mUnresolvedLoadRetries As Long
 Private mUnverifiedReference As Double, mUnverifiedDips As Long, mRecoveredDips As Long
 Private mObserver As ICoupledContinuationProgress
+Private mSphereTurnAttempted As Boolean, mCanFollowSphereTurn As Boolean
 Private mExplorationFields As Collection, mExplorationTraces As Collection, mExplorationOrigins As Collection
 Private Const DEFERRED_CRACK_BUDGET_SHARE As Double = 0.1
 Private mDeferredCrackSecondsRemaining As Double, mDeferredCrackBudgetStarted As Boolean
@@ -193,13 +194,15 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
         ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, Optional ByVal loadTrace As CCoupledLoadTrace = Nothing, _
         Optional ByVal observer As ICoupledContinuationProgress = Nothing, Optional ByVal searchAccuracy As CCoupledSearchAccuracy = Nothing, _
         Optional ByVal deferPeakPrecision As Boolean = False, Optional ByVal remainingProbes As Long = -1, _
-        Optional ByVal materialWitness As Variant)
+        Optional ByVal materialWitness As Variant, Optional ByVal canFollowSphereTurn As Boolean = False)
     Set mSolver = solver: Set mReinforcement = reinforcement
+    mCanFollowSphereTurn = canFollowSphereTurn
     Set mExplorationFields = Nothing: Set mExplorationTraces = Nothing: Set mExplorationOrigins = Nothing
     Set mTurnAnchor = Nothing: Set mTurnAnchorTrace = Nothing: mTurnTried = False: mRecoveryEntryIndex = 0: mRecoveryStages = 0
     mFirstSpatialDeclineTried = False
     mSmallReboundTried = False
     mTurnMaterialEnded = False: mTurnMaterialAdvance = vbNullString
+    mSphereTurnAttempted = False
     mFirstDeclineTailRetained = False
     Set mTurnFields = Nothing: Set mTurnTrace = Nothing: mTurnHighest = 0#
     mDeferredCrackSecondsRemaining = 0#: mDeferredCrackBudgetStarted = False
@@ -792,6 +795,9 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
                     mIncomingShoulderUncertainty = shoulderUncertainty
             End If
             mSolver.DiscardStep
+            If mCanFollowSphereTurn Then
+                If TryFollowSpatialTurn(history, current, trial, declinedField) Then Exit Sub
+            End If
             If current.Lambda - trial.Lambda <= LoadResolution(current.Lambda) Then
                 If TryReducedCompressionAfterDecline(history, left, current) Then Exit Sub
             End If
@@ -6043,7 +6049,8 @@ End Function
 
 
 ' Проверяет исходную ветвь и одно независимое разбиение между различимыми плечами.
-Private Function VerifyPeakFromSpatialTail(ByVal observed As Collection, ByVal ot As CCoupledLoadTrace) As Boolean
+Private Function VerifyPeakFromSpatialTail(ByVal observed As Collection, ByVal ot As CCoupledLoadTrace, _
+        Optional ByVal refineSphere As Boolean = False) As Boolean
     If observed.Count <> ot.Count Or mSolver.WallTimeExpired Then Exit Function
     Dim i As Long, fraction As Double, factor As Double, maximum As Double, index As Long
     For i = 1 To ot.Count
@@ -6065,6 +6072,12 @@ Private Function VerifyPeakFromSpatialTail(ByVal observed As Collection, ByVal o
     If Not MeasureBranchEquilibrium(observed, index - 1, ol, ot) Then Exit Function
     If Not MeasureBranchEquilibrium(observed, index, op, ot, extendPrefix:=True) Then Exit Function
     If Not MeasureBranchEquilibrium(observed, index + 1, oright, ot, extendPrefix:=True) Then Exit Function
+    If refineSphere Then
+        Do While op.Lambda - op.uncertainty <= oright.Lambda + oright.uncertainty
+            If oright.historyIndex + 2 >= ot.Count Then Exit Function
+            If Not MeasureBranchEquilibrium(observed, oright.historyIndex + 1, oright, ot, extendPrefix:=True) Then Exit Function
+        Loop
+    End If
     If Not MeasureBranchEquilibrium(observed, ot.Count, otail, ot, extendPrefix:=True) Then Exit Function
     If op.Lambda - op.uncertainty <= GeomMax(ol.Lambda + ol.uncertainty, oright.Lambda + oright.uncertainty) Then Exit Function
     Dim sample As Double
@@ -6073,6 +6086,7 @@ Private Function VerifyPeakFromSpatialTail(ByVal observed As Collection, ByVal o
     Dim first As Long, last As Long, parts As Long
     first = ol.historyIndex: last = oright.historyIndex + 1
     parts = last - first + 1
+    If refineSphere Then parts = 2 * parts
     Dim a() As Double, b() As Double, delta() As Double, phase() As Double, coordinates() As Double
     Dim center As Double, width As Double
     a = observed(first): b = observed(last): delta = b
@@ -6344,4 +6358,205 @@ CompleteTrial:
     mDeferredCrackSecondsRemaining = GeomMax(0#, mDeferredCrackSecondsRemaining - spent)
     mPeakVerificationDetails = mPeakVerificationDetails & " | Предпоиск на поле " & CStr(history.Count) & _
         ": затрачено " & CStr(spent) & " с, начальный срок " & CStr(child.MaximumSeconds) & " с."
+End Function
+
+
+' Возвращается к последнему растущему полю, если следующее направление развернулось.
+Private Function TryFollowSpatialTurn(ByVal history As Collection, ByRef current As TBranchPoint, _
+        ByRef trial As TBranchPoint, ByRef declinedField() As Double) As Boolean
+    If mSphereTurnAttempted Or Not mSearchAccuracy.UserPeakRegrowth Then Exit Function
+    If Not mSolver.HasPrincipalBoundaries Or mSolver.WallTimeExpired Or mDesignHistoryIndex = 0 Then Exit Function
+    If Not (mUsesTransverseControl Or mUsesFieldControl Or UsesASDGeometricControl()) Then Exit Function
+    If trial.Lambda <= 0# Or current.historyIndex < 3 Or current.historyIndex <> history.Count Then Exit Function
+    Dim n As Long: n = history.Count
+    If n <= mDesignHistoryIndex + 2 Then Exit Function
+    Dim turnIndex As Long, nextField() As Double, nextLoad As Double, previousLoad As Double, olderLoad As Double, previousLength As Double
+    If HasEarlierDrop(mTrace, n) Then Exit Function
+    For turnIndex = n To n - 1 Step -1
+        If turnIndex = n Then
+            If Not HasDeclinedField(declinedField) Then GoTo NextTurn
+            nextField = declinedField: nextLoad = trial.Lambda
+        Else
+            nextField = history(n): nextLoad = current.Lambda
+        End If
+        If IsSpatialTurn(history, turnIndex, nextField, nextLoad, previousLoad, olderLoad, previousLength) Then Exit For
+NextTurn:
+    Next turnIndex
+    If turnIndex < n - 1 Then Exit Function
+    mSphereTurnAttempted = True
+
+    Dim fields As New Collection, trace As CCoupledLoadTrace, i As Long, k As Long, count As Long, fraction As Double
+    count = turnIndex - 1: Set trace = mTrace.CopyPrefix(count)
+    For i = 1 To count: fields.Add history(i): Next i
+    Dim saved As CCoupledASDHistoryCheckpoint: Set saved = mSolver.CaptureASDHistory
+    Dim weight As Double: weight = mSolver.JointElasticWeight(mDirection)
+    If weight <= 0# Then Exit Function
+    Dim radius As Double, minimum As Double, peak As Double, peakError As Double
+    radius = Sqr(previousLength ^ 2 + (weight * (previousLoad - olderLoad)) ^ 2) / 16#: minimum = radius / 32#
+    peak = PrefixMaximumLambda(count)
+    Dim tangentMask As Long: tangentMask = mSolver.JointSpectralTangentMask
+    mPeakVerificationDetails = mPeakVerificationDetails & " | Сферическая проба от поля " & CStr(count) & _
+        "; lambda начала " & CStr(previousLoad) & "; время " & CStr(mSolver.WallBudget.ElapsedSeconds) & " с."
+    If Not mSolver.ReplayAcceptedFields(fields, count) Then GoTo RestoreOriginal
+    TrackAdmissiblePath fields, trace
+    mSolver.UseJointSpectralTangent
+    Dim last() As Double, before() As Double, seed() As Double, row() As Double, field() As Double, forces() As Double
+    Dim factor As Double, estimate As Double, reached As Double, oldFactor As Double, gap As Double, merit As Double
+    Dim advance As Double, reference As Double
+    Dim trialError As Double, hasPeakError As Boolean, done As Boolean, solved As Boolean, calls As Long, targetDrop As Boolean
+    Dim previousRadius As Double, previousSlope As Double, slope As Double, nextRadius As Double, vertexDistance As Double
+    On Error GoTo Interrupted
+    Do While Not mSolver.WallTimeExpired And mProbeCount < mProbeBudget And radius >= minimum
+        last = fields(fields.Count): trace.ReadPoint trace.Count, fraction, factor
+        done = False
+        For k = 1 To 2
+            If mSolver.WallTimeExpired Or mProbeCount >= mProbeBudget Then Exit For
+            i = fields.Count - 1
+            If k = 2 Then i = fields.Count - 3
+            before = fields(i): trace.ReadPoint i, fraction, oldFactor
+            seed = last: ReDim row(1 To UBound(last))
+            For i = 1 To UBound(last): seed(i) = 2# * last(i) - before(i): Next i
+            estimate = 2# * factor - oldFactor
+            mProbeCount = mProbeCount + 1
+            calls = 0
+            solved = TrySphereDeformationStep(last, fields(fields.Count - 1), seed, factor, estimate, radius, weight, reached)
+            If Not solved And Not mSolver.WallTimeExpired Then
+                mProbeCount = mProbeCount + 1
+                solved = mSolver.TryJointArcCorrection(mOffset, mDirection, row, 0#, 0#, seed, estimate, factor, radius, _
+                    weight, mAbsTol, mRelTol, cjcPowell, reached, calls, exactRadius:=True)
+            End If
+            merit = -1#: gap = -1#
+            If solved Then
+                mSolver.CopyTrial field, forces
+                gap = Sqr(mSolver.SpatialFieldDistance(last, field) ^ 2 + (weight * (reached - factor)) ^ 2)
+                merit = mSolver.CandidateEquilibriumUse(mAbsTol, mRelTol)
+                before = fields(fields.Count - 1)
+                done = reached > 0# And reached <= mMaximumLambda And Abs(gap / radius - 1#) < 0.00000001 _
+                    And merit <= 1# And Not BeyondMaterialLimit() _
+                    And mSolver.SpatialIncrementAdvances(before, last, field, advance, reference)
+            End If
+            If done Then Exit For
+            mSolver.DiscardStep
+        Next k
+        If done Then
+            If reached > peak Then
+                peak = reached
+                hasPeakError = mSolver.TrialLambdaUncertainty(mAbsTol, 0#, peakError, componentwise:=True)
+            End If
+            If hasPeakError And reached < peak Then
+                If mSearchAccuracy.HasRequiredPeakDrop(peak, peakError, reached, 0#) Then
+                    If mSolver.TrialLambdaUncertainty(mAbsTol, 0#, trialError, componentwise:=True) Then _
+                        targetDrop = mSearchAccuracy.HasRequiredPeakDrop(peak, peakError, reached, trialError)
+                End If
+            End If
+            mSolver.AcceptStep: fields.Add field: trace.Add 1#, reached
+            If targetDrop Then Exit Do
+            slope = (reached - factor) / radius
+            nextRadius = 1.3 * radius
+            If calls > mMaxIterations And slope > 0# And slope < previousSlope Then
+                ' Оценка нуля наклона по секущим в серединах двух последних дуг.
+                vertexDistance = 0.5 * (slope * (radius + previousRadius) / (previousSlope - slope) - radius)
+                If vertexDistance >= 0# And vertexDistance < 0.5 * nextRadius Then
+                    nextRadius = 0.5 * nextRadius
+                End If
+            End If
+            previousRadius = radius: previousSlope = slope: radius = nextRadius
+        Else
+            radius = 0.5 * radius
+        End If
+    Loop
+    On Error GoTo 0
+    If targetDrop And Not mSolver.WallTimeExpired Then
+        If VerifyPeakFromSpatialTail(fields, trace, refineSphere:=True) Then
+            mMeta.diagnosticDetails = mMeta.diagnosticDetails & " | Сферическое продолжение перед разворотом от поля " & CStr(count)
+            TryFollowSpatialTurn = True: Exit Function
+        End If
+    End If
+RestoreOriginal:
+    mSolver.UseJointSpectralTangent tangentMask
+    If Not mSolver.WallTimeExpired Then
+        mSolver.DiscardStep
+        If Not mSolver.TryRestoreASDHistory(saved, history, n) Then
+            If Not mSolver.ReplayAcceptedFields(history, n) Then Err.Raise 5, , "Не восстановлена исходная ветвь после пробы разворота."
+        End If
+    End If
+    Exit Function
+Interrupted:
+    If Err.Source <> "CCoupledWallBudget" Then
+        Dim number As Long, origin As String, description As String
+        number = Err.Number: origin = Err.Source: description = Err.Description
+        On Error GoTo 0
+        Err.Raise number, origin, description
+    End If
+    Resume RestoreOriginal
+End Function
+
+' Различает разворот от обычного следования вниз. Допускает одно уже принятое поле спада.
+Private Function IsSpatialTurn(ByVal history As Collection, ByVal turnIndex As Long, ByRef nextField() As Double, _
+        ByVal nextLoad As Double, ByRef previousLoad As Double, ByRef olderLoad As Double, ByRef previousLength As Double) As Boolean
+    Dim prior() As Double, anchor() As Double, older() As Double, pivot As Double, fraction As Double
+    mTrace.ReadPoint turnIndex, fraction, pivot: If fraction <> 1# Then Exit Function
+    mTrace.ReadPoint turnIndex - 1, fraction, previousLoad: If fraction <> 1# Then Exit Function
+    mTrace.ReadPoint turnIndex - 2, fraction, olderLoad: If fraction <> 1# Then Exit Function
+    older = history(turnIndex - 2): prior = history(turnIndex - 1): anchor = history(turnIndex)
+    Dim latestLength As Double, advance As Double, reference As Double, movesForward As Boolean
+    latestLength = mSolver.SpatialFieldDistance(prior, anchor)
+    previousLength = mSolver.SpatialFieldDistance(older, prior)
+    If previousLength <= 0# Then Exit Function
+    movesForward = mSolver.SpatialIncrementAdvances(prior, anchor, nextField, advance, reference)
+    IsSpatialTurn = (nextLoad > 0# And nextLoad < pivot And pivot >= previousLoad And previousLoad > olderLoad _
+        And Not movesForward And latestLength <= previousLength / 4#)
+End Function
+
+' Проверяет, сохранено ли поле обычной нисходящей пробы.
+Private Function HasDeclinedField(ByRef field() As Double) As Boolean
+    On Error Resume Next
+    HasDeclinedField = (UBound(field) > 0)
+End Function
+
+' Пробует обычную поправку Ньютона на том же точном радиусе. Слабое решение уточняет параметрический корректор.
+Private Function TrySphereDeformationStep(ByRef last() As Double, ByVal preceding As Variant, ByRef seed() As Double, ByVal factor As Double, _
+        ByVal estimate As Double, ByVal radius As Double, ByVal weight As Double, ByRef reached As Double) As Boolean
+    Dim direction() As Double, row() As Double, scaled() As Double, control As Double, extent As Double, increment As Double
+    Dim coordinate As Double, target As Double, relativeWidth As Double, degree As Long, converted As Variant
+    direction = seed: scaled = last
+    For degree = 1 To UBound(last): direction(degree) = seed(degree) - last(degree): Next degree
+    If Not mSolver.SelectSpatialDirectionControl(last, seed, direction, row, coordinate, increment) Then Exit Function
+    extent = Sqr(increment ^ 2 + (weight * (estimate - factor)) ^ 2)
+    If extent <= 0# Then Exit Function
+    relativeWidth = radius / extent
+    estimate = factor + relativeWidth * (estimate - factor)
+    control = weight * weight * (estimate - factor) / radius
+    target = control * estimate
+    For degree = 1 To UBound(last)
+        scaled(degree) = last(degree) + relativeWidth * direction(degree)
+        row(degree) = row(degree) * increment / extent
+        target = target + row(degree) * scaled(degree)
+    Next degree
+    converted = scaled
+    If mSolver.TryDeformationStep(mOffset, mDirection, row, target, estimate, reached, mAbsTol, mRelTol, _
+        CLng(GeomMin(6, mMaxIterations)), initialField:=converted, spatialArcRadius:=radius, _
+        spatialArcLoadWeight:=weight, spatialArcBaseLambda:=factor) Then
+        If mSolver.CandidateEquilibriumUse(mAbsTol, mRelTol) <= 0.1 Then
+            Dim refined() As Double, forces() As Double, previous() As Double, moved As Double, advance As Double, reference As Double
+            mSolver.CopyTrial refined, forces: previous = preceding
+            moved = Sqr(mSolver.SpatialFieldDistance(last, refined) ^ 2 + (weight * (reached - factor)) ^ 2)
+            If moved > 0# And Abs(moved / radius - 1#) <= 0.01 Then
+                If Abs(moved / radius - 1#) >= 0.00000001 Then
+                    relativeWidth = radius / moved
+                    For degree = 1 To UBound(last): refined(degree) = last(degree) + relativeWidth * (refined(degree) - last(degree)): Next degree
+                    reached = factor + relativeWidth * (reached - factor)
+                    target = 0#
+                    For degree = 1 To UBound(last): target = target + row(degree) * refined(degree): Next degree
+                    mSolver.DiscardStep
+                    If Not mSolver.TryRestoreProjectedSphere(mOffset, mDirection, row, target, reached, refined, _
+                        factor, weight, radius, mAbsTol, mRelTol) Then Exit Function
+                End If
+                If mSolver.SpatialIncrementAdvances(previous, last, refined, advance, reference) And Not BeyondMaterialLimit() Then
+                    TrySphereDeformationStep = True: Exit Function
+                End If
+            End If
+        End If
+    End If
+    mSolver.DiscardStep
 End Function
