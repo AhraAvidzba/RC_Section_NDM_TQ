@@ -485,6 +485,14 @@ Private Function SolveCapacityAttempt(ByVal loads As CSectionLoadState, ByVal lo
                 End If
                 Exit Function
             End If
+            If Not hasMaterial Then
+                If TryCompleteFastMaterialPeak(controlled, path, loads, loadPath, spec, accuracyPolicy, maximumLambda, _
+                        maxIterations, solver, response, concrete, models, fc, ft, activeProgress, capacity, _
+                        AcceptedFields, acceptedTrace) Then
+                    Set SolveCapacityAttempt = capacity
+                    Exit Function
+                End If
+            End If
         End If
     End If
     If hasMaterial Then
@@ -533,6 +541,74 @@ Private Function SolveCapacityAttempt(ByVal loads As CSectionLoadState, ByVal lo
         End If
         If Not mAutomaticActive Then ReportAcceptedProgress activeProgress, AcceptedFields, acceptedTrace, capacity.ResultMeta
     End If
+End Function
+
+' Уточняет предшествующий максимум на принятой материальной ветви быстрого поиска.
+' Поиски с уже наблюдённым требуемым спадом продолжают проверку первого пика штатным путём.
+Private Function TryCompleteFastMaterialPeak(ByVal controlled As CCoupledDeformationContinuation, _
+        ByVal path As CLoadPathVector, ByVal loads As CSectionLoadState, ByVal loadPath As String, _
+        ByVal spec As CMaterialModelSpec, ByVal policy As CCoupledSearchAccuracy, ByVal maximum As Double, _
+        ByVal iterations As Long, ByVal solver As CCoupledNewtonSolver, ByVal response As CCoupledReinforcedResponse, _
+        ByVal concrete As CCoupledConcreteResponse, ByVal models As Object, ByVal fc As Double, ByVal ft As Double, _
+        ByVal progress As ICoupledContinuationProgress, ByRef capacity As CCapacityResult, _
+        ByRef accepted As Collection, ByRef trace As CCoupledLoadTrace) As Boolean
+    If Not policy.StopAfterFirstPeak Or Not mCalibratedASD Or mCapacityBudget.IsExpired Then Exit Function
+    If controlled.MaterialEventKind = cplNone Or Not controlled.DesignLoadVerified Then Exit Function
+    If trace Is Nothing Then Exit Function
+    If trace.Count < 6 Or HasObservedFastDrop(trace, policy) Then Exit Function
+    Dim candidate As Collection: Set candidate = accepted
+    If candidate Is Nothing Then Set candidate = controlled.AcceptedFields
+    If candidate Is Nothing Then Exit Function
+    If candidate.Count <> trace.Count Then Exit Function
+    ReportAcceptedProgress progress, candidate, trace, controlled.ResultMeta
+
+    Dim offset() As Double, direction() As Double, fine As CCoupledASDGuidedContinuation
+    Dim prefix As Collection, peakTrace As CCoupledLoadTrace, actual() As Double, point As Long
+    Dim errorEstimate As Double, details As String
+    path.Components offset, direction
+    If Not RefinedMaterialPeak(spec, offset, direction, candidate, trace, policy, maximum, iterations, _
+            controlled.BestAdmissibleLambda, fine, prefix, peakTrace, actual, point, errorEstimate, details) Then Exit Function
+    Dim material As ECoupledPhysicalLimitKind, utilization As Double, materialError As Double, station As Long
+    If Not fine.ReadMaterialEnd(material, utilization, materialError, station) Then Exit Function
+    If material <> controlled.MaterialEventKind Or Not policy.IsMaterialStrainLocalized(utilization) Then Exit Function
+    If material = cplSteel Then
+        If mOperators.TransverseGroupAt(point) <> mOperators.TransverseGroupAt(controlled.MaterialEventPoint) Then Exit Function
+    End If
+    Dim tail As Collection, tailTrace As CCoupledLoadTrace
+    fine.CopyAccepted tail, tailTrace
+    If tailTrace Is Nothing Then Exit Function
+    If tailTrace.Count = 0 Or HasObservedFastDrop(tailTrace, policy) Or mCapacityBudget.IsExpired Then Exit Function
+    Dim fraction As Double, terminal As Double
+    tailTrace.ReadPoint tailTrace.Count, fraction, terminal
+    If fraction <> 1# Or terminal <= 0# Then Exit Function
+    If materialError > policy.MaterialTolerance(terminal, terminal, verifiedDesignLoad:=controlled.DesignLoadVerified) Then Exit Function
+
+    Dim factor As Double, target() As Double, ultimate() As Double, result As New CCapacityResult
+    factor = fine.BestLambda: path.TargetSix factor, target: ultimate = target
+    loads.MoveResultantsToLoadPoint mCenterX, mCenterY, ultimate
+    result.InitializeCoupledPeak factor, errorEstimate, (fine.VerifiedDesignIndex > 0 And fine.VerifiedDesignIndex <= prefix.Count), _
+        ultimate, loadPath, controlled.ResultMeta.diagnosticDetails & " | Уточнение принятой материальной ветви. " & details
+    If Not result.HasUltimatePoint Then Exit Function
+    result.StoreCoupledStopComment "Пик ветви; " & LCase$(ShortMaterialStop(point, material))
+    SaveCapacityFields result, solver, spec, prefix, response, concrete, models, target, actual, fc, ft
+    Set capacity = result: Set accepted = prefix: Set trace = peakTrace
+    ReportAcceptedProgress progress, tail, tailTrace, result.ResultMeta
+    ReportAcceptedProgress progress, accepted, trace, result.ResultMeta
+    TryCompleteFastMaterialPeak = True
+End Function
+
+' Отмечает уже наблюдённый порог спада как основание сохранить обычную проверку первого пика.
+Private Function HasObservedFastDrop(ByVal trace As CCoupledLoadTrace, ByVal policy As CCoupledSearchAccuracy) As Boolean
+    Dim index As Long, fraction As Double, factor As Double, best As Double
+    For index = 1 To trace.Count
+        trace.ReadPoint index, fraction, factor
+        If fraction = 1# Then
+            If best > 0# Then
+                If policy.HasRequiredPeakDrop(best, 0#, factor, 0#) Then HasObservedFastDrop = True: Exit Function
+            End If
+            best = GeomMax(best, factor)
+        End If
+    Next index
 End Function
 
 ' Внутренняя проверка спада сохраняет причину остановки полного поиска перед передачей истории.
