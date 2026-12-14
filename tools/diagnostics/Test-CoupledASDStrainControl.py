@@ -43,6 +43,7 @@ class TestFrozenASDReference:
         self.kernel = run_path(str(self.dependencies/'TestASDClosedVectorKernel.py'))['TestASDClosedVectorKernel'](self.contract, prepared)
         self.long = self.axis[self.nc:, 2] == 1.
         assert self.long.sum() == 4
+        self.TestSetSteelLimits(np.where(self.long, .025, .02), np.where(self.long, .018, .02))
         self.fyt = np.where(self.long[None, :], float(self.scope['fyt']), 240.)
         self.fyc = np.where(self.long[None, :], float(self.scope['fyc']), 240.)
         self.E = 200000.
@@ -66,6 +67,15 @@ class TestFrozenASDReference:
             self.fields, self.trace = history
             if self.fields.shape != (len(self.trace), 60) or self.trace.shape != (len(self.fields), 2) or not len(self.fields):
                 raise ValueError('Число состояний, нагрузок и размерность полей не согласованы.')
+
+    def TestSetSteelLimits(self, tension, compression):
+        """Задаёт фактические знаковые пределы каждого стержня без изменения закона напряжений."""
+        tensile=np.broadcast_to(np.asarray(tension,dtype=float),self.long.shape).copy()
+        compressive=np.broadcast_to(np.asarray(compression,dtype=float),self.long.shape).copy()
+        if not (np.isfinite(tensile).all() and np.isfinite(compressive).all() and (tensile>0.).all() and (compressive>0.).all()):
+            raise ValueError('Пределы деформаций каждого стержня должны быть положительными конечными числами.')
+        self.steel_tension_limits=tensile
+        self.steel_compression_limits=compressive
 
     def TestReset(self, count):
         """Повторяет заданный префикс с нулевой историей; не меняет законы и не пропускает состояния."""
@@ -122,7 +132,7 @@ class TestFrozenASDReference:
         errors = np.array([max(abs(residual[:56])), max(abs(residual[56:])), max(abs((forces-load)/self.force_scales))])
         tolerance = .0001+.001*max(abs((self.L@load)[:56]))
         cuse = float(state[2][1, :, :self.nc].max())/self.compression_limit
-        limits = np.where(self.long[None, :], np.where(eps >= 0., .025, .018), .02)
+        limits = np.where(eps >= 0., self.steel_tension_limits, self.steel_compression_limits)
         suse = float(max((abs(eps)/limits).flat))
         result = residual, errors, tolerance, cuse, suse, state
         if signed_forces:

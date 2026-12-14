@@ -1650,13 +1650,16 @@ End Sub
 
 
 ' Возвращает физический вид активного деформационного ограничения без численных подробностей.
-Private Function ShortMaterialStop(ByVal point As Long, ByVal kind As ECoupledPhysicalLimitKind) As String
+Private Function ShortMaterialStop(ByVal point As Long, ByVal kind As ECoupledPhysicalLimitKind, Optional ByVal steelStrain As Double = 0#) As String
     Select Case kind
         Case cplSteel
+            Dim measure As String: measure = "деформации"
+            If steelStrain > 0# Then measure = "растяжения"
+            If steelStrain < 0# Then measure = "сжатия"
             If mOperators.TransverseGroupAt(point) > 0 Then
-                ShortMaterialStop = "Предел деформации хомута."
+                ShortMaterialStop = "Предел " & measure & " хомута."
             Else
-                ShortMaterialStop = "Предел деформации продольной арматуры."
+                ShortMaterialStop = "Предел " & measure & " продольной арматуры."
             End If
         Case cplConcreteCompression: ShortMaterialStop = "Предел деформации бетона при сжатии."
         Case cplConcreteTension: ShortMaterialStop = "Предел деформации бетона при растяжении."

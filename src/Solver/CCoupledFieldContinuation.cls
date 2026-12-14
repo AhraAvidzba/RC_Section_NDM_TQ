@@ -1,0 +1,338 @@
+VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+END
+Attribute VB_Name = "CCoupledFieldContinuation"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = False
+Attribute VB_Exposed = False
+Option Explicit
+
+' ==========================================================================
+' Продолжение по полной тензорной мере поля и активному ограничению материала
+' ==========================================================================
+' Поля начальной силовой ветви создаёт существующий CCoupledLoadContinuation.
+' Новый корректор и физическая приёмка едины для всех шести компонент нагрузки.
+' Материальное окончание хранится отдельно от подтверждения максимума ветви.
+Private Const MAX_STEP_CUTS As Long = 6
+Private Const LONG_WINDOW As Long = 16
+Private Const SHORT_WINDOW As Long = 4
+Private Const DIRECTION_WINDOW As Long = 3
+Private Const STEP_GROWTH As Double = 2#
+Private mSolver As CCoupledNewtonSolver, mPath As CLoadPathVector
+Private mPolicy As CCoupledSearchAccuracy, mBudget As CCoupledWallBudget, mMeta As CResultMeta
+Private mFields As Collection, mTrace As CCoupledLoadTrace
+Private mOffset() As Double, mDirection() As Double, mActual() As Double, mPeakActual() As Double
+Private mMaximum As Double, mAbsolute As Double, mRelative As Double, mIterations As Long
+Private mPeak As Double, mPeakIndex As Long, mDesignIndex As Long, mRejected As Long, mAccepted As Long
+Private mVariableStart As Long
+Private mMaterialEnd As Boolean, mEndKind As ECoupledPhysicalLimitKind, mEndPoint As Long, mEndSide As Long
+Private mEndUse As Double, mEndFactor As Double, mUncertainty As Double, mRemainder As Double
+Private mEndMeasure As Double, mEndPhysicalLimit As Double
+Private mLastFailure As String, mReady As Boolean, mFollowed As Boolean
+Private mProgress As ICoupledContinuationProgress
+Private mTryOrdinary As Boolean, mOrdinaryAttempts As Long, mOrdinaryAccepted As Long
+
+' Фиксирует общий бюджет и единые допуски; отдельные значения по типу нагрузки отсутствуют.
+Friend Sub Initialize(ByVal solver As CCoupledNewtonSolver, ByVal path As CLoadPathVector, _
+        ByVal policy As CCoupledSearchAccuracy, ByVal budget As CCoupledWallBudget, ByVal maximum As Double, _
+        ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, ByVal iterations As Long, _
+        Optional ByVal progress As ICoupledContinuationProgress = Nothing, Optional ByVal tryOrdinaryCorrection As Boolean = False)
+    If mReady Then InvalidInput "Регулятор продолжения уже подготовлен."
+    If solver Is Nothing Or path Is Nothing Or policy Is Nothing Or budget Is Nothing Then _
+        InvalidInput "Для продолжения нужны решатель, путь, точность и общий бюджет времени."
+    If Not IsFiniteDouble(maximum) Or Not IsFiniteDouble(absoluteTolerance) Or Not IsFiniteDouble(relativeTolerance) Then _
+        InvalidInput "Граница поиска и допуски должны быть конечными."
+    If maximum <= 0# Or absoluteTolerance <= 0# Or relativeTolerance <= 0# Or iterations < 1 Then _
+        InvalidInput "Граница поиска, допуски и число итераций должны быть положительными."
+    Set mSolver = solver: Set mPath = path: Set mPolicy = policy: Set mBudget = budget
+    Set mProgress = progress
+    mTryOrdinary = tryOrdinaryCorrection
+    Set mMeta = New CResultMeta: Set mFields = New Collection: Set mTrace = New CCoupledLoadTrace
+    path.Components mOffset, mDirection
+    mMaximum = maximum: mAbsolute = absoluteTolerance: mRelative = relativeTolerance: mIterations = iterations
+    mReady = True
+End Sub
+
+' Продолжает собственный силовой префикс; входные коллекции не изменяются.
+Friend Sub Follow(ByVal fields As Collection, ByVal trace As CCoupledLoadTrace)
+    If Not mReady Or mFollowed Then InvalidInput "Начните отдельный подготовленный регулятор для новой ветви."
+    mFollowed = True
+    If fields Is Nothing Or trace Is Nothing Then InvalidInput "Не передана начальная силовая история."
+    If fields.Count < 2 Or fields.Count <> trace.Count Then InvalidInput "Для продолжения нужны не менее двух согласованных полей."
+    CopyInitial fields, trace
+    On Error GoTo Interrupted
+    If mBudget.IsExpired Then StopUnfinished True: Exit Sub
+    Dim fraction As Double, factor As Double, field() As Double
+    mTrace.ReadPoint mTrace.Count, fraction, factor
+    If fraction <> 1# Or factor <= 0# Then
+        StopUnfinished False, "Постоянная часть нагрузки ещё не приложена полностью."
+        Exit Sub
+    End If
+    If mVariableStart >= mFields.Count Then
+        StopUnfinished False, "Нет двух принятых полей после приложения постоянной нагрузки."
+        Exit Sub
+    End If
+    mSolver.SetWallBudget mBudget
+    If Not mSolver.ReplayAcceptedFields(mFields, mFields.Count) Then
+        StopUnfinished mBudget.IsExpired, "Не восстановлена начальная история материалов."
+        Exit Sub
+    End If
+    mSolver.UseJointSpectralTangent
+    Do
+        NotifyProgress
+        If mBudget.IsExpired Then StopUnfinished True: Exit Sub
+        If Not AdvanceField(factor) Then
+            StopUnfinished mBudget.IsExpired
+            Exit Sub
+        End If
+        If mMaterialEnd Then
+            If mPeakIndex = mFields.Count Then
+                mMeta.SetResult rsSuccess, rcCheckPassed, rkCapacity, "Достигнут материальный предел и максимум прослеженной ветви.", Diagnostics()
+            Else
+                StopUnfinished False
+            End If
+            Exit Sub
+        End If
+        If mPolicy.StopAfterFirstPeak Then
+            If factor < mPeak * (1# - mPolicy.PeakDropPercent / 100#) Then
+                StopUnfinished False, "Порог спада достигнут; точность предшествующего пика ещё не подтверждена."
+                Exit Sub
+            End If
+        End If
+    Loop
+    Exit Sub
+Interrupted:
+    Dim number As Long, source As String, reason As String
+    number = Err.Number: source = Err.Source: reason = Err.Description
+    If mBudget.IsExpired Then
+        mSolver.DiscardStep
+        StopUnfinished True
+        Exit Sub
+    End If
+    Err.Raise number, source, reason
+End Sub
+
+' Сохраняет независимые массивы префикса и точный максимум только полностью приложенного пути.
+Private Sub CopyInitial(ByVal fields As Collection, ByVal trace As CCoupledLoadTrace)
+    Dim i As Long, j As Long, width As Long, field() As Double, fraction As Double, factor As Double
+    For i = 1 To fields.Count
+        field = fields(i): trace.ReadPoint i, fraction, factor
+        If i = 1 Then width = UBound(field)
+        If LBound(field) <> 1 Or UBound(field) <> width Then InvalidInput "Размеры начальных физических полей не согласованы."
+        If Not IsFiniteDouble(fraction) Or Not IsFiniteDouble(factor) Then InvalidInput "Начальная история содержит неконечную нагрузку."
+        If fraction < 0# Or fraction > 1# Or factor < 0# Or factor > mMaximum Then InvalidInput "Начальная история выходит за заданный диапазон пути."
+        For j = 1 To width
+            If Not IsFiniteDouble(field(j)) Then InvalidInput "Начальное физическое поле содержит неконечную координату."
+        Next j
+        mFields.Add field: mTrace.Add fraction, factor
+        If fraction = 1# Then
+            If mVariableStart = 0 Then mVariableStart = i
+            If factor > mPeak Then mPeak = factor: mPeakIndex = i
+            If factor = 1# Then mDesignIndex = i
+        End If
+    Next i
+End Sub
+
+' Выбирает направление по последним полям; дробление ограничено числом проверяемых проб.
+Private Function AdvanceField(ByRef factor As Double) As Boolean
+    Dim anchor() As Double, past() As Double, motion() As Double, phase() As Double, forecast() As Double, field() As Double
+    Dim coordinate As Double, span As Double, nominal As Double, h As Double, guess As Double, found As Double, moved As Double
+    Dim i As Long, cut As Long, older As Long, priorFactor As Double, fraction As Double, use As Double, priorUse As Double
+    Dim point As Long, side As Long, kind As ECoupledPhysicalLimitKind, endVerified As Boolean, uncertaintyReady As Boolean
+    Dim selected As ICoupledFieldConstraint, plane As CCoupledFieldPhaseControl, material As CCoupledFieldMaterialControl
+    Dim bandFloor As Double, materialUse As Double, controlThreshold As Double
+    anchor = mFields(mFields.Count): older = GeomMax(mVariableStart, mFields.Count - DIRECTION_WINDOW): past = mFields(older)
+    motion = anchor
+    For i = 1 To UBound(anchor): motion(i) = anchor(i) - past(i): Next i
+    If Not mSolver.SelectSpatialDirectionControl(past, anchor, motion, phase, coordinate, span) Then
+        mLastFailure = "Не определено ненулевое направление продолжения поля."
+        Exit Function
+    End If
+    nominal = GeomMax(MedianStep(LONG_WINDOW), MedianStep(SHORT_WINDOW))
+    If nominal <= 0# Then nominal = span / (mFields.Count - older)
+    If nominal <= 0# Then mLastFailure = "Принятые поля не образуют ненулевого шага.": Exit Function
+    mTrace.ReadPoint older, fraction, priorFactor
+    bandFloor = 1# - mPolicy.MaterialStrainRelativeTolerance
+    priorUse = mSolver.GoverningMaterialUse(True)
+    controlThreshold = GeomMax(0#, 1# - 5# * mPolicy.MaterialStrainRelativeTolerance)
+    If priorUse >= controlThreshold Then
+        Set material = mSolver.CreateGoverningFieldControl()
+        If Not material Is Nothing Then
+            materialUse = material.ValueAt(anchor) / material.LimitValue
+            material.SetTarget GeomMin(1#, 1# - 0.5 * (1# - GeomMax(bandFloor, materialUse))) * material.LimitValue
+        End If
+    End If
+    For cut = 0 To MAX_STEP_CUTS
+        If mBudget.IsExpired Then Exit Function
+        h = STEP_GROWTH * nominal / (2# ^ cut)
+        Set plane = New CCoupledFieldPhaseControl: plane.Initialize phase, coordinate + h
+        Set selected = plane
+        If Not material Is Nothing Then Set selected = material
+        forecast = anchor
+        For i = 1 To UBound(anchor): forecast(i) = anchor(i) + h * motion(i) / span: Next i
+        guess = factor + h * (factor - priorFactor) / span
+        mLastFailure = vbNullString
+        If TryCorrection(phase, coordinate + h, guess, found, forecast, h, factor, selected) Then
+            mSolver.CopyTrial field, mActual
+            use = mSolver.GoverningMaterialUse(False, point, kind, criticalStation:=side)
+            moved = mSolver.SpatialFieldDistance(anchor, field)
+            If found > 0# And found <= mMaximum And use <= 1# And moved > 0# And _
+                    mSolver.CandidateEquilibriumUse(mAbsolute, mRelative) <= 1# Then
+                endVerified = False: uncertaintyReady = True
+                If material Is Nothing Then uncertaintyReady = (moved >= 0.25 * h)
+                If Not material Is Nothing Then
+                    If kind = material.Kind And point = material.Point And side = material.Side Then
+                        If (mPolicy.IsMaterialStrainLocalized(use) Or use = 1#) And use > priorUse Then
+                            uncertaintyReady = mSolver.TrialLambdaUncertainty(mAbsolute, 0#, mUncertainty, componentwise:=True)
+                            If uncertaintyReady Then
+                                mRemainder = (1# - use) * Abs(found - factor) / (use - priorUse)
+                                endVerified = (mUncertainty + mRemainder <= mPolicy.MaterialTolerance(found, found))
+                            End If
+                        End If
+                    End If
+                End If
+                If uncertaintyReady Then
+                    If mBudget.IsExpired Then mSolver.DiscardStep: Exit Function
+                    If endVerified Then mEndPhysicalLimit = material.LimitValue
+                    mSolver.AcceptStep: mFields.Add field: mTrace.Add 1#, found: mAccepted = mAccepted + 1
+                    If found > mPeak Then mPeak = found: mPeakIndex = mFields.Count: mPeakActual = mActual
+                    factor = found
+                    If factor = 1# And mDesignIndex = 0 Then mDesignIndex = mFields.Count
+                    If endVerified Then
+                        mMaterialEnd = True: mEndPoint = point: mEndKind = kind: mEndSide = side
+                        mEndUse = use: mEndFactor = found
+                        mEndMeasure = use * mEndPhysicalLimit
+                        If kind = cplSteel Then
+                            Dim stress As Double
+                            mSolver.ReadAcceptedSteelAt point, side, mEndMeasure, mEndPhysicalLimit, stress
+                        End If
+                    End If
+                    AdvanceField = True
+                    Exit Function
+                End If
+            End If
+            If found <= 0# Then mLastFailure = "Пройденная ветвь вернулась к нулевой переменной нагрузке."
+            If found > mMaximum Then mLastFailure = "Продолжение вышло за границу Capacity.MaxLambda."
+        End If
+        mRejected = mRejected + 1
+        If Len(mLastFailure) = 0 Then mLastFailure = mSolver.ResultMeta.DiagnosticDetails
+        mSolver.DiscardStep
+    Next cut
+End Function
+
+' Сначала проверяет короткую обычную поправку; после отказа решает ту же систему независимым корректором.
+' Обе стратегии имеют общий физический контроль и не принимают материальную историю.
+Private Function TryCorrection(ByRef phase() As Double, ByVal coordinate As Double, ByVal guess As Double, _
+        ByRef found As Double, ByRef forecast() As Double, ByVal h As Double, ByVal acceptedFactor As Double, _
+        ByVal selected As ICoupledFieldConstraint) As Boolean
+    If mTryOrdinary Then
+        Dim revision As Long, trial() As Double, anchor() As Double, resultants() As Double, valid As Boolean
+        revision = mSolver.AcceptedRevision: mOrdinaryAttempts = mOrdinaryAttempts + 1
+        valid = mSolver.TryDeformationStep(mOffset, mDirection, phase, coordinate, guess, found, _
+            mAbsolute, mRelative, GeomMin(3, mIterations), consistentControl:=True, initialField:=forecast, fieldConstraint:=selected)
+        If mSolver.AcceptedRevision <> revision Then InvalidInput "Обычная проба изменила принятую историю продолжения."
+        If valid Then
+            mSolver.CopyTrial trial, resultants: mSolver.CopyAccepted anchor
+            valid = (found > 0# And found <= mMaximum And mSolver.GoverningMaterialUse(False) <= 1# And _
+                mSolver.CandidateEquilibriumUse(mAbsolute, mRelative) <= 1# And mSolver.SpatialFieldDistance(anchor, trial) <= 2# * h)
+        End If
+        If valid Then
+            mOrdinaryAccepted = mOrdinaryAccepted + 1: TryCorrection = True
+            Exit Function
+        End If
+        mSolver.DiscardStep
+    End If
+    If mBudget.IsExpired Then Exit Function
+    TryCorrection = mSolver.TryGuidedEquilibrium(mOffset, mDirection, phase, coordinate, guess, found, forecast, _
+        h, mAbsolute, mRelative, mIterations, constraint:=selected, refinedControl:=True, _
+        acceptedFieldRadius:=h, acceptedLambda:=acceptedFactor)
+End Function
+
+' Наблюдатель получает независимые снимки; изменяемая коллекция решателя наружу не передаётся.
+Private Sub NotifyProgress()
+    If mProgress Is Nothing Then Exit Sub
+    Dim snapshot As New Collection, field() As Double, i As Long
+    For i = 1 To mFields.Count
+        field = mFields(i): snapshot.Add field
+    Next i
+    mProgress.Report snapshot, mTrace.CopyPrefix(mTrace.Count), mMeta.Clone
+End Sub
+
+' Медиана физических приращений не зависит от числа попыток Ньютона и единиц усилий.
+Private Function MedianStep(ByVal window As Long) As Double
+    Dim count As Long, i As Long, j As Long, value As Double, lengths() As Double, a() As Double, b() As Double
+    count = GeomMin(window, mFields.Count - mVariableStart): ReDim lengths(1 To count)
+    For i = 1 To count
+        a = mFields(mFields.Count - count + i - 1): b = mFields(mFields.Count - count + i)
+        value = mSolver.SpatialFieldDistance(a, b): j = i - 1
+        Do While j > 0
+            If lengths(j) <= value Then Exit Do
+            lengths(j + 1) = lengths(j): j = j - 1
+        Loop
+        lengths(j + 1) = value
+    Next i
+    If count Mod 2 = 0 Then MedianStep = 0.5 * (lengths(count \ 2) + lengths(count \ 2 + 1)) Else MedianStep = lengths((count + 1) \ 2)
+End Function
+
+' Отделяет время, численный отказ и материальное окончание с непроверенным предшествующим максимумом.
+Private Sub StopUnfinished(ByVal timedOut As Boolean, Optional ByVal reason As String = vbNullString)
+    Dim declined As Boolean, descending As Boolean, best As Double, cause As String
+    mTrace.ReadAcceptedStage mRelative, best, declined, descending
+    cause = "NumFail"
+    If timedOut Then cause = "TimeOut"
+    mMeta.SetResult IIf(timedOut, rsTimeOut, rsNumericalFailure), IIf(timedOut, rcTimeLimitReached, rcNumericalFailure), rkCapacity, _
+        mPolicy.UnfinishedComment(cause, declined, descending, False, materialAwaitingPeak:=mMaterialEnd), Diagnostics()
+    If Len(reason) > 0 Then mMeta.ResultComment = mMeta.ResultComment & " " & reason
+End Sub
+
+' Формирует короткие проверяемые счётчики без доступа к Excel или файлам.
+Private Function Diagnostics() As String
+    Diagnostics = "Продолжение полного поля: принято " & CStr(mAccepted) & ", отклонено " & CStr(mRejected) & _
+        ", максимум lambda " & CStr(mPeak) & ", общий счётчик " & CStr(mBudget.ElapsedSeconds) & " с."
+    If mTryOrdinary Then Diagnostics = Diagnostics & " Обычная поправка: " & CStr(mOrdinaryAccepted) & "/" & CStr(mOrdinaryAttempts) & "."
+    If mMaterialEnd Then Diagnostics = Diagnostics & " Материал " & CStr(mEndKind) & ", точка " & CStr(mEndPoint) & _
+        ", станция " & CStr(mEndSide) & ", использование " & CStr(mEndUse) & ", ошибка lambda " & CStr(mUncertainty + mRemainder) & "."
+    If mMaterialEnd Then Diagnostics = Diagnostics & " Определяющая мера " & CStr(mEndMeasure) & ", физический предел " & CStr(mEndPhysicalLimit) & "."
+    If Len(mLastFailure) > 0 Then Diagnostics = Diagnostics & " Последняя отклонённая проба: " & mLastFailure
+End Function
+
+' Возвращает принятую историю для штатной публикации и независимого повтора.
+Friend Sub CopyAccepted(ByRef fields As Collection, ByRef trace As CCoupledLoadTrace)
+    Set fields = mFields: Set trace = mTrace
+End Sub
+
+' Возвращает наибольший допустимый множитель, не называя его автоматически предельным.
+Friend Property Get BestLambda() As Double
+    BestLambda = mPeak
+End Property
+
+' Сообщает достигнутый материальный критерий отдельно от статуса максимума.
+Friend Function ReadMaterialEnd(ByRef kind As ECoupledPhysicalLimitKind, ByRef point As Long, ByRef side As Long, _
+        ByRef utilization As Double, ByRef errorBound As Double, Optional ByRef criticalMeasure As Double, _
+        Optional ByRef physicalLimit As Double) As Boolean
+    If Not mMaterialEnd Then Exit Function
+    kind = mEndKind: point = mEndPoint: side = mEndSide: utilization = mEndUse
+    errorBound = mUncertainty + mRemainder: criticalMeasure = mEndMeasure: physicalLimit = mEndPhysicalLimit
+    ReadMaterialEnd = True
+End Function
+
+' Передаёт материальный конец только при совпадении с максимумом; решение относительно lambda=1 принимает CCapacityResult.
+Friend Function CopyTerminalMaximum(ByRef factor As Double, ByRef actual() As Double, ByRef errorBound As Double, _
+        ByRef designVerified As Boolean) As Boolean
+    If Not mMaterialEnd Or mPeakIndex <> mFields.Count Then Exit Function
+    factor = mEndFactor: actual = mActual: errorBound = mUncertainty + mRemainder
+    designVerified = (mDesignIndex > 0 And mDesignIndex <= mPeakIndex)
+    CopyTerminalMaximum = True
+End Function
+
+' Передаёт независимую метаинформацию без права изменить состояние регулятора.
+Friend Property Get ResultMeta() As CResultMeta
+    Set ResultMeta = mMeta.Clone
+End Property
+
+' Обозначает ошибку контракта, а не физическое разрушение.
+Private Sub InvalidInput(ByVal reason As String)
+    Err.Raise 5, "CCoupledFieldContinuation", reason
+End Sub

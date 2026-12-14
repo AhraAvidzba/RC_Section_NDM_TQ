@@ -95,6 +95,14 @@ $Folder = [IO.Directory]::CreateDirectory($Folder).FullName
 $testBook=Join-Path $Folder 'Route.xlsm'
 Copy-Item -LiteralPath $Source -Destination $testBook
 $excel=New-Object -ComObject Excel.Application
+if(-not ('CoupledWorksheetOwner' -as [type])){
+ Add-Type -TypeDefinition 'using System;using System.Runtime.InteropServices;public static class CoupledWorksheetOwner{[DllImport("user32.dll")]public static extern uint GetWindowThreadProcessId(IntPtr h,out uint p);}'
+}
+[uint32]$ownedExcelID=0
+[void][CoupledWorksheetOwner]::GetWindowThreadProcessId([IntPtr]$excel.Hwnd,[ref]$ownedExcelID)
+$ownedExcelProcess=Get-Process -Id ([int]$ownedExcelID) -ErrorAction Stop
+if($ownedExcelProcess.ProcessName -ine 'EXCEL'){throw 'Не определён собственный процесс проверочной книги.'}
+[ordered]@{PID=[int]$ownedExcelID;UtcStartTicks=$ownedExcelProcess.StartTime.ToUniversalTime().Ticks;Workbook=$testBook}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $Folder 'OwnedExcel.json') -Encoding UTF8
 $excel.Visible=$false
 $excel.DisplayAlerts=$false
 $excel.EnableEvents=$false
