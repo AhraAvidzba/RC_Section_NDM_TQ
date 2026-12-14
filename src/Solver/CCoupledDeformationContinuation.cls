@@ -1616,11 +1616,12 @@ Private Sub NotifyProgress(Optional ByVal verifiedTail As Collection = Nothing, 
             Err.Raise vbObjectError + 1876, "CCoupledDeformationContinuation.SpatialTurn", "Подтверждена предельная деформация после смены меры на спаде."
     End If
     If verifiedTail Is Nothing And Not mTurnTried And Not mTurnSource Is Nothing Then
-        If mUsesPostPeakSpatialArc And mPostPeakArcPoints >= 2 And mLocalPeak > 0# And Not mSearchAccuracy.StopAfterFirstPeak Then
+        If mUsesPostPeakSpatialArc And mPostPeakArcPoints >= 2 And mLocalPeak > 0# And _
+                (Not mSearchAccuracy.StopAfterFirstPeak Or mSearchAccuracy.UserPeakRegrowth) Then
             Dim eligible As CCoupledLoadTrace, committed As Collection
             Set eligible = SavedTrace
             If Not eligible Is Nothing Then
-                If HasRecoveredSpatialTurn(eligible) Then
+                If Not mSearchAccuracy.StopAfterFirstPeak And HasRecoveredSpatialTurn(eligible) Then
                     mTurnTried = True: Set committed = AcceptedFields
                     Dim deferred As Boolean
                     If FollowRecoveredTurn(mTurnSource, mTurnSpec, committed, eligible, True, deferred) Then _
@@ -1629,8 +1630,10 @@ Private Sub NotifyProgress(Optional ByVal verifiedTail As Collection = Nothing, 
                         Set mTurnAnchor = committed: Set mTurnAnchorTrace = eligible.CopyPrefix(eligible.count)
                     End If
                 ElseIf mRecoveryEntryIndex = 0 And HasRecoveredGrowth(eligible) Then
-                    If FollowRecoveredGrowth(AcceptedFields, eligible) Then _
-                        Err.Raise vbObjectError + 1876, "CCoupledDeformationContinuation.SpatialTurn", "Подтверждена предельная деформация после возобновления роста."
+                    If CanReturnFastMaterialPeak(eligible) Then
+                        If FollowRecoveredGrowth(AcceptedFields, eligible) Then _
+                            Err.Raise vbObjectError + 1876, "CCoupledDeformationContinuation.SpatialTurn", "Подтверждена предельная деформация после возобновления роста."
+                    End If
                 End If
             End If
         End If
@@ -4753,6 +4756,8 @@ Private Function TryMeanTensionPeak(ByVal history As Collection, ByRef current A
     End If
     ' В полном поиске рост принятой нагрузки не требует уточнения ранней вершины по одному признаку трещинообразования.
     ' При наблюдаемом спаде VerifyPeak проверяет пик по фактическим полям. Быстрый режим сохраняет раннюю проверку.
+    ' При росте нагрузки сохраняется проверка первого крупного шага через вершину диаграммы.
+    If mSearchAccuracy.UserPeakRegrowth And Not crackingStep And mTensionLoads(4) >= mTensionLoads(3) Then Exit Function
     If mSearchAccuracy.MaterialDirectedHandoff And mTensionLoads(4) >= mTensionLoads(3) Then Exit Function
     If mTensionTried Then
         If mTensionDistributedTried Or mTensionValues(4) <= equation.CrackingCoordinate Then Exit Function
@@ -5362,6 +5367,14 @@ Private Function CheckMaterialTurnBeforeAcceptance(ByRef anchor() As Double, ByR
             originalControl, trial.Lambda, restored, mAbsTol, mRelTol, 1, initialField:=seed, checkSeed:=True)
 End Function
 
+' При наблюдённом пороговом спаде сохраняет приоритет отдельной проверки первого пика.
+Private Function CanReturnFastMaterialPeak(ByVal trace As CCoupledLoadTrace) As Boolean
+    If Not mSearchAccuracy.UserPeakRegrowth Then CanReturnFastMaterialPeak = True: Exit Function
+    If trace Is Nothing Then Exit Function
+    If trace.Count = 0 Then Exit Function
+    CanReturnFastMaterialPeak = Not HasEarlierDrop(trace, trace.Count)
+End Function
+
 Private Function ConfirmSpatialPeak(ByVal analysis As CCoupledSectionAnalysis, ByVal spec As CMaterialModelSpec, _
         ByVal guide As CCoupledASDGuidedContinuation, ByVal previousBest As Double) As Boolean
     Dim fields As Collection, trace As CCoupledLoadTrace: guide.CopyAccepted fields, trace
@@ -5371,6 +5384,7 @@ Private Function ConfirmSpatialPeak(ByVal analysis As CCoupledSectionAnalysis, B
             GeomMax(previousBest, guide.BestLambda), fine, prefix, peakTrace, actual, point, totalError, details, guide) Then Exit Function
     top = fine.BestLambda
     fine.CopyAccepted fields, trace
+    If Not CanReturnFastMaterialPeak(trace) Then Exit Function
     Set mReachedFields = Nothing: Set mReachedTrace = Nothing: mReachedLambda = -1#
     mBestLambda = top: mPeak.Lambda = top: mPeak.historyIndex = prefix.count: mHasPeak = True
     mPeakAccuracy = totalError: Set mLimitFields = prefix: Set mLimitTrace = peakTrace: mLimitResultants = actual
@@ -5454,6 +5468,11 @@ Private Function FollowRecoveredTurn(ByVal analysis As CCoupledSectionAnalysis, 
     analysis.FollowSpatialTurn pass, spec, mOffset, mDirection, history, accepted, mSearchAccuracy, mMaximumLambda, mMaxIterations, screenTurn, deferred, _
         trySteelTail:=firstSpatialDecline, steelEnd:=steelEnd, completedSolver:=producer, previousBest:=previousBest
     If deferred Then Exit Function
+    If mSearchAccuracy.UserPeakRegrowth Then
+        Dim candidate As Collection, candidateTrace As CCoupledLoadTrace
+        pass.CopyAccepted candidate, candidateTrace
+        If Not CanReturnFastMaterialPeak(candidateTrace) Then Exit Function
+    End If
     If pass.HasForwardPeak Then
         If ConfirmSpatialPeak(analysis, spec, pass, previousBest) Then FollowRecoveredTurn = True: Exit Function
     End If

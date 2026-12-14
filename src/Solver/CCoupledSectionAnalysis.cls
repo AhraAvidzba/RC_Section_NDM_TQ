@@ -385,7 +385,7 @@ Private Function SolveCapacityAttempt(ByVal loads As CSectionLoadState, ByVal lo
         requiredDropPercent:=dropPercent, fullBranchSeconds:=mCapacityPolicy.MaximumSearchSeconds, _
         directShearContinuation:=directShearContinuation, materialDirectedHandoff:=materialDirected, _
         smallReboundContinuation:=UsesSmallReboundContinuation(loads, path, useAcceptedPrincipalSeeds And Not directShearContinuation), _
-        biaxialShearTurn:=UsesBiaxialShearTurn(loads, path)
+        biaxialShearTurn:=UsesBiaxialShearTurn(loads, path), userPeakRegrowth:=(mCalibratedASD And mCapacityStopAfterPeak)
 
     Dim concrete As New CCoupledConcreteResponse, response As New CCoupledReinforcedResponse
     Dim models As Object, fc As Double, ft As Double

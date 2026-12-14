@@ -216,8 +216,11 @@ Private Function TraceCapacityBranch(ByVal fields As Collection, ByVal maximumLa
         followFirstDecline = (mDirection(1) <> 0# Or mDirection(2) <> 0# Or mDirection(3) <> 0#)
     End If
     If (mHasOffset Or followFirstDecline) And mSolver.HasPrincipalBoundaries And Not mSearchAccuracy Is Nothing Then
-        If Not mSearchAccuracy.StopAfterFirstPeak Then _
+        If Not mSearchAccuracy.StopAfterFirstPeak Then
             controlled.UseSpatialTurnSource analysis, spec, (followFirstDecline Or mSearchAccuracy.BiaxialShearTurn)
+        ElseIf mSearchAccuracy.UserPeakRegrowth Then
+            controlled.UseSpatialTurnSource analysis, spec
+        End If
     End If
     On Error GoTo BranchStopped
     controlled.trace mSolver, mReinforcement, mOffset, mDirection, fields, _

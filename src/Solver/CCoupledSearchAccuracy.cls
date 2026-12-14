@@ -19,6 +19,7 @@ Private Const DECISION_TOLERANCE As Double = 0.0001
 Private mAbsolute As Double, mRelative As Double, mInitialized As Boolean
 Private mMaterialStrainRelative As Double
 Private mStopAfterFirstPeak As Boolean, mPeakDropFraction As Double
+Private mUserPeakRegrowth As Boolean
 Private mDirectShearContinuation As Boolean
 Private mMaterialDirectedHandoff As Boolean
 Private mSmallReboundContinuation As Boolean, mBiaxialShearTurn As Boolean
@@ -29,7 +30,8 @@ Friend Sub Initialize(ByVal absoluteTolerance As Double, Optional ByVal relative
         Optional ByVal MaterialStrainRelativeTolerance As Double = 0.01, _
         Optional ByVal stopAtFirstPeak As Boolean = False, Optional ByVal requiredDropPercent As Double = 5#, Optional ByVal fullBranchSeconds As Double = 240#, _
         Optional ByVal directShearContinuation As Boolean = False, Optional ByVal materialDirectedHandoff As Boolean = False, _
-        Optional ByVal smallReboundContinuation As Boolean = False, Optional ByVal biaxialShearTurn As Boolean = False)
+        Optional ByVal smallReboundContinuation As Boolean = False, Optional ByVal biaxialShearTurn As Boolean = False, _
+        Optional ByVal userPeakRegrowth As Boolean = False)
     If mInitialized Then Err.Raise 5, "CCoupledSearchAccuracy", "Параметры точности уже заданы. Создайте отдельную политику для другого расчёта."
     If Not IsFiniteNumber(absoluteTolerance) Or Not IsFiniteNumber(relativeTolerance) Then _
         Err.Raise 5, "CCoupledSearchAccuracy", "Допуски поиска должны быть конечными числами."
@@ -50,9 +52,16 @@ Friend Sub Initialize(ByVal absoluteTolerance As Double, Optional ByVal relative
     mSmallReboundContinuation = smallReboundContinuation And Not stopAtFirstPeak
     mBiaxialShearTurn = biaxialShearTurn And Not stopAtFirstPeak
     mStopAfterFirstPeak = stopAtFirstPeak
+    mUserPeakRegrowth = userPeakRegrowth And stopAtFirstPeak
     mMaterialStrainRelative = MaterialStrainRelativeTolerance
     mAbsolute = absoluteTolerance: mRelative = relativeTolerance: mInitialized = True
 End Sub
+
+' Возобновление роста относится к пользовательскому поиску с порогом спада.
+Friend Property Get UserPeakRegrowth() As Boolean
+    RequireInitialized
+    UserPeakRegrowth = mUserPeakRegrowth
+End Property
 
 ' Разрешает прямое продолжение после разворота изгиба и двух регулируемых поперечных сил.
 Friend Property Get BiaxialShearTurn() As Boolean
