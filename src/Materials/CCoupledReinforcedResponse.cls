@@ -183,6 +183,11 @@ Friend Property Get HasMaterialLimits() As Boolean
     HasMaterialLimits = HasSteel Or HasConcreteLimits
 End Property
 
+' Возвращает только явно включённый предел бетонной составляющей; ноль означает неприменимость.
+Friend Function ConcreteStrainLimit(ByVal compression As Boolean) As Double
+    If Not mConcreteLimits Is Nothing Then ConcreteStrainLimit = mConcreteLimits.LimitStrain(compression)
+End Function
+
 ' Суммирует критерии выбором наибольшего использования без изменения отдельных показателей стали.
 Friend Property Get TrialMaterialUtilization() As Double
     TrialMaterialUtilization = GeomMax(mTrialSteelUtilization, mTrialConcreteUtilization)

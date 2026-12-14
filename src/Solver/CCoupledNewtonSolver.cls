@@ -5802,6 +5802,35 @@ Friend Sub ReadSpatialMaterialUtilization(ByRef material As Double, ByRef steel 
     criticalKind = CLng(kind)
 End Sub
 
+' Готовит физическую координату указанного механизма без изменения истории материалов.
+Friend Function CreateFieldMaterialControl(ByVal point As Long, ByVal side As Long, _
+        ByVal kind As ECoupledPhysicalLimitKind) As CCoupledFieldMaterialControl
+    Dim response As CCoupledReinforcedResponse: Set response = ReinforcedResponseAtStation(side)
+    If response Is Nothing Then Exit Function
+    If point < 1 Or point > mPointCount Then Err.Raise 5, "CCoupledNewtonSolver", "Материальная точка находится вне подготовленного сечения."
+    Dim limit As Double, strain As Double, control As New CCoupledFieldMaterialControl
+    Select Case kind
+        Case cplSteel
+            If point <= mSection.ConcretePointCount Then Err.Raise 5, "CCoupledNewtonSolver", "Для ограничения стали выбрана бетонная точка."
+            response.ReadSteelStrain mSection, point, mAccepted, strain, limit, side * SPATIAL_HALF_STEP
+        Case cplConcreteCompression, cplConcreteTension
+            limit = response.ConcreteStrainLimit(kind = cplConcreteCompression)
+        Case Else
+            Err.Raise 5, "CCoupledNewtonSolver", "Не задан вид физического ограничения материала."
+    End Select
+    If limit = 0# Then Exit Function
+    control.Initialize Me, mSection, response, point, side, side * SPATIAL_HALF_STEP, kind, limit
+    Set CreateFieldMaterialControl = control
+End Function
+
+' Выбирает определяющую точку, станцию и знак по принятым физическим ограничениям.
+Friend Function CreateGoverningFieldControl() As CCoupledFieldMaterialControl
+    Dim point As Long, side As Long, kind As ECoupledPhysicalLimitKind, use As Double
+    use = GoverningMaterialUse(True, point, kind, criticalStation:=side)
+    If point = 0 Or kind = cplNone Then Exit Function
+    Set CreateGoverningFieldControl = CreateFieldMaterialControl(point, side, kind)
+End Function
+
 ' Возвращает максимальное использование физического ограничения по всем станциям, участвующим в равновесии.
 ' Принятая история и пробная история читаются независимо. Для одномерной истории учитывается центральная станция.
 Friend Function GoverningMaterialUse(ByVal accepted As Boolean, Optional ByRef criticalPoint As Long, _
