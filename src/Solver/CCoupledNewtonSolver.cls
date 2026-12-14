@@ -5701,6 +5701,11 @@ Friend Sub SetWallBudget(ByVal budget As CCoupledWallBudget)
     Set mWallBudget = budget
 End Sub
 
+' Возвращает срок операции для выделения дочерней пробы без изменения общего бюджета.
+Friend Property Get WallBudget() As CCoupledWallBudget
+    Set WallBudget = mWallBudget
+End Property
+
 
 
 

@@ -477,6 +477,7 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
     mixedRecovery = solver.UsesMixedASDRecovery(baseLoad, direction)
     Dim preferCompression As Boolean, smoothAtCeiling As Long
     Dim nearCompression As Boolean, prioritizeCompression As Boolean
+    Dim useTerminalSecant As Boolean, remainingUse As Double
     Dim rescaledOnRise As Boolean, slopeCosine As Double, refreshedLength As Double
     Dim shortenedTerminal As Boolean, descendingSpan As Double, recoveryChord As Double
     Dim directShear As Boolean: directShear = mAccuracy.UsesDirectShearContinuation
@@ -503,7 +504,9 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
         For i = 1 To width: change(i) = previous(i) - older(i): Next i
         If Not solver.SelectSpatialDirectionControl(older, previous, change, unused, discarded, olderLength) Then Exit For
         fromWide = False
-        If mUseWidePrediction And mFields.Count >= 4 And Not useImmediateSecant Then
+        useTerminalSecant = mAccuracy.UserPeakRegrowth And mTrackPrior And mUseWidePrediction And _
+            currentUse < mBandFloor And mBandFloor - currentUse <= guardBand And currentUse > previousUse
+        If mUseWidePrediction And mFields.Count >= 4 And Not useImmediateSecant And Not useTerminalSecant Then
             mTrace.ReadPoint mFields.Count - 3, wideFraction, wideLoad
             If wideFraction = 1# Then
                 wide = mFields(mFields.Count - 3)
@@ -586,12 +589,16 @@ Private Sub AdvanceOrdinary(ByVal solver As CCoupledNewtonSolver, _
                 previousUse, currentUse, peak, stepSize
             Exit Sub
         End If
+        If useTerminalSecant And cuts = 0 Then
+            remainingUse = 1# - 0.5 * guardBand - currentUse
+            stepSize = GeomMin(stepSize, previousLength * remainingUse / (currentUse - previousUse))
+        End If
         ratio = stepSize / previousLength: rise = currentUse - previousUse: found = 0#: solved = False: localized = False
         materialAdvance = False
         coordinate = coordinate + stepSize
         triedLocal = False
         ' При прогнозируемом входе в интервал локализации сначала проверяем ближайшую цель по сжатию.
-        If mixedRecovery And cuts = 0 And rise > 0# And currentUse < mBandFloor And mBandFloor - currentUse <= guardBand And _
+        If mixedRecovery And Not useTerminalSecant And cuts = 0 And rise > 0# And currentUse < mBandFloor And mBandFloor - currentUse <= guardBand And _
                 currentUse + ratio * rise >= mBandFloor Then
             triedLocal = True
             localized = LocateCompression(solver, baseLoad, direction, previous, current, previousLoad, factor, _
@@ -1175,7 +1182,8 @@ Friend Sub RefinePriorPeak(ByRef offset() As Double, ByRef direction() As Double
         ByVal budget As CCoupledWallBudget, ByVal maximum As Double, ByVal iterations As Long, ByVal absoluteTolerance As Double, _
         ByVal relativeTolerance As Double, ByRef peakError As Double, ByRef detail As String, ByVal subdivisions As Long, _
         Optional ByVal otherPeak As Double = 0#, Optional ByVal otherError As Double = 0#, _
-        Optional ByVal common As Collection = Nothing, Optional ByVal useCompressionPeak As Boolean = False)
+        Optional ByVal common As Collection = Nothing, Optional ByVal useCompressionPeak As Boolean = False, _
+        Optional ByVal useSavedPeakPlanes As Boolean = False)
     Dim eventIndex As Long
     Set mBudget = budget: Set mAccuracy = policy: Set mFields = New Collection: Set mTrace = New CCoupledLoadTrace
     mTrackPrior = True: mBandFloor = 1# - policy.MaterialStrainRelativeTolerance
@@ -1309,8 +1317,8 @@ Friend Sub RefinePriorPeak(ByRef offset() As Double, ByRef direction() As Double
     Dim lastLoad As Double, uncertainty As Double, previous() As Double
     Dim incoming As Double, forward As Double, ratio As Double, guideWidth As Double
     Dim useSavedPlanes As Boolean
-    ' Уточняем по плоскостям поля при конечном максимуме или неподвижном сжатии на левом плече.
-    useSavedPlanes = terminalInput Or (center(1) <= center(0) And Not useCompressionPeak)
+    ' Близкий к материальному окончанию максимум уточняется на плоскостях принятой траектории.
+    useSavedPlanes = useSavedPeakPlanes Or terminalInput Or (center(1) <= center(0) And Not useCompressionPeak)
     For i = peak To history.Count
         eventIndex = i: initial = history(i - 1): finish = history(i)
         original.ReadPoint i - 1, fraction, leftLoad: original.ReadPoint i, fraction, rightLoad
@@ -1516,6 +1524,12 @@ Friend Sub RefinePriorPeak(ByRef offset() As Double, ByRef direction() As Double
             AcceptOrdinary ordinary, current, actual, 1#, reached
         Next part
     Next i
+    If useSavedPeakPlanes Then
+        If CompleteMaterialFromSavedPlanes(ordinary, previous, current, lastLoad, currentFactor, before) Then
+            detail = "Материальное окончание на пространственном продолжении."
+            Exit Sub
+        End If
+    End If
     detail = "Достигнут конец направляющей до подтверждения деформации."
 End Sub
 
@@ -3236,4 +3250,60 @@ Private Function CompressionForecastWidth(ByVal solver As CCoupledNewtonSolver) 
     Next index
     SortScalars widths, count
     CompressionForecastWidth = 2# * widths(CLng(Fix(0.75 * (count - 1))) + 1)
+End Function
+
+
+' Продолжает уточнённую историю, если восстановленная конечная плоскость осталась перед полосой сжатия.
+' Каждый принятый шаг перестраивает секущую. Длина шага сама по себе предела не подтверждает.
+Private Function CompleteMaterialFromSavedPlanes(ByVal solver As CCoupledNewtonSolver, ByRef previous() As Double, _
+        ByRef current() As Double, ByVal last As Double, ByVal at As Double, ByVal before As Double) As Boolean
+    Dim band As Double: band = mAccuracy.MaterialStrainRelativeTolerance
+    Dim use As Double: use = solver.GoverningMaterialUse(True)
+    If use <= before Or use >= mBandFloor Or mBandFloor - use > band Then Exit Function
+    Dim change() As Double, projection() As Double, center As Double, recent As Double, i As Long, stage As Long
+    Dim widths As Variant, share As Variant, preferred As Double, calls As Long, accepted As Boolean
+    Dim found As Double, uncertainty As Double, remainder As Double, utilization As Double, steel As Double
+    Dim point As Long, side As Long, kind As ECoupledPhysicalLimitKind
+    Dim guess As Double, goal() As Double, field() As Double, actual() As Double, distance As Double
+    solver.UseJointSpectralTangent
+    For stage = 1 To 4
+        accepted = False: change = current
+        For i = 1 To UBound(current): change(i) = current(i) - previous(i): Next i
+        If Not solver.SelectSpatialDirectionControl(previous, current, change, projection, center, recent) Then Exit Function
+        preferred = GeomMin(1#, (1# - 0.5 * band - use) / (use - before))
+        widths = Array(preferred, 0.5 * preferred, 0.25 * preferred, 1.5 * preferred, 2# * preferred)
+        For Each share In widths
+            If mBudget.IsExpired Then Exit Function
+            distance = CDbl(share) * recent: guess = at + CDbl(share) * (at - last): goal = current
+            For i = 1 To UBound(current): goal(i) = current(i) + share * change(i): Next i
+            If solver.TryJointArcCorrection(mOffset, mDirection, projection, center + distance, 0#, goal, guess, at, _
+                    distance, 1#, mAbsolute, mRelative, cjcNormalizedMinimax, found, calls) Then
+                utilization = solver.GoverningMaterialUse(False, point, kind, steel, side)
+                If kind = cplConcreteCompression And utilization > use And utilization <= 1# And _
+                        steel <= 1# And found > 0# And found <= mMaxLambda Then
+                    solver.CopyTrial field, actual
+                    If solver.SpatialFieldDistance(current, field) <= 2# * distance Then
+                        If utilization < mBandFloor Then
+                            AcceptOrdinary solver, field, actual, 1#, found
+                            previous = current: current = field: last = at: at = found: before = use: use = utilization
+                            accepted = True
+                            Exit For
+                        End If
+                        remainder = Abs(found - at) * (1# - utilization) / (utilization - use)
+                        If solver.TrialLambdaUncertainty(mAbsolute, 0#, uncertainty, componentwise:=True) Then
+                            If uncertainty + remainder <= mAccuracy.MaterialTolerance(found, found, verifiedDesignLoad:=mDesign) Then
+                                AcceptOrdinary solver, field, actual, 1#, found
+                                mLimitLambda = found: mLimitPoint = point: mLimitSide = side: mUse = utilization
+                                mUncertainty = uncertainty: mRemainder = remainder
+                                CompleteMaterialFromSavedPlanes = True
+                                Exit Function
+                            End If
+                        End If
+                    End If
+                End If
+            End If
+            solver.DiscardStep
+        Next share
+        If Not accepted Then Exit For
+    Next stage
 End Function

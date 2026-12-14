@@ -153,6 +153,9 @@ Private mUnresolvedLoadRetries As Long
 Private mUnverifiedReference As Double, mUnverifiedDips As Long, mRecoveredDips As Long
 Private mObserver As ICoupledContinuationProgress
 Private mExplorationFields As Collection, mExplorationTraces As Collection, mExplorationOrigins As Collection
+Private Const DEFERRED_CRACK_BUDGET_SHARE As Double = 0.1
+Private mDeferredCrackSecondsRemaining As Double, mDeferredCrackBudgetStarted As Boolean
+
 Private mReachedFields As Collection, mReachedTrace As CCoupledLoadTrace, mReachedLambda As Double
 Private mReachedAfterPeak As Boolean, mReachedDescending As Boolean
 Private mSpatialPeakAttempted As Boolean
@@ -198,6 +201,7 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
     mTurnMaterialEnded = False: mTurnMaterialAdvance = vbNullString
     mFirstDeclineTailRetained = False
     Set mTurnFields = Nothing: Set mTurnTrace = Nothing: mTurnHighest = 0#
+    mDeferredCrackSecondsRemaining = 0#: mDeferredCrackBudgetStarted = False
     Set mReachedFields = Nothing: Set mReachedTrace = Nothing: mReachedLambda = -1#
     mReachedAfterPeak = False: mReachedDescending = False
     Set mCrackPrefix = Nothing: Set mCrackPrefixTrace = Nothing: mCrackNominal = 0#
@@ -1616,8 +1620,11 @@ Private Sub NotifyProgress(Optional ByVal verifiedTail As Collection = Nothing, 
             Err.Raise vbObjectError + 1876, "CCoupledDeformationContinuation.SpatialTurn", "Подтверждена предельная деформация после смены меры на спаде."
     End If
     If verifiedTail Is Nothing And Not mTurnTried And Not mTurnSource Is Nothing Then
-        If mUsesPostPeakSpatialArc And mPostPeakArcPoints >= 2 And mLocalPeak > 0# And _
-                (Not mSearchAccuracy.StopAfterFirstPeak Or mSearchAccuracy.UserPeakRegrowth) Then
+        Dim arcRecovered As Boolean, measuredRebound As Boolean
+        arcRecovered = mUsesPostPeakSpatialArc And mPostPeakArcPoints >= 2 And mLocalPeak > 0# And _
+            (Not mSearchAccuracy.StopAfterFirstPeak Or mSearchAccuracy.UserPeakRegrowth)
+        measuredRebound = mSearchAccuracy.UserPeakRegrowth And mRecoveredDips > 0 And Not mUnverifiedDecline
+        If arcRecovered Or measuredRebound Then
             Dim eligible As CCoupledLoadTrace, committed As Collection
             Set eligible = SavedTrace
             If Not eligible Is Nothing Then
@@ -1995,8 +2002,13 @@ Private Function VerifyPeak(ByVal history As Collection, ByRef left As TBranchPo
             End If
         End If
         If UsesCombinedSpatialLoads() And Not UsesSharedInitialPeak() Then
-            ' При слабом неподтверждённом спаде сначала проверяется ранее зафиксированная стадия трещинообразования.
-            If Not mCrackPrefix Is Nothing Then
+            ' Если даже верхняя оценка наблюдаемого спада мала, проверяем сначала пространственные плечи.
+            Dim couldReachDrop As Boolean: couldReachDrop = True
+            If mSearchAccuracy.UserPeakRegrowth Then
+                couldReachDrop = mSearchAccuracy.HasRequiredPeakDrop(middle.Lambda + middle.uncertainty, 0#, _
+                    GeomMax(0#, right.Lambda - right.uncertainty), 0#)
+            End If
+            If couldReachDrop And Not mCrackPrefix Is Nothing Then
                 If Not mSearchAccuracy.HasRequiredPeakDrop(middle.Lambda, middle.uncertainty, right.Lambda, right.uncertainty) Then
                     If TryDeferredCrackPeak(history, middle, beforeSpatial:=True) Then VerifyPeak = True: Exit Function
                     If mSolver.WallTimeExpired Then Exit Function
@@ -4825,7 +4837,7 @@ Private Function TryDeferredCrackPeak(ByVal history As Collection, ByRef current
         mProbeBudget = mProbeCount + (totalProbes - mProbeCount) \ 2
         mPeakVerificationDetails = mPeakVerificationDetails & " | Резерв пространственной проверки, проб: " & CStr(totalProbes - mProbeBudget)
     End If
-    TryDeferredCrackPeak = VerifyMeanTensionPeak(equation, history, first, mCrackNominal, selectShoulder:=False, localCracking:=True)
+    TryDeferredCrackPeak = VerifyDeferredCrackWithinBudget(equation, history, first, mCrackNominal)
     mProbeBudget = totalProbes
     If Not TryDeferredCrackPeak Then mUnverifiedDecline = oldDecline
     Exit Function
@@ -4877,7 +4889,8 @@ End Function
 ' Проходит спад на двух разбиениях с общим предшествующим участком и сверяет поля в тензорной метрике сечения.
 Private Function VerifyMeanTensionPeak(ByVal equation As CCoupledASDMeanTension, ByVal history As Collection, _
         ByVal anchor As Long, ByVal nominal As Double, Optional ByVal selectShoulder As Boolean = True, _
-        Optional ByVal localCracking As Boolean = False) As Boolean
+        Optional ByVal localCracking As Boolean = False, _
+        Optional ByVal restoreBudget As CCoupledWallBudget = Nothing) As Boolean
     Dim first As CCoupledASDPeakPass, second As CCoupledASDPeakPass, guide As CCoupledASDPeakGuide
     Dim coarse As Collection, common As Collection, fine As Collection
     Dim coarseTrace As CCoupledLoadTrace, commonTrace As CCoupledLoadTrace, fineTrace As CCoupledLoadTrace
@@ -5206,6 +5219,7 @@ CheckMatchedPasses:
     mVerifiedPeak = savedPeak: mVerifiedPeakAccuracy = savedAccuracy: mVerifiedPeakDesignIndex = savedDesignIndex
     mSpatialPeakAttempted = originalSpatial: Set mLimitTrace = originalTrace
 Restore:
+    If Not restoreBudget Is Nothing Then mSolver.SetWallBudget restoreBudget
     mPeakVerificationDetails = mPeakVerificationDetails & "; остановка уточнения ASD: " & reason
     mSolver.DiscardStep
     If Not mSolver.ReplayAcceptedFields(history, history.Count) Then
@@ -5635,7 +5649,10 @@ End Function
 ' Суммарный рост применим до материального продолжения или после отказа его шага.
 ' При работающем материальном продолжении проверяется прирост каждого шага.
 Private Function HasRecoveredGrowth(ByVal trace As CCoupledLoadTrace, Optional ByVal afterMaterialRejection As Boolean = False) As Boolean
-    If trace.count < 4 Or (mRecoveredPeaks < 1 And Not afterMaterialRejection) Then Exit Function
+    If trace.Count < 4 Then Exit Function
+    If mRecoveredPeaks < 1 And Not afterMaterialRejection Then
+        If Not mSearchAccuracy.UserPeakRegrowth Or mRecoveredDips = 0 Or mUnverifiedDecline Then Exit Function
+    End If
     Dim index As Long, fraction As Double, value As Double, previous As Double, first As Double
     For index = trace.count - 3 To trace.count
         trace.ReadPoint index, fraction, value
@@ -6232,4 +6249,59 @@ Private Function TryReplaceTransverseTrial(ByVal history As Collection, ByRef le
         If SpatialTrialAdvances(history, current) Then TryReplaceTransverseTrial = True: Exit Function
     End If
     mSolver.DiscardStep
+End Function
+
+
+' Резервирует время для основной ветви, пока достаточный спад не наблюдался.
+Private Function VerifyDeferredCrackWithinBudget(ByVal equation As CCoupledASDMeanTension, _
+        ByVal history As Collection, ByVal anchor As Long, ByVal nominal As Double) As Boolean
+    Dim parent As CCoupledWallBudget: Set parent = mSolver.WallBudget
+    If parent Is Nothing Or Not mSearchAccuracy.UserPeakRegrowth Or HasEarlierDrop(mTrace, mTrace.Count) Then
+        VerifyDeferredCrackWithinBudget = VerifyMeanTensionPeak(equation, history, anchor, nominal, selectShoulder:=False, localCracking:=True)
+        Exit Function
+    End If
+    Dim remaining As Double: remaining = parent.SecondsRemainingAt(CDbl(Timer))
+    If remaining <= 0# Then Exit Function
+    If mDeferredCrackSecondsRemaining = 0# And Not mDeferredCrackBudgetStarted Then
+        mDeferredCrackSecondsRemaining = remaining * DEFERRED_CRACK_BUDGET_SHARE
+        mDeferredCrackBudgetStarted = True
+    End If
+    If mDeferredCrackSecondsRemaining <= 0# Then Exit Function
+    Dim child As New CCoupledWallBudget: child.Initialize mDeferredCrackSecondsRemaining, parent
+    Dim originalTrace As CCoupledLoadTrace, originalSpatial As Boolean
+    Set originalTrace = mLimitTrace: originalSpatial = mSpatialPeakAttempted
+    Dim oldPeak As TBranchPoint, oldAccuracy As Double, oldDesign As Long
+    Dim oldFields As Collection, oldTrace As CCoupledLoadTrace
+    oldPeak = mVerifiedPeak: oldAccuracy = mVerifiedPeakAccuracy: oldDesign = mVerifiedPeakDesignIndex
+    Set oldFields = mVerifiedPeakFields: Set oldTrace = mVerifiedPeakTrace
+    Dim elapsedStart As Double: elapsedStart = parent.ElapsedSeconds
+    On Error GoTo Interrupted
+    mSolver.SetWallBudget child
+    VerifyDeferredCrackWithinBudget = VerifyMeanTensionPeak(equation, history, anchor, nominal, _
+        selectShoulder:=False, localCracking:=True, restoreBudget:=parent)
+    GoTo CompleteTrial
+Interrupted:
+    Dim number As Long, origin As String, description As String
+    number = Err.Number: origin = Err.Source: description = Err.Description
+    mSolver.SetWallBudget parent
+    If number <> vbObjectError + 1874 Or origin <> "CCoupledWallBudget" Or parent.IsExpired Or mFirstPeakDropReached Then _
+        Err.Raise number, origin, description
+    Resume RestoreAccepted
+RestoreAccepted:
+    On Error GoTo 0
+    mVerifiedPeak = oldPeak: mVerifiedPeakAccuracy = oldAccuracy: mVerifiedPeakDesignIndex = oldDesign
+    Set mVerifiedPeakFields = oldFields: Set mVerifiedPeakTrace = oldTrace
+    Set mLimitTrace = originalTrace: mSpatialPeakAttempted = originalSpatial
+    mSolver.DiscardStep
+    If Not mSolver.ReplayAcceptedFields(history, history.Count) Then
+        StopSearch "Не удалось восстановить историю после ограниченного предпоиска раннего пика."
+        VerifyDeferredCrackWithinBudget = True
+    End If
+CompleteTrial:
+    On Error GoTo 0
+    mSolver.SetWallBudget parent
+    Dim spent As Double: spent = parent.ElapsedSeconds - elapsedStart
+    mDeferredCrackSecondsRemaining = GeomMax(0#, mDeferredCrackSecondsRemaining - spent)
+    mPeakVerificationDetails = mPeakVerificationDetails & " | Предпоиск на поле " & CStr(history.Count) & _
+        ": затрачено " & CStr(spent) & " с, начальный срок " & CStr(child.MaximumSeconds) & " с."
 End Function

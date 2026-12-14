@@ -2226,7 +2226,7 @@ Friend Sub RefineSpatialPeak(ByVal pass As CCoupledASDGuidedContinuation, ByVal 
         ByVal policy As CCoupledSearchAccuracy, ByVal maximum As Double, ByVal iterations As Long, _
         ByRef uncertainty As Double, ByRef detail As String, ByVal divisions As Long, _
         Optional ByVal otherPeak As Double = 0#, Optional ByVal otherError As Double = 0#, _
-        Optional ByVal common As Collection = Nothing)
+        Optional ByVal common As Collection = Nothing, Optional ByVal useSavedPeakPlanes As Boolean = False)
     Dim concrete As New CCoupledConcreteResponse, response As New CCoupledReinforcedResponse, models As Object
     Dim otherConcrete As New CCoupledConcreteResponse, otherResponse As New CCoupledReinforcedResponse
     Dim meta As CResultMeta, reference As CCoupledNewtonSolver, ordinary As CCoupledNewtonSolver, fc As Double, ft As Double
@@ -2238,7 +2238,7 @@ Friend Sub RefineSpatialPeak(ByVal pass As CCoupledASDGuidedContinuation, ByVal 
     Set ordinary = CreateNewtonSolver(otherResponse, fc, ft, models)
     pass.RefinePriorPeak offset, direction, fields, trace, reference, ordinary, policy, mCapacityBudget, _
         maximum, iterations, STRESS_TOLERANCE, RELATIVE_TOLERANCE, uncertainty, detail, divisions, otherPeak, otherError, common, _
-        useCompressionPeak:=mShortRecoveredTurn
+        useCompressionPeak:=mShortRecoveredTurn, useSavedPeakPlanes:=useSavedPeakPlanes
 End Sub
 
 Friend Function RefinedMaterialPeak(ByVal spec As CMaterialModelSpec, ByRef baseLoad() As Double, ByRef direction() As Double, _
@@ -2257,7 +2257,18 @@ Friend Function RefinedMaterialPeak(ByVal spec As CMaterialModelSpec, ByRef base
     Dim firstError As Double, secondError As Double, why As String, factor As Double
     Dim design As Boolean, firstPoint As Long
     Dim originalBest As Double
-    If Not original Is Nothing And Not mShortRecoveredTurn Then
+    Dim localConfirmationFirst As Boolean
+    If policy.UserPeakRegrowth And Not original Is Nothing Then
+        Dim terminalKind As ECoupledPhysicalLimitKind, terminalUse As Double, terminalError As Double, station As Long
+        If original.ReadMaterialEnd(terminalKind, terminalUse, terminalError, station) Then
+            If terminalKind = cplConcreteCompression And policy.IsMaterialStrainLocalized(terminalUse) Then
+                Dim nearbyPeak As Collection, nearbyTrace As CCoupledLoadTrace, nearbyForces() As Double
+                If original.CopyPriorPeak(nearbyPeak, nearbyTrace, nearbyForces) Then _
+                    localConfirmationFirst = (fields.Count = nearbyPeak.Count + 1)
+            End If
+        End If
+    End If
+    If Not original Is Nothing And Not mShortRecoveredTurn And Not localConfirmationFirst Then
         If original.TryReadCheckedPeak(fields, trace, firstError, originalBest) Then
             If ConfirmCheckedPeak(spec, baseLoad, direction, fields, trace, policy, maximum, iterations, bound, _
                     originalBest, firstError, fine, prefix, peakTrace, actual, point, totalError, details) Then
@@ -2268,7 +2279,7 @@ Friend Function RefinedMaterialPeak(ByVal spec As CMaterialModelSpec, ByRef base
             Set fine = New CCoupledASDGuidedContinuation
         End If
     End If
-    If Not original Is Nothing And Not mShortRecoveredTurn Then
+    If Not original Is Nothing And Not mShortRecoveredTurn And Not localConfirmationFirst Then
         If TryRefineInteriorMaterialPeak(spec, baseLoad, direction, fields, trace, policy, maximum, iterations, bound, _
                 original, fine, prefix, peakTrace, actual, point, totalError, details) Then
             RefinedMaterialPeak = True
@@ -2285,7 +2296,7 @@ Friend Function RefinedMaterialPeak(ByVal spec As CMaterialModelSpec, ByRef base
         Set fine = New CCoupledASDGuidedContinuation
     End If
     Dim common As New Collection
-    RefineSpatialPeak coarse, spec, baseLoad, direction, fields, trace, policy, maximum, iterations, firstError, why, 2, common:=common
+    RefineSpatialPeak coarse, spec, baseLoad, direction, fields, trace, policy, maximum, iterations, firstError, why, 2, common:=common, useSavedPeakPlanes:=localConfirmationFirst
     If Not coarse.CopyLimit(factor, actual, design, firstPoint, details) Then GoTo ShortReplay
     Dim firstPrefix As Collection, firstTrace As CCoupledLoadTrace, terminalPeak As Boolean, firstSide As Long
     terminalPeak = coarse.TerminalPeakError(firstError, firstPoint, firstSide)
@@ -2298,7 +2309,7 @@ Friend Function RefinedMaterialPeak(ByVal spec As CMaterialModelSpec, ByRef base
         End If
     End If
     If firstError <= 0# Then GoTo ShortReplay
-    RefineSpatialPeak fine, spec, baseLoad, direction, fields, trace, policy, maximum, iterations, secondError, why, 4, coarse.BestLambda, firstError, common
+    RefineSpatialPeak fine, spec, baseLoad, direction, fields, trace, policy, maximum, iterations, secondError, why, 4, coarse.BestLambda, firstError, common, useSavedPeakPlanes:=localConfirmationFirst
     If Not fine.CopyLimit(factor, actual, design, point, details) Then GoTo ShortReplay
     Dim refinedPrefix As Collection, refinedTrace As CCoupledLoadTrace
     Dim refinedTerminal As Boolean, refinedSide As Long
