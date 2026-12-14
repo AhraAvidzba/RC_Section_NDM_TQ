@@ -1,0 +1,40 @@
+{
+  "passed": true,
+  "cases": [
+    {
+      "case": "ASDQxColdAutonomousSquareIsotropic20261215",
+      "verified": 60,
+      "terminal": 60,
+      "factor": 41.00807358657645,
+      "superseded": 1,
+      "passed": true
+    },
+    {
+      "case": "ASDQxColdAutonomousSquare20261214",
+      "verified": 69,
+      "terminal": 69,
+      "factor": 40.45213855411604,
+      "superseded": 0,
+      "passed": true
+    },
+    {
+      "case": "ASDQxColdSquareNative52Accuracy20261214",
+      "verified": 53,
+      "terminal": 53,
+      "factor": 41.58623184798768,
+      "superseded": 0,
+      "passed": true
+    },
+    {
+      "case": "ASDQxColdAutonomousSquareInitialHalf20261214",
+      "verified": 74,
+      "terminal": 74,
+      "factor": 40.64383630776378,
+      "superseded": 0,
+      "passed": true
+    }
+  ],
+  "archive_sha256": "dcbee2d04b52aeffa7f52d4d9889157a1b57d18e5b92f49465aa87429857e06a",
+  "verifier_sha256": "5d85f06e32a2ce3c07a2780ff77be9de84611fbde6031ab3a0a4cdd3b28b5065",
+  "scope": "Independent replay of four archived histories. No production capacity or full-path-matrix acceptance is implied."
+}

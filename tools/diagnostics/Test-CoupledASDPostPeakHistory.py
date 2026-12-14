@@ -71,6 +71,8 @@ def verify_sequence(model, fields, trace, relative_accuracy, prefix, output, *, 
     offset = model.offset.copy()
     native = API["REPLAY"]["CONTROL"]["TestCreateNativeContext"](model, 0, output)
     terminal = None
+    terminal_peak = 0.
+    superseded = []
     states = []
     try:
         for index, (field, (fraction, factor)) in enumerate(zip(model.fields, model.trace, strict=True), 1):
@@ -86,6 +88,12 @@ def verify_sequence(model, fields, trace, relative_accuracy, prefix, output, *, 
                 details = dict(internal_ratio=internal_ratio, native_ratio=native_ratio, force_difference=force_difference,
                                material_concrete=float(concrete), material_steel=float(steel), tolerance=float(tol))
                 raise EquilibriumVerificationError(index, details)
+            if terminal is not None and fraction == 1. and factor > terminal_peak + terminal["sensitivity"]["required_lambda_accuracy"]:
+                # Позднее допустимое равновесие опровергает раннюю численную остановку, если превышает уже известный пик с допуском.
+                superseded.append(dict(index=terminal["index"], factor=terminal["factor"], prior_peak=terminal_peak,
+                                       allowed_increase=terminal["sensitivity"]["required_lambda_accuracy"],
+                                       later_index=index, later_factor=factor))
+                terminal = None
             if states and fraction == 1. and index > prefix and terminal is None and .99 <= concrete <= 1. and concrete > states[-1]["concrete"]:
                 prior = dict(factor=states[-1]["lambda"], compression_use=states[-1]["concrete"])
                 result = SENSITIVITY(model, field, factor, concrete, prior, relative_accuracy, componentwise=componentwise_terminal)
@@ -95,6 +103,7 @@ def verify_sequence(model, fields, trace, relative_accuracy, prefix, output, *, 
                     raise ValueError(f"В состоянии {index} расходится определяющая деформация сжатия двух реализаций.")
                 if result["local_accuracy_passed"]:
                     terminal = dict(index=index, factor=factor, utilization=concrete, sensitivity=result)
+                    terminal_peak = max(factor, max((point["lambda"] for point in states if point["fraction"] == 1.), default=factor))
             states.append(dict(index=index, fraction=fraction, **{"lambda":factor},
                                concrete=concrete, steel=steel, residual_ratio=residual))
             model.TestResponse(field, True)
@@ -107,6 +116,8 @@ def verify_sequence(model, fields, trace, relative_accuracy, prefix, output, *, 
     eligible = states if terminal is None else states[:terminal["index"]]
     peak = max((point for point in eligible if point["fraction"] == 1.), key=lambda point: point["lambda"])
     return dict(prefix=prefix, verified_states=len(states), peak=peak, terminal=terminal,
+                superseded_terminal_candidates=superseded,
+                maximum_verified_history=max((point for point in states if point["fraction"] == 1.), key=lambda point: point["lambda"]),
                 maximum_residual_ratio=max(point["residual_ratio"] for point in states))
 
 
