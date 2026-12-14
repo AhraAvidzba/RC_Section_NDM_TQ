@@ -25,32 +25,36 @@ Option Explicit
 
 Private Const MACHINE_EPSILON As Double = 2# ^ (-52)
 Private Const INVERSE_MAXIMUM As Double = (2# ^ (-1022)) / 4# ' IEEE Double: округлённое 1/DBL_MAX без потери цифр при экспорте VBE.
+Private mRows As Long
 Private mCount As Long, mQ() As Double, mR() As Double, mQtf() As Double
 Private mColumnOrder() As Long, mPivoted As Boolean
 
 ' Вычисляет QR исходной матрицы и Q^T*f, не меняя входные массивы.
 ' Перестановки разрешены для регуляризованного решения; dogleg и обновление ранга один требуют исходного порядка столбцов.
-Friend Sub Factor(ByRef matrix() As Double, ByRef residual() As Double, ByVal count As Long, Optional ByVal pivotColumns As Boolean = False)
+Friend Sub Factor(ByRef matrix() As Double, ByRef residual() As Double, ByVal count As Long, Optional ByVal pivotColumns As Boolean = False, Optional ByVal equationCount As Long = 0)
+    mRows = equationCount: If mRows = 0 Then mRows = count
+    If mRows < count Or (mRows <> count And Not pivotColumns) Then _
+        Err.Raise 5, "CCoupledHybridFactorization", "Прямоугольный QR требует строк не меньше столбцов и перестановок."
     mCount = count: mQ = matrix: mQtf = residual: mPivoted = pivotColumns
     ReDim mR(1 To CLng(CDbl(count) * (count + 1) / 2#))
     Dim diagonal() As Double, work() As Double
-    ReDim diagonal(1 To count): ReDim work(1 To count)
+    ReDim diagonal(1 To count): ReDim work(1 To mRows)
     Dim i As Long, j As Long, k As Long, position As Long, total As Double, magnitude As Double, multiplier As Double
     ReDim mColumnOrder(1 To count)
     For i = 1 To count: mColumnOrder(i) = i: Next i
     For j = 1 To count
         If pivotColumns Then PivotLeastSquaresColumns j, work
-        For i = j To count: work(i) = mQ(j, i): Next i
-        magnitude = VectorNorm(work, j, count)
+        For i = j To mRows: work(i) = mQ(j, i): Next i
+        magnitude = VectorNorm(work, j, mRows)
         If magnitude <> 0# Then
             If mQ(j, j) < 0# Then magnitude = -magnitude
-            For i = j To count: mQ(j, i) = mQ(j, i) / magnitude: Next i
+            For i = j To mRows: mQ(j, i) = mQ(j, i) / magnitude: Next i
             mQ(j, j) = mQ(j, j) + 1#
             For k = j + 1 To count
                 total = 0#
-                For i = j To count: total = total + mQ(j, i) * mQ(k, i): Next i
+                For i = j To mRows: total = total + mQ(j, i) * mQ(k, i): Next i
                 multiplier = total / mQ(j, j)
-                For i = j To count: mQ(k, i) = mQ(k, i) - multiplier * mQ(j, i): Next i
+                For i = j To mRows: mQ(k, i) = mQ(k, i) - multiplier * mQ(j, i): Next i
             Next k
         End If
         diagonal(j) = -magnitude
@@ -58,9 +62,9 @@ Friend Sub Factor(ByRef matrix() As Double, ByRef residual() As Double, ByVal co
     For j = 1 To count
         If mQ(j, j) <> 0# Then
             total = 0#
-            For i = j To count: total = total + mQ(j, i) * mQtf(i): Next i
+            For i = j To mRows: total = total + mQ(j, i) * mQtf(i): Next i
             multiplier = -total / mQ(j, j)
-            For i = j To count: mQtf(i) = mQtf(i) + mQ(j, i) * multiplier: Next i
+            For i = j To mRows: mQtf(i) = mQtf(i) + mQ(j, i) * multiplier: Next i
         End If
     Next j
     For i = 1 To count
@@ -348,13 +352,13 @@ Private Sub PivotLeastSquaresColumns(ByVal first As Long, ByRef work() As Double
     Dim column As Long, row As Long, selected As Long, magnitude As Double, largest As Double
     largest = -1#: selected = first
     For column = first To mCount
-        For row = first To mCount: work(row) = mQ(column, row): Next row
-        magnitude = VectorNorm(work, first, mCount)
+        For row = first To mRows: work(row) = mQ(column, row): Next row
+        magnitude = VectorNorm(work, first, mRows)
         If magnitude > largest Then largest = magnitude: selected = column
     Next column
     If selected = first Then Exit Sub
     Dim value As Double, order As Long
-    For row = 1 To mCount
+    For row = 1 To mRows
         value = mQ(first, row): mQ(first, row) = mQ(selected, row): mQ(selected, row) = value
     Next row
     order = mColumnOrder(first): mColumnOrder(first) = mColumnOrder(selected): mColumnOrder(selected) = order

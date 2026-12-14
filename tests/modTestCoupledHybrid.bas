@@ -361,3 +361,55 @@ Public Function RunTestCoupledLeastSquaresTrust() As String
 Failed:
     RunTestCoupledLeastSquaresTrust = report & "RUNTIME ERROR: " & Err.Source & " " & Err.Description
 End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Проверяет прямоугольный QR на аналитической задаче с ненулевым ортогональным остатком, регуляризацией и повторной квадратной задачей.
+Public Function RunTestCoupledRectangularQR() As String
+    On Error GoTo Failed
+    Dim report As String, passed As Long, failedCount As Long, algebra As New CCoupledHybridFactorization
+    Dim matrix(1 To 3, 1 To 5) As Double, residual(1 To 5) As Double, direction() As Double, derivative As Double
+    Dim i As Long, x As Double, known(1 To 3) As Double, noise As Variant, norm(1 To 3) As Double
+    known(1) = 2#: known(2) = -3#: known(3) = 0.5
+    norm(1) = 5#: norm(2) = 10#: norm(3) = 14#
+    noise = Array(1#, -4#, 6#, -4#, 1#) ' Этот вектор ортогонален всем трём столбцам, но не равен нулю.
+    For i = 1 To 5
+        x = i - 3: matrix(1, i) = 1#: matrix(2, i) = x: matrix(3, i) = x * x - 2#
+        residual(i) = -(known(1) + x * known(2) + (x * x - 2#) * known(3) + noise(i - 1))
+    Next i
+    algebra.Factor matrix, residual, 3, True, 5
+    TestCheck algebra.TryDampedStep(0#, direction, derivative), "rectangular least squares exists", report, passed, failedCount
+    For i = 1 To 3
+        TestCheck Abs(direction(i) - known(i)) < 0.0000000001, "rectangular analytic coefficient " & CStr(i), report, passed, failedCount
+    Next i
+    TestCheck algebra.TryDampedStep(7#, direction, derivative), "rectangular damped solution exists", report, passed, failedCount
+    For i = 1 To 3
+        TestCheck Abs(direction(i) - norm(i) * known(i) / (norm(i) + 7#)) < 0.0000000001, _
+            "rectangular analytic damping " & CStr(i), report, passed, failedCount
+    Next i
+    Dim square(1 To 2, 1 To 2) As Double, rhs(1 To 2) As Double
+    square(1, 1) = 2#: square(2, 1) = 1#: square(1, 2) = -1#: square(2, 2) = 3#: rhs(2) = 7#
+    algebra.Factor square, rhs, 2, True
+    TestCheck algebra.TryDampedStep(0#, direction, derivative), "square solution after rectangular factor", report, passed, failedCount
+    TestCheck Abs(direction(1) - 1#) < 0.0000000001 And Abs(direction(2) + 2#) < 0.0000000001, _
+        "rectangular row count does not leak", report, passed, failedCount
+    Dim number As Long
+    On Error Resume Next
+    algebra.Factor matrix, residual, 3, False, 5
+    number = Err.Number: Err.Clear
+    On Error GoTo Failed
+    TestCheck number = 5, "rectangular unpivoted dogleg rejected", report, passed, failedCount
+    RunTestCoupledRectangularQR = report & "TOTAL_COUPLED_RECTANGULAR_QR_TEST: passed=" & CStr(passed) & "; failed=" & CStr(failedCount)
+    Exit Function
+Failed:
+    RunTestCoupledRectangularQR = report & "RUNTIME ERROR: " & Err.Source & " " & Err.Description
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Сохраняет независимые аналитические проверки гибридного метода и QR без обращения к расчётным листам.
+Public Sub TestWriteReducedCoreChecks(ByVal folder As String)
+    Dim stream As Object: Set stream = CreateObject("Scripting.FileSystemObject").CreateTextFile(folder & "\CoreMath.txt", True, True)
+    stream.WriteLine RunTestCoupledHybrid()
+    stream.WriteLine RunTestCoupledLeastSquaresTrust()
+    stream.WriteLine RunTestCoupledRectangularQR()
+    stream.Close
+End Sub

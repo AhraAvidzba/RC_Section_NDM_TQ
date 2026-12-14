@@ -6223,7 +6223,7 @@ Friend Function TryGuidedEquilibrium(ByRef base() As Double, ByRef direction() A
         Optional ByVal allowDifferenceTangent As Boolean = False, Optional ByVal scaledTrustRegion As Boolean = False, _
         Optional ByVal useShearChordCorrection As Boolean = False, Optional ByVal reuseMinimaxBasis As Boolean = False, _
         Optional ByVal loadProjection As Double = 0#, Optional ByVal forecastWideProbe As Boolean = False, _
-        Optional ByVal acceptedFieldRadius As Double = 0#) As Boolean
+        Optional ByVal acceptedFieldRadius As Double = 0#, Optional ByVal acceptedLambda As Double = 0#) As Boolean
     If mHybridActive Then Err.Raise 5, , "Внутренняя проба уже активна."
     If loadProjection <> 0# Then
         If Not fullSectionCorrection Or useStrainMetric Or Not constraint Is Nothing Then _
@@ -6253,9 +6253,13 @@ Friend Function TryGuidedEquilibrium(ByRef base() As Double, ByRef direction() A
         End If
     Else
         mCacheMaterialTrial = True
-        If Not TryBoundedCompressionStep(increment, maxIterations, solution, 0, fieldRadius:=acceptedFieldRadius, _
-                centerRadiusAtAccepted:=(acceptedFieldRadius > 0#), checkSeed:=checkSeed, _
-                refinedControl:=refinedControl, reuseMinimaxBasis:=reuseMinimaxBasis, forecastWideProbe:=forecastWideProbe) Then GoTo Finished
+        If Not checkSeed And Not mFieldConstraint Is Nothing And acceptedFieldRadius > 0# And acceptedLambda > 0# Then
+            If Not TryReducedFieldCorrection(increment, maxIterations, solution, acceptedFieldRadius, acceptedLambda) Then GoTo Finished
+        Else
+            If Not TryBoundedCompressionStep(increment, maxIterations, solution, 0, fieldRadius:=acceptedFieldRadius, _
+                    centerRadiusAtAccepted:=(acceptedFieldRadius > 0#), checkSeed:=checkSeed, _
+                    refinedControl:=refinedControl, reuseMinimaxBasis:=reuseMinimaxBasis, forecastWideProbe:=forecastWideProbe) Then GoTo Finished
+        End If
     End If
     mCacheMaterialTrial = False
     ReadEquationField solution, field, factor
@@ -6273,6 +6277,7 @@ Friend Function TryGuidedEquilibrium(ByRef base() As Double, ByRef direction() A
     TryGuidedEquilibrium = True
 Finished:
     mCacheMaterialTrial = False: mCompletionReady = False
+    If TryGuidedEquilibrium And Not mFieldConstraint Is Nothing Then RetainFieldConstraintLinearization
     mHybridActive = False: Set mFieldConstraint = Nothing
     If Not TryGuidedEquilibrium Then RecordFailure sfcNumericalFailure, "Минимакс-поправка не подтвердила линейный шаг."
     Exit Function
@@ -9424,4 +9429,141 @@ Friend Function TryRestoreProjectedSphere(ByRef base() As Double, ByRef directio
     mSpatialArcRadius = radius: mSpatialArcBaseLambda = oldFactor: mSpatialArcLoadWeight = weight
     TryRestoreProjectedSphere = RetainSpatialArcLinearization()
     mSpatialArcRadius = 0#
+End Function
+
+
+' Решает независимую управляемую систему с автоматическим физическим радиусом, не принимая материальную историю.
+Private Function TryReducedFieldCorrection(ByVal strainStep As Double, ByVal passes As Long, _
+        ByRef solution() As Double, ByVal fieldRadius As Double, ByVal acceptedLambda As Double) As Boolean
+    If mFieldConstraint Is Nothing Or strainStep <= 0# Or fieldRadius <= 0# Then Exit Function
+    Dim savedSeed() As Double, savedScales() As Double, changed As Boolean, succeeded As Boolean
+    savedSeed = mHybridSeed: savedScales = mHybridScales
+    On Error GoTo Failed
+    Dim physical As Long, free As Long, size As Long, columns As Long, rows As Long
+    physical = mGaugeStart - 1: free = physical - GAUGE_COUNT: size = mDegreeCount + 1: columns = free + 1
+    Dim forceTolerance As Double, controlTolerance As Double, gap As Double, load(1 To COMPONENT_COUNT) As Double
+    Dim i As Long, j As Long, k As Long, prediction() As Double, projected() As Double, right() As Double, forces() As Double
+    Dim seedCoordinates() As Double, zero() As Double, raw() As Double, tangent() As Double, unit() As Double, expanded() As Double
+    prediction = savedSeed: ReDim Preserve prediction(1 To mDegreeCount)
+    gap = Abs(mFieldConstraint.Residual(mAccepted)) * mReferenceModulus
+    If gap <= 0# Then Exit Function
+    controlTolerance = GeomMin(mHybridAbsoluteTolerance, 0.05 * gap)
+    For i = 1 To physical: mHybridSeed(i) = mAccepted(i): Next i
+    For i = mGaugeStart To mDegreeCount: mHybridSeed(i) = 0#: Next i
+    mHybridSeed(size) = acceptedLambda: changed = True
+    ActivateHybridContext
+    SetControlledLoad acceptedLambda, load
+    forceTolerance = EquilibriumTolerance(mHybridAbsoluteTolerance, mHybridRelativeTolerance)
+    ReDim zero(1 To size)
+    If Not ReadEquationSystem(zero, True, raw, tangent, True) Then GoTo RestoreContext
+    PrepareSpatialArcMetric
+    If mMinimaxBasis Is Nothing Then
+        Dim basis As New CCoupledMinimaxBasis
+        If Not basis.Prepare(physical, GAUGE_COUNT, tangent, mSpatialArcMetric, mHybridScales) Then GoTo RestoreContext
+        Set mMinimaxBasis = basis
+    End If
+    ReDim right(1 To size, 1 To columns), unit(1 To size - GAUGE_COUNT)
+    For j = 1 To free
+        If j > 1 Then unit(j - 1) = 0#
+        unit(j) = 1#: mMinimaxBasis.Expand unit, strainStep, expanded
+        For i = 1 To size: right(i, j) = expanded(i): Next i
+    Next j
+    right(size, columns) = 1#
+    mSection.CopyResultantResidualProjection forces
+    Dim equations As New CCoupledProjectedEquations, system As CCoupledProjectedEquations
+    If Not equations.Prepare(Me, right, forces, physical, GAUGE_COUNT, forceTolerance, controlTolerance) Then GoTo RestoreContext
+    Set system = equations
+    ReDim seedCoordinates(1 To columns)
+    Dim residual() As Double, matrix() As Double, norms() As Double, loadNorm As Double, value As Double, at As Long
+    If Not system.TryEvaluate(seedCoordinates, True, residual, matrix) Then GoTo RestoreContext
+    rows = UBound(residual): ReDim norms(1 To free)
+    For j = 1 To free
+        value = 0#
+        For i = 1 To rows - 1: value = value + matrix(j, i) ^ 2: Next i
+        value = Sqr(value): at = j - 1
+        Do While at > 0
+            If norms(at) <= value Then Exit Do
+            norms(at + 1) = norms(at): at = at - 1
+        Loop
+        norms(at + 1) = value
+    Next j
+    For i = 1 To rows - 1: loadNorm = loadNorm + matrix(columns, i) ^ 2: Next i
+    If loadNorm <= 0# Then GoTo RestoreContext
+    If free Mod 2 = 0 Then value = 0.5 * (norms(free \ 2) + norms(free \ 2 + 1)) Else value = norms((free + 1) \ 2)
+    If value <= 0# Then GoTo RestoreContext
+    mHybridScales(size) = savedScales(size) * value / Sqr(loadNorm)
+    ActivateHybridContext
+    Dim origin() As Double, normal() As Double, difference As Double
+    equations.CopyOrigin origin: ReDim normal(1 To physical)
+    For i = 1 To physical
+        value = 0#
+        For k = 1 To physical
+            difference = prediction(k) - mHybridSeed(k) - mHybridScales(k) * origin(k)
+            value = value + mSpatialArcMetric(k, i) * difference
+        Next k
+        normal(i) = value
+    Next i
+    For j = 1 To free
+        value = 0#
+        For i = 1 To physical: value = value + normal(i) * mHybridScales(i) * right(i, j): Next i
+        seedCoordinates(j) = value / (strainStep * strainStep)
+    Next j
+    seedCoordinates(columns) = (savedSeed(size) - mHybridSeed(size)) / mHybridScales(size)
+    Dim testSecant() As Double: testSecant = seedCoordinates
+    Erase seedCoordinates: ReDim seedCoordinates(1 To columns)
+    If Not system.TryEvaluate(seedCoordinates, True, residual, matrix) Then GoTo RestoreContext
+    Dim affine() As Double, affineScales() As Double, affineMatrix() As Double, affineQr As New CCoupledHybridFactorization
+    Dim affineDerivative As Double
+    ReDim affineScales(1 To columns): affineMatrix = matrix
+    For j = 1 To columns
+        For i = 1 To rows: affineScales(j) = affineScales(j) + affineMatrix(j, i) ^ 2: Next i
+        affineScales(j) = Sqr(affineScales(j))
+        If affineScales(j) <= 0# Then GoTo RestoreContext
+        For i = 1 To rows: affineMatrix(j, i) = affineMatrix(j, i) / affineScales(j): Next i
+    Next j
+    affineQr.Factor affineMatrix, residual, columns, True, rows
+    If Not affineQr.TryDampedStep(0#, affine, affineDerivative) Then GoTo RestoreContext
+    For j = 1 To columns: seedCoordinates(j) = affine(j) / affineScales(j): Next j
+    Dim automaticField() As Double, automaticFactor As Double, automaticGap As Double
+    If Not equations.TryMap(seedCoordinates, projected, True) Then GoTo RestoreContext
+    ReadEquationField projected, automaticField, automaticFactor
+    automaticGap = mTargetControl
+    For i = 1 To mDegreeCount: automaticGap = automaticGap - mControlProjection(i) * mAccepted(i): Next i
+    fieldRadius = 2# * GeomMax(Abs(automaticGap), SpatialFieldDistance(mAccepted, automaticField))
+
+    Dim square As New CCoupledReducedEquations, left() As Double, normalized() As Double, squareResult() As Double
+    Dim squareSystem As ICoupledEquationSystem, hybrid As New CCoupledHybridSolver, minimized() As Double, solved As Boolean
+    equations.CopyLeft left
+    square.Initialize system, left, forceTolerance, controlTolerance, testSecant, mWallBudget
+    square.Pack testSecant, normalized
+    Set squareSystem = square
+    solved = hybrid.TrySolve(squareSystem, normalized, 5 * passes, 5 * passes, mHybridAbsoluteTolerance * 0.001, _
+        0.0000001, 1#, squareResult)
+    If Not hybrid.HasBestPoint Then GoTo RestoreContext
+    square.Unpack squareResult, minimized
+    mMeta.DiagnosticDetails = mMeta.DiagnosticDetails & " | Квадратный HYBRJ: " & CStr(hybrid.StopCode) & "; проб " & CStr(hybrid.FunctionCalls)
+    If Not equations.TryMap(minimized, projected, True) Then GoTo RestoreContext
+    Dim field() As Double, factor As Double
+    If Not ReadEquationSystem(projected, False, raw, tangent, True) Then GoTo RestoreContext
+    ReadEquationField projected, field, factor
+    SetControlledLoad factor, load
+    If factor <= 0# Or SpatialFieldDistance(mAccepted, field) > fieldRadius Then GoTo RestoreContext
+    If Abs(ControlResidual(field)) > controlTolerance Then GoTo RestoreContext
+    value = EquilibriumTolerance(mHybridAbsoluteTolerance, mHybridRelativeTolerance)
+    If EquilibriumNorm(load, field) > value Or Not GaugesVerified(value) Then GoTo RestoreContext
+    ReDim solution(1 To size)
+    For i = 1 To size: solution(i) = (mHybridSeed(i) + mHybridScales(i) * projected(i) - savedSeed(i)) / savedScales(i): Next i
+    succeeded = True
+RestoreContext:
+    If changed Then
+        mHybridSeed = savedSeed: mHybridScales = savedScales: ActivateHybridContext
+    End If
+    TryReducedFieldCorrection = succeeded
+    Exit Function
+Failed:
+    Dim number As Long, description As String, source As String
+    number = Err.Number: source = Err.Source: description = Err.Description
+    If changed Then mHybridSeed = savedSeed: mHybridScales = savedScales: ActivateHybridContext
+    On Error GoTo 0
+    Err.Raise number, source, description
 End Function

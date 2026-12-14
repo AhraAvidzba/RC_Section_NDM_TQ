@@ -1,0 +1,139 @@
+VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+END
+Attribute VB_Name = "CCoupledProjectedEquations"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = False
+Attribute VB_Exposed = False
+Option Explicit
+
+' ==========================================================================
+' Исключает реакции и связи из читающей системы, добавляет все шесть силовых интегралов.
+' Правая проекция задана в тензорной метрике. Левая сохраняет исходную евклидову сумму квадратов.
+Private mOwner As CCoupledNewtonSolver, mSource As ICoupledEquationSystem
+Private mRight() As Double, mLeft() As Double, mForces() As Double, mOrigin() As Double
+Private mProjector() As Double
+Private mReaction As CCoupledNullSpace, mPhysical As Long, mGauges As Long, mFree As Long, mSize As Long
+Private mColumns As Long, mForceTolerance As Double, mControlTolerance As Double
+
+' Готовит постоянные проекции по одной касательной, не вычисляя новую материальную историю.
+Friend Function Prepare(ByVal owner As CCoupledNewtonSolver, ByRef right() As Double, ByRef forces() As Double, _
+        ByVal physical As Long, ByVal gauges As Long, ByVal forceTolerance As Double, ByVal controlTolerance As Double) As Boolean
+    If owner Is Nothing Or physical <= gauges Or gauges < 1 Or forceTolerance <= 0# Or controlTolerance <= 0# Then _
+        Err.Raise 5, "CCoupledProjectedEquations", "Для проекции нужны владелец, независимые координаты и положительные допуски."
+    If UBound(right, 1) <> physical + gauges + 1 Or UBound(right, 2) <> physical - gauges + 1 Then _
+        Err.Raise 5, "CCoupledProjectedEquations", "Размер правой проекции не совпадает с полной управляемой системой."
+    Set mOwner = owner: Set mSource = owner
+    mPhysical = physical: mGauges = gauges: mFree = physical - gauges: mSize = UBound(right, 1)
+    mColumns = UBound(right, 2): mRight = right: mForces = forces
+    mForceTolerance = forceTolerance: mControlTolerance = controlTolerance
+    ReDim mOrigin(1 To mSize)
+    Dim raw() As Double, matrix() As Double, coupling() As Double, constraints() As Double, rhs() As Double, correction() As Double
+    If Not mOwner.TryReadBranchLinearization(mOrigin, raw, matrix) Then Exit Function
+    ReDim coupling(1 To gauges, 1 To physical), constraints(1 To gauges, 1 To physical), rhs(1 To gauges)
+    Dim i As Long, j As Long
+    For j = 1 To gauges
+        rhs(j) = -raw(physical + j)
+        For i = 1 To physical
+            coupling(j, i) = matrix(physical + j, i)
+            constraints(j, i) = matrix(i, physical + j)
+        Next i
+    Next j
+    Set mReaction = New CCoupledNullSpace
+    If Not mReaction.Prepare(coupling, physical, gauges) Then Exit Function
+    mReaction.CopyNullBasis mLeft
+    ReDim mProjector(1 To physical, 1 To physical)
+    Dim k As Long
+    For i = 1 To physical
+        For j = 1 To physical
+            For k = 1 To mFree: mProjector(i, j) = mProjector(i, j) + mLeft(k, i) * mLeft(k, j): Next k
+        Next j
+    Next i
+    Dim rightSpace As New CCoupledNullSpace
+    If Not rightSpace.Prepare(constraints, physical, gauges) Then Exit Function
+    rightSpace.SolveTranspose rhs, correction
+    For i = 1 To physical: mOrigin(i) = correction(i): Next i
+    Prepare = True
+End Function
+
+' Переводит независимые координаты в полное поле и при запросе восстанавливает четыре реакции из всех слабых строк.
+Friend Function TryMap(ByRef coordinates() As Double, ByRef full() As Double, Optional ByVal reactions As Boolean = False) As Boolean
+    full = mOrigin
+    Dim i As Long, j As Long, value As Double
+    For i = 1 To mSize
+        value = full(i)
+        For j = 1 To mColumns: value = value + mRight(i, j) * coordinates(j): Next j
+        full(i) = value
+    Next i
+    If reactions Then
+        Dim raw() As Double, unused() As Double, physical() As Double, coefficients() As Double
+        If Not mSource.TryEvaluate(full, False, raw, unused) Then Exit Function
+        ReDim physical(1 To mPhysical)
+        For i = 1 To mPhysical: physical(i) = raw(i): Next i
+        mReaction.FitColumns physical, coefficients
+        For j = 1 To mGauges: full(mPhysical + j) = full(mPhysical + j) - coefficients(j): Next j
+    End If
+    TryMap = True
+End Function
+
+' Возвращает малую поправку исходного поля для точного выполнения постоянных кинематических связей.
+Friend Sub CopyOrigin(ByRef origin() As Double)
+    origin = mOrigin
+End Sub
+
+
+
+
+
+' Считает проектированные слабые уравнения, шесть интегральных невязок и материальную строку с точной производной.
+Friend Function TryEvaluate(ByRef coordinates() As Double, ByVal withMatrix As Boolean, _
+        ByRef residual() As Double, ByRef matrix() As Double) As Boolean
+    Dim full() As Double, raw() As Double, tangent() As Double, rows As Long
+    If Not TryMap(coordinates, full) Then Exit Function
+    If withMatrix Then
+        If Not mOwner.TryReadBranchLinearization(full, raw, tangent) Then Exit Function
+    Else
+        If Not mSource.TryEvaluate(full, False, raw, tangent) Then Exit Function
+    End If
+    rows = mPhysical + 7: ReDim residual(1 To rows)
+    Dim i As Long, j As Long, row As Long, degree As Long, value As Double
+    For row = 1 To mPhysical
+        For i = 1 To mPhysical: residual(row) = residual(row) + mProjector(row, i) * raw(i) / mForceTolerance: Next i
+    Next row
+    For row = 1 To 6
+        For i = 1 To mPhysical: residual(mPhysical + row) = residual(mPhysical + row) + mForces(i, row) * raw(i) / mForceTolerance: Next i
+    Next row
+    residual(rows) = raw(mSize) / mControlTolerance
+    If withMatrix Then
+        Dim reduced() As Double
+        ReDim reduced(1 To mColumns, 1 To mSize), matrix(1 To mColumns, 1 To rows)
+        For i = 1 To mSize
+            For j = 1 To mColumns
+                value = 0#
+                For degree = 1 To mSize: value = value + tangent(degree, i) * mRight(degree, j): Next degree
+                reduced(j, i) = value
+            Next j
+        Next i
+        For row = 1 To mPhysical
+            For j = 1 To mColumns
+                For i = 1 To mPhysical: matrix(j, row) = matrix(j, row) + mProjector(row, i) * reduced(j, i) / mForceTolerance: Next i
+            Next j
+        Next row
+        For row = 1 To 6
+            For j = 1 To mColumns
+                For i = 1 To mPhysical: matrix(j, mPhysical + row) = matrix(j, mPhysical + row) + mForces(i, row) * reduced(j, i) / mForceTolerance: Next i
+            Next j
+        Next row
+        For j = 1 To mColumns: matrix(j, rows) = reduced(j, mSize) / mControlTolerance: Next j
+    End If
+    TryEvaluate = True
+End Function
+
+
+
+' Копирует ортонормированные независимые слабые строки без изменения подготовленного контекста.
+Friend Sub CopyLeft(ByRef basis() As Double)
+    basis = mLeft
+End Sub
