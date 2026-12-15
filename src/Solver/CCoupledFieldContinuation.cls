@@ -440,3 +440,55 @@ Private Function TryCandidateMaterialEvent(ByRef field() As Double, ByVal factor
     If Not mSolver.TryCheckForceField(load, field, mAbsolute, mRelative) Then _
         Err.Raise 5, "CCoupledFieldContinuation", "Не восстановлено исходное равновесие после проверки материального события."
 End Function
+
+' Делит три интервала вокруг сохранённого максимума, решая равновесие на той же фазе поля.
+Friend Function RefinePeakPrefix(ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, _
+        ByVal peak As Long, ByVal divisions As Long, ByRef refined As Collection, ByRef recorded As CCoupledLoadTrace) As Boolean
+    If Not mReady Or mFollowed Then InvalidInput "Для разбиения нужен новый подготовленный регулятор."
+    If fields Is Nothing Or trace Is Nothing Then InvalidInput "Не передана история уточняемого пика."
+    If fields.Count <> trace.Count Or peak < 3 Or peak >= fields.Count Or divisions < 2 Then _
+        InvalidInput "Для разбиения нужны оба плеча максимума и не менее двух частей."
+    Dim i As Long, j As Long, k As Long, part As Double, fraction As Double, firstFactor As Double, lastFactor As Double
+    Dim left() As Double, right() As Double, motion() As Double, phase() As Double, seed() As Double, field() As Double
+    Dim anchor() As Double, actual() As Double, coordinate As Double, span As Double, target As Double, h As Double, found As Double, factor As Double, advance As Double
+    Dim plane As CCoupledFieldPhaseControl, selected As ICoupledFieldConstraint
+    Set refined = New Collection: Set recorded = trace.CopyPrefix(peak - 2)
+    For i = 1 To peak - 2: field = fields(i): refined.Add field: Next i
+    mSolver.SetWallBudget mBudget
+    If mBudget.IsExpired Then Exit Function
+    If Not mSolver.ReplayAcceptedFields(refined, refined.Count) Then Exit Function
+    mSolver.UseJointSpectralTangent
+    recorded.ReadPoint recorded.Count, fraction, factor
+    If fraction <> 1# Then Exit Function
+    For i = peak - 1 To peak + 1
+        left = fields(i - 1): right = fields(i): motion = left
+        trace.ReadPoint i - 1, fraction, firstFactor
+        If fraction <> 1# Then Exit Function
+        trace.ReadPoint i, fraction, lastFactor
+        If fraction <> 1# Then Exit Function
+        For k = 1 To UBound(motion): motion(k) = right(k) - left(k): Next k
+        If Not mSolver.SelectSpatialDirectionControl(left, right, motion, phase, coordinate, span) Then Exit Function
+        For j = 1 To divisions
+            If mBudget.IsExpired Then Exit Function
+            part = j / divisions: seed = left
+            For k = 1 To UBound(seed): seed(k) = left(k) + part * motion(k): Next k
+            mSolver.CopyAccepted anchor
+            h = GeomMax(span / divisions, mSolver.SpatialFieldDistance(anchor, seed))
+            target = coordinate - (1# - part) * span
+            advance = target
+            For k = 1 To UBound(phase): advance = advance - phase(k) * anchor(k): Next k
+            If advance <= 0# Then Exit Function
+            Set plane = New CCoupledFieldPhaseControl: plane.Initialize phase, target: Set selected = plane
+            If Not TryCorrection(phase, target, firstFactor + part * (lastFactor - firstFactor), found, seed, h, factor, selected) Then Exit Function
+            If mBudget.IsExpired Then mSolver.DiscardStep: Exit Function
+            If found <= 0# Or found > mMaximum Or mSolver.GoverningMaterialUse(False) > 1# Or _
+                    mSolver.CandidateEquilibriumUse(mAbsolute, mRelative) > 1# Then mSolver.DiscardStep: Exit Function
+            mSolver.CopyTrial field, actual
+            advance = 0#
+            For k = 1 To UBound(phase): advance = advance + phase(k) * (field(k) - anchor(k)): Next k
+            If advance <= 0# Then mSolver.DiscardStep: Exit Function
+            mSolver.AcceptStep: refined.Add field: recorded.Add 1#, found: factor = found
+        Next j
+    Next i
+    RefinePeakPrefix = True
+End Function

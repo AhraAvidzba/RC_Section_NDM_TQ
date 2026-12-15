@@ -109,6 +109,40 @@ Private Sub TestUnfinishedFieldBranch(ByRef passed As Long, ByRef failed As Long
     Next i
     TestBranchCheck foundDesign, "crossed design load is solved and accepted at exact lambda one", passed, failed, report
     TestBranchCheck fields.Count = before And trace.Count = before, "design insertion preserves caller prefix", passed, failed, report
+
+    Dim subdivided As Collection, subtrace As CCoupledLoadTrace, divisions As Long, peak As Long
+    Dim originalCount As Long, originalField() As Double, refinedField() As Double, samePrefix As Boolean, k As Long
+    originalCount = returned.Count: peak = originalCount - 1
+    If peak < 3 Then Err.Raise 5, , "Для проверки разбиения нужны оба плеча контрольного участка."
+    For divisions = 2 To 4 Step 2
+        Set controlled = New CCoupledFieldContinuation
+        controlled.Initialize solver, path, policy, budget, 3#, 0.0001, 0.001, 12, tryOrdinaryCorrection:=True
+        TestBranchCheck controlled.RefinePeakPrefix(returned, recorded, peak, divisions, subdivided, subtrace), _
+            "affine field refinement solves all subintervals " & CStr(divisions), passed, failed, report
+        TestBranchCheck subdivided.Count = peak - 2 + 3 * divisions And subtrace.Count = subdivided.Count, _
+            "refinement has the requested subdivisions " & CStr(divisions), passed, failed, report
+        samePrefix = (returned.Count = originalCount And recorded.Count = originalCount)
+        For i = 1 To peak - 2
+            originalField = returned(i): refinedField = subdivided(i)
+            For k = 1 To UBound(originalField): samePrefix = samePrefix And originalField(k) = refinedField(k): Next k
+        Next i
+        TestBranchCheck samePrefix, "refinement preserves caller and exact common prefix " & CStr(divisions), passed, failed, report
+        TestBranchCheck Not controlled.CopyTerminalMaximum(factor, actual, bound, design), _
+            "subdivision itself never confirms physical capacity " & CStr(divisions), passed, failed, report
+    Next divisions
+    Set controlled = New CCoupledFieldContinuation
+    controlled.Initialize solver, path, policy, budget, 3#, 0.0001, 0.001, 12
+    On Error Resume Next
+    controlled.RefinePeakPrefix returned, recorded, peak, 1, subdivided, subtrace
+    number = Err.Number: reason = Err.Source: Err.Clear
+    On Error GoTo 0
+    TestBranchCheck number = 5 And reason = "CCoupledFieldContinuation", "invalid subdivision has a clear contract error", passed, failed, report
+    Set controlled = New CCoupledFieldContinuation
+    controlled.Initialize solver, path, policy, expired, 3#, 0.0001, 0.001, 12
+    Dim revision As Long: revision = solver.AcceptedRevision
+    TestBranchCheck Not controlled.RefinePeakPrefix(returned, recorded, peak, 2, subdivided, subtrace), _
+        "expired refinement uses its own common budget", passed, failed, report
+    TestBranchCheck solver.AcceptedRevision = revision, "expired refinement does not replay or accept material history", passed, failed, report
 End Sub
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
