@@ -1,4 +1,4 @@
-VERSION 1.0 CLASS
+﻿VERSION 1.0 CLASS
 BEGIN
   MultiUse = -1  'True
 END
@@ -35,6 +35,7 @@ Private mLastFailure As String, mReady As Boolean, mFollowed As Boolean
 Private mProgress As ICoupledContinuationProgress
 Private mTryOrdinary As Boolean, mOrdinaryAttempts As Long, mOrdinaryAccepted As Long
 Private mDesignAttempts As Long
+Private mAffineAttempts As Long, mAffineAccepted As Long
 
 ' Фиксирует общий бюджет и единые допуски; отдельные значения по типу нагрузки отсутствуют.
 Friend Sub Initialize(ByVal solver As CCoupledNewtonSolver, ByVal path As CLoadPathVector, _
@@ -145,6 +146,7 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
     Dim point As Long, side As Long, kind As ECoupledPhysicalLimitKind, endVerified As Boolean, uncertaintyReady As Boolean
     Dim selected As ICoupledFieldConstraint, plane As CCoupledFieldPhaseControl, material As CCoupledFieldMaterialControl
     Dim bandFloor As Double, materialUse As Double, controlThreshold As Double
+    Dim predictor As Long, availableCalls(0 To MAX_STEP_CUTS) As Long, solved As Boolean
     anchor = mFields(mFields.Count): older = GeomMax(mVariableStart, mFields.Count - DIRECTION_WINDOW): past = mFields(older)
     motion = anchor
     For i = 1 To UBound(anchor): motion(i) = anchor(i) - past(i): Next i
@@ -166,70 +168,80 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
             material.SetTarget GeomMin(1#, 1# - 0.5 * (1# - GeomMax(bandFloor, materialUse))) * material.LimitValue
         End If
     End If
-    For cut = 0 To MAX_STEP_CUTS
-        If mBudget.IsExpired Then Exit Function
-        h = STEP_GROWTH * nominal / (2# ^ cut)
-        Set plane = New CCoupledFieldPhaseControl: plane.Initialize phase, coordinate + h
-        Set selected = plane
-        If Not material Is Nothing Then Set selected = material
-        forecast = anchor
-        For i = 1 To UBound(anchor): forecast(i) = anchor(i) + h * motion(i) / span: Next i
-        guess = factor + h * (factor - priorFactor) / span
-        mLastFailure = vbNullString
-        If TryCorrection(phase, coordinate + h, guess, found, forecast, h, factor, selected) Then
-            mSolver.CopyTrial field, mActual
-            use = mSolver.GoverningMaterialUse(False, point, kind, criticalStation:=side)
-            moved = mSolver.SpatialFieldDistance(anchor, field)
-            If found > 0# And found <= mMaximum And use <= 1# And moved > 0# And _
-                    mSolver.CandidateEquilibriumUse(mAbsolute, mRelative) <= 1# Then
-                If mDesignIndex = 0 And factor < 1# And found > 1# Then
-                    If TryAcceptDesignPoint(anchor, field, factor, found) Then
-                        factor = 1#: AdvanceField = True
-                        Exit Function
+    ' Резерв включается только после отказа всех штатных размеров шага, сохраняя уже успешные траектории.
+    For predictor = 0 To 1
+        For cut = 0 To MAX_STEP_CUTS
+            If mBudget.IsExpired Then Exit Function
+            If predictor = 1 And availableCalls(cut) < 1 Then GoTo NextCut
+            h = STEP_GROWTH * nominal / (2# ^ cut)
+            Set plane = New CCoupledFieldPhaseControl: plane.Initialize phase, coordinate + h
+            Set selected = plane
+            If Not material Is Nothing Then Set selected = material
+            forecast = anchor
+            For i = 1 To UBound(anchor): forecast(i) = anchor(i) + h * motion(i) / span: Next i
+            guess = factor + h * (factor - priorFactor) / span
+            mLastFailure = vbNullString
+            solved = TryCorrection(phase, coordinate + h, guess, found, forecast, h, factor, selected, _
+                affineForecast:=(predictor = 1), maximumCalls:=availableCalls(cut))
+            If predictor = 0 Then availableCalls(cut) = GeomMax(0, 5 * mIterations - mSolver.CorrectionFunctionCalls)
+            If solved Then
+                mSolver.CopyTrial field, mActual
+                use = mSolver.GoverningMaterialUse(False, point, kind, criticalStation:=side)
+                moved = mSolver.SpatialFieldDistance(anchor, field)
+                If found > 0# And found <= mMaximum And use <= 1# And moved > 0# And _
+                        mSolver.CandidateEquilibriumUse(mAbsolute, mRelative) <= 1# Then
+                    If mDesignIndex = 0 And factor < 1# And found > 1# Then
+                        If TryAcceptDesignPoint(anchor, field, factor, found) Then
+                            If predictor = 1 Then mAffineAccepted = mAffineAccepted + 1
+                            factor = 1#: AdvanceField = True
+                            Exit Function
+                        End If
+                        GoTo RejectTrial
                     End If
-                    GoTo RejectTrial
-                End If
-                endVerified = False: uncertaintyReady = True
-                If material Is Nothing Then uncertaintyReady = (moved >= 0.25 * h)
-                If Not material Is Nothing Then
-                    If kind = material.Kind And point = material.Point And side = material.Side Then
-                        If (mPolicy.IsMaterialStrainLocalized(use) Or use = 1#) And use > priorUse Then
-                            uncertaintyReady = mSolver.TrialLambdaUncertainty(mAbsolute, 0#, mUncertainty, componentwise:=True)
-                            If uncertaintyReady Then
-                                mRemainder = (1# - use) * Abs(found - factor) / (use - priorUse)
-                                endVerified = (mUncertainty + mRemainder <= mPolicy.MaterialTolerance(found, found))
+                    endVerified = False: uncertaintyReady = True
+                    If material Is Nothing Then uncertaintyReady = (moved >= 0.25 * h)
+                    If Not material Is Nothing Then
+                        If kind = material.Kind And point = material.Point And side = material.Side Then
+                            If (mPolicy.IsMaterialStrainLocalized(use) Or use = 1#) And use > priorUse Then
+                                uncertaintyReady = mSolver.TrialLambdaUncertainty(mAbsolute, 0#, mUncertainty, componentwise:=True)
+                                If uncertaintyReady Then
+                                    mRemainder = (1# - use) * Abs(found - factor) / (use - priorUse)
+                                    endVerified = (mUncertainty + mRemainder <= mPolicy.MaterialTolerance(found, found))
+                                End If
                             End If
                         End If
                     End If
-                End If
-                If uncertaintyReady Then
-                    If mBudget.IsExpired Then mSolver.DiscardStep: Exit Function
-                    If endVerified Then mEndPhysicalLimit = material.LimitValue
-                    mSolver.AcceptStep: mFields.Add field: mTrace.Add 1#, found: mAccepted = mAccepted + 1
-                    If found > mPeak Then mPeak = found: mPeakIndex = mFields.Count: mPeakActual = mActual
-                    factor = found
-                    If factor = 1# And mDesignIndex = 0 Then mDesignIndex = mFields.Count
-                    If endVerified Then
-                        mMaterialEnd = True: mEndPoint = point: mEndKind = kind: mEndSide = side
-                        mEndUse = use: mEndFactor = found
-                        mEndMeasure = use * mEndPhysicalLimit
-                        If kind = cplSteel Then
-                            Dim stress As Double
-                            mSolver.ReadAcceptedSteelAt point, side, mEndMeasure, mEndPhysicalLimit, stress
+                    If uncertaintyReady Then
+                        If mBudget.IsExpired Then mSolver.DiscardStep: Exit Function
+                        If endVerified Then mEndPhysicalLimit = material.LimitValue
+                        mSolver.AcceptStep: mFields.Add field: mTrace.Add 1#, found: mAccepted = mAccepted + 1
+                        If predictor = 1 Then mAffineAccepted = mAffineAccepted + 1
+                        If found > mPeak Then mPeak = found: mPeakIndex = mFields.Count: mPeakActual = mActual
+                        factor = found
+                        If factor = 1# And mDesignIndex = 0 Then mDesignIndex = mFields.Count
+                        If endVerified Then
+                            mMaterialEnd = True: mEndPoint = point: mEndKind = kind: mEndSide = side
+                            mEndUse = use: mEndFactor = found
+                            mEndMeasure = use * mEndPhysicalLimit
+                            If kind = cplSteel Then
+                                Dim stress As Double
+                                mSolver.ReadAcceptedSteelAt point, side, mEndMeasure, mEndPhysicalLimit, stress
+                            End If
                         End If
+                        AdvanceField = True
+                        Exit Function
                     End If
-                    AdvanceField = True
-                    Exit Function
                 End If
+                If found <= 0# Then mLastFailure = "Пройденная ветвь вернулась к нулевой переменной нагрузке."
+                If found > mMaximum Then mLastFailure = "Продолжение вышло за границу Capacity.MaxLambda."
             End If
-            If found <= 0# Then mLastFailure = "Пройденная ветвь вернулась к нулевой переменной нагрузке."
-            If found > mMaximum Then mLastFailure = "Продолжение вышло за границу Capacity.MaxLambda."
-        End If
 RejectTrial:
-        mRejected = mRejected + 1
-        If Len(mLastFailure) = 0 Then mLastFailure = mSolver.ResultMeta.DiagnosticDetails
-        mSolver.DiscardStep
-    Next cut
+            mRejected = mRejected + 1
+            If Len(mLastFailure) = 0 Then mLastFailure = mSolver.ResultMeta.DiagnosticDetails
+            mSolver.DiscardStep
+NextCut:
+        Next cut
+    Next predictor
 End Function
 
 ' При пересечении заданной нагрузки принимает отдельное равновесие lambda=1.
@@ -262,8 +274,9 @@ End Function
 ' Обе стратегии имеют общий физический контроль и не принимают материальную историю.
 Private Function TryCorrection(ByRef phase() As Double, ByVal coordinate As Double, ByVal guess As Double, _
         ByRef found As Double, ByRef forecast() As Double, ByVal h As Double, ByVal acceptedFactor As Double, _
-        ByVal selected As ICoupledFieldConstraint) As Boolean
-    If mTryOrdinary Then
+        ByVal selected As ICoupledFieldConstraint, Optional ByVal affineForecast As Boolean = False, _
+        Optional ByVal maximumCalls As Long = 0) As Boolean
+    If mTryOrdinary And Not affineForecast Then
         Dim revision As Long, trial() As Double, anchor() As Double, resultants() As Double, valid As Boolean
         revision = mSolver.AcceptedRevision: mOrdinaryAttempts = mOrdinaryAttempts + 1
         valid = mSolver.TryDeformationStep(mOffset, mDirection, phase, coordinate, guess, found, _
@@ -281,9 +294,10 @@ Private Function TryCorrection(ByRef phase() As Double, ByVal coordinate As Doub
         mSolver.DiscardStep
     End If
     If mBudget.IsExpired Then Exit Function
+    If affineForecast Then mAffineAttempts = mAffineAttempts + 1
     TryCorrection = mSolver.TryGuidedEquilibrium(mOffset, mDirection, phase, coordinate, guess, found, forecast, _
         h, mAbsolute, mRelative, mIterations, constraint:=selected, refinedControl:=True, _
-        acceptedFieldRadius:=h, acceptedLambda:=acceptedFactor)
+        acceptedFieldRadius:=h, acceptedLambda:=acceptedFactor, affineFieldForecast:=affineForecast, maximumFieldCalls:=maximumCalls)
 End Function
 
 ' Наблюдатель получает независимые снимки; изменяемая коллекция решателя наружу не передаётся.
@@ -329,6 +343,7 @@ Private Function Diagnostics() As String
         ", максимум lambda " & CStr(mPeak) & ", общий счётчик " & CStr(mBudget.ElapsedSeconds) & " с."
     If mTryOrdinary Then Diagnostics = Diagnostics & " Обычная поправка: " & CStr(mOrdinaryAccepted) & "/" & CStr(mOrdinaryAttempts) & "."
     If mDesignAttempts > 0 Then Diagnostics = Diagnostics & " Точных проверок lambda=1: " & CStr(mDesignAttempts) & "."
+    If mAffineAttempts > 0 Then Diagnostics = Diagnostics & " Аффинный резерв: принято " & CStr(mAffineAccepted) & " из " & CStr(mAffineAttempts) & " проб."
     If mMaterialEnd Then Diagnostics = Diagnostics & " Материал " & CStr(mEndKind) & ", точка " & CStr(mEndPoint) & _
         ", станция " & CStr(mEndSide) & ", использование " & CStr(mEndUse) & ", ошибка lambda " & CStr(mUncertainty + mRemainder) & "."
     If mMaterialEnd Then Diagnostics = Diagnostics & " Определяющая мера " & CStr(mEndMeasure) & ", физический предел " & CStr(mEndPhysicalLimit) & "."
