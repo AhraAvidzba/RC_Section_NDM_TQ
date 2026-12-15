@@ -20,6 +20,7 @@ Private Const LONG_WINDOW As Long = 16
 Private Const SHORT_WINDOW As Long = 4
 Private Const DIRECTION_WINDOW As Long = 3
 Private Const STEP_GROWTH As Double = 2#
+Private Const ORDINARY_CORRECTION_ITERATIONS As Long = 6
 Private mSolver As CCoupledNewtonSolver, mPath As CLoadPathVector
 Private mPolicy As CCoupledSearchAccuracy, mBudget As CCoupledWallBudget, mMeta As CResultMeta
 Private mFields As Collection, mTrace As CCoupledLoadTrace
@@ -33,6 +34,7 @@ Private mEndMeasure As Double, mEndPhysicalLimit As Double
 Private mLastFailure As String, mReady As Boolean, mFollowed As Boolean
 Private mProgress As ICoupledContinuationProgress
 Private mTryOrdinary As Boolean, mOrdinaryAttempts As Long, mOrdinaryAccepted As Long
+Private mDesignAttempts As Long
 
 ' Фиксирует общий бюджет и единые допуски; отдельные значения по типу нагрузки отсутствуют.
 Friend Sub Initialize(ByVal solver As CCoupledNewtonSolver, ByVal path As CLoadPathVector, _
@@ -180,6 +182,13 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
             moved = mSolver.SpatialFieldDistance(anchor, field)
             If found > 0# And found <= mMaximum And use <= 1# And moved > 0# And _
                     mSolver.CandidateEquilibriumUse(mAbsolute, mRelative) <= 1# Then
+                If mDesignIndex = 0 And factor < 1# And found > 1# Then
+                    If TryAcceptDesignPoint(anchor, field, factor, found) Then
+                        factor = 1#: AdvanceField = True
+                        Exit Function
+                    End If
+                    GoTo RejectTrial
+                End If
                 endVerified = False: uncertaintyReady = True
                 If material Is Nothing Then uncertaintyReady = (moved >= 0.25 * h)
                 If Not material Is Nothing Then
@@ -216,10 +225,37 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
             If found <= 0# Then mLastFailure = "Пройденная ветвь вернулась к нулевой переменной нагрузке."
             If found > mMaximum Then mLastFailure = "Продолжение вышло за границу Capacity.MaxLambda."
         End If
+RejectTrial:
         mRejected = mRejected + 1
         If Len(mLastFailure) = 0 Then mLastFailure = mSolver.ResultMeta.DiagnosticDetails
         mSolver.DiscardStep
     Next cut
+End Function
+
+' При пересечении заданной нагрузки принимает отдельное равновесие lambda=1.
+' Прогноз служит только начальным полем; усилия, материал и срок проверяются заново.
+Private Function TryAcceptDesignPoint(ByRef anchor() As Double, ByRef forecast() As Double, _
+        ByVal left As Double, ByVal right As Double) As Boolean
+    Dim seed() As Double, load() As Double, field() As Double, initial As Variant, i As Long, fraction As Double
+    fraction = (1# - left) / (right - left): seed = anchor
+    For i = 1 To UBound(seed): seed(i) = anchor(i) + fraction * (forecast(i) - anchor(i)): Next i
+    initial = seed: mPath.TargetSix 1#, load: mSolver.DiscardStep
+    mDesignAttempts = mDesignAttempts + 1
+    If mBudget.IsExpired Then Exit Function
+    If mSolver.TryStep(load(1), load(2), load(3), load(4), load(5), load(6), _
+            mAbsolute, mRelative, mIterations, initial) Then
+        If Not mBudget.IsExpired And mSolver.GoverningMaterialUse(False) <= 1# And _
+                mSolver.CandidateEquilibriumUse(mAbsolute, mRelative) <= 1# Then
+            mSolver.CopyTrial field, mActual
+            mSolver.AcceptStep: mFields.Add field: mTrace.Add 1#, 1#: mAccepted = mAccepted + 1
+            mDesignIndex = mFields.Count
+            If mPeak < 1# Then mPeak = 1#: mPeakIndex = mDesignIndex: mPeakActual = mActual
+            TryAcceptDesignPoint = True
+            Exit Function
+        End If
+    End If
+    mLastFailure = "Не подтверждено отдельное равновесие заданной нагрузки lambda=1. " & mSolver.ResultMeta.DiagnosticDetails
+    mSolver.DiscardStep
 End Function
 
 ' Сначала проверяет короткую обычную поправку; после отказа решает ту же систему независимым корректором.
@@ -231,7 +267,7 @@ Private Function TryCorrection(ByRef phase() As Double, ByVal coordinate As Doub
         Dim revision As Long, trial() As Double, anchor() As Double, resultants() As Double, valid As Boolean
         revision = mSolver.AcceptedRevision: mOrdinaryAttempts = mOrdinaryAttempts + 1
         valid = mSolver.TryDeformationStep(mOffset, mDirection, phase, coordinate, guess, found, _
-            mAbsolute, mRelative, GeomMin(3, mIterations), consistentControl:=True, initialField:=forecast, fieldConstraint:=selected)
+            mAbsolute, mRelative, GeomMin(ORDINARY_CORRECTION_ITERATIONS, mIterations), consistentControl:=True, initialField:=forecast, fieldConstraint:=selected)
         If mSolver.AcceptedRevision <> revision Then InvalidInput "Обычная проба изменила принятую историю продолжения."
         If valid Then
             mSolver.CopyTrial trial, resultants: mSolver.CopyAccepted anchor
@@ -292,6 +328,7 @@ Private Function Diagnostics() As String
     Diagnostics = "Продолжение полного поля: принято " & CStr(mAccepted) & ", отклонено " & CStr(mRejected) & _
         ", максимум lambda " & CStr(mPeak) & ", общий счётчик " & CStr(mBudget.ElapsedSeconds) & " с."
     If mTryOrdinary Then Diagnostics = Diagnostics & " Обычная поправка: " & CStr(mOrdinaryAccepted) & "/" & CStr(mOrdinaryAttempts) & "."
+    If mDesignAttempts > 0 Then Diagnostics = Diagnostics & " Точных проверок lambda=1: " & CStr(mDesignAttempts) & "."
     If mMaterialEnd Then Diagnostics = Diagnostics & " Материал " & CStr(mEndKind) & ", точка " & CStr(mEndPoint) & _
         ", станция " & CStr(mEndSide) & ", использование " & CStr(mEndUse) & ", ошибка lambda " & CStr(mUncertainty + mRemainder) & "."
     If mMaterialEnd Then Diagnostics = Diagnostics & " Определяющая мера " & CStr(mEndMeasure) & ", физический предел " & CStr(mEndPhysicalLimit) & "."

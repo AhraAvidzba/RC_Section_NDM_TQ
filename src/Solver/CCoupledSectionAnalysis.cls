@@ -411,7 +411,15 @@ Private Function SolveCapacityAttempt(ByVal loads As CSectionLoadState, ByVal lo
     If Not mTestArcProbeRecords Is Nothing Then branch.TestSetArcProbeCapture mTestArcProbeRecords, mTestCapturePeak
     If mAutomaticActive Then branch.SetProgressObserver activeProgress
     Set mCapacityActiveBranch = branch
-    branch.TraceMaterialLimit response, initialLambda, maximumLambda, LambdaTolerance, preferDeformationOnStall:=True, preferDeformationAfterInitial:=mCalibratedASD, normalizeInitialStep:=normalizeInitialStep, searchAccuracy:=accuracyPolicy
+    Dim fullFieldStart As Boolean
+    fullFieldStart = mCalibratedASD And Not mCapacityStopAfterPeak And Not prepareJointArc And _
+        Not mBuildingQuadratureGuide And Not mFollowingQuadratureGuide
+    If fullFieldStart Then
+        branch.TraceMaterialLimit response, 0.25 * initialLambda, GeomMin(maximumLambda, GeomMax(2#, 2# * initialLambda)), _
+            LambdaTolerance, preferDeformationOnStall:=True, normalizeInitialStep:=normalizeInitialStep, searchAccuracy:=accuracyPolicy
+    Else
+        branch.TraceMaterialLimit response, initialLambda, maximumLambda, LambdaTolerance, preferDeformationOnStall:=True, preferDeformationAfterInitial:=mCalibratedASD, normalizeInitialStep:=normalizeInitialStep, searchAccuracy:=accuracyPolicy
+    End If
     Set acceptedTrace = branch.SavedTrace
     If Not activeProgress Is Nothing Then Set AcceptedFields = branch.AcceptedFields
     Set meta = branch.ResultMeta
@@ -428,6 +436,10 @@ Private Function SolveCapacityAttempt(ByVal loads As CSectionLoadState, ByVal lo
         Exit Function
     End If
     If Not hasMaterial Then
+        If Not prepareJointArc Then
+            If TryFullFieldCapacity(branch, solver, path, loads, loadPath, spec, response, concrete, models, _
+                    fc, ft, maximumLambda, maxIterations, activeProgress, capacity, AcceptedFields, acceptedTrace) Then Exit Function
+        End If
         Set controlled = branch.ContinueByDeformation(maximumLambda, activeProgress, mCalibratedASD And Not normalizeInitialStep, governingLower, Me, spec)
         If Not controlled Is Nothing Then
             Set acceptedTrace = controlled.SavedTrace
@@ -541,6 +553,64 @@ Private Function SolveCapacityAttempt(ByVal loads As CSectionLoadState, ByVal lo
         End If
         If Not mAutomaticActive Then ReportAcceptedProgress activeProgress, AcceptedFields, acceptedTrace, capacity.ResultMeta
     End If
+End Function
+
+' Продолжает полный ASD-поиск от штатного силового префикса единым управлением полем.
+' Материальное окончание и подтверждение пика не подменяют друг друга; быстрый режим проверяет пик отдельно.
+Private Function TryFullFieldCapacity(ByVal branch As CCoupledLoadContinuation, ByVal solver As CCoupledNewtonSolver, _
+        ByVal path As CLoadPathVector, ByVal loads As CSectionLoadState, ByVal loadPath As String, ByVal spec As CMaterialModelSpec, _
+        ByVal response As CCoupledReinforcedResponse, ByVal concrete As CCoupledConcreteResponse, ByVal models As Object, _
+        ByVal fc As Double, ByVal ft As Double, ByVal maximum As Double, ByVal iterations As Long, _
+        ByVal progress As ICoupledContinuationProgress, ByVal capacity As CCapacityResult, _
+        ByRef fields As Collection, ByRef trace As CCoupledLoadTrace) As Boolean
+    If Not mCalibratedASD Or mCapacityStopAfterPeak Or mBuildingQuadratureGuide Or mFollowingQuadratureGuide Then Exit Function
+    If Not branch.HasAcceptedVariableState Then Exit Function
+    If branch.AcceptedLambda >= maximum Then Exit Function
+    If branch.AcceptedFields.Count < 2 Then Exit Function
+    Dim controlled As New CCoupledFieldContinuation, meta As CResultMeta
+    controlled.Initialize solver, path, mCapacityPolicy, mCapacityBudget, maximum, STRESS_TOLERANCE, RELATIVE_TOLERANCE, _
+        iterations, progress, tryOrdinaryCorrection:=True
+    Dim started As Double: started = mCapacityBudget.ElapsedSeconds
+    On Error GoTo Interrupted
+    controlled.Follow branch.AcceptedFields, branch.SavedTrace
+    controlled.CopyAccepted fields, trace: Set meta = controlled.ResultMeta
+    meta.DiagnosticDetails = meta.DiagnosticDetails & " | Начальная силовая ветвь: полей " & CStr(branch.AcceptedFields.Count) & _
+        ", общий счётчик на входе " & CStr(started) & " с; дальнейшее продолжение " & CStr(mCapacityBudget.ElapsedSeconds - started) & " с."
+    Dim factor As Double, uncertainty As Double, designVerified As Boolean, actual() As Double, target() As Double, ultimate() As Double
+    Dim kind As ECoupledPhysicalLimitKind, point As Long, side As Long, use As Double, measure As Double, limit As Double
+    If controlled.CopyTerminalMaximum(factor, actual, uncertainty, designVerified) Then
+        If Not controlled.ReadMaterialEnd(kind, point, side, use, uncertainty, measure, limit) Then _
+            Err.Raise 5, "CCoupledSectionAnalysis", "Не прочитано материальное окончание принятой ветви."
+        path.TargetSix factor, target: ultimate = target
+        loads.MoveResultantsToLoadPoint mCenterX, mCenterY, ultimate
+        capacity.InitializeCoupledPeak factor, uncertainty, designVerified, ultimate, loadPath, meta.DiagnosticDetails
+        If capacity.ResultMeta.InternalStatus = rsNumericalFailure Then
+            capacity.StoreCoupledStopComment "Предел не отделён от заданной нагрузки."
+        Else
+            Dim steelStrain As Double
+            If kind = cplSteel Then steelStrain = measure
+            capacity.StoreCoupledStopComment "Пик ветви; " & LCase$(ShortMaterialStop(point, kind, steelStrain))
+        End If
+        SaveCapacityFields capacity, solver, spec, fields, response, concrete, models, target, actual, fc, ft
+    Else
+        capacity.InitializeCoupledUnresolved meta, loadPath, controlled.BestLambda
+    End If
+    ReportAcceptedProgress progress, fields, trace, capacity.ResultMeta
+    TryFullFieldCapacity = True
+    Exit Function
+Interrupted:
+    Dim number As Long, source As String, reason As String
+    number = Err.Number: source = Err.Source: reason = Err.Description
+    If source <> "CCoupledWallBudget" Then Err.Raise number, source, reason
+    controlled.CopyAccepted fields, trace
+    Dim best As Double, declined As Boolean, descending As Boolean
+    If Not trace Is Nothing Then trace.ReadAcceptedStage RELATIVE_TOLERANCE, best, declined, descending
+    Set meta = New CResultMeta
+    meta.SetResult rsTimeOut, rcTimeLimitReached, rkCapacity, _
+        mCapacityPolicy.UnfinishedComment("TimeOut", declined, descending, False), reason
+    capacity.InitializeCoupledUnresolved meta, loadPath, controlled.BestLambda
+    ReportAcceptedProgress progress, fields, trace, capacity.ResultMeta
+    TryFullFieldCapacity = True
 End Function
 
 ' Уточняет предшествующий максимум на принятой материальной ветви быстрого поиска.
@@ -2509,6 +2579,11 @@ Private Function SolveCapacityFixedWithGuide(ByVal loads As CSectionLoadState, B
         ByVal spec As CMaterialModelSpec, ByVal initialLambda As Double, ByVal maximumLambda As Double, _
         ByVal LambdaTolerance As Double, ByVal maxIterations As Long, ByRef acceptedTrace As CCoupledLoadTrace, _
         ByVal progress As ICoupledContinuationProgress, ByVal relativeLambdaTolerance As Double) As CCapacityResult
+    If mCalibratedASD And Not mCapacityStopAfterPeak Then
+        Set SolveCapacityFixedWithGuide = SolveCapacityFixed(loads, loadPath, spec, initialLambda, maximumLambda, LambdaTolerance, _
+            maxIterations, acceptedTrace, progress, relativeLambdaTolerance)
+        Exit Function
+    End If
     Dim guidePlan As CCoupledDiscretization, path As CLoadPathVector, reason As String
     Dim guided As CCapacityResult, guidedFields As Collection, guidedTrace As CCoupledLoadTrace
     Dim adaptiveGuide As Boolean, startFromAcceptedPrincipalSeeds As Boolean, prepareJointArc As Boolean

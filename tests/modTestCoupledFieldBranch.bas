@@ -92,6 +92,23 @@ Private Sub TestUnfinishedFieldBranch(ByRef passed As Long, ByRef failed As Long
     Dim returned As Collection, recorded As CCoupledLoadTrace
     controlled.CopyAccepted returned, recorded
     TestBranchCheck returned.Count = fields.Count And recorded.Count = trace.Count, "rejected probes do not extend accepted history", passed, failed, report
+
+    Set branch = New CCoupledLoadContinuation
+    branch.Initialize solver, path, 4, 50, 20, 0.0001, 0.001, True
+    branch.TraceMaterialLimit response, 0.25, 2#, 0.001, preferDeformationAfterInitial:=True, searchAccuracy:=policy
+    Set fields = branch.AcceptedFields: Set trace = branch.SavedTrace
+    Dim before As Long: before = fields.Count
+    Set budget = New CCoupledWallBudget: budget.Initialize 30#
+    Set controlled = New CCoupledFieldContinuation
+    controlled.Initialize solver, path, policy, budget, 2#, 0.0001, 0.001, 12, tryOrdinaryCorrection:=True
+    controlled.Follow fields, trace: controlled.CopyAccepted returned, recorded
+    Dim foundDesign As Boolean, stage As Double, multiplier As Double
+    For i = before + 1 To recorded.Count
+        recorded.ReadPoint i, stage, multiplier
+        If stage = 1# And multiplier = 1# Then foundDesign = True
+    Next i
+    TestBranchCheck foundDesign, "crossed design load is solved and accepted at exact lambda one", passed, failed, report
+    TestBranchCheck fields.Count = before And trace.Count = before, "design insertion preserves caller prefix", passed, failed, report
 End Sub
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
