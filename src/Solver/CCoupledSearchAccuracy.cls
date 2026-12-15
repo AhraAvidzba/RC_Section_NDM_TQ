@@ -207,16 +207,10 @@ Friend Function UnfinishedComment(ByVal stopCause As String, ByVal passedPeak As
         ByVal verifiedPeak As Boolean, Optional ByVal nearMaterial As Boolean = False, _
         Optional ByVal observedDecline As Boolean = False, Optional ByVal materialAwaitingPeak As Boolean = False) As String
     RequireInitialized
-    Dim stage As String, goal As String
-    If descending Then
-        stage = " на нисходящей ветви"
-    ElseIf passedPeak Then
-        stage = " после пика"
-    ElseIf observedDecline Then
-        stage = " после спада"
-    End If
+    Dim goal As String
     If materialAwaitingPeak Then
-        goal = "предел деформации уточнён, определяющий пик не подтверждён"
+        UnfinishedComment = MaterialEndAwaitingPeakComment(stopCause, passedPeak, descending, observedDecline)
+        Exit Function
     ElseIf mStopAfterFirstPeak Then
         If verifiedPeak Then goal = "спад " & CStr(PeakDropPercent) & "% не подтверждён" Else goal = "пик не подтверждён"
     ElseIf nearMaterial Then
@@ -224,7 +218,25 @@ Friend Function UnfinishedComment(ByVal stopCause As String, ByVal passedPeak As
     Else
         goal = "предел деформаций не достигнут"
     End If
-    UnfinishedComment = stopCause & stage & ": " & goal & "."
+    UnfinishedComment = stopCause & UnfinishedStage(passedPeak, descending, observedDecline) & ": " & goal & "."
+End Function
+
+' Описывает наблюдённый материал при неопределённом максимуме; текст не зависит от настроек точности и режима поиска.
+Friend Function MaterialEndAwaitingPeakComment(ByVal stopCause As String, ByVal passedPeak As Boolean, _
+        ByVal descending As Boolean, Optional ByVal observedDecline As Boolean = False) As String
+    MaterialEndAwaitingPeakComment = stopCause & UnfinishedStage(passedPeak, descending, observedDecline) & _
+        ": предел деформации уточнён, определяющий пик не подтверждён."
+End Function
+
+' Отделяет фактическую стадию принятой ветви от причины технической остановки.
+Private Function UnfinishedStage(ByVal passedPeak As Boolean, ByVal descending As Boolean, ByVal observedDecline As Boolean) As String
+    If descending Then
+        UnfinishedStage = " на нисходящей ветви"
+    ElseIf passedPeak Then
+        UnfinishedStage = " после пика"
+    ElseIf observedDecline Then
+        UnfinishedStage = " после спада"
+    End If
 End Function
 
 

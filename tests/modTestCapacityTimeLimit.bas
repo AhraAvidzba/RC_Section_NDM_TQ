@@ -51,11 +51,54 @@ Public Function TestCapacityTimeLimitContract() As String
         Err.Raise 5, , "Неверен общий бюджет времени."
     TestCalculationBudgetPhases
     TestFixedQuadratureCalculationBudget analysis
+    TestMaterialEndRetryContext
     TestCapacityTimeLimitContract = "TOTAL CAPACITY TIME CONTRACT: passed=1; failed=0"
     Exit Function
 Failed:
     TestCapacityTimeLimitContract = "RUNTIME ERROR: " & Err.Description
 End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Проверяет сохранение материального факта выбранной ветви без появления неподтверждённой несущей способности.
+Private Sub TestMaterialEndRetryContext()
+    Dim analysis As New CCoupledSectionAnalysis, first As New CCapacityResult, repeated As New CCapacityResult
+    Dim meta As New CResultMeta, selected As CCapacityResult, trace As New CCoupledLoadTrace
+    Dim formatter As New CCoupledSearchAccuracy, normal As New CCoupledSearchAccuracy
+    normal.Initialize 0.1
+    If normal.UnfinishedComment("NumFail", True, True, False, materialAwaitingPeak:=True) <> _
+            formatter.MaterialEndAwaitingPeakComment("NumFail", True, True) Then _
+        Err.Raise 5, , "Изменён существующий текст материальной остановки."
+    trace.Add 1#, 2.5: trace.Add 1#, 1.5
+    meta.SetResult rsNumericalFailure, rcNumericalFailure, rkCapacity, "Материальный конец; пик не подтверждён."
+    first.InitializeCoupledUnresolved meta, "LambdaQy", 2.5, materialEndObserved:=True
+    If Not first.HasUnresolvedMaterialEnd Or first.HasMaterialLimitPoint Or first.HasUltimatePoint Then _
+        Err.Raise 5, , "Диагностический факт ошибочно стал подтверждённой несущей способностью."
+    meta.SetResult rsTimeOut, rcTimeLimitReached, rkCapacity, "Лимит: предел деформаций не достигнут."
+    repeated.InitializeCoupledUnresolved meta, "LambdaQy", 1#
+    Set selected = analysis.CompleteCapacityRetry(first, repeated, "Проверка материального контекста. ", True, trace)
+    If Not selected Is first Or selected.Status <> "TimeOut" Or selected.ConfirmedLowerLambda <> 2.5 Or _
+            Not selected.HasUnresolvedMaterialEnd Then Err.Raise 5, , "Утрачена первая ветвь или факт её материального окончания."
+    If InStr(selected.ResultMeta.ResultComment, "на нисходящей ветви") = 0 Or _
+            InStr(selected.ResultMeta.ResultComment, "предел деформации уточнён") = 0 Or _
+            InStr(selected.ResultMeta.ResultComment, "не достигнут") > 0 Then _
+        Err.Raise 5, , "Комментарий противоречит выбранной материальной истории."
+    If selected.HasUltimatePoint Or selected.HasMaterialLimitPoint Or selected.ReserveFactor <> 0# Or selected.LambdaCapacity <> 0# Then _
+        Err.Raise 5, , "Материальный контекст предоставил неподтверждённый предел."
+    repeated.InitializeCoupledUnresolved meta, "LambdaQy", 3#
+    Set selected = analysis.CompleteCapacityRetry(first, repeated, "Выбрана большая повторная нагрузка. ", True, trace)
+    If Not selected Is repeated Or selected.HasUnresolvedMaterialEnd Then _
+        Err.Raise 5, , "Факт другой материальной ветви перенесён на выбранную повторную попытку."
+    meta.SetResult rsNumericalFailure, rcNumericalFailure, rkCapacity, "Обычная несходимость."
+    first.InitializeCoupledUnresolved meta, "LambdaQy", 2.5
+    If first.HasUnresolvedMaterialEnd Then Err.Raise 5, , "Факт материала не сброшен при новом результате."
+    meta.SetResult rsSuccess, rcCheckPassed, rkCapacity, "Успех."
+    Dim rejected As Boolean
+    On Error Resume Next
+    first.InitializeCoupledUnresolved meta, "LambdaQy", 2.5, materialEndObserved:=True
+    rejected = (Err.Number = 5): Err.Clear
+    On Error GoTo 0
+    If Not rejected Then Err.Raise 5, , "Неподтверждённый материал принят с успешным статусом."
+End Sub
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Проверяет, что паузы исключены, а поиск наследует остаток общего срока и сохраняет собственный короткий лимит.

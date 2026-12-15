@@ -40,6 +40,7 @@ Private mLowerLoadPoint() As Double, mHasTimeOutLoad As Boolean
 Private mCoupledLimitLambda As Double, mConfirmedLowerLambda As Double, mHasConfirmedLowerBound As Boolean
 Private mPeakLambda As Double, mPeakAccuracy As Double
 Private mTUltimate As Double, mQxUltimate As Double, mQyUltimate As Double
+Private mUnresolvedMaterialEnd As Boolean ' Материальное окончание наблюдалось, но определяющий пик этой попытки не подтверждён.
 
 ' Задаёт начальный статус неприменимой проверки, чтобы ранний выход
 ' не оставил незаполненную или ложноположительную причину.
@@ -155,10 +156,13 @@ End Sub
 ' Сохраняет причину без предельной точки. Последний принятый множитель
 ' является нижней границей прослеженного участка по критерию арматуры.
 Friend Sub InitializeCoupledUnresolved(ByVal meta As CResultMeta, ByVal pathKey As String, _
-        Optional ByVal lowerLambda As Double = -1#)
+        Optional ByVal lowerLambda As Double = -1#, Optional ByVal materialEndObserved As Boolean = False)
     AssertWritable
+    If materialEndObserved And meta.InternalStatus <> rsNumericalFailure And meta.InternalStatus <> rsTimeOut Then _
+        Err.Raise 5, "CCapacityResult", "Неподтверждённое материальное окончание требует численной остановки или истечения времени."
     ResetNumericSnapshot
     mCoupledSearch = meta.calculated
+    mUnresolvedMaterialEnd = materialEndObserved
     mLimitState = meta.ResultComment
     mPathResolved = pathKey
     mSolutionMethod = "CoupledContinuation"
@@ -312,6 +316,7 @@ Private Sub ResetNumericSnapshot()
     mCoupledLimitLambda = 0#: mConfirmedLowerLambda = 0#: mHasConfirmedLowerBound = False
     Erase mLowerLoadPoint: mHasTimeOutLoad = False
     mPeakLambda = 0#: mPeakAccuracy = 0#
+    mUnresolvedMaterialEnd = False
     mTUltimate = 0#: mQxUltimate = 0#: mQyUltimate = 0#
 End Sub
 
@@ -698,6 +703,11 @@ End Sub
 ' Подтверждает материальное событие любого поддержанного вида, отдельно от максимума ветви.
 Friend Property Get HasMaterialLimitPoint() As Boolean
     HasMaterialLimitPoint = (mCoupledLimitLambda > 0#)
+End Property
+
+' Сохраняет диагностический факт материального окончания, не предоставляя предел, запас или CapacityState.
+Friend Property Get HasUnresolvedMaterialEnd() As Boolean
+    HasUnresolvedMaterialEnd = mUnresolvedMaterialEnd
 End Property
 
 ' Сообщает материал и ветвь найденного деформационного ограничения.

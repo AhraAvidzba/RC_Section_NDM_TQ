@@ -282,7 +282,7 @@ FinishRetry:
             End If
         End If
     End If
-    Set result = CompleteCapacityRetry(result, repeated, retryDescription, retryInterrupted)
+    Set result = CompleteCapacityRetry(result, repeated, retryDescription, retryInterrupted, acceptedTrace)
     If result Is repeated Then
         Set acceptedTrace = repeatedTrace: Set originalFields = repeatedFields
         If retryInterrupted And Not mAutomaticActive Then ReportAcceptedProgress progress, repeatedFields, repeatedTrace, result.ResultMeta
@@ -651,6 +651,13 @@ Private Function TryFullFieldCapacity(ByVal branch As CCoupledLoadContinuation, 
         SaveCapacityFields capacity, solver, spec, peakFields, response, concrete, models, target, actual, fc, ft
     Else
         Dim reached As Double: reached = controlled.BestLambda
+        If meta.InternalStatus = rsSuccess Then
+            Dim unconfirmedPeak As Double, declinedBeforeFailure As Boolean, descendingAtFailure As Boolean
+            trace.ReadAcceptedStage RELATIVE_TOLERANCE, unconfirmedPeak, declinedBeforeFailure, descendingAtFailure
+            meta.SetResult rsNumericalFailure, rcNumericalFailure, rkCapacity, _
+                mCapacityPolicy.UnfinishedComment("NumFail", declinedBeforeFailure, descendingAtFailure, False, _
+                    materialAwaitingPeak:=awaitingPeak), meta.DiagnosticDetails
+        End If
         If mCapacityStopAfterPeak Then
             KeepHigherReachedHistory previousFields, previousTrace, fields, trace, reached
             If Not fine Is Nothing Then
@@ -659,7 +666,7 @@ Private Function TryFullFieldCapacity(ByVal branch As CCoupledLoadContinuation, 
                 KeepHigherReachedHistory fineFields, fineTrace, fields, trace, reached
             End If
         End If
-        capacity.InitializeCoupledUnresolved meta, loadPath, reached
+        capacity.InitializeCoupledUnresolved meta, loadPath, reached, materialEndObserved:=awaitingPeak
     End If
     ReportAcceptedProgress progress, fields, trace, capacity.ResultMeta
     If confirmed Then
@@ -676,8 +683,9 @@ Interrupted:
     Dim best As Double, declined As Boolean, descending As Boolean
     If Not trace Is Nothing Then trace.ReadAcceptedStage RELATIVE_TOLERANCE, best, declined, descending
     Set meta = New CResultMeta
+    awaitingPeak = controlled.ReadMaterialEnd(kind, point, side, use, materialError)
     meta.SetResult rsTimeOut, rcTimeLimitReached, rkCapacity, _
-        mCapacityPolicy.UnfinishedComment("TimeOut", declined, descending, False), reason
+        mCapacityPolicy.UnfinishedComment("TimeOut", declined, descending, False, materialAwaitingPeak:=awaitingPeak), reason
     best = controlled.BestLambda
     If mCapacityStopAfterPeak Then
         KeepHigherReachedHistory previousFields, previousTrace, fields, trace, best
@@ -686,7 +694,7 @@ Interrupted:
             KeepHigherReachedHistory fineFields, fineTrace, fields, trace, best
         End If
     End If
-    capacity.InitializeCoupledUnresolved meta, loadPath, best
+    capacity.InitializeCoupledUnresolved meta, loadPath, best, materialEndObserved:=awaitingPeak
     ReportAcceptedProgress progress, fields, trace, capacity.ResultMeta
     TryFullFieldCapacity = True
 End Function
@@ -2085,21 +2093,28 @@ End Function
 ' Выбирает результат независимого повтора, сохраняя подтверждённую границу и причины обеих попыток.
 ' Прерывание бюджета не становится физическим пределом; уже подтверждённый физический результат не заменяется численным отказом.
 Friend Function CompleteCapacityRetry(ByVal original As CCapacityResult, ByVal repeated As CCapacityResult, _
-        ByVal retryDescription As String, Optional ByVal interrupted As Boolean = False) As CCapacityResult
+        ByVal retryDescription As String, Optional ByVal interrupted As Boolean = False, _
+        Optional ByVal originalTrace As CCoupledLoadTrace = Nothing) As CCapacityResult
     If original Is Nothing Or repeated Is Nothing Then Err.Raise 5, "CCoupledSectionAnalysis", "Для завершения повтора нужны результаты обеих попыток."
     Dim firstMeta As CResultMeta, secondMeta As CResultMeta, selected As CCapacityResult, keepFirst As Boolean
     Set firstMeta = original.ResultMeta: Set secondMeta = repeated.ResultMeta
     keepFirst = KeepConfirmedCapacityAttempt(original, repeated)
     If keepFirst Then
         Set selected = original
+        Dim materialEndObserved As Boolean: materialEndObserved = original.HasUnresolvedMaterialEnd
         If secondMeta.InternalStatus = rsTimeOut Then
-            selected.InitializeCoupledUnresolved secondMeta, original.PathResolved, original.ConfirmedLowerLambda
+            selected.InitializeCoupledUnresolved secondMeta, original.PathResolved, original.ConfirmedLowerLambda, materialEndObserved
             selected.AppendCoupledSearchDiagnostic firstMeta.diagnosticDetails
         End If
         selected.AppendCoupledSearchDiagnostic retryDescription & "Сохранена подтверждённая нижняя граница первой попытки. Повтор: " & _
             secondMeta.resultComment & " | " & secondMeta.diagnosticDetails
         If interrupted Or secondMeta.InternalStatus = rsTimeOut Then
             Dim comment As String: comment = secondMeta.resultComment
+            If materialEndObserved Then
+                Dim formatter As New CCoupledSearchAccuracy, maximum As Double, passedPeak As Boolean, descending As Boolean
+                If Not originalTrace Is Nothing Then originalTrace.ReadAcceptedStage RELATIVE_TOLERANCE, maximum, passedPeak, descending
+                comment = formatter.MaterialEndAwaitingPeakComment("TimeOut", passedPeak, descending)
+            End If
             If right$(comment, 1) = "." Then comment = left$(comment, Len(comment) - 1)
             If firstMeta.ResultCode = rcLoadPathReturnedToZero Then
                 selected.StoreCoupledStopComment comment & "; первая ветвь дошла до " & ChrW$(&H3BB) & " = 0."
