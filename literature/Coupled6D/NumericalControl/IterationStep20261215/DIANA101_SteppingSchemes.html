@@ -1,0 +1,1637 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+
+<!--Converted with LaTeX2HTML 2008 (1.71)
+original version by:  Nikos Drakos, CBLU, University of Leeds
+* revised and updated by:  Marcus Hennecke, Ross Moore, Herb Swan
+* with significant contributions from:
+  Jens Lippmann, Marek Rouchal, Martin Wilck and others -->
+<HTML>
+<HEAD>
+<TITLE>11.3.5 Stepping Schemes and Arc-length Method</TITLE>
+<META NAME="description" CONTENT="11.3.5 Stepping Schemes and Arc-length Method">
+<META NAME="keywords" CONTENT="Theory">
+<META NAME="resource-type" CONTENT="document">
+<META NAME="distribution" CONTENT="global">
+
+<META NAME="Generator" CONTENT="LaTeX2HTML v2008">
+<META HTTP-EQUIV="Content-Style-Type" CONTENT="text/css">
+
+<LINK REL="STYLESHEET" HREF="Theory.css">
+
+<LINK REL="previous" HREF="node188.html">
+<LINK REL="up" HREF="node184.html">
+<LINK REL="next" HREF="node190.html">
+</HEAD>
+
+<BODY >
+<!--Navigation Panel-->
+<A NAME="tex2html3957"
+  HREF="node190.html">
+<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.png"></A> 
+<A NAME="tex2html3951"
+  HREF="node184.html">
+<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.png"></A> 
+<A NAME="tex2html3947"
+  HREF="node188.html">
+<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.png"></A> 
+<A NAME="tex2html3953"
+  HREF="node1.html">
+<IMG WIDTH="65" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="contents" SRC="contents.png"></A> 
+<A NAME="tex2html3955"
+  HREF="node192.html">
+<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.png"></A> 
+<BR>
+<B> Next:</B> <A NAME="tex2html3958"
+  HREF="node190.html">11.4 User-supplied Subroutines</A>
+<B> Up:</B> <A NAME="tex2html3952"
+  HREF="node184.html">11.3 Nonlinear Solution Procedures</A>
+<B> Previous:</B> <A NAME="tex2html3948"
+  HREF="node188.html">11.3.4 Convergence Criteria</A>
+ &nbsp; <B>  <A NAME="tex2html3954"
+  HREF="node1.html">Contents</A></B> 
+ &nbsp; <B>  <A NAME="tex2html3956"
+  HREF="node192.html">Index</A></B> 
+<BR>
+<BR>
+<!--End of Navigation Panel-->
+<!--Table of Child-Links-->
+<A NAME="CHILD_LINKS"><STRONG>Subsections</STRONG></A>
+
+<UL>
+<LI><A NAME="tex2html3959"
+  HREF="node189.html#SECTION06235100000000000000">11.3.5.1 Load and Displacement Control</A>
+<LI><A NAME="tex2html3960"
+  HREF="node189.html#SECTION06235200000000000000">11.3.5.2 Arc-length Control</A>
+<UL>
+<LI><A NAME="tex2html3961"
+  HREF="node189.html#SECTION06235210000000000000">Spherical Path.</A>
+<LI><A NAME="tex2html3962"
+  HREF="node189.html#SECTION06235220000000000000">Updated Normal Plane.</A>
+<LI><A NAME="tex2html3963"
+  HREF="node189.html#SECTION06235230000000000000">Indirect Displacement Control.</A>
+</UL>
+<BR>
+<LI><A NAME="tex2html3964"
+  HREF="node189.html#SECTION06235300000000000000">11.3.5.3 Adaptive Loading and Time Increments</A>
+<UL>
+<LI><A NAME="tex2html3965"
+  HREF="node189.html#SECTION06235310000000000000">Iteration Based.</A>
+<LI><A NAME="tex2html3966"
+  HREF="node189.html#SECTION06235320000000000000">Energy Based.</A>
+<LI><A NAME="tex2html3967"
+  HREF="node189.html#SECTION06235330000000000000">Loading-Unloading.</A>
+</UL>
+<BR>
+<LI><A NAME="tex2html3968"
+  HREF="node189.html#SECTION06235400000000000000">11.3.5.4 Cutback Based Automatic Incremental Loading</A>
+<UL>
+<LI><A NAME="tex2html3969"
+  HREF="node189.html#SECTION06235410000000000000">Adaptive error controlled time increments.</A>
+</UL></UL>
+<!--End of Table of Child-Links-->
+<HR>
+
+<H2><A NAME="SECTION06235000000000000000"></A>
+<A NAME="94422"></A>
+<BR>
+11.3.5 Stepping Schemes and Arc-length Method
+</H2>
+
+<P>
+The incremental-iterative solution procedure consist of two parts:
+the <I>increment</I> part and the <I>iteration</I> part.
+The iteration part was discussed in &#167;<A HREF="node185.html#sec:iterat">11.3.1</A>,
+in this section the increment part is treated.
+We first describe the most simple types: <I>load control</I>
+and <I>displacement control</I>.
+Then the <I>Arc-length method</I> is discussed,
+a method that can adapt the step size depending on the results in the
+current step.
+The initial choice of the step size for every increment is an important
+factor in the incremental-iterative process.
+Therefore, two methods are presented to determine
+step sizes and two methods to choose between loading and unloading
+depending on the previous analysis results.
+
+<P>
+Finally, we present the Automatic Incremental Loading method [&#167;<A HREF="#nl:ilod:aut">11.3.5.4</A>].
+This method requires only the final loading to be specified.
+From this, D<SMALL>IANA</SMALL> automatically determines the intermediate step size.
+
+<P>
+
+<H3><A NAME="SECTION06235100000000000000">
+11.3.5.1 Load and Displacement Control</A>
+</H3>
+
+<P>
+In &#167;<A HREF="node185.html#sec:iterat">11.3.1</A> we have presented iteration processes
+where the external load was increased at the start of the increment,
+by directly increasing the external force vector <!-- MATH
+ $\mathbf{f}_{\textrm{ext}}$
+ -->
+<B>f</B><SUB>ext</SUB>
+<tex2html_verbatim_mark mathend000#>.
+This is usually called `load control' [Fig.<A HREF="#fig:LoDiCtl">11.33</A>a].
+<A NAME="94437"></A>
+Another way to put an external load on a structure is to prescribe
+certain displacements <!-- MATH
+ $\mathbf{u}^{\textrm{c}}$
+ -->
+<B>u</B><SUP>c</SUP>
+<tex2html_verbatim_mark mathend000#>.
+This is called `displacement control' [Fig.<A HREF="#fig:LoDiCtl">11.33</A>b].
+<A NAME="94442"></A>
+
+<DIV ALIGN="CENTER"><A NAME="fig:LoDiCtl"></A><A NAME="94818"></A>
+<TABLE>
+<CAPTION ALIGN="BOTTOM"><STRONG>Figure 11.33:</STRONG>
+Load and displacement control</CAPTION>
+<TR><TD><IMG
+ WIDTH="1362" HEIGHT="487" BORDER="0"
+ SRC="img4742.png"
+ ALT="\begin{figure}
+\setlength{\unitlength}{1cm}
+\begin{picture}(11.0,4.1)\setleng...
+... 3.780in
+}%
+}%
+\centerline{\raise 4.1cm\box\graph}
+}
+\end{picture}
+\end{figure}"></TD></TR>
+</TABLE>
+</DIV>
+In case of displacement control the external force vector is not
+increased directly.
+To get a proper first prediction of the displacements, the prescribed
+displacements must be incorporated in the external force vector.
+This effective force can be calculated by rewriting Eq.(<A HREF="node185.html#eq:it_inc">11.150</A>)
+and splitting the displacement increment vector in two parts:
+one referring to the unconstrained and an other
+referring to the constrained displacements,
+respectively <!-- MATH
+ $\Delta\mathbf{u}^{\mathrm{u}}$
+ -->
+<IMG
+ WIDTH="24" HEIGHT="24" ALIGN="BOTTOM" BORDER="0"
+ SRC="img4743.png"
+ ALT="$ \Delta$"><B>u</B><SUP>u</SUP>
+<tex2html_verbatim_mark mathend000#> and
+<!-- MATH
+ $\Delta\mathbf{u}^{\mathrm{c}}$
+ -->
+<IMG
+ WIDTH="24" HEIGHT="24" ALIGN="BOTTOM" BORDER="0"
+ SRC="img4744.png"
+ ALT="$ \Delta$"><B>u</B><SUP>c</SUP>
+<tex2html_verbatim_mark mathend000#>.
+The stiffness matrix and force vector are split likewise:
+<P></P>
+<DIV ALIGN="CENTER"><A NAME="eq:fixdefo"></A><!-- MATH
+ \begin{equation}
+\left[ \begin{array}{cc}
+\mathbf{K}^{\mathrm{uu}} & \mathbf{K}^{\mathrm{uc}} \\[1ex]
+\mathbf{K}^{\mathrm{cu}} & \mathbf{K}^{\mathrm{cc}}
+\end{array} \right] _{0}
+\left\{ \begin{array}{c}
+\Delta\mathbf{u}^{\mathrm{u}} \\[1ex] \Delta\mathbf{u}^{\mathrm{c}}
+\end{array} \right\}_{0} =
+\left\{ \begin{array}{c}
+\mathbf{g}^{\mathrm{u}} \\[1ex]
+\mathbf{g}^{\mathrm{c}}
+\end{array} \right\}_{0}
+\end{equation}
+ -->
+<TABLE CELLPADDING="0" WIDTH="100%" ALIGN="CENTER">
+<TR VALIGN="MIDDLE">
+<TD NOWRAP ALIGN="CENTER"><IMG
+ WIDTH="23" HEIGHT="97" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4745.png"
+ ALT="$\displaystyle \left[\vphantom{ \begin{array}{cc} \mathbf{K}^{\mathrm{uu}} &amp; \ma...
+... [1ex] \mathbf{K}^{\mathrm{cu}} &amp; \mathbf{K}^{\mathrm{cc}} \end{array} }\right.$"><IMG
+ WIDTH="105" HEIGHT="97" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4746.png"
+ ALT="$\displaystyle \begin{array}{cc} \mathbf{K}^{\mathrm{uu}} &amp; \mathbf{K}^{\mathrm{uc}} \\  [1ex] \mathbf{K}^{\mathrm{cu}} &amp; \mathbf{K}^{\mathrm{cc}} \end{array}$"><IMG
+ WIDTH="33" HEIGHT="97" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4747.png"
+ ALT="$\displaystyle \left.\vphantom{ \begin{array}{cc} \mathbf{K}^{\mathrm{uu}} &amp; \ma...
+...athbf{K}^{\mathrm{cu}} &amp; \mathbf{K}^{\mathrm{cc}} \end{array} }\right]_{{0}}^{}$"><IMG
+ WIDTH="28" HEIGHT="97" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4748.png"
+ ALT="$\displaystyle \left\{\vphantom{ \begin{array}{c} \Delta\mathbf{u}^{\mathrm{u}} \\  [1ex] \Delta\mathbf{u}^{\mathrm{c}} \end{array} }\right.$"><IMG
+ WIDTH="61" HEIGHT="97" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4749.png"
+ ALT="$\displaystyle \begin{array}{c} \Delta\mathbf{u}^{\mathrm{u}} \\  [1ex] \Delta\mathbf{u}^{\mathrm{c}} \end{array}$"><IMG
+ WIDTH="37" HEIGHT="97" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4750.png"
+ ALT="$\displaystyle \left.\vphantom{ \begin{array}{c} \Delta\mathbf{u}^{\mathrm{u}} \\  [1ex] \Delta\mathbf{u}^{\mathrm{c}} \end{array} }\right\}_{{0}}^{}$"> = <IMG
+ WIDTH="28" HEIGHT="97" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4751.png"
+ ALT="$\displaystyle \left\{\vphantom{ \begin{array}{c} \mathbf{g}^{\mathrm{u}} \\  [1ex] \mathbf{g}^{\mathrm{c}} \end{array} }\right.$"><IMG
+ WIDTH="41" HEIGHT="97" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4752.png"
+ ALT="$\displaystyle \begin{array}{c} \mathbf{g}^{\mathrm{u}} \\  [1ex] \mathbf{g}^{\mathrm{c}} \end{array}$"><IMG
+ WIDTH="38" HEIGHT="97" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4753.png"
+ ALT="$\displaystyle \left.\vphantom{ \begin{array}{c} \mathbf{g}^{\mathrm{u}} \\  [1ex] \mathbf{g}^{\mathrm{c}} \end{array} }\right\}_{{0}}^{}$"></TD>
+<TD NOWRAP WIDTH="10" ALIGN="RIGHT">
+(11.163)</TD></TR>
+</TABLE></DIV>
+<BR CLEAR="ALL"><P></P>
+The unknown displacement increments <!-- MATH
+ $\Delta\mathbf{u}^{\mathrm{u}}$
+ -->
+<IMG
+ WIDTH="24" HEIGHT="24" ALIGN="BOTTOM" BORDER="0"
+ SRC="img4754.png"
+ ALT="$ \Delta$"><B>u</B><SUP>u</SUP>
+<tex2html_verbatim_mark mathend000#> can be
+calculated from the first row in Eq.(<A HREF="#eq:fixdefo">11.163</A>) as
+<P></P>
+<DIV ALIGN="CENTER"><A NAME="eq:eff_force"></A><!-- MATH
+ \begin{equation}
+\Delta\mathbf{u}_{0}^{\mathrm{u}} =
+\left( \mathbf{K}^{\mathrm{uu}} \right)^{-1}
+\left\{ - \mathbf{K}_{0}^{\mathrm{uc}} \Delta\mathbf{\mathrm{u}}^{\mathrm{c}} +
+\mathbf{g}_{0}^{\mathrm{u}} \right\}
+\end{equation}
+ -->
+<TABLE CELLPADDING="0" WIDTH="100%" ALIGN="CENTER">
+<TR VALIGN="MIDDLE">
+<TD NOWRAP ALIGN="CENTER"><IMG
+ WIDTH="26" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4755.png"
+ ALT="$\displaystyle \Delta$"><B>u</B><SUB>0</SUB><SUP>u</SUP> = <IMG
+ WIDTH="18" HEIGHT="48" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4756.png"
+ ALT="$\displaystyle \left(\vphantom{ \mathbf{K}^{\mathrm{uu}} }\right.$"><B>K</B><SUP>uu</SUP><IMG
+ WIDTH="42" HEIGHT="56" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4757.png"
+ ALT="$\displaystyle \left.\vphantom{ \mathbf{K}^{\mathrm{uu}} }\right)^{{-1}}_{}$"><IMG
+ WIDTH="21" HEIGHT="48" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4758.png"
+ ALT="$\displaystyle \left\{\vphantom{ - \mathbf{K}_{0}^{\mathrm{uc}} \Delta\mathbf{\mathrm{u}}^{\mathrm{c}} + \mathbf{g}_{0}^{\mathrm{u}} }\right.$"> - <B>K</B><SUB>0</SUB><SUP>uc</SUP><IMG
+ WIDTH="26" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4759.png"
+ ALT="$\displaystyle \Delta$">u<SUP>c</SUP> + <B>g</B><SUB>0</SUB><SUP>u</SUP><IMG
+ WIDTH="21" HEIGHT="48" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4760.png"
+ ALT="$\displaystyle \left.\vphantom{ - \mathbf{K}_{0}^{\mathrm{uc}} \Delta\mathbf{\mathrm{u}}^{\mathrm{c}} + \mathbf{g}_{0}^{\mathrm{u}} }\right\}$"></TD>
+<TD NOWRAP WIDTH="10" ALIGN="RIGHT">
+(11.164)</TD></TR>
+</TABLE></DIV>
+<BR CLEAR="ALL"><P></P>
+Comparing Eq.(<A HREF="node185.html#eq:it_inc">11.150</A>) and Eq.(<A HREF="#eq:eff_force">11.164</A>) indicates that
+<!-- MATH
+ $- \mathbf{K}_{0}^{\mathrm{uc}} \Delta\mathbf{\mathbf{u}}^{\mathrm{c}}$
+ -->
+- <B>K</B><SUB>0</SUB><SUP>uc</SUP><IMG
+ WIDTH="24" HEIGHT="24" ALIGN="BOTTOM" BORDER="0"
+ SRC="img4761.png"
+ ALT="$ \Delta$"><B>u</B><SUP>c</SUP>
+<tex2html_verbatim_mark mathend000#>
+can be regarded as the <I>effective force vector</I>,
+<A NAME="94885"></A>
+equivalent with the prescribed displacements.
+In subsequent iterations, the iterative increments of the prescribed
+displacements are zero and hence the effective force vector vanishes.
+
+<P>
+A similar effective force vector can be generated in case of influence
+of time on the analysis e.g. prescribed temperature increments or
+viscoelastic material behaviour.
+In this case, the effective force vector contains the effect on the
+internal force vector during the time increment if the displacements
+remain constant.
+The addition of this effective force vector in the first prediction
+(zero iteration) will improve the convergence of the iteration process
+significantly.
+In subsequent iterations, the time does not change anymore and also
+this effective load vector will vanish.
+
+<P>
+n real-life analysis, the loading does not have to be restricted to
+load control, displacement control or time increments, but they can
+be combined in any way.
+In that case the `real' external load and the effective force vectors
+from prescribed displacement increments and time influences must
+be used together.
+
+<P>
+
+<H3><A NAME="SECTION06235200000000000000"></A>
+<A NAME="arc-length"></A>
+<BR>
+11.3.5.2 Arc-length Control
+</H3>
+
+<P>
+In an ordinary iteration process the predictions for the displacement
+increments can become very large.
+This is the case especially if the load-displacement curve is almost
+horizontal.
+If a fixed load increment is prescribed, this results in very large
+predictions for the displacements.
+The problem can be overcome with the use of an <I>Arc-length</I> method.
+<A NAME="94889"></A>
+Using the Arc-length method the <I>snap-through</I> behaviour of
+<A NAME="94891"></A>
+
+<DIV ALIGN="CENTER"><A NAME="fig:ArcLenCtl"></A><A NAME="95164"></A>
+<TABLE>
+<CAPTION ALIGN="BOTTOM"><STRONG>Figure 11.34:</STRONG>
+Arc-length control</CAPTION>
+<TR><TD><IMG
+ WIDTH="1475" HEIGHT="503" BORDER="0"
+ SRC="img4762.png"
+ ALT="\begin{figure}
+\setlength{\unitlength}{1cm}
+\begin{picture}(12.0,4.2)\setleng...
+... 4.667in
+}%
+}%
+\centerline{\raise 4.2cm\box\graph}
+}
+\end{picture}
+\end{figure}"></TD></TR>
+</TABLE>
+</DIV>
+Figure <A HREF="#fig:ArcLenCtl">11.34</A>a<A NAME="tex2html298"
+  HREF="footnode.html#foot95168"><SUP>11.1</SUP></A>can be analysed, just as displacement control could.
+Here, however, it is possible to define a system of loads that could not
+be substituted by prescribed displacements.
+Moreover, the Arc-length method is also capable of passing
+<I>snap-back</I> behaviour [Fig.<A HREF="#fig:ArcLenCtl">11.34</A>b],
+<A NAME="95172"></A>
+where displacement control fails.
+
+<P>
+The Arc-length method constrains the norm of the incremental displacements to
+a prescribed value.
+This is done by simultaneously adapting the size of the increment.
+Note that the size is adapted within the iteration process and is not
+fixed at the moment the increment starts.
+For this purpose we define the external force vector at the start of the
+increment as <!-- MATH
+ $^{t}\mathbf{f}_{\mathrm{ext}}$
+ -->
+<SUP>t</SUP><B>f</B><SUB>ext</SUB>
+<tex2html_verbatim_mark mathend000#> and the increment of the
+external force vector as <!-- MATH
+ $\Delta\lambda_{i} \: \hat {\mathbf{f}}$
+ -->
+<IMG
+ WIDTH="24" HEIGHT="24" ALIGN="BOTTOM" BORDER="0"
+ SRC="img4763.png"
+ ALT="$ \Delta$"><IMG
+ WIDTH="25" HEIGHT="41" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4764.png"
+ ALT="$ \lambda_{{i}}^{}$">&nbsp;<IMG
+ WIDTH="16" HEIGHT="29" ALIGN="BOTTOM" BORDER="0"
+ SRC="img4765.png"
+ ALT="$ \hat{{\mathbf{f}}}$">
+<tex2html_verbatim_mark mathend000#>.
+The load factor <!-- MATH
+ ${\Delta\lambda}_{i}$
+ -->
+<IMG
+ WIDTH="24" HEIGHT="24" ALIGN="BOTTOM" BORDER="0"
+ SRC="img4766.png"
+ ALT="$ \Delta$"><IMG
+ WIDTH="25" HEIGHT="41" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4767.png"
+ ALT="$ \lambda_{{{i}}}^{{}}$">
+<tex2html_verbatim_mark mathend000#> multiplies a unit load <!-- MATH
+ $\hat{\mathbf{f}}$
+ -->
+<IMG
+ WIDTH="16" HEIGHT="29" ALIGN="BOTTOM" BORDER="0"
+ SRC="img4768.png"
+ ALT="$ \hat{{\mathbf{f}}}$">
+<tex2html_verbatim_mark mathend000#>
+and can change every iteration.
+Substitution in Eq.(<A HREF="node185.html#eq:it_inc">11.150</A>) results in
+<P></P>
+<DIV ALIGN="CENTER"><!-- MATH
+ \begin{equation}
+\delta\mathbf{u}_{i} = \mathbf{K}_{i}^{-1}
+\left( {\Delta\lambda}_{i} \: \hat{\mathbf{f}} + \: ^{t}\mathbf{f}_{\mathrm{int}}
+       - \mathbf{f}_{\mathrm{int},i} \right)
+\end{equation}
+ -->
+<TABLE CELLPADDING="0" WIDTH="100%" ALIGN="CENTER">
+<TR VALIGN="MIDDLE">
+<TD NOWRAP ALIGN="CENTER"><IMG
+ WIDTH="18" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4769.png"
+ ALT="$\displaystyle \delta$"><B>u</B><SUB>i</SUB> = <B>K</B><SUB>i</SUB><SUP>-1</SUP><IMG
+ WIDTH="23" HEIGHT="65" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4770.png"
+ ALT="$\displaystyle \left(\vphantom{ {\Delta\lambda}_{i} \: \hat{\mathbf{f}} + \: ^{t}\mathbf{f}_{\mathrm{int}} - \mathbf{f}_{\mathrm{int},i} }\right.$"><IMG
+ WIDTH="26" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4771.png"
+ ALT="$\displaystyle \Delta$"><IMG
+ WIDTH="27" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4772.png"
+ ALT="$\displaystyle \lambda_{{{i}}}^{{}}$">&nbsp;<IMG
+ WIDTH="18" HEIGHT="56" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4773.png"
+ ALT="$\displaystyle \hat{{\mathbf{f}}}$"> + &nbsp;<SUP>t</SUP><B>f</B><SUB>int</SUB> - <B>f</B><SUB>int, i</SUB><IMG
+ WIDTH="23" HEIGHT="65" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4774.png"
+ ALT="$\displaystyle \left.\vphantom{ {\Delta\lambda}_{i} \: \hat{\mathbf{f}} + \: ^{t}\mathbf{f}_{\mathrm{int}} - \mathbf{f}_{\mathrm{int},i} }\right)$"></TD>
+<TD NOWRAP WIDTH="10" ALIGN="RIGHT">
+(11.165)</TD></TR>
+</TABLE></DIV>
+<BR CLEAR="ALL"><P></P>
+The solution <!-- MATH
+ $\delta\mathbf{u}_{i}$
+ -->
+<IMG
+ WIDTH="16" HEIGHT="24" ALIGN="BOTTOM" BORDER="0"
+ SRC="img4775.png"
+ ALT="$ \delta$"><B>u</B><SUB>i</SUB>
+<tex2html_verbatim_mark mathend000#> is now split in two parts:
+
+<P></P>
+<DIV ALIGN="CENTER"><!-- MATH
+ \begin{equation}
+\delta\mathbf{u}_{i}^{{\mathrm{I}}} = \mathbf{K}_{i}^{-1}
+\left( ^{t}\mathbf{f}_{\mathrm{int}} - \mathbf{f}_{\mathrm{int},i} \right)
+\qquad \text{and} \qquad
+\delta\mathbf{u}_{i}^{{\mathrm{II}}} = \mathbf{K}_{i}^{-1} \: \hat{\mathbf{f}}
+\end{equation}
+ -->
+<TABLE CELLPADDING="0" WIDTH="100%" ALIGN="CENTER">
+<TR VALIGN="MIDDLE">
+<TD NOWRAP ALIGN="CENTER"><IMG
+ WIDTH="18" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4776.png"
+ ALT="$\displaystyle \delta$"><B>u</B><SUB>i</SUB><SUP>I</SUP> = <B>K</B><SUB>i</SUB><SUP>-1</SUP><IMG
+ WIDTH="21" HEIGHT="52" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4777.png"
+ ALT="$\displaystyle \left(\vphantom{ ^{t}\mathbf{f}_{\mathrm{int}} - \mathbf{f}_{\mathrm{int},i} }\right.$"><SUP>t</SUP><B>f</B><SUB>int</SUB> - <B>f</B><SUB>int, i</SUB><IMG
+ WIDTH="20" HEIGHT="52" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4778.png"
+ ALT="$\displaystyle \left.\vphantom{ ^{t}\mathbf{f}_{\mathrm{int}} - \mathbf{f}_{\mathrm{int},i} }\right)$">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;and&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<IMG
+ WIDTH="18" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4779.png"
+ ALT="$\displaystyle \delta$"><B>u</B><SUB>i</SUB><SUP>II</SUP> = <B>K</B><SUB>i</SUB><SUP>-1</SUP>&nbsp;<IMG
+ WIDTH="17" HEIGHT="56" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4780.png"
+ ALT="$\displaystyle \hat{{\mathbf{f}}}$"></TD>
+<TD NOWRAP WIDTH="10" ALIGN="RIGHT">
+(11.166)</TD></TR>
+</TABLE></DIV>
+<BR CLEAR="ALL"><P></P>
+The total iterative increment is then derived from
+<P></P>
+<DIV ALIGN="CENTER"><A NAME="eq:split_displa"></A><!-- MATH
+ \begin{equation}
+\delta\mathbf{u}_{i} = \delta\mathbf{u}_{i}^{{\mathrm{I}}} +
+{\Delta\lambda}_{i} \: \delta\mathbf{u}_{i}^{{\mathrm{II}}}
+\end{equation}
+ -->
+<TABLE CELLPADDING="0" WIDTH="100%" ALIGN="CENTER">
+<TR VALIGN="MIDDLE">
+<TD NOWRAP ALIGN="CENTER"><IMG
+ WIDTH="18" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4781.png"
+ ALT="$\displaystyle \delta$"><B>u</B><SUB>i</SUB> = <IMG
+ WIDTH="18" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4782.png"
+ ALT="$\displaystyle \delta$"><B>u</B><SUB>i</SUB><SUP>I</SUP> + <IMG
+ WIDTH="26" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4783.png"
+ ALT="$\displaystyle \Delta$"><IMG
+ WIDTH="27" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4784.png"
+ ALT="$\displaystyle \lambda_{{{i}}}^{{}}$">&nbsp;<IMG
+ WIDTH="18" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4785.png"
+ ALT="$\displaystyle \delta$"><B>u</B><SUB>i</SUB><SUP>II</SUP></TD>
+<TD NOWRAP WIDTH="10" ALIGN="RIGHT">
+(11.167)</TD></TR>
+</TABLE></DIV>
+<BR CLEAR="ALL"><P></P>
+The load factor <!-- MATH
+ ${\Delta\lambda}_{i}$
+ -->
+<IMG
+ WIDTH="24" HEIGHT="24" ALIGN="BOTTOM" BORDER="0"
+ SRC="img4786.png"
+ ALT="$ \Delta$"><IMG
+ WIDTH="25" HEIGHT="41" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4787.png"
+ ALT="$ \lambda_{{{i}}}^{{}}$">
+<tex2html_verbatim_mark mathend000#> is still undefined and can now be
+used to constrain the incremental displacement vector.
+D<SMALL>IANA</SMALL> offers a quadratic and a linearized constraint,
+leading to the <I>Spherical Path</I> Arc-length method
+and the <I>Updated Normal Plane</I> method,
+see Crisfield&nbsp;[<A
+ HREF="node191.html#crisf:nlfem1">22</A>, &#167;9.3].
+
+<P>
+
+<H4><A NAME="SECTION06235210000000000000"></A>
+<A NAME="ArcLen_SphPath"></A><A NAME="95245"></A>
+<BR>
+Spherical Path.
+</H4>
+In the spherical constraint, the constraint equation is
+<P></P>
+<DIV ALIGN="CENTER"><A NAME="eq:spher_arc"></A><!-- MATH
+ \begin{equation}
+\Delta\mathbf{u}_{i}^{\mathrm{\scriptscriptstyle{T}}}\: \Delta\mathbf{u}_{i} = \Delta l^{2}
+\end{equation}
+ -->
+<TABLE CELLPADDING="0" WIDTH="100%" ALIGN="CENTER">
+<TR VALIGN="MIDDLE">
+<TD NOWRAP ALIGN="CENTER"><IMG
+ WIDTH="25" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4788.png"
+ ALT="$\displaystyle \Delta$"><B>u</B><SUB>i</SUB><SUP><SMALL><SMALL>T</SMALL></SMALL></SUP>&nbsp;<IMG
+ WIDTH="26" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4789.png"
+ ALT="$\displaystyle \Delta$"><B>u</B><SUB>i</SUB> = <IMG
+ WIDTH="25" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4790.png"
+ ALT="$\displaystyle \Delta$"><I>l</I><SUP>2</SUP></TD>
+<TD NOWRAP WIDTH="10" ALIGN="RIGHT">
+(11.168)</TD></TR>
+</TABLE></DIV>
+<BR CLEAR="ALL"><P></P>
+where <IMG
+ WIDTH="24" HEIGHT="24" ALIGN="BOTTOM" BORDER="0"
+ SRC="img4791.png"
+ ALT="$ \Delta$"><I>l</I>
+<tex2html_verbatim_mark mathend000#> is the required arc length.
+Substitution of Eq.(<A HREF="node185.html#eq:displa_iter">11.149</A>) and Eq.(<A HREF="#eq:split_displa">11.167</A>)
+in Eq.(<A HREF="#eq:spher_arc">11.168</A>) gives the value for <!-- MATH
+ $\Delta\lambda$
+ -->
+<IMG
+ WIDTH="24" HEIGHT="24" ALIGN="BOTTOM" BORDER="0"
+ SRC="img4792.png"
+ ALT="$ \Delta$"><IMG
+ WIDTH="19" HEIGHT="24" ALIGN="BOTTOM" BORDER="0"
+ SRC="img4793.png"
+ ALT="$ \lambda$">
+<tex2html_verbatim_mark mathend000#>
+<P></P>
+<DIV ALIGN="CENTER"><!-- MATH
+ \begin{equation}
+{\Delta\lambda}_{i} =
+\frac{-a_{2} \pm \sqrt{ a_{2}^{2} - 4 a_{1} a_{3} } }{2a_{1}}
+\end{equation}
+ -->
+<TABLE CELLPADDING="0" WIDTH="100%" ALIGN="CENTER">
+<TR VALIGN="MIDDLE">
+<TD NOWRAP ALIGN="CENTER"><IMG
+ WIDTH="25" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4794.png"
+ ALT="$\displaystyle \Delta$"><IMG
+ WIDTH="28" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4795.png"
+ ALT="$\displaystyle \lambda_{{{i}}}^{{}}$"> = <IMG
+ WIDTH="201" HEIGHT="86" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4796.png"
+ ALT="$\displaystyle {\frac{{-a_{2} \pm \sqrt{ a_{2}^{2} - 4 a_{1} a_{3} } }}{{2a_{1}}}}$"></TD>
+<TD NOWRAP WIDTH="10" ALIGN="RIGHT">
+(11.169)</TD></TR>
+</TABLE></DIV>
+<BR CLEAR="ALL"><P></P>
+with
+<P></P>
+<DIV ALIGN="CENTER"><TABLE CELLPADDING="0" WIDTH="100%" ALIGN="CENTER">
+<TR VALIGN="MIDDLE">
+<TD NOWRAP ALIGN="RIGHT"><I>a</I><SUB>1</SUB></TD>
+<TD NOWRAP ALIGN="LEFT">= (<IMG
+ WIDTH="18" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4797.png"
+ ALT="$\displaystyle \delta$"><B>u</B><SUB>i</SUB><SUP>II</SUP>)<SUP><SMALL><SMALL>T</SMALL></SMALL></SUP><IMG
+ WIDTH="18" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4798.png"
+ ALT="$\displaystyle \delta$"><B>u</B><SUB>i</SUB><SUP>II</SUP></TD>
+<TD NOWRAP WIDTH="10" ALIGN="RIGHT">
+&nbsp;&nbsp;&nbsp;</TD></TR>
+<TR VALIGN="MIDDLE">
+<TD NOWRAP ALIGN="RIGHT"><I>a</I><SUB>2</SUB></TD>
+<TD NOWRAP ALIGN="LEFT">= 2(<IMG
+ WIDTH="18" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4799.png"
+ ALT="$\displaystyle \delta$"><B>u</B><SUB>i</SUB><SUP>I</SUP>)<SUP><SMALL><SMALL>T</SMALL></SMALL></SUP><IMG
+ WIDTH="18" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4800.png"
+ ALT="$\displaystyle \delta$"><B>u</B><SUB>i</SUB><SUP>II</SUP> +2(<IMG
+ WIDTH="26" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4801.png"
+ ALT="$\displaystyle \Delta$"><B>u</B>)<SUP><SMALL><SMALL>T</SMALL></SMALL></SUP><IMG
+ WIDTH="18" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4802.png"
+ ALT="$\displaystyle \delta$"><B>u</B><SUB>i</SUB><SUP>II</SUP></TD>
+<TD NOWRAP WIDTH="10" ALIGN="RIGHT">
+&nbsp;&nbsp;&nbsp;</TD></TR>
+<TR VALIGN="MIDDLE">
+<TD NOWRAP ALIGN="RIGHT"><I>a</I><SUB>3</SUB></TD>
+<TD NOWRAP ALIGN="LEFT">= 2(<IMG
+ WIDTH="26" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4803.png"
+ ALT="$\displaystyle \Delta$"><B>u</B>)<SUP><SMALL><SMALL>T</SMALL></SMALL></SUP><IMG
+ WIDTH="18" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4804.png"
+ ALT="$\displaystyle \delta$"><B>u</B><SUB>i</SUB><SUP>I</SUP> + (<IMG
+ WIDTH="18" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4805.png"
+ ALT="$\displaystyle \delta$"><B>u</B><SUB>i</SUB><SUP>I</SUP>)<SUP><SMALL><SMALL>T</SMALL></SMALL></SUP>&nbsp;<IMG
+ WIDTH="18" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4806.png"
+ ALT="$\displaystyle \delta$"><B>u</B><SUB>i</SUB><SUP>I</SUP> + (<IMG
+ WIDTH="26" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4807.png"
+ ALT="$\displaystyle \Delta$"><B>u</B>)<SUP><SMALL><SMALL>T</SMALL></SMALL></SUP>&nbsp;<IMG
+ WIDTH="25" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4808.png"
+ ALT="$\displaystyle \Delta$"><B>u</B> - <IMG
+ WIDTH="26" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4809.png"
+ ALT="$\displaystyle \Delta$"><I>l</I><SUP>2</SUP></TD>
+<TD NOWRAP WIDTH="10" ALIGN="RIGHT">
+&nbsp;&nbsp;&nbsp;</TD></TR>
+</TABLE></DIV>
+<BR CLEAR="ALL"><P></P>
+Normally, two solutions for <!-- MATH
+ $\Delta\lambda$
+ -->
+<IMG
+ WIDTH="24" HEIGHT="24" ALIGN="BOTTOM" BORDER="0"
+ SRC="img4810.png"
+ ALT="$ \Delta$"><IMG
+ WIDTH="19" HEIGHT="24" ALIGN="BOTTOM" BORDER="0"
+ SRC="img4811.png"
+ ALT="$ \lambda$">
+<tex2html_verbatim_mark mathend000#> fulfill Eq.(<A HREF="#eq:spher_arc">11.168</A>) but
+if the discriminant <!-- MATH
+ $a_{2}^{2} - 4 a_{1} a_{3} < 0$
+ -->
+<I>a</I><SUB>2</SUB><SUP>2</SUP> -4<I>a</I><SUB>1</SUB><I>a</I><SUB>3</SUB> &lt; 0
+<tex2html_verbatim_mark mathend000#> then
+D<SMALL>IANA</SMALL> uses a linearized equivalent of the
+Spherical Path method as described by Forde and Stiemer&nbsp;[<A
+ HREF="node191.html#forde:arclen">27</A>].
+To determine which of the two regular solutions should be used,
+the angle <IMG
+ WIDTH="17" HEIGHT="24" ALIGN="BOTTOM" BORDER="0"
+ SRC="img4812.png"
+ ALT="$ \theta$">
+<tex2html_verbatim_mark mathend000#> between the displacement increment vector of the previous
+iteration and the current iteration is calculated for both solutions
+
+<P></P>
+<DIV ALIGN="CENTER"><!-- MATH
+ \begin{equation}
+\cos\theta =
+\frac{ (\Delta\mathbf{u}_{i-1})^{\mathrm{\scriptscriptstyle{T}}}\: \delta\mathbf{u}_{i} }{ \| \Delta\mathbf{u}_{i-1} \| \: \|\delta\mathbf{u}_{i}\| }
+\end{equation}
+ -->
+<TABLE CELLPADDING="0" WIDTH="100%" ALIGN="CENTER">
+<TR VALIGN="MIDDLE">
+<TD NOWRAP ALIGN="CENTER">cos<IMG
+ WIDTH="19" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4813.png"
+ ALT="$\displaystyle \theta$"> = <IMG
+ WIDTH="155" HEIGHT="77" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4814.png"
+ ALT="$\displaystyle {\frac{{ (\Delta\mathbf{u}_{i-1})^{\mathrm{\scriptscriptstyle{T}}...
+...} }}{{ \Vert \Delta\mathbf{u}_{i-1} \Vert \: \Vert\delta\mathbf{u}_{i}\Vert }}}$"></TD>
+<TD NOWRAP WIDTH="10" ALIGN="RIGHT">
+(11.171)</TD></TR>
+</TABLE></DIV>
+<BR CLEAR="ALL"><P></P>
+If one of the solutions yields a negative cosine and the other a positive,
+D<SMALL>IANA</SMALL> chooses the solution with the positive cosine (acute angle).
+If both solutions yield acute angles, the solution closest to the
+linear solution <!-- MATH
+ $\Delta\lambda = - a_{3} / a_{2}$
+ -->
+<IMG
+ WIDTH="24" HEIGHT="24" ALIGN="BOTTOM" BORDER="0"
+ SRC="img4815.png"
+ ALT="$ \Delta$"><IMG
+ WIDTH="19" HEIGHT="24" ALIGN="BOTTOM" BORDER="0"
+ SRC="img4816.png"
+ ALT="$ \lambda$"> = - <I>a</I><SUB>3</SUB>/<I>a</I><SUB>2</SUB>
+<tex2html_verbatim_mark mathend000#> is used.
+
+<P>
+
+<H4><A NAME="SECTION06235220000000000000"></A>
+<A NAME="ArcLen_UpNormPl"></A>
+<BR>
+Updated Normal Plane.
+</H4>
+The second constraint is a linearized constraint.
+If Eq.(<A HREF="#eq:spher_arc">11.168</A>) is matched for <!-- MATH
+ $\Delta\mathbf{u}_{i-1}$
+ -->
+<IMG
+ WIDTH="24" HEIGHT="24" ALIGN="BOTTOM" BORDER="0"
+ SRC="img4817.png"
+ ALT="$ \Delta$"><B>u</B><SUB>i-1</SUB>
+<tex2html_verbatim_mark mathend000#>, then
+the constraint equation for
+<!-- MATH
+ $\Delta\mathbf{u}_{i} = \Delta\mathbf{u}_{i-1} + \delta\mathbf{u}_{i}$
+ -->
+<IMG
+ WIDTH="24" HEIGHT="24" ALIGN="BOTTOM" BORDER="0"
+ SRC="img4818.png"
+ ALT="$ \Delta$"><B>u</B><SUB>i</SUB> = <IMG
+ WIDTH="24" HEIGHT="24" ALIGN="BOTTOM" BORDER="0"
+ SRC="img4819.png"
+ ALT="$ \Delta$"><B>u</B><SUB>i-1</SUB> + <IMG
+ WIDTH="16" HEIGHT="24" ALIGN="BOTTOM" BORDER="0"
+ SRC="img4820.png"
+ ALT="$ \delta$"><B>u</B><SUB>i</SUB>
+<tex2html_verbatim_mark mathend000#>
+can be written as
+<P></P>
+<DIV ALIGN="CENTER"><A NAME="eq:lin_arc"></A><!-- MATH
+ \begin{equation}
+(\Delta\mathbf{u}_{i-1})^{\mathrm{\scriptscriptstyle{T}}}\: \delta\mathbf{u}_{i} = 0
+\end{equation}
+ -->
+<TABLE CELLPADDING="0" WIDTH="100%" ALIGN="CENTER">
+<TR VALIGN="MIDDLE">
+<TD NOWRAP ALIGN="CENTER">(<IMG
+ WIDTH="26" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4821.png"
+ ALT="$\displaystyle \Delta$"><B>u</B><SUB>i-1</SUB>)<SUP><SMALL><SMALL>T</SMALL></SMALL></SUP>&nbsp;<IMG
+ WIDTH="18" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4822.png"
+ ALT="$\displaystyle \delta$"><B>u</B><SUB>i</SUB> = 0</TD>
+<TD NOWRAP WIDTH="10" ALIGN="RIGHT">
+(11.172)</TD></TR>
+</TABLE></DIV>
+<BR CLEAR="ALL"><P></P>
+where the quadratic term in <!-- MATH
+ $\delta\mathbf{u}_{i}$
+ -->
+<IMG
+ WIDTH="16" HEIGHT="24" ALIGN="BOTTOM" BORDER="0"
+ SRC="img4823.png"
+ ALT="$ \delta$"><B>u</B><SUB>i</SUB>
+<tex2html_verbatim_mark mathend000#> is ignored.
+Substituting Eq.(<A HREF="#eq:split_displa">11.167</A>) into Eq.(<A HREF="#eq:lin_arc">11.172</A>) leads to
+the expression for <!-- MATH
+ $\Delta\lambda_{i}$
+ -->
+<IMG
+ WIDTH="24" HEIGHT="24" ALIGN="BOTTOM" BORDER="0"
+ SRC="img4824.png"
+ ALT="$ \Delta$"><IMG
+ WIDTH="25" HEIGHT="41" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4825.png"
+ ALT="$ \lambda_{{i}}^{}$">
+<tex2html_verbatim_mark mathend000#>
+<P></P>
+<DIV ALIGN="CENTER"><!-- MATH
+ \begin{equation}
+\Delta\lambda_{i} = -
+\frac{ ( \Delta \mathbf{u}_{i-1})^{\mathrm{\scriptscriptstyle{T}}}\delta\mathbf{u}_{i}^{{\mathrm{I}}} }{ ( \Delta \mathbf{u}_{i-1})^{\mathrm{\scriptscriptstyle{T}}}\delta\mathbf{u}_{i}^{{\mathrm{II}}} }
+\end{equation}
+ -->
+<TABLE CELLPADDING="0" WIDTH="100%" ALIGN="CENTER">
+<TR VALIGN="MIDDLE">
+<TD NOWRAP ALIGN="CENTER"><IMG
+ WIDTH="25" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4826.png"
+ ALT="$\displaystyle \Delta$"><IMG
+ WIDTH="28" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4827.png"
+ ALT="$\displaystyle \lambda_{{i}}^{}$"> = - <IMG
+ WIDTH="142" HEIGHT="81" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4828.png"
+ ALT="$\displaystyle {\frac{{ ( \Delta \mathbf{u}_{i-1})^{\mathrm{\scriptscriptstyle{T...
+...{i-1})^{\mathrm{\scriptscriptstyle{T}}}\delta\mathbf{u}_{i}^{{\mathrm{II}}} }}}$"></TD>
+<TD NOWRAP WIDTH="10" ALIGN="RIGHT">
+(11.173)</TD></TR>
+</TABLE></DIV>
+<BR CLEAR="ALL"><P></P>
+Geometrically this constraint means that the iterative increment must
+be perpendicular to the total increment at the previous iteration.
+The solution is projected on the plane, normal to the previous solution,
+hence the method is referred to as
+the Updated Normal Plane method.
+<A NAME="95359"></A>
+
+<P>
+
+<H4><A NAME="SECTION06235230000000000000"></A>
+<A NAME="IndDispContr"></A>
+<BR>
+Indirect Displacement Control.
+</H4>
+In the previous description of the constraint equations all displacements
+were gathered together.
+<A NAME="95362"></A>
+For global nonlinear behaviour this is adequate, but for local collapse
+mechanisms the method can perform better if only a part of the
+displacements is considered.
+The constraint equations can remain the same as in Eq.(<A HREF="#eq:spher_arc">11.168</A>)
+and Eq.(<A HREF="#eq:lin_arc">11.172</A>), but instead of using the vectors <!-- MATH
+ $\delta\mathbf{u}$
+ -->
+<IMG
+ WIDTH="16" HEIGHT="24" ALIGN="BOTTOM" BORDER="0"
+ SRC="img4829.png"
+ ALT="$ \delta$"><B>u</B>
+<tex2html_verbatim_mark mathend000#>
+and <!-- MATH
+ $\Delta\mathbf{u}$
+ -->
+<IMG
+ WIDTH="24" HEIGHT="24" ALIGN="BOTTOM" BORDER="0"
+ SRC="img4830.png"
+ ALT="$ \Delta$"><B>u</B>
+<tex2html_verbatim_mark mathend000#> vectors <!-- MATH
+ $\delta\mathbf{v}$
+ -->
+<IMG
+ WIDTH="16" HEIGHT="24" ALIGN="BOTTOM" BORDER="0"
+ SRC="img4831.png"
+ ALT="$ \delta$"><B>v</B>
+<tex2html_verbatim_mark mathend000#> and <!-- MATH
+ $\Delta\mathbf{v}$
+ -->
+<IMG
+ WIDTH="24" HEIGHT="24" ALIGN="BOTTOM" BORDER="0"
+ SRC="img4832.png"
+ ALT="$ \Delta$"><B>v</B>
+<tex2html_verbatim_mark mathend000#>
+are considered, defined by
+<P></P>
+<DIV ALIGN="CENTER"><A NAME="eq:ind_displa"></A><!-- MATH
+ \begin{equation}
+\mathbf{v} = \left\{ \negthickspace \begin{array}{c}
+\alpha_{1} \mathrm{u}_{1} \\\alpha_{2} \mathrm{u}_{2} \\
+\alpha_{3} \mathrm{u}_{3} \\\dots \\\alpha_{n} \mathrm{u}_{n}
+\end{array} \negthickspace \right\}
+\end{equation}
+ -->
+<TABLE CELLPADDING="0" WIDTH="100%" ALIGN="CENTER">
+<TR VALIGN="MIDDLE">
+<TD NOWRAP ALIGN="CENTER"><B>v</B> = <IMG
+ WIDTH="30" HEIGHT="181" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4833.png"
+ ALT="$\displaystyle \left\{\vphantom{ \negthickspace \begin{array}{c} \alpha_{1} \mat...
+...{3} \\  \dots \\  \alpha_{n} \mathrm{u}_{n} \end{array} \negthickspace }\right.$">&nbsp;<IMG
+ WIDTH="66" HEIGHT="181" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4834.png"
+ ALT="$\displaystyle \begin{array}{c} \alpha_{1} \mathrm{u}_{1} \\  \alpha_{2} \mathrm...
+...  \alpha_{3} \mathrm{u}_{3} \\  \dots \\  \alpha_{n} \mathrm{u}_{n} \end{array}$">&nbsp;<IMG
+ WIDTH="30" HEIGHT="181" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4835.png"
+ ALT="$\displaystyle \left.\vphantom{ \negthickspace \begin{array}{c} \alpha_{1} \math...
+...3} \\  \dots \\  \alpha_{n} \mathrm{u}_{n} \end{array} \negthickspace }\right\}$"></TD>
+<TD NOWRAP WIDTH="10" ALIGN="RIGHT">
+(11.174)</TD></TR>
+</TABLE></DIV>
+<BR CLEAR="ALL"><P></P>
+In the extreme case that only one item in <!-- MATH
+ $\mathbf{v}$
+ -->
+<B>v</B>
+<tex2html_verbatim_mark mathend000#> is non-zero,
+the arc length is defined as the displacement of the corresponding
+degree of freedom.
+A constant arc length during the analysis will result in this case in
+equal displacement increments for this degree of freedom.
+Because the loading is defined as an external force, this type of control
+is called <I>Indirect Displacement</I> control.
+A variant of Indirect Displacement control is
+<I>Crack Mouth Opening Displacement</I> control,
+usually called CMOD.
+<A NAME="95391"></A>
+This can be used, just as in experiments, to control the increase
+in crack width et cetera.
+In case of CMOD control,
+a vector is formed with new `degrees of freedom'
+that can e.g. represent the difference in displacements on opposite nodes
+on a crack plane.
+<P></P>
+<DIV ALIGN="CENTER"><A NAME="eq:ind_cmod"></A><!-- MATH
+ \begin{equation}
+\mathbf{v} = \left\{ \negthickspace \begin{array}{c}
+\dots \\\dots \\\alpha_{1} \mathrm{u}_{p} + \alpha_{2} \mathrm{u}_{q}
+\\\dots
+\end{array} \negthickspace \right\}
+\end{equation}
+ -->
+<TABLE CELLPADDING="0" WIDTH="100%" ALIGN="CENTER">
+<TR VALIGN="MIDDLE">
+<TD NOWRAP ALIGN="CENTER"><B>v</B> = <IMG
+ WIDTH="29" HEIGHT="149" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4836.png"
+ ALT="$\displaystyle \left\{\vphantom{ \negthickspace \begin{array}{c} \dots \\  \dots...
+...}_{p} + \alpha_{2} \mathrm{u}_{q} \\  \dots \end{array} \negthickspace }\right.$">&nbsp;<IMG
+ WIDTH="136" HEIGHT="149" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4837.png"
+ ALT="$\displaystyle \begin{array}{c} \dots \\  \dots \\  \alpha_{1} \mathrm{u}_{p} + \alpha_{2} \mathrm{u}_{q} \\  \dots \end{array}$">&nbsp;<IMG
+ WIDTH="29" HEIGHT="149" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4838.png"
+ ALT="$\displaystyle \left.\vphantom{ \negthickspace \begin{array}{c} \dots \\  \dots ...
+..._{p} + \alpha_{2} \mathrm{u}_{q} \\  \dots \end{array} \negthickspace }\right\}$"></TD>
+<TD NOWRAP WIDTH="10" ALIGN="RIGHT">
+(11.175)</TD></TR>
+</TABLE></DIV>
+<BR CLEAR="ALL"><P></P>
+This vector is used in the constraint equations Eq.(<A HREF="#eq:spher_arc">11.168</A>) or
+Eq.(<A HREF="#eq:lin_arc">11.172</A>).
+<BR>
+As long as the displacement increments per step remain relatively small, the
+difference between the Spherical Path method
+and the Updated Normal Plane method are small.
+More important than the choice between these two methods is the choice of
+the value for the arc length <I>l</I>
+<tex2html_verbatim_mark mathend000#>.
+The available Arc-length methods are particularly useful if they are combined
+with <I>adaptive load incrementation</I>, as described in the next section.
+
+<P>
+
+<H3><A NAME="SECTION06235300000000000000"></A>
+<A NAME="adapt-load"></A><A NAME="95410"></A>
+<BR>
+11.3.5.3 Adaptive Loading and Time Increments
+</H3><A NAME="95411"></A><A NAME="95412"></A><A NAME="95413"></A>
+<P>
+Up to here we have used the initial load, displacement or time increment
+as a fixed value.
+In an analysis, we could e.g. reach a load level of 100N, by
+defining ten increments of 10N.
+In combination with Arc-length control, the size of the increment can change
+inside an increment, but the start value was still fixed.
+
+<P>
+The size of the increments is limited by the physical behaviour
+in case of path dependency and by the convergence characteristics of
+the selected iteration process.
+Especially in the latter case, the allowable step size depends on the
+amount of nonlinearity in the increment.
+This is usually not known a priori,
+i.e., at the moment that the analysis starts, and
+therefore the optimum increment sizes cannot be fixed beforehand.
+To allow for result dependent increment
+sizes `adaptive loading' can be used.
+An even more important question that can usually not be answered before
+the analysis is started is whether at a certain load level the load must
+increase further or must decrease, e.g. in case of a snap-through.
+<A NAME="95414"></A>
+
+<P>
+Three adaptive loading methods are implemented in D<SMALL>IANA</SMALL>,
+an <I>iteration based</I> method for all types of loading,
+an <I>energy based</I> method that can only be used in combination
+with Arc-length control [&#167;<A HREF="#arc-length">11.3.5.2</A>],
+and the <I>cutback based automatic incremental loading</I> method
+[&#167;<A HREF="#nl:ilod:aut">11.3.5.4</A>].
+For the first two methods,
+two algorithms are available to decide whether the next step must
+be an increment or a decrement.
+The cutback based automatic incremental loading method does not allow for
+loading-unloading switching but offers the possibility for error-controled
+time increments if the physical behaviour explicitly depends on
+the rate-of-change of the solution.
+
+<P>
+
+<H4><A NAME="SECTION06235310000000000000"></A>
+<A NAME="95422"></A>
+<BR>
+Iteration Based.
+</H4><A NAME="95423"></A><A NAME="95424"></A><A NAME="95425"></A><A NAME="adapt-load-iter"></A>In the iteration based method, the experience is used that for many
+analyses, the iteration process converges faster if the increment size
+is smaller.
+Based on a `desired number of iterations' the new increment size
+can be made larger than the previous if the actual number of iterations
+in the previous increment was smaller than
+the desired number and vice versa.
+The size of the new load increment <!-- MATH
+ $^{t+\Delta t}\Delta\lambda_{0}$
+ -->
+<SUP>t+<IMG
+ WIDTH="20" HEIGHT="22" ALIGN="BOTTOM" BORDER="0"
+ SRC="img4839.png"
+ ALT="$\scriptstyle \Delta$">t</SUP><IMG
+ WIDTH="24" HEIGHT="24" ALIGN="BOTTOM" BORDER="0"
+ SRC="img4840.png"
+ ALT="$ \Delta$"><IMG
+ WIDTH="28" HEIGHT="41" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4841.png"
+ ALT="$ \lambda_{{0}}^{}$">
+<tex2html_verbatim_mark mathend000#> is
+calculated by
+<P></P>
+<DIV ALIGN="CENTER"><A NAME="eq:newincrem"></A><!-- MATH
+ \begin{equation}
+^{t+\Delta t}\Delta\lambda_{0} = \:
+\frac{ ^{t} \Delta l }{ \sqrt{ \delta \mathbf{u}_{0}^{\mathrm{\scriptscriptstyle{T}}}\: \delta \mathbf{u}_{0} } }
+\left(
+\frac{ {N}^{\mathrm{d}} }{ ^{t}{N}} \right)^{\negthickspace \gamma}
+\end{equation}
+ -->
+<TABLE CELLPADDING="0" WIDTH="100%" ALIGN="CENTER">
+<TR VALIGN="MIDDLE">
+<TD NOWRAP ALIGN="CENTER"><SUP>t+<IMG
+ WIDTH="22" HEIGHT="43" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4842.png"
+ ALT="$\scriptstyle \Delta$">t</SUP><IMG
+ WIDTH="26" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4843.png"
+ ALT="$\displaystyle \Delta$"><IMG
+ WIDTH="30" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4844.png"
+ ALT="$\displaystyle \lambda_{{0}}^{}$"> = &nbsp;<IMG
+ WIDTH="111" HEIGHT="79" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4845.png"
+ ALT="$\displaystyle {\frac{{ ^{t} \Delta l }}{{ \sqrt{ \delta \mathbf{u}_{0}^{\mathrm{\scriptscriptstyle{T}}}\: \delta \mathbf{u}_{0} } }}}$"><IMG
+ WIDTH="26" HEIGHT="81" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4846.png"
+ ALT="$\displaystyle \left(\vphantom{ \frac{ {N}^{\mathrm{d}} }{ ^{t}{N}} }\right.$"><IMG
+ WIDTH="44" HEIGHT="81" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4847.png"
+ ALT="$\displaystyle {\frac{{ {N}^{\mathrm{d}} }}{{ ^{t}{N}}}}$"><IMG
+ WIDTH="32" HEIGHT="84" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4848.png"
+ ALT="$\displaystyle \left.\vphantom{ \frac{ {N}^{\mathrm{d}} }{ ^{t}{N}} }\right)^{{\negthickspace \gamma}}_{}$"></TD>
+<TD NOWRAP WIDTH="10" ALIGN="RIGHT">
+(11.176)</TD></TR>
+</TABLE></DIV>
+<BR CLEAR="ALL"><P></P>
+Here <!-- MATH
+ $^{t}\Delta l$
+ -->
+<SUP>t</SUP><IMG
+ WIDTH="24" HEIGHT="24" ALIGN="BOTTOM" BORDER="0"
+ SRC="img4849.png"
+ ALT="$ \Delta$"><I>l</I>
+<tex2html_verbatim_mark mathend000#> is the length of the predictor displacements
+of the previous step.
+Further <!-- MATH
+ ${N}^{\mathrm{d}}$
+ -->
+<I>N</I><SUP>d</SUP>
+<tex2html_verbatim_mark mathend000#> is the desired number of iterations and
+<SUP>t</SUP><I>N</I>
+<tex2html_verbatim_mark mathend000#> is the actual number of iterations
+in the previous increment.
+The power <IMG
+ WIDTH="18" HEIGHT="39" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4850.png"
+ ALT="$ \gamma$">
+<tex2html_verbatim_mark mathend000#> is usually set equal to 0.5&nbsp;.
+
+<P>
+The iteration based method is also very useful to pass
+sharp snap-throughs
+<A NAME="95449"></A>
+or softening behaviour in crack propagation analyses.
+When parameter <IMG
+ WIDTH="18" HEIGHT="39" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4851.png"
+ ALT="$ \gamma$">
+<tex2html_verbatim_mark mathend000#> is set equal to zero, a constant arc length is applied
+throughout the whole analysis.
+Experience shows that this method is stable in case of softening behaviour.
+Since
+<P></P>
+<DIV ALIGN="CENTER"><!-- MATH
+ \begin{equation}
+^{t + \Delta t} \Delta \lambda_{0} =
+\frac{ ^{t} \Delta l }{ \sqrt{ \delta \mathbf{u}_{0}^{\mathrm{\scriptscriptstyle{T}}}\: \delta \mathbf{u}_{0} } }
+\qquad \text{and} \qquad
+^{t+\Delta t}\Delta l = \:
+^{t+\Delta t}\Delta\lambda_{0}
+\sqrt{ \delta \mathbf{u}_{0}^{\mathrm{\scriptscriptstyle{T}}}\: \delta \mathbf{u}_{0} }
+\end{equation}
+ -->
+<TABLE CELLPADDING="0" WIDTH="100%" ALIGN="CENTER">
+<TR VALIGN="MIDDLE">
+<TD NOWRAP ALIGN="CENTER"><SUP>t+<IMG
+ WIDTH="22" HEIGHT="43" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4852.png"
+ ALT="$\scriptstyle \Delta$">t</SUP><IMG
+ WIDTH="26" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4853.png"
+ ALT="$\displaystyle \Delta$"><IMG
+ WIDTH="30" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4854.png"
+ ALT="$\displaystyle \lambda_{{0}}^{}$"> = <IMG
+ WIDTH="111" HEIGHT="79" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4855.png"
+ ALT="$\displaystyle {\frac{{ ^{t} \Delta l }}{{ \sqrt{ \delta \mathbf{u}_{0}^{\mathrm{\scriptscriptstyle{T}}}\: \delta \mathbf{u}_{0} } }}}$">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;and&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<SUP>t+<IMG
+ WIDTH="22" HEIGHT="43" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4856.png"
+ ALT="$\scriptstyle \Delta$">t</SUP><IMG
+ WIDTH="26" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4857.png"
+ ALT="$\displaystyle \Delta$"><I>l</I> = &nbsp;<SUP>t+<IMG
+ WIDTH="22" HEIGHT="43" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4858.png"
+ ALT="$\scriptstyle \Delta$">t</SUP><IMG
+ WIDTH="26" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4859.png"
+ ALT="$\displaystyle \Delta$"><IMG
+ WIDTH="30" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4860.png"
+ ALT="$\displaystyle \lambda_{{0}}^{}$"><IMG
+ WIDTH="105" HEIGHT="56" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4861.png"
+ ALT="$\displaystyle \sqrt{{ \delta \mathbf{u}_{0}^{\mathrm{\scriptscriptstyle{T}}}\: \delta \mathbf{u}_{0} }}$"></TD>
+<TD NOWRAP WIDTH="10" ALIGN="RIGHT">
+(11.177)</TD></TR>
+</TABLE></DIV>
+<BR CLEAR="ALL"><P></P>
+it follows that the length of the incremental displacement vector
+remains constant.
+
+<P>
+
+<H4><A NAME="SECTION06235320000000000000"></A>
+<A NAME="adapt-load-energy"></A><A NAME="95469"></A>
+<A NAME="95470"></A>
+<BR>
+Energy Based.
+</H4>
+The energy
+<A NAME="95471"></A>
+based method can only be used in combination with the
+Arc-length method.
+This method calculates a load increment such that the vector product
+of the load increment and the displacement increment in the first prediction
+equals the vector product of the final load increment and displacement
+increment of the previous step [Fig.<A HREF="#fig:WorkInc">11.35</A>].
+Here <!-- MATH
+ $^{t}\mathbf{W}$
+ -->
+<SUP>t</SUP><B>W</B>
+<tex2html_verbatim_mark mathend000#> indicates a kind of final energy increment of step 1 and
+<!-- MATH
+ $^{t + \Delta t}\tilde{\mathbf{W}}$
+ -->
+<SUP>t+<IMG
+ WIDTH="20" HEIGHT="22" ALIGN="BOTTOM" BORDER="0"
+ SRC="img4862.png"
+ ALT="$\scriptstyle \Delta$">t</SUP><IMG
+ WIDTH="31" HEIGHT="28" ALIGN="BOTTOM" BORDER="0"
+ SRC="img4863.png"
+ ALT="$ \tilde{{\mathbf{W}}}$">
+<tex2html_verbatim_mark mathend000#> a first prediction thereof in step 2.
+
+<DIV ALIGN="CENTER"><A NAME="fig:WorkInc"></A><A NAME="95849"></A>
+<TABLE>
+<CAPTION ALIGN="BOTTOM"><STRONG>Figure 11.35:</STRONG>
+Work increment</CAPTION>
+<TR><TD><IMG
+ WIDTH="1475" HEIGHT="713" BORDER="0"
+ SRC="img4864.png"
+ ALT="\begin{figure}
+\setlength{\unitlength}{1cm}
+\begin{picture}(11.0,6.0)\setleng...
+... 5.069in
+}%
+}%
+\centerline{\raise 6.0cm\box\graph}
+}
+\end{picture}
+\end{figure}"></TD></TR>
+</TABLE>
+</DIV>
+
+<P>
+The new loading factor is derived from
+<P></P>
+<DIV ALIGN="CENTER"><!-- MATH
+ \begin{equation}
+^{t+\Delta t}\Delta\lambda_{0} = \sqrt{
+\frac{ \left| ^{t}\Delta\lambda_{n} \: ( ^{t} \Delta\mathbf{u}_{n} )^{\mathrm{\scriptscriptstyle{T}}}\: \hat{\mathbf{f}} \right | }{ \left| \delta\mathbf{u}_{0}^{\mathrm{\scriptscriptstyle{T}}}\: \hat{\mathbf{f}} \right| } }
+\end{equation}
+ -->
+<TABLE CELLPADDING="0" WIDTH="100%" ALIGN="CENTER">
+<TR VALIGN="MIDDLE">
+<TD NOWRAP ALIGN="CENTER"><SUP>t+<IMG
+ WIDTH="22" HEIGHT="43" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4865.png"
+ ALT="$\scriptstyle \Delta$">t</SUP><IMG
+ WIDTH="25" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4866.png"
+ ALT="$\displaystyle \Delta$"><IMG
+ WIDTH="31" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4867.png"
+ ALT="$\displaystyle \lambda_{{0}}^{}$"> = <IMG
+ WIDTH="201" HEIGHT="124" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4868.png"
+ ALT="$\displaystyle \sqrt{{ \frac{ \left\vert ^{t}\Delta\lambda_{n} \: ( ^{t} \Delta\...
+...hbf{u}_{0}^{\mathrm{\scriptscriptstyle{T}}}\: \hat{\mathbf{f}} \right\vert } }}$"></TD>
+<TD NOWRAP WIDTH="10" ALIGN="RIGHT">
+(11.178)</TD></TR>
+</TABLE></DIV>
+<BR CLEAR="ALL"><P></P>
+where index <I>n</I>
+<tex2html_verbatim_mark mathend000#> indicates the last iteration (of the previous increment).
+In order to get a proper initial value for <!-- MATH
+ $\Delta\lambda$
+ -->
+<IMG
+ WIDTH="24" HEIGHT="24" ALIGN="BOTTOM" BORDER="0"
+ SRC="img4869.png"
+ ALT="$ \Delta$"><IMG
+ WIDTH="19" HEIGHT="24" ALIGN="BOTTOM" BORDER="0"
+ SRC="img4870.png"
+ ALT="$ \lambda$">
+<tex2html_verbatim_mark mathend000#> the vectors
+<!-- MATH
+ $\delta\mathbf{u}_{0}^{{\mathrm{I}}}$
+ -->
+<IMG
+ WIDTH="16" HEIGHT="24" ALIGN="BOTTOM" BORDER="0"
+ SRC="img4871.png"
+ ALT="$ \delta$"><B>u</B><SUB>0</SUB><SUP>I</SUP>
+<tex2html_verbatim_mark mathend000#> and <!-- MATH
+ $\delta\mathbf{u}_{0}^{{\mathrm{II}}}$
+ -->
+<IMG
+ WIDTH="16" HEIGHT="24" ALIGN="BOTTOM" BORDER="0"
+ SRC="img4872.png"
+ ALT="$ \delta$"><B>u</B><SUB>0</SUB><SUP>II</SUP>
+<tex2html_verbatim_mark mathend000#> must be calculated
+with a tangential stiffness matrix.
+
+<P>
+
+<H4><A NAME="SECTION06235330000000000000"></A>
+<A NAME="adapt-load-unload"></A>
+<BR>
+Loading-Unloading.
+</H4>
+A simple way to choose between increments or decrements is based on the
+appearance of <I>negative pivots</I> in the global system of equations.
+<A NAME="95874"></A>
+Often a negative pivot indicates unstable structural behaviour that is
+related with some type of snap-through.
+<A NAME="95875"></A>
+If this occurs the sign of the load increment must be changed from
+loading to unloading.
+
+<P>
+Another method, proposed by Crisfield, can only be used in combination
+with the Arc-length methods and is similar to the method used
+in the Spherical Path Arc-length method.
+The angle between the new prediction and the previous increment should be
+acute, so
+<P></P>
+<DIV ALIGN="CENTER"><!-- MATH
+ \begin{equation}
+^{t+\Delta t} \Delta\lambda =
+\begin{cases}
++ \left| ^{t+\Delta t} \Delta\lambda \right|
+& \text{ if } \quad ^{t}\Delta\mathbf{u}_{n}^{\mathrm{\scriptscriptstyle{T}}}\: \delta\mathbf{u}_{0}^{{\mathrm{II}}} \geq 0
+\\[2ex]
+- \left| ^{t+\Delta t} \Delta\lambda \right|
+& \text{ if } \quad ^{t}\Delta\mathbf{u}_{n}^{\mathrm{\scriptscriptstyle{T}}}\: \delta\mathbf{u}_{0}^{{\mathrm{II}}} < 0
+\end{cases}
+\end{equation}
+ -->
+<TABLE CELLPADDING="0" WIDTH="100%" ALIGN="CENTER">
+<TR VALIGN="MIDDLE">
+<TD NOWRAP ALIGN="CENTER"><SUP>t+<IMG
+ WIDTH="22" HEIGHT="43" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4873.png"
+ ALT="$\scriptstyle \Delta$">t</SUP><IMG
+ WIDTH="25" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4874.png"
+ ALT="$\displaystyle \Delta$"><IMG
+ WIDTH="21" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4875.png"
+ ALT="$\displaystyle \lambda$"> = <IMG
+ WIDTH="331" HEIGHT="119" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4876.png"
+ ALT="\begin{displaymath}\begin{cases}
++ \left\vert ^{t+\Delta t} \Delta\lambda \righ...
+...yle{T}}}\: \delta\mathbf{u}_{0}^{{\mathrm{II}}} &lt; 0 \end{cases}\end{displaymath}"></TD>
+<TD NOWRAP WIDTH="10" ALIGN="RIGHT">
+(11.179)</TD></TR>
+</TABLE></DIV>
+<BR CLEAR="ALL"><P></P>
+In many occasions, both loading and unloading criteria will yield the
+same result.
+In case of multiple equilibrium paths (bifurcations)
+<A NAME="95897"></A>
+the methods may differ and one should be aware that `an' equilibrium path is
+followed and not necessarily a stable equilibrium path.
+
+<P>
+
+<H3><A NAME="SECTION06235400000000000000"></A>
+<A NAME="nl:ilod:aut"></A><A NAME="95900"></A>
+<BR>
+11.3.5.4 Cutback Based Automatic Incremental Loading
+</H3><A NAME="95901"></A><A NAME="95902"></A><A NAME="95903"></A>
+<P>
+Cutback based automatic load stepping is a simple tool for adaptive load
+increments.
+Given a final loading,
+the automatic load step controller tries to take as few load steps as possible
+and at the same time tries to limit the number of steps
+in the iterative procedure.
+The main advantage over the iterations based load controller is that
+the automatic load controller recovers from non-convergence in the
+iterative solver.
+
+<P>
+An outline of the algorithm is as follows.
+<P></P>
+<DIV ALIGN="CENTER"><!-- MATH
+ \begin{equation}
+^{t+\Delta t}{\lambda_{0}}{\times}\texttt{\textit{minsiz}}
+~\le~ ^{t+\Delta t}{\lambda} ~\le~
+^{t+\Delta t}{\lambda_{0}}{\times}\texttt{\textit{maxsiz}}
+\end{equation}
+ -->
+<TABLE CELLPADDING="0" WIDTH="100%" ALIGN="CENTER">
+<TR VALIGN="MIDDLE">
+<TD NOWRAP ALIGN="CENTER"><SUP>t+<IMG
+ WIDTH="22" HEIGHT="43" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4877.png"
+ ALT="$\scriptstyle \Delta$">t</SUP><IMG
+ WIDTH="30" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4878.png"
+ ALT="$\displaystyle \lambda_{{0}}^{}$"> <TT>x</TT> <I>minsiz</I>&nbsp;<IMG
+ WIDTH="25" HEIGHT="43" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4879.png"
+ ALT="$\displaystyle \le$">&nbsp;<SUP>t+<IMG
+ WIDTH="22" HEIGHT="43" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4880.png"
+ ALT="$\scriptstyle \Delta$">t</SUP><IMG
+ WIDTH="21" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4881.png"
+ ALT="$\displaystyle \lambda$">&nbsp;<IMG
+ WIDTH="24" HEIGHT="43" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4882.png"
+ ALT="$\displaystyle \le$">&nbsp;<SUP>t+<IMG
+ WIDTH="22" HEIGHT="43" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4883.png"
+ ALT="$\scriptstyle \Delta$">t</SUP><IMG
+ WIDTH="30" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4884.png"
+ ALT="$\displaystyle \lambda_{{0}}^{}$"> <TT>x</TT> <I>maxsiz</I></TD>
+<TD NOWRAP WIDTH="10" ALIGN="RIGHT">
+(11.180)</TD></TR>
+</TABLE></DIV>
+<BR CLEAR="ALL"><P></P>
+First the full loading is applied in a single step.
+If the iterative procedure fails to converge,
+the load step is decreased by a factor and the calculation is restarted.
+If, after successive failures,
+the load step becomes smaller than a user-specified part
+of the full loading,
+the automatic load controller gives up and issues an error message.
+On the other hand,
+if the iterative procedure converges fast with respect to the maximum
+number of iterations
+the step size is increased.
+Optionally, the maximum load step size can be limited to a user specified part
+of the full loading
+for example if some intermediate results are needed for output purposes.
+
+<P>
+
+<H4><A NAME="SECTION06235410000000000000"></A>
+<A NAME="nl:theo:aderti"></A>
+<BR>
+Adaptive error controlled time increments.
+</H4>
+If the physical behaviour of the model explicitly depends on the
+rate-of-change of the displacements or an internal variable
+(for instance dynamics, viscous behaviour),
+then the computed solution at a certain time depends on the time
+step sizes used.
+If very small time increments are taken, this influence is negligible.
+However, a priori it is not clear how small the step size should be.
+Moreover, it is often unattractive to use a fixed time step size.
+Clearly, one would like to use small time steps if there are
+rapid changes in the system,
+and to increase the step size if the system slowly relaxes to an
+equilibrium state.
+
+<P>
+To explain the adaptive time step strategy in D<SMALL>IANA</SMALL> we
+consider the initial value problem
+<P></P>
+<DIV ALIGN="CENTER"><A NAME="eq:ivp"></A><!-- MATH
+ \begin{equation}
+\frac{ \,\mathrm{d}\mathbf{u} }{ \,\mathrm{d}t } = \mathbf{f} ( \mathbf{u} )
+\end{equation}
+ -->
+<TABLE CELLPADDING="0" WIDTH="100%" ALIGN="CENTER">
+<TR VALIGN="MIDDLE">
+<TD NOWRAP ALIGN="CENTER"><IMG
+ WIDTH="43" HEIGHT="75" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4885.png"
+ ALT="$\displaystyle {\frac{{ \,\mathrm{d}\mathbf{u} }}{{ \,\mathrm{d}t }}}$"> = <B>f</B>(<B>u</B>)</TD>
+<TD NOWRAP WIDTH="10" ALIGN="RIGHT">
+(11.181)</TD></TR>
+</TABLE></DIV>
+<BR CLEAR="ALL"><P></P>
+Suppose that we use a time stepping method to advance the solution from
+<I>t</I><SUB>n</SUB>
+<tex2html_verbatim_mark mathend000#> to <I>t</I><SUB>n+1</SUB>
+<tex2html_verbatim_mark mathend000#> with a step size <!-- MATH
+ $\Delta t = t_{n+1} - t_{n}$
+ -->
+<IMG
+ WIDTH="24" HEIGHT="24" ALIGN="BOTTOM" BORDER="0"
+ SRC="img4886.png"
+ ALT="$ \Delta$"><I>t</I> = <I>t</I><SUB>n+1</SUB> - <I>t</I><SUB>n</SUB>
+<tex2html_verbatim_mark mathend000#>.
+By doing so we introduce an error due to the finite
+time step size <IMG
+ WIDTH="24" HEIGHT="24" ALIGN="BOTTOM" BORDER="0"
+ SRC="img4887.png"
+ ALT="$ \Delta$"><I>t</I>
+<tex2html_verbatim_mark mathend000#>.
+Let <!-- MATH
+ $\mathbf{u} ( t )$
+ -->
+<B>u</B>(<I>t</I>)
+<tex2html_verbatim_mark mathend000#> be the solution to Eq.(<A HREF="#eq:ivp">11.181</A>)
+with initial condition <!-- MATH
+ $\mathbf{u} ( t_{n} ) = \mathbf{u}_{n}$
+ -->
+<B>u</B>(<I>t</I><SUB>n</SUB>) = <B>u</B><SUB>n</SUB>
+<tex2html_verbatim_mark mathend000#>.
+The time step error is then
+<P></P>
+<DIV ALIGN="CENTER"><!-- MATH
+ \begin{equation}
+\mathbf{u} ( t_{n+1} ) - \mathbf{u}_{n+1} =
+\mathcal{O} ( \Delta t^{m+1} )
+\end{equation}
+ -->
+<TABLE CELLPADDING="0" WIDTH="100%" ALIGN="CENTER">
+<TR VALIGN="MIDDLE">
+<TD NOWRAP ALIGN="CENTER"><B>u</B>(<I>t</I><SUB>n+1</SUB>) - <B>u</B><SUB>n+1</SUB> = <IMG
+ WIDTH="25" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4888.png"
+ ALT="$\displaystyle \mathcal {O}$">(<IMG
+ WIDTH="26" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4889.png"
+ ALT="$\displaystyle \Delta$"><I>t</I><SUP>m+1</SUP>)</TD>
+<TD NOWRAP WIDTH="10" ALIGN="RIGHT">
+(11.182)</TD></TR>
+</TABLE></DIV>
+<BR CLEAR="ALL"><P></P>
+with <I>m</I>
+<tex2html_verbatim_mark mathend000#> the order of consistency of the method.
+Suppose that we also have a less accurate method,
+with order of consistency <IMG
+ WIDTH="25" HEIGHT="24" ALIGN="BOTTOM" BORDER="0"
+ SRC="img4890.png"
+ ALT="$ \hat{{m}}$">
+<tex2html_verbatim_mark mathend000#>
+(with <!-- MATH
+ $\hat{m} < m$
+ -->
+<IMG
+ WIDTH="25" HEIGHT="24" ALIGN="BOTTOM" BORDER="0"
+ SRC="img4891.png"
+ ALT="$ \hat{{m}}$"> &lt; <I>m</I>
+<tex2html_verbatim_mark mathend000#>).
+In D<SMALL>IANA</SMALL> a second order Runge-Kutta method is
+available, i.e., the SDIRK2 method [&#167;<A HREF="node169.html#RungeKutta">10.5.5</A>],
+that has an embedded first order method.
+So we have a second order accurate solution <!-- MATH
+ $\mathbf{u}_{n+1}$
+ -->
+<B>u</B><SUB>n+1</SUB>
+<tex2html_verbatim_mark mathend000#>,
+and a first order solution <!-- MATH
+ $\hat{\mathbf{u}}_{n+1}$
+ -->
+<IMG
+ WIDTH="51" HEIGHT="42" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4892.png"
+ ALT="$ \hat{{\mathbf{u}}}_{{n+1}}^{}$">
+<tex2html_verbatim_mark mathend000#>.
+We want the error to be less than a prescribed error tolerance
+<P></P>
+<DIV ALIGN="CENTER"><A NAME="eq:sdirk2:err"></A><!-- MATH
+ \begin{equation}
+\| \mathbf{u}_{n+1} - \mathbf{u} ( t_{n+1} ) \| \le
+\| \hat{\mathbf{u}}_{n+1} - \mathbf{u}_{n+1} \| \le
+\epsilon_{\mathrm{rel}} \times \| \mathbf{u}_{n+1} \| + \epsilon_{\mathrm{abs}}
+\end{equation}
+ -->
+<TABLE CELLPADDING="0" WIDTH="100%" ALIGN="CENTER">
+<TR VALIGN="MIDDLE">
+<TD NOWRAP ALIGN="CENTER">|<B>u</B><SUB>n+1</SUB> - <B>u</B>(<I>t</I><SUB>n+1</SUB>)|<IMG
+ WIDTH="25" HEIGHT="43" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4893.png"
+ ALT="$\displaystyle \le$">|<IMG
+ WIDTH="55" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4894.png"
+ ALT="$\displaystyle \hat{{\mathbf{u}}}_{{n+1}}^{}$"> - <B>u</B><SUB>n+1</SUB>|<IMG
+ WIDTH="25" HEIGHT="43" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4895.png"
+ ALT="$\displaystyle \le$"><IMG
+ WIDTH="37" HEIGHT="43" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4896.png"
+ ALT="$\displaystyle \epsilon_{{\mathrm{rel}}}^{}$"> <TT>x</TT> |<B>u</B><SUB>n+1</SUB>| + <IMG
+ WIDTH="43" HEIGHT="43" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4897.png"
+ ALT="$\displaystyle \epsilon_{{\mathrm{abs}}}^{}$"></TD>
+<TD NOWRAP WIDTH="10" ALIGN="RIGHT">
+(11.183)</TD></TR>
+</TABLE></DIV>
+<BR CLEAR="ALL"><P></P>
+This criterion is both used to reject time steps and
+estimate the next time step (Hairer and
+Warner&nbsp;[<A
+ HREF="node191.html#hairer:diffeq2">33</A>, &#167;IV.8]):
+<P></P>
+<DIV ALIGN="CENTER"><!-- MATH
+ \begin{equation}
+\Delta t_{n+1} = \Delta t_{n} \times
+\frac{ \| \hat{\mathbf{u}}_{n+1} - \mathbf{u}_{n+1} \|^{\frac{1}{2}} }
+     { \epsilon_{\mathrm{rel}} \times \| \mathbf{u}_{n} \| + \epsilon_{\mathrm{abs}} }
+\end{equation}
+ -->
+<TABLE CELLPADDING="0" WIDTH="100%" ALIGN="CENTER">
+<TR VALIGN="MIDDLE">
+<TD NOWRAP ALIGN="CENTER"><IMG
+ WIDTH="25" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4898.png"
+ ALT="$\displaystyle \Delta$"><I>t</I><SUB>n+1</SUB> = <IMG
+ WIDTH="26" HEIGHT="45" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4899.png"
+ ALT="$\displaystyle \Delta$"><I>t</I><SUB>n</SUB> <TT>x</TT> <IMG
+ WIDTH="179" HEIGHT="86" ALIGN="MIDDLE" BORDER="0"
+ SRC="img4900.png"
+ ALT="$\displaystyle {\frac{{ \Vert \hat{\mathbf{u}}_{n+1} - \mathbf{u}_{n+1} \Vert^{\...
+..._{\mathrm{rel}} \times \Vert \mathbf{u}_{n} \Vert + \epsilon_{\mathrm{abs}} }}}$"></TD>
+<TD NOWRAP WIDTH="10" ALIGN="RIGHT">
+(11.184)</TD></TR>
+</TABLE></DIV>
+<BR CLEAR="ALL"><P></P>
+Some extra logic is introduced to avoid unnecessary step rejections,
+and to keep the step size constant to save LU-factorizations.
+Moreover, care is taken not to overstep changes in the loading.
+
+<P>
+<A NAME="95982"></A>
+Automatic time stepping without the SDIRK2 time stepping method is very much like
+automatic load stepping [&#167;<A HREF="#nl:ilod:aut">11.3.5.4</A>].
+Conversely, if SDIRK2 is used while
+there is no explicit rate dependence in the model,
+then a time accurate solution is produced.
+However, if you are not interested in intermediate results
+it is better, for efficiency reasons, not to use SDIRK2.
+
+<P>
+<HR>
+<!--Navigation Panel-->
+<A NAME="tex2html3957"
+  HREF="node190.html">
+<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.png"></A> 
+<A NAME="tex2html3951"
+  HREF="node184.html">
+<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.png"></A> 
+<A NAME="tex2html3947"
+  HREF="node188.html">
+<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.png"></A> 
+<A NAME="tex2html3953"
+  HREF="node1.html">
+<IMG WIDTH="65" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="contents" SRC="contents.png"></A> 
+<A NAME="tex2html3955"
+  HREF="node192.html">
+<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.png"></A> 
+<BR>
+<B> Next:</B> <A NAME="tex2html3958"
+  HREF="node190.html">11.4 User-supplied Subroutines</A>
+<B> Up:</B> <A NAME="tex2html3952"
+  HREF="node184.html">11.3 Nonlinear Solution Procedures</A>
+<B> Previous:</B> <A NAME="tex2html3948"
+  HREF="node188.html">11.3.4 Convergence Criteria</A>
+ &nbsp; <B>  <A NAME="tex2html3954"
+  HREF="node1.html">Contents</A></B> 
+ &nbsp; <B>  <A NAME="tex2html3956"
+  HREF="node192.html">Index</A></B> 
+<!--End of Navigation Panel-->
+<ADDRESS>
+DIANA-10.1 User's Manual - Theory<BR>First ed.<BR><BR>Copyright (c) 2017 by DIANA FEA <SMALL>BV</SMALL>.
+</ADDRESS>
+</BODY>
+</HTML>

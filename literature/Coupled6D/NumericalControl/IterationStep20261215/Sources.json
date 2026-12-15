@@ -1,0 +1,18 @@
+[
+  {
+    "file": "OpenSees_DisplacementControl.html",
+    "url": "https://opensees.github.io/OpenSeesDocumentation/user/manual/analysis/integrator/DisplacementControl.html",
+    "resolved_url": "https://opensees.github.io/OpenSeesDocumentation/user/manual/analysis/integrator/DisplacementControl.html",
+    "retrieved": "2026-12-15",
+    "bytes": 20306,
+    "sha256": "ad62da22192c5515509a08a7f096c1fec55e9e56a032e1e27e1cd0831554bbf2"
+  },
+  {
+    "file": "DIANA101_SteppingSchemes.html",
+    "url": "https://manuals.dianafea.com/d101/Theory/node189.html",
+    "resolved_url": "https://manuals.dianafea.com/d101/Theory/node189.html",
+    "retrieved": "2026-12-15",
+    "bytes": 62022,
+    "sha256": "8c38319bcb7b65f84aed36c6847dc0ca0309cb7a9985b1d02de8b43a837bc1ba"
+  }
+]
