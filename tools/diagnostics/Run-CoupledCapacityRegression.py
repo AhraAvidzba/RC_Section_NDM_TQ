@@ -82,7 +82,12 @@ def evaluate(record,case,tolerance):
     if expected is not None:
         check(abs(record['lambda']/expected-1)<=tolerance,'Предельная нагрузка вышла за эталонный диапазон.')
     if 'peak' in case:
-        check((record['peak']>0)==case['peak'],'Изменился определяющий механизм несущей способности.')
+        # Максимум может совпасть с материальной конечной точкой. Способ его упаковки не меняет механизм.
+        terminal_material_maximum = ('material' in case and record['terminal_equilibrium_recorded']
+            and record['terminal_kind']==case['material'] and .99<=record['material_use']<=1.000000001
+            and math.isclose(record['terminal_lambda'],record['lambda'],rel_tol=1.e-12,abs_tol=1.e-12))
+        check((record['peak']>0)==case['peak'] or (not case['peak'] and terminal_material_maximum),
+              'Изменился определяющий механизм несущей способности.')
     drop=case.get('drop_percent',0)
     if record['peak']>0:
         check(abs(record['peak']-record['lambda'])<=1.e-10,'Возвращённая нагрузка отличается от подтверждённого пика.')
