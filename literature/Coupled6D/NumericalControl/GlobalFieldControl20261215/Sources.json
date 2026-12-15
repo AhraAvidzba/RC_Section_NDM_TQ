@@ -1,0 +1,22 @@
+[
+  {
+    "file": "Meyer2016_ContinuationMethodsNonlinearFlutter.html",
+    "url": "https://www.mdpi.com/2226-4310/3/4/44",
+    "scope": "Full open publisher article; general pseudo-arclength background, not an RC constitutive model.",
+    "retrieved": "2026-12-15",
+    "retrieval_error": "HTTP Error 403: Forbidden"
+  },
+  {
+    "file": "SchwetlickCleve1987_Abstract.html",
+    "url": "https://epubs.siam.org/doi/10.1137/0724089",
+    "scope": "Publisher abstract and bibliography only; full paper is access restricted and not used as a read full source.",
+    "retrieved": "2026-12-15",
+    "retrieval_error": "HTTP Error 403: Forbidden"
+  },
+  {
+    "file": "../MaterialStepDoubling20261202/Stuttgart_AdaptivePathFollowing.html",
+    "url": "https://www.ibb.uni-stuttgart.de/en/research/completed/path-following/",
+    "sha256": "f48130cf7c72daf571a7e75cf6f8606f78a019dcc56be249209841859eebfad3",
+    "scope": "University research page and thesis abstract; full Pohl thesis was not obtained."
+  }
+]
