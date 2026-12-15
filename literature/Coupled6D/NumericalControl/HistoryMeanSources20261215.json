@@ -1,0 +1,13 @@
+[
+  {
+    "file": "BorjessonRemmersFagerstrom2022.pdf",
+    "url": "https://doi.org/10.1007/s00466-022-02175-w",
+    "sha256": "F965E487811C977FEB7A51DB7ECB554A32B69540CBD9E24BC58493B5DFB4C84F",
+    "usage": "Equations14-16 visualreview; generalcontinuationconcept only. Localhistorymean isNOTthermodynamicdissipation."
+  },
+  {
+    "file": "../Petracca-et-al-2023-ASDConcrete3D.pdf",
+    "sha256": "8683600DC001E0D51A4CBF30A2EE649C49B72E1F50EDA29DFAEE2852F3741816",
+    "usage": "PreviouslysavedASDmaterialsource; currentnative materiallaw unchanged."
+  }
+]
