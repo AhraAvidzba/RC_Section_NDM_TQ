@@ -1,0 +1,32 @@
+[
+  {
+    "title": "OpenSees Documentation: Newton Line Search Algorithm",
+    "url": "https://opensees.github.io/OpenSeesDocumentation/user/manual/analysis/algorithm/NewtonLineSearch.html",
+    "retrieved": "2026-12-15",
+    "local_file": "OpenSees-NewtonLineSearch.html",
+    "sha256": "19741d36a81db65cef3581fb91606b6365d6b8f335abee201fba6457851ece7a",
+    "language": "en",
+    "type": "primary software documentation",
+    "use": "Обоснование различия между направлением Ньютона и длиной его пробного приращения; формулы и настройки не переносились."
+  },
+  {
+    "title": "PETSc Documentation: SNESLINESEARCHBT",
+    "url": "https://petsc.org/release/manualpages/SNES/SNESLINESEARCHBT/",
+    "retrieved": "2026-12-15",
+    "local_file": "PETSc-SNESLINESEARCHBT.html",
+    "sha256": "23f3f29eba9eadb1f2021222c58b12ace104adfd8a10b21768a864fab3af4184",
+    "language": "en",
+    "type": "primary software documentation",
+    "use": "Ограниченный поиск уменьшения невязки имеет собственные число проб и минимальную долю; отказ этого поиска не означает отсутствия равновесия. Код и значения по умолчанию не переносились."
+  },
+  {
+    "title": "SciPy least_squares official API documentation",
+    "url": "https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.least_squares.html",
+    "retrieved": "2026-12-15",
+    "local_file": "SciPy-least_squares.html",
+    "sha256": "cd8bceef256035736ddde8e0f690c2487efefd5afa773aeb50c822e5af632435",
+    "language": "en",
+    "type": "primary software documentation",
+    "use": "Независимые прямоугольные TRF-контроли; установлен SciPy1.18.1. Код SciPy не переносился."
+  }
+]

@@ -8,6 +8,8 @@ Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
 Option Explicit
+Implements ICoupledEquationSystem
+Implements ICoupledEquationAcceptance
 
 ' ==========================================================================
 ' Исключает реакции и связи из читающей системы, добавляет все шесть силовых интегралов.
@@ -17,6 +19,8 @@ Private mRight() As Double, mLeft() As Double, mForces() As Double, mOrigin() As
 Private mProjector() As Double
 Private mReaction As CCoupledNullSpace, mPhysical As Long, mGauges As Long, mFree As Long, mSize As Long
 Private mColumns As Long, mForceTolerance As Double, mControlTolerance As Double
+Private mAcceptanceRadius As Double, mLastAccepted As Boolean, mLastReady As Boolean
+Private mLastCoordinates() As Double, mLastContext As Long, mLastRevision As Long
 
 ' Готовит постоянные проекции по одной касательной, не вычисляя новую материальную историю.
 Friend Function Prepare(ByVal owner As CCoupledNewtonSolver, ByRef right() As Double, ByRef forces() As Double, _
@@ -29,6 +33,7 @@ Friend Function Prepare(ByVal owner As CCoupledNewtonSolver, ByRef right() As Do
     mPhysical = physical: mGauges = gauges: mFree = physical - gauges: mSize = UBound(right, 1)
     mColumns = UBound(right, 2): mRight = right: mForces = forces
     mForceTolerance = forceTolerance: mControlTolerance = controlTolerance
+    mLastReady = False: mAcceptanceRadius = 0#
     ReDim mOrigin(1 To mSize)
     Dim raw() As Double, matrix() As Double, coupling() As Double, constraints() As Double, rhs() As Double, correction() As Double
     If Not mOwner.TryReadBranchLinearization(mOrigin, raw, matrix) Then Exit Function
@@ -90,6 +95,7 @@ End Sub
 ' Считает проектированные слабые уравнения, шесть интегральных невязок и материальную строку с точной производной.
 Friend Function TryEvaluate(ByRef coordinates() As Double, ByVal withMatrix As Boolean, _
         ByRef residual() As Double, ByRef matrix() As Double) As Boolean
+    mLastReady = False
     Dim full() As Double, raw() As Double, tangent() As Double, rows As Long
     If Not TryMap(coordinates, full) Then Exit Function
     If withMatrix Then
@@ -128,7 +134,40 @@ Friend Function TryEvaluate(ByRef coordinates() As Double, ByVal withMatrix As B
         Next row
         For j = 1 To mColumns: matrix(j, rows) = reduced(j, mSize) / mControlTolerance: Next j
     End If
+    If mAcceptanceRadius > 0# Then
+        Dim tolerance As Double, maximum As Double
+        For row = 1 To mPhysical: maximum = GeomMax(maximum, Abs(residual(row)) * mForceTolerance): Next row
+        mLastAccepted = mOwner.ReadProjectedEquilibriumBounds(full, mAcceptanceRadius, tolerance)
+        mLastAccepted = (mLastAccepted And maximum <= tolerance And Abs(residual(rows)) <= 1#)
+        mLastCoordinates = coordinates: mLastContext = mOwner.EquationContext: mLastRevision = mOwner.AcceptedRevision
+        mLastReady = True
+    End If
     TryEvaluate = True
+End Function
+
+' Передаёт те же полные строки через общий численный интерфейс без дополнительной проекции.
+Private Function ICoupledEquationSystem_TryEvaluate(ByRef coordinates() As Double, ByVal withJacobian As Boolean, _
+        ByRef residual() As Double, ByRef jacobian() As Double) As Boolean
+    ICoupledEquationSystem_TryEvaluate = TryEvaluate(coordinates, withJacobian, residual, jacobian)
+End Function
+
+' Ограничивает раннюю приёмку тем же физическим радиусом, который проверяет владелец поправки.
+Friend Sub LimitAcceptanceRadius(ByVal radius As Double)
+    If Not IsFiniteDouble(radius) Or radius <= 0# Then Err.Raise 5, "CCoupledProjectedEquations", "Радиус приёмки должен быть положительным и конечным."
+    mAcceptanceRadius = radius: mLastReady = False
+End Sub
+
+' Проверяет только последнюю точную пробу: полную слабую невязку, шесть фактических усилий, связи, фазу и радиус.
+' Материальные ограничения проверяет владелец продолжения после решения равновесия.
+Private Function ICoupledEquationAcceptance_IsConverged(ByRef coordinates() As Double) As Boolean
+    If Not mLastReady Or Not mLastAccepted Then Exit Function
+    If Not mOwner.MatchesEquationContext(mLastContext, mLastRevision) Or mOwner.WallTimeExpired Then Exit Function
+    If LBound(coordinates) <> LBound(mLastCoordinates) Or UBound(coordinates) <> UBound(mLastCoordinates) Then Exit Function
+    Dim i As Long
+    For i = LBound(coordinates) To UBound(coordinates)
+        If coordinates(i) <> mLastCoordinates(i) Then Exit Function
+    Next i
+    ICoupledEquationAcceptance_IsConverged = True
 End Function
 
 

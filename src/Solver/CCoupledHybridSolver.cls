@@ -303,14 +303,17 @@ End Function
 ' Нормирует столбцы по монотонной диагонали HYBRJ mode=1. QR и его секущее
 ' обновление работают в координатах z=D*x; исходные x и невязка не меняются.
 Private Sub ScaleJacobianColumns(ByRef matrix() As Double, ByRef diagonal() As Double, ByRef work() As Double, _
-        ByVal count As Long, ByRef ready As Boolean, ByVal algebra As CCoupledHybridFactorization)
+        ByVal count As Long, ByRef ready As Boolean, ByVal algebra As CCoupledHybridFactorization, Optional ByVal residualCount As Long = 0)
+    Dim rows As Long: rows = count
+    If residualCount > 0 Then rows = residualCount
+    If UBound(work) < rows Then ReDim work(1 To rows)
     Dim column As Long, row As Long, magnitude As Double
     For column = 1 To count
-        For row = 1 To count: work(row) = matrix(column, row): Next row
-        magnitude = algebra.VectorNorm(work, 1, count)
+        For row = 1 To rows: work(row) = matrix(column, row): Next row
+        magnitude = algebra.VectorNorm(work, 1, rows)
         If magnitude = 0# Then magnitude = 1# ' Нулевая производная не задаёт нулевую метрику координаты.
         If ready Then diagonal(column) = GeomMax(diagonal(column), magnitude) Else diagonal(column) = magnitude
-        For row = 1 To count: matrix(column, row) = matrix(column, row) / diagonal(column): Next row
+        For row = 1 To rows: matrix(column, row) = matrix(column, row) / diagonal(column): Next row
     Next column
     ready = True
 End Sub
@@ -327,8 +330,12 @@ End Function
 ' Недостающий бюджет останавливает построение до следующей пары, не публикуя частичную матрицу.
 Private Function BuildDifferenceJacobian(ByVal equations As ICoupledEquationSystem, ByRef x() As Double, _
         ByRef baseResidual() As Double, ByVal relativeStep As Double, ByVal maximumCalls As Long, _
-        ByRef matrix() As Double, ByVal count As Long, ByVal captureBracket As Boolean, ByVal observer As ICoupledDifferenceObserver) As Boolean
-    ReDim matrix(1 To count, 1 To count)
+        ByRef matrix() As Double, ByVal count As Long, ByVal captureBracket As Boolean, ByVal observer As ICoupledDifferenceObserver, _
+        Optional ByVal residualCount As Long = 0) As Boolean
+    Dim rows As Long: rows = count
+    If residualCount > 0 Then rows = residualCount
+    If captureBracket And rows <> count Then Err.Raise 5, "CCoupledHybridSolver", "Спектральный разностный снимок требует квадратной системы."
+    ReDim matrix(1 To count, 1 To rows)
     Dim point() As Double, plus() As Double, minus() As Double, unusedMatrix() As Double
     Dim column As Long, row As Long, delta As Double
     Dim asymmetry() As Double, steps() As Double
@@ -338,10 +345,10 @@ Private Function BuildDifferenceJacobian(ByVal equations As ICoupledEquationSyst
         delta = relativeStep * (1# + Abs(x(column)))
         If x(column) + delta = x(column) Or x(column) - delta = x(column) Then mStopCode = 3: Exit Function
         point = x: point(column) = x(column) + delta
-        If Not ReadResidual(equations, point, plus, unusedMatrix, count) Then Exit Function
+        If Not ReadResidual(equations, point, plus, unusedMatrix, count, residualCount:=rows) Then Exit Function
         point(column) = x(column) - delta
-        If Not ReadResidual(equations, point, minus, unusedMatrix, count) Then Exit Function
-        For row = 1 To count: matrix(column, row) = (plus(row) - minus(row)) / (2# * delta): Next row
+        If Not ReadResidual(equations, point, minus, unusedMatrix, count, residualCount:=rows) Then Exit Function
+        For row = 1 To rows: matrix(column, row) = (plus(row) - minus(row)) / (2# * delta): Next row
         If captureBracket Then
             steps(column) = delta
             For row = 1 To count: asymmetry(column, row) = ((plus(row) - baseResidual(row)) + (minus(row) - baseResidual(row))) / delta: Next row
@@ -394,13 +401,16 @@ End Function
 ' Вычисляет одну невязку и сохраняет точную лучшую точку без округления ключей или координат.
 ' unavailable отличает отсутствие отклика интерфейса от нарушения размеров; исключения не перехватываются.
 Private Function ReadResidual(ByVal equations As ICoupledEquationSystem, ByRef x() As Double, _
-        ByRef residual() As Double, ByRef matrix() As Double, ByVal count As Long, Optional ByRef Unavailable As Boolean = False) As Boolean
+        ByRef residual() As Double, ByRef matrix() As Double, ByVal count As Long, Optional ByRef Unavailable As Boolean = False, _
+        Optional ByVal residualCount As Long = 0) As Boolean
     Unavailable = False
     mFunctionCalls = mFunctionCalls + 1
     If Not equations.TryEvaluate(x, False, residual, matrix) Then Unavailable = True: mStopCode = -1: Exit Function
-    If LBound(residual) <> 1 Or UBound(residual) <> count Then mStopCode = -1: Exit Function
+    Dim rows As Long: rows = count
+    If residualCount > 0 Then rows = residualCount
+    If LBound(residual) <> 1 Or UBound(residual) <> rows Then mStopCode = -1: Exit Function
     Dim i As Long, norm As Double
-    For i = 1 To count: norm = GeomMax(norm, Abs(residual(i))): Next i
+    For i = 1 To rows: norm = GeomMax(norm, Abs(residual(i))): Next i
     If Not mHasBest Or norm < mBestNorm Then mBestNorm = norm: mBest = x: mBestResidual = residual: mHasBest = True
     ReadResidual = True
 End Function
@@ -408,9 +418,10 @@ End Function
 ' Читает только пробную точку; переполнение или деление на ноль отклоняет её, не меняя исходное поле поиска.
 ' Вызов ReadResidual уже учитывает чтение. Отмена и остальные исключения передаются вызывающему коду.
 Private Function ReadTrialResidual(ByVal equations As ICoupledEquationSystem, ByRef x() As Double, _
-        ByRef residual() As Double, ByRef matrix() As Double, ByVal count As Long, Optional ByRef Unavailable As Boolean = False) As Boolean
+        ByRef residual() As Double, ByRef matrix() As Double, ByVal count As Long, Optional ByRef Unavailable As Boolean = False, _
+        Optional ByVal residualCount As Long = 0) As Boolean
     On Error GoTo TrialArithmetic
-    ReadTrialResidual = ReadResidual(equations, x, residual, matrix, count, Unavailable)
+    ReadTrialResidual = ReadResidual(equations, x, residual, matrix, count, Unavailable, residualCount)
     Exit Function
 TrialArithmetic:
     Dim errorNumber As Long, errorSource As String, errorDescription As String
@@ -426,9 +437,12 @@ Friend Property Get ArithmeticDiagnostic() As String
 End Property
 
 ' Проверяет контракт размеров полной касательной, не исправляя ошибочный отклик молча.
-Private Function ValidDimensions(ByRef residual() As Double, ByRef matrix() As Double, ByVal count As Long) As Boolean
-    ValidDimensions = (LBound(residual) = 1 And UBound(residual) = count And _
-        LBound(matrix, 1) = 1 And UBound(matrix, 1) = count And LBound(matrix, 2) = 1 And UBound(matrix, 2) = count)
+Private Function ValidDimensions(ByRef residual() As Double, ByRef matrix() As Double, ByVal count As Long, _
+        Optional ByVal residualCount As Long = 0) As Boolean
+    Dim rows As Long: rows = count
+    If residualCount > 0 Then rows = residualCount
+    ValidDimensions = (LBound(residual) = 1 And UBound(residual) = rows And _
+        LBound(matrix, 1) = 1 And UBound(matrix, 1) = count And LBound(matrix, 2) = 1 And UBound(matrix, 2) = rows)
 End Function
 
 ' Возвращает число чтений невязки, включая все внутренние пробы численной касательной.
@@ -475,13 +489,15 @@ Friend Property Get Restarts() As Long
     Restarts = mRestarts
 End Property
 
-' Решает исходные квадратные уравнения свежей касательной и полной регуляризованной поправкой в доверительной области.
+' Решает квадратные либо явно заданные переопределённые уравнения свежей касательной в доверительной области.
 ' Использует регуляризацию Морэ(1977), §3,5; радиус меняется по фактическому и прогнозному снижению суммы квадратов.
 ' Все пробные поправки и чтения функции входят в заданные бюджеты; малый градиент и малый шаг не заменяют конечного допуска невязки.
+' residualCount=0 сохраняет квадратный контракт; положительное число не может быть меньше числа координат.
 Friend Function TrySolveLeastSquaresTrust(ByVal equations As ICoupledEquationSystem, ByRef initial() As Double, _
         ByVal maxEvaluations As Long, ByVal maxSteps As Long, ByVal residualTolerance As Double, _
         ByRef solution() As Double, Optional ByVal relativeDifferenceStep As Double = 0.000001, _
-        Optional ByVal initialRadius As Double = 1#, Optional ByVal acceptance As ICoupledEquationAcceptance = Nothing, Optional ByVal restartOnRejectedAcceptance As Boolean = False) As Boolean
+        Optional ByVal initialRadius As Double = 1#, Optional ByVal acceptance As ICoupledEquationAcceptance = Nothing, _
+        Optional ByVal restartOnRejectedAcceptance As Boolean = False, Optional ByVal residualCount As Long = 0) As Boolean
     On Error GoTo ArithmeticFailure
     mFunctionCalls = 0: mJacobianCalls = 0: mSteps = 0: mAccepted = 0: mRestarts = 0: mStopCode = 0
     mArithmeticDiagnostic = vbNullString: mTrustAccepted = False
@@ -489,13 +505,16 @@ Friend Function TrySolveLeastSquaresTrust(ByVal equations As ICoupledEquationSys
     If equations Is Nothing Then Exit Function
     Dim count As Long: count = UBound(initial)
     If LBound(initial) <> 1 Or count < 1 Or maxEvaluations < 1 Or maxSteps < 1 Or _
-            residualTolerance < 0# Or relativeDifferenceStep < 0# Or initialRadius <= 0# Then Err.Raise 5, _
+            residualTolerance < 0# Or relativeDifferenceStep < 0# Or initialRadius <= 0# Or residualCount < 0 Then Err.Raise 5, _
             "CCoupledHybridSolver", "Проверьте размеры, бюджеты, допуск и радиус доверительной численной пробы."
+    Dim rowCount As Long: rowCount = count
+    If residualCount > 0 Then rowCount = residualCount
+    If rowCount < count Then Err.Raise 5, "CCoupledHybridSolver", "Число уравнений не может быть меньше числа координат."
     Dim x() As Double, residual() As Double, matrix() As Double, unused() As Double, trial() As Double, nextResidual() As Double
     Dim diagonal() As Double, work() As Double, gradient() As Double, movement() As Double, model() As Double
-    ReDim diagonal(1 To count): ReDim work(1 To count): ReDim gradient(1 To count): ReDim model(1 To count)
+    ReDim diagonal(1 To count): ReDim work(1 To count): ReDim gradient(1 To count): ReDim model(1 To rowCount)
     x = initial
-    If Not ReadResidual(equations, x, residual, unused, count) Then GoTo Finished
+    If Not ReadResidual(equations, x, residual, unused, count, residualCount:=rowCount) Then GoTo Finished
     RecordTrustAcceptance acceptance, x, residual
     Dim algebra As New CCoupledHybridFactorization
     Dim radius As Double, nextRadius As Double, parameter As Double, parameterIterations As Long
@@ -508,19 +527,20 @@ Friend Function TrySolveLeastSquaresTrust(ByVal equations As ICoupledEquationSys
         If mFunctionCalls >= maxEvaluations Or mSteps >= maxSteps Then mStopCode = 2: Exit Do
         mJacobianCalls = mJacobianCalls + 1
         If relativeDifferenceStep > 0# Then
-            If Not BuildDifferenceJacobian(equations, x, residual, relativeDifferenceStep, maxEvaluations, matrix, count, False, Nothing) Then Exit Do
+            If Not BuildDifferenceJacobian(equations, x, residual, relativeDifferenceStep, maxEvaluations, matrix, count, False, Nothing, rowCount) Then Exit Do
         Else
             originalResidual = residual
             mFunctionCalls = mFunctionCalls + 1
             If Not equations.TryEvaluate(x, True, residual, matrix) Then mStopCode = -1: Exit Do
-            For i = 1 To count
+            If Not ValidDimensions(residual, matrix, count, rowCount) Then mStopCode = -1: Exit Do
+            For i = 1 To rowCount
                 If residual(i) <> originalResidual(i) Then mStopCode = -1: Exit Do
             Next i
             If mStopCode <> 0 Then Exit Do
         End If
         mStopCode = TrustStopCode(acceptance, residualTolerance, restartOnRejectedAcceptance): If mStopCode <> 0 Then Exit Do
-        If Not ValidDimensions(residual, matrix, count) Then mStopCode = -1: Exit Do
-        ScaleJacobianColumns matrix, diagonal, work, count, scalingReady, algebra
+        If Not ValidDimensions(residual, matrix, count, rowCount) Then mStopCode = -1: Exit Do
+        ScaleJacobianColumns matrix, diagonal, work, count, scalingReady, algebra, rowCount
         If Not radiusReady Then
             radius = ScaledCoordinateNorm(x, diagonal, work, count, algebra)
             If radius = 0# Then radius = initialRadius
@@ -528,10 +548,10 @@ Friend Function TrySolveLeastSquaresTrust(ByVal equations As ICoupledEquationSys
         End If
         For j = 1 To count
             gradient(j) = 0#
-            For i = 1 To count: gradient(j) = gradient(j) + matrix(j, i) * residual(i): Next i
+            For i = 1 To rowCount: gradient(j) = gradient(j) + matrix(j, i) * residual(i): Next i
         Next j
-        algebra.factor matrix, residual, count, True
-        norm = algebra.VectorNorm(residual, 1, count): cost = 0.5 * norm * norm
+        algebra.factor matrix, residual, count, True, rowCount
+        norm = algebra.VectorNorm(residual, 1, rowCount): cost = 0.5 * norm * norm
         accepted = False
         Do
             If mFunctionCalls >= maxEvaluations Or mSteps >= maxSteps Then mStopCode = 2: Exit Do
@@ -539,22 +559,22 @@ Friend Function TrySolveLeastSquaresTrust(ByVal equations As ICoupledEquationSys
             stepNorm = algebra.VectorNorm(movement, 1, count)
             If stepNorm = 0# Then mStopCode = 3: Exit Do
             predictedReduction = 0#
-            For i = 1 To count
+            For i = 1 To count: predictedReduction = predictedReduction - gradient(i) * movement(i): Next i
+            For i = 1 To rowCount
                 total = 0#
                 For j = 1 To count: total = total + matrix(j, i) * movement(j): Next j
                 model(i) = total
-                predictedReduction = predictedReduction - gradient(i) * movement(i)
             Next i
-            total = algebra.VectorNorm(model, 1, count)
+            total = algebra.VectorNorm(model, 1, rowCount)
             predictedReduction = predictedReduction - 0.5 * total * total
             trial = x
             For i = 1 To count: trial(i) = x(i) + movement(i) / diagonal(i): Next i
             mSteps = mSteps + 1
-            valid = ReadTrialResidual(equations, trial, nextResidual, unused, count, trialUnavailable)
+            valid = ReadTrialResidual(equations, trial, nextResidual, unused, count, trialUnavailable, rowCount)
             actualReduction = 0#: ratio = 0#: nextNorm = 0#: nextCost = 0#
             If valid Then
                 RecordTrustAcceptance acceptance, trial, nextResidual
-                nextNorm = algebra.VectorNorm(nextResidual, 1, count): nextCost = 0.5 * nextNorm * nextNorm
+                nextNorm = algebra.VectorNorm(nextResidual, 1, rowCount): nextCost = 0.5 * nextNorm * nextNorm
                 actualReduction = cost - nextCost
                 If predictedReduction > 0# Then ratio = actualReduction / predictedReduction
                 If predictedReduction = 0# And actualReduction = 0# Then ratio = 1#

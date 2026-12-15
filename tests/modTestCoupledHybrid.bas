@@ -411,5 +411,51 @@ Public Sub TestWriteReducedCoreChecks(ByVal folder As String)
     stream.WriteLine RunTestCoupledHybrid()
     stream.WriteLine RunTestCoupledLeastSquaresTrust()
     stream.WriteLine RunTestCoupledRectangularQR()
+    stream.WriteLine RunTestCoupledRectangularTrust()
     stream.Close
 End Sub
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Проверяет лишние строки, отсутствие точного корня, касательные, размеры и общий бюджет.
+Public Function RunTestCoupledRectangularTrust() As String
+    On Error GoTo Failed
+    Dim report As String, passed As Long, failedCount As Long, adapter As New CRectangularEquationsTest
+    Dim solver As New CCoupledHybridSolver, equations As ICoupledEquationSystem, initial(1 To 2) As Double
+    Dim solution() As Double, solved As Boolean, step As Variant, mode As Variant, number As Long
+    Set equations = adapter
+    For Each step In Array(0#, 0.000001)
+        adapter.InitializeTest "Consistent"
+        solved = solver.TrySolveLeastSquaresTrust(equations, initial, 300, 100, 0.0000000001, solution, CDbl(step), residualCount:=3)
+        TestCheck solved And Abs(solution(1) - 1#) < 0.00000001 And Abs(solution(2) - 2#) < 0.00000001, _
+            "rectangular trust known root " & CStr(step), report, passed, failedCount
+        TestCheck solver.FunctionCalls = adapter.CallsTest, "rectangular trust callbacks counted " & CStr(step), report, passed, failedCount
+        TestCheck initial(1) = 0# And initial(2) = 0#, "rectangular trust input unchanged", report, passed, failedCount
+    Next step
+    adapter.InitializeTest "Inconsistent"
+    solved = solver.TrySolveLeastSquaresTrust(equations, initial, 200, 80, 0.0000000001, solution, 0#, residualCount:=3)
+    TestCheck Not solved And solver.BestResidual >= 0.333333 And solver.FunctionCalls <= 200 And solver.Steps <= 80, _
+        "rectangular nonzero least squares minimum is not equilibrium", report, passed, failedCount
+    adapter.InitializeTest "LastOnly"
+    solved = solver.TrySolveLeastSquaresTrust(equations, initial, 200, 80, 0.0000000001, solution, 0#, residualCount:=3)
+    TestCheck solved And Abs(solution(1) - 3#) < 0.00000001, "last residual row controls rank deficient root", report, passed, failedCount
+    adapter.InitializeTest "Consistent"
+    solved = solver.TrySolveLeastSquaresTrust(equations, initial, 3, 80, 0.0000000001, solution, 0.000001, residualCount:=3)
+    TestCheck Not solved And solver.FunctionCalls = 3 And solver.FunctionCalls = adapter.CallsTest And solver.Steps = 0 And solver.StopCode = 2, _
+        "rectangular partial difference matrix cannot bypass budget", report, passed, failedCount
+    For Each mode In Array("WrongShape", "RowDrift")
+        adapter.InitializeTest CStr(mode)
+        solved = solver.TrySolveLeastSquaresTrust(equations, initial, 200, 80, 0.0000000001, solution, 0#, residualCount:=3)
+        TestCheck Not solved And solver.StopCode = -1 And solver.FunctionCalls = adapter.CallsTest, _
+            "rectangular wrong shape rejected " & CStr(mode), report, passed, failedCount
+    Next mode
+    adapter.InitializeTest "Consistent"
+    On Error Resume Next
+    solved = solver.TrySolveLeastSquaresTrust(equations, initial, 200, 80, 0.0000000001, solution, 0#, residualCount:=1)
+    number = Err.Number: Err.Clear
+    On Error GoTo Failed
+    TestCheck number = 5, "underdetermined trust contract rejected", report, passed, failedCount
+    RunTestCoupledRectangularTrust = report & "TOTAL_COUPLED_RECTANGULAR_TRUST_TEST: passed=" & CStr(passed) & "; failed=" & CStr(failedCount)
+    Exit Function
+Failed:
+    RunTestCoupledRectangularTrust = report & "RUNTIME ERROR: " & Err.Source & " " & Err.Description
+End Function

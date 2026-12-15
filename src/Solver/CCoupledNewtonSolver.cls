@@ -6333,6 +6333,22 @@ Failed:
     Err.Raise number, origin, problem
 End Function
 
+' Проверяет силы, связи и радиус последней читающей пробы; не пересчитывает отклик и не принимает материал.
+Friend Function ReadProjectedEquilibriumBounds(ByRef coordinates() As Double, ByVal maximumRadius As Double, ByRef tolerance As Double) As Boolean
+    If Not mHybridActive Or mAcceptedRevision <> mHybridOriginRevision Then Exit Function
+    If WallTimeExpired Then Exit Function
+    Dim field() As Double, factor As Double, load(1 To COMPONENT_COUNT) As Double, i As Long
+    ReadEquationField coordinates, field, factor
+    If factor <= 0# Then Exit Function
+    If maximumRadius > 0# Then
+        If SpatialFieldDistance(mAccepted, field) > maximumRadius Then Exit Function
+    End If
+    tolerance = EquilibriumTolerance(mHybridAbsoluteTolerance, mHybridRelativeTolerance)
+    If Not GaugesVerified(tolerance) Then Exit Function
+    For i = 1 To COMPONENT_COUNT: load(i) = mBaseLoad(i) + factor * mLoadDirection(i): Next i
+    ReadProjectedEquilibriumBounds = (mSection.ResultantResidualNorm(mTrialResultants, load) <= tolerance)
+End Function
+
 ' Готовит распределённую меру сжатия только для пространственного закона ASD.
 Friend Function CreateDistributedCompression() As CCoupledDistributedCompression
     If Not mUseSpatialHistory Or Not HasPrincipalBoundaries Then Exit Function
