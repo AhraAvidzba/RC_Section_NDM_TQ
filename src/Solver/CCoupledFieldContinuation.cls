@@ -34,15 +34,19 @@ Private mEndMeasure As Double, mEndPhysicalLimit As Double
 Private mLastFailure As String, mReady As Boolean, mFollowed As Boolean
 Private mProgress As ICoupledContinuationProgress
 Private mTryOrdinary As Boolean, mOrdinaryAttempts As Long, mOrdinaryAccepted As Long
+Private mStepErrorShare As Double
 Private mDesignAttempts As Long
 Private mAffineAttempts As Long, mAffineAccepted As Long
 Private mEventChecks As Long, mEventAccepted As Long
+Private mPeakBefore As CCoupledASDHistoryCheckpoint, mTailBefore As CCoupledASDHistoryCheckpoint
+Private mPeakBeforeIndex As Long, mTailBeforeIndex As Long
 
 ' Фиксирует общий бюджет и единые допуски; отдельные значения по типу нагрузки отсутствуют.
 Friend Sub Initialize(ByVal solver As CCoupledNewtonSolver, ByVal path As CLoadPathVector, _
         ByVal policy As CCoupledSearchAccuracy, ByVal budget As CCoupledWallBudget, ByVal maximum As Double, _
         ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, ByVal iterations As Long, _
-        Optional ByVal progress As ICoupledContinuationProgress = Nothing, Optional ByVal tryOrdinaryCorrection As Boolean = False)
+        Optional ByVal progress As ICoupledContinuationProgress = Nothing, Optional ByVal tryOrdinaryCorrection As Boolean = False, _
+        Optional ByVal stepErrorShare As Double = 0#)
     If mReady Then InvalidInput "Регулятор продолжения уже подготовлен."
     If solver Is Nothing Or path Is Nothing Or policy Is Nothing Or budget Is Nothing Then _
         InvalidInput "Для продолжения нужны решатель, путь, точность и общий бюджет времени."
@@ -52,6 +56,9 @@ Friend Sub Initialize(ByVal solver As CCoupledNewtonSolver, ByVal path As CLoadP
         InvalidInput "Граница поиска, допуски и число итераций должны быть положительными."
     Set mSolver = solver: Set mPath = path: Set mPolicy = policy: Set mBudget = budget
     Set mProgress = progress
+    If Not IsFiniteDouble(stepErrorShare) Or stepErrorShare < 0# Or stepErrorShare > 1# Then _
+        InvalidInput "Доля численного допуска шага должна быть от нуля до единицы."
+    mStepErrorShare = stepErrorShare ' Ноль сохраняет прежний полный поиск; положительная доля ограничивает прогноз при уточнении всего пути.
     mTryOrdinary = tryOrdinaryCorrection
     Set mMeta = New CResultMeta: Set mFields = New Collection: Set mTrace = New CCoupledLoadTrace
     path.Components mOffset, mDirection
@@ -84,6 +91,7 @@ Friend Sub Follow(ByVal fields As Collection, ByVal trace As CCoupledLoadTrace)
         Exit Sub
     End If
     mSolver.UseJointSpectralTangent
+    If StopAtObservedDrop(factor) Then Exit Sub
     Do
         NotifyProgress
         If mBudget.IsExpired Then StopUnfinished True: Exit Sub
@@ -99,12 +107,7 @@ Friend Sub Follow(ByVal fields As Collection, ByVal trace As CCoupledLoadTrace)
             End If
             Exit Sub
         End If
-        If mPolicy.StopAfterFirstPeak Then
-            If factor < mPeak * (1# - mPolicy.PeakDropPercent / 100#) Then
-                StopUnfinished False, "Порог спада достигнут; точность предшествующего пика ещё не подтверждена."
-                Exit Sub
-            End If
-        End If
+        If StopAtObservedDrop(factor) Then Exit Sub
     Loop
     Exit Sub
 Interrupted:
@@ -158,6 +161,8 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
     nominal = GeomMax(MedianStep(LONG_WINDOW), MedianStep(SHORT_WINDOW))
     If nominal <= 0# Then nominal = span / (mFields.Count - older)
     If nominal <= 0# Then mLastFailure = "Принятые поля не образуют ненулевого шага.": Exit Function
+    If mPolicy.StopAfterFirstPeak And mStepErrorShare > 0# Then _
+        nominal = GeomMin(nominal, CurvatureStepLimit(factor) / STEP_GROWTH)
     mTrace.ReadPoint older, fraction, priorFactor
     bandFloor = 1# - mPolicy.MaterialStrainRelativeTolerance
     priorUse = mSolver.GoverningMaterialUse(True)
@@ -225,6 +230,7 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
                     If uncertaintyReady Then
                         If mBudget.IsExpired Then mSolver.DiscardStep: Exit Function
                         If endVerified Then mEndPhysicalLimit = material.LimitValue
+                        CacheTrialPrefix mFields.Count + 1, (found > mPeak)
                         mSolver.AcceptStep: mFields.Add field: mTrace.Add 1#, found: mAccepted = mAccepted + 1
                         If predictor = 1 Then mAffineAccepted = mAffineAccepted + 1
                         If found > mPeak Then mPeak = found: mPeakIndex = mFields.Count: mPeakActual = mActual
@@ -255,6 +261,65 @@ NextCut:
     Next predictor
 End Function
 
+' Ограничивает ошибку линейного прогноза нагрузки по двум последним секущим физической длины поля.
+' Это управление шагом; точность результата отдельно проверяет независимый полный путь.
+Private Function CurvatureStepLimit(ByVal factor As Double) As Double
+    CurvatureStepLimit = 1E+30
+    If mFields.Count < mVariableStart + 2 Or factor <= 0# Then Exit Function
+    Dim a() As Double, b() As Double, c() As Double, first As Double, second As Double
+    Dim fraction As Double, left As Double, middle As Double, right As Double, curvature As Double
+    a = mFields(mFields.Count - 2): b = mFields(mFields.Count - 1): c = mFields(mFields.Count)
+    first = mSolver.SpatialFieldDistance(a, b): second = mSolver.SpatialFieldDistance(b, c)
+    If first <= 0# Or second <= 0# Then Exit Function
+    mTrace.ReadPoint mTrace.Count - 2, fraction, left
+    If fraction <> 1# Then Exit Function
+    mTrace.ReadPoint mTrace.Count - 1, fraction, middle
+    mTrace.ReadPoint mTrace.Count, fraction, right
+    curvature = 2# * Abs((right - middle) / second - (middle - left) / first) / (first + second)
+    If curvature > 0# Then CurvatureStepLimit = Sqr(2# * mStepErrorShare * mPolicy.PeakTolerance(factor) / curvature)
+End Function
+
+' Наблюдённый спад завершает прослеживание; выдача предела требует отдельной оценки точности.
+Private Function StopAtObservedDrop(ByVal factor As Double) As Boolean
+    If Not mPolicy.StopAfterFirstPeak Then Exit Function
+    If Not mPolicy.HasRequiredPeakDrop(mPeak, 0#, factor, 0#) Then Exit Function
+    StopUnfinished False, "Порог спада достигнут; точность предшествующего пика ещё не подтверждена."
+    StopAtObservedDrop = True
+End Function
+
+' Продвигает реальное правое плечо, когда наблюдённый спад ещё не отделён от неопределённости равновесий.
+Friend Function AdvanceDropWitness() As Boolean
+    If Not mReady Or Not mFollowed Or Not mPolicy.StopAfterFirstPeak Then _
+        InvalidInput "Для уточнения спада нужна начатая ветвь поиска первого пика."
+    If mMaterialEnd Then Exit Function
+    If mBudget.IsExpired Then StopUnfinished True: Exit Function
+    Dim fraction As Double, factor As Double
+    mTrace.ReadPoint mTrace.Count, fraction, factor
+    If fraction <> 1# Then Exit Function
+    If Not AdvanceField(factor) Then
+        StopUnfinished mBudget.IsExpired
+        Exit Function
+    End If
+    StopUnfinished False, "Проверяется спад с учётом неопределённости равновесий."
+    AdvanceDropWitness = True
+End Function
+
+' Сохраняет неизменяемые снимки перед пиком и текущим правым плечом; другие истории ими не подменяются.
+Private Sub CacheTrialPrefix(ByVal index As Long, ByVal newPeak As Boolean)
+    If Not mPolicy.StopAfterFirstPeak Then Exit Sub
+    Set mTailBefore = mSolver.CaptureASDHistory: mTailBeforeIndex = index
+    If newPeak Then Set mPeakBefore = mTailBefore: mPeakBeforeIndex = index
+End Sub
+
+' Возвращает снимок для точной проверки; решатель заново сверяет весь префикс, операторы и материалы.
+Friend Function CheckpointBefore(ByVal index As Long) As CCoupledASDHistoryCheckpoint
+    If index = mPeakBeforeIndex Then
+        Set CheckpointBefore = mPeakBefore
+    ElseIf index = mTailBeforeIndex Then
+        Set CheckpointBefore = mTailBefore
+    End If
+End Function
+
 ' При пересечении заданной нагрузки принимает отдельное равновесие lambda=1.
 ' Прогноз служит только начальным полем; усилия, материал и срок проверяются заново.
 Private Function TryAcceptDesignPoint(ByRef anchor() As Double, ByRef forecast() As Double, _
@@ -270,6 +335,7 @@ Private Function TryAcceptDesignPoint(ByRef anchor() As Double, ByRef forecast()
         If Not mBudget.IsExpired And mSolver.GoverningMaterialUse(False) <= 1# And _
                 mSolver.CandidateEquilibriumUse(mAbsolute, mRelative) <= 1# Then
             mSolver.CopyTrial field, mActual
+            CacheTrialPrefix mFields.Count + 1, (mPeak < 1#)
             mSolver.AcceptStep: mFields.Add field: mTrace.Add 1#, 1#: mAccepted = mAccepted + 1
             mDesignIndex = mFields.Count
             If mPeak < 1# Then mPeak = 1#: mPeakIndex = mDesignIndex: mPeakActual = mActual

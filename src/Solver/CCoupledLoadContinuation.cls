@@ -229,7 +229,7 @@ Private Function TraceCapacityBranch(ByVal fields As Collection, ByVal maximumLa
         PreviousAcceptedLambda, mLambda, mResultants, maximumLambda, mLimitTolerance, mMaxIterations, mAbsoluteTolerance, _
         mRelativeTolerance, mAcceptedTrace, progress, mSearchAccuracy, deferPrecision, remaining, witness, _
         canFollowSphereTurn:=mNormalizedInitialStep
-    controlled.RecoverRecordedTurn
+    If Not controlled.RequiresWholeFieldPeak Then controlled.RecoverRecordedTurn
     controlled.UseSpatialTurnSource Nothing, Nothing
     Set TraceCapacityBranch = controlled
     Exit Function

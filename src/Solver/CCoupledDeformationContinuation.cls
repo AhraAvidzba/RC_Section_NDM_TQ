@@ -9,6 +9,8 @@ Attribute VB_Customizable = False
 Option Explicit
 
 Private mIncomingShoulderUncertainty As Double
+Private mRequiresWholeFieldPeak As Boolean
+Private mWholeFieldPrevious As Collection, mWholeFieldPreviousTrace As CCoupledLoadTrace
 
 ' ==========================================================================
 ' Поиск предела связанной ветви при управлении деформацией
@@ -207,6 +209,7 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
     Set mTurnFields = Nothing: Set mTurnTrace = Nothing: mTurnHighest = 0#
     mDeferredCrackSecondsRemaining = 0#: mDeferredCrackBudgetStarted = False
     Set mReachedFields = Nothing: Set mReachedTrace = Nothing: mReachedLambda = -1#
+    mRequiresWholeFieldPeak = False: Set mWholeFieldPrevious = Nothing: Set mWholeFieldPreviousTrace = Nothing
     mReachedAfterPeak = False: mReachedDescending = False
     Set mCrackPrefix = Nothing: Set mCrackPrefixTrace = Nothing: mCrackNominal = 0#
     mTensionSeen = 0: mTensionLastIndex = 0: Erase mTensionHighest: Erase mTensionPoint: mTensionTried = False: mTensionDistributedTried = False: Erase mTensionLastField
@@ -809,7 +812,10 @@ Friend Sub trace(ByVal solver As CCoupledNewtonSolver, ByVal reinforcement As CC
                     If TryFollowFirstSpatialDecline(history) Then Exit Sub
                 End If
             End If
-            If VerifyPeak(history, left, current, trial, reinforced, declinedField) Then
+            Dim peakVerified As Boolean
+            peakVerified = VerifyPeak(history, left, current, trial, reinforced, declinedField)
+            If RequestWholeFieldPeak(peakVerified, history) Then Exit Sub
+            If peakVerified Then
                 If mProvisionalPeakOutgrown Then Exit Sub
                 If mFirstPeakDropReached Then Exit Sub
                 If Not reinforced Then Exit Sub
@@ -1476,6 +1482,34 @@ Friend Function CopyPeak(ByRef Lambda As Double, ByRef accuracy As Double, ByRef
     Lambda = mPeak.Lambda: accuracy = mPeakAccuracy: designVerified = (mDesignHistoryIndex > 0)
     CopyPeak = True
 End Function
+
+' Отдельный численный проход нужен после законченного отказа уточнения; несходимость не становится физическим пределом.
+Private Function RequestWholeFieldPeak(ByVal peakVerified As Boolean, ByVal history As Collection) As Boolean
+    If Not mSearchAccuracy.StopAfterFirstPeak Or Not mSolver.HasPrincipalBoundaries Or mUsesEnvelopeControl Then Exit Function
+    Dim needsRefinement As Boolean: needsRefinement = Not peakVerified
+    If peakVerified And Not mVerifiedPeakFields Is Nothing Then _
+        needsRefinement = (mVerifiedPeakAccuracy > mSearchAccuracy.PeakTolerance(mVerifiedPeak.Lambda))
+    If Not needsRefinement Then Exit Function
+    Set mWholeFieldPrevious = New Collection
+    Dim i As Long, field() As Double
+    For i = 1 To history.Count
+        field = history(i): mWholeFieldPrevious.Add field
+    Next i
+    Set mWholeFieldPreviousTrace = mTrace.CopyPrefix(history.Count) ' Общие свойства результата могут выбрать уже уточнённую окрестность; здесь нужен именно исходный путь.
+    mRequiresWholeFieldPeak = True
+    StopSearch "Точность первого пика требует независимого уточнения всего допикового пути."
+    RequestWholeFieldPeak = True
+End Function
+
+' Позволяет оркестратору безопасно сменить численное управление между законченными проверками.
+Friend Property Get RequiresWholeFieldPeak() As Boolean
+    RequiresWholeFieldPeak = mRequiresWholeFieldPeak
+End Property
+
+' Передаёт неизменяемый исходный путь запроса, не подменяя его общей выбранной историей результата.
+Friend Sub CopyWholeFieldRequest(ByRef fields As Collection, ByRef trace As CCoupledLoadTrace)
+    Set fields = mWholeFieldPrevious: Set trace = mWholeFieldPreviousTrace
+End Sub
 
 ' Передаёт только поля до подтверждённой предельной точки и её
 ' фактические интегралы. Поздние точки нисходящего плеча не включаются.
