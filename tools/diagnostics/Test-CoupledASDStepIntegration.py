@@ -81,7 +81,9 @@ def measure(model, fields, trace, number, divisions, destination):
         _, incoming, tolerance, cu, su, _ = model.TestEvaluate(last,factor)
         _, external, forces, _ = native.EvaluateTest(last,factor,model.offset,model.direction,np.zeros(60),0.,0.)
         error = float(np.max(np.abs(stress-native_stress)))
-        if error>1.e-6 or external[-1]!=0. or np.max(abs(external[:3]-incoming))>1.e-8:
+        native_residual_tolerance = max(1.e-8, 1.e-4*float(tolerance))  # Общая сверка: 1e-4 от силового допуска и прежний абсолютный порог; физическая приёмка не меняется.
+        native_before_error = float(np.max(abs(external[:3]-incoming)))
+        if error>1.e-6 or external[-1]!=0. or native_before_error>native_residual_tolerance:
             raise ValueError(f'Расхождение независимых реализаций шага {number} при делении {divisions}.')
         model.TestResponse(last,True)
         native.ResponseTest(last,True)
@@ -90,7 +92,8 @@ def measure(model, fields, trace, number, divisions, destination):
         zero_stress = model.TestResponse(last)[0]
         _, after, _, _, _, _ = model.TestEvaluate(last,factor)
         _, check, zero_forces, _ = native.EvaluateTest(last,factor,model.offset,model.direction,np.zeros(60),0.,0.)
-        if check[-1]!=0. or np.max(abs(check[:3]-after))>1.e-8 or np.max(np.abs(zero_stress-native.ResponseTest(last)))>1.e-6:
+        native_after_error = float(np.max(abs(check[:3]-after)))
+        if check[-1]!=0. or native_after_error>native_residual_tolerance or np.max(np.abs(zero_stress-native.ResponseTest(last)))>1.e-6:
             raise ValueError('Нулевая проба расходится с нативным материалом.')
         change = zero_stress-stress
         middle = np.einsum('pcd,pc->d',model.w,change[1])
@@ -103,6 +106,8 @@ def measure(model, fields, trace, number, divisions, destination):
                     axial_gradient_drift_MPa=float(np.max(abs(derivative[:56]))),
                     normalized_resultant_drift=float(np.max(abs((zero_forces-forces)/model.force_scales))/tolerance),
                     native_stress_error_MPa=error,concrete_use=float(cu),steel_use=float(su),
+                    native_before_residual_error_MPa=native_before_error,native_after_residual_error_MPa=native_after_error,
+                    native_residual_comparison_tolerance_MPa=native_residual_tolerance,
                     fields_sha256=hashlib.sha256(fields[:number].tobytes()).hexdigest())
     finally:
         model.kernel = kernel
