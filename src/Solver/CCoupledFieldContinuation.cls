@@ -36,6 +36,7 @@ Private mProgress As ICoupledContinuationProgress
 Private mTryOrdinary As Boolean, mOrdinaryAttempts As Long, mOrdinaryAccepted As Long
 Private mDesignAttempts As Long
 Private mAffineAttempts As Long, mAffineAccepted As Long
+Private mEventChecks As Long, mEventAccepted As Long
 
 ' Фиксирует общий бюджет и единые допуски; отдельные значения по типу нагрузки отсутствуют.
 Friend Sub Initialize(ByVal solver As CCoupledNewtonSolver, ByVal path As CLoadPathVector, _
@@ -211,6 +212,16 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
                             End If
                         End If
                     End If
+                    If Not endVerified And (mPolicy.IsMaterialStrainLocalized(use) Or use = 1#) And use > priorUse Then
+                        Dim newMaterial As Boolean, candidateMaterial As CCoupledFieldMaterialControl
+                        newMaterial = (material Is Nothing)
+                        If Not material Is Nothing Then newMaterial = (kind <> material.Kind Or point <> material.Point Or side <> material.Side)
+                        If newMaterial Then
+                            If TryCandidateMaterialEvent(field, found, phase, coordinate + h, h, priorUse, factor, use, point, side, kind, candidateMaterial) Then
+                                Set material = candidateMaterial: endVerified = True: uncertaintyReady = True
+                            End If
+                        End If
+                    End If
                     If uncertaintyReady Then
                         If mBudget.IsExpired Then mSolver.DiscardStep: Exit Function
                         If endVerified Then mEndPhysicalLimit = material.LimitValue
@@ -343,6 +354,7 @@ Private Function Diagnostics() As String
         ", максимум lambda " & CStr(mPeak) & ", общий счётчик " & CStr(mBudget.ElapsedSeconds) & " с."
     If mTryOrdinary Then Diagnostics = Diagnostics & " Обычная поправка: " & CStr(mOrdinaryAccepted) & "/" & CStr(mOrdinaryAttempts) & "."
     If mDesignAttempts > 0 Then Diagnostics = Diagnostics & " Точных проверок lambda=1: " & CStr(mDesignAttempts) & "."
+    If mEventChecks > 0 Then Diagnostics = Diagnostics & " Материальных событий принято " & CStr(mEventAccepted) & "/" & CStr(mEventChecks) & "."
     If mAffineAttempts > 0 Then Diagnostics = Diagnostics & " Аффинный резерв: принято " & CStr(mAffineAccepted) & " из " & CStr(mAffineAttempts) & " проб."
     If mMaterialEnd Then Diagnostics = Diagnostics & " Материал " & CStr(mEndKind) & ", точка " & CStr(mEndPoint) & _
         ", станция " & CStr(mEndSide) & ", использование " & CStr(mEndUse) & ", ошибка lambda " & CStr(mUncertainty + mRemainder) & "."
@@ -388,3 +400,43 @@ End Property
 Private Sub InvalidInput(ByVal reason As String)
     Err.Raise 5, "CCoupledFieldContinuation", reason
 End Sub
+
+' Проверяет фактическое определяющее ограничение, даже когда шаг управлялся другой координатой.
+Private Function TryCandidateMaterialEvent(ByRef field() As Double, ByVal factor As Double, ByRef phase() As Double, _
+        ByVal coordinate As Double, ByVal h As Double, ByVal priorUse As Double, ByVal priorFactor As Double, _
+        ByVal use As Double, ByVal point As Long, ByVal side As Long, ByVal kind As ECoupledPhysicalLimitKind, _
+        ByRef material As CCoupledFieldMaterialControl) As Boolean
+    Dim revision As Long, seed As Variant, value As Double, checkedFactor As Double, checked() As Double, actual() As Double, i As Long
+    revision = mSolver.AcceptedRevision: seed = field
+    Set material = mSolver.CreateFieldMaterialControl(point, side, kind, seed)
+    If material Is Nothing Then Exit Function
+    value = material.ValueAt(field)
+    If value <= 0# Or value > material.LimitValue Then Exit Function
+    If Not mPolicy.IsMaterialStrainLocalized(value / material.LimitValue) Then Exit Function
+    material.SetTarget value: mEventChecks = mEventChecks + 1
+    If mSolver.TryGuidedEquilibrium(mOffset, mDirection, phase, coordinate, factor, checkedFactor, field, h, _
+            mAbsolute, mRelative, mIterations, checkSeed:=True, constraint:=material, refinedControl:=True) Then
+        If checkedFactor = factor And mSolver.GoverningMaterialUse(False) <= 1# Then
+            mSolver.CopyTrial checked, actual
+            Dim identical As Boolean: identical = True
+            For i = 1 To UBound(field): identical = identical And (checked(i) = field(i)): Next i
+            If identical Then
+                If mSolver.TrialLambdaUncertainty(mAbsolute, 0#, mUncertainty, componentwise:=True) Then
+                    mRemainder = (1# - use) * Abs(factor - priorFactor) / (use - priorUse)
+                    TryCandidateMaterialEvent = (mUncertainty + mRemainder <= mPolicy.MaterialTolerance(factor, factor))
+                End If
+            End If
+        End If
+    End If
+    If revision <> mSolver.AcceptedRevision Then Err.Raise 5, "CCoupledFieldContinuation", "Проверка материального события изменила принятую историю."
+    If TryCandidateMaterialEvent Then
+        mEventAccepted = mEventAccepted + 1
+        Exit Function
+    End If
+    mSolver.DiscardStep
+    If mBudget.IsExpired Then Exit Function
+    Dim load(1 To 6) As Double
+    For i = 1 To 6: load(i) = mOffset(i) + factor * mDirection(i): Next i
+    If Not mSolver.TryCheckForceField(load, field, mAbsolute, mRelative) Then _
+        Err.Raise 5, "CCoupledFieldContinuation", "Не восстановлено исходное равновесие после проверки материального события."
+End Function

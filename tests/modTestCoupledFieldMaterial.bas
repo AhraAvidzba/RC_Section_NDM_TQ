@@ -79,6 +79,18 @@ Private Sub TestFieldControls(ByRef passed As Long, ByRef failed As Long, ByRef 
                         Abs(equation.Residual(field) - expected + 0.995 * Abs(signedLimit)) < 1E-12, _
                         "steel derivative and target", passed, failed, report
                 Next mode
+                operators.CopySteelStrainProjection point, gradient, side * 0.001
+                ReDim Preserve gradient(1 To count)
+                Dim square As Double, candidate As Variant
+                square = 0#
+                For degree = 1 To count: square = square + gradient(degree) * gradient(degree): Next degree
+                If square <= 0# Then Err.Raise 5, , "Не определена физическая проекция пробной деформации стали."
+                ReDim field(1 To count)
+                For degree = 1 To count: field(degree) = direction * 0.0001 * gradient(degree) / square: Next degree
+                candidate = field
+                Set control = solver.CreateFieldMaterialControl(point, side, cplSteel, candidate)
+                TestFieldCheck control.LimitValue = Abs(signedLimit) And Abs(control.ValueAt(field) - 0.0001) < 1E-12, _
+                    "candidate steel signed limit without accepted strain " & CStr(point) & "/" & CStr(side) & "/" & CStr(direction), passed, failed, report
             Next direction
         Next point
         For Each item In Array(1, operators.ConcretePointCount)
@@ -94,6 +106,13 @@ Private Sub TestFieldControls(ByRef passed As Long, ByRef failed As Long, ByRef 
             Next direction
         Next item
     Next side
+    Dim wrongField(1 To 1) As Double, wrongCandidate As Variant, number As Long, reason As String
+    wrongCandidate = wrongField
+    On Error Resume Next
+    Set control = solver.CreateFieldMaterialControl(operators.ConcretePointCount + 1, 0, cplSteel, wrongCandidate)
+    number = Err.Number: reason = Err.Source: Err.Clear
+    On Error GoTo 0
+    TestFieldCheck number = 5 And reason = "CCoupledNewtonSolver", "candidate field dimension has a clear error", passed, failed, report
     Set control = solver.CreateFieldMaterialControl(1, 0, cplConcreteTension)
     Set equation = control
     response(0).Initialize operators, concrete(0), models, disabled

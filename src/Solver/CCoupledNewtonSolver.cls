@@ -5811,8 +5811,9 @@ Friend Sub ReadSpatialMaterialUtilization(ByRef material As Double, ByRef steel 
 End Sub
 
 ' Готовит физическую координату указанного механизма без изменения истории материалов.
+' Знак предела стали относится к переданному полю; без него используется принятое поле.
 Friend Function CreateFieldMaterialControl(ByVal point As Long, ByVal side As Long, _
-        ByVal kind As ECoupledPhysicalLimitKind) As CCoupledFieldMaterialControl
+        ByVal kind As ECoupledPhysicalLimitKind, Optional ByRef physicalField As Variant) As CCoupledFieldMaterialControl
     Dim response As CCoupledReinforcedResponse: Set response = ReinforcedResponseAtStation(side)
     If response Is Nothing Then Exit Function
     If point < 1 Or point > mPointCount Then Err.Raise 5, "CCoupledNewtonSolver", "Материальная точка находится вне подготовленного сечения."
@@ -5820,7 +5821,11 @@ Friend Function CreateFieldMaterialControl(ByVal point As Long, ByVal side As Lo
     Select Case kind
         Case cplSteel
             If point <= mSection.ConcretePointCount Then Err.Raise 5, "CCoupledNewtonSolver", "Для ограничения стали выбрана бетонная точка."
-            response.ReadSteelStrain mSection, point, mAccepted, strain, limit, side * SPATIAL_HALF_STEP
+            Dim materialField() As Double
+            If IsMissing(physicalField) Then materialField = mAccepted Else materialField = physicalField
+            If LBound(materialField) <> 1 Or UBound(materialField) <> mDegreeCount Then _
+                Err.Raise 5, "CCoupledNewtonSolver", "Размер поля материальной координаты не совпадает с решателем."
+            response.ReadSteelStrain mSection, point, materialField, strain, limit, side * SPATIAL_HALF_STEP
         Case cplConcreteCompression, cplConcreteTension
             limit = response.ConcreteStrainLimit(kind = cplConcreteCompression)
         Case Else
