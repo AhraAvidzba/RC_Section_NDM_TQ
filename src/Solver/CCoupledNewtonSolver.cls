@@ -9161,11 +9161,12 @@ Friend Function JointMaterialAdvances(ByRef previous() As Double, ByRef current(
 End Function
 
 ' Строит предельное направление по последовательности читающих проб со стороны движения.
+' Однопроходный прогноз не требует повторной сходимости направления; физическое равновесие проверяет корректор.
 Friend Function PredictJointArcPlane(ByRef offset() As Double, ByRef direction() As Double, _
         ByRef previous() As Double, ByRef current() As Double, ByVal factor As Double, ByVal requested As Double, _
         ByVal fraction As Double, ByRef field() As Double, ByRef estimate As Double, ByRef row() As Double, _
         ByRef target As Double, ByRef passes As Long, ByRef change As Double, Optional ByVal loadWeight As Double = 0#, _
-        Optional ByVal previousFactor As Double = 0#) As Boolean
+        Optional ByVal previousFactor As Double = 0#, Optional ByVal singlePass As Boolean = False) As Boolean
     Dim movement() As Double, forward() As Double, width As Double, origin As Double, degree As Long, size As Long
     Dim matrix() As Double, tangent() As Double, load(1 To COMPONENT_COUNT) As Double, length As Double
     movement = current
@@ -9193,8 +9194,9 @@ Friend Function PredictJointArcPlane(ByRef offset() As Double, ByRef direction()
         movement(degree) = requested / width * movement(degree)
         field(degree) = current(degree) + movement(degree)
     Next degree
-    Dim oldForecast() As Double: size = mDegreeCount + 1
-    For passes = 1 To 8
+    Dim oldForecast() As Double, passLimit As Long: size = mDegreeCount + 1
+    passLimit = 8: If singlePass Then passLimit = 1
+    For passes = 1 To passLimit
         forward = current
         For degree = 1 To mDegreeCount: forward(degree) = current(degree) + fraction * movement(degree): Next degree
         If Not Evaluate(forward, True, recordTrial:=False, forceEquationsOnly:=True) Then Exit Function
@@ -9225,7 +9227,8 @@ Friend Function PredictJointArcPlane(ByRef offset() As Double, ByRef direction()
         change = change / requested
         If change < 0.00001 Then Exit For
     Next passes
-    If estimate <= 0# Or passes > 8 Then Exit Function
+    If singlePass Then passes = GeomMin(passes, 1)
+    If estimate <= 0# Or (Not singlePass And passes > passLimit) Then Exit Function
     If loadWeight > 0# Then
         PredictJointArcPlane = JointMaterialDirection(current, field, movement, row, target, width)
     Else
