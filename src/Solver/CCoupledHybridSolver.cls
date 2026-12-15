@@ -67,8 +67,10 @@ Friend Function TrySolve(ByVal equations As ICoupledEquationSystem, ByRef initia
         Optional ByVal maxRestarts As Long = 0, Optional ByVal relativeDifferenceStep As Double = 0#, _
         Optional ByVal automaticScaling As Boolean = False, Optional ByVal freshJacobian As Boolean = False, _
         Optional ByVal captureDifferenceBracket As Boolean = False, Optional ByVal differenceObserver As ICoupledDifferenceObserver = Nothing, _
-        Optional ByVal completeNewtonLineSearch As Boolean = False, Optional ByVal reuseExactJacobian As Boolean = False) As Boolean
-    mRestarts = 0
+        Optional ByVal completeNewtonLineSearch As Boolean = False, Optional ByVal reuseExactJacobian As Boolean = False, _
+        Optional ByVal acceptance As ICoupledEquationAcceptance = Nothing) As Boolean
+    If completeNewtonLineSearch And Not acceptance Is Nothing Then Err.Raise 5, "CCoupledHybridSolver", "Полная физическая приёмка этого варианта поддерживается только для HYBRJ."
+    mRestarts = 0: mTrustAccepted = False
     mArithmeticDiagnostic = vbNullString
     mHasDifferenceBracket = False: mDifferenceScore = 0#: mDifferenceColumn = 0
     Erase mDifferenceBefore: Erase mDifferenceAfter
@@ -83,7 +85,7 @@ Friend Function TrySolve(ByVal equations As ICoupledEquationSystem, ByRef initia
                 residualTolerance, relativeDifferenceStep, solution, captureDifferenceBracket, differenceObserver)
         Else
             solved = SolveFrom(equations, start, maxEvaluations - usedFunctions, maxSteps - usedSteps, _
-                residualTolerance, stepTolerance, initialRadius, relativeDifferenceStep, solution, automaticScaling, freshJacobian, captureDifferenceBracket, differenceObserver, reuseExactJacobian)
+                residualTolerance, stepTolerance, initialRadius, relativeDifferenceStep, solution, automaticScaling, freshJacobian, captureDifferenceBracket, differenceObserver, reuseExactJacobian, acceptance)
         End If
         usedFunctions = usedFunctions + mFunctionCalls: usedJacobians = usedJacobians + mJacobianCalls
         usedSteps = usedSteps + mSteps: usedAccepted = usedAccepted + mAccepted
@@ -166,9 +168,10 @@ Private Function SolveFrom(ByVal equations As ICoupledEquationSystem, ByRef init
         ByVal maxEvaluations As Long, ByVal maxSteps As Long, ByVal residualTolerance As Double, _
         ByVal stepTolerance As Double, ByVal initialRadius As Double, ByVal relativeDifferenceStep As Double, _
         ByRef solution() As Double, ByVal automaticScaling As Boolean, ByVal freshJacobian As Boolean, _
-        ByVal captureDifferenceBracket As Boolean, ByVal differenceObserver As ICoupledDifferenceObserver, ByVal reuseExactJacobian As Boolean) As Boolean
+        ByVal captureDifferenceBracket As Boolean, ByVal differenceObserver As ICoupledDifferenceObserver, ByVal reuseExactJacobian As Boolean, _
+        ByVal acceptance As ICoupledEquationAcceptance) As Boolean
     On Error GoTo ArithmeticFailure
-    mFunctionCalls = 0: mJacobianCalls = 0: mSteps = 0: mAccepted = 0: mStopCode = 0
+    mFunctionCalls = 0: mJacobianCalls = 0: mSteps = 0: mAccepted = 0: mStopCode = 0: mTrustAccepted = False
     mBestNorm = 1E+300: mHasBest = False: Erase mBest: Erase mBestResidual: Erase solution
     If equations Is Nothing Then Exit Function
     Dim count As Long: count = UBound(initial)
@@ -179,6 +182,7 @@ Private Function SolveFrom(ByVal equations As ICoupledEquationSystem, ByRef init
     Dim phase As String: phase = "исходный отклик"
     x = initial
     If Not ReadResidual(equations, x, residual, matrix, count) Then GoTo Finished
+    RecordTrustAcceptance acceptance, x, residual
     Dim algebra As New CCoupledHybridFactorization
     Dim norm As Double, nextNorm As Double, xnorm As Double, radius As Double, movementNorm As Double
     norm = algebra.VectorNorm(residual, 1, count)
@@ -192,7 +196,7 @@ Private Function SolveFrom(ByVal equations As ICoupledEquationSystem, ByRef init
     For i = 1 To count: diagonal(i) = 1#: Next i
     first = True
     Do
-        If mBestNorm <= residualTolerance Then mStopCode = 1: Exit Do
+        If TrustConverged(acceptance, residualTolerance) Then mStopCode = 1: Exit Do
         If mFunctionCalls >= maxEvaluations Or mSteps >= maxSteps Then mStopCode = 2: Exit Do
         phase = "полная касательная"
         If relativeDifferenceStep > 0# Then
@@ -244,6 +248,12 @@ RetryDoglegTrial:
                 If radius = 0# Or radius <= stepTolerance * xnorm Then mStopCode = 3: Exit Do
                 GoTo RetryDoglegTrial ' Неудачная проба уже учтена в mSteps и mFunctionCalls.
             End If
+            If Not acceptance Is Nothing Then
+                RecordTrustAcceptance acceptance, trial, nextResidual
+                If TrustConverged(acceptance, residualTolerance) Then
+                    mStopCode = 1: mAccepted = mAccepted + 1: Exit Do
+                End If
+            End If
             nextNorm = algebra.VectorNorm(nextResidual, 1, count)
             actualReduction = -1#
             If nextNorm < norm Then actualReduction = 1# - (nextNorm / norm) ^ 2
@@ -269,7 +279,7 @@ RetryDoglegTrial:
             If actualReduction >= 0.001 Then slowSteps = 0
             If fresh Then slowMatrices = slowMatrices + 1
             If actualReduction >= 0.1 Then slowMatrices = 0
-            If mBestNorm <= residualTolerance Then mStopCode = 1: Exit Do
+            If TrustConverged(acceptance, residualTolerance) Then mStopCode = 1: Exit Do
             If radius <= stepTolerance * xnorm Or norm = 0# Then mStopCode = 1: Exit Do
             If mFunctionCalls >= maxEvaluations Or mSteps >= maxSteps Then mStopCode = 2
             If 0.1 * GeomMax(0.1 * radius, movementNorm) <= MACHINE_EPSILON * xnorm Then mStopCode = 3
@@ -288,7 +298,7 @@ RetryDoglegTrial:
 Finished:
     If mHasBest Then
         solution = mBest
-        SolveFrom = (mBestNorm <= residualTolerance)
+        SolveFrom = (TrustConverged(acceptance, residualTolerance))
     End If
     Exit Function
 ArithmeticFailure:

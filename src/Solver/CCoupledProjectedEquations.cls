@@ -176,3 +176,22 @@ End Function
 Friend Sub CopyLeft(ByRef basis() As Double)
     basis = mLeft
 End Sub
+
+
+' Читает скалярную строку в том же правом базисе, не пересчитывая остальные материальные точки.
+Friend Function TryReadFieldConstraint(ByRef coordinates() As Double, ByVal withGradient As Boolean, _
+        ByRef value As Double, ByRef gradient() As Double) As Boolean
+    Dim full() As Double, row() As Double, raw As Double, i As Long, j As Long
+    If Not TryMap(coordinates, full) Then Exit Function
+    If Not mOwner.TryReadFieldConstraint(full, withGradient, raw, row) Then Exit Function
+    value = raw / mControlTolerance
+    If withGradient Then
+        ReDim gradient(1 To mColumns)
+        For j = 1 To mColumns
+            For i = 1 To mSize: gradient(j) = gradient(j) + row(i) * mRight(i, j) / mControlTolerance: Next i
+        Next j
+    Else
+        Erase gradient
+    End If
+    TryReadFieldConstraint = True
+End Function

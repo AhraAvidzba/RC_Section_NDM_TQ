@@ -149,6 +149,10 @@ Private mCandidateReady As Boolean
 Private mYieldRecoveryTried As Boolean, mSameControlRecoveryTried As Boolean
 Private mRecoveredControlReady As Boolean
 Private mFieldConstraint As ICoupledFieldConstraint
+' Численный старт короткой поправки относится только к одной принятой ревизии и одному условию управления.
+Private mFieldSeedActive As Boolean, mFieldSeedReady As Boolean
+Private mFieldSeedRevision As Long, mFieldSeedConstraint As ICoupledFieldConstraint
+Private mFieldSeed() As Double, mFieldSeedLambda As Double, mFieldSeedUse As Double, mFieldSeedInitialUse As Double
 Private mScalarControl As ICoupledScalarConstraint ' Действующая нелинейная строка управления только в неизменном гибридном контексте.
 Private mSameControlInitialFailure As String
 Private mRecoveredProjection() As Double
@@ -280,6 +284,7 @@ End Sub
 
 ' Начинает независимую траекторию. Принятое поле и история других LC здесь не используются.
 Friend Sub ResetHistory()
+    DiscardFieldSeed
     Set mScalarControl = Nothing
     mFixedForceEquations = False: mHybridActive = False
     mResponse.ClearHistory
@@ -1412,6 +1417,7 @@ TangentReady:
         If mConsistentControl And norm > tolerance And norm <= SMALL_STRAIN_MAX_NORM * tolerance Then
             If TryWarpGaugeEquilibrium(current, load, tolerance) Then norm = mLastNorm
         End If
+        If mFieldSeedActive Then RememberFieldSeed current, currentLambda, norm, tolerance
         If norm <= tolerance Then
             If mConsistentControl Or mRefinedControlTangent Then
                 If Not Evaluate(current, False) Then
@@ -9521,10 +9527,10 @@ Private Function TryReducedFieldCorrection(ByVal strainStep As Double, ByVal pas
     SetControlledLoad acceptedLambda, load
     forceTolerance = EquilibriumTolerance(mHybridAbsoluteTolerance, mHybridRelativeTolerance)
     ReDim zero(1 To size)
-    If Not ReadEquationSystem(zero, True, raw, tangent, True) Then GoTo RestoreContext
     mReducedFieldDetails = "подготовка физического базиса"
     PrepareSpatialArcMetric
     If mMinimaxBasis Is Nothing Then
+        If Not ReadEquationSystem(zero, True, raw, tangent, True) Then GoTo RestoreContext
         Dim basis As New CCoupledMinimaxBasis
         If Not basis.Prepare(physical, GAUGE_COUNT, tangent, mSpatialArcMetric, mHybridScales) Then GoTo RestoreContext
         Set mMinimaxBasis = basis
@@ -9578,7 +9584,7 @@ Private Function TryReducedFieldCorrection(ByVal strainStep As Double, ByVal pas
         seedCoordinates(j) = value / (strainStep * strainStep)
     Next j
     seedCoordinates(columns) = (savedSeed(size) - mHybridSeed(size)) / mHybridScales(size)
-    Dim testSecant() As Double: testSecant = seedCoordinates
+    Dim secantCoordinates() As Double: secantCoordinates = seedCoordinates
     Erase seedCoordinates: ReDim seedCoordinates(1 To columns)
     If Not system.TryEvaluate(seedCoordinates, True, residual, matrix) Then GoTo RestoreContext
     Dim affine() As Double, affineScales() As Double, affineMatrix() As Double, affineQr As New CCoupledHybridFactorization
@@ -9602,29 +9608,42 @@ Private Function TryReducedFieldCorrection(ByVal strainStep As Double, ByVal pas
     For i = 1 To mDegreeCount: automaticGap = automaticGap - mControlProjection(i) * mAccepted(i): Next i
     fieldRadius = 2# * GeomMax(Abs(automaticGap), SpatialFieldDistance(mAccepted, automaticField))
 
+    equations.LimitAcceptanceRadius fieldRadius
     Dim square As New CCoupledReducedEquations, left() As Double, normalized() As Double, squareResult() As Double
     Dim squareSystem As ICoupledEquationSystem, hybrid As New CCoupledHybridSolver, minimized() As Double, solved As Boolean
     equations.CopyLeft left
     mReducedFieldDetails = "подготовка независимых уравнений"
-    square.Initialize system, left, forceTolerance, controlTolerance, testSecant, mWallBudget
+    square.Initialize system, left, forceTolerance, controlTolerance, secantCoordinates, mWallBudget
     Set squareSystem = square
+    Dim acceptance As ICoupledEquationAcceptance: Set acceptance = square
     Dim hybridDetails As String, seedName As String
     Dim remainingCalls As Long, remainingSteps As Long, field() As Double, factor As Double, controlError As Double
     remainingCalls = 5 * passes: remainingSteps = 5 * passes
     If maximumCalls > 0 Then remainingCalls = GeomMin(remainingCalls, maximumCalls): remainingSteps = GeomMin(remainingSteps, maximumCalls)
     If WallTimeExpired Or remainingCalls < 1 Or remainingSteps < 1 Then GoTo RestoreContext
-    If Not affineForecast Then
-        square.Pack testSecant, normalized: seedName = "секущий прогноз"
+    Dim scalar As ICoupledScalarConstraint, secantNormal() As Double, affineNormal() As Double
+    Dim controlRow() As Double, secantValue As Double, affineValue As Double, preferAffine As Boolean
+    Dim useAffine As Boolean, readable As Boolean
+    Set scalar = square
+    square.Pack secantCoordinates, secantNormal: square.Pack seedCoordinates, affineNormal
+    readable = scalar.TryEvaluate(secantNormal, True, secantValue, controlRow)
+    If readable Then readable = scalar.TryEvaluate(affineNormal, True, affineValue, controlRow)
+    If readable Then preferAffine = (Abs(secantValue) > controlTolerance And Abs(affineValue) < Abs(secantValue))
+    useAffine = (preferAffine Xor affineForecast)
+    If useAffine Then
+        normalized = affineNormal: seedName = "аффинный прогноз"
     Else
-        square.Pack seedCoordinates, normalized: seedName = "аффинный прогноз"
+        normalized = secantNormal: seedName = "секущий прогноз"
     End If
     Set hybrid = New CCoupledHybridSolver
     mReducedFieldDetails = "независимое нелинейное решение; " & seedName
     solved = hybrid.TrySolve(squareSystem, normalized, remainingCalls, remainingSteps, mHybridAbsoluteTolerance * 0.001, _
-        0.0000001, 1#, squareResult)
+        0.0000001, 1#, squareResult, acceptance:=acceptance)
     mHybridSteps = mHybridSteps + hybrid.Steps: mHybridMatrices = mHybridMatrices + hybrid.JacobianCalls
     mHybridEvaluations = mHybridEvaluations + hybrid.FunctionCalls
     hybridDetails = "; " & seedName & "; HYBRJ код " & CStr(hybrid.StopCode) & ", поправок " & CStr(hybrid.Steps) & ", проб " & CStr(hybrid.FunctionCalls)
+    hybridDetails = hybridDetails & "; control_readable=" & CStr(readable) & "; prefer_affine=" & CStr(preferAffine) & _
+        "; secant_control=" & CStr(secantValue) & "; affine_control=" & CStr(affineValue)
     mReducedFieldDetails = "независимое нелинейное решение" & hybridDetails
     If Not hybrid.HasBestPoint Then GoTo RestoreContext
     square.Unpack squareResult, minimized
@@ -9658,3 +9677,64 @@ Failed:
     On Error GoTo 0
     Err.Raise number, source, description
 End Function
+
+
+' Возвращает действующую строку управления и её производную в нормированных координатах владельца.
+Friend Function TryReadFieldConstraint(ByRef normalized() As Double, ByVal withGradient As Boolean, _
+        ByRef value As Double, ByRef gradient() As Double) As Boolean
+    If Not mHybridActive Or mFieldConstraint Is Nothing Then Exit Function
+    Dim field() As Double, factor As Double, physical() As Double, i As Long
+    ReadEquationField normalized, field, factor
+    value = ControlResidual(field)
+    If withGradient Then
+        mFieldConstraint.CopyGradient field, physical
+        ReDim gradient(1 To mDegreeCount + 1)
+        For i = 1 To mDegreeCount: gradient(i) = physical(i) * mReferenceModulus * mHybridScales(i): Next i
+    Else
+        Erase gradient
+    End If
+    TryReadFieldConstraint = True
+End Function
+
+' Разрешает сохранить уже вычисленное поле одной короткой поправки, не принимая материал.
+Friend Sub BeginFieldSeed(ByVal constraint As ICoupledFieldConstraint)
+    DiscardFieldSeed
+    If constraint Is Nothing Then Err.Raise 5, "CCoupledNewtonSolver", "Для численного прогноза нужно условие управления."
+    mFieldSeedRevision = mAcceptedRevision: Set mFieldSeedConstraint = constraint
+    mFieldSeedActive = True
+End Sub
+
+' Читает только готовые значения текущего вычисления; новых материальных проб здесь нет.
+Private Sub RememberFieldSeed(ByRef field() As Double, ByVal factor As Double, ByVal norm As Double, ByVal tolerance As Double)
+    If Not mControlActive Or mFieldConstraint Is Nothing Then Exit Sub
+    If mAcceptedRevision <> mFieldSeedRevision Then _
+        Err.Raise 5, "CCoupledNewtonSolver", "Принятая история изменилась во время короткой поправки."
+    If Not (mFieldConstraint Is mFieldSeedConstraint) Then Exit Sub
+    If tolerance <= 0# Or Not IsFiniteDouble(norm) Or Not IsFiniteDouble(factor) Then _
+        Err.Raise 5, "CCoupledNewtonSolver", "Не удалось сохранить конечный численный прогноз."
+    If Not mFieldSeedReady Then mFieldSeedInitialUse = norm / tolerance
+    If Not mFieldSeedReady Or norm / tolerance < mFieldSeedUse Then
+        mFieldSeed = field: mFieldSeedLambda = factor: mFieldSeedUse = norm / tolerance
+        mFieldSeedReady = True
+    End If
+End Sub
+
+' Передаёт независимую копию старта и завершает его срок действия, освобождая ссылку на условие.
+Friend Function TryCopyFieldSeed(ByVal constraint As ICoupledFieldConstraint, ByRef field() As Double, _
+        ByRef factor As Double, ByRef use As Double, ByRef initialUse As Double) As Boolean
+    mFieldSeedActive = False
+    If mFieldSeedReady And mAcceptedRevision = mFieldSeedRevision Then
+        If constraint Is mFieldSeedConstraint Then
+            field = mFieldSeed: factor = mFieldSeedLambda: use = mFieldSeedUse: initialUse = mFieldSeedInitialUse
+            TryCopyFieldSeed = True
+        End If
+    End If
+    DiscardFieldSeed
+End Function
+
+' Удаляет только временный численный прогноз; принятое поле и материальная история сохраняются.
+Friend Sub DiscardFieldSeed()
+    mFieldSeedActive = False: mFieldSeedReady = False
+    Set mFieldSeedConstraint = Nothing
+    Erase mFieldSeed
+End Sub

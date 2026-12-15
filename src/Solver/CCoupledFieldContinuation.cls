@@ -34,6 +34,7 @@ Private mEndMeasure As Double, mEndPhysicalLimit As Double
 Private mLastFailure As String, mReady As Boolean, mFollowed As Boolean
 Private mProgress As ICoupledContinuationProgress
 Private mTryOrdinary As Boolean, mOrdinaryAttempts As Long, mOrdinaryAccepted As Long
+Private mOrdinarySeedReused As Long
 Private mStepErrorShare As Double
 Private mDesignAttempts As Long
 Private mAffineAttempts As Long, mAffineAccepted As Long
@@ -150,7 +151,9 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
     Dim point As Long, side As Long, kind As ECoupledPhysicalLimitKind, endVerified As Boolean, uncertaintyReady As Boolean
     Dim selected As ICoupledFieldConstraint, plane As CCoupledFieldPhaseControl, material As CCoupledFieldMaterialControl
     Dim bandFloor As Double, materialUse As Double, controlThreshold As Double
+    Dim materialAnchor As Double, materialGoal As Double
     Dim predictor As Long, availableCalls(0 To MAX_STEP_CUTS) As Long, solved As Boolean
+    Dim desiredCoordinate As Double, tangentPhase() As Double, priorAccepted() As Double, predictionPasses As Long, predictionChange As Double, probeFraction As Double
     anchor = mFields(mFields.Count): older = GeomMax(mVariableStart, mFields.Count - DIRECTION_WINDOW): past = mFields(older)
     motion = anchor
     For i = 1 To UBound(anchor): motion(i) = anchor(i) - past(i): Next i
@@ -170,8 +173,9 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
     If priorUse >= controlThreshold Then
         Set material = mSolver.CreateGoverningFieldControl()
         If Not material Is Nothing Then
-            materialUse = material.ValueAt(anchor) / material.LimitValue
-            material.SetTarget GeomMin(1#, 1# - 0.5 * (1# - GeomMax(bandFloor, materialUse))) * material.LimitValue
+            materialAnchor = material.ValueAt(anchor): materialUse = materialAnchor / material.LimitValue
+            materialGoal = GeomMin(1#, 1# - 0.5 * (1# - GeomMax(bandFloor, materialUse))) * material.LimitValue
+            material.SetTarget materialGoal
         End If
     End If
     ' Резерв включается только после отказа всех штатных размеров шага, сохраняя уже успешные траектории.
@@ -180,14 +184,32 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
             If mBudget.IsExpired Then Exit Function
             If predictor = 1 And availableCalls(cut) < 1 Then GoTo NextCut
             h = STEP_GROWTH * nominal / (2# ^ cut)
+            If Not material Is Nothing Then
+                If cut = 0 Then
+                    material.SetTarget materialGoal
+                Else
+                    material.SetTarget materialAnchor + (materialGoal - materialAnchor) / (2# ^ cut)
+                End If
+            End If
             Set plane = New CCoupledFieldPhaseControl: plane.Initialize phase, coordinate + h
             Set selected = plane
             If Not material Is Nothing Then Set selected = material
             forecast = anchor
             For i = 1 To UBound(anchor): forecast(i) = anchor(i) + h * motion(i) / span: Next i
             guess = factor + h * (factor - priorFactor) / span
+            desiredCoordinate = coordinate + h
             mLastFailure = vbNullString
-            solved = TryCorrection(phase, coordinate + h, guess, found, forecast, h, factor, selected, _
+            If material Is Nothing Then
+                priorAccepted = mFields(mFields.Count - 1)
+                probeFraction = 0.01 * mSolver.SpatialFieldDistance(priorAccepted, anchor) / h
+                If Not mSolver.PredictJointArcPlane(mOffset, mDirection, priorAccepted, anchor, factor, h, probeFraction, forecast, guess, tangentPhase, desiredCoordinate, predictionPasses, predictionChange, singlePass:=True) Then
+                    mLastFailure = "Не подготовлен касательный прогноз продолжения."
+                    GoTo RejectTrial
+                End If
+                phase = tangentPhase
+                Set plane = New CCoupledFieldPhaseControl: plane.Initialize phase, desiredCoordinate: Set selected = plane
+            End If
+            solved = TryCorrection(phase, desiredCoordinate, guess, found, forecast, h, factor, selected, _
                 affineForecast:=(predictor = 1), maximumCalls:=availableCalls(cut))
             If predictor = 0 Then availableCalls(cut) = GeomMax(0, 5 * mIterations - mSolver.CorrectionFunctionCalls)
             If solved Then
@@ -222,7 +244,7 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
                         newMaterial = (material Is Nothing)
                         If Not material Is Nothing Then newMaterial = (kind <> material.Kind Or point <> material.Point Or side <> material.Side)
                         If newMaterial Then
-                            If TryCandidateMaterialEvent(field, found, phase, coordinate + h, h, priorUse, factor, use, point, side, kind, candidateMaterial) Then
+                            If TryCandidateMaterialEvent(field, found, phase, desiredCoordinate, h, priorUse, factor, use, point, side, kind, candidateMaterial) Then
                                 Set material = candidateMaterial: endVerified = True: uncertaintyReady = True
                             End If
                         End If
@@ -353,11 +375,17 @@ Private Function TryCorrection(ByRef phase() As Double, ByVal coordinate As Doub
         ByRef found As Double, ByRef forecast() As Double, ByVal h As Double, ByVal acceptedFactor As Double, _
         ByVal selected As ICoupledFieldConstraint, Optional ByVal affineForecast As Boolean = False, _
         Optional ByVal maximumCalls As Long = 0) As Boolean
+    On Error GoTo Failed
+    Dim guidedForecast() As Double, guidedGuess As Double
+    guidedForecast = forecast: guidedGuess = guess
     If mTryOrdinary And Not affineForecast Then
         Dim revision As Long, trial() As Double, anchor() As Double, resultants() As Double, valid As Boolean
         revision = mSolver.AcceptedRevision: mOrdinaryAttempts = mOrdinaryAttempts + 1
+        mSolver.BeginFieldSeed selected
         valid = mSolver.TryDeformationStep(mOffset, mDirection, phase, coordinate, guess, found, _
             mAbsolute, mRelative, GeomMin(ORDINARY_CORRECTION_ITERATIONS, mIterations), consistentControl:=True, initialField:=forecast, fieldConstraint:=selected)
+        Dim seed() As Double, seedLambda As Double, seedUse As Double, seedInitialUse As Double, hasSeed As Boolean
+        hasSeed = mSolver.TryCopyFieldSeed(selected, seed, seedLambda, seedUse, seedInitialUse)
         If mSolver.AcceptedRevision <> revision Then InvalidInput "Обычная проба изменила принятую историю продолжения."
         If valid Then
             mSolver.CopyTrial trial, resultants: mSolver.CopyAccepted anchor
@@ -368,13 +396,25 @@ Private Function TryCorrection(ByRef phase() As Double, ByVal coordinate As Doub
             mOrdinaryAccepted = mOrdinaryAccepted + 1: TryCorrection = True
             Exit Function
         End If
+        If hasSeed And seedUse < seedInitialUse And seedLambda > 0# And seedLambda <= mMaximum Then
+            mSolver.CopyAccepted anchor
+            If mSolver.SpatialFieldDistance(anchor, seed) <= 2# * h Then
+                guidedForecast = seed: guidedGuess = seedLambda: mOrdinarySeedReused = mOrdinarySeedReused + 1
+            End If
+        End If
         mSolver.DiscardStep
     End If
     If mBudget.IsExpired Then Exit Function
     If affineForecast Then mAffineAttempts = mAffineAttempts + 1
-    TryCorrection = mSolver.TryGuidedEquilibrium(mOffset, mDirection, phase, coordinate, guess, found, forecast, _
+    TryCorrection = mSolver.TryGuidedEquilibrium(mOffset, mDirection, phase, coordinate, guidedGuess, found, guidedForecast, _
         h, mAbsolute, mRelative, mIterations, constraint:=selected, refinedControl:=True, _
         acceptedFieldRadius:=h, acceptedLambda:=acceptedFactor, affineFieldForecast:=affineForecast, maximumFieldCalls:=maximumCalls)
+    Exit Function
+Failed:
+    Dim number As Long, source As String, reason As String
+    number = Err.Number: source = Err.Source: reason = Err.Description
+    mSolver.DiscardFieldSeed
+    Err.Raise number, source, reason
 End Function
 
 ' Наблюдатель получает независимые снимки; изменяемая коллекция решателя наружу не передаётся.
@@ -419,6 +459,7 @@ Private Function Diagnostics() As String
     Diagnostics = "Продолжение полного поля: принято " & CStr(mAccepted) & ", отклонено " & CStr(mRejected) & _
         ", максимум lambda " & CStr(mPeak) & ", общий счётчик " & CStr(mBudget.ElapsedSeconds) & " с."
     If mTryOrdinary Then Diagnostics = Diagnostics & " Обычная поправка: " & CStr(mOrdinaryAccepted) & "/" & CStr(mOrdinaryAttempts) & "."
+    If mOrdinarySeedReused > 0 Then Diagnostics = Diagnostics & " Прогнозов из обычной поправки: " & CStr(mOrdinarySeedReused) & "."
     If mDesignAttempts > 0 Then Diagnostics = Diagnostics & " Точных проверок lambda=1: " & CStr(mDesignAttempts) & "."
     If mEventChecks > 0 Then Diagnostics = Diagnostics & " Материальных событий принято " & CStr(mEventAccepted) & "/" & CStr(mEventChecks) & "."
     If mAffineAttempts > 0 Then Diagnostics = Diagnostics & " Аффинный резерв: принято " & CStr(mAffineAccepted) & " из " & CStr(mAffineAttempts) & " проб."

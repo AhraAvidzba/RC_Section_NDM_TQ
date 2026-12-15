@@ -9,6 +9,8 @@ Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
 Option Explicit
 Implements ICoupledEquationSystem
+Implements ICoupledEquationAcceptance
+Implements ICoupledScalarConstraint
 
 ' ==========================================================================
 ' Независимые уравнения в МПа для штатного гибридного корректора
@@ -89,4 +91,29 @@ Private Function ICoupledEquationSystem_TryEvaluate(ByRef coordinates() As Doubl
         Next j
     End If
     ICoupledEquationSystem_TryEvaluate = True
+End Function
+
+
+' Проверяет последнюю точную пробу по всем физическим уравнениям и ограничениям владельца.
+Private Function ICoupledEquationAcceptance_IsConverged(ByRef coordinates() As Double) As Boolean
+    Dim physical() As Double, acceptance As ICoupledEquationAcceptance
+    Unpack coordinates, physical: Set acceptance = mSource
+    ICoupledEquationAcceptance_IsConverged = acceptance.IsConverged(physical)
+End Function
+
+' Передаёт ту же скалярную строку в нормированных координатах квадратной системы.
+Private Function ICoupledScalarConstraint_TryEvaluate(ByRef coordinates() As Double, ByVal withGradient As Boolean, _
+        ByRef value As Double, ByRef gradient() As Double) As Boolean
+    mBudget.RequireAvailable
+    Dim original() As Double, row() As Double, raw As Double, i As Long
+    Unpack coordinates, original
+    If Not mSource.TryReadFieldConstraint(original, withGradient, raw, row) Then Exit Function
+    value = raw * mControlScale
+    If withGradient Then
+        ReDim gradient(1 To mCount)
+        For i = 1 To mCount: gradient(i) = row(i) * mControlScale * mScales(i): Next i
+    Else
+        Erase gradient
+    End If
+    ICoupledScalarConstraint_TryEvaluate = True
 End Function
