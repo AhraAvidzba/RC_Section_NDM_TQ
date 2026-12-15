@@ -1,0 +1,23 @@
+[
+  {
+    "file": "Pohl2014_AdaptivePathFollowingThesis.pdf",
+    "url": "https://elib.uni-stuttgart.de/server/api/core/bitstreams/b99815ed-8426-42b0-ae67-edec731279c5/content",
+    "retrieved": "2026-12-15",
+    "resolved_url": "https://elib.uni-stuttgart.de/server/api/core/bitstreams/b99815ed-8426-42b0-ae67-edec731279c5/content",
+    "content_status": "Downloaded primary source; reading scope documented separately.",
+    "bytes": 18722124,
+    "sha256": "cb8eb4065d664a8f65927a208180e278a0a90e22dc823618331fbbf9dbf74b53"
+  },
+  {
+    "file": "FayezioghaniVandorenSluys2019_AdaptiveStepLength.pdf",
+    "url": "https://documentserver.uhasselt.be/bitstream/1942/28997/1/paper_nomarking.pdf",
+    "retrieved": "2026-12-15",
+    "error": "HTTP Error 503: Service Unavailable"
+  },
+  {
+    "file": "COMSOL_NonlinearPathDependence.html",
+    "url": "https://doc.comsol.com/6.4/doc/com.comsol.help.sme/sme_ug_modeling.05.138.html",
+    "retrieved": "2026-12-15",
+    "error": "HTTP Error 403: Forbidden"
+  }
+]
