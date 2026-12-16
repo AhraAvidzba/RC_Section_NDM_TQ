@@ -725,6 +725,7 @@ Friend Sub StoreCoupledStopComment(ByVal comment As String)
     If Len(mResultMeta.ResultComment) > 0 Then mResultMeta.diagnosticDetails = mResultMeta.diagnosticDetails & _
         " | Подробность результата: " & mResultMeta.ResultComment
     mResultMeta.ResultComment = comment
+    If Not HasUltimatePoint Then mLimitState = comment ' Причина неудачи в подробной таблице совпадает с текущей остановкой, а не с предыдущей попыткой.
 End Sub
 
 

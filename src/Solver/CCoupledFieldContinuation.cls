@@ -98,6 +98,7 @@ Friend Sub Follow(ByVal fields As Collection, ByVal trace As CCoupledLoadTrace)
     End If
     mSolver.UseJointSpectralTangent
     If StopAtObservedDrop(factor) Then Exit Sub
+    If FinishMaterialEnd Then Exit Sub
     Do
         NotifyProgress
         If mBudget.IsExpired Then StopUnfinished True: Exit Sub
@@ -105,14 +106,7 @@ Friend Sub Follow(ByVal fields As Collection, ByVal trace As CCoupledLoadTrace)
             StopUnfinished mBudget.IsExpired
             Exit Sub
         End If
-        If mMaterialEnd Then
-            If mPeakIndex = mFields.Count Then
-                mMeta.SetResult rsSuccess, rcCheckPassed, rkCapacity, "Достигнут материальный предел и максимум прослеженной ветви.", Diagnostics()
-            Else
-                StopUnfinished False
-            End If
-            Exit Sub
-        End If
+        If FinishMaterialEnd Then Exit Sub
         If StopAtObservedDrop(factor) Then Exit Sub
     Loop
     Exit Sub
@@ -125,6 +119,28 @@ Interrupted:
         Exit Sub
     End If
     Err.Raise number, source, reason
+End Sub
+
+' Завершает материальную ветвь одинаково после обычного шага и после уточнения пика.
+Private Function FinishMaterialEnd() As Boolean
+    If Not mMaterialEnd Then Exit Function
+    If mPeakIndex = mFields.Count Then
+        mMeta.SetResult rsSuccess, rcCheckPassed, rkCapacity, "Достигнут материальный предел и максимум прослеженной ветви.", Diagnostics()
+    Else
+        StopUnfinished False
+    End If
+    FinishMaterialEnd = True
+End Function
+
+' Сохраняет уже проверенное ограничение после принятия шага; сталь использует собственные знаковые пределы.
+Private Sub StoreAcceptedMaterialEnd(ByVal factor As Double, ByVal use As Double, ByVal point As Long, _
+        ByVal side As Long, ByVal kind As ECoupledPhysicalLimitKind)
+    mMaterialEnd = True: mEndPoint = point: mEndKind = kind: mEndSide = side
+    mEndUse = use: mEndFactor = factor: mEndMeasure = use * mEndPhysicalLimit
+    If kind = cplSteel Then
+        Dim stress As Double
+        mSolver.ReadAcceptedSteelAt point, side, mEndMeasure, mEndPhysicalLimit, stress
+    End If
 End Sub
 
 ' Сохраняет независимые массивы префикса и точный максимум только полностью приложенного пути.
@@ -269,15 +285,7 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
                         If found > mPeak Then mPeak = found: mPeakIndex = mFields.Count: mPeakActual = mActual
                         factor = found
                         If factor = 1# And mDesignIndex = 0 Then mDesignIndex = mFields.Count
-                        If endVerified Then
-                            mMaterialEnd = True: mEndPoint = point: mEndKind = kind: mEndSide = side
-                            mEndUse = use: mEndFactor = found
-                            mEndMeasure = use * mEndPhysicalLimit
-                            If kind = cplSteel Then
-                                Dim stress As Double
-                                mSolver.ReadAcceptedSteelAt point, side, mEndMeasure, mEndPhysicalLimit, stress
-                            End If
-                        End If
+                        If endVerified Then StoreAcceptedMaterialEnd found, use, point, side, kind
                         AdvanceField = True
                         Exit Function
                     End If
@@ -570,6 +578,29 @@ Private Function TryCandidateMaterialEvent(ByRef field() As Double, ByVal factor
         Err.Raise 5, "CCoupledFieldContinuation", "Не восстановлено исходное равновесие после проверки материального события."
 End Function
 
+' Локализует пересечённый материал внутри уточняемого подшага без принятия недопустимой фазовой пробы.
+' Геометрическая фаза задаёт направление; только при пересечении физического предела конечную координату задаёт материал.
+Private Function TryLocateRefinedMaterialCrossing(ByRef phase() As Double, ByVal coordinate As Double, _
+        ByVal h As Double, ByVal priorFactor As Double, ByRef factor As Double) As Boolean
+    TryLocateRefinedMaterialCrossing = True
+    If factor <= 0# Or factor > mMaximum Then Exit Function
+    Dim use As Double, point As Long, side As Long, kind As ECoupledPhysicalLimitKind
+    use = mSolver.GoverningMaterialUse(False, point, kind, criticalStation:=side)
+    If use <= 1# Then Exit Function
+    If mSolver.CandidateEquilibriumUse(mAbsolute, mRelative) > 1# Then Exit Function
+    Dim field() As Double, actual() As Double, material As CCoupledFieldMaterialControl, selected As ICoupledFieldConstraint
+    mSolver.CopyTrial field, actual
+    Set material = mSolver.CreateFieldMaterialControl(point, side, kind, field)
+    TryLocateRefinedMaterialCrossing = False
+    If material Is Nothing Then mSolver.DiscardStep: Exit Function
+    material.SetTarget (1# - 0.5 * mPolicy.MaterialStrainRelativeTolerance) * material.LimitValue
+    Set selected = material
+    Dim guess As Double: guess = factor
+    If Not TryCorrection(phase, coordinate, guess, factor, field, h, priorFactor, selected, retryOriginalForecast:=True) Then Exit Function
+    If mBudget.IsExpired Then mSolver.DiscardStep: Exit Function
+    TryLocateRefinedMaterialCrossing = True
+End Function
+
 ' Делит три интервала вокруг сохранённого максимума, сохраняя направление и конечную плоскость каждой фазы.
 Friend Function RefinePeakPrefix(ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, _
         ByVal peak As Long, ByVal divisions As Long, ByRef refined As Collection, ByRef recorded As CCoupledLoadTrace) As Boolean
@@ -618,12 +649,26 @@ Friend Function RefinePeakPrefix(ByVal fields As Collection, ByVal trace As CCou
             Set plane = New CCoupledFieldPhaseControl: plane.Initialize phase, target: Set selected = plane
             If Not TryCorrection(phase, target, firstFactor + part * (lastFactor - firstFactor), found, seed, h, factor, selected, retryOriginalForecast:=True) Then Exit Function
             If mBudget.IsExpired Then mSolver.DiscardStep: Exit Function
+            If Not TryLocateRefinedMaterialCrossing(phase, target, h, factor, found) Then Exit Function
             If found <= 0# Or found > mMaximum Or mSolver.GoverningMaterialUse(False) > 1# Or _
                     mSolver.CandidateEquilibriumUse(mAbsolute, mRelative) > 1# Then mSolver.DiscardStep: Exit Function
             mSolver.CopyTrial field, actual
             advance = 0#
             For k = 1 To UBound(phase): advance = advance + phase(k) * (field(k) - anchor(k)): Next k
             If advance <= 0# Then mSolver.DiscardStep: Exit Function
+            Dim materialUse As Double, priorUse As Double, point As Long, side As Long, kind As ECoupledPhysicalLimitKind
+            Dim material As CCoupledFieldMaterialControl
+            materialUse = mSolver.GoverningMaterialUse(False, point, kind, criticalStation:=side)
+            priorUse = mSolver.GoverningMaterialUse(True)
+            If materialUse > priorUse And mPolicy.IsMaterialStrainLocalized(materialUse) Then
+                If TryCandidateMaterialEvent(field, found, phase, target, h, priorUse, factor, materialUse, point, side, kind, material) Then
+                    mSolver.CopyTrial field, actual: mActual = actual
+                    mEndPhysicalLimit = material.LimitValue ' Контроль связан с принятой ревизией; его предел копируется до AcceptStep.
+                    mSolver.AcceptStep: refined.Add field: recorded.Add 1#, found: factor = found
+                    StoreAcceptedMaterialEnd found, materialUse, point, side, kind
+                    RefinePeakPrefix = True: Exit Function
+                End If
+            End If
             mSolver.AcceptStep: refined.Add field: recorded.Add 1#, found: factor = found
         Next j
     Next i

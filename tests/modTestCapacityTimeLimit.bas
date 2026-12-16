@@ -52,11 +52,29 @@ Public Function TestCapacityTimeLimitContract() As String
     TestCalculationBudgetPhases
     TestFixedQuadratureCalculationBudget analysis
     TestMaterialEndRetryContext
+    TestUnresolvedStopComment
     TestCapacityTimeLimitContract = "TOTAL CAPACITY TIME CONTRACT: passed=1; failed=0"
     Exit Function
 Failed:
     TestCapacityTimeLimitContract = "RUNTIME ERROR: " & Err.Description
 End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Проверяет замену причины после сравнения двух ветвей без выдачи неподтверждённой несущей способности.
+Private Sub TestUnresolvedStopComment()
+    Dim result As New CCapacityResult, meta As New CResultMeta, reason As String
+    meta.SetResult rsNumericalFailure, rcNumericalFailure, rkCapacity, "Материальный конец; пик не подтверждён."
+    result.InitializeCoupledUnresolved meta, "LambdaMxT", 14#, materialEndObserved:=True
+    reason = "NumFail: подтверждённые нагрузки двух попыток не согласуются с точностью поиска."
+    result.StoreCoupledStopComment reason
+    If result.ResultMeta.ResultComment <> reason Or result.LimitState <> reason Then _
+        Err.Raise 5, , "Сводка и подробная причина остановки расходятся после сравнения ветвей."
+    If InStr(result.ResultMeta.DiagnosticDetails, meta.ResultComment) = 0 Then _
+        Err.Raise 5, , "Утрачена подробность первой остановки."
+    If result.Status <> "NumFail" Or result.HasUltimatePoint Or Not result.HasUnresolvedMaterialEnd Or _
+            Not result.HasConfirmedLowerBound Or result.ConfirmedLowerLambda <> 14# Then _
+        Err.Raise 5, , "Замена пояснения изменила численный результат или его подтверждённость."
+End Sub
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Проверяет сохранение материального факта выбранной ветви без появления неподтверждённой несущей способности.
