@@ -249,3 +249,111 @@ Private Sub TestRejectForeignPlan(ByVal query As CSectionGeometryQuery)
     On Error GoTo 0
     If failure <> vbObjectError + 4640 Then Err.Raise 5, , "Подключён план чужого базиса."
 End Sub
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Выполняет холодный совместный поиск НДС и предела на одном заданном контуре.
+' Все входы и срок одинаковы для штатной квадратуры и точных срезов.
+Public Function TestContourASD(ByVal shapeName As String, ByVal useSlices As Boolean, ByVal pointTarget As Long, _
+        ByVal fullSearch As Boolean, ByVal timeLimit As Double, Optional ByVal loadPath As String = "LambdaAll6") As String
+    On Error GoTo Failed
+    Dim section As CSectionModel, layout As CTransverseRebarLayout
+    TestMakeASDSection shapeName, section, layout
+    Dim settings As New CSystemSettingsReader, provider As New CMaterialModelProvider, spec As New CMaterialModelSpec
+    settings.LoadFromWorkbook ThisWorkbook
+    provider.Initialize settings
+    spec.Initialize "ULS(I)", "ThreeLine", "UseDiagram", "TwoLine"
+    Dim limits As New CCoupledASDStrainLimits, analysis As New CCoupledSectionAnalysis
+    limits.Initialize 0.001, 0#, False
+    analysis.Initialize section, layout, provider, 0.2, 0.12, 80#, 125#, 16# / 30#, 0.002, "A400", 45, _
+        concreteLaw:="ASD", concreteLimits:=limits
+    Dim start As Double, setup As Double
+    start = Timer
+    analysis.ConfigureNumericalControl 64, False, pointTarget, useContourSlices:=useSlices
+    setup = Timer - start
+    If setup < 0# Then setup = setup + 86400#
+    analysis.ConfigureCapacityTermination Not fullSearch, 5#, timeLimit
+    Dim cx As Double, cy As Double, area As Double
+    section.ConcreteMeshCentroid cx, cy, area
+    Dim loads As New CSectionLoadState
+    loads.Initialize -50000#, 2400000#, -1700000#, cx + 15#, cy - 20#
+    loads.SetSpatialComponents 280000#, 2500#, -1900#
+    Dim budget As CCoupledWallBudget: Set budget = analysis.NewCombinationBudget(includeCapacitySearch:=True)
+    Dim result As CCapacityResult, meta As CResultMeta, state As CSectionStateResult
+    Dim resultants() As Double, targetTrace As CCoupledLoadTrace, capacityTrace As CCoupledLoadTrace
+    Dim targetSeconds As Double
+    Set result = analysis.SolveTargetAndCapacity(loads, loadPath, spec, 1#, 300#, 0.0001, 45, 0.02, _
+        budget, meta, state, resultants, targetTrace, targetSeconds, capacityTrace)
+    Dim text As String
+    text = "Shape=" & shapeName & vbCrLf & "Slices=" & CStr(useSlices) & vbCrLf & "Full=" & CStr(fullSearch) & vbCrLf & _
+        "ForceTarget=" & CStr(pointTarget) & vbCrLf & "Path=" & result.PathResolved & vbCrLf & _
+        "SetupSeconds=" & Trim$(Str$(setup)) & vbCrLf & "ElapsedSeconds=" & Trim$(Str$(budget.ElapsedSeconds)) & vbCrLf & _
+        "TargetSeconds=" & Trim$(Str$(targetSeconds)) & vbCrLf & "Direct=" & ResultInternalStatusToText(meta.InternalStatus) & vbCrLf & _
+        "Capacity=" & result.Status & vbCrLf & "Reason=" & result.LimitState & vbCrLf
+    If Not targetTrace Is Nothing Then text = text & "TargetSteps=" & CStr(targetTrace.Count) & vbCrLf
+    If Not capacityTrace Is Nothing Then text = text & "CapacitySteps=" & CStr(capacityTrace.Count) & vbCrLf
+    If meta.InternalStatus = rsSuccess And Not state Is Nothing Then text = text & TestExportASDEquilibrium(state, "Direct")
+    If result.HasUltimatePoint Then
+        text = text & "Lambda=" & Trim$(Str$(result.LambdaCapacity)) & vbCrLf
+        text = text & TestExportASDEquilibrium(result.StateResult, "Capacity")
+    End If
+    text = text & "TargetDiagnostic=" & meta.diagnosticDetails & vbCrLf & _
+        "CapacityDiagnostic=" & result.ResultMeta.diagnosticDetails & vbCrLf
+    TestContourASD = text
+    Exit Function
+Failed:
+    TestContourASD = "EXCEPTION " & Err.Source & " | " & Err.Description
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Готовит круг, эксцентричное кольцо и прямоугольник с двумя круглыми отверстиями.
+Private Sub TestMakeASDSection(ByVal shapeName As String, ByRef section As CSectionModel, ByRef layout As CTransverseRebarLayout)
+    Dim query As New CSectionGeometryQuery, region As CConcreteRegion, opening As CConcreteRegion
+    Dim builder As New CSectionDefinitionBuilder, hoop As CGeometryPath
+    builder.Initialize "TestContourASD"
+    Dim x As Double, y As Double, i As Long, theta As Double
+    Select Case shapeName
+        Case "Circle", "Ring"
+            Set region = query.CircleRegion(0#, 0#, 150#)
+            If shapeName = "Ring" Then
+                Set opening = query.CircleRegion(17#, -11#, 80#)
+                Set region = query.SubtractContainedRegion(region, opening)
+            End If
+            Set section = TestOperatorSection(region)
+            For i = 0 To 7
+                theta = i * GEOM_PI / 4#
+                x = 117# * Cos(theta): y = 117# * Sin(theta)
+                section.AddRebarElement x, y, 16#, GEOM_PI * 64#, "A400"
+            Next i
+            Set hoop = builder.CirclePath("Hoop", 0#, 0#, 131#)
+        Case "TwoHoles"
+            Set region = query.RectangleRegion(0#, 0#, 340#, 270#)
+            Set opening = query.CircleRegion(-72#, 15#, 50#)
+            Set region = query.SubtractContainedRegion(region, opening)
+            Set opening = query.CircleRegion(58#, -21#, 50#)
+            Set region = query.SubtractContainedRegion(region, opening)
+            Set section = TestOperatorSection(region)
+            For i = -1 To 1
+                section.AddRebarElement 130# * i, -100#, 16#, GEOM_PI * 64#, "A400"
+                section.AddRebarElement 130# * i, 100#, 16#, GEOM_PI * 64#, "A400"
+            Next i
+            Set hoop = builder.RectanglePath("Hoop", -149#, -114#, 298#, 228#)
+        Case Else
+            Err.Raise 5, "modTestContourQuadrature", "Неизвестный контрольный контур."
+    End Select
+    Set layout = New CTransverseRebarLayout
+    layout.AddGroup hoop, 8#, 80#, "A400"
+End Sub
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Сохраняет независимые входы для сверки шести результирующих и приведённой невязки.
+Private Function TestExportASDEquilibrium(ByVal state As CSectionStateResult, ByVal tag As String) As String
+    If state Is Nothing Then Err.Raise 5, "modTestContourQuadrature", "Отсутствует рассчитанное состояние " & tag & "."
+    Dim target() As Double, actual() As Double, area As Double, length As Double, i As Long, text As String
+    state.CopyCoupledEquilibrium target, actual, area, length
+    text = tag & "Area=" & Trim$(Str$(area)) & vbCrLf & tag & "Length=" & Trim$(Str$(length)) & vbCrLf
+    For i = 1 To 6
+        text = text & tag & "Target" & CStr(i) & "=" & Trim$(Str$(target(i))) & vbCrLf
+        text = text & tag & "Actual" & CStr(i) & "=" & Trim$(Str$(actual(i))) & vbCrLf
+    Next i
+    TestExportASDEquilibrium = text
+End Function
