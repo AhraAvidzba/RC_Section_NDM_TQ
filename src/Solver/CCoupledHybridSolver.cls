@@ -55,6 +55,7 @@ End Function
 ' Ищет равновесие в масштабированных координатах и возвращает лучшую фактически вычисленную точку.
 ' Успех требует заданной максимальной невязки; малый шаг HYBRJ сам по себе успехом не считается.
 ' maxEvaluations ограничивает вызовы функции, maxSteps — все dogleg-поправки, включая отвергнутые.
+' maximumRestartSteps ограничивает каждый повторный старт. Ноль оставляет весь остаток общего бюджета.
 ' При relativeDifferenceStep>0 касательная строится центральной разностью полной системы;
 ' каждая внутренняя разностная проба входит в общий maxEvaluations и счётчик FunctionCalls.
 ' automaticScaling и freshJacobian меняют только численную стратегию; критерий невязки и общие бюджеты сохраняются.
@@ -68,23 +69,28 @@ Friend Function TrySolve(ByVal equations As ICoupledEquationSystem, ByRef initia
         Optional ByVal automaticScaling As Boolean = False, Optional ByVal freshJacobian As Boolean = False, _
         Optional ByVal captureDifferenceBracket As Boolean = False, Optional ByVal differenceObserver As ICoupledDifferenceObserver = Nothing, _
         Optional ByVal completeNewtonLineSearch As Boolean = False, Optional ByVal reuseExactJacobian As Boolean = False, _
-        Optional ByVal acceptance As ICoupledEquationAcceptance = Nothing) As Boolean
+        Optional ByVal acceptance As ICoupledEquationAcceptance = Nothing, _
+        Optional ByVal maximumRestartSteps As Long = 0) As Boolean
     If completeNewtonLineSearch And Not acceptance Is Nothing Then Err.Raise 5, "CCoupledHybridSolver", "Полная физическая приёмка этого варианта поддерживается только для HYBRJ."
     mRestarts = 0: mTrustAccepted = False
     mArithmeticDiagnostic = vbNullString
     mHasDifferenceBracket = False: mDifferenceScore = 0#: mDifferenceColumn = 0
     Erase mDifferenceBefore: Erase mDifferenceAfter
+    If maximumRestartSteps < 0 Then Err.Raise 5, "CCoupledHybridSolver", "Число резервных поправок не может быть отрицательным."
     If maxRestarts < 0 Then Err.Raise 5, "CCoupledHybridSolver", "Число повторных стартов не может быть отрицательным."
     If relativeDifferenceStep < 0# Then Err.Raise 5, "CCoupledHybridSolver", "Шаг численного дифференцирования не может быть отрицательным."
     Dim start() As Double, usedFunctions As Long, usedJacobians As Long, usedSteps As Long, usedAccepted As Long
     Dim solved As Boolean, attempt As Long
     start = initial
+    Dim correctionBudget As Long
     For attempt = 0 To maxRestarts
+        correctionBudget = maxSteps - usedSteps
+        If attempt > 0 And maximumRestartSteps > 0 Then correctionBudget = CLng(GeomMin(correctionBudget, maximumRestartSteps))
         If completeNewtonLineSearch Then
-            solved = SolveNewtonFrom(equations, start, maxEvaluations - usedFunctions, maxSteps - usedSteps, _
+            solved = SolveNewtonFrom(equations, start, maxEvaluations - usedFunctions, correctionBudget, _
                 residualTolerance, relativeDifferenceStep, solution, captureDifferenceBracket, differenceObserver)
         Else
-            solved = SolveFrom(equations, start, maxEvaluations - usedFunctions, maxSteps - usedSteps, _
+            solved = SolveFrom(equations, start, maxEvaluations - usedFunctions, correctionBudget, _
                 residualTolerance, stepTolerance, initialRadius, relativeDifferenceStep, solution, automaticScaling, freshJacobian, captureDifferenceBracket, differenceObserver, reuseExactJacobian, acceptance)
         End If
         usedFunctions = usedFunctions + mFunctionCalls: usedJacobians = usedJacobians + mJacobianCalls

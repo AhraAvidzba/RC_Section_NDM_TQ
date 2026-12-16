@@ -94,21 +94,29 @@ if (Test-Path -LiteralPath $Folder) { throw "Для сохранения опы�
 $Folder = [IO.Directory]::CreateDirectory($Folder).FullName
 $testBook=Join-Path $Folder 'Route.xlsm'
 Copy-Item -LiteralPath $Source -Destination $testBook
-$excel=New-Object -ComObject Excel.Application
 if(-not ('CoupledWorksheetOwner' -as [type])){
  Add-Type -TypeDefinition 'using System;using System.Runtime.InteropServices;public static class CoupledWorksheetOwner{[DllImport("user32.dll")]public static extern uint GetWindowThreadProcessId(IntPtr h,out uint p);}'
 }
-[uint32]$ownedExcelID=0
-[void][CoupledWorksheetOwner]::GetWindowThreadProcessId([IntPtr]$excel.Hwnd,[ref]$ownedExcelID)
-$ownedExcelProcess=Get-Process -Id ([int]$ownedExcelID) -ErrorAction Stop
-if($ownedExcelProcess.ProcessName -ine 'EXCEL'){throw 'Не определён собственный процесс проверочной книги.'}
-[ordered]@{PID=[int]$ownedExcelID;UtcStartTicks=$ownedExcelProcess.StartTime.ToUniversalTime().Ticks;Workbook=$testBook}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $Folder 'OwnedExcel.json') -Encoding UTF8
-$excel.Visible=$false
-$excel.DisplayAlerts=$false
-$excel.EnableEvents=$false
-$excel.AutomationSecurity=1
+$prior=@(Get-Process -Name EXCEL -ErrorAction SilentlyContinue | ForEach-Object {
+    [pscustomobject]@{PID=$_.Id;UtcStartTicks=$_.StartTime.ToUniversalTime().Ticks}
+})
+$excel=New-Object -ComObject Excel.Application
+$verifiedOwner=$false
 $book=$null
 try {
+ [uint32]$ownedExcelID=0
+ [void][CoupledWorksheetOwner]::GetWindowThreadProcessId([IntPtr]$excel.Hwnd,[ref]$ownedExcelID)
+ $ownedExcelProcess=Get-Process -Id ([int]$ownedExcelID) -ErrorAction Stop
+ $ownedTicks=$ownedExcelProcess.StartTime.ToUniversalTime().Ticks
+ if($ownedExcelProcess.ProcessName -ine 'EXCEL' -or @($prior | Where-Object {$_.PID -eq $ownedExcelID -and $_.UtcStartTicks -eq $ownedTicks}).Count){
+    throw 'Собственный процесс Excel не подтверждён. Существующий экземпляр оставлен без изменений.'
+ }
+ $verifiedOwner=$true
+ [ordered]@{PID=[int]$ownedExcelID;UtcStartTicks=$ownedTicks;Workbook=$testBook;PriorProcesses=$prior;NewOwnerVerified=$true}|ConvertTo-Json -Depth 3|Set-Content -LiteralPath (Join-Path $Folder 'OwnedExcel.json') -Encoding UTF8
+ $excel.Visible=$false
+ $excel.DisplayAlerts=$false
+ $excel.EnableEvents=$false
+ $excel.AutomationSecurity=1
  $book=$excel.Workbooks.Open($testBook,0,$false)
  $config=$book.Worksheets.Item('Config')
  $geometry=$book.Worksheets.Item('Сечения')
@@ -500,7 +508,10 @@ try {
     }
  }
 } finally {
- if ($book) {$book.Close($false)}
- $excel.Quit()
- [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($excel)
+ try {
+    if ($book) {$book.Close($false)}
+ } finally {
+    try {if ($verifiedOwner) {$excel.Quit()}}
+    finally {[void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($excel)}
+ }
 }

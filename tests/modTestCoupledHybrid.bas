@@ -43,6 +43,14 @@ Public Function RunTestCoupledHybrid() As String
     ReDim initial(1 To 1): initial(1) = 0.5: adapter.InitializeTest "NoRoot"
     solved = solver.TrySolve(equations, initial, 200, 200, 0.0000000001, 0.00000000001, 0.2, solution)
     TestCheck Not solved And solver.BestResidual >= 1#, "no real root is not success", report, passed, failedCount
+    Dim firstSteps As Long: firstSteps = solver.Steps
+    adapter.InitializeTest "NoRoot"
+    solved = solver.TrySolve(equations, initial, 200, 200, 0.0000000001, 0.00000000001, 0.2, solution, maxRestarts:=1, maximumRestartSteps:=2)
+    TestCheck Not solved And solver.Restarts = 1 And solver.Steps = firstSteps + 2, "only restarted corrections are capped", report, passed, failedCount
+    TestCheck solver.FunctionCalls + solver.JacobianCalls = adapter.EvaluationCallsTest, "capped restart counts every callback", report, passed, failedCount
+    adapter.InitializeTest "NoRoot"
+    solved = solver.TrySolve(equations, initial, 200, firstSteps + 1, 0.0000000001, 0.00000000001, 0.2, solution, maxRestarts:=1, maximumRestartSteps:=2)
+    TestCheck Not solved And solver.Restarts = 1 And solver.Steps = firstSteps + 1, "restart respects smaller remaining budget", report, passed, failedCount
     adapter.InitializeTest "NoRoot"
     solved = solver.TrySolve(equations, initial, 20, 20, 0.0000000001, 0.00000000001, 0.2, solution, maxRestarts:=3)
     TestCheck Not solved And solver.FunctionCalls <= 20 And solver.Steps <= 20, "shared restart budget", report, passed, failedCount

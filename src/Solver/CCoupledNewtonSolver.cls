@@ -1331,6 +1331,10 @@ Private Function SolveStep(ByRef load() As Double, ByVal initialLambda As Double
         Optional ByRef guideReturnSucceeded As Boolean = False, Optional ByVal assembledPowell As Boolean = False) As Boolean
     guideProbes = 0: guideReturnSucceeded = False
     ResetSolveState
+    If mFieldSeedActive And Not mFieldConstraint Is Nothing And mUseSpatialHistory And HasPrincipalBoundaries Then
+        mRefinedControlTangent = True ' При смене знака главного напряжения прогноз может оказаться на другой ветви отклика.
+        mRefinedControlReason = "; уточнённая касательная короткого полевого прогноза"
+    End If
     If absoluteTolerance <= 0# Or relativeTolerance <= 0# Or maxIterations < 1 Then
         RecordFailure sfcInvalidConfiguration, "Для связанного равновесия задайте положительные допуски и лимит итераций."
         Exit Function
@@ -9658,8 +9662,10 @@ Private Function TryReducedFieldCorrection(ByVal strainStep As Double, ByVal pas
             minimaxDetails = "; минимакс код " & CStr(minimax.StopCode) & ", проб " & CStr(minimax.FunctionCalls)
         End If
     Else
+        Dim restartSteps As Long
+        If TypeOf mFieldConstraint Is CCoupledFieldPhaseControl Then restartSteps = 2 ' Фазовый шаг можно дробить после двух проб. Материальная цель сохраняет весь остаток бюджета.
         solved = hybrid.TrySolve(squareSystem, normalized, remainingCalls, remainingSteps, mHybridAbsoluteTolerance * 0.001, _
-            0.0000001, 1#, squareResult, acceptance:=acceptance)
+            0.0000001, 1#, squareResult, maxRestarts:=1, maximumRestartSteps:=restartSteps, acceptance:=acceptance)
     End If
     mHybridSteps = mHybridSteps + hybrid.Steps: mHybridMatrices = mHybridMatrices + hybrid.JacobianCalls
     mHybridEvaluations = mHybridEvaluations + hybrid.FunctionCalls
