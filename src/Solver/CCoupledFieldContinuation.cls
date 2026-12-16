@@ -241,6 +241,7 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
             solved = TryCorrection(phase, desiredCoordinate, guess, found, forecast, h, factor, selected, _
                 affineForecast:=(predictor = 1), maximumCalls:=availableCalls(cut))
             If predictor = 0 Then availableCalls(cut) = GeomMax(0, 5 * mIterations - mSolver.CorrectionFunctionCalls)
+            If solved Then solved = TryLocateMaterialCrossing(phase, desiredCoordinate, h, factor, found)
             If solved Then
                 mSolver.CopyTrial field, mActual
                 use = mSolver.GoverningMaterialUse(False, point, kind, criticalStation:=side)
@@ -602,11 +603,11 @@ Private Function TryCandidateMaterialEvent(ByRef field() As Double, ByVal factor
         Err.Raise 5, "CCoupledFieldContinuation", "Не восстановлено исходное равновесие после проверки материального события."
 End Function
 
-' Локализует пересечённый материал внутри уточняемого подшага без принятия недопустимой фазовой пробы.
+' Локализует пересечённый материал основного или уточняемого шага без принятия недопустимой фазовой пробы.
 ' Геометрическая фаза задаёт направление; только при пересечении физического предела конечную координату задаёт материал.
-Private Function TryLocateRefinedMaterialCrossing(ByRef phase() As Double, ByVal coordinate As Double, _
+Private Function TryLocateMaterialCrossing(ByRef phase() As Double, ByVal coordinate As Double, _
         ByVal h As Double, ByVal priorFactor As Double, ByRef factor As Double) As Boolean
-    TryLocateRefinedMaterialCrossing = True
+    TryLocateMaterialCrossing = True
     If factor <= 0# Or factor > mMaximum Then Exit Function
     Dim use As Double, point As Long, side As Long, kind As ECoupledPhysicalLimitKind
     use = mSolver.GoverningMaterialUse(False, point, kind, criticalStation:=side)
@@ -615,14 +616,14 @@ Private Function TryLocateRefinedMaterialCrossing(ByRef phase() As Double, ByVal
     Dim field() As Double, actual() As Double, material As CCoupledFieldMaterialControl, selected As ICoupledFieldConstraint
     mSolver.CopyTrial field, actual
     Set material = mSolver.CreateFieldMaterialControl(point, side, kind, field)
-    TryLocateRefinedMaterialCrossing = False
+    TryLocateMaterialCrossing = False
     If material Is Nothing Then mSolver.DiscardStep: Exit Function
     material.SetTarget (1# - 0.5 * mPolicy.MaterialStrainRelativeTolerance) * material.LimitValue
     Set selected = material
     Dim guess As Double: guess = factor
     If Not TryCorrection(phase, coordinate, guess, factor, field, h, priorFactor, selected, retryOriginalForecast:=True) Then Exit Function
     If mBudget.IsExpired Then mSolver.DiscardStep: Exit Function
-    TryLocateRefinedMaterialCrossing = True
+    TryLocateMaterialCrossing = True
 End Function
 
 ' Делит три интервала вокруг сохранённого максимума, сохраняя направление и конечную плоскость каждой фазы.
@@ -673,7 +674,7 @@ Friend Function RefinePeakPrefix(ByVal fields As Collection, ByVal trace As CCou
             Set plane = New CCoupledFieldPhaseControl: plane.Initialize phase, target: Set selected = plane
             If Not TryCorrection(phase, target, firstFactor + part * (lastFactor - firstFactor), found, seed, h, factor, selected, retryOriginalForecast:=True) Then Exit Function
             If mBudget.IsExpired Then mSolver.DiscardStep: Exit Function
-            If Not TryLocateRefinedMaterialCrossing(phase, target, h, factor, found) Then Exit Function
+            If Not TryLocateMaterialCrossing(phase, target, h, factor, found) Then Exit Function
             If found <= 0# Or found > mMaximum Or mSolver.GoverningMaterialUse(False) > 1# Or _
                     mSolver.CandidateEquilibriumUse(mAbsolute, mRelative) > 1# Then mSolver.DiscardStep: Exit Function
             mSolver.CopyTrial field, actual
