@@ -148,6 +148,33 @@ Private Sub TestCalculationBudgetPhases()
     shorter.Initialize 0.1, active
     TestSleep 150
     If Not shorter.IsExpired Or active.IsExpired Then Err.Raise 5, , "Потерян отдельный короткий лимит поиска."
+    TestExpiredEquilibriumAssembly shorter
+End Sub
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Проверяет остановку до начала читающей сборки и передачу причины из штатного Ньютона.
+Private Sub TestExpiredEquilibriumAssembly(ByVal expired As CCoupledWallBudget)
+    Dim section As New CSectionModel, operators As New CCoupledElasticState
+    section.AddConcreteElement 0#, 0#, 10800#, width:=120#, height:=90#
+    operators.PrepareModel section, 30000#, 0.2, 1, 1, 5
+    Dim concrete As New CCoupledConcreteResponse, response As New CCoupledReinforcedResponse, solver As New CCoupledNewtonSolver
+    concrete.Initialize operators.PointCount, 30000#, 0.2, 16#, 30#, 3#, 0.002, 0.12, 80#, 125#
+    response.Initialize operators, concrete, Nothing
+    solver.Initialize operators, response, 30000#
+    If Not solver.TryStep(-1000#, 0#, 0#, 0#, 0#, 0#, 0.000001, 0.000001, 8) Then _
+        Err.Raise 5, , "Не подготовлено принятое равновесие для проверки срока."
+    solver.AcceptStep
+    Dim revision As Long, number As Long, origin As String
+    revision = solver.AcceptedRevision
+    solver.SetWallBudget expired
+    solver.TestExpiredForceAssembly
+    Dim solved As Boolean
+    On Error Resume Next
+    solved = solver.TryStep(-2000#, 0#, 0#, 0#, 0#, 0#, 0.000001, 0.000001, 8)
+    number = Err.Number: origin = Err.Source
+    On Error GoTo 0
+    If solved Or number <> vbObjectError + 1874 Or origin <> "CCoupledWallBudget" Or solver.AcceptedRevision <> revision Then _
+        Err.Raise 5, , "Просроченная сборка пробного равновесия не прервана."
 End Sub
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------

@@ -4020,14 +4020,17 @@ Private Function ReplayAcceptedSuffix(ByVal history As Collection, ByVal firstFi
     If lastField > history.Count Then Err.Raise 5, "CCoupledNewtonSolver", "Конец наблюдаемой истории не сохранён."
     Dim index As Long, point As Long, field() As Double, failedSide As Long
     For index = firstField To lastField
+        RequireWallTime
         field = history(index)
         For point = 1 To mPointCount
+            If point Mod 32 = 0 Then RequireWallTime
             mSection.PointStrain point, field, mPointStrain
             If EvaluatePointResponses(point, field, ctmStressOnly, True, failedSide) <> sfcNone Then
                 ResetHistory
                 Exit Function
             End If
         Next point
+        RequireWallTime
         PrepareAcceptedEnvelopeSegment
         AcceptMaterialTrials
         mAccepted = field
@@ -4133,6 +4136,7 @@ Private Function EvaluateCore(ByRef field() As Double, ByVal withMatrix As Boole
         Optional ByVal consistentBranch As Boolean = False, Optional ByVal refinedBranch As Boolean = False, _
         Optional ByVal forceEquationsOnly As Boolean = False, Optional ByVal centeredProbe As Boolean = False) As Boolean
     If forceEquationsOnly And recordTrial Then Err.Raise 5, "CCoupledNewtonSolver", "Силовая читающая проекция не может записывать неполную материальную историю."
+    RequireWallTime
     mEvaluations = mEvaluations + 1
     mSection.StartEquations field, mExternal, mResidual, mMatrix, withMatrix
     Dim flatAssembly As Boolean
@@ -4153,6 +4157,7 @@ Private Function EvaluateCore(ByRef field() As Double, ByVal withMatrix As Boole
     Dim differenceScale As Double, plusOk As Boolean, minusOk As Boolean, failedSide As Long
     ReDim mTrialResultants(1 To COMPONENT_COUNT)
     For point = 1 To mPointCount
+        If point Mod 32 = 0 Then RequireWallTime ' Нулевой вес пропускает отклик, но не проверку срока.
         mMaterialPoint = point
         mSection.point point, pointX, pointY, pointArea
         If forceEquationsOnly And pointArea = 0# Then GoTo NextEquationPoint ' Только читающие уравнения ASD: граничный отклик не имеет силового веса.
@@ -4191,6 +4196,7 @@ Private Function EvaluateCore(ByRef field() As Double, ByVal withMatrix As Boole
 NextEquationPoint:
     Next point
     If flatAssembly Then mSection.FinishSpatialFlatAssembly mMatrix
+    RequireWallTime
     mMaterialPoint = 0
     EvaluateCore = True
 End Function
@@ -4220,15 +4226,28 @@ Friend Function TestCompareForceEquationProjection(ByRef field() As Double, ByVa
     TestCompareForceEquationProjection = (maximumError = 0#)
 End Function
 
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Просроченная читающая сборка должна завершиться до подготовки уравнений.
+Friend Sub TestExpiredForceAssembly()
+    Dim field() As Double, evaluations As Long, revision As Long, completed As Boolean
+    If Not WallTimeExpired Then Err.Raise 5, "TestExpiredForceAssembly", "Для проверки нужен истёкший расчётный срок."
+    field = mAccepted: evaluations = mEvaluations: revision = mAcceptedRevision
+    Dim number As Long, origin As String
+    On Error Resume Next
+    completed = Evaluate(field, True, recordTrial:=False, forceEquationsOnly:=True)
+    number = Err.Number: origin = Err.Source
+    On Error GoTo 0
+    If completed Or number <> vbObjectError + 1874 Or origin <> "CCoupledWallBudget" Or _
+            mEvaluations <> evaluations Or mAcceptedRevision <> revision Then _
+        Err.Raise 5, "TestExpiredForceAssembly", "Просроченная силовая проба начала сборку или изменила историю."
+End Sub
+
 ' Получает отклики продольных точек и, при полной сборке, центральный отклик.
 ' Каждая история читает свой принятый буфер. Стороны вычисляются и при g=0,
 ' поскольку ранее различавшиеся истории могут давать разные напряжения.
 Private Function EvaluatePointResponses(ByVal point As Long, ByRef field() As Double, _
         ByVal tangentMode As ECoupledTangentMode, ByVal recordTrial As Boolean, _
         ByRef failedSide As Long, Optional ByVal endStationsOnly As Boolean = False) As ESolverFailureCode
-    If point Mod 32 = 1 Then
-        If Not mWallBudget Is Nothing Then mWallBudget.RequireAvailable
-    End If
     If Not endStationsOnly Then
         failedSide = 0
         EvaluatePointResponses = mResponse.EvaluatePoint(point, mPointStrain, mStress, mTangent, tangentMode, recordTrial)
@@ -6002,6 +6021,11 @@ End Function
 Friend Property Get WallTimeExpired() As Boolean
     If Not mWallBudget Is Nothing Then WallTimeExpired = mWallBudget.IsExpired
 End Property
+
+' Прерывает текущую пробу до записи истории. Вызовы без расчётного срока проходят сразу.
+Private Sub RequireWallTime()
+    If Not mWallBudget Is Nothing Then mWallBudget.RequireAvailable
+End Sub
 
 ' Передаёт фактический срок текущей расчётной операции для диагностики остановки.
 Friend Property Get WallTimeLimitComment() As String
@@ -7873,9 +7897,11 @@ End Function
 ' Уравнения и результирующие усилия уже собраны на том же поле и той же нагрузке.
 Private Function CompleteMaterialTrial(ByRef field() As Double) As Boolean
     Dim point As Long, failedSide As Long
+    RequireWallTime
     mCompletionReady = False
     mEvaluations = mEvaluations + 1
     For point = 1 To mPointCount
+        If point Mod 32 = 0 Then RequireWallTime
         mMaterialPoint = point
         mSection.PointStrain point, field, mPointStrain
         mFailureCode = EvaluatePointResponses(point, field, ctmStressOnly, True, failedSide)
@@ -7884,6 +7910,7 @@ Private Function CompleteMaterialTrial(ByRef field() As Double) As Boolean
             Exit Function
         End If
     Next point
+    RequireWallTime
     mMaterialPoint = 0
     CompleteMaterialTrial = True
 End Function
@@ -8652,12 +8679,14 @@ Private Function ReadJointAxialResidual(ByRef coordinates() As Double, ByRef axi
         ReadJointAxialResidual = True
         Exit Function
     End If
+    RequireWallTime
     ExpandJointCoordinates coordinates, expanded: ReadEquationField expanded, field, factor
     SetControlledLoad factor, load
     mSection.StartEquations field, mExternal, residual, unused, False
     For row = 1 To count: axial(row) = residual(rowStart + row): Next row
     Dim dz As Double, dxz As Double, dyz As Double
     For point = 1 To mPointCount
+        If point Mod 32 = 0 Then RequireWallTime
         mSection.CopyAxialIntegrationPoint point, x, y, weight
         If weight <> 0# Then
             mSection.PointStrain point, field, mPointStrain
@@ -8675,6 +8704,7 @@ Private Function ReadJointAxialResidual(ByRef coordinates() As Double, ByRef axi
             End If
         End If
     Next point
+    RequireWallTime
     ReadJointAxialResidual = True
 End Function
 
