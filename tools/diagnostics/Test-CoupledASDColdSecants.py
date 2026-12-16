@@ -2,6 +2,7 @@
 from hashlib import sha256
 from pathlib import Path
 from struct import unpack_from
+import re
 from zipfile import ZipFile
 
 import numpy as np
@@ -40,7 +41,11 @@ def TestStrainMetric(points, operators):
     for component, lower, upper in ((0, 0, 0), (1, 1, 1), (2, 3, 4), (3, 2, 2), (4, 5, 6), (5, 7, 8)):
         tensors[0, :, component] = raw[:, lower, :60]
         tensors[2, :, component] = raw[:, upper, :60]
+    # В этих файлах крайние строки заданы при z/L = ±1. В рабочем расчёте станции расположены при ±0,001.
     tensors[1] = (tensors[0] + tensors[2]) / 2.
+    increment = .001 * (tensors[2] - tensors[0]) / 2.
+    tensors[0] = tensors[1] - increment
+    tensors[2] = tensors[1] + increment
     # Квадрат инженерного сдвига входит в свёртку тензоров с коэффициентом 1/2.
     weights = area[:, None] * np.array([1., 1., 1., .5, .5, .5]) / (3. * area.sum())
     return (tensors * np.sqrt(weights)[None, :, :, None]).reshape(-1, 60)
@@ -79,6 +84,20 @@ def TestCompareColdSecants():
                     geometry.add((archive.read(name.removesuffix("Operators.bin") + "Points.bin"), archive.read(name)))
     assert len(geometry) == 1
     metric = TestStrainMetric(*geometry.pop())
+    # В каждой из двух независимых проб сверяем норму окна, последнего и принятого шага с прямым выводом VBA.
+    probes = directory / "CoupledASDStep38MyQx_20261216.zip"
+    assert sha256(probes.read_bytes()).hexdigest() == "e3b744fff84ccb67878aafbcb1093f992cca23e418699f38c5060240c3a07d13"
+    with ZipFile(probes) as archive:
+        for case in ("Cross20BMonotoneSecant", "Cross20BMatchedSecant"):
+            fields = np.frombuffer(archive.read(case + "/History.bin"), "<f8", offset=4).reshape(38, 60)
+            assert fields[:37].tobytes() == branches["MonotoneSecantFull20"][0][:37].tobytes()
+            log = archive.read(case + "/FrozenFollow.txt").decode("utf-16")
+            observed = {key: float(value.replace(",", ".")) for key, value in
+                        re.findall(r"(span|last|moved)=([0-9.,Ee+-]+)", log)}
+            measured = [np.linalg.norm(metric @ (fields[i] - fields[j])) for i, j in ((36, 33), (36, 35), (37, 36))]
+            np.testing.assert_allclose(measured, [observed[key] for key in ("span", "last", "moved")],
+                                       rtol=1.e-11, atol=1.e-16)
+            print(case, "Длина шага в VBA и по трём станциям совпадает", measured[-1])
     pairs = [
         ("LegacyTangentFull20", "MonotoneSecantFull20", 37, 34),
         ("cold/Full16", "ReserveSecantFull16", 49, 49),
