@@ -35,6 +35,7 @@ Private mLastFailure As String, mReady As Boolean, mFollowed As Boolean
 Private mProgress As ICoupledContinuationProgress
 Private mTryOrdinary As Boolean, mOrdinaryAttempts As Long, mOrdinaryAccepted As Long
 Private mOrdinarySeedReused As Long
+Private mPredictionHistoryFallbacks As Long ' Совпавшее последнее поле не удаляется из истории; направление прогноза берётся из уже проверенного окна.
 Private mStepErrorShare As Double
 Private mDesignAttempts As Long
 Private mAffineAttempts As Long, mAffineAccepted As Long
@@ -61,6 +62,7 @@ Friend Sub Initialize(ByVal solver As CCoupledNewtonSolver, ByVal path As CLoadP
         InvalidInput "Доля численного допуска шага должна быть от нуля до единицы."
     mStepErrorShare = stepErrorShare ' Ноль сохраняет прежний полный поиск; положительная доля ограничивает прогноз при уточнении всего пути.
     mTryOrdinary = tryOrdinaryCorrection
+    mPredictionHistoryFallbacks = 0
     Set mMeta = New CResultMeta: Set mFields = New Collection: Set mTrace = New CCoupledLoadTrace
     path.Components mOffset, mDirection
     mMaximum = maximum: mAbsolute = absoluteTolerance: mRelative = relativeTolerance: mIterations = iterations
@@ -153,7 +155,7 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
     Dim bandFloor As Double, materialUse As Double, controlThreshold As Double
     Dim materialAnchor As Double, materialGoal As Double
     Dim predictor As Long, availableCalls(0 To MAX_STEP_CUTS) As Long, solved As Boolean
-    Dim desiredCoordinate As Double, tangentPhase() As Double, priorAccepted() As Double, predictionPasses As Long, predictionChange As Double, probeFraction As Double
+    Dim desiredCoordinate As Double, tangentPhase() As Double, priorAccepted() As Double, predictionPasses As Long, predictionChange As Double, probeFraction As Double, priorDistance As Double
     anchor = mFields(mFields.Count): older = GeomMax(mVariableStart, mFields.Count - DIRECTION_WINDOW): past = mFields(older)
     motion = anchor
     For i = 1 To UBound(anchor): motion(i) = anchor(i) - past(i): Next i
@@ -201,7 +203,13 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
             mLastFailure = vbNullString
             If material Is Nothing Then
                 priorAccepted = mFields(mFields.Count - 1)
-                probeFraction = 0.01 * mSolver.SpatialFieldDistance(priorAccepted, anchor) / h
+                priorDistance = mSolver.SpatialFieldDistance(priorAccepted, anchor)
+                If priorDistance <= 0# Then
+                    priorAccepted = past ' Нулевая последняя секущая не отменяет ненулевое направление окна; все материальные события сохраняются.
+                    priorDistance = mSolver.SpatialFieldDistance(priorAccepted, anchor)
+                    mPredictionHistoryFallbacks = mPredictionHistoryFallbacks + 1
+                End If
+                probeFraction = 0.01 * priorDistance / h
                 If Not mSolver.PredictJointArcPlane(mOffset, mDirection, priorAccepted, anchor, factor, h, probeFraction, forecast, guess, tangentPhase, desiredCoordinate, predictionPasses, predictionChange, singlePass:=True) Then
                     mLastFailure = "Не подготовлен касательный прогноз продолжения."
                     GoTo RejectTrial
@@ -460,6 +468,7 @@ Private Function Diagnostics() As String
         ", максимум lambda " & CStr(mPeak) & ", общий счётчик " & CStr(mBudget.ElapsedSeconds) & " с."
     If mTryOrdinary Then Diagnostics = Diagnostics & " Обычная поправка: " & CStr(mOrdinaryAccepted) & "/" & CStr(mOrdinaryAttempts) & "."
     If mOrdinarySeedReused > 0 Then Diagnostics = Diagnostics & " Прогнозов из обычной поправки: " & CStr(mOrdinarySeedReused) & "."
+    If mPredictionHistoryFallbacks > 0 Then Diagnostics = Diagnostics & " Выборов ненулевой секущей для прогноза: " & CStr(mPredictionHistoryFallbacks) & "."
     If mDesignAttempts > 0 Then Diagnostics = Diagnostics & " Точных проверок lambda=1: " & CStr(mDesignAttempts) & "."
     If mEventChecks > 0 Then Diagnostics = Diagnostics & " Материальных событий принято " & CStr(mEventAccepted) & "/" & CStr(mEventChecks) & "."
     If mAffineAttempts > 0 Then Diagnostics = Diagnostics & " Аффинный резерв: принято " & CStr(mAffineAccepted) & " из " & CStr(mAffineAttempts) & " проб."
