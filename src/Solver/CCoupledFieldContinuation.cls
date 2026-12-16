@@ -259,21 +259,18 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
                     If material Is Nothing Then uncertaintyReady = (moved >= 0.25 * h)
                     If Not material Is Nothing Then
                         If kind = material.Kind And point = material.Point And side = material.Side Then
-                            If (mPolicy.IsMaterialStrainLocalized(use) Or use = 1#) And use > priorUse Then
+                            If TryMaterialRemainder(material, field, found, factor, mRemainder) Then
                                 uncertaintyReady = mSolver.TrialLambdaUncertainty(mAbsolute, 0#, mUncertainty, componentwise:=True)
-                                If uncertaintyReady Then
-                                    mRemainder = (1# - use) * Abs(found - factor) / (use - priorUse)
-                                    endVerified = (mUncertainty + mRemainder <= mPolicy.MaterialTolerance(found, found))
-                                End If
+                                If uncertaintyReady Then endVerified = (mUncertainty + mRemainder <= mPolicy.MaterialTolerance(found, found))
                             End If
                         End If
                     End If
-                    If Not endVerified And (mPolicy.IsMaterialStrainLocalized(use) Or use = 1#) And use > priorUse Then
+                    If Not endVerified And (mPolicy.IsMaterialStrainLocalized(use) Or use = 1#) Then
                         Dim newMaterial As Boolean, candidateMaterial As CCoupledFieldMaterialControl
                         newMaterial = (material Is Nothing)
                         If Not material Is Nothing Then newMaterial = (kind <> material.Kind Or point <> material.Point Or side <> material.Side)
                         If newMaterial Then
-                            If TryCandidateMaterialEvent(field, found, phase, desiredCoordinate, h, priorUse, factor, use, point, side, kind, candidateMaterial) Then
+                            If TryCandidateMaterialEvent(field, found, phase, desiredCoordinate, h, factor, point, side, kind, candidateMaterial) Then
                                 Set material = candidateMaterial: endVerified = True: uncertaintyReady = True
                             End If
                         End If
@@ -550,10 +547,23 @@ Private Sub InvalidInput(ByVal reason As String)
     Err.Raise 5, "CCoupledFieldContinuation", reason
 End Sub
 
+' Оценивает остаток нагрузки по текущей мере одного ограничения в двух полях одной принятой истории.
+Private Function TryMaterialRemainder(ByVal material As CCoupledFieldMaterialControl, ByRef field() As Double, _
+        ByVal factor As Double, ByVal priorFactor As Double, ByRef remainder As Double) As Boolean
+    Dim value As Double, prior As Double, acceptedField() As Double
+    value = material.ValueAt(field) / material.LimitValue
+    If value > 1# Or Not mPolicy.IsMaterialStrainLocalized(value) Then Exit Function
+    mSolver.CopyAccepted acceptedField
+    prior = material.ValueAt(acceptedField) / material.LimitValue ' Текущая мера может быть ниже накопленного максимума при разгрузке этой точки.
+    If value <= prior Then Exit Function
+    remainder = (1# - value) * Abs(factor - priorFactor) / (value - prior)
+    TryMaterialRemainder = True
+End Function
+
 ' Проверяет фактическое определяющее ограничение, даже когда шаг управлялся другой координатой.
 Private Function TryCandidateMaterialEvent(ByRef field() As Double, ByVal factor As Double, ByRef phase() As Double, _
-        ByVal coordinate As Double, ByVal h As Double, ByVal priorUse As Double, ByVal priorFactor As Double, _
-        ByVal use As Double, ByVal point As Long, ByVal side As Long, ByVal kind As ECoupledPhysicalLimitKind, _
+        ByVal coordinate As Double, ByVal h As Double, ByVal priorFactor As Double, _
+        ByVal point As Long, ByVal side As Long, ByVal kind As ECoupledPhysicalLimitKind, _
         ByRef material As CCoupledFieldMaterialControl) As Boolean
     Dim revision As Long, seed As Variant, value As Double, checkedFactor As Double, checked() As Double, actual() As Double, i As Long
     revision = mSolver.AcceptedRevision: seed = field
@@ -562,6 +572,8 @@ Private Function TryCandidateMaterialEvent(ByRef field() As Double, ByVal factor
     value = material.ValueAt(field)
     If value <= 0# Or value > material.LimitValue Then Exit Function
     If Not mPolicy.IsMaterialStrainLocalized(value / material.LimitValue) Then Exit Function
+    Dim remainder As Double
+    If Not TryMaterialRemainder(material, field, factor, priorFactor, remainder) Then Exit Function
     material.SetTarget value: mEventChecks = mEventChecks + 1
     If mSolver.TryGuidedEquilibrium(mOffset, mDirection, phase, coordinate, factor, checkedFactor, field, h, _
             mAbsolute, mRelative, mIterations, checkSeed:=True, constraint:=material, refinedControl:=True) Then
@@ -571,7 +583,7 @@ Private Function TryCandidateMaterialEvent(ByRef field() As Double, ByVal factor
             For i = 1 To UBound(field): identical = identical And (checked(i) = field(i)): Next i
             If identical Then
                 If mSolver.TrialLambdaUncertainty(mAbsolute, 0#, mUncertainty, componentwise:=True) Then
-                    mRemainder = (1# - use) * Abs(factor - priorFactor) / (use - priorUse)
+                    mRemainder = remainder
                     TryCandidateMaterialEvent = (mUncertainty + mRemainder <= mPolicy.MaterialTolerance(factor, factor))
                 End If
             End If
@@ -668,12 +680,11 @@ Friend Function RefinePeakPrefix(ByVal fields As Collection, ByVal trace As CCou
             advance = 0#
             For k = 1 To UBound(phase): advance = advance + phase(k) * (field(k) - anchor(k)): Next k
             If advance <= 0# Then mSolver.DiscardStep: Exit Function
-            Dim materialUse As Double, priorUse As Double, point As Long, side As Long, kind As ECoupledPhysicalLimitKind
+            Dim materialUse As Double, point As Long, side As Long, kind As ECoupledPhysicalLimitKind
             Dim material As CCoupledFieldMaterialControl
             materialUse = mSolver.GoverningMaterialUse(False, point, kind, criticalStation:=side)
-            priorUse = mSolver.GoverningMaterialUse(True)
-            If materialUse > priorUse And mPolicy.IsMaterialStrainLocalized(materialUse) Then
-                If TryCandidateMaterialEvent(field, found, phase, target, h, priorUse, factor, materialUse, point, side, kind, material) Then
+            If mPolicy.IsMaterialStrainLocalized(materialUse) Then
+                If TryCandidateMaterialEvent(field, found, phase, target, h, factor, point, side, kind, material) Then
                     mSolver.CopyTrial field, actual: mActual = actual
                     mEndPhysicalLimit = material.LimitValue ' Контроль связан с принятой ревизией; его предел копируется до AcceptStep.
                     mSolver.AcceptStep: refined.Add field: recorded.Add 1#, found: factor = found
