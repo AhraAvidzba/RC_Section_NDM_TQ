@@ -56,6 +56,14 @@ Friend Sub Initialize(ByVal section As CSectionModel, ByVal spansX As Long, ByVa
     Set mSplineY = splineY
 End Sub
 
+' Готовит передаваемый между материальными профилями план в координатах численного начала.
+Friend Function CreateContourPlan(ByVal subdivisions As Long) As CCoupledContourQuadrature
+    If mLocalRegion Is Nothing Then GeometryError "Подготовьте геометрию и интервалы сплайнов."
+    Dim plan As New CCoupledContourQuadrature
+    plan.Initialize mLocalRegion, mSplineX.count - 3, mSplineY.count - 3, subdivisions
+    Set CreateContourPlan = plan
+End Function
+
 ' Создаёт точные площади и центры квадратуры, затем раскрывает только 16
 ' ненулевых функций и их производные. x/y приведены к численному началу.
 ' Формирует квадратуру с локальным уточнением частей, чей центр тяжести оказался вне собственной бетонной области.
@@ -63,7 +71,8 @@ End Sub
 Friend Sub Prepare(ByVal pointsPerSpan As Long, ByRef x() As Double, ByRef y() As Double, _
         ByRef area() As Double, ByRef indices() As Long, ByRef values() As Double, _
         ByRef gradientX() As Double, ByRef gradientY() As Double, Optional ByVal useFullSpanGauss5 As Boolean = False, Optional ByVal includeBoundaryPoints As Boolean = False, _
-        Optional ByVal integrationGuide As CCoupledIntegrationGuide = Nothing, Optional ByVal boundaryPointTarget As Long = 0)
+        Optional ByVal integrationGuide As CCoupledIntegrationGuide = Nothing, Optional ByVal boundaryPointTarget As Long = 0, _
+        Optional ByVal contourPlan As CCoupledContourQuadrature = Nothing)
     If mGeometry Is Nothing Then GeometryError "Бетонная область связанного расчёта не подготовлена."
     If pointsPerSpan < 4 Then GeometryError "Требуется не менее четырёх делений на интервал кубического базиса."
     If useFullSpanGauss5 And pointsPerSpan Mod GAUSS_ORDER <> 0 Then _
@@ -77,7 +86,16 @@ Friend Sub Prepare(ByVal pointsPerSpan As Long, ByRef x() As Double, ByRef y() A
     stepY = mGeometry.height / ((mSplineY.count - 3) * CDbl(pointsPerSpan))
     Dim prepared As New Collection, query As New CSectionGeometryQuery, piece As CConcreteRegion
     Dim i As Long, worldX As Double, worldY As Double, weight As Double, isGauss As Boolean
-    If integrationGuide Is Nothing Then
+    If Not contourPlan Is Nothing Then
+        If Not useFullSpanGauss5 Or Not integrationGuide Is Nothing Then _
+            GeometryError "План точных срезов поддерживает фиксированное составное правило Гаусса."
+        contourPlan.RequireCompatible mLocalRegion, mSplineX.count - 3, mSplineY.count - 3, pointsPerSpan \ GAUSS_ORDER
+        Dim nodes() As Double
+        contourPlan.CopyPoints nodes
+        For i = 1 To contourPlan.Count
+            prepared.Add Array(nodes(1, i), nodes(2, i), nodes(3, i))
+        Next i
+    ElseIf integrationGuide Is Nothing Then
         mesh.BuildMesh mGeometry, stepX, stepY, cellGeometry:="Contour"
         Dim gaussX() As Double, gaussY() As Double, gaussArea() As Double
         If useFullSpanGauss5 Then PrepareFullSpanGauss mesh, stepX, stepY, pointsPerSpan \ GAUSS_ORDER, gaussX, gaussY, gaussArea

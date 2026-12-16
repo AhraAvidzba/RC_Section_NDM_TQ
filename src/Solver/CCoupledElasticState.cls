@@ -83,7 +83,8 @@ Public Sub PrepareModel(ByVal section As CSectionModel, ByVal modulus As Double,
         Optional ByVal steelModulus As Double = 0#, Optional ByVal SteelModels As Object = Nothing, _
         Optional ByVal importedGrade As String = vbNullString, Optional ByVal useFullSpanGauss5 As Boolean = False, _
         Optional ByVal includeBoundaryPoints As Boolean = False, _
-        Optional ByVal integrationGuide As CCoupledIntegrationGuide = Nothing, Optional ByVal boundaryPointTarget As Long = 0)
+        Optional ByVal integrationGuide As CCoupledIntegrationGuide = Nothing, Optional ByVal boundaryPointTarget As Long = 0, _
+        Optional ByVal contourPlan As CCoupledContourQuadrature = Nothing)
     mConfigurationRevision = mConfigurationRevision + 1
     Set mMeta = New CResultMeta: Set mPreparationMeta = Nothing
     mIntegrationProbe = False: mReferenceModulus = modulus
@@ -97,7 +98,8 @@ Public Sub PrepareModel(ByVal section As CSectionModel, ByVal modulus As Double,
     mLength = mQuadrature.frame.lengthScale
     CoupledElasticTensor modulus, poisson, mElastic
     Dim indices() As Long, dx() As Double, dy() As Double
-    mQuadrature.Prepare pointsPerSpan, mx, my, mWeight, indices, mShape, dx, dy, useFullSpanGauss5, includeBoundaryPoints, integrationGuide, boundaryPointTarget
+    mQuadrature.Prepare pointsPerSpan, mx, my, mWeight, indices, mShape, dx, dy, useFullSpanGauss5, _
+        includeBoundaryPoints, integrationGuide, boundaryPointTarget, contourPlan
     mConcreteCount = UBound(mWeight)
     mPointCount = mConcreteCount
     PrepareReinforcement section, transverse, steelModulus, SteelModels, importedGrade, indices, dx, dy

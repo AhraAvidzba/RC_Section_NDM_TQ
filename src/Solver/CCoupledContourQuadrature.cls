@@ -19,6 +19,8 @@ Private mQuery As CSectionGeometryQuery
 Private mRules(1 To 15) As CCoupledGaussianRule
 Private mPoints() As Double, mCount As Long, mRoom As Long
 Private mReady As Boolean
+Private mBoundary() As TRegionEdge, mBoundaryCount As Long, mHole() As Boolean, mArea As Double
+Private mSpansX As Long, mSpansY As Long, mSubdivisions As Long
 
 ' Пересекает каждый исходный прямоугольник с геометрией, не смешивая интервалы базиса.
 ' subdivisions задаёт композицию квадратуры внутри интервала, одинаковую для полных блоков.
@@ -49,8 +51,39 @@ Friend Sub Initialize(ByVal region As CConcreteRegion, ByVal spansX As Long, ByV
     Next ix
     ReDim Preserve mPoints(1 To 3, 1 To mCount)
     mRoom = mCount
+    mSpansX = spansX: mSpansY = spansY: mSubdivisions = subdivisions: mArea = region.Area
+    region.CopyEdges mBoundary, mBoundaryCount
+    ReDim mHole(1 To region.LoopCount)
+    For ix = 1 To region.LoopCount: mHole(ix) = region.LoopIsOpening(ix): Next ix
     mReady = True
 End Sub
+
+' Исключает перенос плана на другой контур, порядок интервалов или численное начало.
+' Координаты сравниваются в том виде, в котором они переданы при подготовке поля.
+Friend Sub RequireCompatible(ByVal region As CConcreteRegion, ByVal spansX As Long, ByVal spansY As Long, _
+        ByVal subdivisions As Long)
+    If Not mReady Or region Is Nothing Then GeometryError "Передайте подготовленные силовые точки и бетонную область."
+    If spansX <> mSpansX Or spansY <> mSpansY Or subdivisions <> mSubdivisions Then _
+        GeometryError "Интервалы базиса или деления не совпадают с подготовленным планом."
+    If region.Area <> mArea Or region.LoopCount <> UBound(mHole) Then _
+        GeometryError "Бетонная область не совпадает с подготовленным планом."
+    Dim edges() As TRegionEdge, count As Long, i As Long
+    region.CopyEdges edges, count
+    If count <> mBoundaryCount Then GeometryError "Контур не совпадает с подготовленным планом."
+    For i = 1 To region.LoopCount
+        If region.LoopIsOpening(i) <> mHole(i) Then GeometryError "Расположение отверстий не совпадает с подготовленным планом."
+    Next i
+    For i = 1 To count
+        If Not SameBoundaryEdge(edges(i), mBoundary(i)) Then _
+            GeometryError "Контур или численное начало не совпадают с подготовленным планом."
+    Next i
+End Sub
+
+' Сравнивает все данные ребра, влияющие на контур и интерпретацию дуги.
+Private Function SameBoundaryEdge(ByRef a As TRegionEdge, ByRef b As TRegionEdge) As Boolean
+    SameBoundaryEdge = (a.LoopID = b.LoopID And a.X1 = b.X1 And a.Y1 = b.Y1 And a.X2 = b.X2 And a.Y2 = b.Y2 _
+        And a.CenterX = b.CenterX And a.CenterY = b.CenterY And a.Sweep = b.Sweep)
+End Function
 
 ' Возвращает число принятых силовых узлов с положительными весами.
 Friend Property Get Count() As Long
