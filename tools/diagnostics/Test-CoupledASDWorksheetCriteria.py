@@ -2,11 +2,13 @@
 
 import argparse
 from collections import Counter
+from contextlib import ExitStack
 from hashlib import sha256
 import math
 from pathlib import Path, PurePosixPath
 import re
 from runpy import run_path
+from tempfile import TemporaryDirectory
 from xml.etree import ElementTree as ET
 from zipfile import BadZipFile, ZipFile
 
@@ -112,11 +114,12 @@ def test_saved_equilibrium(path, loads, limit):
         n, mx, my, torsion, qx, qy = actions
         # Единицы ввода — кН и кН·м. Точка приложения смещена на (+15, −20) мм.
         center = (n, mx - .020 * n, my + .015 * n, torsion + .015 * qy + .020 * qx, qx, qy)
-        normalized = []
+        normalized, restored = [], []
         for component, expected in zip(('N', 'Mx', 'My', 'T', 'Qx', 'Qy'), center, strict=True):
             target = value('Target.' + component)
             assert math.isclose(target, expected, rel_tol=1.e-12, abs_tol=1.e-12), (state, component)
-            absolute = abs(value('Restored.' + component) - target)
+            actual = value('Restored.' + component)
+            absolute = abs(actual - target)
             if component in ('Mx', 'My', 'T'):
                 stress = absolute * 1.e6 / (area * lever)
             else:
@@ -124,8 +127,10 @@ def test_saved_equilibrium(path, loads, limit):
             assert math.isclose(value('AbsoluteResidual.' + component), absolute, rel_tol=1.e-10, abs_tol=1.e-11)
             assert math.isclose(value('NormalizedResidual.' + component), stress, rel_tol=1.e-10, abs_tol=1.e-12)
             normalized.append(stress)
+            restored.append(actual)
         assert math.isclose(value('MaxNormalizedResidual'), max(normalized), rel_tol=1.e-10, abs_tol=1.e-12)
-        diagnostics[state] = dict(target_center=center, area_mm2=area, length_mm=lever, max_normalized_mpa=max(normalized))
+        diagnostics[state] = dict(target_center=center, restored_center=restored, area_mm2=area,
+                                  length_mm=lever, max_normalized_mpa=max(normalized))
     return diagnostics
 
 
@@ -223,7 +228,45 @@ def test_audit(series, require_complete=False):
     return dict(inputs=inputs, summary=summary, cases=list(evidence.values()))
 
 
-def test_reference_traces(evidence):
+def test_native_resultants(reference, fixture, case, history):
+    """Воспроизводит историю в независимом материале и сверяет усилия двух сохранённых состояний."""
+    import numpy as np
+
+    bridge = reference['BRIDGE']
+    create = bridge['REFERENCE']['API']['REPLAY']['CONTROL']['TestCreateNativeContext']
+    unit = np.array([1.e3, 1.e6, 1.e6, 1.e6, 1.e3, 1.e3])
+    flags = np.array([bool(case['mask'] & (1 << component)) for component in range(6)])
+    loads = reference['LOADS']
+    stops = {case['direct_index']: 'StrengthState', case['peak_index']: 'CapacityState'}
+    assert len(stops) == 2, 'Контрольные состояния должны быть раздельны'
+    evidence = {}
+    with TemporaryDirectory() as work:
+        model, _, _, _ = bridge['TestFixture'](fixture, Path(work))
+        model.offset = reference['TestTransfer'](loads * ~flags)
+        model.direction = reference['TestTransfer'](loads * flags)
+        native = create(model, 0, Path(work) / 'Native')
+        try:
+            for index, row in enumerate(history[:max(stops) + 1]):
+                fraction, factor = row[:2]
+                field = row[2:]
+                if index in stops:
+                    state = stops[index]
+                    saved = case['equilibrium'][state]
+                    offset = fraction * model.offset
+                    np.testing.assert_allclose(np.array(saved['target_center']) * unit, offset + factor * model.direction,
+                                               rtol=1.e-13, atol=1.e-7)
+                    _, _, actual, _ = native.EvaluateTest(field, factor, offset, model.direction, np.zeros(60), 0., 0.)
+                    error = (actual - np.array(saved['restored_center']) * unit) / model.force_scales
+                    norm = float(np.max(np.abs(error)))
+                    assert norm <= 1.e-7, (case['folder'], state, norm)
+                    evidence[state] = dict(native_center=(actual / unit).tolist(), max_difference_mpa=norm)
+                native.ResponseTest(field, True)
+        finally:
+            native.CloseTest()
+    return evidence
+
+
+def test_reference_traces(evidence, native_resultants=False):
     """Воспроизводит обе оси из полей, для которых уже выполнена независимая проверка материала."""
     import numpy as np
 
@@ -237,7 +280,10 @@ def test_reference_traces(evidence):
     metric = axis['TestMetric']()
     changed = {('full', 26): 'StepOrderedMxTQx', ('full', 32): 'StepOrderedQy', ('full', 50): 'StepOrderedMxQxQy'}
     summary = dict(matched=0, matched_points=0, revised_reference=0, x_abs_error=0., lambda_abs_error=0.)
-    with ZipFile(baseline) as original, ZipFile(revised) as replacement:
+    with ExitStack() as context:
+        original = context.enter_context(ZipFile(baseline))
+        replacement = context.enter_context(ZipFile(revised))
+        fixture = context.enter_context(ZipFile(axis['BRIDGE']['SOURCE'])) if native_resultants else None
         for case in evidence['cases']:
             key = case['mode'], case['mask']
             tag = f'{key[0]}-{key[1]:02d}-1'
@@ -258,6 +304,16 @@ def test_reference_traces(evidence):
             summary['matched'] += 1
             summary['matched_points'] += len(observed)
             summary['revised_reference'] += int(key in changed)
+            if fixture is not None:
+                try:
+                    case['native_resultants'] = test_native_resultants(axis['API'], fixture, case, fields)
+                except (AssertionError, KeyError, ValueError, RuntimeError) as failure:
+                    evidence['summary']['failures'].append((case['folder'], str(failure) or 'Расхождение усилий OpenSees'))
+        if fixture is not None:
+            comparisons = [pair for case in evidence['cases'] for pair in case.get('native_resultants', {}).values()]
+            summary['native_resultant_states'] = len(comparisons)
+            summary['native_resultant_max_difference_mpa'] = max((pair['max_difference_mpa'] for pair in comparisons),
+                                                                  default=None)
     evidence['summary']['reference_traces'] = summary
 
 
@@ -268,10 +324,12 @@ def main():
     parser.add_argument('--complete', action='store_true')
     parser.add_argument('--reference', action='store_true',
                         help='Сверить координаты с независимо проверенными историями контрольного прямоугольника на 100 точках')
+    parser.add_argument('--native-resultants', action='store_true',
+                        help='Независимо восстановить в OpenSees усилия в точках заданного НДС и максимума')
     args = parser.parse_args()
     evidence = test_audit(args.series, args.complete)
-    if args.reference:
-        test_reference_traces(evidence)
+    if args.reference or args.native_resultants:
+        test_reference_traces(evidence, args.native_resultants)
     if args.report:
         test_load_comparison()['WRITE'](args.report, evidence)
     print(evidence['summary'])
