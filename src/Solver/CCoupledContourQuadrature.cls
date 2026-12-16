@@ -21,11 +21,12 @@ Private mPoints() As Double, mCount As Long, mRoom As Long
 Private mReady As Boolean
 Private mBoundary() As TRegionEdge, mBoundaryCount As Long, mHole() As Boolean, mArea As Double
 Private mSpansX As Long, mSpansY As Long, mSubdivisions As Long
+Private mCompressionCoverage As String
 
 ' Пересекает каждый исходный прямоугольник с геометрией, не смешивая интервалы базиса.
 ' subdivisions задаёт композицию квадратуры внутри интервала, одинаковую для полных блоков.
 Friend Sub Initialize(ByVal region As CConcreteRegion, ByVal spansX As Long, ByVal spansY As Long, _
-        Optional ByVal subdivisions As Long = 1)
+        Optional ByVal subdivisions As Long = 1, Optional ByVal checkCompression As Boolean = False)
     If mReady Then GeometryError "Подготовленные силовые точки неизменяемы."
     If region Is Nothing Then GeometryError "Передайте точную бетонную область."
     If spansX < 1 Or spansY < 1 Or subdivisions < 1 Then GeometryError "Задайте положительное число интервалов и делений."
@@ -55,6 +56,11 @@ Friend Sub Initialize(ByVal region As CConcreteRegion, ByVal spansX As Long, ByV
     region.CopyEdges mBoundary, mBoundaryCount
     ReDim mHole(1 To region.LoopCount)
     For ix = 1 To region.LoopCount: mHole(ix) = region.LoopIsOpening(ix): Next ix
+    If checkCompression Then
+        Dim probe As New CCoupledCompressionProbe
+        probe.Initialize region
+        mCompressionCoverage = probe.CoverageDetails(mPoints)
+    End If
     mReady = True
 End Sub
 
@@ -96,6 +102,12 @@ Friend Sub CopyPoints(ByRef points() As Double)
     If Not mReady Then GeometryError "Силовая квадратура не подготовлена."
     points = mPoints
 End Sub
+
+' Возвращает результат геометрического контроля, выполненного при подготовке плана.
+Friend Property Get CompressionCoverage() As String
+    If Not mReady Then GeometryError "Силовая квадратура не подготовлена."
+    CompressionCoverage = mCompressionCoverage
+End Property
 
 ' Обрабатывает полную ячейку прежним тензорным правилом. Пересечённые части вычисляются отдельно.
 Private Sub PrepareCell(ByVal geometry As CGeometryRegion, ByVal ax As Double, ByVal ay As Double, _

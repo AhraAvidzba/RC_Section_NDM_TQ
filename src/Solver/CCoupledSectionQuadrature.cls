@@ -60,7 +60,7 @@ End Sub
 Friend Function CreateContourPlan(ByVal subdivisions As Long) As CCoupledContourQuadrature
     If mLocalRegion Is Nothing Then GeometryError "Подготовьте геометрию и интервалы сплайнов."
     Dim plan As New CCoupledContourQuadrature
-    plan.Initialize mLocalRegion, mSplineX.count - 3, mSplineY.count - 3, subdivisions
+    plan.Initialize mLocalRegion, mSplineX.count - 3, mSplineY.count - 3, subdivisions, checkCompression:=True
     Set CreateContourPlan = plan
 End Function
 

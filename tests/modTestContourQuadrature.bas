@@ -7,35 +7,35 @@ Option Explicit
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Готовит представительные сечения через те же запросы геометрии, что использует решатель.
-Public Function TestContourQuadrature(ByVal folder As String) As String
+Public Function TestContourQuadrature(ByVal folder As String, Optional ByVal checkCompression As Boolean = False) As String
     On Error GoTo Failed
     Dim query As New CSectionGeometryQuery, region As CConcreteRegion, opening As CConcreteRegion
     Dim summary As String, components As New Collection
     Set region = query.RectangleRegion(0#, 0#, 300#, 500#)
-    summary = TestCase(folder, "Rectangle100", region, 1, 1, 2, 100)
+    summary = TestCase(folder, "Rectangle100", region, 1, 1, 2, 100, checkCompression)
     Set region = TestAngle(query, 0#)
-    summary = summary & TestCase(folder, "Angle", region, 1, 1, 1, 50)
+    summary = summary & TestCase(folder, "Angle", region, 1, 1, 1, 50, checkCompression)
     Set region = TestAngle(query, GEOM_PI / 7#)
-    summary = summary & TestCase(folder, "RotatedAngle", region, 2, 2, 1, 0)
+    summary = summary & TestCase(folder, "RotatedAngle", region, 2, 2, 1, 0, checkCompression)
     Set region = query.RectangleRegion(0#, 0#, 300#, 500#)
     Set opening = query.RectangleRegion(0#, 0#, 298#, 498#)
     Set region = query.SubtractContainedRegion(region, opening)
-    summary = summary & TestCase(folder, "ThinBox", region, 1, 1, 1, 100)
+    summary = summary & TestCase(folder, "ThinBox", region, 1, 1, 1, 100, checkCompression)
     Set region = query.CircleRegion(0#, 0#, 100#)
-    summary = summary & TestCase(folder, "Circle", region, 1, 1, 1, 0)
+    summary = summary & TestCase(folder, "Circle", region, 1, 1, 1, 0, checkCompression)
     Set opening = query.CircleRegion(7#, 2#, 89#)
     Set region = query.SubtractContainedRegion(region, opening)
-    summary = summary & TestCase(folder, "EccentricRing", region, 1, 1, 1, 0)
+    summary = summary & TestCase(folder, "EccentricRing", region, 1, 1, 1, 0, checkCompression)
     Set region = query.RectangleRegion(0#, 0#, 280#, 170#)
     Set opening = query.CircleRegion(-50#, 18#, 40#)
     Set region = query.SubtractContainedRegion(region, opening)
     Set opening = query.CircleRegion(62#, -22#, 40#)
     Set region = query.SubtractContainedRegion(region, opening)
-    summary = summary & TestCase(folder, "TwoHoles", region, 2, 2, 1, 0)
+    summary = summary & TestCase(folder, "TwoHoles", region, 2, 2, 1, 0, checkCompression)
     Set region = query.RectangleRegion(-35#, 80#, 70#, 60#): components.Add region
     Set region = query.CircleRegion(40#, -50#, 30#): components.Add region
     Set region = query.MergeDisjointRegions(components)
-    summary = summary & TestCase(folder, "DisjointGeometry", region, 1, 1, 1, 0)
+    summary = summary & TestCase(folder, "DisjointGeometry", region, 1, 1, 1, 0, checkCompression)
     TestContourQuadrature = summary & "TOTAL_CONTOUR_QUADRATURE: passed=8; failed=0"
     Exit Function
 Failed:
@@ -57,11 +57,12 @@ End Function
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Проверяет вес и копирование плана, затем сохраняет численные узлы без локали Excel.
 Private Function TestCase(ByVal folder As String, ByVal label As String, ByVal region As CConcreteRegion, _
-        ByVal spansX As Long, ByVal spansY As Long, ByVal subdivisions As Long, ByVal expectedCount As Long) As String
+        ByVal spansX As Long, ByVal spansY As Long, ByVal subdivisions As Long, ByVal expectedCount As Long, _
+        ByVal checkCompression As Boolean) As String
     On Error GoTo Failed
     Dim plan As New CCoupledContourQuadrature, started As Double, seconds As Double
     started = Timer
-    plan.Initialize region, spansX, spansY, subdivisions
+    plan.Initialize region, spansX, spansY, subdivisions, checkCompression
     seconds = Timer - started
     If seconds < 0# Then seconds = seconds + 86400#
     If expectedCount > 0 And plan.Count <> expectedCount Then _
@@ -83,11 +84,50 @@ Private Function TestCase(ByVal folder As String, ByVal label As String, ByVal r
         Print #fileNumber, Trim$(Str$(points(1, i))) & "," & Trim$(Str$(points(2, i))) & "," & Trim$(Str$(points(3, i)))
     Next i
     Close #fileNumber
-    TestCase = label & " | points=" & CStr(plan.Count) & " | seconds=" & Trim$(Str$(seconds)) & vbCrLf
+    TestCase = label & " | points=" & CStr(plan.Count) & " | seconds=" & Trim$(Str$(seconds))
+    If checkCompression Then
+        If Len(plan.CompressionCoverage) = 0 Then Err.Raise 5, , "Покрытие сжатой полосы не проверено при подготовке."
+        TestExportCompressionProbes folder & "\" & label & "-Probes.csv", region, points
+        TestCase = TestCase & " | " & plan.CompressionCoverage
+    End If
+    TestCase = TestCase & vbCrLf
     Exit Function
 Failed:
     Err.Raise Err.Number, "modTestContourQuadrature." & label, Err.Description
 End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Сохраняет независимую выборку глубин и направлений с точным и дискретным откликом.
+Private Sub TestExportCompressionProbes(ByVal path As String, ByVal region As CConcreteRegion, ByRef points() As Double)
+    Dim probe As New CCoupledCompressionProbe: probe.Initialize region
+    Dim fileNumber As Integer, written As Boolean
+    Dim row As String, nx As Double, ny As Double, angle As Double, depth As Variant
+    Dim direction As Long, i As Long, exact() As Double, integrated() As Double
+    On Error GoTo Failed
+    fileNumber = FreeFile
+    Open path For Output As #fileNumber
+    written = True
+    Print #fileNumber, "Nx,Ny,Depth,ExactN,ExactMx,ExactMy,QuadratureN,QuadratureMx,QuadratureMy"
+    For direction = 0 To 23
+        angle = GEOM_PI * direction / 12#
+        If direction Mod 3 <> 0 Then angle = angle + 0.023 ' Часть проб поворачивается относительно направлений подготовки.
+        nx = Cos(angle): ny = Sin(angle)
+        For Each depth In Array(0.002, 0.01, 0.02, 0.07, 0.23, 0.58, 1#)
+            probe.Compare points, nx, ny, CDbl(depth), exact, integrated
+            row = Trim$(Str$(nx)) & "," & Trim$(Str$(ny)) & "," & Trim$(Str$(depth))
+            For i = 1 To 3: row = row & "," & Trim$(Str$(exact(i))): Next i
+            For i = 1 To 3: row = row & "," & Trim$(Str$(integrated(i))): Next i
+            Print #fileNumber, row
+        Next depth
+    Next direction
+    Close #fileNumber
+    Exit Sub
+Failed:
+    Dim number As Long, description As String
+    number = Err.Number: description = Err.Description
+    If written Then Close #fileNumber
+    Err.Raise number, "TestExportCompressionProbes", description
+End Sub
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Пропускает один план через упругие операторы двух профилей, сохраняя физические проверки.

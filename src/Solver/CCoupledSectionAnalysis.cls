@@ -2322,7 +2322,10 @@ Private Function BuildIntegrationDetails() As String
             If weight > 0# Then forcePoints = forcePoints + 1
         Next point
         detail = detail & "; фактически силовых точек " & CStr(forcePoints)
-        If Not mContourPlan Is Nothing Then detail = detail & "; узлы по точным срезам"
+        If Not mContourPlan Is Nothing Then
+            detail = detail & "; узлы по точным срезам"
+            If Len(mContourPlan.CompressionCoverage) > 0 Then detail = detail & "; " & mContourPlan.CompressionCoverage
+        End If
     Else
         detail = detail & "; операторы не подготовлены"
     End If
