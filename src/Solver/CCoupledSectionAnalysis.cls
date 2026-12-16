@@ -227,14 +227,17 @@ Private Function SolveCapacityFixed(ByVal loads As CSectionLoadState, ByVal load
         retryAccuracy.Initialize LambdaTolerance, relativeLambdaTolerance
         retryRecoveredTurn = acceptedTrace.HasRecoveredTurn(retryAccuracy, currentOnly:=False)
     End If
-    ' Сначала сохраняем штатный выбор прогноза. Уменьшенный старт резервируется при отказе выхода из знакового перехода.
+    ' Принятый прогноз знакового перехода проверяется первым; независимое начало используется при отказе выхода.
     Dim useAcceptedSeeds As Boolean: useAcceptedSeeds = Not provisionalPeakOutgrown And Not mCapacityStopAfterPeak And _
         Not unresolvedMaterial And Not retryRecoveredTurn
     Dim retryWithSmallerStart As Boolean: retryWithSmallerStart = useAcceptedSeeds And failedPrincipalDeparture
     Dim retryInterrupted As Boolean, retryDescription As String
+    Dim physicalFieldRetry As Boolean
 RetryCapacity:
     retryInitial = initialLambda: retryTolerance = LambdaTolerance: retryInterrupted = False
-    If Not useAcceptedSeeds And Not provisionalPeakOutgrown Then retryInitial = initialLambda / 10#
+    physicalFieldRetry = Not useAcceptedSeeds And Not provisionalPeakOutgrown And Not mCapacityStopAfterPeak And _
+        Not mBuildingQuadratureGuide And Not mFollowingQuadratureGuide
+    If Not useAcceptedSeeds And Not provisionalPeakOutgrown And Not physicalFieldRetry Then retryInitial = initialLambda / 10#
     If retryInitial <= 0# Or retryTolerance <= 0# Then
         result.AppendCoupledSearchDiagnostic "Уточняющий повтор ASD не выполнен: уменьшенный начальный шаг или допуск lambda не представим положительным Double."
         Exit Function
@@ -260,6 +263,9 @@ FinishRetry:
         retryDescription = "После превышения оценки раннего максимума выполнен штатный полный поиск от исходной нагрузки. "
     ElseIf useAcceptedSeeds Then
         retryDescription = "Повтор ASD с нулевой историей от исходной нагрузки. Начальное приближение знаковой границы берётся из принятого равновесия и найденного поля границы. "
+    ElseIf physicalFieldRetry Then
+        retryDescription = "Независимый повтор ASD с нулевой историей: поле продолжается после первого силового шага, ограниченного масштабом внешних уравнений E·10^-5; допуск lambda сохранён. " & _
+            "Диаграммы, силовые допуски, путь, максимальный lambda и общий срок поиска сохраняются. "
     Else
         retryDescription = "Независимый уточняющий повтор ASD с нулевой историей: начальный множитель уменьшен в 10 раз; допуск поиска lambda сохранён. " & _
             "Начальный шаг дополнительно ограничен масштабом внешних уравнений E·10^-5; диаграммы, силовые допуски, путь, максимальный lambda и лимит итераций одного равновесия сохраняются. "
@@ -419,8 +425,13 @@ PrepareCapacityResponse:
     fullFieldStart = mCalibratedASD And (Not mCapacityStopAfterPeak Or wholeFieldRetry) And Not prepareJointArc And _
         Not mBuildingQuadratureGuide And Not mFollowingQuadratureGuide
     If fullFieldStart Then
-        branch.TraceMaterialLimit response, 0.25 * initialLambda, GeomMin(maximumLambda, GeomMax(2#, 2# * initialLambda)), _
-            LambdaTolerance, preferDeformationOnStall:=True, normalizeInitialStep:=normalizeInitialStep, searchAccuracy:=accuracyPolicy
+        If normalizeInitialStep Then
+            branch.TraceMaterialLimit response, initialLambda, GeomMin(maximumLambda, GeomMax(2#, 2# * initialLambda)), _
+                LambdaTolerance, preferDeformationOnStall:=True, preferDeformationAfterInitial:=True, normalizeInitialStep:=True, searchAccuracy:=accuracyPolicy
+        Else
+            branch.TraceMaterialLimit response, 0.25 * initialLambda, GeomMin(maximumLambda, GeomMax(2#, 2# * initialLambda)), _
+                LambdaTolerance, preferDeformationOnStall:=True, normalizeInitialStep:=normalizeInitialStep, searchAccuracy:=accuracyPolicy
+        End If
     Else
         branch.TraceMaterialLimit response, initialLambda, maximumLambda, LambdaTolerance, preferDeformationOnStall:=True, preferDeformationAfterInitial:=mCalibratedASD, normalizeInitialStep:=normalizeInitialStep, searchAccuracy:=accuracyPolicy
     End If
