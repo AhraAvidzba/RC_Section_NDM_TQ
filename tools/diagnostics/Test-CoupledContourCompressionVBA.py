@@ -51,6 +51,38 @@ def test_limits(axis, boxes, disks):
     return min(lower), max(upper)
 
 
+def test_candidate_geometry(path, boxes, disks):
+    """Сверяет внутренние точки и положение хорд независимо от геометрии VBA."""
+    data = np.loadtxt(path, delimiter=',', skiprows=1, ndmin=2)
+    assert data.shape[1] == 5 and len(data) > 0 and np.isfinite(data).all(), path.name
+    points, axes, depths = data[:, :2], data[:, 2:4], data[:, 4]
+    np.testing.assert_allclose(np.linalg.norm(axes, axis=1), 1., atol=3.e-15, rtol=0.)
+    assert set(depths) == {.001, .004, .012, .032, .075}, path.name
+    inside = np.zeros(len(data), dtype=bool)
+    for (vertices, _, _), sign in sorted(boxes, key=lambda item: -item[1]):
+        v = np.roll(vertices, -1, axis=0) - vertices
+        r = points[:, None] - vertices
+        cross = v[:, 0] * r[:, :, 1] - v[:, 1] * r[:, :, 0]
+        contains = (cross >= -1.e-10).all(axis=1)
+        if sign > 0:
+            inside |= contains
+        else:
+            inside &= ~contains
+    for x, y, radius, sign in sorted(disks, key=lambda item: -item[3]):
+        contains = np.linalg.norm(points - [x, y], axis=1) < radius
+        if sign > 0:
+            inside |= contains
+        else:
+            inside &= ~contains
+    assert inside.all(), (path.name, np.count_nonzero(~inside))
+    error = 0.
+    for point, axis, depth in zip(points, axes, depths, strict=True):
+        lower, upper = test_limits(axis, boxes, disks)
+        error = max(error, abs(point @ axis - (upper - depth * (upper - lower))))
+    assert error <= 1.e-9, (path.name, error)
+    return dict(records=len(data), unique_points=len(np.unique(points, axis=0)), plane_error_mm=float(error))
+
+
 def test_verify(folder):
     """Проверяет экспорт точных и дискретных усилий в одних физических единицах."""
     proof = {}
@@ -103,8 +135,13 @@ if __name__ == '__main__':
     parser = ArgumentParser(description=__doc__)
     parser.add_argument('folder', type=Path)
     parser.add_argument('--report', type=Path)
+    parser.add_argument('--chord-files', action='store_true')
     args = parser.parse_args()
     result = test_verify(args.folder)
+    if args.chord_files:
+        for name, (boxes, disks) in test_fixtures().items():
+            path = args.folder / f'{name}-Candidates.csv'
+            result[name]['candidates'] = test_candidate_geometry(path, boxes, disks)
     if args.report:
         args.report.write_text(json.dumps(result, indent=2) + '\n', 'utf-8')
     print(json.dumps(result, indent=2))

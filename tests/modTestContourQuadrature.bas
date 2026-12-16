@@ -88,6 +88,7 @@ Private Function TestCase(ByVal folder As String, ByVal label As String, ByVal r
     If checkCompression Then
         If Len(plan.CompressionCoverage) = 0 Then Err.Raise 5, , "Покрытие сжатой полосы не проверено при подготовке."
         TestExportCompressionProbes folder & "\" & label & "-Probes.csv", region, points
+        TestExportCandidateChords folder & "\" & label & "-Candidates.csv", region
         TestCase = TestCase & " | " & plan.CompressionCoverage
     End If
     TestCase = TestCase & vbCrLf
@@ -128,6 +129,88 @@ Failed:
     If written Then Close #fileNumber
     Err.Raise number, "TestExportCompressionProbes", description
 End Sub
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Сохраняет точки из внутренних интервалов хорд. Нормали прямых участков
+' дополняют равномерные направления, чтобы не пропускать повёрнутые грани.
+Private Sub TestExportCandidateChords(ByVal path As String, ByVal region As CConcreteRegion)
+    Dim query As New CSectionGeometryQuery, fileNumber As Integer, written As Boolean
+    Dim angle As Double, direction As Long, edge As Long, loopID As Long
+    Dim x1 As Double, y1 As Double, x2 As Double, y2 As Double, cx As Double, cy As Double, sweep As Double
+    Dim dx As Double, dy As Double, length As Double, pointCount As Long
+    On Error GoTo Failed
+    fileNumber = FreeFile
+    Open path For Output As #fileNumber
+    written = True
+    Print #fileNumber, "X,Y,Nx,Ny,Depth"
+    For direction = 0 To 47
+        angle = GEOM_PI * direction / 24#
+        TestWriteCandidateChords fileNumber, query, region, Cos(angle), Sin(angle), pointCount
+    Next direction
+    For edge = 1 To region.SegmentCount
+        region.GetSegment edge, x1, y1, x2, y2, cx, cy, sweep, loopID
+        If Abs(sweep) <= GEOM_TOLERANCE Then
+            dx = x2 - x1: dy = y2 - y1: length = Sqr(dx * dx + dy * dy)
+            If length > GEOM_TOLERANCE Then
+                TestWriteCandidateChords fileNumber, query, region, -dy / length, dx / length, pointCount
+                TestWriteCandidateChords fileNumber, query, region, dy / length, -dx / length, pointCount
+            End If
+        End If
+    Next edge
+    If pointCount = 0 Then Err.Raise 5, , "Через бетонную область не проведены пригодные хорды."
+    Close #fileNumber
+    Exit Sub
+Failed:
+    Dim number As Long, description As String
+    number = Err.Number: description = Err.Description
+    If written Then Close #fileNumber
+    Err.Raise number, "TestExportCandidateChords", description
+End Sub
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Для каждой близкой к краю хорды использует все бетонные интервалы до и после отверстий.
+Private Sub TestWriteCandidateChords(ByVal fileNumber As Integer, ByVal query As CSectionGeometryQuery, _
+        ByVal region As CConcreteRegion, ByVal nx As Double, ByVal ny As Double, ByRef pointCount As Long)
+    Dim lower As Double, upper As Double, cut As Double, depth As Variant
+    query.ProjectionBounds region, nx, ny, lower, upper
+    Dim intervals As Variant, fraction As Variant, interval As Long, t As Double, x As Double, y As Double
+    For Each depth In Array(0.001, 0.004, 0.012, 0.032, 0.075)
+        cut = upper - CDbl(depth) * (upper - lower)
+        intervals = query.LineIntervals(region, nx * cut, ny * cut, -ny, nx)
+        If Not IsEmpty(intervals) Then
+            For interval = LBound(intervals, 1) To UBound(intervals, 1)
+                For Each fraction In Array(0.112701665379258, 0.5, 0.887298334620742)
+                    t = intervals(interval, 1) + CDbl(fraction) * (intervals(interval, 2) - intervals(interval, 1))
+                    x = nx * cut - ny * t: y = ny * cut + nx * t
+                    If query.ContainsPoint(region, x, y, False) Then
+                        Print #fileNumber, Trim$(Str$(x)) & "," & Trim$(Str$(y)) & "," & _
+                            Trim$(Str$(nx)) & "," & Trim$(Str$(ny)) & "," & Trim$(Str$(depth))
+                        pointCount = pointCount + 1
+                    End If
+                Next fraction
+            Next interval
+        End If
+    Next depth
+End Sub
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Экспортирует кандидатов двух холодных опытов в том же численном начале, что и решатель.
+Public Function TestContourASDCandidates(ByVal folder As String) As String
+    On Error GoTo Failed
+    Dim shape As Variant, query As CSectionGeometryQuery, frame As CSectionNumericalFrame
+    Dim section As CSectionModel, layout As CTransverseRebarLayout, region As CConcreteRegion
+    For Each shape In Array("Ring", "TwoHoles")
+        Set query = New CSectionGeometryQuery: Set frame = New CSectionNumericalFrame
+        TestMakeASDSection CStr(shape), section, layout
+        query.Initialize section: frame.Initialize section
+        Set region = frame.CenterRegion(query.ConcreteDomain)
+        TestExportCandidateChords folder & "\" & CStr(shape) & "-ASDCandidates.csv", region
+    Next shape
+    TestContourASDCandidates = "TOTAL_ASD_CANDIDATES: passed=2; failed=0"
+    Exit Function
+Failed:
+    TestContourASDCandidates = "FAIL " & Err.Source & " | " & Err.Description
+End Function
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Пропускает один план через упругие операторы двух профилей, сохраняя физические проверки.
