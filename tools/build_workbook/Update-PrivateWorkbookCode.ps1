@@ -1,4 +1,4 @@
-# Updates source modules in an isolated workbook; never writes the production file.
+﻿# Updates source modules in an isolated workbook; never writes the production file.
 param(
     [Parameter(Mandatory=$true)][string]$WorkbookPath,
     [string[]]$ModuleNames = @(),
@@ -172,11 +172,24 @@ End Function
     Write-Output $_.ScriptStackTrace
     throw
 } finally {
-    if ($book) {$book.Close($false)}
-    if ($excel) {$excel.Quit();[void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($excel)}
-    [GC]::Collect();[GC]::WaitForPendingFinalizers()
-    if ($ownedPid) {
-        $owned=Get-Process -Id $ownedPid -ErrorAction SilentlyContinue
-        if ($owned -and $owned.ProcessName -eq 'EXCEL' -and $owned.StartTime.ToUniversalTime().Ticks -eq $ownedTicks) {Stop-Process -Id $ownedPid -Force}
+    try {
+        if ($book) {
+            try {$book.Close($false)}
+            catch {Write-Warning ('Не удалось закрыть собственную частную книгу: '+$_.Exception.Message) -WarningAction Continue}
+        }
+        if ($excel) {
+            try {$excel.Quit()}
+            catch {Write-Warning ('Не удалось завершить собственный Excel через COM: '+$_.Exception.Message) -WarningAction Continue}
+            try {[void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($excel)}
+            catch {Write-Warning ('Не удалось освободить собственную COM-ссылку Excel: '+$_.Exception.Message) -WarningAction Continue}
+        }
+    } finally {
+        try {[GC]::Collect();[GC]::WaitForPendingFinalizers()}
+        finally {
+            if ($ownedPid) {
+                $owned=Get-Process -Id $ownedPid -ErrorAction SilentlyContinue
+                if ($owned -and $owned.ProcessName -eq 'EXCEL' -and $owned.StartTime.ToUniversalTime().Ticks -eq $ownedTicks) {Stop-Process -Id $ownedPid -Force}
+            }
+        }
     }
 }
