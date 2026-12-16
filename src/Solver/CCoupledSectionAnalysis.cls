@@ -190,6 +190,7 @@ Private Function SolveTargetFixed(ByVal loads As CSectionLoadState, ByVal loadPa
         Set meta = continuation.ResultMeta
     End If
     Set acceptedTrace = continuation.SavedTrace
+    If Not acceptedTrace Is Nothing Then acceptedTrace.MeasureStrainPath solver, continuation.AcceptedFields
     KeepAutomaticHistory continuation.AcceptedFields, acceptedTrace
     ReportAcceptedProgress activeProgress, continuation.AcceptedFields, acceptedTrace, meta
     Set SolveTargetFixed = meta
@@ -441,6 +442,11 @@ PrepareCapacityResponse:
         On Error GoTo 0
     End If
     Set acceptedTrace = branch.SavedTrace
+    If Not acceptedTrace Is Nothing Then
+        Dim traceFields As Collection, traceForces() As Double
+        If Not branch.CopyLimitState(traceFields, traceForces) Then Set traceFields = branch.AcceptedFields
+        acceptedTrace.MeasureStrainPath solver, traceFields
+    End If
     If Not activeProgress Is Nothing Then Set AcceptedFields = branch.AcceptedFields
     Set meta = branch.ResultMeta
     Dim low As Double, high As Double, onOffset As Boolean, ultimate() As Double, criticalPoint As Long
@@ -474,6 +480,7 @@ PrepareCapacityResponse:
                 GoTo PrepareCapacityResponse ' Общие часы и физический путь сохраняются; создаются отдельные материальные истории.
             End If
             Set acceptedTrace = controlled.SavedTrace
+            If Not acceptedTrace Is Nothing Then acceptedTrace.MeasureStrainPath solver, controlled.AcceptedFields
             If Not activeProgress Is Nothing Then Set AcceptedFields = controlled.AcceptedFields
             Dim forceDetails As String: forceDetails = meta.diagnosticDetails
             Set meta = controlled.ResultMeta
@@ -669,6 +676,7 @@ Private Function TryFullFieldCapacity(ByVal branch As CCoupledLoadContinuation, 
         End If
         capacity.InitializeCoupledUnresolved meta, loadPath, reached, materialEndObserved:=awaitingPeak
     End If
+    If Not trace Is Nothing Then trace.MeasureStrainPath solver, fields
     ReportAcceptedProgress progress, fields, trace, capacity.ResultMeta
     If confirmed Then
         If peakFields.Count < fields.Count Then _
@@ -681,6 +689,7 @@ Interrupted:
     number = Err.Number: source = Err.Source: reason = Err.Description
     If source <> "CCoupledWallBudget" Then Err.Raise number, source, reason
     controlled.CopyAccepted fields, trace
+    If Not trace Is Nothing Then trace.MeasureStrainPath solver, fields
     Dim best As Double, declined As Boolean, descending As Boolean
     If Not trace Is Nothing Then trace.ReadAcceptedStage RELATIVE_TOLERANCE, best, declined, descending
     Set meta = New CResultMeta

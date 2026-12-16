@@ -279,7 +279,7 @@ Private Sub AppendSettingsRange(ByVal settingsRange As Object, Optional ByVal ra
                 sourceValue = vbNullString
             End If
             If left$(keyValue, 5) = "Plot." Or left$(keyValue, 7) = "Output." Or keyValue = "Mesh.StepX" Or keyValue = "Mesh.StepY" Or _
-                    keyValue = "Coupled.IntegrationMode" Or keyValue = "Coupled.ForcePointTarget" Or _
+                    keyValue = "Coupled.LoadChartAxis" Or keyValue = "Coupled.IntegrationMode" Or keyValue = "Coupled.ForcePointTarget" Or _
                     keyValue = "Coupled.BoundaryPointTarget" Or keyValue = "Capacity.StopAfterFirstPeak" Or _
                     keyValue = "Capacity.PeakDropPercent" Or keyValue = "Capacity.CoupledRelativeTolerancePercent" Then ' Preview не выбирает сочетание; Worst не читает ID. Ручные шаги не являются входом Auto. Ошибка выдаётся при запросе активного поля.
                 AppendDeferredInputValue data, keyValue, rowIndex, 2, sourceValue
@@ -709,7 +709,7 @@ Private Function InputSettingsSection(ByVal key As String) As String
     Dim sectionName As String
     Select Case True
         Case key = "Capacity.TimeLimitSeconds": sectionName = "критерии предельной несущей способности (rngCapacityCriteria)"
-        Case key = "Coupled.IntegrationMode", key = "Coupled.ForcePointTarget", _
+        Case key = "Coupled.LoadChartAxis", key = "Coupled.IntegrationMode", key = "Coupled.ForcePointTarget", _
                 key = "Coupled.BoundaryPointTarget", key = "Capacity.StopAfterFirstPeak", _
                 key = "Capacity.PeakDropPercent", key = "Capacity.CoupledRelativeTolerancePercent"
             sectionName = "численные настройки связанного расчёта (rngSystemSettings)"
@@ -1021,7 +1021,7 @@ Private Function NumericalInputLocation(ByVal key As String, ByVal location As S
     Select Case key
         Case "Capacity.TimeLimitSeconds"
             NumericalInputLocation = "rngCapacityCriteria, " & location
-        Case "Coupled.IntegrationMode", "Coupled.ForcePointTarget", _
+        Case "Coupled.LoadChartAxis", "Coupled.IntegrationMode", "Coupled.ForcePointTarget", _
                 "Coupled.BoundaryPointTarget", "Capacity.StopAfterFirstPeak", _
                 "Capacity.PeakDropPercent", "Capacity.CoupledRelativeTolerancePercent"
             NumericalInputLocation = "rngSystemSettings, " & location

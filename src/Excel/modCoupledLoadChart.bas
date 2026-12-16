@@ -4,8 +4,8 @@ Option Explicit
 ' ==========================================================================
 ' График принятых шагов связанного расчёта на Results
 ' ==========================================================================
-' Читает только сохранённые свойства выбранного сочетания. Обе ветви
-' независимы, а точка численной остановки не считается пределом.
+' Читает свойства выбранного сочетания. Общая ветвь и независимые истории используют
+' одну меру по оси X. Численная остановка сама по себе не подтверждает максимум.
 
 Public Const COUPLED_TRACE_DIRECT As String = "Coupled.Trace.Direct."
 Public Const COUPLED_TRACE_CAPACITY As String = "Coupled.Trace.Capacity."
@@ -42,17 +42,36 @@ Public Function TryUpdateCoupledLoadChart(ByVal workbook As Object, ByVal settin
         ClearCoupledLoadChart workbook
         Exit Function
     End If
+    Dim byStrain As Boolean: byStrain = True
+    If settings.HasKey("Coupled.LoadChartAxis") Then _
+        byStrain = (settings.GetRequiredChoice("Coupled.LoadChartAxis", Array("Strain", "Point")) = "Strain")
+    If byStrain Then byStrain = HasPathCoordinates(values, COUPLED_TRACE_DIRECT) And HasPathCoordinates(values, COUPLED_TRACE_CAPACITY)
     Dim chart As Object: Set chart = PrepareCoupledLoadChart(workbook, combination)
     Dim directCount As Long, capacityCount As Long, maxPoints As Long
-    directCount = DrawLoadBranch(chart, values, COUPLED_TRACE_DIRECT, "Заданные усилия", RGB(56, 96, 135))
-    capacityCount = DrawLoadBranch(chart, values, COUPLED_TRACE_CAPACITY, "Поиск предела", RGB(152, 85, 44))
-    maxPoints = directCount
-    If capacityCount > maxPoints Then maxPoints = capacityCount
+    maxPoints = DrawDesignPath(chart, values, byStrain)
+    Dim commonHistory As Boolean: commonHistory = (maxPoints > 0)
+    If Not commonHistory Then
+        directCount = DrawLoadBranch(chart, values, COUPLED_TRACE_DIRECT, "Заданные усилия", RGB(56, 96, 135), byStrain)
+        capacityCount = DrawLoadBranch(chart, values, COUPLED_TRACE_CAPACITY, "Поиск предела", RGB(152, 85, 44), byStrain)
+        maxPoints = directCount
+        If capacityCount > maxPoints Then maxPoints = capacityCount
+    End If
     chart.HasLegend = True: chart.Legend.Position = -4107 ' xlLegendPositionBottom.
-    chart.Axes(1).HasTitle = True: chart.Axes(1).AxisTitle.Text = "Номер принятой точки ветви"
-    chart.Axes(1).MinimumScale = 1#: chart.Axes(1).MajorUnit = (maxPoints + 7) \ 8
-    chart.Axes(1).TickLabels.NumberFormat = "0"
+    With chart.Axes(1)
+        .HasTitle = True: .MaximumScaleIsAuto = True
+        If byStrain Then
+            .AxisTitle.Text = "Накопленное изменение поля деформаций, " & ChrW$(&H2030)
+            .MinimumScale = 0#: .MajorUnitIsAuto = True
+            .TickLabels.NumberFormat = "0.00"
+            If .MaximumScale < 0.1 Then .TickLabels.NumberFormat = "0.00E+00"
+        Else
+            .AxisTitle.Text = "Номер принятой точки ветви"
+            .MinimumScale = 1#: .MajorUnit = (maxPoints + 7) \ 8
+            .TickLabels.NumberFormat = "0"
+        End If
+    End With
     chart.Axes(2).HasTitle = True: chart.Axes(2).AxisTitle.Text = ChrW$(&H3BB) & " или доля постоянной части"
+    If commonHistory Then chart.Axes(2).AxisTitle.Text = "Множитель нагрузки " & ChrW$(&H3BB)
     chart.Axes(2).TickLabels.NumberFormat = "0.00"
     Exit Function
 Failed:
@@ -83,10 +102,58 @@ Private Function PrepareCoupledLoadChart(ByVal workbook As Object, ByVal combina
     Set PrepareCoupledLoadChart = chart
 End Function
 
+' Старые снимки не содержат длины пути. Смешивать номера шагов и деформации на одной оси нельзя.
+Private Function HasPathCoordinates(ByVal values As Object, ByVal prefix As String) As Boolean
+    Dim i As Long, key As String, last As Double, current As Double
+    i = 1
+    Do While values.Exists(prefix & CStr(i) & ".Lambda")
+        key = prefix & CStr(i) & ".StrainPath"
+        If Not values.Exists(key) Then Exit Function
+        If Not IsNumeric(values(key)) Then Exit Function
+        current = CDbl(values(key))
+        If current < last Then Exit Function
+        last = current: i = i + 1
+    Loop
+    HasPathCoordinates = True
+End Function
+
+' Преобразует безразмерную длину пути в промилле только при выводе.
+Private Function ChartCoordinate(ByVal values As Object, ByVal key As String, ByVal index As Long, ByVal byStrain As Boolean) As Double
+    If byStrain Then ChartCoordinate = 1000# * CDbl(values(key & ".StrainPath")) Else ChartCoordinate = CDbl(index)
+End Function
+
+' Старая история с предварительной постоянной нагрузкой сохраняет прежний вид.
+' Здесь перед первой единицей обе доли растут совместно, после неё неизбранная доля фиксирована.
+Private Function DrawDesignPath(ByVal chart As Object, ByVal values As Object, ByVal byStrain As Boolean) As Long
+    Dim prefix As String: prefix = COUPLED_TRACE_CAPACITY
+    Dim n As Long, i As Long, key As String, fraction As Double, designIndex As Long, peakIndex As Long
+    Do While values.Exists(prefix & CStr(n + 1) & ".Lambda"): n = n + 1: Loop
+    If n < 2 Then Exit Function
+    Dim x() As Double, y() As Double, peak As Double
+    ReDim x(1 To n): ReDim y(1 To n)
+    If values.Exists("Coupled.Capacity.PeakLambda") Then peak = CDbl(values("Coupled.Capacity.PeakLambda"))
+    For i = 1 To n
+        key = prefix & CStr(i)
+        x(i) = ChartCoordinate(values, key, i, byStrain): y(i) = CDbl(values(key & ".Lambda")): fraction = CDbl(values(key & ".Offset"))
+        If designIndex = 0 Then
+            If fraction <> y(i) Or fraction <= 0# Or fraction > 1# Then Exit Function
+            If y(i) = 1# Then designIndex = i
+        ElseIf fraction <> 1# Then
+            Exit Function
+        End If
+        If peakIndex = 0 And peak > 0# And y(i) = peak Then peakIndex = i
+    Next i
+    If designIndex <= 1 Then Exit Function
+    AddLoadSeries chart, "Нагружение", x, y, RGB(41, 103, 134)
+    AddLoadSeries chart, "Заданное НДС (" & ChrW$(&H3BB) & " = 1)", Array(x(designIndex)), Array(1#), RGB(12, 144, 106), False, True
+    If peakIndex > 0 Then AddLoadSeries chart, "Подтверждённый максимум", Array(x(peakIndex)), Array(peak), RGB(185, 73, 33), False, True
+    DrawDesignPath = n
+End Function
+
 ' Показывает постоянную часть и изменяемый множитель раздельно.
 ' Маркеры ставятся в подтверждённых точках соответствующей ветви.
 Private Function DrawLoadBranch(ByVal chart As Object, ByVal values As Object, ByVal prefix As String, _
-        ByVal name As String, ByVal color As Long) As Long
+        ByVal name As String, ByVal color As Long, ByVal byStrain As Boolean) As Long
     Dim stepIndex As Long, beforeCount As Long, afterCount As Long, count As Long
     stepIndex = 1
     Do While values.Exists(prefix & CStr(stepIndex) & ".Lambda"): stepIndex = stepIndex + 1: Loop
@@ -101,11 +168,11 @@ Private Function DrawLoadBranch(ByVal chart As Object, ByVal values As Object, B
         offset = CDbl(values(key & ".Offset")): lambda = CDbl(values(key & ".Lambda"))
         If lambda = 0# Then
             beforeCount = beforeCount + 1
-            xOffset(beforeCount) = stepIndex: yOffset(beforeCount) = offset
+            xOffset(beforeCount) = ChartCoordinate(values, key, stepIndex, byStrain): yOffset(beforeCount) = offset
         End If
         If offset = 1# Then
             afterCount = afterCount + 1
-            xVariable(afterCount) = stepIndex: yVariable(afterCount) = lambda
+            xVariable(afterCount) = ChartCoordinate(values, key, stepIndex, byStrain): yVariable(afterCount) = lambda
         End If
     Next stepIndex
     If beforeCount > 0 Then
@@ -115,18 +182,23 @@ Private Function DrawLoadBranch(ByVal chart As Object, ByVal values As Object, B
     If afterCount = 0 Then Exit Function
     ReDim Preserve xVariable(1 To afterCount): ReDim Preserve yVariable(1 To afterCount)
     AddLoadSeries chart, name, xVariable, yVariable, color
-    Dim label As String
+    Dim label As String, mark As Long: mark = afterCount
     If prefix = COUPLED_TRACE_DIRECT Then
         If lambda = 1# Then label = "Заданная точка"
     Else
         label = "Последняя точка поиска"
         If values.Exists("Coupled.Capacity.PeakLambda") Then
-            If CDbl(values("Coupled.Capacity.PeakLambda")) = lambda Then label = "Подтверждённый максимум"
+            For stepIndex = 1 To afterCount
+                If yVariable(stepIndex) = CDbl(values("Coupled.Capacity.PeakLambda")) Then
+                    label = "Подтверждённый максимум": mark = stepIndex
+                    Exit For
+                End If
+            Next stepIndex
         ElseIf values.Exists("Coupled.Capacity.SteelLambda") Then
             If CDbl(values("Coupled.Capacity.SteelLambda")) = lambda Then label = "Предельная деформация арматуры"
         End If
     End If
-    If Len(label) > 0 Then AddLoadSeries chart, label, Array(xVariable(afterCount)), Array(lambda), color, False, True
+    If Len(label) > 0 Then AddLoadSeries chart, label, Array(xVariable(mark)), Array(yVariable(mark)), color, False, True
 End Function
 
 ' Передаёт рассчитанные координаты в нативный ряд без дополнительных

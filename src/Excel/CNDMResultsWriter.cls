@@ -929,6 +929,8 @@ Private Sub PutCoupledTrace(ByRef data() As Variant, ByRef row As Long, ByVal ru
         key = prefix & CStr(i)
         PutProperty data, row, runID, id, key & ".Lambda", lambda, "-", "Множитель переменной части на принятом шаге."
         PutProperty data, row, runID, id, key & ".Offset", offsetFraction, "-", "Доля постоянной части на принятом шаге."
+        If trace.HasStrainPath Then PutProperty data, row, runID, id, key & ".StrainPath", trace.StrainPathAt(i), "-", _
+            "Накопленное изменение поля деформаций от ненагруженного состояния."
     Next i
 End Sub
 
@@ -1571,9 +1573,15 @@ Private Function SectionPropertyRowCount(ByVal batch As CBatchSectionCalculator)
         If batch.HasSpatialLoads(combinationIndex) Then
             rowCount = rowCount + COUPLED_SECTION_PROPERTY_ROWS
             Set trace = result.CoupledTrace(False)
-            If Not trace Is Nothing Then rowCount = rowCount + 2 * trace.Count
+            If Not trace Is Nothing Then
+                rowCount = rowCount + 2 * trace.Count
+                If trace.HasStrainPath Then rowCount = rowCount + trace.Count
+            End If
             Set trace = result.CoupledTrace(True)
-            If Not trace Is Nothing Then rowCount = rowCount + 2 * trace.Count
+            If Not trace Is Nothing Then
+                rowCount = rowCount + 2 * trace.Count
+                If trace.HasStrainPath Then rowCount = rowCount + trace.Count
+            End If
         End If
         Set repository = result.StateRepository
         rowCount = rowCount + repository.StateCount * STATE_SECTION_PROPERTY_ROWS

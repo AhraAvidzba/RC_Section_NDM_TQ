@@ -16,6 +16,8 @@ Option Explicit
 ' долю постоянной нагрузки и множитель переменной части.
 
 Private mPoints As Collection
+Private mStrainPath() As Double ' Накопленная тензорная норма, безразмерная. Ноль соответствует ненагруженному полю.
+Private mMeasured As Long
 
 ' Подготавливает пустую последовательность одной ветви.
 Private Sub Class_Initialize()
@@ -37,6 +39,33 @@ Friend Sub ReadPoint(ByVal index As Long, ByRef offsetFraction As Double, ByRef 
     Dim data As Variant: data = mPoints.Item(index)
     offsetFraction = data(0): lambda = data(1)
 End Sub
+
+' Интегрирует только принятую историю. Новые испытания материалов и хранение полей не требуются.
+Friend Sub MeasureStrainPath(ByVal solver As CCoupledNewtonSolver, ByVal fields As Collection)
+    If fields Is Nothing Or solver Is Nothing Then Exit Sub
+    If fields.Count = 0 Or fields.Count <> mPoints.Count Then Exit Sub
+    Dim i As Long, previous() As Double, current() As Double
+    current = fields.Item(1)
+    ReDim previous(1 To UBound(current)), mStrainPath(0 To fields.Count)
+    mMeasured = 0
+    For i = 1 To fields.Count
+        current = fields.Item(i)
+        mStrainPath(i) = mStrainPath(i - 1) + solver.SpatialFieldDistance(previous, current)
+        previous = current
+    Next i
+    mMeasured = fields.Count
+End Sub
+
+' Неполная последовательность остаётся доступной по номерам, без вымышленных приращений.
+Friend Property Get HasStrainPath() As Boolean
+    HasStrainPath = (mMeasured > 0 And mMeasured = mPoints.Count)
+End Property
+
+' Возвращает накопленную длину пути в пространстве деформаций от нуля до данной точки.
+Friend Function StrainPathAt(ByVal index As Long) As Double
+    If Not HasStrainPath Or index < 1 Or index > mMeasured Then Err.Raise 5, "CCoupledLoadTrace", "Нет деформаций для этой точки графика."
+    StrainPathAt = mStrainPath(index)
+End Function
 
 ' Считывает достигнутую нагрузку и стадию её изменения после приложения постоянной части.
 Friend Sub ReadAcceptedStage(ByVal relativeTolerance As Double, ByRef maximum As Double, _
@@ -79,5 +108,14 @@ Friend Function CopyPrefix(ByVal count As Long) As CCoupledLoadTrace
         ReadPoint i, offsetFraction, lambda
         result.Add offsetFraction, lambda
     Next i
+    If HasStrainPath And count > 0 Then result.CopyMeasuredPath Me
     Set CopyPrefix = result
 End Function
+
+' Копирует только скалярные координаты уже подтверждённых точек.
+Friend Sub CopyMeasuredPath(ByVal source As CCoupledLoadTrace)
+    Dim i As Long
+    ReDim mStrainPath(0 To mPoints.Count)
+    For i = 1 To mPoints.Count: mStrainPath(i) = source.StrainPathAt(i): Next i
+    mMeasured = mPoints.Count
+End Sub

@@ -3957,7 +3957,15 @@ Private Function TestTraceSeriesPoints(ByVal series As Object, ByRef data As Var
                 If CDbl(data(row + 1, 4)) = 1# Then
                     index = LBound(x) + point
                     If index > UBound(x) Then Exit Function
-                    If CDbl(x(index)) <> CDbl(Mid$(stem, Len(prefix) + 1)) Then Exit Function
+                    Dim expectedX As Double
+                    If InStr(1, series.Parent.Axes(1).AxisTitle.Text, "деформаций", vbTextCompare) > 0 Then
+                        If row + 2 > UBound(data, 1) Then Exit Function
+                        If CStr(data(row + 2, 3)) <> stem & ".StrainPath" Then Exit Function
+                        expectedX = 1000# * CDbl(data(row + 2, 4))
+                    Else
+                        expectedX = CDbl(Mid$(stem, Len(prefix) + 1))
+                    End If
+                    If Abs(CDbl(x(index)) - expectedX) > 1E-12 * (1# + Abs(expectedX)) Then Exit Function
                     If Abs(CDbl(y(LBound(y) + point)) - CDbl(data(row, 4))) > 1E-12 Then Exit Function
                     point = point + 1
                 End If
