@@ -2,8 +2,9 @@
 
 import argparse
 from collections import Counter
+from hashlib import sha256
 import math
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 from runpy import run_path
 from xml.etree import ElementTree as ET
@@ -64,6 +65,70 @@ def test_read_chart(path):
     return curves['Нагружение'], design, peak
 
 
+def test_resultant_properties(path):
+    """Читает сохранённые компоненты равновесия двух состояний на Results."""
+    with ZipFile(path) as book:
+        root = ET.fromstring(book.read('xl/workbook.xml'))
+        sheet, = (item for item in root.findall('.//{*}sheet') if item.get('name') == 'Results')
+        relation, = (value for name, value in sheet.attrib.items() if name.endswith('}id'))
+        links = ET.fromstring(book.read('xl/_rels/workbook.xml.rels'))
+        location, = (item.get('Target') for item in links if item.get('Id') == relation)
+        target = location.lstrip('/') if location.startswith('/') else str(PurePosixPath('xl') / location)
+        address, = (item.text for item in root.findall('.//{*}definedName') if item.get('name') == 'rngNDMSectionProperties')
+        assert address == 'Results!$S$156', address
+        strings = [''.join(t.text or '' for t in entry.findall('.//{*}t'))
+                   for entry in ET.fromstring(book.read('xl/sharedStrings.xml'))]
+        rows = ET.fromstring(book.read(target)).findall('.//{*}row')
+        values = {}
+        for row in rows:
+            i = int(row.get('r'))
+            if i <= 156:
+                continue
+            key = row.find(f'./{{*}}c[@r="U{i}"]')
+            if key is None or key.get('t') != 's':
+                continue
+            key = strings[int(key.findtext('{*}v'))]
+            if '.Equilibrium.' not in key:
+                continue
+            cell = row.find(f'./{{*}}c[@r="V{i}"]')
+            value = cell.findtext('{*}v')
+            assert key not in values, key
+            values[key] = strings[int(value)] if cell.get('t') == 's' else float(value)
+        return values
+
+
+def test_saved_equilibrium(path, loads, limit):
+    """Сверяет шестикомпонентный перенос и невязки, не вызывая формул книги."""
+    properties = test_resultant_properties(path)
+    diagnostics = {}
+    for state, actions in (('StrengthState', loads), ('CapacityState', limit)):
+        prefix = f'State.{state}.Equilibrium.'
+        def value(key):
+            return properties[prefix + key]
+
+        assert value('Reference') == 'ConcreteMeshCentroid'
+        area, lever = value('ResidualArea') * 1.e6, value('ResidualLength')
+        assert math.isclose(area, 300. * 500., rel_tol=1.e-13) and lever > 0.
+        n, mx, my, torsion, qx, qy = actions
+        # Единицы ввода — кН и кН·м. Точка приложения смещена на (+15, −20) мм.
+        center = (n, mx - .020 * n, my + .015 * n, torsion + .015 * qy + .020 * qx, qx, qy)
+        normalized = []
+        for component, expected in zip(('N', 'Mx', 'My', 'T', 'Qx', 'Qy'), center, strict=True):
+            target = value('Target.' + component)
+            assert math.isclose(target, expected, rel_tol=1.e-12, abs_tol=1.e-12), (state, component)
+            absolute = abs(value('Restored.' + component) - target)
+            if component in ('Mx', 'My', 'T'):
+                stress = absolute * 1.e6 / (area * lever)
+            else:
+                stress = absolute * 1.e3 / area
+            assert math.isclose(value('AbsoluteResidual.' + component), absolute, rel_tol=1.e-10, abs_tol=1.e-11)
+            assert math.isclose(value('NormalizedResidual.' + component), stress, rel_tol=1.e-10, abs_tol=1.e-12)
+            normalized.append(stress)
+        assert math.isclose(value('MaxNormalizedResidual'), max(normalized), rel_tol=1.e-10, abs_tol=1.e-12)
+        diagnostics[state] = dict(target_center=center, area_mm2=area, length_mm=lever, max_normalized_mpa=max(normalized))
+    return diagnostics
+
+
 def test_termination(record, report, curve, peak):
     """Сверяет физическое ограничение или спад и интервал численной неопределённости."""
     if record['reason'] == 'Максимум нагрузки на прослеженной ветви':
@@ -105,7 +170,8 @@ def test_case(comparison, series, inputs, record):
     report = (folder / 'RC_Section_NDM_execution_report.txt').read_bytes()
     text = report.decode('utf-16' if report.startswith((b'\xff\xfe', b'\xfe\xff')) else 'utf-8-sig')
     details = test_termination(record, text, curve, peak[1])
-    return dict(folder=record['folder'], mode=record['mode'], mask=record['mask'], curve=curve,
+    equilibrium = test_saved_equilibrium(folder / 'Route.xlsm', comparison['LOADS'], record['efforts'])
+    return dict(folder=record['folder'], mode=record['mode'], mask=record['mask'], curve=curve, equilibrium=equilibrium,
                 direct_index=direct_index, peak_index=curve.index(peak), **details)
 
 
@@ -143,13 +209,56 @@ def test_audit(series, require_complete=False):
             failures.append((mask, 'Причина остановки по материалу совпала, но траектории различаются'))
         else:
             pairs += 1
-    if require_complete and (len(evidence) != 126 or pairs != 63):
-        failures.append(('matrix', 'Для полной проверки требуется 126 подтверждённых траекторий и 63 пары'))
+    if require_complete:
+        expected = {(mode, mask) for mode in ('full', 'peak') for mask in range(1, 64)}
+        if set(evidence) != expected or pairs != 63 or len(results) != 126:
+            failures.append(('matrix', 'Для полной проверки требуется 126 подтверждённых траекторий и 63 пары'))
     summary = dict(tested=len(results), checked=len(evidence), matching_pairs=pairs,
                    criteria={mode: dict(Counter(item['reason'] for item in evidence.values() if item['mode'] == mode))
                              for mode in ('full', 'peak')},
+                   max_normalized_mpa={state: max((item['equilibrium'][state]['max_normalized_mpa']
+                                                  for item in evidence.values()), default=None)
+                                       for state in ('StrengthState', 'CapacityState')},
                    unconfirmed=unconfirmed, failures=failures)
     return dict(inputs=inputs, summary=summary, cases=list(evidence.values()))
+
+
+def test_reference_traces(evidence):
+    """Воспроизводит обе оси из полей, для которых уже выполнена независимая проверка материала."""
+    import numpy as np
+
+    fixtures = Path(__file__).resolve().parents[2] / 'tests' / 'fixtures'
+    baseline = fixtures / 'CoupledASDRampFirstMatrix_20261216.zip'
+    revised = fixtures / 'CoupledASDRampTargets_20261216.zip'
+    assert sha256(baseline.read_bytes()).hexdigest() == '2b84565c8f6ec7fc4baebcd21617f0e3b8b85260e57144c649ec9edb55803c14'
+    assert sha256(revised.read_bytes()).hexdigest() == 'ed555478f4e954d24a56623610e23d84f331659b3c52c8facb0472334251d15e'
+    assert evidence['inputs']['points'] == 100
+    axis = run_path(str(Path(__file__).with_name('Test-CoupledASDLoadChartAxis.py')))
+    metric = axis['TestMetric']()
+    changed = {('full', 26): 'StepOrderedMxTQx', ('full', 32): 'StepOrderedQy', ('full', 50): 'StepOrderedMxQxQy'}
+    summary = dict(matched=0, matched_points=0, revised_reference=0, x_abs_error=0., lambda_abs_error=0.)
+    with ZipFile(baseline) as original, ZipFile(revised) as replacement:
+        for case in evidence['cases']:
+            key = case['mode'], case['mask']
+            tag = f'{key[0]}-{key[1]:02d}-1'
+            archive = replacement if key in changed else original
+            raw = archive.read(changed.get(key, tag) + '/TestFirstPass.bin')
+            fields = axis['API']['TestFields'](raw)
+            expected = np.column_stack((axis['TestCoordinates'](fields, metric), fields[:, 1]))
+            observed = np.array(case['curve'])
+            if expected.shape != observed.shape:
+                evidence['summary']['failures'].append((case['folder'], 'Другая длина контрольной траектории'))
+                continue
+            if not np.allclose(expected, observed, rtol=1.e-12, atol=1.e-14):
+                evidence['summary']['failures'].append((case['folder'], 'Отличаются координаты контрольной траектории'))
+                continue
+            dx, dy = np.max(np.abs(expected - observed), axis=0)
+            summary['x_abs_error'] = max(summary['x_abs_error'], float(dx))
+            summary['lambda_abs_error'] = max(summary['lambda_abs_error'], float(dy))
+            summary['matched'] += 1
+            summary['matched_points'] += len(observed)
+            summary['revised_reference'] += int(key in changed)
+    evidence['summary']['reference_traces'] = summary
 
 
 def main():
@@ -157,8 +266,12 @@ def main():
     parser.add_argument('--series', required=True, type=Path)
     parser.add_argument('--report', type=Path)
     parser.add_argument('--complete', action='store_true')
+    parser.add_argument('--reference', action='store_true',
+                        help='Сверить координаты с независимо проверенными историями контрольного прямоугольника на 100 точках')
     args = parser.parse_args()
     evidence = test_audit(args.series, args.complete)
+    if args.reference:
+        test_reference_traces(evidence)
     if args.report:
         test_load_comparison()['WRITE'](args.report, evidence)
     print(evidence['summary'])
