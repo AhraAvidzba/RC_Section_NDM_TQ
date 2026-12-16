@@ -175,6 +175,7 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
     Dim selected As ICoupledFieldConstraint, plane As CCoupledFieldPhaseControl, material As CCoupledFieldMaterialControl
     Dim bandFloor As Double, materialUse As Double, controlThreshold As Double
     Dim materialAnchor As Double, materialGoal As Double
+    Dim materialGradient() As Double, materialSlope As Double, predictionStep As Double, hadMaterialControl As Boolean
     Dim predictor As Long, availableCalls(0 To MAX_STEP_CUTS) As Long, solved As Boolean
     Dim desiredCoordinate As Double, tangentPhase() As Double, priorAccepted() As Double, predictionPasses As Long, predictionChange As Double, probeFraction As Double, priorDistance As Double
     anchor = mFields(mFields.Count): older = GeomMax(mVariableStart, mFields.Count - DIRECTION_WINDOW): past = mFields(older)
@@ -201,15 +202,17 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
             material.SetTarget materialGoal
         End If
     End If
-    ' После двух фазовых прогнозов проверяется существующая материальная координата; принятая история и общий срок едины.
+    ' После двух основных прогнозов используется отдельный материальный старт; принятая история и общий срок едины.
     For predictor = 0 To 2
         If predictor = 2 Then
-            If Not material Is Nothing Then Exit For
-            Set material = mSolver.CreateGoverningFieldControl()
-            If material Is Nothing Then Exit For
-            materialAnchor = material.ValueAt(anchor): materialUse = materialAnchor / material.LimitValue
-            If materialUse <= 0# Or materialUse >= 1# Then Exit For
-            materialGoal = GeomMin(1# - 0.5 * mPolicy.MaterialStrainRelativeTolerance, 0.5 * (1# + materialUse)) * material.LimitValue
+            hadMaterialControl = Not material Is Nothing
+            If Not hadMaterialControl Then
+                Set material = mSolver.CreateGoverningFieldControl()
+                If material Is Nothing Then Exit For
+                materialAnchor = material.ValueAt(anchor): materialUse = materialAnchor / material.LimitValue
+                If materialUse <= 0# Or materialUse >= 1# Then Exit For
+                materialGoal = GeomMin(1# - 0.5 * mPolicy.MaterialStrainRelativeTolerance, 0.5 * (1# + materialUse)) * material.LimitValue
+            End If
         End If
         For cut = 0 To MAX_STEP_CUTS
             If mBudget.IsExpired Then Exit Function
@@ -225,9 +228,17 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
             Set plane = New CCoupledFieldPhaseControl: plane.Initialize phase, coordinate + h
             Set selected = plane
             If Not material Is Nothing Then Set selected = material
+            predictionStep = h
+            If predictor = 2 And hadMaterialControl Then
+                ' Амплитуда прогноза согласуется с заданным приращением материальной координаты.
+                selected.CopyGradient anchor, materialGradient: materialSlope = 0#
+                For i = 1 To UBound(anchor): materialSlope = materialSlope + materialGradient(i) * motion(i): Next i
+                If materialSlope > 0# Then predictionStep = GeomMin(h, -span * selected.Residual(anchor) / materialSlope)
+                If predictionStep <= 0# Then predictionStep = h
+            End If
             forecast = anchor
-            For i = 1 To UBound(anchor): forecast(i) = anchor(i) + h * motion(i) / span: Next i
-            guess = factor + h * (factor - priorFactor) / span
+            For i = 1 To UBound(anchor): forecast(i) = anchor(i) + predictionStep * motion(i) / span: Next i
+            guess = factor + predictionStep * (factor - priorFactor) / span
             desiredCoordinate = coordinate + h
             mLastFailure = vbNullString
             If material Is Nothing Then
@@ -248,7 +259,7 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
             End If
             solved = TryCorrection(phase, desiredCoordinate, guess, found, forecast, h, factor, selected, _
                 affineForecast:=(predictor = 1), maximumCalls:=IIf(predictor = 2, 0, availableCalls(cut)), _
-                retryOriginalForecast:=(predictor = 2))
+                retryOriginalForecast:=(predictor = 2 And Not hadMaterialControl))
             If predictor = 0 Then availableCalls(cut) = GeomMax(0, 5 * mIterations - mSolver.CorrectionFunctionCalls)
             If solved Then solved = TryLocateMaterialCrossing(phase, desiredCoordinate, h, factor, found)
             If solved Then
