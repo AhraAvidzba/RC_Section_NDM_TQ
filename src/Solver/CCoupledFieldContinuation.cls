@@ -29,6 +29,7 @@ Private mMaximum As Double, mAbsolute As Double, mRelative As Double, mIteration
 Private mPeak As Double, mPeakIndex As Long, mDesignIndex As Long, mRejected As Long, mAccepted As Long
 Private mVariableStart As Long
 Private mMaterialEnd As Boolean, mEndKind As ECoupledPhysicalLimitKind, mEndPoint As Long, mEndSide As Long
+Private mRectangularAttempts As Long, mRectangularAccepted As Long
 Private mEndUse As Double, mEndFactor As Double, mUncertainty As Double, mRemainder As Double
 Private mEndMeasure As Double, mEndPhysicalLimit As Double
 Private mLastFailure As String, mReady As Boolean, mFollowed As Boolean
@@ -66,6 +67,7 @@ Friend Sub Initialize(ByVal solver As CCoupledNewtonSolver, ByVal path As CLoadP
     mTryOrdinary = tryOrdinaryCorrection
     mPredictionHistoryFallbacks = 0
     mOriginalForecastAttempts = 0: mOriginalForecastAccepted = 0: mRefinementRebases = 0
+    mRectangularAttempts = 0: mRectangularAccepted = 0
     Set mMeta = New CResultMeta: Set mFields = New Collection: Set mTrace = New CCoupledLoadTrace
     path.Components mOffset, mDirection
     mMaximum = maximum: mAbsolute = absoluteTolerance: mRelative = relativeTolerance: mIterations = iterations
@@ -435,6 +437,14 @@ Private Function TryCorrection(ByRef phase() As Double, ByVal coordinate As Doub
             acceptedFieldRadius:=h, acceptedLambda:=acceptedFactor, affineFieldForecast:=affineForecast, maximumFieldCalls:=maximumCalls)
         If TryCorrection Then mOriginalForecastAccepted = mOriginalForecastAccepted + 1
     End If
+    If Not TryCorrection And retryOriginalForecast And Not mBudget.IsExpired Then
+        mSolver.DiscardStep: mRectangularAttempts = mRectangularAttempts + 1 ' После отказа квадратной системы уточнение проверяет все слабые строки и шесть сил прямоугольным корректором от исходного прогноза.
+        TryCorrection = mSolver.TryGuidedEquilibrium(mOffset, mDirection, phase, coordinate, guess, found, forecast, _
+            h, mAbsolute, mRelative, mIterations, constraint:=selected, refinedControl:=True, _
+            acceptedFieldRadius:=h, acceptedLambda:=acceptedFactor, affineFieldForecast:=affineForecast, _
+            maximumFieldCalls:=maximumCalls, rectangularFieldCorrection:=True)
+        If TryCorrection Then mRectangularAccepted = mRectangularAccepted + 1
+    End If
     Exit Function
 Failed:
     Dim number As Long, source As String, reason As String
@@ -488,6 +498,8 @@ Private Function Diagnostics() As String
     If mOrdinarySeedReused > 0 Then Diagnostics = Diagnostics & " Прогнозов из обычной поправки: " & CStr(mOrdinarySeedReused) & "."
     If mOriginalForecastAttempts > 0 Then Diagnostics = Diagnostics & " Исходный прогноз при уточнении: принято " & _
         CStr(mOriginalForecastAccepted) & " из " & CStr(mOriginalForecastAttempts) & " повторов."
+    If mRectangularAttempts > 0 Then Diagnostics = Diagnostics & " Прямоугольный резерв: принято " & _
+        CStr(mRectangularAccepted) & " из " & CStr(mRectangularAttempts) & " проб."
     If mRefinementRebases > 0 Then Diagnostics = Diagnostics & " Начало фазового интервала перенесено к принятому полю: " & CStr(mRefinementRebases) & "."
     If mPredictionHistoryFallbacks > 0 Then Diagnostics = Diagnostics & " Выборов ненулевой секущей для прогноза: " & CStr(mPredictionHistoryFallbacks) & "."
     If mDesignAttempts > 0 Then Diagnostics = Diagnostics & " Точных проверок lambda=1: " & CStr(mDesignAttempts) & "."

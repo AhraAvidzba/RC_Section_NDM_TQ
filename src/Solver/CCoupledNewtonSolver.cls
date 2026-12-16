@@ -6272,8 +6272,12 @@ Friend Function TryGuidedEquilibrium(ByRef base() As Double, ByRef direction() A
         Optional ByVal useShearChordCorrection As Boolean = False, Optional ByVal reuseMinimaxBasis As Boolean = False, _
         Optional ByVal loadProjection As Double = 0#, Optional ByVal forecastWideProbe As Boolean = False, _
         Optional ByVal acceptedFieldRadius As Double = 0#, Optional ByVal acceptedLambda As Double = 0#, _
-        Optional ByVal affineFieldForecast As Boolean = False, Optional ByVal maximumFieldCalls As Long = 0) As Boolean
+        Optional ByVal affineFieldForecast As Boolean = False, Optional ByVal maximumFieldCalls As Long = 0, Optional ByVal rectangularFieldCorrection As Boolean = False) As Boolean
     If mHybridActive Then Err.Raise 5, , "Внутренняя проба уже активна."
+    If rectangularFieldCorrection Then
+        If fullSectionCorrection Or checkSeed Or constraint Is Nothing Or acceptedFieldRadius <= 0# Or acceptedLambda <= 0# Then _
+            Err.Raise 5, "CCoupledNewtonSolver", "Прямоугольной полевой поправке нужны ограничение, положительный радиус и принятый множитель."
+    End If
     If loadProjection <> 0# Then
         If Not fullSectionCorrection Or useStrainMetric Or Not constraint Is Nothing Then _
             Err.Raise 5, "CCoupledNewtonSolver", "Совместная дуга требует линейной плоскости полного корректора."
@@ -6304,7 +6308,7 @@ Friend Function TryGuidedEquilibrium(ByRef base() As Double, ByRef direction() A
         mCacheMaterialTrial = True
         If Not checkSeed And Not mFieldConstraint Is Nothing And acceptedFieldRadius > 0# And acceptedLambda > 0# Then
             If Not TryReducedFieldCorrection(increment, maxIterations, solution, acceptedFieldRadius, acceptedLambda, _
-                    affineFieldForecast, maximumFieldCalls) Then GoTo Finished
+                    affineFieldForecast, maximumFieldCalls, rectangularFieldCorrection) Then GoTo Finished
         Else
             If Not TryBoundedCompressionStep(increment, maxIterations, solution, 0, fieldRadius:=acceptedFieldRadius, _
                     centerRadiusAtAccepted:=(acceptedFieldRadius > 0#), checkSeed:=checkSeed, _
@@ -9505,7 +9509,7 @@ End Function
 ' Прогноз задаётся регулятором ветви; оставшийся лимит проб сохраняется при повторе той же плоскости.
 Private Function TryReducedFieldCorrection(ByVal strainStep As Double, ByVal passes As Long, _
         ByRef solution() As Double, ByVal fieldRadius As Double, ByVal acceptedLambda As Double, _
-        Optional ByVal affineForecast As Boolean = False, Optional ByVal maximumCalls As Long = 0) As Boolean
+        Optional ByVal affineForecast As Boolean = False, Optional ByVal maximumCalls As Long = 0, Optional ByVal rectangular As Boolean = False) As Boolean
     If mFieldConstraint Is Nothing Or strainStep <= 0# Or fieldRadius <= 0# Then Exit Function
     mReducedFieldDetails = "подготовка исходной системы"
     Dim savedSeed() As Double, savedScales() As Double, changed As Boolean, succeeded As Boolean
@@ -9631,22 +9635,31 @@ Private Function TryReducedFieldCorrection(ByVal strainStep As Double, ByVal pas
     If readable Then preferAffine = (Abs(secantValue) > controlTolerance And Abs(affineValue) < Abs(secantValue))
     useAffine = (preferAffine Xor affineForecast)
     If useAffine Then
-        normalized = affineNormal: seedName = "аффинный прогноз"
+        If rectangular Then normalized = seedCoordinates Else normalized = affineNormal
+        seedName = "аффинный прогноз"
     Else
-        normalized = secantNormal: seedName = "секущий прогноз"
+        If rectangular Then normalized = secantCoordinates Else normalized = secantNormal
+        seedName = "секущий прогноз"
     End If
     Set hybrid = New CCoupledHybridSolver
     mReducedFieldDetails = "независимое нелинейное решение; " & seedName
-    solved = hybrid.TrySolve(squareSystem, normalized, remainingCalls, remainingSteps, mHybridAbsoluteTolerance * 0.001, _
-        0.0000001, 1#, squareResult, acceptance:=acceptance)
+    If rectangular Then
+        Set squareSystem = system: Set acceptance = system ' Прямая минимизация всех проектированных слабых строк, шести сил и того же скалярного условия сохраняет окончательную физическую приёмку.
+        solved = hybrid.TrySolveLeastSquaresTrust(squareSystem, normalized, remainingCalls, remainingSteps, 0.5, _
+            squareResult, relativeDifferenceStep:=0#, acceptance:=acceptance, residualCount:=rows)
+    Else
+        solved = hybrid.TrySolve(squareSystem, normalized, remainingCalls, remainingSteps, mHybridAbsoluteTolerance * 0.001, _
+            0.0000001, 1#, squareResult, acceptance:=acceptance)
+    End If
     mHybridSteps = mHybridSteps + hybrid.Steps: mHybridMatrices = mHybridMatrices + hybrid.JacobianCalls
     mHybridEvaluations = mHybridEvaluations + hybrid.FunctionCalls
     hybridDetails = "; " & seedName & "; HYBRJ код " & CStr(hybrid.StopCode) & ", поправок " & CStr(hybrid.Steps) & ", проб " & CStr(hybrid.FunctionCalls)
     hybridDetails = hybridDetails & "; control_readable=" & CStr(readable) & "; prefer_affine=" & CStr(preferAffine) & _
         "; secant_control=" & CStr(secantValue) & "; affine_control=" & CStr(affineValue)
+    If rectangular Then hybridDetails = Replace(hybridDetails, "HYBRJ код", "Прямоугольный резерв код")
     mReducedFieldDetails = "независимое нелинейное решение" & hybridDetails
     If Not hybrid.HasBestPoint Then GoTo RestoreContext
-    square.Unpack squareResult, minimized
+    If rectangular Then minimized = squareResult Else square.Unpack squareResult, minimized
     mReducedFieldDetails = "восстановление полного поля" & hybridDetails
     If Not equations.TryMap(minimized, projected, True) Then GoTo RestoreContext
     If Not ReadEquationSystem(projected, False, raw, tangent, True) Then GoTo RestoreContext
