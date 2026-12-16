@@ -16,15 +16,15 @@ LOADS = (-100., -8., 3., 1., 12., -9.)
 NUMBER = r"([0-9]+(?:\.[0-9]+)?(?:[Ee][+-]?[0-9]+)?)"
 
 
-def TestCase(archive, mask, full):
+def TestCase(archive, mask, full, root="Unified", workbook=WORKBOOK):
     """Проверяет вход, шесть усилий в исходной точке, причину завершения и общий счётчик."""
-    folder = f"Unified/Cases/{'full' if full else 'peak'}-{mask:02d}-1/"
+    folder = f"{root}/Cases/{'full' if full else 'peak'}-{mask:02d}-1/"
 
     def TestRead(name):
         return json.loads(archive.read(folder + name + ".json"))
 
     row, audit, run = map(TestRead, ("Entry", "Audit", "InputToResults"))
-    assert audit["source"].lower() == run["source"].lower() == WORKBOOK
+    assert audit["source"].lower() == run["source"].lower() == workbook
     assert audit["entry"] == row and audit["verified_components"] == 314
     assert run["mask"] == row["mask"] == mask and run["full"] == full
     assert run["integrationMode"] == "User" and run["forcePointTarget"] == 100

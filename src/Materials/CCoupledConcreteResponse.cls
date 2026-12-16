@@ -197,6 +197,27 @@ Friend Function TryReadBufferedASDStrains(ByVal point As Long, ByVal accepted As
     TryReadBufferedASDStrains = True
 End Function
 
+' При упругом росте эквивалентной координаты обе ординаты равны E*x с точностью округления.
+' При разгрузке повреждённой точки координата сохраняется. Рост за упругим участком исключает обратимость.
+Friend Function IsReversibleASDPoint(ByVal point As Long) As Boolean
+    If mASDFlow Is Nothing Then Exit Function
+    If Not mASDFlow.UsesNativeSingleUpdate Then Exit Function
+    Dim elastic As Double
+    With mHistory(point, mTrial)
+        If .tension <> mHistory(point, mCommitted).tension Then
+            elastic = mASDFlow.modulus * .tension
+            If Abs(.ASDNominalT - elastic) > PLASTIC_ROUNDOFF * elastic Then Exit Function
+            If Abs(.ASDEffectiveT - elastic) > PLASTIC_ROUNDOFF * elastic Then Exit Function
+        End If
+        If .compression <> mHistory(point, mCommitted).compression Then
+            elastic = mASDFlow.modulus * .compression
+            If Abs(.ASDNominalC - elastic) > PLASTIC_ROUNDOFF * elastic Then Exit Function
+            If Abs(.ASDEffectiveC - elastic) > PLASTIC_ROUNDOFF * elastic Then Exit Function
+        End If
+    End With
+    IsReversibleASDPoint = True
+End Function
+
 ' Вычисляет полные эквивалентные деформации кандидата ASD от принятой истории.
 ' Не меняет принятый или пробный буфер, касательную и исходный массив деформаций.
 ' Меры относятся к тому же обновлению, что и напряжения; порог разрушения здесь не задаётся.

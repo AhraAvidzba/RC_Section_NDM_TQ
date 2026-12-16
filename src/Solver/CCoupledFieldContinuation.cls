@@ -37,6 +37,7 @@ Private mProgress As ICoupledContinuationProgress
 Private mTryOrdinary As Boolean, mOrdinaryAttempts As Long, mOrdinaryAccepted As Long
 Private mOrdinarySeedReused As Long
 Private mSecantTrials As Long, mSecantSolved As Long
+Private mTurnChecks As Long, mTurnSolved As Long
 Private mOriginalForecastAttempts As Long, mOriginalForecastAccepted As Long
 Private mRefinementRebases As Long
 Private mPredictionHistoryFallbacks As Long ' Совпавшее последнее поле не удаляется из истории; направление прогноза берётся из уже проверенного окна.
@@ -68,6 +69,7 @@ Friend Sub Initialize(ByVal solver As CCoupledNewtonSolver, ByVal path As CLoadP
     mTryOrdinary = tryOrdinaryCorrection
     mPredictionHistoryFallbacks = 0
     mSecantTrials = 0: mSecantSolved = 0
+    mTurnChecks = 0: mTurnSolved = 0
     mOriginalForecastAttempts = 0: mOriginalForecastAccepted = 0: mRefinementRebases = 0
     mRectangularAttempts = 0: mRectangularAccepted = 0
     Set mMeta = New CResultMeta: Set mFields = New Collection: Set mTrace = New CCoupledLoadTrace
@@ -288,6 +290,16 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
                 moved = mSolver.SpatialFieldDistance(anchor, field)
                 If found > 0# And found <= mMaximum And use <= 1# And moved > 0# And _
                         mSolver.CandidateEquilibriumUse(mAbsolute, mRelative) <= 1# Then
+                    If material Is Nothing And found < factor And priorDistance > 0# And use < bandFloor Then
+                        If IsReverseUnloading(priorAccepted, field, priorDistance, moved, factor) Then
+                            If Not TryForwardSecant(priorAccepted, anchor, factor, phase, desiredCoordinate, h, found) Then GoTo RejectTrial
+                            mSolver.CopyTrial field, mActual
+                            use = mSolver.GoverningMaterialUse(False, point, kind, criticalStation:=side)
+                            moved = mSolver.SpatialFieldDistance(anchor, field)
+                            If found <= 0# Or found > mMaximum Or use > 1# Or moved <= 0# Then GoTo RejectTrial
+                            If mSolver.CandidateEquilibriumUse(mAbsolute, mRelative) > 1# Then GoTo RejectTrial
+                        End If
+                    End If
                     If mDesignIndex = 0 And factor < 1# And found > 1# Then
                         If TryAcceptDesignPoint(anchor, field, factor, found) Then
                             If predictor = 1 Then mAffineAccepted = mAffineAccepted + 1
@@ -340,6 +352,42 @@ RejectTrial:
 NextCut:
         Next cut
     Next predictor
+End Function
+
+' Отрицательное скалярное произведение приращений определяем в той же метрике, что и шаг поля.
+' Убывание нагрузки при развитии повреждения или пластичности не блокируем.
+Private Function IsReverseUnloading(ByRef previous() As Double, ByRef trial() As Double, _
+        ByVal last As Double, ByVal moved As Double, ByVal factor As Double) As Boolean
+    If mTrace.Count <= mVariableStart Then Exit Function
+    Dim fraction As Double, prior As Double, chord As Double
+    mTrace.ReadPoint mTrace.Count - 1, fraction, prior
+    If fraction <> 1# Or prior >= factor Then Exit Function
+    chord = mSolver.SpatialFieldDistance(previous, trial)
+    If chord * chord >= last * last + moved * moved Then Exit Function
+    IsReverseUnloading = mSolver.HasReversibleASDStep
+End Function
+
+' При возврате по упругой ветви вместо принятия ложного спада задаём положительную проекцию
+' на последнюю секущую. Знак изменения нагрузки остаётся неизвестным и определяется равновесием.
+Private Function TryForwardSecant(ByRef previous() As Double, ByRef anchor() As Double, ByVal factor As Double, _
+        ByRef phase() As Double, ByRef target As Double, ByRef h As Double, ByRef found As Double) As Boolean
+    Dim delta() As Double, forecast() As Double, i As Long, origin As Double, length As Double, guess As Double
+    Dim prior As Double, fraction As Double, plane As New CCoupledFieldPhaseControl, selected As ICoupledFieldConstraint
+    mTurnChecks = mTurnChecks + 1
+    mSolver.DiscardStep
+    If mBudget.IsExpired Then Exit Function
+    delta = anchor: forecast = anchor
+    For i = 1 To UBound(anchor): delta(i) = anchor(i) - previous(i): Next i
+    If Not mSolver.SelectSpatialDirectionControl(previous, anchor, delta, phase, origin, length) Then Exit Function
+    mTrace.ReadPoint mTrace.Count - 1, fraction, prior
+    h = GeomMin(h, 0.5 * length): target = origin + h
+    For i = 1 To UBound(anchor): forecast(i) = anchor(i) + h / length * delta(i): Next i
+    guess = factor + h / length * (factor - prior)
+    plane.Initialize phase, target: Set selected = plane
+    If Not TryCorrection(phase, target, guess, found, forecast, h, factor, selected) Then Exit Function
+    If Not TryLocateMaterialCrossing(phase, target, h, factor, found) Then Exit Function
+    mTurnSolved = mTurnSolved + 1
+    TryForwardSecant = True
 End Function
 
 ' Ограничивает ошибку линейного прогноза нагрузки по двум последним секущим физической длины поля.
@@ -538,6 +586,7 @@ Private Function Diagnostics() As String
     Diagnostics = "Продолжение полного поля: принято " & CStr(mAccepted) & ", отклонено " & CStr(mRejected) & _
         ", максимум lambda " & CStr(mPeak) & ", общий счётчик " & CStr(mBudget.ElapsedSeconds) & " с."
     If mTryOrdinary Then Diagnostics = Diagnostics & " Обычная поправка: " & CStr(mOrdinaryAccepted) & "/" & CStr(mOrdinaryAttempts) & "."
+    If mTurnChecks > 0 Then Diagnostics = Diagnostics & " Обратимая разгрузка. Продолжено по секущей " & CStr(mTurnSolved) & " из " & CStr(mTurnChecks) & "."
     If mSecantTrials > 0 Then Diagnostics = Diagnostics & " Поправок по секущей решено " & CStr(mSecantSolved) & " из " & CStr(mSecantTrials) & "."
     If mOrdinarySeedReused > 0 Then Diagnostics = Diagnostics & " Прогнозов из обычной поправки: " & CStr(mOrdinarySeedReused) & "."
     If mOriginalForecastAttempts > 0 Then Diagnostics = Diagnostics & " Исходный прогноз при уточнении: принято " & _

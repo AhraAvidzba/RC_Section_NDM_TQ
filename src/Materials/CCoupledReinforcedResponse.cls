@@ -460,6 +460,24 @@ Friend Property Get ConfigurationRevision() As Long
     ConfigurationRevision = mConfigurationRevision
 End Property
 
+' Сверяет два уже рассчитанных буфера станции. Нулевые веса участвуют в проверке пределов, но не дают результирующих.
+Friend Function HasReversibleASDStep(ByVal operators As CCoupledElasticState) As Boolean
+    Dim concrete As CCoupledConcreteResponse: Set concrete = OutputConcrete
+    If concrete Is Nothing Then Exit Function
+    Dim point As Long, x As Double, y As Double, area As Double
+    For point = 1 To operators.PointCount
+        operators.Point point, x, y, area
+        If area <> 0# Then
+            If Not concrete.IsReversibleASDPoint(point) Then Exit Function
+            If point >= mFirstSteel Then
+                If mPlastic(point, mTrialBuffer) <> mPlastic(point, mAcceptedBuffer) Then Exit Function
+                If mBackstress(point, mTrialBuffer) <> mBackstress(point, mAcceptedBuffer) Then Exit Function
+            End If
+        End If
+    Next point
+    HasReversibleASDStep = True
+End Function
+
 ' Сохраняет только принятые материальные значения и фактические показатели остановки.
 Friend Function CaptureASDHistory() As CCoupledASDStationHistory
     Dim concrete As CCoupledConcreteResponse: Set concrete = OutputConcrete

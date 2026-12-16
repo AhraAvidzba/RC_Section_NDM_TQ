@@ -3770,6 +3770,21 @@ Failed:
     Err.Raise number, origin, reason
 End Function
 
+' Проверяет отсутствие необратимой работы бетона ASD и пластичности стали в пробном равновесии всех трёх станций.
+Friend Function HasReversibleASDStep() As Boolean
+    RequireCandidate
+    If Not mUseSpatialHistory Then Exit Function
+    If Not (TypeOf mResponse Is CCoupledReinforcedResponse And TypeOf mPlusResponse Is CCoupledReinforcedResponse And _
+            TypeOf mMinusResponse Is CCoupledReinforcedResponse) Then Exit Function
+    Dim station As CCoupledReinforcedResponse
+    Set station = mResponse
+    If Not station.HasReversibleASDStep(mSection) Then Exit Function
+    Set station = mPlusResponse
+    If Not station.HasReversibleASDStep(mSection) Then Exit Function
+    Set station = mMinusResponse
+    HasReversibleASDStep = station.HasReversibleASDStep(mSection)
+End Function
+
 ' Оценивает чувствительность множителя к невязке сопряжённой управляемой системы.
 Private Function TrialLambdaUncertaintyCore(ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, _
         ByRef uncertainty As Double, ByVal componentwise As Boolean) As Boolean
