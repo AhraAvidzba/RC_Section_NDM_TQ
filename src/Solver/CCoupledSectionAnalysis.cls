@@ -425,7 +425,7 @@ PrepareCapacityResponse:
     fullFieldStart = mCalibratedASD And (Not mCapacityStopAfterPeak Or wholeFieldRetry) And Not prepareJointArc And _
         Not mBuildingQuadratureGuide And Not mFollowingQuadratureGuide
     If fullFieldStart Then
-        If normalizeInitialStep Then
+        If normalizeInitialStep And Not mCapacityStopAfterPeak Then
             branch.TraceMaterialLimit response, initialLambda, GeomMin(maximumLambda, GeomMax(2#, 2# * initialLambda)), _
                 LambdaTolerance, preferDeformationOnStall:=True, preferDeformationAfterInitial:=True, normalizeInitialStep:=True, searchAccuracy:=accuracyPolicy
         Else
