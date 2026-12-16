@@ -35,6 +35,8 @@ Private mLastFailure As String, mReady As Boolean, mFollowed As Boolean
 Private mProgress As ICoupledContinuationProgress
 Private mTryOrdinary As Boolean, mOrdinaryAttempts As Long, mOrdinaryAccepted As Long
 Private mOrdinarySeedReused As Long
+Private mOriginalForecastAttempts As Long, mOriginalForecastAccepted As Long
+Private mRefinementRebases As Long
 Private mPredictionHistoryFallbacks As Long ' Совпавшее последнее поле не удаляется из истории; направление прогноза берётся из уже проверенного окна.
 Private mStepErrorShare As Double
 Private mDesignAttempts As Long
@@ -63,6 +65,7 @@ Friend Sub Initialize(ByVal solver As CCoupledNewtonSolver, ByVal path As CLoadP
     mStepErrorShare = stepErrorShare ' Ноль сохраняет прежний полный поиск; положительная доля ограничивает прогноз при уточнении всего пути.
     mTryOrdinary = tryOrdinaryCorrection
     mPredictionHistoryFallbacks = 0
+    mOriginalForecastAttempts = 0: mOriginalForecastAccepted = 0: mRefinementRebases = 0
     Set mMeta = New CResultMeta: Set mFields = New Collection: Set mTrace = New CCoupledLoadTrace
     path.Components mOffset, mDirection
     mMaximum = maximum: mAbsolute = absoluteTolerance: mRelative = relativeTolerance: mIterations = iterations
@@ -382,9 +385,9 @@ End Function
 Private Function TryCorrection(ByRef phase() As Double, ByVal coordinate As Double, ByVal guess As Double, _
         ByRef found As Double, ByRef forecast() As Double, ByVal h As Double, ByVal acceptedFactor As Double, _
         ByVal selected As ICoupledFieldConstraint, Optional ByVal affineForecast As Boolean = False, _
-        Optional ByVal maximumCalls As Long = 0) As Boolean
+        Optional ByVal maximumCalls As Long = 0, Optional ByVal retryOriginalForecast As Boolean = False) As Boolean
     On Error GoTo Failed
-    Dim guidedForecast() As Double, guidedGuess As Double
+    Dim guidedForecast() As Double, guidedGuess As Double, reusedForecast As Boolean
     guidedForecast = forecast: guidedGuess = guess
     If mTryOrdinary And Not affineForecast Then
         Dim revision As Long, trial() As Double, anchor() As Double, resultants() As Double, valid As Boolean
@@ -407,7 +410,7 @@ Private Function TryCorrection(ByRef phase() As Double, ByVal coordinate As Doub
         If hasSeed And seedUse < seedInitialUse And seedLambda > 0# And seedLambda <= mMaximum Then
             mSolver.CopyAccepted anchor
             If mSolver.SpatialFieldDistance(anchor, seed) <= 2# * h Then
-                guidedForecast = seed: guidedGuess = seedLambda: mOrdinarySeedReused = mOrdinarySeedReused + 1
+                guidedForecast = seed: guidedGuess = seedLambda: mOrdinarySeedReused = mOrdinarySeedReused + 1: reusedForecast = True
             End If
         End If
         mSolver.DiscardStep
@@ -417,6 +420,13 @@ Private Function TryCorrection(ByRef phase() As Double, ByVal coordinate As Doub
     TryCorrection = mSolver.TryGuidedEquilibrium(mOffset, mDirection, phase, coordinate, guidedGuess, found, guidedForecast, _
         h, mAbsolute, mRelative, mIterations, constraint:=selected, refinedControl:=True, _
         acceptedFieldRadius:=h, acceptedLambda:=acceptedFactor, affineFieldForecast:=affineForecast, maximumFieldCalls:=maximumCalls)
+    If Not TryCorrection And reusedForecast And retryOriginalForecast And Not mBudget.IsExpired Then
+        mSolver.DiscardStep: mOriginalForecastAttempts = mOriginalForecastAttempts + 1 ' Меньшая начальная невязка не гарантирует удачного старта; принятое поле и условие остаются теми же.
+        TryCorrection = mSolver.TryGuidedEquilibrium(mOffset, mDirection, phase, coordinate, guess, found, forecast, _
+            h, mAbsolute, mRelative, mIterations, constraint:=selected, refinedControl:=True, _
+            acceptedFieldRadius:=h, acceptedLambda:=acceptedFactor, affineFieldForecast:=affineForecast, maximumFieldCalls:=maximumCalls)
+        If TryCorrection Then mOriginalForecastAccepted = mOriginalForecastAccepted + 1
+    End If
     Exit Function
 Failed:
     Dim number As Long, source As String, reason As String
@@ -468,6 +478,9 @@ Private Function Diagnostics() As String
         ", максимум lambda " & CStr(mPeak) & ", общий счётчик " & CStr(mBudget.ElapsedSeconds) & " с."
     If mTryOrdinary Then Diagnostics = Diagnostics & " Обычная поправка: " & CStr(mOrdinaryAccepted) & "/" & CStr(mOrdinaryAttempts) & "."
     If mOrdinarySeedReused > 0 Then Diagnostics = Diagnostics & " Прогнозов из обычной поправки: " & CStr(mOrdinarySeedReused) & "."
+    If mOriginalForecastAttempts > 0 Then Diagnostics = Diagnostics & " Исходный прогноз при уточнении: принято " & _
+        CStr(mOriginalForecastAccepted) & " из " & CStr(mOriginalForecastAttempts) & " повторов."
+    If mRefinementRebases > 0 Then Diagnostics = Diagnostics & " Начало фазового интервала перенесено к принятому полю: " & CStr(mRefinementRebases) & "."
     If mPredictionHistoryFallbacks > 0 Then Diagnostics = Diagnostics & " Выборов ненулевой секущей для прогноза: " & CStr(mPredictionHistoryFallbacks) & "."
     If mDesignAttempts > 0 Then Diagnostics = Diagnostics & " Точных проверок lambda=1: " & CStr(mDesignAttempts) & "."
     If mEventChecks > 0 Then Diagnostics = Diagnostics & " Материальных событий принято " & CStr(mEventAccepted) & "/" & CStr(mEventChecks) & "."
@@ -557,7 +570,7 @@ Private Function TryCandidateMaterialEvent(ByRef field() As Double, ByVal factor
         Err.Raise 5, "CCoupledFieldContinuation", "Не восстановлено исходное равновесие после проверки материального события."
 End Function
 
-' Делит три интервала вокруг сохранённого максимума, решая равновесие на той же фазе поля.
+' Делит три интервала вокруг сохранённого максимума, сохраняя направление и конечную плоскость каждой фазы.
 Friend Function RefinePeakPrefix(ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, _
         ByVal peak As Long, ByVal divisions As Long, ByRef refined As Collection, ByRef recorded As CCoupledLoadTrace) As Boolean
     If Not mReady Or mFollowed Then InvalidInput "Для разбиения нужен новый подготовленный регулятор."
@@ -566,7 +579,7 @@ Friend Function RefinePeakPrefix(ByVal fields As Collection, ByVal trace As CCou
         InvalidInput "Для разбиения нужны оба плеча максимума и не менее двух частей."
     Dim i As Long, j As Long, k As Long, part As Double, fraction As Double, firstFactor As Double, lastFactor As Double
     Dim left() As Double, right() As Double, motion() As Double, phase() As Double, seed() As Double, field() As Double
-    Dim anchor() As Double, actual() As Double, coordinate As Double, span As Double, target As Double, h As Double, found As Double, factor As Double, advance As Double
+    Dim anchor() As Double, actual() As Double, coordinate As Double, span As Double, target As Double, h As Double, found As Double, factor As Double, advance As Double, actualCoordinate As Double
     Dim plane As CCoupledFieldPhaseControl, selected As ICoupledFieldConstraint
     Set refined = New Collection: Set recorded = trace.CopyPrefix(peak - 2)
     For i = 1 To peak - 2: field = fields(i): refined.Add field: Next i
@@ -584,6 +597,14 @@ Friend Function RefinePeakPrefix(ByVal fields As Collection, ByVal trace As CCou
         If fraction <> 1# Then Exit Function
         For k = 1 To UBound(motion): motion(k) = right(k) - left(k): Next k
         If Not mSolver.SelectSpatialDirectionControl(left, right, motion, phase, coordinate, span) Then Exit Function
+        mSolver.CopyAccepted anchor: actualCoordinate = 0#
+        For k = 1 To UBound(phase): actualCoordinate = actualCoordinate + phase(k) * anchor(k): Next k
+        If coordinate - (1# - 1# / divisions) * span <= actualCoordinate Then
+            If coordinate <= actualCoordinate Then Exit Function ' Конечная плоскость уже позади: положительное продолжение этого интервала не подтверждено.
+            left = anchor: firstFactor = factor: span = coordinate - actualCoordinate ' После смены фазы первая цель может остаться позади уточнённого поля; делится оставшийся положительный интервал.
+            For k = 1 To UBound(motion): motion(k) = right(k) - left(k): Next k
+            mRefinementRebases = mRefinementRebases + 1
+        End If
         For j = 1 To divisions
             If mBudget.IsExpired Then Exit Function
             part = j / divisions: seed = left
@@ -595,7 +616,7 @@ Friend Function RefinePeakPrefix(ByVal fields As Collection, ByVal trace As CCou
             For k = 1 To UBound(phase): advance = advance - phase(k) * anchor(k): Next k
             If advance <= 0# Then Exit Function
             Set plane = New CCoupledFieldPhaseControl: plane.Initialize phase, target: Set selected = plane
-            If Not TryCorrection(phase, target, firstFactor + part * (lastFactor - firstFactor), found, seed, h, factor, selected) Then Exit Function
+            If Not TryCorrection(phase, target, firstFactor + part * (lastFactor - firstFactor), found, seed, h, factor, selected, retryOriginalForecast:=True) Then Exit Function
             If mBudget.IsExpired Then mSolver.DiscardStep: Exit Function
             If found <= 0# Or found > mMaximum Or mSolver.GoverningMaterialUse(False) > 1# Or _
                     mSolver.CandidateEquilibriumUse(mAbsolute, mRelative) > 1# Then mSolver.DiscardStep: Exit Function
