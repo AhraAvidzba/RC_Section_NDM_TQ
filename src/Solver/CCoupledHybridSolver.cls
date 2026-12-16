@@ -652,3 +652,73 @@ Private Function TrustStopCode(ByVal acceptance As ICoupledEquationAcceptance, B
     If Not restartOnRejectedAcceptance Or acceptance Is Nothing Then Exit Function
     If mHasBest And mBestNorm <= residualTolerance Then TrustStopCode = 6
 End Function
+
+' Уменьшает максимальную невязку в уже масштабированных координатах после доверительной суммы квадратов.
+' Все пробы и поправки ограничены остатком исходного бюджета; историю материала и физическую приёмку сохраняет вызывающая модель.
+Friend Function TrySolveMinimaxReserve(ByVal equations As ICoupledEquationSystem, ByRef initial() As Double, _
+        ByVal maxEvaluations As Long, ByVal maxSteps As Long, ByRef solution() As Double, _
+        ByVal acceptance As ICoupledEquationAcceptance, ByVal residualCount As Long) As Boolean
+    On Error GoTo ArithmeticFailure
+    mFunctionCalls = 0: mJacobianCalls = 0: mSteps = 0: mAccepted = 0: mStopCode = 0: mTrustAccepted = False
+    mHasBest = False: mBestNorm = 1E+300: Erase mBest: Erase mBestResidual: Erase solution
+    If equations Is Nothing Or acceptance Is Nothing Then Exit Function
+    Dim count As Long: count = UBound(initial)
+    If LBound(initial) <> 1 Or count < 1 Or residualCount < count Or maxEvaluations < 1 Or maxSteps < 1 Then _
+        Err.Raise 5, "CCoupledHybridSolver", "Неверны размеры или бюджет минимаксной поправки."
+    Dim x() As Double, residual() As Double, matrix() As Double, unused() As Double, trial() As Double, nextResidual() As Double
+    Dim widths() As Double, movement() As Double, lp As New CCoupledMinimaxStep
+    Dim i As Long, j As Long, cut As Long, radius As Double, predicted As Double, before As Double, after As Double, fraction As Double
+    Dim improved As Boolean, valid As Boolean, unavailable As Boolean
+    ReDim widths(1 To count): x = initial: radius = 0.25
+    If Not ReadResidual(equations, x, residual, unused, count, residualCount:=residualCount) Then GoTo Finished
+    RecordTrustAcceptance acceptance, x, residual
+    Do
+        If mTrustAccepted Then mStopCode = 1: Exit Do
+        If mFunctionCalls >= maxEvaluations Or mSteps >= maxSteps Then mStopCode = 2: Exit Do
+        mFunctionCalls = mFunctionCalls + 1: mJacobianCalls = mJacobianCalls + 1
+        If Not equations.TryEvaluate(x, True, residual, matrix) Then mStopCode = -1: Exit Do
+        If Not ValidDimensions(residual, matrix, count, residualCount) Then mStopCode = -1: Exit Do
+        RecordTrustAcceptance acceptance, x, residual
+        If mTrustAccepted Then mStopCode = 1: Exit Do
+        before = 0#
+        For i = 1 To residualCount: before = GeomMax(before, Abs(residual(i))): Next i
+        For j = 1 To count: widths(j) = radius: Next j
+        If Not lp.TryMinimize(matrix, residual, widths, movement, predicted) Then mStopCode = 3: Exit Do
+        improved = False: fraction = 1#
+        For cut = 0 To 4
+            If mFunctionCalls >= maxEvaluations Or mSteps >= maxSteps Then mStopCode = 2: Exit For
+            trial = x
+            For j = 1 To count: trial(j) = x(j) + fraction * movement(j): Next j
+            mSteps = mSteps + 1
+            valid = ReadTrialResidual(equations, trial, nextResidual, unused, count, unavailable, residualCount)
+            If valid Then
+                RecordTrustAcceptance acceptance, trial, nextResidual
+                If mTrustAccepted Then mStopCode = 1: Exit For
+                after = 0#
+                For i = 1 To residualCount: after = GeomMax(after, Abs(nextResidual(i))): Next i
+                If after < before - 0.00000001 * GeomMax(1#, before) Then
+                    x = trial: residual = nextResidual: improved = True: mAccepted = mAccepted + 1
+                    If cut = 0 Then radius = GeomMin(1#, 2# * radius)
+                    Exit For
+                End If
+            ElseIf unavailable Then
+                mStopCode = 0
+            Else
+                Exit For
+            End If
+            fraction = fraction * 0.5
+        Next cut
+        If mStopCode <> 0 Then Exit Do
+        If Not improved Then radius = radius * 0.25
+        If radius < 0.0000001 Then mStopCode = 3: Exit Do
+    Loop
+Finished:
+    If mHasBest Then solution = mBest
+    TrySolveMinimaxReserve = mTrustAccepted
+    Exit Function
+ArithmeticFailure:
+    Dim number As Long, source As String, description As String
+    number = Err.Number: source = Err.Source: description = Err.Description
+    If number <> 6 And number <> 11 Then Err.Raise number, source, description
+    mStopCode = -2: Resume Finished
+End Function

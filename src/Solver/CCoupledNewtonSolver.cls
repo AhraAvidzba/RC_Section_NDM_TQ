@@ -3218,7 +3218,7 @@ Private Function TryBoundedCompressionStep(ByVal strainStep As Double, ByVal max
     If checkSeed And Not WallTimeExpired Then
         If ReadMinimaxEquations(solution, False, forceTolerance, controlTolerance, area, residual, tangent, score, norm, _
                 steelOrientation, phaseTolerance) Then
-            If score <= 0.97 Then TryBoundedCompressionStep = True: Exit Function
+            If score <= 1# Then TryBoundedCompressionStep = True: Exit Function ' Повторное чтение допустимого поля не улучшает его до внутреннего запаса нового поиска.
         End If
     End If
     radius = 1#: advanced = True
@@ -9645,8 +9645,18 @@ Private Function TryReducedFieldCorrection(ByVal strainStep As Double, ByVal pas
     mReducedFieldDetails = "независимое нелинейное решение; " & seedName
     If rectangular Then
         Set squareSystem = system: Set acceptance = system ' Прямая минимизация всех проектированных слабых строк, шести сил и того же скалярного условия сохраняет окончательную физическую приёмку.
-        solved = hybrid.TrySolveLeastSquaresTrust(squareSystem, normalized, remainingCalls, remainingSteps, 0.5, _
+        solved = hybrid.TrySolveLeastSquaresTrust(squareSystem, normalized, GeomMax(1, remainingCalls \ 2), GeomMax(1, remainingSteps \ 2), 0.5, _
             squareResult, relativeDifferenceStep:=0#, acceptance:=acceptance, residualCount:=rows)
+        Dim minimax As CCoupledHybridSolver, minimaxInitial() As Double, minimaxResult() As Double, minimaxDetails As String
+        If Not solved And hybrid.HasBestPoint And remainingCalls > hybrid.FunctionCalls And remainingSteps > hybrid.Steps Then
+            minimaxInitial = squareResult: Set minimax = New CCoupledHybridSolver
+            solved = minimax.TrySolveMinimaxReserve(squareSystem, minimaxInitial, remainingCalls - hybrid.FunctionCalls, _
+                remainingSteps - hybrid.Steps, minimaxResult, acceptance, rows)
+            If minimax.HasBestPoint Then squareResult = minimaxResult
+            mHybridSteps = mHybridSteps + minimax.Steps: mHybridMatrices = mHybridMatrices + minimax.JacobianCalls
+            mHybridEvaluations = mHybridEvaluations + minimax.FunctionCalls
+            minimaxDetails = "; минимакс код " & CStr(minimax.StopCode) & ", проб " & CStr(minimax.FunctionCalls)
+        End If
     Else
         solved = hybrid.TrySolve(squareSystem, normalized, remainingCalls, remainingSteps, mHybridAbsoluteTolerance * 0.001, _
             0.0000001, 1#, squareResult, acceptance:=acceptance)
@@ -9656,7 +9666,7 @@ Private Function TryReducedFieldCorrection(ByVal strainStep As Double, ByVal pas
     hybridDetails = "; " & seedName & "; HYBRJ код " & CStr(hybrid.StopCode) & ", поправок " & CStr(hybrid.Steps) & ", проб " & CStr(hybrid.FunctionCalls)
     hybridDetails = hybridDetails & "; control_readable=" & CStr(readable) & "; prefer_affine=" & CStr(preferAffine) & _
         "; secant_control=" & CStr(secantValue) & "; affine_control=" & CStr(affineValue)
-    If rectangular Then hybridDetails = Replace(hybridDetails, "HYBRJ код", "Прямоугольный резерв код")
+    If rectangular Then hybridDetails = Replace(hybridDetails, "HYBRJ код", "Прямоугольный резерв код") & minimaxDetails
     mReducedFieldDetails = "независимое нелинейное решение" & hybridDetails
     If Not hybrid.HasBestPoint Then GoTo RestoreContext
     If rectangular Then minimized = squareResult Else square.Unpack squareResult, minimized

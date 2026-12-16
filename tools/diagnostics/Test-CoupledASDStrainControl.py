@@ -105,10 +105,10 @@ class TestFrozenASDReference:
             self.back = self.back+self.H*delta
         return net, state, eps
 
-    def TestRawCompression(self, field):
-        """Вычисляет текущую эквивалентную меру до необратимого максимума, по тому же упругому прогнозу ASD cdf=0."""
+    def TestRawCompression(self, field=None):
+        """Вычисляет текущую меру ASD cdf=0; без поля использует принятый эффективный тензор, сохраняя разгрузку."""
         strain, effective, coordinates = self.state
-        trial = effective+np.einsum('ij,...j->...i', self.kernel.D, self.op@field-strain)
+        trial = effective if field is None else effective+np.einsum('ij,...j->...i', self.kernel.D, self.op@field-strain)
         tensor = np.empty((*trial.shape[:-1], 3, 3))
         for component, (i, j) in enumerate(self.kernel.components):
             tensor[..., i, j] = tensor[..., j, i] = trial[..., component]

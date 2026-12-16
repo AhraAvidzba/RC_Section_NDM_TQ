@@ -146,10 +146,15 @@ def TestTerminalSensitivity(model,field,factor,use,prior,relative_accuracy=.02,*
         uncertainty=float(np.sum(abs(adjoint)*error_bounds)) if componentwise else norm*float(sum(abs(adjoint)))
         checks.append(dict(step=step,error=float(max(abs(matrix.T@adjoint-unit))),
                            lambda_uncertainty=uncertainty))
-    remainder=(1.-use)*abs(factor-prior['factor'])/(use-prior['compression_use'])
+    # Остаток до ограничения относится к той же точке и её текущей мере; максимум по сечению хранит другую историю.
+    prior_current=float(model.TestRawCompression()[station,point])/model.compression_limit
+    if use <= prior_current:
+        raise ValueError('Текущая мера определяющей бетонной точки не увеличилась относительно принятого состояния.')
+    remainder=(1.-use)*abs(factor-prior['factor'])/(use-prior_current)
     combined=max(c['lambda_uncertainty'] for c in checks)+remainder
     return dict(point=int(point)+1,station=int(station)-1,raw=target,stored=float(coord[station,point]),norm_MPa=norm,
-                estimates=checks,remainder_lambda=remainder,combined_lambda_estimate=combined,
+                estimates=checks,remainder_lambda=remainder,prior_current_use=prior_current,
+                prior_section_maximum_use=float(prior['compression_use']),combined_lambda_estimate=combined,
                 required_lambda_accuracy=relative_accuracy*factor,local_accuracy_passed=bool(combined<=relative_accuracy*factor))
 
 
