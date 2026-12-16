@@ -1,0 +1,169 @@
+"""ДЛЯ ТЕСТОВ. Сверяет траектории и критерии остановки в сохранённых книгах матрицы контрольного прямоугольника."""
+
+import argparse
+from collections import Counter
+import math
+from pathlib import Path
+import re
+from runpy import run_path
+from xml.etree import ElementTree as ET
+from zipfile import BadZipFile, ZipFile
+
+
+NUMBER = r'[+-]?\d+(?:[.,]\d+)?(?:[Ee][+-]?\d+)?'
+MATERIAL = re.compile(
+    rf'Материал (\d+), точка (\d+), станция (-?\d+), использование ({NUMBER}), ошибка lambda ({NUMBER})\. '
+    rf'Определяющая мера ({NUMBER}), физический предел ({NUMBER})\.(?=\s|$)'
+)
+DROP = re.compile(
+    rf'После пика ({NUMBER}) достигнуто ({NUMBER})\. Неопределённости равновесий ({NUMBER}) и ({NUMBER})\.(?=\s|$)'
+)
+
+
+def test_load_comparison():
+    """Подключает общую сверку входов, Results и времени из сценария матрицы."""
+    return run_path(str(Path(__file__).with_name('Run-CoupledASDPointComparison.py')))
+
+
+def test_read_series_values(series, field):
+    """Извлекает точки прямо из кэша chart XML и проверяет порядок индексов Excel."""
+    cached = series.findall(f'./{{*}}{field}//{{*}}pt')
+    assert all(int(item.get('idx')) == i for i, item in enumerate(cached))
+    values = [float(item.findtext('{*}v')) for item in cached]
+    assert values and all(map(math.isfinite, values))
+    return values
+
+
+def test_read_chart(path):
+    """Проверяет штатный график нагружения со сглаживанием и двумя независимыми маркерами."""
+    charts = []
+    with ZipFile(path) as book:
+        for name in book.namelist():
+            if not name.startswith('xl/charts/chart') or not name.endswith('.xml'):
+                continue
+            root = ET.fromstring(book.read(name))
+            for chart in root.findall('.//{*}scatterChart'):
+                series = {item.findtext('./{*}tx//{*}v'): item for item in chart.findall('./{*}ser')}
+                if 'Нагружение' in series:
+                    charts.append((chart, series))
+    assert len(charts) == 1, (path, 'График нагружения отсутствует или продублирован')
+    chart, series = charts[0]
+    assert chart.find('./{*}scatterStyle').get('val') == 'smoothMarker'
+    assert len(series) == 3 and 'Заданное НДС (λ = 1)' in series
+    peak_label, = (label for label in series if label and label.startswith('Максимум (λ = '))
+    assert peak_label.endswith(')')
+    peak_caption = float(peak_label.split(' = ')[1][:-1].replace(',', '.'))
+    curves = {}
+    for label, item in series.items():
+        x, y = [test_read_series_values(item, axis) for axis in ('xVal', 'yVal')]
+        assert len(x) == len(y)
+        curves[label] = list(zip(x, y))
+    design, = curves['Заданное НДС (λ = 1)']
+    peak, = curves[peak_label]
+    assert math.isclose(peak_caption, peak[1], rel_tol=0., abs_tol=.00050001)
+    return curves['Нагружение'], design, peak
+
+
+def test_termination(record, report, curve, peak):
+    """Сверяет физическое ограничение или спад и интервал численной неопределённости."""
+    if record['reason'] == 'Максимум нагрузки на прослеженной ветви':
+        detail, = MATERIAL.findall(report)
+        kind, point, station = map(int, detail[:3])
+        use, error, measure, limit = (float(value.replace(',', '.')) for value in detail[3:])
+        end = curve[-1][1]
+        assert kind in (1, 2, 3) and point > 0 and station in (-1, 0, 1)
+        assert .99 <= use <= 1. and limit > 0. and math.isclose(abs(measure) / limit, use, rel_tol=1.e-11)
+        assert 0. <= error <= .02 * end + 1.e-12
+        if kind == 2:
+            assert limit == .001
+        return dict(reason='material', limit_kind=kind, point=point, station=station, utilization=use,
+                    strain=measure, strain_limit=limit, lambda_error=error, end_lambda=end)
+    assert record['mode'] == 'peak' and record['reason'] == 'Первый максимум нагрузки, подтверждённый спадом lambda на 5%'
+    detail, = DROP.findall(report)
+    reported_peak, after, peak_error, after_error = (float(value.replace(',', '.')) for value in detail)
+    assert math.isclose(reported_peak, peak, rel_tol=1.e-13)
+    assert math.isclose(after, curve[-1][1], rel_tol=1.e-13)
+    assert min(after, after_error, peak_error) >= 0. and peak_error < peak
+    assert after + after_error <= .95 * (peak - peak_error) + 1.e-12
+    return dict(reason='drop', end_lambda=after, observed_drop_percent=100. * (1. - after / peak),
+                certified_drop_percent=100. * (1. - (after + after_error) / (peak - peak_error)),
+                peak_error=peak_error, end_error=after_error)
+
+
+def test_case(comparison, series, inputs, record):
+    """Проверяет значения двух маркеров и принятый путь относительно журнала и Results."""
+    comparison['check_case'](series, record, inputs['source_sha256'], inputs['points'])
+    folder = series / record['folder']
+    curve, design, peak = test_read_chart(folder / 'Route.xlsm')
+    direct_index = curve.index(design)
+    direct = curve[:direct_index + 1]
+    assert len(direct) > 1 and design[1] == 1.
+    assert 0. < direct[0][1] and all(a[1] < b[1] for a, b in zip(direct, direct[1:]))
+    assert 0. <= curve[0][0] and all(a[0] <= b[0] for a, b in zip(curve, curve[1:]))
+    assert peak in curve and peak[1] == max(y for _, y in curve)
+    assert math.isclose(peak[1], record['factor'], rel_tol=1.e-13)
+    report = (folder / 'RC_Section_NDM_execution_report.txt').read_bytes()
+    text = report.decode('utf-16' if report.startswith((b'\xff\xfe', b'\xfe\xff')) else 'utf-8-sig')
+    details = test_termination(record, text, curve, peak[1])
+    return dict(folder=record['folder'], mode=record['mode'], mask=record['mask'], curve=curve,
+                direct_index=direct_index, peak_index=curve.index(peak), **details)
+
+
+def test_audit(series, require_complete=False):
+    """Сверяет общую часть до λ = 1 по маскам и полную ветвь до критерия быстрого останова."""
+    comparison = test_load_comparison()
+    inputs = comparison['read'](series / 'Inputs.json')
+    results = comparison['read'](series / 'Latest.json')
+    evidence, unconfirmed, failures = {}, [], []
+    design = None
+    for row in results:
+        key = (row['mode'], row['mask'])
+        if not row['confirmed']:
+            unconfirmed.append((row['folder'], row['status']))
+            continue
+        try:
+            item = test_case(comparison, series, inputs, row)
+            direct = item['curve'][:item['direct_index'] + 1]
+            if design is None:
+                design = direct
+            assert direct == design, 'Разный участок пропорционального нагружения до λ = 1'
+            assert key not in evidence, 'Повторён ключ маски и режима'
+            evidence[key] = item
+        except (AssertionError, BadZipFile, KeyError, TypeError, ValueError, OSError) as exc:
+            failures.append((row['folder'], str(exc) or 'Расхождение графика, Results или критерия'))
+    pairs = 0
+    for mask in sorted({mask for _, mask in evidence}):
+        full, peak = (evidence.get((mode, mask)) for mode in ('full', 'peak'))
+        if full is None or peak is None:
+            continue
+        common = min(len(full['curve']), len(peak['curve']))
+        if full['curve'][:common] != peak['curve'][:common] or len(peak['curve']) > len(full['curve']):
+            failures.append((mask, 'Быстрый режим не воспроизводит начальный участок полного'))
+        elif peak['reason'] == 'material' and full['curve'] != peak['curve']:
+            failures.append((mask, 'Причина остановки по материалу совпала, но траектории различаются'))
+        else:
+            pairs += 1
+    if require_complete and (len(evidence) != 126 or pairs != 63):
+        failures.append(('matrix', 'Для полной проверки требуется 126 подтверждённых траекторий и 63 пары'))
+    summary = dict(tested=len(results), checked=len(evidence), matching_pairs=pairs,
+                   criteria={mode: dict(Counter(item['reason'] for item in evidence.values() if item['mode'] == mode))
+                             for mode in ('full', 'peak')},
+                   unconfirmed=unconfirmed, failures=failures)
+    return dict(inputs=inputs, summary=summary, cases=list(evidence.values()))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--series', required=True, type=Path)
+    parser.add_argument('--report', type=Path)
+    parser.add_argument('--complete', action='store_true')
+    args = parser.parse_args()
+    evidence = test_audit(args.series, args.complete)
+    if args.report:
+        test_load_comparison()['WRITE'](args.report, evidence)
+    print(evidence['summary'])
+    return int(bool(evidence['summary']['failures']))
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
