@@ -8,6 +8,13 @@ __pycache__/
 Thumbs.db
 .DS_Store
 
+# New macro test workbooks stay local; delivered and reference books are explicit.
+*.xlsm
+*.xlsb
+*.xltm
+!/reference/arbitrary_section_ndm/workbook/ArbitrarySection_NDM.xlsm
+!/reference/round_section/workbook/RoundSection_NDM.xlsm
+
 # Generated regression runs; add accepted evidence explicitly.
 /docs/regression/
 
