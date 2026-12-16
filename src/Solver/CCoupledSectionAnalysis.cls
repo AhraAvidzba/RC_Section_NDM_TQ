@@ -412,7 +412,7 @@ PrepareCapacityResponse:
     If useAcceptedPrincipalSeeds Then solver.UseAcceptedPrincipalSeeds
     If directShearContinuation Then solver.UseAssembledShearFace
     If mCalibratedASD Then
-        If accuracyPolicy.StopAfterFirstPeak Or HasShearWithFixedLoads(path) Then
+        If prepareJointArc Or HasShearWithFixedLoads(path) Then
             solver.PrepareMeanTensionEquation concrete, mEb
         Else
             solver.EnableLocalPrincipalSeedRecovery
@@ -423,10 +423,10 @@ PrepareCapacityResponse:
     If mAutomaticActive Then branch.SetProgressObserver activeProgress
     Set mCapacityActiveBranch = branch
     Dim fullFieldStart As Boolean
-    fullFieldStart = mCalibratedASD And (Not mCapacityStopAfterPeak Or wholeFieldRetry) And Not prepareJointArc And _
+    fullFieldStart = mCalibratedASD And Not prepareJointArc And _
         Not mBuildingQuadratureGuide And Not mFollowingQuadratureGuide
     If fullFieldStart Then
-        If normalizeInitialStep And Not mCapacityStopAfterPeak Then
+        If normalizeInitialStep Then
             branch.TraceMaterialLimit response, initialLambda, GeomMin(maximumLambda, GeomMax(2#, 2# * initialLambda)), _
                 LambdaTolerance, preferDeformationOnStall:=True, preferDeformationAfterInitial:=True, normalizeInitialStep:=True, searchAccuracy:=accuracyPolicy
         Else
@@ -598,8 +598,7 @@ InterruptedHandoff:
     Set SolveCapacityAttempt = capacity
 End Function
 
-' Продолжает полный ASD-поиск от штатного силового префикса единым управлением полем.
-' Материальное окончание и подтверждение пика не подменяют друг друга; быстрый режим проверяет пик отдельно.
+' Оба режима ASD продолжают одну историю от силового начала. Критерий спада не задаёт шаг или способ решения.
 Private Function TryFullFieldCapacity(ByVal branch As CCoupledLoadContinuation, ByVal solver As CCoupledNewtonSolver, _
         ByVal path As CLoadPathVector, ByVal loads As CSectionLoadState, ByVal loadPath As String, ByVal spec As CMaterialModelSpec, _
         ByVal response As CCoupledReinforcedResponse, ByVal concrete As CCoupledConcreteResponse, ByVal models As Object, _
@@ -608,48 +607,27 @@ Private Function TryFullFieldCapacity(ByVal branch As CCoupledLoadContinuation, 
         ByRef fields As Collection, ByRef trace As CCoupledLoadTrace, _
         Optional ByVal previousFields As Collection = Nothing, Optional ByVal previousTrace As CCoupledLoadTrace = Nothing) As Boolean
     If Not mCalibratedASD Or mBuildingQuadratureGuide Or mFollowingQuadratureGuide Then Exit Function
-    If mCapacityStopAfterPeak And previousFields Is Nothing Then Exit Function
     If Not branch.HasAcceptedVariableState Then Exit Function
     If branch.AcceptedLambda >= maximum Then Exit Function
     If branch.AcceptedFields.Count < 2 Then Exit Function
     Dim controlled As New CCoupledFieldContinuation, meta As CResultMeta
-    Dim stepShare As Double
-    If mCapacityStopAfterPeak Then stepShare = 0.125
     controlled.Initialize solver, path, mCapacityPolicy, mCapacityBudget, maximum, STRESS_TOLERANCE, RELATIVE_TOLERANCE, _
-        iterations, progress, tryOrdinaryCorrection:=True, stepErrorShare:=stepShare
+        iterations, progress, tryOrdinaryCorrection:=True
     Dim started As Double: started = mCapacityBudget.ElapsedSeconds
     On Error GoTo Interrupted
     controlled.Follow branch.AcceptedFields, branch.SavedTrace
+    Dim factor As Double, uncertainty As Double, designVerified As Boolean, actual() As Double, target() As Double, ultimate() As Double
+    Dim kind As ECoupledPhysicalLimitKind, point As Long, side As Long, use As Double, measure As Double, limit As Double
+    Dim confirmed As Boolean, peakFields As Collection, pointDetails As String, materialError As Double, awaitingPeak As Boolean
+    Dim stoppedByDrop As Boolean, check As New CCoupledFieldPeakSearch
+    check.Initialize Me, spec, path, mCapacityPolicy, mCapacityBudget, iterations
+    confirmed = check.Confirm(controlled)
+    If confirmed Then confirmed = check.CopyPeak(factor, actual, uncertainty, designVerified, peakFields, stoppedByDrop)
+    pointDetails = check.DiagnosticDetails
     controlled.CopyAccepted fields, trace: Set meta = controlled.ResultMeta
     meta.DiagnosticDetails = meta.DiagnosticDetails & " | Начальная силовая ветвь: полей " & CStr(branch.AcceptedFields.Count) & _
         ", общий счётчик на входе " & CStr(started) & " с; дальнейшее продолжение " & CStr(mCapacityBudget.ElapsedSeconds - started) & " с."
-    Dim factor As Double, uncertainty As Double, designVerified As Boolean, actual() As Double, target() As Double, ultimate() As Double
-    Dim kind As ECoupledPhysicalLimitKind, point As Long, side As Long, use As Double, measure As Double, limit As Double
-    Dim confirmed As Boolean, peakFields As Collection, refinementDetails As String, materialError As Double, awaitingPeak As Boolean
-    Set peakFields = fields
-    Dim stoppedByDrop As Boolean
-    If mCapacityStopAfterPeak Then
-        Dim fineConcrete As New CCoupledConcreteResponse, fineResponse As New CCoupledReinforcedResponse, fineModels As Object
-        Dim fineSolver As CCoupledNewtonSolver, fine As New CCoupledFieldContinuation, check As New CCoupledFieldPeakSearch
-        Set meta = PrepareResponse(spec, fineConcrete, fineResponse, fc, ft, fineModels)
-        If meta.InternalStatus <> rsUnset Then
-            capacity.InitializeCoupledUnresolved meta, loadPath, controlled.BestLambda
-            TryFullFieldCapacity = True: Exit Function
-        End If
-        Set fineSolver = CreateNewtonSolver(fineResponse, fc, ft, fineModels)
-        fine.Initialize fineSolver, path, mCapacityPolicy, mCapacityBudget, maximum, STRESS_TOLERANCE, RELATIVE_TOLERANCE, _
-            iterations, tryOrdinaryCorrection:=True, stepErrorShare:=0.0625
-        check.Initialize Me, spec, path, mCapacityPolicy, mCapacityBudget, iterations
-        confirmed = check.Confirm(controlled, fine, branch.AcceptedFields, branch.SavedTrace, previousFields, previousTrace)
-        If confirmed Then confirmed = check.CopyPeak(factor, actual, uncertainty, designVerified, peakFields, stoppedByDrop)
-        refinementDetails = check.DiagnosticDetails
-        controlled.CopyAccepted fields, trace: Set meta = controlled.ResultMeta
-    Else
-        confirmed = controlled.CopyTerminalMaximum(factor, actual, uncertainty, designVerified)
-        If Not confirmed Then confirmed = TryConfirmFullFieldPeak(controlled, path, spec, maximum, iterations, _
-            fields, trace, factor, actual, uncertainty, designVerified, peakFields, refinementDetails)
-    End If
-    If Len(refinementDetails) > 0 Then meta.DiagnosticDetails = meta.DiagnosticDetails & " | " & refinementDetails
+    If Len(pointDetails) > 0 Then meta.DiagnosticDetails = meta.DiagnosticDetails & " | " & pointDetails
     awaitingPeak = controlled.ReadMaterialEnd(kind, point, side, use, materialError)
     If Not confirmed And mCapacityBudget.IsExpired Then
         Dim observedPeak As Double, declinedBeforeStop As Boolean, descendingAtStop As Boolean
@@ -688,11 +666,6 @@ Private Function TryFullFieldCapacity(ByVal branch As CCoupledLoadContinuation, 
         End If
         If mCapacityStopAfterPeak Then
             KeepHigherReachedHistory previousFields, previousTrace, fields, trace, reached
-            If Not fine Is Nothing Then
-                Dim fineFields As Collection, fineTrace As CCoupledLoadTrace
-                fine.CopyAccepted fineFields, fineTrace
-                KeepHigherReachedHistory fineFields, fineTrace, fields, trace, reached
-            End If
         End If
         capacity.InitializeCoupledUnresolved meta, loadPath, reached, materialEndObserved:=awaitingPeak
     End If
@@ -717,10 +690,6 @@ Interrupted:
     best = controlled.BestLambda
     If mCapacityStopAfterPeak Then
         KeepHigherReachedHistory previousFields, previousTrace, fields, trace, best
-        If Not fine Is Nothing Then
-            fine.CopyAccepted fineFields, fineTrace
-            KeepHigherReachedHistory fineFields, fineTrace, fields, trace, best
-        End If
     End If
     capacity.InitializeCoupledUnresolved meta, loadPath, best, materialEndObserved:=awaitingPeak
     ReportAcceptedProgress progress, fields, trace, capacity.ResultMeta
@@ -1178,7 +1147,7 @@ Private Function CreateNewtonSolver(ByVal response As CCoupledReinforcedResponse
     solver.Initialize mOperators, response, mEb, plusResponse, minusResponse
     If Not mCapacityBudget Is Nothing Then
         solver.SetWallBudget mCapacityBudget
-        If mCalibratedASD And Not mCapacityStopAfterPeak And Not jointCheckpoint Then solver.EnableFullASDRecovery
+        If mCalibratedASD And Not jointCheckpoint Then solver.EnableFullASDRecovery
     Else
         solver.SetWallBudget mCombinationBudget
     End If
@@ -2735,7 +2704,7 @@ Private Function SolveCapacityFixedWithGuide(ByVal loads As CSectionLoadState, B
         ByVal spec As CMaterialModelSpec, ByVal initialLambda As Double, ByVal maximumLambda As Double, _
         ByVal LambdaTolerance As Double, ByVal maxIterations As Long, ByRef acceptedTrace As CCoupledLoadTrace, _
         ByVal progress As ICoupledContinuationProgress, ByVal relativeLambdaTolerance As Double) As CCapacityResult
-    If mCalibratedASD And Not mCapacityStopAfterPeak Then
+    If mCalibratedASD Then
         Set SolveCapacityFixedWithGuide = SolveCapacityFixed(loads, loadPath, spec, initialLambda, maximumLambda, LambdaTolerance, _
             maxIterations, acceptedTrace, progress, relativeLambdaTolerance)
         Exit Function
@@ -2993,73 +2962,4 @@ Private Function HasShearWithFixedLoads(ByVal path As CLoadPathVector) As Boolea
     For component = 1 To UBound(offset)
         If offset(component) <> 0# Then HasShearWithFixedLoads = True: Exit Function
     Next component
-End Function
-
-' Сопоставляет два разбиения вокруг определяющего пика и заново подтверждает материальный конец.
-Private Function TryConfirmFullFieldPeak(ByRef controlled As CCoupledFieldContinuation, ByVal path As CLoadPathVector, _
-        ByVal spec As CMaterialModelSpec, ByVal maximum As Double, ByVal iterations As Long, _
-        ByRef fields As Collection, ByRef trace As CCoupledLoadTrace, ByRef factor As Double, ByRef actual() As Double, _
-        ByRef uncertainty As Double, ByRef design As Boolean, ByRef peakFields As Collection, ByRef detail As String) As Boolean
-    Dim kind As ECoupledPhysicalLimitKind, point As Long, side As Long, use As Double, endingError As Double
-    If Not controlled.ReadMaterialEnd(kind, point, side, use, endingError) Or mCapacityBudget.IsExpired Then Exit Function
-    detail = "Начато общее уточнение предшествующего максимума полного поля."
-    Dim peak As Long, i As Long, fraction As Double, load As Double, original As Double
-    original = controlled.BestLambda
-    For i = 1 To trace.Count
-        trace.ReadPoint i, fraction, load
-        If fraction = 1# And load = original Then peak = i: Exit For
-    Next i
-    If peak < 3 Or peak >= fields.Count Then Exit Function
-    Dim offset() As Double, direction() As Double, pass As Long, refined As Collection, recorded As CCoupledLoadTrace
-    Dim tail As Collection, tailTrace As CCoupledLoadTrace, top(1 To 2) As Double, errors(1 To 2) As Double
-    Dim response As CCoupledReinforcedResponse, concrete As CCoupledConcreteResponse, models As Object
-    Dim solver As CCoupledNewtonSolver, branch As CCoupledFieldContinuation, meta As CResultMeta, fc As Double, ft As Double
-    Dim best As Long, terminal As Boolean, terminalError As Double, windowEnd As Long
-    Dim prefix As Collection, candidate() As Double, peakActual As Variant
-    path.Components offset, direction
-    For pass = 1 To 2
-        If mCapacityBudget.IsExpired Then Exit Function
-        detail = "Разбиение пика на " & CStr(2 ^ pass) & ": не подтверждён уточнённый материальный путь."
-        Set concrete = New CCoupledConcreteResponse: Set response = New CCoupledReinforcedResponse
-        Set meta = PrepareResponse(spec, concrete, response, fc, ft, models)
-        If meta.InternalStatus <> rsUnset Then Exit Function
-        Set solver = CreateNewtonSolver(response, fc, ft, models): Set branch = New CCoupledFieldContinuation
-        branch.Initialize solver, path, mCapacityPolicy, mCapacityBudget, maximum, STRESS_TOLERANCE, RELATIVE_TOLERANCE, iterations, tryOrdinaryCorrection:=True
-        If Not branch.RefinePeakPrefix(fields, trace, peak, 2 ^ pass, refined, recorded) Then Exit Function
-        windowEnd = refined.Count
-        branch.Follow refined, recorded: branch.CopyAccepted tail, tailTrace
-        If Not branch.ReadMaterialEnd(kind, point, side, use, endingError) Then Exit Function
-        If Not mCapacityPolicy.IsMaterialStrainLocalized(use) Then Exit Function
-        top(pass) = branch.BestLambda: best = 0
-        For i = 1 To tailTrace.Count
-            tailTrace.ReadPoint i, fraction, load
-            If fraction = 1# And load = top(pass) Then best = i: Exit For
-        Next i
-        If best < 3 Then Exit Function
-        terminal = branch.CopyTerminalMaximum(factor, actual, terminalError, design)
-        If terminal Then
-            errors(pass) = terminalError
-        Else
-            If best <= peak - 2 Or best >= windowEnd Then Exit Function
-            peakActual = Empty
-            If Not TryRecordedPeakError(spec, offset, direction, tail, best, top(pass), errors(pass), iterations, peakActual) Then Exit Function
-            actual = peakActual
-        End If
-        Set prefix = New Collection
-        For i = 1 To best: candidate = tail(i): prefix.Add candidate: Next i
-        If pass = 2 Then
-            detail = "Два разбиения материальной ветви завершены; точность пика не подтверждена."
-            uncertainty = Abs(top(2) - top(1)) + errors(1) + errors(2) + GeomMax(0#, original - top(2))
-            If uncertainty > mCapacityPolicy.PeakTolerance(GeomMin(top(1), top(2))) Then Exit Function
-            factor = top(2): Set peakFields = prefix: Set fields = tail: Set trace = tailTrace: Set controlled = branch
-            design = False
-            For i = 1 To best
-                trace.ReadPoint i, fraction, load
-                If fraction = 1# And load = 1# Then design = True
-            Next i
-            detail = "Два разбиения полного поля: " & CStr(top(1)) & " и " & CStr(top(2)) & _
-                "; суммарная оценка " & CStr(uncertainty) & "; материальное окончание " & CStr(use) & ". | Уточнённая ветвь: " & branch.ResultMeta.DiagnosticDetails
-            TryConfirmFullFieldPeak = True
-        End If
-    Next pass
 End Function

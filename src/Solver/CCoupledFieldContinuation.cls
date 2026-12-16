@@ -266,7 +266,7 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
             If predictor = 0 Then availableCalls(cut) = GeomMax(0, 5 * mIterations - mSolver.CorrectionFunctionCalls)
             ' В полном поиске сравниваем наклоны только после отказа увеличенного, номинального и половинного шага.
             ' Для возврата к номиналу доступен лишь остаток его гибридных проб. Материальная цель имеет свой регулятор.
-            If Not solved And Not mPolicy.StopAfterFirstPeak And predictor = 0 And cut = 2 And material Is Nothing And availableCalls(1) > 0 Then
+            If Not solved And predictor = 0 And cut = 2 And material Is Nothing And availableCalls(1) > 0 Then
                 If Not mBudget.IsExpired And SecantPredictionsAgree(older, factor, priorFactor, lastLength, span, nominal) Then
                     mSolver.DiscardStep
                     If mSolver.SelectSpatialDirectionControl(past, anchor, motion, phase, coordinate, span) Then
@@ -364,7 +364,7 @@ End Function
 Private Function StopAtObservedDrop(ByVal factor As Double) As Boolean
     If Not mPolicy.StopAfterFirstPeak Then Exit Function
     If Not mPolicy.HasRequiredPeakDrop(mPeak, 0#, factor, 0#) Then Exit Function
-    StopUnfinished False, "Порог спада достигнут; точность предшествующего пика ещё не подтверждена."
+    StopUnfinished False, "Проверяется спад с учётом погрешности равновесий."
     StopAtObservedDrop = True
 End Function
 
@@ -377,11 +377,16 @@ Friend Function AdvanceDropWitness() As Boolean
     Dim fraction As Double, factor As Double
     mTrace.ReadPoint mTrace.Count, fraction, factor
     If fraction <> 1# Then Exit Function
-    If Not AdvanceField(factor) Then
-        StopUnfinished mBudget.IsExpired
-        Exit Function
-    End If
-    StopUnfinished False, "Проверяется спад с учётом неопределённости равновесий."
+    Do
+        NotifyProgress
+        If mBudget.IsExpired Then StopUnfinished True: Exit Function
+        If Not AdvanceField(factor) Then
+            StopUnfinished mBudget.IsExpired
+            Exit Function
+        End If
+        If FinishMaterialEnd Then Exit Do
+        If StopAtObservedDrop(factor) Then Exit Do
+    Loop
     AdvanceDropWitness = True
 End Function
 
