@@ -3912,11 +3912,19 @@ Private Sub TestLoadTraceChart(ByVal book As Object, ByVal combination As String
     End If
     Dim direct As Object, capacity As Object, series As Object, marker As String, hasTarget As Boolean
     For Each series In chart.SeriesCollection
-        Select Case CStr(series.Name)
+        Dim legend As String, splitAt As Long
+        legend = CStr(series.Name)
+        splitAt = InStr(1, legend, " (" & ChrW$(&H3BB) & " = ", vbBinaryCompare)
+        If splitAt > 0 Then
+            TestRecord series.MarkerStyle = 2 And series.MarkerSize = 11 And series.Points.Count = 1, _
+                "native marker keeps one calculated state and a larger diamond", passed, failed, report
+            legend = Left$(legend, splitAt - 1)
+        End If
+        Select Case legend
             Case "Заданные усилия": Set direct = series
             Case "Поиск предела": Set capacity = series
-            Case "Заданная точка": hasTarget = True
-            Case "Подтверждённый максимум", "Предельная деформация арматуры", "Последняя точка поиска": marker = CStr(series.Name)
+            Case "Заданное НДС": hasTarget = (splitAt > 0)
+            Case "Максимум", "Предельная деформация арматуры", "Последняя точка поиска": If splitAt > 0 Then marker = legend
         End Select
     Next series
     Dim directMatches As Boolean
@@ -3931,7 +3939,7 @@ Private Sub TestLoadTraceChart(ByVal book As Object, ByVal combination As String
         If Not capacity Is Nothing Then TestRecord TestTraceSeriesPoints(capacity, data, combination, "Coupled.Trace.Capacity."), _
             "native capacity series matches accepted trace", passed, failed, report
         If wantLimit Then
-            TestRecord marker = "Подтверждённый максимум" Or marker = "Предельная деформация арматуры", _
+            TestRecord marker = "Максимум" Or marker = "Предельная деформация арматуры", _
                 "native marker identifies the confirmed limit", passed, failed, report
         Else
             TestRecord marker = "Последняя точка поиска", "native marker does not claim a limit for NumFail", passed, failed, report
@@ -3942,12 +3950,12 @@ Private Sub TestLoadTraceChart(ByVal book As Object, ByVal combination As String
 End Sub
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
-' Проверяет фактический порядок, значения и отсутствие сглаживания.
+' Проверяет штатное сглаживание Excel без добавления и перестановки расчётных точек.
 Private Function TestTraceSeriesPoints(ByVal series As Object, ByRef data As Variant, ByVal combination As String, _
         ByVal prefix As String) As Boolean
     Dim x As Variant, y As Variant, row As Long, point As Long, key As String, stem As String, index As Long
     x = series.XValues: y = series.Values
-    If Not IsArray(x) Or Not IsArray(y) Or series.Smooth Then Exit Function
+    If Not IsArray(x) Or Not IsArray(y) Or Not series.Smooth Then Exit Function
     For row = 2 To UBound(data, 1) - 1
         If CStr(data(row, 2)) = combination Then
             key = CStr(data(row, 3))

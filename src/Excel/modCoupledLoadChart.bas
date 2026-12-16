@@ -34,7 +34,7 @@ Public Function TryUpdateCoupledLoadChart(ByVal workbook As Object, ByVal settin
     For row = 2 To UBound(properties, 1)
         If StrComp(CStr(properties(row, 2)), combination, vbTextCompare) = 0 Then
             key = CStr(properties(row, 3))
-            If Left$(key, Len(TRACE_PREFIX)) = TRACE_PREFIX Or Left$(key, 17) = "Coupled.Capacity." Then _
+            If Left$(key, Len(TRACE_PREFIX)) = TRACE_PREFIX Or Left$(key, 17) = "Coupled.Capacity." Or key = "LambdaCapacity" Then _
                 values.Add key, properties(row, 4)
         End If
     Next row
@@ -96,7 +96,7 @@ Private Function PrepareCoupledLoadChart(ByVal workbook As Object, ByVal combina
     End If
     Set chart = container.Chart
     Do While chart.SeriesCollection.Count > 0: chart.SeriesCollection(1).Delete: Loop
-    chart.ChartType = 74 ' xlXYScatterLines: соединяем только принятые точки.
+    chart.ChartType = 72 ' xlXYScatterSmooth сохраняет маркеры принятых состояний.
     chart.HasTitle = True: chart.ChartTitle.Text = "График нагружения — " & combination
     chart.ChartTitle.Font.Size = 12
     Set PrepareCoupledLoadChart = chart
@@ -131,7 +131,7 @@ Private Function DrawDesignPath(ByVal chart As Object, ByVal values As Object, B
     If n < 2 Then Exit Function
     Dim x() As Double, y() As Double, peak As Double
     ReDim x(1 To n): ReDim y(1 To n)
-    If values.Exists("Coupled.Capacity.PeakLambda") Then peak = CDbl(values("Coupled.Capacity.PeakLambda"))
+    peak = ConfirmedChartFactor(values)
     For i = 1 To n
         key = prefix & CStr(i)
         x(i) = ChartCoordinate(values, key, i, byStrain): y(i) = CDbl(values(key & ".Lambda")): fraction = CDbl(values(key & ".Offset"))
@@ -145,8 +145,8 @@ Private Function DrawDesignPath(ByVal chart As Object, ByVal values As Object, B
     Next i
     If designIndex <= 1 Then Exit Function
     AddLoadSeries chart, "Нагружение", x, y, RGB(41, 103, 134)
-    AddLoadSeries chart, "Заданное НДС (" & ChrW$(&H3BB) & " = 1)", Array(x(designIndex)), Array(1#), RGB(12, 144, 106), False, True
-    If peakIndex > 0 Then AddLoadSeries chart, "Подтверждённый максимум", Array(x(peakIndex)), Array(peak), RGB(185, 73, 33), False, True
+    AddLoadSeries chart, "Заданное НДС", Array(x(designIndex)), Array(1#), RGB(12, 144, 106), False, True
+    If peakIndex > 0 Then AddLoadSeries chart, "Максимум", Array(x(peakIndex)), Array(peak), RGB(185, 73, 33), False, True
     DrawDesignPath = n
 End Function
 
@@ -184,13 +184,14 @@ Private Function DrawLoadBranch(ByVal chart As Object, ByVal values As Object, B
     AddLoadSeries chart, name, xVariable, yVariable, color
     Dim label As String, mark As Long: mark = afterCount
     If prefix = COUPLED_TRACE_DIRECT Then
-        If lambda = 1# Then label = "Заданная точка"
+        If lambda = 1# Then label = "Заданное НДС"
     Else
         label = "Последняя точка поиска"
-        If values.Exists("Coupled.Capacity.PeakLambda") Then
+        Dim peak As Double: peak = ConfirmedChartFactor(values)
+        If peak > 0# Then
             For stepIndex = 1 To afterCount
-                If yVariable(stepIndex) = CDbl(values("Coupled.Capacity.PeakLambda")) Then
-                    label = "Подтверждённый максимум": mark = stepIndex
+                If yVariable(stepIndex) = peak Then
+                    label = "Максимум": mark = stepIndex
                     Exit For
                 End If
             Next stepIndex
@@ -198,11 +199,36 @@ Private Function DrawLoadBranch(ByVal chart As Object, ByVal values As Object, B
             If CDbl(values("Coupled.Capacity.SteelLambda")) = lambda Then label = "Предельная деформация арматуры"
         End If
     End If
-    If Len(label) > 0 Then AddLoadSeries chart, label, Array(xVariable(mark)), Array(yVariable(mark)), color, False, True
+    If Len(label) = 0 Then Exit Function
+    If prefix = COUPLED_TRACE_DIRECT Then color = RGB(12, 144, 106) Else color = RGB(185, 73, 33)
+    AddLoadSeries chart, label, Array(xVariable(mark)), Array(yVariable(mark)), color, False, True
+End Function
+
+' Общий множитель учитывает и предел сжатия бетона на силовой ветви.
+' В старом снимке без этого свойства доступен только отдельно сохранённый максимум.
+Private Function ConfirmedChartFactor(ByVal values As Object) As Double
+    If values.Exists("LambdaCapacity") Then
+        If IsNumeric(values("LambdaCapacity")) Then ConfirmedChartFactor = CDbl(values("LambdaCapacity"))
+    ElseIf values.Exists("Coupled.Capacity.PeakLambda") Then
+        ConfirmedChartFactor = CDbl(values("Coupled.Capacity.PeakLambda"))
+    End If
+End Function
+
+' Подписывает ромб по его координате Y. При близости к единице сохраняет различимый знак отклонения.
+Private Function LoadMarkerCaption(ByVal caption As String, ByVal factor As Double) As String
+    Dim number As String
+    If factor = 1# Or factor = 0# Then
+        number = CStr(factor)
+    ElseIf Abs(factor - 1#) < 0.0005 Or Abs(factor) < 0.0005 Then
+        number = CStr(factor)
+    Else
+        number = Format$(factor, "0.000")
+    End If
+    LoadMarkerCaption = caption & " (" & ChrW$(&H3BB) & " = " & Replace$(number, ".", ",") & ")"
 End Function
 
 ' Передаёт рассчитанные координаты в нативный ряд без дополнительных
-' ячеек и скрытых формул. Линия никогда не сглаживается.
+' ячеек и скрытых формул. Excel сглаживает только линию между исходными маркерами.
 Private Sub AddLoadSeries(ByVal chart As Object, ByVal name As String, ByVal x As Variant, ByVal y As Variant, _
         ByVal color As Long, Optional ByVal dashed As Boolean = False, Optional ByVal markerOnly As Boolean = False)
     Dim series As Object: Set series = chart.SeriesCollection.NewSeries
@@ -212,10 +238,11 @@ Private Sub AddLoadSeries(ByVal chart As Object, ByVal name As String, ByVal x A
     series.Format.Line.ForeColor.RGB = color
     If dashed Then series.Format.Line.DashStyle = 4 ' msoLineDash.
     If markerOnly Then
-        series.MarkerStyle = 2: series.MarkerSize = 8
+        series.Name = LoadMarkerCaption(name, CDbl(y(LBound(y))))
+        series.MarkerStyle = 2: series.MarkerSize = 11
         series.Format.Line.Visible = 0
     End If
-    series.Smooth = False
+    series.Smooth = Not markerOnly
 End Sub
 
 ' Удаляет только собственную диаграмму подробных результатов.
