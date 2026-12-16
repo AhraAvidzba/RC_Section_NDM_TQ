@@ -201,8 +201,16 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
             material.SetTarget materialGoal
         End If
     End If
-    ' Резерв включается только после отказа всех штатных размеров шага, сохраняя уже успешные траектории.
-    For predictor = 0 To 1
+    ' После двух фазовых прогнозов проверяется существующая материальная координата; принятая история и общий срок едины.
+    For predictor = 0 To 2
+        If predictor = 2 Then
+            If Not material Is Nothing Then Exit For
+            Set material = mSolver.CreateGoverningFieldControl()
+            If material Is Nothing Then Exit For
+            materialAnchor = material.ValueAt(anchor): materialUse = materialAnchor / material.LimitValue
+            If materialUse <= 0# Or materialUse >= 1# Then Exit For
+            materialGoal = GeomMin(1# - 0.5 * mPolicy.MaterialStrainRelativeTolerance, 0.5 * (1# + materialUse)) * material.LimitValue
+        End If
         For cut = 0 To MAX_STEP_CUTS
             If mBudget.IsExpired Then Exit Function
             If predictor = 1 And availableCalls(cut) < 1 Then GoTo NextCut
@@ -239,7 +247,8 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
                 Set plane = New CCoupledFieldPhaseControl: plane.Initialize phase, desiredCoordinate: Set selected = plane
             End If
             solved = TryCorrection(phase, desiredCoordinate, guess, found, forecast, h, factor, selected, _
-                affineForecast:=(predictor = 1), maximumCalls:=availableCalls(cut))
+                affineForecast:=(predictor = 1), maximumCalls:=IIf(predictor = 2, 0, availableCalls(cut)), _
+                retryOriginalForecast:=(predictor = 2))
             If predictor = 0 Then availableCalls(cut) = GeomMax(0, 5 * mIterations - mSolver.CorrectionFunctionCalls)
             If solved Then solved = TryLocateMaterialCrossing(phase, desiredCoordinate, h, factor, found)
             If solved Then
