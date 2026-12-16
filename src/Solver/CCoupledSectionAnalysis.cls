@@ -397,6 +397,7 @@ Private Function SolveCapacityAttempt(ByVal loads As CSectionLoadState, ByVal lo
     Dim models As Object, fc As Double, ft As Double
     Dim wholeFieldRetry As Boolean, previousPeakFields As Collection, previousPeakTrace As CCoupledLoadTrace, handoffSeconds As Double
 PrepareCapacityResponse:
+    If wholeFieldRetry Then On Error GoTo InterruptedHandoff
     Set concrete = New CCoupledConcreteResponse: Set response = New CCoupledReinforcedResponse
     Set meta = PrepareResponse(spec, concrete, response, fc, ft, models)
     If meta.InternalStatus <> rsUnset Then
@@ -434,6 +435,10 @@ PrepareCapacityResponse:
         End If
     Else
         branch.TraceMaterialLimit response, initialLambda, maximumLambda, LambdaTolerance, preferDeformationOnStall:=True, preferDeformationAfterInitial:=mCalibratedASD, normalizeInitialStep:=normalizeInitialStep, searchAccuracy:=accuracyPolicy
+    End If
+    If wholeFieldRetry Then
+        mCapacityBudget.RequireAvailable
+        On Error GoTo 0
     End If
     Set acceptedTrace = branch.SavedTrace
     If Not activeProgress Is Nothing Then Set AcceptedFields = branch.AcceptedFields
@@ -579,6 +584,18 @@ PrepareCapacityResponse:
         End If
         If Not mAutomaticActive Then ReportAcceptedProgress activeProgress, AcceptedFields, acceptedTrace, capacity.ResultMeta
     End If
+    Exit Function
+InterruptedHandoff:
+    Dim interruptedNumber As Long, interruptedSource As String, interruptedDetails As String
+    interruptedNumber = Err.Number: interruptedSource = Err.Source: interruptedDetails = Err.Description
+    On Error GoTo 0
+    If interruptedNumber <> vbObjectError + 1874 Or interruptedSource <> "CCoupledWallBudget" Then _
+        Err.Raise interruptedNumber, interruptedSource, interruptedDetails
+    ' Во время подготовки нового префикса активный решатель уже сменился. Сохраняем лучшую из двух целых историй.
+    Set capacity = InterruptedCapacity(loadPath, interruptedDetails, acceptedTrace, AcceptedFields, previousPeakFields, previousPeakTrace)
+    capacity.AppendCoupledSearchDiagnostic "Уточнение всего пути запрошено на " & CStr(handoffSeconds) & " с общего срока."
+    If Not mAutomaticActive Then ReportAcceptedProgress activeProgress, AcceptedFields, acceptedTrace, capacity.ResultMeta
+    Set SolveCapacityAttempt = capacity
 End Function
 
 ' Продолжает полный ASD-поиск от штатного силового префикса единым управлением полем.
@@ -1852,7 +1869,8 @@ End Function
 
 ' Сохраняет состояние незавершённой ветви и её фактическую стадию при прерывании, включая общий лимит времени.
 Private Function InterruptedCapacity(ByVal loadPath As String, ByVal interruptionDetails As String, _
-        ByRef interruptionTrace As CCoupledLoadTrace, Optional ByRef acceptedInterruptionFields As Collection = Nothing) As CCapacityResult
+        ByRef interruptionTrace As CCoupledLoadTrace, Optional ByRef acceptedInterruptionFields As Collection = Nothing, _
+        Optional ByVal previousFields As Collection = Nothing, Optional ByVal previousTrace As CCoupledLoadTrace = Nothing) As CCapacityResult
     Dim interruptedResult As New CCapacityResult, interruptedMeta As CResultMeta, interruptedControl As CCoupledDeformationContinuation
     Dim lowerFactor As Double: lowerFactor = -1#
     If Not mCapacityActiveBranch Is Nothing Then Set interruptedControl = mCapacityActiveBranch.ActiveDeformation
@@ -1884,6 +1902,17 @@ Private Function InterruptedCapacity(ByVal loadPath As String, ByVal interruptio
             Set interruptionTrace = mCapacityActiveBranch.SavedTrace
             If mCapacityActiveBranch.HasAcceptedVariableState Then lowerFactor = mCapacityActiveBranch.acceptedLambda
             Set acceptedInterruptionFields = mCapacityActiveBranch.AcceptedFields
+        End If
+    End If
+    If Not previousTrace Is Nothing And interruptedMeta.InternalStatus = rsTimeOut Then
+        Dim currentBest As Double, declined As Boolean, descending As Boolean
+        currentBest = lowerFactor
+        KeepHigherReachedHistory previousFields, previousTrace, acceptedInterruptionFields, interruptionTrace, lowerFactor
+        If lowerFactor > currentBest Then
+            interruptionTrace.ReadAcceptedStage RELATIVE_TOLERANCE, currentBest, declined, descending
+            interruptedMeta.ResultComment = mCapacityPolicy.UnfinishedComment("TimeOut", declined, descending, False)
+            interruptedMeta.DiagnosticDetails = interruptionDetails & " Сохранена достигнутая нагрузка до уточнения всего пути."
+            KeepAutomaticHistory acceptedInterruptionFields, interruptionTrace
         End If
     End If
     If mAutomaticActive And interruptedMeta.InternalStatus = rsTimeOut Then

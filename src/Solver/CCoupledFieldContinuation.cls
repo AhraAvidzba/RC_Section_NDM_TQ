@@ -36,6 +36,7 @@ Private mLastFailure As String, mReady As Boolean, mFollowed As Boolean
 Private mProgress As ICoupledContinuationProgress
 Private mTryOrdinary As Boolean, mOrdinaryAttempts As Long, mOrdinaryAccepted As Long
 Private mOrdinarySeedReused As Long
+Private mSecantTrials As Long, mSecantSolved As Long
 Private mOriginalForecastAttempts As Long, mOriginalForecastAccepted As Long
 Private mRefinementRebases As Long
 Private mPredictionHistoryFallbacks As Long ' Совпавшее последнее поле не удаляется из истории; направление прогноза берётся из уже проверенного окна.
@@ -66,6 +67,7 @@ Friend Sub Initialize(ByVal solver As CCoupledNewtonSolver, ByVal path As CLoadP
     mStepErrorShare = stepErrorShare ' Ноль сохраняет прежний полный поиск; положительная доля ограничивает прогноз при уточнении всего пути.
     mTryOrdinary = tryOrdinaryCorrection
     mPredictionHistoryFallbacks = 0
+    mSecantTrials = 0: mSecantSolved = 0
     mOriginalForecastAttempts = 0: mOriginalForecastAccepted = 0: mRefinementRebases = 0
     mRectangularAttempts = 0: mRectangularAccepted = 0
     Set mMeta = New CResultMeta: Set mFields = New Collection: Set mTrace = New CCoupledLoadTrace
@@ -177,7 +179,7 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
     Dim materialAnchor As Double, materialGoal As Double
     Dim materialGradient() As Double, materialSlope As Double, predictionStep As Double, hadMaterialControl As Boolean
     Dim predictor As Long, availableCalls(0 To MAX_STEP_CUTS) As Long, solved As Boolean
-    Dim desiredCoordinate As Double, tangentPhase() As Double, priorAccepted() As Double, predictionPasses As Long, predictionChange As Double, probeFraction As Double, priorDistance As Double
+    Dim lastLength As Double, desiredCoordinate As Double, tangentPhase() As Double, priorAccepted() As Double, predictionPasses As Long, predictionChange As Double, probeFraction As Double, priorDistance As Double
     anchor = mFields(mFields.Count): older = GeomMax(mVariableStart, mFields.Count - DIRECTION_WINDOW): past = mFields(older)
     motion = anchor
     For i = 1 To UBound(anchor): motion(i) = anchor(i) - past(i): Next i
@@ -244,6 +246,7 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
             If material Is Nothing Then
                 priorAccepted = mFields(mFields.Count - 1)
                 priorDistance = mSolver.SpatialFieldDistance(priorAccepted, anchor)
+                lastLength = priorDistance
                 If priorDistance <= 0# Then
                     priorAccepted = past ' Нулевая последняя секущая не отменяет ненулевое направление окна; все материальные события сохраняются.
                     priorDistance = mSolver.SpatialFieldDistance(priorAccepted, anchor)
@@ -261,6 +264,23 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
                 affineForecast:=(predictor = 1), maximumCalls:=IIf(predictor = 2, 0, availableCalls(cut)), _
                 retryOriginalForecast:=(predictor = 2 And Not hadMaterialControl))
             If predictor = 0 Then availableCalls(cut) = GeomMax(0, 5 * mIterations - mSolver.CorrectionFunctionCalls)
+            ' В полном поиске сравниваем наклоны только после отказа увеличенного, номинального и половинного шага.
+            ' Для возврата к номиналу доступен лишь остаток его гибридных проб. Материальная цель имеет свой регулятор.
+            If Not solved And Not mPolicy.StopAfterFirstPeak And predictor = 0 And cut = 2 And material Is Nothing And availableCalls(1) > 0 Then
+                If Not mBudget.IsExpired And SecantPredictionsAgree(older, factor, priorFactor, lastLength, span, nominal) Then
+                    mSolver.DiscardStep
+                    If mSolver.SelectSpatialDirectionControl(past, anchor, motion, phase, coordinate, span) Then
+                        mSecantTrials = mSecantTrials + 1: mRejected = mRejected + 1
+                        h = nominal: desiredCoordinate = coordinate + h
+                        Set plane = New CCoupledFieldPhaseControl: plane.Initialize phase, desiredCoordinate: Set selected = plane
+                        For i = 1 To UBound(anchor): forecast(i) = anchor(i) + h * motion(i) / span: Next i
+                        guess = factor + h * (factor - priorFactor) / span
+                        solved = TryCorrection(phase, desiredCoordinate, guess, found, forecast, h, factor, selected, maximumCalls:=availableCalls(1))
+                        availableCalls(1) = GeomMax(0, availableCalls(1) - mSolver.CorrectionFunctionCalls)
+                        If solved Then mSecantSolved = mSecantSolved + 1
+                    End If
+                End If
+            End If
             If solved Then solved = TryLocateMaterialCrossing(phase, desiredCoordinate, h, factor, found)
             If solved Then
                 mSolver.CopyTrial field, mActual
@@ -513,6 +533,7 @@ Private Function Diagnostics() As String
     Diagnostics = "Продолжение полного поля: принято " & CStr(mAccepted) & ", отклонено " & CStr(mRejected) & _
         ", максимум lambda " & CStr(mPeak) & ", общий счётчик " & CStr(mBudget.ElapsedSeconds) & " с."
     If mTryOrdinary Then Diagnostics = Diagnostics & " Обычная поправка: " & CStr(mOrdinaryAccepted) & "/" & CStr(mOrdinaryAttempts) & "."
+    If mSecantTrials > 0 Then Diagnostics = Diagnostics & " Поправок по секущей решено " & CStr(mSecantSolved) & " из " & CStr(mSecantTrials) & "."
     If mOrdinarySeedReused > 0 Then Diagnostics = Diagnostics & " Прогнозов из обычной поправки: " & CStr(mOrdinarySeedReused) & "."
     If mOriginalForecastAttempts > 0 Then Diagnostics = Diagnostics & " Исходный прогноз при уточнении: принято " & _
         CStr(mOriginalForecastAccepted) & " из " & CStr(mOriginalForecastAttempts) & " повторов."
@@ -717,4 +738,17 @@ Friend Function RefinePeakPrefix(ByVal fields As Collection, ByVal trace As CCou
         Next j
     Next i
     RefinePeakPrefix = True
+End Function
+
+' Дополнительная секущая применима при согласии двух масштабов прогноза нагрузки на одном шаге поля.
+Private Function SecantPredictionsAgree(ByVal first As Long, ByVal factor As Double, ByVal priorFactor As Double, _
+        ByVal lastLength As Double, ByVal span As Double, ByVal stepLength As Double) As Boolean
+    If mTrace.Count - first < 2 Or lastLength <= 0# Or span <= 0# Or factor <= 0# Then Exit Function
+    Dim fraction As Double, previous As Double, shortChange As Double, longChange As Double
+    mTrace.ReadPoint mTrace.Count - 1, fraction, previous
+    If fraction <> 1# Then Exit Function
+    shortChange = stepLength * (factor - previous) / lastLength ' Короткая секущая последнего принятого шага.
+    longChange = stepLength * (factor - priorFactor) / span ' Проекция по окну приращений той же тензорной метрики.
+    If factor + longChange <= 0# Or factor + longChange > mMaximum Then Exit Function
+    SecantPredictionsAgree = (Abs(shortChange - longChange) <= mPolicy.PeakTolerance(factor))
 End Function
