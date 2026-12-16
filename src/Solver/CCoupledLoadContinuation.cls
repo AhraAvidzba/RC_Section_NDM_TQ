@@ -48,6 +48,7 @@ Private mDirectSteelDetails As String
 Private mDirectSteelUncertainty As ECoupledSteelUncertainty
 Private mReinforcement As CCoupledReinforcedResponse ' Контроль предельных деформаций включается при поиске.
 Private mLimitTolerance As Double
+Private mNextIncrement As Double, mResumeMaximum As Double ' Следующий шаг при передаче НДС в середине силовой ветви.
 Private mSearchAccuracy As CCoupledSearchAccuracy
 Private mHasMaterialLimit As Boolean, mMaterialLimitOnOffset As Boolean
 Private mMaterialLimitLow As Double, mMaterialLimitHigh As Double
@@ -84,6 +85,7 @@ Friend Sub Initialize(ByVal solver As CCoupledNewtonSolver, ByVal path As CLoadP
     mHasMaterialLimit = False: mMaterialLimitOnOffset = False
     mMaterialLimitPoint = 0: mMaterialLimitKind = cplNone
     Set mSearchAccuracy = Nothing
+    mNextIncrement = 0#: mResumeMaximum = 0#
     Set mLimitFields = Nothing: Erase mLimitResultants
     Erase mField: Erase mResultants: Erase mPreviousField
     Set mAcceptedFields = Nothing: Set mAcceptedTrace = Nothing: Set mLimitTrace = Nothing
@@ -101,7 +103,8 @@ End Sub
 Friend Sub TraceMaterialLimit(ByVal reinforcement As CCoupledReinforcedResponse, _
         ByVal initialLambda As Double, ByVal maximumLambda As Double, ByVal LambdaTolerance As Double, _
         Optional ByVal preferDeformationOnStall As Boolean = False, Optional ByVal preferDeformationAfterInitial As Boolean = False, _
-        Optional ByVal normalizeInitialStep As Boolean = False, Optional ByVal searchAccuracy As CCoupledSearchAccuracy = Nothing)
+        Optional ByVal normalizeInitialStep As Boolean = False, Optional ByVal searchAccuracy As CCoupledSearchAccuracy = Nothing, _
+        Optional ByVal captureTarget As Boolean = False)
     If reinforcement Is Nothing Or mHasAccepted Or initialLambda <= 0# Or maximumLambda <= 0# Or LambdaTolerance <= 0# Then _
         Err.Raise 5, "CCoupledLoadContinuation", "Для поиска предела передайте свежую ветвь и положительные настройки Capacity."
     Set mReinforcement = reinforcement
@@ -119,9 +122,17 @@ Friend Sub TraceMaterialLimit(ByVal reinforcement As CCoupledReinforcedResponse,
         Exit Sub
     End If
 
-    Dim target As Double, increment As Double, boundary As Double
+    Dim increment As Double
     increment = LowerOf(initialLambda, 1#)
     If preferDeformationAfterInitial And normalizeInitialStep Then increment = mSolver.InitialVariableIncrement(mDirection, increment)
+    If captureTarget Then mResumeMaximum = maximumLambda
+    FollowCapacitySteps increment, maximumLambda, captureTarget
+End Sub
+
+' Возвращает управление на точной цели только после приёмки поля и проверки обеих групп стали.
+' При продолжении сохраняет шаг, предыдущую секущую и все внутренние переменные материалов.
+Private Sub FollowCapacitySteps(ByVal increment As Double, ByVal maximumLambda As Double, ByVal captureTarget As Boolean)
+    Dim target As Double, boundary As Double
     Do
         boundary = maximumLambda
         If mLambda < 1# Then boundary = LowerOf(boundary, 1#)
@@ -132,8 +143,13 @@ Friend Sub TraceMaterialLimit(ByVal reinforcement As CCoupledReinforcedResponse,
                 "Приращение меньше точности представления множителя.", True
             Exit Sub
         End If
-        If Not advance(target) Then Exit Sub
-        If preferDeformationAfterInitial And target < maximumLambda Then
+        If captureTarget Then mNextIncrement = increment
+        If captureTarget And target = 1# And target < maximumLambda Then
+            If Not advance(target, mReinforcement) Then Exit Sub
+        Else
+            If Not advance(target) Then Exit Sub
+        End If
+        If mPreferDeformationAfterInitial And target < maximumLambda Then
             If SavedFieldCount >= 2 And PreviousAcceptedLambda < mLambda Then
                 mMeta.SetResult rsNumericalFailure, rcNumericalFailure, rkCapacity, _
                     "Начальная силовая точка подтверждена; поиск продолжается при управлении деформацией.", ProgressDetails()
@@ -142,10 +158,77 @@ Friend Sub TraceMaterialLimit(ByVal reinforcement As CCoupledReinforcedResponse,
         End If
         If target = maximumLambda Then Exit Do
         If increment < maximumLambda / STEP_GROWTH Then increment = increment * STEP_GROWTH
+        If captureTarget And target = 1# Then
+            mNextIncrement = increment: mResumeMaximum = maximumLambda
+            Exit Sub
+        End If
     Loop
     mMeta.SetResult rsNumericalFailure, rcSearchBoundReached, rkCapacity, _
         "Достигнута граница Capacity.MaxLambda. Предельная деформация арматуры на пройденном участке не достигнута."
     mMeta.diagnosticDetails = ProgressDetails()
+End Sub
+
+' Признак включает интервал, пока не отделённый от единицы. Продолжать за ним нельзя.
+Friend Property Get HasMaterialBoundary() As Boolean
+    HasMaterialBoundary = mHasMaterialLimit
+End Property
+
+' При выходе на заданную нагрузку под управлением полем повторяет точную силовую пробу
+' из последнего равновесия. Смена направления допустима только после проверки обеих групп стали.
+Friend Function AcceptDesignFromField(ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, _
+        ByRef seed As Variant) As Boolean
+    If mNextIncrement <= 0# Or mResumeMaximum <= 1# Or mHasMaterialLimit Or mLambda >= 1# Then _
+        Err.Raise 5, "CCoupledLoadContinuation", "Недопустимый переход к заданной нагрузке."
+    If fields.Count <> trace.Count Or fields.Count < 2 Then Err.Raise 5, , "Поля пропорциональной ветви не согласованы."
+    Dim fraction As Double, factor As Double
+    trace.ReadPoint trace.Count, fraction, factor
+    If fraction <> 1# Or factor >= 1# Then Err.Raise 5, , "Заданная нагрузка уже пройдена."
+    Set mDirectSteel = mReinforcement: mDirectTarget = 1#
+    If Not TryEquilibrium(1#, False, seed) Then Exit Function
+    If mSolver.GoverningMaterialUse(False) > 1# Or mSolver.CandidateEquilibriumUse(mAbsoluteTolerance, mRelativeTolerance) > 1# Then
+        mSolver.DiscardStep
+        Exit Function
+    End If
+    Set mAcceptedFields = fields: Set mAcceptedTrace = trace
+    mLambda = factor
+    SaveCandidate 1#, False
+    mLambda = 1#
+    mMeta.SetResult rsSuccess, rcNone, rkDirectState, vbNullString, ProgressDetails() & " Заданное НДС восстановлено по полю."
+    AcceptDesignFromField = True
+End Function
+
+' Переводит принятую пропорциональную историю в координаты выбранного пути.
+' Даже при последующем падении lambda ниже единицы постоянная часть остаётся приложенной.
+Friend Sub SelectPathAtTarget(ByVal path As CLoadPathVector)
+    If Not HasTargetCheckpoint Then Err.Raise 5, "CCoupledLoadContinuation", "Для смены пути требуется принятое заданное НДС."
+    Dim i As Long, factor As Double, fraction As Double, history As New CCoupledLoadTrace
+    For i = 1 To mAcceptedTrace.Count
+        mAcceptedTrace.ReadPoint i, fraction, factor
+        If fraction <> 1# Or factor < 0# Or factor > 1# Then Err.Raise 5, "CCoupledLoadContinuation", "Неверная история нагружения до смены пути."
+        history.Add factor, factor
+    Next i
+    Set mAcceptedTrace = history
+    path.Components mOffset, mDirection
+    mHasOffset = False: mHasDirection = False
+    For i = 1 To COMPONENT_COUNT
+        If mOffset(i) <> 0# Then mHasOffset = True
+        If mDirection(i) <> 0# Then mHasDirection = True
+    Next i
+    If Not mHasDirection Then Err.Raise 5, "CCoupledLoadContinuation", "Нет переменной нагрузки после заданной точки."
+    If mHasOffset Then mPreviousLambda = -1# ' Через излом направления секущая не продолжается.
+End Sub
+
+' Снимок цели действителен только между остановкой в lambda = 1 и продолжением той же ветви.
+Friend Property Get HasTargetCheckpoint() As Boolean
+    HasTargetCheckpoint = (mNextIncrement > 0# And mLambda = 1# And mOffsetFraction = 1#)
+End Property
+
+' Возобновляет силовой участок один раз, без обнуления истории и повторной приёмки цели.
+Friend Sub ContinueAfterTarget()
+    If Not HasTargetCheckpoint Then Err.Raise 5, "CCoupledLoadContinuation", "Нет принятой точки для продолжения поиска."
+    Dim increment As Double: increment = mNextIncrement
+    mNextIncrement = 0#
+    FollowCapacitySteps increment, mResumeMaximum, False
 End Sub
 
 ' Начинает деформационный поиск от конца подтверждённой силовой ветви
@@ -299,7 +382,7 @@ Friend Function advance(ByVal targetLambda As Double, Optional ByVal verifyDirec
     mMeta.Clear
     Set mDirectSteel = verifyDirectSteel: mDirectTarget = targetLambda: mDirectSteelDetails = vbNullString
     If Not mDirectSteel Is Nothing Then
-        If mDirectSteel.HasConcreteLimits Then
+        If mDirectSteel.HasConcreteLimits And mReinforcement Is Nothing Then
             Set mReinforcement = mDirectSteel
             mLimitTolerance = 0.0001 ' Прямой расчёт уточняет пересечение относительно lambda=1, не обходя физическую границу.
         End If
@@ -629,7 +712,7 @@ Private Sub RefineMaterialLimit(ByVal high As Double, ByVal offsetStage As Boole
     Dim lowRatio As Double, highRatio As Double, ratio As Double, limitPoint As Long
     Dim limitKind As ECoupledPhysicalLimitKind
     Dim resultKind As EResultKind: resultKind = rkCapacity
-    If Not mDirectSteel Is Nothing Then resultKind = rkDirectState
+    If Not mDirectSteel Is Nothing And mSearchAccuracy Is Nothing Then resultKind = rkDirectState
     Dim finalField() As Double, finalResultants() As Double, keepFields As Boolean
     keepFields = (Not offsetStage And Not mAcceptedFields Is Nothing)
     low = mLambda

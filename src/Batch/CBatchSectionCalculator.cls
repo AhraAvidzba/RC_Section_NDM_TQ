@@ -963,6 +963,7 @@ Private Sub RunCoupledCombination(ByVal index As Long, ByVal profile As CCalcula
     If Not mCoupledAnalysis Is Nothing And numericalReady And (profile.StrengthDirectStateEnabled Or capacityRequested) Then _
         Set calculationBudget = mCoupledAnalysis.NewCombinationBudget(includeCapacitySearch:=capacityPolicyReady)
     Dim meta As CResultMeta, field() As Double, resultants() As Double, trace As CCoupledLoadTrace
+    Dim capacity As CCapacityResult, capacityTrace As CCoupledLoadTrace
     If profile.StabilityEnabled Then
         ReportSection "Продольный изгиб и устойчивость по N, Mx и My"
         RunStabilityFilter index, profile.StabilityValueSet
@@ -984,9 +985,16 @@ Private Sub RunCoupledCombination(ByVal index As Long, ByVal profile As CCalcula
         If capacityRequested Then StoreInvalidCapacity index, reason
         ReportStep reason
     ElseIf profile.StrengthDirectStateEnabled Then
-        Dim acceptedState As CSectionStateResult
-        Set meta = mCoupledAnalysis.SolveTarget(mWorkingLoads(index), mWorkingPaths(index), profile.strengthSpec, field, resultants, _
-            True, acceptedState, trace, combinationBudget:=calculationBudget)
+        Dim acceptedState As CSectionStateResult, directSeconds As Double
+        If capacityPolicyReady Then
+            Set capacity = mCoupledAnalysis.SolveTargetAndCapacity(mWorkingLoads(index), mWorkingPaths(index), profile.strengthSpec, _
+                mCapacityInitialLambda, mCapacityMaxLambda, mCapacityToleranceLambda, mCapacitySolverMaxIterations, _
+                mCoupledCapacityRelativeTolerance, calculationBudget, meta, acceptedState, resultants, trace, directSeconds, capacityTrace)
+        Else
+            Set meta = mCoupledAnalysis.SolveTarget(mWorkingLoads(index), mWorkingPaths(index), profile.strengthSpec, field, resultants, _
+                True, acceptedState, trace, combinationBudget:=calculationBudget)
+            directSeconds = calculationBudget.ElapsedSeconds
+        End If
         combined.StoreCoupledTrace False, trace
         If Not acceptedState Is Nothing Then
             combined.AddState acceptedState
@@ -996,7 +1004,7 @@ Private Sub RunCoupledCombination(ByVal index As Long, ByVal profile As CCalcula
         combined.SetDirectStateMeta meta
         ReportStep meta.ResultComment
         If Len(meta.diagnosticDetails) > 0 Then ReportStep meta.diagnosticDetails
-        ReportValue "Расчётное время прямого связанного НДС", FormatNumberInvariant(calculationBudget.ElapsedSeconds) & " с"
+        ReportValue "Расчётное время прямого связанного НДС", FormatNumberInvariant(directSeconds) & " с"
     End If
 
     If capacityRequested Then
@@ -1006,11 +1014,12 @@ Private Sub RunCoupledCombination(ByVal index As Long, ByVal profile As CCalcula
                 ReportStep capacityPolicyError
             Else
                 ReportSection "Предельная нагрузка для связанного сечения"
-                Dim capacity As CCapacityResult
-                Set capacity = mCoupledAnalysis.SolveCapacity(mWorkingLoads(index), mWorkingPaths(index), profile.strengthSpec, _
-                    mCapacityInitialLambda, mCapacityMaxLambda, mCapacityToleranceLambda, mCapacitySolverMaxIterations, trace, _
+                If capacity Is Nothing Then
+                    Set capacity = mCoupledAnalysis.SolveCapacity(mWorkingLoads(index), mWorkingPaths(index), profile.strengthSpec, _
+                        mCapacityInitialLambda, mCapacityMaxLambda, mCapacityToleranceLambda, mCapacitySolverMaxIterations, capacityTrace, _
                         relativeLambdaTolerance:=mCoupledCapacityRelativeTolerance, combinationBudget:=calculationBudget)
-                combined.StoreCoupledTrace True, trace
+                End If
+                combined.StoreCoupledTrace True, capacityTrace
                 combined.StoreCapacityResult capacity
                 Set meta = capacity.ResultMeta
                 ReportStep meta.ResultComment

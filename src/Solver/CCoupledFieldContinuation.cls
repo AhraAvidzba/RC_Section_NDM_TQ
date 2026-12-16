@@ -43,6 +43,7 @@ Private mRefinementRebases As Long
 Private mPredictionHistoryFallbacks As Long ' Совпавшее последнее поле не удаляется из истории; направление прогноза берётся из уже проверенного окна.
 Private mStepErrorShare As Double
 Private mDesignAttempts As Long
+Private mDesignBranch As CCoupledLoadContinuation ' При перехвате единицы возвращает принятую историю силовому шагу.
 Private mAffineAttempts As Long, mAffineAccepted As Long
 Private mEventChecks As Long, mEventAccepted As Long
 Private mPeakBefore As CCoupledASDHistoryCheckpoint, mTailBefore As CCoupledASDHistoryCheckpoint
@@ -79,8 +80,10 @@ Friend Sub Initialize(ByVal solver As CCoupledNewtonSolver, ByVal path As CLoadP
 End Sub
 
 ' Продолжает собственный силовой префикс; входные коллекции не изменяются.
-Friend Sub Follow(ByVal fields As Collection, ByVal trace As CCoupledLoadTrace)
+Friend Sub Follow(ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, _
+        Optional ByVal designBranch As CCoupledLoadContinuation = Nothing)
     If Not mReady Or mFollowed Then InvalidInput "Начните отдельный подготовленный регулятор для новой ветви."
+    Set mDesignBranch = designBranch
     mFollowed = True
     If fields Is Nothing Or trace Is Nothing Then InvalidInput "Не передана начальная силовая история."
     If fields.Count < 2 Or fields.Count <> trace.Count Then InvalidInput "Для продолжения нужны не менее двух согласованных полей."
@@ -111,6 +114,9 @@ Friend Sub Follow(ByVal fields As Collection, ByVal trace As CCoupledLoadTrace)
         If Not AdvanceField(factor) Then
             StopUnfinished mBudget.IsExpired
             Exit Sub
+        End If
+        If Not mDesignBranch Is Nothing Then
+            If mDesignBranch.HasTargetCheckpoint Then Exit Sub
         End If
         If FinishMaterialEnd Then Exit Sub
         If StopAtObservedDrop(factor) Then Exit Sub
@@ -218,8 +224,19 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
                 materialGoal = GeomMin(1# - 0.5 * mPolicy.MaterialStrainRelativeTolerance, 0.5 * (1# + materialUse)) * material.LimitValue
             End If
         End If
-        For cut = 0 To MAX_STEP_CUTS
+        Dim attempt As Long
+        For attempt = 0 To MAX_STEP_CUTS
             If mBudget.IsExpired Then Exit Function
+            cut = attempt
+            ' После отказа обоих прогнозов пробуем геометрическую середину диапазона материальных шагов.
+            ' Остальные шаги сохраняем в порядке убывания, исключая уже проверенный.
+            If predictor = 2 And Not hadMaterialControl Then
+                If attempt = 0 Then
+                    cut = MAX_STEP_CUTS \ 2
+                ElseIf attempt <= MAX_STEP_CUTS \ 2 Then
+                    cut = attempt - 1
+                End If
+            End If
             If predictor = 1 And availableCalls(cut) < 1 Then GoTo NextCut
             h = STEP_GROWTH * nominal / (2# ^ cut)
             If Not material Is Nothing Then
@@ -300,7 +317,7 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
                             If mSolver.CandidateEquilibriumUse(mAbsolute, mRelative) > 1# Then GoTo RejectTrial
                         End If
                     End If
-                    If mDesignIndex = 0 And factor < 1# And found > 1# Then
+                    If mDesignIndex = 0 And factor < 1# And (found > 1# Or (found = 1# And Not mDesignBranch Is Nothing)) Then
                         If TryAcceptDesignPoint(anchor, field, factor, found) Then
                             If predictor = 1 Then mAffineAccepted = mAffineAccepted + 1
                             factor = 1#: AdvanceField = True
@@ -350,7 +367,7 @@ RejectTrial:
             If Len(mLastFailure) = 0 Then mLastFailure = mSolver.ResultMeta.DiagnosticDetails
             mSolver.DiscardStep
 NextCut:
-        Next cut
+        Next attempt
     Next predictor
 End Function
 
@@ -464,6 +481,11 @@ Private Function TryAcceptDesignPoint(ByRef anchor() As Double, ByRef forecast()
     initial = seed: mPath.TargetSix 1#, load: mSolver.DiscardStep
     mDesignAttempts = mDesignAttempts + 1
     If mBudget.IsExpired Then Exit Function
+    If Not mDesignBranch Is Nothing Then
+        TryAcceptDesignPoint = mDesignBranch.AcceptDesignFromField(mFields, mTrace, initial)
+        If Not TryAcceptDesignPoint Then mSolver.DiscardStep
+        Exit Function
+    End If
     If mSolver.TryStep(load(1), load(2), load(3), load(4), load(5), load(6), _
             mAbsolute, mRelative, mIterations, initial) Then
         If Not mBudget.IsExpired And mSolver.GoverningMaterialUse(False) <= 1# And _
