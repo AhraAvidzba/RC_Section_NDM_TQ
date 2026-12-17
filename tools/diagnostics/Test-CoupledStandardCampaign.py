@@ -28,7 +28,12 @@ def plan(folder, expected_driver):
 def case(folder, record, inputs, name, mode, mask, *, load=None):
     """Не допускает выдачи ранней остановки за результат, проверяет повторно прочитанные компоненты пути."""
     assert READ(folder.with_suffix('.json'))==record
+    if load is not None:
+        record=SINGLES['SINGLE']['review_saved_single'](folder,record,inputs)
     result = dict(status=record['status'],attempt=record.get('attempt',1))
+    if 'initial_status' in record:
+        result.update(initial_status=record['initial_status'],initial_error=record['error'],
+                      workbook_sha256=record['workbook_sha256'])
     if result['status']=='HarnessError':
         assert not record['confirmed']
         result['error']=record.get('error')

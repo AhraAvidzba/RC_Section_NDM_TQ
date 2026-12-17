@@ -56,8 +56,11 @@ def test_snapshot(root, output):
         name = test['component']+test['sign']
         folder = root/shape/mode/name
         assert SINGLE['READ'](folder.with_suffix('.json'))==record
+        record = SINGLE['review_saved_single'](folder,record,plan)
         status = record['status']
         result = dict(status=status,confirmed=record['confirmed'])
+        if 'initial_status' in record:
+            result.update(initial_status=record['initial_status'],initial_error=record['error'])
         if status=='OK':
             assert record['confirmed'] and record['return_code']==0
             saved = SINGLE['capture'](folder,shape,test['mask'],test['load'],mode,limits)

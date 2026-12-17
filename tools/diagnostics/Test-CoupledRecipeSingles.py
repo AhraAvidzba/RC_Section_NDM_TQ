@@ -29,7 +29,7 @@ def capture(folder, geometry, mask, load, mode, limits=MATRIX['STANDARD']):
     row = raw['strength'][2]
     assert raw['geometryFixture'] == geometry and raw['mask'] == mask
     MATRIX['MATRIX']['check_limits'](raw,limits)
-    MATRIX['check_material'](folder,limits)
+    MATRIX['check_material'](folder,limits,geometry)
     assert raw['hoopSpacing'] == 37.5 and raw['maxLambda'] == 1024
     assert raw['batch'][0][5:7] == ['OK','OK'] and row[37] == row[50]
     assert row[35] == 'λ*'+next(k for k,(m,_) in COMPONENTS.items() if mask == m)
@@ -41,6 +41,34 @@ def capture(folder, geometry, mask, load, mode, limits=MATRIX['STANDARD']):
     saved.update(key=key, geometry=geometry, mode=mode, attempt=1, axial=row[44:48],
                  comment=raw['batch'][0][2], cells=MATRIX['concrete_cells'](folder/'Route.xlsm'))
     return saved
+
+
+def review_saved_single(folder, record, inputs):
+    """Повторно сверяет сохранённый результат после сбоя проверки. Протокол запуска остаётся исходным."""
+    if record['status']!='HarnessError' or record['return_code']!=0:
+        return record
+    assert not record['confirmed'] and READ(folder.with_suffix('.json'))==record
+    raw = READ(folder/'InputToResults.json')
+    row = raw['strength'][2]
+    mask,load,mode = record['mask'],record['load'],record['mode']
+    assert raw['source'].lower()==inputs['source_sha256']
+    assert raw['loadsAtPoint']==raw['loads']==[load if mask==1<<i else 0. for i in range(6)]
+    assert raw['offset']==[0.,0.] and raw['directStatus']==row[29]==row[51]=='OK'
+    assert raw['full']==(mode=='full') and raw['searchSeconds']==record['budget']==(240 if mode=='full' else 120)
+    assert raw['dropPercent']==(None if mode=='full' else 5.)
+    assert raw['integrationMode']=='User' and raw['forcePointTarget']==inputs['points']==100
+    assert (row[34],row[36],raw['actualForcePointCount'])==(record['reason'],record['method'],record['points'])
+    saved = capture(folder,record['geometry'],mask,load,mode,inputs['limits'])
+    assert saved['peak'][1]==row[37] and saved['ultimate']==row[38:44]
+    assert 0.<saved['seconds']<=record['budget']
+    branch = (folder/'TestAcceptedBranch.bin').read_bytes()
+    n,d = struct.unpack_from('<2i',branch)
+    assert n==len(saved['curve']) and d>0 and len(branch)==8+n*(2+d)*8
+    factors = np.frombuffer(branch,'<f8',offset=8).reshape(n,2+d)[:,1]
+    np.testing.assert_allclose(factors,np.asarray(saved['curve'])[:,1],rtol=1.e-12,atol=1.e-12)
+    return dict(record,initial_status=record['status'],confirmed=True,status='OK',factor=row[37],
+                ultimate=row[38:44],criterion=saved['criterion'],seconds=saved['seconds'],
+                workbook_sha256=saved['workbook_sha256'])
 
 
 def pack(destination, source, trace, components, geometry, mode):
@@ -197,6 +225,35 @@ def replay(root, name):
     return result
 
 
+def compare_full_path(peak, full):
+    """Проверяет все принятые состояния до остановки быстрого режима на одной сборке и одном сечении."""
+    plan = READ(peak/'Inputs.json')
+    other = READ(full/'Inputs.json')
+    assert plan['mode']=='peak' and other['mode']=='full'
+    assert all(plan[k]==other[k] for k in ('geometry','source_sha256','operator_sha256','limits'))
+    assert set(plan['components'])<=set(other['components'])
+    result = {}
+    for component in plan['components']:
+        for sign in SIGNS:
+            key = component+sign
+            a,b = peak/key,full/key
+            quick,complete = (READ(f/'Readback.json') for f in (a,b))
+            assert all(quick[k]==complete[k] for k in ('loads','offset','mask','points','bars','cells'))
+            assert (a/'TestHollowMaterial.bin').read_bytes()==(b/'TestHollowMaterial.bin').read_bytes()
+            x,y = ((f/'TestAcceptedBranch.bin').read_bytes() for f in (a,b))
+            n,d = struct.unpack_from('<2i',x)
+            m,e = struct.unpack_from('<2i',y)
+            width = (2+d)*8
+            assert 0<n<=m and d==e>0 and len(x)==8+n*width and len(y)==8+m*width
+            assert n==len(quick['curve']) and m==len(complete['curve'])
+            assert x[8:]==y[8:len(x)], (key,'Расходятся принятые поля до первой остановки.')
+            if quick['criterion']['reason']=='material':
+                assert n==m and quick['criterion']==complete['criterion'] and quick['ultimate']==complete['ultimate']
+            result[key] = dict(common_steps=n, full_steps=m, common_sha256=sha256(x[8:]).hexdigest(),
+                               peak_factor=quick['peak'][1], full_factor=complete['peak'][1])
+    return result
+
+
 def compare(archive, do_replay):
     """Сопоставляет отражённые поля, положения пиков и контрольные значения обоих знаков."""
     root = ZipPath(archive)
@@ -268,6 +325,7 @@ if __name__=='__main__':
     parser.add_argument('--components',nargs='+',choices=COMPONENTS,default=list(COMPONENTS))
     parser.add_argument('--mode',choices=MATRIX['MODES'],default='full')
     parser.add_argument('--replay',action='store_true')
+    parser.add_argument('--full-reference',type=Path,help='Архив полного режима той же сборки для сверки быстрого поиска.')
     parser.add_argument('--history',help=argparse.SUPPRESS)
     args = parser.parse_args()
     if not __debug__:
@@ -284,6 +342,9 @@ if __name__=='__main__':
             pack(temporary,*args.pack,args.components,args.geometry,args.mode)
         with ZipFile(temporary or args.archive) as source:
             report = compare(source,args.replay)
+            if args.full_reference:
+                with ZipFile(args.full_reference) as reference:
+                    report['same_build'] = compare_full_path(ZipPath(source),ZipPath(reference))
         if temporary is not None:
             temporary.replace(args.archive)
     finally:

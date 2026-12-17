@@ -25,16 +25,20 @@ STANDARD = MATRIX['STANDARD_LIMITS']
 LEGACY = dict(compressionLimit=.001)
 
 
-def check_material(folder, limits):
+def check_material(folder, limits, geometry='Rectangle'):
     """Сверяет фактические границы диаграмм всех стержней и критерий бетона с планом испытаний."""
     _, compression = SHIFT['READ']['read_material'](folder/FILES[1])
     assert compression == limits['compressionLimit']
     if 'steelLimits' in limits:
         steel = SHIFT['READ']['read_grid'](folder/FILES[0])[4]
-        assert set(steel['hoop']) == {0, 1}
-        for hoop in (0,1):
-            curve = steel['curve'][steel['hoop']==hoop]
-            low,high = limits['steelLimits'][2*hoop:2*hoop+2]
+        # Ноль обозначает продольный стержень. Положительные номера различают контуры хомутов.
+        groups = set(steel['hoop'])
+        expected = {0,1,2} if geometry=='HollowRectangle' else {0,1}
+        assert groups==expected, (geometry,groups,expected)
+        for group in groups:
+            curve = steel['curve'][steel['hoop']==group]
+            start = 2 if group else 0
+            low,high = limits['steelLimits'][start:start+2]
             np.testing.assert_allclose(curve[:,0,0],-low,atol=1.e-14,rtol=0.)
             np.testing.assert_allclose(curve[:,4,0],high,atol=1.e-14,rtol=0.)
 
@@ -70,7 +74,7 @@ def capture(series,inputs,row):
     assert inputs['max_lambda']==raw['maxLambda']==row['max_lambda']
     limits = inputs.get('limits',LEGACY)
     MATRIX['check_limits'](raw,limits)
-    check_material(folder,limits)
+    check_material(folder,limits,geometry)
     assert raw['hoopSpacing']==37.5
     assert raw['batch'][0][5:7]==['OK','OK'] and r[34]==row['reason']
     assert r[37]==r[50]==row['factor'] and r[38:44]==row['efforts']
@@ -196,7 +200,7 @@ def verify_one(folder,inputs,mode,mask,replay,archive,*,single_load=None):
     reason = 'Максимум нагрузки на прослеженной ветви' if saved['criterion']['reason']=='material' else (
         'Первый максимум нагрузки, подтверждённый спадом lambda на 5%')
     limits = inputs.get('limits',LEGACY)
-    check_material(folder,limits)
+    check_material(folder,limits,inputs['geometry'])
     criterion = QA['CHECK']['test_termination'](dict(reason=reason,mode=mode,compressionLimit=limits['compressionLimit']),
                                                report,curve,peak[1])
     assert criterion==saved['criterion']

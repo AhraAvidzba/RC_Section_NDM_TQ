@@ -52,6 +52,7 @@ def save(source, singles, output, circle_bars=None):
                     continue
                 name = record['component']+record['sign']
                 folder = singles/shape/'full'/name
+                record = SINGLE['review_saved_single'](folder,record,queue)
                 limits = READ(folder/'InputToResults.json')
                 DRIVER['check_limits'](limits,LIMITS)
                 assert limits['source'].lower()==queue['source_sha256']
@@ -108,6 +109,8 @@ def compare(source):
             assert r[29]=='OK' and row['status']==r[51]
             out['asd_checked']+=1
             planar['asd_status']=r[51]
+            if 'initial_status' in row:
+                planar['initial_status']=row['initial_status']
             if not row['confirmed']:
                 assert r[51] in ('NumFail','TimeOut') and all(v in ('',None) for v in [*r[37:44],r[50]])
                 planar['comment']=r[34]

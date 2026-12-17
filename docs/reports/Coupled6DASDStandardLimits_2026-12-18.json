@@ -11,8 +11,8 @@
   },
   "planned": 30,
   "planar": 30,
-  "asd_checked": 24,
-  "asd_confirmed": 24,
+  "asd_checked": 30,
+  "asd_confirmed": 30,
   "sections": {
     "Rectangle": {
       "concrete_mm2": 150000.0,
@@ -587,39 +587,141 @@
         "method": "UltimateStrain",
         "reason": "SteelStrainLimit",
         "ultimate": 4767.118858644924,
-        "maximum_residual_ratio": 0.0
+        "maximum_residual_ratio": 0.0,
+        "asd_status": "OK",
+        "initial_status": "HarnessError",
+        "asd": 4784.491803799262,
+        "delta_percent": 0.3644328087778481,
+        "criterion": {
+          "reason": "material",
+          "limit_kind": 1,
+          "point": 206,
+          "station": -1,
+          "utilization": 0.995,
+          "strain": 0.024875,
+          "strain_limit": 0.025,
+          "lambda_error": 0.00831857423523914,
+          "end_lambda": 47.84491803799262
+        },
+        "at_material_limit": 4784.491803799262,
+        "material_delta_percent": 0.3644328087778481
       },
       "Nminus": {
         "method": "UltimateStrain",
         "reason": "ConcreteStrainLimit",
         "ultimate": -12598.035867970193,
-        "maximum_residual_ratio": 0.0
+        "maximum_residual_ratio": 0.0,
+        "asd_status": "OK",
+        "initial_status": "HarnessError",
+        "asd": -12993.31252025705,
+        "delta_percent": 3.13760538888308,
+        "criterion": {
+          "reason": "material",
+          "limit_kind": 2,
+          "point": 122,
+          "station": -1,
+          "utilization": 0.995000486122421,
+          "strain": 0.00348250170142847,
+          "strain_limit": 0.0035,
+          "lambda_error": 0.116555672936927,
+          "end_lambda": 129.9331252025705
+        },
+        "at_material_limit": -12993.31252025705,
+        "material_delta_percent": 3.13760538888308
       },
       "Mxplus": {
         "method": "UltimateStrain",
         "reason": "ConcreteStrainLimit",
         "ultimate": 1812.2858759910098,
-        "maximum_residual_ratio": 0.0003620216739363968
+        "maximum_residual_ratio": 0.0003620216739363968,
+        "asd_status": "OK",
+        "initial_status": "HarnessError",
+        "asd": 1812.492977019566,
+        "delta_percent": 0.011427613672876369,
+        "criterion": {
+          "reason": "material",
+          "limit_kind": 2,
+          "point": 118,
+          "station": -1,
+          "utilization": 0.995500611729581,
+          "strain": 0.00348425214105353,
+          "strain_limit": 0.0035,
+          "lambda_error": 0.508252548989353,
+          "end_lambda": 226.56162212744576
+        },
+        "at_material_limit": 1812.492977019566,
+        "material_delta_percent": 0.011427613672876369
       },
       "Mxminus": {
         "method": "UltimateStrain",
         "reason": "ConcreteStrainLimit",
         "ultimate": -1376.3736420817377,
-        "maximum_residual_ratio": 0.0004652628558687866
+        "maximum_residual_ratio": 0.0004652628558687866,
+        "asd_status": "OK",
+        "initial_status": "HarnessError",
+        "asd": -1381.1087701657536,
+        "delta_percent": 0.3440292620580987,
+        "criterion": {
+          "reason": "material",
+          "limit_kind": 2,
+          "point": 148,
+          "station": -1,
+          "utilization": 0.995001029163133,
+          "strain": 0.00348250360207097,
+          "strain_limit": 0.0035,
+          "lambda_error": 0.27622200899125,
+          "end_lambda": 172.6385962707192
+        },
+        "at_material_limit": -1381.1087701657536,
+        "material_delta_percent": 0.3440292620580987
       },
       "Myplus": {
         "method": "UltimateStrain",
         "reason": "ConcreteStrainLimit",
         "ultimate": 1036.46801440149,
-        "maximum_residual_ratio": 0.35762468789471313
+        "maximum_residual_ratio": 0.35762468789471313,
+        "asd_status": "OK",
+        "initial_status": "HarnessError",
+        "asd": 1036.70054990371,
+        "delta_percent": 0.022435376585572264,
+        "criterion": {
+          "reason": "material",
+          "limit_kind": 2,
+          "point": 103,
+          "station": -1,
+          "utilization": 0.995000159051162,
+          "strain": 0.00348250055667907,
+          "strain_limit": 0.0035,
+          "lambda_error": 0.171137496711236,
+          "end_lambda": 345.56684996790335
+        },
+        "at_material_limit": 1036.70054990371,
+        "material_delta_percent": 0.022435376585572264
       },
       "Myminus": {
         "method": "UltimateStrain",
         "reason": "ConcreteStrainLimit",
         "ultimate": -1034.5727345302062,
-        "maximum_residual_ratio": 7.376111170742661e-05
+        "maximum_residual_ratio": 7.376111170742661e-05,
+        "asd_status": "OK",
+        "initial_status": "HarnessError",
+        "asd": -1036.7005499037118,
+        "delta_percent": 0.20567093085746002,
+        "criterion": {
+          "reason": "material",
+          "limit_kind": 2,
+          "point": 140,
+          "station": -1,
+          "utilization": 0.995000159051163,
+          "strain": 0.00348250055667907,
+          "strain_limit": 0.0035,
+          "lambda_error": 0.17113749671079,
+          "end_lambda": 345.5668499679039
+        },
+        "at_material_limit": -1036.7005499037118,
+        "material_delta_percent": 0.20567093085746002
       }
     }
   },
-  "archive_sha256": "efb7f07a4effa6c6d65993cf5d9ccd93108ebecd9526990a34a5c449dba19954"
+  "archive_sha256": "baad8db81c8096323089640bfa3e93fd87a07c4c557292534ed163459d5f6b6c"
 }
