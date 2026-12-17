@@ -2924,14 +2924,22 @@ Friend Function TryRecordedPeakError(ByVal spec As CMaterialModelSpec, ByRef off
     If Not solver.SelectSpatialDirectionControl(older, prior, movement, phase, coordinate, spacing) Then Exit Function
     coordinate = 0#
     For i = 1 To UBound(phase): coordinate = coordinate + phase(i) * field(i): Next i
-    If Not solver.TryGuidedEquilibrium(offset, direction, phase, coordinate, top, found, field, spacing, _
-            STRESS_TOLERANCE, RELATIVE_TOLERANCE, iterations, checkSeed:=True) Then Exit Function
-    If found <> top Or solver.GoverningMaterialUse(False) > 1# Then Exit Function
-    solver.CopyTrial checked, actual
-    For i = 1 To UBound(field)
-        If checked(i) <> field(i) Then Exit Function
-    Next i
-    If Not solver.TrialLambdaUncertainty(STRESS_TOLERANCE, 0#, estimate, componentwise:=True) Then Exit Function
+    Dim direct As Boolean
+    direct = solver.TryRecordedPhaseResponse(offset, direction, phase, coordinate, spacing, top, field, _
+        STRESS_TOLERANCE, RELATIVE_TOLERANCE, estimate, actual)
+    If Not direct Then
+        If Not mCapacityBudget Is Nothing Then
+            If mCapacityBudget.IsExpired Then Exit Function
+        End If
+        If Not solver.TryGuidedEquilibrium(offset, direction, phase, coordinate, top, found, field, spacing, _
+                STRESS_TOLERANCE, RELATIVE_TOLERANCE, iterations, checkSeed:=True) Then Exit Function
+        If found <> top Or solver.GoverningMaterialUse(False) > 1# Then Exit Function
+        solver.CopyTrial checked, actual
+        For i = 1 To UBound(field)
+            If checked(i) <> field(i) Then Exit Function
+        Next i
+        If Not solver.TrialLambdaUncertainty(STRESS_TOLERANCE, 0#, estimate, componentwise:=True) Then Exit Function
+    End If
     If Not IsMissing(peakActual) Then peakActual = actual
     TryRecordedPeakError = (estimate > 0#)
 End Function

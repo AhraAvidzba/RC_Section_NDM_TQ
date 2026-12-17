@@ -348,6 +348,32 @@ Friend Function TryCheckForceField(ByRef load() As Double, ByRef field() As Doub
     TryCheckForceField = True
 End Function
 
+' Собирает готовое равновесие ASD и его касательную за один проход по трём материальным станциям.
+' Пробные поля не принимаются в историю. При недоступной касательной остаётся прежняя проверка.
+Friend Function TryRecordedPhaseResponse(ByRef offset() As Double, ByRef direction() As Double, ByRef phase() As Double, _
+        ByVal coordinate As Double, ByVal spacing As Double, ByVal factor As Double, ByRef field() As Double, _
+        ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, ByRef uncertainty As Double, _
+        ByRef actual() As Double) As Boolean
+    If mHybridActive Or Not mUseSpatialHistory Or Not HasPrincipalBoundaries Then Exit Function
+    If spacing <= 0# Or factor <= 0# Then Exit Function
+    ResetSolveState
+    ConfigureControlledLoad offset, direction
+    mControlActive = True: mConsistentControl = False: mArcLoadProjection = 0#: mSpatialArcRadius = 0#
+    mControlProjection = phase: mTargetControl = coordinate: Set mFieldConstraint = Nothing
+    Dim load(1 To COMPONENT_COUNT) As Double
+    SetControlledLoad factor, load
+    If Not Evaluate(field, True) Then Exit Function
+    Dim tolerance As Double: tolerance = EquilibriumTolerance(absoluteTolerance, relativeTolerance)
+    If Abs(ControlResidual(field)) > GeomMin(absoluteTolerance, 0.1 * spacing * mReferenceModulus) Then Exit Function
+    If EquilibriumNorm(load, field) > tolerance Or Not GaugesVerified(tolerance) Then Exit Function
+    If GoverningMaterialUse(False) > 1# Then Exit Function
+    mCandidate = field: mTrialLambda = factor
+    If Not TryEstimateFromTrialEquations(absoluteTolerance, 0#, uncertainty, componentwise:=True) Then Exit Function
+    If uncertainty <= 0# Or WallTimeExpired Then Exit Function
+    actual = mTrialResultants
+    TryRecordedPhaseResponse = True
+End Function
+
 ' Повторяет неудачную силовую пробу с независимым прогнозом только за оставшиеся итерации.
 ' Прогноз меняет начальное поле; нагрузка, принятая история и критерии равновесия сохраняются.
 Private Function TryAlternativeForceField(ByRef load() As Double, ByRef prediction As Variant, _
