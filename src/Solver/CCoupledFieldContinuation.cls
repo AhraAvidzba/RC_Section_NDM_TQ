@@ -232,6 +232,15 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
         Dim earlierLoad As Double, earlierFraction As Double
         mTrace.ReadPoint mFields.Count - 2, earlierFraction, earlierLoad
         shortFirst = (earlierFraction = 1# And previousLoad < earlierLoad)
+        If shortFirst Then
+            Dim previousField() As Double, distanceToOrigin As Double
+            previousField = mFields(mFields.Count - 1)
+            distanceToOrigin = mSolver.SpatialFieldDistance(previousField, anchor) * (factor / (previousLoad - factor))
+            If distanceToOrigin > 0# Then
+                ' Оставляет половину секущего хода до нуля для поправки прогноза по полным уравнениям.
+                nominal = GeomMin(nominal, 0.5 * distanceToOrigin / STEP_GROWTH)
+            End If
+        End If
     End If
     Dim lastAttempt As Long, stage As EFieldCorrectionStage, deferredSeed(0 To MAX_STEP_CUTS) As Variant
     For predictor = 0 To 2
