@@ -249,7 +249,7 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
             End If
         End If
     End If
-    Dim lastAttempt As Long, stage As EFieldCorrectionStage, deferredSeed(0 To MAX_STEP_CUTS) As Variant
+    Dim lastAttempt As Long, stage As EFieldCorrectionStage, deferredSeed(0 To MAX_STEP_CUTS) As Variant, earlyAffine As Boolean
     For predictor = 0 To 2
         If predictor = 2 Then
             hadMaterialControl = Not material Is Nothing
@@ -266,7 +266,7 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
         If predictor = 0 And probeShortStep Then lastAttempt = MAX_STEP_CUTS + 2
         For attempt = 0 To lastAttempt
             If mBudget.IsExpired Then Exit Function
-            cut = attempt: stage = fcsUsual
+            cut = attempt: stage = fcsUsual: earlyAffine = False
             If lastAttempt > MAX_STEP_CUTS And Not prioritizeShort And attempt > MAX_STEP_CUTS Then Exit For
             If predictor = 0 And prioritizeShort Then
                 ' Если обычные пробы отклонены, резерв получает их прогнозы в исходном порядке.
@@ -381,6 +381,20 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
                     End If
                 End If
             End If
+            ' Когда касательная и последняя секущая дают близкий рост нагрузки, дальнейшее деление
+            ' сохраняет почти тот же старт. Перед ним меняем старт в той же плоскости, сохраняя бюджет шага.
+            If Not solved And predictor = 0 And cut = 2 And stage = fcsUsual And material Is Nothing Then
+                If h < nominal And availableCalls(cut) > 0 And previousFraction = 1# And factor > previousLoad And lastLength >= nominal Then
+                    If Abs(tangentGuess - factor - (factor - previousLoad) * tangentStep / lastLength) <= mPolicy.PeakTolerance(factor) Then
+                        If mBudget.IsExpired Then Exit Function
+                        mSolver.DiscardStep: mRejected = mRejected + 1: phase = tangentPhase
+                        solved = TryCorrection(phase, desiredCoordinate, guess, found, forecast, h, factor, selected, _
+                            affineForecast:=True, maximumCalls:=availableCalls(cut))
+                        availableCalls(cut) = 0 ' Повторный проход с тем же альтернативным стартом уже не нужен.
+                        earlyAffine = solved
+                    End If
+                End If
+            End If
             If solved Then
                 solved = TryLocateMaterialCrossing(phase, desiredCoordinate, h, factor, found)
             ElseIf predictor = 0 And stage = fcsUsual And cut = MAX_STEP_CUTS \ 2 And material Is Nothing Then
@@ -409,7 +423,7 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
                     End If
                     If mDesignIndex = 0 And factor < 1# And (found > 1# Or (found = 1# And Not mDesignBranch Is Nothing)) Then
                         If TryAcceptDesignPoint(anchor, field, factor, found) Then
-                            If predictor = 1 Then mAffineAccepted = mAffineAccepted + 1
+                            If predictor = 1 Or earlyAffine Then mAffineAccepted = mAffineAccepted + 1
                             factor = 1#: AdvanceField = True
                             Exit Function
                         End If
@@ -443,7 +457,7 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
                         If endVerified Then mEndPhysicalLimit = material.LimitValue
                         CacheTrialPrefix mFields.Count + 1, (found > mPeak)
                         mSolver.AcceptStep: mFields.Add field: mTrace.Add 1#, found: mAccepted = mAccepted + 1
-                        If predictor = 1 Then mAffineAccepted = mAffineAccepted + 1
+                        If predictor = 1 Or earlyAffine Then mAffineAccepted = mAffineAccepted + 1
                         If found > mPeak Then mPeak = found: mPeakIndex = mFields.Count: mPeakActual = mActual
                         factor = found
                         If factor = 1# And mDesignIndex = 0 Then mDesignIndex = mFields.Count
