@@ -49,7 +49,8 @@ def run(work, source, reconstruct):
         raise ValueError("Поиск вышел за предел 240 с.")
     worksheet = work / "Worksheet"
     REG["run_ps"](ROOT/"tools/diagnostics/Test-CoupledWorksheetPeak.ps1",
-                  ["-Source", book if reconstruct else source, "-Folder", worksheet, "-Mask", 50, "-Full"], work, work/"Worksheet.log")
+                  ["-Source", book if reconstruct else source, "-Folder", worksheet, "-Mask", 50, "-Full",
+                   "-CompressionLimit", "0.001", "-LegacySteelLimits"], work, work/"Worksheet.log")
     report = json.loads((worksheet/"InputToResults.json").read_text("utf-8-sig"))
     factor = report["strength"][2][37]
     if abs(factor/row["lambda"] - 1.) > .02:

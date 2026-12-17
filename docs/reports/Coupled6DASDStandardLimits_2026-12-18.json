@@ -1,0 +1,293 @@
+{
+  "limits": {
+    "compressionLimit": 0.0035,
+    "planarCompressionLimit": 0.0035,
+    "steelLimits": [
+      0.025,
+      0.025,
+      0.025,
+      0.025
+    ]
+  },
+  "planned": 30,
+  "planar": 30,
+  "asd_checked": 6,
+  "asd_confirmed": 6,
+  "shapes": {
+    "Rectangle": {
+      "Nplus": {
+        "method": "LoadMultiplier",
+        "reason": "SteelStrainLimit",
+        "ultimate": 505.54508981566954,
+        "maximum_residual_ratio": 0.0,
+        "asd_status": "OK",
+        "asd": 505.52983499619353,
+        "delta_percent": -0.003017499286084302,
+        "criterion": {
+          "reason": "material",
+          "limit_kind": 1,
+          "point": 166,
+          "station": -1,
+          "utilization": 0.995000000000017,
+          "strain": 0.0248750000000004,
+          "strain_limit": 0.025,
+          "lambda_error": 0.00112118441729726,
+          "end_lambda": 5.0552983499619355
+        }
+      },
+      "Nminus": {
+        "method": "LoadMultiplier",
+        "reason": "ConcreteStrainLimit",
+        "ultimate": -4905.690496811364,
+        "maximum_residual_ratio": 0.0,
+        "asd_status": "OK",
+        "asd": -5019.611821525875,
+        "delta_percent": 2.322228130546722,
+        "criterion": {
+          "reason": "material",
+          "limit_kind": 2,
+          "point": 158,
+          "station": -1,
+          "utilization": 0.995002000126336,
+          "strain": 0.00348250700044218,
+          "strain_limit": 0.0035,
+          "lambda_error": 0.154346497695767,
+          "end_lambda": 49.33232968529108
+        }
+      },
+      "Mxplus": {
+        "method": "UltimateStrain",
+        "reason": "SteelStrainLimit",
+        "ultimate": 109.29390756755805,
+        "maximum_residual_ratio": 0.0009459417924517765,
+        "asd_status": "OK",
+        "asd": 112.405808598196,
+        "delta_percent": 2.847277675303528,
+        "criterion": {
+          "reason": "material",
+          "limit_kind": 1,
+          "point": 165,
+          "station": -1,
+          "utilization": 0.994999999999999,
+          "strain": 0.024875,
+          "strain_limit": 0.025,
+          "lambda_error": 0.0265755366218497,
+          "end_lambda": 14.022736854014145
+        }
+      },
+      "Mxminus": {
+        "method": "UltimateStrain",
+        "reason": "SteelStrainLimit",
+        "ultimate": -109.29390759276971,
+        "maximum_residual_ratio": 0.00023025466362014413,
+        "asd_status": "OK",
+        "asd": -112.40580859818408,
+        "delta_percent": 2.8472776515680476,
+        "criterion": {
+          "reason": "material",
+          "limit_kind": 1,
+          "point": 168,
+          "station": -1,
+          "utilization": 0.995089106445592,
+          "strain": 0.0248772276611398,
+          "strain_limit": 0.025,
+          "lambda_error": 0.0583068185399234,
+          "end_lambda": 14.03575635468293
+        }
+      },
+      "Myplus": {
+        "method": "UltimateStrain",
+        "reason": "SteelStrainLimit",
+        "ultimate": 66.41723476937297,
+        "maximum_residual_ratio": 1.769192749634385e-05,
+        "asd_status": "OK",
+        "asd": 64.13889786971336,
+        "delta_percent": -3.430339892304912,
+        "criterion": {
+          "reason": "material",
+          "limit_kind": 2,
+          "point": 150,
+          "station": -1,
+          "utilization": 0.994998206642387,
+          "strain": 0.00348249372324836,
+          "strain_limit": 0.0035,
+          "lambda_error": 0.0504353857883756,
+          "end_lambda": 21.379632623237786
+        }
+      },
+      "Myminus": {
+        "method": "UltimateStrain",
+        "reason": "SteelStrainLimit",
+        "ultimate": -66.41723366265528,
+        "maximum_residual_ratio": 0.1093209028476849,
+        "asd_status": "OK",
+        "asd": -64.13889786971389,
+        "delta_percent": -3.4303382831532225,
+        "criterion": {
+          "reason": "material",
+          "limit_kind": 2,
+          "point": 118,
+          "station": -1,
+          "utilization": 0.994998206642385,
+          "strain": 0.00348249372324835,
+          "strain_limit": 0.0035,
+          "lambda_error": 0.0504353857903357,
+          "end_lambda": 21.379632623237963
+        }
+      }
+    },
+    "CompositeRectangles": {
+      "Nplus": {
+        "method": "LoadMultiplier",
+        "reason": "SteelStrainLimit",
+        "ultimate": 548.5287630105205,
+        "maximum_residual_ratio": 0.0
+      },
+      "Nminus": {
+        "method": "LoadMultiplier",
+        "reason": "ConcreteStrainLimit",
+        "ultimate": -4754.774247070688,
+        "maximum_residual_ratio": 0.0
+      },
+      "Mxplus": {
+        "method": "UltimateStrain",
+        "reason": "SteelStrainLimit",
+        "ultimate": 110.65028832274061,
+        "maximum_residual_ratio": 0.21515196523978375
+      },
+      "Mxminus": {
+        "method": "UltimateStrain",
+        "reason": "ConcreteStrainLimit",
+        "ultimate": -104.28775211931372,
+        "maximum_residual_ratio": 0.002596414997242391
+      },
+      "Myplus": {
+        "method": "UltimateStrain",
+        "reason": "ConcreteStrainLimit",
+        "ultimate": 114.5304006190863,
+        "maximum_residual_ratio": 0.00013509139535017312
+      },
+      "Myminus": {
+        "method": "UltimateStrain",
+        "reason": "ConcreteStrainLimit",
+        "ultimate": -98.4480509353231,
+        "maximum_residual_ratio": 0.0006541430411743931
+      }
+    },
+    "Circle": {
+      "Nplus": {
+        "method": "LoadMultiplier",
+        "reason": "SteelStrainLimit",
+        "ultimate": 305.8547793384801,
+        "maximum_residual_ratio": 0.0
+      },
+      "Nminus": {
+        "method": "LoadMultiplier",
+        "reason": "ConcreteStrainLimit",
+        "ultimate": -19342.890127656774,
+        "maximum_residual_ratio": 0.0
+      },
+      "Mxplus": {
+        "method": "UltimateStrain",
+        "reason": "SteelStrainLimit",
+        "ultimate": 126.08494729843858,
+        "maximum_residual_ratio": 1.0113653843291104e-05
+      },
+      "Mxminus": {
+        "method": "UltimateStrain",
+        "reason": "SteelStrainLimit",
+        "ultimate": -126.08494731021945,
+        "maximum_residual_ratio": 0.00027215370209887624
+      },
+      "Myplus": {
+        "method": "UltimateStrain",
+        "reason": "SteelStrainLimit",
+        "ultimate": 129.04604970804326,
+        "maximum_residual_ratio": 5.238689482212066e-09
+      },
+      "Myminus": {
+        "method": "UltimateStrain",
+        "reason": "SteelStrainLimit",
+        "ultimate": -129.04604970109983,
+        "maximum_residual_ratio": 0.00017146579921245575
+      }
+    },
+    "PointedSection": {
+      "Nplus": {
+        "method": "LoadMultiplier",
+        "reason": "SteelStrainLimit",
+        "ultimate": 1596.8609513740614,
+        "maximum_residual_ratio": 0.0
+      },
+      "Nminus": {
+        "method": "LoadMultiplier",
+        "reason": "ConcreteStrainLimit",
+        "ultimate": -14203.051201738479,
+        "maximum_residual_ratio": 1.8189894035458565e-08
+      },
+      "Mxplus": {
+        "method": "UltimateStrain",
+        "reason": "ConcreteStrainLimit",
+        "ultimate": 319.2068964846486,
+        "maximum_residual_ratio": 0.004591744091158034
+      },
+      "Mxminus": {
+        "method": "UltimateStrain",
+        "reason": "ConcreteStrainLimit",
+        "ultimate": -281.4678510135238,
+        "maximum_residual_ratio": 0.0006070692325010895
+      },
+      "Myplus": {
+        "method": "UltimateStrain",
+        "reason": "ConcreteStrainLimit",
+        "ultimate": 1102.9992842061704,
+        "maximum_residual_ratio": 2.5251647457480427e-05
+      },
+      "Myminus": {
+        "method": "UltimateStrain",
+        "reason": "SteelStrainLimit",
+        "ultimate": -807.9388777694509,
+        "maximum_residual_ratio": 0.02396324540313799
+      }
+    },
+    "HollowRectangle": {
+      "Nplus": {
+        "method": "UltimateStrain",
+        "reason": "SteelStrainLimit",
+        "ultimate": 4767.118858644924,
+        "maximum_residual_ratio": 0.0
+      },
+      "Nminus": {
+        "method": "UltimateStrain",
+        "reason": "ConcreteStrainLimit",
+        "ultimate": -12598.035867970193,
+        "maximum_residual_ratio": 0.0
+      },
+      "Mxplus": {
+        "method": "UltimateStrain",
+        "reason": "ConcreteStrainLimit",
+        "ultimate": 1812.2858759910098,
+        "maximum_residual_ratio": 0.0003620216739363968
+      },
+      "Mxminus": {
+        "method": "UltimateStrain",
+        "reason": "ConcreteStrainLimit",
+        "ultimate": -1376.3736420817377,
+        "maximum_residual_ratio": 0.0004652628558687866
+      },
+      "Myplus": {
+        "method": "UltimateStrain",
+        "reason": "ConcreteStrainLimit",
+        "ultimate": 1036.46801440149,
+        "maximum_residual_ratio": 0.35762468789471313
+      },
+      "Myminus": {
+        "method": "UltimateStrain",
+        "reason": "ConcreteStrainLimit",
+        "ultimate": -1034.5727345302062,
+        "maximum_residual_ratio": 7.376111170742661e-05
+      }
+    }
+  },
+  "archive_sha256": "5e23748aa4a18a3328ee66e55d865cd5f900cd3b4eaad6cee0786f08ade96c81"
+}

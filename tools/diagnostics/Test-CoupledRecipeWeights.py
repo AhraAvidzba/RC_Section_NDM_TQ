@@ -99,7 +99,8 @@ def read_book(folder,case,*,route=None,mode='full',single_load=None):
     ultimate = [s*(peak[1] if mask&(1<<i) else 1.) for i,s in enumerate(loads)]
     np.testing.assert_allclose(ultimate,row[38:44],rtol=1.e-12,atol=1.e-9)
     report = (folder/'RC_Section_NDM_execution_report.txt').read_text(encoding='utf-16')
-    criterion = CHECK['test_termination'](dict(reason=row[34],mode=mode),report,curve,peak[1])
+    criterion = CHECK['test_termination'](dict(reason=row[34],mode=mode,compressionLimit=raw['compressionLimit']),
+                                          report,curve,peak[1])
     seconds = float(re.findall(r'Поиск подтверждён за ([0-9.,]+) с от начала',report)[-1].replace(',','.'))
     assert 0.<seconds<=raw['searchSeconds']
     area = 300.*500. if case=='Rectangle' else reference(key,16)[:,2].sum()

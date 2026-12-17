@@ -49,14 +49,16 @@ def solve(folder, component, sign, use):
         measure = witness.evaluate(law.basis@y)[-1][index,1]/limit
         return np.r_[law.evaluate(y,target)/tol, (measure-use)/.001]
 
-    result = root(residual,np.r_[start,1.],method='hybr',options=dict(maxfev=240,xtol=1.e-10,factor=.5))
+    # Численное построение одного якобиана требует пробы по каждому неизвестному.
+    result = root(residual,np.r_[start,1.],method='hybr',options=dict(maxfev=max(240,8*(len(start)+2)),xtol=1.e-10,factor=.5))
     factor = result.x[-1]*scale
     y = result.x[:-1]
     check = law.evaluate(y,direction*factor,verify=True)
     usage = max(check['weak'],check['force_error'])/check['tolerance']
     measured = witness.verify_leader(witness.evaluate(law.basis@y))
     steel = law.material.steel_criteria()
-    assert result.success and usage<1.e-5 and abs(measured-use)<1.e-9 and max(steel.values())<1.
+    assert result.success and usage<1.e-5 and abs(measured-use)<1.e-9 and max(steel.values())<1., (
+        component,sign,result.message,usage,measured,use,steel,max(abs(result.fun)))
     assert max(abs((law.gauge @ (law.basis@y))*30000.))<check['tolerance']
     move = law.norm(y-start)
     last_step = law.norm(start-law.coordinates(fields[-2]))
@@ -76,7 +78,13 @@ def compare(archive,component,*,common):
         assert data[0]['loads']==[-x for x in data[1]['loads']]
         use = sum(d['criterion']['utilization'] for d in data)/2.
         assert data[0]['criterion']['point']==data[1]['criterion']['point']
-        assert data[0]['criterion']['station']==-data[1]['criterion']['station']
+        if data[0]['criterion']['station']!=-data[1]['criterion']['station']:
+            # При равенстве всех станций первый максимум может остаться на одной и той же стороне.
+            point = data[0]['criterion']['point']-1
+            for sign in SIGNED['SIGNS']:
+                grid,_,_ = SIGNED['MATRIX']['SHIFT']['read_case'](folder/(component+sign))
+                local = grid[-1][:,:,point,:]
+                assert np.max(abs(local-local[:,1:2,:]))<1.e-12
     sides = {}
     fields = []
     for sign,saved in zip(SIGNED['SIGNS'],data,strict=True):
@@ -111,8 +119,8 @@ if __name__=='__main__':
         raise SystemExit()
     summary = dict(at_recorded_use=compare(args.archive,args.component,common=False),
                    at_common_use=compare(args.archive,args.component,common=True))
-    for key in ('relative_lambda_difference','relative_strain_difference'):
-        assert summary['at_common_use'][key]<=1.e-6, (args.component,key,summary['at_common_use'][key])
     if args.output:
         SIGNED['MATRIX']['MATRIX']['write_json'](args.output,summary)
+    for key in ('relative_lambda_difference','relative_strain_difference'):
+        assert summary['at_common_use'][key]<=1.e-6, (args.component,key,summary['at_common_use'][key])
     print(json.dumps(summary,allow_nan=False))

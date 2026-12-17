@@ -1,0 +1,684 @@
+{
+  "planar": {
+    "Rectangle": {
+      "Nplus": {
+        "method": "LoadMultiplier",
+        "reason": "ConcreteTensionStrainLimit",
+        "ultimate": 484.04075818097357,
+        "maximum_residual_ratio": 5.684341886080801e-10
+      },
+      "Nminus": {
+        "method": "LoadMultiplier",
+        "reason": "ConcreteStrainLimit",
+        "ultimate": -4905.690496811364,
+        "maximum_residual_ratio": 0.0
+      },
+      "Mxplus": {
+        "method": "UltimateStrain",
+        "reason": "ConcreteTensionStrainLimit",
+        "ultimate": 58.47008162801768,
+        "maximum_residual_ratio": 2.2362382878782228e-06
+      },
+      "Mxminus": {
+        "method": "UltimateStrain",
+        "reason": "ConcreteTensionStrainLimit",
+        "ultimate": -58.47008162800943,
+        "maximum_residual_ratio": 1.6267767932731658e-06
+      },
+      "Myplus": {
+        "method": "UltimateStrain",
+        "reason": "ConcreteTensionStrainLimit",
+        "ultimate": 34.033063058044405,
+        "maximum_residual_ratio": 3.6210622056387365e-07
+      },
+      "Myminus": {
+        "method": "UltimateStrain",
+        "reason": "ConcreteTensionStrainLimit",
+        "ultimate": -34.03306305804741,
+        "maximum_residual_ratio": 1.3794306141790003e-07
+      }
+    },
+    "CompositeRectangles": {
+      "Nplus": {
+        "method": "LoadMultiplier",
+        "reason": "ConcreteTensionStrainLimit",
+        "ultimate": 463.96568207409246,
+        "maximum_residual_ratio": 0.0
+      },
+      "Nminus": {
+        "method": "LoadMultiplier",
+        "reason": "ConcreteStrainLimit",
+        "ultimate": -4754.7742525771555,
+        "maximum_residual_ratio": 9.094947017729282e-09
+      },
+      "Mxplus": {
+        "method": "UltimateStrain",
+        "reason": "ConcreteTensionStrainLimit",
+        "ultimate": 33.03150802001149,
+        "maximum_residual_ratio": 4.712821692010038e-05
+      },
+      "Mxminus": {
+        "method": "UltimateStrain",
+        "reason": "ConcreteTensionStrainLimit",
+        "ultimate": -35.5901765300879,
+        "maximum_residual_ratio": 2.5681288207124453e-07
+      },
+      "Myplus": {
+        "method": "UltimateStrain",
+        "reason": "ConcreteTensionStrainLimit",
+        "ultimate": 31.754863917557948,
+        "maximum_residual_ratio": 0.0006560636848007561
+      },
+      "Myminus": {
+        "method": "UltimateStrain",
+        "reason": "ConcreteTensionStrainLimit",
+        "ultimate": -39.510314839036454,
+        "maximum_residual_ratio": 2.923296051449142e-05
+      }
+    },
+    "Circle": {
+      "Nplus": {
+        "method": "LoadMultiplier",
+        "reason": "ConcreteTensionStrainLimit",
+        "ultimate": 1929.5212626395537,
+        "maximum_residual_ratio": 2.2737367544323206e-09
+      },
+      "Nminus": {
+        "method": "LoadMultiplier",
+        "reason": "ConcreteStrainLimit",
+        "ultimate": -19342.890127656774,
+        "maximum_residual_ratio": 0.0
+      },
+      "Mxplus": {
+        "method": "UltimateStrain",
+        "reason": "ConcreteTensionStrainLimit",
+        "ultimate": 318.2723676633309,
+        "maximum_residual_ratio": 6.066329660825431e-08
+      },
+      "Mxminus": {
+        "method": "UltimateStrain",
+        "reason": "ConcreteTensionStrainLimit",
+        "ultimate": -318.2723675339308,
+        "maximum_residual_ratio": 0.010104004959430313
+      },
+      "Myplus": {
+        "method": "UltimateStrain",
+        "reason": "ConcreteTensionStrainLimit",
+        "ultimate": 307.02649890028374,
+        "maximum_residual_ratio": 1.2748978406307288e-06
+      },
+      "Myminus": {
+        "method": "UltimateStrain",
+        "reason": "ConcreteTensionStrainLimit",
+        "ultimate": -307.02649735380203,
+        "maximum_residual_ratio": 0.12459453321582714
+      }
+    },
+    "PointedSection": {
+      "Nplus": {
+        "method": "LoadMultiplier",
+        "reason": "ConcreteTensionStrainLimit",
+        "ultimate": 1390.2448918668615,
+        "maximum_residual_ratio": 2.2737367544323206e-09
+      },
+      "Nminus": {
+        "method": "LoadMultiplier",
+        "reason": "ConcreteStrainLimit",
+        "ultimate": -14203.051201944932,
+        "maximum_residual_ratio": 0.0
+      },
+      "Mxplus": {
+        "method": "UltimateStrain",
+        "reason": "ConcreteTensionStrainLimit",
+        "ultimate": 116.69786690419527,
+        "maximum_residual_ratio": 3.283275873400271e-07
+      },
+      "Mxminus": {
+        "method": "UltimateStrain",
+        "reason": "ConcreteTensionStrainLimit",
+        "ultimate": -115.46123246845058,
+        "maximum_residual_ratio": 0.0002677804513950832
+      },
+      "Myplus": {
+        "method": "UltimateStrain",
+        "reason": "ConcreteTensionStrainLimit",
+        "ultimate": 390.23555208080626,
+        "maximum_residual_ratio": 0.0704625445905549
+      },
+      "Myminus": {
+        "method": "UltimateStrain",
+        "reason": "ConcreteTensionStrainLimit",
+        "ultimate": -301.3451671024298,
+        "maximum_residual_ratio": 0.005468235658554476
+      }
+    },
+    "HollowRectangle": {
+      "Nplus": {
+        "method": "UltimateStrain",
+        "reason": "ConcreteTensionStrainLimit",
+        "ultimate": 1149.5845446965911,
+        "maximum_residual_ratio": 0.0
+      },
+      "Nminus": {
+        "method": "UltimateStrain",
+        "reason": "ConcreteStrainLimit",
+        "ultimate": -12598.035869399137,
+        "maximum_residual_ratio": 0.0
+      },
+      "Mxplus": {
+        "method": "UltimateStrain",
+        "reason": "ConcreteTensionStrainLimit",
+        "ultimate": 254.51958057823157,
+        "maximum_residual_ratio": 0.00019074719602940604
+      },
+      "Mxminus": {
+        "method": "UltimateStrain",
+        "reason": "ConcreteTensionStrainLimit",
+        "ultimate": -227.0449058424926,
+        "maximum_residual_ratio": 0.8872140889889123
+      },
+      "Myplus": {
+        "method": "UltimateStrain",
+        "reason": "ConcreteTensionStrainLimit",
+        "ultimate": 167.11482787588903,
+        "maximum_residual_ratio": 0.8540218412781542
+      },
+      "Myminus": {
+        "method": "UltimateStrain",
+        "reason": "ConcreteTensionStrainLimit",
+        "ultimate": -168.8891452407267,
+        "maximum_residual_ratio": 2.6230372895952314e-06
+      }
+    }
+  },
+  "stops": {
+    "plus": "Лимит 240 с на нисходящей ветви: предел деформаций не достигнут; сохранена граница первой попытки. Достигнуто λ = 38.501688.",
+    "minus": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 38.382891."
+  },
+  "accepted": [
+    {
+      "factor": 0.0625,
+      "concrete": 0.00026955088363957646,
+      "hoop": 0.0,
+      "longitudinal": 2.8545369201307776e-08,
+      "ratio": 0.3340636531840125
+    },
+    {
+      "factor": 0.125,
+      "concrete": 0.0005353538815199764,
+      "hoop": 1.652202036706995e-10,
+      "longitudinal": 5.735557595318282e-08,
+      "ratio": 2.9661811660336666e-10
+    },
+    {
+      "factor": 0.1875,
+      "concrete": 0.0008030294931671716,
+      "hoop": 1.6522021432398597e-10,
+      "longitudinal": 8.590094512176111e-08,
+      "ratio": 2.844887131723007e-10
+    },
+    {
+      "factor": 0.25,
+      "concrete": 0.0010707051048146963,
+      "hoop": 1.6522023653494324e-10,
+      "longitudinal": 1.1444631429059681e-07,
+      "ratio": 2.734981187918012e-10
+    },
+    {
+      "factor": 0.34375,
+      "concrete": 0.0014722185222845394,
+      "hoop": 1.652202317399699e-10,
+      "longitudinal": 1.5726436804765583e-07,
+      "ratio": 3.566386318550188e-10
+    },
+    {
+      "factor": 0.4375,
+      "concrete": 0.0018737319397549902,
+      "hoop": 1.652202158936855e-10,
+      "longitudinal": 2.000824218166228e-07,
+      "ratio": 3.2414764772154883e-10
+    },
+    {
+      "factor": 0.53125,
+      "concrete": 0.002275245357224423,
+      "hoop": 1.6522021695558238e-10,
+      "longitudinal": 2.4290047555470453e-07,
+      "ratio": 2.2894493117479613e-10
+    },
+    {
+      "factor": 0.625,
+      "concrete": 0.002676758774694976,
+      "hoop": 1.6522027817668675e-10,
+      "longitudinal": 2.857185293196088e-07,
+      "ratio": 3.00243520138649e-10
+    },
+    {
+      "factor": 0.71875,
+      "concrete": 0.0030782721921652793,
+      "hoop": 1.6522023786703394e-10,
+      "longitudinal": 3.285365830938471e-07,
+      "ratio": 4.839085869585934e-10
+    },
+    {
+      "factor": 0.8125,
+      "concrete": 0.003479785609633726,
+      "hoop": 1.6522020276333638e-10,
+      "longitudinal": 3.7135463683515536e-07,
+      "ratio": 7.212461846132624e-10
+    },
+    {
+      "factor": 0.90625,
+      "concrete": 0.003881299027108488,
+      "hoop": 1.6522029027286525e-10,
+      "longitudinal": 4.141726906134805e-07,
+      "ratio": 4.5513204467295193e-10
+    },
+    {
+      "factor": 1.0,
+      "concrete": 0.0042828124445773216,
+      "hoop": 1.652202907451978e-10,
+      "longitudinal": 4.569907443507945e-07,
+      "ratio": 1.8381329388757164e-10
+    },
+    {
+      "factor": 1.2109375,
+      "concrete": 0.005186217633893422,
+      "hoop": 1.652205110034004e-10,
+      "longitudinal": 5.533313653811863e-07,
+      "ratio": 1.2804263822058854e-09
+    },
+    {
+      "factor": 1.421875,
+      "concrete": 0.0060896228232054225,
+      "hoop": 1.6522052026983804e-10,
+      "longitudinal": 6.496719862924048e-07,
+      "ratio": 1.5180915126342755e-09
+    },
+    {
+      "factor": 1.6328125,
+      "concrete": 0.006993028012505428,
+      "hoop": 1.6522090345520707e-10,
+      "longitudinal": 7.460126073064364e-07,
+      "ratio": 6.544599249768674e-10
+    },
+    {
+      "factor": 1.84375,
+      "concrete": 0.007896433201809192,
+      "hoop": 1.6522047915186167e-10,
+      "longitudinal": 8.423532282082667e-07,
+      "ratio": 1.5526322686847214e-09
+    },
+    {
+      "factor": 1.8828125,
+      "concrete": 0.008063730459092689,
+      "hoop": 1.6522028866721452e-10,
+      "longitudinal": 8.601940838630704e-07,
+      "ratio": 1.4243701985409218e-10
+    },
+    {
+      "factor": 1.921875,
+      "concrete": 0.008231027716369906,
+      "hoop": 1.652202963217477e-10,
+      "longitudinal": 8.780349395906175e-07,
+      "ratio": 3.3469694927445626e-10
+    },
+    {
+      "factor": 1.9609375,
+      "concrete": 0.008398324973648862,
+      "hoop": 1.6522029759530003e-10,
+      "longitudinal": 8.95875795290354e-07,
+      "ratio": 3.2511904597285575e-10
+    },
+    {
+      "factor": 2.0,
+      "concrete": 0.008565622230925224,
+      "hoop": 1.6522022329583813e-10,
+      "longitudinal": 9.137166510497627e-07,
+      "ratio": 1.511830274351388e-10
+    },
+    {
+      "factor": 2.2499999999998894,
+      "concrete": 0.009636324677512197,
+      "hoop": 1.6522022323993615e-10,
+      "longitudinal": 1.0278981277274406e-06,
+      "ratio": 1.3356809303182514e-10
+    },
+    {
+      "factor": 2.6718749999995546,
+      "concrete": 0.011443135056127077,
+      "hoop": 1.6522022334848846e-10,
+      "longitudinal": 1.220579369620817e-06,
+      "ratio": 1.260463209017817e-10
+    },
+    {
+      "factor": 3.0937499999992792,
+      "concrete": 0.013249945434742227,
+      "hoop": 1.6522022324401407e-10,
+      "longitudinal": 1.4132606115142467e-06,
+      "ratio": 1.0941019523225107e-10
+    },
+    {
+      "factor": 3.7656249999988343,
+      "concrete": 0.016127458259944105,
+      "hoop": 1.652202222985626e-10,
+      "longitudinal": 1.7201233300850304e-06,
+      "ratio": 9.634875754619532e-11
+    },
+    {
+      "factor": 4.6093749999982245,
+      "concrete": 0.01974107901717418,
+      "hoop": 1.6522022407283865e-10,
+      "longitudinal": 2.1054858138719024e-06,
+      "ratio": 8.658097387188254e-11
+    },
+    {
+      "factor": 5.703124999997505,
+      "concrete": 0.02442540222099119,
+      "hoop": 1.6522022612294467e-10,
+      "longitudinal": 2.6050297743362465e-06,
+      "ratio": 6.259856865077115e-11
+    },
+    {
+      "factor": 7.218749999996451,
+      "concrete": 0.03091653580342308,
+      "hoop": 1.6522022669885108e-10,
+      "longitudinal": 3.297254976694054e-06,
+      "ratio": 5.247538514832041e-11
+    },
+    {
+      "factor": 9.15624999999512,
+      "concrete": 0.039214479764470164,
+      "hoop": 1.6522022826796475e-10,
+      "longitudinal": 4.182161420945166e-06,
+      "ratio": 4.0860551928984583e-11
+    },
+    {
+      "factor": 11.765624999993346,
+      "concrete": 0.0503899365507192,
+      "hoop": 1.6522023378405315e-10,
+      "longitudinal": 5.373930583767157e-06,
+      "ratio": 3.1463548195058365e-11
+    },
+    {
+      "factor": 15.218749999990948,
+      "concrete": 0.06517901409419811,
+      "hoop": 1.6522023217242852e-10,
+      "longitudinal": 6.951062230375661e-06,
+      "ratio": 3.4600985370185634e-11
+    },
+    {
+      "factor": 19.76562499998784,
+      "concrete": 0.08465241484149398,
+      "hoop": 1.652202271260172e-10,
+      "longitudinal": 9.027737837450356e-06,
+      "ratio": 2.1730861637215572e-11
+    },
+    {
+      "factor": 24.832347042143095,
+      "concrete": 0.10783370344869948,
+      "hoop": 0.00018758033002188614,
+      "longitudinal": 8.822267276851277e-05,
+      "ratio": 0.03892022280934887
+    },
+    {
+      "factor": 27.185249749541907,
+      "concrete": 0.12773230942294464,
+      "hoop": 0.0006774550172655942,
+      "longitudinal": 0.0005702603737845329,
+      "ratio": 0.47916227746742346
+    },
+    {
+      "factor": 25.354323015949962,
+      "concrete": 0.13246636007108392,
+      "hoop": 0.002315128669015316,
+      "longitudinal": 0.001254022797791861,
+      "ratio": 0.15406726527975545
+    },
+    {
+      "factor": 27.651212232543507,
+      "concrete": 0.16810363156682237,
+      "hoop": 0.0027847562982889515,
+      "longitudinal": 0.002722736627652468,
+      "ratio": 0.01704638311642856
+    },
+    {
+      "factor": 22.823124344731227,
+      "concrete": 0.16940395794293067,
+      "hoop": 0.008535534391246729,
+      "longitudinal": 0.004846756082361898,
+      "ratio": 0.3653681248555738
+    },
+    {
+      "factor": 16.99294328798479,
+      "concrete": 0.2010434598916237,
+      "hoop": 0.01225727773480971,
+      "longitudinal": 0.007762301135117502,
+      "ratio": 0.5512838917129564
+    },
+    {
+      "factor": 13.023993225069388,
+      "concrete": 0.2075180230629663,
+      "hoop": 0.017804955055099887,
+      "longitudinal": 0.012492930836082144,
+      "ratio": 0.43835592204206325
+    },
+    {
+      "factor": 12.401846162141686,
+      "concrete": 0.21778664470513528,
+      "hoop": 0.021727479627340934,
+      "longitudinal": 0.015694722849842274,
+      "ratio": 0.3209169362054567
+    },
+    {
+      "factor": 12.322612088716932,
+      "concrete": 0.21929390664911066,
+      "hoop": 0.02230348779651946,
+      "longitudinal": 0.016222231757522854,
+      "ratio": 0.7221160455557551
+    },
+    {
+      "factor": 12.257242942048455,
+      "concrete": 0.22804222770244384,
+      "hoop": 0.02408728521688175,
+      "longitudinal": 0.017684392730571447,
+      "ratio": 0.7301760183388852
+    },
+    {
+      "factor": 12.493675214188055,
+      "concrete": 0.2587282397074301,
+      "hoop": 0.026123902605159573,
+      "longitudinal": 0.019635699791441065,
+      "ratio": 0.31850773970204044
+    },
+    {
+      "factor": 12.564783842591256,
+      "concrete": 0.2679673118737813,
+      "hoop": 0.026684328522946024,
+      "longitudinal": 0.020289181065054705,
+      "ratio": 0.9989683524692492
+    },
+    {
+      "factor": 11.862894281805767,
+      "concrete": 0.3014097962699453,
+      "hoop": 0.027686167193050126,
+      "longitudinal": 0.021193632869481085,
+      "ratio": 0.12456444918981897
+    },
+    {
+      "factor": 11.739921857200368,
+      "concrete": 0.3288279542181677,
+      "hoop": 0.02846787570535916,
+      "longitudinal": 0.02192685516407897,
+      "ratio": 0.8518948232999198
+    },
+    {
+      "factor": 11.073320030878328,
+      "concrete": 0.35331055540319,
+      "hoop": 0.028659227753860123,
+      "longitudinal": 0.022422977362806684,
+      "ratio": 0.45903224540881016
+    },
+    {
+      "factor": 11.720299895423247,
+      "concrete": 0.4528231000242553,
+      "hoop": 0.0331431491914747,
+      "longitudinal": 0.024566443137081836,
+      "ratio": 0.8536178704582639
+    },
+    {
+      "factor": 13.117431980918798,
+      "concrete": 0.49415773617470254,
+      "hoop": 0.03689043241025113,
+      "longitudinal": 0.026702946810478034,
+      "ratio": 0.2317282895386586
+    },
+    {
+      "factor": 14.588085576208105,
+      "concrete": 0.533367231192556,
+      "hoop": 0.040037857244142536,
+      "longitudinal": 0.028894647737513164,
+      "ratio": 0.0754440058962865
+    },
+    {
+      "factor": 16.725287712190593,
+      "concrete": 0.5905058556727171,
+      "hoop": 0.0466666179445998,
+      "longitudinal": 0.03372872349626905,
+      "ratio": 0.2480183819330083
+    },
+    {
+      "factor": 19.506617504008673,
+      "concrete": 0.6357014101646422,
+      "hoop": 0.05236603313082916,
+      "longitudinal": 0.03926443075570999,
+      "ratio": 0.8222239817153835
+    },
+    {
+      "factor": 23.46832760317041,
+      "concrete": 0.694974540047997,
+      "hoop": 0.05882232171599814,
+      "longitudinal": 0.04627440326620692,
+      "ratio": 0.16422191231175876
+    },
+    {
+      "factor": 30.459644653762805,
+      "concrete": 0.8225769295122385,
+      "hoop": 0.07625650567155899,
+      "longitudinal": 0.060027903093079184,
+      "ratio": 0.39186525456637256
+    },
+    {
+      "factor": 37.242001959539294,
+      "concrete": 0.942470949493315,
+      "hoop": 0.10707203315845051,
+      "longitudinal": 0.07710267850077228,
+      "ratio": 0.9493607564779883
+    },
+    {
+      "factor": 38.50168838882193,
+      "concrete": 0.9636197413530853,
+      "hoop": 0.11153079154426622,
+      "longitudinal": 0.08000947828504437,
+      "ratio": 0.7755371185001236
+    }
+  ],
+  "independent": [
+    {
+      "factor": 38.22702843062603,
+      "concrete": 0.9636197413530853,
+      "hoop": 0.11115941985488217,
+      "longitudinal": 0.08001179336024455,
+      "ratio": 2.362090801528411e-10,
+      "step": 0.19939805928555956
+    },
+    {
+      "factor": 38.0900805075908,
+      "concrete": 0.9636197413530853,
+      "hoop": 0.11085915002564727,
+      "longitudinal": 0.08003138711057153,
+      "ratio": 3.8683311805728246e-10,
+      "step": 0.29879433446326914
+    },
+    {
+      "factor": 38.05384376252037,
+      "concrete": 0.9636197413530853,
+      "hoop": 0.11081453233334841,
+      "longitudinal": 0.08003423147126795,
+      "ratio": 2.6526756767891335e-10,
+      "step": 0.03825113579737815
+    },
+    {
+      "factor": 38.013440682875405,
+      "concrete": 0.9636197413530853,
+      "hoop": 0.11077558119899711,
+      "longitudinal": 0.08003707731293136,
+      "ratio": 2.5431839642043387e-10,
+      "step": 0.03827626259641983
+    },
+    {
+      "factor": 37.97725124032577,
+      "concrete": 0.9636197413530853,
+      "hoop": 0.11075262106008407,
+      "longitudinal": 0.08003999326348997,
+      "ratio": 1.1630139302880806e-09,
+      "step": 0.03885701043862191
+    },
+    {
+      "factor": 37.96179119157299,
+      "concrete": 0.9636197413530853,
+      "hoop": 0.11075504692820339,
+      "longitudinal": 0.08004135945790039,
+      "ratio": 9.653045206782948e-10,
+      "step": 0.01979546482528148
+    },
+    {
+      "factor": 37.94669689229285,
+      "concrete": 0.9636197413530853,
+      "hoop": 0.11075791587949307,
+      "longitudinal": 0.08004273165845527,
+      "ratio": 5.025811192030851e-10,
+      "step": 0.01979689816162783
+    },
+    {
+      "factor": 37.945483515551224,
+      "concrete": 0.9636197413530853,
+      "hoop": 0.1107548462186776,
+      "longitudinal": 0.08004136450265258,
+      "ratio": 7.459515458897236e-09,
+      "step": 0.0029635229127129583
+    },
+    {
+      "factor": 37.94274510489751,
+      "concrete": 0.9636197413530853,
+      "hoop": 0.11075057572738163,
+      "longitudinal": 0.080038472690451,
+      "ratio": 4.3128251171683817e-10,
+      "step": 0.0030473037635582443
+    },
+    {
+      "factor": 37.93987454917764,
+      "concrete": 0.9636197413530853,
+      "hoop": 0.1107463666526469,
+      "longitudinal": 0.08003545398514086,
+      "ratio": 6.789301823649394e-10,
+      "step": 0.003048637066350555
+    },
+    {
+      "factor": 37.94058477600736,
+      "concrete": 0.9636197413530853,
+      "hoop": 0.11074190982517886,
+      "longitudinal": 0.0800341208283379,
+      "ratio": 1.3416529185968467e-09,
+      "step": 0.003281132269486697
+    },
+    {
+      "factor": 37.94189516909237,
+      "concrete": 0.9636197413530853,
+      "hoop": 0.11073751709046634,
+      "longitudinal": 0.08003307055874233,
+      "ratio": 1.3752226221851123e-08,
+      "step": 0.0032855346994405837
+    }
+  ],
+  "archive_sha256": "c1d97f5b04a0796ccae62c2f4db468b8394418981a83fdd0d86a41e9946e42f2"
+}

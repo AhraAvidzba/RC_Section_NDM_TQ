@@ -3,7 +3,8 @@
 param(
     [Parameter(Mandatory)][string]$SourceRoot,
     [Parameter(Mandatory)][string]$Destination,
-    [switch]$RoutePlanarToASD
+    [switch]$RoutePlanarToASD,
+    [switch]$TraceAttempts
 )
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path -LiteralPath 'D:\CodexScratch\RC_Section_NDM_TQ').Path+'\'
@@ -59,6 +60,40 @@ $compile=@'
 $ErrorActionPreference='Stop'
 & './tools/build_workbook/Update-PrivateWorkbookCode.ps1' -WorkbookPath 'docs/regression/Test.xlsm' -ModuleNames @('CCoupledFieldPeakSearch')
 '@
+if ($TraceAttempts) {
+    # Только в копии для диагностики. Записывает путь и при остановке до вызова Confirm.
+    $continuation = [IO.File]::ReadAllText((Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../src/Solver/CCoupledFieldContinuation.cls')).Path)
+    $hooks = @(
+        @('mSolver.AcceptStep: mFields.Add field: mTrace.Add 1#, found: mAccepted = mAccepted + 1',
+          'TestAttempt True, predictor, cut, stage, h, found, use'),
+        @('If Len(mLastFailure) = 0 Then mLastFailure = mSolver.ResultMeta.DiagnosticDetails',
+          'TestAttempt False, predictor, cut, stage, h, factor, priorUse'),
+        @('cause = "NumFail"',
+          'TestWriteAcceptedBranch mFields, mTrace'),
+        @('FinishPathOrigin = True',
+          'TestWriteAcceptedBranch mFields, mTrace')
+    )
+    foreach ($hook in $hooks) {
+        if ($continuation.Split([string[]]@($hook[0]),[StringSplitOptions]::None).Length -ne 2) {
+            throw "Изменилась точка записи истории. $($hook[0])"
+        }
+        $continuation=$continuation.Replace($hook[0],$hook[0]+[Environment]::NewLine+'        '+$hook[1])
+    }
+    $continuation += [Environment]::NewLine + $code.Substring($code.IndexOf('Private Sub TestWriteAcceptedBranch'))
+    $continuation += [Environment]::NewLine + @'
+' ДЛЯ ТЕСТОВ. На отклонённых пробах записываются только принятые множитель и использование.
+Private Sub TestAttempt(ByVal accepted As Boolean, ByVal predictor As Long, ByVal cut As Long, _
+                        ByVal stage As Long, ByVal h As Double, ByVal factor As Double, ByVal use As Double)
+    Dim channel As Long
+    channel = FreeFile
+    Open ThisWorkbook.Path & "\Attempts.csv" For Append As #channel
+    Write #channel, mBudget.ElapsedSeconds, mFields.Count, Abs(CLng(accepted)), predictor, cut, stage, h, factor, use
+    Close #channel
+End Sub
+'@
+    [IO.File]::WriteAllText((Join-Path $target 'src/CCoupledFieldContinuation.cls'),$continuation+[Environment]::NewLine,[Text.UTF8Encoding]::new($true))
+    $compile=$compile.Replace("@('CCoupledFieldPeakSearch')","@('CCoupledFieldPeakSearch','CCoupledFieldContinuation')")
+}
 if ($RoutePlanarToASD) {
     # В изолированной копии меняется только маршрутизация. Все нулевые компоненты остаются нулями.
     $batch=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../src/Batch/CBatchSectionCalculator.cls')).Path
@@ -67,7 +102,7 @@ if ($RoutePlanarToASD) {
     if ($body.Split([string[]]@($route),[StringSplitOptions]::None).Length -ne 2) {throw 'Не найдена единственная точка выбора решателя.'}
     $body=$body.Replace($route,"HasSpatialLoads = True ' ДЛЯ ТЕСТОВ. Все сочетания проходят через связанный расчёт.")
     [IO.File]::WriteAllText((Join-Path $target 'src/CBatchSectionCalculator.cls'),$body,[Text.UTF8Encoding]::new($true))
-    $compile=$compile.Replace("@('CCoupledFieldPeakSearch')","@('CCoupledFieldPeakSearch','CBatchSectionCalculator')")
+    $compile=$compile.Replace("@('CCoupledFieldPeakSearch'","@('CCoupledFieldPeakSearch','CBatchSectionCalculator'")
 }
 [IO.File]::WriteAllText((Join-Path $target 'Compile.ps1'),$compile,[Text.UTF8Encoding]::new($true))
 $oldTemp=$env:TEMP

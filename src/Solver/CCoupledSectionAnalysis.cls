@@ -2373,6 +2373,9 @@ Friend Function CompleteCapacityRetry(ByVal original As CCapacityResult, ByVal r
                 Dim formatter As New CCoupledSearchAccuracy, maximum As Double, passedPeak As Boolean, descending As Boolean
                 If Not originalTrace Is Nothing Then originalTrace.ReadAcceptedStage RELATIVE_TOLERANCE, maximum, passedPeak, descending
                 comment = formatter.MaterialEndAwaitingPeakComment("TimeOut", passedPeak, descending)
+            Else
+                ' Этап остановки относится к повтору, а сохранённая нагрузка получена на первой ветви.
+                comment = "Остановлен повтор. " & comment
             End If
             If right$(comment, 1) = "." Then comment = left$(comment, Len(comment) - 1)
             If firstMeta.ResultCode = rcLoadPathReturnedToZero Then

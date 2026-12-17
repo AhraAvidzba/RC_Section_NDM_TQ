@@ -21,6 +21,22 @@ SHIFT = QA['SHIFT']
 MATRIX = run_path(str(HERE/'Run-CoupledWorksheetForcePointMatrix.py'))
 MODES = ('full','peak')
 FILES = ('TestHollowGrid100.bin','TestHollowMaterial.bin','RC_Section_NDM_execution_report.txt')
+STANDARD = MATRIX['STANDARD_LIMITS']
+LEGACY = dict(compressionLimit=.001)
+
+
+def check_material(folder, limits):
+    """Сверяет фактические границы диаграмм всех стержней и критерий бетона с планом испытаний."""
+    _, compression = SHIFT['READ']['read_material'](folder/FILES[1])
+    assert compression == limits['compressionLimit']
+    if 'steelLimits' in limits:
+        steel = SHIFT['READ']['read_grid'](folder/FILES[0])[4]
+        assert set(steel['hoop']) == {0, 1}
+        for hoop in (0,1):
+            curve = steel['curve'][steel['hoop']==hoop]
+            low,high = limits['steelLimits'][2*hoop:2*hoop+2]
+            np.testing.assert_allclose(curve[:,0,0],-low,atol=1.e-14,rtol=0.)
+            np.testing.assert_allclose(curve[:,4,0],high,atol=1.e-14,rtol=0.)
 
 
 def read(path):
@@ -48,11 +64,14 @@ def capture(series,inputs,row):
     raw = read(folder/'InputToResults.json')
     r = raw['strength'][2]
     geometry = inputs['geometry']
-    key = 'Rectangles' if geometry=='CompositeRectangles' else geometry
-    assert geometry==row['geometry']==raw['geometryFixture'] and geometry!='Rectangle'
+    key = 'Rectangles' if geometry in ('Rectangle','CompositeRectangles') else geometry
+    assert geometry==row['geometry']==raw['geometryFixture']
     assert inputs['source_sha256']==raw['source'].lower()
     assert inputs['max_lambda']==raw['maxLambda']==row['max_lambda']
-    assert raw['compressionLimit']==.001 and raw['hoopSpacing']==37.5
+    limits = inputs.get('limits',LEGACY)
+    MATRIX['check_limits'](raw,limits)
+    check_material(folder,limits)
+    assert raw['hoopSpacing']==37.5
     assert raw['batch'][0][5:7]==['OK','OK'] and r[34]==row['reason']
     assert r[37]==r[50]==row['factor'] and r[38:44]==row['efforts']
     saved = QA['read_book'](folder,geometry,route=(key,mask),mode=mode)
@@ -83,6 +102,7 @@ def pack(series,destination,masks):
         assert sha256((folder/MATRIX['DRIVER'].name).read_bytes()).hexdigest()==inputs['driver_sha256']
         assert sha256(Path(inputs['source']).read_bytes()).hexdigest()==inputs['source_sha256']
         fingerprint = {k:inputs[k] for k in ('geometry','source_sha256','driver_sha256','points','max_lambda')}
+        fingerprint['limits'] = inputs.get('limits',LEGACY)
         if common is None:
             common = fingerprint
         assert common==fingerprint
@@ -165,7 +185,10 @@ def verify_one(folder,inputs,mode,mask,replay,archive,*,single_load=None):
     report = (folder/FILES[2]).read_bytes().decode('utf-16')
     reason = 'Максимум нагрузки на прослеженной ветви' if saved['criterion']['reason']=='material' else (
         'Первый максимум нагрузки, подтверждённый спадом lambda на 5%')
-    criterion = QA['CHECK']['test_termination'](dict(reason=reason,mode=mode),report,curve,peak[1])
+    limits = inputs.get('limits',LEGACY)
+    check_material(folder,limits)
+    criterion = QA['CHECK']['test_termination'](dict(reason=reason,mode=mode,compressionLimit=limits['compressionLimit']),
+                                               report,curve,peak[1])
     assert criterion==saved['criterion']
     assert math.isclose(sum(p[:,2]),saved['area_mm2'],rel_tol=1.e-8)
     check_axial(grid,saved)

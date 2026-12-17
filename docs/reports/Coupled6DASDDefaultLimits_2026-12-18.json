@@ -1,0 +1,54 @@
+{
+  "fresh": {
+    "workbook_sha256": "35C5CD01B7DA1305DF9A43BBBA2050C8C85BBFF465A1C0196656CA98F9406743",
+    "criteria": "$H$145:$N$151",
+    "compression": 0.0035,
+    "display": "0.0035",
+    "planar": 0.0035,
+    "twoLine": [
+      0.025,
+      0.025
+    ],
+    "threeLine": [
+      0.015,
+      0.015
+    ],
+    "profile": "Ignore",
+    "peakDrop": 5.0,
+    "timeout": 240.0,
+    "caption": "Бетон (ASD)",
+    "vba": 320,
+    "input": "TOTAL_ASD_CONFIG_INPUT: passed=50; failed=0",
+    "precision": "PASS",
+    "time": "TOTAL CAPACITY TIME CONTRACT: passed=1; failed=0",
+    "customAndBlank": true
+  },
+  "existing": {
+    "baseline": "2CD7BCBEB3E334D1B4477134EEC559090F5470633772BAC61449474D0186E57F",
+    "candidate": "A5BDC78F19CD5B8FC3C24334AF155923EBD8BFACB8666029D68389C3FDD583A4",
+    "criteria": "$H$145:$N$151",
+    "compression": 0.0035,
+    "display": "0.0035",
+    "reader": 0.0035,
+    "planar": 0.0035,
+    "twoLine": [
+      0.025,
+      0.025
+    ],
+    "threeLine": [
+      0.015,
+      0.015
+    ],
+    "profile": "Ignore",
+    "caption": "Бетон (ASD)",
+    "vba": 297,
+    "unchanged_parts": 117,
+    "edited_cells": [
+      "Config!I149",
+      "Config!I131 (cached value)"
+    ],
+    "vba_sha256": "d7135823d1e473823200dd69f6e3b983efe73841e9d1b6bbbe004acdd03ca9fa",
+    "dump_sha256": "C39B2670467180D054DAF434C855D76919D04C7A4C16D27C788E8A781F0484F3",
+    "dump_count": 297
+  }
+}

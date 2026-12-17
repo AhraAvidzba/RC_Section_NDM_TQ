@@ -39,7 +39,8 @@ def verify_normal_capacity(work, evidence, book, with_worksheet):
     (audit/"Verified.json").write_text(json.dumps(proof, indent=2, allow_nan=False)+"\n", "utf-8")
     if with_worksheet:
         reg["run_ps"](HERE/"Test-CoupledWorksheetPeak.ps1",
-                      ["-Source",prepared,"-Folder",stage/"Sheet16","-Mask",16,"-Full"],stage,stage/"Worksheet.log")
+                      ["-Source",prepared,"-Folder",stage/"Sheet16","-Mask",16,"-Full",
+                       "-CompressionLimit","0.001","-LegacySteelLimits"],stage,stage/"Worksheet.log")
 
 
 def verify(work, mask, case, original, geometry):

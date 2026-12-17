@@ -23,12 +23,14 @@ SIGNS = {'plus': 1., 'minus': -1.}
 TENSOR = np.array([1., 1., 1., 1., -1., -1.])
 
 
-def capture(folder, geometry, mask, load, mode):
+def capture(folder, geometry, mask, load, mode, limits=MATRIX['STANDARD']):
     """Сверяет нулевое смещение, исходную нагрузку, диаграмму и результаты из сохранённого файла."""
     raw = READ(folder/'InputToResults.json')
     row = raw['strength'][2]
     assert raw['geometryFixture'] == geometry and raw['mask'] == mask
-    assert raw['compressionLimit'] == .001 and raw['hoopSpacing'] == 37.5 and raw['maxLambda'] == 1024
+    MATRIX['MATRIX']['check_limits'](raw,limits)
+    MATRIX['check_material'](folder,limits)
+    assert raw['hoopSpacing'] == 37.5 and raw['maxLambda'] == 1024
     assert raw['batch'][0][5:7] == ['OK','OK'] and row[37] == row[50]
     assert row[35] == 'λ*'+next(k for k,(m,_) in COMPONENTS.items() if mask == m)
     assert row[36] in ('CoupledContinuation','CoupledDeformationControl')
@@ -53,7 +55,7 @@ def pack(destination, source, trace, components, geometry, mode):
                 saved = capture(case, geometry, mask, value*multiplier, mode)
                 data = (case/'TestHollowEquations.bin').read_bytes()
                 if reference is None:
-                    reference = dict(geometry=geometry, mode=mode, components=components,
+                    reference = dict(geometry=geometry, mode=mode, components=components, limits=MATRIX['STANDARD'],
                                      source_sha256=saved['source'].lower(), operator_sha256=sha256(data).hexdigest())
                     MATRIX['write_record'](archive,'Inputs.json',reference)
                     archive.writestr('TestHollowEquations.bin',data)
@@ -246,10 +248,12 @@ def compare(archive, do_replay):
             pair['max_fraction_of_strain']<=1.e-6)
         pair['field_before_last'] = float(max(error[:-1]))
         pair['lambda_before_last'] = float(np.max(abs(np.array(left['curve'][:n-1])[:,1]-np.array(right['curve'][:n-1])[:,1])))
-        assert left['criterion']['reason']==right['criterion']['reason']
-        if left['criterion']['reason']=='material':
-            assert left['criterion']['limit_kind']==right['criterion']['limit_kind']
-            assert abs(left['criterion']['utilization']-right['criterion']['utilization'])<=1.e-6
+        # Сохраняем обе истории при нарушении симметрии. Ошибку сообщаем после проверки остальных пар.
+        lcrit,rcrit = left['criterion'],right['criterion']
+        pair['same_stop'] = lcrit['reason']==rcrit['reason']
+        if lcrit['reason']==rcrit['reason']=='material':
+            pair['use_difference'] = abs(lcrit['utilization']-rcrit['utilization'])
+            pair['same_stop'] = lcrit['limit_kind']==rcrit['limit_kind'] and pair['use_difference']<=1.e-6
         result[component] = pair
         print(component, pair['plus']['peak'], pair['minus']['peak'],len(first),len(second),max(error),flush=True)
     return dict(inputs=inputs,replayed=do_replay,cases=result)
@@ -287,6 +291,7 @@ if __name__=='__main__':
             temporary.unlink(missing_ok=True)
     if args.output:
         MATRIX['MATRIX']['write_json'](args.output,report)
-    failed = [key for key,case in report['cases'].items() if case.get('same_steps_within_ppm') is False]
+    failed = [key for key,case in report['cases'].items()
+              if case.get('same_steps_within_ppm') is False or case.get('same_stop') is False]
     if failed:
         raise SystemExit('Требуется разбор расхождения зеркальных ветвей на одинаковых шагах: '+', '.join(failed))

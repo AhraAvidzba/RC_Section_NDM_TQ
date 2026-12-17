@@ -151,7 +151,7 @@ def test_termination(record, report, curve, peak):
         assert .99 <= use <= 1. and limit > 0. and math.isclose(abs(measure) / limit, use, rel_tol=1.e-11)
         assert 0. <= error <= .02 * end + 1.e-12
         if kind == 2:
-            assert limit == .001
+            assert limit == record.get('compressionLimit', .001)
         return dict(reason='material', limit_kind=kind, point=point, station=station, utilization=use,
                     strain=measure, strain_limit=limit, lambda_error=error, end_lambda=end)
     assert record['mode'] == 'peak' and record['reason'] == 'Первый максимум нагрузки, подтверждённый спадом lambda на 5%'

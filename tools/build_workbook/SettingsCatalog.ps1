@@ -2297,7 +2297,7 @@ function Add-ResultsSheetGuide {
 function Get-CoupledConcreteLawGuideEntries {
     return @(
         @{ Key='Coupled.ConcreteLaw'; Text='Связанный расчёт использует пространственный закон бетона ASD. Строка Coupled.ConcreteLaw показывает применяемый закон. Для расчёта в старой книге с другим значением укажите ASD и проверьте параметры калибровки.' },
-        @{ Key='Coupled.ASDCompressionLimit'; Text='Для ASD явно задайте Coupled.ASDCompressionLimit: положительный предел эквивалентной полной деформации сжатия, в долях единицы. Пустое значение требует заполнения. Этот предел не выводится автоматически из одноосного предела СП; используйте значение, обоснованное для принятой модели бетона.' },
+        @{ Key='Coupled.ASDCompressionLimit'; Text='Coupled.ASDCompressionLimit ограничивает эквивалентную полную деформацию сжатия ASD. Начальное значение 0,0035 задано для проекта. Укажите положительное значение в долях единицы. В плоской НДМ отдельно ограничена продольная деформация.' },
         @{ Key='Coupled.ASDTensionLimit'; Text='Coupled.ASDTensionLimit задаёт необязательный жёсткий предел эквивалентного растяжения ASD. Положительное значение включает проверку. При пустом значении или 0 напряжения после трещины определяются посттрещинной диаграммой по Gt и характерной длине.' },
         @{ Key=''; Text='Связанный поиск проверяет деформации продольной и поперечной стали и активные бетонные ограничения в центральном сечении. Пересечение ограничения локализуется между сходящимися равновесиями. Предел ниже заданной нагрузки даёт FAIL. Для OK проверяется также само сочетание при λ = 1; интервал, охватывающий единицу, сохраняет численную неопределённость. Первая трещина ASD сама по себе не означает разрушения армированного сечения.' }
     )
@@ -3936,6 +3936,10 @@ function Add-CapacityCriteriaTable {
     try { $existing = $Workbook.Names.Item('rngCapacityCriteria').RefersToRange } catch {}
     if ($existing) {
         Add-CapacityTimeCriterion $Workbook $existing
+        $compression = $existing.Cells.Item(5,2)
+        if (-not $compression.HasFormula -and $null -eq $compression.Value2) {
+            Set-ConfigNumericValue $compression 0.0035
+        }
         return
     }
     $area = $Sheet.Range('H144:N161')
@@ -3991,7 +3995,9 @@ function Add-CapacityCriteriaTable {
             $old.Formula='=IF('+ $ref +'="","No","Yes")'
         } else {
             $val=$old.Value2
-            if ($val -is [double]) {
+            if ($map[1] -eq 'Coupled.ASDCompressionLimit' -and [string]$val -eq '') {
+                Set-ConfigNumericValue $new 0.0035
+            } elseif ($val -is [double]) {
                 $Sheet.Cells.Item([int]$new.Row,[int]$new.Column).Value2 = [double]$val
             } elseif ($null -ne $val -and [string]$val -ne '') {
                 $new.Value2 = [string]$val
@@ -4230,7 +4236,7 @@ function Add-CoupledMaterialSettingsTable {
         @('Coupled.PeakStrain', '', '-', 'Модуль полной деформации у пика сжатия.'),
         @('Coupled.SteelClass', '', '-', 'Класс стали, для которого заданы параметры Config.'),
         @('Coupled.ConcreteLaw', 'ASD', '-', ''),
-        @('Coupled.ASDCompressionLimit', '', '-', 'ASD: явный предел эквивалентной полной деформации сжатия.'),
+        @('Coupled.ASDCompressionLimit', 0.0035, '-', 'Предел эквивалентной полной деформации сжатия ASD.'),
         @('Coupled.ASDTensionLimit', '', '-', 'ASD: жёсткий предел растяжения; пусто или 0 — без ограничения.')
     )
     for ($r = 0; $r -lt $rows.Count; $r++) {

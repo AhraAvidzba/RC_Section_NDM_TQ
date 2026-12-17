@@ -17,6 +17,8 @@ param(
     [switch]$All6Fixture,
     [switch]$All6HalfShear,
     [switch]$DirectSingles,
+    [switch]$PlanarSingles,
+    [ValidateSet('Ignore','UseDiagram')][string]$PlanarTension = 'Ignore',
     [ValidateSet('Rectangle','CompositeRectangles','Circle','PointedSection','HollowRectangle')][string]$GeometryFixture = 'Rectangle',
     [ValidateSet('Original','QuarterTurn','MirrorX')][string]$Orientation,
     [Alias('SoleComponentLoad')][double]$SoleSpatialLoad,
@@ -24,7 +26,8 @@ param(
     [ValidateSet('User','Auto')][string]$IntegrationMode = 'User',
     [ValidateSet('Excel','File')][string]$SnapshotStorage = 'Excel',
     [ValidateRange(25,100000)][int]$ForcePointTarget = 25,
-    [ValidateScript({$_ -gt 0 -and -not [double]::IsInfinity($_)})][double]$CompressionLimit = 0.001,
+    [ValidateScript({$_ -gt 0 -and -not [double]::IsInfinity($_)})][double]$CompressionLimit = 0.0035,
+    [switch]$LegacySteelLimits,
     [ValidateScript({$_ -gt 0 -and -not [double]::IsInfinity($_)})][double]$HoopSpacing = 37.5,
     [ValidateRange(1,86399)][int]$SearchSeconds,
     [switch]$UseExactYieldRatio,
@@ -34,6 +37,14 @@ param(
     [switch]$ExpectSearchBound
 )
 $ErrorActionPreference = 'Stop'
+
+# Ранее записанные специальные испытания сохраняют собственную асимметричную сталь.
+if ($VerifyPriorPeak -or $VerifyRecoveredCompression -or $VerifyDepartureRetry -or $VerifySpatialHandoff -or
+    $VerifyShortenedDecline -or $VerifyMixedQx -or $VerifyMixedQy -or $VerifyMixedQxy) {
+    if (-not $PSBoundParameters.ContainsKey('CompressionLimit')) { $CompressionLimit=0.001 }
+    $LegacySteelLimits=$true
+}
+if ($All6Fixture) { $LegacySteelLimits=$true }
 
 # Читает адреса настроек по ключам. Прогоны поддерживают прежнюю и текущую раскладки Config.
 function Get-ConfigValueAddresses([object]$Book) {
@@ -60,6 +71,13 @@ if ($IntegrationMode -eq 'Auto' -and ($PSBoundParameters.ContainsKey('ForcePoint
     throw 'Для проверки Auto оставьте ручную цель силовой квадратуры пустой.'
 }
 $single = $PSBoundParameters.ContainsKey('SoleSpatialLoad')
+if ($PSBoundParameters.ContainsKey('PlanarTension') -and -not $PlanarSingles) {
+    throw 'Режим растянутого бетона для сравнения относится только к серии -PlanarSingles.'
+}
+if ($PlanarSingles -and ($single -or $DirectSingles -or $All6Fixture -or $Orientation -or $ReverseMy -or
+    -not $MatrixCase -or -not $Full -or $IntegrationMode -ne 'User' -or $SnapshotStorage -ne 'Excel')) {
+    throw 'Для штатной проверки N и изгиба используйте отдельную серию -MatrixCase -Full с выводом в Excel.'
+}
 if ($Orientation) {
     $circleCase = $GeometryFixture -eq 'Circle' -and $Mask -eq 63 -and $Orientation -ne 'MirrorX'
     $hollowCase = $GeometryFixture -eq 'HollowRectangle' -and $Mask -eq 32 -and $Orientation -ne 'QuarterTurn'
@@ -179,8 +197,14 @@ try {
  $config.Range('I30:J30').Value2=30000.0
  $config.Range('J19').Value2=400.0
  $config.Range('I19').Value2=350.0
- $config.Range('I146').Value2=0.018
- $config.Range('J146').Value2=0.025
+ if ($LegacySteelLimits) {
+    $config.Range('I146').Value2=0.018
+    $config.Range('J146').Value2=0.025
+ }
+ $criteria=$book.Names.Item('rngCapacityCriteria').RefersToRange
+ $esc=$criteria.Cells.Item(2,2).Value2
+ $est=$criteria.Cells.Item(2,3).Value2
+ if ($esc -le 0 -or $est -le 0) {throw 'Проверьте пределы сжатия и растяжения TwoLine на Config.'}
  $config.Range('K6').Value2='kN'
  $config.Range('K7').Value2='kN*m'
  $config.Range($addresses['Plot.Enabled']).Value2='Yes'
@@ -204,7 +228,8 @@ try {
     $book.Names.Item('rngCapacityCriteria').RefersToRange.Cells.Item(7,2).Value2=[double]$SearchSeconds
  }
  if ($Full) { [void]$config.Range('I150').ClearContents() } else { $config.Range('I150').Value2=5.0 }
- $config.Range('J51').Value2='UseDiagram'
+ if ($PlanarSingles) { $config.Range('J51').Value2=$PlanarTension }
+ else { $config.Range('J51').Value2='UseDiagram' }
  $hoopRow = @{Rectangles=71;Circle=24;PointedSection=112;HollowRectangle=161}[$recipe]
  $geometry.Range("B$hoopRow").Value2='Контур'
  $geometry.Range("C$hoopRow").Value2=8.0
@@ -240,7 +265,10 @@ try {
  $config.Range('I154').Value2='ULS(I)'
  $config.Range('J154').Value2=200000.0
  $config.Range('K154:L154').Value2=240.0
- $config.Range('M154:N154').Value2=0.02
+ $hoopCompression=if ($LegacySteelLimits) {0.02} else {$esc}
+ $hoopTension=if ($LegacySteelLimits) {0.02} else {$est}
+ $config.Range('M154').Value2=[double]$hoopCompression
+ $config.Range('N154').Value2=[double]$hoopTension
  $config.Range('I6').Value2='kN'
  $config.Range('I7').Value2='kN*m'
  $config.Range('I13').Value2='Tension'
@@ -306,6 +334,21 @@ try {
         $selected += $componentNames[$i]
     }
  }
+ if ($PlanarSingles) {
+    # ДЛЯ ТЕСТОВ. В одной книге проверяем штатный выбор плоского решателя по всем трём направлениям.
+    $config.Range('B13:B14').Value2=0.0
+    [void]$data.ClearContents()
+    $values=@(100.0,-100.0,8.0,-8.0,3.0,-3.0)
+    $ids=@('Nplus','Nminus','Mxplus','Mxminus','Myplus','Myminus')
+    for ($i=0; $i -lt 6; $i++) {
+        $axis=[int][Math]::Floor($i/2)
+        $data.Cells.Item($i+1,1).Value2=$ids[$i]
+        $data.Cells.Item($i+1,5).Value2='PR1'
+        foreach ($column in $columns) { $data.Cells.Item($i+1,$column).Value2=0.0 }
+        $data.Cells.Item($i+1,$columns[$axis]).Value2=[double]$values[$i]
+        $data.Cells.Item($i+1,$axis+10).Value2=1.0
+    }
+ }
  if ($DirectSingles) {
     $config.Range('B13:B14').Value2=0.0
     $config.Range('M51').Value2='UseDiagram'
@@ -344,20 +387,21 @@ try {
  $book.Close($false)
  $book=$excel.Workbooks.Open($testBook,0,$true)
  $summaryRange=$book.Names.Item('rngBatchSummary').RefersToRange.Cells.Item(1,1).Resize(18,32)
- $strengthRange=$book.Names.Item('rngStrengthSummaryAnchor').RefersToRange.Cells.Item(1,1).Offset(-2,0).Resize(4,55)
+ $strengthRowCount=if ($PlanarSingles) {8} else {4}
+ $strengthRange=$book.Names.Item('rngStrengthSummaryAnchor').RefersToRange.Cells.Item(1,1).Offset(-2,0).Resize($strengthRowCount,55)
  $summary=$summaryRange.Value2
  $strength=$strengthRange.Value2
  if ($summary -isnot [Array] -or $summary.Rank -ne 2 -or $strength -isnot [Array] -or $strength.Rank -ne 2) {
     throw "Не удалось прочитать таблицы сводки и прочности в сохранённой копии $testBook."
  }
  $fields=@()
- for ($i=0; $i -lt 4; $i++) {
+ for ($i=0; $i -lt $strengthRowCount; $i++) {
   $vals=@()
   for ($j=0; $j -lt 55; $j++) { $vals+= $strength.GetValue($i+1,$j+1) }
   $fields+= ,$vals
  }
  $results=@()
- $outputRows=if ($DirectSingles) {13..18} else {13}
+ $outputRows=if ($DirectSingles -or $PlanarSingles) {13..18} else {13}
  foreach ($row in $outputRows) {
   $line=@()
   for ($col=1; $col -le 32; $col++) {$line+= $summary.GetValue($row,$col)}
@@ -379,7 +423,51 @@ try {
  $savedMaxLambda=$savedConfig.Range($savedAddresses['Capacity.MaxLambda']).Value2
  if ($savedMaxLambda -ne $MaxLambda) {throw 'После сохранения изменилась заданная граница поиска λ.'}
  $proof=[ordered]@{source=$sourceHash;mask=$Mask;maxLambda=$savedMaxLambda;full=[bool]$Full;directSingles=[bool]$DirectSingles;duration=$timer.Elapsed.TotalSeconds;message=[string]$calc;batch=$results;strength=$fields;integrationMode=$savedMode;forcePointTarget=$savedForcePointTarget;compressionLimit=$savedCompressionLimit;hoopSpacing=$savedHoopSpacing}
- if ($GeometryFixture -ne 'Rectangle' -or ($single -and $MatrixCase -and $IntegrationMode -eq 'User')) {
+ $proof['steelLimits']=@(foreach ($cell in 'I146','J146','M154','N154') { $savedConfig.Range($cell).Value2 })
+ $proof['planarCompressionLimit']=$savedConfig.Range('I148').Value2
+ $steelExpected=@($esc,$est,$hoopCompression,$hoopTension)
+ for ($i=0; $i -lt 4; $i++) {
+    if ($proof.steelLimits[$i] -ne $steelExpected[$i]) {throw 'После открытия книги изменился предел деформации арматуры.'}
+ }
+ if ($PlanarSingles) {
+    $inputRows=$book.Names.Item('rngLoadCombinations').RefersToRange.Cells.Item(2,1).Resize(6,15).Value2
+    $proof.Remove('mask')
+    $proof['planarTension']=$savedConfig.Range('J51').Value2
+    if ($proof.planarTension -cne $PlanarTension) {throw 'Изменился режим работы растянутого бетона.'}
+    $proof['geometryFixture']=$GeometryFixture
+    $proof['recipe']=$savedConfig.Range('B26').Value2
+    $proof['offset']=@($savedConfig.Range('B13').Value2,$savedConfig.Range('B14').Value2)
+    # При UltimateStrain сохранены интегралы фактического НДС. Нулевая цель имеет абсолютный допуск Config.
+    $proof['tolerances']=@(foreach ($key in 'Solver.ToleranceN','Solver.ToleranceMx','Solver.ToleranceMy') {
+        $tolerance=$savedConfig.Range($savedAddresses[$key]).Value2
+        if ($tolerance -le 0.0) {throw "В сохранённой книге отсутствует допуск $key."}
+        [double]$tolerance
+    })
+    $proof['inputs']=@(for ($i=1; $i -le 6; $i++) { ,@(foreach ($j in 1..15) {$inputRows.GetValue($i,$j)}) })
+    $proof | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $Folder 'InputToResults.json') -Encoding UTF8
+    if ($proof.recipe -ne $recipe -or $proof.offset[0] -ne 0 -or $proof.offset[1] -ne 0) {throw 'Изменилась геометрия или точка приложения.'}
+    for ($i=0; $i -lt 6; $i++) {
+        $axis=[int][Math]::Floor($i/2)
+        $row=$fields[$i+2]
+        if ($proof.inputs[$i][0] -cne $ids[$i] -or $proof.inputs[$i][4] -cne 'PR1' -or $results[$i][0] -cne $ids[$i] -or
+            $row[0] -cne $ids[$i] -or $row[36] -notin 'LoadMultiplier','UltimateStrain' -or
+            $row[29] -ne 'OK' -or $row[51] -ne 'OK' -or $row[37] -le 0.0) {throw "Проверьте плоское НДС и предел $($ids[$i])."}
+        for ($j=0; $j -lt 6; $j++) {
+            $flag=[int]($j -eq $axis)
+            $v=$inputRows.GetValue($i+1,$columns[$j])
+            if ($null -eq $v -or $v -ne $flag*$values[$i] -or [double]$inputRows.GetValue($i+1,10+$j) -ne $flag) {
+                throw "Изменилась нагрузка $($ids[$i]) или её маска."
+            }
+            $allowed=if ($j -lt 3 -and $j -ne $axis) {$proof.tolerances[$j]} else {1.0e-8}
+            if ($null -eq $row[38+$j] -or [Math]::Abs([double]$row[38+$j]-$v*$row[37]) -gt $allowed) {
+                throw "В плоском результате $($ids[$i]) неверное усилие $($componentNames[$j])."
+            }
+        }
+        Write-Output "$($ids[$i]) $($row[36]) $($row[38+$axis])"
+    }
+    return
+ }
+ if ($GeometryFixture -ne 'Rectangle' -or ($MatrixCase -and $IntegrationMode -eq 'User' -and -not $DirectSingles)) {
     if ($savedConfig.Range('B26').Value2 -ne $recipe) {throw 'После сохранения изменился рецепт сечения.'}
     $contourAnchor=$book.Names.Item('rngNDMSectionContours').RefersToRange.Cells.Item(1,1)
     $contours=$contourAnchor.Resize(48,17).Value2

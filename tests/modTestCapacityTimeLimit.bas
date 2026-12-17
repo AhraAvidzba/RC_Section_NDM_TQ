@@ -27,6 +27,8 @@ Public Function TestCapacityTimeLimitContract() As String
     Set selected = analysis.CompleteCapacityRetry(first, repeated, "Проверка повтора. ", True)
     If selected.Status <> "TimeOut" Or selected.ResultMeta.ResultCode <> rcTimeLimitReached Then Err.Raise 5, , "Потеряна причина остановки повтора."
     If Not selected.HasConfirmedLowerBound Or selected.ConfirmedLowerLambda <> 2.5 Then Err.Raise 5, , "Потеряна большая граница первой попытки."
+    If selected.ResultMeta.resultComment <> "Остановлен повтор. Лимит 240 с после пика; сохранена граница первой попытки." Then _
+        Err.Raise 5, , "Этап остановки повторного расчёта ошибочно отнесён к сохранённой первой ветви."
     If selected.HasUltimatePoint Or selected.ReserveFactor <> 0# Or selected.LambdaCapacity <> 0# Then Err.Raise 5, , "Неподтверждённая несущая способность."
     If policy.IsFinished(selected.Status) Or Not policy.MetaRequiresAttention(selected.ResultMeta) Then Err.Raise 5, , "Неверная интерпретация незавершённого расчёта."
     If Not TryReadSnapshotStatus("timeout", parsed) Or parsed <> "TimeOut" Then Err.Raise 5, , "Статус не читается из снимка."

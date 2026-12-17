@@ -15,6 +15,7 @@ DRIVER = Path(__file__).with_name('Test-CoupledWorksheetPeak.ps1')
 COMPONENTS = ('N', 'Mx', 'My', 'T', 'Qx', 'Qy')
 GEOMETRIES = ('Rectangle', 'CompositeRectangles', 'Circle', 'PointedSection', 'HollowRectangle')
 HARD_MASKS = (28, 32, 42, 48, 52, 60, 62)
+STANDARD_LIMITS = dict(compressionLimit=.0035, planarCompressionLimit=.0035, steelLimits=[.025]*4)
 CONFIRMED = re.compile(r'Поиск подтверждён за ([\d.,]+) с от начала')
 QUADRATURE = re.compile(r'Силовая квадратура: User; заданная цель (\d+); фактически силовых точек (\d+)')
 
@@ -25,6 +26,12 @@ def write_json(path, value):
     temporary.replace(path)
 
 
+def check_limits(saved, expected):
+    """Сверяет оба знака двух классов стали и два независимых предела бетона."""
+    for key, value in expected.items():
+        assert saved[key] == value, f'{key}: ожидалось {value}, получено {saved[key]}'
+
+
 def run_case(engine, driver, source, digest, output, points, mode, mask, attempt,
              geometry='Rectangle', max_lambda=100):
     """Запускает отдельную копию Excel и проверяет результат после повторного открытия книги."""
@@ -33,7 +40,8 @@ def run_case(engine, driver, source, digest, output, points, mode, mask, attempt
     budget = 240 if mode == 'full' else 120
     command = [engine, '-NoProfile', '-File', str(driver), '-Source', str(source), '-Folder', str(folder), '-Mask', str(mask),
                '-SearchSeconds', str(budget), '-ForcePointTarget', str(points), '-UseExactYieldRatio', '-MatrixCase',
-               '-GeometryFixture', geometry, '-MaxLambda', str(max_lambda)]
+               '-GeometryFixture', geometry, '-MaxLambda', str(max_lambda),
+               '-CompressionLimit', str(STANDARD_LIMITS['compressionLimit'])]
     if mode == 'full':
         command.append('-Full')
     wrapper_log = output / (folder.name + '.log')
@@ -46,6 +54,7 @@ def run_case(engine, driver, source, digest, output, points, mode, mask, attempt
                   geometry=geometry, max_lambda=max_lambda)
     try:
         record = json.loads((folder / 'InputToResults.json').read_bytes())
+        check_limits(record, STANDARD_LIMITS)
         row = record['strength'][2]
         assert record['source'].lower() == digest and record['mask'] == mask and record['full'] == (mode == 'full')
         assert record['forcePointTarget'] == points and record['integrationMode'] == 'User'
@@ -93,7 +102,7 @@ def run_matrix(args):
     geometry = getattr(args, 'geometry', 'Rectangle')
     max_lambda = getattr(args, 'max_lambda', None) or (100 if geometry == 'Rectangle' else 1024)
     write_json(args.out / 'Inputs.json', dict(source=source.as_posix(), source_sha256=digest, points=args.points,
-                                             geometry=geometry, max_lambda=max_lambda,
+                                             geometry=geometry, max_lambda=max_lambda, limits=STANDARD_LIMITS,
                                              modes=modes, masks=masks, workers=args.workers,
                                              driver_sha256=sha256(driver.read_bytes()).hexdigest()))
     engine = shutil.which('pwsh')

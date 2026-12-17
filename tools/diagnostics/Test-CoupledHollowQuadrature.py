@@ -18,7 +18,7 @@ def read_material(path):
     """Читает узлы номинальных ветвей и повреждение из фактической модели Excel."""
     raw = path.read_bytes()
     modulus, poisson, limit, single = struct.unpack_from('<3di', raw)
-    assert single == 1 and limit == .001
+    assert single == 1 and limit in (.001, .0035)
     pos = 28
     args = [modulus, poisson]
     for branch in 'TC':
