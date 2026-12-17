@@ -21,6 +21,7 @@ Private mDetails As String, mReady As Boolean, mUsed As Boolean
 Private mPeak As Double, mError As Double, mActual() As Double, mDesign As Boolean, mByDrop As Boolean
 Private mPeakFields As Collection
 Private mCheckpointChecks As Long, mCheckpointHits As Long
+Private mSupportPoint As Long, mSupportError As Double
 Private mObserver As CCoupledNewtonSolver ' Один набор операторов и копия профиля на время проверки пика и спада.
 
 ' Фиксирует путь и общие часы поиска для проверки уже принятых точек.
@@ -86,6 +87,7 @@ Friend Function Confirm(ByVal branch As CCoupledFieldContinuation) As Boolean
         mDetails = "После пика " & CStr(top) & " достигнуто " & CStr(load) & _
             ". Неопределённости равновесий " & CStr(estimate) & " и " & CStr(tailError) & "."
         If mPolicy.HasRequiredPeakDrop(top, estimate, load, tailError) Then Exit Do
+        If HasSupportingDrop(branch, fields, trace, peak, top - estimate, load, tailError) Then Exit Do
         If Not branch.AdvanceDropWitness Then Exit Function
     Loop
     If mBudget.IsExpired Then Exit Function
@@ -97,6 +99,28 @@ Friend Function Confirm(ByVal branch As CCoupledFieldContinuation) As Boolean
     Next i
     mPeak = top: mActual = actual: mError = estimate: mByDrop = Not material
     Confirm = True
+End Function
+
+' Максимум пройденной ветви не меньше нагрузки в любом её равновесии до спада.
+' Проверяет нижнюю границу по соседу слева. Поле пика и его собственная неопределённость сохраняются.
+Private Function HasSupportingDrop(ByVal branch As CCoupledFieldContinuation, ByVal fields As Collection, _
+        ByVal trace As CCoupledLoadTrace, ByVal peak As Long, ByVal peakLower As Double, _
+        ByVal following As Double, ByVal followingError As Double) As Boolean
+    If peak <= 3 Or peakLower <= 0# Or mBudget.IsExpired Then Exit Function
+    Dim index As Long, fraction As Double, factor As Double, supportActual() As Double, estimate As Double
+    index = peak - 1
+    trace.ReadPoint index, fraction, factor
+    If fraction <> 1# Or factor <= peakLower Then Exit Function
+    If Not mPolicy.HasRequiredPeakDrop(factor, 0#, following, followingError) Then Exit Function
+    If mSupportPoint <> index Then
+        If Not ReadAcceptedPoint(branch, fields, index, factor, estimate, supportActual) Then Exit Function
+        mSupportError = estimate
+        mSupportPoint = index
+    End If
+    If Not mPolicy.HasRequiredPeakDrop(factor, mSupportError, following, followingError) Then Exit Function
+    mDetails = mDetails & " Опорное равновесие " & CStr(index) & ", lambda " & CStr(factor) & _
+        ", неопределённость " & CStr(mSupportError) & "."
+    HasSupportingDrop = True
 End Function
 
 ' Восстанавливает состояние перед точкой и проверяет её усилия без изменения основной истории.

@@ -21,6 +21,9 @@ MATERIAL = re.compile(
 DROP = re.compile(
     rf'После пика ({NUMBER}) достигнуто ({NUMBER})\. Неопределённости равновесий ({NUMBER}) и ({NUMBER})\.(?=\s|$)'
 )
+SUPPORT = re.compile(
+    rf'Опорное равновесие (\d+), lambda ({NUMBER}), неопределённость ({NUMBER})\.(?=\s|$)'
+)
 
 
 def test_load_comparison():
@@ -157,10 +160,23 @@ def test_termination(record, report, curve, peak):
     assert math.isclose(reported_peak, peak, rel_tol=1.e-13)
     assert math.isclose(after, curve[-1][1], rel_tol=1.e-13)
     assert min(after, after_error, peak_error) >= 0. and peak_error < peak
-    assert after + after_error <= .95 * (peak - peak_error) + 1.e-12
+    lower = peak - peak_error
+    support = {}
+    if 'Опорное равновесие' in report:
+        detail, = SUPPORT.findall(report)
+        position = int(detail[0])
+        load,error = (float(value.replace(',', '.')) for value in detail[1:])
+        # Номер в протоколе начинается с единицы. Требуется сосед до первого достижения пика.
+        assert position >= 3 and position == next(i for i,(_,value) in enumerate(curve) if value == peak)
+        assert math.isclose(curve[position-1][1],load,rel_tol=1.e-13)
+        assert 0. < error < load and lower < load-error <= peak
+        assert after + after_error > .95 * lower
+        lower = load-error
+        support = dict(support_point=position, support_factor=load, support_error=error)
+    assert after + after_error <= .95 * lower + 1.e-12
     return dict(reason='drop', end_lambda=after, observed_drop_percent=100. * (1. - after / peak),
-                certified_drop_percent=100. * (1. - (after + after_error) / (peak - peak_error)),
-                peak_error=peak_error, end_error=after_error)
+                certified_drop_percent=100. * (1. - (after + after_error) / lower),
+                peak_error=peak_error, end_error=after_error, **support)
 
 
 def test_case(comparison, series, inputs, record):

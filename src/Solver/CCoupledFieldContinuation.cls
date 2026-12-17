@@ -55,6 +55,7 @@ Private mAffineAttempts As Long, mAffineAccepted As Long
 Private mEventChecks As Long, mEventAccepted As Long
 Private mPeakBefore As CCoupledASDHistoryCheckpoint, mTailBefore As CCoupledASDHistoryCheckpoint
 Private mPeakBeforeIndex As Long, mTailBeforeIndex As Long
+Private mSupportBefore As CCoupledASDHistoryCheckpoint, mSupportBeforeIndex As Long
 
 ' Фиксирует общий бюджет и единые допуски; отдельные значения по типу нагрузки отсутствуют.
 Friend Sub Initialize(ByVal solver As CCoupledNewtonSolver, ByVal path As CLoadPathVector, _
@@ -614,9 +615,13 @@ Private Function FinishPathOrigin(ByVal factor As Double) As Boolean
     FinishPathOrigin = True
 End Function
 
-' Сохраняет неизменяемые снимки перед пиком и текущим правым плечом; другие истории ими не подменяются.
+' Перед новым пиком сохраняет ссылку на префикс предыдущей точки для проверки нижней границы максимума.
 Private Sub CacheTrialPrefix(ByVal index As Long, ByVal newPeak As Boolean)
     If Not mPolicy.StopAfterFirstPeak Then Exit Sub
+    If newPeak Then
+        Set mSupportBefore = mTailBefore
+        mSupportBeforeIndex = mTailBeforeIndex
+    End If
     Set mTailBefore = mSolver.CaptureASDHistory: mTailBeforeIndex = index
     If newPeak Then Set mPeakBefore = mTailBefore: mPeakBeforeIndex = index
 End Sub
@@ -627,6 +632,8 @@ Friend Function CheckpointBefore(ByVal index As Long) As CCoupledASDHistoryCheck
         Set CheckpointBefore = mPeakBefore
     ElseIf index = mTailBeforeIndex Then
         Set CheckpointBefore = mTailBefore
+    ElseIf index = mSupportBeforeIndex Then
+        Set CheckpointBefore = mSupportBefore
     End If
 End Function
 
