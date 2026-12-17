@@ -99,21 +99,24 @@ def test_resultant_properties(path):
         return values
 
 
-def test_saved_equilibrium(path, loads, limit):
+def test_saved_equilibrium(path, loads, limit, area_mm2=300. * 500., offset_mm=(15., -20.), area_rel_tol=1.e-13):
     """Сверяет шестикомпонентный перенос и невязки, не вызывая формул книги."""
     properties = test_resultant_properties(path)
     diagnostics = {}
     for state, actions in (('StrengthState', loads), ('CapacityState', limit)):
+        if actions is None:
+            continue
         prefix = f'State.{state}.Equilibrium.'
         def value(key):
             return properties[prefix + key]
 
         assert value('Reference') == 'ConcreteMeshCentroid'
         area, lever = value('ResidualArea') * 1.e6, value('ResidualLength')
-        assert math.isclose(area, 300. * 500., rel_tol=1.e-13) and lever > 0.
+        assert math.isclose(area, area_mm2, rel_tol=area_rel_tol) and lever > 0.
         n, mx, my, torsion, qx, qy = actions
-        # Единицы ввода — кН и кН·м. Точка приложения смещена на (+15, −20) мм.
-        center = (n, mx - .020 * n, my + .015 * n, torsion + .015 * qy + .020 * qx, qx, qy)
+        # Для переноса к центру сечения преобразуем смещения из мм в м.
+        x, y = (value * .001 for value in offset_mm)
+        center = (n, mx + y * n, my + x * n, torsion + x * qy - y * qx, qx, qy)
         normalized, restored = [], []
         for component, expected in zip(('N', 'Mx', 'My', 'T', 'Qx', 'Qy'), center, strict=True):
             target = value('Target.' + component)

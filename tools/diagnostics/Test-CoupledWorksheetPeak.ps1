@@ -4,6 +4,7 @@ param(
     [Parameter(Mandatory)][string]$Source,
     [Parameter(Mandatory)][string]$Folder,
     [ValidateRange(1,63)][int]$Mask = 52,
+    [ValidateRange(2,100000)][int]$MaxLambda = 100,
     [switch]$Full,
     [switch]$VerifyPriorPeak,
     [switch]$VerifyRecoveredCompression,
@@ -18,6 +19,7 @@ param(
     [switch]$DirectSingles,
     [ValidateSet('Rectangle','CompositeRectangles','Circle','PointedSection','HollowRectangle')][string]$GeometryFixture = 'Rectangle',
     [double]$SoleSpatialLoad,
+    [switch]$ReverseMy,
     [ValidateSet('User','Auto')][string]$IntegrationMode = 'User',
     [ValidateSet('Excel','File')][string]$SnapshotStorage = 'Excel',
     [ValidateRange(25,100000)][int]$ForcePointTarget = 25,
@@ -27,7 +29,8 @@ param(
     [switch]$UseExactYieldRatio,
     [switch]$MatrixCase,
     [switch]$ExpectTimeOut,
-    [switch]$ExpectDescendingNumFail
+    [switch]$ExpectDescendingNumFail,
+    [switch]$ExpectSearchBound
 )
 $ErrorActionPreference = 'Stop'
 
@@ -56,6 +59,9 @@ if ($IntegrationMode -eq 'Auto' -and ($PSBoundParameters.ContainsKey('ForcePoint
     throw 'Для проверки Auto оставьте ручную цель силовой квадратуры пустой.'
 }
 $single = $PSBoundParameters.ContainsKey('SoleSpatialLoad')
+if ($ReverseMy -and ($single -or $All6Fixture -or $DirectSingles -or -not $MatrixCase)) {
+    throw 'Обратный знак My применяется к смешанному сочетанию без эталона отдельной нагрузки.'
+}
 if ($single -and ($DirectSingles -or $Mask -notin 8,16,32 -or $SoleSpatialLoad -eq 0.0 -or
     [double]::IsNaN($SoleSpatialLoad) -or [double]::IsInfinity($SoleSpatialLoad))) {
     throw 'Для одной пространственной нагрузки выберите T, Qx или Qy и конечную ненулевую величину.'
@@ -71,10 +77,13 @@ if ($All6Fixture) {
     $catalog = Get-Content -LiteralPath (Join-Path $PSScriptRoot '../../tests/fixtures/ConcreteCapacityPaths.json') -Raw | ConvertFrom-Json
     $fixture = if ($All6HalfShear) { $catalog.cases.All6Q50 } elseif ($HoopSpacing -eq 150) { $catalog.cases.All6Hoop } else { $catalog.cases.All6 }
 }
+if ($ExpectSearchBound -and (-not $Full -or -not $MatrixCase -or $ExpectTimeOut -or $DirectSingles -or $VerifyPriorPeak)) {
+    throw 'Границу поиска проверяйте в полном матричном расчёте без проверки других причин остановки.'
+}
 if ($ExpectTimeOut -and (-not $PSBoundParameters.ContainsKey('SearchSeconds') -or $DirectSingles -or $VerifyPriorPeak)) {
     throw 'Для проверки причины TimeOut задайте бюджет одного поиска предела.'
 }
-if ($ExpectDescendingNumFail -and ($ExpectTimeOut -or $DirectSingles -or $VerifyPriorPeak)) {
+if ($ExpectDescendingNumFail -and ($ExpectTimeOut -or $ExpectSearchBound -or $DirectSingles -or $VerifyPriorPeak)) {
     throw 'Для проверки несходимости выберите один ожидаемый исход поиска.'
 }
 if ($VerifyPriorPeak -and ($Mask -ne 50 -or -not $Full -or $DirectSingles)) {
@@ -154,7 +163,7 @@ try {
  $config.Range('B22').Value2='No'
  $config.Range($addresses['Solver.MaxIterations']).Value2=30.0
  $config.Range($addresses['Capacity.SolverMaxIterations']).Value2=30.0
- $config.Range($addresses['Capacity.MaxLambda']).Value2=100.0
+ $config.Range($addresses['Capacity.MaxLambda']).Formula=$MaxLambda.ToString($invariantCulture)
  $config.Range($addresses['Capacity.ToleranceLambda']).Value2=0.1
  $config.Range('I27:I28').Value2=30.0
  $config.Range('J27:J28').Value2=3.0
@@ -195,7 +204,11 @@ try {
  $geometry.Range("E$hoopRow").Value2=30.0
  $geometry.Range("F$hoopRow").Value2='A240'
  if ($GeometryFixture -eq 'HollowRectangle') {
-    $geometry.Range('C123').Value2=60.0
+    # В оформленной книге размеры могут ссылаться на пустые поля листа «Расчет».
+    $dimensions = @(500,800,60,200,500,30,0,0)
+    for ($i=0; $i -lt $dimensions.Count; $i++) {
+        $geometry.Range('C'+(121+$i)).Formula=$dimensions[$i].ToString($invariantCulture)
+    }
     $geometry.Range('B162').Value2='Контур'
     $geometry.Range('C162').Value2=8.0
     $geometry.Range('D162').Formula='=' + $HoopSpacing.ToString('R',$invariantCulture)
@@ -236,18 +249,11 @@ try {
  }
  $data=$config.Range('H71:V100')
  [void]$data.ClearContents()
- foreach ($row in 71) {
-  $config.Range("H$row").Value2="Coupled$row"
-  $config.Range("I$row").Value2=-100.0
-  $config.Range("J$row").Value2=-8.0
-  $config.Range("K$row").Value2=3.0
-  $config.Range("L$row").Value2='PR1'
- }
- $config.Range('N71').Value2=1.0
- $config.Range('O71').Value2=12.0
- $config.Range('P71').Value2=-9.0
+ $config.Range('H71').Value2='Coupled71'
+ $config.Range('L71').Value2='PR1'
  $componentNames = @('N', 'Mx', 'My', 'T', 'Qx', 'Qy')
  $expected = @(-100.0, -8.0, 3.0, 1.0, 12.0, -9.0)
+ if ($ReverseMy) { $expected[2] = -$expected[2] }
  $columns=@(2,3,4,7,8,9)
  if ($single -or $All6Fixture) {
     $config.Range('B13:B14').Value2=0.0
@@ -258,8 +264,10 @@ try {
         } else {
             $expected[$i]=if ($Mask -eq (1 -shl $i)) { $SoleSpatialLoad } else {0.0}
         }
-        $data.Cells.Item(1,$columns[$i]).Value2=[double]$expected[$i]
     }
+ }
+ for ($i=0; $i -lt 6; $i++) {
+    $data.Cells.Item(1,$columns[$i]).Value2=[double]$expected[$i]
  }
  $selected = @()
  for ($i = 0; $i -lt $componentNames.Count; $i++) {
@@ -338,7 +346,9 @@ try {
  if ($savedCompressionLimit -ne $CompressionLimit -or $savedHoopSpacing -ne $HoopSpacing) {
     throw 'После открытия книги изменился предел сжатия бетона или шаг хомута.'
  }
- $proof=[ordered]@{source=$sourceHash;mask=$Mask;full=[bool]$Full;directSingles=[bool]$DirectSingles;duration=$timer.Elapsed.TotalSeconds;message=[string]$calc;batch=$results;strength=$fields;integrationMode=$savedMode;forcePointTarget=$savedForcePointTarget;compressionLimit=$savedCompressionLimit;hoopSpacing=$savedHoopSpacing}
+ $savedMaxLambda=$savedConfig.Range($savedAddresses['Capacity.MaxLambda']).Value2
+ if ($savedMaxLambda -ne $MaxLambda) {throw 'После сохранения изменилась заданная граница поиска λ.'}
+ $proof=[ordered]@{source=$sourceHash;mask=$Mask;maxLambda=$savedMaxLambda;full=[bool]$Full;directSingles=[bool]$DirectSingles;duration=$timer.Elapsed.TotalSeconds;message=[string]$calc;batch=$results;strength=$fields;integrationMode=$savedMode;forcePointTarget=$savedForcePointTarget;compressionLimit=$savedCompressionLimit;hoopSpacing=$savedHoopSpacing}
  if ($GeometryFixture -ne 'Rectangle') {
     if ($savedConfig.Range('B26').Value2 -ne $recipe) {throw 'После сохранения изменился рецепт сечения.'}
     $contourAnchor=$book.Names.Item('rngNDMSectionContours').RefersToRange.Cells.Item(1,1)
@@ -405,11 +415,19 @@ try {
  # На листе предельные усилия относятся к точке приложения и сохраняют заданные единицы.
  $row = $fields[2]
  if ($All6Fixture -and $results[0][5] -cne 'OK') {throw 'НДС исходного сочетания All6 не подтверждено.'}
- if ($ExpectTimeOut -or $ExpectDescendingNumFail) {
+ if ($ExpectTimeOut -or $ExpectDescendingNumFail -or $ExpectSearchBound) {
     $failureStatus=if ($ExpectTimeOut) {'TimeOut'} else {'NumFail'}
-    $matchesReason=if ($ExpectTimeOut) {$row[1] -like 'Лимит*с*'} else {$row[1] -match '^NumFail.*(нисходящ|пика|спада)'}
-    if ($results[0][6] -cne $failureStatus -or $row[51] -cne $failureStatus -or -not $matchesReason -or $row[1] -like '*Исходная строка*') {
-        throw "В сводке отсутствует короткая причина $failureStatus. $($row[1])"
+    $resultComment=if ($ExpectSearchBound) {$row[34]} else {$row[1]}
+    $matchesReason=if ($ExpectTimeOut) {
+        $resultComment -like 'Лимит*с*'
+    } elseif ($ExpectSearchBound) {
+        $resultComment -like "NumFail*Последняя проба выше границы поиска λ = $MaxLambda." -and
+            $row[1] -like "*Последняя проба выше границы поиска λ = $MaxLambda.*"
+    } else {
+        $resultComment -match '^NumFail.*(нисходящ|пика|спада)'
+    }
+    if ($results[0][6] -cne $failureStatus -or $row[51] -cne $failureStatus -or -not $matchesReason -or $resultComment -like '*Исходная строка*') {
+        throw "В сводке отсутствует короткая причина $failureStatus. $resultComment"
     }
     foreach ($column in 37,38,39,40,41,42,43,50) {
         if ($null -ne $row[$column] -and [string]$row[$column] -ne '') { throw "После $failureStatus в предельных усилиях или запасе выведено число." }

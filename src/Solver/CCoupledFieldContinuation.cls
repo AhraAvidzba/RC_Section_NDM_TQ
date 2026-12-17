@@ -39,6 +39,7 @@ Private mRectangularAttempts As Long, mRectangularAccepted As Long
 Private mEndUse As Double, mEndFactor As Double, mUncertainty As Double, mRemainder As Double
 Private mEndMeasure As Double, mEndPhysicalLimit As Double
 Private mLastFailure As String, mReady As Boolean, mFollowed As Boolean
+Private mLastTrialAboveMaximum As Boolean ' Указывает выход последней пробной нагрузки за техническую границу.
 Private mProgress As ICoupledContinuationProgress
 Private mTryOrdinary As Boolean, mOrdinaryAttempts As Long, mOrdinaryAccepted As Long
 Private mOrdinarySeedReused As Long
@@ -198,6 +199,7 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
     Dim lastLength As Double, desiredCoordinate As Double, tangentPhase() As Double, priorAccepted() As Double, predictionPasses As Long, predictionChange As Double, probeFraction As Double, priorDistance As Double
     Dim tangentForecast() As Double, tangentGuess As Double, tangentStep As Double, tangentTarget As Double
     Dim tangentOrigin As Double, tangentRevision As Long, stepScale As Double
+    mLastTrialAboveMaximum = False
     If TryAdvanceToPathOrigin(factor) Then AdvanceField = True: Exit Function
     anchor = mFields(mFields.Count): older = GeomMax(mVariableStart, mFields.Count - DIRECTION_WINDOW): past = mFields(older)
     motion = anchor
@@ -307,7 +309,7 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
             For i = 1 To UBound(anchor): forecast(i) = anchor(i) + predictionStep * motion(i) / span: Next i
             guess = factor + predictionStep * (factor - priorFactor) / span
             desiredCoordinate = coordinate + h
-            mLastFailure = vbNullString
+            mLastFailure = vbNullString: mLastTrialAboveMaximum = False
             If material Is Nothing Then
                 If tangentStep <= 0# Or tangentRevision <> mSolver.AcceptedRevision Then
                     priorAccepted = mFields(mFields.Count - 1)
@@ -434,7 +436,10 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
                     End If
                 End If
                 If found <= 0# Then mLastFailure = "Пройденная ветвь вернулась к нулевой переменной нагрузке."
-                If found > mMaximum Then mLastFailure = "Продолжение вышло за границу Capacity.MaxLambda."
+                If found > mMaximum Then
+                    mLastTrialAboveMaximum = True
+                    mLastFailure = "Продолжение вышло за границу Capacity.MaxLambda."
+                End If
             End If
 RejectTrial:
             mRejected = mRejected + 1
@@ -725,6 +730,9 @@ Private Sub StopUnfinished(ByVal timedOut As Boolean, Optional ByVal reason As S
     If timedOut Then cause = "TimeOut"
     mMeta.SetResult IIf(timedOut, rsTimeOut, rsNumericalFailure), IIf(timedOut, rcTimeLimitReached, rcNumericalFailure), rkCapacity, _
         mPolicy.UnfinishedComment(cause, declined, descending, False, materialAwaitingPeak:=mMaterialEnd), Diagnostics()
+    If Not timedOut And mLastTrialAboveMaximum And Not mMaterialEnd Then
+        mMeta.ResultComment = mMeta.ResultComment & " Последняя проба выше границы поиска " & ChrW$(&H3BB) & " = " & CStr(mMaximum) & "."
+    End If
     If Len(reason) > 0 Then mMeta.ResultComment = mMeta.ResultComment & " " & reason
 End Sub
 
