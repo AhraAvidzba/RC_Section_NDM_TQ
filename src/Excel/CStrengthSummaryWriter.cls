@@ -711,15 +711,22 @@ Private Sub PutStatePlane(ByRef data() As Variant, ByVal rowIndex As Long, _
     data(rowIndex, colKy) = OutputCurvature(stateResult.KappaY, units)
 End Sub
 
-' Пишет экстремумы состояния по флагам наличия физической зоны.
+' В связанном состоянии знак продольной деформации определяется независимо от знака напряжения.
 Private Sub PutStateExtremes(ByRef data() As Variant, ByVal rowIndex As Long, _
         ByVal stateResult As CSectionStateResult, ByVal units As CUnitSystem, _
         ByVal colEbc As Long, ByVal colEbt As Long, ByVal colEsc As Long, ByVal colEst As Long, _
         ByVal colSbc As Long, ByVal colSbt As Long, ByVal colSsc As Long, ByVal colSst As Long)
-    If stateResult.HasConcreteCompression Then data(rowIndex, colEbc) = stateResult.MinConcreteStrain
-    If stateResult.HasConcreteTension Then data(rowIndex, colEbt) = stateResult.MaxConcreteStrain
-    If stateResult.HasSteelCompression Then data(rowIndex, colEsc) = stateResult.MinSteelStrain
-    If stateResult.HasSteelTension Then data(rowIndex, colEst) = stateResult.MaxSteelStrain
+    If stateResult.CoupledFields Is Nothing Then
+        If stateResult.HasConcreteCompression Then data(rowIndex, colEbc) = stateResult.MinConcreteStrain
+        If stateResult.HasConcreteTension Then data(rowIndex, colEbt) = stateResult.MaxConcreteStrain
+        If stateResult.HasSteelCompression Then data(rowIndex, colEsc) = stateResult.MinSteelStrain
+        If stateResult.HasSteelTension Then data(rowIndex, colEst) = stateResult.MaxSteelStrain
+    Else
+        If stateResult.MinConcreteStrain < 0# Then data(rowIndex, colEbc) = stateResult.MinConcreteStrain
+        If stateResult.MaxConcreteStrain > 0# Then data(rowIndex, colEbt) = stateResult.MaxConcreteStrain
+        If stateResult.MinSteelStrain < 0# Then data(rowIndex, colEsc) = stateResult.MinSteelStrain
+        If stateResult.MaxSteelStrain > 0# Then data(rowIndex, colEst) = stateResult.MaxSteelStrain
+    End If
 
     If colSbc > 0 And stateResult.HasConcreteCompression Then data(rowIndex, colSbc) = OutputStress(stateResult.MinConcreteStress, units)
     If colSbt > 0 And stateResult.HasConcreteTension Then data(rowIndex, colSbt) = OutputStress(stateResult.MaxConcreteStress, units)

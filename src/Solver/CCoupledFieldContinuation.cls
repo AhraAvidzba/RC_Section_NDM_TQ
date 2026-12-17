@@ -381,7 +381,16 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
                     End If
                 End If
             End If
-            If solved Then solved = TryLocateMaterialCrossing(phase, desiredCoordinate, h, factor, found)
+            If solved Then
+                solved = TryLocateMaterialCrossing(phase, desiredCoordinate, h, factor, found)
+            ElseIf predictor = 0 And stage = fcsUsual And cut = MAX_STEP_CUTS \ 2 And material Is Nothing Then
+                ' Если на растущей ветви последний шаг короче номинального, проверяем локальную секущую.
+                ' Нижний масштаб берём из той же последовательности делений относительно принятого шага.
+                If previousFraction = 1# And factor > previousLoad And lastLength > 0# And lastLength < nominal Then
+                    h = STEP_GROWTH * lastLength / (2# ^ MAX_STEP_CUTS)
+                    solved = TryForwardSecant(priorAccepted, anchor, factor, phase, desiredCoordinate, h, found)
+                End If
+            End If
             If solved Then
                 mSolver.CopyTrial field, mActual
                 use = mSolver.GoverningMaterialUse(False, point, kind, criticalStation:=side)
