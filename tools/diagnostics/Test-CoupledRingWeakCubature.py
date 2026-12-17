@@ -21,7 +21,7 @@ TRACE = run_path(str(HERE/'Test-CoupledFieldContinuationTrace.py'))
 FIXTURES = ROOT/'tests/fixtures'
 
 
-def TestInputModels(folder):
+def TestInputModels(folder, screen_orders=()):
     """Восстанавливает геометрию, материальные таблицы и операторы исходной книги."""
     with ZipFile(FIXTURES/'CoupledRingFixedField_20261217.zip') as archive:
         for name in ('Candidate.bin', 'Contour4.bin', 'Material.bin'):
@@ -33,7 +33,28 @@ def TestInputModels(folder):
     center, _ = REPLAY['TestFitOperators'](auxiliary, [base])
     reference = REPLAY['TestAnalyticRing'](base, center, 64)
     dense = WEAK['TestModel'](base, raw, reference['points'][:, :3])
-    return base, raw, dense, REPLAY['TestReadMaterial'](folder/'Material.bin')
+    screens = []
+    for order in screen_orders:
+        candidate = TestScreenRule(reference['points'][:, :3], order)
+        screens.append((f'check{len(candidate)}', WEAK['TestModel'](base, raw, candidate)))
+    return base, raw, dense, REPLAY['TestReadMaterial'](folder/'Material.bin'), screens
+
+
+def TestScreenRule(reference, order):
+    """Восстанавливает геометрические моменты дешёвого правила с минимальной взвешенной поправкой площадей."""
+    data = REPLAY['TestAnalyticRingNodes'](order)
+    normalization = reference[:, 2].sum()
+    desired = FIT['TestLegendreMoments'](reference[:, :2], 6)@(reference[:, 2]/normalization)
+    moments = FIT['TestLegendreMoments'](data[:, :2], 6)
+    original = data[:, 2]/normalization
+    metric = np.sqrt(original)
+    correction, _, rank, _ = np.linalg.lstsq(moments*metric, desired-moments@original, rcond=1.e-12)
+    assert rank == len(desired)
+    candidate = original+metric*correction
+    assert np.all(candidate > 0.)
+    np.testing.assert_allclose(moments@candidate, desired, atol=1.e-12, rtol=0.)
+    data[:, 2] = normalization*candidate
+    return data
 
 
 def TestMomentsOnMaterialRows(rows, training, geometry, prior, ranks):
@@ -142,11 +163,69 @@ def TestCompareModels(models, fields, trace, material, path):
     return result
 
 
+def TestHistoryTrainingRows(model, fields, trace, material, path, indices):
+    """Вычисляет выбранные вклады с корректной материальной историей всех исходных состояний."""
+    applied, scales, tolerance = FIT['TestLoads'](trace, model, path)
+    recorded = {}
+    residual, force, _, _ = WEAK['TestWeakHistory'](model, fields, applied, material, concrete_response=recorded)
+    statistics = WEAK['TestStatistics'](residual, force, applied, scales, tolerance)
+    rows, weights = WEIGHTS['TestConcreteWeakRows'](model, {side: stress[indices] for side, stress in recorded.items()}, tolerance[indices])
+    return rows, weights, statistics
+
+
+def TestMixedSelection(output):
+    """Отбирает один положительный набор по Qy и All6 и сохраняет контроль остальных полей."""
+    with TemporaryDirectory(dir=output) as temp:
+        base, coefficients, dense, material, _ = TestInputModels(Path(temp))
+        with ZipFile(FIXTURES/'CoupledRingDenseContinuation_20261217.zip') as archive:
+            qy = WEAK['TestArchivedHistory'](archive, 'Order64')
+        with ZipFile(FIXTURES/'CoupledRingHistoryWeights_20261217.zip') as archive:
+            all6 = WEAK['TestArchivedHistory'](archive, 'ColdAll6')
+            old = np.frombuffer(archive.read('Results/exchange_all.bin'), '<f8').reshape(-1, 3).copy()
+        old[:, :2] += base['center']
+        fields = {'Qy': qy, 'All6': all6}
+        # Предпиковый префикс выбирается равномерно, в нелинейной части сохраняются все материальные переходы.
+        samples = {'Qy': np.r_[np.arange(0, 33, 4), np.arange(33, 42)],
+                   'All6': np.r_[np.arange(0, 20, 4), np.arange(20, 30)]}
+        parts = []
+        for path, (history, trace) in fields.items():
+            rows, weights, statistics = TestHistoryTrainingRows(dense, history, trace, material, path, samples[path])
+            if path == 'Qy':
+                assert statistics['all']['first'] is None
+            parts.append(rows)
+        matrix = np.concatenate(parts)
+        del parts, rows
+        points = dense['points'][:dense['concrete'], :2]
+        mode, rules = TestPositiveRule(points, weights, matrix, np.arange(len(matrix)), (71,), subdivide=True)
+        fitted, result = rules[mode]
+        row_errors = np.max(abs(matrix@fitted-matrix@weights), axis=1)
+        error = {}
+        start = 0
+        for path, indices in samples.items():
+            individual = row_errors[start:start+len(indices)]
+            error[path] = dict(states=(indices+1).tolist(), maximum=float(individual.max()),
+                               state=int(indices[np.argmax(individual)]+1), values=individual.tolist())
+            start += len(indices)
+        del matrix
+        active = fitted > 0.
+        global_plan = np.column_stack((points[active], dense['area']*fitted[active]))
+        local_plan = global_plan.copy()
+        local_plan[:, :2] -= base['center']
+        local_plan.astype('<f8').tofile(output/'MixedWeakPlan.bin')
+        models = [('dense', dense), ('old120', WEAK['TestModel'](base, coefficients, old)),
+                  ('selected', WEAK['TestModel'](base, coefficients, global_plan))]
+        checks = {path: TestCompareModels(models, history, trace, material, path) for path, (history, trace) in fields.items()}
+        report = dict(selection=result, training=error, audit=checks)
+        (output/'MixedWeakCubature.json').write_text(json.dumps(report, ensure_ascii=False, indent=2)+'\n', 'utf-8')
+        print('Shared rule', result['nodes'], 'Qy', checks['Qy']['selected']['integration_error'], 'All6',
+              checks['All6']['selected']['integration_error'], flush=True)
+
+
 def TestSelection(output, include_all_nonlinear, subdivide):
     """Подбирает правило по Qy и проверяет его на отдельной траектории All6."""
     with TemporaryDirectory(dir=output) as temp:
         folder = Path(temp)
-        base, coefficients, dense, material = TestInputModels(folder)
+        base, coefficients, dense, material, _ = TestInputModels(folder)
         with ZipFile(FIXTURES/'CoupledRingDenseContinuation_20261217.zip') as path:
             fields, trace = WEAK['TestArchivedHistory'](path, 'Order64')
         applied, scales, tolerance = FIT['TestLoads'](trace, dense, 'Qy')
@@ -184,10 +263,21 @@ def TestSelection(output, include_all_nonlinear, subdivide):
               all6['selected']['integration_error'], flush=True)
 
 
-def TestCold(output, cases):
+def TestScreen(reference, candidate):
+    """Сопоставляет допуск на контрольной квадратуре с результатом плотной проверки каждого поля."""
+    fine = np.asarray(reference['equilibrium']['all']['values'])
+    check = np.asarray(candidate['equilibrium']['all']['values'])
+    assert check.shape == fine.shape
+    false_accept = (check <= 1.) & (fine > 1.)
+    false_reject = (check > 1.) & (fine <= 1.)
+    return dict(missed=(np.flatnonzero(false_accept)+1).tolist(), unnecessary=(np.flatnonzero(false_reject)+1).tolist())
+
+
+def TestCold(output, cases, screen=False):
     """Проверяет холодные ветви на исходной и плотной геометрической квадратуре."""
     with TemporaryDirectory(dir=output) as temp:
-        base, coefficients, dense, material = TestInputModels(Path(temp))
+        orders = (8, 12, 16) if screen else ()
+        base, coefficients, dense, material, screens = TestInputModels(Path(temp), orders)
         verified = {}
         for folder in cases:
             fields, load_trace = TRACE['test_history'](folder)
@@ -195,28 +285,60 @@ def TestCold(output, cases):
             points[:, :2] += base['center']
             plan = WEAK['TestModel'](base, coefficients, points)
             output_values = dict(line.split('=', 1) for line in (folder/'Trace.txt').read_text('utf-8-sig').splitlines() if '=' in line)
-            assert output_values['Path'] in ('LambdaQy', 'LambdaAll6')
+            assert output_values['Path'] in ('LambdaQx', 'LambdaQy', 'LambdaAll6')
             path = output_values['Path'][6:]
-            models = [('dense', dense), ('original', plan)]
+            supplied = [float(output_values[f'DirectTarget{component}']) for component in range(1, 7)]
+            expected, _, _ = FIT['TestLoads'](np.ones((1, 2)), dense, path)
+            np.testing.assert_allclose(supplied, expected[0], atol=1.e-5, rtol=0.)
+            models = [('dense', dense), ('original', plan), *screens]
             check = TestCompareModels(models, fields, load_trace, material, path)
             assert check['original']['equilibrium']['all']['maximum'] <= 1.+1.e-5
             verified[folder.name] = dict(points=len(points), states=len(fields), status=output_values['Capacity'],
                                          elapsed=float(output_values['ElapsedSeconds']), peak=float(load_trace[:, 1].max()),
                                          attainment=float(load_trace[-1, 1]), models=check)
+            if screens:
+                verified[folder.name]['screen'] = {name: TestScreen(check['dense'], check[name]) for name, _ in screens}
             print(folder.name, verified[folder.name]['status'], len(fields),
                   check['dense']['equilibrium']['all']['maximum'], flush=True)
         (output/'ColdWeakCubature.json').write_text(json.dumps(verified, ensure_ascii=False, indent=2)+'\n', 'utf-8')
 
 
+def TestScreenReferences(output, cases):
+    """Проверяет, не отклоняют ли малые контрольные правила подтверждённые плотные решения."""
+    with TemporaryDirectory(dir=output) as temp:
+        _, _, dense, material, screens = TestInputModels(Path(temp), (8, 12, 16))
+        models = [('dense', dense), *screens]
+        result = {}
+        for folder in cases:
+            fields, trace = TRACE['test_history'](folder)
+            contract = json.loads((folder/'Continuation.json').read_bytes())
+            path = contract.get('load_path', 'Qy')
+            assert contract['verify_order'] == 64 and contract['native']['all']['first'] is None
+            data = TestCompareModels(models, fields, trace, material, path)
+            assert data['dense']['equilibrium']['all']['first'] is None
+            report = {name: TestScreen(data['dense'], data[name]) for name, _ in screens}
+            result[folder.name] = dict(path=path, states=len(fields), models=data, screen=report)
+            print(folder.name, report, flush=True)
+        (output/'DenseReferenceScreens.json').write_text(json.dumps(result, ensure_ascii=False, indent=2)+'\n', 'utf-8')
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
-    parser.add_argument('--cold', type=Path, nargs='+')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--cold', type=Path, nargs='+')
+    mode.add_argument('--mixed', action='store_true', help='Подбирать один набор по сохранённым полям Qy и All6')
+    mode.add_argument('--screen-reference', type=Path, nargs='+', help='Сверить контрольные правила на решениях плотной квадратуры')
     parser.add_argument('--all-nonlinear', action='store_true', help='Включить в подбор все новые поля до и после пика Qy')
     parser.add_argument('--subdivide', action='store_true', help='Искать начальные положительные узлы последовательным разбиением групп')
+    parser.add_argument('--screen', action='store_true', help='При холодной проверке сравнить 256, 576 и 1024 контрольных узла')
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     if args.cold:
-        TestCold(args.output, args.cold)
+        TestCold(args.output, args.cold, args.screen)
+    elif args.screen_reference:
+        TestScreenReferences(args.output, args.screen_reference)
+    elif args.mixed:
+        TestMixedSelection(args.output)
     else:
         TestSelection(args.output, args.all_nonlinear, args.subdivide)

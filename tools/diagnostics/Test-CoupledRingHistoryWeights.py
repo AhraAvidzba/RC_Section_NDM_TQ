@@ -40,6 +40,9 @@ def TestLoads(trace, model, path):
     if path == 'Qy':
         offset = np.array([-50000., 3400000., -2450000., 330000., 2500., 0.])
         direction = np.array([0., 0., 0., -28500., 0., -1900.])
+    elif path == 'Qx':
+        offset = np.array([-50000., 3400000., -2450000., 251500., 0., -1900.])
+        direction = np.array([0., 0., 0., 50000., 2500., 0.])
     elif path == 'All6':
         offset = np.zeros(6)
         direction = np.array([-50000., 3400000., -2450000., 301500., 2500., -1900.])
@@ -52,10 +55,15 @@ def TestLoads(trace, model, path):
     return actual, scales, tolerance
 
 
+def TestLegendreMoments(points, degree):
+    """Подготавливает тензорные моменты в нормированных координатах кольца."""
+    x, y = (points / 150.).T
+    return np.polynomial.legendre.legvander2d(x, y, [degree, degree]).T
+
+
 def TestMomentConstraints(points, prior, degree, target=None):
     """Сохраняет геометрические моменты с независимой проверкой ранга исходного правила."""
-    x, y = (points / 150.).T
-    values = np.polynomial.legendre.legvander2d(x, y, [degree, degree]).T
+    values = TestLegendreMoments(points, degree)
     moments = values @ prior if target is None else target
     u, s, _ = np.linalg.svd(values, full_matrices=False)
     assert s[-1] > 1.e-10*s[0]

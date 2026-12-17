@@ -78,8 +78,8 @@ def TestFitOperators(reference, witnesses):
     return coefficients,max_error
 
 
-def TestAnalyticRing(reference, coefficients, order):
-    """Интегрирует точные хорды кольца, расщепляя границы по касательным обоих кругов."""
+def TestAnalyticRingNodes(order):
+    """Готовит положительные узлы по точным хордам кольца с разбиением по касательным отверстия."""
     g,w=np.polynomial.legendre.leggauss(order)
     angle=.5*np.pi*(g+1.)
     samples=[]
@@ -100,6 +100,12 @@ def TestAnalyticRing(reference, coefficients, order):
             samples.append(np.stack((np.broadcast_to(x[:,None],ys.shape),ys,weight_grid),axis=-1).reshape(-1,3))
     data=np.concatenate(samples)
     assert np.all(data[:,2]>0.)
+    return data
+
+
+def TestAnalyticRing(reference, coefficients, order):
+    """Проверяет площадь и центр тяжести плотной квадратуры по аналитической геометрии."""
+    data=TestAnalyticRingNodes(order)
     area=np.pi*(150.**2-80.**2)
     assert np.isclose(data[:,2].sum(),area,rtol=1.e-12)
     np.testing.assert_allclose(data[:,2]@data[:,:2]/area,[-17.*80.**2/(150.**2-80.**2),11.*80.**2/(150.**2-80.**2)],

@@ -1,4 +1,4 @@
-"""ДЛЯ ТЕСТОВ. Заново решает слабое равновесие Qy на плотной квадратуре от подтверждённого префикса."""
+"""ДЛЯ ТЕСТОВ. Заново решает слабое равновесие кольца на плотной квадратуре от подтверждённого префикса."""
 import argparse
 import json
 from pathlib import Path
@@ -17,8 +17,6 @@ HERE = Path(__file__).resolve().parent
 WEAK = run_path(str(HERE/'Test-CoupledRingWeakEquilibrium.py'))
 REPLAY = WEAK['REPLAY']
 HALF_STATION = WEAK['HALF_STATION']
-OFFSET = np.array([-50000., 3400000., -2450000., 330000., 2500., 0.])
-DIRECTION = np.array([0., 0., 0., -28500., 0., -1900.])
 
 
 def TestKernel(folder, material):
@@ -43,7 +41,7 @@ def TestKernel(folder, material):
 class TestRingEquations:
     """Держит неизменяемые операторы и продвигает материальные состояния только при приёмке."""
 
-    def __init__(self, model, material, kernel):
+    def __init__(self, model, material, kernel, load_path='Qy'):
         self.kernel = kernel
         self.model = model
         self.concrete = model['concrete']
@@ -67,6 +65,8 @@ class TestRingEquations:
         self.area = model['area']
         self.modulus = material[0]
         self.calls = 0
+        components, _, _ = WEAK['LOADS'](np.eye(2), model, load_path)
+        self.offset, self.direction = components
 
         shape = WEAK['TestShapes'](model['points'], model['operators'], model['length'])
         weighted_shape = shape*self.weight[:, None]
@@ -86,6 +86,10 @@ class TestRingEquations:
         self.gauge[4:52:3, 3] = -self.y[:self.concrete]@concrete_shape
         self.gauge[5:52:3, 3] = self.x[:self.concrete]@concrete_shape
         self.scale = np.r_[.001/np.max(abs(self.stations[..., :56]), axis=(0, 1, 2)), np.full(4, .05)]
+
+    def Target(self, factor, fraction=1.):
+        """Возвращает нагрузку в численном начале, включая перенос поперечных сил в кручение."""
+        return fraction*self.offset + factor*self.direction
 
     def Probe(self, field, target, accept=False):
         """Считает пробу из принятой истории и по запросу фиксирует её целиком."""
@@ -130,11 +134,6 @@ class TestClockExpired(Exception):
     """Прерывает только текущую пробу, сохраняя проверенный префикс."""
 
 
-def TestTarget(factor, fraction=1.):
-    """Нагрузка Qy переносится к численному началу вместе с её вкладом в кручение."""
-    return fraction*OFFSET + factor*DIRECTION
-
-
 def TestPhaseStep(system, anchor, anchor_factor, prediction, factor_guess, phase, limit_seconds, distance=None):
     """Решает одну фазовую плоскость. Конечную точку принимает независимая проверка всех уравнений."""
     scale = system.scale
@@ -145,14 +144,14 @@ def TestPhaseStep(system, anchor, anchor_factor, prediction, factor_guess, phase
         distance = phase @ ((prediction-anchor)/scale)
     assert distance > 0.
     initial = np.r_[(prediction-anchor)/scale, (factor_guess-anchor_factor)/load_scale]
-    equilibrium_scale = .0001 + .001*np.max(abs(TestTarget(factor_guess)/system.scales))
+    equilibrium_scale = .0001 + .001*np.max(abs(system.Target(factor_guess)/system.scales))
 
     def equations(coordinates):
         if perf_counter() >= limit_seconds:
             raise TestClockExpired()
         field = anchor + scale*coordinates[:60]
         factor = anchor_factor + load_scale*coordinates[60]
-        residual, _ = system.Probe(field, TestTarget(factor))
+        residual, _ = system.Probe(field, system.Target(factor))
         return np.r_[residual/equilibrium_scale, (phase@coordinates[:60]-distance)/distance]
 
     try:
@@ -163,7 +162,7 @@ def TestPhaseStep(system, anchor, anchor_factor, prediction, factor_guess, phase
     coordinates = solution.x
     field = anchor + scale*coordinates[:60]
     factor = anchor_factor + load_scale*coordinates[60]
-    _, use = system.Probe(field, TestTarget(factor))
+    _, use = system.Probe(field, system.Target(factor))
     if perf_counter() >= limit_seconds:
         return None, dict(reason='TimeOut', seconds=perf_counter()-started, calls=system.calls-before)
     phase_error = abs(phase@coordinates[:60]-distance)/distance
@@ -178,7 +177,7 @@ def TestSeed(system, fields, trace):
     """Повторяет зафиксированную материальную историю по принятому пути."""
     maximum = 0.
     for field, (fraction, factor) in zip(fields, trace, strict=True):
-        _, use = system.Probe(field, TestTarget(factor, fraction), accept=True)
+        _, use = system.Probe(field, system.Target(factor, fraction), accept=True)
         maximum = max(maximum, use['forces'], use['weak'], use['gauge'])
     return maximum
 
@@ -218,7 +217,7 @@ def TestContinuation(system, fields, trace, prefix, last, seconds):
             print(j+1, division, evidence, flush=True)
             if proposal is not None:
                 field, factor = proposal
-                system.Probe(field, TestTarget(factor), accept=True)
+                system.Probe(field, system.Target(factor), accept=True)
                 accepted.append(field)
                 path.append([1., factor])
                 break
@@ -261,7 +260,7 @@ def TestVbaHistory(system, folder, trial_number, reference, reference_trace, sec
         field, factor = work
         evidence.update(accepted_movement=TestSpatialDistance(system, fields[prefix-1], field),
                         forecast_correction=TestSpatialDistance(system, forecast, field))
-        system.Probe(field, TestTarget(factor), accept=True)
+        system.Probe(field, system.Target(factor), accept=True)
         fields = np.vstack((fields[:prefix], field))
         trace = np.vstack((trace[:prefix], [1., factor]))
     else:
@@ -277,7 +276,7 @@ def TestSaveHistory(folder, fields, trace):
     (folder/'LoadTrace.bin').write_bytes(struct.pack('<i', len(trace))+trace.astype('<f8').tobytes())
 
 
-def TestRun(output, order, verify_order, prefix, last, seconds, vba_history, trial_number):
+def TestRun(output, order, verify_order, prefix, last, seconds, vba_history, trial_number, reference_history=None):
     """Решает опыт и независимо повторяет историю с OpenSees на той же или более плотной квадратуре."""
     root = ROOT/'tests/fixtures'
     with TemporaryDirectory(dir=output) as temp, ZipFile(root/'CoupledRingFixedField_20261217.zip') as ring, \
@@ -291,13 +290,26 @@ def TestRun(output, order, verify_order, prefix, last, seconds, vba_history, tri
                                                      [dict(base, operators=base['raw_operators'])])
         central, _ = REPLAY['TestFitOperators'](auxiliary, [base])
         material = REPLAY['TestReadMaterial'](folder/'Material.bin')
-        fields, trace = WEAK['TestArchivedHistory'](trial, 'ColdQyFull')
+        load_path = 'Qy'
+        if reference_history is None:
+            fields, trace = WEAK['TestArchivedHistory'](trial, 'ColdQyFull')
+        else:
+            reader = run_path(str(HERE/'Test-CoupledFieldContinuationTrace.py'))
+            fields, trace = reader['test_history'](reference_history)
+            values = dict(line.split('=', 1) for line in (reference_history/'Trace.txt').read_text('utf-8-sig').splitlines() if '=' in line)
+            assert values['Path'] in ('LambdaQx', 'LambdaQy', 'LambdaAll6')
+            load_path = values['Path'][6:]
+            expected, _, _ = WEAK['LOADS'](np.ones((1, 2)), base, load_path)
+            supplied = [float(values[f'DirectTarget{component}']) for component in range(1, 7)]
+            np.testing.assert_allclose(supplied, expected[0], atol=1.e-5, rtol=0.)
+        if vba_history is None and not 2 <= prefix < last <= len(fields):
+            raise ValueError(f'Некорректный диапазон фазовых шагов {prefix}..{last} для истории из {len(fields)} полей.')
         chosen = REPLAY['TestAnalyticRing'](base, central, order)
         old_concrete = base['points'][:base['concrete'], :3]
         boundary = old_concrete[old_concrete[:, 2] == 0.]
         assert len(boundary) > 0
         model = WEAK['TestModel'](base, coefficients, np.vstack((chosen['points'][:, :3], boundary)))
-        system = TestRingEquations(model, material, TestKernel(folder, material))
+        system = TestRingEquations(model, material, TestKernel(folder, material), load_path)
         if vba_history is None:
             solved, path, report = TestContinuation(system, fields, trace, prefix, last, seconds)
         else:
@@ -305,11 +317,12 @@ def TestRun(output, order, verify_order, prefix, last, seconds, vba_history, tri
         TestSaveHistory(output, solved, path)
         try_model = REPLAY['TestAnalyticRing'](base, central, verify_order)
         verification = WEAK['TestModel'](base, coefficients, try_model['points'][:, :3])
-        applied, scales, tolerance = WEAK['LOADS'](path, verification, 'Qy')
+        applied, scales, tolerance = WEAK['LOADS'](path, verification, load_path)
         residual, forces, _, _ = WEAK['TestWeakHistory'](verification, solved, applied, material)
         stats = WEAK['TestStatistics'](residual, forces, applied, scales, tolerance)
         peak = int(np.argmax(path[:, 1]))
-        report.update(order=order, verify_order=verify_order, boundary_points=len(boundary), states=len(path), peak=float(path[peak, 1]),
+        report.update(order=order, verify_order=verify_order, boundary_points=len(boundary), load_path=load_path,
+                      states=len(path), peak=float(path[peak, 1]),
                       peak_state=peak+1, minimum_after_peak=float(path[peak:, 1].min()), last=float(path[-1, 1]),
                       native=stats)
         (output/'Continuation.json').write_text(json.dumps(report, ensure_ascii=False, indent=2)+'\n', 'utf-8')
@@ -322,13 +335,15 @@ if __name__ == '__main__':
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--order', type=int, default=32, choices=(32, 64))
     parser.add_argument('--verify-order', type=int, default=64, choices=(32, 64))
-    parser.add_argument('--prefix', type=int, default=33, choices=range(3, 34))
-    parser.add_argument('--last', type=int, default=40, choices=range(4, 69))
+    parser.add_argument('--prefix', type=int, default=33)
+    parser.add_argument('--last', type=int, default=40)
     parser.add_argument('--seconds', type=float, default=120.)
-    parser.add_argument('--vba-history', type=Path, help='Папка истории VBA и FrozenPhases.bin')
+    history = parser.add_mutually_exclusive_group()
+    history.add_argument('--vba-history', type=Path, help='Папка истории VBA и FrozenPhases.bin')
+    history.add_argument('--from-history', type=Path, help='Папка с полями и нагрузкой для нового продолжения')
     parser.add_argument('--trial', type=int, default=3, help='Номер пробы в журнале VBA или 0 для повтора принятой ветви')
     args = parser.parse_args()
     if args.last <= args.prefix or not 1. <= args.seconds <= 240.:
         parser.error('Конечный индекс должен превышать начальный. Допустимый срок от 1 до 240 с.')
     args.output.mkdir(parents=True, exist_ok=True)
-    TestRun(args.output, args.order, args.verify_order, args.prefix, args.last, args.seconds, args.vba_history, args.trial)
+    TestRun(args.output, args.order, args.verify_order, args.prefix, args.last, args.seconds, args.vba_history, args.trial, args.from_history)
