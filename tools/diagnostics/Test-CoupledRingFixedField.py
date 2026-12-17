@@ -125,8 +125,8 @@ def TestElasticConcrete(model, fields, elastic_modulus, poisson):
     return fields@integrals.T
 
 
-def TestReplay(model, fields, material, *, extra_steel=None):
-    """Интегрирует шесть усилий из независимых откликов OpenSees и стержневой диаграммы."""
+def TestReplay(model, fields, material, *, extra_steel=None, concrete_stresses=None):
+    """Интегрирует шесть усилий, при запросе сохраняет напряжения в силовых точках бетона."""
     E, nu, tables, steel = material
     points = model['points']
     x,y = (points[:,:2] - model['center']).T
@@ -156,6 +156,8 @@ def TestReplay(model, fields, material, *, extra_steel=None):
     weights = weights[positive]
     x,y = x[positive],y[positive]
     concrete_active = len(x)-bar_count
+    if concrete_stresses is not None:
+        assert concrete_stresses.shape == (len(fields),concrete_active,6)
     command = [E,nu]
     for name, curve in tables.items():
         for i,suffix in enumerate('esd'):
@@ -181,6 +183,8 @@ def TestReplay(model, fields, material, *, extra_steel=None):
                 net = (trial-elastic*increment)[:,None]*axes - stress[concrete_active:]
                 net_steel[i] = forces(net,x[concrete_active:],y[concrete_active:],weights[concrete_active:])
             concrete_output[i]=forces(stress[:concrete_active],x[:concrete_active],y[:concrete_active],weights[:concrete_active])
+            if concrete_stresses is not None:
+                concrete_stresses[i] = stress[:concrete_active]
             output[i]=concrete_output[i]+(net_steel[i] if extra_steel is None else extra_steel[i])
     finally:
         ops.wipe()
