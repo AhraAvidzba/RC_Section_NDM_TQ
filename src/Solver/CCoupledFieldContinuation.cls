@@ -116,6 +116,7 @@ Friend Sub Follow(ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, 
     If FinishPathOrigin(factor) Then Exit Sub
     If StopAtObservedDrop(factor) Then Exit Sub
     If FinishMaterialEnd Then Exit Sub
+    If FinishSearchBound(factor) Then Exit Sub
     Do
         NotifyProgress
         If mBudget.IsExpired Then StopUnfinished True: Exit Sub
@@ -129,6 +130,7 @@ Friend Sub Follow(ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, 
         If FinishPathOrigin(factor) Then Exit Sub
         If FinishMaterialEnd Then Exit Sub
         If StopAtObservedDrop(factor) Then Exit Sub
+        If FinishSearchBound(factor) Then Exit Sub
     Loop
     Exit Sub
 Interrupted:
@@ -439,6 +441,12 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
                 If found > mMaximum Then
                     mLastTrialAboveMaximum = True
                     mLastFailure = "Продолжение вышло за границу Capacity.MaxLambda."
+                    If use < bandFloor And moved >= 0.25 * h Then
+                        If TryAcceptSearchBound(anchor, field, found, moved, factor) Then
+                            AdvanceField = True
+                            Exit Function
+                        End If
+                    End If
                 End If
             End If
 RejectTrial:
@@ -448,6 +456,40 @@ RejectTrial:
 NextCut:
         Next attempt
     Next predictor
+End Function
+
+' Уточняет техническую границу между принятым полем и равновесной пробой за ней.
+' Материальная ветвь у предельной деформации сохраняет прежний поиск.
+Private Function TryAcceptSearchBound(ByRef anchor() As Double, ByRef outside() As Double, _
+        ByVal outsideFactor As Double, ByVal distance As Double, ByRef factor As Double) As Boolean
+    If mDesignIndex = 0 Or factor >= mMaximum Or mBudget.IsExpired Then Exit Function
+    If mSolver.CandidateEquilibriumUse(mAbsolute, mRelative) > 1# Then Exit Function
+    Dim target() As Double: mPath.TargetSix mMaximum, target
+    Dim portion As Double: portion = (mMaximum - factor) / (outsideFactor - factor)
+    mSolver.DiscardStep
+    If Not mSolver.TryFixedOffsetBoundary(target, anchor, outside, portion, distance, _
+            mAbsolute, mRelative, mIterations) Then Exit Function
+    Dim use As Double: use = mSolver.GoverningMaterialUse(False)
+    If mBudget.IsExpired Or use > 1# Or mPolicy.IsMaterialStrainLocalized(use) Or _
+            mSolver.CandidateEquilibriumUse(mAbsolute, mRelative) > 1# Then
+        mSolver.DiscardStep
+        Exit Function
+    End If
+    Dim field() As Double: mSolver.CopyTrial field, mActual
+    CacheTrialPrefix mFields.Count + 1, True
+    mSolver.AcceptStep: mFields.Add field: mTrace.Add 1#, mMaximum: mAccepted = mAccepted + 1
+    factor = mMaximum: mPeak = factor: mPeakIndex = mFields.Count: mPeakActual = mActual
+    TryAcceptSearchBound = True
+End Function
+
+' Публикует выдержанную техническую границу без предельной нагрузки и запаса.
+Private Function FinishSearchBound(ByVal factor As Double) As Boolean
+    If factor <> mMaximum Then Exit Function
+    mLastFailure = vbNullString
+    mMeta.SetResult rsNumericalFailure, rcSearchBoundReached, rkCapacity, _
+        "Достигнута техническая граница поиска " & ChrW$(&H3BB) & " = " & CStr(mMaximum) & ". Предел не подтверждён.", Diagnostics()
+    NotifyProgress
+    FinishSearchBound = True
 End Function
 
 ' Отрицательное скалярное произведение приращений определяем в той же метрике, что и шаг поля.

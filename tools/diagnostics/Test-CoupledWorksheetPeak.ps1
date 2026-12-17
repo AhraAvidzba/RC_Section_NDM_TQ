@@ -421,8 +421,10 @@ try {
     $matchesReason=if ($ExpectTimeOut) {
         $resultComment -like 'Лимит*с*' -and $row[1].Contains($resultComment)
     } elseif ($ExpectSearchBound) {
-        $resultComment -like "NumFail*Последняя проба выше границы поиска λ = $MaxLambda." -and
-            $row[1] -like "*Последняя проба выше границы поиска λ = $MaxLambda.*"
+        $reachedBound = "Достигнута техническая граница поиска λ = $MaxLambda. Предел не подтверждён."
+        ($resultComment -eq $reachedBound -and $row[1].Contains($reachedBound)) -or
+            ($resultComment -like "NumFail*Последняя проба выше границы поиска λ = $MaxLambda." -and
+             $row[1] -like "*Последняя проба выше границы поиска λ = $MaxLambda.*")
     } else {
         $resultComment -match '^NumFail.*(нисходящ|пика|спада)'
     }
