@@ -21,22 +21,7 @@ def TestPointRows(model, fields, trace, material, path, dense, reference_rule):
     applied, scales, tolerance = WEAK['LOADS'](trace, model, path)
     stresses = {}
     weak, force, _, _ = WEAK['TestWeakHistory'](model, fields, applied, material, concrete_response=stresses)
-    count = model['concrete']
-    operators = model['operators'][:count]
-    points = model['points'][:count]
-    shape = WEAK['TestShapes'](points, operators, model['length'])
-    x, y = ((points[:, :2]-model['center'])/model['length']).T
-    center = stresses[0]
-    gradient = (stresses[1]-stresses[-1])/(2.*WEAK['HALF_STATION'])
-    integrand = np.empty((len(fields), count, 62))
-    integrand[:, :, :52] = np.einsum('spc,pcd->spd', center, operators[:, :, :52])
-    for row, component in ((4, 4), (5, 5), (6, 2)):
-        integrand[:, :, row:52:3] -= gradient[:, :, component, None]*shape
-    integrand[:, :, 52:56] = np.einsum('spc,pcd->spd', gradient, operators[:, :, :4])
-    zz, xz, yz = (center[:, :, i] for i in (2, 4, 5))
-    integrand[:, :, 56:] = np.stack((zz, zz*y, zz*x, yz*x-xz*y, xz, yz), axis=2)
-    rows = (integrand/tolerance[:, None, None]).transpose(0, 2, 1).copy()
-    fixed_weights = points[:, 2]/model['area']
+    rows, fixed_weights = TestConcreteWeakRows(model, stresses, tolerance)
 
     def normalized(residual, forces):
         return np.column_stack((residual[:, :56], (forces-applied)/scales))/tolerance[:, None]
@@ -47,6 +32,27 @@ def TestPointRows(model, fields, trace, material, path, dense, reference_rule):
     # Арматура и геометрические связи общие. При точных геометрических моментах их вклад остаётся тем же.
     target = rows @ fixed_weights + (reference-native)
     return rows, target, fixed_weights
+
+
+def TestConcreteWeakRows(model, stresses, tolerance):
+    """Возвращает вклад единицы площади бетона в каждую слабую строку и шесть сил."""
+    count = model['concrete']
+    active = model['points'][:count, 2] > 0.
+    operators = model['operators'][:count][active]
+    points = model['points'][:count][active]
+    shape = WEAK['TestShapes'](points, operators, model['length'])
+    x, y = ((points[:, :2]-model['center'])/model['length']).T
+    center = stresses[0]
+    gradient = (stresses[1]-stresses[-1])/(2.*WEAK['HALF_STATION'])
+    integrand = np.empty((len(center), len(points), 62))
+    integrand[:, :, :52] = np.einsum('spc,pcd->spd', center, operators[:, :, :52])
+    for row, component in ((4, 4), (5, 5), (6, 2)):
+        integrand[:, :, row:52:3] -= gradient[:, :, component, None]*shape
+    integrand[:, :, 52:56] = np.einsum('spc,pcd->spd', gradient, operators[:, :, :4])
+    zz, xz, yz = (center[:, :, i] for i in (2, 4, 5))
+    integrand[:, :, 56:] = np.stack((zz, zz*y, zz*x, yz*x-xz*y, xz, yz), axis=2)
+    rows = (integrand/tolerance[:, None, None]).transpose(0, 2, 1).copy()
+    return rows, points[:, 2]/model['area']
 
 
 def TestWeakWeights(ring, trial, residuals, output, reference_rule='dense64'):

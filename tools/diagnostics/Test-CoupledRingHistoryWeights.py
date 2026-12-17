@@ -74,7 +74,7 @@ def TestBestWeights(rows, target, moments, training):
     equalities = np.column_stack((equality, np.zeros(len(equality))))
     started = perf_counter()
     answer = linprog(objective, A_eq=equalities, b_eq=rhs, A_ub=inequality, b_ub=bounds,
-                     bounds=(0., None), method='highs-ds')
+                     bounds=(0., None), method='highs-ds', options=dict(primal_feasibility_tolerance=1.e-10))
     if not answer.success:
         raise ValueError(answer.message)
     elapsed = perf_counter() - started
@@ -83,7 +83,8 @@ def TestBestWeights(rows, target, moments, training):
     assert np.max(certificate-objective) < 1.e-5
     dual_value = bounds @ answer.ineqlin.marginals + rhs @ answer.eqlin.marginals
     assert abs(answer.fun-dual_value) < 1.e-6
-    assert weights.min() >= 0. and np.max(abs(geometry @ weights-required)) < 1.e-8
+    moment_error = np.max(abs(geometry @ weights-required))
+    assert weights.min() >= 0. and moment_error < 1.e-8, (float(weights.min()), float(moment_error))
     residuals = np.max(abs(rows @ weights-target), axis=1)
     assert abs(np.max(residuals[training])-answer.fun) < 1.e-6
     # Сумма весов известна из постоянного момента. Она ограничивает поправку на округление двойственной задачи.
