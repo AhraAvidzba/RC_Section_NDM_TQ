@@ -1,0 +1,66 @@
+{
+  "step": 41,
+  "inputs": {
+    "geometry": "HollowRectangle",
+    "mode": "full",
+    "components": [
+      "T",
+      "Qx",
+      "Qy"
+    ],
+    "limits": {
+      "compressionLimit": 0.0035,
+      "planarCompressionLimit": 0.0035,
+      "steelLimits": [
+        0.025,
+        0.025,
+        0.025,
+        0.025
+      ]
+    },
+    "source_sha256": "559d4b4dc665f85399af4b21f5d247acb748f767e9a34ba282beaeb6d70e7304",
+    "operator_sha256": "ca9f814a31a92138f1c5f069d8674877f70d6cdc68746af4f3d60263e24d73a4"
+  },
+  "results": {
+    "plus": {
+      "mirrored_factor": 29.97076466873455,
+      "original_factor": 29.9708880588417,
+      "strain_error": 3.2526065174565133e-18,
+      "earlier_strain_difference": 2.7795784947261433e-12,
+      "original": {
+        "weak": 0.6552881276594138,
+        "force": 0.050019289003276186
+      },
+      "mirrored": {
+        "weak": 0.9186155718312377,
+        "force": 0.050255107043336765
+      },
+      "concrete_use": 0.06301467471118795,
+      "steel_use": {
+        "hoop": 0.019277583166944775,
+        "longitudinal": 0.004193672501498319
+      },
+      "reflected_vs_original": 6.665478258349581e-08
+    },
+    "minus": {
+      "mirrored_factor": 29.9708880588417,
+      "original_factor": 29.97076466873455,
+      "strain_error": 3.577867169202165e-18,
+      "earlier_strain_difference": 2.7795784947261433e-12,
+      "original": {
+        "weak": 0.9186169135914425,
+        "force": 0.050255104547886835
+      },
+      "mirrored": {
+        "weak": 0.6552894689687665,
+        "force": 0.050019286535509806
+      },
+      "concrete_use": 0.06301477267515548,
+      "steel_use": {
+        "hoop": 0.019277518891441414,
+        "longitudinal": 0.004193654733411973
+      },
+      "reflected_vs_original": 6.665478258455291e-08
+    }
+  }
+}

@@ -1,0 +1,326 @@
+{
+  "archive_sha256": "f5a527f62b5a9fb1e7b057c3ed4b8f5f604249af9e6563fba4d515d17ec8516f",
+  "count": 55,
+  "lambda_value": 80.04459162840762,
+  "concrete_use": 0.22732461745857024,
+  "worst_residual": 0.968335563388333,
+  "probes": [
+    {
+      "window": 1,
+      "part": 0.125,
+      "lambda_value": 80.08674498636884,
+      "phase_error": -6.530142853476695e-05,
+      "equilibrium": {
+        "weak": 0.5956202067977548,
+        "force": 1.1938780782055614
+      },
+      "concrete_use": 0.22737821965249516,
+      "steel_use": {
+        "hoop": 0.05984018983788837,
+        "longitudinal": 0.10500328737831459
+      },
+      "length_per_mille": 0.001549265331192283,
+      "distance_per_mille": 0.003522007165952595,
+      "calls": 460,
+      "equilibrium_confirmed": false,
+      "on_plane": false,
+      "local": false
+    },
+    {
+      "window": 1,
+      "part": 0.0625,
+      "lambda_value": 80.09378667053264,
+      "phase_error": 4.926402823968168e-05,
+      "equilibrium": {
+        "weak": 0.5957200946082736,
+        "force": 1.2343131976147967
+      },
+      "concrete_use": 0.22738145718354857,
+      "steel_use": {
+        "hoop": 0.05983827359683029,
+        "longitudinal": 0.10499678930751166
+      },
+      "length_per_mille": 0.001549265331192283,
+      "distance_per_mille": 0.00378506580635286,
+      "calls": 467,
+      "equilibrium_confirmed": false,
+      "on_plane": false,
+      "local": false
+    },
+    {
+      "window": 1,
+      "part": 0.03125,
+      "lambda_value": 80.07283646356845,
+      "phase_error": -3.986984734791546e-05,
+      "equilibrium": {
+        "weak": 0.5500444544251021,
+        "force": 1.058005498884439
+      },
+      "concrete_use": 0.22736253395520883,
+      "steel_use": {
+        "hoop": 0.05984001376234477,
+        "longitudinal": 0.105006836045675
+      },
+      "length_per_mille": 0.001549265331192283,
+      "distance_per_mille": 0.0032827643062359906,
+      "calls": 475,
+      "equilibrium_confirmed": false,
+      "on_plane": false,
+      "local": false
+    },
+    {
+      "window": 1,
+      "part": 0.015625,
+      "lambda_value": 80.09272581304187,
+      "phase_error": 3.775379737363388e-05,
+      "equilibrium": {
+        "weak": 0.5759918330040161,
+        "force": 1.1949245181059065
+      },
+      "concrete_use": 0.22738388999400358,
+      "steel_use": {
+        "hoop": 0.059837627020008374,
+        "longitudinal": 0.10499393608260302
+      },
+      "length_per_mille": 0.001549265331192283,
+      "distance_per_mille": 0.0038806321997210827,
+      "calls": 422,
+      "equilibrium_confirmed": false,
+      "on_plane": false,
+      "local": false
+    },
+    {
+      "window": 1,
+      "part": 0.0078125,
+      "lambda_value": 80.09171009597732,
+      "phase_error": -3.002168987987098e-05,
+      "equilibrium": {
+        "weak": 0.5611046854204172,
+        "force": 1.1143587892454487
+      },
+      "concrete_use": 0.22741050282508468,
+      "steel_use": {
+        "hoop": 0.05983977158777348,
+        "longitudinal": 0.10499085376869864
+      },
+      "length_per_mille": 0.001549265331192283,
+      "distance_per_mille": 0.005030024392595784,
+      "calls": 437,
+      "equilibrium_confirmed": false,
+      "on_plane": false,
+      "local": false
+    },
+    {
+      "window": 1,
+      "part": 0.00390625,
+      "lambda_value": 80.0917942114671,
+      "phase_error": 2.272514088839852e-05,
+      "equilibrium": {
+        "weak": 0.5716759093062873,
+        "force": 1.1847219607773167
+      },
+      "concrete_use": 0.22740227770441163,
+      "steel_use": {
+        "hoop": 0.059838871765005415,
+        "longitudinal": 0.104994217586625
+      },
+      "length_per_mille": 0.001549265331192283,
+      "distance_per_mille": 0.0043515318497233495,
+      "calls": 433,
+      "equilibrium_confirmed": false,
+      "on_plane": false,
+      "local": false
+    },
+    {
+      "window": 3,
+      "part": 0.125,
+      "lambda_value": 80.59125187290128,
+      "phase_error": -0.000860081826462411,
+      "equilibrium": {
+        "weak": 30.250501406438488,
+        "force": 46.38941803549391
+      },
+      "concrete_use": 0.24848171651457748,
+      "steel_use": {
+        "hoop": 0.060686103737598585,
+        "longitudinal": 0.1098380457768581
+      },
+      "length_per_mille": 2.291739990140603,
+      "distance_per_mille": 0.34307256107908424,
+      "calls": 465,
+      "equilibrium_confirmed": false,
+      "on_plane": false,
+      "local": true
+    },
+    {
+      "window": 3,
+      "part": 0.0625,
+      "lambda_value": 81.82247406831328,
+      "phase_error": -2.9473971355033213e-05,
+      "equilibrium": {
+        "weak": 1.9818259330830308,
+        "force": 1.6237626726090877
+      },
+      "concrete_use": 0.23750274124413503,
+      "steel_use": {
+        "hoop": 0.06059748901089878,
+        "longitudinal": 0.10923178109205033
+      },
+      "length_per_mille": 2.291739990140603,
+      "distance_per_mille": 0.1725562245084727,
+      "calls": 474,
+      "equilibrium_confirmed": false,
+      "on_plane": false,
+      "local": true
+    },
+    {
+      "window": 3,
+      "part": 0.03125,
+      "lambda_value": 80.20419633892331,
+      "phase_error": 6.1016425081356074e-05,
+      "equilibrium": {
+        "weak": 3.2413519727056435,
+        "force": 3.6438980628806816
+      },
+      "concrete_use": 0.22732461745857024,
+      "steel_use": {
+        "hoop": 0.060570575787567665,
+        "longitudinal": 0.10736794884612823
+      },
+      "length_per_mille": 2.291739990140603,
+      "distance_per_mille": 0.10281469380088851,
+      "calls": 422,
+      "equilibrium_confirmed": false,
+      "on_plane": false,
+      "local": true
+    },
+    {
+      "window": 3,
+      "part": 0.015625,
+      "lambda_value": 79.43110220781143,
+      "phase_error": 3.472910611020466e-05,
+      "equilibrium": {
+        "weak": 1.7559417968911268,
+        "force": 2.258820195208021
+      },
+      "concrete_use": 0.22732461745857024,
+      "steel_use": {
+        "hoop": 0.06012269177829488,
+        "longitudinal": 0.10551002308363928
+      },
+      "length_per_mille": 2.291739990140603,
+      "distance_per_mille": 0.049126697565836465,
+      "calls": 456,
+      "equilibrium_confirmed": false,
+      "on_plane": false,
+      "local": true
+    },
+    {
+      "window": 3,
+      "part": 0.0078125,
+      "lambda_value": 79.83322922232718,
+      "phase_error": 5.9772232674349876e-05,
+      "equilibrium": {
+        "weak": 1.4285272439408863,
+        "force": 1.0326373252447913
+      },
+      "concrete_use": 0.22732461745857024,
+      "steel_use": {
+        "hoop": 0.06003501138565298,
+        "longitudinal": 0.10512364927276055
+      },
+      "length_per_mille": 2.291739990140603,
+      "distance_per_mille": 0.02743186255352524,
+      "calls": 475,
+      "equilibrium_confirmed": false,
+      "on_plane": false,
+      "local": true
+    },
+    {
+      "window": 3,
+      "part": 0.00390625,
+      "lambda_value": 80.1652984525757,
+      "phase_error": 2.3418766925686896e-17,
+      "equilibrium": {
+        "weak": 8.567526653778233e-09,
+        "force": 3.9182156116518534e-10
+      },
+      "concrete_use": 0.22774142478555542,
+      "steel_use": {
+        "hoop": 0.05982082332623038,
+        "longitudinal": 0.10504376632646477
+      },
+      "length_per_mille": 2.291739990140603,
+      "distance_per_mille": 0.01806288863709443,
+      "calls": 74,
+      "equilibrium_confirmed": true,
+      "on_plane": true,
+      "local": false
+    }
+  ],
+  "warm_probes": [
+    {
+      "window": 3,
+      "part": 0.0078125,
+      "lambda_value": 80.24544757976365,
+      "phase_error": -2.0816681711721685e-17,
+      "equilibrium": {
+        "weak": 3.6541130721941565e-10,
+        "force": 4.153127331402582e-11
+      },
+      "concrete_use": 0.22794824685910683,
+      "steel_use": {
+        "hoop": 0.0598513496337158,
+        "longitudinal": 0.10525176376522408
+      },
+      "length_per_mille": 2.291739990140603,
+      "distance_per_mille": 0.02447179273233478,
+      "calls": 70,
+      "equilibrium_confirmed": true,
+      "on_plane": true,
+      "local": true
+    },
+    {
+      "window": 3,
+      "part": 0.015625,
+      "lambda_value": 80.4088820511689,
+      "phase_error": -1.214306433183765e-17,
+      "equilibrium": {
+        "weak": 5.19250395979177e-10,
+        "force": 3.7333265888812187e-10
+      },
+      "concrete_use": 0.22838071643949473,
+      "steel_use": {
+        "hoop": 0.05991314388454724,
+        "longitudinal": 0.10567583062489591
+      },
+      "length_per_mille": 2.291739990140603,
+      "distance_per_mille": 0.04226554669093864,
+      "calls": 64,
+      "equilibrium_confirmed": true,
+      "on_plane": true,
+      "local": true
+    },
+    {
+      "window": 3,
+      "part": 0.03125,
+      "lambda_value": 80.69212557455083,
+      "phase_error": -5.7232771914078606e-08,
+      "equilibrium": {
+        "weak": 0.47297888984815983,
+        "force": 0.10278726708071105
+      },
+      "concrete_use": 0.22961244501168615,
+      "steel_use": {
+        "hoop": 0.060182498094194146,
+        "longitudinal": 0.10669790236860942
+      },
+      "length_per_mille": 2.291739990140603,
+      "distance_per_mille": 0.08209883522542614,
+      "calls": 463,
+      "equilibrium_confirmed": true,
+      "on_plane": false,
+      "local": true
+    }
+  ]
+}

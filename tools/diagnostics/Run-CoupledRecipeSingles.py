@@ -99,7 +99,7 @@ def test_snapshot(root, output):
         pairs.setdefault(shape,{})[name]=common
     counts = {g:{k:sum(item['confirmed'] for item in summary.get(g,{}).get(k,{}).values())
                  for k in ('full','peak')} for g in GEOMETRIES}
-    confirmed = sum(r['confirmed'] for r in done)
+    confirmed = sum(sum(modes.values()) for modes in counts.values())
     MATRIX['write_json'](output,dict(source_sha256=plan['source_sha256'],driver_sha256=plan['driver_sha256'],
                                     limits=limits,planned=len(expected),processed=len(done),confirmed=confirmed,
                                     counts=counts,results=summary,pairs=pairs))

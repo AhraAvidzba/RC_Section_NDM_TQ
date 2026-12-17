@@ -1,0 +1,434 @@
+{
+  "inputs": {
+    "geometry": "HollowRectangle",
+    "mode": "full",
+    "components": [
+      "T",
+      "Qx",
+      "Qy"
+    ],
+    "limits": {
+      "compressionLimit": 0.0035,
+      "planarCompressionLimit": 0.0035,
+      "steelLimits": [
+        0.025,
+        0.025,
+        0.025,
+        0.025
+      ]
+    },
+    "source_sha256": "559d4b4dc665f85399af4b21f5d247acb748f767e9a34ba282beaeb6d70e7304",
+    "operator_sha256": "ca9f814a31a92138f1c5f069d8674877f70d6cdc68746af4f3d60263e24d73a4"
+  },
+  "replayed": true,
+  "cases": {
+    "T": {
+      "plus": {
+        "peak": 452.86980689628484,
+        "steps": 58,
+        "chart_steps": 58,
+        "seconds": 46.0146484375,
+        "criterion": {
+          "reason": "material",
+          "limit_kind": 2,
+          "point": 142,
+          "station": -1,
+          "utilization": 0.995023205505518,
+          "strain": 0.00348258121926931,
+          "strain_limit": 0.0035,
+          "lambda_error": 1.41685116567622,
+          "end_lambda": 452.86980689628484
+        },
+        "axial": [
+          null,
+          0.0012968327492449841,
+          null,
+          0.0012534986798427598
+        ],
+        "attempt": 1,
+        "peak_index": 58,
+        "recorded": true,
+        "weak": 0.9358001153656562,
+        "balance": 0.9358001153658397,
+        "prior_use": 0.9413076862962608,
+        "difference_mpa": 2.6171903311357942e-12,
+        "peak_use": {
+          "concrete": 0.9950232055055195,
+          "hoop": 0.5726454582565059,
+          "longitudinal": 0.0501399471937104
+        },
+        "end_use": {
+          "concrete": 0.9950232055055195,
+          "hoop": 0.5726454582565059,
+          "longitudinal": 0.0501399471937104
+        },
+        "end_actions": [
+          1.00515192672197,
+          0.108706495249296,
+          -2.3667037843400075e-15,
+          452.93278000322505,
+          0.18539878796948442,
+          4.55493549142102e-13
+        ],
+        "control_concrete": {
+          "x_y_weight": [
+            190.0,
+            400.0,
+            0.0
+          ],
+          "strain": [
+            0.007331179578322005,
+            0.009711720572323113,
+            0.000337292641052875,
+            -0.013300498884752978,
+            -0.026341139389867856,
+            0.013825294214052056
+          ],
+          "equivalent": 0.003482581219269318
+        },
+        "witness_checks": 58,
+        "witness_error": 1.728218262941894e-16
+      },
+      "minus": {
+        "peak": 452.86980689628496,
+        "steps": 58,
+        "chart_steps": 58,
+        "seconds": 47.6904296875,
+        "criterion": {
+          "reason": "material",
+          "limit_kind": 2,
+          "point": 142,
+          "station": -1,
+          "utilization": 0.995023205505513,
+          "strain": 0.0034825812192693,
+          "strain_limit": 0.0035,
+          "lambda_error": 1.41685142304456,
+          "end_lambda": 452.86980689628496
+        },
+        "axial": [
+          null,
+          0.0012968327492449841,
+          null,
+          0.0012534986798427598
+        ],
+        "attempt": 1,
+        "peak_index": 58,
+        "recorded": true,
+        "weak": 0.9358001153679272,
+        "balance": 0.9358001153676243,
+        "prior_use": 0.9413076862962608,
+        "difference_mpa": 2.6145020905172724e-12,
+        "peak_use": {
+          "concrete": 0.9950232055055147,
+          "hoop": 0.5726454582565029,
+          "longitudinal": 0.05013994719371039
+        },
+        "end_use": {
+          "concrete": 0.9950232055055147,
+          "hoop": 0.5726454582565029,
+          "longitudinal": 0.05013994719371039
+        },
+        "end_actions": [
+          1.0051519267238869,
+          0.10870649524909703,
+          1.2875226462413792e-13,
+          -452.9327800032251,
+          -0.1853987879693716,
+          1.2499460821170952e-12
+        ],
+        "control_concrete": {
+          "x_y_weight": [
+            190.0,
+            400.0,
+            0.0
+          ],
+          "strain": [
+            0.007331179578321987,
+            0.009711720572323059,
+            0.00033729264105287473,
+            -0.013300498884752947,
+            0.026341139389867756,
+            -0.013825294214052002
+          ],
+          "equivalent": 0.0034825812192693026
+        },
+        "witness_checks": 58,
+        "witness_error": 1.728218262941894e-16
+      },
+      "max_abs_strain_difference": 1.8041124150158794e-16,
+      "max_fraction_of_strain": 4.225450616198285e-15,
+      "relative_peak_difference": 2.5103647006357457e-16,
+      "max_abs_lambda_difference": 1.1368683772161603e-13,
+      "same_step_count": true,
+      "same_steps_within_ppm": true,
+      "field_before_last": 0.0,
+      "lambda_before_last": 0.0,
+      "same_stop": true,
+      "use_difference": 4.9960036108132044e-15
+    },
+    "Qx": {
+      "plus": {
+        "peak": 68.14777251179946,
+        "steps": 58,
+        "chart_steps": 58,
+        "seconds": 128.76953125,
+        "criterion": {
+          "reason": "material",
+          "limit_kind": 1,
+          "point": 221,
+          "station": -1,
+          "utilization": 0.994999999999999,
+          "strain": 0.024875,
+          "strain_limit": 0.025,
+          "lambda_error": 0.517376716874064,
+          "end_lambda": 68.14777251179946
+        },
+        "axial": [
+          null,
+          0.0010143957787143072,
+          null,
+          0.0009802693737649317
+        ],
+        "attempt": 1,
+        "peak_index": 58,
+        "recorded": true,
+        "weak": 0.9999139265016338,
+        "balance": 0.7991294214003988,
+        "prior_use": 0.9015572621148332,
+        "difference_mpa": 6.920138230319427e-11,
+        "peak_use": {
+          "concrete": 0.5338718033709401,
+          "hoop": 0.9949999999999994,
+          "longitudinal": 0.0392369159932241
+        },
+        "end_use": {
+          "concrete": 0.5338718033709401,
+          "hoop": 0.9949999999999994,
+          "longitudinal": 0.0392369159932241
+        },
+        "end_actions": [
+          -0.13689603302684045,
+          0.04140777423089544,
+          -0.09281046733387835,
+          -0.03251768137850566,
+          817.9035025520485,
+          -0.6103272584290418
+        ],
+        "control_steel": {
+          "hoop": true,
+          "x_y_area": [
+            212.584227582487,
+            -352.8822616221855,
+            17.850323408543247
+          ],
+          "strain": 0.024874999999999987,
+          "limit": 0.025
+        },
+        "witness_checks": 58,
+        "witness_error": 6.6418225086462e-15
+      },
+      "minus": {
+        "peak": 68.27834985872107,
+        "steps": 61,
+        "chart_steps": 61,
+        "seconds": 169.7783203125,
+        "criterion": {
+          "reason": "material",
+          "limit_kind": 1,
+          "point": 212,
+          "station": -1,
+          "utilization": 0.995,
+          "strain": 0.024875,
+          "strain_limit": 0.025,
+          "lambda_error": 0.217218881487139,
+          "end_lambda": 68.27834985872107
+        },
+        "axial": [
+          null,
+          0.001017752764467925,
+          null,
+          0.0009835309384439968
+        ],
+        "attempt": 1,
+        "peak_index": 61,
+        "recorded": true,
+        "weak": 0.9978502264385062,
+        "balance": 0.7991206056361841,
+        "prior_use": 0.7847321304555388,
+        "difference_mpa": 3.0742198792801595e-11,
+        "peak_use": {
+          "concrete": 0.5339989435237418,
+          "hoop": 0.995,
+          "longitudinal": 0.03936735697718926
+        },
+        "end_use": {
+          "concrete": 0.5339989435237418,
+          "hoop": 0.995,
+          "longitudinal": 0.03936735697718926
+        },
+        "end_actions": [
+          0.04772644679152272,
+          0.01894111500014953,
+          0.0058961338894884,
+          0.004838179657330271,
+          -819.3078584420261,
+          -0.01222349939001878
+        ],
+        "control_steel": {
+          "hoop": true,
+          "x_y_area": [
+            -212.58422758248702,
+            -352.88226162218547,
+            17.850323408543247
+          ],
+          "strain": 0.024875,
+          "limit": 0.025
+        },
+        "witness_checks": 61,
+        "witness_error": 7.0382068229069006e-15
+      },
+      "max_abs_strain_difference": 0.02380507095585888,
+      "max_fraction_of_strain": 0.5275841614862723,
+      "relative_peak_difference": 0.001912426811599836,
+      "max_abs_lambda_difference": 16.55639146826489,
+      "same_step_count": false,
+      "same_steps_within_ppm": false,
+      "field_before_last": 0.02380507095585888,
+      "lambda_before_last": 16.55639146826489,
+      "same_stop": true,
+      "use_difference": 9.992007221626409e-16
+    },
+    "Qy": {
+      "plus": {
+        "peak": 203.71627612368007,
+        "steps": 57,
+        "chart_steps": 57,
+        "seconds": 92.0634765625,
+        "criterion": {
+          "reason": "material",
+          "limit_kind": 1,
+          "point": 228,
+          "station": -1,
+          "utilization": 0.995000254201252,
+          "strain": 0.0248750063550313,
+          "strain_limit": 0.025,
+          "lambda_error": 0.320174862202021,
+          "end_lambda": 203.71627612368007
+        },
+        "axial": [
+          null,
+          0.001202697054138033,
+          null,
+          0.001191119742050181
+        ],
+        "attempt": 1,
+        "peak_index": 57,
+        "recorded": true,
+        "weak": 0.9805905872003313,
+        "balance": 0.4962438512377296,
+        "prior_use": 0.9233106791079483,
+        "difference_mpa": 5.515347150129499e-12,
+        "peak_use": {
+          "concrete": 0.6216312584451402,
+          "hoop": 0.995000254201252,
+          "longitudinal": 0.04770978290147566
+        },
+        "end_use": {
+          "concrete": 0.6216312584451402,
+          "hoop": 0.995000254201252,
+          "longitudinal": 0.04770978290147566
+        },
+        "end_actions": [
+          0.01656004393019566,
+          0.003938857954514387,
+          -1.469684417359531e-06,
+          9.92128790327115e-07,
+          -2.820171845883124e-07,
+          1833.4311103768293
+        ],
+        "control_steel": {
+          "hoop": true,
+          "x_y_area": [
+            212.58422758248702,
+            352.88226162218547,
+            17.850323408543247
+          ],
+          "strain": 0.0248750063550313,
+          "limit": 0.025
+        },
+        "witness_checks": 57,
+        "witness_error": 1.3729794211270185e-15
+      },
+      "minus": {
+        "peak": 203.71627716917763,
+        "steps": 57,
+        "chart_steps": 57,
+        "seconds": 75.298828125,
+        "criterion": {
+          "reason": "material",
+          "limit_kind": 1,
+          "point": 237,
+          "station": -1,
+          "utilization": 0.995000481382125,
+          "strain": 0.0248750120345531,
+          "strain_limit": 0.025,
+          "lambda_error": 0.320173376433192,
+          "end_lambda": 203.71627716917763
+        },
+        "axial": [
+          null,
+          0.0012026970795666803,
+          null,
+          0.0011911197732087043
+        ],
+        "attempt": 1,
+        "peak_index": 57,
+        "recorded": true,
+        "weak": 0.9805905874038047,
+        "balance": 0.49624385123793774,
+        "prior_use": 0.9233106827110846,
+        "difference_mpa": 5.516707417691359e-12,
+        "peak_use": {
+          "concrete": 0.6216313000180765,
+          "hoop": 0.9950004813821253,
+          "longitudinal": 0.04770978415171318
+        },
+        "end_use": {
+          "concrete": 0.6216313000180765,
+          "hoop": 0.9950004813821253,
+          "longitudinal": 0.04770978415171318
+        },
+        "end_actions": [
+          0.016560113637609446,
+          0.003938866243142227,
+          2.7830941225402056e-06,
+          1.878792768176936e-06,
+          -5.340519060723636e-07,
+          -1833.43111973501
+        ],
+        "control_steel": {
+          "hoop": true,
+          "x_y_area": [
+            -212.584227582487,
+            352.8822616221855,
+            17.850323408543247
+          ],
+          "strain": 0.024875012034553137,
+          "limit": 0.025
+        },
+        "witness_checks": 57,
+        "witness_error": 1.37287100090977e-15
+      },
+      "max_abs_strain_difference": 1.8403051756099575e-08,
+      "max_fraction_of_strain": 4.927388341947537e-07,
+      "relative_peak_difference": 5.132125766898444e-09,
+      "max_abs_lambda_difference": 1.0454975551965617e-06,
+      "same_step_count": true,
+      "same_steps_within_ppm": true,
+      "field_before_last": 2.243970222311209e-09,
+      "lambda_before_last": 6.398863661161158e-10,
+      "same_stop": true,
+      "use_difference": 2.2718087300255263e-07
+    }
+  }
+}

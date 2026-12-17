@@ -61,13 +61,19 @@ def inputs(path, build, mask):
             assert row[51]=='NumFail' and 'λ = 0' in row[34] and row[37:44]==[None]*7 and row[50] is None
         else:
             assert data['dropPercent']==5 and row[51]=='OK' and row[37]==row[50]
-    loads = np.array(test['loadsAtPoint'])*[1.e3,1.e6,1.e6,1.e6,1.e3,1.e3]
-    x,y = test['offset']
+    before,direction = load_parts(test,mask)
+    return before,direction,quick['strength'][2][37]
+
+
+def load_parts(data, mask):
+    """Масштабирует выбранные усилия в точке приложения до переноса к центру."""
+    loads = np.array(data['loadsAtPoint'])*[1.e3,1.e6,1.e6,1.e6,1.e3,1.e3]
+    x,y = data['offset']
     def center(v):
         n,mx,my,t,qx,qy = v
         return np.array([n,mx+y*n,my+x*n,t+x*qy-y*qx,qx,qy])
     direction = center(loads*[bool(mask&(1<<i)) for i in range(6)])
-    return center(loads)-direction,direction,quick['strength'][2][37]
+    return center(loads)-direction,direction
 
 
 def residual(sec, operators, field, target, stress, *, reactions=False):

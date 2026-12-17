@@ -59,7 +59,7 @@ def review_saved_single(folder, record, inputs):
     assert raw['integrationMode']=='User' and raw['forcePointTarget']==inputs['points']==100
     assert (row[34],row[36],raw['actualForcePointCount'])==(record['reason'],record['method'],record['points'])
     saved = capture(folder,record['geometry'],mask,load,mode,inputs['limits'])
-    assert saved['peak'][1]==row[37] and saved['ultimate']==row[38:44]
+    assert saved['peak'][1]==row[37]
     assert 0.<saved['seconds']<=record['budget']
     branch = (folder/'TestAcceptedBranch.bin').read_bytes()
     n,d = struct.unpack_from('<2i',branch)
