@@ -3,6 +3,7 @@
 import argparse
 from hashlib import sha256
 import json
+from math import cos, isclose, pi, sin
 from pathlib import Path
 from runpy import run_path
 from uuid import uuid4
@@ -30,7 +31,7 @@ def geometry(book):
     return elements
 
 
-def save(source, singles, output):
+def save(source, singles, output, circle_bars=None):
     """Хранит сжатые численные данные. Каждый результат ASD привязан к своей расчётной книге."""
     queue = READ(singles/'Inputs.json')
     assert queue['points']==100 and queue['limits']==LIMITS
@@ -39,8 +40,8 @@ def save(source, singles, output):
     for row,test in zip(rows,queue['queue']):
         assert all(row[k]==v for k,v in test.items())
     with ZipFile(output,'x',ZIP_DEFLATED,compresslevel=8) as z:
-        MATRIX['write_record'](z,'Inputs.json',dict(limits=LIMITS,source=queue['source_sha256']))
-        for shape in PLANAR['RECIPES']:
+        MATRIX['write_record'](z,'Inputs.json',dict(limits=LIMITS,source=queue['source_sha256'],circle_bars=circle_bars))
+        for shape in (('Circle',) if circle_bars else PLANAR['RECIPES']):
             case = source/(shape+'Standard035Steel025')
             raw = READ(case/'InputToResults.json')
             PLANAR['test_planar'](raw,shape,cracked=True)
@@ -64,14 +65,32 @@ def save(source, singles, output):
             MATRIX['write_record'](z,shape+'.json',data)
 
 
+def section_data(elements, circle_bars):
+    """По фактическим элементам Results различает вклад арматуры и ранний пик на бетоне."""
+    bars = [v for v in elements if v[1]=='Rebar']
+    area = sum(v[4] for v in elements if v[1]=='Concrete')*1.e6
+    steel = sum(v[4] for v in bars)*1.e6
+    assert 0.<steel<area
+    if circle_bars:
+        assert len(bars)==circle_bars and isclose(area,pi*450.**2,rel_tol=1.e-8)
+        for i,bar in enumerate(bars):
+            angle = i*2*pi/circle_bars
+            assert bar[8]==22. and isclose(bar[4]*1.e6,pi*11.**2,rel_tol=1.e-12)
+            assert abs(bar[2]-400.*sin(angle))<1.e-7 and abs(bar[3]-400.*cos(angle))<1.e-7
+    return dict(concrete_mm2=area,bar_count=len(bars),steel_mm2=steel,steel_percent=100.*steel/area)
+
+
 def compare(source):
     """Различает полученный максимум ветви и причину завершения после него."""
-    out = dict(limits=LIMITS,planned=30,planar=0,asd_checked=0,asd_confirmed=0,shapes={})
     planar_sources = set()
     cfg = json.loads(source.read('Inputs.json'))
     assert cfg['limits']==LIMITS
-    for shape in PLANAR['RECIPES']:
+    circle_bars = cfg.get('circle_bars')
+    shapes = ('Circle',) if circle_bars else PLANAR['RECIPES']
+    out = dict(limits=LIMITS,planned=6*len(shapes),planar=0,asd_checked=0,asd_confirmed=0,sections={},shapes={})
+    for shape in shapes:
         data = json.loads(source.read(shape+'.json'))
+        out['sections'][shape] = section_data(data['elements'],circle_bars)
         planar_sources.add(data['planar']['source'])
         checks = PLANAR['test_planar'](data['planar'],shape,cracked=True)
         out['planar']+=len(checks)
@@ -99,10 +118,13 @@ def compare(source):
             criterion = row['criterion']
             assert criterion['reason']=='material' and .99<=criterion['utilization']<=1.
             assert criterion['strain_limit']==(.0035 if criterion['limit_kind']==2 else .025)
-            planar.update(asd=actual,delta_percent=100.*(actual/planar['ultimate']-1.),criterion=criterion)
+            end = load*criterion['end_lambda']
+            assert 0.<criterion['end_lambda']<=row['factor']+1.e-10
+            planar.update(asd=actual,delta_percent=100.*(actual/planar['ultimate']-1.),criterion=criterion,
+                          at_material_limit=end,material_delta_percent=100.*(end/planar['ultimate']-1.))
             out['asd_confirmed']+=1
         out['shapes'][shape]=checks
-    assert len(planar_sources)==1 and out['planar']==30
+    assert len(planar_sources)==1 and out['planar']==out['planned']
     return out
 
 
@@ -111,13 +133,16 @@ if __name__=='__main__':
     parser.add_argument('archive',type=Path)
     parser.add_argument('report',type=Path)
     parser.add_argument('--pack',nargs=2,type=Path,metavar=('PLANAR','SINGLES'))
+    parser.add_argument('--circle-bars',type=int,help='Отдельная проверка круга Ø900 с заданным числом Ø22.')
     if not __debug__:
         parser.error('Для проверок требуется Python без отключения assert.')
     args = parser.parse_args()
+    if args.circle_bars is not None and (not args.pack or args.circle_bars<2):
+        parser.error('Для отдельного опыта укажите --pack и не менее двух стержней.')
     temp = args.archive.with_name(args.archive.name+'.'+uuid4().hex+'.tmp') if args.pack else None
     try:
         if temp:
-            save(*args.pack,temp)
+            save(*args.pack,temp,args.circle_bars)
         with ZipFile(temp or args.archive) as source:
             result = compare(source)
         if temp:
