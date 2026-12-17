@@ -2928,6 +2928,7 @@ Friend Function TryRecordedPeakError(ByVal spec As CMaterialModelSpec, ByRef off
     direct = solver.TryRecordedPhaseResponse(offset, direction, phase, coordinate, spacing, top, field, _
         STRESS_TOLERANCE, RELATIVE_TOLERANCE, estimate, actual)
     If Not direct Then
+        If top = 0# Then Exit Function ' Резервный корректор допускает только положительный множитель.
         If Not mCapacityBudget Is Nothing Then
             If mCapacityBudget.IsExpired Then Exit Function
         End If

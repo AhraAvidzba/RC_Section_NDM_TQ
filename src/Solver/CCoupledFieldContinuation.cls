@@ -98,11 +98,11 @@ Friend Sub Follow(ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, 
     If mBudget.IsExpired Then StopUnfinished True: Exit Sub
     Dim fraction As Double, factor As Double, field() As Double
     mTrace.ReadPoint mTrace.Count, fraction, factor
-    If fraction <> 1# Or factor <= 0# Then
+    If fraction <> 1# Then
         StopUnfinished False, "Постоянная часть нагрузки ещё не приложена полностью."
         Exit Sub
     End If
-    If mVariableStart >= mFields.Count Then
+    If mVariableStart >= mFields.Count Or mPeak <= 0# Then
         StopUnfinished False, "Нет двух принятых полей после приложения постоянной нагрузки."
         Exit Sub
     End If
@@ -112,6 +112,7 @@ Friend Sub Follow(ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, 
         Exit Sub
     End If
     mSolver.UseJointSpectralTangent
+    If FinishPathOrigin(factor) Then Exit Sub
     If StopAtObservedDrop(factor) Then Exit Sub
     If FinishMaterialEnd Then Exit Sub
     Do
@@ -124,6 +125,7 @@ Friend Sub Follow(ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, 
         If Not mDesignBranch Is Nothing Then
             If mDesignBranch.HasTargetCheckpoint Then Exit Sub
         End If
+        If FinishPathOrigin(factor) Then Exit Sub
         If FinishMaterialEnd Then Exit Sub
         If StopAtObservedDrop(factor) Then Exit Sub
     Loop
@@ -196,6 +198,7 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
     Dim lastLength As Double, desiredCoordinate As Double, tangentPhase() As Double, priorAccepted() As Double, predictionPasses As Long, predictionChange As Double, probeFraction As Double, priorDistance As Double
     Dim tangentForecast() As Double, tangentGuess As Double, tangentStep As Double, tangentTarget As Double
     Dim tangentOrigin As Double, tangentRevision As Long, stepScale As Double
+    If TryAdvanceToPathOrigin(factor) Then AdvanceField = True: Exit Function
     anchor = mFields(mFields.Count): older = GeomMax(mVariableStart, mFields.Count - DIRECTION_WINDOW): past = mFields(older)
     motion = anchor
     For i = 1 To UBound(anchor): motion(i) = anchor(i) - past(i): Next i
@@ -503,7 +506,7 @@ Friend Function AdvanceDropWitness() As Boolean
     If mBudget.IsExpired Then StopUnfinished True: Exit Function
     Dim fraction As Double, factor As Double
     mTrace.ReadPoint mTrace.Count, fraction, factor
-    If fraction <> 1# Then Exit Function
+    If fraction <> 1# Or factor = 0# Then Exit Function
     Do
         NotifyProgress
         If mBudget.IsExpired Then StopUnfinished True: Exit Function
@@ -511,10 +514,48 @@ Friend Function AdvanceDropWitness() As Boolean
             StopUnfinished mBudget.IsExpired
             Exit Function
         End If
+        If FinishPathOrigin(factor) Then Exit Do
         If FinishMaterialEnd Then Exit Do
         If StopAtObservedDrop(factor) Then Exit Do
     Loop
     AdvanceDropWitness = True
+End Function
+
+' На устойчиво нисходящем участке допускает ровно нулевую переменную нагрузку в окрестности последнего хода.
+' Граничное поле решается на постоянных шести усилиях после принятой материальной истории.
+Private Function TryAdvanceToPathOrigin(ByRef factor As Double) As Boolean
+    If mBudget.IsExpired Or factor <= 0# Or mFields.Count < mVariableStart + 2 Then Exit Function
+    Dim fraction As Double, previousLoad As Double, olderLoad As Double, loadStep As Double
+    mTrace.ReadPoint mFields.Count - 1, fraction, previousLoad
+    If fraction <> 1# Then Exit Function
+    loadStep = previousLoad - factor
+    If loadStep < factor Then Exit Function
+    mTrace.ReadPoint mFields.Count - 2, fraction, olderLoad
+    If fraction <> 1# Or olderLoad <= previousLoad Then Exit Function
+    Dim anchor() As Double, previous() As Double, field() As Double, distance As Double, use As Double
+    anchor = mFields(mFields.Count): previous = mFields(mFields.Count - 1)
+    distance = mSolver.SpatialFieldDistance(previous, anchor)
+    If distance <= 0# Then Exit Function
+    If Not mSolver.TryFixedOffsetBoundary(mOffset, anchor, previous, -factor / loadStep, distance, _
+            mAbsolute, mRelative, mIterations, verifyPredictionOnly:=True) Then Exit Function
+    use = mSolver.GoverningMaterialUse(False)
+    If mBudget.IsExpired Or use > 1# Or mPolicy.IsMaterialStrainLocalized(use) Then mSolver.DiscardStep: Exit Function
+    mSolver.CopyTrial field, mActual
+    CacheTrialPrefix mFields.Count + 1, False
+    mSolver.AcceptStep: mFields.Add field: mTrace.Add 1#, 0#: mAccepted = mAccepted + 1
+    factor = 0#: TryAdvanceToPathOrigin = True
+End Function
+
+' Отмечает граничное равновесие. Подтверждение заданного спада остаётся проверкой пика и правого плеча.
+Private Function FinishPathOrigin(ByVal factor As Double) As Boolean
+    If factor <> 0# Then Exit Function
+    Dim declined As Boolean, descending As Boolean, best As Double
+    Dim reason As String: reason = "Достигнуто " & ChrW$(&H3BB) & " = 0 при постоянной нагрузке"
+    mTrace.ReadAcceptedStage mRelative, best, declined, descending
+    mMeta.SetResult rsNumericalFailure, rcLoadPathReturnedToZero, rkCapacity, _
+        mPolicy.UnfinishedComment(reason, declined, descending, False), Diagnostics()
+    NotifyProgress
+    FinishPathOrigin = True
 End Function
 
 ' Сохраняет неизменяемые снимки перед пиком и текущим правым плечом; другие истории ими не подменяются.

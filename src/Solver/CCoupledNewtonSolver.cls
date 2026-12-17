@@ -355,7 +355,7 @@ Friend Function TryRecordedPhaseResponse(ByRef offset() As Double, ByRef directi
         ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, ByRef uncertainty As Double, _
         ByRef actual() As Double) As Boolean
     If mHybridActive Or Not mUseSpatialHistory Or Not HasPrincipalBoundaries Then Exit Function
-    If spacing <= 0# Or factor <= 0# Then Exit Function
+    If spacing <= 0# Or factor < 0# Then Exit Function
     ResetSolveState
     ConfigureControlledLoad offset, direction
     mControlActive = True: mConsistentControl = False: mArcLoadProjection = 0#: mSpatialArcRadius = 0#
@@ -5154,7 +5154,8 @@ End Function
 ' Решает равновесие при постоянной части пути с проходом в окрестности экстраполированного поля.
 Friend Function TryFixedOffsetBoundary(ByRef offset() As Double, ByRef anchor() As Double, ByRef reference() As Double, _
         ByVal portion As Double, ByVal maximumDistance As Double, ByVal absoluteTolerance As Double, _
-        ByVal relativeTolerance As Double, ByVal iterations As Long, Optional ByRef attempted As Boolean = False) As Boolean
+        ByVal relativeTolerance As Double, ByVal iterations As Long, Optional ByRef attempted As Boolean = False, _
+        Optional ByVal verifyPredictionOnly As Boolean = False) As Boolean
     Dim prediction() As Double, field() As Double, resultants() As Double, distance As Double, index As Long, seed As Variant
     attempted = False: prediction = anchor
     For index = 1 To UBound(anchor)
@@ -5163,7 +5164,13 @@ Friend Function TryFixedOffsetBoundary(ByRef offset() As Double, ByRef anchor() 
     distance = SpatialFieldDistance(anchor, prediction)
     If distance <= 0# Then Exit Function
     If maximumDistance > 0# And distance > maximumDistance Then Exit Function
-    attempted = True: seed = prediction
+    attempted = True
+    If verifyPredictionOnly Then
+        TryFixedOffsetBoundary = TryCheckForceField(offset, prediction, absoluteTolerance, relativeTolerance)
+        If Not TryFixedOffsetBoundary Then DiscardStep
+        Exit Function
+    End If
+    seed = prediction
     If TryStep(offset(1), offset(2), offset(3), offset(4), offset(5), offset(6), absoluteTolerance, relativeTolerance, iterations, initialField:=seed) Then
         CopyTrial field, resultants
         If SpatialFieldDistance(prediction, field) <= 0.25 * distance Then
