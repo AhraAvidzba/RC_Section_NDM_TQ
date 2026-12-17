@@ -83,16 +83,12 @@ def circle_check(p):
     return max(errors)
 
 
-def check_history(folder, name, reference=None, plans=None, *, expected_mask=None):
-    """Читает все шаги от нуля до максимума, включая перенос Qx или Qy из точки приложения."""
-    grid,p,saved = read_case(folder)
+def replay_to_peak(grid, saved, material, limit):
+    """Восстанавливает все шесть усилий до возвращённого максимума, включая перенос от эксцентриситета."""
     size = len(grid[-1])
     factor = np.array(saved['curve'])[:size,1]
     at, = np.flatnonzero(factor==1.)
     mask = saved['mask']
-    if expected_mask is None:
-        expected_mask = 16 if name.startswith('Qx') else 63 if name.startswith('Circle') else 32
-    assert mask == expected_mask
     direction = np.array([bool(mask & (1<<j)) for j in range(6)])
     loads = np.array(saved['loads'])*[1.e3,1.e6,1.e6,1.e6,1.e3,1.e3]
     target = np.where(direction[None,:] | (np.arange(size)[:,None] <= at),factor[:,None],1.)*loads
@@ -102,14 +98,25 @@ def check_history(folder, name, reference=None, plans=None, *, expected_mask=Non
     target[:,3] += dx*target[:,5] - dy*target[:,4]
     np.testing.assert_allclose(grid[2][:,0],target[-1],atol=1.e-6,rtol=1.e-13)
     scales = saved['area_mm2']*np.array([1.,*([saved['length_mm']]*3),1.,1.])
-    material,limit = READ['read_material'](folder/'TestHollowMaterial.bin')
     proof = READ['replay'](grid,material,limit,scales)
     force = np.array([r['force'] for r in proof['history']])
     error = np.max(abs((force-target)/scales),axis=1)
     usage = error/(.0001+.001*np.max(abs(target/scales),axis=1))
     assert max(usage) <= 1.+1.e-8 and proof['difference_from_excel'] < 2.e-8
+    return proof,usage,scales
+
+
+def check_history(folder, name, reference=None, plans=None, *, expected_mask=None):
+    """Проверяет историю с определяющим сжатием бетона и при необходимости повторяет интегрирование."""
+    grid,p,saved = read_case(folder)
+    if expected_mask is None:
+        expected_mask = 16 if name.startswith('Qx') else 63 if name.startswith('Circle') else 32
+    assert saved['mask'] == expected_mask
+    material,limit = READ['read_material'](folder/'TestHollowMaterial.bin')
+    proof,usage,scales = replay_to_peak(grid,saved,material,limit)
     assert .99 <= proof['terminal']['concrete']['use'] <= 1.
-    result = dict(steps=size,maximum=factor[-1],max_use=max(usage),peak_error_mpa=proof['difference_from_excel'],
+    result = dict(steps=proof['steps'],maximum=saved['curve'][proof['steps']-1][1],
+                  max_use=max(usage),peak_error_mpa=proof['difference_from_excel'],
                   terminal=proof['terminal'])
     if reference is not None:
         # Повтор всего нагружения на контрольных хордах. Напряжения стали в пределах истории фиксированы.

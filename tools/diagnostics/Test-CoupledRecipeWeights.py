@@ -63,12 +63,12 @@ def reference(key,order):
     return np.array(rows)
 
 
-def read_book(folder,case):
+def read_book(folder,case,*,route=None,mode='full'):
     """Извлекает из сохранённой книги узлы, исходные данные, состояния и причину остановки."""
     raw = json.loads((folder/'InputToResults.json').read_bytes())
     book = folder/'Route.xlsm'
     row = raw['strength'][2]
-    key,mask = CASES[case]
+    key,mask = CASES[case] if route is None else route
     loads,offset = [-100.,-8.,3.,1.,12.,-9.],[15.,-20.]
     if case=='Reverse':
         loads[2] *= -1.
@@ -78,21 +78,29 @@ def read_book(folder,case):
         loads,offset = [-100.,-8.,-3.,-1.,-12.,-9.],[-15.,-20.]
     assert raw['loadsAtPoint']==loads and raw['offset']==offset
     assert raw['mask']==mask and raw['recipe']==key
-    assert raw['full'] and raw['dropPercent'] is None and raw['searchSeconds']==240
+    assert mode in ('full','peak') and raw['full']==(mode=='full')
+    assert raw['dropPercent']==(None if mode=='full' else 5) and raw['searchSeconds']==(240 if mode=='full' else 120)
     assert raw['integrationMode']=='User' and raw['forcePointTarget']==100
-    assert raw['directStatus']==row[51]=='OK',row[1]
+    assert raw['directStatus']==row[29]==row[51]=='OK',row[1]
     bars,points = READ['read_geometry'](book,loads,offset,mask)
     assert bars and len(points)==len(set(points))==raw['actualForcePointCount']
     curve,design,peak = CHECK['test_read_chart'](book)
     assert design in curve and design[1]==1. and peak in curve and peak[1]==max(y for _,y in curve)
+    assert curve.index(design)>0 and curve[0][0]>=0. and curve[0][1]>0.
+    assert all(a[0]<=b[0] for a,b in zip(curve,curve[1:]))
+    assert all(a[1]<b[1] for a,b in zip(curve[:curve.index(design)],curve[1:]))
     assert math.isclose(peak[1],row[37],rel_tol=1.e-13)
     ultimate = [s*(peak[1] if mask&(1<<i) else 1.) for i,s in enumerate(loads)]
     np.testing.assert_allclose(ultimate,row[38:44],rtol=1.e-12,atol=1.e-9)
     report = (folder/'RC_Section_NDM_execution_report.txt').read_text(encoding='utf-16')
-    criterion = CHECK['test_termination'](dict(reason=row[34],mode='full'),report,curve,peak[1])
-    seconds = float(re.search(r'Поиск подтверждён за ([0-9.]+) с от начала',report)[1])
-    assert 0.<seconds<=240.
+    criterion = CHECK['test_termination'](dict(reason=row[34],mode=mode),report,curve,peak[1])
+    seconds = float(re.findall(r'Поиск подтверждён за ([0-9.,]+) с от начала',report)[-1].replace(',','.'))
+    assert 0.<seconds<=raw['searchSeconds']
     area = reference(key,16)[:,2].sum()
+    if key=='Circle':
+        radii = {r[12] for r in raw['contours'][1:]}
+        assert len(radii)==1 and next(iter(radii))>0.
+        area = math.pi*radii.pop()**2
     balance = CHECK['test_saved_equilibrium'](book,loads,ultimate,area,offset,area_rel_tol=1.e-8)
     return dict(loads=loads,offset=offset,mask=mask,target=100,points=points,bars=bars,curve=curve,
                 source=raw['source'],peak=peak,ultimate=ultimate,criterion=criterion,seconds=seconds,
