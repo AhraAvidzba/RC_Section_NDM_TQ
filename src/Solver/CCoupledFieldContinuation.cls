@@ -223,8 +223,13 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
     ' После двух основных прогнозов используется отдельный материальный старт; принятая история и общий срок едины.
     Dim previousLoad As Double, previousFraction As Double
     mTrace.ReadPoint mFields.Count - 1, previousFraction, previousLoad
-    Dim probeShortStep As Boolean, prioritizeShort As Boolean
+    Dim probeShortStep As Boolean, prioritizeShort As Boolean, shortFirst As Boolean
     probeShortStep = (mTryOrdinary And material Is Nothing And previousFraction = 1# And factor < previousLoad)
+    If probeShortStep And mFields.Count >= mVariableStart + 2 Then
+        Dim earlierLoad As Double, earlierFraction As Double
+        mTrace.ReadPoint mFields.Count - 2, earlierFraction, earlierLoad
+        shortFirst = (earlierFraction = 1# And previousLoad < earlierLoad)
+    End If
     Dim lastAttempt As Long, stage As EFieldCorrectionStage, deferredSeed(0 To MAX_STEP_CUTS) As Variant
     For predictor = 0 To 2
         If predictor = 2 Then
@@ -247,6 +252,7 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
             If predictor = 0 And prioritizeShort Then
                 ' Если обычные пробы отклонены, резерв получает их прогнозы в исходном порядке.
                 If attempt < 2 Then
+                    If shortFirst Then cut = 1 - attempt
                     stage = fcsOrdinaryOnly
                 Else
                     cut = attempt - 2
@@ -291,22 +297,7 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
             desiredCoordinate = coordinate + h
             mLastFailure = vbNullString
             If material Is Nothing Then
-                If tangentStep > 0# And tangentRevision = mSolver.AcceptedRevision Then
-                    ' На том же принятом поле дробление меняет ход, сохраняя точку сборки касательной и нормаль плоскости.
-                    stepScale = h / tangentStep
-                    forecast = tangentForecast: guess = tangentGuess: desiredCoordinate = tangentTarget
-                    If stepScale <> 1# Then
-                        For i = 1 To UBound(anchor)
-                            forecast(i) = anchor(i) + stepScale * (tangentForecast(i) - anchor(i))
-                        Next i
-                        guess = factor + stepScale * (tangentGuess - factor)
-                        desiredCoordinate = tangentOrigin + stepScale * (tangentTarget - tangentOrigin)
-                    End If
-                    If guess <= 0# Then
-                        mLastFailure = "Касательный прогноз вышел к неположительной переменной нагрузке."
-                        GoTo RejectTrial
-                    End If
-                Else
+                If tangentStep <= 0# Or tangentRevision <> mSolver.AcceptedRevision Then
                     priorAccepted = mFields(mFields.Count - 1)
                     priorDistance = mSolver.SpatialFieldDistance(priorAccepted, anchor)
                     lastLength = priorDistance
@@ -325,9 +316,26 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
                     For i = 1 To UBound(anchor): tangentOrigin = tangentOrigin + tangentPhase(i) * anchor(i): Next i
                 End If
                 If predictor = 0 And attempt = 0 And probeShortStep And lastLength > 0# Then
-                    ' Сопоставляем противоположный касательный прогноз с наклоном принятой секущей.
-                    prioritizeShort = ((guess - factor) * lastLength > (previousLoad - factor) * h)
-                    If prioritizeShort Then stage = fcsOrdinaryOnly
+                    ' При расхождении направлений сначала проверяется меньшая из двух обычных проб.
+                    prioritizeShort = ((tangentGuess - factor) * lastLength > (previousLoad - factor) * tangentStep)
+                    If prioritizeShort Then
+                        stage = fcsOrdinaryOnly
+                        If shortFirst Then cut = 1: h = 0.5 * h ' Два последовательных снижения подтверждают направление ветви.
+                    End If
+                End If
+                ' На той же принятой истории масштабируются приращения прогноза и положение фазовой плоскости.
+                stepScale = h / tangentStep
+                forecast = tangentForecast: guess = tangentGuess: desiredCoordinate = tangentTarget
+                If stepScale <> 1# Then
+                    For i = 1 To UBound(anchor)
+                        forecast(i) = anchor(i) + stepScale * (tangentForecast(i) - anchor(i))
+                    Next i
+                    guess = factor + stepScale * (tangentGuess - factor)
+                    desiredCoordinate = tangentOrigin + stepScale * (tangentTarget - tangentOrigin)
+                End If
+                If guess <= 0# Then
+                    mLastFailure = "Касательный прогноз вышел к неположительной переменной нагрузке."
+                    GoTo RejectTrial
                 End If
                 phase = tangentPhase
                 Set plane = New CCoupledFieldPhaseControl: plane.Initialize phase, desiredCoordinate: Set selected = plane
