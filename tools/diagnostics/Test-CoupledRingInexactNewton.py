@@ -31,19 +31,21 @@ LINEAR_DEFECT_LIMIT = .3
 class TestPhaseEquations:
     """Масштабирует поле и множитель, задавая одну известную фазовую плоскость."""
 
-    def __init__(self, dense, fields, path, index, *, advance_fraction=None):
+    def __init__(self, dense, fields, path, index, *, advance_fraction=None, fixed_origin=False):
         self.dense = dense
         self.reference = fields[index] if advance_fraction is None else None
         self.reference_factor = float(path[index, 1]) if advance_fraction is None else None
         self.anchor = fields[index-1]
         self.factor = float(path[index-1, 1])
-        self.zero = self.reference_factor == 0.
+        self.zero = fixed_origin or self.reference_factor == 0.
         movement = (self.anchor-fields[index-2])/dense.scale
         movement[56:] = 0.
         length = np.linalg.norm(movement)
         assert length > 0.
         self.phase = movement/length
-        if advance_fraction is None:
+        if self.zero:
+            self.travel = 0.
+        elif advance_fraction is None:
             self.travel = float(self.phase@((self.reference-self.anchor)/dense.scale))
         else:
             self.travel = advance_fraction*length
@@ -266,7 +268,7 @@ def TestBench(path_key, samples, output, seconds, methods):
         np.save(output.with_suffix('.npy'), np.array(steps))
 
 
-def TestAdvance(path_key, prefix, count, output, seconds, resume):
+def TestAdvance(path_key, prefix, count, output, seconds, resume, phase_solver=TestSolve, growth=1.):
     """Продолжает подтверждённый префикс собственными полями без использования его будущих состояний."""
     if resume is None:
         fields, path = TestInputHistory(path_key)
@@ -286,10 +288,26 @@ def TestAdvance(path_key, prefix, count, output, seconds, resume):
         for field, (fraction, factor) in zip(fields, path, strict=True):
             sparse.Probe(field, sparse.Target(factor, fraction), replay_material=True)
         correction_end = perf_counter()+seconds
+        last_step = None
         for _ in range(count):
-            for fraction in (1., .5, .25):
-                problem = TestPhaseEquations(reference, fields, path, len(fields), advance_fraction=fraction)
-                evidence, solved = TestSolve(problem, sparse, 'Adaptive', correction_end-perf_counter())
+            earlier, previous, current = path[-3:, 1]
+            if current == 0. and previous > 0.:
+                break
+            descending = np.all(path[-3:, 0] == 1.) and earlier > previous > current > 0.
+            close_origin = descending and current <= previous-current
+            easy = (last_step is not None and last_step['fraction_of_last_step'] >= 1.
+                    and len(last_step['steps']) <= 1 and last_step['correction_ratio'] <= .25)
+            trials = (1., .5, .25)
+            if close_origin:
+                trials = (0., *trials)
+            elif descending and easy and growth > 1.:
+                trials = (growth, *trials)
+            for fraction in trials:
+                problem = TestPhaseEquations(reference, fields, path, len(fields),
+                                             advance_fraction=fraction, fixed_origin=(fraction == 0.))
+                evidence, solved = phase_solver(problem, sparse, 'Adaptive', correction_end-perf_counter())
+                if fraction == 0. and evidence['accepted'] and evidence['correction_ratio'] > .25:
+                    evidence.update(accepted=False, reason='поправка нуля вышла за четверть длины секущего прогноза')
                 evidence.update(state=len(fields)+1, fraction_of_last_step=fraction)
                 events.append(evidence)
                 print(evidence['state'], fraction, evidence['accepted'], evidence['factor'],
@@ -303,6 +321,9 @@ def TestAdvance(path_key, prefix, count, output, seconds, resume):
             sparse.Probe(solved, target, replay_material=True)
             fields = np.vstack((fields, solved))
             path = np.vstack((path, [1., evidence['factor']]))
+            last_step = evidence
+            if evidence['factor'] == 0.:
+                break
         DENSE['TestSaveHistory'](output, fields, path)
         stats = TestOpenSees(path_key, reference.model, fields, path, material)
         summary = dict(path=path_key, start=prefix, states=len(fields), attempts=events, prefix_use=prefix_use,
