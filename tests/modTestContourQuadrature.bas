@@ -7,35 +7,36 @@ Option Explicit
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Готовит представительные сечения через те же запросы геометрии, что использует решатель.
-Public Function TestContourQuadrature(ByVal folder As String, Optional ByVal checkCompression As Boolean = False) As String
+Public Function TestContourQuadrature(ByVal folder As String, Optional ByVal checkCompression As Boolean = False, _
+        Optional ByVal target As Long = 0) As String
     On Error GoTo Failed
     Dim query As New CSectionGeometryQuery, region As CConcreteRegion, opening As CConcreteRegion
     Dim summary As String, components As New Collection
     Set region = query.RectangleRegion(0#, 0#, 300#, 500#)
-    summary = TestCase(folder, "Rectangle100", region, 1, 1, 2, 100, checkCompression)
+    summary = TestCase(folder, "Rectangle100", region, 1, 1, 2, 100, checkCompression, target)
     Set region = TestAngle(query, 0#)
-    summary = summary & TestCase(folder, "Angle", region, 1, 1, 1, 50, checkCompression)
+    summary = summary & TestCase(folder, "Angle", region, 1, 1, 1, 50, checkCompression, target)
     Set region = TestAngle(query, GEOM_PI / 7#)
-    summary = summary & TestCase(folder, "RotatedAngle", region, 2, 2, 1, 0, checkCompression)
+    summary = summary & TestCase(folder, "RotatedAngle", region, 2, 2, 1, 0, checkCompression, target)
     Set region = query.RectangleRegion(0#, 0#, 300#, 500#)
     Set opening = query.RectangleRegion(0#, 0#, 298#, 498#)
     Set region = query.SubtractContainedRegion(region, opening)
-    summary = summary & TestCase(folder, "ThinBox", region, 1, 1, 1, 100, checkCompression)
+    summary = summary & TestCase(folder, "ThinBox", region, 1, 1, 1, 100, checkCompression, target)
     Set region = query.CircleRegion(0#, 0#, 100#)
-    summary = summary & TestCase(folder, "Circle", region, 1, 1, 1, 0, checkCompression)
+    summary = summary & TestCase(folder, "Circle", region, 1, 1, 1, 0, checkCompression, target)
     Set opening = query.CircleRegion(7#, 2#, 89#)
     Set region = query.SubtractContainedRegion(region, opening)
-    summary = summary & TestCase(folder, "EccentricRing", region, 1, 1, 1, 0, checkCompression)
+    summary = summary & TestCase(folder, "EccentricRing", region, 1, 1, 1, 0, checkCompression, target)
     Set region = query.RectangleRegion(0#, 0#, 280#, 170#)
     Set opening = query.CircleRegion(-50#, 18#, 40#)
     Set region = query.SubtractContainedRegion(region, opening)
     Set opening = query.CircleRegion(62#, -22#, 40#)
     Set region = query.SubtractContainedRegion(region, opening)
-    summary = summary & TestCase(folder, "TwoHoles", region, 2, 2, 1, 0, checkCompression)
+    summary = summary & TestCase(folder, "TwoHoles", region, 2, 2, 1, 0, checkCompression, target)
     Set region = query.RectangleRegion(-35#, 80#, 70#, 60#): components.Add region
     Set region = query.CircleRegion(40#, -50#, 30#): components.Add region
     Set region = query.MergeDisjointRegions(components)
-    summary = summary & TestCase(folder, "DisjointGeometry", region, 1, 1, 1, 0, checkCompression)
+    summary = summary & TestCase(folder, "DisjointGeometry", region, 1, 1, 1, 0, checkCompression, target)
     TestContourQuadrature = summary & "TOTAL_CONTOUR_QUADRATURE: passed=8; failed=0"
     Exit Function
 Failed:
@@ -58,11 +59,15 @@ End Function
 ' Проверяет вес и копирование плана, затем сохраняет численные узлы без локали Excel.
 Private Function TestCase(ByVal folder As String, ByVal label As String, ByVal region As CConcreteRegion, _
         ByVal spansX As Long, ByVal spansY As Long, ByVal subdivisions As Long, ByVal expectedCount As Long, _
-        ByVal checkCompression As Boolean) As String
+        ByVal checkCompression As Boolean, ByVal target As Long) As String
     On Error GoTo Failed
     Dim plan As New CCoupledContourQuadrature, started As Double, seconds As Double
     started = Timer
-    plan.Initialize region, spansX, spansY, subdivisions, checkCompression
+    plan.Initialize region, spansX, spansY, subdivisions, checkCompression, target
+    If target > 0 Then
+        If plan.Count < 0.8 * target Or plan.Count > 1.2 * target Then Err.Raise 5, , "Число точек вне диапазона 80–120% от цели."
+        expectedCount = 0 ' Точный размер исходной квадратуры проверяется только без заданной цели.
+    End If
     seconds = Timer - started
     If seconds < 0# Then seconds = seconds + 86400#
     If expectedCount > 0 And plan.Count <> expectedCount Then _

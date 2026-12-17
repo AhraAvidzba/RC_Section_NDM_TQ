@@ -11,14 +11,107 @@ Private Const MAXIMUM_DEGREE As Long = 5
 Private Const LEAF_TARGET As Long = 24
 Private Const RANK_TOLERANCE As Double = 0.000000000001
 Private Const WEIGHT_ROUNDOFF As Double = 0.00000000000001
+Private Const MIRROR_TOLERANCE As Double = 0.0000000001
 Private mBudget As CCoupledWallBudget
 
-' Разделяет исходные узлы по интервалам сплайнов. Перераспределение весов не пересекает границы интервалов.
+' Сокращает целые группы зеркальных узлов при наличии симметрии исходной квадратуры.
 Friend Sub Reduce(ByRef points() As Double, ByRef count As Long, ByVal target As Long, ByVal spansX As Long, _
         ByVal spansY As Long, ByVal minX As Double, ByVal minY As Double, ByVal width As Double, ByVal height As Double, _
         Optional ByVal budget As CCoupledWallBudget = Nothing)
     If count <= target Then Exit Sub
     Set mBudget = budget
+    If Not ReduceMirrored(points, count, target, spansX, spansY, minX, minY, width, height) Then _
+        ReducePlan points, count, target, spansX, spansY, minX, minY, width, height
+    Set mBudget = Nothing
+End Sub
+
+' Ключ служит только для поиска кандидата. Координаты и вес пары проверяются с полной точностью.
+Private Function NodeKey(ByVal x As Double, ByVal y As Double) As String
+    NodeKey = CStr(CLng(x * 100000000#)) & "|" & CStr(CLng(y * 100000000#))
+End Function
+
+' Сверяет отражение всех узлов относительно одной оси в нормированных координатах.
+Private Function HasReflection(ByRef points() As Double, ByRef x() As Double, ByRef y() As Double, _
+        ByVal lookup As Object, ByVal signX As Long, ByVal signY As Long) As Boolean
+    Dim i As Long, j As Long, key As String
+    For i = 1 To UBound(x)
+        key = NodeKey(signX * x(i), signY * y(i))
+        If Not lookup.Exists(key) Then Exit Function
+        j = lookup(key)
+        If Abs(x(j) - signX * x(i)) > MIRROR_TOLERANCE Or Abs(y(j) - signY * y(i)) > MIRROR_TOLERANCE Then Exit Function
+        If Abs(points(3, j) - points(3, i)) > MIRROR_TOLERANCE * points(3, i) Then Exit Function
+    Next i
+    HasReflection = True
+End Function
+
+' Суммирует веса пары или четвёрки в её представителе. Узлы на оси учитываются один раз.
+' При неоднозначном сопоставлении или нехватке узлов исходный массив остаётся доступен общему правилу.
+Private Function ReduceMirrored(ByRef points() As Double, ByRef count As Long, ByVal target As Long, _
+        ByVal spansX As Long, ByVal spansY As Long, ByVal minX As Double, ByVal minY As Double, _
+        ByVal width As Double, ByVal height As Double) As Boolean
+    Dim centerX As Double, centerY As Double, x() As Double, y() As Double, i As Long, key As String
+    centerX = minX + width / 2#: centerY = minY + height / 2#
+    ReDim x(1 To count), y(1 To count)
+    Dim lookup As Object: Set lookup = CreateObject("Scripting.Dictionary")
+    For i = 1 To count
+        If i Mod 256 = 0 Then
+            If Not mBudget Is Nothing Then mBudget.RequireAvailable
+        End If
+        x(i) = (points(1, i) - centerX) / width: y(i) = (points(2, i) - centerY) / height
+        key = NodeKey(x(i), y(i))
+        If lookup.Exists(key) Then Exit Function
+        lookup.Add key, i
+    Next i
+    Dim mirrorX As Boolean, mirrorY As Boolean, copiesX As Long, copiesY As Long
+    mirrorX = HasReflection(points, x, y, lookup, -1, 1)
+    mirrorY = HasReflection(points, x, y, lookup, 1, -1)
+    If Not mirrorX And Not mirrorY Then Exit Function
+    copiesX = 1: copiesY = 1
+    If mirrorX Then copiesX = 2
+    If mirrorY Then copiesY = 2
+    Dim goal As Long: goal = CLng(target / (copiesX * copiesY))
+    If goal < MINIMUM_MOMENTS * ((spansX + copiesX - 1) \ copiesX) * ((spansY + copiesY - 1) \ copiesY) Then Exit Function
+
+    Dim sector() As Double, owner() As Long, multiplicity() As Long, reducedWeight() As Double
+    Dim group As Long, groups As Long, kept As Long, original As Long
+    ReDim sector(1 To 3, 1 To count), owner(1 To count), multiplicity(1 To count), reducedWeight(1 To count)
+    For i = 1 To count
+        If mirrorX Then x(i) = Abs(x(i))
+        If mirrorY Then y(i) = Abs(y(i))
+        owner(i) = lookup(NodeKey(x(i), y(i)))
+        multiplicity(owner(i)) = multiplicity(owner(i)) + 1
+        reducedWeight(owner(i)) = reducedWeight(owner(i)) + points(3, i)
+    Next i
+    For i = 1 To count
+        If owner(i) = i Then
+            groups = groups + 1
+            sector(1, groups) = points(1, i): sector(2, groups) = points(2, i)
+            sector(3, groups) = reducedWeight(i)
+            reducedWeight(i) = 0#
+        End If
+    Next i
+    If groups <= goal Then
+        ReduceMirrored = (count <= 1.2 * target) ' При округлении до целой группы все исходные точки уже подходят.
+        Exit Function
+    End If
+    ReducePlan sector, groups, goal, spansX, spansY, minX, minY, width, height
+    For group = 1 To groups
+        key = NodeKey((sector(1, group) - centerX) / width, (sector(2, group) - centerY) / height)
+        original = lookup(key)
+        reducedWeight(original) = sector(3, group) / multiplicity(original)
+        kept = kept + multiplicity(original)
+    Next group
+    If kept < 0.8 * target Or kept > 1.2 * target Then Exit Function
+    For i = 1 To count
+        points(3, i) = reducedWeight(owner(i))
+    Next i
+    CompactPlan points, count
+    ReduceMirrored = True
+End Function
+
+' Разделяет исходные узлы по интервалам сплайнов. Перераспределение весов не пересекает границы интервалов.
+Private Sub ReducePlan(ByRef points() As Double, ByRef count As Long, ByVal target As Long, ByVal spansX As Long, _
+        ByVal spansY As Long, ByVal minX As Double, ByVal minY As Double, ByVal width As Double, ByVal height As Double)
     Dim blocks As Long: blocks = spansX * spansY
     Dim block() As Long, size() As Long, first() As Long, nextPoint() As Long, order() As Long, area() As Double
     ReDim block(1 To count), size(1 To blocks), first(1 To blocks + 1), nextPoint(1 To blocks)
@@ -58,7 +151,12 @@ Friend Sub Reduce(ByRef points() As Double, ByRef count As Long, ByVal target As
         End If
     Next cell
 
-    Dim kept As Long
+    CompactPlan points, count
+End Sub
+
+' Сохраняет порядок исходных узлов с положительным весом.
+Private Sub CompactPlan(ByRef points() As Double, ByRef count As Long)
+    Dim kept As Long, point As Long
     For point = 1 To count
         If points(3, point) > 0# Then
             kept = kept + 1
@@ -66,7 +164,6 @@ Friend Sub Reduce(ByRef points() As Double, ByRef count As Long, ByVal target As
         End If
     Next point
     count = kept
-    Set mBudget = Nothing
 End Sub
 
 ' Делит группу вдоль длинной оси примерно пополам по площади, оставляя узлы по обе стороны.

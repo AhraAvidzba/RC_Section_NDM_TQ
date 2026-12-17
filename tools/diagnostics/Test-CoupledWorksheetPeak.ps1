@@ -18,6 +18,7 @@ param(
     [switch]$All6HalfShear,
     [switch]$DirectSingles,
     [ValidateSet('Rectangle','CompositeRectangles','Circle','PointedSection','HollowRectangle')][string]$GeometryFixture = 'Rectangle',
+    [ValidateSet('Original','QuarterTurn','MirrorX')][string]$Orientation,
     [double]$SoleSpatialLoad,
     [switch]$ReverseMy,
     [ValidateSet('User','Auto')][string]$IntegrationMode = 'User',
@@ -59,6 +60,13 @@ if ($IntegrationMode -eq 'Auto' -and ($PSBoundParameters.ContainsKey('ForcePoint
     throw 'Для проверки Auto оставьте ручную цель силовой квадратуры пустой.'
 }
 $single = $PSBoundParameters.ContainsKey('SoleSpatialLoad')
+if ($Orientation) {
+    $circleCase = $GeometryFixture -eq 'Circle' -and $Mask -eq 63 -and $Orientation -ne 'MirrorX'
+    $hollowCase = $GeometryFixture -eq 'HollowRectangle' -and $Mask -eq 32 -and $Orientation -ne 'QuarterTurn'
+    if ($single -or $ReverseMy -or -not ($circleCase -or $hollowCase)) {
+        throw 'Для поворота круга выберите Circle и All6. Для отражения полого сечения выберите HollowRectangle и Qy.'
+    }
+}
 if ($ReverseMy -and ($single -or $All6Fixture -or $DirectSingles -or -not $MatrixCase)) {
     throw 'Обратный знак My применяется к смешанному сочетанию без эталона отдельной нагрузки.'
 }
@@ -203,6 +211,18 @@ try {
  $geometry.Range("D$hoopRow").Formula='=' + $HoopSpacing.ToString('R',$invariantCulture)
  $geometry.Range("E$hoopRow").Value2=30.0
  $geometry.Range("F$hoopRow").Value2='A240'
+ if ($Orientation -and $GeometryFixture -eq 'Circle') {
+    # Восемь равномерно распределённых стержней сохраняют геометрию при повороте на 90 градусов.
+    $geometry.Range('C6').Value2=500.0
+    $geometry.Range('C12').Value2=50.0
+    $geometry.Range('D12').Value2=22.0
+    $geometry.Range('E12').Value2=8.0
+    $geometry.Range('F12:G12').Value2=0.0
+    $geometry.Range('H12').Value2='IncludeStart'
+    $geometry.Range('C18').Value2=0.0
+    $geometry.Range('G18').Value2=0.0
+    $config.Range('B33').Value2=30.0
+ }
  if ($GeometryFixture -eq 'HollowRectangle') {
     # В оформленной книге размеры могут ссылаться на пустые поля листа «Расчет».
     $dimensions = @(500,800,60,200,500,30,0,0)
@@ -253,6 +273,16 @@ try {
  $config.Range('L71').Value2='PR1'
  $componentNames = @('N', 'Mx', 'My', 'T', 'Qx', 'Qy')
  $expected = @(-100.0, -8.0, 3.0, 1.0, 12.0, -9.0)
+ if ($Orientation -eq 'QuarterTurn') {
+    # НДМ хранит моменты как интегралы по y и x. Вектор (My,Mx) вращается так же, как (Qx,Qy).
+    $expected=@($expected[0], $expected[2], (-$expected[1]), $expected[3], (-$expected[5]), $expected[4])
+    $config.Range('B13').Value2=20.0
+    $config.Range('B14').Value2=15.0
+ } elseif ($Orientation -eq 'MirrorX') {
+    # Отражение x в -x меняет знаки My, T, Qx и смещения вдоль X.
+    $expected=@($expected[0], $expected[1], (-$expected[2]), (-$expected[3]), (-$expected[4]), $expected[5])
+    $config.Range('B13').Value2=-15.0
+ }
  if ($ReverseMy) { $expected[2] = -$expected[2] }
  $columns=@(2,3,4,7,8,9)
  if ($single -or $All6Fixture) {
@@ -361,6 +391,16 @@ try {
     $proof['contours']=$savedContours
     $proof['loadsAtPoint']=$expected.Clone()
     $proof['offset']=@($savedConfig.Range('B13').Value2,$savedConfig.Range('B14').Value2)
+    if ($Orientation) {
+        $proof['orientation']=$Orientation
+        $inputRange=$book.Names.Item('rngLoadCombinations').RefersToRange.Cells.Item(2,1).Resize(1,15).Value2
+        for ($i=0; $i -lt 6; $i++) {
+            $flag = ($Mask -shr $i) -band 1
+            if ($inputRange.GetValue(1,$columns[$i]) -ne $expected[$i] -or [double]$inputRange.GetValue(1,10+$i) -ne $flag) {
+                throw 'После открытия книги изменились усилия или путь расчёта при проверке симметрии.'
+            }
+        }
+    }
     $proof['directStatus']=$results[0][5]
     if ($proof.directStatus -ne 'OK') {throw 'Прямое НДС для выбранного рецепта не подтверждено.'}
     $reportPath=Join-Path $Folder 'RC_Section_NDM_execution_report.txt'

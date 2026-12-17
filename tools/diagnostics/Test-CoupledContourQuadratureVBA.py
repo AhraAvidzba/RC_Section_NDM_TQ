@@ -52,6 +52,14 @@ def test_verify(folder, target=None):
             assert expected_count == 0 or len(x) == expected_count, name
         else:
             assert .8 * target <= len(x) <= 1.2 * target, (name, len(x), target)
+        if name in ('Rectangle100', 'Circle', 'ThinBox') and target in (95, 99, 100, 225):
+            # В контрольных симметричных планах отражается также вес, включая точки на самих осях.
+            for sx, sy in ((-1, 1), (1, -1)):
+                for px, py, weight in zip(x, y, weights, strict=True):
+                    same = (np.abs(x - sx * px) < 1.e-6) & (np.abs(y - sy * py) < 1.e-6)
+                    assert same.sum() == 1 and np.isclose(weights[same][0], weight, rtol=1.e-9, atol=1.e-10), name
+        if name == 'Rectangle100' and target == 99:
+            assert len(x) == 100, 'Ради одной точки нарушена исходная квадратура прямоугольника.'
         if name == 'RotatedAngle':
             x, y = x * cos(angle) + y * sin(angle), -x * sin(angle) + y * cos(angle)
         assert inside(x, y).all(), (name, np.count_nonzero(~inside(x, y)))
