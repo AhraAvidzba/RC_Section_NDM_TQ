@@ -267,10 +267,11 @@ def TestDropSensitivity(system, fields, trace):
                          numerical_drop_confirmed=separation >= 0.)
 
 
-def TestContinuation(system, fields, trace, prefix, last, seconds):
+def TestContinuation(system, fields, trace, prefix, last, seconds, accepted_prefix=None):
     """Проверяет историю и заново решает заданные фазовые шаги без замены равновесия прогнозом."""
     deadline = perf_counter()+seconds
-    accepted, path, attempts = list(fields[:prefix]), trace[:prefix].tolist(), []
+    initial_fields, initial_loads = accepted_prefix if accepted_prefix is not None else (fields[:prefix], trace[:prefix])
+    accepted, path, attempts = list(initial_fields), initial_loads.tolist(), []
     initial_error = TestSeed(system, accepted, path)
     assert path[-1][0] == 1.
     print('Prefix', prefix, 'maximum ratio', initial_error, flush=True)
@@ -415,7 +416,7 @@ def TestSaveHistory(folder, fields, trace):
 
 def TestRun(output, order, verify_order, prefix, last, seconds, vba_history, trial_number, reference_history=None,
             material_end=False, replay_only=False, measure_drop=False, phase_divisions=(1,), use_secant=False,
-            record_number=None):
+            record_number=None, prefix_history=None):
     """Решает опыт и независимо повторяет историю с OpenSees на той же или более плотной квадратуре."""
     root = ROOT/'tests/fixtures'
     with TemporaryDirectory(dir=output) as temp, ZipFile(root/'CoupledRingFixedField_20261217.zip') as ring, \
@@ -439,7 +440,11 @@ def TestRun(output, order, verify_order, prefix, last, seconds, vba_history, tri
             assert values['Path'] in ('LambdaQx', 'LambdaQy', 'LambdaAll6')
             load_path = values['Path'][6:]
             if 'StartFields' in values:
-                assert (replay_only or vba_history is not None) and int(values['StartFields']) <= len(fields)
+                resume_prefix = int(values['StartFields'])
+                if not 3 <= resume_prefix <= len(fields):
+                    raise ValueError(f'Некорректная длина префикса VBA: {resume_prefix}.')
+                if not replay_only and vba_history is None and prefix < resume_prefix:
+                    raise ValueError(f'Для продолжения восстановленной ветви нужен префикс от {resume_prefix} полей.')
             else:
                 expected, _, _ = WEAK['LOADS'](np.ones((1, 2)), base, load_path)
                 supplied = [float(values[f'DirectTarget{component}']) for component in range(1, 7)]
@@ -467,7 +472,19 @@ def TestRun(output, order, verify_order, prefix, last, seconds, vba_history, tri
             solved, path, report = TestVbaHistory(system, vba_history, trial_number, fields, trace, seconds,
                                                  phase_divisions, use_secant, record_number)
         else:
-            solved, path, report = TestContinuation(system, fields, trace, prefix, last, seconds)
+            accepted_prefix = None
+            common_prefix = prefix
+            if prefix_history is not None:
+                previous = json.loads((prefix_history/'Continuation.json').read_text('utf-8'))
+                if (previous['order'], previous['load_path'], previous['states']) != (order, load_path, prefix):
+                    raise ValueError('Квадратура, путь или длина сохранённой истории не совпадают с заданием.')
+                accepted_prefix = reader['test_history'](prefix_history)
+                common_prefix = previous.get('common_prefix', previous['prefix'])
+                assert 2 <= common_prefix <= prefix == len(accepted_prefix[0])
+                np.testing.assert_array_equal(accepted_prefix[0][:common_prefix], fields[:common_prefix])
+                np.testing.assert_array_equal(accepted_prefix[1][:common_prefix], trace[:common_prefix])
+            solved, path, report = TestContinuation(system, fields, trace, prefix, last, seconds, accepted_prefix)
+            report['common_prefix'] = common_prefix
         TestSaveHistory(output, solved, path)
         try_model = REPLAY['TestAnalyticRing'](base, central, verify_order)
         verification = WEAK['TestModel'](base, coefficients, try_model['points'][:, :3])
@@ -498,6 +515,7 @@ if __name__ == '__main__':
     method.add_argument('--material-end', action='store_true', help='Уточнить равновесия при использовании сжатия 0,995 и 0,999')
     method.add_argument('--replay-only', action='store_true', help='Проверить все принятые состояния заданной истории')
     parser.add_argument('--from-history', type=Path, help='Папка с полями и нагрузкой для нового продолжения или сверки префикса')
+    parser.add_argument('--prefix-history', type=Path, help='Папка уже уравновешенных полей для продолжения по тому же прогнозу')
     parser.add_argument('--measure-drop', action='store_true', help='При проверке истории оценить неопределённость пика и спада')
     selection = parser.add_mutually_exclusive_group()
     selection.add_argument('--trial', type=int, default=3, help='Номер пробы в журнале VBA или 0 для повтора принятой ветви')
@@ -510,6 +528,8 @@ if __name__ == '__main__':
         parser.error('Конечный индекс должен превышать начальный. Допустимый срок от 1 до 240 с.')
     if (args.material_end or args.replay_only) and args.from_history is None:
         parser.error('Для проверки материала или всей ветви укажите папку через --from-history.')
+    if args.prefix_history is not None and (args.from_history is None or args.material_end or args.replay_only or args.vba_history):
+        parser.error('Сохранённый префикс применяется при продолжении по --from-history.')
     if args.measure_drop and not args.replay_only:
         parser.error('Оценка спада требует проверки принятой истории (--replay-only).')
     if any(value < 1 for value in args.phase_divisions):
@@ -521,4 +541,4 @@ if __name__ == '__main__':
     args.output.mkdir(parents=True, exist_ok=True)
     TestRun(args.output, args.order, args.verify_order, args.prefix, args.last, args.seconds, args.vba_history, args.trial,
             args.from_history, args.material_end, args.replay_only, args.measure_drop, args.phase_divisions,
-            args.secant_seed, args.record)
+            args.secant_seed, args.record, args.prefix_history)
