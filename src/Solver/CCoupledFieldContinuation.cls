@@ -188,6 +188,8 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
     Dim materialGradient() As Double, materialSlope As Double, predictionStep As Double, hadMaterialControl As Boolean
     Dim predictor As Long, availableCalls(0 To MAX_STEP_CUTS) As Long, solved As Boolean
     Dim lastLength As Double, desiredCoordinate As Double, tangentPhase() As Double, priorAccepted() As Double, predictionPasses As Long, predictionChange As Double, probeFraction As Double, priorDistance As Double
+    Dim tangentForecast() As Double, tangentGuess As Double, tangentStep As Double, tangentTarget As Double
+    Dim tangentOrigin As Double, tangentRevision As Long, stepScale As Double
     anchor = mFields(mFields.Count): older = GeomMax(mVariableStart, mFields.Count - DIRECTION_WINDOW): past = mFields(older)
     motion = anchor
     For i = 1 To UBound(anchor): motion(i) = anchor(i) - past(i): Next i
@@ -263,18 +265,38 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
             desiredCoordinate = coordinate + h
             mLastFailure = vbNullString
             If material Is Nothing Then
-                priorAccepted = mFields(mFields.Count - 1)
-                priorDistance = mSolver.SpatialFieldDistance(priorAccepted, anchor)
-                lastLength = priorDistance
-                If priorDistance <= 0# Then
-                    priorAccepted = past ' Нулевая последняя секущая не отменяет ненулевое направление окна; все материальные события сохраняются.
+                If tangentStep > 0# And tangentRevision = mSolver.AcceptedRevision Then
+                    ' На том же принятом поле дробление меняет ход, сохраняя точку сборки касательной и нормаль плоскости.
+                    stepScale = h / tangentStep
+                    forecast = tangentForecast: guess = tangentGuess: desiredCoordinate = tangentTarget
+                    If stepScale <> 1# Then
+                        For i = 1 To UBound(anchor)
+                            forecast(i) = anchor(i) + stepScale * (tangentForecast(i) - anchor(i))
+                        Next i
+                        guess = factor + stepScale * (tangentGuess - factor)
+                        desiredCoordinate = tangentOrigin + stepScale * (tangentTarget - tangentOrigin)
+                    End If
+                    If guess <= 0# Then
+                        mLastFailure = "Касательный прогноз вышел к неположительной переменной нагрузке."
+                        GoTo RejectTrial
+                    End If
+                Else
+                    priorAccepted = mFields(mFields.Count - 1)
                     priorDistance = mSolver.SpatialFieldDistance(priorAccepted, anchor)
-                    mPredictionHistoryFallbacks = mPredictionHistoryFallbacks + 1
-                End If
-                probeFraction = 0.01 * priorDistance / h
-                If Not mSolver.PredictJointArcPlane(mOffset, mDirection, priorAccepted, anchor, factor, h, probeFraction, forecast, guess, tangentPhase, desiredCoordinate, predictionPasses, predictionChange, singlePass:=True) Then
-                    mLastFailure = "Не подготовлен касательный прогноз продолжения."
-                    GoTo RejectTrial
+                    lastLength = priorDistance
+                    If priorDistance <= 0# Then
+                        priorAccepted = past ' Нулевая последняя секущая не отменяет ненулевое направление окна; все материальные события сохраняются.
+                        priorDistance = mSolver.SpatialFieldDistance(priorAccepted, anchor)
+                        mPredictionHistoryFallbacks = mPredictionHistoryFallbacks + 1
+                    End If
+                    probeFraction = 0.01 * priorDistance / h
+                    If Not mSolver.PredictJointArcPlane(mOffset, mDirection, priorAccepted, anchor, factor, h, probeFraction, forecast, guess, tangentPhase, desiredCoordinate, predictionPasses, predictionChange, singlePass:=True) Then
+                        mLastFailure = "Не подготовлен касательный прогноз продолжения."
+                        GoTo RejectTrial
+                    End If
+                    tangentForecast = forecast: tangentGuess = guess: tangentTarget = desiredCoordinate
+                    tangentStep = h: tangentRevision = mSolver.AcceptedRevision: tangentOrigin = 0#
+                    For i = 1 To UBound(anchor): tangentOrigin = tangentOrigin + tangentPhase(i) * anchor(i): Next i
                 End If
                 phase = tangentPhase
                 Set plane = New CCoupledFieldPhaseControl: plane.Initialize phase, desiredCoordinate: Set selected = plane
