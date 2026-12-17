@@ -93,8 +93,8 @@ class TestRingEquations:
         """Возвращает нагрузку в численном начале, включая перенос поперечных сил в кручение."""
         return fraction*self.offset + factor*self.direction
 
-    def Probe(self, field, target, accept=False):
-        """Считает пробу из принятой истории и по запросу фиксирует её целиком."""
+    def Probe(self, field, target, accept=False, *, replay_material=False):
+        """Считает пробу и при повторе переносит подтверждённое поле в материальные точки."""
         self.calls += 1
         strain = (self.kinematics@field).reshape(3, -1, 6)
         stress, state = self.kernel.SingleTest(strain, self.state)
@@ -126,6 +126,7 @@ class TestRingEquations:
                       forces=float(np.max(abs(forces-used))/tolerance), concrete=utilization, steel=float(steel_usage))
         if accept:
             assert max(errors.values()) <= 1.+1.e-7, errors
+        if accept or replay_material:
             self.state = state
             self.plastic = self.plastic+delta
             self.backstress = self.backstress+self.hardening*delta
