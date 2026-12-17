@@ -417,9 +417,9 @@ try {
  if ($All6Fixture -and $results[0][5] -cne 'OK') {throw 'НДС исходного сочетания All6 не подтверждено.'}
  if ($ExpectTimeOut -or $ExpectDescendingNumFail -or $ExpectSearchBound) {
     $failureStatus=if ($ExpectTimeOut) {'TimeOut'} else {'NumFail'}
-    $resultComment=if ($ExpectSearchBound) {$row[34]} else {$row[1]}
+    $resultComment=if ($ExpectTimeOut -or $ExpectSearchBound) {$row[34]} else {$row[1]}
     $matchesReason=if ($ExpectTimeOut) {
-        $resultComment -like 'Лимит*с*'
+        $resultComment -like 'Лимит*с*' -and $row[1].Contains($resultComment)
     } elseif ($ExpectSearchBound) {
         $resultComment -like "NumFail*Последняя проба выше границы поиска λ = $MaxLambda." -and
             $row[1] -like "*Последняя проба выше границы поиска λ = $MaxLambda.*"
