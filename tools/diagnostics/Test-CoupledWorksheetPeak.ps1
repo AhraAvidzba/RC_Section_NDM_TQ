@@ -16,6 +16,7 @@ param(
     [switch]$All6Fixture,
     [switch]$All6HalfShear,
     [switch]$DirectSingles,
+    [ValidateSet('Rectangle','CompositeRectangles','Circle','PointedSection','HollowRectangle')][string]$GeometryFixture = 'Rectangle',
     [double]$SoleSpatialLoad,
     [ValidateSet('User','Auto')][string]$IntegrationMode = 'User',
     [ValidateRange(25,100000)][int]$ForcePointTarget = 25,
@@ -29,6 +30,11 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $invariantCulture = [Globalization.CultureInfo]::InvariantCulture
+if ($GeometryFixture -ne 'Rectangle' -and (-not $MatrixCase -or $IntegrationMode -ne 'User' -or
+    $DirectSingles -or $All6Fixture -or $VerifyPriorPeak -or $VerifyRecoveredCompression -or $VerifyDepartureRetry -or
+    $VerifySpatialHandoff -or $VerifyShortenedDecline -or $VerifyMixedQx -or $VerifyMixedQy -or $VerifyMixedQxy)) {
+    throw 'Для рецепта сечения используйте матричную проверку User по выбранному пути без прямоугольных эталонов.'
+}
 if ($IntegrationMode -eq 'Auto' -and ($PSBoundParameters.ContainsKey('ForcePointTarget') -or
     $VerifyDepartureRetry -or $VerifySpatialHandoff -or $VerifyShortenedDecline -or
     $VerifyMixedQx -or $VerifyMixedQy -or $VerifyMixedQxy)) {
@@ -123,7 +129,8 @@ try {
  $config.Range('B8').Value2='Excel'
  $config.Range('B5').Value2='Yes'
  $config.Range('B25').Value2='Generated'
- $config.Range('B26').Value2='Rectangles'
+ $recipe = if ($GeometryFixture -in 'Rectangle','CompositeRectangles') { 'Rectangles' } else { $GeometryFixture }
+ $config.Range('B26').Value2=$recipe
  $config.Range('B31').Value2='User'
  $config.Range('B32').Value2=30.0
  $config.Range('B33').Value2=50.0
@@ -165,11 +172,21 @@ try {
  }
  if ($Full) { [void]$config.Range('I150').ClearContents() } else { $config.Range('I150').Value2=5.0 }
  $config.Range('J51').Value2='UseDiagram'
- $geometry.Range('B71').Value2='Контур'
- $geometry.Range('C71').Value2=8.0
- $geometry.Range('D71').Formula='=' + $HoopSpacing.ToString('R',$invariantCulture)
- $geometry.Range('E71').Value2=30.0
- $geometry.Range('F71').Value2='A240'
+ $hoopRow = @{Rectangles=71;Circle=24;PointedSection=112;HollowRectangle=161}[$recipe]
+ $geometry.Range("B$hoopRow").Value2='Контур'
+ $geometry.Range("C$hoopRow").Value2=8.0
+ $geometry.Range("D$hoopRow").Formula='=' + $HoopSpacing.ToString('R',$invariantCulture)
+ $geometry.Range("E$hoopRow").Value2=30.0
+ $geometry.Range("F$hoopRow").Value2='A240'
+ if ($GeometryFixture -eq 'HollowRectangle') {
+    $geometry.Range('C123').Value2=60.0
+    $geometry.Range('B162').Value2='Контур'
+    $geometry.Range('C162').Value2=8.0
+    $geometry.Range('D162').Formula='=' + $HoopSpacing.ToString('R',$invariantCulture)
+    $geometry.Range('E162').Value2=30.0
+    $geometry.Range('F162').Value2='A240'
+    $geometry.Range('G162').Value2='OPENING'
+ }
  $config.Range('H154').Value2='A240'
  $config.Range('I154').Value2='ULS(I)'
  $config.Range('J154').Value2=200000.0
@@ -178,17 +195,28 @@ try {
  $config.Range('I6').Value2='kN'
  $config.Range('I7').Value2='kN*m'
  $config.Range('I13').Value2='Tension'
- $geometry.Range('C33').Value2=500.0
- $geometry.Range('C34').Value2=300.0
- $geometry.Range('C35:C38').Value2=0.0
- [void]$geometry.Range('C45:G52').ClearContents()
- [void]$geometry.Range('C58:J65').ClearContents()
- foreach ($row in 45,46) {
-  $geometry.Range("C$row").Value2=48.0
-  $geometry.Range("D$row").Value2=20.0
-  $geometry.Range("E$row").Value2=2.0
-  $geometry.Range("F$row").Value2=48.0
-  $geometry.Range("G$row").Value2=48.0
+ if ($recipe -eq 'Rectangles') {
+    $geometry.Range('C33').Value2=500.0
+    $geometry.Range('C34').Value2=300.0
+    $geometry.Range('C35:C38').Value2=0.0
+    [void]$geometry.Range('C45:G52').ClearContents()
+    [void]$geometry.Range('C58:J65').ClearContents()
+    $longitudinalRows=@{45=2.0;46=2.0}
+    if ($GeometryFixture -eq 'CompositeRectangles') {
+        $geometry.Range('C33').Formula='350'
+        $geometry.Range('C34').Formula='220'
+        $geometry.Range('C35').Formula='150'
+        $geometry.Range('C36').Formula='450'
+        $geometry.Range('C38').Formula='-115'
+        $longitudinalRows=@{45=2.0;50=3.0}
+    }
+    foreach ($row in ($longitudinalRows.Keys | Sort-Object)) {
+        $geometry.Range("C$row").Value2=48.0
+        $geometry.Range("D$row").Value2=20.0
+        $geometry.Range("E$row").Formula=$longitudinalRows[$row].ToString('R',$invariantCulture)
+        $geometry.Range("F$row").Value2=48.0
+        $geometry.Range("G$row").Value2=48.0
+    }
  }
  $data=$config.Range('H71:V100')
  [void]$data.ClearContents()
@@ -289,11 +317,37 @@ try {
     throw 'После открытия книги изменились настройки силовой квадратуры.'
  }
  $savedCompressionLimit=$savedConfig.Range('I149').Value2
- $savedHoopSpacing=$book.Worksheets.Item('Сечения').Range('D71').Value2
+ $savedHoopSpacing=$book.Worksheets.Item('Сечения').Range("D$hoopRow").Value2
  if ($savedCompressionLimit -ne $CompressionLimit -or $savedHoopSpacing -ne $HoopSpacing) {
     throw 'После открытия книги изменился предел сжатия бетона или шаг хомута.'
  }
  $proof=[ordered]@{source=$sourceHash;mask=$Mask;full=[bool]$Full;directSingles=[bool]$DirectSingles;duration=$timer.Elapsed.TotalSeconds;message=[string]$calc;batch=$results;strength=$fields;integrationMode=$savedMode;forcePointTarget=$savedForcePointTarget;compressionLimit=$savedCompressionLimit;hoopSpacing=$savedHoopSpacing}
+ if ($GeometryFixture -ne 'Rectangle') {
+    if ($savedConfig.Range('B26').Value2 -ne $recipe) {throw 'После сохранения изменился рецепт сечения.'}
+    $contourAnchor=$book.Names.Item('rngNDMSectionContours').RefersToRange.Cells.Item(1,1)
+    $contours=$contourAnchor.Resize(48,17).Value2
+    $savedContours=@(for ($i=1; $i -le $contours.GetLength(0) -and $null -ne $contours.GetValue($i,1); $i++) {
+        ,@(for ($j=1; $j -le $contours.GetLength(1); $j++) { $contours.GetValue($i,$j) })
+    })
+    $proof['geometryFixture']=$GeometryFixture
+    $proof['recipe']=$recipe
+    $proof['contours']=$savedContours
+    $proof['loadsAtPoint']=$expected.Clone()
+    $proof['offset']=@($savedConfig.Range('B13').Value2,$savedConfig.Range('B14').Value2)
+    $proof['directStatus']=$results[0][5]
+    if ($proof.directStatus -ne 'OK') {throw 'Прямое НДС для выбранного рецепта не подтверждено.'}
+    $reportPath=Join-Path $Folder 'RC_Section_NDM_execution_report.txt'
+    $diagnostics=Get-Content -LiteralPath $reportPath -Raw
+    $pattern='Силовая квадратура: User; заданная цель (\d+); фактически силовых точек (\d+)'
+    $counts=@([regex]::Matches($diagnostics,$pattern) | ForEach-Object {
+        if ([int]$_.Groups[1].Value -ne $ForcePointTarget) {throw 'В отчёте указана другая цель квадратуры.'}
+        [int]$_.Groups[2].Value
+    } | Select-Object -Unique)
+    if ($counts.Count -ne 1 -or $counts[0] -lt 0.8*$ForcePointTarget -or $counts[0] -gt 1.2*$ForcePointTarget) {
+        throw 'В отчёте отсутствует единый фактический размер рабочего плана вблизи заданного числа точек.'
+    }
+    $proof['actualForcePointCount']=$counts[0]
+ }
  if ($MatrixCase) {
     $proof['dropPercent']=$savedConfig.Range('I150').Value2
     $proof['searchSeconds']=$book.Names.Item('rngCapacityCriteria').RefersToRange.Cells.Item(7,2).Value2
