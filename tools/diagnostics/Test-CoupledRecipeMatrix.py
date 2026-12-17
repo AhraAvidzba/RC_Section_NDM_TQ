@@ -146,12 +146,17 @@ def test_isolated_history(archive,mode,mask):
     return json.loads(child.stdout)
 
 
-def verify_one(folder,inputs,mode,mask,replay,archive):
+def verify_one(folder,inputs,mode,mask,replay,archive,*,single_load=None):
     """Отделяет историю до выданного максимума от последующих контрольных точек диаграммы."""
     grid,p,saved = SHIFT['read_case'](folder)
     assert saved['source'].lower()==inputs['source_sha256'] and saved['geometry']==inputs['geometry']
     assert saved['mode']==mode and saved['mask']==mask
-    assert saved['loads']==[-100.,-8.,3.,1.,12.,-9.] and saved['offset']==[15.,-20.]
+    if single_load is None:
+        assert saved['loads']==[-100.,-8.,3.,1.,12.,-9.] and saved['offset']==[15.,-20.]
+    else:
+        assert mask in (1,2,4,8,16,32) and math.isfinite(single_load) and single_load!=0.
+        expected = [single_load if mask==1<<i else 0. for i in range(6)]
+        assert saved['loads']==expected and saved['offset']==[0.,0.]
     assert 0.<saved['seconds']<=(240. if mode=='full' else 120.)
     curve,peak = saved['curve'],saved['peak']
     assert len(grid[-1])==curve.index(peak)+1 and peak[1]==max(y for _,y in curve)

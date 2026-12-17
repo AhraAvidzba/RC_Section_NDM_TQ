@@ -19,7 +19,7 @@ param(
     [switch]$DirectSingles,
     [ValidateSet('Rectangle','CompositeRectangles','Circle','PointedSection','HollowRectangle')][string]$GeometryFixture = 'Rectangle',
     [ValidateSet('Original','QuarterTurn','MirrorX')][string]$Orientation,
-    [double]$SoleSpatialLoad,
+    [Alias('SoleComponentLoad')][double]$SoleSpatialLoad,
     [switch]$ReverseMy,
     [ValidateSet('User','Auto')][string]$IntegrationMode = 'User',
     [ValidateSet('Excel','File')][string]$SnapshotStorage = 'Excel',
@@ -70,9 +70,9 @@ if ($Orientation) {
 if ($ReverseMy -and ($single -or $All6Fixture -or $DirectSingles -or -not $MatrixCase)) {
     throw 'Обратный знак My применяется к смешанному сочетанию без эталона отдельной нагрузки.'
 }
-if ($single -and ($DirectSingles -or $Mask -notin 8,16,32 -or $SoleSpatialLoad -eq 0.0 -or
+if ($single -and ($DirectSingles -or $Mask -notin 1,2,4,8,16,32 -or $SoleSpatialLoad -eq 0.0 -or
     [double]::IsNaN($SoleSpatialLoad) -or [double]::IsInfinity($SoleSpatialLoad))) {
-    throw 'Для одной пространственной нагрузки выберите T, Qx или Qy и конечную ненулевую величину.'
+    throw 'Для одиночной нагрузки выберите одну из шести компонент и конечную ненулевую величину.'
 }
 if ($All6HalfShear -and (-not $All6Fixture -or $HoopSpacing -ne 37.5)) {
     throw 'Для All6 с половинными поперечными силами задайте -All6Fixture и шаг хомута 37,5 мм.'
@@ -379,7 +379,7 @@ try {
  $savedMaxLambda=$savedConfig.Range($savedAddresses['Capacity.MaxLambda']).Value2
  if ($savedMaxLambda -ne $MaxLambda) {throw 'После сохранения изменилась заданная граница поиска λ.'}
  $proof=[ordered]@{source=$sourceHash;mask=$Mask;maxLambda=$savedMaxLambda;full=[bool]$Full;directSingles=[bool]$DirectSingles;duration=$timer.Elapsed.TotalSeconds;message=[string]$calc;batch=$results;strength=$fields;integrationMode=$savedMode;forcePointTarget=$savedForcePointTarget;compressionLimit=$savedCompressionLimit;hoopSpacing=$savedHoopSpacing}
- if ($GeometryFixture -ne 'Rectangle') {
+ if ($GeometryFixture -ne 'Rectangle' -or ($single -and $MatrixCase -and $IntegrationMode -eq 'User')) {
     if ($savedConfig.Range('B26').Value2 -ne $recipe) {throw 'После сохранения изменился рецепт сечения.'}
     $contourAnchor=$book.Names.Item('rngNDMSectionContours').RefersToRange.Cells.Item(1,1)
     $contours=$contourAnchor.Resize(48,17).Value2
@@ -429,6 +429,7 @@ try {
     if ($proof.offset[0] -ne 0 -or $proof.offset[1] -ne 0) { throw 'Изменилась точка приложения нагрузки.' }
     for ($i=0; $i -lt 6; $i++) {
         if ($null -eq $proof.loads[$i] -or $proof.loads[$i] -ne $expected[$i]) { throw 'После открытия книги изменились исходные усилия.' }
+        if ($single -and [double]$inputRow.GetValue(1,10+$i) -ne (($Mask -shr $i) -band 1)) {throw 'При одиночной нагрузке изменился путь поиска.'}
         if ($All6Fixture -and $inputRow.GetValue(1,10+$i) -ne 1.0) { throw 'В тяжёлом All6 изменился признак масштабирования.' }
     }
  }

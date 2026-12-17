@@ -1,0 +1,72 @@
+{
+  "at_recorded_use": {
+    "component": "Qy",
+    "common_use": null,
+    "relative_lambda_difference": 3.652054652792163e-07,
+    "max_strain_difference": 2.535242260917614e-09,
+    "relative_strain_difference": 3.69043551290137e-07,
+    "plus": {
+      "original_lambda": 30.478998176335857,
+      "original_use": 0.997502674016034,
+      "original_residual_fraction": 0.07432579880725433,
+      "lambda_corrected": 30.477662091326394,
+      "residual_fraction": 3.343808557052861e-10,
+      "corrected_use": 0.9975026740156796,
+      "calls": 60,
+      "relative_field_move": 0.041304962755433036,
+      "steel": {
+        "hoop": 0.0616168590647025,
+        "longitudinal": 0.05573531927903717
+      }
+    },
+    "minus": {
+      "original_lambda": 30.47640676977399,
+      "original_use": 0.997503347740104,
+      "original_residual_fraction": 0.9177137937624322,
+      "lambda_corrected": 30.477673221939224,
+      "residual_fraction": 8.418741333899686e-10,
+      "corrected_use": 0.9975033477397491,
+      "calls": 62,
+      "relative_field_move": 0.13413806140590664,
+      "steel": {
+        "hoop": 0.06161687994966897,
+        "longitudinal": 0.05573533713043038
+      }
+    }
+  },
+  "at_common_use": {
+    "component": "Qy",
+    "common_use": 0.9975030108780689,
+    "relative_lambda_difference": 1.3178524655704065e-09,
+    "max_strain_difference": 1.19956057890655e-10,
+    "relative_strain_difference": 1.7461454581545398e-08,
+    "plus": {
+      "original_lambda": 30.478998176335857,
+      "original_use": 0.997502674016034,
+      "original_residual_fraction": 0.07432579880725433,
+      "lambda_corrected": 30.477667636523314,
+      "residual_fraction": 3.528438822098097e-10,
+      "corrected_use": 0.9975030108777148,
+      "calls": 60,
+      "relative_field_move": 0.04117969831078011,
+      "steel": {
+        "hoop": 0.061616869722128056,
+        "longitudinal": 0.0557353281666141
+      }
+    },
+    "minus": {
+      "original_lambda": 30.47640676977399,
+      "original_use": 0.997503347740104,
+      "original_residual_fraction": 0.9177137937624322,
+      "lambda_corrected": 30.477667676688384,
+      "residual_fraction": 1.352558953543737e-10,
+      "corrected_use": 0.9975030108777159,
+      "calls": 62,
+      "relative_field_move": 0.13403201240756016,
+      "steel": {
+        "hoop": 0.06161686929213109,
+        "longitudinal": 0.055735328242779755
+      }
+    }
+  }
+}

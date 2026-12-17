@@ -3,6 +3,7 @@
 import argparse
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 from runpy import run_path
 import struct
@@ -79,9 +80,12 @@ def test_operators():
     """Повторно использует зафиксированный адаптер OpenSees и сборку слабых уравнений."""
     assert sha256(SOURCE.read_bytes()).hexdigest() == '69274373e6b82b05488e9af36c1c5f81975399ccf42dac196e6a28c8e2e16c50'
     with TemporaryDirectory() as folder, ZipFile(SOURCE) as src:
-        for name in ('Test-HollowQuadratureRebalance20261217.py', 'Test-HollowQyIndependent20261217.py'):
+        witness = 'HollowQyCompressionWitness20261217.py'
+        for name in (witness, 'Test-HollowQuadratureRebalance20261217.py', 'Test-HollowQyIndependent20261217.py'):
             (Path(folder) / name).write_bytes(src.read('Source/' + name))
-        return run_path(str(Path(folder) / name))
+        operators = run_path(str(Path(folder) / 'Test-HollowQyIndependent20261217.py'))
+        operators['CompressionWitness'] = run_path(str(Path(folder) / witness))['CompressionWitness']
+        return operators
 
 
 def test_history(folder, operators, completed=False):
@@ -100,6 +104,7 @@ def test_history(folder, operators, completed=False):
     direction = np.array([0., 0., 3.e6, 240000., 12000., 0.])
     offset = np.array([-100000., -6.e6, 1.5e6, 1105000., 12000., -9000.]) - direction
     law = operators['Equilibrium'](sec, args, limit, direction, False)
+    operators['OPS'].logFile(os.devnull, '-noEcho')
     fields, loads, usage = [], [], []
     for kind, number, size, factor, fraction, *field in struct.iter_unpack(
             '<3i2d60d', (case / 'TestBranchFields.bin').read_bytes()):

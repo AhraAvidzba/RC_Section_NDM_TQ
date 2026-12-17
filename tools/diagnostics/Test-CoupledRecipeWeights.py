@@ -63,7 +63,7 @@ def reference(key,order):
     return np.array(rows)
 
 
-def read_book(folder,case,*,route=None,mode='full'):
+def read_book(folder,case,*,route=None,mode='full',single_load=None):
     """Извлекает из сохранённой книги узлы, исходные данные, состояния и причину остановки."""
     raw = json.loads((folder/'InputToResults.json').read_bytes())
     book = folder/'Route.xlsm'
@@ -76,6 +76,12 @@ def read_book(folder,case,*,route=None,mode='full'):
         loads,offset = [-100.,3.,8.,1.,9.,12.],[20.,15.]
     if case=='Mirror':
         loads,offset = [-100.,-8.,-3.,-1.,-12.,-9.],[-15.,-20.]
+    if single_load is not None:
+        assert mask in (1,2,4,8,16,32) and route is not None and case==raw['geometryFixture']
+        assert math.isfinite(single_load) and single_load!=0.
+        loads,offset = [0.]*6,[0.,0.]
+        loads[mask.bit_length()-1] = single_load
+        assert raw['loads']==loads and not raw.get('orientation')
     assert raw['loadsAtPoint']==loads and raw['offset']==offset
     assert raw['mask']==mask and raw['recipe']==key
     assert mode in ('full','peak') and raw['full']==(mode=='full')
@@ -96,7 +102,7 @@ def read_book(folder,case,*,route=None,mode='full'):
     criterion = CHECK['test_termination'](dict(reason=row[34],mode=mode),report,curve,peak[1])
     seconds = float(re.findall(r'Поиск подтверждён за ([0-9.,]+) с от начала',report)[-1].replace(',','.'))
     assert 0.<seconds<=raw['searchSeconds']
-    area = reference(key,16)[:,2].sum()
+    area = 300.*500. if case=='Rectangle' else reference(key,16)[:,2].sum()
     if key=='Circle':
         radii = {r[12] for r in raw['contours'][1:]}
         assert len(radii)==1 and next(iter(radii))>0.
