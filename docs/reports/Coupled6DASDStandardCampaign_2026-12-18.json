@@ -12,8 +12,8 @@
   "driver_sha256": "1f6c0f6e4fda59358d6731380c53c32b3cfaf2dd9fd0d70e6b9f9919e6d174fb",
   "singles_sha256": "559d4b4dc665f85399af4b21f5d247acb748f767e9a34ba282beaeb6d70e7304",
   "planned": 750,
-  "processed": 198,
-  "confirmed": 172,
+  "processed": 207,
+  "confirmed": 180,
   "shapes": {
     "Rectangle": {
       "paths_full": {
@@ -372,9 +372,9 @@
           },
           "20": {
             "status": "TimeOut",
-            "attempt": 1,
+            "attempt": 2,
             "points": 100,
-            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 18.278583."
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 18.697722."
           },
           "21": {
             "status": "OK",
@@ -450,9 +450,9 @@
           },
           "25": {
             "status": "TimeOut",
-            "attempt": 1,
+            "attempt": 2,
             "points": 100,
-            "reason": "Лимит 240 с: предел деформаций не достигнут; сохранена граница первой попытки. Достигнуто λ = 40.591346."
+            "reason": "Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 40.591346."
           },
           "26": {
             "status": "OK",
@@ -959,9 +959,9 @@
           },
           "60": {
             "status": "TimeOut",
-            "attempt": 1,
+            "attempt": 2,
             "points": 100,
-            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 18.60327."
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 18.59355."
           },
           "61": {
             "status": "NumFail",
@@ -1614,7 +1614,7 @@
           },
           "25": {
             "status": "TimeOut",
-            "attempt": 1,
+            "attempt": 2,
             "points": 100,
             "reason": "Лимит 120 с: пик не подтверждён. Достигнуто λ = 40.591346."
           },
@@ -3252,11 +3252,165 @@
       },
       "single_full": {
         "planned": 12,
-        "processed": 0,
-        "pending": 12,
-        "confirmed": 0,
-        "counts": {},
-        "cases": {}
+        "processed": 9,
+        "pending": 3,
+        "confirmed": 8,
+        "counts": {
+          "OK": 8,
+          "TimeOut": 1
+        },
+        "cases": {
+          "Nplus": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 15.998157456946634,
+            "seconds": 141.2900390625,
+            "criterion": {
+              "reason": "material",
+              "limit_kind": 1,
+              "point": 174,
+              "station": -1,
+              "utilization": 0.995,
+              "strain": 0.024875,
+              "strain_limit": 0.025,
+              "lambda_error": 0.00542302341530393,
+              "end_lambda": 15.998157456946634
+            }
+          },
+          "Nminus": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 141.7754660416536,
+            "seconds": 19.158203125,
+            "criterion": {
+              "reason": "material",
+              "limit_kind": 2,
+              "point": 116,
+              "station": -1,
+              "utilization": 0.995012462377354,
+              "strain": 0.00348254361832074,
+              "strain_limit": 0.0035,
+              "lambda_error": 0.310197185953228,
+              "end_lambda": 141.06485620571038
+            }
+          },
+          "Mxplus": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 39.805878308850716,
+            "seconds": 19.31884765625,
+            "criterion": {
+              "reason": "material",
+              "limit_kind": 2,
+              "point": 131,
+              "station": -1,
+              "utilization": 0.994999223513519,
+              "strain": 0.00348249728229732,
+              "strain_limit": 0.0035,
+              "lambda_error": 0.075989271076657,
+              "end_lambda": 39.805878308850716
+            }
+          },
+          "Mxminus": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 34.83800688498238,
+            "seconds": 20.0927734375,
+            "criterion": {
+              "reason": "material",
+              "limit_kind": 2,
+              "point": 101,
+              "station": 1,
+              "utilization": 0.994999735411173,
+              "strain": 0.0034824990739391,
+              "strain_limit": 0.0035,
+              "lambda_error": 0.0799924507613382,
+              "end_lambda": 34.83800688498238
+            }
+          },
+          "Myplus": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 368.42833521283796,
+            "seconds": 18.73876953125,
+            "criterion": {
+              "reason": "material",
+              "limit_kind": 2,
+              "point": 116,
+              "station": -1,
+              "utilization": 0.994996140252473,
+              "strain": 0.00348248649088366,
+              "strain_limit": 0.0035,
+              "lambda_error": 0.727673749520488,
+              "end_lambda": 368.42833521283796
+            }
+          },
+          "Myminus": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 272.09023335413144,
+            "seconds": 94.625,
+            "criterion": {
+              "reason": "material",
+              "limit_kind": 1,
+              "point": 174,
+              "station": 1,
+              "utilization": 0.995,
+              "strain": 0.024875,
+              "strain_limit": 0.025,
+              "lambda_error": 0.626056225638886,
+              "end_lambda": 270.13599781854805
+            }
+          },
+          "Tplus": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 202.06924320952845,
+            "seconds": 76.88720703125,
+            "criterion": {
+              "reason": "material",
+              "limit_kind": 2,
+              "point": 145,
+              "station": -1,
+              "utilization": 0.998750229015163,
+              "strain": 0.00349562580155307,
+              "strain_limit": 0.0035,
+              "lambda_error": 0.473844991880009,
+              "end_lambda": 96.27209922307911
+            }
+          },
+          "Tminus": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 202.06924320952845,
+            "seconds": 56.0927734375,
+            "criterion": {
+              "reason": "material",
+              "limit_kind": 2,
+              "point": 145,
+              "station": 1,
+              "utilization": 0.998750230455532,
+              "strain": 0.00349562580659436,
+              "strain_limit": 0.0035,
+              "lambda_error": 0.507478438652571,
+              "end_lambda": 96.27185783431452
+            }
+          },
+          "Qxplus": {
+            "status": "TimeOut",
+            "attempt": 1,
+            "points": 100,
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 88.879475."
+          }
+        }
       },
       "paths_peak": {
         "planned": 63,
@@ -3311,6 +3465,6 @@
     }
   },
   "matrix_sha256": "c890d733059e1c0679b94f137bb857ee8a37cc4325155c43da181444c0b7e28f",
-  "pending": 552,
-  "unresolved": 26
+  "pending": 543,
+  "unresolved": 27
 }

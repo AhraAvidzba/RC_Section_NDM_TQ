@@ -1,0 +1,924 @@
+{
+  "inputs": {
+    "geometry": "Rectangle",
+    "limits": {
+      "compressionLimit": 0.0035,
+      "planarCompressionLimit": 0.0035,
+      "steelLimits": [
+        0.025,
+        0.025,
+        0.025,
+        0.025
+      ]
+    },
+    "max_lambda": 1024,
+    "points": 100,
+    "modes": [
+      "full",
+      "peak"
+    ],
+    "driver_sha256": "1f6c0f6e4fda59358d6731380c53c32b3cfaf2dd9fd0d70e6b9f9919e6d174fb"
+  },
+  "before": "c890d733059e1c0679b94f137bb857ee8a37cc4325155c43da181444c0b7e28f",
+  "after": "acb388c528bb1f044e6835ea8fb25e97a223e73a964f8d4e93788df863928702",
+  "cases": {
+    "full-01": {
+      "mask": 1,
+      "mode": "full",
+      "path": "N",
+      "before": {
+        "status": "OK",
+        "attempt": 1,
+        "points": 100,
+        "factor": 42.71211846735569,
+        "seconds": 11.1649780273438,
+        "criterion": {
+          "reason": "material",
+          "limit_kind": 2,
+          "point": 113,
+          "station": 1,
+          "utilization": 0.995001298572274,
+          "strain": 0.00348250454500296,
+          "strain_limit": 0.0035,
+          "lambda_error": 0.0978969797334786,
+          "end_lambda": 42.71211846735569
+        },
+        "field_sha256": "d063c89a06a61d7f4f6b3a8727fd31b1793c67d0a4c6cfb52afc75c4234855a4",
+        "material_sha256": "8d2896bb95fce6497944497945c36c74c307ae32e1da8e682505b9a6412eb843"
+      },
+      "after": {
+        "status": "OK",
+        "attempt": 1,
+        "points": 100,
+        "factor": 42.71211846735569,
+        "seconds": 13.12890625,
+        "criterion": {
+          "reason": "material",
+          "limit_kind": 2,
+          "point": 113,
+          "station": 1,
+          "utilization": 0.995001298572274,
+          "strain": 0.00348250454500296,
+          "strain_limit": 0.0035,
+          "lambda_error": 0.0978969797334786,
+          "end_lambda": 42.71211846735569
+        },
+        "field_sha256": "d063c89a06a61d7f4f6b3a8727fd31b1793c67d0a4c6cfb52afc75c4234855a4",
+        "material_sha256": "8d2896bb95fce6497944497945c36c74c307ae32e1da8e682505b9a6412eb843"
+      },
+      "identical": true,
+      "peak_change_percent": 0.0
+    },
+    "peak-01": {
+      "mask": 1,
+      "mode": "peak",
+      "path": "N",
+      "before": {
+        "status": "OK",
+        "attempt": 1,
+        "points": 100,
+        "factor": 42.71211846735569,
+        "seconds": 10.8519897460938,
+        "criterion": {
+          "reason": "material",
+          "limit_kind": 2,
+          "point": 113,
+          "station": 1,
+          "utilization": 0.995001298572274,
+          "strain": 0.00348250454500296,
+          "strain_limit": 0.0035,
+          "lambda_error": 0.0978969797334786,
+          "end_lambda": 42.71211846735569
+        },
+        "field_sha256": "d063c89a06a61d7f4f6b3a8727fd31b1793c67d0a4c6cfb52afc75c4234855a4",
+        "material_sha256": "8d2896bb95fce6497944497945c36c74c307ae32e1da8e682505b9a6412eb843"
+      },
+      "after": {
+        "status": "OK",
+        "attempt": 1,
+        "points": 100,
+        "factor": 42.71211846735569,
+        "seconds": 13.61572265625,
+        "criterion": {
+          "reason": "material",
+          "limit_kind": 2,
+          "point": 113,
+          "station": 1,
+          "utilization": 0.995001298572274,
+          "strain": 0.00348250454500296,
+          "strain_limit": 0.0035,
+          "lambda_error": 0.0978969797334786,
+          "end_lambda": 42.71211846735569
+        },
+        "field_sha256": "d063c89a06a61d7f4f6b3a8727fd31b1793c67d0a4c6cfb52afc75c4234855a4",
+        "material_sha256": "8d2896bb95fce6497944497945c36c74c307ae32e1da8e682505b9a6412eb843"
+      },
+      "identical": true,
+      "peak_change_percent": 0.0
+    },
+    "full-04": {
+      "mask": 4,
+      "mode": "full",
+      "path": "My",
+      "before": {
+        "status": "OK",
+        "attempt": 1,
+        "points": 100,
+        "factor": 25.36813017435469,
+        "seconds": 35.251953125,
+        "criterion": {
+          "reason": "material",
+          "limit_kind": 2,
+          "point": 148,
+          "station": 1,
+          "utilization": 0.994989247647159,
+          "strain": 0.00348246236676506,
+          "strain_limit": 0.0035,
+          "lambda_error": 0.0717235264476851,
+          "end_lambda": 25.361363787758876
+        },
+        "field_sha256": "38042cdcee4cfb3c63647817820592a198a64001210d28393db1256e6b435061",
+        "material_sha256": "8d2896bb95fce6497944497945c36c74c307ae32e1da8e682505b9a6412eb843"
+      },
+      "after": {
+        "status": "OK",
+        "attempt": 1,
+        "points": 100,
+        "factor": 25.36813017435469,
+        "seconds": 42.625,
+        "criterion": {
+          "reason": "material",
+          "limit_kind": 2,
+          "point": 148,
+          "station": 1,
+          "utilization": 0.994989247647159,
+          "strain": 0.00348246236676506,
+          "strain_limit": 0.0035,
+          "lambda_error": 0.0717235264476851,
+          "end_lambda": 25.361363787758876
+        },
+        "field_sha256": "38042cdcee4cfb3c63647817820592a198a64001210d28393db1256e6b435061",
+        "material_sha256": "8d2896bb95fce6497944497945c36c74c307ae32e1da8e682505b9a6412eb843"
+      },
+      "identical": true,
+      "peak_change_percent": 0.0
+    },
+    "peak-04": {
+      "mask": 4,
+      "mode": "peak",
+      "path": "My",
+      "before": {
+        "status": "OK",
+        "attempt": 1,
+        "points": 100,
+        "factor": 25.36813017435469,
+        "seconds": 38.197998046875,
+        "criterion": {
+          "reason": "material",
+          "limit_kind": 2,
+          "point": 148,
+          "station": 1,
+          "utilization": 0.994989247647159,
+          "strain": 0.00348246236676506,
+          "strain_limit": 0.0035,
+          "lambda_error": 0.0717235264476851,
+          "end_lambda": 25.361363787758876
+        },
+        "field_sha256": "38042cdcee4cfb3c63647817820592a198a64001210d28393db1256e6b435061",
+        "material_sha256": "8d2896bb95fce6497944497945c36c74c307ae32e1da8e682505b9a6412eb843"
+      },
+      "after": {
+        "status": "OK",
+        "attempt": 1,
+        "points": 100,
+        "factor": 25.36813017435469,
+        "seconds": 40.65283203125,
+        "criterion": {
+          "reason": "material",
+          "limit_kind": 2,
+          "point": 148,
+          "station": 1,
+          "utilization": 0.994989247647159,
+          "strain": 0.00348246236676506,
+          "strain_limit": 0.0035,
+          "lambda_error": 0.0717235264476851,
+          "end_lambda": 25.361363787758876
+        },
+        "field_sha256": "38042cdcee4cfb3c63647817820592a198a64001210d28393db1256e6b435061",
+        "material_sha256": "8d2896bb95fce6497944497945c36c74c307ae32e1da8e682505b9a6412eb843"
+      },
+      "identical": true,
+      "peak_change_percent": 0.0
+    },
+    "full-08": {
+      "mask": 8,
+      "mode": "full",
+      "path": "T",
+      "before": {
+        "status": "OK",
+        "attempt": 1,
+        "points": 100,
+        "factor": 86.97012661419176,
+        "seconds": 25.218994140625,
+        "criterion": {
+          "reason": "material",
+          "limit_kind": 2,
+          "point": 133,
+          "station": 1,
+          "utilization": 0.995033006831711,
+          "strain": 0.00348261552391099,
+          "strain_limit": 0.0035,
+          "lambda_error": 0.888333896455232,
+          "end_lambda": 86.88430224880571
+        },
+        "field_sha256": "00e6b96d9ed4cf920a4d04681c4604844ff28d6c4e55f90ed609e17a50afcf31",
+        "material_sha256": "8d2896bb95fce6497944497945c36c74c307ae32e1da8e682505b9a6412eb843"
+      },
+      "after": {
+        "status": "OK",
+        "attempt": 1,
+        "points": 100,
+        "factor": 86.97012661419176,
+        "seconds": 24.4033203125,
+        "criterion": {
+          "reason": "material",
+          "limit_kind": 2,
+          "point": 133,
+          "station": 1,
+          "utilization": 0.995033006831711,
+          "strain": 0.00348261552391099,
+          "strain_limit": 0.0035,
+          "lambda_error": 0.888333896455232,
+          "end_lambda": 86.88430224880571
+        },
+        "field_sha256": "00e6b96d9ed4cf920a4d04681c4604844ff28d6c4e55f90ed609e17a50afcf31",
+        "material_sha256": "8d2896bb95fce6497944497945c36c74c307ae32e1da8e682505b9a6412eb843"
+      },
+      "identical": true,
+      "peak_change_percent": 0.0
+    },
+    "peak-08": {
+      "mask": 8,
+      "mode": "peak",
+      "path": "T",
+      "before": {
+        "status": "OK",
+        "attempt": 1,
+        "points": 100,
+        "factor": 54.580155604867386,
+        "seconds": 8.9129638671875,
+        "criterion": {
+          "reason": "drop",
+          "end_lambda": 50.9099152829684,
+          "observed_drop_percent": 6.724495892737393,
+          "certified_drop_percent": 6.361748158512015,
+          "peak_error": 0.14139758957289,
+          "end_error": 0.0655860467712881
+        },
+        "field_sha256": "b08d23c69ee5916b8c56af005622f18b5bb22cead7aa58b1882397db0fca01c0",
+        "material_sha256": "8d2896bb95fce6497944497945c36c74c307ae32e1da8e682505b9a6412eb843"
+      },
+      "after": {
+        "status": "OK",
+        "attempt": 1,
+        "points": 100,
+        "factor": 54.580155604867386,
+        "seconds": 10.77490234375,
+        "criterion": {
+          "reason": "drop",
+          "end_lambda": 50.9099152829684,
+          "observed_drop_percent": 6.724495892737393,
+          "certified_drop_percent": 6.361748158512015,
+          "peak_error": 0.14139758957289,
+          "end_error": 0.0655860467712881
+        },
+        "field_sha256": "b08d23c69ee5916b8c56af005622f18b5bb22cead7aa58b1882397db0fca01c0",
+        "material_sha256": "8d2896bb95fce6497944497945c36c74c307ae32e1da8e682505b9a6412eb843"
+      },
+      "identical": true,
+      "peak_change_percent": 0.0
+    },
+    "full-25": {
+      "mask": 25,
+      "mode": "full",
+      "path": "N+T+Qx",
+      "before": {
+        "status": "TimeOut",
+        "attempt": 2,
+        "points": 100,
+        "reason": "Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 40.591346."
+      },
+      "after": {
+        "status": "OK",
+        "attempt": 1,
+        "points": 100,
+        "factor": 40.64161167374851,
+        "seconds": 31.4521484375,
+        "criterion": {
+          "reason": "material",
+          "limit_kind": 2,
+          "point": 111,
+          "station": -1,
+          "utilization": 0.99244086900681,
+          "strain": 0.00347354304152383,
+          "strain_limit": 0.0035,
+          "lambda_error": 0.279540275855451,
+          "end_lambda": 40.64161167374851
+        },
+        "field_sha256": "25ab31b849b467d426d286d38402a06ccfac634e24818c32b07da5b38f5b2b54",
+        "material_sha256": "8d2896bb95fce6497944497945c36c74c307ae32e1da8e682505b9a6412eb843"
+      }
+    },
+    "peak-25": {
+      "mask": 25,
+      "mode": "peak",
+      "path": "N+T+Qx",
+      "before": {
+        "status": "TimeOut",
+        "attempt": 2,
+        "points": 100,
+        "reason": "Лимит 120 с: пик не подтверждён. Достигнуто λ = 40.591346."
+      },
+      "after": {
+        "status": "OK",
+        "attempt": 1,
+        "points": 100,
+        "factor": 40.64161167374851,
+        "seconds": 28.94921875,
+        "criterion": {
+          "reason": "material",
+          "limit_kind": 2,
+          "point": 111,
+          "station": -1,
+          "utilization": 0.99244086900681,
+          "strain": 0.00347354304152383,
+          "strain_limit": 0.0035,
+          "lambda_error": 0.279540275855451,
+          "end_lambda": 40.64161167374851
+        },
+        "field_sha256": "25ab31b849b467d426d286d38402a06ccfac634e24818c32b07da5b38f5b2b54",
+        "material_sha256": "8d2896bb95fce6497944497945c36c74c307ae32e1da8e682505b9a6412eb843"
+      }
+    },
+    "full-28": {
+      "mask": 28,
+      "mode": "full",
+      "path": "My+T+Qx",
+      "before": {
+        "status": "OK",
+        "attempt": 1,
+        "points": 100,
+        "factor": 20.3209077348572,
+        "seconds": 195.3515625,
+        "criterion": {
+          "reason": "material",
+          "limit_kind": 2,
+          "point": 145,
+          "station": 1,
+          "utilization": 0.994999846207381,
+          "strain": 0.00348249946172583,
+          "strain_limit": 0.0035,
+          "lambda_error": 0.0413983705030489,
+          "end_lambda": 19.908558920796015
+        },
+        "field_sha256": "eb8e0cea265851d14646a0772009f46b2a836be270320a3c390f684232cb223f",
+        "material_sha256": "8d2896bb95fce6497944497945c36c74c307ae32e1da8e682505b9a6412eb843",
+        "review": {
+          "peak": 20.3209077348572,
+          "steps": 56,
+          "chart_steps": 65,
+          "seconds": 195.3515625,
+          "criterion": {
+            "reason": "material",
+            "limit_kind": 2,
+            "point": 145,
+            "station": 1,
+            "utilization": 0.994999846207381,
+            "strain": 0.00348249946172583,
+            "strain_limit": 0.0035,
+            "lambda_error": 0.0413983705030489,
+            "end_lambda": 19.908558920796015
+          },
+          "axial": [
+            -0.0017241081885530625,
+            0.01009057476635067,
+            -0.00038400536775888387,
+            0.008750471945556492
+          ],
+          "attempt": 1,
+          "max_balance_ratio": 0.9026173675292926,
+          "difference_mpa": 8.285198418889193e-11,
+          "at_peak": {
+            "concrete": {
+              "use": 0.5300838203465549,
+              "station": -1,
+              "point": 133,
+              "xy": [
+                300.0,
+                500.0
+              ],
+              "weight": 0.0
+            },
+            "hoop": {
+              "use": 0.1016089650172044,
+              "station": -1,
+              "point": 169,
+              "xy": [
+                50.10818785508985,
+                34.00000000000001
+              ],
+              "weight": 54.08721673213232
+            },
+            "longitudinal": {
+              "use": 0.35030477230245466,
+              "station": 1,
+              "point": 168,
+              "xy": [
+                252.0,
+                47.99999999999999
+              ],
+              "weight": 314.1592653589793
+            },
+            "force": [
+              -99986.41243835798,
+              -6002691.932710104,
+              59462331.58131579,
+              25064057.02074855,
+              243844.86257988197,
+              -9010.923918427208
+            ],
+            "concrete_force": [
+              -395779.41754488053,
+              10867519.32111023,
+              38180219.09985714,
+              25840055.146004166,
+              251781.13586525095,
+              -10375.080231492582
+            ],
+            "net_rebar_force": [
+              295793.0051065226,
+              -16870211.253820334,
+              21282112.481458656,
+              -775998.1252556182,
+              -7936.273285368981,
+              1364.156313065374
+            ]
+          }
+        }
+      },
+      "after": {
+        "status": "OK",
+        "attempt": 1,
+        "points": 100,
+        "factor": 20.3209077348572,
+        "seconds": 198.39892578125,
+        "criterion": {
+          "reason": "material",
+          "limit_kind": 2,
+          "point": 145,
+          "station": 1,
+          "utilization": 0.995001400699429,
+          "strain": 0.003482504902448,
+          "strain_limit": 0.0035,
+          "lambda_error": 0.0359041562439602,
+          "end_lambda": 19.839862787976983
+        },
+        "field_sha256": "eb8e0cea265851d14646a0772009f46b2a836be270320a3c390f684232cb223f",
+        "material_sha256": "8d2896bb95fce6497944497945c36c74c307ae32e1da8e682505b9a6412eb843",
+        "review": {
+          "peak": 20.3209077348572,
+          "steps": 56,
+          "chart_steps": 65,
+          "seconds": 198.39892578125,
+          "criterion": {
+            "reason": "material",
+            "limit_kind": 2,
+            "point": 145,
+            "station": 1,
+            "utilization": 0.995001400699429,
+            "strain": 0.003482504902448,
+            "strain_limit": 0.0035,
+            "lambda_error": 0.0359041562439602,
+            "end_lambda": 19.839862787976983
+          },
+          "axial": [
+            -0.0017241081885530625,
+            0.01009057476635067,
+            -0.00038400536775888387,
+            0.008750471945556492
+          ],
+          "attempt": 1,
+          "max_balance_ratio": 0.9026173675292926,
+          "difference_mpa": 8.285198418889193e-11,
+          "at_peak": {
+            "concrete": {
+              "use": 0.5300838203465549,
+              "station": -1,
+              "point": 133,
+              "xy": [
+                300.0,
+                500.0
+              ],
+              "weight": 0.0
+            },
+            "hoop": {
+              "use": 0.1016089650172044,
+              "station": -1,
+              "point": 169,
+              "xy": [
+                50.10818785508985,
+                34.00000000000001
+              ],
+              "weight": 54.08721673213232
+            },
+            "longitudinal": {
+              "use": 0.35030477230245466,
+              "station": 1,
+              "point": 168,
+              "xy": [
+                252.0,
+                47.99999999999999
+              ],
+              "weight": 314.1592653589793
+            },
+            "force": [
+              -99986.41243835798,
+              -6002691.932710104,
+              59462331.58131579,
+              25064057.02074855,
+              243844.86257988197,
+              -9010.923918427208
+            ],
+            "concrete_force": [
+              -395779.41754488053,
+              10867519.32111023,
+              38180219.09985714,
+              25840055.146004166,
+              251781.13586525095,
+              -10375.080231492582
+            ],
+            "net_rebar_force": [
+              295793.0051065226,
+              -16870211.253820334,
+              21282112.481458656,
+              -775998.1252556182,
+              -7936.273285368981,
+              1364.156313065374
+            ]
+          }
+        }
+      },
+      "identical": false,
+      "peak_change_percent": 0.0,
+      "identical_prefix": 56
+    },
+    "peak-28": {
+      "mask": 28,
+      "mode": "peak",
+      "path": "My+T+Qx",
+      "before": {
+        "status": "OK",
+        "attempt": 1,
+        "points": 100,
+        "factor": 12.869742884070606,
+        "seconds": 38.8828125,
+        "criterion": {
+          "reason": "drop",
+          "end_lambda": 11.7898306080105,
+          "observed_drop_percent": 8.391094412591215,
+          "certified_drop_percent": 7.261487825548219,
+          "peak_error": 0.139746383994333,
+          "end_error": 0.0157787460200176
+        },
+        "field_sha256": "2bb22a7262c42c0572c31ac2c08bf52b94d3b036e7b8c92f50ec48c12f911da1",
+        "material_sha256": "8d2896bb95fce6497944497945c36c74c307ae32e1da8e682505b9a6412eb843"
+      },
+      "after": {
+        "status": "OK",
+        "attempt": 1,
+        "points": 100,
+        "factor": 12.869742884070606,
+        "seconds": 36.3427734375,
+        "criterion": {
+          "reason": "drop",
+          "end_lambda": 11.7898306080105,
+          "observed_drop_percent": 8.391094412591215,
+          "certified_drop_percent": 7.261487825548219,
+          "peak_error": 0.139746383994333,
+          "end_error": 0.0157787460200176
+        },
+        "field_sha256": "2bb22a7262c42c0572c31ac2c08bf52b94d3b036e7b8c92f50ec48c12f911da1",
+        "material_sha256": "8d2896bb95fce6497944497945c36c74c307ae32e1da8e682505b9a6412eb843"
+      },
+      "identical": true,
+      "peak_change_percent": 0.0
+    },
+    "full-44": {
+      "mask": 44,
+      "mode": "full",
+      "path": "My+T+Qy",
+      "before": {
+        "status": "OK",
+        "attempt": 1,
+        "points": 100,
+        "factor": 25.046819419751152,
+        "seconds": 160.471923828125,
+        "criterion": {
+          "reason": "material",
+          "limit_kind": 2,
+          "point": 146,
+          "station": 1,
+          "utilization": 0.992400628581143,
+          "strain": 0.003473402200034,
+          "strain_limit": 0.0035,
+          "lambda_error": 0.0539783993211622,
+          "end_lambda": 25.046709409532003
+        },
+        "field_sha256": "71cb27d9097d97dd36ebf88e5870117acd8fbae471417d71f86aad509a29b07a",
+        "material_sha256": "8d2896bb95fce6497944497945c36c74c307ae32e1da8e682505b9a6412eb843",
+        "review": {
+          "peak": 25.046819419751152,
+          "steps": 62,
+          "chart_steps": 63,
+          "seconds": 160.471923828125,
+          "criterion": {
+            "reason": "material",
+            "limit_kind": 2,
+            "point": 146,
+            "station": 1,
+            "utilization": 0.992400628581143,
+            "strain": 0.003473402200034,
+            "strain_limit": 0.0035,
+            "lambda_error": 0.0539783993211622,
+            "end_lambda": 25.046709409532003
+          },
+          "axial": [
+            -0.0020471359955875437,
+            0.02471861356500425,
+            null,
+            0.02147002924743553
+          ],
+          "attempt": 1,
+          "max_balance_ratio": 0.7588369689110983,
+          "difference_mpa": 8.064952756588657e-11,
+          "at_peak": {
+            "concrete": {
+              "use": 0.9898009505381802,
+              "station": 1,
+              "point": 146,
+              "xy": [
+                -3.885780586188048e-15,
+                475.0
+              ],
+              "weight": 0.0
+            },
+            "hoop": {
+              "use": 0.06095897240463603,
+              "station": -1,
+              "point": 183,
+              "xy": [
+                34.0,
+                176.56409458567109
+              ],
+              "weight": 188.81505124672685
+            },
+            "longitudinal": {
+              "use": 0.85888464758149,
+              "station": 1,
+              "point": 168,
+              "xy": [
+                252.0,
+                47.99999999999999
+              ],
+              "weight": 314.1592653589793
+            },
+            "force": [
+              -100004.1256544338,
+              -5998892.245224684,
+              73641731.05905196,
+              21895851.194594003,
+              11942.79157202205,
+              -225389.0852908629
+            ],
+            "concrete_force": [
+              -531735.314076822,
+              -2562020.4302379247,
+              66257827.06803953,
+              22872616.1267267,
+              12430.107016131868,
+              -234514.94315732483
+            ],
+            "net_rebar_force": [
+              431731.1884223882,
+              -3436871.814986759,
+              7383903.991012432,
+              -976764.9321326986,
+              -487.3154441098177,
+              9125.857866461942
+            ]
+          }
+        }
+      },
+      "after": {
+        "status": "OK",
+        "attempt": 1,
+        "points": 100,
+        "factor": 25.05059150116986,
+        "seconds": 135.1162109375,
+        "criterion": {
+          "reason": "material",
+          "limit_kind": 2,
+          "point": 146,
+          "station": 1,
+          "utilization": 0.999099861930322,
+          "strain": 0.00349684951675613,
+          "strain_limit": 0.0035,
+          "lambda_error": 0.0211388530857191,
+          "end_lambda": 25.05059150116986
+        },
+        "field_sha256": "cc81fa620bb89e212d75f53a29da2d97a1a8591ad0748ad055e7f397b99831c7",
+        "material_sha256": "8d2896bb95fce6497944497945c36c74c307ae32e1da8e682505b9a6412eb843",
+        "review": {
+          "peak": 25.05059150116986,
+          "steps": 60,
+          "chart_steps": 60,
+          "seconds": 135.1162109375,
+          "criterion": {
+            "reason": "material",
+            "limit_kind": 2,
+            "point": 146,
+            "station": 1,
+            "utilization": 0.999099861930322,
+            "strain": 0.00349684951675613,
+            "strain_limit": 0.0035,
+            "lambda_error": 0.0211388530857191,
+            "end_lambda": 25.05059150116986
+          },
+          "axial": [
+            -0.0020710427907536756,
+            0.02489105965136305,
+            null,
+            0.02161927031354221
+          ],
+          "attempt": 1,
+          "max_balance_ratio": 0.7588369689110983,
+          "difference_mpa": 8.914183126762508e-11,
+          "at_peak": {
+            "concrete": {
+              "use": 0.9990998619266055,
+              "station": 1,
+              "point": 146,
+              "xy": [
+                -3.885780586188048e-15,
+                475.0
+              ],
+              "weight": 0.0
+            },
+            "hoop": {
+              "use": 0.06094997671368945,
+              "station": -1,
+              "point": 183,
+              "xy": [
+                34.0,
+                176.56409458567109
+              ],
+              "weight": 188.81505124672685
+            },
+            "longitudinal": {
+              "use": 0.8648532047576923,
+              "station": 1,
+              "point": 168,
+              "xy": [
+                252.0,
+                47.99999999999999
+              ],
+              "weight": 314.1592653589793
+            },
+            "force": [
+              -100021.29918591445,
+              -5996116.929305221,
+              73650543.32777171,
+              21908955.15317766,
+              12026.147139171231,
+              -225499.6900964261
+            ],
+            "concrete_force": [
+              -532293.8717831953,
+              -2433190.5886471383,
+              66320134.86570248,
+              22891061.068194147,
+              12553.752887431061,
+              -234638.01543456825
+            ],
+            "net_rebar_force": [
+              432272.57259728084,
+              -3562926.3406580826,
+              7330408.462069228,
+              -982105.9150164872,
+              -527.6057482598299,
+              9138.325338142167
+            ]
+          }
+        }
+      },
+      "identical": false,
+      "peak_change_percent": 0.015060121428955853,
+      "identical_prefix": 59
+    },
+    "peak-44": {
+      "mask": 44,
+      "mode": "peak",
+      "path": "My+T+Qy",
+      "before": {
+        "status": "TimeOut",
+        "attempt": 1,
+        "points": 100,
+        "reason": "Лимит 120 с после пика: пик не подтверждён. Достигнуто λ = 24.649424."
+      },
+      "after": {
+        "status": "OK",
+        "attempt": 1,
+        "points": 100,
+        "factor": 25.05059150116986,
+        "seconds": 109.06884765625,
+        "criterion": {
+          "reason": "material",
+          "limit_kind": 2,
+          "point": 146,
+          "station": 1,
+          "utilization": 0.999099861930322,
+          "strain": 0.00349684951675613,
+          "strain_limit": 0.0035,
+          "lambda_error": 0.0211388530857191,
+          "end_lambda": 25.05059150116986
+        },
+        "field_sha256": "cc81fa620bb89e212d75f53a29da2d97a1a8591ad0748ad055e7f397b99831c7",
+        "material_sha256": "8d2896bb95fce6497944497945c36c74c307ae32e1da8e682505b9a6412eb843"
+      }
+    },
+    "full-57": {
+      "mask": 57,
+      "mode": "full",
+      "path": "N+T+Qx+Qy",
+      "before": {
+        "status": "OK",
+        "attempt": 1,
+        "points": 100,
+        "factor": 40.28546490353428,
+        "seconds": 169.052734375,
+        "criterion": {
+          "reason": "material",
+          "limit_kind": 2,
+          "point": 109,
+          "station": -1,
+          "utilization": 0.995000132941708,
+          "strain": 0.00348250046529598,
+          "strain_limit": 0.0035,
+          "lambda_error": 0.251501344607003,
+          "end_lambda": 40.28546490353428
+        },
+        "field_sha256": "2df4d25e07a0f741af028da3290fbb46b348d813b2824302752da0f9fb41bd47",
+        "material_sha256": "8d2896bb95fce6497944497945c36c74c307ae32e1da8e682505b9a6412eb843"
+      },
+      "after": {
+        "status": "OK",
+        "attempt": 1,
+        "points": 100,
+        "factor": 40.28546490353428,
+        "seconds": 128.10302734375,
+        "criterion": {
+          "reason": "material",
+          "limit_kind": 2,
+          "point": 109,
+          "station": -1,
+          "utilization": 0.995000132941708,
+          "strain": 0.00348250046529598,
+          "strain_limit": 0.0035,
+          "lambda_error": 0.251501344607003,
+          "end_lambda": 40.28546490353428
+        },
+        "field_sha256": "2df4d25e07a0f741af028da3290fbb46b348d813b2824302752da0f9fb41bd47",
+        "material_sha256": "8d2896bb95fce6497944497945c36c74c307ae32e1da8e682505b9a6412eb843"
+      },
+      "identical": true,
+      "peak_change_percent": 0.0
+    },
+    "peak-57": {
+      "mask": 57,
+      "mode": "peak",
+      "path": "N+T+Qx+Qy",
+      "before": {
+        "status": "TimeOut",
+        "attempt": 1,
+        "points": 100,
+        "reason": "Лимит 120 с после пика: пик не подтверждён. Достигнуто λ = 38.897558."
+      },
+      "after": {
+        "status": "TimeOut",
+        "attempt": 1,
+        "points": 100,
+        "reason": "Лимит 120 с после пика: пик не подтверждён. Достигнуто λ = 39.667192."
+      }
+    }
+  }
+}
