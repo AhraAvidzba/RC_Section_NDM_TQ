@@ -780,7 +780,7 @@ Private Function TryFullFieldCapacity(ByVal branch As CCoupledLoadContinuation, 
         Dim observedPeak As Double, declinedBeforeStop As Boolean, descendingAtStop As Boolean
         trace.ReadAcceptedStage RELATIVE_TOLERANCE, observedPeak, declinedBeforeStop, descendingAtStop
         meta.SetResult rsTimeOut, rcTimeLimitReached, rkCapacity, _
-            mCapacityPolicy.UnfinishedComment("TimeOut", declinedBeforeStop, descendingAtStop, False, materialAwaitingPeak:=awaitingPeak), meta.DiagnosticDetails
+            mCapacityPolicy.UnfinishedComment(mCapacityBudget.LimitComment, declinedBeforeStop, descendingAtStop, False, materialAwaitingPeak:=awaitingPeak), meta.DiagnosticDetails
     End If
     If confirmed Then
         If Not stoppedByDrop Then
@@ -835,7 +835,7 @@ Interrupted:
     Set meta = New CResultMeta
     awaitingPeak = controlled.ReadMaterialEnd(kind, point, side, use, materialError)
     meta.SetResult rsTimeOut, rcTimeLimitReached, rkCapacity, _
-        mCapacityPolicy.UnfinishedComment("TimeOut", declined, descending, False, materialAwaitingPeak:=awaitingPeak), reason
+        mCapacityPolicy.UnfinishedComment(mCapacityBudget.LimitComment, declined, descending, False, materialAwaitingPeak:=awaitingPeak), reason
     best = controlled.BestLambda
     If mCapacityStopAfterPeak Then
         KeepHigherReachedHistory previousFields, previousTrace, fields, trace, best
@@ -2029,7 +2029,7 @@ Private Function InterruptedCapacity(ByVal loadPath As String, ByVal interruptio
         KeepHigherReachedHistory previousFields, previousTrace, acceptedInterruptionFields, interruptionTrace, lowerFactor
         If lowerFactor > currentBest Then
             interruptionTrace.ReadAcceptedStage RELATIVE_TOLERANCE, currentBest, declined, descending
-            interruptedMeta.ResultComment = mCapacityPolicy.UnfinishedComment("TimeOut", declined, descending, False)
+            interruptedMeta.ResultComment = mCapacityPolicy.UnfinishedComment(mCapacityBudget.LimitComment, declined, descending, False)
             interruptedMeta.DiagnosticDetails = interruptionDetails & " Сохранена достигнутая нагрузка до уточнения всего пути."
             KeepAutomaticHistory acceptedInterruptionFields, interruptionTrace
         End If
