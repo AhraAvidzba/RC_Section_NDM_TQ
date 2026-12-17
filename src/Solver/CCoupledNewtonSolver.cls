@@ -1384,9 +1384,9 @@ Private Function SolveStep(ByRef load() As Double, ByVal initialLambda As Double
     Do
         If reuseTangentNext Then
             reuseTangentNext = False: usedRetainedTangent = True
-            If mControlActive Then SetControlledLoad currentLambda, load
-            built = Evaluate(current, False) ' Напряжения и невязка каждый раз вычисляются от той же принятой материальной истории.
-            mMatrix = retainedTangent: mTestTangentReused = mTestTangentReused + 1
+            RequireWallTime
+            ' Принятая демпфированная проба уже собрала это поле и нагрузку от той же истории.
+            built = True: mMatrix = retainedTangent: mTestTangentReused = mTestTangentReused + 1
             GoTo TangentReady
         End If
 RecomputeTangent:
@@ -1628,6 +1628,13 @@ DampingEvaluated:
             PublishCandidate candidateLambda
             SolveStep = True
             Exit Function
+        End If
+        If mFieldSeedActive And mUseSpatialHistory And mControlActive And mIterations >= maxIterations And _
+                candidateNorm > SMALL_STRAIN_MAX_NORM * candidateTolerance Then
+            ' После последней разрешённой поправки готовая невязка достаточна для передачи прогноза резерву.
+            RequireWallTime
+            RememberFieldSeed mCandidate, candidateLambda, candidateNorm, candidateTolerance
+            Exit Do
         End If
         reuseTangentNext = mControlActive And mUseSpatialHistory And HasPrincipalBoundaries And _
             Not usedRetainedTangent And fraction = 1# And candidateNorm <= 0.5 * norm And _
