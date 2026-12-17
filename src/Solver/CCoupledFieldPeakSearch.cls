@@ -21,6 +21,7 @@ Private mDetails As String, mReady As Boolean, mUsed As Boolean
 Private mPeak As Double, mError As Double, mActual() As Double, mDesign As Boolean, mByDrop As Boolean
 Private mPeakFields As Collection
 Private mCheckpointChecks As Long, mCheckpointHits As Long
+Private mObserver As CCoupledNewtonSolver ' Один набор операторов и копия профиля на время проверки пика и спада.
 
 ' Фиксирует путь и общие часы поиска для проверки уже принятых точек.
 Friend Sub Initialize(ByVal source As CCoupledSectionAnalysis, ByVal spec As CMaterialModelSpec, _
@@ -31,7 +32,7 @@ Friend Sub Initialize(ByVal source As CCoupledSectionAnalysis, ByVal spec As CMa
         Err.Raise 5, "CCoupledFieldPeakSearch", "Для проверки нужны источник, материалы, путь, точность и часы."
     If iterations < 1 Then _
         Err.Raise 5, "CCoupledFieldPeakSearch", "Для проверки равновесия нужно положительное число итераций."
-    Set mSource = source: Set mSpec = spec: Set mPolicy = policy: Set mBudget = budget
+    Set mSource = source: Set mSpec = spec.Clone: Set mPolicy = policy: Set mBudget = budget
     path.Components mOffset, mDirection: mIterations = iterations: mReady = True
 End Sub
 
@@ -104,7 +105,7 @@ Private Function ReadAcceptedPoint(ByVal branch As CCoupledFieldContinuation, By
     Dim pointActual As Variant, restored As Boolean
     mCheckpointChecks = mCheckpointChecks + 1
     If Not mSource.TryRecordedPeakError(mSpec, mOffset, mDirection, fields, index, factor, estimate, _
-        mIterations, pointActual, branch.CheckpointBefore(index), restored) Then Exit Function
+        mIterations, pointActual, branch.CheckpointBefore(index), restored, mObserver) Then Exit Function
     If restored Then mCheckpointHits = mCheckpointHits + 1
     actual = pointActual
     ReadAcceptedPoint = True

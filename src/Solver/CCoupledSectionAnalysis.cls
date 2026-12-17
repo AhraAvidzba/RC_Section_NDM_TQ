@@ -2898,19 +2898,24 @@ ReplayWithShortStep:
 End Function
 
 ' Проверяет сохранённое равновесие на входящей секущей после восстановления его материального префикса.
+' Один наблюдатель принадлежит одной проверке, с неизменными операторами и моделью материалов.
 Friend Function TryRecordedPeakError(ByVal spec As CMaterialModelSpec, ByRef offset() As Double, ByRef direction() As Double, _
         ByVal fields As Collection, ByVal index As Long, ByVal top As Double, ByRef estimate As Double, ByVal iterations As Long, _
         Optional ByRef peakActual As Variant, Optional ByVal checkpoint As CCoupledASDHistoryCheckpoint = Nothing, _
-        Optional ByRef checkpointRestored As Boolean = False) As Boolean
+        Optional ByRef checkpointRestored As Boolean = False, Optional ByRef observer As CCoupledNewtonSolver = Nothing) As Boolean
     checkpointRestored = False
-    Dim concrete As New CCoupledConcreteResponse, response As New CCoupledReinforcedResponse, models As Object
-    Dim meta As CResultMeta, solver As CCoupledNewtonSolver, fc As Double, ft As Double
-    Set meta = PrepareResponse(spec, concrete, response, fc, ft, models)
-    If meta.InternalStatus <> rsUnset Then Exit Function
-    Set solver = CreateNewtonSolver(response, fc, ft, models): solver.SetWallBudget mCapacityBudget
+    If observer Is Nothing Then
+        Dim concrete As New CCoupledConcreteResponse, response As New CCoupledReinforcedResponse, models As Object
+        Dim meta As CResultMeta, fc As Double, ft As Double
+        Set meta = PrepareResponse(spec, concrete, response, fc, ft, models)
+        If meta.InternalStatus <> rsUnset Then Exit Function
+        Set observer = CreateNewtonSolver(response, fc, ft, models)
+    End If
+    Dim solver As CCoupledNewtonSolver: Set solver = observer
+    solver.SetWallBudget mCapacityBudget
     checkpointRestored = solver.TryRestoreASDHistory(checkpoint, fields, index - 1)
     If Not checkpointRestored Then
-        If Not solver.ReplayAcceptedFields(fields, index - 1) Then Exit Function
+        If Not solver.ExtendObservedHistory(fields, index - 1) Then Exit Function
     End If
     Dim older() As Double, prior() As Double, field() As Double, movement() As Double, phase() As Double
     Dim coordinate As Double, spacing As Double, found As Double, checked() As Double, actual() As Double, i As Long
