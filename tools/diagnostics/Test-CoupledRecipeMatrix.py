@@ -82,7 +82,17 @@ def capture(series,inputs,row):
     if saved['criterion']['reason']=='drop':
         assert 'подтверждён спад 5%' in comment
     else:
-        assert 'предел деформации' in comment
+        criterion = saved['criterion']
+        if criterion['limit_kind']==1:
+            grid = SHIFT['READ']['read_grid'](folder/FILES[0])
+            index = criterion['point']-grid[0]-1
+            assert 0<=index<len(grid[4])
+            group = 'хомута' if grid[4]['hoop'][index] else 'продольной арматуры'
+            sign = 'растяжения' if criterion['strain']>0. else 'сжатия'
+            assert f'предел {sign} {group}.' in comment or f'предел деформации {group}.' in comment
+        else:
+            sign = {2:'сжатии',3:'растяжении'}[criterion['limit_kind']]
+            assert f'предел деформации бетона при {sign}.' in comment
     saved.update(mode=mode,key=key,geometry=geometry,attempt=row['attempt'],comment=comment,
                  cells=concrete_cells(folder/'Route.xlsm'),axial=r[44:48],path=row['path'])
     return saved

@@ -11,8 +11,8 @@
   },
   "planned": 30,
   "planar": 30,
-  "asd_checked": 6,
-  "asd_confirmed": 6,
+  "asd_checked": 12,
+  "asd_confirmed": 12,
   "shapes": {
     "Rectangle": {
       "Nplus": {
@@ -141,37 +141,121 @@
         "method": "LoadMultiplier",
         "reason": "SteelStrainLimit",
         "ultimate": 548.5287630105205,
-        "maximum_residual_ratio": 0.0
+        "maximum_residual_ratio": 0.0,
+        "asd_status": "OK",
+        "asd": 551.008046750702,
+        "delta_percent": 0.45198791884208944,
+        "criterion": {
+          "reason": "material",
+          "limit_kind": 2,
+          "point": 120,
+          "station": -1,
+          "utilization": 0.994988501458449,
+          "strain": 0.00348245975510457,
+          "strain_limit": 0.0035,
+          "lambda_error": 0.0075070192672957,
+          "end_lambda": 5.51008046750702
+        }
       },
       "Nminus": {
         "method": "LoadMultiplier",
         "reason": "ConcreteStrainLimit",
         "ultimate": -4754.774247070688,
-        "maximum_residual_ratio": 0.0
+        "maximum_residual_ratio": 0.0,
+        "asd_status": "OK",
+        "asd": -4995.482550099065,
+        "delta_percent": 5.0624549246827355,
+        "criterion": {
+          "reason": "material",
+          "limit_kind": 2,
+          "point": 160,
+          "station": -1,
+          "utilization": 0.995002774860322,
+          "strain": 0.00348250971201113,
+          "strain_limit": 0.0035,
+          "lambda_error": 0.103115089698124,
+          "end_lambda": 49.954825500990644
+        }
       },
       "Mxplus": {
         "method": "UltimateStrain",
         "reason": "SteelStrainLimit",
         "ultimate": 110.65028832274061,
-        "maximum_residual_ratio": 0.21515196523978375
+        "maximum_residual_ratio": 0.21515196523978375,
+        "asd_status": "OK",
+        "asd": 112.97238944488355,
+        "delta_percent": 2.0985947324149157,
+        "criterion": {
+          "reason": "material",
+          "limit_kind": 2,
+          "point": 101,
+          "station": -1,
+          "utilization": 0.995000240568582,
+          "strain": 0.00348250084199004,
+          "strain_limit": 0.0035,
+          "lambda_error": 0.0285318119713042,
+          "end_lambda": 14.121548680610443
+        }
       },
       "Mxminus": {
         "method": "UltimateStrain",
         "reason": "ConcreteStrainLimit",
         "ultimate": -104.28775211931372,
-        "maximum_residual_ratio": 0.002596414997242391
+        "maximum_residual_ratio": 0.002596414997242391,
+        "asd_status": "OK",
+        "asd": -101.81507072207314,
+        "delta_percent": -2.371018021763116,
+        "criterion": {
+          "reason": "material",
+          "limit_kind": 2,
+          "point": 142,
+          "station": -1,
+          "utilization": 0.999995613138212,
+          "strain": 0.00349998464598374,
+          "strain_limit": 0.0035,
+          "lambda_error": 0.0123323593422201,
+          "end_lambda": 12.726883840259141
+        }
       },
       "Myplus": {
         "method": "UltimateStrain",
         "reason": "ConcreteStrainLimit",
         "ultimate": 114.5304006190863,
-        "maximum_residual_ratio": 0.00013509139535017312
+        "maximum_residual_ratio": 0.00013509139535017312,
+        "asd_status": "OK",
+        "asd": 114.71477559003743,
+        "delta_percent": 0.16098343317976216,
+        "criterion": {
+          "reason": "material",
+          "limit_kind": 2,
+          "point": 160,
+          "station": -1,
+          "utilization": 0.995000050285845,
+          "strain": 0.00348250017600046,
+          "strain_limit": 0.0035,
+          "lambda_error": 0.0716934262784981,
+          "end_lambda": 38.23825853001248
+        }
       },
       "Myminus": {
         "method": "UltimateStrain",
         "reason": "ConcreteStrainLimit",
         "ultimate": -98.4480509353231,
-        "maximum_residual_ratio": 0.0006541430411743931
+        "maximum_residual_ratio": 0.0006541430411743931,
+        "asd_status": "OK",
+        "asd": -99.41358056628619,
+        "delta_percent": 0.9807503772699455,
+        "criterion": {
+          "reason": "material",
+          "limit_kind": 2,
+          "point": 120,
+          "station": -1,
+          "utilization": 0.995000421086661,
+          "strain": 0.00348250147380331,
+          "strain_limit": 0.0035,
+          "lambda_error": 0.0409536873925666,
+          "end_lambda": 33.13786018876206
+        }
       }
     },
     "Circle": {
@@ -289,5 +373,5 @@
       }
     }
   },
-  "archive_sha256": "5e23748aa4a18a3328ee66e55d865cd5f900cd3b4eaad6cee0786f08ade96c81"
+  "archive_sha256": "0b0ea16b7c1ce2157e28d6cafdc1cc2e453f07ac421a4d3a1fc0895a08b9a0bf"
 }

@@ -91,7 +91,7 @@ def test_pack(archive, regular, full, contract):
                     output.write(case/filename,case.name+'/'+filename)
 
 
-def test_replay(folder, *, zero_return=False):
+def test_replay(folder, *, zero_return=False, through=None, forward=None):
     """Повторяет состояния до остановки. Для каждой точки проверяет исходную нагрузку и слабые уравнения."""
     a = run_path(str(HERE/'Test-CoupledCompositeMyQx.py'))['test_operators']()
     grid = a['DATA']['read_grid'](folder/'TestHollowGrid100.bin')
@@ -101,21 +101,29 @@ def test_replay(folder, *, zero_return=False):
     law = a['Equilibrium'](sec,args,limit,direction,False)
     a['OPS'].logFile(os.devnull,'-noEcho')
     witness = a['CompressionWitness'](a['OPS'],sec,args,limit)
-    data = (folder/'Qxplus'/'TestAcceptedBranch.bin').read_bytes()
-    count = 66 if zero_return else 55
+    data = ((folder/'Qxplus' if forward is None else forward)/'TestAcceptedBranch.bin').read_bytes()
+    count = 63 if forward is not None else (66 if zero_return else 55)
     assert struct.unpack_from('<2i',data)==(count,sec.n)
     states = np.frombuffer(data,'<f8',offset=8).reshape(count,sec.n+2)
     assert states[11,1]==1.
     if zero_return:
         MATRIX['check_material'](folder,MATRIX['STANDARD'])
-        assert limit==.0035 and np.argmax(states[:,1])==54 and states[-1,1]==0.
-        assert np.all(np.diff(states[54:,1])<0.)
+        assert limit==.0035
+        if forward is None:
+            assert np.argmax(states[:,1])==54 and states[-1,1]==0.
+            assert np.all(np.diff(states[54:,1])<0.)
+        else:
+            assert np.all(np.diff(states[54:58,1])<0.) and np.all(np.diff(states[57:,1])>0.)
+            assert states[-1,1]>states[54,1]
         np.testing.assert_array_equal(states[:12,0],states[:12,1])
         np.testing.assert_array_equal(states[12:,0],np.ones(count-12))
     else:
         assert limit==.001 and max(states[:,1])==states[-1,1]
         np.testing.assert_array_equal(states[:,0],np.minimum(1.,states[:,1]))
     records = []
+    if through is not None:
+        assert 2<=through<=len(states)
+        states = states[:through]
     for state in states:
         factor,field = state[1],state[2:]
         target = factor*direction
@@ -135,7 +143,7 @@ def test_replay(folder, *, zero_return=False):
     return law,witness,states,direction,records
 
 
-def test_return(folder):
+def test_return(folder, *, alternate=False):
     """Проверяет равновесие на спаде до нуля. Предел по материалу остаётся открытым."""
     case = READ(folder/'Qxplus'/'InputToResults.json')
     MATRIX['MATRIX']['check_limits'](case,MATRIX['STANDARD'])
@@ -144,12 +152,56 @@ def test_return(folder):
     row = case['strength'][2]
     assert row[29]=='OK' and row[51]=='NumFail' and 'λ = 0' in row[34]
     assert row[37:44]==[None]*7 and row[50] is None
-    _,_,_,_,history = test_replay(folder,zero_return=True)
-    return dict(status=row[51],comment=row[34],maximum=max(history,key=lambda r:r['factor']),
-                last=history[-1],max_ratio=max(r['ratio'] for r in history),accepted=history)
+    _,_,states,_,history = test_replay(folder,zero_return=True)
+    previous = HERE.parents[1]/'tests/fixtures/CoupledASDRectangleSingles_20261217.zip'
+    with ZipFile(previous) as source:
+        old = source.read('Qxplus/TestAcceptedBranch.bin')
+        assert source.read('TestHollowEquations.bin')==(folder/'TestHollowEquations.bin').read_bytes()
+        count,size = struct.unpack_from('<2i',old)
+        assert count==55 and size==states.shape[1]-2
+        assert old[8:]==states[:count].tobytes()
+        assert np.argmax(states[:,1])==count-1
+    prefix = dict(states=count,archive_sha256=sha256(previous.read_bytes()).hexdigest(),
+                  concrete_measure=history[count-1]['concrete']*.0035)
+    result = dict(status=row[51],comment=row[34],common_prefix=prefix,maximum=max(history,key=lambda r:r['factor']),
+                  last=history[-1],max_ratio=max(r['ratio'] for r in history),accepted=history)
+    if alternate:
+        # Угол двух шагов в метрике деформаций считается после исключения реакций и связей.
+        index = 57
+        law,witness,initial,direction,initial_history = test_replay(folder,zero_return=True,through=index)
+        assert initial_history==history[:index]
+        before,at,after = (law.coordinates(state[2:]) for state in states[index-2:index+1])
+        a,b = at-before,after-at
+        cosine = float((a@law.metric@b)/(law.norm(a)*law.norm(b)))
+        assert -1.<=cosine<0.
+        other = test_follow(law,witness,initial,direction,first_fraction=.5,growth=(1.25,1.,.5,.125),steps=40)
+        assert len(other)>=2 and other[0]['factor']<states[index-1,1]<other[-1]['factor']
+        result['alternate'] = dict(from_state=index,original_cosine=cosine,first_step_fraction=.5,
+                                   accepted=other,max_ratio=max(r['ratio'] for r in other))
+        archive = HERE.parents[1]/'tests/fixtures/CoupledStandardQxForward_20261218.zip'
+        with ZipFile(archive) as source:
+            forward = Entry(source)
+            build,run = READ(forward/'Build.json'),READ(forward/'InputToResults.json')
+            assert build['Compiled'] and not build['ProductionChanged']
+            assert build['WorkbookSHA256'].lower()==run['source'].lower()
+            for key in ('geometryFixture','full','mask','loads','loadsAtPoint','offset','searchSeconds',
+                        'integrationMode','forcePointTarget','actualForcePointCount','hoopSpacing'):
+                assert run[key]==case[key]
+            MATRIX['MATRIX']['check_limits'](run,MATRIX['STANDARD'])
+            current = run['strength'][2]
+            assert current[29]=='OK' and current[51]=='TimeOut'
+            assert current[37:44]==[None]*7 and current[50] is None
+            _,_,continued,_,response = test_replay(folder,zero_return=True,forward=forward)
+            assert continued[:index].tobytes()==states[:index].tobytes()
+            assert f"{continued[-1,1]:.6f}" in current[34]
+            result['vba_forward'] = dict(status=current[51],comment=current[34],common_states=index,
+                                         archive_sha256=sha256(archive.read_bytes()).hexdigest(),
+                                         total=len(response),after_turn=response[index:],
+                                         max_ratio=max(r['ratio'] for r in response))
+    return result
 
 
-def test_follow(law,witness,states,direction):
+def test_follow(law,witness,states,direction,*,first_fraction=1./32.,growth=(1.,.5,.125),steps=12):
     """Проверяет существование малых шагов на исходной истории. Допуски VBA не меняет."""
     base = law.coordinates(states[-1,2:])
     delta = base-law.coordinates(states[-2,2:])
@@ -158,10 +210,10 @@ def test_follow(law,witness,states,direction):
     scale = law.evaluate(base,direction*factor,verify=True)['tolerance']
     first = law.norm(delta)
     records = []
-    for i in range(12):
+    for i in range(steps):
         length = law.norm(delta)
         phase = law.metric@delta/length
-        for part in ((1./32.,) if i==0 else (1.,.5,.125)):
+        for part in ((first_fraction,) if i==0 else growth):
             def equations(z):
                 projected = (phase@(z[:-1]-base)/length-part)*1.e3
                 return np.r_[law.evaluate(z[:-1],direction*factor*z[-1])/scale,projected]
@@ -225,13 +277,16 @@ if __name__=='__main__':
     parser.add_argument('--output',type=Path)
     parser.add_argument('--child',action='store_true',help=argparse.SUPPRESS)
     parser.add_argument('--zero-return',action='store_true')
+    parser.add_argument('--alternate',action='store_true',help='Проверить другое продолжение из 57-го состояния чистой Qx.')
     args = parser.parse_args()
     if not __debug__:
         parser.error('Для проверок требуется Python без отключения assert.')
+    if args.alternate and not args.zero_return:
+        parser.error('Для альтернативного продолжения требуется --zero-return.')
     if args.child:
         with ZipFile(args.archive) as source:
-            verify = test_return if args.zero_return else test_evidence
-            print(json.dumps(verify(Entry(source)),ensure_ascii=False,allow_nan=False))
+            result = test_return(Entry(source),alternate=args.alternate) if args.zero_return else test_evidence(Entry(source))
+            print(json.dumps(result,ensure_ascii=False,allow_nan=False))
         raise SystemExit()
     if args.pack:
         tmp = args.archive.with_name(args.archive.name+'.'+uuid4().hex+'.tmp')
@@ -241,7 +296,8 @@ if __name__=='__main__':
         finally:
             tmp.unlink(missing_ok=True)
     proc = subprocess.run([sys.executable,'-B','-X','utf8',__file__,str(args.archive),'--child']+
-                          (['--zero-return'] if args.zero_return else []),capture_output=True)
+                          (['--zero-return'] if args.zero_return else [])+(['--alternate'] if args.alternate else []),
+                          capture_output=True)
     if proc.returncode:
         raise RuntimeError(proc.stderr[-1200:].decode('utf-8','replace'))
     data = json.loads(proc.stdout)
