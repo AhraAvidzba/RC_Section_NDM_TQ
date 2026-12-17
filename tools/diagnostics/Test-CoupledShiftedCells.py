@@ -83,14 +83,16 @@ def circle_check(p):
     return max(errors)
 
 
-def check_history(folder, name, reference=None, plans=None):
+def check_history(folder, name, reference=None, plans=None, *, expected_mask=None):
     """Читает все шаги от нуля до максимума, включая перенос Qx или Qy из точки приложения."""
     grid,p,saved = read_case(folder)
     size = len(grid[-1])
     factor = np.array(saved['curve'])[:size,1]
     at, = np.flatnonzero(factor==1.)
     mask = saved['mask']
-    assert mask == (16 if name.startswith('Qx') else 63 if name.startswith('Circle') else 32)
+    if expected_mask is None:
+        expected_mask = 16 if name.startswith('Qx') else 63 if name.startswith('Circle') else 32
+    assert mask == expected_mask
     direction = np.array([bool(mask & (1<<j)) for j in range(6)])
     loads = np.array(saved['loads'])*[1.e3,1.e6,1.e6,1.e6,1.e3,1.e3]
     target = np.where(direction[None,:] | (np.arange(size)[:,None] <= at),factor[:,None],1.)*loads
