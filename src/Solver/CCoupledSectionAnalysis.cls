@@ -321,6 +321,7 @@ Private Function SolveCapacityFixed(ByVal loads As CSectionLoadState, ByVal load
     If Not result.HasConfirmedLowerBound Then Exit Function
     Dim meta As CResultMeta: Set meta = result.ResultMeta
     If meta.InternalStatus <> rsNumericalFailure Then Exit Function
+    If meta.ResultCode = rcLoadPathReturnedToZero Then Exit Function
     If Not CapacityRetryCode(meta.ResultCode) Then Exit Function
     Dim repeated As CCapacityResult, repeatedTrace As CCoupledLoadTrace, repeatedFields As Collection
     Dim retryInitial As Double, retryTolerance As Double
@@ -399,6 +400,10 @@ FinishRetry:
         ReportAcceptedProgress progress, originalFields, acceptedTrace, result.ResultMeta
     End If
     Set SolveCapacityFixed = result
+    If result.ResultMeta.ResultCode = rcLoadPathReturnedToZero Then
+        KeepAutomaticHistory originalFields, acceptedTrace
+        Exit Function
+    End If
     If Not mCapacityStopAfterPeak And result.ResultMeta.InternalStatus = rsNumericalFailure Then
         If Not result.HasUltimatePoint And Not result.HasSteelLimitPoint And Not mCapacityBudget.IsExpired Then
             Dim beforeRecovery As CCapacityResult: Set beforeRecovery = result
