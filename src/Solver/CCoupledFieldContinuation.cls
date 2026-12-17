@@ -468,9 +468,31 @@ RejectTrial:
             mRejected = mRejected + 1
             If Len(mLastFailure) = 0 Then mLastFailure = mSolver.ResultMeta.DiagnosticDetails
             mSolver.DiscardStep
+            If predictor = 0 And cut = 0 And Not material Is Nothing And priorUse < bandFloor And Not mBudget.IsExpired Then
+                Dim approach As Double
+                approach = MaterialApproachStep(material, anchor)
+                If approach > 0# And approach < nominal Then
+                    Set material = Nothing ' Лидирующая точка может смениться. На следующем шаге проверяются все точки.
+                    nominal = 2# * approach / STEP_GROWTH ' Следующая проба имеет cut = 1.
+                    availableCalls(0) = 0 ' Остаток проб материальной строки не относится к новой фазе.
+                End If
+            End If
 NextCut:
         Next attempt
     Next predictor
+End Function
+
+' Оценивает длину шага до середины полосы локализации по росту меры одной точки.
+' Обе меры читаются на одной принятой истории. Прогноз не подтверждает достижение предела.
+Private Function MaterialApproachStep(ByVal material As CCoupledFieldMaterialControl, ByRef anchor() As Double) As Double
+    Dim previous() As Double, current As Double, increase As Double, gap As Double
+    previous = mFields(mFields.Count - 1)
+    current = material.ValueAt(anchor)
+    gap = 1# - 0.5 * mPolicy.MaterialStrainRelativeTolerance - current / material.LimitValue
+    If gap <= 0# Then Exit Function
+    increase = (current - material.ValueAt(previous)) / material.LimitValue
+    If increase <= gap Then Exit Function
+    MaterialApproachStep = (gap / increase) * mSolver.SpatialFieldDistance(previous, anchor)
 End Function
 
 ' Уточняет техническую границу между принятым полем и равновесной пробой за ней.

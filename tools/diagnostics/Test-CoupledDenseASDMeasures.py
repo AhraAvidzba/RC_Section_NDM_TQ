@@ -2,16 +2,19 @@
 import numpy as np
 
 class DenseASDMeasures:
-    def __init__(self,op,contract,adjusted):
+    def __init__(self,op,contract,adjusted,*,points=None):
         assert contract['integration_mode']=='native_single_update_working'
-        self.op=op.reshape(-1,6,60);self.E=contract['concrete_E_MPa'];self.nu=contract['poisson']
+        self.op=None if op is None else op.reshape(-1,6,60)
+        if self.op is not None:points=len(self.op)
+        assert points is not None and points>0
+        self.E=contract['concrete_E_MPa'];self.nu=contract['poisson']
         self.laws={}
         for key in ('T','C'):
             x,y,q=(np.array(adjusted[key+c]) for c in ('e','s','q'))
             plain=np.asarray(contract['uniaxial_tables'][key])
             self.laws[key]=(x,y,q,np.diff(plain[:,0])[np.diff(plain[:,0])>0].min()*1.e-6,abs(np.diff(plain[:,1]))[abs(np.diff(plain[:,1]))>0].min()*1.e-6)
         self.ratio=max(5.,self.laws['C'][1].max()/self.laws['T'][1].max())
-        self.prior_strain=np.zeros((len(self.op),6));self.effective=np.zeros((len(self.op),3,3));self.measures=np.zeros((len(self.op),2))
+        self.prior_strain=np.zeros((points,6));self.effective=np.zeros((points,3,3));self.measures=np.zeros((points,2))
     def law(self,k,x):
         knots,y,q,xtol,ytol=self.laws[k]
         hi=np.searchsorted(knots+xtol,x,side='left').clip(1,len(knots)-1)
@@ -21,6 +24,10 @@ class DenseASDMeasures:
         return np.maximum(ytol,np.where(x>knots[-1]+xtol,q[-1]+(x-knots[-1])*s,q[lo]+(x-knots[lo])*s))
     def evaluate(self,field):
         strain=np.einsum('pcd,d->pc',self.op,field)
+        return self.evaluate_strain(strain)
+    def evaluate_strain(self,strain):
+        """Принимает шесть восстановленных компонент в каждой точке текущего шага."""
+        assert strain.shape==self.prior_strain.shape and np.isfinite(strain).all()
         inc=strain-self.prior_strain;G=self.E/(2*(1+self.nu))
         normal=2*G*inc[:,:3]+(2*G*self.nu/(1-2*self.nu))*inc[:,:3].sum(axis=1)[:,None]
         matrix=self.effective.copy()

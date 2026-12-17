@@ -81,6 +81,18 @@ Private Const HYBRID_STRAIN_SCALE As Double = 0.00001 ' Единичное пе�
 Private Const HYBRID_AUXILIARY_SCALE As Double = 0.01 ' Масштаб множителей связей и lambda, без изменения их уравнений.
 Private Const MATERIAL_RECOVERY_RESERVE As Long = 4 ' Часть общего бюджета для перехода после наблюдённого разностного пересечения.
 
+' Кольцевой буфер читающих силовых уравнений. Строка управления собирается заново.
+Private Type TForceTangent
+    Field() As Double
+    External() As Double
+    Residual() As Double
+    Resultants() As Double
+    Matrix() As Double
+End Type
+Private mForceCache(1 To 12) As TForceTangent
+Private mForceRevision As Long, mForceCount As Long, mForceNext As Long
+Private mTestForceHits As Long, mTestForceReads As Long
+
 Private Type TYieldStation
     point As Long
     side As Long
@@ -246,6 +258,8 @@ Friend Sub Initialize(ByVal section As CCoupledElasticState, ByVal response As I
     If mDegreeCount <= GAUGE_COUNT Or mPointCount < 1 Then _
         Err.Raise 5, "CCoupledNewtonSolver", "Геометрические операторы связанного сечения не подготовлены."
     mGaugeStart = mDegreeCount - GAUGE_COUNT + 1
+    mForceCount = 0: mForceNext = 0
+    mTestForceHits = 0: mTestForceReads = 0
     Set mSection = section: Set mFieldMetric = Nothing: Set mResponse = response: Set mTensionEquation = Nothing
     mAllowLocalPrincipalSeedRecovery = False
     mUseReducedCompressionCorrector = False
@@ -4163,6 +4177,40 @@ Failed:
     Err.Raise number, origin, reason
 End Function
 
+' При смене фазового условия силовые уравнения могут совпадать. Проверяем каждую
+' координату поля, реакции и внешние усилия на той же принятой истории без округления.
+Private Function TryForceTangent(ByRef field() As Double) As Boolean
+    mTestForceReads = mTestForceReads + 1
+    If mForceRevision <> mAcceptedRevision Then
+        mForceRevision = mAcceptedRevision: mForceCount = 0: mForceNext = 0
+    End If
+    Dim i As Long, slot As Long
+    For slot = 1 To mForceCount
+        With mForceCache(slot)
+            For i = 1 To mDegreeCount
+                If .Field(i) <> field(i) Or .External(i) <> mExternal(i) Then Exit For
+            Next i
+            If i > mDegreeCount Then
+                mResidual = .Residual: mTrialResultants = .Resultants: mMatrix = .Matrix
+                mMaterialPoint = 0: mFailureCode = sfcNone
+                mTestForceHits = mTestForceHits + 1
+                TryForceTangent = True
+                Exit Function
+            End If
+        End With
+    Next slot
+End Function
+
+' Сохраняет копии до поворота касательной стали и нормирования столбцов.
+Private Sub SaveForceTangent(ByRef field() As Double)
+    mForceNext = 1 + (mForceNext Mod UBound(mForceCache))
+    With mForceCache(mForceNext)
+        .Field = field: .External = mExternal
+        .Residual = mResidual: .Resultants = mTrialResultants: .Matrix = mMatrix
+    End With
+    If mForceCount < mForceNext Then mForceCount = mForceNext
+End Sub
+
 ' Собирает невязку, шесть усилий и запрошенную касательную при неизменной принятой истории.
 Private Function EvaluateCore(ByRef field() As Double, ByVal withMatrix As Boolean, _
         Optional ByVal useGradientTangent As Boolean = False, Optional ByVal recordTrial As Boolean = True, _
@@ -4171,6 +4219,12 @@ Private Function EvaluateCore(ByRef field() As Double, ByVal withMatrix As Boole
     If forceEquationsOnly And recordTrial Then Err.Raise 5, "CCoupledNewtonSolver", "Силовая читающая проекция не может записывать неполную материальную историю."
     RequireWallTime
     mEvaluations = mEvaluations + 1
+    Dim readTangent As Boolean
+    readTangent = mCacheMaterialTrial And withMatrix And mUseSpatialHistory And forceEquationsOnly And Not recordTrial And _
+                  consistentBranch And refinedBranch And Not centeredProbe And Not useGradientTangent And Not mJointGradientBlend
+    If readTangent Then
+        If TryForceTangent(field) Then EvaluateCore = True: Exit Function
+    End If
     mSection.StartEquations field, mExternal, mResidual, mMatrix, withMatrix
     Dim flatAssembly As Boolean
     flatAssembly = withMatrix And mUseSpatialHistory
@@ -4231,6 +4285,7 @@ NextEquationPoint:
     If flatAssembly Then mSection.FinishSpatialFlatAssembly mMatrix
     RequireWallTime
     mMaterialPoint = 0
+    If readTangent Then SaveForceTangent field
     EvaluateCore = True
 End Function
 
@@ -6091,7 +6146,8 @@ Friend Property Get TestPerformanceDetails() As String
         "; replay_s=" & CStr(mTestProfileReplayAcceptedFieldsSeconds) & "; replay_calls=" & CStr(mTestProfileReplays) & _
         "; correction_s=" & CStr(mTestProfileSolveCorrectionSeconds) & "; uncertainty_s=" & CStr(mTestProfileTrialLambdaUncertaintySeconds) & _
         "; tangent_reused=" & CStr(mTestTangentReused) & "; tangent_fallbacks=" & CStr(mTestTangentFallbacks) & _
-        "; replay_checkpoint_hits=" & CStr(mReplayCheckpointHits) & "; replay_checkpoint_fields=" & CStr(mReplayCheckpointFields)
+        "; replay_checkpoint_hits=" & CStr(mReplayCheckpointHits) & "; replay_checkpoint_fields=" & CStr(mReplayCheckpointFields) & _
+        "; force_tangent_hits=" & CStr(mTestForceHits) & "; force_tangent_reads=" & CStr(mTestForceReads)
 End Property
 
 
