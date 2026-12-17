@@ -53,6 +53,8 @@ Private mDesignAttempts As Long
 Private mDesignBranch As CCoupledLoadContinuation ' При перехвате единицы возвращает принятую историю силовому шагу.
 Private mAffineAttempts As Long, mAffineAccepted As Long
 Private mEventChecks As Long, mEventAccepted As Long
+Private mMaterialCorrections As Long, mMaterialCorrected As Boolean
+Private mInitialMaterialError As Double, mCorrectionResidual As Double
 Private mPeakBefore As CCoupledASDHistoryCheckpoint, mTailBefore As CCoupledASDHistoryCheckpoint
 Private mPeakBeforeIndex As Long, mTailBeforeIndex As Long
 Private mSupportBefore As CCoupledASDHistoryCheckpoint, mSupportBeforeIndex As Long
@@ -411,6 +413,9 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
                             If TryMaterialRemainder(material, field, found, factor, mRemainder) Then
                                 uncertaintyReady = mSolver.TrialLambdaUncertainty(mAbsolute, 0#, mUncertainty, componentwise:=True)
                                 If uncertaintyReady Then endVerified = (mUncertainty + mRemainder <= mPolicy.MaterialTolerance(found, found))
+                                If uncertaintyReady And Not endVerified And mPolicy.IsMaterialStrainLocalized(materialUse) Then
+                                    If Not RefineMaterialEquilibrium(material, phase, desiredCoordinate, factor, moved, field, found, use, endVerified) Then GoTo RejectTrial
+                                End If
                             End If
                         End If
                     End If
@@ -801,6 +806,9 @@ Private Function Diagnostics() As String
     If mPredictionHistoryFallbacks > 0 Then Diagnostics = Diagnostics & " Выборов ненулевой секущей для прогноза: " & CStr(mPredictionHistoryFallbacks) & "."
     If mDesignAttempts > 0 Then Diagnostics = Diagnostics & " Точных проверок lambda=1: " & CStr(mDesignAttempts) & "."
     If mEventChecks > 0 Then Diagnostics = Diagnostics & " Материальных событий принято " & CStr(mEventAccepted) & "/" & CStr(mEventChecks) & "."
+    If mMaterialCorrections > 0 Then Diagnostics = Diagnostics & " Уточнений равновесия при заданной деформации " & CStr(mMaterialCorrections) & "."
+    If mMaterialCorrected Then Diagnostics = Diagnostics & " До уточнения ошибка lambda " & CStr(mInitialMaterialError) & _
+        ", после уточнения невязка, МПа " & CStr(mCorrectionResidual) & ", оценка по невязке " & CStr(mUncertainty) & ", остаток до предела " & CStr(mRemainder) & "."
     If mAffineAttempts > 0 Then Diagnostics = Diagnostics & " Аффинный резерв: принято " & CStr(mAffineAccepted) & " из " & CStr(mAffineAttempts) & " проб."
     If mMaterialEnd Then Diagnostics = Diagnostics & " Материал " & CStr(mEndKind) & ", точка " & CStr(mEndPoint) & _
         ", станция " & CStr(mEndSide) & ", использование " & CStr(mEndUse) & ", ошибка lambda " & CStr(mUncertainty + mRemainder) & "."
@@ -858,6 +866,48 @@ Private Function TryMaterialRemainder(ByVal material As CCoupledFieldMaterialCon
     If value <= prior Then Exit Function
     remainder = (1# - value) * Abs(factor - priorFactor) / (value - prior)
     TryMaterialRemainder = True
+End Function
+
+' Уточняет ту же материальную цель без принятия промежуточного состояния.
+' Возвращает пригодность пробного поля. Если поправка не прошла проверку, восстанавливает исходное равновесие.
+Private Function RefineMaterialEquilibrium(ByVal material As CCoupledFieldMaterialControl, ByRef phase() As Double, _
+        ByVal coordinate As Double, ByVal priorFactor As Double, ByVal moved As Double, ByRef field() As Double, _
+        ByRef factor As Double, ByRef use As Double, ByRef verified As Boolean) As Boolean
+    Dim tolerance As Double, toleranceRatio As Double, absoluteUse As Double
+    tolerance = mPolicy.MaterialTolerance(factor, factor)
+    RefineMaterialEquilibrium = True
+    If mRemainder >= tolerance Or mUncertainty <= 0# Or mBudget.IsExpired Then Exit Function
+    toleranceRatio = (tolerance - mRemainder) / mUncertainty ' Доля исходного допуска, доступная равновесию после оценки оставшегося участка по секущей.
+    absoluteUse = mSolver.CandidateEquilibriumUse(mAbsolute, 0#)
+    If absoluteUse > 0# Then toleranceRatio = toleranceRatio * mSolver.CandidateEquilibriumUse(mAbsolute, mRelative) / absoluteUse ' Перевод из абсолютного порога сопряжённой оценки в общий силовой допуск.
+    If toleranceRatio <= 0# Or toleranceRatio >= 1# Then Exit Function
+    Dim revised As Double, trial() As Double, actual() As Double, utilization As Double, point As Long, side As Long
+    Dim kind As ECoupledPhysicalLimitKind, remainder As Double, measured As Double
+    mMaterialCorrections = mMaterialCorrections + 1
+    If Not mSolver.TryDeformationStep(mOffset, mDirection, phase, coordinate, factor, revised, _
+            mAbsolute * toleranceRatio, mRelative * toleranceRatio, GeomMin(mIterations, ORDINARY_CORRECTION_ITERATIONS), _
+            consistentControl:=True, initialField:=field, fieldConstraint:=material) Then GoTo Restore
+    If revised <= 0# Or revised > mMaximum Or Abs(revised - factor) >= tolerance Then GoTo Restore
+    If mDesignIndex = 0 And factor < 1# And revised >= 1# Then GoTo Restore
+    mSolver.CopyTrial trial, actual
+    If mSolver.SpatialFieldDistance(field, trial) > moved Then GoTo Restore ' Поправка не должна уходить от пробы дальше длины самого шага.
+    utilization = mSolver.GoverningMaterialUse(False, point, kind, criticalStation:=side)
+    If utilization > 1# Or kind <> material.Kind Or point <> material.Point Or side <> material.Side Then GoTo Restore
+    If Not TryMaterialRemainder(material, trial, revised, priorFactor, remainder) Then GoTo Restore
+    If Not mSolver.TrialMeasuredLambdaUncertainty(measured) Then GoTo Restore
+    If measured + remainder > mPolicy.MaterialTolerance(revised, revised) Then GoTo Restore
+    mInitialMaterialError = mUncertainty + mRemainder
+    mCorrectionResidual = mAbsolute * mSolver.CandidateEquilibriumUse(mAbsolute, 0#)
+    mUncertainty = measured: mRemainder = remainder: mMaterialCorrected = True
+    field = trial: mActual = actual: factor = revised: use = utilization: verified = True
+    Exit Function
+Restore:
+    mSolver.DiscardStep
+    RefineMaterialEquilibrium = False
+    If mBudget.IsExpired Then Exit Function
+    Dim load() As Double
+    mPath.TargetSix factor, load
+    RefineMaterialEquilibrium = mSolver.TryCheckForceField(load, field, mAbsolute, mRelative)
 End Function
 
 ' Проверяет фактическое определяющее ограничение, даже когда шаг управлялся другой координатой.
