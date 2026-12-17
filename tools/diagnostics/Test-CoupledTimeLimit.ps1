@@ -44,6 +44,19 @@ try {
     if ($contract -notmatch 'passed=1; failed=0') {throw $contract}
     $cfg=$book.Worksheets.Item('Config')
     $criteria=$book.Names.Item('rngCapacityCriteria').RefersToRange
+    $settings=$book.Names.Item('rngSystemSettings').RefersToRange
+    $settingKeys=$settings.Columns.Item(1).Value2
+    $settingAddresses=@{}
+    for ($i=2; $i -le $settingKeys.GetLength(0); $i++) {
+        $key=[string]$settingKeys.GetValue($i,1)
+        if ($key) {$settingAddresses[$key]='B'+($settings.Row+$i-1)}
+    }
+    # Архив опыта содержит прежние адреса. Настройки, перемещённые на Config, восстанавливаем по ключам.
+    $archivedSettings=@{
+        B39='Solver.MaxIterations'; B50='Capacity.SolverMaxIterations'; B54='Capacity.MaxLambda'
+        B56='Capacity.InitialLambda'; B57='Capacity.ToleranceLambda'; B157='Coupled.BoundaryPointTarget'
+        B160='Capacity.CoupledRelativeTolerancePercent'; B161='Coupled.IntegrationMode'; B162='Coupled.ForcePointTarget'
+    }
     if ($criteria.Rows.Count -ne 7 -or $criteria.Cells(7,2).Value2 -ne 240) {throw 'Неверный начальный лимит времени в собранной книге.'}
     if ($VerifyCalculationBudget) {
         . (Join-Path $root 'tools/build_workbook/SettingsCatalog.ps1')
@@ -57,6 +70,7 @@ try {
             $address=$entry.Name
             if ($sheet.Name -eq 'Config') {
                 if ($address -in 'B158','B159','I132','M71') {continue}
+                if ($archivedSettings.ContainsKey($address)) {$address=$settingAddresses[$archivedSettings[$address]]}
                 if ($loadColumnFromArchive.ContainsKey($address)) {$address=$loadColumnFromArchive[$address]}
                 if ($address -eq 'I131') {$address='I149'}
                 if ($address -eq 'I22') {$address='I146'}
@@ -73,8 +87,8 @@ try {
         }
     }
     Put-Value $cfg.Range('I13') $AxialSign
-    Put-Value $cfg.Range('B162') ([double]25)
-    if ($Automatic) {Put-Value $cfg.Range('B161') 'Auto'}
+    Put-Value $cfg.Range($settingAddresses['Coupled.ForcePointTarget']) ([double]25)
+    if ($Automatic) {Put-Value $cfg.Range($settingAddresses['Coupled.IntegrationMode']) 'Auto'}
     $criteria.Cells(6,2).ClearContents()
     Put-Value $criteria.Cells(7,2) $Seconds
     if ($Expected -eq 'Physical') {

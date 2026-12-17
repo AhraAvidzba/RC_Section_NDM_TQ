@@ -15,7 +15,7 @@ Private Const PATH_CIRCLE As String = "TRANSVERSE_CIRCLE"
 
 ' Отделяет геометрию расчётных состояний от общих аннотаций сечения.
 Public Function IsCalculatedSectionAnnotation(ByVal annotationType As String) As Boolean
-    IsCalculatedSectionAnnotation = (Left$(annotationType, 6) = "CRACK_" Or Left$(annotationType, Len(PATH_PREFIX)) = PATH_PREFIX)
+    IsCalculatedSectionAnnotation = (Left$(annotationType, 6) = "CRACK_" Or Left$(annotationType, Len(PATH_PREFIX)) = PATH_PREFIX Or IsForcePointAnnotation(annotationType))
 End Function
 
 ' Записывает оси хомутов и ветвей, ранее подготовленные для равновесия.

@@ -65,10 +65,10 @@ Public Sub ExportSectionStressToAutoCAD()
     Dim resultPrecision As Long, epsilon0 As Double, kappaX As Double, kappaY As Double
     Dim loadReferenceX As Double, loadReferenceY As Double, centroidX As Double, centroidY As Double
     Dim principalAngle As Double, extensionUsed As Boolean, stateWarningText As String, geometryOnly As Boolean
-    Dim transversePaths As Collection
+    Dim transversePaths As Collection, forcePoints As Variant
     ReadResultsExportState ThisWorkbook, settings, units, vbNullString, section, resultByID, physicalStateByID, combinationID, _
         profileId, stateType, quantity, resultPrecision, epsilon0, kappaX, kappaY, loadReferenceX, loadReferenceY, _
-        centroidX, centroidY, principalAngle, extensionUsed, stateWarningText, geometryOnly, transversePaths
+        centroidX, centroidY, principalAngle, extensionUsed, stateWarningText, geometryOnly, transversePaths, forcePoints
     Dim contourExportCount As Long, acad As Object, exportDocument As Object, destinationMessage As String
     If geometryOnly Then
         exportSettings = ReadGeometryExportSettings(settings, section.Contours)
@@ -90,7 +90,7 @@ Public Sub ExportSectionStressToAutoCAD()
     destinationMessage = AutoCADExportDestinationMessage(exportDocument)
     DrawResultsStressExport section, resultByID, physicalStateByID, epsilon0, kappaX, kappaY, _
         loadReferenceX, loadReferenceY, centroidX, centroidY, principalAngle, resultPrecision, stateWarningText, exportSettings, _
-        contourExportCount, exportDocument, crackRows, crackSweeps, quantity, transversePaths
+        contourExportCount, exportDocument, crackRows, crackSweeps, quantity, transversePaths, forcePoints
     If informationEnabled Then
         Dim message As String
         message = "Экспорт в AutoCAD завершен." & vbCrLf & vbCrLf & SnapshotActionDataOrigin(ThisWorkbook, "Export") & vbCrLf & vbCrLf & _
@@ -194,6 +194,7 @@ Private Function AutoCADCleanupLayerSet(ByRef exportSettings As TAutoCADExportSe
     AddCleanupLayer layers, exportSettings.RebarCompressionLayer
     AddCleanupLayer layers, "RC_NDM_Axes"
     AddCleanupLayer layers, "RC_NDM_LoadPoint"
+    AddCleanupLayer layers, FORCE_POINT_LAYER
     AddCleanupLayer layers, "RC_NDM_NeutralLine"
     AddCleanupLayer layers, exportSettings.CrackInteractionLayer
     AddCleanupLayer layers, EXTENSION_WARNING_LAYER
@@ -246,7 +247,7 @@ Private Sub ReadResultsExportState(ByVal workbook As Object, ByVal settings As C
         ByRef loadReferenceX As Double, ByRef loadReferenceY As Double, _
         ByRef centroidX As Double, ByRef centroidY As Double, ByRef principalAngle As Double, _
         ByRef extensionUsed As Boolean, ByRef stateWarningText As String, _
-        Optional ByRef geometryOnly As Boolean = False, Optional ByRef transversePaths As Collection = Nothing)
+        Optional ByRef geometryOnly As Boolean = False, Optional ByRef transversePaths As Collection = Nothing, Optional ByRef forcePoints As Variant)
     On Error GoTo Failed
     geometryOnly = False
     BeginSectionSnapshotRead workbook
@@ -293,7 +294,13 @@ Private Sub ReadResultsExportState(ByVal workbook As Object, ByVal settings As C
     physicalStateByID.CompareMode = vbTextCompare
     Dim runID As Double
     ReadElementResultsForCombination workbook, quantity, combinationID, stateType, resultByID, physicalStateByID, profileId, runID
-    Set transversePaths = ReadSavedTransversePaths(workbook, runID, combinationID, profileId, stateType)
+    Dim annotations As Variant
+    annotations = ReadAnchoredResultTable(workbook, "rngNDMSectionAnnotations")
+    Set transversePaths = ReadSavedTransversePaths(workbook, runID, combinationID, profileId, stateType, annotations)
+    If Not IsMissing(forcePoints) Then
+        If settings.GetBoolean(FORCE_POINT_DISPLAY_KEY) Then _
+            forcePoints = ReadSavedForcePoints(workbook, runID, combinationID, profileId, stateType, annotations)
+    End If
     ReadSectionPropertiesForCombination workbook, units, combinationID, stateType, principalAxesMode, epsilon0, kappaX, kappaY, _
         loadReferenceX, loadReferenceY, centroidX, centroidY, principalAngle, extensionUsed, stateWarningText
     EndSectionSnapshotRead
@@ -617,7 +624,7 @@ Private Sub DrawResultsStressExport(ByVal section As CSectionModel, _
         ByVal resultPrecision As Long, ByVal stateWarningText As String, ByRef exportSettings As TAutoCADExportSettings, _
         ByRef contourExportCount As Long, Optional ByVal targetDocument As Object = Nothing, _
         Optional ByVal crackRows As Object = Nothing, Optional ByVal crackSweeps As Object = Nothing, _
-        Optional ByVal quantity As String = "Stress", Optional ByVal transversePaths As Collection = Nothing)
+        Optional ByVal quantity As String = "Stress", Optional ByVal transversePaths As Collection = Nothing, Optional ByVal forcePoints As Variant)
     Dim arcSweeps As Object
     If exportSettings.ContourEnabled Then Set arcSweeps = ReadSavedContourArcSweeps(ThisWorkbook) ' Проверяем все углы до подключения и добавления объектов в чертеж.
     Dim doc As Object
@@ -742,6 +749,7 @@ Private Sub DrawResultsStressExport(ByVal section As CSectionModel, _
     End If
 
     If Not transversePaths Is Nothing Then DrawAutoCADTransversePaths doc, ms, transversePaths
+    If IsArray(forcePoints) Then DrawAutoCADForcePoints doc, ms, section, forcePoints
 
     DrawCentroidAxesAndLoadPoint ms, section, centroidX, centroidY, principalAngle, _
         loadReferenceX, loadReferenceY, _
@@ -1791,6 +1799,26 @@ Private Sub IncludeRotatedRectangleCorner(ByVal x As Double, ByVal y As Double, 
     End If
 End Sub
 
+' Рисует в WCS красные кресты на отдельном слое аннотаций. Ширина полилиний
+' видна при отключённом показе весов линий. Размер учитывает габарит и число точек.
+Private Sub DrawAutoCADForcePoints(ByVal doc As Object, ByVal ms As Object, ByVal section As CSectionModel, ByRef points As Variant)
+    Dim minX As Double, maxX As Double, minY As Double, maxY As Double, halfSize As Double
+    GetSectionBounds section, minX, maxX, minY, maxY
+    halfSize = MaxDouble(maxX - minX, maxY - minY) * 0.08 / MaxDouble(10#, Sqr(UBound(points, 2)))
+    EnsureAcadLayer doc, FORCE_POINT_LAYER, 1
+    Dim i As Long, x As Double, y As Double, coordinates() As Double, entity As Object
+    ReDim coordinates(0 To 3)
+    For i = 1 To UBound(points, 2)
+        x = points(1, i): y = points(2, i)
+        coordinates(0) = x - halfSize: coordinates(1) = y: coordinates(2) = x + halfSize: coordinates(3) = y
+        Set entity = AddAcadLightWeightPolyline(ms, coordinates, FORCE_POINT_LAYER, 1)
+        entity.ConstantWidth = halfSize * 0.56
+        coordinates(0) = x: coordinates(1) = y - halfSize: coordinates(2) = x: coordinates(3) = y + halfSize
+        Set entity = AddAcadLightWeightPolyline(ms, coordinates, FORCE_POINT_LAYER, 1)
+        entity.ConstantWidth = halfSize * 0.56
+    Next i
+End Sub
+
 ' Ставит крест и окружность в сохраненной точке приложения усилий.
 ' Размер маркера служит читаемости чертежа и не задает эксцентриситет нагрузки.
 Private Sub DrawLoadPointMarker(ByVal ms As Object, ByVal x As Double, ByVal y As Double, ByVal size As Double)
@@ -2458,11 +2486,11 @@ Public Function Audit03ExportAutoCADDocumentForTests(ByVal doc As Object, _
     Dim combinationID As String, profileID As String, stateType As String, quantity As String, precision As Long
     Dim eps0 As Double, kx As Double, ky As Double, referenceX As Double, referenceY As Double
     Dim centroidX As Double, centroidY As Double, angle As Double, extended As Boolean, warning As String, geometryOnly As Boolean
-    Dim transversePaths As Collection
+    Dim transversePaths As Collection, forcePoints As Variant
     geometryOnlyWarning = vbNullString
     ReadResultsExportState ThisWorkbook, settings, units, vbNullString, section, values, physicalStates, _
         combinationID, profileID, stateType, quantity, precision, eps0, kx, ky, referenceX, referenceY, _
-        centroidX, centroidY, angle, extended, warning, geometryOnly, transversePaths
+        centroidX, centroidY, angle, extended, warning, geometryOnly, transversePaths, forcePoints
     destinationMessage = AutoCADExportDestinationMessage(doc)
     Dim before As Long, contours As Long: before = doc.ModelSpace.Count
     If geometryOnly Then
@@ -2472,7 +2500,7 @@ Public Function Audit03ExportAutoCADDocumentForTests(ByVal doc As Object, _
     Else
         options = ReadAutoCADExportSettings(settings)
         DrawResultsStressExport section, values, physicalStates, eps0, kx, ky, referenceX, referenceY, _
-            centroidX, centroidY, angle, precision, warning, options, contours, doc, quantity:=quantity, transversePaths:=transversePaths
+            centroidX, centroidY, angle, precision, warning, options, contours, doc, quantity:=quantity, transversePaths:=transversePaths, forcePoints:=forcePoints
     End If
     Audit03ExportAutoCADDocumentForTests = doc.ModelSpace.Count - before
 End Function

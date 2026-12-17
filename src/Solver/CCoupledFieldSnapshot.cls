@@ -20,6 +20,7 @@ Option Explicit
 
 Private mFields() As Double ' Строка элемента: epsilonz, sigmaz, tauxz, tauyz, gammaxz, gammayz, w.
 Private mCount As Long
+Private mForcePoints As CCoupledForcePointSnapshot
 
 ' Заполняет снимок наблюдений в порядке CSectionModel. Пробные шаги
 ' итерационного решателя сюда не попадают.
@@ -30,6 +31,7 @@ Friend Sub Capture(ByVal section As CSectionModel, ByVal operators As CCoupledEl
     If mCount > 0 Then Err.Raise 5, "CCoupledFieldSnapshot", "Поля принятого снимка уже заполнены."
     If history Is Nothing Then Err.Raise 5, "CCoupledFieldSnapshot", "Для вывода отсутствует принятая история."
     If history.Count = 0 Then Err.Raise 5, "CCoupledFieldSnapshot", "Для вывода отсутствуют принятые поля траектории."
+    Set mForcePoints = operators.ForcePointSnapshot
     ReDim mFields(1 To 7, 1 To section.ConcreteCount + section.RebarCount)
     Dim field() As Double, strain(1 To 6) As Double, stress(1 To 6) As Double, warping As Double
     Dim stepIndex As Long, i As Long, lastStep As Long, affected As Long, firstElement As String
@@ -108,3 +110,8 @@ Friend Sub Spatial(ByVal index As Long, ByRef tauXz As Double, ByRef tauYz As Do
     tauXz = mFields(3, index): tauYz = mFields(4, index)
     gammaXz = mFields(5, index): gammaYz = mFields(6, index): warping = mFields(7, index)
 End Sub
+
+' Возвращает общий план, фактически использованный для сохранённого поля.
+Friend Property Get ForcePoints() As CCoupledForcePointSnapshot
+    Set ForcePoints = mForcePoints
+End Property

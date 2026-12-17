@@ -709,8 +709,10 @@ Private Function InputSettingsSection(ByVal key As String) As String
     Dim sectionName As String
     Select Case True
         Case key = "Capacity.TimeLimitSeconds": sectionName = "критерии предельной несущей способности (rngCapacityCriteria)"
-        Case key = "Coupled.LoadChartAxis", key = "Coupled.IntegrationMode", key = "Coupled.ForcePointTarget", _
-                key = "Coupled.BoundaryPointTarget", key = "Capacity.StopAfterFirstPeak", _
+        Case key = "Coupled.IntegrationMode", key = "Coupled.ForcePointTarget", _
+                key = "Coupled.BoundaryPointTarget", key = FORCE_POINT_DISPLAY_KEY
+            sectionName = "силовые точки (rngSystemSettings)"
+        Case key = "Coupled.LoadChartAxis", key = "Capacity.StopAfterFirstPeak", _
                 key = "Capacity.PeakDropPercent", key = "Capacity.CoupledRelativeTolerancePercent"
             sectionName = "численные настройки связанного расчёта (rngSystemSettings)"
         Case left$(key, 9) = "Concrete.": sectionName = "параметры бетона"

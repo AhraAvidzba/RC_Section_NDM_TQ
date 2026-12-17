@@ -1723,6 +1723,8 @@ Private Sub WriteSectionAnnotations(ByVal workbook As Object, ByVal section As C
     Dim paths As CTransverseRebarLayout, coupledStates As New Collection
     If Not batch Is Nothing Then Set paths = batch.CoupledTransverseLayout
     If Not paths Is Nothing Then rowCount = rowCount + CollectTransverseStates(batch, paths, coupledStates)
+    Dim forcePointPlans As New Collection, forcePointBindings As New Collection
+    rowCount = rowCount + CollectForcePointAnnotations(batch, forcePointPlans, forcePointBindings)
     If rowCount < 1 Then rowCount = 1
 
     Dim data() As Variant
@@ -1754,6 +1756,8 @@ Private Sub WriteSectionAnnotations(ByVal workbook As Object, ByVal section As C
     For Each key In coupledStates
         PutTransversePathRows data, rowIndex, runID, CStr(key(0)), CStr(key(1)), CStr(key(2)), paths, units
     Next key
+
+    PutForcePointRows data, rowIndex, runID, forcePointPlans, forcePointBindings
 
     Dim textColumn As Variant
     If Not mGeometryPreviewCapture Is Nothing Then mGeometryPreviewCapture.AddTable "rngNDMSectionAnnotations", data

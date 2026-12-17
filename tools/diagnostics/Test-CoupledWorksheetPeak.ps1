@@ -19,6 +19,7 @@ param(
     [ValidateSet('Rectangle','CompositeRectangles','Circle','PointedSection','HollowRectangle')][string]$GeometryFixture = 'Rectangle',
     [double]$SoleSpatialLoad,
     [ValidateSet('User','Auto')][string]$IntegrationMode = 'User',
+    [ValidateSet('Excel','File')][string]$SnapshotStorage = 'Excel',
     [ValidateRange(25,100000)][int]$ForcePointTarget = 25,
     [ValidateScript({$_ -gt 0 -and -not [double]::IsInfinity($_)})][double]$CompressionLimit = 0.001,
     [ValidateScript({$_ -gt 0 -and -not [double]::IsInfinity($_)})][double]$HoopSpacing = 37.5,
@@ -29,6 +30,20 @@ param(
     [switch]$ExpectDescendingNumFail
 )
 $ErrorActionPreference = 'Stop'
+
+# Читает адреса настроек по ключам. Прогоны поддерживают прежнюю и текущую раскладки Config.
+function Get-ConfigValueAddresses([object]$Book) {
+    $settings = $Book.Names.Item('rngSystemSettings').RefersToRange
+    $data = $settings.Value2
+    $addresses = @{}
+    for ($i = 2; $i -le $data.GetLength(0); $i++) {
+        $key = [string]$data.GetValue($i, 1)
+        if ($key -and $key.Contains('.') -and -not $key.StartsWith('[')) {
+            $addresses[$key] = 'B' + ($settings.Row + $i - 1)
+        }
+    }
+    return $addresses
+}
 $invariantCulture = [Globalization.CultureInfo]::InvariantCulture
 if ($GeometryFixture -ne 'Rectangle' -and (-not $MatrixCase -or $IntegrationMode -ne 'User' -or
     $DirectSingles -or $All6Fixture -or $VerifyPriorPeak -or $VerifyRecoveredCompression -or $VerifyDepartureRetry -or
@@ -125,8 +140,9 @@ try {
  $excel.AutomationSecurity=1
  $book=$excel.Workbooks.Open($testBook,0,$false)
  $config=$book.Worksheets.Item('Config')
+ $addresses=Get-ConfigValueAddresses $book
  $geometry=$book.Worksheets.Item('Сечения')
- $config.Range('B8').Value2='Excel'
+ $config.Range($addresses['Results.SnapshotStorage']).Value2=$SnapshotStorage
  $config.Range('B5').Value2='Yes'
  $config.Range('B25').Value2='Generated'
  $recipe = if ($GeometryFixture -in 'Rectangle','CompositeRectangles') { 'Rectangles' } else { $GeometryFixture }
@@ -136,10 +152,10 @@ try {
  $config.Range('B33').Value2=50.0
  $config.Range('B21').Value2=0.0005
  $config.Range('B22').Value2='No'
- $config.Range('B39').Value2=30.0
- $config.Range('B50').Value2=30.0
- $config.Range('B54').Value2=100.0
- $config.Range('B57').Value2=0.1
+ $config.Range($addresses['Solver.MaxIterations']).Value2=30.0
+ $config.Range($addresses['Capacity.SolverMaxIterations']).Value2=30.0
+ $config.Range($addresses['Capacity.MaxLambda']).Value2=100.0
+ $config.Range($addresses['Capacity.ToleranceLambda']).Value2=0.1
  $config.Range('I27:I28').Value2=30.0
  $config.Range('J27:J28').Value2=3.0
  $config.Range('I29').Value2=15.0
@@ -150,14 +166,14 @@ try {
  $config.Range('J146').Value2=0.025
  $config.Range('K6').Value2='kN'
  $config.Range('K7').Value2='kN*m'
- $config.Range('B133').Value2='Yes'
+ $config.Range($addresses['Plot.Enabled']).Value2='Yes'
  $config.Range('J45').Value2='No'
  $config.Range('J44').Value2='No'
  $config.Range('B13').Value2=15.0
  $config.Range('B14').Value2=-20.0
- $config.Range('B161').Value2=$IntegrationMode
- if ($IntegrationMode -eq 'Auto') { [void]$config.Range('B162').ClearContents() }
- else { $config.Range('B162').Value2=[double]$ForcePointTarget }
+ $config.Range($addresses['Coupled.IntegrationMode']).Value2=$IntegrationMode
+ if ($IntegrationMode -eq 'Auto') { [void]$config.Range($addresses['Coupled.ForcePointTarget']).ClearContents() }
+ else { $config.Range($addresses['Coupled.ForcePointTarget']).Value2=[double]$ForcePointTarget }
  $config.Range('I130').Value2='ASD'
  $config.Range('I124').Value2=0.12
  $config.Range('I125').Value2=80.0
@@ -310,8 +326,9 @@ try {
   $results+= ,$line
  }
  $savedConfig=$book.Worksheets.Item('Config')
- $savedMode=$savedConfig.Range('B161').Value2
- $savedForcePointTarget=$savedConfig.Range('B162').Value2
+ $savedAddresses=Get-ConfigValueAddresses $book
+ $savedMode=$savedConfig.Range($savedAddresses['Coupled.IntegrationMode']).Value2
+ $savedForcePointTarget=$savedConfig.Range($savedAddresses['Coupled.ForcePointTarget']).Value2
  if ($savedMode -ne $IntegrationMode -or ($IntegrationMode -eq 'User' -and $savedForcePointTarget -ne $ForcePointTarget) -or
      ($IntegrationMode -eq 'Auto' -and $null -ne $savedForcePointTarget)) {
     throw 'После открытия книги изменились настройки силовой квадратуры.'

@@ -87,6 +87,7 @@ Private mAnnotationNormalY() As Double ' Компонента безразмер
 Private mAnnotationText() As String ' Готовый текст подписи или размера.
 Private mAnnotationSweepAngle() As Double ' Проверенный signed sweep CONTOUR_ARC, рад; для остальных типов 0.
 Private mCrackInteractionContour As CSectionContours ' Сохранённая зона выбранного сочетания, отдельно от границ сечения и подписей.
+Private mForcePoints As Variant
 Private mTransversePaths As Collection ' Оси хомутов и ветвей выбранного связанного состояния.
 Private mResultRunID As Double
 Private mUnits As CUnitSystem ' Общий перевод единиц, сохранённых с результатами; текущие единицы Config на эти значения не влияют.
@@ -128,7 +129,7 @@ Public Sub LoadFromWorkbook(ByVal workbook As Object, ByVal settings As CSystemS
     ReadGeometryAndResults workbook, stateFields
     Dim showCrackContour As Boolean
     If IsCrackVisualizationState(mStateType) Then showCrackContour = settings.GetBoolean("Plot.CrackInteractionContourEnabled", True)
-    ReadAnnotations workbook, showCrackContour
+    ReadAnnotations workbook, showCrackContour, settings.GetBoolean(FORCE_POINT_DISPLAY_KEY)
     Set mReadTables = Nothing
     EndCalculationSnapshotRead
     snapshotReadEntered = False
@@ -906,7 +907,8 @@ End Sub
 ' Читает сохранённые размеры, подписи и другие аннотации схемы.
 ' Если таблица отсутствует или пуста, схема всё равно строится:
 ' это допустимо при отсутствии необязательного оформления; исходные контуры читаются отдельно.
-Private Sub ReadAnnotations(ByVal workbook As Object, Optional ByVal showCrackContour As Boolean = False)
+Private Sub ReadAnnotations(ByVal workbook As Object, Optional ByVal showCrackContour As Boolean = False, _
+        Optional ByVal showForcePoints As Boolean = False)
     ReadMaterialContours workbook
     Dim tableName As Object, anchor As Object
     On Error Resume Next ' Отсутствие необязательного Name отличается от повреждения его данных.
@@ -918,7 +920,10 @@ Private Sub ReadAnnotations(ByVal workbook As Object, Optional ByVal showCrackCo
     data = ReadAnchoredResultTable(workbook, "rngNDMSectionAnnotations")
     If Not HasRows(data) Then Exit Sub
     If showCrackContour Then Set mCrackInteractionContour = ReadSavedCrackInteractionContour(workbook, mLoadCase, data, anchor)
-    If mResultRunID <> 0# Then Set mTransversePaths = ReadSavedTransversePaths(workbook, mResultRunID, mLoadCase, mProfileId, mStateType, data)
+    If mResultRunID <> 0# Then
+        Set mTransversePaths = ReadSavedTransversePaths(workbook, mResultRunID, mLoadCase, mProfileId, mStateType, data)
+        If showForcePoints Then mForcePoints = ReadSavedForcePoints(workbook, mResultRunID, mLoadCase, mProfileId, mStateType, data)
+    End If
 
     Dim colType As Long: colType = ResultColumn(data, "AnnotationType")
     Dim colStartX As Long: colStartX = ResultColumn(data, "StartX")
@@ -1094,6 +1099,7 @@ Private Sub ResetReaderState()
     mAnnotationCapacity = 0
     Set mCrackInteractionContour = Nothing
     Set mTransversePaths = Nothing: mResultRunID = 0#
+    mForcePoints = Empty
     Set mLabelContours = Nothing: Set mLabelBoundary = Nothing
     mMinX = 0#: mMaxX = 0#: mMinY = 0#: mMaxY = 0#
     mCentroidX = 0#: mCentroidY = 0#: mPrincipalAngle = 0#
@@ -1562,3 +1568,8 @@ Public Property Get AnnotationNormalY(ByVal index As Long) As Double: Annotation
 Public Property Get AnnotationText(ByVal index As Long) As String: AnnotationText = mAnnotationText(index): End Property
 ' Возвращает прочитанный и проверенный угол без повторного разбора текстовых значений Results.
 Public Property Get AnnotationSweepAngle(ByVal index As Long) As Double: AnnotationSweepAngle = mAnnotationSweepAngle(index): End Property
+
+' Возвращает силовые точки выбранного сохранённого состояния в мм.
+Friend Property Get ForcePoints() As Variant
+    ForcePoints = mForcePoints
+End Property

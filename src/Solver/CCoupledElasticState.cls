@@ -56,6 +56,7 @@ Private mGradientBase As Long
 Private mGaugeBase As Long
 Private mPointCount As Long
 Private mConcreteCount As Long
+Private mForcePointSnapshot As CCoupledForcePointSnapshot
 Private mSteelModulus() As Double, mSteelDirection() As Double
 Private mSteelClass() As String
 Private mTransverseGroup() As Long ' Номер группы в блоке Transverse, ноль у продольных стержней.
@@ -90,7 +91,7 @@ Public Sub PrepareModel(ByVal section As CSectionModel, ByVal modulus As Double,
     mConfigurationRevision = mConfigurationRevision + 1
     Set mMeta = New CResultMeta: Set mPreparationMeta = Nothing
     mIntegrationProbe = False: mReferenceModulus = modulus
-    mArea = 0#: Set mContourPlan = Nothing
+    mArea = 0#: Set mContourPlan = Nothing: Set mForcePointSnapshot = Nothing
     If modulus <= 0# Or poisson <= -1# Or poisson >= 0.5 Then
         Err.Raise vbObjectError + 1776, "CCoupledElasticState", _
             "Для упругого расчёта задайте E больше нуля и коэффициент Пуассона между -1 и 0,5."
@@ -452,6 +453,16 @@ End Property
 ' Возвращает число материальных точек бетона, включая контроль границ с нулевым весом, до поправок замещения.
 Friend Property Get ConcretePointCount() As Long
     ConcretePointCount = mConcreteCount
+End Property
+
+' Создаёт общий снимок квадратуры только при публикации первого принятого НДС.
+Friend Property Get ForcePointSnapshot() As CCoupledForcePointSnapshot
+    If mForcePointSnapshot Is Nothing Then
+        Dim snapshot As New CCoupledForcePointSnapshot
+        snapshot.Capture Me
+        Set mForcePointSnapshot = snapshot
+    End If
+    Set ForcePointSnapshot = mForcePointSnapshot
 End Property
 
 ' Сообщает о дополнительных узлах внутреннего поля сверх одного кубического интервала.

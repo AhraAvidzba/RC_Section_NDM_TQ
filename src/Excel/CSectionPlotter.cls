@@ -1007,6 +1007,7 @@ Private Sub DrawShapeDecorations(ByVal data As CSectionPlotDataReader)
     If mContourEnabled Then DrawConcreteContour data
     DrawCrackInteractionContour data.CrackInteractionContour
     DrawTransversePaths data.TransversePaths
+    DrawForcePointMarkers data.ForcePoints
     DrawShapeAnnotations data, mAnnotationLayout.DimensionsEnabled, mAnnotationLayout.RebarLabelsEnabled
     If data.GeometryOnly Then
         DrawGeometryOnlyNote data
@@ -1015,6 +1016,20 @@ Private Sub DrawShapeDecorations(ByVal data As CSectionPlotDataReader)
     If mResultLabelsEnabled Then DrawResultLabels data, mResultLabelSpacing
     If mLegendEnabled Then DrawLegend data
     DrawStateWarning data
+End Sub
+
+' Рисует красные кресты фиксированного размера поверх поля выбранного НДС.
+Private Sub DrawForcePointMarkers(ByVal points As Variant)
+    If Not IsArray(points) Then Exit Sub
+    Dim i As Long, x As Double, y As Double, ink As Long
+    Const HALF_SIZE As Double = 3.5
+    Const STROKE As Double = 2#
+    ink = RGB(255, 0, 0)
+    For i = 1 To UBound(points, 2)
+        x = ModelToChartX(points(1, i)): y = ModelToChartY(points(2, i))
+        DrawChartLine x - HALF_SIZE, y, x + HALF_SIZE, y, ink, STROKE, "ForcePoint"
+        DrawChartLine x, y - HALF_SIZE, x, y + HALF_SIZE, ink, STROKE, "ForcePoint"
+    Next i
 End Sub
 
 ' Рисует оси поверх поля, создавая одну фигуру на группу армирования.

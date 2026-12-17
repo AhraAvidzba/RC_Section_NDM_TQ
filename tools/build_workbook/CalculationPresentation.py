@@ -24,7 +24,7 @@ XDR = '{http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing}'
 CALC = 'Расчет'
 INPUTS = ('Config', 'Сечения')
 SELECTOR = 'rngSectionIllustrationSelector'
-STORAGE_DEFAULTS = {'I13', 'B85', *(f'L{row}' for row in range(71, 101))}
+STORAGE_DEFAULTS = {'I13', 'B91', *(f'L{row}' for row in range(71, 101))}
 EXAMPLE_INPUTS = {
     'Config': ('I106', 'I108', 'I111', 'J111', 'I112', 'J113', 'I115', 'J118'),
     'Сечения': tuple(f'{col}{row}' for rows, columns in ((range(45, 53), 'FG'), (range(58, 66), 'FJ'))

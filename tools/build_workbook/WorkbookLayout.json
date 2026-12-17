@@ -171,9 +171,9 @@
                   },
                   {
                       "Name":  "rngPlotRebarScale",
-                      "RefersTo":  "=Config!$B$153",
+                      "RefersTo":  "=Config!$B$159",
                       "Sheet":  "Config",
-                      "Address":  "$B$153",
+                      "Address":  "$B$159",
                       "Rows":  1,
                       "Columns":  1
                   },
@@ -252,10 +252,10 @@
                   },
                   {
                       "Name":  "rngSystemSettings",
-                      "RefersTo":  "=Config!$A$3:$E$163",
+                      "RefersTo":  "=Config!$A$3:$E$166",
                       "Sheet":  "Config",
-                      "Address":  "$A$3:$E$163",
-                      "Rows":  161,
+                      "Address":  "$A$3:$E$166",
+                      "Rows":  164,
                       "Columns":  5
                   },
                   {
