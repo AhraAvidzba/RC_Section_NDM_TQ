@@ -343,18 +343,23 @@ def TestMaterialContinuation(system, fields, trace, prefix, last, seconds):
     return np.array(accepted), np.array(path), report
 
 
-def TestVbaHistory(system, folder, trial_number, reference, reference_trace, seconds, divisions=(1,), use_secant=False):
+def TestVbaHistory(system, folder, trial_number, reference, reference_trace, seconds, divisions=(1,), use_secant=False,
+                   record_number=None):
     """Проверяет принятую ветвь VBA или решает отдельную плоскость из её журнала заново."""
     started = perf_counter()
     reader = run_path(str(HERE/'Test-CoupledFieldContinuationTrace.py'))
     fields, trace = reader['test_history'](folder)
     np.testing.assert_array_equal(fields[:33], reference[:33])
     np.testing.assert_array_equal(trace[:33], reference_trace[:33])
-    if trial_number == 0:
+    if trial_number == 0 and record_number is None:
         maximum = TestSeed(system, fields, trace)
         return fields, trace, dict(prefix=len(fields), prefix_maximum=maximum, attempts=[], finish='VBA history verified')
     records, count = reader['test_frozen_records'](folder, trace, fields)
-    entry, = [item for item in records if item['trial'] == trial_number]
+    key, number = ('trial', trial_number) if record_number is None else ('record', record_number)
+    matches = [item for item in records if item[key] == number]
+    if len(matches) != 1:
+        raise ValueError(f'Число подходящих плоскостей по {key} {number}: {len(matches)}. Укажите точный --record.')
+    entry, = matches
     prefix = entry['prefix']
     assert prefix >= 33 and count >= len(records)
     width = fields.shape[1]
@@ -382,7 +387,7 @@ def TestVbaHistory(system, folder, trial_number, reference, reference_trace, sec
         advance = entry['requested_plane_advance']/division
         work, evidence = TestPhaseStep(system, anchor, anchor_factor, prediction, guess, phase_scaled/norm,
                                       started+seconds, advance/norm)
-        evidence.update(trial=trial_number, record=entry['record'], division=division, plane_advance=advance,
+        evidence.update(trial=entry['trial'], record=entry['record'], division=division, plane_advance=advance,
                         forecast_factor=guess, seed='secant' if use_secant else 'frozen')
         attempts.append(evidence)
         print('VBA plane', evidence, flush=True)
@@ -409,7 +414,8 @@ def TestSaveHistory(folder, fields, trace):
 
 
 def TestRun(output, order, verify_order, prefix, last, seconds, vba_history, trial_number, reference_history=None,
-            material_end=False, replay_only=False, measure_drop=False, phase_divisions=(1,), use_secant=False):
+            material_end=False, replay_only=False, measure_drop=False, phase_divisions=(1,), use_secant=False,
+            record_number=None):
     """Решает опыт и независимо повторяет историю с OpenSees на той же или более плотной квадратуре."""
     root = ROOT/'tests/fixtures'
     with TemporaryDirectory(dir=output) as temp, ZipFile(root/'CoupledRingFixedField_20261217.zip') as ring, \
@@ -459,7 +465,7 @@ def TestRun(output, order, verify_order, prefix, last, seconds, vba_history, tri
             solved, path, report = TestMaterialContinuation(system, fields, trace, prefix, last, seconds)
         elif vba_history is not None:
             solved, path, report = TestVbaHistory(system, vba_history, trial_number, fields, trace, seconds,
-                                                 phase_divisions, use_secant)
+                                                 phase_divisions, use_secant, record_number)
         else:
             solved, path, report = TestContinuation(system, fields, trace, prefix, last, seconds)
         TestSaveHistory(output, solved, path)
@@ -493,7 +499,9 @@ if __name__ == '__main__':
     method.add_argument('--replay-only', action='store_true', help='Проверить все принятые состояния заданной истории')
     parser.add_argument('--from-history', type=Path, help='Папка с полями и нагрузкой для нового продолжения или сверки префикса')
     parser.add_argument('--measure-drop', action='store_true', help='При проверке истории оценить неопределённость пика и спада')
-    parser.add_argument('--trial', type=int, default=3, help='Номер пробы в журнале VBA или 0 для повтора принятой ветви')
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument('--trial', type=int, default=3, help='Номер пробы в журнале VBA или 0 для повтора принятой ветви')
+    selection.add_argument('--record', type=int, help='Порядковый номер плоскости в FrozenPhases.bin с единицы')
     parser.add_argument('--phase-divisions', type=int, nargs='+', default=(1,),
                         help='Делители хода на параллельной фазовой плоскости пробы VBA')
     parser.add_argument('--secant-seed', action='store_true', help='Начать пробу VBA с секущей двух последних полей')
@@ -508,6 +516,9 @@ if __name__ == '__main__':
         parser.error('Делители фазового шага должны быть положительными.')
     if args.secant_seed and args.vba_history is None:
         parser.error('Секущий прогноз требует сохранённой пробы --vba-history.')
+    if args.record is not None and (args.record < 1 or args.vba_history is None):
+        parser.error('Номер плоскости --record должен быть положительным и требует --vba-history.')
     args.output.mkdir(parents=True, exist_ok=True)
     TestRun(args.output, args.order, args.verify_order, args.prefix, args.last, args.seconds, args.vba_history, args.trial,
-            args.from_history, args.material_end, args.replay_only, args.measure_drop, args.phase_divisions, args.secant_seed)
+            args.from_history, args.material_end, args.replay_only, args.measure_drop, args.phase_divisions,
+            args.secant_seed, args.record)

@@ -21,6 +21,12 @@ Private Const SHORT_WINDOW As Long = 4
 Private Const DIRECTION_WINDOW As Long = 3
 Private Const STEP_GROWTH As Double = 2#
 Private Const ORDINARY_CORRECTION_ITERATIONS As Long = 6
+
+Private Enum EFieldCorrectionStage
+    fcsUsual = 0
+    fcsOrdinaryOnly
+    fcsDeferredGuided
+End Enum
 Private mSolver As CCoupledNewtonSolver, mPath As CLoadPathVector
 Private mPolicy As CCoupledSearchAccuracy, mBudget As CCoupledWallBudget, mMeta As CResultMeta
 Private mFields As Collection, mTrace As CCoupledLoadTrace
@@ -215,6 +221,11 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
         End If
     End If
     ' После двух основных прогнозов используется отдельный материальный старт; принятая история и общий срок едины.
+    Dim previousLoad As Double, previousFraction As Double
+    mTrace.ReadPoint mFields.Count - 1, previousFraction, previousLoad
+    Dim probeShortStep As Boolean, prioritizeShort As Boolean
+    probeShortStep = (mTryOrdinary And material Is Nothing And previousFraction = 1# And factor < previousLoad)
+    Dim lastAttempt As Long, stage As EFieldCorrectionStage, deferredSeed(0 To MAX_STEP_CUTS) As Variant
     For predictor = 0 To 2
         If predictor = 2 Then
             hadMaterialControl = Not material Is Nothing
@@ -227,9 +238,24 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
             End If
         End If
         Dim attempt As Long
-        For attempt = 0 To MAX_STEP_CUTS
+        lastAttempt = MAX_STEP_CUTS
+        If predictor = 0 And probeShortStep Then lastAttempt = MAX_STEP_CUTS + 2
+        For attempt = 0 To lastAttempt
             If mBudget.IsExpired Then Exit Function
-            cut = attempt
+            cut = attempt: stage = fcsUsual
+            If lastAttempt > MAX_STEP_CUTS And Not prioritizeShort And attempt > MAX_STEP_CUTS Then Exit For
+            If predictor = 0 And prioritizeShort Then
+                ' Если обычные пробы отклонены, резерв получает их прогнозы в исходном порядке.
+                If attempt < 2 Then
+                    stage = fcsOrdinaryOnly
+                Else
+                    cut = attempt - 2
+                    If cut < 2 Then
+                        If Not IsArray(deferredSeed(cut)) Then GoTo NextCut
+                        stage = fcsDeferredGuided
+                    End If
+                End If
+            End If
             ' После отказа обоих прогнозов пробуем геометрическую середину диапазона материальных шагов.
             ' Остальные шаги сохраняем в порядке убывания, исключая уже проверенный.
             If predictor = 2 And Not hadMaterialControl Then
@@ -298,13 +324,19 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
                     tangentStep = h: tangentRevision = mSolver.AcceptedRevision: tangentOrigin = 0#
                     For i = 1 To UBound(anchor): tangentOrigin = tangentOrigin + tangentPhase(i) * anchor(i): Next i
                 End If
+                If predictor = 0 And attempt = 0 And probeShortStep And lastLength > 0# Then
+                    ' Сопоставляем противоположный касательный прогноз с наклоном принятой секущей.
+                    prioritizeShort = ((guess - factor) * lastLength > (previousLoad - factor) * h)
+                    If prioritizeShort Then stage = fcsOrdinaryOnly
+                End If
                 phase = tangentPhase
                 Set plane = New CCoupledFieldPhaseControl: plane.Initialize phase, desiredCoordinate: Set selected = plane
             End If
             solved = TryCorrection(phase, desiredCoordinate, guess, found, forecast, h, factor, selected, _
                 affineForecast:=(predictor = 1), maximumCalls:=IIf(predictor = 2, 0, availableCalls(cut)), _
-                retryOriginalForecast:=(predictor = 2 And Not hadMaterialControl))
-            If predictor = 0 Then availableCalls(cut) = GeomMax(0, 5 * mIterations - mSolver.CorrectionFunctionCalls)
+                retryOriginalForecast:=(predictor = 2 And Not hadMaterialControl), stage:=stage, deferredSeed:=deferredSeed(cut))
+            If predictor = 0 And (stage <> fcsOrdinaryOnly Or solved) Then _
+                availableCalls(cut) = GeomMax(0, 5 * mIterations - mSolver.CorrectionFunctionCalls)
             ' В полном поиске сравниваем наклоны только после отказа увеличенного, номинального и половинного шага.
             ' Для возврата к номиналу доступен лишь остаток его гибридных проб. Материальная цель имеет свой регулятор.
             If Not solved And predictor = 0 And cut = 2 And material Is Nothing And availableCalls(1) > 0 Then
@@ -530,11 +562,19 @@ End Function
 Private Function TryCorrection(ByRef phase() As Double, ByVal coordinate As Double, ByVal guess As Double, _
         ByRef found As Double, ByRef forecast() As Double, ByVal h As Double, ByVal acceptedFactor As Double, _
         ByVal selected As ICoupledFieldConstraint, Optional ByVal affineForecast As Boolean = False, _
-        Optional ByVal maximumCalls As Long = 0, Optional ByVal retryOriginalForecast As Boolean = False) As Boolean
+        Optional ByVal maximumCalls As Long = 0, Optional ByVal retryOriginalForecast As Boolean = False, _
+        Optional ByVal stage As EFieldCorrectionStage = fcsUsual, Optional ByRef deferredSeed As Variant) As Boolean
     On Error GoTo Failed
     Dim guidedForecast() As Double, guidedGuess As Double, reusedForecast As Boolean
     guidedForecast = forecast: guidedGuess = guess
-    If mTryOrdinary And Not affineForecast Then
+    If stage = fcsDeferredGuided Then
+        If CLng(deferredSeed(0)) = mSolver.AcceptedRevision Then
+            guidedForecast = deferredSeed(1): guidedGuess = deferredSeed(2): reusedForecast = deferredSeed(3)
+        Else
+            stage = fcsUsual
+        End If
+    End If
+    If mTryOrdinary And Not affineForecast And stage <> fcsDeferredGuided Then
         Dim revision As Long, trial() As Double, anchor() As Double, resultants() As Double, valid As Boolean
         revision = mSolver.AcceptedRevision: mOrdinaryAttempts = mOrdinaryAttempts + 1
         mSolver.BeginFieldSeed selected
@@ -555,12 +595,17 @@ Private Function TryCorrection(ByRef phase() As Double, ByVal coordinate As Doub
         If hasSeed And seedUse < seedInitialUse And seedLambda > 0# And seedLambda <= mMaximum Then
             mSolver.CopyAccepted anchor
             If mSolver.SpatialFieldDistance(anchor, seed) <= 2# * h Then
-                guidedForecast = seed: guidedGuess = seedLambda: mOrdinarySeedReused = mOrdinarySeedReused + 1: reusedForecast = True
+                guidedForecast = seed: guidedGuess = seedLambda: reusedForecast = True
             End If
         End If
         mSolver.DiscardStep
     End If
+    If stage = fcsOrdinaryOnly Then
+        deferredSeed = Array(mSolver.AcceptedRevision, guidedForecast, guidedGuess, reusedForecast)
+        Exit Function
+    End If
     If mBudget.IsExpired Then Exit Function
+    If reusedForecast Then mOrdinarySeedReused = mOrdinarySeedReused + 1
     If affineForecast Then mAffineAttempts = mAffineAttempts + 1
     TryCorrection = mSolver.TryGuidedEquilibrium(mOffset, mDirection, phase, coordinate, guidedGuess, found, guidedForecast, _
         h, mAbsolute, mRelative, mIterations, constraint:=selected, refinedControl:=True, _
