@@ -50,7 +50,7 @@ def test_equilibrium(record, state, factor):
     return dict(resultants=results, max_residual_mpa=max(errors))
 
 
-def test_case(folder):
+def test_case(folder, user_contour=False):
     """Сверяет идентичность сборки, критерий и фактическую квадратуру в двух этапах поиска."""
     record = test_values(folder / 'Trace.txt')
     own = json.loads((folder / 'OwnedExcel.json').read_bytes())
@@ -65,8 +65,10 @@ def test_case(folder):
     target, actual = map(int, q[0])
     assert target == int(record['ForceTarget']) and actual > 0
     assert {q[0]} == set(POINTS.findall(record['TargetDiagnostic']))
-    slices = record['Slices'] == 'True'
-    assert slices == ('узлы по точным срезам' in record['CapacityDiagnostic'])
+    slices = 'узлы по точным срезам' in record['CapacityDiagnostic']
+    assert slices == (record['Slices'] == 'True' or user_contour)
+    if user_contour:
+        assert .8 * target <= actual <= 1.2 * target
     result = dict(shape=record['Shape'], path=record['Path'], full=record['Full']=='True', slices=slices, target_points=target, actual_points=actual, capacity=record['Capacity'],
                   direct=test_equilibrium(record, 'Direct', 1.), prepare_seconds=float(record['SetupSeconds']),
                   time_seconds=float(record['ElapsedSeconds']), direct_seconds=float(record['TargetSeconds']),
@@ -100,8 +102,9 @@ def main():
     parser = ArgumentParser(description=__doc__)
     parser.add_argument('folders', nargs='+', type=Path)
     parser.add_argument('--report', type=Path)
+    parser.add_argument('--user-contour', action='store_true')
     args = parser.parse_args()
-    checks = {folder.name: test_case(folder) for folder in args.folders}
+    checks = {folder.name: test_case(folder, args.user_contour) for folder in args.folders}
     if args.report:
         args.report.write_text(json.dumps(checks, ensure_ascii=False, indent=2) + '\n', 'utf-8')
     for name, result in checks.items():

@@ -22,31 +22,39 @@ Private mReady As Boolean
 Private mBoundary() As TRegionEdge, mBoundaryCount As Long, mHole() As Boolean, mArea As Double
 Private mSpansX As Long, mSpansY As Long, mSubdivisions As Long
 Private mCompressionCoverage As String
+Private mBudget As CCoupledWallBudget
 
 ' Пересекает каждый исходный прямоугольник с геометрией, не смешивая интервалы базиса.
 ' subdivisions задаёт композицию квадратуры внутри интервала, одинаковую для полных блоков.
 Friend Sub Initialize(ByVal region As CConcreteRegion, ByVal spansX As Long, ByVal spansY As Long, _
-        Optional ByVal subdivisions As Long = 1, Optional ByVal checkCompression As Boolean = False)
+        Optional ByVal subdivisions As Long = 1, Optional ByVal checkCompression As Boolean = False, _
+        Optional ByVal target As Long = 0, Optional ByVal budget As CCoupledWallBudget = Nothing)
     If mReady Then GeometryError "Подготовленные силовые точки неизменяемы."
     If region Is Nothing Then GeometryError "Передайте точную бетонную область."
     If spansX < 1 Or spansY < 1 Or subdivisions < 1 Then GeometryError "Задайте положительное число интервалов и делений."
     Erase mPoints: mCount = 0: mRoom = 0
+    Set mBudget = budget
     Set mQuery = New CSectionGeometryQuery
     Dim geometry As New CGeometryRegion: geometry.Initialize region
-    Dim nx As Long, ny As Long, ix As Long, iy As Long, ax As Double, ay As Double, bx As Double, by As Double
-    nx = spansX * subdivisions: ny = spansY * subdivisions
-    For iy = 1 To ny
-        ay = geometry.minY + geometry.height * ((iy - 1) / ny)
-        by = geometry.minY + geometry.height * (iy / ny)
-        For ix = 1 To nx
-            ax = geometry.minX + geometry.width * ((ix - 1) / nx)
-            bx = geometry.minX + geometry.width * (ix / nx)
-            PrepareCell geometry, ax, ay, bx, by
-        Next ix
-    Next iy
-    If mCount = 0 Then GeometryError "В бетонной области не получено силовых точек."
+    Dim divisions As Long: divisions = subdivisions
+    Do
+        mCount = 0
+        PrepareGrid geometry, spansX * divisions, spansY * divisions
+        If mCount = 0 Then GeometryError "В бетонной области не получено силовых точек."
+        If target = 0 Or mCount >= 0.8 * target Then Exit Do
+        divisions = GeomMax(divisions + 1, -Int(-divisions * Sqr(CDbl(target) / mCount)))
+    Loop
+    If target > 0 And mCount > target Then
+        Dim reducer As New CCoupledQuadratureReducer
+        reducer.Reduce mPoints, mCount, target, spansX, spansY, geometry.minX, geometry.minY, geometry.width, geometry.height, mBudget
+        If mCount < 0.8 * target Then GeometryError "Задано " & CStr(target) & " силовых точек. После сокращения осталось " & CStr(mCount) & "."
+    End If
     If Not MomentsAgree(region, 1) Then GeometryError "Силовые точки не сохраняют площадь и моменты бетонной области."
+    Dim ix As Long
     For ix = 1 To mCount
+        If ix Mod 256 = 0 Then
+            If Not mBudget Is Nothing Then mBudget.RequireAvailable
+        End If
         If Not geometry.ContainsPoint(mPoints(1, ix), mPoints(2, ix)) Then _
             GeometryError "Силовая точка оказалась вне точного контура бетона."
     Next ix
@@ -61,7 +69,26 @@ Friend Sub Initialize(ByVal region As CConcreteRegion, ByVal spansX As Long, ByV
         probe.Initialize region
         mCompressionCoverage = probe.CoverageDetails(mPoints)
     End If
+    If Not mBudget Is Nothing Then mBudget.RequireAvailable
+    Set mBudget = Nothing
     mReady = True
+End Sub
+
+' Строит исходный материал для сокращения, сохраняя интервалы B-сплайнов.
+Private Sub PrepareGrid(ByVal geometry As CGeometryRegion, ByVal nx As Long, ByVal ny As Long)
+    Dim ix As Long, iy As Long, ax As Double, ay As Double, bx As Double, by As Double
+    For iy = 1 To ny
+        ay = geometry.minY + geometry.height * ((iy - 1) / ny)
+        by = geometry.minY + geometry.height * (iy / ny)
+        For ix = 1 To nx
+            If ix Mod 16 = 1 Then
+                If Not mBudget Is Nothing Then mBudget.RequireAvailable
+            End If
+            ax = geometry.minX + geometry.width * ((ix - 1) / nx)
+            bx = geometry.minX + geometry.width * (ix / nx)
+            PrepareCell geometry, ax, ay, bx, by
+        Next ix
+    Next iy
 End Sub
 
 ' Исключает перенос плана на другой контур, порядок интервалов или численное начало.
@@ -140,6 +167,7 @@ End Sub
 ' Повышает внешний порядок только для связной части, которая не прошла проверку моментов.
 ' Если порядок 15 недостаточен, повторяет опыт на точных подобластях без переноса состояний.
 Private Sub PreparePiece(ByVal region As CConcreteRegion, ByVal depth As Long)
+    If Not mBudget Is Nothing Then mBudget.RequireAvailable
     Dim cuts() As Double, tangentX() As Double, count As Long, tangentCount As Long, curved As Boolean, oblique As Boolean
     ProjectEvents region, cuts, count, tangentX, tangentCount, curved, oblique
     If count < 2 Then GeometryError "Не удалось выделить полосы ненулевой ширины для бетонной части."

@@ -9,7 +9,7 @@ import json
 import numpy as np
 
 
-def test_verify(folder):
+def test_verify(folder, target=None):
     """Проверяет восемь фактически выгруженных планов с независимыми формулами и областями."""
     fixtures = run_path(str(Path(__file__).with_name('Test-ContourStripQuadrature.py')))
     rectangle, disk = fixtures['test_rectangle'], fixtures['test_disk']
@@ -48,7 +48,10 @@ def test_verify(folder):
     for name, (exact, inside, expected_count) in scenarios.items():
         x, y, weights = np.loadtxt(folder / (name + '.csv'), delimiter=',', skiprows=1, ndmin=2).T
         assert np.isfinite([x, y, weights]).all() and (weights > 0.).all(), name
-        assert expected_count == 0 or len(x) == expected_count, name
+        if target is None:
+            assert expected_count == 0 or len(x) == expected_count, name
+        else:
+            assert .8 * target <= len(x) <= 1.2 * target, (name, len(x), target)
         if name == 'RotatedAngle':
             x, y = x * cos(angle) + y * sin(angle), -x * sin(angle) + y * cos(angle)
         assert inside(x, y).all(), (name, np.count_nonzero(~inside(x, y)))
@@ -70,8 +73,9 @@ if __name__ == '__main__':
     parser = ArgumentParser(description=__doc__)
     parser.add_argument('folder', type=Path)
     parser.add_argument('--report', type=Path)
+    parser.add_argument('--target', type=int)
     args = parser.parse_args()
-    proof = test_verify(args.folder)
+    proof = test_verify(args.folder, args.target)
     output = json.dumps(proof, ensure_ascii=False, indent=2)
     if args.report:
         args.report.write_text(output + '\n', 'utf-8')

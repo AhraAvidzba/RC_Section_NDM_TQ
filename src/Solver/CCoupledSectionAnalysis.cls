@@ -43,6 +43,7 @@ Private mEb As Double, mCenterX As Double, mCenterY As Double
 Private mSupplementarySteel As Object, mSteelReferences As Object ' Модели по набору характеристик, ссылки применённых классов.
 Private mSteelCache As Object, mOperatorCache As Object ' Неизменяемые модели и операторы по точному набору характеристик в пределах запуска.
 Private mContourPlan As CCoupledContourQuadrature ' Отдельный неизменяемый план фиксированного ASD, общий для профилей.
+Private mPrepareUserContourPlan As Boolean
 Private mDiagramCache As Object ' Точки фактических диаграмм для публикации одного набора характеристик.
 Private mConcreteLimits As CCoupledASDStrainLimits
 Private mASDFlow As CCoupledASDFlow ' Необязательный неизменяемый закон по явно подготовленным таблицам.
@@ -85,7 +86,7 @@ Friend Sub Initialize(ByVal section As CSectionModel, ByVal transverse As CTrans
         Optional ByVal asdFlow As CCoupledASDFlow = Nothing, Optional ByVal discretization As CCoupledDiscretization = Nothing, _
         Optional ByVal concreteLaw As String = "CDP", Optional ByVal concreteLimits As CCoupledASDStrainLimits = Nothing, _
         Optional ByVal automaticIntegration As Boolean = False, Optional ByVal automaticMaximumSeconds As Double = COMBINATION_MAXIMUM_SECONDS, Optional ByVal automaticFieldPrediction As Boolean = False)
-    mUserForcePointTarget = 0: Set mContourPlan = Nothing
+    mUserForcePointTarget = 0: Set mContourPlan = Nothing: mPrepareUserContourPlan = False
     mBuildingQuadratureGuide = False: mFollowingQuadratureGuide = False
     Set mTestArcProbeRecords = Nothing: mTestCapturePeak = False
     mAutomaticFieldPrediction = automaticFieldPrediction
@@ -1400,12 +1401,21 @@ Private Sub PrepareOperators(ByVal spec As CMaterialModelSpec, ByVal models As O
     If mOperatorCache.Exists(key) Then
         Set mOperators = mOperatorCache(key)
     Else
+        Dim budget As CCoupledWallBudget, target As Long
+        If mPrepareUserContourPlan Then
+            target = mUserForcePointTarget: Set budget = mCapacityBudget
+            If budget Is Nothing Then Set budget = mCombinationBudget
+        End If
         Dim prepared As New CCoupledElasticState
         prepared.PrepareModel mSection, mEb, mPoisson, mDiscretization.spansX, mDiscretization.spansY, _
             mDiscretization.pointsPerSpan, mTransverse, SteelModels:=models, importedGrade:=mSteelClass, _
             useFullSpanGauss5:=mDiscretization.useFullSpanGauss5, includeBoundaryPoints:=mDiscretization.includeBoundaryPoints, _
             integrationGuide:=mDiscretization.integrationGuide, boundaryPointTarget:=mDiscretization.boundaryPointTarget, _
-            contourPlan:=mContourPlan
+            contourPlan:=mContourPlan, userForcePointTarget:=target, budget:=budget
+        If mPrepareUserContourPlan Then
+            Set mContourPlan = prepared.ContourPlan
+            mPrepareUserContourPlan = False
+        End If
         mOperatorCache.Add key, prepared
         Set mOperators = prepared
     End If
@@ -2125,14 +2135,16 @@ Friend Sub ConfigureNumericalControl(ByVal boundaryPointTarget As Long, Optional
             mDiscretization.integrationGuide, boundaryPointTarget
     End If
     Dim contour As CCoupledContourQuadrature
+    Dim basis As CCoupledSectionQuadrature
     If useContourSlices Then
         If Not mCalibratedASD Or useAutomaticIntegration Or Not prepared.integrationGuide Is Nothing Then _
             Err.Raise 5, "CCoupledSectionAnalysis", "Точные срезы доступны для фиксированного расчёта ASD без перестроения."
-        Dim basis As New CCoupledSectionQuadrature
+        Set basis = New CCoupledSectionQuadrature
         basis.Initialize mSection, prepared.spansX, prepared.spansY
         Set contour = basis.CreateContourPlan(prepared.pointsPerSpan \ 5)
     End If
     Set mContourPlan = contour
+    mPrepareUserContourPlan = (mCalibratedASD And configuredTarget > 0 And Not useContourSlices)
     Set mDiscretization = prepared
     mAutomaticIntegration = useAutomaticIntegration: mUserForcePointTarget = configuredTarget
 End Sub

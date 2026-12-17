@@ -64,6 +64,32 @@ Friend Function CreateContourPlan(ByVal subdivisions As Long) As CCoupledContour
     Set CreateContourPlan = plan
 End Function
 
+' Сохраняет прежние узлы Гаусса для полного прямоугольника, когда их число близко к заданному.
+' Для остальных контуров тип сечения не используется: план формируется по фактической бетонной области.
+Friend Function CreateUserContourPlan(ByVal subdivisions As Long, ByVal target As Long, _
+        ByVal budget As CCoupledWallBudget) As CCoupledContourQuadrature
+    If mLocalRegion Is Nothing Then GeometryError "Подготовьте геометрию и интервалы сплайнов."
+    Dim spansX As Long, spansY As Long, regularCount As Double
+    spansX = mSplineX.count - 3: spansY = mSplineY.count - 3
+    regularCount = CDbl(spansX) * spansY * (GAUSS_ORDER * subdivisions) ^ 2
+    If regularCount >= 0.8 * target And regularCount <= 1.2 * target Then
+        If IsAxisAlignedRectangle() Then Exit Function
+    End If
+    Dim plan As New CCoupledContourQuadrature
+    plan.Initialize mLocalRegion, spansX, spansY, subdivisions, target:=target, budget:=budget
+    Set CreateUserContourPlan = plan
+End Function
+
+Private Function IsAxisAlignedRectangle() As Boolean
+    If mLocalRegion.LoopCount <> 1 Or mLocalRegion.SegmentCount <> 4 Then Exit Function
+    Dim edges() As TRegionEdge, count As Long, i As Long
+    mLocalRegion.CopyEdges edges, count
+    For i = 1 To count
+        If Abs(edges(i).Sweep) > 0# Or (edges(i).X1 <> edges(i).X2 And edges(i).Y1 <> edges(i).Y2) Then Exit Function
+    Next i
+    IsAxisAlignedRectangle = True
+End Function
+
 ' Создаёт точные площади и центры квадратуры, затем раскрывает только 16
 ' ненулевых функций и их производные. x/y приведены к численному началу.
 ' Формирует квадратуру с локальным уточнением частей, чей центр тяжести оказался вне собственной бетонной области.

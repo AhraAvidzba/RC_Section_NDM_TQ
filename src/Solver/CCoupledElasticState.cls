@@ -50,6 +50,7 @@ Private mRebarByPoint() As Long, mPointByRebar() As Long
 
 
 Private mQuadrature As CCoupledSectionQuadrature
+Private mContourPlan As CCoupledContourQuadrature
 Private mDof As Long
 Private mGradientBase As Long
 Private mGaugeBase As Long
@@ -84,17 +85,24 @@ Public Sub PrepareModel(ByVal section As CSectionModel, ByVal modulus As Double,
         Optional ByVal importedGrade As String = vbNullString, Optional ByVal useFullSpanGauss5 As Boolean = False, _
         Optional ByVal includeBoundaryPoints As Boolean = False, _
         Optional ByVal integrationGuide As CCoupledIntegrationGuide = Nothing, Optional ByVal boundaryPointTarget As Long = 0, _
-        Optional ByVal contourPlan As CCoupledContourQuadrature = Nothing)
+        Optional ByVal contourPlan As CCoupledContourQuadrature = Nothing, Optional ByVal userForcePointTarget As Long = 0, _
+        Optional ByVal budget As CCoupledWallBudget = Nothing)
     mConfigurationRevision = mConfigurationRevision + 1
     Set mMeta = New CResultMeta: Set mPreparationMeta = Nothing
     mIntegrationProbe = False: mReferenceModulus = modulus
-    mArea = 0#
+    mArea = 0#: Set mContourPlan = Nothing
     If modulus <= 0# Or poisson <= -1# Or poisson >= 0.5 Then
         Err.Raise vbObjectError + 1776, "CCoupledElasticState", _
             "Для упругого расчёта задайте E больше нуля и коэффициент Пуассона между -1 и 0,5."
     End If
     Set mQuadrature = New CCoupledSectionQuadrature
     mQuadrature.Initialize section, spansX, spansY
+    If userForcePointTarget > 0 Then
+        If Not contourPlan Is Nothing Or Not useFullSpanGauss5 Or Not integrationGuide Is Nothing Then _
+            Err.Raise 5, "CCoupledElasticState", "Целевое число точек требует фиксированной квадратуры без готового плана."
+        Set contourPlan = mQuadrature.CreateUserContourPlan(pointsPerSpan \ 5, userForcePointTarget, budget)
+        If Not budget Is Nothing Then budget.RequireAvailable
+    End If
     mLength = mQuadrature.frame.lengthScale
     CoupledElasticTensor modulus, poisson, mElastic
     Dim indices() As Long, dx() As Double, dy() As Double
@@ -111,7 +119,13 @@ Public Sub PrepareModel(ByVal section As CSectionModel, ByVal modulus As Double,
             "Не удалось подготовить линейную систему связанного сечения.", True
     End If
     Set mPreparationMeta = mMeta.Clone
+    Set mContourPlan = contourPlan
 End Sub
+
+' Передаёт неизменяемые координаты и веса для следующих материальных профилей того же сечения.
+Friend Property Get ContourPlan() As CCoupledContourQuadrature
+    Set ContourPlan = mContourPlan
+End Property
 
 ' Делает непригодными снимки истории при любой новой подготовке операторов.
 Friend Property Get ConfigurationRevision() As Long
