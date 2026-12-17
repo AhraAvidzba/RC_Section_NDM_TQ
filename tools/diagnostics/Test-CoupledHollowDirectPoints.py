@@ -134,7 +134,7 @@ def integrate(points,center,coefs,material):
     return np.column_stack((sz@w,sz@(w*y),sz@(w*x),ty@(w*x)-tx@(w*y),tx@w,ty@w))
 
 
-def check(source):
+def check(source, shifted=None):
     """Отделяет различие интегралов на одном поле от изменения самого поля в двух расчётах."""
     grids, plans = {}, {}
     for label,request in (('100',100),('204',225),('direct',100)):
@@ -147,6 +147,12 @@ def check(source):
     chosen = distance.argmin(axis=1)
     assert len(np.unique(chosen)) == len(analytic) == len(plans['direct'])
     np.testing.assert_allclose(analytic,plans['direct'][chosen],atol=1.e-6,rtol=0.)
+    if shifted is not None:
+        grid = API['read_grid'](shifted/'TestHollowGrid100.bin')
+        grids['shifted'] = grid
+        pts = grid[3][:grid[0]]
+        plans['shifted'] = pts[pts[:,2]>0.]
+        assert len(plans['shifted']) == len(plans['direct'])
     plans['reference10'] = reference(10)
     plans['reference16'] = reference(16)
     checks = {name:verify_plan(p) for name,p in plans.items()}
@@ -159,7 +165,7 @@ def check(source):
                centroid_max_difference=np.max(abs(analytic-plans['direct'][chosen]),axis=0).tolist(),cases={})
     for size,grid in grids.items():
         nc,center,actual,points,steel,history = grid
-        folder = source/str(size)
+        folder = shifted if size == 'shifted' else source/str(size)
         meta = json.loads((folder/'Readback.json').read_bytes())
         scales = meta['area_mm2']*np.array([1.,meta['length_mm'],meta['length_mm'],meta['length_mm'],1.,1.])
         curve = np.array(meta['curve'])[:len(history),1]

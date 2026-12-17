@@ -66,11 +66,13 @@ def mirror_counts(points):
             for sx, sy in ((-1, 1), (1, -1))]
 
 
-def check_case(folder, circle, transformed):
+def check_case(folder, circle, transformed, *, hollow_mask=32):
+    """Сверяет отражение Qy и поворот All6, а также контрольный путь Qx без поворота."""
+    assert hollow_mask in (16, 32) and (hollow_mask != 16 or not (circle or transformed))
     raw = json.loads((folder / "InputToResults.json").read_bytes())
     row = raw["strength"][2]
     book = folder / "Route.xlsm"
-    mask = 63 if circle else 32
+    mask = 63 if circle else hollow_mask
     loads, offset = [-100., -8., 3., 1., 12., -9.], [15., -20.]
     if transformed:
         if circle:
