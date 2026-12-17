@@ -343,7 +343,7 @@ def TestMaterialContinuation(system, fields, trace, prefix, last, seconds):
     return np.array(accepted), np.array(path), report
 
 
-def TestVbaHistory(system, folder, trial_number, reference, reference_trace, seconds):
+def TestVbaHistory(system, folder, trial_number, reference, reference_trace, seconds, divisions=(1,), use_secant=False):
     """Проверяет принятую ветвь VBA или решает отдельную плоскость из её журнала заново."""
     started = perf_counter()
     reader = run_path(str(HERE/'Test-CoupledFieldContinuationTrace.py'))
@@ -364,21 +364,40 @@ def TestVbaHistory(system, folder, trial_number, reference, reference_trace, sec
     maximum = TestSeed(system, fields[:prefix], trace[:prefix])
     phase_scaled = phase*system.scale
     norm = np.linalg.norm(phase_scaled)
-    work, evidence = TestPhaseStep(system, fields[prefix-1], entry['lambda_anchor'], forecast, entry['guess'],
-                                  phase_scaled/norm, started+seconds, entry['requested_plane_advance']/norm)
-    evidence.update(trial=trial_number, record=entry['record'], plane_advance=entry['requested_plane_advance'],
-                    forecast_factor=entry['guess'])
-    print('VBA plane', evidence, flush=True)
+    anchor, anchor_factor = fields[prefix-1], entry['lambda_anchor']
+    if use_secant:
+        movement = anchor-fields[prefix-2]
+        assert entry['incoming_projection'] > 0.
+        extension = entry['requested_plane_advance']/entry['incoming_projection']
+        forecast = anchor+extension*movement
+        forecast_factor = anchor_factor+extension*(anchor_factor-entry['previous_lambda'])
+    else:
+        forecast_factor = entry['guess']
+    attempts = []
+    for division in divisions:
+        prediction, guess = forecast, forecast_factor
+        if division > 1:
+            prediction = anchor+(forecast-anchor)/division
+            guess = anchor_factor+(forecast_factor-anchor_factor)/division
+        advance = entry['requested_plane_advance']/division
+        work, evidence = TestPhaseStep(system, anchor, anchor_factor, prediction, guess, phase_scaled/norm,
+                                      started+seconds, advance/norm)
+        evidence.update(trial=trial_number, record=entry['record'], division=division, plane_advance=advance,
+                        forecast_factor=guess, seed='secant' if use_secant else 'frozen')
+        attempts.append(evidence)
+        print('VBA plane', evidence, flush=True)
+        if work is not None or perf_counter() >= started+seconds:
+            break
     if work is not None:
         field, factor = work
         evidence.update(accepted_movement=TestSpatialDistance(system, fields[prefix-1], field),
-                        forecast_correction=TestSpatialDistance(system, forecast, field))
+                        forecast_correction=TestSpatialDistance(system, prediction, field))
         system.Probe(field, system.Target(factor), accept=True)
         fields = np.vstack((fields[:prefix], field))
         trace = np.vstack((trace[:prefix], [1., factor]))
     else:
         fields, trace = fields[:prefix], trace[:prefix]
-    report = dict(prefix=prefix, prefix_maximum=maximum, attempts=[evidence],
+    report = dict(prefix=prefix, prefix_maximum=maximum, attempts=attempts,
                   finish='VBA phase resolved' if work is not None else evidence.get('reason', 'Unresolved VBA phase'))
     return fields, trace, report
 
@@ -390,7 +409,7 @@ def TestSaveHistory(folder, fields, trace):
 
 
 def TestRun(output, order, verify_order, prefix, last, seconds, vba_history, trial_number, reference_history=None,
-            material_end=False, replay_only=False, measure_drop=False):
+            material_end=False, replay_only=False, measure_drop=False, phase_divisions=(1,), use_secant=False):
     """Решает опыт и независимо повторяет историю с OpenSees на той же или более плотной квадратуре."""
     root = ROOT/'tests/fixtures'
     with TemporaryDirectory(dir=output) as temp, ZipFile(root/'CoupledRingFixedField_20261217.zip') as ring, \
@@ -414,7 +433,7 @@ def TestRun(output, order, verify_order, prefix, last, seconds, vba_history, tri
             assert values['Path'] in ('LambdaQx', 'LambdaQy', 'LambdaAll6')
             load_path = values['Path'][6:]
             if 'StartFields' in values:
-                assert replay_only and int(values['StartFields']) <= len(fields)
+                assert (replay_only or vba_history is not None) and int(values['StartFields']) <= len(fields)
             else:
                 expected, _, _ = WEAK['LOADS'](np.ones((1, 2)), base, load_path)
                 supplied = [float(values[f'DirectTarget{component}']) for component in range(1, 7)]
@@ -439,7 +458,8 @@ def TestRun(output, order, verify_order, prefix, last, seconds, vba_history, tri
         elif material_end:
             solved, path, report = TestMaterialContinuation(system, fields, trace, prefix, last, seconds)
         elif vba_history is not None:
-            solved, path, report = TestVbaHistory(system, vba_history, trial_number, fields, trace, seconds)
+            solved, path, report = TestVbaHistory(system, vba_history, trial_number, fields, trace, seconds,
+                                                 phase_divisions, use_secant)
         else:
             solved, path, report = TestContinuation(system, fields, trace, prefix, last, seconds)
         TestSaveHistory(output, solved, path)
@@ -467,14 +487,16 @@ if __name__ == '__main__':
     parser.add_argument('--prefix', type=int, default=33)
     parser.add_argument('--last', type=int, default=40)
     parser.add_argument('--seconds', type=float, default=120.)
-    history = parser.add_mutually_exclusive_group()
-    history.add_argument('--vba-history', type=Path, help='Папка истории VBA и FrozenPhases.bin')
-    history.add_argument('--from-history', type=Path, help='Папка с полями и нагрузкой для нового продолжения')
     method = parser.add_mutually_exclusive_group()
+    method.add_argument('--vba-history', type=Path, help='Папка истории VBA и FrozenPhases.bin')
     method.add_argument('--material-end', action='store_true', help='Уточнить равновесия при использовании сжатия 0,995 и 0,999')
     method.add_argument('--replay-only', action='store_true', help='Проверить все принятые состояния заданной истории')
+    parser.add_argument('--from-history', type=Path, help='Папка с полями и нагрузкой для нового продолжения или сверки префикса')
     parser.add_argument('--measure-drop', action='store_true', help='При проверке истории оценить неопределённость пика и спада')
     parser.add_argument('--trial', type=int, default=3, help='Номер пробы в журнале VBA или 0 для повтора принятой ветви')
+    parser.add_argument('--phase-divisions', type=int, nargs='+', default=(1,),
+                        help='Делители хода на параллельной фазовой плоскости пробы VBA')
+    parser.add_argument('--secant-seed', action='store_true', help='Начать пробу VBA с секущей двух последних полей')
     args = parser.parse_args()
     if args.last <= args.prefix or not 1. <= args.seconds <= 240.:
         parser.error('Конечный индекс должен превышать начальный. Допустимый срок от 1 до 240 с.')
@@ -482,6 +504,10 @@ if __name__ == '__main__':
         parser.error('Для проверки материала или всей ветви укажите папку через --from-history.')
     if args.measure_drop and not args.replay_only:
         parser.error('Оценка спада требует проверки принятой истории (--replay-only).')
+    if any(value < 1 for value in args.phase_divisions):
+        parser.error('Делители фазового шага должны быть положительными.')
+    if args.secant_seed and args.vba_history is None:
+        parser.error('Секущий прогноз требует сохранённой пробы --vba-history.')
     args.output.mkdir(parents=True, exist_ok=True)
     TestRun(args.output, args.order, args.verify_order, args.prefix, args.last, args.seconds, args.vba_history, args.trial,
-            args.from_history, args.material_end, args.replay_only, args.measure_drop)
+            args.from_history, args.material_end, args.replay_only, args.measure_drop, args.phase_divisions, args.secant_seed)
