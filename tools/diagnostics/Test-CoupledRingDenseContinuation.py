@@ -65,6 +65,8 @@ class TestRingEquations:
         self.area = model['area']
         self.modulus = material[0]
         self.calls = 0
+        self.last_use = None
+        self.last_compression_location = None
         components, _, _ = WEAK['LOADS'](np.eye(2), model, load_path)
         self.offset, self.direction = components
 
@@ -127,6 +129,10 @@ class TestRingEquations:
             self.state = state
             self.plastic = self.plastic+delta
             self.backstress = self.backstress+self.hardening*delta
+            self.last_use = errors
+            station, point = np.unravel_index(compression.argmax(), compression.shape)
+            self.last_compression_location = dict(station=int(station)-1, point=int(point)+1,
+                                                  boundary=bool(self.weight[point] == 0.))
         return residual, errors
 
 
@@ -134,25 +140,32 @@ class TestClockExpired(Exception):
     """Прерывает только текущую пробу, сохраняя проверенный префикс."""
 
 
-def TestPhaseStep(system, anchor, anchor_factor, prediction, factor_guess, phase, limit_seconds, distance=None):
-    """Решает одну фазовую плоскость. Конечную точку принимает независимая проверка всех уравнений."""
+def TestPhaseStep(system, anchor, anchor_factor, prediction, factor_guess, phase, limit_seconds, distance=None, material_target=None):
+    """Решает равновесие на фазовой плоскости или при заданном использовании сжатия."""
     scale = system.scale
     load_scale = max(abs(factor_guess-anchor_factor), .2)
     before = system.calls
     started = perf_counter()
-    if distance is None:
+    if material_target is not None:
+        distance = material_target-system.last_use['concrete']
+    elif distance is None:
         distance = phase @ ((prediction-anchor)/scale)
     assert distance > 0.
     initial = np.r_[(prediction-anchor)/scale, (factor_guess-anchor_factor)/load_scale]
     equilibrium_scale = .0001 + .001*np.max(abs(system.Target(factor_guess)/system.scales))
+
+    def control(coordinates, use):
+        if material_target is not None:
+            return (use['concrete']-material_target)/distance
+        return (phase@coordinates[:60]-distance)/distance
 
     def equations(coordinates):
         if perf_counter() >= limit_seconds:
             raise TestClockExpired()
         field = anchor + scale*coordinates[:60]
         factor = anchor_factor + load_scale*coordinates[60]
-        residual, _ = system.Probe(field, system.Target(factor))
-        return np.r_[residual/equilibrium_scale, (phase@coordinates[:60]-distance)/distance]
+        residual, use = system.Probe(field, system.Target(factor))
+        return np.r_[residual/equilibrium_scale, control(coordinates, use)]
 
     try:
         solution = root(equations, initial, method='hybr',
@@ -165,7 +178,7 @@ def TestPhaseStep(system, anchor, anchor_factor, prediction, factor_guess, phase
     _, use = system.Probe(field, system.Target(factor))
     if perf_counter() >= limit_seconds:
         return None, dict(reason='TimeOut', seconds=perf_counter()-started, calls=system.calls-before)
-    phase_error = abs(phase@coordinates[:60]-distance)/distance
+    phase_error = abs(control(coordinates, use))
     correction = np.linalg.norm(coordinates[:56]-initial[:56])/np.linalg.norm(initial[:56])
     accepted = bool(factor > 0. and max(use.values()) <= 1. and phase_error < 1.e-4 and correction <= 3.)
     evidence = dict(accepted=accepted, factor=float(factor), phase_error=float(phase_error), correction=float(correction),
@@ -173,11 +186,16 @@ def TestPhaseStep(system, anchor, anchor_factor, prediction, factor_guess, phase
     return (field, factor) if accepted else None, evidence
 
 
-def TestSeed(system, fields, trace):
+def TestSeed(system, fields, trace, before_accept=None):
     """Повторяет зафиксированную материальную историю по принятому пути."""
     maximum = 0.
-    for field, (fraction, factor) in zip(fields, trace, strict=True):
-        _, use = system.Probe(field, system.Target(factor, fraction), accept=True)
+    for index, (field, (fraction, factor)) in enumerate(zip(fields, trace, strict=True), 1):
+        if before_accept is not None:
+            before_accept(index-1)
+        try:
+            _, use = system.Probe(field, system.Target(factor, fraction), accept=True)
+        except AssertionError as error:
+            raise AssertionError(f'Не подтверждено поле префикса № {index}: {error}') from error
         maximum = max(maximum, use['forces'], use['weak'], use['gauge'])
     return maximum
 
@@ -188,6 +206,65 @@ def TestSpatialDistance(system, field, other):
     tensor_weight = [1., 1., 1., .5, .5, .5]
     squares = (strain**2)@tensor_weight
     return float(np.sqrt(np.mean(squares @ system.weight)/system.weight.sum()))
+
+
+def TestLoadSensitivity(system, fields, trace, index):
+    """Независимо оценивает ошибку lambda по численной касательной той же точки и истории."""
+    field, factor = fields[index], trace[index, 1]
+    movement = fields[index-1]-fields[index-2]
+    tensor = (system.stations@movement)*np.array([1., 1., 1., .5, .5, .5])
+    tensor *= system.weight[None, :, None]
+    plane = np.einsum('spci,spc->i', system.stations, tensor)/(3.*system.weight.sum())
+    plane /= np.sqrt(plane@movement)
+    target = system.Target(factor)
+    residual, _ = system.Probe(field, target)
+    load_derivative = np.zeros(60)
+    direction = system.direction/system.scales
+    load_derivative[:4] = -direction[:4]
+    load_derivative[[53, 54]] = -direction[[5, 4]]
+    rhs = np.zeros(61)
+    rhs[-1] = 1.
+    point_bounds = np.maximum(.0001, np.r_[abs(residual), 0.])
+    matrix = np.zeros((3, 61, 61))
+    matrix[:, -1, :60] = plane*system.scale*system.modulus
+    matrix[:, :60, -1] = load_derivative
+    estimates = []
+    for increment in (.0001, .00002, .000004):
+        for degree in range(60):
+            probe = field.copy()
+            probe[degree] += increment*system.scale[degree]
+            plus, _ = system.Probe(probe, target)
+            probe[degree] = field[degree]-increment*system.scale[degree]
+            minus, _ = system.Probe(probe, target)
+            matrix[0, :60, degree] = (plus-minus)/(2.*increment)
+            matrix[1, :60, degree] = (plus-residual)/increment
+            matrix[2, :60, degree] = (residual-minus)/increment
+        values = []
+        for linearization in matrix:
+            adjoint = np.linalg.solve(linearization.T, rhs)
+            values.append(float(abs(adjoint)@point_bounds + 2.e-12*(1.+abs(factor))))
+        estimates.append(dict(normalized_increment=increment, centered=values[0], forward=values[1], backward=values[2]))
+    maximum = max(max(row[key] for key in ('centered', 'forward', 'backward')) for row in estimates)
+    return dict(state=index+1, factor=float(factor), estimates=estimates, conservative=maximum)
+
+
+def TestDropSensitivity(system, fields, trace):
+    """Оценивает отделение фактического спада от локальной погрешности двух равновесий."""
+    variable = np.flatnonzero(trace[:, 0] == 1.)
+    peak = int(variable[trace[variable, 1].argmax()])
+    tail = len(trace)-1
+    assert 2 <= peak < tail and trace[tail, 0] == 1.
+    estimates = []
+
+    def measure(index):
+        if index in (peak, tail):
+            estimates.append(TestLoadSensitivity(system, fields, trace, index))
+
+    maximum = TestSeed(system, fields, trace, before_accept=measure)
+    top, following = estimates
+    separation = .95*(top['factor']-top['conservative']) - (following['factor']+following['conservative'])
+    return maximum, dict(peak=top, following=following, required_drop=.05, separation=separation,
+                         numerical_drop_confirmed=separation >= 0.)
 
 
 def TestContinuation(system, fields, trace, prefix, last, seconds):
@@ -228,6 +305,42 @@ def TestContinuation(system, fields, trace, prefix, last, seconds):
             break
     return np.array(accepted), np.array(path), dict(prefix=prefix, prefix_maximum=initial_error, finish=finish,
                                                    attempts=attempts)
+
+
+def TestMaterialContinuation(system, fields, trace, prefix, last, seconds):
+    """От принятой истории независимо уточняет подход к активному пределу сжатия бетона."""
+    deadline = perf_counter()+seconds
+    solved, loads, report = TestContinuation(system, fields, trace, prefix, last-1, seconds)
+    if report['finish'] != 'Phase sequence complete':
+        return solved, loads, report
+    accepted, path = list(solved), loads.tolist()
+    assert path[-1][0] == 1. and system.last_use['concrete'] < .995
+    ratio_before = system.last_use['concrete']
+    prediction = fields[last-1]
+    guess = trace[last-1, 1]
+    attempts = []
+    for utilization in (.995, .999):
+        origin, factor = accepted[-1], path[-1][1]
+        proposal, evidence = TestPhaseStep(system, origin, factor, prediction, guess, None, deadline, material_target=utilization)
+        evidence['target_concrete'] = utilization
+        attempts.append(evidence)
+        print('Compression', evidence, flush=True)
+        if proposal is None:
+            break
+        field, attained = proposal
+        system.Probe(field, system.Target(attained), accept=True)
+        accepted.append(field)
+        path.append([1., attained])
+        if utilization == .995:
+            step = (.999-.995)/(.995-ratio_before)
+            prediction = field+step*(field-origin)
+            guess = attained+step*(attained-factor)
+    verified = len(path) == last+1
+    report['finish'] = 'Material neighborhood verified' if verified else attempts[-1].get('reason', 'Unresolved material point')
+    report['material_attempts'] = attempts
+    if verified:
+        report['relative_load_change_between_strains'] = abs(path[-1][1]-path[-2][1])/path[-1][1]
+    return np.array(accepted), np.array(path), report
 
 
 def TestVbaHistory(system, folder, trial_number, reference, reference_trace, seconds):
@@ -276,7 +389,8 @@ def TestSaveHistory(folder, fields, trace):
     (folder/'LoadTrace.bin').write_bytes(struct.pack('<i', len(trace))+trace.astype('<f8').tobytes())
 
 
-def TestRun(output, order, verify_order, prefix, last, seconds, vba_history, trial_number, reference_history=None):
+def TestRun(output, order, verify_order, prefix, last, seconds, vba_history, trial_number, reference_history=None,
+            material_end=False, replay_only=False, measure_drop=False):
     """Решает опыт и независимо повторяет историю с OpenSees на той же или более плотной квадратуре."""
     root = ROOT/'tests/fixtures'
     with TemporaryDirectory(dir=output) as temp, ZipFile(root/'CoupledRingFixedField_20261217.zip') as ring, \
@@ -299,10 +413,13 @@ def TestRun(output, order, verify_order, prefix, last, seconds, vba_history, tri
             values = dict(line.split('=', 1) for line in (reference_history/'Trace.txt').read_text('utf-8-sig').splitlines() if '=' in line)
             assert values['Path'] in ('LambdaQx', 'LambdaQy', 'LambdaAll6')
             load_path = values['Path'][6:]
-            expected, _, _ = WEAK['LOADS'](np.ones((1, 2)), base, load_path)
-            supplied = [float(values[f'DirectTarget{component}']) for component in range(1, 7)]
-            np.testing.assert_allclose(supplied, expected[0], atol=1.e-5, rtol=0.)
-        if vba_history is None and not 2 <= prefix < last <= len(fields):
+            if 'StartFields' in values:
+                assert replay_only and int(values['StartFields']) <= len(fields)
+            else:
+                expected, _, _ = WEAK['LOADS'](np.ones((1, 2)), base, load_path)
+                supplied = [float(values[f'DirectTarget{component}']) for component in range(1, 7)]
+                np.testing.assert_allclose(supplied, expected[0], atol=1.e-5, rtol=0.)
+        if vba_history is None and not replay_only and not 2 <= prefix < last <= len(fields):
             raise ValueError(f'Некорректный диапазон фазовых шагов {prefix}..{last} для истории из {len(fields)} полей.')
         chosen = REPLAY['TestAnalyticRing'](base, central, order)
         old_concrete = base['points'][:base['concrete'], :3]
@@ -310,10 +427,21 @@ def TestRun(output, order, verify_order, prefix, last, seconds, vba_history, tri
         assert len(boundary) > 0
         model = WEAK['TestModel'](base, coefficients, np.vstack((chosen['points'][:, :3], boundary)))
         system = TestRingEquations(model, material, TestKernel(folder, material), load_path)
-        if vba_history is None:
-            solved, path, report = TestContinuation(system, fields, trace, prefix, last, seconds)
-        else:
+        if replay_only:
+            solved, path = fields, trace
+            if measure_drop:
+                maximum, sensitivity = TestDropSensitivity(system, fields, trace)
+            else:
+                maximum = TestSeed(system, fields, trace)
+            report = dict(prefix=len(fields), prefix_maximum=maximum, finish='VBA history verified', attempts=[])
+            if measure_drop:
+                report['drop_sensitivity'] = sensitivity
+        elif material_end:
+            solved, path, report = TestMaterialContinuation(system, fields, trace, prefix, last, seconds)
+        elif vba_history is not None:
             solved, path, report = TestVbaHistory(system, vba_history, trial_number, fields, trace, seconds)
+        else:
+            solved, path, report = TestContinuation(system, fields, trace, prefix, last, seconds)
         TestSaveHistory(output, solved, path)
         try_model = REPLAY['TestAnalyticRing'](base, central, verify_order)
         verification = WEAK['TestModel'](base, coefficients, try_model['points'][:, :3])
@@ -324,7 +452,8 @@ def TestRun(output, order, verify_order, prefix, last, seconds, vba_history, tri
         report.update(order=order, verify_order=verify_order, boundary_points=len(boundary), load_path=load_path,
                       states=len(path), peak=float(path[peak, 1]),
                       peak_state=peak+1, minimum_after_peak=float(path[peak:, 1].min()), last=float(path[-1, 1]),
-                      native=stats)
+                      native=stats, final_material_use={key: system.last_use[key] for key in ('concrete', 'steel')},
+                      final_compression_location=system.last_compression_location)
         (output/'Continuation.json').write_text(json.dumps(report, ensure_ascii=False, indent=2)+'\n', 'utf-8')
         print('Result', {name: report[name] for name in ('order','verify_order','states','peak','last','finish')},
               'OpenSees', stats['all']['maximum'], stats['all']['first'], flush=True)
@@ -341,9 +470,18 @@ if __name__ == '__main__':
     history = parser.add_mutually_exclusive_group()
     history.add_argument('--vba-history', type=Path, help='Папка истории VBA и FrozenPhases.bin')
     history.add_argument('--from-history', type=Path, help='Папка с полями и нагрузкой для нового продолжения')
+    method = parser.add_mutually_exclusive_group()
+    method.add_argument('--material-end', action='store_true', help='Уточнить равновесия при использовании сжатия 0,995 и 0,999')
+    method.add_argument('--replay-only', action='store_true', help='Проверить все принятые состояния заданной истории')
+    parser.add_argument('--measure-drop', action='store_true', help='При проверке истории оценить неопределённость пика и спада')
     parser.add_argument('--trial', type=int, default=3, help='Номер пробы в журнале VBA или 0 для повтора принятой ветви')
     args = parser.parse_args()
     if args.last <= args.prefix or not 1. <= args.seconds <= 240.:
         parser.error('Конечный индекс должен превышать начальный. Допустимый срок от 1 до 240 с.')
+    if (args.material_end or args.replay_only) and args.from_history is None:
+        parser.error('Для проверки материала или всей ветви укажите папку через --from-history.')
+    if args.measure_drop and not args.replay_only:
+        parser.error('Оценка спада требует проверки принятой истории (--replay-only).')
     args.output.mkdir(parents=True, exist_ok=True)
-    TestRun(args.output, args.order, args.verify_order, args.prefix, args.last, args.seconds, args.vba_history, args.trial, args.from_history)
+    TestRun(args.output, args.order, args.verify_order, args.prefix, args.last, args.seconds, args.vba_history, args.trial,
+            args.from_history, args.material_end, args.replay_only, args.measure_drop)
