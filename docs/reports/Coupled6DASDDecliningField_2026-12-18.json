@@ -1,0 +1,229 @@
+{
+  "cases": {
+    "instrumented": {
+      "source": "6661860e4be0a1091bca83320b9e624f0927df7050590770fccf55c1bca10e56",
+      "modes": {
+        "full": {
+          "status": "OK",
+          "attempt": 1,
+          "points": 100,
+          "factor": 87.68063680382053,
+          "seconds": 142.03125,
+          "criterion": {
+            "reason": "material",
+            "limit_kind": 2,
+            "point": 126,
+            "station": -1,
+            "utilization": 0.999999416275404,
+            "strain": 0.00349999795696391,
+            "strain_limit": 0.0035,
+            "lambda_error": 0.596850696622223,
+            "end_lambda": 56.87501054017098
+          },
+          "efforts": [
+            -8768.063680382053,
+            -701.4450944305643,
+            263.0419104114616,
+            87.68063680382052,
+            1052.1676416458465,
+            -789.1257312343848
+          ]
+        },
+        "peak": {
+          "status": "OK",
+          "attempt": 1,
+          "points": 100,
+          "factor": 87.68063680382053,
+          "seconds": 112.8125,
+          "criterion": {
+            "reason": "drop",
+            "end_lambda": 58.1340594056202,
+            "observed_drop_percent": 33.69795028326356,
+            "certified_drop_percent": 11.245982841012614,
+            "peak_error": 11.1927438057826,
+            "end_error": 9.75201827040631
+          },
+          "efforts": [
+            -8768.063680382053,
+            -701.4450944305643,
+            263.0419104114616,
+            87.68063680382052,
+            1052.1676416458465,
+            -789.1257312343848
+          ]
+        }
+      }
+    },
+    "final": {
+      "source": "7b973d721444aaaf9351b634c147627c75e46a45a074957aee205c48cc8fa0b5",
+      "modes": {
+        "full": {
+          "status": "OK",
+          "attempt": 1,
+          "points": 100,
+          "factor": 87.68063680382053,
+          "seconds": 146.900390625,
+          "criterion": {
+            "reason": "material",
+            "limit_kind": 2,
+            "point": 126,
+            "station": -1,
+            "utilization": 0.999999416275404,
+            "strain": 0.00349999795696391,
+            "strain_limit": 0.0035,
+            "lambda_error": 0.596850696622223,
+            "end_lambda": 56.87501054017098
+          },
+          "efforts": [
+            -8768.063680382053,
+            -701.4450944305643,
+            263.0419104114616,
+            87.68063680382052,
+            1052.1676416458465,
+            -789.1257312343848
+          ],
+          "independent": {
+            "fields": 68,
+            "max_residual": 0.9624802589659176,
+            "terminal": {
+              "factor": 56.87501054017098,
+              "fraction": 1.0,
+              "equilibrium": {
+                "weak": 0.0013327055526576159,
+                "force": 5.491547579335949e-06
+              },
+              "concrete": 0.9999994162753836,
+              "hoop": 0.902524138850897,
+              "longitudinal": 0.06341954641433382
+            }
+          }
+        },
+        "peak": {
+          "status": "OK",
+          "attempt": 1,
+          "points": 100,
+          "factor": 87.68063680382053,
+          "seconds": 118.099609375,
+          "criterion": {
+            "reason": "drop",
+            "end_lambda": 58.1340594056202,
+            "observed_drop_percent": 33.69795028326356,
+            "certified_drop_percent": 11.245982841012614,
+            "peak_error": 11.1927438057826,
+            "end_error": 9.75201827040631
+          },
+          "efforts": [
+            -8768.063680382053,
+            -701.4450944305643,
+            263.0419104114616,
+            87.68063680382052,
+            1052.1676416458465,
+            -789.1257312343848
+          ],
+          "independent": {
+            "fields": 54,
+            "max_residual": 0.9624802589659176,
+            "terminal": {
+              "factor": 58.13405940562015,
+              "fraction": 1.0,
+              "equilibrium": {
+                "weak": 0.9034745100884215,
+                "force": 0.6907059094656701
+              },
+              "concrete": 0.9705465152775412,
+              "hoop": 0.8596410210384248,
+              "longitudinal": 0.06371951897851943
+            }
+          }
+        }
+      }
+    }
+  },
+  "controls": {
+    "HollowFull48": {
+      "geometry": "HollowRectangle",
+      "mode": "full",
+      "mask": 48,
+      "status": "OK",
+      "factor": 68.92081352771052,
+      "worksheet_seconds": 164.7274065,
+      "criterion": {
+        "reason": "material",
+        "limit_kind": 1,
+        "point": 228,
+        "station": -1,
+        "utilization": 0.995,
+        "strain": 0.024875,
+        "strain_limit": 0.025,
+        "lambda_error": 0.173799029333937,
+        "end_lambda": 68.92081352771052
+      }
+    },
+    "RectangleFull25": {
+      "geometry": "Rectangle",
+      "mode": "full",
+      "mask": 25,
+      "status": "OK",
+      "factor": 40.64161167374851,
+      "worksheet_seconds": 29.3149578,
+      "criterion": {
+        "reason": "material",
+        "limit_kind": 2,
+        "point": 111,
+        "station": -1,
+        "utilization": 0.99244086900681,
+        "strain": 0.00347354304152383,
+        "strain_limit": 0.0035,
+        "lambda_error": 0.279540275855451,
+        "end_lambda": 40.64161167374851
+      }
+    },
+    "OriginStatusRepeat": {
+      "geometry": "HollowRectangle",
+      "mode": "full",
+      "mask": 63,
+      "status": "NumFail",
+      "factor": null,
+      "worksheet_seconds": 177.0949522,
+      "reason": "Достигнуто λ = 0 при постоянной нагрузке после пика: предел деформаций не достигнут."
+    },
+    "CirclePeak32": {
+      "geometry": "Circle",
+      "mode": "peak",
+      "mask": 32,
+      "status": "OK",
+      "factor": 183.0094246932945,
+      "worksheet_seconds": 116.71784299999999,
+      "criterion": {
+        "reason": "drop",
+        "end_lambda": 169.77654155558,
+        "observed_drop_percent": 7.2307112925421695,
+        "certified_drop_percent": 5.992867526357104,
+        "peak_error": 1.31885844174455,
+        "end_error": 1.0255497526265
+      },
+      "identical_baseline_fields": 51
+    },
+    "RectanglePeak44": {
+      "geometry": "Rectangle",
+      "mode": "peak",
+      "mask": 44,
+      "status": "OK",
+      "factor": 25.05059150116986,
+      "worksheet_seconds": 110.8461676,
+      "criterion": {
+        "reason": "material",
+        "limit_kind": 2,
+        "point": 146,
+        "station": 1,
+        "utilization": 0.999099861930322,
+        "strain": 0.00349684951675613,
+        "strain_limit": 0.0035,
+        "lambda_error": 0.0211388530857191,
+        "end_lambda": 25.05059150116986
+      }
+    }
+  },
+  "identical_native_prefix": 54,
+  "archive_sha256": "92b95a1d90c4e5ec750c9453158af7125e26881e8489b6e2dab756844dcdc3ad"
+}

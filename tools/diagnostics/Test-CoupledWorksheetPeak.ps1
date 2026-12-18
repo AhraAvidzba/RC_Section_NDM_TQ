@@ -34,6 +34,7 @@ param(
     [switch]$MatrixCase,
     [switch]$ExpectTimeOut,
     [switch]$ExpectDescendingNumFail,
+    [switch]$ExpectPathOrigin,
     [switch]$ExpectSearchBound
 )
 $ErrorActionPreference = 'Stop'
@@ -111,6 +112,11 @@ if ($ExpectTimeOut -and (-not $PSBoundParameters.ContainsKey('SearchSeconds') -o
 }
 if ($ExpectDescendingNumFail -and ($ExpectTimeOut -or $ExpectSearchBound -or $DirectSingles -or $VerifyPriorPeak)) {
     throw 'Для проверки несходимости выберите один ожидаемый исход поиска.'
+}
+if ($ExpectPathOrigin -and (-not $Full -or $ExpectTimeOut -or $ExpectSearchBound -or $ExpectDescendingNumFail -or
+    $DirectSingles -or $VerifyPriorPeak -or $VerifyRecoveredCompression -or $VerifyDepartureRetry -or
+    $VerifySpatialHandoff -or $VerifyShortenedDecline -or $VerifyMixedQx -or $VerifyMixedQy -or $VerifyMixedQxy)) {
+    throw 'Для проверки нулевой переменной нагрузки запустите обычный полный поиск.'
 }
 if ($VerifyPriorPeak -and ($Mask -ne 50 -or -not $Full -or $DirectSingles)) {
     throw 'Для проверки максимума перед предельным сжатием выберите полный путь Mx+Qx+Qy.'
@@ -544,9 +550,9 @@ try {
  # На листе предельные усилия относятся к точке приложения и сохраняют заданные единицы.
  $row = $fields[2]
  if ($All6Fixture -and $results[0][5] -cne 'OK') {throw 'НДС исходного сочетания All6 не подтверждено.'}
- if ($ExpectTimeOut -or $ExpectDescendingNumFail -or $ExpectSearchBound) {
+ if ($ExpectTimeOut -or $ExpectDescendingNumFail -or $ExpectPathOrigin -or $ExpectSearchBound) {
     $failureStatus=if ($ExpectTimeOut) {'TimeOut'} else {'NumFail'}
-    $resultComment=if ($ExpectTimeOut -or $ExpectSearchBound) {$row[34]} else {$row[1]}
+    $resultComment=if ($ExpectTimeOut -or $ExpectSearchBound -or $ExpectPathOrigin) {$row[34]} else {$row[1]}
     $matchesReason=if ($ExpectTimeOut) {
         $resultComment -like 'Лимит*с*' -and $row[1].Contains($resultComment)
     } elseif ($ExpectSearchBound) {
@@ -554,6 +560,9 @@ try {
         ($resultComment -eq $reachedBound -and $row[1].Contains($reachedBound)) -or
             ($resultComment -like "NumFail*Последняя проба выше границы поиска λ = $MaxLambda." -and
              $row[1] -like "*Последняя проба выше границы поиска λ = $MaxLambda.*")
+    } elseif ($ExpectPathOrigin) {
+        $resultComment -like 'Достигнуто λ = 0 при постоянной нагрузке*: предел деформаций не достигнут.' -and
+            $row[1].Contains($resultComment) -and $row[29] -ceq 'OK'
     } else {
         $resultComment -match '^NumFail.*(нисходящ|пика|спада)'
     }

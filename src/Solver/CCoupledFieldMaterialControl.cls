@@ -74,6 +74,12 @@ Friend Function ValueAt(ByRef field() As Double) As Double
     ValueAt = ReadMeasure(field, unused, False)
 End Function
 
+' Считывает меру в прогнозном поле и допускает отказ вычисления координаты.
+Friend Function TryValueAt(ByRef field() As Double, ByRef value As Double) As Boolean
+    Dim unused() As Double
+    TryValueAt = TryReadMeasure(field, value, unused, False)
+End Function
+
 ' Возвращает положительную величину исходного физического ограничения.
 Friend Property Get LimitValue() As Double
     RequireCurrent
@@ -111,27 +117,36 @@ End Sub
 
 ' Использует фактическое направление стали либо спектральную производную бетона.
 Private Function ReadMeasure(ByRef field() As Double, ByRef gradient() As Double, ByVal withGradient As Boolean) As Double
+    If Not TryReadMeasure(field, ReadMeasure, gradient, withGradient) Then _
+        InvalidInput "Недоступна эквивалентная координата выбранного материального ограничения ASD."
+End Function
+
+Private Function TryReadMeasure(ByRef field() As Double, ByRef value As Double, _
+        ByRef gradient() As Double, ByVal withGradient As Boolean) As Boolean
     RequireCurrent
     If LBound(field) <> 1 Or UBound(field) <> mCount Then _
         InvalidInput "Размер физического поля не совпадает с материальной координатой."
     Dim i As Long
+    value = 0#
     If mKind = cplSteel Then
-        For i = 1 To mCount: ReadMeasure = ReadMeasure + mProjection(i) * field(i): Next i
+        For i = 1 To mCount: value = value + mProjection(i) * field(i): Next i
         If withGradient Then gradient = mProjection
+        TryReadMeasure = True
         Exit Function
     End If
     Dim strain(1 To 6) As Double, localGradient(1 To 6) As Double, available As Boolean
     mOperators.PointStrainAtStation mPoint, field, mStation, strain
     If mKind = cplConcreteCompression Then
-        available = mResponse.TryReadASDCompressionDrive(mPoint, strain, ReadMeasure, localGradient, withGradient)
+        available = mResponse.TryReadASDCompressionDrive(mPoint, strain, value, localGradient, withGradient)
     Else
-        available = mConcrete.TryReadASDTensionMeasure(mPoint, strain, ReadMeasure, localGradient, withGradient)
+        available = mConcrete.TryReadASDTensionMeasure(mPoint, strain, value, localGradient, withGradient)
     End If
-    If Not available Then InvalidInput "Недоступна эквивалентная координата выбранного материального ограничения ASD."
+    If Not available Then Exit Function
     If withGradient Then
         ReDim gradient(1 To mCount)
         mOperators.AddStationStrainGradient mPoint, mStation, localGradient, gradient
     End If
+    TryReadMeasure = True
 End Function
 
 ' Запрещает повторное использование после принятия шага или изменения материала.
