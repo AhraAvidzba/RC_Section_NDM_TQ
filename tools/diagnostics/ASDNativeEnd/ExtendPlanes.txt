@@ -14,6 +14,28 @@ Friend Function TestExtendPlanes(ByRef matrix() As Double, ByRef residual() As D
     End If
 End Function
 
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' При большом дополнении сначала решает с нуля в запасном объекте. Текущий базис
+' сохраняется до проверки нового решения, чтобы при отказе продолжить с него.
+Friend Function TestExtendWithReserve(ByVal reserve As CCoupledMinimaxStep, ByRef matrix() As Double, _
+        ByRef residual() As Double, ByRef widths() As Double, ByRef planes() As Double, ByRef bounds() As Double, _
+        ByVal count As Long, ByRef delta() As Double, ByRef predicted As Double, _
+        ByRef dualSteps As Long, ByRef reused As Boolean) As Boolean
+    Dim added As Long: added = 2 * UBound(residual) + count - mRows
+    If added > UBound(widths) Then
+        If reserve.TryMinimizeConstrained(matrix, residual, widths, planes, bounds, count, delta, predicted) Then
+            dualSteps = -1: reused = False
+            TestExtendWithReserve = True
+            Exit Function
+        End If
+        ' Повторный запуск с нуля уже отклонён. Остаётся попытка восстановить допустимость из текущего базиса.
+        reused = TestExtendBasis(matrix, residual, widths, planes, bounds, count, delta, predicted, dualSteps)
+        TestExtendWithReserve = reused
+    Else
+        TestExtendWithReserve = TestExtendPlanes(matrix, residual, widths, planes, bounds, count, delta, predicted, dualSteps, reused)
+    End If
+End Function
+
 ' Новые запасы начинают в базисе с нулевой стоимостью. Для каждого ограничения
 ' C x <= b производная запаса по небазисным координатам равна -(C_N - C_B T).
 Private Function TestExtendBasis(ByRef matrix() As Double, ByRef residual() As Double, ByRef widths() As Double, _

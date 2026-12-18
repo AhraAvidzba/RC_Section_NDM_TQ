@@ -4,10 +4,15 @@ param([Parameter(Mandatory)][string]$Destination,
       [switch]$ReuseResidual,
       [switch]$ExtendPlanes,
       [switch]$SelectiveRestart,
+      [switch]$ReserveBasis,
+      [switch]$GuardAdjointSigns,
       [ValidateSet('Circle','PointedSection','Rectangle','HollowRectangle','CompositeRectangles')][string]$Geometry,
       [ValidateRange(1,63)][int]$Mask,
       [ValidateSet('full','peak','both')][string]$Mode = 'full')
 $ErrorActionPreference = 'Stop'
+if (($ReserveBasis -and $SelectiveRestart) -or (($ReserveBasis -or $SelectiveRestart) -and !$ExtendPlanes)) {
+    throw 'Для выбора способа перезапуска требуется ExtendPlanes и один вариант перезапуска.'
+}
 $root = (Resolve-Path -LiteralPath 'D:\CodexScratch\RC_Section_NDM_TQ\ASDStandard035Steel025_20261217').Path
 $target = [IO.Path]::GetFullPath($Destination)
 if ([IO.Path]::GetDirectoryName($target) -ine $root -or (Test-Path -LiteralPath $target)) {throw 'Нужна новая отдельная папка серии.'}
@@ -93,6 +98,21 @@ if ($ExtendPlanes) {
                 End If
 '@
     $newton=Replace-SingleFragment $newton $site $continuation
+    if ($ReserveBasis) {
+        $site='    Dim basis As New CCoupledMinimaxBasis, optimizer As New CCoupledMinimaxStep, radius As Double, delta() As Double'
+        $newton=Replace-SingleFragment $newton $site ($site+[Environment]::NewLine+'    Dim reserve As New CCoupledMinimaxStep, savedBasis As CCoupledMinimaxStep')
+        $site='                measuredOK = optimizer.TestExtendPlanes(matrix, residual, trust, planes, bounds, count, delta, predicted, dualSteps, dualOK)'
+        $withReserve=@'
+                measuredOK = optimizer.TestExtendWithReserve(reserve, matrix, residual, trust, planes, bounds, count, delta, predicted, dualSteps, dualOK)
+                If measuredOK And dualSteps = -1 Then
+                    Set savedBasis = optimizer
+                    Set optimizer = reserve
+                    Set reserve = savedBasis
+                    Set savedBasis = Nothing
+                End If
+'@
+        $newton=Replace-SingleFragment $newton $site $withReserve
+    }
 }
 $trial=$sources.CCoupledFieldContinuation
 $start=@"
@@ -149,8 +169,36 @@ if ($Replay) {
     $trial=Replace-SingleFragment $trial $site ($site+[Environment]::NewLine+'    If mDesignIndex > 0 Then AdvanceField = TestLoadPrefix(factor): Exit Function')
     $driver+=[Environment]::NewLine+[IO.File]::ReadAllText((Join-Path $PSScriptRoot 'ReplayPrefix.txt'))
 }
-$sources.CCoupledFieldContinuation=$trial+[Environment]::NewLine+$extra+[Environment]::NewLine+$driver+[Environment]::NewLine+[IO.File]::ReadAllText((Join-Path $PSScriptRoot 'AdjointContinuation.txt'))
-$sources.CCoupledNewtonSolver+=[Environment]::NewLine+$newton+[Environment]::NewLine+[IO.File]::ReadAllText((Join-Path $PSScriptRoot 'AdjointNewton.txt'))
+$adjointDriver=[IO.File]::ReadAllText((Join-Path $PSScriptRoot 'AdjointContinuation.txt'))
+$adjointNewton=[IO.File]::ReadAllText((Join-Path $PSScriptRoot 'AdjointNewton.txt'))
+if ($GuardAdjointSigns) {
+    $site='    Dim remaining As Double, part As Double, advanced As Double, last As Double, distance As Double, value As Double'
+    $adjointDriver=Replace-SingleFragment $adjointDriver $site ($site+[Environment]::NewLine+
+        '    Dim normals() As Double, margins() As Double, speeds() As Double, signCount As Long, activeSigns As Long')
+    $site='            If Not mSolver.TestPrepareAdjoint(stepLength, mAbsolute, mRelative, weighted, planes, bounds, widths, strainTolerance) Then Exit Function'
+    $adjointDriver=Replace-SingleFragment $adjointDriver $site ($site+[Environment]::NewLine+
+        '            If Not mSolver.TestPrepareAdjointSigns(stepLength, normals, margins, speeds, signCount) Then Exit Function')
+    $site='radius, motion, pivots, prediction)'
+    $adjointDriver=Replace-SingleFragment $adjointDriver $site 'radius, motion, pivots, prediction, normals, margins, speeds, signCount, activeSigns)'
+    $site='current & vbTab & elapsed & vbTab & (mBudget.ElapsedSeconds - start)'
+    $adjointDriver=Replace-SingleFragment $adjointDriver $site ($site+' & vbTab & activeSigns')
+    $site='        ByRef pivots As Long, ByRef prediction As Double) As Boolean'
+    $signature=@'
+        ByRef pivots As Long, ByRef prediction As Double, ByRef normals() As Double, ByRef margins() As Double, _
+        ByRef speeds() As Double, ByVal signCount As Long, ByRef activeSigns As Long) As Boolean
+'@
+    $adjointNewton=Replace-SingleFragment $adjointNewton $site $signature
+    $site='    solved = optimizer.TryMinimizeConstrained(weighted, origin, widths, planes, bounds, UBound(bounds), delta, prediction)'
+    $solve=@'
+    Dim activePlanes() As Double, activeBounds() As Double
+    activeSigns = TestAdjointSignPlanes(planes, bounds, normals, margins, speeds, signCount, radius, activePlanes, activeBounds)
+    solved = optimizer.TryMinimizeConstrained(weighted, origin, widths, activePlanes, activeBounds, UBound(activeBounds), delta, prediction)
+'@
+    $adjointNewton=Replace-SingleFragment $adjointNewton $site $solve
+    $adjointNewton+=[Environment]::NewLine+[IO.File]::ReadAllText((Join-Path $PSScriptRoot 'AdjointPrincipalPlanes.txt'))
+}
+$sources.CCoupledFieldContinuation=$trial+[Environment]::NewLine+$extra+[Environment]::NewLine+$driver+[Environment]::NewLine+$adjointDriver
+$sources.CCoupledNewtonSolver+=[Environment]::NewLine+$newton+[Environment]::NewLine+$adjointNewton
 foreach ($directory in 'docs/regression','src','tests','tools/build_workbook','workbook/output','Temp') {
     [void](New-Item -ItemType Directory -Path (Join-Path $target $directory))
 }

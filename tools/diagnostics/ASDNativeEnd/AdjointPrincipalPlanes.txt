@@ -1,0 +1,83 @@
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Линеаризует границы знаков главных эффективных напряжений. Плоскости действуют
+' только для предложения поправки, окончательная проверка пересчитывает материал.
+Friend Function TestPrepareAdjointSigns(ByVal stepLength As Double, ByRef normals() As Double, _
+        ByRef margins() As Double, ByRef speeds() As Double, ByRef count As Long) As Boolean
+    RequireCandidate
+    Dim side As Long, point As Long, principal As Long, degree As Long, column As Long, k As Long
+    Dim free As Long, strain(1 To 6) As Double, gradient(1 To 6) As Double, value As Double, sign As Double
+    Dim response As CCoupledReinforcedResponse, physical() As Double, projection() As Double, speed As Double
+    If mMinimaxBasis Is Nothing Or Not mUseSpatialHistory Or Not HasPrincipalBoundaries Then Exit Function
+    free = mGaugeStart - 1 - GAUGE_COUNT
+    count = 0
+    k = 9 * mSection.ConcretePointCount
+    ReDim normals(1 To free, 1 To k), margins(1 To k), speeds(1 To k)
+    mMinimaxBasis.CopyFieldLoadProjection stepLength, projection
+    For degree = 1 To mGaugeStart - 1
+        For column = 1 To free
+            projection(degree, column) = projection(degree, column) * mHybridScales(degree)
+        Next column
+    Next degree
+    For side = -1 To 1
+        Set response = YieldResponse(side)
+        For point = 1 To mSection.ConcretePointCount
+            If WallTimeExpired Then Exit Function
+            YieldStrain point, side, mCandidate, strain
+            For principal = 1 To 3
+                If response.TryReadPrincipalBoundary(point, strain, principal, value, gradient, True) Then
+                    ReDim physical(1 To mDegreeCount)
+                    mSection.AddStationStrainGradient point, side * SPATIAL_HALF_STEP, gradient, physical
+                    count = count + 1
+                    sign = -Sgn(value)
+                    speed = 0#
+                    For degree = 1 To mGaugeStart - 1
+                        If physical(degree) <> 0# Then
+                            For column = 1 To free
+                                normals(column, count) = normals(column, count) + sign * physical(degree) * projection(degree, column)
+                            Next column
+                        End If
+                    Next degree
+                    For column = 1 To free
+                        speed = speed + Abs(normals(column, count))
+                    Next column
+                    margins(count) = 0.9 * Abs(value)
+                    speeds(count) = speed
+                End If
+            Next principal
+        Next point
+    Next side
+    TestPrepareAdjointSigns = True
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Оставляет только плоскости, достижимые в текущем параллелепипеде поправки.
+' После сокращения радиуса исходные плоскости и кэш градиентов остаются неизменными.
+Private Function TestAdjointSignPlanes(ByRef planes() As Double, ByRef bounds() As Double, _
+        ByRef normals() As Double, ByRef margins() As Double, ByRef speeds() As Double, _
+        ByVal count As Long, ByVal radius As Double, ByRef activePlanes() As Double, ByRef activeBounds() As Double) As Long
+    Dim row As Long, i As Long, j As Long, free As Long, variables As Long, base As Long, total As Long
+    base = UBound(bounds): variables = UBound(planes, 1): total = base
+    For i = 1 To count
+        If speeds(i) * radius > margins(i) Then total = total + 1
+    Next i
+    ReDim activePlanes(1 To variables, 1 To total), activeBounds(1 To total)
+    For i = 1 To base
+        For j = 1 To variables
+            activePlanes(j, i) = planes(j, i)
+        Next j
+        activeBounds(i) = bounds(i)
+    Next i
+    If count > 0 Then
+        row = base: free = UBound(normals, 1)
+        For i = 1 To count
+            If speeds(i) * radius > margins(i) Then
+                row = row + 1
+                For j = 1 To free
+                    activePlanes(j, row) = normals(j, i)
+                Next j
+                activeBounds(row) = margins(i)
+            End If
+        Next i
+    End If
+    TestAdjointSignPlanes = total - base
+End Function
