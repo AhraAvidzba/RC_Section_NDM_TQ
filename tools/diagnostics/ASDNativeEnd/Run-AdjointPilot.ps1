@@ -13,6 +13,10 @@ param([Parameter(Mandatory)][string]$Destination,
       [switch]$TraceGuidedHybrid,
       [switch]$ReuseGuidedJacobian,
       [switch]$GateGuidedContraction,
+      [switch]$ReuseForceResidual,
+      [switch]$CheckForceResidual,
+      [switch]$CompactBranchProbe,
+      [switch]$CheckCompactBranchProbe,
       [ValidateSet('Circle','PointedSection','Rectangle','HollowRectangle','CompositeRectangles')][string]$Geometry,
       [ValidateRange(1,63)][int]$Mask,
       [ValidateSet('full','peak','both')][string]$Mode = 'full')
@@ -23,6 +27,8 @@ if (($ReserveBasis -and $SelectiveRestart) -or (($ReserveBasis -or $SelectiveRes
 if ($CheckAffineOrigin -and !$ReuseAffineOrigin) {throw 'Для прямой сверки требуется ReuseAffineOrigin.'}
 if ($ReuseGuidedJacobian -and !$TraceGuidedHybrid) {throw 'Для измерения повторного использования нужна отметка TraceGuidedHybrid.'}
 if ($GateGuidedContraction -and !$TraceGuidedHybrid) {throw 'Для измерения сокращения проб нужна отметка TraceGuidedHybrid.'}
+if ($CheckForceResidual -and !$ReuseForceResidual) {throw 'Для сверки остатка требуется его повторное использование.'}
+if ($CheckCompactBranchProbe -and !$CompactBranchProbe) {throw 'Для сверки проб требуется сокращённая сборка.'}
 $root = (Resolve-Path -LiteralPath 'D:\CodexScratch\RC_Section_NDM_TQ\ASDStandard035Steel025_20261217').Path
 $target = [IO.Path]::GetFullPath($Destination)
 if ([IO.Path]::GetDirectoryName($target) -ine $root -or (Test-Path -LiteralPath $target)) {throw 'Нужна новая отдельная папка серии.'}
@@ -268,6 +274,17 @@ if ($TraceGuidedHybrid) {
     $sources[$module]=$instrumented.Hybrid
     $sources.CCoupledNewtonSolver=$instrumented.Newton
 }
+if ($ReuseForceResidual) {
+    $sources.CCoupledNewtonSolver=& (Join-Path $PSScriptRoot 'Add-ForceResidualCache.ps1') -Newton $sources.CCoupledNewtonSolver -Verify:$CheckForceResidual
+}
+if ($CompactBranchProbe) {
+    $module='CCoupledConcreteResponse'
+    $modules+=$module
+    $concrete=[IO.File]::ReadAllText((Resolve-Path -LiteralPath "src/Materials/$module.cls").Path)
+    $instrumented=& (Join-Path $PSScriptRoot 'Add-CompactBranchProbe.ps1') -Concrete $concrete -Newton $sources.CCoupledNewtonSolver -Verify:$CheckCompactBranchProbe
+    $sources[$module]=$instrumented.Concrete
+    $sources.CCoupledNewtonSolver=$instrumented.Newton
+}
 foreach ($directory in 'docs/regression','src','tests','tools/build_workbook','workbook/output','Temp') {
     [void](New-Item -ItemType Directory -Path (Join-Path $target $directory))
 }
@@ -293,6 +310,9 @@ if ($ExtendPlanes) {
 }
 if ($TraceGuidedHybrid) {
     $compile=Replace-SingleFragment $compile "'CCoupledNewtonSolver'" "'CCoupledNewtonSolver','CCoupledHybridSolver'"
+}
+if ($CompactBranchProbe) {
+    $compile=Replace-SingleFragment $compile "'CCoupledNewtonSolver'" "'CCoupledNewtonSolver','CCoupledConcreteResponse'"
 }
 [IO.File]::WriteAllText((Join-Path $target 'Compile.ps1'),$compile,$utf8)
 

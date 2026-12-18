@@ -1,0 +1,65 @@
+' ДЛЯ ТЕСТОВ. Повторно использует только читающие уравнения на той же принятой истории.
+Private Function TestReadForceResidual(ByRef field() As Double, ByRef residual() As Double, _
+        ByRef resultants() As Double, ByRef fromTangent As Boolean) As Boolean
+    If mTestResidualRevision <> mAcceptedRevision Then
+        mTestResidualRevision = mAcceptedRevision: mTestResidualCount = 0: mTestResidualNext = 0
+    End If
+    Dim slot As Long
+    If mForceRevision = mAcceptedRevision Then
+        For slot = 1 To mForceCount
+            With mForceCache(slot)
+                If TestSameForceInput(field, .Field, .External) Then
+                    residual = .Residual: resultants = .Resultants
+                    fromTangent = True: TestReadForceResidual = True
+                    Exit Function
+                End If
+            End With
+        Next slot
+    End If
+    For slot = 1 To mTestResidualCount
+        With mTestResidualCache(slot)
+            If TestSameForceInput(field, .Field, .External) Then
+                residual = .Residual: resultants = .Resultants
+                TestReadForceResidual = True
+                Exit Function
+            End If
+        End With
+    Next slot
+End Function
+
+Private Function TestSameForceInput(ByRef field() As Double, ByRef previous() As Double, ByRef external() As Double) As Boolean
+    Dim degree As Long
+    For degree = 1 To mDegreeCount
+        If field(degree) <> previous(degree) Or mExternal(degree) <> external(degree) Then Exit Function
+    Next degree
+    TestSameForceInput = True
+End Function
+
+Private Sub TestSaveForceResidual(ByRef field() As Double)
+    mTestResidualNext = 1 + (mTestResidualNext Mod UBound(mTestResidualCache))
+    With mTestResidualCache(mTestResidualNext)
+        .Field = field: .External = mExternal
+        .Residual = mResidual: .Resultants = mTrialResultants
+    End With
+    If mTestResidualCount < mTestResidualNext Then mTestResidualCount = mTestResidualNext
+End Sub
+
+Private Sub TestCheckForceResidual(ByRef residual() As Double, ByRef resultants() As Double)
+    Dim i As Long
+    For i = 1 To mDegreeCount
+        If residual(i) <> mResidual(i) Then Err.Raise 5, "TestCheckForceResidual", "Повторная сборка дала другую невязку."
+    Next i
+    For i = 1 To COMPONENT_COUNT
+        If resultants(i) <> mTrialResultants(i) Then Err.Raise 5, "TestCheckForceResidual", "Повторная сборка дала другие равнодействующие."
+    Next i
+End Sub
+
+Private Sub TestLogForceResidual(ByVal revision As Long, ByVal factor As Double, ByVal width As Double, ByVal solved As Boolean)
+    Dim channel As Long
+    channel = FreeFile
+    Open ThisWorkbook.Path & "\TestForceResidual.tsv" For Append As #channel
+    Print #channel, revision & vbTab & factor & vbTab & width & vbTab & CLng(solved) & vbTab & _
+        mTestResidualReads & vbTab & mTestResidualHits & vbTab & mTestResidualTangentHits & vbTab & _
+        mTestResidualChecks & vbTab & mTestResidualLookupSeconds
+    Close #channel
+End Sub

@@ -1,0 +1,44 @@
+' ДЛЯ ТЕСТОВ. Для читающей пробы касательной нужны три тензора и факт одного обновления.
+' Копии исходной деформации и эффективного напряжения готовятся один раз на обе стороны разностей.
+Private Function TestCompactBranchProbe(ByRef strain() As Double, ByRef committed As TConcreteHistory, _
+        ByRef priorStrain() As Double, ByRef priorEffective() As Double, ByRef stress() As Double, _
+        ByRef effective() As Double, ByRef plastic() As Double, ByRef value As TConcreteHistory, _
+        ByRef substeps As Long) As Boolean
+    Dim t As Double, c As Double, dt As Double, dc As Double, i As Long
+    mTestCompactProbes = mTestCompactProbes + 1
+    substeps = 0
+    TestCompactBranchProbe = mASDFlow.TryStep(strain, priorStrain, priorEffective, committed.tension, committed.compression, _
+        t, c, effective, stress, plastic, dt, dc, _
+        committed.ASDNominalT, committed.ASDEffectiveT, committed.ASDNominalC, committed.ASDEffectiveC)
+    If TestCompactBranchProbe Then
+        substeps = 1
+        For i = 1 To N_COMPONENTS
+            value.strain(i) = strain(i): value.plastic(i) = plastic(i): value.stress(i) = stress(i)
+        Next i
+    End If
+    If TEST_VERIFY_COMPACT Then
+        If mTestCompactProbes <= 16 Or mTestCompactProbes Mod 128 = 0 Then
+            TestCompactBranchEquivalence strain, committed, value, stress, substeps, TestCompactBranchProbe
+        End If
+    End If
+End Function
+
+Private Sub TestCompactBranchEquivalence(ByRef strain() As Double, ByRef committed As TConcreteHistory, _
+        ByRef value As TConcreteHistory, ByRef stress() As Double, ByVal substeps As Long, ByVal passed As Boolean)
+    Dim ordinary As TConcreteHistory, output(1 To 6) As Double, unused As Boolean, steps As Long, i As Long
+    Dim computed As Boolean
+    computed = UpdateWithSubsteps(strain, committed, ordinary, output, unused, steps)
+    If computed <> passed Or steps <> substeps Then Err.Raise 5, "TestCompactBranchEquivalence", "Различается исход материальной пробы."
+    If passed Then
+        For i = 1 To N_COMPONENTS
+            If value.strain(i) <> ordinary.strain(i) Or value.plastic(i) <> ordinary.plastic(i) Or _
+                    value.stress(i) <> ordinary.stress(i) Or stress(i) <> output(i) Then _
+                Err.Raise 5, "TestCompactBranchEquivalence", "Различается тензор при материальной пробе."
+        Next i
+    End If
+    mTestCompactChecks = mTestCompactChecks + 1
+End Sub
+
+Friend Sub TestReadCompactBranchCounts(ByRef probes As Long, ByRef checks As Long)
+    probes = mTestCompactProbes: checks = mTestCompactChecks
+End Sub
