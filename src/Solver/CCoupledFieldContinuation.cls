@@ -414,15 +414,17 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
                         mSolver.CandidateEquilibriumUse(mAbsolute, mRelative) <= 1# Then
                     If material Is Nothing And mDesignIndex > 0 And previousFraction = 1# And factor = mPeak And _
                             factor > previousLoad And priorDistance > 0# And use < bandFloor Then
-                        ' При первом резком снижении проверяем соседнее равновесие на той же принятой истории.
+                        ' При резком снижении и развороте поля проверяем соседнее равновесие от принятой истории.
                         If found < factor - mPolicy.PeakTolerance(factor) Then
-                            If Not TryKeepRisingPath(priorAccepted, anchor, previousLoad, factor, priorDistance, _
-                                    phase, desiredCoordinate, h, found, field) Then GoTo RejectTrial
-                            mSolver.CopyTrial field, mActual
-                            use = mSolver.GoverningMaterialUse(False, point, kind, criticalStation:=side)
-                            moved = mSolver.SpatialFieldDistance(anchor, field)
-                            If found <= 0# Or found > mMaximum Or use > 1# Or moved <= 0# Then GoTo RejectTrial
-                            If mSolver.CandidateEquilibriumUse(mAbsolute, mRelative) > 1# Then GoTo RejectTrial
+                            If IsBackwardFieldStep(priorAccepted, field, priorDistance, moved) Then
+                                If Not TryKeepRisingPath(priorAccepted, anchor, previousLoad, factor, priorDistance, _
+                                        phase, desiredCoordinate, h, found, field) Then GoTo RejectTrial
+                                mSolver.CopyTrial field, mActual
+                                use = mSolver.GoverningMaterialUse(False, point, kind, criticalStation:=side)
+                                moved = mSolver.SpatialFieldDistance(anchor, field)
+                                If found <= 0# Or found > mMaximum Or use > 1# Or moved <= 0# Then GoTo RejectTrial
+                                If mSolver.CandidateEquilibriumUse(mAbsolute, mRelative) > 1# Then GoTo RejectTrial
+                            End If
                         End If
                     End If
                     If material Is Nothing And found < factor And priorDistance > 0# And use < bandFloor Then
@@ -562,12 +564,19 @@ End Function
 Private Function IsReverseUnloading(ByRef previous() As Double, ByRef trial() As Double, _
         ByVal last As Double, ByVal moved As Double, ByVal factor As Double) As Boolean
     If mTrace.Count <= mVariableStart Then Exit Function
-    Dim fraction As Double, prior As Double, chord As Double
+    Dim fraction As Double, prior As Double
     mTrace.ReadPoint mTrace.Count - 1, fraction, prior
     If fraction <> 1# Or prior >= factor Then Exit Function
-    chord = mSolver.SpatialFieldDistance(previous, trial)
-    If chord * chord >= last * last + moved * moved Then Exit Function
+    If Not IsBackwardFieldStep(previous, trial, last, moved) Then Exit Function
     IsReverseUnloading = mSolver.HasReversibleASDStep
+End Function
+
+' Определяет знак скалярного произведения приращений по трём длинам в тензорной метрике.
+Private Function IsBackwardFieldStep(ByRef previous() As Double, ByRef trial() As Double, _
+        ByVal last As Double, ByVal moved As Double) As Boolean
+    Dim chord As Double
+    chord = mSolver.SpatialFieldDistance(previous, trial)
+    IsBackwardFieldStep = (chord * chord < last * last + moved * moved)
 End Function
 
 ' Сохраняет подтверждённую нисходящую пробу при отказе локального силового продолжения.
