@@ -111,12 +111,15 @@ def check_near_origin(sec, law, witness, ops, states, before, direction, *, stri
                 corrected_origin_distance_per_mille=float(np.linalg.norm(solved.x)),probes=cases)
 
 
-def check_rising_path(sec, law, witness, ops, states, peak_index, before, direction, maximum_step):
+def check_rising_path(sec, law, witness, ops, states, peak_index, before, direction, maximum_step,
+                      *, minimum_field_step=0.):
     """Проверяет последовательный рост нагрузки от первого пика с обновлением материала."""
     origin = states[peak_index,2:]
     last = law.coordinates(origin)
     previous = law.coordinates(states[peak_index-1,2:])
-    next_on_original = law.coordinates(states[peak_index+1,2:])
+    next_on_original = None
+    if peak_index+1<len(states):
+        next_on_original = law.coordinates(states[peak_index+1,2:])
     factor = states[peak_index,1]
     previous_factor = states[peak_index-1,1]
     reference = factor
@@ -131,7 +134,8 @@ def check_rising_path(sec, law, witness, ops, states, peak_index, before, direct
         delta = metric@(last-previous)
         length = np.linalg.norm(delta)
         forward = delta/length
-        scale = inverse*length
+        span = max(length,minimum_field_step)
+        scale = inverse*span
         tol = law.evaluate(last,before+factor*direction,verify=True)['tolerance']
 
         def equations(vector, load):
@@ -148,9 +152,12 @@ def check_rising_path(sec, law, witness, ops, states, peak_index, before, direct
                 reason = 'minimum_step'
                 break
             new = factor+step
-            seeds = [step/(factor-previous_factor)*forward]
-            if not records:
-                seeds.append(metric@(next_on_original-last)/length)
+            fraction = step/(factor-previous_factor)
+            if span!=length:
+                fraction = fraction*length/span
+            seeds = [fraction*forward]
+            if not records and next_on_original is not None:
+                seeds.append(metric@(next_on_original-last)/span)
             for seed in seeds:
                 ans = root(lambda z:equations(z,new),seed,jac=lambda z:jacobian,method='hybr',
                            options=dict(maxfev=200,factor=.5,xtol=1.e-10))

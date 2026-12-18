@@ -9,6 +9,7 @@ import struct
 from zipfile import ZIP_DEFLATED, ZipFile, Path as Entry
 
 import numpy as np
+from scipy.linalg import cholesky
 
 
 HERE = Path(__file__).resolve().parent
@@ -117,7 +118,7 @@ def probe(sec, law, witness, ops, states, before, direction):
     return at_anchor,rows
 
 
-def inspect(source, prefix=None, trial=False, forward_step=None):
+def inspect(source, prefix=None, trial=False, forward_step=None, from_terminal=False):
     folder = Entry(source)
     plan,record,raw = (READ(folder/name) for name in ('Inputs.json','Run.json','InputToResults.json'))
     assert plan['limits']==QA['STANDARD'] and raw['geometryFixture']==plan['geometry']
@@ -159,13 +160,23 @@ def inspect(source, prefix=None, trial=False, forward_step=None):
         else:
             result['restart'],result['probes'] = probe(sec,law,witness,ops,states,before,direction)
     if forward_step is not None:
-        index = int(np.argmax(np.where(states[:,0]==1.,states[:,1],-np.inf)))
-        assert 1<=index<n-1 and states[index-1,0]==1. and states[index-1,1]<peak
-        law = ops['Equilibrium'](sec,material,limit,direction,False)
-        witness = ops['CompressionWitness'](ops['OPS'],sec,material,limit)
-        replay(sec,law,witness,ops,states[:index+1],before,direction)
-        result['rising_from_peak'] = MINIMAX['ORIGIN']['check_rising_path'](
-            sec,law,witness,ops,states,index,before,direction,forward_step)
+        index = n-1 if from_terminal else int(np.argmax(np.where(states[:,0]==1.,states[:,1],-np.inf)))
+        assert 1<=index and states[index-1,0]==1. and states[index-1,1]<states[index,1]
+        minimum_field_step = 0.
+        if from_terminal:
+            recent = np.array([law.coordinates(row[2:]) for row in states[-4:]])
+            metric = cholesky(law.metric,lower=False)
+            lengths = np.linalg.norm(np.diff(recent,axis=0)@metric.T,axis=1)
+            minimum_field_step = float(np.median(lengths))
+            assert minimum_field_step>0.
+        else:
+            assert index<n-1
+            law = ops['Equilibrium'](sec,material,limit,direction,False)
+            witness = ops['CompressionWitness'](ops['OPS'],sec,material,limit)
+            replay(sec,law,witness,ops,states[:index+1],before,direction)
+        key = 'rising_from_terminal' if from_terminal else 'rising_from_peak'
+        result[key] = MINIMAX['ORIGIN']['check_rising_path'](
+            sec,law,witness,ops,states,index,before,direction,forward_step,minimum_field_step=minimum_field_step)
     return result
 
 
@@ -178,17 +189,20 @@ if __name__=='__main__':
     parser.add_argument('--prefix',type=int)
     parser.add_argument('--probe',action='store_true')
     parser.add_argument('--forward-step',type=float,help='Диагностический шаг увеличения λ от сохранённой вершины.')
+    parser.add_argument('--from-terminal',action='store_true',help='Продолжать от последнего принятого поля на подъёме.')
     args = parser.parse_args()
     if not __debug__:
         parser.error('Для проверок требуется Python без отключения assert.')
     if args.forward_step is not None and not 0.<args.forward_step<float('inf'):
         parser.error('Шаг увеличения λ должен быть положительным и конечным.')
+    if args.from_terminal and args.forward_step is None:
+        parser.error('Для продолжения от последнего поля укажите --forward-step.')
     if args.pack:
         if args.mask is None:
             parser.error('Укажите маску нагрузки для сборки.')
         pack(args.archive,*args.pack,args.mask)
     with ZipFile(args.archive) as source:
-        output = inspect(source,args.prefix,args.probe,args.forward_step)
+        output = inspect(source,args.prefix,args.probe,args.forward_step,args.from_terminal)
     QA['MATRIX']['write_json'](args.output,output)
     print(output['geometry'],output['mask'],output['count'],output['peak'],
           output['final_factor'],output['max_equilibrium'])
