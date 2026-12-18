@@ -46,7 +46,7 @@ def pack(archive, reference, run, mask):
 class LocalBalance:
     """Нормирует механические координаты по последнему шагу, исключает реакции линейных связей."""
 
-    def __init__(self, sec, law, operators, states, before, direction):
+    def __init__(self, sec, law, operators, states, before, direction, load_scale=None):
         self.sec, self.law, self.operators = sec, law, operators
         self.before, self.direction = before, direction
         self.origin = law.coordinates(states[-1,2:])
@@ -58,7 +58,7 @@ class LocalBalance:
         self.window = window/np.linalg.norm(window)
         self.transform = solve_triangular(metric,np.eye(len(metric)))*self.last_length
         self.factor = states[-1,1]
-        self.load_step = self.factor-states[-2,1]
+        self.load_step = self.factor-states[-2,1] if load_scale is None else load_scale
         assert self.last_length>0. and self.load_step>0.
         self.tol = operators['tolerance'](before+self.factor*direction,sec)
         self.reactions = sec.g[:,sec.physical:]*sec.row_scale[:,None]

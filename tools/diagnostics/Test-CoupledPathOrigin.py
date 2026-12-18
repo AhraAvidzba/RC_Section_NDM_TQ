@@ -52,7 +52,7 @@ def read_states(folder, n):
     return result
 
 
-def check_near_origin(sec, law, witness, ops, states, before, direction):
+def check_near_origin(sec, law, witness, ops, states, before, direction, *, strict=True):
     """Проверяет знак выхода из границы на зафиксированной материальной истории."""
     origin = law.coordinates(states[-1,2:])
     past = law.coordinates(states[-2,2:])
@@ -95,10 +95,16 @@ def check_near_origin(sec, law, witness, ops, states, before, direction):
         ratio = AUDIT['residual'](sec,ops,field,target,stress,reactions=True)
         measure = witness.verify_leader(witness.evaluate(field))
         steel = law.material.steel_criteria()
-        assert max(ratio.values())<1.e-6 and max(measure,*steel.values())<=1.
-        cases.append(dict(lambda_value=factor,equilibrium=ratio,concrete=measure,**steel,
-                          forward_projection_per_mille=float(secant@(ans.x-solved.x))))
-    assert cases[0]['forward_projection_per_mille']>0. and cases[-1]['forward_projection_per_mille']<0.
+        acceptable = max(ratio.values())<=1. and max(measure,*steel.values())<=1.
+        if strict:
+            assert max(ratio.values())<1.e-6 and acceptable
+        probe = dict(lambda_value=factor,equilibrium=ratio,concrete=measure,**steel,
+                     forward_projection_per_mille=float(secant@(ans.x-solved.x)))
+        if not strict:
+            probe['accepted'] = bool(acceptable)
+        cases.append(probe)
+    if strict:
+        assert cases[0]['forward_projection_per_mille']>0. and cases[-1]['forward_projection_per_mille']<0.
     return dict(condition=condition,loading_tangent_cosine=cosine,
                 tangent_relative_change=float(np.linalg.norm(speed-other_speed)/np.linalg.norm(speed)),
                 weak_matrix_relative_change=float(np.linalg.norm(own-refined,ord=2)/norm),
