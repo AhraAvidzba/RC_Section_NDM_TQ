@@ -1,0 +1,271 @@
+{
+  "source": {
+    "Workbook": "D:\\CodexScratch\\RC_Section_NDM_TQ\\ASDStandard035Steel025_20261217\\ProjectedTrialController20261218B\\docs\\regression\\Test.xlsm",
+    "WorkbookSHA256": "02F522A0C2371755C5621A38A2E51C05BCBDB4833D0A77B59D7F050891E01AC5",
+    "ProductionSHA256": "5F18972E19B92DB566BF198806258D503897D3940550002CBA3507F53DDE0950",
+    "Compiled": true,
+    "Modules": [
+      "CCoupledFieldContinuation",
+      "CCoupledFieldMaterialControl",
+      "CCoupledFieldPeakSearch"
+    ],
+    "RetiredModules": [],
+    "EntryPointNames": [],
+    "TraceGeometry": false,
+    "ProductionChanged": false
+  },
+  "cases": {
+    "PointedPeak63": {
+      "status": "OK",
+      "reason": "Первый максимум нагрузки, подтверждённый спадом lambda на 5%",
+      "factor": 88.29017522669015,
+      "worksheet_seconds": 70.0421718,
+      "geometry": "PointedSection",
+      "mask": 63,
+      "full": false,
+      "workbook_sha256": "f979a201aa4c15b00d61453b441cb792ab71bd5f77a78eb92e9b9fb8f73fd35d",
+      "solver_seconds": 66.1640625,
+      "criterion": {
+        "reason": "drop",
+        "end_lambda": 48.586124764313,
+        "observed_drop_percent": 44.96995318044698,
+        "certified_drop_percent": 34.0802137970463,
+        "peak_error": 11.2500902735531,
+        "end_error": 2.19853452736885
+      },
+      "chart_points": 42,
+      "reference": {
+        "source": "F1234AFEE7ED07B702CEAC9080E1FB51414D66A6FE16FBB2F806953D1A41C13F",
+        "solver_seconds": 64.349609375,
+        "chart_matches": true
+      }
+    },
+    "PointedExactPeak63": {
+      "status": "OK",
+      "reason": "Первый максимум нагрузки, подтверждённый спадом lambda на 5%",
+      "factor": 88.29017522669015,
+      "worksheet_seconds": 69.3141755,
+      "geometry": "PointedSection",
+      "mask": 63,
+      "full": false,
+      "workbook_sha256": "24eb91e7037e53fac5be9efceda5db1a2d9623befc5c643736183802f271cb6c",
+      "solver_seconds": 64.373046875,
+      "criterion": {
+        "reason": "drop",
+        "end_lambda": 48.586124764313,
+        "observed_drop_percent": 44.96995318044698,
+        "certified_drop_percent": 34.0802137970463,
+        "peak_error": 11.2500902735531,
+        "end_error": 2.19853452736885
+      },
+      "chart_points": 42,
+      "reference": {
+        "source": "F1234AFEE7ED07B702CEAC9080E1FB51414D66A6FE16FBB2F806953D1A41C13F",
+        "solver_seconds": 64.349609375,
+        "chart_matches": true
+      }
+    },
+    "CirclePeak32": {
+      "status": "OK",
+      "reason": "Первый максимум нагрузки, подтверждённый спадом lambda на 5%",
+      "factor": 183.0094246932945,
+      "worksheet_seconds": 107.2935181,
+      "geometry": "Circle",
+      "mask": 32,
+      "full": false,
+      "workbook_sha256": "a01b715bf40fc7773304d33eff043b887e62d4b49a5b0062a14b2c796996d00f",
+      "solver_seconds": 101.978515625,
+      "criterion": {
+        "reason": "drop",
+        "end_lambda": 169.77654155558,
+        "observed_drop_percent": 7.2307112925421695,
+        "certified_drop_percent": 5.992867526357104,
+        "peak_error": 1.31885844174455,
+        "end_error": 1.0255497526265
+      },
+      "chart_points": 51,
+      "reference": {
+        "source": "7B973D721444AAAF9351B634C147627C75E46A45A074957AEE205C48CC8FA0B5",
+        "solver_seconds": 111.931640625,
+        "chart_matches": true
+      }
+    },
+    "RectanglePeak44": {
+      "status": "OK",
+      "reason": "Максимум нагрузки на прослеженной ветви",
+      "factor": 25.05059150116986,
+      "worksheet_seconds": 113.433376,
+      "geometry": "Rectangle",
+      "mask": 44,
+      "full": false,
+      "workbook_sha256": "c925015dc42d325bacd4eec61c1f918e7db8826d08ad1118483b41606af61a50",
+      "solver_seconds": 109.4375,
+      "criterion": {
+        "reason": "material",
+        "limit_kind": 2,
+        "point": 146,
+        "station": 1,
+        "utilization": 0.999099861930322,
+        "strain": 0.00349684951675613,
+        "strain_limit": 0.0035,
+        "lambda_error": 0.0211388530857191,
+        "end_lambda": 25.05059150116986
+      },
+      "chart_points": 60,
+      "reference": {
+        "source": "37173DED40F808351EA9A24D934028C5DD21112642A37413BEB5A12D0FAEAE51",
+        "solver_seconds": 107.263671875,
+        "chart_matches": true
+      }
+    },
+    "HollowFull63": {
+      "status": "OK",
+      "reason": "Максимум нагрузки на прослеженной ветви",
+      "factor": 87.68063680382053,
+      "worksheet_seconds": 162.2306821,
+      "geometry": "HollowRectangle",
+      "mask": 63,
+      "full": true,
+      "workbook_sha256": "7b43f85df44398f1f2dfe041c0333fd30e5ff8d5e12d1d686400d40928da3bb9",
+      "solver_seconds": 158.916015625,
+      "criterion": {
+        "reason": "material",
+        "limit_kind": 2,
+        "point": 126,
+        "station": -1,
+        "utilization": 0.999999416275404,
+        "strain": 0.00349999795696391,
+        "strain_limit": 0.0035,
+        "lambda_error": 0.596850696622223,
+        "end_lambda": 56.87501054017098
+      },
+      "chart_points": 68,
+      "reference": {
+        "source": "7B973D721444AAAF9351B634C147627C75E46A45A074957AEE205C48CC8FA0B5",
+        "solver_seconds": 147.8515625,
+        "chart_matches": true
+      }
+    },
+    "HollowPeak63": {
+      "status": "OK",
+      "reason": "Первый максимум нагрузки, подтверждённый спадом lambda на 5%",
+      "factor": 87.68063680382053,
+      "worksheet_seconds": 111.9675885,
+      "geometry": "HollowRectangle",
+      "mask": 63,
+      "full": false,
+      "workbook_sha256": "e56b734cae5fbaae60f6115db6bd372d24e0194e68bca4c24c062cac500a154b",
+      "solver_seconds": 107.880859375,
+      "criterion": {
+        "reason": "drop",
+        "end_lambda": 58.1340594056202,
+        "observed_drop_percent": 33.69795028326356,
+        "certified_drop_percent": 11.245982841012614,
+        "peak_error": 11.1927438057826,
+        "end_error": 9.75201827040631
+      },
+      "chart_points": 54,
+      "reference": {
+        "source": "7B973D721444AAAF9351B634C147627C75E46A45A074957AEE205C48CC8FA0B5",
+        "solver_seconds": 119.14453125,
+        "chart_matches": true
+      }
+    },
+    "PointedFull63": {
+      "status": "TimeOut",
+      "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 88.290175.",
+      "factor": null,
+      "worksheet_seconds": 244.31444,
+      "geometry": "PointedSection",
+      "mask": 63,
+      "full": true,
+      "workbook_sha256": "c9924ce03fb2d36e46b0765cd50954454393432999432fd14c5957701b9df568",
+      "solver_seconds": 240.1171875
+    }
+  },
+  "independent_peak": {
+    "status": "OK",
+    "reason": "Первый максимум нагрузки, подтверждённый спадом lambda на 5%",
+    "geometry": "PointedSection",
+    "mask": 63,
+    "prefix": 42,
+    "max_residual": 0.9754161280109862,
+    "factor": 88.29017522669015,
+    "last": {
+      "factor": 48.58612476431303,
+      "fraction": 1.0,
+      "equilibrium": {
+        "weak": 0.1782552455197728,
+        "force": 0.07515556351388646
+      },
+      "concrete": 0.8158293253671373,
+      "hoop": 0.03312645364341036,
+      "longitudinal": 0.07027660886309475
+    },
+    "material": {
+      "reason": "drop",
+      "end_lambda": 48.586124764313,
+      "observed_drop_percent": 44.96995318044698,
+      "certified_drop_percent": 34.0802137970463,
+      "peak_error": 11.2500902735531,
+      "end_error": 2.19853452736885
+    }
+  },
+  "exact_original_prefix": 39,
+  "independent_connections": [
+    {
+      "sequential": false,
+      "end_lambda": 56.43334022223724,
+      "largest_error": 0.9569137457413418
+    },
+    {
+      "sequential": true,
+      "end_lambda": 56.92061710871047,
+      "largest_error": 0.8307299144687221
+    }
+  ],
+  "experimental_full": {
+    "Full": {
+      "status": "TimeOut",
+      "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 88.290175.",
+      "geometry": "PointedSection",
+      "mask": 63,
+      "prefix": 48,
+      "max_residual": 0.9788528181003449,
+      "factor": 88.29017522669015,
+      "last": {
+        "factor": 72.10669844293523,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.9788528181003449,
+          "force": 0.15017102666424806
+        },
+        "concrete": 0.8158293253671373,
+        "hoop": 0.09304177013921879,
+        "longitudinal": 0.09444209644466847
+      },
+      "material": null
+    },
+    "Repeated": {
+      "status": "TimeOut",
+      "reason": "Лимит 240 с на нисходящей ветви: предел деформаций не достигнут. Достигнуто λ = 88.419632.",
+      "geometry": "PointedSection",
+      "mask": 63,
+      "prefix": 61,
+      "max_residual": 0.9995700002597174,
+      "factor": 88.41963224688365,
+      "last": {
+        "factor": 1.955860196429632,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.8747389970867538,
+          "force": 0.8619568760070113
+        },
+        "concrete": 0.8784822227155882,
+        "hoop": 0.029884093277216518,
+        "longitudinal": 0.03903467732948318
+      },
+      "material": null
+    }
+  }
+}

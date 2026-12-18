@@ -476,6 +476,15 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
                     End If
                 End If
             End If
+            If Not solved And predictor = 0 And cut = 2 And stage = fcsUsual And material Is Nothing Then
+                If mDesignIndex > 0 And previousFraction = 1# And factor = mPeak And factor > previousLoad And lastLength > 0# Then
+                    If ForecastReachesMaterial(priorAccepted, anchor, STEP_GROWTH * nominal / lastLength, bandFloor) Then
+                        mRejected = mRejected + 1
+                        solved = TryProjectedOutgoing(priorAccepted, anchor, previousLoad, factor, lastLength, _
+                            phase, desiredCoordinate, h, found)
+                    End If
+                End If
+            End If
             If solved Then
                 solved = TryLocateMaterialCrossing(phase, desiredCoordinate, h, factor, found)
             ElseIf predictor = 0 And stage = fcsUsual And material Is Nothing Then
@@ -1178,6 +1187,64 @@ Private Function TryCandidateMaterialEvent(ByRef field() As Double, ByVal factor
     For i = 1 To 6: load(i) = mOffset(i) + factor * mDirection(i): Next i
     If Not mSolver.TryCheckForceField(load, field, mAbsolute, mRelative) Then _
         Err.Raise 5, "CCoupledFieldContinuation", "Не восстановлено исходное равновесие после проверки материального события."
+End Function
+
+' Прогноз по последней секущей проверяет приближение к активному ограничению перед дальнейшим делением шага.
+Private Function ForecastReachesMaterial(ByRef previous() As Double, ByRef anchor() As Double, _
+        ByVal forecastScale As Double, ByVal bandFloor As Double) As Boolean
+    If mBudget.IsExpired Then Exit Function
+    Dim material As CCoupledFieldMaterialControl, trial() As Double, value As Double, i As Long
+    Set material = mSolver.CreateGoverningFieldControl()
+    If material Is Nothing Then Exit Function
+    trial = anchor
+    For i = 1 To UBound(anchor)
+        trial(i) = anchor(i) + forecastScale * (anchor(i) - previous(i))
+    Next i
+    If material.TryValueAt(trial, value) Then ForecastReachesMaterial = (value >= bandFloor * material.LimitValue)
+End Function
+
+' Меняет фазу по совместной касательной слабых уравнений и всех шести усилий.
+' Поправка остаётся в окрестности последнего поля и должна продвигаться по принятому направлению.
+Private Function TryProjectedOutgoing(ByRef previous() As Double, ByRef anchor() As Double, _
+        ByVal last As Double, ByVal factor As Double, ByVal lastLength As Double, _
+        ByRef phase() As Double, ByRef coordinate As Double, ByRef h As Double, ByRef found As Double) As Boolean
+    If mBudget.IsExpired Then Exit Function
+    Dim motion() As Double, plane() As Double, slope As Double
+    mSolver.DiscardStep
+    If Not mSolver.SelectOutgoingTangentControl(mOffset, mDirection, previous, anchor, last, factor, motion, plane, slope) Then Exit Function
+
+    Dim stepWidth As Double, guess As Double, target As Double, trialFactor As Double
+    Dim predicted() As Double, field() As Double, actual() As Double, distance As Double, advance As Double, reference As Double
+    Dim constraint As CCoupledFieldPhaseControl, i As Long, cut As Long
+    For cut = 1 To MAX_STEP_CUTS \ 2
+        If mBudget.IsExpired Then Exit Function
+        stepWidth = lastLength / (2# ^ cut): guess = factor + stepWidth * slope
+        If guess > 0# And guess <= mMaximum Then
+            predicted = anchor: target = 0#
+            For i = 1 To UBound(anchor)
+                predicted(i) = anchor(i) + stepWidth * motion(i): target = target + plane(i) * predicted(i)
+            Next i
+            Set constraint = New CCoupledFieldPhaseControl: constraint.Initialize plane, target
+            If mSolver.TryGuidedEquilibrium(mOffset, mDirection, plane, target, guess, trialFactor, predicted, stepWidth, _
+                    mAbsolute, mRelative, mIterations, constraint:=constraint, refinedControl:=True, _
+                    acceptedFieldRadius:=stepWidth, acceptedLambda:=factor, rectangularFieldCorrection:=True) Then
+                mSolver.CopyTrial field, actual
+                distance = mSolver.SpatialFieldDistance(anchor, field)
+                If trialFactor > 0# And trialFactor <= mMaximum And distance <= 2# * stepWidth And mSolver.GoverningMaterialUse(False) <= 1# Then
+                    If mSolver.CandidateEquilibriumUse(mAbsolute, mRelative) <= 1# Then
+                        If mSolver.SpatialIncrementAdvances(previous, anchor, field, advance, reference) Then
+                            If advance >= 0.5 * distance Then
+                                phase = plane: coordinate = target: h = stepWidth: found = trialFactor
+                                TryProjectedOutgoing = True
+                                Exit Function
+                            End If
+                        End If
+                    End If
+                End If
+            End If
+            mSolver.DiscardStep
+        End If
+    Next cut
 End Function
 
 ' Локализует пересечённый материал основного или уточняемого шага без принятия недопустимой фазовой пробы.

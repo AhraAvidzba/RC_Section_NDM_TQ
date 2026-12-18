@@ -85,7 +85,7 @@ def case(folder, record, inputs, name, mode, mask, *, load=None):
     return result
 
 
-def inspect(root):
+def inspect(root, equivalent_drivers=()):
     """Читает последний целостный снимок каждой очереди. Повтор заменяет предшествующую попытку."""
     SINGLES['check_registry']()
     singles = root/'Singles'
@@ -102,7 +102,11 @@ def inspect(root):
         series = root/shape
         matrix = {}
         if (series/'Inputs.json').exists():
-            inputs = plan(series,driver)
+            series_driver = READ(series/'Inputs.json')['driver_sha256']
+            assert series_driver == driver or series_driver in equivalent_drivers
+            inputs = plan(series,series_driver)
+            if series_driver != driver:
+                summary.setdefault('equivalent_path_driver_sha256', {})[shape] = series_driver
             assert inputs['geometry']==shape and inputs['modes']==list(MODES)
             assert sorted(inputs['masks'])==list(range(1,64)) and inputs['max_lambda']==1024
             matrix_source = matrix_source or inputs['source_sha256']
@@ -141,10 +145,12 @@ if __name__=='__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('root',type=Path)
     parser.add_argument('report',type=Path)
+    parser.add_argument('--equivalent-driver',action='append',default=[],metavar='SHA256',
+                        help='Допустить отдельно проверенную эквивалентную версию сценария для путей.')
     if not __debug__:
         parser.error('Для проверок требуется Python без отключения assert.')
     args = parser.parse_args()
-    report=inspect(args.root)
+    report=inspect(args.root,args.equivalent_driver)
     DRIVER['write_json'](args.report,report)
     for shape,groups in report['shapes'].items():
         print(shape,*(f"{key} {g['confirmed']}/{g['processed']}" for key,g in groups.items()))
