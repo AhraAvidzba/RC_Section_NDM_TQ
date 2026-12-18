@@ -44,6 +44,7 @@ Private mProgress As ICoupledContinuationProgress
 Private mTryOrdinary As Boolean, mOrdinaryAttempts As Long, mOrdinaryAccepted As Long
 Private mOrdinarySeedReused As Long
 Private mSecantTrials As Long, mSecantSolved As Long
+Private mRisingForceAttempts As Long, mRisingForceAccepted As Long
 Private mTurnChecks As Long, mTurnSolved As Long
 Private mOriginalForecastAttempts As Long, mOriginalForecastAccepted As Long
 Private mRefinementRebases As Long
@@ -411,6 +412,19 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
                 moved = mSolver.SpatialFieldDistance(anchor, field)
                 If found > 0# And found <= mMaximum And use <= 1# And moved > 0# And _
                         mSolver.CandidateEquilibriumUse(mAbsolute, mRelative) <= 1# Then
+                    If material Is Nothing And mDesignIndex > 0 And previousFraction = 1# And factor = mPeak And _
+                            factor > previousLoad And priorDistance > 0# And use < bandFloor Then
+                        ' При первом резком снижении проверяем соседнее равновесие на той же принятой истории.
+                        If found < factor - mPolicy.PeakTolerance(factor) Then
+                            If Not TryKeepRisingPath(priorAccepted, anchor, previousLoad, factor, priorDistance, _
+                                    phase, desiredCoordinate, h, found, field) Then GoTo RejectTrial
+                            mSolver.CopyTrial field, mActual
+                            use = mSolver.GoverningMaterialUse(False, point, kind, criticalStation:=side)
+                            moved = mSolver.SpatialFieldDistance(anchor, field)
+                            If found <= 0# Or found > mMaximum Or use > 1# Or moved <= 0# Then GoTo RejectTrial
+                            If mSolver.CandidateEquilibriumUse(mAbsolute, mRelative) > 1# Then GoTo RejectTrial
+                        End If
+                    End If
                     If material Is Nothing And found < factor And priorDistance > 0# And use < bandFloor Then
                         If IsReverseUnloading(priorAccepted, field, priorDistance, moved, factor) Then
                             If Not TryForwardSecant(priorAccepted, anchor, factor, phase, desiredCoordinate, h, found) Then GoTo RejectTrial
@@ -554,6 +568,51 @@ Private Function IsReverseUnloading(ByRef previous() As Double, ByRef trial() As
     chord = mSolver.SpatialFieldDistance(previous, trial)
     If chord * chord >= last * last + moved * moved Then Exit Function
     IsReverseUnloading = mSolver.HasReversibleASDStep
+End Function
+
+' Сохраняет подтверждённую нисходящую пробу при отказе локального силового продолжения.
+' Оба прогноза проверяются на немного увеличенной нагрузке от той же принятой истории.
+Private Function TryKeepRisingPath(ByRef previous() As Double, ByRef anchor() As Double, ByVal prior As Double, _
+        ByVal factor As Double, ByVal last As Double, ByRef phase() As Double, ByRef target As Double, _
+        ByRef h As Double, ByRef found As Double, ByRef original() As Double) As Boolean
+    Dim increment As Double, ahead As Double, delta() As Double, forecast() As Double, i As Long
+    Dim forward() As Double, span As Double, coordinate As Double
+    increment = 0.25 * GeomMin(mPolicy.PeakTolerance(factor), factor - prior) ' Проба короче принятого прироста и допуска оценки пика.
+    ahead = factor + increment
+    If ahead <= factor Or ahead > mMaximum Then TryKeepRisingPath = True: Exit Function
+    delta = anchor: forecast = anchor
+    For i = 1 To UBound(anchor)
+        delta(i) = anchor(i) - previous(i)
+        forecast(i) = anchor(i) + increment / (factor - prior) * delta(i)
+    Next i
+    If Not mSolver.SelectSpatialDirectionControl(previous, anchor, delta, forward, coordinate, span) Then _
+        TryKeepRisingPath = True: Exit Function
+    If mBudget.IsExpired Then Exit Function
+    mSolver.DiscardStep
+    mRisingForceAttempts = mRisingForceAttempts + 1
+    Dim load() As Double, initial As Variant, fallback As Variant
+    mPath.TargetSix ahead, load: initial = forecast: fallback = original
+    If mSolver.TryStep(load(1), load(2), load(3), load(4), load(5), load(6), mAbsolute, mRelative, mIterations, _
+            initialField:=initial, fallbackField:=fallback) Then
+        Dim trial() As Double, forces() As Double, projection As Double, distance As Double, use As Double
+        mSolver.CopyTrial trial, forces
+        distance = mSolver.SpatialFieldDistance(anchor, trial)
+        For i = 1 To UBound(anchor): projection = projection + forward(i) * (trial(i) - anchor(i)): Next i
+        use = mSolver.GoverningMaterialUse(False)
+        ' Требуем шаг короче половины принятого и отклонение от его направления не более 60 градусов.
+        If distance > 0# And distance <= 0.5 * last And projection >= 0.5 * distance And _
+                use < 1# And Not mPolicy.IsMaterialStrainLocalized(use) Then
+            If Not mBudget.IsExpired And mSolver.CandidateEquilibriumUse(mAbsolute, mRelative) <= 1# Then
+                found = ahead: h = distance: phase = forward: target = coordinate + projection
+                mRisingForceAccepted = mRisingForceAccepted + 1
+                TryKeepRisingPath = True
+                Exit Function
+            End If
+        End If
+    End If
+    mSolver.DiscardStep
+    If Not mBudget.IsExpired Then _
+        TryKeepRisingPath = mSolver.TryRestoreControlledTrial(mOffset, mDirection, phase, target, found, original, mAbsolute, mRelative)
 End Function
 
 ' При возврате по упругой ветви вместо принятия ложного спада задаём положительную проекцию
@@ -842,6 +901,8 @@ Private Function Diagnostics() As String
     If mTryOrdinary Then Diagnostics = Diagnostics & " Обычная поправка: " & CStr(mOrdinaryAccepted) & "/" & CStr(mOrdinaryAttempts) & "."
     If mTurnChecks > 0 Then Diagnostics = Diagnostics & " Обратимая разгрузка. Продолжено по секущей " & CStr(mTurnSolved) & " из " & CStr(mTurnChecks) & "."
     If mSecantTrials > 0 Then Diagnostics = Diagnostics & " Поправок по секущей решено " & CStr(mSecantSolved) & " из " & CStr(mSecantTrials) & "."
+    If mRisingForceAttempts > 0 Then Diagnostics = Diagnostics & " Продолжений роста при проверке спада: " & _
+        CStr(mRisingForceAccepted) & " из " & CStr(mRisingForceAttempts) & "."
     If mOrdinarySeedReused > 0 Then Diagnostics = Diagnostics & " Прогнозов из обычной поправки: " & CStr(mOrdinarySeedReused) & "."
     If mOriginalForecastAttempts > 0 Then Diagnostics = Diagnostics & " Исходный прогноз при уточнении: принято " & _
         CStr(mOriginalForecastAccepted) & " из " & CStr(mOriginalForecastAttempts) & " повторов."
