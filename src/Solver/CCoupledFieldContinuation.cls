@@ -1400,6 +1400,49 @@ Private Function MeasureMaterialStep(ByVal material As CCoupledFieldMaterialCont
     MeasureMaterialStep = mSolver.TrialLambdaUncertainty(mAbsolute, 0#, estimate, componentwise:=True)
 End Function
 
+' Уточняет пробное равновесие в предельной полосе, когда обычная поправка не прошла проверку точности.
+' Историю не принимаем. При отказе вызывающий метод восстанавливает исходное поле.
+Private Function TryDampedMaterialEvent(ByVal material As CCoupledFieldMaterialControl, ByRef phase() As Double, _
+        ByVal coordinate As Double, ByVal prior As Double, ByRef field() As Double, ByRef factor As Double) As Boolean
+    Dim anchor() As Double, trial() As Double, moves() As Double, actual() As Double
+    Dim length As Double, tolerance As Double, checked As Double, revised As Double, remaining As Double, estimate As Double
+    Dim i As Long, direction As Long
+    If mBudget.IsExpired Or mDesignIndex = 0 Or factor <= mPeak Or factor <= prior Then Exit Function
+    tolerance = mPolicy.MaterialTolerance(factor, factor) ' Общая для всех путей граница изменения λ при уточнении пробного поля.
+    If mRemainder >= tolerance Then Exit Function
+    mSolver.CopyAccepted anchor
+    length = mSolver.SpatialFieldDistance(anchor, field)
+    If length <= 0# Then Exit Function
+    material.SetTarget material.ValueAt(field) ' Восстанавливаем управляющую строку исходного кандидата после проб Ньютона.
+    mSolver.DiscardStep
+    If Not mSolver.TryGuidedEquilibrium(mOffset, mDirection, phase, coordinate, factor, checked, field, length, _
+            mAbsolute, mRelative, 0, checkSeed:=True, constraint:=material, refinedControl:=True) Then Exit Function
+    If checked <> factor Then Exit Function
+    If Not mSolver.TryDampedFieldDirections(moves, MAX_STEP_CUTS) Then Exit Function ' Все направления получены от одной касательной.
+    trial = field
+    For direction = 1 To MAX_STEP_CUTS
+        If mBudget.IsExpired Then Exit Function
+        revised = factor + moves(UBound(moves, 1), direction)
+        If revised <= mPeak Or Abs(revised - factor) >= tolerance Then GoTo NextDirection ' Поправка остаётся на восходящем участке.
+        For i = 1 To UBound(field): trial(i) = field(i) + moves(i, direction): Next i
+        If mSolver.SpatialFieldDistance(field, trial) > length Then GoTo NextDirection
+        mMaterialCorrections = mMaterialCorrections + 1
+        ' Оцениваем достигнутую деформацию в той же точке и на той же станции. Линеаризованное
+        ' приращение даёт лишь прогноз, поэтому предел и погрешность проверяются на полном отклике.
+        If Not MeasureMaterialStep(material, phase, coordinate, anchor, field, length, prior, mPeak, _
+                trial, revised, estimate, remaining) Then GoTo NextDirection
+        If estimate + remaining > mPolicy.MaterialTolerance(revised, revised) Then GoTo NextDirection
+        mInitialMaterialError = mUncertainty + mRemainder ' Сохраняем исходную оценку для сравнения с уточнённым равновесием.
+        mCorrectionResidual = mAbsolute * mSolver.CandidateEquilibriumUse(mAbsolute, 0#)
+        mUncertainty = estimate: mRemainder = remaining: mMaterialCorrected = True
+        mSolver.CopyTrial field, actual
+        mActual = actual: factor = revised
+        TryDampedMaterialEvent = True
+        Exit Function
+NextDirection:
+    Next direction
+End Function
+
 ' Проверяет фактическое определяющее ограничение, даже когда шаг управлялся другой координатой.
 Private Function TryCandidateMaterialEvent(ByRef field() As Double, ByRef factor As Double, ByRef phase() As Double, _
         ByVal coordinate As Double, ByVal h As Double, ByVal priorFactor As Double, _
@@ -1427,6 +1470,9 @@ Private Function TryCandidateMaterialEvent(ByRef field() As Double, ByRef factor
                     TryCandidateMaterialEvent = (mUncertainty + mRemainder <= mPolicy.MaterialTolerance(factor, factor))
                     If Not TryCandidateMaterialEvent Then
                         TryCandidateMaterialEvent = TryRefineMaterialEvent(material, phase, coordinate, priorFactor, field, factor)
+                        If Not TryCandidateMaterialEvent Then
+                            TryCandidateMaterialEvent = TryDampedMaterialEvent(material, phase, coordinate, priorFactor, field, factor)
+                        End If
                     End If
                 End If
             End If
