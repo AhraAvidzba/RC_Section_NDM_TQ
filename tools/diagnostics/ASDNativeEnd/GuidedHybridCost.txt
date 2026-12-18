@@ -1,0 +1,23 @@
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Сохраняет сводку и уже собранные показатели доглег-поправок. Материал повторно не вызывается.
+Private Sub TestLogGuidedHybrid(ByVal factor As Double, ByVal width As Double, _
+        ByVal constraint As ICoupledFieldConstraint, ByVal hybrid As CCoupledHybridSolver, _
+        ByVal events As Collection, ByVal solved As Boolean, ByVal seconds As Double)
+    Static callId As Long
+    Dim channel As Long, item As Variant, phased As Boolean
+    If TypeOf constraint Is CCoupledFieldPhaseControl Then phased = True
+    callId = callId + 1
+    channel = FreeFile
+    Open ThisWorkbook.Path & "\TestGuidedHybrid.tsv" For Append As #channel
+    Print #channel, callId & vbTab & mAcceptedRevision & vbTab & factor & vbTab & width & vbTab & _
+        CLng(phased) & vbTab & CLng(solved) & vbTab & _
+        hybrid.StopCode & vbTab & hybrid.FunctionCalls & vbTab & hybrid.JacobianCalls & vbTab & hybrid.Steps & vbTab & seconds
+    Close #channel
+    channel = FreeFile
+    Open ThisWorkbook.Path & "\TestGuidedRatios.tsv" For Append As #channel
+    For Each item In events
+        Print #channel, callId & vbTab & item(0) & vbTab & item(1) & vbTab & item(2) & vbTab & item(3) & vbTab & _
+            item(4) & vbTab & item(5) & vbTab & item(6) & vbTab & item(7) & vbTab & item(8) & vbTab & item(9) & vbTab & item(10)
+    Next item
+    Close #channel
+End Sub

@@ -10,6 +10,9 @@ param([Parameter(Mandatory)][string]$Destination,
       [switch]$ReuseAffineOrigin,
       [switch]$CheckAffineOrigin,
       [switch]$ReusePhaseWidth,
+      [switch]$TraceGuidedHybrid,
+      [switch]$ReuseGuidedJacobian,
+      [switch]$GateGuidedContraction,
       [ValidateSet('Circle','PointedSection','Rectangle','HollowRectangle','CompositeRectangles')][string]$Geometry,
       [ValidateRange(1,63)][int]$Mask,
       [ValidateSet('full','peak','both')][string]$Mode = 'full')
@@ -18,6 +21,8 @@ if (($ReserveBasis -and $SelectiveRestart) -or (($ReserveBasis -or $SelectiveRes
     throw 'Для выбора способа перезапуска требуется ExtendPlanes и один вариант перезапуска.'
 }
 if ($CheckAffineOrigin -and !$ReuseAffineOrigin) {throw 'Для прямой сверки требуется ReuseAffineOrigin.'}
+if ($ReuseGuidedJacobian -and !$TraceGuidedHybrid) {throw 'Для измерения повторного использования нужна отметка TraceGuidedHybrid.'}
+if ($GateGuidedContraction -and !$TraceGuidedHybrid) {throw 'Для измерения сокращения проб нужна отметка TraceGuidedHybrid.'}
 $root = (Resolve-Path -LiteralPath 'D:\CodexScratch\RC_Section_NDM_TQ\ASDStandard035Steel025_20261217').Path
 $target = [IO.Path]::GetFullPath($Destination)
 if ([IO.Path]::GetDirectoryName($target) -ine $root -or (Test-Path -LiteralPath $target)) {throw 'Нужна новая отдельная папка серии.'}
@@ -255,6 +260,14 @@ if ($ReuseAffineOrigin) {
     $sources.CCoupledNewtonSolver=Replace-SingleFragment $before ($old+"`n"+$site) ($refresh+"`n"+$site)
     $sources.CCoupledNewtonSolver+=[Environment]::NewLine+[IO.File]::ReadAllText((Join-Path $PSScriptRoot 'RefreshAffineLoadColumn.txt'))
 }
+if ($TraceGuidedHybrid) {
+    $module='CCoupledHybridSolver'
+    $modules+=$module
+    $hybrid=[IO.File]::ReadAllText((Resolve-Path -LiteralPath "src/Solver/$module.cls").Path)
+    $instrumented=& (Join-Path $PSScriptRoot 'Add-GuidedHybridTrace.ps1') -Hybrid $hybrid -Newton $sources.CCoupledNewtonSolver -ReuseExact:$ReuseGuidedJacobian -UseContractionGate:$GateGuidedContraction
+    $sources[$module]=$instrumented.Hybrid
+    $sources.CCoupledNewtonSolver=$instrumented.Newton
+}
 foreach ($directory in 'docs/regression','src','tests','tools/build_workbook','workbook/output','Temp') {
     [void](New-Item -ItemType Directory -Path (Join-Path $target $directory))
 }
@@ -277,6 +290,9 @@ $ErrorActionPreference='Stop'
 '@
 if ($ExtendPlanes) {
     $compile=Replace-SingleFragment $compile "'CCoupledNewtonSolver')" "'CCoupledNewtonSolver','CCoupledMinimaxStep')"
+}
+if ($TraceGuidedHybrid) {
+    $compile=Replace-SingleFragment $compile "'CCoupledNewtonSolver'" "'CCoupledNewtonSolver','CCoupledHybridSolver'"
 }
 [IO.File]::WriteAllText((Join-Path $target 'Compile.ps1'),$compile,$utf8)
 
