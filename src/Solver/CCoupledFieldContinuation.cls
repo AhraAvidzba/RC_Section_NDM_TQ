@@ -30,6 +30,16 @@ Private Enum EFieldCorrectionStage
     fcsOrdinaryOnly
     fcsDeferredGuided
 End Enum
+
+' Очерёдность проб одного шага. Промежуточная смена координаты не принимает историю.
+Private Enum EFieldSweep
+    fsTangent = 0
+    fsNearbyMaterial
+    fsRemainingTangent
+    fsAffine
+    fsRemainingMaterial
+End Enum
+
 Private mSolver As CCoupledNewtonSolver, mPath As CLoadPathVector
 Private mPolicy As CCoupledSearchAccuracy, mBudget As CCoupledWallBudget, mMeta As CResultMeta
 Private mFields As Collection, mTrace As CCoupledLoadTrace
@@ -240,7 +250,7 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
             material.SetTarget materialGoal
         End If
     End If
-    ' После двух основных прогнозов используется отдельный материальный старт; принятая история и общий срок едины.
+    ' Все прогнозы исходят из одной принятой истории и расходуют общий срок.
     Dim previousLoad As Double, previousFraction As Double
     mTrace.ReadPoint mFields.Count - 1, previousFraction, previousLoad
     Dim approach As Double, firstCut As Long, firstAttempt As Long
@@ -325,7 +335,25 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
     allowTensionPhase = (Not mPolicy.StopAfterFirstPeak And shortFirst And mFields.Count > mPeakIndex + 1)
     repeatTensionPhase = (mContinueTensionPhase And allowTensionPhase)
     mContinueTensionPhase = False
-    For predictor = 0 To 2
+    Dim sweep As EFieldSweep, interleave As Boolean, triedNearby As Boolean, middleCut As Long
+    middleCut = MAX_STEP_CUTS \ 2 ' Геометрическая середина диапазона длин при делении пополам.
+    ' После нескольких отказов в касательной плоскости меняем координату продолжения.
+    ' Отложенный выход к границе материала и специальные шаги на спаде сохраняют прежний порядок.
+    interleave = (mDesignIndex > 0 And previousFraction = 1# And firstCut = 0 And material Is Nothing And _
+        deferredMaterial Is Nothing And Not tryShortFirst And Not shortFirst And Not repeatTensionPhase)
+    For sweep = fsTangent To fsRemainingMaterial
+        Select Case sweep
+            Case fsTangent: predictor = 0 ' Обычные длины в касательной плоскости.
+            Case fsNearbyMaterial
+                If Not interleave Or prioritizeShort Then GoTo NextSweep
+                predictor = 2 ' Две соседние цели по растущей деформации.
+            Case fsRemainingTangent
+                If Not interleave Then GoTo NextSweep
+                Set material = Nothing
+                predictor = 0 ' Возврат к ещё не испытанным длинам.
+            Case fsAffine: predictor = 1 ' Альтернативный старт в той же плоскости.
+            Case fsRemainingMaterial: predictor = 2 ' Оставшиеся материальные цели.
+        End Select
         If predictor = 2 Then
             If Not deferredMaterial Is Nothing Then
                 Set material = deferredMaterial: nominal = materialNominal
@@ -333,10 +361,20 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
             hadMaterialControl = Not material Is Nothing
             If Not hadMaterialControl Then
                 Set material = mSolver.CreateGoverningFieldControl()
-                If material Is Nothing Then Exit For
+                If material Is Nothing Then GoTo NextSweep
                 materialAnchor = material.ValueAt(anchor): materialUse = materialAnchor / material.LimitValue
-                If materialUse <= 0# Or materialUse >= 1# Then Exit For
+                If materialUse <= 0# Or materialUse >= 1# Then GoTo NextSweep
                 materialGoal = GeomMin(1# - 0.5 * mPolicy.MaterialStrainRelativeTolerance, 0.5 * (1# + materialUse)) * material.LimitValue
+                If sweep = fsNearbyMaterial Then
+                    ' Сравниваем одну точку, станцию и знак ограничения в обоих полях, даже если сменился лидер.
+                    ' Обе ранние цели должны укладываться в последний фактический прирост этой деформации.
+                    priorAccepted = mFields(mFields.Count - 1)
+                    If materialAnchor - material.ValueAt(priorAccepted) < (materialGoal - materialAnchor) / (2# ^ middleCut) Then GoTo NextSweep
+                    ' При повторной загрузке текущая мера ASD может расти ниже достигнутого максимума.
+                    ' Меняем координату только при выходе обеих целей за накопленное использование ограничения.
+                    If materialAnchor + (materialGoal - materialAnchor) / (2# ^ (middleCut + 1)) <= priorUse * material.LimitValue Then GoTo NextSweep
+                    triedNearby = True
+                End If
             End If
         End If
         Dim attempt As Long
@@ -348,6 +386,13 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
             If tryShortFirst Or tryDecliningSecant Then firstAttempt = -1
             If startPhaseStep Then firstAttempt = -2
             If repeatTensionPhase Then firstAttempt = REPEAT_TENSION_PHASE_ATTEMPT
+        End If
+        If interleave Then
+            Select Case sweep
+                Case fsTangent: lastAttempt = middleCut
+                Case fsNearbyMaterial: firstAttempt = middleCut: lastAttempt = middleCut + 1
+                Case fsRemainingTangent: firstAttempt = middleCut + 1
+            End Select
         End If
         For attempt = firstAttempt To lastAttempt
             If mBudget.IsExpired Then Exit Function
@@ -388,14 +433,14 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
                     End If
                 End If
             End If
-            ' После отказа обоих прогнозов пробуем геометрическую середину диапазона материальных шагов.
-            ' Остальные шаги сохраняем в порядке убывания, исключая уже проверенный.
-            If predictor = 2 And Not hadMaterialControl Then
+            ' В резерве начинаем с геометрической середины диапазона и исключаем уже проверенные цели.
+            If sweep = fsRemainingMaterial And Not hadMaterialControl Then
                 If attempt = 0 Then
                     cut = MAX_STEP_CUTS \ 2
                 ElseIf attempt <= MAX_STEP_CUTS \ 2 Then
                     cut = attempt - 1
                 End If
+                If triedNearby And (cut = middleCut Or cut = middleCut + 1) Then GoTo NextCut
             End If
             If predictor = 1 And availableCalls(cut) < 1 Then GoTo NextCut
             If tryDecliningSecant And attempt < 0 Then
@@ -667,7 +712,8 @@ RejectTrial:
             End If
 NextCut:
         Next attempt
-    Next predictor
+NextSweep:
+    Next sweep
 End Function
 
 ' Считает пробу вперёд от принятой истории, поскольку обратный ход может пересечь другую ветвь материала.
