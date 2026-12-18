@@ -17,6 +17,7 @@ Implements ICoupledEquationAcceptance
 Private mOwner As CCoupledNewtonSolver, mSource As ICoupledEquationSystem
 Private mRight() As Double, mLeft() As Double, mForces() As Double, mOrigin() As Double
 Private mProjector() As Double
+Private mRightFirst() As Long, mRightLast() As Long ' Границы ненулевой части каждой колонки правой проекции.
 Private mReaction As CCoupledNullSpace, mPhysical As Long, mGauges As Long, mFree As Long, mSize As Long
 Private mColumns As Long, mForceTolerance As Double, mControlTolerance As Double
 Private mAcceptanceRadius As Double, mLastAccepted As Boolean, mLastReady As Boolean
@@ -38,7 +39,17 @@ Friend Function Prepare(ByVal owner As CCoupledNewtonSolver, ByRef right() As Do
     Dim raw() As Double, matrix() As Double, coupling() As Double, constraints() As Double, rhs() As Double, correction() As Double
     If Not mOwner.TryReadBranchLinearization(mOrigin, raw, matrix) Then Exit Function
     ReDim coupling(1 To gauges, 1 To physical), constraints(1 To gauges, 1 To physical), rhs(1 To gauges)
-    Dim i As Long, j As Long
+    Dim i As Long, j As Long, k As Long, value As Double
+    ReDim mRightFirst(1 To mColumns), mRightLast(1 To mColumns)
+    For j = 1 To mColumns
+        mRightFirst(j) = mSize + 1
+        For i = 1 To mSize
+            If mRight(i, j) <> 0# Then
+                If mRightLast(j) = 0 Then mRightFirst(j) = i
+                mRightLast(j) = i
+            End If
+        Next i
+    Next j
     For j = 1 To gauges
         rhs(j) = -raw(physical + j)
         For i = 1 To physical
@@ -50,10 +61,11 @@ Friend Function Prepare(ByVal owner As CCoupledNewtonSolver, ByRef right() As Do
     If Not mReaction.Prepare(coupling, physical, gauges) Then Exit Function
     mReaction.CopyNullBasis mLeft
     ReDim mProjector(1 To physical, 1 To physical)
-    Dim k As Long
     For i = 1 To physical
         For j = 1 To physical
-            For k = 1 To mFree: mProjector(i, j) = mProjector(i, j) + mLeft(k, i) * mLeft(k, j): Next k
+            value = 0#
+            For k = 1 To mFree: value = value + mLeft(k, i) * mLeft(k, j): Next k
+            mProjector(i, j) = value
         Next j
     Next i
     Dim rightSpace As New CCoupledNullSpace
@@ -104,7 +116,7 @@ Friend Function TryEvaluate(ByRef coordinates() As Double, ByVal withMatrix As B
         If Not mSource.TryEvaluate(full, False, raw, tangent) Then Exit Function
     End If
     rows = mPhysical + 7: ReDim residual(1 To rows)
-    Dim i As Long, j As Long, row As Long, degree As Long, value As Double
+    Dim i As Long, j As Long, row As Long, degree As Long, weight As Double, value As Double
     For row = 1 To mPhysical
         For i = 1 To mPhysical: residual(row) = residual(row) + mProjector(row, i) * raw(i) / mForceTolerance: Next i
     Next row
@@ -118,19 +130,28 @@ Friend Function TryEvaluate(ByRef coordinates() As Double, ByVal withMatrix As B
         For i = 1 To mSize
             For j = 1 To mColumns
                 value = 0#
-                For degree = 1 To mSize: value = value + tangent(degree, i) * mRight(degree, j): Next degree
+                For degree = mRightFirst(j) To mRightLast(j)
+                    value = value + tangent(degree, i) * mRight(degree, j)
+                Next degree
                 reduced(j, i) = value
             Next j
         Next i
+        ' Внутренний индекс непрерывен в VBA. Слагаемые каждой ячейки всё равно идут по возрастанию i.
         For row = 1 To mPhysical
-            For j = 1 To mColumns
-                For i = 1 To mPhysical: matrix(j, row) = matrix(j, row) + mProjector(row, i) * reduced(j, i) / mForceTolerance: Next i
-            Next j
+            For i = 1 To mPhysical
+                weight = mProjector(row, i)
+                If weight <> 0# Then
+                    For j = 1 To mColumns: matrix(j, row) = matrix(j, row) + weight * reduced(j, i) / mForceTolerance: Next j
+                End If
+            Next i
         Next row
         For row = 1 To 6
-            For j = 1 To mColumns
-                For i = 1 To mPhysical: matrix(j, mPhysical + row) = matrix(j, mPhysical + row) + mForces(i, row) * reduced(j, i) / mForceTolerance: Next i
-            Next j
+            For i = 1 To mPhysical
+                weight = mForces(i, row)
+                If weight <> 0# Then
+                    For j = 1 To mColumns: matrix(j, mPhysical + row) = matrix(j, mPhysical + row) + weight * reduced(j, i) / mForceTolerance: Next j
+                End If
+            Next i
         Next row
         For j = 1 To mColumns: matrix(j, rows) = reduced(j, mSize) / mControlTolerance: Next j
     End If
