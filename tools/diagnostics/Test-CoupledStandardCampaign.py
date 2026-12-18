@@ -85,8 +85,29 @@ def case(folder, record, inputs, name, mode, mask, *, load=None):
     return result
 
 
+def path_case(series, record, inputs, shape, mode, mask):
+    """Сохраняет последний проверяемый расчёт при сбое сбора данных в повторе."""
+    def checked(candidate, attempt):
+        assert candidate['attempt']==attempt
+        assert candidate['folder']==f'{mode}-{mask:02d}-{attempt}'
+        assert (candidate['geometry'],candidate['mode'],candidate['mask'])==(shape,mode,mask)
+        return case(series/candidate['folder'],candidate,inputs,shape,mode,mask)
+
+    latest = checked(record,record['attempt'])
+    if latest['status']=='HarnessError':
+        for attempt in range(record['attempt']-1,0,-1):
+            sidecar = series/f'{mode}-{mask:02d}-{attempt}.json'
+            if not sidecar.is_file():
+                continue
+            previous = checked(READ(sidecar),attempt)
+            if previous['status']!='HarnessError':
+                previous['interrupted_retry'] = latest
+                return previous
+    return latest
+
+
 def inspect(root, equivalent_drivers=()):
-    """Читает последний целостный снимок каждой очереди. Повтор заменяет предшествующую попытку."""
+    """Сверяет результаты очередей и отличает незавершённый повтор от численной остановки."""
     SINGLES['check_registry']()
     singles = root/'Singles'
     driver = READ(singles/'Inputs.json')['driver_sha256']
@@ -115,8 +136,7 @@ def inspect(root, equivalent_drivers=()):
                 for r in READ(series/'Latest.json'):
                     key = r['mode'],r['mask']
                     assert key[0] in MODES and key[1] in inputs['masks'] and key not in matrix
-                    assert r['folder']==f"{key[0]}-{key[1]:02d}-{r['attempt']}"
-                    matrix[key]=case(series/r['folder'],r,inputs,shape,*key)
+                    matrix[key]=path_case(series,r,inputs,shape,*key)
         details = {}
         for mode in MODES:
             singles_rows = {}
