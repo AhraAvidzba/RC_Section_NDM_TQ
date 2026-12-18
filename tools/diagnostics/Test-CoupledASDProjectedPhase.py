@@ -31,10 +31,13 @@ def phase_coordinates(model, states):
     return base, secant, basis
 
 
-def projected_seed(model, forecast, basis, width):
+def projected_seed(model, forecast, basis, width, linearize_at=None):
     """Решает одну демпфированную линейную задачу в касательной к управляющей плоскости."""
-    jac = model.mechanical_jacobian(forecast) @ basis
-    residual = model.evaluate(forecast)[4]
+    if linearize_at is None:
+        linearize_at = forecast
+    jacobian = model.mechanical_jacobian(linearize_at)
+    jac = jacobian @ basis
+    residual = model.evaluate(linearize_at)[4] + jacobian @ (forecast - linearize_at)
     left, spectrum, right = np.linalg.svd(jac, full_matrices=False)
     coefficients = left.T @ residual
     radius = .5 * width

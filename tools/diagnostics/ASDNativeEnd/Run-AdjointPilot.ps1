@@ -17,6 +17,8 @@ param([Parameter(Mandatory)][string]$Destination,
       [switch]$CheckForceResidual,
       [switch]$CompactBranchProbe,
       [switch]$CheckCompactBranchProbe,
+      [switch]$FieldDifferenceTangent,
+      [switch]$TraceSpectralTangent,
       [ValidateSet('Circle','PointedSection','Rectangle','HollowRectangle','CompositeRectangles')][string]$Geometry,
       [ValidateRange(1,63)][int]$Mask,
       [ValidateSet('full','peak','both')][string]$Mode = 'full')
@@ -285,6 +287,35 @@ if ($CompactBranchProbe) {
     $sources[$module]=$instrumented.Concrete
     $sources.CCoupledNewtonSolver=$instrumented.Newton
 }
+if ($FieldDifferenceTangent) {
+    $module='CCoupledFieldContinuation'
+    $fieldCode=$sources[$module]
+    $line='    mSolver.UseJointSpectralTangent'
+    if ($fieldCode.Split([string[]]@($line),[StringSplitOptions]::None).Length -ne 3) {
+        throw 'Ожидались два входа полевого продолжения.'
+    }
+    $sources[$module]=$fieldCode.Replace($line,$line+' 0')
+    $module='CCoupledNewtonSolver'
+    $newton=$sources[$module].Replace("`r`n","`n")
+    $site='Friend Sub UseJointSpectralTangent(Optional ByVal stationMask As Long = 7)'
+    $reset=@'
+    If stationMask <> JointSpectralTangentMask Then
+        ' При другом способе дифференцирования нельзя брать матрицу с прежнего способа даже на том же поле.
+        mForceCount = 0: mForceNext = 0
+    End If
+'@
+    $sources[$module]=Replace-SingleFragment $newton $site ($site+"`n"+$reset)
+}
+if ($TraceSpectralTangent) {
+    $module='CCoupledConcreteResponse'
+    if ($module -notin $modules) {
+        $modules+=$module
+        $sources[$module]=[IO.File]::ReadAllText((Resolve-Path -LiteralPath "src/Materials/$module.cls").Path)
+    }
+    $instrumented=& (Join-Path $PSScriptRoot 'Add-SpectralTangentTrace.ps1') -Concrete $sources[$module] -Newton $sources.CCoupledNewtonSolver
+    $sources[$module]=$instrumented.Concrete
+    $sources.CCoupledNewtonSolver=$instrumented.Newton
+}
 foreach ($directory in 'docs/regression','src','tests','tools/build_workbook','workbook/output','Temp') {
     [void](New-Item -ItemType Directory -Path (Join-Path $target $directory))
 }
@@ -311,7 +342,7 @@ if ($ExtendPlanes) {
 if ($TraceGuidedHybrid) {
     $compile=Replace-SingleFragment $compile "'CCoupledNewtonSolver'" "'CCoupledNewtonSolver','CCoupledHybridSolver'"
 }
-if ($CompactBranchProbe) {
+if ($CompactBranchProbe -or $TraceSpectralTangent) {
     $compile=Replace-SingleFragment $compile "'CCoupledNewtonSolver'" "'CCoupledNewtonSolver','CCoupledConcreteResponse'"
 }
 [IO.File]::WriteAllText((Join-Path $target 'Compile.ps1'),$compile,$utf8)
