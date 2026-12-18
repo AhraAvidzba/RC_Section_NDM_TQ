@@ -46,6 +46,7 @@ Private mLastTrialAboveMaximum As Boolean ' Указывает выход пос
 Private mProgress As ICoupledContinuationProgress
 Private mTryOrdinary As Boolean, mOrdinaryAttempts As Long, mOrdinaryAccepted As Long
 Private mOrdinarySeedReused As Long
+Private mApproachOrderProbes As Long
 Private mSecantTrials As Long, mSecantSolved As Long
 Private mRisingForceAttempts As Long, mRisingForceAccepted As Long
 Private mTurnChecks As Long, mTurnSolved As Long
@@ -263,7 +264,7 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
             firstCut = 1
         End If
     End If
-    Dim probeShortStep As Boolean, prioritizeShort As Boolean, shortFirst As Boolean
+    Dim probeShortStep As Boolean, prioritizeShort As Boolean, shortFirst As Boolean, approachOrder As Boolean
     probeShortStep = (mTryOrdinary And material Is Nothing And previousFraction = 1# And factor < previousLoad)
     If probeShortStep And mFields.Count >= mVariableStart + 2 Then
         Dim earlierLoad As Double, earlierFraction As Double
@@ -372,6 +373,14 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
                     stage = fcsOrdinaryOnly
                 Else
                     cut = attempt - 2
+                    If approachOrder Then
+                        Select Case attempt
+                            Case 2
+                                cut = 2: mApproachOrderProbes = mApproachOrderProbes + 1
+                            Case 3, 4
+                                cut = attempt - 3 ' Резерв исходных длин сохраняет взаимный порядок.
+                        End Select
+                    End If
                     If cut < 2 Then
                         If Not IsArray(deferredSeed(cut)) Then GoTo NextCut
                         stage = fcsDeferredGuided
@@ -448,6 +457,10 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
                     If prioritizeShort Then
                         stage = fcsOrdinaryOnly
                         If shortFirst Then cut = 1: h = 0.5 * h ' Два последовательных снижения подтверждают направление ветви.
+                        If mDesignIndex > 0 And factor < mPeak And priorUse < bandFloor Then
+                            ' Крупный прогноз пересекает материальную полосу; после обычных отказов пробуем меньшую фазу.
+                            approachOrder = ForecastReachesMaterial(priorAccepted, anchor, STEP_GROWTH * nominal / lastLength, bandFloor)
+                        End If
                     End If
                 End If
                 ' На той же принятой истории масштабируются приращения прогноза и положение фазовой плоскости.
@@ -1071,6 +1084,7 @@ Friend Function Diagnostics() As String
     If mSecantTrials > 0 Then Diagnostics = Diagnostics & " Поправок по секущей решено " & CStr(mSecantSolved) & " из " & CStr(mSecantTrials) & "."
     If mRisingForceAttempts > 0 Then Diagnostics = Diagnostics & " Продолжений роста при проверке спада: " & _
         CStr(mRisingForceAccepted) & " из " & CStr(mRisingForceAttempts) & "."
+    If mApproachOrderProbes > 0 Then Diagnostics = Diagnostics & " Ранних четвертных проб у материала: " & CStr(mApproachOrderProbes) & "."
     If mOrdinarySeedReused > 0 Then Diagnostics = Diagnostics & " Прогнозов из обычной поправки: " & CStr(mOrdinarySeedReused) & "."
     If mOriginalForecastAttempts > 0 Then Diagnostics = Diagnostics & " Исходный прогноз при уточнении: принято " & _
         CStr(mOriginalForecastAccepted) & " из " & CStr(mOriginalForecastAttempts) & " повторов."
