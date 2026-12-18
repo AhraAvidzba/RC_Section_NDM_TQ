@@ -80,6 +80,17 @@ Friend Function Prepare(ByVal physical As Long, ByVal gauges As Long, ByRef jaco
     Prepare = True
 End Function
 
+' Формирует правую проекцию поля и множителя. Строки реакций заполняет левый проектор.
+Friend Sub CopyFieldLoadProjection(ByVal strainStep As Double, ByRef projection() As Double)
+    Dim gauges As Long, rows As Long, columns As Long, i As Long, j As Long
+    gauges = mPhysical - mFree: rows = mPhysical + gauges + 1: columns = mFree + 1
+    ReDim projection(1 To rows, 1 To columns)
+    For j = 1 To mFree
+        For i = 1 To mPhysical: projection(i, j) = strainStep * mBasis(i, j): Next i
+    Next j
+    projection(rows, columns) = 1#
+End Sub
+
 ' Переводит касательную в независимые направления. Последние столбцы — реакции связей и множитель нагрузки.
 Friend Sub Reduce(ByRef matrix() As Double, ByVal strainStep As Double, ByRef reduced() As Double)
     Dim i As Long, j As Long, row As Long, size As Long, rows As Long, dot As Double

@@ -9709,7 +9709,7 @@ Private Function TryReducedFieldCorrection(ByVal strainStep As Double, ByVal pas
     physical = mGaugeStart - 1: free = physical - GAUGE_COUNT: size = mDegreeCount + 1: columns = free + 1
     Dim forceTolerance As Double, controlTolerance As Double, gap As Double, load(1 To COMPONENT_COUNT) As Double
     Dim i As Long, j As Long, k As Long, prediction() As Double, projected() As Double, right() As Double, forces() As Double
-    Dim seedCoordinates() As Double, zero() As Double, raw() As Double, tangent() As Double, unit() As Double, expanded() As Double
+    Dim seedCoordinates() As Double, zero() As Double, raw() As Double, tangent() As Double
     prediction = savedSeed: ReDim Preserve prediction(1 To mDegreeCount)
     gap = Abs(mFieldConstraint.Residual(mAccepted)) * mReferenceModulus
     If gap <= 0# Then Exit Function
@@ -9729,13 +9729,7 @@ Private Function TryReducedFieldCorrection(ByVal strainStep As Double, ByVal pas
         If Not basis.Prepare(physical, GAUGE_COUNT, tangent, mSpatialArcMetric, mHybridScales) Then GoTo RestoreContext
         Set mMinimaxBasis = basis
     End If
-    ReDim right(1 To size, 1 To columns), unit(1 To size - GAUGE_COUNT)
-    For j = 1 To free
-        If j > 1 Then unit(j - 1) = 0#
-        unit(j) = 1#: mMinimaxBasis.Expand unit, strainStep, expanded
-        For i = 1 To size: right(i, j) = expanded(i): Next i
-    Next j
-    right(size, columns) = 1#
+    mMinimaxBasis.CopyFieldLoadProjection strainStep, right
     mSection.CopyResultantResidualProjection forces
     Dim equations As New CCoupledProjectedEquations, system As CCoupledProjectedEquations
     mReducedFieldDetails = "исключение связей и реакций"

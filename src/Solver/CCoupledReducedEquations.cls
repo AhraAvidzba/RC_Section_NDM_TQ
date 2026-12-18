@@ -58,7 +58,7 @@ End Sub
 Private Function ReadRaw(ByRef coordinates() As Double, ByVal withMatrix As Boolean, _
         ByRef residual() As Double, ByRef matrix() As Double) As Boolean
     mBudget.RequireAvailable
-    Dim raw() As Double, sourceMatrix() As Double, rows As Long, i As Long, j As Long, k As Long
+    Dim raw() As Double, sourceMatrix() As Double, rows As Long, i As Long, j As Long, k As Long, weight As Double
     If Not mSource.TryEvaluate(coordinates, withMatrix, raw, sourceMatrix) Then Exit Function
     rows = UBound(raw)
     If rows <> mPhysical + 7 Or UBound(coordinates) <> mCount Then Err.Raise 5, "CCoupledReducedEquations", "Размеры квадратного адаптера не согласованы."
@@ -69,12 +69,15 @@ Private Function ReadRaw(ByRef coordinates() As Double, ByVal withMatrix As Bool
     residual(mCount) = raw(rows) * mControlScale
     If withMatrix Then
         ReDim matrix(1 To mCount, 1 To mCount)
-        For j = 1 To mCount
-            For i = 1 To mFree
-                For k = 1 To mPhysical: matrix(j, i) = matrix(j, i) + mLeft(i, k) * sourceMatrix(j, k) * mForceScale: Next k
-            Next i
-            matrix(j, mCount) = sourceMatrix(j, rows) * mControlScale
-        Next j
+        For i = 1 To mFree
+            For k = 1 To mPhysical
+                weight = mLeft(i, k)
+                If weight <> 0# Then
+                    For j = 1 To mCount: matrix(j, i) = matrix(j, i) + weight * sourceMatrix(j, k) * mForceScale: Next j
+                End If
+            Next k
+        Next i
+        For j = 1 To mCount: matrix(j, mCount) = sourceMatrix(j, rows) * mControlScale: Next j
     End If
     ReadRaw = True
 End Function
