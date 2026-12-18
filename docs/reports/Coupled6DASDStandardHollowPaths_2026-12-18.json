@@ -1,0 +1,117 @@
+{
+  "inputs": {
+    "source": "D:/CodexScratch/RC_Section_NDM_TQ/ASDStandard035Steel025_20261217/StandardVerifiedPlateauAndPhase20261218/Private/docs/regression/Test.xlsm",
+    "source_sha256": "b9d9cfe07074dece011945443d0f58f9db05337ed17dbb6ed97fe5809b666d9f",
+    "points": 100,
+    "geometry": "HollowRectangle",
+    "max_lambda": 1024,
+    "limits": {
+      "compressionLimit": 0.0035,
+      "planarCompressionLimit": 0.0035,
+      "steelLimits": [
+        0.025,
+        0.025,
+        0.025,
+        0.025
+      ]
+    },
+    "modes": [
+      "full",
+      "peak"
+    ],
+    "masks": [
+      63,
+      48
+    ],
+    "workers": 1,
+    "driver_sha256": "1f6c0f6e4fda59358d6731380c53c32b3cfaf2dd9fd0d70e6b9f9919e6d174fb"
+  },
+  "cases": {
+    "full-48-1": {
+      "status": "OK",
+      "attempt": 1,
+      "points": 100,
+      "factor": 68.92081352771052,
+      "seconds": 161.58984375,
+      "criterion": {
+        "reason": "material",
+        "limit_kind": 1,
+        "point": 228,
+        "station": -1,
+        "utilization": 0.995,
+        "strain": 0.024875,
+        "strain_limit": 0.025,
+        "lambda_error": 0.173799029333937,
+        "end_lambda": 68.92081352771052,
+        "group": "transverse"
+      }
+    },
+    "peak-48-1": {
+      "status": "OK",
+      "attempt": 1,
+      "points": 100,
+      "factor": 38.276869037471556,
+      "seconds": 28.3046875,
+      "criterion": {
+        "reason": "drop",
+        "end_lambda": 35.6390065158579,
+        "observed_drop_percent": 6.8915315906097,
+        "certified_drop_percent": 6.03950762250911,
+        "peak_error": 0.270976106658161,
+        "end_error": 0.0715176143963693
+      }
+    },
+    "full-63-1": {
+      "status": "TimeOut",
+      "attempt": 1,
+      "points": 100,
+      "reason": "Лимит 240 с на нисходящей ветви: предел деформаций не достигнут. Достигнуто λ = 87.390319."
+    },
+    "peak-63-1": {
+      "status": "TimeOut",
+      "attempt": 1,
+      "points": 100,
+      "reason": "Лимит 120 с на нисходящей ветви: пик не подтверждён. Достигнуто λ = 87.390319."
+    }
+  },
+  "identical_qx_qy_chart_prefix": 37,
+  "all6_independent": {
+    "fields": 60,
+    "peak": 87.39031893401453,
+    "timeout_final": 8.899220309266482,
+    "final_compression": 0.971609389331543,
+    "max_residual": 0.9969122789540029,
+    "additional": 7,
+    "additional_max_residual": 0.9006263796660687,
+    "origin": 0.0,
+    "compression_at_origin": 0.971609389331543,
+    "hoop_at_origin": 0.7929935509541908
+  },
+  "all6_early_trace": {
+    "fields": 51,
+    "peak": 87.3903189340145,
+    "tail": 81.5657344235887,
+    "observed_drop": 6.665022603732296,
+    "peak_error": 60.8454949671488,
+    "tail_error": 21.3076608491096,
+    "confirmed": false
+  },
+  "local_pilots": {
+    "HollowMaterialControlOnAdvance20261218": {
+      "status": "TimeOut",
+      "same_fields": true
+    },
+    "HollowLocalMaterialStepFixed20261218": {
+      "status": "TimeOut",
+      "same_fields": true
+    },
+    "HollowProjectMaterialToOrigin20261218": {
+      "status": "TimeOut",
+      "shared_prefix": 60,
+      "added": 44,
+      "lambda_final": 8.401312612222771,
+      "last_ten_lambda_range": 1.446309738639684e-11
+    }
+  },
+  "archive_sha256": "4a007459dfef0978672d9fd8a7b629dcfe28369895bcf886987c9c30c9c96604"
+}
