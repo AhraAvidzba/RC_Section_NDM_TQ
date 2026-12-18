@@ -68,14 +68,19 @@ Friend Function StrainPathAt(ByVal index As Long) As Double
 End Function
 
 ' Считывает достигнутую нагрузку и стадию её изменения после приложения постоянной части.
+' При росте выше предшествующего максимума завершившийся спад больше не определяет стадию остановки.
 Friend Sub ReadAcceptedStage(ByVal relativeTolerance As Double, ByRef maximum As Double, _
         ByRef decline As Boolean, ByRef descending As Boolean)
-    Dim index As Long, previous As Double, fraction As Double, factor As Double
+    Dim index As Long, previous As Double, fraction As Double, factor As Double, declinePeak As Double
     maximum = -1#: previous = -1#: decline = False: descending = False
     For index = 1 To mPoints.Count
         ReadPoint index, fraction, factor
         If fraction = 1# Then
-            If factor < maximum - 8# * relativeTolerance * (1# + Abs(maximum)) Then decline = True
+            If decline Then
+                If factor > declinePeak + 8# * relativeTolerance * (1# + Abs(declinePeak)) Then decline = False
+            ElseIf factor < maximum - 8# * relativeTolerance * (1# + Abs(maximum)) Then
+                decline = True: declinePeak = maximum
+            End If
             descending = (previous >= 0# And factor < previous - 8# * relativeTolerance * (1# + Abs(previous)))
             previous = factor: maximum = GeomMax(maximum, factor)
         End If

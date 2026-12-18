@@ -55,11 +55,34 @@ Public Function TestCapacityTimeLimitContract() As String
     TestFixedQuadratureCalculationBudget analysis
     TestMaterialEndRetryContext
     TestUnresolvedStopComment
+    TestRecoveredLoadStopStage
     TestCapacityTimeLimitContract = "TOTAL CAPACITY TIME CONTRACT: passed=1; failed=0"
     Exit Function
 Failed:
     TestCapacityTimeLimitContract = "RUNTIME ERROR: " & Err.Description
 End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Проверяет стадию остановки при спаде, частичном восстановлении и новом максимуме за несколько малых шагов.
+Private Sub TestRecoveredLoadStopStage()
+    Dim trace As New CCoupledLoadTrace, fast As New CCoupledSearchAccuracy
+    Dim peak As Double, declined As Boolean, descending As Boolean, comment As String
+    fast.Initialize 0.1, stopAtFirstPeak:=True
+    trace.Add 0.5, 200#: trace.Add 1#, 100#: trace.Add 1#, 90#
+    trace.ReadAcceptedStage 0.001, peak, declined, descending
+    If peak <> 100# Or Not declined Or Not descending Then Err.Raise 5, , "Утрачена нисходящая стадия принятой ветви."
+    trace.Add 1#, 99#: trace.Add 1#, 100.4
+    trace.ReadAcceptedStage 0.001, peak, declined, descending
+    If peak <> 100.4 Or Not declined Or descending Then Err.Raise 5, , "Промежуточный рост ошибочно завершил спад."
+    trace.Add 1#, 100.9
+    trace.ReadAcceptedStage 0.001, peak, declined, descending
+    comment = fast.UnfinishedComment("Лимит 120 с", declined, descending, False)
+    If peak <> 100.9 Or declined Or descending Or comment <> "Лимит 120 с: пик не подтверждён." Then _
+        Err.Raise 5, , "Новый максимум ошибочно обозначен как остановка после пика."
+    trace.Add 1#, 99#
+    trace.ReadAcceptedStage 0.001, peak, declined, descending
+    If peak <> 100.9 Or Not declined Or Not descending Then Err.Raise 5, , "Повторный спад с нового максимума пропущен."
+End Sub
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Проверяет замену причины после сравнения двух ветвей без выдачи неподтверждённой несущей способности.
