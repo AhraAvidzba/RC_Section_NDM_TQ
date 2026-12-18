@@ -257,6 +257,171 @@
       "source_sha256": "81BFF14F9196813F815C08315776F8C2CDA9D0D243FBB22CAAF4194BB9D14C03",
       "worksheet_seconds": 245.4510413,
       "identical_baseline_prefix": 44
+    },
+    "Pointed28PersistentTensile20261218": {
+      "mask": 28,
+      "status": "NumFail",
+      "count": 65,
+      "peak": 50,
+      "maximum": 75.85233039056764,
+      "last": 0.0,
+      "max_residual": 0.992011949710697,
+      "last_logged_seconds": 128.255859375,
+      "post_peak_rejected_seconds": 37.845703125,
+      "post_peak_accepted": 14,
+      "last_material": {
+        "index": 65,
+        "factor": 0.0,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.18761719183511621,
+          "force": 0.07549072607750412
+        },
+        "concrete": 0.12617715670809954,
+        "hoop": 0.04797258759125879,
+        "longitudinal": 0.07137289727552441,
+        "maximum_tensile": 0.00888839333080007,
+        "mean_measure": [
+          0.005065280669155411,
+          0.000178375745575155
+        ],
+        "mean_growth": [
+          2.796582925699574e-07,
+          1.332745999309752e-09
+        ],
+        "active_points": [
+          378,
+          57
+        ],
+        "yielding_steel": 0,
+        "field_increment": 0.00020454433292653505
+      },
+      "status_reason": "Достигнуто λ = 0 при постоянной нагрузке после пика: предел деформаций не достигнут.",
+      "source_sha256": "5B228A1D57145F3B88AC5579CCC77DE8E6985583E11D89F33C740C155EC7B116",
+      "worksheet_seconds": 133.3847156,
+      "identical_baseline_prefix": 52
+    },
+    "Pointed42PersistentTensile20261218": {
+      "mask": 42,
+      "status": "TimeOut",
+      "count": 65,
+      "peak": 32,
+      "maximum": 16.337399040355702,
+      "last": 5.925144481132584,
+      "max_residual": 0.9853271163903383,
+      "last_logged_seconds": 239.689453125,
+      "post_peak_rejected_seconds": 134.86328125,
+      "post_peak_accepted": 33,
+      "last_material": {
+        "index": 65,
+        "factor": 5.925144481132584,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.7295604576463705,
+          "force": 0.5320065859457176
+        },
+        "concrete": 0.24671049338371237,
+        "hoop": 0.03961972256954339,
+        "longitudinal": 0.035904195959965225,
+        "maximum_tensile": 0.053790002545807784,
+        "mean_measure": [
+          0.007941583208664036,
+          0.00010413903302660306
+        ],
+        "mean_growth": [
+          0.00047347181592736446,
+          2.6972330515405267e-07
+        ],
+        "active_points": [
+          441,
+          47
+        ],
+        "yielding_steel": 0,
+        "field_increment": 0.8143647271827008
+      },
+      "status_reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 16.337399.",
+      "source_sha256": "5B228A1D57145F3B88AC5579CCC77DE8E6985583E11D89F33C740C155EC7B116",
+      "worksheet_seconds": 245.0798636,
+      "identical_baseline_prefix": 44
+    },
+    "Pointed28PersistentTensileRepeat20261218": {
+      "mask": 28,
+      "status": "NumFail",
+      "count": 65,
+      "peak": 50,
+      "maximum": 75.85233039056764,
+      "last": 0.0,
+      "max_residual": 0.992011949710697,
+      "last_logged_seconds": 132.142578125,
+      "post_peak_rejected_seconds": 32.15625,
+      "post_peak_accepted": 14,
+      "last_material": {
+        "index": 65,
+        "factor": 0.0,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.18761719183511621,
+          "force": 0.07549072607750412
+        },
+        "concrete": 0.12617715670809954,
+        "hoop": 0.04797258759125879,
+        "longitudinal": 0.07137289727552441,
+        "maximum_tensile": 0.00888839333080007,
+        "mean_measure": [
+          0.005065280669155411,
+          0.000178375745575155
+        ],
+        "mean_growth": [
+          2.796582925699574e-07,
+          1.332745999309752e-09
+        ],
+        "active_points": [
+          378,
+          57
+        ],
+        "yielding_steel": 0,
+        "field_increment": 0.00020454433292653505
+      },
+      "status_reason": "Достигнуто λ = 0 при постоянной нагрузке после пика: предел деформаций не достигнут.",
+      "source_sha256": "5B228A1D57145F3B88AC5579CCC77DE8E6985583E11D89F33C740C155EC7B116",
+      "worksheet_seconds": 136.8966787,
+      "identical_baseline_prefix": 52
+    },
+    "Hollow63PersistentTensileReplay20261218": {
+      "status": "OK",
+      "reason": "Максимум нагрузки на прослеженной ветви",
+      "geometry": "HollowRectangle",
+      "mask": 63,
+      "prefix": 68,
+      "max_residual": 0.9624802589659176,
+      "factor": 87.68063680382053,
+      "last": 56.87501054017098,
+      "material": {
+        "reason": "material",
+        "limit_kind": 2,
+        "point": 126,
+        "station": -1,
+        "utilization": 0.999999416275404,
+        "strain": 0.00349999795696391,
+        "strain_limit": 0.0035,
+        "lambda_error": 0.596850696622223,
+        "end_lambda": 56.87501054017098
+      },
+      "count": 68,
+      "last_material": {
+        "factor": 56.87501054017098,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.0013327055526576159,
+          "force": 5.491547579335949e-06
+        },
+        "concrete": 0.9999994162753836,
+        "hoop": 0.902524138850897,
+        "longitudinal": 0.06341954641433382
+      },
+      "status_reason": "Максимум нагрузки на прослеженной ветви",
+      "source_sha256": "5B228A1D57145F3B88AC5579CCC77DE8E6985583E11D89F33C740C155EC7B116",
+      "worksheet_seconds": 150.8819214
     }
   },
   "independent": {
@@ -334,6 +499,18 @@
       "prefix": 68,
       "accepted_history_ratio": 0.9991916696374482,
       "reason": "time_limit"
+    },
+    "Pointed28PersistentOriginBracket20261218": {
+      "prefix": 64,
+      "previous_lambda": 0.0027593850950480927,
+      "max_residual": 0.992011949710697,
+      "physical_chord": 0.054497789009933476
+    },
+    "Pointed28TensileRankSweep20261218": {
+      "mask": 28,
+      "verified_prefix": 55,
+      "max_residual": 0.992011949710697
     }
-  }
+  },
+  "identical_origin_repeat": 65
 }
