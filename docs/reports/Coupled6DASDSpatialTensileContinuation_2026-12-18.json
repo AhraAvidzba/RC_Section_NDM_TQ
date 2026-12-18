@@ -1,0 +1,238 @@
+{
+  "cases": {
+    "PointedFull28": {
+      "source_sha256": "AAC6EB0D2D8543E28CF50A10E618550EFDDB5E4C7E30821C02F9C936A4AF192D",
+      "workbook_sha256": "A72D1235BD3EC478B67BFFBC3FDFB15B597272F5E43E6A4A7A1B44F46306D2A4",
+      "geometry": "PointedSection",
+      "mask": 28,
+      "full": true,
+      "status": "NumFail",
+      "reason": "Достигнуто λ = 0 при постоянной нагрузке после пика: предел деформаций не достигнут.",
+      "factor": null,
+      "worksheet_seconds": 143.0891463,
+      "solver_seconds": 136.28125,
+      "curve_points": 65,
+      "reference_factor": null,
+      "reference_points": 65,
+      "reference_solver_seconds": 128.41015625,
+      "reference_curve_matches": false,
+      "largest_lambda_change": 7.452720507394872e-08,
+      "largest_arc_change": 3.849222274254771e-09
+    },
+    "HollowFull63": {
+      "source_sha256": "AAC6EB0D2D8543E28CF50A10E618550EFDDB5E4C7E30821C02F9C936A4AF192D",
+      "workbook_sha256": "19A3132379F9B13E83212BCE222CC541788DBD38B66959B36C28D09EF3D561A2",
+      "geometry": "HollowRectangle",
+      "mask": 63,
+      "full": true,
+      "status": "OK",
+      "reason": "Максимум нагрузки на прослеженной ветви",
+      "factor": 87.68063680382053,
+      "worksheet_seconds": 161.5858201,
+      "solver_seconds": 156.951171875,
+      "criterion": {
+        "reason": "material",
+        "limit_kind": 2,
+        "point": 126,
+        "station": -1,
+        "utilization": 0.999999416275404,
+        "strain": 0.00349999795696391,
+        "strain_limit": 0.0035,
+        "lambda_error": 0.596850696622223,
+        "end_lambda": 56.87501054017098
+      },
+      "curve_points": 68,
+      "reference_factor": 87.68063680382053,
+      "reference_points": 68,
+      "reference_solver_seconds": 146.89453125,
+      "reference_curve_matches": true
+    },
+    "CircleFull53": {
+      "source_sha256": "AAC6EB0D2D8543E28CF50A10E618550EFDDB5E4C7E30821C02F9C936A4AF192D",
+      "workbook_sha256": "06537789207F5140201FF4D1A82F1A4BBE9220A3AD071EF28181041698E5029F",
+      "geometry": "Circle",
+      "mask": 53,
+      "full": true,
+      "status": "OK",
+      "reason": "Максимум нагрузки на прослеженной ветви",
+      "factor": 172.72633553167552,
+      "worksheet_seconds": 41.9508412,
+      "solver_seconds": 35.365234375,
+      "criterion": {
+        "reason": "material",
+        "limit_kind": 2,
+        "point": 143,
+        "station": -1,
+        "utilization": 0.996756354288995,
+        "strain": 0.00348864724001148,
+        "strain_limit": 0.0035,
+        "lambda_error": 0.693808626876269,
+        "end_lambda": 172.72633553167552
+      },
+      "curve_points": 45,
+      "reference_factor": 172.72633553167552,
+      "reference_points": 45,
+      "reference_solver_seconds": 37.046875,
+      "reference_curve_matches": true
+    },
+    "CompositeFull28": {
+      "source_sha256": "AAC6EB0D2D8543E28CF50A10E618550EFDDB5E4C7E30821C02F9C936A4AF192D",
+      "workbook_sha256": "577DE08E22830A7E70146990A6557B1447874D89A2461619520D16BA73B8FB4A",
+      "geometry": "CompositeRectangles",
+      "mask": 28,
+      "full": true,
+      "status": "OK",
+      "reason": "Максимум нагрузки на прослеженной ветви",
+      "factor": 32.589468786308096,
+      "worksheet_seconds": 196.4129945,
+      "solver_seconds": 193.685546875,
+      "criterion": {
+        "reason": "material",
+        "limit_kind": 2,
+        "point": 160,
+        "station": 1,
+        "utilization": 0.994999901336469,
+        "strain": 0.00348249965467764,
+        "strain_limit": 0.0035,
+        "lambda_error": 0.0690360244869743,
+        "end_lambda": 32.589468786308096
+      },
+      "curve_points": 63,
+      "reference_factor": 32.589468786308096,
+      "reference_points": 63,
+      "reference_solver_seconds": 217.5546875,
+      "reference_curve_matches": true
+    },
+    "RectangleFull25": {
+      "source_sha256": "AAC6EB0D2D8543E28CF50A10E618550EFDDB5E4C7E30821C02F9C936A4AF192D",
+      "workbook_sha256": "E46C1C584775D4DB2B83F6BDF54B743C34117D7B5411FC2E102F435CABFEA129",
+      "geometry": "Rectangle",
+      "mask": 25,
+      "full": true,
+      "status": "OK",
+      "reason": "Максимум нагрузки на прослеженной ветви",
+      "factor": 40.64161167374851,
+      "worksheet_seconds": 27.9343442,
+      "solver_seconds": 23.998046875,
+      "criterion": {
+        "reason": "material",
+        "limit_kind": 2,
+        "point": 111,
+        "station": -1,
+        "utilization": 0.99244086900681,
+        "strain": 0.00347354304152383,
+        "strain_limit": 0.0035,
+        "lambda_error": 0.279540275855451,
+        "end_lambda": 40.64161167374851
+      },
+      "curve_points": 38,
+      "reference_factor": 40.64161167374851,
+      "reference_points": 38,
+      "reference_solver_seconds": 25.697265625,
+      "reference_curve_matches": true
+    },
+    "RectanglePeak44": {
+      "source_sha256": "AAC6EB0D2D8543E28CF50A10E618550EFDDB5E4C7E30821C02F9C936A4AF192D",
+      "workbook_sha256": "D068864D59FC7747DD37808BDFCB5C9859D051FD1B5C84AF3EDCC717027BCC21",
+      "geometry": "Rectangle",
+      "mask": 44,
+      "full": false,
+      "status": "OK",
+      "reason": "Максимум нагрузки на прослеженной ветви",
+      "factor": 25.05059150116986,
+      "worksheet_seconds": 121.8345459,
+      "solver_seconds": 117.748046875,
+      "criterion": {
+        "reason": "material",
+        "limit_kind": 2,
+        "point": 146,
+        "station": 1,
+        "utilization": 0.999099861930322,
+        "strain": 0.00349684951675613,
+        "strain_limit": 0.0035,
+        "lambda_error": 0.0211388530857191,
+        "end_lambda": 25.05059150116986
+      },
+      "curve_points": 60,
+      "reference_factor": 25.05059150116986,
+      "reference_points": 60,
+      "reference_solver_seconds": 109.4375,
+      "reference_curve_matches": true
+    },
+    "IndependentPointed28Production": {
+      "source_sha256": "7224B13AEB1EA7B5AD1EF68A2C4F59EBFD03738890B7F120891ACEA05D5C43A5",
+      "workbook_sha256": "082458F7C40F720B911EB93F6F088AEED464406F70847BD6B6FE9F0731FCA987",
+      "geometry": "PointedSection",
+      "mask": 28,
+      "full": true,
+      "status": "NumFail",
+      "reason": "Достигнуто λ = 0 при постоянной нагрузке после пика: предел деформаций не достигнут.",
+      "factor": null,
+      "worksheet_seconds": 154.4799429,
+      "solver_seconds": 149.51171875,
+      "curve_points": 65,
+      "identical_pilot_prefix": 52,
+      "independent_residual": 0.992011949710697,
+      "last_material": {
+        "index": 65,
+        "factor": 0.0,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.18761723510752848,
+          "force": 0.0754908098362841
+        },
+        "concrete": 0.12617715670809954,
+        "hoop": 0.047972587593952815,
+        "longitudinal": 0.07137289728039602,
+        "maximum_tensile": 0.00888839333051562,
+        "mean_measure": [
+          0.005065280667355526,
+          0.0001783757455666129
+        ],
+        "mean_growth": [
+          2.7965673145807505e-07,
+          1.332733963573972e-09
+        ],
+        "active_points": [
+          378,
+          57
+        ],
+        "yielding_steel": 0,
+        "field_increment": 0.0002045424751515946
+      }
+    }
+  },
+  "builds": {
+    "ordinary": {
+      "Workbook": "D:\\CodexScratch\\RC_Section_NDM_TQ\\ASDStandard035Steel025_20261217\\SpatialTensileContinuationProduction20261218\\docs\\regression\\Test.xlsm",
+      "WorkbookSHA256": "AAC6EB0D2D8543E28CF50A10E618550EFDDB5E4C7E30821C02F9C936A4AF192D",
+      "ProductionSHA256": "5F18972E19B92DB566BF198806258D503897D3940550002CBA3507F53DDE0950",
+      "Compiled": true,
+      "Modules": [
+        "CCoupledASDMeanTension",
+        "CCoupledFieldContinuation",
+        "CCoupledNewtonSolver"
+      ],
+      "RetiredModules": [],
+      "EntryPointNames": [],
+      "TraceGeometry": false,
+      "ProductionChanged": false
+    },
+    "trace": {
+      "Workbook": "D:\\CodexScratch\\RC_Section_NDM_TQ\\ASDStandard035Steel025_20261217\\SpatialTensileContinuationProduction20261218Trace\\docs\\regression\\Test.xlsm",
+      "WorkbookSHA256": "7224B13AEB1EA7B5AD1EF68A2C4F59EBFD03738890B7F120891ACEA05D5C43A5",
+      "ProductionSHA256": "5F18972E19B92DB566BF198806258D503897D3940550002CBA3507F53DDE0950",
+      "Compiled": true,
+      "Modules": [
+        "CCoupledASDMeanTension",
+        "CCoupledFieldContinuation",
+        "CCoupledFieldPeakSearch",
+        "CCoupledNewtonSolver"
+      ],
+      "RetiredModules": [],
+      "EntryPointNames": [],
+      "TraceGeometry": false,
+      "ProductionChanged": false
+    }
+  }
+}
