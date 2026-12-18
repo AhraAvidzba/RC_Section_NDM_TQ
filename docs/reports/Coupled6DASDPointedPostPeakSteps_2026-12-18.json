@@ -1,0 +1,339 @@
+{
+  "cases": {
+    "Pointed28BaselineWidth20261218": {
+      "mask": 28,
+      "status": "TimeOut",
+      "count": 57,
+      "peak": 50,
+      "maximum": 75.85233039056764,
+      "last": 49.594902789734284,
+      "max_residual": 0.9955417379461713,
+      "last_logged_seconds": 239.365234375,
+      "post_peak_rejected_seconds": 177.11328125,
+      "post_peak_accepted": 7,
+      "last_material": {
+        "index": 57,
+        "factor": 49.594902789734284,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.9955417379461713,
+          "force": 0.9955417379458192
+        },
+        "concrete": 0.12617715670809954,
+        "hoop": 0.048556050484067796,
+        "longitudinal": 0.07896966516424563,
+        "maximum_tensile": 0.008868311958043865,
+        "mean_measure": [
+          0.003727573953124157,
+          0.00016415991421082796
+        ],
+        "mean_growth": [
+          5.256094941389498e-07,
+          0.0
+        ],
+        "active_points": [
+          57,
+          0
+        ],
+        "yielding_steel": 0,
+        "field_increment": 0.009886954657095865
+      },
+      "status_reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 75.85233.",
+      "source_sha256": "55F77771E2878ABA6533813F20DF3A89A76E57BBB493ED2C49FC01F139A61B56",
+      "worksheet_seconds": 249.4275323,
+      "identical_baseline_prefix": 57
+    },
+    "Pointed42BaselineWidth20261218": {
+      "mask": 42,
+      "status": "TimeOut",
+      "count": 54,
+      "peak": 32,
+      "maximum": 16.337399040355702,
+      "last": 12.604829783521817,
+      "max_residual": 0.9985019684768652,
+      "last_logged_seconds": 241.115234375,
+      "post_peak_rejected_seconds": 173.955078125,
+      "post_peak_accepted": 22,
+      "last_material": {
+        "index": 54,
+        "factor": 12.604829783521817,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.9985019684768652,
+          "force": 0.9985019684766746
+        },
+        "concrete": 0.2012084631434096,
+        "hoop": 0.020084415397589497,
+        "longitudinal": 0.04414775000816451,
+        "maximum_tensile": 0.011087763254761612,
+        "mean_measure": [
+          0.002609826919300637,
+          8.980950051630868e-05
+        ],
+        "mean_growth": [
+          9.782660106876841e-06,
+          2.5362381936717293e-08
+        ],
+        "active_points": [
+          426,
+          75
+        ],
+        "yielding_steel": 0,
+        "field_increment": 0.01712259102326537
+      },
+      "status_reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 16.337399.",
+      "source_sha256": "55F77771E2878ABA6533813F20DF3A89A76E57BBB493ED2C49FC01F139A61B56",
+      "worksheet_seconds": 249.38734,
+      "identical_baseline_prefix": 54
+    },
+    "Pointed42TrialWidth20261218": {
+      "mask": 42,
+      "status": "TimeOut",
+      "count": 71,
+      "peak": 32,
+      "maximum": 16.337399040355702,
+      "last": 6.084146128651298,
+      "max_residual": 0.9981673792426486,
+      "last_logged_seconds": 237.41015625,
+      "post_peak_rejected_seconds": 143.451171875,
+      "post_peak_accepted": 39,
+      "last_material": {
+        "index": 71,
+        "factor": 6.084146128651298,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.5159137589411161,
+          "force": 0.1909883563365536
+        },
+        "concrete": 0.23856073563224883,
+        "hoop": 0.041259640844545545,
+        "longitudinal": 0.03540770872942403,
+        "maximum_tensile": 0.05924621735809922,
+        "mean_measure": [
+          0.008811877490531708,
+          0.00010517672249020052
+        ],
+        "mean_growth": [
+          0.0004084062652448168,
+          4.0102702784595833e-07
+        ],
+        "active_points": [
+          444,
+          59
+        ],
+        "yielding_steel": 0,
+        "field_increment": 0.7429266335693275
+      },
+      "status_reason": "Лимит 240 с на нисходящей ветви: предел деформаций не достигнут. Достигнуто λ = 16.337399.",
+      "source_sha256": "5DDCA57F6B0A189685B75221D53368E0F6C4E22D65FF41F82BAB455E80F00E30",
+      "worksheet_seconds": 244.5178282,
+      "identical_baseline_prefix": 45
+    },
+    "Pointed28TrialWidth20261218": {
+      "mask": 28,
+      "status": "TimeOut",
+      "count": 57,
+      "peak": 50,
+      "maximum": 75.85233039056764,
+      "last": 49.594902789734284,
+      "max_residual": 0.9955417379461713,
+      "last_logged_seconds": 236.119140625,
+      "post_peak_rejected_seconds": 183.400390625,
+      "post_peak_accepted": 7,
+      "last_material": {
+        "index": 57,
+        "factor": 49.594902789734284,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.9955417379461713,
+          "force": 0.9955417379458192
+        },
+        "concrete": 0.12617715670809954,
+        "hoop": 0.048556050484067796,
+        "longitudinal": 0.07896966516424563,
+        "maximum_tensile": 0.008868311958043865,
+        "mean_measure": [
+          0.003727573953124157,
+          0.00016415991421082796
+        ],
+        "mean_growth": [
+          5.256094941389498e-07,
+          0.0
+        ],
+        "active_points": [
+          57,
+          0
+        ],
+        "yielding_steel": 0,
+        "field_increment": 0.009886954657095865
+      },
+      "status_reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 75.85233.",
+      "source_sha256": "C59CB8F1D142A6979E7ADC82CC907481284D33921D047BDD11E0EA6539FDA4BF",
+      "worksheet_seconds": 245.3694785,
+      "identical_baseline_prefix": 57
+    },
+    "Pointed28NativeTensile20261218": {
+      "mask": 28,
+      "status": "TimeOut",
+      "count": 60,
+      "peak": 50,
+      "maximum": 75.85233039056764,
+      "last": 49.76676245425999,
+      "max_residual": 0.999485665725408,
+      "last_logged_seconds": 226.994140625,
+      "post_peak_rejected_seconds": 86.228515625,
+      "post_peak_accepted": 10,
+      "last_material": {
+        "index": 60,
+        "factor": 49.76676245425999,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.9697861798559121,
+          "force": 0.9472693493386464
+        },
+        "concrete": 0.12617715670809954,
+        "hoop": 0.04872743744245935,
+        "longitudinal": 0.07738270995744805,
+        "maximum_tensile": 0.008868311958043865,
+        "mean_measure": [
+          0.003963609807460009,
+          0.0001650975111186384
+        ],
+        "mean_growth": [
+          3.3714056652089276e-07,
+          6.142652534564698e-10
+        ],
+        "active_points": [
+          270,
+          15
+        ],
+        "yielding_steel": 0,
+        "field_increment": 0.00040482603647535177
+      },
+      "status_reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 75.85233.",
+      "source_sha256": "81BFF14F9196813F815C08315776F8C2CDA9D0D243FBB22CAAF4194BB9D14C03",
+      "worksheet_seconds": 245.542245,
+      "identical_baseline_prefix": 52
+    },
+    "Pointed42NativeTensile20261218": {
+      "mask": 42,
+      "status": "TimeOut",
+      "count": 57,
+      "peak": 32,
+      "maximum": 16.337399040355702,
+      "last": 12.248266975273294,
+      "max_residual": 0.9568280798867607,
+      "last_logged_seconds": 237.66796875,
+      "post_peak_rejected_seconds": 99.25,
+      "post_peak_accepted": 25,
+      "last_material": {
+        "index": 57,
+        "factor": 12.248266975273294,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.9568280798867607,
+          "force": 0.6165697599914236
+        },
+        "concrete": 0.19508695654079963,
+        "hoop": 0.020039133514145654,
+        "longitudinal": 0.04361801362312498,
+        "maximum_tensile": 0.013515346522016811,
+        "mean_measure": [
+          0.002988449932935433,
+          9.0304760095204e-05
+        ],
+        "mean_growth": [
+          6.992793803315458e-05,
+          1.147967591000312e-07
+        ],
+        "active_points": [
+          459,
+          78
+        ],
+        "yielding_steel": 0,
+        "field_increment": 0.11350317704121446
+      },
+      "status_reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 16.337399.",
+      "source_sha256": "81BFF14F9196813F815C08315776F8C2CDA9D0D243FBB22CAAF4194BB9D14C03",
+      "worksheet_seconds": 245.4510413,
+      "identical_baseline_prefix": 44
+    }
+  },
+  "independent": {
+    "Pointed28TensilePhase20261218": {
+      "mask": 28,
+      "prefix": 55,
+      "max_residual": 0.992011949710697,
+      "phase_overlap": 0.17797853291044166,
+      "projected_growth": 1.2913480439953598e-06,
+      "seconds": 5.290688400011277
+    },
+    "Pointed42TensilePhase20261218": {
+      "mask": 42,
+      "prefix": 51,
+      "max_residual": 0.9940922347240482,
+      "phase_overlap": 0.5911441148934565,
+      "projected_growth": 6.422937173647706e-06,
+      "seconds": 8.279840600007446
+    },
+    "Pointed28TensileSequence20261218": {
+      "mask": 28,
+      "prefix": 55,
+      "max_residual": 0.992011949710697,
+      "seconds": 10.45333830002346
+    },
+    "Pointed42TensileSequence20261218": {
+      "mask": 42,
+      "prefix": 51,
+      "max_residual": 0.9940922347240482,
+      "seconds": 7.3577472000033595
+    },
+    "Pointed28TensileGrowth20261218": {
+      "mask": 28,
+      "prefix": 55,
+      "max_residual": 0.992011949710697,
+      "growth": 1.15,
+      "seconds": 90.92758439999307
+    },
+    "Pointed42LateTensileGrowth20261218": {
+      "mask": 42,
+      "prefix": 71,
+      "max_residual": 0.9981673792426486,
+      "growth": 1.15,
+      "seconds": 105.16309320001164
+    },
+    "Pointed42TensileGrowth20261218": {
+      "mask": 42,
+      "prefix": 51,
+      "max_residual": 0.9940922347240482,
+      "growth": 1.15,
+      "seconds": 24.737015599996084
+    },
+    "Pointed28TensileOrigin20261218": {
+      "mask": 28,
+      "prefix_count": 67,
+      "prefix_residual": 0.992011949710697,
+      "reached_origin": false,
+      "seconds": 158.73346029999084
+    },
+    "Pointed48ArchivedWidth20261218": {
+      "mask": 48,
+      "status": "TimeOut",
+      "count": 68,
+      "peak": 39,
+      "maximum": 77.42575332490297,
+      "last": 10.824813654692846,
+      "max_residual": 0.9991916696374482,
+      "last_logged_seconds": 239.650390625,
+      "post_peak_rejected_seconds": 157.638671875,
+      "post_peak_accepted": 29
+    },
+    "Pointed48FullDeclineNext20261218": {
+      "geometry": "PointedSection",
+      "mask": 48,
+      "prefix": 68,
+      "accepted_history_ratio": 0.9991916696374482,
+      "reason": "time_limit"
+    }
+  }
+}
