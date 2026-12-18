@@ -118,7 +118,6 @@ Friend Sub InitializeCoupledPeak(ByVal lambda As Double, ByVal accuracy As Doubl
     mSolutionMethod = "CoupledDeformationControl"
     mLimitState = "Максимум нагрузки на прослеженной ветви"
     If firstPeakDropPercent > 0# Then mLimitState = "Первый максимум нагрузки, подтверждённый спадом lambda на " & CStr(firstPeakDropPercent) & "%"
-    StoreCoupledVector ultimate
     Dim reason As String, status As EResultInternalStatus, code As EResultCode
     reason = mLimitState & ". Множитель " & format$(lambda, "0.000000") & _
         ", оценка погрешности " & format$(accuracy, "0.000000") & "."
@@ -138,7 +137,10 @@ Friend Sub InitializeCoupledPeak(ByVal lambda As Double, ByVal accuracy As Doubl
             reason = reason & " Положение заданной нагрузки не подтверждено на восходящей ветви."
         End If
     End If
-    If status <> rsNumericalFailure Then mLambdaCapacity = lambda: mUtilCapacity = 1# / lambda
+    If status <> rsNumericalFailure Then
+        mLambdaCapacity = lambda: mUtilCapacity = 1# / lambda
+        StoreCoupledVector ultimate
+    End If
     Set mResultMeta = New CResultMeta
     mResultMeta.SetResult status, code, rkCapacity, reason, details
 End Sub
@@ -495,7 +497,7 @@ End Property
 ' Сообщает, что сохранены подтверждённые предельные усилия.
 Friend Property Get HasUltimatePoint() As Boolean
     If IsMaterialLimitUnresolved Then Exit Property
-    HasUltimatePoint = (mCoupledLimitLambda > 0# Or mPeakLambda > 0#)
+    HasUltimatePoint = (mCoupledLimitLambda > 0# Or (mPeakLambda > 0# And mLambdaCapacity > 0#))
     If Not mSearchResult Is Nothing Then HasUltimatePoint = mSearchResult.HasLimitPoint
 End Property
 
@@ -520,7 +522,7 @@ Friend Function CopySteelLimitVector(ByRef values() As Double) As Boolean
     CopySteelLimitVector = True
 End Function
 
-' Возвращает множитель подтверждённого максимума, если он найден.
+' Возвращает множитель наблюдавшегося максимума для диагностики.
 Friend Property Get PeakLambda() As Double
     PeakLambda = mPeakLambda
 End Property

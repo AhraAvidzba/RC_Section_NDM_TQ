@@ -905,15 +905,25 @@ Public Function RunTestCoupledDeformationControl() As String
         TestExpectNear material.TestAcceptedPeak, field(1), 0.00000001, "no descending shoulder in the saved history", passed, failed, report
     End If
     Dim capacity As New CCapacityResult, vector(1 To 6) As Double
+    vector(1) = -8725981.7: vector(4) = 1000000#
     If peak > 0# Then
         capacity.InitializeCoupledPeak peak, accuracy, designVerified, vector, "Auto", vbNullString
-        TestRecord capacity.Status = "FAIL" And capacity.LambdaCapacity = peak, "peak below load gives physical FAIL", passed, failed, report
+        TestRecord capacity.Status = "FAIL" And capacity.LambdaCapacity = peak And capacity.HasUltimatePoint And _
+            capacity.NUltimate = vector(1) And capacity.TUltimate = vector(4), _
+            "peak below load gives physical FAIL and confirmed resultants", passed, failed, report
     End If
     capacity.InitializeCoupledPeak 0.99998, 0.00004, False, vector, "Auto", vbNullString
-    TestRecord capacity.Status = "NumFail" And capacity.LambdaCapacity = 0# And capacity.HasUltimatePoint, _
-        "uncertain peak near design remains explicit without definitive reserve", passed, failed, report
+    TestRecord capacity.Status = "NumFail" And capacity.LambdaCapacity = 0# And Not capacity.HasUltimatePoint And _
+        capacity.ReserveFactor = 0# And capacity.NUltimate = 0# And capacity.TUltimate = 0# And capacity.PeakLambda = 0.99998, _
+        "uncertain peak near design retains diagnostics without definitive resultants or reserve", passed, failed, report
+    capacity.InitializeCoupledPeak 87.259817, 756.953678, True, vector, "Auto", vbNullString
+    TestRecord capacity.Status = "NumFail" And Not capacity.HasUltimatePoint And capacity.NUltimate = 0# And _
+        capacity.TUltimate = 0# And capacity.PeakAccuracy = 756.953678, _
+        "wide uncertainty hides ultimate resultants even with proven design equilibrium", passed, failed, report
     capacity.InitializeCoupledPeak 1.12, 0.001, True, vector, "Auto", vbNullString
-    TestRecord capacity.Status = "OK" And capacity.LambdaCapacity = 1.12, "peak above verified design load gives reserve", passed, failed, report
+    TestRecord capacity.Status = "OK" And capacity.LambdaCapacity = 1.12 And capacity.HasUltimatePoint And _
+        capacity.NUltimate = vector(1) And capacity.TUltimate = vector(4), _
+        "peak above verified design load gives resultants and reserve", passed, failed, report
     capacity.InitializeCoupledPeak 1.02, 0.03, True, vector, "Auto", vbNullString, 5#, 1.01
     TestRecord capacity.Status = "OK" And capacity.LambdaCapacity = 1.02 And capacity.PeakAccuracy = 0.03, _
         "support above design confirms reserve and retains the observed peak and its error", passed, failed, report

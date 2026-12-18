@@ -1125,11 +1125,15 @@ Private Sub SaveCapacityFields(ByVal capacity As CCapacityResult, ByVal solver A
         ByVal concrete As CCoupledConcreteResponse, ByVal models As Object, ByRef target() As Double, _
         ByRef actual() As Double, ByVal fc As Double, ByVal ft As Double, Optional ByVal governingTransversePoint As Long = 0, _
         Optional ByVal producer As CCoupledNewtonSolver = Nothing)
+    If Not capacity.HasUltimatePoint And Not capacity.HasSteelLimitPoint Then
+        Set mRefinedPeakProducer = Nothing
+        Exit Sub
+    End If
     Dim warning As String, state As CSectionStateResult
     Dim restored As Boolean
     On Error GoTo CaptureFailed
     If Not history Is Nothing Then
-        If Not mCapacityBudget Is Nothing And (capacity.HasUltimatePoint Or capacity.HasSteelLimitPoint) Then _
+        If Not mCapacityBudget Is Nothing Then _
             capacity.AppendCoupledSearchDiagnostic "Поиск подтверждён за " & CStr(mCapacityBudget.ElapsedSeconds) & _
                 " с от начала связанного расчёта."
         If Not mRefinedPeakProducer Is Nothing Then
