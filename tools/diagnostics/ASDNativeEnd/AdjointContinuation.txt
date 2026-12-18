@@ -1,0 +1,66 @@
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Уменьшает вклад невязок с большой чувствительностью нагрузки. Вся серия идёт из одной истории.
+' Проверки новой точки выполняются штатным кодом. Состояние принимает только вызывающая процедура.
+Private Function TestRefineAdjoint(ByVal material As CCoupledFieldMaterialControl, ByRef phase() As Double, _
+        ByVal coordinate As Double, ByRef anchor() As Double, ByRef older() As Double, ByVal prior As Double, _
+        ByVal stepLength As Double, ByVal relativeWidth As Double, ByRef field() As Double, ByRef factor As Double) As Boolean
+    Dim weighted() As Double, planes() As Double, bounds() As Double, widths() As Double, motion() As Double
+    Dim trial() As Double, best() As Double, radius As Double, initial As Double, changed As Boolean
+    Dim forecast As Double, current As Double, aim As Double, initialError As Double, strainTolerance As Double
+    Dim reduction As Long, i As Long, pivots As Long, attempt As Long, estimate As Double, requested As Double
+    Dim remaining As Double, part As Double, advanced As Double, last As Double, distance As Double, value As Double
+    Dim start As Double, proposed As Boolean, prediction As Double, channel As Long, checked As Long, elapsed As Double
+    If mBudget.IsExpired Or mRemainder >= mPolicy.MaterialTolerance(factor, factor) Then Exit Function
+    aim = material.ValueAt(field): best = field: current = factor
+    requested = stepLength * relativeWidth ' Размер пробы и масштаб координат поля различаются при изменении шага.
+    initial = mUncertainty + mRemainder: initialError = initial: radius = 0.02 * relativeWidth
+    changed = True: start = mBudget.ElapsedSeconds
+    For attempt = 1 To 20
+        If mBudget.IsExpired Or radius < 0.00000001 * relativeWidth Then Exit Function
+        If changed Then
+            If Not mSolver.TestPrepareAdjoint(stepLength, mAbsolute, mRelative, weighted, planes, bounds, widths, strainTolerance) Then Exit Function
+        End If
+        elapsed = mBudget.ElapsedSeconds: pivots = 0: prediction = 0#: changed = False: checked = 0
+        proposed = mSolver.TestAdjointDirection(weighted, planes, bounds, widths, stepLength, radius, motion, pivots, prediction)
+        elapsed = mBudget.ElapsedSeconds - elapsed
+        If proposed Then
+            trial = best
+            For reduction = 0 To 3
+                If mBudget.IsExpired Then Exit Function
+                part = 1# / (2# ^ reduction): forecast = current + part * motion(UBound(motion))
+                If forecast <= 0# Or forecast > mMaximum Then GoTo Shorter
+                For i = 1 To UBound(field): trial(i) = best(i) + part * motion(i): Next i
+                If Not material.TryValueAt(trial, value) Then GoTo Shorter
+                If Abs(value - aim) > strainTolerance Then GoTo Shorter
+                If Not mSolver.SpatialIncrementAdvances(older, anchor, trial, advanced, last) Then GoTo Shorter
+                distance = mSolver.SpatialFieldDistance(anchor, trial)
+                If distance > 2# * requested Or advanced < 0.5 * GeomMax(distance, requested) Then GoTo Shorter
+                checked = checked + 1
+                If Not MeasureMaterialStep(material, phase, coordinate, anchor, field, requested, prior, 0#, _
+                        trial, forecast, estimate, remaining) Then GoTo Shorter
+                If estimate + remaining >= initial Then GoTo Shorter
+                best = trial: current = forecast: initial = estimate + remaining: changed = True
+                Exit For
+Shorter:
+            Next reduction
+        End If
+        channel = FreeFile
+        Open ThisWorkbook.Path & "\TestAdjoint.tsv" For Append As #channel
+        Print #channel, mFields.Count & vbTab & factor & vbTab & attempt & vbTab & radius & vbTab & pivots & vbTab & _
+            CLng(proposed) & vbTab & prediction & vbTab & checked & vbTab & CLng(changed) & vbTab & initial & vbTab & _
+            current & vbTab & elapsed & vbTab & (mBudget.ElapsedSeconds - start)
+        Close #channel
+        If changed Then
+            If initial <= mPolicy.MaterialTolerance(current, current) And Not mBudget.IsExpired Then
+                field = best: factor = current: mUncertainty = estimate: mRemainder = remaining
+                mInitialMaterialError = initialError: mMaterialCorrected = True
+                mCorrectionResidual = mAbsolute * mSolver.CandidateEquilibriumUse(mAbsolute, 0#)
+                TestRefineAdjoint = True
+                Exit Function
+            End If
+            radius = radius * 1.35
+        Else
+            radius = radius * 0.45
+        End If
+    Next attempt
+End Function

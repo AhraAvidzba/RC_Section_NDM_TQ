@@ -1,0 +1,99 @@
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Переносит чувствительность множителя на отдельные уравнения при неизменной истории.
+' Вызывается сразу после TrialLambdaUncertainty на той же пробе с тем же управлением.
+Friend Function TestPrepareAdjoint(ByVal stepLength As Double, ByVal absolute As Double, ByVal relative As Double, _
+        ByRef weighted() As Double, ByRef planes() As Double, ByRef bounds() As Double, ByRef widths() As Double, _
+        ByRef strainTolerance As Double) As Boolean
+    RequireCandidate
+    If Not mControlActive Or mMinimaxBasis Is Nothing Or stepLength <= 0# Or WallTimeExpired Then Exit Function
+    Dim size As Long, weak As Long, free As Long, reducedSize As Long, count As Long, variables As Long
+    Dim i As Long, j As Long, k As Long, row As Long, weights() As Double, full() As Double, dual() As Double
+    Dim adjoint As New CCoupledLinearSystem, projected() As Double, scaled() As Double, reduced() As Double
+    Dim residual() As Double, cap As Double, norm As Double, total As Double, margin As Double, control As Double
+    size = mDegreeCount + 1: weak = mGaugeStart - 1: free = weak - GAUGE_COUNT
+    reducedSize = size - GAUGE_COUNT: count = weak + 6: variables = reducedSize + weak
+    BuildControlledMatrix full, size, mCandidate
+    ReDim dual(1 To size, 1 To size), weights(1 To size), residual(1 To count)
+    For i = 1 To size
+        For j = 1 To size
+            dual(i, j) = full(j, i)
+            If i >= mGaugeStart And i <= mDegreeCount Then dual(i, j) = dual(i, j) * mReferenceModulus
+        Next j
+    Next i
+    weights(size) = 1#
+    If Not adjoint.Solve(dual, weights, size) Then Exit Function
+    mSection.CopyResultantResidualProjection projected
+    norm = EquilibriumTolerance(absolute, relative)
+    strainTolerance = absolute / mReferenceModulus
+    If norm <= absolute Then Exit Function
+    ' Нулевая поправка должна быть допустима. Запас оставляем, только если он есть у текущей пробы.
+    cap = 0.98 * norm
+    For i = 1 To weak
+        residual(i) = mResidual(i)
+        cap = GeomMax(cap, Abs(residual(i)))
+        total = total + Abs(weights(i))
+        For k = 1 To 6
+            residual(weak + k) = residual(weak + k) + projected(i, k) * residual(i)
+        Next k
+    Next i
+    For k = 1 To 6: cap = GeomMax(cap, Abs(residual(weak + k))): Next k
+    If total <= 0# Or cap > norm * (1# + 0.0000001) Or cap <= absolute Then Exit Function
+    ReDim scaled(1 To size, 1 To count + 1)
+    For j = 1 To size
+        For i = 1 To weak
+            scaled(j, i) = full(j, i) * mHybridScales(j) / cap
+            For k = 1 To 6
+                If projected(i, k) <> 0# Then scaled(j, weak + k) = scaled(j, weak + k) + projected(i, k) * scaled(j, i)
+            Next k
+        Next i
+        scaled(j, count + 1) = full(j, size) * mHybridScales(j)
+    Next j
+    mMinimaxBasis.Reduce scaled, stepLength, reduced
+    ReDim weighted(1 To variables, 1 To 1), widths(1 To variables)
+    ReDim planes(1 To variables, 1 To 2 * count + weak + 2), bounds(1 To 2 * count + weak + 2)
+    For j = free + 1 To reducedSize - 1: widths(j) = -1#: Next j ' Реакции связей свободны.
+    ' Вводим запас y каждой слабой строки относительно cap. При 0 <= y <= 1 - absolute/cap
+    ' минимум 1 - сумма |w| y / сумма |w| эквивалентен минимуму суммы взвешенных модулей с полом.
+    margin = 1# - absolute / cap
+    For i = 1 To count
+        For j = 1 To reducedSize
+            planes(j, i) = reduced(j, i): planes(j, i + count) = -reduced(j, i)
+        Next j
+        bounds(i) = GeomMax(0#, 1# - residual(i) / cap)
+        bounds(i + count) = GeomMax(0#, 1# + residual(i) / cap)
+        If i <= weak Then
+            j = reducedSize + i: weighted(j, 1) = -Abs(weights(i)) / total
+            widths(j) = margin: planes(j, i) = 1#: planes(j, i + count) = 1#
+            planes(j, 2 * count + i) = -1#
+        End If
+    Next i
+    ' Сохраняем достигнутую величину деформации в линейном прогнозе. Нелинейная проверка обязательна.
+    row = 2 * count + weak + 1
+    For j = 1 To reducedSize
+        control = reduced(j, count + 1)
+        planes(j, row) = control: planes(j, row + 1) = -control
+    Next j
+    TestPrepareAdjoint = True
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Возвращает предложение поля. Решение линейной задачи само по себе не подтверждает равновесие.
+Friend Function TestAdjointDirection(ByRef weighted() As Double, ByRef planes() As Double, ByRef bounds() As Double, _
+        ByRef widths() As Double, ByVal stepLength As Double, ByVal radius As Double, ByRef move() As Double, _
+        ByRef pivots As Long, ByRef prediction As Double) As Boolean
+    Dim optimizer As New CCoupledMinimaxStep, origin(1 To 1) As Double, delta() As Double, reduced() As Double
+    Dim i As Long, size As Long, free As Long, solved As Boolean
+    If WallTimeExpired Then Exit Function
+    size = mDegreeCount + 1 - GAUGE_COUNT: free = mGaugeStart - 1 - GAUGE_COUNT
+    For i = 1 To free: widths(i) = radius: Next i
+    widths(size) = 12# * radius / mHybridScales(mDegreeCount + 1)
+    origin(1) = 1#
+    solved = optimizer.TryMinimizeConstrained(weighted, origin, widths, planes, bounds, UBound(bounds), delta, prediction)
+    pivots = optimizer.PivotCount
+    If Not solved Then Exit Function
+    ReDim reduced(1 To size)
+    For i = 1 To size: reduced(i) = delta(i): Next i
+    mMinimaxBasis.Expand reduced, stepLength, move
+    For i = 1 To mDegreeCount + 1: move(i) = move(i) * mHybridScales(i): Next i
+    TestAdjointDirection = True
+End Function

@@ -1,0 +1,26 @@
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Загружает только принятую историю из предыдущего контрольного запуска. Отклонённые поля не передаются.
+Private Function TestLoadPrefix(ByRef factor As Double) As Boolean
+    Dim channel As Long, n As Long, count As Long, i As Long, k As Long, fraction As Double
+    Dim snapshot As New Collection, trace As New CCoupledLoadTrace, field() As Double
+    channel = FreeFile
+    Open ThisWorkbook.Path & "\..\..\docs\regression\Prefix.bin" For Binary Access Read As #channel
+    Get #channel, , count: Get #channel, , n
+    field = mFields(mFields.Count)
+    If n <> UBound(field) Or count <= mFields.Count Or LOF(channel) <> 8 + count * (n + 2) * 8 Then
+        Close #channel: InvalidInput "Неверная запись опорной истории."
+    End If
+    For k = 1 To count
+        Get #channel, , fraction: Get #channel, , factor
+        For i = 1 To n: Get #channel, , field(i): Next i
+        snapshot.Add field: trace.Add fraction, factor
+    Next k
+    Close #channel
+    Set mFields = New Collection: Set mTrace = New CCoupledLoadTrace
+    mVariableStart = 0: mDesignIndex = 0: mPeak = 0#: mPeakIndex = 0
+    CopyInitial snapshot, trace
+    If Not mSolver.ReplayAcceptedFields(mFields, mFields.Count) Then InvalidInput "Не восстановлена опорная история."
+    mSolver.UseJointSpectralTangent
+    mTestUseFaces = True: mTestConeMode = True
+    TestLoadPrefix = TestAdvanceCone(factor)
+End Function
