@@ -6411,7 +6411,8 @@ Friend Function TryGuidedEquilibrium(ByRef base() As Double, ByRef direction() A
         Optional ByVal useShearChordCorrection As Boolean = False, Optional ByVal reuseMinimaxBasis As Boolean = False, _
         Optional ByVal loadProjection As Double = 0#, Optional ByVal forecastWideProbe As Boolean = False, _
         Optional ByVal acceptedFieldRadius As Double = 0#, Optional ByVal acceptedLambda As Double = 0#, _
-        Optional ByVal affineFieldForecast As Boolean = False, Optional ByVal maximumFieldCalls As Long = 0, Optional ByVal rectangularFieldCorrection As Boolean = False) As Boolean
+        Optional ByVal affineFieldForecast As Boolean = False, Optional ByVal maximumFieldCalls As Long = 0, _
+        Optional ByVal rectangularFieldCorrection As Boolean = False, Optional ByVal requireNondecreasingLoad As Boolean = False) As Boolean
     If mHybridActive Then Err.Raise 5, , "Внутренняя проба уже активна."
     If rectangularFieldCorrection Then
         If fullSectionCorrection Or checkSeed Or constraint Is Nothing Or acceptedFieldRadius <= 0# Or acceptedLambda <= 0# Then _
@@ -6447,7 +6448,7 @@ Friend Function TryGuidedEquilibrium(ByRef base() As Double, ByRef direction() A
         mCacheMaterialTrial = True
         If Not checkSeed And Not mFieldConstraint Is Nothing And acceptedFieldRadius > 0# And acceptedLambda > 0# Then
             If Not TryReducedFieldCorrection(increment, maxIterations, solution, acceptedFieldRadius, acceptedLambda, _
-                    affineFieldForecast, maximumFieldCalls, rectangularFieldCorrection) Then GoTo Finished
+                    affineFieldForecast, maximumFieldCalls, rectangularFieldCorrection, requireNondecreasingLoad) Then GoTo Finished
         Else
             If Not TryBoundedCompressionStep(increment, maxIterations, solution, 0, fieldRadius:=acceptedFieldRadius, _
                     centerRadiusAtAccepted:=(acceptedFieldRadius > 0#), checkSeed:=checkSeed, _
@@ -9654,7 +9655,8 @@ End Function
 ' Прогноз задаётся регулятором ветви; оставшийся лимит проб сохраняется при повторе той же плоскости.
 Private Function TryReducedFieldCorrection(ByVal strainStep As Double, ByVal passes As Long, _
         ByRef solution() As Double, ByVal fieldRadius As Double, ByVal acceptedLambda As Double, _
-        Optional ByVal affineForecast As Boolean = False, Optional ByVal maximumCalls As Long = 0, Optional ByVal rectangular As Boolean = False) As Boolean
+        Optional ByVal affineForecast As Boolean = False, Optional ByVal maximumCalls As Long = 0, _
+        Optional ByVal rectangular As Boolean = False, Optional ByVal requireNondecreasingLoad As Boolean = False) As Boolean
     If mFieldConstraint Is Nothing Or strainStep <= 0# Or fieldRadius <= 0# Then Exit Function
     mReducedFieldDetails = "подготовка исходной системы"
     Dim savedSeed() As Double, savedScales() As Double, changed As Boolean, succeeded As Boolean
@@ -9788,7 +9790,12 @@ Private Function TryReducedFieldCorrection(ByVal strainStep As Double, ByVal pas
     End If
     Set hybrid = New CCoupledHybridSolver
     mReducedFieldDetails = "независимое нелинейное решение; " & seedName
-    If rectangular Then
+    If rectangular And requireNondecreasingLoad Then
+        ' Ноль последней координаты соответствует acceptedLambda. Нижняя граница действует только в этой пробе.
+        Set squareSystem = system: Set acceptance = system
+        solved = hybrid.TrySolveMinimaxReserve(squareSystem, normalized, remainingCalls, remainingSteps, squareResult, _
+            acceptance, rows, requireNonnegativeLast:=True)
+    ElseIf rectangular Then
         Set squareSystem = system: Set acceptance = system ' Прямая минимизация всех проектированных слабых строк, шести сил и того же скалярного условия сохраняет окончательную физическую приёмку.
         solved = hybrid.TrySolveLeastSquaresTrust(squareSystem, normalized, GeomMax(1, remainingCalls \ 2), GeomMax(1, remainingSteps \ 2), 0.5, _
             squareResult, relativeDifferenceStep:=0#, acceptance:=acceptance, residualCount:=rows)

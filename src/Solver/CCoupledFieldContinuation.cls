@@ -234,6 +234,17 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
     ' После двух основных прогнозов используется отдельный материальный старт; принятая история и общий срок едины.
     Dim previousLoad As Double, previousFraction As Double
     mTrace.ReadPoint mFields.Count - 1, previousFraction, previousLoad
+    Dim approach As Double, firstCut As Long, firstAttempt As Long
+    Dim deferredMaterial As CCoupledFieldMaterialControl, materialNominal As Double
+    If Not material Is Nothing And previousFraction = 1# And factor > previousLoad And priorUse < bandFloor Then
+        approach = MaterialApproachStep(material, anchor)
+        If approach > 0# And approach <= 0.5 * nominal Then
+            ' Когда цель близка по уже измеренному росту деформации, сначала уточняем короткий фазовый шаг.
+            Set deferredMaterial = material: materialNominal = nominal: Set material = Nothing
+            nominal = 2# * approach / STEP_GROWTH
+            firstCut = 1
+        End If
+    End If
     Dim probeShortStep As Boolean, prioritizeShort As Boolean, shortFirst As Boolean
     probeShortStep = (mTryOrdinary And material Is Nothing And previousFraction = 1# And factor < previousLoad)
     If probeShortStep And mFields.Count >= mVariableStart + 2 Then
@@ -253,6 +264,9 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
     Dim lastAttempt As Long, stage As EFieldCorrectionStage, deferredSeed(0 To MAX_STEP_CUTS) As Variant, earlyAffine As Boolean
     For predictor = 0 To 2
         If predictor = 2 Then
+            If Not deferredMaterial Is Nothing Then
+                Set material = deferredMaterial: nominal = materialNominal
+            End If
             hadMaterialControl = Not material Is Nothing
             If Not hadMaterialControl Then
                 Set material = mSolver.CreateGoverningFieldControl()
@@ -265,7 +279,9 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
         Dim attempt As Long
         lastAttempt = MAX_STEP_CUTS
         If predictor = 0 And probeShortStep Then lastAttempt = MAX_STEP_CUTS + 2
-        For attempt = 0 To lastAttempt
+        firstAttempt = 0
+        If predictor = 0 Then firstAttempt = firstCut
+        For attempt = firstAttempt To lastAttempt
             If mBudget.IsExpired Then Exit Function
             cut = attempt: stage = fcsUsual: earlyAffine = False
             If lastAttempt > MAX_STEP_CUTS And Not prioritizeShort And attempt > MAX_STEP_CUTS Then Exit For
@@ -398,12 +414,17 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
             End If
             If solved Then
                 solved = TryLocateMaterialCrossing(phase, desiredCoordinate, h, factor, found)
-            ElseIf predictor = 0 And stage = fcsUsual And cut = MAX_STEP_CUTS \ 2 And material Is Nothing Then
-                ' Если на растущей ветви последний шаг короче номинального, проверяем локальную секущую.
-                ' Нижний масштаб берём из той же последовательности делений относительно принятого шага.
-                If previousFraction = 1# And factor > previousLoad And lastLength > 0# And lastLength < nominal Then
-                    h = STEP_GROWTH * lastLength / (2# ^ MAX_STEP_CUTS)
-                    solved = TryForwardSecant(priorAccepted, anchor, factor, phase, desiredCoordinate, h, found)
+            ElseIf predictor = 0 And stage = fcsUsual And material Is Nothing Then
+                If previousFraction = 1# And factor > previousLoad And lastLength > 0# Then
+                    ' При расхождении знаков касательного и секущего прогнозов проверяем близкое равновесие
+                    ' без снижения нагрузки. При отказе этой пробы сохраняется обычное продолжение.
+                    If cut = 0 And factor = mPeak And tangentGuess < factor And lastLength >= nominal Then
+                        h = STEP_GROWTH * lastLength / (2# ^ (MAX_STEP_CUTS - 1))
+                        solved = TryForwardSecant(priorAccepted, anchor, factor, phase, desiredCoordinate, h, found, requireNondecreasingLoad:=True)
+                    ElseIf cut = MAX_STEP_CUTS \ 2 And lastLength < nominal Then
+                        h = STEP_GROWTH * lastLength / (2# ^ MAX_STEP_CUTS) ' Нижний масштаб тех же делений относительно принятого шага.
+                        solved = TryForwardSecant(priorAccepted, anchor, factor, phase, desiredCoordinate, h, found)
+                    End If
                 End If
             End If
             If solved Then
@@ -499,7 +520,6 @@ RejectTrial:
             If Len(mLastFailure) = 0 Then mLastFailure = mSolver.ResultMeta.DiagnosticDetails
             mSolver.DiscardStep
             If predictor = 0 And cut = 0 And Not material Is Nothing And priorUse < bandFloor And Not mBudget.IsExpired Then
-                Dim approach As Double
                 approach = MaterialApproachStep(material, anchor)
                 If approach > 0# And approach < nominal Then
                     Set material = Nothing ' Лидирующая точка может смениться. На следующем шаге проверяются все точки.
@@ -624,10 +644,11 @@ Private Function TryKeepRisingPath(ByRef previous() As Double, ByRef anchor() As
         TryKeepRisingPath = mSolver.TryRestoreControlledTrial(mOffset, mDirection, phase, target, found, original, mAbsolute, mRelative)
 End Function
 
-' При возврате по упругой ветви вместо принятия ложного спада задаём положительную проекцию
-' на последнюю секущую. Знак изменения нагрузки остаётся неизвестным и определяется равновесием.
+' Продолжает поле вдоль последней секущей. При конфликте прогнозов отдельная проба
+' ищет ближайшее равновесие с множителем от последнего принятого значения и выше.
 Private Function TryForwardSecant(ByRef previous() As Double, ByRef anchor() As Double, ByVal factor As Double, _
-        ByRef phase() As Double, ByRef target As Double, ByRef h As Double, ByRef found As Double) As Boolean
+        ByRef phase() As Double, ByRef target As Double, ByRef h As Double, ByRef found As Double, _
+        Optional ByVal requireNondecreasingLoad As Boolean = False) As Boolean
     Dim delta() As Double, forecast() As Double, i As Long, origin As Double, length As Double, guess As Double
     Dim prior As Double, fraction As Double, plane As New CCoupledFieldPhaseControl, selected As ICoupledFieldConstraint
     mTurnChecks = mTurnChecks + 1
@@ -641,8 +662,17 @@ Private Function TryForwardSecant(ByRef previous() As Double, ByRef anchor() As 
     For i = 1 To UBound(anchor): forecast(i) = anchor(i) + h / length * delta(i): Next i
     guess = factor + h / length * (factor - prior)
     plane.Initialize phase, target: Set selected = plane
-    If Not TryCorrection(phase, target, guess, found, forecast, h, factor, selected) Then Exit Function
+    If requireNondecreasingLoad Then
+        mRectangularAttempts = mRectangularAttempts + 1
+        If Not mSolver.TryGuidedEquilibrium(mOffset, mDirection, phase, target, guess, found, forecast, _
+                h, mAbsolute, mRelative, mIterations, constraint:=selected, refinedControl:=True, _
+                acceptedFieldRadius:=h, acceptedLambda:=factor, rectangularFieldCorrection:=True, requireNondecreasingLoad:=True) Then Exit Function
+        mRectangularAccepted = mRectangularAccepted + 1
+    Else
+        If Not TryCorrection(phase, target, guess, found, forecast, h, factor, selected) Then Exit Function
+    End If
     If Not TryLocateMaterialCrossing(phase, target, h, factor, found) Then Exit Function
+    If requireNondecreasingLoad And found < factor Then Exit Function
     mTurnSolved = mTurnSolved + 1
     TryForwardSecant = True
 End Function

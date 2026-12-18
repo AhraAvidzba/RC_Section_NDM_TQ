@@ -659,11 +659,12 @@ Private Function TrustStopCode(ByVal acceptance As ICoupledEquationAcceptance, B
     If mHasBest And mBestNorm <= residualTolerance Then TrustStopCode = 6
 End Function
 
-' Уменьшает максимальную невязку в уже масштабированных координатах после доверительной суммы квадратов.
+' Уменьшает максимальную невязку в уже масштабированных координатах, при необходимости с неотрицательной последней координатой.
 ' Все пробы и поправки ограничены остатком исходного бюджета; историю материала и физическую приёмку сохраняет вызывающая модель.
 Friend Function TrySolveMinimaxReserve(ByVal equations As ICoupledEquationSystem, ByRef initial() As Double, _
         ByVal maxEvaluations As Long, ByVal maxSteps As Long, ByRef solution() As Double, _
-        ByVal acceptance As ICoupledEquationAcceptance, ByVal residualCount As Long) As Boolean
+        ByVal acceptance As ICoupledEquationAcceptance, ByVal residualCount As Long, _
+        Optional ByVal requireNonnegativeLast As Boolean = False) As Boolean
     On Error GoTo ArithmeticFailure
     mFunctionCalls = 0: mJacobianCalls = 0: mSteps = 0: mAccepted = 0: mStopCode = 0: mTrustAccepted = False
     mHasBest = False: mBestNorm = 1E+300: Erase mBest: Erase mBestResidual: Erase solution
@@ -675,7 +676,12 @@ Friend Function TrySolveMinimaxReserve(ByVal equations As ICoupledEquationSystem
     Dim widths() As Double, movement() As Double, lp As New CCoupledMinimaxStep
     Dim i As Long, j As Long, cut As Long, radius As Double, predicted As Double, before As Double, after As Double, fraction As Double
     Dim improved As Boolean, valid As Boolean, unavailable As Boolean
+    Dim plane() As Double, boundary(1 To 1) As Double
     ReDim widths(1 To count): x = initial: radius = 0.25
+    If requireNonnegativeLast Then
+        x(count) = GeomMax(x(count), 0#)
+        ReDim plane(1 To count, 1 To 1): plane(count, 1) = -1# ' Для поправки d должно выполняться -d <= x.
+    End If
     If Not ReadResidual(equations, x, residual, unused, count, residualCount:=residualCount) Then GoTo Finished
     RecordTrustAcceptance acceptance, x, residual
     Do
@@ -689,12 +695,18 @@ Friend Function TrySolveMinimaxReserve(ByVal equations As ICoupledEquationSystem
         before = 0#
         For i = 1 To residualCount: before = GeomMax(before, Abs(residual(i))): Next i
         For j = 1 To count: widths(j) = radius: Next j
-        If Not lp.TryMinimize(matrix, residual, widths, movement, predicted) Then mStopCode = 3: Exit Do
+        If requireNonnegativeLast Then
+            boundary(1) = x(count)
+            If Not lp.TryMinimizeConstrained(matrix, residual, widths, plane, boundary, 1, movement, predicted) Then mStopCode = 3: Exit Do
+        Else
+            If Not lp.TryMinimize(matrix, residual, widths, movement, predicted) Then mStopCode = 3: Exit Do
+        End If
         improved = False: fraction = 1#
         For cut = 0 To 4
             If mFunctionCalls >= maxEvaluations Or mSteps >= maxSteps Then mStopCode = 2: Exit For
             trial = x
             For j = 1 To count: trial(j) = x(j) + fraction * movement(j): Next j
+            If requireNonnegativeLast And trial(count) < 0# Then trial(count) = 0# ' Убираем отрицательный остаток округления на границе.
             mSteps = mSteps + 1
             valid = ReadTrialResidual(equations, trial, nextResidual, unused, count, unavailable, residualCount)
             If valid Then
