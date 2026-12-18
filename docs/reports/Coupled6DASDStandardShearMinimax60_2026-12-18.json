@@ -1,0 +1,201 @@
+{
+  "archive_sha256": "f5a527f62b5a9fb1e7b057c3ed4b8f5f604249af9e6563fba4d515d17ec8516f",
+  "count": 60,
+  "lambda_value": 88.18639564138668,
+  "concrete_use": 0.3493808587417548,
+  "worst_residual": 0.968335563388333,
+  "continuation": [
+    {
+      "step": 1,
+      "axis": "last",
+      "part": 0.25,
+      "lambda_value": 88.47790119287528,
+      "equilibrium": {
+        "weak": 0.9785276058214244,
+        "force": 0.9774037963294735
+      },
+      "concrete": 0.3543641737023609,
+      "hoop": 0.05749263101277848,
+      "longitudinal": 0.1304742944714083,
+      "phase_error": 5.551115123125783e-17,
+      "distance": 0.2717372033874961,
+      "accepted": true
+    },
+    {
+      "step": 2,
+      "axis": "last",
+      "part": 1.0,
+      "lambda_value": 88.81813687775069,
+      "equilibrium": {
+        "weak": 7.662108219046723,
+        "force": 1.885573093018145
+      },
+      "concrete": 0.358759480757093,
+      "hoop": 0.05722742354366034,
+      "longitudinal": 0.13227960515217857,
+      "phase_error": -2.220446049250313e-16,
+      "distance": 1.1381257044593405,
+      "accepted": false
+    },
+    {
+      "step": 2,
+      "axis": "window",
+      "part": 0.5,
+      "lambda_value": 88.62620348981748,
+      "equilibrium": {
+        "weak": 0.4883514461981606,
+        "force": 0.48680040623756937
+      },
+      "concrete": 0.3562483403675117,
+      "hoop": 0.057430277385707246,
+      "longitudinal": 0.13154655843896737,
+      "phase_error": 0.0,
+      "distance": 0.5210891986978033,
+      "accepted": true
+    },
+    {
+      "step": 3,
+      "axis": "last",
+      "part": 1.0,
+      "lambda_value": 88.79822591682664,
+      "equilibrium": {
+        "weak": 3.723622856872427,
+        "force": 1.3189395466102192
+      },
+      "concrete": 0.35964261806663733,
+      "hoop": 0.05747660712820261,
+      "longitudinal": 0.13261866332866826,
+      "phase_error": -1.1102230246251565e-16,
+      "distance": 1.0674156397868027,
+      "accepted": false
+    },
+    {
+      "step": 3,
+      "axis": "window",
+      "part": 0.5,
+      "lambda_value": 88.70344248458066,
+      "equilibrium": {
+        "weak": 0.6418206036368425,
+        "force": 0.5306549001503071
+      },
+      "concrete": 0.35866091823228974,
+      "hoop": 0.05754194165653181,
+      "longitudinal": 0.1320861597386535,
+      "phase_error": -1.1102230246251565e-16,
+      "distance": 0.507424434976794,
+      "accepted": true
+    },
+    {
+      "step": 4,
+      "axis": "last",
+      "part": 1.0,
+      "lambda_value": 88.78984997491177,
+      "equilibrium": {
+        "weak": 0.8157105060587175,
+        "force": 0.33396300155840275
+      },
+      "concrete": 0.3598230389243848,
+      "hoop": 0.057581112076582806,
+      "longitudinal": 0.1326148445335893,
+      "phase_error": 0.0,
+      "distance": 1.0814490512373245,
+      "accepted": true
+    },
+    {
+      "step": 5,
+      "axis": "last",
+      "part": 1.0,
+      "lambda_value": 88.87635137529308,
+      "equilibrium": {
+        "weak": 0.5324773987302556,
+        "force": 0.3908595493553934
+      },
+      "concrete": 0.36056690849879147,
+      "hoop": 0.05766430135565671,
+      "longitudinal": 0.1331898953618556,
+      "phase_error": 0.0,
+      "distance": 1.0093714627885573,
+      "accepted": true
+    },
+    {
+      "step": 6,
+      "axis": "last",
+      "part": 1.0,
+      "lambda_value": 88.96329371688503,
+      "equilibrium": {
+        "weak": 0.8796166440766046,
+        "force": 0.8701325161516714
+      },
+      "concrete": 0.36183088667332847,
+      "hoop": 0.057728246452039854,
+      "longitudinal": 0.13372511841051693,
+      "phase_error": 2.220446049250313e-16,
+      "distance": 1.0036616128561653,
+      "accepted": true
+    },
+    {
+      "step": 7,
+      "axis": "last",
+      "part": 1.0,
+      "lambda_value": 89.04940414890086,
+      "equilibrium": {
+        "weak": 1.244850215685932,
+        "force": 1.2448502134090846
+      },
+      "concrete": 0.3635102301522544,
+      "hoop": 0.05774809611235436,
+      "longitudinal": 0.1342514285777726,
+      "phase_error": 0.0,
+      "distance": 1.0024288676948678,
+      "accepted": false
+    },
+    {
+      "step": 7,
+      "axis": "window",
+      "part": 0.5,
+      "lambda_value": 89.00602685508794,
+      "equilibrium": {
+        "weak": 1.097079291437395,
+        "force": 1.0965456803101181
+      },
+      "concrete": 0.3625635837335473,
+      "hoop": 0.05775115071757928,
+      "longitudinal": 0.1339777736216958,
+      "phase_error": 0.0,
+      "distance": 0.5014702266309354,
+      "accepted": false
+    },
+    {
+      "step": 7,
+      "axis": "last",
+      "part": 0.5,
+      "lambda_value": 89.0048206191493,
+      "equilibrium": {
+        "weak": 0.8229051268937627,
+        "force": 0.8224085707341301
+      },
+      "concrete": 0.3631423825082871,
+      "hoop": 0.057758869837214316,
+      "longitudinal": 0.13400774452959474,
+      "phase_error": -5.551115123125783e-17,
+      "distance": 0.5179805835050433,
+      "accepted": true
+    },
+    {
+      "step": 8,
+      "axis": "last",
+      "part": 1.0,
+      "lambda_value": 89.04484938650576,
+      "equilibrium": {
+        "weak": 0.6627704698947045,
+        "force": 0.6434238156683347
+      },
+      "concrete": 0.3640966735172012,
+      "hoop": 0.05778824379823789,
+      "longitudinal": 0.13431785047281805,
+      "phase_error": 2.220446049250313e-16,
+      "distance": 1.0159384751084075,
+      "accepted": true
+    }
+  ]
+}

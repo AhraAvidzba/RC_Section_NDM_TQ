@@ -81,15 +81,20 @@ def run_case(engine, driver, source, digest, output, points, mode, mask, attempt
             assert all(value in (None,'') for value in [*row[37:44],row[50]]), 'Выведен неподтверждённый предел или запас.'
         result['confirmed'] = (process.returncode == 0 and row[29] == 'OK' and row[51] == 'OK' and row[37] > 0
                                and seconds is not None and 0 < seconds <= budget)
+        if row[51] == 'OK' and not result['confirmed']:
+            raise ValueError('Штатный результат Excel не прошёл контроль прямого расчёта, повторного чтения или времени.')
     except (AssertionError, IndexError, KeyError, TypeError, ValueError, OSError) as exc:
+        result.update(status='HarnessError', confirmed=False)
         result['error'] = str(exc) or 'Расчёт и повторно открытая книга не прошли сверку настроек или результата.'
+        if process.returncode != 0 and b'0x80010100' in wrapper_log.read_bytes().lower():
+            result['transient_excel_rpc'] = True
     write_json(output / (folder.name + '.json'), result)
     print(f'{mode}/{mask:02d} #{attempt}, {result["status"]}, {result.get("factor")}, {result.get("seconds")}', flush=True)
     return result
 
 
 def run_matrix(args):
-    """Сохраняет независимые результаты двух режимов и повторяет только истечение времени при конкуренции."""
+    """Сохраняет результаты двух режимов и выполняет один последовательный повтор после таймаута или сбоя связи с Excel."""
     source = args.workbook.resolve(strict=True)
     digest = sha256(source.read_bytes()).hexdigest()
     args.out = args.out.resolve()
@@ -117,12 +122,12 @@ def run_matrix(args):
             key = futures[future]
             latest[key] = future.result()
             write_json(args.out / 'Latest.json', [latest[key] for key in queue if key in latest])
-    if args.workers > 1:
-        for mode, mask in queue:
-            if latest[(mode, mask)]['status'] == 'TimeOut':
-                latest[(mode, mask)] = run_case(engine, driver, source, digest, args.out, args.points, mode, mask, 2,
-                                               geometry, max_lambda)
-                write_json(args.out / 'Latest.json', [latest[key] for key in queue])
+    for mode, mask in queue:
+        first = latest[(mode, mask)]
+        if (first['status'] == 'TimeOut' and args.workers > 1) or first.get('transient_excel_rpc'):
+            latest[(mode, mask)] = run_case(engine, driver, source, digest, args.out, args.points, mode, mask, 2,
+                                           geometry, max_lambda)
+            write_json(args.out / 'Latest.json', [latest[key] for key in queue])
     assert sha256(source.read_bytes()).hexdigest() == digest, 'Исходная книга изменилась во время серии.'
     return int(any(not row['confirmed'] for row in latest.values()))
 

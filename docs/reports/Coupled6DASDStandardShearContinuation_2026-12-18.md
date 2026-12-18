@@ -28,6 +28,8 @@
 
 Отдельное сокращение копирований при построении касательной нативного ASD также не дало устойчивого улучшения. Полный Qy снова завершился по времени при λ = 88,186396. Полный My+T+Qy дал 25,0505915 с теми же побайтно совпадающими полями до максимума и теми же диаграммами за 140,06 с против 121,94 с в предыдущей сборке. Быстрый My+T+Qy снова завершился по времени. Замеры шли при параллельной работе Excel. Эта реализация касательной осталась в отдельной книге.
 
+После повторного интегрирования первых 60 состояний независимый минимаксный корректор продолжил Qy от λ = 88,186396 до λ = 89,044849. Приняты восемь новых локальных равновесий с обновлением материальной истории. Контрольная плоскость строится по последней секущей или по хорде трёх шагов. В конце использовано 36,41 % предела сжатия. В [протоколе](Coupled6DASDStandardShearMinimax60_2026-12-18.json) сохранены и удовлетворившие условиям точки, и отклонённые пробы. Материальное завершение Qy остаётся открытым.
+
 ## Полое сечение, одиночные T, Qx и Qy
 
 Все двенадцать одиночных расчётов в полном режиме и двенадцать в быстром прошли сверку сохранённых книг при двух контурах хомута. Для [полных T, Qx и Qy обоих знаков](Coupled6DASDStandardHollowTQQ_2026-12-18.json) независимо восстановлены напряжения и напряжённо-деформированное состояние всех 349 точек истории. T завершился по сжатию бетона. Qx и Qy завершились по деформациям стали.
@@ -39,5 +41,6 @@
 ```powershell
 python -B -X utf8 tools/diagnostics/Test-CoupledRecipeMatrix.py tests/fixtures/CoupledStandardCompositeFivePaths_20261218.zip docs/regression/Coupled6D/CompositeFivePaths.json --replay
 python -B -X utf8 tools/diagnostics/Test-CoupledStandardShearSecants.py tests/fixtures/CoupledStandardShearSecant55_20261218.zip docs/regression/Coupled6D/ShearSecant55.json
+python -B -X utf8 tools/diagnostics/Test-CoupledStandardShearSecants.py tests/fixtures/CoupledStandardShearSecant55_20261218.zip docs/regression/Coupled6D/ShearMinimax60.json --prefix 60 --minimax-steps 8
 python -B -X utf8 tools/diagnostics/Test-CoupledHollowQxMirror.py tests/fixtures/CoupledStandardHollowTQQ_20261218.zip docs/regression/Coupled6D/HollowQxMirror.json
 ```
