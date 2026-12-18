@@ -47,6 +47,7 @@ Friend Function Confirm(ByVal branch As CCoupledFieldContinuation) As Boolean
     Dim i As Long, field() As Double, top As Double, actual() As Double, estimate As Double
     Dim kind As ECoupledPhysicalLimitKind, point As Long, side As Long, use As Double, materialError As Double
     Dim material As Boolean, tailError As Double, cachedPeak As Long
+    Dim incomingPeak As Long, incomingError As Double, incomingActual() As Double
     Do
         If mBudget.IsExpired Then Exit Function
         branch.CopyAccepted fields, trace
@@ -88,6 +89,22 @@ Friend Function Confirm(ByVal branch As CCoupledFieldContinuation) As Boolean
             ". Неопределённости равновесий " & CStr(estimate) & " и " & CStr(tailError) & "."
         If mPolicy.HasRequiredPeakDrop(top, estimate, load, tailError) Then Exit Do
         If HasSupportingDrop(branch, fields, trace, peak, top, estimate, load, tailError) Then Exit Do
+        If estimate >= top Then
+            ' Проверяем ту же точку на фазе по фактически принятому приращению.
+            If incomingPeak <> peak Then
+                incomingPeak = peak: incomingError = 0#
+                If Not ReadAcceptedPoint(branch, fields, peak, top, incomingError, incomingActual, useIncomingPhase:=True) Then incomingError = 0#
+            End If
+            If incomingError > 0# And incomingError < estimate Then
+                If mPolicy.HasRequiredPeakDrop(top, incomingError, load, tailError) Then
+                    estimate = incomingError: actual = incomingActual
+                    mDetails = "После пика " & CStr(top) & " достигнуто " & CStr(load) & _
+                        ". Неопределённости равновесий " & CStr(estimate) & " и " & CStr(tailError) & _
+                        ". Пик проверен на фазе по его входящему приращению."
+                    Exit Do
+                End If
+            End If
+        End If
         If Not branch.AdvanceDropWitness Then Exit Function
     Loop
     If mBudget.IsExpired Then Exit Function
@@ -130,11 +147,12 @@ End Function
 
 ' Восстанавливает состояние перед точкой и проверяет её усилия без изменения основной истории.
 Private Function ReadAcceptedPoint(ByVal branch As CCoupledFieldContinuation, ByVal fields As Collection, _
-        ByVal index As Long, ByVal factor As Double, ByRef estimate As Double, ByRef actual() As Double) As Boolean
+        ByVal index As Long, ByVal factor As Double, ByRef estimate As Double, ByRef actual() As Double, _
+        Optional ByVal useIncomingPhase As Boolean = False) As Boolean
     Dim pointActual As Variant, restored As Boolean
     mCheckpointChecks = mCheckpointChecks + 1
     If Not mSource.TryRecordedPeakError(mSpec, mOffset, mDirection, fields, index, factor, estimate, _
-        mIterations, pointActual, branch.CheckpointBefore(index), restored, mObserver) Then Exit Function
+        mIterations, pointActual, branch.CheckpointBefore(index), restored, mObserver, useIncomingPhase) Then Exit Function
     If restored Then mCheckpointHits = mCheckpointHits + 1
     actual = pointActual
     ReadAcceptedPoint = True

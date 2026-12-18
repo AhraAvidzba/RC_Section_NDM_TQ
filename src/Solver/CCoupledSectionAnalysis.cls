@@ -835,6 +835,9 @@ Interrupted:
     If Not trace Is Nothing Then trace.ReadAcceptedStage RELATIVE_TOLERANCE, best, declined, descending
     Set meta = New CResultMeta
     awaitingPeak = controlled.ReadMaterialEnd(kind, point, side, use, materialError)
+    reason = reason & " | " & controlled.Diagnostics()
+    pointDetails = check.DiagnosticDetails
+    If Len(pointDetails) > 0 Then reason = reason & " | " & pointDetails
     meta.SetResult rsTimeOut, rcTimeLimitReached, rkCapacity, _
         mCapacityPolicy.UnfinishedComment(mCapacityBudget.LimitComment, declined, descending, False, materialAwaitingPeak:=awaitingPeak), reason
     best = controlled.BestLambda
@@ -2922,7 +2925,8 @@ End Function
 Friend Function TryRecordedPeakError(ByVal spec As CMaterialModelSpec, ByRef offset() As Double, ByRef direction() As Double, _
         ByVal fields As Collection, ByVal index As Long, ByVal top As Double, ByRef estimate As Double, ByVal iterations As Long, _
         Optional ByRef peakActual As Variant, Optional ByVal checkpoint As CCoupledASDHistoryCheckpoint = Nothing, _
-        Optional ByRef checkpointRestored As Boolean = False, Optional ByRef observer As CCoupledNewtonSolver = Nothing) As Boolean
+        Optional ByRef checkpointRestored As Boolean = False, Optional ByRef observer As CCoupledNewtonSolver = Nothing, _
+        Optional ByVal useIncomingPhase As Boolean = False) As Boolean
     checkpointRestored = False
     If observer Is Nothing Then
         Dim concrete As New CCoupledConcreteResponse, response As New CCoupledReinforcedResponse, models As Object
@@ -2940,8 +2944,13 @@ Friend Function TryRecordedPeakError(ByVal spec As CMaterialModelSpec, ByRef off
     Dim older() As Double, prior() As Double, field() As Double, movement() As Double, phase() As Double
     Dim coordinate As Double, spacing As Double, found As Double, checked() As Double, actual() As Double, i As Long
     older = fields(index - 2): prior = fields(index - 1): field = fields(index): movement = prior
-    For i = 1 To UBound(movement): movement(i) = prior(i) - older(i): Next i
-    If Not solver.SelectSpatialDirectionControl(older, prior, movement, phase, coordinate, spacing) Then Exit Function
+    If useIncomingPhase Then
+        For i = 1 To UBound(movement): movement(i) = field(i) - prior(i): Next i
+        If Not solver.SelectSpatialDirectionControl(prior, field, movement, phase, coordinate, spacing) Then Exit Function
+    Else
+        For i = 1 To UBound(movement): movement(i) = prior(i) - older(i): Next i
+        If Not solver.SelectSpatialDirectionControl(older, prior, movement, phase, coordinate, spacing) Then Exit Function
+    End If
     coordinate = 0#
     For i = 1 To UBound(phase): coordinate = coordinate + phase(i) * field(i): Next i
     Dim direct As Boolean

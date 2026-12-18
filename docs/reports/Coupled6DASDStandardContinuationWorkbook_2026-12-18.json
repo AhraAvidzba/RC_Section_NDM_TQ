@@ -1,0 +1,42 @@
+{
+  "compiled": true,
+  "source_sha256": "b9d9cfe07074dece011945443d0f58f9db05337ed17dbb6ed97fe5809b666d9f",
+  "modules": [
+    "CCoupledFieldContinuation",
+    "CCoupledFieldPeakSearch",
+    "CCoupledSectionAnalysis"
+  ],
+  "production_sha256": "5f18972e19b92db566bf198806258d503897d3940550002cba3507f53dde0950",
+  "solver_results": {
+    "32": {
+      "status": "OK",
+      "attempt": 1,
+      "points": 100,
+      "factor": 183.0094246932945,
+      "seconds": 93.6953125,
+      "criterion": {
+        "reason": "drop",
+        "end_lambda": 169.77654155558,
+        "observed_drop_percent": 7.2307112925421695,
+        "certified_drop_percent": 5.992867526357104,
+        "peak_error": 1.31885844174455,
+        "end_error": 1.0255497526265
+      }
+    },
+    "57": {
+      "status": "OK",
+      "attempt": 1,
+      "points": 100,
+      "factor": 172.9496634868424,
+      "seconds": 85.208984375,
+      "criterion": {
+        "reason": "drop",
+        "end_lambda": 16.8757655892306,
+        "observed_drop_percent": 90.24238310211314,
+        "certified_drop_percent": 54.37902424704528,
+        "peak_error": 135.750809105537,
+        "end_error": 0.0947147484416743
+      }
+    }
+  }
+}

@@ -1,0 +1,134 @@
+[
+  {
+    "mode": "peak",
+    "mask": 32,
+    "geometry": "Circle",
+    "verification": {
+      "status": "OK",
+      "attempt": 1,
+      "points": 100,
+      "factor": 183.0094246932945,
+      "seconds": 93.0859375,
+      "criterion": {
+        "reason": "drop",
+        "end_lambda": 169.77654155558,
+        "observed_drop_percent": 7.2307112925421695,
+        "certified_drop_percent": 5.992867526357104,
+        "peak_error": 1.31885844174455,
+        "end_error": 1.0255497526265
+      }
+    },
+    "fields": 51,
+    "max_equilibrium": 0.994069642305594,
+    "best_lambda": 183.0094246932945,
+    "terminal": 169.77654155557988,
+    "terminal_concrete": 0.05954293704226163,
+    "trace_sha256": "a888a88d20eb34e2619bc33b798be4d3c25d023c717cd9e8d4686691d7715508",
+    "workbook_sha256": "18836f6e62702d08d105ad569096934c800e4a6ca23867f3f6f21bc1ef5e0b44"
+  },
+  {
+    "mode": "peak",
+    "mask": 53,
+    "geometry": "Circle",
+    "verification": {
+      "status": "OK",
+      "attempt": 1,
+      "points": 100,
+      "factor": 172.72633553167552,
+      "seconds": 30.4140625,
+      "criterion": {
+        "reason": "material",
+        "limit_kind": 2,
+        "point": 143,
+        "station": -1,
+        "utilization": 0.996756354288995,
+        "strain": 0.00348864724001148,
+        "strain_limit": 0.0035,
+        "lambda_error": 0.693808626876269,
+        "end_lambda": 172.72633553167552
+      }
+    },
+    "fields": 45,
+    "max_equilibrium": 0.939854607251356,
+    "best_lambda": 172.72633553167552,
+    "terminal": 172.72633553167552,
+    "terminal_concrete": 0.9967563542893292,
+    "trace_sha256": "7d1ebda0357d5d275c779eeb2dc824cb4bd10e779a1e13cdb07b047b41ca96cc",
+    "workbook_sha256": "18836f6e62702d08d105ad569096934c800e4a6ca23867f3f6f21bc1ef5e0b44"
+  },
+  {
+    "mode": "full",
+    "mask": 32,
+    "geometry": "Circle",
+    "verification": {
+      "status": "NumFail",
+      "attempt": 1,
+      "points": 100,
+      "reason": "Достигнуто λ = 0 при постоянной нагрузке на нисходящей ветви: предел деформаций не достигнут."
+    },
+    "fields": 64,
+    "max_equilibrium": 0.9963120144710254,
+    "best_lambda": 183.0094246932945,
+    "terminal": 0.0,
+    "terminal_concrete": 0.0622521547875433,
+    "trace_sha256": "5756a7bfcde8f0569d354983e64f0573015a73934b1410ead4966cc68108d0ae",
+    "workbook_sha256": "18836f6e62702d08d105ad569096934c800e4a6ca23867f3f6f21bc1ef5e0b44"
+  },
+  {
+    "mode": "peak",
+    "mask": 48,
+    "geometry": "PointedSection",
+    "verification": {
+      "status": "OK",
+      "attempt": 1,
+      "points": 100,
+      "factor": 77.42575332490297,
+      "seconds": 47.525390625,
+      "criterion": {
+        "reason": "drop",
+        "end_lambda": 61.0301010947035,
+        "observed_drop_percent": 21.175967331435743,
+        "certified_drop_percent": 17.759721311916564,
+        "peak_error": 0.729609814890106,
+        "end_error": 2.04502107094349
+      }
+    },
+    "fields": 41,
+    "max_equilibrium": 0.9991916696374482,
+    "best_lambda": 77.42575332490297,
+    "terminal": 61.03010109470352,
+    "terminal_concrete": 0.06861251110961687,
+    "trace_sha256": "f5be5345a0b1f43049b4137e3f4537a2c947a828c97399e247c12e68a66b0c28",
+    "workbook_sha256": "18836f6e62702d08d105ad569096934c800e4a6ca23867f3f6f21bc1ef5e0b44"
+  },
+  {
+    "mode": "peak",
+    "mask": 44,
+    "geometry": "Rectangle",
+    "verification": {
+      "status": "OK",
+      "attempt": 1,
+      "points": 100,
+      "factor": 25.05059150116986,
+      "seconds": 110.25390625,
+      "criterion": {
+        "reason": "material",
+        "limit_kind": 2,
+        "point": 146,
+        "station": 1,
+        "utilization": 0.999099861930322,
+        "strain": 0.00349684951675613,
+        "strain_limit": 0.0035,
+        "lambda_error": 0.0211388530857191,
+        "end_lambda": 25.05059150116986
+      }
+    },
+    "fields": 60,
+    "max_equilibrium": 0.9946855404647708,
+    "best_lambda": 25.05059150116986,
+    "terminal": 25.05059150116986,
+    "terminal_concrete": 0.9990998619266056,
+    "trace_sha256": "e571b27fc45134920f34a2434348882ba064aa5f9e8a43f897a19160c5743705",
+    "workbook_sha256": "18836f6e62702d08d105ad569096934c800e4a6ca23867f3f6f21bc1ef5e0b44"
+  }
+]

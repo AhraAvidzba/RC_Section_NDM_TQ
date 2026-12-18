@@ -261,6 +261,27 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
             End If
         End If
     End If
+    Dim tryShortFirst As Boolean, firstShortCut As Long
+    firstShortCut = MAX_STEP_CUTS \ 2
+    If mTryOrdinary And material Is Nothing And mDesignIndex > 0 And firstCut = 0 And previousFraction = 1# Then
+        If factor > previousLoad And factor < mPeak And mFields.Count >= mVariableStart + 3 Then
+            ' После малого возврата на нисходящем участке сначала проверяем короткий шаг.
+            mTrace.ReadPoint mFields.Count - 2, earlierFraction, earlierLoad
+            tryShortFirst = (earlierFraction = 1# And factor < earlierLoad And earlierLoad < mPeak)
+        ElseIf factor = mPeak And factor = previousLoad Then
+            ' При одинаковой нагрузке двух полей начинаем с длины последнего принятого шага.
+            Dim earlierField() As Double, acceptedSize As Double
+            earlierField = mFields(mFields.Count - 1)
+            acceptedSize = mSolver.SpatialFieldDistance(earlierField, anchor)
+            If acceptedSize > 0# And acceptedSize <= nominal / STEP_GROWTH Then
+                tryShortFirst = True: firstShortCut = 1
+                Do While firstShortCut < MAX_STEP_CUTS
+                    If nominal / 2# ^ firstShortCut <= acceptedSize Then Exit Do
+                    firstShortCut = firstShortCut + 1
+                Loop
+            End If
+        End If
+    End If
     Dim lastAttempt As Long, stage As EFieldCorrectionStage, deferredSeed(0 To MAX_STEP_CUTS) As Variant, earlyAffine As Boolean
     For predictor = 0 To 2
         If predictor = 2 Then
@@ -280,10 +301,14 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
         lastAttempt = MAX_STEP_CUTS
         If predictor = 0 And probeShortStep Then lastAttempt = MAX_STEP_CUTS + 2
         firstAttempt = 0
-        If predictor = 0 Then firstAttempt = firstCut
+        If predictor = 0 Then
+            firstAttempt = firstCut
+            If tryShortFirst Then firstAttempt = -1
+        End If
         For attempt = firstAttempt To lastAttempt
             If mBudget.IsExpired Then Exit Function
             cut = attempt: stage = fcsUsual: earlyAffine = False
+            If attempt < 0 Then cut = firstShortCut
             If lastAttempt > MAX_STEP_CUTS And Not prioritizeShort And attempt > MAX_STEP_CUTS Then Exit For
             If predictor = 0 And prioritizeShort Then
                 ' Если обычные пробы отклонены, резерв получает их прогнозы в исходном порядке.
@@ -934,7 +959,7 @@ Private Sub StopUnfinished(ByVal timedOut As Boolean, Optional ByVal reason As S
 End Sub
 
 ' Формирует короткие проверяемые счётчики без доступа к Excel или файлам.
-Private Function Diagnostics() As String
+Friend Function Diagnostics() As String
     Diagnostics = "Продолжение полного поля: принято " & CStr(mAccepted) & ", отклонено " & CStr(mRejected) & _
         ", максимум lambda " & CStr(mPeak) & ", общий счётчик " & CStr(mBudget.ElapsedSeconds) & " с."
     If mTryOrdinary Then Diagnostics = Diagnostics & " Обычная поправка: " & CStr(mOrdinaryAccepted) & "/" & CStr(mOrdinaryAttempts) & "."
