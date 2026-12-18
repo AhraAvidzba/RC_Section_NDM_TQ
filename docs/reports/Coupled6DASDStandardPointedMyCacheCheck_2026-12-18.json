@@ -1,0 +1,47 @@
+{
+  "count": 57,
+  "field_count": 60,
+  "trace_sha256": "a2f0fb7b97cffdba995236f6526972f5b882e273f6990a73834ff565c3a13040",
+  "rechecked_workbook": "e1bbe2e6c05da79b4e65d0be0b147b7603d901bb11a417e3342c1d601a2f017d",
+  "baseline_workbook": "773c72dd4b5e68a3f045b4fd53b70eb46329ee257836b82cc0c6c14186868aff",
+  "new_source": "1aa05fb337001d56e5bcf738b693f6bd6aaf27f351c0c0b6cd4117e78184c6ae",
+  "prior_source": "94265c143d6bab86faf2151340dd8035a976759803c6e5143adc405ed33f81ac",
+  "report": {
+    "geometry": "PointedSection",
+    "mode": "peak",
+    "component": "My",
+    "mask": 4,
+    "sign": "minus",
+    "load": -3.0,
+    "budget": 120,
+    "confirmed": true,
+    "status": "OK",
+    "return_code": 0,
+    "reason": "Максимум нагрузки на прослеженной ветви",
+    "direct": "OK",
+    "method": "CoupledDeformationControl",
+    "points": 100,
+    "factor": 272.09023335413144,
+    "ultimate": [
+      0,
+      0,
+      -816.2707000623943,
+      0,
+      0,
+      0
+    ],
+    "criterion": {
+      "reason": "material",
+      "limit_kind": 1,
+      "point": 174,
+      "station": 1,
+      "utilization": 0.99489796215108,
+      "strain": 0.024872449053777,
+      "strain_limit": 0.025,
+      "lambda_error": 0.148396828834575,
+      "end_lambda": 270.079341703196
+    },
+    "seconds": 42.599609375,
+    "workbook_sha256": "e1bbe2e6c05da79b4e65d0be0b147b7603d901bb11a417e3342c1d601a2f017d"
+  }
+}
