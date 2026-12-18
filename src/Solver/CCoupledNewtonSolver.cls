@@ -3621,6 +3621,15 @@ Private Function SolveCorrectionCore(ByRef field() As Double, ByRef correction()
     SolveCorrectionCore = mSystem.Solve(augmented, correction, size)
 End Function
 
+' Возвращает направление уточнения пробного поля с сохранённой касательной управляющей строки.
+Friend Function TryControlledTrialDirection(ByRef correction() As Double) As Boolean
+    RequireCandidate
+    If Not mControlActive Or mEnvelopeControl Or WallTimeExpired Then Exit Function
+    If Not Evaluate(mCandidate, True, True, recordTrial:=Not mUseSpatialHistory, _
+            consistentBranch:=mConsistentControl, refinedBranch:=mRefinedControlTangent) Then Exit Function
+    TryControlledTrialDirection = SolveCorrection(mCandidate, correction)
+End Function
+
 ' Пересматривает ветви стали без изменения принятой истории и базовой матрицы.
 ' После отказа локального направления использует касательную бетонного остатка.
 Private Sub RefineSteelCorrection(ByRef field() As Double, ByRef correction() As Double, ByVal useFieldTangent As Boolean)

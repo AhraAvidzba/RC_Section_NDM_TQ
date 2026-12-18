@@ -224,10 +224,16 @@ Friend Property Get HasTargetCheckpoint() As Boolean
 End Property
 
 ' Возобновляет силовой участок один раз, без обнуления истории и повторной приёмки цели.
-Friend Sub ContinueAfterTarget()
+Friend Sub ContinueAfterTarget(Optional ByVal fieldStart As Double = 0#)
     If Not HasTargetCheckpoint Then Err.Raise 5, "CCoupledLoadContinuation", "Нет принятой точки для продолжения поиска."
     Dim increment As Double: increment = mNextIncrement
     mNextIncrement = 0#
+    If fieldStart > 0# Then
+        ' Секущая начинается с полностью приложенной нагрузки и одного шага вдоль выбранного пути.
+        increment = mSolver.InitialVariableIncrement(mDirection, LowerOf(increment, fieldStart))
+        mPreferDeformationAfterInitial = True
+        mNormalizedInitialStep = True
+    End If
     FollowCapacitySteps increment, mResumeMaximum, False
 End Sub
 

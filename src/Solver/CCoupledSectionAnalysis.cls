@@ -326,14 +326,19 @@ Private Function SolveCapacityFixed(ByVal loads As CSectionLoadState, ByVal load
     If Not CapacityRetryCode(meta.ResultCode) Then Exit Function
     Dim repeated As CCapacityResult, repeatedTrace As CCoupledLoadTrace, repeatedFields As Collection
     Dim retryInitial As Double, retryTolerance As Double
-    Dim retryRecoveredTurn As Boolean
-    If Not provisionalPeakOutgrown And Not mCapacityStopAfterPeak And Not unresolvedMaterial And Not acceptedTrace Is Nothing Then
+    Dim retryRecoveredTurn As Boolean, postTargetRetry As Boolean
+    ' В User повторяем исходную историю до заданного НДС. Уменьшение шага касается только продолжения за единицей.
+    postTargetRetry = Not mAutomaticIntegration And Not prepareJointArc And maximumLambda > 1# And _
+        Not mBuildingQuadratureGuide And Not mFollowingQuadratureGuide And Not provisionalPeakOutgrown
+    If postTargetRetry Then
+        governingLower = GeomMax(governingLower, result.ConfirmedLowerLambda)
+    ElseIf Not provisionalPeakOutgrown And Not mCapacityStopAfterPeak And Not unresolvedMaterial And Not acceptedTrace Is Nothing Then
         Dim retryAccuracy As New CCoupledSearchAccuracy
         retryAccuracy.Initialize LambdaTolerance, relativeLambdaTolerance
         retryRecoveredTurn = acceptedTrace.HasRecoveredTurn(retryAccuracy, currentOnly:=False)
     End If
     ' Принятый прогноз знакового перехода проверяется первым; независимое начало используется при отказе выхода.
-    Dim useAcceptedSeeds As Boolean: useAcceptedSeeds = Not provisionalPeakOutgrown And Not mCapacityStopAfterPeak And _
+    Dim useAcceptedSeeds As Boolean: useAcceptedSeeds = Not postTargetRetry And Not provisionalPeakOutgrown And Not mCapacityStopAfterPeak And _
         Not unresolvedMaterial And Not retryRecoveredTurn
     Dim retryWithSmallerStart As Boolean: retryWithSmallerStart = useAcceptedSeeds And failedPrincipalDeparture
     Dim retryInterrupted As Boolean, retryDescription As String
@@ -342,7 +347,7 @@ RetryCapacity:
     retryInitial = initialLambda: retryTolerance = LambdaTolerance: retryInterrupted = False
     physicalFieldRetry = Not useAcceptedSeeds And Not provisionalPeakOutgrown And Not mCapacityStopAfterPeak And _
         Not mBuildingQuadratureGuide And Not mFollowingQuadratureGuide
-    If Not useAcceptedSeeds And Not provisionalPeakOutgrown And Not physicalFieldRetry Then retryInitial = initialLambda / 10#
+    If Not postTargetRetry And Not useAcceptedSeeds And Not provisionalPeakOutgrown And Not physicalFieldRetry Then retryInitial = initialLambda / 10#
     If retryInitial <= 0# Or retryTolerance <= 0# Then
         result.AppendCoupledSearchDiagnostic "Уточняющий повтор ASD не выполнен: уменьшенный начальный шаг или допуск lambda не представим положительным Double."
         Exit Function
@@ -366,6 +371,8 @@ FinishRetry:
     mShortRecoveredTurn = False
     If provisionalPeakOutgrown Then
         retryDescription = "После превышения оценки раннего максимума выполнен штатный полный поиск от исходной нагрузки. "
+    ElseIf postTargetRetry Then
+        retryDescription = "Повтор ASD по исходной пропорциональной истории до единицы, далее один нормированный шаг и продолжение по полю. "
     ElseIf useAcceptedSeeds Then
         retryDescription = "Повтор ASD с нулевой историей от исходной нагрузки. Начальное приближение знаковой границы берётся из принятого равновесия и найденного поля границы. "
     ElseIf physicalFieldRetry Then
@@ -522,7 +529,7 @@ PrepareCapacityResponse:
     If directShearContinuation Then solver.UseAssembledShearFace
     Dim proportionalStart As Boolean, firstPath As CLoadPathVector, descriptor As New CLoadPathDescriptor
     proportionalStart = mCalibratedASD And Not mAutomaticIntegration And Not prepareJointArc And _
-        Not normalizeInitialStep And maximumLambda > 1# And Not mBuildingQuadratureGuide And Not mFollowingQuadratureGuide
+        maximumLambda > 1# And Not mBuildingQuadratureGuide And Not mFollowingQuadratureGuide
     Set firstPath = path
     If proportionalStart Then Set firstPath = BuildPath(loads, descriptor.KeyForComponentMask(63))
     If mCalibratedASD Then
@@ -540,7 +547,7 @@ PrepareCapacityResponse:
     fullFieldStart = mCalibratedASD And Not prepareJointArc And _
         Not mBuildingQuadratureGuide And Not mFollowingQuadratureGuide
     If fullFieldStart Then
-        If normalizeInitialStep Then
+        If normalizeInitialStep And Not proportionalStart Then
             branch.TraceMaterialLimit response, initialLambda, GeomMin(maximumLambda, GeomMax(2#, 2# * initialLambda)), _
                 LambdaTolerance, preferDeformationOnStall:=True, preferDeformationAfterInitial:=True, normalizeInitialStep:=True, searchAccuracy:=accuracyPolicy
         Else
@@ -561,7 +568,11 @@ PrepareCapacityResponse:
                     mOnDesignRamp = False
                     If captureTarget Then SaveRequestedTarget branch, solver, firstPath, spec, concrete, response, models, fc, ft
                     If HasShearWithFixedLoads(path) Then solver.PrepareMeanTensionEquation concrete, mEb
-                    branch.ContinueAfterTarget
+                    If normalizeInitialStep Then
+                        branch.ContinueAfterTarget initialLambda / 10#
+                    Else
+                        branch.ContinueAfterTarget
+                    End If
                     Set earlyField = Nothing
                 Else
                     Set path = firstPath

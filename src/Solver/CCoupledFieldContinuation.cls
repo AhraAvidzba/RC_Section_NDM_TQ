@@ -607,6 +607,7 @@ InspectSolvedTrial:
                         If Not material Is Nothing Then newMaterial = (kind <> material.Kind Or point <> material.Point Or side <> material.Side)
                         If newMaterial Then
                             If TryCandidateMaterialEvent(field, found, phase, desiredCoordinate, h, factor, point, side, kind, candidateMaterial) Then
+                                use = mSolver.GoverningMaterialUse(False, point, kind, criticalStation:=side)
                                 Set material = candidateMaterial: endVerified = True: uncertaintyReady = True
                             End If
                         End If
@@ -1215,8 +1216,71 @@ NextCorrection:
     RefineMaterialEquilibrium = mSolver.TryCheckForceField(load, field, mAbsolute, mRelative)
 End Function
 
+' Уточняет исходный кандидат до принятия истории. Сохраняет активное ограничение, равновесие и направление шага.
+Private Function TryRefineMaterialEvent(ByVal material As CCoupledFieldMaterialControl, ByRef phase() As Double, _
+        ByVal coordinate As Double, ByVal priorFactor As Double, ByRef field() As Double, ByRef factor As Double) As Boolean
+    Dim correction() As Double, anchor() As Double, trial() As Double, verified() As Double, actual() As Double
+    Dim width As Double, distance As Double, lower As Double, upper As Double, part As Double
+    Dim i As Long, attempt As Long, candidate As Double, solved As Double, remaining As Double, estimate As Double
+    Dim point As Long, side As Long, kind As ECoupledPhysicalLimitKind, utilization As Double
+    Dim admissible As Boolean, advance As Double, extent As Double, tolerance As Double
+    tolerance = mPolicy.MaterialTolerance(factor, factor)
+    If mBudget.IsExpired Or mRemainder >= tolerance Then Exit Function
+    If Not mSolver.TryControlledTrialDirection(correction) Then Exit Function
+    mSolver.CopyAccepted anchor
+    width = mSolver.SpatialFieldDistance(anchor, field)
+    If width <= 0# Then Exit Function
+    part = 1#: upper = 1#: trial = field
+    ' Дробим одну поправку до допустимого поля. Затем уточняем границу допустимости,
+    ' поскольку при смене активной ветви чувствительность нагрузки может меняться скачком.
+    For attempt = 1 To 2 * MAX_STEP_CUTS
+        If mBudget.IsExpired Then Exit Function
+        candidate = factor + part * correction(UBound(correction))
+        admissible = False
+        If candidate <= 0# Or candidate > mMaximum Or Abs(candidate - factor) >= tolerance Then GoTo NextFraction
+        If mDesignIndex = 0 And factor < 1# And candidate >= 1# Then GoTo NextFraction
+        For i = 1 To UBound(field): trial(i) = field(i) + part * correction(i): Next i
+        If mSolver.SpatialFieldDistance(field, trial) > width Then GoTo NextFraction
+        ' Проекция изменения от исходного кандидата может быть отрицательной. Проверяем весь ход от принятого поля.
+        mSolver.SpatialIncrementAdvances anchor, field, trial, advance, extent
+        If extent <= 0# Then GoTo NextFraction
+        distance = mSolver.SpatialFieldDistance(anchor, trial)
+        If distance <= 0# Or distance > 2# * width Or advance + extent < 0.5 * distance Then GoTo NextFraction
+        mSolver.DiscardStep
+        mMaterialCorrections = mMaterialCorrections + 1
+        If Not mSolver.TryGuidedEquilibrium(mOffset, mDirection, phase, coordinate, candidate, solved, trial, width, _
+                mAbsolute, mRelative, 0, checkSeed:=True, constraint:=material, refinedControl:=True) Then GoTo NextFraction
+        If solved <> candidate Then GoTo NextFraction
+        mSolver.CopyTrial verified, actual
+        For i = 1 To UBound(field)
+            If verified(i) <> trial(i) Then GoTo NextFraction
+        Next i
+        If mSolver.CandidateEquilibriumUse(mAbsolute, mRelative) > 1# Then GoTo NextFraction
+        utilization = mSolver.GoverningMaterialUse(False, point, kind, criticalStation:=side)
+        If utilization > 1# Or Not mPolicy.IsMaterialStrainLocalized(utilization) Then GoTo NextFraction
+        If kind <> material.Kind Or point <> material.Point Or side <> material.Side Then GoTo NextFraction
+        If Not TryMaterialRemainder(material, verified, candidate, priorFactor, remaining) Then GoTo NextFraction
+        admissible = True
+        If Not mSolver.TrialLambdaUncertainty(mAbsolute, 0#, estimate, componentwise:=True) Then GoTo NextFraction
+        If estimate + remaining > mPolicy.MaterialTolerance(candidate, candidate) Then GoTo NextFraction
+        mInitialMaterialError = mUncertainty + mRemainder
+        mCorrectionResidual = mAbsolute * mSolver.CandidateEquilibriumUse(mAbsolute, 0#)
+        mUncertainty = estimate: mRemainder = remaining: mMaterialCorrected = True
+        field = verified: mActual = actual: factor = candidate: TryRefineMaterialEvent = True
+        Exit Function
+NextFraction:
+        If admissible Then
+            If part = 1# Then Exit Function
+            lower = part
+        Else
+            upper = part
+        End If
+        part = (lower + upper) * 0.5
+    Next attempt
+End Function
+
 ' Проверяет фактическое определяющее ограничение, даже когда шаг управлялся другой координатой.
-Private Function TryCandidateMaterialEvent(ByRef field() As Double, ByVal factor As Double, ByRef phase() As Double, _
+Private Function TryCandidateMaterialEvent(ByRef field() As Double, ByRef factor As Double, ByRef phase() As Double, _
         ByVal coordinate As Double, ByVal h As Double, ByVal priorFactor As Double, _
         ByVal point As Long, ByVal side As Long, ByVal kind As ECoupledPhysicalLimitKind, _
         ByRef material As CCoupledFieldMaterialControl) As Boolean
@@ -1240,6 +1304,9 @@ Private Function TryCandidateMaterialEvent(ByRef field() As Double, ByVal factor
                 If mSolver.TrialLambdaUncertainty(mAbsolute, 0#, mUncertainty, componentwise:=True) Then
                     mRemainder = remainder
                     TryCandidateMaterialEvent = (mUncertainty + mRemainder <= mPolicy.MaterialTolerance(factor, factor))
+                    If Not TryCandidateMaterialEvent Then
+                        TryCandidateMaterialEvent = TryRefineMaterialEvent(material, phase, coordinate, priorFactor, field, factor)
+                    End If
                 End If
             End If
         End If
@@ -1403,6 +1470,7 @@ Friend Function RefinePeakPrefix(ByVal fields As Collection, ByVal trace As CCou
             materialUse = mSolver.GoverningMaterialUse(False, point, kind, criticalStation:=side)
             If mPolicy.IsMaterialStrainLocalized(materialUse) Then
                 If TryCandidateMaterialEvent(field, found, phase, target, h, factor, point, side, kind, material) Then
+                    materialUse = mSolver.GoverningMaterialUse(False, point, kind, criticalStation:=side)
                     mSolver.CopyTrial field, actual: mActual = actual
                     mEndPhysicalLimit = material.LimitValue ' Контроль связан с принятой ревизией; его предел копируется до AcceptStep.
                     mSolver.AcceptStep: refined.Add field: recorded.Add 1#, found: factor = found
