@@ -23,9 +23,10 @@ def load(root):
     return run_path(str(root / 'Checks/Test-ASDConeAdjoint20261218.py'))
 
 
-def sensitivity(m, x):
-    """Сохраняет фазу предыдущего шага и все четыре реакции. Выделяет вклад каждой строки."""
-    axis = m.b.axis
+def sensitivity(m, x, axis=None):
+    """Использует заданную фазу и все четыре реакции. Выделяет вклад каждой строки."""
+    if axis is None:
+        axis = m.b.axis
     control = np.zeros(m.size)
     control[:m.n] = axis * m.dense.kernel.E * m.b.last_length / m.b.tol
     r = m.evaluate(x)[4]
