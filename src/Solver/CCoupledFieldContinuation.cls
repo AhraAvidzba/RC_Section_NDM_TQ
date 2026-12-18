@@ -22,6 +22,8 @@ Private Const DIRECTION_WINDOW As Long = 3
 Private Const STEP_GROWTH As Double = 2#
 Private Const DESCENDING_SECANT_GROWTH As Double = 1.5
 Private Const ORDINARY_CORRECTION_ITERATIONS As Long = 6
+Private Const REPEAT_TENSION_PHASE_ATTEMPT As Long = -3
+Private Const TENSION_PHASE_GROWTH As Double = 1.15
 
 Private Enum EFieldCorrectionStage
     fcsUsual = 0
@@ -53,6 +55,7 @@ Private mPredictionHistoryFallbacks As Long ' Совпавшее последн�
 Private mStepErrorShare As Double
 Private mPreviousPhaseWidth As Double
 Private mPhaseStepOnBranch As Boolean
+Private mContinueTensionPhase As Boolean, mTensionPhaseAttempts As Long, mTensionPhaseAccepted As Long
 Private mDesignAttempts As Long
 Private mDesignBranch As CCoupledLoadContinuation ' При перехвате единицы возвращает принятую историю силовому шагу.
 Private mAffineAttempts As Long, mAffineAccepted As Long
@@ -309,6 +312,10 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
         End If
     End If
     Dim lastAttempt As Long, stage As EFieldCorrectionStage, deferredSeed(0 To MAX_STEP_CUTS) As Variant, earlyAffine As Boolean
+    Dim allowTensionPhase As Boolean, repeatTensionPhase As Boolean, solvedTensionPhase As Boolean
+    allowTensionPhase = (Not mPolicy.StopAfterFirstPeak And shortFirst And mFields.Count > mPeakIndex + 1)
+    repeatTensionPhase = (mContinueTensionPhase And allowTensionPhase)
+    mContinueTensionPhase = False
     For predictor = 0 To 2
         If predictor = 2 Then
             If Not deferredMaterial Is Nothing Then
@@ -331,11 +338,24 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
             firstAttempt = firstCut
             If tryShortFirst Or tryDecliningSecant Then firstAttempt = -1
             If startPhaseStep Then firstAttempt = -2
+            If repeatTensionPhase Then firstAttempt = REPEAT_TENSION_PHASE_ATTEMPT
         End If
         For attempt = firstAttempt To lastAttempt
             If mBudget.IsExpired Then Exit Function
             If attempt = -1 And Not tryShortFirst And Not tryDecliningSecant Then GoTo NextCut
-            cut = attempt: stage = fcsUsual: earlyAffine = False
+            If attempt = -2 And Not startPhaseStep Then GoTo NextCut
+            cut = attempt: stage = fcsUsual: earlyAffine = False: solvedTensionPhase = False
+            If attempt = REPEAT_TENSION_PHASE_ATTEMPT Then
+                priorAccepted = mFields(mFields.Count - 1)
+                priorDistance = mSolver.SpatialFieldDistance(priorAccepted, anchor)
+                If priorDistance <= 0# Then GoTo NextCut
+                mLastFailure = vbNullString: mLastTrialAboveMaximum = False
+                mTensionPhaseAttempts = mTensionPhaseAttempts + 1
+                solved = TryProjectedOutgoing(priorAccepted, anchor, previousLoad, factor, priorDistance, _
+                    phase, desiredCoordinate, h, found, tensilePhase:=True, initialWidthFactor:=TENSION_PHASE_GROWTH)
+                solvedTensionPhase = solved
+                If solved Then GoTo InspectSolvedTrial Else GoTo RejectTrial
+            End If
             If attempt < 0 Then cut = firstShortCut
             If lastAttempt > MAX_STEP_CUTS And Not prioritizeShort And attempt > MAX_STEP_CUTS Then Exit For
             If predictor = 0 And prioritizeShort Then
@@ -485,6 +505,13 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
                     End If
                 End If
             End If
+            ' После отказа геометрических поправок на спаде пробуем фазу по растягивающей координате ASD.
+            If Not solved And allowTensionPhase And predictor = 0 And cut = 2 And stage = fcsUsual And lastLength > 0# Then
+                mRejected = mRejected + 1: mTensionPhaseAttempts = mTensionPhaseAttempts + 1
+                solved = TryProjectedOutgoing(priorAccepted, anchor, previousLoad, factor, lastLength, _
+                    phase, desiredCoordinate, h, found, tensilePhase:=True)
+                solvedTensionPhase = solved
+            End If
             If solved Then
                 solved = TryLocateMaterialCrossing(phase, desiredCoordinate, h, factor, found)
             ElseIf predictor = 0 And stage = fcsUsual And material Is Nothing Then
@@ -524,6 +551,7 @@ InspectSolvedTrial:
                     End If
                     If material Is Nothing And found < factor And priorDistance > 0# And use < bandFloor Then
                         If IsReverseUnloading(priorAccepted, field, priorDistance, moved, factor) Then
+                            solvedTensionPhase = False
                             If Not TryForwardSecant(priorAccepted, anchor, factor, phase, desiredCoordinate, h, found) Then GoTo RejectTrial
                             mSolver.CopyTrial field, mActual
                             use = mSolver.GoverningMaterialUse(False, point, kind, criticalStation:=side)
@@ -566,6 +594,8 @@ InspectSolvedTrial:
                     If uncertaintyReady Then
                         If mBudget.IsExpired Then mSolver.DiscardStep: Exit Function
                         If endVerified Then mEndPhysicalLimit = material.LimitValue
+                        mContinueTensionPhase = solvedTensionPhase And material Is Nothing
+                        If solvedTensionPhase Then mTensionPhaseAccepted = mTensionPhaseAccepted + 1
                         mPreviousPhaseWidth = 0#
                         If material Is Nothing Then mPreviousPhaseWidth = h
                         If attempt = -2 Then mPhaseStepOnBranch = True
@@ -1047,6 +1077,8 @@ Friend Function Diagnostics() As String
     If mMaterialCorrected Then Diagnostics = Diagnostics & " До уточнения ошибка lambda " & CStr(mInitialMaterialError) & _
         ", после уточнения невязка, МПа " & CStr(mCorrectionResidual) & ", оценка по невязке " & CStr(mUncertainty) & ", остаток до предела " & CStr(mRemainder) & "."
     If mAffineAttempts > 0 Then Diagnostics = Diagnostics & " Аффинный резерв: принято " & CStr(mAffineAccepted) & " из " & CStr(mAffineAttempts) & " проб."
+    If mTensionPhaseAttempts > 0 Then Diagnostics = Diagnostics & " Поправки по фазе растяжения ASD: принято " & _
+        CStr(mTensionPhaseAccepted) & " из " & CStr(mTensionPhaseAttempts) & " проб."
     If mMaterialEnd Then Diagnostics = Diagnostics & " Материал " & CStr(mEndKind) & ", точка " & CStr(mEndPoint) & _
         ", станция " & CStr(mEndSide) & ", использование " & CStr(mEndUse) & ", ошибка lambda " & CStr(mUncertainty + mRemainder) & "."
     If mMaterialEnd Then Diagnostics = Diagnostics & " Определяющая мера " & CStr(mEndMeasure) & ", физический предел " & CStr(mEndPhysicalLimit) & "."
@@ -1120,25 +1152,40 @@ Private Function RefineMaterialEquilibrium(ByVal material As CCoupledFieldMateri
     If toleranceRatio <= 0# Or toleranceRatio >= 1# Then Exit Function
     Dim revised As Double, trial() As Double, actual() As Double, utilization As Double, point As Long, side As Long
     Dim kind As ECoupledPhysicalLimitKind, remainder As Double, measured As Double
-    mMaterialCorrections = mMaterialCorrections + 1
-    If Not mSolver.TryDeformationStep(mOffset, mDirection, phase, coordinate, factor, revised, _
-            mAbsolute * toleranceRatio, mRelative * toleranceRatio, GeomMin(mIterations, ORDINARY_CORRECTION_ITERATIONS), _
-            consistentControl:=True, initialField:=field, fieldConstraint:=material) Then GoTo Restore
-    If revised <= 0# Or revised > mMaximum Or Abs(revised - factor) >= tolerance Then GoTo Restore
-    If mDesignIndex = 0 And factor < 1# And revised >= 1# Then GoTo Restore
-    mSolver.CopyTrial trial, actual
-    If mSolver.SpatialFieldDistance(field, trial) > moved Then GoTo Restore ' Поправка не должна уходить от пробы дальше длины самого шага.
-    utilization = mSolver.GoverningMaterialUse(False, point, kind, criticalStation:=side)
-    If utilization > 1# Or kind <> material.Kind Or point <> material.Point Or side <> material.Side Then GoTo Restore
-    If Not TryMaterialRemainder(material, trial, revised, priorFactor, remainder) Then GoTo Restore
-    If Not mSolver.TrialMeasuredLambdaUncertainty(measured) Then GoTo Restore
-    If measured + remainder > mPolicy.MaterialTolerance(revised, revised) Then GoTo Restore
-    mInitialMaterialError = mUncertainty + mRemainder
-    mCorrectionResidual = mAbsolute * mSolver.CandidateEquilibriumUse(mAbsolute, 0#)
-    mUncertainty = measured: mRemainder = remainder: mMaterialCorrected = True
-    field = trial: mActual = actual: factor = revised: use = utilization: verified = True
-    Exit Function
-Restore:
+    Dim attempt As Long, solved As Boolean
+    For attempt = 1 To 2
+        If mBudget.IsExpired Then Exit For
+        mMaterialCorrections = mMaterialCorrections + 1
+        If attempt = 1 Then
+            solved = mSolver.TryDeformationStep(mOffset, mDirection, phase, coordinate, factor, revised, _
+                mAbsolute * toleranceRatio, mRelative * toleranceRatio, GeomMin(mIterations, ORDINARY_CORRECTION_ITERATIONS), _
+                consistentControl:=True, initialField:=field, fieldConstraint:=material)
+        Else
+            If priorFactor <= 0# Then Exit For
+            ' Уточняет ту же меру и историю с контролем силовых и слабых уравнений в общей окрестности.
+            mSolver.DiscardStep
+            solved = mSolver.TryGuidedEquilibrium(mOffset, mDirection, phase, coordinate, factor, revised, field, moved, _
+                mAbsolute * toleranceRatio, mRelative * toleranceRatio, GeomMin(mIterations, ORDINARY_CORRECTION_ITERATIONS), _
+                constraint:=material, refinedControl:=True, acceptedFieldRadius:=2# * moved, acceptedLambda:=priorFactor, _
+                rectangularFieldCorrection:=True)
+        End If
+        If Not solved Then GoTo NextCorrection
+        If revised <= 0# Or revised > mMaximum Or Abs(revised - factor) >= tolerance Then GoTo NextCorrection
+        If mDesignIndex = 0 And factor < 1# And revised >= 1# Then GoTo NextCorrection
+        mSolver.CopyTrial trial, actual
+        If mSolver.SpatialFieldDistance(field, trial) > moved Then GoTo NextCorrection
+        utilization = mSolver.GoverningMaterialUse(False, point, kind, criticalStation:=side)
+        If utilization > 1# Or kind <> material.Kind Or point <> material.Point Or side <> material.Side Then GoTo NextCorrection
+        If Not TryMaterialRemainder(material, trial, revised, priorFactor, remainder) Then GoTo NextCorrection
+        If Not mSolver.TrialMeasuredLambdaUncertainty(measured) Then GoTo NextCorrection
+        If measured + remainder > mPolicy.MaterialTolerance(revised, revised) Then GoTo NextCorrection
+        mInitialMaterialError = mUncertainty + mRemainder
+        mCorrectionResidual = mAbsolute * mSolver.CandidateEquilibriumUse(mAbsolute, 0#)
+        mUncertainty = measured: mRemainder = remainder: mMaterialCorrected = True
+        field = trial: mActual = actual: factor = revised: use = utilization: verified = True
+        Exit Function
+NextCorrection:
+    Next attempt
     mSolver.DiscardStep
     RefineMaterialEquilibrium = False
     If mBudget.IsExpired Then Exit Function
@@ -1203,22 +1250,27 @@ Private Function ForecastReachesMaterial(ByRef previous() As Double, ByRef ancho
     If material.TryValueAt(trial, value) Then ForecastReachesMaterial = (value >= bandFloor * material.LimitValue)
 End Function
 
-' Меняет фазу по совместной касательной слабых уравнений и всех шести усилий.
+' Проверяет локальное продолжение по совместной касательной или растягивающей координате ASD.
 ' Поправка остаётся в окрестности последнего поля и должна продвигаться по принятому направлению.
 Private Function TryProjectedOutgoing(ByRef previous() As Double, ByRef anchor() As Double, _
         ByVal last As Double, ByVal factor As Double, ByVal lastLength As Double, _
-        ByRef phase() As Double, ByRef coordinate As Double, ByRef h As Double, ByRef found As Double) As Boolean
+        ByRef phase() As Double, ByRef coordinate As Double, ByRef h As Double, ByRef found As Double, _
+        Optional ByVal tensilePhase As Boolean = False, Optional ByVal initialWidthFactor As Double = 0.5) As Boolean
     If mBudget.IsExpired Then Exit Function
     Dim motion() As Double, plane() As Double, slope As Double
     mSolver.DiscardStep
-    If Not mSolver.SelectOutgoingTangentControl(mOffset, mDirection, previous, anchor, last, factor, motion, plane, slope) Then Exit Function
+    If tensilePhase Then
+        If Not mSolver.SelectTensilePhase(previous, anchor, last, factor, lastLength, motion, plane, slope) Then Exit Function
+    ElseIf Not mSolver.SelectOutgoingTangentControl(mOffset, mDirection, previous, anchor, last, factor, motion, plane, slope) Then
+        Exit Function
+    End If
 
     Dim stepWidth As Double, guess As Double, target As Double, trialFactor As Double
     Dim predicted() As Double, field() As Double, actual() As Double, distance As Double, advance As Double, reference As Double
     Dim constraint As CCoupledFieldPhaseControl, i As Long, cut As Long
     For cut = 1 To MAX_STEP_CUTS \ 2
         If mBudget.IsExpired Then Exit Function
-        stepWidth = lastLength / (2# ^ cut): guess = factor + stepWidth * slope
+        stepWidth = lastLength * initialWidthFactor / (2# ^ (cut - 1)): guess = factor + stepWidth * slope
         If guess > 0# And guess <= mMaximum Then
             predicted = anchor: target = 0#
             For i = 1 To UBound(anchor)

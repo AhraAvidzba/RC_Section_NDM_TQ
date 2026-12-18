@@ -11,15 +11,16 @@ Option Explicit
 
 Implements ICoupledFieldConstraint
 
-' Средняя эквивалентная деформация растяжения ASD на центральной станции, взвешенная по площади бетона.
+' Средняя эквивалентная деформация растяжения ASD на выбранной станции, взвешенная по площади бетона.
 Private mConcrete As CCoupledConcreteResponse, mOperators As CCoupledElasticState
-Private mCrack As Double
+Private mCrack As Double, mPosition As Double
 Private mPoint() As Long, mWeight() As Double, mCount As Long
 Private mTarget As Double, mScale As Double, mField() As Double, mGradient() As Double
 Private mValue As Double, mCached As Boolean, mHasGradient As Boolean
 
 ' Подготавливает точки бетона и нормирует их веса для осреднения деформации растяжения.
-Friend Sub Initialize(ByVal concrete As CCoupledConcreteResponse, ByVal operators As CCoupledElasticState)
+Friend Sub Initialize(ByVal concrete As CCoupledConcreteResponse, ByVal operators As CCoupledElasticState, _
+        Optional ByVal position As Double = 0#)
     If concrete Is Nothing Or operators Is Nothing Then Err.Raise 5, "CCoupledASDMeanTension", "Для управления по бетону требуются материал и геометрия."
     If Not concrete.HasPrincipalBoundaries Then Err.Raise 5, "CCoupledASDMeanTension", "Материал бетона не поддерживает эквивалентную деформацию ASD."
     Dim p As Long, x As Double, y As Double, area As Double, total As Double
@@ -33,7 +34,7 @@ Friend Sub Initialize(ByVal concrete As CCoupledConcreteResponse, ByVal operator
     Next p
     If total <= 0# Then Err.Raise 5, "CCoupledASDMeanTension", "Для средней деформации нужна положительная площадь бетона."
     For p = 1 To mCount: mWeight(p) = mWeight(p) / total: Next p
-    Set mConcrete = concrete: Set mOperators = operators
+    Set mConcrete = concrete: Set mOperators = operators: mPosition = position
 End Sub
 
 ' Читает пробу без продвижения истории. Градиент собирает транспонированный оператор того же сечения.
@@ -42,12 +43,12 @@ Friend Function Measure(ByRef field() As Double, ByVal needGradient As Boolean, 
     Dim tension As Double
     If needGradient Then ReDim gradient(1 To mOperators.DegreeCount)
     For p = 1 To mCount
-        mOperators.PointStrain mPoint(p), field, strain
+        mOperators.PointStrainAtStation mPoint(p), field, mPosition, strain
         If Not mConcrete.TryReadASDTensionMeasure(mPoint(p), strain, tension, weightedGradient, needGradient) Then InvalidResponse
         Measure = Measure + mWeight(p) * tension
         If needGradient Then
             For c = 1 To 6: weightedGradient(c) = weightedGradient(c) * mWeight(p): Next c
-            mOperators.AddCentralStrainGradient mPoint(p), weightedGradient, gradient
+            mOperators.AddStationStrainGradient mPoint(p), mPosition, weightedGradient, gradient
         End If
     Next p
 End Function

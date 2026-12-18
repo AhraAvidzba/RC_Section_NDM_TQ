@@ -177,6 +177,7 @@ Private mControlProjection() As Double, mTargetControl As Double
 Private mSpatialArcRadius As Double, mSpatialArcMetric() As Double
 Private mSpatialArcLoadWeight As Double, mSpatialArcBaseLambda As Double
 Private mTensionEquation As CCoupledASDMeanTension
+Private mSpatialTensionEquation(-1 To 1) As CCoupledASDMeanTension
 Private mSpatialArcMetricReady As Boolean
 Private mMinimaxBasis As CCoupledMinimaxBasis
 Private mMinimaxAtCorner As Boolean
@@ -261,6 +262,7 @@ Friend Sub Initialize(ByVal section As CCoupledElasticState, ByVal response As I
     mForceCount = 0: mForceNext = 0
     mTestForceHits = 0: mTestForceReads = 0
     Set mSection = section: Set mFieldMetric = Nothing: Set mResponse = response: Set mTensionEquation = Nothing
+    Erase mSpatialTensionEquation
     mAllowLocalPrincipalSeedRecovery = False
     mUseReducedCompressionCorrector = False
     mBuildCapacityGuide = False: mReuseGuideTangent = False: mReuseOrdinaryTurnTangent = False
@@ -8149,6 +8151,47 @@ Private Function BuildLocalModeTangent(ByRef going() As Double, ByVal factor As 
         index = free + GAUGE_COUNT + 1: projected(i, free + 1) = loadScale * reduced(index, i)
     Next i
     BuildLocalModeTangent = True
+End Function
+
+' Нормирует градиент средней растягивающей координаты ASD по последнему движению поля.
+' Для прогноза берётся текущая принятая история всех трёх станций.
+Friend Function SelectTensilePhase(ByRef previous() As Double, ByRef anchor() As Double, _
+        ByVal last As Double, ByVal factor As Double, ByVal stepLength As Double, ByRef motion() As Double, _
+        ByRef phase() As Double, ByRef slope As Double) As Boolean
+    Const DIRECTIONAL_PERTURBATION As Double = 0.125
+    Const RELATIVE_SUM_ROUNDOFF As Double = 0.000000000001
+    If Not mUseSpatialHistory Or WallTimeExpired Or stepLength <= 0# Then Exit Function
+    If Not TypeOf mResponse Is CCoupledReinforcedResponse Or Not TypeOf mPlusResponse Is CCoupledReinforcedResponse Or _
+            Not TypeOf mMinusResponse Is CCoupledReinforcedResponse Then Exit Function
+
+    Dim field() As Double, stationGradient() As Double, derivative As Double, absoluteSum As Double, term As Double
+    Dim station As Long, i As Long, response As CCoupledReinforcedResponse, concrete As CCoupledConcreteResponse
+    ReDim phase(1 To mDegreeCount), motion(1 To mDegreeCount)
+    field = anchor
+    For i = 1 To mDegreeCount
+        motion(i) = (anchor(i) - previous(i)) / stepLength
+        field(i) = anchor(i) + DIRECTIONAL_PERTURBATION * (anchor(i) - previous(i))
+    Next i
+    For station = -1 To 1
+        If WallTimeExpired Then Exit Function
+        If mSpatialTensionEquation(station) Is Nothing Then
+            Set response = YieldResponse(station): Set concrete = response.OutputConcrete
+            If concrete Is Nothing Then Exit Function
+            If Not concrete.HasPrincipalBoundaries Then Exit Function
+            Set mSpatialTensionEquation(station) = New CCoupledASDMeanTension
+            mSpatialTensionEquation(station).Initialize concrete, mSection, station * SPATIAL_HALF_STEP
+        End If
+        Call mSpatialTensionEquation(station).Measure(field, True, stationGradient)
+        For i = 1 To mDegreeCount: phase(i) = phase(i) + stationGradient(i) / 3#: Next i
+    Next station
+    For i = 1 To mDegreeCount
+        term = phase(i) * motion(i): derivative = derivative + term: absoluteSum = absoluteSum + Abs(term)
+    Next i
+    ' При потере значимых цифр в скалярном произведении такая плоскость непригодна для прогноза.
+    If derivative <= RELATIVE_SUM_ROUNDOFF * absoluteSum Then Exit Function
+    For i = 1 To mDegreeCount: phase(i) = phase(i) / derivative: Next i
+    slope = (factor - last) / stepLength
+    SelectTensilePhase = True
 End Function
 
 ' Строит выходящую касательную, ориентируя слабое направление по принятой секущей.

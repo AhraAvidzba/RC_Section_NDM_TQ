@@ -1,0 +1,1168 @@
+{
+  "builds": {
+    "ordinary": {
+      "Workbook": "D:\\CodexScratch\\RC_Section_NDM_TQ\\ASDStandard035Steel025_20261217\\SpatialTensileTerminal20261218\\docs\\regression\\Test.xlsm",
+      "WorkbookSHA256": "C9A471C312249473022F991DC897A3D97CD0ABD1E689E0B8E81B1FB8D776181E",
+      "ProductionSHA256": "5F18972E19B92DB566BF198806258D503897D3940550002CBA3507F53DDE0950",
+      "Compiled": true,
+      "Modules": [
+        "CCoupledASDMeanTension",
+        "CCoupledFieldContinuation",
+        "CCoupledNewtonSolver"
+      ],
+      "RetiredModules": [],
+      "EntryPointNames": [],
+      "TraceGeometry": false,
+      "ProductionChanged": false
+    },
+    "trace": {
+      "Workbook": "D:\\CodexScratch\\RC_Section_NDM_TQ\\ASDStandard035Steel025_20261217\\SpatialTensileTerminal20261218Trace\\docs\\regression\\Test.xlsm",
+      "WorkbookSHA256": "83DF5FA5432D7B4EBCCE458DB6E99C16FA5F4AFE4090807C9627078671784EFD",
+      "ProductionSHA256": "5F18972E19B92DB566BF198806258D503897D3940550002CBA3507F53DDE0950",
+      "Compiled": true,
+      "Modules": [
+        "CCoupledASDMeanTension",
+        "CCoupledFieldContinuation",
+        "CCoupledFieldPeakSearch",
+        "CCoupledNewtonSolver"
+      ],
+      "RetiredModules": [],
+      "EntryPointNames": [],
+      "TraceGeometry": false,
+      "ProductionChanged": false
+    }
+  },
+  "cases": {
+    "CircleFull30": {
+      "shape": "Circle",
+      "mask": 30,
+      "status": "OK",
+      "lambda_peak": 40.72949375327464,
+      "seconds": 206.556640625,
+      "end": {
+        "reason": "material",
+        "limit_kind": 1,
+        "point": 166,
+        "station": 1,
+        "utilization": 0.997499999998983,
+        "strain": 0.0249374999999746,
+        "strain_limit": 0.025,
+        "lambda_error": 0.108929836519377,
+        "end_lambda": 15.144890516680116
+      }
+    },
+    "CircleFull30Trace": {
+      "shape": "Circle",
+      "mask": 30,
+      "status": "OK",
+      "lambda_peak": 40.72949375327464,
+      "seconds": 222.546875,
+      "end": {
+        "reason": "material",
+        "limit_kind": 1,
+        "point": 166,
+        "station": 1,
+        "utilization": 0.997499999998983,
+        "strain": 0.0249374999999746,
+        "strain_limit": 0.025,
+        "lambda_error": 0.108929836519377,
+        "end_lambda": 15.144890516680116
+      }
+    },
+    "CircleFull14": {
+      "shape": "Circle",
+      "mask": 14,
+      "status": "OK",
+      "lambda_peak": 44.643451933804506,
+      "seconds": 157.69140625,
+      "end": {
+        "reason": "material",
+        "limit_kind": 1,
+        "point": 166,
+        "station": 1,
+        "utilization": 0.995068935465738,
+        "strain": 0.0248767233866435,
+        "strain_limit": 0.025,
+        "lambda_error": 0.0768533907130472,
+        "end_lambda": 18.757846815891373
+      }
+    },
+    "CircleFull53": {
+      "shape": "Circle",
+      "mask": 53,
+      "status": "OK",
+      "lambda_peak": 172.72633553167552,
+      "seconds": 41.0859375,
+      "end": {
+        "reason": "material",
+        "limit_kind": 2,
+        "point": 143,
+        "station": -1,
+        "utilization": 0.996756354288995,
+        "strain": 0.00348864724001148,
+        "strain_limit": 0.0035,
+        "lambda_error": 0.693808626876269,
+        "end_lambda": 172.72633553167552
+      }
+    },
+    "RectangleFull25": {
+      "shape": "Rectangle",
+      "mask": 25,
+      "status": "OK",
+      "lambda_peak": 40.64161167374851,
+      "seconds": 29.1796875,
+      "end": {
+        "reason": "material",
+        "limit_kind": 2,
+        "point": 111,
+        "station": -1,
+        "utilization": 0.99244086900681,
+        "strain": 0.00347354304152383,
+        "strain_limit": 0.0035,
+        "lambda_error": 0.279540275855451,
+        "end_lambda": 40.64161167374851
+      }
+    },
+    "HollowFull63": {
+      "shape": "HollowRectangle",
+      "mask": 63,
+      "status": "OK",
+      "lambda_peak": 87.68063680382053,
+      "seconds": 135.1328125,
+      "end": {
+        "reason": "material",
+        "limit_kind": 2,
+        "point": 126,
+        "station": -1,
+        "utilization": 0.99939085065107,
+        "strain": 0.00349786797727874,
+        "strain_limit": 0.0035,
+        "lambda_error": 0.622416443672441,
+        "end_lambda": 57.34920592584496
+      }
+    },
+    "CompositeFull28": {
+      "shape": "CompositeRectangles",
+      "mask": 28,
+      "status": "OK",
+      "lambda_peak": 32.589468786308096,
+      "seconds": 200.453125,
+      "end": {
+        "reason": "material",
+        "limit_kind": 2,
+        "point": 160,
+        "station": 1,
+        "utilization": 0.994999901336469,
+        "strain": 0.00348249965467764,
+        "strain_limit": 0.0035,
+        "lambda_error": 0.0690360244869743,
+        "end_lambda": 32.589468786308096
+      }
+    },
+    "PointedFull28": {
+      "shape": "PointedSection",
+      "mask": 28,
+      "status": "NumFail",
+      "lambda_peak": null,
+      "seconds": null,
+      "end": null
+    },
+    "RectanglePeak44": {
+      "shape": "Rectangle",
+      "mask": 44,
+      "status": "OK",
+      "lambda_peak": 25.05059150116986,
+      "seconds": 116.85546875,
+      "end": {
+        "reason": "material",
+        "limit_kind": 2,
+        "point": 146,
+        "station": 1,
+        "utilization": 0.999099861930322,
+        "strain": 0.00349684951675613,
+        "strain_limit": 0.0035,
+        "lambda_error": 0.0211388530857191,
+        "end_lambda": 25.05059150116986
+      }
+    }
+  },
+  "independent": {
+    "status": "OK",
+    "reason": "Максимум нагрузки на прослеженной ветви",
+    "geometry": "Circle",
+    "mask": 30,
+    "prefix": 86,
+    "max_residual": 0.996878000745232,
+    "factor": 40.72949375327464,
+    "last": {
+      "factor": 15.144890516680116,
+      "fraction": 1.0,
+      "equilibrium": {
+        "weak": 0.042583686506742255,
+        "force": 0.003078705062001996
+      },
+      "concrete": 0.4543618372018416,
+      "hoop": 0.023940510657897242,
+      "longitudinal": 0.9974999999989825
+    },
+    "material": {
+      "reason": "material",
+      "limit_kind": 1,
+      "point": 166,
+      "station": 1,
+      "utilization": 0.997499999998983,
+      "strain": 0.0249374999999746,
+      "strain_limit": 0.025,
+      "lambda_error": 0.108929836519377,
+      "end_lambda": 15.144890516680116
+    },
+    "history": [
+      {
+        "factor": 0.0625,
+        "fraction": 0.0625,
+        "equilibrium": {
+          "weak": 0.015409619311285901,
+          "force": 0.07527075182335455
+        },
+        "concrete": 0.0001427249666018783,
+        "hoop": 3.825425602256126e-06,
+        "longitudinal": 1.9189301042262935e-05
+      },
+      {
+        "factor": 0.125,
+        "fraction": 0.125,
+        "equilibrium": {
+          "weak": 8.385171980918869e-11,
+          "force": 1.8968404867297218e-11
+        },
+        "concrete": 0.0002854444224675051,
+        "hoop": 7.65088831557937e-06,
+        "longitudinal": 3.8379065594900415e-05
+      },
+      {
+        "factor": 0.1875,
+        "fraction": 0.1875,
+        "equilibrium": {
+          "weak": 1.9398296512352051e-10,
+          "force": 1.7048763898934888e-11
+        },
+        "concrete": 0.0004281666220385714,
+        "hoop": 1.147628713044123e-05,
+        "longitudinal": 5.7568365641791226e-05
+      },
+      {
+        "factor": 0.25,
+        "fraction": 0.25,
+        "equilibrium": {
+          "weak": 1.5889254408621024e-10,
+          "force": 1.5707795282008984e-11
+        },
+        "concrete": 0.0005708888216112559,
+        "hoop": 1.5301685945320362e-05,
+        "longitudinal": 7.675766568868631e-05
+      },
+      {
+        "factor": 0.34375,
+        "fraction": 0.34375,
+        "equilibrium": {
+          "weak": 2.0232648173267607e-10,
+          "force": 1.4098282613099096e-11
+        },
+        "concrete": 0.000784972120969856,
+        "hoop": 2.103978416762849e-05,
+        "longitudinal": 0.0001055416157590336
+      },
+      {
+        "factor": 0.4375,
+        "fraction": 0.4375,
+        "equilibrium": {
+          "weak": 1.1494772602889326e-09,
+          "force": 1.2778316867318722e-11
+        },
+        "concrete": 0.000999055420327588,
+        "hoop": 2.6777882389927342e-05,
+        "longitudinal": 0.00013432556582937595
+      },
+      {
+        "factor": 0.53125,
+        "fraction": 0.53125,
+        "equilibrium": {
+          "weak": 3.378654565763335e-10,
+          "force": 1.170930423344915e-11
+        },
+        "concrete": 0.0012131387196862946,
+        "hoop": 3.2515980612236794e-05,
+        "longitudinal": 0.00016310951589972419
+      },
+      {
+        "factor": 0.625,
+        "fraction": 0.625,
+        "equilibrium": {
+          "weak": 1.6587456294034231e-09,
+          "force": 1.0939847236858978e-11
+        },
+        "concrete": 0.0014272220190448077,
+        "hoop": 3.8254078834504595e-05,
+        "longitudinal": 0.0001918934659700701
+      },
+      {
+        "factor": 0.71875,
+        "fraction": 0.71875,
+        "equilibrium": {
+          "weak": 1.189718079329804e-09,
+          "force": 9.907682302482746e-12
+        },
+        "concrete": 0.0016413053184052677,
+        "hoop": 4.3992177056819376e-05,
+        "longitudinal": 0.0002206774160404149
+      },
+      {
+        "factor": 0.8125,
+        "fraction": 0.8125,
+        "equilibrium": {
+          "weak": 1.8793414906328578e-09,
+          "force": 9.473690521141591e-12
+        },
+        "concrete": 0.0018553886177622078,
+        "hoop": 4.973027527914089e-05,
+        "longitudinal": 0.0002494613661107643
+      },
+      {
+        "factor": 0.90625,
+        "fraction": 0.90625,
+        "equilibrium": {
+          "weak": 2.2705072872505852e-09,
+          "force": 8.850697758314468e-12
+        },
+        "concrete": 0.0020694719171224316,
+        "hoop": 5.546837350148144e-05,
+        "longitudinal": 0.00027824531618111817
+      },
+      {
+        "factor": 1.0,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 9.985199856357016e-10,
+          "force": 8.26018721450795e-12
+        },
+        "concrete": 0.002283555216481753,
+        "hoop": 6.120647172375385e-05,
+        "longitudinal": 0.0003070292662514584
+      },
+      {
+        "factor": 1.2109375,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 3.183525684345435e-10,
+          "force": 8.371360662886255e-12
+        },
+        "concrete": 0.0025188420814259553,
+        "hoop": 6.691505714897253e-05,
+        "longitudinal": 0.00033457758012326065
+      },
+      {
+        "factor": 1.421875,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 1.137454628123116e-09,
+          "force": 8.438064731913235e-12
+        },
+        "concrete": 0.002754694781452343,
+        "hoop": 7.262364257414016e-05,
+        "longitudinal": 0.0003621258939950491
+      },
+      {
+        "factor": 1.6328125,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 6.688730151876472e-10,
+          "force": 8.126779076453988e-12
+        },
+        "concrete": 0.0029907115385088114,
+        "hoop": 7.833222799943085e-05,
+        "longitudinal": 0.00038967420786685167
+      },
+      {
+        "factor": 1.84375,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 1.739476128010745e-09,
+          "force": 8.071192352264834e-12
+        },
+        "concrete": 0.0032268586424500216,
+        "hoop": 8.404081342461688e-05,
+        "longitudinal": 0.0004172225217386445
+      },
+      {
+        "factor": 1.8828125,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 6.688251289718759e-11,
+          "force": 8.26018721450795e-12
+        },
+        "concrete": 0.0032706018088844435,
+        "hoop": 8.509795887371257e-05,
+        "longitudinal": 0.0004223240613445316
+      },
+      {
+        "factor": 1.921875,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 3.8330161114842287e-10,
+          "force": 8.215717835156628e-12
+        },
+        "concrete": 0.003314348453857509,
+        "hoop": 8.615510432283271e-05,
+        "longitudinal": 0.0004274256009504177
+      },
+      {
+        "factor": 1.9609375,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 7.534437740352994e-10,
+          "force": 8.193483145480969e-12
+        },
+        "concrete": 0.0033580984540251724,
+        "hoop": 8.721224977193499e-05,
+        "longitudinal": 0.0004325271405563034
+      },
+      {
+        "factor": 2.0,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 7.071362093728466e-11,
+          "force": 8.22683517999446e-12
+        },
+        "concrete": 0.0034018516922122094,
+        "hoop": 8.826939522107943e-05,
+        "longitudinal": 0.00043762868016219465
+      },
+      {
+        "factor": 2.2499999999997624,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 8.835830162899934e-11,
+          "force": 8.193483145480969e-12
+        },
+        "concrete": 0.003681942166393807,
+        "hoop": 9.503626792009985e-05,
+        "longitudinal": 0.00047027853363984577
+      },
+      {
+        "factor": 2.6718749999990696,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 1.7605560222291152e-10,
+          "force": 8.215717835156628e-12
+        },
+        "concrete": 0.004154821085226106,
+        "hoop": 0.0001066394941649344,
+        "longitudinal": 0.0005253751613833445
+      },
+      {
+        "factor": 3.093749999998474,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 1.386078701126669e-10,
+          "force": 8.26018721450795e-12
+        },
+        "concrete": 0.004627916832361055,
+        "hoop": 0.00011824272040977473,
+        "longitudinal": 0.0005804717891268548
+      },
+      {
+        "factor": 3.7656249999975264,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 7.009308935332528e-11,
+          "force": 8.326891283534932e-12
+        },
+        "concrete": 0.005381688419267819,
+        "hoop": 0.00013672193257750206,
+        "longitudinal": 0.0006682182703480037
+      },
+      {
+        "factor": 4.609374999996189,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 1.4334279589461787e-10,
+          "force": 8.271304559345782e-12
+        },
+        "concrete": 0.006328678994909603,
+        "hoop": 0.00015992838506718088,
+        "longitudinal": 0.0007784115258350096
+      },
+      {
+        "factor": 5.703124999994689,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 3.848838718372432e-10,
+          "force": 8.115661731616156e-12
+        },
+        "concrete": 0.007556693838661355,
+        "hoop": 0.00019001082347978456,
+        "longitudinal": 0.0009212546347996734
+      },
+      {
+        "factor": 7.218749999992498,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 6.686591341031078e-10,
+          "force": 7.125809067167319e-12
+        },
+        "concrete": 0.009258891146445814,
+        "hoop": 0.0002316964881372097,
+        "longitudinal": 0.0011191943715078393
+      },
+      {
+        "factor": 9.156249999989603,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 4.915421464275407e-10,
+          "force": 6.133501915102684e-12
+        },
+        "concrete": 0.011435437357418544,
+        "hoop": 0.00028498537903946363,
+        "longitudinal": 0.0013722307359595066
+      },
+      {
+        "factor": 11.76562499998577,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 2.5647252380167727e-10,
+          "force": 4.9709800551710254e-12
+        },
+        "concrete": 0.01436731772557703,
+        "hoop": 0.00035675348210943844,
+        "longitudinal": 0.0017130135816323226
+      },
+      {
+        "factor": 15.218749999980744,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 6.623623058020327e-10,
+          "force": 4.265081954138523e-12
+        },
+        "concrete": 0.018247792297146615,
+        "hoop": 0.00045172803766919115,
+        "longitudinal": 0.0021639896827921595
+      },
+      {
+        "factor": 19.765624999974243,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 6.156242141329488e-10,
+          "force": 3.31006177882206e-12
+        },
+        "concrete": 0.02335790131837638,
+        "hoop": 0.0005767850316414182,
+        "longitudinal": 0.0027578088929166547
+      },
+      {
+        "factor": 25.828124999965073,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 1.3702832434907622e-10,
+          "force": 2.674052920370367e-12
+        },
+        "concrete": 0.03017185935827298,
+        "hoop": 0.0007435276902710457,
+        "longitudinal": 0.0035495678397492667
+      },
+      {
+        "factor": 32.65648561562396,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.020960978574310563,
+          "force": 0.03146870753652695
+        },
+        "concrete": 0.038988037472154326,
+        "hoop": 0.0009552225338785141,
+        "longitudinal": 0.004555062602577564
+      },
+      {
+        "factor": 37.90225639249547,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.07606754033160341,
+          "force": 0.0370362634301918
+        },
+        "concrete": 0.04869700977053675,
+        "hoop": 0.001331268199604446,
+        "longitudinal": 0.005923931923796025
+      },
+      {
+        "factor": 39.9227929935402,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.8504372576196172,
+          "force": 0.4306219164166278
+        },
+        "concrete": 0.055476021965657374,
+        "hoop": 0.0016480570884099498,
+        "longitudinal": 0.007388346674625947
+      },
+      {
+        "factor": 40.72949375327464,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.010105542713002043,
+          "force": 0.0027338574151245013
+        },
+        "concrete": 0.06097714796951896,
+        "hoop": 0.0019515997295511424,
+        "longitudinal": 0.008763124368712471
+      },
+      {
+        "factor": 37.881513593581744,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.13529321261367663,
+          "force": 0.0038457446466120936
+        },
+        "concrete": 0.06893392840801575,
+        "hoop": 0.0027240598977571573,
+        "longitudinal": 0.011520561938850916
+      },
+      {
+        "factor": 34.753119598236296,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.01284934967569701,
+          "force": 0.007334119549039915
+        },
+        "concrete": 0.07487499816482009,
+        "hoop": 0.003235310491667482,
+        "longitudinal": 0.014272073084239754
+      },
+      {
+        "factor": 31.8741624387121,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.0003648326192459436,
+          "force": 1.0640537930495178e-05
+        },
+        "concrete": 0.08336827593194154,
+        "hoop": 0.004481314302139635,
+        "longitudinal": 0.019223282811798293
+      },
+      {
+        "factor": 30.19109686666177,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.9443336669853654,
+          "force": 0.302221973399012
+        },
+        "concrete": 0.08878907576638163,
+        "hoop": 0.0037813443305458926,
+        "longitudinal": 0.021426580121202275
+      },
+      {
+        "factor": 29.53449091360997,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.951779926594328,
+          "force": 0.9289640382522818
+        },
+        "concrete": 0.08913257537089206,
+        "hoop": 0.003346231933126707,
+        "longitudinal": 0.021966917915510094
+      },
+      {
+        "factor": 29.12052710254279,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.92920760201952,
+          "force": 0.02624764830676599
+        },
+        "concrete": 0.08956842773824547,
+        "hoop": 0.004432963780749124,
+        "longitudinal": 0.022468863323570277
+      },
+      {
+        "factor": 28.540683184112336,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.27507288484606546,
+          "force": 0.01088457353464834
+        },
+        "concrete": 0.08973545614094804,
+        "hoop": 0.004341378814011161,
+        "longitudinal": 0.022976841146979277
+      },
+      {
+        "factor": 28.26959895606219,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.9924824124510823,
+          "force": 0.14218861790332604
+        },
+        "concrete": 0.09031419256957687,
+        "hoop": 0.0037654906728633248,
+        "longitudinal": 0.023359432251492795
+      },
+      {
+        "factor": 27.90174848517767,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.7963859461655804,
+          "force": 0.7605033463415581
+        },
+        "concrete": 0.09083679868751718,
+        "hoop": 0.003527502283518691,
+        "longitudinal": 0.023826422289567942
+      },
+      {
+        "factor": 27.722762502359043,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.9574403930802744,
+          "force": 0.3653412528619133
+        },
+        "concrete": 0.0911353123662554,
+        "hoop": 0.0038239992840765993,
+        "longitudinal": 0.024100166072352342
+      },
+      {
+        "factor": 27.337700074957166,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.9625925548313771,
+          "force": 0.15520496616685514
+        },
+        "concrete": 0.0911353123662554,
+        "hoop": 0.004240798943942921,
+        "longitudinal": 0.024421875274546194
+      },
+      {
+        "factor": 26.641105488723436,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.6781858655112939,
+          "force": 0.06029403566020125
+        },
+        "concrete": 0.0911353123662554,
+        "hoop": 0.004418706154340794,
+        "longitudinal": 0.024686666887103904
+      },
+      {
+        "factor": 25.94293605197318,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.5873800009192044,
+          "force": 0.034181346757001525
+        },
+        "concrete": 0.0911353123662554,
+        "hoop": 0.004972699000037083,
+        "longitudinal": 0.025054554161518024
+      },
+      {
+        "factor": 25.15425779830395,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.008290708289940357,
+          "force": 0.0011237975475628789
+        },
+        "concrete": 0.0911353123662554,
+        "hoop": 0.005446766486959121,
+        "longitudinal": 0.02546409742236264
+      },
+      {
+        "factor": 24.49426015589609,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.7290292863958667,
+          "force": 0.09261798667629162
+        },
+        "concrete": 0.0911353123662554,
+        "hoop": 0.005930027611752207,
+        "longitudinal": 0.026022158662775303
+      },
+      {
+        "factor": 23.745074422291484,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.955951158231965,
+          "force": 0.241025608720299
+        },
+        "concrete": 0.0911353123662554,
+        "hoop": 0.006487881706837589,
+        "longitudinal": 0.026632472653596886
+      },
+      {
+        "factor": 22.385485759388295,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.2688678103238439,
+          "force": 0.03335341862142694
+        },
+        "concrete": 0.0911353123662554,
+        "hoop": 0.007263596246361283,
+        "longitudinal": 0.02707993576387028
+      },
+      {
+        "factor": 21.474872703544857,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.37259171240047734,
+          "force": 0.03432825982611019
+        },
+        "concrete": 0.0911353123662554,
+        "hoop": 0.008035829177664858,
+        "longitudinal": 0.027765297992669673
+      },
+      {
+        "factor": 20.807072821297325,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.231595731367829,
+          "force": 0.014103162043558104
+        },
+        "concrete": 0.0911353123662554,
+        "hoop": 0.008830083090455609,
+        "longitudinal": 0.029017498264835417
+      },
+      {
+        "factor": 19.848917934640802,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.935256198006222,
+          "force": 0.07632472016647288
+        },
+        "concrete": 0.0911353123662554,
+        "hoop": 0.010077287617477617,
+        "longitudinal": 0.03023777139665828
+      },
+      {
+        "factor": 19.021214820028284,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.5668968882210143,
+          "force": 0.4884468743925182
+        },
+        "concrete": 0.0911353123662554,
+        "hoop": 0.011077697956847909,
+        "longitudinal": 0.03180473926278286
+      },
+      {
+        "factor": 18.046225707251587,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.9387167863655905,
+          "force": 0.004816106181120019
+        },
+        "concrete": 0.0911353123662554,
+        "hoop": 0.012723944137980557,
+        "longitudinal": 0.03326384197126582
+      },
+      {
+        "factor": 17.372495203322938,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.2980261960295562,
+          "force": 0.06390097583555597
+        },
+        "concrete": 0.0911353123662554,
+        "hoop": 0.014966034419877901,
+        "longitudinal": 0.0355501328291255
+      },
+      {
+        "factor": 16.462170008818365,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.8993650626095447,
+          "force": 0.06186918112448379
+        },
+        "concrete": 0.0911353123662554,
+        "hoop": 0.017485390802462853,
+        "longitudinal": 0.037997244166474466
+      },
+      {
+        "factor": 15.851651121278486,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.7041258995140619,
+          "force": 0.037524276021514855
+        },
+        "concrete": 0.0911353123662554,
+        "hoop": 0.01948191399470864,
+        "longitudinal": 0.04102940954972169
+      },
+      {
+        "factor": 15.279163175253302,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.5272563311270823,
+          "force": 0.10692937781811729
+        },
+        "concrete": 0.0911353123662554,
+        "hoop": 0.02151040044822852,
+        "longitudinal": 0.044182881387233974
+      },
+      {
+        "factor": 14.94164217845164,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.15587475760588074,
+          "force": 0.006716024360682297
+        },
+        "concrete": 0.0911353123662554,
+        "hoop": 0.0234307276278596,
+        "longitudinal": 0.04844580431381567
+      },
+      {
+        "factor": 14.933246273288857,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.0027883594695902974,
+          "force": 0.0011887805273057526
+        },
+        "concrete": 0.09119179235464375,
+        "hoop": 0.025401631076092956,
+        "longitudinal": 0.05393954185363399
+      },
+      {
+        "factor": 14.594320272662909,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.3743700259494105,
+          "force": 0.057235614715447435
+        },
+        "concrete": 0.09125350042949455,
+        "hoop": 0.02771023735818858,
+        "longitudinal": 0.05951104403341107
+      },
+      {
+        "factor": 14.660436404948664,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.1630963729374158,
+          "force": 0.07560817427494744
+        },
+        "concrete": 0.09544340209346606,
+        "hoop": 0.030085849398731577,
+        "longitudinal": 0.0661966949115832
+      },
+      {
+        "factor": 14.654912001845561,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.26761187316922663,
+          "force": 0.07637580171373076
+        },
+        "concrete": 0.09613780750347811,
+        "hoop": 0.030581140126655793,
+        "longitudinal": 0.06755079012282558
+      },
+      {
+        "factor": 14.837268626267532,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.9797000342511971,
+          "force": 0.06517750068914055
+        },
+        "concrete": 0.09843919079714428,
+        "hoop": 0.03229702987430517,
+        "longitudinal": 0.07340284067045554
+      },
+      {
+        "factor": 14.692176209634153,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.6994068852505004,
+          "force": 0.21622206879384104
+        },
+        "concrete": 0.09843919079714428,
+        "hoop": 0.029092066404334718,
+        "longitudinal": 0.0927656047794576
+      },
+      {
+        "factor": 14.217118808956503,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.9824278084853133,
+          "force": 0.4313950772808502
+        },
+        "concrete": 0.09958105781098767,
+        "hoop": 0.027834669168892694,
+        "longitudinal": 0.10651943937171966
+      },
+      {
+        "factor": 14.097264730367794,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.6458009789032569,
+          "force": 0.29338647746411123
+        },
+        "concrete": 0.10379308067990504,
+        "hoop": 0.02692734783584686,
+        "longitudinal": 0.11716126903564211
+      },
+      {
+        "factor": 14.10833101384397,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.8837230613144974,
+          "force": 0.021867935719896148
+        },
+        "concrete": 0.11799542190542692,
+        "hoop": 0.02511578322170059,
+        "longitudinal": 0.14461178434504054
+      },
+      {
+        "factor": 14.564028525012393,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.996878000745232,
+          "force": 0.11430447193424806
+        },
+        "concrete": 0.12254457514870373,
+        "hoop": 0.023927040010675332,
+        "longitudinal": 0.15511745589063444
+      },
+      {
+        "factor": 14.634256918402793,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.757486046403177,
+          "force": 0.04627368079006199
+        },
+        "concrete": 0.1329308935606164,
+        "hoop": 0.022322842175960363,
+        "longitudinal": 0.18533291627423792
+      },
+      {
+        "factor": 14.71539021216071,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.1358861478764019,
+          "force": 0.04781674011718673
+        },
+        "concrete": 0.15464508733696405,
+        "hoop": 0.021436956078012697,
+        "longitudinal": 0.2292226670427979
+      },
+      {
+        "factor": 14.79585835804516,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.017726539456993453,
+          "force": 0.02264894719856238
+        },
+        "concrete": 0.18267886959898932,
+        "hoop": 0.020353329916791382,
+        "longitudinal": 0.29241248684664045
+      },
+      {
+        "factor": 14.989995738244433,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.1730757659120214,
+          "force": 0.0012243535252682946
+        },
+        "concrete": 0.21978293829783244,
+        "hoop": 0.01842264904209849,
+        "longitudinal": 0.37283919294583057
+      },
+      {
+        "factor": 14.983381235214416,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.9670856221761762,
+          "force": 0.9571559872110099
+        },
+        "concrete": 0.2320368849627386,
+        "hoop": 0.017967522232939955,
+        "longitudinal": 0.40066201946470453
+      },
+      {
+        "factor": 15.093044361666928,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.6634453941304775,
+          "force": 0.26359783889334326
+        },
+        "concrete": 0.2597697334885604,
+        "hoop": 0.017255950844038997,
+        "longitudinal": 0.45683008185370094
+      },
+      {
+        "factor": 15.300140961705626,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.2975137360787935,
+          "force": 0.1757662024245846
+        },
+        "concrete": 0.2986233783471843,
+        "hoop": 0.019095050167029965,
+        "longitudinal": 0.5199801275448771
+      },
+      {
+        "factor": 15.281137175746982,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.20981932603665265,
+          "force": 0.1059111877232195
+        },
+        "concrete": 0.32523245623522673,
+        "hoop": 0.020589918047338295,
+        "longitudinal": 0.5803720974880395
+      },
+      {
+        "factor": 15.11657563878816,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.9623607911755293,
+          "force": 0.7869482117861508
+        },
+        "concrete": 0.364994447458861,
+        "hoop": 0.022157210686155546,
+        "longitudinal": 0.6971303282305069
+      },
+      {
+        "factor": 15.063542590109538,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.020680288765042333,
+          "force": 0.0005626221529658932
+        },
+        "concrete": 0.40014557986822746,
+        "hoop": 0.0222563325464561,
+        "longitudinal": 0.8185953412551096
+      },
+      {
+        "factor": 15.030829864793102,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.3530041234509261,
+          "force": 0.30961781064828
+        },
+        "concrete": 0.42746666350147033,
+        "hoop": 0.02332080581432002,
+        "longitudinal": 0.9060497349216662
+      },
+      {
+        "factor": 15.115712912201934,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.8125708430542118,
+          "force": 0.8370866994673118
+        },
+        "concrete": 0.45334673485522353,
+        "hoop": 0.02387316623117239,
+        "longitudinal": 0.9949999999999999
+      },
+      {
+        "factor": 15.144890516680116,
+        "fraction": 1.0,
+        "equilibrium": {
+          "weak": 0.042583686506742255,
+          "force": 0.003078705062001996
+        },
+        "concrete": 0.4543618372018416,
+        "hoop": 0.023940510657897242,
+        "longitudinal": 0.9974999999989825
+      }
+    ]
+  }
+}
