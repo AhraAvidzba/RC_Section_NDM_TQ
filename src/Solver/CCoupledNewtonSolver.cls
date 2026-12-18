@@ -3630,6 +3630,78 @@ Friend Function TryControlledTrialDirection(ByRef correction() As Double) As Boo
     TryControlledTrialDirection = SolveCorrection(mCandidate, correction)
 End Function
 
+' Вычисляет регуляризованные поправки в метрике поля. Связи сечения исключены точно.
+Friend Function TryDampedFieldDirections(ByRef directions() As Double, ByVal count As Long) As Boolean
+    RequireCandidate
+    If Not mControlActive Or mEnvelopeControl Or WallTimeExpired Or count < 1 Then Exit Function
+    If Not Evaluate(mCandidate, True, True, recordTrial:=Not mUseSpatialHistory, _
+            consistentBranch:=mConsistentControl, refinedBranch:=mRefinedControlTangent) Then Exit Function
+    Dim physical As Long, free As Long, n As Long, size As Long, i As Long, j As Long, k As Long
+    physical = mGaugeStart - 1: free = physical - GAUGE_COUNT: n = free + 1: size = mDegreeCount + 1
+    Dim matrix() As Double, right() As Double, left() As Double, coupling() As Double, units() As Double
+    Dim basis As New CCoupledMinimaxBasis, reaction As New CCoupledNullSpace
+    BuildControlledMatrix matrix, size, mCandidate
+    PrepareSpatialArcMetric
+    ReDim units(1 To physical), coupling(1 To GAUGE_COUNT, 1 To physical)
+    For i = 1 To physical
+        units(i) = 1#
+        For j = 1 To GAUGE_COUNT: coupling(j, i) = matrix(physical + j, i): Next j
+    Next i
+    If Not basis.Prepare(physical, GAUGE_COUNT, matrix, mSpatialArcMetric, units) Then Exit Function
+    If Not reaction.Prepare(coupling, physical, GAUGE_COUNT) Then Exit Function
+    basis.CopyFieldLoadProjection 1#, right: reaction.CopyNullBasis left
+    Dim tangent() As Double, reduced() As Double, residual() As Double, value As Double, fieldNorm As Double, loadNorm As Double
+    ReDim tangent(1 To n, 1 To physical), reduced(1 To n, 1 To n), residual(1 To n)
+    For i = 1 To physical
+        For j = 1 To free
+            value = 0#
+            For k = 1 To physical: value = value + matrix(k, i) * right(k, j): Next k
+            tangent(j, i) = value
+        Next j
+        tangent(n, i) = matrix(size, i)
+        For j = 1 To free
+            residual(j) = residual(j) + left(j, i) * mResidual(i)
+            reduced(j, n) = reduced(j, n) + matrix(i, size) * right(i, j)
+            For k = 1 To n: reduced(k, j) = reduced(k, j) + left(j, i) * tangent(k, i): Next k
+        Next j
+    Next i
+    residual(n) = ControlResidual(mCandidate)
+    ' Единая шкала для всех осей поля сохраняет независимость от поворота ортонормированного базиса.
+    For i = 1 To n
+        For j = 1 To free: fieldNorm = fieldNorm + reduced(j, i) ^ 2: Next j
+        loadNorm = loadNorm + reduced(n, i) ^ 2
+    Next i
+    If fieldNorm <= 0# Or loadNorm <= 0# Then Exit Function
+    fieldNorm = Sqr(fieldNorm / free): loadNorm = Sqr(loadNorm)
+    For i = 1 To n
+        For j = 1 To free: reduced(j, i) = reduced(j, i) / fieldNorm: Next j
+        reduced(n, i) = reduced(n, i) / loadNorm
+    Next i
+    Dim qr As New CCoupledHybridFactorization, increment() As Double, derivative As Double, stepIndex As Long
+    Dim unbalanced() As Double, coefficients() As Double, parameter As Double
+    ReDim directions(1 To size, 1 To count), unbalanced(1 To physical)
+    qr.Factor reduced, residual, n, True
+    parameter = 0.001
+    For stepIndex = 1 To count
+        If WallTimeExpired Then Exit Function
+        If Not qr.TryDampedStep(parameter, increment, derivative) Then Exit Function
+        For j = 1 To free: increment(j) = increment(j) / fieldNorm: Next j
+        increment(n) = increment(n) / loadNorm
+        For i = 1 To physical
+            unbalanced(i) = mResidual(i) + tangent(n, i) * increment(n)
+            For j = 1 To free
+                directions(i, stepIndex) = directions(i, stepIndex) + right(i, j) * increment(j)
+                unbalanced(i) = unbalanced(i) + tangent(j, i) * increment(j)
+            Next j
+        Next i
+        reaction.FitColumns unbalanced, coefficients
+        For i = 1 To GAUGE_COUNT: directions(physical + i, stepIndex) = -coefficients(i): Next i
+        directions(size, stepIndex) = increment(n)
+        parameter = parameter / 10#
+    Next stepIndex
+    TryDampedFieldDirections = True
+End Function
+
 ' Пересматривает ветви стали без изменения принятой истории и базовой матрицы.
 ' После отказа локального направления использует касательную бетонного остатка.
 Private Sub RefineSteelCorrection(ByRef field() As Double, ByRef correction() As Double, ByVal useFieldTangent As Boolean)
