@@ -47,7 +47,7 @@ Friend Function Confirm(ByVal branch As CCoupledFieldContinuation) As Boolean
     Dim i As Long, field() As Double, top As Double, actual() As Double, estimate As Double
     Dim kind As ECoupledPhysicalLimitKind, point As Long, side As Long, use As Double, materialError As Double
     Dim material As Boolean, tailError As Double, cachedPeak As Long
-    Dim incomingPeak As Long, incomingError As Double, incomingActual() As Double
+    Dim incomingPeak As Long, incomingError As Double, incomingActual() As Double, peakOnIncomingPhase As Boolean
     Do
         If mBudget.IsExpired Then Exit Function
         branch.CopyAccepted fields, trace
@@ -80,7 +80,18 @@ Friend Function Confirm(ByVal branch As CCoupledFieldContinuation) As Boolean
             If Not ReadAcceptedPoint(branch, fields, peak, top, estimate, actual) Then Exit Function
             cachedPeak = peak
         End If
-        If material Then Exit Do
+        If material Then
+            ' Материальный конец уже принят. При неопределённом положении расчётной нагрузки
+            ' проверяем то же поле пика на входящей фазе, сохраняя исходный префикс.
+            If estimate >= Abs(top - 1#) Then
+                If ReadAcceptedPoint(branch, fields, peak, top, incomingError, incomingActual, useIncomingPhase:=True) Then
+                    If incomingError > 0# And incomingError < estimate Then
+                        estimate = incomingError: actual = incomingActual: peakOnIncomingPhase = True
+                    End If
+                End If
+            End If
+            Exit Do
+        End If
         trace.ReadPoint trace.Count, fraction, load
         Dim tailActual() As Double
         mDetails = "Не проверено равновесие после максимума."
@@ -108,7 +119,10 @@ Friend Function Confirm(ByVal branch As CCoupledFieldContinuation) As Boolean
         If Not branch.AdvanceDropWitness Then Exit Function
     Loop
     If mBudget.IsExpired Then Exit Function
-    If material Then mDetails = "Материальное ограничение после максимума принятой ветви " & CStr(top) & "."
+    If material Then
+        mDetails = "Материальное ограничение после максимума принятой ветви " & CStr(top) & "."
+        If peakOnIncomingPhase Then mDetails = mDetails & " Пик проверен на фазе по его входящему приращению."
+    End If
     Set mPeakFields = New Collection
     For i = 1 To peak
         field = fields(i): mPeakFields.Add field: trace.ReadPoint i, fraction, load
