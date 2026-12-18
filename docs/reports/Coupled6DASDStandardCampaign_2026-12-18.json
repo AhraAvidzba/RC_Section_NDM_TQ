@@ -12,8 +12,8 @@
   "driver_sha256": "1f6c0f6e4fda59358d6731380c53c32b3cfaf2dd9fd0d70e6b9f9919e6d174fb",
   "singles_sha256": "559d4b4dc665f85399af4b21f5d247acb748f767e9a34ba282beaeb6d70e7304",
   "planned": 750,
-  "processed": 401,
-  "confirmed": 348,
+  "processed": 417,
+  "confirmed": 362,
   "shapes": {
     "Rectangle": {
       "paths_full": {
@@ -4940,13 +4940,13 @@
     "Circle": {
       "paths_full": {
         "planned": 63,
-        "processed": 14,
-        "pending": 49,
-        "confirmed": 5,
+        "processed": 22,
+        "pending": 41,
+        "confirmed": 11,
         "counts": {
-          "OK": 5,
-          "TimeOut": 8,
-          "NumFail": 1
+          "OK": 11,
+          "TimeOut": 9,
+          "NumFail": 2
         },
         "cases": {
           "1": {
@@ -5015,6 +5015,12 @@
               "end_lambda": 181.00197751620732
             }
           },
+          "6": {
+            "status": "TimeOut",
+            "attempt": 1,
+            "points": 100,
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 44.865279."
+          },
           "7": {
             "status": "OK",
             "attempt": 1,
@@ -5049,6 +5055,120 @@
               "strain_limit": 0.025,
               "lambda_error": 1.77096431248483,
               "end_lambda": 237.48904578319437
+            }
+          },
+          "9": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 180.8238756270124,
+            "seconds": 15.4609375,
+            "criterion": {
+              "reason": "material",
+              "limit_kind": 2,
+              "point": 156,
+              "station": 1,
+              "utilization": 0.995000497665542,
+              "strain": 0.0034825017418294,
+              "strain_limit": 0.0035,
+              "lambda_error": 0.0754940836308493,
+              "end_lambda": 180.8238756270124
+            }
+          },
+          "10": {
+            "status": "NumFail",
+            "attempt": 1,
+            "points": 100,
+            "reason": "Достигнуто λ = 0 при постоянной нагрузке на нисходящей ветви: предел деформаций не достигнут."
+          },
+          "11": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 158.62613519296227,
+            "seconds": 12.62890625,
+            "criterion": {
+              "reason": "material",
+              "limit_kind": 2,
+              "point": 114,
+              "station": -1,
+              "utilization": 0.995002147111659,
+              "strain": 0.00348250751489081,
+              "strain_limit": 0.0035,
+              "lambda_error": 0.399091872114604,
+              "end_lambda": 158.62613519296227
+            }
+          },
+          "12": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 117.173701271143,
+            "seconds": 51.40625,
+            "criterion": {
+              "reason": "material",
+              "limit_kind": 2,
+              "point": 133,
+              "station": 1,
+              "utilization": 0.995000595046907,
+              "strain": 0.00348250208266417,
+              "strain_limit": 0.0035,
+              "lambda_error": 0.113285294313338,
+              "end_lambda": 50.20640072151363
+            }
+          },
+          "13": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 180.75016261856007,
+            "seconds": 10.466796875,
+            "criterion": {
+              "reason": "material",
+              "limit_kind": 2,
+              "point": 142,
+              "station": -1,
+              "utilization": 0.995000348406841,
+              "strain": 0.00348250121942395,
+              "strain_limit": 0.0035,
+              "lambda_error": 0.0751662997715183,
+              "end_lambda": 180.75016261856007
+            }
+          },
+          "14": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 44.643451933804506,
+            "seconds": 162.41796875,
+            "criterion": {
+              "reason": "material",
+              "limit_kind": 1,
+              "point": 166,
+              "station": 1,
+              "utilization": 0.99500000134099,
+              "strain": 0.0248750000335248,
+              "strain_limit": 0.025,
+              "lambda_error": 0.0644619000253835,
+              "end_lambda": 18.757528772849348
+            }
+          },
+          "15": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 158.60207865830785,
+            "seconds": 14.30078125,
+            "criterion": {
+              "reason": "material",
+              "limit_kind": 2,
+              "point": 120,
+              "station": -1,
+              "utilization": 0.995001540722116,
+              "strain": 0.00348250539252741,
+              "strain_limit": 0.0035,
+              "lambda_error": 0.396296564575761,
+              "end_lambda": 158.60207865830785
             }
           },
           "28": {
@@ -5277,11 +5397,11 @@
       },
       "paths_peak": {
         "planned": 63,
-        "processed": 15,
-        "pending": 48,
-        "confirmed": 12,
+        "processed": 23,
+        "pending": 40,
+        "confirmed": 20,
         "counts": {
-          "OK": 12,
+          "OK": 20,
           "TimeOut": 3
         },
         "cases": {
@@ -5415,6 +5535,138 @@
               "certified_drop_percent": 6.030269419925127,
               "peak_error": 0.624903210348478,
               "end_error": 0.561983862026482
+            }
+          },
+          "9": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 180.8238756270124,
+            "seconds": 13.0166015625,
+            "criterion": {
+              "reason": "material",
+              "limit_kind": 2,
+              "point": 156,
+              "station": 1,
+              "utilization": 0.995000497665542,
+              "strain": 0.0034825017418294,
+              "strain_limit": 0.0035,
+              "lambda_error": 0.0754940836308493,
+              "end_lambda": 180.8238756270124
+            }
+          },
+          "10": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 47.65323944641907,
+            "seconds": 8.486328125,
+            "criterion": {
+              "reason": "drop",
+              "end_lambda": 45.078886023967,
+              "observed_drop_percent": 5.402263208877233,
+              "certified_drop_percent": 5.227569087084971,
+              "peak_error": 0.0648438439854144,
+              "end_error": 0.0217933209141303
+            }
+          },
+          "11": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 158.62613519296227,
+            "seconds": 11.61328125,
+            "criterion": {
+              "reason": "material",
+              "limit_kind": 2,
+              "point": 114,
+              "station": -1,
+              "utilization": 0.995002147111659,
+              "strain": 0.00348250751489081,
+              "strain_limit": 0.0035,
+              "lambda_error": 0.399091872114604,
+              "end_lambda": 158.62613519296227
+            }
+          },
+          "12": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 117.173701271143,
+            "seconds": 9.115234375,
+            "criterion": {
+              "reason": "drop",
+              "end_lambda": 110.825224461976,
+              "observed_drop_percent": 5.418004842636536,
+              "certified_drop_percent": 5.26013769717043,
+              "peak_error": 0.109388733418478,
+              "end_error": 0.081344042018261
+            }
+          },
+          "13": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 180.75016261856007,
+            "seconds": 11.140625,
+            "criterion": {
+              "reason": "material",
+              "limit_kind": 2,
+              "point": 142,
+              "station": -1,
+              "utilization": 0.995000348406841,
+              "strain": 0.00348250121942395,
+              "strain_limit": 0.0035,
+              "lambda_error": 0.0751662997715183,
+              "end_lambda": 180.75016261856007
+            }
+          },
+          "14": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 44.643451933804506,
+            "seconds": 9.5234375,
+            "criterion": {
+              "reason": "drop",
+              "end_lambda": 40.8209243509739,
+              "observed_drop_percent": 8.562347706665918,
+              "certified_drop_percent": 8.378620198741704,
+              "peak_error": 0.0213731092839658,
+              "end_error": 0.062439964056919
+            }
+          },
+          "15": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 158.60207865830785,
+            "seconds": 11.416015625,
+            "criterion": {
+              "reason": "material",
+              "limit_kind": 2,
+              "point": 120,
+              "station": -1,
+              "utilization": 0.995001540722116,
+              "strain": 0.00348250539252741,
+              "strain_limit": 0.0035,
+              "lambda_error": 0.396296564575761,
+              "end_lambda": 158.60207865830785
+            }
+          },
+          "16": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 142.02150401942984,
+            "seconds": 89.8046875,
+            "criterion": {
+              "reason": "drop",
+              "end_lambda": 133.65826814196,
+              "observed_drop_percent": 5.888710963324028,
+              "certified_drop_percent": 5.19494835533032,
+              "peak_error": 0.414147804520011,
+              "end_error": 0.592659050236617
             }
           },
           "28": {
@@ -6613,6 +6865,6 @@
     }
   },
   "matrix_sha256": "c890d733059e1c0679b94f137bb857ee8a37cc4325155c43da181444c0b7e28f",
-  "pending": 349,
-  "unresolved": 53
+  "pending": 333,
+  "unresolved": 55
 }
