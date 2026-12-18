@@ -12,8 +12,8 @@
   "driver_sha256": "1f6c0f6e4fda59358d6731380c53c32b3cfaf2dd9fd0d70e6b9f9919e6d174fb",
   "singles_sha256": "559d4b4dc665f85399af4b21f5d247acb748f767e9a34ba282beaeb6d70e7304",
   "planned": 750,
-  "processed": 650,
-  "confirmed": 535,
+  "processed": 663,
+  "confirmed": 548,
   "shapes": {
     "Rectangle": {
       "paths_full": {
@@ -9239,11 +9239,11 @@
     "HollowRectangle": {
       "paths_full": {
         "planned": 63,
-        "processed": 13,
-        "pending": 50,
-        "confirmed": 13,
+        "processed": 20,
+        "pending": 43,
+        "confirmed": 20,
         "counts": {
-          "OK": 13
+          "OK": 20
         },
         "cases": {
           "28": {
@@ -9478,6 +9478,132 @@
               "strain_limit": 0.0035,
               "lambda_error": 0.338885672428789,
               "end_lambda": 149.14107989969847
+            }
+          },
+          "7": {
+            "status": "OK",
+            "attempt": 2,
+            "points": 100,
+            "factor": 124.18210368773286,
+            "seconds": 14.6796875,
+            "criterion": {
+              "reason": "material",
+              "limit_kind": 2,
+              "point": 105,
+              "station": 1,
+              "utilization": 0.995001353452306,
+              "strain": 0.00348250473708307,
+              "strain_limit": 0.0035,
+              "lambda_error": 0.0753977145397561,
+              "end_lambda": 124.18210368773286
+            }
+          },
+          "8": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 451.6857213256148,
+            "seconds": 27.21484375,
+            "criterion": {
+              "reason": "material",
+              "limit_kind": 2,
+              "point": 101,
+              "station": 1,
+              "utilization": 0.995028093370483,
+              "strain": 0.00348259832679669,
+              "strain_limit": 0.0035,
+              "lambda_error": 1.30255531321405,
+              "end_lambda": 451.6857213256148
+            }
+          },
+          "9": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 118.83929191714643,
+            "seconds": 15.3359375,
+            "criterion": {
+              "reason": "material",
+              "limit_kind": 2,
+              "point": 129,
+              "station": 1,
+              "utilization": 0.995000100809063,
+              "strain": 0.00348250035283172,
+              "strain_limit": 0.0035,
+              "lambda_error": 0.102773039093142,
+              "end_lambda": 118.83929191714643
+            }
+          },
+          "10": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 155.7860673933151,
+            "seconds": 23.01953125,
+            "criterion": {
+              "reason": "material",
+              "limit_kind": 2,
+              "point": 143,
+              "station": 1,
+              "utilization": 0.994986740166747,
+              "strain": 0.00348245359058362,
+              "strain_limit": 0.0035,
+              "lambda_error": 0.18979180237216,
+              "end_lambda": 155.7860673933151
+            }
+          },
+          "11": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 123.92444213471985,
+            "seconds": 15.05859375,
+            "criterion": {
+              "reason": "material",
+              "limit_kind": 2,
+              "point": 139,
+              "station": -1,
+              "utilization": 0.995002863857802,
+              "strain": 0.00348251002350231,
+              "strain_limit": 0.0035,
+              "lambda_error": 0.058379136274418,
+              "end_lambda": 123.92444213471985
+            }
+          },
+          "12": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 287.2765528080461,
+            "seconds": 26.2890625,
+            "criterion": {
+              "reason": "material",
+              "limit_kind": 2,
+              "point": 103,
+              "station": 1,
+              "utilization": 0.995000915220417,
+              "strain": 0.00348250320327146,
+              "strain_limit": 0.0035,
+              "lambda_error": 0.241302541490767,
+              "end_lambda": 287.2765528080461
+            }
+          },
+          "13": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 118.73898081489887,
+            "seconds": 14.8515625,
+            "criterion": {
+              "reason": "material",
+              "limit_kind": 2,
+              "point": 115,
+              "station": -1,
+              "utilization": 0.995000161469305,
+              "strain": 0.00348250056514257,
+              "strain_limit": 0.0035,
+              "lambda_error": 0.107314012911352,
+              "end_lambda": 118.73898081489887
             }
           }
         }
@@ -9747,11 +9873,11 @@
       },
       "paths_peak": {
         "planned": 63,
-        "processed": 13,
-        "pending": 50,
-        "confirmed": 11,
+        "processed": 19,
+        "pending": 44,
+        "confirmed": 17,
         "counts": {
-          "OK": 11,
+          "OK": 17,
           "TimeOut": 2
         },
         "cases": {
@@ -9948,6 +10074,111 @@
               "strain_limit": 0.0035,
               "lambda_error": 0.338885672428789,
               "end_lambda": 149.14107989969847
+            }
+          },
+          "7": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 124.18210368773286,
+            "seconds": 13.58984375,
+            "criterion": {
+              "reason": "material",
+              "limit_kind": 2,
+              "point": 105,
+              "station": 1,
+              "utilization": 0.995001353452306,
+              "strain": 0.00348250473708307,
+              "strain_limit": 0.0035,
+              "lambda_error": 0.0753977145397561,
+              "end_lambda": 124.18210368773286
+            }
+          },
+          "8": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 185.92809910179562,
+            "seconds": 19.65625,
+            "criterion": {
+              "reason": "drop",
+              "end_lambda": 174.899422924068,
+              "observed_drop_percent": 5.931688771630705,
+              "certified_drop_percent": 5.483953931803964,
+              "peak_error": 0.530248948927205,
+              "end_error": 0.331294535862143
+            }
+          },
+          "9": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 118.83929191714643,
+            "seconds": 14.046875,
+            "criterion": {
+              "reason": "material",
+              "limit_kind": 2,
+              "point": 129,
+              "station": 1,
+              "utilization": 0.995000100809063,
+              "strain": 0.00348250035283172,
+              "strain_limit": 0.0035,
+              "lambda_error": 0.102773039093142,
+              "end_lambda": 118.83929191714643
+            }
+          },
+          "10": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 155.7860673933151,
+            "seconds": 20.28125,
+            "criterion": {
+              "reason": "material",
+              "limit_kind": 2,
+              "point": 143,
+              "station": 1,
+              "utilization": 0.994986740166747,
+              "strain": 0.00348245359058362,
+              "strain_limit": 0.0035,
+              "lambda_error": 0.18979180237216,
+              "end_lambda": 155.7860673933151
+            }
+          },
+          "11": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 123.92444213471985,
+            "seconds": 15.671875,
+            "criterion": {
+              "reason": "material",
+              "limit_kind": 2,
+              "point": 139,
+              "station": -1,
+              "utilization": 0.995002863857802,
+              "strain": 0.00348251002350231,
+              "strain_limit": 0.0035,
+              "lambda_error": 0.058379136274418,
+              "end_lambda": 123.92444213471985
+            }
+          },
+          "12": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 287.2765528080461,
+            "seconds": 25.46875,
+            "criterion": {
+              "reason": "material",
+              "limit_kind": 2,
+              "point": 103,
+              "station": 1,
+              "utilization": 0.995000915220417,
+              "strain": 0.00348250320327146,
+              "strain_limit": 0.0035,
+              "lambda_error": 0.241302541490767,
+              "end_lambda": 287.2765528080461
             }
           }
         }
@@ -10204,6 +10435,6 @@
     "HollowRectangle": "2874175226ddab404ff2b8063978b5a3601ac10f011e71ebc8105dfa95764d35"
   },
   "matrix_sha256": "c890d733059e1c0679b94f137bb857ee8a37cc4325155c43da181444c0b7e28f",
-  "pending": 100,
+  "pending": 87,
   "unresolved": 115
 }
