@@ -12,8 +12,8 @@
   "driver_sha256": "1f6c0f6e4fda59358d6731380c53c32b3cfaf2dd9fd0d70e6b9f9919e6d174fb",
   "singles_sha256": "559d4b4dc665f85399af4b21f5d247acb748f767e9a34ba282beaeb6d70e7304",
   "planned": 750,
-  "processed": 746,
-  "confirmed": 626,
+  "processed": 750,
+  "confirmed": 628,
   "shapes": {
     "Rectangle": {
       "paths_full": {
@@ -9244,12 +9244,13 @@
     "HollowRectangle": {
       "paths_full": {
         "planned": 63,
-        "processed": 61,
-        "pending": 2,
+        "processed": 63,
+        "pending": 0,
         "confirmed": 59,
         "counts": {
           "OK": 59,
-          "TimeOut": 2
+          "TimeOut": 3,
+          "NumFail": 1
         },
         "cases": {
           "28": {
@@ -10325,6 +10326,18 @@
               "lambda_error": 0.396574359356077,
               "end_lambda": 34.87351644972977
             }
+          },
+          "61": {
+            "status": "NumFail",
+            "attempt": 1,
+            "points": 100,
+            "reason": "Достигнуто λ = 0 при постоянной нагрузке на нисходящей ветви: предел деформаций не достигнут."
+          },
+          "63": {
+            "status": "TimeOut",
+            "attempt": 1,
+            "points": 100,
+            "reason": "Лимит 240 с на нисходящей ветви: предел деформаций не достигнут. Достигнуто λ = 84.172653."
           }
         }
       },
@@ -10593,11 +10606,11 @@
       },
       "paths_peak": {
         "planned": 63,
-        "processed": 61,
-        "pending": 2,
-        "confirmed": 56,
+        "processed": 63,
+        "pending": 0,
+        "confirmed": 58,
         "counts": {
-          "OK": 56,
+          "OK": 58,
           "TimeOut": 5
         },
         "cases": {
@@ -11575,6 +11588,36 @@
               "peak_error": 9.28325815329601,
               "end_error": 17.3821693606497
             }
+          },
+          "61": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 73.64172347682482,
+            "seconds": 20.30078125,
+            "criterion": {
+              "reason": "drop",
+              "end_lambda": 59.6861713343619,
+              "observed_drop_percent": 18.950605015178322,
+              "certified_drop_percent": 11.840565740734665,
+              "peak_error": 0.863073142092355,
+              "end_error": 4.47507506226715
+            }
+          },
+          "63": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 84.17265270799669,
+            "seconds": 56.8984375,
+            "criterion": {
+              "reason": "drop",
+              "end_lambda": 63.1162292796038,
+              "observed_drop_percent": 25.0157536337125,
+              "certified_drop_percent": 9.118588878388788,
+              "peak_error": 5.6715309862276,
+              "end_error": 8.22669788743361
+            }
           }
         }
       },
@@ -11830,6 +11873,6 @@
     "HollowRectangle": "2874175226ddab404ff2b8063978b5a3601ac10f011e71ebc8105dfa95764d35"
   },
   "matrix_sha256": "c890d733059e1c0679b94f137bb857ee8a37cc4325155c43da181444c0b7e28f",
-  "pending": 4,
-  "unresolved": 120
+  "pending": 0,
+  "unresolved": 122
 }
