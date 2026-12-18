@@ -283,9 +283,16 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
     firstShortCut = MAX_STEP_CUTS \ 2
     If mTryOrdinary And material Is Nothing And mDesignIndex > 0 And firstCut = 0 And previousFraction = 1# Then
         If factor > previousLoad And factor < mPeak And mFields.Count >= mVariableStart + 3 Then
-            ' После малого возврата на нисходящем участке сначала проверяем короткий шаг.
+            ' После возврата сокращаем пробу, если предыдущий физический шаг вырос быстрее штатного масштаба.
             mTrace.ReadPoint mFields.Count - 2, earlierFraction, earlierLoad
-            tryShortFirst = (earlierFraction = 1# And factor < earlierLoad And earlierLoad < mPeak)
+            If earlierFraction = 1# And factor < earlierLoad And earlierLoad < mPeak Then
+                Dim reboundAnchor() As Double, declineAnchor() As Double, declineLength As Double
+                reboundAnchor = mFields(mFields.Count - 1): declineAnchor = mFields(mFields.Count - 2)
+                declineLength = mSolver.SpatialFieldDistance(declineAnchor, reboundAnchor)
+                If declineLength > 0# Then
+                    tryShortFirst = (mSolver.SpatialFieldDistance(reboundAnchor, anchor) > STEP_GROWTH * declineLength)
+                End If
+            End If
         ElseIf factor = mPeak And factor = previousLoad Then
             ' При одинаковой нагрузке двух полей начинаем с длины последнего принятого шага.
             Dim earlierField() As Double, acceptedSize As Double
