@@ -112,7 +112,8 @@ def pack(series,destination,masks):
     selected,common = {},None
     for folder in series:
         inputs = read(folder/'Inputs.json')
-        assert inputs['points']==100 and inputs['modes']==list(MODES)
+        modes = tuple(inputs['modes'])
+        assert inputs['points']==100 and modes in (MODES,('full',),('peak',))
         assert sha256((folder/MATRIX['DRIVER'].name).read_bytes()).hexdigest()==inputs['driver_sha256']
         assert sha256(Path(inputs['source']).read_bytes()).hexdigest()==inputs['source_sha256']
         fingerprint = {k:inputs[k] for k in ('geometry','source_sha256','driver_sha256','points','max_lambda')}
@@ -122,7 +123,7 @@ def pack(series,destination,masks):
         assert common==fingerprint
         for row in read(folder/'Latest.json'):
             k = row['mask'],row['mode']
-            assert k not in selected and k[0] in inputs['masks'] and k[1] in MODES
+            assert k not in selected and k[0] in inputs['masks'] and k[1] in modes
             selected[k] = (folder,inputs,row)
     assert masks and len(set(masks))==len(masks) and set(masks)<=set(range(1,64))
     missing = [(m,t) for m in masks for t in MODES if (m,t) not in selected or not selected[m,t][2]['confirmed']]

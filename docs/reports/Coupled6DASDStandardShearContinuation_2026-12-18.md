@@ -30,6 +30,12 @@
 
 После повторного интегрирования первых 60 состояний независимый минимаксный корректор продолжил Qy от λ = 88,186396 до λ = 89,044849. Приняты восемь новых локальных равновесий с обновлением материальной истории. Контрольная плоскость строится по последней секущей или по хорде трёх шагов. В конце использовано 36,41 % предела сжатия. В [протоколе](Coupled6DASDStandardShearMinimax60_2026-12-18.json) сохранены и удовлетворившие условиям точки, и отклонённые пробы. Материальное завершение Qy остаётся открытым.
 
+### Порядок поправок My+T+Qy
+
+В профиле полного My+T+Qy 73,05 из 117,62 с пришлись на интервалы, завершившиеся отклонением поправки. В опытной книге после двух подряд принятых сокращённых шагов на двух больших шагах сначала выполняется дешёвая обычная поправка. Если обе пробы отклонены, проверяется следующий меньший шаг. Полные поправки больших шагов остаются резервом при его отказе. Равновесие, материальная история и критерии завершения проверяются штатно.
+
+В [двух запусках опытной сборки](Coupled6DASDStandardRectangle44OrdinaryFirst_2026-12-18.json) получено **λ = 25,0436633111**. Полный поиск занял **105,38 с**, быстрый — **107,82 с**. Архив содержит оба плана запусков и исходники одной собранной книги. Первые 51 состояния совпали с предыдущим полным расчётом. Выданный максимум изменился на −0,02766 %. В обеих историях совпали все 62 тензорных поля. Независимая проверка слабых уравнений, шести результирующих усилий и материалов подтверждена. Определяющая деформация сжатия составила 0,0034825023 при лимите 0,0035. Сейчас проверяется влияние этого порядка поправок на другие траектории.
+
 ## Полое сечение, одиночные T, Qx и Qy
 
 Все двенадцать одиночных расчётов в полном режиме и двенадцать в быстром прошли сверку сохранённых книг при двух контурах хомута. Для [полных T, Qx и Qy обоих знаков](Coupled6DASDStandardHollowTQQ_2026-12-18.json) независимо восстановлены напряжения и напряжённо-деформированное состояние всех 349 точек истории. T завершился по сжатию бетона. Qx и Qy завершились по деформациям стали.
@@ -42,5 +48,6 @@
 python -B -X utf8 tools/diagnostics/Test-CoupledRecipeMatrix.py tests/fixtures/CoupledStandardCompositeFivePaths_20261218.zip docs/regression/Coupled6D/CompositeFivePaths.json --replay
 python -B -X utf8 tools/diagnostics/Test-CoupledStandardShearSecants.py tests/fixtures/CoupledStandardShearSecant55_20261218.zip docs/regression/Coupled6D/ShearSecant55.json
 python -B -X utf8 tools/diagnostics/Test-CoupledStandardShearSecants.py tests/fixtures/CoupledStandardShearSecant55_20261218.zip docs/regression/Coupled6D/ShearMinimax60.json --prefix 60 --minimax-steps 8
+python -B -X utf8 tools/diagnostics/Test-CoupledRisingFieldHistory.py tests/fixtures/CoupledStandardRectangle44OrdinaryFirst_20261218.zip docs/regression/Coupled6D/Rectangle44OrdinaryFirst.json
 python -B -X utf8 tools/diagnostics/Test-CoupledHollowQxMirror.py tests/fixtures/CoupledStandardHollowTQQ_20261218.zip docs/regression/Coupled6D/HollowQxMirror.json
 ```
