@@ -6,6 +6,10 @@ param([Parameter(Mandatory)][string]$Destination,
       [switch]$SelectiveRestart,
       [switch]$ReserveBasis,
       [switch]$GuardAdjointSigns,
+      [switch]$ProfileFieldSearch,
+      [switch]$ReuseAffineOrigin,
+      [switch]$CheckAffineOrigin,
+      [switch]$ReusePhaseWidth,
       [ValidateSet('Circle','PointedSection','Rectangle','HollowRectangle','CompositeRectangles')][string]$Geometry,
       [ValidateRange(1,63)][int]$Mask,
       [ValidateSet('full','peak','both')][string]$Mode = 'full')
@@ -13,6 +17,7 @@ $ErrorActionPreference = 'Stop'
 if (($ReserveBasis -and $SelectiveRestart) -or (($ReserveBasis -or $SelectiveRestart) -and !$ExtendPlanes)) {
     throw 'Для выбора способа перезапуска требуется ExtendPlanes и один вариант перезапуска.'
 }
+if ($CheckAffineOrigin -and !$ReuseAffineOrigin) {throw 'Для прямой сверки требуется ReuseAffineOrigin.'}
 $root = (Resolve-Path -LiteralPath 'D:\CodexScratch\RC_Section_NDM_TQ\ASDStandard035Steel025_20261217').Path
 $target = [IO.Path]::GetFullPath($Destination)
 if ([IO.Path]::GetDirectoryName($target) -ine $root -or (Test-Path -LiteralPath $target)) {throw 'Нужна новая отдельная папка серии.'}
@@ -169,6 +174,12 @@ if ($Replay) {
     $trial=Replace-SingleFragment $trial $site ($site+[Environment]::NewLine+'    If mDesignIndex > 0 Then AdvanceField = TestLoadPrefix(factor): Exit Function')
     $driver+=[Environment]::NewLine+[IO.File]::ReadAllText((Join-Path $PSScriptRoot 'ReplayPrefix.txt'))
 }
+if ($ProfileFieldSearch) {
+    $trial=& (Join-Path $PSScriptRoot 'Add-FieldCostProfile.ps1') -Source $trial
+}
+if ($ReusePhaseWidth) {
+    $trial=& (Join-Path $PSScriptRoot 'Add-PreviousPhaseWidth.ps1') -Source $trial
+}
 $adjointDriver=[IO.File]::ReadAllText((Join-Path $PSScriptRoot 'AdjointContinuation.txt'))
 $adjointNewton=[IO.File]::ReadAllText((Join-Path $PSScriptRoot 'AdjointNewton.txt'))
 if ($GuardAdjointSigns) {
@@ -199,6 +210,51 @@ if ($GuardAdjointSigns) {
 }
 $sources.CCoupledFieldContinuation=$trial+[Environment]::NewLine+$extra+[Environment]::NewLine+$driver+[Environment]::NewLine+$adjointDriver
 $sources.CCoupledNewtonSolver+=[Environment]::NewLine+$newton+[Environment]::NewLine+$adjointNewton
+if ($ReuseAffineOrigin) {
+    $site='    Dim affine() As Double, affineScales() As Double, affineMatrix() As Double, affineQr As New CCoupledHybridFactorization'
+    $old='    If Not system.TryEvaluate(seedCoordinates, True, residual, matrix) Then GoTo RestoreContext'
+    $before=$sources.CCoupledNewtonSolver.Replace("`r`n","`n")
+    $refresh=@'
+    Dim reusedOrigin As Boolean, reuseChannel As Long, reuseStart As Double, reuseSeconds As Double, checkSeconds As Double
+    If WallTimeExpired Then GoTo RestoreContext
+    reuseStart = Timer
+    If mScalarControl Is Nothing And mArcLoadProjection = 0# And mSpatialArcRadius = 0# And origin(size) = 0# Then
+        TestRefreshAffineLoadColumn equations, forces, matrix, forceTolerance
+        reusedOrigin = True
+    End If
+    reuseSeconds = PerformanceElapsedSeconds(reuseStart)
+    If Not reusedOrigin Then
+        If Not system.TryEvaluate(seedCoordinates, True, residual, matrix) Then GoTo RestoreContext
+    End If
+'@
+    if ($CheckAffineOrigin) {
+        $check=@'
+    If reusedOrigin Then
+        Dim expectedResidual() As Double, expectedMatrix() As Double
+        reuseStart = Timer
+        If Not system.TryEvaluate(seedCoordinates, True, expectedResidual, expectedMatrix) Then GoTo RestoreContext
+        checkSeconds = PerformanceElapsedSeconds(reuseStart)
+        For i = 1 To rows
+            If residual(i) <> expectedResidual(i) Then Err.Raise 5, "TestAffineOrigin", "Изменилась невязка."
+            For j = 1 To columns
+                If matrix(j, i) <> expectedMatrix(j, i) Then Err.Raise 5, "TestAffineOrigin", "Изменилась проекция касательной."
+            Next j
+        Next i
+    End If
+'@
+        $refresh+=[Environment]::NewLine+$check
+    }
+    $measurement=@'
+    reuseChannel = FreeFile
+    Open ThisWorkbook.Path & "\TestAffineOrigin.tsv" For Append As #reuseChannel
+    Print #reuseChannel, mAcceptedRevision & vbTab & acceptedLambda & vbTab & strainStep & vbTab & _
+        CLng(reusedOrigin) & vbTab & reuseSeconds & vbTab & checkSeconds
+    Close #reuseChannel
+'@
+    $refresh+=[Environment]::NewLine+$measurement
+    $sources.CCoupledNewtonSolver=Replace-SingleFragment $before ($old+"`n"+$site) ($refresh+"`n"+$site)
+    $sources.CCoupledNewtonSolver+=[Environment]::NewLine+[IO.File]::ReadAllText((Join-Path $PSScriptRoot 'RefreshAffineLoadColumn.txt'))
+}
 foreach ($directory in 'docs/regression','src','tests','tools/build_workbook','workbook/output','Temp') {
     [void](New-Item -ItemType Directory -Path (Join-Path $target $directory))
 }

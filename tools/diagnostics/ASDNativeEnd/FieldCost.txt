@@ -1,0 +1,28 @@
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Пишет время вокруг одного шага поля, включая отклонённые коррекции.
+Private Sub TestReportFieldStep(ByVal previous As Long, ByVal prior As Double, ByVal factor As Double, _
+        ByVal started As Double, ByVal advanced As Boolean)
+    Dim channel As Long, stopped As Double
+    stopped = mBudget.ElapsedSeconds
+    channel = FreeFile
+    Open ThisWorkbook.Path & "\TestFieldSteps.tsv" For Append As #channel
+    Print #channel, previous & vbTab & mFields.Count & vbTab & prior & vbTab & factor & vbTab & _
+        CLng(advanced) & vbTab & started & vbTab & stopped
+    Close #channel
+End Sub
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Длительности обычной, направляемой, повторной и прямоугольной поправок.
+' Счётчик вызовов ограничивает работу направляемого корректора.
+Private Sub TestReportCorrection(ByVal factor As Double, ByVal h As Double, ByVal calls As Long, _
+        ByVal stage As EFieldCorrectionStage, ByVal reused As Boolean, ByVal solved As Boolean, ByVal started As Double, _
+        ByVal regular As Double, ByVal guided As Double, ByVal retry As Double, ByVal rectangular As Double)
+    Dim channel As Long, stopped As Double
+    stopped = mBudget.ElapsedSeconds
+    channel = FreeFile
+    Open ThisWorkbook.Path & "\TestFieldCorrection.tsv" For Append As #channel
+    Print #channel, mFields.Count & vbTab & factor & vbTab & h & vbTab & calls & vbTab & CLng(stage) & vbTab & _
+        CLng(reused) & vbTab & CLng(solved) & vbTab & started & vbTab & stopped & vbTab & _
+        regular & vbTab & guided & vbTab & retry & vbTab & rectangular
+    Close #channel
+End Sub

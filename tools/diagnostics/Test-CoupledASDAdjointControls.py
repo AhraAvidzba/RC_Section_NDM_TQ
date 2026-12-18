@@ -20,24 +20,10 @@ CASES = (
 )
 
 
-def cycle(root, label, name, geometry, mask, reference, audit):
-    """Проверяет статус Excel и восстанавливает материал и равновесие на всех сохранённых полях."""
-    key = f'{PILOT}/{label}/{name}'
-    case = root / key
-    raw = read(case/'InputToResults.json')
-    result, = read(case.parent/'Latest.json')
-    settings = read(case/'SavedValues.json')
-    limit = 240 if name.startswith('full-') else 120
-    assert settings['values']['Capacity.CoupledRelativeTolerancePercent'] == ['2', '%']
-    assert raw['searchSeconds'] == result['budget'] == limit and raw['mask'] == mask
-    assert raw['geometryFixture'] == result['geometry'] == geometry
-    assert raw['actualForcePointCount'] == 100 and not settings['adjoint']
-    pilot = case.parents[1]
-    build = read(pilot/'docs/regression/CodeUpdate.json')
-    assert raw['source'].lower() == build['WorkbookSHA256'].lower() and build['Compiled'] and not build['ProductionChanged']
+def verify_material(case, reference, audit):
+    """Повторяет сохранённые поля по неизменным операторам и принятой истории материалов."""
     test = audit['TEST']
     vector = audit['PAIR']['VECTOR']
-    reference = root / reference
     geometry_check = test['AUDIT']['SINGLES']['test_geometry']
     assert geometry_check(read(case/'GeometryReadback.json')) == geometry_check(read(reference/'GeometryReadback.json'))
     _, sec, law, dense, offset, direction, states = vector['prepare'](case, reference)
@@ -54,6 +40,25 @@ def cycle(root, label, name, geometry, mask, reference, audit):
         data.append((use, steel, balance))
         law.material.response(strain, accept=True)
         dense.response(strain, accept=True)
+    return states, data
+
+
+def cycle(root, label, name, geometry, mask, reference, audit):
+    """Проверяет статус Excel и восстанавливает материал и равновесие на всех сохранённых полях."""
+    key = f'{PILOT}/{label}/{name}'
+    case = root / key
+    raw = read(case/'InputToResults.json')
+    result, = read(case.parent/'Latest.json')
+    settings = read(case/'SavedValues.json')
+    limit = 240 if name.startswith('full-') else 120
+    assert settings['values']['Capacity.CoupledRelativeTolerancePercent'] == ['2', '%']
+    assert raw['searchSeconds'] == result['budget'] == limit and raw['mask'] == mask
+    assert raw['geometryFixture'] == result['geometry'] == geometry
+    assert raw['actualForcePointCount'] == 100 and not settings['adjoint']
+    pilot = case.parents[1]
+    build = read(pilot/'docs/regression/CodeUpdate.json')
+    assert raw['source'].lower() == build['WorkbookSHA256'].lower() and build['Compiled'] and not build['ProductionChanged']
+    states, data = verify_material(case, root / reference, audit)
     blob = BytesIO()
     with ZipFile(blob, 'w') as archive:
         for xml in (case/'xl/charts').glob('chart*.xml'):

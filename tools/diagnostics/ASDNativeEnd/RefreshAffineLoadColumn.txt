@@ -1,0 +1,35 @@
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Масштаб множителя меняет только его столбец. Для нулевой приведённой координаты
+' множитель и поле остались прежними, поэтому невязка и остальные столбцы сохраняются.
+Private Sub TestRefreshAffineLoadColumn(ByVal equations As CCoupledProjectedEquations, _
+        ByRef forces() As Double, ByRef matrix() As Double, ByVal forceTolerance As Double)
+    Dim physical As Long, columns As Long, size As Long, free As Long
+    physical = mGaugeStart - 1: columns = UBound(matrix, 1): size = mDegreeCount + 1
+    free = physical - GAUGE_COUNT
+    Dim derivative() As Double, left() As Double, i As Long, row As Long, k As Long, weight As Double, value As Double
+    ReDim derivative(1 To physical)
+    For i = 1 To physical
+        derivative(i) = -mDirectionEquations(i) * mHybridScales(size)
+    Next i
+    equations.CopyLeft left
+    For row = 1 To physical
+        value = 0#
+        For i = 1 To physical
+            weight = 0#
+            For k = 1 To free
+                weight = weight + left(k, row) * left(k, i)
+            Next k
+            If weight <> 0# Then value = value + weight * derivative(i) / forceTolerance
+        Next i
+        matrix(columns, row) = value
+    Next row
+    For row = 1 To 6
+        value = 0#
+        For i = 1 To physical
+            weight = forces(i, row)
+            If weight <> 0# Then value = value + weight * derivative(i) / forceTolerance
+        Next i
+        matrix(columns, physical + row) = value
+    Next row
+    matrix(columns, physical + 7) = 0#
+End Sub
