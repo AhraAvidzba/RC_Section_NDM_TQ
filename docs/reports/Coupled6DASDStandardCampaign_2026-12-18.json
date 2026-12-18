@@ -12,8 +12,8 @@
   "driver_sha256": "1f6c0f6e4fda59358d6731380c53c32b3cfaf2dd9fd0d70e6b9f9919e6d174fb",
   "singles_sha256": "559d4b4dc665f85399af4b21f5d247acb748f767e9a34ba282beaeb6d70e7304",
   "planned": 750,
-  "processed": 670,
-  "confirmed": 555,
+  "processed": 678,
+  "confirmed": 563,
   "shapes": {
     "Rectangle": {
       "paths_full": {
@@ -9239,11 +9239,11 @@
     "HollowRectangle": {
       "paths_full": {
         "planned": 63,
-        "processed": 23,
-        "pending": 40,
-        "confirmed": 23,
+        "processed": 27,
+        "pending": 36,
+        "confirmed": 27,
         "counts": {
-          "OK": 23
+          "OK": 27
         },
         "cases": {
           "28": {
@@ -9659,6 +9659,78 @@
               "lambda_error": 0.109735327621465,
               "end_lambda": 67.38946822618239
             }
+          },
+          "17": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 90.68493077012785,
+            "seconds": 148.31640625,
+            "criterion": {
+              "reason": "material",
+              "limit_kind": 2,
+              "point": 167,
+              "station": -1,
+              "utilization": 0.997381733766334,
+              "strain": 0.00349083606818217,
+              "strain_limit": 0.0035,
+              "lambda_error": 1.44056781290198,
+              "end_lambda": 87.0667972124376
+            }
+          },
+          "18": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 65.04547256115832,
+            "seconds": 46.98046875,
+            "criterion": {
+              "reason": "material",
+              "limit_kind": 1,
+              "point": 220,
+              "station": -1,
+              "utilization": 0.995,
+              "strain": 0.024875,
+              "strain_limit": 0.025,
+              "lambda_error": 0.29548655347517,
+              "end_lambda": 65.04547256115832
+            }
+          },
+          "19": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 106.55646863947061,
+            "seconds": 51.62109375,
+            "criterion": {
+              "reason": "material",
+              "limit_kind": 2,
+              "point": 85,
+              "station": -1,
+              "utilization": 0.99499995254504,
+              "strain": 0.00348249983390764,
+              "strain_limit": 0.0035,
+              "lambda_error": 1.22943232987755,
+              "end_lambda": 106.55646863947061
+            }
+          },
+          "20": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 68.35458130442292,
+            "seconds": 162.3203125,
+            "criterion": {
+              "reason": "material",
+              "limit_kind": 1,
+              "point": 221,
+              "station": -1,
+              "utilization": 0.995,
+              "strain": 0.024875,
+              "strain_limit": 0.025,
+              "lambda_error": 0.120448909234047,
+              "end_lambda": 68.01578998283675
+            }
           }
         }
       },
@@ -9927,11 +9999,11 @@
       },
       "paths_peak": {
         "planned": 63,
-        "processed": 23,
-        "pending": 40,
-        "confirmed": 21,
+        "processed": 27,
+        "pending": 36,
+        "confirmed": 25,
         "counts": {
-          "OK": 21,
+          "OK": 25,
           "TimeOut": 2
         },
         "cases": {
@@ -10303,6 +10375,69 @@
               "peak_error": 0.140841419785484,
               "end_error": 0.0470915979783724
             }
+          },
+          "17": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 90.68493077012785,
+            "seconds": 109.6640625,
+            "criterion": {
+              "reason": "drop",
+              "end_lambda": 58.118887027434,
+              "observed_drop_percent": 35.911196563896254,
+              "certified_drop_percent": 24.344867494579248,
+              "peak_error": 6.90424912284798,
+              "end_error": 5.2654986867603
+            }
+          },
+          "18": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 24.334214223877638,
+            "seconds": 16.14453125,
+            "criterion": {
+              "reason": "drop",
+              "end_lambda": 22.9454489479687,
+              "observed_drop_percent": 5.707047957793643,
+              "certified_drop_percent": 5.51378313524773,
+              "peak_error": 0.0249952755926395,
+              "end_error": 0.0234123856353147
+            }
+          },
+          "19": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 106.55646863947061,
+            "seconds": 49.26953125,
+            "criterion": {
+              "reason": "material",
+              "limit_kind": 2,
+              "point": 85,
+              "station": -1,
+              "utilization": 0.99499995254504,
+              "strain": 0.00348249983390764,
+              "strain_limit": 0.0035,
+              "lambda_error": 1.22943232987755,
+              "end_lambda": 106.55646863947061
+            }
+          },
+          "20": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 38.16626279889008,
+            "seconds": 18.16796875,
+            "criterion": {
+              "reason": "drop",
+              "end_lambda": 35.7730608573622,
+              "observed_drop_percent": 6.270464452174429,
+              "certified_drop_percent": 5.995877744147283,
+              "peak_error": 0.0431514735868807,
+              "end_error": 0.0642353206106466
+            }
           }
         }
       },
@@ -10558,6 +10693,6 @@
     "HollowRectangle": "2874175226ddab404ff2b8063978b5a3601ac10f011e71ebc8105dfa95764d35"
   },
   "matrix_sha256": "c890d733059e1c0679b94f137bb857ee8a37cc4325155c43da181444c0b7e28f",
-  "pending": 80,
+  "pending": 72,
   "unresolved": 115
 }
