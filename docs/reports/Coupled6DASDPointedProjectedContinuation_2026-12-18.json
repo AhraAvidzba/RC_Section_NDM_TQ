@@ -181,6 +181,55 @@
       "full": true,
       "workbook_sha256": "c9924ce03fb2d36e46b0765cd50954454393432999432fd14c5957701b9df568",
       "solver_seconds": 240.1171875
+    },
+    "PointedExactPeak48": {
+      "status": "OK",
+      "reason": "Первый максимум нагрузки, подтверждённый спадом lambda на 5%",
+      "factor": 77.42575332490297,
+      "worksheet_seconds": 50.8183965,
+      "geometry": "PointedSection",
+      "mask": 48,
+      "full": false,
+      "workbook_sha256": "d4cb5bd5ff8909d7a3683e47d50f249ad338bac9a24b9381eed107640097be05",
+      "solver_seconds": 47.8203125,
+      "criterion": {
+        "reason": "drop",
+        "end_lambda": 61.0301010947035,
+        "observed_drop_percent": 21.175967331435743,
+        "certified_drop_percent": 17.759721311916564,
+        "peak_error": 0.729609814890106,
+        "end_error": 2.04502107094349
+      },
+      "chart_points": 41,
+      "reference": {
+        "source": "49e69a56a7c096e7727b774181dad073987278144b52a0aac2cd21e8415b581a",
+        "lambda_matches": true
+      }
+    },
+    "HollowExactPeak48": {
+      "status": "OK",
+      "reason": "Первый максимум нагрузки, подтверждённый спадом lambda на 5%",
+      "factor": 38.276869037471556,
+      "worksheet_seconds": 34.2682923,
+      "geometry": "HollowRectangle",
+      "mask": 48,
+      "full": false,
+      "workbook_sha256": "0dc0654773bc55adb182d836f75a42375e3f674ff5fec157fc9a7f51b92386ac",
+      "solver_seconds": 30.36328125,
+      "criterion": {
+        "reason": "drop",
+        "end_lambda": 35.6390065158579,
+        "observed_drop_percent": 6.8915315906097,
+        "certified_drop_percent": 6.03950762250911,
+        "peak_error": 0.270976106658161,
+        "end_error": 0.0715176143963693
+      },
+      "chart_points": 37,
+      "reference": {
+        "source": "B9D9CFE07074DECE011945443D0F58F9DB05337ED17DBB6ED97FE5809B666D9F",
+        "solver_seconds": 28.958984375,
+        "chart_matches": true
+      }
     }
   },
   "independent_peak": {

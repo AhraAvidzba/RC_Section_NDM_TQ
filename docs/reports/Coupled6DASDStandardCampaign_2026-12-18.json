@@ -12,8 +12,8 @@
   "driver_sha256": "1f6c0f6e4fda59358d6731380c53c32b3cfaf2dd9fd0d70e6b9f9919e6d174fb",
   "singles_sha256": "559d4b4dc665f85399af4b21f5d247acb748f767e9a34ba282beaeb6d70e7304",
   "planned": 750,
-  "processed": 501,
-  "confirmed": 424,
+  "processed": 505,
+  "confirmed": 427,
   "shapes": {
     "Rectangle": {
       "paths_full": {
@@ -7118,11 +7118,11 @@
     "PointedSection": {
       "paths_full": {
         "planned": 63,
-        "processed": 2,
-        "pending": 61,
+        "processed": 3,
+        "pending": 60,
         "confirmed": 0,
         "counts": {
-          "TimeOut": 2
+          "TimeOut": 3
         },
         "cases": {
           "28": {
@@ -7136,6 +7136,12 @@
             "attempt": 1,
             "points": 100,
             "reason": "Лимит 240 с на нисходящей ветви: предел деформаций не достигнут. Достигнуто λ = 101.860992."
+          },
+          "42": {
+            "status": "TimeOut",
+            "attempt": 1,
+            "points": 100,
+            "reason": "Лимит 240 с на нисходящей ветви: предел деформаций не достигнут. Достигнуто λ = 16.337399."
           }
         }
       },
@@ -7321,11 +7327,11 @@
       },
       "paths_peak": {
         "planned": 63,
-        "processed": 1,
-        "pending": 62,
-        "confirmed": 1,
+        "processed": 4,
+        "pending": 59,
+        "confirmed": 4,
         "counts": {
-          "OK": 1
+          "OK": 4
         },
         "cases": {
           "28": {
@@ -7341,6 +7347,51 @@
               "certified_drop_percent": 10.604111579426334,
               "peak_error": 0.144372367118519,
               "end_error": 0.105691465706018
+            }
+          },
+          "32": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 99.50362921691989,
+            "seconds": 65.859375,
+            "criterion": {
+              "reason": "drop",
+              "end_lambda": 94.0935655692112,
+              "observed_drop_percent": 5.437051583228836,
+              "certified_drop_percent": 5.179947557166164,
+              "peak_error": 0.171254869952413,
+              "end_error": 0.0934438792953945
+            }
+          },
+          "42": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 16.337399040355702,
+            "seconds": 20.2109375,
+            "criterion": {
+              "reason": "drop",
+              "end_lambda": 14.5103532500164,
+              "observed_drop_percent": 11.183210900500374,
+              "certified_drop_percent": 10.98418515711721,
+              "peak_error": 0.00928121439735378,
+              "end_error": 0.0242538812664207
+            }
+          },
+          "48": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 77.42575332490297,
+            "seconds": 47.71875,
+            "criterion": {
+              "reason": "drop",
+              "end_lambda": 61.0301010947035,
+              "observed_drop_percent": 21.175967331435743,
+              "certified_drop_percent": 17.759721311916564,
+              "peak_error": 0.729609814890106,
+              "end_error": 2.04502107094349
             }
           }
         }
@@ -8072,6 +8123,6 @@
     "PointedSection": "2874175226ddab404ff2b8063978b5a3601ac10f011e71ebc8105dfa95764d35"
   },
   "matrix_sha256": "c890d733059e1c0679b94f137bb857ee8a37cc4325155c43da181444c0b7e28f",
-  "pending": 249,
-  "unresolved": 77
+  "pending": 245,
+  "unresolved": 78
 }
