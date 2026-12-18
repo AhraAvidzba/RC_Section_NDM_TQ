@@ -1,0 +1,122 @@
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Продолжает только текущую минимаксную задачу после добавления неравенств.
+' Вызывающий код уже получил проверенный оптимум. Касательная, остатки, границы
+' переменных и старые плоскости внутри одной итерации остаются неизменными.
+Friend Function TestExtendPlanes(ByRef matrix() As Double, ByRef residual() As Double, ByRef widths() As Double, _
+        ByRef planes() As Double, ByRef bounds() As Double, ByVal count As Long, ByRef delta() As Double, _
+        ByRef predicted As Double, ByRef dualSteps As Long, ByRef reused As Boolean) As Boolean
+    reused = TestExtendBasis(matrix, residual, widths, planes, bounds, count, delta, predicted, dualSteps)
+    If reused Then
+        TestExtendPlanes = True
+    Else
+        ' Холодное решение полностью переписывает таблицу, включая прерванную перестановку.
+        TestExtendPlanes = TryMinimizeConstrained(matrix, residual, widths, planes, bounds, count, delta, predicted)
+    End If
+End Function
+
+' Новые запасы начинают в базисе с нулевой стоимостью. Для каждого ограничения
+' C x <= b производная запаса по небазисным координатам равна -(C_N - C_B T).
+Private Function TestExtendBasis(ByRef matrix() As Double, ByRef residual() As Double, ByRef widths() As Double, _
+        ByRef planes() As Double, ByRef bounds() As Double, ByVal count As Long, ByRef delta() As Double, _
+        ByRef predicted As Double, ByRef dualSteps As Long) As Boolean
+    On Error GoTo Failed
+    Dim norm As Double, original As Long, oldRows As Long, added As Long, total As Long, i As Long, j As Long
+    Dim start As Long, dest As Long, k As Long, id As Long, row As Long, value As Double, planeMagnitude As Double
+    Dim coefficients() As Double, active() As Long, fromRow() As Long, n As Long, column As Long, term As Double
+    dualSteps = 0
+    original = 2 * UBound(residual): oldRows = mRows: added = original + count - mRows
+    If mHasPausedTrial Or mVariables <> UBound(widths) + 1 Or added <= 0 Or oldRows <= original Then Exit Function
+    For i = 1 To UBound(residual): norm = GeomMax(norm, Abs(residual(i))): Next i
+    If norm <= 0# Then Exit Function
+    mRows = oldRows + added: total = mRows + mVariables
+    ReDim Preserve mTable(1 To mRows * mVariables), mColumn(1 To mRows)
+    ReDim Preserve mBasic(1 To mRows), mPlaneScale(1 To count)
+    ReDim Preserve mValue(1 To total), mLower(1 To total), mUpper(1 To total)
+    ReDim coefficients(1 To mVariables), active(1 To mVariables), fromRow(1 To mVariables)
+    ' Старые столбцы хранятся подряд. Перенос с конца исключает перезапись соседних данных.
+    For j = mVariables To 2 Step -1
+        start = (j - 1) * oldRows: dest = (j - 1) * mRows
+        For i = oldRows To 1 Step -1: mTable(dest + i) = mTable(start + i): Next i
+    Next j
+    For row = 1 To oldRows
+        id = mBasic(row)
+        If id < mVariables Then n = n + 1: active(n) = id: fromRow(n) = row
+    Next row
+    For row = oldRows + 1 To mRows
+        i = row - original: planeMagnitude = bounds(i): value = planeMagnitude
+        If Not IsFiniteDouble(planeMagnitude) Or planeMagnitude < 0# Then Exit Function
+        For j = 1 To mVariables - 1
+            term = planes(j, i) * (norm / mScale(j))
+            If Not IsFiniteDouble(term) Then Exit Function
+            coefficients(j) = term
+            If Abs(term) > planeMagnitude Then planeMagnitude = Abs(term)
+            value = value - term * mValue(j)
+        Next j
+        If planeMagnitude = 0# Then planeMagnitude = 1#
+        mPlaneScale(i) = planeMagnitude: id = mVariables + row
+        mBasic(row) = id: mUpper(id) = UNBOUNDED: mValue(id) = value / planeMagnitude
+        For j = 1 To mVariables
+            column = (j - 1) * mRows: id = mNonbasic(j): value = 0#
+            If id < mVariables Then value = coefficients(id)
+            For k = 1 To n: value = value - coefficients(active(k)) * mTable(column + fromRow(k)): Next k
+            mTable(column + row) = value / planeMagnitude
+        Next j
+    Next row
+    If Not TestRestoreFeasibility(dualSteps) Then Exit Function
+    ' Повторно проверяем исходные неравенства и разрыв прямой и двойственной целей.
+    mPivotCount = dualSteps: mStalledPivots = 0
+    TestExtendBasis = Solve(matrix, residual, widths, planes, bounds, count, delta, predicted, resumeTrial:=True)
+    Exit Function
+Failed:
+    If Err.Number <> 6 And Err.Number <> 11 Then Err.Raise Err.Number, Err.Source, Err.Description
+End Function
+
+' Двойственный симплекс с нижней и верхней границами. Движение небазисной переменной
+' должно уменьшать нарушение выбранной строки при сохранении знаков приведённых стоимостей.
+Private Function TestRestoreFeasibility(ByRef steps As Long) As Boolean
+    Dim i As Long, j As Long, id As Long, enter As Long, leave As Long, enteringId As Long, leavingId As Long
+    Dim gap As Double, worst As Double, limit As Double, direction As Double, coefficient As Double, cost As Double
+    Dim pivotAbs As Double, ratio As Double, best As Double, first As Long, movement As Double, desired As Double
+    For steps = 0 To 127
+        worst = PIVOT_TOL: leave = 0
+        For i = 1 To mRows
+            id = mBasic(i): gap = mLower(id) - mValue(id)
+            If gap > worst Then
+                worst = gap: leave = i: limit = mLower(id): desired = 1#
+            Else
+                gap = mValue(id) - mUpper(id)
+                If gap > worst Then worst = gap: leave = i: limit = mUpper(id): desired = -1#
+            End If
+        Next i
+        If leave = 0 Then TestRestoreFeasibility = True: Exit Function
+        best = UNBOUNDED: enter = 0: pivotAbs = 0#
+        For j = 1 To mVariables
+            coefficient = mTable((j - 1) * mRows + leave)
+            If Abs(coefficient) <= PIVOT_TOL Then GoTo SkipColumn
+            id = mNonbasic(j): direction = -desired * Sgn(coefficient)
+            If direction > 0# Then
+                If mValue(id) >= mUpper(id) Then GoTo SkipColumn
+            Else
+                If mValue(id) <= mLower(id) Then GoTo SkipColumn
+            End If
+            cost = -direction * mCost(j)
+            If cost < -PIVOT_TOL Then Exit Function
+            If cost < 0# Then cost = 0#
+            ratio = cost / Abs(coefficient)
+            If ratio < best Or (ratio = best And Abs(coefficient) > pivotAbs) Then
+                best = ratio: enter = j: pivotAbs = Abs(coefficient)
+            End If
+SkipColumn:
+        Next j
+        If enter = 0 Or pivotAbs < SMALL_PIVOT Then Exit Function
+        enteringId = mNonbasic(enter): leavingId = mBasic(leave): first = (enter - 1) * mRows
+        movement = (mValue(leavingId) - limit) / mTable(first + leave)
+        For i = 1 To mRows
+            mColumn(i) = mTable(first + i): id = mBasic(i)
+            mValue(id) = mValue(id) - movement * mColumn(i)
+        Next i
+        mValue(enteringId) = mValue(enteringId) + movement: mValue(leavingId) = limit
+        Pivot enter, leave
+        mBasic(leave) = enteringId: mNonbasic(enter) = leavingId
+    Next steps
+End Function

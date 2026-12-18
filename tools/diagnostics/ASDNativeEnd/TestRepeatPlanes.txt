@@ -1,0 +1,98 @@
+Option Explicit
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Повторяет одни и те же задачи с добавлением ограничений и с исходного базиса.
+' Время чтения, подготовки первого решения и записи результата исключено из сравнения.
+Private Declare PtrSafe Function QueryPerformanceCounter Lib "kernel32" (ByRef tick As Currency) As Long
+Private Declare PtrSafe Function QueryPerformanceFrequency Lib "kernel32" (ByRef tick As Currency) As Long
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Журнал и численные данные относятся к одному запуску. Перед первым добавлением
+' плоскостей на каждой итерации заново рассчитывается исходный минимум без этих плоскостей.
+Public Function TestRepeatPlanes(ByVal folder As String, ByVal outputPath As String, Optional ByVal preserveBasis As Boolean = False) As Long
+    Dim raw As Long, journal As Long, report As Long, row As String, parts As Variant, n As Long, m As Long
+    Dim count As Long, allocated As Long, previous As Long, expected As Double, turn As Long, useWarm As Boolean
+    Dim a() As Double, r() As Double, c() As Double, b() As Double, widths() As Double, existing() As Double
+    Dim cold() As Double, warm() As Double, coldValue As Double, warmValue As Double, norm As Double
+    Dim coldElapsed As Double, warmElapsed As Double, rates As Currency, start As Currency, finish As Currency
+    Dim coldSolver As New CCoupledMinimaxStep, warmSolver As New CCoupledMinimaxStep, steps As Long, reuse As Boolean
+    Dim i As Long, deviation As Double, difference As Double, errorNumber As Long, detail As String
+    Dim coldOK As Boolean, warmOK As Boolean, canExtend As Boolean
+    Dim spare As New CCoupledMinimaxStep, saved As CCoupledMinimaxStep
+    On Error GoTo Failed
+    If QueryPerformanceFrequency(rates) = 0 Then Err.Raise 5
+    raw = FreeFile: Open folder & "\TestDual.bin" For Binary Access Read As #raw
+    journal = FreeFile: Open folder & "\TestDual.tsv" For Input As #journal
+    report = FreeFile: Open outputPath For Output As #report
+    Do While Not EOF(journal)
+        Line Input #journal, row
+        parts = Split(row, vbTab)
+        If UBound(parts) <> 10 Or CLng(parts(8)) <> -1 Then Err.Raise 5, , "Нет полного набора исходных данных."
+        Get #raw, , n: Get #raw, , m: Get #raw, , count: Get #raw, , allocated
+        If n <= 0 Or n > 1024 Or m <= 0 Or m > 1024 Or count <> CLng(parts(4)) Or count > allocated Or allocated > 20000 Then Err.Raise 5
+        ReDim a(1 To n, 1 To m), r(1 To m), widths(1 To n), c(1 To n, 1 To allocated), b(1 To allocated), existing(1 To n)
+        Get #raw, , a: Get #raw, , r: Get #raw, , widths: Get #raw, , c: Get #raw, , b: Get #raw, , existing: Get #raw, , expected
+        If CLng(parts(3)) = 1 Then
+            previous = 4
+            If Not warmSolver.TryMinimizeConstrained(a, r, widths, c, b, previous, warm, warmValue) Then Err.Raise 5, , "Исходная задача не решена."
+            canExtend = True
+        End If
+        If count <= previous Then Err.Raise 5
+        For turn = 0 To 1
+            useWarm = (turn = TestRepeatPlanes Mod 2)
+            QueryPerformanceCounter start
+            If useWarm Then
+                If preserveBasis And canExtend And count - previous > n Then
+                    ' Пока новая задача не проверена, сохраняем старую таблицу в другом объекте.
+                    warmOK = spare.TryMinimizeConstrained(a, r, widths, c, b, count, warm, warmValue)
+                    If warmOK Then
+                        Set saved = warmSolver: Set warmSolver = spare: Set spare = saved: Set saved = Nothing
+                        steps = -1: reuse = False
+                    Else
+                        warmOK = warmSolver.TestExtendPlanes(a, r, widths, c, b, count, warm, warmValue, steps, reuse)
+                    End If
+                ElseIf canExtend Then
+                    warmOK = warmSolver.TestExtendPlanes(a, r, widths, c, b, count, warm, warmValue, steps, reuse)
+                Else
+                    ' После отказа таблица не содержит подтверждённого базиса для продолжения.
+                    steps = -2: reuse = False
+                    warmOK = warmSolver.TryMinimizeConstrained(a, r, widths, c, b, count, warm, warmValue)
+                End If
+                canExtend = warmOK
+            Else
+                coldOK = coldSolver.TryMinimizeConstrained(a, r, widths, c, b, count, cold, coldValue)
+            End If
+            QueryPerformanceCounter finish
+            If useWarm Then warmElapsed = (finish - start) / rates Else coldElapsed = (finish - start) / rates
+        Next turn
+        norm = 0#: difference = 0#: deviation = 0#
+        For i = 1 To m: norm = GeomMax(norm, Abs(r(i))): Next i
+        If norm <= 0# Then Err.Raise 5, , "Нулевая нормировка задачи."
+        ' Отказ одного варианта учитывается отдельно. Сравниваем только вычисленные решения.
+        If coldOK And warmOK Then
+            For i = 1 To n: difference = GeomMax(difference, Abs(warm(i) - cold(i))): Next i
+        End If
+        If coldOK Then deviation = Abs(coldValue - expected) / norm Else coldValue = 0#
+        If warmOK Then deviation = GeomMax(deviation, Abs(warmValue - expected) / norm) Else warmValue = 0#
+        If deviation > 0.00000002 Then Err.Raise 5, , "Расходятся линейные минимумы."
+        Print #report, count - previous & vbTab & count & vbTab & coldSolver.PivotCount & vbTab & warmSolver.PivotCount & vbTab & _
+            steps & vbTab & CLng(reuse) & vbTab & coldElapsed & vbTab & warmElapsed & vbTab & deviation & vbTab & difference & vbTab & _
+            coldValue & vbTab & warmValue & vbTab & norm & vbTab & CLng(coldOK) & vbTab & CLng(warmOK)
+        previous = count: TestRepeatPlanes = TestRepeatPlanes + 1
+    Loop
+    If Seek(raw) <> LOF(raw) + 1 Then Err.Raise 5, , "Не все задачи прочитаны."
+    Close #raw: Close #journal: Close #report
+    Exit Function
+Failed:
+    errorNumber = Err.Number: detail = Err.Description
+    On Error Resume Next
+    If raw > 0 Then Close #raw
+    If journal > 0 Then Close #journal
+    If report > 0 Then Close #report
+    report = FreeFile
+    Open outputPath & ".failure.txt" For Output As #report
+    Print #report, errorNumber, detail & " Номер записи " & CStr(TestRepeatPlanes + 1)
+    Close #report
+    TestRepeatPlanes = -(TestRepeatPlanes + 1)
+    On Error GoTo 0
+End Function

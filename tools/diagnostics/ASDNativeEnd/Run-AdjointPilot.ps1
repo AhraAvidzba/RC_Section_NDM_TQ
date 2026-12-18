@@ -2,6 +2,8 @@
 param([Parameter(Mandatory)][string]$Destination,
       [switch]$Replay,
       [switch]$ReuseResidual,
+      [switch]$ExtendPlanes,
+      [switch]$SelectiveRestart,
       [ValidateSet('Circle','PointedSection','Rectangle','HollowRectangle','CompositeRectangles')][string]$Geometry,
       [ValidateRange(1,63)][int]$Mask,
       [ValidateSet('full','peak','both')][string]$Mode = 'full')
@@ -40,6 +42,58 @@ try {
     $driver=Read-FixtureText 'Test-NativeConeContinuationJ20261218.txt'
     $newton=Read-FixtureText 'Test-NativeConeNewtonJ20261218.txt'
 } finally {$archive.Dispose()}
+# Стенд вкладывает в ошибку стадию коррекции. Исключению таймера нужно сохранить исходный
+# источник, иначе обработчик полевой ветви его пропустит и снаружи останется только силовая часть.
+$site='    Dim number As Long, problem As String'
+$newton=Replace-SingleFragment $newton $site ($site+', budgetSource As String'+[Environment]::NewLine+'    budgetSource = Err.Source')
+$site='    Err.Raise number, "TestConeStep/" & reason, problem'
+$preserve=@'
+    If number = vbObjectError + 1874 And budgetSource = "CCoupledWallBudget" Then
+        channel = FreeFile
+        Open ThisWorkbook.Path & "\TestClock.tsv" For Append As #channel
+        Print #channel, last & vbTab & prior & vbTab & reason & vbTab & budgetSource & vbTab & number
+        Close #channel
+        Err.Raise number, budgetSource, problem
+    End If
+'@
+$newton=Replace-SingleFragment $newton $site ($preserve+[Environment]::NewLine+$site)
+if ($ExtendPlanes) {
+    $module='CCoupledMinimaxStep'
+    $modules+=$module
+    $sources[$module]=[IO.File]::ReadAllText((Resolve-Path -LiteralPath "src/Solver/$module.cls").Path)+[Environment]::NewLine+
+        [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'ExtendPlanes.txt'))
+    if ($SelectiveRestart) {
+        $site='    If mHasPausedTrial Or mVariables <> UBound(widths) + 1 Or added <= 0 Or oldRows <= original Then Exit Function'
+        $restart=@'
+    ' Когда новых ограничений больше, чем подвижных координат, начинаем с исходного базиса.
+    ' Правило влияет только на стоимость решения. Проверки прямой и двойственной задач общие.
+    If added > UBound(widths) Then dualSteps = -1: Exit Function
+'@
+        $sources[$module]=Replace-SingleFragment $sources[$module] $site ($site+[Environment]::NewLine+$restart)
+    }
+    $site='                measuredOK = optimizer.TryMinimizeConstrained(matrix, residual, trust, planes, bounds, count, delta, predicted)'
+    $continuation=@'
+                Dim dualSteps As Long, dualOK As Boolean, timeSolve As Double
+                measuredOK = optimizer.TestExtendPlanes(matrix, residual, trust, planes, bounds, count, delta, predicted, dualSteps, dualOK)
+                timeSolve = Timer - phaseTime
+                channel = FreeFile
+                Open ThisWorkbook.Path & "\TestDual.tsv" For Append As #channel
+                Print #channel, last & vbTab & width & vbTab & iterations & vbTab & pass & vbTab & count & vbTab & _
+                    CLng(dualOK) & vbTab & dualSteps & vbTab & optimizer.PivotCount & vbTab & CLng(measuredOK) & vbTab & predicted & vbTab & timeSolve
+                Close #channel
+                If measuredOK Then
+                    channel = FreeFile
+                    Open ThisWorkbook.Path & "\TestDual.bin" For Binary As #channel
+                    Seek #channel, LOF(channel) + 1
+                    Put #channel, , CLng(UBound(trust)): Put #channel, , CLng(UBound(residual)): Put #channel, , count
+                    Put #channel, , CLng(UBound(bounds))
+                    Put #channel, , matrix: Put #channel, , residual: Put #channel, , trust
+                    Put #channel, , planes: Put #channel, , bounds: Put #channel, , delta: Put #channel, , predicted
+                    Close #channel
+                End If
+'@
+    $newton=Replace-SingleFragment $newton $site $continuation
+}
 $trial=$sources.CCoupledFieldContinuation
 $start=@"
     If mTestConeMode Then
@@ -117,6 +171,9 @@ $compile = @'
 $ErrorActionPreference='Stop'
 & './tools/build_workbook/Update-PrivateWorkbookCode.ps1' -WorkbookPath 'docs/regression/Test.xlsm' -ModuleNames @('CCoupledLoadContinuation','CCoupledSectionAnalysis','CCoupledFieldContinuation','CCoupledNewtonSolver')
 '@
+if ($ExtendPlanes) {
+    $compile=Replace-SingleFragment $compile "'CCoupledNewtonSolver')" "'CCoupledNewtonSolver','CCoupledMinimaxStep')"
+}
 [IO.File]::WriteAllText((Join-Path $target 'Compile.ps1'),$compile,$utf8)
 
 $env:TEMP=Join-Path $target 'Temp'
@@ -127,7 +184,7 @@ try {
     if ($LASTEXITCODE -ne 0) {throw 'Не скомпилирована отдельная книга.'}
 } finally {Pop-Location}
 $built=Get-Content -LiteralPath (Join-Path $target 'docs/regression/CodeUpdate.json') -Raw | ConvertFrom-Json
-if (!$built.Compiled -or $built.ProductionChanged -or $built.Modules.Count -ne 4 -or
+if (!$built.Compiled -or $built.ProductionChanged -or $built.Modules.Count -ne $sources.Count -or
     (Get-FileHash -LiteralPath $book).Hash -ne $built.WorkbookSHA256 -or (Get-FileHash -LiteralPath $original).Hash -ne $proof.WorkbookSHA256) {throw 'Не подтверждена проверочная сборка.'}
 python -B -X utf8 'tools/diagnostics/Run-CoupledWorksheetForcePointMatrix.py' --workbook $book --out (Join-Path $target 'Cases') --geometry $Geometry --mode $Mode --masks $Mask --workers 1 --points 100
 exit $LASTEXITCODE
