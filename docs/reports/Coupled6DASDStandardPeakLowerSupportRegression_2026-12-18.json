@@ -1,0 +1,198 @@
+{
+  "controls": [
+    {
+      "mode": "full",
+      "mask": 7,
+      "status": "OK",
+      "factor": 158.77833965425603,
+      "efforts": [
+        -15877.833965425603,
+        -1270.2267172340482,
+        476.33501896276806,
+        1.0,
+        12.0,
+        -9.0
+      ],
+      "seconds": 14.064453125,
+      "baseline_seconds": 11.0322265625,
+      "count": 42,
+      "dofs": 60,
+      "trace_sha256": "4039702141e82a539fda60f171a15ee802c3aa410432040887c5f2f7593b67b6",
+      "identical_to_baseline": null,
+      "verified_states": 42,
+      "max_equilibrium": 0.47724618447723993,
+      "final_factor": 158.77833965425603,
+      "end_material": {
+        "concrete": 0.9950017409862675,
+        "longitudinal": 0.13403026290584508,
+        "hoop": 0.025858792658995086
+      }
+    },
+    {
+      "mode": "full",
+      "mask": 53,
+      "status": "OK",
+      "factor": 172.72633553167552,
+      "efforts": [
+        -17272.63355316755,
+        -8.0,
+        518.1790065950265,
+        1.0000000000000033,
+        2072.716026380106,
+        -1554.5370197850796
+      ],
+      "seconds": 36.73828125,
+      "baseline_seconds": 34.3515625,
+      "count": 45,
+      "dofs": 60,
+      "trace_sha256": "7d1ebda0357d5d275c779eeb2dc824cb4bd10e779a1e13cdb07b047b41ca96cc",
+      "identical_to_baseline": null,
+      "verified_states": 45,
+      "max_equilibrium": 0.939854607251356,
+      "final_factor": 172.72633553167552,
+      "end_material": {
+        "concrete": 0.9967563542893292,
+        "longitudinal": 0.1297884123315888,
+        "hoop": 0.19846508261683676
+      }
+    },
+    {
+      "mode": "peak",
+      "mask": 7,
+      "status": "OK",
+      "factor": 158.77833965425603,
+      "efforts": [
+        -15877.833965425603,
+        -1270.2267172340482,
+        476.33501896276806,
+        1.0,
+        12.0,
+        -9.0
+      ],
+      "seconds": 15.5234375,
+      "baseline_seconds": 11.0830078125,
+      "count": 42,
+      "dofs": 60,
+      "trace_sha256": "4039702141e82a539fda60f171a15ee802c3aa410432040887c5f2f7593b67b6",
+      "identical_to_baseline": null,
+      "verified_states": 42,
+      "max_equilibrium": 0.47724618447723993,
+      "final_factor": 158.77833965425603,
+      "end_material": {
+        "concrete": 0.9950017409862675,
+        "longitudinal": 0.13403026290584508,
+        "hoop": 0.025858792658995086
+      },
+      "identical_full_prefix": true
+    },
+    {
+      "mode": "peak",
+      "mask": 53,
+      "status": "OK",
+      "factor": 172.72633553167552,
+      "efforts": [
+        -17272.63355316755,
+        -8.0,
+        518.1790065950265,
+        1.0000000000000033,
+        2072.716026380106,
+        -1554.5370197850796
+      ],
+      "seconds": 30.109375,
+      "baseline_seconds": 40.052734375,
+      "count": 45,
+      "dofs": 60,
+      "trace_sha256": "7d1ebda0357d5d275c779eeb2dc824cb4bd10e779a1e13cdb07b047b41ca96cc",
+      "identical_to_baseline": null,
+      "verified_states": 45,
+      "max_equilibrium": 0.939854607251356,
+      "final_factor": 172.72633553167552,
+      "end_material": {
+        "concrete": 0.9967563542893292,
+        "longitudinal": 0.1297884123315888,
+        "hoop": 0.19846508261683676
+      },
+      "identical_full_prefix": true
+    }
+  ],
+  "full_49": {
+    "mask": 49,
+    "path": "N+Qx+Qy",
+    "mode": "full",
+    "attempt": 1,
+    "status": "NumFail",
+    "confirmed": false,
+    "budget": 240,
+    "points_target": 100,
+    "return_code": 1,
+    "folder": "full-49-1",
+    "geometry": "Circle",
+    "max_lambda": 1024,
+    "reason": "Достигнуто λ = 0 при постоянной нагрузке после пика: предел деформаций не достигнут.",
+    "factor": null,
+    "direct_status": "OK",
+    "efforts": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "actual_points": [
+      100
+    ],
+    "seconds": null,
+    "worksheet_seconds": 87.9454415
+  },
+  "native_assertions": {
+    "passed": 39,
+    "failed": 0,
+    "status_checks": [
+      "support above design confirms reserve and retains the observed peak and its error",
+      "support at design leaves capacity unresolved",
+      "support above design still needs a verified design state",
+      "lower support cannot confirm failure below design"
+    ],
+    "closed": true,
+    "workbook_sha256": "49e69a56a7c096e7727b774181dad073987278144b52a0aac2cd21e8415b581a"
+  },
+  "final_workbook_49": {
+    "mask": 49,
+    "path": "N+Qx+Qy",
+    "mode": "peak",
+    "attempt": 1,
+    "status": "OK",
+    "confirmed": true,
+    "budget": 120,
+    "points_target": 100,
+    "return_code": 0,
+    "folder": "peak-49-1",
+    "geometry": "Circle",
+    "max_lambda": 1024,
+    "reason": "Первый максимум нагрузки, подтверждённый спадом lambda на 5%",
+    "factor": 166.73983143093363,
+    "direct_status": "OK",
+    "efforts": [
+      -16673.983143093363,
+      -8.000000000000037,
+      3.000000000000013,
+      1.0000000000000047,
+      2000.8779771712036,
+      -1500.6584828784028
+    ],
+    "actual_points": [
+      100
+    ],
+    "seconds": 53.4453125,
+    "worksheet_seconds": 59.0992161,
+    "exact_experimental_fields": true
+  },
+  "config_relative_tolerance_percent": 2.0,
+  "config_compression_limit": 0.0035,
+  "phase_probe": {
+    "point": 42,
+    "standard_error": 239.449949804458,
+    "incoming_chord_error": 47.168422781087
+  }
+}

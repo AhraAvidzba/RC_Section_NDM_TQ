@@ -40,8 +40,8 @@ def test_read_series_values(series, field):
     return values
 
 
-def test_read_chart(path):
-    """Проверяет штатный график нагружения со сглаживанием и двумя независимыми маркерами."""
+def test_read_chart(path, *, independent_retry=False):
+    """Проверяет общий график либо раздельные ветви документированного повтора."""
     charts = []
     with ZipFile(path) as book:
         for name in book.namelist():
@@ -50,12 +50,13 @@ def test_read_chart(path):
             root = ET.fromstring(book.read(name))
             for chart in root.findall('.//{*}scatterChart'):
                 series = {item.findtext('./{*}tx//{*}v'): item for item in chart.findall('./{*}ser')}
-                if 'Нагружение' in series:
+                if 'Нагружение' in series or (independent_retry and 'Поиск предела' in series):
                     charts.append((chart, series))
     assert len(charts) == 1, (path, 'График нагружения отсутствует или продублирован')
     chart, series = charts[0]
     assert chart.find('./{*}scatterStyle').get('val') == 'smoothMarker'
-    assert len(series) == 3 and 'Заданное НДС (λ = 1)' in series
+    separate = 'Нагружение' not in series
+    assert 'Заданное НДС (λ = 1)' in series
     peak_label, = (label for label in series if label and label.startswith('Максимум (λ = '))
     assert peak_label.endswith(')')
     peak_caption = float(peak_label.split(' = ')[1][:-1].replace(',', '.'))
@@ -67,7 +68,21 @@ def test_read_chart(path):
     design, = curves['Заданное НДС (λ = 1)']
     peak, = curves[peak_label]
     assert math.isclose(peak_caption, peak[1], rel_tol=0., abs_tol=.00050001)
-    return curves['Нагружение'], design, peak
+    if not separate:
+        assert len(series) == 3 and design in curves['Нагружение']
+        return curves['Нагружение'], design, peak
+    required = {'Заданные усилия','Поиск предела','Заданное НДС (λ = 1)',peak_label}
+    optional = {'Заданные усилия · постоянная часть','Поиск предела · постоянная часть'}
+    assert required<=set(curves)<=required|optional and design in curves['Заданные усилия']
+    assert all(0.<=x and math.isfinite(y) for points in curves.values() for x,y in points)
+    assert all(a[0]<=b[0] for points in curves.values() for a,b in zip(points,points[1:]))
+    curve = curves['Поиск предела']
+    fixed = curves.get('Поиск предела · постоянная часть',[])
+    if fixed:
+        assert all(0.<=y<=1. for _,y in fixed) and fixed[-1][1]==1.
+        assert fixed[-1][0]==curve[0][0] and curve[0][1]==0.
+        curve = [(x,0.) for x,_ in fixed[:-1]]+curve
+    return curve, design, peak
 
 
 def test_resultant_properties(path):
@@ -159,7 +174,7 @@ def test_termination(record, report, curve, peak):
     reported_peak, after, peak_error, after_error = (float(value.replace(',', '.')) for value in detail)
     assert math.isclose(reported_peak, peak, rel_tol=1.e-13)
     assert math.isclose(after, curve[-1][1], rel_tol=1.e-13)
-    assert min(after, after_error, peak_error) >= 0. and peak_error < peak
+    assert min(after, after_error, peak_error) >= 0.
     lower = peak - peak_error
     support = {}
     if 'Опорное равновесие' in report:
@@ -171,9 +186,11 @@ def test_termination(record, report, curve, peak):
         assert math.isclose(curve[position-1][1],load,rel_tol=1.e-13)
         assert 0. < error < load and lower < load-error <= peak
         assert after + after_error > .95 * lower
+        if lower <= 0.:
+            assert peak - (load-error) <= .02 * peak + 1.e-12
         lower = load-error
         support = dict(support_point=position, support_factor=load, support_error=error)
-    assert after + after_error <= .95 * lower + 1.e-12
+    assert lower > 0. and after + after_error <= .95 * lower + 1.e-12
     return dict(reason='drop', end_lambda=after, observed_drop_percent=100. * (1. - after / peak),
                 certified_drop_percent=100. * (1. - (after + after_error) / lower),
                 peak_error=peak_error, end_error=after_error, **support)

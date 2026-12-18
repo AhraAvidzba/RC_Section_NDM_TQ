@@ -106,10 +106,12 @@ End Sub
 ' отделить пик от расчётной нагрузки с учётом оценённой погрешности.
 Friend Sub InitializeCoupledPeak(ByVal lambda As Double, ByVal accuracy As Double, _
         ByVal designVerified As Boolean, ByRef ultimate() As Double, ByVal pathKey As String, ByVal details As String, _
-        Optional ByVal firstPeakDropPercent As Double = 0#)
+        Optional ByVal firstPeakDropPercent As Double = 0#, Optional ByVal supportedLower As Double = 0#)
     AssertWritable
     If lambda <= 0# Or accuracy < 0# Or LBound(ultimate) <> 1 Or UBound(ultimate) <> 6 Then _
         Err.Raise 5, "CCapacityResult", "Передайте шесть усилий и оценку подтверждённого максимума."
+    If Not IsFiniteDouble(supportedLower) Or supportedLower < 0# Or supportedLower > lambda Then _
+        Err.Raise 5, "CCapacityResult", "Нижняя опора пика находится вне допустимого диапазона."
     ResetNumericSnapshot
     mCoupledSearch = True: mPeakLambda = lambda: mPeakAccuracy = accuracy
     mPathResolved = pathKey
@@ -120,13 +122,17 @@ Friend Sub InitializeCoupledPeak(ByVal lambda As Double, ByVal accuracy As Doubl
     Dim reason As String, status As EResultInternalStatus, code As EResultCode
     reason = mLimitState & ". Множитель " & format$(lambda, "0.000000") & _
         ", оценка погрешности " & format$(accuracy, "0.000000") & "."
+    Dim lower As Double: lower = GeomMax(lambda - accuracy, supportedLower)
+    If supportedLower > 0# And supportedLower > lambda - accuracy Then
+        reason = reason & " Проверенная нижняя граница " & Format$(lower, "0.000000") & "."
+    End If
     If lambda + accuracy < 1# And Not designVerified Then
         status = rsCheckFailed: code = rcPhysicalLimitExceeded
-    ElseIf lambda - accuracy > 1# And designVerified Then
+    ElseIf lower > 1# And designVerified Then
         status = rsSuccess: code = rcCheckPassed
     Else
         status = rsNumericalFailure: code = rcNumericalFailure
-        If Abs(lambda - 1#) <= accuracy Then
+        If lower <= 1# And lambda + accuracy >= 1# Then
             reason = reason & " Погрешность охватывает заданную нагрузку (lambda = 1)."
         Else
             reason = reason & " Положение заданной нагрузки не подтверждено на восходящей ветви."

@@ -4,6 +4,7 @@ import argparse
 from hashlib import sha256
 import os
 from pathlib import Path
+import re
 from runpy import run_path
 import struct
 from zipfile import ZIP_DEFLATED, ZipFile, Path as Entry
@@ -22,10 +23,10 @@ EVIDENCE = ('InputToResults.json', 'GeometryReadback.json', 'TestAcceptedBranch.
             'Attempts.csv', 'RC_Section_NDM_execution_report.txt')
 
 
-def pack(archive, reference, series, mask):
+def pack(archive, reference, series, mask, mode='full'):
     """Записывает принятые поля и сверенные операторы того же сечения без копии книги."""
     plan = READ(series/'Inputs.json')
-    record = next(row for row in READ(series/'Latest.json') if row['mask']==mask and row['mode']=='full')
+    record = next(row for row in READ(series/'Latest.json') if row['mask']==mask and row['mode']==mode)
     folder = series/record['folder']
     raw,origin = (READ(path/'InputToResults.json') for path in (folder,reference))
     shape = plan['geometry']
@@ -122,8 +123,12 @@ def inspect(source, prefix=None, trial=False, forward_step=None, from_terminal=F
     folder = Entry(source)
     plan,record,raw = (READ(folder/name) for name in ('Inputs.json','Run.json','InputToResults.json'))
     assert plan['limits']==QA['STANDARD'] and raw['geometryFixture']==plan['geometry']
-    assert raw['full'] and raw['mask']==record['mask'] and raw['mask'] in plan['masks']
-    assert raw['source'].lower()==plan['source_sha256'] and raw['searchSeconds']==record['budget']==240
+    mode = record['mode']
+    assert mode in ('full','peak') and raw['full']==(mode=='full')
+    assert raw['mask']==record['mask'] and raw['mask'] in plan['masks']
+    assert raw['source'].lower()==plan['source_sha256']
+    assert raw['searchSeconds']==record['budget']==(240 if mode=='full' else 120)
+    assert raw['dropPercent']==(None if mode=='full' else 5.)
     row = raw['strength'][2]
     assert row[29]=='OK' and row[51]==record['status']
     if row[51] in ('TimeOut','NumFail'):
@@ -148,6 +153,8 @@ def inspect(source, prefix=None, trial=False, forward_step=None, from_terminal=F
     errors,uses = replay(sec,law,witness,ops,states,before,direction)
     assert states[-1,0]==1.
     peak = max(row[1] for row in states if row[0]==1.)
+    if prefix is None and record['status']=='OK':
+        assert row[37]==record['factor']==peak
     result = dict(geometry=plan['geometry'],mask=record['mask'],source=plan['source_sha256'],
                   workbook_status=record['status'],count=n,peak=float(peak),
                   final_factor=float(states[-1,1]),max_equilibrium=max(max(e.values()) for e in errors),
@@ -180,16 +187,51 @@ def inspect(source, prefix=None, trial=False, forward_step=None, from_terminal=F
     return result
 
 
+def check_peak_support(source, reference, result):
+    """Сверяет неизменность ветви и нижнюю оценку спада из двух проверенных равновесий."""
+    passing,original = Entry(source),Entry(reference)
+    passing_raw,original_raw = (READ(f/'InputToResults.json') for f in (passing,original))
+    for key in ('geometryFixture','steelLimits','compressionLimit','hoopSpacing','loadsAtPoint','offset',
+                'mask','actualForcePointCount','searchSeconds','dropPercent','full'):
+        assert passing_raw[key]==original_raw[key]
+    assert not passing_raw['full'] and result['workbook_status']=='OK'
+    assert READ(original/'Run.json')['status']=='NumFail'
+    assert all((passing/name).read_bytes()==(original/name).read_bytes() for name in COMMON)
+    after,before = [(f/'TestAcceptedBranch.bin').read_bytes() for f in (passing,original)]
+    n,dofs = struct.unpack_from('<ii',after)
+    assert struct.unpack_from('<ii',before)[1]==dofs and after[8:]==before[8:len(after)]
+    states = np.frombuffer(after,'<f8',offset=8).reshape(n,dofs+2)
+    peak_index = int(np.argmax(np.where(states[:,0]==1.,states[:,1],-np.inf)))
+    report = (passing/'RC_Section_NDM_execution_report.txt').read_text(encoding='utf-16')
+    pattern = (r'После пика ([\d.E+\-]+) достигнуто ([\d.E+\-]+)\. Неопределённости равновесий '
+               r'([\d.E+\-]+) и ([\d.E+\-]+)\. Опорное равновесие (\d+), lambda '
+               r'([\d.E+\-]+), неопределённость ([\d.E+\-]+)\.')
+    matched = re.search(pattern,report)
+    assert matched is not None
+    peak,tail,peak_error,tail_error,index,support,support_error = map(float,matched.groups())
+    assert index==peak_index and states[peak_index-1,0]==1.
+    np.testing.assert_allclose([peak,tail,support], [result['peak'],result['final_factor'],states[peak_index-1,1]],
+                               atol=1.e-10,rtol=0.)
+    lower,upper_tail = support-support_error,tail+tail_error
+    drop = 100.*(lower-upper_tail)/lower
+    assert lower>1. and drop>=passing_raw['dropPercent']
+    return dict(shared_prefix=n,point=int(index),support=support,lower=lower,tail_upper=upper_tail,
+                drop_percent_lower=drop,support_error=support_error,peak_error=peak_error,
+                peak_minus_lower_percent=100.*(peak-lower)/peak)
+
+
 if __name__=='__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('archive',type=Path)
     parser.add_argument('output',type=Path)
     parser.add_argument('--pack',nargs=2,type=Path,metavar=('REFERENCE','SERIES'))
     parser.add_argument('--mask',type=int)
+    parser.add_argument('--mode',choices=('full','peak'),default='full',help='Режим собираемого опыта Excel.')
     parser.add_argument('--prefix',type=int)
     parser.add_argument('--probe',action='store_true')
     parser.add_argument('--forward-step',type=float,help='Диагностический шаг увеличения λ от сохранённой вершины.')
     parser.add_argument('--from-terminal',action='store_true',help='Продолжать от последнего принятого поля на подъёме.')
+    parser.add_argument('--peak-support-reference',type=Path,help='Архив исходной ветви для сверки нижней опоры пика.')
     args = parser.parse_args()
     if not __debug__:
         parser.error('Для проверок требуется Python без отключения assert.')
@@ -200,9 +242,12 @@ if __name__=='__main__':
     if args.pack:
         if args.mask is None:
             parser.error('Укажите маску нагрузки для сборки.')
-        pack(args.archive,*args.pack,args.mask)
+        pack(args.archive,*args.pack,args.mask,args.mode)
     with ZipFile(args.archive) as source:
         output = inspect(source,args.prefix,args.probe,args.forward_step,args.from_terminal)
+        if args.peak_support_reference:
+            with ZipFile(args.peak_support_reference) as reference:
+                output['peak_support'] = check_peak_support(source,reference,output)
     QA['MATRIX']['write_json'](args.output,output)
     print(output['geometry'],output['mask'],output['count'],output['peak'],
           output['final_factor'],output['max_equilibrium'])

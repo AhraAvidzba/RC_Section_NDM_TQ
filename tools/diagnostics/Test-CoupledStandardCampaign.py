@@ -64,10 +64,11 @@ def case(folder, record, inputs, name, mode, mask, *, load=None):
         for i,value in enumerate(loads):
             expected = value*(row[37] if mask&(1<<i) else 1.)
             assert abs(row[38+i]-expected)<=1.e-9
-        curve,design,peak = CHECK['test_read_chart'](folder/'Route.xlsm')
-        assert design in curve and design[1]==1. and peak in curve
-        assert peak[1]==max(y for _,y in curve) and isclose(peak[1],row[37],rel_tol=1.e-13)
         report = (folder/'RC_Section_NDM_execution_report.txt').read_text(encoding='utf-16')
+        independent_retry = 'Независимый уточняющий повтор ASD с нулевой историей:' in report
+        curve,design,peak = CHECK['test_read_chart'](folder/'Route.xlsm', independent_retry=independent_retry)
+        assert design[1]==1. and peak in curve
+        assert peak[1]==max(y for _,y in curve) and isclose(peak[1],row[37],rel_tol=1.e-13)
         criterion = CHECK['test_termination'](dict(reason=row[34],mode=mode,compressionLimit=raw['compressionLimit']),
                                                report,curve,peak[1])
         if load is not None:

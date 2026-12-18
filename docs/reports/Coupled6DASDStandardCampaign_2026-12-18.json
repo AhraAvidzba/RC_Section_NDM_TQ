@@ -12,8 +12,8 @@
   "driver_sha256": "1f6c0f6e4fda59358d6731380c53c32b3cfaf2dd9fd0d70e6b9f9919e6d174fb",
   "singles_sha256": "559d4b4dc665f85399af4b21f5d247acb748f767e9a34ba282beaeb6d70e7304",
   "planned": 750,
-  "processed": 479,
-  "confirmed": 410,
+  "processed": 498,
+  "confirmed": 422,
   "shapes": {
     "Rectangle": {
       "paths_full": {
@@ -4940,13 +4940,13 @@
     "Circle": {
       "paths_full": {
         "planned": 63,
-        "processed": 53,
-        "pending": 10,
-        "confirmed": 29,
+        "processed": 63,
+        "pending": 0,
+        "confirmed": 33,
         "counts": {
-          "OK": 29,
-          "TimeOut": 20,
-          "NumFail": 4
+          "OK": 33,
+          "TimeOut": 25,
+          "NumFail": 5
         },
         "cases": {
           "1": {
@@ -5579,6 +5579,12 @@
             "points": 100,
             "reason": "Достигнуто λ = 0 при постоянной нагрузке после пика: предел деформаций не достигнут."
           },
+          "50": {
+            "status": "TimeOut",
+            "attempt": 1,
+            "points": 100,
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 42.57167."
+          },
           "51": {
             "status": "OK",
             "attempt": 1,
@@ -5603,17 +5609,119 @@
             "points": 100,
             "reason": "Достигнуто λ = 0 при постоянной нагрузке на нисходящей ветви: предел деформаций не достигнут."
           },
+          "53": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 172.72633553167552,
+            "seconds": 34.3515625,
+            "criterion": {
+              "reason": "material",
+              "limit_kind": 2,
+              "point": 143,
+              "station": -1,
+              "utilization": 0.996756354288995,
+              "strain": 0.00348864724001148,
+              "strain_limit": 0.0035,
+              "lambda_error": 0.693808626876269,
+              "end_lambda": 172.72633553167552
+            }
+          },
+          "54": {
+            "status": "TimeOut",
+            "attempt": 1,
+            "points": 100,
+            "reason": "Лимит 240 с на нисходящей ветви: предел деформаций не достигнут. Достигнуто λ = 40.743837."
+          },
+          "55": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 153.1311730164074,
+            "seconds": 11.58984375,
+            "criterion": {
+              "reason": "material",
+              "limit_kind": 2,
+              "point": 119,
+              "station": -1,
+              "utilization": 0.995053496656558,
+              "strain": 0.00348268723829795,
+              "strain_limit": 0.0035,
+              "lambda_error": 0.171090432673286,
+              "end_lambda": 153.1311730164074
+            }
+          },
+          "56": {
+            "status": "TimeOut",
+            "attempt": 1,
+            "points": 100,
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 95.886622."
+          },
+          "57": {
+            "status": "TimeOut",
+            "attempt": 1,
+            "points": 100,
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 172.949663."
+          },
+          "58": {
+            "status": "TimeOut",
+            "attempt": 1,
+            "points": 100,
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 41.848061."
+          },
+          "59": {
+            "status": "NumFail",
+            "attempt": 1,
+            "points": 100,
+            "reason": "NumFail: предел деформаций не достигнут."
+          },
           "60": {
             "status": "TimeOut",
             "attempt": 1,
             "points": 100,
             "reason": "Лимит 240 с на нисходящей ветви: предел деформаций не достигнут. Достигнуто λ = 92.08976."
           },
+          "61": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 170.91527654371708,
+            "seconds": 65.09375,
+            "criterion": {
+              "reason": "material",
+              "limit_kind": 2,
+              "point": 147,
+              "station": -1,
+              "utilization": 0.995555942228665,
+              "strain": 0.00348444579780033,
+              "strain_limit": 0.0035,
+              "lambda_error": 0.551527116590654,
+              "end_lambda": 170.91527654371708
+            }
+          },
           "62": {
             "status": "TimeOut",
             "attempt": 1,
             "points": 100,
             "reason": "Лимит 240 с на нисходящей ветви: предел деформаций не достигнут. Достигнуто λ = 40.927889."
+          },
+          "63": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 152.00725321104596,
+            "seconds": 22.71875,
+            "criterion": {
+              "reason": "material",
+              "limit_kind": 2,
+              "point": 119,
+              "station": 1,
+              "utilization": 0.994999079124339,
+              "strain": 0.00348249677693519,
+              "strain_limit": 0.0035,
+              "lambda_error": 0.326673568223213,
+              "end_lambda": 152.00725321104596
+            }
           }
         }
       },
@@ -5799,12 +5907,12 @@
       },
       "paths_peak": {
         "planned": 63,
-        "processed": 54,
-        "pending": 9,
-        "confirmed": 50,
+        "processed": 63,
+        "pending": 0,
+        "confirmed": 58,
         "counts": {
-          "OK": 50,
-          "TimeOut": 3,
+          "OK": 58,
+          "TimeOut": 4,
           "NumFail": 1
         },
         "cases": {
@@ -6636,6 +6744,111 @@
               "end_error": 0.419486563342921
             }
           },
+          "53": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 172.72633553167552,
+            "seconds": 40.052734375,
+            "criterion": {
+              "reason": "material",
+              "limit_kind": 2,
+              "point": 143,
+              "station": -1,
+              "utilization": 0.996756354288995,
+              "strain": 0.00348864724001148,
+              "strain_limit": 0.0035,
+              "lambda_error": 0.693808626876269,
+              "end_lambda": 172.72633553167552
+            }
+          },
+          "54": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 40.743836705367706,
+            "seconds": 17.3828125,
+            "criterion": {
+              "reason": "drop",
+              "end_lambda": 36.4160871141875,
+              "observed_drop_percent": 10.621850913245135,
+              "certified_drop_percent": 10.43484709018092,
+              "peak_error": 0.0301658504716345,
+              "end_error": 0.0491744422006143
+            }
+          },
+          "55": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 153.1311730164074,
+            "seconds": 11.201171875,
+            "criterion": {
+              "reason": "material",
+              "limit_kind": 2,
+              "point": 119,
+              "station": -1,
+              "utilization": 0.995053496656558,
+              "strain": 0.00348268723829795,
+              "strain_limit": 0.0035,
+              "lambda_error": 0.171090432673286,
+              "end_lambda": 153.1311730164074
+            }
+          },
+          "56": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 95.886622029264,
+            "seconds": 17.427734375,
+            "criterion": {
+              "reason": "drop",
+              "end_lambda": 85.3774764550701,
+              "observed_drop_percent": 10.959970590043921,
+              "certified_drop_percent": 10.287545074595183,
+              "peak_error": 0.302734359604623,
+              "end_error": 0.37317568652265
+            }
+          },
+          "57": {
+            "status": "TimeOut",
+            "attempt": 1,
+            "points": 100,
+            "reason": "Лимит 120 с на нисходящей ветви: пик не подтверждён. Достигнуто λ = 172.949663."
+          },
+          "58": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 41.848060566471155,
+            "seconds": 22.080078125,
+            "criterion": {
+              "reason": "drop",
+              "end_lambda": 36.7450883978128,
+              "observed_drop_percent": 12.194046987082785,
+              "certified_drop_percent": 11.42933467156102,
+              "peak_error": 0.0499572738822638,
+              "end_error": 0.275769783101337
+            }
+          },
+          "59": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 150.33712995702095,
+            "seconds": 112.076171875,
+            "criterion": {
+              "reason": "material",
+              "limit_kind": 2,
+              "point": 113,
+              "station": 1,
+              "utilization": 0.995000353746656,
+              "strain": 0.0034825012381133,
+              "strain_limit": 0.0035,
+              "lambda_error": 0.244513032145499,
+              "end_lambda": 149.88252501498826
+            }
+          },
           "60": {
             "status": "OK",
             "attempt": 1,
@@ -6651,11 +6864,47 @@
               "end_error": 6.29060211983635
             }
           },
+          "61": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 170.91527654371708,
+            "seconds": 62.96875,
+            "criterion": {
+              "reason": "material",
+              "limit_kind": 2,
+              "point": 147,
+              "station": -1,
+              "utilization": 0.995555942228665,
+              "strain": 0.00348444579780033,
+              "strain_limit": 0.0035,
+              "lambda_error": 0.551527116590654,
+              "end_lambda": 170.91527654371708
+            }
+          },
           "62": {
             "status": "TimeOut",
             "attempt": 1,
             "points": 100,
             "reason": "Лимит 120 с: пик не подтверждён. Достигнуто λ = 40.927889."
+          },
+          "63": {
+            "status": "OK",
+            "attempt": 1,
+            "points": 100,
+            "factor": 152.00725321104596,
+            "seconds": 22.494140625,
+            "criterion": {
+              "reason": "material",
+              "limit_kind": 2,
+              "point": 119,
+              "station": 1,
+              "utilization": 0.994999079124339,
+              "strain": 0.00348249677693519,
+              "strain_limit": 0.0035,
+              "lambda_error": 0.326673568223213,
+              "end_lambda": 152.00725321104596
+            }
           }
         }
       },
@@ -7775,6 +8024,6 @@
     }
   },
   "matrix_sha256": "c890d733059e1c0679b94f137bb857ee8a37cc4325155c43da181444c0b7e28f",
-  "pending": 271,
-  "unresolved": 69
+  "pending": 252,
+  "unresolved": 76
 }

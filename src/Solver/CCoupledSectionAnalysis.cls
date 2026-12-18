@@ -792,7 +792,7 @@ Private Function TryFullFieldCapacity(ByVal branch As CCoupledLoadContinuation, 
         loads.MoveResultantsToLoadPoint mCenterX, mCenterY, ultimate
         Dim dropPercent As Double
         If stoppedByDrop Then dropPercent = mCapacityPolicy.PeakDropPercent
-        capacity.InitializeCoupledPeak factor, uncertainty, designVerified, ultimate, loadPath, meta.DiagnosticDetails, dropPercent
+        capacity.InitializeCoupledPeak factor, uncertainty, designVerified, ultimate, loadPath, meta.DiagnosticDetails, dropPercent, check.SupportedLowerLambda
         If capacity.ResultMeta.InternalStatus = rsNumericalFailure Then
             capacity.StoreCoupledStopComment "Предел не отделён от заданной нагрузки."
         ElseIf stoppedByDrop Then

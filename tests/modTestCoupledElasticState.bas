@@ -914,6 +914,15 @@ Public Function RunTestCoupledDeformationControl() As String
         "uncertain peak near design remains explicit without definitive reserve", passed, failed, report
     capacity.InitializeCoupledPeak 1.12, 0.001, True, vector, "Auto", vbNullString
     TestRecord capacity.Status = "OK" And capacity.LambdaCapacity = 1.12, "peak above verified design load gives reserve", passed, failed, report
+    capacity.InitializeCoupledPeak 1.02, 0.03, True, vector, "Auto", vbNullString, 5#, 1.01
+    TestRecord capacity.Status = "OK" And capacity.LambdaCapacity = 1.02 And capacity.PeakAccuracy = 0.03, _
+        "support above design confirms reserve and retains the observed peak and its error", passed, failed, report
+    capacity.InitializeCoupledPeak 1.02, 0.03, True, vector, "Auto", vbNullString, 5#, 1#
+    TestRecord capacity.Status = "NumFail", "support at design leaves capacity unresolved", passed, failed, report
+    capacity.InitializeCoupledPeak 1.02, 0.03, False, vector, "Auto", vbNullString, 5#, 1.01
+    TestRecord capacity.Status = "NumFail", "support above design still needs a verified design state", passed, failed, report
+    capacity.InitializeCoupledPeak 0.98, 0.04, False, vector, "Auto", vbNullString, 5#, 0.97
+    TestRecord capacity.Status = "NumFail", "lower support cannot confirm failure below design", passed, failed, report
     RunTestCoupledDeformationControl = report & "TOTAL_COUPLED_DEFORMATION_CONTROL: passed=" & passed & "; failed=" & failed
     Exit Function
 Failed:
