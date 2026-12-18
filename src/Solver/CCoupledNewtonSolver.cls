@@ -89,7 +89,7 @@ Private Type TForceTangent
     Resultants() As Double
     Matrix() As Double
 End Type
-Private mForceCache(1 To 12) As TForceTangent
+Private mForceCache(1 To 48) As TForceTangent
 Private mForceRevision As Long, mForceCount As Long, mForceNext As Long
 Private mTestForceHits As Long, mTestForceReads As Long
 

@@ -1,0 +1,337 @@
+{
+  "working_composite": {
+    "source": "9b4d866c05b830754ff3de9c3b87f46e25cc077a8a6ad6f4088b1ebe26c17219",
+    "geometry": "CompositeRectangles",
+    "limits": {
+      "compressionLimit": 0.0035,
+      "planarCompressionLimit": 0.0035,
+      "steelLimits": [
+        0.025,
+        0.025,
+        0.025,
+        0.025
+      ]
+    },
+    "results": [
+      {
+        "mode": "full",
+        "mask": 22,
+        "status": "OK",
+        "peak": 18.49933402869862,
+        "criterion": {
+          "reason": "material",
+          "limit_kind": 2,
+          "point": 142,
+          "station": -1,
+          "utilization": 0.996089944010075,
+          "strain": 0.00348631480403526,
+          "strain_limit": 0.0035,
+          "lambda_error": 0.0462391466887966,
+          "end_lambda": 18.49933402869862
+        },
+        "seconds": 107.5927734375
+      },
+      {
+        "mode": "peak",
+        "mask": 22,
+        "status": "OK",
+        "peak": 18.49933402869862,
+        "criterion": {
+          "reason": "material",
+          "limit_kind": 2,
+          "point": 142,
+          "station": -1,
+          "utilization": 0.996089944010075,
+          "strain": 0.00348631480403526,
+          "strain_limit": 0.0035,
+          "lambda_error": 0.0462391466887966,
+          "end_lambda": 18.49933402869862
+        },
+        "seconds": 100.029296875
+      }
+    ]
+  },
+  "working_rectangle": {
+    "source": "9b4d866c05b830754ff3de9c3b87f46e25cc077a8a6ad6f4088b1ebe26c17219",
+    "geometry": "Rectangle",
+    "limits": {
+      "compressionLimit": 0.0035,
+      "planarCompressionLimit": 0.0035,
+      "steelLimits": [
+        0.025,
+        0.025,
+        0.025,
+        0.025
+      ]
+    },
+    "results": [
+      {
+        "mode": "full",
+        "mask": 44,
+        "status": "OK",
+        "peak": 25.05059150116986,
+        "criterion": {
+          "reason": "material",
+          "limit_kind": 2,
+          "point": 146,
+          "station": 1,
+          "utilization": 0.999099861930322,
+          "strain": 0.00349684951675613,
+          "strain_limit": 0.0035,
+          "lambda_error": 0.0211388530857191,
+          "end_lambda": 25.05059150116986
+        },
+        "seconds": 125.765625
+      },
+      {
+        "mode": "peak",
+        "mask": 44,
+        "status": "TimeOut",
+        "reason": "Лимит 120 с после пика: пик не подтверждён. Достигнуто λ = 24.649424.",
+        "budget": 120
+      },
+      {
+        "mode": "full",
+        "mask": 32,
+        "status": "TimeOut",
+        "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 89.679942.",
+        "budget": 240
+      },
+      {
+        "mode": "peak",
+        "mask": 32,
+        "status": "OK",
+        "peak": 38.21438876083327,
+        "criterion": {
+          "reason": "drop",
+          "end_lambda": 34.3837675485996,
+          "observed_drop_percent": 10.024028478403292,
+          "certified_drop_percent": 8.80825762956665,
+          "peak_error": 0.207613367260172,
+          "end_error": 0.275273151616834
+        },
+        "seconds": 52.5458984375
+      }
+    ]
+  },
+  "consecutive_divisions_composite": {
+    "source": "34e7d6759ad23129aaee7b9e594c0bc7c530f44bdc65b2c39a771f1dfddd3694",
+    "geometry": "CompositeRectangles",
+    "limits": {
+      "compressionLimit": 0.0035,
+      "planarCompressionLimit": 0.0035,
+      "steelLimits": [
+        0.025,
+        0.025,
+        0.025,
+        0.025
+      ]
+    },
+    "results": [
+      {
+        "mode": "full",
+        "mask": 22,
+        "status": "OK",
+        "peak": 18.53805331371324,
+        "criterion": {
+          "reason": "material",
+          "limit_kind": 2,
+          "point": 142,
+          "station": -1,
+          "utilization": 0.991185788046113,
+          "strain": 0.00346915025816139,
+          "strain_limit": 0.0035,
+          "lambda_error": 0.063902191064536,
+          "end_lambda": 18.53805331371324
+        },
+        "seconds": 173.0966796875
+      },
+      {
+        "mode": "peak",
+        "mask": 22,
+        "status": "TimeOut",
+        "reason": "Лимит 120 с после пика: пик не подтверждён. Достигнуто λ = 16.030703.",
+        "budget": 120
+      }
+    ]
+  },
+  "consecutive_divisions_rectangle": {
+    "source": "34e7d6759ad23129aaee7b9e594c0bc7c530f44bdc65b2c39a771f1dfddd3694",
+    "geometry": "Rectangle",
+    "limits": {
+      "compressionLimit": 0.0035,
+      "planarCompressionLimit": 0.0035,
+      "steelLimits": [
+        0.025,
+        0.025,
+        0.025,
+        0.025
+      ]
+    },
+    "results": [
+      {
+        "mode": "full",
+        "mask": 44,
+        "status": "OK",
+        "peak": 25.0436633110601,
+        "criterion": {
+          "reason": "material",
+          "limit_kind": 2,
+          "point": 146,
+          "station": 1,
+          "utilization": 0.99500066803001,
+          "strain": 0.00348250233810503,
+          "strain_limit": 0.0035,
+          "lambda_error": 0.0234496426064539,
+          "end_lambda": 25.0436633110601
+        },
+        "seconds": 105.375
+      },
+      {
+        "mode": "full",
+        "mask": 32,
+        "status": "TimeOut",
+        "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 77.692378.",
+        "budget": 240
+      }
+    ]
+  },
+  "consecutive_below_nominal_composite": {
+    "source": "c7df08cf6a578325c78b913614a393bee5b9aa3403a55c53fe2356e8b56b911e",
+    "geometry": "CompositeRectangles",
+    "limits": {
+      "compressionLimit": 0.0035,
+      "planarCompressionLimit": 0.0035,
+      "steelLimits": [
+        0.025,
+        0.025,
+        0.025,
+        0.025
+      ]
+    },
+    "results": [
+      {
+        "mode": "peak",
+        "mask": 22,
+        "status": "TimeOut",
+        "reason": "Лимит 120 с после пика: пик не подтверждён. Достигнуто λ = 16.058226.",
+        "budget": 120
+      }
+    ]
+  },
+  "consecutive_below_nominal_rectangle": {
+    "source": "c7df08cf6a578325c78b913614a393bee5b9aa3403a55c53fe2356e8b56b911e",
+    "geometry": "Rectangle",
+    "limits": {
+      "compressionLimit": 0.0035,
+      "planarCompressionLimit": 0.0035,
+      "steelLimits": [
+        0.025,
+        0.025,
+        0.025,
+        0.025
+      ]
+    },
+    "results": [
+      {
+        "mode": "peak",
+        "mask": 44,
+        "status": "TimeOut",
+        "reason": "Лимит 120 с после пика: пик не подтверждён. Достигнуто λ = 24.826893.",
+        "budget": 120
+      }
+    ]
+  },
+  "working_rectangle_full_profile": {
+    "source": "2cb436234b2e752931b70e9a4ca46b7bcb2e761588bcb5eb37fe8fc5bcb0ebe3",
+    "geometry": "Rectangle",
+    "limits": {
+      "compressionLimit": 0.0035,
+      "planarCompressionLimit": 0.0035,
+      "steelLimits": [
+        0.025,
+        0.025,
+        0.025,
+        0.025
+      ]
+    },
+    "mask": 44,
+    "seconds": 116.8359375,
+    "peak": 25.05059150116986,
+    "criterion": {
+      "reason": "material",
+      "limit_kind": 2,
+      "point": 146,
+      "station": 1,
+      "utilization": 0.999099861930322,
+      "strain": 0.00349684951675613,
+      "strain_limit": 0.0035,
+      "lambda_error": 0.0211388530857191,
+      "end_lambda": 25.05059150116986
+    },
+    "measurements": {
+      "matrix_s": 68.388671875,
+      "matrix_calls": 638,
+      "residual_s": 18.109375,
+      "residual_calls": 1907,
+      "replay_s": 0.267578125,
+      "replay_calls": 1,
+      "correction_s": 2.068359375,
+      "uncertainty_s": 0.0869140625,
+      "tangent_reused": 51,
+      "tangent_fallbacks": 0,
+      "replay_checkpoint_hits": 0,
+      "replay_checkpoint_fields": 0,
+      "force_tangent_hits": 74,
+      "force_tangent_reads": 358
+    }
+  },
+  "wider_cache_rectangle_peak_profile": {
+    "source": "fc0d27aafe41ee2ad9eb42402b382dddf5bebee4eca7480d9c4c4ca77732ec68",
+    "geometry": "Rectangle",
+    "limits": {
+      "compressionLimit": 0.0035,
+      "planarCompressionLimit": 0.0035,
+      "steelLimits": [
+        0.025,
+        0.025,
+        0.025,
+        0.025
+      ]
+    },
+    "mask": 44,
+    "capacity": 48,
+    "comparison_capacity": 12,
+    "exact_stored_history": true,
+    "seconds": 113.7705078125,
+    "peak": 25.05059150116986,
+    "criterion": {
+      "reason": "material",
+      "limit_kind": 2,
+      "point": 146,
+      "station": 1,
+      "utilization": 0.999099861930322,
+      "strain": 0.00349684951675613,
+      "strain_limit": 0.0035,
+      "lambda_error": 0.0211388530857191,
+      "end_lambda": 25.05059150116986
+    },
+    "measurements": {
+      "matrix_s": 66.48828125,
+      "matrix_calls": 638,
+      "residual_s": 17.8642578125,
+      "residual_calls": 1907,
+      "replay_s": 0.2568359375,
+      "replay_calls": 1,
+      "correction_s": 1.9169921875,
+      "uncertainty_s": 0.13671875,
+      "tangent_reused": 51,
+      "tangent_fallbacks": 0,
+      "replay_checkpoint_hits": 0,
+      "replay_checkpoint_fields": 0,
+      "force_tangent_hits": 86,
+      "force_tangent_reads": 358
+    },
+    "reproduced_steps": 60
+  }
+}
