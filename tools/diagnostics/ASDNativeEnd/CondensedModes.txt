@@ -1,0 +1,351 @@
+' ДЛЯ ТЕСТОВ. Строит касательную при той же фазе и истории, что и проверка записанного поля.
+Friend Function TestCondensedModes(ByVal fields As Collection, ByVal factor As Double, ByVal estimate As Double, _
+        ByRef corrected() As Double, ByRef reached As Double, ByRef uncertainty As Double) As Boolean
+    If Not mControlActive Or Not mUseSpatialHistory Or WallTimeExpired Then Exit Function
+    Dim physical As Long, size As Long, width As Double, load(1 To COMPONENT_COUNT) As Double
+    Dim field() As Double, prior() As Double, matrix() As Double, columns() As Double, projection() As Double
+    Dim left() As Double, right() As Double, singular() As Double, residual() As Double, tolerance As Double
+    Dim channel As Long, started As Double
+    started = Timer
+    physical = mGaugeStart - 1: size = mDegreeCount + 1
+    field = fields(fields.Count): prior = fields(fields.Count - 1)
+    width = SpatialFieldDistance(field, prior)
+    If width <= 0# Then Exit Function
+    SetControlledLoad factor, load
+    If Not Evaluate(field, True, recordTrial:=False, consistentBranch:=True, _
+            refinedBranch:=True, forceEquationsOnly:=True) Then Exit Function
+    tolerance = EquilibriumTolerance(0.0001, 0.001)
+    BuildControlledMatrix matrix, size, field
+    residual = mResidual
+    If Not TestCondensedPhaseBasis(matrix, columns, projection) Then Exit Function
+    If Not TestCondensedSingularBasis(columns, projection, left, right, singular) Then Exit Function
+
+    channel = FreeFile
+    Open ThisWorkbook.Path & "\TestCondensedModes.bin" For Binary Access Write As #channel
+    Put #channel, , CLng(fields.Count): Put #channel, , physical: Put #channel, , size
+    Put #channel, , factor: Put #channel, , estimate: Put #channel, , width: Put #channel, , tolerance
+    Put #channel, , residual: Put #channel, , matrix: Put #channel, , mControlProjection
+    Put #channel, , mSpatialArcMetric: Put #channel, , projection: Put #channel, , columns
+    Put #channel, , left: Put #channel, , right: Put #channel, , singular
+    Close #channel
+    channel = FreeFile
+    Open ThisWorkbook.Path & "\TestCondensedModes.tsv" For Output As #channel
+    Print #channel, "OK" & vbTab & fields.Count & vbTab & estimate & vbTab & PerformanceElapsedSeconds(started)
+    Close #channel
+
+    Dim state() As Double, phaseResidual As Double, response() As Double, steps As Long, soft As Long
+    state = field: ReDim Preserve state(1 To size): state(size) = factor
+    soft = TestCondensedSoftCount(left, right, singular, 0.5 * width)
+    If soft = 0 Then Exit Function
+    If Not TestCondensedStrong(state, field, left, right, soft, 0.5 * width, 0.000003 * tolerance, steps) Then Exit Function
+    response = state: ReDim Preserve response(1 To mDegreeCount)
+    phaseResidual = ControlResidual(response)
+    channel = FreeFile
+    Open ThisWorkbook.Path & "\TestCondensedStrong.bin" For Binary Access Write As #channel
+    Put #channel, , soft: Put #channel, , steps: Put #channel, , phaseResidual
+    Put #channel, , state: Put #channel, , mResidual
+    Close #channel
+    channel = FreeFile
+    Open ThisWorkbook.Path & "\TestCondensedModes.tsv" For Append As #channel
+    Print #channel, "Strong" & vbTab & steps & vbTab & state(size) & vbTab & phaseResidual & vbTab & PerformanceElapsedSeconds(started)
+    Close #channel
+
+    Dim move() As Double, trial() As Double
+    If Not TestCondensedSoft(state, left, right, soft, 0.1 * width, move) Then Exit Function
+    Dim i As Long, cut As Long, part As Double, previous() As Double, displacement() As Double, phase() As Double
+    Dim coordinate As Double, advance As Double, length As Double
+    previous = fields(fields.Count - 2): displacement = prior
+    For i = 1 To mDegreeCount: displacement(i) = prior(i) - previous(i): Next i
+    If Not SelectSpatialDirectionControl(previous, prior, displacement, phase, coordinate, advance) Then Exit Function
+    ReDim trial(1 To size)
+    For cut = 0 To 3
+        If WallTimeExpired Then Exit Function
+        part = 0.5 ^ cut
+        For i = 1 To size: trial(i) = state(i) + part * move(i): Next i
+        steps = 0
+        If TestCondensedStrong(trial, field, left, right, soft, 0.5 * width, 0.000003 * tolerance, steps) Then
+            corrected = trial: ReDim Preserve corrected(1 To mDegreeCount): reached = trial(size)
+            length = SpatialFieldDistance(corrected, prior)
+            advance = 0#
+            For i = 1 To physical: advance = advance + (corrected(i) - prior(i)) * phase(i): Next i
+            If length <= 2# * width And advance >= 0.5 * length And reached > 0# Then
+                If TestCondensedVerify(corrected, reached, width, uncertainty) Then
+                    If reached + uncertainty < factor + estimate Then Exit For
+                End If
+            End If
+        End If
+    Next cut
+    If cut > 3 Then Exit Function
+    channel = FreeFile
+    Open ThisWorkbook.Path & "\TestCondensedModes.tsv" For Append As #channel
+    Print #channel, "Soft" & vbTab & cut & vbTab & steps & vbTab & reached & vbTab & uncertainty & vbTab & PerformanceElapsedSeconds(started)
+    Close #channel
+    TestCondensedModes = True
+End Function
+
+' Берёт наибольший сильный блок, чья первая линейная поправка оставляет запас области доверия.
+' Мерой служит длина поля, поэтому реакции связей и масштаб множителя не искажают выбор раздела.
+Private Function TestCondensedSoftCount(ByRef left() As Double, ByRef right() As Double, ByRef singular() As Double, _
+        ByVal radius As Double) As Long
+    Dim physical As Long, first As Long, i As Long, j As Long, coefficient As Double, limitSquare As Double
+    Dim movement() As Double, unused() As Double
+    physical = UBound(left, 1): ReDim movement(1 To mDegreeCount)
+    limitSquare = (0.3 * radius) ^ 2
+    For j = physical To 2 Step -1
+        If WallTimeExpired Then Exit Function
+        coefficient = 0#
+        For i = 1 To physical: coefficient = coefficient - left(i, j) * mResidual(i): Next i
+        coefficient = coefficient / singular(j)
+        For i = 1 To physical: movement(i) = movement(i) + coefficient * right(i, j): Next i
+        If ArcPhysicalSquare(movement, unused) <= limitSquare Then first = j
+    Next j
+    If first > 1 And physical - first + 1 > physical \ 2 Then TestCondensedSoftCount = first - 1
+End Function
+
+' Условное движение по мягкому блоку сохраняет сильные уравнения в первом порядке.
+Private Function TestCondensedSoft(ByRef state() As Double, ByRef left() As Double, ByRef right() As Double, _
+        ByVal soft As Long, ByVal width As Double, ByRef move() As Double) As Boolean
+    Dim matrix() As Double, system() As Double, tangent() As Double, rhs() As Double, corrected() As Double
+    Dim i As Long, j As Long, k As Long, row As Long, physical As Long, rank As Long, size As Long
+    Dim algebra As New CCoupledLinearSystem
+    If Not TestReadCondensedState(state, True, matrix) Then Exit Function
+    physical = UBound(left, 1): rank = physical - soft: size = UBound(state)
+    TestStrongBlock matrix, right, left, soft, system
+    If Not algebra.Factor(system, rank) Then Exit Function
+    ReDim tangent(1 To size, 1 To soft), corrected(1 To physical), rhs(1 To rank)
+    For j = 1 To soft
+        For row = 1 To physical
+            corrected(row) = 0#
+            For i = 1 To size: corrected(row) = corrected(row) + matrix(i, row) * right(i, j): Next i
+        Next row
+        For k = 1 To rank
+            rhs(k) = 0#
+            For row = 1 To physical: rhs(k) = rhs(k) - left(row, k + soft) * corrected(row): Next row
+        Next k
+        If Not algebra.SolveFactored(rhs) Then Exit Function
+        For i = 1 To size
+            tangent(i, j) = right(i, j)
+            For k = 1 To rank: tangent(i, j) = tangent(i, j) + right(i, k + soft) * rhs(k): Next k
+        Next i
+    Next j
+    Dim weights() As Double, stepSize() As Double
+    If Not TestCondensedWeights(matrix, weights) Then Exit Function
+    If Not TestCondensedWeightedStep(matrix, tangent, weights, width, stepSize) Then Exit Function
+    ReDim move(1 To size)
+    For j = 1 To soft
+        For i = 1 To size: move(i) = move(i) + tangent(i, j) * stepSize(j): Next i
+    Next j
+    TestCondensedSoft = True
+End Function
+
+Private Function TestCondensedWeights(ByRef matrix() As Double, ByRef weights() As Double) As Boolean
+    Dim dual() As Double, size As Long, i As Long, j As Long, algebra As New CCoupledLinearSystem
+    size = UBound(matrix, 1): ReDim dual(1 To size, 1 To size), weights(1 To size)
+    For j = 1 To size
+        For i = 1 To size: dual(i, j) = matrix(j, i): Next i
+    Next j
+    weights(size) = 1#
+    TestCondensedWeights = algebra.Solve(dual, weights, size)
+End Function
+
+' Минимизирует сумму взвешенных остатков с нижней границей абсолютного допуска.
+' Дополнительная координата строки показывает оставшийся запас от общей границы до её модуля.
+Private Function TestCondensedWeightedStep(ByRef matrix() As Double, ByRef tangent() As Double, ByRef weights() As Double, _
+        ByVal width As Double, ByRef movement() As Double) As Boolean
+    Const ABSOLUTE As Double = 0.0001
+    Dim physical As Long, soft As Long, rows As Long, vars As Long, planesCount As Long, i As Long, j As Long, k As Long
+    Dim force() As Double, weak() As Double, norm() As Double, total As Double, cap As Double
+    Dim inequalities() As Double, limits() As Double, widths() As Double, objective() As Double, residual(1 To 1) As Double
+    Dim optimizer As New CCoupledMinimaxStep, prediction As Double
+    If WallTimeExpired Then Exit Function
+    physical = mGaugeStart - 1: soft = UBound(tangent, 2): rows = physical + COMPONENT_COUNT: vars = soft + physical
+    planesCount = 2 * rows + physical
+    mSection.CopyResultantResidualProjection force
+    cap = 0.999 * EquilibriumTolerance(ABSOLUTE, 0.001)
+    If cap <= ABSOLUTE Then Exit Function
+    ReDim weak(1 To soft, 1 To rows), norm(1 To rows)
+    For i = 1 To physical
+        total = total + Abs(weights(i)): norm(i) = mResidual(i) / cap
+        For k = 1 To COMPONENT_COUNT: norm(physical + k) = norm(physical + k) + force(i, k) * norm(i): Next k
+        For j = 1 To soft
+            For k = 1 To UBound(tangent, 1): weak(j, i) = weak(j, i) + matrix(k, i) * tangent(k, j) / cap: Next k
+            For k = 1 To COMPONENT_COUNT: weak(j, physical + k) = weak(j, physical + k) + force(i, k) * weak(j, i): Next k
+        Next j
+    Next i
+    If total <= 0# Then Exit Function
+    ReDim inequalities(1 To vars, 1 To planesCount), limits(1 To planesCount), widths(1 To vars), objective(1 To vars, 1 To 1)
+    For j = 1 To soft: widths(j) = width: Next j
+    For i = 1 To rows
+        If Abs(norm(i)) > 1# Then Exit Function
+        limits(i) = 1# - norm(i): limits(i + rows) = 1# + norm(i)
+        For j = 1 To soft: inequalities(j, i) = weak(j, i): inequalities(j, i + rows) = -weak(j, i): Next j
+        If i <= physical Then
+            j = soft + i
+            widths(j) = 1# - ABSOLUTE / cap: objective(j, 1) = -Abs(weights(i)) / total
+            inequalities(j, i) = 1#: inequalities(j, i + rows) = 1#: inequalities(j, 2 * rows + i) = -1#
+        End If
+    Next i
+    residual(1) = 1#
+    TestCondensedWeightedStep = optimizer.TryMinimizeConstrained(objective, residual, widths, inequalities, limits, planesCount, movement, prediction)
+End Function
+
+' Проверяет полные материалы и усилия на построенном поле, прежде чем передать его проверке спада.
+Private Function TestCondensedVerify(ByRef field() As Double, ByVal factor As Double, ByVal width As Double, _
+        ByRef estimate As Double) As Boolean
+    Dim load(1 To COMPONENT_COUNT) As Double, tolerance As Double
+    SetControlledLoad factor, load
+    If Not Evaluate(field, True) Then Exit Function
+    tolerance = EquilibriumTolerance(0.0001, 0.001)
+    If EquilibriumNorm(load, field) > tolerance Or Not GaugesVerified(tolerance) Then Exit Function
+    If Abs(ControlResidual(field)) > GeomMin(0.0001, 0.1 * width * mReferenceModulus) Then Exit Function
+    If GoverningMaterialUse(False) > 1# Then Exit Function
+    mCandidate = field: mTrialLambda = factor
+    TestCondensedVerify = TryEstimateFromTrialEquations(0.0001, 0#, estimate, componentwise:=True)
+End Function
+
+' Исходный базис ортонормирован по полной метрике деформаций и удовлетворяет связям.
+' Следующие координаты — нагрузка и реакции. Масштаб каждой из них задаёт норма её слабых уравнений.
+Private Function TestCondensedPhaseBasis(ByRef matrix() As Double, ByRef columns() As Double, ByRef projection() As Double) As Boolean
+    Dim physical As Long, free As Long, size As Long, row As Long, col As Long, i As Long, j As Long
+    Dim basis As New CCoupledMinimaxBasis, phase As New CCoupledNullSpace, scales() As Double, tangent() As Double
+    Dim raw() As Double, weak() As Double, normal() As Double, reduced() As Double, rms As Double, norm As Double
+    physical = mGaugeStart - 1: free = physical - GAUGE_COUNT: size = mDegreeCount + 1
+    ReDim scales(1 To mDegreeCount), raw(1 To size, 1 To physical + 1)
+    ReDim weak(1 To physical, 1 To physical + 1), normal(1 To 1, 1 To physical + 1)
+    For i = 1 To mDegreeCount: scales(i) = 1#: Next i
+    PrepareSpatialArcMetric
+    If Not basis.Prepare(physical, GAUGE_COUNT, matrix, mSpatialArcMetric, scales) Then Exit Function
+    basis.CopyFieldLoadProjection 1#, tangent
+    For col = 1 To free
+        For row = 1 To physical: raw(row, col) = tangent(row, col): Next row
+    Next col
+    raw(size, free + 1) = 1#
+    For col = 1 To GAUGE_COUNT: raw(physical + col, free + 1 + col) = 1#: Next col
+
+    For col = 1 To free
+        For i = 1 To physical
+            normal(1, col) = normal(1, col) + raw(i, col) * mControlProjection(i)
+            For row = 1 To physical: weak(row, col) = weak(row, col) + raw(i, col) * matrix(i, row): Next row
+        Next i
+        For row = 1 To physical: rms = rms + weak(row, col) ^ 2: Next row
+    Next col
+    If rms <= 0# Then Exit Function
+    rms = Sqr(rms / free)
+    For col = free + 1 To physical + 1
+        If col = free + 1 Then i = size Else i = physical + col - free - 1
+        norm = 0#
+        For row = 1 To physical: norm = norm + matrix(i, row) ^ 2: Next row
+        If norm <= 0# Then Exit Function
+        raw(i, col) = rms / Sqr(norm)
+        For row = 1 To physical: weak(row, col) = matrix(i, row) * raw(i, col): Next row
+    Next col
+    If Not phase.Prepare(normal, physical + 1, 1) Then Exit Function
+    phase.CopyNullBasis reduced
+    ReDim columns(1 To physical, 1 To physical), projection(1 To size, 1 To physical)
+    For col = 1 To physical
+        For j = 1 To physical + 1
+            For row = 1 To size: projection(row, col) = projection(row, col) + raw(row, j) * reduced(col, j): Next row
+            For row = 1 To physical: columns(row, col) = columns(row, col) + weak(row, j) * reduced(col, j): Next row
+        Next j
+    Next col
+    TestCondensedPhaseBasis = True
+End Function
+
+' Уравнения сильного блока уточняются в его собственных координатах при фиксированном мягком поле.
+Private Function TestCondensedStrong(ByRef state() As Double, ByRef origin() As Double, ByRef left() As Double, _
+        ByRef right() As Double, ByVal soft As Long, ByVal radius As Double, ByVal bound As Double, ByRef steps As Long) As Boolean
+    Const PASSES As Long = 12
+    Const CUTS As Long = 4
+    Dim rank As Long, size As Long, i As Long, j As Long, cut As Long, iteration As Long
+    Dim before() As Double, after() As Double, system() As Double, raw() As Double, increment() As Double
+    Dim trial() As Double, field() As Double, part As Double, maximum As Double, norm As Double, score As Double
+    Dim algebra As New CCoupledLinearSystem
+    size = UBound(state): rank = UBound(left, 2) - soft
+    If rank < 1 Then Exit Function
+    ReDim increment(1 To size), trial(1 To size)
+    For iteration = 1 To PASSES
+        If WallTimeExpired Then Exit Function
+        If Not TestReadCondensedState(state, True, raw) Then Exit Function
+        norm = TestStrongResidual(left, soft, before, maximum)
+        If maximum <= bound Then TestCondensedStrong = True: Exit Function
+        TestStrongBlock raw, right, left, soft, system
+        For i = 1 To rank: before(i) = -before(i): Next i
+        If Not algebra.Solve(system, before, rank) Then Exit Function
+        For i = 1 To size
+            increment(i) = 0#
+            For j = 1 To rank: increment(i) = increment(i) + right(i, soft + j) * before(j): Next j
+        Next i
+        For cut = 0 To CUTS
+            part = 0.5 ^ cut
+            For i = 1 To size: trial(i) = state(i) + part * increment(i): Next i
+            field = trial: ReDim Preserve field(1 To mDegreeCount)
+            If SpatialFieldDistance(field, origin) <= radius Then
+                If TestReadCondensedState(trial, False, raw) Then
+                    score = TestStrongResidual(left, soft, after, maximum)
+                    If score < norm Then Exit For
+                End If
+            End If
+        Next cut
+        If cut > CUTS Then Exit Function
+        state = trial: steps = steps + 1
+    Next iteration
+End Function
+
+Private Function TestReadCondensedState(ByRef state() As Double, ByVal tangent As Boolean, ByRef matrix() As Double) As Boolean
+    Dim load(1 To COMPONENT_COUNT) As Double, field() As Double
+    SetControlledLoad state(mDegreeCount + 1), load
+    field = state: ReDim Preserve field(1 To mDegreeCount)
+    If Not Evaluate(field, tangent, recordTrial:=False, consistentBranch:=True, _
+            refinedBranch:=True, forceEquationsOnly:=True) Then Exit Function
+    If tangent Then BuildControlledMatrix matrix, mDegreeCount + 1, field
+    TestReadCondensedState = True
+End Function
+
+Private Function TestStrongResidual(ByRef left() As Double, ByVal soft As Long, ByRef residual() As Double, ByRef maximum As Double) As Double
+    Dim physical As Long, rank As Long, i As Long, j As Long
+    physical = UBound(left, 1): rank = physical - soft
+    ReDim residual(1 To rank): maximum = 0#
+    For j = 1 To rank
+        For i = 1 To physical: residual(j) = residual(j) + left(i, soft + j) * mResidual(i): Next i
+        maximum = GeomMax(maximum, Abs(residual(j)))
+        TestStrongResidual = TestStrongResidual + residual(j) ^ 2
+    Next j
+End Function
+
+Private Sub TestStrongBlock(ByRef matrix() As Double, ByRef right() As Double, ByRef left() As Double, _
+        ByVal soft As Long, ByRef system() As Double)
+    Dim i As Long, j As Long, k As Long, row As Long, physical As Long, rank As Long, size As Long
+    Dim reduced() As Double
+    physical = UBound(left, 1): rank = physical - soft: size = UBound(matrix, 1)
+    ReDim reduced(1 To physical), system(1 To rank, 1 To rank)
+    For j = 1 To rank
+        For row = 1 To physical
+            reduced(row) = 0#
+            For i = 1 To size: reduced(row) = reduced(row) + matrix(i, row) * right(i, soft + j): Next i
+        Next row
+        For k = 1 To rank
+            For row = 1 To physical: system(j, k) = system(j, k) + left(row, soft + k) * reduced(row): Next row
+        Next k
+    Next j
+End Sub
+
+' Применяет существующее одностороннее вращение Якоби. Левые векторы восстанавливаются умножением исходной касательной.
+Private Function TestCondensedSingularBasis(ByRef columns() As Double, ByRef projection() As Double, _
+        ByRef left() As Double, ByRef right() As Double, ByRef singular() As Double) As Boolean
+    Dim rotated() As Double, axes() As Double, count As Long, size As Long, row As Long, i As Long, j As Long, norm As Double
+    rotated = columns: count = UBound(columns, 2): size = UBound(projection, 1)
+    If Not FindWeakTangentModes(rotated, count, axes) Then Exit Function
+    ReDim left(1 To count, 1 To count), right(1 To size, 1 To count), singular(1 To count)
+    For j = 1 To count
+        For i = 1 To count
+            For row = 1 To size: right(row, j) = right(row, j) + projection(row, i) * axes(i, j): Next row
+            For row = 1 To count: left(row, j) = left(row, j) + columns(row, i) * axes(i, j): Next row
+        Next i
+        norm = 0#
+        For row = 1 To count: norm = norm + left(row, j) ^ 2: Next row
+        If norm <= 0# Then Exit Function
+        singular(j) = Sqr(norm)
+        For row = 1 To count: left(row, j) = left(row, j) / singular(j): Next row
+    Next j
+    TestCondensedSingularBasis = True
+End Function

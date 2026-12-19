@@ -1,0 +1,31 @@
+' ДЛЯ ТЕСТОВ. Сверяет начало холодного расчёта перед проверкой записанного префикса.
+Private Sub TestLoadCondensedPrefix(ByRef fields As Collection, ByRef trace As CCoupledLoadTrace)
+    Dim channel As Long, total As Long, degrees As Long, index As Long, degree As Long
+    Dim fraction As Double, factor As Double, verifiedFraction As Double, verifiedFactor As Double
+    Dim saved() As Double, verified() As Double, snapshot As New Collection, steps As New CCoupledLoadTrace
+    Dim source As String: source = ThisWorkbook.Path & "\..\..\docs\regression\CondensedPrefix.bin"
+    channel = FreeFile
+    Open source For Binary Access Read As #channel
+    Get #channel, , total: Get #channel, , degrees
+    verified = fields(1)
+    If total <= fields.Count Or degrees <> UBound(verified) Or LOF(channel) <> 8 + total * (degrees + 2) * 8 Then GoTo InvalidPrefix
+    ReDim saved(1 To degrees)
+    For index = 1 To total
+        Get #channel, , fraction: Get #channel, , factor
+        For degree = 1 To degrees: Get #channel, , saved(degree): Next degree
+        If index <= fields.Count Then
+            trace.ReadPoint index, verifiedFraction, verifiedFactor: verified = fields(index)
+            If fraction <> verifiedFraction Or factor <> verifiedFactor Then GoTo InvalidPrefix
+            For degree = 1 To degrees
+                If saved(degree) <> verified(degree) Then GoTo InvalidPrefix
+            Next degree
+        End If
+        snapshot.Add saved: steps.Add fraction, factor
+    Next index
+    Close #channel
+    Set fields = snapshot: Set trace = steps
+    Exit Sub
+InvalidPrefix:
+    Close #channel
+    InvalidInput "Записанная история не совпала с исходной ветвью."
+End Sub

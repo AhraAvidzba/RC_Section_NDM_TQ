@@ -1,0 +1,41 @@
+' ДЛЯ ТЕСТОВ. Сверяет поле, найденное в VBA после восстановления одной принятой истории.
+Private Function TestCondensedAutoDrop(ByVal branch As CCoupledFieldContinuation, ByVal fields As Collection, _
+        ByVal trace As CCoupledLoadTrace, ByVal peak As Long, ByVal factor As Double, ByVal originalError As Double) As Boolean
+    Dim started As Double, corrected() As Double, reached As Double, errorBound As Double
+    started = mBudget.ElapsedSeconds
+    If Not mObserver.TestCondensedModes(fields, factor, originalError, corrected, reached, errorBound) Then Exit Function
+    Dim trial As New Collection, actual() As Double, field() As Double, i As Long, last As Long, fraction As Double, previous As Double
+    last = fields.Count
+    trace.ReadPoint last - 1, fraction, previous
+    If reached <= 0# Or reached >= previous Then Exit Function
+    For i = 1 To last - 1: field = fields(i): trial.Add field: Next i
+    trial.Add corrected
+    If Not ReadAcceptedPoint(branch, trial, last, reached, errorBound, actual) Then Exit Function
+
+    Dim support As Long, load As Double, supportError As Double
+    For i = peak - 1 To 3 Step -1
+        If mBudget.IsExpired Then Exit For
+        trace.ReadPoint i, fraction, load
+        If fraction = 1# And mPolicy.HasRequiredPeakDrop(load, 0#, reached, errorBound) Then
+            If ReadAcceptedPoint(branch, fields, i, load, supportError, actual) Then
+                If mPolicy.HasRequiredPeakDrop(load, supportError, reached, errorBound) Then
+                    support = i: mSupportLower = load - supportError
+                    mDetails = "Уточнено правое плечо lambda " & CStr(reached) & " с погрешностью " & CStr(errorBound) & _
+                        ". Нижняя опора " & CStr(i) & " даёт границу " & CStr(mSupportLower) & "."
+                    TestCondensedAutoDrop = True
+                    Exit For
+                End If
+            End If
+        End If
+    Next i
+    Dim channel As Long: channel = FreeFile
+    Open ThisWorkbook.Path & "\TestCondensedAutoDrop.tsv" For Output As #channel
+    Print #channel, last & vbTab & reached & vbTab & errorBound & vbTab & support & vbTab & mSupportLower & vbTab & _
+        started & vbTab & mBudget.ElapsedSeconds
+    Close #channel
+    If Not TestCondensedAutoDrop Then Exit Function
+    Open ThisWorkbook.Path & "\TestCondensedAutoDrop.bin" For Binary Access Write As #channel
+    Put #channel, , last: Put #channel, , CLng(UBound(corrected))
+    Put #channel, , reached: Put #channel, , errorBound: Put #channel, , corrected
+    Close #channel
+End Function
