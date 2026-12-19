@@ -14,16 +14,17 @@ PREPARE, NATIVE, GUIDE = (HOLLOW[key] for key in ('PREPARE', 'NATIVE', 'GUIDE'))
 ARCHIVE = Path('tests/fixtures/CoupledStandardRecentWidthRegression20261220.zip')
 
 
-def verify_history(arc, root, name, mask):
+def verify_history(arc, root, name, mask, geometry='Rectangle', operators=None, search_seconds=240):
     """Воспроизводит материал и равновесие каждого принятого поля на исходных операторах."""
     case = root / 'Runs' / name
-    reference = root / 'Reference' / str(mask)
+    reference = root / 'Reference' / (str(mask) if search_seconds == 240 else f'{mask}-peak')
     sample = root / 'Replay' / name
     sample.mkdir(parents=True)
     copyfile(reference / 'InputToResults.json', sample / 'InputToResults.json')
     copyfile(case / 'TestAcceptedBranch.bin', sample / 'TestAcceptedBranch.bin')
-    raw, section, law, dense, offset, direction, states = arc['PAIR']['VECTOR']['prepare'](sample, reference)
-    assert raw['geometryFixture'] == 'Rectangle' and raw['mask'] == mask and raw['full']
+    raw, section, law, dense, offset, direction, states = arc['PAIR']['VECTOR']['prepare'](
+        sample, operators if operators is not None else reference)
+    assert raw['geometryFixture'] == geometry and raw['mask'] == mask and raw['full'] == (search_seconds == 240)
     assert raw['integrationMode'] == 'User' and raw['actualForcePointCount'] == 100
     assert raw['compressionLimit'] == .0035 and raw['steelLimits'] == [.025] * 4
     has_design = np.any(np.all(states[:, :2] == 1., axis=1))
@@ -38,25 +39,22 @@ def verify_history(arc, root, name, mask):
         arc['CHECK']['take'](section, law, dense, field)
 
     readback = GUIDE['read'](case / 'NativeRun.json')
-    assert readback['ReadOnly'] and readback['CurrentSolverSources'] and readback['SearchSeconds'] == 240
+    assert readback['ReadOnly'] and readback['CurrentSolverSources'] and readback['SearchSeconds'] == search_seconds
     report = (case / 'RC_Section_NDM_execution_report.txt').read_text(encoding='utf-16')
     assert 'фактически силовых точек 100' in report
     strength = readback.get('Strength')
     maximum = float(max(states[:, 1]))
+    reported_status = re.search(r'Итоговый статус: (OK|TimeOut|NumFail)\b', report)
+    assert reported_status, name
+    status = reported_status[1]
     if strength is None:
         assert readback['ExcelReadbackError'] in ('StrengthSummaryUnavailable', '0x80010100')
         assert 'Пакетный расчет завершен.' in report
-        if 'Итоговый статус: OK' in report:
-            status = 'OK'
-            reported = re.search(r'Множитель ([\d.E+-]+), оценка погрешности', report)
-        else:
-            status = 'TimeOut'
-            reported = re.search(r'Лимит 240 с[^\r\n]*Достигнуто λ = ([\d.E+-]+)', report)
+        reported = re.search(r'максимум lambda ([\d.E+-]+), общий счётчик', report)
         assert reported
-        np.testing.assert_allclose(float(reported[1].rstrip('.')), maximum, atol=5.1e-7, rtol=0.)
+        np.testing.assert_allclose(float(reported[1]), maximum, atol=1.e-10, rtol=0.)
     else:
-        assert strength[29] == 'OK'
-        status = strength[51]
+        assert strength[29] == 'OK' and strength[51] == status
     if status == 'OK':
         comment = report if strength is None else strength[1]
         assert 'Пик ветви; предел деформации бетона при сжатии.' in comment
@@ -73,6 +71,51 @@ def verify_history(arc, root, name, mask):
     print(f'{name}. {status}, полей {len(states)}, максимум λ = {maximum:.9f}, '
           f'наибольшее использование допуска равновесия {greatest_error:.6f}.', flush=True)
     return states, status, checked, law
+
+
+def verify_geometry_controls(arc, root):
+    """Сверяет опыт с порядком ширин на круге и клиновидном сечении со штатным порядком."""
+    geometry_signature = run_path(str(Path(__file__).with_name('Test-CoupledRectangleSingles.py')))['test_geometry']
+    for geometry, mask, count, peak, terminal, compression, fast_status, fast_count in (
+            ('Circle', 49, 60, 178.18104866903462, 178.18104866903462, .993513021150911, 'OK', 60),
+            ('PointedSection', 59, 71, 85.82485203972577, 83.0931929317257, .996551926808489, 'TimeOut', 43)):
+        operators = root / f'Singles/{geometry}/full/Tplus'
+        original_geometry = GUIDE['read'](root / f'Reference/{mask}/GeometryReadback.json')
+        assert geometry_signature(original_geometry) == geometry_signature(GUIDE['read'](operators / 'GeometryReadback.json'))
+        stock, status, checked, _ = verify_history(arc, root, geometry + 'Stock', mask, geometry, operators)
+        assert status == 'OK' and len(stock) == count
+        np.testing.assert_allclose([max(stock[:, 1]), stock[-1, 1], checked['concrete']],
+                                   [peak, terminal, compression], atol=1.e-10, rtol=0.)
+        trial, status, _, _ = verify_history(arc, root, geometry + 'Retained', mask, geometry, operators)
+        assert status == 'OK'
+        np.testing.assert_array_equal(stock, trial)
+        fast, status, _, _ = verify_history(arc, root, geometry + 'FastStock', mask, geometry, operators, 120)
+        assert status == fast_status and len(fast) == fast_count
+        np.testing.assert_array_equal(fast, stock[:fast_count])
+
+        case = root / 'Runs' / (geometry + 'Retained')
+        assert not (case / 'TestColdWindowHandoff.csv').exists()
+        assert not (case / 'TestStockSpeculativeDrop.tsv').exists()
+        order = case / 'TestStockPhaseOrder.tsv'
+        if geometry == 'Circle':
+            assert not order.exists()
+        else:
+            row, = np.loadtxt(order, delimiter='\t', ndmin=2)
+            assert row[0] == 39. and row[4] == 1.
+            original = root / 'Runs/PointedSectionStock/TestFieldCorrection.tsv'
+            stock_calls = np.loadtxt(original, delimiter='\t', ndmin=2)
+            trial_calls = np.loadtxt(case / 'TestFieldCorrection.tsv', delimiter='\t', ndmin=2)
+            stock_step = stock_calls[stock_calls[:, 0] == row[0], :7]
+            trial_step = trial_calls[trial_calls[:, 0] == row[0], :7]
+            assert len(stock_step) == 5 and len(trial_step) == 8
+            np.testing.assert_array_equal(trial_step[:3], stock_step[1:4])
+            np.testing.assert_array_equal(trial_step[3:], stock_step)
+            calls = []
+            for run in (original.parent, case):
+                profile, = re.findall(r'^40\t.*matrix_calls=(\d+);.*residual_calls=(\d+);',
+                                      (run / 'TestStockCounters.tsv').read_text(encoding='ascii'), re.MULTILINE)
+                calls.append(np.array(profile, dtype=int))
+            np.testing.assert_array_equal(calls[1] - calls[0], [39, 133])
 
 
 def slope_ratios(law, states, index):
@@ -201,6 +244,7 @@ def main():
         if restored.exists():
             assert 43. not in np.loadtxt(restored, delimiter='\t', ndmin=2)[:, 0]
         verify_hollow_guard(arc, root)
+        verify_geometry_controls(arc, root)
 
 
 if __name__ == '__main__':
