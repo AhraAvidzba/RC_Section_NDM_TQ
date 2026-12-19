@@ -9931,7 +9931,8 @@ Private Function TryReducedFieldCorrection(ByVal strainStep As Double, ByVal pas
         Dim restartSteps As Long
         If TypeOf mFieldConstraint Is CCoupledFieldPhaseControl Then restartSteps = 2 ' Фазовый шаг можно дробить после двух проб. Материальная цель сохраняет весь остаток бюджета.
         solved = hybrid.TrySolve(squareSystem, normalized, remainingCalls, remainingSteps, mHybridAbsoluteTolerance * 0.001, _
-            0.0000001, 1#, squareResult, maxRestarts:=1, maximumRestartSteps:=restartSteps, acceptance:=acceptance)
+            0.0000001, 1#, squareResult, maxRestarts:=1, maximumRestartSteps:=restartSteps, acceptance:=acceptance, _
+            reuseExactJacobian:=True, stopIfStalled:=(restartSteps > 0))
     End If
     mHybridSteps = mHybridSteps + hybrid.Steps: mHybridMatrices = mHybridMatrices + hybrid.JacobianCalls
     mHybridEvaluations = mHybridEvaluations + hybrid.FunctionCalls

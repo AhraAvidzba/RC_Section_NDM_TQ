@@ -56,6 +56,7 @@ End Function
 ' Успех требует заданной максимальной невязки; малый шаг HYBRJ сам по себе успехом не считается.
 ' maxEvaluations ограничивает вызовы функции, maxSteps — все dogleg-поправки, включая отвергнутые.
 ' maximumRestartSteps ограничивает каждый повторный старт. Ноль оставляет весь остаток общего бюджета.
+' stopIfStalled сокращает только локальную фазовую попытку по фактической невязке и свежести касательной.
 ' При relativeDifferenceStep>0 касательная строится центральной разностью полной системы;
 ' каждая внутренняя разностная проба входит в общий maxEvaluations и счётчик FunctionCalls.
 ' automaticScaling и freshJacobian меняют только численную стратегию; критерий невязки и общие бюджеты сохраняются.
@@ -70,7 +71,7 @@ Friend Function TrySolve(ByVal equations As ICoupledEquationSystem, ByRef initia
         Optional ByVal captureDifferenceBracket As Boolean = False, Optional ByVal differenceObserver As ICoupledDifferenceObserver = Nothing, _
         Optional ByVal completeNewtonLineSearch As Boolean = False, Optional ByVal reuseExactJacobian As Boolean = False, _
         Optional ByVal acceptance As ICoupledEquationAcceptance = Nothing, _
-        Optional ByVal maximumRestartSteps As Long = 0) As Boolean
+        Optional ByVal maximumRestartSteps As Long = 0, Optional ByVal stopIfStalled As Boolean = False) As Boolean
     If completeNewtonLineSearch And Not acceptance Is Nothing Then Err.Raise 5, "CCoupledHybridSolver", "Полная физическая приёмка этого варианта поддерживается только для HYBRJ."
     mRestarts = 0: mTrustAccepted = False
     mArithmeticDiagnostic = vbNullString
@@ -91,7 +92,8 @@ Friend Function TrySolve(ByVal equations As ICoupledEquationSystem, ByRef initia
                 residualTolerance, relativeDifferenceStep, solution, captureDifferenceBracket, differenceObserver)
         Else
             solved = SolveFrom(equations, start, maxEvaluations - usedFunctions, correctionBudget, _
-                residualTolerance, stepTolerance, initialRadius, relativeDifferenceStep, solution, automaticScaling, freshJacobian, captureDifferenceBracket, differenceObserver, reuseExactJacobian, acceptance)
+                residualTolerance, stepTolerance, initialRadius, relativeDifferenceStep, solution, automaticScaling, freshJacobian, _
+                captureDifferenceBracket, differenceObserver, reuseExactJacobian, acceptance, stopIfStalled)
         End If
         usedFunctions = usedFunctions + mFunctionCalls: usedJacobians = usedJacobians + mJacobianCalls
         usedSteps = usedSteps + mSteps: usedAccepted = usedAccepted + mAccepted
@@ -175,7 +177,7 @@ Private Function SolveFrom(ByVal equations As ICoupledEquationSystem, ByRef init
         ByVal stepTolerance As Double, ByVal initialRadius As Double, ByVal relativeDifferenceStep As Double, _
         ByRef solution() As Double, ByVal automaticScaling As Boolean, ByVal freshJacobian As Boolean, _
         ByVal captureDifferenceBracket As Boolean, ByVal differenceObserver As ICoupledDifferenceObserver, ByVal reuseExactJacobian As Boolean, _
-        ByVal acceptance As ICoupledEquationAcceptance) As Boolean
+        ByVal acceptance As ICoupledEquationAcceptance, ByVal stopIfStalled As Boolean) As Boolean
     On Error GoTo ArithmeticFailure
     mFunctionCalls = 0: mJacobianCalls = 0: mSteps = 0: mAccepted = 0: mStopCode = 0: mTrustAccepted = False
     mBestNorm = 1E+300: mHasBest = False: Erase mBest: Erase mBestResidual: Erase solution
@@ -198,6 +200,10 @@ Private Function SolveFrom(ByVal equations As ICoupledEquationSystem, ByRef init
     Dim diagonal() As Double, workMetric() As Double, diagonalReady As Boolean
     Dim hasExactMatrix As Boolean, sameCoordinates As Boolean, degree As Long
     Dim exactCoordinates() As Double, exactResidual() As Double, exactMatrix() As Double
+    Const PROGRESS_WINDOW As Long = 5, FIRST_PROGRESS_CHECK As Long = 10
+    Dim savedNorm(0 To PROGRESS_WINDOW - 1) As Double, savedJacobian(0 To PROGRESS_WINDOW - 1) As Long
+    Dim savedStep(0 To PROGRESS_WINDOW - 1) As Long, slot As Long
+    savedNorm(0) = norm
     ReDim diagonal(1 To count): ReDim workMetric(1 To count)
     For i = 1 To count: diagonal(i) = 1#: Next i
     first = True
@@ -292,6 +298,16 @@ RetryDoglegTrial:
             If slowMatrices = 5 Then mStopCode = 4
             If slowSteps = 10 Then mStopCode = 5
             If mStopCode <> 0 Then Exit Do
+            If stopIfStalled Then
+                ' Требуем тот же темп, что при уменьшении квадрата нормы на 10% за десять проб.
+                slot = mSteps Mod PROGRESS_WINDOW
+                If mSteps >= FIRST_PROGRESS_CHECK And savedStep(slot) = mSteps - PROGRESS_WINDOW Then
+                    If savedNorm(slot) > 0# And mJacobianCalls > savedJacobian(slot) Then
+                        If (norm / savedNorm(slot)) ^ 2 > Sqr(0.9) Then mStopCode = 2: Exit Do
+                    End If
+                End If
+                savedNorm(slot) = norm: savedJacobian(slot) = mJacobianCalls: savedStep(slot) = mSteps
+            End If
             If badRadius = 2 Then Exit Do
             If movementNorm = 0# Then mStopCode = 3: Exit Do
             If freshJacobian And accepted Then Exit Do ' Следующая линеаризация учитывает фактические активные ветви материала.

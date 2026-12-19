@@ -74,6 +74,23 @@ def verify_schedule(case, fields):
     print('Проверено полей после пика', len(rows), 'запущено уточнений', np.count_nonzero(rows[:, 5]))
 
 
+def verify_full_pair(case, adaptive, root, audit, reference, previous, fields):
+    """Сверяет весь полный поиск и общую часть с холодным быстрым расчётом."""
+    row, states, records = GUIDE['verify'](case, root, audit, reference, 'PointedSection', 59, 'full')
+    fast, = GUIDE['read'](adaptive.parent / 'Latest.json')
+    old, = GUIDE['read'](previous.parent / 'Latest.json')
+    assert row['status'] == 'OK' and row['confirmed'] and row['seconds'] <= 240.
+    assert row['factor'] == old['factor'] == fast['factor']
+    assert row['efforts'] == old['efforts'] == fast['efforts']
+    np.testing.assert_array_equal(states, fields)
+    assert len(states) == 71 and abs(records[-1][0] - .996552) < 1.e-6
+    partial = GUIDE['SENS']['DATA']['ORDER']['fields'](adaptive)
+    np.testing.assert_array_equal(partial, states[:len(partial)])
+    report = (case / 'RC_Section_NDM_execution_report.txt').read_text(encoding='utf-16').lower()
+    assert 'предел деформации бетона при сжатии' in report
+    print('Остроконечное сечение, полный и быстрый поиск', row['factor'], 'за', row['seconds'], 'и', fast['seconds'], 'с')
+
+
 def main():
     if not __debug__:
         raise SystemExit('Запустите Python с включёнными проверками assert.')
@@ -106,6 +123,8 @@ def main():
         assert independent == index == 39 and abs(bound - lower) < 2.e-4
         assert factor + error < .95 * bound
         verify_hollow(root / 'HollowSlidingFull20261219', root, audit)
+        verify_full_pair(root / 'PointedSlidingFull20261219/Cases/full-59-1', automatic_case,
+                         root, audit, reference, full, states)
 
 
 if __name__ == '__main__':
