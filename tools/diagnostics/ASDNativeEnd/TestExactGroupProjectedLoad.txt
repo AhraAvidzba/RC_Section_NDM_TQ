@@ -1,0 +1,120 @@
+Option Explicit
+Implements ICoupledEquationSystem
+Implements ICoupledEquationAcceptance
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Исключает один линейный множитель из минимаксного остатка после восстановления материальной фазы.
+Private mSource As ICoupledEquationSystem, mAcceptance As ICoupledEquationAcceptance
+Private mLoad() As Double, mFixed() As Long, mActive() As Long
+Private mInitial As Double, mSquare As Double
+Private mInput() As Double, mMapped() As Double, mReady As Boolean
+Private mRows As Long, mCount As Long, mFixedCount As Long, mActiveCount As Long
+
+' Проверяет, что линейное направление нагрузки читается в восстановленных координатах.
+Friend Function Prepare(ByVal source As CTestMaterialPhaseEquations, ByRef full() As Double, _
+        ByRef initial() As Double) As Boolean
+    Set mSource = source: Set mAcceptance = source
+    Dim residual() As Double, matrix() As Double, i As Long, peak As Double
+    If Not mSource.TryEvaluate(full, True, residual, matrix) Then Exit Function
+    mCount = UBound(full): mInitial = full(mCount): mRows = UBound(residual)
+    If mCount < 2 Or mRows < 2 Then Exit Function
+    ReDim mLoad(1 To mRows), mFixed(1 To mRows), mActive(1 To mRows), initial(1 To mCount - 1)
+    For i = 1 To mRows
+        mLoad(i) = matrix(mCount, i)
+        mSquare = mSquare + mLoad(i) ^ 2
+        peak = GeomMax(peak, Abs(mLoad(i)))
+    Next i
+    If mSquare <= 0# Then Exit Function
+    For i = 1 To mRows
+        If Abs(mLoad(i)) <= 0.0000000000000143 * peak Then
+            mFixedCount = mFixedCount + 1: mFixed(mFixedCount) = i
+        Else
+            mActiveCount = mActiveCount + 1: mActive(mActiveCount) = i
+        End If
+    Next i
+    For i = 1 To mCount - 1: initial(i) = full(i): Next i
+    Prepare = (ResidualCount > 0)
+End Function
+
+Friend Property Get ResidualCount() As Long
+    ResidualCount = mFixedCount + mActiveCount * (mActiveCount - 1) \ 2
+End Property
+
+Friend Function TryUnpack(ByRef coordinates() As Double, ByRef full() As Double) As Boolean
+    Dim residual() As Double, unused() As Double
+    If Not SameInput(coordinates) Then
+        If Not ICoupledEquationSystem_TryEvaluate(coordinates, False, residual, unused) Then Exit Function
+    End If
+    full = mMapped: TryUnpack = True
+End Function
+
+Private Function SameInput(ByRef coordinates() As Double) As Boolean
+    If Not mReady Then Exit Function
+    Dim i As Long
+    For i = 1 To mCount - 1
+        If coordinates(i) <> mInput(i) Then Exit Function
+    Next i
+    SameInput = True
+End Function
+
+Private Function ICoupledEquationSystem_TryEvaluate(ByRef coordinates() As Double, ByVal withJacobian As Boolean, _
+        ByRef residual() As Double, ByRef jacobian() As Double) As Boolean
+    Dim full() As Double, raw() As Double, matrix() As Double
+    Dim i As Long, j As Long, k As Long, first As Long, second As Long, row As Long, count As Long
+    Dim a As Double, b As Double, denominator As Double, peak As Double, best As Double
+    mReady = False
+    ReDim full(1 To mCount)
+    For i = 1 To mCount - 1: full(i) = coordinates(i): Next i
+    full(mCount) = mInitial
+    If Not mSource.TryEvaluate(full, withJacobian, raw, matrix) Then Exit Function
+    count = ResidualCount
+    ReDim residual(1 To count)
+    If withJacobian Then ReDim jacobian(1 To mCount - 1, 1 To count)
+    For i = 1 To mFixedCount
+        first = mFixed(i): residual(i) = raw(first)
+        If withJacobian Then
+            For j = 1 To mCount - 1: jacobian(j, i) = matrix(j, first): Next j
+        End If
+    Next i
+    row = mFixedCount
+    For i = 1 To mActiveCount
+        first = mActive(i)
+        For k = i + 1 To mActiveCount
+            second = mActive(k): denominator = Abs(mLoad(first)) + Abs(mLoad(second))
+            a = Sgn(mLoad(first)) * Abs(mLoad(second)) / denominator
+            b = -Sgn(mLoad(second)) * Abs(mLoad(first)) / denominator
+            row = row + 1: residual(row) = a * raw(first) + b * raw(second)
+            If withJacobian Then
+                For j = 1 To mCount - 1: jacobian(j, row) = a * matrix(j, first) + b * matrix(j, second): Next j
+            End If
+        Next k
+    Next i
+    For i = 1 To count: peak = GeomMax(peak, Abs(residual(i))): Next i
+    For i = 1 To mRows: best = best - mLoad(i) * raw(i) / mSquare: Next i
+    If Not FitLoad(raw, peak, best) Then Exit Function
+    full(mCount) = mInitial + best
+    mInput = coordinates: mMapped = full: mReady = True
+    ICoupledEquationSystem_TryEvaluate = True
+End Function
+
+' Пересекает интервалы λ по всем зависящим от нагрузки строкам.
+Private Function FitLoad(ByRef raw() As Double, ByVal peak As Double, ByRef best As Double) As Boolean
+    Dim first As Double, last As Double, center As Double, width As Double, i As Long, row As Long
+    first = -1E+100: last = 1E+100
+    For i = 1 To mActiveCount
+        row = mActive(i)
+        center = -raw(row) / mLoad(row): width = peak / Abs(mLoad(row))
+        first = GeomMax(first, center - width): last = GeomMin(last, center + width)
+    Next i
+    If first > last + 0.00000000001 * GeomMax(1#, GeomMax(Abs(last), Abs(first))) Then Exit Function
+    best = GeomMax(first, GeomMin(last, best))
+    FitLoad = True
+End Function
+
+' Проверяет найденное поле и восстановленный множитель в полной системе.
+Private Function ICoupledEquationAcceptance_IsConverged(ByRef coordinates() As Double) As Boolean
+    If Not SameInput(coordinates) Then Exit Function
+    Dim raw() As Double, unused() As Double
+    If Not mSource.TryEvaluate(mMapped, False, raw, unused) Then Exit Function
+    ICoupledEquationAcceptance_IsConverged = mAcceptance.IsConverged(mMapped)
+End Function

@@ -6,12 +6,18 @@ param(
     [switch]$Combine,
     [switch]$CuttingPlanes,
     [switch]$ArcPlanes,
+    [switch]$ProjectedLoad,
+    [switch]$TerminalWitness,
     [switch]$RelaxTrialCone,
     [ValidateRange(0.125,0.875)][double]$PhaseFraction
 )
 
 $ErrorActionPreference = 'Stop'
 if ($ArcPlanes -and (!$Combine -or $RelaxTrialCone)) { throw 'Плоскости дуги требуют совместной поправки со строгим радиусом.' }
+if ($ProjectedLoad -and !$Combine) { throw 'Исключение линейной нагрузки требует совместной поправки.' }
+if ($TerminalWitness -and ($Combine -or $PSBoundParameters.ContainsKey('PhaseFraction'))) {
+    throw 'Проверка материального окончания выполняется отдельно от поправки.'
+}
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../..')).Path
 $Source = (Resolve-Path -LiteralPath $Source).Path
 $DiagnosticSources = (Resolve-Path -LiteralPath $DiagnosticSources).Path
@@ -20,7 +26,8 @@ if (Test-Path -LiteralPath $Output) { throw 'Для опыта нужен нов
 $Output = [IO.Directory]::CreateDirectory($Output).FullName
 $packetDirectory = [IO.Directory]::CreateDirectory((Join-Path $Output 'docs/regression')).FullName
 $case = [IO.Directory]::CreateDirectory((Join-Path $Output 'Cases/full-34-1')).FullName
-foreach ($file in 'CondensedPrefix.bin', 'HollowCompressionProbe.bin') {
+$probeFile = if ($TerminalWitness) { 'MaterialEndWitness.bin' } else { 'HollowCompressionProbe.bin' }
+foreach ($file in 'CondensedPrefix.bin', $probeFile) {
     Copy-Item -LiteralPath (Join-Path $Plan $file) -Destination (Join-Path $packetDirectory $file)
 }
 $copy = Join-Path $case 'Route.xlsm'
@@ -151,6 +158,53 @@ if ($RelaxTrialCone) {
     $codes['CCoupledNewtonSolver'] = $codes['CCoupledNewtonSolver'].Replace(
         'phaseInitial, mTestExactGroupPhase <> 8)', 'phaseInitial, mTestExactGroupPhase = 7)')
 }
+if ($ProjectedLoad) {
+    $moduleName = 'CTestExactGroupProjectedLoad'
+    $codes[$moduleName] = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TestExactGroupProjectedLoad.txt') -Raw -Encoding UTF8
+    $begin = '            Set phaseEquations = phaseMap: Set phaseAcceptance = phaseMap'
+    $end = '            If mTestExactGroupPhase >= 10 And Not solved And hybrid.HasBestPoint And Not WallTimeExpired Then'
+    $sourceCode = $codes['CCoupledNewtonSolver']
+    $first = $sourceCode.IndexOf($begin, [StringComparison]::Ordinal)
+    if ($first -lt 0) { throw 'Недоступна фазовая система для исключения нагрузки.' }
+    $last = $sourceCode.IndexOf($end, $first, [StringComparison]::Ordinal)
+    if ($last -le $first) { throw 'Недоступен конец фазовой поправки.' }
+    $previous = $sourceCode.Substring($first, $last - $first)
+    $projected = @'
+            If mTestExactGroupPhase >= 10 Then
+                Dim projectedLoad As New CTestExactGroupProjectedLoad, projectedInitial() As Double, projectedResult() As Double
+                Dim projectedSystem As ICoupledEquationSystem, projectedAcceptance As ICoupledEquationAcceptance
+                If Not projectedLoad.Prepare(phaseMap, phaseInitial, projectedInitial) Then GoTo RestoreContext
+                Set projectedSystem = projectedLoad: Set projectedAcceptance = projectedLoad
+                solved = hybrid.TrySolveLeastSquaresTrust(projectedSystem, projectedInitial, GeomMax(1, remainingCalls \ 2), _
+                    GeomMax(1, remainingSteps \ 2), 0.5, projectedResult, relativeDifferenceStep:=0#, _
+                    initialRadius:=0.75, acceptance:=projectedAcceptance, residualCount:=projectedLoad.ResidualCount)
+                If Not solved And hybrid.HasBestPoint And remainingCalls > hybrid.FunctionCalls And remainingSteps > hybrid.Steps Then
+                    Set phaseMinimax = New CCoupledHybridSolver
+                    solved = phaseMinimax.TrySolveMinimaxReserve(projectedSystem, projectedResult, _
+                        remainingCalls - hybrid.FunctionCalls, remainingSteps - hybrid.Steps, phaseMinimaxResult, _
+                        projectedAcceptance, projectedLoad.ResidualCount)
+                    If phaseMinimax.HasBestPoint Then projectedResult = phaseMinimaxResult
+                    mHybridSteps = mHybridSteps + phaseMinimax.Steps: mHybridMatrices = mHybridMatrices + phaseMinimax.JacobianCalls
+                    mHybridEvaluations = mHybridEvaluations + phaseMinimax.FunctionCalls
+                End If
+                seedName = seedName & "; исключена линейная нагрузка; механических строк " & CStr(projectedLoad.ResidualCount)
+                If Not hybrid.HasBestPoint Then GoTo RestoreContext
+                If Not projectedLoad.TryUnpack(projectedResult, phaseResult) Then GoTo RestoreContext
+            Else
+'@
+    $codes['CCoupledNewtonSolver'] = $sourceCode.Remove($first, $last - $first).Insert($first,
+        $projected + "`n" + $previous + "            End If`n")
+}
+if ($TerminalWitness) {
+    $hook = @'
+        TestHollowCompressionProbe
+        StopUnfinished mBudget.IsExpired, "Завершён локальный опыт с опорной фазой сжатия."
+'@
+    if (!$codes['CCoupledFieldContinuation'].Contains($hook)) { throw 'Недоступна проверка материального окончания.' }
+    $codes['CCoupledFieldContinuation'] = $codes['CCoupledFieldContinuation'].Replace($hook,
+        '        TestVerifyMaterialWitness factor') + "`n" +
+        (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'MaterialEndWitness.txt') -Raw -Encoding UTF8)
+}
 $prepared = [IO.Directory]::CreateDirectory((Join-Path $Output 'Sources')).FullName
 foreach ($name in $codes.Keys) {
     Set-Content -LiteralPath (Join-Path $prepared "$name.txt") -Value $codes[$name] -Encoding UTF8
@@ -216,7 +270,13 @@ try {
     $book = $excel.Workbooks.Open($copy, 0, $true)
     if (!$book.ReadOnly) { throw 'Тестовая копия должна быть открыта в режиме чтения.' }
     foreach ($name in $codes.Keys) {
-        $module = $book.VBProject.VBComponents.Item($name).CodeModule
+        if ($ProjectedLoad -and $name -eq $moduleName) {
+            $component = $book.VBProject.VBComponents.Add(2)
+            $component.Name = $name
+        } else {
+            $component = $book.VBProject.VBComponents.Item($name)
+        }
+        $module = $component.CodeModule
         if ($module.CountOfLines) { $module.DeleteLines(1, $module.CountOfLines) }
         $module.AddFromString($codes[$name])
     }
@@ -235,16 +295,23 @@ try {
     }
     $formed = $excel.Run("'Route.xlsm'!modWorkbookCalculation.FormSectionForWorkbook", $book)
     $calculated = $excel.Run("'Route.xlsm'!modWorkbookCalculation.RunSectionCalculationForWorkbook", $book, $false)
-    [ordered]@{ SourceSHA256 = $hash; OwnerPID = $owner; ReadOnly = $true; Formation = $formed; Calculation = $calculated;
-        PhaseFraction = $PhaseFraction; RelaxTrialCone = [bool]$RelaxTrialCone; ArcPlanes = [bool]$ArcPlanes } |
-        ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $case 'NativeRun.json') -Encoding UTF8
-    $rows = Get-Content -LiteralPath (Join-Path $case 'TestHollowCompressionProbe.csv')
-    if (@($rows).Count -ne 3 -and (!($PSBoundParameters.ContainsKey('PhaseFraction')) -or @($rows).Count -ne 2)) {
-        throw 'В отчёте отсутствует одна из локальных проб.'
+    $passport = [ordered]@{ SourceSHA256 = $hash; OwnerPID = $owner; ReadOnly = $true; Formation = $formed; Calculation = $calculated;
+        PhaseFraction = $PhaseFraction; RelaxTrialCone = [bool]$RelaxTrialCone; ArcPlanes = [bool]$ArcPlanes;
+        ProjectedLoad = [bool]$ProjectedLoad; TerminalWitness = [bool]$TerminalWitness }
+    if ($TerminalWitness) {
+        $result = $book.Names.Item('rngStrengthSummaryAnchor').RefersToRange.Cells.Item(1,1).Resize(1,55).Value2
+        $passport['Strength'] = @(for ($i = 1; $i -le 55; $i++) { $result.GetValue(1, $i) })
+        Get-Content -LiteralPath (Join-Path $case 'TestMaterialWitness.csv')
+    } else {
+        $rows = Get-Content -LiteralPath (Join-Path $case 'TestHollowCompressionProbe.csv')
+        if (@($rows).Count -ne 3 -and (!($PSBoundParameters.ContainsKey('PhaseFraction')) -or @($rows).Count -ne 2)) {
+            throw 'В отчёте отсутствует одна из локальных проб.'
+        }
+        $rows
+        $corrections = Join-Path $case 'TestGroupBranchPasses.csv'
+        if (Test-Path -LiteralPath $corrections) { Get-Content -LiteralPath $corrections }
     }
-    $rows
-    $corrections = Join-Path $case 'TestGroupBranchPasses.csv'
-    if (Test-Path -LiteralPath $corrections) { Get-Content -LiteralPath $corrections }
+    $passport | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $case 'NativeRun.json') -Encoding UTF8
 } finally {
     try {
         if ($book) { $book.Close($false) }
