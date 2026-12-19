@@ -39,9 +39,10 @@ def save(source, singles, output, circle_bars=None):
     assert len(rows)<=len(queue['queue'])
     for row,test in zip(rows,queue['queue']):
         assert all(row[k]==v for k,v in test.items())
+    shapes = ('Circle',) if circle_bars else PLANAR['RECIPES']
     with ZipFile(output,'x',ZIP_DEFLATED,compresslevel=8) as z:
-        MATRIX['write_record'](z,'Inputs.json',dict(limits=LIMITS,source=queue['source_sha256'],circle_bars=circle_bars))
-        for shape in (('Circle',) if circle_bars else PLANAR['RECIPES']):
+        MATRIX['write_record'](z,'Inputs.json',dict(limits=LIMITS,source=queue['source_sha256'],circle_bars=circle_bars,shapes=shapes))
+        for shape in shapes:
             case = source/(shape+'Standard035Steel025')
             raw = READ(case/'InputToResults.json')
             PLANAR['test_planar'](raw,shape,cracked=True)
@@ -87,7 +88,8 @@ def compare(source):
     cfg = json.loads(source.read('Inputs.json'))
     assert cfg['limits']==LIMITS
     circle_bars = cfg.get('circle_bars')
-    shapes = ('Circle',) if circle_bars else PLANAR['RECIPES']
+    shapes = tuple(cfg.get('shapes',('Circle',) if circle_bars else PLANAR['LEGACY_RECIPES']))
+    assert shapes == ('Circle',) if circle_bars else shapes in (PLANAR['LEGACY_RECIPES'],PLANAR['RECIPES'])
     out = dict(limits=LIMITS,planned=6*len(shapes),planar=0,asd_checked=0,asd_confirmed=0,sections={},shapes={})
     for shape in shapes:
         data = json.loads(source.read(shape+'.json'))

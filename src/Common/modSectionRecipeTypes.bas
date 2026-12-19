@@ -126,6 +126,9 @@ Public Type TRebarRule
     DirectionX As Double
     DirectionY As Double
     SourceNormalSign As Double
+    ProjectTowardPoint As Boolean
+    ProjectionPointX As Double
+    ProjectionPointY As Double
     SuccessfulProjectionOrdinal As Boolean
     NewPublicationRoot As Boolean
     SkipMissingProjection As Boolean

@@ -1,4 +1,4 @@
-"""ДЛЯ ТЕСТОВ. Сводка 630 путей и 120 одиночных расчётов без смешивания разных испытаний."""
+"""ДЛЯ ТЕСТОВ. Сводка путей и одиночных расчётов по всем контрольным сечениям ASD."""
 
 import argparse
 from collections import Counter
@@ -113,9 +113,10 @@ def inspect(root, equivalent_drivers=()):
     driver = READ(singles/'Inputs.json')['driver_sha256']
     single_inputs = plan(singles,driver)
     queue = list(SINGLES['cases'](SHAPES,MODES,SINGLES['SINGLE']['COMPONENTS']))
-    assert single_inputs['queue']==queue and len(queue)==120
+    previous_queue = [test for test in queue if test['geometry']!='Annulus']
+    assert single_inputs['queue'] in (queue,previous_queue)
     signed = READ(singles/'Latest.json') if (singles/'Latest.json').exists() else []
-    assert len(signed)<=len(queue)
+    assert len(signed)<=len(single_inputs['queue'])
     matrix_source = None
     summary = dict(limits=single_inputs['limits'],driver_sha256=driver,
                    singles_sha256=single_inputs['source_sha256'],planned=0,processed=0,confirmed=0,shapes={})
@@ -155,7 +156,7 @@ def inspect(root, equivalent_drivers=()):
                 summary['processed']+=len(items)
                 summary['confirmed']+=counts['OK']
         summary['shapes'][shape]=details
-    assert summary['planned']==750
+    assert summary['planned']==len(SHAPES)*len(MODES)*(63+12)
     summary.update(matrix_sha256=matrix_source,pending=summary['planned']-summary['processed'],
                    unresolved=summary['processed']-summary['confirmed'])
     return summary

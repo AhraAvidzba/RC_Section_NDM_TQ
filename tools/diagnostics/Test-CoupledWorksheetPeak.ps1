@@ -19,7 +19,7 @@ param(
     [switch]$DirectSingles,
     [switch]$PlanarSingles,
     [ValidateSet('Ignore','UseDiagram')][string]$PlanarTension = 'Ignore',
-    [ValidateSet('Rectangle','CompositeRectangles','Circle','PointedSection','HollowRectangle')][string]$GeometryFixture = 'Rectangle',
+    [ValidateSet('Rectangle','CompositeRectangles','Circle','PointedSection','HollowRectangle','Annulus')][string]$GeometryFixture = 'Rectangle',
     [ValidateSet('Original','QuarterTurn','MirrorX')][string]$Orientation,
     [Alias('SoleComponentLoad')][double]$SoleSpatialLoad,
     [switch]$ReverseMy,
@@ -38,6 +38,19 @@ param(
     [switch]$ExpectSearchBound
 )
 $ErrorActionPreference = 'Stop'
+
+# Находит строку по блоку и ключу, включая обе круговые семьи с одинаковыми ключами рядов.
+function Get-FixtureGeometryRow([object]$Range, [string]$Block, [string]$Key) {
+    $values=$Range.Value2
+    $active=''
+    for ($i=1; $i -le $values.GetLength(0); $i++) {
+        if ($i+2 -le $values.GetLength(0) -and $values.GetValue($i+2,1) -eq 'key') {
+            $active=[string]$values.GetValue($i,1)
+        }
+        if ($active -eq $Block -and $values.GetValue($i,1) -eq $Key) {return ([int]$Range.Row+$i-1)}
+    }
+    return 0
+}
 
 # Ранее записанные специальные испытания сохраняют собственную асимметричную сталь.
 if ($VerifyPriorPeak -or $VerifyRecoveredCompression -or $VerifyDepartureRetry -or $VerifySpatialHandoff -or
@@ -186,7 +199,11 @@ try {
  $config.Range($addresses['Results.SnapshotStorage']).Value2=$SnapshotStorage
  $config.Range('B5').Value2='Yes'
  $config.Range('B25').Value2='Generated'
- $recipe = if ($GeometryFixture -in 'Rectangle','CompositeRectangles') { 'Rectangles' } else { $GeometryFixture }
+ $recipe = switch ($GeometryFixture) {
+    {$_ -in 'Rectangle','CompositeRectangles'} {'Rectangles'}
+    'Annulus' {'Circle'}
+    default {$_}
+ }
  $config.Range('B26').Value2=$recipe
  $config.Range('B31').Value2='User'
  $config.Range('B32').Value2=30.0
@@ -236,36 +253,79 @@ try {
  if ($Full) { [void]$config.Range('I150').ClearContents() } else { $config.Range('I150').Value2=5.0 }
  if ($PlanarSingles) { $config.Range('J51').Value2=$PlanarTension }
  else { $config.Range('J51').Value2='UseDiagram' }
- $hoopRow = @{Rectangles=71;Circle=24;PointedSection=112;HollowRectangle=161}[$recipe]
+ $geometryNames=@{Rectangles='rngRectanglesGeometry';Circle='rngCircleGeometry';PointedSection='rngPointedSectionGeometry';HollowRectangle='rngHollowRectangleGeometry'}
+ $shapeInput=$book.Names.Item($geometryNames[$recipe]).RefersToRange
+ $oldStart=@{Rectangles=30;Circle=3;PointedSection=77;HollowRectangle=118}[$recipe]
+ $rowShift=[int]$shapeInput.Row-$oldStart
+ $hoopRow=Get-FixtureGeometryRow $shapeInput 'Transverse' 'Group1'
+ if ($hoopRow -le 0) {throw 'В таблице сечения отсутствует первая группа поперечной арматуры.'}
  $geometry.Range("B$hoopRow").Value2='Контур'
  $geometry.Range("C$hoopRow").Value2=8.0
  $geometry.Range("D$hoopRow").Formula='=' + $HoopSpacing.ToString('R',$invariantCulture)
  $geometry.Range("E$hoopRow").Value2=30.0
  $geometry.Range("F$hoopRow").Value2='A240'
+ if ($recipe -eq 'Circle') {
+    $diameterRow=Get-FixtureGeometryRow $shapeInput 'General' 'D'
+    $holeRow=Get-FixtureGeometryRow $shapeInput 'General' 'Do'
+    $mainRow=Get-FixtureGeometryRow $shapeInput 'Main' 'Circle'
+    $extraRow=Get-FixtureGeometryRow $shapeInput 'Extra' 'Circle'
+    if ($holeRow -gt 0) {$geometry.Range("C$holeRow").Value2=0.0}
+ }
+ if ($GeometryFixture -eq 'Annulus') {
+    if ($holeRow -le 0) {throw 'Для серии Annulus нужна таблица круга с диаметром отверстия Do.'}
+    $geometry.Range("C$diameterRow").Value2=900.0
+    $geometry.Range("C$holeRow").Value2=500.0
+    foreach ($key in 'Xo','Yo') {
+        $row=Get-FixtureGeometryRow $shapeInput 'General' $key
+        $geometry.Range("C$row").Value2=0.0
+    }
+    $geometry.Range("C$mainRow").Value2=50.0
+    $geometry.Range("D$mainRow").Value2=22.0
+    $geometry.Range("E$mainRow").Value2=16.0
+    $geometry.Range("F${mainRow}:G$mainRow").Value2=0.0
+    $geometry.Range("H$mainRow").Value2='IncludeStart'
+    $innerMain=Get-FixtureGeometryRow $shapeInput 'Main' 'OpeningCircle'
+    $innerExtra=Get-FixtureGeometryRow $shapeInput 'Extra' 'OpeningCircle'
+    $geometry.Range("C$innerMain").Value2=50.0
+    $geometry.Range("D$innerMain").Value2=16.0
+    foreach ($row in $extraRow,$innerExtra) {
+        $geometry.Range("C$row").Value2=0.0
+        $geometry.Range("G$row").Value2=0.0
+    }
+    $innerHoop=Get-FixtureGeometryRow $shapeInput 'Transverse' 'Group2'
+    $geometry.Range("G$hoopRow").Value2='OUTER'
+    $geometry.Range("B$innerHoop").Value2='Контур'
+    $geometry.Range("C$innerHoop").Value2=8.0
+    $geometry.Range("D$innerHoop").Formula='=' + $HoopSpacing.ToString('R',$invariantCulture)
+    $geometry.Range("E$innerHoop").Value2=30.0
+    $geometry.Range("F$innerHoop").Value2='A240'
+    $geometry.Range("G$innerHoop").Value2='OPENING'
+ }
  if ($Orientation -and $GeometryFixture -eq 'Circle') {
     # Восемь равномерно распределённых стержней сохраняют геометрию при повороте на 90 градусов.
-    $geometry.Range('C6').Value2=500.0
-    $geometry.Range('C12').Value2=50.0
-    $geometry.Range('D12').Value2=22.0
-    $geometry.Range('E12').Value2=8.0
-    $geometry.Range('F12:G12').Value2=0.0
-    $geometry.Range('H12').Value2='IncludeStart'
-    $geometry.Range('C18').Value2=0.0
-    $geometry.Range('G18').Value2=0.0
+    $geometry.Range("C$diameterRow").Value2=500.0
+    $geometry.Range("C$mainRow").Value2=50.0
+    $geometry.Range("D$mainRow").Value2=22.0
+    $geometry.Range("E$mainRow").Value2=8.0
+    $geometry.Range("F${mainRow}:G$mainRow").Value2=0.0
+    $geometry.Range("H$mainRow").Value2='IncludeStart'
+    $geometry.Range("C$extraRow").Value2=0.0
+    $geometry.Range("G$extraRow").Value2=0.0
     $config.Range('B33').Value2=30.0
  }
  if ($GeometryFixture -eq 'HollowRectangle') {
     # В оформленной книге размеры могут ссылаться на пустые поля листа «Расчет».
     $dimensions = @(500,800,60,200,500,30,0,0)
     for ($i=0; $i -lt $dimensions.Count; $i++) {
-        $geometry.Range('C'+(121+$i)).Formula=$dimensions[$i].ToString($invariantCulture)
+        $geometry.Range('C'+(121+$rowShift+$i)).Formula=$dimensions[$i].ToString($invariantCulture)
     }
-    $geometry.Range('B162').Value2='Контур'
-    $geometry.Range('C162').Value2=8.0
-    $geometry.Range('D162').Formula='=' + $HoopSpacing.ToString('R',$invariantCulture)
-    $geometry.Range('E162').Value2=30.0
-    $geometry.Range('F162').Value2='A240'
-    $geometry.Range('G162').Value2='OPENING'
+    $internal=Get-FixtureGeometryRow $shapeInput 'Transverse' 'Group2'
+    $geometry.Range("B$internal").Value2='Контур'
+    $geometry.Range("C$internal").Value2=8.0
+    $geometry.Range("D$internal").Formula='=' + $HoopSpacing.ToString('R',$invariantCulture)
+    $geometry.Range("E$internal").Value2=30.0
+    $geometry.Range("F$internal").Value2='A240'
+    $geometry.Range("G$internal").Value2='OPENING'
  }
  $config.Range('H154').Value2='A240'
  $config.Range('I154').Value2='ULS(I)'
@@ -279,24 +339,25 @@ try {
  $config.Range('I7').Value2='kN*m'
  $config.Range('I13').Value2='Tension'
  if ($recipe -eq 'Rectangles') {
-    $geometry.Range('C33').Value2=500.0
-    $geometry.Range('C34').Value2=300.0
-    $geometry.Range('C35:C38').Value2=0.0
-    [void]$geometry.Range('C45:G52').ClearContents()
-    [void]$geometry.Range('C58:J65').ClearContents()
+    $geometry.Range('C'+(33+$rowShift)).Value2=500.0
+    $geometry.Range('C'+(34+$rowShift)).Value2=300.0
+    $geometry.Range(('C{0}:C{1}' -f (35+$rowShift),(38+$rowShift))).Value2=0.0
+    [void]$geometry.Range(('C{0}:G{1}' -f (45+$rowShift),(52+$rowShift))).ClearContents()
+    [void]$geometry.Range(('C{0}:J{1}' -f (58+$rowShift),(65+$rowShift))).ClearContents()
     $longitudinalRows=@{45=2.0;46=2.0}
     if ($GeometryFixture -eq 'CompositeRectangles') {
-        $geometry.Range('C33').Formula='350'
-        $geometry.Range('C34').Formula='220'
-        $geometry.Range('C35').Formula='150'
-        $geometry.Range('C36').Formula='450'
-        $geometry.Range('C38').Formula='-115'
+        $geometry.Range('C'+(33+$rowShift)).Formula='350'
+        $geometry.Range('C'+(34+$rowShift)).Formula='220'
+        $geometry.Range('C'+(35+$rowShift)).Formula='150'
+        $geometry.Range('C'+(36+$rowShift)).Formula='450'
+        $geometry.Range('C'+(38+$rowShift)).Formula='-115'
         $longitudinalRows=@{45=2.0;50=3.0}
     }
-    foreach ($row in ($longitudinalRows.Keys | Sort-Object)) {
+    foreach ($originalRow in ($longitudinalRows.Keys | Sort-Object)) {
+        $row=$originalRow+$rowShift
         $geometry.Range("C$row").Value2=48.0
         $geometry.Range("D$row").Value2=20.0
-        $geometry.Range("E$row").Formula=$longitudinalRows[$row].ToString('R',$invariantCulture)
+        $geometry.Range("E$row").Formula=$longitudinalRows[$originalRow].ToString('R',$invariantCulture)
         $geometry.Range("F$row").Value2=48.0
         $geometry.Range("G$row").Value2=48.0
     }
@@ -483,6 +544,14 @@ try {
     $proof['geometryFixture']=$GeometryFixture
     $proof['recipe']=$recipe
     $proof['contours']=$savedContours
+    if ($GeometryFixture -eq 'Annulus') {
+        $outer=@($savedContours | Where-Object {$_[4] -eq 'Outer' -and $_[5] -eq 'CONTOUR_CIRCLE'})
+        $opening=@($savedContours | Where-Object {$_[4] -eq 'Opening' -and $_[5] -eq 'CONTOUR_CIRCLE'})
+        if ($savedContours.Count -ne 3 -or $outer.Count -ne 1 -or $opening.Count -ne 1 -or
+            $outer[0][12] -ne 450 -or $opening[0][12] -ne 250 -or $opening[0][6] -ne 0 -or $opening[0][7] -ne 0) {
+            throw 'В сохранённой геометрии кольца нужны два концентрических контура с радиусами 450 и 250 мм.'
+        }
+    }
     $proof['loadsAtPoint']=$expected.Clone()
     $proof['offset']=@($savedConfig.Range('B13').Value2,$savedConfig.Range('B14').Value2)
     if ($Orientation) {

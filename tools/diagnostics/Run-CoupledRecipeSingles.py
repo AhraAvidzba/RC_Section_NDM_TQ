@@ -23,7 +23,8 @@ def check_registry():
     """Не пропускает новый рецепт при расширении реестра."""
     source = (HERE.parents[1]/'src/Excel/CSectionTypeRegistry.cls').read_text(encoding='utf-8-sig')
     registered = set(re.findall(r'^\s*RegisterRecipe\s+"([^"]+)"',source,re.M))
-    assert registered == {'Rectangles',*(key for key in GEOMETRIES if key not in ('Rectangle','CompositeRectangles'))}
+    fixture_recipes = dict(Rectangle='Rectangles', CompositeRectangles='Rectangles', Annulus='Circle')
+    assert registered == {fixture_recipes.get(key,key) for key in GEOMETRIES}
     assert list(SINGLE['COMPONENTS']) == list(MATRIX['COMPONENTS'])
 
 

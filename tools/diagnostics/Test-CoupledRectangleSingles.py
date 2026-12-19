@@ -21,12 +21,14 @@ SINGLE = run_path(str(HERE/'Test-CoupledRecipeSingles.py'))
 MATRIX = SINGLE['MATRIX']
 READ = SINGLE['READ']
 RECIPES = MATRIX['MATRIX']['GEOMETRIES']
+LEGACY_RECIPES = tuple(shape for shape in RECIPES if shape != 'Annulus')
 
 
 def test_planar(raw, shape, *, cracked=False):
     """Сверяет выбор метода и шесть компонент с абсолютными допусками из сохранённой Config."""
     assert raw['geometryFixture']==shape and raw['offset']==[0.,0.]
-    assert raw['recipe']==('Rectangles' if shape in ('Rectangle','CompositeRectangles') else shape)
+    expected_recipe = dict(Rectangle='Rectangles', CompositeRectangles='Rectangles', Annulus='Circle')
+    assert raw['recipe']==expected_recipe.get(shape,shape)
     assert raw['tolerances']==[.0001]*3
     if cracked:
         MATRIX['MATRIX']['check_limits'](raw,MATRIX['STANDARD'])
@@ -248,7 +250,8 @@ def test_evidence(folder):
     assert build['Compiled'] and not build['ProductionChanged']
     assert set(build['Modules'])=={'CCoupledSectionAnalysis','modTestCapacityTimeLimit'}
     assert (folder/'Contract.txt').read_text('utf-8-sig')=='TOTAL CAPACITY TIME CONTRACT: passed=1; failed=0'
-    planar = {g:test_planar(READ(folder/'Planar'/(g+'.json')),g) for g in RECIPES}
+    shapes = RECIPES if (folder/'Planar/Annulus.json').is_file() else LEGACY_RECIPES
+    planar = {g:test_planar(READ(folder/'Planar'/(g+'.json')),g) for g in shapes}
     ref = READ(folder/'InputToResults.json')
     stops = {}
     for sign,value in SINGLE['SIGNS'].items():

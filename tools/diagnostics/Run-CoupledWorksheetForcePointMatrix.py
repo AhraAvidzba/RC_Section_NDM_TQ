@@ -13,7 +13,7 @@ import subprocess
 
 DRIVER = Path(__file__).with_name('Test-CoupledWorksheetPeak.ps1')
 COMPONENTS = ('N', 'Mx', 'My', 'T', 'Qx', 'Qy')
-GEOMETRIES = ('Rectangle', 'CompositeRectangles', 'Circle', 'PointedSection', 'HollowRectangle')
+GEOMETRIES = ('Rectangle', 'CompositeRectangles', 'Circle', 'PointedSection', 'HollowRectangle', 'Annulus')
 HARD_MASKS = (28, 32, 42, 48, 52, 60, 62)
 STANDARD_LIMITS = dict(compressionLimit=.0035, planarCompressionLimit=.0035, steelLimits=[.025]*4)
 CONFIRMED = re.compile(r'Поиск подтверждён за ([\d.,]+) с от начала')
