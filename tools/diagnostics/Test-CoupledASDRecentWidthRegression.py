@@ -115,6 +115,23 @@ def verify_hollow_guard(arc, root):
     print(f'Полый прямоугольник с обеими проверками. {status}, последнее использование '
           f'материала {rows[-1, 6]:.6%}.', flush=True)
 
+    label = 'HollowColdRetainedDrop20261220'
+    state = arc['original_history'](initial, reference, 48)
+    resumed, rows, status = window['verify_vba_case'](
+        arc, state, pilot, label, 48, 240, cold=True, ending_material=('растяжения хомута', 'hoop'))
+    assert status == 'OK' and len(resumed) == 89
+    np.testing.assert_array_equal(resumed, comparison)
+    case = pilot / label / 'Cases/full-34-1'
+    passport = GUIDE['read'](case / 'NativeRun.json')
+    assert passport['RetainVerifiedStockDrop']
+    restored = np.loadtxt(case / 'TestStockRestoredDrop.tsv', delimiter='\t', ndmin=2)
+    np.testing.assert_array_equal(restored[:, [0, 1, 3]], [[43., 2., -1.]])
+    np.testing.assert_allclose(restored[0, 2], resumed[43, 1], atol=1.e-10, rtol=0.)
+    np.testing.assert_allclose([max(resumed[:, 1]), resumed[-1, 1], rows[-1, 6]],
+                               [137.575861186031, 129.991012536085, .993896601699657], atol=1.e-10, rtol=0.)
+    print(f'Полый прямоугольник с повторной приёмкой. {status}, последнее использование '
+          f'материала {rows[-1, 6]:.6%}.', flush=True)
+
 
 def main():
     if not __debug__:
@@ -171,6 +188,18 @@ def main():
             np.testing.assert_allclose(slope_ratios(confirmed_law, confirmed, int(event[0])), event[7:9],
                                        atol=1.e-10, rtol=0.)
         np.testing.assert_array_equal(confirmed[:50], guarded[:50])
+
+        retained, status, _, _ = verify_history(arc, root, 'MixedRetained', 44)
+        assert status == 'OK'
+        np.testing.assert_array_equal(retained, confirmed)
+        case = root / 'Runs/MixedRetained'
+        assert GUIDE['read'](case / 'NativeRun.json')['RetainVerifiedStockDrop']
+        wide = np.loadtxt(case / 'TestFieldCorrection.tsv', delimiter='\t', ndmin=2)
+        chosen = wide[(wide[:, 0] == 43.) & (wide[:, 2] > .00028)]
+        assert len(chosen) == 1 and chosen[0, 6] == -1.
+        restored = case / 'TestStockRestoredDrop.tsv'
+        if restored.exists():
+            assert 43. not in np.loadtxt(restored, delimiter='\t', ndmin=2)[:, 0]
         verify_hollow_guard(arc, root)
 
 

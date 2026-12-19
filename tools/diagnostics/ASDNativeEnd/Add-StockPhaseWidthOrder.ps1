@@ -3,7 +3,8 @@ param(
     [Parameter(Mandatory)][string]$Source,
     [switch]$RequireContraction,
     [ValidateRange(1,2)][int]$RejectionLookback=1,
-    [switch]$ConfirmSpeculativeDrop
+    [switch]$ConfirmSpeculativeDrop,
+    [switch]$RetainVerifiedDrop
 )
 
 function Replace-SingleFragment([string]$Text, [string]$Before, [string]$After) {
@@ -110,6 +111,59 @@ if ($ConfirmSpeculativeDrop) {
                         GoTo NextCut
                     End If
 '@
+    if ($RetainVerifiedDrop) {
+        $marker='                        If endVerified Then mEndPhysicalLimit = material.LimitValue'
+        $guard=@'
+                        ' Сохраняем поле, которое уже прошло проверки допустимости и направления.
+                        If testOrderedAttempt < testExtra And found < factor And use < bandFloor And _
+                                material Is Nothing And Not endVerified Then
+                            testRetainedField = field: testRetainedPhase = phase
+                            testRetainedLoad = found: testRetainedTarget = desiredCoordinate: testRetainedWidth = h
+                            testRetainedRevision = mSolver.AcceptedRevision: testRetainedReady = True
+                            testChannel = FreeFile
+                            Open ThisWorkbook.Path & "\TestStockSpeculativeDrop.tsv" For Append As #testChannel
+                            Print #testChannel, mFields.Count & vbTab & factor & vbTab & found & vbTab & h
+                            Close #testChannel
+                            mSolver.DiscardStep
+                            mRejected = mRejected + 1
+                            testOrderedAttempt = testExtra - 1
+                            GoTo NextCut
+                        End If
+'@
+        $decl='        Dim testOrderedAttempt As Long, testExtra As Long, testPreferredCut As Long'
+        $retained=@'
+        Dim testRetainedField() As Double, testRetainedPhase() As Double, testRetainedReady As Boolean
+        Dim testRetainedLoad As Double, testRetainedTarget As Double, testRetainedWidth As Double
+        Dim testRetainedRevision As Long, testRetainedRestored As Boolean
+'@
+        $Source=Replace-SingleFragment $Source $decl ($decl+"`n"+$retained)
+        $end='NextCut:'+"`n"+'        Next testOrderedAttempt'
+        $resume=@'
+NextCut:
+            ' После проверенных широких делений повторяем приёмку сохранённого поля.
+            If testRetainedReady And testOrderedAttempt = testExtra + testPreferredCut - 1 Then
+                testRetainedReady = False
+                If Not mBudget.IsExpired And testRetainedRevision = mSolver.AcceptedRevision Then
+                    testRetainedRestored = mSolver.TryRestoreControlledTrial(mOffset, mDirection, _
+                        testRetainedPhase, testRetainedTarget, testRetainedLoad, testRetainedField, mAbsolute, mRelative)
+                    testChannel = FreeFile
+                    Open ThisWorkbook.Path & "\TestStockRestoredDrop.tsv" For Append As #testChannel
+                    Print #testChannel, mFields.Count & vbTab & testPreferredCut & vbTab & testRetainedLoad & _
+                        vbTab & CLng(testRetainedRestored) & vbTab & mBudget.ElapsedSeconds
+                    Close #testChannel
+                    If testRetainedRestored Then
+                        phase = testRetainedPhase: desiredCoordinate = testRetainedTarget
+                        found = testRetainedLoad: h = testRetainedWidth: solved = True
+                        Set plane = New CCoupledFieldPhaseControl: plane.Initialize phase, desiredCoordinate: Set selected = plane
+                        GoTo InspectSolvedTrial
+                    End If
+                End If
+                mSolver.DiscardStep
+            End If
+        Next testOrderedAttempt
+'@
+        $Source=Replace-SingleFragment $Source $end $resume
+    }
     $Source=Replace-SingleFragment $Source $marker ($guard+"`n"+$marker)
 }
 return $Source

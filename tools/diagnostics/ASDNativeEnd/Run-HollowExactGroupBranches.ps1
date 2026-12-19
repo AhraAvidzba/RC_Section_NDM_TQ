@@ -43,6 +43,7 @@ param(
     [switch]$RecentWidthRequiresRejection,
     [ValidateRange(1,2)][int]$RecentWidthRejectionLookback = 1,
     [switch]$ConfirmSpeculativeStockDrop,
+    [switch]$RetainVerifiedStockDrop,
     [switch]$ReuseStockResidual,
     [switch]$ProfileTangentReuse,
     [switch]$PostPeakArcGrowth,
@@ -126,6 +127,7 @@ if ($PreferRecentStockWidth -and !$ProfileStockField) { throw 'Сравнени�
 if ($RecentWidthRequiresRejection -and !$PreferRecentStockWidth) { throw 'Условие отказа применяется к выбору стартовой ширины.' }
 if ($RecentWidthRejectionLookback -gt 1 -and !$RecentWidthRequiresRejection) { throw 'Окно отказов требует проверки отклонённой пробы.' }
 if ($ConfirmSpeculativeStockDrop -and !$PreferRecentStockWidth) { throw 'Проверка спада относится к перестановке ширин.' }
+if ($RetainVerifiedStockDrop -and !$ConfirmSpeculativeStockDrop) { throw 'Сохранение поля применяется только при проверке спада.' }
 if ($ReuseStockResidual -and !$ProfileStockField) { throw 'Проверка кэша силовой невязки требует профиля штатных шагов.' }
 if ($ProfileTangentReuse -and !$ProfileStockField) { throw 'Профиль повторов касательной требует профиля штатных шагов.' }
 if ($PostPeakArcGrowth -and (!$ColdWindowHandoff -or !$usesPhaseSpan)) {
@@ -653,7 +655,8 @@ if ($TerminalWitness -or $FollowPhase) {
     }
     if ($PreferRecentStockWidth) {
         $widthOptions = @{ Source=$continuation; RequireContraction=[bool]$RecentWidthRequiresRejection;
-            RejectionLookback=$RecentWidthRejectionLookback; ConfirmSpeculativeDrop=[bool]$ConfirmSpeculativeStockDrop }
+            RejectionLookback=$RecentWidthRejectionLookback; ConfirmSpeculativeDrop=[bool]$ConfirmSpeculativeStockDrop;
+            RetainVerifiedDrop=[bool]$RetainVerifiedStockDrop }
         $continuation = & (Join-Path $PSScriptRoot 'Add-StockPhaseWidthOrder.ps1') @widthOptions
     }
     if ($ProfileTangentReuse) {
@@ -838,6 +841,7 @@ try {
         RecentWidthRequiresRejection = [bool]$RecentWidthRequiresRejection
         RecentWidthRejectionLookback = $RecentWidthRejectionLookback
         ConfirmSpeculativeStockDrop = [bool]$ConfirmSpeculativeStockDrop
+        RetainVerifiedStockDrop = [bool]$RetainVerifiedStockDrop
         ProfileTangentReuse = [bool]$ProfileTangentReuse
         InterleaveArc = [bool]$InterleaveArc; ComparePeakPhases = [bool]$ComparePeakPhases
         PeakSupportProbe = [bool]$PeakSupportProbe; RetainArcSeed = [bool]$RetainArcSeed }
