@@ -47,8 +47,8 @@ def material_faces(model, coordinates, spectral):
     return np.concatenate(gaps), np.column_stack((physical, np.zeros(physical.shape[0])))
 
 
-def constrained_step(model, coordinates, basis, matrix, radius, spectral):
-    """Ищет минимаксную поправку по всем силовым строкам внутри локальных ветвей."""
+def linearized_problem(model, coordinates, basis, matrix, radius, spectral):
+    """Готовит силовые строки и достижимые границы материальных ветвей."""
     residual = model.evaluate(coordinates)[4]
     jacobian = matrix @ basis
     gaps, gradients = material_faces(model, coordinates, spectral)
@@ -58,17 +58,23 @@ def constrained_step(model, coordinates, basis, matrix, radius, spectral):
     selected = abs(gaps) <= radius * np.sum(abs(faces), axis=1)
     relevant = faces[selected]
     scales = np.maximum(1.e-10, np.linalg.norm(relevant, ord=np.inf, axis=1))
+    return residual, jacobian, -relevant / scales[:, None], abs(gaps[selected]) / scales
+
+
+def constrained_step(model, coordinates, basis, matrix, radius, spectral):
+    """Ищет минимаксную поправку по всем силовым строкам внутри локальных ветвей."""
+    residual, jacobian, planes, bounds = linearized_problem(model, coordinates, basis, matrix, radius, spectral)
     inequalities = np.vstack((
         np.column_stack((np.vstack((jacobian, -jacobian)), -np.ones(2 * len(residual)))),
-        np.column_stack((-relevant / scales[:, None], np.zeros(len(scales)))),
+        np.column_stack((planes, np.zeros(len(bounds)))),
     ))
-    limits = np.r_[-residual, residual, abs(gaps[selected]) / scales]
+    limits = np.r_[-residual, residual, bounds]
     objective = np.r_[np.zeros(basis.shape[1]), 1.]
-    bounds = [(-radius, radius)] * basis.shape[1] + [(0., None)]
-    solution = linprog(objective, A_ub=inequalities, b_ub=limits, bounds=bounds, method='highs')
+    widths = [(-radius, radius)] * basis.shape[1] + [(0., None)]
+    solution = linprog(objective, A_ub=inequalities, b_ub=limits, bounds=widths, method='highs')
     if not solution.success:
         raise ValueError(f'Линейная поправка по границам материалов отклонена. {solution.message}')
-    return basis @ solution.x[:-1], max(abs(residual)), len(relevant)
+    return basis @ solution.x[:-1], max(abs(residual)), len(bounds)
 
 
 def refine(model, coordinates, width, target, point, prepare, spectral):

@@ -6,7 +6,8 @@ Option Explicit
 ' Файл содержит два Long (строки, столбцы), затем Double: матрица по строкам,
 ' невязки, ширины доверительного интервала и эталонная норма.
 ' Необязательный Planes.bin содержит число плоскостей, их коэффициенты и правые части.
-Public Function TestMinimaxPacket(ByVal folder As String, Optional ByVal verifyResume As Boolean = False) As String
+Public Function TestMinimaxPacket(ByVal folder As String, Optional ByVal verifyResume As Boolean = False, _
+        Optional ByVal delayedRows As Boolean = False) As String
     On Error GoTo Failed
     Dim channel As Integer, rows As Long, cols As Long, i As Long, j As Long
     Dim matrix() As Double, residual() As Double, widths() As Double, correction() As Double
@@ -29,14 +30,16 @@ Public Function TestMinimaxPacket(ByVal folder As String, Optional ByVal verifyR
     If Len(Dir$(folder & "\Planes.bin")) > 0 Then
         channel = FreeFile: Open folder & "\Planes.bin" For Binary Access Read As #channel
         Get #channel, , planeCount
-        If planeCount < 1 Or planeCount > 128 Then Err.Raise 5, , "Неверное число ограничений шага."
-        If LOF(channel) <> 4 + 8 * planeCount * (cols + 1) Then Err.Raise 5, , "Неверная длина ограничений шага."
+        If planeCount < 1 Then Err.Raise 5, , "Неверное число ограничений шага."
+        If LOF(channel) <> 4# + 8# * planeCount * (cols + 1) Then Err.Raise 5, , "Неверная длина ограничений шага."
         ReDim planes(1 To cols, 1 To planeCount), bounds(1 To planeCount)
         Get #channel, , planes: Get #channel, , bounds
         Close #channel: channel = 0
     End If
     started = Timer
-    If planeCount = 0 Then
+    If delayedRows And planeCount > 0 Then
+        reduced = TestMinimizeDelayedRows(solver, matrix, residual, widths, planes, bounds, correction, predicted, folder)
+    ElseIf planeCount = 0 Then
         reduced = solver.TryMinimize(matrix, residual, widths, correction, predicted)
     Else
         reduced = solver.TryMinimizeConstrained(matrix, residual, widths, planes, bounds, planeCount, correction, predicted)
@@ -83,6 +86,51 @@ Public Function TestMinimaxPacket(ByVal folder As String, Optional ByVal verifyR
 Failed:
     TestMinimaxPacket = "TOTAL_MINIMAX: passed=0; failed=1; " & Err.Description
     If channel <> 0 Then Close #channel
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Дополняет текущий базис нарушенными неравенствами и проверяет полный набор на каждом решении.
+Private Function TestMinimizeDelayedRows(ByRef solver As CCoupledMinimaxStep, ByRef matrix() As Double, _
+        ByRef residual() As Double, ByRef widths() As Double, ByRef planes() As Double, ByRef bounds() As Double, _
+        ByRef correction() As Double, ByRef predicted As Double, ByVal folder As String) As Boolean
+    Dim reserve As New CCoupledMinimaxStep, previous As CCoupledMinimaxStep, reserveUsed As Boolean
+    Dim active() As Double, limits() As Double, violations() As Double, included() As Boolean
+    Dim count As Long, plane As Long, column As Long, nextPlane As Long, batch As Long, previousCount As Long
+    Dim violation As Double, worst As Double, channel As Long, passes As Long
+    ReDim active(1 To UBound(widths), 1 To UBound(bounds)), limits(1 To UBound(bounds))
+    ReDim violations(1 To UBound(bounds)), included(1 To UBound(bounds))
+    If Not solver.TryMinimize(matrix, residual, widths, correction, predicted) Then Exit Function
+    Do
+        passes = passes + 1
+        For plane = 1 To UBound(bounds)
+            violation = -bounds(plane)
+            For column = 1 To UBound(widths)
+                violation = violation + planes(column, plane) * correction(column)
+            Next column
+            If included(plane) And violation > 0.000000001 Then Exit Function
+            violations(plane) = violation
+        Next plane
+        previousCount = count
+        For batch = 1 To 24
+            worst = 0.000000001: nextPlane = 0
+            For plane = 1 To UBound(bounds)
+                If Not included(plane) And violations(plane) > worst Then
+                    nextPlane = plane: worst = violations(plane)
+                End If
+            Next plane
+            If nextPlane = 0 Then Exit For
+            count = count + 1: included(nextPlane) = True: limits(count) = bounds(nextPlane)
+            For column = 1 To UBound(widths): active(column, count) = planes(column, nextPlane): Next column
+        Next batch
+        If count = previousCount Then Exit Do
+        If Not solver.TryExtendConstrainedWithReserve(reserve, matrix, residual, widths, active, limits, count, _
+            correction, predicted, reserveUsed) Then Exit Function
+        If reserveUsed Then Set previous = solver: Set solver = reserve: Set reserve = previous
+    Loop
+    channel = FreeFile: Open folder & "\DelayedRows.csv" For Output As #channel
+    Write #channel, passes, count, UBound(bounds)
+    Close #channel
+    TestMinimizeDelayedRows = True
 End Function
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
