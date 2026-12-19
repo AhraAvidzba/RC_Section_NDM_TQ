@@ -38,6 +38,7 @@ def verify_vba_case(arc, state, pilot, label, prefix_size, search_seconds, cold=
     case = pilot / label / 'Cases/full-34-1'
     passport = GUIDE['read'](case / 'NativeRun.json')
     assert passport['ReadOnly'] and passport['FollowPhase'] and not passport['TerminalWitness']
+    span = passport.get('PhaseSpan', 1.)
     if 'SearchSeconds' in passport:
         assert passport['SearchSeconds'] == search_seconds
     packet = pilot / label / 'docs/regression/CondensedPrefix.bin'
@@ -72,7 +73,11 @@ def verify_vba_case(arc, state, pilot, label, prefix_size, search_seconds, cold=
         np.testing.assert_allclose(length, 1000.*moved, atol=1.e-8, rtol=0.)
         if phase_direction in (0., 1.):
             np.testing.assert_allclose(advance, 1000.*forward, atol=1.e-8, rtol=0.)
-        assert 0. < moved <= 2.*width and forward >= .5*max(moved, width)
+        if span > 1. and row[1] == 2.:
+            assert width-1.e-12 <= forward <= span*width+1.e-12
+            assert forward+1.e-12 >= .5*moved > 0.
+        else:
+            assert 0. < moved <= 2.*width and forward >= .5*max(moved, width)
         checked = arc['CHECK']['verify_trial'](section, law, dense, field, offset+factor*direction)
         assert checked['accepted'] and max(checked['equilibrium'].values()) <= 1.
         np.testing.assert_allclose(max(checked[key] for key in ('concrete', 'hoop', 'longitudinal')),

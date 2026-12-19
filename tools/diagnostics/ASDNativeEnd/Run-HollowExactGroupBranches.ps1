@@ -14,6 +14,10 @@ param(
     [switch]$ArcCuts,
     [switch]$ProtectMaterialFaces,
     [ValidateRange(0.0625,0.875)][double]$DefectFraction,
+    [ValidateRange(0.0,0.25)][double]$DefectStageShare,
+    [ValidateRange(1.05,2.0)][double]$PhaseSpan,
+    [switch]$SlabProjectionReserve,
+    [switch]$RecomputeArcBasis,
     [ValidateRange(1,180)][int]$PhaseCalls = 40,
     [switch]$PreferProjectedPhase,
     [switch]$ProbeDirections,
@@ -43,6 +47,18 @@ if ($ProtectMaterialFaces -and !$ArcMinimax) { throw 'Материальные �
 if ($PSBoundParameters.ContainsKey('DefectFraction') -and (!$ArcMinimax -or $ProtectMaterialFaces)) {
     throw 'Постепенное снятие невязки проверяется отдельно от ограничения материальных ветвей.'
 }
+if ($DefectStageShare -gt 0 -and !$PSBoundParameters.ContainsKey('DefectFraction')) {
+    throw 'Доля невязки относится только к промежуточным стадиям построения прогноза.'
+}
+$usesPhaseSpan = $PSBoundParameters.ContainsKey('PhaseSpan')
+if ($usesPhaseSpan -and (!$FollowPhase -or !$ArcMinimax -or $ProbeSeeds -or $ProtectMaterialFaces)) {
+    throw 'Диапазон фазового шага проверяется в оконной минимаксной поправке.'
+}
+if ($SlabProjectionReserve -and (!$usesPhaseSpan -or !$PSBoundParameters.ContainsKey('DefectFraction'))) {
+    throw 'Резерв проекции проверяется в фазовом диапазоне при снятии невязки.'
+}
+if ($RecomputeArcBasis -and !$usesPhaseSpan) { throw 'Пересчёт базиса проверяется в изолированной фазовой поправке.' }
+$phaseSpanValue = if ($usesPhaseSpan) { $PhaseSpan.ToString('G17',[Globalization.CultureInfo]::InvariantCulture) } else { '1#' }
 if ($PreferProjectedPhase -and (!$FollowPhase -or !$ProjectedLoad)) { throw 'Порядок поправок применим только в оконной фазе с резервом.' }
 if ($ProbeDirections -and (!$FollowPhase -or !$ArcMinimax)) { throw 'Сравнение направлений требует минимаксной оконной фазы.' }
 if ($ProbeDirections -and $PhaseDirection -in @('TangentThenWindow','WindowThenLast')) {
@@ -93,6 +109,27 @@ function Test-CompletedRpcResult($errorRecord, [string]$caseDirectory) {
 }
 
 $codes = [ordered]@{}
+if ($RecomputeArcBasis) {
+    $simplex = Read-Code (Join-Path $root 'src/Solver/CCoupledMinimaxStep.cls')
+    $ratioSite = '            If Abs(mColumn(leave)) < SMALL_PIVOT Then leave = StableLeavingRow(ratio, width, leave)'
+    $basisSite = '    If Not MaximizeGain(sufficientGain) Then Exit Function'
+    if (!$simplex.Contains($ratioSite) -or !$simplex.Contains($basisSite)) { throw 'Недоступен пересчёт базиса поправки.' }
+    $ratioTrial = @'
+            If mArcBasisProbe Or Abs(mColumn(leave)) < SMALL_PIVOT Then
+                leave = StableLeavingRow(ratio, width, leave)
+            End If
+'@
+    $simplex = $simplex.Replace($ratioSite, $ratioTrial)
+    $simplex = $simplex.Replace('Option Explicit', "Option Explicit`nPrivate mArcBasisProbe As Boolean")
+    $simplex = $simplex.Replace($basisSite, $basisSite + "`n" + '    If mArcBasisProbe Then Call TestRecomputeBasis(matrix, residual, norm, planes, bounds)')
+    $simplex += "`n" + (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'RecomputeArcBasis.txt') -Raw -Encoding UTF8)
+    $codes['CCoupledMinimaxStep'] = $simplex + @'
+
+Friend Sub TestEnableArcBasisProbe()
+    mArcBasisProbe = True
+End Sub
+'@
+}
 foreach ($name in 'CCoupledConcreteBackbone', 'CCoupledASDFlow', 'CCoupledConcreteResponse', 'CCoupledReinforcedResponse') {
     $codes[$name] = Read-Code (Join-Path $root "src/Materials/$name.cls")
 }
@@ -136,6 +173,40 @@ if (!$codes['CTestMaterialPhaseEquations'].Contains($arguments) -or !$codes['CTe
 $codes['CTestMaterialPhaseEquations'] = $codes['CTestMaterialPhaseEquations'].Replace($arguments, $arguments.Replace(
     'ByRef slope As Double)', 'ByRef slope As Double, Optional ByVal requireScope As Boolean = True)')).Replace(
     $scope, '            If Not requireScope Then TryRestore = True: Exit Function' + "`n" + $scope)
+$slabCode = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TestPhaseSlabEquations.txt') -Raw -Encoding UTF8).Replace("`r`n", "`n")
+$slabMembers = [regex]::Match($slabCode, '(?m)^Private mSlabActive[^\n]*(?:\nPrivate mSlab[^\n]*)+')
+if (!$slabMembers.Success) { throw 'Отсутствуют поля фазового диапазона.' }
+$phaseCode = $codes['CTestMaterialPhaseEquations']
+$unpack = 'Friend Function TryUnpack(ByRef coordinates() As Double, ByRef original() As Double) As Boolean'
+$evaluate = "    mReady = False`n    If Not TryRestore(coordinates, original, gradient, slope) Then Exit Function"
+$accept = '    If Not mAcceptance.IsConverged(mMapped) Then Exit Function'
+foreach ($site in @($unpack,$evaluate,$accept,'Private mStrictScope As Boolean')) {
+    if (!$phaseCode.Contains($site)) { throw 'Недоступна точка подготовки фазового диапазона.' }
+}
+$phaseCode = $phaseCode.Replace('Private mStrictScope As Boolean', 'Private mStrictScope As Boolean' + "`n" + $slabMembers.Value)
+$phaseCode = $phaseCode.Replace($unpack, $unpack + "`n" + @'
+    If mSlabActive Then
+        original = coordinates
+        TryUnpack = mOwner.TestPhaseSlabScope(mSource, original, mSlabMinimum, mSlabMaximum)
+        Exit Function
+    End If
+'@)
+$phaseCode = $phaseCode.Replace($evaluate, @'
+    mReady = False
+    If mSlabActive Then
+        ICoupledEquationSystem_TryEvaluate = TestReadSlabEquations(coordinates, withJacobian, residual, jacobian)
+        Exit Function
+    End If
+    If Not TryRestore(coordinates, original, gradient, slope) Then Exit Function
+'@)
+$phaseCode = $phaseCode.Replace($accept, @'
+    If mSlabActive Then
+        ICoupledEquationAcceptance_IsConverged = TestAcceptSlab()
+        Exit Function
+    End If
+    If Not mAcceptance.IsConverged(mMapped) Then Exit Function
+'@)
+$codes['CTestMaterialPhaseEquations'] = $phaseCode + "`n" + $slabCode.Replace($slabMembers.Value, '')
 $codes['CTestMaterialPhaseEquations'] += "`n" + (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'ExactGroupBranchMinimax.txt') -Raw -Encoding UTF8)
 if ($ArcPlanes) {
     $site = 'TestPhaseMaterialPlanes(mSource, full, directions, widths, planes, bounds, count)'
@@ -150,6 +221,7 @@ $delayedBody = $delayed.Value.Replace('For Output As #channel', 'For Append As #
     '        passes = passes + 1', "        If mOwner.WallTimeExpired Then Exit Function`n        passes = passes + 1")
 $codes['CTestMaterialPhaseEquations'] += "`n" + $delayedBody
 $codes['CCoupledNewtonSolver'] += "`n" + (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'ExactGroupMaterialPlanes.txt') -Raw -Encoding UTF8)
+$codes['CCoupledNewtonSolver'] += "`n" + (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'ExactGroupPhaseSlab.txt') -Raw -Encoding UTF8)
 $hook = '    If rectangular And mTestExactGroupPhase >= 7 Then'
 if (!$codes['CCoupledNewtonSolver'].Contains($hook)) { throw 'Недоступна точка подключения локальной поправки.' }
 $branch = @'
@@ -221,6 +293,11 @@ if ($RelaxTrialCone) {
 if ($ProjectedLoad) {
     $moduleName = 'CTestExactGroupProjectedLoad'
     $codes[$moduleName] = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TestExactGroupProjectedLoad.txt') -Raw -Encoding UTF8
+    if ($RecomputeArcBasis) {
+        $probeSite = '        If Not optimizer.TryMinimizeConstrained(matrix, residual, widths, planes, bounds, count, movement, predicted) Then'
+        if (!$codes[$moduleName].Contains($probeSite)) { throw 'Недоступна изолированная линейная поправка.' }
+        $codes[$moduleName] = $codes[$moduleName].Replace($probeSite, '        optimizer.TestEnableArcBasisProbe' + "`n" + $probeSite)
+    }
     $begin = '            Set phaseEquations = phaseMap: Set phaseAcceptance = phaseMap'
     $end = '            If mTestExactGroupPhase >= 10 And Not solved And hybrid.HasBestPoint And Not WallTimeExpired Then'
     $sourceCode = $codes['CCoupledNewtonSolver']
@@ -262,11 +339,15 @@ if ($ProjectedLoad) {
 '@
         if ($PSBoundParameters.ContainsKey('DefectFraction')) {
             $arcCall = @'
-                Dim reachedDefect As Double, defectAttempts As Long
+                Dim reachedDefect As Double, defectAttempts As Long, slabProjections As Long
                 solved = projectedLoad.TestSolveDefectArc(projectedInitial, remainingCalls, {DEFECT_FRACTION}, projectedResult, _
-                    geometricEvaluations, {ARC_CUTS}, supportCuts, initialArcNorm, bestArcNorm, reachedDefect, defectAttempts)
+                    geometricEvaluations, {ARC_CUTS}, supportCuts, initialArcNorm, bestArcNorm, reachedDefect, defectAttempts, _
+                    {STAGE_SHARE}, {SLAB_RESERVE}, slabProjections)
                 seedName = seedName & "; снятая доля исходной невязки " & CStr(reachedDefect) & "; стадий " & CStr(defectAttempts)
-'@.Replace('{DEFECT_FRACTION}', $DefectFraction.ToString('G17',[Globalization.CultureInfo]::InvariantCulture))
+                If slabProjections > 0 Then seedName = seedName & "; резервных проекций " & CStr(slabProjections)
+'@.Replace('{DEFECT_FRACTION}', $DefectFraction.ToString('G17',[Globalization.CultureInfo]::InvariantCulture)).Replace(
+                '{STAGE_SHARE}', $DefectStageShare.ToString('G17',[Globalization.CultureInfo]::InvariantCulture)).Replace(
+                '{SLAB_RESERVE}', $(if ($SlabProjectionReserve) { 'True' } else { 'False' }))
         }
         $search = @'
                 Dim geometricEvaluations As Long, supportCuts As Long, materialPasses As Long
@@ -298,6 +379,27 @@ if ($ProjectedLoad) {
             '    If mTestExactGroupPhase <> 9 And Not hybrid.HasBestPoint And Not solved Then GoTo RestoreContext')
     }
 }
+if ($usesPhaseSpan) {
+    $numeric = $codes['CCoupledNewtonSolver']
+    $fixedRadius = '    If mTestExactGroupPhase >= 7 Then fieldRadius = testRadius'
+    $prepare = '        If phaseMap.Prepare(Me, equations, normalized, fieldRadius, phaseInitial, mTestExactGroupPhase <> 8) Then'
+    $checking = '    controlError = Abs(ControlResidual(field))'
+    foreach ($site in @($fixedRadius,$prepare,$checking)) {
+        if (!$numeric.Contains($site)) { throw 'Недоступна проверка открытой фазовой координаты.' }
+    }
+    $openPhase = @'
+        Dim phaseReady As Boolean
+        If mTestExactGroupPhase = 10 Then
+            phaseReady = phaseMap.TestPrepareSlab(Me, equations, normalized, right, strainStep, strainStep * {SPAN}, forceTolerance, phaseInitial)
+        Else
+            phaseReady = phaseMap.Prepare(Me, equations, normalized, fieldRadius, phaseInitial, mTestExactGroupPhase <> 8)
+        End If
+        If phaseReady Then
+'@.Replace('{SPAN}', $phaseSpanValue)
+    $numeric = $numeric.Replace($fixedRadius, $fixedRadius + "`n" + "    If mTestExactGroupPhase = 10 Then fieldRadius = fieldRadius * $phaseSpanValue").Replace($prepare,$openPhase)
+    $codes['CCoupledNewtonSolver'] = $numeric.Replace($checking,
+        '    If mTestExactGroupPhase = 10 Then TestRetainPhaseSlabPosition field' + "`n" + $checking)
+}
 if ($TerminalWitness -or $FollowPhase) {
     $hook = @'
         TestHollowCompressionProbe
@@ -319,10 +421,10 @@ if ($TerminalWitness -or $FollowPhase) {
                 '        StopUnfinished mBudget.IsExpired, "Завершены локальные пробы от заданных прогнозов."'
         } elseif ($ProbeDirections) {
             $onlyDirection = if ($PSBoundParameters.ContainsKey('PhaseDirection')) { $kind } else { -1 }
-            $followCall = "        TestProbePhaseDirections factor, $startWidth, $maxWidth, $onlyDirection, $PhaseCalls" + "`n" +
+            $followCall = "        TestProbePhaseDirections factor, $startWidth, $maxWidth, $onlyDirection, $PhaseCalls, $phaseSpanValue" + "`n" +
                 '        StopUnfinished mBudget.IsExpired, "Завершено сравнение фазовых направлений."'
         } else {
-            $followCall = "        TestFollowWindowPhase factor, $startWidth, $maxWidth, $reserve, $preferred, $kind, $PhaseCalls"
+            $followCall = "        TestFollowWindowPhase factor, $startWidth, $maxWidth, $reserve, $preferred, $kind, $PhaseCalls, False, $phaseSpanValue"
         }
         $followSource = 'TestWindowPhaseContinuation.txt'
     }
@@ -340,7 +442,7 @@ if ($TerminalWitness -or $FollowPhase) {
         if (!$continuation.Contains($insertion) -or !$continuation.Contains($recorded) -or !$continuation.Contains($entry)) {
             throw 'Недоступна точка холодного переключения по принятой истории.'
         }
-        $coldCall = "        If TestColdWindowHandoff(factor, $maxWidth, $reserve, $preferred, $kind, $PhaseCalls) Then Exit Sub"
+        $coldCall = "        If TestColdWindowHandoff(factor, $maxWidth, $reserve, $preferred, $kind, $PhaseCalls, $phaseSpanValue) Then Exit Sub"
         $continuation = $continuation.Replace($recorded + "`n", '').Replace($entry + "`n", '').Replace(
             $insertion, $insertion.Replace('        If Not AdvanceField(factor) Then', $coldCall + "`n" + '        If Not AdvanceField(factor) Then'))
         $continuation = [regex]::Replace($continuation,'(?ms)^Private Sub TestLoadCondensedPrefix\(.*?^End Sub\n','')
@@ -494,7 +596,9 @@ try {
         SearchSeconds = $actualSearchSeconds; ArcMinimax = [bool]$ArcMinimax; ArcCuts = [bool]$ArcCuts; PhaseCalls = $PhaseCalls;
         PreferProjectedPhase = [bool]$PreferProjectedPhase; ProbeDirections = [bool]$ProbeDirections;
         PhaseDirection = $PhaseDirection; ProbeSeeds = [bool]$ProbeSeeds; ProtectMaterialFaces = [bool]$ProtectMaterialFaces;
-        DefectFraction = $DefectFraction; ColdWindowHandoff = [bool]$ColdWindowHandoff }
+        DefectFraction = $DefectFraction; DefectStageShare = $DefectStageShare; ColdWindowHandoff = [bool]$ColdWindowHandoff;
+        PhaseSpan = $(if ($usesPhaseSpan) { $PhaseSpan } else { 1.0 }); SlabProjectionReserve = [bool]$SlabProjectionReserve
+        RecomputeArcBasis = [bool]$RecomputeArcBasis }
     if ($TerminalWitness -or $FollowPhase) {
         if (!$readbackError) {
             try {

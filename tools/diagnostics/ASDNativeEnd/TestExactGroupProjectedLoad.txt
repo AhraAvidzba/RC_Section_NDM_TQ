@@ -10,7 +10,8 @@ Private mLoad() As Double, mFixed() As Long, mActive() As Long
 Private mInitial As Double, mSquare As Double
 Private mInput() As Double, mMapped() As Double, mReady As Boolean
 Private mRows As Long, mCount As Long, mFixedCount As Long, mActiveCount As Long
-Private mDefect() As Double, mDefectScale As Double
+Private mDefect() As Double, mDefectScale As Double, mDefectStageTolerance As Double
+Private mSavedLinearFailures As Long
 
 ' Проверяет, что линейное направление нагрузки читается в восстановленных координатах.
 Friend Function Prepare(ByVal source As CTestMaterialPhaseEquations, ByRef full() As Double, _
@@ -131,12 +132,13 @@ Friend Function TrySolveArcMinimax(ByRef initial() As Double, ByVal limit As Lon
         ByRef solution() As Double, ByRef evaluations As Long, _
         Optional ByVal updateArcCuts As Boolean = False, Optional ByRef supportCuts As Long = 0, _
         Optional ByRef initialNorm As Double = -1#, Optional ByRef bestNorm As Double = -1#, _
-        Optional ByVal protectMaterial As Boolean = False, Optional ByRef materialPasses As Long = 0) As Boolean
+        Optional ByVal protectMaterial As Boolean = False, Optional ByRef materialPasses As Long = 0, _
+        Optional ByVal slabReserve As Boolean = False, Optional ByRef slabProjections As Long = 0) As Boolean
     Dim residual() As Double, matrix() As Double, trialResidual() As Double, unused() As Double
     Dim widths() As Double, planes() As Double, bounds() As Double, movement() As Double, trial() As Double
     Dim optimizer As New CCoupledMinimaxStep, radius As Double, old As Double, actual As Double, predicted As Double
     Dim fraction As Double, agreement As Double, pass As Long, cut As Long, i As Long, count As Long, accepted As Boolean
-    Dim guarded As Boolean, stepReady As Boolean, maximumRadius As Double
+    Dim guarded As Boolean, stepReady As Boolean, maximumRadius As Double, projectStep As Boolean
     solution = initial: radius = 0.15: maximumRadius = 0.6
     ReDim widths(1 To UBound(initial))
     For pass = 1 To limit
@@ -152,7 +154,7 @@ Friend Function TrySolveArcMinimax(ByRef initial() As Double, ByVal limit As Lon
             guarded = True: radius = GeomMin(radius, 0.012): maximumRadius = 0.024
         End If
         For i = 1 To UBound(initial): widths(i) = radius: Next i
-        stepReady = False
+        stepReady = False: projectStep = False
         If guarded Then
             If Not mPhase.TestCopyArcPlanes(mMapped, widths, planes, bounds, count, True) Then Exit Function
             materialPasses = materialPasses + 1
@@ -160,14 +162,25 @@ Friend Function TrySolveArcMinimax(ByRef initial() As Double, ByVal limit As Lon
         End If
         If Not stepReady Then
             If Not mPhase.TestCopyArcPlanes(mMapped, widths, planes, bounds, count) Then Exit Function
-            If Not TestSolveArcStep(optimizer, solution, matrix, residual, widths, planes, bounds, count, movement, _
-                predicted, updateArcCuts, supportCuts) Then Exit Function
+            stepReady = TestSolveArcStep(optimizer, solution, matrix, residual, widths, planes, bounds, count, movement, _
+                predicted, updateArcCuts, supportCuts)
+            If Not stepReady And slabReserve Then
+                ' Две нулевые строки оставляют демпфированную поправку свободной до точной проекции на допустимую область.
+                ReDim planes(1 To UBound(widths), 1 To 2), bounds(1 To 2)
+                stepReady = optimizer.TryRegularizedSlabStep(matrix, residual, widths, planes, bounds, movement, predicted)
+                projectStep = stepReady
+                If projectStep Then slabProjections = slabProjections + 1
+            End If
+            If Not stepReady Then Exit Function
         End If
         accepted = False: fraction = 1#
         For cut = 0 To 7
             If evaluations >= limit Then Exit For
             trial = solution
             For i = 1 To UBound(initial): trial(i) = trial(i) + fraction * movement(i): Next i
+            If projectStep Then
+                If Not TestProjectSlabTrial(trial) Then GoTo ShortenTrial
+            End If
             evaluations = evaluations + 1
             If ICoupledEquationSystem_TryEvaluate(trial, False, trialResidual, unused) Then
                 actual = TestMaximumProjectedResidual(trialResidual)
@@ -180,6 +193,7 @@ Friend Function TrySolveArcMinimax(ByRef initial() As Double, ByVal limit As Lon
                     Exit For
                 End If
             End If
+ShortenTrial:
             fraction = 0.5 * fraction
         Next cut
         If Not accepted Then radius = 0.25 * radius
@@ -188,10 +202,22 @@ Friend Function TrySolveArcMinimax(ByRef initial() As Double, ByVal limit As Lon
 End Function
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Дополняет пробу линейной координатой нагрузки только для чтения физической геометрии.
+Private Function TestProjectSlabTrial(ByRef coordinates() As Double) As Boolean
+    Dim full() As Double, i As Long
+    ReDim full(1 To mCount)
+    For i = 1 To mCount - 1: full(i) = coordinates(i): Next i
+    full(mCount) = mInitial
+    If Not mPhase.TestProjectSlab(full) Then Exit Function
+    For i = 1 To mCount - 1: coordinates(i) = full(i): Next i
+    TestProjectSlabTrial = True
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' На промежуточной стадии проверяет лишь ход поправки. Физическая приёмка действует при нулевом сдвиге уравнений.
 Private Function TestArcStageConverged(ByRef coordinates() As Double, ByVal score As Double) As Boolean
     If mDefectScale <> 0# Then
-        TestArcStageConverged = (score <= 0.7)
+        TestArcStageConverged = (score <= mDefectStageTolerance)
     Else
         TestArcStageConverged = ICoupledEquationAcceptance_IsConverged(coordinates)
     End If
@@ -203,10 +229,12 @@ End Function
 Friend Function TestSolveDefectArc(ByRef initial() As Double, ByVal limit As Long, ByVal firstFraction As Double, _
         ByRef solution() As Double, ByRef evaluations As Long, ByVal updateArcCuts As Boolean, _
         ByRef supportCuts As Long, ByRef initialNorm As Double, ByRef bestNorm As Double, _
-        ByRef reached As Double, ByRef attempts As Long) As Boolean
+        ByRef reached As Double, ByRef attempts As Long, Optional ByVal stageShare As Double = 0#, _
+        Optional ByVal slabReserve As Boolean = False, Optional ByRef slabProjections As Long = 0) As Boolean
     Dim unused() As Double, base() As Double, result() As Double, previous() As Double, prediction() As Double
     Dim stage As Double, prior As Double, fraction As Double, trialFraction As Double
-    Dim calls As Long, cap As Long, cuts As Long, i As Long, pass As Long, firstNorm As Double, lastNorm As Double, passed As Boolean
+    Dim calls As Long, cap As Long, cuts As Long, i As Long, pass As Long, projections As Long
+    Dim firstNorm As Double, lastNorm As Double, passed As Boolean
     mDefectScale = 0#: reached = 0#: fraction = firstFraction: solution = initial: previous = initial
     If Not ICoupledEquationSystem_TryEvaluate(initial, False, base, unused) Then Exit Function
     evaluations = evaluations + 1: mDefect = base: initialNorm = TestMaximumProjectedResidual(base): bestNorm = initialNorm
@@ -215,6 +243,7 @@ Friend Function TestSolveDefectArc(ByRef initial() As Double, ByVal limit As Lon
         attempts = pass
         stage = GeomMin(1#, reached + fraction)
         mDefectScale = 1# - stage
+        mDefectStageTolerance = 0.7 + stageShare * mDefectScale * initialNorm
         prediction = solution: trialFraction = 0#
         If reached > prior Then trialFraction = (stage - reached) / (reached - prior)
         For i = 1 To UBound(prediction): prediction(i) = solution(i) + trialFraction * (solution(i) - previous(i)): Next i
@@ -224,9 +253,11 @@ Friend Function TestSolveDefectArc(ByRef initial() As Double, ByVal limit As Lon
         End If
         cap = limit - evaluations
         If stage < 1# Then cap = CLng(GeomMin(cap, 64))
-        calls = 0: cuts = 0: firstNorm = -1#: lastNorm = -1#
-        passed = TrySolveArcMinimax(prediction, cap, result, calls, updateArcCuts, cuts, firstNorm, lastNorm)
-        evaluations = evaluations + calls: supportCuts = supportCuts + cuts
+        calls = 0: cuts = 0: projections = 0: firstNorm = -1#: lastNorm = -1#
+        passed = TrySolveArcMinimax(prediction, cap, result, calls, updateArcCuts, cuts, firstNorm, lastNorm, _
+            slabReserve:=slabReserve, slabProjections:=projections)
+        evaluations = evaluations + calls: supportCuts = supportCuts + cuts: slabProjections = slabProjections + projections
+        TestRecordDefectStage attempts, stage, initialNorm, firstNorm, lastNorm, mDefectStageTolerance, calls, passed
         If stage = 1# And lastNorm >= 0# Then bestNorm = lastNorm
         If passed Then
             previous = solution: solution = result: prior = reached: reached = stage
@@ -241,6 +272,16 @@ Friend Function TestSolveDefectArc(ByRef initial() As Double, ByVal limit As Lon
 End Function
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Записывает счётчики вспомогательных стадий без изменений принятой истории.
+Private Sub TestRecordDefectStage(ByVal attempt As Long, ByVal stage As Double, ByVal initialNorm As Double, _
+        ByVal firstNorm As Double, ByVal lastNorm As Double, ByVal tolerance As Double, ByVal calls As Long, ByVal solved As Boolean)
+    Dim channel As Long: channel = FreeFile
+    Open ThisWorkbook.Path & "\TestDefectStages.csv" For Append As #channel
+    Write #channel, attempt, stage, initialNorm, firstNorm, lastNorm, tolerance, calls, Abs(CLng(solved))
+    Close #channel
+End Sub
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Уточняет выпуклую область дуги касательными в отклонённых геометрических прогнозах.
 Private Function TestSolveArcStep(ByVal optimizer As CCoupledMinimaxStep, ByRef solution() As Double, _
         ByRef matrix() As Double, ByRef residual() As Double, ByRef widths() As Double, _
@@ -251,7 +292,10 @@ Private Function TestSolveArcStep(ByVal optimizer As CCoupledMinimaxStep, ByRef 
     Dim trial() As Double, row() As Double, cut As Long, i As Long, excess As Double, gap As Double
     If updateArcCuts Then ReDim Preserve planes(1 To UBound(solution), 1 To count + MAXIMUM_CUTS), bounds(1 To count + MAXIMUM_CUTS)
     For cut = 0 To MAXIMUM_CUTS
-        If Not optimizer.TryMinimizeConstrained(matrix, residual, widths, planes, bounds, count, movement, predicted) Then Exit Function
+        If Not optimizer.TryMinimizeConstrained(matrix, residual, widths, planes, bounds, count, movement, predicted) Then
+            TestRecordFailedArcLinearization matrix, residual, widths, planes, bounds, count
+            Exit Function
+        End If
         If Not updateArcCuts Or cut = MAXIMUM_CUTS Then Exit For
         trial = mMapped
         For i = 1 To UBound(solution): trial(i) = solution(i) + movement(i): Next i
@@ -265,6 +309,30 @@ Private Function TestSolveArcStep(ByVal optimizer As CCoupledMinimaxStep, ByRef 
     Next cut
     TestSolveArcStep = True
 End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Сохраняет входные данные линейной задачи для независимой проверки отказа поправки.
+Private Sub TestRecordFailedArcLinearization(ByRef matrix() As Double, ByRef residual() As Double, _
+        ByRef widths() As Double, ByRef planes() As Double, ByRef bounds() As Double, ByVal planeCount As Long)
+    Const MAXIMUM_RECORDS As Long = 8
+    If mSavedLinearFailures >= MAXIMUM_RECORDS Then Exit Sub
+    Dim channel As Long, i As Long, j As Long, dimension As Long, rows As Long
+    channel = FreeFile: dimension = UBound(widths): rows = UBound(residual)
+    Open ThisWorkbook.Path & "\TestFailedArcLinearizations.bin" For Binary Access Write As #channel
+    Seek #channel, LOF(channel) + 1
+    Put #channel, , dimension: Put #channel, , rows: Put #channel, , planeCount: Put #channel, , mDefectScale
+    For j = 1 To dimension: Put #channel, , widths(j): Next j
+    For i = 1 To rows
+        Put #channel, , residual(i)
+        For j = 1 To dimension: Put #channel, , matrix(j, i): Next j
+    Next i
+    For i = 1 To planeCount
+        Put #channel, , bounds(i)
+        For j = 1 To dimension: Put #channel, , planes(j, i): Next j
+    Next i
+    Close #channel
+    mSavedLinearFailures = mSavedLinearFailures + 1
+End Sub
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Определяет используемую минимаксным корректором меру невязки.

@@ -20,6 +20,7 @@ def verify_probe(pilot, label, prefix, arc, state, expected, directions=(2,)):
     case = area / 'Cases/full-34-1'
     passport = GUIDE['read'](case / 'NativeRun.json')
     assert passport['ProbeDirections'] and passport['ReadOnly']
+    span = passport.get('PhaseSpan', 1.)
     supplied = WINDOW['read_field_trace'](area / 'docs/regression/CondensedPrefix.bin')
     np.testing.assert_array_equal(supplied, prefix)
     np.testing.assert_array_equal(WINDOW['read_field_trace'](case / 'TestAcceptedBranch.bin'), prefix)
@@ -48,7 +49,11 @@ def verify_probe(pilot, label, prefix, arc, state, expected, directions=(2,)):
         length = law.norm(law.coordinates(field)-law.coordinates(anchor))
         advance = phase @ (field-anchor)
         np.testing.assert_allclose([length, 1000.*advance], 1000.*row[9:11], atol=1.e-8, rtol=0.)
-        assert advance >= .5 * max(length/1000., row[2]) and length <= 2000.*row[2]
+        if span > 1.:
+            assert row[2]-1.e-12 <= advance <= span*row[2]+1.e-12
+            assert advance+1.e-12 >= .5*length/1000.
+        else:
+            assert advance >= .5 * max(length/1000., row[2]) and length <= 2000.*row[2]
     return rows
 
 

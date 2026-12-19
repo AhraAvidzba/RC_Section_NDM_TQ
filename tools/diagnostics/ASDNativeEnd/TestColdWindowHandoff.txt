@@ -3,7 +3,7 @@
 ' Ширина берётся из фактической истории. Идентификаторы сечения и пути не используются.
 Private Function TestColdWindowHandoff(ByVal factor As Double, ByVal maximumWidth As Double, _
         ByVal projectedReserve As Boolean, ByVal projectedFirst As Boolean, _
-        ByVal directionKind As Long, ByVal phaseCalls As Long) As Boolean
+        ByVal directionKind As Long, ByVal phaseCalls As Long, ByVal phaseSpan As Double) As Boolean
     If mDesignIndex <= 0 Or mFields.Count - mDesignIndex < LONG_WINDOW Or factor <> mPeak Then Exit Function
     If mBudget.IsExpired Then Exit Function
     Dim fraction As Double, last As Double, before As Double, oldest As Double, latest As Double
@@ -24,6 +24,6 @@ Private Function TestColdWindowHandoff(ByVal factor As Double, ByVal maximumWidt
     Open ThisWorkbook.Path & "\TestColdWindowHandoff.csv" For Append As #channel
     Write #channel, mFields.Count, factor, latest, last - before, before - oldest, width, mBudget.ElapsedSeconds
     Close #channel
-    TestFollowWindowPhase factor, width, maximumWidth, projectedReserve, projectedFirst, directionKind, phaseCalls, True
+    TestFollowWindowPhase factor, width, maximumWidth, projectedReserve, projectedFirst, directionKind, phaseCalls, True, phaseSpan
     TestColdWindowHandoff = True
 End Function

@@ -3,7 +3,7 @@
 Private Sub TestFollowWindowPhase(ByVal factor As Double, ByVal initialWidth As Double, _
         ByVal maximumWidth As Double, ByVal projectedReserve As Boolean, ByVal projectedFirst As Boolean, _
         Optional ByVal directionKind As Long = 0, Optional ByVal phaseCalls As Long = 40, _
-        Optional ByVal applySearchStops As Boolean = False)
+        Optional ByVal applySearchStops As Boolean = False, Optional ByVal phaseSpan As Double = 1#)
     Dim width As Double, done As Boolean, adaptive As Boolean, direction As Long, maximumCalls As Long, startingUse As Double
     Dim followTurn As Boolean, alignment As Double
     width = initialWidth
@@ -16,7 +16,8 @@ Private Sub TestFollowWindowPhase(ByVal factor As Double, ByVal initialWidth As 
     Do While Not mBudget.IsExpired
         maximumCalls = phaseCalls
         If adaptive And direction = 0 Then maximumCalls = 40
-        If Not TestAdvanceWindowPhase(factor, width, done, projectedReserve, projectedFirst, direction, maximumCalls, alignment) Then Exit Do
+        If Not TestAdvanceWindowPhase(factor, width, done, projectedReserve, projectedFirst, direction, maximumCalls, _
+            alignment, phaseSpan) Then Exit Do
         If done Then
             If FinishMaterialEnd Then Exit Sub
         End If
@@ -39,11 +40,12 @@ End Sub
 ' Сохраняет геометрию физического шага и подбирает его ширину без сброса принятой истории.
 Private Function TestAdvanceWindowPhase(ByRef factor As Double, ByRef width As Double, _
         ByRef done As Boolean, ByVal projectedReserve As Boolean, ByVal projectedFirst As Boolean, _
-        ByVal directionKind As Long, ByVal maximumCalls As Long, ByRef alignment As Double) As Boolean
+        ByVal directionKind As Long, ByVal maximumCalls As Long, ByRef alignment As Double, ByVal phaseSpan As Double) As Boolean
     Dim anchor() As Double, previous() As Double, motion() As Double, phase() As Double
     Dim field() As Double, forecast() As Double, actual() As Double, original() As Double
     Dim origin As Double, spacing As Double, coordinate As Double, current As Double, guess As Double, rate As Double
     Dim moved As Double, forward As Double, use As Double, errorUse As Double, originalFactor As Double
+    Dim trialSpan As Double, foundWidth As Double, foundCoordinate As Double
     Dim accepted As Boolean, cut As Long, mode As Long, modeCount As Long, choice As Long, i As Long, channel As Long
     Dim point As Long, side As Long, kind As ECoupledPhysicalLimitKind, revision As Long
     If directionKind <> 4 Then
@@ -63,6 +65,8 @@ Private Function TestAdvanceWindowPhase(ByRef factor As Double, ByRef width As D
         For choice = 1 To modeCount
             mode = choice
             If projectedFirst Then mode = modeCount + 1 - choice
+            trialSpan = 1#: foundWidth = width: foundCoordinate = coordinate
+            If mode = 2 Then trialSpan = phaseSpan
             If mBudget.IsExpired Then Exit Function
             field = forecast: current = 0#: moved = 0#: forward = 0#: use = 0#: errorUse = 0#
             mSolver.DiscardStep
@@ -73,16 +77,17 @@ Private Function TestAdvanceWindowPhase(ByRef factor As Double, ByRef width As D
                 For i = 1 To UBound(phase): forward = forward + phase(i) * (field(i) - anchor(i)): Next i
                 use = mSolver.GoverningMaterialUse(False, point, kind, criticalStation:=side)
                 errorUse = mSolver.CandidateEquilibriumUse(mAbsolute, mRelative)
-                accepted = (current > 0# And current <= mMaximum And moved > 0# And moved <= 2# * width And _
-                    forward >= 0.5 * GeomMax(moved, width) And use <= 1# And errorUse <= 1#)
+                accepted = (current > 0# And current <= mMaximum And use <= 1# And errorUse <= 1# And _
+                    TestWindowStepFits(moved, forward, width, trialSpan))
+                If trialSpan > 1# Then foundWidth = forward: foundCoordinate = origin + forward
                 If accepted And mPolicy.IsMaterialStrainLocalized(use) Then
                     original = field: originalFactor = current
-                    done = TryConfirmPhaseMaterial(previous, anchor, phase, coordinate, width, spacing, factor, field, current)
+                    done = TryConfirmPhaseMaterial(previous, anchor, phase, foundCoordinate, foundWidth, spacing, factor, field, current)
                     If Not done Then
                         field = original: current = originalFactor
                         mSolver.DiscardStep
-                        accepted = mSolver.TryGuidedEquilibrium(mOffset, mDirection, phase, coordinate, originalFactor, current, _
-                            field, width, mAbsolute, mRelative, 0, checkSeed:=True, refinedControl:=True)
+                        accepted = mSolver.TryGuidedEquilibrium(mOffset, mDirection, phase, foundCoordinate, originalFactor, current, _
+                            field, foundWidth, mAbsolute, mRelative, 0, checkSeed:=True, refinedControl:=True)
                         accepted = (accepted And current = originalFactor)
                     End If
                     If accepted Then
@@ -112,6 +117,7 @@ Private Function TestAdvanceWindowPhase(ByRef factor As Double, ByRef width As D
                 If done Then StoreAcceptedMaterialEnd current, use, point, side, kind
                 alignment = 1#
                 If moved > 0# Then alignment = forward / moved
+                If trialSpan > 1# Then width = forward
                 factor = current: TestAdvanceWindowPhase = True
                 Exit Function
             End If
@@ -153,7 +159,7 @@ End Function
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Сравнивает направления при одной принятой истории без принятия пробных состояний.
 Private Sub TestProbePhaseDirections(ByVal factor As Double, ByVal initialWidth As Double, ByVal maximumWidth As Double, _
-        Optional ByVal onlyDirection As Long = -1, Optional ByVal maximumCalls As Long = 40)
+        Optional ByVal onlyDirection As Long = -1, Optional ByVal maximumCalls As Long = 40, Optional ByVal phaseSpan As Double = 1#)
     Dim anchor() As Double, previous() As Double, motion() As Double, phase() As Double
     Dim field() As Double, actual() As Double, origin As Double, spacing As Double, rate As Double, width As Double
     Dim current As Double, guess As Double, length As Double, advance As Double, use As Double, errorUse As Double
@@ -188,8 +194,8 @@ Private Sub TestProbePhaseDirections(ByVal factor As Double, ByVal initialWidth 
                     For i = 1 To UBound(field): advance = advance + phase(i) * (field(i) - anchor(i)): Next i
                     use = mSolver.GoverningMaterialUse(False)
                     errorUse = mSolver.CandidateEquilibriumUse(mAbsolute, mRelative)
-                    fits = (current > 0# And current <= mMaximum And length > 0# And length <= 2# * width And _
-                        advance >= 0.5 * GeomMax(width, length) And use <= 1# And errorUse <= 1#)
+                    fits = (current > 0# And current <= mMaximum And use <= 1# And errorUse <= 1# And _
+                        TestWindowStepFits(length, advance, width, phaseSpan))
                     If fits Then
                         channel = FreeFile
                         Open ThisWorkbook.Path & "\TestPhaseDirections.bin" For Binary Access Write As #channel
@@ -216,6 +222,19 @@ Private Sub TestProbePhaseDirections(ByVal factor As Double, ByVal initialWidth 
         Next run
     Next directionKind
 End Sub
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Проверяет локальность после полного восстановления поля из численных координат корректора.
+Private Function TestWindowStepFits(ByVal length As Double, ByVal advance As Double, ByVal width As Double, _
+        ByVal span As Double) As Boolean
+    If span > 1# Then
+        Dim roundoff As Double: roundoff = 0.0000000001 * span * width
+        TestWindowStepFits = (length > 0# And advance + roundoff >= 0.5 * length And _
+            advance >= width - roundoff And advance <= span * width + roundoff)
+    Else
+        TestWindowStepFits = (length > 0# And length <= 2# * width And advance >= 0.5 * GeomMax(length, width))
+    End If
+End Function
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Сохраняет входную фазу и прогноз также при отказе корректора.
