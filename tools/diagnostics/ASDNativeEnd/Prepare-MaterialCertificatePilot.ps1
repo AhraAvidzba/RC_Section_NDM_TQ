@@ -12,7 +12,8 @@ param(
     [switch]$CenterMaterialSlab,
     [switch]$ReuseMaterialBounds,
     [switch]$ProfileCompression,
-    [switch]$ReuseCompressionBounds
+    [switch]$ReuseCompressionBounds,
+    [switch]$ProfileProjectedTrust
 )
 
 $ErrorActionPreference='Stop'
@@ -73,6 +74,9 @@ foreach($module in $modules) {
         ($module -eq 'CCoupledNewtonSolver' -and ($ProfileCompression -or $ReuseCompressionBounds))) {
         $text=& (Join-Path $PSScriptRoot 'Add-CompressionContinuationProfile.ps1') -Source $text -Module $module `
             -ProbeWiderPhase:$WidePhase -ReuseCompressionBounds:$ReuseCompressionBounds
+    }
+    if($module -eq 'CCoupledNewtonSolver' -and $ProfileProjectedTrust) {
+        $text=& (Join-Path $PSScriptRoot 'Add-ProjectedTrustProfile.ps1') -Source $text
     }
     $text=& (Join-Path $PSScriptRoot 'Add-MaterialCertificateProfile.ps1') -Source $text -Module $module `
         -ReplayPhase:([bool]$PrefixSource) -ResumeWidePhase:$WidePhase -DeferFrozenFloor:$DeferFrozenFloor `
