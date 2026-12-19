@@ -1,0 +1,104 @@
+' ДЛЯ ТЕСТОВ. Сверяет независимое поле и два штатных корректора на одной принятой истории.
+Private Sub TestHollowCompressionProbe()
+    Dim channel As Long, magic As Long, degrees As Long, count As Long, first As Long, i As Long
+    Dim point As Long, side As Long, weight As Double, width As Double, before As Double, target As Double
+    Dim guess As Double, knownFactor As Double, startFactor As Double, fraction As Double
+    Dim anchor() As Double, older() As Double, forecast() As Double, witness() As Double, motion() As Double
+    Dim phase() As Double, origin As Double, spacing As Double
+    Dim material As New CTestCompressionGroup, control As CCoupledFieldMaterialControl
+    Dim path As String: path = ThisWorkbook.Path & "\..\..\docs\regression\HollowCompressionProbe.bin"
+    channel = FreeFile
+    Open path For Binary Access Read As #channel
+    Get #channel, , magic: Get #channel, , degrees: Get #channel, , count: Get #channel, , first
+    anchor = mFields(mFields.Count)
+    If magic <> &H31474348 Or degrees <> UBound(anchor) Or count < 1 Or count > 6 Or _
+        first < 1 Or first >= mFields.Count Or LOF(channel) <> 56 + 16 * (degrees + count) Then
+        Close #channel
+        InvalidInput "Неверная запись опорной фазы сжатия."
+    End If
+    Get #channel, , width: Get #channel, , before: Get #channel, , target
+    Get #channel, , guess: Get #channel, , knownFactor
+    material.Initialize count
+    For i = 1 To count
+        Get #channel, , point: Get #channel, , side: Get #channel, , weight
+        Set control = mSolver.CreateFieldMaterialControl(point, side, cplConcreteCompression)
+        If control Is Nothing Then
+            Close #channel
+            InvalidInput "Недоступна текущая мера сжатия опорной точки."
+        End If
+        material.Add control, weight
+    Next i
+    ReDim forecast(1 To degrees), witness(1 To degrees), motion(1 To degrees)
+    For i = 1 To degrees: Get #channel, , forecast(i): Next i
+    For i = 1 To degrees: Get #channel, , witness(i): Next i
+    Close #channel
+    If Abs(material.ValueAt(anchor) - before) > 0.0000000001 Then _
+        InvalidInput "Мера сжатия опорного поля различается."
+    material.SetTarget target
+    older = mFields(first)
+    For i = 1 To degrees: motion(i) = anchor(i) - older(i): Next i
+    If Not mSolver.SelectSpatialDirectionControl(older, anchor, motion, phase, origin, spacing) Then _
+        InvalidInput "Не определено пространственное направление фазы."
+    mTrace.ReadPoint mFields.Count, fraction, startFactor
+    If fraction <> 1# Or startFactor <= 0# Or width <= 0# Then InvalidInput "Неверная опора фазовой поправки."
+    TestHollowCompressionTrial 0, material, phase, origin + width, width, startFactor, knownFactor, witness, anchor
+    For i = 1 To 8
+        TestHollowCompressionTrial i, material, phase, origin + width, width, startFactor, guess, forecast, anchor
+    Next i
+End Sub
+
+' Отдельно записывает выдачу корректора и геометрическую приёмку, не меняя принятую историю.
+Private Sub TestHollowCompressionTrial(ByVal mode As Long, ByVal material As CTestCompressionGroup, _
+        ByRef phase() As Double, ByVal coordinate As Double, ByVal width As Double, ByVal startFactor As Double, _
+        ByVal guess As Double, ByRef prediction() As Double, ByRef anchor() As Double)
+    If mBudget.IsExpired Then Exit Sub
+    Dim revision As Long, field() As Double, load(1 To 6) As Double, actual() As Double
+    Dim started As Double, factor As Double, residual As Double, use As Double, moved As Double, advance As Double
+    Dim phaseError As Double, i As Long, channel As Long, solved As Boolean, fit As Boolean, originLoad As Double
+    Dim selected As ICoupledFieldConstraint: Set selected = material
+    revision = mSolver.AcceptedRevision: started = mBudget.ElapsedSeconds
+    field = prediction: factor = guess
+    mSolver.DiscardStep
+    If mode = 0 Then
+        For i = 1 To 6: load(i) = mOffset(i) + factor * mDirection(i): Next i
+        solved = mSolver.TryCheckForceField(load, field, mAbsolute, mRelative)
+    Else
+        originLoad = startFactor
+        If mode = 4 Then originLoad = 0# ' Штатная поправка с радиусом, минуя независимую управляемую систему.
+        mSolver.TestUseGroupObjectiveScaling (mode = 5 Or mode = 6)
+        mSolver.TestUseExactGroupPhase mode
+        solved = mSolver.TryGuidedEquilibrium(mOffset, mDirection, phase, coordinate, guess, factor, field, width, _
+            mAbsolute, mRelative, mIterations, constraint:=selected, refinedControl:=True, _
+            acceptedFieldRadius:=2# * width, acceptedLambda:=originLoad, maximumFieldCalls:=120, _
+            rectangularFieldCorrection:=(mode >= 2 And mode <> 4), requireNondecreasingLoad:=(mode = 3 Or mode = 6))
+        mSolver.TestUseGroupObjectiveScaling False
+        mSolver.TestUseExactGroupPhase 0
+    End If
+    If solved Then
+        mSolver.CopyTrial field, actual
+        residual = mSolver.CandidateEquilibriumUse(mAbsolute, mRelative)
+        use = mSolver.GoverningMaterialUse(False)
+        moved = mSolver.SpatialFieldDistance(anchor, field)
+        For i = 1 To UBound(phase): advance = advance + phase(i) * (field(i) - anchor(i)): Next i
+        phaseError = selected.Residual(field)
+        fit = (factor > 0# And factor <= mMaximum And use <= 1# And residual <= 1# And moved > 0# And _
+               moved <= 2# * width And advance >= 0.5 * moved And Abs(phaseError) <= 0.000000001)
+        channel = FreeFile
+        Open ThisWorkbook.Path & "\TestHollowCompressionFields.bin" For Binary Access Write As #channel
+        Seek #channel, LOF(channel) + 1
+        Put #channel, , mode: Put #channel, , factor
+        For i = 1 To UBound(field): Put #channel, , field(i): Next i
+        Close #channel
+    End If
+    channel = FreeFile
+    Open ThisWorkbook.Path & "\TestHollowCompressionProbe.csv" For Append As #channel
+    Write #channel, mode, started, mBudget.ElapsedSeconds, Abs(CLng(solved)), Abs(CLng(fit)), _
+        guess, factor, width, moved, advance, use, residual, phaseError, selected.Residual(prediction)
+    Close #channel
+    channel = FreeFile
+    Open ThisWorkbook.Path & "\TestHollowCompressionMethod.tsv" For Append As #channel
+    Print #channel, mode & vbTab & mSolver.TestGroupProbeDetails
+    Close #channel
+    If mSolver.AcceptedRevision <> revision Then InvalidInput "Проба изменила принятую историю."
+    mSolver.DiscardStep
+End Sub
