@@ -38,6 +38,7 @@ param(
     [switch]$ProfileStockField,
     [switch]$PreferRecentStockWidth,
     [switch]$RecentWidthRequiresRejection,
+    [ValidateRange(1,2)][int]$RecentWidthRejectionLookback = 1,
     [switch]$ReuseStockResidual,
     [switch]$ProfileTangentReuse,
     [switch]$PostPeakArcGrowth,
@@ -113,6 +114,7 @@ if ($CostWindowHandoff -and !$ColdWindowHandoff) { throw 'Учёт стоимо�
 if ($ProfileStockField -and !$ColdWindowHandoff) { throw 'Профиль штатных шагов применяется при холодном расчёте.' }
 if ($PreferRecentStockWidth -and !$ProfileStockField) { throw 'Сравнение ширины требует профиля штатных шагов.' }
 if ($RecentWidthRequiresRejection -and !$PreferRecentStockWidth) { throw 'Условие отказа применяется к выбору стартовой ширины.' }
+if ($RecentWidthRejectionLookback -gt 1 -and !$RecentWidthRequiresRejection) { throw 'Окно отказов требует проверки отклонённой пробы.' }
 if ($ReuseStockResidual -and !$ProfileStockField) { throw 'Проверка кэша силовой невязки требует профиля штатных шагов.' }
 if ($ProfileTangentReuse -and !$ProfileStockField) { throw 'Профиль повторов касательной требует профиля штатных шагов.' }
 if ($PostPeakArcGrowth -and (!$ColdWindowHandoff -or !$usesPhaseSpan)) {
@@ -614,7 +616,7 @@ if ($TerminalWitness -or $FollowPhase) {
         $continuation = & (Join-Path $PSScriptRoot 'Add-FieldCostProfile.ps1') -Source $continuation
     }
     if ($PreferRecentStockWidth) {
-        $continuation = & (Join-Path $PSScriptRoot 'Add-StockPhaseWidthOrder.ps1') -Source $continuation -RequireContraction:$RecentWidthRequiresRejection
+        $continuation = & (Join-Path $PSScriptRoot 'Add-StockPhaseWidthOrder.ps1') -Source $continuation -RequireContraction:$RecentWidthRequiresRejection -RejectionLookback $RecentWidthRejectionLookback
     }
     if ($ProfileTangentReuse) {
         $marker = 'TestReportFieldStep initialCount, initialLambda, factor, advanceStarted, advanced'
@@ -786,6 +788,7 @@ try {
         ProfileStockField = [bool]$ProfileStockField; ReuseStockResidual = [bool]$ReuseStockResidual
         PreferRecentStockWidth = [bool]$PreferRecentStockWidth
         RecentWidthRequiresRejection = [bool]$RecentWidthRequiresRejection
+        RecentWidthRejectionLookback = $RecentWidthRejectionLookback
         ProfileTangentReuse = [bool]$ProfileTangentReuse
         InterleaveArc = [bool]$InterleaveArc; ComparePeakPhases = [bool]$ComparePeakPhases
         PeakSupportProbe = [bool]$PeakSupportProbe; RetainArcSeed = [bool]$RetainArcSeed }

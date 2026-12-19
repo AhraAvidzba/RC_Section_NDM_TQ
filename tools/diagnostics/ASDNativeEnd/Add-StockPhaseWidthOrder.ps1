@@ -1,5 +1,5 @@
 # ДЛЯ ТЕСТОВ. Сначала пробует штатные деления недавней успешной ширины.
-param([Parameter(Mandatory)][string]$Source, [switch]$RequireContraction)
+param([Parameter(Mandatory)][string]$Source, [switch]$RequireContraction, [ValidateRange(1,2)][int]$RejectionLookback=1)
 
 function Replace-SingleFragment([string]$Text, [string]$Before, [string]$After) {
     if ($Text.Split([string[]]@($Before), [StringSplitOptions]::None).Length -ne 2) {
@@ -66,21 +66,28 @@ $Source=Replace-SingleFragment $Source 'anchor, factor, h, probeFraction, foreca
 $Source=Replace-SingleFragment $Source 'tangentStep = h: tangentRevision = mSolver.AcceptedRevision' 'tangentStep = testPredictionWidth: tangentRevision = mSolver.AcceptedRevision'
 if ($RequireContraction) {
     $marker='Private mPreviousPhaseWidth As Double'
-    $Source=Replace-SingleFragment $Source $marker ($marker+"`n"+'Private mTestPreviousStepContracted As Boolean')
+    $Source=Replace-SingleFragment $Source $marker ($marker+"`n"+'Private mTestWidthMemory As Long')
+    $marker='    mPreviousPhaseWidth = 0#: mPhaseStepOnBranch = False'
+    $Source=Replace-SingleFragment $Source $marker ($marker+"`n"+'    mTestWidthMemory = 0')
     $marker='    Dim tangentOrigin As Double, tangentRevision As Long, stepScale As Double'
     $begin=@'
     Dim testRejectedAtStart As Long, testHadRecentContraction As Boolean
     testRejectedAtStart = mRejected
-    testHadRecentContraction = mTestPreviousStepContracted: mTestPreviousStepContracted = False
+    testHadRecentContraction = (mTestWidthMemory > 0)
+    If testHadRecentContraction Then mTestWidthMemory = mTestWidthMemory - 1
 '@
     $Source=Replace-SingleFragment $Source $marker ($marker+"`n"+$begin)
     $marker='        If sweep = fsTangent And firstAttempt = 0 And mTryOrdinary And mDesignIndex > 0 And _'
     $Source=Replace-SingleFragment $Source $marker '        If testHadRecentContraction And sweep = fsTangent And firstAttempt = 0 And mTryOrdinary And mDesignIndex > 0 And _'
     $marker='                        If material Is Nothing Then mPreviousPhaseWidth = h'
     $accept=@'
-                        ' Сужаем предстоящую пробу только после фактического отказа на предыдущем шаге.
-                        mTestPreviousStepContracted = (material Is Nothing And mRejected > testRejectedAtStart)
+                        ' При отказе запоминаем малую ширину на ограниченное число следующих шагов.
+                        If Not material Is Nothing Then
+                            mTestWidthMemory = 0
+                        ElseIf mRejected > testRejectedAtStart Then
+                            mTestWidthMemory = {REJECTION_LOOKBACK}
+                        End If
 '@
-    $Source=Replace-SingleFragment $Source $marker ($marker+"`n"+$accept)
+    $Source=Replace-SingleFragment $Source $marker ($marker+"`n"+$accept.Replace('{REJECTION_LOOKBACK}', [string]$RejectionLookback))
 }
 return $Source

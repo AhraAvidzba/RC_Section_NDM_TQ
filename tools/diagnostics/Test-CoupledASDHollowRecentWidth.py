@@ -15,15 +15,17 @@ ARCHIVE = Path('tests/fixtures/CoupledStandardHollowRecentWidth20261220.zip')
 ALWAYS = 'HollowColdRecentStockWidth20261220'
 AFTER_REJECTION = 'HollowColdWidthAfterRejection20261220'
 AFTER_PEAK = 'HollowColdWidthAndPostPeakGrowth20261220'
+MEMORY = 'HollowColdWidthMemory20261220'
+MEMORY_REPEAT = 'HollowColdWidthMemoryRepeat20261220'
 
 
-def verify_stock_work(case):
+def verify_stock_work(case, matrices=279, residuals=726):
     """Сверяет накопленную стоимость в числе обращений к сборке к полю 48."""
     last = (case / 'TestStockCounters.tsv').read_text(encoding='ascii').splitlines()[-1]
     index, text = last.split('\tTEST_PROFILE: ', maxsplit=1)
     counters = dict(pair.split('=') for pair in text.split('; '))
     assert index == '48'
-    assert int(counters['matrix_calls']) == 279 and int(counters['residual_calls']) == 726
+    assert int(counters['matrix_calls']) == matrices and int(counters['residual_calls']) == residuals
 
 
 def verify_scheduled_widths(case):
@@ -107,6 +109,29 @@ def verify_after_peak(pilot, arc, state, baseline):
     np.testing.assert_array_equal(tail[1:, 1], [.25, .5, .875, 1.])
     assert rows[-1, 0] == 85. and tail[-1, 7] == 1.
     print(f'Обе поправки: {status}, последнее использование предела {rows[-1, 6]:.6%}.', flush=True)
+    return fields
+
+
+def verify_memory(pilot, arc, state, baseline, label):
+    """Проверяет дополнительный выбор ширины и равновесия непрерывного холодного поиска."""
+    case = pilot / label / 'Cases/full-34-1'
+    passport = GUIDE['read'](case / 'NativeRun.json')
+    assert passport['RecentWidthRejectionLookback'] == 2 and passport['DefectGrowthAfterPeakOnly']
+    fields, rows, status = WINDOW['verify_vba_case'](
+        arc, state, pilot, label, 48, 240, cold=True, ending_material=('растяжения хомута', 'hoop'))
+    assert status == 'OK' and len(rows) == 41
+    np.testing.assert_array_equal(fields[:len(baseline)], baseline[:len(fields)])
+    resumed = pilot / 'HollowTailDefectGrowth20261220' / 'Cases/full-34-1/TestAcceptedBranch.bin'
+    np.testing.assert_array_equal(fields, WINDOW['read_field_trace'](resumed))
+    np.testing.assert_allclose([max(fields[:, 1]), rows[-1, 5], rows[-1, 6]],
+                               [137.575861186031, 129.991012536085, .993896601699657], atol=1.e-10, rtol=0.)
+    verify_stock_work(case, matrices=265, residuals=660)
+    plan, _ = verify_scheduled_widths(case)
+    np.testing.assert_array_equal(plan[:, [0, 4]], [[42., 1.], [43., 2.], [45., 1.], [46., 2.], [47., 1.]])
+    assert not (case / 'TestStockPhaseFallback.tsv').exists()
+    print(f'Память на два шага: {status}, максимум λ = {max(fields[:, 1]):.9f}, '
+          f'последнее использование предела {rows[-1, 6]:.6%}.', flush=True)
+    return fields
 
 
 def main():
@@ -127,7 +152,9 @@ def main():
         case = pilot / STOCK['CACHE'] / 'Cases/full-34-1'
         baseline = WINDOW['read_field_trace'](case / 'TestAcceptedBranch.bin')
         guarded = verify_after_rejection(pilot, arc, arc['original_history'](initial, ref, 48), baseline)
-        verify_after_peak(pilot, arc, arc['original_history'](initial, ref, 48), guarded)
+        combined = verify_after_peak(pilot, arc, arc['original_history'](initial, ref, 48), guarded)
+        first = verify_memory(pilot, arc, arc['original_history'](initial, ref, 48), combined, MEMORY)
+        verify_memory(pilot, arc, arc['original_history'](initial, ref, 48), first, MEMORY_REPEAT)
         verify_unconditional(pilot, arc, initial, ref, baseline)
 
 
