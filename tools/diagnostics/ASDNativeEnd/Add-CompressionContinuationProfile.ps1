@@ -3,8 +3,11 @@ param(
     [Parameter(Mandatory)][string]$Source,
     [Parameter(Mandatory)][ValidateSet('CCoupledNewtonSolver','CCoupledFieldContinuation','CCoupledFieldPeakSearch','CCoupledMinimaxStep')][string]$Module,
     [switch]$ProbeFeasibleCorrection,
-    [switch]$ProbeWiderPhase
+    [switch]$ProbeWiderPhase,
+    [switch]$ReuseCompressionBounds
 )
+
+if ($ReuseCompressionBounds -and $ProbeFeasibleCorrection) {throw 'Нужен проверенный оптимум перед сужением границ.'}
 
 $sourceText=$Source.Replace("`r`n","`n")
 function Edit-Method([string]$Name,[scriptblock]$Edit) {
@@ -98,6 +101,45 @@ End Function
         $body=Replace-Site $body $anchor ('                testAt = mWallBudget.ElapsedSeconds'+"`n"+$anchor+"`n"+@'
                 testGuarded = testGuarded + 1: testLPTime = testLPTime + mWallBudget.ElapsedSeconds - testAt
 '@)
+        if ($ReuseCompressionBounds) {
+            $anchor='    Dim reserve As New CCoupledMinimaxStep, savedBasis As CCoupledMinimaxStep'
+            $body=Replace-Site $body $anchor ($anchor+"`n"+@'
+    Dim testBaseSnapshot As Variant, testBase As CCoupledMinimaxStep, testReuses As Long, testReuseAttempts As Long, testCopies As Long
+    Dim testWarmSeconds As Double, testCopySeconds As Double, testWarmAt As Double
+'@)
+            $anchor='        testOK = optimizer.TryMinimizeConstrained(matrix, residual, trust, planes, bounds, 4, delta, predicted)'
+            $body=Replace-Site $body $anchor @'
+        testOK = False
+        If sameOrigin Then
+            testReuseAttempts = testReuseAttempts + 1
+            testOK = optimizer.TestShrinkConstrainedBounds(matrix, residual, trust, planes, bounds, delta, predicted, 4)
+            testWarmSeconds = testWarmSeconds + mWallBudget.ElapsedSeconds - testAt
+            If testOK Then testReuses = testReuses + 1
+        End If
+        If Not testOK And Not WallTimeExpired Then _
+            testOK = optimizer.TryMinimizeConstrained(matrix, residual, trust, planes, bounds, 4, delta, predicted)
+'@
+            $anchor='                measuredOK = optimizer.TryExtendConstrainedWithReserve(reserve, matrix, residual, trust, planes, bounds, count, delta, predicted, reserveUsed)'
+            $body=Replace-Site $body $anchor (@'
+                If pass = 1 Then
+                    testWarmAt = mWallBudget.ElapsedSeconds
+                    Set testBase = optimizer
+                    testBaseSnapshot = optimizer.TestSaveConstrainedTable()
+                    testCopySeconds = testCopySeconds + mWallBudget.ElapsedSeconds - testWarmAt
+                    testCopies = testCopies + 1
+                End If
+'@+"`n"+$anchor)
+            $anchor='            trial = best: nextScore = bestScore: ratio = bestRatio'
+            $body=Replace-Site $body $anchor (@'
+            If Not IsEmpty(testBaseSnapshot) Then
+                testWarmAt = mWallBudget.ElapsedSeconds
+                If Not optimizer Is testBase Then Set reserve = optimizer: Set optimizer = testBase
+                optimizer.TestRestoreConstrainedTable testBaseSnapshot
+                testBaseSnapshot = Empty: Set testBase = Nothing
+                testCopySeconds = testCopySeconds + mWallBudget.ElapsedSeconds - testWarmAt
+            End If
+'@+"`n"+$anchor)
+        }
         if ($ProbeFeasibleCorrection) {
             $anchor='        testOK = optimizer.TryMinimizeConstrained(matrix, residual, trust, planes, bounds, 4, delta, predicted)'
             $body=Replace-Site $body $anchor @'
@@ -152,6 +194,15 @@ Finish:
         testTangents, testProbes, testLP, testGuarded, testPivots, testPauses, testEarly
     Close #testChannel
 '@
+        if ($ReuseCompressionBounds) {
+            $anchor='Finish:'
+            $body=Replace-Site $body $anchor ($anchor+"`n"+@'
+    testChannel = FreeFile
+    Open ThisWorkbook.Path & "\TestCompressionBoundReuse.csv" For Append As #testChannel
+    Write #testChannel, mAcceptedRevision, width, testReuseAttempts, testReuses, testCopies, testWarmSeconds, testCopySeconds
+    Close #testChannel
+'@)
+        }
         $body
     }
 } else {

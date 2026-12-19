@@ -10,7 +10,9 @@ param(
     [switch]$DeferFrozenFloor,
     [switch]$AdvanceMaterialTarget,
     [switch]$CenterMaterialSlab,
-    [switch]$ReuseMaterialBounds
+    [switch]$ReuseMaterialBounds,
+    [switch]$ProfileCompression,
+    [switch]$ReuseCompressionBounds
 )
 
 $ErrorActionPreference='Stop'
@@ -56,7 +58,7 @@ if ($PrefixSource) {
 }
 
 $modules=@('CCoupledFieldContinuation','CCoupledNewtonSolver')
-if($ReuseMaterialBounds) { $modules+='CCoupledMinimaxStep' }
+if($ReuseMaterialBounds -or $ReuseCompressionBounds) { $modules+='CCoupledMinimaxStep' }
 foreach($module in $modules) {
     $original=Join-Path $repo "src/Solver/$module.cls"
     $sourceModule=Join-Path $source "src/$module.cls"
@@ -67,13 +69,15 @@ foreach($module in $modules) {
         }
     }
     $text=[IO.File]::ReadAllText($original)
-    if ($WidePhase -and $module -eq 'CCoupledFieldContinuation') {
-        $text=& (Join-Path $PSScriptRoot 'Add-CompressionContinuationProfile.ps1') -Source $text -Module $module -ProbeWiderPhase
+    if (($module -eq 'CCoupledFieldContinuation' -and ($WidePhase -or $ProfileCompression -or $ReuseCompressionBounds)) -or
+        ($module -eq 'CCoupledNewtonSolver' -and ($ProfileCompression -or $ReuseCompressionBounds))) {
+        $text=& (Join-Path $PSScriptRoot 'Add-CompressionContinuationProfile.ps1') -Source $text -Module $module `
+            -ProbeWiderPhase:$WidePhase -ReuseCompressionBounds:$ReuseCompressionBounds
     }
     $text=& (Join-Path $PSScriptRoot 'Add-MaterialCertificateProfile.ps1') -Source $text -Module $module `
         -ReplayPhase:([bool]$PrefixSource) -ResumeWidePhase:$WidePhase -DeferFrozenFloor:$DeferFrozenFloor `
         -AdvanceMaterialTarget:$AdvanceMaterialTarget -CenterMaterialSlab:$CenterMaterialSlab `
-        -ReuseMaterialBounds:$ReuseMaterialBounds
+        -ReuseMaterialBounds:$ReuseMaterialBounds -ReuseCompressionBounds:$ReuseCompressionBounds
     [IO.File]::WriteAllText((Join-Path $target "src/$module.cls"),$text+[Environment]::NewLine,[Text.UTF8Encoding]::new($true))
 }
 $env:TEMP=Join-Path $target 'Temp';$env:TMP=$env:TEMP

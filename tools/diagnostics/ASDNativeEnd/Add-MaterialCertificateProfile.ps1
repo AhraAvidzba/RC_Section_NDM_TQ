@@ -7,7 +7,8 @@ param(
     [switch]$DeferFrozenFloor,
     [switch]$AdvanceMaterialTarget,
     [switch]$CenterMaterialSlab,
-    [switch]$ReuseMaterialBounds
+    [switch]$ReuseMaterialBounds,
+    [switch]$ReuseCompressionBounds
 )
 
 if ($CenterMaterialSlab -and ($AdvanceMaterialTarget -or $DeferFrozenFloor)) {throw 'Полоса цели проверяется отдельно от других поправок.'}
@@ -29,7 +30,7 @@ function Replace-Site([string]$Body,[string]$Anchor,[string]$Replacement) {
 }
 
 if ($Module -eq 'CCoupledMinimaxStep') {
-    if (!$ReuseMaterialBounds) {throw 'Нужен опыт повторного решения при сужении границ.'}
+    if (!$ReuseMaterialBounds -and !$ReuseCompressionBounds) {throw 'Нужен опыт повторного решения при сужении границ.'}
     $sourceText+="`n`n"+[IO.File]::ReadAllText((Join-Path $PSScriptRoot 'MaterialBoundsReuse.txt'))
 } elseif ($Module -eq 'CCoupledNewtonSolver') {
     $sourceText=Edit-Method 'TryPrepareMaterialAdjoint' {
@@ -94,7 +95,8 @@ ByVal objective As Double, _
         ' При сужении области ранее добавленные знаковые плоскости остаются действительными.
         ' Отсутствующие плоскости были недостижимы при большем радиусе.
         testTried = True
-        testSuccess = testOptimizer.TestShrinkConstrainedBounds(weighted, origin, widths, testPlanes, testBounds, delta, prediction)
+        testSuccess = testOptimizer.TestShrinkConstrainedBounds(weighted, origin, widths, testPlanes, testBounds, _
+            delta, prediction, UBound(testBounds))
         testReused = testSuccess
     End If
     testAt = mWallBudget.ElapsedSeconds
