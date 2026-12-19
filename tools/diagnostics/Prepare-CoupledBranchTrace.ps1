@@ -9,6 +9,8 @@ param(
     [switch]$UseCompiledContinuation,
     [string]$MaterialEndPrefix,
     [string]$MaterialEndWitness,
+    [switch]$TestMaterialPeakSupport,
+    [string]$PeakSupportWitness,
     [switch]$PhaseOnlyAfterPrefix,
     [switch]$LeadCompressionTurn
 )
@@ -33,6 +35,10 @@ if (($MaterialEndPrefix -or $MaterialEndWitness -or $PhaseOnlyAfterPrefix) -and
      ([bool]$MaterialEndWitness -eq [bool]$PhaseOnlyAfterPrefix) -or $LeadCompressionTurn)) {
     throw 'Для локальной проверки нужны точная сборка, префикс и один режим проверки.'
 }
+if (($TestMaterialPeakSupport -or $PeakSupportWitness) -and !$MaterialEndWitness) {
+    throw 'Для проверки максимума нужна подтверждаемая материальная точка.'
+}
+if ($TestMaterialPeakSupport -and $PeakSupportWitness) {throw 'Выберите один вариант проверки максимума.'}
 $production='workbook/output/RC_Section_NDM.xlsm'
 $sentinel=if ($ProductionSentinel) {(Resolve-Path -LiteralPath $ProductionSentinel).Path} else {Join-Path $source $production}
 if ((Get-FileHash -LiteralPath $sentinel -Algorithm SHA256).Hash -cne $build.ProductionSHA256) {
@@ -44,6 +50,17 @@ $code=[IO.File]::ReadAllText((Join-Path $source "src/$module.cls"),[Text.Encodin
 $anchor='material = branch.ReadMaterialEnd(kind, point, side, use, materialError)'
 if ($code.Split([string[]]@($anchor),[StringSplitOptions]::None).Length -ne 2) {throw 'Изменилась точка чтения принятой ветви.'}
 $code=$code.Replace($anchor,$anchor+[Environment]::NewLine+'        TestWriteAcceptedBranch fields, trace')
+if ($TestMaterialPeakSupport -or $PeakSupportWitness) {
+    $code=$code.Replace("`r`n","`n")
+    $site='            Exit Do'+"`n"+'        End If'+"`n"+'        trace.ReadPoint trace.Count, fraction, load'
+    if ($code.Split([string[]]@($site),[StringSplitOptions]::None).Length -ne 2) {throw 'Изменилась точка проверки максимума.'}
+    $method=if ($PeakSupportWitness) {'TestCheckRecordedPeakSupport'} else {'TestFindPeakSupport'}
+    $code=$code.Replace($site,('            If estimate >= Abs(top - 1#) Then ' + $method +
+        ' branch, fields, trace, peak, top' + "`n" + $site))
+    $note='        mDetails = "Материальное ограничение после максимума принятой ветви " & CStr(top) & "."'
+    $code=$code.Replace($note,($note+"`n"+'        If mSupportLower > 0# Then mDetails = mDetails & " Опора проверена на той же истории."'))
+    $code += [Environment]::NewLine + [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'ASDNativeEnd/MaterialPeakSupport.txt'))
+}
 $code+=[Environment]::NewLine+@'
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Перезаписывает историю при уточнении спада. Данные не участвуют в выборе шага и приёмке равновесия.
@@ -70,6 +87,14 @@ End Sub
 foreach ($folder in 'docs/regression','src','tests','tools/build_workbook','workbook/output','Temp') {
     [void](New-Item -ItemType Directory -Path (Join-Path $target $folder) -Force)
 }
+if ($PeakSupportWitness) {
+    $inputPath=(Resolve-Path -LiteralPath $PeakSupportWitness).Path
+    $copyPath=Join-Path $target 'docs/regression/PeakSupportWitness.bin'
+    Copy-Item -LiteralPath $inputPath -Destination $copyPath
+    if ((Get-FileHash -LiteralPath $inputPath).Hash -cne (Get-FileHash -LiteralPath $copyPath).Hash) {
+        throw 'Скопированная опора максимума не совпала с исходной.'
+    }
+}
 Copy-Item -LiteralPath (Join-Path $source $book) -Destination (Join-Path $target $book)
 Copy-Item -LiteralPath $sentinel -Destination (Join-Path $target $production)
 Get-ChildItem -LiteralPath (Join-Path $source 'tools/build_workbook') -File | Where-Object Extension -in '.ps1','.json' |
@@ -79,6 +104,14 @@ $compile=@'
 $ErrorActionPreference='Stop'
 & './tools/build_workbook/Update-PrivateWorkbookCode.ps1' -WorkbookPath 'docs/regression/Test.xlsm' -ModuleNames @('CCoupledFieldPeakSearch')
 '@
+if ($TestMaterialPeakSupport -or $PeakSupportWitness) {
+    $module='CCoupledNewtonSolver'
+    if ($module -notin $build.Modules) {throw 'Для уточнения опоры нужна проверенная сборка корректора.'}
+    $original=[IO.File]::ReadAllText((Join-Path $source "src/$module.cls"))
+    $experiment=[IO.File]::ReadAllText((Join-Path $PSScriptRoot 'ASDNativeEnd/PeakFixedLoad.txt'))
+    [IO.File]::WriteAllText((Join-Path $target "src/$module.cls"),$original+[Environment]::NewLine+$experiment,[Text.UTF8Encoding]::new($true))
+    $compile=$compile.Replace("@('CCoupledFieldPeakSearch')","@('CCoupledFieldPeakSearch','CCoupledNewtonSolver')")
+}
 if ($TraceAttempts) {
     # Только в копии для диагностики. Записывает путь и при остановке до вызова Confirm.
     $continuationPath=if ($UseCompiledContinuation) {Join-Path $source 'src/CCoupledFieldContinuation.cls'} else {
@@ -150,7 +183,7 @@ Private Sub TestAttempt(ByVal accepted As Boolean, ByVal predictor As Long, ByVa
 End Sub
 '@
     [IO.File]::WriteAllText((Join-Path $target 'src/CCoupledFieldContinuation.cls'),$continuation+[Environment]::NewLine,[Text.UTF8Encoding]::new($true))
-    $compile=$compile.Replace("@('CCoupledFieldPeakSearch')","@('CCoupledFieldPeakSearch','CCoupledFieldContinuation')")
+    $compile=$compile.Replace("@('CCoupledFieldPeakSearch'","@('CCoupledFieldPeakSearch','CCoupledFieldContinuation'")
 }
 if ($RoutePlanarToASD) {
     # В изолированной копии меняется только маршрутизация. Все нулевые компоненты остаются нулями.

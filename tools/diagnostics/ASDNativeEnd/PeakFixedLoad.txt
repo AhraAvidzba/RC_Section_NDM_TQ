@@ -1,0 +1,82 @@
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Снижает неопределённость нагрузки, сохраняя исходные множитель, фазу и историю.
+Friend Function TestRefinePeakFixedLoad(ByRef origin() As Double, ByVal factor As Double, _
+        ByVal width As Double, ByVal absolute As Double, ByVal relative As Double, ByVal target As Double, _
+        ByRef corrected() As Double, ByRef errorBound As Double, ByRef stage As String) As Boolean
+    If Not mControlActive Or Not mUseSpatialHistory Or width <= 0# Or target <= 0# Then Exit Function
+    Dim physical As Long, size As Long, i As Long, j As Long, k As Long, pass As Long, cut As Long
+    Dim current() As Double, trial() As Double, correction() As Double, pointError As Double, bestError As Double
+    Dim weights() As Double, matrix() As Double, columns() As Double, projection() As Double, tangent() As Double
+    Dim loadNormal() As Double, nullBasis() As Double, fixedLoad As New CCoupledNullSpace, part As Double
+    physical = mGaugeStart - 1: size = mDegreeCount + 1
+    current = origin
+    ReDim trial(1 To mDegreeCount), correction(1 To mDegreeCount)
+    If Not VerifyDropEquilibrium(current, factor, width, absolute, relative, bestError) Then
+        stage = "initial equilibrium"
+        Exit Function
+    End If
+    BuildControlledMatrix matrix, size, current
+    If Not TryBuildPhaseTangentBasis(matrix, columns, projection) Then
+        stage = "phase basis"
+        Exit Function
+    End If
+    ReDim loadNormal(1 To 1, 1 To physical)
+    For j = 1 To physical: loadNormal(1, j) = projection(size, j): Next j
+    If Not fixedLoad.Prepare(loadNormal, physical, 1) Then
+        stage = "load basis"
+        Exit Function
+    End If
+    fixedLoad.CopyNullBasis nullBasis
+    ReDim tangent(1 To size, 1 To fixedLoad.Count)
+    For j = 1 To fixedLoad.Count
+        For k = 1 To physical
+            For i = 1 To mDegreeCount: tangent(i, j) = tangent(i, j) + projection(i, k) * nullBasis(j, k): Next i
+        Next k
+    Next j
+    Dim movement() As Double, radius As Double, maximumRadius As Double, floor As Double
+    maximumRadius = 0.15 * width / Sqr(fixedLoad.Count): radius = maximumRadius
+    For pass = 1 To 14
+        If WallTimeExpired Then Exit Function
+        stage = "adjoint"
+        If Not TryPhaseLoadAdjoint(matrix, weights) Then Exit Function
+        floor = 0#
+        For i = 1 To size: floor = floor + Abs(weights(i)) * absolute: Next i
+        If floor >= target Then
+            stage = "absolute floor=" & Str$(floor)
+            Exit Function
+        End If
+        stage = "weighted correction"
+        If Not TryWeightedPhaseCorrection(matrix, tangent, weights, radius, absolute, relative, movement) Then Exit Function
+        For i = 1 To mDegreeCount
+            correction(i) = 0#
+            For j = 1 To fixedLoad.Count: correction(i) = correction(i) + tangent(i, j) * movement(j): Next j
+        Next i
+        stage = "local trial"
+        For cut = 0 To 4
+            If WallTimeExpired Then Exit Function
+            part = 0.5 ^ cut
+            For i = 1 To mDegreeCount: trial(i) = current(i) + part * correction(i): Next i
+            If SpatialFieldDistance(origin, trial) <= 0.2 * width Then
+                If VerifyDropEquilibrium(trial, factor, width, absolute, relative, pointError) Then
+                    If pointError < bestError Then Exit For
+                End If
+            End If
+        Next cut
+        If cut <= 4 Then
+            bestError = pointError: errorBound = pointError: current = trial
+            If pointError <= target Then
+                corrected = trial
+                TestRefinePeakFixedLoad = True
+                Exit Function
+            End If
+            radius = GeomMin(maximumRadius, 1.5 * part * radius)
+        Else
+            radius = 0.25 * radius
+            If radius < 0.00001 * maximumRadius Then Exit Function
+            If Not VerifyDropEquilibrium(current, factor, width, absolute, relative, bestError) Then Exit Function
+        End If
+        BuildControlledMatrix matrix, size, current
+    Next pass
+    stage = "pass limit"
+End Function

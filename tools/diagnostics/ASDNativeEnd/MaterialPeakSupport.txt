@@ -1,0 +1,120 @@
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Проверяет нижнюю опору максимума без изменения любых принятых полей и нагрузок.
+Private Sub TestFindPeakSupport(ByVal branch As CCoupledFieldContinuation, ByVal fields As Collection, _
+        ByVal trace As CCoupledLoadTrace, ByVal peak As Long, ByVal top As Double)
+    Const WINDOW As Long = 8
+    Dim index As Long, fraction As Double, load As Double, errorBound As Double, actual() As Double
+    Dim absolute As Double, relative As Double, original() As Double, adjusted() As Double, revisedError As Double
+    Dim before() As Double, width As Double, allowed As Double
+    Dim pathPrefix As Collection, field() As Double, stepIndex As Long, success As Boolean, phaseCheck As String
+    branch.ReadEquilibriumTolerances absolute, relative
+    For index = peak To CLng(GeomMax(3, peak - WINDOW)) Step -1
+        If mBudget.IsExpired Then Exit Sub
+        trace.ReadPoint index, fraction, load
+        If fraction = 1# And load >= top - mPolicy.PeakTolerance(top) And load > 1# Then
+            If ReadAcceptedPoint(branch, fields, index, load, errorBound, actual) Then
+                If TestStorePeakSupport(index, top, load, errorBound) Then Exit Sub
+                Set pathPrefix = New Collection
+                For stepIndex = 1 To index: field = fields(stepIndex): pathPrefix.Add field: Next stepIndex
+                original = fields(index)
+                before = fields(index - 1): width = mObserver.SpatialFieldDistance(before, original)
+                allowed = load - GeomMax(1#, top - mPolicy.PeakTolerance(top))
+                revisedError = 0#: phaseCheck = "fixed load"
+                success = mObserver.TestRefinePeakFixedLoad(original, load, width, absolute, relative, allowed, _
+                    adjusted, revisedError, phaseCheck)
+                If success Then success = TestCheckPeakSupport(branch, pathPrefix, index, top, original, adjusted, load, revisedError, phaseCheck)
+                TestWritePeakSupport index, load, load, revisedError, success, phaseCheck
+                If success Then Exit Sub
+            End If
+        End If
+    Next index
+End Sub
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Повторяет штатными уравнениями оценку независимо вычисленного поля той же фазы.
+Private Sub TestCheckRecordedPeakSupport(ByVal branch As CCoupledFieldContinuation, ByVal fields As Collection, _
+        ByVal trace As CCoupledLoadTrace, ByVal peak As Long, ByVal top As Double)
+    Dim channel As Long, index As Long, n As Long, i As Long, fraction As Double, revised As Double, load As Double, errorBound As Double
+    Dim original() As Double, adjusted() As Double, prefix As New Collection, field() As Double, success As Boolean, phaseCheck As String
+    channel = FreeFile
+    Open ThisWorkbook.Path & "\..\..\docs\regression\PeakSupportWitness.bin" For Binary Access Read As #channel
+    Get #channel, , index: Get #channel, , n: Get #channel, , revised
+    If index < 3 Or index > peak Then GoTo BadFile
+    original = fields(index)
+    If n <> UBound(original) Or LOF(channel) <> 16 + 8 * n Then GoTo BadFile
+    ReDim adjusted(1 To n)
+    For i = 1 To n
+        Get #channel, , adjusted(i)
+        If Not IsFiniteDouble(adjusted(i)) Then GoTo BadFile
+    Next i
+    trace.ReadPoint index, fraction, load
+    If fraction <> 1# Or revised <> load Then GoTo BadFile
+    Close #channel
+    For i = 1 To index: field = fields(i): prefix.Add field: Next i
+    success = TestCheckPeakSupport(branch, prefix, index, top, original, adjusted, revised, errorBound, phaseCheck, alignPhase:=True)
+    TestWritePeakSupport index, load, revised, errorBound, success, phaseCheck
+    Exit Sub
+BadFile:
+    Close #channel
+    Err.Raise 5, "TestCheckRecordedPeakSupport", "Запись опорного поля не согласована с принятыми состояниями."
+End Sub
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Сохраняет только поправку вблизи исходного равновесия на его фазе и предыстории.
+Private Function TestCheckPeakSupport(ByVal branch As CCoupledFieldContinuation, ByVal prefix As Collection, _
+        ByVal index As Long, ByVal top As Double, ByRef original() As Double, ByRef adjusted() As Double, _
+        ByVal revised As Double, ByRef errorBound As Double, ByRef phaseCheck As String, _
+        Optional ByVal alignPhase As Boolean = False) As Boolean
+    phaseCheck = "load"
+    If revised <= 1# Or revised > top Or top - revised > mPolicy.PeakTolerance(top) Or mBudget.IsExpired Then Exit Function
+    Dim older() As Double, prior() As Double, motion() As Double, phase() As Double, actual() As Double
+    Dim spacing As Double, coordinate As Double, length As Double, projection As Double, i As Long
+    older = prefix(index - 2): prior = prefix(index - 1): motion = prior
+    length = mObserver.SpatialFieldDistance(prior, original)
+    phaseCheck = "distance"
+    If length <= 0# Or mObserver.SpatialFieldDistance(original, adjusted) > 0.2 * length Then Exit Function
+    For i = 1 To UBound(prior): motion(i) = prior(i) - older(i): Next i
+    phaseCheck = "direction"
+    If Not mObserver.SelectSpatialDirectionControl(older, prior, motion, phase, coordinate, spacing) Then Exit Function
+    For i = 1 To UBound(phase): projection = projection + phase(i) * (adjusted(i) - original(i)): Next i
+    If alignPhase And Abs(projection) <= 0.0001 * length Then
+        ' Внешняя метрика может дать малый дрейф. Возвращаем поле на плоскость VBA и проверяем заново.
+        For i = 1 To UBound(motion): adjusted(i) = adjusted(i) - motion(i) * projection / spacing: Next i
+        projection = 0#
+        For i = 1 To UBound(phase): projection = projection + phase(i) * (adjusted(i) - original(i)): Next i
+        If mObserver.SpatialFieldDistance(original, adjusted) > 0.2 * length Then Exit Function
+    End If
+    phaseCheck = "drift=" & Str$(projection) & ", length=" & Str$(length)
+    If Abs(projection) > 0.00000001 * length Then Exit Function
+    prefix.Remove index: prefix.Add adjusted
+    phaseCheck = "accepted point"
+    If Not ReadAcceptedPoint(branch, prefix, index, revised, errorBound, actual) Then Exit Function
+    phaseCheck = "lower bound"
+    TestCheckPeakSupport = TestStorePeakSupport(index, top, revised, errorBound)
+    If TestCheckPeakSupport Then
+        Dim channel As Long, count As Long
+        channel = FreeFile: count = UBound(adjusted)
+        Open ThisWorkbook.Path & "\TestVerifiedPeakSupport.bin" For Binary Access Write As #channel
+        Put #channel, , index: Put #channel, , count: Put #channel, , revised
+        For i = 1 To count: Put #channel, , adjusted(i): Next i
+        Close #channel
+    End If
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Оценка относится к нижней границе максимума поля, собственная оценка пика остаётся неизменной.
+Private Function TestStorePeakSupport(ByVal index As Long, ByVal top As Double, ByVal load As Double, ByVal errorBound As Double) As Boolean
+    Dim lower As Double: lower = load - errorBound
+    If lower <= 1# Or top - lower > mPolicy.PeakTolerance(top) Or mBudget.IsExpired Then Exit Function
+    mSupportLower = lower: mSupportPoint = index: mSupportError = errorBound
+    TestStorePeakSupport = True
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+Private Sub TestWritePeakSupport(ByVal index As Long, ByVal load As Double, ByVal revised As Double, _
+        ByVal estimate As Double, ByVal success As Boolean, ByVal phaseCheck As String)
+    Dim channel As Long: channel = FreeFile
+    Open ThisWorkbook.Path & "\TestMaterialPeakSupport.csv" For Append As #channel
+    Write #channel, index, load, revised, estimate, Abs(CLng(success)), mBudget.ElapsedSeconds, phaseCheck
+    Close #channel
+End Sub
