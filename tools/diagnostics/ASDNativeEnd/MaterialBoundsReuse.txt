@@ -1,0 +1,48 @@
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Сужает только координатную область уже решённой линейной задачи. Матрица,
+' невязка и все сохранённые плоскости остаются теми же. После любой ошибки
+' вызывающий код перестраивает задачу от нулевой поправки.
+Friend Function TestShrinkConstrainedBounds(ByRef matrix() As Double, ByRef residual() As Double, _
+        ByRef widths() As Double, ByRef planes() As Double, ByRef bounds() As Double, _
+        ByRef correction() As Double, ByRef predicted As Double) As Boolean
+    On Error GoTo Failed
+    Dim variables As Long, rows As Long, i As Long, column As Long, id As Long, start As Long
+    Dim steps As Long, norm As Double, upper As Double, movement As Double, nextValue As Double
+    variables = UBound(widths): rows = 2 * UBound(residual) + UBound(bounds)
+    If mHasPausedTrial Or mVariables <> variables + 1 Or mRows <> rows Then Exit Function
+    For i = 1 To UBound(residual): norm = GeomMax(norm, Abs(residual(i))): Next i
+    If norm <= 0# Then Exit Function
+    For i = 1 To variables
+        If widths(i) >= 0# Then
+            upper = widths(i) * (mScale(i) / norm)
+            If upper > mUpper(i) Then Exit Function
+            mUpper(i) = upper: mLower(i) = -upper
+        ElseIf mUpper(i) <> UNBOUNDED Then
+            Exit Function
+        End If
+    Next i
+    ' Небазисная координата переносится на ближайшую допустимую границу.
+    ' Знаки приведённых стоимостей сохраняются. Значения базиса обновляются той же таблицей.
+    For column = 1 To mVariables
+        id = mNonbasic(column)
+        If id <= variables Then
+            nextValue = GeomMax(mLower(id), GeomMin(mUpper(id), mValue(id)))
+            movement = nextValue - mValue(id)
+            If movement <> 0# Then
+                start = (column - 1) * mRows
+                For i = 1 To mRows
+                    mValue(mBasic(i)) = mValue(mBasic(i)) - movement * mTable(start + i)
+                Next i
+                mValue(id) = nextValue
+            End If
+        End If
+    Next column
+    If Not RestoreConstrainedFeasibility(steps) Then Exit Function
+    mPivotCount = steps: mStalledPivots = 0
+    ' Проверяется итоговое выполнение исходных плоскостей и совпадение прямой и двойственной целей.
+    TestShrinkConstrainedBounds = Solve(matrix, residual, widths, planes, bounds, UBound(bounds), _
+        correction, predicted, resumeTrial:=True)
+    Exit Function
+Failed:
+    If Err.Number <> 6 And Err.Number <> 11 Then Err.Raise Err.Number, Err.Source, Err.Description
+End Function

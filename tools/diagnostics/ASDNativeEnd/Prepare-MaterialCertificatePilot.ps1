@@ -9,7 +9,8 @@ param(
     [switch]$WidePhase,
     [switch]$DeferFrozenFloor,
     [switch]$AdvanceMaterialTarget,
-    [switch]$CenterMaterialSlab
+    [switch]$CenterMaterialSlab,
+    [switch]$ReuseMaterialBounds
 )
 
 $ErrorActionPreference='Stop'
@@ -55,10 +56,15 @@ if ($PrefixSource) {
 }
 
 $modules=@('CCoupledFieldContinuation','CCoupledNewtonSolver')
+if($ReuseMaterialBounds) { $modules+='CCoupledMinimaxStep' }
 foreach($module in $modules) {
     $original=Join-Path $repo "src/Solver/$module.cls"
-    if ((Get-FileHash -LiteralPath $original).Hash -cne (Get-FileHash -LiteralPath (Join-Path $source "src/$module.cls")).Hash) {
-        throw "Исходник $module отличается от исходной книги."
+    $sourceModule=Join-Path $source "src/$module.cls"
+    # Модуль минимакса целиком заменяется этой пробной сборкой. В исходной книге он может быть встроен без отдельного файла.
+    if ($module -ne 'CCoupledMinimaxStep' -or (Test-Path -LiteralPath $sourceModule)) {
+        if ((Get-FileHash -LiteralPath $original).Hash -cne (Get-FileHash -LiteralPath $sourceModule).Hash) {
+            throw "Исходник $module отличается от исходной книги."
+        }
     }
     $text=[IO.File]::ReadAllText($original)
     if ($WidePhase -and $module -eq 'CCoupledFieldContinuation') {
@@ -66,7 +72,8 @@ foreach($module in $modules) {
     }
     $text=& (Join-Path $PSScriptRoot 'Add-MaterialCertificateProfile.ps1') -Source $text -Module $module `
         -ReplayPhase:([bool]$PrefixSource) -ResumeWidePhase:$WidePhase -DeferFrozenFloor:$DeferFrozenFloor `
-        -AdvanceMaterialTarget:$AdvanceMaterialTarget -CenterMaterialSlab:$CenterMaterialSlab
+        -AdvanceMaterialTarget:$AdvanceMaterialTarget -CenterMaterialSlab:$CenterMaterialSlab `
+        -ReuseMaterialBounds:$ReuseMaterialBounds
     [IO.File]::WriteAllText((Join-Path $target "src/$module.cls"),$text+[Environment]::NewLine,[Text.UTF8Encoding]::new($true))
 }
 $env:TEMP=Join-Path $target 'Temp';$env:TMP=$env:TEMP

@@ -1,12 +1,13 @@
 # ДЛЯ ТЕСТОВ. Сверяет нижний вклад допуска и расходы на уточнение материальной точки.
 param(
     [Parameter(Mandatory)][string]$Source,
-    [Parameter(Mandatory)][ValidateSet('CCoupledFieldContinuation','CCoupledNewtonSolver')][string]$Module,
+    [Parameter(Mandatory)][ValidateSet('CCoupledFieldContinuation','CCoupledNewtonSolver','CCoupledMinimaxStep')][string]$Module,
     [switch]$ReplayPhase,
     [switch]$ResumeWidePhase,
     [switch]$DeferFrozenFloor,
     [switch]$AdvanceMaterialTarget,
-    [switch]$CenterMaterialSlab
+    [switch]$CenterMaterialSlab,
+    [switch]$ReuseMaterialBounds
 )
 
 if ($CenterMaterialSlab -and ($AdvanceMaterialTarget -or $DeferFrozenFloor)) {throw 'Полоса цели проверяется отдельно от других поправок.'}
@@ -27,7 +28,10 @@ function Replace-Site([string]$Body,[string]$Anchor,[string]$Replacement) {
     $Body.Replace($Anchor,$Replacement.Replace("`r`n","`n"))
 }
 
-if ($Module -eq 'CCoupledNewtonSolver') {
+if ($Module -eq 'CCoupledMinimaxStep') {
+    if (!$ReuseMaterialBounds) {throw 'Нужен опыт повторного решения при сужении границ.'}
+    $sourceText+="`n`n"+[IO.File]::ReadAllText((Join-Path $PSScriptRoot 'MaterialBoundsReuse.txt'))
+} elseif ($Module -eq 'CCoupledNewtonSolver') {
     $sourceText=Edit-Method 'TryPrepareMaterialAdjoint' {
         param($body)
         $body=Replace-Site $body 'ByRef objective As Double) As Boolean' @'
@@ -69,6 +73,46 @@ ByRef testFloor As Double, ByVal testDrive As Double, ByVal testAim As Double, B
 '@
         }
         $body
+    }
+    if ($ReuseMaterialBounds) {
+        $sourceText=Edit-Method 'TryMaterialAdjointDirection' {
+            param($body)
+            $body=Replace-Site $body 'ByVal objective As Double) As Boolean' @'
+ByVal objective As Double, _
+        ByVal testOptimizer As CCoupledMinimaxStep, ByRef testPlanes() As Double, ByRef testBounds() As Double, _
+        ByRef testReady As Boolean, ByRef testRadius As Double) As Boolean
+'@
+            $body=Replace-Site $body 'Dim optimizer As New CCoupledMinimaxStep, origin' 'Dim origin'
+            $site='    Dim activePlanes() As Double, activeBounds() As Double'+"`n"+
+                '    CopyReachablePrincipalPlanes planes, bounds, normals, margins, speeds, signCount, radius, activePlanes, activeBounds'+"`n"+
+                '    If Not optimizer.TryMinimizeConstrained(weighted, origin, widths, activePlanes, activeBounds, UBound(activeBounds), delta, prediction) Then Exit Function'
+            Replace-Site $body $site @'
+    Dim testStarted As Double, testAt As Double, testElapsed As Double, testTried As Boolean, testSuccess As Boolean
+    Dim testReused As Boolean, testChannel As Long, testPivots As Long, testCount As Long
+    testStarted = mWallBudget.ElapsedSeconds
+    If testReady And radius <= testRadius Then
+        ' При сужении области ранее добавленные знаковые плоскости остаются действительными.
+        ' Отсутствующие плоскости были недостижимы при большем радиусе.
+        testTried = True
+        testSuccess = testOptimizer.TestShrinkConstrainedBounds(weighted, origin, widths, testPlanes, testBounds, delta, prediction)
+        testReused = testSuccess
+    End If
+    testAt = mWallBudget.ElapsedSeconds
+    If Not testSuccess And Not WallTimeExpired Then
+        CopyReachablePrincipalPlanes planes, bounds, normals, margins, speeds, signCount, radius, testPlanes, testBounds
+        testSuccess = testOptimizer.TryMinimizeConstrained(weighted, origin, widths, testPlanes, testBounds, UBound(testBounds), delta, prediction)
+    End If
+    testElapsed = mWallBudget.ElapsedSeconds
+    testReady = testSuccess: testRadius = radius
+    If testSuccess Then testPivots = testOptimizer.PivotCount: testCount = UBound(testBounds)
+    testChannel = FreeFile
+    Open ThisWorkbook.Path & "\TestMaterialBoundReuse.csv" For Append As #testChannel
+    Write #testChannel, mAcceptedRevision, radius, Abs(CLng(testTried)), Abs(CLng(testReused)), _
+        Abs(CLng(testSuccess)), testCount, testPivots, testStarted, testAt, testElapsed
+    Close #testChannel
+    If Not testSuccess Or WallTimeExpired Then Exit Function
+'@
+        }
     }
 } else {
     $sourceText=Edit-Method 'TryRefineMaterialAdjoint' {
@@ -133,6 +177,17 @@ current, prior, remainderSlope, objective, testFloor, material.ValueAt(best), ai
         $anchor='        proposed = mSolver.TryMaterialAdjointDirection(weighted, planes, bounds, widths, stepLength, radius, motion, normals, margins, speeds, signCount, objective)'
         $body=Replace-Site $body $anchor ('        testLinear = mBudget.ElapsedSeconds'+"`n"+$anchor+"`n"+
             '        testLP = mBudget.ElapsedSeconds')
+        if ($ReuseMaterialBounds) {
+            $body=Replace-Site $body '    Dim proposed As Boolean' @'
+    Dim proposed As Boolean
+    Dim testOptimizer As New CCoupledMinimaxStep, testPlanes() As Double, testBounds() As Double
+    Dim testReady As Boolean, testRadius As Double
+'@
+            $guard='            If Not mSolver.TryPrepareAdjointPrincipalPlanes(stepLength, normals, margins, speeds, signCount) Then Exit Function'
+            $body=Replace-Site $body $guard ($guard+"`n"+'            testReady = False')
+            $body=Replace-Site $body $anchor ($anchor.TrimEnd(')')+', _'+"`n"+
+                '            testOptimizer, testPlanes, testBounds, testReady, testRadius)')
+        }
         $site='        If changed Then'+"`n"+'            If initial <= mPolicy.MaterialTolerance'
         Replace-Site $body $site (@'
         testChannel = FreeFile
