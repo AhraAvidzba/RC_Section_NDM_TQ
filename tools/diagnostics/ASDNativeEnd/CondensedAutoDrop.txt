@@ -1,6 +1,8 @@
 ' ДЛЯ ТЕСТОВ. Сверяет поле, найденное в VBA после восстановления одной принятой истории.
 Private Function TestCondensedAutoDrop(ByVal branch As CCoupledFieldContinuation, ByVal fields As Collection, _
-        ByVal trace As CCoupledLoadTrace, ByVal peak As Long, ByVal factor As Double, ByVal originalError As Double) As Boolean
+        ByVal trace As CCoupledLoadTrace, ByVal peak As Long, ByVal factor As Double, ByVal originalError As Double, _
+        Optional ByVal checkedSupport As Long = 0, Optional ByVal checkedLoad As Double = 0#, _
+        Optional ByVal checkedError As Double = 0#) As Boolean
     Dim started As Double, corrected() As Double, reached As Double, errorBound As Double
     started = mBudget.ElapsedSeconds
     If Not mObserver.TestCondensedModes(fields, factor, originalError, corrected, reached, errorBound) Then Exit Function
@@ -13,21 +15,28 @@ Private Function TestCondensedAutoDrop(ByVal branch As CCoupledFieldContinuation
     If Not ReadAcceptedPoint(branch, trial, last, reached, errorBound, actual) Then Exit Function
 
     Dim support As Long, load As Double, supportError As Double
-    For i = peak - 1 To 3 Step -1
-        If mBudget.IsExpired Then Exit For
-        trace.ReadPoint i, fraction, load
-        If fraction = 1# And mPolicy.HasRequiredPeakDrop(load, 0#, reached, errorBound) Then
-            If ReadAcceptedPoint(branch, fields, i, load, supportError, actual) Then
-                If mPolicy.HasRequiredPeakDrop(load, supportError, reached, errorBound) Then
-                    support = i: mSupportLower = load - supportError
-                    mDetails = "Уточнено правое плечо lambda " & CStr(reached) & " с погрешностью " & CStr(errorBound) & _
-                        ". Нижняя опора " & CStr(i) & " даёт границу " & CStr(mSupportLower) & "."
-                    TestCondensedAutoDrop = True
-                    Exit For
+    If checkedSupport > 0 And checkedSupport <= peak Then
+        If mPolicy.HasRequiredPeakDrop(checkedLoad, checkedError, reached, errorBound) Then
+            support = checkedSupport: load = checkedLoad: supportError = checkedError
+        End If
+    End If
+    If support = 0 Then
+        For i = peak - 1 To 3 Step -1
+            If mBudget.IsExpired Then Exit For
+            trace.ReadPoint i, fraction, load
+            If fraction = 1# And mPolicy.HasRequiredPeakDrop(load, 0#, reached, errorBound) Then
+                If ReadAcceptedPoint(branch, fields, i, load, supportError, actual) Then
+                    If mPolicy.HasRequiredPeakDrop(load, supportError, reached, errorBound) Then support = i: Exit For
                 End If
             End If
-        End If
-    Next i
+        Next i
+    End If
+    If support > 0 Then
+        mSupportLower = load - supportError
+        mDetails = "Уточнено правое плечо lambda " & CStr(reached) & " с погрешностью " & CStr(errorBound) & _
+            ". Нижняя опора " & CStr(support) & " даёт границу " & CStr(mSupportLower) & "."
+        TestCondensedAutoDrop = True
+    End If
     Dim channel As Long: channel = FreeFile
     Open ThisWorkbook.Path & "\TestCondensedAutoDrop.tsv" For Output As #channel
     Print #channel, last & vbTab & reached & vbTab & errorBound & vbTab & support & vbTab & mSupportLower & vbTab & _

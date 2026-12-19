@@ -13,6 +13,7 @@ param([Parameter(Mandatory)][string]$Destination,
       [switch]$TraceGuidedHybrid,
       [switch]$ReuseGuidedJacobian,
       [switch]$GateGuidedContraction,
+      [switch]$SlidingGuidedContraction,
       [switch]$ReuseForceResidual,
       [switch]$CheckForceResidual,
       [switch]$CompactBranchProbe,
@@ -22,6 +23,7 @@ param([Parameter(Mandatory)][string]$Destination,
       [string]$CondensedWitness,
       [string]$CondensedPrefix,
       [ValidateRange(0,10000)][int]$CondensedProbePoint,
+      [switch]$CondensedSearch,
       [switch]$CachePeakSupportHistory,
       [ValidateSet('Circle','PointedSection','Rectangle','HollowRectangle','CompositeRectangles')][string]$Geometry,
       [ValidateRange(1,63)][int]$Mask,
@@ -33,6 +35,7 @@ if (($ReserveBasis -and $SelectiveRestart) -or (($ReserveBasis -or $SelectiveRes
 if ($CheckAffineOrigin -and !$ReuseAffineOrigin) {throw 'Для прямой сверки требуется ReuseAffineOrigin.'}
 if ($ReuseGuidedJacobian -and !$TraceGuidedHybrid) {throw 'Для измерения повторного использования нужна отметка TraceGuidedHybrid.'}
 if ($GateGuidedContraction -and !$TraceGuidedHybrid) {throw 'Для измерения сокращения проб нужна отметка TraceGuidedHybrid.'}
+if ($SlidingGuidedContraction -and !$GateGuidedContraction) {throw 'Скользящее окно проверяется на включённом контроле убывания.'}
 if ($CheckForceResidual -and !$ReuseForceResidual) {throw 'Для сверки остатка требуется его повторное использование.'}
 if ($CheckCompactBranchProbe -and !$CompactBranchProbe) {throw 'Для сверки проб требуется сокращённая сборка.'}
 if ($CondensedWitness -and ($Replay -or $Mode -ne 'peak')) {throw 'Готовое плечо проверяется в холодном быстром поиске.'}
@@ -40,7 +43,10 @@ if ($CondensedPrefix -and ($Replay -or $CondensedWitness -or $Mode -ne 'peak')) 
 if ($CondensedProbePoint -and ($CondensedProbePoint -lt 3 -or $Replay -or $CondensedWitness -or $CondensedPrefix -or $Mode -ne 'peak')) {
     throw 'Номер пробной точки задаётся для отдельного холодного быстрого поиска.'
 }
-if ($CachePeakSupportHistory -and !$CondensedWitness -and !$CondensedProbePoint) {throw 'Окно снимков проверяется в холодном поиске спада.'}
+if ($CondensedSearch -and ($Replay -or $CondensedWitness -or $CondensedPrefix -or $CondensedProbePoint -or $Mode -ne 'peak')) {
+    throw 'Автоматическое уточнение проверяется без готового поля и номера точки.'
+}
+if ($CachePeakSupportHistory -and !$CondensedWitness -and !$CondensedProbePoint -and !$CondensedSearch) {throw 'Окно снимков проверяется в холодном поиске спада.'}
 $root = (Resolve-Path -LiteralPath 'D:\CodexScratch\RC_Section_NDM_TQ\ASDStandard035Steel025_20261217').Path
 $target = [IO.Path]::GetFullPath($Destination)
 if ([IO.Path]::GetDirectoryName($target) -ine $root -or (Test-Path -LiteralPath $target)) {throw 'Нужна новая отдельная папка серии.'}
@@ -282,7 +288,7 @@ if ($TraceGuidedHybrid) {
     $module='CCoupledHybridSolver'
     $modules+=$module
     $hybrid=[IO.File]::ReadAllText((Resolve-Path -LiteralPath "src/Solver/$module.cls").Path)
-    $instrumented=& (Join-Path $PSScriptRoot 'Add-GuidedHybridTrace.ps1') -Hybrid $hybrid -Newton $sources.CCoupledNewtonSolver -ReuseExact:$ReuseGuidedJacobian -UseContractionGate:$GateGuidedContraction
+    $instrumented=& (Join-Path $PSScriptRoot 'Add-GuidedHybridTrace.ps1') -Hybrid $hybrid -Newton $sources.CCoupledNewtonSolver -ReuseExact:$ReuseGuidedJacobian -UseContractionGate:$GateGuidedContraction -UseSlidingGate:$SlidingGuidedContraction
     $sources[$module]=$instrumented.Hybrid
     $sources.CCoupledNewtonSolver=$instrumented.Newton
 }
@@ -340,13 +346,12 @@ if ($CondensedWitness) {
 if ($CachePeakSupportHistory) {
     $sources.CCoupledFieldContinuation=& (Join-Path $PSScriptRoot 'Add-PeakSupportHistory.ps1') -FieldCode $sources.CCoupledFieldContinuation
 }
-if ($CondensedPrefix -or $CondensedProbePoint) {
+if ($CondensedPrefix -or $CondensedProbePoint -or $CondensedSearch) {
     $module='CCoupledFieldPeakSearch'
     $modules+=$module
     $control=[IO.File]::ReadAllText((Resolve-Path -LiteralPath "src/Solver/$module.cls").Path)
     $site='Option Explicit'
-    $control=Replace-SingleFragment $control $site ($site+[Environment]::NewLine+'Private mTestCondensedModesDone As Boolean')
-    $site='        If Not ReadAcceptedPoint(branch, fields, fields.Count, load, tailError, tailActual) Then Exit Function'
+    $declaration='Private mTestCondensedModesDone As Boolean'+[Environment]::NewLine+"Private Const TestCondensedProbePoint As Long = $CondensedProbePoint"
     $probe=@'
         If Not mTestCondensedModesDone And (TestCondensedProbePoint = 0 Or fields.Count = TestCondensedProbePoint) Then
             mTestCondensedModesDone = True
@@ -354,10 +359,25 @@ if ($CondensedPrefix -or $CondensedProbePoint) {
             If TestCondensedProbePoint = 0 Then Exit Function
         End If
 '@
+    if ($CondensedSearch) {
+        $declaration=@'
+Private mTestSupportPeak As Long, mTestSupportIndex As Long
+Private mTestSupportFactor As Double, mTestSupportError As Double
+'@
+        $probe=@'
+        If TestScheduleCondensation(branch, fields, trace, peak, top, estimate, load, tailError) Then
+            If TestCondensedAutoDrop(branch, fields, trace, peak, load, tailError, _
+                    mTestSupportIndex, mTestSupportFactor, mTestSupportError) Then Exit Do
+        End If
+'@
+    }
+    $control=Replace-SingleFragment $control $site ($site+[Environment]::NewLine+$declaration)
+    $site='        If Not ReadAcceptedPoint(branch, fields, fields.Count, load, tailError, tailActual) Then Exit Function'
     $control=Replace-SingleFragment $control $site ($site+[Environment]::NewLine+$probe)
-    $site='Private mTestCondensedModesDone As Boolean'
-    $control=Replace-SingleFragment $control $site ($site+[Environment]::NewLine+"Private Const TestCondensedProbePoint As Long = $CondensedProbePoint")
     $sources[$module]=$control+[Environment]::NewLine+[IO.File]::ReadAllText((Join-Path $PSScriptRoot 'CondensedAutoDrop.txt'))
+    if ($CondensedSearch) {
+        $sources[$module]+=[Environment]::NewLine+[IO.File]::ReadAllText((Join-Path $PSScriptRoot 'ScheduleCondensedSearch.txt'))
+    }
     $sources.CCoupledNewtonSolver+=[Environment]::NewLine+[IO.File]::ReadAllText((Join-Path $PSScriptRoot 'CondensedModes.txt'))
 }
 if ($CondensedPrefix) {
@@ -407,7 +427,7 @@ if ($TraceGuidedHybrid) {
 if ($CompactBranchProbe -or $TraceSpectralTangent) {
     $compile=Replace-SingleFragment $compile "'CCoupledNewtonSolver'" "'CCoupledNewtonSolver','CCoupledConcreteResponse'"
 }
-if ($CondensedWitness -or $CondensedPrefix -or $CondensedProbePoint) {
+if ($CondensedWitness -or $CondensedPrefix -or $CondensedProbePoint -or $CondensedSearch) {
     $compile=Replace-SingleFragment $compile "'CCoupledNewtonSolver'" "'CCoupledNewtonSolver','CCoupledFieldPeakSearch'"
 }
 [IO.File]::WriteAllText((Join-Path $target 'Compile.ps1'),$compile,$utf8)

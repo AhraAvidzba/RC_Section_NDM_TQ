@@ -16,9 +16,9 @@ DROP, GUIDE = INVARIANT['DROP'], INVARIANT['GUIDE']
 ARCHIVE = Path('tests/fixtures/CoupledStandardNativeCondensation20261219.zip')
 
 
-def load_runs(root):
+def load_runs(root, path=ARCHIVE):
     """Проверяет хеши численных записей и извлекает наблюдения Excel."""
-    with ZipFile(ARCHIVE) as archive:
+    with ZipFile(path) as archive:
         expected = json.loads(archive.read('SHA256.json'))
         assert set(archive.namelist()) == set(expected) | {'SHA256.json'}
         for name, digest in expected.items():
@@ -77,7 +77,7 @@ def verify_modes(case, model, states):
     return step, origin, phase_py[:model.n]
 
 
-def verify_result(pilot, root, engine, audit, reference, full_case, states, expected):
+def verify_result(pilot, root, engine, audit, reference, full_case, states, expected, expected_support=41):
     """Сверяет загруженные в Excel результаты и проверяет найденный отклик на той же истории."""
     case = pilot / 'Cases/peak-59-1'
     prefix = pilot / 'docs/regression/CondensedPrefix.bin'
@@ -99,7 +99,9 @@ def verify_result(pilot, root, engine, audit, reference, full_case, states, expe
     model = engine['T']['model'](inputs)
     step, origin, phase = verify_modes(case, model, states)
     count, reached, error, support, lower, started, end = np.loadtxt(case / 'TestCondensedAutoDrop.tsv')
-    assert count == len(fields) == step and support == 41
+    assert count == len(fields) == step and 3 <= support <= DROP['peak_position'](states[:step]) + 1
+    if expected_support is not None:
+        assert support == expected_support
     assert 0. < started < end <= row['seconds'] < end + .1
     assert reached + error < .95 * lower
     path = case / 'TestCondensedAutoDrop.bin'

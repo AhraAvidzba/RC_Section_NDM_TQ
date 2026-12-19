@@ -1,0 +1,39 @@
+' ДЛЯ ТЕСТОВ. Выбирает попытку уточнения по запасу спада и оценке чувствительности текущего равновесия.
+Private Function TestScheduleCondensation(ByVal branch As CCoupledFieldContinuation, ByVal fields As Collection, _
+        ByVal trace As CCoupledLoadTrace, ByVal peak As Long, ByVal top As Double, ByVal peakError As Double, _
+        ByVal factor As Double, ByRef tailError As Double) As Boolean
+    Const SUPPORT_WINDOW As Long = 8
+    Dim floor As Double, started As Double, fraction As Double, candidate As Double, estimate As Double
+    Dim moved As Boolean, i As Long, actual() As Double
+    started = mBudget.ElapsedSeconds
+    If Not mObserver.TestCondensedUncertaintyFloor(floor) Then Exit Function
+    If mPolicy.HasRequiredPeakDrop(top, 0#, factor, floor) Then
+        If mTestSupportPeak <> peak Then
+            mTestSupportPeak = peak: mTestSupportIndex = peak: mTestSupportFactor = top: mTestSupportError = peakError
+            For i = peak - 1 To CLng(GeomMax(3, peak - SUPPORT_WINDOW)) Step -1
+                If mBudget.IsExpired Then Exit For
+                trace.ReadPoint i, fraction, candidate
+                If fraction = 1# And candidate > mTestSupportFactor - mTestSupportError Then
+                    moved = True
+                    If ReadAcceptedPoint(branch, fields, i, candidate, estimate, actual) Then
+                        If candidate - estimate > mTestSupportFactor - mTestSupportError Then
+                            mTestSupportIndex = i: mTestSupportFactor = candidate: mTestSupportError = estimate
+                        End If
+                    End If
+                End If
+            Next i
+        End If
+        If Not mBudget.IsExpired And mPolicy.HasRequiredPeakDrop(mTestSupportFactor, mTestSupportError, factor, floor) Then
+            If moved Then
+                TestScheduleCondensation = ReadAcceptedPoint(branch, fields, fields.Count, factor, tailError, actual)
+            Else
+                TestScheduleCondensation = True
+            End If
+        End If
+    End If
+    Dim channel As Long: channel = FreeFile
+    Open ThisWorkbook.Path & "\TestCondensedSchedule.tsv" For Append As #channel
+    Print #channel, fields.Count & vbTab & factor & vbTab & floor & vbTab & mTestSupportIndex & vbTab & _
+        mTestSupportFactor - mTestSupportError & vbTab & CLng(TestScheduleCondensation) & vbTab & started & vbTab & mBudget.ElapsedSeconds
+    Close #channel
+End Function

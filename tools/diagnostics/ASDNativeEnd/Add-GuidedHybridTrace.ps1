@@ -1,5 +1,6 @@
-# ДЛЯ ТЕСТОВ. Снимает ход квадратного корректора, не вмешиваясь в принятие проб.
-param([Parameter(Mandatory)][string]$Hybrid, [Parameter(Mandatory)][string]$Newton, [switch]$ReuseExact, [switch]$UseContractionGate)
+# ДЛЯ ТЕСТОВ. Записывает ход квадратного корректора и сравнивает критерии локальной остановки.
+param([Parameter(Mandatory)][string]$Hybrid, [Parameter(Mandatory)][string]$Newton, [switch]$ReuseExact,
+      [switch]$UseContractionGate, [switch]$UseSlidingGate)
 $site='        Optional ByVal maximumRestartSteps As Long = 0) As Boolean'
 $Hybrid=Replace-SingleFragment $Hybrid $site ('        Optional ByVal maximumRestartSteps As Long = 0, Optional ByVal fieldTrace As Collection = Nothing, _'+[Environment]::NewLine+
     '        Optional ByVal checkContraction As Boolean = False) As Boolean')
@@ -30,8 +31,20 @@ $replacement=@'
 $Hybrid=Replace-SingleFragment $Hybrid $location $replacement
 if ($UseContractionGate) {
     $site='    Dim hasExactMatrix As Boolean, sameCoordinates As Boolean, degree As Long'
-    $Hybrid=Replace-SingleFragment $Hybrid $site ('    Dim windowNorm As Double, windowJacobian As Long, contraction As Double'+[Environment]::NewLine+
-        '    windowNorm = norm'+[Environment]::NewLine+$site)
+    $state=@'
+    Dim windowNorm As Double, windowJacobian As Long, contraction As Double
+    windowNorm = norm
+'@
+    if ($UseSlidingGate) {
+        $state=@'
+    Const WINDOW_LENGTH As Long = 5
+    Const EARLIEST_STOP As Long = 10
+    Dim windowNorm(0 To WINDOW_LENGTH - 1) As Double, windowJacobian(0 To WINDOW_LENGTH - 1) As Long
+    Dim windowStep(0 To WINDOW_LENGTH - 1) As Long, slot As Long, contraction As Double
+    windowNorm(0) = norm
+'@
+    }
+    $Hybrid=Replace-SingleFragment $Hybrid $site ($state+[Environment]::NewLine+$site)
     $site='            If badRadius = 2 Then Exit Do'
     $gate=@'
             If checkContraction And mSteps Mod 10 = 0 Then
@@ -46,6 +59,24 @@ if ($UseContractionGate) {
                 windowNorm = norm: windowJacobian = mJacobianCalls
             End If
 '@
+    if ($UseSlidingGate) {
+        $gate=@'
+            If checkContraction Then
+                ' Окно сдвигается на одну пробу. Условие свежей касательной и прежний темп убывания сохранены.
+                slot = mSteps Mod WINDOW_LENGTH
+                If mSteps >= EARLIEST_STOP And windowStep(slot) = mSteps - WINDOW_LENGTH Then
+                    If norm > 0# And windowNorm(slot) > 0# And mJacobianCalls > windowJacobian(slot) Then
+                        contraction = (norm / windowNorm(slot)) ^ 2
+                        If contraction > Sqr(0.9) Then
+                            If Not fieldTrace Is Nothing Then fieldTrace.Add Array(4, restart, mSteps, mFunctionCalls, mJacobianCalls, norm, radius, 1# - contraction, 0#, 0#, 0#)
+                            mStopCode = 2: Exit Do
+                        End If
+                    End If
+                End If
+                windowNorm(slot) = norm: windowJacobian(slot) = mJacobianCalls: windowStep(slot) = mSteps
+            End If
+'@
+    }
     $Hybrid=Replace-SingleFragment $Hybrid $site ($gate+[Environment]::NewLine+$site)
 }
 

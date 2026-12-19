@@ -148,6 +148,17 @@ Private Function TestCondensedWeights(ByRef matrix() As Double, ByRef weights() 
     TestCondensedWeights = algebra.Solve(dual, weights, size)
 End Function
 
+' Даёт нижний уровень оценки от абсолютного допуска в текущей линеаризации. Используется только для выбора пробы.
+Friend Function TestCondensedUncertaintyFloor(ByRef estimate As Double) As Boolean
+    Dim matrix() As Double, weights() As Double, i As Long
+    If Not mControlActive Or WallTimeExpired Then Exit Function
+    BuildControlledMatrix matrix, mDegreeCount + 1, mCandidate
+    If Not TestCondensedWeights(matrix, weights) Then Exit Function
+    estimate = 0#
+    For i = 1 To UBound(weights): estimate = estimate + Abs(weights(i)) * 0.0001: Next i
+    TestCondensedUncertaintyFloor = (estimate > 0#)
+End Function
+
 ' Минимизирует сумму взвешенных остатков с нижней границей абсолютного допуска.
 ' Дополнительная координата строки показывает оставшийся запас от общей границы до её модуля.
 Private Function TestCondensedWeightedStep(ByRef matrix() As Double, ByRef tangent() As Double, ByRef weights() As Double, _
