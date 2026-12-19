@@ -1,0 +1,78 @@
+' ДЛЯ ТЕСТОВ. Собирает локальные участки материальных законов на уже принятой истории.
+Friend Function TestPhaseMaterialPlanes(ByVal system As CCoupledProjectedEquations, ByRef coordinates() As Double, _
+        ByRef directions() As Double, ByRef widths() As Double, ByRef planes() As Double, ByRef bounds() As Double, _
+        ByRef count As Long) As Boolean
+    Dim origin() As Double, full() As Double, field() As Double, movement() As Double, projected() As Double
+    Dim physical() As Double, factor As Double, i As Long, j As Long, columns As Long
+    columns = UBound(widths)
+    If Not system.TryMap(coordinates, full) Then Exit Function
+    ReadEquationField full, field, factor
+    ReDim projected(1 To UBound(coordinates)), physical(1 To mDegreeCount, 1 To columns)
+    If Not system.TryMap(projected, origin) Then Exit Function
+    For j = 1 To columns
+        For i = 1 To UBound(projected): projected(i) = directions(i, j): Next i
+        If Not system.TryMap(projected, movement) Then Exit Function
+        For i = 1 To mGaugeStart - 1
+            physical(i, j) = (movement(i) - origin(i)) * mHybridScales(i)
+        Next i
+    Next j
+    Dim maximum As Long: maximum = 3 * mSection.PointCount * 10
+    ReDim planes(1 To columns, 1 To maximum), bounds(1 To maximum)
+    Dim side As Long, point As Long, branch As Long, position As Double, tensileFloor As Double
+    Dim strain(1 To 6) As Double, gradient(1 To 6) As Double, response As CCoupledReinforcedResponse
+    Dim concrete As CCoupledConcreteResponse, value As Double, lower As Double, upper As Double, limits As Long
+    count = 0
+    For side = -1 To 1
+        Set response = YieldResponse(side): Set concrete = response.OutputConcrete
+        If concrete Is Nothing Then Exit Function
+        tensileFloor = concrete.TestASDTensionFloor
+        position = side * SPATIAL_HALF_STEP
+        For point = 1 To mSection.PointCount
+            If WallTimeExpired Then Exit Function
+            YieldStrain point, side, field, strain
+            For branch = 1 To 3
+                If Not response.TryReadPrincipalBoundary(point, strain, branch, value, gradient) Then GoTo NextPrincipal
+                TestAppendPhasePlane point, position, value, gradient, physical, widths, planes, bounds, count
+                If branch = 1 Then TestAppendPhasePlane point, position, value - tensileFloor, _
+                    gradient, physical, widths, planes, bounds, count
+NextPrincipal:
+            Next branch
+            For branch = 1 To 2
+                If Not concrete.TryReadASDBackboneCoordinate(point, strain, branch = 2, value, gradient, lower, upper, limits) Then GoTo NextBackbone
+                If (limits And 1) <> 0 Then TestAppendPhasePlane point, position, value - lower, _
+                    gradient, physical, widths, planes, bounds, count, -1#
+                If (limits And 2) <> 0 Then TestAppendPhasePlane point, position, value - upper, _
+                    gradient, physical, widths, planes, bounds, count, 1#
+NextBackbone:
+            Next branch
+            If response.TestReadSteelYieldFaces(point, strain, value, lower, upper, gradient) Then
+                TestAppendPhasePlane point, position, value - lower, gradient, physical, widths, planes, bounds, count
+                TestAppendPhasePlane point, position, value - upper, gradient, physical, widths, planes, bounds, count
+            End If
+        Next point
+    Next side
+    TestPhaseMaterialPlanes = True
+End Function
+
+Private Sub TestAppendPhasePlane(ByVal point As Long, ByVal position As Double, ByVal gap As Double, _
+        ByRef gradient() As Double, ByRef physical() As Double, ByRef widths() As Double, ByRef planes() As Double, _
+        ByRef bounds() As Double, ByRef count As Long, Optional ByVal orientation As Double = 0#)
+    Dim row() As Double, column As Long, degree As Long, value As Double, reach As Double, rowScale As Double
+    ReDim row(1 To mDegreeCount)
+    mSection.AddStationStrainGradient point, position, gradient, row
+    If orientation = 0# Then
+        If gap > 0# Then orientation = -1# Else orientation = 1#
+    End If
+    For column = 1 To UBound(widths)
+        value = 0#
+        For degree = 1 To mGaugeStart - 1: value = value + row(degree) * physical(degree, column): Next degree
+        planes(column, count + 1) = orientation * value
+        reach = reach + Abs(value) * widths(column)
+        rowScale = GeomMax(rowScale, Abs(value))
+    Next column
+    If reach < Abs(gap) Or rowScale = 0# Then Exit Sub
+    count = count + 1
+    rowScale = GeomMax(rowScale, 0.0000000001)
+    For column = 1 To UBound(widths): planes(column, count) = planes(column, count) / rowScale: Next column
+    bounds(count) = Abs(gap) / rowScale
+End Sub

@@ -1,0 +1,215 @@
+param(
+    [Parameter(Mandatory)][string]$Source,
+    [Parameter(Mandatory)][string]$DiagnosticSources,
+    [Parameter(Mandatory)][string]$Plan,
+    [Parameter(Mandatory)][string]$Output,
+    [switch]$Combine,
+    [switch]$CuttingPlanes
+)
+
+$ErrorActionPreference = 'Stop'
+$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../..')).Path
+$Source = (Resolve-Path -LiteralPath $Source).Path
+$DiagnosticSources = (Resolve-Path -LiteralPath $DiagnosticSources).Path
+$Plan = (Resolve-Path -LiteralPath $Plan).Path
+if (Test-Path -LiteralPath $Output) { throw 'Для опыта нужен новый каталог.' }
+$Output = [IO.Directory]::CreateDirectory($Output).FullName
+$packetDirectory = [IO.Directory]::CreateDirectory((Join-Path $Output 'docs/regression')).FullName
+$case = [IO.Directory]::CreateDirectory((Join-Path $Output 'Cases/full-34-1')).FullName
+foreach ($file in 'CondensedPrefix.bin', 'HollowCompressionProbe.bin') {
+    Copy-Item -LiteralPath (Join-Path $Plan $file) -Destination (Join-Path $packetDirectory $file)
+}
+$copy = Join-Path $case 'Route.xlsm'
+Copy-Item -LiteralPath $Source -Destination $copy
+$hash = (Get-FileHash -LiteralPath $Source -Algorithm SHA256).Hash
+
+function Read-Code([string]$Path) {
+    $code = (Get-Content -LiteralPath $Path -Raw -Encoding UTF8).Replace("`r`n", "`n")
+    $start = $code.IndexOf('Option Explicit', [StringComparison]::Ordinal)
+    if ($start -lt 0) { throw "Нет тела модуля $Path." }
+    return $code.Substring($start)
+}
+
+$codes = [ordered]@{}
+foreach ($name in 'CCoupledConcreteBackbone', 'CCoupledASDFlow', 'CCoupledConcreteResponse', 'CCoupledReinforcedResponse') {
+    $codes[$name] = Read-Code (Join-Path $root "src/Materials/$name.cls")
+}
+foreach ($name in 'CCoupledFieldContinuation', 'CCoupledNewtonSolver', 'CTestMaterialPhaseEquations') {
+    $codes[$name] = Read-Code (Join-Path $DiagnosticSources "$name.cls")
+}
+$codes['CCoupledASDFlow'] += @'
+
+Friend Property Get TestASDTensionFloor() As Double
+    TestASDTensionFloor = mTension.StressFloor
+End Property
+'@
+$codes['CCoupledConcreteResponse'] += @'
+
+Friend Property Get TestASDTensionFloor() As Double
+    If Not mASDFlow Is Nothing Then TestASDTensionFloor = mASDFlow.TestASDTensionFloor
+End Property
+'@
+$codes['CCoupledReinforcedResponse'] += @'
+
+Friend Function TestReadSteelYieldFaces(ByVal point As Long, ByRef strain() As Double, ByRef value As Double, _
+        ByRef lower As Double, ByRef upper As Double, ByRef gradient() As Double) As Boolean
+    If point < mFirstSteel Or point > mLastSteel Then Exit Function
+    Dim calibration() As Double, stresses() As Double, i As Long
+    mSteel(point).CopyCalibrationPoints calibration, stresses
+    value = -mPlastic(point, mAcceptedBuffer) - mBackstress(point, mAcceptedBuffer) / mSteel(point).ElasticModulus
+    For i = 1 To 6
+        gradient(i) = mDirection(i, point)
+        value = value + strain(i) * gradient(i)
+    Next i
+    lower = calibration(2): upper = calibration(4)
+    TestReadSteelYieldFaces = True
+End Function
+'@
+$codes['CTestMaterialPhaseEquations'] += "`n" + (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'ExactGroupBranchMinimax.txt') -Raw -Encoding UTF8)
+$minimaxTest = Read-Code (Join-Path $root 'tests/modTestCoupledMinimax.bas')
+$delayed = [regex]::Match($minimaxTest, '(?ms)^Private Function TestMinimizeDelayedRows\(.*?^End Function$')
+if (!$delayed.Success) { throw 'Недоступен проверенный отбор неравенств минимакса.' }
+$delayedBody = $delayed.Value.Replace('For Output As #channel', 'For Append As #channel').Replace(
+    '        passes = passes + 1', "        If mOwner.WallTimeExpired Then Exit Function`n        passes = passes + 1")
+$codes['CTestMaterialPhaseEquations'] += "`n" + $delayedBody
+$codes['CCoupledNewtonSolver'] += "`n" + (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'ExactGroupMaterialPlanes.txt') -Raw -Encoding UTF8)
+$hook = '    If rectangular And mTestExactGroupPhase >= 7 Then'
+if (!$codes['CCoupledNewtonSolver'].Contains($hook)) { throw 'Недоступна точка подключения локальной поправки.' }
+$branch = @'
+    If rectangular And mTestExactGroupPhase = 9 Then
+        Dim branchPhase As New CTestMaterialPhaseEquations, branchInitial() As Double, branchResult() As Double
+        seedName = seedName & "; ограничения ветвей при точном восстановлении фазы"
+        If Not branchPhase.Prepare(Me, equations, normalized, fieldRadius, branchInitial, True) Then GoTo RestoreContext
+        solved = branchPhase.TrySolveBranchMinimax(branchInitial, branchResult)
+        If Not branchPhase.TryUnpack(branchResult, squareResult) Then GoTo RestoreContext
+    ElseIf rectangular And mTestExactGroupPhase >= 7 Then
+'@
+$codes['CCoupledNewtonSolver'] = $codes['CCoupledNewtonSolver'].Replace($hook, $branch)
+$finalGate = "    mReducedFieldDetails = ""независимое нелинейное решение"" & hybridDetails`n    If Not hybrid.HasBestPoint Then GoTo RestoreContext"
+if (!$codes['CCoupledNewtonSolver'].Contains($finalGate)) { throw 'Недоступна проверка конечной точки локальной поправки.' }
+$codes['CCoupledNewtonSolver'] = $codes['CCoupledNewtonSolver'].Replace($finalGate, $finalGate.Replace(
+    'If Not hybrid.HasBestPoint Then', 'If mTestExactGroupPhase <> 9 And Not hybrid.HasBestPoint Then'))
+$loop = "    For i = 7 To 8`n        TestHollowCompressionTrial i, material, phase, origin + width, width, startFactor, guess, forecast, anchor`n    Next i"
+if (!$codes['CCoupledFieldContinuation'].Contains($loop)) { throw 'Недоступна парная локальная проверка.' }
+$mode = if ($Combine) { 10 } else { 9 }
+$codes['CCoupledFieldContinuation'] = $codes['CCoupledFieldContinuation'].Replace($loop, @'
+    TestHollowCompressionTrial 7, material, phase, origin + width, width, startFactor, guess, forecast, anchor
+    TestHollowCompressionTrial {MODE}, material, phase, origin + width, width, startFactor, guess, forecast, anchor
+'@.Replace('{MODE}', [string]$mode))
+if ($Combine) {
+    $site = '            seedName = seedName & "; восстановлено " & CStr(phaseMap.Restorations) & ", вне радиуса " & CStr(phaseMap.OutsideRadius)'
+    if (!$codes['CCoupledNewtonSolver'].Contains($site)) { throw 'Недоступен результат штатной поправки.' }
+    $tail = @'
+            If mTestExactGroupPhase = 10 And Not solved And hybrid.HasBestPoint And Not WallTimeExpired Then
+                Dim branchTail() As Double
+                solved = phaseMap.TrySolveBranchMinimax(phaseResult, branchTail, 14, True)
+                phaseResult = branchTail
+                seedName = seedName & "; доуточнение по материальным ветвям"
+            End If
+'@
+    if ($CuttingPlanes) { $tail = $tail.Replace('14, True)', '14, True, True)') }
+    $codes['CCoupledNewtonSolver'] = $codes['CCoupledNewtonSolver'].Replace($site, $tail + "`n" + $site).Replace(
+        'phaseInitial, mTestExactGroupPhase = 7)', 'phaseInitial, mTestExactGroupPhase <> 8)')
+}
+$prepared = [IO.Directory]::CreateDirectory((Join-Path $Output 'Sources')).FullName
+foreach ($name in $codes.Keys) {
+    Set-Content -LiteralPath (Join-Path $prepared "$name.txt") -Value $codes[$name] -Encoding UTF8
+}
+
+if (-not ('ExactGroupBranchWindow' -as [type])) {
+    Add-Type -TypeDefinition @'
+using System;
+using System.Text;
+using System.Threading;
+using System.Runtime.InteropServices;
+public static class ExactGroupBranchWindow {
+    public delegate bool WindowVisitor(IntPtr window, IntPtr context);
+    [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr window, out uint pid);
+    [DllImport("user32.dll")] private static extern bool EnumWindows(WindowVisitor visitor, IntPtr context);
+    [DllImport("user32.dll")] private static extern bool EnumChildWindows(IntPtr window, WindowVisitor visitor, IntPtr context);
+    [DllImport("user32.dll", CharSet=CharSet.Unicode)] private static extern int GetWindowText(IntPtr window, StringBuilder text, int length);
+    [DllImport("user32.dll", CharSet=CharSet.Unicode)] private static extern int GetClassName(IntPtr window, StringBuilder text, int length);
+    [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr window, uint message, IntPtr wp, IntPtr lp);
+    public static Timer WatchCompileDialog(uint pid) {
+        return new Timer(unused => {
+            EnumWindows((window, context) => {
+                uint owner;
+                GetWindowThreadProcessId(window, out owner);
+                if (owner != pid) return true;
+                var name = new StringBuilder(128);
+                GetClassName(window, name, name.Capacity);
+                if (name.ToString() != "#32770") return true;
+                var title = new StringBuilder(128);
+                GetWindowText(window, title, title.Capacity);
+                if (!title.ToString().Contains("Visual Basic")) return true;
+                EnumChildWindows(window, (child, more) => {
+                    var message = new StringBuilder(512);
+                    GetWindowText(child, message, message.Capacity);
+                    if (!message.ToString().Contains("Compile error:")) return true;
+                    PostMessage(window, 0x111, new IntPtr(1), IntPtr.Zero);
+                    return false;
+                }, IntPtr.Zero);
+                return true;
+            }, IntPtr.Zero);
+        }, null, 250, 250);
+    }
+}
+'@
+}
+$prior = @(Get-Process EXCEL -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Id)
+$excel = New-Object -ComObject Excel.Application
+$own = $false
+$book = $null
+try {
+    [uint32]$owner = 0
+    [void][ExactGroupBranchWindow]::GetWindowThreadProcessId([IntPtr]$excel.Hwnd, [ref]$owner)
+    if (!$owner -or $owner -in $prior -or (Get-Process -Id $owner).ProcessName -ine 'EXCEL') {
+        throw 'Не подтверждён отдельный процесс Excel.'
+    }
+    $own = $true
+    [ordered]@{ PID = $owner; StartTime = (Get-Process -Id $owner).StartTime; Workbook = $copy } |
+        ConvertTo-Json | Set-Content -LiteralPath (Join-Path $case 'OwnedExcel.json') -Encoding UTF8
+    $excel.Visible = $false
+    $excel.DisplayAlerts = $false
+    $excel.EnableEvents = $false
+    $excel.AutomationSecurity = 1
+    $book = $excel.Workbooks.Open($copy, 0, $true)
+    if (!$book.ReadOnly) { throw 'Тестовая копия должна быть открыта в режиме чтения.' }
+    foreach ($name in $codes.Keys) {
+        $module = $book.VBProject.VBComponents.Item($name).CodeModule
+        if ($module.CountOfLines) { $module.DeleteLines(1, $module.CountOfLines) }
+        $module.AddFromString($codes[$name])
+    }
+    $excel.VBE.ActiveVBProject = $book.VBProject
+    $compile = $excel.VBE.CommandBars.FindControl(1, 578)
+    if (!$compile) { throw 'Недоступна команда компиляции VBA.' }
+    $watch = [ExactGroupBranchWindow]::WatchCompileDialog($owner)
+    try {
+        if ($compile.Enabled) { $compile.Execute() }
+    } finally { $watch.Dispose() }
+    if ($compile.Enabled) {
+        $pane = $excel.VBE.ActiveCodePane
+        [int]$first = 0; [int]$column = 0; [int]$last = 0; [int]$ending = 0
+        $pane.GetSelection([ref]$first, [ref]$column, [ref]$last, [ref]$ending)
+        throw "Ошибка компиляции $($pane.CodeModule.Parent.Name), строка $($first): $($pane.CodeModule.Lines($first, 1))"
+    }
+    $formed = $excel.Run("'Route.xlsm'!modWorkbookCalculation.FormSectionForWorkbook", $book)
+    $calculated = $excel.Run("'Route.xlsm'!modWorkbookCalculation.RunSectionCalculationForWorkbook", $book, $false)
+    [ordered]@{ SourceSHA256 = $hash; OwnerPID = $owner; ReadOnly = $true; Formation = $formed; Calculation = $calculated } |
+        ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $case 'NativeRun.json') -Encoding UTF8
+    $rows = Get-Content -LiteralPath (Join-Path $case 'TestHollowCompressionProbe.csv')
+    if (@($rows).Count -ne 3) { throw 'В отчёте отсутствует одна из парных проб.' }
+    $rows
+    Get-Content -LiteralPath (Join-Path $case 'TestGroupBranchPasses.csv')
+} finally {
+    try {
+        if ($book) { $book.Close($false) }
+    } finally {
+        try {
+            if ($own) { $excel.Quit() }
+        } finally {
+            [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($excel)
+        }
+    }
+}
+if ((Get-FileHash -LiteralPath $Source -Algorithm SHA256).Hash -ne $hash) { throw 'Исходная книга изменилась.' }

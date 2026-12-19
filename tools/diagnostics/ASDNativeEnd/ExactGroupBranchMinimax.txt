@@ -1,0 +1,91 @@
+' ДЛЯ ТЕСТОВ. Считает поправку с материальными ограничениями в координатах восстановленной фазы.
+Friend Function TrySolveBranchMinimax(ByRef initial() As Double, ByRef solution() As Double, _
+        Optional ByVal maximumPasses As Long = 10, Optional ByVal adjustRadius As Boolean = False, _
+        Optional ByVal useCuttingPlanes As Boolean = False) As Boolean
+    Dim equations As ICoupledEquationSystem: Set equations = Me
+    Dim acceptance As ICoupledEquationAcceptance: Set acceptance = Me
+    Dim residual() As Double, matrix() As Double, trialResidual() As Double, unused() As Double
+    Dim full() As Double, directions() As Double, phaseGradient() As Double, slope As Double
+    Dim planes() As Double, bounds() As Double, widths() As Double, correction() As Double, trial() As Double
+    Dim count As Long, pass As Long, i As Long, cut As Long, fraction As Double
+    Dim before As Double, actual As Double, predicted As Double, accepted As Boolean, agreement As Double
+    Dim projected As Boolean
+    Dim radius As Double: radius = 0.003
+    If adjustRadius Then radius = 0.012
+    solution = initial
+    ReDim widths(1 To mPhysical)
+    For pass = 1 To maximumPasses
+        If mOwner.WallTimeExpired Then Exit Function
+        If Not equations.TryEvaluate(solution, True, residual, matrix) Then Exit Function
+        If acceptance.IsConverged(solution) Then TrySolveBranchMinimax = True: Exit Function
+        If Not TryRestore(solution, full, phaseGradient, slope) Then Exit Function
+        CopyPhaseDirections phaseGradient, slope, directions
+        For i = 1 To mPhysical: widths(i) = radius: Next i
+        If Not mOwner.TestPhaseMaterialPlanes(mSource, full, directions, widths, planes, bounds, count) Then Exit Function
+        Dim optimizer As New CCoupledMinimaxStep
+        projected = False
+        If useCuttingPlanes And count > 0 Then
+            ReDim Preserve planes(1 To mPhysical, 1 To count), bounds(1 To count)
+            projected = TestMinimizeDelayedRows(optimizer, matrix, residual, widths, planes, bounds, correction, predicted, ThisWorkbook.Path)
+        End If
+        If Not projected Then
+            If Not optimizer.TryMinimizeConstrained(matrix, residual, widths, planes, bounds, count, correction, predicted) Then Exit Function
+        End If
+        before = PhaseMechanicalNorm(residual): fraction = 1#: accepted = False
+        For cut = 0 To 11
+            trial = solution
+            For i = 1 To mPhysical: trial(i) = trial(i) + fraction * correction(i): Next i
+            If equations.TryEvaluate(trial, False, trialResidual, unused) Then
+                actual = PhaseMechanicalNorm(trialResidual)
+                If actual < before Then
+                    solution = trial: accepted = True
+                    SaveBranchPass pass, count, fraction, before, predicted, actual
+                    If acceptance.IsConverged(solution) Then TrySolveBranchMinimax = True: Exit Function
+                    If adjustRadius Then
+                        agreement = (before - actual) / GeomMax(0.000000000001, fraction * (before - predicted))
+                        If fraction = 1# And agreement > 0.75 Then radius = GeomMin(0.024, 1.6 * radius)
+                        If fraction < 0.125 Or agreement < 0.1 Then radius = 0.5 * radius
+                    End If
+                    Exit For
+                End If
+            End If
+            fraction = fraction * 0.5
+        Next cut
+        If Not accepted Then
+            SaveBranchPass pass, count, 0#, before, predicted, before
+            radius = radius * 0.25
+        End If
+    Next pass
+End Function
+
+' Производная точного восстановления фазы, включая её смещение вдоль нормали.
+Private Sub CopyPhaseDirections(ByRef gradient() As Double, ByVal slope As Double, ByRef directions() As Double)
+    Dim column As Long, i As Long, reflection As Double, normalStep As Double
+    ReDim directions(1 To mCount, 1 To mPhysical)
+    For column = 1 To mPhysical - 1
+        reflection = 2# * mReflector(column + 1): normalStep = 0#
+        For i = 1 To mPhysical
+            directions(i, column) = -reflection * mReflector(i)
+            If i = column + 1 Then directions(i, column) = directions(i, column) + 1#
+            normalStep = normalStep + gradient(i) * directions(i, column)
+        Next i
+        normalStep = normalStep / slope
+        For i = 1 To mPhysical: directions(i, column) = directions(i, column) - normalStep * mNormal(i): Next i
+    Next column
+    normalStep = gradient(mCount) / slope
+    For i = 1 To mPhysical: directions(i, mPhysical) = -normalStep * mNormal(i): Next i
+    directions(mCount, mPhysical) = 1#
+End Sub
+
+Private Function PhaseMechanicalNorm(ByRef residual() As Double) As Double
+    Dim i As Long
+    For i = 1 To UBound(residual): PhaseMechanicalNorm = GeomMax(PhaseMechanicalNorm, Abs(residual(i))): Next i
+End Function
+
+Private Sub SaveBranchPass(ByVal pass As Long, ByVal count As Long, ByVal fraction As Double, _
+        ByVal before As Double, ByVal predicted As Double, ByVal actual As Double)
+    Dim channel As Long: channel = FreeFile
+    Open ThisWorkbook.Path & "\TestGroupBranchPasses.csv" For Append As #channel
+    Write #channel, pass, count, fraction, before, predicted, actual
+    Close #channel
+End Sub
