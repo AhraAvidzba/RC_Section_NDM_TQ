@@ -18,6 +18,7 @@ param(
     [ValidateRange(1.05,2.0)][double]$PhaseSpan,
     [switch]$SlabProjectionReserve,
     [switch]$RecomputeArcBasis,
+    [switch]$ReuseArcBasis,
     [switch]$TraceArcCorrections,
     [switch]$ArcSecantRepair,
     [switch]$ArcDirectFirst,
@@ -26,6 +27,8 @@ param(
     [switch]$ProbeDirections,
     [switch]$ProbeSeeds,
     [switch]$ColdWindowHandoff,
+    [switch]$CostWindowHandoff,
+    [switch]$PostPeakArcGrowth,
     [ValidateSet('Window','Last','Tangent','TangentThenWindow','FiniteTangent','WindowThenLast')][string]$PhaseDirection = 'Window',
     [ValidateRange(0.001,2.0)][double]$InitialPhasePermille = 0.05,
     [ValidateRange(0.001,2.0)][double]$MaximumPhasePermille = 0.25,
@@ -61,6 +64,7 @@ if ($SlabProjectionReserve -and (!$usesPhaseSpan -or !$PSBoundParameters.Contain
     throw 'Резерв проекции проверяется в фазовом диапазоне при снятии невязки.'
 }
 if ($RecomputeArcBasis -and !$usesPhaseSpan) { throw 'Пересчёт базиса проверяется в изолированной фазовой поправке.' }
+if ($ReuseArcBasis -and !$RecomputeArcBasis) { throw 'Повторное применение базиса требует изолированной фазовой поправки.' }
 if ($TraceArcCorrections -and !$ArcMinimax) { throw 'Трассировка относится к минимаксной поправке.' }
 if ($ArcSecantRepair -and (!$usesPhaseSpan -or !$RecomputeArcBasis)) {
     throw 'Секущая поправка проверяется в фазовом диапазоне с пересчётом базиса.'
@@ -79,6 +83,10 @@ if ($ProbeSeeds -and (!$FollowPhase -or !$ArcMinimax -or $ProbeDirections -or $P
 }
 if ($ColdWindowHandoff -and (!$FollowPhase -or !$ArcMinimax -or $ProbeDirections -or $ProbeSeeds)) {
     throw 'Холодное переключение проверяется только при непрерывном фазовом продолжении.'
+}
+if ($CostWindowHandoff -and !$ColdWindowHandoff) { throw 'Учёт стоимости шага применяется при холодном переключении.' }
+if ($PostPeakArcGrowth -and (!$ColdWindowHandoff -or !$usesPhaseSpan)) {
+    throw 'Рост шага после пика проверяется в холодном продолжении с фазовым диапазоном.'
 }
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../..')).Path
 $Source = (Resolve-Path -LiteralPath $Source).Path
@@ -132,6 +140,9 @@ if ($RecomputeArcBasis) {
     $simplex = $simplex.Replace($ratioSite, $ratioTrial)
     $simplex = $simplex.Replace('Option Explicit', "Option Explicit`nPrivate mArcBasisProbe As Boolean")
     $simplex = $simplex.Replace($basisSite, $basisSite + "`n" + '    If mArcBasisProbe Then Call TestRecomputeBasis(matrix, residual, norm, planes, bounds)')
+    if ($ReuseArcBasis) {
+        $simplex = & (Join-Path $PSScriptRoot 'Enable-ArcBasisReuse.ps1') -Source $simplex
+    }
     $simplex += "`n" + (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'RecomputeArcBasis.txt') -Raw -Encoding UTF8)
     $codes['CCoupledMinimaxStep'] = $simplex + @'
 
@@ -311,6 +322,20 @@ if ($ProjectedLoad) {
         if (!$codes[$moduleName].Contains($probeSite)) { throw 'Недоступна изолированная линейная поправка.' }
         $codes[$moduleName] = $codes[$moduleName].Replace($probeSite, '        optimizer.TestEnableArcBasisProbe' + "`n" + $probeSite)
     }
+    if ($ReuseArcBasis) {
+        $reuseSite = '        If Not optimizer.TryMinimizeConstrained(matrix, residual, widths, planes, bounds, count, movement, predicted) Then'
+        if (!$codes[$moduleName].Contains($reuseSite)) { throw 'Недоступен учёт повторного использования базиса.' }
+        $codes[$moduleName] = $codes[$moduleName].Replace($reuseSite, @'
+        optimizer.EnableBasisReuse
+        Dim stepReady As Boolean, channel As Long
+        stepReady = optimizer.TryMinimizeConstrained(matrix, residual, widths, planes, bounds, count, movement, predicted)
+        channel = FreeFile
+        Open ThisWorkbook.Path & "\TestArcBasisReuse.csv" For Append As #channel
+        Write #channel, count, optimizer.PivotCount, Abs(CLng(optimizer.TestReusedArcBasis)), Abs(CLng(stepReady))
+        Close #channel
+        If Not stepReady Then
+'@)
+    }
     $begin = '            Set phaseEquations = phaseMap: Set phaseAcceptance = phaseMap'
     $end = '            If mTestExactGroupPhase >= 10 And Not solved And hybrid.HasBestPoint And Not WallTimeExpired Then'
     $sourceCode = $codes['CCoupledNewtonSolver']
@@ -455,11 +480,30 @@ if ($TerminalWitness -or $FollowPhase) {
         if (!$continuation.Contains($insertion) -or !$continuation.Contains($recorded) -or !$continuation.Contains($entry)) {
             throw 'Недоступна точка холодного переключения по принятой истории.'
         }
-        $coldCall = "        If TestColdWindowHandoff(factor, $maxWidth, $reserve, $preferred, $kind, $PhaseCalls, $phaseSpanValue) Then Exit Sub"
+        $costHandoff = if ($CostWindowHandoff) { 'True' } else { 'False' }
+        $postPeak = if ($PostPeakArcGrowth) { 'True' } else { 'False' }
+        $coldCall = "        If TestColdWindowHandoff(factor, $maxWidth, $reserve, $preferred, $kind, $PhaseCalls, $phaseSpanValue, $costHandoff, $postPeak) Then Exit Sub"
         $continuation = $continuation.Replace($recorded + "`n", '').Replace($entry + "`n", '').Replace(
             $insertion, $insertion.Replace('        If Not AdvanceField(factor) Then', $coldCall + "`n" + '        If Not AdvanceField(factor) Then'))
+        if ($CostWindowHandoff) {
+            $stepBegin = '        Dim testStockStarted As Double: testStockStarted = mBudget.ElapsedSeconds'
+            $continuation = $continuation.Replace($coldCall + "`n", $coldCall + "`n" + $stepBegin + "`n")
+            $stock = @'
+            StopUnfinished mBudget.IsExpired
+            Exit Sub
+        End If
+        If Not mDesignBranch Is Nothing Then
+'@
+            if (!$continuation.Contains($stock)) { throw 'Недоступен учёт завершённого штатного шага.' }
+            $continuation = $continuation.Replace($stock, $stock.Replace('        If Not mDesignBranch Is Nothing Then',
+                '        TestRegisterStockCost mBudget.ElapsedSeconds - testStockStarted' + "`n" + '        If Not mDesignBranch Is Nothing Then'))
+        }
         $continuation = [regex]::Replace($continuation,'(?ms)^Private Sub TestLoadCondensedPrefix\(.*?^End Sub\n','')
-        $continuation += "`n" + (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TestColdWindowHandoff.txt') -Raw -Encoding UTF8)
+        $coldCode = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TestColdWindowHandoff.txt') -Raw -Encoding UTF8).Replace("`r`n", "`n")
+        $costStorage = "Private mTestStockCosts(1 To 10) As Double`nPrivate mTestStockCount As Long"
+        if (!$coldCode.Contains($costStorage)) { throw 'Недоступно окно стоимости штатной поправки.' }
+        $continuation = $continuation.Replace('Option Explicit', "Option Explicit`n" + $costStorage)
+        $continuation += "`n" + $coldCode.Replace($costStorage, '')
     }
     $codes['CCoupledFieldContinuation'] = $continuation
 }
@@ -611,8 +655,10 @@ try {
         PhaseDirection = $PhaseDirection; ProbeSeeds = [bool]$ProbeSeeds; ProtectMaterialFaces = [bool]$ProtectMaterialFaces;
         DefectFraction = $DefectFraction; DefectStageShare = $DefectStageShare; ColdWindowHandoff = [bool]$ColdWindowHandoff;
         PhaseSpan = $(if ($usesPhaseSpan) { $PhaseSpan } else { 1.0 }); SlabProjectionReserve = [bool]$SlabProjectionReserve
-        RecomputeArcBasis = [bool]$RecomputeArcBasis; TraceArcCorrections = [bool]$TraceArcCorrections
-        ArcSecantRepair = [bool]$ArcSecantRepair; ArcDirectFirst = [bool]$ArcDirectFirst }
+        RecomputeArcBasis = [bool]$RecomputeArcBasis; ReuseArcBasis = [bool]$ReuseArcBasis
+        TraceArcCorrections = [bool]$TraceArcCorrections
+        ArcSecantRepair = [bool]$ArcSecantRepair; ArcDirectFirst = [bool]$ArcDirectFirst
+        CostWindowHandoff = [bool]$CostWindowHandoff; PostPeakArcGrowth = [bool]$PostPeakArcGrowth }
     if ($TerminalWitness -or $FollowPhase) {
         if (!$readbackError) {
             try {

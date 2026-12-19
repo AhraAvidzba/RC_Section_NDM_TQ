@@ -1,11 +1,14 @@
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Рассчитывает новое равновесие по секущей окна принятых полей и управляет шириной шага.
-Private Sub TestFollowWindowPhase(ByVal factor As Double, ByVal initialWidth As Double, _
+Private Sub TestFollowWindowPhase(ByRef factor As Double, ByVal initialWidth As Double, _
         ByVal maximumWidth As Double, ByVal projectedReserve As Boolean, ByVal projectedFirst As Boolean, _
         Optional ByVal directionKind As Long = 0, Optional ByVal phaseCalls As Long = 40, _
-        Optional ByVal applySearchStops As Boolean = False, Optional ByVal phaseSpan As Double = 1#)
+        Optional ByVal applySearchStops As Boolean = False, Optional ByVal phaseSpan As Double = 1#, _
+        Optional ByVal early As Boolean = False, Optional ByRef finished As Boolean = True, _
+        Optional ByVal growAfterPeak As Boolean = False)
     Dim width As Double, done As Boolean, adaptive As Boolean, direction As Long, maximumCalls As Long, startingUse As Double
-    Dim followTurn As Boolean, alignment As Double
+    Dim followTurn As Boolean, alignment As Double, firstProbe As Boolean
+    finished = True: firstProbe = early
     width = initialWidth
     adaptive = (directionKind = 3): direction = directionKind
     If adaptive Then
@@ -14,10 +17,13 @@ Private Sub TestFollowWindowPhase(ByVal factor As Double, ByVal initialWidth As 
     followTurn = (directionKind = 5)
     If followTurn Then direction = 0
     Do While Not mBudget.IsExpired
+        If growAfterPeak Then width = GeomMin(width, TestPostPeakWidthLimit(factor, maximumWidth))
         maximumCalls = phaseCalls
         If adaptive And direction = 0 Then maximumCalls = 40
+        If firstProbe Then maximumCalls = CLng(GeomMin(maximumCalls, 60#))
         If Not TestAdvanceWindowPhase(factor, width, done, projectedReserve, projectedFirst, direction, maximumCalls, _
-            alignment, phaseSpan) Then Exit Do
+            alignment, phaseSpan, firstProbe) Then Exit Do
+        firstProbe = False
         If done Then
             If FinishMaterialEnd Then Exit Sub
         End If
@@ -31,16 +37,36 @@ Private Sub TestFollowWindowPhase(ByVal factor As Double, ByVal initialWidth As 
         End If
         ' После выраженного поворота последнее принятое приращение описывает новую ветвь точнее длинного окна.
         If followTurn And alignment < Sqr(0.5) Then direction = 1
-        width = GeomMin(maximumWidth, 1.3 * width)
+        width = 1.3 * width
+        If Not growAfterPeak Then width = GeomMin(maximumWidth, width)
     Loop
+    If early And Not mBudget.IsExpired Then
+        mSolver.DiscardStep
+        finished = False
+        Exit Sub
+    End If
     StopUnfinished mBudget.IsExpired, "Оконное фазовое продолжение не подтвердило материальное окончание."
 End Sub
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Допускает крупный шаг после двух принятых состояний ниже области неопределённости пика.
+' При возврате нагрузки к этой области следующий шаг опять ограничивается основной шириной.
+Private Function TestPostPeakWidthLimit(ByVal factor As Double, ByVal initial As Double) As Double
+    TestPostPeakWidthLimit = initial
+    If mPolicy.StopAfterFirstPeak Or mPeak <= 0# Or mFields.Count < 2 Then Exit Function
+    Dim margin As Double, prior As Double, fraction As Double
+    margin = mPolicy.PeakTolerance(mPeak)
+    If mPeak - factor <= margin Then Exit Function
+    mTrace.ReadPoint mFields.Count - 1, fraction, prior
+    If fraction = 1# And mPeak - prior > margin Then TestPostPeakWidthLimit = 2# * initial
+End Function
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Сохраняет геометрию физического шага и подбирает его ширину без сброса принятой истории.
 Private Function TestAdvanceWindowPhase(ByRef factor As Double, ByRef width As Double, _
         ByRef done As Boolean, ByVal projectedReserve As Boolean, ByVal projectedFirst As Boolean, _
-        ByVal directionKind As Long, ByVal maximumCalls As Long, ByRef alignment As Double, ByVal phaseSpan As Double) As Boolean
+        ByVal directionKind As Long, ByVal maximumCalls As Long, ByRef alignment As Double, ByVal phaseSpan As Double, _
+        ByVal earlyProbe As Boolean) As Boolean
     Dim anchor() As Double, previous() As Double, motion() As Double, phase() As Double
     Dim field() As Double, forecast() As Double, actual() As Double, original() As Double
     Dim origin As Double, spacing As Double, coordinate As Double, current As Double, guess As Double, rate As Double
@@ -79,6 +105,7 @@ Private Function TestAdvanceWindowPhase(ByRef factor As Double, ByRef width As D
                 errorUse = mSolver.CandidateEquilibriumUse(mAbsolute, mRelative)
                 accepted = (current > 0# And current <= mMaximum And use <= 1# And errorUse <= 1# And _
                     TestWindowStepFits(moved, forward, width, trialSpan))
+                If earlyProbe And current <= factor Then accepted = False
                 If trialSpan > 1# Then foundWidth = forward: foundCoordinate = origin + forward
                 If accepted And mPolicy.IsMaterialStrainLocalized(use) Then
                     original = field: originalFactor = current
@@ -123,6 +150,7 @@ Private Function TestAdvanceWindowPhase(ByRef factor As Double, ByRef width As D
             End If
             mSolver.DiscardStep
         Next choice
+        If earlyProbe Then Exit Function
         width = 0.5 * width
     Next cut
 End Function

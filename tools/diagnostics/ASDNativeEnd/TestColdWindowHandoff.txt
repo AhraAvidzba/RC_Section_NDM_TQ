@@ -1,9 +1,15 @@
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
-' Пробует оконный корректор при резком замедлении положительного роста принятой нагрузки.
+' Хранит длительности принятых штатных шагов до начала фазового продолжения.
+Private mTestStockCosts(1 To 10) As Double
+Private mTestStockCount As Long
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Пробует оконный корректор при замедлении роста нагрузки или росте стоимости двух шагов.
 ' Ширина берётся из фактической истории. Идентификаторы сечения и пути не используются.
-Private Function TestColdWindowHandoff(ByVal factor As Double, ByVal maximumWidth As Double, _
+Private Function TestColdWindowHandoff(ByRef factor As Double, ByVal maximumWidth As Double, _
         ByVal projectedReserve As Boolean, ByVal projectedFirst As Boolean, _
-        ByVal directionKind As Long, ByVal phaseCalls As Long, ByVal phaseSpan As Double) As Boolean
+        ByVal directionKind As Long, ByVal phaseCalls As Long, ByVal phaseSpan As Double, ByVal useCost As Boolean, _
+        ByVal growAfterPeak As Boolean) As Boolean
     If mDesignIndex <= 0 Or mFields.Count - mDesignIndex < LONG_WINDOW Or factor <> mPeak Then Exit Function
     If mBudget.IsExpired Then Exit Function
     Dim fraction As Double, last As Double, before As Double, oldest As Double, latest As Double
@@ -15,7 +21,12 @@ Private Function TestColdWindowHandoff(ByVal factor As Double, ByVal maximumWidt
     If fraction <> 1# Then Exit Function
     latest = factor - last
     If latest < 0# Or GeomMin(last - before, before - oldest) <= 0# Then Exit Function
-    If latest > 0.125 * GeomMin(last - before, before - oldest) Then Exit Function
+    Dim early As Boolean, referenceCost As Double, recentCost As Double, finished As Boolean
+    If latest > 0.125 * GeomMin(last - before, before - oldest) Then
+        If Not useCost Then Exit Function
+        If Not TestStockCostSurge(referenceCost, recentCost) Then Exit Function
+        early = True
+    End If
 
     Dim width As Double, channel As Long
     width = GeomMin(maximumWidth, MedianStep(LONG_WINDOW))
@@ -24,6 +35,43 @@ Private Function TestColdWindowHandoff(ByVal factor As Double, ByVal maximumWidt
     Open ThisWorkbook.Path & "\TestColdWindowHandoff.csv" For Append As #channel
     Write #channel, mFields.Count, factor, latest, last - before, before - oldest, width, mBudget.ElapsedSeconds
     Close #channel
-    TestFollowWindowPhase factor, width, maximumWidth, projectedReserve, projectedFirst, directionKind, phaseCalls, True, phaseSpan
-    TestColdWindowHandoff = True
+    If early Then
+        channel = FreeFile
+        Open ThisWorkbook.Path & "\TestCostWindowHandoff.csv" For Append As #channel
+        Write #channel, mFields.Count, factor, referenceCost, recentCost, mBudget.ElapsedSeconds
+        Close #channel
+        mTestStockCount = 0
+    End If
+    TestFollowWindowPhase factor, width, maximumWidth, projectedReserve, projectedFirst, directionKind, phaseCalls, True, _
+        phaseSpan, early, finished, growAfterPeak
+    TestColdWindowHandoff = finished
+End Function
+
+' Добавляет время решателя за один принятый штатный шаг в окно длительностей.
+Private Sub TestRegisterStockCost(ByVal seconds As Double)
+    If seconds <= 0# Then Exit Sub
+    Dim i As Long
+    If mTestStockCount = UBound(mTestStockCosts) Then
+        For i = 1 To mTestStockCount - 1: mTestStockCosts(i) = mTestStockCosts(i + 1): Next i
+    Else
+        mTestStockCount = mTestStockCount + 1
+    End If
+    mTestStockCosts(mTestStockCount) = seconds
+End Sub
+
+' Сопоставляет два последних шага с медианой восьми предшествующих длительностей.
+Private Function TestStockCostSurge(ByRef reference As Double, ByRef recent As Double) As Boolean
+    If mTestStockCount < UBound(mTestStockCosts) Then Exit Function
+    Dim samples(1 To 8) As Double, i As Long, j As Long, item As Double
+    For i = 1 To UBound(samples)
+        j = i: item = mTestStockCosts(i)
+        Do While j > 1
+            If samples(j - 1) <= item Then Exit Do
+            samples(j) = samples(j - 1): j = j - 1
+        Loop
+        samples(j) = item
+    Next i
+    reference = 0.5 * (samples(4) + samples(5))
+    recent = GeomMin(mTestStockCosts(9), mTestStockCosts(10))
+    TestStockCostSurge = (recent >= 3# * reference)
 End Function

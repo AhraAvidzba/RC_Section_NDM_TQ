@@ -84,6 +84,15 @@ def verify_vba_case(arc, state, pilot, label, prefix_size, search_seconds, cold=
         np.testing.assert_allclose(max(checked[key] for key in ('concrete', 'hoop', 'longitudinal')),
                                    use, atol=1.e-8, rtol=0.)
         arc['CHECK']['take'](section, law, dense, field)
+    if 'Strength' not in passport:
+        assert passport.get('ExcelReadbackError') in ('StrengthSummaryUnavailable', '0x80010100')
+        report = (case / 'RC_Section_NDM_execution_report.txt').read_text(encoding='utf-16')
+        maximum = re.search(r'Лимит \d+ с[^\r\n]*предел деформаций не достигнут\. Достигнуто λ = ([\d.E+-]+)', report)
+        assert maximum and 'Пакетный расчет завершен.' in report and np.all(rows[:, 10] == 0.)
+        np.testing.assert_allclose(float(maximum[1].rstrip('.')), max(states[:, 1]), atol=5.1e-7, rtol=0.)
+        print(f'{label}. TimeOut по завершённому журналу, найдено {len(rows)} новых полей, '
+              f'максимум {max(states[:, 1]):.9f}.')
+        return states, rows, 'TimeOut'
     strength = passport['Strength']
     assert strength[29] == 'OK'
     status = strength[51]
