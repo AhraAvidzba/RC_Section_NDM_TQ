@@ -9,6 +9,9 @@ param(
     [switch]$UseCompiledContinuation,
     [string]$MaterialEndPrefix,
     [string]$MaterialEndWitness,
+    [switch]$PolishMaterialWitness,
+    [switch]$PrepareMaterialPolishBasis,
+    [switch]$UseMaterialRemainderObjective,
     [switch]$TestMaterialPeakSupport,
     [switch]$TestPeakAdjointVariation,
     [ValidateRange(3,100000)][int]$TestPeakSupportPoint,
@@ -62,6 +65,11 @@ if (($MaterialEndPrefix -or $MaterialEndWitness -or $PhaseOnlyAfterPrefix) -and
      ([bool]$MaterialEndWitness -eq [bool]$PhaseOnlyAfterPrefix) -or $LeadCompressionTurn)) {
     throw 'Для локальной проверки нужны точная сборка, префикс и один режим проверки.'
 }
+if ($PolishMaterialWitness -and !$MaterialEndWitness) {throw 'Для уточнения записанного поля нужна материальная проба.'}
+if ($PrepareMaterialPolishBasis -and !$PolishMaterialWitness -and !$LocalTurnCompressionHandoff) {
+    throw 'Базис материального уточнения проверяется на записанной или холодной ветви.'
+}
+if ($UseMaterialRemainderObjective -and !$PrepareMaterialPolishBasis) {throw 'Материальной цели нужна подготовка базиса.'}
 if (($TestMaterialPeakSupport -or $PeakSupportWitness) -and !$MaterialEndWitness -and
     !($PeakSupportWitness -and $LocalTurnCompressionHandoff)) {
     throw 'Для проверки максимума нужна подтверждаемая материальная точка.'
@@ -142,7 +150,7 @@ $compile=@'
 $ErrorActionPreference='Stop'
 & './tools/build_workbook/Update-PrivateWorkbookCode.ps1' -WorkbookPath 'docs/regression/Test.xlsm' -ModuleNames @('CCoupledFieldPeakSearch')
 '@
-if ($TestMaterialPeakSupport -or $PeakSupportWitness -or $ProfilePhaseCorrections) {
+if ($TestMaterialPeakSupport -or $PeakSupportWitness -or $ProfilePhaseCorrections -or $PrepareMaterialPolishBasis) {
     $module='CCoupledNewtonSolver'
     if ($module -notin $build.Modules) {throw 'Нужна проверенная сборка корректора.'}
     $original=[IO.File]::ReadAllText((Join-Path $source "src/$module.cls"))
@@ -151,6 +159,12 @@ if ($TestMaterialPeakSupport -or $PeakSupportWitness -or $ProfilePhaseCorrection
             -UseSpectralPhaseTangent:$UseSpectralPhaseTangent -UseRectangularPhaseQR:$UseRectangularPhaseQR `
             -TracePhaseContraction:$TracePhaseContraction -ReusePhaseResidual:$ReusePhaseResidual `
             -UsePhaseMinimaxRescue:$UsePhaseMinimaxRescue
+    }
+    if ($PrepareMaterialPolishBasis) {
+        $original=& (Join-Path $PSScriptRoot 'ASDNativeEnd/Add-MaterialPolishBasis.ps1') -Source $original
+    }
+    if ($UseMaterialRemainderObjective) {
+        $original=& (Join-Path $PSScriptRoot 'ASDNativeEnd/Add-MaterialRemainderObjective.ps1') -Source $original
     }
     if ($TestMaterialPeakSupport -or $PeakSupportWitness) {
         $experimentName=if ($TestPeakAdjointVariation) {'PeakAdjointVariation.txt'} else {'PeakFixedLoad.txt'}
@@ -192,6 +206,31 @@ if ($TraceAttempts) {
         }
         foreach ($name in 'CondensedPrefix.txt',$testSource) {
             $continuation += [Environment]::NewLine + [IO.File]::ReadAllText((Join-Path $PSScriptRoot "ASDNativeEnd/$name"))
+        }
+        if ($PolishMaterialWitness) {
+            $continuation=& (Join-Path $PSScriptRoot 'ASDNativeEnd/Add-MaterialPolishTrace.ps1') -Source $continuation
+            $signature='Private Function TestMeasureRecordedWitness(ByRef field() As Double, ByVal factor As Double,'
+            $condition='        If estimate + remainder > mPolicy.MaterialTolerance(factor, factor) Then GoTo Logged'
+            foreach ($site in $signature,$condition) {
+                if ($continuation.Split([string[]]@($site),[StringSplitOptions]::None).Length -ne 2) {
+                    throw "Изменилась точка уточнения записанного материального поля. $site"
+                }
+            }
+            $polish=@'
+        If estimate + remainder > mPolicy.MaterialTolerance(factor, factor) Then
+            mUncertainty = estimate: mRemainder = remainder
+            If Not TryRefineMaterialAdjoint(material, phase, coordinate, anchor, previous, _
+                    prior, extent, advance / extent, trial, factor) Then GoTo Logged
+            field = trial: estimate = mUncertainty: remainder = mRemainder
+            norm = mSolver.CandidateEquilibriumUse(mAbsolute, mRelative)
+            use = mSolver.GoverningMaterialUse(False, point, kind, criticalStation:=side)
+            length = mSolver.SpatialFieldDistance(anchor, field)
+            advance = 0#
+            For i = 1 To UBound(phase): advance = advance + phase(i) * (field(i) - anchor(i)): Next i
+        End If
+'@
+            $continuation=$continuation.Replace($signature,$signature.Replace('ByVal factor','ByRef factor'))
+            $continuation=$continuation.Replace($condition,$polish)
         }
     }
     if ($LeadCompressionTurn) {
@@ -306,6 +345,31 @@ if ($TraceAttempts) {
         if ($UseShortPhaseCorrection) {
             $continuation=& (Join-Path $PSScriptRoot 'ASDNativeEnd/Add-ShortPhaseCorrection.ps1') -Source $continuation
         }
+    }
+    if ($UseMaterialRemainderObjective) {
+        $region=$continuation.IndexOf('Private Function TryRefineMaterialAdjoint(', [StringComparison]::Ordinal)
+        if ($region -lt 0) {throw 'Нет материальной поправки для обновления цели.'}
+        $end=$continuation.IndexOf('End Function',$region,[StringComparison]::Ordinal)
+        if ($end -lt 0) {throw 'Не найдена граница материальной поправки.'}
+        $body=$continuation.Substring($region,$end-$region)
+        $anchor='    aim = material.ValueAt(field): best = field: current = factor'
+        $measure=@'
+    Dim referenceUse As Double, targetUse As Double, remainderSlope As Double, objective As Double
+    targetUse = aim / material.LimitValue: referenceUse = material.ValueAt(anchor) / material.LimitValue
+    If targetUse <= referenceUse Or targetUse > 1# Then Exit Function
+    remainderSlope = (1# - targetUse) / (targetUse - referenceUse)
+'@
+        $prepare='mSolver.TryPrepareMaterialAdjoint(stepLength, mAbsolute, mRelative, weighted, planes, bounds, widths, strainTolerance)'
+        $solve='mSolver.TryMaterialAdjointDirection(weighted, planes, bounds, widths, stepLength, radius, motion, normals, margins, speeds, signCount)'
+        foreach ($site in $anchor,$prepare,$solve) {
+            if ($body.Split([string[]]@($site),[StringSplitOptions]::None).Length -ne 2) {
+                throw "Изменилась точка передачи цели материальной поправки. $site"
+            }
+        }
+        $body=$body.Replace($anchor,$anchor+[Environment]::NewLine+$measure)
+        $body=$body.Replace($prepare,$prepare.TrimEnd(')')+', _'+[Environment]::NewLine+'                    current, prior, remainderSlope, objective)')
+        $body=$body.Replace($solve,$solve.TrimEnd(')')+', objective)')
+        $continuation=$continuation.Substring(0,$region)+$body+$continuation.Substring($end)
     }
     $hooks = @(
         @('mSolver.AcceptStep: mFields.Add field: mTrace.Add 1#, found: mAccepted = mAccepted + 1',
