@@ -1,6 +1,9 @@
 ﻿# ДЛЯ ТЕСТОВ. Собирает расчётные модули из рабочей ветки без подмены начального шага и контрольных вставок.
 param([Parameter(Mandatory)][string]$Destination,
       [ValidatePattern('^[0-9A-Fa-f]{7,40}$')][string]$SourceRevision,
+      [switch]$UpdateMaterials,
+      [ValidateSet('Reuse','Verify')][string]$ReserveLinearization,
+      [switch]$BackboneFallback,
       [ValidateSet('Circle','PointedSection','Rectangle','HollowRectangle','CompositeRectangles')][string]$Geometry,
       [ValidateRange(1,63)][int]$Mask,
       [ValidateSet('full','peak','both')][string]$Mode = 'full')
@@ -16,10 +19,16 @@ $sentinel = Join-Path (Join-Path $root 'HollowAdaptiveTrialTolerance20261218') $
 if (!$proof.Compiled -or $proof.ProductionChanged -or (Get-FileHash -LiteralPath $original).Hash -cne $proof.WorkbookSHA256 -or
     (Get-FileHash -LiteralPath $sentinel).Hash -cne $proof.ProductionSHA256) {throw 'Нарушена контрольная сумма исходной книги.'}
 $modules = @('CCoupledLoadContinuation','CCoupledSectionAnalysis','CCoupledFieldContinuation','CCoupledNewtonSolver','CCoupledHybridSolver','CCoupledFieldPeakSearch','CCoupledMinimaxStep')
+$materialModules = @()
+if ($UpdateMaterials) {
+    $materialModules = @('CCoupledASDFlow','CCoupledConcreteBackbone','CCoupledConcreteResponse','CCoupledReinforcedResponse')
+    $modules += $materialModules
+}
 $utf8 = [Text.UTF8Encoding]::new($true)
 $sources = @{}
 foreach ($module in $modules) {
-    $modulePath="src/Solver/$module.cls"
+    $directory = if ($module -in $materialModules) {'Materials'} else {'Solver'}
+    $modulePath="src/$directory/$module.cls"
     if ($SourceRevision) {
         $lines=@(git show "${SourceRevision}:$modulePath")
         if ($LASTEXITCODE -ne 0 -or !$lines.Count) {throw "Не прочитан исходник $modulePath в $SourceRevision."}
@@ -27,6 +36,18 @@ foreach ($module in $modules) {
     } else {
         $sources[$module]=[IO.File]::ReadAllText((Resolve-Path -LiteralPath $modulePath).Path)
     }
+}
+if ($ReserveLinearization) {
+    $probe = & (Join-Path $PSScriptRoot 'Add-ReserveLinearizationReuse.ps1') `
+        -Hybrid $sources.CCoupledHybridSolver -Newton $sources.CCoupledNewtonSolver -Verify:($ReserveLinearization -eq 'Verify')
+    $sources.CCoupledHybridSolver = $probe.Hybrid
+    $sources.CCoupledNewtonSolver = $probe.Newton
+}
+if ($BackboneFallback) {
+    $probe = & (Join-Path $PSScriptRoot 'Add-BackboneFallback.ps1') `
+        -Continuation $sources.CCoupledFieldContinuation -Newton $sources.CCoupledNewtonSolver
+    $sources.CCoupledFieldContinuation = $probe.Continuation
+    $sources.CCoupledNewtonSolver = $probe.Newton
 }
 foreach ($directory in 'docs/regression','src','tests','tools/build_workbook','workbook/output','Temp') {
     [void](New-Item -ItemType Directory -Path (Join-Path $target $directory))
@@ -37,10 +58,10 @@ Copy-Item -LiteralPath $sentinel -Destination (Join-Path $target $production)
 foreach ($module in $modules) {[IO.File]::WriteAllText((Join-Path $target "src/$module.cls"),$sources[$module],$utf8)}
 Get-ChildItem -LiteralPath (Join-Path $source 'tools/build_workbook') -File | Where-Object Extension -in '.ps1','.json' |
     ForEach-Object {Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $target 'tools/build_workbook')}
-$compile = @'
-$ErrorActionPreference='Stop'
-& './tools/build_workbook/Update-PrivateWorkbookCode.ps1' -WorkbookPath 'docs/regression/Test.xlsm' -ModuleNames @('CCoupledLoadContinuation','CCoupledSectionAnalysis','CCoupledFieldContinuation','CCoupledNewtonSolver','CCoupledHybridSolver','CCoupledFieldPeakSearch','CCoupledMinimaxStep')
-'@
+$compile = @"
+`$ErrorActionPreference='Stop'
+& './tools/build_workbook/Update-PrivateWorkbookCode.ps1' -WorkbookPath 'docs/regression/Test.xlsm' -ModuleNames @('$($modules -join "','")')
+"@
 [IO.File]::WriteAllText((Join-Path $target 'Compile.ps1'),$compile,$utf8)
 $env:TEMP=Join-Path $target 'Temp'
 $env:TMP=$env:TEMP
