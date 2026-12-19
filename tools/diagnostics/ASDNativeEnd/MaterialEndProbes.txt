@@ -1,0 +1,66 @@
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Сопоставляет три уточнения одного кандидата при неизменной предыстории и физических порогах.
+Private Function TestCompareMaterialRefinements(ByVal material As CCoupledFieldMaterialControl, ByRef phase() As Double, _
+        ByVal coordinate As Double, ByRef anchor() As Double, ByRef older() As Double, ByVal prior As Double, _
+        ByVal previousLength As Double, ByVal width As Double, ByRef field() As Double, ByRef factor As Double) As Boolean
+    Dim mode As Long, revision As Long, channel As Long, start As Double, length As Double
+    Dim trial() As Double, candidate As Double, use As Double, estimate As Double, remaining As Double
+    Dim baseEstimate As Double, baseRemaining As Double, endEstimate As Double, endRemaining As Double
+    Dim solved As Boolean, measured As Boolean, forward As Double, previous As Double, moved As Double
+    revision = mSolver.AcceptedRevision: length = width * previousLength
+    For mode = 1 To 3
+        If mBudget.IsExpired Then Exit Function
+        start = mBudget.ElapsedSeconds: solved = False: measured = False: candidate = factor
+        trial = field
+        If Not MeasureMaterialStep(material, phase, coordinate, anchor, field, length, prior, 0#, _
+                trial, factor, mUncertainty, mRemainder) Then Exit Function
+        baseEstimate = mUncertainty: baseRemaining = mRemainder
+        Select Case mode
+            Case 1
+                solved = TryRefineMaterialEvent(material, phase, coordinate, prior, trial, candidate)
+            Case 2
+                use = material.ValueAt(field) / material.LimitValue
+                If Not RefineMaterialEquilibrium(material, phase, coordinate, prior, length, trial, candidate, use, solved) Then solved = False
+            Case 3
+                solved = TestRefineAdjoint(material, phase, coordinate, anchor, older, prior, previousLength, width, trial, candidate)
+        End Select
+        If revision <> mSolver.AcceptedRevision Then InvalidInput "В уточнении изменена принятая история."
+        endEstimate = 0#: endRemaining = 0#: use = 0#: moved = 0#: forward = 0#
+        If solved Then
+            measured = MeasureMaterialStep(material, phase, coordinate, anchor, field, length, prior, 0#, _
+                trial, candidate, endEstimate, endRemaining)
+            If measured Then
+                use = mSolver.GoverningMaterialUse(False)
+                moved = mSolver.SpatialFieldDistance(anchor, trial)
+                measured = mSolver.SpatialIncrementAdvances(older, anchor, trial, forward, previous)
+                measured = (measured And moved <= 2# * length And forward >= 0.5 * GeomMax(moved, length) And _
+                    endEstimate + endRemaining <= mPolicy.MaterialTolerance(candidate, candidate))
+                If measured Then TestWriteMaterialRefinement mode, candidate, trial
+            End If
+        End If
+        channel = FreeFile
+        Open ThisWorkbook.Path & "\TestMaterialEndProbes.tsv" For Append As #channel
+        Print #channel, mode & vbTab & factor & vbTab & baseEstimate & vbTab & baseRemaining & vbTab & _
+            CLng(solved) & vbTab & CLng(measured) & vbTab & candidate & vbTab & endEstimate & vbTab & endRemaining & vbTab & _
+            use & vbTab & moved & vbTab & forward & vbTab & (mBudget.ElapsedSeconds - start)
+        Close #channel
+    Next mode
+    ' Возвращаем именно поле последней штатно перепроверенной пробы с сопряжённой поправкой.
+    If measured Then
+        field = trial: factor = candidate: mUncertainty = endEstimate: mRemainder = endRemaining
+        TestCompareMaterialRefinements = True
+    Else
+        mSolver.DiscardStep
+    End If
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Пишет только поле, которое повторно удовлетворяет исходным уравнениям и допуску нагрузки.
+Private Sub TestWriteMaterialRefinement(ByVal mode As Long, ByVal factor As Double, ByRef field() As Double)
+    Dim channel As Long, degrees As Long
+    channel = FreeFile: degrees = UBound(field)
+    Open ThisWorkbook.Path & "\TestMaterialEndProbes.bin" For Binary As #channel
+    Seek #channel, LOF(channel) + 1
+    Put #channel, , mode: Put #channel, , degrees: Put #channel, , factor: Put #channel, , field
+    Close #channel
+End Sub

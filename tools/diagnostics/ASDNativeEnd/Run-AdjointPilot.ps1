@@ -23,6 +23,8 @@ param([Parameter(Mandatory)][string]$Destination,
       [string]$CondensedWitness,
       [string]$CondensedPrefix,
       [string]$OutgoingPrefix,
+      [string]$MaterialEndPrefix,
+      [switch]$MaterialEndGuard,
       [ValidateRange(0,10000)][int]$CondensedProbePoint,
       [switch]$CondensedSearch,
       [switch]$CachePeakSupportHistory,
@@ -44,6 +46,11 @@ if ($CondensedPrefix -and ($Replay -or $CondensedWitness -or $Mode -ne 'peak')) 
 if ($OutgoingPrefix -and ($Replay -or $CondensedWitness -or $CondensedPrefix -or $CondensedProbePoint -or $CondensedSearch -or $Mode -ne 'full')) {
     throw 'Сравнение прогнозов использует одну записанную историю полного расчёта.'
 }
+if ($MaterialEndPrefix -and ($Replay -or $CondensedWitness -or $CondensedPrefix -or $OutgoingPrefix -or
+    $CondensedProbePoint -or $CondensedSearch -or $Mode -ne 'full' -or !$GuardAdjointSigns)) {
+    throw 'Сравнение материальных уточнений требует одну записанную историю и контроль знаков.'
+}
+if ($MaterialEndGuard -and !$MaterialEndPrefix) {throw 'Ограниченная проба требует записанную историю.'}
 if ($CondensedProbePoint -and ($CondensedProbePoint -lt 3 -or $Replay -or $CondensedWitness -or $CondensedPrefix -or $Mode -ne 'peak')) {
     throw 'Номер пробной точки задаётся для отдельного холодного быстрого поиска.'
 }
@@ -384,7 +391,7 @@ Private mTestSupportFactor As Double, mTestSupportError As Double
     }
     $sources.CCoupledNewtonSolver+=[Environment]::NewLine+[IO.File]::ReadAllText((Join-Path $PSScriptRoot 'CondensedModes.txt'))
 }
-if ($CondensedPrefix -or $OutgoingPrefix) {
+if ($CondensedPrefix -or $OutgoingPrefix -or $MaterialEndPrefix) {
     $site='    CopyInitial fields, trace'
     $hook='    TestLoadCondensedPrefix fields, trace'+[Environment]::NewLine+$site
     $sources.CCoupledFieldContinuation=Replace-SingleFragment $sources.CCoupledFieldContinuation $site $hook
@@ -404,6 +411,29 @@ if ($OutgoingPrefix) {
     $sources.CCoupledFieldContinuation=(Replace-SingleFragment $follow $entry $body)+[Environment]::NewLine+
         [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'OutgoingProbes.txt'))
 }
+if ($MaterialEndPrefix) {
+    $follow=$sources.CCoupledFieldContinuation.Replace("`r`n","`n")
+    $entry='    mSolver.UseJointSpectralTangent'+"`n"+'    If FinishPathOrigin(factor) Then Exit Sub'
+    $body=@'
+    mSolver.UseJointSpectralTangent
+    mTestConeMode = True
+    If Not TestAdvanceCone(factor) Then
+        StopUnfinished mBudget.IsExpired, "Локальная проверка не подтвердила материальное ограничение."
+    ElseIf Not FinishMaterialEnd Then
+        StopUnfinished mBudget.IsExpired, "Локальная проверка не достигла материального ограничения."
+    End If
+    Exit Sub
+    If FinishPathOrigin(factor) Then Exit Sub
+'@
+    $follow=Replace-SingleFragment $follow $entry $body
+    $probe=if ($MaterialEndGuard) {5} else {2} # Обе пробы имеют одну ширину. Во второй действуют ограничения знаковых переходов.
+    $follow=Replace-SingleFragment $follow '    For attempted = first To 6' "    For attempted = $probe To $probe"
+    $begin='                        If Not done Then done = TestRefineAdjoint(material, phase, target, anchor, previous, factor, last, width, trial, nextFactor)'
+    $end='                        If Not done Then done = TestCompareMaterialRefinements(material, phase, target, anchor, previous, factor, last, width, trial, nextFactor)'
+    $follow=Replace-SingleFragment $follow $begin $end
+    $sources.CCoupledFieldContinuation=$follow+[Environment]::NewLine+
+        [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'MaterialEndProbes.txt'))
+}
 foreach ($directory in 'docs/regression','src','tests','tools/build_workbook','workbook/output','Temp') {
     [void](New-Item -ItemType Directory -Path (Join-Path $target $directory))
 }
@@ -420,8 +450,8 @@ if ($CondensedWitness) {
     Copy-Item -LiteralPath $candidate -Destination $copy
     if ((Get-FileHash -LiteralPath $candidate).Hash -cne (Get-FileHash -LiteralPath $copy).Hash) {throw 'Копия уточнения повреждена.'}
 }
-if ($CondensedPrefix -or $OutgoingPrefix) {
-    $prefixPath=if ($OutgoingPrefix) {$OutgoingPrefix} else {$CondensedPrefix}
+if ($CondensedPrefix -or $OutgoingPrefix -or $MaterialEndPrefix) {
+    $prefixPath=if ($MaterialEndPrefix) {$MaterialEndPrefix} elseif ($OutgoingPrefix) {$OutgoingPrefix} else {$CondensedPrefix}
     $candidate=(Resolve-Path -LiteralPath $prefixPath).Path
     $copy=Join-Path $target 'docs/regression/CondensedPrefix.bin'
     Copy-Item -LiteralPath $candidate -Destination $copy
