@@ -14,6 +14,7 @@ param(
     [switch]$UseMaterialRemainderObjective,
     [switch]$TestMaterialPeakSupport,
     [switch]$TestPeakAdjointVariation,
+    [switch]$TestPeakCompressionSwitch,
     [ValidateRange(3,100000)][int]$TestPeakSupportPoint,
     [string]$PeakSupportWitness,
     [switch]$PhaseOnlyAfterPrefix,
@@ -71,13 +72,14 @@ if ($PrepareMaterialPolishBasis -and !$PolishMaterialWitness -and !$LocalTurnCom
 }
 if ($UseMaterialRemainderObjective -and !$PrepareMaterialPolishBasis) {throw 'Материальной цели нужна подготовка базиса.'}
 if (($TestMaterialPeakSupport -or $PeakSupportWitness) -and !$MaterialEndWitness -and
-    !($PeakSupportWitness -and $LocalTurnCompressionHandoff)) {
+    !(($PeakSupportWitness -or $TestPeakCompressionSwitch) -and $LocalTurnCompressionHandoff)) {
     throw 'Для проверки максимума нужна подтверждаемая материальная точка.'
 }
 if ($TestMaterialPeakSupport -and $PeakSupportWitness) {throw 'Выберите один вариант проверки максимума.'}
-if (($TestPeakAdjointVariation -or $PSBoundParameters.ContainsKey('TestPeakSupportPoint')) -and !$TestMaterialPeakSupport) {
+if (($TestPeakAdjointVariation -or $TestPeakCompressionSwitch -or $PSBoundParameters.ContainsKey('TestPeakSupportPoint')) -and !$TestMaterialPeakSupport) {
     throw 'Вариант поправки и номер точки относятся к самостоятельной проверке максимума.'
 }
+if ($TestPeakCompressionSwitch -and $TestPeakAdjointVariation) {throw 'Выберите один самостоятельный корректор максимума.'}
 $production='workbook/output/RC_Section_NDM.xlsm'
 $sentinel=if ($ProductionSentinel) {(Resolve-Path -LiteralPath $ProductionSentinel).Path} else {Join-Path $source $production}
 if ((Get-FileHash -LiteralPath $sentinel -Algorithm SHA256).Hash -cne $build.ProductionSHA256) {
@@ -100,10 +102,13 @@ if ($TestMaterialPeakSupport -or $PeakSupportWitness) {
     $code=$code.Replace($note,($note+"`n"+'        If mSupportLower > 0# Then mDetails = mDetails & " Опора проверена на той же истории."'))
     $support = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'ASDNativeEnd/MaterialPeakSupport.txt'))
     if ($TestPeakAdjointVariation) {$support=$support.Replace('TestRefinePeakFixedLoad(', 'TestRefinePeakAdjoint(')}
+    if ($TestPeakCompressionSwitch) {$support=$support.Replace('TestRefinePeakFixedLoad(', 'TestRefinePeakCompressionSwitch(')}
     if ($PSBoundParameters.ContainsKey('TestPeakSupportPoint')) {
         $support=$support.Replace('For index = peak To CLng(GeomMax(3, peak - WINDOW)) Step -1',
             ("If $TestPeakSupportPoint > peak Then Exit Sub" + [Environment]::NewLine +
              "    For index = $TestPeakSupportPoint To $TestPeakSupportPoint"))
+    } elseif ($TestPeakCompressionSwitch) {
+        $support=& (Join-Path $PSScriptRoot 'ASDNativeEnd/Add-PeakSupportRanking.ps1') -Source $support
     }
     $code += [Environment]::NewLine + $support
 }
@@ -167,7 +172,7 @@ if ($TestMaterialPeakSupport -or $PeakSupportWitness -or $ProfilePhaseCorrection
         $original=& (Join-Path $PSScriptRoot 'ASDNativeEnd/Add-MaterialRemainderObjective.ps1') -Source $original
     }
     if ($TestMaterialPeakSupport -or $PeakSupportWitness) {
-        $experimentName=if ($TestPeakAdjointVariation) {'PeakAdjointVariation.txt'} else {'PeakFixedLoad.txt'}
+        $experimentName=if ($TestPeakCompressionSwitch) {'PeakCompressionSwitch.txt'} elseif ($TestPeakAdjointVariation) {'PeakAdjointVariation.txt'} else {'PeakFixedLoad.txt'}
         $original += [Environment]::NewLine + [IO.File]::ReadAllText((Join-Path $PSScriptRoot "ASDNativeEnd/$experimentName"))
     }
     [IO.File]::WriteAllText((Join-Path $target "src/$module.cls"),$original,[Text.UTF8Encoding]::new($true))

@@ -1,0 +1,180 @@
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Ищет опору через ближайшие переходы между ростом необратимого сжатия и разгрузкой.
+' Все пробы считают отклик от одной принятой истории. Поправленное поле не принимается в основную ветвь.
+Friend Function TestRefinePeakCompressionSwitch(ByRef origin() As Double, ByVal factor As Double, _
+        ByVal width As Double, ByVal absolute As Double, ByVal relative As Double, ByVal target As Double, _
+        ByRef corrected() As Double, ByRef errorBound As Double, ByRef stage As String) As Boolean
+    If Not mControlActive Or Not HasPrincipalBoundaries Or width <= 0# Or target <= 0# Then Exit Function
+    Dim matrix() As Double, basis() As Double, current() As Double, best() As Double, trial() As Double
+    Dim movement() As Double, switches() As Double, order() As Long, coordinates(1 To 6) As Double
+    Dim dofs As Long, i As Long, pass As Long, side As Long, point As Long, rank As Long, candidate As Long
+    Dim selected As Long, selectedSide As Long, tested As Long, reached As Long, equilibria As Long, count As Long
+    Dim gap As Double, prior As Double, drive As Double, value As Double, share As Double
+    Dim cut As Long, limit As Double, load(1 To COMPONENT_COUNT) As Double, forceTolerance As Double
+    Dim localDerivative(1 To 6) As Double
+    dofs = mDegreeCount
+    ReDim trial(1 To dofs)
+    current = origin
+    stage = "initial equilibrium"
+    If Not VerifyDropEquilibrium(origin, factor, width, absolute, relative, errorBound) Then Exit Function
+    BuildControlledMatrix matrix, dofs + 1, origin
+    forceTolerance = EquilibriumTolerance(absolute, relative)
+    SetControlledLoad factor, load
+    stage = "compression switch basis"
+    If Not TestPeakCompressionBasis(matrix, width, forceTolerance, basis) Then Exit Function
+    ReDim reduced(1 To UBound(basis, 2))
+    limit = 0.15 * width
+    stage = "read compression switches"
+    For pass = 1 To 3
+        selected = 0: tested = 0: reached = 0: equilibria = 0
+        TestCollectPeakSwitches current, basis, limit, movement, switches, order, count
+        For rank = 1 To count
+            If WallTimeExpired Then Exit Function
+            candidate = order(rank)
+            point = CLng(switches(1, candidate)): side = CLng(switches(2, candidate))
+            prior = switches(3, candidate): gap = switches(4, candidate)
+            tested = tested + 1
+            For cut = 0 To 1
+                If WallTimeExpired Then Exit Function
+                share = 1.1 + 0.4 * cut
+                For i = 1 To dofs: trial(i) = current(i) + share * movement(i, candidate): Next i
+                If SpatialFieldDistance(origin, trial) > limit Then GoTo NextProbe
+                YieldStrain point, side, trial, coordinates
+                If Not TryReadASDCompressionDriveAtStation(point, side, coordinates, drive, localDerivative, False) Then GoTo NextProbe
+                If gap * (drive - prior) >= 0# Then GoTo NextProbe
+                reached = reached + 1
+                If Not Evaluate(trial, False, recordTrial:=False, forceEquationsOnly:=True) Then GoTo NextProbe
+                If EquilibriumNorm(load, trial) > forceTolerance Or Not GaugesVerified(forceTolerance) Then GoTo NextProbe
+                If Not VerifyDropEquilibrium(trial, factor, width, absolute, relative, value) Then GoTo NextProbe
+                equilibria = equilibria + 1
+                If value < errorBound Then
+                    errorBound = value: best = trial: selected = point: selectedSide = side
+                    If value <= target Then GoTo SufficientSupport
+                End If
+NextProbe:
+            Next cut
+        Next rank
+        TestWritePeakSwitch factor, pass, tested, reached, equilibria, selected, selectedSide, errorBound
+        If selected = 0 Then Exit Function
+        current = best
+    Next pass
+    Exit Function
+SufficientSupport:
+    TestWritePeakSwitch factor, pass, tested, reached, equilibria, selected, selectedSide, errorBound
+    corrected = best
+    TestRefinePeakCompressionSwitch = True
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Строит поправки до линеаризованных границ и сортирует по фактической метрической длине.
+Private Sub TestCollectPeakSwitches(ByRef current() As Double, ByRef basis() As Double, ByVal limit As Double, _
+        ByRef movement() As Double, ByRef switches() As Double, ByRef order() As Long, ByRef count As Long)
+    Dim physical As Long, dofs As Long, total As Long, side As Long, point As Long, i As Long, j As Long, place As Long
+    Dim x As Double, y As Double, area As Double, prior As Double, drive As Double, gap As Double, square As Double, distance As Double
+    Dim gradient() As Double, reduced() As Double, neighbor() As Double, strain(1 To 6) As Double, localDerivative(1 To 6) As Double
+    dofs = mDegreeCount: physical = mGaugeStart - 1: total = 3 * mSection.ConcretePointCount
+    ReDim movement(1 To dofs, 1 To total), switches(1 To 5, 1 To total), order(1 To total)
+    ReDim gradient(1 To dofs), reduced(1 To UBound(basis, 2)), neighbor(1 To dofs)
+    count = 0
+    For side = -1 To 1
+        For point = 1 To mSection.ConcretePointCount
+            If WallTimeExpired Then count = 0: Exit Sub
+            mSection.point point, x, y, area
+            If area <= 0# Then GoTo NextPoint ' Точка нулевого веса не меняет силовую касательную при переключении.
+            If Not TryReadAcceptedASDCompression(point, side, prior) Then GoTo NextPoint
+            YieldStrain point, side, current, strain
+            If Not TryReadASDCompressionDriveAtStation(point, side, strain, drive, localDerivative) Then GoTo NextPoint
+            gap = drive - prior
+            If gap = 0# Then GoTo NextPoint
+            For i = 1 To physical: gradient(i) = 0#: Next i
+            mSection.AddStationStrainGradient point, side * SPATIAL_HALF_STEP, localDerivative, gradient
+            square = 0#
+            For j = 1 To UBound(reduced)
+                reduced(j) = 0#
+                For i = 1 To physical: reduced(j) = reduced(j) + gradient(i) * basis(i, j): Next i
+                square = square + reduced(j) ^ 2
+            Next j
+            If square <= 0# Then GoTo NextPoint
+            ' Минимальная поправка в выбранных координатах достигает границы.
+            For i = 1 To dofs
+                drive = 0#
+                For j = 1 To UBound(reduced): drive = drive + basis(i, j) * reduced(j): Next j
+                movement(i, count + 1) = -gap * drive / square
+                neighbor(i) = current(i) + movement(i, count + 1)
+            Next i
+            distance = SpatialFieldDistance(current, neighbor)
+            If distance > 2# * limit Then GoTo NextPoint
+            count = count + 1
+            switches(1, count) = point: switches(2, count) = side: switches(3, count) = prior
+            switches(4, count) = gap: switches(5, count) = distance
+            place = count
+            For j = count - 1 To 1 Step -1
+                If distance >= switches(5, order(j)) Then Exit For
+                order(j + 1) = order(j): place = j
+            Next j
+            order(place) = count
+NextPoint:
+        Next point
+    Next side
+End Sub
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Фиксирует фазу и нагрузку. Нормирует реакции связей по их вкладу в слабые уравнения.
+Private Function TestPeakCompressionBasis(ByRef matrix() As Double, ByVal width As Double, _
+        ByVal forceTolerance As Double, ByRef basis() As Double) As Boolean
+    Const SOFT_MODES As Long = 24
+    Dim physical As Long, free As Long, columns As Long, dofs As Long, i As Long, j As Long, k As Long
+    Dim scales() As Double, field() As Double, plane() As Double, reduced() As Double, normalized() As Double
+    Dim tangent() As Double, modes() As Double, norm As Double, count As Long
+    Dim kinematic As New CCoupledMinimaxBasis, phase As New CCoupledNullSpace
+    dofs = mDegreeCount: physical = mGaugeStart - 1: free = physical - GAUGE_COUNT
+    If free <= 1 Or forceTolerance <= 0# Then Exit Function
+    ReDim scales(1 To dofs), plane(1 To 1, 1 To free)
+    For i = 1 To dofs: scales(i) = 1#: Next i
+    PrepareSpatialArcMetric
+    If Not kinematic.Prepare(physical, GAUGE_COUNT, matrix, mSpatialArcMetric, scales) Then Exit Function
+    kinematic.CopyFieldLoadProjection width, field
+    For j = 1 To free
+        For i = 1 To physical: plane(1, j) = plane(1, j) + mControlProjection(i) * field(i, j): Next i
+    Next j
+    If Not phase.Prepare(plane, free, 1) Then Exit Function
+    phase.CopyNullBasis reduced
+    columns = free - 1 + GAUGE_COUNT
+    ReDim normalized(1 To dofs, 1 To columns), tangent(1 To physical, 1 To columns)
+    For j = 1 To free - 1
+        For i = 1 To physical
+            For k = 1 To free: normalized(i, j) = normalized(i, j) + field(i, k) * reduced(j, k): Next k
+        Next i
+    Next j
+    For j = 1 To GAUGE_COUNT
+        norm = 0#
+        For i = 1 To physical: norm = norm + matrix(physical + j, i) ^ 2: Next i
+        If norm <= 0# Then Exit Function
+        normalized(physical + j, free - 1 + j) = forceTolerance / Sqr(norm)
+    Next j
+    For j = 1 To columns
+        For i = 1 To physical
+            For k = 1 To dofs: tangent(i, j) = tangent(i, j) + matrix(k, i) * normalized(k, j): Next k
+        Next i
+    Next j
+    count = CLng(GeomMin(SOFT_MODES, columns))
+    If Not FindWeakTangentModes(tangent, count, modes) Then Exit Function
+    ReDim basis(1 To dofs, 1 To count)
+    For j = 1 To count
+        For i = 1 To dofs
+            For k = 1 To columns: basis(i, j) = basis(i, j) + normalized(i, k) * modes(k, j): Next k
+        Next i
+    Next j
+    TestPeakCompressionBasis = True
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Записывает счёт проб и выбранную точку. Исходная история и сохранённый максимум не изменяются.
+Private Sub TestWritePeakSwitch(ByVal factor As Double, ByVal pass As Long, ByVal tested As Long, _
+        ByVal reached As Long, ByVal equilibria As Long, ByVal point As Long, ByVal side As Long, ByVal bound As Double)
+    Dim channel As Long: channel = FreeFile
+    Open ThisWorkbook.Path & "\TestPeakCompressionSwitch.csv" For Append As #channel
+    Write #channel, factor, pass, tested, reached, equilibria, point, side, bound
+    Close #channel
+End Sub
