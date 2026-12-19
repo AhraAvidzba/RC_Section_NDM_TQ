@@ -18,6 +18,10 @@ param(
     [switch]$UseSpectralPhaseTangent,
     [switch]$UseQuadraticPhaseForecast,
     [switch]$UseRectangularPhaseQR,
+    [switch]$TracePhaseContraction,
+    [switch]$ReusePhaseResidual,
+    [switch]$UseShortPhaseCorrection,
+    [switch]$UsePhaseMinimaxRescue,
     [switch]$LocalPhaseAtTurn,
     [switch]$LocalTurnRectangular,
     [switch]$LocalTurnCompressionHandoff,
@@ -46,7 +50,8 @@ if ($LocalTurnCompressionHandoff -and (!$LocalPhaseAtTurn -or $LocalTurnRectangu
 if ($ProfilePhaseCorrections -and !$PhaseOnlyAfterPrefix -and !$LocalTurnCompressionHandoff) {
     throw 'Для измерения фазовых поправок требуется продолжение по тензорной секущей.'
 }
-if (($UseSpectralPhaseTangent -or $UseQuadraticPhaseForecast -or $UseRectangularPhaseQR) -and !$ProfilePhaseCorrections) {
+if (($UseSpectralPhaseTangent -or $UseQuadraticPhaseForecast -or $UseRectangularPhaseQR -or
+    $TracePhaseContraction -or $ReusePhaseResidual -or $UseShortPhaseCorrection -or $UsePhaseMinimaxRescue) -and !$ProfilePhaseCorrections) {
     throw 'Для испытания фазового корректора требуется запись затрат.'
 }
 if ($UseCompiledContinuation -and (!$TraceAttempts -or 'CCoupledFieldContinuation' -notin $build.Modules)) {
@@ -143,7 +148,9 @@ if ($TestMaterialPeakSupport -or $PeakSupportWitness -or $ProfilePhaseCorrection
     $original=[IO.File]::ReadAllText((Join-Path $source "src/$module.cls"))
     if ($ProfilePhaseCorrections) {
         $original=& (Join-Path $PSScriptRoot 'ASDNativeEnd/Add-PhaseCorrectionProfile.ps1') -Source $original `
-            -UseSpectralPhaseTangent:$UseSpectralPhaseTangent -UseRectangularPhaseQR:$UseRectangularPhaseQR
+            -UseSpectralPhaseTangent:$UseSpectralPhaseTangent -UseRectangularPhaseQR:$UseRectangularPhaseQR `
+            -TracePhaseContraction:$TracePhaseContraction -ReusePhaseResidual:$ReusePhaseResidual `
+            -UsePhaseMinimaxRescue:$UsePhaseMinimaxRescue
     }
     if ($TestMaterialPeakSupport -or $PeakSupportWitness) {
         $experimentName=if ($TestPeakAdjointVariation) {'PeakAdjointVariation.txt'} else {'PeakFixedLoad.txt'}
@@ -288,6 +295,16 @@ if ($TraceAttempts) {
             $continuation=$continuation.Replace('            trialLoad = guess',
                 '            trialLoad = guess'+[Environment]::NewLine+$quadratic)
             $continuation += [Environment]::NewLine + [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'ASDNativeEnd/QuadraticPhaseForecast.txt'))
+        }
+        if ($TracePhaseContraction) {
+            # Контекст берётся до повторной проверки материала, которая открывает новый корректор.
+            $continuation=$continuation.Replace('time = mBudget.ElapsedSeconds - started: solved = accepted',
+                'Dim phaseContext As Long: phaseContext = mSolver.TestPhaseProfileContext'+[Environment]::NewLine+
+                '            time = mBudget.ElapsedSeconds - started: solved = accepted')
+            $continuation=$continuation.Replace('Abs(CLng(quadratic))','Abs(CLng(quadratic)), phaseContext')
+        }
+        if ($UseShortPhaseCorrection) {
+            $continuation=& (Join-Path $PSScriptRoot 'ASDNativeEnd/Add-ShortPhaseCorrection.ps1') -Source $continuation
         }
     }
     $hooks = @(

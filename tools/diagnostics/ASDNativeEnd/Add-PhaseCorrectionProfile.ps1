@@ -1,5 +1,12 @@
 # ДЛЯ ТЕСТОВ. Считает сборки и фактическое время коррекции на неизменной фазовой плоскости.
-param([Parameter(Mandatory)][string]$Source,[switch]$UseSpectralPhaseTangent,[switch]$UseRectangularPhaseQR)
+param(
+    [Parameter(Mandatory)][string]$Source,
+    [switch]$UseSpectralPhaseTangent,
+    [switch]$UseRectangularPhaseQR,
+    [switch]$TracePhaseContraction,
+    [switch]$ReusePhaseResidual,
+    [switch]$UsePhaseMinimaxRescue
+)
 
 function Set-TestPhaseSource([string]$Text,[string]$Anchor,[string]$Replacement) {
     if ($Text.Split([string[]]@($Anchor),[StringSplitOptions]::None).Length -ne 2) {
@@ -36,12 +43,15 @@ if ($UseSpectralPhaseTangent) {
         '        Optional ByVal useRefinedDerivative As Boolean = False) As Boolean')
     $Source=Set-TestPhaseSource $Source $tangent '            centeredProbe:=(Not spectralOnly And Not useRefinedDerivative)) Then Exit Function'
 }
-if ($UseRectangularPhaseQR) {
+$modifyPhase=$UseRectangularPhaseQR -or $TracePhaseContraction -or $ReusePhaseResidual -or $UsePhaseMinimaxRescue
+if ($modifyPhase) {
     $begin=$Source.IndexOf('Private Function TryProjectedSectionCorrection(', [StringComparison]::Ordinal)
     if ($begin -lt 0) {throw 'Фазовая поправка отсутствует.'}
     $end=$Source.IndexOf('End Function',$begin,[StringComparison]::Ordinal)
     if ($end -lt 0) {throw 'Не найдена граница фазовой поправки.'}
     $phase=$Source.Substring($begin,$end-$begin)
+}
+if ($UseRectangularPhaseQR) {
     $factor=@'
         ' В фазовой плоскости устранён один столбец. Шесть дополнительных строк остаются уравнениями.
         Dim freeCount As Long, activeColumn As Long, compact() As Double, compactStep() As Double
@@ -68,7 +78,81 @@ if ($UseRectangularPhaseQR) {
 '@
     $phase=Set-TestPhaseSource $phase '        qr.Factor matrix, residual, count, True' $factor
     $phase=Set-TestPhaseSource $phase '            If Not qr.TryLeastSquaresRadius(radius, damping, movement, adjust) Then Exit Function' $move
+}
+if ($TracePhaseContraction) {
+    $site='        norm = qr.VectorNorm(residual, 1, count)'
+    $record=@'
+        If scaledTrustRegion Then
+            Dim forceUse As Double, measure As Double, channel As Long
+            forceUse = mLastNorm
+            For i = mGaugeStart To mDegreeCount: forceUse = GeomMax(forceUse, Abs(residual(i))): Next i
+            measure = EquilibriumTolerance(mHybridAbsoluteTolerance, mHybridRelativeTolerance)
+            channel = FreeFile
+            Open ThisWorkbook.Path & "\TestPhaseContraction.csv" For Append As #channel
+            Write #channel, EquationContext, mAcceptedRevision, pass, norm, forceUse / measure, radius
+            Close #channel
+        End If
+'@
+    $phase=Set-TestPhaseSource $phase $site ($site+[Environment]::NewLine+$record)
+}
+if ($ReusePhaseResidual) {
+    $head=@'
+        If Not ReadProjectedSectionEquations(solution, plane, pivot, offset, area, length, residual, good, acceptedField) Then Exit Function
+        If good Then TryProjectedSectionCorrection = True: Exit Function
+        norm = qr.VectorNorm(residual, 1, count)
+'@
+    $first=@'
+        If pass = 1 Or Not scaledTrustRegion Then
+            If Not ReadProjectedSectionEquations(solution, plane, pivot, offset, area, length, residual, good, acceptedField) Then Exit Function
+            If good Then TryProjectedSectionCorrection = True: Exit Function
+            norm = qr.VectorNorm(residual, 1, count)
+        End If
+'@
+    $site='                            If ratio < 0.25 Then radius = 0.25 * stepNorm'
+    $phase=$phase.Replace("`r`n","`n")
+    $phase=Set-TestPhaseSource $phase ($head.Replace("`r`n","`n")) ($first.Replace("`r`n","`n"))
+    # Переносится остаток только успешной пробы после всех проверок её направления и радиуса.
+    $phase=Set-TestPhaseSource $phase $site ($site+[Environment]::NewLine+'                            residual = trial: norm = trialNorm')
+}
+if ($UsePhaseMinimaxRescue) {
+    $site='        norm = qr.VectorNorm(residual, 1, count)'
+    if ($ReusePhaseResidual) {$site='            norm = qr.VectorNorm(residual, 1, count)'}
+    $scope=@'
+        Dim phaseUse As Double, previousPhaseUse As Double, phaseTolerance As Double, previousPassUse As Double
+        Dim triedPhaseMinimax As Boolean
+        If scaledTrustRegion Then
+            previousPassUse = previousPhaseUse: previousPhaseUse = phaseUse
+            phaseTolerance = EquilibriumTolerance(mHybridAbsoluteTolerance, mHybridRelativeTolerance)
+            phaseUse = mLastNorm
+            For i = mGaugeStart To mDegreeCount: phaseUse = GeomMax(phaseUse, Abs(residual(i))): Next i
+            If phaseTolerance > 0# Then phaseUse = phaseUse / phaseTolerance
+        End If
+'@
+    if ($ReusePhaseResidual) {$site += "`n        End If"}
+    $phase=Set-TestPhaseSource $phase $site ($site+[Environment]::NewLine+$scope)
+    $site='        restoredRadius = radius'
+    $rescue=@'
+        If scaledTrustRegion And pass >= 6 And Not triedPhaseMinimax And usedAnalytic Then
+            If phaseUse > 1# And phaseUse <= 2# And phaseUse >= 0.95 * previousPassUse Then
+                triedPhaseMinimax = True
+                Dim rescued As Boolean, channelMinimax As Long
+                rescued = TestTryPhaseMinimax(solution, plane, pivot, offset, area, length, centered, width, radius, _
+                    matrix, diagonal, residual, phaseTolerance, qr)
+                channelMinimax = FreeFile
+                Open ThisWorkbook.Path & "\TestPhaseMinimax.csv" For Append As #channelMinimax
+                Write #channelMinimax, EquationContext, pass, phaseUse, radius, Abs(CLng(rescued))
+                Close #channelMinimax
+                If rescued Then TryProjectedSectionCorrection = True: Exit Function
+            End If
+        End If
+'@
+    $phase=Set-TestPhaseSource $phase $site ($rescue+[Environment]::NewLine+$site)
+}
+if ($modifyPhase) {
     $Source=$Source.Substring(0,$begin)+$phase+$Source.Substring($end)
+}
+if ($UsePhaseMinimaxRescue) {
+    $Source += [Environment]::NewLine+[IO.File]::ReadAllText((Join-Path $PSScriptRoot 'PhaseMinimaxRescue.txt'))
 }
 $Source + [Environment]::NewLine + @'
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
@@ -79,4 +163,10 @@ Friend Sub TestReadPhaseCorrectionProfile(ByRef counts() As Long, ByRef seconds(
     counts(3) = mTestProfileMatrices: counts(4) = mTestProfileResiduals
     seconds(1) = mTestProfileMatrixSeconds: seconds(2) = mTestProfileResidualSeconds
 End Sub
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Возвращает номер последнего открытого контекста после выхода из поправки.
+Friend Property Get TestPhaseProfileContext() As Long
+    TestPhaseProfileContext = mEquationContext
+End Property
 '@

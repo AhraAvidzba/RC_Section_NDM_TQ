@@ -1,0 +1,40 @@
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Меняет целевую норму одной поправки на той же фазовой плоскости.
+' Линейный прогноз только предлагает шаг. Принимается заново вычисленное физическое равновесие.
+Private Function TestTryPhaseMinimax(ByRef solution() As Double, ByRef plane() As Double, ByVal pivot As Long, _
+        ByVal offset As Double, ByVal area As Double, ByVal length As Double, ByRef centered() As Double, _
+        ByVal width As Double, ByVal radius As Double, ByRef matrix() As Double, ByRef diagonal() As Double, _
+        ByRef residual() As Double, ByVal tolerance As Double, ByVal qr As CCoupledHybridFactorization) As Boolean
+    If radius <= 0# Or WallTimeExpired Then Exit Function
+    Dim variables As Long, count As Long, column As Long, row As Long, cut As Long
+    Dim bounded() As Double, widths() As Double, step() As Double, trial() As Double, actual() As Double, field() As Double
+    Dim predicted As Double, size As Double, share As Double, good As Boolean
+    variables = UBound(solution): count = UBound(residual)
+    ReDim bounded(1 To variables, 1 To count), widths(1 To variables)
+    For column = 1 To variables
+        If column <> pivot Then
+            widths(column) = radius ' После линейной пробы сохраняется также евклидов доверительный радиус.
+            For row = 1 To count: bounded(column, row) = matrix(column, row): Next row
+        End If
+    Next column
+    Dim minimax As New CCoupledMinimaxStep
+    If Not minimax.TryMinimize(bounded, residual, widths, step, predicted, sufficientNorm:=tolerance) Then Exit Function
+    size = qr.VectorNorm(step, 1, variables)
+    If size <= 0# Then Exit Function
+    share = GeomMin(1#, radius / size)
+    For cut = 0 To 2
+        If WallTimeExpired Then Exit Function
+        trial = solution
+        For column = 1 To variables
+            If column <> pivot Then trial(column) = solution(column) + share * step(column) / diagonal(column)
+        Next column
+        If ReadProjectedSectionEquations(trial, plane, pivot, offset, area, length, actual, good, field) Then
+            If good And SpatialFieldDistance(centered, field) <= 3# * width Then
+                solution = trial: TestTryPhaseMinimax = True
+                Exit Function
+            End If
+        End If
+        share = 0.5 * share
+    Next cut
+End Function

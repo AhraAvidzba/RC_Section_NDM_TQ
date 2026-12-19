@@ -46,7 +46,7 @@ def verify_phase_cost(case, reference, audit, prefix):
         costs = np.asarray(list(csv.reader(stream)), dtype=np.float64)
     with (case / 'TestPhaseOnly.csv').open(encoding='ascii', newline='') as stream:
         attempts = np.asarray(list(csv.reader(stream)), dtype=np.float64)
-    assert costs.shape[1] in (12, 13) and attempts.shape == (len(costs), 15)
+    assert 12 <= costs.shape[1] <= 15 and attempts.shape == (len(costs), 15)
     np.testing.assert_array_equal(costs[:, :3], attempts[:, :3])
     np.testing.assert_array_equal(costs[:, 4], attempts[:, 3])
     assert np.all(costs[:, 3] >= costs[:, 4])
