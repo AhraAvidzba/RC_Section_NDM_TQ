@@ -319,7 +319,8 @@ Private Function TestSolveWindowPhase(ByVal mode As Long, ByRef phase() As Doubl
     End If
     Dim control As New CCoupledFieldPhaseControl
     control.Initialize phase, coordinate
-    mSolver.TestUseExactGroupPhase 10, mode
+    ' Укрупнение вспомогательных стадий ограничивается вдали от вершины двумя принятыми состояниями.
+    mSolver.TestUseExactGroupPhase 10, mode, (TestPostPeakWidthLimit(factor, width) > width)
     TestSolveWindowPhase = mSolver.TryGuidedEquilibrium(mOffset, mDirection, phase, coordinate, guess, current, field, _
         width, mAbsolute, mRelative, (maximumCalls + 4) \ 5, constraint:=control, refinedControl:=True, acceptedFieldRadius:=2# * width, _
         acceptedLambda:=factor, maximumFieldCalls:=maximumCalls, rectangularFieldCorrection:=True)

@@ -16,6 +16,7 @@ param(
     [ValidateRange(0.0625,0.875)][double]$DefectFraction,
     [ValidateRange(0.0,0.25)][double]$DefectStageShare,
     [switch]$GrowthAfterCheapDefectStage,
+    [switch]$DefectGrowthAfterPeakOnly,
     [switch]$BoundDefectExtrapolation,
     [ValidateRange(1.05,2.0)][double]$PhaseSpan,
     [switch]$SlabProjectionReserve,
@@ -35,6 +36,8 @@ param(
     [switch]$ColdWindowHandoff,
     [switch]$CostWindowHandoff,
     [switch]$ProfileStockField,
+    [switch]$PreferRecentStockWidth,
+    [switch]$RecentWidthRequiresRejection,
     [switch]$ReuseStockResidual,
     [switch]$ProfileTangentReuse,
     [switch]$PostPeakArcGrowth,
@@ -67,6 +70,9 @@ if ($DefectStageShare -gt 0 -and !$PSBoundParameters.ContainsKey('DefectFraction
 }
 if (($GrowthAfterCheapDefectStage -or $BoundDefectExtrapolation) -and !$PSBoundParameters.ContainsKey('DefectFraction')) {
     throw 'Настройка способа прогноза требует промежуточных стадий снятия невязки.'
+}
+if ($DefectGrowthAfterPeakOnly -and (!$GrowthAfterCheapDefectStage -or !$PostPeakArcGrowth)) {
+    throw 'Рост после пика требует адаптивных стадий и проверки удаления от максимума.'
 }
 $usesPhaseSpan = $PSBoundParameters.ContainsKey('PhaseSpan')
 if ($usesPhaseSpan -and (!$FollowPhase -or !$ArcMinimax -or $ProbeSeeds -or $ProtectMaterialFaces)) {
@@ -105,6 +111,8 @@ if ($ColdWindowHandoff -and (!$FollowPhase -or !$ArcMinimax -or $ProbeDirections
 }
 if ($CostWindowHandoff -and !$ColdWindowHandoff) { throw 'Учёт стоимости шага применяется при холодном переключении.' }
 if ($ProfileStockField -and !$ColdWindowHandoff) { throw 'Профиль штатных шагов применяется при холодном расчёте.' }
+if ($PreferRecentStockWidth -and !$ProfileStockField) { throw 'Сравнение ширины требует профиля штатных шагов.' }
+if ($RecentWidthRequiresRejection -and !$PreferRecentStockWidth) { throw 'Условие отказа применяется к выбору стартовой ширины.' }
 if ($ReuseStockResidual -and !$ProfileStockField) { throw 'Проверка кэша силовой невязки требует профиля штатных шагов.' }
 if ($ProfileTangentReuse -and !$ProfileStockField) { throw 'Профиль повторов касательной требует профиля штатных шагов.' }
 if ($PostPeakArcGrowth -and (!$ColdWindowHandoff -or !$usesPhaseSpan)) {
@@ -328,8 +336,12 @@ $codes['CCoupledNewtonSolver'] += "`n" + (Get-Content -LiteralPath (Join-Path $P
 $codes['CCoupledNewtonSolver'] += "`n" + (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'ExactGroupPhaseSlab.txt') -Raw -Encoding UTF8)
 $routeSetter = "Friend Sub TestUseExactGroupPhase(ByVal mode As Long)`n    mTestExactGroupPhase = mode"
 if (!$codes['CCoupledNewtonSolver'].Contains($routeSetter)) { throw 'Недоступен выбор порядка фазовых поправок.' }
-$codes['CCoupledNewtonSolver'] = $codes['CCoupledNewtonSolver'].Replace('Option Explicit', "Option Explicit`nPrivate mTestArcRoute As Long").Replace(
-    $routeSetter, "Friend Sub TestUseExactGroupPhase(ByVal mode As Long, Optional ByVal route As Long = 0)`n    mTestExactGroupPhase = mode: mTestArcRoute = route")
+$route = @'
+Friend Sub TestUseExactGroupPhase(ByVal mode As Long, Optional ByVal route As Long = 0, Optional ByVal pastPeak As Boolean = False)
+    mTestExactGroupPhase = mode: mTestArcRoute = route: mTestArcAfterPeak = pastPeak
+'@
+$codes['CCoupledNewtonSolver'] = $codes['CCoupledNewtonSolver'].Replace('Option Explicit',
+    "Option Explicit`nPrivate mTestArcRoute As Long, mTestArcAfterPeak As Boolean").Replace($routeSetter, $route.Replace("`r`n", "`n"))
 $hook = '    If rectangular And mTestExactGroupPhase >= 7 Then'
 if (!$codes['CCoupledNewtonSolver'].Contains($hook)) { throw 'Недоступна точка подключения локальной поправки.' }
 $branch = @'
@@ -470,12 +482,14 @@ if ($ProjectedLoad) {
                 Dim reachedDefect As Double, defectAttempts As Long, slabProjections As Long
                 solved = projectedLoad.TestSolveDefectArc(projectedInitial, remainingCalls, {DEFECT_FRACTION}, projectedResult, _
                     geometricEvaluations, {ARC_CUTS}, supportCuts, initialArcNorm, bestArcNorm, reachedDefect, defectAttempts, _
-                    {STAGE_SHARE}, {SLAB_RESERVE}, slabProjections, directRoute:=mTestArcRoute)
+                    {STAGE_SHARE}, {SLAB_RESERVE}, slabProjections, directRoute:=mTestArcRoute, _
+                    adaptStageGrowth:=(Not {DEFECT_POSTPEAK_ONLY} Or mTestArcAfterPeak))
                 seedName = seedName & "; снятая доля исходной невязки " & CStr(reachedDefect) & "; стадий " & CStr(defectAttempts)
                 If slabProjections > 0 Then seedName = seedName & "; резервных проекций " & CStr(slabProjections)
 '@.Replace('{DEFECT_FRACTION}', $DefectFraction.ToString('G17',[Globalization.CultureInfo]::InvariantCulture)).Replace(
                 '{STAGE_SHARE}', $DefectStageShare.ToString('G17',[Globalization.CultureInfo]::InvariantCulture)).Replace(
-                '{SLAB_RESERVE}', $(if ($SlabProjectionReserve) { 'True' } else { 'False' }))
+                '{SLAB_RESERVE}', $(if ($SlabProjectionReserve) { 'True' } else { 'False' })).Replace(
+                '{DEFECT_POSTPEAK_ONLY}', $(if ($DefectGrowthAfterPeakOnly) { 'True' } else { 'False' }))
         }
         $search = @'
                 Dim geometricEvaluations As Long, supportCuts As Long, materialPasses As Long
@@ -598,6 +612,9 @@ if ($TerminalWitness -or $FollowPhase) {
     }
     if ($ProfileStockField) {
         $continuation = & (Join-Path $PSScriptRoot 'Add-FieldCostProfile.ps1') -Source $continuation
+    }
+    if ($PreferRecentStockWidth) {
+        $continuation = & (Join-Path $PSScriptRoot 'Add-StockPhaseWidthOrder.ps1') -Source $continuation -RequireContraction:$RecentWidthRequiresRejection
     }
     if ($ProfileTangentReuse) {
         $marker = 'TestReportFieldStep initialCount, initialLambda, factor, advanceStarted, advanced'
@@ -759,6 +776,7 @@ try {
         PhaseDirection = $PhaseDirection; ProbeSeeds = [bool]$ProbeSeeds; ProtectMaterialFaces = [bool]$ProtectMaterialFaces;
         DefectFraction = $DefectFraction; DefectStageShare = $DefectStageShare; ColdWindowHandoff = [bool]$ColdWindowHandoff;
         GrowthAfterCheapDefectStage = [bool]$GrowthAfterCheapDefectStage
+        DefectGrowthAfterPeakOnly = [bool]$DefectGrowthAfterPeakOnly
         BoundDefectExtrapolation = [bool]$BoundDefectExtrapolation
         PhaseSpan = $(if ($usesPhaseSpan) { $PhaseSpan } else { 1.0 }); SlabProjectionReserve = [bool]$SlabProjectionReserve
         RecomputeArcBasis = [bool]$RecomputeArcBasis; ReuseArcBasis = [bool]$ReuseArcBasis
@@ -766,6 +784,8 @@ try {
         ArcSecantRepair = [bool]$ArcSecantRepair; ArcDirectFirst = [bool]$ArcDirectFirst
         CostWindowHandoff = [bool]$CostWindowHandoff; PostPeakArcGrowth = [bool]$PostPeakArcGrowth
         ProfileStockField = [bool]$ProfileStockField; ReuseStockResidual = [bool]$ReuseStockResidual
+        PreferRecentStockWidth = [bool]$PreferRecentStockWidth
+        RecentWidthRequiresRejection = [bool]$RecentWidthRequiresRejection
         ProfileTangentReuse = [bool]$ProfileTangentReuse
         InterleaveArc = [bool]$InterleaveArc; ComparePeakPhases = [bool]$ComparePeakPhases
         PeakSupportProbe = [bool]$PeakSupportProbe; RetainArcSeed = [bool]$RetainArcSeed }
