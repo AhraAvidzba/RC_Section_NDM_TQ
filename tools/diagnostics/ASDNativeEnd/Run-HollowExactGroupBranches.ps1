@@ -5,11 +5,13 @@ param(
     [Parameter(Mandatory)][string]$Output,
     [switch]$Combine,
     [switch]$CuttingPlanes,
+    [switch]$ArcPlanes,
     [switch]$RelaxTrialCone,
     [ValidateRange(0.125,0.875)][double]$PhaseFraction
 )
 
 $ErrorActionPreference = 'Stop'
+if ($ArcPlanes -and (!$Combine -or $RelaxTrialCone)) { throw 'Плоскости дуги требуют совместной поправки со строгим радиусом.' }
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../..')).Path
 $Source = (Resolve-Path -LiteralPath $Source).Path
 $DiagnosticSources = (Resolve-Path -LiteralPath $DiagnosticSources).Path
@@ -68,6 +70,12 @@ Friend Function TestReadSteelYieldFaces(ByVal point As Long, ByRef strain() As D
 End Function
 '@
 $codes['CTestMaterialPhaseEquations'] += "`n" + (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'ExactGroupBranchMinimax.txt') -Raw -Encoding UTF8)
+if ($ArcPlanes) {
+    $site = 'TestPhaseMaterialPlanes(mSource, full, directions, widths, planes, bounds, count)'
+    if (!$codes['CTestMaterialPhaseEquations'].Contains($site)) { throw 'Недоступна сборка ограничений поправки.' }
+    $codes['CTestMaterialPhaseEquations'] = $codes['CTestMaterialPhaseEquations'].Replace($site,
+        'TestPhaseMaterialPlanes(mSource, full, directions, widths, planes, bounds, count, mRadius)')
+}
 $minimaxTest = Read-Code (Join-Path $root 'tests/modTestCoupledMinimax.bas')
 $delayed = [regex]::Match($minimaxTest, '(?ms)^Private Function TestMinimizeDelayedRows\(.*?^End Function$')
 if (!$delayed.Success) { throw 'Недоступен проверенный отбор неравенств минимакса.' }
@@ -228,7 +236,7 @@ try {
     $formed = $excel.Run("'Route.xlsm'!modWorkbookCalculation.FormSectionForWorkbook", $book)
     $calculated = $excel.Run("'Route.xlsm'!modWorkbookCalculation.RunSectionCalculationForWorkbook", $book, $false)
     [ordered]@{ SourceSHA256 = $hash; OwnerPID = $owner; ReadOnly = $true; Formation = $formed; Calculation = $calculated;
-        PhaseFraction = $PhaseFraction; RelaxTrialCone = [bool]$RelaxTrialCone } |
+        PhaseFraction = $PhaseFraction; RelaxTrialCone = [bool]$RelaxTrialCone; ArcPlanes = [bool]$ArcPlanes } |
         ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $case 'NativeRun.json') -Encoding UTF8
     $rows = Get-Content -LiteralPath (Join-Path $case 'TestHollowCompressionProbe.csv')
     if (@($rows).Count -ne 3 -and (!($PSBoundParameters.ContainsKey('PhaseFraction')) -or @($rows).Count -ne 2)) {

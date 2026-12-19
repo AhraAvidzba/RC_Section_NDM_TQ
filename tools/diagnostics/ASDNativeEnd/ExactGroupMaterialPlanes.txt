@@ -1,7 +1,7 @@
 ' ДЛЯ ТЕСТОВ. Собирает локальные участки материальных законов на уже принятой истории.
 Friend Function TestPhaseMaterialPlanes(ByVal system As CCoupledProjectedEquations, ByRef coordinates() As Double, _
         ByRef directions() As Double, ByRef widths() As Double, ByRef planes() As Double, ByRef bounds() As Double, _
-        ByRef count As Long) As Boolean
+        ByRef count As Long, Optional ByVal arcRadius As Double = 0#) As Boolean
     Dim origin() As Double, full() As Double, field() As Double, movement() As Double, projected() As Double
     Dim physical() As Double, factor As Double, i As Long, j As Long, columns As Long
     columns = UBound(widths)
@@ -16,7 +16,7 @@ Friend Function TestPhaseMaterialPlanes(ByVal system As CCoupledProjectedEquatio
             physical(i, j) = (movement(i) - origin(i)) * mHybridScales(i)
         Next i
     Next j
-    Dim maximum As Long: maximum = 3 * mSection.PointCount * 10
+    Dim maximum As Long: maximum = 3 * mSection.PointCount * 10 + 2
     ReDim planes(1 To columns, 1 To maximum), bounds(1 To maximum)
     Dim side As Long, point As Long, branch As Long, position As Double, tensileFloor As Double
     Dim strain(1 To 6) As Double, gradient(1 To 6) As Double, response As CCoupledReinforcedResponse
@@ -51,8 +51,51 @@ NextBackbone:
             End If
         Next point
     Next side
+    If arcRadius > 0# Then TestAppendPhaseArcPlanes field, physical, widths, arcRadius, planes, bounds, count
     TestPhaseMaterialPlanes = True
 End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Добавляет касательные ограничения длины и направления в той же метрике, что при приёмке.
+Private Sub TestAppendPhaseArcPlanes(ByRef field() As Double, ByRef physical() As Double, _
+        ByRef widths() As Double, ByVal radius As Double, ByRef planes() As Double, _
+        ByRef bounds() As Double, ByRef count As Long)
+    Dim movement() As Double, gradient() As Double, length As Double, advance As Double, degree As Long
+    Dim radial() As Double, cone() As Double, column As Long, advanceRate As Double
+    ReDim movement(1 To mDegreeCount), radial(1 To UBound(widths)), cone(1 To UBound(widths))
+    For degree = 1 To mGaugeStart - 1
+        movement(degree) = field(degree) - mAccepted(degree)
+        advance = advance + mControlProjection(degree) * movement(degree)
+    Next degree
+    length = Sqr(GeomMax(0#, ArcPhysicalSquare(movement, gradient, True)))
+    If length <= 0# Then Exit Sub
+    For column = 1 To UBound(widths)
+        advanceRate = 0#
+        For degree = 1 To mGaugeStart - 1
+            radial(column) = radial(column) + gradient(degree) * physical(degree, column)
+            advanceRate = advanceRate + mControlProjection(degree) * physical(degree, column)
+        Next degree
+        radial(column) = radial(column) / length
+        cone(column) = 0.5 * radial(column) - advanceRate
+    Next column
+    TestAppendPhaseArcRow radial, widths, radius - length, planes, bounds, count
+    TestAppendPhaseArcRow cone, widths, advance - 0.5 * length, planes, bounds, count
+End Sub
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Пропускает строку, если граница недостижима при текущих ограничениях поправки.
+Private Sub TestAppendPhaseArcRow(ByRef row() As Double, ByRef widths() As Double, ByVal gap As Double, _
+        ByRef planes() As Double, ByRef bounds() As Double, ByRef count As Long)
+    Dim i As Long, rowScale As Double, reach As Double
+    For i = 1 To UBound(row)
+        rowScale = GeomMax(rowScale, Abs(row(i)))
+        reach = reach + Abs(row(i)) * widths(i)
+    Next i
+    If rowScale <= 0# Or reach < gap Then Exit Sub
+    count = count + 1
+    For i = 1 To UBound(row): planes(i, count) = row(i) / rowScale: Next i
+    bounds(count) = GeomMax(0#, gap / rowScale)
+End Sub
 
 Private Sub TestAppendPhasePlane(ByVal point As Long, ByVal position As Double, ByVal gap As Double, _
         ByRef gradient() As Double, ByRef physical() As Double, ByRef widths() As Double, ByRef planes() As Double, _
