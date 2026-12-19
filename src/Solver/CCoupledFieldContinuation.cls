@@ -47,7 +47,7 @@ Private mOffset() As Double, mDirection() As Double, mActual() As Double, mPeakA
 Private mMaximum As Double, mAbsolute As Double, mRelative As Double, mIterations As Long
 Private mPeak As Double, mPeakIndex As Long, mDesignIndex As Long, mRejected As Long, mAccepted As Long
 Private mCompressionAdvanceActive As Boolean, mCompressionSignPlanes As Boolean
-Private mPhaseAfterCompression As Boolean
+Private mPhaseAfterCompression As Boolean, mPostTurnPhaseWidth As Double
 Private mCompressionAdvances As Long
 Private mVariableStart As Long
 Private mMaterialEnd As Boolean, mEndKind As ECoupledPhysicalLimitKind, mEndPoint As Long, mEndSide As Long
@@ -106,6 +106,7 @@ Friend Sub Initialize(ByVal solver As CCoupledNewtonSolver, ByVal path As CLoadP
     mOriginalForecastAttempts = 0: mOriginalForecastAccepted = 0: mRefinementRebases = 0
     mPreviousPhaseWidth = 0#: mPhaseStepOnBranch = False
     mCompressionAdvanceActive = False: mCompressionSignPlanes = False: mCompressionAdvances = 0
+    mPostTurnPhaseWidth = 0#
     mRectangularAttempts = 0: mRectangularAccepted = 0
     Set mMeta = New CResultMeta: Set mFields = New Collection: Set mTrace = New CCoupledLoadTrace
     path.Components mOffset, mDirection
@@ -230,11 +231,18 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
     Dim tangentOrigin As Double, tangentRevision As Long, stepScale As Double
     mLastTrialAboveMaximum = False
     If mCompressionAdvanceActive Then
-        If TryAdvanceCompression(factor) Then AdvanceField = True: Exit Function
+        mPostTurnPhaseWidth = PostTurnPhaseWidth(factor)
+        If mPostTurnPhaseWidth = 0# Then
+            If TryAdvanceCompression(factor) Then AdvanceField = True: Exit Function
+        End If
         mCompressionAdvanceActive = False: mCompressionSignPlanes = False
         mPhaseAfterCompression = True
     End If
     If mPhaseAfterCompression Then
+        If mPostTurnPhaseWidth > 0# Then
+            If TryAdvanceAfterCompression(factor, mPostTurnPhaseWidth) Then AdvanceField = True: Exit Function
+            mPostTurnPhaseWidth = 0# ' На отказе возвращаемся к исходному фазовому корректору с той же историей.
+        End If
         If TryAdvanceAfterCompression(factor) Then AdvanceField = True: Exit Function
         mPhaseAfterCompression = False
     End If
@@ -1906,8 +1914,28 @@ Friend Property Get UsesCompressionAdvance() As Boolean
     UsesCompressionAdvance = mCompressionAdvanceActive
 End Property
 
+' По двум секущим снижения оценивает расстояние до разворота в тензорной метрике.
+' В окрестности последнего шага берёт половинную ширину для уточнения поворота.
+Private Function PostTurnPhaseWidth(ByVal factor As Double) As Double
+    If mFields.Count < 3 Or factor <= 1# Then Exit Function
+    Dim last() As Double, previous() As Double, earlier() As Double, recent As Double, preceding As Double
+    Dim previousFactor As Double, earlierFactor As Double, fraction As Double, slope As Double, priorSlope As Double, distance As Double
+    mTrace.ReadPoint mFields.Count - 1, fraction, previousFactor
+    If fraction <> 1# Or previousFactor <= factor Then Exit Function
+    mTrace.ReadPoint mFields.Count - 2, fraction, earlierFactor
+    If fraction <> 1# Or earlierFactor <= previousFactor Then Exit Function
+    last = mFields(mFields.Count): previous = mFields(mFields.Count - 1): earlier = mFields(mFields.Count - 2)
+    recent = mSolver.SpatialFieldDistance(previous, last): preceding = mSolver.SpatialFieldDistance(earlier, previous)
+    If recent <= 0# Or preceding <= 0# Then Exit Function
+    slope = (previousFactor - factor) / recent: priorSlope = (earlierFactor - previousFactor) / preceding
+    If priorSlope <= slope Then Exit Function
+    distance = 0.5 * (recent + preceding) * slope / (priorSlope - slope)
+    If distance <= recent Then PostTurnPhaseWidth = 0.5 * recent
+End Function
+
 ' Продолжает после исчерпания шага по сжатию. Два корректора используют общую фазу и те же уравнения.
-Private Function TryAdvanceAfterCompression(ByRef factor As Double) As Boolean
+' После разворота сохраняет исходную ширину фазы и исключает линейные неизвестные в поправке.
+Private Function TryAdvanceAfterCompression(ByRef factor As Double, Optional ByVal fixedWidth As Double = 0#) As Boolean
     Dim previous() As Double, anchor() As Double, motion() As Double, phase() As Double, forecast() As Double
     Dim field() As Double, actual() As Double, origin As Double, spacing As Double, width As Double, coordinate As Double
     Dim prior As Double, fraction As Double, share As Double, guess As Double, current As Double, moved As Double, advance As Double
@@ -1921,24 +1949,34 @@ Private Function TryAdvanceAfterCompression(ByRef factor As Double) As Boolean
     If fraction <> 1# Then Exit Function
     previousUse = mSolver.GoverningMaterialUse(True)
     revision = mSolver.AcceptedRevision
-    Dim phaseSweep As Long, sweeps As Long, phaseIterations As Long
-    sweeps = 2
+    Dim phaseSweep As Long, sweeps As Long, phaseIterations As Long, modes As Long, balanceLinear As Boolean
+    balanceLinear = (fixedWidth > 0#)
+    sweeps = 2: modes = 2
     If mPolicy.IsMaterialStrainLocalized(previousUse) Then sweeps = 1 ' Около материала сохраняем исходный порядок поправок.
+    If balanceLinear Then sweeps = 1: modes = 1
     For phaseSweep = 1 To sweeps
         For cut = 0 To 3
-            share = 0.5 ^ cut: width = spacing * share: coordinate = origin + width
+            share = 0.5 ^ cut
+            If balanceLinear Then
+                width = fixedWidth * share: share = width / spacing
+            Else
+                width = spacing * share
+            End If
+            coordinate = origin + width
             forecast = anchor
             For i = 1 To UBound(anchor): forecast(i) = anchor(i) + share * motion(i): Next i
             guess = GeomMax(factor * 0.1, factor + share * (factor - prior))
-            For mode = 1 To 2
+            For mode = 1 To modes
                 If phaseSweep = 2 And mode = 2 Then Exit For ' На этой плоскости метрическая поправка уже проверена.
                 phaseIterations = 12
+                If balanceLinear Then phaseIterations = 18
                 If sweeps = 2 And phaseSweep = 1 And mode = 1 Then phaseIterations = 0 ' Нулевая квота оставляет шесть начальных проходов.
                 If mBudget.IsExpired Then Exit Function
                 field = forecast: current = 0#: moved = 0#: advance = 0#: use = 0#: done = False
                 mSolver.DiscardStep
                 accepted = mSolver.TryGuidedEquilibrium(mOffset, mDirection, phase, coordinate, guess, current, field, width, _
-                    mAbsolute, mRelative, phaseIterations, fullSectionCorrection:=True, useStrainMetric:=(mode = 2), scaledTrustRegion:=(mode = 1))
+                    mAbsolute, mRelative, phaseIterations, fullSectionCorrection:=True, useStrainMetric:=(mode = 2 Or balanceLinear), _
+                    scaledTrustRegion:=(mode = 1 And Not balanceLinear), balanceLinearPhase:=balanceLinear)
                 If accepted Then
                     mSolver.CopyTrial field, actual
                     moved = mSolver.SpatialFieldDistance(anchor, field)

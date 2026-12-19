@@ -23,7 +23,7 @@ def read_native(case, reference, audit, mode):
     raw = GUIDE['read'](case / 'InputToResults.json')
     build = GUIDE['read'](case.parents[1] / 'docs/regression/CodeUpdate.json')
     latest = GUIDE['read'](case.parent / 'Latest.json')
-    result, = [row for row in latest if row['mode'] == mode]
+    result, = [row for row in latest if row['mode'] == mode and row['folder'] == case.name]
     assert build['Compiled'] and not build['ProductionChanged'] and raw['source'].lower() == build['WorkbookSHA256'].lower()
     assert raw['mask'] == result['mask'] == 49 and raw['actualForcePointCount'] == 100
     assert raw['geometryFixture'] == 'Circle' and raw['compressionLimit'] == .0035 and raw['steelLimits'] == [.025] * 4

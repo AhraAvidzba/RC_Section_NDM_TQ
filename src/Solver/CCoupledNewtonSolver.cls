@@ -6495,7 +6495,8 @@ Friend Function TryGuidedEquilibrium(ByRef base() As Double, ByRef direction() A
         Optional ByVal loadProjection As Double = 0#, Optional ByVal forecastWideProbe As Boolean = False, _
         Optional ByVal acceptedFieldRadius As Double = 0#, Optional ByVal acceptedLambda As Double = 0#, _
         Optional ByVal affineFieldForecast As Boolean = False, Optional ByVal maximumFieldCalls As Long = 0, _
-        Optional ByVal rectangularFieldCorrection As Boolean = False, Optional ByVal requireNondecreasingLoad As Boolean = False) As Boolean
+        Optional ByVal rectangularFieldCorrection As Boolean = False, Optional ByVal requireNondecreasingLoad As Boolean = False, _
+        Optional ByVal balanceLinearPhase As Boolean = False) As Boolean
     If mHybridActive Then Err.Raise 5, , "Внутренняя проба уже активна."
     If rectangularFieldCorrection Then
         If fullSectionCorrection Or checkSeed Or constraint Is Nothing Or acceptedFieldRadius <= 0# Or acceptedLambda <= 0# Then _
@@ -6504,6 +6505,11 @@ Friend Function TryGuidedEquilibrium(ByRef base() As Double, ByRef direction() A
     If loadProjection <> 0# Then
         If Not fullSectionCorrection Or useStrainMetric Or Not constraint Is Nothing Then _
             Err.Raise 5, "CCoupledNewtonSolver", "Совместная дуга требует линейной плоскости полного корректора."
+    End If
+    If balanceLinearPhase Then
+        If Not fullSectionCorrection Or Not useStrainMetric Or useShearChordCorrection Or _
+                loadProjection <> 0# Or Not constraint Is Nothing Then _
+            Err.Raise 5, "CCoupledNewtonSolver", "Исключение линейных неизвестных требует пространственной фазовой плоскости."
     End If
     ResetSolveState
     On Error GoTo Failed
@@ -6522,7 +6528,7 @@ Friend Function TryGuidedEquilibrium(ByRef base() As Double, ByRef direction() A
             If useShearChordCorrection Then
                 If Not TryShearChordCorrection(solution, maxIterations, increment) Then GoTo Finished
             Else
-                If Not TryStrainMetricCorrection(solution, maxIterations, increment) Then GoTo Finished
+                If Not TryStrainMetricCorrection(solution, maxIterations, increment, balanceLinearPhase) Then GoTo Finished
             End If
         Else
             If Not TryProjectedSectionCorrection(solution, maxIterations, increment, allowDifferenceTangent, scaledTrustRegion) Then GoTo Finished
@@ -7464,10 +7470,14 @@ Friend Function MeanTensionStressScale(ByVal rowScale As Double) As Double
 End Function
 
 ' Использует подготовленное ядро кинематических связей, ортонормированное по полю деформаций.
-' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Корректирует все слабые уравнения, связи и шесть интегральных усилий на фиксированной плоскости.
-Private Function TryStrainMetricCorrection(ByRef solution() As Double, ByVal iterations As Long, ByVal width As Double) As Boolean
-    Const GOAL As Double = 0.25000000, MAX_RADIUS As Double = 0.7
+' При точном исключении линейные неизвестные подбираются снова после каждого нелинейного шага.
+Private Function TryStrainMetricCorrection(ByRef solution() As Double, ByVal iterations As Long, ByVal width As Double, _
+        ByVal balanceLinear As Boolean) As Boolean
+    Const MAX_RADIUS As Double = 0.7
+    Dim goal As Double, passes As Long
+    goal = 0.25: passes = GeomMin(iterations, 14)
+    If balanceLinear Then goal = 0.95: passes = GeomMin(iterations, 24)
     Dim physical As Long, size As Long, count As Long, pivot As Long, i As Long, j As Long, k As Long
     physical = mGaugeStart - 1: size = mDegreeCount + 1: count = mDegreeCount + COMPONENT_COUNT
     Dim plane() As Double, planeMatrix() As Double, largest As Double, offset As Double
@@ -7491,7 +7501,7 @@ Private Function TryStrainMetricCorrection(ByRef solution() As Double, ByVal ite
         For i = 1 To count: score = GeomMax(score, Abs(residual(i)) / tolerance): Next i
         If score <= GOAL Then TryStrainMetricCorrection = True: Exit Function
     End If
-    If Not ReadEquationSystem(solution, True, raw, tangent, False) Then Exit Function
+    If Not ReadEquationSystem(solution, True, raw, tangent, balanceLinear, centeredProbe:=balanceLinear) Then Exit Function
     mIterations = mIterations + 1
     PrepareSpatialArcMetric
     Dim basis As New CCoupledMinimaxBasis, controlSpace As New CCoupledNullSpace
@@ -7513,10 +7523,16 @@ Private Function TryStrainMetricCorrection(ByRef solution() As Double, ByVal ite
     Dim gradients() As Double, projectionValue As Double
     Dim prepared As Boolean
     mSection.CopyResultantResidualProjection projection
+    Dim linearFit As CCoupledNullSpace, linearColumns() As Double, readOK As Boolean, reducesResidual As Boolean
+    If balanceLinear Then
+        Set linearFit = New CCoupledNullSpace
+        If Not PreparePhaseLinearColumns(tangent, projection, linearColumns, linearFit) Then Exit Function
+        If Not ReadBalancedPhaseEquations(solution, plane, pivot, offset, area, length, residual, good, field, linearColumns, linearFit) Then Exit Function
+    End If
     ReDim allRows(1 To size, 1 To count), weighted(1 To count)
     centered = mHybridSeed: ReDim Preserve centered(1 To mDegreeCount)
     radius = 0.35: bestScore = 1E+100: refresh = True
-    For pass = 1 To GeomMin(iterations, 14)
+    For pass = 1 To passes
         If WallTimeExpired Then Exit Function
         score = 0#: sumSquares = 0#
         For i = 1 To count
@@ -7554,7 +7570,12 @@ Private Function TryStrainMetricCorrection(ByRef solution() As Double, ByVal ite
             If WallTimeExpired Then Exit Function
             trial = solution
             For j = 1 To size: trial(j) = trial(j) + factor * shifted(j): Next j
-            If ReadProjectedSectionEquations(trial, plane, pivot, offset, area, length, candidate, candidateOK, field) Then
+            If balanceLinear Then
+                readOK = ReadBalancedPhaseEquations(trial, plane, pivot, offset, area, length, candidate, candidateOK, field, linearColumns, linearFit)
+            Else
+                readOK = ReadProjectedSectionEquations(trial, plane, pivot, offset, area, length, candidate, candidateOK, field)
+            End If
+            If readOK Then
                 If SpatialFieldDistance(centered, field) <= width Then
                     candidateScore = 0#: candidateSquares = 0#
                     For i = 1 To count
@@ -7562,7 +7583,12 @@ Private Function TryStrainMetricCorrection(ByRef solution() As Double, ByVal ite
                         candidateScore = GeomMax(candidateScore, Abs(entry)): candidateSquares = candidateSquares + entry * entry
                     Next i
                     If candidateOK And candidateScore < bestScore Then best = trial: bestScore = candidateScore: valid = True
-                    If candidateScore < score Or (score > 1# And candidateScore <= 1.02 * score And candidateSquares < 0.64 * sumSquares) Then
+                    If balanceLinear Then
+                        reducesResidual = (candidateSquares < sumSquares)
+                    Else
+                        reducesResidual = (candidateScore < score Or (score > 1# And candidateScore <= 1.02 * score And candidateSquares < 0.64 * sumSquares))
+                    End If
+                    If reducesResidual Then
                         solution = trial: residual = candidate: good = candidateOK: improved = True
                         Exit For
                     End If
@@ -7573,8 +7599,8 @@ Private Function TryStrainMetricCorrection(ByRef solution() As Double, ByVal ite
         If improved And good And candidateScore <= GOAL Then Exit For
         If Not improved Then GoTo FailedMetricStep
         If cut = 0 Then radius = GeomMin(MAX_RADIUS, 1.35 * radius)
-        If pass < GeomMin(iterations, 14) Then
-            If Not ReadEquationSystem(solution, True, raw, tangent, False) Then Exit For
+        If pass < passes Then
+            If Not ReadEquationSystem(solution, True, raw, tangent, balanceLinear, centeredProbe:=balanceLinear) Then Exit For
             mIterations = mIterations + 1
         End If
         refresh = True
@@ -7590,6 +7616,51 @@ FailedMetricStep:
 NextMetricPass:
     Next pass
     If valid Then solution = best: TryStrainMetricCorrection = True
+End Function
+
+' Формирует постоянные столбцы реакций и множителя в слабых и шести интегральных уравнениях.
+Private Function PreparePhaseLinearColumns(ByRef tangent() As Double, ByRef projection() As Double, _
+        ByRef columns() As Double, ByVal linearFit As CCoupledNullSpace) As Boolean
+    Dim size As Long, rows As Long, first As Long, count As Long, j As Long, i As Long, k As Long, value As Double
+    size = mDegreeCount + 1: rows = mDegreeCount + COMPONENT_COUNT: first = mGaugeStart
+    count = size - first + 1
+    ReDim columns(1 To count, 1 To rows)
+    For j = first To size
+        For i = 1 To mDegreeCount: columns(j - first + 1, i) = tangent(j, i): Next i
+        For k = 1 To COMPONENT_COUNT
+            value = 0#
+            For i = 1 To first - 1: value = value + projection(i, k) * tangent(j, i): Next i
+            columns(j - first + 1, mDegreeCount + k) = value
+        Next k
+    Next j
+    PreparePhaseLinearColumns = linearFit.Prepare(columns, rows, count)
+End Function
+
+' Подбирает реакции и множитель на неизменном поле; проверяет исходный остаток перед приёмкой.
+Private Function ReadBalancedPhaseEquations(ByRef coordinates() As Double, ByRef plane() As Double, ByVal pivot As Long, _
+        ByVal offset As Double, ByVal area As Double, ByVal length As Double, ByRef residual() As Double, _
+        ByRef good As Boolean, ByRef field() As Double, ByRef columns() As Double, ByVal linearFit As CCoupledNullSpace) As Boolean
+    If Not ReadProjectedSectionEquations(coordinates, plane, pivot, offset, area, length, residual, good, field) Then Exit Function
+    Dim fit() As Double, expected() As Double, i As Long, j As Long, norm As Double, difference As Double
+    Dim factor As Double, load(1 To COMPONENT_COUNT) As Double, tolerance As Double
+    linearFit.FitColumns residual, fit
+    For j = 1 To UBound(fit): coordinates(mGaugeStart + j - 1) = coordinates(mGaugeStart + j - 1) - fit(j): Next j
+    For i = 1 To UBound(residual)
+        For j = 1 To UBound(fit): residual(i) = residual(i) - columns(j, i) * fit(j): Next j
+        norm = GeomMax(norm, Abs(residual(i)))
+    Next i
+    ReadEquationField coordinates, field, factor
+    If factor <= 0# Then Exit Function
+    SetControlledLoad factor, load
+    tolerance = EquilibriumTolerance(mHybridAbsoluteTolerance, mHybridRelativeTolerance)
+    good = False
+    If norm <= 1.001 * tolerance Then
+        expected = residual
+        If Not ReadProjectedSectionEquations(coordinates, plane, pivot, offset, area, length, residual, good, field) Then Exit Function
+        For i = 1 To UBound(residual): difference = GeomMax(difference, Abs(expected(i) - residual(i))): Next i
+        If difference > 0.00001 * tolerance Then Exit Function
+    End If
+    ReadBalancedPhaseEquations = True
 End Function
 
 ' Корректирует слабые уравнения, связи и шесть усилий на промежуточной плоскости хорды.
