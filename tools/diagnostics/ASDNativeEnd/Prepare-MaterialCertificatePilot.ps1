@@ -15,7 +15,9 @@ param(
     [switch]$ReuseCompressionBounds,
     [switch]$ProfileProjectedTrust,
     [switch]$DistributedPhase,
-    [switch]$WarmMetricPhase
+    [switch]$WarmMetricPhase,
+    [ValidateRange(0,1)][double]$PhaseWidthShare = 0,
+    [string]$DropSupportWitness
 )
 
 $ErrorActionPreference='Stop'
@@ -30,6 +32,12 @@ if (Test-Path -LiteralPath $target) {throw 'Для опыта нужен нов�
 if ($AdvanceMaterialTarget -and $DeferFrozenFloor) {throw 'Нижняя оценка для фиксированной деформации требует фиксированной материальной координаты.'}
 if ($CenterMaterialSlab -and ($AdvanceMaterialTarget -or $DeferFrozenFloor)) {throw 'Полоса цели проверяется отдельно от других поправок.'}
 if ($WarmMetricPhase -and (!$ProfileCompression -or $DistributedPhase)) {throw 'Передача полевой поправки проверяется с отдельным профилем обычной фазы.'}
+if ($PhaseWidthShare -and (!$PrefixSource -or !$ProfileCompression -or $WidePhase -or $DistributedPhase -or $WarmMetricPhase)) {
+    throw 'Фиксированная ширина фазы проверяется отдельным повтором принятой истории.'
+}
+if ($DropSupportWitness -and (!$PrefixSource -or $PhaseWidthShare -or $WidePhase -or $DistributedPhase -or $WarmMetricPhase)) {
+    throw 'Готовую опору спада проверяют отдельным повтором принятой истории.'
+}
 $testBook='docs/regression/Test.xlsm'
 $build=Get-Content -Raw -LiteralPath (Join-Path $source 'docs/regression/CodeUpdate.json') | ConvertFrom-Json
 if (!$build.Compiled -or $build.ProductionChanged -or (Get-FileHash -LiteralPath (Join-Path $source $testBook)).Hash -cne $build.WorkbookSHA256) {
@@ -42,6 +50,9 @@ foreach($folder in 'docs/regression','src','tests','tools/build_workbook','workb
 }
 Copy-Item -LiteralPath (Join-Path $source $testBook) -Destination (Join-Path $target $testBook)
 Copy-Item -LiteralPath $ProductionSentinel -Destination (Join-Path $target 'workbook/output/RC_Section_NDM.xlsm')
+if ($DropSupportWitness) {
+    Copy-Item -LiteralPath $DropSupportWitness -Destination (Join-Path $target 'docs/regression/DropSupportWitness.bin')
+}
 Get-ChildItem -LiteralPath (Join-Path $repo 'tools/build_workbook') -File | Where-Object Extension -in '.ps1','.json' |
     ForEach-Object {Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $target 'tools/build_workbook')}
 
@@ -63,6 +74,7 @@ if ($PrefixSource) {
 
 $modules=@('CCoupledFieldContinuation','CCoupledNewtonSolver')
 if($ReuseMaterialBounds -or $ReuseCompressionBounds) { $modules+='CCoupledMinimaxStep' }
+if($DropSupportWitness) { $modules+='CCoupledFieldPeakSearch' }
 foreach($module in $modules) {
     $original=Join-Path $repo "src/Solver/$module.cls"
     $sourceModule=Join-Path $source "src/$module.cls"
@@ -73,6 +85,11 @@ foreach($module in $modules) {
         }
     }
     $text=[IO.File]::ReadAllText($original)
+    if ($module -eq 'CCoupledFieldPeakSearch') {
+        $text=& (Join-Path $PSScriptRoot 'Add-RecordedDropSupport.ps1') -Source $text
+        [IO.File]::WriteAllText((Join-Path $target "src/$module.cls"),$text+[Environment]::NewLine,[Text.UTF8Encoding]::new($true))
+        continue
+    }
     if (($module -eq 'CCoupledFieldContinuation' -and ($WidePhase -or $ProfileCompression -or $ReuseCompressionBounds)) -or
         ($module -eq 'CCoupledNewtonSolver' -and ($ProfileCompression -or $ReuseCompressionBounds))) {
         $text=& (Join-Path $PSScriptRoot 'Add-CompressionContinuationProfile.ps1') -Source $text -Module $module `
@@ -86,6 +103,9 @@ foreach($module in $modules) {
     }
     if($module -ne 'CCoupledMinimaxStep' -and $WarmMetricPhase) {
         $text=& (Join-Path $PSScriptRoot 'Add-WarmMetricPhase.ps1') -Source $text -Module $module
+    }
+    if($module -eq 'CCoupledFieldContinuation' -and $PhaseWidthShare) {
+        $text=& (Join-Path $PSScriptRoot 'Add-FixedPhaseWidth.ps1') -Source $text -Share $PhaseWidthShare
     }
     $text=& (Join-Path $PSScriptRoot 'Add-MaterialCertificateProfile.ps1') -Source $text -Module $module `
         -ReplayPhase:([bool]$PrefixSource) -ResumeWidePhase:$WidePhase -DeferFrozenFloor:$DeferFrozenFloor `
