@@ -1,5 +1,13 @@
 # ДЛЯ ТЕСТОВ. Добавляет замеры времени к копии класса продолжения.
 param([Parameter(Mandatory)][string]$Source)
+
+function Replace-SingleFragment([string]$Text, [string]$Before, [string]$After) {
+    if ($Text.Split([string[]]@($Before), [StringSplitOptions]::None).Length -ne 2) {
+        throw "Нет уникальной замены $Before"
+    }
+    return $Text.Replace($Before, $After)
+}
+
 $Source=$Source.Replace("`r`n","`n")
 $site='        If Not AdvanceField(factor) Then'
 $before=@'

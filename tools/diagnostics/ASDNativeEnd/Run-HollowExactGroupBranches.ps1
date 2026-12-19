@@ -32,6 +32,8 @@ param(
     [switch]$ProbeSeeds,
     [switch]$ColdWindowHandoff,
     [switch]$CostWindowHandoff,
+    [switch]$ProfileStockField,
+    [switch]$ReuseStockResidual,
     [switch]$PostPeakArcGrowth,
     [ValidateSet('Window','Last','Tangent','TangentThenWindow','FiniteTangent','WindowThenLast')][string]$PhaseDirection = 'Window',
     [ValidateRange(0.001,2.0)][double]$InitialPhasePermille = 0.05,
@@ -96,6 +98,8 @@ if ($ColdWindowHandoff -and (!$FollowPhase -or !$ArcMinimax -or $ProbeDirections
     throw 'Холодное переключение проверяется только при непрерывном фазовом продолжении.'
 }
 if ($CostWindowHandoff -and !$ColdWindowHandoff) { throw 'Учёт стоимости шага применяется при холодном переключении.' }
+if ($ProfileStockField -and !$ColdWindowHandoff) { throw 'Профиль штатных шагов применяется при холодном расчёте.' }
+if ($ReuseStockResidual -and !$ProfileStockField) { throw 'Проверка кэша силовой невязки требует профиля штатных шагов.' }
 if ($PostPeakArcGrowth -and (!$ColdWindowHandoff -or !$usesPhaseSpan)) {
     throw 'Рост шага после пика проверяется в холодном продолжении с фазовым диапазоном.'
 }
@@ -583,7 +587,13 @@ if ($TerminalWitness -or $FollowPhase) {
         $continuation = $continuation.Replace('Option Explicit', "Option Explicit`n" + $costStorage)
         $continuation += "`n" + $coldCode.Replace($costStorage, '')
     }
+    if ($ProfileStockField) {
+        $continuation = & (Join-Path $PSScriptRoot 'Add-FieldCostProfile.ps1') -Source $continuation
+    }
     $codes['CCoupledFieldContinuation'] = $continuation
+}
+if ($ReuseStockResidual) {
+    $codes['CCoupledNewtonSolver'] = & (Join-Path $PSScriptRoot 'Add-ForceResidualCache.ps1') -Newton $codes['CCoupledNewtonSolver']
 }
 if ($FollowPhase) {
     $site = @'
@@ -737,6 +747,7 @@ try {
         TraceArcCorrections = [bool]$TraceArcCorrections
         ArcSecantRepair = [bool]$ArcSecantRepair; ArcDirectFirst = [bool]$ArcDirectFirst
         CostWindowHandoff = [bool]$CostWindowHandoff; PostPeakArcGrowth = [bool]$PostPeakArcGrowth
+        ProfileStockField = [bool]$ProfileStockField; ReuseStockResidual = [bool]$ReuseStockResidual
         InterleaveArc = [bool]$InterleaveArc; ComparePeakPhases = [bool]$ComparePeakPhases
         PeakSupportProbe = [bool]$PeakSupportProbe; RetainArcSeed = [bool]$RetainArcSeed }
     if ($TerminalWitness -or $FollowPhase) {

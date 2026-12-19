@@ -1,5 +1,13 @@
 # ДЛЯ ТЕСТОВ. Сравнивает запомненную силовую невязку со штатной сборкой.
 param([Parameter(Mandatory)][string]$Newton, [switch]$Verify)
+
+function Replace-SingleFragment([string]$Text, [string]$Before, [string]$After) {
+    if ($Text.Split([string[]]@($Before), [StringSplitOptions]::None).Length -ne 2) {
+        throw "Нет уникальной замены $Before"
+    }
+    return $Text.Replace($Before, $After)
+}
+
 $Newton=$Newton.Replace("`r`n","`n")
 $site='Private mTestForceHits As Long, mTestForceReads As Long'
 $state=@'

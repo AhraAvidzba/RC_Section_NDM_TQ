@@ -9,6 +9,10 @@ Private Sub TestReportFieldStep(ByVal previous As Long, ByVal prior As Double, B
     Print #channel, previous & vbTab & mFields.Count & vbTab & prior & vbTab & factor & vbTab & _
         CLng(advanced) & vbTab & started & vbTab & stopped
     Close #channel
+    channel = FreeFile
+    Open ThisWorkbook.Path & "\TestStockCounters.tsv" For Append As #channel
+    Print #channel, mFields.Count & vbTab & mSolver.TestPerformanceDetails
+    Close #channel
 End Sub
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
