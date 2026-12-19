@@ -47,6 +47,7 @@ Private mOffset() As Double, mDirection() As Double, mActual() As Double, mPeakA
 Private mMaximum As Double, mAbsolute As Double, mRelative As Double, mIterations As Long
 Private mPeak As Double, mPeakIndex As Long, mDesignIndex As Long, mRejected As Long, mAccepted As Long
 Private mCompressionAdvanceActive As Boolean, mCompressionSignPlanes As Boolean
+Private mPhaseAfterCompression As Boolean
 Private mCompressionAdvances As Long
 Private mVariableStart As Long
 Private mMaterialEnd As Boolean, mEndKind As ECoupledPhysicalLimitKind, mEndPoint As Long, mEndSide As Long
@@ -231,6 +232,11 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
     If mCompressionAdvanceActive Then
         If TryAdvanceCompression(factor) Then AdvanceField = True: Exit Function
         mCompressionAdvanceActive = False: mCompressionSignPlanes = False
+        mPhaseAfterCompression = True
+    End If
+    If mPhaseAfterCompression Then
+        If TryAdvanceAfterCompression(factor) Then AdvanceField = True: Exit Function
+        mPhaseAfterCompression = False
     End If
     If TryAdvanceToPathOrigin(factor) Then AdvanceField = True: Exit Function
     anchor = mFields(mFields.Count): older = GeomMax(mVariableStart, mFields.Count - DIRECTION_WINDOW): past = mFields(older)
@@ -614,6 +620,17 @@ InspectSolvedTrial:
                             If TryAdvanceCompression(factor) Then AdvanceField = True: Exit Function
                             If mBudget.IsExpired Then Exit Function
                             If Not mSolver.TryRestoreControlledTrial(mOffset, mDirection, phase, desiredCoordinate, found, field, mAbsolute, mRelative) Then GoTo RejectTrial
+                        End If
+                    End If
+                    ' При падении нагрузки и большом повороте поля сначала проверяем более близкое продолжение.
+                    If material Is Nothing And mDesignIndex > 0 And previousFraction = 1# And factor > previousLoad And _
+                            found < factor - mPolicy.PeakTolerance(factor) And priorDistance > 0# And use < bandFloor Then
+                        If IsAbruptFieldTurn(priorAccepted, anchor, field, moved, priorDistance) Then
+                            If TryAdvanceCompression(factor) Then AdvanceField = True: Exit Function
+                            If Not TryResolveFieldTurn(priorAccepted, anchor, factor, phase, desiredCoordinate, h, found, field) Then GoTo RejectTrial
+                            mSolver.CopyTrial field, mActual
+                            use = mSolver.GoverningMaterialUse(False, point, kind, criticalStation:=side)
+                            moved = mSolver.SpatialFieldDistance(anchor, field)
                         End If
                     End If
                     If material Is Nothing And mDesignIndex > 0 And previousFraction = 1# And factor = mPeak And _
@@ -1827,17 +1844,22 @@ Private Function TryRefineMaterialAdjoint(ByVal material As CCoupledFieldMateria
     Dim proposed As Boolean
     If mBudget.IsExpired Or mRemainder >= mPolicy.MaterialTolerance(factor, factor) Then Exit Function
     aim = material.ValueAt(field): best = field: current = factor
+    Dim referenceUse As Double, targetUse As Double, remainderSlope As Double, objective As Double
+    targetUse = aim / material.LimitValue: referenceUse = material.ValueAt(anchor) / material.LimitValue
+    If targetUse <= referenceUse Or targetUse > 1# Then Exit Function
+    remainderSlope = (1# - targetUse) / (targetUse - referenceUse)
     requested = stepLength * relativeWidth ' Размер пробы и масштаб координат поля различаются при изменении шага.
     initial = mUncertainty + mRemainder: initialError = initial: radius = 0.02 * relativeWidth
     changed = True
     For attempt = 1 To 20
         If mBudget.IsExpired Or radius < 0.00000001 * relativeWidth Then Exit Function
         If changed Then
-            If Not mSolver.TryPrepareMaterialAdjoint(stepLength, mAbsolute, mRelative, weighted, planes, bounds, widths, strainTolerance) Then Exit Function
+            If Not mSolver.TryPrepareMaterialAdjoint(stepLength, mAbsolute, mRelative, weighted, planes, bounds, widths, strainTolerance, _
+                    current, prior, remainderSlope, objective) Then Exit Function
             If Not mSolver.TryPrepareAdjointPrincipalPlanes(stepLength, normals, margins, speeds, signCount) Then Exit Function
         End If
         changed = False
-        proposed = mSolver.TryMaterialAdjointDirection(weighted, planes, bounds, widths, stepLength, radius, motion, normals, margins, speeds, signCount)
+        proposed = mSolver.TryMaterialAdjointDirection(weighted, planes, bounds, widths, stepLength, radius, motion, normals, margins, speeds, signCount, objective)
         If proposed Then
             trial = best
             For reduction = 0 To 3
@@ -1882,3 +1904,146 @@ End Sub
 Friend Property Get UsesCompressionAdvance() As Boolean
     UsesCompressionAdvance = mCompressionAdvanceActive
 End Property
+
+' Продолжает после исчерпания шага по сжатию. Два корректора используют общую фазу и те же уравнения.
+Private Function TryAdvanceAfterCompression(ByRef factor As Double) As Boolean
+    Dim previous() As Double, anchor() As Double, motion() As Double, phase() As Double, forecast() As Double
+    Dim field() As Double, actual() As Double, origin As Double, spacing As Double, width As Double, coordinate As Double
+    Dim prior As Double, fraction As Double, share As Double, guess As Double, current As Double, moved As Double, advance As Double
+    Dim point As Long, side As Long, kind As ECoupledPhysicalLimitKind, use As Double, previousUse As Double
+    Dim i As Long, cut As Long, mode As Long, accepted As Boolean, done As Boolean, revision As Long
+    Dim original() As Double, originalFactor As Double
+    previous = mFields(mFields.Count - 1): anchor = mFields(mFields.Count): motion = anchor
+    For i = 1 To UBound(anchor): motion(i) = anchor(i) - previous(i): Next i
+    If Not mSolver.SelectSpatialDirectionControl(previous, anchor, motion, phase, origin, spacing) Then Exit Function
+    mTrace.ReadPoint mFields.Count - 1, fraction, prior
+    If fraction <> 1# Then Exit Function
+    previousUse = mSolver.GoverningMaterialUse(True)
+    revision = mSolver.AcceptedRevision
+    Dim phaseSweep As Long, sweeps As Long, phaseIterations As Long
+    sweeps = 2
+    If mPolicy.IsMaterialStrainLocalized(previousUse) Then sweeps = 1 ' Около материала сохраняем исходный порядок поправок.
+    For phaseSweep = 1 To sweeps
+        For cut = 0 To 3
+            share = 0.5 ^ cut: width = spacing * share: coordinate = origin + width
+            forecast = anchor
+            For i = 1 To UBound(anchor): forecast(i) = anchor(i) + share * motion(i): Next i
+            guess = GeomMax(factor * 0.1, factor + share * (factor - prior))
+            For mode = 1 To 2
+                If phaseSweep = 2 And mode = 2 Then Exit For ' На этой плоскости метрическая поправка уже проверена.
+                phaseIterations = 12
+                If sweeps = 2 And phaseSweep = 1 And mode = 1 Then phaseIterations = 0 ' Нулевая квота оставляет шесть начальных проходов.
+                If mBudget.IsExpired Then Exit Function
+                field = forecast: current = 0#: moved = 0#: advance = 0#: use = 0#: done = False
+                mSolver.DiscardStep
+                accepted = mSolver.TryGuidedEquilibrium(mOffset, mDirection, phase, coordinate, guess, current, field, width, _
+                    mAbsolute, mRelative, phaseIterations, fullSectionCorrection:=True, useStrainMetric:=(mode = 2), scaledTrustRegion:=(mode = 1))
+                If accepted Then
+                    mSolver.CopyTrial field, actual
+                    moved = mSolver.SpatialFieldDistance(anchor, field)
+                    For i = 1 To UBound(phase): advance = advance + phase(i) * (field(i) - anchor(i)): Next i
+                    use = mSolver.GoverningMaterialUse(False, point, kind, criticalStation:=side)
+                    accepted = (current > 0# And current <= mMaximum And moved > 0# And moved <= 2# * width And _
+                        advance >= 0.5 * GeomMax(moved, width) And use <= 1# And mSolver.CandidateEquilibriumUse(mAbsolute, mRelative) <= 1#)
+                    If accepted And mPolicy.IsMaterialStrainLocalized(use) Then
+                        original = field: originalFactor = current
+                        done = TryConfirmPhaseMaterial(previous, anchor, phase, coordinate, width, spacing, factor, _
+                            field, current)
+                        If Not done Then
+                            ' Продолжение сохраняет исходное допустимое равновесие, пока материальная точность не подтверждена.
+                            field = original: current = originalFactor
+                            mSolver.DiscardStep
+                            accepted = mSolver.TryGuidedEquilibrium(mOffset, mDirection, phase, coordinate, originalFactor, current, _
+                                field, width, mAbsolute, mRelative, 0, checkSeed:=True, refinedControl:=True)
+                            accepted = (accepted And current = originalFactor)
+                        End If
+                        If accepted Then use = mSolver.GoverningMaterialUse(False, point, kind, criticalStation:=side)
+                    End If
+                End If
+                If mSolver.AcceptedRevision <> revision Then InvalidInput "Фазовая проба изменила принятую историю."
+                If accepted And Not mBudget.IsExpired Then
+                    mSolver.CopyTrial field, actual
+                    CacheTrialPrefix mFields.Count + 1, (current > mPeak)
+                    mSolver.AcceptStep: mFields.Add field: mTrace.Add 1#, current: mAccepted = mAccepted + 1
+                    If current > mPeak Then mPeak = current: mPeakIndex = mFields.Count: mPeakActual = actual
+                    If done Then StoreAcceptedMaterialEnd current, use, point, side, kind
+                    factor = current: TryAdvanceAfterCompression = True
+                    Exit Function
+                End If
+                mSolver.DiscardStep
+            Next mode
+        Next cut
+    Next phaseSweep
+End Function
+
+' Уточняет только конечное событие на текущей истории и проверяет допустимость полученного равновесия.
+Private Function TryConfirmPhaseMaterial(ByRef previous() As Double, ByRef anchor() As Double, ByRef phase() As Double, _
+        ByVal coordinate As Double, ByVal width As Double, ByVal spacing As Double, ByVal prior As Double, _
+        ByRef field() As Double, ByRef factor As Double) As Boolean
+    Dim point As Long, side As Long, kind As ECoupledPhysicalLimitKind, use As Double, seed As Variant
+    Dim material As CCoupledFieldMaterialControl, moved As Double, advance As Double, i As Long
+    Dim estimate As Double, remainder As Double
+    use = mSolver.GoverningMaterialUse(False, point, kind, criticalStation:=side)
+    seed = field: Set material = mSolver.CreateFieldMaterialControl(point, side, kind, seed)
+    If material Is Nothing Then Exit Function
+    If Not MeasureMaterialStep(material, phase, coordinate, anchor, field, width, prior, 0#, _
+        field, factor, estimate, remainder) Then Exit Function
+    mUncertainty = estimate: mRemainder = remainder
+    If mUncertainty + mRemainder > mPolicy.MaterialTolerance(factor, factor) Then
+        If Not TryRefineMaterialAdjoint(material, phase, coordinate, anchor, previous, _
+            prior, spacing, width / spacing, field, factor) Then Exit Function
+    End If
+    moved = mSolver.SpatialFieldDistance(anchor, field)
+    For i = 1 To UBound(phase): advance = advance + phase(i) * (field(i) - anchor(i)): Next i
+    use = mSolver.GoverningMaterialUse(False, point, kind, criticalStation:=side)
+    If factor <= 0# Or factor > mMaximum Or moved <= 0# Or moved > 2# * width Or _
+        advance < 0.5 * GeomMax(moved, width) Or use > 1# Then Exit Function
+    If mSolver.CandidateEquilibriumUse(mAbsolute, mRelative) > 1# Then Exit Function
+    mEndPhysicalLimit = material.LimitValue
+    TryConfirmPhaseMaterial = True
+End Function
+
+' Сравнивает принятый и пробный шаги в общей тензорной метрике. Порог угла равен 60 градусам.
+Private Function IsAbruptFieldTurn(ByRef previous() As Double, ByRef anchor() As Double, ByRef trial() As Double, _
+        ByVal moved As Double, ByVal last As Double) As Boolean
+    If moved <= last Or moved <= 0# Or last <= 0# Then Exit Function
+    Dim chord As Double
+    chord = mSolver.SpatialFieldDistance(previous, trial)
+    IsAbruptFieldTurn = (chord ^ 2 - last ^ 2 - moved ^ 2 < last * moved) ' cos(theta) < 1/2.
+End Function
+
+' Ищет соседнее равновесие на более короткой секущей. При отказе восстанавливает проверенную длинную пробу.
+Private Function TryResolveFieldTurn(ByRef previous() As Double, ByRef anchor() As Double, ByVal factor As Double, _
+        ByRef phase() As Double, ByRef coordinate As Double, ByRef h As Double, ByRef found As Double, ByRef original() As Double) As Boolean
+    Dim shortPhase() As Double, shortTarget As Double, width As Double, reached As Double, priorDistance As Double
+    Dim fraction As Double, trial() As Double, actual() As Double, moved As Double, forward As Double
+    Dim trialUse As Double, cut As Long, i As Long, accepted As Boolean, revision As Long
+    revision = mSolver.AcceptedRevision
+    priorDistance = mSolver.SpatialFieldDistance(previous, anchor)
+    For cut = 1 To 3
+        If mBudget.IsExpired Then Exit Function
+        fraction = 0.5 ^ cut
+        width = fraction * priorDistance ' Новая плоскость использует длину своего входящего шага.
+        reached = 0#: moved = 0#: forward = 0#: trialUse = 0#
+        accepted = TryForwardSecant(previous, anchor, factor, shortPhase, shortTarget, width, reached, _
+            maximumLengthFactor:=fraction)
+        If accepted Then
+            mSolver.CopyTrial trial, actual
+            moved = mSolver.SpatialFieldDistance(anchor, trial)
+            For i = 1 To UBound(shortPhase): forward = forward + shortPhase(i) * (trial(i) - anchor(i)): Next i
+            trialUse = mSolver.GoverningMaterialUse(False)
+            accepted = (reached > 0# And reached <= mMaximum And moved > 0# And moved <= 2# * width And _
+                forward >= 0.5 * GeomMax(moved, width) And trialUse <= 1# And _
+                mSolver.CandidateEquilibriumUse(mAbsolute, mRelative) <= 1#)
+        End If
+        If revision <> mSolver.AcceptedRevision Then InvalidInput "Локальная проба изменила материальный префикс."
+        If accepted Then
+            phase = shortPhase: coordinate = shortTarget: h = width: found = reached
+            TryResolveFieldTurn = True
+            Exit Function
+        End If
+    Next cut
+    mSolver.DiscardStep
+    If Not mBudget.IsExpired Then _
+        TryResolveFieldTurn = mSolver.TryRestoreControlledTrial(mOffset, mDirection, phase, coordinate, found, original, mAbsolute, mRelative)
+End Function

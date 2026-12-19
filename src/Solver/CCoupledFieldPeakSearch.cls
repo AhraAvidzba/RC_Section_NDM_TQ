@@ -86,12 +86,14 @@ Friend Function Confirm(ByVal branch As CCoupledFieldContinuation) As Boolean
             ' Материальный конец уже принят. При неопределённом положении расчётной нагрузки
             ' проверяем то же поле пика на входящей фазе, сохраняя исходный префикс.
             If estimate >= Abs(top - 1#) Then
+                If top > 1# Then FindMaterialPeakSupport branch, fields, trace, peak, top
                 If ReadAcceptedPoint(branch, fields, peak, top, incomingError, incomingActual, useIncomingPhase:=True) Then
                     If incomingError > 0# And incomingError < estimate Then
                         estimate = incomingError: actual = incomingActual: peakOnIncomingPhase = True
                     End If
                 End If
             End If
+            If mBudget.IsExpired Then Exit Function
             Exit Do
         End If
         trace.ReadPoint trace.Count, fraction, load
@@ -130,6 +132,8 @@ Friend Function Confirm(ByVal branch As CCoupledFieldContinuation) As Boolean
     If mBudget.IsExpired Then Exit Function
     If material Then
         mDetails = "Материальное ограничение после максимума принятой ветви " & CStr(top) & "."
+        If mSupportLower > 0# Then mDetails = mDetails & " Опорное равновесие " & CStr(mSupportPoint) & _
+            ", нижняя граница " & CStr(mSupportLower) & ", неопределённость " & CStr(mSupportError) & "."
         If peakOnIncomingPhase Then mDetails = mDetails & " Пик проверен на фазе по его входящему приращению."
     End If
     Set mPeakFields = New Collection
@@ -140,6 +144,69 @@ Friend Function Confirm(ByVal branch As CCoupledFieldContinuation) As Boolean
     mPeak = top: mActual = actual: mError = estimate: mByDrop = Not material
     Confirm = True
 End Function
+
+' Ищет нижнюю опору на принятом подходе к максимуму. Исходное поле пика остаётся результатом.
+Private Sub FindMaterialPeakSupport(ByVal branch As CCoupledFieldContinuation, ByVal fields As Collection, _
+        ByVal trace As CCoupledLoadTrace, ByVal peak As Long, ByVal top As Double)
+    Const WINDOW As Long = 8
+    Dim first As Long, index As Long, slot As Long, count As Long, order() As Long
+    Dim load As Double, fraction As Double, lower As Double, estimate As Double, actual() As Double
+    Dim prefix As Collection, i As Long, origin() As Double, prior() As Double, corrected() As Double, width As Double
+    lower = GeomMax(1#, top - mPolicy.PeakTolerance(top))
+    first = CLng(GeomMax(3, peak - WINDOW))
+    RankMaterialPeakSupports branch, fields, trace, first, peak, lower, order, count
+    For slot = 1 To count
+        If mBudget.IsExpired Then Exit Sub
+        index = order(slot)
+        trace.ReadPoint index, fraction, load
+        If ReadAcceptedPoint(branch, fields, index, load, estimate, actual) Then
+            If load - estimate < lower Then
+                origin = fields(index): prior = fields(index - 1)
+                width = mObserver.SpatialFieldDistance(prior, origin)
+                Dim absolute As Double, relative As Double
+                branch.ReadEquilibriumTolerances absolute, relative
+                If Not mObserver.TryRefinePeakCompressionSwitch(origin, load, width, absolute, relative, _
+                        load - lower, corrected, estimate) Then GoTo NextPoint
+                ' Повторно проверяем исправленное поле обычной проверкой вершины на её исходном префиксе.
+                Set prefix = New Collection
+                For i = 1 To index - 1: prior = fields(i): prefix.Add prior: Next i
+                prefix.Add corrected
+                If Not ReadAcceptedPoint(branch, prefix, index, load, estimate, actual) Then GoTo NextPoint
+            End If
+            If load - estimate >= lower And load - estimate > 1# Then
+                mSupportPoint = index: mSupportError = estimate: mSupportLower = load - estimate
+                Exit Sub
+            End If
+        End If
+NextPoint:
+    Next slot
+End Sub
+
+' Сначала измеряет невязки на одном последовательно восстанавливаемом префиксе.
+' Очерёдность уточнения определяется долей допустимой неопределённости.
+Private Sub RankMaterialPeakSupports(ByVal branch As CCoupledFieldContinuation, ByVal fields As Collection, _
+        ByVal trace As CCoupledLoadTrace, ByVal first As Long, ByVal peak As Long, ByVal lower As Double, _
+        ByRef order() As Long, ByRef count As Long)
+    Dim index As Long, j As Long, place As Long, load As Double, fraction As Double, actual() As Double
+    Dim estimate As Double, allowed As Double, score As Double, scores() As Double
+    ReDim order(1 To peak - first + 1), scores(1 To peak - first + 1)
+    For index = first To peak
+        If mBudget.IsExpired Then Exit Sub
+        trace.ReadPoint index, fraction, load
+        allowed = load - lower
+        If fraction = 1# And allowed > 0# Then
+            If ReadAcceptedPoint(branch, fields, index, load, estimate, actual) Then
+                score = estimate / allowed
+                place = count + 1
+                For j = count To 1 Step -1
+                    If score >= scores(j) Then Exit For
+                    scores(j + 1) = scores(j): order(j + 1) = order(j): place = j
+                Next j
+                scores(place) = score: order(place) = index: count = count + 1
+            End If
+        End If
+    Next index
+End Sub
 
 ' Максимум пройденной ветви не меньше нагрузки в любом её равновесии до спада.
 ' Проверяет нижнюю границу по соседу слева. Поле пика и его собственная неопределённость сохраняются.
