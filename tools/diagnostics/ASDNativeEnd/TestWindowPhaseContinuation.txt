@@ -73,12 +73,15 @@ Private Function TestAdvanceWindowPhase(ByRef factor As Double, ByRef width As D
     Dim moved As Double, forward As Double, use As Double, errorUse As Double, originalFactor As Double
     Dim trialSpan As Double, foundWidth As Double, foundCoordinate As Double
     Dim accepted As Boolean, cut As Long, mode As Long, modeCount As Long, choice As Long, i As Long, channel As Long
+    Dim calls As Long
+    Const DIRECT_ARC_CALLS As Long = 13 ' Одно вычисление исходного остатка и до 12 оценок прямого минимакса.
     Dim point As Long, side As Long, kind As ECoupledPhysicalLimitKind, revision As Long
     If directionKind <> 4 Then
         If Not TestPreparePhaseDirection(directionKind, factor, anchor, previous, motion, phase, origin, spacing, rate) Then Exit Function
     End If
     modeCount = 1
     If projectedReserve Then modeCount = 2
+    If {INTERLEAVE_ARC} Then modeCount = 3
     revision = mSolver.AcceptedRevision
     done = False
     For cut = 0 To 3
@@ -89,14 +92,25 @@ Private Function TestAdvanceWindowPhase(ByRef factor As Double, ByRef width As D
         For i = 1 To UBound(anchor): forecast(i) = anchor(i) + (width / spacing) * motion(i): Next i
         guess = GeomMax(factor * 0.1, factor + width * rate)
         For choice = 1 To modeCount
-            mode = choice
-            If projectedFirst Then mode = modeCount + 1 - choice
+            calls = maximumCalls
+            If modeCount = 3 Then
+                ' Короткий минимакс, штатная поправка, затем вспомогательные стадии в остатке бюджета.
+                Select Case choice
+                    Case 1: mode = 3: calls = CLng(GeomMin(maximumCalls, DIRECT_ARC_CALLS))
+                    Case 2: mode = 1
+                    Case 3: mode = 4: calls = maximumCalls - DIRECT_ARC_CALLS
+                End Select
+            Else
+                mode = choice
+                If projectedFirst Then mode = modeCount + 1 - choice
+            End If
+            If calls <= 0 Then Exit For
             trialSpan = 1#: foundWidth = width: foundCoordinate = coordinate
-            If mode = 2 Then trialSpan = phaseSpan
+            If mode <> 1 Then trialSpan = phaseSpan
             If mBudget.IsExpired Then Exit Function
             field = forecast: current = 0#: moved = 0#: forward = 0#: use = 0#: errorUse = 0#
             mSolver.DiscardStep
-            accepted = TestSolveWindowPhase(mode, phase, coordinate, width, guess, factor, current, field, maximumCalls)
+            accepted = TestSolveWindowPhase(mode, phase, coordinate, width, guess, factor, current, field, calls)
             If accepted Then
                 mSolver.CopyTrial field, actual
                 moved = mSolver.SpatialFieldDistance(anchor, field)
@@ -131,7 +145,7 @@ Private Function TestAdvanceWindowPhase(ByRef factor As Double, ByRef width As D
             Write #channel, mFields.Count, mode, cut, Abs(CLng(accepted)), width, current, use, errorUse, moved, _
                 forward, Abs(CLng(done)), mBudget.ElapsedSeconds, directionKind
             Close #channel
-            If mode = 2 Then
+            If mode <> 1 Then
                 channel = FreeFile
                 Open ThisWorkbook.Path & "\TestWindowPhaseMethod.tsv" For Append As #channel
                 Print #channel, mFields.Count & vbTab & cut & vbTab & mSolver.TestGroupProbeDetails
@@ -305,7 +319,7 @@ Private Function TestSolveWindowPhase(ByVal mode As Long, ByRef phase() As Doubl
     End If
     Dim control As New CCoupledFieldPhaseControl
     control.Initialize phase, coordinate
-    mSolver.TestUseExactGroupPhase 10
+    mSolver.TestUseExactGroupPhase 10, mode
     TestSolveWindowPhase = mSolver.TryGuidedEquilibrium(mOffset, mDirection, phase, coordinate, guess, current, field, _
         width, mAbsolute, mRelative, (maximumCalls + 4) \ 5, constraint:=control, refinedControl:=True, acceptedFieldRadius:=2# * width, _
         acceptedLambda:=factor, maximumFieldCalls:=maximumCalls, rectangularFieldCorrection:=True)

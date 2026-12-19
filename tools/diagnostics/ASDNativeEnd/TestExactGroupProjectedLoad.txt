@@ -15,6 +15,7 @@ Private mSavedLinearFailures As Long
 Private Const TRACE_ARC_CORRECTIONS As Boolean = {TRACE_ARC_CORRECTIONS}
 Private Const REPAIR_ARC_SECANT As Boolean = {REPAIR_ARC_SECANT}
 Private Const TRY_ARC_DIRECT_FIRST As Boolean = {TRY_ARC_DIRECT_FIRST}
+Private Const RETAIN_ARC_SEED As Boolean = {RETAIN_ARC_SEED}
 
 ' Проверяет, что линейное направление нагрузки читается в восстановленных координатах.
 Friend Function Prepare(ByVal source As CTestMaterialPhaseEquations, ByRef full() As Double, _
@@ -305,17 +306,26 @@ Friend Function TestSolveDefectArc(ByRef initial() As Double, ByVal limit As Lon
         ByRef solution() As Double, ByRef evaluations As Long, ByVal updateArcCuts As Boolean, _
         ByRef supportCuts As Long, ByRef initialNorm As Double, ByRef bestNorm As Double, _
         ByRef reached As Double, ByRef attempts As Long, Optional ByVal stageShare As Double = 0#, _
-        Optional ByVal slabReserve As Boolean = False, Optional ByRef slabProjections As Long = 0) As Boolean
+        Optional ByVal slabReserve As Boolean = False, Optional ByRef slabProjections As Long = 0, _
+        Optional ByVal directRoute As Long = 0) As Boolean
     Dim unused() As Double, base() As Double, result() As Double, previous() As Double, prediction() As Double
     Dim stage As Double, prior As Double, fraction As Double, trialFraction As Double
     Dim calls As Long, cap As Long, cuts As Long, i As Long, pass As Long, projections As Long
-    Dim firstNorm As Double, lastNorm As Double, passed As Boolean
+    Dim firstNorm As Double, lastNorm As Double, seedNorm As Double, measured As Double, passed As Boolean
     mDefectScale = 0#: reached = 0#: fraction = firstFraction: solution = initial: previous = initial
     If Not ICoupledEquationSystem_TryEvaluate(initial, False, base, unused) Then Exit Function
     evaluations = evaluations + 1: mDefect = base: initialNorm = TestMaximumProjectedResidual(base): bestNorm = initialNorm
-    If TRY_ARC_DIRECT_FIRST And limit > evaluations + 12 Then
+    seedNorm = initialNorm
+    Dim directCap As Long
+    ' Маршрут 3 ограничен прямой поправкой, маршрут 4 начинает сразу со вспомогательных стадий.
+    If directRoute = 3 Then
+        directCap = CLng(GeomMin(12#, limit - evaluations))
+    ElseIf directRoute <> 4 And TRY_ARC_DIRECT_FIRST And limit > evaluations + 12 Then
+        directCap = 12
+    End If
+    If directCap > 0 Then
         firstNorm = -1#: lastNorm = -1#
-        passed = TrySolveArcMinimax(initial, 12, result, calls, updateArcCuts, cuts, firstNorm, lastNorm, _
+        passed = TrySolveArcMinimax(initial, directCap, result, calls, updateArcCuts, cuts, firstNorm, lastNorm, _
             slabReserve:=slabReserve, slabProjections:=projections)
         evaluations = evaluations + calls: supportCuts = supportCuts + cuts: slabProjections = slabProjections + projections
         TestRecordDefectStage 0, 1#, initialNorm, firstNorm, lastNorm, 0.7, calls, passed
@@ -323,13 +333,25 @@ Friend Function TestSolveDefectArc(ByRef initial() As Double, ByVal limit As Lon
             solution = result: reached = 1#: bestNorm = lastNorm
             TestSolveDefectArc = True: Exit Function
         End If
+        If RETAIN_ARC_SEED And lastNorm >= 0# And lastNorm <= 0.5 * seedNorm And evaluations < limit Then
+            ' Переносится только прогноз. Невязка и искусственный сдвиг пересчитываются на нём с принятой историей.
+            evaluations = evaluations + 1
+            If ICoupledEquationSystem_TryEvaluate(result, False, base, unused) Then
+                measured = TestMaximumProjectedResidual(base)
+                If measured <= 0.5 * seedNorm Then
+                    seedNorm = measured: mDefect = base: solution = result: previous = result: bestNorm = seedNorm
+                    TestRecordArcSeed initialNorm, seedNorm
+                End If
+            End If
+        End If
     End If
+    If directRoute = 3 Then Exit Function
     For pass = 1 To 20
         If evaluations + 2 >= limit Then Exit For
         attempts = pass
         stage = GeomMin(1#, reached + fraction)
         mDefectScale = 1# - stage
-        mDefectStageTolerance = 0.7 + stageShare * mDefectScale * initialNorm
+        mDefectStageTolerance = 0.7 + stageShare * mDefectScale * seedNorm
         prediction = solution: trialFraction = 0#
         If reached > prior Then trialFraction = (stage - reached) / (reached - prior)
         For i = 1 To UBound(prediction): prediction(i) = solution(i) + trialFraction * (solution(i) - previous(i)): Next i
@@ -356,6 +378,15 @@ Friend Function TestSolveDefectArc(ByRef initial() As Double, ByVal limit As Lon
     Next pass
     mDefectScale = 0#
 End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Сохраняет фактическую исходную невязку до переноса прогноза и после него.
+Private Sub TestRecordArcSeed(ByVal before As Double, ByVal after As Double)
+    Dim channel As Long: channel = FreeFile
+    Open ThisWorkbook.Path & "\TestArcSeeds.csv" For Append As #channel
+    Write #channel, before, after
+    Close #channel
+End Sub
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Записывает счётчики вспомогательных стадий без изменений принятой истории.

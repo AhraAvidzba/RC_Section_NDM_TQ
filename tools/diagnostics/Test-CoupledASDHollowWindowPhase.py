@@ -74,7 +74,7 @@ def verify_vba_case(arc, state, pilot, label, prefix_size, search_seconds, cold=
         np.testing.assert_allclose(length, 1000.*moved, atol=1.e-8, rtol=0.)
         if phase_direction in (0., 1.):
             np.testing.assert_allclose(advance, 1000.*forward, atol=1.e-8, rtol=0.)
-        if span > 1. and row[1] == 2.:
+        if span > 1. and row[1] in (2., 3., 4.):
             assert width-1.e-12 <= forward <= span*width+1.e-12
             assert forward+1.e-12 >= .5*moved > 0.
         else:

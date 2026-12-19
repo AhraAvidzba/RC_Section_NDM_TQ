@@ -22,6 +22,10 @@ param(
     [switch]$TraceArcCorrections,
     [switch]$ArcSecantRepair,
     [switch]$ArcDirectFirst,
+    [switch]$InterleaveArc,
+    [switch]$RetainArcSeed,
+    [switch]$ComparePeakPhases,
+    [switch]$PeakSupportProbe,
     [ValidateRange(1,180)][int]$PhaseCalls = 40,
     [switch]$PreferProjectedPhase,
     [switch]$ProbeDirections,
@@ -72,6 +76,13 @@ if ($ArcSecantRepair -and (!$usesPhaseSpan -or !$RecomputeArcBasis)) {
 if ($ArcDirectFirst -and (!$usesPhaseSpan -or !$PSBoundParameters.ContainsKey('DefectFraction'))) {
     throw 'Прямая проба сравнивается с постепенным снятием невязки.'
 }
+if ($InterleaveArc -and (!$ArcDirectFirst -or !$PreferProjectedPhase -or $ProbeDirections -or $ProbeSeeds)) {
+    throw 'Чередование требует короткой прямой пробы и минимаксной фазовой поправки.'
+}
+if ($RetainArcSeed -and (!$ArcDirectFirst -or $InterleaveArc)) {
+    throw 'Перенос прямого прогноза проверяется в единой фазовой поправке.'
+}
+if ($PeakSupportProbe -and !$ComparePeakPhases) { throw 'Проверка нижней опоры выполняется после сравнения фаз.' }
 $phaseSpanValue = if ($usesPhaseSpan) { $PhaseSpan.ToString('G17',[Globalization.CultureInfo]::InvariantCulture) } else { '1#' }
 if ($PreferProjectedPhase -and (!$FollowPhase -or !$ProjectedLoad)) { throw 'Порядок поправок применим только в оконной фазе с резервом.' }
 if ($ProbeDirections -and (!$FollowPhase -or !$ArcMinimax)) { throw 'Сравнение направлений требует минимаксной оконной фазы.' }
@@ -156,6 +167,67 @@ foreach ($name in 'CCoupledConcreteBackbone', 'CCoupledASDFlow', 'CCoupledConcre
 }
 foreach ($name in 'CCoupledFieldContinuation', 'CCoupledNewtonSolver', 'CTestMaterialPhaseEquations') {
     $codes[$name] = Read-Code (Join-Path $DiagnosticSources "$name.cls")
+}
+if ($ComparePeakPhases) {
+    $peakCode = Read-Code (Join-Path $root 'src/Solver/CCoupledFieldPeakSearch.cls')
+    $peakSite = "            If mBudget.IsExpired Then Exit Function`n            Exit Do"
+    if (!$peakCode.Contains($peakSite)) { throw 'Недоступна проверка входящей фазы вершины.' }
+    $peakProbe = @'
+            If Not peakOnIncomingPhase And estimate > mPolicy.PeakTolerance(top) And Not mBudget.IsExpired Then
+                Dim originalError As Double, phaseVerified As Boolean
+                originalError = estimate: incomingError = 0#
+                ' История, множитель и физическое поле те же. Меняется лишь фазовая плоскость оценки чувствительности.
+                phaseVerified = ReadAcceptedPoint(branch, fields, peak, top, incomingError, incomingActual, useIncomingPhase:=True)
+                If phaseVerified And incomingError > 0# And incomingError < estimate Then
+                    estimate = incomingError: actual = incomingActual: peakOnIncomingPhase = True
+                End If
+                If {PEAK_SUPPORT} And estimate > mPolicy.PeakTolerance(top) And mSupportLower = 0# Then
+                    FindMaterialPeakSupport branch, fields, trace, peak, top
+                End If
+                TestRecordPeakPhases peak, top, originalError, incomingError, estimate, Abs(CLng(phaseVerified))
+            End If
+'@.Replace('{PEAK_SUPPORT}', $(if ($PeakSupportProbe) { 'True' } else { 'False' }))
+    $peakCode = $peakCode.Replace($peakSite, $peakProbe.Replace("`r`n", "`n") + "`n" + $peakSite)
+    if ($PeakSupportProbe) {
+        $supportSite = '                mSupportPoint = index: mSupportError = estimate: mSupportLower = load - estimate'
+        $fieldSite = "`n        If ReadAcceptedPoint(branch, fields, index, load, estimate, actual) Then"
+        $refineSite = '                If Not ReadAcceptedPoint(branch, prefix, index, load, estimate, actual) Then GoTo NextPoint'
+        if (!$peakCode.Contains($supportSite) -or !$peakCode.Contains($fieldSite) -or !$peakCode.Contains($refineSite)) {
+            throw 'Недоступна запись поля нижней опоры.'
+        }
+        $peakCode = $peakCode.Replace($fieldSite, $fieldSite + "`n" + '            Dim supportField() As Double: supportField = fields(index)').Replace(
+            $refineSite, $refineSite + "`n" + '                supportField = corrected').Replace(
+            $supportSite, $supportSite + "`n" + '                TestWritePeakSupportField index, load, supportField')
+    }
+    $codes['CCoupledFieldPeakSearch'] = $peakCode + @'
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Регистрирует оценки для исходной и входящей фаз одного проверенного состояния.
+Private Sub TestRecordPeakPhases(ByVal peak As Long, ByVal factor As Double, ByVal originalError As Double, _
+        ByVal incomingError As Double, ByVal selectedError As Double, ByVal verified As Long)
+    Dim channel As Long: channel = FreeFile
+    Open ThisWorkbook.Path & "\TestPeakPhases.csv" For Append As #channel
+    Write #channel, peak, factor, originalError, incomingError, selectedError, verified
+    Close #channel
+    If mSupportLower > 0# Then
+        channel = FreeFile
+        Open ThisWorkbook.Path & "\TestPeakSupport.csv" For Append As #channel
+        Write #channel, mSupportPoint, mSupportError, mSupportLower
+        Close #channel
+    End If
+End Sub
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Сохраняет поле нижней опоры для независимого восстановления её равновесия.
+Private Sub TestWritePeakSupportField(ByVal index As Long, ByVal factor As Double, ByRef field() As Double)
+    Dim channel As Long, degree As Long, i As Long
+    degree = UBound(field): channel = FreeFile
+    Open ThisWorkbook.Path & "\TestPeakSupportField.bin" For Binary Access Write As #channel
+    Put #channel, , index: Put #channel, , factor: Put #channel, , degree
+    For i = 1 To degree: Put #channel, , field(i): Next i
+    Close #channel
+End Sub
+'@
 }
 $codes['CCoupledASDFlow'] += @'
 
@@ -243,6 +315,10 @@ $delayedBody = $delayed.Value.Replace('For Output As #channel', 'For Append As #
 $codes['CTestMaterialPhaseEquations'] += "`n" + $delayedBody
 $codes['CCoupledNewtonSolver'] += "`n" + (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'ExactGroupMaterialPlanes.txt') -Raw -Encoding UTF8)
 $codes['CCoupledNewtonSolver'] += "`n" + (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'ExactGroupPhaseSlab.txt') -Raw -Encoding UTF8)
+$routeSetter = "Friend Sub TestUseExactGroupPhase(ByVal mode As Long)`n    mTestExactGroupPhase = mode"
+if (!$codes['CCoupledNewtonSolver'].Contains($routeSetter)) { throw 'Недоступен выбор порядка фазовых поправок.' }
+$codes['CCoupledNewtonSolver'] = $codes['CCoupledNewtonSolver'].Replace('Option Explicit', "Option Explicit`nPrivate mTestArcRoute As Long").Replace(
+    $routeSetter, "Friend Sub TestUseExactGroupPhase(ByVal mode As Long, Optional ByVal route As Long = 0)`n    mTestExactGroupPhase = mode: mTestArcRoute = route")
 $hook = '    If rectangular And mTestExactGroupPhase >= 7 Then'
 if (!$codes['CCoupledNewtonSolver'].Contains($hook)) { throw 'Недоступна точка подключения локальной поправки.' }
 $branch = @'
@@ -316,7 +392,8 @@ if ($ProjectedLoad) {
     $codes[$moduleName] = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TestExactGroupProjectedLoad.txt') -Raw -Encoding UTF8).Replace(
         '{TRACE_ARC_CORRECTIONS}', $(if ($TraceArcCorrections) { 'True' } else { 'False' })).Replace(
         '{REPAIR_ARC_SECANT}', $(if ($ArcSecantRepair) { 'True' } else { 'False' })).Replace(
-        '{TRY_ARC_DIRECT_FIRST}', $(if ($ArcDirectFirst) { 'True' } else { 'False' }))
+        '{TRY_ARC_DIRECT_FIRST}', $(if ($ArcDirectFirst) { 'True' } else { 'False' })).Replace(
+        '{RETAIN_ARC_SEED}', $(if ($RetainArcSeed) { 'True' } else { 'False' }))
     if ($RecomputeArcBasis) {
         $probeSite = '        If Not optimizer.TryMinimizeConstrained(matrix, residual, widths, planes, bounds, count, movement, predicted) Then'
         if (!$codes[$moduleName].Contains($probeSite)) { throw 'Недоступна изолированная линейная поправка.' }
@@ -380,7 +457,7 @@ if ($ProjectedLoad) {
                 Dim reachedDefect As Double, defectAttempts As Long, slabProjections As Long
                 solved = projectedLoad.TestSolveDefectArc(projectedInitial, remainingCalls, {DEFECT_FRACTION}, projectedResult, _
                     geometricEvaluations, {ARC_CUTS}, supportCuts, initialArcNorm, bestArcNorm, reachedDefect, defectAttempts, _
-                    {STAGE_SHARE}, {SLAB_RESERVE}, slabProjections)
+                    {STAGE_SHARE}, {SLAB_RESERVE}, slabProjections, directRoute:=mTestArcRoute)
                 seedName = seedName & "; снятая доля исходной невязки " & CStr(reachedDefect) & "; стадий " & CStr(defectAttempts)
                 If slabProjections > 0 Then seedName = seedName & "; резервных проекций " & CStr(slabProjections)
 '@.Replace('{DEFECT_FRACTION}', $DefectFraction.ToString('G17',[Globalization.CultureInfo]::InvariantCulture)).Replace(
@@ -466,7 +543,8 @@ if ($TerminalWitness -or $FollowPhase) {
         }
         $followSource = 'TestWindowPhaseContinuation.txt'
     }
-    $followCode = Get-Content -LiteralPath (Join-Path $PSScriptRoot $followSource) -Raw -Encoding UTF8
+    $followCode = (Get-Content -LiteralPath (Join-Path $PSScriptRoot $followSource) -Raw -Encoding UTF8).Replace(
+        '{INTERLEAVE_ARC}', $(if ($InterleaveArc) { 'True' } else { 'False' }))
     if ($ProbeSeeds) { $followCode += "`n" + (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TestWindowSeedComparison.txt') -Raw -Encoding UTF8) }
     $continuation = $codes['CCoupledFieldContinuation'].Replace($hook, $followCall) + "`n" + $followCode
     if ($ColdWindowHandoff) {
@@ -658,7 +736,9 @@ try {
         RecomputeArcBasis = [bool]$RecomputeArcBasis; ReuseArcBasis = [bool]$ReuseArcBasis
         TraceArcCorrections = [bool]$TraceArcCorrections
         ArcSecantRepair = [bool]$ArcSecantRepair; ArcDirectFirst = [bool]$ArcDirectFirst
-        CostWindowHandoff = [bool]$CostWindowHandoff; PostPeakArcGrowth = [bool]$PostPeakArcGrowth }
+        CostWindowHandoff = [bool]$CostWindowHandoff; PostPeakArcGrowth = [bool]$PostPeakArcGrowth
+        InterleaveArc = [bool]$InterleaveArc; ComparePeakPhases = [bool]$ComparePeakPhases
+        PeakSupportProbe = [bool]$PeakSupportProbe; RetainArcSeed = [bool]$RetainArcSeed }
     if ($TerminalWitness -or $FollowPhase) {
         if (!$readbackError) {
             try {
