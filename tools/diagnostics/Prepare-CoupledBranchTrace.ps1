@@ -6,6 +6,7 @@ param(
     [string]$ProductionSentinel,
     [switch]$RoutePlanarToASD,
     [switch]$TraceAttempts,
+    [switch]$UseCompiledContinuation,
     [switch]$LeadCompressionTurn
 )
 $ErrorActionPreference='Stop'
@@ -21,6 +22,9 @@ $book='docs/regression/Test.xlsm'
 $hash=(Get-FileHash -LiteralPath (Join-Path $source $book) -Algorithm SHA256).Hash
 if (-not $build.Compiled -or $build.ProductionChanged -or $build.WorkbookSHA256 -ne $hash) {throw 'Не подтверждена исходная сборка.'}
 if ($LeadCompressionTurn -and !$TraceAttempts) {throw 'Для испытания ранней поправки требуется запись попыток.'}
+if ($UseCompiledContinuation -and (!$TraceAttempts -or 'CCoupledFieldContinuation' -notin $build.Modules)) {
+    throw 'Для записи собранной ветви требуется её исходник в подтверждённой книге.'
+}
 $production='workbook/output/RC_Section_NDM.xlsm'
 $sentinel=if ($ProductionSentinel) {(Resolve-Path -LiteralPath $ProductionSentinel).Path} else {Join-Path $source $production}
 if ((Get-FileHash -LiteralPath $sentinel -Algorithm SHA256).Hash -cne $build.ProductionSHA256) {
@@ -69,7 +73,10 @@ $ErrorActionPreference='Stop'
 '@
 if ($TraceAttempts) {
     # Только в копии для диагностики. Записывает путь и при остановке до вызова Confirm.
-    $continuation = [IO.File]::ReadAllText((Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../src/Solver/CCoupledFieldContinuation.cls')).Path)
+    $continuationPath=if ($UseCompiledContinuation) {Join-Path $source 'src/CCoupledFieldContinuation.cls'} else {
+        (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../src/Solver/CCoupledFieldContinuation.cls')).Path
+    }
+    $continuation = [IO.File]::ReadAllText($continuationPath)
     if ($LeadCompressionTurn) {
         $compiled=[IO.File]::ReadAllText((Join-Path $source 'src/CCoupledFieldContinuation.cls'))
         if ($continuation.Replace("`r`n","`n") -cne $compiled.Replace("`r`n","`n")) {
