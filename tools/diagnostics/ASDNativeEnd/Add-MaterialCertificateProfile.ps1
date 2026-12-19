@@ -220,6 +220,10 @@ current, prior, remainderSlope, objective, testFloor, material.ValueAt(best), ai
         param($body)
         Replace-Site $body '    FinishMaterialEnd = True' "    TestWriteAcceptedBranch mFields, mTrace`n    FinishMaterialEnd = True"
     }
+    $sourceText=Edit-Method 'FinishPathOrigin' {
+        param($body)
+        Replace-Site $body '    FinishPathOrigin = True' "    TestWriteAcceptedBranch mFields, mTrace`n    FinishPathOrigin = True"
+    }
     $sourceText+="`n`n' -------------------- ДЛЯ ТЕСТОВ --------------------`n"+$writer
 }
 $sourceText

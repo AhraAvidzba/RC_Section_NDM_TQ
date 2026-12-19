@@ -13,7 +13,8 @@ param(
     [switch]$ReuseMaterialBounds,
     [switch]$ProfileCompression,
     [switch]$ReuseCompressionBounds,
-    [switch]$ProfileProjectedTrust
+    [switch]$ProfileProjectedTrust,
+    [switch]$DistributedPhase
 )
 
 $ErrorActionPreference='Stop'
@@ -77,6 +78,9 @@ foreach($module in $modules) {
     }
     if($module -eq 'CCoupledNewtonSolver' -and $ProfileProjectedTrust) {
         $text=& (Join-Path $PSScriptRoot 'Add-ProjectedTrustProfile.ps1') -Source $text
+    }
+    if($module -eq 'CCoupledFieldContinuation' -and $DistributedPhase) {
+        $text=& (Join-Path $PSScriptRoot 'Add-DistributedPhaseContinuation.ps1') -Source $text
     }
     $text=& (Join-Path $PSScriptRoot 'Add-MaterialCertificateProfile.ps1') -Source $text -Module $module `
         -ReplayPhase:([bool]$PrefixSource) -ResumeWidePhase:$WidePhase -DeferFrozenFloor:$DeferFrozenFloor `
