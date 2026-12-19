@@ -33,7 +33,8 @@ def take_fields(arc, state, fields):
         arc['CHECK']['take'](section, law, dense, field)
 
 
-def verify_vba_case(arc, state, pilot, label, prefix_size, search_seconds, cold=False):
+def verify_vba_case(arc, state, pilot, label, prefix_size, search_seconds, cold=False,
+                    ending_material=('деформации бетона при сжатии', 'concrete')):
     """Сверяет опубликованный результат, историю, физический шаг и равновесие каждой точки."""
     case = pilot / label / 'Cases/full-34-1'
     passport = GUIDE['read'](case / 'NativeRun.json')
@@ -88,11 +89,13 @@ def verify_vba_case(arc, state, pilot, label, prefix_size, search_seconds, cold=
     status = strength[51]
     if status == 'OK':
         assert len(rows) and rows[-1, 10] == 1. and .99 <= rows[-1, 6] <= 1.
+        material_comment, material_key = ending_material
+        assert checked[material_key] == max(checked[key] for key in ('concrete', 'hoop', 'longitudinal'))
         factor = max(states[:, 1])
         np.testing.assert_allclose(strength[37], factor, atol=1.e-10, rtol=0.)
         raw_report = (case / 'RC_Section_NDM_execution_report.txt').read_bytes()
         report = raw_report.decode('utf-16' if raw_report.startswith((b'\xff\xfe', b'\xfe\xff')) else 'utf-8-sig')
-        assert 'Пик ветви; предел деформации бетона при сжатии.' in report
+        assert f'Пик ветви; предел {material_comment}.' in report
         assert 'фактически силовых точек 100' in report
         error = re.search(r'ошибка lambda ([\d.E+-]+)\.? ', report, re.IGNORECASE)
         assert error and float(error[1].rstrip('.'))/factor < .02

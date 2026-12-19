@@ -18,6 +18,9 @@ param(
     [ValidateRange(1.05,2.0)][double]$PhaseSpan,
     [switch]$SlabProjectionReserve,
     [switch]$RecomputeArcBasis,
+    [switch]$TraceArcCorrections,
+    [switch]$ArcSecantRepair,
+    [switch]$ArcDirectFirst,
     [ValidateRange(1,180)][int]$PhaseCalls = 40,
     [switch]$PreferProjectedPhase,
     [switch]$ProbeDirections,
@@ -58,6 +61,13 @@ if ($SlabProjectionReserve -and (!$usesPhaseSpan -or !$PSBoundParameters.Contain
     throw 'Резерв проекции проверяется в фазовом диапазоне при снятии невязки.'
 }
 if ($RecomputeArcBasis -and !$usesPhaseSpan) { throw 'Пересчёт базиса проверяется в изолированной фазовой поправке.' }
+if ($TraceArcCorrections -and !$ArcMinimax) { throw 'Трассировка относится к минимаксной поправке.' }
+if ($ArcSecantRepair -and (!$usesPhaseSpan -or !$RecomputeArcBasis)) {
+    throw 'Секущая поправка проверяется в фазовом диапазоне с пересчётом базиса.'
+}
+if ($ArcDirectFirst -and (!$usesPhaseSpan -or !$PSBoundParameters.ContainsKey('DefectFraction'))) {
+    throw 'Прямая проба сравнивается с постепенным снятием невязки.'
+}
 $phaseSpanValue = if ($usesPhaseSpan) { $PhaseSpan.ToString('G17',[Globalization.CultureInfo]::InvariantCulture) } else { '1#' }
 if ($PreferProjectedPhase -and (!$FollowPhase -or !$ProjectedLoad)) { throw 'Порядок поправок применим только в оконной фазе с резервом.' }
 if ($ProbeDirections -and (!$FollowPhase -or !$ArcMinimax)) { throw 'Сравнение направлений требует минимаксной оконной фазы.' }
@@ -292,7 +302,10 @@ if ($RelaxTrialCone) {
 }
 if ($ProjectedLoad) {
     $moduleName = 'CTestExactGroupProjectedLoad'
-    $codes[$moduleName] = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TestExactGroupProjectedLoad.txt') -Raw -Encoding UTF8
+    $codes[$moduleName] = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TestExactGroupProjectedLoad.txt') -Raw -Encoding UTF8).Replace(
+        '{TRACE_ARC_CORRECTIONS}', $(if ($TraceArcCorrections) { 'True' } else { 'False' })).Replace(
+        '{REPAIR_ARC_SECANT}', $(if ($ArcSecantRepair) { 'True' } else { 'False' })).Replace(
+        '{TRY_ARC_DIRECT_FIRST}', $(if ($ArcDirectFirst) { 'True' } else { 'False' }))
     if ($RecomputeArcBasis) {
         $probeSite = '        If Not optimizer.TryMinimizeConstrained(matrix, residual, widths, planes, bounds, count, movement, predicted) Then'
         if (!$codes[$moduleName].Contains($probeSite)) { throw 'Недоступна изолированная линейная поправка.' }
@@ -598,7 +611,8 @@ try {
         PhaseDirection = $PhaseDirection; ProbeSeeds = [bool]$ProbeSeeds; ProtectMaterialFaces = [bool]$ProtectMaterialFaces;
         DefectFraction = $DefectFraction; DefectStageShare = $DefectStageShare; ColdWindowHandoff = [bool]$ColdWindowHandoff;
         PhaseSpan = $(if ($usesPhaseSpan) { $PhaseSpan } else { 1.0 }); SlabProjectionReserve = [bool]$SlabProjectionReserve
-        RecomputeArcBasis = [bool]$RecomputeArcBasis }
+        RecomputeArcBasis = [bool]$RecomputeArcBasis; TraceArcCorrections = [bool]$TraceArcCorrections
+        ArcSecantRepair = [bool]$ArcSecantRepair; ArcDirectFirst = [bool]$ArcDirectFirst }
     if ($TerminalWitness -or $FollowPhase) {
         if (!$readbackError) {
             try {

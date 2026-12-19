@@ -12,6 +12,9 @@ Private mInput() As Double, mMapped() As Double, mReady As Boolean
 Private mRows As Long, mCount As Long, mFixedCount As Long, mActiveCount As Long
 Private mDefect() As Double, mDefectScale As Double, mDefectStageTolerance As Double
 Private mSavedLinearFailures As Long
+Private Const TRACE_ARC_CORRECTIONS As Boolean = {TRACE_ARC_CORRECTIONS}
+Private Const REPAIR_ARC_SECANT As Boolean = {REPAIR_ARC_SECANT}
+Private Const TRY_ARC_DIRECT_FIRST As Boolean = {TRY_ARC_DIRECT_FIRST}
 
 ' Проверяет, что линейное направление нагрузки читается в восстановленных координатах.
 Friend Function Prepare(ByVal source As CTestMaterialPhaseEquations, ByRef full() As Double, _
@@ -138,7 +141,8 @@ Friend Function TrySolveArcMinimax(ByRef initial() As Double, ByVal limit As Lon
     Dim widths() As Double, planes() As Double, bounds() As Double, movement() As Double, trial() As Double
     Dim optimizer As New CCoupledMinimaxStep, radius As Double, old As Double, actual As Double, predicted As Double
     Dim fraction As Double, agreement As Double, pass As Long, cut As Long, i As Long, count As Long, accepted As Boolean
-    Dim guarded As Boolean, stepReady As Boolean, maximumRadius As Double, projectStep As Boolean
+    Dim guarded As Boolean, stepReady As Boolean, maximumRadius As Double, projectStep As Boolean, readable As Boolean
+    Dim triedSecant As Boolean, acceptedSecant As Boolean, origin() As Double, change() As Double
     solution = initial: radius = 0.15: maximumRadius = 0.6
     ReDim widths(1 To UBound(initial))
     For pass = 1 To limit
@@ -149,6 +153,7 @@ Friend Function TrySolveArcMinimax(ByRef initial() As Double, ByVal limit As Lon
         If initialNorm < 0# Then initialNorm = old
         bestNorm = old
         If TestArcStageConverged(solution, old) Then TrySolveArcMinimax = True: Exit Function
+        If REPAIR_ARC_SECANT Then origin = mMapped
         ' Вдали от решения свободная поправка может пересекать границы ветвей. Вблизи решения ограничиваем размер первой охраняемой пробы.
         If protectMaterial And Not guarded And old <= 3# And evaluations >= limit \ 3 Then
             guarded = True: radius = GeomMin(radius, 0.012): maximumRadius = 0.024
@@ -171,9 +176,12 @@ Friend Function TrySolveArcMinimax(ByRef initial() As Double, ByVal limit As Lon
                 projectStep = stepReady
                 If projectStep Then slabProjections = slabProjections + 1
             End If
-            If Not stepReady Then Exit Function
+            If Not stepReady Then
+                If TRACE_ARC_CORRECTIONS Then TestRecordArcTrial pass, evaluations, radius, old, -1#, 0#, -1#, 0
+                Exit Function
+            End If
         End If
-        accepted = False: fraction = 1#
+        accepted = False: fraction = 1#: triedSecant = False: acceptedSecant = False
         For cut = 0 To 7
             If evaluations >= limit Then Exit For
             trial = solution
@@ -182,23 +190,90 @@ Friend Function TrySolveArcMinimax(ByRef initial() As Double, ByVal limit As Lon
                 If Not TestProjectSlabTrial(trial) Then GoTo ShortenTrial
             End If
             evaluations = evaluations + 1
-            If ICoupledEquationSystem_TryEvaluate(trial, False, trialResidual, unused) Then
-                actual = TestMaximumProjectedResidual(trialResidual)
-                If actual < old Then
-                    solution = trial: accepted = True: bestNorm = actual
-                    If TestArcStageConverged(solution, actual) Then TrySolveArcMinimax = True: Exit Function
-                    agreement = (old - actual) / GeomMax(0.000000000001, fraction * (old - predicted))
-                    If cut = 0 And agreement > 0.75 Then radius = GeomMin(maximumRadius, 1.4 * radius)
-                    If cut > 3 Or agreement < 0.1 Then radius = 0.5 * radius
-                    Exit For
+            readable = ICoupledEquationSystem_TryEvaluate(trial, False, trialResidual, unused)
+            actual = -1#
+            If readable Then actual = TestMaximumProjectedResidual(trialResidual)
+            If TRACE_ARC_CORRECTIONS Then
+                TestRecordArcTrial pass, evaluations, radius, old, predicted, fraction, actual, supportCuts
+            End If
+            If readable Then
+                If REPAIR_ARC_SECANT And Not triedSecant And Not projectStep And cut <= 1 And actual >= old Then
+                    triedSecant = True
+                    ReDim change(1 To UBound(initial))
+                    For i = 1 To UBound(initial): change(i) = trial(i) - solution(i): Next i
+                    accepted = TestTryArcSecantTrial(optimizer, solution, origin, matrix, residual, trialResidual, change, _
+                        widths, old, pass, radius, updateArcCuts, supportCuts, limit, evaluations, trial, actual)
+                    acceptedSecant = accepted
+                    If accepted Then Exit For
+                    GoTo ShortenTrial
                 End If
+                accepted = (actual < old)
+                If accepted Then Exit For
             End If
 ShortenTrial:
             fraction = 0.5 * fraction
         Next cut
-        If Not accepted Then radius = 0.25 * radius
+        If accepted Then
+            solution = trial: bestNorm = actual
+            If TestArcStageConverged(solution, actual) Then TrySolveArcMinimax = True: Exit Function
+            If Not acceptedSecant Then
+                agreement = (old - actual) / GeomMax(0.000000000001, fraction * (old - predicted))
+                If cut = 0 And agreement > 0.75 Then radius = GeomMin(maximumRadius, 1.4 * radius)
+                If cut > 3 Or agreement < 0.1 Then radius = 0.5 * radius
+            End If
+        Else
+            radius = 0.25 * radius
+        End If
         If radius < 0.000001 Then Exit Function
     Next pass
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Регистрирует пробу и её остаток. Отрицательный номер итерации отмечает секущую поправку.
+' Отрицательная норма означает отказ до получения остатка.
+Private Sub TestRecordArcTrial(ByVal pass As Long, ByVal evaluations As Long, ByVal radius As Double, _
+        ByVal current As Double, ByVal predicted As Double, ByVal fraction As Double, ByVal actual As Double, ByVal cuts As Long)
+    Dim channel As Long: channel = FreeFile
+    Open ThisWorkbook.Path & "\TestArcTrials.csv" For Append As #channel
+    Write #channel, 1# - mDefectScale, pass, evaluations, radius, current, predicted, fraction, actual, cuts
+    Close #channel
+End Sub
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Согласует касательную с одной отклонённой пробой и повторно ищет шаг от исходного поля.
+' Правка ранга один воспроизводит измеренную секущую вдоль пробного направления.
+Private Function TestTryArcSecantTrial(ByVal optimizer As CCoupledMinimaxStep, ByRef solution() As Double, _
+        ByRef origin() As Double, ByRef matrix() As Double, ByRef residual() As Double, ByRef sample() As Double, _
+        ByRef change() As Double, ByRef widths() As Double, ByVal old As Double, ByVal pass As Long, _
+        ByVal radius As Double, ByVal updateArcCuts As Boolean, ByRef supportCuts As Long, ByVal limit As Long, _
+        ByRef evaluations As Long, ByRef trial() As Double, ByRef actual As Double) As Boolean
+    If evaluations >= limit Then Exit Function
+    Dim i As Long, j As Long, square As Double, discrepancy As Double, secant() As Double
+    For j = 1 To UBound(change): square = square + change(j) ^ 2: Next j
+    If square <= 0# Then Exit Function
+    secant = matrix
+    For i = 1 To UBound(residual)
+        discrepancy = sample(i) - residual(i)
+        For j = 1 To UBound(change): discrepancy = discrepancy - matrix(j, i) * change(j): Next j
+        For j = 1 To UBound(change): secant(j, i) = secant(j, i) + discrepancy * (change(j) / square): Next j
+    Next i
+    Dim planes() As Double, bounds() As Double, correction() As Double, count As Long, predicted As Double
+    Dim current() As Double, unused() As Double, fraction As Double, cut As Long
+    mMapped = origin
+    If Not mPhase.TestCopyArcPlanes(origin, widths, planes, bounds, count) Then Exit Function
+    If Not TestSolveArcStep(optimizer, solution, secant, residual, widths, planes, bounds, count, correction, _
+            predicted, updateArcCuts, supportCuts) Then Exit Function
+    fraction = 1#
+    For cut = 0 To 1
+        If evaluations >= limit Then Exit Function
+        trial = solution
+        For j = 1 To UBound(change): trial(j) = trial(j) + fraction * correction(j): Next j
+        evaluations = evaluations + 1: actual = -1#
+        If ICoupledEquationSystem_TryEvaluate(trial, False, current, unused) Then actual = TestMaximumProjectedResidual(current)
+        If TRACE_ARC_CORRECTIONS Then TestRecordArcTrial -pass, evaluations, radius, old, predicted, fraction, actual, supportCuts
+        If actual >= 0# And actual < old Then TestTryArcSecantTrial = True: Exit Function
+        fraction = 0.5 * fraction
+    Next cut
 End Function
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
@@ -238,6 +313,17 @@ Friend Function TestSolveDefectArc(ByRef initial() As Double, ByVal limit As Lon
     mDefectScale = 0#: reached = 0#: fraction = firstFraction: solution = initial: previous = initial
     If Not ICoupledEquationSystem_TryEvaluate(initial, False, base, unused) Then Exit Function
     evaluations = evaluations + 1: mDefect = base: initialNorm = TestMaximumProjectedResidual(base): bestNorm = initialNorm
+    If TRY_ARC_DIRECT_FIRST And limit > evaluations + 12 Then
+        firstNorm = -1#: lastNorm = -1#
+        passed = TrySolveArcMinimax(initial, 12, result, calls, updateArcCuts, cuts, firstNorm, lastNorm, _
+            slabReserve:=slabReserve, slabProjections:=projections)
+        evaluations = evaluations + calls: supportCuts = supportCuts + cuts: slabProjections = slabProjections + projections
+        TestRecordDefectStage 0, 1#, initialNorm, firstNorm, lastNorm, 0.7, calls, passed
+        If passed Then
+            solution = result: reached = 1#: bestNorm = lastNorm
+            TestSolveDefectArc = True: Exit Function
+        End If
+    End If
     For pass = 1 To 20
         If evaluations + 2 >= limit Then Exit For
         attempts = pass
