@@ -1,0 +1,40 @@
+' ДЛЯ ТЕСТОВ. Строит следующий прогноз из решённой промежуточной фазы той же истории.
+Private Sub TestHollowPhaseSubdivision(ByVal material As CTestCompressionGroup, ByRef phase() As Double, _
+        ByVal origin As Double, ByVal width As Double, ByVal acceptedFactor As Double, ByVal guess As Double, _
+        ByRef forecast() As Double, ByRef anchor() As Double, ByVal before As Double, ByVal target As Double, _
+        ByVal fraction As Double)
+    Dim intermediate As Double: intermediate = before + fraction * (target - before)
+    Dim prediction() As Double, field() As Double, recovered As Variant, foundFactor As Double, length As Double
+    If Not TestHollowPhaseForecast(material, anchor, forecast, intermediate, prediction, length) Then Exit Sub
+    material.SetTarget intermediate
+    TestHollowCompressionTrial 10, material, phase, origin + width, width, acceptedFactor, _
+        acceptedFactor + length * (guess - acceptedFactor), prediction, anchor, recovered, foundFactor
+    If IsEmpty(recovered) Or mBudget.IsExpired Then Exit Sub
+    field = recovered
+    If Not TestHollowPhaseForecast(material, anchor, field, target, prediction, length) Then Exit Sub
+    material.SetTarget target
+    TestHollowCompressionTrial 11, material, phase, origin + width, width, acceptedFactor, _
+        acceptedFactor + length * (foundFactor - acceptedFactor), prediction, anchor
+End Sub
+
+' Уточняет положение фазы на выбранном луче. Отклик читается без записи материала.
+Private Function TestHollowPhaseForecast(ByVal material As CTestCompressionGroup, ByRef anchor() As Double, _
+        ByRef direction() As Double, ByVal target As Double, ByRef prediction() As Double, ByRef length As Double) As Boolean
+    Dim low As Double, high As Double, i As Long, stepIndex As Long, measure As Double
+    ReDim prediction(1 To UBound(anchor))
+    high = 1#
+    For stepIndex = 0 To 3
+        For i = 1 To UBound(anchor): prediction(i) = anchor(i) + high * (direction(i) - anchor(i)): Next i
+        If material.ValueAt(prediction) >= target Then Exit For
+        high = 2# * high
+    Next stepIndex
+    If stepIndex > 3 Then Exit Function
+    For stepIndex = 1 To 36
+        length = 0.5 * (low + high)
+        For i = 1 To UBound(anchor): prediction(i) = anchor(i) + length * (direction(i) - anchor(i)): Next i
+        measure = material.ValueAt(prediction)
+        If Abs(measure - target) <= 0.000000000001 Then Exit For
+        If measure < target Then low = length Else high = length
+    Next stepIndex
+    TestHollowPhaseForecast = (Abs(measure - target) <= 0.000000001)
+End Function

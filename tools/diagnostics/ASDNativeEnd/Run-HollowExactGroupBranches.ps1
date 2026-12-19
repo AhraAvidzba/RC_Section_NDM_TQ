@@ -4,7 +4,9 @@ param(
     [Parameter(Mandatory)][string]$Plan,
     [Parameter(Mandatory)][string]$Output,
     [switch]$Combine,
-    [switch]$CuttingPlanes
+    [switch]$CuttingPlanes,
+    [switch]$RelaxTrialCone,
+    [ValidateRange(0.125,0.875)][double]$PhaseFraction
 )
 
 $ErrorActionPreference = 'Stop'
@@ -96,11 +98,37 @@ $codes['CCoupledFieldContinuation'] = $codes['CCoupledFieldContinuation'].Replac
     TestHollowCompressionTrial 7, material, phase, origin + width, width, startFactor, guess, forecast, anchor
     TestHollowCompressionTrial {MODE}, material, phase, origin + width, width, startFactor, guess, forecast, anchor
 '@.Replace('{MODE}', [string]$mode))
-if ($Combine) {
+if ($PSBoundParameters.ContainsKey('PhaseFraction')) {
+    $start = @'
+    TestHollowCompressionTrial 7, material, phase, origin + width, width, startFactor, guess, forecast, anchor
+    TestHollowCompressionTrial {MODE}, material, phase, origin + width, width, startFactor, guess, forecast, anchor
+'@.Replace('{MODE}', [string]$mode)
+    $call = '    TestHollowPhaseSubdivision material, phase, origin, width, startFactor, guess, forecast, anchor, before, target, ' +
+        $PhaseFraction.ToString([Globalization.CultureInfo]::InvariantCulture)
+    if (!$codes['CCoupledFieldContinuation'].Contains($start)) { throw 'Недоступна замена парной пробы фазовым прогнозом.' }
+    $field = $codes['CCoupledFieldContinuation'].Replace($start, $call)
+    $signature = '        ByVal guess As Double, ByRef prediction() As Double, ByRef anchor() As Double)'
+    $capture = @'
+        ByVal guess As Double, ByRef prediction() As Double, ByRef anchor() As Double, _
+        Optional ByRef recovered As Variant, Optional ByRef recoveredFactor As Double = 0#)
+'@
+    if (!$field.Contains($signature)) { throw 'Недоступна выдача найденного поля для фазового прогноза.' }
+    $field = $field.Replace($signature, $capture)
+    $site = '    If mSolver.AcceptedRevision <> revision Then InvalidInput "Проба изменила принятую историю."'
+    if (!$field.Contains($site)) { throw 'Недоступна проверка принятой истории.' }
+    $capture = @'
+    If fit And Not IsMissing(recovered) Then
+        recovered = field: recoveredFactor = factor
+    End If
+'@
+    $codes['CCoupledFieldContinuation'] = $field.Replace($site, $capture + "`n" + $site) + "`n" +
+        (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'ExactGroupPhaseSubdivision.txt') -Raw -Encoding UTF8)
+}
+if ($Combine -or $PSBoundParameters.ContainsKey('PhaseFraction')) {
     $site = '            seedName = seedName & "; восстановлено " & CStr(phaseMap.Restorations) & ", вне радиуса " & CStr(phaseMap.OutsideRadius)'
     if (!$codes['CCoupledNewtonSolver'].Contains($site)) { throw 'Недоступен результат штатной поправки.' }
     $tail = @'
-            If mTestExactGroupPhase = 10 And Not solved And hybrid.HasBestPoint And Not WallTimeExpired Then
+            If mTestExactGroupPhase >= 10 And Not solved And hybrid.HasBestPoint And Not WallTimeExpired Then
                 Dim branchTail() As Double
                 solved = phaseMap.TrySolveBranchMinimax(phaseResult, branchTail, 14, True)
                 phaseResult = branchTail
@@ -110,6 +138,10 @@ if ($Combine) {
     if ($CuttingPlanes) { $tail = $tail.Replace('14, True)', '14, True, True)') }
     $codes['CCoupledNewtonSolver'] = $codes['CCoupledNewtonSolver'].Replace($site, $tail + "`n" + $site).Replace(
         'phaseInitial, mTestExactGroupPhase = 7)', 'phaseInitial, mTestExactGroupPhase <> 8)')
+}
+if ($RelaxTrialCone) {
+    $codes['CCoupledNewtonSolver'] = $codes['CCoupledNewtonSolver'].Replace(
+        'phaseInitial, mTestExactGroupPhase <> 8)', 'phaseInitial, mTestExactGroupPhase = 7)')
 }
 $prepared = [IO.Directory]::CreateDirectory((Join-Path $Output 'Sources')).FullName
 foreach ($name in $codes.Keys) {
@@ -195,12 +227,16 @@ try {
     }
     $formed = $excel.Run("'Route.xlsm'!modWorkbookCalculation.FormSectionForWorkbook", $book)
     $calculated = $excel.Run("'Route.xlsm'!modWorkbookCalculation.RunSectionCalculationForWorkbook", $book, $false)
-    [ordered]@{ SourceSHA256 = $hash; OwnerPID = $owner; ReadOnly = $true; Formation = $formed; Calculation = $calculated } |
+    [ordered]@{ SourceSHA256 = $hash; OwnerPID = $owner; ReadOnly = $true; Formation = $formed; Calculation = $calculated;
+        PhaseFraction = $PhaseFraction; RelaxTrialCone = [bool]$RelaxTrialCone } |
         ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $case 'NativeRun.json') -Encoding UTF8
     $rows = Get-Content -LiteralPath (Join-Path $case 'TestHollowCompressionProbe.csv')
-    if (@($rows).Count -ne 3) { throw 'В отчёте отсутствует одна из парных проб.' }
+    if (@($rows).Count -ne 3 -and (!($PSBoundParameters.ContainsKey('PhaseFraction')) -or @($rows).Count -ne 2)) {
+        throw 'В отчёте отсутствует одна из локальных проб.'
+    }
     $rows
-    Get-Content -LiteralPath (Join-Path $case 'TestGroupBranchPasses.csv')
+    $corrections = Join-Path $case 'TestGroupBranchPasses.csv'
+    if (Test-Path -LiteralPath $corrections) { Get-Content -LiteralPath $corrections }
 } finally {
     try {
         if ($book) { $book.Close($false) }
