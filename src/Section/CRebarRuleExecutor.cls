@@ -815,7 +815,7 @@ Private Sub PrepareProjected(ByVal index As Long, ByVal source As Long)
     Dim ids As Variant, id As Variant, path As CGeometryPath, i As Long, ordinal As Long, targetIndex As Long
     Dim prepared As Collection
     Dim position As TRebarPosition, station As Double, ray As Double, bestRay As Double, bestStation As Double, bestID As String
-    Dim directionX As Double, directionY As Double, successful As Long
+    Dim directionX As Double, directionY As Double, maximumRay As Double, successful As Long
     ids = mDefinition.TargetPaths(mRules(index).Target)
     Set prepared = New Collection
     For Each id In ids
@@ -829,16 +829,21 @@ Private Sub PrepareProjected(ByVal index As Long, ByVal source As Long)
         ordinal = ordinal + 1
         position = mPositions(i)
         If Not mRules(index).EverySecond Or position.SourceOrdinal Mod 2 = 1 Then
-            bestID = "": bestRay = 1E+100
+            bestID = "": bestRay = 1E+100: maximumRay = bestRay
             directionX = mRules(index).DirectionX: directionY = mRules(index).DirectionY
-            If mRules(index).SourceNormalSign <> 0# Then
+            If mRules(index).ProjectTowardPoint Then
+                directionX = mRules(index).ProjectionPointX - position.X
+                directionY = mRules(index).ProjectionPointY - position.Y
+                maximumRay = Sqr(directionX * directionX + directionY * directionY) ' Проекция к точке ограничена отрезком до неё.
+                If maximumRay <= GEOM_TOLERANCE Then RuleError index, "Исходный стержень совпадает с целевой точкой проекции; направление луча не определено.", "PROJECTION_DIRECTION_ZERO", position.SourcePositionID, position.X, position.Y
+            ElseIf mRules(index).SourceNormalSign <> 0# Then
                 directionX = -position.TangentY * mRules(index).SourceNormalSign
                 directionY = position.TangentX * mRules(index).SourceNormalSign
             End If
             For targetIndex = 1 To prepared.Count
                 Set path = prepared(targetIndex)
                 If path.RayHit(position.X, position.Y, directionX, directionY, station, ray) Then
-                    If ray < bestRay Then
+                    If ray <= maximumRay + GEOM_TOLERANCE And ray < bestRay Then
                         bestRay = ray: bestStation = station + mRules(index).StartSetback: bestID = path.ID
                     End If
                 End If
@@ -982,7 +987,11 @@ Private Sub ValidateOptions(ByVal index As Long)
         End If
         If .Mode = ProjectFrom Then
             If .SourceNormalSign <> -1# And .SourceNormalSign <> 0# And .SourceNormalSign <> 1# Then RuleError index, "Знак местной нормали должен быть -1, 0 или 1."
-            If .SourceNormalSign = 0# And Sqr(.DirectionX * .DirectionX + .DirectionY * .DirectionY) <= GEOM_TOLERANCE Then RuleError index, "Не задано направление проекции."
+            If .ProjectTowardPoint Then
+                If .SourceNormalSign <> 0# Then RuleError index, "Для проекции к точке местная нормаль не задаётся: SourceNormalSign должен быть равен 0."
+            ElseIf .SourceNormalSign = 0# And Sqr(.DirectionX * .DirectionX + .DirectionY * .DirectionY) <= GEOM_TOLERANCE Then
+                RuleError index, "Не задано направление проекции."
+            End If
         End If
     End With
 End Sub

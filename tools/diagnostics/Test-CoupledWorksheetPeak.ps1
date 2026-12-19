@@ -19,7 +19,7 @@ param(
     [switch]$DirectSingles,
     [switch]$PlanarSingles,
     [ValidateSet('Ignore','UseDiagram')][string]$PlanarTension = 'Ignore',
-    [ValidateSet('Rectangle','CompositeRectangles','Circle','PointedSection','HollowRectangle')][string]$GeometryFixture = 'Rectangle',
+    [ValidateSet('Rectangle','CompositeRectangles','Circle','Annulus','PointedSection','HollowRectangle')][string]$GeometryFixture = 'Rectangle',
     [ValidateSet('Original','QuarterTurn','MirrorX')][string]$Orientation,
     [Alias('SoleComponentLoad')][double]$SoleSpatialLoad,
     [switch]$ReverseMy,
@@ -61,6 +61,24 @@ function Get-ConfigValueAddresses([object]$Book) {
     return $addresses
 }
 $invariantCulture = [Globalization.CultureInfo]::InvariantCulture
+$geometryReader=Join-Path $PSScriptRoot 'GeometryTables.ps1'
+if (!(Test-Path -LiteralPath $geometryReader)) {$geometryReader=Join-Path $PSScriptRoot '../build_workbook/GeometryTables.ps1'}
+. $geometryReader
+
+# ДЛЯ ТЕСТОВ. Записывает поле рецепта по тем же ключам, которые читает VBA.
+function Set-TestGeometryInput($table, [string]$block, [string]$row, [string]$column, $value) {
+    $cell=Get-GeometryTableCell $table $block $row $column
+    if ($value -is [string]) {$cell.Value2=$value}
+    else {$cell.Formula=([double]$value).ToString('R',$invariantCulture)}
+}
+
+# ДЛЯ ТЕСТОВ. Определяет хомут по именованной строке без зависимости от расположения таблицы.
+function Set-TestHoop($table, [string]$group, [string]$contour = '') {
+    foreach ($entry in @(@('kind','Контур'),@('d',8),@('spacing',$HoopSpacing),@('cover',30),@('steel','A240'),@('loop',$contour))) {
+        Set-TestGeometryInput $table 'Transverse' $group $entry[0] $entry[1]
+    }
+}
+
 if ($GeometryFixture -ne 'Rectangle' -and (-not $MatrixCase -or $IntegrationMode -ne 'User' -or
     $DirectSingles -or $All6Fixture -or $VerifyPriorPeak -or $VerifyRecoveredCompression -or $VerifyDepartureRetry -or
     $VerifySpatialHandoff -or $VerifyShortenedDecline -or $VerifyMixedQx -or $VerifyMixedQy -or $VerifyMixedQxy)) {
@@ -182,11 +200,15 @@ try {
  $book=$excel.Workbooks.Open($testBook,0,$false)
  $config=$book.Worksheets.Item('Config')
  $addresses=Get-ConfigValueAddresses $book
- $geometry=$book.Worksheets.Item('Сечения')
  $config.Range($addresses['Results.SnapshotStorage']).Value2=$SnapshotStorage
  $config.Range('B5').Value2='Yes'
  $config.Range('B25').Value2='Generated'
- $recipe = if ($GeometryFixture -in 'Rectangle','CompositeRectangles') { 'Rectangles' } else { $GeometryFixture }
+ $recipe = switch ($GeometryFixture) {
+    {$_ -in 'Rectangle','CompositeRectangles'} {'Rectangles'}
+    'Annulus' {'Circle'}
+    default {$_}
+ }
+ $geometryTable=$book.Names.Item("rng${recipe}Geometry").RefersToRange
  $config.Range('B26').Value2=$recipe
  $config.Range('B31').Value2='User'
  $config.Range('B32').Value2=30.0
@@ -236,36 +258,29 @@ try {
  if ($Full) { [void]$config.Range('I150').ClearContents() } else { $config.Range('I150').Value2=5.0 }
  if ($PlanarSingles) { $config.Range('J51').Value2=$PlanarTension }
  else { $config.Range('J51').Value2='UseDiagram' }
- $hoopRow = @{Rectangles=71;Circle=24;PointedSection=112;HollowRectangle=161}[$recipe]
- $geometry.Range("B$hoopRow").Value2='Контур'
- $geometry.Range("C$hoopRow").Value2=8.0
- $geometry.Range("D$hoopRow").Formula='=' + $HoopSpacing.ToString('R',$invariantCulture)
- $geometry.Range("E$hoopRow").Value2=30.0
- $geometry.Range("F$hoopRow").Value2='A240'
- if ($Orientation -and $GeometryFixture -eq 'Circle') {
-    # Восемь равномерно распределённых стержней сохраняют геометрию при повороте на 90 градусов.
-    $geometry.Range('C6').Value2=500.0
-    $geometry.Range('C12').Value2=50.0
-    $geometry.Range('D12').Value2=22.0
-    $geometry.Range('E12').Value2=8.0
-    $geometry.Range('F12:G12').Value2=0.0
-    $geometry.Range('H12').Value2='IncludeStart'
-    $geometry.Range('C18').Value2=0.0
-    $geometry.Range('G18').Value2=0.0
-    $config.Range('B33').Value2=30.0
+ Set-TestHoop $geometryTable 'Group1'
+ if ($GeometryFixture -eq 'Annulus' -or ($Orientation -and $GeometryFixture -eq 'Circle')) {
+    $diameter=if ($GeometryFixture -eq 'Annulus') {900} else {500}
+    Set-TestGeometryInput $geometryTable 'General' 'D' 'val' $diameter
+    foreach ($entry in @(@('as',50),@('d',22),@('n',8),@('s0',0),@('s1',0),@('endMode','IncludeStart'))) {
+        Set-TestGeometryInput $geometryTable 'Main' 'Circle' $entry[0] $entry[1]
+    }
+    foreach ($column in 'd2','d3') {Set-TestGeometryInput $geometryTable 'Extra' 'Circle' $column 0}
+    if ($GeometryFixture -eq 'Annulus') {
+        Set-TestGeometryInput $geometryTable 'General' 'Do' 'val' 400
+        foreach ($key in 'Xo','Yo') {Set-TestGeometryInput $geometryTable 'General' $key 'val' 0}
+        Set-TestGeometryInput $geometryTable 'Main' 'OpeningCircle' 'as' 40
+        Set-TestGeometryInput $geometryTable 'Main' 'OpeningCircle' 'd' 16
+        foreach ($column in 'd2','d3') {Set-TestGeometryInput $geometryTable 'Extra' 'OpeningCircle' $column 0}
+        Set-TestHoop $geometryTable 'Group2' 'OPENING'
+    }else{$config.Range('B33').Value2=30.0}
  }
  if ($GeometryFixture -eq 'HollowRectangle') {
     # В оформленной книге размеры могут ссылаться на пустые поля листа «Расчет».
-    $dimensions = @(500,800,60,200,500,30,0,0)
-    for ($i=0; $i -lt $dimensions.Count; $i++) {
-        $geometry.Range('C'+(121+$i)).Formula=$dimensions[$i].ToString($invariantCulture)
+    foreach ($entry in @(@('B',500),@('H',800),@('R',60),@('Bo',200),@('Ho',500),@('Ro',30),@('Xo',0),@('Yo',0))) {
+        Set-TestGeometryInput $geometryTable 'General' $entry[0] 'val' $entry[1]
     }
-    $geometry.Range('B162').Value2='Контур'
-    $geometry.Range('C162').Value2=8.0
-    $geometry.Range('D162').Formula='=' + $HoopSpacing.ToString('R',$invariantCulture)
-    $geometry.Range('E162').Value2=30.0
-    $geometry.Range('F162').Value2='A240'
-    $geometry.Range('G162').Value2='OPENING'
+    Set-TestHoop $geometryTable 'Group2' 'OPENING'
  }
  $config.Range('H154').Value2='A240'
  $config.Range('I154').Value2='ULS(I)'
@@ -279,26 +294,23 @@ try {
  $config.Range('I7').Value2='kN*m'
  $config.Range('I13').Value2='Tension'
  if ($recipe -eq 'Rectangles') {
-    $geometry.Range('C33').Value2=500.0
-    $geometry.Range('C34').Value2=300.0
-    $geometry.Range('C35:C38').Value2=0.0
-    [void]$geometry.Range('C45:G52').ClearContents()
-    [void]$geometry.Range('C58:J65').ClearContents()
-    $longitudinalRows=@{45=2.0;46=2.0}
+    $dimensions=[ordered]@{H1=500;B1=300;H2=0;B2=0;R=0;XOffset=0}
+    $longitudinalRows=[ordered]@{'R1.Top'=2;'R1.Bottom'=2}
     if ($GeometryFixture -eq 'CompositeRectangles') {
-        $geometry.Range('C33').Formula='350'
-        $geometry.Range('C34').Formula='220'
-        $geometry.Range('C35').Formula='150'
-        $geometry.Range('C36').Formula='450'
-        $geometry.Range('C38').Formula='-115'
-        $longitudinalRows=@{45=2.0;50=3.0}
+        $dimensions=[ordered]@{H1=350;B1=220;H2=150;B2=450;R=0;XOffset=-115}
+        $longitudinalRows=[ordered]@{'R1.Top'=2;'R2.Bottom'=3}
     }
-    foreach ($row in ($longitudinalRows.Keys | Sort-Object)) {
-        $geometry.Range("C$row").Value2=48.0
-        $geometry.Range("D$row").Value2=20.0
-        $geometry.Range("E$row").Formula=$longitudinalRows[$row].ToString('R',$invariantCulture)
-        $geometry.Range("F$row").Value2=48.0
-        $geometry.Range("G$row").Value2=48.0
+    foreach ($key in $dimensions.Keys) {Set-TestGeometryInput $geometryTable 'General' $key 'val' $dimensions[$key]}
+    foreach ($side in 'R1.Top','R1.Bottom','R1.Left','R1.Right','R2.Top','R2.Bottom','R2.Left','R2.Right') {
+        $main=Get-GeometryTableCell $geometryTable 'Main' $side 'as'
+        $extra=Get-GeometryTableCell $geometryTable 'Extra' $side 'd2'
+        [void]$main.Resize(1,5).ClearContents()
+        [void]$extra.Resize(1,8).ClearContents()
+    }
+    foreach ($row in $longitudinalRows.Keys) {
+        foreach ($entry in @(@('as',48),@('d',20),@('n',$longitudinalRows[$row]),@('s0',48),@('s1',48))) {
+            Set-TestGeometryInput $geometryTable 'Main' $row $entry[0] $entry[1]
+        }
     }
  }
  $data=$config.Range('H71:V100')
@@ -422,7 +434,8 @@ try {
     throw 'После открытия книги изменились настройки силовой квадратуры.'
  }
  $savedCompressionLimit=$savedConfig.Range('I149').Value2
- $savedHoopSpacing=$book.Worksheets.Item('Сечения').Range("D$hoopRow").Value2
+ $savedGeometry=$book.Names.Item("rng${recipe}Geometry").RefersToRange
+ $savedHoopSpacing=(Get-GeometryTableCell $savedGeometry 'Transverse' 'Group1' 'spacing').Value2
  if ($savedCompressionLimit -ne $CompressionLimit -or $savedHoopSpacing -ne $HoopSpacing) {
     throw 'После открытия книги изменился предел сжатия бетона или шаг хомута.'
  }

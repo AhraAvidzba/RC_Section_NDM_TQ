@@ -13,7 +13,7 @@ import subprocess
 
 DRIVER = Path(__file__).with_name('Test-CoupledWorksheetPeak.ps1')
 COMPONENTS = ('N', 'Mx', 'My', 'T', 'Qx', 'Qy')
-GEOMETRIES = ('Rectangle', 'CompositeRectangles', 'Circle', 'PointedSection', 'HollowRectangle')
+GEOMETRIES = ('Rectangle', 'CompositeRectangles', 'Circle', 'Annulus', 'PointedSection', 'HollowRectangle')
 HARD_MASKS = (28, 32, 42, 48, 52, 60, 62)
 STANDARD_LIMITS = dict(compressionLimit=.0035, planarCompressionLimit=.0035, steelLimits=[.025]*4)
 CONFIRMED = re.compile(r'Поиск подтверждён за ([\d.,]+) с от начала')
@@ -101,6 +101,8 @@ def run_matrix(args):
     args.out.mkdir(parents=True, exist_ok=False)
     driver = args.out / DRIVER.name
     shutil.copyfile(DRIVER, driver)
+    geometry_reader = args.out / 'GeometryTables.ps1'
+    shutil.copyfile(DRIVER.parent.parent / 'build_workbook' / geometry_reader.name, geometry_reader)
     modes = ('full', 'peak') if args.mode == 'both' else (args.mode,)
     masks = args.masks or (*HARD_MASKS, *(mask for mask in range(1, 64) if mask not in HARD_MASKS))
     queue = [(mode, mask) for mask in masks for mode in modes]
@@ -109,7 +111,8 @@ def run_matrix(args):
     write_json(args.out / 'Inputs.json', dict(source=source.as_posix(), source_sha256=digest, points=args.points,
                                              geometry=geometry, max_lambda=max_lambda, limits=STANDARD_LIMITS,
                                              modes=modes, masks=masks, workers=args.workers,
-                                             driver_sha256=sha256(driver.read_bytes()).hexdigest()))
+                                             driver_sha256=sha256(driver.read_bytes()).hexdigest(),
+                                             geometry_reader_sha256=sha256(geometry_reader.read_bytes()).hexdigest()))
     engine = shutil.which('pwsh')
     if engine is None:
         raise RuntimeError('Для запуска контрольных книг требуется PowerShell 7.')

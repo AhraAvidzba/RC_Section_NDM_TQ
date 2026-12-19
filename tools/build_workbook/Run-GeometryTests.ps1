@@ -29,6 +29,12 @@ try {
         $compileControl.Execute()
     }
 
+    $openingResult = $excel.Run("'" + $workbook.Name + "'!modTestCircleOpening.RunCircleOpeningTests")
+    Write-Output $openingResult
+    if ($openingResult -notmatch 'TOTAL CIRCLE OPENING: passed=[1-9]\d*; failed=0(?:\r?\n)?\z') {
+        throw 'Не пройдены проверки круглого отверстия и внутренней арматуры.'
+    }
+
     $macroName = "'" + $workbook.Name + "'!modTestGeometry.RunGeometryTests"
     $result = $excel.Run($macroName)
     Write-Output $result

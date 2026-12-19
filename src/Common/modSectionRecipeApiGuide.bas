@@ -1544,14 +1544,13 @@ Attribute VB_Name = "modSectionRecipeApiGuide"
 '     ----------------------------------------------------------------------------------------------
 '     CSectionDefinitionBuilder.RoundedPolygon
 '
-'       Создаёт и регистрирует точный контур по завершённому CPolygonSpec с именами из AddVertex. Прямой
-'       участок идёт от касания у данной вершины к касанию у следующей; скругление относится к самой
-'       вершине. Исчезнувший участок сохраняет только именованную привязку. Исходное описание не
-'       меняется.
+'       Создаёт точный контур по завершённому CPolygonSpec с именами из AddVertex. Угловой участок
+'       относится к исходной вершине. Он строится дугой или прямой фаской согласно chamfer. Исчезнувший
+'       участок сохраняет именованную привязку. Фасад сразу добавляет контур в описание сечения.
 '
 '       Объявление:
-'         Public Function RoundedPolygon(ByVal pathID As String, ByVal polygon As CPolygonSpec) As
-'         CGeometryPath
+'         Public Function RoundedPolygon(ByVal pathID As String, ByVal polygon As CPolygonSpec, Optional
+'         ByVal chamfer As Boolean = False) As CGeometryPath
 '
 '       Параметры:
 '         ByVal pathID As String
@@ -1560,6 +1559,10 @@ Attribute VB_Name = "modSectionRecipeApiGuide"
 '         ByVal polygon As CPolygonSpec
 '           Завершённый CPolygonSpec исходных вершин до скругления. Nothing и не закрытый через Seal
 '           набор отклоняются; порядок, радиусы и источники сохраняются.
+'
+'         Optional ByVal chamfer As Boolean = False
+'           False трактует заданный размер угла как радиус дуги. True откладывает этот размер вдоль
+'           обеих смежных граней и соединяет концы отрезком.
 '
 '
 '     ----------------------------------------------------------------------------------------------
@@ -2121,9 +2124,9 @@ Attribute VB_Name = "modSectionRecipeApiGuide"
 '     CSectionDefinitionBuilder.RebarProjected
 '
 '       Задаёт новый ряд проекцией центров стержней исходного ряда на целевую линию target. Направление
-'       — нормаль исходной линии или общий вектор DirectionX/Y. StartSetback и EndSetback ограничивают
-'       рабочий участок целевой линии; отсутствие пересечения отклоняется либо пропускается по
-'       SkipMissingProjection.
+'       задаёт нормаль исходной линии, общий вектор DirectionX/Y или отрезок к точке ProjectionPointX/Y.
+'       StartSetback и EndSetback ограничивают рабочий участок целевой линии. Отсутствие пересечения
+'       отклоняется либо пропускается по SkipMissingProjection.
 '
 '       Объявление:
 '         Public Sub RebarProjected(ByVal ruleID As String, ByVal target As String, ByVal sourceRuleID
@@ -2367,10 +2370,38 @@ Attribute VB_Name = "modSectionRecipeApiGuide"
 '     ----------------------------------------------------------------------------------------------
 '     CRebarRuleOptions.SourceNormalSign
 '
-'       -1/0/+1: локальная нормаль исходного ряда или глобальное DirectionX/Y при 0.
+'       Знак местной нормали -1 или +1. Ноль включает DirectionX/Y или проекцию к точке.
 '
 '       Объявление:
 '         Public SourceNormalSign As Double
+'       По умолчанию: 0.
+'
+'     ----------------------------------------------------------------------------------------------
+'     CRebarRuleOptions.ProjectTowardPoint
+'
+'       Ищет пересечение на отрезке от каждой исходной позиции до точки ProjectionPointX/Y. Требует
+'       SourceNormalSign = 0.
+'
+'       Объявление:
+'         Public ProjectTowardPoint As Boolean
+'       По умолчанию: False.
+'
+'     ----------------------------------------------------------------------------------------------
+'     CRebarRuleOptions.ProjectionPointX
+'
+'       Координата X точки проекции в миллиметрах при ProjectTowardPoint = True.
+'
+'       Объявление:
+'         Public ProjectionPointX As Double
+'       По умолчанию: 0.
+'
+'     ----------------------------------------------------------------------------------------------
+'     CRebarRuleOptions.ProjectionPointY
+'
+'       Координата Y точки проекции в миллиметрах при ProjectTowardPoint = True.
+'
+'       Объявление:
+'         Public ProjectionPointY As Double
 '       По умолчанию: 0.
 '
 '     ----------------------------------------------------------------------------------------------

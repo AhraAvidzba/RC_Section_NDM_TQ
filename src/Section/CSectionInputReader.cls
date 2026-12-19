@@ -56,6 +56,12 @@ Public Function RowKeys(ByVal blockKey As String) As Variant
     RowKeys = result.Keys
 End Function
 
+' Проверяет наличие строки по ключу, не читая её значения.
+Friend Function HasRow(ByVal blockKey As String, ByVal rowKey As String) As Boolean
+    Dim block As Object: Set block = RequiredBlock(blockKey)
+    HasRow = block("Rows").Exists(mRowPrefix & rowKey)
+End Function
+
 ' Находит строку только внутри указанного блока; одинаковые ключи разных блоков допустимы.
 Public Function RowIndex(ByVal blockKey As String, ByVal rowKey As String) As Long
     Dim block As Object: Set block = RequiredBlock(blockKey)

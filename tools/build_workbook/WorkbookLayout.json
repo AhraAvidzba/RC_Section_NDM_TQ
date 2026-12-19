@@ -3,9 +3,9 @@
     "Names":  [
                   {
                       "Name":  "rngAutoCADTransverseRebar",
-                      "RefersTo":  "=Сечения!$A$167:$K$173",
+                      "RefersTo":  "=Сечения!$A$172:$K$178",
                       "Sheet":  "Сечения",
-                      "Address":  "$A$167:$K$173",
+                      "Address":  "$A$172:$K$178",
                       "Rows":  7,
                       "Columns":  11
                   },
@@ -27,10 +27,10 @@
                   },
                   {
                       "Name":  "rngCircleGeometry",
-                      "RefersTo":  "=Сечения!$A$3:$K$26",
+                      "RefersTo":  "=Сечения!$A$3:$K$31",
                       "Sheet":  "Сечения",
-                      "Address":  "$A$3:$K$26",
-                      "Rows":  24,
+                      "Address":  "$A$3:$K$31",
+                      "Rows":  29,
                       "Columns":  11
                   },
                   {
@@ -75,9 +75,9 @@
                   },
                   {
                       "Name":  "rngHollowRectangleGeometry",
-                      "RefersTo":  "=Сечения!$A$118:$K$163",
+                      "RefersTo":  "=Сечения!$A$123:$K$168",
                       "Sheet":  "Сечения",
-                      "Address":  "$A$118:$K$163",
+                      "Address":  "$A$123:$K$168",
                       "Rows":  46,
                       "Columns":  11
                   },
@@ -179,17 +179,17 @@
                   },
                   {
                       "Name":  "rngPointedSectionGeometry",
-                      "RefersTo":  "=Сечения!$A$77:$K$114",
+                      "RefersTo":  "=Сечения!$A$82:$K$119",
                       "Sheet":  "Сечения",
-                      "Address":  "$A$77:$K$114",
+                      "Address":  "$A$82:$K$119",
                       "Rows":  38,
                       "Columns":  11
                   },
                   {
                       "Name":  "rngRectanglesGeometry",
-                      "RefersTo":  "=Сечения!$A$30:$K$73",
+                      "RefersTo":  "=Сечения!$A$35:$K$78",
                       "Sheet":  "Сечения",
-                      "Address":  "$A$30:$K$73",
+                      "Address":  "$A$35:$K$78",
                       "Rows":  44,
                       "Columns":  11
                   },
@@ -440,17 +440,17 @@
                                         "Hidden":  false
                                     },
                                     {
-                                        "Row":  29,
+                                        "Row":  34,
                                         "Height":  21,
                                         "Hidden":  false
                                     },
                                     {
-                                        "Row":  76,
+                                        "Row":  81,
                                         "Height":  21,
                                         "Hidden":  false
                                     },
                                     {
-                                        "Row":  117,
+                                        "Row":  122,
                                         "Height":  21,
                                         "Hidden":  false
                                     }
@@ -473,7 +473,7 @@
                                            "Type":  13,
                                            "ChartType":  null,
                                            "Left":  1044.75,
-                                           "Top":  539.25,
+                                           "Top":  614.25,
                                            "Width":  368.50393676757813,
                                            "Height":  368.50393676757813,
                                            "Placement":  2,
@@ -485,7 +485,7 @@
                                            "Type":  13,
                                            "ChartType":  null,
                                            "Left":  1044.75,
-                                           "Top":  1212.75,
+                                           "Top":  1287.75,
                                            "Width":  368.50393676757813,
                                            "Height":  367.76400756835938,
                                            "Placement":  2,
@@ -497,7 +497,7 @@
                                            "Type":  13,
                                            "ChartType":  null,
                                            "Left":  1052.25,
-                                           "Top":  1841.2501220703125,
+                                           "Top":  1916.2501220703125,
                                            "Width":  368.50393676757813,
                                            "Height":  367.76400756835938,
                                            "Placement":  2,
