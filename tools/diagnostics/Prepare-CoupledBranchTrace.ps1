@@ -7,6 +7,9 @@ param(
     [switch]$RoutePlanarToASD,
     [switch]$TraceAttempts,
     [switch]$UseCompiledContinuation,
+    [string]$MaterialEndPrefix,
+    [string]$MaterialEndWitness,
+    [switch]$PhaseOnlyAfterPrefix,
     [switch]$LeadCompressionTurn
 )
 $ErrorActionPreference='Stop'
@@ -24,6 +27,11 @@ if (-not $build.Compiled -or $build.ProductionChanged -or $build.WorkbookSHA256 
 if ($LeadCompressionTurn -and !$TraceAttempts) {throw 'Для испытания ранней поправки требуется запись попыток.'}
 if ($UseCompiledContinuation -and (!$TraceAttempts -or 'CCoupledFieldContinuation' -notin $build.Modules)) {
     throw 'Для записи собранной ветви требуется её исходник в подтверждённой книге.'
+}
+if (($MaterialEndPrefix -or $MaterialEndWitness -or $PhaseOnlyAfterPrefix) -and
+    (!$TraceAttempts -or !$UseCompiledContinuation -or !$MaterialEndPrefix -or
+     ([bool]$MaterialEndWitness -eq [bool]$PhaseOnlyAfterPrefix) -or $LeadCompressionTurn)) {
+    throw 'Для локальной проверки нужны точная сборка, префикс и один режим проверки.'
 }
 $production='workbook/output/RC_Section_NDM.xlsm'
 $sentinel=if ($ProductionSentinel) {(Resolve-Path -LiteralPath $ProductionSentinel).Path} else {Join-Path $source $production}
@@ -77,6 +85,35 @@ if ($TraceAttempts) {
         (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../src/Solver/CCoupledFieldContinuation.cls')).Path
     }
     $continuation = [IO.File]::ReadAllText($continuationPath)
+    if ($MaterialEndPrefix) {
+        $continuation=$continuation.Replace("`r`n","`n")
+        $inputFiles=@(,@($MaterialEndPrefix,'CondensedPrefix.bin'))
+        if ($MaterialEndWitness) {$inputFiles+=,@($MaterialEndWitness,'MaterialEndWitness.bin')}
+        foreach ($inputFile in $inputFiles) {
+            $inputPath=(Resolve-Path -LiteralPath $inputFile[0]).Path
+            $copyPath=Join-Path $target ('docs/regression/'+$inputFile[1])
+            Copy-Item -LiteralPath $inputPath -Destination $copyPath
+            if ((Get-FileHash -LiteralPath $inputPath).Hash -cne (Get-FileHash -LiteralPath $copyPath).Hash) {
+                throw 'Скопированные поля не совпали с исходными.'
+            }
+        }
+        $follow='    mSolver.UseJointSpectralTangent'+"`n"+'    If FinishPathOrigin(factor) Then Exit Sub'
+        $testMethod=if ($PhaseOnlyAfterPrefix) {'TestFollowPhaseOnly'} else {'TestVerifyMaterialWitness'}
+        $testSource=if ($PhaseOnlyAfterPrefix) {'PhaseOnlyAfterPrefix.txt'} else {'MaterialEndWitness.txt'}
+        $hooks = @(
+            @('    CopyInitial fields, trace', ('    TestLoadCondensedPrefix fields, trace' + "`n" + '    CopyInitial fields, trace')),
+            @($follow, ('    mSolver.UseJointSpectralTangent' + "`n" + "    $testMethod factor" + "`n" + '    Exit Sub'))
+        )
+        foreach ($hook in $hooks) {
+            if ($continuation.Split([string[]]@($hook[0]),[StringSplitOptions]::None).Length -ne 2) {
+                throw "Изменилась точка проверки записанного поля. $($hook[0])"
+            }
+            $continuation=$continuation.Replace($hook[0],$hook[1])
+        }
+        foreach ($name in 'CondensedPrefix.txt',$testSource) {
+            $continuation += [Environment]::NewLine + [IO.File]::ReadAllText((Join-Path $PSScriptRoot "ASDNativeEnd/$name"))
+        }
+    }
     if ($LeadCompressionTurn) {
         $compiled=[IO.File]::ReadAllText((Join-Path $source 'src/CCoupledFieldContinuation.cls'))
         if ($continuation.Replace("`r`n","`n") -cne $compiled.Replace("`r`n","`n")) {

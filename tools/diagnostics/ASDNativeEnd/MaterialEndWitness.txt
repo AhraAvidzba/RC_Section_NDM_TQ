@@ -1,0 +1,96 @@
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Проверяет сохранённые равновесия и предельные пробы в штатном VBA без численной поправки полей.
+Private Sub TestVerifyMaterialWitness(ByVal priorFactor As Double)
+    Dim channel As Long, records As Long, alternatives As Long, n As Long, i As Long, j As Long
+    Dim field() As Double, anchor() As Double, actual() As Double, factor As Double, use As Double
+    Dim accepted As Boolean, revision As Long, point As Long, side As Long, kind As ECoupledPhysicalLimitKind
+    anchor = mFields(mFields.Count)
+    channel = FreeFile
+    Open ThisWorkbook.Path & "\..\..\docs\regression\MaterialEndWitness.bin" For Binary Access Read As #channel
+    Get #channel, , records: Get #channel, , alternatives: Get #channel, , n
+    If records < 0 Or alternatives < 1 Or n <> UBound(anchor) Then GoTo BadFile
+    If LOF(channel) <> 12 + (records + alternatives) * (n + 1) * 8 Then GoTo BadFile
+    ReDim field(1 To n)
+    For i = 1 To records + alternatives
+        Get #channel, , factor
+        If Not IsFiniteDouble(factor) Or factor <= 0# Or factor > mMaximum Then GoTo BadFile
+        For j = 1 To n
+            Get #channel, , field(j)
+            If Not IsFiniteDouble(field(j)) Then GoTo BadFile
+        Next j
+        If mBudget.IsExpired Then Exit For
+        revision = mSolver.AcceptedRevision
+        accepted = TestMeasureRecordedWitness(field, factor, priorFactor, i, i > records)
+        If mSolver.AcceptedRevision <> revision Then GoTo BadFile
+        If accepted Then
+            If i > records Then use = mSolver.GoverningMaterialUse(False, point, kind, criticalStation:=side)
+            mSolver.CopyTrial field, actual
+            mSolver.AcceptStep: mFields.Add field: mTrace.Add 1#, factor: mAccepted = mAccepted + 1
+            If factor > mPeak Then mPeak = factor: mPeakIndex = mFields.Count: mPeakActual = actual
+            priorFactor = factor
+            If i > records Then
+                StoreAcceptedMaterialEnd factor, use, point, side, kind
+                Exit For
+            End If
+        ElseIf i <= records Then
+            Exit For
+        End If
+    Next i
+    Close #channel
+    If Not FinishMaterialEnd Then StopUnfinished mBudget.IsExpired, "Сверка записанных полей не подтвердила материальный предел."
+    Exit Sub
+BadFile:
+    Close #channel
+    InvalidInput "Запись полей или состояние принятой истории повреждены."
+End Sub
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Сначала измеряет невязку поля, затем проверяет определяющее ограничение и оценку остатка нагрузки.
+Private Function TestMeasureRecordedWitness(ByRef field() As Double, ByVal factor As Double, ByVal prior As Double, _
+        ByVal index As Long, ByVal terminal As Boolean) As Boolean
+    Dim previous() As Double, anchor() As Double, phase() As Double, motion() As Double, trial() As Double
+    Dim actual() As Double, coordinate As Double, length As Double, advance As Double, extent As Double
+    Dim checked As Double, norm As Double, use As Double, point As Long, side As Long, i As Long, channel As Long
+    Dim kind As ECoupledPhysicalLimitKind, material As CCoupledFieldMaterialControl
+    Dim reason As String, estimate As Double, remainder As Double, solved As Boolean, seed As Variant
+    previous = mFields(mFields.Count - 1): anchor = mFields(mFields.Count): motion = anchor
+    For i = 1 To UBound(anchor): motion(i) = anchor(i) - previous(i): Next i
+    reason = "направление"
+    If Not mSolver.SelectSpatialDirectionControl(previous, anchor, motion, phase, coordinate, extent) Then GoTo Logged
+    length = mSolver.SpatialFieldDistance(anchor, field)
+    For i = 1 To UBound(phase): advance = advance + phase(i) * (field(i) - anchor(i)): Next i
+    If length <= 0# Or advance < 0.5 * length Then GoTo Logged
+    coordinate = coordinate + advance
+    reason = "равновесие"
+    trial = field
+    mSolver.DiscardStep
+    solved = mSolver.TryGuidedEquilibrium(mOffset, mDirection, phase, coordinate, factor, checked, trial, length, _
+        mAbsolute, mRelative, 0, checkSeed:=True, refinedControl:=True)
+    If Not solved Or checked <> factor Then GoTo Logged
+    mSolver.CopyTrial trial, actual
+    For i = 1 To UBound(field)
+        If trial(i) <> field(i) Then GoTo Logged
+    Next i
+    norm = mSolver.CandidateEquilibriumUse(mAbsolute, mRelative)
+    use = mSolver.GoverningMaterialUse(False, point, kind, criticalStation:=side)
+    If norm > 1# Or use > 1# Then GoTo Logged
+    If terminal Then
+        reason = "материальная координата"
+        If Not mPolicy.IsMaterialStrainLocalized(use) Then GoTo Logged
+        seed = field: Set material = mSolver.CreateFieldMaterialControl(point, side, kind, seed)
+        If material Is Nothing Then GoTo Logged
+        reason = "оценка нагрузки"
+        If Not MeasureMaterialStep(material, phase, coordinate, anchor, field, length, prior, 0#, _
+            trial, factor, estimate, remainder) Then GoTo Logged
+        If estimate + remainder > mPolicy.MaterialTolerance(factor, factor) Then GoTo Logged
+        mEndPhysicalLimit = material.LimitValue: mUncertainty = estimate: mRemainder = remainder
+    End If
+    reason = "OK": TestMeasureRecordedWitness = True
+Logged:
+    channel = FreeFile
+    Open ThisWorkbook.Path & "\TestMaterialWitness.csv" For Append As #channel
+    Write #channel, index, mFields.Count, Abs(CLng(terminal)), reason, factor, norm, use, point, side, kind, _
+        estimate, remainder, length, advance, mBudget.ElapsedSeconds
+    Close #channel
+    If Not TestMeasureRecordedWitness Then mSolver.DiscardStep
+End Function

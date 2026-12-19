@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import struct
 from pathlib import Path
 from runpy import run_path
 from tempfile import TemporaryDirectory
@@ -136,6 +137,24 @@ def verify_independent_replay(root, case, reference, engine):
     print('Независимое продолжение от состояния', REPLAY_PREFIX, 'максимум λ', peak['factor'])
 
 
+def export_native_inputs(root, destination, states):
+    """Записывает VBA-историю отдельно от полей, которым предстоит пройти проверку."""
+    independent = GUIDE['read'](root / 'Checks/CircleIndependentContinuation.json')['attempts']
+    endpoint = GUIDE['read'](root / 'Checks/CircleIndependentSiblings.json')[-1]
+    prior = independent[:-1]
+    candidates = [endpoint[key] for key in ('raw', 'corrected', 'refined')]
+    n = states.shape[1] - 2
+    assert all(len(row['field']) == n for row in [*prior, *candidates])
+    destination.mkdir()
+    with (destination / 'CondensedPrefix.bin').open('xb') as stream:
+        stream.write(struct.pack('<ii', REPLAY_PREFIX, n))
+        stream.write(states[:REPLAY_PREFIX].astype('<f8').tobytes())
+    with (destination / 'MaterialEndWitness.bin').open('xb') as stream:
+        stream.write(struct.pack('<iii', len(prior), len(candidates), n))
+        for row in [*prior, *candidates]:
+            stream.write(struct.pack(f'<{n + 1}d', row['factor'], *row['field']))
+
+
 def follow_independently(case, reference, engine, out, resume):
     """Продолжает сохранённое поле SciPy по фазовой плоскости с независимым откликом OpenSeesPy."""
     test = run_path(str(TOOLS / 'Test-CoupledASDProjectedPhase.py'))
@@ -180,7 +199,7 @@ def follow_independently(case, reference, engine, out, resume):
         stream.write('\n')
 
 
-def main(probe_out=None, probe_resume=None):
+def main(probe_out=None, probe_resume=None, native_inputs=None):
     if not __debug__:
         raise SystemExit('Запустите Python с включёнными проверками assert.')
     with TemporaryDirectory() as working:
@@ -199,6 +218,8 @@ def main(probe_out=None, probe_resume=None):
         assert compression[42][0] > material[42][0]
         verify_direction(root / COMPRESSION, reference, engine, baseline, states, 42)
         verify_independent_replay(root, root / COMPRESSION, reference, engine)
+        if native_inputs is not None:
+            export_native_inputs(root, native_inputs, states)
         if probe_out is not None:
             follow_independently(root / COMPRESSION, reference, engine, probe_out, probe_resume)
 
@@ -207,7 +228,8 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--probe-out', type=Path, help='Новый JSON для независимого продолжения от 60-го состояния.')
     parser.add_argument('--probe-resume', type=Path, help='Продолжить ранее вычисленные принятые состояния из JSON.')
+    parser.add_argument('--native-inputs', type=Path, help='Новая папка с опорой и пробными полями для проверки VBA.')
     args = parser.parse_args()
     if args.probe_resume and not args.probe_out:
         parser.error('--probe-resume требует новый --probe-out')
-    main(args.probe_out, args.probe_resume)
+    main(args.probe_out, args.probe_resume, args.native_inputs)
