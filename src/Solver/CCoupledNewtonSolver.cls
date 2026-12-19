@@ -10173,7 +10173,8 @@ Friend Function TryCompressionAdvanceTrial(ByRef base() As Double, ByRef directi
         Set mMinimaxBasis = basis
     End If
     radius = 0.25
-    Dim touched() As Boolean, count As Long, pass As Long, best() As Double, bestScore As Double, bestRatio As Double
+    Dim touched() As Boolean, backboneTouched() As Byte
+    Dim count As Long, pass As Long, best() As Double, bestScore As Double, bestRatio As Double
     Dim originStress() As Double, originSpectrum() As Double, originRead() As Byte, originCached As Boolean
     Dim sameOrigin As Boolean, actualTolerance As Double, mechanical As Double, normalized As Double, proposed As Double
     For iterations = 1 To 36
@@ -10213,10 +10214,15 @@ Friend Function TryCompressionAdvanceTrial(ByRef base() As Double, ByRef directi
                 originCached = True
             End If
             ReDim touched(1 To 3, 1 To mSection.ConcretePointCount, -1 To 1)
+            ReDim backboneTouched(1 To 2, 1 To mSection.PointCount, -1 To 1)
             best = trial: bestScore = nextScore: bestRatio = ratio
             For pass = 1 To 4
                 measuredOK = AppendCrossedPrincipalPlanes(x, trial, stepSize, planes, bounds, count, touched, _
                     originStress, originSpectrum, originRead)
+                ' Если знаковых строк недостаточно, добавляем переходы между ветвями диаграмм.
+                If Not measuredOK Or pass > 1 Then
+                    If AppendCrossedBackbonePlanes(x, trial, stepSize, planes, bounds, count, backboneTouched) Then measuredOK = True
+                End If
                 If Not measuredOK Then Exit For
                 Dim reserveUsed As Boolean
                 measuredOK = optimizer.TryExtendConstrainedWithReserve(reserve, matrix, residual, trust, planes, bounds, count, delta, predicted, reserveUsed)
@@ -10393,6 +10399,65 @@ NextPoint:
         Next point
     Next side
     AppendCrossedPrincipalPlanes = (count > prevCount)
+End Function
+
+' Удерживает численную поправку на текущих участках диаграмм, включая бетон, вытесненный сталью.
+Private Function AppendCrossedBackbonePlanes(ByRef x() As Double, ByRef trial() As Double, ByVal stepLength As Double, _
+        ByRef planes() As Double, ByRef bounds() As Double, ByRef count As Long, ByRef touched() As Byte) As Boolean
+    Dim origin() As Double, proposed() As Double, factor As Double, oldCount As Long
+    Dim side As Long, point As Long, branch As Long, face As Long, direction As Double, target As Double
+    Dim leftStrain(1 To 6) As Double, rightStrain(1 To 6) As Double, gradient(1 To 6) As Double
+    Dim current As Double, candidate As Double, lower As Double, upper As Double, limits As Long
+    Dim response As CCoupledReinforcedResponse, concrete As CCoupledConcreteResponse
+    Dim size As Long, column As Long, columns As Long, compression As Boolean
+    Dim physical() As Double, full() As Double, reduced() As Double
+    ReadEquationField x, origin, factor: ReadEquationField trial, proposed, factor
+    size = mDegreeCount + 1: columns = size - GAUGE_COUNT: oldCount = count
+    ReDim full(1 To size, 1 To 1)
+    For side = -1 To 1
+        Set response = YieldResponse(side): Set concrete = response.OutputConcrete
+        If Not concrete Is Nothing Then
+            If concrete.SupportsASDCompressionDrive Then
+                For point = 1 To mSection.PointCount
+                    If WallTimeExpired Then Exit Function
+                    YieldStrain point, side, origin, leftStrain
+                    YieldStrain point, side, proposed, rightStrain
+                    For branch = 1 To 2
+                        compression = (branch = 2)
+                        If Not concrete.TryReadASDBackboneCoordinate(point, leftStrain, compression, current, gradient, _
+                            lower, upper, limits, needGradient:=False) Then GoTo NextBranch
+                        If Not concrete.TryReadASDBackboneCoordinate(point, rightStrain, compression, candidate, gradient, _
+                            lower, upper, limits, needGradient:=False, readLimits:=False) Then GoTo NextBranch
+                        If (limits And 1) <> 0 And candidate < lower Then
+                            face = 1: direction = -1#: target = lower
+                        ElseIf (limits And 2) <> 0 And candidate > upper Then
+                            face = 2: direction = 1#: target = upper
+                        Else
+                            GoTo NextBranch
+                        End If
+                        If (touched(branch, point, side) And face) <> 0 Then GoTo NextBranch
+                        If Not concrete.TryReadASDBackboneCoordinate(point, leftStrain, compression, current, gradient, _
+                            lower, upper, limits, readLimits:=False) Then GoTo NextBranch
+                        touched(branch, point, side) = touched(branch, point, side) Or face
+                        ReDim physical(1 To mDegreeCount)
+                        mSection.AddStationStrainGradient point, side * SPATIAL_HALF_STEP, gradient, physical
+                        For column = 1 To mGaugeStart - 1
+                            full(column, 1) = direction * physical(column) * mHybridScales(column)
+                        Next column
+                        mMinimaxBasis.Reduce full, stepLength, reduced
+                        count = count + 1
+                        If count > UBound(bounds) Then
+                            ReDim Preserve bounds(1 To 2 * count), planes(1 To columns + 4, 1 To 2 * count)
+                        End If
+                        For column = 1 To columns: planes(column, count) = reduced(column, 1): Next column
+                        bounds(count) = GeomMax(0#, direction * (target - current))
+NextBranch:
+                    Next branch
+                Next point
+            End If
+        End If
+    Next side
+    AppendCrossedBackbonePlanes = (count > oldCount)
 End Function
 
 ' Проверяет, что норма изменения тензора меньше расстояния исходного спектра до нуля.

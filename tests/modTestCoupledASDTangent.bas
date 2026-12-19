@@ -38,6 +38,92 @@ Failed:
 End Function
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Сверяет границы интерполяции, обновление истории и градиенты от одной принятой опоры.
+Public Function RunTestCoupledASDBackboneBranches() As String
+    On Error GoTo Failed
+    Dim passed As Long, failed As Long, report As String
+    TestBackboneSlopes passed, failed, report
+    TestBackboneLimits passed, failed, report
+    TestReadingBackboneCoordinate passed, failed, report
+    RunTestCoupledASDBackboneBranches = report & "TOTAL_COUPLED_ASD_BACKBONE_BRANCHES: passed=" & passed & "; failed=" & failed
+    Exit Function
+Failed:
+    RunTestCoupledASDBackboneBranches = report & "RUNTIME ERROR: " & Err.Source & " " & Err.Description
+End Function
+
+Private Sub TestBackboneLimits(ByRef passed As Long, ByRef failed As Long, ByRef report As String)
+    Dim x(1 To 4) As Double, n(1 To 4) As Double, e(1 To 4) As Double
+    x(2) = 0.001: x(3) = 0.003: x(4) = 0.005
+    n(2) = 10#: n(3) = 8#: n(4) = 2#: e(2) = 12#: e(3) = 18#: e(4) = 20#
+    Dim branch As New CCoupledConcreteBackbone: branch.Initialize x, n, e, 4, 0.01
+    Dim lower As Double, upper As Double, nominal As Double, effective As Double, slopeN As Double, slopeE As Double
+    Dim node As Long, coordinate As Double, boundary As Double, limits As Long
+    For node = 2 To 4
+        coordinate = x(node)
+        limits = branch.ReadSegmentLimits(coordinate, lower, boundary)
+        branch.StressesAndSlopes boundary, nominal, effective, slopeN, slopeE
+        TestRecord (limits And 2) <> 0 And Abs(boundary - x(node) - 0.000000001) < 0.00000000000001, _
+            "верхняя граница " & node, passed, failed, report
+        TestRecord slopeN < 0# Or node = 2, "наклон на верхней границе " & node, passed, failed, report
+        limits = branch.ReadSegmentLimits(boundary + 0.0000000001, lower, upper)
+        TestRecord (limits And 1) <> 0 And Abs(lower - boundary) < 0.00000000000001, _
+            "нижняя граница следующего отрезка " & node, passed, failed, report
+        If node = 4 Then TestRecord limits = 1, "открытый хвост", passed, failed, report
+    Next node
+End Sub
+
+Private Sub TestReadingBackboneCoordinate(ByRef passed As Long, ByRef failed As Long, ByRef report As String)
+    Dim x(1 To 4) As Double, n(1 To 4) As Double, e(1 To 4) As Double
+    x(2) = 0.0002: x(3) = 0.0008: x(4) = 0.003
+    n(2) = 3#: n(3) = 1#: n(4) = 0.05: e(2) = 5#: e(3) = 8#: e(4) = 12#
+    Dim tension As New CCoupledConcreteBackbone, compression As New CCoupledConcreteBackbone
+    tension.Initialize x, n, e, 4, 0.001
+    n(2) = 8#: n(3) = 21#: n(4) = 30#: e(2) = 9#: e(3) = 24#: e(4) = 40#
+    compression.Initialize x, n, e, 4, 0.001
+    Dim flow As New CCoupledASDFlow: flow.Initialize tension, compression, 30000#, 0.2, True
+    Dim material As New CCoupledConcreteResponse, response As ICoupledPointResponse
+    material.InitializeASD 1, flow: Set response = material
+    Dim strain(1 To 6) As Double, gradient(1 To 6) As Double, unused(1 To 6) As Double
+    Dim stress(1 To 6) As Double, tangent(1 To 6, 1 To 6) As Double
+    Dim priorT As Double, priorC As Double, acceptedT As Double, acceptedC As Double, trialT As Double, trialC As Double
+    Dim lower As Double, upper As Double, value As Double, expected As Double, amplitude As Variant
+    Dim branch As Long, limits As Long, prior As Double, regular As Boolean, code As ESolverFailureCode
+    Dim plus As Double, minus As Double, original As Double, ignoredLower As Double, ignoredUpper As Double, ignoredLimits As Long
+    Const H As Double = 0.000000001
+    For Each amplitude In Array(0.00055, -0.0012, 0.00008, -0.00016, 0.0014, -0.0028, 0.00025)
+        If Not material.TryReadAcceptedASDStrains(1, priorT, priorC) Then Err.Raise 5, , "Нет принятой истории."
+        strain(1) = CDbl(amplitude): strain(2) = -0.13 * CDbl(amplitude): strain(3) = 0.04 * CDbl(amplitude)
+        strain(4) = 0.16 * CDbl(amplitude): strain(5) = 0.055 * CDbl(amplitude)
+        If Not material.TryReadASDStrains(1, strain, trialT, trialC) Then Err.Raise 5, , "Нет пробной истории."
+        For branch = 1 To 2
+            If branch = 1 Then prior = priorT: expected = trialT Else prior = priorC: expected = trialC
+            regular = material.TryReadASDBackboneCoordinate(1, strain, branch = 2, value, gradient, lower, upper, limits)
+            TestRecord regular, "чтение координаты " & branch, passed, failed, report
+            If Not regular Then GoTo NextBranch
+            TestRecord Abs(GeomMax(prior, value) - expected) < 0.0000000000005, _
+                "координата пробной истории " & branch, passed, failed, report
+            TestRecord ((limits And 1) = 0 Or value >= lower) And ((limits And 2) = 0 Or value <= upper), _
+                "принадлежность ветви " & branch, passed, failed, report
+            original = strain(1): strain(1) = original + H
+            If Not material.TryReadASDBackboneCoordinate(1, strain, branch = 2, plus, unused, _
+                ignoredLower, ignoredUpper, ignoredLimits, False, False) Then Err.Raise 5, , "Правая проба."
+            strain(1) = original - H
+            If Not material.TryReadASDBackboneCoordinate(1, strain, branch = 2, minus, unused, _
+                ignoredLower, ignoredUpper, ignoredLimits, False, False) Then Err.Raise 5, , "Левая проба."
+            strain(1) = original
+            TestRecord Abs((plus - minus) / (2# * H) - gradient(1)) < 0.00001, _
+                "производная движущей координаты " & branch, passed, failed, report
+NextBranch:
+        Next branch
+        If Not material.TryReadAcceptedASDStrains(1, acceptedT, acceptedC) Then Err.Raise 5, , "Проверка принятой истории."
+        TestRecord acceptedT = priorT And acceptedC = priorC, "история не изменена читающей пробой", passed, failed, report
+        code = response.EvaluatePoint(1, strain, stress, tangent, ctmStressOnly)
+        If code <> sfcNone Then Err.Raise 5, , "Не рассчитан принимаемый отклик."
+        response.AcceptTrial
+    Next amplitude
+End Sub
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Сравнивает один и тот же пробный тензор при двух историях и после возврата к первой.
 Private Sub TestResponseCacheLifecycle(ByVal folder As String, ByVal native As Boolean, ByRef passed As Long, _
         ByRef failed As Long, ByRef report As String)

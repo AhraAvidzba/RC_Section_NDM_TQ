@@ -283,6 +283,22 @@ Friend Function TryReadASDCompressionDrive(ByVal point As Long, ByRef strain() A
         oldCoordinate, value, gradient, needGradient, tensionActivation)
 End Function
 
+' Читает границы текущего отрезка от принятой истории без пробной записи материала.
+Friend Function TryReadASDBackboneCoordinate(ByVal point As Long, ByRef strain() As Double, ByVal compression As Boolean, _
+        ByRef value As Double, ByRef gradient() As Double, ByRef lower As Double, ByRef upper As Double, ByRef limits As Long, _
+        Optional ByVal needGradient As Boolean = True, Optional ByVal readLimits As Boolean = True) As Boolean
+    If mASDFlow Is Nothing Then Exit Function
+    If point < 1 Or point > mPointCount Then InvalidInput "Точка отрезка ASD вне подготовленного материала."
+    Dim prior(1 To 6) As Double, effective(1 To 6) As Double, component As Long, oldCoordinate As Double
+    For component = 1 To 6
+        prior(component) = mHistory(point, mCommitted).strain(component)
+        effective(component) = mHistory(point, mCommitted).effective(component)
+    Next component
+    If compression Then oldCoordinate = mHistory(point, mCommitted).compression Else oldCoordinate = mHistory(point, mCommitted).tension
+    TryReadASDBackboneCoordinate = mASDFlow.TryReadBackboneCoordinate(strain, prior, effective, oldCoordinate, compression, _
+        value, gradient, lower, upper, limits, needGradient, readLimits)
+End Function
+
 ' Читает координату огибающих в МПа из принятого либо полностью подготовленного пробного буфера.
 ' Пробный буфер допустим только после успешного расчёта всего кандидата; координата не является критерием разрушения.
 Friend Function TryReadBufferedEnvelope(ByVal point As Long, ByVal accepted As Boolean, ByRef value As Double) As Boolean

@@ -127,6 +127,29 @@ Friend Function TryReadCompressionDrive(ByRef strain() As Double, ByRef oldStrai
 End Function
 
 
+' Читает движущую координату и, при запросе, интервал её текущей ветви.
+' До обновления истории допустима область ниже принятого максимума.
+Friend Function TryReadBackboneCoordinate(ByRef strain() As Double, ByRef oldStrain() As Double, _
+        ByRef oldEffective() As Double, ByVal prior As Double, ByVal compression As Boolean, ByRef value As Double, _
+        ByRef gradient() As Double, ByRef lower As Double, ByRef upper As Double, ByRef limits As Long, _
+        ByVal needGradient As Boolean, ByVal readLimits As Boolean) As Boolean
+    If Not TryReadCompressionDrive(strain, oldStrain, oldEffective, prior, value, gradient, needGradient, Not compression) Then Exit Function
+    If Not compression Then value = prior + value
+    If readLimits Then
+        If value <= prior Then
+            lower = 0#: upper = prior: limits = 2
+        Else
+            Dim backbone As CCoupledConcreteBackbone
+            If compression Then Set backbone = mCompression Else Set backbone = mTension
+            limits = backbone.ReadSegmentLimits(value, lower, upper)
+            lower = GeomMax(prior, lower)
+            limits = limits Or 1
+        End If
+    End If
+    TryReadBackboneCoordinate = True
+End Function
+
+
 ' Необратимая координата растяжения стандартного однократного обновления от принятого состояния.
 Friend Function TryReadTensionMeasure(ByRef strain() As Double, ByRef oldStrain() As Double, ByRef oldEffective() As Double, _
         ByVal oldT As Double, ByRef value As Double, ByRef gradient() As Double, ByVal needGradient As Boolean) As Boolean
