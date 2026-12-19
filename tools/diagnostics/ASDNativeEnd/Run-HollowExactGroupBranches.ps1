@@ -15,7 +15,7 @@ param(
     [ValidateRange(1,180)][int]$PhaseCalls = 40,
     [switch]$PreferProjectedPhase,
     [switch]$ProbeDirections,
-    [ValidateSet('Window','Last','Tangent','TangentThenWindow')][string]$PhaseDirection = 'Window',
+    [ValidateSet('Window','Last','Tangent','TangentThenWindow','FiniteTangent')][string]$PhaseDirection = 'Window',
     [ValidateRange(0.001,2.0)][double]$InitialPhasePermille = 0.05,
     [ValidateRange(0.001,2.0)][double]$MaximumPhasePermille = 0.25,
     [ValidateRange(1,240)][int]$SearchSeconds,
@@ -274,7 +274,7 @@ if ($TerminalWitness -or $FollowPhase) {
         $maxWidth = ($MaximumPhasePermille/1000).ToString('G17',$culture)
         $reserve = if ($ProjectedLoad) { 'True' } else { 'False' }
         $preferred = if ($PreferProjectedPhase) { 'True' } else { 'False' }
-        $kind = @{'Window'=0; 'Last'=1; 'Tangent'=2; 'TangentThenWindow'=3}[$PhaseDirection]
+        $kind = @{'Window'=0; 'Last'=1; 'Tangent'=2; 'TangentThenWindow'=3; 'FiniteTangent'=4}[$PhaseDirection]
         if ($ProbeDirections) {
             $onlyDirection = if ($PSBoundParameters.ContainsKey('PhaseDirection')) { $kind } else { -1 }
             $followCall = "        TestProbePhaseDirections factor, $startWidth, $maxWidth, $onlyDirection, $PhaseCalls" + "`n" +
@@ -286,6 +286,26 @@ if ($TerminalWitness -or $FollowPhase) {
     }
     $followCode = Get-Content -LiteralPath (Join-Path $PSScriptRoot $followSource) -Raw -Encoding UTF8
     $codes['CCoupledFieldContinuation'] = $codes['CCoupledFieldContinuation'].Replace($hook, $followCall) + "`n" + $followCode
+}
+if ($FollowPhase) {
+    $site = @'
+        ByRef motion() As Double, ByRef plane() As Double, ByRef slope As Double) As Boolean
+    Dim physical As Long, free As Long, j As Long, loadScale As Double, distance As Double
+'@
+    $signature = @'
+        ByRef motion() As Double, ByRef plane() As Double, ByRef slope As Double, _
+        Optional ByVal sampleDistance As Double = 0#) As Boolean
+    Dim physical As Long, free As Long, j As Long, loadScale As Double, distance As Double
+'@
+    $anchor = '    incoming = current: forward = current'
+    $position = 'forward(j) = current(j) + 0.00000001 * incoming(j)'
+    $numeric = $codes['CCoupledNewtonSolver']
+    if (!$numeric.Contains($site) -or !$numeric.Contains($anchor) -or !$numeric.Contains($position)) {
+        throw 'Недоступна касательная в пробном поле.'
+    }
+    $codes['CCoupledNewtonSolver'] = $numeric.Replace($site, $signature).Replace($anchor,
+        $anchor + "`n" + '    Dim sampleFraction As Double: sampleFraction = GeomMax(0.00000001, sampleDistance / distance)').Replace(
+        $position, 'forward(j) = current(j) + sampleFraction * incoming(j)')
 }
 if ($AcceptedPhaseRadius) {
     $site = @'

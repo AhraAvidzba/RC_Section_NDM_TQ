@@ -35,12 +35,17 @@ Private Function TestAdvanceWindowPhase(ByRef factor As Double, ByRef width As D
     Dim moved As Double, forward As Double, use As Double, errorUse As Double, originalFactor As Double
     Dim accepted As Boolean, cut As Long, mode As Long, modeCount As Long, choice As Long, i As Long, channel As Long
     Dim point As Long, side As Long, kind As ECoupledPhysicalLimitKind, revision As Long
-    If Not TestPreparePhaseDirection(directionKind, factor, anchor, previous, motion, phase, origin, spacing, rate) Then Exit Function
+    If directionKind <> 4 Then
+        If Not TestPreparePhaseDirection(directionKind, factor, anchor, previous, motion, phase, origin, spacing, rate) Then Exit Function
+    End If
     modeCount = 1
     If projectedReserve Then modeCount = 2
     revision = mSolver.AcceptedRevision
     done = False
     For cut = 0 To 3
+        If directionKind = 4 Then
+            If Not TestPreparePhaseDirection(directionKind, factor, anchor, previous, motion, phase, origin, spacing, rate, width) Then Exit Function
+        End If
         coordinate = origin + width: forecast = anchor
         For i = 1 To UBound(anchor): forecast(i) = anchor(i) + (width / spacing) * motion(i): Next i
         guess = GeomMax(factor * 0.1, factor + width * rate)
@@ -107,15 +112,17 @@ End Function
 ' Готовит оконную секущую, последний шаг или выходящую касательную при одном принятом поле.
 Private Function TestPreparePhaseDirection(ByVal directionKind As Long, ByVal factor As Double, _
         ByRef anchor() As Double, ByRef previous() As Double, ByRef motion() As Double, ByRef phase() As Double, _
-        ByRef origin As Double, ByRef spacing As Double, ByRef rate As Double) As Boolean
+        ByRef origin As Double, ByRef spacing As Double, ByRef rate As Double, Optional ByVal width As Double = 0#) As Boolean
     Dim older() As Double, start As Long, i As Long, fraction As Double, prior As Double
     start = CLng(GeomMax(mVariableStart + 1, mFields.Count - 15))
     If directionKind = 1 Then start = mFields.Count - 1
     If start >= mFields.Count Then Exit Function
     older = mFields(start): anchor = mFields(mFields.Count): previous = mFields(mFields.Count - 1)
-    If directionKind = 2 Then
+    If directionKind = 2 Or directionKind = 4 Then
         mTrace.ReadPoint start, fraction, prior
-        If Not mSolver.SelectOutgoingTangentControl(mOffset, mDirection, older, anchor, prior, factor, motion, phase, rate) Then Exit Function
+        ' Касательная конечной пробы использует замороженную историю и середину прогноза по окну.
+        If Not mSolver.SelectOutgoingTangentControl(mOffset, mDirection, older, anchor, prior, factor, _
+            motion, phase, rate, 0.5 * width) Then Exit Function
         spacing = mSolver.SpatialFieldDistance(previous, anchor): origin = 0#
         If spacing <= 0# Then Exit Function
         For i = 1 To UBound(anchor)
@@ -139,22 +146,29 @@ Private Sub TestProbePhaseDirections(ByVal factor As Double, ByVal initialWidth 
     Dim current As Double, guess As Double, length As Double, advance As Double, use As Double, errorUse As Double
     Dim directionKind As Long, run As Long, i As Long, index As Long, channel As Long, revision As Long
     Dim firstDirection As Long, lastDirection As Long
-    Dim answered As Boolean, fits As Boolean
+    Dim answered As Boolean, fits As Boolean, prepared As Boolean
     revision = mSolver.AcceptedRevision
     firstDirection = 0: lastDirection = 2
     If onlyDirection >= 0 Then firstDirection = onlyDirection: lastDirection = onlyDirection
     For directionKind = firstDirection To lastDirection
-        If TestPreparePhaseDirection(directionKind, factor, anchor, previous, motion, phase, origin, spacing, rate) Then
-            For run = 0 To 2
-                If mBudget.IsExpired Then Exit Sub
-                width = GeomMin(maximumWidth, initialWidth * 2.4 ^ run)
+        If directionKind <> 4 Then
+            prepared = TestPreparePhaseDirection(directionKind, factor, anchor, previous, motion, phase, origin, spacing, rate)
+        End If
+        For run = 0 To 2
+            If mBudget.IsExpired Then Exit Sub
+            width = GeomMin(maximumWidth, initialWidth * 2.4 ^ run)
+            If directionKind = 4 Then
+                prepared = TestPreparePhaseDirection(directionKind, factor, anchor, previous, motion, phase, origin, spacing, rate, width)
+            End If
+            If prepared Then
                 guess = GeomMax(factor * 0.1, factor + width * rate)
                 field = anchor
                 For i = 1 To UBound(anchor): field(i) = anchor(i) + (width / spacing) * motion(i): Next i
+                index = index + 1
+                TestRecordPhasePrediction index, guess, field, phase
                 mSolver.DiscardStep
                 current = 0#: length = 0#: advance = 0#: use = 0#: errorUse = 0#: fits = False
                 answered = TestSolveWindowPhase(2, phase, origin + width, width, guess, factor, current, field, maximumCalls)
-                index = index + 1
                 If answered Then
                     mSolver.CopyTrial field, actual
                     length = mSolver.SpatialFieldDistance(anchor, field)
@@ -179,11 +193,29 @@ Private Sub TestProbePhaseDirections(ByVal factor As Double, ByVal initialWidth 
                 Write #channel, index, directionKind, width, guess, Abs(CLng(answered)), Abs(CLng(fits)), current, use, _
                     errorUse, length, advance, mBudget.ElapsedSeconds
                 Close #channel
+                channel = FreeFile
+                Open ThisWorkbook.Path & "\TestPhaseDirectionsMethod.tsv" For Append As #channel
+                Print #channel, index & vbTab & mSolver.TestGroupProbeDetails
+                Close #channel
                 mSolver.DiscardStep
-                If width >= maximumWidth Then Exit For
-            Next run
-        End If
+            End If
+            If width >= maximumWidth Then Exit For
+        Next run
     Next directionKind
+End Sub
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Сохраняет входную фазу и прогноз также при отказе корректора.
+Private Sub TestRecordPhasePrediction(ByVal index As Long, ByVal guess As Double, _
+        ByRef field() As Double, ByRef phase() As Double)
+    Dim channel As Long, degree As Long
+    channel = FreeFile
+    Open ThisWorkbook.Path & "\TestPhasePredictions.bin" For Binary Access Write As #channel
+    Seek #channel, LOF(channel) + 1
+    Put #channel, , index: Put #channel, , guess
+    For degree = 1 To UBound(field): Put #channel, , field(degree): Next degree
+    For degree = 1 To UBound(phase): Put #channel, , phase(degree): Next degree
+    Close #channel
 End Sub
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------

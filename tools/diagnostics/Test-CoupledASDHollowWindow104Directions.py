@@ -14,7 +14,7 @@ PRIOR, P, BASE, PREPARE, NATIVE, GUIDE = (WINDOW[name] for name in ('PRIOR', 'P'
 ARCHIVE = Path('tests/fixtures/CoupledStandardHollowWindow104Directions20261219.zip')
 
 
-def verify_probe(pilot, label, prefix, arc, state, expected):
+def verify_probe(pilot, label, prefix, arc, state, expected, directions=(2,)):
     """Проверяет неизменность истории и уравнения сохранённых проб."""
     area = pilot / label
     case = area / 'Cases/full-34-1'
@@ -39,10 +39,12 @@ def verify_probe(pilot, label, prefix, arc, state, expected):
     for row, raw in zip(accepted, fields):
         index, factor, *values = raw
         field, phase = np.array(values).reshape(2, size)
-        assert index == row[0] and row[1] == 2.
+        assert index == row[0] and row[1] in directions
         np.testing.assert_allclose(factor, row[6], atol=1.e-10, rtol=0.)
         checked = arc['CHECK']['verify_trial'](section, law, dense, field, offset+factor*direction)
         assert checked['accepted'] and max(checked['equilibrium'].values()) <= 1.
+        np.testing.assert_allclose(max(checked[key] for key in ('concrete', 'hoop', 'longitudinal')),
+                                   row[7], atol=1.e-8, rtol=0.)
         length = law.norm(law.coordinates(field)-law.coordinates(anchor))
         advance = phase @ (field-anchor)
         np.testing.assert_allclose([length, 1000.*advance], 1000.*row[9:11], atol=1.e-8, rtol=0.)
