@@ -22,6 +22,8 @@ Private mPeak As Double, mError As Double, mActual() As Double, mDesign As Boole
 Private mPeakFields As Collection
 Private mCheckpointChecks As Long, mCheckpointHits As Long
 Private mSupportPoint As Long, mSupportError As Double, mSupportLower As Double
+Private mRefinementPeak As Long, mRefinementSupport As Long
+Private mRefinementLoad As Double, mRefinementError As Double
 Private mObserver As CCoupledNewtonSolver ' Один набор операторов и копия профиля на время проверки пика и спада.
 
 ' Фиксирует путь и общие часы поиска для проверки уже принятых точек.
@@ -99,6 +101,13 @@ Friend Function Confirm(ByVal branch As CCoupledFieldContinuation) As Boolean
         mDetails = "После пика " & CStr(top) & " достигнуто " & CStr(load) & _
             ". Неопределённости равновесий " & CStr(estimate) & " и " & CStr(tailError) & "."
         If mPolicy.HasRequiredPeakDrop(top, estimate, load, tailError) Then Exit Do
+        If branch.UsesCompressionAdvance Then
+            Dim absolute As Double, relative As Double
+            branch.ReadEquilibriumTolerances absolute, relative
+            If CanRefineDrop(branch, fields, trace, peak, top, estimate, load, tailError, absolute) Then
+                If TryRefineDropWitness(branch, fields, trace, peak, load, tailError, absolute, relative) Then Exit Do
+            End If
+        End If
         If HasSupportingDrop(branch, fields, trace, peak, top, estimate, load, tailError) Then Exit Do
         If estimate >= top Then
             ' Проверяем ту же точку на фазе по фактически принятому приращению.
@@ -190,3 +199,76 @@ Friend Property Get DiagnosticDetails() As String
     If mCheckpointChecks > 0 Then DiagnosticDetails = DiagnosticDetails & " Точных восстановлений материального префикса: " & _
         CStr(mCheckpointHits) & "/" & CStr(mCheckpointChecks) & "."
 End Property
+
+' Проверяет, помещается ли наблюдаемый спад в запас по текущей чувствительности и опорному равновесию.
+Private Function CanRefineDrop(ByVal branch As CCoupledFieldContinuation, ByVal fields As Collection, _
+        ByVal trace As CCoupledLoadTrace, ByVal peak As Long, ByVal top As Double, ByVal peakError As Double, _
+        ByVal factor As Double, ByRef tailError As Double, ByVal absolute As Double) As Boolean
+    Const SUPPORT_WINDOW As Long = 8
+    Dim floor As Double, fraction As Double, candidate As Double, estimate As Double
+    Dim moved As Boolean, i As Long, actual() As Double
+    If Not mObserver.TryEstimateAbsoluteLoadUncertainty(absolute, floor) Then Exit Function
+    If mPolicy.HasRequiredPeakDrop(top, 0#, factor, floor) Then
+        If mRefinementPeak <> peak Then
+            mRefinementPeak = peak: mRefinementSupport = peak: mRefinementLoad = top: mRefinementError = peakError
+            For i = peak - 1 To CLng(GeomMax(3, peak - SUPPORT_WINDOW)) Step -1
+                If mBudget.IsExpired Then Exit For
+                trace.ReadPoint i, fraction, candidate
+                If fraction = 1# And candidate > mRefinementLoad - mRefinementError Then
+                    moved = True
+                    If ReadAcceptedPoint(branch, fields, i, candidate, estimate, actual) Then
+                        If candidate - estimate > mRefinementLoad - mRefinementError Then
+                            mRefinementSupport = i: mRefinementLoad = candidate: mRefinementError = estimate
+                        End If
+                    End If
+                End If
+            Next i
+        End If
+        If Not mBudget.IsExpired And mPolicy.HasRequiredPeakDrop(mRefinementLoad, mRefinementError, factor, floor) Then
+            If moved Then
+                CanRefineDrop = ReadAcceptedPoint(branch, fields, fields.Count, factor, tailError, actual)
+            Else
+                CanRefineDrop = True
+            End If
+        End If
+    End If
+End Function
+
+' Перепроверяет уточнённое правое поле и нижнюю границу пика на их собственных принятых историях.
+Private Function TryRefineDropWitness(ByVal branch As CCoupledFieldContinuation, ByVal fields As Collection, _
+        ByVal trace As CCoupledLoadTrace, ByVal peak As Long, ByVal factor As Double, ByVal originalError As Double, _
+        ByVal absolute As Double, ByVal relative As Double) As Boolean
+    Dim corrected() As Double, reached As Double, errorBound As Double
+    If Not mObserver.TryRefineDropEquilibrium(fields, factor, originalError, absolute, relative, corrected, reached, errorBound) Then Exit Function
+    Dim trial As New Collection, actual() As Double, field() As Double, i As Long, last As Long, fraction As Double, previous As Double
+    last = fields.Count
+    trace.ReadPoint last - 1, fraction, previous
+    If reached <= 0# Or reached >= previous Then Exit Function
+    For i = 1 To last - 1: field = fields(i): trial.Add field: Next i
+    trial.Add corrected
+    If Not ReadAcceptedPoint(branch, trial, last, reached, errorBound, actual) Then Exit Function
+
+    Dim support As Long, load As Double, supportError As Double
+    If mRefinementSupport > 0 And mRefinementSupport <= peak Then
+        If mPolicy.HasRequiredPeakDrop(mRefinementLoad, mRefinementError, reached, errorBound) Then
+            support = mRefinementSupport: load = mRefinementLoad: supportError = mRefinementError
+        End If
+    End If
+    If support = 0 Then
+        For i = peak - 1 To 3 Step -1
+            If mBudget.IsExpired Then Exit For
+            trace.ReadPoint i, fraction, load
+            If fraction = 1# And mPolicy.HasRequiredPeakDrop(load, 0#, reached, errorBound) Then
+                If ReadAcceptedPoint(branch, fields, i, load, supportError, actual) Then
+                    If mPolicy.HasRequiredPeakDrop(load, supportError, reached, errorBound) Then support = i: Exit For
+                End If
+            End If
+        Next i
+    End If
+    If support > 0 Then
+        mSupportLower = load - supportError
+        mDetails = "Уточнено правое плечо lambda " & CStr(reached) & " с погрешностью " & CStr(errorBound) & _
+            ". Нижняя опора " & CStr(support) & " даёт границу " & CStr(mSupportLower) & "."
+        TryRefineDropWitness = True
+    End If
+End Function

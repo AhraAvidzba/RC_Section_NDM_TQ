@@ -15,7 +15,7 @@ $proof = Get-Content -LiteralPath (Join-Path $source 'docs/regression/CodeUpdate
 $sentinel = Join-Path (Join-Path $root 'HollowAdaptiveTrialTolerance20261218') $production
 if (!$proof.Compiled -or $proof.ProductionChanged -or (Get-FileHash -LiteralPath $original).Hash -cne $proof.WorkbookSHA256 -or
     (Get-FileHash -LiteralPath $sentinel).Hash -cne $proof.ProductionSHA256) {throw 'Нарушена контрольная сумма исходной книги.'}
-$modules = @('CCoupledLoadContinuation','CCoupledSectionAnalysis','CCoupledFieldContinuation','CCoupledNewtonSolver','CCoupledHybridSolver','CCoupledFieldPeakSearch')
+$modules = @('CCoupledLoadContinuation','CCoupledSectionAnalysis','CCoupledFieldContinuation','CCoupledNewtonSolver','CCoupledHybridSolver','CCoupledFieldPeakSearch','CCoupledMinimaxStep')
 $utf8 = [Text.UTF8Encoding]::new($true)
 $sources = @{}
 foreach ($module in $modules) {
@@ -39,7 +39,7 @@ Get-ChildItem -LiteralPath (Join-Path $source 'tools/build_workbook') -File | Wh
     ForEach-Object {Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $target 'tools/build_workbook')}
 $compile = @'
 $ErrorActionPreference='Stop'
-& './tools/build_workbook/Update-PrivateWorkbookCode.ps1' -WorkbookPath 'docs/regression/Test.xlsm' -ModuleNames @('CCoupledLoadContinuation','CCoupledSectionAnalysis','CCoupledFieldContinuation','CCoupledNewtonSolver','CCoupledHybridSolver','CCoupledFieldPeakSearch')
+& './tools/build_workbook/Update-PrivateWorkbookCode.ps1' -WorkbookPath 'docs/regression/Test.xlsm' -ModuleNames @('CCoupledLoadContinuation','CCoupledSectionAnalysis','CCoupledFieldContinuation','CCoupledNewtonSolver','CCoupledHybridSolver','CCoupledFieldPeakSearch','CCoupledMinimaxStep')
 '@
 [IO.File]::WriteAllText((Join-Path $target 'Compile.ps1'),$compile,$utf8)
 $env:TEMP=Join-Path $target 'Temp'

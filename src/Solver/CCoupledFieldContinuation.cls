@@ -46,6 +46,8 @@ Private mFields As Collection, mTrace As CCoupledLoadTrace
 Private mOffset() As Double, mDirection() As Double, mActual() As Double, mPeakActual() As Double
 Private mMaximum As Double, mAbsolute As Double, mRelative As Double, mIterations As Long
 Private mPeak As Double, mPeakIndex As Long, mDesignIndex As Long, mRejected As Long, mAccepted As Long
+Private mCompressionAdvanceActive As Boolean, mCompressionSignPlanes As Boolean
+Private mCompressionAdvances As Long
 Private mVariableStart As Long
 Private mMaterialEnd As Boolean, mEndKind As ECoupledPhysicalLimitKind, mEndPoint As Long, mEndSide As Long
 Private mRectangularAttempts As Long, mRectangularAccepted As Long
@@ -102,6 +104,7 @@ Friend Sub Initialize(ByVal solver As CCoupledNewtonSolver, ByVal path As CLoadP
     mTurnChecks = 0: mTurnSolved = 0
     mOriginalForecastAttempts = 0: mOriginalForecastAccepted = 0: mRefinementRebases = 0
     mPreviousPhaseWidth = 0#: mPhaseStepOnBranch = False
+    mCompressionAdvanceActive = False: mCompressionSignPlanes = False: mCompressionAdvances = 0
     mRectangularAttempts = 0: mRectangularAccepted = 0
     Set mMeta = New CResultMeta: Set mFields = New Collection: Set mTrace = New CCoupledLoadTrace
     path.Components mOffset, mDirection
@@ -225,6 +228,10 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
     Dim tangentForecast() As Double, tangentGuess As Double, tangentStep As Double, tangentTarget As Double
     Dim tangentOrigin As Double, tangentRevision As Long, stepScale As Double
     mLastTrialAboveMaximum = False
+    If mCompressionAdvanceActive Then
+        If TryAdvanceCompression(factor) Then AdvanceField = True: Exit Function
+        mCompressionAdvanceActive = False: mCompressionSignPlanes = False
+    End If
     If TryAdvanceToPathOrigin(factor) Then AdvanceField = True: Exit Function
     anchor = mFields(mFields.Count): older = GeomMax(mVariableStart, mFields.Count - DIRECTION_WINDOW): past = mFields(older)
     motion = anchor
@@ -600,6 +607,13 @@ InspectSolvedTrial:
                 moved = mSolver.SpatialFieldDistance(anchor, field)
                 If found > 0# And found <= mMaximum And use <= 1# And moved > 0# And _
                         mSolver.CandidateEquilibriumUse(mAbsolute, mRelative) <= 1# Then
+                    If material Is Nothing And previousFraction = 1# And found < factor - mPolicy.PeakTolerance(factor) And use < bandFloor Then
+                        If IsCompressionAdvanceTurn(field, moved, h) Then
+                            If TryAdvanceCompression(factor) Then AdvanceField = True: Exit Function
+                            If mBudget.IsExpired Then Exit Function
+                            If Not mSolver.TryRestoreControlledTrial(mOffset, mDirection, phase, desiredCoordinate, found, field, mAbsolute, mRelative) Then GoTo RejectTrial
+                        End If
+                    End If
                     If material Is Nothing And mDesignIndex > 0 And previousFraction = 1# And factor = mPeak And _
                             factor > previousLoad And priorDistance > 0# And use < bandFloor Then
                         ' При резком снижении и развороте поля проверяем соседнее равновесие от принятой истории.
@@ -1136,6 +1150,7 @@ Friend Function Diagnostics() As String
     Diagnostics = "Продолжение полного поля: принято " & CStr(mAccepted) & ", отклонено " & CStr(mRejected) & _
         ", максимум lambda " & CStr(mPeak) & ", общий счётчик " & CStr(mBudget.ElapsedSeconds) & " с."
     If mTryOrdinary Then Diagnostics = Diagnostics & " Обычная поправка: " & CStr(mOrdinaryAccepted) & "/" & CStr(mOrdinaryAttempts) & "."
+    If mCompressionAdvances > 0 Then Diagnostics = Diagnostics & " Шагов с контролем роста сжатия: " & CStr(mCompressionAdvances) & "."
     If mTurnChecks > 0 Then Diagnostics = Diagnostics & " Обратимая разгрузка. Продолжено по секущей " & CStr(mTurnSolved) & " из " & CStr(mTurnChecks) & "."
     If mSecantTrials > 0 Then Diagnostics = Diagnostics & " Поправок по секущей решено " & CStr(mSecantSolved) & " из " & CStr(mSecantTrials) & "."
     If mRisingForceAttempts > 0 Then Diagnostics = Diagnostics & " Продолжений роста при проверке спада: " & _
@@ -1709,3 +1724,159 @@ Private Function SecantPredictionsAgree(ByVal first As Long, ByVal factor As Dou
     If factor + longChange <= 0# Or factor + longChange > mMaximum Then Exit Function
     SecantPredictionsAgree = (Abs(shortChange - longChange) <= mPolicy.PeakTolerance(factor))
 End Function
+
+' Распознаёт резкий разворот по тензорной длине и проекции, сохраняя обычные повороты нагрузки.
+Private Function IsCompressionAdvanceTurn(ByRef field() As Double, ByVal moved As Double, ByVal requested As Double) As Boolean
+    If Not mSolver.HasPrincipalBoundaries Then Exit Function
+    Dim previous() As Double, anchor() As Double, last As Double, forward As Double
+    If moved <= 0# Or requested <= 0# Or moved <= STEP_GROWTH * requested Then Exit Function
+    If mFields.Count <= mVariableStart Or mDesignIndex <= 0 Then Exit Function
+    previous = mFields(mFields.Count - 1): anchor = mFields(mFields.Count)
+    If Not mSolver.SpatialIncrementAdvances(previous, anchor, field, forward, last) Then Exit Function
+    IsCompressionAdvanceTurn = (forward < 0.5 * moved And moved > last)
+End Function
+
+' Продолжает фазовый шаг с ростом сжатия. Приёмку ограничивают полное равновесие, направление и пределы материалов.
+Private Function TryAdvanceCompression(ByRef factor As Double) As Boolean
+    Dim previous() As Double, anchor() As Double, trial() As Double, prior As Double, fraction As Double
+    Dim last As Double, moved As Double, advance As Double, width As Double, nextFactor As Double
+    Dim attempted As Long, ok As Boolean, use As Double, station As Long
+    Dim point As Long, kind As ECoupledPhysicalLimitKind, revision As Long, done As Boolean
+    Dim phase() As Double, target As Double, distance As Double, material As CCoupledFieldMaterialControl, motion() As Double
+    Dim i As Long, checked() As Double, size As Double, seed As Variant
+    If mFields.Count < 2 Or mDesignIndex = 0 Then Exit Function
+    mTrace.ReadPoint mFields.Count - 1, fraction, prior
+    If fraction <> 1# Then Exit Function
+    anchor = mFields(mFields.Count): previous = mFields(mFields.Count - 1)
+    revision = mSolver.AcceptedRevision
+    Dim first As Long, guard As Boolean
+    first = 1
+    If mCompressionSignPlanes Then first = 4
+    For attempted = first To 6
+        If mBudget.IsExpired Then Exit Function
+        guard = (attempted > 3)
+        If guard Then
+            width = Choose(attempted - 3, 1#, 0.5, 2#)
+        ElseIf mCompressionAdvanceActive Then
+            width = Choose(attempted, 1#, 0.5, 2#)
+        Else
+            width = Choose(attempted, 2#, 1#, 0.5)
+        End If
+        nextFactor = 0#: use = 0#: advance = 0#: moved = 0#: done = False
+        mSolver.DiscardStep
+        ok = mSolver.TryCompressionAdvanceTrial(mOffset, mDirection, previous, factor, prior, width, mAbsolute, mRelative, trial, nextFactor, guard)
+        If ok Then
+            moved = mSolver.SpatialFieldDistance(anchor, trial)
+            use = mSolver.GoverningMaterialUse(False, point, kind, criticalStation:=station)
+            ok = mSolver.SpatialIncrementAdvances(previous, anchor, trial, advance, last)
+            size = last * width
+            ok = (ok And moved <= 2# * size And advance >= 0.5 * GeomMax(moved, size) And nextFactor > 0# And nextFactor <= mMaximum)
+            If ok And mPolicy.IsMaterialStrainLocalized(use) Then
+                ok = False
+                seed = trial
+                Set material = mSolver.CreateFieldMaterialControl(point, station, kind, seed)
+                motion = trial
+                For i = 1 To UBound(anchor): motion(i) = trial(i) - anchor(i): Next i
+                If Not material Is Nothing And mSolver.SelectSpatialDirectionControl(anchor, trial, motion, phase, target, distance) Then
+                    If MeasureMaterialStep(material, phase, target, anchor, trial, size, factor, 0#, trial, nextFactor, mUncertainty, mRemainder) Then
+                        done = (mUncertainty + mRemainder <= mPolicy.MaterialTolerance(nextFactor, nextFactor))
+                        If Not done Then done = TryRefineMaterialAdjoint(material, phase, target, anchor, previous, factor, last, width, trial, nextFactor)
+                        If done Then
+                            moved = mSolver.SpatialFieldDistance(anchor, trial)
+                            use = mSolver.GoverningMaterialUse(False, point, kind, criticalStation:=station)
+                            done = mSolver.SpatialIncrementAdvances(previous, anchor, trial, advance, last)
+                            done = (done And moved <= 2# * size And advance >= 0.5 * GeomMax(moved, size) And nextFactor > 0# And nextFactor <= mMaximum)
+                            If done Then ok = True: mEndPhysicalLimit = material.LimitValue
+                        End If
+                    End If
+                End If
+            End If
+        End If
+        If revision <> mSolver.AcceptedRevision Then InvalidInput "Изменена принятая история в пробе."
+        If ok And Not mBudget.IsExpired Then
+            mSolver.CopyTrial checked, mActual
+            For i = 1 To UBound(trial)
+                If checked(i) <> trial(i) Then InvalidInput "Изменено проверенное поле."
+            Next i
+            CacheTrialPrefix mFields.Count + 1, (nextFactor > mPeak)
+            mSolver.AcceptStep: mFields.Add checked: mTrace.Add 1#, nextFactor: mAccepted = mAccepted + 1
+            If nextFactor > mPeak Then mPeak = nextFactor: mPeakIndex = mFields.Count: mPeakActual = mActual
+            factor = nextFactor
+            If done Then StoreAcceptedMaterialEnd factor, use, point, station, kind
+            mContinueTensionPhase = False: mPreviousPhaseWidth = 0#: mPhaseStepOnBranch = False
+            mCompressionAdvances = mCompressionAdvances + 1
+            mCompressionSignPlanes = guard: mCompressionAdvanceActive = True: TryAdvanceCompression = True
+            Exit Function
+        End If
+        mSolver.DiscardStep
+    Next attempted
+End Function
+
+' Уточняет пробное конечное равновесие по чувствительным к нагрузке невязкам на неизменной предыстории.
+Private Function TryRefineMaterialAdjoint(ByVal material As CCoupledFieldMaterialControl, ByRef phase() As Double, _
+        ByVal coordinate As Double, ByRef anchor() As Double, ByRef older() As Double, ByVal prior As Double, _
+        ByVal stepLength As Double, ByVal relativeWidth As Double, ByRef field() As Double, ByRef factor As Double) As Boolean
+    Dim weighted() As Double, planes() As Double, bounds() As Double, widths() As Double, motion() As Double
+    Dim trial() As Double, best() As Double, radius As Double, initial As Double, changed As Boolean
+    Dim forecast As Double, current As Double, aim As Double, initialError As Double, strainTolerance As Double
+    Dim reduction As Long, i As Long, attempt As Long, estimate As Double, requested As Double
+    Dim remaining As Double, part As Double, advanced As Double, last As Double, distance As Double, value As Double
+    Dim normals() As Double, margins() As Double, speeds() As Double, signCount As Long
+    Dim proposed As Boolean
+    If mBudget.IsExpired Or mRemainder >= mPolicy.MaterialTolerance(factor, factor) Then Exit Function
+    aim = material.ValueAt(field): best = field: current = factor
+    requested = stepLength * relativeWidth ' Размер пробы и масштаб координат поля различаются при изменении шага.
+    initial = mUncertainty + mRemainder: initialError = initial: radius = 0.02 * relativeWidth
+    changed = True
+    For attempt = 1 To 20
+        If mBudget.IsExpired Or radius < 0.00000001 * relativeWidth Then Exit Function
+        If changed Then
+            If Not mSolver.TryPrepareMaterialAdjoint(stepLength, mAbsolute, mRelative, weighted, planes, bounds, widths, strainTolerance) Then Exit Function
+            If Not mSolver.TryPrepareAdjointPrincipalPlanes(stepLength, normals, margins, speeds, signCount) Then Exit Function
+        End If
+        changed = False
+        proposed = mSolver.TryMaterialAdjointDirection(weighted, planes, bounds, widths, stepLength, radius, motion, normals, margins, speeds, signCount)
+        If proposed Then
+            trial = best
+            For reduction = 0 To 3
+                If mBudget.IsExpired Then Exit Function
+                part = 1# / (2# ^ reduction): forecast = current + part * motion(UBound(motion))
+                If forecast <= 0# Or forecast > mMaximum Then GoTo Shorter
+                For i = 1 To UBound(field): trial(i) = best(i) + part * motion(i): Next i
+                If Not material.TryValueAt(trial, value) Then GoTo Shorter
+                If Abs(value - aim) > strainTolerance Then GoTo Shorter
+                If Not mSolver.SpatialIncrementAdvances(older, anchor, trial, advanced, last) Then GoTo Shorter
+                distance = mSolver.SpatialFieldDistance(anchor, trial)
+                If distance > 2# * requested Or advanced < 0.5 * GeomMax(distance, requested) Then GoTo Shorter
+                If Not MeasureMaterialStep(material, phase, coordinate, anchor, field, requested, prior, 0#, _
+                        trial, forecast, estimate, remaining) Then GoTo Shorter
+                If estimate + remaining >= initial Then GoTo Shorter
+                best = trial: current = forecast: initial = estimate + remaining: changed = True
+                Exit For
+Shorter:
+            Next reduction
+        End If
+        If changed Then
+            If initial <= mPolicy.MaterialTolerance(current, current) And Not mBudget.IsExpired Then
+                field = best: factor = current: mUncertainty = estimate: mRemainder = remaining
+                mInitialMaterialError = initialError: mMaterialCorrected = True
+                mCorrectionResidual = mAbsolute * mSolver.CandidateEquilibriumUse(mAbsolute, 0#)
+                TryRefineMaterialAdjoint = True
+                Exit Function
+            End If
+            radius = radius * 1.35
+        Else
+            radius = radius * 0.45
+        End If
+    Next attempt
+End Function
+
+' Передаёт те же силовые допуски, которыми принимались поля основной траектории.
+Friend Sub ReadEquilibriumTolerances(ByRef absolute As Double, ByRef relative As Double)
+    absolute = mAbsolute: relative = mRelative
+End Sub
+
+' Указывает, что текущая фаза ветви использует ограниченное продвижение по сжатию.
+Friend Property Get UsesCompressionAdvance() As Boolean
+    UsesCompressionAdvance = mCompressionAdvanceActive
+End Property

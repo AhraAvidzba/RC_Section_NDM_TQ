@@ -10034,3 +10034,813 @@ Friend Sub DiscardFieldSeed()
     Set mFieldSeedConstraint = Nothing
     Erase mFieldSeed
 End Sub
+
+' Пробует рост сжатия после поворота поля. Полные равновесие, пределы и история проверяются перед принятием.
+Friend Function TryCompressionAdvanceTrial(ByRef base() As Double, ByRef direction() As Double, ByRef previous() As Double, _
+        ByVal last As Double, ByVal prior As Double, ByVal width As Double, ByVal absolute As Double, ByVal relative As Double, _
+        ByRef field() As Double, ByRef factor As Double, ByVal guard As Boolean) As Boolean
+    If mHybridActive Or Not mUseSpatialHistory Or width <= 0# Or WallTimeExpired Then Exit Function
+    If Not HasPrincipalBoundaries Then Exit Function
+    Dim material As CCoupledFieldMaterialControl, previousUse As Double, limit As Double, kind As ECoupledPhysicalLimitKind
+    Dim p As Long, side As Long, i As Long, j As Long, size As Long, movement() As Double, origin As Double, spacing As Double
+    Dim x() As Double, load(1 To 6) As Double, aim As Double, physical As Long, free As Long, projection() As Double
+    Dim tangent() As Double, raw() As Double, stepSize As Double, tolerance As Double
+    Dim score As Double, iterations As Long
+    score = 1E+20
+    previousUse = GoverningMaterialUse(True, p, kind, criticalStation:=side)
+    If kind <> cplConcreteCompression Or previousUse <= 0# Or previousUse >= 0.99 Then Exit Function
+    ResetSolveState
+    On Error GoTo Failed
+    ConfigureControlledLoad base, direction
+    mControlActive = True: mConsistentControl = False: mArcLoadProjection = 0#: mSpatialArcRadius = 0#
+    physical = mGaugeStart - 1: free = physical - GAUGE_COUNT: size = mDegreeCount + 1
+    movement = mAccepted
+    For i = 1 To mDegreeCount: movement(i) = movement(i) - previous(i): Next i
+    If Not SelectSpatialDirectionControl(previous, mAccepted, movement, mControlProjection, origin, spacing) Then GoTo Finish
+    stepSize = spacing * width
+    mTargetControl = origin + stepSize
+    If Not PrepareHybridScales() Then GoTo Finish
+    ReDim mHybridSeed(1 To size), x(1 To size), field(1 To mDegreeCount)
+    For i = 1 To mDegreeCount
+        mHybridSeed(i) = mAccepted(i)
+        If i <= physical Then x(i) = width * movement(i) / mHybridScales(i)
+        field(i) = mHybridSeed(i) + x(i) * mHybridScales(i)
+    Next i
+    mHybridSeed(size) = last: x(size) = width * (last - prior) / mHybridScales(size)
+    mHybridOriginRevision = mAcceptedRevision
+    mHybridAbsoluteTolerance = absolute: mHybridRelativeTolerance = relative
+    SetControlledLoad last, load
+    tolerance = EquilibriumTolerance(absolute, relative)
+    If Not Evaluate(field, False) Then GoTo Finish
+    aim = GoverningMaterialUse(False, p, kind, criticalStation:=side)
+    If kind <> cplConcreteCompression Or p <= 0 Then GoTo Finish
+    Set material = CreateFieldMaterialControl(p, side, kind)
+    If material Is Nothing Then GoTo Finish
+    limit = material.LimitValue
+    aim = GeomMin(0.995, previousUse + GeomMax(0.0001001, 0.5 * (aim - previousUse)))
+    material.SetTarget aim * limit
+    Set mFieldConstraint = material
+    ActivateHybridContext
+    PrepareSpatialArcMetric
+    mSection.CopyResultantResidualProjection projection
+    Dim basis As New CCoupledMinimaxBasis, optimizer As New CCoupledMinimaxStep, radius As Double, delta() As Double
+    Dim reserve As New CCoupledMinimaxStep, savedBasis As CCoupledMinimaxStep
+    Dim residual() As Double, matrix() As Double, predicted As Double, nextScore As Double, measuredOK As Boolean
+    Dim trust() As Double, planes() As Double, bounds() As Double, trial() As Double, trialVector() As Double
+    Dim expanded() As Double, gain As Double, ratio As Double, columns As Long, trialResidual() As Double
+    columns = size - GAUGE_COUNT
+    ReDim trust(1 To columns + 4), planes(1 To columns + 4, 1 To 4), bounds(1 To 4)
+    For i = free + 1 To columns + 4: trust(i) = -1#: Next i
+    For j = 1 To 4: planes(columns + j, j) = -1#: Next j
+    If mMinimaxBasis Is Nothing Then
+        If Not ReadEquationSystem(x, True, raw, tangent, True) Then GoTo Finish
+        If Not basis.Prepare(physical, GAUGE_COUNT, tangent, mSpatialArcMetric, mHybridScales) Then GoTo Finish
+        Set mMinimaxBasis = basis
+    End If
+    radius = 0.25
+    Dim touched() As Boolean, count As Long, pass As Long, best() As Double, bestScore As Double, bestRatio As Double
+    Dim originStress() As Double, originSpectrum() As Double, originRead() As Byte, originCached As Boolean
+    Dim sameOrigin As Boolean, actualTolerance As Double, mechanical As Double, normalized As Double, proposed As Double
+    For iterations = 1 To 36
+        If WallTimeExpired Then GoTo Finish
+        ' Отклонённая проба меняет только радиус доверия. Матрица и невязка относятся к тем же координатам и истории.
+        If Not sameOrigin Then
+            If Not ReadCompressionAdvanceSystem(x, True, stepSize, tolerance, limit, projection, score, residual, matrix) Then GoTo Finish
+        End If
+        If radius < 0.0000001 Then Exit For
+        If score <= 1# Then
+            ' Внутри минимакса масштаб постоянен. Ранний выход проверяем по нагрузке самой пробы.
+            proposed = mHybridSeed(size) + x(size) * mHybridScales(size)
+            SetControlledLoad proposed, load
+            actualTolerance = EquilibriumTolerance(absolute, relative)
+            mechanical = 0#
+            For i = 1 To physical + 6: mechanical = GeomMax(mechanical, Abs(residual(i))): Next i
+            normalized = mechanical * tolerance / actualTolerance
+            If normalized <= 1# Then Exit For
+        End If
+        For i = 1 To free: trust(i) = radius: Next i
+        If Not optimizer.TryMinimizeConstrained(matrix, residual, trust, planes, bounds, 4, delta, predicted) Then Exit For
+        gain = score - predicted
+        If gain < 0.0000000001 Then Exit For
+        ReDim trialVector(1 To columns)
+        For i = 1 To columns: trialVector(i) = delta(i): Next i
+        mMinimaxBasis.Expand trialVector, stepSize, expanded
+        trial = x
+        For i = 1 To size: trial(i) = trial(i) + expanded(i): Next i
+        If Not ReadCompressionAdvanceSystem(trial, False, stepSize, tolerance, limit, projection, nextScore, trialResidual, matrix) Then GoTo Finish
+        ratio = (score - nextScore) / gain
+        count = 4
+        If guard And ratio < 0.1 Then
+            If Not originCached Then
+                ReDim originStress(1 To 6, 1 To mSection.ConcretePointCount, -1 To 1)
+                ReDim originSpectrum(1 To 3, 1 To mSection.ConcretePointCount, -1 To 1)
+                ReDim originRead(1 To mSection.ConcretePointCount, -1 To 1)
+                originCached = True
+            End If
+            ReDim touched(1 To 3, 1 To mSection.ConcretePointCount, -1 To 1)
+            best = trial: bestScore = nextScore: bestRatio = ratio
+            For pass = 1 To 4
+                measuredOK = AppendCrossedPrincipalPlanes(x, trial, stepSize, planes, bounds, count, touched, _
+                    originStress, originSpectrum, originRead)
+                If Not measuredOK Then Exit For
+                Dim reserveUsed As Boolean
+                measuredOK = optimizer.TryExtendConstrainedWithReserve(reserve, matrix, residual, trust, planes, bounds, count, delta, predicted, reserveUsed)
+                If measuredOK And reserveUsed Then
+                    Set savedBasis = optimizer
+                    Set optimizer = reserve
+                    Set reserve = savedBasis
+                    Set savedBasis = Nothing
+                End If
+                If Not measuredOK Then Exit For
+                gain = score - predicted
+                If gain < 0.0000000001 Then Exit For
+                For i = 1 To columns: trialVector(i) = delta(i): Next i
+                mMinimaxBasis.Expand trialVector, stepSize, expanded
+                For i = 1 To size: trial(i) = x(i) + expanded(i): Next i
+                If Not ReadCompressionAdvanceSystem(trial, False, stepSize, tolerance, limit, projection, nextScore, trialResidual, matrix) Then Exit For
+                If nextScore < bestScore Then
+                    best = trial: bestScore = nextScore: bestRatio = (score - nextScore) / gain
+                    If bestRatio >= 0.1 Then Exit For
+                End If
+            Next pass
+            trial = best: nextScore = bestScore: ratio = bestRatio
+        End If
+        sameOrigin = (nextScore >= score)
+        If Not sameOrigin Then
+            originCached = False
+            x = trial: score = nextScore
+            If score <= 1# And iterations < 36 Then
+                ' Оценка включает все механические строки и дополнительные условия.
+                ' Если она целиком помещается в новый допуск, повторная касательная не нужна.
+                proposed = mHybridSeed(size) + x(size) * mHybridScales(size)
+                SetControlledLoad proposed, load
+                actualTolerance = EquilibriumTolerance(absolute, relative)
+                If score * tolerance <= actualTolerance Then
+                    Exit For
+                End If
+            End If
+        End If
+        If ratio < 0.1 Then
+            radius = radius * 0.25
+        ElseIf ratio > 0.7 Then
+            radius = GeomMin(1#, radius * 1.6)
+        End If
+    Next iterations
+    If score > 1# Or WallTimeExpired Then GoTo Finish
+    ReadEquationField x, field, factor
+    If factor <= 0# Then GoTo Finish
+    mHybridActive = False: Set mFieldConstraint = Nothing
+    For i = 1 To 6: load(i) = base(i) + factor * direction(i): Next i
+    If Not TryCheckForceField(load, field, absolute, relative) Then GoTo Finish
+    aim = GoverningMaterialUse(False, p, kind, criticalStation:=side)
+    If aim > 1# Or aim <= previousUse + 0.0000001 Or kind <> cplConcreteCompression Then GoTo Finish
+    TryCompressionAdvanceTrial = True
+Finish:
+    mHybridActive = False: Set mFieldConstraint = Nothing
+    If Not TryCompressionAdvanceTrial Then mCandidateReady = False
+    Exit Function
+Failed:
+    Dim number As Long, problem As String, budgetSource As String
+    budgetSource = Err.Source
+    number = Err.Number: problem = Err.Description
+    mHybridActive = False: Set mFieldConstraint = Nothing: mCandidateReady = False
+    Err.Raise number, budgetSource, problem
+End Function
+
+' Собирает невязки сил и односторонние условия радиуса, продвижения и сжатия.
+Private Function ReadCompressionAdvanceSystem(ByRef x() As Double, ByVal withMatrix As Boolean, ByVal stepSize As Double, _
+        ByVal tolerance As Double, ByVal limit As Double, ByRef projection() As Double, ByRef score As Double, _
+        ByRef residual() As Double, ByRef matrix() As Double) As Boolean
+    Dim raw() As Double, tangent() As Double, size As Long, physical As Long, columns As Long, rows As Long
+    Dim i As Long, j As Long, k As Long, d() As Double, loc() As Double
+    Dim length As Double, forward As Double, v As Double, scaled() As Double, reduced() As Double
+    If Not ReadEquationSystem(x, withMatrix, raw, tangent, True) Then Exit Function
+    size = mDegreeCount + 1: physical = mGaugeStart - 1: columns = size - GAUGE_COUNT: rows = physical + 6
+    ReDim residual(1 To rows + 4), d(1 To mDegreeCount)
+    For i = 1 To physical
+        residual(i) = raw(i) / tolerance
+        d(i) = x(i) * mHybridScales(i)
+        forward = forward + mControlProjection(i) * d(i)
+    Next i
+    For k = 1 To 6
+        For i = 1 To physical: residual(physical + k) = residual(physical + k) + projection(i, k) * residual(i): Next i
+    Next k
+    length = Sqr(GeomMax(0#, ArcPhysicalSquare(d, loc, True)))
+    residual(rows + 1) = 100# * (length / stepSize - 1.98)
+    residual(rows + 2) = 100# * (0.51 * length - forward) / stepSize
+    residual(rows + 3) = 100# * (0.51 - forward / stepSize)
+    residual(rows + 4) = -10000# * raw(size) / (mReferenceModulus * limit)
+    score = 0#
+    For i = 1 To rows: score = GeomMax(score, Abs(residual(i))): Next i
+    For i = 1 To 4: score = GeomMax(score, residual(rows + i)): Next i
+    If withMatrix Then
+        ReDim scaled(1 To size, 1 To rows + 4)
+        For j = 1 To size
+            For i = 1 To physical: scaled(j, i) = tangent(j, i) / tolerance: Next i
+            For k = 1 To 6
+                For i = 1 To physical
+                    If projection(i, k) <> 0# Then scaled(j, physical + k) = scaled(j, physical + k) + projection(i, k) * scaled(j, i)
+                Next i
+            Next k
+            If j <= physical Then
+                v = 100# * mHybridScales(j) / stepSize
+                scaled(j, rows + 1) = v * loc(j) / GeomMax(length, 1E-20)
+                scaled(j, rows + 2) = 0.51 * scaled(j, rows + 1) - v * mControlProjection(j)
+                scaled(j, rows + 3) = -v * mControlProjection(j)
+            End If
+            scaled(j, rows + 4) = -10000# * tangent(j, size) / (mReferenceModulus * limit)
+        Next j
+        mMinimaxBasis.Reduce scaled, stepSize, reduced
+        ReDim matrix(1 To columns + 4, 1 To rows + 4)
+        For i = 1 To rows + 4
+            For j = 1 To columns: matrix(j, i) = reduced(j, i): Next j
+        Next i
+        For i = 1 To 4: matrix(columns + i, rows + i) = 1#: Next i
+    End If
+    ReadCompressionAdvanceSystem = True
+End Function
+
+' Ограничивает знаковые переходы в поправке. Спектр исходного поля действителен только на этой итерации.
+Private Function AppendCrossedPrincipalPlanes(ByRef x() As Double, ByRef trial() As Double, ByVal stepLength As Double, _
+        ByRef planes() As Double, ByRef bounds() As Double, ByRef count As Long, ByRef touched() As Boolean, _
+        ByRef savedStress() As Double, ByRef savedSpectrum() As Double, ByRef readStatus() As Byte) As Boolean
+    Dim a() As Double, b() As Double, factor As Double, stress(1 To 6) As Double, strain(1 To 6) As Double
+    Dim principalB(1 To 3) As Double, norm As Double, pressure As Double, leftStrain(1 To 6) As Double
+    Dim value As Double, gradient(1 To 6) As Double, physical() As Double, j As Long, strainRead As Boolean
+    Dim side As Long, point As Long, branch As Long, response As CCoupledReinforcedResponse, prevCount As Long
+    Dim full() As Double, reduced() As Double, size As Long, columns As Long
+    size = mDegreeCount + 1: columns = size - GAUGE_COUNT
+    ReadEquationField x, a, factor: ReadEquationField trial, b, factor
+    prevCount = count: ReDim full(1 To size, 1 To 1)
+    For side = -1 To 1
+        Set response = YieldResponse(side)
+        For point = 1 To mSection.ConcretePointCount
+            If WallTimeExpired Then Exit Function
+            strainRead = False
+            If readStatus(point, side) = 0 Then
+                YieldStrain point, side, a, leftStrain: strainRead = True
+                readStatus(point, side) = 1
+                If Not response.TryReadASDEffectiveStress(point, leftStrain, stress) Then GoTo NextPoint
+                For j = 1 To 6: savedStress(j, point, side) = stress(j): Next j
+                CoupledStressInvariants stress, pressure, norm, savedSpectrum(1, point, side), _
+                    savedSpectrum(2, point, side), savedSpectrum(3, point, side)
+                readStatus(point, side) = 2
+            Else
+                If readStatus(point, side) = 1 Then GoTo NextPoint
+            End If
+            YieldStrain point, side, b, strain
+            If Not response.TryReadASDEffectiveStress(point, strain, stress) Then GoTo NextPoint
+            If PrincipalSignsSeparated(stress, savedStress, savedSpectrum, point, side) Then GoTo NextPoint
+            CoupledStressInvariants stress, pressure, norm, principalB(1), principalB(2), principalB(3)
+            For branch = 1 To 3
+                If (savedSpectrum(branch, point, side) > 0#) <> (principalB(branch) > 0#) Then
+                    If Not touched(branch, point, side) Then
+                        touched(branch, point, side) = True
+                        If Not strainRead Then YieldStrain point, side, a, leftStrain: strainRead = True
+                        If response.TryReadPrincipalBoundary(point, leftStrain, branch, value, gradient, True) Then
+                            ReDim physical(1 To mDegreeCount)
+                            mSection.AddStationStrainGradient point, side * SPATIAL_HALF_STEP, gradient, physical
+                            For j = 1 To mGaugeStart - 1
+                                full(j, 1) = -IIf(value > 0#, 1#, -1#) * physical(j) * mHybridScales(j)
+                            Next j
+                            mMinimaxBasis.Reduce full, stepLength, reduced
+                            count = count + 1
+                            If count > UBound(bounds) Then
+                                ReDim Preserve bounds(1 To 2 * count), planes(1 To columns + 4, 1 To 2 * count)
+                            End If
+                            For j = 1 To columns: planes(j, count) = reduced(j, 1): Next j
+                            bounds(count) = Abs(value)
+                        End If
+                    End If
+                End If
+            Next branch
+NextPoint:
+        Next point
+    Next side
+    AppendCrossedPrincipalPlanes = (count > prevCount)
+End Function
+
+' Проверяет, что норма изменения тензора меньше расстояния исходного спектра до нуля.
+Private Function PrincipalSignsSeparated(ByRef stress() As Double, ByRef savedStress() As Double, _
+        ByRef savedSpectrum() As Double, ByVal point As Long, ByVal side As Long) As Boolean
+    Dim dx As Double, dy As Double, dz As Double, dxy As Double, dxz As Double, dyz As Double
+    dx = Abs(stress(1) - savedStress(1, point, side)): dy = Abs(stress(2) - savedStress(2, point, side))
+    dz = Abs(stress(3) - savedStress(3, point, side)): dxy = Abs(stress(4) - savedStress(4, point, side))
+    dxz = Abs(stress(5) - savedStress(5, point, side)): dyz = Abs(stress(6) - savedStress(6, point, side))
+    Dim bound As Double, distance As Double, tensorScale As Double
+    bound = GeomMax(dx + dxy + dxz, GeomMax(dy + dxy + dyz, dz + dxz + dyz))
+    distance = GeomMin(Abs(savedSpectrum(1, point, side)), _
+        GeomMin(Abs(savedSpectrum(2, point, side)), Abs(savedSpectrum(3, point, side))))
+    tensorScale = GeomMax(Abs(savedSpectrum(1, point, side)), Abs(savedSpectrum(3, point, side))) + bound
+    PrincipalSignsSeparated = (distance > bound + 0.00000001 * tensorScale) ' Запас для вычисления собственных значений около кратности.
+End Function
+
+' Строит локальную задачу уменьшения вклада невязок с большой чувствительностью нагрузки.
+Friend Function TryPrepareMaterialAdjoint(ByVal stepLength As Double, ByVal absolute As Double, ByVal relative As Double, _
+        ByRef weighted() As Double, ByRef planes() As Double, ByRef bounds() As Double, ByRef widths() As Double, _
+        ByRef strainTolerance As Double) As Boolean
+    RequireCandidate
+    If Not mControlActive Or mMinimaxBasis Is Nothing Or stepLength <= 0# Or WallTimeExpired Then Exit Function
+    Dim size As Long, weak As Long, free As Long, reducedSize As Long, count As Long, variables As Long
+    Dim i As Long, j As Long, k As Long, row As Long, weights() As Double, full() As Double, dual() As Double
+    Dim adjoint As New CCoupledLinearSystem, projected() As Double, scaled() As Double, reduced() As Double
+    Dim residual() As Double, cap As Double, norm As Double, total As Double, margin As Double, control As Double
+    size = mDegreeCount + 1: weak = mGaugeStart - 1: free = weak - GAUGE_COUNT
+    reducedSize = size - GAUGE_COUNT: count = weak + 6: variables = reducedSize + weak
+    BuildControlledMatrix full, size, mCandidate
+    ReDim dual(1 To size, 1 To size), weights(1 To size), residual(1 To count)
+    For i = 1 To size
+        For j = 1 To size
+            dual(i, j) = full(j, i)
+            If i >= mGaugeStart And i <= mDegreeCount Then dual(i, j) = dual(i, j) * mReferenceModulus
+        Next j
+    Next i
+    weights(size) = 1#
+    If Not adjoint.Solve(dual, weights, size) Then Exit Function
+    mSection.CopyResultantResidualProjection projected
+    norm = EquilibriumTolerance(absolute, relative)
+    strainTolerance = absolute / mReferenceModulus
+    If norm <= absolute Then Exit Function
+    ' Нулевая поправка должна быть допустима. Запас оставляем, только если он есть у текущей пробы.
+    cap = 0.98 * norm
+    For i = 1 To weak
+        residual(i) = mResidual(i)
+        cap = GeomMax(cap, Abs(residual(i)))
+        total = total + Abs(weights(i))
+        For k = 1 To 6
+            residual(weak + k) = residual(weak + k) + projected(i, k) * residual(i)
+        Next k
+    Next i
+    For k = 1 To 6: cap = GeomMax(cap, Abs(residual(weak + k))): Next k
+    If total <= 0# Or cap > norm * (1# + 0.0000001) Or cap <= absolute Then Exit Function
+    ReDim scaled(1 To size, 1 To count + 1)
+    For j = 1 To size
+        For i = 1 To weak
+            scaled(j, i) = full(j, i) * mHybridScales(j) / cap
+            For k = 1 To 6
+                If projected(i, k) <> 0# Then scaled(j, weak + k) = scaled(j, weak + k) + projected(i, k) * scaled(j, i)
+            Next k
+        Next i
+        scaled(j, count + 1) = full(j, size) * mHybridScales(j)
+    Next j
+    mMinimaxBasis.Reduce scaled, stepLength, reduced
+    ReDim weighted(1 To variables, 1 To 1), widths(1 To variables)
+    ReDim planes(1 To variables, 1 To 2 * count + weak + 2), bounds(1 To 2 * count + weak + 2)
+    For j = free + 1 To reducedSize - 1: widths(j) = -1#: Next j ' Реакции связей свободны.
+    ' Вводим запас y каждой слабой строки относительно cap. При 0 <= y <= 1 - absolute/cap
+    ' минимум 1 - сумма |w| y / сумма |w| эквивалентен минимуму суммы взвешенных модулей с полом.
+    margin = 1# - absolute / cap
+    For i = 1 To count
+        For j = 1 To reducedSize
+            planes(j, i) = reduced(j, i): planes(j, i + count) = -reduced(j, i)
+        Next j
+        bounds(i) = GeomMax(0#, 1# - residual(i) / cap)
+        bounds(i + count) = GeomMax(0#, 1# + residual(i) / cap)
+        If i <= weak Then
+            j = reducedSize + i: weighted(j, 1) = -Abs(weights(i)) / total
+            widths(j) = margin: planes(j, i) = 1#: planes(j, i + count) = 1#
+            planes(j, 2 * count + i) = -1#
+        End If
+    Next i
+    ' Сохраняем достигнутую величину деформации в линейном прогнозе. Нелинейная проверка обязательна.
+    row = 2 * count + weak + 1
+    For j = 1 To reducedSize
+        control = reduced(j, count + 1)
+        planes(j, row) = control: planes(j, row + 1) = -control
+    Next j
+    TryPrepareMaterialAdjoint = True
+End Function
+
+' Предлагает поправку в области доверия. Полное нелинейное равновесие проверяет вызывающий метод.
+Friend Function TryMaterialAdjointDirection(ByRef weighted() As Double, ByRef planes() As Double, ByRef bounds() As Double, _
+        ByRef widths() As Double, ByVal stepLength As Double, ByVal radius As Double, ByRef move() As Double, _
+        ByRef normals() As Double, ByRef margins() As Double, ByRef speeds() As Double, ByVal signCount As Long) As Boolean
+    Dim optimizer As New CCoupledMinimaxStep, origin(1 To 1) As Double, delta() As Double, reduced() As Double
+    Dim i As Long, size As Long, free As Long, prediction As Double
+    If WallTimeExpired Then Exit Function
+    size = mDegreeCount + 1 - GAUGE_COUNT: free = mGaugeStart - 1 - GAUGE_COUNT
+    For i = 1 To free: widths(i) = radius: Next i
+    widths(size) = 12# * radius / mHybridScales(mDegreeCount + 1)
+    origin(1) = 1#
+    Dim activePlanes() As Double, activeBounds() As Double
+    CopyReachablePrincipalPlanes planes, bounds, normals, margins, speeds, signCount, radius, activePlanes, activeBounds
+    If Not optimizer.TryMinimizeConstrained(weighted, origin, widths, activePlanes, activeBounds, UBound(activeBounds), delta, prediction) Then Exit Function
+    ReDim reduced(1 To size)
+    For i = 1 To size: reduced(i) = delta(i): Next i
+    mMinimaxBasis.Expand reduced, stepLength, move
+    For i = 1 To mDegreeCount + 1: move(i) = move(i) * mHybridScales(i): Next i
+    TryMaterialAdjointDirection = True
+End Function
+
+' Строит градиенты знаковых границ на всех материальных станциях текущей пробной истории.
+Friend Function TryPrepareAdjointPrincipalPlanes(ByVal stepLength As Double, ByRef normals() As Double, _
+        ByRef margins() As Double, ByRef speeds() As Double, ByRef count As Long) As Boolean
+    RequireCandidate
+    Dim side As Long, point As Long, principal As Long, degree As Long, column As Long, k As Long
+    Dim free As Long, strain(1 To 6) As Double, gradient(1 To 6) As Double, value As Double, sign As Double
+    Dim response As CCoupledReinforcedResponse, physical() As Double, projection() As Double, speed As Double
+    If mMinimaxBasis Is Nothing Or Not mUseSpatialHistory Or Not HasPrincipalBoundaries Then Exit Function
+    free = mGaugeStart - 1 - GAUGE_COUNT
+    count = 0
+    k = 9 * mSection.ConcretePointCount
+    ReDim normals(1 To free, 1 To k), margins(1 To k), speeds(1 To k)
+    mMinimaxBasis.CopyFieldLoadProjection stepLength, projection
+    For degree = 1 To mGaugeStart - 1
+        For column = 1 To free
+            projection(degree, column) = projection(degree, column) * mHybridScales(degree)
+        Next column
+    Next degree
+    For side = -1 To 1
+        Set response = YieldResponse(side)
+        For point = 1 To mSection.ConcretePointCount
+            If WallTimeExpired Then Exit Function
+            YieldStrain point, side, mCandidate, strain
+            For principal = 1 To 3
+                If response.TryReadPrincipalBoundary(point, strain, principal, value, gradient, True) Then
+                    ReDim physical(1 To mDegreeCount)
+                    mSection.AddStationStrainGradient point, side * SPATIAL_HALF_STEP, gradient, physical
+                    count = count + 1
+                    sign = -Sgn(value)
+                    speed = 0#
+                    For degree = 1 To mGaugeStart - 1
+                        If physical(degree) <> 0# Then
+                            For column = 1 To free
+                                normals(column, count) = normals(column, count) + sign * physical(degree) * projection(degree, column)
+                            Next column
+                        End If
+                    Next degree
+                    For column = 1 To free
+                        speed = speed + Abs(normals(column, count))
+                    Next column
+                    margins(count) = 0.9 * Abs(value)
+                    speeds(count) = speed
+                End If
+            Next principal
+        Next point
+    Next side
+    TryPrepareAdjointPrincipalPlanes = True
+End Function
+
+' Добавляет только знаковые границы, достижимые при текущем радиусе поправки.
+Private Sub CopyReachablePrincipalPlanes(ByRef planes() As Double, ByRef bounds() As Double, _
+        ByRef normals() As Double, ByRef margins() As Double, ByRef speeds() As Double, _
+        ByVal count As Long, ByVal radius As Double, ByRef activePlanes() As Double, ByRef activeBounds() As Double)
+    Dim row As Long, i As Long, j As Long, free As Long, variables As Long, base As Long, total As Long
+    base = UBound(bounds): variables = UBound(planes, 1): total = base
+    For i = 1 To count
+        If speeds(i) * radius > margins(i) Then total = total + 1
+    Next i
+    ReDim activePlanes(1 To variables, 1 To total), activeBounds(1 To total)
+    For i = 1 To base
+        For j = 1 To variables
+            activePlanes(j, i) = planes(j, i)
+        Next j
+        activeBounds(i) = bounds(i)
+    Next i
+    If count > 0 Then
+        row = base: free = UBound(normals, 1)
+        For i = 1 To count
+            If speeds(i) * radius > margins(i) Then
+                row = row + 1
+                For j = 1 To free
+                    activePlanes(j, row) = normals(j, i)
+                Next j
+                activeBounds(row) = margins(i)
+            End If
+        Next i
+    End If
+End Sub
+
+' Уточняет правое плечо на той же фазе и предыстории; основное продолжение не принимает это поле.
+Friend Function TryRefineDropEquilibrium(ByVal fields As Collection, ByVal factor As Double, ByVal estimate As Double, _
+        ByVal absolute As Double, ByVal relative As Double, _
+        ByRef corrected() As Double, ByRef reached As Double, ByRef uncertainty As Double) As Boolean
+    If Not mControlActive Or Not mUseSpatialHistory Or WallTimeExpired Or fields.Count < 3 Then Exit Function
+    Dim physical As Long, size As Long, width As Double, load(1 To COMPONENT_COUNT) As Double
+    Dim field() As Double, prior() As Double, matrix() As Double, columns() As Double, projection() As Double
+    Dim left() As Double, right() As Double, singular() As Double, tolerance As Double
+    physical = mGaugeStart - 1: size = mDegreeCount + 1
+    field = fields(fields.Count): prior = fields(fields.Count - 1)
+    width = SpatialFieldDistance(field, prior)
+    If width <= 0# Then Exit Function
+    SetControlledLoad factor, load
+    If Not Evaluate(field, True, recordTrial:=False, consistentBranch:=True, _
+            refinedBranch:=True, forceEquationsOnly:=True) Then Exit Function
+    tolerance = EquilibriumTolerance(absolute, relative)
+    BuildControlledMatrix matrix, size, field
+    If Not TryBuildPhaseTangentBasis(matrix, columns, projection) Then Exit Function
+    If Not TryBuildPhaseSingularBasis(columns, projection, left, right, singular) Then Exit Function
+
+    Dim state() As Double, soft As Long
+    state = field: ReDim Preserve state(1 To size): state(size) = factor
+    soft = CountWeakPhaseModes(left, right, singular, 0.5 * width)
+    If soft = 0 Then Exit Function
+    If Not TryBalanceStrongPhaseModes(state, field, left, right, soft, 0.5 * width, 0.000003 * tolerance) Then Exit Function
+    Dim move() As Double, trial() As Double
+    If Not TryWeakPhaseCorrection(state, left, right, soft, 0.1 * width, absolute, relative, move) Then Exit Function
+    Dim i As Long, cut As Long, part As Double, previous() As Double, displacement() As Double, phase() As Double
+    Dim coordinate As Double, advance As Double, length As Double
+    previous = fields(fields.Count - 2): displacement = prior
+    For i = 1 To mDegreeCount: displacement(i) = prior(i) - previous(i): Next i
+    If Not SelectSpatialDirectionControl(previous, prior, displacement, phase, coordinate, advance) Then Exit Function
+    ReDim trial(1 To size)
+    For cut = 0 To 3
+        If WallTimeExpired Then Exit Function
+        part = 0.5 ^ cut
+        For i = 1 To size: trial(i) = state(i) + part * move(i): Next i
+        If TryBalanceStrongPhaseModes(trial, field, left, right, soft, 0.5 * width, 0.000003 * tolerance) Then
+            corrected = trial: ReDim Preserve corrected(1 To mDegreeCount): reached = trial(size)
+            length = SpatialFieldDistance(corrected, prior)
+            advance = 0#
+            For i = 1 To physical: advance = advance + (corrected(i) - prior(i)) * phase(i): Next i
+            If length <= 2# * width And advance >= 0.5 * length And reached > 0# Then
+                If VerifyDropEquilibrium(corrected, reached, width, absolute, relative, uncertainty) Then
+                    If reached + uncertainty < factor + estimate Then Exit For
+                End If
+            End If
+        End If
+    Next cut
+    If cut > 3 Then Exit Function
+    TryRefineDropEquilibrium = True
+End Function
+
+' Берёт наибольший сильный блок, чья первая линейная поправка оставляет запас области доверия.
+' Мерой служит длина поля, поэтому реакции связей и масштаб множителя не искажают выбор раздела.
+Private Function CountWeakPhaseModes(ByRef left() As Double, ByRef right() As Double, ByRef singular() As Double, _
+        ByVal radius As Double) As Long
+    Dim physical As Long, first As Long, i As Long, j As Long, coefficient As Double, limitSquare As Double
+    Dim movement() As Double, unused() As Double
+    physical = UBound(left, 1): ReDim movement(1 To mDegreeCount)
+    limitSquare = (0.3 * radius) ^ 2
+    For j = physical To 2 Step -1
+        If WallTimeExpired Then Exit Function
+        coefficient = 0#
+        For i = 1 To physical: coefficient = coefficient - left(i, j) * mResidual(i): Next i
+        coefficient = coefficient / singular(j)
+        For i = 1 To physical: movement(i) = movement(i) + coefficient * right(i, j): Next i
+        If ArcPhysicalSquare(movement, unused) <= limitSquare Then first = j
+    Next j
+    If first > 1 And physical - first + 1 > physical \ 2 Then CountWeakPhaseModes = first - 1
+End Function
+
+' Условное движение по мягкому блоку сохраняет сильные уравнения в первом порядке.
+Private Function TryWeakPhaseCorrection(ByRef state() As Double, ByRef left() As Double, ByRef right() As Double, _
+        ByVal soft As Long, ByVal width As Double, ByVal absolute As Double, ByVal relative As Double, ByRef move() As Double) As Boolean
+    Dim matrix() As Double, system() As Double, tangent() As Double, rhs() As Double, corrected() As Double
+    Dim i As Long, j As Long, k As Long, row As Long, physical As Long, rank As Long, size As Long
+    Dim algebra As New CCoupledLinearSystem
+    If Not ReadPhaseTrial(state, True, matrix) Then Exit Function
+    physical = UBound(left, 1): rank = physical - soft: size = UBound(state)
+    BuildStrongPhaseBlock matrix, right, left, soft, system
+    If Not algebra.Factor(system, rank) Then Exit Function
+    ReDim tangent(1 To size, 1 To soft), corrected(1 To physical), rhs(1 To rank)
+    For j = 1 To soft
+        For row = 1 To physical
+            corrected(row) = 0#
+            For i = 1 To size: corrected(row) = corrected(row) + matrix(i, row) * right(i, j): Next i
+        Next row
+        For k = 1 To rank
+            rhs(k) = 0#
+            For row = 1 To physical: rhs(k) = rhs(k) - left(row, k + soft) * corrected(row): Next row
+        Next k
+        If Not algebra.SolveFactored(rhs) Then Exit Function
+        For i = 1 To size
+            tangent(i, j) = right(i, j)
+            For k = 1 To rank: tangent(i, j) = tangent(i, j) + right(i, k + soft) * rhs(k): Next k
+        Next i
+    Next j
+    Dim weights() As Double, stepSize() As Double
+    If Not TryPhaseLoadAdjoint(matrix, weights) Then Exit Function
+    If Not TryWeightedPhaseCorrection(matrix, tangent, weights, width, absolute, relative, stepSize) Then Exit Function
+    ReDim move(1 To size)
+    For j = 1 To soft
+        For i = 1 To size: move(i) = move(i) + tangent(i, j) * stepSize(j): Next i
+    Next j
+    TryWeakPhaseCorrection = True
+End Function
+
+' Решает сопряжённую систему для чувствительности множителя к остаткам уравнений.
+Private Function TryPhaseLoadAdjoint(ByRef matrix() As Double, ByRef weights() As Double) As Boolean
+    Dim dual() As Double, size As Long, i As Long, j As Long, algebra As New CCoupledLinearSystem
+    size = UBound(matrix, 1): ReDim dual(1 To size, 1 To size), weights(1 To size)
+    For j = 1 To size
+        For i = 1 To size: dual(i, j) = matrix(j, i): Next i
+    Next j
+    weights(size) = 1#
+    TryPhaseLoadAdjoint = algebra.Solve(dual, weights, size)
+End Function
+
+' Даёт нижний уровень оценки от абсолютного допуска в текущей линеаризации. Используется только для выбора пробы.
+Friend Function TryEstimateAbsoluteLoadUncertainty(ByVal absolute As Double, ByRef estimate As Double) As Boolean
+    Dim matrix() As Double, weights() As Double, i As Long
+    If Not mControlActive Or WallTimeExpired Then Exit Function
+    BuildControlledMatrix matrix, mDegreeCount + 1, mCandidate
+    If Not TryPhaseLoadAdjoint(matrix, weights) Then Exit Function
+    estimate = 0#
+    For i = 1 To UBound(weights): estimate = estimate + Abs(weights(i)) * absolute: Next i
+    TryEstimateAbsoluteLoadUncertainty = (estimate > 0#)
+End Function
+
+' Минимизирует сумму взвешенных остатков с нижней границей абсолютного допуска.
+' Дополнительная координата строки показывает оставшийся запас от общей границы до её модуля.
+Private Function TryWeightedPhaseCorrection(ByRef matrix() As Double, ByRef tangent() As Double, ByRef weights() As Double, _
+        ByVal width As Double, ByVal absolute As Double, ByVal relative As Double, ByRef movement() As Double) As Boolean
+    Dim physical As Long, soft As Long, rows As Long, vars As Long, planesCount As Long, i As Long, j As Long, k As Long
+    Dim force() As Double, weak() As Double, norm() As Double, total As Double, cap As Double
+    Dim inequalities() As Double, limits() As Double, widths() As Double, objective() As Double, residual(1 To 1) As Double
+    Dim optimizer As New CCoupledMinimaxStep, prediction As Double
+    If WallTimeExpired Then Exit Function
+    physical = mGaugeStart - 1: soft = UBound(tangent, 2): rows = physical + COMPONENT_COUNT: vars = soft + physical
+    planesCount = 2 * rows + physical
+    mSection.CopyResultantResidualProjection force
+    cap = 0.999 * EquilibriumTolerance(absolute, relative)
+    If cap <= absolute Then Exit Function
+    ReDim weak(1 To soft, 1 To rows), norm(1 To rows)
+    For i = 1 To physical
+        total = total + Abs(weights(i)): norm(i) = mResidual(i) / cap
+        For k = 1 To COMPONENT_COUNT: norm(physical + k) = norm(physical + k) + force(i, k) * norm(i): Next k
+        For j = 1 To soft
+            For k = 1 To UBound(tangent, 1): weak(j, i) = weak(j, i) + matrix(k, i) * tangent(k, j) / cap: Next k
+            For k = 1 To COMPONENT_COUNT: weak(j, physical + k) = weak(j, physical + k) + force(i, k) * weak(j, i): Next k
+        Next j
+    Next i
+    If total <= 0# Then Exit Function
+    ReDim inequalities(1 To vars, 1 To planesCount), limits(1 To planesCount), widths(1 To vars), objective(1 To vars, 1 To 1)
+    For j = 1 To soft: widths(j) = width: Next j
+    For i = 1 To rows
+        If Abs(norm(i)) > 1# Then Exit Function
+        limits(i) = 1# - norm(i): limits(i + rows) = 1# + norm(i)
+        For j = 1 To soft: inequalities(j, i) = weak(j, i): inequalities(j, i + rows) = -weak(j, i): Next j
+        If i <= physical Then
+            j = soft + i
+            widths(j) = 1# - absolute / cap: objective(j, 1) = -Abs(weights(i)) / total
+            inequalities(j, i) = 1#: inequalities(j, i + rows) = 1#: inequalities(j, 2 * rows + i) = -1#
+        End If
+    Next i
+    residual(1) = 1#
+    TryWeightedPhaseCorrection = optimizer.TryMinimizeConstrained(objective, residual, widths, inequalities, limits, planesCount, movement, prediction)
+End Function
+
+' Проверяет полные материалы и усилия на построенном поле, прежде чем передать его проверке спада.
+Private Function VerifyDropEquilibrium(ByRef field() As Double, ByVal factor As Double, ByVal width As Double, _
+        ByVal absolute As Double, ByVal relative As Double, ByRef estimate As Double) As Boolean
+    Dim load(1 To COMPONENT_COUNT) As Double, tolerance As Double
+    SetControlledLoad factor, load
+    If Not Evaluate(field, True) Then Exit Function
+    tolerance = EquilibriumTolerance(absolute, relative)
+    If EquilibriumNorm(load, field) > tolerance Or Not GaugesVerified(tolerance) Then Exit Function
+    If Abs(ControlResidual(field)) > GeomMin(absolute, 0.1 * width * mReferenceModulus) Then Exit Function
+    If GoverningMaterialUse(False) > 1# Then Exit Function
+    mCandidate = field: mTrialLambda = factor
+    VerifyDropEquilibrium = TryEstimateFromTrialEquations(absolute, 0#, estimate, componentwise:=True)
+End Function
+
+' Исходный базис ортонормирован по полной метрике деформаций и удовлетворяет связям.
+' Следующие координаты — нагрузка и реакции. Масштаб каждой из них задаёт норма её слабых уравнений.
+Private Function TryBuildPhaseTangentBasis(ByRef matrix() As Double, ByRef columns() As Double, ByRef projection() As Double) As Boolean
+    Dim physical As Long, free As Long, size As Long, row As Long, col As Long, i As Long, j As Long
+    Dim basis As New CCoupledMinimaxBasis, phase As New CCoupledNullSpace, scales() As Double, tangent() As Double
+    Dim raw() As Double, weak() As Double, normal() As Double, reduced() As Double, rms As Double, norm As Double
+    physical = mGaugeStart - 1: free = physical - GAUGE_COUNT: size = mDegreeCount + 1
+    ReDim scales(1 To mDegreeCount), raw(1 To size, 1 To physical + 1)
+    ReDim weak(1 To physical, 1 To physical + 1), normal(1 To 1, 1 To physical + 1)
+    For i = 1 To mDegreeCount: scales(i) = 1#: Next i
+    PrepareSpatialArcMetric
+    If Not basis.Prepare(physical, GAUGE_COUNT, matrix, mSpatialArcMetric, scales) Then Exit Function
+    basis.CopyFieldLoadProjection 1#, tangent
+    For col = 1 To free
+        For row = 1 To physical: raw(row, col) = tangent(row, col): Next row
+    Next col
+    raw(size, free + 1) = 1#
+    For col = 1 To GAUGE_COUNT: raw(physical + col, free + 1 + col) = 1#: Next col
+
+    For col = 1 To free
+        For i = 1 To physical
+            normal(1, col) = normal(1, col) + raw(i, col) * mControlProjection(i)
+            For row = 1 To physical: weak(row, col) = weak(row, col) + raw(i, col) * matrix(i, row): Next row
+        Next i
+        For row = 1 To physical: rms = rms + weak(row, col) ^ 2: Next row
+    Next col
+    If rms <= 0# Then Exit Function
+    rms = Sqr(rms / free)
+    For col = free + 1 To physical + 1
+        If col = free + 1 Then i = size Else i = physical + col - free - 1
+        norm = 0#
+        For row = 1 To physical: norm = norm + matrix(i, row) ^ 2: Next row
+        If norm <= 0# Then Exit Function
+        raw(i, col) = rms / Sqr(norm)
+        For row = 1 To physical: weak(row, col) = matrix(i, row) * raw(i, col): Next row
+    Next col
+    If Not phase.Prepare(normal, physical + 1, 1) Then Exit Function
+    phase.CopyNullBasis reduced
+    ReDim columns(1 To physical, 1 To physical), projection(1 To size, 1 To physical)
+    For col = 1 To physical
+        For j = 1 To physical + 1
+            For row = 1 To size: projection(row, col) = projection(row, col) + raw(row, j) * reduced(col, j): Next row
+            For row = 1 To physical: columns(row, col) = columns(row, col) + weak(row, j) * reduced(col, j): Next row
+        Next j
+    Next col
+    TryBuildPhaseTangentBasis = True
+End Function
+
+' Уравнения сильного блока уточняются в его собственных координатах при фиксированном мягком поле.
+Private Function TryBalanceStrongPhaseModes(ByRef state() As Double, ByRef origin() As Double, ByRef left() As Double, _
+        ByRef right() As Double, ByVal soft As Long, ByVal radius As Double, ByVal bound As Double) As Boolean
+    Const PASSES As Long = 12
+    Const CUTS As Long = 4
+    Dim rank As Long, size As Long, i As Long, j As Long, cut As Long, iteration As Long
+    Dim before() As Double, after() As Double, system() As Double, raw() As Double, increment() As Double
+    Dim trial() As Double, field() As Double, part As Double, maximum As Double, norm As Double, score As Double
+    Dim algebra As New CCoupledLinearSystem
+    size = UBound(state): rank = UBound(left, 2) - soft
+    If rank < 1 Then Exit Function
+    ReDim increment(1 To size), trial(1 To size)
+    For iteration = 1 To PASSES
+        If WallTimeExpired Then Exit Function
+        If Not ReadPhaseTrial(state, True, raw) Then Exit Function
+        norm = ReadStrongPhaseResidual(left, soft, before, maximum)
+        If maximum <= bound Then TryBalanceStrongPhaseModes = True: Exit Function
+        BuildStrongPhaseBlock raw, right, left, soft, system
+        For i = 1 To rank: before(i) = -before(i): Next i
+        If Not algebra.Solve(system, before, rank) Then Exit Function
+        For i = 1 To size
+            increment(i) = 0#
+            For j = 1 To rank: increment(i) = increment(i) + right(i, soft + j) * before(j): Next j
+        Next i
+        For cut = 0 To CUTS
+            part = 0.5 ^ cut
+            For i = 1 To size: trial(i) = state(i) + part * increment(i): Next i
+            field = trial: ReDim Preserve field(1 To mDegreeCount)
+            If SpatialFieldDistance(field, origin) <= radius Then
+                If ReadPhaseTrial(trial, False, raw) Then
+                    score = ReadStrongPhaseResidual(left, soft, after, maximum)
+                    If score < norm Then Exit For
+                End If
+            End If
+        Next cut
+        If cut > CUTS Then Exit Function
+        state = trial
+    Next iteration
+End Function
+
+' Читает нелинейные остатки при фиксированной фазе и без записи истории.
+Private Function ReadPhaseTrial(ByRef state() As Double, ByVal tangent As Boolean, ByRef matrix() As Double) As Boolean
+    Dim load(1 To COMPONENT_COUNT) As Double, field() As Double
+    SetControlledLoad state(mDegreeCount + 1), load
+    field = state: ReDim Preserve field(1 To mDegreeCount)
+    If Not Evaluate(field, tangent, recordTrial:=False, consistentBranch:=True, _
+            refinedBranch:=True, forceEquationsOnly:=True) Then Exit Function
+    If tangent Then BuildControlledMatrix matrix, mDegreeCount + 1, field
+    ReadPhaseTrial = True
+End Function
+
+' Измеряет невязку в подпространстве хорошо обусловленных уравнений.
+Private Function ReadStrongPhaseResidual(ByRef left() As Double, ByVal soft As Long, ByRef residual() As Double, ByRef maximum As Double) As Double
+    Dim physical As Long, rank As Long, i As Long, j As Long
+    physical = UBound(left, 1): rank = physical - soft
+    ReDim residual(1 To rank): maximum = 0#
+    For j = 1 To rank
+        For i = 1 To physical: residual(j) = residual(j) + left(i, soft + j) * mResidual(i): Next i
+        maximum = GeomMax(maximum, Abs(residual(j)))
+        ReadStrongPhaseResidual = ReadStrongPhaseResidual + residual(j) ^ 2
+    Next j
+End Function
+
+' Проецирует текущую касательную на сохранённые базисы сильных уравнений и приращений.
+Private Sub BuildStrongPhaseBlock(ByRef matrix() As Double, ByRef right() As Double, ByRef left() As Double, _
+        ByVal soft As Long, ByRef system() As Double)
+    Dim i As Long, j As Long, k As Long, row As Long, physical As Long, rank As Long, size As Long
+    Dim reduced() As Double
+    physical = UBound(left, 1): rank = physical - soft: size = UBound(matrix, 1)
+    ReDim reduced(1 To physical), system(1 To rank, 1 To rank)
+    For j = 1 To rank
+        For row = 1 To physical
+            reduced(row) = 0#
+            For i = 1 To size: reduced(row) = reduced(row) + matrix(i, row) * right(i, soft + j): Next i
+        Next row
+        For k = 1 To rank
+            For row = 1 To physical: system(j, k) = system(j, k) + left(row, soft + k) * reduced(row): Next row
+        Next k
+    Next j
+End Sub
+
+' Применяет существующее одностороннее вращение Якоби. Левые векторы восстанавливаются умножением исходной касательной.
+Private Function TryBuildPhaseSingularBasis(ByRef columns() As Double, ByRef projection() As Double, _
+        ByRef left() As Double, ByRef right() As Double, ByRef singular() As Double) As Boolean
+    Dim rotated() As Double, axes() As Double, count As Long, size As Long, row As Long, i As Long, j As Long, norm As Double
+    rotated = columns: count = UBound(columns, 2): size = UBound(projection, 1)
+    If Not FindWeakTangentModes(rotated, count, axes) Then Exit Function
+    ReDim left(1 To count, 1 To count), right(1 To size, 1 To count), singular(1 To count)
+    For j = 1 To count
+        For i = 1 To count
+            For row = 1 To size: right(row, j) = right(row, j) + projection(row, i) * axes(i, j): Next row
+            For row = 1 To count: left(row, j) = left(row, j) + columns(row, i) * axes(i, j): Next row
+        Next i
+        norm = 0#
+        For row = 1 To count: norm = norm + left(row, j) ^ 2: Next row
+        If norm <= 0# Then Exit Function
+        singular(j) = Sqr(norm)
+        For row = 1 To count: left(row, j) = left(row, j) / singular(j): Next row
+    Next j
+    TryBuildPhaseSingularBasis = True
+End Function
