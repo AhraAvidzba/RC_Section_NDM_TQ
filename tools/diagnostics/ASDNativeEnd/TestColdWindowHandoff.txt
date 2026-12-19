@@ -9,7 +9,7 @@ Private mTestStockCount As Long
 Private Function TestColdWindowHandoff(ByRef factor As Double, ByVal maximumWidth As Double, _
         ByVal projectedReserve As Boolean, ByVal projectedFirst As Boolean, _
         ByVal directionKind As Long, ByVal phaseCalls As Long, ByVal phaseSpan As Double, ByVal useCost As Boolean, _
-        ByVal growAfterPeak As Boolean) As Boolean
+        ByVal growAfterPeak As Boolean, ByVal useSlope As Boolean) As Boolean
     If mDesignIndex <= 0 Or mFields.Count - mDesignIndex < LONG_WINDOW Or factor <> mPeak Then Exit Function
     If mBudget.IsExpired Then Exit Function
     Dim fraction As Double, last As Double, before As Double, oldest As Double, latest As Double
@@ -22,7 +22,14 @@ Private Function TestColdWindowHandoff(ByRef factor As Double, ByVal maximumWidt
     latest = factor - last
     If latest < 0# Or GeomMin(last - before, before - oldest) <= 0# Then Exit Function
     Dim early As Boolean, referenceCost As Double, recentCost As Double, finished As Boolean
-    If latest > 0.125 * GeomMin(last - before, before - oldest) Then
+    Dim ratio As Double, slow As Boolean
+    slow = (latest <= 0.125 * GeomMin(last - before, before - oldest))
+    If useSlope And slow Then
+        ' Наклон подтверждает обнаруженное замедление и сохраняет исходные точки входа.
+        ratio = latest / GeomMin(last - before, before - oldest)
+        slow = TestWindowSlopeSlows(latest, last - before, before - oldest, ratio)
+    End If
+    If Not slow Then
         If Not useCost Then Exit Function
         If Not TestStockCostSurge(referenceCost, recentCost) Then Exit Function
         early = True
@@ -45,6 +52,31 @@ Private Function TestColdWindowHandoff(ByRef factor As Double, ByVal maximumWidt
     TestFollowWindowPhase factor, width, maximumWidth, projectedReserve, projectedFirst, directionKind, phaseCalls, True, _
         phaseSpan, early, finished, growAfterPeak
     TestColdWindowHandoff = finished
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Сравнивает изменения нагрузки на единицу фактического движения принятого поля.
+Private Function TestWindowSlopeSlows(ByVal latest As Double, ByVal prior As Double, _
+        ByVal earlier As Double, ByVal rawRatio As Double) As Boolean
+    Dim field() As Double, previous() As Double, lengths(1 To 3) As Double
+    Dim i As Long, index As Long, slopeRatio As Double, channel As Long
+    index = mFields.Count
+    previous = mFields(index - 3)
+    For i = 1 To 3
+        field = mFields(index - 3 + i)
+        lengths(i) = mSolver.SpatialFieldDistance(previous, field)
+        If lengths(i) <= 0# Then Exit Function
+        previous = field
+    Next i
+    slopeRatio = (latest / lengths(3)) / GeomMin(prior / lengths(2), earlier / lengths(1))
+    TestWindowSlopeSlows = (slopeRatio <= 0.125)
+    If TestWindowSlopeSlows Or rawRatio <= 0.125 Then
+        channel = FreeFile
+        Open ThisWorkbook.Path & "\TestColdWindowSlope.csv" For Append As #channel
+        Write #channel, index, earlier, prior, latest, lengths(1), lengths(2), lengths(3), rawRatio, slopeRatio, _
+            Abs(CLng(TestWindowSlopeSlows)), mBudget.ElapsedSeconds
+        Close #channel
+    End If
 End Function
 
 ' Добавляет время решателя за один принятый штатный шаг в окно длительностей.

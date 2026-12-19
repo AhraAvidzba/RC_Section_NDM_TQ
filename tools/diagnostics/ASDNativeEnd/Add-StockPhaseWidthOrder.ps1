@@ -1,5 +1,10 @@
 # ДЛЯ ТЕСТОВ. Сначала пробует штатные деления недавней успешной ширины.
-param([Parameter(Mandatory)][string]$Source, [switch]$RequireContraction, [ValidateRange(1,2)][int]$RejectionLookback=1)
+param(
+    [Parameter(Mandatory)][string]$Source,
+    [switch]$RequireContraction,
+    [ValidateRange(1,2)][int]$RejectionLookback=1,
+    [switch]$ConfirmSpeculativeDrop
+)
 
 function Replace-SingleFragment([string]$Text, [string]$Before, [string]$After) {
     if ($Text.Split([string[]]@($Before), [StringSplitOptions]::None).Length -ne 2) {
@@ -89,5 +94,22 @@ if ($RequireContraction) {
                         End If
 '@
     $Source=Replace-SingleFragment $Source $marker ($marker+"`n"+$accept.Replace('{REJECTION_LOOKBACK}', [string]$RejectionLookback))
+}
+if ($ConfirmSpeculativeDrop) {
+    $marker='                    '' На самом максимуме сохраняем штатную проверку спада. Поправка сжатия нужна при развороте после восстановления нагрузки ниже максимума.'
+    $guard=@'
+                    ' Первый спад после перестановки ширин проверяем исходной очередностью.
+                    If testOrderedAttempt < testExtra And found < factor And use < bandFloor Then
+                        testChannel = FreeFile
+                        Open ThisWorkbook.Path & "\TestStockSpeculativeDrop.tsv" For Append As #testChannel
+                        Print #testChannel, mFields.Count & vbTab & factor & vbTab & found & vbTab & h
+                        Close #testChannel
+                        mSolver.DiscardStep
+                        mRejected = mRejected + 1
+                        testOrderedAttempt = testExtra - 1
+                        GoTo NextCut
+                    End If
+'@
+    $Source=Replace-SingleFragment $Source $marker ($guard+"`n"+$marker)
 }
 return $Source

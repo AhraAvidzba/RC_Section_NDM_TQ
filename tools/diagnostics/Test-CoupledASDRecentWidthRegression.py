@@ -1,0 +1,178 @@
+"""ДЛЯ ТЕСТОВ. Сверяет равновесия и предельные усилия при перестановке ширин ASD."""
+
+from pathlib import Path
+import re
+from runpy import run_path
+from shutil import copyfile
+from tempfile import TemporaryDirectory
+
+import numpy as np
+
+
+HOLLOW = run_path(str(Path(__file__).with_name('Test-CoupledASDHollowRecentWidth.py')))
+PREPARE, NATIVE, GUIDE = (HOLLOW[key] for key in ('PREPARE', 'NATIVE', 'GUIDE'))
+ARCHIVE = Path('tests/fixtures/CoupledStandardRecentWidthRegression20261220.zip')
+
+
+def verify_history(arc, root, name, mask):
+    """Воспроизводит материал и равновесие каждого принятого поля на исходных операторах."""
+    case = root / 'Runs' / name
+    reference = root / 'Reference' / str(mask)
+    sample = root / 'Replay' / name
+    sample.mkdir(parents=True)
+    copyfile(reference / 'InputToResults.json', sample / 'InputToResults.json')
+    copyfile(case / 'TestAcceptedBranch.bin', sample / 'TestAcceptedBranch.bin')
+    raw, section, law, dense, offset, direction, states = arc['PAIR']['VECTOR']['prepare'](sample, reference)
+    assert raw['geometryFixture'] == 'Rectangle' and raw['mask'] == mask and raw['full']
+    assert raw['integrationMode'] == 'User' and raw['actualForcePointCount'] == 100
+    assert raw['compressionLimit'] == .0035 and raw['steelLimits'] == [.025] * 4
+    has_design = np.any(np.all(states[:, :2] == 1., axis=1))
+    assert has_design
+    greatest_error = 0.
+    for row in states:
+        fraction, factor = row[:2]
+        field = row[2:]
+        checked = arc['CHECK']['verify_trial'](section, law, dense, field, fraction * offset + factor * direction)
+        assert checked['accepted'], (name, factor, checked)
+        greatest_error = max(greatest_error, *checked['equilibrium'].values())
+        arc['CHECK']['take'](section, law, dense, field)
+
+    readback = GUIDE['read'](case / 'NativeRun.json')
+    assert readback['ReadOnly'] and readback['CurrentSolverSources'] and readback['SearchSeconds'] == 240
+    report = (case / 'RC_Section_NDM_execution_report.txt').read_text(encoding='utf-16')
+    assert 'фактически силовых точек 100' in report
+    strength = readback.get('Strength')
+    maximum = float(max(states[:, 1]))
+    if strength is None:
+        assert readback['ExcelReadbackError'] in ('StrengthSummaryUnavailable', '0x80010100')
+        assert 'Пакетный расчет завершен.' in report
+        if 'Итоговый статус: OK' in report:
+            status = 'OK'
+            reported = re.search(r'Множитель ([\d.E+-]+), оценка погрешности', report)
+        else:
+            status = 'TimeOut'
+            reported = re.search(r'Лимит 240 с[^\r\n]*Достигнуто λ = ([\d.E+-]+)', report)
+        assert reported
+        np.testing.assert_allclose(float(reported[1].rstrip('.')), maximum, atol=5.1e-7, rtol=0.)
+    else:
+        assert strength[29] == 'OK'
+        status = strength[51]
+    if status == 'OK':
+        comment = report if strength is None else strength[1]
+        assert 'Пик ветви; предел деформации бетона при сжатии.' in comment
+        assert .99 <= checked['concrete'] <= 1.
+        assert checked['concrete'] >= max(checked['hoop'], checked['longitudinal'])
+        if strength is not None:
+            np.testing.assert_allclose(strength[37], maximum, atol=1.e-10, rtol=0.)
+            loads = [force * maximum if mask & (1 << component) else force
+                     for component, force in enumerate(raw['loadsAtPoint'])]
+            np.testing.assert_allclose(strength[38:44], loads, atol=1.e-8, rtol=0.)
+    elif strength is not None:
+        assert status in ('TimeOut', 'NumFail')
+        assert all(value is None for value in [*strength[37:44], strength[50]])
+    print(f'{name}. {status}, полей {len(states)}, максимум λ = {maximum:.9f}, '
+          f'наибольшее использование допуска равновесия {greatest_error:.6f}.', flush=True)
+    return states, status, checked, law
+
+
+def slope_ratios(law, states, index):
+    """Вычисляет относительный прирост и относительный наклон по четырём принятым полям."""
+    nodes = states[index - 4:index]
+    fields = [law.coordinates(row[2:]) for row in nodes]
+    distances = np.array([law.norm(second - first) for first, second in zip(fields, fields[1:])])
+    increments = np.diff(nodes[:, 1])
+    slopes = increments / distances
+    return increments[-1] / min(increments[:2]), slopes[-1] / min(slopes[:2])
+
+
+def verify_hollow_guard(arc, root):
+    """Сверяет исходный пик и действие обеих проверок на полом прямоугольнике."""
+    for archive in (PREPARE['EXPERIMENT'], HOLLOW['P']['ARCHIVE'], HOLLOW['ARCHIVE']):
+        NATIVE['load_runs'](root, archive)
+    reference = root / 'HollowReference'
+    HOLLOW['BASE']['HOLLOW']['extract_known'](PREPARE['OPERATORS'], 'Reference', reference, (
+        'TestHollowGrid100.bin', 'TestHollowEquations.bin', 'TestHollowMaterial.bin', 'GeometryReadback.json'))
+    initial = root / 'Hollow34StepEconomy20261219/Normalized/Cases/full-34-1'
+    pilot = root / HOLLOW['BASE']['PILOT']
+    window = HOLLOW['WINDOW']
+    state = arc['original_history'](initial, reference, 48)
+    label = 'HollowColdWidthMemoryVerifiedSlope20261220'
+    fields, rows, status = window['verify_vba_case'](
+        arc, state, pilot, label, 48, 240, cold=True, ending_material=('растяжения хомута', 'hoop'))
+    assert status == 'TimeOut' and len(rows) == 30
+    np.testing.assert_allclose([max(fields[:, 1]), rows[-1, 6]],
+                               [137.575861186031, .684566570711345], atol=1.e-10, rtol=0.)
+    control = pilot / HOLLOW['MEMORY'] / 'Cases/full-34-1/TestAcceptedBranch.bin'
+    comparison = window['read_field_trace'](control)
+    np.testing.assert_array_equal(fields, comparison[:len(fields)])
+    case = pilot / label / 'Cases/full-34-1'
+    guarded = np.loadtxt(case / 'TestStockSpeculativeDrop.tsv', delimiter='\t', ndmin=2)
+    np.testing.assert_allclose(guarded[0, :3], [43., 97.2975741122403, 96.702753551184],
+                               atol=1.e-10, rtol=0.)
+    rule = np.loadtxt(case / 'TestColdWindowSlope.csv', delimiter=',', ndmin=2)
+    np.testing.assert_array_equal(rule[:, [0, 9]], [[48., 1.]])
+    np.testing.assert_allclose(slope_ratios(state[1], fields, 48), rule[0, 7:9], atol=1.e-10, rtol=0.)
+    print(f'Полый прямоугольник с обеими проверками. {status}, последнее использование '
+          f'материала {rows[-1, 6]:.6%}.', flush=True)
+
+
+def main():
+    if not __debug__:
+        raise SystemExit('Запустите Python с включёнными проверками assert.')
+    with TemporaryDirectory() as working:
+        root = Path(working)
+        GUIDE['SENS']['load'](root)
+        NATIVE['load_runs'](root, ARCHIVE)
+        arc = PREPARE['load_group_code'](root / 'Checks')['ARC']
+        axial, status, terminal, _ = verify_history(arc, root, 'Axial', 1)
+        assert status == 'OK' and len(axial) == 37
+        np.testing.assert_allclose([max(axial[:, 1]), terminal['concrete']],
+                                   [42.71211846735569, .995001298572274], atol=1.e-10, rtol=0.)
+        assert not (root / 'Runs/Axial/TestStockPhaseOrder.tsv').exists()
+
+        rejected, status, _, _ = verify_history(arc, root, 'MixedReordered', 44)
+        assert status == 'NumFail' and len(rejected) == 55 and rejected[-1, 1] == 0.
+        proof = GUIDE['read'](root / 'Runs/MixedReordered/NativeRun.json')
+        assert 'Достигнуто λ = 0 при постоянной нагрузке' in proof['Strength'][1]
+        np.testing.assert_allclose(max(rejected[:, 1]), 20.7904503469085, atol=1.e-10, rtol=0.)
+
+        stock, status, terminal, stock_law = verify_history(arc, root, 'MixedStock', 44)
+        assert status == 'OK' and len(stock) == 59
+        np.testing.assert_allclose([max(stock[:, 1]), terminal['concrete']],
+                                   [25.0593242701273, .995000843956165], atol=1.e-10, rtol=0.)
+        np.testing.assert_allclose(slope_ratios(stock_law, stock, 53),
+                                   [.10380229543119576, .7970413658810063], atol=1.e-10, rtol=0.)
+        window, status, _, _ = verify_history(arc, root, 'MixedWindow', 44)
+        assert status == 'TimeOut' and len(window) == 90
+        np.testing.assert_array_equal(window[:53], stock[:53])
+        guarded, status, _, guard_law = verify_history(arc, root, 'MixedGuarded', 44)
+        assert status == 'TimeOut' and len(guarded) == 82
+        np.testing.assert_array_equal(guarded[:44], stock[:44])
+        np.testing.assert_array_equal(rejected[:43], stock[:43])
+        np.testing.assert_allclose([rejected[43, 1], stock[43, 1]],
+                                   [20.624687752123, 22.4767097967021], atol=1.e-10, rtol=0.)
+        np.testing.assert_allclose(slope_ratios(guard_law, guarded, 50),
+                                   [.09886014533343394, .19674425450850663], atol=1.e-10, rtol=0.)
+
+        slope_only, status, _, slope_law = verify_history(arc, root, 'MixedSlopeOnly', 44)
+        assert status == 'TimeOut' and len(slope_only) == 60
+        raw_ratio, slope = slope_ratios(slope_law, slope_only, 45)
+        np.testing.assert_allclose([raw_ratio, slope], [.424615110614885, .114068122065779],
+                                   atol=1.e-10, rtol=0.)
+        assert slope <= .125 < raw_ratio
+
+        confirmed, status, terminal, confirmed_law = verify_history(arc, root, 'MixedVerifiedSlope', 44)
+        assert status == 'OK' and len(confirmed) == 90
+        np.testing.assert_allclose([max(confirmed[:, 1]), terminal['concrete']],
+                                   [25.0471999805017, .990325306673147], atol=1.e-10, rtol=0.)
+        rule = np.loadtxt(root / 'Runs/MixedVerifiedSlope/TestColdWindowSlope.csv', delimiter=',', ndmin=2)
+        np.testing.assert_array_equal(rule[:, [0, 9]], [[50., 0.], [77., 1.]])
+        for event in rule:
+            np.testing.assert_allclose(slope_ratios(confirmed_law, confirmed, int(event[0])), event[7:9],
+                                       atol=1.e-10, rtol=0.)
+        np.testing.assert_array_equal(confirmed[:50], guarded[:50])
+        verify_hollow_guard(arc, root)
+
+
+if __name__ == '__main__':
+    main()

@@ -3,6 +3,7 @@ param(
     [Parameter(Mandatory)][string]$DiagnosticSources,
     [Parameter(Mandatory)][string]$Plan,
     [Parameter(Mandatory)][string]$Output,
+    [switch]$UseCurrentSolverSources,
     [switch]$Combine,
     [switch]$CuttingPlanes,
     [switch]$ArcPlanes,
@@ -34,11 +35,14 @@ param(
     [switch]$ProbeDirections,
     [switch]$ProbeSeeds,
     [switch]$ColdWindowHandoff,
+    [switch]$KeepStockFieldContinuation,
+    [switch]$WindowSlopeByFieldDistance,
     [switch]$CostWindowHandoff,
     [switch]$ProfileStockField,
     [switch]$PreferRecentStockWidth,
     [switch]$RecentWidthRequiresRejection,
     [ValidateRange(1,2)][int]$RecentWidthRejectionLookback = 1,
+    [switch]$ConfirmSpeculativeStockDrop,
     [switch]$ReuseStockResidual,
     [switch]$ProfileTangentReuse,
     [switch]$PostPeakArcGrowth,
@@ -111,10 +115,17 @@ if ($ColdWindowHandoff -and (!$FollowPhase -or !$ArcMinimax -or $ProbeDirections
     throw 'Холодное переключение проверяется только при непрерывном фазовом продолжении.'
 }
 if ($CostWindowHandoff -and !$ColdWindowHandoff) { throw 'Учёт стоимости шага применяется при холодном переключении.' }
+if ($KeepStockFieldContinuation -and (!$ColdWindowHandoff -or $CostWindowHandoff)) {
+    throw 'Штатное продолжение проверяется в холодном расчёте без переключения по стоимости.'
+}
+if ($WindowSlopeByFieldDistance -and (!$ColdWindowHandoff -or $KeepStockFieldContinuation)) {
+    throw 'Сравнение наклонов применяется именно при холодном переключении.'
+}
 if ($ProfileStockField -and !$ColdWindowHandoff) { throw 'Профиль штатных шагов применяется при холодном расчёте.' }
 if ($PreferRecentStockWidth -and !$ProfileStockField) { throw 'Сравнение ширины требует профиля штатных шагов.' }
 if ($RecentWidthRequiresRejection -and !$PreferRecentStockWidth) { throw 'Условие отказа применяется к выбору стартовой ширины.' }
 if ($RecentWidthRejectionLookback -gt 1 -and !$RecentWidthRequiresRejection) { throw 'Окно отказов требует проверки отклонённой пробы.' }
+if ($ConfirmSpeculativeStockDrop -and !$PreferRecentStockWidth) { throw 'Проверка спада относится к перестановке ширин.' }
 if ($ReuseStockResidual -and !$ProfileStockField) { throw 'Проверка кэша силовой невязки требует профиля штатных шагов.' }
 if ($ProfileTangentReuse -and !$ProfileStockField) { throw 'Профиль повторов касательной требует профиля штатных шагов.' }
 if ($PostPeakArcGrowth -and (!$ColdWindowHandoff -or !$usesPhaseSpan)) {
@@ -159,6 +170,14 @@ function Test-CompletedRpcResult($errorRecord, [string]$caseDirectory) {
 }
 
 $codes = [ordered]@{}
+$numericalComponentTypes = @{}
+if ($UseCurrentSolverSources) {
+    $directories = (Join-Path $root 'src/Solver'), (Join-Path $root 'src/Materials')
+    foreach ($file in Get-ChildItem -LiteralPath $directories -File | Where-Object Extension -in '.cls','.bas') {
+        $codes[$file.BaseName] = Read-Code $file.FullName
+        $numericalComponentTypes[$file.BaseName] = if ($file.Extension -eq '.cls') { 2 } else { 1 }
+    }
+}
 if ($RecomputeArcBasis) {
     $simplex = Read-Code (Join-Path $root 'src/Solver/CCoupledMinimaxStep.cls')
     $ratioSite = '            If Abs(mColumn(leave)) < SMALL_PIVOT Then leave = StableLeavingRow(ratio, width, leave)'
@@ -188,6 +207,10 @@ foreach ($name in 'CCoupledConcreteBackbone', 'CCoupledASDFlow', 'CCoupledConcre
 }
 foreach ($name in 'CCoupledFieldContinuation', 'CCoupledNewtonSolver', 'CTestMaterialPhaseEquations') {
     $codes[$name] = Read-Code (Join-Path $DiagnosticSources "$name.cls")
+}
+if ($UseCurrentSolverSources) {
+    # Диагностический ньютоновский модуль обращается к тестовому интерфейсу проекции.
+    $codes['CCoupledProjectedEquations'] = Read-Code (Join-Path $DiagnosticSources 'CCoupledProjectedEquations.cls')
 }
 if ($ComparePeakPhases) {
     $peakCode = Read-Code (Join-Path $root 'src/Solver/CCoupledFieldPeakSearch.cls')
@@ -576,6 +599,14 @@ if ($TerminalWitness -or $FollowPhase) {
         '{INTERLEAVE_ARC}', $(if ($InterleaveArc) { 'True' } else { 'False' }))
     if ($ProbeSeeds) { $followCode += "`n" + (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TestWindowSeedComparison.txt') -Raw -Encoding UTF8) }
     $continuation = $codes['CCoupledFieldContinuation'].Replace($hook, $followCall) + "`n" + $followCode
+    if ($FollowPhase) {
+        # Прямой запуск оконной фазы не требует классов локального опыта с группой сжатия.
+        $localProbe = '(?ms)^Private (?:Sub|Function) TestHollow(?:CompressionProbe|CompressionTrial|PhaseSubdivision|PhaseForecast)\(.*?^End (?:Sub|Function)\r?\n'
+        $continuation = [regex]::Replace($continuation, $localProbe, '')
+        $origin = '    FinishPathOrigin = True'
+        if (!$continuation.Contains($origin)) { throw 'Нет точки записи принятого возврата к началу пути.' }
+        $continuation = $continuation.Replace($origin, "    TestWriteAcceptedBranch mFields, mTrace`n$origin")
+    }
     if ($ColdWindowHandoff) {
         $insertion = @'
         NotifyProgress
@@ -589,7 +620,12 @@ if ($TerminalWitness -or $FollowPhase) {
         }
         $costHandoff = if ($CostWindowHandoff) { 'True' } else { 'False' }
         $postPeak = if ($PostPeakArcGrowth) { 'True' } else { 'False' }
-        $coldCall = "        If TestColdWindowHandoff(factor, $maxWidth, $reserve, $preferred, $kind, $PhaseCalls, $phaseSpanValue, $costHandoff, $postPeak) Then Exit Sub"
+        $slope = if ($WindowSlopeByFieldDistance) { 'True' } else { 'False' }
+        $coldCall = if ($KeepStockFieldContinuation) {
+            "        ' Контроль сохраняет штатное продолжение после начальной ветви."
+        } else {
+            "        If TestColdWindowHandoff(factor, $maxWidth, $reserve, $preferred, $kind, $PhaseCalls, $phaseSpanValue, $costHandoff, $postPeak, $slope) Then Exit Sub"
+        }
         $continuation = $continuation.Replace($recorded + "`n", '').Replace($entry + "`n", '').Replace(
             $insertion, $insertion.Replace('        If Not AdvanceField(factor) Then', $coldCall + "`n" + '        If Not AdvanceField(factor) Then'))
         if ($CostWindowHandoff) {
@@ -616,7 +652,9 @@ if ($TerminalWitness -or $FollowPhase) {
         $continuation = & (Join-Path $PSScriptRoot 'Add-FieldCostProfile.ps1') -Source $continuation
     }
     if ($PreferRecentStockWidth) {
-        $continuation = & (Join-Path $PSScriptRoot 'Add-StockPhaseWidthOrder.ps1') -Source $continuation -RequireContraction:$RecentWidthRequiresRejection -RejectionLookback $RecentWidthRejectionLookback
+        $widthOptions = @{ Source=$continuation; RequireContraction=[bool]$RecentWidthRequiresRejection;
+            RejectionLookback=$RecentWidthRejectionLookback; ConfirmSpeculativeDrop=[bool]$ConfirmSpeculativeStockDrop }
+        $continuation = & (Join-Path $PSScriptRoot 'Add-StockPhaseWidthOrder.ps1') @widthOptions
     }
     if ($ProfileTangentReuse) {
         $marker = 'TestReportFieldStep initialCount, initialLambda, factor, advanceStarted, advanced'
@@ -736,12 +774,19 @@ try {
     $timeCell = $book.Names.Item('rngCapacityCriteria').RefersToRange.Cells.Item(7,2)
     if ($PSBoundParameters.ContainsKey('SearchSeconds')) { $timeCell.Value2 = [double]$SearchSeconds }
     $actualSearchSeconds = [double]$timeCell.Value2
+    $components = $book.VBProject.VBComponents
+    $componentNames = @($components | Select-Object -ExpandProperty Name)
     foreach ($name in $codes.Keys) {
-        if ($ProjectedLoad -and $name -eq $moduleName) {
-            $component = $book.VBProject.VBComponents.Add(2)
+        if ($name -in $componentNames) {
+            $component = $components.Item($name)
+        } elseif ($name -eq 'CTestMaterialPhaseEquations' -or ($ProjectedLoad -and $name -eq $moduleName)) {
+            $component = $components.Add(2)
+            $component.Name = $name
+        } elseif ($numericalComponentTypes.ContainsKey($name)) {
+            $component = $components.Add($numericalComponentTypes[$name])
             $component.Name = $name
         } else {
-            $component = $book.VBProject.VBComponents.Item($name)
+            throw "В исходной книге отсутствует расчётный модуль $name."
         }
         $module = $component.CodeModule
         if ($module.CountOfLines) { $module.DeleteLines(1, $module.CountOfLines) }
@@ -769,6 +814,7 @@ try {
         $calculated = 'Расчёт завершил запись журнала и принятой ветви. Ответ Excel через COM недоступен.'
     }
     $passport = [ordered]@{ SourceSHA256 = $hash; OwnerPID = $owner; ReadOnly = $true; Formation = $formed; Calculation = $calculated;
+        CurrentSolverSources = [bool]$UseCurrentSolverSources
         PhaseFraction = $PhaseFraction; RelaxTrialCone = [bool]$RelaxTrialCone; ArcPlanes = [bool]$ArcPlanes;
         ProjectedLoad = [bool]$ProjectedLoad; TerminalWitness = [bool]$TerminalWitness;
         FollowPhase = [bool]$FollowPhase; AcceptedPhaseRadius = [bool]$AcceptedPhaseRadius;
@@ -777,6 +823,8 @@ try {
         PreferProjectedPhase = [bool]$PreferProjectedPhase; ProbeDirections = [bool]$ProbeDirections;
         PhaseDirection = $PhaseDirection; ProbeSeeds = [bool]$ProbeSeeds; ProtectMaterialFaces = [bool]$ProtectMaterialFaces;
         DefectFraction = $DefectFraction; DefectStageShare = $DefectStageShare; ColdWindowHandoff = [bool]$ColdWindowHandoff;
+        KeepStockFieldContinuation = [bool]$KeepStockFieldContinuation
+        WindowSlopeByFieldDistance = [bool]$WindowSlopeByFieldDistance
         GrowthAfterCheapDefectStage = [bool]$GrowthAfterCheapDefectStage
         DefectGrowthAfterPeakOnly = [bool]$DefectGrowthAfterPeakOnly
         BoundDefectExtrapolation = [bool]$BoundDefectExtrapolation
@@ -789,6 +837,7 @@ try {
         PreferRecentStockWidth = [bool]$PreferRecentStockWidth
         RecentWidthRequiresRejection = [bool]$RecentWidthRequiresRejection
         RecentWidthRejectionLookback = $RecentWidthRejectionLookback
+        ConfirmSpeculativeStockDrop = [bool]$ConfirmSpeculativeStockDrop
         ProfileTangentReuse = [bool]$ProfileTangentReuse
         InterleaveArc = [bool]$InterleaveArc; ComparePeakPhases = [bool]$ComparePeakPhases
         PeakSupportProbe = [bool]$PeakSupportProbe; RetainArcSeed = [bool]$RetainArcSeed }
