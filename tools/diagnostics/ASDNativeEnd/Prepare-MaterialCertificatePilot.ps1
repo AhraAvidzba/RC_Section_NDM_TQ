@@ -14,7 +14,8 @@ param(
     [switch]$ProfileCompression,
     [switch]$ReuseCompressionBounds,
     [switch]$ProfileProjectedTrust,
-    [switch]$DistributedPhase
+    [switch]$DistributedPhase,
+    [switch]$WarmMetricPhase
 )
 
 $ErrorActionPreference='Stop'
@@ -28,6 +29,7 @@ foreach($path in $source,$target) {
 if (Test-Path -LiteralPath $target) {throw 'Для опыта нужен новый каталог.'}
 if ($AdvanceMaterialTarget -and $DeferFrozenFloor) {throw 'Нижняя оценка для фиксированной деформации требует фиксированной материальной координаты.'}
 if ($CenterMaterialSlab -and ($AdvanceMaterialTarget -or $DeferFrozenFloor)) {throw 'Полоса цели проверяется отдельно от других поправок.'}
+if ($WarmMetricPhase -and (!$ProfileCompression -or $DistributedPhase)) {throw 'Передача полевой поправки проверяется с отдельным профилем обычной фазы.'}
 $testBook='docs/regression/Test.xlsm'
 $build=Get-Content -Raw -LiteralPath (Join-Path $source 'docs/regression/CodeUpdate.json') | ConvertFrom-Json
 if (!$build.Compiled -or $build.ProductionChanged -or (Get-FileHash -LiteralPath (Join-Path $source $testBook)).Hash -cne $build.WorkbookSHA256) {
@@ -81,6 +83,9 @@ foreach($module in $modules) {
     }
     if($module -eq 'CCoupledFieldContinuation' -and $DistributedPhase) {
         $text=& (Join-Path $PSScriptRoot 'Add-DistributedPhaseContinuation.ps1') -Source $text
+    }
+    if($module -ne 'CCoupledMinimaxStep' -and $WarmMetricPhase) {
+        $text=& (Join-Path $PSScriptRoot 'Add-WarmMetricPhase.ps1') -Source $text -Module $module
     }
     $text=& (Join-Path $PSScriptRoot 'Add-MaterialCertificateProfile.ps1') -Source $text -Module $module `
         -ReplayPhase:([bool]$PrefixSource) -ResumeWidePhase:$WidePhase -DeferFrozenFloor:$DeferFrozenFloor `
