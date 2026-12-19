@@ -14,6 +14,9 @@ param(
     [ValidateRange(3,100000)][int]$TestPeakSupportPoint,
     [string]$PeakSupportWitness,
     [switch]$PhaseOnlyAfterPrefix,
+    [switch]$LocalPhaseAtTurn,
+    [switch]$LocalTurnRectangular,
+    [switch]$LocalTurnCompressionHandoff,
     [switch]$LeadCompressionTurn
 )
 $ErrorActionPreference='Stop'
@@ -29,6 +32,13 @@ $book='docs/regression/Test.xlsm'
 $hash=(Get-FileHash -LiteralPath (Join-Path $source $book) -Algorithm SHA256).Hash
 if (-not $build.Compiled -or $build.ProductionChanged -or $build.WorkbookSHA256 -ne $hash) {throw 'Не подтверждена исходная сборка.'}
 if ($LeadCompressionTurn -and !$TraceAttempts) {throw 'Для испытания ранней поправки требуется запись попыток.'}
+if ($LocalPhaseAtTurn -and (!$TraceAttempts -or !$UseCompiledContinuation -or $LeadCompressionTurn -or $MaterialEndPrefix)) {
+    throw 'Локальная проба на повороте требует штатной собранной ветви и записи попыток.'
+}
+if ($LocalTurnRectangular -and !$LocalPhaseAtTurn) {throw 'Прямоугольная система относится к локальной пробе на повороте.'}
+if ($LocalTurnCompressionHandoff -and (!$LocalPhaseAtTurn -or $LocalTurnRectangular)) {
+    throw 'Переход после роста сжатия требует отдельной сборки локальной пробы.'
+}
 if ($UseCompiledContinuation -and (!$TraceAttempts -or 'CCoupledFieldContinuation' -notin $build.Modules)) {
     throw 'Для записи собранной ветви требуется её исходник в подтверждённой книге.'
 }
@@ -37,7 +47,8 @@ if (($MaterialEndPrefix -or $MaterialEndWitness -or $PhaseOnlyAfterPrefix) -and
      ([bool]$MaterialEndWitness -eq [bool]$PhaseOnlyAfterPrefix) -or $LeadCompressionTurn)) {
     throw 'Для локальной проверки нужны точная сборка, префикс и один режим проверки.'
 }
-if (($TestMaterialPeakSupport -or $PeakSupportWitness) -and !$MaterialEndWitness) {
+if (($TestMaterialPeakSupport -or $PeakSupportWitness) -and !$MaterialEndWitness -and
+    !($PeakSupportWitness -and $LocalTurnCompressionHandoff)) {
     throw 'Для проверки максимума нужна подтверждаемая материальная точка.'
 }
 if ($TestMaterialPeakSupport -and $PeakSupportWitness) {throw 'Выберите один вариант проверки максимума.'}
@@ -166,6 +177,50 @@ if ($TraceAttempts) {
             throw 'Исходник связанной траектории отличается от проверочной сборки.'
         }
         $continuation=& (Join-Path $PSScriptRoot 'ASDNativeEnd/Add-LeadingCompressionTurn.ps1') -Source $continuation
+    }
+    if ($LocalPhaseAtTurn) {
+        $site='                    If material Is Nothing And mDesignIndex > 0 And previousFraction = 1# And factor = mPeak And _'
+        if ($continuation.Split([string[]]@($site),[StringSplitOptions]::None).Length -ne 2) {
+            throw 'Изменилась точка проверки поворота поля.'
+        }
+        $local=@'
+                    If material Is Nothing And mDesignIndex > 0 And previousFraction = 1# And factor > previousLoad And _
+                            found < factor - mPolicy.PeakTolerance(factor) And priorDistance > 0# And use < bandFloor Then
+                        If TestLargeFieldTurn(priorAccepted, anchor, field, moved, priorDistance) Then
+                            If Not TestCheckLocalTurn(priorAccepted, anchor, factor, phase, desiredCoordinate, h, found, field) Then GoTo RejectTrial
+                            mSolver.CopyTrial field, mActual
+                            use = mSolver.GoverningMaterialUse(False, point, kind, criticalStation:=side)
+                            moved = mSolver.SpatialFieldDistance(anchor, field)
+                        End If
+                    End If
+'@
+        if ($LocalTurnRectangular) {
+            $local=$local.Replace('h, found, field) Then GoTo RejectTrial','h, found, field, useRectangular:=True) Then GoTo RejectTrial')
+        }
+        if ($LocalTurnCompressionHandoff) {
+            $accept='                        If TestLargeFieldTurn(priorAccepted, anchor, field, moved, priorDistance) Then'
+            $local=$local.Replace($accept,$accept+[Environment]::NewLine+
+                '                            If TryAdvanceCompression(factor) Then AdvanceField = True: Exit Function')
+            $state='Private mCompressionAdvanceActive As Boolean, mCompressionSignPlanes As Boolean'
+            $continuation=$continuation.Replace($state,$state+[Environment]::NewLine+'Private mTestPhaseAfterCompression As Boolean')
+            $failed='        mCompressionAdvanceActive = False: mCompressionSignPlanes = False'
+            $continuation=$continuation.Replace($failed,$failed+[Environment]::NewLine+'        mTestPhaseAfterCompression = True')
+            $probe='    If TryAdvanceToPathOrigin(factor) Then AdvanceField = True: Exit Function'
+            $handoff=@'
+    If mTestPhaseAfterCompression Then
+        If TestAdvancePhaseOnly(factor) Then AdvanceField = True: Exit Function
+        mTestPhaseAfterCompression = False
+    End If
+'@
+            $continuation=$continuation.Replace($probe,$handoff+[Environment]::NewLine+$probe)
+            $phaseCode=[IO.File]::ReadAllText((Join-Path $PSScriptRoot 'ASDNativeEnd/PhaseOnlyAfterPrefix.txt'))
+            $mark="' Сравнивает два штатных корректора в одной фазе"
+            $phaseStart=$phaseCode.IndexOf($mark,[StringComparison]::Ordinal)
+            if ($phaseStart -lt 0) {throw 'Не найдена фазовая поправка для продолжения после сжатия.'}
+            $continuation += [Environment]::NewLine+"' -------------------- ДЛЯ ТЕСТОВ --------------------"+[Environment]::NewLine+$phaseCode.Substring($phaseStart)
+        }
+        $continuation=$continuation.Replace($site,$local+[Environment]::NewLine+$site)
+        $continuation += [Environment]::NewLine + [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'ASDNativeEnd/LocalPhaseAtTurn.txt'))
     }
     $hooks = @(
         @('mSolver.AcceptStep: mFields.Add field: mTrace.Add 1#, found: mAccepted = mAccepted + 1',

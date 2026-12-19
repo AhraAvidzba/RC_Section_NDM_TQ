@@ -1,0 +1,73 @@
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Сравнивает новый шаг с последним принятым в тензорной метрике, общей для любых нагрузок.
+Private Function TestLargeFieldTurn(ByRef previous() As Double, ByRef anchor() As Double, ByRef trial() As Double, _
+        ByVal moved As Double, ByVal last As Double) As Boolean
+    If moved <= last Or moved <= 0# Or last <= 0# Then Exit Function
+    Dim chord As Double
+    chord = mSolver.SpatialFieldDistance(previous, trial)
+    TestLargeFieldTurn = (chord ^ 2 - last ^ 2 - moved ^ 2 < last * moved) ' cos(theta) < 1/2.
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Проверяет ближайшее продолжение на коротких шагах. При отказе восстанавливает проверенное длинное поле.
+Private Function TestCheckLocalTurn(ByRef previous() As Double, ByRef anchor() As Double, ByVal factor As Double, _
+        ByRef phase() As Double, ByRef coordinate As Double, ByRef h As Double, ByRef found As Double, ByRef original() As Double, _
+        Optional ByVal useRectangular As Boolean = False) As Boolean
+    Dim shortPhase() As Double, shortTarget As Double, width As Double, reached As Double, priorDistance As Double
+    Dim fraction As Double, trial() As Double, actual() As Double, moved As Double, forward As Double
+    Dim trialUse As Double, cut As Long, i As Long, accepted As Boolean, revision As Long, channel As Long
+    Dim tangent() As Double, forecast() As Double, origin As Double, spacing As Double, previousLoad As Double, guess As Double
+    Dim fixedPhase As CCoupledFieldPhaseControl
+    revision = mSolver.AcceptedRevision
+    priorDistance = mSolver.SpatialFieldDistance(previous, anchor)
+    If useRectangular Then
+        tangent = anchor: forecast = anchor
+        For i = 1 To UBound(anchor): tangent(i) = anchor(i) - previous(i): Next i
+        If Not mSolver.SelectSpatialDirectionControl(previous, anchor, tangent, shortPhase, origin, spacing) Then
+            TestCheckLocalTurn = True ' Длинная проба ещё не отброшена.
+            Exit Function
+        End If
+        mTrace.ReadPoint mFields.Count - 1, fraction, previousLoad
+    End If
+    For cut = 1 To 3
+        If mBudget.IsExpired Then Exit Function
+        fraction = 0.5 ^ cut
+        width = fraction * priorDistance ' Новая плоскость использует длину своего входящего шага.
+        reached = 0#: moved = 0#: forward = 0#: trialUse = 0#
+        If useRectangular Then
+            mSolver.DiscardStep
+            For i = 1 To UBound(anchor): forecast(i) = anchor(i) + width * tangent(i) / spacing: Next i
+            shortTarget = origin + width: guess = factor + width * (factor - previousLoad) / spacing
+            Set fixedPhase = New CCoupledFieldPhaseControl: fixedPhase.Initialize shortPhase, shortTarget
+            accepted = mSolver.TryGuidedEquilibrium(mOffset, mDirection, shortPhase, shortTarget, guess, reached, forecast, _
+                width, mAbsolute, mRelative, mIterations, constraint:=fixedPhase, refinedControl:=True, _
+                acceptedFieldRadius:=width, acceptedLambda:=factor, rectangularFieldCorrection:=True)
+        Else
+            accepted = TryForwardSecant(previous, anchor, factor, shortPhase, shortTarget, width, reached, _
+                maximumLengthFactor:=fraction)
+        End If
+        If accepted Then
+            mSolver.CopyTrial trial, actual
+            moved = mSolver.SpatialFieldDistance(anchor, trial)
+            For i = 1 To UBound(shortPhase): forward = forward + shortPhase(i) * (trial(i) - anchor(i)): Next i
+            trialUse = mSolver.GoverningMaterialUse(False)
+            accepted = (reached > 0# And reached <= mMaximum And moved > 0# And moved <= 2# * width And _
+                forward >= 0.5 * GeomMax(moved, width) And trialUse <= 1# And _
+                mSolver.CandidateEquilibriumUse(mAbsolute, mRelative) <= 1#)
+        End If
+        If revision <> mSolver.AcceptedRevision Then InvalidInput "Локальная проба изменила материальный префикс."
+        channel = FreeFile
+        Open ThisWorkbook.Path & "\TestLocalPhaseAtTurn.csv" For Append As #channel
+        Write #channel, mFields.Count, factor, found, reached, cut, Abs(CLng(accepted)), width, forward, moved, trialUse, mBudget.ElapsedSeconds
+        Close #channel
+        If accepted Then
+            phase = shortPhase: coordinate = shortTarget: h = width: found = reached
+            TestCheckLocalTurn = True
+            Exit Function
+        End If
+    Next cut
+    mSolver.DiscardStep
+    If Not mBudget.IsExpired Then _
+        TestCheckLocalTurn = mSolver.TryRestoreControlledTrial(mOffset, mDirection, phase, coordinate, found, original, mAbsolute, mRelative)
+End Function
