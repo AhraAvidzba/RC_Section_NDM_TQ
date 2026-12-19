@@ -3,8 +3,10 @@
 param(
     [Parameter(Mandatory)][string]$SourceRoot,
     [Parameter(Mandatory)][string]$Destination,
+    [string]$ProductionSentinel,
     [switch]$RoutePlanarToASD,
-    [switch]$TraceAttempts
+    [switch]$TraceAttempts,
+    [switch]$LeadCompressionTurn
 )
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path -LiteralPath 'D:\CodexScratch\RC_Section_NDM_TQ').Path+'\'
@@ -18,6 +20,12 @@ $build=Get-Content -LiteralPath (Join-Path $source 'docs/regression/CodeUpdate.j
 $book='docs/regression/Test.xlsm'
 $hash=(Get-FileHash -LiteralPath (Join-Path $source $book) -Algorithm SHA256).Hash
 if (-not $build.Compiled -or $build.ProductionChanged -or $build.WorkbookSHA256 -ne $hash) {throw 'Не подтверждена исходная сборка.'}
+if ($LeadCompressionTurn -and !$TraceAttempts) {throw 'Для испытания ранней поправки требуется запись попыток.'}
+$production='workbook/output/RC_Section_NDM.xlsm'
+$sentinel=if ($ProductionSentinel) {(Resolve-Path -LiteralPath $ProductionSentinel).Path} else {Join-Path $source $production}
+if ((Get-FileHash -LiteralPath $sentinel -Algorithm SHA256).Hash -cne $build.ProductionSHA256) {
+    throw 'Контрольный образ рабочей книги не согласован с исходной сборкой.'
+}
 $module='CCoupledFieldPeakSearch'
 if ($module -notin $build.Modules) {throw 'Для записи требуется версия класса из проверенной сборки.'}
 $code=[IO.File]::ReadAllText((Join-Path $source "src/$module.cls"),[Text.Encoding]::UTF8)
@@ -50,9 +58,8 @@ End Sub
 foreach ($folder in 'docs/regression','src','tests','tools/build_workbook','workbook/output','Temp') {
     [void](New-Item -ItemType Directory -Path (Join-Path $target $folder) -Force)
 }
-foreach ($file in $book,'workbook/output/RC_Section_NDM.xlsm') {
-    Copy-Item -LiteralPath (Join-Path $source $file) -Destination (Join-Path $target $file)
-}
+Copy-Item -LiteralPath (Join-Path $source $book) -Destination (Join-Path $target $book)
+Copy-Item -LiteralPath $sentinel -Destination (Join-Path $target $production)
 Get-ChildItem -LiteralPath (Join-Path $source 'tools/build_workbook') -File | Where-Object Extension -in '.ps1','.json' |
     ForEach-Object {Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $target 'tools/build_workbook')}
 [IO.File]::WriteAllText((Join-Path $target "src/$module.cls"),$code+[Environment]::NewLine,[Text.UTF8Encoding]::new($true))
@@ -63,6 +70,13 @@ $ErrorActionPreference='Stop'
 if ($TraceAttempts) {
     # Только в копии для диагностики. Записывает путь и при остановке до вызова Confirm.
     $continuation = [IO.File]::ReadAllText((Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../src/Solver/CCoupledFieldContinuation.cls')).Path)
+    if ($LeadCompressionTurn) {
+        $compiled=[IO.File]::ReadAllText((Join-Path $source 'src/CCoupledFieldContinuation.cls'))
+        if ($continuation.Replace("`r`n","`n") -cne $compiled.Replace("`r`n","`n")) {
+            throw 'Исходник связанной траектории отличается от проверочной сборки.'
+        }
+        $continuation=& (Join-Path $PSScriptRoot 'ASDNativeEnd/Add-LeadingCompressionTurn.ps1') -Source $continuation
+    }
     $hooks = @(
         @('mSolver.AcceptStep: mFields.Add field: mTrace.Add 1#, found: mAccepted = mAccepted + 1',
           'TestAttempt True, predictor, cut, stage, h, found, use'),

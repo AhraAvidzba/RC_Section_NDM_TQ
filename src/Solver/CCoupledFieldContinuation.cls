@@ -607,7 +607,9 @@ InspectSolvedTrial:
                 moved = mSolver.SpatialFieldDistance(anchor, field)
                 If found > 0# And found <= mMaximum And use <= 1# And moved > 0# And _
                         mSolver.CandidateEquilibriumUse(mAbsolute, mRelative) <= 1# Then
-                    If material Is Nothing And previousFraction = 1# And found < factor - mPolicy.PeakTolerance(factor) And use < bandFloor Then
+                    ' На самом максимуме сохраняем штатную проверку спада. Поправка сжатия нужна при развороте после восстановления нагрузки ниже максимума.
+                    If material Is Nothing And previousFraction = 1# And factor < mPeak And factor > previousLoad And _
+                            found < factor - mPolicy.PeakTolerance(factor) And use < bandFloor Then
                         If IsCompressionAdvanceTurn(field, moved, h) Then
                             If TryAdvanceCompression(factor) Then AdvanceField = True: Exit Function
                             If mBudget.IsExpired Then Exit Function
