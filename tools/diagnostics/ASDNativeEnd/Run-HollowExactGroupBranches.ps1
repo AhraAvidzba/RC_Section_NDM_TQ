@@ -12,10 +12,14 @@ param(
     [switch]$AcceptedPhaseRadius,
     [switch]$ArcMinimax,
     [switch]$ArcCuts,
+    [switch]$ProtectMaterialFaces,
+    [ValidateRange(0.0625,0.875)][double]$DefectFraction,
     [ValidateRange(1,180)][int]$PhaseCalls = 40,
     [switch]$PreferProjectedPhase,
     [switch]$ProbeDirections,
-    [ValidateSet('Window','Last','Tangent','TangentThenWindow','FiniteTangent')][string]$PhaseDirection = 'Window',
+    [switch]$ProbeSeeds,
+    [switch]$ColdWindowHandoff,
+    [ValidateSet('Window','Last','Tangent','TangentThenWindow','FiniteTangent','WindowThenLast')][string]$PhaseDirection = 'Window',
     [ValidateRange(0.001,2.0)][double]$InitialPhasePermille = 0.05,
     [ValidateRange(0.001,2.0)][double]$MaximumPhasePermille = 0.25,
     [ValidateRange(1,240)][int]$SearchSeconds,
@@ -35,9 +39,21 @@ if ($FollowPhase -and ($InitialPhasePermille -gt $MaximumPhasePermille -or $PSBo
 if ($AcceptedPhaseRadius -and !$FollowPhase) { throw 'Радиус от опоры применяется к оконной фазе.' }
 if ($ArcMinimax -and (!$ProjectedLoad -or !$ArcPlanes)) { throw 'Минимаксная дуга требует исключения нагрузки и геометрических строк.' }
 if ($ArcCuts -and !$ArcMinimax) { throw 'Касательные к вынесенным пробам применимы в минимаксной дуге.' }
+if ($ProtectMaterialFaces -and !$ArcMinimax) { throw 'Материальные грани уточняют минимаксную дугу.' }
+if ($PSBoundParameters.ContainsKey('DefectFraction') -and (!$ArcMinimax -or $ProtectMaterialFaces)) {
+    throw 'Постепенное снятие невязки проверяется отдельно от ограничения материальных ветвей.'
+}
 if ($PreferProjectedPhase -and (!$FollowPhase -or !$ProjectedLoad)) { throw 'Порядок поправок применим только в оконной фазе с резервом.' }
 if ($ProbeDirections -and (!$FollowPhase -or !$ArcMinimax)) { throw 'Сравнение направлений требует минимаксной оконной фазы.' }
-if ($ProbeDirections -and $PhaseDirection -eq 'TangentThenWindow') { throw 'Смена направления проверяется при продолжении.' }
+if ($ProbeDirections -and $PhaseDirection -in @('TangentThenWindow','WindowThenLast')) {
+    throw 'Смена направления проверяется при продолжении.'
+}
+if ($ProbeSeeds -and (!$FollowPhase -or !$ArcMinimax -or $ProbeDirections -or $PhaseDirection -ne 'Window')) {
+    throw 'Сравнение прогнозов требует отдельной пробы минимаксного корректора с оконной фазой.'
+}
+if ($ColdWindowHandoff -and (!$FollowPhase -or !$ArcMinimax -or $ProbeDirections -or $ProbeSeeds)) {
+    throw 'Холодное переключение проверяется только при непрерывном фазовом продолжении.'
+}
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../..')).Path
 $Source = (Resolve-Path -LiteralPath $Source).Path
 $DiagnosticSources = (Resolve-Path -LiteralPath $DiagnosticSources).Path
@@ -47,7 +63,9 @@ $Output = [IO.Directory]::CreateDirectory($Output).FullName
 $packetDirectory = [IO.Directory]::CreateDirectory((Join-Path $Output 'docs/regression')).FullName
 $case = [IO.Directory]::CreateDirectory((Join-Path $Output 'Cases/full-34-1')).FullName
 $packetNames = @('CondensedPrefix.bin')
-if ($TerminalWitness) { $packetNames += 'MaterialEndWitness.bin' }
+if ($ColdWindowHandoff) { $packetNames = @() }
+elseif ($TerminalWitness) { $packetNames += 'MaterialEndWitness.bin' }
+elseif ($ProbeSeeds) { $packetNames += 'WindowSeedWitnesses.bin' }
 elseif (!$FollowPhase) { $packetNames += 'HollowCompressionProbe.bin' }
 foreach ($file in $packetNames) {
     Copy-Item -LiteralPath (Join-Path $Plan $file) -Destination (Join-Path $packetDirectory $file)
@@ -63,12 +81,15 @@ function Read-Code([string]$Path) {
     return $code.Substring($start)
 }
 
-function Test-CompletedRpcResult($errorRecord, [string]$caseDirectory) {
-    if ($errorRecord.Exception.ToString() -notmatch '0x80010100') { return $false }
+function Test-CompletedCalculation([string]$caseDirectory) {
     if (!(Test-Path -LiteralPath (Join-Path $caseDirectory 'TestAcceptedBranch.bin'))) { return $false }
     $reportPath = Join-Path $caseDirectory 'RC_Section_NDM_execution_report.txt'
     if (!(Test-Path -LiteralPath $reportPath)) { return $false }
     return (Get-Content -LiteralPath $reportPath -Raw).Contains('Пакетный расчет завершен.')
+}
+
+function Test-CompletedRpcResult($errorRecord, [string]$caseDirectory) {
+    return ($errorRecord.Exception.ToString() -match '0x80010100' -and (Test-CompletedCalculation $caseDirectory))
 }
 
 $codes = [ordered]@{}
@@ -235,18 +256,36 @@ if ($ProjectedLoad) {
         $replaceFrom = $projected.IndexOf('                solved = hybrid.TrySolveLeastSquaresTrust', [StringComparison]::Ordinal)
         $replaceTo = $projected.IndexOf('                If Not projectedLoad.TryUnpack', [StringComparison]::Ordinal)
         if ($replaceFrom -lt 0 -or $replaceTo -le $replaceFrom) { throw 'Недоступна замена режима исключения нагрузки.' }
+        $arcCall = @'
+                solved = projectedLoad.TrySolveArcMinimax(projectedInitial, remainingCalls, projectedResult, geometricEvaluations, _
+                    {ARC_CUTS}, supportCuts, initialArcNorm, bestArcNorm, {MATERIAL_FACES}, materialPasses)
+'@
+        if ($PSBoundParameters.ContainsKey('DefectFraction')) {
+            $arcCall = @'
+                Dim reachedDefect As Double, defectAttempts As Long
+                solved = projectedLoad.TestSolveDefectArc(projectedInitial, remainingCalls, {DEFECT_FRACTION}, projectedResult, _
+                    geometricEvaluations, {ARC_CUTS}, supportCuts, initialArcNorm, bestArcNorm, reachedDefect, defectAttempts)
+                seedName = seedName & "; снятая доля исходной невязки " & CStr(reachedDefect) & "; стадий " & CStr(defectAttempts)
+'@.Replace('{DEFECT_FRACTION}', $DefectFraction.ToString('G17',[Globalization.CultureInfo]::InvariantCulture))
+        }
         $search = @'
-                Dim geometricEvaluations As Long, supportCuts As Long
-                solved = projectedLoad.TrySolveArcMinimax(projectedInitial, remainingCalls, projectedResult, geometricEvaluations, {ARC_CUTS}, supportCuts)
+                Dim geometricEvaluations As Long, supportCuts As Long, materialPasses As Long
+                Dim initialArcNorm As Double, bestArcNorm As Double
+                initialArcNorm = -1#: bestArcNorm = -1#
+{ARC_CALL}
                 mHybridEvaluations = mHybridEvaluations + geometricEvaluations
                 seedName = seedName & "; минимакс с геометрией дуги; проб " & CStr(geometricEvaluations)
                 seedName = seedName & "; касательных " & CStr(supportCuts)
+                If materialPasses > 0 Then seedName = seedName & "; поправок с материальными гранями " & CStr(materialPasses)
+                If initialArcNorm >= 0# Then seedName = seedName & "; норма начальная " & CStr(initialArcNorm) & "; лучшая " & CStr(bestArcNorm)
                 If Not solved Then
                     mReducedFieldDetails = seedName
                     GoTo RestoreContext
                 End If
 '@
+        $search = $search.Replace('{ARC_CALL}', $arcCall)
         $search = $search.Replace('{ARC_CUTS}', $(if ($ArcCuts) { 'True' } else { 'False' }))
+        $search = $search.Replace('{MATERIAL_FACES}', $(if ($ProtectMaterialFaces) { 'True' } else { 'False' }))
         $projected = $projected.Remove($replaceFrom, $replaceTo - $replaceFrom).Insert($replaceFrom, $search + "`n")
     }
     $codes['CCoupledNewtonSolver'] = $sourceCode.Remove($first, $last - $first).Insert($first,
@@ -274,8 +313,11 @@ if ($TerminalWitness -or $FollowPhase) {
         $maxWidth = ($MaximumPhasePermille/1000).ToString('G17',$culture)
         $reserve = if ($ProjectedLoad) { 'True' } else { 'False' }
         $preferred = if ($PreferProjectedPhase) { 'True' } else { 'False' }
-        $kind = @{'Window'=0; 'Last'=1; 'Tangent'=2; 'TangentThenWindow'=3; 'FiniteTangent'=4}[$PhaseDirection]
-        if ($ProbeDirections) {
+        $kind = @{'Window'=0; 'Last'=1; 'Tangent'=2; 'TangentThenWindow'=3; 'FiniteTangent'=4; 'WindowThenLast'=5}[$PhaseDirection]
+        if ($ProbeSeeds) {
+            $followCall = "        TestCompareWindowSeeds factor, $PhaseCalls" + "`n" +
+                '        StopUnfinished mBudget.IsExpired, "Завершены локальные пробы от заданных прогнозов."'
+        } elseif ($ProbeDirections) {
             $onlyDirection = if ($PSBoundParameters.ContainsKey('PhaseDirection')) { $kind } else { -1 }
             $followCall = "        TestProbePhaseDirections factor, $startWidth, $maxWidth, $onlyDirection, $PhaseCalls" + "`n" +
                 '        StopUnfinished mBudget.IsExpired, "Завершено сравнение фазовых направлений."'
@@ -285,7 +327,26 @@ if ($TerminalWitness -or $FollowPhase) {
         $followSource = 'TestWindowPhaseContinuation.txt'
     }
     $followCode = Get-Content -LiteralPath (Join-Path $PSScriptRoot $followSource) -Raw -Encoding UTF8
-    $codes['CCoupledFieldContinuation'] = $codes['CCoupledFieldContinuation'].Replace($hook, $followCall) + "`n" + $followCode
+    if ($ProbeSeeds) { $followCode += "`n" + (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TestWindowSeedComparison.txt') -Raw -Encoding UTF8) }
+    $continuation = $codes['CCoupledFieldContinuation'].Replace($hook, $followCall) + "`n" + $followCode
+    if ($ColdWindowHandoff) {
+        $insertion = @'
+        NotifyProgress
+        If mBudget.IsExpired Then StopUnfinished True: Exit Sub
+        If Not AdvanceField(factor) Then
+'@
+        $recorded = '    If designBranch Is Nothing Then TestLoadCondensedPrefix fields, trace'
+        $entry = "    If designBranch Is Nothing Then`n$followCall`n        Exit Sub`n    End If"
+        if (!$continuation.Contains($insertion) -or !$continuation.Contains($recorded) -or !$continuation.Contains($entry)) {
+            throw 'Недоступна точка холодного переключения по принятой истории.'
+        }
+        $coldCall = "        If TestColdWindowHandoff(factor, $maxWidth, $reserve, $preferred, $kind, $PhaseCalls) Then Exit Sub"
+        $continuation = $continuation.Replace($recorded + "`n", '').Replace($entry + "`n", '').Replace(
+            $insertion, $insertion.Replace('        If Not AdvanceField(factor) Then', $coldCall + "`n" + '        If Not AdvanceField(factor) Then'))
+        $continuation = [regex]::Replace($continuation,'(?ms)^Private Sub TestLoadCondensedPrefix\(.*?^End Sub\n','')
+        $continuation += "`n" + (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TestColdWindowHandoff.txt') -Raw -Encoding UTF8)
+    }
+    $codes['CCoupledFieldContinuation'] = $continuation
 }
 if ($FollowPhase) {
     $site = @'
@@ -432,18 +493,30 @@ try {
         InitialPhasePermille = $InitialPhasePermille; MaximumPhasePermille = $MaximumPhasePermille;
         SearchSeconds = $actualSearchSeconds; ArcMinimax = [bool]$ArcMinimax; ArcCuts = [bool]$ArcCuts; PhaseCalls = $PhaseCalls;
         PreferProjectedPhase = [bool]$PreferProjectedPhase; ProbeDirections = [bool]$ProbeDirections;
-        PhaseDirection = $PhaseDirection }
+        PhaseDirection = $PhaseDirection; ProbeSeeds = [bool]$ProbeSeeds; ProtectMaterialFaces = [bool]$ProtectMaterialFaces;
+        DefectFraction = $DefectFraction; ColdWindowHandoff = [bool]$ColdWindowHandoff }
     if ($TerminalWitness -or $FollowPhase) {
         if (!$readbackError) {
             try {
-                $result = $book.Names.Item('rngStrengthSummaryAnchor').RefersToRange.Cells.Item(1,1).Resize(1,55).Value2
-                $passport['Strength'] = @(for ($i = 1; $i -le 55; $i++) { $result.GetValue(1, $i) })
+                $names = $book.Names
+                $anchor = if ($names) { $names.Item('rngStrengthSummaryAnchor') }
+                $range = if ($anchor) { $anchor.RefersToRange }
+                if ($range) {
+                    $result = $range.Cells.Item(1,1).Resize(1,55).Value2
+                    $passport['Strength'] = @(for ($i = 1; $i -le 55; $i++) { $result.GetValue(1, $i) })
+                } elseif (Test-CompletedCalculation $case) {
+                    $readbackError = 'StrengthSummaryUnavailable'
+                } else {
+                    throw 'Недоступна сводка Results и нет завершённого журнала расчёта.'
+                }
             } catch {
                 if (!(Test-CompletedRpcResult $_ $case)) { throw }
                 $readbackError = '0x80010100'
             }
         }
         $measure = if ($TerminalWitness) { 'TestMaterialWitness.csv' }
+            elseif ($ProbeSeeds) { 'TestWindowSeedComparison.csv' }
+            elseif ($ColdWindowHandoff -and !(Test-Path -LiteralPath (Join-Path $case 'TestWindowPhase.csv'))) { 'TestAdvanceTime.csv' }
             elseif ($ProbeDirections) { 'TestPhaseDirections.csv' } else { 'TestWindowPhase.csv' }
         Get-Content -LiteralPath (Join-Path $case $measure)
     } else {

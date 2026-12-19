@@ -1,0 +1,89 @@
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Измеряет область притяжения оконной поправки при неизменной материальной истории.
+' Первую проверку делает с известным полем и заданной нагрузкой, затем исправляет смешанные прогнозы.
+Private Sub TestCompareWindowSeeds(ByVal factor As Double, ByVal maximumCalls As Long)
+    Dim anchor() As Double, previous() As Double, motion() As Double, phase() As Double
+    Dim origin As Double, spacing As Double, rate As Double
+    If Not TestPreparePhaseDirection(0, factor, anchor, previous, motion, phase, origin, spacing, rate) Then _
+        InvalidInput "Не подготовлена оконная фаза сравнения прогнозов."
+
+    Dim source As String: source = ThisWorkbook.Path & "\..\..\docs\regression\WindowSeedWitnesses.bin"
+    Dim count As Long, degrees As Long, channel As Long, i As Long, j As Long
+    channel = FreeFile
+    Open source For Binary Access Read As #channel
+    Get #channel, , count: Get #channel, , degrees
+    If count < 1 Or count > 4 Or degrees <> UBound(anchor) Or LOF(channel) <> 8 + 8 * count * (degrees + 1) Then
+        Close #channel
+        InvalidInput "Неверная запись опорных полей для сравнения прогнозов."
+    End If
+    Dim factors() As Double, points() As Double
+    ReDim factors(1 To count), points(1 To degrees, 1 To count)
+    For j = 1 To count
+        Get #channel, , factors(j)
+        For i = 1 To degrees: Get #channel, , points(i, j): Next i
+    Next j
+    Close #channel
+
+    Dim id As Long, revision As Long, step As Long, share As Double, shares As Variant, ready As Boolean
+    Dim goal() As Double, seed() As Double, actual() As Double, field() As Double, load(1 To 6) As Double
+    Dim width As Double, guess As Double, value As Double, use As Double, errorUse As Double
+    Dim advance As Double, length As Double, detail As String
+    shares = Array(-1#, 0#, 0.25, 0.5, 0.75, 0.9, 1#) ' Отрицательное значение отмечает прямую проверку известного поля.
+    revision = mSolver.AcceptedRevision
+    ReDim goal(1 To degrees), seed(1 To degrees)
+    For j = 1 To count
+        width = 0#
+        For i = 1 To degrees
+            goal(i) = points(i, j): width = width + phase(i) * (goal(i) - anchor(i))
+        Next i
+        If width <= 0# Or mSolver.SpatialFieldDistance(anchor, goal) > 2# * width Then _
+            InvalidInput "Контрольное поле лежит за пределами допустимой дуги."
+        For i = 1 To degrees: seed(i) = anchor(i) + (width / spacing) * motion(i): Next i
+        For step = LBound(shares) To UBound(shares)
+            If mBudget.IsExpired Then Exit Sub
+            id = id + 1: share = shares(step)
+            guess = factors(j): field = goal
+            If share >= 0# And share < 1# Then
+                guess = (1# - share) * (factor + width * rate) + share * factors(j)
+                For i = 1 To degrees: field(i) = (1# - share) * seed(i) + share * goal(i): Next i
+            End If
+            TestRecordPhasePrediction id, guess, field, phase
+            mSolver.DiscardStep
+            value = 0#: use = 0#: errorUse = 0#: advance = 0#: length = 0#
+            If share < 0# Then
+                For i = 1 To 6: load(i) = mOffset(i) + guess * mDirection(i): Next i
+                ready = mSolver.TryCheckForceField(load, field, mAbsolute, mRelative)
+                If ready Then value = guess
+            Else
+                ready = TestSolveWindowPhase(2, phase, origin + width, width, guess, factor, value, field, maximumCalls)
+            End If
+            detail = mSolver.TestGroupProbeDetails
+            If ready Then
+                mSolver.CopyTrial field, actual
+                length = mSolver.SpatialFieldDistance(anchor, field)
+                For i = 1 To degrees: advance = advance + phase(i) * (field(i) - anchor(i)): Next i
+                use = mSolver.GoverningMaterialUse(False): errorUse = mSolver.CandidateEquilibriumUse(mAbsolute, mRelative)
+                ready = (value > 0# And value <= mMaximum And length > 0# And length <= 2# * width And _
+                    advance >= 0.5 * GeomMax(width, length) And use <= 1# And errorUse <= 1#)
+            End If
+            If ready Then
+                channel = FreeFile
+                Open ThisWorkbook.Path & "\TestWindowSeedFields.bin" For Binary Access Write As #channel
+                Seek #channel, LOF(channel) + 1
+                Put #channel, , id: Put #channel, , value
+                For i = 1 To degrees: Put #channel, , field(i): Next i
+                Close #channel
+            End If
+            If mSolver.AcceptedRevision <> revision Then InvalidInput "Проба прогноза изменила материальную историю."
+            channel = FreeFile
+            Open ThisWorkbook.Path & "\TestWindowSeedComparison.csv" For Append As #channel
+            Write #channel, id, j, share, width, guess, Abs(CLng(ready)), value, use, errorUse, length, advance, mBudget.ElapsedSeconds
+            Close #channel
+            channel = FreeFile
+            Open ThisWorkbook.Path & "\TestWindowSeedMethod.tsv" For Append As #channel
+            Print #channel, id & vbTab & detail
+            Close #channel
+            mSolver.DiscardStep
+        Next step
+    Next j
+End Sub

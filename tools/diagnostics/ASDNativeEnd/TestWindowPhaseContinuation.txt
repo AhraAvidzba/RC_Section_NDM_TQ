@@ -2,23 +2,34 @@
 ' Рассчитывает новое равновесие по секущей окна принятых полей и управляет шириной шага.
 Private Sub TestFollowWindowPhase(ByVal factor As Double, ByVal initialWidth As Double, _
         ByVal maximumWidth As Double, ByVal projectedReserve As Boolean, ByVal projectedFirst As Boolean, _
-        Optional ByVal directionKind As Long = 0, Optional ByVal phaseCalls As Long = 40)
+        Optional ByVal directionKind As Long = 0, Optional ByVal phaseCalls As Long = 40, _
+        Optional ByVal applySearchStops As Boolean = False)
     Dim width As Double, done As Boolean, adaptive As Boolean, direction As Long, maximumCalls As Long, startingUse As Double
+    Dim followTurn As Boolean, alignment As Double
     width = initialWidth
     adaptive = (directionKind = 3): direction = directionKind
     If adaptive Then
         direction = 2: startingUse = mSolver.GoverningMaterialUse(True)
     End If
+    followTurn = (directionKind = 5)
+    If followTurn Then direction = 0
     Do While Not mBudget.IsExpired
         maximumCalls = phaseCalls
         If adaptive And direction = 0 Then maximumCalls = 40
-        If Not TestAdvanceWindowPhase(factor, width, done, projectedReserve, projectedFirst, direction, maximumCalls) Then Exit Do
+        If Not TestAdvanceWindowPhase(factor, width, done, projectedReserve, projectedFirst, direction, maximumCalls, alignment) Then Exit Do
         If done Then
             If FinishMaterialEnd Then Exit Sub
+        End If
+        If applySearchStops Then
+            If FinishPathOrigin(factor) Then Exit Sub
+            If StopAtObservedDrop(factor) Then Exit Sub
+            If FinishSearchBound(factor) Then Exit Sub
         End If
         If adaptive And direction = 2 Then
             If mSolver.GoverningMaterialUse(True) - startingUse >= 0.002 Then direction = 0
         End If
+        ' После выраженного поворота последнее принятое приращение описывает новую ветвь точнее длинного окна.
+        If followTurn And alignment < Sqr(0.5) Then direction = 1
         width = GeomMin(maximumWidth, 1.3 * width)
     Loop
     StopUnfinished mBudget.IsExpired, "Оконное фазовое продолжение не подтвердило материальное окончание."
@@ -28,7 +39,7 @@ End Sub
 ' Сохраняет геометрию физического шага и подбирает его ширину без сброса принятой истории.
 Private Function TestAdvanceWindowPhase(ByRef factor As Double, ByRef width As Double, _
         ByRef done As Boolean, ByVal projectedReserve As Boolean, ByVal projectedFirst As Boolean, _
-        ByVal directionKind As Long, ByVal maximumCalls As Long) As Boolean
+        ByVal directionKind As Long, ByVal maximumCalls As Long, ByRef alignment As Double) As Boolean
     Dim anchor() As Double, previous() As Double, motion() As Double, phase() As Double
     Dim field() As Double, forecast() As Double, actual() As Double, original() As Double
     Dim origin As Double, spacing As Double, coordinate As Double, current As Double, guess As Double, rate As Double
@@ -99,6 +110,8 @@ Private Function TestAdvanceWindowPhase(ByRef factor As Double, ByRef width As D
                 mSolver.AcceptStep: mFields.Add field: mTrace.Add 1#, current: mAccepted = mAccepted + 1
                 If current > mPeak Then mPeak = current: mPeakIndex = mFields.Count: mPeakActual = actual
                 If done Then StoreAcceptedMaterialEnd current, use, point, side, kind
+                alignment = 1#
+                If moved > 0# Then alignment = forward / moved
                 factor = current: TestAdvanceWindowPhase = True
                 Exit Function
             End If

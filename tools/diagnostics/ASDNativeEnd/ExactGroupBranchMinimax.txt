@@ -61,12 +61,25 @@ End Function
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Передаёт геометрические строки в физических координатах после исключения нагрузки.
 Friend Function TestCopyArcPlanes(ByRef coordinates() As Double, ByRef widths() As Double, _
-        ByRef planes() As Double, ByRef bounds() As Double, ByRef count As Long) As Boolean
+        ByRef planes() As Double, ByRef bounds() As Double, ByRef count As Long, _
+        Optional ByVal includeMaterial As Boolean = False) As Boolean
     Dim full() As Double, gradient() As Double, directions() As Double, slope As Double
     If Not TryRestore(coordinates, full, gradient, slope) Then Exit Function
     CopyPhaseDirections gradient, slope, directions
     ReDim Preserve directions(1 To mCount, 1 To UBound(widths))
-    TestCopyArcPlanes = mOwner.TestPhaseMaterialPlanes(mSource, full, directions, widths, planes, bounds, count, mRadius, False)
+    TestCopyArcPlanes = mOwner.TestPhaseMaterialPlanes(mSource, full, directions, widths, planes, bounds, count, mRadius, includeMaterial)
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Добавляет нарушенные материальные и геометрические строки к одной линейной поправке.
+Friend Function TestMinimizePhasePlanes(ByRef matrix() As Double, ByRef residual() As Double, _
+        ByRef widths() As Double, ByRef planes() As Double, ByRef bounds() As Double, ByVal count As Long, _
+        ByRef correction() As Double, ByRef predicted As Double) As Boolean
+    If count <= 0 Then Exit Function
+    ReDim Preserve planes(1 To UBound(widths), 1 To count), bounds(1 To count)
+    Dim optimizer As New CCoupledMinimaxStep
+    TestMinimizePhasePlanes = TestMinimizeDelayedRows(optimizer, matrix, residual, widths, planes, bounds, _
+        correction, predicted, ThisWorkbook.Path)
 End Function
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------

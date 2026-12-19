@@ -33,14 +33,19 @@ def take_fields(arc, state, fields):
         arc['CHECK']['take'](section, law, dense, field)
 
 
-def verify_vba_case(arc, state, pilot, label, prefix_size, search_seconds):
+def verify_vba_case(arc, state, pilot, label, prefix_size, search_seconds, cold=False):
     """Сверяет опубликованный результат, историю, физический шаг и равновесие каждой точки."""
     case = pilot / label / 'Cases/full-34-1'
     passport = GUIDE['read'](case / 'NativeRun.json')
     assert passport['ReadOnly'] and passport['FollowPhase'] and not passport['TerminalWitness']
     if 'SearchSeconds' in passport:
         assert passport['SearchSeconds'] == search_seconds
-    prefix = read_field_trace(pilot / label / 'docs/regression/CondensedPrefix.bin')
+    packet = pilot / label / 'docs/regression/CondensedPrefix.bin'
+    if cold:
+        assert not packet.exists() and passport['ColdWindowHandoff']
+        prefix = state[-2]
+    else:
+        prefix = read_field_trace(packet)
     states = read_field_trace(case / 'TestAcceptedBranch.bin')
     assert len(prefix) == prefix_size
     np.testing.assert_array_equal(states[:len(prefix)], prefix)
@@ -57,14 +62,15 @@ def verify_vba_case(arc, state, pilot, label, prefix_size, search_seconds):
     for row, field in zip(rows, states[len(prefix):, 2:]):
         index, _, _, _, width, factor, use, _, moved, forward, _, _ = row[:12]
         index = int(index)
-        older = law.coordinates(states[index-16, 2:])
+        phase_direction = row[12] if len(row) == 13 else 0.
+        older = law.coordinates(states[index-(2 if phase_direction == 1. else 16), 2:])
         anchor = law.coordinates(states[index-1, 2:])
         trial = law.coordinates(field)
         length = law.norm(trial-anchor)
         chord = law.norm(anchor-older)
         advance = (law.norm(trial-older)**2-chord**2-length**2)/(2.*chord)
         np.testing.assert_allclose(length, 1000.*moved, atol=1.e-8, rtol=0.)
-        if len(row) == 12 or row[12] == 0.:
+        if phase_direction in (0., 1.):
             np.testing.assert_allclose(advance, 1000.*forward, atol=1.e-8, rtol=0.)
         assert 0. < moved <= 2.*width and forward >= .5*max(moved, width)
         checked = arc['CHECK']['verify_trial'](section, law, dense, field, offset+factor*direction)
