@@ -22,6 +22,7 @@ param([Parameter(Mandatory)][string]$Destination,
       [switch]$TraceSpectralTangent,
       [string]$CondensedWitness,
       [string]$CondensedPrefix,
+      [string]$OutgoingPrefix,
       [ValidateRange(0,10000)][int]$CondensedProbePoint,
       [switch]$CondensedSearch,
       [switch]$CachePeakSupportHistory,
@@ -40,6 +41,9 @@ if ($CheckForceResidual -and !$ReuseForceResidual) {throw 'Для сверки �
 if ($CheckCompactBranchProbe -and !$CompactBranchProbe) {throw 'Для сверки проб требуется сокращённая сборка.'}
 if ($CondensedWitness -and ($Replay -or $Mode -ne 'peak')) {throw 'Готовое плечо проверяется в холодном быстром поиске.'}
 if ($CondensedPrefix -and ($Replay -or $CondensedWitness -or $Mode -ne 'peak')) {throw 'Выберите один записанный префикс для быстрой проверки.'}
+if ($OutgoingPrefix -and ($Replay -or $CondensedWitness -or $CondensedPrefix -or $CondensedProbePoint -or $CondensedSearch -or $Mode -ne 'full')) {
+    throw 'Сравнение прогнозов использует одну записанную историю полного расчёта.'
+}
 if ($CondensedProbePoint -and ($CondensedProbePoint -lt 3 -or $Replay -or $CondensedWitness -or $CondensedPrefix -or $Mode -ne 'peak')) {
     throw 'Номер пробной точки задаётся для отдельного холодного быстрого поиска.'
 }
@@ -380,11 +384,25 @@ Private mTestSupportFactor As Double, mTestSupportError As Double
     }
     $sources.CCoupledNewtonSolver+=[Environment]::NewLine+[IO.File]::ReadAllText((Join-Path $PSScriptRoot 'CondensedModes.txt'))
 }
-if ($CondensedPrefix) {
+if ($CondensedPrefix -or $OutgoingPrefix) {
     $site='    CopyInitial fields, trace'
     $hook='    TestLoadCondensedPrefix fields, trace'+[Environment]::NewLine+$site
     $sources.CCoupledFieldContinuation=Replace-SingleFragment $sources.CCoupledFieldContinuation $site $hook
     $sources.CCoupledFieldContinuation+=[Environment]::NewLine+[IO.File]::ReadAllText((Join-Path $PSScriptRoot 'CondensedPrefix.txt'))
+}
+if ($OutgoingPrefix) {
+    $site='    mSolver.UseJointSpectralTangent'
+    $follow=$sources.CCoupledFieldContinuation.Replace("`r`n","`n")
+    $entry=$site+"`n"+'    If FinishPathOrigin(factor) Then Exit Sub'
+    $body=@'
+    mSolver.UseJointSpectralTangent
+    TestCompareOutgoingPredictions factor
+    StopUnfinished mBudget.IsExpired, "Выполнены локальные пробы от сохранённой опоры."
+    Exit Sub
+    If FinishPathOrigin(factor) Then Exit Sub
+'@
+    $sources.CCoupledFieldContinuation=(Replace-SingleFragment $follow $entry $body)+[Environment]::NewLine+
+        [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'OutgoingProbes.txt'))
 }
 foreach ($directory in 'docs/regression','src','tests','tools/build_workbook','workbook/output','Temp') {
     [void](New-Item -ItemType Directory -Path (Join-Path $target $directory))
@@ -402,8 +420,9 @@ if ($CondensedWitness) {
     Copy-Item -LiteralPath $candidate -Destination $copy
     if ((Get-FileHash -LiteralPath $candidate).Hash -cne (Get-FileHash -LiteralPath $copy).Hash) {throw 'Копия уточнения повреждена.'}
 }
-if ($CondensedPrefix) {
-    $candidate=(Resolve-Path -LiteralPath $CondensedPrefix).Path
+if ($CondensedPrefix -or $OutgoingPrefix) {
+    $prefixPath=if ($OutgoingPrefix) {$OutgoingPrefix} else {$CondensedPrefix}
+    $candidate=(Resolve-Path -LiteralPath $prefixPath).Path
     $copy=Join-Path $target 'docs/regression/CondensedPrefix.bin'
     Copy-Item -LiteralPath $candidate -Destination $copy
     if ((Get-FileHash -LiteralPath $candidate).Hash -cne (Get-FileHash -LiteralPath $copy).Hash) {throw 'Копия префикса повреждена.'}

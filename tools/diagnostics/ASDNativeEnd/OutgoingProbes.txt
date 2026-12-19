@@ -1,0 +1,73 @@
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Сопоставляет штатные фазовые прогнозы и ограниченную минимаксную поправку на одной истории.
+Private Sub TestCompareOutgoingPredictions(ByVal factor As Double)
+    Dim previous() As Double, anchor() As Double, candidate() As Double, actual() As Double
+    Dim direction() As Double, coordinate As Double, width As Double, found As Double, total As Double
+    Dim prior As Double, fraction As Double, started As Double, widthFactor As Double, reference As Double
+    Dim i As Long, mode As Long, revision As Long, attempts As Long, methodName As String, detail As String
+    Dim ok As Boolean, phaseOK As Boolean, length As Double, advance As Double, use As Double, balance As Double
+    If mFields.Count <= mVariableStart + 1 Then InvalidInput "Недостаточно полей для сравнения продолжения."
+    mTrace.ReadPoint mFields.Count - 1, fraction, prior
+    If fraction <> 1# Then InvalidInput "Постоянные усилия ещё не приложены."
+    previous = mFields(mFields.Count - 1): anchor = mFields(mFields.Count)
+    total = mSolver.SpatialFieldDistance(previous, anchor)
+    If total <= 0# Then InvalidInput "У принятой опоры нулевая длина шага."
+    revision = mSolver.AcceptedRevision
+    TestWriteAcceptedBranch mFields, mTrace
+    For mode = 1 To 4
+        For i = 1 To 3
+            If mBudget.IsExpired Then Exit Sub
+            mSolver.DiscardStep
+            widthFactor = Choose(i, 2#, 1#, 0.5): started = mBudget.ElapsedSeconds
+            found = 0#: width = widthFactor * total: attempts = 0: detail = vbNullString
+            Select Case mode
+                Case 1
+                    methodName = "касательная"
+                    ok = TryProjectedOutgoing(previous, anchor, prior, factor, total, direction, coordinate, width, found, _
+                        initialWidthFactor:=widthFactor)
+                Case 2
+                    methodName = "растяжение ASD"
+                    ok = TryProjectedOutgoing(previous, anchor, prior, factor, total, direction, coordinate, width, found, _
+                        tensilePhase:=True, initialWidthFactor:=widthFactor)
+                Case 3
+                    methodName = "секущая с неубывающей нагрузкой"
+                    ok = TryForwardSecant(previous, anchor, factor, direction, coordinate, width, found, _
+                        requireNondecreasingLoad:=True, maximumLengthFactor:=widthFactor)
+                Case Else
+                    methodName = "ограниченная поправка"
+                    Dim score As Double
+                    ok = mSolver.TestConeStep(mOffset, mDirection, previous, factor, prior, widthFactor, mAbsolute, mRelative, _
+                        candidate, found, score, attempts, detail, False)
+            End Select
+            length = 0#: advance = 0#: use = 0#: balance = 0#: phaseOK = False
+            If ok Then
+                mSolver.CopyTrial candidate, actual
+                length = mSolver.SpatialFieldDistance(anchor, candidate)
+                use = mSolver.GoverningMaterialUse(False)
+                balance = mSolver.CandidateEquilibriumUse(mAbsolute, mRelative)
+                phaseOK = mSolver.SpatialIncrementAdvances(previous, anchor, candidate, advance, reference)
+                phaseOK = (phaseOK And advance >= 0.5 * length And length <= 2# * width)
+                TestWriteOutgoingCandidate mode, i, found, candidate
+            End If
+            If revision <> mSolver.AcceptedRevision Then InvalidInput "Проба изменила историю материалов."
+            Dim channel As Long: channel = FreeFile
+            Open ThisWorkbook.Path & "\TestOutgoingProbes.tsv" For Append As #channel
+            Print #channel, mode & vbTab & i & vbTab & methodName & vbTab & widthFactor & vbTab & width & vbTab & _
+                CLng(ok) & vbTab & CLng(phaseOK) & vbTab & found & vbTab & length & vbTab & advance & vbTab & use & vbTab & _
+                balance & vbTab & attempts & vbTab & (mBudget.ElapsedSeconds - started) & vbTab & detail
+            Close #channel
+        Next i
+    Next mode
+    mSolver.DiscardStep
+End Sub
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Сохраняет каждое найденное равновесие отдельно для независимого восстановления отклика.
+Private Sub TestWriteOutgoingCandidate(ByVal mode As Long, ByVal attempt As Long, ByVal factor As Double, ByRef field() As Double)
+    Dim channel As Long, degrees As Long
+    channel = FreeFile: degrees = UBound(field)
+    Open ThisWorkbook.Path & "\TestOutgoingProbes.bin" For Binary As #channel
+    Seek #channel, LOF(channel) + 1
+    Put #channel, , mode: Put #channel, , attempt: Put #channel, , degrees: Put #channel, , factor: Put #channel, , field
+    Close #channel
+End Sub
