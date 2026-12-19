@@ -312,16 +312,18 @@ Friend Function TestSolveDefectArc(ByRef initial() As Double, ByVal limit As Lon
     Dim stage As Double, prior As Double, fraction As Double, trialFraction As Double
     Dim calls As Long, cap As Long, cuts As Long, i As Long, pass As Long, projections As Long
     Dim firstNorm As Double, lastNorm As Double, seedNorm As Double, measured As Double, passed As Boolean
+    Dim reachedNorm As Double, predictionBound As Double
     mDefectScale = 0#: reached = 0#: fraction = firstFraction: solution = initial: previous = initial
     If Not ICoupledEquationSystem_TryEvaluate(initial, False, base, unused) Then Exit Function
     evaluations = evaluations + 1: mDefect = base: initialNorm = TestMaximumProjectedResidual(base): bestNorm = initialNorm
     seedNorm = initialNorm
+    Const DIRECT_CORRECTION_LIMIT As Long = 12
     Dim directCap As Long
     ' Маршрут 3 ограничен прямой поправкой, маршрут 4 начинает сразу со вспомогательных стадий.
     If directRoute = 3 Then
-        directCap = CLng(GeomMin(12#, limit - evaluations))
-    ElseIf directRoute <> 4 And TRY_ARC_DIRECT_FIRST And limit > evaluations + 12 Then
-        directCap = 12
+        directCap = CLng(GeomMin(DIRECT_CORRECTION_LIMIT, limit - evaluations))
+    ElseIf directRoute <> 4 And TRY_ARC_DIRECT_FIRST And limit > evaluations + DIRECT_CORRECTION_LIMIT Then
+        directCap = DIRECT_CORRECTION_LIMIT
     End If
     If directCap > 0 Then
         firstNorm = -1#: lastNorm = -1#
@@ -357,7 +359,17 @@ Friend Function TestSolveDefectArc(ByRef initial() As Double, ByVal limit As Lon
         For i = 1 To UBound(prediction): prediction(i) = solution(i) + trialFraction * (solution(i) - previous(i)): Next i
         If trialFraction > 0# Then
             evaluations = evaluations + 1
-            If Not ICoupledEquationSystem_TryEvaluate(prediction, False, base, unused) Then prediction = solution
+            If Not ICoupledEquationSystem_TryEvaluate(prediction, False, base, unused) Then
+                prediction = solution
+            ElseIf {BOUND_DEFECT_EXTRAPOLATION} Then
+                ' На последнем принятом прогнозе добавка к невязке равна снятой доле исходного остатка.
+                predictionBound = reachedNorm + (stage - reached) * seedNorm
+                measured = TestMaximumProjectedResidual(base)
+                If measured > predictionBound Then
+                    TestRecordDefectExtrapolation reached, stage, reachedNorm, seedNorm, predictionBound, measured
+                    prediction = solution
+                End If
+            End If
         End If
         cap = limit - evaluations
         If stage < 1# Then cap = CLng(GeomMin(cap, 64))
@@ -368,9 +380,11 @@ Friend Function TestSolveDefectArc(ByRef initial() As Double, ByVal limit As Lon
         TestRecordDefectStage attempts, stage, initialNorm, firstNorm, lastNorm, mDefectStageTolerance, calls, passed
         If stage = 1# And lastNorm >= 0# Then bestNorm = lastNorm
         If passed Then
-            previous = solution: solution = result: prior = reached: reached = stage
+            previous = solution: solution = result: prior = reached: reached = stage: reachedNorm = lastNorm
             If stage = 1# Then TestSolveDefectArc = True: Exit For
-            fraction = GeomMin(0.5, 1.5 * fraction)
+            ' Рост доли оправдан, если стадия сошлась в пределах бюджета короткой прямой поправки.
+            If Not {GROWTH_AFTER_CHEAP_STAGE} Or calls <= DIRECT_CORRECTION_LIMIT Then _
+                fraction = GeomMin(0.5, 1.5 * fraction)
         Else
             fraction = 0.5 * fraction
             If fraction < 0.0078125 Then Exit For
@@ -378,6 +392,16 @@ Friend Function TestSolveDefectArc(ByRef initial() As Double, ByVal limit As Lon
     Next pass
     mDefectScale = 0#
 End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Сохраняет расчёт верхней границы, по которой отклонена секущая экстраполяция.
+Private Sub TestRecordDefectExtrapolation(ByVal reached As Double, ByVal stage As Double, ByVal reachedNorm As Double, _
+        ByVal seedNorm As Double, ByVal upper As Double, ByVal measured As Double)
+    Dim channel As Long: channel = FreeFile
+    Open ThisWorkbook.Path & "\TestDefectExtrapolation.csv" For Append As #channel
+    Write #channel, reached, stage, reachedNorm, seedNorm, upper, measured
+    Close #channel
+End Sub
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Сохраняет фактическую исходную невязку до переноса прогноза и после него.

@@ -1,0 +1,74 @@
+Private Type TTestTangentInput
+    Field() As Double
+    External() As Double
+    Mode As Long
+End Type
+Private mTestTangentInputs(1 To 96) As TTestTangentInput
+Private mTestTangentRevision As Long, mTestTangentCount As Long, mTestTangentNext As Long
+Private mTestInputCalls As Long, mTestInputNative As Long, mTestInputRepeated As Long
+Private mTestInputExternal As Long, mTestInputGauge As Long, mTestInputBoth As Long
+Private mTestInputRepeatedSeconds As Double, mTestInputLookupSeconds As Double
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Наблюдает только успешные читающие сборки. Совпадение силовой касательной
+' не означает совпадения невязки при иной внешней нагрузке или реакциях.
+Private Sub TestObserveTangentInput(ByRef field() As Double, ByVal mode As Long, _
+        ByVal nativeHit As Boolean, ByVal assemblyStarted As Double)
+    Dim assemblySeconds As Double, started As Double, slot As Long, degree As Long
+    Dim sameExternal As Boolean, sameGauge As Boolean, matchKind As Long, kind As Long
+    assemblySeconds = PerformanceElapsedSeconds(assemblyStarted): started = Timer
+    If mTestTangentRevision <> mAcceptedRevision Then
+        mTestTangentRevision = mAcceptedRevision: mTestTangentCount = 0: mTestTangentNext = 0
+    End If
+    mTestInputCalls = mTestInputCalls + 1
+    If nativeHit Then mTestInputNative = mTestInputNative + 1
+    For slot = 1 To mTestTangentCount
+        With mTestTangentInputs(slot)
+            If mode <> .Mode Then GoTo NextSlot
+            For degree = 1 To mGaugeStart - 1
+                If .Field(degree) <> field(degree) Then GoTo NextSlot
+            Next degree
+            sameExternal = True: sameGauge = True
+            For degree = 1 To mDegreeCount
+                If .External(degree) <> mExternal(degree) Then sameExternal = False
+            Next degree
+            For degree = mGaugeStart To mDegreeCount
+                If .Field(degree) <> field(degree) Then sameGauge = False
+            Next degree
+            kind = 1
+            If Not sameExternal Then kind = kind + 1
+            If Not sameGauge Then kind = kind + 2
+            If matchKind = 0 Or kind < matchKind Then matchKind = kind
+            If kind = 1 Then Exit For
+        End With
+NextSlot:
+    Next slot
+    If Not nativeHit Then
+        Select Case matchKind
+        Case 1: mTestInputRepeated = mTestInputRepeated + 1
+        Case 2: mTestInputExternal = mTestInputExternal + 1
+        Case 3: mTestInputGauge = mTestInputGauge + 1
+        Case 4: mTestInputBoth = mTestInputBoth + 1
+        End Select
+        If matchKind > 0 Then mTestInputRepeatedSeconds = mTestInputRepeatedSeconds + assemblySeconds
+    End If
+    If matchKind <> 1 Then
+        mTestTangentNext = 1 + (mTestTangentNext Mod UBound(mTestTangentInputs))
+        With mTestTangentInputs(mTestTangentNext)
+            .Field = field: .External = mExternal: .Mode = mode
+        End With
+        If mTestTangentNext > mTestTangentCount Then mTestTangentCount = mTestTangentNext
+    End If
+    mTestInputLookupSeconds = mTestInputLookupSeconds + PerformanceElapsedSeconds(started)
+End Sub
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Столбцы после номера принятого поля идут в порядке объявления счётчиков.
+Friend Sub TestLogTangentInput(ByVal count As Long)
+    Dim channel As Long: channel = FreeFile
+    Open ThisWorkbook.Path & "\TestTangentReuse.tsv" For Append As #channel
+    Print #channel, count & vbTab & mTestInputCalls & vbTab & mTestInputNative & vbTab & _
+        mTestInputRepeated & vbTab & mTestInputExternal & vbTab & mTestInputGauge & vbTab & _
+        mTestInputBoth & vbTab & mTestInputRepeatedSeconds & vbTab & mTestInputLookupSeconds
+    Close #channel
+End Sub
