@@ -1,0 +1,113 @@
+' ДЛЯ ТЕСТОВ. Сверяет готовое уточнение правого плеча без замены штатной траектории.
+Private Function TestCondensedDrop(ByVal branch As CCoupledFieldContinuation, ByVal fields As Collection, _
+        ByVal trace As CCoupledLoadTrace, ByVal peak As Long, ByVal top As Double) As Boolean
+    If mTestCondensedTried Or mBudget.IsExpired Then Exit Function
+    Dim started As Double, adjusted() As Double, factor As Double, correctedFields As Collection
+    started = mBudget.ElapsedSeconds
+    If Not TestReadCondensedWitness(fields, trace, adjusted, factor) Then Exit Function
+    Dim older() As Double, prior() As Double, recorded() As Double, tail As Long
+    tail = fields.Count: older = fields(tail - 2): prior = fields(tail - 1): recorded = fields(tail)
+    Dim originalLength As Double, change As Double, correctedLength As Double, incomingLength As Double
+    Dim originalProjection As Double, correctedProjection As Double
+    If mObserver Is Nothing Then Exit Function
+    incomingLength = mObserver.SpatialFieldDistance(older, prior)
+    originalLength = mObserver.SpatialFieldDistance(prior, recorded)
+    correctedLength = mObserver.SpatialFieldDistance(prior, adjusted)
+    change = mObserver.SpatialFieldDistance(recorded, adjusted)
+    If incomingLength <= 0# Or originalLength <= 0# Or correctedLength <= 0# Then Exit Function
+    originalProjection = TestWitnessProjection(older, recorded, incomingLength, originalLength)
+    correctedProjection = TestWitnessProjection(older, adjusted, incomingLength, correctedLength)
+    Dim status As String, tailError As Double, supportError As Double, supportFactor As Double, supportIndex As Long
+    Dim actual() As Double, fraction As Double, previousFactor As Double, i As Long
+    status = "пространственный шаг"
+    trace.ReadPoint tail - 1, fraction, previousFactor
+    If factor <= 0# Or factor >= previousFactor Or change > 0.5 * originalLength Or correctedLength > 2# * originalLength Then GoTo Logged
+    If correctedProjection < 0.5 * correctedLength Or Abs(correctedProjection - originalProjection) > 0.00000001 * originalLength Then GoTo Logged
+
+    Set correctedFields = New Collection
+    For i = 1 To tail - 1: correctedFields.Add fields(i): Next i
+    correctedFields.Add adjusted
+    status = "равновесие плеча"
+    If Not ReadAcceptedPoint(branch, correctedFields, tail, factor, tailError, actual) Then GoTo Logged
+    status = "разделение интервалов"
+    For i = peak - 1 To 3 Step -1
+        If mBudget.IsExpired Then Exit For
+        trace.ReadPoint i, fraction, supportFactor
+        If fraction = 1# And mPolicy.HasRequiredPeakDrop(supportFactor, 0#, factor, tailError) Then
+            If ReadAcceptedPoint(branch, fields, i, supportFactor, supportError, actual) Then
+                If mPolicy.HasRequiredPeakDrop(supportFactor, supportError, factor, tailError) Then
+                    supportIndex = i
+                    mSupportLower = supportFactor - supportError
+                    mDetails = "Проверено готовое правое плечо lambda " & CStr(factor) & " с погрешностью " & CStr(tailError) & _
+                        ". Нижняя опора " & CStr(i) & " даёт границу " & CStr(mSupportLower) & "."
+                    status = "OK": TestCondensedDrop = True
+                    Exit For
+                End If
+            End If
+        End If
+    Next i
+Logged:
+    Dim channel As Long
+    channel = FreeFile
+    Open ThisWorkbook.Path & "\TestCondensedWitness.tsv" For Append As #channel
+    Print #channel, status & vbTab & tail & vbTab & top & vbTab & factor & vbTab & tailError & vbTab & _
+        supportIndex & vbTab & supportFactor & vbTab & supportError & vbTab & _
+        change / originalLength & vbTab & correctedProjection / correctedLength & vbTab & _
+        started & vbTab & mBudget.ElapsedSeconds
+    Close #channel
+End Function
+
+' Использует полную метрику поля. Разность квадратов сохраняет ту же продольную проекцию, что и скалярная фаза.
+Private Function TestWitnessProjection(ByRef older() As Double, ByRef trial() As Double, _
+        ByVal incoming As Double, ByVal length As Double) As Double
+    Dim diagonal As Double: diagonal = mObserver.SpatialFieldDistance(older, trial)
+    TestWitnessProjection = (diagonal ^ 2 - incoming ^ 2 - length ^ 2) / (2# * incoming)
+End Function
+
+' Сверяет бинарный префикс с живой ветвью и читает дополнительное правое плечо только при точном совпадении.
+Private Function TestReadCondensedWitness(ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, _
+        ByRef adjusted() As Double, ByRef factor As Double) As Boolean
+    Dim channel As Long, magic As Long, count As Long, n As Long, k As Long, i As Long
+    Dim value As Double, fraction As Double, savedFactor As Double, actualFactor As Double, actualFraction As Double
+    Dim field() As Double, witnessPath As String
+    If mTestCondensedCount > 0 And fields.Count <> mTestCondensedCount Then Exit Function
+    witnessPath = ThisWorkbook.Path & "\..\..\docs\regression\CondensedWitness.bin"
+    channel = FreeFile
+    Open witnessPath For Binary Access Read As #channel
+    Get #channel, , magic: Get #channel, , count: Get #channel, , n
+    If magic <> &H31444353 Or count < 3 Or count > 10000 Or n < 1 Or n > 10000 Then GoTo BadFile
+    If LOF(channel) <> 12 + (count + 1) * (n + 2) * 8 Then GoTo BadFile
+    mTestCondensedCount = count
+    If count <> fields.Count Then Close #channel: Exit Function
+    mTestCondensedTried = True
+    For k = 1 To count
+        Get #channel, , fraction: Get #channel, , savedFactor
+        trace.ReadPoint k, actualFraction, actualFactor
+        If fraction <> actualFraction Or savedFactor <> actualFactor Then GoTo BadPrefix
+        field = fields(k)
+        If LBound(field) <> 1 Or UBound(field) <> n Then GoTo BadFile
+        For i = 1 To n
+            Get #channel, , value
+            If field(i) <> value Then GoTo BadPrefix
+        Next i
+    Next k
+    Get #channel, , fraction: Get #channel, , factor
+    If fraction <> 1# Or Not IsFiniteDouble(factor) Then GoTo BadFile
+    ReDim adjusted(1 To n)
+    For i = 1 To n
+        Get #channel, , adjusted(i)
+        If Not IsFiniteDouble(adjusted(i)) Then GoTo BadFile
+    Next i
+    Close #channel
+    TestReadCondensedWitness = True
+    Exit Function
+BadFile:
+    Close #channel
+    Err.Raise 5, "TestReadCondensedWitness", "Неверная запись уточнённого равновесия."
+BadPrefix:
+    Close #channel
+    channel = FreeFile
+    Open ThisWorkbook.Path & "\TestCondensedWitness.tsv" For Append As #channel
+    Print #channel, "другой префикс" & vbTab & k & vbTab & i
+    Close #channel
+End Function

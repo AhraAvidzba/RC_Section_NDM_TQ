@@ -2,8 +2,10 @@
 
 from pathlib import Path
 from runpy import run_path
+from struct import pack
 from tempfile import TemporaryDirectory
 from time import perf_counter
+import argparse
 
 import numpy as np
 from scipy.linalg import null_space
@@ -99,7 +101,7 @@ def valid_state(row, width):
             and row['length'] <= 2. * width and row['cosine'] >= .5)
 
 
-def verify_witness(root, engine, case, states, step, incoming, soft_ratio):
+def verify_witness(root, engine, case, states, step, incoming, soft_ratio, witness=None):
     """Подтверждает локальное правое плечо, сохраняя наблюдаемый максимум той же истории."""
     api = engine['A']
     ref = root / GUIDE['REF']
@@ -141,6 +143,8 @@ def verify_witness(root, engine, case, states, step, incoming, soft_ratio):
     peak = float(states[peak_index, 1])
     peak_lower = recorded_lower(engine, case, ref, states, peak_index)
     assert .95 * max(adjacent, peak_lower) < upper
+    if witness is not None:
+        save_witness(witness, states[:step], row)
     print(f'Фаза {"входящая" if incoming else "предыдущая"}, мягких направлений {dimension}, шаг {soft_ratio:.2f}, '
           f'λ={row["factor"]:.8f}, неопределённость {initial_error:.6f} → {uncertainty:.6f}, '
           f'невязка {max(row["equilibrium"].values()):.6f}, '
@@ -148,6 +152,16 @@ def verify_witness(root, engine, case, states, step, incoming, soft_ratio):
           f'опора {support_index}, нижняя граница {lower:.6f}, запас спада {margin:.6f}, '
           f'максимум {peak:.6f}, нижняя граница пика {peak_lower:.6f}, '
           f'нижняя граница соседней опоры {adjacent:.6f}, локальная проверка {elapsed:.3f} с')
+
+
+def save_witness(path, recorded, correction):
+    """Записывает проверенный префикс и отдельное поле для сверки в VBA."""
+    values = np.asarray(recorded, dtype='<f8')
+    adjusted = np.asarray([1., correction['factor'], *correction['field']], dtype='<f8')
+    with path.open('xb') as channel:
+        channel.write(pack('<4sii', b'SCD1', values.shape[0], values.shape[1] - 2))
+        channel.write(values.tobytes())
+        channel.write(adjusted.tobytes())
 
 
 def left_support(engine, case, reference, states, upper):
@@ -188,15 +202,19 @@ def recorded_lower(engine, case, reference, states, index):
 def main():
     if not __debug__:
         raise SystemExit('Запустите Python с включёнными проверками assert.')
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--witness', type=Path)
+    args = parser.parse_args()
     with TemporaryDirectory() as working:
         root = Path(working)
         engine = SENSITIVITY['load'](root)
         GUIDE['BAND']['EVENT']['load_evidence'](root, 'CoupledStandardPointedFullGuided20261219.zip')
         case = root / FULL
         states = SENSITIVITY['DATA']['ORDER']['fields'](case)
-        for soft_ratio in (.03, .05):
+        for soft_ratio in ((.05,) if args.witness else (.03, .05)):
             for incoming in (False, True):
-                verify_witness(root, engine, case, states, 52, incoming, soft_ratio)
+                verify_witness(root, engine, case, states, 52, incoming, soft_ratio,
+                               None if incoming else args.witness)
 
 
 if __name__ == '__main__':

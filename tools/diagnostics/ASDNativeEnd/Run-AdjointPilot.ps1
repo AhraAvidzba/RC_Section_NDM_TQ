@@ -19,6 +19,8 @@ param([Parameter(Mandatory)][string]$Destination,
       [switch]$CheckCompactBranchProbe,
       [switch]$FieldDifferenceTangent,
       [switch]$TraceSpectralTangent,
+      [string]$CondensedWitness,
+      [switch]$CachePeakSupportHistory,
       [ValidateSet('Circle','PointedSection','Rectangle','HollowRectangle','CompositeRectangles')][string]$Geometry,
       [ValidateRange(1,63)][int]$Mask,
       [ValidateSet('full','peak','both')][string]$Mode = 'full')
@@ -31,6 +33,8 @@ if ($ReuseGuidedJacobian -and !$TraceGuidedHybrid) {throw 'Для измерен
 if ($GateGuidedContraction -and !$TraceGuidedHybrid) {throw 'Для измерения сокращения проб нужна отметка TraceGuidedHybrid.'}
 if ($CheckForceResidual -and !$ReuseForceResidual) {throw 'Для сверки остатка требуется его повторное использование.'}
 if ($CheckCompactBranchProbe -and !$CompactBranchProbe) {throw 'Для сверки проб требуется сокращённая сборка.'}
+if ($CondensedWitness -and ($Replay -or $Mode -ne 'peak')) {throw 'Готовое плечо проверяется в холодном быстром поиске.'}
+if ($CachePeakSupportHistory -and !$CondensedWitness) {throw 'Окно снимков проверяется при чтении готового плеча.'}
 $root = (Resolve-Path -LiteralPath 'D:\CodexScratch\RC_Section_NDM_TQ\ASDStandard035Steel025_20261217').Path
 $target = [IO.Path]::GetFullPath($Destination)
 if ([IO.Path]::GetDirectoryName($target) -ine $root -or (Test-Path -LiteralPath $target)) {throw 'Нужна новая отдельная папка серии.'}
@@ -316,6 +320,20 @@ if ($TraceSpectralTangent) {
     $sources[$module]=$instrumented.Concrete
     $sources.CCoupledNewtonSolver=$instrumented.Newton
 }
+if ($CondensedWitness) {
+    $module='CCoupledFieldPeakSearch'
+    $modules+=$module
+    $control=[IO.File]::ReadAllText((Resolve-Path -LiteralPath "src/Solver/$module.cls").Path)
+    $site='Private mSupportPoint As Long, mSupportError As Double, mSupportLower As Double'
+    $control=Replace-SingleFragment $control $site ($site+[Environment]::NewLine+
+        'Private mTestCondensedCount As Long, mTestCondensedTried As Boolean')
+    $site='        Dim tailActual() As Double'
+    $control=Replace-SingleFragment $control $site ('        If TestCondensedDrop(branch, fields, trace, peak, top) Then Exit Do'+[Environment]::NewLine+$site)
+    $sources[$module]=$control+[Environment]::NewLine+[IO.File]::ReadAllText((Join-Path $PSScriptRoot 'CondensedWitness.txt'))
+}
+if ($CachePeakSupportHistory) {
+    $sources.CCoupledFieldContinuation=& (Join-Path $PSScriptRoot 'Add-PeakSupportHistory.ps1') -FieldCode $sources.CCoupledFieldContinuation
+}
 foreach ($directory in 'docs/regression','src','tests','tools/build_workbook','workbook/output','Temp') {
     [void](New-Item -ItemType Directory -Path (Join-Path $target $directory))
 }
@@ -325,6 +343,12 @@ if ($Replay) {
         $prefix=$archive.GetEntry('PointedNativeConeJ20261218/Cases/full-59-1/TestAcceptedBranch.bin')
         [IO.Compression.ZipFileExtensions]::ExtractToFile($prefix,(Join-Path $target 'docs/regression/Prefix.bin'))
     } finally {$archive.Dispose()}
+}
+if ($CondensedWitness) {
+    $candidate=(Resolve-Path -LiteralPath $CondensedWitness).Path
+    $copy=Join-Path $target 'docs/regression/CondensedWitness.bin'
+    Copy-Item -LiteralPath $candidate -Destination $copy
+    if ((Get-FileHash -LiteralPath $candidate).Hash -cne (Get-FileHash -LiteralPath $copy).Hash) {throw 'Копия уточнения повреждена.'}
 }
 $book = Join-Path $target 'docs/regression/Test.xlsm'
 Copy-Item -LiteralPath $original -Destination $book
@@ -344,6 +368,9 @@ if ($TraceGuidedHybrid) {
 }
 if ($CompactBranchProbe -or $TraceSpectralTangent) {
     $compile=Replace-SingleFragment $compile "'CCoupledNewtonSolver'" "'CCoupledNewtonSolver','CCoupledConcreteResponse'"
+}
+if ($CondensedWitness) {
+    $compile=Replace-SingleFragment $compile "'CCoupledNewtonSolver'" "'CCoupledNewtonSolver','CCoupledFieldPeakSearch'"
 }
 [IO.File]::WriteAllText((Join-Path $target 'Compile.ps1'),$compile,$utf8)
 
