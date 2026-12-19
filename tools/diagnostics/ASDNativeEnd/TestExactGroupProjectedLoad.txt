@@ -5,6 +5,7 @@ Implements ICoupledEquationAcceptance
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Исключает один линейный множитель из минимаксного остатка после восстановления материальной фазы.
 Private mSource As ICoupledEquationSystem, mAcceptance As ICoupledEquationAcceptance
+Private mPhase As CTestMaterialPhaseEquations
 Private mLoad() As Double, mFixed() As Long, mActive() As Long
 Private mInitial As Double, mSquare As Double
 Private mInput() As Double, mMapped() As Double, mReady As Boolean
@@ -13,7 +14,7 @@ Private mRows As Long, mCount As Long, mFixedCount As Long, mActiveCount As Long
 ' Проверяет, что линейное направление нагрузки читается в восстановленных координатах.
 Friend Function Prepare(ByVal source As CTestMaterialPhaseEquations, ByRef full() As Double, _
         ByRef initial() As Double) As Boolean
-    Set mSource = source: Set mAcceptance = source
+    Set mSource = source: Set mAcceptance = source: Set mPhase = source
     Dim residual() As Double, matrix() As Double, i As Long, peak As Double
     If Not mSource.TryEvaluate(full, True, residual, matrix) Then Exit Function
     mCount = UBound(full): mInitial = full(mCount): mRows = UBound(residual)
@@ -117,4 +118,56 @@ Private Function ICoupledEquationAcceptance_IsConverged(ByRef coordinates() As D
     Dim raw() As Double, unused() As Double
     If Not mSource.TryEvaluate(mMapped, False, raw, unused) Then Exit Function
     ICoupledEquationAcceptance_IsConverged = mAcceptance.IsConverged(mMapped)
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Минимизирует силовой остаток с явным ограничением дуги, проверяя фактический отклик при смене ветвей.
+Friend Function TrySolveArcMinimax(ByRef initial() As Double, ByVal limit As Long, _
+        ByRef solution() As Double, ByRef evaluations As Long) As Boolean
+    Dim residual() As Double, matrix() As Double, trialResidual() As Double, unused() As Double
+    Dim widths() As Double, planes() As Double, bounds() As Double, movement() As Double, trial() As Double
+    Dim optimizer As New CCoupledMinimaxStep, radius As Double, old As Double, actual As Double, predicted As Double
+    Dim fraction As Double, agreement As Double, pass As Long, cut As Long, i As Long, count As Long, accepted As Boolean
+    solution = initial: radius = 0.15
+    ReDim widths(1 To UBound(initial))
+    For pass = 1 To limit
+        If evaluations >= limit Then Exit Function
+        evaluations = evaluations + 1
+        If Not ICoupledEquationSystem_TryEvaluate(solution, True, residual, matrix) Then Exit Function
+        If ICoupledEquationAcceptance_IsConverged(solution) Then TrySolveArcMinimax = True: Exit Function
+        old = TestMaximumProjectedResidual(residual)
+        For i = 1 To UBound(initial): widths(i) = radius: Next i
+        If Not mPhase.TestCopyArcPlanes(mMapped, widths, planes, bounds, count) Then Exit Function
+        If Not optimizer.TryMinimizeConstrained(matrix, residual, widths, planes, bounds, count, movement, predicted) Then Exit Function
+        accepted = False: fraction = 1#
+        For cut = 0 To 7
+            If evaluations >= limit Then Exit For
+            trial = solution
+            For i = 1 To UBound(initial): trial(i) = trial(i) + fraction * movement(i): Next i
+            evaluations = evaluations + 1
+            If ICoupledEquationSystem_TryEvaluate(trial, False, trialResidual, unused) Then
+                actual = TestMaximumProjectedResidual(trialResidual)
+                If actual < old Then
+                    solution = trial: accepted = True
+                    If ICoupledEquationAcceptance_IsConverged(solution) Then TrySolveArcMinimax = True: Exit Function
+                    agreement = (old - actual) / GeomMax(0.000000000001, fraction * (old - predicted))
+                    If cut = 0 And agreement > 0.75 Then radius = GeomMin(0.6, 1.4 * radius)
+                    If cut > 3 Or agreement < 0.1 Then radius = 0.5 * radius
+                    Exit For
+                End If
+            End If
+            fraction = 0.5 * fraction
+        Next cut
+        If Not accepted Then radius = 0.25 * radius
+        If radius < 0.000001 Then Exit Function
+    Next pass
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Определяет используемую минимаксным корректором меру невязки.
+Private Function TestMaximumProjectedResidual(ByRef residual() As Double) As Double
+    Dim i As Long
+    For i = 1 To UBound(residual)
+        TestMaximumProjectedResidual = GeomMax(TestMaximumProjectedResidual, Abs(residual(i)))
+    Next i
 End Function

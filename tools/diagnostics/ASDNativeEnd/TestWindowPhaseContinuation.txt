@@ -1,0 +1,131 @@
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Рассчитывает новое равновесие по секущей окна принятых полей и управляет шириной шага.
+Private Sub TestFollowWindowPhase(ByVal factor As Double, ByVal initialWidth As Double, _
+        ByVal maximumWidth As Double, ByVal projectedReserve As Boolean, ByVal projectedFirst As Boolean)
+    Dim width As Double, done As Boolean
+    width = initialWidth
+    Do While Not mBudget.IsExpired
+        If Not TestAdvanceWindowPhase(factor, width, done, projectedReserve, projectedFirst) Then Exit Do
+        If done And FinishMaterialEnd Then Exit Sub
+        width = GeomMin(maximumWidth, 1.3 * width)
+    Loop
+    StopUnfinished mBudget.IsExpired, "Оконное фазовое продолжение не подтвердило материальное окончание."
+End Sub
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Сохраняет геометрию физического шага и подбирает его ширину без сброса принятой истории.
+Private Function TestAdvanceWindowPhase(ByRef factor As Double, ByRef width As Double, _
+        ByRef done As Boolean, ByVal projectedReserve As Boolean, ByVal projectedFirst As Boolean) As Boolean
+    Dim anchor() As Double, older() As Double, previous() As Double, motion() As Double, phase() As Double
+    Dim field() As Double, forecast() As Double, actual() As Double, original() As Double
+    Dim origin As Double, spacing As Double, coordinate As Double, current As Double, guess As Double, rate As Double
+    Dim moved As Double, forward As Double, use As Double, errorUse As Double, originalFactor As Double
+    Dim accepted As Boolean, cut As Long, mode As Long, modeCount As Long, choice As Long, i As Long, channel As Long, start As Long
+    Dim point As Long, side As Long, kind As ECoupledPhysicalLimitKind, revision As Long
+    start = CLng(GeomMax(mVariableStart + 1, mFields.Count - 15))
+    If start >= mFields.Count Then Exit Function
+    older = mFields(start): anchor = mFields(mFields.Count): previous = mFields(mFields.Count - 1)
+    motion = anchor
+    For i = 1 To UBound(anchor): motion(i) = anchor(i) - older(i): Next i
+    If Not mSolver.SelectSpatialDirectionControl(older, anchor, motion, phase, origin, spacing) Then Exit Function
+    rate = TestWindowLoadRate(start)
+    modeCount = 1
+    If projectedReserve Then modeCount = 2
+    revision = mSolver.AcceptedRevision
+    done = False
+    For cut = 0 To 3
+        coordinate = origin + width: forecast = anchor
+        For i = 1 To UBound(anchor): forecast(i) = anchor(i) + (width / spacing) * motion(i): Next i
+        guess = GeomMax(factor * 0.1, factor + width * rate)
+        For choice = 1 To modeCount
+            mode = choice
+            If projectedFirst Then mode = modeCount + 1 - choice
+            If mBudget.IsExpired Then Exit Function
+            field = forecast: current = 0#: moved = 0#: forward = 0#: use = 0#: errorUse = 0#
+            mSolver.DiscardStep
+            accepted = TestSolveWindowPhase(mode, phase, coordinate, width, guess, factor, current, field)
+            If accepted Then
+                mSolver.CopyTrial field, actual
+                moved = mSolver.SpatialFieldDistance(anchor, field)
+                For i = 1 To UBound(phase): forward = forward + phase(i) * (field(i) - anchor(i)): Next i
+                use = mSolver.GoverningMaterialUse(False, point, kind, criticalStation:=side)
+                errorUse = mSolver.CandidateEquilibriumUse(mAbsolute, mRelative)
+                accepted = (current > 0# And current <= mMaximum And moved > 0# And moved <= 2# * width And _
+                    forward >= 0.5 * GeomMax(moved, width) And use <= 1# And errorUse <= 1#)
+                If accepted And mPolicy.IsMaterialStrainLocalized(use) Then
+                    original = field: originalFactor = current
+                    done = TryConfirmPhaseMaterial(previous, anchor, phase, coordinate, width, spacing, factor, field, current)
+                    If Not done Then
+                        field = original: current = originalFactor
+                        mSolver.DiscardStep
+                        accepted = mSolver.TryGuidedEquilibrium(mOffset, mDirection, phase, coordinate, originalFactor, current, _
+                            field, width, mAbsolute, mRelative, 0, checkSeed:=True, refinedControl:=True)
+                        accepted = (accepted And current = originalFactor)
+                    End If
+                    If accepted Then
+                        moved = mSolver.SpatialFieldDistance(anchor, field): forward = 0#
+                        For i = 1 To UBound(phase): forward = forward + phase(i) * (field(i) - anchor(i)): Next i
+                        use = mSolver.GoverningMaterialUse(False, point, kind, criticalStation:=side)
+                        errorUse = mSolver.CandidateEquilibriumUse(mAbsolute, mRelative)
+                    End If
+                End If
+            End If
+            If mSolver.AcceptedRevision <> revision Then InvalidInput "Оконная фазовая проба изменила историю материалов."
+            channel = FreeFile
+            Open ThisWorkbook.Path & "\TestWindowPhase.csv" For Append As #channel
+            Write #channel, mFields.Count, mode, cut, Abs(CLng(accepted)), width, current, use, errorUse, moved, _
+                forward, Abs(CLng(done)), mBudget.ElapsedSeconds
+            Close #channel
+            If mode = 2 Then
+                channel = FreeFile
+                Open ThisWorkbook.Path & "\TestWindowPhaseMethod.tsv" For Append As #channel
+                Print #channel, mFields.Count & vbTab & cut & vbTab & mSolver.TestGroupProbeDetails
+                Close #channel
+            End If
+            If accepted And Not mBudget.IsExpired Then
+                mSolver.CopyTrial field, actual
+                mSolver.AcceptStep: mFields.Add field: mTrace.Add 1#, current: mAccepted = mAccepted + 1
+                If current > mPeak Then mPeak = current: mPeakIndex = mFields.Count: mPeakActual = actual
+                If done Then StoreAcceptedMaterialEnd current, use, point, side, kind
+                factor = current: TestAdvanceWindowPhase = True
+                Exit Function
+            End If
+            mSolver.DiscardStep
+        Next choice
+        width = 0.5 * width
+    Next cut
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Оценивает изменение нагрузки на единицу длины по принятым тензорным приращениям.
+Private Function TestWindowLoadRate(ByVal first As Long) As Double
+    Dim previous() As Double, current() As Double, prior As Double, nextFactor As Double
+    Dim fraction As Double, length As Double, numerator As Double, denominator As Double, i As Long
+    previous = mFields(first): mTrace.ReadPoint first, fraction, prior
+    For i = first + 1 To mFields.Count
+        current = mFields(i): mTrace.ReadPoint i, fraction, nextFactor
+        length = mSolver.SpatialFieldDistance(previous, current)
+        numerator = numerator + length * (nextFactor - prior): denominator = denominator + length * length
+        previous = current: prior = nextFactor
+    Next i
+    If denominator > 0# Then TestWindowLoadRate = numerator / denominator
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Использует одну фазовую плоскость для штатной метрической поправки и минимаксного резерва.
+Private Function TestSolveWindowPhase(ByVal mode As Long, ByRef phase() As Double, _
+        ByVal coordinate As Double, ByVal width As Double, ByVal guess As Double, _
+        ByVal factor As Double, ByRef current As Double, ByRef field() As Double) As Boolean
+    If mode = 1 Then
+        TestSolveWindowPhase = mSolver.TryGuidedEquilibrium(mOffset, mDirection, phase, coordinate, guess, current, field, _
+            width, mAbsolute, mRelative, 18, fullSectionCorrection:=True, useStrainMetric:=True, balanceLinearPhase:=True)
+        Exit Function
+    End If
+    Dim control As New CCoupledFieldPhaseControl
+    control.Initialize phase, coordinate
+    mSolver.TestUseExactGroupPhase 10
+    TestSolveWindowPhase = mSolver.TryGuidedEquilibrium(mOffset, mDirection, phase, coordinate, guess, current, field, _
+        width, mAbsolute, mRelative, 10, constraint:=control, refinedControl:=True, acceptedFieldRadius:=2# * width, _
+        acceptedLambda:=factor, maximumFieldCalls:=40, rectangularFieldCorrection:=True)
+    mSolver.TestUseExactGroupPhase 0
+End Function

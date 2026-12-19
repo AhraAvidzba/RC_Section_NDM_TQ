@@ -1,7 +1,8 @@
 ' ДЛЯ ТЕСТОВ. Собирает локальные участки материальных законов на уже принятой истории.
 Friend Function TestPhaseMaterialPlanes(ByVal system As CCoupledProjectedEquations, ByRef coordinates() As Double, _
         ByRef directions() As Double, ByRef widths() As Double, ByRef planes() As Double, ByRef bounds() As Double, _
-        ByRef count As Long, Optional ByVal arcRadius As Double = 0#) As Boolean
+        ByRef count As Long, Optional ByVal arcRadius As Double = 0#, _
+        Optional ByVal includeMaterial As Boolean = True) As Boolean
     Dim origin() As Double, full() As Double, field() As Double, movement() As Double, projected() As Double
     Dim physical() As Double, factor As Double, i As Long, j As Long, columns As Long
     columns = UBound(widths)
@@ -17,11 +18,17 @@ Friend Function TestPhaseMaterialPlanes(ByVal system As CCoupledProjectedEquatio
         Next i
     Next j
     Dim maximum As Long: maximum = 3 * mSection.PointCount * 10 + 2
+    If Not includeMaterial Then maximum = 2
     ReDim planes(1 To columns, 1 To maximum), bounds(1 To maximum)
+    count = 0
+    If Not includeMaterial Then
+        If arcRadius > 0# Then TestAppendPhaseArcPlanes field, physical, widths, arcRadius, planes, bounds, count
+        TestPhaseMaterialPlanes = True
+        Exit Function
+    End If
     Dim side As Long, point As Long, branch As Long, position As Double, tensileFloor As Double
     Dim strain(1 To 6) As Double, gradient(1 To 6) As Double, response As CCoupledReinforcedResponse
     Dim concrete As CCoupledConcreteResponse, value As Double, lower As Double, upper As Double, limits As Long
-    count = 0
     For side = -1 To 1
         Set response = YieldResponse(side): Set concrete = response.OutputConcrete
         If concrete Is Nothing Then Exit Function

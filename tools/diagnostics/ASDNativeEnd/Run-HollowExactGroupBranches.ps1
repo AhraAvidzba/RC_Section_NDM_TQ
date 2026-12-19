@@ -8,6 +8,13 @@ param(
     [switch]$ArcPlanes,
     [switch]$ProjectedLoad,
     [switch]$TerminalWitness,
+    [switch]$FollowPhase,
+    [switch]$AcceptedPhaseRadius,
+    [switch]$ArcMinimax,
+    [switch]$PreferProjectedPhase,
+    [ValidateRange(0.001,2.0)][double]$InitialPhasePermille = 0.05,
+    [ValidateRange(0.001,2.0)][double]$MaximumPhasePermille = 0.25,
+    [ValidateRange(1,240)][int]$SearchSeconds,
     [switch]$RelaxTrialCone,
     [ValidateRange(0.125,0.875)][double]$PhaseFraction
 )
@@ -15,9 +22,15 @@ param(
 $ErrorActionPreference = 'Stop'
 if ($ArcPlanes -and (!$Combine -or $RelaxTrialCone)) { throw 'Плоскости дуги требуют совместной поправки со строгим радиусом.' }
 if ($ProjectedLoad -and !$Combine) { throw 'Исключение линейной нагрузки требует совместной поправки.' }
-if ($TerminalWitness -and ($Combine -or $PSBoundParameters.ContainsKey('PhaseFraction'))) {
+if ($TerminalWitness -and ($Combine -or $FollowPhase -or $PSBoundParameters.ContainsKey('PhaseFraction'))) {
     throw 'Проверка материального окончания выполняется отдельно от поправки.'
 }
+if ($FollowPhase -and ($InitialPhasePermille -gt $MaximumPhasePermille -or $PSBoundParameters.ContainsKey('PhaseFraction'))) {
+    throw 'Для оконной фазы нужна исходная ширина не больше максимальной.'
+}
+if ($AcceptedPhaseRadius -and !$FollowPhase) { throw 'Радиус от опоры применяется к оконной фазе.' }
+if ($ArcMinimax -and (!$ProjectedLoad -or !$ArcPlanes)) { throw 'Минимаксная дуга требует исключения нагрузки и геометрических строк.' }
+if ($PreferProjectedPhase -and (!$FollowPhase -or !$ProjectedLoad)) { throw 'Порядок поправок применим только в оконной фазе с резервом.' }
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../..')).Path
 $Source = (Resolve-Path -LiteralPath $Source).Path
 $DiagnosticSources = (Resolve-Path -LiteralPath $DiagnosticSources).Path
@@ -26,8 +39,10 @@ if (Test-Path -LiteralPath $Output) { throw 'Для опыта нужен нов
 $Output = [IO.Directory]::CreateDirectory($Output).FullName
 $packetDirectory = [IO.Directory]::CreateDirectory((Join-Path $Output 'docs/regression')).FullName
 $case = [IO.Directory]::CreateDirectory((Join-Path $Output 'Cases/full-34-1')).FullName
-$probeFile = if ($TerminalWitness) { 'MaterialEndWitness.bin' } else { 'HollowCompressionProbe.bin' }
-foreach ($file in 'CondensedPrefix.bin', $probeFile) {
+$packetNames = @('CondensedPrefix.bin')
+if ($TerminalWitness) { $packetNames += 'MaterialEndWitness.bin' }
+elseif (!$FollowPhase) { $packetNames += 'HollowCompressionProbe.bin' }
+foreach ($file in $packetNames) {
     Copy-Item -LiteralPath (Join-Path $Plan $file) -Destination (Join-Path $packetDirectory $file)
 }
 $copy = Join-Path $case 'Route.xlsm'
@@ -192,18 +207,70 @@ if ($ProjectedLoad) {
                 If Not projectedLoad.TryUnpack(projectedResult, phaseResult) Then GoTo RestoreContext
             Else
 '@
+    if ($ArcMinimax) {
+        $replaceFrom = $projected.IndexOf('                solved = hybrid.TrySolveLeastSquaresTrust', [StringComparison]::Ordinal)
+        $replaceTo = $projected.IndexOf('                If Not projectedLoad.TryUnpack', [StringComparison]::Ordinal)
+        if ($replaceFrom -lt 0 -or $replaceTo -le $replaceFrom) { throw 'Недоступна замена режима исключения нагрузки.' }
+        $search = @'
+                Dim geometricEvaluations As Long
+                solved = projectedLoad.TrySolveArcMinimax(projectedInitial, remainingCalls, projectedResult, geometricEvaluations)
+                mHybridEvaluations = mHybridEvaluations + geometricEvaluations
+                seedName = seedName & "; минимакс с геометрией дуги; проб " & CStr(geometricEvaluations)
+                If Not solved Then
+                    mReducedFieldDetails = seedName
+                    GoTo RestoreContext
+                End If
+'@
+        $projected = $projected.Remove($replaceFrom, $replaceTo - $replaceFrom).Insert($replaceFrom, $search + "`n")
+    }
     $codes['CCoupledNewtonSolver'] = $sourceCode.Remove($first, $last - $first).Insert($first,
         $projected + "`n" + $previous + "            End If`n")
+    if ($ArcMinimax) {
+        $codes['CCoupledNewtonSolver'] = $codes['CCoupledNewtonSolver'].Replace(
+            '            If Not hybrid.HasBestPoint Then GoTo RestoreContext',
+            '            If Not hybrid.HasBestPoint And Not solved Then GoTo RestoreContext').Replace(
+            '    If mTestExactGroupPhase <> 9 And Not hybrid.HasBestPoint Then GoTo RestoreContext',
+            '    If mTestExactGroupPhase <> 9 And Not hybrid.HasBestPoint And Not solved Then GoTo RestoreContext')
+    }
 }
-if ($TerminalWitness) {
+if ($TerminalWitness -or $FollowPhase) {
     $hook = @'
         TestHollowCompressionProbe
         StopUnfinished mBudget.IsExpired, "Завершён локальный опыт с опорной фазой сжатия."
 '@
-    if (!$codes['CCoupledFieldContinuation'].Contains($hook)) { throw 'Недоступна проверка материального окончания.' }
+    if (!$codes['CCoupledFieldContinuation'].Contains($hook)) { throw 'Недоступна продолженная проверка предела.' }
+    if ($TerminalWitness) {
+        $followCall = '        TestVerifyMaterialWitness factor'
+        $followSource = 'MaterialEndWitness.txt'
+    } else {
+        $culture = [Globalization.CultureInfo]::InvariantCulture
+        $startWidth = ($InitialPhasePermille/1000).ToString('G17',$culture)
+        $maxWidth = ($MaximumPhasePermille/1000).ToString('G17',$culture)
+        $reserve = if ($ProjectedLoad) { 'True' } else { 'False' }
+        $preferred = if ($PreferProjectedPhase) { 'True' } else { 'False' }
+        $followCall = "        TestFollowWindowPhase factor, $startWidth, $maxWidth, $reserve, $preferred"
+        $followSource = 'TestWindowPhaseContinuation.txt'
+    }
     $codes['CCoupledFieldContinuation'] = $codes['CCoupledFieldContinuation'].Replace($hook,
-        '        TestVerifyMaterialWitness factor') + "`n" +
-        (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'MaterialEndWitness.txt') -Raw -Encoding UTF8)
+        $followCall) + "`n" + (Get-Content -LiteralPath (Join-Path $PSScriptRoot $followSource) -Raw -Encoding UTF8)
+}
+if ($AcceptedPhaseRadius) {
+    $site = @'
+                If SpatialFieldDistance(centered, field) <= width Then
+                    candidateScore = 0#: candidateSquares = 0#
+'@
+    $replacement = @'
+                Dim insidePhaseRadius As Boolean
+                If balanceLinear Then
+                    insidePhaseRadius = (SpatialFieldDistance(mAccepted, field) <= 2# * width)
+                Else
+                    insidePhaseRadius = (SpatialFieldDistance(centered, field) <= width)
+                End If
+                If insidePhaseRadius Then
+                    candidateScore = 0#: candidateSquares = 0#
+'@
+    if (!$codes['CCoupledNewtonSolver'].Contains($site)) { throw 'Недоступна проверка радиуса метрической поправки.' }
+    $codes['CCoupledNewtonSolver'] = $codes['CCoupledNewtonSolver'].Replace($site, $replacement)
 }
 $prepared = [IO.Directory]::CreateDirectory((Join-Path $Output 'Sources')).FullName
 foreach ($name in $codes.Keys) {
@@ -269,6 +336,9 @@ try {
     $excel.AutomationSecurity = 1
     $book = $excel.Workbooks.Open($copy, 0, $true)
     if (!$book.ReadOnly) { throw 'Тестовая копия должна быть открыта в режиме чтения.' }
+    $timeCell = $book.Names.Item('rngCapacityCriteria').RefersToRange.Cells.Item(7,2)
+    if ($PSBoundParameters.ContainsKey('SearchSeconds')) { $timeCell.Value2 = [double]$SearchSeconds }
+    $actualSearchSeconds = [double]$timeCell.Value2
     foreach ($name in $codes.Keys) {
         if ($ProjectedLoad -and $name -eq $moduleName) {
             $component = $book.VBProject.VBComponents.Add(2)
@@ -297,11 +367,16 @@ try {
     $calculated = $excel.Run("'Route.xlsm'!modWorkbookCalculation.RunSectionCalculationForWorkbook", $book, $false)
     $passport = [ordered]@{ SourceSHA256 = $hash; OwnerPID = $owner; ReadOnly = $true; Formation = $formed; Calculation = $calculated;
         PhaseFraction = $PhaseFraction; RelaxTrialCone = [bool]$RelaxTrialCone; ArcPlanes = [bool]$ArcPlanes;
-        ProjectedLoad = [bool]$ProjectedLoad; TerminalWitness = [bool]$TerminalWitness }
-    if ($TerminalWitness) {
+        ProjectedLoad = [bool]$ProjectedLoad; TerminalWitness = [bool]$TerminalWitness;
+        FollowPhase = [bool]$FollowPhase; AcceptedPhaseRadius = [bool]$AcceptedPhaseRadius;
+        InitialPhasePermille = $InitialPhasePermille; MaximumPhasePermille = $MaximumPhasePermille;
+        SearchSeconds = $actualSearchSeconds; ArcMinimax = [bool]$ArcMinimax;
+        PreferProjectedPhase = [bool]$PreferProjectedPhase }
+    if ($TerminalWitness -or $FollowPhase) {
         $result = $book.Names.Item('rngStrengthSummaryAnchor').RefersToRange.Cells.Item(1,1).Resize(1,55).Value2
         $passport['Strength'] = @(for ($i = 1; $i -le 55; $i++) { $result.GetValue(1, $i) })
-        Get-Content -LiteralPath (Join-Path $case 'TestMaterialWitness.csv')
+        $measure = if ($TerminalWitness) { 'TestMaterialWitness.csv' } else { 'TestWindowPhase.csv' }
+        Get-Content -LiteralPath (Join-Path $case $measure)
     } else {
         $rows = Get-Content -LiteralPath (Join-Path $case 'TestHollowCompressionProbe.csv')
         if (@($rows).Count -ne 3 -and (!($PSBoundParameters.ContainsKey('PhaseFraction')) -or @($rows).Count -ne 2)) {
