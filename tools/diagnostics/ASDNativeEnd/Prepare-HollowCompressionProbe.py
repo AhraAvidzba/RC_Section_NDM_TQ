@@ -32,8 +32,8 @@ def load_group_code(checks):
     return run_path(str(checks / 'Continue-ASDWithCompressionGroup20261218.py'))
 
 
-def damped_forecast(model, initial, width, point, target):
-    """Демпфирует прогноз в касательной к материальной фазе и заново восстанавливает фазу."""
+def phase_basis(model, initial, point):
+    """Готовит касательные координаты с отдельным масштабом множителя нагрузки."""
     gradient = model.material_jacobian(initial, point)
     jacobian = model.mechanical_jacobian(initial)
     norms = np.linalg.norm(jacobian, axis=0)
@@ -42,24 +42,38 @@ def damped_forecast(model, initial, width, point, target):
     basis = scales[:, None] * null_space((gradient * scales)[None, :])
     normal = np.r_[gradient[:model.n], np.zeros(model.size - model.n)]
     normal /= np.linalg.norm(normal)
+    return basis, normal, jacobian
+
+
+def restore_forecast_phase(model, trial, normal, width, point, target):
+    """Возвращает пробу в материальную фазу и проверяет пространственное продолжение."""
+    for _ in range(6):
+        gap = model.phase_value(trial, point) - target
+        if abs(gap) <= 1.e-10:
+            break
+        slope = model.material_jacobian(trial, point) @ normal
+        if slope <= 0.:
+            break
+        trial = trial - (gap / slope) * normal
+    if abs(model.phase_value(trial, point) - target) > 1.e-10:
+        return None
+    length = np.linalg.norm(trial[:model.n])
+    if length > 2. * width or model.b.axis @ trial[:model.n] < .5 * length:
+        return None
+    return trial
+
+
+def damped_forecast(model, initial, width, point, target):
+    """Демпфирует прогноз в касательной к материальной фазе и заново восстанавливает фазу."""
+    basis, normal, _ = phase_basis(model, initial, point)
     correction = PROJECTED['projected_seed'](model, initial, basis, width)
     original_error = max(abs(model.evaluate(initial)[4]))
     best = initial
     best_error = original_error
     for fraction in (1., .5, .25, .125):
-        trial = initial + fraction * (basis @ correction)
-        for _ in range(6):
-            gap = model.phase_value(trial, point) - target
-            if abs(gap) <= 1.e-10:
-                break
-            slope = model.material_jacobian(trial, point) @ normal
-            if slope <= 0.:
-                break
-            trial = trial - (gap / slope) * normal
-        if abs(model.phase_value(trial, point) - target) > 1.e-10:
-            continue
-        length = np.linalg.norm(trial[:model.n])
-        if length > 2. * width or model.b.axis @ trial[:model.n] < .5 * length:
+        trial = restore_forecast_phase(model, initial + fraction * (basis @ correction),
+                                       normal, width, point, target)
+        if trial is None:
             continue
         error = max(abs(model.evaluate(trial)[4]))
         if error < best_error:
@@ -69,7 +83,25 @@ def damped_forecast(model, initial, width, point, target):
     return best
 
 
-def prepare(destination, predictor='secant', steps=1):
+def soft_forecast(model, initial, width, point, target, side):
+    """Пробует заданную сторону наименее чувствительного направления касательной."""
+    basis, normal, jacobian = phase_basis(model, initial, point)
+    _, singular, right = np.linalg.svd(jacobian @ basis, full_matrices=False)
+    direction = basis @ right[-1]
+    physical = direction[:model.n]
+    sign = np.sign(physical[np.argmax(abs(physical))])
+    increment = side * sign * (.5 * width / np.linalg.norm(physical)) * direction
+    for fraction in (1., .5, .25):
+        trial = restore_forecast_phase(model, initial + fraction * increment, normal, width, point, target)
+        if trial is not None:
+            trial = model.balance_load(trial, width)
+            print(f'Сторона слабого режима {side:+d}, доля приращения {fraction:.3f}, '
+                  f'крайние сингулярные числа {singular[0]:.6g} и {singular[-1]:.6g}.')
+            return trial
+    raise ValueError('Не восстановлена фаза пространственной пробы.')
+
+
+def prepare(destination, predictor='secant', steps=1, soft_side=0):
     """Использует только принятую историю для прогноза; найденное поле хранит отдельно."""
     with TemporaryDirectory() as working:
         root = Path(working)
@@ -102,6 +134,8 @@ def prepare(destination, predictor='secant', steps=1):
         if predictor == 'damped':
             for _ in range(steps):
                 forecast = damped_forecast(model, forecast, width, int(model.indices[0]), item['target'])
+        if soft_side:
+            forecast = soft_forecast(model, forecast, width, int(model.indices[0]), item['target'], soft_side)
         field, guess, *_ = model.evaluate(forecast)
         base = model.phase_value(np.zeros(model.size), int(model.indices[0]))
         witness = np.array(item['field'])
@@ -128,7 +162,8 @@ if __name__ == '__main__':
     parser.add_argument('destination', type=Path)
     parser.add_argument('--predictor', choices=('secant', 'damped'), default='secant')
     parser.add_argument('--steps', type=int, choices=(1, 2), default=1)
+    parser.add_argument('--soft-side', type=int, choices=(-1, 0, 1), default=0)
     args = parser.parse_args()
     if args.predictor == 'secant' and args.steps != 1:
         parser.error('Число поправок относится к демпфированному прогнозу.')
-    prepare(args.destination, args.predictor, args.steps)
+    prepare(args.destination, args.predictor, args.steps, args.soft_side)

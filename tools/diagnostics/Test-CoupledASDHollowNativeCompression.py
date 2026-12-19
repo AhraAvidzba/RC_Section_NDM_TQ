@@ -16,10 +16,11 @@ ARCHIVE = Path('tests/fixtures/CoupledStandardHollowNativeCompression20261219.zi
 PILOT = 'Hollow34StepEconomy20261219/FrozenFirst'
 
 
-def verify_case(pilot, label, build_path, group, section, law, dense, offset, direction, prefix, plan):
+def verify_case(pilot, label, build_path, group, section, law, dense, offset, direction, prefix, plan,
+                expected_modes=None, proof_name='InputToResults.json'):
     """Сверяет исход книги и повторно считает поля, которые нашёл каждый корректор."""
     case = pilot / label / 'full-34-1'
-    raw = GUIDE['read'](case / 'InputToResults.json')
+    raw = GUIDE['read'](case / proof_name)
     build = GUIDE['read'](build_path)
     assert build['Compiled'] and not build['ProductionChanged'] and raw['source'].lower() == build['WorkbookSHA256'].lower()
     assert raw['mask'] == 34 and raw['full'] and raw['geometryFixture'] == 'HollowRectangle'
@@ -40,8 +41,10 @@ def verify_case(pilot, label, build_path, group, section, law, dense, offset, di
     np.testing.assert_allclose(control(prefix[-1, 2:]), before, atol=1.e-13)
     np.testing.assert_allclose(control(forecast), aim, atol=1.e-12)
     rows = np.loadtxt(case / 'TestHollowCompressionProbe.csv', delimiter=',', ndmin=2)
-    modes = {'Stock': (0, 1, 2), 'Methods': tuple(range(7)), 'Exact': (0, 7, 8),
-             'Damped': (0, 7, 8), 'Damped2': (0, 7, 8)}[label]
+    modes = expected_modes
+    if modes is None:
+        modes = {'Stock': (0, 1, 2), 'Methods': tuple(range(7)), 'Exact': (0, 7, 8),
+                 'Damped': (0, 7, 8), 'Damped2': (0, 7, 8)}[label]
     assert rows.shape[1] == 14
     np.testing.assert_array_equal(rows[:, 0], modes)
     by_mode = {int(row[0]): row for row in rows}
@@ -68,7 +71,9 @@ def verify_case(pilot, label, build_path, group, section, law, dense, offset, di
         np.testing.assert_allclose(checked['concrete'], by_mode[mode][10], atol=1.e-8)
         print(f'{label}, режим {mode}. λ = {factor:.9f}, '
               f'слабая невязка {checked["equilibrium"]["weak"]:.6f} допуска.')
-    assert set(fields) == {0}
+    if expected_modes is None:
+        assert set(fields) == {0}
+    return by_mode, fields
 
 
 def main(source=None):
