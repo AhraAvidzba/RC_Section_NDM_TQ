@@ -5,8 +5,11 @@ param(
     [switch]$ReplayPhase,
     [switch]$ResumeWidePhase,
     [switch]$DeferFrozenFloor,
-    [switch]$AdvanceMaterialTarget
+    [switch]$AdvanceMaterialTarget,
+    [switch]$CenterMaterialSlab
 )
+
+if ($CenterMaterialSlab -and ($AdvanceMaterialTarget -or $DeferFrozenFloor)) {throw 'Полоса цели проверяется отдельно от других поправок.'}
 
 $sourceText=$Source.Replace("`r`n","`n")
 function Edit-Method([string]$Name,[scriptblock]$Edit) {
@@ -48,6 +51,21 @@ ByRef testFloor As Double, ByVal testDrive As Double, ByVal testAim As Double, _
     Next j
     bounds(row) = GeomMax(0#, (testLimit - testDrive) * mReferenceModulus)
     bounds(row + 1) = GeomMax(0#, (testDrive - testAim) * mReferenceModulus + absolute)
+'@
+        }
+        if ($CenterMaterialSlab) {
+            $body=Replace-Site $body 'ByRef testFloor As Double) As Boolean' @'
+ByRef testFloor As Double, ByVal testDrive As Double, ByVal testAim As Double, ByVal testLimit As Double) As Boolean
+'@
+            $old='        planes(j, row) = control: planes(j, row + 1) = -control'+"`n"+'    Next j'
+            $body=Replace-Site $body $old @'
+        planes(j, row) = control: planes(j, row + 1) = -control
+    Next j
+    ' Нулевая поправка допустима в полосе уже действующего нелинейного контроля.
+    ' Границы пересчитываются от текущей координаты, сохраняя центр исходной пробы.
+    bounds(row) = GeomMax(0#, GeomMin(absolute + (testAim - testDrive) * mReferenceModulus, _
+        (testLimit - testDrive) * mReferenceModulus))
+    bounds(row + 1) = GeomMax(0#, absolute + (testDrive - testAim) * mReferenceModulus)
 '@
         }
         $body
@@ -105,6 +123,11 @@ current, prior, remainderSlope, objective, testFloor, testDrive, aim, testLimit,
 '@
             $body=Replace-Site $body '                If Abs(value - aim) > strainTolerance Then GoTo Shorter' @'
                 If value < aim - strainTolerance Or value > testLimit Then GoTo Shorter
+'@
+        }
+        if ($CenterMaterialSlab) {
+            $body=Replace-Site $body 'current, prior, remainderSlope, objective, testFloor) Then Exit Function' @'
+current, prior, remainderSlope, objective, testFloor, material.ValueAt(best), aim, material.LimitValue) Then Exit Function
 '@
         }
         $anchor='        proposed = mSolver.TryMaterialAdjointDirection(weighted, planes, bounds, widths, stepLength, radius, motion, normals, margins, speeds, signCount, objective)'

@@ -8,7 +8,8 @@ param(
     [ValidateRange(3,100000)][int]$PrefixCount = 3,
     [switch]$WidePhase,
     [switch]$DeferFrozenFloor,
-    [switch]$AdvanceMaterialTarget
+    [switch]$AdvanceMaterialTarget,
+    [switch]$CenterMaterialSlab
 )
 
 $ErrorActionPreference='Stop'
@@ -20,7 +21,8 @@ foreach($path in $source,$target) {
     if (!$path.StartsWith($allowed,[StringComparison]::OrdinalIgnoreCase)) {throw 'Для опыта нужен отдельный каталог проекта на D.'}
 }
 if (Test-Path -LiteralPath $target) {throw 'Для опыта нужен новый каталог.'}
-if ($WidePhase -and !$PrefixSource) {throw 'Укрупнённая фаза проверяется на сохранённой истории.'}
+if ($AdvanceMaterialTarget -and $DeferFrozenFloor) {throw 'Нижняя оценка для фиксированной деформации требует фиксированной материальной координаты.'}
+if ($CenterMaterialSlab -and ($AdvanceMaterialTarget -or $DeferFrozenFloor)) {throw 'Полоса цели проверяется отдельно от других поправок.'}
 $testBook='docs/regression/Test.xlsm'
 $build=Get-Content -Raw -LiteralPath (Join-Path $source 'docs/regression/CodeUpdate.json') | ConvertFrom-Json
 if (!$build.Compiled -or $build.ProductionChanged -or (Get-FileHash -LiteralPath (Join-Path $source $testBook)).Hash -cne $build.WorkbookSHA256) {
@@ -64,7 +66,7 @@ foreach($module in $modules) {
     }
     $text=& (Join-Path $PSScriptRoot 'Add-MaterialCertificateProfile.ps1') -Source $text -Module $module `
         -ReplayPhase:([bool]$PrefixSource) -ResumeWidePhase:$WidePhase -DeferFrozenFloor:$DeferFrozenFloor `
-        -AdvanceMaterialTarget:$AdvanceMaterialTarget
+        -AdvanceMaterialTarget:$AdvanceMaterialTarget -CenterMaterialSlab:$CenterMaterialSlab
     [IO.File]::WriteAllText((Join-Path $target "src/$module.cls"),$text+[Environment]::NewLine,[Text.UTF8Encoding]::new($true))
 }
 $env:TEMP=Join-Path $target 'Temp';$env:TMP=$env:TEMP
