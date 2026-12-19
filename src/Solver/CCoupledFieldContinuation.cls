@@ -234,6 +234,11 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
         mPostTurnPhaseWidth = PostTurnPhaseWidth(factor)
         If mPostTurnPhaseWidth = 0# Then
             If TryAdvanceCompression(factor) Then AdvanceField = True: Exit Function
+        Else
+            ' Подтверждённое продолжение спада или приближение к пределу сохраняет текущую ветвь.
+            If TryAdvanceCompression(factor, True) Then
+                mPostTurnPhaseWidth = 0#: AdvanceField = True: Exit Function
+            End If
         End If
         mCompressionAdvanceActive = False: mCompressionSignPlanes = False
         mPhaseAfterCompression = True
@@ -1765,7 +1770,8 @@ Private Function IsCompressionAdvanceTurn(ByRef field() As Double, ByVal moved A
 End Function
 
 ' Продолжает фазовый шаг с ростом сжатия. Приёмку ограничивают полное равновесие, направление и пределы материалов.
-Private Function TryAdvanceCompression(ByRef factor As Double) As Boolean
+' Перед сменой фазы проверяет только номинальную ширину шага.
+Private Function TryAdvanceCompression(ByRef factor As Double, Optional ByVal recheckTurn As Boolean = False) As Boolean
     Dim previous() As Double, anchor() As Double, trial() As Double, prior As Double, fraction As Double
     Dim last As Double, moved As Double, advance As Double, width As Double, nextFactor As Double
     Dim attempted As Long, ok As Boolean, use As Double, station As Long
@@ -1777,18 +1783,29 @@ Private Function TryAdvanceCompression(ByRef factor As Double) As Boolean
     If fraction <> 1# Then Exit Function
     anchor = mFields(mFields.Count): previous = mFields(mFields.Count - 1)
     revision = mSolver.AcceptedRevision
-    Dim first As Long, guard As Boolean
+    Dim first As Long, lastAttempt As Long, guard As Boolean, candidate As Long, earlyGuard As Boolean
+    Dim anchorUse As Double, directMaterialThreshold As Double
     first = 1
     If mCompressionSignPlanes Then first = 4
-    For attempted = first To 6
+    earlyGuard = (mCompressionAdvanceActive And Not mCompressionSignPlanes And factor < prior)
+    lastAttempt = 6
+    If recheckTurn Then
+        lastAttempt = first
+        anchorUse = mSolver.GoverningMaterialUse(True)
+        directMaterialThreshold = GeomMax(0#, 1# - 5# * mPolicy.MaterialStrainRelativeTolerance)
+    End If
+    For attempted = first To lastAttempt
         If mBudget.IsExpired Then Exit Function
-        guard = (attempted > 3)
+        candidate = attempted
+        ' При спаде пробуем поправку со сменой знаков на номинальной ширине до перебора ширин.
+        If earlyGuard Then candidate = Choose(attempted, 1, 4, 2, 3, 5, 6)
+        guard = (candidate > 3)
         If guard Then
-            width = Choose(attempted - 3, 1#, 0.5, 2#)
+            width = Choose(candidate - 3, 1#, 0.5, 2#)
         ElseIf mCompressionAdvanceActive Then
-            width = Choose(attempted, 1#, 0.5, 2#)
+            width = Choose(candidate, 1#, 0.5, 2#)
         Else
-            width = Choose(attempted, 2#, 1#, 0.5)
+            width = Choose(candidate, 2#, 1#, 0.5)
         End If
         nextFactor = 0#: use = 0#: advance = 0#: moved = 0#: done = False
         mSolver.DiscardStep
@@ -1821,6 +1838,11 @@ Private Function TryAdvanceCompression(ByRef factor As Double) As Boolean
             End If
         End If
         If revision <> mSolver.AcceptedRevision Then InvalidInput "Изменена принятая история в пробе."
+        If recheckTurn And ok And Not done Then
+            ' Вблизи материального ограничения сохраняем допустимое приближение к нему на нисходящей ветви.
+            ok = (factor - nextFactor > mPolicy.PeakTolerance(factor)) Or _
+                 (nextFactor < factor And anchorUse >= directMaterialThreshold And use > anchorUse)
+        End If
         If ok And Not mBudget.IsExpired Then
             mSolver.CopyTrial checked, mActual
             For i = 1 To UBound(trial)
