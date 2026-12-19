@@ -1,4 +1,4 @@
-"""ДЛЯ ТЕСТОВ. Сверяет воспроизведённые равновесия и затраты фазовых поправок кольца."""
+"""ДЛЯ ТЕСТОВ. Сверяет воспроизведённые равновесия и затраты фазовых поправок сплошного круга."""
 
 import argparse
 import csv
@@ -32,6 +32,10 @@ def verify_phase_cost(case, reference, audit, prefix):
     assert proof['WorkbookSHA256'].lower() == raw['source'].lower()
     assert set(proof['Modules']) == {'CCoupledFieldContinuation', 'CCoupledFieldPeakSearch', 'CCoupledNewtonSolver'}
     assert raw['mask'] == result['mask'] == 49 and raw['geometryFixture'] == 'Circle' and raw['full']
+    contour_header, circle = raw['contours']
+    contour = dict(zip(contour_header, circle))
+    assert contour['LoopRole'] == 'Outer' and contour['SegmentType'] == 'CONTOUR_CIRCLE'
+    assert contour['Radius'] == 450.
     assert raw['actualForcePointCount'] == 100 and raw['compressionLimit'] == .0035
     assert raw['steelLimits'] == [.025] * 4 and raw['searchSeconds'] == result['budget'] == 240
     assert not result['confirmed'] and result['status'] == 'NumFail'
