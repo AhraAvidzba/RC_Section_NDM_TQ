@@ -14,6 +14,10 @@ param(
     [ValidateRange(3,100000)][int]$TestPeakSupportPoint,
     [string]$PeakSupportWitness,
     [switch]$PhaseOnlyAfterPrefix,
+    [switch]$ProfilePhaseCorrections,
+    [switch]$UseSpectralPhaseTangent,
+    [switch]$UseQuadraticPhaseForecast,
+    [switch]$UseRectangularPhaseQR,
     [switch]$LocalPhaseAtTurn,
     [switch]$LocalTurnRectangular,
     [switch]$LocalTurnCompressionHandoff,
@@ -38,6 +42,12 @@ if ($LocalPhaseAtTurn -and (!$TraceAttempts -or !$UseCompiledContinuation -or $L
 if ($LocalTurnRectangular -and !$LocalPhaseAtTurn) {throw 'Прямоугольная система относится к локальной пробе на повороте.'}
 if ($LocalTurnCompressionHandoff -and (!$LocalPhaseAtTurn -or $LocalTurnRectangular)) {
     throw 'Переход после роста сжатия требует отдельной сборки локальной пробы.'
+}
+if ($ProfilePhaseCorrections -and !$PhaseOnlyAfterPrefix -and !$LocalTurnCompressionHandoff) {
+    throw 'Для измерения фазовых поправок требуется продолжение по тензорной секущей.'
+}
+if (($UseSpectralPhaseTangent -or $UseQuadraticPhaseForecast -or $UseRectangularPhaseQR) -and !$ProfilePhaseCorrections) {
+    throw 'Для испытания фазового корректора требуется запись затрат.'
 }
 if ($UseCompiledContinuation -and (!$TraceAttempts -or 'CCoupledFieldContinuation' -notin $build.Modules)) {
     throw 'Для записи собранной ветви требуется её исходник в подтверждённой книге.'
@@ -127,13 +137,19 @@ $compile=@'
 $ErrorActionPreference='Stop'
 & './tools/build_workbook/Update-PrivateWorkbookCode.ps1' -WorkbookPath 'docs/regression/Test.xlsm' -ModuleNames @('CCoupledFieldPeakSearch')
 '@
-if ($TestMaterialPeakSupport -or $PeakSupportWitness) {
+if ($TestMaterialPeakSupport -or $PeakSupportWitness -or $ProfilePhaseCorrections) {
     $module='CCoupledNewtonSolver'
-    if ($module -notin $build.Modules) {throw 'Для уточнения опоры нужна проверенная сборка корректора.'}
+    if ($module -notin $build.Modules) {throw 'Нужна проверенная сборка корректора.'}
     $original=[IO.File]::ReadAllText((Join-Path $source "src/$module.cls"))
-    $experimentName=if ($TestPeakAdjointVariation) {'PeakAdjointVariation.txt'} else {'PeakFixedLoad.txt'}
-    $experiment=[IO.File]::ReadAllText((Join-Path $PSScriptRoot "ASDNativeEnd/$experimentName"))
-    [IO.File]::WriteAllText((Join-Path $target "src/$module.cls"),$original+[Environment]::NewLine+$experiment,[Text.UTF8Encoding]::new($true))
+    if ($ProfilePhaseCorrections) {
+        $original=& (Join-Path $PSScriptRoot 'ASDNativeEnd/Add-PhaseCorrectionProfile.ps1') -Source $original `
+            -UseSpectralPhaseTangent:$UseSpectralPhaseTangent -UseRectangularPhaseQR:$UseRectangularPhaseQR
+    }
+    if ($TestMaterialPeakSupport -or $PeakSupportWitness) {
+        $experimentName=if ($TestPeakAdjointVariation) {'PeakAdjointVariation.txt'} else {'PeakFixedLoad.txt'}
+        $original += [Environment]::NewLine + [IO.File]::ReadAllText((Join-Path $PSScriptRoot "ASDNativeEnd/$experimentName"))
+    }
+    [IO.File]::WriteAllText((Join-Path $target "src/$module.cls"),$original,[Text.UTF8Encoding]::new($true))
     $compile=$compile.Replace("@('CCoupledFieldPeakSearch')","@('CCoupledFieldPeakSearch','CCoupledNewtonSolver')")
 }
 if ($TraceAttempts) {
@@ -221,6 +237,58 @@ if ($TraceAttempts) {
         }
         $continuation=$continuation.Replace($site,$local+[Environment]::NewLine+$site)
         $continuation += [Environment]::NewLine + [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'ASDNativeEnd/LocalPhaseAtTurn.txt'))
+    }
+    if ($ProfilePhaseCorrections) {
+        $profile=@'
+            Dim startCount() As Long, stopCount() As Long, startSeconds() As Double, stopSeconds() As Double
+            Dim started As Double, time As Double, solved As Boolean, quadratic As Boolean, trialLoad As Double
+            trialLoad = guess
+            started = mBudget.ElapsedSeconds
+            mSolver.TestReadPhaseCorrectionProfile startCount, startSeconds
+'@
+        $read=@'
+            time = mBudget.ElapsedSeconds - started: solved = accepted
+            mSolver.TestReadPhaseCorrectionProfile stopCount, stopSeconds
+'@
+        $write=@'
+            channel = FreeFile
+            Open ThisWorkbook.Path & "\TestPhaseCost.csv" For Append As #channel
+            Write #channel, mFields.Count, mode, cut, Abs(CLng(solved)), Abs(CLng(accepted)), time, _
+                stopCount(1) - startCount(1), stopCount(2) - startCount(2), _
+                stopCount(3) - startCount(3), stopCount(4) - startCount(4), _
+                stopSeconds(1) - startSeconds(1), stopSeconds(2) - startSeconds(2), Abs(CLng(quadratic))
+            Close #channel
+'@
+        $sites=@(
+            @('            accepted = mSolver.TryGuidedEquilibrium(mOffset, mDirection, phase, coordinate, guess, current, field, width, _',$profile),
+            @('                    mAbsolute, mRelative, 12, fullSectionCorrection:=True, useStrainMetric:=(mode = 2), scaledTrustRegion:=(mode = 1))',''),
+            @('            If mSolver.AcceptedRevision <> revision Then InvalidInput "Фазовая проба изменила принятую историю."',$write)
+        )
+        # Снимаем второй отсчёт сразу после возврата корректора, до проверок события.
+        $sites[1][0]=$sites[1][0].TrimStart()
+        foreach ($site in $sites) {
+            if ($continuation.Split([string[]]@($site[0]),[StringSplitOptions]::None).Length -ne 2) {
+                throw "Изменилась точка измерения фазовой поправки. $($site[0])"
+            }
+            if ($site[1]) {
+                $continuation=$continuation.Replace($site[0],$site[1]+[Environment]::NewLine+$site[0])
+            } else {
+                $continuation=$continuation.Replace($site[0],$site[0]+[Environment]::NewLine+$read)
+            }
+        }
+        $phaseCall=$sites[0][0]
+        $trialCall=$phaseCall.Replace('phase, coordinate, guess,','phase, coordinate, trialLoad,')
+        $continuation=$continuation.Replace($phaseCall,$trialCall)
+        if ($UseQuadraticPhaseForecast) {
+            $quadratic=@'
+            quadratic = False
+            If mode = 1 And cut = 0 Then _
+                quadratic = TestQuadraticPhaseForecast(phase, anchor, previous, width, spacing, factor, prior, field, trialLoad)
+'@
+            $continuation=$continuation.Replace('            trialLoad = guess',
+                '            trialLoad = guess'+[Environment]::NewLine+$quadratic)
+            $continuation += [Environment]::NewLine + [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'ASDNativeEnd/QuadraticPhaseForecast.txt'))
+        }
     }
     $hooks = @(
         @('mSolver.AcceptStep: mFields.Add field: mTrace.Add 1#, found: mAccepted = mAccepted + 1',

@@ -1,0 +1,27 @@
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Интерполирует принятое поле и нагрузку по трём фазовым координатам.
+' Плоскость коррекции и её радиус сохраняются. При резком повороте остаётся линейный прогноз.
+Private Function TestQuadraticPhaseForecast(ByRef phase() As Double, ByRef anchor() As Double, _
+        ByRef last() As Double, ByVal width As Double, ByVal spacing As Double, ByVal factor As Double, _
+        ByVal lastLoad As Double, ByRef field() As Double, ByRef guess As Double) As Boolean
+    If mFields.Count < 3 Or spacing <= 0# Then Exit Function
+    Dim older() As Double, priorSpacing As Double, olderLoad As Double, fraction As Double, i As Long
+    older = mFields(mFields.Count - 2)
+    mTrace.ReadPoint mFields.Count - 2, fraction, olderLoad
+    If fraction <> 1# Then Exit Function
+    For i = 1 To UBound(phase): priorSpacing = priorSpacing + phase(i) * (last(i) - older(i)): Next i
+    If priorSpacing <= 0# Then Exit Function
+
+    Dim trial() As Double, blend As Double, load As Double
+    blend = width * (spacing + width) / (spacing + priorSpacing)
+    trial = field
+    For i = 1 To UBound(trial)
+        trial(i) = field(i) + blend * ((anchor(i) - last(i)) / spacing - (last(i) - older(i)) / priorSpacing)
+    Next i
+    If mSolver.SpatialFieldDistance(field, trial) > width Then Exit Function
+    load = guess + blend * ((factor - lastLoad) / spacing - (lastLoad - olderLoad) / priorSpacing)
+    If load <= 0# Or load > mMaximum Then Exit Function
+    field = trial: guess = load
+    TestQuadraticPhaseForecast = True
+End Function
