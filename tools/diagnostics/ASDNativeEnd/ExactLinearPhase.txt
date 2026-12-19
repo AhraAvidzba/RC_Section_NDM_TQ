@@ -1,0 +1,44 @@
+' ДЛЯ ТЕСТОВ. Формирует постоянные столбцы реакций и нагрузки в исходных силовых уравнениях.
+Private Function TestPreparePhaseLinearColumns(ByRef tangent() As Double, ByRef projection() As Double, _
+        ByRef columns() As Double, ByVal auxiliary As CCoupledNullSpace) As Boolean
+    Dim size As Long, rows As Long, first As Long, count As Long, j As Long, i As Long, k As Long, value As Double
+    size = mDegreeCount + 1: rows = mDegreeCount + COMPONENT_COUNT: first = mGaugeStart
+    count = size - first + 1
+    ReDim columns(1 To count, 1 To rows)
+    For j = first To size
+        For i = 1 To mDegreeCount: columns(j - first + 1, i) = tangent(j, i): Next i
+        For k = 1 To COMPONENT_COUNT
+            value = 0#
+            For i = 1 To first - 1: value = value + projection(i, k) * tangent(j, i): Next i
+            columns(j - first + 1, mDegreeCount + k) = value
+        Next k
+    Next j
+    TestPreparePhaseLinearColumns = auxiliary.Prepare(columns, rows, count)
+End Function
+
+' Подбирает реакции и множитель на неизменном поле; проверяет исходный остаток перед приёмкой.
+Private Function TestBalancePhaseTrial(ByRef coordinates() As Double, ByRef plane() As Double, ByVal pivot As Long, _
+        ByVal offset As Double, ByVal area As Double, ByVal length As Double, ByRef residual() As Double, _
+        ByRef good As Boolean, ByRef field() As Double, ByRef columns() As Double, ByVal auxiliary As CCoupledNullSpace) As Boolean
+    If Not ReadProjectedSectionEquations(coordinates, plane, pivot, offset, area, length, residual, good, field) Then Exit Function
+    Dim fit() As Double, expected() As Double, i As Long, j As Long, norm As Double, difference As Double
+    Dim factor As Double, load(1 To COMPONENT_COUNT) As Double, tolerance As Double
+    auxiliary.FitColumns residual, fit
+    For j = 1 To UBound(fit): coordinates(mGaugeStart + j - 1) = coordinates(mGaugeStart + j - 1) - fit(j): Next j
+    For i = 1 To UBound(residual)
+        For j = 1 To UBound(fit): residual(i) = residual(i) - columns(j, i) * fit(j): Next j
+        norm = GeomMax(norm, Abs(residual(i)))
+    Next i
+    ReadEquationField coordinates, field, factor
+    If factor <= 0# Then Exit Function
+    SetControlledLoad factor, load
+    tolerance = EquilibriumTolerance(mHybridAbsoluteTolerance, mHybridRelativeTolerance)
+    good = False
+    If norm <= 1.001 * tolerance Then
+        expected = residual
+        If Not ReadProjectedSectionEquations(coordinates, plane, pivot, offset, area, length, residual, good, field) Then Exit Function
+        For i = 1 To UBound(residual): difference = GeomMax(difference, Abs(expected(i) - residual(i))): Next i
+        If difference > 0.00001 * tolerance Then Exit Function
+    End If
+    TestBalancePhaseTrial = True
+End Function

@@ -17,7 +17,9 @@ param(
     [switch]$DistributedPhase,
     [switch]$WarmMetricPhase,
     [ValidateRange(0,1)][double]$PhaseWidthShare = 0,
-    [string]$DropSupportWitness
+    [string]$DropSupportWitness,
+    [switch]$ExactLinearPhase,
+    [switch]$AdaptiveExactPhase
 )
 
 $ErrorActionPreference='Stop'
@@ -32,11 +34,17 @@ if (Test-Path -LiteralPath $target) {throw 'Для опыта нужен нов�
 if ($AdvanceMaterialTarget -and $DeferFrozenFloor) {throw 'Нижняя оценка для фиксированной деформации требует фиксированной материальной координаты.'}
 if ($CenterMaterialSlab -and ($AdvanceMaterialTarget -or $DeferFrozenFloor)) {throw 'Полоса цели проверяется отдельно от других поправок.'}
 if ($WarmMetricPhase -and (!$ProfileCompression -or $DistributedPhase)) {throw 'Передача полевой поправки проверяется с отдельным профилем обычной фазы.'}
-if ($PhaseWidthShare -and (!$PrefixSource -or !$ProfileCompression -or $WidePhase -or $DistributedPhase -or $WarmMetricPhase)) {
-    throw 'Фиксированная ширина фазы проверяется отдельным повтором принятой истории.'
+if ($PhaseWidthShare -and ((!$PrefixSource -and !$AdaptiveExactPhase) -or !$ProfileCompression -or $WidePhase -or $DistributedPhase -or $WarmMetricPhase)) {
+    throw 'Фиксированная ширина фазы проверяется после восстановления истории или в холодном опыте с автоматическим включением.'
 }
 if ($DropSupportWitness -and (!$PrefixSource -or $PhaseWidthShare -or $WidePhase -or $DistributedPhase -or $WarmMetricPhase)) {
     throw 'Готовую опору спада проверяют отдельным повтором принятой истории.'
+}
+if ($ExactLinearPhase -and (!$PhaseWidthShare -or $DropSupportWitness)) {
+    throw 'Точное исключение линейных неизвестных проверяется отдельно на фазе заданной ширины.'
+}
+if ($AdaptiveExactPhase -and (!$ExactLinearPhase -or $PrefixSource)) {
+    throw 'Автоматическое включение точной поправки проверяется только на холодной истории.'
 }
 $testBook='docs/regression/Test.xlsm'
 $build=Get-Content -Raw -LiteralPath (Join-Path $source 'docs/regression/CodeUpdate.json') | ConvertFrom-Json
@@ -106,6 +114,9 @@ foreach($module in $modules) {
     }
     if($module -eq 'CCoupledFieldContinuation' -and $PhaseWidthShare) {
         $text=& (Join-Path $PSScriptRoot 'Add-FixedPhaseWidth.ps1') -Source $text -Share $PhaseWidthShare
+    }
+    if($module -ne 'CCoupledMinimaxStep' -and $ExactLinearPhase) {
+        $text=& (Join-Path $PSScriptRoot 'Add-ExactLinearPhase.ps1') -Source $text -Module $module -Adaptive:$AdaptiveExactPhase
     }
     $text=& (Join-Path $PSScriptRoot 'Add-MaterialCertificateProfile.ps1') -Source $text -Module $module `
         -ReplayPhase:([bool]$PrefixSource) -ResumeWidePhase:$WidePhase -DeferFrozenFloor:$DeferFrozenFloor `

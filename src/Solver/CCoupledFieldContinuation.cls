@@ -1222,7 +1222,8 @@ End Function
 Friend Function CopyTerminalMaximum(ByRef factor As Double, ByRef actual() As Double, ByRef errorBound As Double, _
         ByRef designVerified As Boolean) As Boolean
     If Not mMaterialEnd Or mPeakIndex <> mFields.Count Then Exit Function
-    factor = mEndFactor: actual = mActual: errorBound = mUncertainty + mRemainder
+    ' У фазового корректора результатанты новой вершины сохранены вместе с её индексом.
+    factor = mEndFactor: actual = mPeakActual: errorBound = mUncertainty + mRemainder
     designVerified = (mDesignIndex > 0 And mDesignIndex <= mPeakIndex)
     CopyTerminalMaximum = True
 End Function
