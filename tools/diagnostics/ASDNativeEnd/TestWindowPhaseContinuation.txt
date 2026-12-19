@@ -1,12 +1,24 @@
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Рассчитывает новое равновесие по секущей окна принятых полей и управляет шириной шага.
 Private Sub TestFollowWindowPhase(ByVal factor As Double, ByVal initialWidth As Double, _
-        ByVal maximumWidth As Double, ByVal projectedReserve As Boolean, ByVal projectedFirst As Boolean)
-    Dim width As Double, done As Boolean
+        ByVal maximumWidth As Double, ByVal projectedReserve As Boolean, ByVal projectedFirst As Boolean, _
+        Optional ByVal directionKind As Long = 0, Optional ByVal phaseCalls As Long = 40)
+    Dim width As Double, done As Boolean, adaptive As Boolean, direction As Long, maximumCalls As Long, startingUse As Double
     width = initialWidth
+    adaptive = (directionKind = 3): direction = directionKind
+    If adaptive Then
+        direction = 2: startingUse = mSolver.GoverningMaterialUse(True)
+    End If
     Do While Not mBudget.IsExpired
-        If Not TestAdvanceWindowPhase(factor, width, done, projectedReserve, projectedFirst) Then Exit Do
-        If done And FinishMaterialEnd Then Exit Sub
+        maximumCalls = phaseCalls
+        If adaptive And direction = 0 Then maximumCalls = 40
+        If Not TestAdvanceWindowPhase(factor, width, done, projectedReserve, projectedFirst, direction, maximumCalls) Then Exit Do
+        If done Then
+            If FinishMaterialEnd Then Exit Sub
+        End If
+        If adaptive And direction = 2 Then
+            If mSolver.GoverningMaterialUse(True) - startingUse >= 0.002 Then direction = 0
+        End If
         width = GeomMin(maximumWidth, 1.3 * width)
     Loop
     StopUnfinished mBudget.IsExpired, "Оконное фазовое продолжение не подтвердило материальное окончание."
@@ -15,20 +27,15 @@ End Sub
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Сохраняет геометрию физического шага и подбирает его ширину без сброса принятой истории.
 Private Function TestAdvanceWindowPhase(ByRef factor As Double, ByRef width As Double, _
-        ByRef done As Boolean, ByVal projectedReserve As Boolean, ByVal projectedFirst As Boolean) As Boolean
-    Dim anchor() As Double, older() As Double, previous() As Double, motion() As Double, phase() As Double
+        ByRef done As Boolean, ByVal projectedReserve As Boolean, ByVal projectedFirst As Boolean, _
+        ByVal directionKind As Long, ByVal maximumCalls As Long) As Boolean
+    Dim anchor() As Double, previous() As Double, motion() As Double, phase() As Double
     Dim field() As Double, forecast() As Double, actual() As Double, original() As Double
     Dim origin As Double, spacing As Double, coordinate As Double, current As Double, guess As Double, rate As Double
     Dim moved As Double, forward As Double, use As Double, errorUse As Double, originalFactor As Double
-    Dim accepted As Boolean, cut As Long, mode As Long, modeCount As Long, choice As Long, i As Long, channel As Long, start As Long
+    Dim accepted As Boolean, cut As Long, mode As Long, modeCount As Long, choice As Long, i As Long, channel As Long
     Dim point As Long, side As Long, kind As ECoupledPhysicalLimitKind, revision As Long
-    start = CLng(GeomMax(mVariableStart + 1, mFields.Count - 15))
-    If start >= mFields.Count Then Exit Function
-    older = mFields(start): anchor = mFields(mFields.Count): previous = mFields(mFields.Count - 1)
-    motion = anchor
-    For i = 1 To UBound(anchor): motion(i) = anchor(i) - older(i): Next i
-    If Not mSolver.SelectSpatialDirectionControl(older, anchor, motion, phase, origin, spacing) Then Exit Function
-    rate = TestWindowLoadRate(start)
+    If Not TestPreparePhaseDirection(directionKind, factor, anchor, previous, motion, phase, origin, spacing, rate) Then Exit Function
     modeCount = 1
     If projectedReserve Then modeCount = 2
     revision = mSolver.AcceptedRevision
@@ -43,7 +50,7 @@ Private Function TestAdvanceWindowPhase(ByRef factor As Double, ByRef width As D
             If mBudget.IsExpired Then Exit Function
             field = forecast: current = 0#: moved = 0#: forward = 0#: use = 0#: errorUse = 0#
             mSolver.DiscardStep
-            accepted = TestSolveWindowPhase(mode, phase, coordinate, width, guess, factor, current, field)
+            accepted = TestSolveWindowPhase(mode, phase, coordinate, width, guess, factor, current, field, maximumCalls)
             If accepted Then
                 mSolver.CopyTrial field, actual
                 moved = mSolver.SpatialFieldDistance(anchor, field)
@@ -74,7 +81,7 @@ Private Function TestAdvanceWindowPhase(ByRef factor As Double, ByRef width As D
             channel = FreeFile
             Open ThisWorkbook.Path & "\TestWindowPhase.csv" For Append As #channel
             Write #channel, mFields.Count, mode, cut, Abs(CLng(accepted)), width, current, use, errorUse, moved, _
-                forward, Abs(CLng(done)), mBudget.ElapsedSeconds
+                forward, Abs(CLng(done)), mBudget.ElapsedSeconds, directionKind
             Close #channel
             If mode = 2 Then
                 channel = FreeFile
@@ -97,6 +104,89 @@ Private Function TestAdvanceWindowPhase(ByRef factor As Double, ByRef width As D
 End Function
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Готовит оконную секущую, последний шаг или выходящую касательную при одном принятом поле.
+Private Function TestPreparePhaseDirection(ByVal directionKind As Long, ByVal factor As Double, _
+        ByRef anchor() As Double, ByRef previous() As Double, ByRef motion() As Double, ByRef phase() As Double, _
+        ByRef origin As Double, ByRef spacing As Double, ByRef rate As Double) As Boolean
+    Dim older() As Double, start As Long, i As Long, fraction As Double, prior As Double
+    start = CLng(GeomMax(mVariableStart + 1, mFields.Count - 15))
+    If directionKind = 1 Then start = mFields.Count - 1
+    If start >= mFields.Count Then Exit Function
+    older = mFields(start): anchor = mFields(mFields.Count): previous = mFields(mFields.Count - 1)
+    If directionKind = 2 Then
+        mTrace.ReadPoint start, fraction, prior
+        If Not mSolver.SelectOutgoingTangentControl(mOffset, mDirection, older, anchor, prior, factor, motion, phase, rate) Then Exit Function
+        spacing = mSolver.SpatialFieldDistance(previous, anchor): origin = 0#
+        If spacing <= 0# Then Exit Function
+        For i = 1 To UBound(anchor)
+            origin = origin + phase(i) * anchor(i): motion(i) = spacing * motion(i)
+        Next i
+    Else
+        motion = anchor
+        For i = 1 To UBound(anchor): motion(i) = anchor(i) - older(i): Next i
+        If Not mSolver.SelectSpatialDirectionControl(older, anchor, motion, phase, origin, spacing) Then Exit Function
+        rate = TestWindowLoadRate(start)
+    End If
+    TestPreparePhaseDirection = True
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Сравнивает направления при одной принятой истории без принятия пробных состояний.
+Private Sub TestProbePhaseDirections(ByVal factor As Double, ByVal initialWidth As Double, ByVal maximumWidth As Double, _
+        Optional ByVal onlyDirection As Long = -1, Optional ByVal maximumCalls As Long = 40)
+    Dim anchor() As Double, previous() As Double, motion() As Double, phase() As Double
+    Dim field() As Double, actual() As Double, origin As Double, spacing As Double, rate As Double, width As Double
+    Dim current As Double, guess As Double, length As Double, advance As Double, use As Double, errorUse As Double
+    Dim directionKind As Long, run As Long, i As Long, index As Long, channel As Long, revision As Long
+    Dim firstDirection As Long, lastDirection As Long
+    Dim answered As Boolean, fits As Boolean
+    revision = mSolver.AcceptedRevision
+    firstDirection = 0: lastDirection = 2
+    If onlyDirection >= 0 Then firstDirection = onlyDirection: lastDirection = onlyDirection
+    For directionKind = firstDirection To lastDirection
+        If TestPreparePhaseDirection(directionKind, factor, anchor, previous, motion, phase, origin, spacing, rate) Then
+            For run = 0 To 2
+                If mBudget.IsExpired Then Exit Sub
+                width = GeomMin(maximumWidth, initialWidth * 2.4 ^ run)
+                guess = GeomMax(factor * 0.1, factor + width * rate)
+                field = anchor
+                For i = 1 To UBound(anchor): field(i) = anchor(i) + (width / spacing) * motion(i): Next i
+                mSolver.DiscardStep
+                current = 0#: length = 0#: advance = 0#: use = 0#: errorUse = 0#: fits = False
+                answered = TestSolveWindowPhase(2, phase, origin + width, width, guess, factor, current, field, maximumCalls)
+                index = index + 1
+                If answered Then
+                    mSolver.CopyTrial field, actual
+                    length = mSolver.SpatialFieldDistance(anchor, field)
+                    For i = 1 To UBound(field): advance = advance + phase(i) * (field(i) - anchor(i)): Next i
+                    use = mSolver.GoverningMaterialUse(False)
+                    errorUse = mSolver.CandidateEquilibriumUse(mAbsolute, mRelative)
+                    fits = (current > 0# And current <= mMaximum And length > 0# And length <= 2# * width And _
+                        advance >= 0.5 * GeomMax(width, length) And use <= 1# And errorUse <= 1#)
+                    If fits Then
+                        channel = FreeFile
+                        Open ThisWorkbook.Path & "\TestPhaseDirections.bin" For Binary Access Write As #channel
+                        Seek #channel, LOF(channel) + 1
+                        Put #channel, , index: Put #channel, , current
+                        For i = 1 To UBound(field): Put #channel, , field(i): Next i
+                        For i = 1 To UBound(phase): Put #channel, , phase(i): Next i
+                        Close #channel
+                    End If
+                End If
+                If mSolver.AcceptedRevision <> revision Then InvalidInput "Проба направления изменила историю материалов."
+                channel = FreeFile
+                Open ThisWorkbook.Path & "\TestPhaseDirections.csv" For Append As #channel
+                Write #channel, index, directionKind, width, guess, Abs(CLng(answered)), Abs(CLng(fits)), current, use, _
+                    errorUse, length, advance, mBudget.ElapsedSeconds
+                Close #channel
+                mSolver.DiscardStep
+                If width >= maximumWidth Then Exit For
+            Next run
+        End If
+    Next directionKind
+End Sub
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Оценивает изменение нагрузки на единицу длины по принятым тензорным приращениям.
 Private Function TestWindowLoadRate(ByVal first As Long) As Double
     Dim previous() As Double, current() As Double, prior As Double, nextFactor As Double
@@ -115,7 +205,7 @@ End Function
 ' Использует одну фазовую плоскость для штатной метрической поправки и минимаксного резерва.
 Private Function TestSolveWindowPhase(ByVal mode As Long, ByRef phase() As Double, _
         ByVal coordinate As Double, ByVal width As Double, ByVal guess As Double, _
-        ByVal factor As Double, ByRef current As Double, ByRef field() As Double) As Boolean
+        ByVal factor As Double, ByRef current As Double, ByRef field() As Double, ByVal maximumCalls As Long) As Boolean
     If mode = 1 Then
         TestSolveWindowPhase = mSolver.TryGuidedEquilibrium(mOffset, mDirection, phase, coordinate, guess, current, field, _
             width, mAbsolute, mRelative, 18, fullSectionCorrection:=True, useStrainMetric:=True, balanceLinearPhase:=True)
@@ -125,7 +215,7 @@ Private Function TestSolveWindowPhase(ByVal mode As Long, ByRef phase() As Doubl
     control.Initialize phase, coordinate
     mSolver.TestUseExactGroupPhase 10
     TestSolveWindowPhase = mSolver.TryGuidedEquilibrium(mOffset, mDirection, phase, coordinate, guess, current, field, _
-        width, mAbsolute, mRelative, 10, constraint:=control, refinedControl:=True, acceptedFieldRadius:=2# * width, _
-        acceptedLambda:=factor, maximumFieldCalls:=40, rectangularFieldCorrection:=True)
+        width, mAbsolute, mRelative, (maximumCalls + 4) \ 5, constraint:=control, refinedControl:=True, acceptedFieldRadius:=2# * width, _
+        acceptedLambda:=factor, maximumFieldCalls:=maximumCalls, rectangularFieldCorrection:=True)
     mSolver.TestUseExactGroupPhase 0
 End Function

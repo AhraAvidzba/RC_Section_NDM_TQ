@@ -46,7 +46,7 @@ def verify_vba_case(arc, state, pilot, label, prefix_size, search_seconds):
     np.testing.assert_array_equal(states[:len(prefix)], prefix)
     take_fields(arc, state, prefix)
     raw = np.loadtxt(case / 'TestWindowPhase.csv', delimiter=',', ndmin=2)
-    assert raw.shape[1] == 12 and np.all(np.diff(raw[:, 11]) >= 0.)
+    assert raw.shape[1] in (12, 13) and np.all(np.diff(raw[:, 11]) >= 0.)
     rows = raw[raw[:, 3] == 1.]
     assert len(rows) == len(states)-len(prefix)
     np.testing.assert_array_equal(rows[:, 0], np.arange(len(prefix), len(states)))
@@ -55,7 +55,7 @@ def verify_vba_case(arc, state, pilot, label, prefix_size, search_seconds):
 
     section, law, dense, offset, direction, _, _ = state
     for row, field in zip(rows, states[len(prefix):, 2:]):
-        index, _, _, _, width, factor, use, _, moved, forward, _, _ = row
+        index, _, _, _, width, factor, use, _, moved, forward, _, _ = row[:12]
         index = int(index)
         older = law.coordinates(states[index-16, 2:])
         anchor = law.coordinates(states[index-1, 2:])
@@ -63,7 +63,9 @@ def verify_vba_case(arc, state, pilot, label, prefix_size, search_seconds):
         length = law.norm(trial-anchor)
         chord = law.norm(anchor-older)
         advance = (law.norm(trial-older)**2-chord**2-length**2)/(2.*chord)
-        np.testing.assert_allclose([length, advance], 1000.*np.array([moved, forward]), atol=1.e-8, rtol=0.)
+        np.testing.assert_allclose(length, 1000.*moved, atol=1.e-8, rtol=0.)
+        if len(row) == 12 or row[12] == 0.:
+            np.testing.assert_allclose(advance, 1000.*forward, atol=1.e-8, rtol=0.)
         assert 0. < moved <= 2.*width and forward >= .5*max(moved, width)
         checked = arc['CHECK']['verify_trial'](section, law, dense, field, offset+factor*direction)
         assert checked['accepted'] and max(checked['equilibrium'].values()) <= 1.

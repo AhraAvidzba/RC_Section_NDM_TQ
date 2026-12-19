@@ -69,6 +69,17 @@ Friend Function TestCopyArcPlanes(ByRef coordinates() As Double, ByRef widths() 
     TestCopyArcPlanes = mOwner.TestPhaseMaterialPlanes(mSource, full, directions, widths, planes, bounds, count, mRadius, False)
 End Function
 
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Читает только геометрию вынесенной пробы, сохраняя физическую приёмку в TryUnpack.
+Friend Function TestReadLinearArcCut(ByRef coordinates() As Double, ByVal columns As Long, _
+        ByRef row() As Double, ByRef excess As Double) As Boolean
+    Dim full() As Double, gradient() As Double, directions() As Double, slope As Double
+    If Not TryRestore(coordinates, full, gradient, slope, False) Then Exit Function
+    CopyPhaseDirections gradient, slope, directions
+    ReDim Preserve directions(1 To mCount, 1 To columns)
+    TestReadLinearArcCut = mOwner.TestReadLinearArcCut(mSource, full, directions, mRadius, row, excess)
+End Function
+
 ' Производная точного восстановления фазы, включая её смещение вдоль нормали.
 Private Sub CopyPhaseDirections(ByRef gradient() As Double, ByVal slope As Double, ByRef directions() As Double)
     Dim column As Long, i As Long, reflection As Double, normalStep As Double

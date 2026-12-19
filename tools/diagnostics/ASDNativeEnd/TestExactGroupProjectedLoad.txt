@@ -123,7 +123,8 @@ End Function
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Минимизирует силовой остаток с явным ограничением дуги, проверяя фактический отклик при смене ветвей.
 Friend Function TrySolveArcMinimax(ByRef initial() As Double, ByVal limit As Long, _
-        ByRef solution() As Double, ByRef evaluations As Long) As Boolean
+        ByRef solution() As Double, ByRef evaluations As Long, _
+        Optional ByVal updateArcCuts As Boolean = False, Optional ByRef supportCuts As Long = 0) As Boolean
     Dim residual() As Double, matrix() As Double, trialResidual() As Double, unused() As Double
     Dim widths() As Double, planes() As Double, bounds() As Double, movement() As Double, trial() As Double
     Dim optimizer As New CCoupledMinimaxStep, radius As Double, old As Double, actual As Double, predicted As Double
@@ -138,7 +139,8 @@ Friend Function TrySolveArcMinimax(ByRef initial() As Double, ByVal limit As Lon
         old = TestMaximumProjectedResidual(residual)
         For i = 1 To UBound(initial): widths(i) = radius: Next i
         If Not mPhase.TestCopyArcPlanes(mMapped, widths, planes, bounds, count) Then Exit Function
-        If Not optimizer.TryMinimizeConstrained(matrix, residual, widths, planes, bounds, count, movement, predicted) Then Exit Function
+        If Not TestSolveArcStep(optimizer, solution, matrix, residual, widths, planes, bounds, count, movement, _
+            predicted, updateArcCuts, supportCuts) Then Exit Function
         accepted = False: fraction = 1#
         For cut = 0 To 7
             If evaluations >= limit Then Exit For
@@ -161,6 +163,32 @@ Friend Function TrySolveArcMinimax(ByRef initial() As Double, ByVal limit As Lon
         If Not accepted Then radius = 0.25 * radius
         If radius < 0.000001 Then Exit Function
     Next pass
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Уточняет выпуклую область дуги касательными в отклонённых геометрических прогнозах.
+Private Function TestSolveArcStep(ByVal optimizer As CCoupledMinimaxStep, ByRef solution() As Double, _
+        ByRef matrix() As Double, ByRef residual() As Double, ByRef widths() As Double, _
+        ByRef planes() As Double, ByRef bounds() As Double, ByVal count As Long, _
+        ByRef movement() As Double, ByRef predicted As Double, ByVal updateArcCuts As Boolean, _
+        ByRef supportCuts As Long) As Boolean
+    Const MAXIMUM_CUTS As Long = 6
+    Dim trial() As Double, row() As Double, cut As Long, i As Long, excess As Double, gap As Double
+    If updateArcCuts Then ReDim Preserve planes(1 To UBound(solution), 1 To count + MAXIMUM_CUTS), bounds(1 To count + MAXIMUM_CUTS)
+    For cut = 0 To MAXIMUM_CUTS
+        If Not optimizer.TryMinimizeConstrained(matrix, residual, widths, planes, bounds, count, movement, predicted) Then Exit Function
+        If Not updateArcCuts Or cut = MAXIMUM_CUTS Then Exit For
+        trial = mMapped
+        For i = 1 To UBound(solution): trial(i) = solution(i) + movement(i): Next i
+        If Not mPhase.TestReadLinearArcCut(trial, UBound(solution), row, excess) Then Exit For
+        If excess <= 0.000000000001 Then Exit For
+        count = count + 1: supportCuts = supportCuts + 1: gap = -excess
+        For i = 1 To UBound(solution)
+            planes(i, count) = row(i): gap = gap + row(i) * movement(i)
+        Next i
+        bounds(count) = GeomMax(0#, gap)
+    Next cut
+    TestSolveArcStep = True
 End Function
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------

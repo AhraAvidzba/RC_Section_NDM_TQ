@@ -104,6 +104,37 @@ Private Sub TestAppendPhaseArcRow(ByRef row() As Double, ByRef widths() As Doubl
     bounds(count) = GeomMax(0#, gap / rowScale)
 End Sub
 
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Строит опорную плоскость шара в вынесенной пробной точке линейной фазы.
+Friend Function TestReadLinearArcCut(ByVal system As CCoupledProjectedEquations, ByRef coordinates() As Double, _
+        ByRef directions() As Double, ByVal radius As Double, ByRef row() As Double, ByRef excess As Double) As Boolean
+    If Not TypeOf mFieldConstraint Is CCoupledFieldPhaseControl Then Exit Function
+    Dim mapped() As Double, field() As Double, displacement() As Double, dual() As Double, factor As Double, length As Double
+    Dim degree As Long, i As Long, j As Long, projected() As Double, origin() As Double, shifted() As Double
+    If Not system.TryMap(coordinates, mapped) Then Exit Function
+    ReadEquationField mapped, field, factor
+    ReDim displacement(1 To mDegreeCount)
+    For degree = 1 To mGaugeStart - 1: displacement(degree) = field(degree) - mAccepted(degree): Next degree
+    length = Sqr(GeomMax(0#, ArcPhysicalSquare(displacement, dual, True)))
+    TestReadLinearArcCut = True: excess = 0#
+    If length <= radius Then Exit Function
+    ReDim projected(1 To UBound(coordinates)), row(1 To UBound(directions, 2))
+    If Not system.TryMap(projected, origin) Then TestReadLinearArcCut = False: Exit Function
+    Dim rowScale As Double
+    For j = 1 To UBound(row)
+        For i = 1 To UBound(projected): projected(i) = directions(i, j): Next i
+        If Not system.TryMap(projected, shifted) Then TestReadLinearArcCut = False: Exit Function
+        For degree = 1 To mGaugeStart - 1
+            row(j) = row(j) + dual(degree) * (shifted(degree) - origin(degree)) * mHybridScales(degree)
+        Next degree
+        row(j) = row(j) / length
+        rowScale = GeomMax(rowScale, Abs(row(j)))
+    Next j
+    If rowScale <= 0# Then TestReadLinearArcCut = False: Exit Function
+    For j = 1 To UBound(row): row(j) = row(j) / rowScale: Next j
+    excess = (length - radius) / rowScale
+End Function
+
 Private Sub TestAppendPhasePlane(ByVal point As Long, ByVal position As Double, ByVal gap As Double, _
         ByRef gradient() As Double, ByRef physical() As Double, ByRef widths() As Double, ByRef planes() As Double, _
         ByRef bounds() As Double, ByRef count As Long, Optional ByVal orientation As Double = 0#)

@@ -11,7 +11,11 @@ param(
     [switch]$FollowPhase,
     [switch]$AcceptedPhaseRadius,
     [switch]$ArcMinimax,
+    [switch]$ArcCuts,
+    [ValidateRange(1,180)][int]$PhaseCalls = 40,
     [switch]$PreferProjectedPhase,
+    [switch]$ProbeDirections,
+    [ValidateSet('Window','Last','Tangent','TangentThenWindow')][string]$PhaseDirection = 'Window',
     [ValidateRange(0.001,2.0)][double]$InitialPhasePermille = 0.05,
     [ValidateRange(0.001,2.0)][double]$MaximumPhasePermille = 0.25,
     [ValidateRange(1,240)][int]$SearchSeconds,
@@ -30,7 +34,10 @@ if ($FollowPhase -and ($InitialPhasePermille -gt $MaximumPhasePermille -or $PSBo
 }
 if ($AcceptedPhaseRadius -and !$FollowPhase) { throw 'Радиус от опоры применяется к оконной фазе.' }
 if ($ArcMinimax -and (!$ProjectedLoad -or !$ArcPlanes)) { throw 'Минимаксная дуга требует исключения нагрузки и геометрических строк.' }
+if ($ArcCuts -and !$ArcMinimax) { throw 'Касательные к вынесенным пробам применимы в минимаксной дуге.' }
 if ($PreferProjectedPhase -and (!$FollowPhase -or !$ProjectedLoad)) { throw 'Порядок поправок применим только в оконной фазе с резервом.' }
+if ($ProbeDirections -and (!$FollowPhase -or !$ArcMinimax)) { throw 'Сравнение направлений требует минимаксной оконной фазы.' }
+if ($ProbeDirections -and $PhaseDirection -eq 'TangentThenWindow') { throw 'Смена направления проверяется при продолжении.' }
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../..')).Path
 $Source = (Resolve-Path -LiteralPath $Source).Path
 $DiagnosticSources = (Resolve-Path -LiteralPath $DiagnosticSources).Path
@@ -54,6 +61,14 @@ function Read-Code([string]$Path) {
     $start = $code.IndexOf('Option Explicit', [StringComparison]::Ordinal)
     if ($start -lt 0) { throw "Нет тела модуля $Path." }
     return $code.Substring($start)
+}
+
+function Test-CompletedRpcResult($errorRecord, [string]$caseDirectory) {
+    if ($errorRecord.Exception.ToString() -notmatch '0x80010100') { return $false }
+    if (!(Test-Path -LiteralPath (Join-Path $caseDirectory 'TestAcceptedBranch.bin'))) { return $false }
+    $reportPath = Join-Path $caseDirectory 'RC_Section_NDM_execution_report.txt'
+    if (!(Test-Path -LiteralPath $reportPath)) { return $false }
+    return (Get-Content -LiteralPath $reportPath -Raw).Contains('Пакетный расчет завершен.')
 }
 
 $codes = [ordered]@{}
@@ -91,6 +106,15 @@ Friend Function TestReadSteelYieldFaces(ByVal point As Long, ByRef strain() As D
     TestReadSteelYieldFaces = True
 End Function
 '@
+$arguments = 'Private Function TryRestore(ByRef coordinates() As Double, ByRef original() As Double, _' + "`n" +
+    '        ByRef gradient() As Double, ByRef slope As Double) As Boolean'
+$scope = '            If mOwner.TestPhaseArcScope(mSource, original, mRadius, mStrictScope) Then'
+if (!$codes['CTestMaterialPhaseEquations'].Contains($arguments) -or !$codes['CTestMaterialPhaseEquations'].Contains($scope)) {
+    throw 'Недоступна отдельная проверка геометрии пробного поля.'
+}
+$codes['CTestMaterialPhaseEquations'] = $codes['CTestMaterialPhaseEquations'].Replace($arguments, $arguments.Replace(
+    'ByRef slope As Double)', 'ByRef slope As Double, Optional ByVal requireScope As Boolean = True)')).Replace(
+    $scope, '            If Not requireScope Then TryRestore = True: Exit Function' + "`n" + $scope)
 $codes['CTestMaterialPhaseEquations'] += "`n" + (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'ExactGroupBranchMinimax.txt') -Raw -Encoding UTF8)
 if ($ArcPlanes) {
     $site = 'TestPhaseMaterialPlanes(mSource, full, directions, widths, planes, bounds, count)'
@@ -212,15 +236,17 @@ if ($ProjectedLoad) {
         $replaceTo = $projected.IndexOf('                If Not projectedLoad.TryUnpack', [StringComparison]::Ordinal)
         if ($replaceFrom -lt 0 -or $replaceTo -le $replaceFrom) { throw 'Недоступна замена режима исключения нагрузки.' }
         $search = @'
-                Dim geometricEvaluations As Long
-                solved = projectedLoad.TrySolveArcMinimax(projectedInitial, remainingCalls, projectedResult, geometricEvaluations)
+                Dim geometricEvaluations As Long, supportCuts As Long
+                solved = projectedLoad.TrySolveArcMinimax(projectedInitial, remainingCalls, projectedResult, geometricEvaluations, {ARC_CUTS}, supportCuts)
                 mHybridEvaluations = mHybridEvaluations + geometricEvaluations
                 seedName = seedName & "; минимакс с геометрией дуги; проб " & CStr(geometricEvaluations)
+                seedName = seedName & "; касательных " & CStr(supportCuts)
                 If Not solved Then
                     mReducedFieldDetails = seedName
                     GoTo RestoreContext
                 End If
 '@
+        $search = $search.Replace('{ARC_CUTS}', $(if ($ArcCuts) { 'True' } else { 'False' }))
         $projected = $projected.Remove($replaceFrom, $replaceTo - $replaceFrom).Insert($replaceFrom, $search + "`n")
     }
     $codes['CCoupledNewtonSolver'] = $sourceCode.Remove($first, $last - $first).Insert($first,
@@ -248,11 +274,18 @@ if ($TerminalWitness -or $FollowPhase) {
         $maxWidth = ($MaximumPhasePermille/1000).ToString('G17',$culture)
         $reserve = if ($ProjectedLoad) { 'True' } else { 'False' }
         $preferred = if ($PreferProjectedPhase) { 'True' } else { 'False' }
-        $followCall = "        TestFollowWindowPhase factor, $startWidth, $maxWidth, $reserve, $preferred"
+        $kind = @{'Window'=0; 'Last'=1; 'Tangent'=2; 'TangentThenWindow'=3}[$PhaseDirection]
+        if ($ProbeDirections) {
+            $onlyDirection = if ($PSBoundParameters.ContainsKey('PhaseDirection')) { $kind } else { -1 }
+            $followCall = "        TestProbePhaseDirections factor, $startWidth, $maxWidth, $onlyDirection, $PhaseCalls" + "`n" +
+                '        StopUnfinished mBudget.IsExpired, "Завершено сравнение фазовых направлений."'
+        } else {
+            $followCall = "        TestFollowWindowPhase factor, $startWidth, $maxWidth, $reserve, $preferred, $kind, $PhaseCalls"
+        }
         $followSource = 'TestWindowPhaseContinuation.txt'
     }
-    $codes['CCoupledFieldContinuation'] = $codes['CCoupledFieldContinuation'].Replace($hook,
-        $followCall) + "`n" + (Get-Content -LiteralPath (Join-Path $PSScriptRoot $followSource) -Raw -Encoding UTF8)
+    $followCode = Get-Content -LiteralPath (Join-Path $PSScriptRoot $followSource) -Raw -Encoding UTF8
+    $codes['CCoupledFieldContinuation'] = $codes['CCoupledFieldContinuation'].Replace($hook, $followCall) + "`n" + $followCode
 }
 if ($AcceptedPhaseRadius) {
     $site = @'
@@ -321,6 +354,7 @@ $prior = @(Get-Process EXCEL -ErrorAction SilentlyContinue | Select-Object -Expa
 $excel = New-Object -ComObject Excel.Application
 $own = $false
 $book = $null
+$readbackError = $null
 try {
     [uint32]$owner = 0
     [void][ExactGroupBranchWindow]::GetWindowThreadProcessId([IntPtr]$excel.Hwnd, [ref]$owner)
@@ -364,18 +398,33 @@ try {
         throw "Ошибка компиляции $($pane.CodeModule.Parent.Name), строка $($first): $($pane.CodeModule.Lines($first, 1))"
     }
     $formed = $excel.Run("'Route.xlsm'!modWorkbookCalculation.FormSectionForWorkbook", $book)
-    $calculated = $excel.Run("'Route.xlsm'!modWorkbookCalculation.RunSectionCalculationForWorkbook", $book, $false)
+    try {
+        $calculated = $excel.Run("'Route.xlsm'!modWorkbookCalculation.RunSectionCalculationForWorkbook", $book, $false)
+    } catch {
+        if (!(Test-CompletedRpcResult $_ $case)) { throw }
+        $readbackError = '0x80010100'
+        $calculated = 'Расчёт завершил запись журнала и принятой ветви. Ответ Excel через COM недоступен.'
+    }
     $passport = [ordered]@{ SourceSHA256 = $hash; OwnerPID = $owner; ReadOnly = $true; Formation = $formed; Calculation = $calculated;
         PhaseFraction = $PhaseFraction; RelaxTrialCone = [bool]$RelaxTrialCone; ArcPlanes = [bool]$ArcPlanes;
         ProjectedLoad = [bool]$ProjectedLoad; TerminalWitness = [bool]$TerminalWitness;
         FollowPhase = [bool]$FollowPhase; AcceptedPhaseRadius = [bool]$AcceptedPhaseRadius;
         InitialPhasePermille = $InitialPhasePermille; MaximumPhasePermille = $MaximumPhasePermille;
-        SearchSeconds = $actualSearchSeconds; ArcMinimax = [bool]$ArcMinimax;
-        PreferProjectedPhase = [bool]$PreferProjectedPhase }
+        SearchSeconds = $actualSearchSeconds; ArcMinimax = [bool]$ArcMinimax; ArcCuts = [bool]$ArcCuts; PhaseCalls = $PhaseCalls;
+        PreferProjectedPhase = [bool]$PreferProjectedPhase; ProbeDirections = [bool]$ProbeDirections;
+        PhaseDirection = $PhaseDirection }
     if ($TerminalWitness -or $FollowPhase) {
-        $result = $book.Names.Item('rngStrengthSummaryAnchor').RefersToRange.Cells.Item(1,1).Resize(1,55).Value2
-        $passport['Strength'] = @(for ($i = 1; $i -le 55; $i++) { $result.GetValue(1, $i) })
-        $measure = if ($TerminalWitness) { 'TestMaterialWitness.csv' } else { 'TestWindowPhase.csv' }
+        if (!$readbackError) {
+            try {
+                $result = $book.Names.Item('rngStrengthSummaryAnchor').RefersToRange.Cells.Item(1,1).Resize(1,55).Value2
+                $passport['Strength'] = @(for ($i = 1; $i -le 55; $i++) { $result.GetValue(1, $i) })
+            } catch {
+                if (!(Test-CompletedRpcResult $_ $case)) { throw }
+                $readbackError = '0x80010100'
+            }
+        }
+        $measure = if ($TerminalWitness) { 'TestMaterialWitness.csv' }
+            elseif ($ProbeDirections) { 'TestPhaseDirections.csv' } else { 'TestWindowPhase.csv' }
         Get-Content -LiteralPath (Join-Path $case $measure)
     } else {
         $rows = Get-Content -LiteralPath (Join-Path $case 'TestHollowCompressionProbe.csv')
@@ -386,13 +435,18 @@ try {
         $corrections = Join-Path $case 'TestGroupBranchPasses.csv'
         if (Test-Path -LiteralPath $corrections) { Get-Content -LiteralPath $corrections }
     }
+    if ($readbackError) { $passport['ExcelReadbackError'] = $readbackError }
     $passport | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $case 'NativeRun.json') -Encoding UTF8
 } finally {
     try {
-        if ($book) { $book.Close($false) }
+        if ($book) {
+            try { $book.Close($false) } catch { if (!(Test-CompletedRpcResult $_ $case)) { throw } }
+        }
     } finally {
         try {
-            if ($own) { $excel.Quit() }
+            if ($own) {
+                try { $excel.Quit() } catch { if (!(Test-CompletedRpcResult $_ $case)) { throw } }
+            }
         } finally {
             [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($excel)
         }
