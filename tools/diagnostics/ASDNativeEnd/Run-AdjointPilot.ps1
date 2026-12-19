@@ -25,6 +25,8 @@ param([Parameter(Mandatory)][string]$Destination,
       [string]$OutgoingPrefix,
       [string]$MaterialEndPrefix,
       [switch]$MaterialEndGuard,
+      [switch]$PrincipalConeScreen,
+      [switch]$CheckPrincipalConeScreen,
       [ValidateRange(0,10000)][int]$CondensedProbePoint,
       [switch]$CondensedSearch,
       [switch]$CachePeakSupportHistory,
@@ -51,6 +53,7 @@ if ($MaterialEndPrefix -and ($Replay -or $CondensedWitness -or $CondensedPrefix 
     throw 'Сравнение материальных уточнений требует одну записанную историю и контроль знаков.'
 }
 if ($MaterialEndGuard -and !$MaterialEndPrefix) {throw 'Ограниченная проба требует записанную историю.'}
+if ($CheckPrincipalConeScreen -and !$PrincipalConeScreen) {throw 'Сверка знаков требует предварительный отсев.'}
 if ($CondensedProbePoint -and ($CondensedProbePoint -lt 3 -or $Replay -or $CondensedWitness -or $CondensedPrefix -or $Mode -ne 'peak')) {
     throw 'Номер пробной точки задаётся для отдельного холодного быстрого поиска.'
 }
@@ -158,6 +161,9 @@ if ($ExtendPlanes) {
 '@
         $newton=Replace-SingleFragment $newton $site $withReserve
     }
+}
+if ($PrincipalConeScreen) {
+    $newton=& (Join-Path $PSScriptRoot 'Add-PrincipalConeScreen.ps1') -Source $newton -Check:$CheckPrincipalConeScreen
 }
 $trial=$sources.CCoupledFieldContinuation
 $start=@"

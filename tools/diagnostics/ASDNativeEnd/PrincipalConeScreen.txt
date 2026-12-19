@@ -1,0 +1,90 @@
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Добавляет плоскости только пересечённых главных напряжений. Кэш действует на одном поле и одной истории.
+Private Function TestScreenedConeFaces(ByRef x() As Double, ByRef trial() As Double, ByVal stepLength As Double, _
+        ByRef planes() As Double, ByRef bounds() As Double, ByRef count As Long, ByRef touched() As Boolean, _
+        ByRef savedStress() As Double, ByRef savedSpectrum() As Double, ByRef readStatus() As Byte) As Boolean
+    Const CHECK_SCREEN As Boolean = True
+    Dim a() As Double, b() As Double, factor As Double, stress(1 To 6) As Double, strain(1 To 6) As Double
+    Dim principalB(1 To 3) As Double, norm As Double, pressure As Double, leftStrain(1 To 6) As Double
+    Dim value As Double, gradient(1 To 6) As Double, physical() As Double, j As Long, strainRead As Boolean
+    Dim side As Long, point As Long, branch As Long, response As CCoupledReinforcedResponse, prevCount As Long
+    Dim full() As Double, reduced() As Double, size As Long, columns As Long, leftReads As Long, rightReads As Long
+    Dim cached As Long, skipped As Long, started As Double, channel As Long, noCrossing As Boolean
+    size = mDegreeCount + 1: columns = size - GAUGE_COUNT
+    ReadEquationField x, a, factor: ReadEquationField trial, b, factor
+    prevCount = count: ReDim full(1 To size, 1 To 1): started = Timer
+    For side = -1 To 1
+        Set response = YieldResponse(side)
+        For point = 1 To mSection.ConcretePointCount
+            If WallTimeExpired Then Exit Function
+            strainRead = False
+            If readStatus(point, side) = 0 Then
+                YieldStrain point, side, a, leftStrain: strainRead = True
+                readStatus(point, side) = 1
+                If Not response.TryReadASDEffectiveStress(point, leftStrain, stress) Then GoTo NextPoint
+                For j = 1 To 6: savedStress(j, point, side) = stress(j): Next j
+                CoupledStressInvariants stress, pressure, norm, savedSpectrum(1, point, side), _
+                    savedSpectrum(2, point, side), savedSpectrum(3, point, side)
+                readStatus(point, side) = 2: leftReads = leftReads + 1
+            Else
+                If readStatus(point, side) = 1 Then GoTo NextPoint
+                cached = cached + 1
+            End If
+            YieldStrain point, side, b, strain
+            If Not response.TryReadASDEffectiveStress(point, strain, stress) Then GoTo NextPoint
+            noCrossing = TestPrincipalSignsSeparated(stress, savedStress, savedSpectrum, point, side)
+            If noCrossing Then
+                skipped = skipped + 1
+                If Not CHECK_SCREEN Then GoTo NextPoint
+            End If
+            CoupledStressInvariants stress, pressure, norm, principalB(1), principalB(2), principalB(3)
+            rightReads = rightReads + 1
+            For branch = 1 To 3
+                If (savedSpectrum(branch, point, side) > 0#) <> (principalB(branch) > 0#) Then
+                    If noCrossing Then Err.Raise 5, "TestScreenedConeFaces", "Отсев пропустил изменение знака главного напряжения."
+                    If Not touched(branch, point, side) Then
+                        touched(branch, point, side) = True
+                        If Not strainRead Then YieldStrain point, side, a, leftStrain: strainRead = True
+                        If response.TryReadPrincipalBoundary(point, leftStrain, branch, value, gradient, True) Then
+                            ReDim physical(1 To mDegreeCount)
+                            mSection.AddStationStrainGradient point, side * SPATIAL_HALF_STEP, gradient, physical
+                            For j = 1 To mGaugeStart - 1
+                                full(j, 1) = -IIf(value > 0#, 1#, -1#) * physical(j) * mHybridScales(j)
+                            Next j
+                            mMinimaxBasis.Reduce full, stepLength, reduced
+                            count = count + 1
+                            If count > UBound(bounds) Then
+                                ReDim Preserve bounds(1 To 2 * count), planes(1 To columns + 4, 1 To 2 * count)
+                            End If
+                            For j = 1 To columns: planes(j, count) = reduced(j, 1): Next j
+                            bounds(count) = Abs(value)
+                        End If
+                    End If
+                End If
+            Next branch
+NextPoint:
+        Next point
+    Next side
+    channel = FreeFile
+    Open ThisWorkbook.Path & "\TestConeScreen.tsv" For Append As #channel
+    Print #channel, leftReads & vbTab & cached & vbTab & skipped & vbTab & rightReads & vbTab & _
+          (count - prevCount) & vbTab & CLng(CHECK_SCREEN) & vbTab & PerformanceElapsedSeconds(started)
+    Close #channel
+    TestScreenedConeFaces = (count > prevCount)
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' По оценке Вейля знаки сохраняются, если даже норма изменения тензора меньше расстояния спектра до нуля.
+Private Function TestPrincipalSignsSeparated(ByRef stress() As Double, ByRef savedStress() As Double, _
+        ByRef savedSpectrum() As Double, ByVal point As Long, ByVal side As Long) As Boolean
+    Dim dx As Double, dy As Double, dz As Double, dxy As Double, dxz As Double, dyz As Double
+    dx = Abs(stress(1) - savedStress(1, point, side)): dy = Abs(stress(2) - savedStress(2, point, side))
+    dz = Abs(stress(3) - savedStress(3, point, side)): dxy = Abs(stress(4) - savedStress(4, point, side))
+    dxz = Abs(stress(5) - savedStress(5, point, side)): dyz = Abs(stress(6) - savedStress(6, point, side))
+    Dim bound As Double, distance As Double, tensorScale As Double
+    bound = GeomMax(dx + dxy + dxz, GeomMax(dy + dxy + dyz, dz + dxz + dyz))
+    distance = GeomMin(Abs(savedSpectrum(1, point, side)), _
+        GeomMin(Abs(savedSpectrum(2, point, side)), Abs(savedSpectrum(3, point, side))))
+    tensorScale = GeomMax(Abs(savedSpectrum(1, point, side)), Abs(savedSpectrum(3, point, side))) + bound
+    TestPrincipalSignsSeparated = (distance > bound + 0.00000001 * tensorScale) ' Запас для вычисления собственных значений около кратности.
+End Function
