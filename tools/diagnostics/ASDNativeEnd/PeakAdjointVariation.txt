@@ -1,0 +1,228 @@
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Ищет опорное равновесие при фиксированных нагрузке, фазе и материальной истории.
+Friend Function TestRefinePeakAdjoint(ByRef origin() As Double, ByVal factor As Double, _
+        ByVal width As Double, ByVal absolute As Double, ByVal relative As Double, ByVal target As Double, _
+        ByRef corrected() As Double, ByRef errorBound As Double, ByRef stage As String) As Boolean
+    If Not mControlActive Or Not mUseSpatialHistory Or width <= 0# Or target <= 0# Then Exit Function
+    Dim matrix() As Double, basis() As Double, current() As Double, trial() As Double, gradient() As Double
+    Dim coordinates() As Double, direction() As Double, radius As Double, value As Double, best As Double, part As Double
+    Dim pass As Long, cut As Long, i As Long, j As Long, size As Long, axis As Long, probe() As Double
+    size = mDegreeCount + 1
+    current = origin: ReDim trial(1 To mDegreeCount), direction(1 To mDegreeCount)
+    stage = "initial equilibrium"
+    If Not VerifyDropEquilibrium(current, factor, width, absolute, relative, best) Then Exit Function
+    errorBound = best
+    BuildControlledMatrix matrix, size, current
+    stage = "fixed phase basis"
+    If Not TestPeakFixedBasis(matrix, basis) Then Exit Function
+    radius = 0.025 * width
+    For pass = 1 To 36
+        If WallTimeExpired Then Exit Function
+        stage = "adjoint variation"
+        If Not TestPeakAdjointGradient(current, width, absolute, gradient) Then Exit Function
+        stage = "projected descent"
+        If Not TestPeakProjectDescent(basis, gradient, radius, absolute, relative, coordinates) Then Exit Function
+        For i = 1 To mDegreeCount
+            direction(i) = 0#
+            For j = 1 To UBound(basis, 2): direction(i) = direction(i) + basis(i, j) * coordinates(j): Next j
+        Next i
+        If pass = 1 Then
+            TestPeakGradientCheck current, direction, gradient, width, absolute, factor, 0
+            ReDim probe(1 To mDegreeCount)
+            For axis = 1 To UBound(basis, 2) Step CLng(GeomMax(1, UBound(basis, 2) \ 2))
+                For i = 1 To mDegreeCount: probe(i) = basis(i, axis): Next i
+                TestPeakGradientCheck current, probe, gradient, width, absolute, factor, axis
+            Next axis
+        End If
+        stage = "nonlinear trial"
+        For cut = 0 To 4
+            If WallTimeExpired Then Exit Function
+            part = 0.5 ^ cut
+            For i = 1 To mDegreeCount: trial(i) = current(i) + part * direction(i): Next i
+            If SpatialFieldDistance(origin, trial) <= 0.15 * width Then
+                If VerifyDropEquilibrium(trial, factor, width, absolute, relative, value) Then
+                    If value < best Then Exit For
+                End If
+            End If
+        Next cut
+        If cut <= 4 Then
+            current = trial: best = value: errorBound = value
+            If value <= target Then
+                corrected = trial
+                TestRefinePeakAdjoint = True
+                Exit Function
+            End If
+            radius = GeomMin(0.06 * width, 1.4 * part * radius)
+        Else
+            radius = 0.3 * radius
+            If radius < 0.0000001 * width Then Exit Function
+        End If
+    Next pass
+    stage = "pass limit"
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Исключает приращение нагрузки и выделяет мягкие направления уже связанной касательной.
+Private Function TestPeakFixedBasis(ByRef matrix() As Double, ByRef basis() As Double) As Boolean
+    Dim columns() As Double, projection() As Double, loadNormal() As Double, nullBasis() As Double
+    Dim fixedLoad As New CCoupledNullSpace, modeAxes() As Double, reduced() As Double, weak() As Double
+    Dim physical As Long, size As Long, count As Long, modes As Long, i As Long, j As Long, k As Long
+    physical = mGaugeStart - 1: size = mDegreeCount + 1
+    If Not TryBuildPhaseTangentBasis(matrix, columns, projection) Then Exit Function
+    ReDim loadNormal(1 To 1, 1 To physical)
+    For j = 1 To physical: loadNormal(1, j) = projection(size, j): Next j
+    If Not fixedLoad.Prepare(loadNormal, physical, 1) Then Exit Function
+    fixedLoad.CopyNullBasis nullBasis: count = fixedLoad.Count
+    ReDim reduced(1 To mDegreeCount, 1 To count), weak(1 To physical, 1 To count)
+    For j = 1 To count
+        For k = 1 To physical
+            For i = 1 To mDegreeCount: reduced(i, j) = reduced(i, j) + projection(i, k) * nullBasis(j, k): Next i
+            For i = 1 To physical: weak(i, j) = weak(i, j) + columns(i, k) * nullBasis(j, k): Next i
+        Next k
+    Next j
+    modes = CLng(GeomMin(count, 36))
+    If Not FindWeakTangentModes(weak, modes, modeAxes) Then Exit Function
+    ReDim basis(1 To mDegreeCount, 1 To modes)
+    For j = 1 To modes
+        For k = 1 To count
+            For i = 1 To mDegreeCount: basis(i, j) = basis(i, j) + reduced(i, k) * modeAxes(k, j): Next i
+        Next k
+    Next j
+    TestPeakFixedBasis = True
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Дифференцирует невязки и сопряжённые веса. Плюс и минус читают одну и ту же принятую историю.
+Private Function TestPeakAdjointGradient(ByRef field() As Double, ByVal width As Double, ByVal absolute As Double, _
+        ByRef gradient() As Double) As Boolean
+    Dim size As Long, i As Long, j As Long, matrix() As Double, weight() As Double, variation() As Double
+    Dim residual As Double, source As New CCoupledLinearSystem
+    size = mDegreeCount + 1
+    If Not Evaluate(field, True, recordTrial:=False) Then Exit Function
+    BuildControlledMatrix matrix, size, field
+    For i = mGaugeStart To mDegreeCount
+        For j = 1 To size: matrix(j, i) = matrix(j, i) * mReferenceModulus: Next j
+    Next i
+    If Not TryPhaseLoadAdjoint(matrix, weight) Then Exit Function
+    ReDim gradient(1 To mDegreeCount), variation(1 To size)
+    For i = 1 To size
+        If i = size Then
+            residual = ControlResidual(field)
+        Else
+            residual = mResidual(i)
+            If i >= mGaugeStart Then residual = residual * mReferenceModulus
+        End If
+        variation(i) = Sgn(weight(i)) * GeomMax(absolute, Abs(residual))
+        If Abs(residual) > absolute Then
+            For j = 1 To mDegreeCount: gradient(j) = gradient(j) + matrix(j, i) * Abs(weight(i)) * Sgn(residual): Next j
+        End If
+    Next i
+    If Not source.Solve(matrix, variation, size) Then Exit Function
+    Dim unused() As Double, length As Double, stepScale As Double, plus() As Double, minus() As Double
+    Dim forward() As Double, delta As Double
+    length = Sqr(GeomMax(0#, ArcPhysicalSquare(variation, unused)))
+    If length > 0# Then
+        stepScale = 0.00001 * width / length
+        plus = field: minus = field
+        For i = 1 To mGaugeStart - 1
+            plus(i) = field(i) + stepScale * variation(i)
+            minus(i) = field(i) - stepScale * variation(i)
+        Next i
+        If Not Evaluate(plus, True, recordTrial:=False) Then Exit Function
+        forward = mMatrix
+        If Not Evaluate(minus, True, recordTrial:=False) Then Exit Function
+        For j = 1 To mDegreeCount
+            delta = 0#
+            For i = 1 To mGaugeStart - 1: delta = delta + (forward(j, i) - mMatrix(j, i)) * weight(i): Next i
+            gradient(j) = gradient(j) - delta / (2# * stepScale)
+        Next j
+    End If
+    TestPeakAdjointGradient = Evaluate(field, True, recordTrial:=False)
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Проецирует направление спуска на полупространства слабого равновесия и шести усилий.
+Private Function TestPeakProjectDescent(ByRef basis() As Double, ByRef gradient() As Double, ByVal radius As Double, _
+        ByVal absolute As Double, ByVal relative As Double, ByRef move() As Double) As Boolean
+    Dim n As Long, physical As Long, rows As Long, i As Long, j As Long, k As Long
+    Dim force() As Double, normals() As Double, right() As Double, left() As Double, z() As Double
+    Dim cap As Double, normalizer As Double, value As Double, norm As Double, derivative As Double
+    physical = mGaugeStart - 1: rows = physical + COMPONENT_COUNT: n = UBound(basis, 2)
+    mSection.CopyResultantResidualProjection force
+    cap = EquilibriumTolerance(absolute, relative)
+    ReDim normals(1 To n, 1 To rows), right(1 To rows), left(1 To rows), move(1 To n)
+    For i = 1 To physical
+        right(i) = mResidual(i)
+        For k = 1 To COMPONENT_COUNT: right(physical + k) = right(physical + k) + force(i, k) * right(i): Next k
+        For j = 1 To n
+            For k = 1 To mDegreeCount: normals(j, i) = normals(j, i) + mMatrix(k, i) * basis(k, j): Next k
+            For k = 1 To COMPONENT_COUNT
+                normals(j, physical + k) = normals(j, physical + k) + force(i, k) * normals(j, i)
+            Next k
+        Next j
+    Next i
+    ReDim z(1 To n)
+    For j = 1 To n
+        For k = 1 To mDegreeCount: z(j) = z(j) - gradient(k) * basis(k, j): Next k
+        norm = norm + z(j) ^ 2
+    Next j
+    If norm <= 0# Then Exit Function
+    normalizer = radius / Sqr(norm)
+    For j = 1 To n: move(j) = normalizer * z(j): Next j
+    For i = 1 To rows
+        norm = 0#
+        For j = 1 To n: norm = norm + normals(j, i) ^ 2: Next j
+        If norm > 0# Then
+            normalizer = Sqr(norm)
+            left(i) = GeomMin(0#, (-cap - right(i)) / normalizer)
+            right(i) = GeomMax(0#, (cap - right(i)) / normalizer)
+            For j = 1 To n: normals(j, i) = normals(j, i) / normalizer: Next j
+        Else
+            right(i) = 0#
+        End If
+    Next i
+    Dim carry() As Double, pass As Long, offset As Double, nextCarry As Double, largest As Double
+    ReDim carry(1 To rows)
+    For pass = 1 To 24
+        If WallTimeExpired Then Exit Function
+        largest = 0#
+        For i = 1 To rows
+            value = carry(i)
+            For j = 1 To n: value = value + normals(j, i) * move(j): Next j
+            nextCarry = value - GeomMin(right(i), GeomMax(left(i), value))
+            offset = carry(i) - nextCarry: carry(i) = nextCarry
+            largest = GeomMax(largest, Abs(offset))
+            For j = 1 To n: move(j) = move(j) + offset * normals(j, i): Next j
+        Next i
+        If largest <= radius * 0.000001 Then Exit For
+    Next pass
+    For j = 1 To n: derivative = derivative - z(j) * move(j): Next j
+    TestPeakProjectDescent = (derivative < 0#)
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Сравнивает производную по одной допустимой плоскости с разностью полной оценки.
+Private Sub TestPeakGradientCheck(ByRef origin() As Double, ByRef direction() As Double, ByRef gradient() As Double, _
+        ByVal width As Double, ByVal absolute As Double, ByVal factor As Double, ByVal axis As Long)
+    Dim length As Double, stepRatio As Double, i As Long, expected As Double, a As Double, b As Double
+    Dim plus() As Double, minus() As Double, channel As Long
+    Dim unused() As Double: length = Sqr(GeomMax(0#, ArcPhysicalSquare(direction, unused)))
+    If length <= 0# Then Exit Sub
+    stepRatio = 0.000001 * width / length
+    plus = origin: minus = origin
+    For i = 1 To mDegreeCount
+        plus(i) = origin(i) + stepRatio * direction(i): minus(i) = origin(i) - stepRatio * direction(i)
+        expected = expected + gradient(i) * direction(i)
+    Next i
+    If Not Evaluate(plus, True, recordTrial:=False) Then Exit Sub
+    mCandidate = plus: mTrialLambda = factor
+    If Not TryEstimateFromTrialEquations(absolute, 0#, a, componentwise:=True) Then Exit Sub
+    If Not Evaluate(minus, True, recordTrial:=False) Then Exit Sub
+    mCandidate = minus: mTrialLambda = factor
+    If Not TryEstimateFromTrialEquations(absolute, 0#, b, componentwise:=True) Then Exit Sub
+    channel = FreeFile
+    Open ThisWorkbook.Path & "\TestPeakGradient.csv" For Append As #channel
+    Write #channel, factor, axis, expected, (a - b) / (2# * stepRatio), stepRatio
+    Close #channel
+End Sub

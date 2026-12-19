@@ -10,6 +10,8 @@ param(
     [string]$MaterialEndPrefix,
     [string]$MaterialEndWitness,
     [switch]$TestMaterialPeakSupport,
+    [switch]$TestPeakAdjointVariation,
+    [ValidateRange(3,100000)][int]$TestPeakSupportPoint,
     [string]$PeakSupportWitness,
     [switch]$PhaseOnlyAfterPrefix,
     [switch]$LeadCompressionTurn
@@ -39,6 +41,9 @@ if (($TestMaterialPeakSupport -or $PeakSupportWitness) -and !$MaterialEndWitness
     throw 'Для проверки максимума нужна подтверждаемая материальная точка.'
 }
 if ($TestMaterialPeakSupport -and $PeakSupportWitness) {throw 'Выберите один вариант проверки максимума.'}
+if (($TestPeakAdjointVariation -or $PSBoundParameters.ContainsKey('TestPeakSupportPoint')) -and !$TestMaterialPeakSupport) {
+    throw 'Вариант поправки и номер точки относятся к самостоятельной проверке максимума.'
+}
 $production='workbook/output/RC_Section_NDM.xlsm'
 $sentinel=if ($ProductionSentinel) {(Resolve-Path -LiteralPath $ProductionSentinel).Path} else {Join-Path $source $production}
 if ((Get-FileHash -LiteralPath $sentinel -Algorithm SHA256).Hash -cne $build.ProductionSHA256) {
@@ -59,7 +64,14 @@ if ($TestMaterialPeakSupport -or $PeakSupportWitness) {
         ' branch, fields, trace, peak, top' + "`n" + $site))
     $note='        mDetails = "Материальное ограничение после максимума принятой ветви " & CStr(top) & "."'
     $code=$code.Replace($note,($note+"`n"+'        If mSupportLower > 0# Then mDetails = mDetails & " Опора проверена на той же истории."'))
-    $code += [Environment]::NewLine + [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'ASDNativeEnd/MaterialPeakSupport.txt'))
+    $support = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'ASDNativeEnd/MaterialPeakSupport.txt'))
+    if ($TestPeakAdjointVariation) {$support=$support.Replace('TestRefinePeakFixedLoad(', 'TestRefinePeakAdjoint(')}
+    if ($PSBoundParameters.ContainsKey('TestPeakSupportPoint')) {
+        $support=$support.Replace('For index = peak To CLng(GeomMax(3, peak - WINDOW)) Step -1',
+            ("If $TestPeakSupportPoint > peak Then Exit Sub" + [Environment]::NewLine +
+             "    For index = $TestPeakSupportPoint To $TestPeakSupportPoint"))
+    }
+    $code += [Environment]::NewLine + $support
 }
 $code+=[Environment]::NewLine+@'
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
@@ -108,7 +120,8 @@ if ($TestMaterialPeakSupport -or $PeakSupportWitness) {
     $module='CCoupledNewtonSolver'
     if ($module -notin $build.Modules) {throw 'Для уточнения опоры нужна проверенная сборка корректора.'}
     $original=[IO.File]::ReadAllText((Join-Path $source "src/$module.cls"))
-    $experiment=[IO.File]::ReadAllText((Join-Path $PSScriptRoot 'ASDNativeEnd/PeakFixedLoad.txt'))
+    $experimentName=if ($TestPeakAdjointVariation) {'PeakAdjointVariation.txt'} else {'PeakFixedLoad.txt'}
+    $experiment=[IO.File]::ReadAllText((Join-Path $PSScriptRoot "ASDNativeEnd/$experimentName"))
     [IO.File]::WriteAllText((Join-Path $target "src/$module.cls"),$original+[Environment]::NewLine+$experiment,[Text.UTF8Encoding]::new($true))
     $compile=$compile.Replace("@('CCoupledFieldPeakSearch')","@('CCoupledFieldPeakSearch','CCoupledNewtonSolver')")
 }
