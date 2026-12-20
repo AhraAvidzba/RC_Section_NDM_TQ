@@ -94,6 +94,9 @@ param(
     [switch]$WindowSlopeByFieldDistance,
     [switch]$CostWindowHandoff,
     [switch]$ProfileStockField,
+    [switch]$TraceTensilePhase,
+    [switch]$PreferHalfTensilePhase,
+    [switch]$KeepTensileTrustTrial,
     [switch]$PreferRecentStockWidth,
     [switch]$RecentWidthRequiresRejection,
     [ValidateRange(1,2)][int]$RecentWidthRejectionLookback = 1,
@@ -310,6 +313,10 @@ if ($WindowSlopeByFieldDistance -and (!$ColdWindowHandoff -or $KeepStockFieldCon
 }
 if ($ProfileStockField -and !$ColdWindowHandoff) { throw 'Профиль штатных шагов применяется при холодном расчёте.' }
 if ($PreferRecentStockWidth -and !$ProfileStockField) { throw 'Сравнение ширины требует профиля штатных шагов.' }
+if (($TraceTensilePhase -or $PreferHalfTensilePhase) -and !$ProfileStockField) {
+    throw 'Сравнение растягивающих фаз требует профиля штатных шагов.'
+}
+if ($KeepTensileTrustTrial -and !$PreferHalfTensilePhase) { throw 'Доверительная проба входит в сравнение растягивающих фаз.' }
 if ($RecentWidthRequiresRejection -and !$PreferRecentStockWidth) { throw 'Условие отказа применяется к выбору стартовой ширины.' }
 if ($RecentWidthRejectionLookback -gt 1 -and !$RecentWidthRequiresRejection) { throw 'Окно отказов требует проверки отклонённой пробы.' }
 if ($ConfirmSpeculativeStockDrop -and !$PreferRecentStockWidth) { throw 'Проверка спада относится к перестановке ширин.' }
@@ -946,7 +953,9 @@ if ($TerminalWitness -or ($FollowPhase -and !$ProbeYieldTurn -and !$ColdYieldEnt
             -ResumeAcceptedWindow:$ResumeAcceptedWindow
     }
     if ($ProfileStockField) {
-        $continuation = & (Join-Path $PSScriptRoot 'Add-FieldCostProfile.ps1') -Source $continuation
+        $continuation = & (Join-Path $PSScriptRoot 'Add-FieldCostProfile.ps1') -Source $continuation `
+            -TraceTensilePhase:$TraceTensilePhase -PreferHalfTensilePhase:$PreferHalfTensilePhase `
+            -KeepTensileTrustTrial:$KeepTensileTrustTrial
     }
     if ($PreferRecentStockWidth) {
         $widthOptions = @{ Source=$continuation; RequireContraction=[bool]$RecentWidthRequiresRejection;
@@ -1069,6 +1078,9 @@ if ($KeepStockPostTargetOrder -or $ProbeYieldTurn -or $ColdYieldEntrance) {
 }
 if ($ProfileTangentReuse) {
     $codes['CCoupledNewtonSolver'] = & (Join-Path $PSScriptRoot 'Add-TangentReuseProfile.ps1') -Source $codes['CCoupledNewtonSolver']
+}
+if ($KeepTensileTrustTrial) {
+    $codes['CCoupledNewtonSolver'] = & (Join-Path $PSScriptRoot 'Add-TensileTrustProbe.ps1') -Source $codes['CCoupledNewtonSolver']
 }
 if ($ProbeYieldTurn -or $ColdYieldEntrance) {
     $writer = Read-VbaProcedure $codes['CCoupledFieldContinuation'] 'TestWriteAcceptedBranch'
@@ -1410,6 +1422,9 @@ try {
         ArcSecantRepair = [bool]$ArcSecantRepair; ArcDirectFirst = [bool]$ArcDirectFirst
         CostWindowHandoff = [bool]$CostWindowHandoff; PostPeakArcGrowth = [bool]$PostPeakArcGrowth
         ProfileStockField = [bool]$ProfileStockField; ReuseStockResidual = [bool]$ReuseStockResidual
+        TraceTensilePhase = [bool]($TraceTensilePhase -or $PreferHalfTensilePhase)
+        PreferHalfTensilePhase = [bool]$PreferHalfTensilePhase
+        KeepTensileTrustTrial = [bool]$KeepTensileTrustTrial
         ReserveLinearization = $ReserveLinearization
         PreferRecentStockWidth = [bool]$PreferRecentStockWidth
         RecentWidthRequiresRejection = [bool]$RecentWidthRequiresRejection

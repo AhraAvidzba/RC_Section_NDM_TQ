@@ -16,6 +16,20 @@ Private Sub TestReportFieldStep(ByVal previous As Long, ByVal prior As Double, B
 End Sub
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Измеряет размер, стоимость и решение о приёмке отдельной фазовой пробы.
+Private Sub TestReportProjectedProbe(ByVal tensile As Boolean, ByVal cut As Long, ByVal width As Double, _
+        ByVal guess As Double, ByVal factor As Double, ByVal distance As Double, ByVal advance As Double, _
+        ByVal calls As Long, ByVal solved As Boolean, ByVal accepted As Boolean, ByVal started As Double)
+    Dim channel As Long, stopped As Double
+    stopped = mBudget.ElapsedSeconds: channel = FreeFile
+    Open ThisWorkbook.Path & "\TestProjectedProbe.tsv" For Append As #channel
+    Print #channel, mFields.Count & vbTab & CLng(tensile) & vbTab & cut & vbTab & width & vbTab & _
+        guess & vbTab & factor & vbTab & distance & vbTab & advance & vbTab & calls & vbTab & _
+        CLng(solved) & vbTab & CLng(accepted) & vbTab & started & vbTab & stopped
+    Close #channel
+End Sub
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Длительности обычной, направляемой, повторной и прямоугольной поправок.
 ' Счётчик вызовов ограничивает работу направляемого корректора.
 Private Sub TestReportCorrection(ByVal factor As Double, ByVal h As Double, ByVal calls As Long, _

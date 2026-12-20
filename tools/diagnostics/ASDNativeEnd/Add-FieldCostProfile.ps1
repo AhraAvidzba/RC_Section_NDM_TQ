@@ -1,5 +1,6 @@
 # ДЛЯ ТЕСТОВ. Добавляет замеры времени к копии класса продолжения.
-param([Parameter(Mandatory)][string]$Source)
+param([Parameter(Mandatory)][string]$Source, [switch]$TraceTensilePhase,
+      [switch]$PreferHalfTensilePhase, [switch]$KeepTensileTrustTrial)
 
 function Replace-SingleFragment([string]$Text, [string]$Before, [string]$After) {
     if ($Text.Split([string[]]@($Before), [StringSplitOptions]::None).Length -ne 2) {
@@ -80,4 +81,104 @@ ProfileFieldExit:
         testOrdinary, testGuided, testRetry, testRectangular
 '@
 $Source=Replace-SingleFragment $Source ($site+"`n"+'    End If') $before
-return $Source+[Environment]::NewLine+[IO.File]::ReadAllText((Join-Path $PSScriptRoot 'FieldCost.txt'))
+
+$trace = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'FieldCost.txt'))
+if (!$TraceTensilePhase -and !$PreferHalfTensilePhase) { return $Source+[Environment]::NewLine+$trace }
+
+$start = $Source.IndexOf('Private Function TryProjectedOutgoing(')
+if ($start -lt 0) { throw 'Недоступна поправка по исходящему направлению.' }
+$end = $Source.IndexOf('End Function', $start)
+if ($end -lt 0) { throw 'Недоступен конец поправки по исходящему направлению.' }
+$outgoing = $Source.Substring($start, $end - $start)
+$probes = $outgoing
+$site = '    For cut = 1 To MAX_STEP_CUTS \ 2'
+$probes = Replace-SingleFragment $probes $site (
+    '    Dim testStart As Double, testCalls As Long, testSolved As Boolean' + "`n" +
+    '    Dim testFactor As Double, testDistance As Double, testAdvance As Double' + "`n" + $site)
+if ($PreferHalfTensilePhase) {
+    $site = '    For cut = 1 To MAX_STEP_CUTS \ 2'
+    $order = @'
+    Const TEST_WIDE_PROBE_CALLS As Long = 24
+    Dim testSlot As Long, testFirstSlot As Long, testCallLimit As Long
+    testFirstSlot = 1
+    If tensilePhase And initialWidthFactor > 1# Then
+        If TestTensileTurnWithinHalfStep(last, lastLength, slope, lastLength * initialWidthFactor) Then testFirstSlot = 0
+    End If
+    For testSlot = testFirstSlot To MAX_STEP_CUTS \ 2
+        cut = testSlot: testCallLimit = 0
+        If testSlot = 0 Then cut = 1: testCallLimit = {CALL_LIMIT}
+        If testFirstSlot = 0 And testSlot >= 1 And testSlot <= 2 Then cut = 3 - testSlot
+'@
+    $callLimit = if ($KeepTensileTrustTrial) { '-TEST_WIDE_PROBE_CALLS' } else { 'TEST_WIDE_PROBE_CALLS' }
+    $order = $order.Replace('{CALL_LIMIT}', $callLimit)
+    if ($KeepTensileTrustTrial) {
+        $siteTurn = 'TestTensileTurnWithinHalfStep(last, lastLength, slope, lastLength * initialWidthFactor)'
+        $order = Replace-SingleFragment $order $siteTurn ($siteTurn + ' Or TestTensileFieldTurn(anchor, lastLength)')
+    }
+    $probes = Replace-SingleFragment $probes $site $order
+}
+$site = '        stepWidth = lastLength * initialWidthFactor / (2# ^ (cut - 1)): guess = factor + stepWidth * slope'
+$probes = Replace-SingleFragment $probes $site ($site + "`n" +
+    '        testStart = mBudget.ElapsedSeconds: testCalls = 0: testSolved = False' + "`n" +
+    '        testFactor = 0#: testDistance = 0#: testAdvance = 0#')
+$site = '            If mSolver.TryGuidedEquilibrium(mOffset, mDirection, plane, target, guess, trialFactor, predicted, stepWidth, _'
+$probes = Replace-SingleFragment $probes $site $site.Replace('If mSolver.', 'testSolved = mSolver.')
+$site = '                    acceptedFieldRadius:=stepWidth, acceptedLambda:=factor, rectangularFieldCorrection:=True) Then'
+$guided = $site.Replace(' Then','')
+if ($PreferHalfTensilePhase) { $guided = $guided.Replace('True)', 'True, maximumFieldCalls:=testCallLimit)') }
+$probes = Replace-SingleFragment $probes $site ($guided + "`n" +
+    '            testCalls = mSolver.CorrectionFunctionCalls' + "`n" + '            If testSolved Then')
+$site = '                distance = mSolver.SpatialFieldDistance(anchor, field)'
+$probes = Replace-SingleFragment $probes $site ($site + "`n" +
+    '                testFactor = trialFactor: testDistance = distance')
+$site = '                        If mSolver.SpatialIncrementAdvances(previous, anchor, field, advance, reference) Then'
+$probes = Replace-SingleFragment $probes $site ($site + "`n" + '                            testAdvance = advance')
+$site = '                                TryProjectedOutgoing = True'
+$probes = Replace-SingleFragment $probes $site ($site + "`n" +
+    '                                TestReportProjectedProbe tensilePhase, cut, stepWidth, guess, trialFactor, distance, advance, testCalls, testSolved, True, testStart')
+$site = '            mSolver.DiscardStep' + "`n" + '        End If' + "`n" + '    Next cut'
+$probes = Replace-SingleFragment $probes $site ($site.Replace('    Next cut', (
+    '        TestReportProjectedProbe tensilePhase, cut, stepWidth, guess, testFactor, testDistance, testAdvance, testCalls, testSolved, False, testStart' + "`n" + '    Next cut')))
+if ($PreferHalfTensilePhase) {
+    $probes = Replace-SingleFragment $probes '    Next cut' '    Next testSlot'
+}
+$Source = $Source.Remove($start, $end - $start).Insert($start, $probes)
+if ($PreferHalfTensilePhase) {
+    $trace += @'
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Предпочитает половинную ширину, если секущие предсказывают поворот нагрузки в её пределах.
+Private Function TestTensileTurnWithinHalfStep(ByVal prior As Double, ByVal lastLength As Double, _
+        ByVal slope As Double, ByVal width As Double) As Boolean
+    If slope >= 0# Or mFields.Count < mVariableStart + 3 Then Exit Function
+    Dim earlier() As Double, previous() As Double, length As Double, older As Double, fraction As Double
+    Dim oldSlope As Double, turningDistance As Double
+    mTrace.ReadPoint mFields.Count - 2, fraction, older
+    If fraction <> 1# Or older <= prior Then Exit Function
+    earlier = mFields(mFields.Count - 2): previous = mFields(mFields.Count - 1)
+    length = mSolver.SpatialFieldDistance(earlier, previous)
+    If length <= 0# Then Exit Function
+    oldSlope = (prior - older) / length
+    If slope <= oldSlope Then Exit Function
+    ' Наклоны секущих относим к серединам двух последних принятых приращений.
+    turningDistance = -slope * (lastLength + length) / (2# * (slope - oldSlope)) - 0.5 * lastLength
+    TestTensileTurnWithinHalfStep = (2# * turningDistance <= width)
+End Function
+'@
+}
+if ($KeepTensileTrustTrial) {
+    $trace += @'
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Проверяет, что после поворота поперечная составляющая приращения превысила продольную.
+Private Function TestTensileFieldTurn(ByRef anchor() As Double, ByVal length As Double) As Boolean
+    If mFields.Count < mVariableStart + 3 Then Exit Function
+    Dim earlier() As Double, previous() As Double, advance As Double, reference As Double
+    earlier = mFields(mFields.Count - 2): previous = mFields(mFields.Count - 1)
+    If mSolver.SpatialIncrementAdvances(earlier, previous, anchor, advance, reference) Then
+        TestTensileFieldTurn = (2# * advance * advance < length * length)
+    End If
+End Function
+'@
+}
+return $Source+[Environment]::NewLine+$trace

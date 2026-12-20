@@ -48,8 +48,8 @@ def verify_material(archive, recorded):
           f'сжатие бетона в последнем поле {compression:.8%}.')
 
 
-def replay_continuations(archive):
-    """Пересчитывает принятые поля VBA на общей истории и проверяет все уравнения OpenSees."""
+def replay_branches(archive, *, cold_start=False):
+    """Пересчитывает принятые поля VBA и проверяет исходные уравнения OpenSees."""
     continuation = run_path(str(HERE / 'Run-CoupledAnnulusExternalContinuation.py'))
     witness = continuation['OPERATORS']['test_operators']()
     with ZipFile(FIXTURES / 'CoupledAnnulusQyColdLateMaterial20261220.zip') as cold, \
@@ -68,19 +68,27 @@ def replay_continuations(archive):
     offset, direction = continuation['load_path'](inputs, grid[1])
     results = {}
     witness['OPS'].logFile(os.devnull, '-noEcho')
+    branch_file = 'TestAcceptedBranch.bin' if cold_start else 'TestFollowedWorksheetBranch.bin'
     for member in archive.namelist():
-        if not member.endswith('/TestFollowedWorksheetBranch.bin'):
+        if not member.endswith('/' + branch_file):
             continue
         name = member.split('/', 1)[0]
-        seed_payload = archive.read(f'{name}/TestReplayInput.bin')
         passport = json.loads(archive.read(f'{name}/NativeRun.json'))
-        assert passport['ReadOnly'] and passport['FollowRecordedWorksheet']
-        assert passport['WorksheetPath']['Mask'] == 32
-        assert passport['ReplayInputSHA256'] == sha256(seed_payload).hexdigest().upper()
-        seed = read_states(seed_payload)
-        assert any(seed[:len(anchor)] == anchor for anchor in anchors)
+        path = passport['WorksheetPath']
+        if cold_start and path['Mask'] != 32:
+            continue  # Пакет может также содержать самостоятельные контрольные траектории.
+        assert passport['ReadOnly'] and passport.get('FollowRecordedWorksheet', False) == (not cold_start)
+        assert path['Mask'] == 32 and path['Flags'] == [0., 0., 0., 0., 0., 1.]
+        assert path['Loads'] == [-100., -8., 3., 1., 12., -9.]
         fields = read_states(archive.read(member))
-        assert fields[:len(seed)] == seed
+        if cold_start:
+            assert fields[0] == anchors[0][0]
+        else:
+            seed_payload = archive.read(f'{name}/TestReplayInput.bin')
+            assert passport['ReplayInputSHA256'] == sha256(seed_payload).hexdigest().upper()
+            seed = read_states(seed_payload)
+            assert any(seed[:len(anchor)] == anchor for anchor in anchors)
+            assert fields[:len(seed)] == seed
         law = witness['Equilibrium'](section, material, limit, direction)
         law.witness = witness['CompressionWitness'](witness['OPS'], section, material, limit)
         checks = []
@@ -127,14 +135,17 @@ def replay_continuations(archive):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--archive', type=Path, default=ARCHIVE)
-    parser.add_argument('--continuation-archive', type=Path)
+    branches = parser.add_mutually_exclusive_group()
+    branches.add_argument('--continuation-archive', type=Path)
+    branches.add_argument('--cold-archive', type=Path, help='Архив с холодными расчётами кольца по маске Qy.')
     parser.add_argument('--continuation-report', type=Path)
     args = parser.parse_args()
-    if args.continuation_report and not args.continuation_archive:
-        parser.error('Для протокола продолжений укажите архив этих ветвей.')
-    if args.continuation_archive:
-        with ZipFile(args.continuation_archive) as evidence:
-            result = replay_continuations(evidence)
+    branch_archive = args.continuation_archive or args.cold_archive
+    if args.continuation_report and not branch_archive:
+        parser.error('Для протокола укажите архив расчётных ветвей.')
+    if branch_archive:
+        with ZipFile(branch_archive) as evidence:
+            result = replay_branches(evidence, cold_start=bool(args.cold_archive))
         if args.continuation_report:
             args.continuation_report.write_text(json.dumps(result, indent=2, allow_nan=False) + '\n', encoding='utf-8')
         return
