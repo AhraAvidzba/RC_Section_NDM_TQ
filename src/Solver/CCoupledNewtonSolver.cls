@@ -10103,8 +10103,20 @@ Private Function TryReducedFieldCorrection(ByVal strainStep As Double, ByVal pas
     Set hybrid = New CCoupledHybridSolver
     mReducedFieldDetails = "независимое нелинейное решение; " & seedName
     If Not windowCorrector Is Nothing Then
-        Dim window As New CCoupledPhaseWindow
-        If Not window.Prepare(Me, equations, normalized, right, strainStep, strainStep * windowCorrector.Span, forceTolerance) Then GoTo RestoreContext
+        Dim window As New CCoupledPhaseWindow, windowUpper As Double
+        windowUpper = strainStep * windowCorrector.Span
+        If Not window.Prepare(Me, equations, normalized, right, strainStep, windowUpper, forceTolerance) Then
+            ' Близость к точной фазе не гарантирует принадлежность окна. Второй прогноз проверяем в той же геометрии.
+            Dim rejectedWindowSeed As String: rejectedWindowSeed = seedName
+            If useAffine Then
+                normalized = secantCoordinates: seedName = "секущий прогноз"
+            Else
+                normalized = seedCoordinates: seedName = "аффинный прогноз"
+            End If
+            mReducedFieldDetails = "геометрия окна; отклонены " & rejectedWindowSeed & " и " & seedName
+            If Not window.Prepare(Me, equations, normalized, right, strainStep, windowUpper, forceTolerance) Then GoTo RestoreContext
+            seedName = seedName & " после геометрического отсева: " & rejectedWindowSeed
+        End If
         solved = windowCorrector.TrySolve(window, normalized, remainingCalls, squareResult)
         mHybridEvaluations = mHybridEvaluations + windowCorrector.Evaluations
         hybridDetails = "; " & seedName & "; оконный корректор, проб " & CStr(windowCorrector.Evaluations)

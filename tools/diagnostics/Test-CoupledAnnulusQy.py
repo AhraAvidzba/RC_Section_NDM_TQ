@@ -26,6 +26,7 @@ COLD_TANGENT_RESERVE_ARCHIVE = FIXTURES / 'CoupledAnnulusQyColdAnchorReserve2026
 COLD_REBOUND_ARCHIVE = FIXTURES / 'CoupledAnnulusQyColdReboundSecant20261220.zip'
 COLD_LATE_MATERIAL_ARCHIVE = FIXTURES / 'CoupledAnnulusQyColdLateMaterial20261220.zip'
 PHASE_WINDOW_ARCHIVE = FIXTURES / 'CoupledAnnulusQyPhaseWindow20261220.zip'
+NATIVE_WINDOW_SEED_ARCHIVE = FIXTURES / 'CoupledAnnulusQyNativeWindowSeed20261220.zip'
 SOURCE_SHA = 'B8ADD0B448F91965F5FF1FEF819B62F8F44577D0B0AB5E9B39EED6E04BBCFC43'
 NUMBER = r'([-+]?\d+(?:\.\d*)?(?:[Ee][-+]?\d+)?)'
 
@@ -669,6 +670,89 @@ def verify_phase_window(archive, cold_archive):
     print(f'Интервал фазы: повторно проверены {len(wide["accepted"])} полей, максимум λ = 208.745838.')
 
 
+def verify_native_window_seed(archive, cold_archive, all6_archive):
+    """Сравнивает допуск двух прогнозов в одинаковом окне на одной принятой истории VBA."""
+    initial = archive.read('TestReplayInput.bin')
+    states = read_states(initial)
+    cold = read_states(cold_archive.read('Cold/TestAcceptedBranch.bin'))
+    assert len(states) == 100 and states[:97] == cold
+    expected_cases = {(anchor, size, mode)
+                      for anchor in range(97, 101) for size in range(3) for mode in ('0', '1')}
+    trials = {}
+    results = {}
+    for label in ('Before', 'After'):
+        passport = json.loads(archive.read(f'{label}/NativeRun.json'))
+        assert passport['ReadOnly'] and passport['SourceSHA256'] == SOURCE_SHA
+        assert passport['ReplayInputSHA256'] == sha256(initial).hexdigest().upper()
+        assert passport['CompareWindowResidualRise'] and passport['ReplayWorksheetStepAfter'] == 100
+        assert passport['WorksheetPath']['Mask'] == 32 and passport['WorksheetPath']['DropPercent'] is None
+        assert passport['LoadMinimaxProjectionCheck'] == passport['WindowMinimaxBasisCheck'] == 'OK'
+        history = DictReader(archive.read(f'{label}/TestRecordedWorksheetFields.tsv').decode('ascii').splitlines(),
+                             delimiter='\t')
+        measured = list(history)
+        assert len(measured) == len(states)
+        for field, state in zip(measured, states, strict=True):
+            assert isclose(float(field['factor']), state[1], rel_tol=1.e-12)
+            assert 0. <= float(field['equilibrium']) <= 1. and 0. <= float(field['material']) <= 1.
+            assert all(isfinite(float(field[k])) for k in ('N', 'Mx', 'My', 'T', 'Qx', 'Qy'))
+        rows = list(DictReader(archive.read(f'{label}/TestRecordedWorksheetPhases.tsv').decode('cp1251').splitlines(),
+                               delimiter='\t'))
+        assert len(rows) == len(expected_cases)
+        cases = {}
+        for anchor in range(97, 101):
+            local = [row for row in rows if int(row['anchor']) == anchor]
+            widths = sorted({float(row['upper']) for row in local})
+            assert len(widths) == 3 and isclose(widths[2], 4. * widths[0], rel_tol=1.e-12)
+            for row in local:
+                upper = float(row['upper'])
+                assert isclose(float(row['lower']), .5 * upper, rel_tol=1.e-12)
+                cases[anchor, widths.index(upper), row['rise']] = row
+        assert cases.keys() == expected_cases
+        trials[label] = cases
+        results[label] = rows
+
+    before, after = results['Before'], results['After']
+    assert all(row['calls'] == row['solved'] == '0' and 'аффинный прогноз' in row['detail'] for row in before)
+    for key, row in trials['After'].items():
+        assert row['lower'] == trials['Before'][key]['lower'] and row['upper'] == trials['Before'][key]['upper']
+        assert int(row['calls']) > 0 and 'секущий прогноз после геометрического отсева' in row['detail']
+        if row['solved'] == '1':
+            forward = float(row['forward'])
+            assert float(row['lower']) * (1. - 1.e-9) <= forward <= float(row['upper']) * (1. + 1.e-9)
+            assert forward >= .5 * float(row['moved']) * (1. - 1.e-9)
+            assert 0. < float(row['factor']) and 0. <= float(row['equilibrium']) <= 1.
+            assert 0. <= float(row['material']) <= 1.
+    ordinary = [row for row in after if row['rise'] == '0']
+    experimental = [row for row in after if row['rise'] == '1']
+    assert sum(int(row['solved']) for row in ordinary) == 7
+    assert sum(int(row['solved']) for row in experimental) == 4
+    assert sum(int(row['trials']) for row in experimental) == 6
+    assert sum(int(row['recoveries']) for row in experimental) == 3
+    print('VBA: второй прогноз допущен во всех 12 окнах, штатная поправка приняла 7 равновесий.')
+
+    cold_passport = json.loads(archive.read('Cold/NativeRun.json'))
+    assert cold_passport['ReadOnly'] and cold_passport['SourceSHA256'] == SOURCE_SHA
+    assert cold_passport['SearchSeconds'] == 240 and cold_passport['DeferNearbyMaterialOnRebound']
+    assert cold_passport['Strength'][51] == 'TimeOut'
+    assert all(value is None for value in [*cold_passport['Strength'][37:44], cold_passport['Strength'][50]])
+    repeated = read_states(archive.read('Cold/TestAcceptedBranch.bin'))
+    assert len(repeated) == 96 and repeated == cold[:96]
+    assert max(row[1] for row in repeated) == max(row[1] for row in cold)
+    counters = r'^96\s+[^\n]*?matrix_calls=([0-9]+);[^\n]*?residual_calls=([0-9]+);'
+    for evidence in (cold_archive, archive):
+        counts = re.search(counters, evidence.read('Cold/TestStockCounters.tsv').decode('ascii'), re.MULTILINE)
+        assert counts and counts.groups() == ('1171', '3402')
+
+    all6 = json.loads(archive.read('All6/NativeRun.json'))
+    reference = json.loads(all6_archive.read('All6/NativeRun.json'))
+    assert all6['ReadOnly'] and all6['SourceSHA256'] == SOURCE_SHA
+    assert all6['WorksheetPath'] == reference['WorksheetPath'] and all6['Strength'][51] == 'OK'
+    assert all6['Strength'][37:44] == reference['Strength'][37:44]
+    assert all6['CapacityFieldElements'] == reference['CapacityFieldElements']
+    assert archive.read('All6/TestAcceptedBranch.bin') == all6_archive.read('All6/TestAcceptedBranch.bin')
+    print('Холодный контроль: 96 общих полей Qy совпали, All6 подтвердил прежний материальный предел.')
+
+
 def main():
     with ZipFile(FIXTURES / 'CircleOpening20261219.zip') as source, ZipFile(ARCHIVE) as archive:
         reference = json.loads(source.read('AnnulusAll6Verified/full-63-1/InputToResults.json'))
@@ -721,6 +805,8 @@ def main():
                 verify_late_material_order(late, rebound, geometry_reference)
                 with ZipFile(PHASE_WINDOW_ARCHIVE) as window:
                     verify_phase_window(window, late)
+                with ZipFile(NATIVE_WINDOW_SEED_ARCHIVE) as native_seed:
+                    verify_native_window_seed(native_seed, late, rebound)
 
 
 if __name__ == '__main__':
