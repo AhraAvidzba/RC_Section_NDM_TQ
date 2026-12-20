@@ -11,6 +11,13 @@ function Replace-Site([string]$Code, [string]$Before, [string]$After) {
     return $Code.Replace($Before, $After.Replace("`r`n", "`n"))
 }
 
+$stockOrder = 'deferRectangular = (sweep = fsNearbyMaterial And nearbyReserveFailed)'
+if ($Source.Contains($stockOrder)) {
+    if ($AfterFirstFailure) { return $Source }
+    $Source = Replace-Site $Source $stockOrder 'deferRectangular = (sweep = fsNearbyMaterial)'
+    return (Replace-Site $Source '                    triedNearby = True' '                    triedNearby = False')
+}
+
 $defer = if ($AfterFirstFailure) { 'sweep = fsNearbyMaterial And testNearbyReserveFailed' } else { 'sweep = fsNearbyMaterial' }
 $call = @'
                 retryOriginalForecast:=(predictor = 2 And Not hadMaterialControl), stage:=stage, deferredSeed:=deferredSeed(cut))

@@ -70,6 +70,9 @@ $Source=Replace-SingleFragment $Source $site $before
 $site='        If TryCorrection Then mOriginalForecastAccepted = mOriginalForecastAccepted + 1'
 $Source=Replace-SingleFragment $Source $site ('        testRetry = mBudget.ElapsedSeconds - testPhase'+[Environment]::NewLine+$site)
 $site='    If Not TryCorrection And retryOriginalForecast And Not mBudget.IsExpired Then'
+if ($Source.Contains('Optional ByVal deferRectangular As Boolean = False')) {
+    $site='    If Not TryCorrection And retryOriginalForecast And Not deferRectangular And Not mBudget.IsExpired Then'
+}
 $Source=Replace-SingleFragment $Source $site ($site+[Environment]::NewLine+'        testPhase = mBudget.ElapsedSeconds')
 $site='        If TryCorrection Then mRectangularAccepted = mRectangularAccepted + 1'
 $before=@'

@@ -623,6 +623,8 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
     repeatTensionPhase = (mContinueTensionPhase And allowTensionPhase)
     mContinueTensionPhase = False
     Dim sweep As EFieldSweep, interleave As Boolean, triedNearby As Boolean, middleCut As Long
+    Dim nearbyReserveFailed As Boolean, deferredNearbyCut As Long, previousReserves As Long, deferRectangular As Boolean
+    deferredNearbyCut = -1
     middleCut = MAX_STEP_CUTS \ 2 ' Геометрическая середина диапазона длин при делении пополам.
     ' После нескольких отказов в касательной плоскости меняем координату продолжения.
     ' Отложенный выход к границе материала и специальные шаги на спаде сохраняют прежний порядок.
@@ -782,7 +784,7 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
                 ElseIf attempt <= MAX_STEP_CUTS \ 2 Then
                     cut = attempt - 1
                 End If
-                If triedNearby And (cut = middleCut Or cut = middleCut + 1) Then GoTo NextCut
+                If triedNearby And cut <> deferredNearbyCut And (cut = middleCut Or cut = middleCut + 1) Then GoTo NextCut
             End If
             If predictor = 1 And availableCalls(cut) < 1 Then GoTo NextCut
             If tryDecliningSecant And attempt < 0 Then
@@ -870,9 +872,17 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
                 phase = tangentPhase
                 Set plane = New CCoupledFieldPhaseControl: plane.Initialize phase, desiredCoordinate: Set selected = plane
             End If
+            ' После отказа прямоугольной поправки откладываем её повтор на соседней цели до прохода остальных фаз.
+            deferRectangular = (sweep = fsNearbyMaterial And nearbyReserveFailed)
+            previousReserves = mRectangularAttempts
             solved = TryCorrection(phase, desiredCoordinate, guess, found, forecast, h, factor, selected, _
                 affineForecast:=(predictor = 1), maximumCalls:=IIf(predictor = 2, 0, availableCalls(cut)), _
-                retryOriginalForecast:=(predictor = 2 And Not hadMaterialControl), stage:=stage, deferredSeed:=deferredSeed(cut))
+                retryOriginalForecast:=(predictor = 2 And Not hadMaterialControl), stage:=stage, deferredSeed:=deferredSeed(cut), _
+                deferRectangular:=deferRectangular)
+            If Not solved And sweep = fsNearbyMaterial Then
+                If deferRectangular Then deferredNearbyCut = cut
+                If mRectangularAttempts > previousReserves Then nearbyReserveFailed = True
+            End If
             If predictor = 0 And (attempt >= 0 Or previousStepProbe = 0#) And (stage <> fcsOrdinaryOnly Or solved) Then _
                 availableCalls(cut) = GeomMax(0, 5 * mIterations - mSolver.CorrectionFunctionCalls)
             ' В полном поиске сравниваем наклоны только после отказа увеличенного, номинального и половинного шага.
@@ -1422,7 +1432,8 @@ Private Function TryCorrection(ByRef phase() As Double, ByVal coordinate As Doub
         ByRef found As Double, ByRef forecast() As Double, ByVal h As Double, ByVal acceptedFactor As Double, _
         ByVal selected As ICoupledFieldConstraint, Optional ByVal affineForecast As Boolean = False, _
         Optional ByVal maximumCalls As Long = 0, Optional ByVal retryOriginalForecast As Boolean = False, _
-        Optional ByVal stage As EFieldCorrectionStage = fcsUsual, Optional ByRef deferredSeed As Variant) As Boolean
+        Optional ByVal stage As EFieldCorrectionStage = fcsUsual, Optional ByRef deferredSeed As Variant, _
+        Optional ByVal deferRectangular As Boolean = False) As Boolean
     On Error GoTo Failed
     Dim guidedForecast() As Double, guidedGuess As Double, reusedForecast As Boolean
     guidedForecast = forecast: guidedGuess = guess
@@ -1476,7 +1487,7 @@ Private Function TryCorrection(ByRef phase() As Double, ByVal coordinate As Doub
             acceptedFieldRadius:=h, acceptedLambda:=acceptedFactor, affineFieldForecast:=affineForecast, maximumFieldCalls:=maximumCalls)
         If TryCorrection Then mOriginalForecastAccepted = mOriginalForecastAccepted + 1
     End If
-    If Not TryCorrection And retryOriginalForecast And Not mBudget.IsExpired Then
+    If Not TryCorrection And retryOriginalForecast And Not deferRectangular And Not mBudget.IsExpired Then
         mSolver.DiscardStep: mRectangularAttempts = mRectangularAttempts + 1 ' После отказа квадратной системы уточнение проверяет все слабые строки и шесть сил прямоугольным корректором от исходного прогноза.
         TryCorrection = mSolver.TryGuidedEquilibrium(mOffset, mDirection, phase, coordinate, guess, found, forecast, _
             h, mAbsolute, mRelative, mIterations, constraint:=selected, refinedControl:=True, _
