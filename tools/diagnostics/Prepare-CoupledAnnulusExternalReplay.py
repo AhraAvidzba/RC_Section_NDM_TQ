@@ -16,7 +16,7 @@ import numpy as np
 CONTINUATION = run_path(str(Path(__file__).with_name('Run-CoupledAnnulusExternalContinuation.py')))
 
 
-def prepare(folder, archive, member, output, masked=False):
+def prepare(folder, archive, member, output, masked=False, zero_boundary=False):
     witness = CONTINUATION['OPERATORS']['test_operators']()
     witness['OPS'].logFile(os.devnull, '-noEcho')
     if masked:
@@ -44,9 +44,21 @@ def prepare(folder, archive, member, output, masked=False):
     assert original[anchor - 1, 0] == 1.
     np.testing.assert_allclose(fields[0], original[anchor - 1, 2:2 + section.physical], rtol=1.e-9, atol=1.e-14)
     np.testing.assert_allclose(result['start_lambda'], original[anchor - 1, 1], rtol=1.e-12)
+    if zero_boundary:
+        # Продлеваем последнюю принятую секущую до конца диапазона управления.
+        # Длина пробы ограничена предыдущим шагом. Равновесие проверяется при λ = 0.
+        if not masked or len(states) < 2:
+            raise ValueError('Граничная проба требует двух последовательных полей расчёта по маске.')
+        previous, last = (state['lam'] for state in states[-2:])
+        if not 0. < last <= previous - last:
+            raise ValueError('Нулевая переменная нагрузка должна лежать в пределах следующего секущего шага.')
+        field_at_zero = fields[-1] + (last / (previous - last)) * (fields[-1] - fields[-2])
+        fields = np.vstack((fields, field_at_zero))
+        states = [*states, {'lam': 0.}]
     law = witness['Equilibrium'](section, material, limit, direction)
     reaction_inverse = np.linalg.pinv(law.reaction)
     external = []
+    boundary = None
     try:
         for tensor in grid[-1][:anchor]:
             law.material.response(tensor, accept=True)
@@ -61,6 +73,10 @@ def prepare(folder, archive, member, output, masked=False):
             weak = np.max(abs(raw + law.reaction @ reaction))
             assert max(weak, check['force_error']) <= check['tolerance']
             assert np.max(abs(law.gauge @ field)) <= check['tolerance'] / 30000.
+            if zero_boundary and factor == 0.:
+                measures = law.criteria(coordinates)
+                assert max(measures.values()) <= 1.
+                boundary = dict(weak=weak, force_error=check['force_error'], tolerance=check['tolerance'], material=measures)
             external.append(np.r_[1., factor, field, reaction])
             law.commit(coordinates)
     finally:
@@ -70,9 +86,11 @@ def prepare(folder, archive, member, output, masked=False):
     payload = pack('<2i', len(rows), section.n) + rows.tobytes()
     with output.open('xb') as file:
         file.write(payload)
-    print(json.dumps(dict(prefix=anchor, external=len(external), count=len(rows), degree_count=section.n,
-                          sha256=sha256(payload).hexdigest(),
-                          maximum_lambda=max(row[1] for row in rows if row[0] == 1.))))
+    proof = dict(prefix=anchor, external=len(external), count=len(rows), degree_count=section.n,
+                 sha256=sha256(payload).hexdigest(), maximum_lambda=max(row[1] for row in rows if row[0] == 1.))
+    if boundary is not None:
+        proof['zero_boundary'] = boundary
+    print(json.dumps(proof))
 
 
 def main():
@@ -82,8 +100,9 @@ def main():
     parser.add_argument('member')
     parser.add_argument('output', type=Path)
     parser.add_argument('--masked', action='store_true', help='Читает исходную историю холодного расчёта по маске.')
+    parser.add_argument('--zero-boundary', action='store_true', help='Проверяет последнюю секущую при нулевой переменной нагрузке.')
     args = parser.parse_args()
-    prepare(args.folder, args.archive, args.member, args.output, masked=args.masked)
+    prepare(args.folder, args.archive, args.member, args.output, masked=args.masked, zero_boundary=args.zero_boundary)
 
 
 if __name__ == '__main__':

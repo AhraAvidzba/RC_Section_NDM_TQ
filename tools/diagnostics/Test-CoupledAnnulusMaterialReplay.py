@@ -48,7 +48,7 @@ def verify_material(archive, recorded):
           f'сжатие бетона в последнем поле {compression:.8%}.')
 
 
-def replay_branches(archive, *, cold_start=False, isolated=False, masked=False):
+def replay_branches(archive, *, cold_start=False, isolated=False, masked=False, zero_boundary=False):
     """Пересчитывает принятые поля VBA и проверяет исходные уравнения OpenSees."""
     continuation = run_path(str(HERE / 'Run-CoupledAnnulusExternalContinuation.py'))
     witness = continuation['OPERATORS']['test_operators']()
@@ -69,25 +69,39 @@ def replay_branches(archive, *, cold_start=False, isolated=False, masked=False):
     results = {}
     witness['OPS'].logFile(os.devnull, '-noEcho')
     branch_file = 'TestAcceptedBranch.bin' if cold_start else 'TestFollowedWorksheetBranch.bin'
+    if zero_boundary:
+        branch_file = 'TestReplayInput.bin'
     for member in archive.namelist():
         if not member.endswith('/' + branch_file):
             continue
         name = member.split('/', 1)[0]
+        recorded_table = f'{name}/TestRecordedWorksheetFields.tsv'
+        if zero_boundary and recorded_table not in archive.namelist():
+            continue
         passport = json.loads(archive.read(f'{name}/NativeRun.json'))
         path = passport['WorksheetPath']
         if cold_start and not (isolated or masked) and path['Mask'] != 32:
             continue  # Пакет может также содержать самостоятельные контрольные траектории.
-        assert passport['ReadOnly'] and passport.get('FollowRecordedWorksheet', False) == (not cold_start)
+        continued = not (cold_start or zero_boundary)
+        assert passport['ReadOnly'] and passport.get('FollowRecordedWorksheet', False) == continued
         offset, direction = fixed_loads, variable_loads
         if isolated:
             offset, direction = continuation['isolated_load_path'](passport, grid[1])
         elif masked:
-            offset, direction = continuation['masked_load_path'](passport, inputs, grid[1], follow_recorded=not cold_start)
+            offset, direction = continuation['masked_load_path'](passport, inputs, grid[1], follow_recorded=continued)
         else:
             assert path['Mask'] == 32 and path['Flags'] == [0., 0., 0., 0., 0., 1.]
             assert path['Loads'] == [-100., -8., 3., 1., 12., -9.]
-        fields = read_states(archive.read(member))
-        if cold_start:
+        payload = archive.read(member)
+        fields = read_states(payload)
+        if zero_boundary:
+            assert passport['ReplayInputSHA256'] == sha256(payload).hexdigest().upper()
+            recorded = list(DictReader(archive.read(recorded_table).decode('ascii').splitlines(), delimiter='\t'))
+            assert len(recorded) == len(fields) and fields[-1][:2] == (1., 0.)
+            np.testing.assert_allclose([float(row['factor']) for row in recorded],
+                                       [field[1] for field in fields], atol=1.e-14, rtol=1.e-13)
+            assert all(0. <= float(row['equilibrium']) <= 1. for row in recorded)
+        elif cold_start:
             if isolated or masked:
                 assert 0. <= fields[0][1] < 1. and fields[0][0] == fields[0][1]
                 design = next(i for i, row in enumerate(fields) if row[:2] == (1., 1.))
@@ -141,6 +155,10 @@ def replay_branches(archive, *, cold_start=False, isolated=False, masked=False):
                 checks.append(item)
         finally:
             witness['OPS'].wipe()
+        if zero_boundary:
+            final = checks[-1]
+            np.testing.assert_allclose(final['material']['concrete'], float(recorded[-1]['material']), rtol=1.e-12)
+            np.testing.assert_allclose(final['ratio'], float(recorded[-1]['equilibrium']), rtol=1.e-5)
         results[name] = checks
         print(f'{name}. Полей {len(fields)}, наибольшая невязка {max(item["ratio"] for item in checks):.6%} допуска.')
     assert results
@@ -158,16 +176,21 @@ def main():
                           help='Архив холодных расчётов на исходных усилиях кольца с произвольной маской.')
     branches.add_argument('--masked-continuation-archive', type=Path,
                           help='Архив продолжений произвольной маски от сохранённых полей кольца.')
+    branches.add_argument('--masked-zero-boundary-archive', type=Path,
+                          help='Архив повтора OpenSees и VBA до нулевой переменной нагрузки.')
     parser.add_argument('--continuation-report', type=Path)
     args = parser.parse_args()
     continuation_archive = args.continuation_archive or args.masked_continuation_archive
-    branch_archive = continuation_archive or args.cold_archive or args.isolated_archive or args.masked_cold_archive
+    branch_archive = (continuation_archive or args.cold_archive or args.isolated_archive
+                      or args.masked_cold_archive or args.masked_zero_boundary_archive)
     if args.continuation_report and not branch_archive:
         parser.error('Для протокола укажите архив расчётных ветвей.')
     if branch_archive:
         with ZipFile(branch_archive) as evidence:
-            result = replay_branches(evidence, cold_start=not continuation_archive, isolated=bool(args.isolated_archive),
-                                     masked=bool(args.masked_cold_archive or args.masked_continuation_archive))
+            zero_boundary = bool(args.masked_zero_boundary_archive)
+            result = replay_branches(evidence, cold_start=not (continuation_archive or zero_boundary),
+                                     isolated=bool(args.isolated_archive), zero_boundary=zero_boundary,
+                                     masked=bool(args.masked_cold_archive or args.masked_continuation_archive or zero_boundary))
         if args.continuation_report:
             args.continuation_report.write_text(json.dumps(result, indent=2, allow_nan=False) + '\n', encoding='utf-8')
         return
