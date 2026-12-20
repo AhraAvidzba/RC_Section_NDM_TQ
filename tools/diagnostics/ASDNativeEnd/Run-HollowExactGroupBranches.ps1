@@ -127,6 +127,7 @@ param(
     [switch]$TrustChordStep,
     [switch]$MinimaxProjectedReactions,
     [switch]$CoupleProjectedReactions,
+    [ValidateSet('Profile','Fused','Audit','Minimax')][string]$FactorizationProfile,
     [switch]$PostPeakArcGrowth,
     [ValidateSet('Window','Last','Tangent','TangentThenWindow','FiniteTangent','WindowThenLast')][string]$PhaseDirection = 'Window',
     [ValidateRange(0.001,2.0)][double]$InitialPhasePermille = 0.05,
@@ -401,6 +402,9 @@ if ($TrustChordStep -and (!$KeepStockPostTargetOrder -or !$ProfileSpatialAssembl
 if ($MinimaxProjectedReactions -and !$KeepStockPostTargetOrder) { throw 'Проверка реакций требует штатных проектированных уравнений.' }
 if ($CoupleProjectedReactions -and (!$MinimaxProjectedReactions -or $ReserveLinearization)) {
     throw 'Совместная поправка реакций требует проверки реакций без отдельного резерва линеаризации.'
+}
+if ($FactorizationProfile -and (!$UseCurrentSolverSources -or !$ProfileStockField)) {
+    throw 'Профиль QR требует текущего решателя и записи счётчиков штатных шагов.'
 }
 if ($PostPeakArcGrowth -and (!$ColdWindowHandoff -or !$usesPhaseSpan)) {
     throw 'Рост шага после пика проверяется в холодном продолжении с фазовым диапазоном.'
@@ -1205,6 +1209,15 @@ if ($CoupleProjectedReactions) {
     $codes['CCoupledHybridSolver'] = $probe.Hybrid
     $codes['CCoupledProjectedEquations'] = $probe.Equations
 }
+if ($FactorizationProfile) {
+    $probe = & (Join-Path $PSScriptRoot 'Add-ExactQrProfile.ps1') -Source $codes['CCoupledHybridFactorization'] `
+        -Newton $codes['CCoupledNewtonSolver'] -Mode $FactorizationProfile -Minimax $codes['CCoupledMinimaxStep']
+    $codes['CCoupledHybridFactorization'] = $probe.Factorization
+    $codes['CCoupledNewtonSolver'] = $probe.Newton
+    if ($FactorizationProfile -eq 'Minimax') { $codes['CCoupledMinimaxStep'] = $probe.Minimax }
+    $codes['modTestExactQrProfile'] = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TestExactQrProfile.txt') -Raw -Encoding utf8
+    $numericalComponentTypes['modTestExactQrProfile'] = 1
+}
 if ($KeepTensileTrustTrial) {
     $codes['CCoupledNewtonSolver'] = & (Join-Path $PSScriptRoot 'Add-TensileTrustProbe.ps1') -Source $codes['CCoupledNewtonSolver']
 }
@@ -1636,6 +1649,7 @@ try {
         TrustChordStep = [bool]$TrustChordStep
         MinimaxProjectedReactions = [bool]$MinimaxProjectedReactions
         CoupleProjectedReactions = [bool]$CoupleProjectedReactions
+        FactorizationProfile = $FactorizationProfile
         InterleaveArc = [bool]$InterleaveArc; AdaptiveArcOrder = [bool]$AdaptiveArcOrder; ComparePeakPhases = [bool]$ComparePeakPhases
         PeakSupportProbe = [bool]$PeakSupportProbe; CaptureRefinedDropField = [bool]$CaptureRefinedDropField
         RetainArcSeed = [bool]$RetainArcSeed }

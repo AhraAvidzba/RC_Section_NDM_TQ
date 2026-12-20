@@ -1,0 +1,34 @@
+Option Explicit
+
+' ДЛЯ ТЕСТОВ. Счётчики относятся к одному запуску рабочей книги только для чтения.
+Private Declare PtrSafe Function QueryPerformanceCounter Lib "kernel32" (ByRef tick As Currency) As Long
+Private Declare PtrSafe Function QueryPerformanceFrequency Lib "kernel32" (ByRef frequency As Currency) As Long
+Private mFrequency As Currency
+Private mTicks(1 To 6) As Currency, mCalls(1 To 6) As Long
+Public TestQrNormsChecked As Long
+
+Public Function TestQrClock() As Currency
+    Dim tick As Currency
+    QueryPerformanceCounter tick
+    TestQrClock = tick
+End Function
+
+' 1 — QR, 2 — выбор ведущего столбца внутри QR, 3 — решение регуляризованной системы.
+' 4 — ограниченный минимакс, 5 — обновление таблицы, 6 — выбор входящего столбца.
+Public Sub TestQrRecord(ByVal operation As Long, ByVal start As Currency)
+    mTicks(operation) = mTicks(operation) + (TestQrClock() - start)
+    mCalls(operation) = mCalls(operation) + 1
+End Sub
+
+Public Function TestQrProfileText() As String
+    If mFrequency = 0 Then
+        If QueryPerformanceFrequency(mFrequency) = 0 Then Err.Raise 5, , "Недоступен точный счётчик времени QR."
+    End If
+    TestQrProfileText = "; qr_s=" & CStr(CDbl(mTicks(1)) / CDbl(mFrequency)) & "; qr_calls=" & CStr(mCalls(1)) & _
+        "; qr_pivot_s=" & CStr(CDbl(mTicks(2)) / CDbl(mFrequency)) & "; qr_pivot_calls=" & CStr(mCalls(2)) & _
+        "; qr_damped_s=" & CStr(CDbl(mTicks(3)) / CDbl(mFrequency)) & "; qr_damped_calls=" & CStr(mCalls(3)) & _
+        "; qr_norms_checked=" & CStr(TestQrNormsChecked) & _
+        "; lp_s=" & CStr(CDbl(mTicks(4)) / CDbl(mFrequency)) & "; lp_calls=" & CStr(mCalls(4)) & _
+        "; lp_pivot_s=" & CStr(CDbl(mTicks(5)) / CDbl(mFrequency)) & "; lp_pivot_calls=" & CStr(mCalls(5)) & _
+        "; lp_order_s=" & CStr(CDbl(mTicks(6)) / CDbl(mFrequency)) & "; lp_order_calls=" & CStr(mCalls(6))
+End Function
