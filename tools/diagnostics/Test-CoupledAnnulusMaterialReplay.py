@@ -80,16 +80,7 @@ def replay_branches(archive, *, cold_start=False, isolated=False):
         assert passport['ReadOnly'] and passport.get('FollowRecordedWorksheet', False) == (not cold_start)
         offset, direction = fixed_loads, variable_loads
         if isolated:
-            assert passport['SourceSHA256'] == continuation['REPLAY']['SOURCE_SHA']
-            assert path['SingleComponent'] and path['Offset'] == [0., 0.]
-            assert path['Mask'] in (1, 2, 4, 8, 16, 32)
-            flags = [float(path['Mask'] == 1 << axis) for axis in range(6)]
-            assert path['Flags'] == flags
-            assert [float(load != 0.) for load in path['Loads']] == flags
-            # В контрольной книге и независимой выгрузке приложены кН и кН·м к центру кольца.
-            np.testing.assert_allclose(grid[1], [0., 0.], atol=1.e-10, rtol=0.)
-            offset = np.zeros(6)
-            direction = np.array(path['Loads']) * [1.e3, 1.e6, 1.e6, 1.e6, 1.e3, 1.e3]
+            offset, direction = continuation['isolated_load_path'](passport, grid[1])
         else:
             assert path['Mask'] == 32 and path['Flags'] == [0., 0., 0., 0., 0., 1.]
             assert path['Loads'] == [-100., -8., 3., 1., 12., -9.]

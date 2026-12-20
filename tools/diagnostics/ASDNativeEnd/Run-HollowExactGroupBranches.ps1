@@ -6,6 +6,7 @@ param(
     [ValidatePattern('^(full|peak)-(?:0?[1-9]|[1-5][0-9]|6[0-3])-[12]$')][string]$CaseName = 'full-34-1',
     [switch]$ConfigureWorksheetPath,
     [double]$SoleComponentLoad,
+    [switch]$ForcePointQuarterTurn,
     [string]$ReplayWorksheetFieldsPath,
     [ValidateRange(0,100000)][int]$ReplayWorksheetStepAfter = 0,
     [switch]$CompareWorksheetPhaseDirections,
@@ -133,6 +134,9 @@ if ($singleComponent -and (!$ConfigureWorksheetPath -or $ReplayWorksheetFieldsPa
 }
 if ($singleComponent -and $singleMask -notin 1,2,4,8,16,32) {
     throw 'Для одиночного усилия требуется ровно одна масштабируемая компонента.'
+}
+if ($ForcePointQuarterTurn -and (!$singleComponent -or !$UseCurrentSolverSources -or $singleMask -notin 16,32)) {
+    throw 'Поворот квадратуры проверяется на одиночной поперечной силе с текущими модулями.'
 }
 if ($ReplayWorksheetFieldsPath -and (!$ConfigureWorksheetPath -or !$UseCurrentColdPhaseCore)) {
     throw 'Повтор сохранённых полей требует выбора пути на листе и действующего ядра.'
@@ -430,6 +434,10 @@ if ($UseCurrentSolverSources) {
         $codes[$file.BaseName] = Read-Code $file.FullName
         $numericalComponentTypes[$file.BaseName] = if ($file.Extension -eq '.cls') { 2 } else { 1 }
     }
+}
+if ($ForcePointQuarterTurn) {
+    $name = 'CCoupledContourQuadrature'
+    $codes[$name] = & (Join-Path $PSScriptRoot 'Add-ForcePointQuarterTurn.ps1') -Source $codes[$name]
 }
 if ($RecomputeArcBasis) {
     $codes['CCoupledMinimaxStep'] = Read-Code (Join-Path $root 'src/Solver/CCoupledMinimaxStep.cls')
@@ -1419,6 +1427,7 @@ try {
     }
     $passport = [ordered]@{ SourceSHA256 = $hash; OwnerPID = $owner; ReadOnly = $true; Formation = $formed; Calculation = $calculated;
         WorksheetPath = $worksheetPath
+        ForcePointQuarterTurn = [bool]$ForcePointQuarterTurn
         CheckExpandedSecant = [bool]$CheckExpandedSecant; UseRejectedSecantWidth = [bool]$UseRejectedSecantWidth
         CheckSecantBeforeCorrection = [bool]$CheckSecantBeforeCorrection
         CheckAnchorTangentAfterSecant = [bool]$CheckAnchorTangentAfterSecant

@@ -2,12 +2,13 @@
 
 import argparse
 from collections import deque
+from hashlib import sha256
 import json
 from pathlib import Path
 from runpy import run_path
 from time import monotonic
 from types import SimpleNamespace
-from zipfile import ZipFile
+from zipfile import Path as ArchivePath, ZipFile
 
 import numpy as np
 from scipy.optimize import linprog
@@ -25,6 +26,41 @@ def load_path(reference, center):
     offset = np.array([n, mx + n * y, my + n * x, torque - y * qx, qx, 0.])
     direction = np.array([0., 0., 0., x * qy, 0., qy])
     return offset, direction
+
+
+def isolated_load_path(passport, center):
+    """Восстанавливает одиночную нагрузку контрольного кольца в Н и Н·мм."""
+    path = passport['WorksheetPath']
+    assert passport['ReadOnly'] and not passport.get('FollowRecordedWorksheet', False)
+    assert not passport.get('ForcePointQuarterTurn', False), 'Для повёрнутого плана нужна отдельная выгрузка операторов.'
+    assert passport['SourceSHA256'] == REPLAY['SOURCE_SHA']
+    assert path['SingleComponent'] and path['Offset'] == [0., 0.]
+    assert path['Mask'] in (1, 2, 4, 8, 16, 32)
+    flags = [float(path['Mask'] == 1 << axis) for axis in range(6)]
+    assert path['Flags'] == flags
+    inputs = np.asarray(path['Loads'], dtype=float)
+    assert np.isfinite(inputs).all() and np.array_equal(inputs != 0., flags)
+    np.testing.assert_allclose(center, [0., 0.], atol=1.e-10, rtol=0.)
+    return np.zeros(6), inputs * [1.e3, 1.e6, 1.e6, 1.e6, 1.e3, 1.e3]
+
+
+def read_isolated_case(folder, witness):
+    """Восстанавливает тензоры холодного расчёта по операторам его контрольного сечения."""
+    fixtures = REFERENCE.parent
+    with ZipFile(fixtures / 'CoupledAnnulusQyColdLateMaterial20261220.zip') as cold, \
+            ZipFile(fixtures / 'CoupledAnnulusQyEarlySecant20261220.zip') as operators:
+        datasets = ArchivePath(cold) / 'MaterialReplay'
+        grid = witness['DATA']['read_grid'](datasets / 'TestHollowGrid100.bin')
+        material, limit = witness['DATA']['read_material'](datasets / 'TestHollowMaterial.bin')
+        equations = ArchivePath(operators) / 'MaterialReplay/TestHollowEquations.bin'
+        section = witness['REBALANCE']['Operator'](equations, grid)
+    passport = json.loads((folder / 'NativeRun.json').read_bytes())
+    offset, direction = isolated_load_path(passport, grid[1])
+    recorded = (folder / 'TestAcceptedBranch.bin').read_bytes()
+    rows = np.array(REPLAY['read_states'](recorded))
+    assert rows.shape[1] == section.n + 2 and 0. < rows[0, 0] == rows[0, 1] < 1.
+    strains = np.moveaxis(section.b @ rows[:, 2:].T, -1, 0)
+    return (*grid[:-1], strains), material, limit, section, rows, offset, direction, sha256(recorded).hexdigest()
 
 
 def native_tangents(law, witness, require_time):
@@ -478,23 +514,29 @@ def follow_feasible(witness, section, grid, material, limit, rows, loads, offset
 def run(folder, seconds, maximum_step, anchor_field, jacobian, feasible_corrector, vectorized_criteria,
         resultant_constraints, preferred_residual, maximum_trials, adaptive_linear_target, damp_correction,
         resume_reports, chord_span, scaled_difference, center_load, tangent_mode, tangent_lookahead, strain_family,
-        minimum_phase_fraction):
+        minimum_phase_fraction, *, isolated=False):
     witness = OPERATORS['test_operators']()
-    grid = witness['DATA']['read_grid'](folder / 'TestHollowGrid100.bin')
-    material, limit = witness['DATA']['read_material'](folder / 'TestHollowMaterial.bin')
-    section = witness['REBALANCE']['Operator'](folder / 'TestHollowEquations.bin', grid)
-    rows = np.array(REPLAY['read_states']((folder / 'TestReplayInput.bin').read_bytes()))
+    if isolated:
+        grid, material, limit, section, rows, offset, direction, source_sha = read_isolated_case(folder, witness)
+    else:
+        grid = witness['DATA']['read_grid'](folder / 'TestHollowGrid100.bin')
+        material, limit = witness['DATA']['read_material'](folder / 'TestHollowMaterial.bin')
+        section = witness['REBALANCE']['Operator'](folder / 'TestHollowEquations.bin', grid)
+        rows = np.array(REPLAY['read_states']((folder / 'TestReplayInput.bin').read_bytes()))
+        with ZipFile(REFERENCE) as archive:
+            reference = json.loads(archive.read('AnnulusAll6Verified/full-63-1/InputToResults.json'))
+        offset, direction = load_path(reference, grid[1])
+        np.testing.assert_allclose(rows[-1, 0] * offset + rows[-1, 1] * direction, grid[2][:, 0], rtol=1.e-12)
+        np.testing.assert_allclose(section.b @ rows[:, 2:].T, grid[-1].transpose(1, 2, 3, 0), rtol=1.e-9, atol=1.e-14)
     trace = rows[:, 1]
     design = int(np.flatnonzero(np.all(rows[:, :2] == 1., axis=1))[0])
-    with ZipFile(REFERENCE) as archive:
-        reference = json.loads(archive.read('AnnulusAll6Verified/full-63-1/InputToResults.json'))
-    offset, direction = load_path(reference, grid[1])
     loads = rows[:, 0, None] * offset + trace[:, None] * direction
-    np.testing.assert_allclose(loads[-1], grid[2][:, 0], rtol=1.e-12)
-    np.testing.assert_allclose(section.b @ rows[:, 2:].T, grid[-1].transpose(1, 2, 3, 0), rtol=1.e-9, atol=1.e-14)
     resumed_fields = 0
     for resume_report in resume_reports or ():
         saved = json.loads(resume_report.read_text(encoding='utf-8'))
+        if isolated:
+            assert saved['isolated_branch_sha256'] == source_sha
+            assert saved['load_direction'] == direction.tolist()
         fields = np.load(resume_report.with_suffix('.npy'), allow_pickle=False)
         index = saved['start_history'] - 1
         accepted = saved['accepted']
@@ -544,6 +586,9 @@ def run(folder, seconds, maximum_step, anchor_field, jacobian, feasible_correcto
     result['tangent_lookahead'] = tangent_lookahead
     result['strain_family'] = strain_family
     result['minimum_phase_fraction'] = minimum_phase_fraction
+    if isolated:
+        result['isolated_branch_sha256'] = source_sha
+        result['load_direction'] = direction.tolist()
     return result, fields
 
 
@@ -551,6 +596,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('folder', type=Path)
     parser.add_argument('output', type=Path)
+    parser.add_argument('--isolated', action='store_true', help='Продолжать холодный опыт с одиночным усилием.')
     parser.add_argument('--seconds', default=120., type=float)
     parser.add_argument('--maximum-step', default=.25, type=float, help='Наибольший шаг тензорной длины в промилле.')
     parser.add_argument('--anchor-field', type=int, help='Номер опорного поля, начиная с единицы.')
@@ -607,7 +653,8 @@ def main():
                          args.feasible_corrector, args.vectorized_criteria, args.resultant_constraints,
                          args.preferred_residual, args.maximum_trials, args.adaptive_linear_target, args.damp_correction,
                          args.resume_report, args.chord_span, args.scaled_difference, args.center_load,
-                         args.tangent_mode, args.tangent_lookahead, args.strain_phase, args.minimum_phase_fraction)
+                         args.tangent_mode, args.tangent_lookahead, args.strain_phase, args.minimum_phase_fraction,
+                         isolated=args.isolated)
     args.output.write_text(json.dumps(result, ensure_ascii=False, allow_nan=False, indent=2) + '\n', encoding='utf-8')
     np.save(args.output.with_suffix('.npy'), fields, allow_pickle=False)
     print(result['status'], len(result['accepted']), result['maximum_admissible_lambda'], result['seconds'])
