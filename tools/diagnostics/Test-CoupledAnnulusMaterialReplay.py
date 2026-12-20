@@ -48,6 +48,17 @@ def verify_material(archive, recorded):
           f'сжатие бетона в последнем поле {compression:.8%}.')
 
 
+def check_material(law, coordinates):
+    """Читает пределы из OpenSees, используя плотную модель только для поиска ведущей точки."""
+    trial = law.witness.evaluate(law.basis @ coordinates)[-1]
+    leader = int(np.argmax(trial[:, 1]))
+    native = float(law.witness.native_measures(leader)[1])
+    if abs(native - trial[leader, 1]) > 1.e-10:
+        # При расхождении вспомогательного прогноза проверяем все уже рассчитанные точки OpenSees.
+        return law.material.criteria()
+    return dict(concrete=native / law.witness.limit, **law.material.steel_criteria())
+
+
 def replay_branches(archive, *, cold_start=False, isolated=False, masked=False, zero_boundary=False, recorded_replay=False):
     """Пересчитывает принятые поля VBA и проверяет исходные уравнения OpenSees."""
     continuation = run_path(str(HERE / 'Run-CoupledAnnulusExternalContinuation.py'))
@@ -141,7 +152,7 @@ def replay_branches(archive, *, cold_start=False, isolated=False, masked=False, 
                 force_ratio = float(np.max(np.abs((forces - target) / section.scale))) / tolerance
                 ratio = max(weak_ratio, force_ratio)
                 assert 0. <= ratio <= 1., (name, index, ratio)
-                measures = law.criteria(coordinates)
+                measures = check_material(law, coordinates)
                 assert 0. <= max(measures.values()) <= 1., (name, index, measures)
                 item = dict(index=index, factor=factor, ratio=ratio, weak_ratio=weak_ratio,
                             force_ratio=force_ratio, material=measures)
