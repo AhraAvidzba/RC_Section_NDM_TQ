@@ -13,6 +13,7 @@ from zipfile import ZipFile
 FIXTURES = Path(__file__).resolve().parents[2] / 'tests' / 'fixtures'
 ARCHIVE = FIXTURES / 'CoupledAnnulusQyCold20261220.zip'
 REPLAY_ARCHIVE = FIXTURES / 'CoupledAnnulusQyFieldReplay20261220.zip'
+SECANT_ARCHIVE = FIXTURES / 'CoupledAnnulusQySecant20261220.zip'
 SOURCE_SHA = 'B8ADD0B448F91965F5FF1FEF819B62F8F44577D0B0AB5E9B39EED6E04BBCFC43'
 NUMBER = r'([-+]?\d+(?:\.\d*)?(?:[Ee][-+]?\d+)?)'
 
@@ -106,6 +107,49 @@ def verify_replay(recorded, full, reference):
             print(f'Повтор от поля {anchor}: λ = {expected[0]:.6f} и {expected[1]:.6f}.')
 
 
+def verify_phase_comparison(archive, recorded, forward_fields, name, anchor, chord):
+    passport = json.loads(archive.read(f'{name}/NativeRun.json'))
+    assert passport['ReadOnly'] and passport['SourceSHA256'] == SOURCE_SHA
+    assert passport['ReplayInputSHA256'] == sha256(recorded).hexdigest().upper()
+    assert passport['ReplayWorksheetStepAfter'] == anchor and passport['CompareWorksheetPhaseDirections']
+    assert archive.read(f'{name}/TestRecordedWorksheetFields.tsv') == forward_fields
+    probes = archive.read(f'{name}/TestRecordedWorksheetPhases.tsv').decode('ascii').splitlines()
+    rows = list(DictReader(probes, delimiter='\t'))
+    keys = [(int(row['divisions']), row['method'], int(row['rectangular'])) for row in rows]
+    assert keys == [(width, method, rectangular) for width in (2, 4)
+                    for method in ('Last', 'Chord', 'Tangent') for rectangular in (0, 1)]
+    for (width, method, rectangular), row in zip(keys, rows, strict=True):
+        assert isclose(float(row['width']), chord / width, rel_tol=1.e-12)
+        assert row['predicted'] == '1' and .99 <= float(row['alignment']) <= 1. + 1.e-12
+        accepted = method != 'Tangent' or rectangular
+        assert int(row['solved']) == int(accepted)
+        if accepted:
+            assert 0 < float(row['distance']) <= 2 * float(row['width'])
+            assert 0 <= float(row['equilibrium']) <= 1 and 0 <= float(row['material']) <= 1
+            assert float(row['factor']) > 166.9684
+        if method == 'Last':
+            assert int(row['calls']) == 1 and isclose(float(row['guess']), float(row['factor']), rel_tol=1.e-12)
+    print(f'Поле {anchor}: секущий прогноз прошёл за одну пробу, касательный — с прямоугольной поправкой.')
+
+
+def verify_cold_secant(archive, recorded, full):
+    passport = json.loads(archive.read('Cold/NativeRun.json'))
+    assert passport['ReadOnly'] and passport['SourceSHA256'] == SOURCE_SHA
+    assert passport['CurrentColdPhaseCore'] and passport['CheckExpandedSecant'] and passport['SearchSeconds'] == 240
+    result = passport['Strength']
+    report = archive.read('Cold/RC_Section_NDM_execution_report.txt').decode('utf-16')
+    assert result[29] == 'OK' and result[51] == 'TimeOut' and 'предел деформаций не достигнут' in report
+    assert all(value is None for value in [*result[37:44], result[50]])
+    assert archive.read('Cold/TestAcceptedBranch.bin') == recorded
+    rows = [line.split('\t') for line in archive.read('Cold/TestExpandedSecant.tsv').decode('ascii').splitlines()]
+    for row, index, width in zip(rows, (79, 83), (.000314592803532559, .000108860948266282), strict=True):
+        assert int(row[0]) == index and row[6] == '0'
+        assert isclose(float(row[1]), full[index - 1][1], rel_tol=1.e-12)
+        assert float(row[2]) > float(row[1]) and 0 < float(row[3]) <= width / 8
+        assert isclose(float(row[4]), width, rel_tol=1.e-12) and .95 <= float(row[5]) <= 1.
+    print('Холодный повтор отклонил 2 расширенные секущие пробы и воспроизвёл прежние 84 поля.')
+
+
 def main():
     with ZipFile(FIXTURES / 'CircleOpening20261219.zip') as source, ZipFile(ARCHIVE) as archive:
         reference = json.loads(source.read('AnnulusAll6Verified/full-63-1/InputToResults.json'))
@@ -129,7 +173,13 @@ def main():
         assert peak < .85 * full_peak and full[-1][1] == full_peak
         print(f'Кольцо λ*Qy. Быстрый: {status}, λ = {peak:.9f}, {len(fast)} полей, {seconds:.2f} с.')
         print(f'Полный: {full_status}, максимум λ = {full_peak:.9f}, {len(full)} полей, {full_seconds:.2f} с.')
-        verify_replay(archive.read('full-32-1/TestAcceptedBranch.bin'), full, reference)
+        recorded = archive.read('full-32-1/TestAcceptedBranch.bin')
+        verify_replay(recorded, full, reference)
+        with ZipFile(SECANT_ARCHIVE) as secant, ZipFile(REPLAY_ARCHIVE) as replay:
+            fields = replay.read('Forward/TestRecordedWorksheetFields.tsv')
+            verify_phase_comparison(secant, recorded, fields, 'Comparison', 84, .000110732330352788)
+            verify_phase_comparison(secant, recorded, fields, 'Comparison83', 83, .000110789104321943)
+            verify_cold_secant(secant, recorded, full)
 
 
 if __name__ == '__main__':

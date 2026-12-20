@@ -7,6 +7,8 @@ param(
     [switch]$ConfigureWorksheetPath,
     [string]$ReplayWorksheetFieldsPath,
     [ValidateRange(0,100000)][int]$ReplayWorksheetStepAfter = 0,
+    [switch]$CompareWorksheetPhaseDirections,
+    [switch]$CheckExpandedSecant,
     [switch]$UseCurrentSolverSources,
     [switch]$UseCurrentColdPhaseCore,
     [switch]$CoreWindowCorrection,
@@ -107,6 +109,12 @@ if ($ReplayWorksheetFieldsPath -and (!$ConfigureWorksheetPath -or !$UseCurrentCo
     throw 'Повтор сохранённых полей требует выбора пути на листе и действующего ядра.'
 }
 if ($ReplayWorksheetStepAfter -gt 0 -and !$ReplayWorksheetFieldsPath) { throw 'Не передан файл сохранённой ветви.' }
+if ($CompareWorksheetPhaseDirections -and (!$ReplayWorksheetFieldsPath -or $ReplayWorksheetStepAfter -lt 5)) {
+    throw 'Для сравнения направлений нужна сохранённая опора после четырёх шагов.'
+}
+if ($CheckExpandedSecant -and (!$UseCurrentColdPhaseCore -or $ReplayWorksheetFieldsPath)) {
+    throw 'Проверка расширенного секущего шага применяется только в холодном продолжении.'
+}
 if ($ArcPlanes -and (!$Combine -or $RelaxTrialCone)) { throw 'Плоскости дуги требуют совместной поправки со строгим радиусом.' }
 if ($ProjectedLoad -and !$Combine) { throw 'Исключение линейной нагрузки требует совместной поправки.' }
 if ($TerminalWitness -and ($Combine -or $FollowPhase -or $PSBoundParameters.ContainsKey('PhaseFraction'))) {
@@ -1086,13 +1094,17 @@ if ($TraceWindowAdmission) {
     $codes['CCoupledNewtonSolver'] = $admission.Newton
     $codes['CCoupledWindowCorrector'] = $admission.Corrector
 }
+if ($CheckExpandedSecant) {
+    $codes['CCoupledFieldContinuation'] = & (Join-Path $PSScriptRoot 'Use-CheckedExpandedSecant.ps1') `
+        -Source $codes['CCoupledFieldContinuation']
+}
 if ($ReplayWorksheetFieldsPath) {
     $site = '    Set solver = CreateNewtonSolver(response, fc, ft, models, prepareJointArc)'
     $replay = @'
-    TestReplayWorksheetFields solver, path, mOperators.DegreeCount, {REPLAY_AFTER}
+    TestReplayWorksheetFields solver, path, mOperators.DegreeCount, {REPLAY_AFTER}, {COMPARE_DIRECTIONS}
     capacity.InitializeSkipped "Диагностическая проверка сохранённых полей завершена.", loadPath
     Exit Function
-'@.Replace('{REPLAY_AFTER}', [string]$ReplayWorksheetStepAfter)
+'@.Replace('{REPLAY_AFTER}', [string]$ReplayWorksheetStepAfter).Replace('{COMPARE_DIRECTIONS}', [string][bool]$CompareWorksheetPhaseDirections)
     $section = $codes['CCoupledSectionAnalysis']
     if ([regex]::Matches($section, [regex]::Escape($site)).Count -ne 1) { throw 'Недоступна подготовка решателя для повтора полей.' }
     $helper = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TestRecordedWorksheetFields.txt') -Raw -Encoding UTF8
@@ -1253,6 +1265,7 @@ try {
     }
     $passport = [ordered]@{ SourceSHA256 = $hash; OwnerPID = $owner; ReadOnly = $true; Formation = $formed; Calculation = $calculated;
         WorksheetPath = $worksheetPath
+        CheckExpandedSecant = [bool]$CheckExpandedSecant
         CurrentSolverSources = [bool]$UseCurrentSolverSources
         CurrentColdPhaseCore = [bool]$UseCurrentColdPhaseCore
         LoadMinimaxProjectionCheck = $projectionCheck
@@ -1337,11 +1350,15 @@ try {
             ([IO.File]::ReadAllLines($replayData)).Length -ne $expectedFields + 1) {
             throw 'Не завершена проверка сохранённых полей.'
         }
-        $phaseData = Join-Path $case 'TestRecordedWorksheetPhases.tsv'
-        if ($ReplayWorksheetStepAfter -gt 0 -and (!(Test-Path -LiteralPath $phaseData -PathType Leaf) -or
-            ([IO.File]::ReadAllLines($phaseData)).Length -ne 3)) { throw 'Не записаны обе фазовые пробы.' }
+        if ($ReplayWorksheetStepAfter -gt 0) {
+            $phaseData = Join-Path $case 'TestRecordedWorksheetPhases.tsv'
+            $expectedTrials = if ($CompareWorksheetPhaseDirections) { 12 } else { 2 }
+            if (!(Test-Path -LiteralPath $phaseData -PathType Leaf) -or
+                ([IO.File]::ReadAllLines($phaseData)).Length -ne $expectedTrials + 1) { throw 'Не записаны все фазовые пробы.' }
+        }
         $passport['ReplayInputSHA256'] = (Get-FileHash -LiteralPath $replayInput).Hash
         $passport['ReplayWorksheetStepAfter'] = $ReplayWorksheetStepAfter
+        $passport['CompareWorksheetPhaseDirections'] = [bool]$CompareWorksheetPhaseDirections
     } elseif ($TerminalWitness -or $FollowPhase) {
         if (!$readbackError) {
             try {

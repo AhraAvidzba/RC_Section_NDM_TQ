@@ -1,0 +1,54 @@
+# ДЛЯ ТЕСТОВ. Сравнивает дешёвую проверку секущего прогноза с очередным сокращением шага.
+param([Parameter(Mandatory)][string]$Source)
+$site = '            If solved Then' + "`n" + '                solved = TryLocateMaterialCrossing(phase, desiredCoordinate, h, factor, found)'
+if ([regex]::Matches($Source, [regex]::Escape($site)).Count -ne 1) { throw 'Недоступна проверка после отклонения фазовой поправки.' }
+$probe = @'
+            If Not solved And predictor = 0 And attempt >= 0 And cut = 2 And stage = fcsUsual And material Is Nothing Then
+                If mDesignIndex > 0 And previousFraction = 1# And factor > previousLoad And lastLength > 0# And _
+                        lastLength <= h / 8# And priorUse < bandFloor And Not mBudget.IsExpired Then
+                    If SecantPredictionsAgree(older, factor, priorFactor, lastLength, span, h) Then
+                        solved = TestCheckExpandedSecant(priorAccepted, anchor, previousLoad, factor, lastLength, h, _
+                            phase, desiredCoordinate, found, bandFloor)
+                        If solved Then mRejected = mRejected + 1
+                    End If
+                End If
+            End If
+'@
+$helper = @'
+
+' ДЛЯ ТЕСТОВ. Использует тот же физический шаг и полную проверку без нелинейного уточнения прогноза.
+Private Function TestCheckExpandedSecant(ByRef previous() As Double, ByRef anchor() As Double, _
+        ByVal previousLoad As Double, ByVal factor As Double, ByVal lastLength As Double, ByVal width As Double, _
+        ByRef phase() As Double, ByRef coordinate As Double, ByRef found As Double, ByVal materialBand As Double) As Boolean
+    Dim delta() As Double, predicted() As Double, secant() As Double, i As Long, alignment As Double
+    delta = anchor: predicted = anchor
+    For i = 1 To UBound(anchor)
+        delta(i) = anchor(i) - previous(i)
+        alignment = alignment + phase(i) * delta(i) / lastLength
+    Next i
+    If alignment < 0.95 Then Exit Function
+    Dim origin As Double, span As Double, target As Double, guess As Double
+    If Not mSolver.SelectSpatialDirectionControl(previous, anchor, delta, secant, origin, span) Then Exit Function
+    guess = factor + width / span * (factor - previousLoad)
+    If guess <= factor Or guess > mMaximum Then Exit Function
+    target = origin + width
+    For i = 1 To UBound(anchor): predicted(i) = anchor(i) + width / span * delta(i): Next i
+    mSolver.DiscardStep
+    Dim accepted As Boolean
+    If mSolver.TryRestoreControlledTrial(mOffset, mDirection, secant, target, guess, predicted, mAbsolute, mRelative) Then
+        accepted = (mSolver.GoverningMaterialUse(False) < materialBand)
+    End If
+    Dim file As Integer: file = FreeFile
+    Open ThisWorkbook.Path & "\TestExpandedSecant.tsv" For Append As #file
+    Print #file, CStr(mFields.Count) & vbTab & Trim$(Str$(factor)) & vbTab & Trim$(Str$(guess)) & vbTab & _
+        Trim$(Str$(lastLength)) & vbTab & Trim$(Str$(width)) & vbTab & Trim$(Str$(alignment)) & vbTab & CStr(Abs(CLng(accepted)))
+    Close #file
+    If accepted Then
+        phase = secant: coordinate = target: found = guess
+        TestCheckExpandedSecant = True
+    Else
+        mSolver.DiscardStep
+    End If
+End Function
+'@
+$Source.Replace($site, $probe.Replace("`r`n", "`n") + "`n" + $site) + "`n" + $helper.Replace("`r`n", "`n")

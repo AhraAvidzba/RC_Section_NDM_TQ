@@ -1,6 +1,6 @@
 ' ДЛЯ ТЕСТОВ. Повторно проверяет сохранённые поля на подготовленной книге без поиска исходной ветви.
 Private Sub TestReplayWorksheetFields(ByVal solver As CCoupledNewtonSolver, ByVal path As CLoadPathVector, _
-        ByVal degreeCount As Long, ByVal probeAfter As Long)
+        ByVal degreeCount As Long, ByVal probeAfter As Long, ByVal compareDirections As Boolean)
     Dim inputFile As Integer, outputFile As Integer, count As Long, width As Long, stepIndex As Long, i As Long
     Dim accepted As New Collection, factors() As Double, field() As Double, previous() As Double
     Dim offset() As Double, direction() As Double, load(1 To 6) As Double, fraction As Double
@@ -39,7 +39,11 @@ Private Sub TestReplayWorksheetFields(ByVal solver As CCoupledNewtonSolver, ByVa
         accepted.Add field: previous = field
     Next stepIndex
     Close #inputFile: Close #outputFile
-    If probeAfter > 0 Then TestProbeRecordedWorksheetStep solver, accepted, factors, probeAfter, offset, direction
+    If compareDirections Then
+        TestCompareRecordedWorksheetDirections solver, accepted, factors, probeAfter, offset, direction
+    ElseIf probeAfter > 0 Then
+        TestProbeRecordedWorksheetStep solver, accepted, factors, probeAfter, offset, direction
+    End If
 End Sub
 
 ' Пробует две короткие фазы на одной истории. Внутренний шаг делится по хорде сохранённого поля.
@@ -92,6 +96,74 @@ Private Sub TestProbeRecordedWorksheetStep(ByVal solver As CCoupledNewtonSolver,
         End If
         Print #outputFile, line
         solver.DiscardStep
+    Next divisions
+    Close #outputFile
+End Sub
+
+' Сопоставляет прогнозы по последней паре, длинной хорде и штатной касательной на двух одинаковых ширинах.
+Private Sub TestCompareRecordedWorksheetDirections(ByVal solver As CCoupledNewtonSolver, ByVal accepted As Collection, _
+        ByRef factors() As Double, ByVal anchorIndex As Long, ByRef offset() As Double, ByRef direction() As Double)
+    Dim anchor() As Double, older() As Double, previous() As Double, delta() As Double, chord() As Double
+    Dim phase() As Double, prediction() As Double, actual() As Double, field() As Double
+    Dim chordLength As Double, localLength As Double, width As Double, aim As Double, guess As Double
+    Dim factor As Double, alignment As Double, relativeChange As Double, elapsed As Double, started As Double
+    Dim divisions As Long, i As Long, passes As Long, outputFile As Integer, calls As Long, rectangle As Variant, method As Variant
+    Dim predicted As Boolean, solved As Boolean, selected As CCoupledFieldPhaseControl, line As String
+    anchor = accepted(anchorIndex): older = accepted(anchorIndex - 4): previous = accepted(anchorIndex - 1)
+    chord = anchor
+    For i = 1 To UBound(chord): chord(i) = anchor(i) - older(i): Next i
+    chordLength = solver.SpatialFieldDistance(older, anchor)
+    localLength = solver.SpatialFieldDistance(previous, anchor)
+    If chordLength <= 0# Or localLength <= 0# Then Err.Raise 5, , "Не определены обе секущие для сравнения."
+    outputFile = FreeFile
+    Open ThisWorkbook.Path & "\TestRecordedWorksheetPhases.tsv" For Output As #outputFile
+    Print #outputFile, "divisions" & vbTab & "width" & vbTab & "method" & vbTab & "rectangular" & vbTab & _
+        "predicted" & vbTab & "guess" & vbTab & "alignment" & vbTab & "solved" & vbTab & "calls" & vbTab & _
+        "seconds" & vbTab & "factor" & vbTab & "distance" & vbTab & "equilibrium" & vbTab & "material"
+    For divisions = 2 To 4 Step 2
+        width = chordLength / divisions
+        For Each method In Array("Last", "Chord", "Tangent")
+            For Each rectangle In Array(False, True)
+                If Not solver.ReplayAcceptedFields(accepted, anchorIndex) Then Err.Raise 5, , "Не восстановлена история сравнения."
+                started = CDbl(Timer): alignment = 0#: guess = 0#: calls = 0#: solved = False
+                If method = "Tangent" Then
+                    predicted = solver.PredictJointArcPlane(offset, direction, previous, anchor, factors(anchorIndex), width, _
+                        0.01 * localLength / width, prediction, guess, phase, aim, passes, relativeChange, singlePass:=True)
+                Else
+                    Dim fromIndex As Long: fromIndex = anchorIndex - 1
+                    If method = "Chord" Then fromIndex = anchorIndex - 4
+                    Dim fromField() As Double, span As Double: fromField = accepted(fromIndex): delta = anchor
+                    For i = 1 To UBound(delta): delta(i) = anchor(i) - fromField(i): Next i
+                    predicted = solver.SelectSpatialDirectionControl(fromField, anchor, delta, phase, aim, span)
+                    If predicted Then
+                        prediction = anchor
+                        For i = 1 To UBound(delta): prediction(i) = anchor(i) + width / span * delta(i): Next i
+                        guess = factors(anchorIndex) + width / span * (factors(anchorIndex) - factors(fromIndex))
+                        aim = aim + width
+                    End If
+                End If
+                If predicted Then
+                    For i = 1 To UBound(chord): alignment = alignment + phase(i) * chord(i) / chordLength: Next i
+                    Set selected = New CCoupledFieldPhaseControl: selected.Initialize phase, aim
+                    solved = solver.TryGuidedEquilibrium(offset, direction, phase, aim, guess, factor, prediction, width, _
+                        STRESS_TOLERANCE, RELATIVE_TOLERANCE, 48, constraint:=selected, refinedControl:=True, _
+                        acceptedFieldRadius:=width, acceptedLambda:=factors(anchorIndex), rectangularFieldCorrection:=CBool(rectangle))
+                    calls = solver.CorrectionFunctionCalls
+                End If
+                elapsed = CDbl(Timer) - started: If elapsed < 0# Then elapsed = elapsed + 86400#
+                line = CStr(divisions) & vbTab & TestReplayNumber(width) & vbTab & CStr(method) & vbTab & _
+                    CStr(Abs(CLng(rectangle))) & vbTab & CStr(Abs(CLng(predicted))) & vbTab & TestReplayNumber(guess) & vbTab & _
+                    TestReplayNumber(alignment) & vbTab & CStr(Abs(CLng(solved))) & vbTab & CStr(calls) & vbTab & TestReplayNumber(elapsed)
+                If solved Then
+                    solver.CopyTrial field, actual
+                    line = line & vbTab & TestReplayNumber(factor) & vbTab & TestReplayNumber(solver.SpatialFieldDistance(anchor, field)) & vbTab & _
+                        TestReplayNumber(solver.CandidateEquilibriumUse(STRESS_TOLERANCE, RELATIVE_TOLERANCE)) & vbTab & _
+                        TestReplayNumber(solver.GoverningMaterialUse(False))
+                End If
+                Print #outputFile, line
+                solver.DiscardStep
+            Next rectangle
+        Next method
     Next divisions
     Close #outputFile
 End Sub
