@@ -8,6 +8,8 @@ param(
     [switch]$UseCurrentColdPhaseCore,
     [switch]$CoreWindowCorrection,
     [switch]$CoreWindowContinuation,
+    [switch]$UseAdjacentInitialWindow,
+    [switch]$NarrowAdjacentWindow,
     [switch]$KeepStockPostTargetOrder,
     [switch]$NormalizeCorePostTargetStart,
     [switch]$ReadCapacityFields,
@@ -151,6 +153,8 @@ if ($CoreWindowCorrection -and (!$UseCurrentColdPhaseCore -or !$SlabProjectionRe
 if ($CoreWindowContinuation -and (!$CoreWindowCorrection -or $KeepStockFieldContinuation -or $CostWindowHandoff -or $ProfileTangentReuse)) {
     throw 'Штатное оконное продолжение проверяется с корректором ядра.'
 }
+if ($UseAdjacentInitialWindow -and !$CoreWindowContinuation) { throw 'Соседняя начальная ширина проверяется в штатном окне.' }
+if ($NarrowAdjacentWindow -and !$UseAdjacentInitialWindow) { throw 'Узкий интервал проверяется внутри соседнего окна.' }
 if ($KeepStockPostTargetOrder -and !$CoreWindowContinuation) {
     throw 'Штатный начальный шаг проверяется с рабочим выбором окна.'
 }
@@ -791,7 +795,8 @@ if ($TerminalWitness -or $FollowPhase) {
         $testWriter = Read-VbaProcedure $continuation 'TestWriteAcceptedBranch'
         $continuation = & (Join-Path $PSScriptRoot 'Add-NativeWindowTrace.ps1') `
             -Source $currentContinuation -BranchWriter $testWriter `
-            -RejectAfter $(if ($PSBoundParameters.ContainsKey('RejectWindowCandidateAfter')) { $RejectWindowCandidateAfter } else { -1 })
+            -RejectAfter $(if ($PSBoundParameters.ContainsKey('RejectWindowCandidateAfter')) { $RejectWindowCandidateAfter } else { -1 }) `
+            -UseAdjacentInitialWindow:$UseAdjacentInitialWindow -NarrowAdjacentWindow:$NarrowAdjacentWindow
     }
     if ($ProfileStockField) {
         $continuation = & (Join-Path $PSScriptRoot 'Add-FieldCostProfile.ps1') -Source $continuation
@@ -1069,6 +1074,8 @@ try {
         DefectFraction = $DefectFraction; DefectStageShare = $DefectStageShare; ColdWindowHandoff = [bool]$ColdWindowHandoff;
         KeepStockFieldContinuation = [bool]$KeepStockFieldContinuation
         WindowSlopeByFieldDistance = [bool]$WindowSlopeByFieldDistance
+        UseAdjacentInitialWindow = [bool]$UseAdjacentInitialWindow
+        NarrowAdjacentWindow = [bool]$NarrowAdjacentWindow
         GrowthAfterCheapDefectStage = [bool]$GrowthAfterCheapDefectStage
         DefectGrowthAfterPeakOnly = [bool]$DefectGrowthAfterPeakOnly
         BoundDefectExtrapolation = [bool]$BoundDefectExtrapolation

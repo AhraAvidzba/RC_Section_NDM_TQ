@@ -3,7 +3,9 @@
 param(
     [Parameter(Mandatory)][string]$Source,
     [Parameter(Mandatory)][string]$BranchWriter,
-    [int]$RejectAfter = -1
+    [int]$RejectAfter = -1,
+    [switch]$UseAdjacentInitialWindow,
+    [switch]$NarrowAdjacentWindow
 )
 
 # Заменяет единственную точку инструментирования и выявляет расхождение с исходником.
@@ -18,7 +20,33 @@ $Source = $Source.Replace("`r`n", "`n")
 $site = '    Set fields = mFields: Set trace = mTrace'
 $Source = Replace-SingleFragment $Source $site ($site + "`n" + '    If mFields.Count > 0 Then TestWriteAcceptedBranch mFields, mTrace')
 $site = '    InitialWindowWidth = GeomMin(WINDOW_WIDTH, MedianStep(LONG_WINDOW))'
-$Source = Replace-SingleFragment $Source $site ($site + "`n" +
+$initialWindow = $site
+if ($NarrowAdjacentWindow) {
+    # Центр промежутка между исходным окном и первым делением пополам.
+    $initialWindow += "`n" + '    If mWindowFirstIndex = 0 Then InitialWindowWidth = InitialWindowWidth * 0.5 * (1# + 0.5 * WINDOW_SPAN)'
+    $stage = '    corrector.Configure WINDOW_SPAN, (mode <> wcStages), (mode <> wcDirect), postPeak'
+    $narrow = @'
+    Dim testSpan As Double: testSpan = WINDOW_SPAN
+    If mFields.Count = mWindowFirstIndex Then testSpan = 1.01
+    corrector.Configure testSpan, (mode <> wcStages), (mode <> wcDirect), postPeak
+'@
+    $Source = Replace-SingleFragment $Source $stage $narrow
+    $trial = '            If ready Then ready = AcceptWindowTrial(previous, anchor, phase, origin, coordinate, width, spacing, factor, _' + "`n" +
+        '                field, current, mode, revision, moved, forward)'
+    $record = @'
+            If mFields.Count = mWindowFirstIndex Or (ready And mFields.Count = mWindowFirstIndex + 1) Then
+                Dim testChannel As Long: testChannel = FreeFile
+                Open ThisWorkbook.Path & "\TestInitialWindowTrials.csv" For Append As #testChannel
+                Write #testChannel, cut, choice, mode, width, current, arcCalls, arcNorm, Abs(CLng(ready)), mBudget.ElapsedSeconds
+                Close #testChannel
+            End If
+'@
+    $Source = Replace-SingleFragment $Source $trial ($trial + "`n" + $record)
+} elseif ($UseAdjacentInitialWindow) {
+    # Соседний диапазон [ширина / WINDOW_SPAN, ширина] закрывает зазор до первого штатного окна.
+    $initialWindow += "`n" + '    If mWindowFirstIndex = 0 Then InitialWindowWidth = InitialWindowWidth / WINDOW_SPAN'
+}
+$Source = Replace-SingleFragment $Source $site ($initialWindow + "`n" +
     '    If InitialWindowWidth > 0# Then TestWriteNativeWindowStart factor, latest, prior, earlier, InitialWindowWidth')
 $site = '    mActual = actual' + "`n" + '    mSolver.AcceptStep: mFields.Add field: mTrace.Add 1#, current: mAccepted = mAccepted + 1'
 $accepted = @'
