@@ -19,6 +19,7 @@ EARLY_SECANT_ARCHIVE = FIXTURES / 'CoupledAnnulusQyEarlySecant20261220.zip'
 FEASIBILITY_ARCHIVE = FIXTURES / 'CoupledAnnulusQyFeasibility20261220.zip'
 ENDPOINT_ARCHIVE = FIXTURES / 'CoupledAnnulusQyEndpointDiagnostics20261220.zip'
 TANGENT_ARCHIVE = FIXTURES / 'CoupledAnnulusQyTangentContinuation20261220.zip'
+RESERVE_ARCHIVE = FIXTURES / 'CoupledAnnulusQyTangentReserve20261220.zip'
 SOURCE_SHA = 'B8ADD0B448F91965F5FF1FEF819B62F8F44577D0B0AB5E9B39EED6E04BBCFC43'
 NUMBER = r'([-+]?\d+(?:\.\d*)?(?:[Ee][-+]?\d+)?)'
 
@@ -317,6 +318,51 @@ def verify_tangent_continuation(archive, reference):
     print(f'Прогноз по касательной: 104 повторно проверенных равновесия, максимум λ = {peak:.9f}.')
 
 
+def verify_tangent_reserve(archive, reference):
+    results = {}
+    cases = (
+        ('Hybrid84', 95, 10, 191.85325948737665),
+        ('Hybrid392', 39, 10, 207.2790476066698),
+        ('Hybrid496', 0, 0, 206.43525922812913),
+        ('LateTangent84', 438, 2, 207.1596258510668),
+        ('LateTangent392', 32, 1, 205.16633126886066),
+        ('LateTangent496', 0, 0, 206.43525922812913),
+        ('ForwardTangent84', 364, 1, 206.76672526992644),
+        ('ForwardTangent392', 19, 0, 205.16633126886066),
+        ('ForwardTangent496', 0, 0, 206.43525922812913),
+    )
+    for name, count, recoveries, peak in cases:
+        case = json.loads(archive.read(f'{name}.json'))
+        assert case['status'] == 'small_step_without_local_equilibrium'
+        assert len(case['accepted']) == count and case['tangent_recoveries'] == recoveries
+        assert isclose(case['maximum_admissible_lambda'], peak, rel_tol=1.e-12)
+        for state in case['accepted']:
+            assert 0 < max(state['weak'], state['force_error']) <= case['preferred_residual'] * state['tolerance']
+            assert abs(state['phase_error']) <= 1.e-4 * state['step']
+            assert 0 <= state['use'] < .30 and state['forward_projection'] > 0.
+        results[name] = case
+
+    late = results['LateTangent84']['accepted']
+    for previous, repeated in zip(reference['accepted'], late[:len(reference['accepted'])], strict=True):
+        assert not repeated['tangent_recovery']
+        assert isclose(previous['lam'], repeated['lam'], rel_tol=1.e-12)
+    assert late[len(reference['accepted'])]['tangent_recovery']
+    replay = json.loads(archive.read('ReplayedLateTangent84.json'))
+    assert replay['count'] == replay['forward_steps'] == len(late)
+    assert replay['maximum_ratio'] <= .97 and replay['maximum_residual_change'] < 1.e-9
+    assert replay['minimum_preceding_step_cosine'] > 0. and replay['prefix_error'] < 1.e-14
+
+    bordered = json.loads(archive.read('BorderedTangents.json'))
+    assert [row['anchor'] for row in bordered] == [84, 392, 494, 496]
+    for row in bordered:
+        exact, lookahead, larger_lookahead = row['bordered_tests']
+        assert (exact['fraction'], lookahead['fraction'], larger_lookahead['fraction']) == (0., .01, .1)
+        assert abs(exact['difference_from_full_slope']) < 1.e-8
+        assert exact['cosine_to_exact_full'] > 1. - 1.e-12
+    assert abs(bordered[1]['bordered_tests'][1]['difference_from_full_slope']) > 6.
+    print('Поздний резерв: 438 равновесий, два перехода на касательную и максимум λ = 207.159626.')
+
+
 def main():
     with ZipFile(FIXTURES / 'CircleOpening20261219.zip') as source, ZipFile(ARCHIVE) as archive:
         reference = json.loads(source.read('AnnulusAll6Verified/full-63-1/InputToResults.json'))
@@ -357,6 +403,8 @@ def main():
             verify_endpoint(endpoint, reference)
         with ZipFile(TANGENT_ARCHIVE) as tangent:
             verify_tangent_continuation(tangent, reference)
+        with ZipFile(RESERVE_ARCHIVE) as reserve:
+            verify_tangent_reserve(reserve, reference)
 
 
 if __name__ == '__main__':

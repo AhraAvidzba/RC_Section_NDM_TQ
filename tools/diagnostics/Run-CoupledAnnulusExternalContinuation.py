@@ -106,10 +106,10 @@ def correct_load_coordinate(law, value, seed, width, offset, direction, scale, c
     return value, check
 
 
-def tangent_direction(law, witness, current, previous_direction, target, load_direction, load_scale, physical_basis,
+def tangent_direction(law, witness, sample, previous_direction, target, load_direction, load_scale, physical_basis,
                       require_time):
     """Ищет направление с наименьшим ростом невязки при приведённых единицах поля и нагрузки."""
-    law.evaluate(current[:-1], target)
+    law.evaluate(sample, target)
     weak, force = native_tangents(law, witness, require_time)
     field = np.vstack((law.free @ weak, force)) @ physical_basis
     load = np.r_[law.free @ law.load_column, load_direction / law.section.scale] * load_scale
@@ -254,7 +254,7 @@ def correct_feasible(law, phase, width, reference, seed, offset, direction, load
 def follow_feasible(witness, section, grid, material, limit, rows, loads, offset, direction, anchor, seconds, maximum_step,
                     vectorized_criteria, resultant_constraints, preferred_residual, maximum_trials,
                     adaptive_linear_target, damp_correction, chord_span, scaled_difference, center_load,
-                    tangent_predictor):
+                    tangent_mode, tangent_lookahead):
     """Продолжает ветвь через проверку секущего прогноза и ограниченную линейную поправку."""
     started = monotonic()
 
@@ -281,6 +281,7 @@ def follow_feasible(witness, section, grid, material, limit, rows, loads, offset
     zero_increment = law.evaluate(current[:-1], loads[anchor], verify=True)
     fields, accepted = [current.copy()], []
     width = min(maximum_step, law.norm(current[:-1] - previous[:-1]))
+    minimum_width = maximum_step / 2**14
     direction_history = deque((np.r_[law.coordinates(row[2:]), row[1] / scale]
                                for row in rows[max(0, anchor-chord_span):anchor]), maxlen=chord_span+1)
     direction_history.append(current)
@@ -293,9 +294,12 @@ def follow_feasible(witness, section, grid, material, limit, rows, loads, offset
     long_chord_trials = 0
     rejected_tail = []
     forecast = None
+    has_tangent = False
     forecast_audit = None
     nullities = set()
     tangent_forecasts = 0
+    tangent_recoveries = 0
+    reserve_tangent = tangent_mode in ('after_rejection', 'step_floor')
     try:
         while maximum_trials is None or trials < maximum_trials:
             require_time()
@@ -308,33 +312,48 @@ def follow_feasible(witness, section, grid, material, limit, rows, loads, offset
                     movement = chord
                     long_chord_trials += 1
             secant = movement / law.norm(movement[:-1])
-            tangent = secant
-            if tangent_predictor:
-                # После отказа ширина меняется, принятое поле и его касательная сохраняются.
-                if forecast is None:
-                    started_at = monotonic()
-                    forecast, forecast_audit = tangent_direction(
-                        law, witness, current, tangent, offset + current[-1] * scale * direction, direction, scale,
-                        physical_basis, require_time)
-                    timings['tangent'] += monotonic() - started_at
-                    tangent_forecasts += 1
-                    nullities.add(forecast_audit['nullity'])
-                tangent = forecast
-            phase = law.metric @ tangent[:-1]
-            value, report = correct_feasible(law, phase, width, current, current + width * tangent,
-                                             offset, direction, scale, physical_basis, require_time, timings,
-                                             witness if resultant_constraints else None, preferred_residual,
-                                             adaptive_linear_target, damp_correction, scaled_difference, center_load)
-            if tangent_predictor and value is not None:
-                # Новое поле должно сохранять положительную проекцию на предыдущую секущую.
-                report['forward_projection'] = float(secant[:-1] @ law.metric @ (value[:-1] - current[:-1]))
-                if report['forward_projection'] <= 0.:
-                    value = None
+            if tangent_mode == 'always':
+                predictor_order = (True,)
+            elif tangent_mode == 'after_rejection' or (tangent_mode == 'step_floor' and width * .5 < minimum_width):
+                predictor_order = (False, True)
+            else:
+                predictor_order = (False,)
+            for use_tangent in predictor_order:
+                vector = secant
+                if use_tangent:
+                    # Отказ меняет только пробу. Касательная относится к последнему принятому полю.
+                    if forecast is None:
+                        started_at = monotonic()
+                        # Читающая проба со стороны движения не меняет принятую историю материала.
+                        sample = current[:-1] + tangent_lookahead * (current[:-1] - previous[:-1])
+                        forecast, forecast_audit = tangent_direction(
+                            law, witness, sample, secant, offset + current[-1] * scale * direction,
+                            direction, scale, physical_basis, require_time)
+                        has_tangent = forecast is not secant
+                        timings['tangent'] += monotonic() - started_at
+                        tangent_forecasts += 1
+                        nullities.add(forecast_audit['nullity'])
+                    if reserve_tangent and not has_tangent:
+                        break
+                    vector = forecast
+                phase = law.metric @ vector[:-1]
+                value, report = correct_feasible(law, phase, width, current, current + width * vector,
+                                                 offset, direction, scale, physical_basis, require_time, timings,
+                                                 witness if resultant_constraints else None, preferred_residual,
+                                                 adaptive_linear_target, damp_correction, scaled_difference, center_load)
+                if (use_tangent or reserve_tangent) and value is not None:
+                    # Новое поле должно сохранять положительную проекцию на предыдущую секущую.
+                    report['forward_projection'] = float(secant[:-1] @ law.metric @ (value[:-1] - current[:-1]))
+                    if report['forward_projection'] <= 0.:
+                        value = None
+                if value is not None:
+                    # Решённая точка за пределом материала остаётся основанием для уменьшения шага.
+                    break
             if value is None or report['use'] > 1.:
                 rejected += 1
                 rejected_tail = [*rejected_tail[-11:], report]
                 width *= .5
-                if width < maximum_step / 2**14:
+                if width < minimum_width:
                     status = 'small_step_without_local_equilibrium'
                     break
                 continue
@@ -352,6 +371,9 @@ def follow_feasible(witness, section, grid, material, limit, rows, loads, offset
             forecast = None
             direction_history.append(current)
             fields.append(current.copy())
+            if reserve_tangent:
+                report['tangent_recovery'] = use_tangent
+                tangent_recoveries += int(use_tangent)
             accepted.append(report)
             rejected_tail.clear()
             if report['use'] >= .99:
@@ -367,7 +389,7 @@ def follow_feasible(witness, section, grid, material, limit, rows, loads, offset
     return dict(status=status, start_history=anchor + 1, start_lambda=float(rows[anchor, 1]), anchor=anchor_check,
                 zero_increment=zero_increment,
                 tangent_forecasts=tangent_forecasts, last_tangent_forecast=forecast_audit,
-                tangent_nullities=sorted(nullities),
+                tangent_nullities=sorted(nullities), tangent_recoveries=tangent_recoveries,
                 accepted=accepted, rejected=rejected, rejected_tail=rejected_tail, trials=trials, long_chord_trials=long_chord_trials,
                 seconds=monotonic() - started, evaluations=law.nfev,
                 jacobians=law.njev, timings=timings, criterion_audit=criterion_audit,
@@ -379,7 +401,7 @@ def follow_feasible(witness, section, grid, material, limit, rows, loads, offset
 
 def run(folder, seconds, maximum_step, anchor_field, jacobian, feasible_corrector, vectorized_criteria,
         resultant_constraints, preferred_residual, maximum_trials, adaptive_linear_target, damp_correction,
-        resume_reports, chord_span, scaled_difference, center_load, tangent_predictor):
+        resume_reports, chord_span, scaled_difference, center_load, tangent_mode, tangent_lookahead):
     witness = OPERATORS['test_operators']()
     grid = witness['DATA']['read_grid'](folder / 'TestHollowGrid100.bin')
     material, limit = witness['DATA']['read_material'](folder / 'TestHollowMaterial.bin')
@@ -421,7 +443,7 @@ def run(folder, seconds, maximum_step, anchor_field, jacobian, feasible_correcto
         result, fields = follow_feasible(witness, section, grid, material, limit, rows, loads, offset, direction,
                                          anchor, seconds, maximum_step, vectorized_criteria, resultant_constraints,
                                          preferred_residual, maximum_trials, adaptive_linear_target, damp_correction, chord_span,
-                                         scaled_difference, center_load, tangent_predictor)
+                                         scaled_difference, center_load, tangent_mode, tangent_lookahead)
     else:
         args = SimpleNamespace(cold=False, fast_criteria=False, start_after_design=anchor - design,
                                seconds=seconds, maximum_step=maximum_step, jacobian=jacobian,
@@ -439,7 +461,9 @@ def run(folder, seconds, maximum_step, anchor_field, jacobian, feasible_correcto
     result['chord_span'] = chord_span
     result['scaled_difference'] = scaled_difference
     result['center_load'] = center_load
-    result['tangent_predictor'] = tangent_predictor
+    result['tangent_predictor'] = tangent_mode == 'always'
+    result['tangent_mode'] = tangent_mode
+    result['tangent_lookahead'] = tangent_lookahead
     return result, fields
 
 
@@ -463,7 +487,16 @@ def main():
     parser.add_argument('--chord-span', type=int, default=1, help='Число последних принятых шагов для ориентации фазовой плоскости.')
     parser.add_argument('--scaled-difference', action='store_true', help='Строить разностную производную на масштабе фазового шага.')
     parser.add_argument('--center-load', action='store_true', help='Уменьшать невязку по λ при фиксированном поле и фазе.')
-    parser.add_argument('--tangent-predictor', action='store_true', help='Строить прогноз по наименее жёсткому направлению полной касательной.')
+    predictors = parser.add_mutually_exclusive_group()
+    predictors.add_argument('--tangent-predictor', dest='tangent_mode', action='store_const', const='always',
+                            help='Строить прогноз по наименее жёсткому направлению полной касательной.')
+    predictors.add_argument('--tangent-after-rejection', dest='tangent_mode', action='store_const', const='after_rejection',
+                            help='Проверять касательную при отказе секущей до уменьшения шага.')
+    predictors.add_argument('--tangent-at-step-floor', dest='tangent_mode', action='store_const', const='step_floor',
+                            help='Проверять касательную только перед исчерпанием диапазона шагов.')
+    parser.set_defaults(tangent_mode='secant')
+    parser.add_argument('--tangent-lookahead', default=0., type=float,
+                        help='Доля предыдущего приращения для чтения касательной со стороны движения.')
     args = parser.parse_args()
     if not 0 < args.seconds <= 240 or not 0 < args.maximum_step <= 1:
         parser.error('Нужны положительный срок до 240 с и шаг до 1 промилле.')
@@ -473,8 +506,10 @@ def main():
         parser.error('Ограничение числа проб должно быть положительным.')
     if args.chord_span < 1:
         parser.error('Для хорды нужен хотя бы один принятый шаг.')
-    if (args.scaled_difference or args.center_load or args.tangent_predictor) and not args.resultant_constraints:
+    if (args.scaled_difference or args.center_load or args.tangent_mode != 'secant') and not args.resultant_constraints:
         parser.error('Выбранный способ требует слабых строк и шести усилий.')
+    if not 0 <= args.tangent_lookahead <= 1 or (args.tangent_lookahead and args.tangent_mode == 'secant'):
+        parser.error('Долю от 0 до 1 можно использовать только для касательного прогноза.')
     if (args.vectorized_criteria or args.resultant_constraints or args.preferred_residual != 1.
             or args.maximum_trials is not None or args.adaptive_linear_target or args.damp_correction or args.resume_report is not None
             or args.chord_span != 1
@@ -484,7 +519,7 @@ def main():
                          args.feasible_corrector, args.vectorized_criteria, args.resultant_constraints,
                          args.preferred_residual, args.maximum_trials, args.adaptive_linear_target, args.damp_correction,
                          args.resume_report, args.chord_span, args.scaled_difference, args.center_load,
-                         args.tangent_predictor)
+                         args.tangent_mode, args.tangent_lookahead)
     args.output.write_text(json.dumps(result, ensure_ascii=False, allow_nan=False, indent=2) + '\n', encoding='utf-8')
     np.save(args.output.with_suffix('.npy'), fields, allow_pickle=False)
     print(result['status'], len(result['accepted']), result['maximum_admissible_lambda'], result['seconds'])
