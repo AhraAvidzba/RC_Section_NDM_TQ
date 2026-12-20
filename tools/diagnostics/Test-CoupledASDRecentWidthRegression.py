@@ -320,6 +320,8 @@ def verify_hollow_arc_order(arc, initial, reference, pilot, comparison):
     verify_hollow_angle_start(arc, initial, reference, pilot, comparison, 'CoreResultantGate', 'TimeOut', 87)
     verify_hollow_angle_start(arc, initial, reference, pilot, comparison, 'CoreNativeWidth', 'OK', 89)
     verify_hollow_angle_start(arc, initial, reference, pilot, comparison, 'CoreIntegratedMaterial', 'OK', 89)
+    verify_hollow_angle_start(arc, initial, reference, pilot, comparison, 'CoreAdaptivePhaseWidth', 'OK', 89)
+    verify_hollow_angle_start(arc, initial, reference, pilot, comparison, 'CoreAdaptivePhaseWidthRepeat', 'OK', 89)
     original = pilot / 'HollowColdCurrentWindowRetained20261220' / 'Cases/full-34-1/TestWindowPhaseMethod.tsv'
     trace = original.read_text(encoding='cp1251')
     assert re.findall(r'^(?:49|65)\t[^\r\n]*?геометрией дуги; проб (\d+);', trace, re.MULTILINE) == ['178', '180']
@@ -424,6 +426,7 @@ def verify_hollow_angle_start(arc, initial, reference, pilot, comparison, varian
     label = f'HollowColdCurrentWindow{variant}20261220'
     case = pilot / label / 'Cases/full-34-1'
     passport = GUIDE['read'](case / 'NativeRun.json')
+    adaptive_width = variant in ('CoreAdaptivePhaseWidth', 'CoreAdaptivePhaseWidthRepeat')
     assert passport['KeepStockPostTargetOrder'] and not passport['NormalizeCorePostTargetStart']
     assert not passport['ReuseStockResidual']
     assert passport['PreferRecentStockWidth'] == (variant == 'CoreNativeWidth')
@@ -447,17 +450,27 @@ def verify_hollow_angle_start(arc, initial, reference, pilot, comparison, varian
     if variant == 'CoreAngleCache':
         assert 'Время истекло при подготовке полей подтверждённой точки.' in report
         np.testing.assert_allclose(rows[-1, 6], .993896601699657, atol=1.e-10, rtol=0.)
-    if variant in ('CoreAngleOutput', 'CoreIntegratedMaterial'):
+    if variant in ('CoreAngleOutput', 'CoreIntegratedMaterial') or adaptive_width:
         assert 'Точных восстановлений материального префикса: 1/1' in report
         assert 'Время истекло при подготовке полей подтверждённой точки.' not in report
         assert passport['CapacityFieldElements'] == passport['StrengthFieldElements']
         assert len(set(passport['CapacityFieldElements'])) == len(passport['CapacityFieldElements']) == 244
         duration = re.search(r'Расчётное время связанного сочетания: ([\d.]+) с из 240', report)
         assert duration is not None and float(duration[1]) < 240.
-    if variant == 'CoreIntegratedMaterial':
+    if variant == 'CoreIntegratedMaterial' or adaptive_width:
         assert passport['MaterialOrderReferenceRevision'] is None and not passport['RequireMeasuredMaterialStepScale']
         assert 'Отклонено по шести усилиям без повторной сборки 149.' in report
         np.testing.assert_allclose(rows[-1, 6], .993896601699657, atol=1.e-10, rtol=0.)
+    if adaptive_width:
+        assert passport['CoreWindowContinuation'] and passport['WidthOrderReferenceRevision'] is None
+        assert not passport['RetainVerifiedStockDrop']
+        diagnostic = pilot / 'HollowColdCurrentWindowCoreIntegratedWidth20261220' / 'Cases/full-34-1'
+        expected = HOLLOW['WINDOW']['read_field_trace'](diagnostic / 'TestAcceptedBranch.bin')
+        assert fields.tobytes() == expected.tobytes()
+        integrated = pilot / 'HollowColdCurrentWindowCoreIntegratedMaterial20261220' / 'Cases/full-34-1'
+        old = GUIDE['read'](integrated / 'NativeRun.json')
+        assert passport['SourceSHA256'] == old['SourceSHA256']
+        np.testing.assert_array_equal(passport['Strength'][37:44], old['Strength'][37:44])
     if variant == 'CoreResultantGate':
         assert 'Отклонено по шести усилиям без повторной сборки 146.' in report
         assert not passport['CapacityFieldElements'] and len(passport['StrengthFieldElements']) == 244
@@ -731,6 +744,33 @@ def verify_integrated_material_order(arc, root):
         assert duration and 0. < float(duration[1]) < budget
 
 
+def verify_adaptive_phase_controls(arc, root):
+    """Проверяет, что приоритет фазовой ширины сохраняет эталонные истории и вывод предела."""
+    for geometry, suffix, mask, refined_drop, element_count in (
+            ('PointedSection', 'Pointed59', 59, True, 326), ('Circle', 'Circle49', 49, False, 466)):
+        name = f'Core{suffix}PeakAdaptivePhaseWidth20261220'
+        previous = root / 'Runs' / f'Core{suffix}PeakIntegratedMaterial20261220'
+        case = root / 'Runs' / name
+        operators = root / 'Singles' / geometry / 'full/Tplus'
+        states, status, _, _ = verify_history(arc, root, name, mask, geometry, operators, 120,
+                                              refined_drop=refined_drop)
+        assert status == 'OK'
+        expected = HOLLOW['WINDOW']['read_field_trace'](previous / 'TestAcceptedBranch.bin')
+        assert states.tobytes() == expected.tobytes()
+        passport, old = (GUIDE['read'](run / 'NativeRun.json') for run in (case, previous))
+        assert passport['CoreWindowContinuation'] and passport['WidthOrderReferenceRevision'] is None
+        assert not passport['PreferRecentStockWidth'] and not passport['RetainVerifiedStockDrop']
+        assert passport['SourceSHA256'] == old['SourceSHA256']
+        assert passport['CapacityFieldElements'] == old['CapacityFieldElements'] == passport['StrengthFieldElements']
+        assert len(set(passport['CapacityFieldElements'])) == element_count
+        np.testing.assert_array_equal(passport['Strength'][37:44], old['Strength'][37:44])
+        if refined_drop:
+            witness = 'TestRefinedDropField.bin'
+            assert (case / witness).read_bytes() == (previous / witness).read_bytes()
+            probes = [np.loadtxt(run / 'TestFieldCorrection.tsv', ndmin=2) for run in (case, previous)]
+            np.testing.assert_array_equal(*(probe[probe[:, 0] == 39., :7] for probe in probes))
+
+
 def verify_annulus_controls(root):
     """Сверяет предельные усилия кольца с контрольной книгой и поля обоих режимов между собой."""
     full_trace = None
@@ -839,6 +879,7 @@ def main():
         verify_pointed_turn_material(arc, root)
         verify_circle_turn_material(arc, root)
         verify_integrated_material_order(arc, root)
+        verify_adaptive_phase_controls(arc, root)
         verify_annulus_controls(root)
 
 

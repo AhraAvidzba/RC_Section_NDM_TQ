@@ -56,6 +56,7 @@ param(
     [ValidateRange(1,2)][int]$RecentWidthRejectionLookback = 1,
     [switch]$ConfirmSpeculativeStockDrop,
     [switch]$RetainVerifiedStockDrop,
+    [switch]$RespectMaterialProbeOrder,
     [switch]$PreferCloserMaterialOnContraction,
     [switch]$AdvanceNearbyMaterialOnSlowdown,
     [switch]$AdvanceNearbyMaterialAtFirstDecline,
@@ -175,6 +176,10 @@ if ($RecentWidthRequiresRejection -and !$PreferRecentStockWidth) { throw 'Усл
 if ($RecentWidthRejectionLookback -gt 1 -and !$RecentWidthRequiresRejection) { throw 'Окно отказов требует проверки отклонённой пробы.' }
 if ($ConfirmSpeculativeStockDrop -and !$PreferRecentStockWidth) { throw 'Проверка спада относится к перестановке ширин.' }
 if ($RetainVerifiedStockDrop -and !$ConfirmSpeculativeStockDrop) { throw 'Сохранение поля применяется только при проверке спада.' }
+if ($RespectMaterialProbeOrder -and (!$PreferRecentStockWidth -or !$CoreWindowContinuation -or
+        $PreferCloserMaterialOnContraction -or $AdvanceNearbyMaterialOnSlowdown)) {
+    throw 'Приоритет материальных проб проверяется с текущим классом продолжения.'
+}
 if (($PreferCloserMaterialOnContraction -or $AdvanceNearbyMaterialOnSlowdown) -and
         (!$CoreWindowContinuation -or !$KeepStockPostTargetOrder -or !$ProfileStockField)) {
     throw 'Перестановка материальных целей требует штатного продолжения и профиля поправок.'
@@ -264,9 +269,11 @@ if ($UseCurrentSolverSources) {
     $codes['CCoupledProjectedEquations'] = Read-Code (Join-Path $DiagnosticSources 'CCoupledProjectedEquations.cls')
 }
 $materialOrderRevision = if ($PreferCloserMaterialOnContraction -or $AdvanceNearbyMaterialOnSlowdown) { '120bfc6' } else { $null }
+$widthOrderRevision = if ($PreferRecentStockWidth -and !$materialOrderRevision) { 'a0e29fd' } else { $null }
 if ($UseCurrentColdPhaseCore) {
     # Исторические варианты переставляют пробы в исходнике до включения правила в ядро.
-    $currentContinuation = Read-Code (Join-Path $root 'src/Solver/CCoupledFieldContinuation.cls') $materialOrderRevision
+    $continuationRevision = if ($materialOrderRevision) { $materialOrderRevision } else { $widthOrderRevision }
+    $currentContinuation = Read-Code (Join-Path $root 'src/Solver/CCoupledFieldContinuation.cls') $continuationRevision
     $merged = & (Join-Path $PSScriptRoot 'Use-CurrentColdPhaseCore.ps1') `
         -Continuation $codes['CCoupledFieldContinuation'] -Newton $codes['CCoupledNewtonSolver'] `
         -CurrentContinuation $currentContinuation `
@@ -792,7 +799,7 @@ if ($TerminalWitness -or $FollowPhase) {
     if ($PreferRecentStockWidth) {
         $widthOptions = @{ Source=$continuation; RequireContraction=[bool]$RecentWidthRequiresRejection;
             RejectionLookback=$RecentWidthRejectionLookback; ConfirmSpeculativeDrop=[bool]$ConfirmSpeculativeStockDrop;
-            RetainVerifiedDrop=[bool]$RetainVerifiedStockDrop }
+            RetainVerifiedDrop=[bool]$RetainVerifiedStockDrop; RespectMaterialProbeOrder=[bool]$RespectMaterialProbeOrder }
         $continuation = & (Join-Path $PSScriptRoot 'Add-StockPhaseWidthOrder.ps1') @widthOptions
     }
     if ($PreferCloserMaterialOnContraction) {
@@ -1082,6 +1089,8 @@ try {
         MaterialOrderReferenceRevision = $materialOrderRevision
         ConfirmSpeculativeStockDrop = [bool]$ConfirmSpeculativeStockDrop
         RetainVerifiedStockDrop = [bool]$RetainVerifiedStockDrop
+        RespectMaterialProbeOrder = [bool]$RespectMaterialProbeOrder
+        WidthOrderReferenceRevision = $widthOrderRevision
         ProfileTangentReuse = [bool]$ProfileTangentReuse
         InterleaveArc = [bool]$InterleaveArc; AdaptiveArcOrder = [bool]$AdaptiveArcOrder; ComparePeakPhases = [bool]$ComparePeakPhases
         PeakSupportProbe = [bool]$PeakSupportProbe; CaptureRefinedDropField = [bool]$CaptureRefinedDropField

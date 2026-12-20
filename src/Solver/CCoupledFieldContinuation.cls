@@ -81,6 +81,7 @@ Private mRefinementRebases As Long
 Private mPredictionHistoryFallbacks As Long ' Совпавшее последнее поле не удаляется из истории; направление прогноза берётся из уже проверенного окна.
 Private mStepErrorShare As Double
 Private mPreviousPhaseWidth As Double
+Private mRecentPhaseRejectionSteps As Long ' Сколько следующих шагов учитывают недавний отказ фазовой поправки.
 Private mPhaseStepOnBranch As Boolean
 Private mContinueTensionPhase As Boolean, mTensionPhaseAttempts As Long, mTensionPhaseAccepted As Long
 Private mDesignAttempts As Long
@@ -124,6 +125,7 @@ Friend Sub Initialize(ByVal solver As CCoupledNewtonSolver, ByVal path As CLoadP
     mTurnChecks = 0: mTurnSolved = 0
     mOriginalForecastAttempts = 0: mOriginalForecastAccepted = 0: mRefinementRebases = 0
     mPreviousPhaseWidth = 0#: mPhaseStepOnBranch = False
+    mRecentPhaseRejectionSteps = 0
     mCompressionAdvanceActive = False: mCompressionSignPlanes = False: mCompressionAdvances = 0
     mPostTurnPhaseWidth = 0#
     mRectangularAttempts = 0: mRectangularAccepted = 0
@@ -471,6 +473,9 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
     Dim tangentForecast() As Double, tangentGuess As Double, tangentStep As Double, tangentTarget As Double
     Dim tangentOrigin As Double, tangentRevision As Long, stepScale As Double
     Dim backboneAvailable As Boolean
+    Dim rejectedAtStart As Long, hasRecentRejection As Boolean
+    rejectedAtStart = mRejected: hasRecentRejection = (mRecentPhaseRejectionSteps > 0)
+    If hasRecentRejection Then mRecentPhaseRejectionSteps = mRecentPhaseRejectionSteps - 1
     mLastTrialAboveMaximum = False
     If mCompressionAdvanceActive Then
         mPostTurnPhaseWidth = PostTurnPhaseWidth(factor)
@@ -666,7 +671,11 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
                 End If
             End If
         End If
-        Dim attempt As Long
+        Dim attempt As Long, orderedAttempt As Long, preferredCut As Long, preferredCount As Long
+        Dim firstWidth As Double, widthLimit As Double, predictionWidth As Double
+        Dim heldField() As Double, heldPhase() As Double, heldLoad As Double, heldCoordinate As Double, heldWidth As Double
+        Dim heldRevision As Long, heldReady As Boolean
+        Dim heldTensionPhase As Boolean, heldEarlyAffine As Boolean
         lastAttempt = MAX_STEP_CUTS
         If predictor = 0 And probeShortStep Then lastAttempt = MAX_STEP_CUTS + 2
         firstAttempt = 0
@@ -683,7 +692,33 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
                 Case fsRemainingTangent: firstAttempt = lastTangentCut + 1
             End Select
         End If
-        For attempt = firstAttempt To lastAttempt
+        preferredCount = 0: heldReady = False
+        firstWidth = STEP_GROWTH * nominal
+        ' После недавнего отказа начинаем с ближайшего деления к принятой ширине с запасом на рост.
+        If sweep = fsTangent And firstAttempt = 0 And hasRecentRejection And lastTangentCut = middleCut And _
+                mTryOrdinary And mDesignIndex > 0 And previousFraction = 1# And factor > previousLoad And _
+                mPreviousPhaseWidth > 0# And material Is Nothing And deferredMaterial Is Nothing Then
+            widthLimit = Sqr(STEP_GROWTH) * mPreviousPhaseWidth
+            preferredCut = 0
+            Do While preferredCut <= lastAttempt
+                If firstWidth / (2# ^ preferredCut) <= widthLimit Then Exit Do
+                preferredCut = preferredCut + 1
+            Loop
+            If preferredCut > 0 And preferredCut <= lastAttempt Then preferredCount = lastAttempt - preferredCut + 1
+        End If
+        For orderedAttempt = firstAttempt To lastAttempt + preferredCount
+            attempt = orderedAttempt
+            If preferredCount > 0 Then
+                If orderedAttempt < preferredCount Then
+                    attempt = preferredCut + orderedAttempt
+                Else
+                    attempt = orderedAttempt - preferredCount
+                    If attempt = 0 Then
+                        Erase availableCalls: Erase deferredSeed
+                        tangentStep = 0# ' После коротких проб исходные ширины получают исходные бюджеты.
+                    End If
+                End If
+            End If
             If mBudget.IsExpired Then Exit Function
             If attempt = -1 And Not tryShortFirst And Not tryDecliningSecant Then GoTo NextCut
             If attempt = -2 And Not startPhaseStep Then GoTo NextCut
@@ -781,13 +816,15 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
                         priorDistance = mSolver.SpatialFieldDistance(priorAccepted, anchor)
                         mPredictionHistoryFallbacks = mPredictionHistoryFallbacks + 1
                     End If
-                    probeFraction = 0.01 * priorDistance / h
-                    If Not mSolver.PredictJointArcPlane(mOffset, mDirection, priorAccepted, anchor, factor, h, probeFraction, forecast, guess, tangentPhase, desiredCoordinate, predictionPasses, predictionChange, singlePass:=True) Then
+                    predictionWidth = h
+                    If preferredCount > 0 And orderedAttempt < preferredCount Then predictionWidth = firstWidth
+                    probeFraction = 0.01 * priorDistance / predictionWidth
+                    If Not mSolver.PredictJointArcPlane(mOffset, mDirection, priorAccepted, anchor, factor, predictionWidth, probeFraction, forecast, guess, tangentPhase, desiredCoordinate, predictionPasses, predictionChange, singlePass:=True) Then
                         mLastFailure = "Не подготовлен касательный прогноз продолжения."
                         GoTo RejectTrial
                     End If
                     tangentForecast = forecast: tangentGuess = guess: tangentTarget = desiredCoordinate
-                    tangentStep = h: tangentRevision = mSolver.AcceptedRevision: tangentOrigin = 0#
+                    tangentStep = predictionWidth: tangentRevision = mSolver.AcceptedRevision: tangentOrigin = 0#
                     For i = 1 To UBound(anchor): tangentOrigin = tangentOrigin + tangentPhase(i) * anchor(i): Next i
                 End If
                 If predictor = 0 And attempt = 0 And probeShortStep And lastLength > 0# Then
@@ -981,11 +1018,26 @@ InspectSolvedTrial:
 
                     If uncertaintyReady Then
                         If mBudget.IsExpired Then mSolver.DiscardStep: Exit Function
+                        ' При первом спаде сохраняем проверенное короткое поле до проверки более широких шагов.
+                        If preferredCount > 0 And orderedAttempt < preferredCount And found < factor And use < bandFloor And _
+                                material Is Nothing And Not endVerified Then
+                            heldField = field: heldPhase = phase: heldLoad = found: heldCoordinate = desiredCoordinate
+                            heldWidth = h: heldRevision = mSolver.AcceptedRevision: heldReady = True
+                            heldTensionPhase = solvedTensionPhase: heldEarlyAffine = earlyAffine
+                            mSolver.DiscardStep: mRejected = mRejected + 1
+                            orderedAttempt = preferredCount - 1
+                            GoTo NextCut
+                        End If
                         If endVerified Then mEndPhysicalLimit = material.LimitValue
                         mContinueTensionPhase = solvedTensionPhase And material Is Nothing
                         If solvedTensionPhase Then mTensionPhaseAccepted = mTensionPhaseAccepted + 1
                         mPreviousPhaseWidth = 0#
                         If material Is Nothing Then mPreviousPhaseWidth = h
+                        If Not material Is Nothing Then
+                            mRecentPhaseRejectionSteps = 0
+                        ElseIf mRejected > rejectedAtStart Then
+                            mRecentPhaseRejectionSteps = 2
+                        End If
                         If attempt = -2 Then mPhaseStepOnBranch = True
                         CacheTrialPrefix mFields.Count + 1, (found > mPeak)
                         mSolver.AcceptStep: mFields.Add field: mTrace.Add 1#, found: mAccepted = mAccepted + 1
@@ -1024,7 +1076,21 @@ RejectTrial:
                 End If
             End If
 NextCut:
-        Next attempt
+            ' Все ширины больше сохранённой проверены. Восстанавливаем поле на той же принятой истории.
+            If heldReady And orderedAttempt = preferredCount + preferredCut - 1 Then
+                heldReady = False
+                If Not mBudget.IsExpired And heldRevision = mSolver.AcceptedRevision Then
+                    If mSolver.TryRestoreControlledTrial(mOffset, mDirection, heldPhase, heldCoordinate, heldLoad, _
+                            heldField, mAbsolute, mRelative) Then
+                        phase = heldPhase: desiredCoordinate = heldCoordinate: found = heldLoad: h = heldWidth: solved = True
+                        solvedTensionPhase = heldTensionPhase: earlyAffine = heldEarlyAffine
+                        Set plane = New CCoupledFieldPhaseControl: plane.Initialize phase, desiredCoordinate: Set selected = plane
+                        GoTo InspectSolvedTrial
+                    End If
+                End If
+                mSolver.DiscardStep
+            End If
+        Next orderedAttempt
 NextSweep:
     Next sweep
     ' Ограничения участков диаграмм применяем как резерв после штатных направлений и ширин на той же принятой истории.

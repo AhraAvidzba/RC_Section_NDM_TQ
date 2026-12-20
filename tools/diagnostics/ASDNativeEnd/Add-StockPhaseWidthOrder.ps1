@@ -4,7 +4,8 @@ param(
     [switch]$RequireContraction,
     [ValidateRange(1,2)][int]$RejectionLookback=1,
     [switch]$ConfirmSpeculativeDrop,
-    [switch]$RetainVerifiedDrop
+    [switch]$RetainVerifiedDrop,
+    [switch]$RespectMaterialProbeOrder
 )
 
 function Replace-SingleFragment([string]$Text, [string]$Before, [string]$After) {
@@ -95,6 +96,11 @@ if ($RequireContraction) {
                         End If
 '@
     $Source=Replace-SingleFragment $Source $marker ($marker+"`n"+$accept.Replace('{REJECTION_LOOKBACK}', [string]$RejectionLookback))
+}
+if ($RespectMaterialProbeOrder) {
+    $site = '                material Is Nothing And deferredMaterial Is Nothing Then'
+    $Source = Replace-SingleFragment $Source $site `
+        '                material Is Nothing And deferredMaterial Is Nothing And lastTangentCut = middleCut Then'
 }
 if ($ConfirmSpeculativeDrop) {
     $marker='                    '' На самом максимуме сохраняем штатную проверку спада. Поправка сжатия нужна при развороте после восстановления нагрузки ниже максимума.'

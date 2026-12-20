@@ -22,6 +22,14 @@ foreach ($name in 'AdvanceField', 'TryAdvanceCompression', 'TryAdvanceAfterCompr
     }
     $Continuation = $Continuation.Replace((Read-VbaFunction $Continuation $name), $current)
 }
+$widthState = 'Private mRecentPhaseRejectionSteps As Long'
+if ($CurrentContinuation.Contains($widthState) -and !$Continuation.Contains($widthState)) {
+    $site = '    mPreviousPhaseWidth = 0#: mPhaseStepOnBranch = False' + "`n" +
+        '    mCompressionAdvanceActive = False: mCompressionSignPlanes = False: mCompressionAdvances = 0'
+    if (!$Continuation.Contains($site)) { throw 'Изменилась инициализация истории фазовых ширин.' }
+    $Continuation = $Continuation.Replace('Option Explicit', "Option Explicit`n$widthState")
+    $Continuation = $Continuation.Replace($site, $site + "`n" + '    mRecentPhaseRejectionSteps = 0')
+}
 $name = 'TryCompressionAdvanceTrial'
 $Newton = $Newton.Replace((Read-VbaFunction $Newton $name), (Read-VbaFunction $CurrentNewton $name))
 $Newton += "`n`n" + (Read-VbaFunction $CurrentNewton 'AppendCrossedBackbonePlanes') + "`n"
