@@ -5,6 +5,7 @@ param(
     [Parameter(Mandatory)][string]$Output,
     [ValidatePattern('^(full|peak)-(?:0?[1-9]|[1-5][0-9]|6[0-3])-[12]$')][string]$CaseName = 'full-34-1',
     [switch]$ConfigureWorksheetPath,
+    [double]$SoleComponentLoad,
     [string]$ReplayWorksheetFieldsPath,
     [ValidateRange(0,100000)][int]$ReplayWorksheetStepAfter = 0,
     [switch]$CompareWorksheetPhaseDirections,
@@ -123,6 +124,16 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+
+$singleComponent = $PSBoundParameters.ContainsKey('SoleComponentLoad')
+$singleMask = [int]($CaseName.Split('-')[1])
+if ($singleComponent -and (!$ConfigureWorksheetPath -or $ReplayWorksheetFieldsPath -or $SoleComponentLoad -eq 0.0 -or
+        [double]::IsNaN($SoleComponentLoad) -or [double]::IsInfinity($SoleComponentLoad))) {
+    throw 'Одиночное усилие должно быть ненулевым числом в холодном расчёте с настройкой пути.'
+}
+if ($singleComponent -and $singleMask -notin 1,2,4,8,16,32) {
+    throw 'Для одиночного усилия требуется ровно одна масштабируемая компонента.'
+}
 if ($ReplayWorksheetFieldsPath -and (!$ConfigureWorksheetPath -or !$UseCurrentColdPhaseCore)) {
     throw 'Повтор сохранённых полей требует выбора пути на листе и действующего ядра.'
 }
@@ -1091,6 +1102,12 @@ if ($KeepStockPostTargetOrder -or $ProbeYieldTurn -or $ColdYieldEntrance) {
     $codes.Remove('CTestMaterialPhaseEquations')
     $codes.Remove('CTestExactGroupProjectedLoad')
 }
+$routePlanarToASD = $singleComponent -and $singleMask -in 1,2,4
+if ($routePlanarToASD) {
+    $name = 'CBatchSectionCalculator'
+    $body = Read-Code (Join-Path $root "src/Batch/$name.cls")
+    $codes[$name] = & (Join-Path $PSScriptRoot 'Add-PlanarTestRoute.ps1') -Source $body
+}
 if ($ProfileTangentReuse) {
     $codes['CCoupledNewtonSolver'] = & (Join-Path $PSScriptRoot 'Add-TangentReuseProfile.ps1') -Source $codes['CCoupledNewtonSolver']
 }
@@ -1299,8 +1316,25 @@ try {
         $combinations = $book.Names.Item('rngLoadCombinations').RefersToRange
         $row = $combinations.Rows.Item(2)
         $loadColumns = 2,3,4,7,8,9
-        $loads = @(foreach ($column in $loadColumns) { $row.Cells.Item(1,$column).Value2 })
         $flags = @(for ($axis = 0; $axis -lt 6; $axis++) { [int](($mask -shr $axis) -band 1) })
+        if ($singleComponent) {
+            $expectedLoads = @(foreach ($flag in $flags) { if ($flag) { $SoleComponentLoad } else { 0.0 } })
+            for ($axis = 0; $axis -lt 6; $axis++) {
+                $row.Cells.Item(1,$loadColumns[$axis]).Value2 = [double]$expectedLoads[$axis]
+            }
+            $settings = $book.Names.Item('rngSystemSettings').RefersToRange
+            $settingsValues = $settings.Value2
+            $offsets = @(foreach ($key in 'Load.ReferenceOffsetX','Load.ReferenceOffsetY') {
+                $selectedRows = @(for ($i = 2; $i -le $settingsValues.GetLength(0); $i++) {
+                    if ($settingsValues.GetValue($i,1) -ceq $key) { $i }
+                })
+                if ($selectedRows.Count -ne 1) { throw "Ожидалась одна настройка $key." }
+                $value = $settings.Cells.Item($selectedRows[0],2)
+                $value.Value2 = 0.0
+                $value.Value2
+            })
+        }
+        $loads = @(foreach ($column in $loadColumns) { $row.Cells.Item(1,$column).Value2 })
         for ($axis = 0; $axis -lt 6; $axis++) {
             $row.Cells.Item(1,10 + $axis).Value2 = [double]$flags[$axis]
         }
@@ -1314,6 +1348,14 @@ try {
             throw 'Настроенный путь или критерий спада не прочитан из книги.'
         }
         $worksheetPath = [ordered]@{ Mask = $mask; Flags = $actualFlags; Loads = $loads; DropPercent = $dropCell.Value2 }
+        if ($singleComponent) {
+            if (($loads -join ',') -cne ($expectedLoads -join ',') -or ($offsets -join ',') -cne '0,0') {
+                throw 'Одиночное усилие и положение точки приложения не подтверждены чтением из книги.'
+            }
+            $worksheetPath['Offset'] = $offsets
+            $worksheetPath['SingleComponent'] = $true
+            $worksheetPath['ForcedASD'] = $routePlanarToASD
+        }
     }
     $timeCell = $criteria.Cells.Item(7,2)
     if ($PSBoundParameters.ContainsKey('SearchSeconds')) { $timeCell.Value2 = [double]$SearchSeconds }

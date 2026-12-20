@@ -411,9 +411,7 @@ if ($RoutePlanarToASD) {
     # В изолированной копии меняется только маршрутизация. Все нулевые компоненты остаются нулями.
     $batch=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../src/Batch/CBatchSectionCalculator.cls')).Path
     $body=[IO.File]::ReadAllText($batch,[Text.Encoding]::UTF8)
-    $route='HasSpatialLoads = (mInputs(index).torque <> 0# Or mInputs(index).qx <> 0# Or mInputs(index).qy <> 0#)'
-    if ($body.Split([string[]]@($route),[StringSplitOptions]::None).Length -ne 2) {throw 'Не найдена единственная точка выбора решателя.'}
-    $body=$body.Replace($route,"HasSpatialLoads = True ' ДЛЯ ТЕСТОВ. Все сочетания проходят через связанный расчёт.")
+    $body = & (Join-Path $PSScriptRoot 'ASDNativeEnd/Add-PlanarTestRoute.ps1') -Source $body
     [IO.File]::WriteAllText((Join-Path $target 'src/CBatchSectionCalculator.cls'),$body,[Text.UTF8Encoding]::new($true))
     $compile=$compile.Replace("@('CCoupledFieldPeakSearch'","@('CCoupledFieldPeakSearch','CBatchSectionCalculator'")
 }
