@@ -1,0 +1,24 @@
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Восстанавливает параметры оконной поправки после повторного принятия истории.
+Private Sub TestRestoreWindowCheckpoint()
+    Dim channel As Long, first As Long, count As Long, initialWidth As Double
+    Dim lastDirection As Long, turned As Long, arcCalls As Long, arcNorm As Double, ordinary As Long
+    channel = FreeFile
+    Open ThisWorkbook.Path & "\..\..\docs\regression\WindowCheckpoint.bin" For Binary Access Read As #channel
+    If LOF(channel) <> 40 Then GoTo InvalidCheckpoint
+    Get #channel, , first: Get #channel, , count: Get #channel, , initialWidth
+    Get #channel, , lastDirection: Get #channel, , turned: Get #channel, , arcCalls: Get #channel, , arcNorm
+    Get #channel, , ordinary
+    If first <= mDesignIndex Or count <= 0 Or first + count <> mFields.Count Then GoTo InvalidCheckpoint
+    If Not IsFiniteDouble(initialWidth) Or initialWidth <= 0# Or Not IsFiniteDouble(arcNorm) Then GoTo InvalidCheckpoint
+    If lastDirection < 0 Or lastDirection > 1 Or turned < 0 Or turned > 1 Or ordinary < 0 Or ordinary > 1 Or arcCalls < 0 Then GoTo InvalidCheckpoint
+    Close #channel
+    mWindowFirstIndex = first: mWindowAccepted = count: mWindowWidth = initialWidth
+    mWindowUseLastStep = (lastDirection = 1): mWindowTurned = (turned = 1)
+    mWindowArcCalls = arcCalls: mWindowArcNorm = arcNorm
+    mTestLastWindowOrdinary = (ordinary = 1)
+    Exit Sub
+InvalidCheckpoint:
+    Close #channel
+    InvalidInput "Контрольная точка окна не соответствует принятой истории."
+End Sub

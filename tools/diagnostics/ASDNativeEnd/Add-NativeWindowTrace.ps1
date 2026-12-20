@@ -9,7 +9,10 @@ param(
     [switch]$ExactAdjacentPhase,
     [switch]$OrthogonalPhaseTrust,
     [switch]$ReplayInitialWindow,
-    [switch]$ExtendFixedPhaseBudget
+    [switch]$ExtendFixedPhaseBudget,
+    [switch]$TraceWindowTrials,
+    [switch]$PreferShortWindowAfterContraction,
+    [switch]$ResumeAcceptedWindow
 )
 
 # Заменяет единственную точку инструментирования и выявляет расхождение с исходником.
@@ -25,6 +28,11 @@ if ($ReplayInitialWindow) {
     $site = '    CopyInitial fields, trace'
     $Source = Replace-SingleFragment $Source $site ('    If designBranch Is Nothing Then TestLoadCondensedPrefix fields, trace' + "`n" + $site)
     $Source += "`n" + (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'CondensedPrefix.txt') -Raw -Encoding UTF8).Replace("`r`n", "`n")
+}
+if ($ResumeAcceptedWindow) {
+    $site = '    mSolver.UseJointSpectralTangent' + "`n" + '    If FinishPathOrigin(factor) Then Exit Sub'
+    $Source = Replace-SingleFragment $Source $site ($site.Replace("`n", "`n" + '    If designBranch Is Nothing Then TestRestoreWindowCheckpoint' + "`n"))
+    $Source += "`n" + (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'NativeWindowCheckpoint.txt') -Raw -Encoding UTF8).Replace("`r`n", "`n")
 }
 $site = '    Set fields = mFields: Set trace = mTrace'
 $Source = Replace-SingleFragment $Source $site ($site + "`n" + '    If mFields.Count > 0 Then TestWriteAcceptedBranch mFields, mTrace')
@@ -62,6 +70,63 @@ if ($NarrowAdjacentWindow) {
 }
 $Source = Replace-SingleFragment $Source $site ($initialWindow + "`n" +
     '    If InitialWindowWidth > 0# Then TestWriteNativeWindowStart factor, latest, prior, earlier, InitialWindowWidth')
+if ($TraceWindowTrials) {
+    $site = '            ready = SolveWindowTrial(mode, phase, coordinate, width, guess, factor, current, field, calls, _'
+    $Source = Replace-SingleFragment $Source $site ('            Dim testTrialStart As Double: testTrialStart = mBudget.ElapsedSeconds' + "`n" + $site)
+    $site = '                field, current, mode, revision, moved, forward)'
+    $note = @'
+            Dim testTrialFile As Long: testTrialFile = FreeFile
+            Open ThisWorkbook.Path & "\TestNativeWindowTrials.csv" For Append As #testTrialFile
+            Write #testTrialFile, mFields.Count - Abs(CLng(ready)), cut, choice, mode, width, calls, arcCalls, arcNorm, _
+                Abs(CLng(ready)), current, testTrialStart, mBudget.ElapsedSeconds
+            Close #testTrialFile
+'@
+    $Source = Replace-SingleFragment $Source $site ($site + "`n" + $note)
+}
+if ($PreferShortWindowAfterContraction) {
+    $site = 'Private mWindowArcCalls As Long, mWindowArcNorm As Double'
+    $Source = Replace-SingleFragment $Source $site ($site + "`n" + 'Private mTestLastWindowOrdinary As Boolean')
+    $site = '    For cut = 0 To WINDOW_CUTS'
+    $order = @'
+    Dim firstCut As Long
+    If TestPreferShortWindow(factor) Then firstCut = -1: width = 0.5 * width
+    For cut = firstCut To WINDOW_CUTS
+'@
+    $Source = Replace-SingleFragment $Source $site $order
+    $site = "            If splitArc Then`n"
+    $choice = @'
+            If cut < 0 Then
+                If choice > 1 Then Exit For
+                mode = wcOrdinary
+            ElseIf splitArc Then
+'@
+    $Source = Replace-SingleFragment $Source $site ($choice.Replace("`r`n", "`n").TrimEnd() + "`n")
+    $site = '                mWindowAccepted = mWindowAccepted + 1'
+    $Source = Replace-SingleFragment $Source $site ($site + "`n" + '                mTestLastWindowOrdinary = (mode = wcOrdinary)')
+    $site = '        width = 0.5 * width' + "`n" + '    Next cut'
+    $Source = Replace-SingleFragment $Source $site ('        If cut < 0 Then width = 2# * width Else width = 0.5 * width' + "`n" + '    Next cut')
+    $Source += "`n" + @'
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' После поворота поля сравнивает наклоны двух принятых приращений.
+Private Function TestPreferShortWindow(ByVal factor As Double) As Boolean
+    If Not mWindowUseLastStep Or Not mTestLastWindowOrdinary Or mWindowAccepted < 2 Or factor <> mPeak Then Exit Function
+    Dim earlier() As Double, previous() As Double, current() As Double
+    Dim olderFactor As Double, previousFactor As Double, fraction As Double, index As Long
+    Dim olderLength As Double, recentLength As Double
+    index = mFields.Count
+    mTrace.ReadPoint index - 2, fraction, olderFactor
+    If fraction <> 1# Then Exit Function
+    mTrace.ReadPoint index - 1, fraction, previousFactor
+    If fraction <> 1# Or previousFactor <= olderFactor Or factor <= previousFactor Then Exit Function
+    earlier = mFields(index - 2): previous = mFields(index - 1): current = mFields(index)
+    olderLength = mSolver.SpatialFieldDistance(earlier, previous)
+    recentLength = mSolver.SpatialFieldDistance(previous, current)
+    If olderLength <= 0# Or recentLength <= 0# Then Exit Function
+    TestPreferShortWindow = ((factor - previousFactor) * olderLength <= 0.25 * (previousFactor - olderFactor) * recentLength)
+End Function
+'@
+}
 $site = '    mActual = actual' + "`n" + '    mSolver.AcceptStep: mFields.Add field: mTrace.Add 1#, current: mAccepted = mAccepted + 1'
 $accepted = @'
     TestWriteNativeWindowAcceptance mode, width, current, use, moved, forward, done

@@ -16,6 +16,10 @@ param(
     [switch]$ExtendFixedPhaseBudget,
     [switch]$ShortFirstFixedPhaseStage,
     [switch]$LimitFixedPhaseGrowth,
+    [switch]$TraceWindowTrials,
+    [switch]$PreferShortWindowAfterContraction,
+    [switch]$UseBestFixedStageForecast,
+    [switch]$ResumeAcceptedWindow,
     [switch]$KeepStockPostTargetOrder,
     [switch]$NormalizeCorePostTargetStart,
     [switch]$ReadCapacityFields,
@@ -169,6 +173,14 @@ if ($ExtendFixedPhaseBudget -and !$OrthogonalPhaseTrust) {
 }
 if ($ShortFirstFixedPhaseStage -and !$ExtendFixedPhaseBudget) { throw 'Доли первой стадии сравниваются при одинаковом бюджете точной фазы.' }
 if ($LimitFixedPhaseGrowth -and !$ShortFirstFixedPhaseStage) { throw 'Рост доли сравнивается при одном и том же коротком старте.' }
+if ($TraceWindowTrials -and !$CoreWindowContinuation) { throw 'Запись проб относится к штатному оконному продолжению.' }
+if ($PreferShortWindowAfterContraction -and !$TraceWindowTrials) { throw 'Выбор короткой пробы проверяется с записью всех попыток.' }
+if ($UseBestFixedStageForecast -and (!$LimitFixedPhaseGrowth -or !$TraceWindowTrials)) {
+    throw 'Прогноз точной фазы сравнивается при том же регуляторе и записи проб.'
+}
+if ($ResumeAcceptedWindow -and (!$ReplayInitialWindow -or !$PreferShortWindowAfterContraction)) {
+    throw 'Восстановление окна требует принятого префикса и того же порядка фазовых проб.'
+}
 if ($KeepStockPostTargetOrder -and !$CoreWindowContinuation) {
     throw 'Штатный начальный шаг проверяется с рабочим выбором окна.'
 }
@@ -222,6 +234,7 @@ $case = [IO.Directory]::CreateDirectory((Join-Path $Output ('Cases/' + $CaseName
 $packetNames = @('CondensedPrefix.bin')
 if ($ColdWindowHandoff) {
     if (!$ReplayInitialWindow) { $packetNames = @() }
+    if ($ResumeAcceptedWindow) { $packetNames += 'WindowCheckpoint.bin' }
 }
 elseif ($TerminalWitness) { $packetNames += 'MaterialEndWitness.bin' }
 elseif ($ProbeSeeds) { $packetNames += 'WindowSeedWitnesses.bin' }
@@ -814,7 +827,9 @@ if ($TerminalWitness -or $FollowPhase) {
             -RejectAfter $(if ($PSBoundParameters.ContainsKey('RejectWindowCandidateAfter')) { $RejectWindowCandidateAfter } else { -1 }) `
             -UseAdjacentInitialWindow:$UseAdjacentInitialWindow -NarrowAdjacentWindow:$NarrowAdjacentWindow `
             -ExactAdjacentPhase:$ExactAdjacentPhase -OrthogonalPhaseTrust:$OrthogonalPhaseTrust `
-            -ReplayInitialWindow:$ReplayInitialWindow -ExtendFixedPhaseBudget:$ExtendFixedPhaseBudget
+            -ReplayInitialWindow:$ReplayInitialWindow -ExtendFixedPhaseBudget:$ExtendFixedPhaseBudget `
+            -TraceWindowTrials:$TraceWindowTrials -PreferShortWindowAfterContraction:$PreferShortWindowAfterContraction `
+            -ResumeAcceptedWindow:$ResumeAcceptedWindow
     }
     if ($ProfileStockField) {
         $continuation = & (Join-Path $PSScriptRoot 'Add-FieldCostProfile.ps1') -Source $continuation
@@ -944,7 +959,8 @@ if ($KeepStockPostTargetOrder) {
 if ($ExactAdjacentPhase -and ($ReplayInitialWindow -or $ExtendFixedPhaseBudget)) {
     $codes['CCoupledWindowCorrector'] = & (Join-Path $PSScriptRoot 'Add-FixedPhaseStageTrace.ps1') `
         -Source $codes['CCoupledWindowCorrector'] -ExtendFixedPhaseBudget:$ExtendFixedPhaseBudget `
-        -ShortFirstFixedPhaseStage:$ShortFirstFixedPhaseStage -LimitFixedPhaseGrowth:$LimitFixedPhaseGrowth
+        -ShortFirstFixedPhaseStage:$ShortFirstFixedPhaseStage -LimitFixedPhaseGrowth:$LimitFixedPhaseGrowth `
+        -TraceStageForecasts:$TraceWindowTrials -UseBestFixedStageForecast:$UseBestFixedStageForecast
 }
 if (!$SkipSourceExport) {
     $prepared = [IO.Directory]::CreateDirectory((Join-Path $Output 'Sources')).FullName
@@ -1105,6 +1121,10 @@ try {
         ExtendFixedPhaseBudget = [bool]$ExtendFixedPhaseBudget
         ShortFirstFixedPhaseStage = [bool]$ShortFirstFixedPhaseStage
         LimitFixedPhaseGrowth = [bool]$LimitFixedPhaseGrowth
+        TraceWindowTrials = [bool]$TraceWindowTrials
+        PreferShortWindowAfterContraction = [bool]$PreferShortWindowAfterContraction
+        UseBestFixedStageForecast = [bool]$UseBestFixedStageForecast
+        ResumeAcceptedWindow = [bool]$ResumeAcceptedWindow
         GrowthAfterCheapDefectStage = [bool]$GrowthAfterCheapDefectStage
         DefectGrowthAfterPeakOnly = [bool]$DefectGrowthAfterPeakOnly
         BoundDefectExtrapolation = [bool]$BoundDefectExtrapolation
