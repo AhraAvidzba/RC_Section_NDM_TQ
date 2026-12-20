@@ -22,6 +22,7 @@ param(
     [switch]$ResumeAcceptedWindow,
     [switch]$SurveyWindowWidths,
     [switch]$DeferWideWindowOnSpike,
+    [switch]$ContractOnInitialResidual,
     [switch]$TraceWindowAdmission,
     [switch]$KeepStockPostTargetOrder,
     [switch]$NormalizeCorePostTargetStart,
@@ -203,6 +204,9 @@ if ($ResumeAcceptedWindow -and (!$ReplayInitialWindow -or !$PreferShortWindowAft
 if ($SurveyWindowWidths -and !$ResumeAcceptedWindow) { throw 'Порядок обзора ширин проверяется от восстановленной оконной истории.' }
 if ($DeferWideWindowOnSpike -and (!$ResumeAcceptedWindow -or $SurveyWindowWidths)) {
     throw 'Раннее сужение сравнивается отдельно от обзора ширин на восстановленной истории.'
+}
+if ($ContractOnInitialResidual -and (!$ColdYieldEntrance -or !$TraceWindowTrials)) {
+    throw 'Сужение по исходному остатку проверяется в холодном расчёте с журналом проб.'
 }
 if ($TraceWindowAdmission -and !$TraceWindowTrials) { throw 'Подготовка прогноза проверяется вместе с журналом проб.' }
 if ($KeepStockPostTargetOrder -and !$CoreWindowContinuation) {
@@ -1007,6 +1011,12 @@ if ($DeferWideWindowOnSpike) {
     $codes['CCoupledFieldContinuation'] = & (Join-Path $PSScriptRoot 'Add-WindowContractionProbe.ps1') `
         -Source $codes['CCoupledFieldContinuation']
 }
+if ($ContractOnInitialResidual) {
+    $probe = & (Join-Path $PSScriptRoot 'Add-WindowInitialResidualProbe.ps1') `
+        -Continuation $codes['CCoupledFieldContinuation'] -Corrector $codes['CCoupledWindowCorrector']
+    $codes['CCoupledFieldContinuation'] = $probe.Continuation
+    $codes['CCoupledWindowCorrector'] = $probe.Corrector
+}
 if ($TraceWindowAdmission) {
     $admission = & (Join-Path $PSScriptRoot 'Add-WindowAdmissionTrace.ps1') `
         -Continuation $codes['CCoupledFieldContinuation'] -Newton $codes['CCoupledNewtonSolver'] `
@@ -1184,6 +1194,7 @@ try {
         ResumeAcceptedWindow = [bool]$ResumeAcceptedWindow
         SurveyWindowWidths = [bool]$SurveyWindowWidths
         DeferWideWindowOnSpike = [bool]$DeferWideWindowOnSpike
+        ContractOnInitialResidual = [bool]$ContractOnInitialResidual
         TraceWindowAdmission = [bool]$TraceWindowAdmission
         GrowthAfterCheapDefectStage = [bool]$GrowthAfterCheapDefectStage
         DefectGrowthAfterPeakOnly = [bool]$DefectGrowthAfterPeakOnly
