@@ -50,6 +50,7 @@ param(
     [switch]$PreferShortWindowAfterContraction,
     [switch]$ProbeHalfInitialWindow,
     [switch]$PreferOrdinaryAfterOrdinaryWindow,
+    [switch]$PreferOrdinaryOnFirstCut,
     [switch]$UseBestFixedStageForecast,
     [switch]$ResumeAcceptedWindow,
     [switch]$SurveyWindowWidths,
@@ -340,6 +341,9 @@ if ($ProbeHalfInitialWindow -and (!$CoreWindowContinuation -or !$TraceWindowTria
 }
 if ($PreferOrdinaryAfterOrdinaryWindow -and (!$CoreWindowContinuation -or !$TraceWindowTrials)) {
     throw 'Перестановку корректоров проверяем в штатном окне с записью проб.'
+}
+if ($PreferOrdinaryOnFirstCut -and !$PreferOrdinaryAfterOrdinaryWindow) {
+    throw 'Первая ширина проверяется с перестановкой обычной поправки после принятого обычного шага.'
 }
 if ($UseBestFixedStageForecast -and (!$LimitFixedPhaseGrowth -or !$TraceWindowTrials)) {
     throw 'Прогноз точной фазы сравнивается при том же регуляторе и записи проб.'
@@ -1104,7 +1108,7 @@ if ($TerminalWitness -or ($FollowPhase -and !$ProbeYieldTurn -and !$ColdYieldEnt
             -ReplayInitialWindow:$ReplayInitialWindow -ExtendFixedPhaseBudget:$ExtendFixedPhaseBudget `
             -TraceWindowTrials:$TraceWindowTrials -PreferShortWindowAfterContraction:$PreferShortWindowAfterContraction `
             -ProbeHalfInitialWindow:$ProbeHalfInitialWindow -PreferOrdinaryAfterOrdinaryWindow:$PreferOrdinaryAfterOrdinaryWindow `
-            -ResumeAcceptedWindow:$ResumeAcceptedWindow
+            -PreferOrdinaryOnFirstCut:$PreferOrdinaryOnFirstCut -ResumeAcceptedWindow:$ResumeAcceptedWindow
     }
     if ($ProfileStockField) {
         $continuation = & (Join-Path $PSScriptRoot 'Add-FieldCostProfile.ps1') -Source $continuation `
@@ -1807,6 +1811,7 @@ try {
         PreferShortWindowAfterContraction = [bool]$PreferShortWindowAfterContraction
         ProbeHalfInitialWindow = [bool]$ProbeHalfInitialWindow
         PreferOrdinaryAfterOrdinaryWindow = [bool]$PreferOrdinaryAfterOrdinaryWindow
+        PreferOrdinaryOnFirstCut = [bool]$PreferOrdinaryOnFirstCut
         UseBestFixedStageForecast = [bool]$UseBestFixedStageForecast
         ResumeAcceptedWindow = [bool]$ResumeAcceptedWindow
         SurveyWindowWidths = [bool]$SurveyWindowWidths

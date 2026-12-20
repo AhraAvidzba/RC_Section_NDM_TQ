@@ -14,6 +14,7 @@ param(
     [switch]$PreferShortWindowAfterContraction,
     [switch]$ProbeHalfInitialWindow,
     [switch]$PreferOrdinaryAfterOrdinaryWindow,
+    [switch]$PreferOrdinaryOnFirstCut,
     [switch]$ResumeAcceptedWindow
 )
 
@@ -138,10 +139,13 @@ if ($PreferOrdinaryAfterOrdinaryWindow) {
     $site = 'Private mWindowArcCalls As Long, mWindowArcNorm As Double'
     $Source = Replace-SingleFragment $Source $site ($site + "`n" + 'Private mTestLastOrdinaryWindowIndex As Long')
     $site = '            ElseIf choice = 1 Then' + "`n" + '                mode = wcCombined'
-    $Source = Replace-SingleFragment $Source $site @'
-            ElseIf (choice = 1) <> (mTestLastOrdinaryWindowIndex = mFields.Count) Then
+    $previousOrdinary = 'mTestLastOrdinaryWindowIndex = mFields.Count'
+    if ($PreferOrdinaryOnFirstCut) { $previousOrdinary = 'cut = 0 And ' + $previousOrdinary }
+    $order = @'
+            ElseIf (choice = 1) <> ({PREVIOUS_ORDINARY}) Then
                 mode = wcCombined
 '@
+    $Source = Replace-SingleFragment $Source $site ($order.Replace('{PREVIOUS_ORDINARY}', $previousOrdinary))
     $site = '                mWindowAccepted = mWindowAccepted + 1'
     $Source = Replace-SingleFragment $Source $site @'
                 mWindowAccepted = mWindowAccepted + 1
