@@ -240,7 +240,7 @@ if ($CoreWindowCorrection -and (!$UseCurrentColdPhaseCore -or !$SlabProjectionRe
         $DefectStageShare -ne .001 -or $BoundDefectExtrapolation -or $RetainArcSeed -or $ProtectMaterialFaces)) {
     throw 'Перенесённый корректор проверяется с согласованным набором численных параметров.'
 }
-if ($CoreWindowContinuation -and (!$CoreWindowCorrection -or $KeepStockFieldContinuation -or $CostWindowHandoff -or $ProfileTangentReuse)) {
+if ($CoreWindowContinuation -and (!$CoreWindowCorrection -or $KeepStockFieldContinuation -or $CostWindowHandoff)) {
     throw 'Штатное оконное продолжение проверяется с корректором ядра.'
 }
 if ($UseAdjacentInitialWindow -and !$CoreWindowContinuation) { throw 'Соседняя начальная ширина проверяется в штатном окне.' }
@@ -1021,9 +1021,6 @@ if ($ReserveLinearization) {
     $codes['CCoupledHybridSolver'] = $probe.Hybrid
     $codes['CCoupledNewtonSolver'] = $probe.Newton
 }
-if ($ProfileTangentReuse) {
-    $codes['CCoupledNewtonSolver'] = & (Join-Path $PSScriptRoot 'Add-TangentReuseProfile.ps1') -Source $codes['CCoupledNewtonSolver']
-}
 if ($FollowPhase -and !$ProbeYieldTurn -and !$ColdYieldEntrance) {
     $site = @'
         ByRef motion() As Double, ByRef plane() As Double, ByRef slope As Double) As Boolean
@@ -1069,6 +1066,9 @@ if ($KeepStockPostTargetOrder -or $ProbeYieldTurn -or $ColdYieldEntrance) {
     }
     $codes.Remove('CTestMaterialPhaseEquations')
     $codes.Remove('CTestExactGroupProjectedLoad')
+}
+if ($ProfileTangentReuse) {
+    $codes['CCoupledNewtonSolver'] = & (Join-Path $PSScriptRoot 'Add-TangentReuseProfile.ps1') -Source $codes['CCoupledNewtonSolver']
 }
 if ($ProbeYieldTurn -or $ColdYieldEntrance) {
     $writer = Read-VbaProcedure $codes['CCoupledFieldContinuation'] 'TestWriteAcceptedBranch'

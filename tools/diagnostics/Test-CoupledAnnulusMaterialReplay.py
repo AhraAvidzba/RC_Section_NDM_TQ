@@ -54,13 +54,16 @@ def replay_continuations(archive):
     witness = continuation['OPERATORS']['test_operators']()
     with ZipFile(FIXTURES / 'CoupledAnnulusQyColdLateMaterial20261220.zip') as cold, \
             ZipFile(FIXTURES / 'CoupledAnnulusQyEarlySecant20261220.zip') as operators, \
+            ZipFile(FIXTURES / 'CoupledAnnulusQyColdWindowCertificate20261220.zip') as higher, \
             ZipFile(continuation['REFERENCE']) as reference:
         material_data = ArchivePath(cold) / 'MaterialReplay'
         grid = witness['DATA']['read_grid'](material_data / 'TestHollowGrid100.bin')
         material, limit = witness['DATA']['read_material'](material_data / 'TestHollowMaterial.bin')
         equations = ArchivePath(operators) / 'MaterialReplay/TestHollowEquations.bin'
         section = witness['REBALANCE']['Operator'](equations, grid)
-        prefix = continuation['REPLAY']['read_states'](cold.read('Cold/TestAcceptedBranch.bin'))
+        read_states = continuation['REPLAY']['read_states']
+        anchors = (read_states(cold.read('Cold/TestAcceptedBranch.bin')),
+                   read_states(higher.read('Higher/TestReplayInput.bin')))
         inputs = json.loads(reference.read('AnnulusAll6Verified/full-63-1/InputToResults.json'))
     offset, direction = continuation['load_path'](inputs, grid[1])
     results = {}
@@ -69,8 +72,15 @@ def replay_continuations(archive):
         if not member.endswith('/TestFollowedWorksheetBranch.bin'):
             continue
         name = member.split('/', 1)[0]
-        fields = continuation['REPLAY']['read_states'](archive.read(member))
-        assert fields[:len(prefix)] == prefix
+        seed_payload = archive.read(f'{name}/TestReplayInput.bin')
+        passport = json.loads(archive.read(f'{name}/NativeRun.json'))
+        assert passport['ReadOnly'] and passport['FollowRecordedWorksheet']
+        assert passport['WorksheetPath']['Mask'] == 32
+        assert passport['ReplayInputSHA256'] == sha256(seed_payload).hexdigest().upper()
+        seed = read_states(seed_payload)
+        assert any(seed[:len(anchor)] == anchor for anchor in anchors)
+        fields = read_states(archive.read(member))
+        assert fields[:len(seed)] == seed
         law = witness['Equilibrium'](section, material, limit, direction)
         law.witness = witness['CompressionWitness'](witness['OPS'], section, material, limit)
         checks = []

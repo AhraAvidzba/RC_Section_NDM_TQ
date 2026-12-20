@@ -29,6 +29,7 @@ PHASE_WINDOW_ARCHIVE = FIXTURES / 'CoupledAnnulusQyPhaseWindow20261220.zip'
 NATIVE_WINDOW_SEED_ARCHIVE = FIXTURES / 'CoupledAnnulusQyNativeWindowSeed20261220.zip'
 NATIVE_WARM_WINDOW_ARCHIVE = FIXTURES / 'CoupledAnnulusQyNativeWarmWindow20261220.zip'
 COLD_WINDOW_CERTIFICATE_ARCHIVE = FIXTURES / 'CoupledAnnulusQyColdWindowCertificate20261220.zip'
+HIGHER_BRANCH_ARCHIVE = FIXTURES / 'CoupledAnnulusQyHigherBranch20261220.zip'
 SOURCE_SHA = 'B8ADD0B448F91965F5FF1FEF819B62F8F44577D0B0AB5E9B39EED6E04BBCFC43'
 NUMBER = r'([-+]?\d+(?:\.\d*)?(?:[Ee][-+]?\d+)?)'
 
@@ -873,6 +874,75 @@ def verify_late_peak_certificate(archive, warm_archive, cold_archive):
     print(f'VBA: воспроизведено 55 равновесий на ветви выше поздней вершины, до λ = {extended[-1][1]:.6f}.')
 
 
+def verify_higher_branch(archive, certificate_archive, cold_archive):
+    """Проверяет новое продолжение VBA и опору спада слева от плохо обусловленного максимума."""
+    anchor = certificate_archive.read('Higher/TestReplayInput.bin')
+    stock_payload = archive.read('Stock/TestFollowedWorksheetBranch.bin')
+    replay = json.loads(archive.read('OpenSeesReplay.json'))
+    branches = {}
+    for label, seed, budget in (('Stock', anchor, 105.), ('Window', anchor, 105.),
+                                ('Certificate', stock_payload, 90.), ('Tail', stock_payload, 80.)):
+        passport = json.loads(archive.read(f'{label}/NativeRun.json'))
+        assert passport['ReadOnly'] and passport['SourceSHA256'] == SOURCE_SHA
+        assert passport['FollowRecordedWorksheet'] and passport['SearchSeconds'] == budget
+        assert passport['FollowWorksheetWindowReserve'] == (label == 'Window')
+        assert passport['WorksheetPath']['Mask'] == 32
+        assert passport['WorksheetPath']['DropPercent'] == (5. if label == 'Certificate' else None)
+        assert archive.read(f'{label}/TestReplayInput.bin') == seed
+        assert passport['ReplayInputSHA256'] == sha256(seed).hexdigest().upper()
+        prefix = read_states(seed)
+        rows = read_states(archive.read(f'{label}/TestFollowedWorksheetBranch.bin'))
+        assert rows[:len(prefix)] == prefix
+        summary, = DictReader(archive.read(f'{label}/TestFollowedWorksheetSummary.tsv').decode('cp1251').splitlines(),
+                              delimiter='\t')
+        assert int(summary['fields']) == len(rows)
+        assert isclose(float(summary['last']), rows[-1][1], rel_tol=1.e-12)
+        assert isclose(float(summary['peak']), max(row[1] for row in rows), rel_tol=1.e-12)
+        for i, (row, proof) in enumerate(zip(rows, replay[label], strict=True), 1):
+            assert i == proof['index'] and proof['factor'] == row[1]
+            assert 0. <= proof['ratio'] <= 1. and max(proof['material'].values()) < .3
+            assert proof['ratio'] == max(proof['weak_ratio'], proof['force_ratio'])
+        if label == 'Certificate':
+            drop = re.search(fr'После пика {NUMBER} достигнуто {NUMBER}\. '
+                             fr'Неопределённости равновесий {NUMBER} и {NUMBER}\. '
+                             fr'Опорное равновесие (\d+), lambda {NUMBER}, неопределённость {NUMBER}',
+                             summary['certificate'])
+            assert drop and summary['confirmed'] == summary['by_drop'] == '1'
+            top, right, peak_error, right_error, index, left, left_error = map(float, drop.groups())
+            assert isclose(left, rows[int(index)-1][1], rel_tol=1.e-12)
+            assert isclose(top, float(summary['verified_lambda']), rel_tol=1.e-12)
+            assert isclose(right, rows[-1][1], rel_tol=1.e-12)
+            assert 0. < .95 * (top - peak_error) < right + right_error <= .95 * (left - left_error)
+        else:
+            assert summary['confirmed'] == '0'
+            assert summary['status'] == ('6' if label == 'Tail' else '11')
+        branches[label] = rows
+
+    assert branches['Certificate'] == branches['Stock'] and len(branches['Stock']) == 178
+    assert len(branches['Window']) == 163 and max(row[1] for row in branches['Window']) == read_states(anchor)[-1][1]
+    tail = branches['Tail'][len(branches['Stock'])-1:]
+    assert len(tail) == 12 and tail[-1][:2] == (1., 0.)
+    assert all(0. <= following[1] < current[1] for current, following in zip(tail, tail[1:]))
+    tangent = json.loads(archive.read('Independent/OutgoingTangent.json'))
+    assert tangent['start_history'] == 150 and tangent['tangent_recoveries'] > 0 and len(tangent['accepted']) == 157
+    assert abs(tangent['maximum_admissible_lambda'] - top) / top < .0001
+    assert max(step['use'] for step in tangent['accepted']) < .3
+    for label in ('ExactControl', 'ResidualReserve', 'LongChord'):
+        control = json.loads(archive.read(f'Independent/{label}.json'))
+        assert control['start_history'] == 150 and not control['accepted']
+
+    profile = json.loads(archive.read('ColdProfile/NativeRun.json'))
+    assert profile['ReadOnly'] and profile['SourceSHA256'] == SOURCE_SHA and profile['Strength'][51] == 'TimeOut'
+    recorded = read_states(archive.read('ColdProfile/TestAcceptedBranch.bin'))
+    assert len(recorded) == 96 and recorded == read_states(cold_archive.read('Cold/TestAcceptedBranch.bin'))[:len(recorded)]
+    samples = archive.read('ColdProfile/TestTangentReuse.tsv').decode('ascii').splitlines()
+    field, reads, hits, extra, load, reactions, both, seconds, _ = map(float, samples[-1].split('\t'))
+    assert (field, reads, hits, extra) == (96., 1158., 193., 3.) and load == reactions == both == 0.
+    assert 0. < seconds < 1.
+    print(f'Новая ветвь VBA до λ = {top:.6f}: спад подтверждён левой опорой {left-left_error:.6f}, '
+          f'сжатие бетона осталось ниже 30 %.')
+
+
 def main():
     with ZipFile(FIXTURES / 'CircleOpening20261219.zip') as source, ZipFile(ARCHIVE) as archive:
         reference = json.loads(source.read('AnnulusAll6Verified/full-63-1/InputToResults.json'))
@@ -931,6 +1001,8 @@ def main():
                     verify_recorded_window(warm_window, late)
                     with ZipFile(COLD_WINDOW_CERTIFICATE_ARCHIVE) as certificate:
                         verify_late_peak_certificate(certificate, warm_window, late)
+                        with ZipFile(HIGHER_BRANCH_ARCHIVE) as higher:
+                            verify_higher_branch(higher, certificate, late)
 
 
 if __name__ == '__main__':
