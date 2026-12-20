@@ -268,13 +268,27 @@ def verify_hollow_arc_order(arc, initial, reference, pilot, comparison):
     assert np.all(predicted >= upper - 1.e-10) and np.count_nonzero(predicted > upper + 1.e-10) == 22
     np.testing.assert_allclose(upper, previous_norm + (target - reached) * original_norm, atol=1.e-10, rtol=0.)
 
-    label = 'HollowColdCurrentWindowAdaptiveOrder20261220'
+    for variant, core_projection, core_window in (
+            ('AdaptiveOrder', False, False), ('CoreProjection', True, False),
+            ('CoreGeometryVerified', True, True)):
+        state = arc['original_history'](initial, reference, 48)
+        verify_adaptive_window(arc, state, pilot, comparison, variant, core_projection, core_window)
+
+    original = pilot / 'HollowColdCurrentWindowRetained20261220' / 'Cases/full-34-1/TestWindowPhaseMethod.tsv'
+    trace = original.read_text(encoding='cp1251')
+    assert re.findall(r'^(?:49|65)\t[^\r\n]*?геометрией дуги; проб (\d+);', trace, re.MULTILINE) == ['178', '180']
+
+
+def verify_adaptive_window(arc, state, pilot, comparison, variant, core_projection, core_window):
+    """Пересчитывает одинаковую ветвь после переноса частей корректора в ядро."""
+    label = f'HollowColdCurrentWindow{variant}20261220'
     case = pilot / label / 'Cases/full-34-1'
     passport = GUIDE['read'](case / 'NativeRun.json')
     assert passport['CurrentColdPhaseCore'] and passport['ReturnToStockOnWindowFailure']
     assert passport['AdaptiveArcOrder'] and not passport['InterleaveArc']
-    state = arc['original_history'](initial, reference, 48)
-    fields, _, status = window['verify_vba_case'](
+    assert (passport.get('LoadMinimaxProjectionCheck') == 'OK') == core_projection
+    assert passport.get('CorePhaseWindow', False) == core_window
+    fields, _, status = HOLLOW['WINDOW']['verify_vba_case'](
         arc, state, pilot, label, 48, 240, cold=True, ending_material=('растяжения хомута', 'hoop'))
     assert status == 'OK'
     np.testing.assert_array_equal(fields, comparison)
@@ -290,9 +304,6 @@ def verify_hollow_arc_order(arc, initial, reference, pilot, comparison):
         probes = phases[(phases[:, 0] == decision[0]) & (phases[:, 2] == decision[1])]
         expected = 1. if decision[7] else 4.
         np.testing.assert_array_equal(probes[:, [1, 3]], [[3., 0.], [expected, 1.]])
-    original = pilot / 'HollowColdCurrentWindowRetained20261220' / 'Cases/full-34-1/TestWindowPhaseMethod.tsv'
-    trace = original.read_text(encoding='cp1251')
-    assert re.findall(r'^(?:49|65)\t[^\r\n]*?геометрией дуги; проб (\d+);', trace, re.MULTILINE) == ['178', '180']
 
 
 def main():

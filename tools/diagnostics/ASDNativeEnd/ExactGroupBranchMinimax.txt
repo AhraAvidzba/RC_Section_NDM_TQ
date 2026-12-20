@@ -63,9 +63,8 @@ End Function
 Friend Function TestCopyArcPlanes(ByRef coordinates() As Double, ByRef widths() As Double, _
         ByRef planes() As Double, ByRef bounds() As Double, ByRef count As Long, _
         Optional ByVal includeMaterial As Boolean = False) As Boolean
-    If mSlabActive Then
-        TestCopyArcPlanes = mOwner.TestPhaseSlabPlanes(mSource, coordinates, mSlabPhysical, mSlabForward, _
-            widths, mSlabMinimum, mSlabMaximum, planes, bounds, count)
+    If Not mSlabWindow Is Nothing Then
+        TestCopyArcPlanes = mSlabWindow.TryLinearize(coordinates, widths, planes, bounds, count)
         Exit Function
     End If
     Dim full() As Double, gradient() As Double, directions() As Double, slope As Double
@@ -91,8 +90,8 @@ End Function
 ' Читает только геометрию вынесенной пробы, сохраняя физическую приёмку в TryUnpack.
 Friend Function TestReadLinearArcCut(ByRef coordinates() As Double, ByVal columns As Long, _
         ByRef row() As Double, ByRef excess As Double) As Boolean
-    If mSlabActive Then
-        TestReadLinearArcCut = mOwner.TestPhaseSlabCut(mSource, coordinates, mSlabPhysical, mSlabForward, row, excess)
+    If Not mSlabWindow Is Nothing Then
+        TestReadLinearArcCut = mSlabWindow.TryReadConeCut(coordinates, row, excess)
         Exit Function
     End If
     Dim full() As Double, gradient() As Double, directions() As Double, slope As Double

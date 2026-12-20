@@ -6588,6 +6588,44 @@ Friend Function ReadProjectedEquilibriumBounds(ByRef coordinates() As Double, By
     ReadProjectedEquilibriumBounds = (mSection.ResultantResidualNorm(mTrialResultants, load) <= tolerance)
 End Function
 
+' Копирует физическую проекцию и градиент продвижения. Столбец нагрузки и реакции связей исключаются.
+Friend Sub CopyPhaseWindowProjection(ByRef right() As Double, ByRef physical() As Double, ByRef forward() As Double)
+    Dim column As Long, degree As Long, count As Long
+    count = UBound(right, 2) - 1
+    ReDim physical(1 To mGaugeStart - 1, 1 To count), forward(1 To count)
+    For column = 1 To count
+        For degree = 1 To mGaugeStart - 1
+            physical(degree, column) = right(degree, column) * mHybridScales(degree)
+            forward(column) = forward(column) + mControlProjection(degree) * physical(degree, column)
+        Next degree
+    Next column
+End Sub
+
+' Читает скалярное продвижение, длину и метрическую производную от принятого поля без оценки материалов.
+Friend Function TryReadPhaseWindowMotion(ByVal system As CCoupledProjectedEquations, ByRef reduced() As Double, _
+        ByRef advance As Double, ByRef length As Double, ByRef dual() As Double) As Boolean
+    If Not mHybridActive Or WallTimeExpired Then Exit Function
+    Dim mapped() As Double, field() As Double, motion() As Double, factor As Double, i As Long
+    If Not system.TryMap(reduced, mapped) Then Exit Function
+    ReadEquationField mapped, field, factor
+    If factor <= 0# Then Exit Function
+    ReDim motion(1 To mDegreeCount): advance = 0#
+    For i = 1 To mGaugeStart - 1
+        motion(i) = field(i) - mAccepted(i)
+        advance = advance + mControlProjection(i) * motion(i)
+    Next i
+    length = Sqr(GeomMax(0#, ArcPhysicalSquare(motion, dual, True)))
+    TryReadPhaseWindowMotion = True
+End Function
+
+' Переносит фиксированную плоскость на фактическую координату поля, найденного внутри окна.
+Private Sub RetainPhaseWindowPosition(ByRef field() As Double)
+    Dim phase As New CCoupledFieldPhaseControl, i As Long, coordinate As Double
+    For i = 1 To UBound(field): coordinate = coordinate + mControlProjection(i) * field(i): Next i
+    phase.Initialize mControlProjection, coordinate
+    mTargetControl = coordinate: Set mFieldConstraint = phase
+End Sub
+
 ' Готовит распределённую меру сжатия только для пространственного закона ASD.
 Friend Function CreateDistributedCompression() As CCoupledDistributedCompression
     If Not mUseSpatialHistory Or Not HasPrincipalBoundaries Then Exit Function

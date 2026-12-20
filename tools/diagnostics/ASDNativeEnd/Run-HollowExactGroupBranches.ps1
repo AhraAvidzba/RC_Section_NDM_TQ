@@ -339,8 +339,10 @@ $codes['CTestMaterialPhaseEquations'] = $codes['CTestMaterialPhaseEquations'].Re
     'ByRef slope As Double)', 'ByRef slope As Double, Optional ByVal requireScope As Boolean = True)')).Replace(
     $scope, '            If Not requireScope Then TryRestore = True: Exit Function' + "`n" + $scope)
 $slabCode = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TestPhaseSlabEquations.txt') -Raw -Encoding UTF8).Replace("`r`n", "`n")
-$slabMembers = [regex]::Match($slabCode, '(?m)^Private mSlabActive[^\n]*(?:\nPrivate mSlab[^\n]*)+')
-if (!$slabMembers.Success) { throw 'Отсутствуют поля фазового диапазона.' }
+$slabMember = 'Private mSlabWindow As CCoupledPhaseWindow'
+if (!$slabCode.Contains($slabMember)) { throw 'Отсутствует подключение фазового окна.' }
+$codes['CCoupledPhaseWindow'] = Read-Code (Join-Path $root 'src/Solver/CCoupledPhaseWindow.cls')
+$numericalComponentTypes['CCoupledPhaseWindow'] = 2
 $phaseCode = $codes['CTestMaterialPhaseEquations']
 $unpack = 'Friend Function TryUnpack(ByRef coordinates() As Double, ByRef original() As Double) As Boolean'
 $evaluate = "    mReady = False`n    If Not TryRestore(coordinates, original, gradient, slope) Then Exit Function"
@@ -348,30 +350,30 @@ $accept = '    If Not mAcceptance.IsConverged(mMapped) Then Exit Function'
 foreach ($site in @($unpack,$evaluate,$accept,'Private mStrictScope As Boolean')) {
     if (!$phaseCode.Contains($site)) { throw 'Недоступна точка подготовки фазового диапазона.' }
 }
-$phaseCode = $phaseCode.Replace('Private mStrictScope As Boolean', 'Private mStrictScope As Boolean' + "`n" + $slabMembers.Value)
+$phaseCode = $phaseCode.Replace('Private mStrictScope As Boolean', 'Private mStrictScope As Boolean' + "`n" + $slabMember)
 $phaseCode = $phaseCode.Replace($unpack, $unpack + "`n" + @'
-    If mSlabActive Then
+    If Not mSlabWindow Is Nothing Then
         original = coordinates
-        TryUnpack = mOwner.TestPhaseSlabScope(mSource, original, mSlabMinimum, mSlabMaximum)
+        TryUnpack = mSlabWindow.Contains(original)
         Exit Function
     End If
 '@)
 $phaseCode = $phaseCode.Replace($evaluate, @'
     mReady = False
-    If mSlabActive Then
+    If Not mSlabWindow Is Nothing Then
         ICoupledEquationSystem_TryEvaluate = TestReadSlabEquations(coordinates, withJacobian, residual, jacobian)
         Exit Function
     End If
     If Not TryRestore(coordinates, original, gradient, slope) Then Exit Function
 '@)
 $phaseCode = $phaseCode.Replace($accept, @'
-    If mSlabActive Then
-        ICoupledEquationAcceptance_IsConverged = TestAcceptSlab()
+    If Not mSlabWindow Is Nothing Then
+        ICoupledEquationAcceptance_IsConverged = mSlabWindow.IsConverged(coordinates)
         Exit Function
     End If
     If Not mAcceptance.IsConverged(mMapped) Then Exit Function
 '@)
-$codes['CTestMaterialPhaseEquations'] = $phaseCode + "`n" + $slabCode.Replace($slabMembers.Value, '')
+$codes['CTestMaterialPhaseEquations'] = $phaseCode + "`n" + $slabCode.Replace($slabMember, '')
 $codes['CTestMaterialPhaseEquations'] += "`n" + (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'ExactGroupBranchMinimax.txt') -Raw -Encoding UTF8)
 if ($ArcPlanes) {
     $site = 'TestPhaseMaterialPlanes(mSource, full, directions, widths, planes, bounds, count)'
@@ -386,7 +388,13 @@ $delayedBody = $delayed.Value.Replace('For Output As #channel', 'For Append As #
     '        passes = passes + 1', "        If mOwner.WallTimeExpired Then Exit Function`n        passes = passes + 1")
 $codes['CTestMaterialPhaseEquations'] += "`n" + $delayedBody
 $codes['CCoupledNewtonSolver'] += "`n" + (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'ExactGroupMaterialPlanes.txt') -Raw -Encoding UTF8)
-$codes['CCoupledNewtonSolver'] += "`n" + (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'ExactGroupPhaseSlab.txt') -Raw -Encoding UTF8)
+$nativeWindowOwner = Read-Code (Join-Path $root 'src/Solver/CCoupledNewtonSolver.cls')
+foreach ($method in 'CopyPhaseWindowProjection', 'TryReadPhaseWindowMotion', 'RetainPhaseWindowPosition') {
+    $pattern = '(?ms)^(?:Friend|Private) (?:Sub|Function) ' + $method + '\(.*?^End (?:Sub|Function)(?=\n|\z)'
+    $matches = [regex]::Matches($nativeWindowOwner, $pattern)
+    if ($matches.Count -ne 1) { throw "Недоступен рабочий метод фазового окна $method." }
+    $codes['CCoupledNewtonSolver'] += "`n`n" + $matches[0].Value
+}
 $routeSetter = "Friend Sub TestUseExactGroupPhase(ByVal mode As Long)`n    mTestExactGroupPhase = mode"
 if (!$codes['CCoupledNewtonSolver'].Contains($routeSetter)) { throw 'Недоступен выбор порядка фазовых поправок.' }
 $route = @'
@@ -472,6 +480,12 @@ if ($RelaxTrialCone) {
         'phaseInitial, mTestExactGroupPhase <> 8)', 'phaseInitial, mTestExactGroupPhase = 7)')
 }
 if ($ProjectedLoad) {
+    $name = 'CCoupledLoadMinimaxProjection'
+    $codes[$name] = Read-Code (Join-Path $root "src/Solver/$name.cls")
+    $numericalComponentTypes[$name] = 2
+    $name = 'modTestCoupledMinimax'
+    $codes[$name] = Read-Code (Join-Path $root "tests/$name.bas")
+    $numericalComponentTypes[$name] = 1
     $moduleName = 'CTestExactGroupProjectedLoad'
     $codes[$moduleName] = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TestExactGroupProjectedLoad.txt') -Raw -Encoding UTF8).Replace(
         '{TRACE_ARC_CORRECTIONS}', $(if ($TraceArcCorrections) { 'True' } else { 'False' })).Replace(
@@ -602,7 +616,7 @@ if ($usesPhaseSpan) {
 '@.Replace('{SPAN}', $phaseSpanValue)
     $numeric = $numeric.Replace($fixedRadius, $fixedRadius + "`n" + "    If mTestExactGroupPhase = 10 Then fieldRadius = fieldRadius * $phaseSpanValue").Replace($prepare,$openPhase)
     $codes['CCoupledNewtonSolver'] = $numeric.Replace($checking,
-        '    If mTestExactGroupPhase = 10 Then TestRetainPhaseSlabPosition field' + "`n" + $checking)
+        '    If mTestExactGroupPhase = 10 Then RetainPhaseWindowPosition field' + "`n" + $checking)
 }
 if ($TerminalWitness -or $FollowPhase) {
     $hook = @'
@@ -846,6 +860,11 @@ try {
         $pane.GetSelection([ref]$first, [ref]$column, [ref]$last, [ref]$ending)
         throw "Ошибка компиляции $($pane.CodeModule.Parent.Name), строка $($first): $($pane.CodeModule.Lines($first, 1))"
     }
+    $projectionCheck = $null
+    if ($ProjectedLoad) {
+        $projectionCheck = $excel.Run("'Route.xlsm'!modTestCoupledMinimax.TestLoadMinimaxProjection")
+        if ($projectionCheck -ne 'OK') { throw 'Не пройден контроль исключения множителя нагрузки.' }
+    }
     $formed = $excel.Run("'Route.xlsm'!modWorkbookCalculation.FormSectionForWorkbook", $book)
     try {
         $calculated = $excel.Run("'Route.xlsm'!modWorkbookCalculation.RunSectionCalculationForWorkbook", $book, $false)
@@ -857,6 +876,8 @@ try {
     $passport = [ordered]@{ SourceSHA256 = $hash; OwnerPID = $owner; ReadOnly = $true; Formation = $formed; Calculation = $calculated;
         CurrentSolverSources = [bool]$UseCurrentSolverSources
         CurrentColdPhaseCore = [bool]$UseCurrentColdPhaseCore
+        LoadMinimaxProjectionCheck = $projectionCheck
+        CorePhaseWindow = [bool]$usesPhaseSpan
         ReturnToStockOnWindowFailure = [bool]$ReturnToStockOnWindowFailure
         RejectWindowCandidateAfter = if ($PSBoundParameters.ContainsKey('RejectWindowCandidateAfter')) { $RejectWindowCandidateAfter } else { -1 }
         PhaseFraction = $PhaseFraction; RelaxTrialCone = [bool]$RelaxTrialCone; ArcPlanes = [bool]$ArcPlanes;

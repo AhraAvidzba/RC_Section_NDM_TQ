@@ -1,81 +1,25 @@
-' -------------------- ДЛЯ ТЕСТОВ --------------------
-' Оставляет фазовое продвижение свободной координатой в пределах заданного диапазона.
-Private mSlabActive As Boolean, mSlabMinimum As Double, mSlabMaximum As Double, mSlabTolerance As Double
-Private mSlabPhysical() As Double, mSlabForward() As Double, mSlabMechanicalNorm As Double
-Private mSlabSeed() As Double, mSlabSeedAdvance As Double, mSlabNormalSquare As Double
+' ДЛЯ ТЕСТОВ. Подключает рабочие уравнения диапазона к диагностическому выбору фазовой поправки.
+Private mSlabWindow As CCoupledPhaseWindow
 
-' -------------------- ДЛЯ ТЕСТОВ --------------------
-' Подготавливает фазовый диапазон на том же правом базисе, что используют силовые уравнения.
 Friend Function TestPrepareSlab(ByVal owner As CCoupledNewtonSolver, ByVal source As CCoupledProjectedEquations, _
         ByRef original() As Double, ByRef right() As Double, ByVal minimum As Double, ByVal maximum As Double, _
         ByVal tolerance As Double, ByRef initial() As Double) As Boolean
     Set mOwner = owner: Set mSource = source
-    mSlabActive = True: mSlabMinimum = minimum: mSlabMaximum = maximum
-    mSlabTolerance = tolerance: mRadius = 2# * maximum: mPhysical = UBound(original)
-    mOwner.TestCopyPhaseSlabBasis right, mSlabPhysical, mSlabForward
-    Dim j As Long, length As Double, dual() As Double
-    For j = 1 To UBound(mSlabForward): mSlabNormalSquare = mSlabNormalSquare + mSlabForward(j) ^ 2: Next j
-    If mSlabNormalSquare <= 0# Then Exit Function
-    If Not mOwner.TestReadPhaseSlab(mSource, original, mSlabSeedAdvance, length, dual) Then Exit Function
-    mSlabSeed = original
+    mRadius = 2# * maximum: mPhysical = UBound(original)
+    Set mSlabWindow = New CCoupledPhaseWindow
+    If Not mSlabWindow.Prepare(owner, source, original, right, minimum, maximum, tolerance) Then Exit Function
     initial = original
-    TestPrepareSlab = mOwner.TestPhaseSlabScope(mSource, initial, mSlabMinimum, mSlabMaximum)
+    TestPrepareSlab = True
 End Function
 
-' -------------------- ДЛЯ ТЕСТОВ --------------------
-' Возвращает резервный прогноз в допустимый конус вдоль отрезка к его оси.
 Friend Function TestProjectSlab(ByRef coordinates() As Double) As Boolean
-    If Not mSlabActive Then Exit Function
-    Dim advance As Double, length As Double, dual() As Double, offset As Double, target As Double, j As Long
-    If Not mOwner.TestReadPhaseSlab(mSource, coordinates, advance, length, dual) Then Exit Function
-    target = GeomMin(mSlabMaximum, GeomMax(mSlabMinimum, advance))
-    offset = (target - advance) / mSlabNormalSquare
-    For j = 1 To UBound(mSlabForward): coordinates(j) = coordinates(j) + offset * mSlabForward(j): Next j
-    If mOwner.TestPhaseSlabScope(mSource, coordinates, mSlabMinimum, mSlabMaximum) Then
-        TestProjectSlab = True: Exit Function
-    End If
-    Dim center() As Double, projected() As Double, lower As Double, upper As Double, fraction As Double, step As Long
-    center = mSlabSeed: center(mPhysical) = coordinates(mPhysical)
-    offset = (target - mSlabSeedAdvance) / mSlabNormalSquare
-    For j = 1 To UBound(mSlabForward): center(j) = center(j) + offset * mSlabForward(j): Next j
-    If Not mOwner.TestPhaseSlabScope(mSource, center, mSlabMinimum, mSlabMaximum) Then Exit Function
-    projected = center: upper = 1#
-    For step = 1 To 12
-        fraction = 0.5 * (lower + upper)
-        For j = 1 To UBound(mSlabForward)
-            projected(j) = center(j) + fraction * (coordinates(j) - center(j))
-        Next j
-        If mOwner.TestPhaseSlabScope(mSource, projected, mSlabMinimum, mSlabMaximum) Then
-            lower = fraction
-        Else
-            upper = fraction
-        End If
-    Next step
-    For j = 1 To UBound(mSlabForward): coordinates(j) = center(j) + lower * (coordinates(j) - center(j)): Next j
-    TestProjectSlab = mOwner.TestPhaseSlabScope(mSource, coordinates, mSlabMinimum, mSlabMaximum)
+    If mSlabWindow Is Nothing Then Exit Function
+    TestProjectSlab = mSlabWindow.TryProject(coordinates)
 End Function
 
-' -------------------- ДЛЯ ТЕСТОВ --------------------
-' Читает все силовые строки и их производные. Строка фиксированной фазы здесь отсутствует.
 Private Function TestReadSlabEquations(ByRef coordinates() As Double, ByVal withJacobian As Boolean, _
         ByRef residual() As Double, ByRef jacobian() As Double) As Boolean
-    Dim i As Long, rows As Long
-    If Not mOwner.TestPhaseSlabScope(mSource, coordinates, mSlabMinimum, mSlabMaximum) Then Exit Function
-    If Not mSource.TryEvaluate(coordinates, withJacobian, residual, jacobian) Then Exit Function
-    rows = UBound(residual) - 1
-    ReDim Preserve residual(1 To rows)
-    If withJacobian Then ReDim Preserve jacobian(1 To mPhysical, 1 To rows)
-    mSlabMechanicalNorm = 0#
-    For i = 1 To rows: mSlabMechanicalNorm = GeomMax(mSlabMechanicalNorm, Abs(residual(i))): Next i
+    If Not mSlabWindow.TryEvaluate(coordinates, withJacobian, residual, jacobian) Then Exit Function
     mInput = coordinates: mMapped = coordinates: mReady = True
     TestReadSlabEquations = True
-End Function
-
-' -------------------- ДЛЯ ТЕСТОВ --------------------
-' Сверяет фактические допуски сил при восстановленной нагрузке и ограничение фазы.
-Private Function TestAcceptSlab() As Boolean
-    Dim full() As Double, tolerance As Double
-    If Not mSource.TryMap(mMapped, full) Then Exit Function
-    If Not mOwner.ReadProjectedEquilibriumBounds(full, mRadius, tolerance) Then Exit Function
-    TestAcceptSlab = (mSlabMechanicalNorm * mSlabTolerance <= tolerance)
 End Function
