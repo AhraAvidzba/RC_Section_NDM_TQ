@@ -1,0 +1,43 @@
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Сравнивает оценки одного равновесия на предыдущих и входящих хордах,
+' каждый раз используя ту же историю материалов до принятия проверяемого поля.
+Private Sub TestMeasureRecordedDropPhases(ByVal solver As CCoupledNewtonSolver, ByVal accepted As Collection, _
+        ByRef field() As Double, ByRef load() As Double, ByRef offset() As Double, ByRef direction() As Double, _
+        ByVal factor As Double)
+    Dim index As Long: index = accepted.Count + 1
+    Dim count As Long: count = accepted.Count
+    Dim outputFile As Integer: outputFile = FreeFile
+    Open ThisWorkbook.Path & "\TestRecordedDropPhases.tsv" For Append As #outputFile
+    If LOF(outputFile) = 0 Then Print #outputFile, "index" & vbTab & "factor" & vbTab & "phase" & vbTab & _
+        "span" & vbTab & "spacing" & vbTab & "uncertainty" & vbTab & "absolute_floor"
+    Dim older() As Double, finish() As Double, prior() As Double, motion() As Double, phase() As Double, actual() As Double
+    Dim width As Double, coordinate As Double, estimate As Double, floor As Double, span As Variant, incoming As Long, i As Long
+    prior = accepted(count)
+    For Each span In Array(1, 4, 8)
+        If count > CLng(span) Then
+            For incoming = 0 To 1
+                older = accepted(count - CLng(span) + incoming)
+                finish = prior
+                If incoming = 1 Then finish = field
+                motion = finish
+                For i = 1 To UBound(motion): motion(i) = finish(i) - older(i): Next i
+                width = 0#: estimate = 0#: floor = 0#
+                If solver.SelectSpatialDirectionControl(older, finish, motion, phase, coordinate, width) Then
+                    coordinate = 0#
+                    For i = 1 To UBound(phase): coordinate = coordinate + phase(i) * field(i): Next i
+                    If solver.TryRecordedPhaseResponse(offset, direction, phase, coordinate, width, factor, field, _
+                            STRESS_TOLERANCE, RELATIVE_TOLERANCE, estimate, actual) Then
+                        If Not solver.TryEstimateAbsoluteLoadUncertainty(STRESS_TOLERANCE, floor) Then floor = 0#
+                    End If
+                End If
+                Print #outputFile, CStr(index) & vbTab & TestReplayNumber(factor) & vbTab & _
+                    IIf(incoming = 1, "incoming", "prior") & vbTab & CStr(span) & vbTab & _
+                    TestReplayNumber(width) & vbTab & TestReplayNumber(estimate) & vbTab & TestReplayNumber(floor)
+            Next incoming
+        End If
+    Next span
+    Close #outputFile
+    ' Перед принятием восстанавливаем обычного кандидата без фазового ограничения.
+    If Not solver.TryCheckForceField(load, field, STRESS_TOLERANCE, RELATIVE_TOLERANCE) Then _
+        Err.Raise 5, , "Не восстановлено исходное поле после сравнения фаз."
+End Sub

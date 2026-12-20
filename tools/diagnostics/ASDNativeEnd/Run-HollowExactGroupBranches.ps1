@@ -16,6 +16,7 @@ param(
     [switch]$CompareWorksheetFixedWindow,
     [switch]$ExportWorksheetMaterialReplay,
     [switch]$MeasureRecordedMaterialProof,
+    [ValidatePattern('^\d+(,\d+)*$')][string]$MeasureRecordedDropPhasesAt,
     [switch]$FollowRecordedWorksheet,
     [switch]$FollowWorksheetWindowReserve,
     [switch]$ColdWorksheetWindowReserve,
@@ -198,6 +199,11 @@ if ($CompareWorksheetFixedWindow -and !$CompareWorksheetOutgoingTangent) {
 }
 if ($ExportWorksheetMaterialReplay -and !$ReplayWorksheetFieldsPath) { throw 'Для передачи материала нужна принятая история.' }
 if ($MeasureRecordedMaterialProof -and !$ReplayWorksheetFieldsPath) { throw 'Для оценки погрешности нужна принятая история.' }
+if ($MeasureRecordedDropPhasesAt) {
+    if (!$ReplayWorksheetFieldsPath) { throw 'Для сравнения фаз нужна принятая история.' }
+    $dropPhaseIndices = @($MeasureRecordedDropPhasesAt.Split(',') | ForEach-Object { [int]$_ } | Sort-Object -Unique)
+    if ($dropPhaseIndices[0] -lt 3) { throw 'Сравнение фаз начинается с третьего принятого поля.' }
+}
 if ($FollowRecordedWorksheet -and (!$ReplayWorksheetFieldsPath -or $ReplayWorksheetStepAfter -ne 0 -or
         $CompareWorksheetPhaseDirections -or !$KeepStockPostTargetOrder)) {
     throw 'Продолжение с опоры требует сохранённой истории и действующих исходников решателя.'
@@ -1579,6 +1585,18 @@ if ($ReplayWorksheetFieldsPath) {
         $helper = $helper.Replace($accept, $measure + "`n" + $accept) + "`n" +
             (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TestRecordedMaterialProof.txt') -Raw -Encoding UTF8)
     }
+    if ($MeasureRecordedDropPhasesAt) {
+        $accept = '        solver.AcceptStep'
+        if ([regex]::Matches($helper, [regex]::Escape($accept)).Count -ne 1) { throw 'Не найдено принятие сохранённого поля.' }
+        $measure = @'
+        If InStr(1, ",{INDICES},", "," & CStr(stepIndex) & ",") > 0 Then
+            If fraction <> 1# Then Err.Raise 5, , "Для оценки нужен путь с полностью приложенной постоянной частью."
+            TestMeasureRecordedDropPhases solver, accepted, field, load, offset, direction, factors(stepIndex)
+        End If
+'@.Replace('{INDICES}', ($dropPhaseIndices -join ','))
+        $helper = $helper.Replace($accept, $measure + "`n" + $accept) + "`n" +
+            (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TestRecordedDropPhases.txt') -Raw -Encoding UTF8)
+    }
     if ($FollowRecordedWorksheet) {
         $site = '    branch.Initialize solver, firstPath, INITIAL_STEPS, STEP_ATTEMPTS, maxIterations, STRESS_TOLERANCE, RELATIVE_TOLERANCE, True'
         if ([regex]::Matches($section, [regex]::Escape($site)).Count -ne 1) { throw 'Недоступен вход продолжения с опоры.' }
@@ -1960,6 +1978,16 @@ try {
         if ($CompareWorksheetFixedWindow) { $passport['CompareWorksheetFixedWindow'] = $true }
         $passport['ExportWorksheetMaterialReplay'] = [bool]$ExportWorksheetMaterialReplay
         $passport['MeasureRecordedMaterialProof'] = [bool]$MeasureRecordedMaterialProof
+        if ($MeasureRecordedDropPhasesAt) {
+            $dropPhases = @(Import-Csv -LiteralPath (Join-Path $case 'TestRecordedDropPhases.tsv') -Delimiter "`t")
+            foreach ($index in $dropPhaseIndices) {
+                $expectedPhases = if ($index -gt 9) { 6 } elseif ($index -gt 5) { 4 } else { 2 }
+                if (@($dropPhases | Where-Object { [int]$_.index -eq $index }).Count -ne $expectedPhases) {
+                    throw "Не записаны все оценки для поля $index."
+                }
+            }
+            $passport['MeasureRecordedDropPhasesAt'] = $dropPhaseIndices
+        }
         $passport['FollowRecordedWorksheet'] = [bool]$FollowRecordedWorksheet
         $passport['FollowWorksheetWindowReserve'] = [bool]$FollowWorksheetWindowReserve
         $passport['RecordedReserveSpan'] = $(if ($FollowWorksheetWindowReserve) { $RecordedReserveSpan } else { $null })
