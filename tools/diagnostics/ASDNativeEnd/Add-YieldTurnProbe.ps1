@@ -7,10 +7,13 @@ param(
     [Parameter(Mandatory)][double]$MaximumWidth,
     [Parameter(Mandatory)][int]$PhaseCalls,
     [switch]$FitDirection,
-    [switch]$ColdStart
+    [switch]$ColdStart,
+    [switch]$RefreshDirection,
+    [switch]$TraceWindowTrials
 )
 
-$Source = & (Join-Path $PSScriptRoot 'Add-NativeWindowTrace.ps1') -Source $Source -BranchWriter $BranchWriter -ReplayInitialWindow:(!$ColdStart)
+$Source = & (Join-Path $PSScriptRoot 'Add-NativeWindowTrace.ps1') -Source $Source -BranchWriter $BranchWriter `
+    -ReplayInitialWindow:(!$ColdStart) -TraceWindowTrials:$TraceWindowTrials
 $compute = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TestComputeYieldDirection.txt') -Raw -Encoding UTF8
 if ($ColdStart) {
     $start = '                If mWindowFirstIndex = 0 Then mWindowFirstIndex = mFields.Count'
@@ -26,7 +29,23 @@ if ($ColdStart) {
                     End If
                 End If
 '@
-    return $Source.Replace($start, $cold.Replace("`r`n", "`n")) + "`n" + $compute + "`n" +
+    $Source = $Source.Replace($start, $cold.Replace("`r`n", "`n"))
+    if ($RefreshDirection) {
+        $step = '            If AdvanceWindow(factor) Then AdvanceContinuation = True: Exit Function'
+        if ($Source.Split([string[]]@($step), [StringSplitOptions]::None).Length -ne 2) {
+            throw 'Недоступна точка повторной ориентации фазового шага.'
+        }
+        $refresh = @'
+            If mWindowUseLastStep And TestYieldLoadTurnsUp(factor) Then
+                If TestTryColdYieldEntrance(factor, True) Then
+                    AdvanceContinuation = True
+                    Exit Function
+                End If
+            End If
+'@
+        $Source = $Source.Replace($step, $refresh.Replace("`r`n", "`n") + "`n" + $step)
+    }
+    return $Source + "`n" + $compute + "`n" +
         (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TestColdYieldEntrance.txt') -Raw -Encoding UTF8)
 }
 $replay = '    mSolver.UseJointSpectralTangent'

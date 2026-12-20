@@ -60,6 +60,7 @@ param(
     [switch]$ProbeYieldTurn,
     [switch]$FitYieldDirection,
     [switch]$ColdYieldEntrance,
+    [switch]$RefreshColdYieldDirection,
     [switch]$ColdWindowHandoff,
     [switch]$KeepStockFieldContinuation,
     [switch]$ReturnToStockOnWindowFailure,
@@ -156,6 +157,7 @@ if ($ColdYieldEntrance -and (!$UseCurrentSolverSources -or !$FollowPhase -or $Co
         $ProbeYieldTurn -or $ProbeDirections -or $ProbeSeeds -or $CoreWindowCorrection -or $usesPhaseSpan)) {
     throw 'Холодный вход с касательной проверяется отдельным пуском текущих модулей.'
 }
+if ($RefreshColdYieldDirection -and !$ColdYieldEntrance) { throw 'Повторная смена оси проверяется с холодным входом в направленную фазу.' }
 if ($ProbeSeeds -and (!$FollowPhase -or !$ArcMinimax -or $ProbeDirections -or $PhaseDirection -ne 'Window')) {
     throw 'Сравнение прогнозов требует отдельной пробы минимаксного корректора с оконной фазой.'
 }
@@ -186,7 +188,9 @@ if ($ExtendFixedPhaseBudget -and !$OrthogonalPhaseTrust) {
 }
 if ($ShortFirstFixedPhaseStage -and !$ExtendFixedPhaseBudget) { throw 'Доли первой стадии сравниваются при одинаковом бюджете точной фазы.' }
 if ($LimitFixedPhaseGrowth -and !$ShortFirstFixedPhaseStage) { throw 'Рост доли сравнивается при одном и том же коротком старте.' }
-if ($TraceWindowTrials -and !$CoreWindowContinuation) { throw 'Запись проб относится к штатному оконному продолжению.' }
+if ($TraceWindowTrials -and !$CoreWindowContinuation -and !$ColdYieldEntrance) {
+    throw 'Запись проб относится к штатному оконному продолжению.'
+}
 if ($PreferShortWindowAfterContraction -and !$TraceWindowTrials) { throw 'Выбор короткой пробы проверяется с записью всех попыток.' }
 if ($UseBestFixedStageForecast -and (!$LimitFixedPhaseGrowth -or !$TraceWindowTrials)) {
     throw 'Прогноз точной фазы сравнивается при том же регуляторе и записи проб.'
@@ -977,7 +981,8 @@ if ($ProbeYieldTurn -or $ColdYieldEntrance) {
     $codes['CCoupledFieldContinuation'] = & (Join-Path $PSScriptRoot 'Add-YieldTurnProbe.ps1') `
         -Source (Read-Code (Join-Path $root 'src/Solver/CCoupledFieldContinuation.cls')) -BranchWriter $writer `
         -InitialWidth ($InitialPhasePermille / 1000) -MaximumWidth ($MaximumPhasePermille / 1000) -PhaseCalls $PhaseCalls `
-        -FitDirection:$FitYieldDirection -ColdStart:$ColdYieldEntrance
+        -FitDirection:$FitYieldDirection -ColdStart:$ColdYieldEntrance -RefreshDirection:$RefreshColdYieldDirection `
+        -TraceWindowTrials:$TraceWindowTrials
     $codes['CCoupledNewtonSolver'] += "`n" + (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TestYieldDirectionNewton.txt') -Raw -Encoding UTF8)
 }
 if ($ExactAdjacentPhase -and ($ReplayInitialWindow -or $ExtendFixedPhaseBudget)) {
@@ -1143,6 +1148,7 @@ try {
         ProbeYieldTurn = [bool]$ProbeYieldTurn
         FitYieldDirection = ($FitYieldDirection -or $ColdYieldEntrance)
         ColdYieldEntrance = [bool]$ColdYieldEntrance
+        RefreshColdYieldDirection = [bool]$RefreshColdYieldDirection
         DefectFraction = $DefectFraction; DefectStageShare = $DefectStageShare; ColdWindowHandoff = [bool]$ColdWindowHandoff;
         KeepStockFieldContinuation = [bool]$KeepStockFieldContinuation
         WindowSlopeByFieldDistance = [bool]$WindowSlopeByFieldDistance

@@ -1,6 +1,6 @@
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
-' Проверяет первый шаг направленной фазы в холодном продолжении, затем возвращает штатное правило окна.
-Private Function TestTryColdYieldEntrance(ByRef factor As Double) As Boolean
+' Проверяет шаг по направленной касательной. При входе сравнивает его с оконной секущей, далее с последним приращением.
+Private Function TestTryColdYieldEntrance(ByRef factor As Double, Optional ByVal useLastStep As Boolean = False) As Boolean
     Const SHORT_START As Double = 0.125
     Dim anchor() As Double, older() As Double, previous() As Double, incoming() As Double, windowPhase() As Double
     Dim direction() As Double, phase() As Double, field() As Double, load(1 To 6) As Double
@@ -11,6 +11,7 @@ Private Function TestTryColdYieldEntrance(ByRef factor As Double) As Boolean
     revision = mSolver.AcceptedRevision: pointIndex = mFields.Count
     anchor = mFields(pointIndex): previous = mFields(pointIndex - 1)
     olderIndex = CLng(GeomMax(mVariableStart + 1, pointIndex - (LONG_WINDOW - 1)))
+    If useLastStep Then olderIndex = pointIndex - 1
     older = mFields(olderIndex): incoming = anchor
     For i = 1 To UBound(anchor): incoming(i) = anchor(i) - older(i): Next i
     If Not mSolver.SelectSpatialDirectionControl(older, anchor, incoming, windowPhase, origin, spacing) Then Exit Function
@@ -20,6 +21,7 @@ Private Function TestTryColdYieldEntrance(ByRef factor As Double) As Boolean
     If cosine <= 0# Or cosine >= 0.5 Then Exit Function
     width = GeomMin(SHORT_START * mWindowWidth, mSolver.SpatialFieldDistance(previous, anchor))
     If width <= 0# Then Exit Function
+    TestRecordColdYieldMotion pointIndex, factor, cosine, direction, spacing, rate
     For cut = 0 To 4
         If mBudget.IsExpired Then Exit Function
         field = anchor: guess = factor + rate * width
@@ -48,3 +50,32 @@ Private Function TestTryColdYieldEntrance(ByRef factor As Double) As Boolean
         width = 0.5 * width
     Next cut
 End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Допускает повторное чтение касательной при возобновлении роста после принятого спада.
+Private Function TestYieldLoadTurnsUp(ByVal factor As Double) As Boolean
+    Dim index As Long, previousFactor As Double, olderFactor As Double, fraction As Double
+    index = mTrace.Count
+    If index < mWindowFirstIndex + 2 Then Exit Function
+    mTrace.ReadPoint index - 1, fraction, previousFactor
+    If fraction <> 1# Or factor <= previousFactor Then Exit Function
+    mTrace.ReadPoint index - 2, fraction, olderFactor
+    TestYieldLoadTurnsUp = (fraction = 1# And previousFactor < olderFactor)
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Хранит единичное физическое направление каждой попытки смены фазы с привязкой к принятому полю.
+Private Sub TestRecordColdYieldMotion(ByVal index As Long, ByVal factor As Double, ByVal cosine As Double, _
+        ByRef direction() As Double, ByVal spacing As Double, ByVal rate As Double)
+    Dim channel As Long, i As Long, component As Double, unitLoad As Double
+    unitLoad = 0.001 * rate
+    channel = FreeFile
+    Open ThisWorkbook.Path & "\TestColdYieldMotions.bin" For Binary Access Write As #channel
+    Seek #channel, LOF(channel) + 1
+    Put #channel, , index: Put #channel, , factor: Put #channel, , cosine: Put #channel, , unitLoad
+    For i = 1 To UBound(direction)
+        component = 0.001 * direction(i) / spacing
+        Put #channel, , component
+    Next i
+    Close #channel
+End Sub
