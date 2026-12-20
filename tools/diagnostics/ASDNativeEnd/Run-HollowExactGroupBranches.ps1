@@ -126,6 +126,7 @@ param(
     [switch]$AdvanceNearbyMaterialOnSlowdown,
     [switch]$CurrentNearbyMaterialOrder,
     [switch]$DeferNearbyRectangularReserve,
+    [switch]$DeferRepeatedNearbyRectangularReserve,
     [switch]$EarlyShortSecantAfterTangentFail,
     [switch]$RequireResolvedSecantWidth,
     [switch]$ClampRecentWidthToPhaseRange,
@@ -424,7 +425,7 @@ if (($AdvanceNearbyMaterialAtFirstDecline -or $RequireMeasuredMaterialStepScale)
 if ($CurrentNearbyMaterialOrder -and (!$UseCurrentColdPhaseCore -or !$AdvanceNearbyMaterialOnSlowdown)) {
     throw 'Сравнение с текущей очередностью требует штатной ветви и ранней материальной пробы.'
 }
-if ($DeferNearbyRectangularReserve -and (!$UseCurrentColdPhaseCore -or !$CoreWindowContinuation -or !$ProfileStockField)) {
+if (($DeferNearbyRectangularReserve -or $DeferRepeatedNearbyRectangularReserve) -and (!$UseCurrentColdPhaseCore -or !$CoreWindowContinuation -or !$ProfileStockField)) {
     throw 'Отложенная прямоугольная поправка проверяется на штатной ветви с профилем.'
 }
 if ($EarlyShortSecantAfterTangentFail -and (!$UseCurrentColdPhaseCore -or !$CoreWindowContinuation -or !$ProfileStockField)) {
@@ -1110,8 +1111,9 @@ if ($TerminalWitness -or ($FollowPhase -and !$ProbeYieldTurn -and !$ColdYieldEnt
             -TraceTensilePhase:$TraceTensilePhase -PreferHalfTensilePhase:$PreferHalfTensilePhase `
             -KeepTensileTrustTrial:$KeepTensileTrustTrial
     }
-    if ($DeferNearbyRectangularReserve) {
-        $continuation = & (Join-Path $PSScriptRoot 'Add-DeferredNearbyReserve.ps1') -Source $continuation
+    if ($DeferNearbyRectangularReserve -or $DeferRepeatedNearbyRectangularReserve) {
+        $continuation = & (Join-Path $PSScriptRoot 'Add-DeferredNearbyReserve.ps1') -Source $continuation `
+            -AfterFirstFailure:$DeferRepeatedNearbyRectangularReserve
     }
     if ($EarlyShortSecantAfterTangentFail) {
         $site = '                    ElseIf cut = MAX_STEP_CUTS \ 2 And lastLength < nominal Then'
@@ -1841,6 +1843,7 @@ try {
         AdvanceNearbyMaterialOnSlowdown = [bool]$AdvanceNearbyMaterialOnSlowdown
         CurrentNearbyMaterialOrder = [bool]$CurrentNearbyMaterialOrder
         DeferNearbyRectangularReserve = [bool]$DeferNearbyRectangularReserve
+        DeferRepeatedNearbyRectangularReserve = [bool]$DeferRepeatedNearbyRectangularReserve
         EarlyShortSecantAfterTangentFail = [bool]$EarlyShortSecantAfterTangentFail
         RequireResolvedSecantWidth = [bool]$RequireResolvedSecantWidth
         ClampRecentWidthToPhaseRange = [bool]$ClampRecentWidthToPhaseRange
