@@ -1556,9 +1556,8 @@ try {
         if (!$readbackError) {
             try {
                 $names = $book.Names
-                $anchor = if ($names) { $names.Item('rngStrengthSummaryAnchor') }
-                $range = if ($anchor) { $anchor.RefersToRange }
-                if ($range) {
+                $range = $names.Item('rngStrengthSummaryAnchor').RefersToRange
+                if ($null -ne $range) {
                     $result = $range.Cells.Item(1,1).Resize(1,55).Value2
                     $passport['Strength'] = @(for ($i = 1; $i -le 55; $i++) { $result.GetValue(1, $i) })
                     if ($ReadCapacityFields) {
