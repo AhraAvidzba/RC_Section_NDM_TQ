@@ -125,6 +125,8 @@ param(
     [switch]$ProfileTangentReuse,
     [switch]$ProfileSpatialAssembly,
     [switch]$TrustChordStep,
+    [switch]$MinimaxProjectedReactions,
+    [switch]$CoupleProjectedReactions,
     [switch]$PostPeakArcGrowth,
     [ValidateSet('Window','Last','Tangent','TangentThenWindow','FiniteTangent','WindowThenLast')][string]$PhaseDirection = 'Window',
     [ValidateRange(0.001,2.0)][double]$InitialPhasePermille = 0.05,
@@ -395,6 +397,10 @@ if ($ProfileTangentReuse -and !$ProfileStockField) { throw 'Профиль по�
 if ($ProfileSpatialAssembly -and !$ProfileStockField) { throw 'Профиль сборки требует записи счётчиков штатных шагов.' }
 if ($TrustChordStep -and (!$KeepStockPostTargetOrder -or !$ProfileSpatialAssembly -or $ReserveLinearization)) {
     throw 'Проверка хордовой поправки требует штатного решателя и профиля сборки.'
+}
+if ($MinimaxProjectedReactions -and !$KeepStockPostTargetOrder) { throw 'Проверка реакций требует штатных проектированных уравнений.' }
+if ($CoupleProjectedReactions -and (!$MinimaxProjectedReactions -or $ReserveLinearization)) {
+    throw 'Совместная поправка реакций требует проверки реакций без отдельного резерва линеаризации.'
 }
 if ($PostPeakArcGrowth -and (!$ColdWindowHandoff -or !$usesPhaseSpan)) {
     throw 'Рост шага после пика проверяется в холодном продолжении с фазовым диапазоном.'
@@ -1189,6 +1195,16 @@ if ($TrustChordStep) {
     $codes['CCoupledHybridSolver'] = $probe.Hybrid
     $codes['CCoupledNewtonSolver'] = $probe.Newton
 }
+if ($MinimaxProjectedReactions) {
+    $codes['CCoupledProjectedEquations'] = & (Join-Path $PSScriptRoot 'Add-MinimaxProjectedReactions.ps1') `
+        -Source $codes['CCoupledProjectedEquations']
+}
+if ($CoupleProjectedReactions) {
+    $probe = & (Join-Path $PSScriptRoot 'Add-CoupledProjectedReactionStep.ps1') -Hybrid $codes['CCoupledHybridSolver'] `
+        -Equations $codes['CCoupledProjectedEquations']
+    $codes['CCoupledHybridSolver'] = $probe.Hybrid
+    $codes['CCoupledProjectedEquations'] = $probe.Equations
+}
 if ($KeepTensileTrustTrial) {
     $codes['CCoupledNewtonSolver'] = & (Join-Path $PSScriptRoot 'Add-TensileTrustProbe.ps1') -Source $codes['CCoupledNewtonSolver']
 }
@@ -1618,6 +1634,8 @@ try {
         ProfileTangentReuse = [bool]$ProfileTangentReuse
         ProfileSpatialAssembly = [bool]$ProfileSpatialAssembly
         TrustChordStep = [bool]$TrustChordStep
+        MinimaxProjectedReactions = [bool]$MinimaxProjectedReactions
+        CoupleProjectedReactions = [bool]$CoupleProjectedReactions
         InterleaveArc = [bool]$InterleaveArc; AdaptiveArcOrder = [bool]$AdaptiveArcOrder; ComparePeakPhases = [bool]$ComparePeakPhases
         PeakSupportProbe = [bool]$PeakSupportProbe; CaptureRefinedDropField = [bool]$CaptureRefinedDropField
         RetainArcSeed = [bool]$RetainArcSeed }

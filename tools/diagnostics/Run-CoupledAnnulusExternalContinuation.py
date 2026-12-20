@@ -177,6 +177,36 @@ def correct_load_coordinate(law, value, seed, width, offset, direction, scale, c
     return value, check
 
 
+def minimize_weak_reactions(reaction, weak, tolerance, scale, require_time=None):
+    """Ищет поправку линейных реакций по максимуму абсолютных слабых остатков."""
+    columns = reaction / scale
+    count = reaction.shape[1]
+    options = {} if require_time is None else {'time_limit': require_time()}
+    inequalities = np.c_[np.vstack((columns, -columns)), -np.ones(2 * len(weak))]
+    result = linprog(np.r_[np.zeros(count), 1.], A_ub=inequalities, b_ub=np.r_[-weak, weak] / tolerance,
+                     bounds=[(None, None)] * count + [(0., None)], method='highs', options=options)
+    if not result.success:
+        return np.zeros(count)
+    correction = result.x[:-1] * tolerance / scale
+    if np.max(np.abs(weak + reaction @ correction)) < np.max(np.abs(weak)):
+        return correction
+    return np.zeros(count)
+
+
+def verify_weak_reactions(law, coordinates, target, check, scale, require_time):
+    """Использует тот же физический допуск и уже рассчитанный отклик текущего поля."""
+    if check['weak'] <= check['tolerance']:
+        return check
+    raw = law.linear @ coordinates - law.load @ target + np.einsum('spci,spc->i', law.weights, law.material.sigma)
+    reaction, *_ = np.linalg.lstsq(law.reaction, -raw, rcond=None)
+    weak = raw + law.reaction @ reaction
+    correction = minimize_weak_reactions(law.reaction, weak, check['tolerance'], scale, require_time)
+    maximum = float(np.max(np.abs(raw + law.reaction @ (reaction + correction))))
+    if maximum < check['weak']:
+        check = dict(check, weak=maximum, least_squares_weak=check['weak'])
+    return check
+
+
 def tangent_direction(law, witness, sample, previous_direction, target, load_direction, load_scale, physical_basis,
                       require_time, soft_tangent_subspace=False):
     """Ищет направление с наименьшим ростом невязки при приведённых единицах поля и нагрузки."""
@@ -282,7 +312,7 @@ def solve_phase_linear(objective, rows, bounds, variable_bounds, equality, requi
                          **equality, method='highs', options={'time_limit': require_time()})
         if not result.success:
             return result
-        position = origin + result.x[:-2]
+        position = origin + result.x[:len(origin)]
         distance = np.linalg.norm(position)
         if distance <= 2.5:
             return result
@@ -292,23 +322,25 @@ def solve_phase_linear(objective, rows, bounds, variable_bounds, equality, requi
             result.message = 'Линейная поправка вышла за физический радиус после восьми отсечений.'
             return result
         normal = position / distance
-        rows = np.vstack((rows, np.r_[normal, 0., 0.]))
+        rows = np.vstack((rows, np.r_[normal, np.zeros(len(result.x) - len(normal))]))
         bounds = np.r_[bounds, 2.5 * (1. - 1.e-7) - normal @ origin]
 
 
 def correct_feasible(law, phase, width, reference, seed, offset, direction, load_scale, physical_basis, require_time,
                      timings, resultant_witness, preferred_residual, adaptive_linear_target, damp_correction,
                      scaled_difference, center_load, minimum_phase_fraction, local_linear_margin=False,
-                     bounded_phase_radius=False, reorient_phase=False):
+                     bounded_phase_radius=False, reorient_phase=False, reaction_scale=None):
     """Ищет малую поправку до допустимой невязки на плоскости или в интервале фаз."""
     value = seed.copy()
     size = len(value)
-    phase_row = np.r_[phase @ physical_basis, 0.]
+    reaction_count = 0 if reaction_scale is None else len(reaction_scale)
+    phase_row = np.r_[phase @ physical_basis, np.zeros(1 + reaction_count)]
     equality = np.r_[phase_row, 0.][None, :]
     phase_window = minimum_phase_fraction < 1.
-    phase_rows = np.vstack((equality, -equality)) if phase_window else np.empty((0, size + 1))
+    phase_rows = np.vstack((equality, -equality)) if phase_window else np.empty((0, size + reaction_count + 1))
     unit = np.eye(size)
-    box = np.c_[np.vstack((unit, -unit)), -np.ones(2 * size)]
+    box = np.c_[np.vstack((unit, -unit)), np.zeros((2 * size, reaction_count)), -np.ones(2 * size)]
+    physical_bounds = [(-1., 1.)] * size + [(None, None)] * reaction_count
     failure = {'step': width}
     residual_history = []
     load_corrections = 0
@@ -331,6 +363,8 @@ def correct_feasible(law, phase, width, reference, seed, offset, direction, load
                 factor = value[-1] * load_scale
                 target = offset + factor * direction
             failure['load_corrections'] = load_corrections
+        if reaction_scale is not None:
+            check = verify_weak_reactions(law, value[:-1], target, check, reaction_scale, require_time)
         projection = float(phase @ (value[:-1] - reference[:-1]))
         phase_error = max(0., minimum_phase_fraction * width - projection, projection - width)
         movement = law.norm(value[:-1] - reference[:-1])
@@ -378,6 +412,11 @@ def correct_feasible(law, phase, width, reference, seed, offset, direction, load
                 force_changes = np.c_[force_tangent @ physical_basis, -direction * load_scale / law.section.scale]
                 weak = np.r_[weak, force_residual]
                 changes = np.vstack((changes, width * force_changes / check['tolerance']))
+        if reaction_scale is not None:
+            # Реакции входят только в слабые уравнения. Длины и фаза относятся к полю деформаций.
+            support = law.reaction / reaction_scale
+            support = np.pad(support, ((0, len(weak) - len(support)), (0, 0)))
+            changes = np.c_[changes, support]
         # Цель линейной поправки оставляет запас для последующей нелинейной проверки.
         margin = min(.95, .98 * preferred_residual)
         if local_linear_margin:
@@ -390,15 +429,15 @@ def correct_feasible(law, phase, width, reference, seed, offset, direction, load
         exact_phase = {} if phase_window else dict(A_eq=equality, b_eq=[(width - projection) / width])
         origin = physical_basis.T @ law.metric @ (value[:-1] - reference[:-1]) / width if bounded_phase_radius else None
         started = monotonic()
-        objective = np.r_[np.zeros(size), 1.]
+        objective = np.r_[np.zeros(size + reaction_count), 1.]
         correction = solve_phase_linear(objective, np.vstack((rows, box, phase_rows)),
                                         np.r_[margin - weak, margin + weak, np.zeros(2 * size), phase_rhs],
-                                        [(-1., 1.)] * size + [(0., 1.)], exact_phase, require_time, origin)
+                                        physical_bounds + [(0., 1.)], exact_phase, require_time, origin)
         if not correction.success and adaptive_linear_target:
             # Если запас недостижим на этой фазе, минимизируем саму невязку в той же области поправок.
             minimax_rows = np.c_[np.vstack((changes, -changes)), -np.ones(2 * len(weak))]
             candidate = solve_phase_linear(objective, np.vstack((minimax_rows, phase_rows)),
-                                           np.r_[-weak, weak, phase_rhs], [(-1., 1.)] * size + [(0., None)],
+                                           np.r_[-weak, weak, phase_rhs], physical_bounds + [(0., None)],
                                            exact_phase, require_time, origin)
             if candidate.success:
                 failure['affine_minimum'] = float(candidate.x[-1])
@@ -406,9 +445,9 @@ def correct_feasible(law, phase, width, reference, seed, offset, direction, load
                     correction = candidate
         timings['linear_program'] += monotonic() - started
         failure['linear_status'] = int(correction.status)
-        if not correction.success or np.max(np.abs(correction.x[:-1])) <= 1.e-10:
+        if not correction.success or np.max(np.abs(correction.x[:size])) <= 1.e-10:
             break
-        delta = width * np.r_[physical_basis @ correction.x[:-2], correction.x[-2]]
+        delta = width * np.r_[physical_basis @ correction.x[:size - 1], correction.x[size - 1]]
         if not damp_correction:
             value += delta
             continue
@@ -420,6 +459,8 @@ def correct_feasible(law, phase, width, reference, seed, offset, direction, load
             candidate_target = offset + candidate[-1] * load_scale * direction
             started = monotonic()
             proof = law.evaluate(candidate[:-1], candidate_target, verify=True)
+            if reaction_scale is not None:
+                proof = verify_weak_reactions(law, candidate[:-1], candidate_target, proof, reaction_scale, require_time)
             timings['response'] += monotonic() - started
             ratio = max(proof['weak'], proof['force_error']) / proof['tolerance']
             if ratio < failure['residual_ratio']:
@@ -438,7 +479,7 @@ def follow_feasible(witness, section, grid, material, limit, rows, loads, offset
                     adaptive_linear_target, damp_correction, chord_span, scaled_difference, center_load,
                     tangent_mode, tangent_lookahead, strain_family, minimum_phase_fraction, *, envelope_phase=None,
                     outgoing_tangent_reserve=False, soft_tangent_subspace=False, local_linear_margin=False,
-                    bounded_phase_radius=False, reorient_phase=False):
+                    bounded_phase_radius=False, reorient_phase=False, minimax_reactions=False):
     """Продолжает ветвь через проверку секущего прогноза и ограниченную линейную поправку."""
     started = monotonic()
 
@@ -449,6 +490,9 @@ def follow_feasible(witness, section, grid, material, limit, rows, loads, offset
         return remaining
 
     law = witness['Equilibrium'](section, material, limit, direction)
+    reaction_scale = np.max(np.abs(law.reaction), axis=0) if minimax_reactions else None
+    if reaction_scale is not None and np.any(reaction_scale <= 0.):
+        raise ValueError('Нулевой столбец реакции линейной связи.')
     if vectorized_criteria:
         law.witness = witness['CompressionWitness'](witness['OPS'], section, material, limit)
     if envelope_phase:
@@ -466,9 +510,13 @@ def follow_feasible(witness, section, grid, material, limit, rows, loads, offset
             law.witness.commit(law.witness.evaluate(row[2:2+section.physical]))
     previous, current = [np.r_[law.coordinates(row[2:]), row[1] / scale] for row in rows[anchor-1:anchor+1]]
     anchor_check = law.evaluate(current[:-1], loads[anchor], verify=True)
-    assert max(anchor_check['weak'], anchor_check['force_error']) <= anchor_check['tolerance']
+    if minimax_reactions:
+        anchor_check = verify_weak_reactions(law, current[:-1], loads[anchor], anchor_check, reaction_scale, require_time)
+    assert max(anchor_check['weak'], anchor_check['force_error']) <= anchor_check['tolerance'], (anchor + 1, anchor_check)
     law.commit(current[:-1])
     zero_increment = law.evaluate(current[:-1], loads[anchor], verify=True)
+    if minimax_reactions:
+        zero_increment = verify_weak_reactions(law, current[:-1], loads[anchor], zero_increment, reaction_scale, require_time)
     fields, accepted = [current.copy()], []
     width = min(maximum_step, law.norm(current[:-1] - previous[:-1]))
     minimum_width = maximum_step / 2**14
@@ -593,7 +641,8 @@ def follow_feasible(witness, section, grid, material, limit, rows, loads, offset
                                                  witness if resultant_constraints else None, preferred_residual,
                                                  adaptive_linear_target, damp_correction, scaled_difference, center_load,
                                                  minimum_phase_fraction, local_linear_margin, bounded_phase_radius,
-                                                 reorient_phase=reorient_phase and not use_energy and strain_phase is None)
+                                                 reorient_phase=reorient_phase and not use_energy and strain_phase is None,
+                                                 reaction_scale=reaction_scale)
                 redirected = report.pop('_orientation_candidate', None)
                 if value is None and redirected is not None:
                     # Отдалённое равновесие используется только для направления пробы.
@@ -609,7 +658,7 @@ def follow_feasible(witness, section, grid, material, limit, rows, loads, offset
                             offset, direction, scale, physical_basis, require_time, timings,
                             witness if resultant_constraints else None, preferred_residual, adaptive_linear_target,
                             damp_correction, scaled_difference, center_load, minimum_phase_fraction,
-                            local_linear_margin, bounded_phase_radius)
+                            local_linear_margin, bounded_phase_radius, reaction_scale=reaction_scale)
                         if value is not None:
                             report = redirected_report
                             report['phase_redirection'] = dict(source_distance=distance, alignment=alignment)
@@ -709,7 +758,8 @@ def run(folder, seconds, maximum_step, anchor_field, jacobian, feasible_correcto
         resultant_constraints, preferred_residual, maximum_trials, adaptive_linear_target, damp_correction,
         resume_reports, chord_span, scaled_difference, center_load, tangent_mode, tangent_lookahead, strain_family,
         minimum_phase_fraction, *, isolated=False, masked=False, envelope_phase=None, outgoing_tangent_reserve=False,
-        soft_tangent_subspace=False, local_linear_margin=False, bounded_phase_radius=False, reorient_phase=False):
+        soft_tangent_subspace=False, local_linear_margin=False, bounded_phase_radius=False, reorient_phase=False,
+        minimax_reactions=False):
     witness = OPERATORS['test_operators']()
     if isolated or masked:
         grid, material, limit, section, rows, offset, direction, source_sha = read_native_case(folder, witness, isolated)
@@ -765,7 +815,8 @@ def run(folder, seconds, maximum_step, anchor_field, jacobian, feasible_correcto
                                          minimum_phase_fraction, envelope_phase=envelope_phase,
                                          outgoing_tangent_reserve=outgoing_tangent_reserve,
                                          soft_tangent_subspace=soft_tangent_subspace, local_linear_margin=local_linear_margin,
-                                         bounded_phase_radius=bounded_phase_radius, reorient_phase=reorient_phase)
+                                         bounded_phase_radius=bounded_phase_radius, reorient_phase=reorient_phase,
+                                         minimax_reactions=minimax_reactions)
     else:
         args = SimpleNamespace(cold=False, fast_criteria=False, start_after_design=anchor - design,
                                seconds=seconds, maximum_step=maximum_step, jacobian=jacobian,
@@ -794,6 +845,8 @@ def run(folder, seconds, maximum_step, anchor_field, jacobian, feasible_correcto
         result['soft_tangent_subspace'] = True
     if bounded_phase_radius:
         result['bounded_phase_radius'] = True
+    if minimax_reactions:
+        result['minimax_reactions'] = True
     if isolated:
         result['isolated_branch_sha256'] = source_sha
         result['load_direction'] = direction.tolist()
@@ -824,6 +877,7 @@ def main():
     parser.add_argument('--local-linear-margin', action='store_true', help='Уменьшать запас линейной поправки рядом с допуском равновесия.')
     parser.add_argument('--bounded-phase-radius', action='store_true', help='Учитывать допустимую длину поля внутри линейной поправки.')
     parser.add_argument('--reorient-phase', action='store_true', help='Переориентировать фазу по уравновешенной пробе вне допустимого радиуса.')
+    parser.add_argument('--minimax-reactions', action='store_true', help='Восстанавливать реакции связей по максимальному слабому остатку.')
     parser.add_argument('--damp-correction', action='store_true', help='Проверять убывание фактической невязки при демпфировании поправки.')
     parser.add_argument('--resume-report', type=Path, action='append',
                         help='Предыдущие истории с полями .npy в порядке записи. Для гибридного поиска выбирается внутренняя опора.')
@@ -878,6 +932,8 @@ def main():
         parser.error('Исходящая касательная требует корректора со слабыми строками и шестью усилиями.')
     if args.soft_tangent_subspace and (not args.feasible_corrector or args.tangent_mode == 'secant'):
         parser.error('Мягкое подпространство требует корректора допустимости с касательным прогнозом.')
+    if args.minimax_reactions and not (args.feasible_corrector and args.resultant_constraints):
+        parser.error('Минимаксная реакция требует корректора со слабыми строками и шестью усилиями.')
     if (args.vectorized_criteria or args.resultant_constraints or args.preferred_residual != 1.
             or args.maximum_trials is not None or args.adaptive_linear_target or args.damp_correction
             or args.chord_span != 1 or args.local_linear_margin or args.bounded_phase_radius or args.reorient_phase
@@ -891,7 +947,8 @@ def main():
                          isolated=args.isolated, masked=args.masked, envelope_phase=args.envelope_phase,
                          outgoing_tangent_reserve=args.outgoing_tangent_reserve,
                          soft_tangent_subspace=args.soft_tangent_subspace, local_linear_margin=args.local_linear_margin,
-                         bounded_phase_radius=args.bounded_phase_radius, reorient_phase=args.reorient_phase)
+                         bounded_phase_radius=args.bounded_phase_radius, reorient_phase=args.reorient_phase,
+                         minimax_reactions=args.minimax_reactions)
     args.output.write_text(json.dumps(result, ensure_ascii=False, allow_nan=False, indent=2) + '\n', encoding='utf-8')
     np.save(args.output.with_suffix('.npy'), fields, allow_pickle=False)
     print(result['status'], len(result['accepted']), result['maximum_admissible_lambda'], result['seconds'])

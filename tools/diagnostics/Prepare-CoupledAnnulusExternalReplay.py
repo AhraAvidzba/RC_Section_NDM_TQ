@@ -20,8 +20,10 @@ def read_history(evidence, members, original, physical, masked, digest, offset, 
     """Сохраняет исходный префикс и соединяет внешние участки только через совпавшие поля."""
     history = original[:, :2 + physical]
     prefix = len(original)
+    minimax_reactions = False
     for member in members:
         result = json.loads(evidence.read(f'{member}.json'))
+        minimax_reactions = minimax_reactions or result.get('minimax_reactions', False)
         fields = np.load(BytesIO(evidence.read(f'{member}.npy')), allow_pickle=False)
         if masked:
             assert result['masked_branch_sha256'] == digest
@@ -38,7 +40,7 @@ def read_history(evidence, members, original, physical, masked, digest, offset, 
         assert np.isfinite(fields).all() and np.isfinite(factors).all() and np.all(factors >= 0.)
         history = np.vstack((history[:anchor], np.c_[np.ones(len(states)), factors, fields[1:]]))
         prefix = min(prefix, anchor)
-    return prefix, history[prefix:]
+    return prefix, history[prefix:], minimax_reactions
 
 
 def prepare(folder, archive, member, output, masked=False, zero_boundary=False, resume_members=()):
@@ -57,8 +59,8 @@ def prepare(folder, archive, member, output, masked=False, zero_boundary=False, 
             inputs = json.loads(reference.read('AnnulusAll6Verified/full-63-1/InputToResults.json'))
         offset, direction = CONTINUATION['load_path'](inputs, grid[1])
     with ZipFile(archive) as evidence:
-        anchor, history = read_history(evidence, (*resume_members, member), original, section.physical,
-                                       masked, digest, offset, direction)
+        anchor, history, minimax_reactions = read_history(evidence, (*resume_members, member), original,
+                                                         section.physical, masked, digest, offset, direction)
     if zero_boundary:
         # Продлеваем последнюю принятую секущую до конца диапазона управления.
         # Длина пробы ограничена предыдущим шагом. Равновесие проверяется при λ = 0.
@@ -72,6 +74,8 @@ def prepare(folder, archive, member, output, masked=False, zero_boundary=False, 
     law = witness['Equilibrium'](section, material, limit, direction)
     law.witness = witness['CompressionWitness'](witness['OPS'], section, material, limit)
     reaction_inverse = np.linalg.pinv(law.reaction)
+    reaction_scale = np.max(np.abs(law.reaction), axis=0) if minimax_reactions else None
+    minimized_reactions = 0
     external = []
     boundary = None
     try:
@@ -86,7 +90,12 @@ def prepare(folder, archive, member, output, masked=False, zero_boundary=False, 
             raw = (law.linear @ coordinates - law.load @ target
                    + np.einsum('spci,spc->i', law.weights, law.material.sigma))
             reaction = -reaction_inverse @ raw
-            weak = np.max(abs(raw + law.reaction @ reaction))
+            weak_rows = raw + law.reaction @ reaction
+            weak = np.max(abs(weak_rows))
+            if minimax_reactions and weak > check['tolerance']:
+                reaction += CONTINUATION['minimize_weak_reactions'](law.reaction, weak_rows, check['tolerance'], reaction_scale)
+                weak = np.max(abs(raw + law.reaction @ reaction))
+                minimized_reactions += 1
             assert max(weak, check['force_error']) <= check['tolerance']
             assert np.max(abs(law.gauge @ field)) <= check['tolerance'] / 30000.
             measures = law.criteria(coordinates)
@@ -106,6 +115,8 @@ def prepare(folder, archive, member, output, masked=False, zero_boundary=False, 
                  sha256=sha256(payload).hexdigest(), maximum_lambda=max(row[1] for row in rows if row[0] == 1.))
     if boundary is not None:
         proof['zero_boundary'] = boundary
+    if minimax_reactions:
+        proof['minimized_reactions'] = minimized_reactions
     print(json.dumps(proof))
 
 
