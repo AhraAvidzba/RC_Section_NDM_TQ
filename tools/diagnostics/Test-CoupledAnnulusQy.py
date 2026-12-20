@@ -22,6 +22,7 @@ TANGENT_ARCHIVE = FIXTURES / 'CoupledAnnulusQyTangentContinuation20261220.zip'
 RESERVE_ARCHIVE = FIXTURES / 'CoupledAnnulusQyTangentReserve20261220.zip'
 NATIVE_TANGENT_ARCHIVE = FIXTURES / 'CoupledAnnulusQyNativeAnchorTangent20261220.zip'
 COLD_TANGENT_RESERVE_ARCHIVE = FIXTURES / 'CoupledAnnulusQyColdAnchorReserve20261220.zip'
+COLD_REBOUND_ARCHIVE = FIXTURES / 'CoupledAnnulusQyColdReboundSecant20261220.zip'
 SOURCE_SHA = 'B8ADD0B448F91965F5FF1FEF819B62F8F44577D0B0AB5E9B39EED6E04BBCFC43'
 NUMBER = r'([-+]?\d+(?:\.\d*)?(?:[Ee][-+]?\d+)?)'
 
@@ -475,6 +476,62 @@ def verify_cold_tangent_reserve(archive, original, reference):
     print('VBA повторил все 85 полей. От поля 49 короткая квадратная проба дала λ = 87.160192.')
 
 
+def verify_cold_rebound(archive, original, reference):
+    passport = json.loads(archive.read('Cold/NativeRun.json'))
+    assert passport['ReadOnly'] and passport['SourceSHA256'] == SOURCE_SHA
+    assert passport['CheckReboundSecant'] and passport['CheckAnchorTangentAfterSecant']
+    assert passport['SearchSeconds'] == 240
+    assert passport['WorksheetPath'] == {
+        'Mask': 32, 'Flags': [0, 0, 0, 0, 0, 1], 'Loads': reference['loadsAtPoint'], 'DropPercent': None,
+    }
+    strength = passport['Strength']
+    assert strength[29] == 'OK' and strength[51] == 'TimeOut'
+    assert all(value is None for value in [*strength[37:44], strength[50]])
+    saved = archive.read('Cold/TestAcceptedBranch.bin')
+    states = read_states(saved)
+    control = read_states(original)
+    assert len(states) == 92 and states[:49] == control[:49] and states[49] != control[49]
+    peak = max(row[1] for row in states)
+    assert isclose(peak, 201.41670696353353, rel_tol=1.e-12) and peak == states[-1][1]
+    probe, = archive.read('Cold/TestReboundSecant.tsv').decode('ascii').splitlines()
+    step = probe.split('\t')
+    assert int(step[0]) == 49 and int(step[4]) == 40 and step[5] == '1'
+    assert isclose(float(step[6]), states[49][1], rel_tol=1.e-12)
+    assert isclose(float(step[7]), float(step[2]), rel_tol=1.e-7)
+
+    replay = json.loads(archive.read('Intermediate/NativeRun.json'))
+    assert replay['ReadOnly'] and replay['SourceSHA256'] == SOURCE_SHA
+    assert replay['ReplayInputSHA256'] == sha256(saved).hexdigest().upper()
+    assert replay['ReplayWorksheetStepAfter'] == 49
+    fields = archive.read('Intermediate/TestRecordedWorksheetFields.tsv').decode('ascii').splitlines()
+    rows = list(DictReader(fields, delimiter='\t'))
+    for row, field in zip(rows, states, strict=True):
+        assert isclose(float(row['factor']), field[1], rel_tol=1.e-12)
+        assert 0. <= float(row['equilibrium']) <= 1. and 0. <= float(row['material']) <= 1.
+    assert isclose(float(rows[-1]['material']), .255839195816231, rel_tol=1.e-9)
+    phases = archive.read('Intermediate/TestRecordedWorksheetPhases.tsv').decode('ascii').splitlines()
+    half, quarter = DictReader(phases, delimiter='\t')
+    assert half['divisions'] == '2' and quarter['divisions'] == '4'
+    assert states[48][1] < float(quarter['factor']) < float(half['factor']) < states[49][1]
+    for row in (half, quarter):
+        assert row['solved'] == '1' and 0. < float(row['distance']) <= 2. * float(row['width'])
+        assert 0. <= float(row['equilibrium']) <= 1. and 0. <= float(row['material']) <= 1.
+    print('Холодный резерв после разворота: λ = 201.416707, проверены 92 поля и две промежуточные точки.')
+
+    all6 = json.loads(archive.read('All6/NativeRun.json'))
+    assert all6['ReadOnly'] and all6['SourceSHA256'] == SOURCE_SHA and all6['CheckReboundSecant']
+    assert all6['WorksheetPath'] == {
+        'Mask': 63, 'Flags': [1, 1, 1, 1, 1, 1], 'Loads': reference['loadsAtPoint'], 'DropPercent': None,
+    }
+    all6_strength = all6['Strength']
+    assert all6_strength[29] == all6_strength[51] == 'OK'
+    assert all6_strength[37:44] == reference['strength'][2][37:44]
+    assert all6['CapacityFieldElements'] == [f'C{i}' for i in range(1, 405)] + [f'R{i}' for i in range(1, 17)]
+    report = archive.read('All6/RC_Section_NDM_execution_report.txt').decode('utf-16')
+    assert 'Материальное ограничение достигнуто' in report and 'физический предел 0.0035' in report
+    print(f'Контроль All6: сохранены предельные усилия при λ = {all6_strength[37]:.6f}.')
+
+
 def main():
     with ZipFile(FIXTURES / 'CircleOpening20261219.zip') as source, ZipFile(ARCHIVE) as archive:
         reference = json.loads(source.read('AnnulusAll6Verified/full-63-1/InputToResults.json'))
@@ -520,8 +577,10 @@ def main():
             verify_tangent_reserve(reserve, reference)
             verify_native_anchor_tangent(native, early_record, json.loads(reserve.read('LateTangent84.json')))
         with ZipFile(COLD_TANGENT_RESERVE_ARCHIVE) as cold_tangent:
-            verify_cold_tangent_reserve(cold_tangent, early_record, json.loads(
-                source.read('AnnulusAll6Verified/full-63-1/InputToResults.json')))
+            geometry_reference = json.loads(source.read('AnnulusAll6Verified/full-63-1/InputToResults.json'))
+            verify_cold_tangent_reserve(cold_tangent, early_record, geometry_reference)
+            with ZipFile(COLD_REBOUND_ARCHIVE) as rebound:
+                verify_cold_rebound(rebound, cold_tangent.read('Cold/TestAcceptedBranch.bin'), geometry_reference)
 
 
 if __name__ == '__main__':

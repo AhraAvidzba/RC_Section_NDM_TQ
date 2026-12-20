@@ -14,6 +14,7 @@ param(
     [switch]$UseRejectedSecantWidth,
     [switch]$CheckSecantBeforeCorrection,
     [switch]$CheckAnchorTangentAfterSecant,
+    [switch]$CheckReboundSecant,
     [switch]$UseCurrentSolverSources,
     [switch]$UseCurrentColdPhaseCore,
     [switch]$CoreWindowCorrection,
@@ -130,6 +131,9 @@ if ($CheckSecantBeforeCorrection -and (!$CheckExpandedSecant -or $UseRejectedSec
 }
 if ($CheckAnchorTangentAfterSecant -and !$CheckSecantBeforeCorrection) {
     throw 'Резерв касательной сравнивается после проверки ранней секущей.'
+}
+if ($CheckReboundSecant -and !$CheckSecantBeforeCorrection) {
+    throw 'Резерв после возобновления роста требует ранней проверки секущей.'
 }
 if ($ArcPlanes -and (!$Combine -or $RelaxTrialCone)) { throw 'Плоскости дуги требуют совместной поправки со строгим радиусом.' }
 if ($ProjectedLoad -and !$Combine) { throw 'Исключение линейной нагрузки требует совместной поправки.' }
@@ -1113,7 +1117,8 @@ if ($TraceWindowAdmission) {
 if ($CheckExpandedSecant) {
     $codes['CCoupledFieldContinuation'] = & (Join-Path $PSScriptRoot 'Use-CheckedExpandedSecant.ps1') `
         -Source $codes['CCoupledFieldContinuation'] -UseRejectedWidth:$UseRejectedSecantWidth `
-        -BeforeCorrection:$CheckSecantBeforeCorrection -AnchorTangentReserve:$CheckAnchorTangentAfterSecant
+        -BeforeCorrection:$CheckSecantBeforeCorrection -AnchorTangentReserve:$CheckAnchorTangentAfterSecant `
+        -ReboundSecant:$CheckReboundSecant
 }
 if ($ReplayWorksheetFieldsPath) {
     $site = '    Set solver = CreateNewtonSolver(response, fc, ft, models, prepareJointArc)'
@@ -1294,6 +1299,7 @@ try {
         CheckExpandedSecant = [bool]$CheckExpandedSecant; UseRejectedSecantWidth = [bool]$UseRejectedSecantWidth
         CheckSecantBeforeCorrection = [bool]$CheckSecantBeforeCorrection
         CheckAnchorTangentAfterSecant = [bool]$CheckAnchorTangentAfterSecant
+        CheckReboundSecant = [bool]$CheckReboundSecant
         CurrentSolverSources = [bool]$UseCurrentSolverSources
         CurrentColdPhaseCore = [bool]$UseCurrentColdPhaseCore
         LoadMinimaxProjectionCheck = $projectionCheck
