@@ -20,6 +20,7 @@ param(
     [switch]$PreferShortWindowAfterContraction,
     [switch]$UseBestFixedStageForecast,
     [switch]$ResumeAcceptedWindow,
+    [switch]$SurveyWindowWidths,
     [switch]$KeepStockPostTargetOrder,
     [switch]$NormalizeCorePostTargetStart,
     [switch]$ReadCapacityFields,
@@ -181,6 +182,7 @@ if ($UseBestFixedStageForecast -and (!$LimitFixedPhaseGrowth -or !$TraceWindowTr
 if ($ResumeAcceptedWindow -and (!$ReplayInitialWindow -or !$PreferShortWindowAfterContraction)) {
     throw 'Восстановление окна требует принятого префикса и того же порядка фазовых проб.'
 }
+if ($SurveyWindowWidths -and !$ResumeAcceptedWindow) { throw 'Порядок обзора ширин проверяется от восстановленной оконной истории.' }
 if ($KeepStockPostTargetOrder -and !$CoreWindowContinuation) {
     throw 'Штатный начальный шаг проверяется с рабочим выбором окна.'
 }
@@ -962,6 +964,12 @@ if ($ExactAdjacentPhase -and ($ReplayInitialWindow -or $ExtendFixedPhaseBudget))
         -ShortFirstFixedPhaseStage:$ShortFirstFixedPhaseStage -LimitFixedPhaseGrowth:$LimitFixedPhaseGrowth `
         -TraceStageForecasts:$TraceWindowTrials -UseBestFixedStageForecast:$UseBestFixedStageForecast
 }
+if ($SurveyWindowWidths) {
+    $surveyed = & (Join-Path $PSScriptRoot 'Add-WindowWidthSurvey.ps1') `
+        -Continuation $codes['CCoupledFieldContinuation'] -Corrector $codes['CCoupledWindowCorrector']
+    $codes['CCoupledFieldContinuation'] = $surveyed.Continuation
+    $codes['CCoupledWindowCorrector'] = $surveyed.Corrector
+}
 if (!$SkipSourceExport) {
     $prepared = [IO.Directory]::CreateDirectory((Join-Path $Output 'Sources')).FullName
     foreach ($name in $codes.Keys) {
@@ -1125,6 +1133,7 @@ try {
         PreferShortWindowAfterContraction = [bool]$PreferShortWindowAfterContraction
         UseBestFixedStageForecast = [bool]$UseBestFixedStageForecast
         ResumeAcceptedWindow = [bool]$ResumeAcceptedWindow
+        SurveyWindowWidths = [bool]$SurveyWindowWidths
         GrowthAfterCheapDefectStage = [bool]$GrowthAfterCheapDefectStage
         DefectGrowthAfterPeakOnly = [bool]$DefectGrowthAfterPeakOnly
         BoundDefectExtrapolation = [bool]$BoundDefectExtrapolation

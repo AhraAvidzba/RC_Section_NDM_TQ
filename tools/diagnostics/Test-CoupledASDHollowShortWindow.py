@@ -15,6 +15,11 @@ REPLAY = 'HollowReplayPhasePreferShortWindow20261220'
 COLD = 'HollowColdPhasePreferShortWindow20261220'
 FORECAST = 'HollowReplayPhaseBestFixedForecast20261220'
 RESUMED = 'HollowReplayPhasePreferShortWindow94Native20261220'
+RESUMED_101 = 'HollowReplayPhasePreferShortWindow101Native20261220'
+RESUMED_108 = 'HollowReplayPhasePreferShortWindow108Verified20261220'
+RESUMED_129 = 'HollowReplayPhasePreferShortWindow129Native20261220'
+SURVEY = 'HollowReplayPhaseSurveyWidths94Native20261220'
+CHECKPOINT = run_path(str(Path(__file__).parent / 'ASDNativeEnd/Prepare-WindowCheckpoint.py'))
 
 
 def verify_trials(case, states, prefer_short):
@@ -82,6 +87,63 @@ def verify_resumed_window(arc, state, pilot):
     print(f'Переход 94→95 после восстановления. {first[11] - resumed_trials[0, 10]:.3f} с.')
 
 
+def verify_resumed_tail(arc, state, pilot, source, name, size, seconds, count, factor, use, expected='TimeOut'):
+    """Сверяет преобразование записи VBA в новую контрольную историю и продолженные равновесия."""
+    run = pilot / name
+    packet = run / 'docs/regression'
+    case = run / 'Cases/full-34-1'
+    history, checkpoint = CHECKPOINT['prepare_checkpoint'](BASE['BASE']['ARCHIVE'], source)
+    assert (packet / 'CondensedPrefix.bin').read_bytes() == history
+    assert (packet / 'WindowCheckpoint.bin').read_bytes() == checkpoint
+    states, rows, status = HOLLOW['WINDOW']['verify_vba_case'](
+        arc, state, pilot, name, size, seconds, ending_material=('растяжения хомута', 'hoop'))
+    assert status == expected and len(states) == count
+    np.testing.assert_allclose([max(states[:, 1]), rows[-1, 6]], [factor, use], atol=1.e-10, rtol=0.)
+    prior = np.loadtxt(pilot / source / 'Cases/full-34-1/TestNativeWindowTrials.csv', delimiter=',', ndmin=2)
+    current = np.loadtxt(case / 'TestNativeWindowTrials.csv', delimiter=',', ndmin=2)
+    first = prior[prior[:, 0] == size][0]
+    np.testing.assert_array_equal(current[0, :6], first[:6])
+    np.testing.assert_allclose(current[0, 7], first[7], atol=1.e-7, rtol=0.)
+    if expected == 'TimeOut':
+        assert current[0, 6] == first[6]
+    else:
+        assert first[8] == 0. and current[0, 8] == 1.
+        assert max(states[:, 1]) == states[-1, 1]
+        stock = pilot / 'HollowColdCurrentWindowCoreIntegratedMaterial20261220' / 'Cases/full-34-1'
+        reference = HOLLOW['WINDOW']['read_field_trace'](stock / 'TestAcceptedBranch.bin')
+        np.testing.assert_array_equal(states[:48], reference[:48])
+        assert states[48, 1] < reference[48, 1] and factor > max(reference[:, 1])
+    if name == RESUMED_101:
+        retry = current[current[:, 0] == 102.]
+        np.testing.assert_array_equal(retry[:, [1, 3, 4, 8]], [
+            [-1., 1., .000125, 0.], [0., 2., .00025, 0.], [0., 1., .00025, 0.], [1., 2., .000125, 1.],
+        ])
+
+
+def verify_width_survey(arc, state, pilot):
+    """Проверяет на одинаковой истории выбор ширины по остатку короткой пробы."""
+    relative_case = Path('Cases/full-34-1')
+    case = pilot / SURVEY / relative_case
+    meta = GUIDE['read'](case / 'NativeRun.json')
+    assert meta['SurveyWindowWidths'] and meta['ResumeAcceptedWindow']
+    states, _, status = HOLLOW['WINDOW']['verify_vba_case'](arc, state, pilot, SURVEY, 94, 115)
+    control = pilot / RESUMED / relative_case
+    control_states = HOLLOW['WINDOW']['read_field_trace'](control / 'TestAcceptedBranch.bin')
+    assert status == 'TimeOut' and len(states) >= 99
+    np.testing.assert_array_equal(states, control_states[:len(states)])
+    trials = np.loadtxt(case / 'TestNativeWindowTrials.csv', delimiter=',', ndmin=2)
+    np.testing.assert_array_equal(trials[:3, [0, 1, 3, 4, 8]], [
+        [94., -4., 3., .00025, 0.], [94., -3., 3., .000125, 0.], [94., -2., 3., .0000625, 0.],
+    ])
+    assert 0. < trials[0, 12] < trials[1, 12] < trials[2, 12]
+    np.testing.assert_array_equal(trials[3, [1, 3, 4, 8]], [-1., 4., .00025, 0.])
+    accepted, = trials[(trials[:, 0] == 94.) & (trials[:, 8] == 1.)]
+    assert accepted[4] == .0000625
+    reference = np.loadtxt(control / 'TestNativeWindowTrials.csv', delimiter=',', ndmin=2)
+    baseline, = reference[(reference[:, 0] == 94.) & (reference[:, 8] == 1.)]
+    assert accepted[11] - trials[0, 10] > baseline[11] - reference[0, 10]
+
+
 def main():
     if not __debug__:
         raise SystemExit('Запустите Python с включёнными проверками assert.')
@@ -108,6 +170,13 @@ def main():
         assert measured[0] > 30. and max(measured[1:]) < 3.
         verify_forecast_control(pilot, control)
         verify_resumed_window(arc, arc['original_history'](initial, ref, 48), pilot)
+        verify_resumed_tail(arc, arc['original_history'](initial, ref, 48), pilot, RESUMED, RESUMED_101,
+                            101, 115, 108, 145.654415517171, .874610598871717)
+        verify_resumed_tail(arc, arc['original_history'](initial, ref, 48), pilot, RESUMED_101, RESUMED_108,
+                            108, 180, 129, 147.963480072531, .931684445603681)
+        verify_resumed_tail(arc, arc['original_history'](initial, ref, 48), pilot, RESUMED_108, RESUMED_129,
+                            129, 240, 151, 151.948689174737, .990834218252875, expected='OK')
+        verify_width_survey(arc, arc['original_history'](initial, ref, 48), pilot)
 
 
 if __name__ == '__main__':
