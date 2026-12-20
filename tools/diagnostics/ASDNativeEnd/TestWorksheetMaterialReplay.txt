@@ -1,0 +1,43 @@
+' ДЛЯ ТЕСТОВ. Передаёт фактические веса, сталь и историю деформаций независимому материалу.
+Private Sub TestExportWorksheetMaterialReplay(ByVal fields As Collection, ByVal models As Object, _
+        ByRef target() As Double, ByRef actual() As Double)
+    Dim channel As Integer, nc As Long, count As Long, steps As Long, i As Long, point As Long, side As Long, index As Long
+    Dim x As Double, y As Double, weight As Double, area As Double, length As Double, group As Long
+    Dim projection(1 To 6) As Double, strain(1 To 6) As Double, steel As CCoupledSteelModel
+    Dim curveStrain() As Double, curveStress() As Double, field() As Double
+    nc = mOperators.ConcretePointCount: count = mOperators.PointCount: steps = fields.Count
+    mASDFlow.TestExportMaterialReplay ThisWorkbook.Path & "\TestHollowMaterial.bin", mConcreteLimits.LimitStrain(True)
+    channel = FreeFile
+    Open ThisWorkbook.Path & "\TestWorksheetForceScales.bin" For Binary Access Write As #channel
+    mOperators.CopyResultantResidualScales area, length
+    Put #channel, , area: Put #channel, , length
+    Close #channel
+
+    channel = FreeFile
+    Open ThisWorkbook.Path & "\TestHollowGrid100.bin" For Binary Access Write As #channel
+    Put #channel, , nc: Put #channel, , count: Put #channel, , steps
+    Put #channel, , mCenterX: Put #channel, , mCenterY
+    For i = 1 To 6: Put #channel, , target(i): Put #channel, , actual(i): Next i
+    For point = 1 To count
+        mOperators.Point point, x, y, weight
+        Put #channel, , x: Put #channel, , y: Put #channel, , weight
+    Next point
+    For point = nc + 1 To count
+        group = mOperators.TransverseGroupAt(point): Put #channel, , group
+        mOperators.SteelProjection point, projection
+        For i = 1 To 6: Put #channel, , projection(i): Next i
+        Set steel = models.Item(mOperators.SteelClassAt(point))
+        steel.CopyCalibrationPoints curveStrain, curveStress
+        For i = 1 To 5: Put #channel, , curveStrain(i): Put #channel, , curveStress(i): Next i
+    Next point
+    For index = 1 To steps
+        field = fields(index)
+        For side = -1 To 1
+            For point = 1 To count
+                mOperators.PointStrainAtStation point, field, side * 0.001, strain
+                For i = 1 To 6: Put #channel, , strain(i): Next i
+            Next point
+        Next side
+    Next index
+    Close #channel
+End Sub

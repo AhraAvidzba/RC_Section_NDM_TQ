@@ -1,15 +1,16 @@
 # ДЛЯ ТЕСТОВ. Сравнивает дешёвую проверку секущего прогноза с очередным сокращением шага.
-param([Parameter(Mandatory)][string]$Source)
+param([Parameter(Mandatory)][string]$Source, [switch]$UseRejectedWidth)
 $site = '            If solved Then' + "`n" + '                solved = TryLocateMaterialCrossing(phase, desiredCoordinate, h, factor, found)'
 if ([regex]::Matches($Source, [regex]::Escape($site)).Count -ne 1) { throw 'Недоступна проверка после отклонения фазовой поправки.' }
 $probe = @'
             If Not solved And predictor = 0 And attempt >= 0 And cut = 2 And stage = fcsUsual And material Is Nothing Then
+                Dim secantWidth As Double: secantWidth = {SECANT_WIDTH}
                 If mDesignIndex > 0 And previousFraction = 1# And factor > previousLoad And lastLength > 0# And _
-                        lastLength <= h / 8# And priorUse < bandFloor And Not mBudget.IsExpired Then
-                    If SecantPredictionsAgree(older, factor, priorFactor, lastLength, span, h) Then
-                        solved = TestCheckExpandedSecant(priorAccepted, anchor, previousLoad, factor, lastLength, h, _
+                        lastLength <= secantWidth / 8# And priorUse < bandFloor And Not mBudget.IsExpired Then
+                    If SecantPredictionsAgree(older, factor, priorFactor, lastLength, span, secantWidth) Then
+                        solved = TestCheckExpandedSecant(priorAccepted, anchor, previousLoad, factor, lastLength, secantWidth, _
                             phase, desiredCoordinate, found, bandFloor)
-                        If solved Then mRejected = mRejected + 1
+                        If solved Then h = secantWidth: mRejected = mRejected + 1
                     End If
                 End If
             End If
@@ -51,4 +52,12 @@ Private Function TestCheckExpandedSecant(ByRef previous() As Double, ByRef ancho
     End If
 End Function
 '@
+$width = 'h'
+if ($UseRejectedWidth) {
+    $correction = "`n" + '            solved = TryCorrection(phase, desiredCoordinate, guess, found, forecast, h, factor, selected, _'
+    if ([regex]::Matches($Source, [regex]::Escape($correction)).Count -ne 1) { throw 'Недоступна исходная ширина фазовой поправки.' }
+    $Source = $Source.Replace($correction, "`n" + '            Dim rejectedPhaseWidth As Double: rejectedPhaseWidth = h' + $correction)
+    $width = 'rejectedPhaseWidth'
+}
+$probe = $probe.Replace('{SECANT_WIDTH}', $width)
 $Source.Replace($site, $probe.Replace("`r`n", "`n") + "`n" + $site) + "`n" + $helper.Replace("`r`n", "`n")

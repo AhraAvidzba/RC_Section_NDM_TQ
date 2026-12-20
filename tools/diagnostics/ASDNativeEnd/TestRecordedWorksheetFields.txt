@@ -1,6 +1,6 @@
 ' ДЛЯ ТЕСТОВ. Повторно проверяет сохранённые поля на подготовленной книге без поиска исходной ветви.
 Private Sub TestReplayWorksheetFields(ByVal solver As CCoupledNewtonSolver, ByVal path As CLoadPathVector, _
-        ByVal degreeCount As Long, ByVal probeAfter As Long, ByVal compareDirections As Boolean)
+        ByVal degreeCount As Long, ByVal probeAfter As Long, ByVal compareDirections As Boolean, ByVal models As Object)
     Dim inputFile As Integer, outputFile As Integer, count As Long, width As Long, stepIndex As Long, i As Long
     Dim accepted As New Collection, factors() As Double, field() As Double, previous() As Double
     Dim offset() As Double, direction() As Double, load(1 To 6) As Double, fraction As Double

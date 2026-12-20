@@ -8,7 +8,9 @@ param(
     [string]$ReplayWorksheetFieldsPath,
     [ValidateRange(0,100000)][int]$ReplayWorksheetStepAfter = 0,
     [switch]$CompareWorksheetPhaseDirections,
+    [switch]$ExportWorksheetMaterialReplay,
     [switch]$CheckExpandedSecant,
+    [switch]$UseRejectedSecantWidth,
     [switch]$UseCurrentSolverSources,
     [switch]$UseCurrentColdPhaseCore,
     [switch]$CoreWindowCorrection,
@@ -112,9 +114,11 @@ if ($ReplayWorksheetStepAfter -gt 0 -and !$ReplayWorksheetFieldsPath) { throw '�
 if ($CompareWorksheetPhaseDirections -and (!$ReplayWorksheetFieldsPath -or $ReplayWorksheetStepAfter -lt 5)) {
     throw 'Для сравнения направлений нужна сохранённая опора после четырёх шагов.'
 }
+if ($ExportWorksheetMaterialReplay -and !$ReplayWorksheetFieldsPath) { throw 'Для передачи материала нужна принятая история.' }
 if ($CheckExpandedSecant -and (!$UseCurrentColdPhaseCore -or $ReplayWorksheetFieldsPath)) {
     throw 'Проверка расширенного секущего шага применяется только в холодном продолжении.'
 }
+if ($UseRejectedSecantWidth -and !$CheckExpandedSecant) { throw 'Не включена проверка расширенного секущего шага.' }
 if ($ArcPlanes -and (!$Combine -or $RelaxTrialCone)) { throw 'Плоскости дуги требуют совместной поправки со строгим радиусом.' }
 if ($ProjectedLoad -and !$Combine) { throw 'Исключение линейной нагрузки требует совместной поправки.' }
 if ($TerminalWitness -and ($Combine -or $FollowPhase -or $PSBoundParameters.ContainsKey('PhaseFraction'))) {
@@ -1096,18 +1100,26 @@ if ($TraceWindowAdmission) {
 }
 if ($CheckExpandedSecant) {
     $codes['CCoupledFieldContinuation'] = & (Join-Path $PSScriptRoot 'Use-CheckedExpandedSecant.ps1') `
-        -Source $codes['CCoupledFieldContinuation']
+        -Source $codes['CCoupledFieldContinuation'] -UseRejectedWidth:$UseRejectedSecantWidth
 }
 if ($ReplayWorksheetFieldsPath) {
     $site = '    Set solver = CreateNewtonSolver(response, fc, ft, models, prepareJointArc)'
     $replay = @'
-    TestReplayWorksheetFields solver, path, mOperators.DegreeCount, {REPLAY_AFTER}, {COMPARE_DIRECTIONS}
+    TestReplayWorksheetFields solver, path, mOperators.DegreeCount, {REPLAY_AFTER}, {COMPARE_DIRECTIONS}, models
     capacity.InitializeSkipped "Диагностическая проверка сохранённых полей завершена.", loadPath
     Exit Function
 '@.Replace('{REPLAY_AFTER}', [string]$ReplayWorksheetStepAfter).Replace('{COMPARE_DIRECTIONS}', [string][bool]$CompareWorksheetPhaseDirections)
     $section = $codes['CCoupledSectionAnalysis']
     if ([regex]::Matches($section, [regex]::Escape($site)).Count -ne 1) { throw 'Недоступна подготовка решателя для повтора полей.' }
     $helper = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TestRecordedWorksheetFields.txt') -Raw -Encoding UTF8
+    if ($ExportWorksheetMaterialReplay) {
+        $closeFiles = '    Close #inputFile: Close #outputFile'
+        if ([regex]::Matches($helper, [regex]::Escape($closeFiles)).Count -ne 1) { throw 'Недоступна принятая история для передачи материала.' }
+        $helper = $helper.Replace($closeFiles, $closeFiles + "`n" + '    TestExportWorksheetMaterialReplay accepted, models, load, actual')
+        $helper += "`n" + (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TestWorksheetMaterialReplay.txt') -Raw -Encoding UTF8)
+        $materialExport = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TestASDExportMaterialReplay.txt') -Raw -Encoding UTF8
+        $codes['CCoupledASDFlow'] += "`n" + $materialExport.Replace("`r`n", "`n")
+    }
     $codes['CCoupledSectionAnalysis'] = $section.Replace($site, $site + "`n" + $replay.Replace("`r`n", "`n")) + "`n" + $helper.Replace("`r`n", "`n")
 }
 if (!$SkipSourceExport) {
@@ -1265,7 +1277,7 @@ try {
     }
     $passport = [ordered]@{ SourceSHA256 = $hash; OwnerPID = $owner; ReadOnly = $true; Formation = $formed; Calculation = $calculated;
         WorksheetPath = $worksheetPath
-        CheckExpandedSecant = [bool]$CheckExpandedSecant
+        CheckExpandedSecant = [bool]$CheckExpandedSecant; UseRejectedSecantWidth = [bool]$UseRejectedSecantWidth
         CurrentSolverSources = [bool]$UseCurrentSolverSources
         CurrentColdPhaseCore = [bool]$UseCurrentColdPhaseCore
         LoadMinimaxProjectionCheck = $projectionCheck
@@ -1359,6 +1371,12 @@ try {
         $passport['ReplayInputSHA256'] = (Get-FileHash -LiteralPath $replayInput).Hash
         $passport['ReplayWorksheetStepAfter'] = $ReplayWorksheetStepAfter
         $passport['CompareWorksheetPhaseDirections'] = [bool]$CompareWorksheetPhaseDirections
+        $passport['ExportWorksheetMaterialReplay'] = [bool]$ExportWorksheetMaterialReplay
+        if ($ExportWorksheetMaterialReplay) {
+            foreach ($name in 'TestHollowGrid100.bin','TestHollowMaterial.bin','TestWorksheetForceScales.bin') {
+                if (!(Test-Path -LiteralPath (Join-Path $case $name) -PathType Leaf)) { throw "Отсутствуют данные $name." }
+            }
+        }
     } elseif ($TerminalWitness -or $FollowPhase) {
         if (!$readbackError) {
             try {

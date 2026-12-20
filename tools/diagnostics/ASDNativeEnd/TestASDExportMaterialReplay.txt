@@ -1,0 +1,24 @@
+' ДЛЯ ТЕСТОВ. Сохраняет деформацию, номинальное напряжение и повреждение в узлах двух ветвей.
+Friend Sub TestExportMaterialReplay(ByVal path As String, ByVal compressionLimit As Double)
+    Dim channel As Integer, singleUpdate As Long, branch As CCoupledConcreteBackbone, side As Long, count As Long, i As Long
+    Dim strain() As Double, nominal() As Double, effective As Double, damage As Double, stress As Double
+    singleUpdate = Abs(CLng(mNativeSingleUpdate))
+    channel = FreeFile
+    Open path For Binary Access Write As #channel
+    Put #channel, , mModulus: Put #channel, , mPoisson: Put #channel, , compressionLimit: Put #channel, , singleUpdate
+    For side = 0 To 1
+        If side = 0 Then Set branch = mTension Else Set branch = mCompression
+        branch.CopyCurve 1#, strain, nominal
+        count = UBound(strain): Put #channel, , count
+        For i = 1 To count
+            damage = 0#
+            ' В начале диаграммы напряжение равно нулю, численный нижний уровень не задаёт повреждение.
+            If strain(i) > 0# Then
+                branch.Stresses strain(i), stress, effective
+                damage = 1# - nominal(i) / effective
+            End If
+            Put #channel, , strain(i): Put #channel, , nominal(i): Put #channel, , damage
+        Next i
+    Next side
+    Close #channel
+End Sub

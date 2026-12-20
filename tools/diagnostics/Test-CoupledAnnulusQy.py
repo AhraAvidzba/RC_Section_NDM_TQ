@@ -14,6 +14,7 @@ FIXTURES = Path(__file__).resolve().parents[2] / 'tests' / 'fixtures'
 ARCHIVE = FIXTURES / 'CoupledAnnulusQyCold20261220.zip'
 REPLAY_ARCHIVE = FIXTURES / 'CoupledAnnulusQyFieldReplay20261220.zip'
 SECANT_ARCHIVE = FIXTURES / 'CoupledAnnulusQySecant20261220.zip'
+CUT_WIDTH_ARCHIVE = FIXTURES / 'CoupledAnnulusQyCutWidth20261220.zip'
 SOURCE_SHA = 'B8ADD0B448F91965F5FF1FEF819B62F8F44577D0B0AB5E9B39EED6E04BBCFC43'
 NUMBER = r'([-+]?\d+(?:\.\d*)?(?:[Ee][-+]?\d+)?)'
 
@@ -150,6 +151,28 @@ def verify_cold_secant(archive, recorded, full):
     print('Холодный повтор отклонил 2 расширенные секущие пробы и воспроизвёл прежние 84 поля.')
 
 
+def verify_cut_width(archive, recorded, full):
+    passport = json.loads(archive.read('Cold/NativeRun.json'))
+    assert passport['ReadOnly'] and passport['SourceSHA256'] == SOURCE_SHA
+    assert passport['CurrentColdPhaseCore'] and passport['CheckExpandedSecant'] and passport['UseRejectedSecantWidth']
+    assert passport['SearchSeconds'] == 240
+    result = passport['Strength']
+    assert result[29] == 'OK' and result[51] == 'TimeOut'
+    assert all(value is None for value in [*result[37:44], result[50]])
+    revised = archive.read('Cold/TestAcceptedBranch.bin')
+    assert revised[:-8 * len(full[-1])] == recorded[:-8 * len(full[-1])]
+    states = read_states(revised)
+    assert states[-1][1] == max(row[1] for row in states) > full[-1][1]
+    trials = archive.read('Cold/TestExpandedSecant.tsv').decode('ascii').splitlines()
+    first, last = [line.split('\t') for line in trials]
+    assert int(first[0]) == 79 and first[6] == '0'
+    assert int(last[0]) == 83 and last[6] == '1'
+    assert isclose(float(last[1]), states[-2][1], rel_tol=1.e-12)
+    assert isclose(float(last[2]), states[-1][1], rel_tol=1.e-12)
+    assert isclose(float(last[4]), .0000544304741331412, rel_tol=1.e-12)
+    print(f'Холодный повтор на исходном делении: первые 83 поля совпали, последнее λ = {states[-1][1]:.9f}.')
+
+
 def main():
     with ZipFile(FIXTURES / 'CircleOpening20261219.zip') as source, ZipFile(ARCHIVE) as archive:
         reference = json.loads(source.read('AnnulusAll6Verified/full-63-1/InputToResults.json'))
@@ -180,6 +203,8 @@ def main():
             verify_phase_comparison(secant, recorded, fields, 'Comparison', 84, .000110732330352788)
             verify_phase_comparison(secant, recorded, fields, 'Comparison83', 83, .000110789104321943)
             verify_cold_secant(secant, recorded, full)
+        with ZipFile(CUT_WIDTH_ARCHIVE) as cut_width:
+            verify_cut_width(cut_width, recorded, full)
 
 
 if __name__ == '__main__':
