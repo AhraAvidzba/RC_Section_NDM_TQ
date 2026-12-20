@@ -20,6 +20,7 @@ FEASIBILITY_ARCHIVE = FIXTURES / 'CoupledAnnulusQyFeasibility20261220.zip'
 ENDPOINT_ARCHIVE = FIXTURES / 'CoupledAnnulusQyEndpointDiagnostics20261220.zip'
 TANGENT_ARCHIVE = FIXTURES / 'CoupledAnnulusQyTangentContinuation20261220.zip'
 RESERVE_ARCHIVE = FIXTURES / 'CoupledAnnulusQyTangentReserve20261220.zip'
+NATIVE_TANGENT_ARCHIVE = FIXTURES / 'CoupledAnnulusQyNativeAnchorTangent20261220.zip'
 SOURCE_SHA = 'B8ADD0B448F91965F5FF1FEF819B62F8F44577D0B0AB5E9B39EED6E04BBCFC43'
 NUMBER = r'([-+]?\d+(?:\.\d*)?(?:[Ee][-+]?\d+)?)'
 
@@ -363,6 +364,67 @@ def verify_tangent_reserve(archive, reference):
     print('Поздний резерв: 438 равновесий, два перехода на касательную и максимум λ = 207.159626.')
 
 
+def verify_native_anchor_tangent(archive, original, external):
+    history = None
+    for anchor, widths in ((84, (8.24392870703015e-5, 4.12196435351508e-5)),
+                           (86, (2.89429280750748e-5, 1.44714640375374e-5))):
+        prefix = f'Anchor{anchor}'
+        passport = json.loads(archive.read(f'{prefix}/NativeRun.json'))
+        assert passport['ReadOnly'] and passport['SourceSHA256'] == SOURCE_SHA
+        assert passport['CurrentSolverSources'] and passport['CompareWorksheetAnchorTangent']
+        assert passport['ReplayWorksheetStepAfter'] == anchor
+        assert passport['ReplayInputSHA256'] == sha256(original).hexdigest().upper()
+        fields = archive.read(f'{prefix}/TestRecordedWorksheetFields.tsv')
+        if history is not None:
+            assert history == fields
+        history = fields
+        phases = archive.read(f'{prefix}/TestRecordedWorksheetPhases.tsv').decode('ascii').splitlines()
+        rows = list(DictReader(phases, delimiter='\t'))
+        expected = [(division, method, rectangular) for division in (2, 4)
+                    for method in ('Last', 'Chord', 'Tangent', 'AnchorTangent') for rectangular in (0, 1)]
+        for row, (division, method, rectangular) in zip(rows, expected, strict=True):
+            assert (int(row['divisions']), row['method'], int(row['rectangular'])) == (division, method, rectangular)
+            assert row['predicted'] == '1' and isclose(float(row['width']), widths[division // 2 - 1], rel_tol=1.e-12)
+            solved = rectangular or (anchor == 86 and division == 4 and method in ('Last', 'Chord'))
+            assert int(row['solved']) == int(solved)
+            if solved:
+                assert 0. < float(row['distance']) <= 2. * float(row['width'])
+                assert 0. <= float(row['equilibrium']) <= 1. and 0. <= float(row['material']) <= 1.
+        for start in (0, 8):
+            forward, anchored = rows[start + 5], rows[start + 7]
+            assert float(anchored['factor']) > float(forward['factor'])
+        if anchor == 86:
+            assert int(rows[1]['calls']) == 160 and int(rows[7]['calls']) == 9
+            assert int(rows[9]['calls']) == 1 and int(rows[15]['calls']) == 8
+    print('VBA: прогнозы в принятом поле и со смещением сверены на полях 84 и 86.')
+
+    passport = json.loads(archive.read('ExternalReplay/NativeRun.json'))
+    recorded = archive.read('ExternalReplay/TestReplayInput.bin')
+    states = read_states(recorded)
+    assert passport['ReadOnly'] and passport['SourceSHA256'] == SOURCE_SHA
+    assert passport['ReplayInputSHA256'] == sha256(recorded).hexdigest().upper()
+    assert passport['ReplayWorksheetStepAfter'] == 0 and passport['LoadMinimaxProjectionCheck'] == 'OK'
+    assert passport['SearchSeconds'] == 240 and passport['WorksheetPath']['Mask'] == 32
+    assert states[:84] == read_states(original)[:84]
+    for saved, field in zip(external['accepted'], states[84:], strict=True):
+        assert field[:2] == (1., saved['lam'])
+
+    fields = archive.read('ExternalReplay/TestRecordedWorksheetFields.tsv').decode('ascii').splitlines()
+    assert fields[:85] == history.decode('ascii').splitlines()[:85]
+    rows = list(DictReader(fields, delimiter='\t'))
+    assert len(rows) == len(states) == 522
+    for index, (row, field) in enumerate(zip(rows, states, strict=True), 1):
+        assert int(row['index']) == index and isclose(float(row['factor']), field[1], rel_tol=1.e-12)
+        assert all(isfinite(float(row[k])) for k in ('N', 'Mx', 'My', 'T', 'Qx', 'Qy', 'distance'))
+        assert all(0 <= float(row[k]) <= 1. for k in ('equilibrium', 'material', 'steel'))
+    peak = max(rows, key=lambda row: float(row['factor']))
+    assert int(peak['index']) == 463
+    assert isclose(float(peak['factor']), 207.1596258510668, rel_tol=1.e-12)
+    assert max(float(row['equilibrium']) for row in rows[84:]) < .97
+    assert isclose(float(rows[-1]['material']), .294601017014673, rel_tol=1.e-9)
+    print('VBA воспроизвёл 438 внешних полей в исходном допуске, максимум λ = 207.159626.')
+
+
 def main():
     with ZipFile(FIXTURES / 'CircleOpening20261219.zip') as source, ZipFile(ARCHIVE) as archive:
         reference = json.loads(source.read('AnnulusAll6Verified/full-63-1/InputToResults.json'))
@@ -397,14 +459,16 @@ def main():
             verify_cut_width(cut_width, recorded, full)
             with ZipFile(EARLY_SECANT_ARCHIVE) as early:
                 verify_early_secant(early, cut_width.read('Cold/TestAcceptedBranch.bin'))
+                early_record = early.read('Cold/TestAcceptedBranch.bin')
         with ZipFile(FEASIBILITY_ARCHIVE) as feasibility:
             reference = verify_feasibility(feasibility)
         with ZipFile(ENDPOINT_ARCHIVE) as endpoint:
             verify_endpoint(endpoint, reference)
         with ZipFile(TANGENT_ARCHIVE) as tangent:
             verify_tangent_continuation(tangent, reference)
-        with ZipFile(RESERVE_ARCHIVE) as reserve:
+        with ZipFile(RESERVE_ARCHIVE) as reserve, ZipFile(NATIVE_TANGENT_ARCHIVE) as native:
             verify_tangent_reserve(reserve, reference)
+            verify_native_anchor_tangent(native, early_record, json.loads(reserve.read('LateTangent84.json')))
 
 
 if __name__ == '__main__':

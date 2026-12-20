@@ -1,6 +1,7 @@
 ' ДЛЯ ТЕСТОВ. Повторно проверяет сохранённые поля на подготовленной книге без поиска исходной ветви.
 Private Sub TestReplayWorksheetFields(ByVal solver As CCoupledNewtonSolver, ByVal path As CLoadPathVector, _
-        ByVal degreeCount As Long, ByVal probeAfter As Long, ByVal compareDirections As Boolean, ByVal models As Object)
+        ByVal degreeCount As Long, ByVal probeAfter As Long, ByVal compareDirections As Boolean, ByVal models As Object, _
+        Optional ByVal compareAnchorTangent As Boolean = False)
     Dim inputFile As Integer, outputFile As Integer, count As Long, width As Long, stepIndex As Long, i As Long
     Dim accepted As New Collection, factors() As Double, field() As Double, previous() As Double
     Dim offset() As Double, direction() As Double, load(1 To 6) As Double, fraction As Double
@@ -40,7 +41,7 @@ Private Sub TestReplayWorksheetFields(ByVal solver As CCoupledNewtonSolver, ByVa
     Next stepIndex
     Close #inputFile: Close #outputFile
     If compareDirections Then
-        TestCompareRecordedWorksheetDirections solver, accepted, factors, probeAfter, offset, direction
+        TestCompareRecordedWorksheetDirections solver, accepted, factors, probeAfter, offset, direction, compareAnchorTangent
     ElseIf probeAfter > 0 Then
         TestProbeRecordedWorksheetStep solver, accepted, factors, probeAfter, offset, direction
     End If
@@ -100,15 +101,17 @@ Private Sub TestProbeRecordedWorksheetStep(ByVal solver As CCoupledNewtonSolver,
     Close #outputFile
 End Sub
 
-' Сопоставляет прогнозы по последней паре, длинной хорде и штатной касательной на двух одинаковых ширинах.
+' Сопоставляет секущие и касательные прогнозы на двух одинаковых ширинах.
 Private Sub TestCompareRecordedWorksheetDirections(ByVal solver As CCoupledNewtonSolver, ByVal accepted As Collection, _
-        ByRef factors() As Double, ByVal anchorIndex As Long, ByRef offset() As Double, ByRef direction() As Double)
+        ByRef factors() As Double, ByVal anchorIndex As Long, ByRef offset() As Double, ByRef direction() As Double, _
+        ByVal compareAnchorTangent As Boolean)
     Dim anchor() As Double, older() As Double, previous() As Double, delta() As Double, chord() As Double
     Dim phase() As Double, prediction() As Double, actual() As Double, field() As Double
     Dim chordLength As Double, localLength As Double, width As Double, aim As Double, guess As Double
     Dim factor As Double, alignment As Double, relativeChange As Double, elapsed As Double, started As Double
     Dim divisions As Long, i As Long, passes As Long, outputFile As Integer, calls As Long, rectangle As Variant, method As Variant
     Dim predicted As Boolean, solved As Boolean, selected As CCoupledFieldPhaseControl, line As String
+    Dim methods As Variant, probeFraction As Double
     anchor = accepted(anchorIndex): older = accepted(anchorIndex - 4): previous = accepted(anchorIndex - 1)
     chord = anchor
     For i = 1 To UBound(chord): chord(i) = anchor(i) - older(i): Next i
@@ -120,15 +123,19 @@ Private Sub TestCompareRecordedWorksheetDirections(ByVal solver As CCoupledNewto
     Print #outputFile, "divisions" & vbTab & "width" & vbTab & "method" & vbTab & "rectangular" & vbTab & _
         "predicted" & vbTab & "guess" & vbTab & "alignment" & vbTab & "solved" & vbTab & "calls" & vbTab & _
         "seconds" & vbTab & "factor" & vbTab & "distance" & vbTab & "equilibrium" & vbTab & "material"
+    methods = Array("Last", "Chord", "Tangent")
+    If compareAnchorTangent Then methods = Array("Last", "Chord", "Tangent", "AnchorTangent")
     For divisions = 2 To 4 Step 2
         width = chordLength / divisions
-        For Each method In Array("Last", "Chord", "Tangent")
+        For Each method In methods
             For Each rectangle In Array(False, True)
                 If Not solver.ReplayAcceptedFields(accepted, anchorIndex) Then Err.Raise 5, , "Не восстановлена история сравнения."
                 started = CDbl(Timer): alignment = 0#: guess = 0#: calls = 0#: solved = False
-                If method = "Tangent" Then
+                If method = "Tangent" Or method = "AnchorTangent" Then
+                    probeFraction = 0#
+                    If method = "Tangent" Then probeFraction = 0.01 * localLength / width
                     predicted = solver.PredictJointArcPlane(offset, direction, previous, anchor, factors(anchorIndex), width, _
-                        0.01 * localLength / width, prediction, guess, phase, aim, passes, relativeChange, singlePass:=True)
+                        probeFraction, prediction, guess, phase, aim, passes, relativeChange, singlePass:=True)
                 Else
                     Dim fromIndex As Long: fromIndex = anchorIndex - 1
                     If method = "Chord" Then fromIndex = anchorIndex - 4

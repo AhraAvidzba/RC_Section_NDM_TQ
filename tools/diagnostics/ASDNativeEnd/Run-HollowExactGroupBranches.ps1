@@ -8,6 +8,7 @@ param(
     [string]$ReplayWorksheetFieldsPath,
     [ValidateRange(0,100000)][int]$ReplayWorksheetStepAfter = 0,
     [switch]$CompareWorksheetPhaseDirections,
+    [switch]$CompareWorksheetAnchorTangent,
     [switch]$ExportWorksheetMaterialReplay,
     [switch]$CheckExpandedSecant,
     [switch]$UseRejectedSecantWidth,
@@ -114,6 +115,9 @@ if ($ReplayWorksheetFieldsPath -and (!$ConfigureWorksheetPath -or !$UseCurrentCo
 if ($ReplayWorksheetStepAfter -gt 0 -and !$ReplayWorksheetFieldsPath) { throw 'Не передан файл сохранённой ветви.' }
 if ($CompareWorksheetPhaseDirections -and (!$ReplayWorksheetFieldsPath -or $ReplayWorksheetStepAfter -lt 5)) {
     throw 'Для сравнения направлений нужна сохранённая опора после четырёх шагов.'
+}
+if ($CompareWorksheetAnchorTangent -and !$CompareWorksheetPhaseDirections) {
+    throw 'Касательная в принятом поле сравнивается на общей фазовой ширине.'
 }
 if ($ExportWorksheetMaterialReplay -and !$ReplayWorksheetFieldsPath) { throw 'Для передачи материала нужна принятая история.' }
 if ($CheckExpandedSecant -and (!$UseCurrentColdPhaseCore -or $ReplayWorksheetFieldsPath)) {
@@ -1110,10 +1114,11 @@ if ($CheckExpandedSecant) {
 if ($ReplayWorksheetFieldsPath) {
     $site = '    Set solver = CreateNewtonSolver(response, fc, ft, models, prepareJointArc)'
     $replay = @'
-    TestReplayWorksheetFields solver, path, mOperators.DegreeCount, {REPLAY_AFTER}, {COMPARE_DIRECTIONS}, models
+    TestReplayWorksheetFields solver, path, mOperators.DegreeCount, {REPLAY_AFTER}, {COMPARE_DIRECTIONS}, models, {COMPARE_ANCHOR_TANGENT}
     capacity.InitializeSkipped "Диагностическая проверка сохранённых полей завершена.", loadPath
     Exit Function
 '@.Replace('{REPLAY_AFTER}', [string]$ReplayWorksheetStepAfter).Replace('{COMPARE_DIRECTIONS}', [string][bool]$CompareWorksheetPhaseDirections)
+    $replay = $replay.Replace('{COMPARE_ANCHOR_TANGENT}', [string][bool]$CompareWorksheetAnchorTangent)
     $section = $codes['CCoupledSectionAnalysis']
     if ([regex]::Matches($section, [regex]::Escape($site)).Count -ne 1) { throw 'Недоступна подготовка решателя для повтора полей.' }
     $helper = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TestRecordedWorksheetFields.txt') -Raw -Encoding UTF8
@@ -1370,13 +1375,14 @@ try {
         }
         if ($ReplayWorksheetStepAfter -gt 0) {
             $phaseData = Join-Path $case 'TestRecordedWorksheetPhases.tsv'
-            $expectedTrials = if ($CompareWorksheetPhaseDirections) { 12 } else { 2 }
+            $expectedTrials = if ($CompareWorksheetAnchorTangent) { 16 } elseif ($CompareWorksheetPhaseDirections) { 12 } else { 2 }
             if (!(Test-Path -LiteralPath $phaseData -PathType Leaf) -or
                 ([IO.File]::ReadAllLines($phaseData)).Length -ne $expectedTrials + 1) { throw 'Не записаны все фазовые пробы.' }
         }
         $passport['ReplayInputSHA256'] = (Get-FileHash -LiteralPath $replayInput).Hash
         $passport['ReplayWorksheetStepAfter'] = $ReplayWorksheetStepAfter
         $passport['CompareWorksheetPhaseDirections'] = [bool]$CompareWorksheetPhaseDirections
+        $passport['CompareWorksheetAnchorTangent'] = [bool]$CompareWorksheetAnchorTangent
         $passport['ExportWorksheetMaterialReplay'] = [bool]$ExportWorksheetMaterialReplay
         if ($ExportWorksheetMaterialReplay) {
             foreach ($name in 'TestHollowGrid100.bin','TestHollowMaterial.bin','TestWorksheetForceScales.bin','TestHollowEquations.bin') {
