@@ -20,12 +20,17 @@ REPLAY = run_path(str(HERE / 'Test-CoupledAnnulusQy.py'))
 OPERATORS = run_path(str(HERE / 'Test-CoupledCompositeMyQx.py'))
 
 
-def load_path(reference, center):
-    n, mx, my, torque, qx, qy = np.array(reference['loadsAtPoint']) * [1.e3, 1.e6, 1.e6, 1.e6, 1.e3, 1.e3]
+def load_path(reference, center, mask=32):
+    """Разделяет силы в точке приложения, затем переносит обе части к центру сечения."""
+    at_point = np.array(reference['loadsAtPoint']) * [1.e3, 1.e6, 1.e6, 1.e6, 1.e3, 1.e3]
+    chosen = [bool(mask & (1 << component)) for component in range(6)]
     x, y = np.array(reference['offset']) - center
-    offset = np.array([n, mx + n * y, my + n * x, torque - y * qx, qx, 0.])
-    direction = np.array([0., 0., 0., x * qy, 0., qy])
-    return offset, direction
+
+    def at_center(loads):
+        n, mx, my, torque, qx, qy = loads
+        return np.array([n, mx + n * y, my + n * x, torque - y * qx + x * qy, qx, qy])
+
+    return at_center(np.where(chosen, 0., at_point)), at_center(np.where(chosen, at_point, 0.))
 
 
 def isolated_load_path(passport, center):
@@ -357,7 +362,7 @@ def correct_feasible(law, phase, width, reference, seed, offset, direction, load
 def follow_feasible(witness, section, grid, material, limit, rows, loads, offset, direction, anchor, seconds, maximum_step,
                     vectorized_criteria, resultant_constraints, preferred_residual, maximum_trials,
                     adaptive_linear_target, damp_correction, chord_span, scaled_difference, center_load,
-                    tangent_mode, tangent_lookahead, strain_family, minimum_phase_fraction):
+                    tangent_mode, tangent_lookahead, strain_family, minimum_phase_fraction, *, envelope_phase=None):
     """Продолжает ветвь через проверку секущего прогноза и ограниченную линейную поправку."""
     started = monotonic()
 
@@ -370,6 +375,12 @@ def follow_feasible(witness, section, grid, material, limit, rows, loads, offset
     law = witness['Equilibrium'](section, material, limit, direction)
     if vectorized_criteria:
         law.witness = witness['CompressionWitness'](witness['OPS'], section, material, limit)
+    if envelope_phase:
+        envelope_class = run_path(str(HERE / 'AnnulusEnvelopeDissipation.py'))['EnvelopeDissipation']
+        envelope = envelope_class(law.witness, section.points[:section.nc, 2])
+        envelope_operators = law.strain[:, :section.nc].reshape(-1, 6, law.basis.shape[1])
+        envelope_attempts = envelope_steps = 0
+        envelope_time = 0.
     scale = 1. / np.linalg.norm(law.load_column)
     physical_basis = np.linalg.solve(np.linalg.cholesky(law.metric).T, np.eye(law.basis.shape[1]))
     for row, strain in zip(rows[:anchor], grid[-1][:anchor], strict=True):
@@ -427,8 +438,29 @@ def follow_feasible(witness, section, grid, material, limit, rows, loads, offset
                 predictor_order = (False, True)
             else:
                 predictor_order = (False,)
-            for use_tangent in predictor_order:
+            phases = [(use_tangent, False) for use_tangent in predictor_order]
+            if envelope_phase in ('primary', 'conditioned'):
+                phases.insert(0, (False, True))
+            elif envelope_phase == 'after_rejection':
+                phases.append((False, True))
+            for use_tangent, use_energy in phases:
                 vector = secant
+                if use_energy:
+                    energy_started = monotonic()
+                    energetic_phase, energetic_audit = envelope.phase(
+                        envelope_operators, current[:-1], secant[:-1], physical_basis, width)
+                    envelope_time += monotonic() - energy_started
+                    if energetic_phase is None:
+                        continue
+                    if envelope_phase == 'conditioned':
+                        # Обе нормали имеют единичную проекцию на секущую в физической метрике.
+                        # Ограничиваем поперечную часть, сохраняя угол нормали с секущей до 45 градусов.
+                        geometric_phase = law.metric @ secant[:-1]
+                        lateral = energetic_phase - geometric_phase
+                        dual_norm = np.linalg.norm(lateral @ physical_basis)
+                        share = 1. / max(1., dual_norm)
+                        energetic_phase = geometric_phase + share * lateral
+                        energetic_audit['envelope_share'] = share
                 if use_tangent:
                     # Отказ меняет только пробу. Касательная относится к последнему принятому полю.
                     if forecast is None:
@@ -446,16 +478,28 @@ def follow_feasible(witness, section, grid, material, limit, rows, loads, offset
                         break
                     vector = forecast
                 phase = strain_phase if strain_phase is not None else law.metric @ vector[:-1]
+                if use_energy:
+                    phase = energetic_phase
+                    envelope_attempts += 1
                 value, report = correct_feasible(law, phase, width, current, current + width * vector,
                                                  offset, direction, scale, physical_basis, require_time, timings,
                                                  witness if resultant_constraints else None, preferred_residual,
                                                  adaptive_linear_target, damp_correction, scaled_difference, center_load,
                                                  minimum_phase_fraction)
-                if (use_tangent or reserve_tangent or strain_audit is not None or minimum_phase_fraction < 1.) and value is not None:
+                if (use_tangent or reserve_tangent or use_energy or strain_audit is not None
+                        or minimum_phase_fraction < 1.) and value is not None:
                     # Новое поле должно сохранять положительную проекцию на предыдущую секущую.
                     report['forward_projection'] = float(secant[:-1] @ law.metric @ (value[:-1] - current[:-1]))
                     if report['forward_projection'] <= 0.:
                         value = None
+                if use_energy and value is not None:
+                    energy_started = monotonic()
+                    increment = envelope.increment(envelope_operators @ value[:-1], audit=envelope_steps == 0)
+                    envelope_time += monotonic() - energy_started
+                    if increment <= 0.:
+                        value = None
+                    else:
+                        report['envelope_phase'] = dict(increment=increment, **energetic_audit)
                 if value is not None:
                     # Решённая точка за пределом материала остаётся основанием для уменьшения шага.
                     break
@@ -488,6 +532,8 @@ def follow_feasible(witness, section, grid, material, limit, rows, loads, offset
             if reserve_tangent:
                 report['tangent_recovery'] = use_tangent
                 tangent_recoveries += int(use_tangent)
+            if envelope_phase:
+                envelope_steps += int('envelope_phase' in report)
             accepted.append(report)
             rejected_tail.clear()
             if report['use'] >= .99:
@@ -503,7 +549,7 @@ def follow_feasible(witness, section, grid, material, limit, rows, loads, offset
         cleanup_at = monotonic()
         witness['OPS'].wipe()
         timings['cleanup'] = monotonic() - cleanup_at
-    return dict(status=status, start_history=anchor + 1, start_lambda=float(rows[anchor, 1]), anchor=anchor_check,
+    result = dict(status=status, start_history=anchor + 1, start_lambda=float(rows[anchor, 1]), anchor=anchor_check,
                 zero_increment=zero_increment,
                 tangent_forecasts=tangent_forecasts, last_tangent_forecast=forecast_audit,
                 tangent_nullities=sorted(nullities), tangent_recoveries=tangent_recoveries,
@@ -513,14 +559,17 @@ def follow_feasible(witness, section, grid, material, limit, rows, loads, offset
                 jacobians=law.njev, timings=timings, criterion_audit=criterion_audit,
                 criterion_checks=0 if law.witness is None else law.witness.witness_checks,
                 criterion_witness_error=0. if law.witness is None else law.witness.max_witness_error,
-                maximum_admissible_lambda=max([float(rows[:anchor+1, 1].max()),
-                                                                 *(row['lam'] for row in accepted)])), np.asarray(fields)[:, :-1] @ law.basis.T
+                maximum_admissible_lambda=max([float(rows[:anchor+1, 1].max()), *(row['lam'] for row in accepted)]))
+    if envelope_phase:
+        result['envelope_phase'] = dict(mode=envelope_phase, attempts=envelope_attempts,
+                                        accepted=envelope_steps, seconds=envelope_time)
+    return result, np.asarray(fields)[:, :-1] @ law.basis.T
 
 
 def run(folder, seconds, maximum_step, anchor_field, jacobian, feasible_corrector, vectorized_criteria,
         resultant_constraints, preferred_residual, maximum_trials, adaptive_linear_target, damp_correction,
         resume_reports, chord_span, scaled_difference, center_load, tangent_mode, tangent_lookahead, strain_family,
-        minimum_phase_fraction, *, isolated=False):
+        minimum_phase_fraction, *, isolated=False, envelope_phase=None):
     witness = OPERATORS['test_operators']()
     if isolated:
         grid, material, limit, section, rows, offset, direction, source_sha = read_isolated_case(folder, witness)
@@ -569,7 +618,7 @@ def run(folder, seconds, maximum_step, anchor_field, jacobian, feasible_correcto
                                          anchor, seconds, maximum_step, vectorized_criteria, resultant_constraints,
                                          preferred_residual, maximum_trials, adaptive_linear_target, damp_correction, chord_span,
                                          scaled_difference, center_load, tangent_mode, tangent_lookahead, strain_family,
-                                         minimum_phase_fraction)
+                                         minimum_phase_fraction, envelope_phase=envelope_phase)
     else:
         args = SimpleNamespace(cold=False, fast_criteria=False, start_after_design=anchor - design,
                                seconds=seconds, maximum_step=maximum_step, jacobian=jacobian,
@@ -629,8 +678,15 @@ def main():
     parser.set_defaults(tangent_mode='secant')
     parser.add_argument('--tangent-lookahead', default=0., type=float,
                         help='Доля предыдущего приращения для чтения касательной со стороны движения.')
-    parser.add_argument('--strain-phase', choices=('concrete', 'steel', 'concrete-average', 'steel-average'),
-                        help='Задавать фазу локальной или взвешенной деформацией, растущей на принятом шаге.')
+    phase = parser.add_mutually_exclusive_group()
+    phase.add_argument('--strain-phase', choices=('concrete', 'steel', 'concrete-average', 'steel-average'),
+                       help='Задавать фазу локальной или взвешенной деформацией, растущей на принятом шаге.')
+    phase.add_argument('--envelope-phase', action='store_const', dest='envelope_phase', const='primary',
+                       help='Первой проверять фазовую плоскость по диссипации одноосных огибающих ASD.')
+    phase.add_argument('--envelope-after-rejection', action='store_const', dest='envelope_phase', const='after_rejection',
+                       help='После отказа кинематических проб проверять фазу по диссипации огибающих ASD.')
+    phase.add_argument('--envelope-conditioned', action='store_const', dest='envelope_phase', const='conditioned',
+                       help='Ограничивать отклонение энергетической нормали от секущей в физической метрике.')
     parser.add_argument('--minimum-phase-fraction', default=1., type=float,
                         help='Нижняя доля ширины фазового интервала. Значение 1 задаёт точную фазу.')
     args = parser.parse_args()
@@ -644,10 +700,12 @@ def main():
         parser.error('Для хорды нужен хотя бы один принятый шаг.')
     if not 0 < args.minimum_phase_fraction <= 1.:
         parser.error('Нижняя доля ширины должна быть положительной и не превышать 1.')
-    if (args.scaled_difference or args.center_load or args.tangent_mode != 'secant' or args.strain_phase
+    if (args.scaled_difference or args.center_load or args.tangent_mode != 'secant' or args.strain_phase or args.envelope_phase
             or args.minimum_phase_fraction < 1.
             ) and not args.resultant_constraints:
         parser.error('Выбранный способ требует слабых строк и шести усилий.')
+    if args.envelope_phase and not args.vectorized_criteria:
+        parser.error('Фаза по огибающим требует векторизованной истории ASD.')
     if not 0 <= args.tangent_lookahead <= 1 or (args.tangent_lookahead and args.tangent_mode == 'secant'):
         parser.error('Долю от 0 до 1 можно использовать только для касательного прогноза.')
     if (args.vectorized_criteria or args.resultant_constraints or args.preferred_residual != 1.
@@ -660,7 +718,7 @@ def main():
                          args.preferred_residual, args.maximum_trials, args.adaptive_linear_target, args.damp_correction,
                          args.resume_report, args.chord_span, args.scaled_difference, args.center_load,
                          args.tangent_mode, args.tangent_lookahead, args.strain_phase, args.minimum_phase_fraction,
-                         isolated=args.isolated)
+                         isolated=args.isolated, envelope_phase=args.envelope_phase)
     args.output.write_text(json.dumps(result, ensure_ascii=False, allow_nan=False, indent=2) + '\n', encoding='utf-8')
     np.save(args.output.with_suffix('.npy'), fields, allow_pickle=False)
     print(result['status'], len(result['accepted']), result['maximum_admissible_lambda'], result['seconds'])

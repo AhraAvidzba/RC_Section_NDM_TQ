@@ -48,7 +48,7 @@ def verify_material(archive, recorded):
           f'сжатие бетона в последнем поле {compression:.8%}.')
 
 
-def replay_branches(archive, *, cold_start=False, isolated=False):
+def replay_branches(archive, *, cold_start=False, isolated=False, masked=False):
     """Пересчитывает принятые поля VBA и проверяет исходные уравнения OpenSees."""
     continuation = run_path(str(HERE / 'Run-CoupledAnnulusExternalContinuation.py'))
     witness = continuation['OPERATORS']['test_operators']()
@@ -75,19 +75,28 @@ def replay_branches(archive, *, cold_start=False, isolated=False):
         name = member.split('/', 1)[0]
         passport = json.loads(archive.read(f'{name}/NativeRun.json'))
         path = passport['WorksheetPath']
-        if cold_start and not isolated and path['Mask'] != 32:
+        if cold_start and not (isolated or masked) and path['Mask'] != 32:
             continue  # Пакет может также содержать самостоятельные контрольные траектории.
         assert passport['ReadOnly'] and passport.get('FollowRecordedWorksheet', False) == (not cold_start)
         offset, direction = fixed_loads, variable_loads
         if isolated:
             offset, direction = continuation['isolated_load_path'](passport, grid[1])
+        elif masked:
+            mask = path['Mask']
+            assert passport['SourceSHA256'] == continuation['REPLAY']['SOURCE_SHA']
+            assert 0 < mask <= 63 and path['Flags'] == [float(bool(mask & (1 << i))) for i in range(6)]
+            assert not path.get('SingleComponent', False) and path['Loads'] == inputs['loadsAtPoint']
+            offset, direction = continuation['load_path'](inputs, grid[1], mask)
         else:
             assert path['Mask'] == 32 and path['Flags'] == [0., 0., 0., 0., 0., 1.]
             assert path['Loads'] == [-100., -8., 3., 1., 12., -9.]
         fields = read_states(archive.read(member))
         if cold_start:
-            if isolated:
+            if isolated or masked:
                 assert 0. <= fields[0][1] < 1. and fields[0][0] == fields[0][1]
+                design = next(i for i, row in enumerate(fields) if row[:2] == (1., 1.))
+                assert all(fraction == factor for fraction, factor, *_ in fields[:design])
+                assert all(fraction == 1. for fraction, *_ in fields[design:])
             else:
                 assert fields[0] == anchors[0][0]
         else:
@@ -146,15 +155,17 @@ def main():
     branches.add_argument('--continuation-archive', type=Path)
     branches.add_argument('--cold-archive', type=Path, help='Архив с холодными расчётами кольца по маске Qy.')
     branches.add_argument('--isolated-archive', type=Path, help='Архив кольца с одиночными усилиями без эксцентриситета.')
+    branches.add_argument('--masked-cold-archive', type=Path,
+                          help='Архив холодных расчётов на исходных усилиях кольца с произвольной маской.')
     parser.add_argument('--continuation-report', type=Path)
     args = parser.parse_args()
-    branch_archive = args.continuation_archive or args.cold_archive or args.isolated_archive
+    branch_archive = args.continuation_archive or args.cold_archive or args.isolated_archive or args.masked_cold_archive
     if args.continuation_report and not branch_archive:
         parser.error('Для протокола укажите архив расчётных ветвей.')
     if branch_archive:
         with ZipFile(branch_archive) as evidence:
-            result = replay_branches(evidence, cold_start=bool(args.cold_archive or args.isolated_archive),
-                                     isolated=bool(args.isolated_archive))
+            result = replay_branches(evidence, cold_start=not args.continuation_archive,
+                                     isolated=bool(args.isolated_archive), masked=bool(args.masked_cold_archive))
         if args.continuation_report:
             args.continuation_report.write_text(json.dumps(result, indent=2, allow_nan=False) + '\n', encoding='utf-8')
         return
