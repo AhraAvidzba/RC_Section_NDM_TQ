@@ -4,6 +4,7 @@ param(
     [Parameter(Mandatory)][string]$Plan,
     [Parameter(Mandatory)][string]$Output,
     [switch]$UseCurrentSolverSources,
+    [switch]$UseCurrentColdPhaseCore,
     [switch]$Combine,
     [switch]$CuttingPlanes,
     [switch]$ArcPlanes,
@@ -115,6 +116,9 @@ if ($ProbeSeeds -and (!$FollowPhase -or !$ArcMinimax -or $ProbeDirections -or $P
 if ($ColdWindowHandoff -and (!$FollowPhase -or !$ArcMinimax -or $ProbeDirections -or $ProbeSeeds)) {
     throw 'Холодное переключение проверяется только при непрерывном фазовом продолжении.'
 }
+if ($UseCurrentColdPhaseCore -and (!$UseCurrentSolverSources -or !$ColdWindowHandoff)) {
+    throw 'Обновление обычной фазы применяется к холодному расчёту из текущих исходников.'
+}
 if ($CostWindowHandoff -and !$ColdWindowHandoff) { throw 'Учёт стоимости шага применяется при холодном переключении.' }
 if ($KeepStockFieldContinuation -and (!$ColdWindowHandoff -or $CostWindowHandoff)) {
     throw 'Штатное продолжение проверяется в холодном расчёте без переключения по стоимости.'
@@ -213,6 +217,16 @@ foreach ($name in 'CCoupledFieldContinuation', 'CCoupledNewtonSolver', 'CTestMat
 if ($UseCurrentSolverSources) {
     # Диагностический ньютоновский модуль обращается к тестовому интерфейсу проекции.
     $codes['CCoupledProjectedEquations'] = Read-Code (Join-Path $DiagnosticSources 'CCoupledProjectedEquations.cls')
+}
+if ($UseCurrentColdPhaseCore) {
+    $merged = & (Join-Path $PSScriptRoot 'Use-CurrentColdPhaseCore.ps1') `
+        -Continuation $codes['CCoupledFieldContinuation'] -Newton $codes['CCoupledNewtonSolver'] `
+        -CurrentContinuation (Read-Code (Join-Path $root 'src/Solver/CCoupledFieldContinuation.cls')) `
+        -CurrentNewton (Read-Code (Join-Path $root 'src/Solver/CCoupledNewtonSolver.cls'))
+    $codes['CCoupledFieldContinuation'] = $merged.Continuation
+    $codes['CCoupledNewtonSolver'] = $merged.Newton
+    $codes['CCoupledSectionAnalysis'] = & (Join-Path $PSScriptRoot 'Add-NormalizedPostTargetStart.ps1') `
+        -Source $codes['CCoupledSectionAnalysis']
 }
 if ($ComparePeakPhases) {
     $peakCode = Read-Code (Join-Path $root 'src/Solver/CCoupledFieldPeakSearch.cls')
@@ -818,6 +832,7 @@ try {
     }
     $passport = [ordered]@{ SourceSHA256 = $hash; OwnerPID = $owner; ReadOnly = $true; Formation = $formed; Calculation = $calculated;
         CurrentSolverSources = [bool]$UseCurrentSolverSources
+        CurrentColdPhaseCore = [bool]$UseCurrentColdPhaseCore
         PhaseFraction = $PhaseFraction; RelaxTrialCone = [bool]$RelaxTrialCone; ArcPlanes = [bool]$ArcPlanes;
         ProjectedLoad = [bool]$ProjectedLoad; TerminalWitness = [bool]$TerminalWitness;
         FollowPhase = [bool]$FollowPhase; AcceptedPhaseRadius = [bool]$AcceptedPhaseRadius;

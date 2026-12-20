@@ -175,6 +175,29 @@ def verify_hollow_guard(arc, root):
     print(f'Полый прямоугольник с повторной приёмкой. {status}, последнее использование '
           f'материала {rows[-1, 6]:.6%}.', flush=True)
 
+    for variant, expected_status, count, matrices, residuals in (
+            ('Retained', 'OK', 89, 292, 762),
+            ('Ordered', 'TimeOut', 77, 372, 1088)):
+        label = f'HollowColdCurrentWindow{variant}20261220'
+        case = pilot / label / 'Cases/full-34-1'
+        passport = GUIDE['read'](case / 'NativeRun.json')
+        assert passport['CurrentSolverSources'] and passport['CurrentColdPhaseCore']
+        assert passport['RetainVerifiedStockDrop'] == (variant == 'Retained')
+        state = arc['original_history'](initial, reference, 48)
+        fields, rows, status = window['verify_vba_case'](
+            arc, state, pilot, label, 48, 240, cold=True, ending_material=('растяжения хомута', 'hoop'))
+        assert status == expected_status and len(fields) == count
+        np.testing.assert_array_equal(fields, comparison[:count])
+        HOLLOW['verify_stock_work'](case, matrices=matrices, residuals=residuals)
+        handoff, = np.loadtxt(case / 'TestColdWindowHandoff.csv', delimiter=',', ndmin=2)
+        assert handoff[0] == 48.
+        np.testing.assert_allclose(handoff[1], fields[47, 1], atol=1.e-10, rtol=0.)
+        rule, = np.loadtxt(case / 'TestColdWindowSlope.csv', delimiter=',', ndmin=2)
+        assert rule[0] == 48. and rule[9] == 1.
+        np.testing.assert_allclose(slope_ratios(state[1], fields, 48), rule[7:9], atol=1.e-10, rtol=0.)
+        assert np.all(rule[7:9] <= .125)
+        assert rows[0, 5] > fields[47, 1]
+
 
 def main():
     if not __debug__:
