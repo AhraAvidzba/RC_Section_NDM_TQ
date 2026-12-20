@@ -16,13 +16,39 @@ import numpy as np
 CONTINUATION = run_path(str(Path(__file__).with_name('Run-CoupledAnnulusExternalContinuation.py')))
 
 
-def prepare(folder, archive, member, output, masked=False, zero_boundary=False):
+def read_history(evidence, members, original, physical, masked, digest, offset, direction):
+    """Сохраняет исходный префикс и соединяет внешние участки только через совпавшие поля."""
+    history = original[:, :2 + physical]
+    prefix = len(original)
+    for member in members:
+        result = json.loads(evidence.read(f'{member}.json'))
+        fields = np.load(BytesIO(evidence.read(f'{member}.npy')), allow_pickle=False)
+        if masked:
+            assert result['masked_branch_sha256'] == digest
+            np.testing.assert_array_equal(result['fixed_loads'], offset)
+            np.testing.assert_array_equal(result['load_direction'], direction)
+        anchor = result['start_history']
+        states = result['accepted']
+        if not 0 < anchor <= len(history) or not states or fields.shape != (len(states) + 1, physical):
+            raise ValueError(f'Недостаточно данных для непрерывной записи истории {member}.')
+        assert history[anchor - 1, 0] == 1.
+        np.testing.assert_allclose(fields[0], history[anchor - 1, 2:], rtol=1.e-9, atol=1.e-14)
+        np.testing.assert_allclose(result['start_lambda'], history[anchor - 1, 1], rtol=1.e-12)
+        factors = np.array([state['lam'] for state in states])
+        assert np.isfinite(fields).all() and np.isfinite(factors).all() and np.all(factors >= 0.)
+        history = np.vstack((history[:anchor], np.c_[np.ones(len(states)), factors, fields[1:]]))
+        prefix = min(prefix, anchor)
+    return prefix, history[prefix:]
+
+
+def prepare(folder, archive, member, output, masked=False, zero_boundary=False, resume_members=()):
     witness = CONTINUATION['OPERATORS']['test_operators']()
     witness['OPS'].logFile(os.devnull, '-noEcho')
     if masked:
         grid, material, limit, section, original, offset, direction, digest = CONTINUATION['read_native_case'](
             folder, witness, isolated=False)
     else:
+        digest = None
         grid = witness['DATA']['read_grid'](folder / 'TestHollowGrid100.bin')
         material, limit = witness['DATA']['read_material'](folder / 'TestHollowMaterial.bin')
         section = witness['REBALANCE']['Operator'](folder / 'TestHollowEquations.bin', grid)
@@ -31,40 +57,30 @@ def prepare(folder, archive, member, output, masked=False, zero_boundary=False):
             inputs = json.loads(reference.read('AnnulusAll6Verified/full-63-1/InputToResults.json'))
         offset, direction = CONTINUATION['load_path'](inputs, grid[1])
     with ZipFile(archive) as evidence:
-        result = json.loads(evidence.read(f'{member}.json'))
-        fields = np.load(BytesIO(evidence.read(f'{member}.npy')), allow_pickle=False)
-    if masked:
-        assert result['masked_branch_sha256'] == digest
-        np.testing.assert_array_equal(result['fixed_loads'], offset)
-        np.testing.assert_array_equal(result['load_direction'], direction)
-    anchor = result['start_history']
-    states = result['accepted']
-    if not 0 < anchor <= len(original) or not states or fields.shape != (len(states) + 1, section.physical):
-        raise ValueError('Недостаточно данных для непрерывной записи истории.')
-    assert original[anchor - 1, 0] == 1.
-    np.testing.assert_allclose(fields[0], original[anchor - 1, 2:2 + section.physical], rtol=1.e-9, atol=1.e-14)
-    np.testing.assert_allclose(result['start_lambda'], original[anchor - 1, 1], rtol=1.e-12)
+        anchor, history = read_history(evidence, (*resume_members, member), original, section.physical,
+                                       masked, digest, offset, direction)
     if zero_boundary:
         # Продлеваем последнюю принятую секущую до конца диапазона управления.
         # Длина пробы ограничена предыдущим шагом. Равновесие проверяется при λ = 0.
-        if not masked or len(states) < 2:
+        if not masked or len(history) < 2:
             raise ValueError('Граничная проба требует двух последовательных полей расчёта по маске.')
-        previous, last = (state['lam'] for state in states[-2:])
+        previous, last = history[-2:, 1]
         if not 0. < last <= previous - last:
             raise ValueError('Нулевая переменная нагрузка должна лежать в пределах следующего секущего шага.')
-        field_at_zero = fields[-1] + (last / (previous - last)) * (fields[-1] - fields[-2])
-        fields = np.vstack((fields, field_at_zero))
-        states = [*states, {'lam': 0.}]
+        field_at_zero = history[-1, 2:] + (last / (previous - last)) * (history[-1, 2:] - history[-2, 2:])
+        history = np.vstack((history, np.r_[1., 0., field_at_zero]))
     law = witness['Equilibrium'](section, material, limit, direction)
+    law.witness = witness['CompressionWitness'](witness['OPS'], section, material, limit)
     reaction_inverse = np.linalg.pinv(law.reaction)
     external = []
     boundary = None
     try:
-        for tensor in grid[-1][:anchor]:
+        for row, tensor in zip(original[:anchor], grid[-1][:anchor], strict=True):
             law.material.response(tensor, accept=True)
-        for field, state in zip(fields[1:], states, strict=True):
+            law.witness.commit(law.witness.evaluate(row[2:2 + section.physical]))
+        for row in history:
+            factor, field = row[1], row[2:]
             coordinates = law.coordinates(field)
-            factor = state['lam']
             target = offset + factor * direction
             check = law.evaluate(coordinates, target, verify=True)
             raw = (law.linear @ coordinates - law.load @ target
@@ -73,9 +89,9 @@ def prepare(folder, archive, member, output, masked=False, zero_boundary=False):
             weak = np.max(abs(raw + law.reaction @ reaction))
             assert max(weak, check['force_error']) <= check['tolerance']
             assert np.max(abs(law.gauge @ field)) <= check['tolerance'] / 30000.
+            measures = law.criteria(coordinates)
+            assert all(0. <= use <= 1. for use in measures.values())
             if zero_boundary and factor == 0.:
-                measures = law.criteria(coordinates)
-                assert max(measures.values()) <= 1.
                 boundary = dict(weak=weak, force_error=check['force_error'], tolerance=check['tolerance'], material=measures)
             external.append(np.r_[1., factor, field, reaction])
             law.commit(coordinates)
@@ -100,9 +116,12 @@ def main():
     parser.add_argument('member')
     parser.add_argument('output', type=Path)
     parser.add_argument('--masked', action='store_true', help='Читает исходную историю холодного расчёта по маске.')
+    parser.add_argument('--resume-member', action='append', default=[],
+                        help='Предыдущая внешняя ветвь из того же архива в порядке принятия.')
     parser.add_argument('--zero-boundary', action='store_true', help='Проверяет последнюю секущую при нулевой переменной нагрузке.')
     args = parser.parse_args()
-    prepare(args.folder, args.archive, args.member, args.output, masked=args.masked, zero_boundary=args.zero_boundary)
+    prepare(args.folder, args.archive, args.member, args.output, masked=args.masked, zero_boundary=args.zero_boundary,
+            resume_members=args.resume_member)
 
 
 if __name__ == '__main__':

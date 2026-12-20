@@ -28,6 +28,8 @@ param(
     [switch]$CheckAnchorTangentAfterSecant,
     [switch]$CheckReboundSecant,
     [switch]$RecoverContractedSecant,
+    [switch]$GrowContractedPredictor,
+    [ValidateSet(2,4)][int]$ContractedPredictorCuts = 4,
     [switch]$DeferNearbyMaterialOnRebound,
     [switch]$UseCurrentSolverSources,
     [switch]$UseCurrentColdPhaseCore,
@@ -204,6 +206,7 @@ if ($CheckReboundSecant -and !$CheckSecantBeforeCorrection) {
 if ($RecoverContractedSecant -and !$KeepStockPostTargetOrder) {
     throw 'Проверка сокращённой секущей требует действующего порядка продолжения.'
 }
+if ($GrowContractedPredictor -and !$KeepStockPostTargetOrder) { throw 'Проверка роста короткого шага требует штатного продолжения.' }
 if ($DeferNearbyMaterialOnRebound -and (!$UseCurrentColdPhaseCore -or $ReplayWorksheetFieldsPath)) {
     throw 'Перестановка фаз проверяется в холодном расчёте текущего решателя.'
 }
@@ -1268,6 +1271,10 @@ if ($RecoverContractedSecant) {
     $codes['CCoupledFieldContinuation'] = & (Join-Path $PSScriptRoot 'Add-ContractedSecantRecovery.ps1') `
         -Source $codes['CCoupledFieldContinuation']
 }
+if ($GrowContractedPredictor) {
+    $codes['CCoupledFieldContinuation'] = & (Join-Path $PSScriptRoot 'Add-ContractedPredictorGrowth.ps1') `
+        -Source $codes['CCoupledFieldContinuation'] -ProbeCount $ContractedPredictorCuts
+}
 if ($ColdWorksheetWindowReserve) {
     $codes['CCoupledFieldContinuation'] = & (Join-Path $PSScriptRoot 'Add-RecordedWindowReserve.ps1') `
         -Source $codes['CCoupledFieldContinuation'] -Span $RecordedReserveSpan -NearPeakOnly -FirstRefusal:$ColdWindowAtFirstRefusal `
@@ -1523,6 +1530,8 @@ try {
         CheckAnchorTangentAfterSecant = [bool]$CheckAnchorTangentAfterSecant
         CheckReboundSecant = [bool]$CheckReboundSecant
         RecoverContractedSecant = [bool]$RecoverContractedSecant
+        GrowContractedPredictor = [bool]$GrowContractedPredictor
+        ContractedPredictorCuts = $ContractedPredictorCuts
         DeferNearbyMaterialOnRebound = [bool]$DeferNearbyMaterialOnRebound
         ColdWorksheetWindowReserve = [bool]$ColdWorksheetWindowReserve
         ColdWindowAtFirstRefusal = [bool]$ColdWindowAtFirstRefusal
