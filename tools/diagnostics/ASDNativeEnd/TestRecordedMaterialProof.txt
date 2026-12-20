@@ -1,0 +1,57 @@
+' ДЛЯ ТЕСТОВ. Измеряет оценку нагрузки до принятия сохранённого равновесия.
+Private Sub TestMeasureRecordedMaterialProof(ByVal solver As CCoupledNewtonSolver, ByVal index As Long, _
+        ByRef load() As Double, ByRef offset() As Double, ByRef direction() As Double, _
+        ByRef previous() As Double, ByRef field() As Double, ByVal prior As Double, ByVal factor As Double, _
+        ByVal point As Long, ByVal station As Long, ByVal kind As ECoupledPhysicalLimitKind)
+    Dim material As CCoupledFieldMaterialControl, seed As Variant
+    seed = field
+    Set material = solver.CreateFieldMaterialControl(point, station, kind, seed)
+    If material Is Nothing Then Exit Sub
+    Dim value As Double, oldValue As Double, remainder As Double, tolerance As Double
+    value = material.ValueAt(field): oldValue = material.ValueAt(previous)
+    If value <= oldValue Or value > material.LimitValue Then Exit Sub
+    remainder = (material.LimitValue - value) * Abs(factor - prior) / (value - oldValue)
+    tolerance = mCapacityPolicy.MaterialTolerance(factor, factor)
+
+    Dim motion() As Double, phase() As Double, target As Double, width As Double, i As Long
+    motion = field
+    For i = 1 To UBound(field): motion(i) = field(i) - previous(i): Next i
+    If Not solver.SelectSpatialDirectionControl(previous, field, motion, phase, target, width) Then Exit Sub
+    Dim checked As Double, uncertainty As Double, measured As Double, residual As Double
+    Dim prediction() As Double, candidate() As Double, actual() As Double, identical As Boolean
+    uncertainty = -1#: measured = -1#: residual = -1#
+    material.SetTarget value
+    solver.DiscardStep
+    prediction = field
+    If solver.TryGuidedEquilibrium(offset, direction, phase, target, factor, checked, prediction, width, _
+            STRESS_TOLERANCE, RELATIVE_TOLERANCE, 0, checkSeed:=True, constraint:=material, refinedControl:=True) Then
+        solver.CopyTrial candidate, actual
+        identical = (checked = factor)
+        For i = 1 To UBound(field): identical = identical And (candidate(i) = field(i)): Next i
+        If identical Then
+            residual = solver.CandidateEquilibriumUse(STRESS_TOLERANCE, RELATIVE_TOLERANCE)
+            If Not solver.TrialLambdaUncertainty(STRESS_TOLERANCE, 0#, uncertainty, componentwise:=True) Then uncertainty = -1#
+            solver.DiscardStep
+            prediction = field
+            If solver.TryGuidedEquilibrium(offset, direction, phase, target, factor, checked, prediction, width, _
+                    STRESS_TOLERANCE, RELATIVE_TOLERANCE, 0, checkSeed:=True, constraint:=material, refinedControl:=True) Then
+                solver.CopyTrial candidate, actual
+                identical = (checked = factor)
+                For i = 1 To UBound(field): identical = identical And (candidate(i) = field(i)): Next i
+                If identical Then
+                    If Not solver.TrialMeasuredLambdaUncertainty(measured) Then measured = -1#
+                End If
+            End If
+        End If
+    End If
+    solver.DiscardStep
+    If Not solver.TryCheckForceField(load, field, STRESS_TOLERANCE, RELATIVE_TOLERANCE) Then _
+        Err.Raise 5, , "Не восстановлено поле до принятия истории."
+
+    Dim output As Long: output = FreeFile
+    Open ThisWorkbook.Path & "\TestRecordedMaterialProof.tsv" For Append As #output
+    Print #output, index & vbTab & TestReplayNumber(factor) & vbTab & TestReplayNumber(value / material.LimitValue) & _
+        vbTab & TestReplayNumber(remainder) & vbTab & TestReplayNumber(tolerance) & vbTab & _
+        TestReplayNumber(residual) & vbTab & TestReplayNumber(uncertainty) & vbTab & TestReplayNumber(measured)
+    Close #output
+End Sub

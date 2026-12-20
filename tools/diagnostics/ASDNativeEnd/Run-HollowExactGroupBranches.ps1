@@ -15,6 +15,7 @@ param(
     [switch]$CompareWorksheetTranslatedSeed,
     [switch]$CompareWorksheetFixedWindow,
     [switch]$ExportWorksheetMaterialReplay,
+    [switch]$MeasureRecordedMaterialProof,
     [switch]$FollowRecordedWorksheet,
     [switch]$FollowWorksheetWindowReserve,
     [switch]$ColdWorksheetWindowReserve,
@@ -111,6 +112,7 @@ param(
     [switch]$ProfileStockField,
     [switch]$ProfilePhaseRecovery,
     [switch]$PreferTrustBeforeAlternative,
+    [ValidateRange(0.1,0.5)][double]$MaterialBandEntryFraction = 0.5,
     [switch]$TraceTensilePhase,
     [switch]$PreferHalfTensilePhase,
     [switch]$KeepTensileTrustTrial,
@@ -143,6 +145,7 @@ param(
     [ValidateRange(0.001,2.0)][double]$InitialPhasePermille = 0.05,
     [ValidateRange(0.001,2.0)][double]$MaximumPhasePermille = 0.25,
     [ValidateRange(1,240)][int]$SearchSeconds,
+    [ValidateRange(0,99)][double]$CapacityRelativeTolerancePercent,
     [switch]$RelaxTrialCone,
     [ValidateRange(0.125,0.875)][double]$PhaseFraction
 )
@@ -185,6 +188,7 @@ if ($CompareWorksheetFixedWindow -and !$CompareWorksheetOutgoingTangent) {
     throw 'Фиксированная фаза сравнивается на исходящей касательной.'
 }
 if ($ExportWorksheetMaterialReplay -and !$ReplayWorksheetFieldsPath) { throw 'Для передачи материала нужна принятая история.' }
+if ($MeasureRecordedMaterialProof -and !$ReplayWorksheetFieldsPath) { throw 'Для оценки погрешности нужна принятая история.' }
 if ($FollowRecordedWorksheet -and (!$ReplayWorksheetFieldsPath -or $ReplayWorksheetStepAfter -ne 0 -or
         $CompareWorksheetPhaseDirections -or !$KeepStockPostTargetOrder)) {
     throw 'Продолжение с опоры требует сохранённой истории и действующих исходников решателя.'
@@ -393,6 +397,9 @@ if ($ProfilePhaseRecovery -and (!$CoreWindowContinuation -or !$ProfileStockField
 }
 if ($PreferTrustBeforeAlternative -and !$ProfilePhaseRecovery) {
     throw 'Перестановку силовых резервов проверяем вместе с профилем.'
+}
+if ($MaterialBandEntryFraction -ne 0.5 -and (!$UseCurrentColdPhaseCore -or !$CoreWindowContinuation)) {
+    throw 'Вход в полосу деформации проверяется с текущим фазовым продолжением.'
 }
 if ($PreferRecentStockWidth -and !$ProfileStockField) { throw 'Сравнение ширины требует профиля штатных шагов.' }
 if (($TraceTensilePhase -or $PreferHalfTensilePhase) -and !$ProfileStockField) {
@@ -1273,6 +1280,16 @@ if ($TerminalWitness -or ($FollowPhase -and !$ProbeYieldTurn -and !$ColdYieldEnt
     if ($ProfilePhaseRecovery) {
         $continuation = & (Join-Path $PSScriptRoot 'Add-PhaseRecoveryProfile.ps1') -Source $continuation
     }
+    if ($MaterialBandEntryFraction -ne 0.5) {
+        $complement = (1.0 - $MaterialBandEntryFraction).ToString('0.###############', [Globalization.CultureInfo]::InvariantCulture)
+        $goal = 'materialGoal = GeomMin(1#, 1# - 0.5 * (1# - GeomMax(bandFloor, materialUse))) * material.LimitValue'
+        $probe = 'material.SetTarget (1# - 0.5 * mPolicy.MaterialStrainRelativeTolerance) * material.LimitValue'
+        foreach ($site in $goal, $probe) {
+            if ([regex]::Matches($continuation, [regex]::Escape($site)).Count -ne 1) { throw 'Не найдена единственная цель входа в полосу деформации.' }
+        }
+        $newGoal = "If materialUse < bandFloor Then`n                materialGoal = (1# - $complement * mPolicy.MaterialStrainRelativeTolerance) * material.LimitValue`n            Else`n                $goal`n            End If"
+        $continuation = $continuation.Replace($goal, $newGoal).Replace($probe, $probe.Replace('0.5', $complement))
+    }
     $codes['CCoupledFieldContinuation'] = $continuation
 }
 if ($ReuseStockResidual) {
@@ -1488,6 +1505,18 @@ if ($ReplayWorksheetFieldsPath) {
     if ([regex]::Matches($section, [regex]::Escape($site)).Count -ne 1) { throw 'Недоступна подготовка решателя для повтора полей.' }
     $helper = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TestRecordedWorksheetFields.txt') -Raw -Encoding UTF8) + "`n" +
         (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TestOutgoingTangentSeed.txt') -Raw -Encoding UTF8)
+    if ($MeasureRecordedMaterialProof) {
+        $accept = '        solver.AcceptStep'
+        if ([regex]::Matches($helper, [regex]::Escape($accept)).Count -ne 1) { throw 'Не найдено принятие сохранённого поля.' }
+        $measure = @'
+        If stepIndex > 1 And fraction = 1# And mCapacityPolicy.IsMaterialStrainLocalized(material) Then
+            TestMeasureRecordedMaterialProof solver, stepIndex, load, offset, direction, previous, field, _
+                factors(stepIndex - 1), factors(stepIndex), point, station, kind
+        End If
+'@
+        $helper = $helper.Replace($accept, $measure + "`n" + $accept) + "`n" +
+            (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TestRecordedMaterialProof.txt') -Raw -Encoding UTF8)
+    }
     if ($FollowRecordedWorksheet) {
         $site = '    branch.Initialize solver, firstPath, INITIAL_STEPS, STEP_ATTEMPTS, maxIterations, STRESS_TOLERANCE, RELATIVE_TOLERANCE, True'
         if ([regex]::Matches($section, [regex]::Escape($site)).Count -ne 1) { throw 'Недоступен вход продолжения с опоры.' }
@@ -1644,6 +1673,19 @@ try {
     $timeCell = $criteria.Cells.Item(7,2)
     if ($PSBoundParameters.ContainsKey('SearchSeconds')) { $timeCell.Value2 = [double]$SearchSeconds }
     $actualSearchSeconds = [double]$timeCell.Value2
+    $actualRelativeTolerance = $null
+    if ($PSBoundParameters.ContainsKey('CapacityRelativeTolerancePercent')) {
+        $settings = $book.Names.Item('rngSystemSettings').RefersToRange
+        $keys = $settings.Columns.Item(1).Value2
+        $rows = @(for ($rowIndex = 2; $rowIndex -le $keys.GetLength(0); $rowIndex++) {
+            if ($keys.GetValue($rowIndex,1) -ceq 'Capacity.CoupledRelativeTolerancePercent') { $rowIndex }
+        })
+        if ($rows.Count -ne 1) { throw 'Не найдена единственная настройка точности нагрузки.' }
+        $toleranceCell = $settings.Cells.Item($rows[0],2)
+        $toleranceCell.Value2 = $CapacityRelativeTolerancePercent
+        $actualRelativeTolerance = [double]$toleranceCell.Value2
+        if ($actualRelativeTolerance -ne $CapacityRelativeTolerancePercent) { throw 'Не подтверждена запись точности нагрузки.' }
+    }
     $components = $book.VBProject.VBComponents
     $componentNames = @($components | Select-Object -ExpandProperty Name)
     if ($KeepStockPostTargetOrder -or $ProbeYieldTurn -or $ColdYieldEntrance) {
@@ -1741,6 +1783,7 @@ try {
         FollowPhase = [bool]$FollowPhase; AcceptedPhaseRadius = [bool]$AcceptedPhaseRadius;
         InitialPhasePermille = $InitialPhasePermille; MaximumPhasePermille = $MaximumPhasePermille;
         SearchSeconds = $actualSearchSeconds; ArcMinimax = [bool]$ArcMinimax; ArcCuts = [bool]$ArcCuts; PhaseCalls = $PhaseCalls;
+        CapacityRelativeTolerancePercent = $actualRelativeTolerance
         PreferProjectedPhase = [bool]$PreferProjectedPhase; ProbeDirections = ($ProbeDirections -or $ProbeYieldTurn);
         PhaseDirection = $PhaseDirection; ProbeSeeds = [bool]$ProbeSeeds; ProtectMaterialFaces = [bool]$ProtectMaterialFaces;
         ProbeYieldTurn = [bool]$ProbeYieldTurn
@@ -1786,6 +1829,7 @@ try {
         ProfileStockField = [bool]$ProfileStockField; ReuseStockResidual = [bool]$ReuseStockResidual
         ProfilePhaseRecovery = [bool]$ProfilePhaseRecovery
         PreferTrustBeforeAlternative = [bool]$PreferTrustBeforeAlternative
+        MaterialBandEntryFraction = $MaterialBandEntryFraction
         TraceTensilePhase = [bool]($TraceTensilePhase -or $PreferHalfTensilePhase)
         PreferHalfTensilePhase = [bool]$PreferHalfTensilePhase
         KeepTensileTrustTrial = [bool]$KeepTensileTrustTrial
@@ -1844,6 +1888,7 @@ try {
         if ($CompareWorksheetTranslatedSeed) { $passport['CompareWorksheetTranslatedSeed'] = $true }
         if ($CompareWorksheetFixedWindow) { $passport['CompareWorksheetFixedWindow'] = $true }
         $passport['ExportWorksheetMaterialReplay'] = [bool]$ExportWorksheetMaterialReplay
+        $passport['MeasureRecordedMaterialProof'] = [bool]$MeasureRecordedMaterialProof
         $passport['FollowRecordedWorksheet'] = [bool]$FollowRecordedWorksheet
         $passport['FollowWorksheetWindowReserve'] = [bool]$FollowWorksheetWindowReserve
         $passport['RecordedReserveSpan'] = $(if ($FollowWorksheetWindowReserve) { $RecordedReserveSpan } else { $null })
