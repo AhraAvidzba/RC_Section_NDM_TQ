@@ -1,10 +1,12 @@
 """Проверяет поля и результаты серии смешанных путей кольца и формирует регрессионный архив."""
 
 import argparse
+from io import BytesIO
 import json
 from math import isclose
 from pathlib import Path
 from runpy import run_path
+from struct import unpack
 from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile
 
@@ -14,7 +16,28 @@ REPLAY = run_path(str(HERE / 'Test-CoupledAnnulusMaterialReplay.py'))
 READER = run_path(str(HERE / 'Test-CoupledAnnulusQy.py'))
 FILES = ('NativeRun.json', 'RC_Section_NDM_execution_report.txt', 'TestAcceptedBranch.bin')
 DIAGNOSTICS = ('TestFieldSteps.tsv', 'TestFieldCorrection.tsv', 'TestStockCounters.tsv',
-               'TestProjectedProbe.tsv', 'TestWindowPhase.csv', 'TestColdWindowHandoff.csv')
+               'TestProjectedProbe.tsv', 'TestWindowPhase.csv', 'TestColdWindowHandoff.csv', 'TestNativeStrength.bin')
+
+
+def verify_strength_snapshot(data, strength):
+    """Сверяет значения, записанные непосредственно из диапазона Results."""
+    with BytesIO(data) as stream:
+        columns, = unpack('<i', stream.read(4))
+        assert columns == len(strength) == 55
+        for expected in strength:
+            kind = stream.read(1)
+            if expected is None:
+                assert kind == b'\x00'
+            elif isinstance(expected, bool):
+                assert kind == b'\x03' and bool(unpack('<h', stream.read(2))[0]) == expected
+            elif isinstance(expected, str):
+                assert kind == b'\x02'
+                length, = unpack('<i', stream.read(4))
+                assert 0 <= length <= 32767
+                assert stream.read(2 * length).decode('utf-16-le') == expected
+            else:
+                assert kind == b'\x01' and unpack('<d', stream.read(8))[0] == expected
+        assert not stream.read(1)
 
 
 def verify(archive):
@@ -34,6 +57,9 @@ def verify(archive):
         states = proof[label]
         run = json.loads(archive.read(f'{label}/NativeRun.json'))
         assert run['WorksheetPath']['Mask'] == mask
+        snapshot = f'{label}/TestNativeStrength.bin'
+        if snapshot in archive.namelist():
+            verify_strength_snapshot(archive.read(snapshot), run['Strength'])
         assert len(states) == row['fields'] and max(state['factor'] for state in states) == row['reached']
         if row['status'] == 'OK':
             assert row['criterion'] in ('material', 'drop')

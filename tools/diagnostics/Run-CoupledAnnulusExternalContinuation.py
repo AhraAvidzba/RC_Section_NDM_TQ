@@ -629,7 +629,8 @@ def run(folder, seconds, maximum_step, anchor_field, jacobian, feasible_correcto
     if resume_reports:
         trace = rows[:, 1]
         loads = rows[:, 0, None] * offset + trace[:, None] * direction
-    anchor = anchor_field - 1 if anchor_field else len(trace) - (1 if resume_reports else 2)
+    # Гибридный стенд принимает внутреннюю точку записи; корректор допустимости также принимает последнее поле.
+    anchor = anchor_field - 1 if anchor_field else len(trace) - (1 if resume_reports and feasible_corrector else 2)
     last_anchor = len(trace) - (1 if feasible_corrector else 2)
     if not design < anchor <= last_anchor:
         raise ValueError('Опора должна находиться на принятой ветви после заданного НДС.')
@@ -690,7 +691,7 @@ def main():
     parser.add_argument('--adaptive-linear-target', action='store_true', help='При отказе цели искать достижимую невязку в той же фазе.')
     parser.add_argument('--damp-correction', action='store_true', help='Проверять убывание фактической невязки при демпфировании поправки.')
     parser.add_argument('--resume-report', type=Path, action='append',
-                        help='Протокол предыдущего продолжения с полями .npy. Для нескольких этапов указывать по порядку.')
+                        help='Предыдущие истории с полями .npy в порядке записи. Для гибридного поиска выбирается внутренняя опора.')
     parser.add_argument('--chord-span', type=int, default=1, help='Число последних принятых шагов для ориентации фазовой плоскости.')
     parser.add_argument('--scaled-difference', action='store_true', help='Строить разностную производную на масштабе фазового шага.')
     parser.add_argument('--center-load', action='store_true', help='Уменьшать невязку по λ при фиксированном поле и фазе.')
@@ -735,7 +736,7 @@ def main():
     if not 0 <= args.tangent_lookahead <= 1 or (args.tangent_lookahead and args.tangent_mode == 'secant'):
         parser.error('Долю от 0 до 1 можно использовать только для касательного прогноза.')
     if (args.vectorized_criteria or args.resultant_constraints or args.preferred_residual != 1.
-            or args.maximum_trials is not None or args.adaptive_linear_target or args.damp_correction or args.resume_report is not None
+            or args.maximum_trials is not None or args.adaptive_linear_target or args.damp_correction
             or args.chord_span != 1
             ) and not args.feasible_corrector:
         parser.error('Дополнительные проверки подключаются к корректору допустимости.')

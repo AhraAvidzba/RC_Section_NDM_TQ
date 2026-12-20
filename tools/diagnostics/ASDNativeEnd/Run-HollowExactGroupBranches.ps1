@@ -431,6 +431,33 @@ function Test-CompletedRpcResult($errorRecord, [string]$caseDirectory) {
     return ($errorRecord.Exception.ToString() -match '0x80010100' -and (Test-CompletedCalculation $caseDirectory))
 }
 
+function Read-NativeStrengthSnapshot([string]$Path) {
+    $stream = [IO.File]::OpenRead($Path)
+    $reader = [IO.BinaryReader]::new($stream)
+    try {
+        $columns = $reader.ReadInt32()
+        if ($columns -ne 55) { throw 'Файл сводки Results имеет неверную ширину.' }
+        $values = [object[]]::new($columns)
+        for ($index = 0; $index -lt $columns; $index++) {
+            switch ($reader.ReadByte()) {
+                0 { $values[$index] = $null }
+                1 { $values[$index] = $reader.ReadDouble() }
+                2 {
+                    $length = $reader.ReadInt32()
+                    if ($length -lt 0 -or $length -gt 32767) { throw 'Недопустимая длина строки Results.' }
+                    $bytes = $reader.ReadBytes(2 * $length)
+                    if ($bytes.Length -ne 2 * $length) { throw 'Строка сводки Results оборвана.' }
+                    $values[$index] = [Text.Encoding]::Unicode.GetString($bytes)
+                }
+                3 { $values[$index] = ($reader.ReadInt16() -ne 0) }
+                default { throw 'Файл сводки Results содержит неизвестный тип значения.' }
+            }
+        }
+        if ($stream.Position -ne $stream.Length) { throw 'В файле сводки Results обнаружены лишние данные.' }
+        return ,$values
+    } finally { $reader.Dispose() }
+}
+
 $codes = [ordered]@{}
 $numericalComponentTypes = @{}
 if ($UseCurrentSolverSources) {
@@ -1256,6 +1283,12 @@ if ($ReplayWorksheetFieldsPath) {
     }
     $codes['CCoupledSectionAnalysis'] = $section.Replace($site, $site + "`n" + $replay.Replace("`r`n", "`n")) + "`n" + $helper.Replace("`r`n", "`n")
 }
+$useStrengthSnapshot = !$ReplayWorksheetFieldsPath -and ($TerminalWitness -or $FollowPhase)
+if ($useStrengthSnapshot) {
+    $name = 'modTestNativeStrengthSnapshot'
+    $codes[$name] = Read-Code (Join-Path $PSScriptRoot 'TestNativeStrengthSnapshot.txt')
+    $numericalComponentTypes[$name] = 1
+}
 if (!$SkipSourceExport) {
     $prepared = [IO.Directory]::CreateDirectory((Join-Path $Output 'Sources')).FullName
     foreach ($name in $codes.Keys) {
@@ -1427,7 +1460,11 @@ try {
     }
     $formed = $excel.Run("'Route.xlsm'!modWorkbookCalculation.FormSectionForWorkbook", $book)
     try {
-        $calculated = $excel.Run("'Route.xlsm'!modWorkbookCalculation.RunSectionCalculationForWorkbook", $book, $false)
+        $calculated = if ($useStrengthSnapshot) {
+            $excel.Run("'Route.xlsm'!modTestNativeStrengthSnapshot.TestRunWithStrengthSnapshot", $book)
+        } else {
+            $excel.Run("'Route.xlsm'!modWorkbookCalculation.RunSectionCalculationForWorkbook", $book, $false)
+        }
     } catch {
         if (!(Test-CompletedRpcResult $_ $case)) { throw }
         $readbackError = '0x80010100'
@@ -1562,35 +1599,31 @@ try {
             }
         }
     } elseif ($TerminalWitness -or $FollowPhase) {
-        if (!$readbackError) {
+        $snapshot = Join-Path $case 'TestNativeStrength.bin'
+        if (Test-Path -LiteralPath $snapshot -PathType Leaf) {
+            $passport['Strength'] = Read-NativeStrengthSnapshot $snapshot
+            $readbackError = $null
+        } elseif (!$readbackError) {
+            if (!(Test-CompletedCalculation $case)) { throw 'Нет файла сводки Results и завершённого журнала расчёта.' }
+            $readbackError = 'StrengthSummaryUnavailable'
+        }
+        if ($ReadCapacityFields -and !$readbackError) {
             try {
-                $names = $book.Names
-                $range = $names.Item('rngStrengthSummaryAnchor').RefersToRange
-                if ($null -ne $range) {
-                    $result = $range.Cells.Item(1,1).Resize(1,55).Value2
-                    $passport['Strength'] = @(for ($i = 1; $i -le 55; $i++) { $result.GetValue(1, $i) })
-                    if ($ReadCapacityFields) {
-                        $fieldAnchor = $names.Item('rngNDMCoupledFields').RefersToRange.Cells.Item(1,1)
-                        $capacityElements = [System.Collections.Generic.List[string]]::new()
-                        $directElements = [System.Collections.Generic.List[string]]::new()
-                        if ($null -ne $fieldAnchor.Offset(1,0).Value2) {
-                            $lastFieldRow = $fieldAnchor.End(-4121).Row # xlDown до конца непрерывного столбца RunID.
-                            $values = $fieldAnchor.Resize($lastFieldRow - $fieldAnchor.Row + 1, 10).Value2
-                            for ($fieldRow = 2; $fieldRow -le $values.GetUpperBound(0); $fieldRow++) {
-                                $state = $values.GetValue($fieldRow,4)
-                                $element = $values.GetValue($fieldRow,5)
-                                if ($state -eq 'CapacityState') { $capacityElements.Add($element) }
-                                if ($state -eq 'StrengthState') { $directElements.Add($element) }
-                            }
-                        }
-                        $passport['CapacityFieldElements'] = $capacityElements.ToArray()
-                        $passport['StrengthFieldElements'] = $directElements.ToArray()
+                $fieldAnchor = $book.Names.Item('rngNDMCoupledFields').RefersToRange.Cells.Item(1,1)
+                $capacityElements = [System.Collections.Generic.List[string]]::new()
+                $directElements = [System.Collections.Generic.List[string]]::new()
+                if ($null -ne $fieldAnchor.Offset(1,0).Value2) {
+                    $lastFieldRow = $fieldAnchor.End(-4121).Row # xlDown до конца непрерывного столбца RunID.
+                    $values = $fieldAnchor.Resize($lastFieldRow - $fieldAnchor.Row + 1, 10).Value2
+                    for ($fieldRow = 2; $fieldRow -le $values.GetUpperBound(0); $fieldRow++) {
+                        $state = $values.GetValue($fieldRow,4)
+                        $element = $values.GetValue($fieldRow,5)
+                        if ($state -eq 'CapacityState') { $capacityElements.Add($element) }
+                        if ($state -eq 'StrengthState') { $directElements.Add($element) }
                     }
-                } elseif (Test-CompletedCalculation $case) {
-                    $readbackError = 'StrengthSummaryUnavailable'
-                } else {
-                    throw 'Недоступна сводка Results и нет завершённого журнала расчёта.'
                 }
+                $passport['CapacityFieldElements'] = $capacityElements.ToArray()
+                $passport['StrengthFieldElements'] = $directElements.ToArray()
             } catch {
                 if (!(Test-CompletedRpcResult $_ $case)) { throw }
                 $readbackError = '0x80010100'

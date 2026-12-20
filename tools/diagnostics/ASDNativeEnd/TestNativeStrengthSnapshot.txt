@@ -1,0 +1,51 @@
+Option Explicit
+
+Private Const STRENGTH_COLUMN_COUNT As Long = 55
+
+' ДЛЯ ТЕСТОВ. Считывает сводку внутри того же вызова Excel, который её сформировал.
+Public Function TestRunWithStrengthSnapshot(ByVal workbook As Object) As String
+    TestRunWithStrengthSnapshot = RunSectionCalculationForWorkbook(workbook, False)
+    Dim anchor As Object
+    On Error Resume Next
+    Set anchor = workbook.Names.Item("rngStrengthSummaryAnchor").RefersToRange
+    On Error GoTo 0
+    If anchor Is Nothing Then Exit Function
+    Dim values As Variant
+    values = anchor.Cells.Item(1, 1).Resize(1, STRENGTH_COLUMN_COUNT).Value2
+    If IsEmpty(values(1, 1)) Then Exit Function
+    TestWriteStrengthSnapshot workbook.Path, values
+End Function
+
+' ДЛЯ ТЕСТОВ. Сохраняет числа Double без округления и отличает пустые ячейки от строк.
+Private Sub TestWriteStrengthSnapshot(ByVal directory As String, ByRef values As Variant)
+    Dim path As String, channel As Integer, column As Long, value As Variant, kind As Byte
+    Dim number As Double, codeUnit As Integer, length As Long, position As Long, stringValue As String, flag As Boolean
+    path = directory & "\TestNativeStrength.bin"
+    channel = FreeFile
+    Open path & ".partial" For Binary Access Write As #channel
+    Put #channel, , STRENGTH_COLUMN_COUNT
+    For column = 1 To STRENGTH_COLUMN_COUNT
+        value = values(1, column)
+        Select Case VarType(value)
+            Case vbEmpty, vbNull
+                kind = 0: Put #channel, , kind
+            Case vbDouble, vbInteger, vbLong, vbCurrency, vbSingle, vbDecimal
+                kind = 1: number = CDbl(value)
+                Put #channel, , kind: Put #channel, , number
+            Case vbString
+                kind = 2: stringValue = CStr(value): length = Len(stringValue)
+                Put #channel, , kind: Put #channel, , length
+                For position = 1 To length
+                    codeUnit = AscW(Mid$(stringValue, position, 1)): Put #channel, , codeUnit
+                Next position
+            Case vbBoolean
+                kind = 3: flag = CBool(value)
+                Put #channel, , kind: Put #channel, , flag
+            Case Else
+                Close #channel
+                Err.Raise vbObjectError + 4901, "TestWriteStrengthSnapshot", "Неподдерживаемое значение Results в столбце " & CStr(column)
+        End Select
+    Next column
+    Close #channel
+    Name path & ".partial" As path
+End Sub
