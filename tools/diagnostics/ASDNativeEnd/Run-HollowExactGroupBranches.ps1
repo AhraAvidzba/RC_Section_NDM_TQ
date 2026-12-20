@@ -26,6 +26,7 @@ param(
     [switch]$ProbeWindowMaterialCoordinate,
     [switch]$RefineMaterialArcPhase,
     [switch]$FinishMaterialArcWithWindow,
+    [switch]$ContinueWindowWithMaterialForecast,
     [switch]$TraceWindowAdmission,
     [switch]$KeepStockPostTargetOrder,
     [switch]$NormalizeCorePostTargetStart,
@@ -219,6 +220,9 @@ if (($RefineMaterialArcPhase -or $FinishMaterialArcWithWindow) -and !$ProbeWindo
 }
 if ($RefineMaterialArcPhase -and $FinishMaterialArcWithWindow) {
     throw 'Материальная и фазовая поправки сравниваются в отдельных запусках.'
+}
+if ($ContinueWindowWithMaterialForecast -and (!$ResumeAcceptedWindow -or !$KeepStockPostTargetOrder -or $ProbeWindowMaterialCoordinate)) {
+    throw 'Продолжение с материальным прогнозом проверяется от восстановленной истории с рабочими исходниками.'
 }
 if ($TraceWindowAdmission -and !$TraceWindowTrials) { throw 'Подготовка прогноза проверяется вместе с журналом проб.' }
 if ($KeepStockPostTargetOrder -and !$CoreWindowContinuation) {
@@ -1048,6 +1052,10 @@ if ($ProbeWindowMaterialCoordinate) {
     $codes[$name] = $codes[$name].Replace($site, $replacement.Replace("`r`n", "`n")) + "`n" +
         (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TestWindowMaterialCoordinate.txt') -Raw -Encoding UTF8)
 }
+if ($ContinueWindowWithMaterialForecast) {
+    $codes['CCoupledFieldContinuation'] = & (Join-Path $PSScriptRoot 'Add-WindowMaterialContinuation.ps1') `
+        -Source $codes['CCoupledFieldContinuation'] -MaterialCalls $PhaseCalls
+}
 if ($TraceWindowAdmission) {
     $admission = & (Join-Path $PSScriptRoot 'Add-WindowAdmissionTrace.ps1') `
         -Continuation $codes['CCoupledFieldContinuation'] -Newton $codes['CCoupledNewtonSolver'] `
@@ -1229,6 +1237,7 @@ try {
         ProbeWindowMaterialCoordinate = [bool]$ProbeWindowMaterialCoordinate
         RefineMaterialArcPhase = [bool]$RefineMaterialArcPhase
         FinishMaterialArcWithWindow = [bool]$FinishMaterialArcWithWindow
+        ContinueWindowWithMaterialForecast = [bool]$ContinueWindowWithMaterialForecast
         TraceWindowAdmission = [bool]$TraceWindowAdmission
         GrowthAfterCheapDefectStage = [bool]$GrowthAfterCheapDefectStage
         DefectGrowthAfterPeakOnly = [bool]$DefectGrowthAfterPeakOnly

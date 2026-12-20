@@ -1,0 +1,69 @@
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Передаёт близкое материальное равновесие штатной поправке с неизменными границами окна.
+Private Function TestTryWindowMaterialForecast(ByRef anchor() As Double, ByRef forecast() As Double, _
+        ByRef phase() As Double, ByVal coordinate As Double, ByVal width As Double, ByVal guess As Double, _
+        ByVal factor As Double, ByRef current As Double, ByRef field() As Double, ByVal calls As Long, _
+        ByVal postPeak As Boolean, ByVal directFirst As Boolean, ByRef arcCalls As Long, ByRef arcNorm As Double) As Boolean
+    Dim material As CCoupledASDMaterialArc, constraint As ICoupledFieldConstraint
+    Dim started As Double, target As Double, measured As Double, priorArc As Double, materialFactor As Double
+    Dim moved As Double, forward As Double, use As Double, share As Double, seedLambda As Double
+    Dim trialCalls As Long, trialNorm As Double, i As Long, channel As Long, kind As ECoupledPhysicalLimitKind
+    Dim point As Long, side As Long, revision As Long, acceptedVia As Long
+    Dim ready As Boolean, materialReady As Boolean, triedSeed As Boolean
+    Dim actual() As Double, unused() As Double
+    started = mBudget.ElapsedSeconds: revision = mSolver.AcceptedRevision: trialNorm = -1#
+    If directFirst Then
+        ready = SolveWindowTrial(wcDirect, phase, coordinate, width, guess, factor, current, field, _
+            WINDOW_DIRECT_CALLS, postPeak, trialCalls, trialNorm)
+        If ready Then
+            If WindowTrialFits(anchor, phase, width, field, current, wcCombined, actual, moved, forward, use, point, side, kind) Then
+                acceptedVia = 1
+                GoTo RecordTrial
+            End If
+        End If
+        mSolver.DiscardStep
+    End If
+    If mBudget.IsExpired Then GoTo RecordTrial
+    Set material = mSolver.CreateMaterialArc()
+    If material Is Nothing Then GoTo RecordTrial
+    priorArc = material.Measure(anchor, False, unused)
+    target = material.Measure(forecast, False, unused)
+    If target <= priorArc Then GoTo RecordTrial
+    material.SetTarget target: Set constraint = material
+    field = forecast: current = 0#
+    materialReady = mSolver.TryGuidedEquilibrium(mOffset, mDirection, phase, coordinate, guess, current, field, _
+        width, mAbsolute, mRelative, (calls + 4) \ 5, constraint:=constraint, refinedControl:=True, _
+        acceptedFieldRadius:=2# * width, acceptedLambda:=factor, maximumFieldCalls:=calls, rectangularFieldCorrection:=True)
+    If Not materialReady Or mBudget.IsExpired Then GoTo RecordTrial
+    materialFactor = current
+    ready = WindowTrialFits(anchor, phase, width, field, current, wcCombined, actual, moved, forward, use, point, side, kind)
+    measured = forward
+    If current <= 0# Or current > mMaximum Or moved > 2# * width Or forward < GeomMax(0.8 * width, 0.5 * moved) Or _
+            forward > WINDOW_SPAN * width Or use > 1# Or mSolver.CandidateEquilibriumUse(mAbsolute, mRelative) > 1# Then GoTo RecordTrial
+    ' Если поле уже вошло в окно, сохраняем его как прогноз без уменьшения продвижения.
+    share = GeomMax(1#, width / forward): seedLambda = factor + share * (current - factor)
+    If seedLambda <= 0# Or seedLambda > mMaximum Then GoTo RecordTrial
+    For i = 1 To UBound(field): field(i) = anchor(i) + share * (field(i) - anchor(i)): Next i
+    mSolver.DiscardStep
+    triedSeed = True: trialCalls = 0: trialNorm = -1#
+    ready = SolveWindowTrial(wcCombined, phase, coordinate, width, seedLambda, factor, current, field, _
+        calls, postPeak, trialCalls, trialNorm)
+    If ready Then
+        If WindowTrialFits(anchor, phase, width, field, current, wcCombined, actual, moved, forward, use, point, side, kind) Then _
+            acceptedVia = 2
+    End If
+RecordTrial:
+    If mSolver.AcceptedRevision <> revision Then InvalidInput "Материальный прогноз изменил принятую историю."
+    channel = FreeFile
+    Open ThisWorkbook.Path & "\TestWindowMaterialContinuation.csv" For Append As #channel
+    Write #channel, mFields.Count, width, Abs(CLng(directFirst)), target, Abs(CLng(materialReady)), materialFactor, measured, _
+        Abs(CLng(triedSeed)), trialCalls, trialNorm, acceptedVia, current, started, mBudget.ElapsedSeconds
+    Close #channel
+    If acceptedVia = 0 Then
+        mSolver.DiscardStep
+        Exit Function
+    End If
+    arcCalls = arcCalls + trialCalls
+    arcNorm = trialNorm
+    TestTryWindowMaterialForecast = True
+End Function
