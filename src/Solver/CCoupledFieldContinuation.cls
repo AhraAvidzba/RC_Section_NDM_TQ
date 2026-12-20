@@ -284,14 +284,23 @@ Private Function AdvanceWindow(ByRef factor As Double) As Boolean
     choiceCount = 2
     If splitArc Then choiceCount = 3
     revision = mSolver.AcceptedRevision
-    For cut = 0 To WINDOW_CUTS
+    Dim firstCut As Long
+    ' При первом входе пробуем ближайшее окно обычной поправкой. При отказе восстанавливаем исходную ширину.
+    If mFields.Count = mWindowFirstIndex And mWindowAccepted = 0 Then
+        firstCut = -1
+        width = 0.5 * width
+    End If
+    For cut = firstCut To WINDOW_CUTS
         coordinate = origin + width: forecast = anchor
         For i = 1 To UBound(anchor): forecast(i) = anchor(i) + (width / spacing) * motion(i): Next i
         guess = GeomMax(factor * 0.1, factor + width * rate)
         arcCalls = 0: arcNorm = -1#: ordinaryFirst = False
         For choice = 1 To choiceCount
             calls = maximumCalls
-            If splitArc Then
+            If cut < 0 Then
+                If choice > 1 Then Exit For
+                mode = wcOrdinary
+            ElseIf splitArc Then
                 If choice = 1 Then
                     mode = wcDirect: calls = WINDOW_DIRECT_CALLS
                 ElseIf (choice = 2) = ordinaryFirst Then
@@ -335,7 +344,7 @@ Private Function AdvanceWindow(ByRef factor As Double) As Boolean
             mSolver.DiscardStep
 NextChoice:
         Next choice
-        width = 0.5 * width
+        If cut < 0 Then width = 2# * width Else width = 0.5 * width
     Next cut
 End Function
 
@@ -722,8 +731,30 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
             Loop
             If preferredCut > 0 And preferredCut <= lastAttempt Then preferredCount = lastAttempt - preferredCut + 1
         End If
-        For orderedAttempt = firstAttempt To lastAttempt + preferredCount
+        Dim firstOrderedAttempt As Long, middleFirst As Boolean
+        firstOrderedAttempt = firstAttempt: middleFirst = False
+        If sweep = fsRemainingTangent And firstAttempt < middleCut And middleCut <= lastAttempt And _
+                hasRecentRejection And factor > previousLoad And mPreviousPhaseWidth > 0# Then
+            Dim recentPhaseField() As Double, recentPhaseLength As Double, middleWidth As Double
+            recentPhaseField = mFields(mFields.Count - 1)
+            recentPhaseLength = mSolver.SpatialFieldDistance(recentPhaseField, anchor)
+            middleWidth = firstWidth / (2# ^ middleCut)
+            ' После принятого короткого шага сначала проверяем среднюю ширину оставшегося диапазона.
+            If recentPhaseLength > 0# And recentPhaseLength <= 0.5 * middleWidth And _
+                    recentPhaseLength <= STEP_GROWTH * mPreviousPhaseWidth Then
+                middleFirst = True
+                firstOrderedAttempt = firstAttempt - 1
+            End If
+        End If
+        For orderedAttempt = firstOrderedAttempt To lastAttempt + preferredCount
             attempt = orderedAttempt
+            If middleFirst Then
+                If orderedAttempt < firstAttempt Then
+                    attempt = middleCut
+                ElseIf orderedAttempt = middleCut Then
+                    GoTo NextCut
+                End If
+            End If
             If preferredCount > 0 Then
                 If orderedAttempt < preferredCount Then
                     attempt = preferredCut + orderedAttempt
@@ -941,7 +972,16 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
                     If cut = 0 And factor = mPeak And tangentGuess < factor And lastLength >= nominal Then
                         h = STEP_GROWTH * lastLength / (2# ^ (MAX_STEP_CUTS - 1))
                         solved = TryForwardSecant(priorAccepted, anchor, factor, phase, desiredCoordinate, h, found, requireNondecreasingLoad:=True)
-                    ElseIf cut = MAX_STEP_CUTS \ 2 And lastLength < nominal Then
+                    ElseIf interleave And cut = lastTangentCut And lastTangentCut < middleCut And _
+                            lastLength < nominal And lastLength >= nominal / (2# ^ middleCut) Then
+                        ' После отказа широких касательных раньше проверяем короткую секущую уже принятого масштаба.
+                        Dim shortWidth As Double, shortPhase() As Double, shortTarget As Double, shortLoad As Double
+                        shortWidth = STEP_GROWTH * lastLength / (2# ^ MAX_STEP_CUTS)
+                        solved = TryForwardSecant(priorAccepted, anchor, factor, shortPhase, shortTarget, shortWidth, shortLoad)
+                        If solved Then
+                            phase = shortPhase: desiredCoordinate = shortTarget: found = shortLoad: h = shortWidth
+                        End If
+                    ElseIf cut = middleCut And lastLength < nominal Then
                         h = STEP_GROWTH * lastLength / (2# ^ MAX_STEP_CUTS) ' Нижний масштаб тех же делений относительно принятого шага.
                         solved = TryForwardSecant(priorAccepted, anchor, factor, phase, desiredCoordinate, h, found)
                     End If
