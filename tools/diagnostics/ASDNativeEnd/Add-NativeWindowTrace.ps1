@@ -12,6 +12,8 @@ param(
     [switch]$ExtendFixedPhaseBudget,
     [switch]$TraceWindowTrials,
     [switch]$PreferShortWindowAfterContraction,
+    [switch]$ProbeHalfInitialWindow,
+    [switch]$PreferOrdinaryAfterOrdinaryWindow,
     [switch]$ResumeAcceptedWindow
 )
 
@@ -83,16 +85,17 @@ if ($TraceWindowTrials) {
 '@
     $Source = Replace-SingleFragment $Source $site ($site + "`n" + $note)
 }
-if ($PreferShortWindowAfterContraction) {
-    $site = 'Private mWindowArcCalls As Long, mWindowArcNorm As Double'
-    $Source = Replace-SingleFragment $Source $site ($site + "`n" + 'Private mTestLastWindowOrdinary As Boolean')
+if ($PreferShortWindowAfterContraction -or $ProbeHalfInitialWindow) {
+    $triggers = @()
+    if ($ProbeHalfInitialWindow) { $triggers += '(mFields.Count = mWindowFirstIndex And mWindowAccepted = 0)' }
+    if ($PreferShortWindowAfterContraction) { $triggers += 'TestPreferShortWindow(factor)' }
     $site = '    For cut = 0 To WINDOW_CUTS'
     $order = @'
     Dim firstCut As Long
-    If TestPreferShortWindow(factor) Then firstCut = -1: width = 0.5 * width
+    If {SHORT_WINDOW} Then firstCut = -1: width = 0.5 * width
     For cut = firstCut To WINDOW_CUTS
 '@
-    $Source = Replace-SingleFragment $Source $site $order
+    $Source = Replace-SingleFragment $Source $site ($order.Replace('{SHORT_WINDOW}', ($triggers -join ' Or ')))
     $site = "            If splitArc Then`n"
     $choice = @'
             If cut < 0 Then
@@ -101,10 +104,14 @@ if ($PreferShortWindowAfterContraction) {
             ElseIf splitArc Then
 '@
     $Source = Replace-SingleFragment $Source $site ($choice.Replace("`r`n", "`n").TrimEnd() + "`n")
-    $site = '                mWindowAccepted = mWindowAccepted + 1'
-    $Source = Replace-SingleFragment $Source $site ($site + "`n" + '                mTestLastWindowOrdinary = (mode = wcOrdinary)')
     $site = '        width = 0.5 * width' + "`n" + '    Next cut'
     $Source = Replace-SingleFragment $Source $site ('        If cut < 0 Then width = 2# * width Else width = 0.5 * width' + "`n" + '    Next cut')
+}
+if ($PreferShortWindowAfterContraction) {
+    $site = 'Private mWindowArcCalls As Long, mWindowArcNorm As Double'
+    $Source = Replace-SingleFragment $Source $site ($site + "`n" + 'Private mTestLastWindowOrdinary As Boolean')
+    $site = '                mWindowAccepted = mWindowAccepted + 1'
+    $Source = Replace-SingleFragment $Source $site ($site + "`n" + '                mTestLastWindowOrdinary = (mode = wcOrdinary)')
     $Source += "`n" + @'
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
@@ -125,6 +132,21 @@ Private Function TestPreferShortWindow(ByVal factor As Double) As Boolean
     If olderLength <= 0# Or recentLength <= 0# Then Exit Function
     TestPreferShortWindow = ((factor - previousFactor) * olderLength <= 0.25 * (previousFactor - olderFactor) * recentLength)
 End Function
+'@
+}
+if ($PreferOrdinaryAfterOrdinaryWindow) {
+    $site = 'Private mWindowArcCalls As Long, mWindowArcNorm As Double'
+    $Source = Replace-SingleFragment $Source $site ($site + "`n" + 'Private mTestLastOrdinaryWindowIndex As Long')
+    $site = '            ElseIf choice = 1 Then' + "`n" + '                mode = wcCombined'
+    $Source = Replace-SingleFragment $Source $site @'
+            ElseIf (choice = 1) <> (mTestLastOrdinaryWindowIndex = mFields.Count) Then
+                mode = wcCombined
+'@
+    $site = '                mWindowAccepted = mWindowAccepted + 1'
+    $Source = Replace-SingleFragment $Source $site @'
+                mWindowAccepted = mWindowAccepted + 1
+                ' Сохраняем номер только принятого обычного шага. После возврата к другой ветви индекс меняется.
+                If mode = wcOrdinary Then mTestLastOrdinaryWindowIndex = mFields.Count Else mTestLastOrdinaryWindowIndex = 0
 '@
 }
 $site = '    mActual = actual' + "`n" + '    mSolver.AcceptStep: mFields.Add field: mTrace.Add 1#, current: mAccepted = mAccepted + 1'

@@ -47,6 +47,8 @@ param(
     [switch]$LimitFixedPhaseGrowth,
     [switch]$TraceWindowTrials,
     [switch]$PreferShortWindowAfterContraction,
+    [switch]$ProbeHalfInitialWindow,
+    [switch]$PreferOrdinaryAfterOrdinaryWindow,
     [switch]$UseBestFixedStageForecast,
     [switch]$ResumeAcceptedWindow,
     [switch]$SurveyWindowWidths,
@@ -119,6 +121,9 @@ param(
     [switch]$PreferCloserMaterialOnContraction,
     [switch]$AdvanceNearbyMaterialOnSlowdown,
     [switch]$CurrentNearbyMaterialOrder,
+    [switch]$DeferNearbyRectangularReserve,
+    [switch]$EarlyShortSecantAfterTangentFail,
+    [switch]$RequireResolvedSecantWidth,
     [switch]$AdvanceNearbyMaterialAtFirstDecline,
     [switch]$RequireMeasuredMaterialStepScale,
     [switch]$ReuseStockResidual,
@@ -321,6 +326,12 @@ if ($TraceWindowTrials -and !$CoreWindowContinuation -and !$ColdYieldEntrance) {
     throw 'Запись проб относится к штатному оконному продолжению.'
 }
 if ($PreferShortWindowAfterContraction -and !$TraceWindowTrials) { throw 'Выбор короткой пробы проверяется с записью всех попыток.' }
+if ($ProbeHalfInitialWindow -and (!$CoreWindowContinuation -or !$TraceWindowTrials -or $UseAdjacentInitialWindow)) {
+    throw 'Первую половинную ширину проверяем в штатном окне с записью проб.'
+}
+if ($PreferOrdinaryAfterOrdinaryWindow -and (!$CoreWindowContinuation -or !$TraceWindowTrials)) {
+    throw 'Перестановку корректоров проверяем в штатном окне с записью проб.'
+}
 if ($UseBestFixedStageForecast -and (!$LimitFixedPhaseGrowth -or !$TraceWindowTrials)) {
     throw 'Прогноз точной фазы сравнивается при том же регуляторе и записи проб.'
 }
@@ -395,6 +406,15 @@ if (($AdvanceNearbyMaterialAtFirstDecline -or $RequireMeasuredMaterialStepScale)
 }
 if ($CurrentNearbyMaterialOrder -and (!$UseCurrentColdPhaseCore -or !$AdvanceNearbyMaterialOnSlowdown)) {
     throw 'Сравнение с текущей очередностью требует штатной ветви и ранней материальной пробы.'
+}
+if ($DeferNearbyRectangularReserve -and (!$UseCurrentColdPhaseCore -or !$CoreWindowContinuation -or !$ProfileStockField)) {
+    throw 'Отложенная прямоугольная поправка проверяется на штатной ветви с профилем.'
+}
+if ($EarlyShortSecantAfterTangentFail -and (!$UseCurrentColdPhaseCore -or !$CoreWindowContinuation -or !$ProfileStockField)) {
+    throw 'Ранняя секущая проба проверяется на штатной ветви с профилем.'
+}
+if ($RequireResolvedSecantWidth -and !$EarlyShortSecantAfterTangentFail) {
+    throw 'Граница масштаба применяется к ранней секущей пробе.'
 }
 if ($ReuseStockResidual -and !$ProfileStockField) { throw 'Проверка кэша силовой невязки требует профиля штатных шагов.' }
 if ($ReserveLinearization -and !$KeepStockPostTargetOrder) { throw 'Сравнение касательной резерва требует штатных модулей решателя.' }
@@ -1059,12 +1079,45 @@ if ($TerminalWitness -or ($FollowPhase -and !$ProbeYieldTurn -and !$ColdYieldEnt
             -ExactAdjacentPhase:$ExactAdjacentPhase -OrthogonalPhaseTrust:$OrthogonalPhaseTrust `
             -ReplayInitialWindow:$ReplayInitialWindow -ExtendFixedPhaseBudget:$ExtendFixedPhaseBudget `
             -TraceWindowTrials:$TraceWindowTrials -PreferShortWindowAfterContraction:$PreferShortWindowAfterContraction `
+            -ProbeHalfInitialWindow:$ProbeHalfInitialWindow -PreferOrdinaryAfterOrdinaryWindow:$PreferOrdinaryAfterOrdinaryWindow `
             -ResumeAcceptedWindow:$ResumeAcceptedWindow
     }
     if ($ProfileStockField) {
         $continuation = & (Join-Path $PSScriptRoot 'Add-FieldCostProfile.ps1') -Source $continuation `
             -TraceTensilePhase:$TraceTensilePhase -PreferHalfTensilePhase:$PreferHalfTensilePhase `
             -KeepTensileTrustTrial:$KeepTensileTrustTrial
+    }
+    if ($DeferNearbyRectangularReserve) {
+        $continuation = & (Join-Path $PSScriptRoot 'Add-DeferredNearbyReserve.ps1') -Source $continuation
+    }
+    if ($EarlyShortSecantAfterTangentFail) {
+        $site = '                    ElseIf cut = MAX_STEP_CUTS \ 2 And lastLength < nominal Then'
+        if ($continuation.Split([string[]]@($site), [StringSplitOptions]::None).Length -ne 2) {
+            throw 'Не найдена точка перестановки секущей пробы.'
+        }
+        $earlySecant = @'
+                    ElseIf interleave And cut = lastTangentCut And lastTangentCut < middleCut And lastLength < nominal{RESOLVED_WIDTH} Then
+                        ' При замедлении и отказе широких касательных сначала пробуем штатную короткую секущую.
+                        Dim testShortWidth As Double, testShortPhase() As Double, testShortTarget As Double, testShortLoad As Double
+                        Dim testShortStart As Double, testShortFile As Long
+                        testShortWidth = STEP_GROWTH * lastLength / (2# ^ MAX_STEP_CUTS)
+                        testShortStart = mBudget.ElapsedSeconds
+                        solved = TryForwardSecant(priorAccepted, anchor, factor, testShortPhase, testShortTarget, testShortWidth, testShortLoad)
+                        testShortFile = FreeFile
+                        Open ThisWorkbook.Path & "\TestEarlyShortSecant.tsv" For Append As #testShortFile
+                        Print #testShortFile, mFields.Count & vbTab & factor & vbTab & testShortWidth & vbTab & testShortLoad & _
+                            vbTab & CLng(solved) & vbTab & testShortStart & vbTab & mBudget.ElapsedSeconds
+                        Close #testShortFile
+                        If solved Then
+                            phase = testShortPhase: desiredCoordinate = testShortTarget: found = testShortLoad: h = testShortWidth
+                        End If
+'@
+        $widthGuard = if ($RequireResolvedSecantWidth) {
+            # Раннее деление не повторяется после уже принятого движения ниже среднего фазового деления.
+            ' And lastLength >= nominal / (2# ^ middleCut)'
+        } else { '' }
+        $earlySecant = $earlySecant.Replace('{RESOLVED_WIDTH}', $widthGuard)
+        $continuation = $continuation.Replace($site, $earlySecant.Replace("`r`n", "`n") + "`n" + $site)
     }
     if ($PreferRecentStockWidth) {
         $widthOptions = @{ Source=$continuation; RequireContraction=[bool]$RecentWidthRequiresRejection;
@@ -1624,6 +1677,8 @@ try {
         LimitFixedPhaseGrowth = [bool]$LimitFixedPhaseGrowth
         TraceWindowTrials = [bool]$TraceWindowTrials
         PreferShortWindowAfterContraction = [bool]$PreferShortWindowAfterContraction
+        ProbeHalfInitialWindow = [bool]$ProbeHalfInitialWindow
+        PreferOrdinaryAfterOrdinaryWindow = [bool]$PreferOrdinaryAfterOrdinaryWindow
         UseBestFixedStageForecast = [bool]$UseBestFixedStageForecast
         ResumeAcceptedWindow = [bool]$ResumeAcceptedWindow
         SurveyWindowWidths = [bool]$SurveyWindowWidths
@@ -1656,6 +1711,9 @@ try {
         PreferCloserMaterialOnContraction = [bool]$PreferCloserMaterialOnContraction
         AdvanceNearbyMaterialOnSlowdown = [bool]$AdvanceNearbyMaterialOnSlowdown
         CurrentNearbyMaterialOrder = [bool]$CurrentNearbyMaterialOrder
+        DeferNearbyRectangularReserve = [bool]$DeferNearbyRectangularReserve
+        EarlyShortSecantAfterTangentFail = [bool]$EarlyShortSecantAfterTangentFail
+        RequireResolvedSecantWidth = [bool]$RequireResolvedSecantWidth
         AdvanceNearbyMaterialAtFirstDecline = [bool]$AdvanceNearbyMaterialAtFirstDecline
         RequireMeasuredMaterialStepScale = [bool]$RequireMeasuredMaterialStepScale
         MaterialOrderReferenceRevision = $materialOrderRevision
