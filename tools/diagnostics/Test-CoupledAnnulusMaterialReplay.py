@@ -82,11 +82,7 @@ def replay_branches(archive, *, cold_start=False, isolated=False, masked=False):
         if isolated:
             offset, direction = continuation['isolated_load_path'](passport, grid[1])
         elif masked:
-            mask = path['Mask']
-            assert passport['SourceSHA256'] == continuation['REPLAY']['SOURCE_SHA']
-            assert 0 < mask <= 63 and path['Flags'] == [float(bool(mask & (1 << i))) for i in range(6)]
-            assert not path.get('SingleComponent', False) and path['Loads'] == inputs['loadsAtPoint']
-            offset, direction = continuation['load_path'](inputs, grid[1], mask)
+            offset, direction = continuation['masked_load_path'](passport, inputs, grid[1])
         else:
             assert path['Mask'] == 32 and path['Flags'] == [0., 0., 0., 0., 0., 1.]
             assert path['Loads'] == [-100., -8., 3., 1., 12., -9.]

@@ -52,6 +52,7 @@ param(
     [switch]$AnalyticalMaterialArcGradient,
     [switch]$BenchmarkMaterialArcGradient,
     [switch]$TraceWindowAdmission,
+    [switch]$GrowStableWindow,
     [switch]$KeepStockPostTargetOrder,
     [switch]$NormalizeCorePostTargetStart,
     [switch]$ReadCapacityFields,
@@ -134,6 +135,10 @@ if ($singleComponent -and (!$ConfigureWorksheetPath -or $ReplayWorksheetFieldsPa
 }
 if ($singleComponent -and $singleMask -notin 1,2,4,8,16,32) {
     throw 'Для одиночного усилия требуется ровно одна масштабируемая компонента.'
+}
+if ($GrowStableWindow -and (!$KeepStockPostTargetOrder -or $ReplayWorksheetFieldsPath -or
+        $TraceWindowAdmission -or $ContinueWindowWithMaterialForecast -or $ColdWorksheetWindowReserve)) {
+    throw 'Рост ширины проверяется на холодной траектории со штатными оконными пробами.'
 }
 if ($ForcePointQuarterTurn -and (!$singleComponent -or !$UseCurrentSolverSources -or $singleMask -notin 16,32)) {
     throw 'Поворот квадратуры проверяется на одиночной поперечной силе с текущими модулями.'
@@ -1206,6 +1211,10 @@ if ($ColdWorksheetWindowReserve) {
         -Source $codes['CCoupledFieldContinuation'] -Span $RecordedReserveSpan -NearPeakOnly -FirstRefusal:$ColdWindowAtFirstRefusal `
         -ContractedBeforeCorrection:$WindowBeforeCorrectionAfterContraction -RetryContractedWidth:$RetryContractedWindowWidth
 }
+if ($GrowStableWindow) {
+    $codes['CCoupledFieldContinuation'] = & (Join-Path $PSScriptRoot 'Add-StableWindowGrowthProbe.ps1') `
+        -Source $codes['CCoupledFieldContinuation']
+}
 if ($ReplayWorksheetFieldsPath) {
     $site = '    Set solver = CreateNewtonSolver(response, fc, ft, models, prepareJointArc)'
     $replay = @'
@@ -1330,18 +1339,18 @@ try {
             for ($axis = 0; $axis -lt 6; $axis++) {
                 $row.Cells.Item(1,$loadColumns[$axis]).Value2 = [double]$expectedLoads[$axis]
             }
-            $settings = $book.Names.Item('rngSystemSettings').RefersToRange
-            $settingsValues = $settings.Value2
-            $offsets = @(foreach ($key in 'Load.ReferenceOffsetX','Load.ReferenceOffsetY') {
-                $selectedRows = @(for ($i = 2; $i -le $settingsValues.GetLength(0); $i++) {
-                    if ($settingsValues.GetValue($i,1) -ceq $key) { $i }
-                })
-                if ($selectedRows.Count -ne 1) { throw "Ожидалась одна настройка $key." }
-                $value = $settings.Cells.Item($selectedRows[0],2)
-                $value.Value2 = 0.0
-                $value.Value2
-            })
         }
+        $settings = $book.Names.Item('rngSystemSettings').RefersToRange
+        $settingsValues = $settings.Value2
+        $offsets = @(foreach ($key in 'Load.ReferenceOffsetX','Load.ReferenceOffsetY') {
+            $selectedRows = @(for ($i = 2; $i -le $settingsValues.GetLength(0); $i++) {
+                if ($settingsValues.GetValue($i,1) -ceq $key) { $i }
+            })
+            if ($selectedRows.Count -ne 1) { throw "Ожидалась одна настройка $key." }
+            $value = $settings.Cells.Item($selectedRows[0],2)
+            if ($singleComponent) { $value.Value2 = 0.0 }
+            $value.Value2
+        })
         $loads = @(foreach ($column in $loadColumns) { $row.Cells.Item(1,$column).Value2 })
         for ($axis = 0; $axis -lt 6; $axis++) {
             $row.Cells.Item(1,10 + $axis).Value2 = [double]$flags[$axis]
@@ -1355,12 +1364,11 @@ try {
             ($peakMode -and $dropCell.Value2 -ne 5.0)) {
             throw 'Настроенный путь или критерий спада не прочитан из книги.'
         }
-        $worksheetPath = [ordered]@{ Mask = $mask; Flags = $actualFlags; Loads = $loads; DropPercent = $dropCell.Value2 }
+        $worksheetPath = [ordered]@{ Mask = $mask; Flags = $actualFlags; Loads = $loads; DropPercent = $dropCell.Value2; Offset = $offsets }
         if ($singleComponent) {
             if (($loads -join ',') -cne ($expectedLoads -join ',') -or ($offsets -join ',') -cne '0,0') {
                 throw 'Одиночное усилие и положение точки приложения не подтверждены чтением из книги.'
             }
-            $worksheetPath['Offset'] = $offsets
             $worksheetPath['SingleComponent'] = $true
             $worksheetPath['ForcedASD'] = $routePlanarToASD
         }
@@ -1488,6 +1496,7 @@ try {
         AnalyticalMaterialArcGradient = [bool]$AnalyticalMaterialArcGradient
         BenchmarkMaterialArcGradient = [bool]$BenchmarkMaterialArcGradient
         TraceWindowAdmission = [bool]$TraceWindowAdmission
+        GrowStableWindow = [bool]$GrowStableWindow
         GrowthAfterCheapDefectStage = [bool]$GrowthAfterCheapDefectStage
         DefectGrowthAfterPeakOnly = [bool]$DefectGrowthAfterPeakOnly
         BoundDefectExtrapolation = [bool]$BoundDefectExtrapolation
