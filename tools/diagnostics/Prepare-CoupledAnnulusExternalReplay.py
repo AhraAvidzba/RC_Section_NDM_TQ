@@ -4,6 +4,7 @@ import argparse
 from hashlib import sha256
 from io import BytesIO
 import json
+import os
 from pathlib import Path
 from runpy import run_path
 from struct import pack
@@ -15,18 +16,27 @@ import numpy as np
 CONTINUATION = run_path(str(Path(__file__).with_name('Run-CoupledAnnulusExternalContinuation.py')))
 
 
-def prepare(folder, archive, member, output):
+def prepare(folder, archive, member, output, masked=False):
     witness = CONTINUATION['OPERATORS']['test_operators']()
-    grid = witness['DATA']['read_grid'](folder / 'TestHollowGrid100.bin')
-    material, limit = witness['DATA']['read_material'](folder / 'TestHollowMaterial.bin')
-    section = witness['REBALANCE']['Operator'](folder / 'TestHollowEquations.bin', grid)
-    original = np.array(CONTINUATION['REPLAY']['read_states']((folder / 'TestReplayInput.bin').read_bytes()))
-    with ZipFile(CONTINUATION['REFERENCE']) as reference:
-        inputs = json.loads(reference.read('AnnulusAll6Verified/full-63-1/InputToResults.json'))
-    offset, direction = CONTINUATION['load_path'](inputs, grid[1])
+    witness['OPS'].logFile(os.devnull, '-noEcho')
+    if masked:
+        grid, material, limit, section, original, offset, direction, digest = CONTINUATION['read_native_case'](
+            folder, witness, isolated=False)
+    else:
+        grid = witness['DATA']['read_grid'](folder / 'TestHollowGrid100.bin')
+        material, limit = witness['DATA']['read_material'](folder / 'TestHollowMaterial.bin')
+        section = witness['REBALANCE']['Operator'](folder / 'TestHollowEquations.bin', grid)
+        original = np.array(CONTINUATION['REPLAY']['read_states']((folder / 'TestReplayInput.bin').read_bytes()))
+        with ZipFile(CONTINUATION['REFERENCE']) as reference:
+            inputs = json.loads(reference.read('AnnulusAll6Verified/full-63-1/InputToResults.json'))
+        offset, direction = CONTINUATION['load_path'](inputs, grid[1])
     with ZipFile(archive) as evidence:
         result = json.loads(evidence.read(f'{member}.json'))
         fields = np.load(BytesIO(evidence.read(f'{member}.npy')), allow_pickle=False)
+    if masked:
+        assert result['masked_branch_sha256'] == digest
+        np.testing.assert_array_equal(result['fixed_loads'], offset)
+        np.testing.assert_array_equal(result['load_direction'], direction)
     anchor = result['start_history']
     states = result['accepted']
     if not 0 < anchor <= len(original) or not states or fields.shape != (len(states) + 1, section.physical):
@@ -71,8 +81,9 @@ def main():
     parser.add_argument('archive', type=Path)
     parser.add_argument('member')
     parser.add_argument('output', type=Path)
+    parser.add_argument('--masked', action='store_true', help='Читает исходную историю холодного расчёта по маске.')
     args = parser.parse_args()
-    prepare(args.folder, args.archive, args.member, args.output)
+    prepare(args.folder, args.archive, args.member, args.output, masked=args.masked)
 
 
 if __name__ == '__main__':
