@@ -1,5 +1,6 @@
 # ДЛЯ ТЕСТОВ. Сравнивает дешёвую проверку секущего прогноза с очередным сокращением шага.
-param([Parameter(Mandatory)][string]$Source, [switch]$UseRejectedWidth, [switch]$BeforeCorrection)
+param([Parameter(Mandatory)][string]$Source, [switch]$UseRejectedWidth, [switch]$BeforeCorrection,
+      [switch]$AnchorTangentReserve)
 $site = '            If solved Then' + "`n" + '                solved = TryLocateMaterialCrossing(phase, desiredCoordinate, h, factor, found)'
 if ([regex]::Matches($Source, [regex]::Escape($site)).Count -ne 1) { throw 'Недоступна проверка после отклонения фазовой поправки.' }
 $probe = @'
@@ -52,6 +53,66 @@ Private Function TestCheckExpandedSecant(ByRef previous() As Double, ByRef ancho
     End If
 End Function
 '@
+if ($AnchorTangentReserve) {
+    if (!$BeforeCorrection) { throw 'Касательная проверяется после отказа ранней секущей.' }
+    $helper += @'
+
+' ДЛЯ ТЕСТОВ. На той же ширине после отказа секущей проверяет касательную в принятом поле.
+Private Function TestAnchorTangentReserve(ByRef previous() As Double, ByRef anchor() As Double, ByVal factor As Double, _
+        ByVal width As Double, ByRef phase() As Double, ByRef coordinate As Double, ByRef found As Double, _
+        ByVal materialBand As Double) As Boolean
+    Const CALL_LIMIT As Long = 24
+    Dim guess As Double, target As Double, actualFactor As Double, origin As Double, span As Double
+    Dim change As Double, alignment As Double, progress As Double, started As Double, elapsed As Double
+    Dim passes As Long, calls As Long, i As Long, file As Integer
+    Dim normal() As Double, delta() As Double, secant() As Double, seed() As Double, trial() As Double, force() As Double
+    Dim predicted As Boolean, direct As Boolean, solved As Boolean, plane As New CCoupledFieldPhaseControl
+    If mBudget.IsExpired Then Exit Function
+    started = CDbl(Timer)
+    mSolver.DiscardStep
+    predicted = mSolver.PredictJointArcPlane(mOffset, mDirection, previous, anchor, factor, width, 0#, _
+        seed, guess, normal, target, passes, change, singlePass:=True)
+    If predicted And guess <= mMaximum Then
+        delta = anchor
+        For i = 1 To UBound(anchor): delta(i) = anchor(i) - previous(i): Next i
+        If mSolver.SelectSpatialDirectionControl(previous, anchor, delta, secant, origin, span) Then
+            For i = 1 To UBound(anchor): alignment = alignment + normal(i) * delta(i) / span: Next i
+            If alignment >= 0.95 And Not mBudget.IsExpired Then
+                direct = mSolver.TryRestoreControlledTrial(mOffset, mDirection, normal, target, guess, seed, mAbsolute, mRelative)
+                solved = direct: actualFactor = guess
+                If Not solved And Not mBudget.IsExpired Then
+                    mSolver.DiscardStep: plane.Initialize normal, target
+                    solved = mSolver.TryGuidedEquilibrium(mOffset, mDirection, normal, target, guess, actualFactor, seed, _
+                        width, mAbsolute, mRelative, mIterations, constraint:=plane, refinedControl:=True, _
+                        acceptedFieldRadius:=width, acceptedLambda:=factor, rectangularFieldCorrection:=True, maximumFieldCalls:=CALL_LIMIT)
+                    calls = mSolver.CorrectionFunctionCalls
+                End If
+                If solved Then
+                    mSolver.CopyTrial trial, force
+                    For i = 1 To UBound(anchor): progress = progress + secant(i) * (trial(i) - anchor(i)): Next i
+                    solved = (progress > 0# And actualFactor > 0# And actualFactor <= mMaximum And _
+                        mSolver.GoverningMaterialUse(False) < materialBand)
+                End If
+            End If
+        End If
+    End If
+    elapsed = CDbl(Timer) - started: If elapsed < 0# Then elapsed = elapsed + 86400#
+    file = FreeFile
+    Open ThisWorkbook.Path & "\TestAnchorTangentReserve.tsv" For Append As #file
+    Print #file, CStr(mFields.Count) & vbTab & Trim$(Str$(factor)) & vbTab & Trim$(Str$(width)) & vbTab & _
+        Trim$(Str$(guess)) & vbTab & Trim$(Str$(alignment)) & vbTab & CStr(Abs(CLng(direct))) & vbTab & _
+        CStr(calls) & vbTab & CStr(Abs(CLng(solved))) & vbTab & Trim$(Str$(actualFactor)) & vbTab & _
+        Trim$(Str$(progress)) & vbTab & Trim$(Str$(elapsed))
+    Close #file
+    If solved Then
+        phase = normal: coordinate = target: found = actualFactor
+        TestAnchorTangentReserve = True
+    Else
+        mSolver.DiscardStep
+    End If
+End Function
+'@
+}
 $width = 'h'
 if ($BeforeCorrection) {
     $correction = @'
@@ -76,6 +137,16 @@ if ($BeforeCorrection) {
             End If
             If Not solved Then
 '@.Replace("`r`n", "`n")
+    if ($AnchorTangentReserve) {
+        $siteEarly = '                        If solved Then h = earlySecantWidth'
+        $anchorTrial = @'
+                        If Not solved Then
+                            solved = TestAnchorTangentReserve(priorAccepted, anchor, factor, earlySecantWidth, _
+                                phase, desiredCoordinate, found, bandFloor)
+                        End If
+'@
+        $before = $before.Replace($siteEarly, $anchorTrial.Replace("`r`n", "`n") + "`n" + $siteEarly)
+    }
     $Source = $Source.Replace($correction, $before + "`n    " + $correction.Replace("`n", "`n    ") + "`n            End If")
     return $Source + "`n" + $helper.Replace("`r`n", "`n")
 }

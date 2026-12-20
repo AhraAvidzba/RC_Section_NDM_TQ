@@ -21,6 +21,7 @@ ENDPOINT_ARCHIVE = FIXTURES / 'CoupledAnnulusQyEndpointDiagnostics20261220.zip'
 TANGENT_ARCHIVE = FIXTURES / 'CoupledAnnulusQyTangentContinuation20261220.zip'
 RESERVE_ARCHIVE = FIXTURES / 'CoupledAnnulusQyTangentReserve20261220.zip'
 NATIVE_TANGENT_ARCHIVE = FIXTURES / 'CoupledAnnulusQyNativeAnchorTangent20261220.zip'
+COLD_TANGENT_RESERVE_ARCHIVE = FIXTURES / 'CoupledAnnulusQyColdAnchorReserve20261220.zip'
 SOURCE_SHA = 'B8ADD0B448F91965F5FF1FEF819B62F8F44577D0B0AB5E9B39EED6E04BBCFC43'
 NUMBER = r'([-+]?\d+(?:\.\d*)?(?:[Ee][-+]?\d+)?)'
 
@@ -425,6 +426,55 @@ def verify_native_anchor_tangent(archive, original, external):
     print('VBA воспроизвёл 438 внешних полей в исходном допуске, максимум λ = 207.159626.')
 
 
+def verify_cold_tangent_reserve(archive, original, reference):
+    passport = json.loads(archive.read('Cold/NativeRun.json'))
+    assert passport['ReadOnly'] and passport['SourceSHA256'] == SOURCE_SHA
+    assert passport['CurrentSolverSources'] and passport['CheckAnchorTangentAfterSecant']
+    assert passport['CheckSecantBeforeCorrection'] and passport['SearchSeconds'] == 240
+    assert passport['WorksheetPath'] == {
+        'Mask': 32, 'Flags': [0, 0, 0, 0, 0, 1], 'Loads': reference['loadsAtPoint'], 'DropPercent': None,
+    }
+    strength = passport['Strength']
+    assert strength[29] == 'OK' and strength[51] == 'TimeOut'
+    assert all(value is None for value in [*strength[37:44], strength[50]])
+    assert 'предел деформаций не достигнут' in strength[34]
+    saved = archive.read('Cold/TestAcceptedBranch.bin')
+    states = read_states(saved)
+    control = read_states(original)
+    assert len(states) == 85 and len(control) == 86
+    assert states[:79] == control[:79] and states[79] != control[79]
+    assert isclose(max(row[1] for row in states), 175.729122765068, rel_tol=1.e-12)
+    assert max(row[1] for row in states) > max(row[1] for row in control)
+    probes = [line.split('\t') for line in archive.read('Cold/TestAnchorTangentReserve.tsv').decode('ascii').splitlines()]
+    for row, index, calls in zip(probes, (79, 83), (9, 6), strict=True):
+        assert int(row[0]) == index and row[5] == '0' and int(row[6]) == calls and row[7] == '1'
+        assert 0. < float(row[9]) <= 2. * float(row[2])
+        assert isclose(float(row[1]), states[index - 1][1], rel_tol=1.e-12)
+        assert isclose(float(row[8]), states[index][1], rel_tol=1.e-12)
+    print('Холодный прогноз с резервом: тот же префикс 79 полей, максимум λ = 175.729123.')
+
+    replay = json.loads(archive.read('Anchor49/NativeRun.json'))
+    assert replay['ReadOnly'] and replay['SourceSHA256'] == SOURCE_SHA
+    assert replay['ReplayInputSHA256'] == sha256(saved).hexdigest().upper()
+    assert replay['ReplayWorksheetStepAfter'] == 49 and replay['CompareWorksheetAnchorTangent']
+    fields = archive.read('Anchor49/TestRecordedWorksheetFields.tsv').decode('ascii').splitlines()
+    for row, field in zip(DictReader(fields, delimiter='\t'), states, strict=True):
+        assert isclose(float(row['factor']), field[1], rel_tol=1.e-12)
+        assert 0. <= float(row['equilibrium']) <= 1. and 0. <= float(row['material']) <= 1.
+    phases = archive.read('Anchor49/TestRecordedWorksheetPhases.tsv').decode('ascii').splitlines()
+    rows = {(int(row['divisions']), row['method'], int(row['rectangular'])): row
+            for row in DictReader(phases, delimiter='\t')}
+    assert len(rows) == 16
+    assert rows[2, 'AnchorTangent', 1]['solved'] == '0'
+    assert float(rows[2, 'AnchorTangent', 1]['alignment']) < .8
+    assert rows[2, 'Tangent', 1]['solved'] == '1' and float(rows[2, 'Tangent', 1]['alignment']) > .95
+    short = rows[4, 'Last', 0]
+    assert short['solved'] == '1' and int(short['calls']) == 40
+    assert isclose(float(short['factor']), 87.1601917126937, rel_tol=1.e-12)
+    assert 0. <= float(short['equilibrium']) <= 1.
+    print('VBA повторил все 85 полей. От поля 49 короткая квадратная проба дала λ = 87.160192.')
+
+
 def main():
     with ZipFile(FIXTURES / 'CircleOpening20261219.zip') as source, ZipFile(ARCHIVE) as archive:
         reference = json.loads(source.read('AnnulusAll6Verified/full-63-1/InputToResults.json'))
@@ -469,6 +519,9 @@ def main():
         with ZipFile(RESERVE_ARCHIVE) as reserve, ZipFile(NATIVE_TANGENT_ARCHIVE) as native:
             verify_tangent_reserve(reserve, reference)
             verify_native_anchor_tangent(native, early_record, json.loads(reserve.read('LateTangent84.json')))
+        with ZipFile(COLD_TANGENT_RESERVE_ARCHIVE) as cold_tangent:
+            verify_cold_tangent_reserve(cold_tangent, early_record, json.loads(
+                source.read('AnnulusAll6Verified/full-63-1/InputToResults.json')))
 
 
 if __name__ == '__main__':
