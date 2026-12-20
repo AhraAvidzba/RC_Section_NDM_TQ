@@ -27,6 +27,8 @@ param(
     [switch]$RefineMaterialArcPhase,
     [switch]$FinishMaterialArcWithWindow,
     [switch]$ContinueWindowWithMaterialForecast,
+    [switch]$AnalyticalMaterialArcGradient,
+    [switch]$BenchmarkMaterialArcGradient,
     [switch]$TraceWindowAdmission,
     [switch]$KeepStockPostTargetOrder,
     [switch]$NormalizeCorePostTargetStart,
@@ -223,6 +225,12 @@ if ($RefineMaterialArcPhase -and $FinishMaterialArcWithWindow) {
 }
 if ($ContinueWindowWithMaterialForecast -and (!$ResumeAcceptedWindow -or !$KeepStockPostTargetOrder -or $ProbeWindowMaterialCoordinate)) {
     throw 'Продолжение с материальным прогнозом проверяется от восстановленной истории с рабочими исходниками.'
+}
+if ($AnalyticalMaterialArcGradient -and (!$ContinueWindowWithMaterialForecast -and !$BenchmarkMaterialArcGradient)) {
+    throw 'Аналитическая производная проверяется при материальном прогнозе.'
+}
+if ($BenchmarkMaterialArcGradient -and (!$AnalyticalMaterialArcGradient -or !$ProbeWindowMaterialCoordinate)) {
+    throw 'Сравнение производных выполняется в локальном опыте на общей истории.'
 }
 if ($TraceWindowAdmission -and !$TraceWindowTrials) { throw 'Подготовка прогноза проверяется вместе с журналом проб.' }
 if ($KeepStockPostTargetOrder -and !$CoreWindowContinuation) {
@@ -1056,6 +1064,9 @@ if ($ContinueWindowWithMaterialForecast) {
     $codes['CCoupledFieldContinuation'] = & (Join-Path $PSScriptRoot 'Add-WindowMaterialContinuation.ps1') `
         -Source $codes['CCoupledFieldContinuation'] -MaterialCalls $PhaseCalls
 }
+if ($AnalyticalMaterialArcGradient) {
+    & (Join-Path $PSScriptRoot 'Add-AnalyticalMaterialArc.ps1') -Sources $codes -Benchmark:$BenchmarkMaterialArcGradient
+}
 if ($TraceWindowAdmission) {
     $admission = & (Join-Path $PSScriptRoot 'Add-WindowAdmissionTrace.ps1') `
         -Continuation $codes['CCoupledFieldContinuation'] -Newton $codes['CCoupledNewtonSolver'] `
@@ -1238,6 +1249,8 @@ try {
         RefineMaterialArcPhase = [bool]$RefineMaterialArcPhase
         FinishMaterialArcWithWindow = [bool]$FinishMaterialArcWithWindow
         ContinueWindowWithMaterialForecast = [bool]$ContinueWindowWithMaterialForecast
+        AnalyticalMaterialArcGradient = [bool]$AnalyticalMaterialArcGradient
+        BenchmarkMaterialArcGradient = [bool]$BenchmarkMaterialArcGradient
         TraceWindowAdmission = [bool]$TraceWindowAdmission
         GrowthAfterCheapDefectStage = [bool]$GrowthAfterCheapDefectStage
         DefectGrowthAfterPeakOnly = [bool]$DefectGrowthAfterPeakOnly

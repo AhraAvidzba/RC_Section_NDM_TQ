@@ -15,13 +15,13 @@ CONTROL = 'HollowWindowResume82Control20261220'
 FORECAST = 'HollowWindowResume82MaterialForecast20261220'
 
 
-def verify_run(pilot, label, prefix, packet, group, state):
+def verify_run(pilot, label, prefix, packet, group, state, use_material_forecast):
     """Проверяет все принятые поля и длину последовательности на неизменном префиксе."""
     area = pilot / label
     case = area / 'Cases/full-34-1'
     passport = STUDY['GUIDE']['read'](case / 'NativeRun.json')
     assert passport['ReadOnly'] and passport['ResumeAcceptedWindow'] and passport['SearchSeconds'] == 120
-    assert passport.get('ContinueWindowWithMaterialForecast', False) == (label == FORECAST)
+    assert passport.get('ContinueWindowWithMaterialForecast', False) == use_material_forecast
     assert (area / 'docs/regression/CondensedPrefix.bin').read_bytes() == packet[0]
     assert (area / 'docs/regression/WindowCheckpoint.bin').read_bytes() == packet[1]
     states = WINDOW['read_field_trace'](case / 'TestAcceptedBranch.bin')
@@ -89,7 +89,7 @@ def main():
         prefix = WINDOW['read_field_trace'](pilot / SOURCE / 'Cases/full-34-1/TestAcceptedBranch.bin')[:PREFIX]
         for label in (CONTROL, FORECAST):
             state = group['ARC']['original_history'](initial, ref, 48)
-            case, states, phase = verify_run(pilot, label, prefix, packet, group, state)
+            case, states, phase = verify_run(pilot, label, prefix, packet, group, state, label == FORECAST)
             if label == FORECAST:
                 verify_forecasts(case, states, phase)
 

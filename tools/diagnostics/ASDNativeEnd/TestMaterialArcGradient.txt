@@ -1,0 +1,31 @@
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Читает одну и ту же производную на общей материальной истории двумя способами.
+Private Sub TestCompareArcGradient(ByVal material As CCoupledASDMaterialArc, ByRef field() As Double, ByVal width As Double)
+    Const REPEATS As Long = 7
+    Dim centered() As Double, analytical() As Double, a As Double, b As Double, error As Double, norm As Double
+    Dim before As Double, centeredSeconds As Double, analyticalSeconds As Double
+    Dim i As Long, channel As Long, analyticReads As Long, oldReads As Long, fallbackReads As Long, ignored As Long
+    Dim revision As Long: revision = mSolver.AcceptedRevision
+    material.TestSetCenteredArc True
+    before = mBudget.ElapsedSeconds
+    For i = 1 To REPEATS: a = material.Measure(field, True, centered): Next i
+    centeredSeconds = mBudget.ElapsedSeconds - before
+    material.TestReadArcGradientCounts ignored, oldReads
+
+    material.TestSetCenteredArc False
+    before = mBudget.ElapsedSeconds
+    For i = 1 To REPEATS: b = material.Measure(field, True, analytical): Next i
+    analyticalSeconds = mBudget.ElapsedSeconds - before
+    material.TestReadArcGradientCounts analyticReads, fallbackReads
+
+    If revision <> mSolver.AcceptedRevision Then InvalidInput "Сравнение производных изменило сохранённую историю."
+    For i = 1 To UBound(centered)
+        error = error + (centered(i) - analytical(i)) ^ 2
+        norm = norm + centered(i) ^ 2
+    Next i
+    channel = FreeFile
+    Open ThisWorkbook.Path & "\TestAnalyticalArcGradient.csv" For Append As #channel
+    Write #channel, width, REPEATS, a, b, Sqr(error / GeomMax(norm, 0.00000000000000000001)), _
+        centeredSeconds, analyticalSeconds, oldReads, analyticReads, fallbackReads
+    Close #channel
+End Sub
