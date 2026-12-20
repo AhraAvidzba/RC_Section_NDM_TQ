@@ -18,6 +18,7 @@ CUT_WIDTH_ARCHIVE = FIXTURES / 'CoupledAnnulusQyCutWidth20261220.zip'
 EARLY_SECANT_ARCHIVE = FIXTURES / 'CoupledAnnulusQyEarlySecant20261220.zip'
 FEASIBILITY_ARCHIVE = FIXTURES / 'CoupledAnnulusQyFeasibility20261220.zip'
 ENDPOINT_ARCHIVE = FIXTURES / 'CoupledAnnulusQyEndpointDiagnostics20261220.zip'
+TANGENT_ARCHIVE = FIXTURES / 'CoupledAnnulusQyTangentContinuation20261220.zip'
 SOURCE_SHA = 'B8ADD0B448F91965F5FF1FEF819B62F8F44577D0B0AB5E9B39EED6E04BBCFC43'
 NUMBER = r'([-+]?\d+(?:\.\d*)?(?:[Ee][-+]?\d+)?)'
 
@@ -283,6 +284,39 @@ def verify_endpoint(archive, reference):
     print('Продолжение от поля 392: пять дополнительных равновесий в штатном допуске, максимум прежний.')
 
 
+def verify_tangent_continuation(archive, reference):
+    centered = json.loads(archive.read('LoadCentered.json'))
+    assert len(centered['accepted']) == 1 and centered['preferred_residual'] == .97
+    assert centered['maximum_admissible_lambda'] == reference['maximum_admissible_lambda']
+
+    tangent = json.loads(archive.read('TangentVerified392.json'))
+    chained = json.loads(archive.read('TangentVerified494.json'))
+    assert tangent['start_history'] == reference['start_history'] + len(reference['accepted'])
+    assert tangent['start_lambda'] == reference['accepted'][-1]['lam']
+    assert chained['start_history'] == tangent['start_history'] + len(tangent['accepted'])
+    assert chained['start_lambda'] == tangent['accepted'][-1]['lam']
+    assert len(tangent['accepted']) == 102 and len(chained['accepted']) == 2
+    assert archive.read('TangentMode392Full.npy') == archive.read('TangentVerified392.npy')
+
+    for case in (tangent, chained):
+        assert case['status'] == 'small_step_without_local_equilibrium'
+        assert case['preferred_residual'] == 1. and case['tangent_nullities'] == [1]
+        assert case['criterion_witness_error'] < 1.e-10
+        assert isclose(case['maximum_admissible_lambda'], 206.43525922812913, rel_tol=1.e-12)
+        for state in case['accepted']:
+            assert 0 < max(state['weak'], state['force_error']) <= state['tolerance']
+            assert abs(state['phase_error']) <= 1.e-4 * state['step']
+            assert 0 <= state['use'] < .30 and state['forward_projection'] > 0.
+    peak = max(row['lam'] for row in tangent['accepted'])
+    assert peak == tangent['maximum_admissible_lambda'] > tangent['start_lambda'] > 0.
+    assert tangent['accepted'][-1]['lam'] < peak
+    replay = json.loads(archive.read('ReplayedTangent.json'))
+    assert replay['count'] == replay['forward_steps'] == 104
+    assert 0 < replay['maximum_ratio'] <= 1. and replay['maximum_residual_change'] < 1.e-9
+    assert replay['minimum_preceding_step_cosine'] > 0.
+    print(f'Прогноз по касательной: 104 повторно проверенных равновесия, максимум λ = {peak:.9f}.')
+
+
 def main():
     with ZipFile(FIXTURES / 'CircleOpening20261219.zip') as source, ZipFile(ARCHIVE) as archive:
         reference = json.loads(source.read('AnnulusAll6Verified/full-63-1/InputToResults.json'))
@@ -317,8 +351,12 @@ def main():
             verify_cut_width(cut_width, recorded, full)
             with ZipFile(EARLY_SECANT_ARCHIVE) as early:
                 verify_early_secant(early, cut_width.read('Cold/TestAcceptedBranch.bin'))
-        with ZipFile(FEASIBILITY_ARCHIVE) as feasibility, ZipFile(ENDPOINT_ARCHIVE) as endpoint:
-            verify_endpoint(endpoint, verify_feasibility(feasibility))
+        with ZipFile(FEASIBILITY_ARCHIVE) as feasibility:
+            reference = verify_feasibility(feasibility)
+        with ZipFile(ENDPOINT_ARCHIVE) as endpoint:
+            verify_endpoint(endpoint, reference)
+        with ZipFile(TANGENT_ARCHIVE) as tangent:
+            verify_tangent_continuation(tangent, reference)
 
 
 if __name__ == '__main__':

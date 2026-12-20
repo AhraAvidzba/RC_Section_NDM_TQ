@@ -67,9 +67,75 @@ def scaled_force_differences(law, value, target, direction, load_scale, physical
     return reference, np.c_[np.array(spatial).T, -width * load * load_scale / tolerance]
 
 
+def center_affine_load(residual, column, minimum, maximum):
+    """Минимизирует максимальную невязку по одной нагрузочной координате."""
+    active = np.abs(column) > 1.e-14
+    if not np.any(active):
+        return min(max(0., minimum), maximum)
+    signed = residual[active] * np.sign(column[active])
+    slope = np.abs(column[active])
+    # При заданной норме каждая строка задаёт интервал допустимого приращения нагрузки.
+    # Нижняя граница нормы следует из попарного пересечения интервалов и границ шага.
+    pair = (signed[:, None] * slope - slope[:, None] * signed) / (slope[:, None] + slope)
+    radius = max(np.max(np.abs(residual[~active]), initial=0.), np.max(pair),
+                 np.max(signed - maximum * slope), np.max(minimum * slope - signed))
+    lower = max(minimum, np.max((signed - radius) / slope))
+    upper = min(maximum, np.min((signed + radius) / slope))
+    return float(min(max(0., lower), upper))
+
+
+def correct_load_coordinate(law, value, seed, width, offset, direction, scale, check):
+    """Проверяет поправку λ на точном материальном отклике в прежней фазе."""
+    target = offset + value[-1] * scale * direction
+    residual = np.r_[law.free @ law.evaluate(value[:-1], target),
+                     (np.array(check['forces']) - target) / law.section.scale] / check['tolerance']
+    column = np.r_[law.free @ law.load_column, direction / law.section.scale] * (width * scale / check['tolerance'])
+    shift = (seed[-1] - value[-1]) / width
+    lower = max(shift - 1., (.5 * seed[-1] - value[-1]) / width)
+    upper = shift + 1.
+    delta = width * center_affine_load(residual, column, lower, upper)
+    if abs(delta) < 1.e-8 * width:
+        return value, check
+    candidate = value.copy()
+    candidate[-1] += delta
+    proof = law.evaluate(candidate[:-1], offset + candidate[-1] * scale * direction, verify=True)
+    old_ratio = max(check['weak'], check['force_error']) / check['tolerance']
+    new_ratio = max(proof['weak'], proof['force_error']) / proof['tolerance']
+    if new_ratio < old_ratio:
+        return candidate, proof
+    return value, check
+
+
+def tangent_direction(law, witness, current, previous_direction, target, load_direction, load_scale, physical_basis,
+                      require_time):
+    """Ищет направление с наименьшим ростом невязки при приведённых единицах поля и нагрузки."""
+    law.evaluate(current[:-1], target)
+    weak, force = native_tangents(law, witness, require_time)
+    field = np.vstack((law.free @ weak, force)) @ physical_basis
+    load = np.r_[law.free @ law.load_column, load_direction / law.section.scale] * load_scale
+    matrix = np.c_[field, -load]
+    _, singular, vectors = np.linalg.svd(matrix, full_matrices=False)
+    rank_floor = np.finfo(float).eps * max(matrix.shape) * singular[0]
+    nullity = int(np.count_nonzero(singular <= rank_floor))
+    coefficients = vectors[-1]
+    mode = np.r_[physical_basis @ coefficients[:-1], coefficients[-1]]
+    field_norm = law.norm(mode[:-1])
+    report = dict(ratio=float(singular[-1] / singular[0]), next_ratio=float(singular[-2] / singular[0]),
+                  nullity=nullity)
+    if field_norm <= 1.e-12:
+        return previous_direction, report
+    mode /= field_norm
+    alignment = float(previous_direction[:-1] @ law.metric @ mode[:-1])
+    mode *= np.copysign(1., alignment)
+    report.update(alignment=abs(alignment), lambda_per_permille=float(mode[-1] * load_scale))
+    if nullity > 1 or abs(alignment) < .1:
+        return previous_direction, report
+    return mode, report
+
+
 def correct_feasible(law, phase, width, reference, seed, offset, direction, load_scale, physical_basis, require_time,
                      timings, resultant_witness, preferred_residual, adaptive_linear_target, damp_correction,
-                     scaled_difference):
+                     scaled_difference, center_load):
     """Ищет малую поправку до допустимой невязки при фиксированной фазе."""
     value = seed.copy()
     size = len(value)
@@ -78,6 +144,7 @@ def correct_feasible(law, phase, width, reference, seed, offset, direction, load
     unit = np.eye(size)
     box = np.c_[np.vstack((unit, -unit)), -np.ones(2 * size)]
     failure = {'step': width}
+    load_corrections = 0
     for iteration in range(4):
         require_time()
         factor = value[-1] * load_scale
@@ -87,6 +154,16 @@ def correct_feasible(law, phase, width, reference, seed, offset, direction, load
         started = monotonic()
         check = law.evaluate(value[:-1], target, verify=True)
         timings['response'] += monotonic() - started
+        if center_load:
+            started = monotonic()
+            centered, check = correct_load_coordinate(law, value, seed, width, offset, direction, load_scale, check)
+            timings['load_centering'] += monotonic() - started
+            if centered is not value:
+                load_corrections += 1
+                value = centered
+                factor = value[-1] * load_scale
+                target = offset + factor * direction
+            failure['load_corrections'] = load_corrections
         phase_error = float(phase @ (value[:-1] - reference[:-1]) - width)
         movement = law.norm(value[:-1] - reference[:-1])
         failure.update(residual_ratio=max(check['weak'], check['force_error']) / check['tolerance'],
@@ -99,6 +176,7 @@ def correct_feasible(law, phase, width, reference, seed, offset, direction, load
             require_time()
             return value, dict(lam=factor, step=width, movement=movement, phase_error=abs(phase_error),
                                material=measures, use=max(measures.values()), corrections=iteration,
+                               **({'load_corrections': load_corrections} if center_load else {}),
                                adaptive_affine='affine_minimum' in failure, **check)
         if iteration == 3:
             break
@@ -175,7 +253,8 @@ def correct_feasible(law, phase, width, reference, seed, offset, direction, load
 
 def follow_feasible(witness, section, grid, material, limit, rows, loads, offset, direction, anchor, seconds, maximum_step,
                     vectorized_criteria, resultant_constraints, preferred_residual, maximum_trials,
-                    adaptive_linear_target, damp_correction, chord_span, scaled_difference):
+                    adaptive_linear_target, damp_correction, chord_span, scaled_difference, center_load,
+                    tangent_predictor):
     """Продолжает ветвь через проверку секущего прогноза и ограниченную линейную поправку."""
     started = monotonic()
 
@@ -206,13 +285,17 @@ def follow_feasible(witness, section, grid, material, limit, rows, loads, offset
                                for row in rows[max(0, anchor-chord_span):anchor]), maxlen=chord_span+1)
     direction_history.append(current)
     timings = dict(preparation=monotonic() - started, response=0., tangent=0., linear_program=0.,
-                   criteria=0., criteria_audit=0., commit=0., cleanup=0.)
+                   criteria=0., criteria_audit=0., commit=0., cleanup=0., load_centering=0.)
     rejected = 0
     criterion_audit = None
     status = 'step_limit'
     trials = 0
     long_chord_trials = 0
     rejected_tail = []
+    forecast = None
+    forecast_audit = None
+    nullities = set()
+    tangent_forecasts = 0
     try:
         while maximum_trials is None or trials < maximum_trials:
             require_time()
@@ -224,12 +307,29 @@ def follow_feasible(witness, section, grid, material, limit, rows, loads, offset
                 if dot > .5 * law.norm(chord[:-1]) * law.norm(movement[:-1]):
                     movement = chord
                     long_chord_trials += 1
-            tangent = movement / law.norm(movement[:-1])
+            secant = movement / law.norm(movement[:-1])
+            tangent = secant
+            if tangent_predictor:
+                # После отказа ширина меняется, принятое поле и его касательная сохраняются.
+                if forecast is None:
+                    started_at = monotonic()
+                    forecast, forecast_audit = tangent_direction(
+                        law, witness, current, tangent, offset + current[-1] * scale * direction, direction, scale,
+                        physical_basis, require_time)
+                    timings['tangent'] += monotonic() - started_at
+                    tangent_forecasts += 1
+                    nullities.add(forecast_audit['nullity'])
+                tangent = forecast
             phase = law.metric @ tangent[:-1]
             value, report = correct_feasible(law, phase, width, current, current + width * tangent,
                                              offset, direction, scale, physical_basis, require_time, timings,
                                              witness if resultant_constraints else None, preferred_residual,
-                                             adaptive_linear_target, damp_correction, scaled_difference)
+                                             adaptive_linear_target, damp_correction, scaled_difference, center_load)
+            if tangent_predictor and value is not None:
+                # Новое поле должно сохранять положительную проекцию на предыдущую секущую.
+                report['forward_projection'] = float(secant[:-1] @ law.metric @ (value[:-1] - current[:-1]))
+                if report['forward_projection'] <= 0.:
+                    value = None
             if value is None or report['use'] > 1.:
                 rejected += 1
                 rejected_tail = [*rejected_tail[-11:], report]
@@ -249,6 +349,7 @@ def follow_feasible(witness, section, grid, material, limit, rows, loads, offset
             law.commit(value[:-1])
             timings['commit'] += monotonic() - committed_at
             previous, current = current, value
+            forecast = None
             direction_history.append(current)
             fields.append(current.copy())
             accepted.append(report)
@@ -265,6 +366,8 @@ def follow_feasible(witness, section, grid, material, limit, rows, loads, offset
         timings['cleanup'] = monotonic() - cleanup_at
     return dict(status=status, start_history=anchor + 1, start_lambda=float(rows[anchor, 1]), anchor=anchor_check,
                 zero_increment=zero_increment,
+                tangent_forecasts=tangent_forecasts, last_tangent_forecast=forecast_audit,
+                tangent_nullities=sorted(nullities),
                 accepted=accepted, rejected=rejected, rejected_tail=rejected_tail, trials=trials, long_chord_trials=long_chord_trials,
                 seconds=monotonic() - started, evaluations=law.nfev,
                 jacobians=law.njev, timings=timings, criterion_audit=criterion_audit,
@@ -276,7 +379,7 @@ def follow_feasible(witness, section, grid, material, limit, rows, loads, offset
 
 def run(folder, seconds, maximum_step, anchor_field, jacobian, feasible_corrector, vectorized_criteria,
         resultant_constraints, preferred_residual, maximum_trials, adaptive_linear_target, damp_correction,
-        resume_report, chord_span, scaled_difference):
+        resume_reports, chord_span, scaled_difference, center_load, tangent_predictor):
     witness = OPERATORS['test_operators']()
     grid = witness['DATA']['read_grid'](folder / 'TestHollowGrid100.bin')
     material, limit = witness['DATA']['read_material'](folder / 'TestHollowMaterial.bin')
@@ -291,22 +394,26 @@ def run(folder, seconds, maximum_step, anchor_field, jacobian, feasible_correcto
     np.testing.assert_allclose(loads[-1], grid[2][:, 0], rtol=1.e-12)
     np.testing.assert_allclose(section.b @ rows[:, 2:].T, grid[-1].transpose(1, 2, 3, 0), rtol=1.e-9, atol=1.e-14)
     resumed_fields = 0
-    if resume_report is not None:
+    for resume_report in resume_reports or ():
         saved = json.loads(resume_report.read_text(encoding='utf-8'))
         fields = np.load(resume_report.with_suffix('.npy'), allow_pickle=False)
         index = saved['start_history'] - 1
         accepted = saved['accepted']
         assert accepted and design < index < len(rows) and fields.shape == (len(accepted) + 1, section.physical)
+        if resumed_fields and index != len(rows) - 1:
+            raise ValueError('Следующий протокол должен начинаться с последнего поля предыдущего.')
+        np.testing.assert_allclose(saved['start_lambda'], rows[index, 1], rtol=1.e-12)
         np.testing.assert_allclose(fields[0], rows[index, 2:2+section.physical], rtol=1.e-9, atol=1.e-14)
         physical = np.pad(fields[1:], ((0, 0), (0, section.n - section.physical)))
         factors = np.array([field['lam'] for field in accepted])
         rows = np.vstack((rows[:index+1], np.c_[np.ones(len(physical)), factors, physical]))
         tensors = np.moveaxis(section.b @ physical.T, -1, 0)
         grid = (*grid[:-1], np.concatenate((grid[-1][:index+1], tensors)))
+        resumed_fields += len(accepted)
+    if resume_reports:
         trace = rows[:, 1]
         loads = rows[:, 0, None] * offset + trace[:, None] * direction
-        resumed_fields = len(accepted)
-    anchor = anchor_field - 1 if anchor_field else len(trace) - (1 if resume_report is not None else 2)
+    anchor = anchor_field - 1 if anchor_field else len(trace) - (1 if resume_reports else 2)
     last_anchor = len(trace) - (1 if feasible_corrector else 2)
     if not design < anchor <= last_anchor:
         raise ValueError('Опора должна находиться на принятой ветви после заданного НДС.')
@@ -314,7 +421,7 @@ def run(folder, seconds, maximum_step, anchor_field, jacobian, feasible_correcto
         result, fields = follow_feasible(witness, section, grid, material, limit, rows, loads, offset, direction,
                                          anchor, seconds, maximum_step, vectorized_criteria, resultant_constraints,
                                          preferred_residual, maximum_trials, adaptive_linear_target, damp_correction, chord_span,
-                                         scaled_difference)
+                                         scaled_difference, center_load, tangent_predictor)
     else:
         args = SimpleNamespace(cold=False, fast_criteria=False, start_after_design=anchor - design,
                                seconds=seconds, maximum_step=maximum_step, jacobian=jacobian,
@@ -331,6 +438,8 @@ def run(folder, seconds, maximum_step, anchor_field, jacobian, feasible_correcto
     result['resumed_fields'] = resumed_fields
     result['chord_span'] = chord_span
     result['scaled_difference'] = scaled_difference
+    result['center_load'] = center_load
+    result['tangent_predictor'] = tangent_predictor
     return result, fields
 
 
@@ -349,9 +458,12 @@ def main():
     parser.add_argument('--maximum-trials', type=int, help='Предел числа проб при воспроизведении диагностической серии.')
     parser.add_argument('--adaptive-linear-target', action='store_true', help='При отказе цели искать достижимую невязку в той же фазе.')
     parser.add_argument('--damp-correction', action='store_true', help='Проверять убывание фактической невязки при демпфировании поправки.')
-    parser.add_argument('--resume-report', type=Path, help='Протокол предыдущего независимого продолжения и его массив полей .npy.')
+    parser.add_argument('--resume-report', type=Path, action='append',
+                        help='Протокол предыдущего продолжения с полями .npy. Для нескольких этапов указывать по порядку.')
     parser.add_argument('--chord-span', type=int, default=1, help='Число последних принятых шагов для ориентации фазовой плоскости.')
     parser.add_argument('--scaled-difference', action='store_true', help='Строить разностную производную на масштабе фазового шага.')
+    parser.add_argument('--center-load', action='store_true', help='Уменьшать невязку по λ при фиксированном поле и фазе.')
+    parser.add_argument('--tangent-predictor', action='store_true', help='Строить прогноз по наименее жёсткому направлению полной касательной.')
     args = parser.parse_args()
     if not 0 < args.seconds <= 240 or not 0 < args.maximum_step <= 1:
         parser.error('Нужны положительный срок до 240 с и шаг до 1 промилле.')
@@ -361,8 +473,8 @@ def main():
         parser.error('Ограничение числа проб должно быть положительным.')
     if args.chord_span < 1:
         parser.error('Для хорды нужен хотя бы один принятый шаг.')
-    if args.scaled_difference and not args.resultant_constraints:
-        parser.error('Разностная производная строится для слабых строк и шести усилий совместно.')
+    if (args.scaled_difference or args.center_load or args.tangent_predictor) and not args.resultant_constraints:
+        parser.error('Выбранный способ требует слабых строк и шести усилий.')
     if (args.vectorized_criteria or args.resultant_constraints or args.preferred_residual != 1.
             or args.maximum_trials is not None or args.adaptive_linear_target or args.damp_correction or args.resume_report is not None
             or args.chord_span != 1
@@ -371,7 +483,8 @@ def main():
     result, fields = run(args.folder, args.seconds, args.maximum_step, args.anchor_field, args.jacobian,
                          args.feasible_corrector, args.vectorized_criteria, args.resultant_constraints,
                          args.preferred_residual, args.maximum_trials, args.adaptive_linear_target, args.damp_correction,
-                         args.resume_report, args.chord_span, args.scaled_difference)
+                         args.resume_report, args.chord_span, args.scaled_difference, args.center_load,
+                         args.tangent_predictor)
     args.output.write_text(json.dumps(result, ensure_ascii=False, allow_nan=False, indent=2) + '\n', encoding='utf-8')
     np.save(args.output.with_suffix('.npy'), fields, allow_pickle=False)
     print(result['status'], len(result['accepted']), result['maximum_admissible_lambda'], result['seconds'])
