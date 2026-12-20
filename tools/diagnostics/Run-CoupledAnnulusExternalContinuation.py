@@ -44,8 +44,8 @@ def isolated_load_path(passport, center):
     return np.zeros(6), inputs * [1.e3, 1.e6, 1.e6, 1.e6, 1.e3, 1.e3]
 
 
-def read_isolated_case(folder, witness):
-    """Восстанавливает тензоры холодного расчёта по операторам его контрольного сечения."""
+def read_isolated_operators(witness):
+    """Читает материал и операторы исходной силовой квадратуры кольца."""
     fixtures = REFERENCE.parent
     with ZipFile(fixtures / 'CoupledAnnulusQyColdLateMaterial20261220.zip') as cold, \
             ZipFile(fixtures / 'CoupledAnnulusQyEarlySecant20261220.zip') as operators:
@@ -54,6 +54,12 @@ def read_isolated_case(folder, witness):
         material, limit = witness['DATA']['read_material'](datasets / 'TestHollowMaterial.bin')
         equations = ArchivePath(operators) / 'MaterialReplay/TestHollowEquations.bin'
         section = witness['REBALANCE']['Operator'](equations, grid)
+    return grid, material, limit, section
+
+
+def read_isolated_case(folder, witness):
+    """Восстанавливает тензоры холодного расчёта по операторам его контрольного сечения."""
+    grid, material, limit, section = read_isolated_operators(witness)
     passport = json.loads((folder / 'NativeRun.json').read_bytes())
     offset, direction = isolated_load_path(passport, grid[1])
     recorded = (folder / 'TestAcceptedBranch.bin').read_bytes()
