@@ -133,17 +133,69 @@ def tangent_direction(law, witness, sample, previous_direction, target, load_dir
     return mode, report
 
 
+def local_strain_phase(law, current, forward, physical_basis, family):
+    """Выбирает локальную деформацию, которая растёт в принятом направлении."""
+    concrete_count = law.section.nc
+    operators = law.strain
+    if family.startswith('steel'):
+        axes = law.section.steel['axis']
+        gradients = np.einsum('spci,pc->spi', operators[:, concrete_count:], axes)
+        values = gradients @ current
+        limits = np.where(values >= 0., law.material.et, law.material.ec)
+        gradients = gradients / limits[..., None]
+        first_point = concrete_count
+    else:
+        strain = operators[:, :concrete_count] @ current
+        xx, yy, zz, xy, xz, yz = np.moveaxis(strain, -1, 0)
+        tensors = np.stack((xx, xy / 2., xz / 2., xy / 2., yy, yz / 2., xz / 2., yz / 2., zz), axis=-1)
+        principal, vectors = np.linalg.eigh(tensors.reshape(*xx.shape, 3, 3))
+        ux, uy, uz = np.moveaxis(vectors[..., 0], -1, 0)
+        weights = np.stack((ux**2, uy**2, uz**2, ux*uy, ux*uz, uy*uz), axis=-1)
+        gradients = -np.einsum('spc,spci->spi', weights, operators[:, :concrete_count]) / law.material.compression_limit
+        gradients[principal[..., 0] >= 0.] = 0.
+        first_point = 0
+    slope = gradients @ forward
+    if family.endswith('-average'):
+        area = law.section.points[first_point:first_point + gradients.shape[1], 2]
+        weights = area * np.maximum(slope, 0.)
+        if not np.any(weights > 0.):
+            return None, None
+        weights /= weights.sum()
+        selected = np.einsum('sp,spi->i', weights, gradients)
+        rate = float(selected @ forward)
+        alignment = rate / np.linalg.norm(selected @ physical_basis)
+        if alignment <= np.sqrt(np.finfo(float).eps):
+            return None, None
+        return selected / rate, dict(family=family, contributors=int(np.count_nonzero(weights)),
+                                     rate=rate, alignment=float(alignment))
+
+    dual_norm = np.linalg.norm(gradients @ physical_basis, axis=-1)
+    alignment = np.divide(slope, dual_norm, out=np.zeros_like(slope), where=dual_norm > 0.)
+    station, point = np.unravel_index(np.argmax(alignment), alignment.shape)
+    if alignment[station, point] <= np.sqrt(np.finfo(float).eps):
+        return None, None
+    selected = gradients[station, point]
+    rate = slope[station, point]
+    # Масштаб приращения задаёт прежняя физическая длина шага. Направление точки
+    # фиксируется на итерации и не заменяет проверку сжатия ASD.
+    return selected / rate, dict(family=family, point=int(first_point + point + 1), station=int(station - 1),
+                                 rate=float(rate), alignment=float(alignment[station, point]))
+
+
 def correct_feasible(law, phase, width, reference, seed, offset, direction, load_scale, physical_basis, require_time,
                      timings, resultant_witness, preferred_residual, adaptive_linear_target, damp_correction,
-                     scaled_difference, center_load):
-    """Ищет малую поправку до допустимой невязки при фиксированной фазе."""
+                     scaled_difference, center_load, minimum_phase_fraction):
+    """Ищет малую поправку до допустимой невязки на плоскости или в интервале фаз."""
     value = seed.copy()
     size = len(value)
     phase_row = np.r_[phase @ physical_basis, 0.]
     equality = np.r_[phase_row, 0.][None, :]
+    phase_window = minimum_phase_fraction < 1.
+    phase_rows = np.vstack((equality, -equality)) if phase_window else np.empty((0, size + 1))
     unit = np.eye(size)
     box = np.c_[np.vstack((unit, -unit)), -np.ones(2 * size)]
     failure = {'step': width}
+    residual_history = []
     load_corrections = 0
     for iteration in range(4):
         require_time()
@@ -164,18 +216,23 @@ def correct_feasible(law, phase, width, reference, seed, offset, direction, load
                 factor = value[-1] * load_scale
                 target = offset + factor * direction
             failure['load_corrections'] = load_corrections
-        phase_error = float(phase @ (value[:-1] - reference[:-1]) - width)
+        projection = float(phase @ (value[:-1] - reference[:-1]))
+        phase_error = max(0., minimum_phase_fraction * width - projection, projection - width)
         movement = law.norm(value[:-1] - reference[:-1])
-        failure.update(residual_ratio=max(check['weak'], check['force_error']) / check['tolerance'],
+        residual_ratio = max(check['weak'], check['force_error']) / check['tolerance']
+        residual_history.append(residual_ratio)
+        failure.update(residual_ratio=residual_ratio,
                        lambda_trial=factor, iteration=iteration)
-        if (max(check['weak'], check['force_error']) <= preferred_residual * check['tolerance']
-                and abs(phase_error) <= 1.e-4 * width and movement <= 2.5 * width):
+        if (residual_ratio <= preferred_residual
+                and phase_error <= 1.e-4 * width and movement <= 2.5 * width):
             started = monotonic()
             measures = law.criteria(value[:-1])
             timings['criteria'] += monotonic() - started
             require_time()
-            return value, dict(lam=factor, step=width, movement=movement, phase_error=abs(phase_error),
+            return value, dict(lam=factor, step=width, movement=movement, phase_error=phase_error,
                                material=measures, use=max(measures.values()), corrections=iteration,
+                               residual_history=residual_history,
+                               **({'phase_projection': projection} if phase_window else {}),
                                **({'load_corrections': load_corrections} if center_load else {}),
                                adaptive_affine='affine_minimum' in failure, **check)
         if iteration == 3:
@@ -206,17 +263,20 @@ def correct_feasible(law, phase, width, reference, seed, offset, direction, load
         # Цель линейной поправки оставляет запас для последующей нелинейной проверки.
         margin = min(.95, .98 * preferred_residual)
         rows = np.c_[np.vstack((changes, -changes)), np.zeros(2 * len(weak))]
+        # Поправка меняет поле в масштабе width. Интервал фазы остаётся жёстким ограничением.
+        phase_rhs = [1. - projection / width, projection / width - minimum_phase_fraction] if phase_window else []
+        exact_phase = {} if phase_window else dict(A_eq=equality, b_eq=[(width - projection) / width])
         started = monotonic()
-        correction = linprog(np.r_[np.zeros(size), 1.], A_ub=np.vstack((rows, box)),
-                             b_ub=np.r_[margin - weak, margin + weak, np.zeros(2 * size)],
-                             A_eq=equality, b_eq=[-phase_error / width],
+        correction = linprog(np.r_[np.zeros(size), 1.], A_ub=np.vstack((rows, box, phase_rows)),
+                             b_ub=np.r_[margin - weak, margin + weak, np.zeros(2 * size), phase_rhs],
+                             **exact_phase,
                              bounds=[(-1., 1.)] * size + [(0., 1.)], method='highs',
                              options={'time_limit': require_time()})
         if not correction.success and adaptive_linear_target:
             # Если запас недостижим на этой фазе, минимизируем саму невязку в той же области поправок.
             minimax_rows = np.c_[np.vstack((changes, -changes)), -np.ones(2 * len(weak))]
-            candidate = linprog(np.r_[np.zeros(size), 1.], A_ub=minimax_rows, b_ub=np.r_[-weak, weak],
-                                A_eq=equality, b_eq=[-phase_error / width],
+            candidate = linprog(np.r_[np.zeros(size), 1.], A_ub=np.vstack((minimax_rows, phase_rows)),
+                                b_ub=np.r_[-weak, weak, phase_rhs], **exact_phase,
                                 bounds=[(-1., 1.)] * size + [(0., None)], method='highs',
                                 options={'time_limit': require_time()})
             if candidate.success:
@@ -248,13 +308,14 @@ def correct_feasible(law, phase, width, reference, seed, offset, direction, load
         else:
             failure['no_descent'] = True
             break
+    failure['residual_history'] = residual_history
     return None, failure
 
 
 def follow_feasible(witness, section, grid, material, limit, rows, loads, offset, direction, anchor, seconds, maximum_step,
                     vectorized_criteria, resultant_constraints, preferred_residual, maximum_trials,
                     adaptive_linear_target, damp_correction, chord_span, scaled_difference, center_load,
-                    tangent_mode, tangent_lookahead):
+                    tangent_mode, tangent_lookahead, strain_family, minimum_phase_fraction):
     """Продолжает ветвь через проверку секущего прогноза и ограниченную линейную поправку."""
     started = monotonic()
 
@@ -299,6 +360,9 @@ def follow_feasible(witness, section, grid, material, limit, rows, loads, offset
     nullities = set()
     tangent_forecasts = 0
     tangent_recoveries = 0
+    strain_steps = 0
+    strain_phase = None
+    strain_audit = None
     reserve_tangent = tangent_mode in ('after_rejection', 'step_floor')
     try:
         while maximum_trials is None or trials < maximum_trials:
@@ -312,6 +376,9 @@ def follow_feasible(witness, section, grid, material, limit, rows, loads, offset
                     movement = chord
                     long_chord_trials += 1
             secant = movement / law.norm(movement[:-1])
+            if strain_family and strain_audit is None:
+                strain_phase, strain_audit = local_strain_phase(law, current[:-1], secant[:-1], physical_basis,
+                                                               strain_family)
             if tangent_mode == 'always':
                 predictor_order = (True,)
             elif tangent_mode == 'after_rejection' or (tangent_mode == 'step_floor' and width * .5 < minimum_width):
@@ -336,12 +403,13 @@ def follow_feasible(witness, section, grid, material, limit, rows, loads, offset
                     if reserve_tangent and not has_tangent:
                         break
                     vector = forecast
-                phase = law.metric @ vector[:-1]
+                phase = strain_phase if strain_phase is not None else law.metric @ vector[:-1]
                 value, report = correct_feasible(law, phase, width, current, current + width * vector,
                                                  offset, direction, scale, physical_basis, require_time, timings,
                                                  witness if resultant_constraints else None, preferred_residual,
-                                                 adaptive_linear_target, damp_correction, scaled_difference, center_load)
-                if (use_tangent or reserve_tangent) and value is not None:
+                                                 adaptive_linear_target, damp_correction, scaled_difference, center_load,
+                                                 minimum_phase_fraction)
+                if (use_tangent or reserve_tangent or strain_audit is not None or minimum_phase_fraction < 1.) and value is not None:
                     # Новое поле должно сохранять положительную проекцию на предыдущую секущую.
                     report['forward_projection'] = float(secant[:-1] @ law.metric @ (value[:-1] - current[:-1]))
                     if report['forward_projection'] <= 0.:
@@ -369,6 +437,10 @@ def follow_feasible(witness, section, grid, material, limit, rows, loads, offset
             timings['commit'] += monotonic() - committed_at
             previous, current = current, value
             forecast = None
+            if strain_audit is not None:
+                report['strain_coordinate'] = strain_audit
+                strain_steps += 1
+                strain_phase = strain_audit = None
             direction_history.append(current)
             fields.append(current.copy())
             if reserve_tangent:
@@ -379,7 +451,10 @@ def follow_feasible(witness, section, grid, material, limit, rows, loads, offset
             if report['use'] >= .99:
                 status = 'near_material_limit'
                 break
-            width = min(maximum_step, width * (1.4 if report['corrections'] == 0 else 1.15))
+            growth = 1.4 if report['corrections'] == 0 else 1.15
+            width = min(maximum_step, growth * report.get('phase_projection', width))
+            if minimum_phase_fraction < 1.:
+                width = max(minimum_width, width)
     except TimeoutError:
         status = 'time_limit'
     finally:
@@ -390,6 +465,7 @@ def follow_feasible(witness, section, grid, material, limit, rows, loads, offset
                 zero_increment=zero_increment,
                 tangent_forecasts=tangent_forecasts, last_tangent_forecast=forecast_audit,
                 tangent_nullities=sorted(nullities), tangent_recoveries=tangent_recoveries,
+                strain_steps=strain_steps,
                 accepted=accepted, rejected=rejected, rejected_tail=rejected_tail, trials=trials, long_chord_trials=long_chord_trials,
                 seconds=monotonic() - started, evaluations=law.nfev,
                 jacobians=law.njev, timings=timings, criterion_audit=criterion_audit,
@@ -401,7 +477,8 @@ def follow_feasible(witness, section, grid, material, limit, rows, loads, offset
 
 def run(folder, seconds, maximum_step, anchor_field, jacobian, feasible_corrector, vectorized_criteria,
         resultant_constraints, preferred_residual, maximum_trials, adaptive_linear_target, damp_correction,
-        resume_reports, chord_span, scaled_difference, center_load, tangent_mode, tangent_lookahead):
+        resume_reports, chord_span, scaled_difference, center_load, tangent_mode, tangent_lookahead, strain_family,
+        minimum_phase_fraction):
     witness = OPERATORS['test_operators']()
     grid = witness['DATA']['read_grid'](folder / 'TestHollowGrid100.bin')
     material, limit = witness['DATA']['read_material'](folder / 'TestHollowMaterial.bin')
@@ -443,7 +520,8 @@ def run(folder, seconds, maximum_step, anchor_field, jacobian, feasible_correcto
         result, fields = follow_feasible(witness, section, grid, material, limit, rows, loads, offset, direction,
                                          anchor, seconds, maximum_step, vectorized_criteria, resultant_constraints,
                                          preferred_residual, maximum_trials, adaptive_linear_target, damp_correction, chord_span,
-                                         scaled_difference, center_load, tangent_mode, tangent_lookahead)
+                                         scaled_difference, center_load, tangent_mode, tangent_lookahead, strain_family,
+                                         minimum_phase_fraction)
     else:
         args = SimpleNamespace(cold=False, fast_criteria=False, start_after_design=anchor - design,
                                seconds=seconds, maximum_step=maximum_step, jacobian=jacobian,
@@ -464,6 +542,8 @@ def run(folder, seconds, maximum_step, anchor_field, jacobian, feasible_correcto
     result['tangent_predictor'] = tangent_mode == 'always'
     result['tangent_mode'] = tangent_mode
     result['tangent_lookahead'] = tangent_lookahead
+    result['strain_family'] = strain_family
+    result['minimum_phase_fraction'] = minimum_phase_fraction
     return result, fields
 
 
@@ -497,6 +577,10 @@ def main():
     parser.set_defaults(tangent_mode='secant')
     parser.add_argument('--tangent-lookahead', default=0., type=float,
                         help='Доля предыдущего приращения для чтения касательной со стороны движения.')
+    parser.add_argument('--strain-phase', choices=('concrete', 'steel', 'concrete-average', 'steel-average'),
+                        help='Задавать фазу локальной или взвешенной деформацией, растущей на принятом шаге.')
+    parser.add_argument('--minimum-phase-fraction', default=1., type=float,
+                        help='Нижняя доля ширины фазового интервала. Значение 1 задаёт точную фазу.')
     args = parser.parse_args()
     if not 0 < args.seconds <= 240 or not 0 < args.maximum_step <= 1:
         parser.error('Нужны положительный срок до 240 с и шаг до 1 промилле.')
@@ -506,7 +590,11 @@ def main():
         parser.error('Ограничение числа проб должно быть положительным.')
     if args.chord_span < 1:
         parser.error('Для хорды нужен хотя бы один принятый шаг.')
-    if (args.scaled_difference or args.center_load or args.tangent_mode != 'secant') and not args.resultant_constraints:
+    if not 0 < args.minimum_phase_fraction <= 1.:
+        parser.error('Нижняя доля ширины должна быть положительной и не превышать 1.')
+    if (args.scaled_difference or args.center_load or args.tangent_mode != 'secant' or args.strain_phase
+            or args.minimum_phase_fraction < 1.
+            ) and not args.resultant_constraints:
         parser.error('Выбранный способ требует слабых строк и шести усилий.')
     if not 0 <= args.tangent_lookahead <= 1 or (args.tangent_lookahead and args.tangent_mode == 'secant'):
         parser.error('Долю от 0 до 1 можно использовать только для касательного прогноза.')
@@ -519,7 +607,7 @@ def main():
                          args.feasible_corrector, args.vectorized_criteria, args.resultant_constraints,
                          args.preferred_residual, args.maximum_trials, args.adaptive_linear_target, args.damp_correction,
                          args.resume_report, args.chord_span, args.scaled_difference, args.center_load,
-                         args.tangent_mode, args.tangent_lookahead)
+                         args.tangent_mode, args.tangent_lookahead, args.strain_phase, args.minimum_phase_fraction)
     args.output.write_text(json.dumps(result, ensure_ascii=False, allow_nan=False, indent=2) + '\n', encoding='utf-8')
     np.save(args.output.with_suffix('.npy'), fields, allow_pickle=False)
     print(result['status'], len(result['accepted']), result['maximum_admissible_lambda'], result['seconds'])

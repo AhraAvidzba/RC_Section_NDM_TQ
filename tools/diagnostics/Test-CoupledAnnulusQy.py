@@ -1,5 +1,6 @@
 """ДЛЯ ТЕСТОВ. Сверяет два холодных расчёта кольца при масштабировании Qy."""
 
+from ast import literal_eval
 from csv import DictReader
 from hashlib import sha256
 import json
@@ -24,6 +25,7 @@ NATIVE_TANGENT_ARCHIVE = FIXTURES / 'CoupledAnnulusQyNativeAnchorTangent20261220
 COLD_TANGENT_RESERVE_ARCHIVE = FIXTURES / 'CoupledAnnulusQyColdAnchorReserve20261220.zip'
 COLD_REBOUND_ARCHIVE = FIXTURES / 'CoupledAnnulusQyColdReboundSecant20261220.zip'
 COLD_LATE_MATERIAL_ARCHIVE = FIXTURES / 'CoupledAnnulusQyColdLateMaterial20261220.zip'
+PHASE_WINDOW_ARCHIVE = FIXTURES / 'CoupledAnnulusQyPhaseWindow20261220.zip'
 SOURCE_SHA = 'B8ADD0B448F91965F5FF1FEF819B62F8F44577D0B0AB5E9B39EED6E04BBCFC43'
 NUMBER = r'([-+]?\d+(?:\.\d*)?(?:[Ee][-+]?\d+)?)'
 
@@ -594,6 +596,79 @@ def verify_late_material_order(archive, control_archive, reference):
     print('Независимое продолжение от поля 97: два направления дали спад без достижения материального предела.')
 
 
+def verify_phase_window(archive, cold_archive):
+    """Сверяет общую опору, фиксированные допуски и повторный расчёт принятых полей."""
+    cold = read_states(cold_archive.read('Cold/TestAcceptedBranch.bin'))
+    replay = json.loads(archive.read('ReplayPhaseControls.json'))
+    reports = {}
+    for name in archive.namelist():
+        if not name.startswith('Trials/') or not name.endswith('.json'):
+            continue
+        label = Path(name).stem
+        result = json.loads(archive.read(name))
+        reports[label] = result
+        fields = archive.read(f'Trials/{label}.npy')
+        assert fields[:8] == b'\x93NUMPY\x01\x00'
+        header_end = 10 + unpack_from('<H', fields, 8)[0]
+        header = literal_eval(fields[10:header_end].decode('ascii').strip())
+        count, physical = header['shape']
+        assert header['descr'] == '<f8' and not header['fortran_order']
+        assert count == len(result['accepted']) + 1 and physical > 0
+        assert len(fields) == header_end + 8 * count * physical
+        assert all(isfinite(x) for (x,) in Struct('<d').iter_unpack(fields[header_end:]))
+        if result['start_history'] == len(cold):
+            anchor = unpack_from(f'<{physical}d', fields, header_end)
+            assert all(isclose(a, b, rel_tol=1.e-9, abs_tol=1.e-14)
+                       for a, b in zip(anchor, cold[-1][2:2+physical], strict=True))
+            assert result['start_lambda'] == cold[-1][1]
+
+        assert result['resultant_constraints'] and result['vectorized_criteria']
+        assert result['status'] in {'time_limit', 'small_step_without_local_equilibrium'}
+        lower = result.get('minimum_phase_fraction', 1.)
+        for field in result['accepted']:
+            step = field['step']
+            assert max(field['weak'], field['force_error']) <= result['preferred_residual'] * field['tolerance']
+            assert field['phase_error'] <= 1.e-4 * step and field['movement'] <= 2.5 * step
+            assert field['use'] == max(field['material'].values()) < .99
+            if lower < 1.:
+                assert (lower - 1.e-4) * step <= field['phase_projection'] <= 1.0001 * step
+                assert field['forward_projection'] > 0.
+            if result['strain_family']:
+                coordinate = field['strain_coordinate']
+                assert coordinate['family'] == result['strain_family']
+                assert coordinate['alignment'] > 0. and coordinate['rate'] > 0.
+            if 'residual_history' in field:
+                assert len(field['residual_history']) == field['corrections'] + 1
+                assert isclose(field['residual_history'][-1],
+                               max(field['weak'], field['force_error']) / field['tolerance'], rel_tol=1.e-12)
+        if label in replay:
+            check = replay[label]
+            assert check['count'] == count - 1 and 0. < check['maximum_ratio'] <= 1.
+            assert check['minimum_preceding_step_cosine'] > 0.
+            assert check['maximum_residual_change'] < 1.e-9 and check['maximum_material_difference'] < 1.e-8
+            assert check['maximum_phase_difference'] < 1.e-8
+
+    peak = max(row[1] for row in cold)
+    control = reports['ExactSecant97']
+    averaged = reports['ConcreteAverageHalf97']
+    assert averaged['maximum_admissible_lambda'] == control['maximum_admissible_lambda'] == peak
+    assert .95 * peak < averaged['accepted'][-1]['lam'] < control['accepted'][-1]['lam']
+    assert reports['AverageFifth97']['accepted'][-1]['lam'] > min(f['lam'] for f in reports['AverageFifth97']['accepted'])
+    assert reports['UndampedHalf97']['maximum_admissible_lambda'] > peak
+    wide = reports['HalfUndampedLong97']
+    assert wide['minimum_phase_fraction'] == .5 and not wide['damp_correction']
+    assert wide['maximum_admissible_lambda'] == max(field['lam'] for field in wide['accepted'])
+    assert isclose(wide['maximum_admissible_lambda'], 208.7458375193755, rel_tol=1.e-12)
+    repeat = reports['UndampedHalf97']['accepted']
+    assert [field['lam'] for field in repeat] == [field['lam'] for field in wide['accepted'][:len(repeat)]]
+    rises = 0
+    for field in wide['accepted']:
+        residuals = field['residual_history']
+        rises += any(rhs > lhs for lhs, rhs in zip(residuals, residuals[1:]))
+    assert rises == 99 and replay['HalfUndampedLong97']['count'] == len(wide['accepted'])
+    print(f'Интервал фазы: повторно проверены {len(wide["accepted"])} полей, максимум λ = 208.745838.')
+
+
 def main():
     with ZipFile(FIXTURES / 'CircleOpening20261219.zip') as source, ZipFile(ARCHIVE) as archive:
         reference = json.loads(source.read('AnnulusAll6Verified/full-63-1/InputToResults.json'))
@@ -644,6 +719,8 @@ def main():
             with ZipFile(COLD_REBOUND_ARCHIVE) as rebound, ZipFile(COLD_LATE_MATERIAL_ARCHIVE) as late:
                 verify_cold_rebound(rebound, cold_tangent.read('Cold/TestAcceptedBranch.bin'), geometry_reference)
                 verify_late_material_order(late, rebound, geometry_reference)
+                with ZipFile(PHASE_WINDOW_ARCHIVE) as window:
+                    verify_phase_window(window, late)
 
 
 if __name__ == '__main__':
