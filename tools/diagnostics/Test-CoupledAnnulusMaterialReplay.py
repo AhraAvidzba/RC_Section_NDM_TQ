@@ -4,6 +4,7 @@ import argparse
 from csv import DictReader
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 from runpy import run_path
 from struct import unpack
@@ -47,10 +48,86 @@ def verify_material(archive, recorded):
           f'сжатие бетона в последнем поле {compression:.8%}.')
 
 
+def replay_continuations(archive):
+    """Пересчитывает принятые поля VBA на общей истории и проверяет все уравнения OpenSees."""
+    continuation = run_path(str(HERE / 'Run-CoupledAnnulusExternalContinuation.py'))
+    witness = continuation['OPERATORS']['test_operators']()
+    with ZipFile(FIXTURES / 'CoupledAnnulusQyColdLateMaterial20261220.zip') as cold, \
+            ZipFile(FIXTURES / 'CoupledAnnulusQyEarlySecant20261220.zip') as operators, \
+            ZipFile(continuation['REFERENCE']) as reference:
+        material_data = ArchivePath(cold) / 'MaterialReplay'
+        grid = witness['DATA']['read_grid'](material_data / 'TestHollowGrid100.bin')
+        material, limit = witness['DATA']['read_material'](material_data / 'TestHollowMaterial.bin')
+        equations = ArchivePath(operators) / 'MaterialReplay/TestHollowEquations.bin'
+        section = witness['REBALANCE']['Operator'](equations, grid)
+        prefix = continuation['REPLAY']['read_states'](cold.read('Cold/TestAcceptedBranch.bin'))
+        inputs = json.loads(reference.read('AnnulusAll6Verified/full-63-1/InputToResults.json'))
+    offset, direction = continuation['load_path'](inputs, grid[1])
+    results = {}
+    witness['OPS'].logFile(os.devnull, '-noEcho')
+    for member in archive.namelist():
+        if not member.endswith('/TestFollowedWorksheetBranch.bin'):
+            continue
+        name = member.split('/', 1)[0]
+        fields = continuation['REPLAY']['read_states'](archive.read(member))
+        assert fields[:len(prefix)] == prefix
+        law = witness['Equilibrium'](section, material, limit, direction)
+        law.witness = witness['CompressionWitness'](witness['OPS'], section, material, limit)
+        checks = []
+        previous = previous_step = None
+        try:
+            for index, (fraction, factor, *values) in enumerate(fields, 1):
+                field = np.array(values)
+                coordinates = law.coordinates(field)
+                target = fraction * offset + factor * direction
+                stress = law.material.response(section.b @ field)
+                # Сверяем реакции из полного поля VBA. Подстановка новых реакций из МНК меняет максимум строк.
+                weak = section.g @ field - section.l @ target + np.einsum('pcd,pc->d', section.w, stress[1])
+                station_gradient = (stress[2] - stress[0]) / (2. * witness['HALF_STATION'])
+                weak += np.einsum('pcd,pc->d', section.v, station_gradient)
+                forces = np.einsum('npc,pc->n', section.integrate, stress[1])
+                tolerance = witness['tolerance'](target, section)
+                weak_ratio = float(np.max(np.abs(weak * section.row_scale))) / tolerance
+                force_ratio = float(np.max(np.abs((forces - target) / section.scale))) / tolerance
+                ratio = max(weak_ratio, force_ratio)
+                assert 0. <= ratio <= 1., (name, index, ratio)
+                measures = law.criteria(coordinates)
+                assert 0. <= max(measures.values()) <= 1., (name, index, measures)
+                item = dict(index=index, factor=factor, ratio=ratio, weak_ratio=weak_ratio,
+                            force_ratio=force_ratio, material=measures)
+                if previous is not None:
+                    step = coordinates - previous
+                    item['movement'] = float(law.norm(step))
+                    if previous_step is not None:
+                        norm = law.norm(step) * law.norm(previous_step)
+                        if norm > 0.:
+                            item['cosine'] = float(previous_step @ law.metric @ step) / norm
+                    previous_step = step
+                previous = coordinates
+                law.commit(coordinates)
+                checks.append(item)
+        finally:
+            witness['OPS'].wipe()
+        results[name] = checks
+        print(f'{name}. Полей {len(fields)}, наибольшая невязка {max(item["ratio"] for item in checks):.6%} допуска.')
+    assert results
+    return results
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--archive', type=Path, default=ARCHIVE)
+    parser.add_argument('--continuation-archive', type=Path)
+    parser.add_argument('--continuation-report', type=Path)
     args = parser.parse_args()
+    if args.continuation_report and not args.continuation_archive:
+        parser.error('Для протокола продолжений укажите архив этих ветвей.')
+    if args.continuation_archive:
+        with ZipFile(args.continuation_archive) as evidence:
+            result = replay_continuations(evidence)
+        if args.continuation_report:
+            args.continuation_report.write_text(json.dumps(result, indent=2, allow_nan=False) + '\n', encoding='utf-8')
+        return
     with ZipFile(args.archive) as archive:
         verify_material(archive, archive.read('Cold/TestAcceptedBranch.bin'))
 

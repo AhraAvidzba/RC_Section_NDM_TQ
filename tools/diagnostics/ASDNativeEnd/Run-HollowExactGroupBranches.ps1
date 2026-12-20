@@ -10,6 +10,9 @@ param(
     [switch]$CompareWorksheetPhaseDirections,
     [switch]$CompareWorksheetAnchorTangent,
     [switch]$ExportWorksheetMaterialReplay,
+    [switch]$FollowRecordedWorksheet,
+    [switch]$FollowWorksheetWindowReserve,
+    [ValidateSet('1.5','2')][string]$RecordedReserveSpan = '1.5',
     [switch]$CheckExpandedSecant,
     [switch]$UseRejectedSecantWidth,
     [switch]$CheckSecantBeforeCorrection,
@@ -123,6 +126,12 @@ if ($CompareWorksheetAnchorTangent -and !$CompareWorksheetPhaseDirections) {
     throw 'Касательная в принятом поле сравнивается на общей фазовой ширине.'
 }
 if ($ExportWorksheetMaterialReplay -and !$ReplayWorksheetFieldsPath) { throw 'Для передачи материала нужна принятая история.' }
+if ($FollowRecordedWorksheet -and (!$ReplayWorksheetFieldsPath -or $ReplayWorksheetStepAfter -ne 0 -or
+        $CompareWorksheetPhaseDirections -or !$KeepStockPostTargetOrder)) {
+    throw 'Продолжение с опоры требует сохранённой истории и действующих исходников решателя.'
+}
+if ($FollowWorksheetWindowReserve -and !$FollowRecordedWorksheet) { throw 'Резерв окна проверяется от общей сохранённой опоры.' }
+if ($RecordedReserveSpan -ne '1.5' -and !$FollowWorksheetWindowReserve) { throw 'Ширина задаётся для активного опыта с резервом окна.' }
 if ($CheckExpandedSecant -and (!$UseCurrentColdPhaseCore -or $ReplayWorksheetFieldsPath)) {
     throw 'Проверка расширенного секущего шага применяется только в холодном продолжении.'
 }
@@ -1139,6 +1148,25 @@ if ($ReplayWorksheetFieldsPath) {
     $section = $codes['CCoupledSectionAnalysis']
     if ([regex]::Matches($section, [regex]::Escape($site)).Count -ne 1) { throw 'Недоступна подготовка решателя для повтора полей.' }
     $helper = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TestRecordedWorksheetFields.txt') -Raw -Encoding UTF8
+    if ($FollowRecordedWorksheet) {
+        $site = '    branch.Initialize solver, firstPath, INITIAL_STEPS, STEP_ATTEMPTS, maxIterations, STRESS_TOLERANCE, RELATIVE_TOLERANCE, True'
+        if ([regex]::Matches($section, [regex]::Escape($site)).Count -ne 1) { throw 'Недоступен вход продолжения с опоры.' }
+        $replay = @'
+    Dim testContinuation As New CCoupledFieldContinuation
+    testContinuation.Initialize solver, path, mCapacityPolicy, mCapacityBudget, maximumLambda, STRESS_TOLERANCE, RELATIVE_TOLERANCE, _
+        maxIterations, tryOrdinaryCorrection:=True, allowPhaseWindow:=Not mAutomaticIntegration
+    TestReplayWorksheetFields solver, path, mOperators.DegreeCount, 0, False, models, False, testContinuation
+    Dim testPeak As New CCoupledFieldPeakSearch
+    testPeak.Initialize Me, spec, path, mCapacityPolicy, mCapacityBudget, maxIterations
+    TestWriteRecordedContinuation testContinuation, testPeak
+    capacity.InitializeSkipped "Диагностическое продолжение сохранённой истории завершено.", loadPath
+    Exit Function
+'@
+        if ($FollowWorksheetWindowReserve) {
+            $codes['CCoupledFieldContinuation'] = & (Join-Path $PSScriptRoot 'Add-RecordedWindowReserve.ps1') `
+                -Source $codes['CCoupledFieldContinuation'] -Span $RecordedReserveSpan
+        }
+    }
     if ($ExportWorksheetMaterialReplay) {
         $closeFiles = '    Close #inputFile: Close #outputFile'
         if ([regex]::Matches($helper, [regex]::Escape($closeFiles)).Count -ne 1) { throw 'Недоступна принятая история для передачи материала.' }
@@ -1404,6 +1432,16 @@ try {
         $passport['CompareWorksheetPhaseDirections'] = [bool]$CompareWorksheetPhaseDirections
         $passport['CompareWorksheetAnchorTangent'] = [bool]$CompareWorksheetAnchorTangent
         $passport['ExportWorksheetMaterialReplay'] = [bool]$ExportWorksheetMaterialReplay
+        $passport['FollowRecordedWorksheet'] = [bool]$FollowRecordedWorksheet
+        $passport['FollowWorksheetWindowReserve'] = [bool]$FollowWorksheetWindowReserve
+        $passport['RecordedReserveSpan'] = $(if ($FollowWorksheetWindowReserve) { $RecordedReserveSpan } else { $null })
+        if ($FollowRecordedWorksheet) {
+            foreach ($name in 'TestFollowedWorksheetBranch.bin','TestFollowedWorksheetSummary.tsv') {
+                if (!(Test-Path -LiteralPath (Join-Path $case $name) -PathType Leaf)) {
+                    throw "Не завершено сохранение продолжения $name."
+                }
+            }
+        }
         if ($ExportWorksheetMaterialReplay) {
             foreach ($name in 'TestHollowGrid100.bin','TestHollowMaterial.bin','TestWorksheetForceScales.bin','TestHollowEquations.bin') {
                 if (!(Test-Path -LiteralPath (Join-Path $case $name) -PathType Leaf)) { throw "Отсутствуют данные $name." }

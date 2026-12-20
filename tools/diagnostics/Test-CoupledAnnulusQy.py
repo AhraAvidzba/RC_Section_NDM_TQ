@@ -27,6 +27,7 @@ COLD_REBOUND_ARCHIVE = FIXTURES / 'CoupledAnnulusQyColdReboundSecant20261220.zip
 COLD_LATE_MATERIAL_ARCHIVE = FIXTURES / 'CoupledAnnulusQyColdLateMaterial20261220.zip'
 PHASE_WINDOW_ARCHIVE = FIXTURES / 'CoupledAnnulusQyPhaseWindow20261220.zip'
 NATIVE_WINDOW_SEED_ARCHIVE = FIXTURES / 'CoupledAnnulusQyNativeWindowSeed20261220.zip'
+NATIVE_WARM_WINDOW_ARCHIVE = FIXTURES / 'CoupledAnnulusQyNativeWarmWindow20261220.zip'
 SOURCE_SHA = 'B8ADD0B448F91965F5FF1FEF819B62F8F44577D0B0AB5E9B39EED6E04BBCFC43'
 NUMBER = r'([-+]?\d+(?:\.\d*)?(?:[Ee][-+]?\d+)?)'
 
@@ -753,6 +754,63 @@ def verify_native_window_seed(archive, cold_archive, all6_archive):
     print('Холодный контроль: 96 общих полей Qy совпали, All6 подтвердил прежний материальный предел.')
 
 
+def verify_recorded_window(archive, cold_archive):
+    """Сопоставляет продолжения с одного принятого поля и пересчёт сил и деформаций."""
+    prefix_payload = cold_archive.read('Cold/TestAcceptedBranch.bin')
+    prefix = read_states(prefix_payload)
+    replay = json.loads(archive.read('OpenSeesReplay.json'))
+    branches = {}
+    for label, span, budget in (('Stock', None, 105.), ('Window', 1.5, 105.), ('Wide', 2., 105.), ('Tail', None, 70.)):
+        base = f'{label}/'
+        passport = json.loads(archive.read(base + 'NativeRun.json'))
+        assert passport['ReadOnly'] and passport['SourceSHA256'] == SOURCE_SHA
+        source = archive.read('Wide/TestFollowedWorksheetBranch.bin') if label == 'Tail' else prefix_payload
+        assert archive.read(base + 'TestReplayInput.bin') == source
+        assert passport['ReplayInputSHA256'] == sha256(source).hexdigest().upper()
+        assert passport['FollowRecordedWorksheet'] and passport['SearchSeconds'] == budget
+        assert passport['FollowWorksheetWindowReserve'] == (span is not None)
+        if 'RecordedReserveSpan' in passport and span is not None:
+            assert float(passport['RecordedReserveSpan']) == span
+        rows = read_states(archive.read(base + 'TestFollowedWorksheetBranch.bin'))
+        branches[label] = rows
+        initial = read_states(source)
+        assert rows[:len(initial)] == initial
+        summary, = DictReader(archive.read(base + 'TestFollowedWorksheetSummary.tsv').decode('cp1251').splitlines(),
+                              delimiter='\t')
+        assert int(summary['fields']) == len(rows) and summary['confirmed'] == '0'
+        assert summary['status'] == ('6' if label == 'Tail' else '11')
+        assert isclose(float(summary['last']), rows[-1][1], rel_tol=1.e-12)
+        assert isclose(float(summary['peak']), max(row[1] for row in rows), rel_tol=1.e-12)
+        for i, (row, proof) in enumerate(zip(rows, replay[label], strict=True), 1):
+            assert i == proof['index'] and proof['factor'] == row[1]
+            assert 0. <= proof['ratio'] <= 1. and max(proof['material'].values()) <= 1.
+            assert proof['ratio'] == max(proof['weak_ratio'], proof['force_ratio'])
+        if span is not None:
+            data = archive.read(base + 'TestRecordedWindowReserve.tsv').decode('ascii').splitlines()
+            accepted = []
+            for record in data:
+                index, factor, width, solved, calls, found, forward = record.split('\t')
+                index, calls, width = int(index), int(calls), float(width)
+                assert len(prefix) <= index <= len(rows) and 0 <= calls <= 13 and width > 0.
+                assert isclose(float(factor), rows[index-1][1], rel_tol=1.e-12)
+                if solved == '1':
+                    assert width * (1.-1.e-9) <= float(forward) <= span * width * (1.+1.e-9)
+                    assert isclose(float(found), rows[index][1], rel_tol=1.e-12)
+                    accepted.append(index)
+            if label == 'Window':
+                assert not accepted
+            else:
+                assert accepted and accepted[0] == len(prefix)
+
+    assert branches['Stock'] == branches['Window'] and len(branches['Stock']) == 106
+    wide_first = branches['Wide'][len(prefix)]
+    assert wide_first[1] > branches['Stock'][len(prefix)][1]
+    assert len(branches['Wide']) == 130 and isclose(branches['Wide'][-1][1], 3.51612224863626, rel_tol=1.e-12)
+    assert len(branches['Tail']) == 138 and branches['Tail'][-1][:2] == (1., 0.)
+    assert max(max(proof['material'].values()) for proof in replay['Tail'][len(prefix):]) < .27
+    print('Продолжение от поля 97: широкое окно прошло плато, повтор от поля 130 дошёл до λ = 0.')
+
+
 def main():
     with ZipFile(FIXTURES / 'CircleOpening20261219.zip') as source, ZipFile(ARCHIVE) as archive:
         reference = json.loads(source.read('AnnulusAll6Verified/full-63-1/InputToResults.json'))
@@ -807,6 +865,8 @@ def main():
                     verify_phase_window(window, late)
                 with ZipFile(NATIVE_WINDOW_SEED_ARCHIVE) as native_seed:
                     verify_native_window_seed(native_seed, late, rebound)
+                with ZipFile(NATIVE_WARM_WINDOW_ARCHIVE) as warm_window:
+                    verify_recorded_window(warm_window, late)
 
 
 if __name__ == '__main__':

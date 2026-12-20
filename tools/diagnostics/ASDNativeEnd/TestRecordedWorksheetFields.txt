@@ -1,12 +1,14 @@
 ' ДЛЯ ТЕСТОВ. Повторно проверяет сохранённые поля на подготовленной книге без поиска исходной ветви.
 Private Sub TestReplayWorksheetFields(ByVal solver As CCoupledNewtonSolver, ByVal path As CLoadPathVector, _
         ByVal degreeCount As Long, ByVal probeAfter As Long, ByVal compareDirections As Boolean, ByVal models As Object, _
-        Optional ByVal compareAnchorTangent As Boolean = False)
+        Optional ByVal compareAnchorTangent As Boolean = False, _
+        Optional ByVal followPath As CCoupledFieldContinuation = Nothing)
     Dim inputFile As Integer, outputFile As Integer, count As Long, width As Long, stepIndex As Long, i As Long
     Dim accepted As New Collection, factors() As Double, field() As Double, previous() As Double
     Dim offset() As Double, direction() As Double, load(1 To 6) As Double, fraction As Double
     Dim material As Double, steel As Double, kind As ECoupledPhysicalLimitKind, point As Long, station As Long
     Dim actual() As Double, copied() As Double, line As String
+    Dim pathTrace As New CCoupledLoadTrace
     inputFile = FreeFile
     Open ThisWorkbook.Path & "\TestReplayInput.bin" For Binary Access Read As #inputFile
     Get #inputFile, , count: Get #inputFile, , width
@@ -38,13 +40,42 @@ Private Sub TestReplayWorksheetFields(ByVal solver As CCoupledNewtonSolver, ByVa
         Print #outputFile, line
         solver.AcceptStep
         accepted.Add field: previous = field
+        If Not followPath Is Nothing Then pathTrace.Add fraction, factors(stepIndex)
     Next stepIndex
     Close #inputFile: Close #outputFile
-    If compareDirections Then
+    If Not followPath Is Nothing Then
+        followPath.Follow accepted, pathTrace
+    ElseIf compareDirections Then
         TestCompareRecordedWorksheetDirections solver, accepted, factors, probeAfter, offset, direction, compareAnchorTangent
     ElseIf probeAfter > 0 Then
         TestProbeRecordedWorksheetStep solver, accepted, factors, probeAfter, offset, direction
     End If
+End Sub
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Сохраняет полную принятую ветвь и отдельный итог штатной проверки максимума.
+Private Sub TestWriteRecordedContinuation(ByVal branch As CCoupledFieldContinuation, ByVal peak As CCoupledFieldPeakSearch)
+    Dim fields As Collection, trace As CCoupledLoadTrace
+    Dim confirmed As Boolean: confirmed = peak.Confirm(branch)
+    branch.CopyAccepted fields, trace
+    Dim outputFile As Integer, count As Long, width As Long, stepIndex As Long, i As Long
+    Dim field() As Double, fraction As Double, factor As Double
+    count = fields.Count: field = fields(1): width = UBound(field)
+    outputFile = FreeFile
+    Open ThisWorkbook.Path & "\TestFollowedWorksheetBranch.bin" For Binary Access Write As #outputFile
+    Put #outputFile, , count: Put #outputFile, , width
+    For stepIndex = 1 To count
+        field = fields(stepIndex): trace.ReadPoint stepIndex, fraction, factor
+        Put #outputFile, , fraction: Put #outputFile, , factor
+        For i = 1 To width: Put #outputFile, , field(i): Next i
+    Next stepIndex
+    Close #outputFile
+    outputFile = FreeFile
+    Open ThisWorkbook.Path & "\TestFollowedWorksheetSummary.tsv" For Output As #outputFile
+    Print #outputFile, "fields" & vbTab & "last" & vbTab & "peak" & vbTab & "confirmed" & vbTab & "status" & vbTab & "details"
+    Print #outputFile, CStr(count) & vbTab & TestReplayNumber(factor) & vbTab & TestReplayNumber(branch.BestLambda) & vbTab & _
+        CStr(Abs(CInt(confirmed))) & vbTab & CStr(branch.ResultMeta.InternalStatus) & vbTab & branch.Diagnostics
+    Close #outputFile
 End Sub
 
 ' Пробует две короткие фазы на одной истории. Внутренний шаг делится по хорде сохранённого поля.
