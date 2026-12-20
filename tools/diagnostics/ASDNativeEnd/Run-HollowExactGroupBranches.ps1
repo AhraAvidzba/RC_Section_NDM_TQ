@@ -21,6 +21,7 @@ param(
     [switch]$UseBestFixedStageForecast,
     [switch]$ResumeAcceptedWindow,
     [switch]$SurveyWindowWidths,
+    [switch]$DeferWideWindowOnSpike,
     [switch]$TraceWindowAdmission,
     [switch]$KeepStockPostTargetOrder,
     [switch]$NormalizeCorePostTargetStart,
@@ -200,6 +201,9 @@ if ($ResumeAcceptedWindow -and (!$ReplayInitialWindow -or !$PreferShortWindowAft
     throw 'Восстановление окна требует принятого префикса и того же порядка фазовых проб.'
 }
 if ($SurveyWindowWidths -and !$ResumeAcceptedWindow) { throw 'Порядок обзора ширин проверяется от восстановленной оконной истории.' }
+if ($DeferWideWindowOnSpike -and (!$ResumeAcceptedWindow -or $SurveyWindowWidths)) {
+    throw 'Раннее сужение сравнивается отдельно от обзора ширин на восстановленной истории.'
+}
 if ($TraceWindowAdmission -and !$TraceWindowTrials) { throw 'Подготовка прогноза проверяется вместе с журналом проб.' }
 if ($KeepStockPostTargetOrder -and !$CoreWindowContinuation) {
     throw 'Штатный начальный шаг проверяется с рабочим выбором окна.'
@@ -999,6 +1003,10 @@ if ($SurveyWindowWidths) {
     $codes['CCoupledFieldContinuation'] = $surveyed.Continuation
     $codes['CCoupledWindowCorrector'] = $surveyed.Corrector
 }
+if ($DeferWideWindowOnSpike) {
+    $codes['CCoupledFieldContinuation'] = & (Join-Path $PSScriptRoot 'Add-WindowContractionProbe.ps1') `
+        -Source $codes['CCoupledFieldContinuation']
+}
 if ($TraceWindowAdmission) {
     $admission = & (Join-Path $PSScriptRoot 'Add-WindowAdmissionTrace.ps1') `
         -Continuation $codes['CCoupledFieldContinuation'] -Newton $codes['CCoupledNewtonSolver'] `
@@ -1175,6 +1183,7 @@ try {
         UseBestFixedStageForecast = [bool]$UseBestFixedStageForecast
         ResumeAcceptedWindow = [bool]$ResumeAcceptedWindow
         SurveyWindowWidths = [bool]$SurveyWindowWidths
+        DeferWideWindowOnSpike = [bool]$DeferWideWindowOnSpike
         TraceWindowAdmission = [bool]$TraceWindowAdmission
         GrowthAfterCheapDefectStage = [bool]$GrowthAfterCheapDefectStage
         DefectGrowthAfterPeakOnly = [bool]$DefectGrowthAfterPeakOnly
