@@ -1,0 +1,116 @@
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Сравнивает три координаты от одной принятой истории с общим геометрическим допуском.
+Private Sub TestWindowMaterialCoordinate(ByVal factor As Double, ByVal calls As Long, ByVal refineArc As Boolean, ByVal finishInWindow As Boolean)
+    Dim material As CCoupledDistributedCompression: Set material = mSolver.CreateDistributedCompression()
+    Dim path As CCoupledASDMaterialArc: Set path = mSolver.CreateMaterialArc()
+    If material Is Nothing Or path Is Nothing Or mFields.Count < 2 Then InvalidInput "Нужна принятая история пространственного материала."
+    Dim anchor() As Double, previous() As Double, motion() As Double, phase() As Double
+    Dim forecast() As Double, field() As Double, actual() As Double, unused() As Double, arcField() As Double
+    Dim spacing As Double, origin As Double, rate As Double, priorCompression As Double, priorArc As Double
+    Dim width As Double, coordinate As Double, guess As Double, current As Double, target As Double, trialGuess As Double
+    Dim arcForward As Double, arcFactor As Double, share As Double, arcCanRefine As Boolean
+    Dim predictedCompression As Double, predictedArc As Double, foundCompression As Double, foundArc As Double
+    Dim moved As Double, forward As Double, use As Double, arcNorm As Double, started As Double, errorUse As Double
+    Dim count As Long, trial As Long, mode As Long, lastMode As Long, i As Long, revision As Long, arcCalls As Long, channel As Long
+    Dim point As Long, side As Long, kind As ECoupledPhysicalLimitKind
+    Dim ready As Boolean, fits As Boolean, constraint As ICoupledFieldConstraint
+    count = mFields.Count: revision = mSolver.AcceptedRevision
+    anchor = mFields(count): previous = mFields(count - 1): motion = anchor
+    For i = 1 To UBound(anchor): motion(i) = anchor(i) - previous(i): Next i
+    If Not mSolver.SelectSpatialDirectionControl(previous, anchor, motion, phase, origin, spacing) Then _
+        InvalidInput "Недоступно направление последнего принятого шага."
+    rate = WindowLoadRate(count - 1)
+    priorCompression = material.ValueAt(anchor)
+    priorArc = path.Measure(anchor, False, unused)
+    lastMode = 2
+    If refineArc Or finishInWindow Then lastMode = 3
+    For trial = 0 To 2
+        width = mWindowWidth * 0.5 * (2# ^ trial)
+        coordinate = origin + width: forecast = anchor
+        For i = 1 To UBound(anchor): forecast(i) = anchor(i) + width / spacing * motion(i): Next i
+        guess = GeomMax(factor * 0.1, factor + width * rate)
+        predictedCompression = material.ValueAt(forecast)
+        predictedArc = path.Measure(forecast, False, unused)
+        arcCanRefine = False
+        For mode = 0 To lastMode
+            If mBudget.IsExpired Then Exit Sub
+            If mode = 3 And Not arcCanRefine Then GoTo NextMode
+            mSolver.DiscardStep
+            field = forecast: current = 0#: target = 0#: trialGuess = guess
+            ready = False: fits = False: use = 0#: errorUse = 0#
+            moved = 0#: forward = 0#: foundCompression = 0#: foundArc = 0#
+            arcCalls = 0: arcNorm = -1#: started = mBudget.ElapsedSeconds
+            Select Case mode
+                Case 0
+                    ready = SolveWindowTrial(wcCombined, phase, coordinate, width, guess, factor, current, field, calls, False, arcCalls, arcNorm)
+                Case 1
+                    target = predictedCompression
+                    If target <> priorCompression Then
+                        material.SetTarget target
+                        Set constraint = material
+                    End If
+                Case 2
+                    target = predictedArc
+                    If target > 0# Then
+                        path.SetTarget target
+                        Set constraint = path
+                    End If
+                Case 3
+                    field = arcField: trialGuess = arcFactor
+                    If finishInWindow Then
+                        ' Близкое равновесие используется только для прогноза на нижней границе исходного окна.
+                        share = width / arcForward
+                        trialGuess = factor + share * (arcFactor - factor)
+                        For i = 1 To UBound(field): field(i) = anchor(i) + share * (arcField(i) - anchor(i)): Next i
+                        ready = SolveWindowTrial(wcCombined, phase, coordinate, width, trialGuess, factor, current, field, calls, False, arcCalls, arcNorm)
+                    Else
+                        ' Уточнение по секущей от общей опоры. Ищем внутреннюю точку неизменного геометрического окна.
+                        target = priorArc + (predictedArc - priorArc) * (1.05 * width / arcForward)
+                        path.SetTarget target
+                        Set constraint = path
+                    End If
+            End Select
+            If Not constraint Is Nothing Then
+                ready = mSolver.TryGuidedEquilibrium(mOffset, mDirection, phase, coordinate, trialGuess, current, field, _
+                    width, mAbsolute, mRelative, (calls + 4) \ 5, constraint:=constraint, refinedControl:=True, _
+                    acceptedFieldRadius:=2# * width, acceptedLambda:=factor, maximumFieldCalls:=calls, rectangularFieldCorrection:=True)
+                Set constraint = Nothing
+            End If
+            If ready Then
+                fits = WindowTrialFits(anchor, phase, width, field, current, wcCombined, actual, moved, forward, use, point, side, kind)
+                fits = fits And moved <= 2# * width
+                errorUse = mSolver.CandidateEquilibriumUse(mAbsolute, mRelative)
+                foundCompression = material.ValueAt(field)
+                foundArc = path.Measure(field, False, unused)
+                TestWriteWindowMaterialField trial, mode, current, field, phase
+                If mode = 2 And Not fits And moved <= 2# * width And use <= 1# And errorUse <= 1# Then
+                    ' Цель меняется только при небольшом недоборе продвижения и сохранении направления.
+                    arcCanRefine = (predictedArc > priorArc And forward >= GeomMax(0.8 * width, 0.5 * moved) And forward < width)
+                    If arcCanRefine Then arcField = field: arcFactor = current: arcForward = forward
+                End If
+            End If
+            If mSolver.AcceptedRevision <> revision Then InvalidInput "Сравнение координат изменило принятую историю."
+            channel = FreeFile
+            Open ThisWorkbook.Path & "\TestWindowMaterialCoordinate.csv" For Append As #channel
+            Write #channel, trial, mode, width, trialGuess, current, Abs(CLng(ready)), Abs(CLng(fits)), use, errorUse, _
+                moved, forward, priorCompression, predictedCompression, predictedArc, target, foundCompression, foundArc, _
+                arcCalls, arcNorm, started, mBudget.ElapsedSeconds
+            Close #channel
+            mSolver.DiscardStep
+NextMode:
+        Next mode
+    Next trial
+End Sub
+
+' Сохраняет найденные равновесия для независимой проверки направления и закона материала.
+Private Sub TestWriteWindowMaterialField(ByVal trial As Long, ByVal mode As Long, ByVal factor As Double, _
+        ByRef field() As Double, ByRef phase() As Double)
+    Dim channel As Long, i As Long
+    channel = FreeFile
+    Open ThisWorkbook.Path & "\TestWindowMaterialFields.bin" For Binary Access Write As #channel
+    Seek #channel, LOF(channel) + 1
+    Put #channel, , trial: Put #channel, , mode: Put #channel, , factor
+    For i = 1 To UBound(field): Put #channel, , field(i): Next i
+    For i = 1 To UBound(phase): Put #channel, , phase(i): Next i
+    Close #channel
+End Sub

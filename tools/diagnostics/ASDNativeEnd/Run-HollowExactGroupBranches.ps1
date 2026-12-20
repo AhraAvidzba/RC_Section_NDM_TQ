@@ -23,6 +23,9 @@ param(
     [switch]$SurveyWindowWidths,
     [switch]$DeferWideWindowOnSpike,
     [switch]$ContractOnInitialResidual,
+    [switch]$ProbeWindowMaterialCoordinate,
+    [switch]$RefineMaterialArcPhase,
+    [switch]$FinishMaterialArcWithWindow,
     [switch]$TraceWindowAdmission,
     [switch]$KeepStockPostTargetOrder,
     [switch]$NormalizeCorePostTargetStart,
@@ -207,6 +210,15 @@ if ($DeferWideWindowOnSpike -and (!$ResumeAcceptedWindow -or $SurveyWindowWidths
 }
 if ($ContractOnInitialResidual -and (!$ColdYieldEntrance -or !$TraceWindowTrials)) {
     throw 'Сужение по исходному остатку проверяется в холодном расчёте с журналом проб.'
+}
+if ($ProbeWindowMaterialCoordinate -and (!$ResumeAcceptedWindow -or !$KeepStockPostTargetOrder)) {
+    throw 'Сравнение материальных координат требует восстановленного окна и рабочих исходников.'
+}
+if (($RefineMaterialArcPhase -or $FinishMaterialArcWithWindow) -and !$ProbeWindowMaterialCoordinate) {
+    throw 'Дополнительная проба проверяется на общей опорной истории.'
+}
+if ($RefineMaterialArcPhase -and $FinishMaterialArcWithWindow) {
+    throw 'Материальная и фазовая поправки сравниваются в отдельных запусках.'
 }
 if ($TraceWindowAdmission -and !$TraceWindowTrials) { throw 'Подготовка прогноза проверяется вместе с журналом проб.' }
 if ($KeepStockPostTargetOrder -and !$CoreWindowContinuation) {
@@ -1017,6 +1029,25 @@ if ($ContractOnInitialResidual) {
     $codes['CCoupledFieldContinuation'] = $probe.Continuation
     $codes['CCoupledWindowCorrector'] = $probe.Corrector
 }
+if ($ProbeWindowMaterialCoordinate) {
+    $site = '    If designBranch Is Nothing Then TestRestoreWindowCheckpoint'
+    $refine = if ($RefineMaterialArcPhase) { 'True' } else { 'False' }
+    $finish = if ($FinishMaterialArcWithWindow) { 'True' } else { 'False' }
+    $replacement = @"
+    If designBranch Is Nothing Then
+        TestRestoreWindowCheckpoint
+        TestWindowMaterialCoordinate factor, $PhaseCalls, $refine, $finish
+        StopUnfinished mBudget.IsExpired, "Завершено сравнение координат на сохранённой истории."
+        Exit Sub
+    End If
+"@
+    $name = 'CCoupledFieldContinuation'
+    if ($codes[$name].Split([string[]]@($site), [StringSplitOptions]::None).Length -ne 2) {
+        throw 'Недоступна точка сравнения материальных координат.'
+    }
+    $codes[$name] = $codes[$name].Replace($site, $replacement.Replace("`r`n", "`n")) + "`n" +
+        (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TestWindowMaterialCoordinate.txt') -Raw -Encoding UTF8)
+}
 if ($TraceWindowAdmission) {
     $admission = & (Join-Path $PSScriptRoot 'Add-WindowAdmissionTrace.ps1') `
         -Continuation $codes['CCoupledFieldContinuation'] -Newton $codes['CCoupledNewtonSolver'] `
@@ -1195,6 +1226,9 @@ try {
         SurveyWindowWidths = [bool]$SurveyWindowWidths
         DeferWideWindowOnSpike = [bool]$DeferWideWindowOnSpike
         ContractOnInitialResidual = [bool]$ContractOnInitialResidual
+        ProbeWindowMaterialCoordinate = [bool]$ProbeWindowMaterialCoordinate
+        RefineMaterialArcPhase = [bool]$RefineMaterialArcPhase
+        FinishMaterialArcWithWindow = [bool]$FinishMaterialArcWithWindow
         TraceWindowAdmission = [bool]$TraceWindowAdmission
         GrowthAfterCheapDefectStage = [bool]$GrowthAfterCheapDefectStage
         DefectGrowthAfterPeakOnly = [bool]$DefectGrowthAfterPeakOnly
