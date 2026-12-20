@@ -27,6 +27,8 @@ Private Const TENSION_PHASE_GROWTH As Double = 1.15
 Private Const TENSION_TRUST_PROBE_CALLS As Long = 24 ' Короткая проба полной ширины при наблюдаемом повороте.
 Private Const WINDOW_SLOWDOWN As Double = 0.125 ' Доля двух предыдущих приращений и наклонов, при которой меняется фаза.
 Private Const WINDOW_WIDTH As Double = 0.00025 ' Начальный потолок ширины в единицах относительной деформации.
+Private Const WINDOW_GROWTH_CONFIRMATIONS As Long = 3 ' Число устойчивых шагов перед увеличением ширины.
+Private Const WINDOW_GROWTH_CALLS As Long = 18 ' Наибольшее число вычислений остатка для устойчивой фазовой поправки.
 Private Const WINDOW_SPAN As Double = 1.5 ' Верхняя граница фазового продвижения в долях ширины.
 Private Const WINDOW_CALLS As Long = 180 ' Предельное число оценок остатка для прямой и вспомогательных проб.
 Private Const WINDOW_DIRECT_CALLS As Long = 13
@@ -99,6 +101,7 @@ Private mUsePhaseWindow As Boolean, mWindowWidth As Double, mWindowRearmIndex As
 Private mWindowUseLastStep As Boolean, mWindowTurned As Boolean
 Private mWindowArcCalls As Long, mWindowArcNorm As Double
 Private mWindowFirstIndex As Long, mWindowAccepted As Long, mWindowReturns As Long
+Private mStableWindowSteps As Long
 Private mWindowResultantRejections As Long
 
 ' Фиксирует общий бюджет и единые допуски; отдельные значения по типу нагрузки отсутствуют.
@@ -202,6 +205,7 @@ Private Function AdvanceContinuation(ByRef factor As Double) As Boolean
             If mWindowWidth > 0# Then
                 If mWindowFirstIndex = 0 Then mWindowFirstIndex = mFields.Count
                 mWindowUseLastStep = False: mWindowTurned = False
+                mStableWindowSteps = 0
                 mWindowArcCalls = 0: mWindowArcNorm = -1#
             End If
         End If
@@ -260,7 +264,7 @@ Private Function AdvanceWindow(ByRef factor As Double) As Boolean
     Dim start As Long, i As Long, cut As Long, choice As Long, choiceCount As Long, calls As Long, arcCalls As Long, maximumCalls As Long
     Dim width As Double, maximumWidth As Double, coordinate As Double, guess As Double, current As Double, arcNorm As Double
     Dim mode As EWindowCorrection, ready As Boolean, splitArc As Boolean, ordinaryFirst As Boolean, revision As Long
-    Dim moved As Double, forward As Double
+    Dim moved As Double, forward As Double, phaseWidthLimit As Double
     start = CLng(GeomMax(mVariableStart + 1, mFields.Count - (LONG_WINDOW - 1)))
     If mWindowUseLastStep Then start = mFields.Count - 1
     older = mFields(start): anchor = mFields(mFields.Count): previous = mFields(mFields.Count - 1)
@@ -269,7 +273,10 @@ Private Function AdvanceWindow(ByRef factor As Double) As Boolean
     If Not mSolver.SelectSpatialDirectionControl(older, anchor, motion, phase, origin, spacing) Then Exit Function
     rate = WindowLoadRate(start)
     maximumWidth = WindowWidthLimit(factor)
-    width = GeomMin(mWindowWidth, maximumWidth)
+    ' Устойчивая фаза допускает больший шаг до спада; условия выбора корректора остаются прежними.
+    phaseWidthLimit = maximumWidth
+    If mStableWindowSteps >= WINDOW_GROWTH_CONFIRMATIONS Then phaseWidthLimit = GeomMax(phaseWidthLimit, 2# * WINDOW_WIDTH)
+    width = GeomMin(mWindowWidth, phaseWidthLimit)
     maximumCalls = WINDOW_CALLS
     If mIterations < WINDOW_CALLS \ 5 Then maximumCalls = 5 * mIterations
     splitArc = (maximumCalls > WINDOW_DIRECT_CALLS And _
@@ -308,6 +315,12 @@ Private Function AdvanceWindow(ByRef factor As Double) As Boolean
             If mSolver.AcceptedRevision <> revision And Not ready Then InvalidInput "Отказ оконной пробы изменил историю материала."
             If ready Then
                 mWindowAccepted = mWindowAccepted + 1
+                ' Для роста нужны шаги без деления, близкие к исходному потолку и согласованные с фазой.
+                If cut = 0 And width >= 0.95 * WINDOW_WIDTH And forward >= 0.9 * moved And arcCalls <= WINDOW_GROWTH_CALLS Then
+                    mStableWindowSteps = mStableWindowSteps + 1
+                Else
+                    mStableWindowSteps = 0
+                End If
                 mWindowArcCalls = 0: mWindowArcNorm = -1#
                 If mode <> wcOrdinary Then mWindowArcCalls = arcCalls: mWindowArcNorm = arcNorm
                 mWindowTurned = (Not mWindowUseLastStep And forward / moved < Sqr(0.5))
