@@ -1,0 +1,50 @@
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Проверяет первый шаг направленной фазы в холодном продолжении, затем возвращает штатное правило окна.
+Private Function TestTryColdYieldEntrance(ByRef factor As Double) As Boolean
+    Const SHORT_START As Double = 0.125
+    Dim anchor() As Double, older() As Double, previous() As Double, incoming() As Double, windowPhase() As Double
+    Dim direction() As Double, phase() As Double, field() As Double, load(1 To 6) As Double
+    Dim origin As Double, spacing As Double, rate As Double, width As Double, cosine As Double
+    Dim moved As Double, forward As Double, guess As Double, current As Double
+    Dim olderIndex As Long, revision As Long, pointIndex As Long, i As Long, cut As Long, channel As Long
+    Dim ready As Boolean, accepted As Boolean
+    revision = mSolver.AcceptedRevision: pointIndex = mFields.Count
+    anchor = mFields(pointIndex): previous = mFields(pointIndex - 1)
+    olderIndex = CLng(GeomMax(mVariableStart + 1, pointIndex - (LONG_WINDOW - 1)))
+    older = mFields(olderIndex): incoming = anchor
+    For i = 1 To UBound(anchor): incoming(i) = anchor(i) - older(i): Next i
+    If Not mSolver.SelectSpatialDirectionControl(older, anchor, incoming, windowPhase, origin, spacing) Then Exit Function
+    If Not TestComputeYieldDirection(factor, anchor, windowPhase, direction, phase, origin, spacing, rate) Then Exit Function
+    For i = 1 To UBound(anchor): cosine = cosine + windowPhase(i) * direction(i) / spacing: Next i
+    ' Смена оси нужна, если локальное направление исключено существующим конусом.
+    If cosine <= 0# Or cosine >= 0.5 Then Exit Function
+    width = GeomMin(SHORT_START * mWindowWidth, mSolver.SpatialFieldDistance(previous, anchor))
+    If width <= 0# Then Exit Function
+    For cut = 0 To 4
+        If mBudget.IsExpired Then Exit Function
+        field = anchor: guess = factor + rate * width
+        For i = 1 To UBound(anchor): field(i) = anchor(i) + direction(i) * width / spacing: Next i
+        If guess > 0# And guess <= mMaximum Then
+            For i = 1 To 6: load(i) = mOffset(i) + guess * mDirection(i): Next i
+            ready = mSolver.TryCheckForceField(load, field, mAbsolute, mRelative): current = guess
+            If ready Then accepted = AcceptWindowTrial(previous, anchor, phase, origin, origin + width, width, _
+                spacing, factor, field, current, wcCombined, revision, moved, forward)
+            channel = FreeFile
+            Open ThisWorkbook.Path & "\TestColdYieldEntrance.csv" For Append As #channel
+            Write #channel, pointIndex, cut, cosine, width, guess, Abs(CLng(ready)), Abs(CLng(accepted)), _
+                current, mBudget.ElapsedSeconds
+            Close #channel
+            If accepted Then
+                mWindowAccepted = mWindowAccepted + 1
+                mWindowUseLastStep = True: mWindowTurned = False
+                mWindowWidth = 1.3 * forward
+                mLastFailure = vbNullString: mLastTrialAboveMaximum = False
+                factor = current: TestTryColdYieldEntrance = True
+                Exit Function
+            End If
+        End If
+        If mSolver.AcceptedRevision <> revision Then InvalidInput "Отказ направленного входа изменил принятую историю."
+        mSolver.DiscardStep
+        width = 0.5 * width
+    Next cut
+End Function

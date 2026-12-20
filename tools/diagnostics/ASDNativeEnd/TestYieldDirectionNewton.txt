@@ -1,0 +1,148 @@
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Строит исходящее направление на принятом материале. QR уточняет разность двух невязок, поле не публикуется.
+Friend Function TestFitYieldDirection(ByRef base() As Double, ByRef direction() As Double, _
+        ByRef phase() As Double, ByRef previous() As Double, ByVal prior As Double, ByVal factor As Double, _
+        ByVal width As Double, ByVal absolute As Double, ByVal relative As Double, _
+        ByRef motion() As Double, ByRef loadIncrement As Double, ByRef passes As Long, ByRef reads As Long, _
+        ByRef firstNorm As Double, ByRef finalNorm As Double) As Boolean
+    If mHybridActive Or mCandidateReady Or Not mUseSpatialHistory Or Not HasPrincipalBoundaries Then Exit Function
+    If width <= 0# Or absolute <= 0# Or relative <= 0# Or WallTimeExpired Then Exit Function
+    Dim physical As Long, size As Long, free As Long, i As Long, j As Long
+    Dim load(1 To COMPONENT_COUNT) As Double, tolerance As Double, revision As Long
+    Dim origin() As Double, seed() As Double, zero() As Double, raw() As Double, matrix() As Double, old() As Double
+    Dim right() As Double, forces() As Double, normal() As Double, kernel() As Double, solution() As Double
+    Dim projected() As Double, anchor() As Double, field() As Double, resultLoad As Double, originLoad As Double
+    Dim movement() As Double, dual() As Double, stepProjection As Double, value As Double, normalized As Double
+    Dim basis As New CCoupledMinimaxBasis, equations As New CCoupledProjectedEquations, plane As New CCoupledNullSpace
+    physical = mGaugeStart - 1: free = physical - GAUGE_COUNT: size = mDegreeCount + 1
+    If free <= 0 Then Exit Function
+    ResetSolveState
+    ConfigureControlledLoad base, direction
+    mControlActive = True: mConsistentControl = False: mArcLoadProjection = 0#: mSpatialArcRadius = 0#
+    Set mFieldConstraint = Nothing
+    mControlProjection = phase: mTargetControl = 0#
+    ReDim mHybridSeed(1 To size), mHybridScales(1 To size), origin(1 To size)
+    mHybridSeed(size) = factor: mHybridScales(size) = 1#
+    For i = 1 To mDegreeCount
+        mHybridSeed(i) = mAccepted(i): mHybridScales(i) = 1#
+        mTargetControl = mTargetControl + phase(i) * mAccepted(i)
+    Next i
+    mHybridAbsoluteTolerance = absolute: mHybridRelativeTolerance = relative
+    SetControlledLoad factor, load
+    tolerance = EquilibriumTolerance(absolute, relative)
+    revision = mAcceptedRevision: mHybridOriginRevision = revision: mHybridActive = True
+    On Error GoTo Failed
+    ActivateHybridContext
+    PrepareSpatialArcMetric
+    If Not ReadEquationSystem(origin, True, raw, matrix, True) Then GoTo Finish
+    If Not basis.Prepare(physical, GAUGE_COUNT, matrix, mSpatialArcMetric, mHybridScales) Then GoTo Finish
+    basis.CopyFieldLoadProjection width, right
+    mSection.CopyResultantResidualProjection forces
+    If Not equations.Prepare(Me, right, forces, physical, GAUGE_COUNT, tolerance, width * mReferenceModulus) Then GoTo Finish
+    ReDim zero(1 To free + 1), seed(1 To free + 1), normal(1 To 1, 1 To free + 1)
+    If Not equations.TryEvaluate(zero, False, old, matrix) Then GoTo Finish
+    reads = 1
+    movement = mAccepted
+    For i = 1 To physical
+        movement(i) = mAccepted(i) - previous(i)
+        stepProjection = stepProjection + phase(i) * movement(i)
+    Next i
+    If stepProjection <= 0# Then GoTo Finish
+    Call ArcPhysicalSquare(movement, dual, True)
+    For j = 1 To free
+        value = 0#
+        For i = 1 To physical
+            value = value + dual(i) * right(i, j)
+            normal(1, j) = normal(1, j) + phase(i) * right(i, j) / width
+        Next i
+        seed(j) = value / (width * stepProjection)
+        normalized = normalized + seed(j) * normal(1, j)
+    Next j
+    If normalized <= 0# Then GoTo Finish
+    seed(free + 1) = (factor - prior) * width / stepProjection
+    For j = 1 To free + 1: seed(j) = seed(j) / normalized: Next j
+    If Not plane.Prepare(normal, free + 1, 1) Then GoTo Finish
+    plane.CopyNullBasis kernel
+    If Not TestSolveYieldDirection(equations, old, kernel, seed, solution, passes, reads, firstNorm, finalNorm) Then GoTo Finish
+    If Not equations.TryMap(zero, projected, True) Then GoTo Finish
+    ReadEquationField projected, anchor, originLoad
+    If Not equations.TryMap(solution, projected, True) Then GoTo Finish
+    ReadEquationField projected, field, resultLoad
+    ReDim motion(1 To mDegreeCount)
+    For i = 1 To mDegreeCount: motion(i) = field(i) - anchor(i): Next i
+    loadIncrement = resultLoad - originLoad
+    TestFitYieldDirection = True
+Finish:
+    mHybridActive = False: mControlActive = False
+    DiscardStep
+    If mAcceptedRevision <> revision Then Err.Raise 5, "TestFitYieldDirection", "Проба изменила ревизию материала."
+    Exit Function
+Failed:
+    Dim number As Long, source As String, description As String
+    number = Err.Number: source = Err.Source: description = Err.Description
+    mHybridActive = False: mControlActive = False
+    DiscardStep
+    If Not WallTimeExpired Then Err.Raise number, source, description
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Уточняет прогноз в точном ядре фазы. Норма относится только к вспомогательной задаче направления.
+Private Function TestSolveYieldDirection(ByVal equations As CCoupledProjectedEquations, ByRef origin() As Double, _
+        ByRef kernel() As Double, ByRef seed() As Double, ByRef solution() As Double, _
+        ByRef passes As Long, ByRef reads As Long, ByRef firstNorm As Double, ByRef finalNorm As Double) As Boolean
+    Const MAXIMUM_PASSES As Long = 8
+    Dim rows As Long, columns As Long, free As Long, pass As Long, i As Long, j As Long, k As Long, cut As Long
+    Dim raw() As Double, residual() As Double, tangent() As Double, qrMatrix() As Double, norms() As Double
+    Dim shift() As Double, motion() As Double, trial() As Double, scratch() As Double
+    Dim value As Double, columnNorm As Double, fraction As Double, trialNorm As Double, derivative As Double
+    Dim qr As New CCoupledHybridFactorization, improved As Boolean
+    solution = seed: rows = UBound(origin) - 1: columns = UBound(seed): free = UBound(kernel, 1)
+    ReDim residual(1 To rows), qrMatrix(1 To free, 1 To rows), norms(1 To free), motion(1 To columns)
+    For pass = 0 To MAXIMUM_PASSES
+        If WallTimeExpired Then Exit Function
+        reads = reads + 1
+        If Not equations.TryEvaluate(solution, True, raw, tangent) Then Exit Function
+        finalNorm = 0#
+        For i = 1 To rows
+            residual(i) = raw(i) - origin(i)
+            finalNorm = finalNorm + residual(i) ^ 2
+        Next i
+        finalNorm = Sqr(finalNorm)
+        If pass = 0 Then firstNorm = finalNorm
+        If finalNorm <= 0.0000001 * GeomMax(1#, firstNorm) Then TestSolveYieldDirection = True: Exit Function
+        If pass = MAXIMUM_PASSES Then Exit Function
+        For j = 1 To free
+            columnNorm = 0#
+            For i = 1 To rows
+                value = 0#
+                For k = 1 To columns: value = value + tangent(k, i) * kernel(j, k): Next k
+                qrMatrix(j, i) = value: columnNorm = columnNorm + value * value
+            Next i
+            norms(j) = Sqr(columnNorm)
+            If norms(j) <= 0# Then Exit Function
+            For i = 1 To rows: qrMatrix(j, i) = qrMatrix(j, i) / norms(j): Next i
+        Next j
+        qr.Factor qrMatrix, residual, free, True, rows
+        If Not qr.TryDampedStep(0#, shift, derivative) Then Exit Function
+        For j = 1 To free: shift(j) = shift(j) / norms(j): Next j
+        For k = 1 To columns
+            motion(k) = 0#
+            For j = 1 To free: motion(k) = motion(k) + kernel(j, k) * shift(j): Next j
+        Next k
+        fraction = 1#: improved = False
+        For cut = 0 To 4
+            If WallTimeExpired Then Exit Function
+            trial = solution
+            For k = 1 To columns: trial(k) = trial(k) + fraction * motion(k): Next k
+            reads = reads + 1
+            If equations.TryEvaluate(trial, False, raw, scratch) Then
+                trialNorm = 0#
+                For i = 1 To rows: trialNorm = trialNorm + (raw(i) - origin(i)) ^ 2: Next i
+                If trialNorm < finalNorm ^ 2 Then improved = True: Exit For
+            End If
+            fraction = 0.5 * fraction
+        Next cut
+        If Not improved Then Exit Function
+        solution = trial: passes = passes + 1
+    Next pass
+End Function

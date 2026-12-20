@@ -58,6 +58,8 @@ param(
     [switch]$ProbeDirections,
     [switch]$ProbeSeeds,
     [switch]$ProbeYieldTurn,
+    [switch]$FitYieldDirection,
+    [switch]$ColdYieldEntrance,
     [switch]$ColdWindowHandoff,
     [switch]$KeepStockFieldContinuation,
     [switch]$ReturnToStockOnWindowFailure,
@@ -149,6 +151,11 @@ if ($ProbeYieldTurn -and (!$UseCurrentSolverSources -or !$FollowPhase -or $Probe
         $ColdWindowHandoff -or $CoreWindowCorrection -or $usesPhaseSpan)) {
     throw 'Касательная проверяется отдельной локальной пробой с текущей фазой и рабочими исходниками.'
 }
+if ($FitYieldDirection -and !$ProbeYieldTurn) { throw 'Построение касательной проверяется на общей опорной истории.' }
+if ($ColdYieldEntrance -and (!$UseCurrentSolverSources -or !$FollowPhase -or $ColdWindowHandoff -or
+        $ProbeYieldTurn -or $ProbeDirections -or $ProbeSeeds -or $CoreWindowCorrection -or $usesPhaseSpan)) {
+    throw 'Холодный вход с касательной проверяется отдельным пуском текущих модулей.'
+}
 if ($ProbeSeeds -and (!$FollowPhase -or !$ArcMinimax -or $ProbeDirections -or $PhaseDirection -ne 'Window')) {
     throw 'Сравнение прогнозов требует отдельной пробы минимаксного корректора с оконной фазой.'
 }
@@ -239,7 +246,8 @@ $Output = [IO.Directory]::CreateDirectory($Output).FullName
 $packetDirectory = [IO.Directory]::CreateDirectory((Join-Path $Output 'docs/regression')).FullName
 $case = [IO.Directory]::CreateDirectory((Join-Path $Output ('Cases/' + $CaseName))).FullName
 $packetNames = @('CondensedPrefix.bin')
-if ($ColdWindowHandoff) {
+if ($ColdYieldEntrance) { $packetNames = @() }
+elseif ($ColdWindowHandoff) {
     if (!$ReplayInitialWindow) { $packetNames = @() }
     if ($ResumeAcceptedWindow) { $packetNames += 'WindowCheckpoint.bin' }
 }
@@ -742,7 +750,7 @@ End Sub
     Exit Function
 '@
 }
-if ($TerminalWitness -or ($FollowPhase -and !$ProbeYieldTurn)) {
+if ($TerminalWitness -or ($FollowPhase -and !$ProbeYieldTurn -and !$ColdYieldEntrance)) {
     $hook = @'
         TestHollowCompressionProbe
         StopUnfinished mBudget.IsExpired, "Завершён локальный опыт с опорной фазой сжатия."
@@ -918,7 +926,7 @@ if ($ReserveLinearization) {
 if ($ProfileTangentReuse) {
     $codes['CCoupledNewtonSolver'] = & (Join-Path $PSScriptRoot 'Add-TangentReuseProfile.ps1') -Source $codes['CCoupledNewtonSolver']
 }
-if ($FollowPhase -and !$ProbeYieldTurn) {
+if ($FollowPhase -and !$ProbeYieldTurn -and !$ColdYieldEntrance) {
     $site = @'
         ByRef motion() As Double, ByRef plane() As Double, ByRef slope As Double) As Boolean
     Dim physical As Long, free As Long, j As Long, loadScale As Double, distance As Double
@@ -956,7 +964,7 @@ if ($AcceptedPhaseRadius -and !$CoreWindowCorrection) {
     if (!$codes['CCoupledNewtonSolver'].Contains($site)) { throw 'Недоступна проверка радиуса метрической поправки.' }
     $codes['CCoupledNewtonSolver'] = $codes['CCoupledNewtonSolver'].Replace($site, $replacement)
 }
-if ($KeepStockPostTargetOrder -or $ProbeYieldTurn) {
+if ($KeepStockPostTargetOrder -or $ProbeYieldTurn -or $ColdYieldEntrance) {
     # В штатной сборке меняется только запись принятых полей и переключений.
     foreach ($name in 'CCoupledNewtonSolver', 'CCoupledProjectedEquations') {
         $codes[$name] = Read-Code (Join-Path $root "src/Solver/$name.cls")
@@ -964,11 +972,13 @@ if ($KeepStockPostTargetOrder -or $ProbeYieldTurn) {
     $codes.Remove('CTestMaterialPhaseEquations')
     $codes.Remove('CTestExactGroupProjectedLoad')
 }
-if ($ProbeYieldTurn) {
+if ($ProbeYieldTurn -or $ColdYieldEntrance) {
     $writer = Read-VbaProcedure $codes['CCoupledFieldContinuation'] 'TestWriteAcceptedBranch'
     $codes['CCoupledFieldContinuation'] = & (Join-Path $PSScriptRoot 'Add-YieldTurnProbe.ps1') `
         -Source (Read-Code (Join-Path $root 'src/Solver/CCoupledFieldContinuation.cls')) -BranchWriter $writer `
-        -InitialWidth ($InitialPhasePermille / 1000) -MaximumWidth ($MaximumPhasePermille / 1000) -PhaseCalls $PhaseCalls
+        -InitialWidth ($InitialPhasePermille / 1000) -MaximumWidth ($MaximumPhasePermille / 1000) -PhaseCalls $PhaseCalls `
+        -FitDirection:$FitYieldDirection -ColdStart:$ColdYieldEntrance
+    $codes['CCoupledNewtonSolver'] += "`n" + (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TestYieldDirectionNewton.txt') -Raw -Encoding UTF8)
 }
 if ($ExactAdjacentPhase -and ($ReplayInitialWindow -or $ExtendFixedPhaseBudget)) {
     $codes['CCoupledWindowCorrector'] = & (Join-Path $PSScriptRoot 'Add-FixedPhaseStageTrace.ps1') `
@@ -1054,7 +1064,7 @@ try {
     $actualSearchSeconds = [double]$timeCell.Value2
     $components = $book.VBProject.VBComponents
     $componentNames = @($components | Select-Object -ExpandProperty Name)
-    if ($KeepStockPostTargetOrder -or $ProbeYieldTurn) {
+    if ($KeepStockPostTargetOrder -or $ProbeYieldTurn -or $ColdYieldEntrance) {
         foreach ($name in $componentNames) {
             if ($name -match '^(CTest|modTest)' -and !$codes.Contains($name)) {
                 # Служебные классы замороженной книги могут ссылаться на старые тестовые методы решателя.
@@ -1114,8 +1124,8 @@ try {
         CurrentColdPhaseCore = [bool]$UseCurrentColdPhaseCore
         LoadMinimaxProjectionCheck = $projectionCheck
         CorePhaseWindow = [bool]$usesPhaseSpan
-        CoreWindowCorrection = ($CoreWindowCorrection -or $ProbeYieldTurn)
-        NativeWindowEntry = ($CoreWindowCorrection -or $ProbeYieldTurn)
+        CoreWindowCorrection = ($CoreWindowCorrection -or $ProbeYieldTurn -or $ColdYieldEntrance)
+        NativeWindowEntry = ($CoreWindowCorrection -or $ProbeYieldTurn -or $ColdYieldEntrance)
         CoreWindowContinuation = [bool]$CoreWindowContinuation
         KeepStockPostTargetOrder = [bool]$KeepStockPostTargetOrder
         NormalizeCorePostTargetStart = [bool]$NormalizeCorePostTargetStart
@@ -1131,6 +1141,8 @@ try {
         PreferProjectedPhase = [bool]$PreferProjectedPhase; ProbeDirections = ($ProbeDirections -or $ProbeYieldTurn);
         PhaseDirection = $PhaseDirection; ProbeSeeds = [bool]$ProbeSeeds; ProtectMaterialFaces = [bool]$ProtectMaterialFaces;
         ProbeYieldTurn = [bool]$ProbeYieldTurn
+        FitYieldDirection = ($FitYieldDirection -or $ColdYieldEntrance)
+        ColdYieldEntrance = [bool]$ColdYieldEntrance
         DefectFraction = $DefectFraction; DefectStageShare = $DefectStageShare; ColdWindowHandoff = [bool]$ColdWindowHandoff;
         KeepStockFieldContinuation = [bool]$KeepStockFieldContinuation
         WindowSlopeByFieldDistance = [bool]$WindowSlopeByFieldDistance
@@ -1150,7 +1162,7 @@ try {
         GrowthAfterCheapDefectStage = [bool]$GrowthAfterCheapDefectStage
         DefectGrowthAfterPeakOnly = [bool]$DefectGrowthAfterPeakOnly
         BoundDefectExtrapolation = [bool]$BoundDefectExtrapolation
-        PhaseSpan = $(if ($ProbeYieldTurn) { 1.5 } elseif ($usesPhaseSpan) { $PhaseSpan } else { 1.0 }); SlabProjectionReserve = [bool]$SlabProjectionReserve
+        PhaseSpan = $(if ($ProbeYieldTurn -or $ColdYieldEntrance) { 1.5 } elseif ($usesPhaseSpan) { $PhaseSpan } else { 1.0 }); SlabProjectionReserve = [bool]$SlabProjectionReserve
         RecomputeArcBasis = [bool]$RecomputeArcBasis; ReuseArcBasis = [bool]$ReuseArcBasis
         TraceArcCorrections = [bool]$TraceArcCorrections
         ArcSecantRepair = [bool]$ArcSecantRepair; ArcDirectFirst = [bool]$ArcDirectFirst
@@ -1211,7 +1223,7 @@ try {
         }
         $measure = if ($TerminalWitness) { 'TestMaterialWitness.csv' }
             elseif ($ProbeSeeds) { 'TestWindowSeedComparison.csv' }
-            elseif ($KeepStockPostTargetOrder -and !(Test-Path -LiteralPath (Join-Path $case 'TestWindowPhase.csv'))) { $null }
+            elseif (($KeepStockPostTargetOrder -or $ColdYieldEntrance) -and !(Test-Path -LiteralPath (Join-Path $case 'TestWindowPhase.csv'))) { $null }
             elseif ($ColdWindowHandoff -and !(Test-Path -LiteralPath (Join-Path $case 'TestWindowPhase.csv'))) { 'TestAdvanceTime.csv' }
             elseif ($ProbeDirections -or $ProbeYieldTurn) { 'TestPhaseDirections.csv' } else { 'TestWindowPhase.csv' }
         if ($measure) { Get-Content -LiteralPath (Join-Path $case $measure) }

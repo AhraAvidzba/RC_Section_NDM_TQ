@@ -1,0 +1,39 @@
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Строит новую фазу целиком в VBA, используя последнее принятое приращение и штатную норму поля.
+Private Function TestComputeYieldDirection(ByVal factor As Double, ByRef anchor() As Double, _
+        ByRef windowPhase() As Double, ByRef motion() As Double, ByRef phase() As Double, _
+        ByRef origin As Double, ByRef spacing As Double, ByRef rate As Double) As Boolean
+    Const PROBE_FRACTION As Double = 0.001 ' Доля характерного принятого шага для чтения правой ветви закона.
+    Dim previous() As Double, ahead() As Double, prior As Double, fraction As Double
+    Dim width As Double, loadIncrement As Double, started As Double, firstNorm As Double, finalNorm As Double
+    Dim passes As Long, reads As Long, i As Long, channel As Long, ready As Boolean
+    Dim degrees As Long, outputLoad As Double, component As Double
+    previous = mFields(mFields.Count - 1)
+    mTrace.ReadPoint mFields.Count - 1, fraction, prior
+    If fraction <> 1# Then Exit Function
+    width = PROBE_FRACTION * MedianStep(LONG_WINDOW)
+    started = mBudget.ElapsedSeconds
+    ready = mSolver.TestFitYieldDirection(mOffset, mDirection, windowPhase, previous, prior, factor, width, _
+        mAbsolute, mRelative, motion, loadIncrement, passes, reads, firstNorm, finalNorm)
+    channel = FreeFile
+    Open ThisWorkbook.Path & "\TestYieldTurnNativeFit.csv" For Append As #channel
+    Write #channel, Abs(CLng(ready)), width, passes, reads, firstNorm, finalNorm, started, mBudget.ElapsedSeconds
+    Close #channel
+    If Not ready Then Exit Function
+    ahead = anchor: degrees = UBound(anchor)
+    For i = 1 To degrees: ahead(i) = ahead(i) + motion(i): Next i
+    If Not mSolver.SelectSpatialDirectionControl(anchor, ahead, motion, phase, origin, spacing) Then Exit Function
+    origin = 0#
+    For i = 1 To degrees: origin = origin + phase(i) * anchor(i): Next i
+    rate = loadIncrement / spacing
+    outputLoad = 0.001 * rate
+    channel = FreeFile
+    Open ThisWorkbook.Path & "\TestYieldTurnNativeMotion.bin" For Binary Access Write As #channel
+    Put #channel, , degrees: Put #channel, , factor: Put #channel, , outputLoad
+    For i = 1 To degrees
+        component = 0.001 * motion(i) / spacing
+        Put #channel, , component
+    Next i
+    Close #channel
+    TestComputeYieldDirection = True
+End Function

@@ -5,10 +5,30 @@ param(
     [Parameter(Mandatory)][string]$BranchWriter,
     [Parameter(Mandatory)][double]$InitialWidth,
     [Parameter(Mandatory)][double]$MaximumWidth,
-    [Parameter(Mandatory)][int]$PhaseCalls
+    [Parameter(Mandatory)][int]$PhaseCalls,
+    [switch]$FitDirection,
+    [switch]$ColdStart
 )
 
-$Source = & (Join-Path $PSScriptRoot 'Add-NativeWindowTrace.ps1') -Source $Source -BranchWriter $BranchWriter -ReplayInitialWindow
+$Source = & (Join-Path $PSScriptRoot 'Add-NativeWindowTrace.ps1') -Source $Source -BranchWriter $BranchWriter -ReplayInitialWindow:(!$ColdStart)
+$compute = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TestComputeYieldDirection.txt') -Raw -Encoding UTF8
+if ($ColdStart) {
+    $start = '                If mWindowFirstIndex = 0 Then mWindowFirstIndex = mFields.Count'
+    if ($Source.Split([string[]]@($start), [StringSplitOptions]::None).Length -ne 2) {
+        throw 'Недоступна точка первого входа в окно.'
+    }
+    $cold = @'
+                If mWindowFirstIndex = 0 Then
+                    mWindowFirstIndex = mFields.Count
+                    If TestTryColdYieldEntrance(factor) Then
+                        AdvanceContinuation = True
+                        Exit Function
+                    End If
+                End If
+'@
+    return $Source.Replace($start, $cold.Replace("`r`n", "`n")) + "`n" + $compute + "`n" +
+        (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TestColdYieldEntrance.txt') -Raw -Encoding UTF8)
+}
 $replay = '    mSolver.UseJointSpectralTangent'
 $origin = '    If FinishPathOrigin(factor) Then Exit Sub'
 $site = $replay + "`n" + $origin
@@ -17,22 +37,24 @@ if ($Source.Split([string[]]@($site), [StringSplitOptions]::None).Length -ne 2) 
 }
 $entry = @'
     If designBranch Is Nothing Then
-        TestProbeYieldTurn factor, {INITIAL}, {MAXIMUM}, {CALLS}
+        TestProbeYieldTurn factor, {INITIAL}, {MAXIMUM}, {CALLS}, {FIT}
         StopUnfinished mBudget.IsExpired, "Завершено сравнение направлений около текучести."
         Exit Sub
     End If
 '@
 $culture = [Globalization.CultureInfo]::InvariantCulture
 $entry = $entry.Replace('{INITIAL}', $InitialWidth.ToString('G17', $culture)).
-    Replace('{MAXIMUM}', $MaximumWidth.ToString('G17', $culture)).Replace('{CALLS}', [string]$PhaseCalls)
-$Source.Replace($site, $replay + "`n" + $entry.Replace("`r`n", "`n") + "`n" + $origin) + "`n" + @'
+    Replace('{MAXIMUM}', $MaximumWidth.ToString('G17', $culture)).Replace('{CALLS}', [string]$PhaseCalls).
+    Replace('{FIT}', $(if ($FitDirection) { 'True' } else { 'False' }))
+$local = $Source.Replace($site, $replay + "`n" + $entry.Replace("`r`n", "`n") + "`n" + $origin) + "`n" + @'
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Рассчитывает обе фазы от неизменной ревизии без принятия пробных состояний.
 Private Sub TestProbeYieldTurn(ByVal factor As Double, ByVal initialWidth As Double, _
-        ByVal maximumWidth As Double, ByVal calls As Long)
+        ByVal maximumWidth As Double, ByVal calls As Long, ByVal fitDirection As Boolean)
     Dim anchor() As Double, older() As Double, motion() As Double, phase() As Double
     Dim field() As Double, actual() As Double, loads(1 To 6) As Double
+    Dim windowPhase() As Double, modes As Variant, modeIndex As Long
     Dim origin As Double, spacing As Double, rate As Double, width As Double, guess As Double, current As Double
     Dim moved As Double, forward As Double, use As Double, arcNorm As Double, started As Double, errorUse As Double
     Dim mode As Long, trial As Long, index As Long, count As Long, olderIndex As Long, i As Long, revision As Long, channel As Long
@@ -41,13 +63,19 @@ Private Sub TestProbeYieldTurn(ByVal factor As Double, ByVal initialWidth As Dou
     anchor = mFields(mFields.Count): revision = mSolver.AcceptedRevision
     olderIndex = CLng(GeomMax(mVariableStart + 1, mFields.Count - (LONG_WINDOW - 1)))
     older = mFields(olderIndex): count = UBound(anchor)
-    For mode = 0 To 6 Step 6
+    modes = Array(0, 6)
+    If fitDirection Then modes = Array(0, 6, 7)
+    For modeIndex = LBound(modes) To UBound(modes)
+        mode = modes(modeIndex)
         If mode = 0 Then
             motion = anchor
             For i = 1 To count: motion(i) = anchor(i) - older(i): Next i
             If Not mSolver.SelectSpatialDirectionControl(older, anchor, motion, phase, origin, spacing) Then _
                 InvalidInput "Не подготовлена контрольная секущая окна."
             rate = WindowLoadRate(olderIndex)
+            windowPhase = phase
+        ElseIf mode = 7 Then
+            If Not TestComputeYieldDirection(factor, anchor, windowPhase, motion, phase, origin, spacing, rate) Then Exit Sub
         Else
             TestReadYieldDirection factor, anchor, motion, phase, origin, spacing, rate
         End If
@@ -108,7 +136,7 @@ Private Sub TestProbeYieldTurn(ByVal factor As Double, ByVal initialWidth As Dou
             mSolver.DiscardStep
             If width >= maximumWidth Then Exit For
         Next trial
-    Next mode
+    Next modeIndex
 End Sub
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
@@ -139,3 +167,4 @@ Private Sub TestReadYieldDirection(ByVal factor As Double, ByRef anchor() As Dou
     rate = loadIncrement / spacing
 End Sub
 '@
+$local + "`n" + $compute
