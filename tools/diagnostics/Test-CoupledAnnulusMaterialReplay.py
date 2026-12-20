@@ -1,5 +1,6 @@
 """ДЛЯ ТЕСТОВ. Пересобирает шесть усилий кольца материалом OpenSees ASDConcrete3D."""
 
+import argparse
 from csv import DictReader
 from hashlib import sha256
 import json
@@ -47,7 +48,10 @@ def verify_material(archive, recorded):
 
 
 def main():
-    with ZipFile(ARCHIVE) as archive:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--archive', type=Path, default=ARCHIVE)
+    args = parser.parse_args()
+    with ZipFile(args.archive) as archive:
         verify_material(archive, archive.read('Cold/TestAcceptedBranch.bin'))
 
 

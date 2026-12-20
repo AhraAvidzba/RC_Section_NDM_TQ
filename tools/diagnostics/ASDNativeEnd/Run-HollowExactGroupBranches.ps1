@@ -11,6 +11,7 @@ param(
     [switch]$ExportWorksheetMaterialReplay,
     [switch]$CheckExpandedSecant,
     [switch]$UseRejectedSecantWidth,
+    [switch]$CheckSecantBeforeCorrection,
     [switch]$UseCurrentSolverSources,
     [switch]$UseCurrentColdPhaseCore,
     [switch]$CoreWindowCorrection,
@@ -119,6 +120,9 @@ if ($CheckExpandedSecant -and (!$UseCurrentColdPhaseCore -or $ReplayWorksheetFie
     throw 'Проверка расширенного секущего шага применяется только в холодном продолжении.'
 }
 if ($UseRejectedSecantWidth -and !$CheckExpandedSecant) { throw 'Не включена проверка расширенного секущего шага.' }
+if ($CheckSecantBeforeCorrection -and (!$CheckExpandedSecant -or $UseRejectedSecantWidth)) {
+    throw 'Ранний секущий прогноз заменяет позднюю проверку исходной ширины.'
+}
 if ($ArcPlanes -and (!$Combine -or $RelaxTrialCone)) { throw 'Плоскости дуги требуют совместной поправки со строгим радиусом.' }
 if ($ProjectedLoad -and !$Combine) { throw 'Исключение линейной нагрузки требует совместной поправки.' }
 if ($TerminalWitness -and ($Combine -or $FollowPhase -or $PSBoundParameters.ContainsKey('PhaseFraction'))) {
@@ -1100,7 +1104,8 @@ if ($TraceWindowAdmission) {
 }
 if ($CheckExpandedSecant) {
     $codes['CCoupledFieldContinuation'] = & (Join-Path $PSScriptRoot 'Use-CheckedExpandedSecant.ps1') `
-        -Source $codes['CCoupledFieldContinuation'] -UseRejectedWidth:$UseRejectedSecantWidth
+        -Source $codes['CCoupledFieldContinuation'] -UseRejectedWidth:$UseRejectedSecantWidth `
+        -BeforeCorrection:$CheckSecantBeforeCorrection
 }
 if ($ReplayWorksheetFieldsPath) {
     $site = '    Set solver = CreateNewtonSolver(response, fc, ft, models, prepareJointArc)'
@@ -1278,6 +1283,7 @@ try {
     $passport = [ordered]@{ SourceSHA256 = $hash; OwnerPID = $owner; ReadOnly = $true; Formation = $formed; Calculation = $calculated;
         WorksheetPath = $worksheetPath
         CheckExpandedSecant = [bool]$CheckExpandedSecant; UseRejectedSecantWidth = [bool]$UseRejectedSecantWidth
+        CheckSecantBeforeCorrection = [bool]$CheckSecantBeforeCorrection
         CurrentSolverSources = [bool]$UseCurrentSolverSources
         CurrentColdPhaseCore = [bool]$UseCurrentColdPhaseCore
         LoadMinimaxProjectionCheck = $projectionCheck
@@ -1373,7 +1379,7 @@ try {
         $passport['CompareWorksheetPhaseDirections'] = [bool]$CompareWorksheetPhaseDirections
         $passport['ExportWorksheetMaterialReplay'] = [bool]$ExportWorksheetMaterialReplay
         if ($ExportWorksheetMaterialReplay) {
-            foreach ($name in 'TestHollowGrid100.bin','TestHollowMaterial.bin','TestWorksheetForceScales.bin') {
+            foreach ($name in 'TestHollowGrid100.bin','TestHollowMaterial.bin','TestWorksheetForceScales.bin','TestHollowEquations.bin') {
                 if (!(Test-Path -LiteralPath (Join-Path $case $name) -PathType Leaf)) { throw "Отсутствуют данные $name." }
             }
         }

@@ -15,6 +15,7 @@ ARCHIVE = FIXTURES / 'CoupledAnnulusQyCold20261220.zip'
 REPLAY_ARCHIVE = FIXTURES / 'CoupledAnnulusQyFieldReplay20261220.zip'
 SECANT_ARCHIVE = FIXTURES / 'CoupledAnnulusQySecant20261220.zip'
 CUT_WIDTH_ARCHIVE = FIXTURES / 'CoupledAnnulusQyCutWidth20261220.zip'
+EARLY_SECANT_ARCHIVE = FIXTURES / 'CoupledAnnulusQyEarlySecant20261220.zip'
 SOURCE_SHA = 'B8ADD0B448F91965F5FF1FEF819B62F8F44577D0B0AB5E9B39EED6E04BBCFC43'
 NUMBER = r'([-+]?\d+(?:\.\d*)?(?:[Ee][-+]?\d+)?)'
 
@@ -173,6 +174,47 @@ def verify_cut_width(archive, recorded, full):
     print(f'Холодный повтор на исходном делении: первые 83 поля совпали, последнее λ = {states[-1][1]:.9f}.')
 
 
+def verify_early_secant(archive, previous):
+    passport = json.loads(archive.read('Cold/NativeRun.json'))
+    assert passport['ReadOnly'] and passport['SourceSHA256'] == SOURCE_SHA
+    assert passport['CurrentColdPhaseCore'] and passport['CheckExpandedSecant'] and passport['CheckSecantBeforeCorrection']
+    assert passport['SearchSeconds'] == 240
+    result = passport['Strength']
+    assert result[29] == 'OK' and result[51] == 'TimeOut'
+    assert all(value is None for value in [*result[37:44], result[50]])
+    raw = archive.read('Cold/TestAcceptedBranch.bin')
+    fields = read_states(raw)
+    assert len(fields) == 86 and raw[8:len(previous)] == previous[8:]
+    assert isclose(fields[-1][1], 168.485055423047, rel_tol=1.e-12)
+    probe_lines = archive.read('Cold/TestExpandedSecant.tsv').decode('ascii').splitlines()
+    approved, = [line.split('\t') for line in probe_lines if line.endswith('\t1')]
+    assert int(approved[0]) == 83 and isclose(float(approved[2]), fields[83][1], rel_tol=1.e-12)
+    for row in archive.read('Cold/TestFieldSteps.tsv').decode('ascii').splitlines():
+        parts = row.split('\t')
+        if parts[:2] == ['83', '84']:
+            elapsed = float(parts[6]) - float(parts[5])
+            break
+    else:
+        raise AssertionError('Нет времени подтверждённого перехода.')
+    assert 0 < elapsed < 1
+    print(f'Ранняя секущая: прежние 84 поля и два новых, λ = {fields[-1][1]:.9f}. Переход 83→84 за {elapsed:.2f} с.')
+    for mode, anchor, count, peak in (
+        ('Reused', 85, 7, 168.5091970566336),
+        ('Native', 84, 6, 168.8885565650935),
+    ):
+        external = json.loads(archive.read(f'External/{mode}.json'))
+        assert external['status'] == 'time_limit' and external['start_history'] == anchor
+        assert isclose(external['start_lambda'], fields[anchor - 1][1], rel_tol=1.e-12)
+        assert len(external['accepted']) == count
+        for state in external['accepted']:
+            assert state['solved'] and state['balanced_phase']
+            assert 0 <= max(state['force_error'], state['weak']) <= state['tolerance']
+            assert 0 < state['lam'] and 0 <= state['use'] < .20
+        assert isclose(max(state['lam'] for state in external['accepted']), peak, rel_tol=1.e-12)
+        assert external['maximum_admissible_lambda'] == peak
+        print(f'OpenSees от поля {anchor}: {count} новых равновесий, максимум λ = {peak:.9f}.')
+
+
 def main():
     with ZipFile(FIXTURES / 'CircleOpening20261219.zip') as source, ZipFile(ARCHIVE) as archive:
         reference = json.loads(source.read('AnnulusAll6Verified/full-63-1/InputToResults.json'))
@@ -205,6 +247,8 @@ def main():
             verify_cold_secant(secant, recorded, full)
         with ZipFile(CUT_WIDTH_ARCHIVE) as cut_width:
             verify_cut_width(cut_width, recorded, full)
+            with ZipFile(EARLY_SECANT_ARCHIVE) as early:
+                verify_early_secant(early, cut_width.read('Cold/TestAcceptedBranch.bin'))
 
 
 if __name__ == '__main__':

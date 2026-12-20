@@ -40,4 +40,52 @@ Private Sub TestExportWorksheetMaterialReplay(ByVal fields As Collection, ByVal 
         Next side
     Next index
     Close #channel
+    TestExportWorksheetEquations area, length
+End Sub
+
+' Табличный оператор для независимой сборки слабого равновесия от напряжений OpenSees.
+Private Sub TestExportWorksheetEquations(ByVal area As Double, ByVal length As Double)
+    Dim channel As Integer, degrees As Long, points As Long, gradientBase As Long
+    Dim i As Long, j As Long, point As Long, component As Long, part As Long
+    Dim zero() As Double, force(1 To 6) As Double, external() As Double, residual() As Double, linearized() As Double
+    Dim field() As Double, strain(1 To 6) As Double, slope(1 To 6) As Double, stress(1 To 6) As Double
+    Dim stressGradient(1 To 6) As Double, unusedTangent() As Double, unusedForce() As Double
+    degrees = mOperators.DegreeCount: points = mOperators.PointCount: gradientBase = mOperators.AxialGradientRowOffset
+    ReDim field(1 To degrees), zero(1 To degrees), unusedForce(1 To 6)
+    channel = FreeFile
+    Open ThisWorkbook.Path & "\TestHollowEquations.bin" For Binary Access Write As #channel
+    Put #channel, , degrees: Put #channel, , points: Put #channel, , gradientBase
+    Put #channel, , area: Put #channel, , length
+
+    mOperators.StartEquations zero, zero, residual, linearized, True
+    For i = 1 To degrees
+        For j = 1 To degrees: Put #channel, , linearized(j, i): Next j
+    Next i
+    For component = 1 To 6
+        force(component) = 1#
+        mOperators.LoadEquations force(1), force(2), force(3), force(4), force(5), force(6), external
+        For i = 1 To degrees: Put #channel, , external(i): Next i
+        force(component) = 0#
+    Next component
+    For point = 1 To points
+        For i = 1 To degrees
+            field(i) = 1#
+            mOperators.PointStrain point, field, strain: mOperators.AxialGradientAtPoint point, field, slope
+            For component = 1 To 6: Put #channel, , strain(component): Put #channel, , slope(component): Next component
+            field(i) = 0#
+        Next i
+    Next point
+    For point = 1 To points
+        For component = 1 To 6
+            For part = 0 To 1
+                residual = zero: ReDim unusedForce(1 To 6)
+                If part = 0 Then stress(component) = 1# Else stressGradient(component) = 1#
+                mOperators.AddSpatialPointEquilibrium point, stress, unusedTangent, stressGradient, unusedTangent, _
+                    unusedTangent, residual, linearized, False, unusedForce
+                For i = 1 To degrees: Put #channel, , residual(i): Next i
+                stress(component) = 0#: stressGradient(component) = 0#
+            Next part
+        Next component
+    Next point
+    Close #channel
 End Sub

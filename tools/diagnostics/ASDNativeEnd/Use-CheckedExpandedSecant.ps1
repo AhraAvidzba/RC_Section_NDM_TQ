@@ -1,5 +1,5 @@
 # ДЛЯ ТЕСТОВ. Сравнивает дешёвую проверку секущего прогноза с очередным сокращением шага.
-param([Parameter(Mandatory)][string]$Source, [switch]$UseRejectedWidth)
+param([Parameter(Mandatory)][string]$Source, [switch]$UseRejectedWidth, [switch]$BeforeCorrection)
 $site = '            If solved Then' + "`n" + '                solved = TryLocateMaterialCrossing(phase, desiredCoordinate, h, factor, found)'
 if ([regex]::Matches($Source, [regex]::Escape($site)).Count -ne 1) { throw 'Недоступна проверка после отклонения фазовой поправки.' }
 $probe = @'
@@ -53,6 +53,32 @@ Private Function TestCheckExpandedSecant(ByRef previous() As Double, ByRef ancho
 End Function
 '@
 $width = 'h'
+if ($BeforeCorrection) {
+    $correction = @'
+            solved = TryCorrection(phase, desiredCoordinate, guess, found, forecast, h, factor, selected, _
+                affineForecast:=(predictor = 1), maximumCalls:=IIf(predictor = 2, 0, availableCalls(cut)), _
+                retryOriginalForecast:=(predictor = 2 And Not hadMaterialControl), stage:=stage, deferredSeed:=deferredSeed(cut))
+'@.Replace("`r`n", "`n")
+    if ([regex]::Matches($Source, [regex]::Escape($correction)).Count -ne 1) { throw 'Недоступна исходная фазовая поправка.' }
+    $before = @'
+            solved = False
+            If predictor = 0 And attempt = 0 And material Is Nothing And hasRecentRejection Then
+                ' Берём ширину двух делений обычной пробы после резкого сокращения принятого шага.
+                Dim earlySecantWidth As Double: earlySecantWidth = STEP_GROWTH * nominal / 4#
+                If mDesignIndex > 0 And previousFraction = 1# And factor > previousLoad And lastLength > 0# And _
+                        lastLength <= earlySecantWidth / 8# And priorUse < bandFloor And Not mBudget.IsExpired Then
+                    If SecantPredictionsAgree(older, factor, priorFactor, lastLength, span, earlySecantWidth) Then
+                        solved = TestCheckExpandedSecant(priorAccepted, anchor, previousLoad, factor, lastLength, earlySecantWidth, _
+                            phase, desiredCoordinate, found, bandFloor)
+                        If solved Then h = earlySecantWidth
+                    End If
+                End If
+            End If
+            If Not solved Then
+'@.Replace("`r`n", "`n")
+    $Source = $Source.Replace($correction, $before + "`n    " + $correction.Replace("`n", "`n    ") + "`n            End If")
+    return $Source + "`n" + $helper.Replace("`r`n", "`n")
+}
 if ($UseRejectedWidth) {
     $correction = "`n" + '            solved = TryCorrection(phase, desiredCoordinate, guess, found, forecast, h, factor, selected, _'
     if ([regex]::Matches($Source, [regex]::Escape($correction)).Count -ne 1) { throw 'Недоступна исходная ширина фазовой поправки.' }
