@@ -3,7 +3,8 @@ param(
     [Parameter(Mandatory)][string]$Continuation,
     [Parameter(Mandatory)][string]$Newton,
     [Parameter(Mandatory)][string]$Window,
-    [switch]$UsePhysicalStepScale
+    [switch]$UsePhysicalStepScale,
+    [switch]$UseRecentPhysicalWidth
 )
 
 function Edit-Once([string]$Code, [string]$Before, [string]$After) {
@@ -152,6 +153,14 @@ $Continuation = Edit-Once $Continuation $site @'
     phaseReady = mSolver.TestKinematicCompressionPhase(anchor, motion, recent, length, phase, alignment)
     If Not phaseReady Then mSolver.TestSetKinematicCone recent, 0#: Exit Function
 '@
+if ($UseRecentPhysicalWidth) {
+    $site = '    physicalWidth = 0.5 * GeomMin(requested, length): radius = 2.5 * physicalWidth: recentOrigin = origin'
+    $Continuation = Edit-Once $Continuation $site @'
+    ' Пробуем ширину по недавнему физическому движению. Конус и проверка равновесия остаются обязательными.
+    physicalWidth = GeomMin(requested, 1.3 * GeomMax(length, MedianStep(SHORT_WINDOW)))
+    radius = 2.5 * physicalWidth: recentOrigin = origin
+'@
+}
 $site = '    width = alignment * GeomMin(requested, length)' + "`n" + '    If width <= 0# Then Exit Function'
 $Continuation = Edit-Once $Continuation $site @'
     width = 0.5 * alignment * physicalWidth

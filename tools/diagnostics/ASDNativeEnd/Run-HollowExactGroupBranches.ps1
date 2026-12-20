@@ -19,6 +19,8 @@ param(
     [ValidatePattern('^\d+(,\d+)*$')][string]$MeasureRecordedDropPhasesAt,
     [switch]$FollowRecordedWorksheet,
     [switch]$ConditionedEnvelopeWindow,
+    [switch]$ColdConditionedEnvelopeWindow,
+    [switch]$ReopenConditionedEnvelopeWindow,
     [string]$ConditionedEnvelopeSeedAuditPath,
     [switch]$RankEnvelopeWindowSeeds,
     [switch]$AcceptAffineWindowSeed,
@@ -154,6 +156,8 @@ param(
     [switch]$KinematicCompressionWindow,
     [switch]$IndependentKinematicCone,
     [switch]$KinematicPhysicalStepScale,
+    [switch]$KinematicRecentPhysicalWidth,
+    [switch]$RetryOrdinaryAfterWindowTurn,
     [ValidateSet('Profile','Fused','Audit','Minimax')][string]$FactorizationProfile,
     [switch]$PostPeakArcGrowth,
     [ValidateSet('Window','Last','Tangent','TangentThenWindow','FiniteTangent','WindowThenLast')][string]$PhaseDirection = 'Window',
@@ -215,6 +219,12 @@ if ($FollowRecordedWorksheet -and (!$ReplayWorksheetFieldsPath -or $ReplayWorksh
 }
 if ($FollowWorksheetWindowReserve -and !$FollowRecordedWorksheet) { throw 'Резерв окна проверяется от общей сохранённой опоры.' }
 if ($ConditionedEnvelopeWindow -and !$FollowRecordedWorksheet) { throw 'Энергетическая фаза проверяется от сохранённой опоры.' }
+if ($ColdConditionedEnvelopeWindow -and ($ReplayWorksheetFieldsPath -or !$UseCurrentColdPhaseCore -or !$KeepStockPostTargetOrder)) {
+    throw 'Холодное энергетическое окно требует штатного продолжения от нулевой истории.'
+}
+if ($ReopenConditionedEnvelopeWindow -and !($ConditionedEnvelopeWindow -or $ColdConditionedEnvelopeWindow)) {
+    throw 'Повторное открытие требует активной энергетической фазы.'
+}
 if (($ConditionedEnvelopeSeedAuditPath -or $RankEnvelopeWindowSeeds) -and !$ConditionedEnvelopeWindow) {
     throw 'Сравнение прогнозов требует энергетического окна на сохранённой опоре.'
 }
@@ -494,6 +504,12 @@ if ($IndependentKinematicCone -and !$KinematicCompressionWindow) {
 }
 if ($KinematicPhysicalStepScale -and !$IndependentKinematicCone) {
     throw 'Отдельный масштаб поля проверяется на независимом геометрическом конусе.'
+}
+if ($KinematicRecentPhysicalWidth -and !$KinematicPhysicalStepScale) {
+    throw 'Физическая ширина кинематической пробы требует независимого конуса и масштаба физического шага.'
+}
+if ($RetryOrdinaryAfterWindowTurn -and (!$CoreWindowContinuation -or !$KeepStockPostTargetOrder)) {
+    throw 'Проверка обычного шага после поворота требует штатного оконного продолжения.'
 }
 if ($CoupleProjectedReactions -and (!$MinimaxProjectedReactions -or $ReserveLinearization)) {
     throw 'Совместная поправка реакций требует проверки реакций без отдельного резерва линеаризации.'
@@ -1544,9 +1560,10 @@ if ($OutgoingWindowRecovery) {
     $codes['CCoupledFieldContinuation'] = & (Join-Path $PSScriptRoot 'Add-NativeOutgoingWindowRecovery.ps1') `
         -Source $codes['CCoupledFieldContinuation'] -PrimeRecordedAnchor:$FollowRecordedWorksheet -ReleaseAfterRecovery:$ReleaseOutgoingWindow
 }
-if ($ConditionedEnvelopeWindow) {
+if ($ConditionedEnvelopeWindow -or $ColdConditionedEnvelopeWindow) {
     & (Join-Path $PSScriptRoot 'Add-ConditionedEnvelopeWindow.ps1') -Codes $codes `
-        -AuditSeed:([bool]$ConditionedEnvelopeSeedAuditPath) -RankSeeds:$RankEnvelopeWindowSeeds
+        -AuditSeed:([bool]$ConditionedEnvelopeSeedAuditPath) -RankSeeds:$RankEnvelopeWindowSeeds `
+        -ColdReserve:$ColdConditionedEnvelopeWindow -ReopenWindow:$ReopenConditionedEnvelopeWindow
 }
 if ($GrowStableWindow) {
     $codes['CCoupledFieldContinuation'] = & (Join-Path $PSScriptRoot 'Add-StableWindowGrowthProbe.ps1') `
@@ -1582,10 +1599,15 @@ if ($KinematicCompressionWindow) {
 if ($IndependentKinematicCone) {
     $probe = & (Join-Path $PSScriptRoot 'Add-IndependentKinematicCone.ps1') `
         -Continuation $codes['CCoupledFieldContinuation'] -Newton $codes['CCoupledNewtonSolver'] `
-        -Window $codes['CCoupledPhaseWindow'] -UsePhysicalStepScale:$KinematicPhysicalStepScale
+        -Window $codes['CCoupledPhaseWindow'] -UsePhysicalStepScale:$KinematicPhysicalStepScale `
+        -UseRecentPhysicalWidth:$KinematicRecentPhysicalWidth
     $codes['CCoupledFieldContinuation'] = $probe.Continuation
     $codes['CCoupledNewtonSolver'] = $probe.Newton
     $codes['CCoupledPhaseWindow'] = $probe.Window
+}
+if ($RetryOrdinaryAfterWindowTurn) {
+    $codes['CCoupledFieldContinuation'] = & (Join-Path $PSScriptRoot 'Add-OrdinaryWindowTurnReserve.ps1') `
+        -Source $codes['CCoupledFieldContinuation']
 }
 if ($ReplayWorksheetFieldsPath) {
     $site = '    Set solver = CreateNewtonSolver(response, fc, ft, models, prepareJointArc)'
@@ -1976,9 +1998,13 @@ try {
         JointWindowReactionStep = [bool]$JointWindowReactionStep
         AcceptAffineWindowSeed = [bool]$AcceptAffineWindowSeed
         ClosestFeasibleWindowSeed = [bool]$ClosestFeasibleWindowSeed
+        ColdConditionedEnvelopeWindow = [bool]$ColdConditionedEnvelopeWindow
+        ReopenConditionedEnvelopeWindow = [bool]$ReopenConditionedEnvelopeWindow
         KinematicCompressionWindow = [bool]$KinematicCompressionWindow
         IndependentKinematicCone = [bool]$IndependentKinematicCone
         KinematicPhysicalStepScale = [bool]$KinematicPhysicalStepScale
+        KinematicRecentPhysicalWidth = [bool]$KinematicRecentPhysicalWidth
+        RetryOrdinaryAfterWindowTurn = [bool]$RetryOrdinaryAfterWindowTurn
         FactorizationProfile = $FactorizationProfile
         InterleaveArc = [bool]$InterleaveArc; AdaptiveArcOrder = [bool]$AdaptiveArcOrder; ComparePeakPhases = [bool]$ComparePeakPhases
         PeakSupportProbe = [bool]$PeakSupportProbe; CaptureRefinedDropField = [bool]$CaptureRefinedDropField

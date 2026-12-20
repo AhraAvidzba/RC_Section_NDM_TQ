@@ -2,7 +2,9 @@
 param(
     [Parameter(Mandatory)][System.Collections.IDictionary]$Codes,
     [switch]$AuditSeed,
-    [switch]$RankSeeds
+    [switch]$RankSeeds,
+    [switch]$ColdReserve,
+    [switch]$ReopenWindow
 )
 $ErrorActionPreference = 'Stop'
 
@@ -130,8 +132,24 @@ $Codes['CCoupledNewtonSolver'] = $newton + "`n" +
 $continuation = $Codes['CCoupledFieldContinuation']
 $site = 'Private mWindowResultantRejections As Long'
 $continuation = Edit-Once $continuation $site ($site + "`n" + 'Private mTestEnvelopeStarted As Boolean, mTestEnvelopeWidth As Double')
-$site = 'Private Function AdvanceContinuation(ByRef factor As Double) As Boolean'
-$continuation = Edit-Once $continuation $site @'
+if ($ReopenWindow) {
+    $site = 'Private mTestEnvelopeStarted As Boolean, mTestEnvelopeWidth As Double'
+    $continuation = Edit-Once $continuation $site ($site + "`n" + 'Private mTestEnvelopeRecall As Double, mTestEnvelopeNextReopen As Long')
+}
+if ($ColdReserve) {
+    $site = 'Private Function AdvanceWindow(ByRef factor As Double) As Boolean'
+    $continuation = Edit-Once $continuation $site @'
+Private Function AdvanceWindow(ByRef factor As Double) As Boolean
+    ' После смены направления один раз проверяем энергетическую нормаль с тем же материальным префиксом.
+    If (mWindowUseLastStep And Not mTestEnvelopeStarted) Or mTestEnvelopeWidth > 0# Then
+        mTestEnvelopeStarted = True
+        If TestTryConditionedEnvelopeWindow(factor) Then AdvanceWindow = True: Exit Function
+        mTestEnvelopeWidth = 0#
+    End If
+'@
+} else {
+    $site = 'Private Function AdvanceContinuation(ByRef factor As Double) As Boolean'
+    $continuation = Edit-Once $continuation $site @'
 Private Function AdvanceContinuation(ByRef factor As Double) As Boolean
     If Not mTestEnvelopeStarted Or mTestEnvelopeWidth > 0# Then
         mTestEnvelopeStarted = True
@@ -139,10 +157,57 @@ Private Function AdvanceContinuation(ByRef factor As Double) As Boolean
         mTestEnvelopeWidth = 0#
     End If
 '@
+}
 if ($AuditSeed) {
     $site = '        mTestEnvelopeStarted = True'
     $continuation = Edit-Once $continuation $site ('        If Not mTestEnvelopeStarted Then TestAuditEnvelopeSeed factor' + "`n" + $site)
     $continuation += "`n" + (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TestEnvelopeSeedAudit.txt') -Raw -Encoding UTF8)
 }
-$Codes['CCoupledFieldContinuation'] = $continuation + "`n" +
-    (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TestConditionedEnvelopeWindow.txt') -Raw -Encoding UTF8)
+$continuation += "`n" + (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TestConditionedEnvelopeWindow.txt') -Raw -Encoding UTF8)
+if ($ReopenWindow) {
+    $continuation = $continuation.Replace("`r`n", "`n")
+    $site = '    requested = GeomMin(WindowWidthLimit(factor), requested)' + "`n" +
+        '    revision = mSolver.AcceptedRevision' + "`n" + '    For cut = 0 To 2'
+    $continuation = Edit-Once $continuation $site @'
+    requested = GeomMin(WindowWidthLimit(factor), requested)
+    Dim testOriginalWidth As Double, testExpanded As Boolean, testLargeWidth As Double
+    testOriginalWidth = requested
+    If mTestEnvelopeRecall <= 0# Then mTestEnvelopeRecall = GeomMax(requested, MedianStep(SHORT_WINDOW))
+    If requested <= WINDOW_SLOWDOWN * mTestEnvelopeRecall And index >= mTestEnvelopeNextReopen Then
+        testLargeWidth = GeomMin(WindowWidthLimit(factor), 0.5 * mTestEnvelopeRecall)
+        If testLargeWidth > requested Then
+            testExpanded = True: requested = testLargeWidth
+            mTestEnvelopeNextReopen = index + SHORT_WINDOW
+        End If
+    End If
+    revision = mSolver.AcceptedRevision
+    For cut = 0 To 2 + Abs(CLng(testExpanded))
+'@
+    $site = '            Write #channel, index, 0#, 0#, requested, 0, 0, 0#, 0#, 0#, before, mBudget.ElapsedSeconds' + "`n" +
+        '            Close #channel' + "`n" + '            Exit Function'
+    $continuation = Edit-Once $continuation $site @'
+            Write #channel, index, 0#, 0#, requested, 0, 0, 0#, 0#, 0#, before, mBudget.ElapsedSeconds, Abs(CLng(testExpanded And cut = 0))
+            Close #channel
+            If testExpanded And cut = 0 Then GoTo ShortenEnvelopeTrial
+            Exit Function
+'@
+    $site = '        Write #channel, index, alignment, share, requested, arcCalls, Abs(CLng(ready)), reached, moved, advance, before, mBudget.ElapsedSeconds'
+    $continuation = Edit-Once $continuation $site ($site + ', Abs(CLng(testExpanded And cut = 0))')
+    $site = '        If ready Then' + "`n" + '            factor = reached: mTestEnvelopeWidth = 1.15 * forward: mWindowWidth = mTestEnvelopeWidth'
+    $continuation = Edit-Once $continuation $site @'
+        If ready Then
+            mTestEnvelopeRecall = GeomMax(mTestEnvelopeRecall, forward)
+            factor = reached: mTestEnvelopeWidth = 1.15 * forward: mWindowWidth = mTestEnvelopeWidth
+'@
+    $site = '        requested = 0.5 * requested' + "`n" + '    Next cut'
+    $continuation = Edit-Once $continuation $site @'
+ShortenEnvelopeTrial:
+        If testExpanded And cut = 0 Then
+            requested = testOriginalWidth
+        Else
+            requested = 0.5 * requested
+        End If
+    Next cut
+'@
+}
+$Codes['CCoupledFieldContinuation'] = $continuation
