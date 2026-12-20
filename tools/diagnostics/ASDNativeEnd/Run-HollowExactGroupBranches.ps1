@@ -208,8 +208,15 @@ $copy = Join-Path $case 'Route.xlsm'
 Copy-Item -LiteralPath $Source -Destination $copy
 $hash = (Get-FileHash -LiteralPath $Source -Algorithm SHA256).Hash
 
-function Read-Code([string]$Path) {
-    $code = (Get-Content -LiteralPath $Path -Raw -Encoding UTF8).Replace("`r`n", "`n")
+function Read-Code([string]$Path, [string]$Revision) {
+    if ($Revision) {
+        $relative = [IO.Path]::GetRelativePath($root, $Path).Replace('\', '/')
+        $lines = @(git -C $root show "${Revision}:$relative")
+        if ($LASTEXITCODE -ne 0 -or !$lines.Count) { throw "Недоступен исходник $relative в ревизии $Revision." }
+        $code = $lines -join "`n"
+    } else {
+        $code = (Get-Content -LiteralPath $Path -Raw -Encoding UTF8).Replace("`r`n", "`n")
+    }
     $start = $code.IndexOf('Option Explicit', [StringComparison]::Ordinal)
     if ($start -lt 0) { throw "Нет тела модуля $Path." }
     return $code.Substring($start)
@@ -256,10 +263,13 @@ if ($UseCurrentSolverSources) {
     # Диагностический ньютоновский модуль обращается к тестовому интерфейсу проекции.
     $codes['CCoupledProjectedEquations'] = Read-Code (Join-Path $DiagnosticSources 'CCoupledProjectedEquations.cls')
 }
+$materialOrderRevision = if ($PreferCloserMaterialOnContraction -or $AdvanceNearbyMaterialOnSlowdown) { '120bfc6' } else { $null }
 if ($UseCurrentColdPhaseCore) {
+    # Исторические варианты переставляют пробы в исходнике до включения правила в ядро.
+    $currentContinuation = Read-Code (Join-Path $root 'src/Solver/CCoupledFieldContinuation.cls') $materialOrderRevision
     $merged = & (Join-Path $PSScriptRoot 'Use-CurrentColdPhaseCore.ps1') `
         -Continuation $codes['CCoupledFieldContinuation'] -Newton $codes['CCoupledNewtonSolver'] `
-        -CurrentContinuation (Read-Code (Join-Path $root 'src/Solver/CCoupledFieldContinuation.cls')) `
+        -CurrentContinuation $currentContinuation `
         -CurrentNewton (Read-Code (Join-Path $root 'src/Solver/CCoupledNewtonSolver.cls'))
     $codes['CCoupledFieldContinuation'] = $merged.Continuation
     $codes['CCoupledNewtonSolver'] = $merged.Newton
@@ -773,7 +783,7 @@ if ($TerminalWitness -or $FollowPhase) {
     if ($CoreWindowContinuation) {
         $testWriter = Read-VbaProcedure $continuation 'TestWriteAcceptedBranch'
         $continuation = & (Join-Path $PSScriptRoot 'Add-NativeWindowTrace.ps1') `
-            -Source (Read-Code (Join-Path $root 'src/Solver/CCoupledFieldContinuation.cls')) -BranchWriter $testWriter `
+            -Source $currentContinuation -BranchWriter $testWriter `
             -RejectAfter $(if ($PSBoundParameters.ContainsKey('RejectWindowCandidateAfter')) { $RejectWindowCandidateAfter } else { -1 })
     }
     if ($ProfileStockField) {
@@ -1069,6 +1079,7 @@ try {
         AdvanceNearbyMaterialOnSlowdown = [bool]$AdvanceNearbyMaterialOnSlowdown
         AdvanceNearbyMaterialAtFirstDecline = [bool]$AdvanceNearbyMaterialAtFirstDecline
         RequireMeasuredMaterialStepScale = [bool]$RequireMeasuredMaterialStepScale
+        MaterialOrderReferenceRevision = $materialOrderRevision
         ConfirmSpeculativeStockDrop = [bool]$ConfirmSpeculativeStockDrop
         RetainVerifiedStockDrop = [bool]$RetainVerifiedStockDrop
         ProfileTangentReuse = [bool]$ProfileTangentReuse

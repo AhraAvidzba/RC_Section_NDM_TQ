@@ -319,6 +319,7 @@ def verify_hollow_arc_order(arc, initial, reference, pilot, comparison):
     verify_hollow_angle_start(arc, initial, reference, pilot, comparison, 'CoreAngleOutput', 'OK', 89)
     verify_hollow_angle_start(arc, initial, reference, pilot, comparison, 'CoreResultantGate', 'TimeOut', 87)
     verify_hollow_angle_start(arc, initial, reference, pilot, comparison, 'CoreNativeWidth', 'OK', 89)
+    verify_hollow_angle_start(arc, initial, reference, pilot, comparison, 'CoreIntegratedMaterial', 'OK', 89)
     original = pilot / 'HollowColdCurrentWindowRetained20261220' / 'Cases/full-34-1/TestWindowPhaseMethod.tsv'
     trace = original.read_text(encoding='cp1251')
     assert re.findall(r'^(?:49|65)\t[^\r\n]*?геометрией дуги; проб (\d+);', trace, re.MULTILINE) == ['178', '180']
@@ -446,13 +447,17 @@ def verify_hollow_angle_start(arc, initial, reference, pilot, comparison, varian
     if variant == 'CoreAngleCache':
         assert 'Время истекло при подготовке полей подтверждённой точки.' in report
         np.testing.assert_allclose(rows[-1, 6], .993896601699657, atol=1.e-10, rtol=0.)
-    if variant == 'CoreAngleOutput':
+    if variant in ('CoreAngleOutput', 'CoreIntegratedMaterial'):
         assert 'Точных восстановлений материального префикса: 1/1' in report
         assert 'Время истекло при подготовке полей подтверждённой точки.' not in report
         assert passport['CapacityFieldElements'] == passport['StrengthFieldElements']
         assert len(set(passport['CapacityFieldElements'])) == len(passport['CapacityFieldElements']) == 244
         duration = re.search(r'Расчётное время связанного сочетания: ([\d.]+) с из 240', report)
         assert duration is not None and float(duration[1]) < 240.
+    if variant == 'CoreIntegratedMaterial':
+        assert passport['MaterialOrderReferenceRevision'] is None and not passport['RequireMeasuredMaterialStepScale']
+        assert 'Отклонено по шести усилиям без повторной сборки 149.' in report
+        np.testing.assert_allclose(rows[-1, 6], .993896601699657, atol=1.e-10, rtol=0.)
     if variant == 'CoreResultantGate':
         assert 'Отклонено по шести усилиям без повторной сборки 146.' in report
         assert not passport['CapacityFieldElements'] and len(passport['StrengthFieldElements']) == 244
@@ -691,6 +696,41 @@ def verify_circle_turn_material(arc, root):
     np.testing.assert_array_equal(measured_probes[measured_probes[:, 0] == 42., :7], stock[:, :7])
 
 
+def verify_integrated_material_order(arc, root):
+    """Сверяет рабочее продолжение со стендовой проверкой того же правила."""
+    cases = (
+        ('PointedSection', 59, 'CorePointed59PeakIntegratedMaterial20261220',
+         'CorePointed59PeakMeasuredMaterial20261220', 120, True, 326),
+        ('PointedSection', 59, 'CorePointed59FullIntegratedMaterial20261220',
+         'CorePointed59FullTurnMaterial20261220', 240, False, 326),
+        ('Circle', 49, 'CoreCircle49PeakIntegratedMaterial20261220',
+         'CoreCircle49PeakMeasuredMaterialAfterDisk20261220', 120, False, 466),
+    )
+    for geometry, mask, name, reference, budget, refined_drop, element_count in cases:
+        operators = root / 'Singles' / geometry / 'full/Tplus'
+        states, status, _, _ = verify_history(arc, root, name, mask, geometry, operators, budget,
+                                              refined_drop=refined_drop)
+        case, previous = (root / 'Runs' / label for label in (name, reference))
+        native, diagnostic = (GUIDE['read'](run / 'NativeRun.json') for run in (case, previous))
+        assert status == 'OK' and native['CoreWindowContinuation'] and native['MaterialOrderReferenceRevision'] is None
+        assert not any(native[flag] for flag in ('PreferCloserMaterialOnContraction', 'AdvanceNearbyMaterialOnSlowdown',
+                                                 'AdvanceNearbyMaterialAtFirstDecline', 'RequireMeasuredMaterialStepScale'))
+        assert native['SourceSHA256'] == diagnostic['SourceSHA256']
+        expected = HOLLOW['WINDOW']['read_field_trace'](previous / 'TestAcceptedBranch.bin')
+        assert states.tobytes() == expected.tobytes()
+        assert native['CapacityFieldElements'] == diagnostic['CapacityFieldElements'] == native['StrengthFieldElements']
+        assert len(set(native['CapacityFieldElements'])) == len(native['CapacityFieldElements']) == element_count
+        np.testing.assert_array_equal(native['Strength'][37:44], diagnostic['Strength'][37:44])
+        probes = [np.loadtxt(run / 'TestFieldCorrection.tsv', ndmin=2)[:, :7] for run in (case, previous)]
+        np.testing.assert_array_equal(*probes)
+        if refined_drop:
+            witness = 'TestRefinedDropField.bin'
+            assert (case / witness).read_bytes() == (previous / witness).read_bytes()
+        report = (case / 'RC_Section_NDM_execution_report.txt').read_text(encoding='utf-16')
+        duration = re.search(rf'Расчётное время связанного сочетания: ([\d.]+) с из {budget}', report)
+        assert duration and 0. < float(duration[1]) < budget
+
+
 def verify_annulus_controls(root):
     """Сверяет предельные усилия кольца с контрольной книгой и поля обоих режимов между собой."""
     full_trace = None
@@ -798,6 +838,7 @@ def main():
         verify_pointed_early_material(arc, root)
         verify_pointed_turn_material(arc, root)
         verify_circle_turn_material(arc, root)
+        verify_integrated_material_order(arc, root)
         verify_annulus_controls(root)
 
 

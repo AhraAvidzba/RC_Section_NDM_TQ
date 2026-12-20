@@ -609,6 +609,27 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
     ' Отложенный выход к границе материала и специальные шаги на спаде сохраняют прежний порядок.
     interleave = (mDesignIndex > 0 And previousFraction = 1# And firstCut = 0 And material Is Nothing And _
         deferredMaterial Is Nothing And Not tryShortFirst And Not shortFirst And Not repeatTensionPhase)
+    Dim lastTangentCut As Long: lastTangentCut = middleCut
+    If interleave And mFields.Count >= mVariableStart + 2 And factor <> previousLoad Then
+        mTrace.ReadPoint mFields.Count - 2, earlierFraction, earlierLoad
+        If earlierFraction = 1# And previousLoad > earlierLoad Then
+            Dim earlierFieldForOrder() As Double, previousFieldForOrder() As Double
+            Dim incomingLength As Double, precedingLength As Double, nearbyWidth As Double
+            earlierFieldForOrder = mFields(mFields.Count - 2): previousFieldForOrder = mFields(mFields.Count - 1)
+            incomingLength = mSolver.SpatialFieldDistance(previousFieldForOrder, anchor)
+            precedingLength = mSolver.SpatialFieldDistance(earlierFieldForOrder, previousFieldForOrder)
+            nearbyWidth = STEP_GROWTH * nominal / (2# ^ middleCut)
+            If incomingLength > 0# And precedingLength > 0# Then
+                ' Сильное сокращение шага требует уже принятого движения в масштабе соседней материальной пробы.
+                ' Если длина не меньше половины предыдущей, сравниваем модули двух наклонов нагрузки.
+                If incomingLength <= nearbyWidth Or (STEP_GROWTH * incomingLength >= precedingLength And _
+                        STEP_GROWTH * Abs(factor - previousLoad) * precedingLength <= _
+                        (previousLoad - earlierLoad) * incomingLength) Then
+                    lastTangentCut = 1
+                End If
+            End If
+        End If
+    End If
     For sweep = fsTangent To fsRemainingMaterial
         Select Case sweep
             Case fsTangent: predictor = 0 ' Обычные длины в касательной плоскости.
@@ -657,9 +678,9 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
         End If
         If interleave Then
             Select Case sweep
-                Case fsTangent: lastAttempt = middleCut
+                Case fsTangent: lastAttempt = lastTangentCut
                 Case fsNearbyMaterial: firstAttempt = middleCut: lastAttempt = middleCut + 1
-                Case fsRemainingTangent: firstAttempt = middleCut + 1
+                Case fsRemainingTangent: firstAttempt = lastTangentCut + 1
             End Select
         End If
         For attempt = firstAttempt To lastAttempt
@@ -667,6 +688,10 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
             If attempt = -1 And Not tryShortFirst And Not tryDecliningSecant Then GoTo NextCut
             If attempt = -2 And Not startPhaseStep Then GoTo NextCut
             cut = attempt: stage = fcsUsual: earlyAffine = False: solvedTensionPhase = False
+            ' После сокращения принятого шага первой проверяется меньшая из двух соседних материальных целей.
+            If sweep = fsNearbyMaterial And lastLength > 0# And STEP_GROWTH * lastLength <= nominal Then
+                cut = middleCut + (lastAttempt - attempt)
+            End If
             If attempt = REPEAT_TENSION_PHASE_ATTEMPT Then
                 priorAccepted = mFields(mFields.Count - 1)
                 priorDistance = mSolver.SpatialFieldDistance(priorAccepted, anchor)
