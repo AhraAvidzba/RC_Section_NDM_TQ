@@ -1,5 +1,7 @@
 """ДЛЯ ТЕСТОВ. Сверяет два холодных расчёта кольца при масштабировании Qy."""
 
+from csv import DictReader
+from hashlib import sha256
 import json
 from math import isclose, isfinite
 from pathlib import Path
@@ -10,6 +12,7 @@ from zipfile import ZipFile
 
 FIXTURES = Path(__file__).resolve().parents[2] / 'tests' / 'fixtures'
 ARCHIVE = FIXTURES / 'CoupledAnnulusQyCold20261220.zip'
+REPLAY_ARCHIVE = FIXTURES / 'CoupledAnnulusQyFieldReplay20261220.zip'
 SOURCE_SHA = 'B8ADD0B448F91965F5FF1FEF819B62F8F44577D0B0AB5E9B39EED6E04BBCFC43'
 NUMBER = r'([-+]?\d+(?:\.\d*)?(?:[Ee][-+]?\d+)?)'
 
@@ -62,6 +65,47 @@ def read_case(archive, reference, mode, budget):
     return states, peak, status, seconds, report
 
 
+def verify_replay(recorded, full, reference):
+    """Сверяет опыт с полями исходного поиска и проверяет допустимость дробных проб."""
+    digest = sha256(recorded).hexdigest().upper()
+    history = None
+    with ZipFile(REPLAY_ARCHIVE) as archive:
+        for variant, anchor, expected in (
+            ('Intermediate', 76, (135.646430719044, 121.423960502221)),
+            ('Forward', 84, (168.255642636431, 167.633396523295)),
+        ):
+            passport = json.loads(archive.read(f'{variant}/NativeRun.json'))
+            assert passport['ReadOnly'] and passport['CurrentSolverSources'] and passport['CurrentColdPhaseCore']
+            assert passport['WorksheetPath'] == {
+                'Mask': 32, 'Flags': [0, 0, 0, 0, 0, 1], 'Loads': reference['loadsAtPoint'], 'DropPercent': None,
+            }
+            assert passport['SourceSHA256'] == SOURCE_SHA
+            assert passport['ReplayInputSHA256'] == digest and passport['ReplayWorksheetStepAfter'] == anchor
+            fields = archive.read(f'{variant}/TestRecordedWorksheetFields.tsv')
+            phases = archive.read(f'{variant}/TestRecordedWorksheetPhases.tsv')
+            rows = list(DictReader(fields.decode('ascii').splitlines(), delimiter='\t'))
+            assert len(rows) == len(full)
+            for index, (row, field) in enumerate(zip(rows, full, strict=True), 1):
+                assert int(row['index']) == index and isclose(float(row['factor']), field[1], rel_tol=1.e-12)
+                assert all(isfinite(float(row[k])) for k in ('N', 'Mx', 'My', 'T', 'Qx', 'Qy', 'distance'))
+                assert all(0 <= float(row[k]) <= 1 for k in ('equilibrium', 'material', 'steel'))
+            if history is not None:
+                assert fields == history
+            history = fields
+            assert int(rows[-1]['kind']) == 2 and isclose(float(rows[-1]['material']), .192382041810139, rel_tol=1.e-12)
+            assert float(rows[-1]['steel']) < .07
+            candidates = list(DictReader(phases.decode('ascii').splitlines(), delimiter='\t'))
+            for divisions, row, factor in zip((2, 4), candidates, expected, strict=True):
+                assert int(row['divisions']) == divisions and row['solved'] == '1'
+                assert isclose(float(row['factor']), factor, rel_tol=1.e-12)
+                assert 0 < float(row['distance']) <= 2 * float(row['width'])
+                assert all(0 <= float(row[k]) <= 1 for k in ('equilibrium', 'material'))
+                assert factor > full[anchor - 1][1]
+                if anchor < len(full):
+                    assert factor < full[anchor][1]
+            print(f'Повтор от поля {anchor}: λ = {expected[0]:.6f} и {expected[1]:.6f}.')
+
+
 def main():
     with ZipFile(FIXTURES / 'CircleOpening20261219.zip') as source, ZipFile(ARCHIVE) as archive:
         reference = json.loads(source.read('AnnulusAll6Verified/full-63-1/InputToResults.json'))
@@ -85,6 +129,7 @@ def main():
         assert peak < .85 * full_peak and full[-1][1] == full_peak
         print(f'Кольцо λ*Qy. Быстрый: {status}, λ = {peak:.9f}, {len(fast)} полей, {seconds:.2f} с.')
         print(f'Полный: {full_status}, максимум λ = {full_peak:.9f}, {len(full)} полей, {full_seconds:.2f} с.')
+        verify_replay(archive.read('full-32-1/TestAcceptedBranch.bin'), full, reference)
 
 
 if __name__ == '__main__':

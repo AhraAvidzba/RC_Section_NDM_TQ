@@ -5,6 +5,8 @@ param(
     [Parameter(Mandatory)][string]$Output,
     [ValidatePattern('^(full|peak)-(?:0?[1-9]|[1-5][0-9]|6[0-3])-[12]$')][string]$CaseName = 'full-34-1',
     [switch]$ConfigureWorksheetPath,
+    [string]$ReplayWorksheetFieldsPath,
+    [ValidateRange(0,100000)][int]$ReplayWorksheetStepAfter = 0,
     [switch]$UseCurrentSolverSources,
     [switch]$UseCurrentColdPhaseCore,
     [switch]$CoreWindowCorrection,
@@ -101,6 +103,10 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+if ($ReplayWorksheetFieldsPath -and (!$ConfigureWorksheetPath -or !$UseCurrentColdPhaseCore)) {
+    throw 'Повтор сохранённых полей требует выбора пути на листе и действующего ядра.'
+}
+if ($ReplayWorksheetStepAfter -gt 0 -and !$ReplayWorksheetFieldsPath) { throw 'Не передан файл сохранённой ветви.' }
 if ($ArcPlanes -and (!$Combine -or $RelaxTrialCone)) { throw 'Плоскости дуги требуют совместной поправки со строгим радиусом.' }
 if ($ProjectedLoad -and !$Combine) { throw 'Исключение линейной нагрузки требует совместной поправки.' }
 if ($TerminalWitness -and ($Combine -or $FollowPhase -or $PSBoundParameters.ContainsKey('PhaseFraction'))) {
@@ -300,6 +306,10 @@ foreach ($file in $packetNames) {
 $copy = Join-Path $case 'Route.xlsm'
 Copy-Item -LiteralPath $Source -Destination $copy
 $hash = (Get-FileHash -LiteralPath $Source -Algorithm SHA256).Hash
+if ($ReplayWorksheetFieldsPath) {
+    Copy-Item -LiteralPath (Resolve-Path -LiteralPath $ReplayWorksheetFieldsPath).Path `
+        -Destination (Join-Path $case 'TestReplayInput.bin')
+}
 
 function Read-Code([string]$Path, [string]$Revision) {
     if ($Revision) {
@@ -1076,6 +1086,18 @@ if ($TraceWindowAdmission) {
     $codes['CCoupledNewtonSolver'] = $admission.Newton
     $codes['CCoupledWindowCorrector'] = $admission.Corrector
 }
+if ($ReplayWorksheetFieldsPath) {
+    $site = '    Set solver = CreateNewtonSolver(response, fc, ft, models, prepareJointArc)'
+    $replay = @'
+    TestReplayWorksheetFields solver, path, mOperators.DegreeCount, {REPLAY_AFTER}
+    capacity.InitializeSkipped "Диагностическая проверка сохранённых полей завершена.", loadPath
+    Exit Function
+'@.Replace('{REPLAY_AFTER}', [string]$ReplayWorksheetStepAfter)
+    $section = $codes['CCoupledSectionAnalysis']
+    if ([regex]::Matches($section, [regex]::Escape($site)).Count -ne 1) { throw 'Недоступна подготовка решателя для повтора полей.' }
+    $helper = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TestRecordedWorksheetFields.txt') -Raw -Encoding UTF8
+    $codes['CCoupledSectionAnalysis'] = $section.Replace($site, $site + "`n" + $replay.Replace("`r`n", "`n")) + "`n" + $helper.Replace("`r`n", "`n")
+}
 if (!$SkipSourceExport) {
     $prepared = [IO.Directory]::CreateDirectory((Join-Path $Output 'Sources')).FullName
     foreach ($name in $codes.Keys) {
@@ -1306,7 +1328,21 @@ try {
         InterleaveArc = [bool]$InterleaveArc; AdaptiveArcOrder = [bool]$AdaptiveArcOrder; ComparePeakPhases = [bool]$ComparePeakPhases
         PeakSupportProbe = [bool]$PeakSupportProbe; CaptureRefinedDropField = [bool]$CaptureRefinedDropField
         RetainArcSeed = [bool]$RetainArcSeed }
-    if ($TerminalWitness -or $FollowPhase) {
+    if ($ReplayWorksheetFieldsPath) {
+        $replayData = Join-Path $case 'TestRecordedWorksheetFields.tsv'
+        $replayInput = Join-Path $case 'TestReplayInput.bin'
+        $inputReader = [IO.BinaryReader]::new([IO.File]::OpenRead($replayInput))
+        try { $expectedFields = $inputReader.ReadInt32() } finally { $inputReader.Dispose() }
+        if (!(Test-Path -LiteralPath $replayData -PathType Leaf) -or
+            ([IO.File]::ReadAllLines($replayData)).Length -ne $expectedFields + 1) {
+            throw 'Не завершена проверка сохранённых полей.'
+        }
+        $phaseData = Join-Path $case 'TestRecordedWorksheetPhases.tsv'
+        if ($ReplayWorksheetStepAfter -gt 0 -and (!(Test-Path -LiteralPath $phaseData -PathType Leaf) -or
+            ([IO.File]::ReadAllLines($phaseData)).Length -ne 3)) { throw 'Не записаны обе фазовые пробы.' }
+        $passport['ReplayInputSHA256'] = (Get-FileHash -LiteralPath $replayInput).Hash
+        $passport['ReplayWorksheetStepAfter'] = $ReplayWorksheetStepAfter
+    } elseif ($TerminalWitness -or $FollowPhase) {
         if (!$readbackError) {
             try {
                 $names = $book.Names

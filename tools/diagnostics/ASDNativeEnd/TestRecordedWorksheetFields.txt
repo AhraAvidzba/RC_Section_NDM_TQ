@@ -1,0 +1,101 @@
+' ДЛЯ ТЕСТОВ. Повторно проверяет сохранённые поля на подготовленной книге без поиска исходной ветви.
+Private Sub TestReplayWorksheetFields(ByVal solver As CCoupledNewtonSolver, ByVal path As CLoadPathVector, _
+        ByVal degreeCount As Long, ByVal probeAfter As Long)
+    Dim inputFile As Integer, outputFile As Integer, count As Long, width As Long, stepIndex As Long, i As Long
+    Dim accepted As New Collection, factors() As Double, field() As Double, previous() As Double
+    Dim offset() As Double, direction() As Double, load(1 To 6) As Double, fraction As Double
+    Dim material As Double, steel As Double, kind As ECoupledPhysicalLimitKind, point As Long, station As Long
+    Dim actual() As Double, copied() As Double, line As String
+    inputFile = FreeFile
+    Open ThisWorkbook.Path & "\TestReplayInput.bin" For Binary Access Read As #inputFile
+    Get #inputFile, , count: Get #inputFile, , width
+    If count <= 0 Or width <> degreeCount Or LOF(inputFile) <> 8# + CDbl(count) * (width + 2#) * 8# Then _
+        Err.Raise 5, , "Неверная запись принятой ветви."
+    If probeAfter < 0 Or probeAfter > count Then Err.Raise 5, , "Нет ожидаемого участка для проверки шага."
+    ReDim field(1 To width), previous(1 To width), factors(1 To count)
+    outputFile = FreeFile
+    Open ThisWorkbook.Path & "\TestRecordedWorksheetFields.tsv" For Output As #outputFile
+    Print #outputFile, "index" & vbTab & "factor" & vbTab & "distance" & vbTab & "equilibrium" & vbTab & _
+        "material" & vbTab & "steel" & vbTab & "kind" & vbTab & "point" & vbTab & "station" & vbTab & _
+        "N" & vbTab & "Mx" & vbTab & "My" & vbTab & "T" & vbTab & "Qx" & vbTab & "Qy"
+    path.Components offset, direction
+    For stepIndex = 1 To count
+        Get #inputFile, , fraction: Get #inputFile, , factors(stepIndex)
+        For i = 1 To width: Get #inputFile, , field(i): Next i
+        For i = 1 To 6: load(i) = fraction * offset(i) + factors(stepIndex) * direction(i): Next i
+        If Not solver.TryCheckForceField(load, field, STRESS_TOLERANCE, RELATIVE_TOLERANCE) Then _
+            Err.Raise 5, , "Не воспроизведено равновесие поля " & CStr(stepIndex) & "."
+        material = solver.GoverningMaterialUse(False, point, kind, steel, station)
+        If material > 1# Then Err.Raise 5, , "Нарушена допустимая деформация на поле " & CStr(stepIndex) & "."
+        solver.CopyTrial copied, actual
+        line = CStr(stepIndex) & vbTab & TestReplayNumber(factors(stepIndex)) & vbTab & _
+            TestReplayNumber(solver.SpatialFieldDistance(previous, field)) & vbTab & _
+            TestReplayNumber(solver.CandidateEquilibriumUse(STRESS_TOLERANCE, RELATIVE_TOLERANCE)) & vbTab & _
+            TestReplayNumber(material) & vbTab & TestReplayNumber(steel) & vbTab & CStr(kind) & vbTab & _
+            CStr(point) & vbTab & CStr(station)
+        For i = 1 To 6: line = line & vbTab & TestReplayNumber(actual(i)): Next i
+        Print #outputFile, line
+        solver.AcceptStep
+        accepted.Add field: previous = field
+    Next stepIndex
+    Close #inputFile: Close #outputFile
+    If probeAfter > 0 Then TestProbeRecordedWorksheetStep solver, accepted, factors, probeAfter, offset, direction
+End Sub
+
+' Пробует две короткие фазы на одной истории. Внутренний шаг делится по хорде сохранённого поля.
+' На конце архива прогноз строится по хорде четырёх предыдущих шагов, без бесконечно малого последнего приращения.
+Private Sub TestProbeRecordedWorksheetStep(ByVal solver As CCoupledNewtonSolver, ByVal accepted As Collection, _
+        ByRef factors() As Double, ByVal anchorIndex As Long, ByRef offset() As Double, ByRef direction() As Double)
+    Dim start() As Double, finish() As Double, delta() As Double, prediction() As Double, phase() As Double
+    Dim phaseOrigin As Double, width As Double, increment As Double, aim As Double, ratio As Double, guess As Double
+    Dim loadChange As Double, earlierIndex As Long, laterIndex As Long
+    Dim factor As Double, i As Long, divisions As Long, outputFile As Integer, field() As Double, force() As Double
+    Dim solved As Boolean, material As Double, line As String
+    If anchorIndex = accepted.Count Then
+        earlierIndex = anchorIndex - 4: laterIndex = anchorIndex
+    Else
+        earlierIndex = anchorIndex: laterIndex = anchorIndex + 1
+    End If
+    If earlierIndex < 1 Then Err.Raise 5, , "Недостаточно сохранённых полей для прогноза."
+    start = accepted(earlierIndex): finish = accepted(laterIndex): delta = start
+    For i = 1 To UBound(delta): delta(i) = finish(i) - start(i): Next i
+    If Not solver.SelectSpatialDirectionControl(start, finish, delta, phase, phaseOrigin, width) Then _
+        Err.Raise 5, , "Не определено направление сохранённого шага."
+    If anchorIndex = earlierIndex Then phaseOrigin = phaseOrigin - width
+    loadChange = factors(laterIndex) - factors(earlierIndex)
+    start = accepted(anchorIndex)
+    outputFile = FreeFile
+    Open ThisWorkbook.Path & "\TestRecordedWorksheetPhases.tsv" For Output As #outputFile
+    Print #outputFile, "divisions" & vbTab & "width" & vbTab & "prediction" & vbTab & _
+        "solved" & vbTab & "factor" & vbTab & "distance" & vbTab & "equilibrium" & vbTab & "material"
+    For divisions = 2 To 4 Step 2
+        If Not solver.ReplayAcceptedFields(accepted, anchorIndex) Then Err.Raise 5, , "Не восстановлена история пробы."
+        ratio = 1# / divisions: increment = width * ratio: aim = phaseOrigin + increment
+        guess = factors(anchorIndex) + ratio * loadChange
+        prediction = start
+        For i = 1 To UBound(delta): prediction(i) = start(i) + ratio * delta(i): Next i
+        Dim selected As CCoupledFieldPhaseControl: Set selected = New CCoupledFieldPhaseControl
+        selected.Initialize phase, aim
+        factor = 0#
+        solved = solver.TryGuidedEquilibrium(offset, direction, phase, aim, guess, factor, prediction, increment, _
+            STRESS_TOLERANCE, RELATIVE_TOLERANCE, 48, constraint:=selected, refinedControl:=True, _
+            acceptedFieldRadius:=2# * increment, acceptedLambda:=factors(anchorIndex), rectangularFieldCorrection:=True)
+        line = CStr(divisions) & vbTab & TestReplayNumber(increment) & vbTab & TestReplayNumber(guess)
+        If solved Then
+            material = solver.GoverningMaterialUse(False)
+            solver.CopyTrial field, force
+            line = line & vbTab & "1" & vbTab & TestReplayNumber(factor) & vbTab & _
+                TestReplayNumber(solver.SpatialFieldDistance(start, field)) & vbTab & _
+                TestReplayNumber(solver.CandidateEquilibriumUse(STRESS_TOLERANCE, RELATIVE_TOLERANCE)) & vbTab & TestReplayNumber(material)
+        Else
+            line = line & vbTab & "0"
+        End If
+        Print #outputFile, line
+        solver.DiscardStep
+    Next divisions
+    Close #outputFile
+End Sub
+
+Private Function TestReplayNumber(ByVal value As Double) As String
+    TestReplayNumber = Trim$(Str$(value))
+End Function
