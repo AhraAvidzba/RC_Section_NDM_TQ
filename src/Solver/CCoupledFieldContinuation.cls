@@ -24,6 +24,19 @@ Private Const DESCENDING_SECANT_GROWTH As Double = 1.5
 Private Const ORDINARY_CORRECTION_ITERATIONS As Long = 6
 Private Const REPEAT_TENSION_PHASE_ATTEMPT As Long = -3
 Private Const TENSION_PHASE_GROWTH As Double = 1.15
+Private Const WINDOW_SLOWDOWN As Double = 0.125 ' Доля двух предыдущих приращений и наклонов, при которой меняется фаза.
+Private Const WINDOW_WIDTH As Double = 0.00025 ' Начальный потолок ширины в единицах относительной деформации.
+Private Const WINDOW_SPAN As Double = 1.5 ' Верхняя граница фазового продвижения в долях ширины.
+Private Const WINDOW_CALLS As Long = 180 ' Предельное число оценок остатка для прямой и вспомогательных проб.
+Private Const WINDOW_DIRECT_CALLS As Long = 13
+Private Const WINDOW_CUTS As Long = 3
+
+Private Enum EWindowCorrection
+    wcOrdinary = 1
+    wcCombined
+    wcDirect
+    wcStages
+End Enum
 
 Private Enum EFieldCorrectionStage
     fcsUsual = 0
@@ -80,13 +93,17 @@ Private mInitialMaterialError As Double, mCorrectionResidual As Double
 Private mPeakBefore As CCoupledASDHistoryCheckpoint, mTailBefore As CCoupledASDHistoryCheckpoint
 Private mPeakBeforeIndex As Long, mTailBeforeIndex As Long
 Private mSupportBefore As CCoupledASDHistoryCheckpoint, mSupportBeforeIndex As Long
+Private mUsePhaseWindow As Boolean, mWindowWidth As Double, mWindowRearmIndex As Long
+Private mWindowUseLastStep As Boolean, mWindowTurned As Boolean
+Private mWindowArcCalls As Long, mWindowArcNorm As Double
+Private mWindowFirstIndex As Long, mWindowAccepted As Long, mWindowReturns As Long
 
 ' Фиксирует общий бюджет и единые допуски; отдельные значения по типу нагрузки отсутствуют.
 Friend Sub Initialize(ByVal solver As CCoupledNewtonSolver, ByVal path As CLoadPathVector, _
         ByVal policy As CCoupledSearchAccuracy, ByVal budget As CCoupledWallBudget, ByVal maximum As Double, _
         ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, ByVal iterations As Long, _
         Optional ByVal progress As ICoupledContinuationProgress = Nothing, Optional ByVal tryOrdinaryCorrection As Boolean = False, _
-        Optional ByVal stepErrorShare As Double = 0#)
+        Optional ByVal stepErrorShare As Double = 0#, Optional ByVal allowPhaseWindow As Boolean = False)
     If mReady Then InvalidInput "Регулятор продолжения уже подготовлен."
     If solver Is Nothing Or path Is Nothing Or policy Is Nothing Or budget Is Nothing Then _
         InvalidInput "Для продолжения нужны решатель, путь, точность и общий бюджет времени."
@@ -99,6 +116,7 @@ Friend Sub Initialize(ByVal solver As CCoupledNewtonSolver, ByVal path As CLoadP
     If Not IsFiniteDouble(stepErrorShare) Or stepErrorShare < 0# Or stepErrorShare > 1# Then _
         InvalidInput "Доля численного допуска шага должна быть от нуля до единицы."
     mStepErrorShare = stepErrorShare ' Ноль сохраняет прежний полный поиск; положительная доля ограничивает прогноз при уточнении всего пути.
+    mUsePhaseWindow = allowPhaseWindow
     mTryOrdinary = tryOrdinaryCorrection
     mPredictionHistoryFallbacks = 0
     mSecantTrials = 0: mSecantSolved = 0
@@ -148,7 +166,7 @@ Friend Sub Follow(ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, 
     Do
         NotifyProgress
         If mBudget.IsExpired Then StopUnfinished True: Exit Sub
-        If Not AdvanceField(factor) Then
+        If Not AdvanceContinuation(factor) Then
             StopUnfinished mBudget.IsExpired
             Exit Sub
         End If
@@ -171,6 +189,227 @@ Interrupted:
     End If
     Err.Raise number, source, reason
 End Sub
+
+' Сначала продолжает выбранную оконную фазу. При отказе обычный шаг получает ту же принятую ревизию.
+Private Function AdvanceContinuation(ByRef factor As Double) As Boolean
+    If mUsePhaseWindow And mDesignBranch Is Nothing Then
+        If mWindowWidth <= 0# Then
+            mWindowWidth = InitialWindowWidth(factor)
+            If mWindowWidth > 0# Then
+                If mWindowFirstIndex = 0 Then mWindowFirstIndex = mFields.Count
+                mWindowUseLastStep = False: mWindowTurned = False
+                mWindowArcCalls = 0: mWindowArcNorm = -1#
+            End If
+        End If
+        If mWindowWidth > 0# Then
+            If AdvanceWindow(factor) Then AdvanceContinuation = True: Exit Function
+            mSolver.DiscardStep
+            mWindowWidth = 0#: mWindowRearmIndex = mFields.Count + 3 ' Для нового выбора нужны три новых приращения обычного шага.
+            mWindowReturns = mWindowReturns + 1
+            If mBudget.IsExpired Then Exit Function
+        End If
+    End If
+    AdvanceContinuation = AdvanceField(factor)
+End Function
+
+' Переключает фазу только после заданного НДС, при резком замедлении прироста нагрузки и её наклона по полю.
+Private Function InitialWindowWidth(ByVal factor As Double) As Double
+    Dim index As Long: index = mFields.Count
+    If mDesignIndex <= 0 Or index - mDesignIndex < LONG_WINDOW Or factor <> mPeak Or index < mWindowRearmIndex Then Exit Function
+    If mBudget.IsExpired Then Exit Function
+    Dim fraction As Double, history(0 To 3) As Double, i As Long
+    history(3) = factor
+    For i = 0 To 2
+        mTrace.ReadPoint index - 3 + i, fraction, history(i)
+        If fraction <> 1# Then Exit Function
+    Next i
+    Dim earlier As Double, prior As Double, latest As Double
+    earlier = history(1) - history(0): prior = history(2) - history(1): latest = factor - history(2)
+    If latest < 0# Or GeomMin(earlier, prior) <= 0# Then Exit Function
+    If latest > WINDOW_SLOWDOWN * GeomMin(earlier, prior) Then Exit Function
+    Dim previous() As Double, field() As Double, lengths(1 To 3) As Double
+    previous = mFields(index - 3)
+    For i = 1 To 3
+        field = mFields(index - 3 + i): lengths(i) = mSolver.SpatialFieldDistance(previous, field)
+        If lengths(i) <= 0# Then Exit Function
+        previous = field
+    Next i
+    If latest / lengths(3) > WINDOW_SLOWDOWN * GeomMin(prior / lengths(2), earlier / lengths(1)) Then Exit Function
+    InitialWindowWidth = GeomMin(WINDOW_WIDTH, MedianStep(LONG_WINDOW))
+End Function
+
+' Укрупняет только шаг вдали от вершины после двух допустимых состояний ниже области её неопределённости.
+Private Function WindowWidthLimit(ByVal factor As Double) As Double
+    WindowWidthLimit = WINDOW_WIDTH
+    If mPeak <= 0# Then Exit Function
+    Dim margin As Double, prior As Double, fraction As Double
+    margin = mPolicy.PeakTolerance(mPeak)
+    If mPeak - factor <= margin Then Exit Function
+    mTrace.ReadPoint mFields.Count - 1, fraction, prior
+    If fraction = 1# And mPeak - prior > margin Then WindowWidthLimit = 2# * WINDOW_WIDTH
+End Function
+
+' Строит следующий шаг по принятой секущей и переключает порядок проб без промежуточного принятия истории.
+Private Function AdvanceWindow(ByRef factor As Double) As Boolean
+    Dim anchor() As Double, previous() As Double, older() As Double, motion() As Double, phase() As Double
+    Dim forecast() As Double, field() As Double, origin As Double, spacing As Double, rate As Double
+    Dim start As Long, i As Long, cut As Long, choice As Long, choiceCount As Long, calls As Long, arcCalls As Long, maximumCalls As Long
+    Dim width As Double, maximumWidth As Double, coordinate As Double, guess As Double, current As Double, arcNorm As Double
+    Dim mode As EWindowCorrection, ready As Boolean, splitArc As Boolean, ordinaryFirst As Boolean, revision As Long
+    Dim moved As Double, forward As Double
+    start = CLng(GeomMax(mVariableStart + 1, mFields.Count - (LONG_WINDOW - 1)))
+    If mWindowUseLastStep Then start = mFields.Count - 1
+    older = mFields(start): anchor = mFields(mFields.Count): previous = mFields(mFields.Count - 1)
+    motion = anchor
+    For i = 1 To UBound(anchor): motion(i) = anchor(i) - older(i): Next i
+    If Not mSolver.SelectSpatialDirectionControl(older, anchor, motion, phase, origin, spacing) Then Exit Function
+    rate = WindowLoadRate(start)
+    maximumWidth = WindowWidthLimit(factor)
+    width = GeomMin(mWindowWidth, maximumWidth)
+    maximumCalls = WINDOW_CALLS
+    If mIterations < WINDOW_CALLS \ 5 Then maximumCalls = 5 * mIterations
+    splitArc = (maximumCalls > WINDOW_DIRECT_CALLS And _
+        (mWindowTurned Or (mWindowArcCalls > maximumCalls \ 2 And mWindowArcNorm > 0#)))
+    choiceCount = 2
+    If splitArc Then choiceCount = 3
+    revision = mSolver.AcceptedRevision
+    For cut = 0 To WINDOW_CUTS
+        coordinate = origin + width: forecast = anchor
+        For i = 1 To UBound(anchor): forecast(i) = anchor(i) + (width / spacing) * motion(i): Next i
+        guess = GeomMax(factor * 0.1, factor + width * rate)
+        arcCalls = 0: arcNorm = -1#: ordinaryFirst = False
+        For choice = 1 To choiceCount
+            calls = maximumCalls
+            If splitArc Then
+                If choice = 1 Then
+                    mode = wcDirect: calls = WINDOW_DIRECT_CALLS
+                ElseIf (choice = 2) = ordinaryFirst Then
+                    mode = wcOrdinary
+                Else
+                    mode = wcStages: calls = maximumCalls - arcCalls
+                End If
+            ElseIf choice = 1 Then
+                mode = wcCombined
+            Else
+                mode = wcOrdinary
+            End If
+            If calls <= 0 Then GoTo NextChoice
+            If mBudget.IsExpired Then Exit Function
+            field = forecast: current = 0#
+            mSolver.DiscardStep
+            ready = SolveWindowTrial(mode, phase, coordinate, width, guess, factor, current, field, calls, _
+                (maximumWidth > WINDOW_WIDTH), arcCalls, arcNorm)
+            If ready Then ready = AcceptWindowTrial(previous, anchor, phase, origin, coordinate, width, spacing, factor, _
+                field, current, mode, revision, moved, forward)
+            If mSolver.AcceptedRevision <> revision And Not ready Then InvalidInput "Отказ оконной пробы изменил историю материала."
+            If ready Then
+                mWindowAccepted = mWindowAccepted + 1
+                mWindowArcCalls = 0: mWindowArcNorm = -1#
+                If mode <> wcOrdinary Then mWindowArcCalls = arcCalls: mWindowArcNorm = arcNorm
+                mWindowTurned = (Not mWindowUseLastStep And forward / moved < Sqr(0.5))
+                If mWindowTurned Then mWindowUseLastStep = True
+                If mode <> wcOrdinary Then width = forward
+                mWindowWidth = 1.3 * width
+                mLastFailure = vbNullString: mLastTrialAboveMaximum = False
+                factor = current: AdvanceWindow = True
+                Exit Function
+            End If
+            If splitArc And choice = 1 Then ordinaryFirst = mWindowTurned Or (arcNorm > 4# * mWindowArcNorm And mWindowArcNorm > 0#)
+            mSolver.DiscardStep
+NextChoice:
+        Next choice
+        width = 0.5 * width
+    Next cut
+End Function
+
+' Оценивает секущую по физической длине принятых приращений, сохраняя знак спада.
+Private Function WindowLoadRate(ByVal first As Long) As Double
+    Dim previous() As Double, field() As Double, prior As Double, current As Double
+    Dim fraction As Double, length As Double, numerator As Double, denominator As Double, i As Long
+    previous = mFields(first): mTrace.ReadPoint first, fraction, prior
+    For i = first + 1 To mFields.Count
+        field = mFields(i): mTrace.ReadPoint i, fraction, current
+        length = mSolver.SpatialFieldDistance(previous, field)
+        numerator = numerator + length * (current - prior): denominator = denominator + length * length
+        previous = field: prior = current
+    Next i
+    If denominator > 0# Then WindowLoadRate = numerator / denominator
+End Function
+
+' Читает кандидат с фиксированной координатой или в допустимом диапазоне той же фазы.
+Private Function SolveWindowTrial(ByVal mode As EWindowCorrection, ByRef phase() As Double, ByVal coordinate As Double, _
+        ByVal width As Double, ByVal guess As Double, ByVal factor As Double, ByRef current As Double, ByRef field() As Double, _
+        ByVal calls As Long, ByVal postPeak As Boolean, ByRef arcCalls As Long, ByRef arcNorm As Double) As Boolean
+    If mode = wcOrdinary Then
+        SolveWindowTrial = mSolver.TryGuidedEquilibrium(mOffset, mDirection, phase, coordinate, guess, current, field, _
+            width, mAbsolute, mRelative, GeomMin(18, mIterations), fullSectionCorrection:=True, useStrainMetric:=True, balanceLinearPhase:=True, _
+            acceptedFieldRadius:=2# * width)
+        Exit Function
+    End If
+    Dim control As New CCoupledFieldPhaseControl, corrector As New CCoupledWindowCorrector
+    control.Initialize phase, coordinate
+    corrector.Configure WINDOW_SPAN, (mode <> wcStages), (mode <> wcDirect), postPeak
+    SolveWindowTrial = mSolver.TryGuidedEquilibrium(mOffset, mDirection, phase, coordinate, guess, current, field, _
+        width, mAbsolute, mRelative, (calls + 4) \ 5, constraint:=control, refinedControl:=True, acceptedFieldRadius:=2# * width, _
+        acceptedLambda:=factor, maximumFieldCalls:=calls, rectangularFieldCorrection:=True, windowCorrector:=corrector)
+    arcCalls = arcCalls + corrector.Evaluations
+    If corrector.InitialNorm >= 0# Then arcNorm = corrector.InitialNorm
+End Function
+
+' Подтверждает равновесие, направление и материальную допустимость до записи новой принятой ревизии.
+Private Function AcceptWindowTrial(ByRef previous() As Double, ByRef anchor() As Double, ByRef phase() As Double, _
+        ByVal origin As Double, ByVal coordinate As Double, ByVal width As Double, ByVal spacing As Double, _
+        ByVal factor As Double, ByRef field() As Double, ByRef current As Double, ByVal mode As EWindowCorrection, _
+        ByVal revision As Long, ByRef moved As Double, ByRef forward As Double) As Boolean
+    Dim actual() As Double, use As Double, point As Long, side As Long, kind As ECoupledPhysicalLimitKind
+    If Not WindowTrialFits(anchor, phase, width, field, current, mode, actual, moved, forward, use, point, side, kind) Then Exit Function
+    Dim done As Boolean, original() As Double, originalFactor As Double, foundWidth As Double, foundCoordinate As Double
+    If mPolicy.IsMaterialStrainLocalized(use) Then
+        foundWidth = width: foundCoordinate = coordinate
+        If mode <> wcOrdinary Then foundWidth = forward: foundCoordinate = origin + forward
+        original = field: originalFactor = current
+        done = TryConfirmPhaseMaterial(previous, anchor, phase, foundCoordinate, foundWidth, spacing, factor, field, current)
+        If Not done Then
+            field = original: current = originalFactor
+            mSolver.DiscardStep
+            If Not mSolver.TryGuidedEquilibrium(mOffset, mDirection, phase, foundCoordinate, originalFactor, current, _
+                    field, foundWidth, mAbsolute, mRelative, 0, checkSeed:=True, refinedControl:=True) Then Exit Function
+            If current <> originalFactor Then Exit Function
+        End If
+        If Not WindowTrialFits(anchor, phase, width, field, current, mode, actual, moved, forward, use, point, side, kind) Then Exit Function
+    End If
+    If mSolver.AcceptedRevision <> revision Then InvalidInput "Оконная проба изменила историю материала до приёмки."
+    If mBudget.IsExpired Then Exit Function
+    CacheTrialPrefix mFields.Count + 1, (current > mPeak)
+    mPreviousPhaseWidth = 0#: mPhaseStepOnBranch = False: mContinueTensionPhase = False
+    mCompressionAdvanceActive = False: mCompressionSignPlanes = False
+    mPhaseAfterCompression = False: mPostTurnPhaseWidth = 0#
+    mActual = actual
+    mSolver.AcceptStep: mFields.Add field: mTrace.Add 1#, current: mAccepted = mAccepted + 1
+    If current > mPeak Then mPeak = current: mPeakIndex = mFields.Count: mPeakActual = actual
+    If done Then StoreAcceptedMaterialEnd current, use, point, side, kind
+    AcceptWindowTrial = True
+End Function
+
+' Сверяет фактическое движение тензорного поля и показатели того же кандидата после каждой поправки.
+Private Function WindowTrialFits(ByRef anchor() As Double, ByRef phase() As Double, ByVal width As Double, _
+        ByRef field() As Double, ByVal current As Double, ByVal mode As EWindowCorrection, ByRef actual() As Double, _
+        ByRef moved As Double, ByRef forward As Double, ByRef use As Double, ByRef point As Long, ByRef side As Long, _
+        ByRef kind As ECoupledPhysicalLimitKind) As Boolean
+    If current <= 0# Or current > mMaximum Then Exit Function
+    mSolver.CopyTrial field, actual
+    moved = mSolver.SpatialFieldDistance(anchor, field): forward = 0#
+    Dim i As Long, roundoff As Double
+    For i = 1 To UBound(phase): forward = forward + phase(i) * (field(i) - anchor(i)): Next i
+    use = mSolver.GoverningMaterialUse(False, point, kind, criticalStation:=side)
+    If moved <= 0# Or use > 1# Or mSolver.CandidateEquilibriumUse(mAbsolute, mRelative) > 1# Then Exit Function
+    If mode = wcOrdinary Then
+        WindowTrialFits = (moved <= 2# * width And forward >= 0.5 * GeomMax(moved, width))
+    Else
+        roundoff = 0.0000000001 * WINDOW_SPAN * width
+        WindowTrialFits = (forward + roundoff >= 0.5 * moved And forward >= width - roundoff And forward <= WINDOW_SPAN * width + roundoff)
+    End If
+End Function
 
 ' Завершает материальную ветвь одинаково после обычного шага и после уточнения пика.
 Private Function FinishMaterialEnd() As Boolean
@@ -962,7 +1201,7 @@ Friend Function AdvanceDropWitness() As Boolean
     Do
         NotifyProgress
         If mBudget.IsExpired Then StopUnfinished True: Exit Function
-        If Not AdvanceField(factor) Then
+        If Not AdvanceContinuation(factor) Then
             StopUnfinished mBudget.IsExpired
             Exit Function
         End If
@@ -1185,6 +1424,8 @@ Friend Function Diagnostics() As String
     Diagnostics = "Продолжение полного поля: принято " & CStr(mAccepted) & ", отклонено " & CStr(mRejected) & _
         ", максимум lambda " & CStr(mPeak) & ", общий счётчик " & CStr(mBudget.ElapsedSeconds) & " с."
     If mTryOrdinary Then Diagnostics = Diagnostics & " Обычная поправка: " & CStr(mOrdinaryAccepted) & "/" & CStr(mOrdinaryAttempts) & "."
+    If mWindowFirstIndex > 0 Then Diagnostics = Diagnostics & " Оконная фаза после поля " & CStr(mWindowFirstIndex) & _
+        ": принято " & CStr(mWindowAccepted) & ", возвратов к обычному шагу " & CStr(mWindowReturns) & "."
     If mCompressionAdvances > 0 Then Diagnostics = Diagnostics & " Шагов с контролем роста сжатия: " & CStr(mCompressionAdvances) & "."
     If mTurnChecks > 0 Then Diagnostics = Diagnostics & " Обратимая разгрузка. Продолжено по секущей " & CStr(mTurnSolved) & " из " & CStr(mTurnChecks) & "."
     If mSecantTrials > 0 Then Diagnostics = Diagnostics & " Поправок по секущей решено " & CStr(mSecantSolved) & " из " & CStr(mSecantTrials) & "."

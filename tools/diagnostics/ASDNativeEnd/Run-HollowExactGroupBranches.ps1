@@ -6,6 +6,8 @@ param(
     [switch]$UseCurrentSolverSources,
     [switch]$UseCurrentColdPhaseCore,
     [switch]$CoreWindowCorrection,
+    [switch]$CoreWindowContinuation,
+    [switch]$KeepStockPostTargetOrder,
     [switch]$Combine,
     [switch]$CuttingPlanes,
     [switch]$ArcPlanes,
@@ -134,6 +136,15 @@ if ($CoreWindowCorrection -and (!$UseCurrentColdPhaseCore -or !$SlabProjectionRe
         $DefectStageShare -ne .001 -or $BoundDefectExtrapolation -or $RetainArcSeed -or $ProtectMaterialFaces)) {
     throw 'Перенесённый корректор проверяется с согласованным набором численных параметров.'
 }
+if ($CoreWindowContinuation -and (!$CoreWindowCorrection -or $KeepStockFieldContinuation -or $CostWindowHandoff -or $ProfileTangentReuse)) {
+    throw 'Штатное оконное продолжение проверяется с корректором ядра.'
+}
+if ($KeepStockPostTargetOrder -and !$CoreWindowContinuation) {
+    throw 'Штатный начальный шаг проверяется с рабочим выбором окна.'
+}
+if ($KeepStockPostTargetOrder -and ($PreferRecentStockWidth -or $ReuseStockResidual)) {
+    throw 'Штатный холодный поиск не использует экспериментальный порядок ширин и кэш невязки.'
+}
 if ($PSBoundParameters.ContainsKey('RejectWindowCandidateAfter') -and !$ReturnToStockOnWindowFailure) {
     throw 'Принудительный отказ проверяет возврат к штатным пробам.'
 }
@@ -230,8 +241,10 @@ if ($UseCurrentColdPhaseCore) {
         -CurrentNewton (Read-Code (Join-Path $root 'src/Solver/CCoupledNewtonSolver.cls'))
     $codes['CCoupledFieldContinuation'] = $merged.Continuation
     $codes['CCoupledNewtonSolver'] = $merged.Newton
-    $codes['CCoupledSectionAnalysis'] = & (Join-Path $PSScriptRoot 'Add-NormalizedPostTargetStart.ps1') `
-        -Source $codes['CCoupledSectionAnalysis']
+    if (!$KeepStockPostTargetOrder) {
+        $codes['CCoupledSectionAnalysis'] = & (Join-Path $PSScriptRoot 'Add-NormalizedPostTargetStart.ps1') `
+            -Source $codes['CCoupledSectionAnalysis']
+    }
 }
 if ($ComparePeakPhases) {
     $peakCode = Read-Code (Join-Path $root 'src/Solver/CCoupledFieldPeakSearch.cls')
@@ -611,7 +624,7 @@ if ($usesPhaseSpan) {
 $nativeWindowProbe = ''
 if ($CoreWindowCorrection) {
     $numeric = $codes['CCoupledNewtonSolver'].Replace("`r`n", "`n")
-    foreach ($method in 'TryGuidedEquilibrium', 'TryReducedFieldCorrection') {
+    foreach ($method in 'TryGuidedEquilibrium', 'TryReducedFieldCorrection', 'TryStrainMetricCorrection') {
         $numeric = $numeric.Replace((Read-VbaProcedure $numeric $method), (Read-VbaProcedure $nativeWindowOwner $method))
     }
     $codes['CCoupledNewtonSolver'] = $numeric + "`n" + @'
@@ -660,7 +673,8 @@ if ($TerminalWitness -or $FollowPhase) {
     $followCode = (Get-Content -LiteralPath (Join-Path $PSScriptRoot $followSource) -Raw -Encoding UTF8).Replace(
         '{INTERLEAVE_ARC}', $(if ($InterleaveArc) { 'True' } else { 'False' })).Replace(
         '{ADAPTIVE_ARC_ORDER}', $(if ($AdaptiveArcOrder) { 'True' } else { 'False' })).Replace(
-        '{NATIVE_WINDOW_PROBE}', $nativeWindowProbe)
+        '{NATIVE_WINDOW_PROBE}', $nativeWindowProbe).Replace(
+        '{DIAGNOSTIC_PHASE_RADIUS}', $(if ($AcceptedPhaseRadius -and $CoreWindowCorrection) { '2# * width' } else { '0#' }))
     if ($ProbeSeeds) { $followCode += "`n" + (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TestWindowSeedComparison.txt') -Raw -Encoding UTF8) }
     $continuation = $codes['CCoupledFieldContinuation'].Replace($hook, $followCall) + "`n" + $followCode
     if ($FollowPhase) {
@@ -714,7 +728,12 @@ if ($TerminalWitness -or $FollowPhase) {
         $continuation = $continuation.Replace('Option Explicit', "Option Explicit`n" + $costStorage)
         $continuation += "`n" + $coldCode.Replace($costStorage, '')
     }
-    if ($ProfileStockField) {
+    if ($CoreWindowContinuation) {
+        $testWriter = Read-VbaProcedure $continuation 'TestWriteAcceptedBranch'
+        $continuation = & (Join-Path $PSScriptRoot 'Add-NativeWindowTrace.ps1') `
+            -Source (Read-Code (Join-Path $root 'src/Solver/CCoupledFieldContinuation.cls')) -BranchWriter $testWriter `
+            -RejectAfter $(if ($PSBoundParameters.ContainsKey('RejectWindowCandidateAfter')) { $RejectWindowCandidateAfter } else { -1 })
+    } elseif ($ProfileStockField) {
         $continuation = & (Join-Path $PSScriptRoot 'Add-FieldCostProfile.ps1') -Source $continuation
     }
     if ($PreferRecentStockWidth) {
@@ -755,7 +774,7 @@ if ($FollowPhase) {
         $anchor + "`n" + '    Dim sampleFraction As Double: sampleFraction = GeomMax(0.00000001, sampleDistance / distance)').Replace(
         $position, 'forward(j) = current(j) + sampleFraction * incoming(j)')
 }
-if ($AcceptedPhaseRadius) {
+if ($AcceptedPhaseRadius -and !$CoreWindowCorrection) {
     $site = @'
                 If SpatialFieldDistance(centered, field) <= width Then
                     candidateScore = 0#: candidateSquares = 0#
@@ -772,6 +791,14 @@ if ($AcceptedPhaseRadius) {
 '@
     if (!$codes['CCoupledNewtonSolver'].Contains($site)) { throw 'Недоступна проверка радиуса метрической поправки.' }
     $codes['CCoupledNewtonSolver'] = $codes['CCoupledNewtonSolver'].Replace($site, $replacement)
+}
+if ($KeepStockPostTargetOrder) {
+    # В штатной сборке меняется только запись принятых полей и переключений.
+    foreach ($name in 'CCoupledNewtonSolver', 'CCoupledProjectedEquations') {
+        $codes[$name] = Read-Code (Join-Path $root "src/Solver/$name.cls")
+    }
+    $codes.Remove('CTestMaterialPhaseEquations')
+    $codes.Remove('CTestExactGroupProjectedLoad')
 }
 $prepared = [IO.Directory]::CreateDirectory((Join-Path $Output 'Sources')).FullName
 foreach ($name in $codes.Keys) {
@@ -843,6 +870,14 @@ try {
     $actualSearchSeconds = [double]$timeCell.Value2
     $components = $book.VBProject.VBComponents
     $componentNames = @($components | Select-Object -ExpandProperty Name)
+    if ($KeepStockPostTargetOrder) {
+        foreach ($name in $componentNames) {
+            if ($name -match '^(CTest|modTest)' -and !$codes.Contains($name)) {
+                # Служебные классы замороженной книги могут ссылаться на старые тестовые методы решателя.
+                $components.Remove($components.Item($name))
+            }
+        }
+    }
     foreach ($name in $codes.Keys) {
         if ($name -in $componentNames) {
             $component = $components.Item($name)
@@ -897,6 +932,8 @@ try {
         CorePhaseWindow = [bool]$usesPhaseSpan
         CoreWindowCorrection = [bool]$CoreWindowCorrection
         NativeWindowEntry = [bool]$CoreWindowCorrection
+        CoreWindowContinuation = [bool]$CoreWindowContinuation
+        KeepStockPostTargetOrder = [bool]$KeepStockPostTargetOrder
         WindowMinimaxBasisCheck = $basisCheck
         ReturnToStockOnWindowFailure = [bool]$ReturnToStockOnWindowFailure
         RejectWindowCandidateAfter = if ($PSBoundParameters.ContainsKey('RejectWindowCandidateAfter')) { $RejectWindowCandidateAfter } else { -1 }
@@ -948,9 +985,10 @@ try {
         }
         $measure = if ($TerminalWitness) { 'TestMaterialWitness.csv' }
             elseif ($ProbeSeeds) { 'TestWindowSeedComparison.csv' }
+            elseif ($KeepStockPostTargetOrder -and !(Test-Path -LiteralPath (Join-Path $case 'TestWindowPhase.csv'))) { $null }
             elseif ($ColdWindowHandoff -and !(Test-Path -LiteralPath (Join-Path $case 'TestWindowPhase.csv'))) { 'TestAdvanceTime.csv' }
             elseif ($ProbeDirections) { 'TestPhaseDirections.csv' } else { 'TestWindowPhase.csv' }
-        Get-Content -LiteralPath (Join-Path $case $measure)
+        if ($measure) { Get-Content -LiteralPath (Join-Path $case $measure) }
     } else {
         $rows = Get-Content -LiteralPath (Join-Path $case 'TestHollowCompressionProbe.csv')
         if (@($rows).Count -ne 3 -and (!($PSBoundParameters.ContainsKey('PhaseFraction')) -or @($rows).Count -ne 2)) {

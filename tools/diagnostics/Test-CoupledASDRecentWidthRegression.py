@@ -271,10 +271,12 @@ def verify_hollow_arc_order(arc, initial, reference, pilot, comparison):
     for variant, core_projection, core_window in (
             ('AdaptiveOrder', False, False), ('CoreProjection', True, False),
             ('CoreGeometryVerified', True, True), ('CoreBasis', True, True),
-            ('CoreCorrector', True, True), ('NativeEntry', True, True)):
+            ('CoreCorrector', True, True), ('NativeEntry', True, True),
+            ('CoreContinuation', True, True)):
         state = arc['original_history'](initial, reference, 48)
         verify_adaptive_window(arc, state, pilot, comparison, variant, core_projection, core_window)
 
+    verify_hollow_stock_start(arc, initial, reference, pilot)
     original = pilot / 'HollowColdCurrentWindowRetained20261220' / 'Cases/full-34-1/TestWindowPhaseMethod.tsv'
     trace = original.read_text(encoding='cp1251')
     assert re.findall(r'^(?:49|65)\t[^\r\n]*?геометрией дуги; проб (\d+);', trace, re.MULTILINE) == ['178', '180']
@@ -289,12 +291,20 @@ def verify_adaptive_window(arc, state, pilot, comparison, variant, core_projecti
     assert passport['AdaptiveArcOrder'] and not passport['InterleaveArc']
     assert (passport.get('LoadMinimaxProjectionCheck') == 'OK') == core_projection
     assert passport.get('CorePhaseWindow', False) == core_window
-    if variant in ('CoreBasis', 'CoreCorrector', 'NativeEntry'):
+    native_continuation = variant == 'CoreContinuation'
+    assert passport.get('CoreWindowContinuation', False) == native_continuation
+    if variant in ('CoreBasis', 'CoreCorrector', 'NativeEntry', 'CoreContinuation'):
         assert passport['WindowMinimaxBasisCheck'] == 'OK'
-    if variant in ('CoreCorrector', 'NativeEntry'):
+    if variant in ('CoreCorrector', 'NativeEntry', 'CoreContinuation'):
         assert passport['CoreWindowCorrection']
     if variant == 'NativeEntry':
         assert passport['NativeWindowEntry'] and 'Strength' in passport
+    if native_continuation:
+        assert passport['NativeWindowEntry'] and not passport['KeepStockPostTargetOrder']
+        handoff = np.loadtxt(case / 'TestColdWindowHandoff.csv', delimiter=',', ndmin=2)
+        assert handoff.shape == (1, 7) and handoff[0, 0] == 48.
+        np.testing.assert_allclose(handoff[0, 1:5], [comparison[47, 1], *np.diff(comparison[44:48, 1])[::-1]],
+                                   atol=1.e-10, rtol=0.)
     if variant == 'CoreBasis':
         basis = np.loadtxt(case / 'TestArcBasisReuse.csv', delimiter=',', ndmin=2)
         assert len(basis) == 485 and np.sum(basis[:, 2]) == 107 and np.sum(basis[:, 3]) == 473
@@ -313,7 +323,37 @@ def verify_adaptive_window(arc, state, pilot, comparison, variant, core_projecti
     for decision in decisions:
         probes = phases[(phases[:, 0] == decision[0]) & (phases[:, 2] == decision[1])]
         expected = 1. if decision[7] else 4.
-        np.testing.assert_array_equal(probes[:, [1, 3]], [[3., 0.], [expected, 1.]])
+        expected_probes = [[expected, 1.]] if native_continuation else [[3., 0.], [expected, 1.]]
+        np.testing.assert_array_equal(probes[:, [1, 3]], expected_probes)
+
+
+def verify_hollow_stock_start(arc, initial, reference, pilot):
+    """Восстанавливает все опубликованные равновесия контрольного запуска со штатным стартом."""
+    case = pilot / 'HollowColdCurrentWindowCoreStockDirect20261220' / 'Cases/full-34-1'
+    passport = GUIDE['read'](case / 'NativeRun.json')
+    assert passport['ReadOnly'] and passport['SearchSeconds'] == 240
+    assert passport['CoreWindowContinuation'] and passport['KeepStockPostTargetOrder']
+    assert not passport['PreferRecentStockWidth'] and not passport['ReuseStockResidual']
+    assert not (case / 'TestColdWindowHandoff.csv').exists()
+    strength = passport['Strength']
+    assert strength[29] == 'OK' and strength[51] == 'TimeOut' and strength[37] is None
+    report_bytes = (case / 'RC_Section_NDM_execution_report.txt').read_bytes()
+    report = report_bytes.decode('utf-16' if report_bytes.startswith((b'\xff\xfe', b'\xfe\xff')) else 'utf-8-sig')
+    assert 'Первая попытка: NumFail' in report and 'Достигнуто λ = 97.297574.' in report
+    assert 'максимум lambda 31.7473891971932' in report
+
+    raw, section, law, dense, offset, direction, _ = arc['PAIR']['VECTOR']['prepare'](initial, reference)
+    assert raw['mask'] == 34 and raw['geometryFixture'] == 'HollowRectangle'
+    states = HOLLOW['WINDOW']['read_field_trace'](case / 'TestAcceptedBranch.bin')
+    assert len(states) == 43
+    np.testing.assert_allclose([max(states[:, 1]), states[-1, 1]], [97.2975741122403] * 2, atol=1.e-10, rtol=0.)
+    for row in states:
+        fraction, factor = row[:2]
+        field = row[2:]
+        checked = arc['CHECK']['verify_trial'](section, law, dense, field, fraction * offset + factor * direction)
+        assert checked['accepted'] and max(checked['equilibrium'].values()) <= 1.
+        arc['CHECK']['take'](section, law, dense, field)
+    print(f'Штатный начальный шаг. TimeOut, проверено {len(states)} полей, максимум λ = {max(states[:, 1]):.9f}.')
 
 
 def main():

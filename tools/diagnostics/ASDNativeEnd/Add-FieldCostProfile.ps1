@@ -9,18 +9,19 @@ function Replace-SingleFragment([string]$Text, [string]$Before, [string]$After) 
 }
 
 $Source=$Source.Replace("`r`n","`n")
-$site='        If Not AdvanceField(factor) Then'
+$stepMethod = if ($Source.Contains('Private Function AdvanceContinuation(')) { 'AdvanceContinuation' } else { 'AdvanceField' }
+$site="        If Not $stepMethod(factor) Then"
 $before=@'
         Dim initialCount As Long, initialLambda As Double, advanceStarted As Double, advanced As Boolean
         initialCount = mFields.Count: initialLambda = factor: advanceStarted = mBudget.ElapsedSeconds
-        advanced = AdvanceField(factor)
+        advanced = {STEP_METHOD}(factor)
         TestReportFieldStep initialCount, initialLambda, factor, advanceStarted, advanced
         If Not advanced Then
 '@
 if ($Source.Split([string[]]@($site),[StringSplitOptions]::None).Length -ne 3) {
     throw 'Ожидались основной шаг и шаг подтверждения спада.'
 }
-$Source=$Source.Replace($site,$before.Replace("`r`n","`n"))
+$Source=$Source.Replace($site,$before.Replace('{STEP_METHOD}', $stepMethod).Replace("`r`n","`n"))
 
 $site='    Dim guidedForecast() As Double, guidedGuess As Double, reusedForecast As Boolean'
 $before=@'

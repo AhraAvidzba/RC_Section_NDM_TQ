@@ -6534,7 +6534,7 @@ Friend Function TryGuidedEquilibrium(ByRef base() As Double, ByRef direction() A
             If useShearChordCorrection Then
                 If Not TryShearChordCorrection(solution, maxIterations, increment) Then GoTo Finished
             Else
-                If Not TryStrainMetricCorrection(solution, maxIterations, increment, balanceLinearPhase) Then GoTo Finished
+                If Not TryStrainMetricCorrection(solution, maxIterations, increment, balanceLinearPhase, acceptedFieldRadius) Then GoTo Finished
             End If
         Else
             If Not TryProjectedSectionCorrection(solution, maxIterations, increment, allowDifferenceTangent, scaledTrustRegion) Then GoTo Finished
@@ -7518,7 +7518,7 @@ End Function
 ' Корректирует все слабые уравнения, связи и шесть интегральных усилий на фиксированной плоскости.
 ' При точном исключении линейные неизвестные подбираются снова после каждого нелинейного шага.
 Private Function TryStrainMetricCorrection(ByRef solution() As Double, ByVal iterations As Long, ByVal width As Double, _
-        ByVal balanceLinear As Boolean) As Boolean
+        ByVal balanceLinear As Boolean, ByVal acceptedFieldRadius As Double) As Boolean
     Const MAX_RADIUS As Double = 0.7
     Dim goal As Double, passes As Long
     goal = 0.25: passes = GeomMin(iterations, 14)
@@ -7621,7 +7621,13 @@ Private Function TryStrainMetricCorrection(ByRef solution() As Double, ByVal ite
                 readOK = ReadProjectedSectionEquations(trial, plane, pivot, offset, area, length, candidate, candidateOK, field)
             End If
             If readOK Then
-                If SpatialFieldDistance(centered, field) <= width Then
+                Dim insidePhaseRadius As Boolean
+                If balanceLinear And acceptedFieldRadius > 0# Then
+                    insidePhaseRadius = (SpatialFieldDistance(mAccepted, field) <= acceptedFieldRadius)
+                Else
+                    insidePhaseRadius = (SpatialFieldDistance(centered, field) <= width)
+                End If
+                If insidePhaseRadius Then
                     candidateScore = 0#: candidateSquares = 0#
                     For i = 1 To count
                         entry = candidate(i) / tolerance

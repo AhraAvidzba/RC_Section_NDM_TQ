@@ -385,7 +385,8 @@ Private Function TestSolveWindowPhase(ByVal mode As Long, ByRef phase() As Doubl
         Optional ByVal phaseSpan As Double = 1#) As Boolean
     If mode = 1 Then
         TestSolveWindowPhase = mSolver.TryGuidedEquilibrium(mOffset, mDirection, phase, coordinate, guess, current, field, _
-            width, mAbsolute, mRelative, 18, fullSectionCorrection:=True, useStrainMetric:=True, balanceLinearPhase:=True)
+            width, mAbsolute, mRelative, 18, fullSectionCorrection:=True, useStrainMetric:=True, balanceLinearPhase:=True, _
+            acceptedFieldRadius:={DIAGNOSTIC_PHASE_RADIUS})
         Exit Function
     End If
     Dim control As New CCoupledFieldPhaseControl

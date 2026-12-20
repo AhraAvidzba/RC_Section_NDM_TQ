@@ -770,7 +770,7 @@ Private Function TryFullFieldCapacity(ByVal branch As CCoupledLoadContinuation, 
     If earlyField Is Nothing Then
         Set controlled = New CCoupledFieldContinuation
         controlled.Initialize solver, path, mCapacityPolicy, mCapacityBudget, maximum, STRESS_TOLERANCE, RELATIVE_TOLERANCE, _
-            iterations, progress, tryOrdinaryCorrection:=True
+            iterations, progress, tryOrdinaryCorrection:=True, allowPhaseWindow:=Not mAutomaticIntegration
         controlled.Follow branch.AcceptedFields, branch.SavedTrace
     Else
         Set controlled = earlyField ' При остановке до единицы сохраняем уже пройденную ветвь и причину завершения.

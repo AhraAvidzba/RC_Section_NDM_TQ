@@ -73,7 +73,7 @@ $Source=Replace-SingleFragment $Source 'tangentStep = h: tangentRevision = mSolv
 if ($RequireContraction) {
     $marker='Private mPreviousPhaseWidth As Double'
     $Source=Replace-SingleFragment $Source $marker ($marker+"`n"+'Private mTestWidthMemory As Long')
-    $marker='    mPreviousPhaseWidth = 0#: mPhaseStepOnBranch = False'
+    $marker='    mPreviousPhaseWidth = 0#: mPhaseStepOnBranch = False'+"`n"+'    mCompressionAdvanceActive = False: mCompressionSignPlanes = False: mCompressionAdvances = 0'
     $Source=Replace-SingleFragment $Source $marker ($marker+"`n"+'    mTestWidthMemory = 0')
     $marker='    Dim tangentOrigin As Double, tangentRevision As Long, stepScale As Double'
     $begin=@'
