@@ -21,14 +21,17 @@ Private mWindow As CCoupledPhaseWindow, mLoadProjection As CCoupledLoadMinimaxPr
 Private mCoordinateCount As Long, mLoadOrigin As Double
 Private mMapped() As Double, mDefect() As Double, mDefectScale As Double, mStageTolerance As Double
 Private mSpan As Double, mDirectTrial As Boolean, mDefectStages As Boolean, mRestrictStageGrowth As Boolean
+Private mPhasePivot As Long, mPhaseRatios() As Double
+Private mOrthogonalTrust As Boolean, mPhaseReflector() As Double
 Private mEvaluations As Long, mResultantRejections As Long, mInitialNorm As Double
 
 ' Задаёт ширину окна относительно запрошенного шага и разрешённые стадии одной пробы.
 Friend Sub Configure(ByVal span As Double, ByVal directTrial As Boolean, ByVal defectStages As Boolean, _
-        ByVal restrictStageGrowth As Boolean)
-    If Not IsFiniteDouble(span) Or span <= 1# Or (Not directTrial And Not defectStages) Then _
+        ByVal restrictStageGrowth As Boolean, Optional ByVal orthogonalTrust As Boolean = False)
+    If Not IsFiniteDouble(span) Or span < 1# Or (Not directTrial And Not defectStages) Then _
         Err.Raise 5, "CCoupledWindowCorrector", "Не заданы диапазон окна или стадии поправки."
     mSpan = span: mDirectTrial = directTrial: mDefectStages = defectStages: mRestrictStageGrowth = restrictStageGrowth
+    mOrthogonalTrust = orthogonalTrust And (span = 1#)
 End Sub
 
 Friend Property Get Span() As Double
@@ -55,8 +58,12 @@ Friend Function TrySolve(ByVal window As CCoupledPhaseWindow, ByRef seed() As Do
         ByRef solution() As Double) As Boolean
     mEvaluations = 0: mResultantRejections = 0: mInitialNorm = -1#: mDefectScale = 0#
     If window Is Nothing Or maximumCalls < 1 Then Exit Function
-    If mSpan <= 1# Then Exit Function
+    If mSpan < 1# Then Exit Function
     Set mWindow = window: Set mLoadProjection = New CCoupledLoadMinimaxProjection
+    mPhasePivot = 0
+    If mSpan = 1# Then
+        If Not PrepareFixedPhase() Then Exit Function
+    End If
     Dim residual() As Double, matrix() As Double, slope() As Double, initial() As Double
     Dim i As Long, rows As Long
     mCoordinateCount = UBound(seed): mLoadOrigin = seed(mCoordinateCount)
@@ -83,6 +90,30 @@ Friend Function TrySolve(ByVal window As CCoupledPhaseWindow, ByRef seed() As Do
     End If
     If Not solved Then Exit Function
     solution = mMapped: TrySolve = True
+End Function
+
+' Подготавливает исключение фазы с исходными осями шага или ортонормированным базисом плоскости.
+Private Function PrepareFixedPhase() As Boolean
+    Dim normal() As Double, column() As Double, i As Long, size As Long
+    mWindow.CopyFixedPhaseNormal normal: size = UBound(normal)
+    If size < 2 Then Exit Function
+    If mOrthogonalTrust Then
+        Dim space As New CCoupledNullSpace
+        ReDim column(1 To 1, 1 To size)
+        For i = 1 To size: column(1, i) = normal(i): Next i
+        If Not space.Prepare(column, size, 1) Then Exit Function
+        space.CopySingleReflector mPhaseReflector
+    Else
+        mPhasePivot = 1
+        For i = 2 To size
+            If Abs(normal(i)) > Abs(normal(mPhasePivot)) Then mPhasePivot = i
+        Next i
+        ReDim mPhaseRatios(1 To size)
+        For i = 1 To size
+            If i <> mPhasePivot Then mPhaseRatios(i) = -normal(i) / normal(mPhasePivot)
+        Next i
+    End If
+    PrepareFixedPhase = True
 End Function
 
 ' Исключает множитель нагрузки при чтении механических строк и накладывает сдвиг только для промежуточной стадии.
@@ -172,7 +203,7 @@ Private Function CorrectArc(ByRef initial() As Double, ByVal limit As Long, ByRe
         If StageConverged(old) Then CorrectArc = True: Exit Function
         origin = mMapped
         For i = 1 To UBound(initial): widths(i) = radius: Next i
-        If Not mWindow.TryLinearize(mMapped, widths, planes, bounds, count) Then Exit Function
+        If Not mWindow.TryLinearize(mMapped, widths, planes, bounds, count, fixedPhaseEliminated:=(mSpan = 1#)) Then Exit Function
         stepReady = MinimizeInWindow(optimizer, solution, matrix, residual, widths, planes, bounds, count, movement, predicted)
         projectStep = False
         If Not stepReady Then
@@ -234,7 +265,13 @@ Private Function MinimizeInWindow(ByVal optimizer As CCoupledMinimaxStep, ByRef 
     Dim trial() As Double, row() As Double, cut As Long, i As Long, excess As Double, gap As Double
     ReDim Preserve planes(1 To UBound(solution), 1 To count + MAXIMUM_CUTS), bounds(1 To count + MAXIMUM_CUTS)
     For cut = 0 To MAXIMUM_CUTS
-        If Not optimizer.TryMinimizeConstrained(matrix, residual, widths, planes, bounds, count, movement, predicted) Then Exit Function
+        If mOrthogonalTrust Then
+            If Not MinimizeInPhaseBasis(optimizer, matrix, residual, widths, planes, bounds, count, movement, predicted) Then Exit Function
+        ElseIf mPhasePivot > 0 Then
+            If Not MinimizeOnFixedPhase(optimizer, matrix, residual, widths, planes, bounds, count, movement, predicted) Then Exit Function
+        Else
+            If Not optimizer.TryMinimizeConstrained(matrix, residual, widths, planes, bounds, count, movement, predicted) Then Exit Function
+        End If
         If cut = MAXIMUM_CUTS Then Exit For
         trial = mMapped
         For i = 1 To UBound(solution): trial(i) = solution(i) + movement(i): Next i
@@ -247,6 +284,76 @@ Private Function MinimizeInWindow(ByVal optimizer As CCoupledMinimaxStep, ByRef 
         bounds(count) = GeomMax(0#, gap)
     Next cut
     MinimizeInWindow = True
+End Function
+
+' В ортонормированном базисе шаг остаётся на точной фазе и ограничивается по новым осям.
+Private Function MinimizeInPhaseBasis(ByVal optimizer As CCoupledMinimaxStep, ByRef matrix() As Double, _
+        ByRef residual() As Double, ByRef widths() As Double, ByRef planes() As Double, ByRef bounds() As Double, _
+        ByVal count As Long, ByRef movement() As Double, ByRef predicted As Double) As Boolean
+    Dim reducedMatrix() As Double, reducedPlanes() As Double, reducedWidths() As Double, reducedStep() As Double
+    Dim i As Long, j As Long, size As Long, rows As Long, dot As Double
+    size = UBound(widths): rows = UBound(residual)
+    ReDim reducedMatrix(1 To size - 1, 1 To rows), reducedWidths(1 To size - 1)
+    For j = 1 To rows
+        dot = 0#
+        For i = 1 To size: dot = dot + matrix(i, j) * mPhaseReflector(i): Next i
+        For i = 2 To size: reducedMatrix(i - 1, j) = matrix(i, j) - 2# * dot * mPhaseReflector(i): Next i
+    Next j
+    For i = 2 To size: reducedWidths(i - 1) = widths(i): Next i
+    If count > 0 Then
+        ReDim reducedPlanes(1 To size - 1, 1 To count)
+        For j = 1 To count
+            dot = 0#
+            For i = 1 To size: dot = dot + planes(i, j) * mPhaseReflector(i): Next i
+            For i = 2 To size: reducedPlanes(i - 1, j) = planes(i, j) - 2# * dot * mPhaseReflector(i): Next i
+        Next j
+    End If
+    If Not optimizer.TryMinimizeConstrained(reducedMatrix, residual, reducedWidths, reducedPlanes, bounds, count, _
+            reducedStep, predicted) Then Exit Function
+    dot = 0#: ReDim movement(1 To size)
+    For i = 2 To size: dot = dot + reducedStep(i - 1) * mPhaseReflector(i): Next i
+    movement(1) = -2# * dot * mPhaseReflector(1)
+    For i = 2 To size: movement(i) = reducedStep(i - 1) - 2# * dot * mPhaseReflector(i): Next i
+    MinimizeInPhaseBasis = True
+End Function
+
+' Исключает равенство фазы, сохраняя исходные ограничения всех компонентов доверительного шага.
+Private Function MinimizeOnFixedPhase(ByVal optimizer As CCoupledMinimaxStep, ByRef matrix() As Double, _
+        ByRef residual() As Double, ByRef widths() As Double, ByRef planes() As Double, ByRef bounds() As Double, _
+        ByVal count As Long, ByRef movement() As Double, ByRef predicted As Double) As Boolean
+    Dim reducedMatrix() As Double, reducedPlanes() As Double, reducedBounds() As Double
+    Dim reducedWidths() As Double, reducedStep() As Double
+    Dim i As Long, j As Long, index As Long, size As Long, rows As Long
+    size = UBound(widths): rows = UBound(residual)
+    If size < 2 Then Exit Function
+    ReDim reducedMatrix(1 To size - 1, 1 To rows), reducedWidths(1 To size - 1)
+    ReDim reducedPlanes(1 To size - 1, 1 To count + 2), reducedBounds(1 To count + 2)
+    For j = 1 To count: reducedBounds(j) = bounds(j): Next j
+    reducedBounds(count + 1) = widths(mPhasePivot): reducedBounds(count + 2) = widths(mPhasePivot)
+    For i = 1 To size
+        If i <> mPhasePivot Then
+            index = index + 1
+            reducedWidths(index) = widths(i)
+            For j = 1 To rows
+                reducedMatrix(index, j) = matrix(i, j) + mPhaseRatios(i) * matrix(mPhasePivot, j)
+            Next j
+            For j = 1 To count
+                reducedPlanes(index, j) = planes(i, j) + mPhaseRatios(i) * planes(mPhasePivot, j)
+            Next j
+            reducedPlanes(index, count + 1) = mPhaseRatios(i)
+            reducedPlanes(index, count + 2) = -mPhaseRatios(i)
+        End If
+    Next i
+    If Not optimizer.TryMinimizeConstrained(reducedMatrix, residual, reducedWidths, reducedPlanes, reducedBounds, _
+            count + 2, reducedStep, predicted) Then Exit Function
+    ReDim movement(1 To size): index = 0
+    For i = 1 To size
+        If i <> mPhasePivot Then
+            index = index + 1: movement(i) = reducedStep(index)
+            movement(mPhasePivot) = movement(mPhasePivot) + mPhaseRatios(i) * movement(i)
+        End If
+    Next i
+    MinimizeOnFixedPhase = True
 End Function
 
 ' Правка ранга один воспроизводит отклик в измеренном секущем направлении.
@@ -267,7 +374,7 @@ Private Function TrySecantTrial(ByVal optimizer As CCoupledMinimaxStep, ByRef so
     Dim planes() As Double, bounds() As Double, correction() As Double, count As Long, predicted As Double
     Dim current() As Double, unused() As Double, fraction As Double, cut As Long
     mMapped = origin
-    If Not mWindow.TryLinearize(origin, widths, planes, bounds, count) Then Exit Function
+    If Not mWindow.TryLinearize(origin, widths, planes, bounds, count, fixedPhaseEliminated:=(mSpan = 1#)) Then Exit Function
     If Not MinimizeInWindow(optimizer, solution, secant, residual, widths, planes, bounds, count, correction, predicted) Then Exit Function
     fraction = 1#
     For cut = 0 To 1

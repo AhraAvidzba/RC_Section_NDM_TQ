@@ -16,6 +16,12 @@ STANDARD = 'HollowColdCurrentWindowCoreAdaptivePhaseWidthRepeat20261220'
 COMPRESSION = 'HollowWindow155Native'
 ADJACENT = 'HollowColdCurrentWindowAdjacentInitial20261220'
 NARROW = 'HollowColdCurrentWindowNarrowGapProbe20261220'
+EXACT = 'HollowColdCurrentWindowExactElimination20261220'
+ORTHOGONAL = 'HollowReplayPhaseOrthogonalBox20261220'
+BUDGET = 'HollowReplayPhaseEvaluationBudget20261220'
+SHORT_STAGE = 'HollowReplayPhaseShortInitialStage20261220'
+REPLAY_GROWTH = 'HollowReplayPhaseStageGrowth20261220'
+COLD_GROWTH = 'HollowColdPhaseStageGrowth20261220'
 
 
 def compare_entrances(group, state, pilot):
@@ -73,15 +79,15 @@ def compare_entrances(group, state, pilot):
     return width, span
 
 
-def verify_adjacent_trial(arc, state, pilot, width, span, *, fixed_phase_norm=None):
+def verify_adjacent_trial(arc, state, pilot, name, width, span, *, fixed_phase_norm=None):
     """Подтверждает отказ соседнего окна и равновесия после возврата к обычному шагу."""
     narrow = fixed_phase_norm is not None
-    name = NARROW if narrow else ADJACENT
     case = pilot / name / 'Cases/full-34-1'
     passport = GUIDE['read'](case / 'NativeRun.json')
     assert passport['ReadOnly'] and passport['SearchSeconds'] == 240
     assert passport['CoreWindowContinuation'] and passport['ColdWindowHandoff'] and passport['UseAdjacentInitialWindow']
     assert passport.get('NarrowAdjacentWindow', False) == narrow
+    assert passport.get('ExactAdjacentPhase', False) == (name == EXACT)
     assert not (case / 'TestWindowPhase.csv').exists()
     assert not (pilot / name / 'docs/regression/CondensedPrefix.bin').exists()
     handoff, = np.loadtxt(case / 'TestColdWindowHandoff.csv', delimiter=',', ndmin=2)
@@ -132,6 +138,16 @@ def verify_independent_middle(group, state, width, span):
     projected = functions['T']['ProjectedLoad'](model, 'minimax')
     target = .5 * (1. + .5 * span) * width
     initial_norm = max(abs(projected.projector @ projected.read(axis * (target / scale))))
+    calls = {'residual': 0, 'jacobian': 0}
+
+    def counted(operation, key):
+        def measure(*args, **kwargs):
+            calls[key] += 1
+            return operation(*args, **kwargs)
+        return measure
+
+    projected.read = counted(projected.read, 'residual')
+    model.mechanical_jacobian = counted(model.mechanical_jacobian, 'jacobian')
     result = functions['homotopy'](projected, axis, target / scale, .25, 30.)
     assert result['reached'] == 1. and result['accepted'] and max(result['equilibrium'].values()) <= 1.
     assert 118. < result['factor'] < 119.
@@ -139,7 +155,84 @@ def verify_independent_middle(group, state, width, span):
     print(f'Независимая начальная приведённая невязка {initial_norm:.6f}.')
     print('Стадии снятия невязки и число поправок',
           [(row['reached'], row['evals']) for row in result['trace']])
+    print(f'Независимая поправка: {calls["residual"]} чтений невязки, {calls["jacobian"]} сборок касательной.')
     return initial_norm
+
+
+def verify_replayed_stages(state, pilot, width, span, norm):
+    """Сверяет опыт с разным числом вычислений на одной фазе и одном префиксе."""
+    for name, limit, expected in (
+            (ORTHOGONAL, 100, [[.25, 64, 64, 0], [.125, 64, 10, 1], [.3125, 62, 31, 1], [.59375, 30, 30, 0]]),
+            (BUDGET, 115, [[.25, 128, 128, 0], [.125, 128, 10, 1], [.3125, 128, 31, 1],
+                           [.59375, 128, 124, 1], [1., 11, 11, 0]]),
+            (SHORT_STAGE, 115, [[.125, 128, 10, 1], [.3125, 128, 31, 1],
+                                [.59375, 128, 124, 1], [1., 139, 139, 0]])):
+        case = pilot / name / 'Cases/full-34-1'
+        passport = GUIDE['read'](case / 'NativeRun.json')
+        assert passport['ReadOnly'] and passport['SearchSeconds'] == limit
+        assert passport['ReplayInitialWindow'] and passport['ExactAdjacentPhase'] and passport['OrthogonalPhaseTrust']
+        assert passport.get('ExtendFixedPhaseBudget', False) == (name != ORTHOGONAL)
+        assert passport.get('ShortFirstFixedPhaseStage', False) == (name == SHORT_STAGE)
+        assert not (case / 'TestWindowPhase.csv').exists()
+        fields = HOLLOW['WINDOW']['read_field_trace'](case / 'TestAcceptedBranch.bin')
+        assert fields.tobytes() == state[-2].tobytes()
+        trials = np.loadtxt(case / 'TestInitialWindowTrials.csv', delimiter=',', ndmin=2)
+        target = .5 * (1. + .5 * span) * width
+        np.testing.assert_allclose(1000. * trials[0, 3], target, atol=1.e-12, rtol=0.)
+        np.testing.assert_allclose(trials[0, 6], norm, atol=1.e-7, rtol=0.)
+        stages = np.loadtxt(case / 'TestFixedPhaseStages.csv', delimiter=',', ndmin=2)
+        np.testing.assert_array_equal(stages[:len(expected), [0, 2, 3, 5]], expected)
+        assert trials[0, 5] == (150. if name == ORTHOGONAL else 320.)
+        strength = passport['Strength']
+        assert strength[29] == 'OK' and strength[51] == 'TimeOut'
+        assert all(value is None for value in [*strength[37:44], strength[50]])
+        completed = stages[:len(expected)][stages[:len(expected), 5] == 1.]
+        print(f'{name}. Снято {max(completed[:, 0]):.3%} вспомогательной невязки на первой ширине.')
+
+
+def verify_limited_growth(arc, state, pilot, name, norm, limit, replay):
+    """Воспроизводит исходное равновесие после снятия вспомогательной невязки."""
+    case = pilot / name / 'Cases/full-34-1'
+    passport = GUIDE['read'](case / 'NativeRun.json')
+    assert passport['ReadOnly'] and passport['SearchSeconds'] == limit
+    assert passport['ExactAdjacentPhase'] and passport['OrthogonalPhaseTrust'] and passport['LimitFixedPhaseGrowth']
+    assert passport['ReplayInitialWindow'] == replay
+    stages = np.loadtxt(case / 'TestFixedPhaseStages.csv', delimiter=',', ndmin=2)
+    np.testing.assert_array_equal(stages[:5, [0, 3, 5]],
+                                  [[.125, 10, 1], [.3125, 31, 1], [.5, 11, 1], [.78125, 72, 1], [1., 112, 1]])
+    trials = np.loadtxt(case / 'TestInitialWindowTrials.csv', delimiter=',', ndmin=2)
+    assert trials[0, 7] == 1. and trials[0, 5] == 253.
+    np.testing.assert_allclose(trials[0, 6], norm, atol=1.e-7, rtol=0.)
+    rows = np.loadtxt(case / 'TestWindowPhase.csv', delimiter=',', ndmin=2)
+    first = rows[0]
+    assert first[0] == 48. and first[1] == 2. and first[7] <= 1.
+    np.testing.assert_allclose(first[9], first[4], atol=1.e-13, rtol=0.)
+    fields = HOLLOW['WINDOW']['read_field_trace'](case / 'TestAcceptedBranch.bin')
+    section, law, dense, offset, direction, prefix, _ = state
+    assert len(fields) > 48 and fields[:48].tobytes() == prefix.tobytes()
+    np.testing.assert_allclose(fields[48, 1], 118.313381401767, atol=1.e-10, rtol=0.)
+    anchor = law.coordinates(prefix[-1, 2:])
+    movement = law.coordinates(fields[48, 2:]) - anchor
+    axis = anchor - law.coordinates(prefix[-16, 2:])
+    length, axis_length = law.norm(movement), law.norm(axis)
+    projection = (law.norm(axis + movement)**2 - axis_length**2 - length**2) / (2. * axis_length)
+    np.testing.assert_allclose([length / 1000., projection / 1000.], first[8:10], atol=1.e-12, rtol=0.)
+    assert 0. < .5 * length <= projection and length <= 2000. * first[4]
+    for row in fields[48:]:
+        field = row[2:]
+        checked = arc['CHECK']['verify_trial'](section, law, dense, field, row[0] * offset + row[1] * direction)
+        assert checked['accepted'] and max(checked['equilibrium'].values()) <= 1.
+        arc['CHECK']['take'](section, law, dense, field)
+    strength = passport['Strength']
+    assert strength[29] == 'OK'
+    status = strength[51]
+    if status == 'TimeOut':
+        assert all(value is None for value in [*strength[37:44], strength[50]])
+    else:
+        assert status == 'OK' and .99 <= max(checked[key] for key in ('concrete', 'hoop', 'longitudinal')) <= 1.
+        np.testing.assert_allclose(strength[37], max(fields[:, 1]), atol=1.e-10, rtol=0.)
+    print(f'{name}. {status}, первый новый шаг λ = {fields[48, 1]:.9f}, подтверждено полей {len(fields)}.')
+    return fields
 
 
 def main():
@@ -159,10 +252,17 @@ def main():
         arc = group['ARC']
         width, span = compare_entrances(group, arc['original_history'](initial, ref, 48), pilot)
         norm = verify_independent_middle(group, arc['original_history'](initial, ref, 48), width, span)
-        adjacent = verify_adjacent_trial(arc, arc['original_history'](initial, ref, 48), pilot, width, span)
-        narrow = verify_adjacent_trial(arc, arc['original_history'](initial, ref, 48), pilot, width, span,
-                                       fixed_phase_norm=norm)
-        assert narrow.tobytes() == adjacent.tobytes()
+        adjacent = verify_adjacent_trial(arc, arc['original_history'](initial, ref, 48), pilot, ADJACENT, width, span)
+        for name in (NARROW, EXACT):
+            fields = verify_adjacent_trial(arc, arc['original_history'](initial, ref, 48), pilot, name, width, span,
+                                           fixed_phase_norm=norm)
+            assert fields.tobytes() == adjacent.tobytes()
+        verify_replayed_stages(arc['original_history'](initial, ref, 48), pilot, width, span, norm)
+        replayed = verify_limited_growth(arc, arc['original_history'](initial, ref, 48), pilot, REPLAY_GROWTH,
+                                         norm, 115, True)
+        cold = verify_limited_growth(arc, arc['original_history'](initial, ref, 48), pilot, COLD_GROWTH, norm, 240, False)
+        common = min(len(replayed), len(cold))
+        assert replayed[:common].tobytes() == cold[:common].tobytes()
 
 
 if __name__ == '__main__':

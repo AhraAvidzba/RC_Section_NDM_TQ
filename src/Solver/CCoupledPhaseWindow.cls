@@ -140,17 +140,27 @@ End Function
 
 ' Строит опоры обеих границ окна и конуса в масштабе линейной поправки без координаты нагрузки.
 Friend Function TryLinearize(ByRef coordinates() As Double, ByRef widths() As Double, _
-        ByRef planes() As Double, ByRef bounds() As Double, ByRef count As Long) As Boolean
+        ByRef planes() As Double, ByRef bounds() As Double, ByRef count As Long, _
+        Optional ByVal fixedPhaseEliminated As Boolean = False) As Boolean
     Dim advance As Double, length As Double, dual() As Double, cone() As Double
     If Not ReadMotion(coordinates, advance, length, dual) Or length <= 0# Then Exit Function
     ReDim planes(1 To UBound(widths), 1 To 3), bounds(1 To 3)
     count = 0
-    AppendPlane mForward, widths, mMaximum - advance, planes, bounds, count
-    AppendPlane mBackward, widths, advance - mMinimum, planes, bounds, count
+    If Not fixedPhaseEliminated Then
+        AppendPlane mForward, widths, mMaximum - advance, planes, bounds, count
+        AppendPlane mBackward, widths, advance - mMinimum, planes, bounds, count
+    End If
     ConeDerivative dual, length, cone
     AppendPlane cone, widths, advance - 0.5 * length, planes, bounds, count
     TryLinearize = True
 End Function
+
+' Возвращает нормаль точной фазы в независимых координатах поля.
+Friend Sub CopyFixedPhaseNormal(ByRef normal() As Double)
+    If Not mReady Or mMaximum <> mMinimum Or Not mPureLoadCoordinate Then _
+        Err.Raise 5, "CCoupledPhaseWindow", "Точная фазовая координата не подготовлена."
+    normal = mForward
+End Sub
 
 ' Читает дополнительную опору конуса на пробе, вышедшей за границу направления.
 Friend Function TryReadConeCut(ByRef coordinates() As Double, ByRef plane() As Double, ByRef excess As Double) As Boolean

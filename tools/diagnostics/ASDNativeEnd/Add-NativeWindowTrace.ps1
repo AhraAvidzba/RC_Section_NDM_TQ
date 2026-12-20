@@ -5,7 +5,11 @@ param(
     [Parameter(Mandatory)][string]$BranchWriter,
     [int]$RejectAfter = -1,
     [switch]$UseAdjacentInitialWindow,
-    [switch]$NarrowAdjacentWindow
+    [switch]$NarrowAdjacentWindow,
+    [switch]$ExactAdjacentPhase,
+    [switch]$OrthogonalPhaseTrust,
+    [switch]$ReplayInitialWindow,
+    [switch]$ExtendFixedPhaseBudget
 )
 
 # Заменяет единственную точку инструментирования и выявляет расхождение с исходником.
@@ -17,6 +21,11 @@ function Replace-SingleFragment([string]$Text, [string]$Before, [string]$After) 
 }
 
 $Source = $Source.Replace("`r`n", "`n")
+if ($ReplayInitialWindow) {
+    $site = '    CopyInitial fields, trace'
+    $Source = Replace-SingleFragment $Source $site ('    If designBranch Is Nothing Then TestLoadCondensedPrefix fields, trace' + "`n" + $site)
+    $Source += "`n" + (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'CondensedPrefix.txt') -Raw -Encoding UTF8).Replace("`r`n", "`n")
+}
 $site = '    Set fields = mFields: Set trace = mTrace'
 $Source = Replace-SingleFragment $Source $site ($site + "`n" + '    If mFields.Count > 0 Then TestWriteAcceptedBranch mFields, mTrace')
 $site = '    InitialWindowWidth = GeomMin(WINDOW_WIDTH, MedianStep(LONG_WINDOW))'
@@ -27,10 +36,15 @@ if ($NarrowAdjacentWindow) {
     $stage = '    corrector.Configure WINDOW_SPAN, (mode <> wcStages), (mode <> wcDirect), postPeak'
     $narrow = @'
     Dim testSpan As Double: testSpan = WINDOW_SPAN
-    If mFields.Count = mWindowFirstIndex Then testSpan = 1.01
-    corrector.Configure testSpan, (mode <> wcStages), (mode <> wcDirect), postPeak
+    If mFields.Count = mWindowFirstIndex Then testSpan = {SPAN}
+{BUDGET}
+    corrector.Configure testSpan, (mode <> wcStages), (mode <> wcDirect), postPeak, {ORTHOGONAL}
 '@
-    $Source = Replace-SingleFragment $Source $stage $narrow
+    $narrow = $narrow.Replace('{SPAN}', $(if ($ExactAdjacentPhase) { '1#' } else { '1.01' }))
+    $narrow = $narrow.Replace('{BUDGET}', $(if ($ExtendFixedPhaseBudget) {
+            '    If testSpan = 1# Then calls = 320'
+        } else { '' }))
+    $Source = Replace-SingleFragment $Source $stage ($narrow.Replace('{ORTHOGONAL}', $(if ($OrthogonalPhaseTrust) { 'True' } else { 'False' })))
     $trial = '            If ready Then ready = AcceptWindowTrial(previous, anchor, phase, origin, coordinate, width, spacing, factor, _' + "`n" +
         '                field, current, mode, revision, moved, forward)'
     $record = @'

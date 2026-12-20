@@ -10,6 +10,12 @@ param(
     [switch]$CoreWindowContinuation,
     [switch]$UseAdjacentInitialWindow,
     [switch]$NarrowAdjacentWindow,
+    [switch]$ExactAdjacentPhase,
+    [switch]$OrthogonalPhaseTrust,
+    [switch]$ReplayInitialWindow,
+    [switch]$ExtendFixedPhaseBudget,
+    [switch]$ShortFirstFixedPhaseStage,
+    [switch]$LimitFixedPhaseGrowth,
     [switch]$KeepStockPostTargetOrder,
     [switch]$NormalizeCorePostTargetStart,
     [switch]$ReadCapacityFields,
@@ -155,6 +161,14 @@ if ($CoreWindowContinuation -and (!$CoreWindowCorrection -or $KeepStockFieldCont
 }
 if ($UseAdjacentInitialWindow -and !$CoreWindowContinuation) { throw 'Соседняя начальная ширина проверяется в штатном окне.' }
 if ($NarrowAdjacentWindow -and !$UseAdjacentInitialWindow) { throw 'Узкий интервал проверяется внутри соседнего окна.' }
+if ($ExactAdjacentPhase -and !$NarrowAdjacentWindow) { throw 'Точная фаза проверяется на том же старте, что узкое окно.' }
+if ($OrthogonalPhaseTrust -and !$ExactAdjacentPhase) { throw 'Ортогональные координаты проверяются на точной фазе.' }
+if ($ReplayInitialWindow -and !$CoreWindowContinuation) { throw 'Записанный префикс восстанавливается штатным регулятором окна.' }
+if ($ExtendFixedPhaseBudget -and !$OrthogonalPhaseTrust) {
+    throw 'Бюджет точной фазы сравнивается в ортогональных координатах.'
+}
+if ($ShortFirstFixedPhaseStage -and !$ExtendFixedPhaseBudget) { throw 'Доли первой стадии сравниваются при одинаковом бюджете точной фазы.' }
+if ($LimitFixedPhaseGrowth -and !$ShortFirstFixedPhaseStage) { throw 'Рост доли сравнивается при одном и том же коротком старте.' }
 if ($KeepStockPostTargetOrder -and !$CoreWindowContinuation) {
     throw 'Штатный начальный шаг проверяется с рабочим выбором окна.'
 }
@@ -206,7 +220,9 @@ $Output = [IO.Directory]::CreateDirectory($Output).FullName
 $packetDirectory = [IO.Directory]::CreateDirectory((Join-Path $Output 'docs/regression')).FullName
 $case = [IO.Directory]::CreateDirectory((Join-Path $Output ('Cases/' + $CaseName))).FullName
 $packetNames = @('CondensedPrefix.bin')
-if ($ColdWindowHandoff) { $packetNames = @() }
+if ($ColdWindowHandoff) {
+    if (!$ReplayInitialWindow) { $packetNames = @() }
+}
 elseif ($TerminalWitness) { $packetNames += 'MaterialEndWitness.bin' }
 elseif ($ProbeSeeds) { $packetNames += 'WindowSeedWitnesses.bin' }
 elseif (!$FollowPhase) { $packetNames += 'HollowCompressionProbe.bin' }
@@ -796,7 +812,9 @@ if ($TerminalWitness -or $FollowPhase) {
         $continuation = & (Join-Path $PSScriptRoot 'Add-NativeWindowTrace.ps1') `
             -Source $currentContinuation -BranchWriter $testWriter `
             -RejectAfter $(if ($PSBoundParameters.ContainsKey('RejectWindowCandidateAfter')) { $RejectWindowCandidateAfter } else { -1 }) `
-            -UseAdjacentInitialWindow:$UseAdjacentInitialWindow -NarrowAdjacentWindow:$NarrowAdjacentWindow
+            -UseAdjacentInitialWindow:$UseAdjacentInitialWindow -NarrowAdjacentWindow:$NarrowAdjacentWindow `
+            -ExactAdjacentPhase:$ExactAdjacentPhase -OrthogonalPhaseTrust:$OrthogonalPhaseTrust `
+            -ReplayInitialWindow:$ReplayInitialWindow -ExtendFixedPhaseBudget:$ExtendFixedPhaseBudget
     }
     if ($ProfileStockField) {
         $continuation = & (Join-Path $PSScriptRoot 'Add-FieldCostProfile.ps1') -Source $continuation
@@ -922,6 +940,11 @@ if ($KeepStockPostTargetOrder) {
     }
     $codes.Remove('CTestMaterialPhaseEquations')
     $codes.Remove('CTestExactGroupProjectedLoad')
+}
+if ($ExactAdjacentPhase -and ($ReplayInitialWindow -or $ExtendFixedPhaseBudget)) {
+    $codes['CCoupledWindowCorrector'] = & (Join-Path $PSScriptRoot 'Add-FixedPhaseStageTrace.ps1') `
+        -Source $codes['CCoupledWindowCorrector'] -ExtendFixedPhaseBudget:$ExtendFixedPhaseBudget `
+        -ShortFirstFixedPhaseStage:$ShortFirstFixedPhaseStage -LimitFixedPhaseGrowth:$LimitFixedPhaseGrowth
 }
 if (!$SkipSourceExport) {
     $prepared = [IO.Directory]::CreateDirectory((Join-Path $Output 'Sources')).FullName
@@ -1076,6 +1099,12 @@ try {
         WindowSlopeByFieldDistance = [bool]$WindowSlopeByFieldDistance
         UseAdjacentInitialWindow = [bool]$UseAdjacentInitialWindow
         NarrowAdjacentWindow = [bool]$NarrowAdjacentWindow
+        ExactAdjacentPhase = [bool]$ExactAdjacentPhase
+        OrthogonalPhaseTrust = [bool]$OrthogonalPhaseTrust
+        ReplayInitialWindow = [bool]$ReplayInitialWindow
+        ExtendFixedPhaseBudget = [bool]$ExtendFixedPhaseBudget
+        ShortFirstFixedPhaseStage = [bool]$ShortFirstFixedPhaseStage
+        LimitFixedPhaseGrowth = [bool]$LimitFixedPhaseGrowth
         GrowthAfterCheapDefectStage = [bool]$GrowthAfterCheapDefectStage
         DefectGrowthAfterPeakOnly = [bool]$DefectGrowthAfterPeakOnly
         BoundDefectExtrapolation = [bool]$BoundDefectExtrapolation
