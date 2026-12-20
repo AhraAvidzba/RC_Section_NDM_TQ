@@ -1,6 +1,6 @@
 # ДЛЯ ТЕСТОВ. Проверяет прямое фазовое окно от принятой опоры или при холодном старте.
 param([Parameter(Mandatory)][string]$Source, [ValidateSet('1.5','2')][string]$Span = '1.5',
-    [switch]$NearPeakOnly, [switch]$FirstRefusal)
+    [switch]$NearPeakOnly, [switch]$FirstRefusal, [switch]$ContractedBeforeCorrection, [switch]$RetryContractedWidth)
 $ErrorActionPreference = 'Stop'
 
 function Edit-Once([string]$Code, [string]$Before, [string]$After) {
@@ -48,6 +48,16 @@ Private Function AdvanceContinuation(ByRef factor As Double) As Boolean
         mTestReserveWidth = 0#: mTestWindowNextAnchor = mFields.Count + 3
     End If
 '@)
+
+if ($ContractedBeforeCorrection) {
+    $site = '        mTestReserveWidth = 0#: mTestWindowNextAnchor = mFields.Count + 3' + "`n" + '    End If'
+    $Source = Edit-Once $Source $site ($site + "`n" +
+        '    If TestOpenContractedWindow(factor) Then AdvanceContinuation = True: Exit Function')
+}
+if ($RetryContractedWidth) {
+    $site = 'If TestTryRecordedWindow(factor, mTestReserveWidth) Then'
+    $Source = Edit-Once $Source $site 'If TestRecordedWindowWithSubdivision(factor, mTestReserveWidth) Then'
+}
 
 $site = '            '' После отказа геометрических поправок на спаде пробуем фазу по растягивающей координате ASD.'
 $admission = @'
@@ -115,4 +125,49 @@ Private Function TestTryRecordedWindow(ByRef factor As Double, ByVal requested A
     TestTryRecordedWindow = ready
 End Function
 '@
+if ($ContractedBeforeCorrection) {
+    $earlyHelper = @'
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' На поздней ветви переносит короткое окно перед перебором длинных фаз после заметного сокращения принятого шага.
+Private Function TestOpenContractedWindow(ByRef factor As Double) As Boolean
+    Dim index As Long: index = mFields.Count
+    If mPolicy.StopAfterFirstPeak Or mPeakIndex < mDesignIndex Or mDesignIndex <= 0 Then Exit Function
+    If index < mPeakIndex + 2 Or index < mTestWindowNextAnchor Or factor >= mPeak Then Exit Function
+    If mPeak - factor > mPolicy.PeakTolerance(mPeak) Then Exit Function
+    Dim last() As Double, anchor() As Double, previous() As Double, incoming As Double, earlier As Double
+    Dim fraction As Double, prior As Double
+    mTrace.ReadPoint index - 1, fraction, prior
+    If fraction <> 1# Or factor <= prior Then Exit Function
+    anchor = mFields(index): last = mFields(index - 1): previous = mFields(index - 2)
+    incoming = mSolver.SpatialFieldDistance(last, anchor)
+    earlier = mSolver.SpatialFieldDistance(previous, last)
+    If incoming <= 0# Or incoming > earlier / (2# ^ (MAX_STEP_CUTS \ 2)) Then Exit Function
+    TestOpenContractedWindow = TestTryRecordedWindow(factor, incoming)
+    If Not TestOpenContractedWindow Then mTestWindowNextAnchor = index + 3
+End Function
+'@
+    if ($RetryContractedWidth) {
+        $earlyHelper = Edit-Once $earlyHelper 'TestOpenContractedWindow = TestTryRecordedWindow(factor, incoming)' `
+            'TestOpenContractedWindow = TestRecordedWindowWithSubdivision(factor, incoming)'
+    }
+    $helper += $earlyHelper
+}
+if ($RetryContractedWidth) {
+    $helper += @'
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Перед возвратом к штатным фазам пробует два меньших окна на той же принятой истории.
+Private Function TestRecordedWindowWithSubdivision(ByRef factor As Double, ByVal width As Double) As Boolean
+    Dim cut As Long
+    For cut = 0 To 2
+        If mBudget.IsExpired Then Exit Function
+        If TestTryRecordedWindow(factor, width / (2# ^ cut)) Then
+            TestRecordedWindowWithSubdivision = True
+            Exit Function
+        End If
+    Next cut
+End Function
+'@
+}
 $Source + "`n" + $helper.Replace('{SPAN}', $Span)

@@ -23,7 +23,9 @@ def check_registry():
     """Не пропускает новый рецепт при расширении реестра."""
     source = (HERE.parents[1]/'src/Excel/CSectionTypeRegistry.cls').read_text(encoding='utf-8-sig')
     registered = set(re.findall(r'^\s*RegisterRecipe\s+"([^"]+)"',source,re.M))
-    assert registered == {'Rectangles',*(key for key in GEOMETRIES if key not in ('Rectangle','CompositeRectangles'))}
+    # Кольцо с отверстием и составное сечение настраиваются существующими рецептами.
+    variant_recipes = {'Rectangle': 'Rectangles', 'CompositeRectangles': 'Rectangles', 'Annulus': 'Circle'}
+    assert registered == {variant_recipes.get(geometry, geometry) for geometry in GEOMETRIES}
     assert list(SINGLE['COMPONENTS']) == list(MATRIX['COMPONENTS'])
 
 

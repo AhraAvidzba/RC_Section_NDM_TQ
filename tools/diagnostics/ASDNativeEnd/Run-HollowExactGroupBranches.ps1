@@ -14,12 +14,15 @@ param(
     [switch]$FollowWorksheetWindowReserve,
     [switch]$ColdWorksheetWindowReserve,
     [switch]$ColdWindowAtFirstRefusal,
+    [switch]$WindowBeforeCorrectionAfterContraction,
+    [switch]$RetryContractedWindowWidth,
     [ValidateSet('1.5','2')][string]$RecordedReserveSpan = '1.5',
     [switch]$CheckExpandedSecant,
     [switch]$UseRejectedSecantWidth,
     [switch]$CheckSecantBeforeCorrection,
     [switch]$CheckAnchorTangentAfterSecant,
     [switch]$CheckReboundSecant,
+    [switch]$RecoverContractedSecant,
     [switch]$DeferNearbyMaterialOnRebound,
     [switch]$UseCurrentSolverSources,
     [switch]$UseCurrentColdPhaseCore,
@@ -140,6 +143,12 @@ if ($ColdWorksheetWindowReserve -and ($ReplayWorksheetFieldsPath -or !$UseCurren
     throw 'Холодное сравнение резерва требует штатной ветви из действующих исходников.'
 }
 if ($ColdWindowAtFirstRefusal -and !$ColdWorksheetWindowReserve) { throw 'Ранний вход проверяется в холодном опыте с резервом окна.' }
+if ($WindowBeforeCorrectionAfterContraction -and (!$ColdWorksheetWindowReserve -and !$FollowWorksheetWindowReserve)) {
+    throw 'Ранний вход после сокращения шага требует включённого резерва окна.'
+}
+if ($RetryContractedWindowWidth -and !$WindowBeforeCorrectionAfterContraction) {
+    throw 'Повтор на меньшей ширине сравнивается при раннем входе в окно.'
+}
 if ($RecordedReserveSpan -ne '1.5' -and !$FollowWorksheetWindowReserve -and !$ColdWorksheetWindowReserve) {
     throw 'Ширина задаётся для активного опыта с резервом окна.'
 }
@@ -155,6 +164,9 @@ if ($CheckAnchorTangentAfterSecant -and !$CheckSecantBeforeCorrection) {
 }
 if ($CheckReboundSecant -and !$CheckSecantBeforeCorrection) {
     throw 'Резерв после возобновления роста требует ранней проверки секущей.'
+}
+if ($RecoverContractedSecant -and !$KeepStockPostTargetOrder) {
+    throw 'Проверка сокращённой секущей требует действующего порядка продолжения.'
 }
 if ($DeferNearbyMaterialOnRebound -and (!$UseCurrentColdPhaseCore -or $ReplayWorksheetFieldsPath)) {
     throw 'Перестановка фаз проверяется в холодном расчёте текущего решателя.'
@@ -1157,9 +1169,14 @@ if ($DeferNearbyMaterialOnRebound) {
     $codes['CCoupledFieldContinuation'] = & (Join-Path $PSScriptRoot 'Defer-NearbyMaterialOnRebound.ps1') `
         -Source $codes['CCoupledFieldContinuation']
 }
+if ($RecoverContractedSecant) {
+    $codes['CCoupledFieldContinuation'] = & (Join-Path $PSScriptRoot 'Add-ContractedSecantRecovery.ps1') `
+        -Source $codes['CCoupledFieldContinuation']
+}
 if ($ColdWorksheetWindowReserve) {
     $codes['CCoupledFieldContinuation'] = & (Join-Path $PSScriptRoot 'Add-RecordedWindowReserve.ps1') `
-        -Source $codes['CCoupledFieldContinuation'] -Span $RecordedReserveSpan -NearPeakOnly -FirstRefusal:$ColdWindowAtFirstRefusal
+        -Source $codes['CCoupledFieldContinuation'] -Span $RecordedReserveSpan -NearPeakOnly -FirstRefusal:$ColdWindowAtFirstRefusal `
+        -ContractedBeforeCorrection:$WindowBeforeCorrectionAfterContraction -RetryContractedWidth:$RetryContractedWindowWidth
 }
 if ($ReplayWorksheetFieldsPath) {
     $site = '    Set solver = CreateNewtonSolver(response, fc, ft, models, prepareJointArc)'
@@ -1188,7 +1205,8 @@ if ($ReplayWorksheetFieldsPath) {
 '@
         if ($FollowWorksheetWindowReserve) {
             $codes['CCoupledFieldContinuation'] = & (Join-Path $PSScriptRoot 'Add-RecordedWindowReserve.ps1') `
-                -Source $codes['CCoupledFieldContinuation'] -Span $RecordedReserveSpan
+                -Source $codes['CCoupledFieldContinuation'] -Span $RecordedReserveSpan `
+                -ContractedBeforeCorrection:$WindowBeforeCorrectionAfterContraction -RetryContractedWidth:$RetryContractedWindowWidth
         }
     }
     if ($ExportWorksheetMaterialReplay) {
@@ -1360,9 +1378,12 @@ try {
         CheckSecantBeforeCorrection = [bool]$CheckSecantBeforeCorrection
         CheckAnchorTangentAfterSecant = [bool]$CheckAnchorTangentAfterSecant
         CheckReboundSecant = [bool]$CheckReboundSecant
+        RecoverContractedSecant = [bool]$RecoverContractedSecant
         DeferNearbyMaterialOnRebound = [bool]$DeferNearbyMaterialOnRebound
         ColdWorksheetWindowReserve = [bool]$ColdWorksheetWindowReserve
         ColdWindowAtFirstRefusal = [bool]$ColdWindowAtFirstRefusal
+        WindowBeforeCorrectionAfterContraction = [bool]$WindowBeforeCorrectionAfterContraction
+        RetryContractedWindowWidth = [bool]$RetryContractedWindowWidth
         ColdWorksheetReserveSpan = $(if ($ColdWorksheetWindowReserve) { $RecordedReserveSpan } else { $null })
         CurrentSolverSources = [bool]$UseCurrentSolverSources
         CurrentColdPhaseCore = [bool]$UseCurrentColdPhaseCore
