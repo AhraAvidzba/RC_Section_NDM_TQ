@@ -11,6 +11,7 @@ HERE = Path(__file__).resolve().parent
 QY = run_path(str(HERE / 'Test-CoupledAnnulusQy.py'))
 FIXTURES = QY['FIXTURES']
 ARCHIVE = FIXTURES / 'CoupledAnnulusQyTensileProbes20261220.zip'
+NATIVE_ARCHIVE = FIXTURES / 'CoupledASDNativeTensileTrust20261220.zip'
 read_states = QY['read_states']
 
 
@@ -73,6 +74,39 @@ def verify_control(archive, label, reference, mask, prefix):
     assert archive.read(f'{label}/TestAcceptedBranch.bin') == reference.read(prefix + '/TestAcceptedBranch.bin')
 
 
+def verify_native_annulus(archive, experiment):
+    """Сверяет сокращённые пробы рабочего решателя на той же холодной истории."""
+    passport = json.loads(archive.read('Annulus/NativeRun.json'))
+    assert passport['ReadOnly'] and passport['SourceSHA256'] == QY['SOURCE_SHA']
+    assert passport['TraceTensilePhase'] and not passport['PreferHalfTensilePhase'] and not passport['KeepTensileTrustTrial']
+    assert passport['WorksheetPath']['Mask'] == 32 and passport['SearchSeconds'] == 240
+    assert passport['Strength'][51] == 'TimeOut'
+    assert all(value is None for value in [*passport['Strength'][37:44], passport['Strength'][50]])
+    fields = read_states(archive.read('Annulus/TestAcceptedBranch.bin'))
+    reference = read_states(experiment.read('TrustOnly/TestAcceptedBranch.bin'))
+    assert 97 <= len(fields) <= len(reference) and fields == reference[:len(fields)]
+    for index in (48, 59):
+        native = read_probes(archive, 'Annulus', index)
+        tested = read_probes(experiment, 'TrustOnly', index)
+        assert [row[:11] for row in native] == [row[:11] for row in tested]
+    print(f'Рабочий ASD повторил {len(fields)} полей кольца и обе последовательности растягивающих проб.')
+
+
+def verify_native_hollow(archive, experiment):
+    """Сверяет ранее подтверждённое материальное окончание на полом прямоугольнике."""
+    base = 'Hollow34StepEconomy20261219/FrozenFirst/HollowColdWidthMemoryRepeat20261220/Cases/full-34-1'
+    native = json.loads(archive.read('Hollow/NativeRun.json'))
+    baseline = json.loads(experiment.read(f'{base}/NativeRun.json'))
+    assert native['ReadOnly'] and native['CurrentSolverSources'] and native['SearchSeconds'] == 240
+    assert native['WorksheetPath']['Mask'] == 34 and native['WorksheetPath']['DropPercent'] is None
+    assert native['WorksheetPath']['Loads'] == [-100., -8., 3., 1., 12., -9.]
+    assert native['Strength'][29] == native['Strength'][51] == baseline['Strength'][51] == 'OK'
+    assert native['Strength'][37:44] == baseline['Strength'][37:44]
+    assert native['Strength'][50] == baseline['Strength'][50]
+    assert archive.read('Hollow/TestAcceptedBranch.bin') == experiment.read(f'{base}/TestAcceptedBranch.bin')
+    print('Рабочий ASD повторил предел по хомуту и все 89 полей полого прямоугольника.')
+
+
 if __name__ == '__main__':
     with ZipFile(ARCHIVE) as archive, ZipFile(QY['COLD_LATE_MATERIAL_ARCHIVE']) as baseline:
         verify_annulus(archive, baseline)
@@ -80,4 +114,8 @@ if __name__ == '__main__':
             verify_control(archive, 'All6', all6, 63, 'All6')
         with ZipFile(FIXTURES / 'CoupledStandardRecentWidthRegression20261220.zip') as circle:
             verify_control(archive, 'Circle', circle, 49, 'Runs/CircleStock')
+        with ZipFile(NATIVE_ARCHIVE) as native:
+            verify_native_annulus(native, archive)
+            with ZipFile(FIXTURES / 'CoupledStandardHollowRecentWidth20261220.zip') as hollow:
+                verify_native_hollow(native, hollow)
     print('Контроль All6 на кольце и N+Qx+Qy на сплошном круге воспроизвёл прежние пределы.')

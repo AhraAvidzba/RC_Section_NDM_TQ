@@ -6526,6 +6526,7 @@ End Function
 ' Корректирует пробу на заданной плоскости или нелинейной материальной координате. Приёмка проверяет полное равновесие.
 ' Прогноз сокращения невязки относится к одной исходной пробе и позволяет продолжению уменьшить шаг.
 ' Положительный радиус относительно принятого поля ограничивает минимакс-поправки внутри локальной окрестности.
+' Положительный trustOnlyCalls ограничивает доверительный этап прямоугольной поправки без перехода к минимаксу.
 Friend Function TryGuidedEquilibrium(ByRef base() As Double, ByRef direction() As Double, _
         ByRef projection() As Double, ByVal coordinate As Double, ByVal guess As Double, _
         ByRef factor As Double, ByRef prediction() As Double, ByVal increment As Double, ByVal absoluteTolerance As Double, _
@@ -6537,7 +6538,7 @@ Friend Function TryGuidedEquilibrium(ByRef base() As Double, ByRef direction() A
         Optional ByVal affineFieldForecast As Boolean = False, Optional ByVal maximumFieldCalls As Long = 0, _
         Optional ByVal rectangularFieldCorrection As Boolean = False, Optional ByVal requireNondecreasingLoad As Boolean = False, _
         Optional ByVal balanceLinearPhase As Boolean = False, _
-        Optional ByVal windowCorrector As CCoupledWindowCorrector = Nothing) As Boolean
+        Optional ByVal windowCorrector As CCoupledWindowCorrector = Nothing, Optional ByVal trustOnlyCalls As Long = 0) As Boolean
     If mHybridActive Then Err.Raise 5, , "Внутренняя проба уже активна."
     If rectangularFieldCorrection Then
         If fullSectionCorrection Or checkSeed Or constraint Is Nothing Or acceptedFieldRadius <= 0# Or acceptedLambda <= 0# Then _
@@ -6548,6 +6549,9 @@ Friend Function TryGuidedEquilibrium(ByRef base() As Double, ByRef direction() A
                 Not TypeOf constraint Is CCoupledFieldPhaseControl Then _
             Err.Raise 5, "CCoupledNewtonSolver", "Оконной поправке нужны пространственная фаза и свободный множитель нагрузки."
     End If
+    If trustOnlyCalls < 0 Or (trustOnlyCalls > 0 And _
+            (Not rectangularFieldCorrection Or requireNondecreasingLoad Or Not windowCorrector Is Nothing)) Then _
+        Err.Raise 5, , "Доверительная проба применяется к прямоугольной поправке со свободным множителем."
     If loadProjection <> 0# Then
         If Not fullSectionCorrection Or useStrainMetric Or Not constraint Is Nothing Then _
             Err.Raise 5, "CCoupledNewtonSolver", "Совместная дуга требует линейной плоскости полного корректора."
@@ -6584,7 +6588,7 @@ Friend Function TryGuidedEquilibrium(ByRef base() As Double, ByRef direction() A
         If Not checkSeed And Not mFieldConstraint Is Nothing And acceptedFieldRadius > 0# And acceptedLambda > 0# Then
             If Not TryReducedFieldCorrection(increment, maxIterations, solution, acceptedFieldRadius, acceptedLambda, _
                     affineFieldForecast, maximumFieldCalls, rectangularFieldCorrection, requireNondecreasingLoad, _
-                    windowCorrector) Then GoTo Finished
+                    windowCorrector, trustOnlyCalls) Then GoTo Finished
         Else
             If Not TryBoundedCompressionStep(increment, maxIterations, solution, 0, fieldRadius:=acceptedFieldRadius, _
                     centerRadiusAtAccepted:=(acceptedFieldRadius > 0#), checkSeed:=checkSeed, _
@@ -9970,7 +9974,7 @@ Private Function TryReducedFieldCorrection(ByVal strainStep As Double, ByVal pas
         ByRef solution() As Double, ByVal fieldRadius As Double, ByVal acceptedLambda As Double, _
         Optional ByVal affineForecast As Boolean = False, Optional ByVal maximumCalls As Long = 0, _
         Optional ByVal rectangular As Boolean = False, Optional ByVal requireNondecreasingLoad As Boolean = False, _
-        Optional ByVal windowCorrector As CCoupledWindowCorrector = Nothing) As Boolean
+        Optional ByVal windowCorrector As CCoupledWindowCorrector = Nothing, Optional ByVal trustOnlyCalls As Long = 0) As Boolean
     If mFieldConstraint Is Nothing Or strainStep <= 0# Or fieldRadius <= 0# Then Exit Function
     mReducedFieldDetails = "подготовка исходной системы"
     Dim savedSeed() As Double, savedScales() As Double, changed As Boolean, succeeded As Boolean
@@ -10131,10 +10135,16 @@ Private Function TryReducedFieldCorrection(ByVal strainStep As Double, ByVal pas
             acceptance, rows, requireNonnegativeLast:=True)
     ElseIf rectangular Then
         Set squareSystem = system: Set acceptance = system ' Прямая минимизация всех проектированных слабых строк, шести сил и того же скалярного условия сохраняет окончательную физическую приёмку.
-        solved = hybrid.TrySolveLeastSquaresTrust(squareSystem, normalized, GeomMax(1, remainingCalls \ 2), GeomMax(1, remainingSteps \ 2), 0.5, _
+        Dim trustCalls As Long, trustSteps As Long
+        trustCalls = GeomMax(1, remainingCalls \ 2): trustSteps = GeomMax(1, remainingSteps \ 2)
+        If trustOnlyCalls > 0 Then
+            trustCalls = GeomMin(trustCalls, trustOnlyCalls): trustSteps = GeomMin(trustSteps, trustOnlyCalls)
+        End If
+        solved = hybrid.TrySolveLeastSquaresTrust(squareSystem, normalized, trustCalls, trustSteps, 0.5, _
             squareResult, relativeDifferenceStep:=0#, acceptance:=acceptance, residualCount:=rows)
         Dim minimax As CCoupledHybridSolver, minimaxInitial() As Double, minimaxResult() As Double, minimaxDetails As String
-        If Not solved And hybrid.HasBestPoint And remainingCalls > hybrid.FunctionCalls And remainingSteps > hybrid.Steps Then
+        If trustOnlyCalls = 0 And Not solved And hybrid.HasBestPoint And _
+                remainingCalls > hybrid.FunctionCalls And remainingSteps > hybrid.Steps Then
             minimaxInitial = squareResult: Set minimax = New CCoupledHybridSolver
             solved = minimax.TrySolveMinimaxReserve(squareSystem, minimaxInitial, remainingCalls - hybrid.FunctionCalls, _
                 remainingSteps - hybrid.Steps, minimaxResult, acceptance, rows)
@@ -10159,6 +10169,7 @@ Private Function TryReducedFieldCorrection(ByVal strainStep As Double, ByVal pas
     hybridDetails = hybridDetails & "; control_readable=" & CStr(readable) & "; prefer_affine=" & CStr(preferAffine) & _
         "; secant_control=" & CStr(secantValue) & "; affine_control=" & CStr(affineValue)
     mReducedFieldDetails = "независимое нелинейное решение" & hybridDetails
+    If trustOnlyCalls > 0 And Not solved Then GoTo RestoreContext
     If windowCorrector Is Nothing Then
         If Not hybrid.HasBestPoint Then GoTo RestoreContext
     End If

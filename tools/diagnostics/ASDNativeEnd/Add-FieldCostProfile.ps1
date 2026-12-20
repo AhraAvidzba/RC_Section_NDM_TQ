@@ -91,7 +91,10 @@ $end = $Source.IndexOf('End Function', $start)
 if ($end -lt 0) { throw 'Недоступен конец поправки по исходящему направлению.' }
 $outgoing = $Source.Substring($start, $end - $start)
 $probes = $outgoing
-$site = '    For cut = 1 To MAX_STEP_CUTS \ 2'
+$nativeTrustProbe = $outgoing.Contains('trustOnlyCalls:=trustProbeCalls')
+$loopStart = if ($nativeTrustProbe) { '    For probeIndex = firstProbe To MAX_STEP_CUTS \ 2' } else { '    For cut = 1 To MAX_STEP_CUTS \ 2' }
+$loopEnd = if ($nativeTrustProbe) { '    Next probeIndex' } else { '    Next cut' }
+$site = $loopStart
 $probes = Replace-SingleFragment $probes $site (
     '    Dim testStart As Double, testCalls As Long, testSolved As Boolean' + "`n" +
     '    Dim testFactor As Double, testDistance As Double, testAdvance As Double' + "`n" + $site)
@@ -123,7 +126,8 @@ $probes = Replace-SingleFragment $probes $site ($site + "`n" +
     '        testFactor = 0#: testDistance = 0#: testAdvance = 0#')
 $site = '            If mSolver.TryGuidedEquilibrium(mOffset, mDirection, plane, target, guess, trialFactor, predicted, stepWidth, _'
 $probes = Replace-SingleFragment $probes $site $site.Replace('If mSolver.', 'testSolved = mSolver.')
-$site = '                    acceptedFieldRadius:=stepWidth, acceptedLambda:=factor, rectangularFieldCorrection:=True) Then'
+$site = if ($nativeTrustProbe) { '                    trustOnlyCalls:=trustProbeCalls) Then' }
+    else { '                    acceptedFieldRadius:=stepWidth, acceptedLambda:=factor, rectangularFieldCorrection:=True) Then' }
 $guided = $site.Replace(' Then','')
 if ($PreferHalfTensilePhase) { $guided = $guided.Replace('True)', 'True, maximumFieldCalls:=testCallLimit)') }
 $probes = Replace-SingleFragment $probes $site ($guided + "`n" +
@@ -136,9 +140,9 @@ $probes = Replace-SingleFragment $probes $site ($site + "`n" + '                
 $site = '                                TryProjectedOutgoing = True'
 $probes = Replace-SingleFragment $probes $site ($site + "`n" +
     '                                TestReportProjectedProbe tensilePhase, cut, stepWidth, guess, trialFactor, distance, advance, testCalls, testSolved, True, testStart')
-$site = '            mSolver.DiscardStep' + "`n" + '        End If' + "`n" + '    Next cut'
-$probes = Replace-SingleFragment $probes $site ($site.Replace('    Next cut', (
-    '        TestReportProjectedProbe tensilePhase, cut, stepWidth, guess, testFactor, testDistance, testAdvance, testCalls, testSolved, False, testStart' + "`n" + '    Next cut')))
+$site = '            mSolver.DiscardStep' + "`n" + '        End If' + "`n" + $loopEnd
+$probes = Replace-SingleFragment $probes $site ($site.Replace($loopEnd, (
+    '        TestReportProjectedProbe tensilePhase, cut, stepWidth, guess, testFactor, testDistance, testAdvance, testCalls, testSolved, False, testStart' + "`n" + $loopEnd)))
 if ($PreferHalfTensilePhase) {
     $probes = Replace-SingleFragment $probes '    Next cut' '    Next testSlot'
 }

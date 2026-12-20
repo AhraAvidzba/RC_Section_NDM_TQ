@@ -24,6 +24,7 @@ Private Const DESCENDING_SECANT_GROWTH As Double = 1.5
 Private Const ORDINARY_CORRECTION_ITERATIONS As Long = 6
 Private Const REPEAT_TENSION_PHASE_ATTEMPT As Long = -3
 Private Const TENSION_PHASE_GROWTH As Double = 1.15
+Private Const TENSION_TRUST_PROBE_CALLS As Long = 24 ' Короткая проба полной ширины при наблюдаемом повороте.
 Private Const WINDOW_SLOWDOWN As Double = 0.125 ' Доля двух предыдущих приращений и наклонов, при которой меняется фаза.
 Private Const WINDOW_WIDTH As Double = 0.00025 ' Начальный потолок ширины в единицах относительной деформации.
 Private Const WINDOW_SPAN As Double = 1.5 ' Верхняя граница фазового продвижения в долях ширины.
@@ -1961,9 +1962,18 @@ Private Function TryProjectedOutgoing(ByRef previous() As Double, ByRef anchor()
 
     Dim stepWidth As Double, guess As Double, target As Double, trialFactor As Double
     Dim predicted() As Double, field() As Double, actual() As Double, distance As Double, advance As Double, reference As Double
-    Dim constraint As CCoupledFieldPhaseControl, i As Long, cut As Long
-    For cut = 1 To MAX_STEP_CUTS \ 2
+    Dim constraint As CCoupledFieldPhaseControl, i As Long, cut As Long, probeIndex As Long
+    Dim firstProbe As Long, trustProbeCalls As Long
+    firstProbe = 1
+    If tensilePhase And initialWidthFactor > 1# Then
+        If ProjectedTensionTurn(previous, anchor, last, lastLength, slope, lastLength * initialWidthFactor) Then firstProbe = 0
+    End If
+    For probeIndex = firstProbe To MAX_STEP_CUTS \ 2
         If mBudget.IsExpired Then Exit Function
+        cut = probeIndex: trustProbeCalls = 0
+        ' После короткой пробы полной ширины проверяем половину. При отказе полная ширина получает весь бюджет.
+        If probeIndex = 0 Then cut = 1: trustProbeCalls = TENSION_TRUST_PROBE_CALLS
+        If firstProbe = 0 And probeIndex >= 1 And probeIndex <= 2 Then cut = 3 - probeIndex
         stepWidth = lastLength * initialWidthFactor / (2# ^ (cut - 1)): guess = factor + stepWidth * slope
         If guess > 0# And guess <= mMaximum Then
             predicted = anchor: target = 0#
@@ -1973,7 +1983,8 @@ Private Function TryProjectedOutgoing(ByRef previous() As Double, ByRef anchor()
             Set constraint = New CCoupledFieldPhaseControl: constraint.Initialize plane, target
             If mSolver.TryGuidedEquilibrium(mOffset, mDirection, plane, target, guess, trialFactor, predicted, stepWidth, _
                     mAbsolute, mRelative, mIterations, constraint:=constraint, refinedControl:=True, _
-                    acceptedFieldRadius:=stepWidth, acceptedLambda:=factor, rectangularFieldCorrection:=True) Then
+                    acceptedFieldRadius:=stepWidth, acceptedLambda:=factor, rectangularFieldCorrection:=True, _
+                    trustOnlyCalls:=trustProbeCalls) Then
                 mSolver.CopyTrial field, actual
                 distance = mSolver.SpatialFieldDistance(anchor, field)
                 If trialFactor > 0# And trialFactor <= mMaximum And distance <= 2# * stepWidth And mSolver.GoverningMaterialUse(False) <= 1# Then
@@ -1990,7 +2001,30 @@ Private Function TryProjectedOutgoing(ByRef previous() As Double, ByRef anchor()
             End If
             mSolver.DiscardStep
         End If
-    Next cut
+    Next probeIndex
+End Function
+
+' Определяет поворот по двум принятым шагам до прогноза очередной растягивающей фазы.
+Private Function ProjectedTensionTurn(ByRef previous() As Double, ByRef anchor() As Double, _
+        ByVal last As Double, ByVal lastLength As Double, ByVal slope As Double, ByVal width As Double) As Boolean
+    If mFields.Count < mVariableStart + 3 Then Exit Function
+    Dim earlier() As Double, advance As Double, reference As Double, earlierLength As Double
+    earlier = mFields(mFields.Count - 2)
+    If mSolver.SpatialIncrementAdvances(earlier, previous, anchor, advance, reference) Then
+        ' При повороте свыше 45 градусов поперечная составляющая приращения больше продольной.
+        If 2# * advance * advance < lastLength * lastLength Then ProjectedTensionTurn = True: Exit Function
+    End If
+    If slope >= 0# Then Exit Function
+    Dim fraction As Double, older As Double, earlierSlope As Double, turningDistance As Double
+    mTrace.ReadPoint mFields.Count - 2, fraction, older
+    If fraction <> 1# Or older <= last Then Exit Function
+    earlierLength = mSolver.SpatialFieldDistance(earlier, previous)
+    If earlierLength <= 0# Then Exit Function
+    earlierSlope = (last - older) / earlierLength
+    If slope <= earlierSlope Then Exit Function
+    ' Наклоны секущих относятся к серединам приращений. Расстояние до нулевого наклона отсчитывается от опоры.
+    turningDistance = -slope * (lastLength + earlierLength) / (2# * (slope - earlierSlope)) - 0.5 * lastLength
+    ProjectedTensionTurn = (2# * turningDistance <= width)
 End Function
 
 ' Локализует пересечённый материал основного или уточняемого шага без принятия недопустимой фазовой пробы.

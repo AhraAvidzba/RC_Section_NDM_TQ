@@ -436,9 +436,11 @@ if ($UseCurrentSolverSources) {
 }
 $materialOrderRevision = if ($PreferCloserMaterialOnContraction -or $AdvanceNearbyMaterialOnSlowdown) { '120bfc6' } else { $null }
 $widthOrderRevision = if ($PreferRecentStockWidth -and !$materialOrderRevision) { 'a0e29fd' } else { $null }
+$tensileTrialRevision = if ($PreferHalfTensilePhase) { '9e98932' } else { $null }
 if ($UseCurrentColdPhaseCore) {
     # Исторические варианты переставляют пробы в исходнике до включения правила в ядро.
-    $continuationRevision = if ($materialOrderRevision) { $materialOrderRevision } else { $widthOrderRevision }
+    $continuationRevision = if ($materialOrderRevision) { $materialOrderRevision }
+        elseif ($widthOrderRevision) { $widthOrderRevision } else { $tensileTrialRevision }
     $currentContinuation = Read-Code (Join-Path $root 'src/Solver/CCoupledFieldContinuation.cls') $continuationRevision
     $merged = & (Join-Path $PSScriptRoot 'Use-CurrentColdPhaseCore.ps1') `
         -Continuation $codes['CCoupledFieldContinuation'] -Newton $codes['CCoupledNewtonSolver'] `
@@ -1083,7 +1085,8 @@ if ($AcceptedPhaseRadius -and !$CoreWindowCorrection) {
 if ($KeepStockPostTargetOrder -or $ProbeYieldTurn -or $ColdYieldEntrance) {
     # В штатной сборке меняется только запись принятых полей и переключений.
     foreach ($name in 'CCoupledNewtonSolver', 'CCoupledProjectedEquations') {
-        $codes[$name] = Read-Code (Join-Path $root "src/Solver/$name.cls")
+        $revision = if ($name -eq 'CCoupledNewtonSolver') { $tensileTrialRevision } else { $null }
+        $codes[$name] = Read-Code (Join-Path $root "src/Solver/$name.cls") $revision
     }
     $codes.Remove('CTestMaterialPhaseEquations')
     $codes.Remove('CTestExactGroupProjectedLoad')
