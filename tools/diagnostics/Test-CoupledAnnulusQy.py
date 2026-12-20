@@ -16,6 +16,7 @@ REPLAY_ARCHIVE = FIXTURES / 'CoupledAnnulusQyFieldReplay20261220.zip'
 SECANT_ARCHIVE = FIXTURES / 'CoupledAnnulusQySecant20261220.zip'
 CUT_WIDTH_ARCHIVE = FIXTURES / 'CoupledAnnulusQyCutWidth20261220.zip'
 EARLY_SECANT_ARCHIVE = FIXTURES / 'CoupledAnnulusQyEarlySecant20261220.zip'
+FEASIBILITY_ARCHIVE = FIXTURES / 'CoupledAnnulusQyFeasibility20261220.zip'
 SOURCE_SHA = 'B8ADD0B448F91965F5FF1FEF819B62F8F44577D0B0AB5E9B39EED6E04BBCFC43'
 NUMBER = r'([-+]?\d+(?:\.\d*)?(?:[Ee][-+]?\d+)?)'
 
@@ -215,6 +216,40 @@ def verify_early_secant(archive, previous):
         print(f'OpenSees от поля {anchor}: {count} новых равновесий, максимум λ = {peak:.9f}.')
 
 
+def verify_feasibility(archive):
+    cases = (
+        ('Audit', 1., 4, 169.64741272380317),
+        ('Vector', 1., 10, 170.3932044661107),
+        ('Forces', 1., 26, 177.44152589992925),
+        ('Reserve90', .90, 92, 178.62592667533326),
+        ('Reserve97', .97, 107, 199.44669715054826),
+        ('Timed97', .97, 308, 205.16633126886066),
+    )
+    histories = {}
+    for name, preferred, count, peak in cases:
+        data = json.loads(archive.read(f'{name}.json'))
+        assert data['start_history'] == 84 and data['feasible_corrector']
+        assert len(data['accepted']) == count and isclose(data['maximum_admissible_lambda'], peak, rel_tol=1.e-12)
+        assert data.get('preferred_residual', 1.) == preferred
+        assert data['criterion_checks'] >= (count if data['vectorized_criteria'] else 0)
+        assert data.get('criterion_witness_error', 0.) < 1.e-10
+        for state in data['accepted']:
+            assert 0 < state['lam'] and 0 <= state['use'] <= 1.
+            assert 0 <= max(state['weak'], state['force_error']) <= preferred * state['tolerance']
+            assert abs(state['phase_error']) <= 1.e-4 * state['step']
+        histories[name] = data
+    assert histories['Audit']['timings']['criteria'] > 50.
+    assert histories['Vector']['timings']['criteria'] < .5
+    assert histories['Forces']['resultant_constraints']
+    timed = histories['Timed97']
+    reserve = histories['Reserve97']['accepted']
+    assert timed['accepted'][:len(reserve)] == reserve
+    assert timed['status'] == 'small_step_without_local_equilibrium' and timed['seconds'] < timed['requested_seconds']
+    assert max(row['lam'] for row in timed['accepted']) > timed['accepted'][-1]['lam']
+    assert max(row['use'] for row in timed['accepted']) < .30
+    print('OpenSees на той же опоре: 308 равновесий с запасом по невязке, максимум λ = 205.166331.')
+
+
 def main():
     with ZipFile(FIXTURES / 'CircleOpening20261219.zip') as source, ZipFile(ARCHIVE) as archive:
         reference = json.loads(source.read('AnnulusAll6Verified/full-63-1/InputToResults.json'))
@@ -249,6 +284,8 @@ def main():
             verify_cut_width(cut_width, recorded, full)
             with ZipFile(EARLY_SECANT_ARCHIVE) as early:
                 verify_early_secant(early, cut_width.read('Cold/TestAcceptedBranch.bin'))
+        with ZipFile(FEASIBILITY_ARCHIVE) as feasibility:
+            verify_feasibility(feasibility)
 
 
 if __name__ == '__main__':
