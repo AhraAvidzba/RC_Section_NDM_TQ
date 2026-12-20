@@ -1693,7 +1693,8 @@ End Function
 
 ' Уточняет исходный кандидат до принятия истории. Сохраняет активное ограничение, равновесие и направление шага.
 Private Function TryRefineMaterialEvent(ByVal material As CCoupledFieldMaterialControl, ByRef phase() As Double, _
-        ByVal coordinate As Double, ByVal priorFactor As Double, ByRef field() As Double, ByRef factor As Double) As Boolean
+        ByVal coordinate As Double, ByVal priorFactor As Double, ByRef field() As Double, ByRef factor As Double, _
+        Optional ByVal retargetWithinBand As Boolean = False) As Boolean
     Dim correction() As Double, anchor() As Double, trial() As Double, verified() As Double, actual() As Double
     Dim width As Double, distance As Double, lower As Double, upper As Double, part As Double
     Dim i As Long, attempt As Long, candidate As Double, solved As Double, remaining As Double, estimate As Double
@@ -1723,6 +1724,14 @@ Private Function TryRefineMaterialEvent(ByVal material As CCoupledFieldMaterialC
         If distance <= 0# Or distance > 2# * width Or advance + extent < 0.5 * distance Then GoTo NextFraction
         mSolver.DiscardStep
         mMaterialCorrections = mMaterialCorrections + 1
+        If retargetWithinBand Then
+            ' Управляющая строка оценивает нагрузку при фактической деформации пробного поля в численной полосе предела.
+            Dim trialStrain As Double
+            If Not material.TryValueAt(trial, trialStrain) Then GoTo NextFraction
+            If trialStrain <= 0# Or trialStrain > material.LimitValue Then GoTo NextFraction
+            If Not mPolicy.IsMaterialStrainLocalized(trialStrain / material.LimitValue) Then GoTo NextFraction
+            material.SetTarget trialStrain
+        End If
         If Not mSolver.TryGuidedEquilibrium(mOffset, mDirection, phase, coordinate, candidate, solved, trial, width, _
                 mAbsolute, mRelative, 0, checkSeed:=True, constraint:=material, refinedControl:=True) Then GoTo NextFraction
         If solved <> candidate Then GoTo NextFraction
@@ -1936,6 +1945,19 @@ Private Function TryCandidateMaterialEvent(ByRef field() As Double, ByRef factor
                         TryCandidateMaterialEvent = TryRefineMaterialEvent(material, phase, coordinate, priorFactor, field, factor)
                         If Not TryCandidateMaterialEvent Then
                             TryCandidateMaterialEvent = TryDampedMaterialEvent(material, phase, coordinate, priorFactor, field, factor)
+                        End If
+                        If Not TryCandidateMaterialEvent And Not mBudget.IsExpired Then
+                            ' После отказа прежних поправок восстанавливаем исходное поле на том же материальном префиксе.
+                            material.SetTarget value
+                            mSolver.DiscardStep
+                            If mSolver.TryGuidedEquilibrium(mOffset, mDirection, phase, coordinate, factor, checkedFactor, field, h, _
+                                    mAbsolute, mRelative, 0, checkSeed:=True, constraint:=material, refinedControl:=True) Then
+                                If checkedFactor = factor And mSolver.TrialLambdaUncertainty(mAbsolute, 0#, mUncertainty, componentwise:=True) Then
+                                    mRemainder = remainder
+                                    TryCandidateMaterialEvent = TryRefineMaterialEvent(material, phase, coordinate, priorFactor, _
+                                        field, factor, retargetWithinBand:=True)
+                                End If
+                            End If
                         End If
                     End If
                 End If
