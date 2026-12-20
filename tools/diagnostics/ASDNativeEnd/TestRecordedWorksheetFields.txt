@@ -57,6 +57,9 @@ End Sub
 Private Sub TestWriteRecordedContinuation(ByVal branch As CCoupledFieldContinuation, ByVal peak As CCoupledFieldPeakSearch)
     Dim fields As Collection, trace As CCoupledLoadTrace
     Dim confirmed As Boolean: confirmed = peak.Confirm(branch)
+    Dim verifiedLambda As Double, peakError As Double, actual() As Double, design As Boolean, byDrop As Boolean
+    Dim verifiedFields As Collection
+    If confirmed Then confirmed = peak.CopyPeak(verifiedLambda, actual, peakError, design, verifiedFields, byDrop)
     branch.CopyAccepted fields, trace
     Dim outputFile As Integer, count As Long, width As Long, stepIndex As Long, i As Long
     Dim field() As Double, fraction As Double, factor As Double
@@ -72,9 +75,18 @@ Private Sub TestWriteRecordedContinuation(ByVal branch As CCoupledFieldContinuat
     Close #outputFile
     outputFile = FreeFile
     Open ThisWorkbook.Path & "\TestFollowedWorksheetSummary.tsv" For Output As #outputFile
-    Print #outputFile, "fields" & vbTab & "last" & vbTab & "peak" & vbTab & "confirmed" & vbTab & "status" & vbTab & "details"
-    Print #outputFile, CStr(count) & vbTab & TestReplayNumber(factor) & vbTab & TestReplayNumber(branch.BestLambda) & vbTab & _
+    Print #outputFile, "fields" & vbTab & "last" & vbTab & "peak" & vbTab & "confirmed" & vbTab & "status" & vbTab & "details" & _
+        vbTab & "verified_lambda" & vbTab & "peak_error" & vbTab & "supported_lower" & vbTab & "by_drop" & vbTab & "certificate"
+    Dim summary As String
+    summary = CStr(count) & vbTab & TestReplayNumber(factor) & vbTab & TestReplayNumber(branch.BestLambda) & vbTab & _
         CStr(Abs(CInt(confirmed))) & vbTab & CStr(branch.ResultMeta.InternalStatus) & vbTab & branch.Diagnostics
+    If confirmed Then
+        summary = summary & vbTab & TestReplayNumber(verifiedLambda) & vbTab & TestReplayNumber(peakError) & vbTab & _
+            TestReplayNumber(peak.SupportedLowerLambda) & vbTab & CStr(Abs(CInt(byDrop)))
+    Else
+        summary = summary & String$(4, vbTab)
+    End If
+    Print #outputFile, summary & vbTab & peak.DiagnosticDetails
     Close #outputFile
 End Sub
 

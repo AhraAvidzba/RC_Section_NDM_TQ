@@ -12,6 +12,8 @@ param(
     [switch]$ExportWorksheetMaterialReplay,
     [switch]$FollowRecordedWorksheet,
     [switch]$FollowWorksheetWindowReserve,
+    [switch]$ColdWorksheetWindowReserve,
+    [switch]$ColdWindowAtFirstRefusal,
     [ValidateSet('1.5','2')][string]$RecordedReserveSpan = '1.5',
     [switch]$CheckExpandedSecant,
     [switch]$UseRejectedSecantWidth,
@@ -131,7 +133,13 @@ if ($FollowRecordedWorksheet -and (!$ReplayWorksheetFieldsPath -or $ReplayWorksh
     throw 'Продолжение с опоры требует сохранённой истории и действующих исходников решателя.'
 }
 if ($FollowWorksheetWindowReserve -and !$FollowRecordedWorksheet) { throw 'Резерв окна проверяется от общей сохранённой опоры.' }
-if ($RecordedReserveSpan -ne '1.5' -and !$FollowWorksheetWindowReserve) { throw 'Ширина задаётся для активного опыта с резервом окна.' }
+if ($ColdWorksheetWindowReserve -and ($ReplayWorksheetFieldsPath -or !$UseCurrentColdPhaseCore -or !$KeepStockPostTargetOrder)) {
+    throw 'Холодное сравнение резерва требует штатной ветви из действующих исходников.'
+}
+if ($ColdWindowAtFirstRefusal -and !$ColdWorksheetWindowReserve) { throw 'Ранний вход проверяется в холодном опыте с резервом окна.' }
+if ($RecordedReserveSpan -ne '1.5' -and !$FollowWorksheetWindowReserve -and !$ColdWorksheetWindowReserve) {
+    throw 'Ширина задаётся для активного опыта с резервом окна.'
+}
 if ($CheckExpandedSecant -and (!$UseCurrentColdPhaseCore -or $ReplayWorksheetFieldsPath)) {
     throw 'Проверка расширенного секущего шага применяется только в холодном продолжении.'
 }
@@ -1137,6 +1145,10 @@ if ($DeferNearbyMaterialOnRebound) {
     $codes['CCoupledFieldContinuation'] = & (Join-Path $PSScriptRoot 'Defer-NearbyMaterialOnRebound.ps1') `
         -Source $codes['CCoupledFieldContinuation']
 }
+if ($ColdWorksheetWindowReserve) {
+    $codes['CCoupledFieldContinuation'] = & (Join-Path $PSScriptRoot 'Add-RecordedWindowReserve.ps1') `
+        -Source $codes['CCoupledFieldContinuation'] -Span $RecordedReserveSpan -NearPeakOnly -FirstRefusal:$ColdWindowAtFirstRefusal
+}
 if ($ReplayWorksheetFieldsPath) {
     $site = '    Set solver = CreateNewtonSolver(response, fc, ft, models, prepareJointArc)'
     $replay = @'
@@ -1337,6 +1349,9 @@ try {
         CheckAnchorTangentAfterSecant = [bool]$CheckAnchorTangentAfterSecant
         CheckReboundSecant = [bool]$CheckReboundSecant
         DeferNearbyMaterialOnRebound = [bool]$DeferNearbyMaterialOnRebound
+        ColdWorksheetWindowReserve = [bool]$ColdWorksheetWindowReserve
+        ColdWindowAtFirstRefusal = [bool]$ColdWindowAtFirstRefusal
+        ColdWorksheetReserveSpan = $(if ($ColdWorksheetWindowReserve) { $RecordedReserveSpan } else { $null })
         CurrentSolverSources = [bool]$UseCurrentSolverSources
         CurrentColdPhaseCore = [bool]$UseCurrentColdPhaseCore
         LoadMinimaxProjectionCheck = $projectionCheck

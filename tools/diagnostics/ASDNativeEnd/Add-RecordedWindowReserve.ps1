@@ -1,5 +1,6 @@
-# ДЛЯ ТЕСТОВ. Сравнивает прямое фазовое окно и штатное продолжение от общей опоры.
-param([Parameter(Mandatory)][string]$Source, [ValidateSet('1.5','2')][string]$Span = '1.5')
+# ДЛЯ ТЕСТОВ. Проверяет прямое фазовое окно от принятой опоры или при холодном старте.
+param([Parameter(Mandatory)][string]$Source, [ValidateSet('1.5','2')][string]$Span = '1.5',
+    [switch]$NearPeakOnly, [switch]$FirstRefusal)
 $ErrorActionPreference = 'Stop'
 
 function Edit-Once([string]$Code, [string]$Before, [string]$After) {
@@ -15,10 +16,29 @@ Private mWindowResultantRejections As Long
 Private mTestReserveWidth As Double, mTestWindowNextAnchor As Long
 '@)
 
-if ($Span -ne '1.5') {
+if (!$NearPeakOnly -and $Span -ne '1.5') {
     $site = 'Private Const WINDOW_SPAN As Double = 1.5'
     $Source = Edit-Once $Source $site "Private Const WINDOW_SPAN As Double = $Span"
 }
+
+$site = '        ByVal calls As Long, ByVal postPeak As Boolean, ByRef arcCalls As Long, ByRef arcNorm As Double) As Boolean'
+$Source = Edit-Once $Source $site ($site.Replace('arcNorm As Double)', 'arcNorm As Double, _' + "`n" +
+    '        Optional ByVal opening As Double = WINDOW_SPAN)'))
+$Source = Edit-Once $Source '    corrector.Configure WINDOW_SPAN,' '    corrector.Configure opening,'
+
+$site = '        ByVal revision As Long, ByRef moved As Double, ByRef forward As Double) As Boolean'
+$Source = Edit-Once $Source $site ($site.Replace('forward As Double)', 'forward As Double, _' + "`n" +
+    '        Optional ByVal opening As Double = WINDOW_SPAN)'))
+$Source = $Source.Replace('WindowTrialFits(anchor, phase, width, field, current, mode, actual, moved, forward, use, point, side, kind)',
+    'WindowTrialFits(anchor, phase, width, field, current, mode, actual, moved, forward, use, point, side, kind, opening)')
+$site = @'
+        ByRef kind As ECoupledPhysicalLimitKind) As Boolean
+    If current <= 0# Or current > mMaximum Then Exit Function
+'@
+$Source = Edit-Once $Source $site ($site.Replace('kind As ECoupledPhysicalLimitKind)',
+    'kind As ECoupledPhysicalLimitKind, ByVal opening As Double)'))
+$Source = Edit-Once $Source 'roundoff = 0.0000000001 * WINDOW_SPAN * width' 'roundoff = 0.0000000001 * opening * width'
+$Source = Edit-Once $Source 'forward <= WINDOW_SPAN * width + roundoff' 'forward <= opening * width + roundoff'
 
 $site = 'Private Function AdvanceContinuation(ByRef factor As Double) As Boolean'
 $Source = Edit-Once $Source $site (@'
@@ -30,17 +50,29 @@ Private Function AdvanceContinuation(ByRef factor As Double) As Boolean
 '@)
 
 $site = '            '' После отказа геометрических поправок на спаде пробуем фазу по растягивающей координате ASD.'
-$Source = Edit-Once $Source $site (@'
+$admission = @'
             If Not solved And predictor = 0 And cut = 2 And stage = fcsUsual And material Is Nothing Then
-                If previousFraction = 1# And factor < mPeak And lastLength > 0# And mFields.Count >= mTestWindowNextAnchor Then
+                If previousFraction = 1# And factor < mPeak And lastLength > 0# And mFields.Count >= mTestWindowNextAnchor{ADMISSION} Then
                     If TestTryRecordedWindow(factor, GeomMin(lastLength, h)) Then AdvanceField = True: Exit Function
                     mTestWindowNextAnchor = mFields.Count + 3
                 End If
             End If
             ' После отказа геометрических поправок на спаде пробуем фазу по растягивающей координате ASD.
-'@)
+'@
+if ($NearPeakOnly) {
+    $minimumIndex = 'mPeakIndex + 1'
+    if ($FirstRefusal) {
+        $minimumIndex = 'mPeakIndex'
+        $admission = $admission.Replace('cut = 2 And stage = fcsUsual', 'cut = 0 And stage <> fcsDeferredGuided')
+    }
+    $admission = $admission.Replace('{ADMISSION}', ' And _' + "`n" +
+        "                        mFields.Count > $minimumIndex And lastLength <= h And mPeak - factor <= mPolicy.PeakTolerance(mPeak)")
+} else {
+    $admission = $admission.Replace('{ADMISSION}', '')
+}
+$Source = Edit-Once $Source $site $admission
 
-$Source + "`n" + @'
+$helper = @'
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Пробует узкое окно вдоль последнего принятого шага, сохраняя физическую приёмку штатного окна.
 Private Function TestTryRecordedWindow(ByRef factor As Double, ByVal requested As Double) As Boolean
@@ -56,16 +88,16 @@ Private Function TestTryRecordedWindow(ByRef factor As Double, ByVal requested A
     mTrace.ReadPoint index - 1, fraction, lastLoad
     If fraction <> 1# Then Exit Function
     width = GeomMin(requested, WindowWidthLimit(factor)): aim = origin + width
-    stepScale = WINDOW_SPAN * width / spacing: forecast = anchor
+    stepScale = {SPAN} * width / spacing: forecast = anchor
     For i = 1 To UBound(anchor): forecast(i) = anchor(i) + stepScale * movement(i): Next i
     guess = factor + stepScale * (factor - lastLoad)
     If guess <= 0# Then Exit Function
     revision = mSolver.AcceptedRevision
     mSolver.DiscardStep: arcNorm = -1#
     ready = SolveWindowTrial(wcDirect, phase, aim, width, guess, factor, current, forecast, _
-        WINDOW_DIRECT_CALLS, False, arcCalls, arcNorm)
+        WINDOW_DIRECT_CALLS, False, arcCalls, arcNorm, opening:={SPAN})
     If ready Then ready = AcceptWindowTrial(last, anchor, phase, origin, aim, width, spacing, factor, _
-        forecast, current, wcDirect, revision, moved, forward)
+        forecast, current, wcDirect, revision, moved, forward, opening:={SPAN})
     If Not ready Then
         If mSolver.AcceptedRevision <> revision Then InvalidInput "Резерв окна изменил историю до приёмки."
         mSolver.DiscardStep
@@ -83,3 +115,4 @@ Private Function TestTryRecordedWindow(ByRef factor As Double, ByVal requested A
     TestTryRecordedWindow = ready
 End Function
 '@
+$Source + "`n" + $helper.Replace('{SPAN}', $Span)

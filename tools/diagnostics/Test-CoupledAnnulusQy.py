@@ -28,6 +28,7 @@ COLD_LATE_MATERIAL_ARCHIVE = FIXTURES / 'CoupledAnnulusQyColdLateMaterial2026122
 PHASE_WINDOW_ARCHIVE = FIXTURES / 'CoupledAnnulusQyPhaseWindow20261220.zip'
 NATIVE_WINDOW_SEED_ARCHIVE = FIXTURES / 'CoupledAnnulusQyNativeWindowSeed20261220.zip'
 NATIVE_WARM_WINDOW_ARCHIVE = FIXTURES / 'CoupledAnnulusQyNativeWarmWindow20261220.zip'
+COLD_WINDOW_CERTIFICATE_ARCHIVE = FIXTURES / 'CoupledAnnulusQyColdWindowCertificate20261220.zip'
 SOURCE_SHA = 'B8ADD0B448F91965F5FF1FEF819B62F8F44577D0B0AB5E9B39EED6E04BBCFC43'
 NUMBER = r'([-+]?\d+(?:\.\d*)?(?:[Ee][-+]?\d+)?)'
 
@@ -811,6 +812,67 @@ def verify_recorded_window(archive, cold_archive):
     print('Продолжение от поля 97: широкое окно прошло плато, повтор от поля 130 дошёл до λ = 0.')
 
 
+def verify_late_peak_certificate(archive, warm_archive, cold_archive):
+    """Проверяет спад с учётом неопределённости равновесий на сохранённой траектории."""
+    wide_payload = warm_archive.read('Wide/TestFollowedWorksheetBranch.bin')
+    wide = read_states(wide_payload)
+    certificate = 'Certificate/'
+    passport = json.loads(archive.read(certificate + 'NativeRun.json'))
+    assert passport['ReadOnly'] and passport['SourceSHA256'] == SOURCE_SHA
+    assert passport['FollowRecordedWorksheet'] and passport['WorksheetPath']['Mask'] == 32
+    assert passport['WorksheetPath']['DropPercent'] == 5.
+    assert passport['ReplayInputSHA256'] == sha256(wide_payload).hexdigest().upper()
+    assert archive.read(certificate + 'TestReplayInput.bin') == wide_payload
+    assert archive.read(certificate + 'TestFollowedWorksheetBranch.bin') == wide_payload
+    summary, = DictReader(archive.read(certificate + 'TestFollowedWorksheetSummary.tsv').decode('cp1251').splitlines(),
+                          delimiter='\t')
+    assert int(summary['fields']) == len(wide) and summary['confirmed'] == summary['by_drop'] == '1'
+    drop = re.search(fr'После пика {NUMBER} достигнуто {NUMBER}\. '
+                     fr'Неопределённости равновесий {NUMBER} и {NUMBER}', summary['certificate'])
+    assert drop
+    top, right, error_top, error_right = map(float, drop.groups())
+    assert isclose(top, max(row[1] for row in wide), rel_tol=1.e-12)
+    assert isclose(right, wide[-1][1], rel_tol=1.e-12)
+    assert float(summary['verified_lambda']) == top and float(summary['peak_error']) == error_top
+    assert 0. < error_top < top and 0. < error_right
+    assert right + error_right <= .95 * (top - error_top)
+
+    reference = read_states(cold_archive.read('Cold/TestAcceptedBranch.bin'))
+    for label, earlier in (('ColdLate', False), ('ColdEarly', True)):
+        cold = json.loads(archive.read(f'{label}/NativeRun.json'))
+        assert cold['ReadOnly'] and cold['SourceSHA256'] == SOURCE_SHA
+        assert cold['ColdWorksheetWindowReserve'] and cold.get('ColdWindowAtFirstRefusal', False) == earlier
+        assert cold['ColdWorksheetReserveSpan'] == '2' and cold['SearchSeconds'] == 240
+        assert cold['Strength'][51] == 'TimeOut'
+        accepted = read_states(archive.read(f'{label}/TestAcceptedBranch.bin'))
+        assert len(accepted) == 96 and accepted == reference[:len(accepted)]
+        assert f'{label}/TestRecordedWindowReserve.tsv' not in archive.namelist()
+
+    tangent = json.loads(archive.read('Independent/NativeWarmBranchDirectionalTangents.json'))
+    sample, = [row for row in tangent if row['field'] == 95]
+    assert isclose(sample['factor'], top, rel_tol=1.e-12)
+    assert sample['outgoing_slope'] < 0. and sample['outgoing_nearby']['slope'] > 0.
+    print(f'Поздняя вершина λ = {top:.6f}: спад проверен с опорами {top-error_top:.6f} и {right+error_right:.6f}.')
+
+    extension = json.loads(archive.read('Independent/Anchor95Window.json'))
+    assert extension['start_history'] == 95 and len(extension['accepted']) == 55
+    higher = json.loads(archive.read('Higher/NativeRun.json'))
+    extended_payload = archive.read('Higher/TestReplayInput.bin')
+    extended = read_states(extended_payload)
+    assert extended[:95] == reference[:95] and len(extended) == 150
+    assert higher['ReadOnly'] and higher['SourceSHA256'] == SOURCE_SHA
+    assert higher['ReplayInputSHA256'] == sha256(extended_payload).hexdigest().upper()
+    native = DictReader(archive.read('Higher/TestRecordedWorksheetFields.tsv').decode('ascii').splitlines(),
+                        delimiter='\t')
+    for i, (row, field) in enumerate(zip(native, extended, strict=True), 1):
+        assert int(row['index']) == i and isclose(float(row['factor']), field[1], rel_tol=1.e-12)
+        assert 0. <= float(row['equilibrium']) <= 1. and 0. <= float(row['material']) <= 1.
+        if i > 95:
+            assert field[1] == extension['accepted'][i-96]['lam']
+    assert top < extended[95][1] < extended[-1][1] == extension['maximum_admissible_lambda']
+    print(f'VBA: воспроизведено 55 равновесий на ветви выше поздней вершины, до λ = {extended[-1][1]:.6f}.')
+
+
 def main():
     with ZipFile(FIXTURES / 'CircleOpening20261219.zip') as source, ZipFile(ARCHIVE) as archive:
         reference = json.loads(source.read('AnnulusAll6Verified/full-63-1/InputToResults.json'))
@@ -867,6 +929,8 @@ def main():
                     verify_native_window_seed(native_seed, late, rebound)
                 with ZipFile(NATIVE_WARM_WINDOW_ARCHIVE) as warm_window:
                     verify_recorded_window(warm_window, late)
+                    with ZipFile(COLD_WINDOW_CERTIFICATE_ARCHIVE) as certificate:
+                        verify_late_peak_certificate(certificate, warm_window, late)
 
 
 if __name__ == '__main__':
