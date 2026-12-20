@@ -85,9 +85,15 @@ def verify_cold(archive):
     assert peak[8:8 + 41 * stride] == original[8:8 + 41 * stride]
     assert peak[-stride:] != original[8 + 41 * stride:8 + 42 * stride]
     final = np.frombuffer(peak[-stride:], '<f8')
-    for folder, limit in (('Mask55Peak', 120), ('Mask55Full', 240)):
+    cases = (('Mask55Peak', 120, True), ('Mask55Full', 240, True), ('CorePeak', 120, False), ('CoreFull', 240, False))
+    for folder, limit, diagnostic in cases:
         run = json.loads(archive.read(f'{folder}/NativeRun.json'))
-        assert run['RetargetWithinMaterialBand'] and run['SearchSeconds'] == limit
+        assert run['RetargetWithinMaterialBand'] == diagnostic and run['SearchSeconds'] == limit
+        if not diagnostic:
+            assert run['CurrentSolverSources'] and not run['SourceExportSkipped']
+            source = archive.read(f'{folder}/CCoupledFieldContinuation.txt').decode('utf-8-sig')
+            assert 'If retargetWithinBand Then' in source and 'field, factor, retargetWithinBand:=True)' in source
+        assert archive.read(f'{folder}/TestAcceptedBranch.bin') == peak
         status = run['Strength']
         CHECK_SNAPSHOT(archive.read(f'{folder}/TestNativeStrength.bin'), status)
         assert status[29] == status[51] == 'OK' and status[37] == status[50] == final[1]
@@ -114,6 +120,15 @@ def verify_neighbor(archive):
     assert run['RetargetWithinMaterialBand'] and run['WorksheetPath']['Mask'] == 49
     assert run['Strength'][51] == 'TimeOut' and run['Strength'][37:44] == [None] * 7
     CHECK_SNAPSHOT(archive.read('Mask49Peak/TestNativeStrength.bin'), run['Strength'])
+    full = archive.read('Mask49Full/TestAcceptedBranch.bin')
+    fields = np.frombuffer(full[8:], '<f8').reshape(53, 62)
+    max_factor = float(np.max(fields[:, 1]))
+    run = json.loads(archive.read('Mask49Full/NativeRun.json'))
+    status = run['Strength']
+    assert run['WorksheetPath']['Mask'] == 49 and run['SearchSeconds'] == 240
+    assert status[51] == 'OK' and status[37] == status[50] == max_factor
+    assert max_factor > fields[-1, 1] and np.isclose(max_factor, 154.229806968923, rtol=1.e-13)
+    CHECK_SNAPSHOT(archive.read('Mask49Full/TestNativeStrength.bin'), status)
 
 
 def main():
