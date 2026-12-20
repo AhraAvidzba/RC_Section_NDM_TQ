@@ -10,6 +10,7 @@ Friend Function TestFitYieldDirection(ByRef base() As Double, ByRef direction() 
     Dim physical As Long, size As Long, free As Long, i As Long, j As Long
     Dim load(1 To COMPONENT_COUNT) As Double, tolerance As Double, revision As Long
     Dim origin() As Double, seed() As Double, zero() As Double, raw() As Double, matrix() As Double, old() As Double
+    Dim savedScales() As Double, scalesWereReady As Boolean
     Dim right() As Double, forces() As Double, normal() As Double, kernel() As Double, solution() As Double
     Dim projected() As Double, anchor() As Double, field() As Double, resultLoad As Double, originLoad As Double
     Dim movement() As Double, dual() As Double, stepProjection As Double, value As Double, normalized As Double
@@ -21,6 +22,9 @@ Friend Function TestFitYieldDirection(ByRef base() As Double, ByRef direction() 
     mControlActive = True: mConsistentControl = False: mArcLoadProjection = 0#: mSpatialArcRadius = 0#
     Set mFieldConstraint = Nothing
     mControlProjection = phase: mTargetControl = 0#
+    ' Касательная ниже использует физические координаты. Вернуть масштабы штатных уравнений после отдельной пробы.
+    scalesWereReady = mHybridScalesReady
+    If scalesWereReady Then savedScales = mHybridScales
     ReDim mHybridSeed(1 To size), mHybridScales(1 To size), origin(1 To size)
     mHybridSeed(size) = factor: mHybridScales(size) = 1#
     For i = 1 To mDegreeCount
@@ -74,6 +78,7 @@ Friend Function TestFitYieldDirection(ByRef base() As Double, ByRef direction() 
     TestFitYieldDirection = True
 Finish:
     mHybridActive = False: mControlActive = False
+    TestRestoreYieldScales savedScales, scalesWereReady
     DiscardStep
     If mAcceptedRevision <> revision Then Err.Raise 5, "TestFitYieldDirection", "Проба изменила ревизию материала."
     Exit Function
@@ -81,9 +86,20 @@ Failed:
     Dim number As Long, source As String, description As String
     number = Err.Number: source = Err.Source: description = Err.Description
     mHybridActive = False: mControlActive = False
+    TestRestoreYieldScales savedScales, scalesWereReady
     DiscardStep
     If Not WallTimeExpired Then Err.Raise number, source, description
 End Function
+
+' Возвращает подготовленные масштабы, в которых может храниться сокращённый базис.
+Private Sub TestRestoreYieldScales(ByRef saved() As Double, ByVal ready As Boolean)
+    mHybridScalesReady = ready
+    If ready Then
+        mHybridScales = saved
+    Else
+        Erase mHybridScales
+    End If
+End Sub
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Уточняет прогноз в точном ядре фазы. Норма относится только к вспомогательной задаче направления.
