@@ -109,6 +109,8 @@ param(
     [switch]$WindowSlopeByFieldDistance,
     [switch]$CostWindowHandoff,
     [switch]$ProfileStockField,
+    [switch]$ProfilePhaseRecovery,
+    [switch]$PreferTrustBeforeAlternative,
     [switch]$TraceTensilePhase,
     [switch]$PreferHalfTensilePhase,
     [switch]$KeepTensileTrustTrial,
@@ -124,6 +126,8 @@ param(
     [switch]$DeferNearbyRectangularReserve,
     [switch]$EarlyShortSecantAfterTangentFail,
     [switch]$RequireResolvedSecantWidth,
+    [switch]$ClampRecentWidthToPhaseRange,
+    [switch]$PreferMidpointAfterShortPhase,
     [switch]$AdvanceNearbyMaterialAtFirstDecline,
     [switch]$RequireMeasuredMaterialStepScale,
     [switch]$ReuseStockResidual,
@@ -384,6 +388,12 @@ if ($WindowSlopeByFieldDistance -and (!$ColdWindowHandoff -or $KeepStockFieldCon
     throw 'Сравнение наклонов применяется именно при холодном переключении.'
 }
 if ($ProfileStockField -and !$ColdWindowHandoff) { throw 'Профиль штатных шагов применяется при холодном расчёте.' }
+if ($ProfilePhaseRecovery -and (!$CoreWindowContinuation -or !$ProfileStockField)) {
+    throw 'Профиль восстановления требует штатного продолжения и замера шагов.'
+}
+if ($PreferTrustBeforeAlternative -and !$ProfilePhaseRecovery) {
+    throw 'Перестановку силовых резервов проверяем вместе с профилем.'
+}
 if ($PreferRecentStockWidth -and !$ProfileStockField) { throw 'Сравнение ширины требует профиля штатных шагов.' }
 if (($TraceTensilePhase -or $PreferHalfTensilePhase) -and !$ProfileStockField) {
     throw 'Сравнение растягивающих фаз требует профиля штатных шагов.'
@@ -415,6 +425,12 @@ if ($EarlyShortSecantAfterTangentFail -and (!$UseCurrentColdPhaseCore -or !$Core
 }
 if ($RequireResolvedSecantWidth -and !$EarlyShortSecantAfterTangentFail) {
     throw 'Граница масштаба применяется к ранней секущей пробе.'
+}
+if ($ClampRecentWidthToPhaseRange -and (!$UseCurrentColdPhaseCore -or !$CoreWindowContinuation -or !$ProfileStockField)) {
+    throw 'Граница предпочтительной ширины проверяется на штатной ветви с профилем.'
+}
+if ($PreferMidpointAfterShortPhase -and (!$UseCurrentColdPhaseCore -or !$CoreWindowContinuation -or !$ProfileStockField)) {
+    throw 'Перестановку оставшихся ширин проверяем на штатной ветви с профилем.'
 }
 if ($ReuseStockResidual -and !$ProfileStockField) { throw 'Проверка кэша силовой невязки требует профиля штатных шагов.' }
 if ($ReserveLinearization -and !$KeepStockPostTargetOrder) { throw 'Сравнение касательной резерва требует штатных модулей решателя.' }
@@ -1194,6 +1210,69 @@ if ($TerminalWitness -or ($FollowPhase -and !$ProbeYieldTurn -and !$ColdYieldEnt
         $marker = 'TestReportFieldStep initialCount, initialLambda, factor, advanceStarted, advanced'
         $continuation = $continuation.Replace($marker, "$marker`n        mSolver.TestLogTangentInput mFields.Count")
     }
+    if ($ClampRecentWidthToPhaseRange) {
+        $site = '            If preferredCut > 0 And preferredCut <= lastAttempt Then preferredCount = lastAttempt - preferredCut + 1'
+        if ($continuation.Split([string[]]@($site), [StringSplitOptions]::None).Length -ne 2) {
+            throw 'Не найдена точка ограничения предпочтительной ширины фазового шага.'
+        }
+        $clipWidth = @'
+            If preferredCut > lastAttempt Then
+                Dim testPriorField() As Double, testLastMovement As Double, testShortestWidth As Double
+                testPriorField = mFields(mFields.Count - 1)
+                testLastMovement = mSolver.SpatialFieldDistance(testPriorField, anchor)
+                testShortestWidth = firstWidth / (2# ^ lastAttempt)
+                ' После подтверждённого короткого движения начинаем с ближайшей доступной ширины этого прохода.
+                If testLastMovement > 0# And testLastMovement <= GeomMin(testShortestWidth, 2# * mPreviousPhaseWidth) Then
+                    preferredCut = lastAttempt
+                    Dim testWidthFile As Long: testWidthFile = FreeFile
+                    Open ThisWorkbook.Path & "\TestClampedPhaseWidth.tsv" For Append As #testWidthFile
+                    Print #testWidthFile, mFields.Count & vbTab & factor & vbTab & testLastMovement & vbTab & testShortestWidth & _
+                        vbTab & preferredCut & vbTab & mBudget.ElapsedSeconds
+                    Close #testWidthFile
+                End If
+            End If
+'@
+        $continuation = $continuation.Replace($site, $clipWidth.Replace("`r`n", "`n") + "`n" + $site)
+    }
+    if ($PreferMidpointAfterShortPhase) {
+        $site = "        For orderedAttempt = firstAttempt To lastAttempt + preferredCount`n            attempt = orderedAttempt"
+        if ($continuation.Split([string[]]@($site), [StringSplitOptions]::None).Length -ne 2) {
+            throw 'Не найдена точка перестановки оставшихся ширин.'
+        }
+        $midpoint = @'
+        Dim testStartAttempt As Long, testMiddleFirst As Boolean
+        testStartAttempt = firstAttempt: testMiddleFirst = False
+        If sweep = fsRemainingTangent And firstAttempt < middleCut And middleCut <= lastAttempt And _
+                hasRecentRejection And factor > previousLoad And mPreviousPhaseWidth > 0# Then
+            Dim testPreviousPhaseField() As Double, testRecentPhaseLength As Double, testMiddleWidth As Double
+            testPreviousPhaseField = mFields(mFields.Count - 1)
+            testRecentPhaseLength = mSolver.SpatialFieldDistance(testPreviousPhaseField, anchor)
+            testMiddleWidth = firstWidth / (2# ^ middleCut)
+            If testRecentPhaseLength > 0# And testRecentPhaseLength <= 0.5 * testMiddleWidth And _
+                    testRecentPhaseLength <= 2# * mPreviousPhaseWidth Then
+                testMiddleFirst = True: testStartAttempt = firstAttempt - 1
+                Dim testMiddleFile As Long: testMiddleFile = FreeFile
+                Open ThisWorkbook.Path & "\TestMidpointAfterShortPhase.tsv" For Append As #testMiddleFile
+                Print #testMiddleFile, mFields.Count & vbTab & factor & vbTab & testRecentPhaseLength & vbTab & _
+                    testMiddleWidth & vbTab & mBudget.ElapsedSeconds
+                Close #testMiddleFile
+            End If
+        End If
+        For orderedAttempt = testStartAttempt To lastAttempt + preferredCount
+            attempt = orderedAttempt
+            If testMiddleFirst Then
+                If orderedAttempt < firstAttempt Then
+                    attempt = middleCut
+                ElseIf orderedAttempt = middleCut Then
+                    GoTo NextCut
+                End If
+            End If
+'@
+        $continuation = $continuation.Replace($site, $midpoint.Replace("`r`n", "`n"))
+    }
+    if ($ProfilePhaseRecovery) {
+        $continuation = & (Join-Path $PSScriptRoot 'Add-PhaseRecoveryProfile.ps1') -Source $continuation
+    }
     $codes['CCoupledFieldContinuation'] = $continuation
 }
 if ($ReuseStockResidual) {
@@ -1279,6 +1358,10 @@ if ($CoupleProjectedReactions) {
         -Equations $codes['CCoupledProjectedEquations']
     $codes['CCoupledHybridSolver'] = $probe.Hybrid
     $codes['CCoupledProjectedEquations'] = $probe.Equations
+}
+if ($ProfilePhaseRecovery) {
+    $codes['CCoupledNewtonSolver'] = & (Join-Path $PSScriptRoot 'Add-PhaseRecoveryProfile.ps1') `
+        -Source $codes['CCoupledNewtonSolver'] -ForceSolver -PreferTrustBeforeAlternative:$PreferTrustBeforeAlternative
 }
 if ($FactorizationProfile) {
     $probe = & (Join-Path $PSScriptRoot 'Add-ExactQrProfile.ps1') -Source $codes['CCoupledHybridFactorization'] `
@@ -1701,6 +1784,8 @@ try {
         ArcSecantRepair = [bool]$ArcSecantRepair; ArcDirectFirst = [bool]$ArcDirectFirst
         CostWindowHandoff = [bool]$CostWindowHandoff; PostPeakArcGrowth = [bool]$PostPeakArcGrowth
         ProfileStockField = [bool]$ProfileStockField; ReuseStockResidual = [bool]$ReuseStockResidual
+        ProfilePhaseRecovery = [bool]$ProfilePhaseRecovery
+        PreferTrustBeforeAlternative = [bool]$PreferTrustBeforeAlternative
         TraceTensilePhase = [bool]($TraceTensilePhase -or $PreferHalfTensilePhase)
         PreferHalfTensilePhase = [bool]$PreferHalfTensilePhase
         KeepTensileTrustTrial = [bool]$KeepTensileTrustTrial
@@ -1714,6 +1799,8 @@ try {
         DeferNearbyRectangularReserve = [bool]$DeferNearbyRectangularReserve
         EarlyShortSecantAfterTangentFail = [bool]$EarlyShortSecantAfterTangentFail
         RequireResolvedSecantWidth = [bool]$RequireResolvedSecantWidth
+        ClampRecentWidthToPhaseRange = [bool]$ClampRecentWidthToPhaseRange
+        PreferMidpointAfterShortPhase = [bool]$PreferMidpointAfterShortPhase
         AdvanceNearbyMaterialAtFirstDecline = [bool]$AdvanceNearbyMaterialAtFirstDecline
         RequireMeasuredMaterialStepScale = [bool]$RequireMeasuredMaterialStepScale
         MaterialOrderReferenceRevision = $materialOrderRevision
