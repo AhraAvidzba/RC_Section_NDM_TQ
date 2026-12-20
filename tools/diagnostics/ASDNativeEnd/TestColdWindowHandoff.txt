@@ -9,7 +9,8 @@ Private mTestStockCount As Long
 Private Function TestColdWindowHandoff(ByRef factor As Double, ByVal maximumWidth As Double, _
         ByVal projectedReserve As Boolean, ByVal projectedFirst As Boolean, _
         ByVal directionKind As Long, ByVal phaseCalls As Long, ByVal phaseSpan As Double, ByVal useCost As Boolean, _
-        ByVal growAfterPeak As Boolean, ByVal useSlope As Boolean) As Boolean
+        ByVal growAfterPeak As Boolean, ByVal useSlope As Boolean, ByVal returnToStock As Boolean, _
+        ByVal rejectAfter As Long) As Boolean
     If mDesignIndex <= 0 Or mFields.Count - mDesignIndex < LONG_WINDOW Or factor <> mPeak Then Exit Function
     If mBudget.IsExpired Then Exit Function
     Dim fraction As Double, last As Double, before As Double, oldest As Double, latest As Double
@@ -50,7 +51,7 @@ Private Function TestColdWindowHandoff(ByRef factor As Double, ByVal maximumWidt
         mTestStockCount = 0
     End If
     TestFollowWindowPhase factor, width, maximumWidth, projectedReserve, projectedFirst, directionKind, phaseCalls, True, _
-        phaseSpan, early, finished, growAfterPeak
+        phaseSpan, early, finished, growAfterPeak, returnToStock, rejectAfter
     TestColdWindowHandoff = finished
 End Function
 

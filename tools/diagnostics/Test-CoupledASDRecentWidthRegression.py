@@ -177,12 +177,17 @@ def verify_hollow_guard(arc, root):
 
     for variant, expected_status, count, matrices, residuals in (
             ('Retained', 'OK', 89, 292, 762),
-            ('Ordered', 'TimeOut', 77, 372, 1088)):
+            ('Ordered', 'TimeOut', 77, 372, 1088),
+            ('ReturnEnabled', 'TimeOut', 85, 292, 762),
+            ('ReturnRepeat', 'TimeOut', 85, 292, 762)):
         label = f'HollowColdCurrentWindow{variant}20261220'
         case = pilot / label / 'Cases/full-34-1'
         passport = GUIDE['read'](case / 'NativeRun.json')
         assert passport['CurrentSolverSources'] and passport['CurrentColdPhaseCore']
-        assert passport['RetainVerifiedStockDrop'] == (variant == 'Retained')
+        assert passport['RetainVerifiedStockDrop'] == (variant != 'Ordered')
+        if variant.startswith('Return'):
+            assert passport['ReturnToStockOnWindowFailure'] and passport['RejectWindowCandidateAfter'] == -1
+            assert not (case / 'TestWindowStockReturn.csv').exists()
         state = arc['original_history'](initial, reference, 48)
         fields, rows, status = window['verify_vba_case'](
             arc, state, pilot, label, 48, 240, cold=True, ending_material=('растяжения хомута', 'hoop'))
@@ -197,6 +202,48 @@ def verify_hollow_guard(arc, root):
         np.testing.assert_allclose(slope_ratios(state[1], fields, 48), rule[7:9], atol=1.e-10, rtol=0.)
         assert np.all(rule[7:9] <= .125)
         assert rows[0, 5] > fields[47, 1]
+        if variant.startswith('Return'):
+            baseline = pilot / 'HollowColdCurrentWindowRetained20261220' / 'Cases/full-34-1'
+            trials = []
+            details = []
+            for sample in (baseline, case):
+                phase_log = np.loadtxt(sample / 'TestWindowPhase.csv', delimiter=',', ndmin=2)
+                trials.append(np.delete(phase_log[phase_log[:, 0] < count], 11, axis=1))
+                lines = (sample / 'TestWindowPhaseMethod.tsv').read_bytes().splitlines()
+                details.append([line for line in lines if int(line.split(b'\t', 1)[0]) < count])
+            np.testing.assert_array_equal(*trials)
+            assert details[0] == details[1]
+
+    for variant, accepted in (('Initial', 0), ('Partial', 1)):
+        case = pilot / f'HollowColdCurrentWindowRollback{variant}20261220' / 'Cases/full-34-1'
+        passport = GUIDE['read'](case / 'NativeRun.json')
+        assert passport['ReadOnly'] and passport['CurrentColdPhaseCore'] and passport['ReturnToStockOnWindowFailure']
+        assert passport['RejectWindowCandidateAfter'] == accepted
+        fields = window['read_field_trace'](case / 'TestAcceptedBranch.bin')
+        report = (case / 'RC_Section_NDM_execution_report.txt').read_text(encoding='utf-16')
+        assert 'Итоговый статус: TimeOut' in report
+        if 'Strength' in passport:
+            strength = passport['Strength']
+            assert strength[51] == 'TimeOut' and all(value is None for value in [*strength[37:44], strength[50]])
+        prefix = 48 + accepted
+        np.testing.assert_array_equal(fields[:prefix], comparison[:prefix])
+        rejected = np.loadtxt(case / 'TestWindowRejectedCandidate.csv', delimiter=',', ndmin=2)[0]
+        returned = np.loadtxt(case / 'TestWindowStockReturn.csv', delimiter=',', ndmin=2)[0]
+        assert rejected[0] == prefix and returned[0] == 48. and returned[1] == prefix
+        assert rejected[1] == returned[3] and rejected[6] <= returned[4]
+        np.testing.assert_allclose([returned[2], rejected[2], rejected[3]],
+                                   [fields[prefix-1, 1], fields[prefix-1, 1], comparison[prefix, 1]],
+                                   atol=1.e-10, rtol=0.)
+        assert 0. <= rejected[4] <= 1. and 0. <= rejected[5] <= 1.
+        stock = np.loadtxt(case / 'TestFieldSteps.tsv', delimiter='\t', ndmin=2)
+        next_step, = stock[stock[:, 0] == prefix]
+        assert next_step[1] == prefix+1 and next_step[4] != 0. and next_step[5] >= returned[4]
+        np.testing.assert_allclose(next_step[2:4], fields[prefix-1:prefix+1, 1], atol=1.e-10, rtol=0.)
+        assert not np.array_equal(fields[prefix], comparison[prefix])
+        state = arc['original_history'](initial, reference, 48)
+        window['take_fields'](arc, state, fields)
+        print(f'{variant}. Откат пробы от поля {prefix}, сохранена ревизия {int(returned[3])}, '
+              f'штатный шаг принял λ = {next_step[3]:.9f}. Независимо проверено полей: {len(fields)}.', flush=True)
 
 
 def main():

@@ -37,6 +37,8 @@ param(
     [switch]$ProbeSeeds,
     [switch]$ColdWindowHandoff,
     [switch]$KeepStockFieldContinuation,
+    [switch]$ReturnToStockOnWindowFailure,
+    [ValidateRange(0,200)][int]$RejectWindowCandidateAfter,
     [switch]$WindowSlopeByFieldDistance,
     [switch]$CostWindowHandoff,
     [switch]$ProfileStockField,
@@ -118,6 +120,12 @@ if ($ColdWindowHandoff -and (!$FollowPhase -or !$ArcMinimax -or $ProbeDirections
 }
 if ($UseCurrentColdPhaseCore -and (!$UseCurrentSolverSources -or !$ColdWindowHandoff)) {
     throw 'Обновление обычной фазы применяется к холодному расчёту из текущих исходников.'
+}
+if ($ReturnToStockOnWindowFailure -and (!$UseCurrentColdPhaseCore -or $KeepStockFieldContinuation)) {
+    throw 'Возврат к штатным пробам проверяется после оконной поправки из текущих исходников.'
+}
+if ($PSBoundParameters.ContainsKey('RejectWindowCandidateAfter') -and !$ReturnToStockOnWindowFailure) {
+    throw 'Принудительный отказ проверяет возврат к штатным пробам.'
 }
 if ($CostWindowHandoff -and !$ColdWindowHandoff) { throw 'Учёт стоимости шага применяется при холодном переключении.' }
 if ($KeepStockFieldContinuation -and (!$ColdWindowHandoff -or $CostWindowHandoff)) {
@@ -637,10 +645,12 @@ if ($TerminalWitness -or $FollowPhase) {
         $costHandoff = if ($CostWindowHandoff) { 'True' } else { 'False' }
         $postPeak = if ($PostPeakArcGrowth) { 'True' } else { 'False' }
         $slope = if ($WindowSlopeByFieldDistance) { 'True' } else { 'False' }
+        $returnToStock = if ($ReturnToStockOnWindowFailure) { 'True' } else { 'False' }
+        $rejectAfter = if ($PSBoundParameters.ContainsKey('RejectWindowCandidateAfter')) { $RejectWindowCandidateAfter } else { -1 }
         $coldCall = if ($KeepStockFieldContinuation) {
             "        ' Контроль сохраняет штатное продолжение после начальной ветви."
         } else {
-            "        If TestColdWindowHandoff(factor, $maxWidth, $reserve, $preferred, $kind, $PhaseCalls, $phaseSpanValue, $costHandoff, $postPeak, $slope) Then Exit Sub"
+            "        If TestColdWindowHandoff(factor, $maxWidth, $reserve, $preferred, $kind, $PhaseCalls, $phaseSpanValue, $costHandoff, $postPeak, $slope, $returnToStock, $rejectAfter) Then Exit Sub"
         }
         $continuation = $continuation.Replace($recorded + "`n", '').Replace($entry + "`n", '').Replace(
             $insertion, $insertion.Replace('        If Not AdvanceField(factor) Then', $coldCall + "`n" + '        If Not AdvanceField(factor) Then'))
@@ -833,6 +843,8 @@ try {
     $passport = [ordered]@{ SourceSHA256 = $hash; OwnerPID = $owner; ReadOnly = $true; Formation = $formed; Calculation = $calculated;
         CurrentSolverSources = [bool]$UseCurrentSolverSources
         CurrentColdPhaseCore = [bool]$UseCurrentColdPhaseCore
+        ReturnToStockOnWindowFailure = [bool]$ReturnToStockOnWindowFailure
+        RejectWindowCandidateAfter = if ($PSBoundParameters.ContainsKey('RejectWindowCandidateAfter')) { $RejectWindowCandidateAfter } else { -1 }
         PhaseFraction = $PhaseFraction; RelaxTrialCone = [bool]$RelaxTrialCone; ArcPlanes = [bool]$ArcPlanes;
         ProjectedLoad = [bool]$ProjectedLoad; TerminalWitness = [bool]$TerminalWitness;
         FollowPhase = [bool]$FollowPhase; AcceptedPhaseRadius = [bool]$AcceptedPhaseRadius;

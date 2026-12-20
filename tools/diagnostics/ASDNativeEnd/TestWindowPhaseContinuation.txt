@@ -5,11 +5,13 @@ Private Sub TestFollowWindowPhase(ByRef factor As Double, ByVal initialWidth As 
         Optional ByVal directionKind As Long = 0, Optional ByVal phaseCalls As Long = 40, _
         Optional ByVal applySearchStops As Boolean = False, Optional ByVal phaseSpan As Double = 1#, _
         Optional ByVal early As Boolean = False, Optional ByRef finished As Boolean = True, _
-        Optional ByVal growAfterPeak As Boolean = False)
+        Optional ByVal growAfterPeak As Boolean = False, Optional ByVal returnToStock As Boolean = False, _
+        Optional ByVal rejectAfter As Long = -1)
     Dim width As Double, done As Boolean, adaptive As Boolean, direction As Long, maximumCalls As Long, startingUse As Double
     Dim followTurn As Boolean, alignment As Double, firstProbe As Boolean
+    Dim firstIndex As Long, rejectCandidate As Boolean
     finished = True: firstProbe = early
-    width = initialWidth
+    width = initialWidth: firstIndex = mFields.Count
     adaptive = (directionKind = 3): direction = directionKind
     If adaptive Then
         direction = 2: startingUse = mSolver.GoverningMaterialUse(True)
@@ -21,8 +23,9 @@ Private Sub TestFollowWindowPhase(ByRef factor As Double, ByVal initialWidth As 
         maximumCalls = phaseCalls
         If adaptive And direction = 0 Then maximumCalls = 40
         If firstProbe Then maximumCalls = CLng(GeomMin(maximumCalls, 60#))
+        rejectCandidate = (mFields.Count - firstIndex = rejectAfter)
         If Not TestAdvanceWindowPhase(factor, width, done, projectedReserve, projectedFirst, direction, maximumCalls, _
-            alignment, phaseSpan, firstProbe) Then Exit Do
+            alignment, phaseSpan, firstProbe, returnToStock, rejectCandidate) Then Exit Do
         firstProbe = False
         If done Then
             If FinishMaterialEnd Then Exit Sub
@@ -40,8 +43,15 @@ Private Sub TestFollowWindowPhase(ByRef factor As Double, ByVal initialWidth As 
         width = 1.3 * width
         If Not growAfterPeak Then width = GeomMin(maximumWidth, width)
     Loop
-    If early And Not mBudget.IsExpired Then
-        mSolver.DiscardStep
+    mSolver.DiscardStep
+    If (early Or returnToStock) And Not mBudget.IsExpired Then
+        If returnToStock Then
+            ' Передаём штатному корректору последнюю принятую ревизию, включая успешные оконные шаги.
+            Dim channel As Long: channel = FreeFile
+            Open ThisWorkbook.Path & "\TestWindowStockReturn.csv" For Append As #channel
+            Write #channel, firstIndex, mFields.Count, factor, mSolver.AcceptedRevision, mBudget.ElapsedSeconds
+            Close #channel
+        End If
         finished = False
         Exit Sub
     End If
@@ -66,7 +76,7 @@ End Function
 Private Function TestAdvanceWindowPhase(ByRef factor As Double, ByRef width As Double, _
         ByRef done As Boolean, ByVal projectedReserve As Boolean, ByVal projectedFirst As Boolean, _
         ByVal directionKind As Long, ByVal maximumCalls As Long, ByRef alignment As Double, ByVal phaseSpan As Double, _
-        ByVal earlyProbe As Boolean) As Boolean
+        ByVal earlyProbe As Boolean, ByVal returnToStock As Boolean, ByVal rejectCandidate As Boolean) As Boolean
     Dim anchor() As Double, previous() As Double, motion() As Double, phase() As Double
     Dim field() As Double, forecast() As Double, actual() As Double, original() As Double
     Dim origin As Double, spacing As Double, coordinate As Double, current As Double, guess As Double, rate As Double
@@ -120,6 +130,15 @@ Private Function TestAdvanceWindowPhase(ByRef factor As Double, ByRef width As D
                 accepted = (current > 0# And current <= mMaximum And use <= 1# And errorUse <= 1# And _
                     TestWindowStepFits(moved, forward, width, trialSpan))
                 If earlyProbe And current <= factor Then accepted = False
+                If accepted And rejectCandidate Then
+                    ' Контроль отказа после получения допустимой пробы, но до изменения материала и принятой ветви.
+                    If mSolver.AcceptedRevision <> revision Then InvalidInput "Контрольная проба изменила историю материалов."
+                    channel = FreeFile
+                    Open ThisWorkbook.Path & "\TestWindowRejectedCandidate.csv" For Append As #channel
+                    Write #channel, mFields.Count, revision, factor, current, errorUse, use, mBudget.ElapsedSeconds
+                    Close #channel
+                    Exit Function
+                End If
                 If trialSpan > 1# Then foundWidth = forward: foundCoordinate = origin + forward
                 If accepted And mPolicy.IsMaterialStrainLocalized(use) Then
                     original = field: originalFactor = current
@@ -136,6 +155,12 @@ Private Function TestAdvanceWindowPhase(ByRef factor As Double, ByRef width As D
                         For i = 1 To UBound(phase): forward = forward + phase(i) * (field(i) - anchor(i)): Next i
                         use = mSolver.GoverningMaterialUse(False, point, kind, criticalStation:=side)
                         errorUse = mSolver.CandidateEquilibriumUse(mAbsolute, mRelative)
+                        If returnToStock Then
+                            ' Уточнение предела не освобождает новое поле от проверок исходного окна.
+                            accepted = (current > 0# And current <= mMaximum And use <= 1# And errorUse <= 1# And _
+                                TestWindowStepFits(moved, forward, width, trialSpan))
+                            If Not accepted Then done = False
+                        End If
                     End If
                 End If
             End If
@@ -153,6 +178,15 @@ Private Function TestAdvanceWindowPhase(ByRef factor As Double, ByRef width As D
             End If
             If accepted And Not mBudget.IsExpired Then
                 mSolver.CopyTrial field, actual
+                If returnToStock Then
+                    ' У последнего штатного направления теперь другая история. Пик хранит опору того же префикса.
+                    CacheTrialPrefix mFields.Count + 1, (current > mPeak)
+                    mPreviousPhaseWidth = 0#
+                    mPhaseStepOnBranch = False: mContinueTensionPhase = False
+                    mCompressionAdvanceActive = False: mCompressionSignPlanes = False
+                    mPhaseAfterCompression = False: mPostTurnPhaseWidth = 0#
+                    mActual = actual
+                End If
                 mSolver.AcceptStep: mFields.Add field: mTrace.Add 1#, current: mAccepted = mAccepted + 1
                 If current > mPeak Then mPeak = current: mPeakIndex = mFields.Count: mPeakActual = actual
                 If done Then StoreAcceptedMaterialEnd current, use, point, side, kind
