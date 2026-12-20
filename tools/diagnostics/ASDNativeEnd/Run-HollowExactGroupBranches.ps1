@@ -16,6 +16,8 @@ param(
     [switch]$CompareWorksheetFixedWindow,
     [switch]$ExportWorksheetMaterialReplay,
     [switch]$MeasureRecordedMaterialProof,
+    [switch]$AuditMaterialResultantBound,
+    [switch]$RetargetWithinMaterialBand,
     [ValidatePattern('^\d+(,\d+)*$')][string]$MeasureRecordedDropPhasesAt,
     [switch]$FollowRecordedWorksheet,
     [switch]$ConditionedEnvelopeWindow,
@@ -162,6 +164,7 @@ param(
     [switch]$KinematicPhysicalStepScale,
     [switch]$KinematicRecentPhysicalWidth,
     [switch]$RetryOrdinaryAfterWindowTurn,
+    [switch]$OrdinaryWindowWaitForRegrowth,
     [ValidateSet('Profile','Fused','Audit','Minimax')][string]$FactorizationProfile,
     [switch]$PostPeakArcGrowth,
     [ValidateSet('Window','Last','Tangent','TangentThenWindow','FiniteTangent','WindowThenLast')][string]$PhaseDirection = 'Window',
@@ -212,6 +215,12 @@ if ($CompareWorksheetFixedWindow -and !$CompareWorksheetOutgoingTangent) {
 }
 if ($ExportWorksheetMaterialReplay -and !$ReplayWorksheetFieldsPath) { throw 'Для передачи материала нужна принятая история.' }
 if ($MeasureRecordedMaterialProof -and !$ReplayWorksheetFieldsPath) { throw 'Для оценки погрешности нужна принятая история.' }
+if ($AuditMaterialResultantBound -and (!$MeasureRecordedMaterialProof -or !$KeepStockPostTargetOrder)) {
+    throw 'Для аудита проекции усилий нужна штатная оценка сохранённой материальной опоры.'
+}
+if ($RetargetWithinMaterialBand -and !$KeepStockPostTargetOrder) {
+    throw 'Проверка фактической деформации применяется к штатной материальной поправке.'
+}
 if ($MeasureRecordedDropPhasesAt) {
     if (!$ReplayWorksheetFieldsPath) { throw 'Для сравнения фаз нужна принятая история.' }
     $dropPhaseIndices = @($MeasureRecordedDropPhasesAt.Split(',') | ForEach-Object { [int]$_ } | Sort-Object -Unique)
@@ -526,6 +535,9 @@ if ($KinematicRecentPhysicalWidth -and !$KinematicPhysicalStepScale) {
 }
 if ($RetryOrdinaryAfterWindowTurn -and (!$CoreWindowContinuation -or !$KeepStockPostTargetOrder)) {
     throw 'Проверка обычного шага после поворота требует штатного оконного продолжения.'
+}
+if ($OrdinaryWindowWaitForRegrowth -and !$RetryOrdinaryAfterWindowTurn) {
+    throw 'Ожидание восстановления роста относится к пробе обычного шага после поворота.'
 }
 if ($CoupleProjectedReactions -and (!$MinimaxProjectedReactions -or $ReserveLinearization)) {
     throw 'Совместная поправка реакций требует проверки реакций без отдельного резерва линеаризации.'
@@ -1434,6 +1446,10 @@ if ($KeepStockPostTargetOrder -or $ProbeYieldTurn -or $ColdYieldEntrance) {
     $codes.Remove('CTestMaterialPhaseEquations')
     $codes.Remove('CTestExactGroupProjectedLoad')
 }
+if ($AuditMaterialResultantBound) {
+    $codes['CCoupledNewtonSolver'] = & (Join-Path $PSScriptRoot 'Add-MaterialResultantBoundAudit.ps1') `
+        -Source $codes['CCoupledNewtonSolver']
+}
 if ($WarmStartWindowDefect) {
     $windowTurn = if ($JoinWindowDefectStagesAfterTurn) { $codes['CCoupledFieldContinuation'] } else { '' }
     $probe = & (Join-Path $PSScriptRoot 'Add-WindowDefectWarmStart.ps1') `
@@ -1647,6 +1663,10 @@ if ($IndependentKinematicCone) {
 }
 if ($RetryOrdinaryAfterWindowTurn) {
     $codes['CCoupledFieldContinuation'] = & (Join-Path $PSScriptRoot 'Add-OrdinaryWindowTurnReserve.ps1') `
+        -Source $codes['CCoupledFieldContinuation'] -WaitForRegrowth:$OrdinaryWindowWaitForRegrowth
+}
+if ($RetargetWithinMaterialBand) {
+    $codes['CCoupledFieldContinuation'] = & (Join-Path $PSScriptRoot 'Add-MaterialBandRetarget.ps1') `
         -Source $codes['CCoupledFieldContinuation']
 }
 if ($ReplayWorksheetFieldsPath) {
@@ -2049,6 +2069,8 @@ try {
         KinematicPhysicalStepScale = [bool]$KinematicPhysicalStepScale
         KinematicRecentPhysicalWidth = [bool]$KinematicRecentPhysicalWidth
         RetryOrdinaryAfterWindowTurn = [bool]$RetryOrdinaryAfterWindowTurn
+        OrdinaryWindowWaitForRegrowth = [bool]$OrdinaryWindowWaitForRegrowth
+        RetargetWithinMaterialBand = [bool]$RetargetWithinMaterialBand
         FactorizationProfile = $FactorizationProfile
         InterleaveArc = [bool]$InterleaveArc; AdaptiveArcOrder = [bool]$AdaptiveArcOrder; ComparePeakPhases = [bool]$ComparePeakPhases
         PeakSupportProbe = [bool]$PeakSupportProbe; CaptureRefinedDropField = [bool]$CaptureRefinedDropField
@@ -2081,6 +2103,7 @@ try {
         if ($CompareWorksheetFixedWindow) { $passport['CompareWorksheetFixedWindow'] = $true }
         $passport['ExportWorksheetMaterialReplay'] = [bool]$ExportWorksheetMaterialReplay
         $passport['MeasureRecordedMaterialProof'] = [bool]$MeasureRecordedMaterialProof
+        $passport['AuditMaterialResultantBound'] = [bool]$AuditMaterialResultantBound
         if ($MeasureRecordedDropPhasesAt) {
             $dropPhases = @(Import-Csv -LiteralPath (Join-Path $case 'TestRecordedDropPhases.tsv') -Delimiter "`t")
             foreach ($index in $dropPhaseIndices) {

@@ -1,5 +1,8 @@
 # ДЛЯ ТЕСТОВ. После смены направления окна пробует обычный шаг на той же принятой истории.
-param([Parameter(Mandatory)][string]$Source)
+param(
+    [Parameter(Mandatory)][string]$Source,
+    [switch]$WaitForRegrowth
+)
 $ErrorActionPreference = 'Stop'
 
 $start = '            If AdvanceWindow(factor) Then AdvanceContinuation = True: Exit Function'
@@ -28,4 +31,27 @@ $probe = @'
                 If mBudget.IsExpired Then Exit Function
             End If
 '@
+if ($WaitForRegrowth) {
+    $probe = $probe.Replace('If mWindowTurned Then', 'If TestWindowRegrew(factor) Then')
+    $marker = 'Private mWindowUseLastStep As Boolean, mWindowTurned As Boolean'
+    if ([regex]::Matches($Source, [regex]::Escape($marker)).Count -ne 1) {
+        throw 'Не найдены признаки поворота принятой ветви.'
+    }
+    $Source = $Source.Replace($marker, $marker + "`n" + 'Private mTestTurnPeak As Double, mTestTurnDeclined As Boolean')
+    $Source += @'
+
+' Отдаёт приоритет обычной поправке один раз после восстановления роста на той же принятой истории.
+Private Function TestWindowRegrew(ByVal factor As Double) As Boolean
+    If mWindowTurned Then
+        mTestTurnPeak = factor: mTestTurnDeclined = False
+        Exit Function
+    End If
+    If Not mWindowUseLastStep Or mTestTurnPeak <= 0# Then Exit Function
+    If factor < mTestTurnPeak Then mTestTurnDeclined = True
+    If Not mTestTurnDeclined Or factor <= mTestTurnPeak Or factor <> mPeak Then Exit Function
+    mTestTurnPeak = 0#: mTestTurnDeclined = False
+    TestWindowRegrew = True
+End Function
+'@
+}
 $Source.Replace($start, $probe.Replace("`r`n", "`n") + "`n" + $start)
