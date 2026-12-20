@@ -148,6 +148,10 @@ param(
     [ValidateSet('Reuse','Verify')][string]$ReserveLinearization,
     [switch]$ProfileTangentReuse,
     [switch]$ProfileSpatialAssembly,
+    [switch]$ReuseUniformConcreteAssembly,
+    [switch]$WarmStartWindowDefect,
+    [switch]$JoinWindowDefectStagesAfterTurn,
+    [ValidateRange(48,512)][int]$ForceCacheCapacity = 48,
     [switch]$TrustChordStep,
     [switch]$MinimaxProjectedReactions,
     [switch]$CoupleProjectedReactions,
@@ -480,6 +484,18 @@ if ($ReuseStockResidual -and !$ProfileStockField) { throw 'Проверка кэ
 if ($ReserveLinearization -and !$KeepStockPostTargetOrder) { throw 'Сравнение касательной резерва требует штатных модулей решателя.' }
 if ($ProfileTangentReuse -and !$ProfileStockField) { throw 'Профиль повторов касательной требует профиля штатных шагов.' }
 if ($ProfileSpatialAssembly -and !$ProfileStockField) { throw 'Профиль сборки требует записи счётчиков штатных шагов.' }
+if ($ReuseUniformConcreteAssembly -and (!$UseCurrentSolverSources -or !$ProfileSpatialAssembly)) {
+    throw 'Сверка кэша постоянной касательной бетона требует действующей сборки и раздельных замеров.'
+}
+if ($WarmStartWindowDefect -and (!$CoreWindowCorrection -or !$KeepStockPostTargetOrder)) {
+    throw 'Проверка опоры многостадийной поправки требует штатного оконного корректора.'
+}
+if ($JoinWindowDefectStagesAfterTurn -and (!$WarmStartWindowDefect -or !$CoreWindowContinuation)) {
+    throw 'Объединение стадий требует штатного регулятора окна и сохранения улучшенного прогноза.'
+}
+if ($ForceCacheCapacity -ne 48 -and (!$ProfileStockField -or !$KeepStockPostTargetOrder)) {
+    throw 'Замер памяти кэша силовых уравнений требует штатного профиля.'
+}
 if ($TrustChordStep -and (!$KeepStockPostTargetOrder -or !$ProfileSpatialAssembly -or $ReserveLinearization)) {
     throw 'Проверка хордовой поправки требует штатного решателя и профиля сборки.'
 }
@@ -1418,6 +1434,13 @@ if ($KeepStockPostTargetOrder -or $ProbeYieldTurn -or $ColdYieldEntrance) {
     $codes.Remove('CTestMaterialPhaseEquations')
     $codes.Remove('CTestExactGroupProjectedLoad')
 }
+if ($WarmStartWindowDefect) {
+    $windowTurn = if ($JoinWindowDefectStagesAfterTurn) { $codes['CCoupledFieldContinuation'] } else { '' }
+    $probe = & (Join-Path $PSScriptRoot 'Add-WindowDefectWarmStart.ps1') `
+        -Source $codes['CCoupledWindowCorrector'] -Continuation $windowTurn
+    $codes['CCoupledWindowCorrector'] = $probe.Corrector
+    if ($JoinWindowDefectStagesAfterTurn) { $codes['CCoupledFieldContinuation'] = $probe.Continuation }
+}
 $routePlanarToASD = $singleComponent -and $singleMask -in 1,2,4
 if ($routePlanarToASD) {
     $name = 'CBatchSectionCalculator'
@@ -1429,6 +1452,23 @@ if ($ProfileTangentReuse) {
 }
 if ($ProfileSpatialAssembly) {
     $codes['CCoupledNewtonSolver'] = & (Join-Path $PSScriptRoot 'Add-SpatialAssemblyProfile.ps1') -Source $codes['CCoupledNewtonSolver']
+}
+if ($ReuseUniformConcreteAssembly) {
+    $profile = & (Join-Path $PSScriptRoot 'Add-UniformConcreteAssembly.ps1') `
+        -Section $codes['CCoupledElasticState'] -Newton $codes['CCoupledNewtonSolver']
+    $codes['CCoupledElasticState'] = $profile.Section
+    $codes['CCoupledNewtonSolver'] = $profile.Newton
+}
+if ($ForceCacheCapacity -ne 48) {
+    $module = $codes['CCoupledNewtonSolver']
+    foreach ($cache in 'mForceCache', 'mForceResidualCache') {
+        $site = "Private $cache(1 To 48) As TForceTangent"
+        if ([regex]::Matches($module, [regex]::Escape($site)).Count -ne 1) {
+            throw "Не найдено объявление массива $cache."
+        }
+        $module = $module.Replace($site, $site.Replace('1 To 48', "1 To $ForceCacheCapacity"))
+    }
+    $codes['CCoupledNewtonSolver'] = $module
 }
 if ($TrustChordStep) {
     $probe = & (Join-Path $PSScriptRoot 'Add-TrustChordStep.ps1') -Hybrid $codes['CCoupledHybridSolver'] `
@@ -1991,6 +2031,10 @@ try {
         WidthOrderReferenceRevision = $widthOrderRevision
         ProfileTangentReuse = [bool]$ProfileTangentReuse
         ProfileSpatialAssembly = [bool]$ProfileSpatialAssembly
+        ReuseUniformConcreteAssembly = [bool]$ReuseUniformConcreteAssembly
+        WarmStartWindowDefect = [bool]$WarmStartWindowDefect
+        JoinWindowDefectStagesAfterTurn = [bool]$JoinWindowDefectStagesAfterTurn
+        ForceCacheCapacity = $ForceCacheCapacity
         TrustChordStep = [bool]$TrustChordStep
         MinimaxProjectedReactions = [bool]$MinimaxProjectedReactions
         CoupleProjectedReactions = [bool]$CoupleProjectedReactions
