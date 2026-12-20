@@ -1,0 +1,88 @@
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Строит фазу по приращению работы огибающих на читающей пробе со стороны принятого движения.
+Friend Function TestConditionedEnvelopePhase(ByRef anchor() As Double, ByRef movement() As Double, _
+        ByRef geometric() As Double, ByVal length As Double, ByVal width As Double, _
+        ByRef phase() As Double, ByRef alignment As Double, ByRef share As Double) As Boolean
+    Const DIFFERENCE As Double = 0.000000001
+    Dim physical As Long, i As Long, point As Long, side As Long, component As Long, station As Double
+    Dim area As Double, x As Double, y As Double, plus As Double, minus As Double, saved As Double
+    Dim sample() As Double, strain(1 To 6) As Double, gradient(1 To 6) As Double
+    Dim rate As Double, norm As Double, response As CCoupledReinforcedResponse, concrete As CCoupledConcreteResponse
+    If width <= 0# Or length <= 0# Then Exit Function
+    physical = mGaugeStart - 1: sample = anchor: ReDim phase(1 To mDegreeCount)
+    For i = 1 To physical: sample(i) = anchor(i) + (0.125 * width / length) * movement(i): Next i
+    For side = -1 To 1
+        Set response = YieldResponse(side): Set concrete = response.OutputConcrete
+        If concrete Is Nothing Then Exit Function
+        station = side * SPATIAL_HALF_STEP
+        For point = 1 To mSection.ConcretePointCount
+            If WallTimeExpired Then Exit Function
+            mSection.Point point, x, y, area
+            If area > 0# Then
+                mSection.PointStrainAtStation point, sample, station, strain
+                For component = 1 To 6
+                    saved = strain(component)
+                    strain(component) = saved + DIFFERENCE
+                    If Not concrete.TestReadEnvelopeDensity(point, strain, plus) Then Exit Function
+                    strain(component) = saved - DIFFERENCE
+                    If Not concrete.TestReadEnvelopeDensity(point, strain, minus) Then Exit Function
+                    strain(component) = saved
+                    gradient(component) = area * (plus - minus) / (2# * DIFFERENCE)
+                Next component
+                mSection.AddStationStrainGradient point, station, gradient, phase
+            End If
+        Next point
+    Next side
+    For i = 1 To physical: rate = rate + phase(i) * movement(i) / length: Next i
+    If rate <= 0# Then Exit Function
+    norm = TestEnvelopeDualNorm(phase)
+    If norm <= 0# Or rate <= 0.000000015 * norm Then Exit Function
+    alignment = rate / norm
+    For i = 1 To physical: phase(i) = phase(i) / rate - geometric(i): Next i
+    share = 1# / GeomMax(1#, TestEnvelopeDualNorm(phase))
+    For i = 1 To physical: phase(i) = geometric(i) + share * phase(i): Next i
+    TestConditionedEnvelopePhase = True
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Сравнивает реальное приращение огибающих с принятой историей до записи пробного поля.
+Friend Function TestEnvelopeAdvanced(ByRef field() As Double) As Boolean
+    Dim side As Long, point As Long, area As Double, x As Double, y As Double, prior As Double, trial As Double, change As Double
+    Dim strain(1 To 6) As Double, response As CCoupledReinforcedResponse, concrete As CCoupledConcreteResponse
+    For side = -1 To 1
+        Set response = YieldResponse(side): Set concrete = response.OutputConcrete
+        If concrete Is Nothing Then Exit Function
+        For point = 1 To mSection.ConcretePointCount
+            If WallTimeExpired Then Exit Function
+            mSection.Point point, x, y, area
+            If area > 0# Then
+                If Not concrete.TestReadEnvelopeDensity(point, strain, prior, accepted:=True) Then Exit Function
+                mSection.PointStrainAtStation point, field, side * SPATIAL_HALF_STEP, strain
+                If Not concrete.TestReadEnvelopeDensity(point, strain, trial) Then Exit Function
+                change = change + area * (trial - prior)
+            End If
+        Next point
+    Next side
+    TestEnvelopeAdvanced = (change > 0#)
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Измеряет норму функционала в двойственной тензорной метрике с геометрическими связями.
+Private Function TestEnvelopeDualNorm(ByRef phase() As Double) As Double
+    Dim i As Long, j As Long, metric() As Double, zero() As Double, residual() As Double
+    If mTestEnvelopeMetric Is Nothing Then
+        ReDim zero(1 To mDegreeCount)
+        mSection.StartEquations zero, zero, residual, metric, True
+        PrepareSpatialArcMetric
+        For j = 1 To mGaugeStart - 1
+            For i = 1 To mGaugeStart - 1: metric(i, j) = mSpatialArcMetric(i, j): Next i
+        Next j
+        Dim system As New CCoupledLinearSystem
+        If Not system.Factor(metric, mDegreeCount) Then Exit Function
+        Set mTestEnvelopeMetric = system
+    End If
+    Dim dual() As Double, value As Double: dual = phase
+    If Not mTestEnvelopeMetric.SolveFactored(dual) Then Exit Function
+    For i = 1 To mGaugeStart - 1: value = value + dual(i) * phase(i): Next i
+    If value > 0# Then TestEnvelopeDualNorm = Sqr(value)
+End Function

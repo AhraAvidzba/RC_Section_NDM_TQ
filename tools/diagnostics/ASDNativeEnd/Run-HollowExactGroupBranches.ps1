@@ -18,6 +18,7 @@ param(
     [switch]$MeasureRecordedMaterialProof,
     [ValidatePattern('^\d+(,\d+)*$')][string]$MeasureRecordedDropPhasesAt,
     [switch]$FollowRecordedWorksheet,
+    [switch]$ConditionedEnvelopeWindow,
     [switch]$FollowWorksheetWindowReserve,
     [switch]$ColdWorksheetWindowReserve,
     [switch]$ColdWindowAtFirstRefusal,
@@ -209,6 +210,7 @@ if ($FollowRecordedWorksheet -and (!$ReplayWorksheetFieldsPath -or $ReplayWorksh
     throw 'Продолжение с опоры требует сохранённой истории и действующих исходников решателя.'
 }
 if ($FollowWorksheetWindowReserve -and !$FollowRecordedWorksheet) { throw 'Резерв окна проверяется от общей сохранённой опоры.' }
+if ($ConditionedEnvelopeWindow -and !$FollowRecordedWorksheet) { throw 'Энергетическая фаза проверяется от сохранённой опоры.' }
 if ($ColdWorksheetWindowReserve -and ($ReplayWorksheetFieldsPath -or !$UseCurrentColdPhaseCore -or !$KeepStockPostTargetOrder)) {
     throw 'Холодное сравнение резерва требует штатной ветви из действующих исходников.'
 }
@@ -1525,6 +1527,9 @@ if ($OutgoingWindowRecovery) {
     $codes['CCoupledFieldContinuation'] = & (Join-Path $PSScriptRoot 'Add-NativeOutgoingWindowRecovery.ps1') `
         -Source $codes['CCoupledFieldContinuation'] -PrimeRecordedAnchor:$FollowRecordedWorksheet -ReleaseAfterRecovery:$ReleaseOutgoingWindow
 }
+if ($ConditionedEnvelopeWindow) {
+    & (Join-Path $PSScriptRoot 'Add-ConditionedEnvelopeWindow.ps1') -Codes $codes
+}
 if ($GrowStableWindow) {
     $codes['CCoupledFieldContinuation'] = & (Join-Path $PSScriptRoot 'Add-StableWindowGrowthProbe.ps1') `
         -Source $codes['CCoupledFieldContinuation']
@@ -1989,6 +1994,7 @@ try {
             $passport['MeasureRecordedDropPhasesAt'] = $dropPhaseIndices
         }
         $passport['FollowRecordedWorksheet'] = [bool]$FollowRecordedWorksheet
+        if ($ConditionedEnvelopeWindow) { $passport['ConditionedEnvelopeWindow'] = $true }
         $passport['FollowWorksheetWindowReserve'] = [bool]$FollowWorksheetWindowReserve
         $passport['RecordedReserveSpan'] = $(if ($FollowWorksheetWindowReserve) { $RecordedReserveSpan } else { $null })
         if ($FollowRecordedWorksheet) {

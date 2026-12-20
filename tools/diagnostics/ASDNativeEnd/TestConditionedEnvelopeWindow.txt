@@ -1,0 +1,63 @@
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Пробует энергетическую фазу на принятой опоре, оставляя прежнюю механику и проверку материалов.
+Private Function TestTryConditionedEnvelopeWindow(ByRef factor As Double) As Boolean
+    If mBudget.IsExpired Or Not mUsePhaseWindow Or mDesignIndex <= 0 Then Exit Function
+    Dim index As Long: index = mFields.Count
+    If index < 3 Or index <= mDesignIndex Then Exit Function
+    Dim anchor() As Double, previous() As Double, movement() As Double, geometric() As Double, phase() As Double, field() As Double
+    Dim i As Long, cut As Long, revision As Long, arcCalls As Long, channel As Long
+    Dim length As Double, origin As Double, alignment As Double, share As Double, width As Double, requested As Double
+    Dim guess As Double, reached As Double, forward As Double, moved As Double, advance As Double, arcNorm As Double
+    Dim before As Double, ready As Boolean
+    previous = mFields(index - 1): anchor = mFields(index): movement = anchor
+    For i = 1 To UBound(anchor): movement(i) = anchor(i) - previous(i): Next i
+    If Not mSolver.SelectSpatialDirectionControl(previous, anchor, movement, geometric, origin, length) Then Exit Function
+    requested = mTestEnvelopeWidth
+    If requested <= 0# Then requested = length
+    requested = GeomMin(WindowWidthLimit(factor), requested)
+    revision = mSolver.AcceptedRevision
+    For cut = 0 To 2
+        If mBudget.IsExpired Then Exit Function
+        before = mBudget.ElapsedSeconds
+        If Not mSolver.TestConditionedEnvelopePhase(anchor, movement, geometric, length, requested, phase, alignment, share) Then
+            channel = FreeFile
+            Open ThisWorkbook.Path & "\TestConditionedEnvelopeWindow.csv" For Append As #channel
+            Write #channel, index, 0#, 0#, requested, 0, 0, 0#, 0#, 0#, before, mBudget.ElapsedSeconds
+            Close #channel
+            Exit Function
+        End If
+        origin = 0#: advance = 0#: arcCalls = 0: arcNorm = -1#: reached = 0#: moved = 0#: forward = 0#
+        For i = 1 To UBound(anchor): origin = origin + phase(i) * anchor(i): Next i
+        width = requested / WINDOW_SPAN ' Верхняя граница штатного окна соответствует исходной ширине прогноза.
+        field = anchor
+        For i = 1 To UBound(anchor): field(i) = anchor(i) + (requested / length) * movement(i): Next i
+        guess = GeomMax(factor * 0.1, factor + requested * WindowLoadRate(index - 1))
+        mSolver.DiscardStep
+        ready = SolveWindowTrial(wcDirect, phase, origin + width, width, guess, factor, reached, field, _
+            WINDOW_DIRECT_CALLS, False, arcCalls, arcNorm)
+        If ready Then
+            moved = mSolver.SpatialFieldDistance(anchor, field)
+            For i = 1 To UBound(field): advance = advance + geometric(i) * (field(i) - anchor(i)): Next i
+            ready = (advance >= 0.5 * moved And mSolver.TestEnvelopeAdvanced(field))
+        End If
+        If ready Then ready = AcceptWindowTrial(previous, anchor, phase, origin, origin + width, width, length, factor, _
+            field, reached, wcDirect, revision, moved, forward)
+        channel = FreeFile
+        Open ThisWorkbook.Path & "\TestConditionedEnvelopeWindow.csv" For Append As #channel
+        Write #channel, index, alignment, share, requested, arcCalls, Abs(CLng(ready)), reached, moved, advance, before, mBudget.ElapsedSeconds
+        Close #channel
+        If ready Then
+            factor = reached: mTestEnvelopeWidth = 1.15 * forward: mWindowWidth = mTestEnvelopeWidth
+            mWindowUseLastStep = True: mWindowTurned = False: mStableWindowSteps = 0
+            mWindowArcCalls = arcCalls: mWindowArcNorm = arcNorm
+            mWindowAccepted = mWindowAccepted + 1
+            If mWindowFirstIndex = 0 Then mWindowFirstIndex = index
+            mLastFailure = vbNullString: mLastTrialAboveMaximum = False
+            TestTryConditionedEnvelopeWindow = True
+            Exit Function
+        End If
+        If mSolver.AcceptedRevision <> revision Then InvalidInput "Отказ энергетической фазы изменил принятую историю."
+        mSolver.DiscardStep
+        requested = 0.5 * requested
+    Next cut
+End Function
