@@ -1,0 +1,62 @@
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Проверяет найденное независимо поле на той же фазе и смотрит, принимает ли его оконный корректор.
+' Здесь не принимаются поля и не обновляется история; основной поиск возвращается к собственному прогнозу.
+Private Sub TestAuditEnvelopeSeed(ByVal factor As Double)
+    Dim channel As Long, count As Long, size As Long, i As Long, referenceLoad As Double, requested As Double
+    Dim anchor() As Double, prior() As Double, motion() As Double, geometric() As Double, phase() As Double
+    Dim reference() As Double, field() As Double, load(1 To 6) As Double
+    anchor = mFields(mFields.Count): prior = mFields(mFields.Count - 1): motion = anchor
+    channel = FreeFile
+    Open ThisWorkbook.Path & "\TestEnvelopeSeedAuditInput.bin" For Binary Access Read As #channel
+    Get #channel, , count: Get #channel, , size: Get #channel, , referenceLoad: Get #channel, , requested
+    If count <> mFields.Count Or size <> UBound(anchor) Or requested <= 0# Or referenceLoad <= 0# Or _
+            LOF(channel) <> 24# + 8# * size Then Err.Raise 5, , "Внешнее поле не соответствует принятой опоре."
+    ReDim reference(1 To size)
+    For i = 1 To size: Get #channel, , reference(i): Next i
+    Close #channel
+    Dim length As Double, origin As Double, alignment As Double, share As Double, advance As Double, moved As Double
+    For i = 1 To size: motion(i) = anchor(i) - prior(i): Next i
+    If Not mSolver.SelectSpatialDirectionControl(prior, anchor, motion, geometric, origin, length) Then _
+        Err.Raise 5, , "Не определено направление внешней опоры."
+    If Not mSolver.TestConditionedEnvelopePhase(anchor, motion, geometric, length, requested, phase, alignment, share) Then _
+        Err.Raise 5, , "Не построена энергетическая фаза внешней опоры."
+    origin = 0#
+    For i = 1 To size
+        origin = origin + phase(i) * anchor(i)
+        advance = advance + phase(i) * (reference(i) - anchor(i))
+    Next i
+    moved = mSolver.SpatialFieldDistance(anchor, reference)
+    Dim ready As Boolean, directUse As Double, materialUse As Double, energyRise As Boolean
+    Dim reached As Double, arcCalls As Long, arcNorm As Double, width As Double, revision As Long, scope As CResultMeta
+    revision = mSolver.AcceptedRevision
+    For i = 1 To 6: load(i) = mOffset(i) + referenceLoad * mDirection(i): Next i
+    ready = mSolver.TryCheckForceField(load, reference, mAbsolute, mRelative)
+    If ready Then
+        directUse = mSolver.CandidateEquilibriumUse(mAbsolute, mRelative)
+        materialUse = mSolver.GoverningMaterialUse(False)
+        energyRise = mSolver.TestEnvelopeAdvanced(reference)
+    End If
+    mSolver.DiscardStep
+    Dim inWindow As Boolean, guidingReady As Boolean, difference As Double
+    width = requested / WINDOW_SPAN
+    inWindow = (advance >= (1# - 0.0000000001) * width And _
+        advance <= (1# + 0.0000000001) * requested And advance >= 0.5 * moved And moved <= 2# * requested)
+    field = reference
+    guidingReady = SolveWindowTrial(wcDirect, phase, origin + width, width, referenceLoad, factor, reached, field, _
+        WINDOW_DIRECT_CALLS, False, arcCalls, arcNorm)
+    If guidingReady Then difference = mSolver.SpatialFieldDistance(reference, field)
+    Set scope = mSolver.ResultMeta
+    If mSolver.AcceptedRevision <> revision Then InvalidInput "Контроль внешнего поля изменил принятую историю."
+    mSolver.DiscardStep
+    channel = FreeFile
+    Open ThisWorkbook.Path & "\TestEnvelopeSeedAudit.tsv" For Output As #channel
+    Print #channel, "index" & vbTab & "factor" & vbTab & "phase" & vbTab & "distance" & vbTab & "in_window" & vbTab & _
+        "force_ready" & vbTab & "equilibrium" & vbTab & "material" & vbTab & "energy_rise" & vbTab & _
+        "window_ready" & vbTab & "window_factor" & vbTab & "correction" & vbTab & "calls" & vbTab & "initial_norm" & vbTab & "comment"
+    Print #channel, CStr(count) & vbTab & Trim$(Str$(referenceLoad)) & vbTab & Trim$(Str$(advance)) & vbTab & _
+        Trim$(Str$(moved)) & vbTab & CStr(Abs(CLng(inWindow))) & vbTab & CStr(Abs(CLng(ready))) & vbTab & _
+        Trim$(Str$(directUse)) & vbTab & Trim$(Str$(materialUse)) & vbTab & CStr(Abs(CLng(energyRise))) & vbTab & _
+        CStr(Abs(CLng(guidingReady))) & vbTab & Trim$(Str$(reached)) & vbTab & Trim$(Str$(difference)) & vbTab & _
+        CStr(arcCalls) & vbTab & Trim$(Str$(arcNorm)) & vbTab & scope.ResultComment
+    Close #channel
+End Sub

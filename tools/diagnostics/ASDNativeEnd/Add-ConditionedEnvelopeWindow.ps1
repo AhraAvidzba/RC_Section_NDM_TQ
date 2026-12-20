@@ -1,6 +1,8 @@
 # ДЛЯ ТЕСТОВ. Временно подключает фазу по диссипации огибающих к штатному оконному корректору.
 param(
-    [Parameter(Mandatory)][System.Collections.IDictionary]$Codes
+    [Parameter(Mandatory)][System.Collections.IDictionary]$Codes,
+    [switch]$AuditSeed,
+    [switch]$RankSeeds
 )
 $ErrorActionPreference = 'Stop'
 
@@ -74,6 +76,54 @@ $site = 'Private mFieldMetric As CCoupledSpatialMetric'
 $newton = Edit-Once $newton $site ($site + "`n" + 'Private mTestEnvelopeMetric As CCoupledLinearSystem')
 $site = '    Set mSection = section: Set mFieldMetric = Nothing: Set mResponse = response: Set mTensionEquation = Nothing'
 $newton = Edit-Once $newton $site ($site + "`n" + '    Set mTestEnvelopeMetric = Nothing')
+if ($RankSeeds) {
+    $site = '        windowUpper = strainStep * windowCorrector.Span' + "`n" +
+        '        If Not window.Prepare(Me, equations, normalized, right, strainStep, windowUpper, forceTolerance) Then'
+    $newton = Edit-Once $newton $site @'
+        windowUpper = strainStep * windowCorrector.Span
+        Dim testSecantNorm As Double, testAffineNorm As Double, testSecantValid As Boolean, testAffineValid As Boolean
+        testSecantValid = TestReadWindowSeedNorm(equations, secantCoordinates, right, strainStep, windowUpper, forceTolerance, testSecantNorm)
+        testAffineValid = TestReadWindowSeedNorm(equations, seedCoordinates, right, strainStep, windowUpper, forceTolerance, testAffineNorm)
+        If testSecantValid And testAffineValid Then
+            useAffine = (testAffineNorm < testSecantNorm)
+        ElseIf testSecantValid Or testAffineValid Then
+            useAffine = testAffineValid
+        End If
+        If useAffine Then
+            normalized = seedCoordinates: seedName = "аффинный прогноз"
+        Else
+            normalized = secantCoordinates: seedName = "секущий прогноз"
+        End If
+        Dim testChannel As Long: testChannel = FreeFile
+        Open ThisWorkbook.Path & "\TestEnvelopeWindowSeedRanking.csv" For Append As #testChannel
+        Write #testChannel, mAcceptedRevision, acceptedLambda, strainStep, Abs(CLng(testSecantValid)), testSecantNorm, _
+            Abs(CLng(testAffineValid)), testAffineNorm, Abs(CLng(useAffine))
+        Close #testChannel
+        If Not window.Prepare(Me, equations, normalized, right, strainStep, windowUpper, forceTolerance) Then
+'@
+    $newton += @'
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Сравнивает реальную невязку при уже приложенной постоянной части, сохраняя геометрию окна.
+Private Function TestReadWindowSeedNorm(ByVal equations As CCoupledProjectedEquations, ByRef coordinates() As Double, _
+        ByRef right() As Double, ByVal lower As Double, ByVal upper As Double, ByVal tolerance As Double, _
+        ByRef norm As Double) As Boolean
+    If WallTimeExpired Then Exit Function
+    Dim window As New CCoupledPhaseWindow, projection As New CCoupledLoadMinimaxProjection
+    Dim residual() As Double, matrix() As Double, column() As Double, reduced() As Double, unused() As Double
+    Dim i As Long, loadColumn As Long, shift As Double
+    If Not window.Prepare(Me, equations, coordinates, right, lower, upper, tolerance) Then Exit Function
+    If Not window.TryEvaluate(coordinates, True, residual, matrix) Then Exit Function
+    loadColumn = UBound(coordinates): ReDim column(1 To UBound(residual))
+    For i = 1 To UBound(residual): column(i) = matrix(loadColumn, i): Next i
+    If Not projection.Prepare(column, loadColumn - 1) Then Exit Function
+    If Not projection.TryReduce(residual, False, matrix, reduced, unused, shift) Then Exit Function
+    norm = 0#
+    For i = 1 To UBound(reduced): norm = GeomMax(norm, Abs(reduced(i))): Next i
+    TestReadWindowSeedNorm = True
+End Function
+'@
+}
 $Codes['CCoupledNewtonSolver'] = $newton + "`n" +
     (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TestConditionedEnvelopePhase.txt') -Raw -Encoding UTF8)
 
@@ -89,5 +139,10 @@ Private Function AdvanceContinuation(ByRef factor As Double) As Boolean
         mTestEnvelopeWidth = 0#
     End If
 '@
+if ($AuditSeed) {
+    $site = '        mTestEnvelopeStarted = True'
+    $continuation = Edit-Once $continuation $site ('        If Not mTestEnvelopeStarted Then TestAuditEnvelopeSeed factor' + "`n" + $site)
+    $continuation += "`n" + (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TestEnvelopeSeedAudit.txt') -Raw -Encoding UTF8)
+}
 $Codes['CCoupledFieldContinuation'] = $continuation + "`n" +
     (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TestConditionedEnvelopeWindow.txt') -Raw -Encoding UTF8)

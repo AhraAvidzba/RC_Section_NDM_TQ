@@ -19,6 +19,10 @@ param(
     [ValidatePattern('^\d+(,\d+)*$')][string]$MeasureRecordedDropPhasesAt,
     [switch]$FollowRecordedWorksheet,
     [switch]$ConditionedEnvelopeWindow,
+    [string]$ConditionedEnvelopeSeedAuditPath,
+    [switch]$RankEnvelopeWindowSeeds,
+    [switch]$AcceptAffineWindowSeed,
+    [switch]$ClosestFeasibleWindowSeed,
     [switch]$FollowWorksheetWindowReserve,
     [switch]$ColdWorksheetWindowReserve,
     [switch]$ColdWindowAtFirstRefusal,
@@ -211,6 +215,9 @@ if ($FollowRecordedWorksheet -and (!$ReplayWorksheetFieldsPath -or $ReplayWorksh
 }
 if ($FollowWorksheetWindowReserve -and !$FollowRecordedWorksheet) { throw 'Резерв окна проверяется от общей сохранённой опоры.' }
 if ($ConditionedEnvelopeWindow -and !$FollowRecordedWorksheet) { throw 'Энергетическая фаза проверяется от сохранённой опоры.' }
+if (($ConditionedEnvelopeSeedAuditPath -or $RankEnvelopeWindowSeeds) -and !$ConditionedEnvelopeWindow) {
+    throw 'Сравнение прогнозов требует энергетического окна на сохранённой опоре.'
+}
 if ($ColdWorksheetWindowReserve -and ($ReplayWorksheetFieldsPath -or !$UseCurrentColdPhaseCore -or !$KeepStockPostTargetOrder)) {
     throw 'Холодное сравнение резерва требует штатной ветви из действующих исходников.'
 }
@@ -473,6 +480,12 @@ if ($WindowMinimaxReactions -and (!$MinimaxProjectedReactions -or !$CoreWindowCo
 if ($JointWindowReactionStep -and !$WindowMinimaxReactions) {
     throw 'Совместная оконная поправка требует оконной проверки восстановленных реакций.'
 }
+if ($AcceptAffineWindowSeed -and !$JointWindowReactionStep) {
+    throw 'Проверка прогноза в аффинных координатах требует совместной оконной поправки.'
+}
+if ($ClosestFeasibleWindowSeed -and !$AcceptAffineWindowSeed) {
+    throw 'Короткая поправка до полосы равновесия требует предварительной проверки аффинных координат.'
+}
 if ($KinematicCompressionWindow -and !$KeepStockPostTargetOrder) {
     throw 'Сравнение кинематической фазы сжатия требует штатного оконного продолжения.'
 }
@@ -518,6 +531,10 @@ $hash = (Get-FileHash -LiteralPath $Source -Algorithm SHA256).Hash
 if ($ReplayWorksheetFieldsPath) {
     Copy-Item -LiteralPath (Resolve-Path -LiteralPath $ReplayWorksheetFieldsPath).Path `
         -Destination (Join-Path $case 'TestReplayInput.bin')
+}
+if ($ConditionedEnvelopeSeedAuditPath) {
+    Copy-Item -LiteralPath (Resolve-Path -LiteralPath $ConditionedEnvelopeSeedAuditPath).Path `
+        -Destination (Join-Path $case 'TestEnvelopeSeedAuditInput.bin')
 }
 
 function Read-Code([string]$Path, [string]$Revision) {
@@ -1528,7 +1545,8 @@ if ($OutgoingWindowRecovery) {
         -Source $codes['CCoupledFieldContinuation'] -PrimeRecordedAnchor:$FollowRecordedWorksheet -ReleaseAfterRecovery:$ReleaseOutgoingWindow
 }
 if ($ConditionedEnvelopeWindow) {
-    & (Join-Path $PSScriptRoot 'Add-ConditionedEnvelopeWindow.ps1') -Codes $codes
+    & (Join-Path $PSScriptRoot 'Add-ConditionedEnvelopeWindow.ps1') -Codes $codes `
+        -AuditSeed:([bool]$ConditionedEnvelopeSeedAuditPath) -RankSeeds:$RankEnvelopeWindowSeeds
 }
 if ($GrowStableWindow) {
     $codes['CCoupledFieldContinuation'] = & (Join-Path $PSScriptRoot 'Add-StableWindowGrowthProbe.ps1') `
@@ -1545,6 +1563,14 @@ if ($JointWindowReactionStep) {
     $codes['CCoupledWindowCorrector'] = $probe.Corrector
     $codes['CCoupledPhaseWindow'] = $probe.Window
     $codes['CCoupledProjectedEquations'] = $probe.Equations
+}
+if ($AcceptAffineWindowSeed) {
+    $codes['CCoupledWindowCorrector'] = & (Join-Path $PSScriptRoot 'Add-AffineWindowSeedAcceptance.ps1') `
+        -Source $codes['CCoupledWindowCorrector']
+}
+if ($ClosestFeasibleWindowSeed) {
+    $codes['CCoupledWindowCorrector'] = & (Join-Path $PSScriptRoot 'Add-ClosestFeasibleWindowSeed.ps1') `
+        -Source $codes['CCoupledWindowCorrector']
 }
 if ($KinematicCompressionWindow) {
     $probe = & (Join-Path $PSScriptRoot 'Add-KinematicCompressionWindow.ps1') `
@@ -1948,6 +1974,8 @@ try {
         CoupleProjectedReactions = [bool]$CoupleProjectedReactions
         WindowMinimaxReactions = [bool]$WindowMinimaxReactions
         JointWindowReactionStep = [bool]$JointWindowReactionStep
+        AcceptAffineWindowSeed = [bool]$AcceptAffineWindowSeed
+        ClosestFeasibleWindowSeed = [bool]$ClosestFeasibleWindowSeed
         KinematicCompressionWindow = [bool]$KinematicCompressionWindow
         IndependentKinematicCone = [bool]$IndependentKinematicCone
         KinematicPhysicalStepScale = [bool]$KinematicPhysicalStepScale
@@ -1995,6 +2023,13 @@ try {
         }
         $passport['FollowRecordedWorksheet'] = [bool]$FollowRecordedWorksheet
         if ($ConditionedEnvelopeWindow) { $passport['ConditionedEnvelopeWindow'] = $true }
+        if ($RankEnvelopeWindowSeeds) { $passport['RankEnvelopeWindowSeeds'] = $true }
+        if ($ConditionedEnvelopeSeedAuditPath) {
+            $passport['ConditionedEnvelopeSeedAuditSHA256'] = (Get-FileHash -LiteralPath (Join-Path $case 'TestEnvelopeSeedAuditInput.bin')).Hash
+            if (!(Test-Path -LiteralPath (Join-Path $case 'TestEnvelopeSeedAudit.tsv') -PathType Leaf)) {
+                throw 'Сравнение внешнего и нативного прогнозов не записано.'
+            }
+        }
         $passport['FollowWorksheetWindowReserve'] = [bool]$FollowWorksheetWindowReserve
         $passport['RecordedReserveSpan'] = $(if ($FollowWorksheetWindowReserve) { $RecordedReserveSpan } else { $null })
         if ($FollowRecordedWorksheet) {
