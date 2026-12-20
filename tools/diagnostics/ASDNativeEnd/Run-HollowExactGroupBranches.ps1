@@ -56,6 +56,7 @@ param(
     [switch]$ConfirmSpeculativeStockDrop,
     [switch]$RetainVerifiedStockDrop,
     [switch]$ReuseStockResidual,
+    [ValidateSet('Reuse','Verify')][string]$ReserveLinearization,
     [switch]$ProfileTangentReuse,
     [switch]$PostPeakArcGrowth,
     [ValidateSet('Window','Last','Tangent','TangentThenWindow','FiniteTangent','WindowThenLast')][string]$PhaseDirection = 'Window',
@@ -169,6 +170,7 @@ if ($RecentWidthRejectionLookback -gt 1 -and !$RecentWidthRequiresRejection) { t
 if ($ConfirmSpeculativeStockDrop -and !$PreferRecentStockWidth) { throw 'Проверка спада относится к перестановке ширин.' }
 if ($RetainVerifiedStockDrop -and !$ConfirmSpeculativeStockDrop) { throw 'Сохранение поля применяется только при проверке спада.' }
 if ($ReuseStockResidual -and !$ProfileStockField) { throw 'Проверка кэша силовой невязки требует профиля штатных шагов.' }
+if ($ReserveLinearization -and !$KeepStockPostTargetOrder) { throw 'Сравнение касательной резерва требует штатных модулей решателя.' }
 if ($ProfileTangentReuse -and !$ProfileStockField) { throw 'Профиль повторов касательной требует профиля штатных шагов.' }
 if ($PostPeakArcGrowth -and (!$ColdWindowHandoff -or !$usesPhaseSpan)) {
     throw 'Рост шага после пика проверяется в холодном продолжении с фазовым диапазоном.'
@@ -740,7 +742,8 @@ if ($TerminalWitness -or $FollowPhase) {
         $continuation = & (Join-Path $PSScriptRoot 'Add-NativeWindowTrace.ps1') `
             -Source (Read-Code (Join-Path $root 'src/Solver/CCoupledFieldContinuation.cls')) -BranchWriter $testWriter `
             -RejectAfter $(if ($PSBoundParameters.ContainsKey('RejectWindowCandidateAfter')) { $RejectWindowCandidateAfter } else { -1 })
-    } elseif ($ProfileStockField) {
+    }
+    if ($ProfileStockField) {
         $continuation = & (Join-Path $PSScriptRoot 'Add-FieldCostProfile.ps1') -Source $continuation
     }
     if ($PreferRecentStockWidth) {
@@ -757,6 +760,12 @@ if ($TerminalWitness -or $FollowPhase) {
 }
 if ($ReuseStockResidual) {
     $codes['CCoupledNewtonSolver'] = & (Join-Path $PSScriptRoot 'Add-ForceResidualCache.ps1') -Newton $codes['CCoupledNewtonSolver']
+}
+if ($ReserveLinearization) {
+    $probe = & (Join-Path $PSScriptRoot 'Add-ReserveLinearizationReuse.ps1') -Hybrid $codes['CCoupledHybridSolver'] `
+        -Newton $codes['CCoupledNewtonSolver'] -Verify:($ReserveLinearization -eq 'Verify')
+    $codes['CCoupledHybridSolver'] = $probe.Hybrid
+    $codes['CCoupledNewtonSolver'] = $probe.Newton
 }
 if ($ProfileTangentReuse) {
     $codes['CCoupledNewtonSolver'] = & (Join-Path $PSScriptRoot 'Add-TangentReuseProfile.ps1') -Source $codes['CCoupledNewtonSolver']
@@ -967,6 +976,7 @@ try {
         ArcSecantRepair = [bool]$ArcSecantRepair; ArcDirectFirst = [bool]$ArcDirectFirst
         CostWindowHandoff = [bool]$CostWindowHandoff; PostPeakArcGrowth = [bool]$PostPeakArcGrowth
         ProfileStockField = [bool]$ProfileStockField; ReuseStockResidual = [bool]$ReuseStockResidual
+        ReserveLinearization = $ReserveLinearization
         PreferRecentStockWidth = [bool]$PreferRecentStockWidth
         RecentWidthRequiresRejection = [bool]$RecentWidthRequiresRejection
         RecentWidthRejectionLookback = $RecentWidthRejectionLookback

@@ -498,6 +498,40 @@ def verify_current_geometry_control(arc, root, name, geometry, mask, baseline, c
     assert 'Нормированный начальный силовой интервал' not in report
 
 
+def verify_pointed_fast_reserve(arc, root):
+    """Сверяет опыт повторного использования линеаризации с холодным контрольным поиском."""
+    operators = root / 'Singles/PointedSection/full/Tplus'
+    complete = HOLLOW['WINDOW']['read_field_trace'](root / 'Runs/PointedSectionStock/TestAcceptedBranch.bin')
+    for mode, count in (('Control', 47), ('Reuse', 47), ('Profile', 48)):
+        name = f'CorePointed59Peak{mode}20261220'
+        states, status, _, _ = verify_history(arc, root, name, 59, 'PointedSection', operators, 120)
+        assert status == 'TimeOut' and len(states) == count
+        assert states.tobytes() == complete[:len(states)].tobytes()
+        case = root / 'Runs' / name
+        native = GUIDE['read'](case / 'NativeRun.json')
+        assert native['SourceSHA256'] == GUIDE['read'](root / 'Runs/PointedSectionFastStock/NativeRun.json')['SourceSHA256']
+        assert native['KeepStockPostTargetOrder'] and native['CoreWindowContinuation']
+        assert not native['CapacityFieldElements'] and len(set(native['StrengthFieldElements'])) == 326
+        if mode == 'Reuse':
+            assert native['ReserveLinearization'] == 'Reuse'
+            calls = np.loadtxt(case / 'TestReserveLinearization.tsv', ndmin=2)
+            np.testing.assert_array_equal(calls[:, :6], [[60, 75, 10, 2, 4, 0]])
+        else:
+            assert not (case / 'TestReserveLinearization.tsv').exists()
+        if mode == 'Profile':
+            steps = np.loadtxt(case / 'TestFieldSteps.tsv', ndmin=2)
+            interval = steps[(steps[:, 0] >= 39.) & (steps[:, 1] <= 43.)]
+            np.testing.assert_array_equal(interval[:, 1], [40., 41., 42., 43.])
+            np.testing.assert_array_equal(interval[:, 4], [-1.] * 4)
+            counters = (case / 'TestStockCounters.tsv').read_text(encoding='ascii')
+            first, last = re.findall(r'^(?:39|43)\t.*matrix_calls=(\d+);.*residual_calls=(\d+);',
+                                     counters, re.MULTILINE)
+            np.testing.assert_array_equal(np.array(last, dtype=int) - np.array(first, dtype=int), [412, 1414])
+            assert states[-1, 1] < .95 * max(states[:, 1])
+            report = (case / 'RC_Section_NDM_execution_report.txt').read_text(encoding='utf-16')
+            assert re.search(r'Неопределённости равновесий [\d.]+ и 51\.525184', report)
+
+
 def verify_annulus_controls(root):
     """Сверяет предельные усилия кольца с контрольной книгой и поля обоих режимов между собой."""
     full_trace = None
@@ -600,6 +634,7 @@ def main():
                                         'CircleStock', 466, .982252079745948)
         verify_current_geometry_control(arc, root, 'CoreAngleControlPointed59Native_20261220', 'PointedSection', 59,
                                         'PointedSectionStock', 326, .999181473134496)
+        verify_pointed_fast_reserve(arc, root)
         verify_annulus_controls(root)
 
 
