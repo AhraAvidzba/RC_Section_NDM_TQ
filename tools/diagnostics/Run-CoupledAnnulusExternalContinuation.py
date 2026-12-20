@@ -333,6 +333,32 @@ def choose_phase_seed(law, witness, current, secant, seed, phase, width, offset,
     return seed, dict(selected=selected, residuals=scores)
 
 
+def choose_reopened_seed(law, current, vector, seed, phase, width, minimum_fraction, offset, direction,
+                         load_scale, reaction_scale, require_time):
+    """Сравнивает старт по фактической невязке внутри одного повторно открытого окна."""
+    projection = float(phase @ vector[:-1])
+    if projection <= 0. or minimum_fraction == 1.:
+        return seed
+    best, best_score = seed, float('inf')
+    candidates = [seed]
+    for fraction in (minimum_fraction, .5 * (1. + minimum_fraction), 1.):
+        trial = current + (fraction * width / projection) * vector
+        if trial[-1] > 0. and law.norm(trial[:-1] - current[:-1]) <= 2.5 * width:
+            candidates.append(trial)
+    for trial in candidates:
+        require_time()
+        target = offset + trial[-1] * load_scale * direction
+        check = law.evaluate(trial[:-1], target, verify=True)
+        if check['force_error'] / check['tolerance'] >= best_score:
+            continue
+        if reaction_scale is not None:
+            check = verify_weak_reactions(law, trial[:-1], target, check, reaction_scale, require_time)
+        score = max(check['weak'], check['force_error']) / check['tolerance']
+        if score < best_score:
+            best, best_score = trial, score
+    return best
+
+
 def solve_phase_linear(objective, rows, bounds, variable_bounds, equality, require_time, origin=None):
     """Включает физический радиус принятия в линейную поправку опорными плоскостями шара."""
     if origin is None:
@@ -516,7 +542,8 @@ def follow_feasible(witness, section, grid, material, limit, rows, loads, offset
                     tangent_mode, tangent_lookahead, strain_family, minimum_phase_fraction, *, envelope_phase=None,
                     outgoing_tangent_reserve=False, soft_tangent_subspace=False, local_linear_margin=False,
                     bounded_phase_radius=False, reorient_phase=False, minimax_reactions=False,
-                    prefer_lower_seed_residual=False, decouple_load=False):
+                    prefer_lower_seed_residual=False, decouple_load=False, initial_step=None, reopen_after_contraction=False,
+                    overlap_reopened_windows=False, recenter_reopened_seed=False):
     """Продолжает ветвь через проверку секущего прогноза и ограниченную линейную поправку."""
     started = monotonic()
 
@@ -556,7 +583,12 @@ def follow_feasible(witness, section, grid, material, limit, rows, loads, offset
         zero_increment = verify_weak_reactions(law, current[:-1], loads[anchor], zero_increment, reaction_scale, require_time)
     fields, accepted = [current.copy()], []
     width = min(maximum_step, law.norm(current[:-1] - previous[:-1]))
+    if initial_step is not None:
+        width = initial_step
     minimum_width = maximum_step / 2**14
+    anchor_width, postponed_width = width, None
+    anchor_refusals, reopened_probes, reopened_acceptances = 0, 0, 0
+    reopened = False
     direction_history = deque((np.r_[law.coordinates(row[2:]), row[1] / scale]
                                for row in rows[max(0, anchor-chord_span):anchor]), maxlen=chord_span+1)
     direction_history.append(current)
@@ -678,6 +710,9 @@ def follow_feasible(witness, section, grid, material, limit, rows, loads, offset
                     seed, choice = choose_phase_seed(law, witness, current, secant, seed, phase, width,
                         offset, direction, scale, physical_basis, require_time)
                     seed_choices.append(dict(trial=trials, width=width, **choice))
+                if recenter_reopened_seed and postponed_width is not None:
+                    seed = choose_reopened_seed(law, current, vector, seed, phase, width, minimum_phase_fraction,
+                                                offset, direction, scale, reaction_scale, require_time)
                 value, report = correct_feasible(law, phase, width, current, seed,
                                                  offset, direction, scale, physical_basis, require_time, timings,
                                                  witness if resultant_constraints else None, preferred_residual,
@@ -727,7 +762,17 @@ def follow_feasible(witness, section, grid, material, limit, rows, loads, offset
             if value is None or report['use'] > 1.:
                 rejected += 1
                 rejected_tail = [*rejected_tail[-11:], report]
-                width *= .5
+                anchor_refusals += 1
+                width *= np.sqrt(.5) if overlap_reopened_windows and postponed_width is not None else .5
+                if reopen_after_contraction:
+                    if postponed_width is not None and width <= anchor_width:
+                        width, postponed_width = postponed_width, None
+                    if not reopened and (anchor_refusals >= 3 or width < minimum_width):
+                        larger = min(maximum_step, 8. * previous_width)
+                        if larger >= 2. * anchor_width:
+                            width, postponed_width = larger, width
+                            reopened = True
+                            reopened_probes += 1
                 if width < minimum_width:
                     status = 'small_step_without_local_equilibrium'
                     break
@@ -761,6 +806,9 @@ def follow_feasible(witness, section, grid, material, limit, rows, loads, offset
             redirected_recoveries += int('phase_redirection' in report)
             if envelope_phase:
                 envelope_steps += int('envelope_phase' in report)
+            if postponed_width is not None:
+                report['reopened_window'] = True
+                reopened_acceptances += 1
             accepted.append(report)
             rejected_tail.clear()
             if report['use'] >= .99:
@@ -770,6 +818,9 @@ def follow_feasible(witness, section, grid, material, limit, rows, loads, offset
             width = min(maximum_step, growth * report.get('phase_projection', width))
             if minimum_phase_fraction < 1.:
                 width = max(minimum_width, width)
+            anchor_width, postponed_width = width, None
+            anchor_refusals = 0
+            reopened = False
     except TimeoutError:
         status = 'time_limit'
     finally:
@@ -796,6 +847,8 @@ def follow_feasible(witness, section, grid, material, limit, rows, loads, offset
         result['phase_redirection'] = dict(probes=redirected_probes, accepted=redirected_recoveries)
     if prefer_lower_seed_residual:
         result['phase_seed_choices'] = seed_choices
+    if reopen_after_contraction:
+        result['window_reopening'] = dict(probes=reopened_probes, accepted=reopened_acceptances)
     return result, np.asarray(fields)[:, :-1] @ law.basis.T
 
 
@@ -804,7 +857,8 @@ def run(folder, seconds, maximum_step, anchor_field, jacobian, feasible_correcto
         resume_reports, chord_span, scaled_difference, center_load, tangent_mode, tangent_lookahead, strain_family,
         minimum_phase_fraction, *, isolated=False, masked=False, envelope_phase=None, outgoing_tangent_reserve=False,
         soft_tangent_subspace=False, local_linear_margin=False, bounded_phase_radius=False, reorient_phase=False,
-        minimax_reactions=False, prefer_lower_seed_residual=False, decouple_load=False):
+        minimax_reactions=False, prefer_lower_seed_residual=False, decouple_load=False, initial_step=None,
+        reopen_after_contraction=False, overlap_reopened_windows=False, recenter_reopened_seed=False):
     witness = OPERATORS['test_operators']()
     if isolated or masked:
         grid, material, limit, section, rows, offset, direction, source_sha = read_native_case(folder, witness, isolated)
@@ -862,7 +916,10 @@ def run(folder, seconds, maximum_step, anchor_field, jacobian, feasible_correcto
                                          soft_tangent_subspace=soft_tangent_subspace, local_linear_margin=local_linear_margin,
                                          bounded_phase_radius=bounded_phase_radius, reorient_phase=reorient_phase,
                                          minimax_reactions=minimax_reactions,
-                                         prefer_lower_seed_residual=prefer_lower_seed_residual, decouple_load=decouple_load)
+                                         prefer_lower_seed_residual=prefer_lower_seed_residual, decouple_load=decouple_load,
+                                         initial_step=initial_step, reopen_after_contraction=reopen_after_contraction,
+                                         overlap_reopened_windows=overlap_reopened_windows,
+                                         recenter_reopened_seed=recenter_reopened_seed)
     else:
         args = SimpleNamespace(cold=False, fast_criteria=False, start_after_design=anchor - design,
                                seconds=seconds, maximum_step=maximum_step, jacobian=jacobian,
@@ -895,6 +952,12 @@ def run(folder, seconds, maximum_step, anchor_field, jacobian, feasible_correcto
         result['minimax_reactions'] = True
     if decouple_load:
         result['decouple_load_correction'] = True
+    if initial_step is not None:
+        result['initial_step'] = initial_step
+    if overlap_reopened_windows:
+        result['overlap_reopened_windows'] = True
+    if recenter_reopened_seed:
+        result['recenter_reopened_seed'] = True
     if isolated:
         result['isolated_branch_sha256'] = source_sha
         result['load_direction'] = direction.tolist()
@@ -914,6 +977,13 @@ def main():
     source.add_argument('--masked', action='store_true', help='Продолжать холодный опыт с измеренной маской усилий.')
     parser.add_argument('--seconds', default=120., type=float)
     parser.add_argument('--maximum-step', default=.25, type=float, help='Наибольший шаг тензорной длины в промилле.')
+    parser.add_argument('--initial-step', type=float, help='Начальная ширина независимого продолжения в промилле.')
+    parser.add_argument('--reopen-after-contraction', action='store_true',
+                        help='После серии отказов один раз пробовать более широкое окно на той же принятой истории.')
+    parser.add_argument('--overlap-reopened-windows', action='store_true',
+                        help='Делить повторно открытые фазовые окна с перекрытием.')
+    parser.add_argument('--recenter-reopened-seed', action='store_true',
+                        help='Сравнивать начальные прогнозы внутри повторно открытого фазового окна.')
     parser.add_argument('--anchor-field', type=int, help='Номер опорного поля, начиная с единицы.')
     parser.add_argument('--jacobian', choices=('native', 'reused'), default='reused')
     parser.add_argument('--feasible-corrector', action='store_true', help='Проверять прогноз до поиска минимальной допустимой поправки.')
@@ -964,6 +1034,10 @@ def main():
     args = parser.parse_args()
     if not 0 < args.seconds <= 240 or not 0 < args.maximum_step <= 1:
         parser.error('Нужны положительный срок до 240 с и шаг до 1 промилле.')
+    if args.initial_step is not None and (not args.feasible_corrector or not 0 < args.initial_step <= args.maximum_step):
+        parser.error('Начальная ширина корректора допустимости должна быть положительной и не превышать наибольший шаг.')
+    if (args.overlap_reopened_windows or args.recenter_reopened_seed) and not args.reopen_after_contraction:
+        parser.error('Настройки перекрытия и прогноза требуют повторного открытия широких окон.')
     if not 0 < args.preferred_residual <= 1:
         parser.error('Цель приёмки должна быть положительной и в пределах штатного допуска равновесия.')
     if args.maximum_trials is not None and args.maximum_trials < 1:
@@ -993,6 +1067,7 @@ def main():
     if (args.vectorized_criteria or args.resultant_constraints or args.preferred_residual != 1.
             or args.maximum_trials is not None or args.adaptive_linear_target or args.damp_correction
             or args.chord_span != 1 or args.local_linear_margin or args.bounded_phase_radius or args.reorient_phase
+            or args.reopen_after_contraction
             ) and not args.feasible_corrector:
         parser.error('Дополнительные проверки подключаются к корректору допустимости.')
     result, fields = run(args.folder, args.seconds, args.maximum_step, args.anchor_field, args.jacobian,
@@ -1006,7 +1081,10 @@ def main():
                          bounded_phase_radius=args.bounded_phase_radius, reorient_phase=args.reorient_phase,
                          minimax_reactions=args.minimax_reactions,
                          prefer_lower_seed_residual=args.prefer_lower_seed_residual,
-                         decouple_load=args.decouple_load_correction)
+                         decouple_load=args.decouple_load_correction, initial_step=args.initial_step,
+                         reopen_after_contraction=args.reopen_after_contraction,
+                         overlap_reopened_windows=args.overlap_reopened_windows,
+                         recenter_reopened_seed=args.recenter_reopened_seed)
     args.output.write_text(json.dumps(result, ensure_ascii=False, allow_nan=False, indent=2) + '\n', encoding='utf-8')
     np.save(args.output.with_suffix('.npy'), fields, allow_pickle=False)
     print(result['status'], len(result['accepted']), result['maximum_admissible_lambda'], result['seconds'])

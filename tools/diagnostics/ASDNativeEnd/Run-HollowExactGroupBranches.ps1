@@ -145,6 +145,9 @@ param(
     [switch]$CoupleProjectedReactions,
     [switch]$WindowMinimaxReactions,
     [switch]$JointWindowReactionStep,
+    [switch]$KinematicCompressionWindow,
+    [switch]$IndependentKinematicCone,
+    [switch]$KinematicPhysicalStepScale,
     [ValidateSet('Profile','Fused','Audit','Minimax')][string]$FactorizationProfile,
     [switch]$PostPeakArcGrowth,
     [ValidateSet('Window','Last','Tangent','TangentThenWindow','FiniteTangent','WindowThenLast')][string]$PhaseDirection = 'Window',
@@ -461,6 +464,15 @@ if ($WindowMinimaxReactions -and (!$MinimaxProjectedReactions -or !$CoreWindowCo
 }
 if ($JointWindowReactionStep -and !$WindowMinimaxReactions) {
     throw 'Совместная оконная поправка требует оконной проверки восстановленных реакций.'
+}
+if ($KinematicCompressionWindow -and !$KeepStockPostTargetOrder) {
+    throw 'Сравнение кинематической фазы сжатия требует штатного оконного продолжения.'
+}
+if ($IndependentKinematicCone -and !$KinematicCompressionWindow) {
+    throw 'Независимый конус требует кинематической фазы сжатия.'
+}
+if ($KinematicPhysicalStepScale -and !$IndependentKinematicCone) {
+    throw 'Отдельный масштаб поля проверяется на независимом геометрическом конусе.'
 }
 if ($CoupleProjectedReactions -and (!$MinimaxProjectedReactions -or $ReserveLinearization)) {
     throw 'Совместная поправка реакций требует проверки реакций без отдельного резерва линеаризации.'
@@ -1523,6 +1535,21 @@ if ($JointWindowReactionStep) {
     $codes['CCoupledPhaseWindow'] = $probe.Window
     $codes['CCoupledProjectedEquations'] = $probe.Equations
 }
+if ($KinematicCompressionWindow) {
+    $probe = & (Join-Path $PSScriptRoot 'Add-KinematicCompressionWindow.ps1') `
+        -Continuation $codes['CCoupledFieldContinuation'] -Newton $codes['CCoupledNewtonSolver'] `
+        -PrimeRecordedAnchor:$FollowRecordedWorksheet
+    $codes['CCoupledFieldContinuation'] = $probe.Continuation
+    $codes['CCoupledNewtonSolver'] = $probe.Newton
+}
+if ($IndependentKinematicCone) {
+    $probe = & (Join-Path $PSScriptRoot 'Add-IndependentKinematicCone.ps1') `
+        -Continuation $codes['CCoupledFieldContinuation'] -Newton $codes['CCoupledNewtonSolver'] `
+        -Window $codes['CCoupledPhaseWindow'] -UsePhysicalStepScale:$KinematicPhysicalStepScale
+    $codes['CCoupledFieldContinuation'] = $probe.Continuation
+    $codes['CCoupledNewtonSolver'] = $probe.Newton
+    $codes['CCoupledPhaseWindow'] = $probe.Window
+}
 if ($ReplayWorksheetFieldsPath) {
     $site = '    Set solver = CreateNewtonSolver(response, fc, ft, models, prepareJointArc)'
     $replay = @'
@@ -1898,6 +1925,9 @@ try {
         CoupleProjectedReactions = [bool]$CoupleProjectedReactions
         WindowMinimaxReactions = [bool]$WindowMinimaxReactions
         JointWindowReactionStep = [bool]$JointWindowReactionStep
+        KinematicCompressionWindow = [bool]$KinematicCompressionWindow
+        IndependentKinematicCone = [bool]$IndependentKinematicCone
+        KinematicPhysicalStepScale = [bool]$KinematicPhysicalStepScale
         FactorizationProfile = $FactorizationProfile
         InterleaveArc = [bool]$InterleaveArc; AdaptiveArcOrder = [bool]$AdaptiveArcOrder; ComparePeakPhases = [bool]$ComparePeakPhases
         PeakSupportProbe = [bool]$PeakSupportProbe; CaptureRefinedDropField = [bool]$CaptureRefinedDropField
