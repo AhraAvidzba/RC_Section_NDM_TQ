@@ -17,6 +17,7 @@ SECANT_ARCHIVE = FIXTURES / 'CoupledAnnulusQySecant20261220.zip'
 CUT_WIDTH_ARCHIVE = FIXTURES / 'CoupledAnnulusQyCutWidth20261220.zip'
 EARLY_SECANT_ARCHIVE = FIXTURES / 'CoupledAnnulusQyEarlySecant20261220.zip'
 FEASIBILITY_ARCHIVE = FIXTURES / 'CoupledAnnulusQyFeasibility20261220.zip'
+ENDPOINT_ARCHIVE = FIXTURES / 'CoupledAnnulusQyEndpointDiagnostics20261220.zip'
 SOURCE_SHA = 'B8ADD0B448F91965F5FF1FEF819B62F8F44577D0B0AB5E9B39EED6E04BBCFC43'
 NUMBER = r'([-+]?\d+(?:\.\d*)?(?:[Ee][-+]?\d+)?)'
 
@@ -248,6 +249,38 @@ def verify_feasibility(archive):
     assert max(row['lam'] for row in timed['accepted']) > timed['accepted'][-1]['lam']
     assert max(row['use'] for row in timed['accepted']) < .30
     print('OpenSees на той же опоре: 308 равновесий с запасом по невязке, максимум λ = 205.166331.')
+    return timed
+
+
+def verify_endpoint(archive, reference):
+    assert archive.testzip() is None
+    expected_counts = dict(Control=0, Adaptive=0, ZeroTrial=0, Damped=0, FullTolerance=5,
+                           Chord12=0, Scaled=0, ScaledChord12=0)
+    endpoint = reference['accepted'][-1]
+    reports = {}
+    for name, count in expected_counts.items():
+        report = json.loads(archive.read(f'{name}.json'))
+        assert report['start_history'] == reference['start_history'] + len(reference['accepted'])
+        assert report['start_lambda'] == endpoint['lam']
+        assert report['status'] == 'small_step_without_local_equilibrium'
+        assert report['maximum_admissible_lambda'] == reference['maximum_admissible_lambda']
+        assert len(report['accepted']) == count
+        assert archive.read(f'{name}.npy').startswith(b'\x93NUMPY')
+        reports[name] = report
+    dry = reports['ZeroTrial']['zero_increment']
+    assert abs(dry['weak'] - endpoint['weak']) < 1.e-9
+    assert abs(dry['force_error'] - endpoint['force_error']) < 1.e-9
+    assert reports['Control']['rejected_tail'] == reports['Adaptive']['rejected_tail']
+    assert reports['Damped']['rejected_tail'] == reports['Scaled']['rejected_tail']
+    native_chord = reports['Chord12']['rejected_tail']
+    scaled_chord = reports['ScaledChord12']['rejected_tail']
+    assert native_chord[1:] == scaled_chord[1:]
+    assert 1. < scaled_chord[0]['residual_ratio'] < native_chord[0]['residual_ratio']
+    for row in reports['FullTolerance']['accepted']:
+        assert 0. < max(row['weak'], row['force_error']) <= row['tolerance']
+        assert abs(row['phase_error']) <= 1.e-4 * row['step']
+        assert 0. <= row['use'] < .30 and row['lam'] < endpoint['lam']
+    print('Продолжение от поля 392: пять дополнительных равновесий в штатном допуске, максимум прежний.')
 
 
 def main():
@@ -284,8 +317,8 @@ def main():
             verify_cut_width(cut_width, recorded, full)
             with ZipFile(EARLY_SECANT_ARCHIVE) as early:
                 verify_early_secant(early, cut_width.read('Cold/TestAcceptedBranch.bin'))
-        with ZipFile(FEASIBILITY_ARCHIVE) as feasibility:
-            verify_feasibility(feasibility)
+        with ZipFile(FEASIBILITY_ARCHIVE) as feasibility, ZipFile(ENDPOINT_ARCHIVE) as endpoint:
+            verify_endpoint(endpoint, verify_feasibility(feasibility))
 
 
 if __name__ == '__main__':
