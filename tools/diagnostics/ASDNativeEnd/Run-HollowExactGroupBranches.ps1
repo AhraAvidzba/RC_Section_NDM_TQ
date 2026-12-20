@@ -51,6 +51,7 @@ param(
     [switch]$ProbeHalfInitialWindow,
     [switch]$PreferOrdinaryAfterOrdinaryWindow,
     [switch]$PreferOrdinaryOnFirstCut,
+    [switch]$CloseContractedWindowGap,
     [switch]$UseBestFixedStageForecast,
     [switch]$ResumeAcceptedWindow,
     [switch]$SurveyWindowWidths,
@@ -63,6 +64,7 @@ param(
     [switch]$AnalyticalMaterialArcGradient,
     [switch]$BenchmarkMaterialArcGradient,
     [switch]$TraceWindowAdmission,
+    [switch]$ProbeWindowAdmissibleCorrection,
     [switch]$GrowStableWindow,
     [switch]$KeepStockPostTargetOrder,
     [switch]$NormalizeCorePostTargetStart,
@@ -141,6 +143,8 @@ param(
     [switch]$TrustChordStep,
     [switch]$MinimaxProjectedReactions,
     [switch]$CoupleProjectedReactions,
+    [switch]$WindowMinimaxReactions,
+    [switch]$JointWindowReactionStep,
     [ValidateSet('Profile','Fused','Audit','Minimax')][string]$FactorizationProfile,
     [switch]$PostPeakArcGrowth,
     [ValidateSet('Window','Last','Tangent','TangentThenWindow','FiniteTangent','WindowThenLast')][string]$PhaseDirection = 'Window',
@@ -452,6 +456,12 @@ if ($TrustChordStep -and (!$KeepStockPostTargetOrder -or !$ProfileSpatialAssembl
     throw 'Проверка хордовой поправки требует штатного решателя и профиля сборки.'
 }
 if ($MinimaxProjectedReactions -and !$KeepStockPostTargetOrder) { throw 'Проверка реакций требует штатных проектированных уравнений.' }
+if ($WindowMinimaxReactions -and (!$MinimaxProjectedReactions -or !$CoreWindowCorrection)) {
+    throw 'Оконная проверка реакций требует штатного корректора и восстановления реакций по максимуму невязки.'
+}
+if ($JointWindowReactionStep -and !$WindowMinimaxReactions) {
+    throw 'Совместная оконная поправка требует оконной проверки восстановленных реакций.'
+}
 if ($CoupleProjectedReactions -and (!$MinimaxProjectedReactions -or $ReserveLinearization)) {
     throw 'Совместная поправка реакций требует проверки реакций без отдельного резерва линеаризации.'
 }
@@ -1108,7 +1118,8 @@ if ($TerminalWitness -or ($FollowPhase -and !$ProbeYieldTurn -and !$ColdYieldEnt
             -ReplayInitialWindow:$ReplayInitialWindow -ExtendFixedPhaseBudget:$ExtendFixedPhaseBudget `
             -TraceWindowTrials:$TraceWindowTrials -PreferShortWindowAfterContraction:$PreferShortWindowAfterContraction `
             -ProbeHalfInitialWindow:$ProbeHalfInitialWindow -PreferOrdinaryAfterOrdinaryWindow:$PreferOrdinaryAfterOrdinaryWindow `
-            -PreferOrdinaryOnFirstCut:$PreferOrdinaryOnFirstCut -ResumeAcceptedWindow:$ResumeAcceptedWindow
+            -PreferOrdinaryOnFirstCut:$PreferOrdinaryOnFirstCut -CloseContractedWindowGap:$CloseContractedWindowGap `
+            -ResumeAcceptedWindow:$ResumeAcceptedWindow
     }
     if ($ProfileStockField) {
         $continuation = & (Join-Path $PSScriptRoot 'Add-FieldCostProfile.ps1') -Source $continuation `
@@ -1376,6 +1387,12 @@ if ($MinimaxProjectedReactions) {
     $codes['CCoupledProjectedEquations'] = & (Join-Path $PSScriptRoot 'Add-MinimaxProjectedReactions.ps1') `
         -Source $codes['CCoupledProjectedEquations']
 }
+if ($WindowMinimaxReactions) {
+    $probe = & (Join-Path $PSScriptRoot 'Add-WindowMinimaxReactions.ps1') -Window $codes['CCoupledPhaseWindow'] `
+        -Equations $codes['CCoupledProjectedEquations']
+    $codes['CCoupledPhaseWindow'] = $probe.Window
+    $codes['CCoupledProjectedEquations'] = $probe.Equations
+}
 if ($CoupleProjectedReactions) {
     $probe = & (Join-Path $PSScriptRoot 'Add-CoupledProjectedReactionStep.ps1') -Hybrid $codes['CCoupledHybridSolver'] `
         -Equations $codes['CCoupledProjectedEquations']
@@ -1493,6 +1510,18 @@ if ($OutgoingWindowRecovery) {
 if ($GrowStableWindow) {
     $codes['CCoupledFieldContinuation'] = & (Join-Path $PSScriptRoot 'Add-StableWindowGrowthProbe.ps1') `
         -Source $codes['CCoupledFieldContinuation']
+}
+if ($ProbeWindowAdmissibleCorrection) {
+    if (!$CoreWindowCorrection) { throw 'Проверка короткой поправки требует штатного оконного корректора.' }
+    $codes['CCoupledWindowCorrector'] = & (Join-Path $PSScriptRoot 'Add-WindowAdmissibleCorrection.ps1') `
+        -Source $codes['CCoupledWindowCorrector']
+}
+if ($JointWindowReactionStep) {
+    $probe = & (Join-Path $PSScriptRoot 'Add-JointWindowReactionStep.ps1') -Corrector $codes['CCoupledWindowCorrector'] `
+        -Window $codes['CCoupledPhaseWindow'] -Equations $codes['CCoupledProjectedEquations']
+    $codes['CCoupledWindowCorrector'] = $probe.Corrector
+    $codes['CCoupledPhaseWindow'] = $probe.Window
+    $codes['CCoupledProjectedEquations'] = $probe.Equations
 }
 if ($ReplayWorksheetFieldsPath) {
     $site = '    Set solver = CreateNewtonSolver(response, fc, ft, models, prepareJointArc)'
@@ -1811,6 +1840,8 @@ try {
         PreferShortWindowAfterContraction = [bool]$PreferShortWindowAfterContraction
         ProbeHalfInitialWindow = [bool]$ProbeHalfInitialWindow
         PreferOrdinaryAfterOrdinaryWindow = [bool]$PreferOrdinaryAfterOrdinaryWindow
+        CloseContractedWindowGap = [bool]$CloseContractedWindowGap
+        ProbeWindowAdmissibleCorrection = [bool]$ProbeWindowAdmissibleCorrection
         PreferOrdinaryOnFirstCut = [bool]$PreferOrdinaryOnFirstCut
         UseBestFixedStageForecast = [bool]$UseBestFixedStageForecast
         ResumeAcceptedWindow = [bool]$ResumeAcceptedWindow
@@ -1865,6 +1896,8 @@ try {
         TrustChordStep = [bool]$TrustChordStep
         MinimaxProjectedReactions = [bool]$MinimaxProjectedReactions
         CoupleProjectedReactions = [bool]$CoupleProjectedReactions
+        WindowMinimaxReactions = [bool]$WindowMinimaxReactions
+        JointWindowReactionStep = [bool]$JointWindowReactionStep
         FactorizationProfile = $FactorizationProfile
         InterleaveArc = [bool]$InterleaveArc; AdaptiveArcOrder = [bool]$AdaptiveArcOrder; ComparePeakPhases = [bool]$ComparePeakPhases
         PeakSupportProbe = [bool]$PeakSupportProbe; CaptureRefinedDropField = [bool]$CaptureRefinedDropField

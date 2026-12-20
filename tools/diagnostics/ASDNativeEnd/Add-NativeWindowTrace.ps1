@@ -15,6 +15,7 @@ param(
     [switch]$ProbeHalfInitialWindow,
     [switch]$PreferOrdinaryAfterOrdinaryWindow,
     [switch]$PreferOrdinaryOnFirstCut,
+    [switch]$CloseContractedWindowGap,
     [switch]$ResumeAcceptedWindow
 )
 
@@ -27,6 +28,10 @@ function Replace-SingleFragment([string]$Text, [string]$Before, [string]$After) 
 }
 
 $Source = $Source.Replace("`r`n", "`n")
+if ($CloseContractedWindowGap) {
+    $site = '        width = 0.5 * width' + "`n" + '    Next cut' + "`n" + 'End Function'
+    $Source = Replace-SingleFragment $Source $site $site.Replace('0.5 * width', 'width / WINDOW_SPAN')
+}
 if ($ReplayInitialWindow) {
     $site = '    CopyInitial fields, trace'
     $Source = Replace-SingleFragment $Source $site ('    If designBranch Is Nothing Then TestLoadCondensedPrefix fields, trace' + "`n" + $site)
